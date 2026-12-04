@@ -1,0 +1,99 @@
+// EiBi-CSV: kHz;UTC;Tage;ITU;Sender;Sprache;Ziel;Bemerkungen;P;Start;Stop.
+const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+function csvRows(csv, separator) {
+    const rows = [];
+    let row = [], field = '', quoted = false;
+    for (let i = 0; i < csv.length; i++) {
+        const c = csv[i];
+        if (c === '"') {
+            if (quoted && csv[i + 1] === '"') { field += '"'; i++; }
+            else quoted = !quoted;
+        } else if (c === separator && !quoted) { row.push(field); field = ''; }
+        else if ((c === '\n' || c === '\r') && !quoted) {
+            if (c === '\r' && csv[i + 1] === '\n') i++;
+            row.push(field);
+            if (row.some(Boolean)) rows.push(row);
+            row = []; field = '';
+        } else field += c;
+    }
+    row.push(field);
+    if (row.some(Boolean)) rows.push(row);
+    return rows;
+}
+
+export function parseEibi(csv) {
+    return csvRows(csv, ';').slice(1).map((fields) => {
+        const [frequency, time, days, country, station, language, target, remarks, priority] = fields;
+        const match = /^(\d{4})-(\d{4})$/.exec(time || '');
+        const khz = Number(frequency);
+        if (!match || !Number.isFinite(khz) || !station) return null;
+        const start = Number(match[1].slice(0, 2)) * 60 + Number(match[1].slice(2));
+        const end = Number(match[2].slice(0, 2)) * 60 + Number(match[2].slice(2));
+        if (start >= 1440 || end > 1440 || end === start) return null;
+        return { khz, start, end, days: days || '', country: country || '', station,
+            language: language || '', target: target || '', remarks: remarks || '', priority: Number(priority) };
+    }).filter(Boolean);
+}
+
+// Öffentliche CC0-Beobachtungen aus OnAir-channels (fm/DE.csv).
+export function parseFm(csv) {
+    return csvRows(csv, ',').slice(1).map((fields) => {
+        const [city, frequency, , standard, network, , snr, reports, , lastSeen] = fields;
+        const khz = Number(frequency) * 1000;
+        if (standard !== 'FM' || !Number.isFinite(khz) || khz < 87500 || khz > 108000 || !city) return null;
+        return { khz, city, station: network || 'Programm unbekannt', country: 'DE',
+            language: '', target: city, fm: true, lastSeen, reports: Number(reports), snr: Number(snr) };
+    }).filter(Boolean);
+}
+
+export function stationMatches(row, query) {
+    const text = query.trim().toLocaleLowerCase();
+    if (!text) return true;
+    const frequency = /^(\d+(?:[.,]\d+)?)\s*(mhz|khz)?$/.exec(text);
+    if (frequency) {
+        const value = Number(frequency[1].replace(',', '.'));
+        const khz = value * (frequency[2] === 'mhz' || (!frequency[2] && value >= 30 && value <= 200) ? 1000 : 1);
+        return Math.abs(row.khz - khz) < 0.6;
+    }
+    return `${row.station} ${row.country} ${row.language} ${row.target}`.toLocaleLowerCase().includes(text);
+}
+
+function scheduledDay(days, utcDay) {
+    if (!days) return true;
+    if (/^(irr|alt|tent|test|spur|harm|imod)$/i.test(days)) return false;
+    const isoDay = utcDay === 0 ? 7 : utcDay;
+    if (/^[1-7]+$/.test(days)) return days.includes(String(isoDay));
+    const parts = days.match(/Mo|Tu|We|Th|Fr|Sa|Su|[-,]/g);
+    if (!parts || parts.join('') !== days) return false;
+    const active = new Set();
+    for (let i = 0; i < parts.length; i++) {
+        if (WEEKDAYS.includes(parts[i])) {
+            if (parts[i + 1] === '-' && WEEKDAYS.includes(parts[i + 2])) {
+                const first = WEEKDAYS.indexOf(parts[i]);
+                const last = WEEKDAYS.indexOf(parts[i + 2]);
+                let day = first;
+                for (let n = 0; n < 7; n++) {
+                    active.add(day);
+                    if (day === last) break;
+                    day = (day + 1) % 7;
+                }
+                i += 2;
+            } else active.add(WEEKDAYS.indexOf(parts[i]));
+        }
+    }
+    return active.has(utcDay);
+}
+
+export function isOnAir(row, date) {
+    const minute = date.getUTCHours() * 60 + date.getUTCMinutes();
+    const day = date.getUTCDay();
+    if (row.end > row.start) return minute >= row.start && minute < row.end && scheduledDay(row.days, day);
+    if (minute >= row.start) return scheduledDay(row.days, day);
+    if (minute < row.end) return scheduledDay(row.days, (day + 6) % 7);
+    return false;
+}
+
+export function formatTime(minute) {
+    return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+}

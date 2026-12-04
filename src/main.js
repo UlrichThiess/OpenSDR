@@ -1,0 +1,464 @@
+import { Radio, RtlProvider } from '@jtarrio/webrtlsdr/radio.js';
+import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
+import { Demodulator } from '@jtarrio/signals/demod/demodulator.js';
+import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
+import { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
+import { CompositeReceiver } from '@jtarrio/signals/radio.js';
+import { formatTime, isOnAir, parseEibi, parseFm, stationMatches } from './stations.js';
+import { RdsDecoder } from './rds.js';
+import { DemoSource } from './demo.js';
+
+const $ = (id) => document.getElementById(id);
+const modeNames = { WBFM: 'Breitband-FM · Rundfunk', NBFM: 'Schmalband-FM', AM: 'Amplitudenmodulation', USB: 'Oberes Seitenband', LSB: 'Unteres Seitenband', CW: 'Morsetelegrafie' };
+const bandwidthOptions = {
+    WBFM: [150000], NBFM: [3000, 6000, 10000, 15000, 25000],
+    AM: [3000, 6000, 10000, 15000, 25000],
+    USB: [500, 1800, 2800, 3000, 6000], LSB: [500, 1800, 2800, 3000, 6000],
+    CW: [50, 100, 250, 500, 1000]
+};
+const defaults = [{ name: 'UKW', hz: 99500000, mode: 'WBFM' }, { name: '40 m', hz: 7100000, mode: 'LSB' }, { name: '20 m', hz: 14200000, mode: 'USB' }, { name: 'Airband', hz: 121500000, mode: 'AM' }];
+const demodulator = new Demodulator();
+const spectrum = new Spectrum(2048);
+const rds = new RdsDecoder((data) => {
+    $('rds-ps').textContent = data.ps || '—';
+    $('rds-pi').textContent = data.pi || '—';
+    $('rds-text').textContent = data.text || '—';
+    $('rds-status').textContent = data.ps ? 'RDS-Daten empfangen.' : 'RDS-Synchronisation gefunden · warte auf Sendername.';
+});
+const rtlProvider = new RtlProvider();
+const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource()) : rtlProvider.get() }, CompositeReceiver.of(demodulator, spectrum, rds));
+const state = { hz: 99500000, mode: 'WBFM', playing: false, busy: false, stations: [], custom: loadPresets(), lastRender: 0, followNow: true, lastRadioError: null, selectedStation: null, zoom: 1 };
+const spec = new Float32Array(spectrum.size);
+const smooth = new Float32Array(spectrum.size);
+let lastChartWidth = 0;
+
+function showMessage(message, error = false) {
+    $('message').textContent = message;
+    $('message').classList.toggle('error', error);
+}
+
+function status(label, kind = '') {
+    $('status-label').textContent = label;
+    $('status-pill').className = `status-pill ${kind}`;
+    $('visual-state').textContent = kind === 'connected' ? ($('source').value === 'demo' ? 'TESTSIGNAL · SIMULIERT' : 'LIVE-SIGNAL') : kind === 'busy' ? 'VERBINDET …' : 'WARTET AUF EMPFANG';
+    $('source').disabled = kind === 'connected' || kind === 'busy';
+    $('visual-state').classList.toggle('demo', $('source').value === 'demo');
+    $('visual-state').parentElement.classList.toggle('connected', kind === 'connected');
+    $('plot-overlay').classList.toggle('hidden', kind === 'connected');
+    $('connect-label').textContent = kind === 'connected' ? 'Empfang stoppen' : 'Empfang starten';
+    $('connect').classList.toggle('active', kind === 'connected');
+    $('connect').disabled = kind === 'busy';
+    $('connect').querySelector('.button-icon').textContent = kind === 'connected' ? '■' : '▶';
+}
+
+function formatMHz(hz) {
+    return (hz / 1e6).toFixed(hz % 1000 ? 6 : 3).replace('.', ',');
+}
+
+function plotSpan() { return Number($('sample-rate').value) / state.zoom; }
+function stepSize() { return $('step').value === 'auto' ? { WBFM: 100000, NBFM: 12500, AM: 5000, USB: 100, LSB: 100, CW: 50 }[state.mode] : Number($('step').value); }
+
+function clearCharts() {
+    smooth.fill(0);
+    const canvas = $('waterfall');
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#0c1724';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function setAxes() {
+    const half = plotSpan() / 2;
+    $('axis-left').textContent = formatMHz(state.hz - half);
+    $('axis-middle').textContent = `${formatMHz(state.hz)} MHz`;
+    $('axis-right').textContent = formatMHz(state.hz + half);
+}
+
+async function tune(hz, station = null) {
+    if (!Number.isFinite(hz) || hz < 100000 || hz > 1766000000) {
+        showMessage('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.', true);
+        $('frequency').value = formatMHz(state.hz);
+        return;
+    }
+    state.hz = Math.round(hz);
+    state.selectedStation = station;
+    $('frequency').value = formatMHz(state.hz);
+    setAxes();
+    matchFrequency();
+    clearCharts();
+    rds.reset();
+    clearRds();
+    if (state.playing && state.mode === 'WBFM') $('rds-status').textContent = 'Suche RDS-Signal bei 57 kHz …';
+    try { await radio.setFrequency(state.hz); }
+    catch (error) { showMessage(`Abstimmen fehlgeschlagen: ${error.message}`, true); }
+}
+
+function changeMode(mode) {
+    state.mode = mode;
+    document.querySelectorAll('.mode').forEach((button) => {
+        const active = button.dataset.mode === mode;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+    });
+    $('mode-note').textContent = modeNames[mode];
+    const params = modeParameters(getMode(mode));
+    if (mode === 'WBFM') params.setStereo($('stereo').checked);
+    demodulator.setMode(params.mode);
+    $('stereo').disabled = mode !== 'WBFM';
+    $('bandwidth').disabled = !params.hasBandwidth();
+    $('bandwidth').replaceChildren(...bandwidthOptions[mode].map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
+    $('bandwidth').value = String(params.getBandwidth());
+    rds.setEnabled(mode === 'WBFM');
+    clearRds();
+    $('rds-status').textContent = mode === 'WBFM' ? 'Starte WFM-Empfang für eine RDS-Analyse.' : 'RDS steht nur im WFM-Modus zur Verfügung.';
+}
+
+function clearRds() {
+    $('rds-ps').textContent = '—';
+    $('rds-pi').textContent = '—';
+    $('rds-text').textContent = '—';
+}
+
+async function toggleReceiver() {
+    if (state.busy) return;
+    state.busy = true;
+    status('Verbindet …', 'busy');
+    try {
+        if (state.playing) {
+            await radio.stop();
+            state.playing = false;
+            status('Nicht verbunden');
+            $('rds-status').textContent = 'Starte WFM-Empfang für eine RDS-Analyse.';
+            showMessage('Empfang gestoppt.');
+        } else {
+            if ($('source').value === 'usb' && (!window.isSecureContext || !navigator.usb)) throw new Error('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.');
+            state.lastRadioError = null;
+            clearCharts();
+            // WebUSB muss aus der Benutzeraktion heraus gestartet werden.
+            const starting = radio.start();
+            await starting;
+            if (!radio.isPlaying()) throw state.lastRadioError || new Error('Der RTL-SDR-Stick konnte nicht gestartet werden.');
+            state.playing = true;
+            status($('source').value === 'demo' ? 'Testsignal aktiv' : 'Empfang aktiv', 'connected');
+            $('rds-status').textContent = state.mode === 'WBFM' ? 'Suche RDS-Signal bei 57 kHz …' : 'RDS steht nur im WFM-Modus zur Verfügung.';
+            showMessage($('source').value === 'demo' ? 'Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.' : 'RTL-SDR verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.');
+        }
+    } catch (error) {
+        state.playing = false;
+        status('Nicht verbunden');
+        showMessage(`Verbindung fehlgeschlagen: ${error.message || error}`, true);
+    } finally { state.busy = false; }
+}
+
+function loadPresets() {
+    try {
+        const rows = JSON.parse(localStorage.getItem('websdr-presets') || '[]');
+        return Array.isArray(rows) ? rows.filter((x) => Number.isFinite(x.hz) && typeof x.name === 'string').slice(0, 30) : [];
+    } catch { return []; }
+}
+
+function renderPresets() {
+    const list = $('presets');
+    list.replaceChildren();
+    [...defaults, ...state.custom].forEach((preset, index) => {
+        const wrapper = document.createElement('span');
+        wrapper.className = 'preset-wrapper';
+        const button = document.createElement('button');
+        button.className = 'preset';
+        button.type = 'button';
+        button.textContent = `${preset.name} · ${formatMHz(preset.hz)}`;
+        button.addEventListener('click', async () => { changeMode(preset.mode || 'AM'); await tune(preset.hz); });
+        wrapper.append(button);
+        if (index >= defaults.length) {
+            const remove = document.createElement('button');
+            remove.className = 'preset-delete';
+            remove.type = 'button';
+            remove.textContent = '×';
+            remove.setAttribute('aria-label', `${preset.name} entfernen`);
+            remove.addEventListener('click', () => {
+                state.custom.splice(index - defaults.length, 1);
+                localStorage.setItem('websdr-presets', JSON.stringify(state.custom));
+                renderPresets();
+            });
+            wrapper.append(remove);
+        }
+        list.append(wrapper);
+    });
+}
+
+function selectedDate() {
+    const date = new Date(`${$('station-date').value || new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+    const time = $('station-time').value;
+    if (time) {
+        const [hour, minute] = time.split(':').map(Number);
+        date.setUTCHours(hour, minute, 0, 0);
+    }
+    return date;
+}
+
+function matchFrequency() {
+    const khz = state.hz / 1000;
+    if (state.selectedStation) {
+        const row = state.selectedStation;
+        $('frequency-match').textContent = `Ausgewählt: ${row.station}${row.fm ? ` · ${row.city} (UKW-Beobachtung)` : ' · EiBi'}`;
+        return;
+    }
+    const entries = state.stations.filter((row) => Math.abs(row.khz - khz) < 0.6 && (row.fm || isOnAir(row, selectedDate())));
+    $('frequency-match').textContent = entries.length ? `${entries[0].fm ? 'UKW-Kandidaten' : 'EiBi'}: ${entries.slice(0, 2).map((row) => `${row.station}${row.fm ? ` (${row.city})` : ''}`).join(' · ')}${entries.length > 2 ? ` (+${entries.length - 2})` : ''}` : '';
+}
+
+function stationElement(row) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'station-row';
+    button.title = `${row.station} auf ${row.fm ? `${(row.khz / 1000).toFixed(1)} MHz` : `${row.khz} kHz`} abstimmen`;
+    for (const [className, value] of [
+        ['station-frequency', row.fm ? `${(row.khz / 1000).toFixed(1).replace('.', ',')} MHz` : `${row.khz} kHz`], ['station-name', row.station],
+        ['station-detail', [row.language, row.target].filter(Boolean).join(' · ') || '—'],
+        ['station-time', row.fm ? 'Zeitplan unbekannt' : `${formatTime(row.start)}–${formatTime(row.end)} UTC`],
+        ['station-country', row.country]
+    ]) {
+        const span = document.createElement(className === 'station-frequency' ? 'strong' : 'span');
+        span.className = className;
+        span.textContent = value;
+        button.append(span);
+    }
+    button.addEventListener('click', async () => {
+        if (row.khz < 29000 && $('direct-sampling').value === 'off') {
+            showMessage('Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern dein Stick einen HF-Eingang hat.', true);
+        }
+        changeMode(row.fm ? 'WBFM' : row.language === '-CW' ? 'CW' : row.language === '-USB' ? 'USB' : row.language === '-LSB' ? 'LSB' : 'AM');
+        await tune(row.khz * 1000, row);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    return button;
+}
+
+function renderStations() {
+    const query = $('station-search').value.trim().toLocaleLowerCase();
+    const date = selectedDate();
+    const currentOnly = $('station-now').checked;
+    const rows = state.stations.filter((row) => {
+        if ($('station-band').value === 'fm' && !row.fm) return false;
+        if ($('station-band').value === 'sw' && row.fm) return false;
+        if (currentOnly && !row.fm && !isOnAir(row, date)) return false;
+        return stationMatches(row, query);
+    });
+    if (query) rows.sort((a, b) => a.khz - b.khz);
+    else rows.sort((a, b) => Math.abs(a.khz - state.hz / 1000) - Math.abs(b.khz - state.hz / 1000));
+    const band = $('station-band').value;
+    const note = band === 'fm' ? 'UKW-Beobachtungen ohne Zeitplan' : currentOnly ? `EiBi zur gewählten UTC-Zeit${band === 'all' ? ' · UKW ohne Zeitplan' : ''}` : 'Alle Sendezeiten';
+    $('station-count').textContent = `${rows.length.toLocaleString('de-DE')} Einträge · ${note}${rows.length > 80 ? ' · erste 80 angezeigt' : ''}`;
+    const list = $('stations');
+    list.replaceChildren(...rows.slice(0, 80).map(stationElement));
+    if (!rows.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-stations';
+        empty.textContent = state.stations.length ? 'Keine passenden Sendungen gefunden.' : 'Senderliste nicht verfügbar.';
+        list.append(empty);
+    }
+    matchFrequency();
+}
+
+async function loadStations() {
+    try {
+        const base = import.meta.env?.BASE_URL || './public/';
+        const response = await fetch(`${base}eibi.csv`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        state.stations = parseEibi(await response.text());
+        const fm = await fetch(`${base}fm-de.csv`);
+        if (fm.ok) state.stations.push(...parseFm(await fm.text()));
+        const metadata = await fetch(`${base}eibi-meta.json`);
+        const season = metadata.ok ? (await metadata.json()).season : 'B26';
+        $('station-source').textContent = `EiBi ${season} · OnAir UKW · lokale Kopien`;
+        renderStations();
+    } catch (error) {
+        $('station-count').textContent = 'EiBi-Daten konnten nicht geladen werden.';
+        showMessage(`Senderliste: ${error.message}`, true);
+    }
+}
+
+function resizeCanvas(canvas) {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
+    const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+}
+
+function paintGrid(ctx, width, height) {
+    ctx.fillStyle = '#0c1724';
+    ctx.fillRect(0, 0, width, height);
+    ctx.strokeStyle = '#24384a';
+    ctx.lineWidth = 1;
+    for (let n = 1; n < 8; n++) { const x = n * width / 8; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
+    for (let n = 1; n < 4; n++) { const y = n * height / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
+    ctx.strokeStyle = '#328479';
+    ctx.beginPath(); ctx.moveTo(width / 2, 0); ctx.lineTo(width / 2, height); ctx.stroke();
+}
+
+function paintCharts() {
+    const chart = $('spectrum');
+    const waterfall = $('waterfall');
+    resizeCanvas(chart);
+    resizeCanvas(waterfall);
+    const ctx = chart.getContext('2d');
+    const wctx = waterfall.getContext('2d');
+    paintGrid(ctx, chart.width, chart.height);
+    if (!state.playing) { if (lastChartWidth !== waterfall.width) { wctx.fillStyle = '#0c1724'; wctx.fillRect(0, 0, waterfall.width, waterfall.height); lastChartWidth = waterfall.width; } return; }
+    spectrum.getSpectrum(spec);
+    const n = spec.length;
+    for (let i = 0; i < n; i++) {
+        const value = Number.isFinite(spec[(i + n / 2) % n]) ? spec[(i + n / 2) % n] : -120;
+        smooth[i] = smooth[i] ? smooth[i] * .64 + value * .36 : value;
+    }
+    const sorted = Array.from(smooth).sort((a, b) => a - b);
+    const floor = sorted[Math.floor(n * .3)];
+    const range = Math.max(43, sorted[Math.floor(n * .999)] - floor + 10);
+    const waterfallRange = range / (Number($('contrast').value) / 100);
+    const visibleBins = n / state.zoom;
+    const firstBin = (n - visibleBins) / 2;
+    ctx.beginPath();
+    for (let x = 0; x < chart.width; x++) {
+        const idx = Math.min(n - 1, Math.floor(firstBin + x / chart.width * visibleBins));
+        const level = Math.max(0, Math.min(1, (smooth[idx] - floor + 5) / range));
+        const y = chart.height - 8 - level * (chart.height - 20);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.lineTo(chart.width, chart.height); ctx.lineTo(0, chart.height); ctx.closePath();
+    const gradient = ctx.createLinearGradient(0, 0, 0, chart.height);
+    gradient.addColorStop(0, '#4bdec654'); gradient.addColorStop(1, '#4bdec600');
+    ctx.fillStyle = gradient; ctx.fill();
+    ctx.strokeStyle = '#55e1ce'; ctx.lineWidth = 2; ctx.stroke();
+    wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - 2, 0, 2, waterfall.width, waterfall.height - 2);
+    for (let x = 0; x < waterfall.width; x++) {
+        const idx = Math.min(n - 1, Math.floor(firstBin + x / waterfall.width * visibleBins));
+        const level = Math.max(0, Math.min(1, (smooth[idx] - floor + 3) / waterfallRange));
+        wctx.fillStyle = `hsl(${235 - level * 190} 85% ${9 + level * 56}%)`;
+        wctx.fillRect(x, 0, 1, 2);
+    }
+}
+
+function chartTune(event) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    const offset = (ratio - .5) * plotSpan();
+    const step = stepSize();
+    tune(Math.round((state.hz + offset) / step) * step);
+}
+
+function wireControls() {
+    $('connect').addEventListener('click', toggleReceiver);
+    $('source').addEventListener('change', async () => {
+        showMessage('');
+        if ($('source').value === 'demo') {
+            $('sample-rate').value = '1024000';
+            await radio.setSampleRate(1024000);
+            changeMode('WBFM');
+            await tune(99500000);
+        }
+        status('Nicht verbunden');
+    });
+    $('frequency').addEventListener('change', () => tune(Number($('frequency').value.replace(',', '.')) * 1e6));
+    $('frequency').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') $('frequency').blur();
+        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+            event.preventDefault();
+            tune(state.hz + (event.key === 'ArrowUp' ? 1 : -1) * stepSize());
+        }
+    });
+    $('frequency').addEventListener('wheel', (event) => {
+        if (document.activeElement !== $('frequency')) return;
+        event.preventDefault();
+        tune(state.hz + (event.deltaY < 0 ? 1 : -1) * stepSize());
+    }, { passive: false });
+    $('frequency-down').addEventListener('click', () => tune(state.hz - stepSize()));
+    $('frequency-up').addEventListener('click', () => tune(state.hz + stepSize()));
+    document.querySelectorAll('.mode').forEach((button) => button.addEventListener('click', () => changeMode(button.dataset.mode)));
+    $('agc').addEventListener('change', async () => {
+        $('gain').disabled = $('agc').checked;
+        $('gain-value').textContent = $('agc').checked ? 'Automatisch' : `${$('gain').value} dB`;
+        try { await radio.setGain($('agc').checked ? null : Number($('gain').value)); } catch (e) { showMessage(e.message, true); }
+    });
+    $('gain').addEventListener('input', () => { $('gain-output').textContent = `${$('gain').value} dB`; $('gain-value').textContent = `${$('gain').value} dB`; });
+    $('gain').addEventListener('change', async () => { try { await radio.setGain(Number($('gain').value)); } catch (e) { showMessage(e.message, true); } });
+    $('bandwidth').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setBandwidth(Number($('bandwidth').value)); demodulator.setMode(params.mode); });
+    $('stereo').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setStereo($('stereo').checked); demodulator.setMode(params.mode); });
+    $('volume').addEventListener('input', () => { demodulator.setVolume(Number($('volume').value) / 100); $('volume-output').textContent = `${$('volume').value} %`; });
+    $('sample-rate').addEventListener('change', async () => { setAxes(); clearCharts(); try { await radio.setSampleRate(Number($('sample-rate').value)); } catch (e) { showMessage(e.message, true); } });
+    $('direct-sampling').addEventListener('change', async () => {
+        const selected = $('direct-sampling').value;
+        try { await radio.setDirectSamplingMethod(selected === 'q' ? DirectSampling.Q : selected === 'i' ? DirectSampling.I : DirectSampling.Off); }
+        catch (e) { showMessage(e.message, true); }
+    });
+    $('ppm').addEventListener('change', async () => { try { await radio.setFrequencyCorrection(Number($('ppm').value) || 0); } catch (e) { showMessage(e.message, true); } });
+    $('save-preset').addEventListener('click', () => {
+        const name = window.prompt('Name für diese Frequenz:');
+        if (!name?.trim()) return;
+        state.custom.push({ name: name.trim().slice(0, 32), hz: state.hz, mode: state.mode });
+        state.custom = state.custom.slice(-30);
+        localStorage.setItem('websdr-presets', JSON.stringify(state.custom));
+        renderPresets();
+    });
+    $('station-search').addEventListener('input', renderStations);
+    $('station-band').addEventListener('change', renderStations);
+    $('station-now').addEventListener('change', renderStations);
+    $('station-date').addEventListener('change', () => { state.followNow = false; renderStations(); });
+    $('station-time').addEventListener('change', () => { state.followNow = false; renderStations(); });
+    $('station-reset-time').addEventListener('click', () => { state.followNow = true; const now = new Date().toISOString(); $('station-date').value = now.slice(0, 10); $('station-time').value = now.slice(11, 16); renderStations(); });
+    $('station-use-frequency').addEventListener('click', () => {
+        $('station-search').value = state.mode === 'WBFM' ? `${state.hz / 1e6} MHz` : `${state.hz / 1000} kHz`;
+        $('station-band').value = state.mode === 'WBFM' ? 'fm' : 'sw';
+        renderStations();
+        $('station-search').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    const setZoom = (level) => {
+        $('zoom').value = String(Math.max(0, Math.min(5, level)));
+        state.zoom = 2 ** Number($('zoom').value);
+        $('zoom-output').textContent = `${state.zoom}×`;
+        setAxes(); clearCharts();
+    };
+    $('zoom').addEventListener('input', () => setZoom(Number($('zoom').value)));
+    $('contrast').addEventListener('input', () => { $('contrast-output').textContent = `${$('contrast').value} %`; });
+    for (const canvas of [$('spectrum'), $('waterfall')]) {
+        canvas.addEventListener('wheel', (event) => {
+            event.preventDefault();
+            setZoom(Number($('zoom').value) + (event.deltaY < 0 ? 1 : -1));
+        }, { passive: false });
+    }
+    $('spectrum').addEventListener('click', chartTune);
+    $('waterfall').addEventListener('click', chartTune);
+    window.addEventListener('resize', () => { lastChartWidth = 0; paintCharts(); });
+    radio.addEventListener('radio', (event) => {
+        if (event.detail.type === 'error') {
+            state.lastRadioError = event.detail.exception || new Error('USB-Verbindung unterbrochen');
+            if (!radio.isPlaying()) { state.playing = false; status('Verbindung verloren'); }
+            showMessage(`Empfangsfehler: ${state.lastRadioError.message}`, true);
+        }
+        if (event.detail.type === 'stopped') { state.playing = false; status('Nicht verbunden'); }
+    });
+}
+
+function loop(time) {
+    if (time - state.lastRender > 70) { paintCharts(); state.lastRender = time; }
+    requestAnimationFrame(loop);
+}
+
+wireControls();
+changeMode('WBFM');
+demodulator.setVolume(.55);
+radio.setSampleRate(Number($('sample-rate').value)).catch((error) => showMessage(error.message, true));
+radio.setFrequency(state.hz).catch((error) => showMessage(error.message, true));
+const now = new Date().toISOString();
+$('station-date').value = now.slice(0, 10);
+$('station-time').value = now.slice(11, 16);
+setAxes();
+renderPresets();
+loadStations();
+requestAnimationFrame(loop);
+const updateClock = () => { $('utc-clock').textContent = `${new Date().toISOString().slice(11, 19)} UTC`; };
+updateClock();
+setInterval(updateClock, 1000);
+setInterval(() => {
+    if (state.followNow) { const now = new Date().toISOString(); $('station-date').value = now.slice(0, 10); $('station-time').value = now.slice(11, 16); }
+    if ($('station-now').checked) renderStations();
+}, 60000);
+if (!window.isSecureContext || !navigator.usb) showMessage('Für USB-Empfang Chrome/Edge über HTTPS oder localhost öffnen.', true);

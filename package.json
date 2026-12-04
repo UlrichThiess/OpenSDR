@@ -1,0 +1,21 @@
+{
+  "name": "websdr",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node test/core.test.js",
+    "update:eibi": "node scripts/update-eibi.mjs",
+    "update:fm": "node scripts/update-fm.mjs"
+  },
+  "dependencies": {
+    "@jtarrio/signals": "0.10.3",
+    "@jtarrio/webrtlsdr": "3.0.7"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  }
+}

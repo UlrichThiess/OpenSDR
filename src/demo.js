@@ -1,0 +1,66 @@
+import { makeRdsBlock } from './rds.js';
+
+// Kuenstlicher UKW-Sender auf 99,5 MHz mit 440-Hz-Ton und RDS TESTFM.
+export class DemoSource {
+    constructor() {
+        this.rate = 1024000;
+        this.frequency = 99500000;
+        this.phase = 0;
+        this.audioPhase = 0;
+        this.carrierPhase = 0;
+        this.bitPhase = 0;
+        this.bitIndex = 0;
+        this.encoded = 0;
+        this.seed = 123456789;
+        this.closed = false;
+        this.nextAt = 0;
+        this.bits = [];
+        const name = 'TESTFM  ';
+        for (let segment = 0; segment < 4; segment++) {
+            const pair = (name.charCodeAt(segment * 2) << 8) | name.charCodeAt(segment * 2 + 1);
+            for (const word of [makeRdsBlock(0x1234, 'A'), makeRdsBlock(segment, 'B'), makeRdsBlock(0, 'C'), makeRdsBlock(pair, 'D')]) {
+                for (let bit = 25; bit >= 0; bit--) this.bits.push((word >>> bit) & 1);
+            }
+        }
+        this.encoded ^= this.bits[0];
+    }
+
+    async setSampleRate(rate) { this.rate = rate; return rate; }
+    async setCenterFrequency(frequency) { this.frequency = frequency; return frequency; }
+    async setParameter(name, value) { return value; }
+    async startReceiving() { this.closed = false; this.nextAt = performance.now(); }
+    async close() { this.closed = true; }
+
+    async readSamples(length) {
+        if (this.closed) throw new Error('Testsignal beendet');
+        this.nextAt = Math.max(performance.now(), this.nextAt) + length / this.rate * 1000;
+        await new Promise((resolve) => setTimeout(resolve, Math.max(0, this.nextAt - performance.now())));
+        if (this.closed) throw new Error('Testsignal beendet');
+        const I = new Float32Array(length);
+        const Q = new Float32Array(length);
+        const offset = 99500000 - this.frequency;
+        const amplitude = Math.abs(offset) < this.rate * .45 ? .7 : 0;
+        const tau = 2 * Math.PI;
+        const audioStep = tau * 440 / this.rate;
+        const carrierStep = tau * 57000 / this.rate;
+        const bitStep = 1187.5 / this.rate;
+        for (let n = 0; n < length; n++) {
+            const symbol = (this.encoded ? -1 : 1) * (this.bitPhase < .5 ? 1 : -1);
+            const deviation = 22000 * Math.sin(this.audioPhase) + 6000 * symbol * Math.cos(this.carrierPhase);
+            this.phase = (this.phase + tau * (offset + deviation) / this.rate) % tau;
+            this.seed = (1664525 * this.seed + 1013904223) >>> 0;
+            const noise = (this.seed / 4294967296 - .5) * .006;
+            I[n] = amplitude * Math.cos(this.phase) + noise;
+            Q[n] = amplitude * Math.sin(this.phase) - noise;
+            this.audioPhase = (this.audioPhase + audioStep) % tau;
+            this.carrierPhase = (this.carrierPhase + carrierStep) % tau;
+            this.bitPhase += bitStep;
+            if (this.bitPhase >= 1) {
+                this.bitPhase -= 1;
+                this.bitIndex = (this.bitIndex + 1) % this.bits.length;
+                this.encoded ^= this.bits[this.bitIndex];
+            }
+        }
+        return { I, Q, frequency: this.frequency };
+    }
+}
