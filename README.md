@@ -2,7 +2,11 @@
 
 Eigenständige deutschsprachige Weboberfläche für einen RTL2832U-Stick. Empfang und Demodulation laufen mit [Web RTL-SDR](https://github.com/jtarrio/webrtlsdr) und [Signals](https://github.com/jtarrio/signals) im Browser. Spektrum und Wasserfall zeigen echte IQ-Daten. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley.
 
-## Sofort auf dem Mac testen
+## Fertige Version verwenden
+
+Den Ordner [`ready/`](ready/) vollständig kopieren und darin **`index.html` in Chrome oder Edge öffnen**. Ohne Stick oben **Testsignal (ohne Stick)** wählen; bei einem echten RTL2832U-Stick **USB-Stick**. Die HTML-Datei enthält Anwendung, Bibliotheken und Senderlisten; es ist keine Installation und keine Internetverbindung erforderlich. Die kurze Anleitung steht in [`INSTALLATION.md`](INSTALLATION.md). Lizenztexte und Quellen sind im selben Ordner enthalten.
+
+## Alternative: Entwicklung auf dem Mac
 
 1. RTL-SDR-Stick anschließen. Andere SDRs, insbesondere SDRplay RSPduo, werden nicht unterstützt.
 2. `Start.command` doppelklicken (oder im Terminal `zsh Start.command`). Es öffnet Chrome unter `http://127.0.0.1:4173/`. Das Terminalfenster offen lassen.
@@ -16,7 +20,7 @@ Der Starter benötigt Python 3.9 oder neuer. Alternativ funktionieren `npm ci` u
 
 Oben bei **Signalquelle** den Eintrag **Testsignal (ohne Stick)** wählen und **Empfang starten** anklicken. Ein künstlicher UKW-Sender auf **99,5 MHz** erzeugt einen 440-Hz-Ton und RDS-Daten. Innerhalb weniger Sekunden sollte **TESTFM / PI 1234** erscheinen. Spektrum, Demodulator und RDS-Decoder verarbeiten dabei dieselben erzeugten IQ-Daten. Die Testquelle ist ausdrücklich als simuliert gekennzeichnet. Die Lautstärke lässt sich auf 0 setzen.
 
-## Später selbst hosten
+## Fertige Version neu bauen und selbst hosten
 
 ```sh
 npm ci
@@ -24,7 +28,7 @@ npm test
 npm run build
 ```
 
-Den Inhalt von `dist/` als statische Website bereitstellen, beispielsweise hinter Nginx und HAProxy. Für WebUSB muss die öffentliche Adresse ein gültiges **HTTPS**-Zertifikat haben. Der SDR-Stick steckt **am Rechner des Besuchers**, nicht am Server. Das Empfangssignal wird nicht an den Webserver übertragen.
+Das komplette Verzeichnis `ready/` als statische Website bereitstellen, beispielsweise hinter Nginx und HAProxy. `ready/index.html` kann ebenfalls direkt als Datei geöffnet werden. Für WebUSB über eine öffentliche Adresse ist **HTTPS** erforderlich. Der SDR-Stick steckt **am Rechner des Besuchers**, nicht am Server. Das Empfangssignal wird nicht an den Webserver übertragen.
 
 ## Funktionen
 
@@ -46,4 +50,4 @@ Für neue UKW-Beobachtungen: `npm run update:fm`; danach `public/fm-de.csv` comm
 
 ## Quellen und Grenzen
 
-EiBi-Daten: [Eike Bierwirth, eibispace.de](https://www.eibispace.de/), Saison B26. Die lokale CSV wurde aus einem [öffentlichen Spiegel](https://github.com/cdburgess75/SkyWave/tree/data) bezogen und kann mit dem Skript von der Originalquelle aktualisiert werden. UKW-Daten: [OnAir-channels](https://github.com/adswill/OnAir-channels), `fm/DE.csv`, CC0 1.0. Web RTL-SDR und Signals stehen unter Apache 2.0. WebSDR selbst steht unter MIT. Der RDS-Decoder ist eine eigene experimentelle Implementierung; die reale Empfangsqualität hängt von Stick, Sender und USB-/Browserumgebung ab.
+EiBi-Daten: [Eike Bierwirth, eibispace.de](https://www.eibispace.de/), Saison B26. Die lokale CSV wurde aus einem [öffentlichen Spiegel](https://github.com/cdburgess75/SkyWave/tree/data) bezogen und kann mit dem Skript von der Originalquelle aktualisiert werden. UKW-Daten: [OnAir-channels](https://github.com/adswill/OnAir-channels), `fm/DE.csv`, CC0 1.0. Web RTL-SDR und Signals stehen unter Apache 2.0. WebSDR selbst steht unter MIT. Die jeweiligen Lizenztexte, Urheber und Datenbedingungen stehen in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Der RDS-Decoder ist eine eigene experimentelle Implementierung; die reale Empfangsqualität hängt von Stick, Sender und USB-/Browserumgebung ab.

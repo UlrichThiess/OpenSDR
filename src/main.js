@@ -261,6 +261,14 @@ function renderStations() {
 
 async function loadStations() {
     try {
+        const embedded = document.getElementById('websdr-data');
+        if (embedded) {
+            const data = JSON.parse(embedded.textContent);
+            state.stations = [...parseEibi(data.eibi), ...parseFm(data.fm)];
+            $('station-source').textContent = `EiBi ${data.season} · OnAir UKW · lokale Kopien`;
+            renderStations();
+            return;
+        }
         const base = import.meta.env?.BASE_URL || './public/';
         const response = await fetch(`${base}eibi.csv`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
