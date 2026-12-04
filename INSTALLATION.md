@@ -24,10 +24,15 @@ Im geklonten Verzeichnis `git pull --ff-only` ausführen und die Seite neu laden
 
 ## Bedienung
 
-- Den Griff **⠿** oben an einem Bereich ziehen, um ihn umzuordnen oder rechts anzudocken. Alternativ die Bereichsauswahl und die Pfeile **↑ / ↓** verwenden.
+- Den Griff **⠿** oben an einem Bereich ziehen, um ihn umzuordnen, rechts oder unten anzudocken. Alternativ die Bereichsauswahl und die Pfeile **↑ / ↓** verwenden.
+- Für eine breite Senderliste den Griff auf **Unten andocken · volle Breite** ziehen oder im Bereichsmenü **Unten · breit** wählen.
+- Empfänger, RDS, Frequenzen, Abstimmung, Spektrum und Wasserfall sind getrennt verschiebbar. Standard: Abstimmung, Spektrum, Wasserfall untereinander. Die unteren Ecken von Spektrum/Wasserfall erlauben das Ändern der Fensterhöhe.
 - Die Senderliste belegt rechts die gesamte Arbeitshöhe. Die Trennlinie ziehen, um die Breite zu ändern; mit fokussierter Trennlinie funktionieren auch **← / →**.
 - Bei schmalen Fenstern werden die Bereiche untereinander angeordnet. Das Desktop-Layout bleibt gespeichert.
 - **Layout zurücksetzen** stellt die ursprüngliche Anordnung wieder her.
+- **Frequenzziffern:** oben klicken = Stelle +1, unten klicken = Stelle −1, jeweils mit Übertrag. Die türkis markierte Stelle bestimmt alle weiteren Abstimmschritte. Beispiel: 10-kHz-Ziffer wählen → Klicks und Ziehen im Diagramm rasten auf 10 kHz ein.
+- **Spektrum/Wasserfall:** linke Maustaste ziehen verschiebt die Anzeige, ein kurzer Klick wählt die Frequenz. Handzeiger zeigt die Ziehfunktion. Das Mausrad zoomt beide Ansichten gemeinsam.
+- **Tastatur:** an einer Ziffer ↑ / ↓ zum Abstimmen, ← / → zum Wechseln der Stelle; im fokussierten Diagramm ← / → zum Abstimmen. Für freie Eingabe **Frequenz direkt eingeben** öffnen und MHz eingeben.
 - **Glättung** steuert die Spektrumkurve. Standard ist **Langsam**; die Pegelskala folgt Änderungen mit fünf Sekunden Zeitkonstante. Der Wasserfall zeigt aktuelle Werte in einer eigenen Farbskala im ICOM-Stil.
 
 ## Für Entwickler

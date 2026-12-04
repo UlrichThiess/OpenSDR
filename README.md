@@ -18,12 +18,16 @@ Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim 
 
 ## Oberfläche
 
-- Bereiche per Griff **⠿** verschieben oder über Bereichsauswahl und Pfeiltasten anordnen.
+- Empfänger, RDS, Frequenzen, Abstimmung, Spektrum, Wasserfall und Senderliste sind einzeln verschiebbare Bereiche. Griff **⠿**, Bereichsauswahl oder Pfeile verwenden.
+- Standard: Abstimmung über Spektrum, darunter der separate Wasserfall. Beide Diagramme laufen ohne Seitenneuladen weiter.
+- Senderliste unten auf **Unten andocken · volle Breite** ziehen oder **Unten · breit** auswählen.
 - Senderliste rechts über die volle Arbeitshöhe, mit eigener Bildlaufleiste. Die Trennlinie stellt die Breite ein.
 - Anordnung und Breite werden lokal gespeichert. Schmale Fenster zeigen die Bereiche untereinander.
 - Eigene Wasserfallpalette im Stil der ICOM-Bandanzeige: dunkles Blau, Blau, Cyan, Grün, Gelb bis Rot. Keine übernommenen ICOM-Grafiken.
 - Zeitbasierte Spektrumglättung mit drei Geschwindigkeiten; Pegelskala mit langsamer Nachführung.
-- Frequenz per Eingabe, Pfeiltasten, Mausrad oder Klick ins Diagramm; Zoom 1× bis 32× und Wasserfallkontrast.
+- Jede Frequenzziffer: obere Hälfte erhöht, untere Hälfte verringert die Stelle mit Übertrag. Die markierte Ziffer bestimmt die Schrittweite, auch nach einem Wechsel der Betriebsart.
+- Diagrammklick wählt eine Frequenz; Ziehen mit linker Maustaste verschiebt das Band mit Handzeiger. Beides rastet in der gewählten Schrittweite ein. Mausrad: Zoom 1× bis 32×.
+- Direkte MHz-Eingabe aufklappbar; Pfeiltasten ↑ / ↓ an der Ziffer stimmen ab, ← / → wählen die Stelle. Diagramme lassen sich auch mit ← / → abstimmen.
 - EiBi B26 mit UTC-Datum/Uhrzeit und Wochentagen; UKW-Beobachtungen aus OnAir-channels. UKW-Daten sind regional lückenhaft und haben keinen Zeitplan.
 - Experimenteller RDS-Decoder mit CRC-Prüfung, Sendername, PI und Radiotext.
 
@@ -49,6 +53,6 @@ Der Build erneuert die fertigen Dateien im Hauptverzeichnis und erzeugt `dist/` 
 
 ## Prüfung und Lizenzen
 
-Automatische Tests prüfen Zeitfilter, CSV, Frequenzsuche, RDS sowie die zeitbasierte Spektrumglättung. Browserprüfungen decken responsive Breiten, Andocken, Größenänderung und die Testsignal-Verarbeitung ab. Der direkte `file://`-Aufruf kann in der automatisierten Browserumgebung nicht geprüft werden; der lokale HTTP-Start ist getestet.
+Automatische Tests prüfen Zeitfilter, CSV, Frequenzsuche, Ziffernüberträge, Frequenzraster, serielle USB-Abstimmung, RDS sowie die zeitbasierte Spektrumglättung. Browserprüfungen decken responsive Breiten, Andocken, Größenänderung und die Testsignal-Verarbeitung ab. Der direkte `file://`-Aufruf kann in der automatisierten Browserumgebung nicht geprüft werden; der lokale HTTP-Start ist getestet.
 
 Eigener Code: MIT. Web RTL-SDR und Signals: Apache-2.0. Die Daten haben eigene Bedingungen. Vollständige Hinweise: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Bei Weitergabe alle Lizenzdateien und Hinweise mitliefern.

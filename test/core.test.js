@@ -4,6 +4,50 @@ import { readFileSync } from 'node:fs';
 import { parseEibi, parseFm, isOnAir, stationMatches } from '../src/stations.js';
 import { RdsDecoder, makeRdsBlock, syndrome } from '../src/rds.js';
 import { ScopeLevels, waterfallColor } from '../src/scope.js';
+import { MIN_HZ, MAX_HZ, changeDigit, snapFrequency, panFrequency, pointFrequency, LatestTuner } from '../src/frequency.js';
+
+test('Ziffernabstimmung uebertraegt Stellen und begrenzt den Empfangsbereich', () => {
+    assert.equal(changeDigit(99990000, 4, 1), 100000000);
+    assert.equal(changeDigit(100000000, 4, -1), 99990000);
+    assert.equal(changeDigit(99500123, 4, 1), 99510123);
+    assert.equal(changeDigit(MIN_HZ, 5, -1), MIN_HZ);
+    assert.equal(changeDigit(MAX_HZ, 9, 1), MAX_HZ);
+});
+
+test('Diagrammklick und Ziehen nutzen dieselbe gewaehlte Ziffer auch bei Zoom', () => {
+    assert.equal(pointFrequency(99500000, .75, 2048000, 10000), 100010000);
+    assert.equal(panFrequency(100010000, 100, 878, 2048000, 10000), 99780000);
+    assert.equal(panFrequency(99500000, 100, 1000, 1024000, 1000), 99398000);
+    assert.equal(panFrequency(99500000, -100, 1000, 1024000, 1000), 99602000);
+    assert.equal(pointFrequency(99500000, .75, 2048000 / 32, 10000), 99520000);
+    for (let exponent = 0; exponent < 10; exponent++) {
+        const step = 10 ** exponent;
+        for (const hz of [-1e9, MIN_HZ, 99500123, MAX_HZ, 4e9]) {
+            const result = snapFrequency(hz, step);
+            assert.ok(result >= MIN_HZ && result <= MAX_HZ);
+            assert.equal(result % step, 0);
+        }
+    }
+});
+
+test('Schnelles Ziehen fuehrt USB-Abstimmungen seriell aus und behaelt das letzte Ziel', async () => {
+    let release;
+    const calls = [];
+    const errors = [];
+    const tuner = new LatestTuner(async (hz) => {
+        calls.push(hz);
+        if (calls.length === 1) await new Promise((resolve) => { release = resolve; });
+        if (hz === 99530000) throw new Error('USB test');
+    }, (error) => errors.push(error.message));
+    const done = tuner.set(99500000);
+    tuner.set(99510000); tuner.set(99520000); tuner.set(99530000);
+    assert.deepEqual(calls, [99500000]);
+    release(); await done;
+    assert.deepEqual(calls, [99500000, 99530000]);
+    assert.deepEqual(errors, ['USB test']);
+    await tuner.set(99540000);
+    assert.equal(calls.at(-1), 99540000);
+});
 
 test('Spektrum und Pegelskala folgen einem Pegelsprung langsam und zeitunabhängig', () => {
     const make = () => { const s = new ScopeLevels(32); s.update(new Float32Array(32).fill(-100), .07); return s; };

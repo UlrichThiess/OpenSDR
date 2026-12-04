@@ -1,0 +1,96 @@
+export const MIN_HZ = 100000;
+export const MAX_HZ = 1766000000;
+const clamp = (hz) => Math.max(MIN_HZ, Math.min(MAX_HZ, hz));
+
+export function snapFrequency(hz, step) {
+    // Auch an den Bandgrenzen bleibt die Frequenz auf dem gewaehlten Raster.
+    const first = Math.ceil(MIN_HZ / step) * step;
+    const last = Math.floor(MAX_HZ / step) * step;
+    return Math.max(first, Math.min(last, Math.round(hz / step) * step));
+}
+
+export function changeDigit(hz, exponent, direction) {
+    return clamp(Math.round(hz) + direction * 10 ** exponent);
+}
+
+export function panFrequency(startHz, deltaX, width, span, step) {
+    return snapFrequency(startHz - deltaX / width * span, step);
+}
+
+export function pointFrequency(hz, ratio, span, step) {
+    return snapFrequency(hz + (Math.max(0, Math.min(1, ratio)) - .5) * span, step);
+}
+
+export function stepLabel(step) {
+    return step >= 1e6 ? `${step / 1e6} MHz` : step >= 1000 ? `${step / 1000} kHz` : `${step} Hz`;
+}
+
+// USB-Befehle nicht ueberlappen; beim Ziehen nur den neuesten Wunsch nachziehen.
+export class LatestTuner {
+    constructor(apply, onError) { this.apply = apply; this.onError = onError; this.pending = null; this.running = null; }
+    set(hz) {
+        this.pending = hz;
+        if (!this.running) this.running = this.drain().finally(() => {
+            this.running = null;
+            if (this.pending !== null) this.set(this.pending);
+        });
+        return this.running;
+    }
+    async drain() {
+        while (this.pending !== null) {
+            const hz = this.pending;
+            this.pending = null;
+            try { await this.apply(hz); } catch (error) { this.onError(error); }
+        }
+    }
+}
+
+export function initDigits(container, getHz, onChange, onStep) {
+    let selected = 4;
+    const digits = [];
+    const select = (exponent) => {
+        selected = exponent;
+        for (const digit of digits) {
+            const active = Number(digit.dataset.exponent) === selected;
+            digit.classList.toggle('selected', active);
+            digit.setAttribute('aria-current', String(active));
+        }
+        onStep(10 ** exponent);
+    };
+    for (let exponent = 9; exponent >= 0; exponent--) {
+        const digit = document.createElement('button');
+        digit.type = 'button'; digit.className = 'frequency-digit'; digit.dataset.exponent = exponent;
+        digit.title = `${stepLabel(10 ** exponent)}: oben +1, unten −1; Pfeiltasten zum Abstimmen`;
+        digit.innerHTML = '<span class="digit-plus" aria-hidden="true">+</span><span class="digit-value"></span><span class="digit-minus" aria-hidden="true">−</span>';
+        digit.addEventListener('focus', () => select(exponent));
+        digit.addEventListener('click', (event) => {
+            const rect = digit.getBoundingClientRect();
+            const direction = event.detail === 0 || event.clientY < rect.top + rect.height / 2 ? 1 : -1;
+            select(exponent); onChange(changeDigit(getHz(), exponent, direction));
+        });
+        digit.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                event.preventDefault(); select(exponent);
+                onChange(changeDigit(getHz(), exponent, event.key === 'ArrowUp' ? 1 : -1));
+            }
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                event.preventDefault();
+                digits[Math.max(0, Math.min(9, 9 - exponent + (event.key === 'ArrowLeft' ? -1 : 1)))].focus();
+            }
+        });
+        digits.push(digit); container.append(digit);
+        if ([9, 6, 3].includes(exponent)) {
+            const separator = document.createElement('span'); separator.className = 'digit-separator'; separator.textContent = '.'; separator.setAttribute('aria-hidden', 'true'); container.append(separator);
+        }
+    }
+    const render = () => {
+        const value = String(Math.round(getHz())).padStart(10, '0');
+        digits.forEach((digit, i) => {
+            digit.querySelector('.digit-value').textContent = value[i];
+            digit.setAttribute('aria-label', `${stepLabel(10 ** (9 - i))}-Ziffer: ${value[i]}`);
+        });
+        container.setAttribute('aria-label', `Empfangsfrequenz ${new Intl.NumberFormat('de-DE').format(getHz())} Hz`);
+    };
+    select(selected); render();
+    return render;
+}

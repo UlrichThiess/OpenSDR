@@ -1,15 +1,15 @@
-const key = 'websdr-layout-v1';
-const initial = { main: ['tuning', 'visual', 'rds', 'presets', 'controls'], side: ['stations'], width: 340 };
-const definitions = { tuning: ['.tuning-card', 'Abstimmung'], visual: ['.visual-card', 'Spektrum und Wasserfall'], controls: ['.controls-card', 'Empfänger'], rds: ['.rds-card', 'RDS'], presets: ['.presets-card', 'Frequenzen'], stations: ['.stations-card', 'Senderliste'] };
+const key = 'websdr-layout-v2';
+const initial = { main: ['tuning', 'spectrum', 'waterfall', 'rds', 'presets', 'controls'], side: ['stations'], bottom: [], width: 340 };
+const definitions = { tuning: ['.tuning-card', 'Abstimmung'], spectrum: ['.spectrum-card', 'Spektrum'], waterfall: ['.waterfall-card', 'Wasserfall'], controls: ['.controls-card', 'Empfänger'], rds: ['.rds-card', 'RDS'], presets: ['.presets-card', 'Frequenzen'], stations: ['.stations-card', 'Senderliste'] };
 
 export function initLayout() {
     const main = document.querySelector('main');
     const layout = document.createElement('div'); layout.className = 'dock-layout';
     const zones = {};
-    for (const zone of ['main', 'side']) {
+    for (const zone of ['main', 'side', 'bottom']) {
         zones[zone] = document.createElement('div');
         zones[zone].className = `dock-zone dock-${zone}`; zones[zone].dataset.zone = zone;
-        zones[zone].setAttribute('aria-label', zone === 'main' ? 'Hauptbereich' : 'Rechter Bereich');
+        zones[zone].setAttribute('aria-label', { main: 'Hauptbereich', side: 'Rechter Bereich', bottom: 'Unten: volle Breite' }[zone]);
     }
     const splitter = document.createElement('div'); splitter.className = 'dock-splitter';
     splitter.tabIndex = 0; splitter.setAttribute('role', 'separator'); splitter.setAttribute('aria-orientation', 'vertical');
@@ -22,7 +22,7 @@ export function initLayout() {
         const grip = document.createElement('button'); grip.type = 'button'; grip.draggable = false; grip.className = 'panel-grip';
         grip.textContent = `⠿ ${name}`; grip.title = `${name} am Griff verschieben`; grip.setAttribute('aria-label', `${name} verschieben`);
         const location = document.createElement('select'); location.setAttribute('aria-label', `${name}: Bereich`);
-        location.add(new Option('Hauptbereich', 'main')); location.add(new Option('Rechts', 'side'));
+        location.add(new Option('Hauptbereich', 'main')); location.add(new Option('Rechts', 'side')); location.add(new Option('Unten · breit', 'bottom'));
         location.addEventListener('change', () => { zones[location.value].append(panel); save(); });
         bar.append(grip, location);
         for (const [label, delta, text] of [['nach oben', -1, '↑'], ['nach unten', 1, '↓']]) {
@@ -61,6 +61,10 @@ export function initLayout() {
             drag.active = true; layout.classList.add('dragging'); panel.classList.add('moving');
             const zone = document.elementFromPoint(event.clientX, event.clientY)?.closest('.dock-zone');
             Object.values(zones).forEach((z) => z.classList.toggle('drop-target', z === zone));
+            if (window.innerWidth <= 900) {
+                if (event.clientY > window.innerHeight - 60) window.scrollBy(0, 24);
+                if (event.clientY < 60) window.scrollBy(0, -24);
+            }
             if (zone) {
                 const rect = zone.getBoundingClientRect();
                 if (event.clientY < rect.top + 40) zone.scrollTop -= 18;
@@ -69,34 +73,36 @@ export function initLayout() {
         });
         grip.addEventListener('pointerup', (event) => finishDrag(event));
         grip.addEventListener('pointercancel', (event) => finishDrag(event, true));
+        grip.addEventListener('lostpointercapture', (event) => finishDrag(event, true));
         panel.append(bar, content); panels[id] = panel;
     }
     main.querySelector('.workspace').remove();
     const toolbar = document.createElement('div'); toolbar.className = 'layout-toolbar';
-    const hint = document.createElement('span'); hint.textContent = 'Bereiche am Griff verschieben · Trennlinie zum Verbreitern ziehen';
+    const hint = document.createElement('span'); hint.textContent = 'Am Griff verschieben · Unten über die volle Breite andocken · Rechte Trennlinie: Breite';
     const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Layout zurücksetzen';
     toolbar.append(hint, reset); main.append(toolbar, layout);
-    layout.append(zones.main, splitter, zones.side);
+    layout.append(zones.main, splitter, zones.side, zones.bottom);
     let width = 340;
     function setWidth(value) {
         width = Math.min(620, Math.max(260, value)); layout.style.setProperty('--side-width', `${width}px`);
         splitter.setAttribute('aria-valuemin', '260'); splitter.setAttribute('aria-valuemax', '620'); splitter.setAttribute('aria-valuenow', String(Math.round(width)));
     }
     function save() {
-        for (const zone of ['main', 'side']) for (const panel of zones[zone].children) panel.querySelector('select').value = zone;
+        for (const zone of ['main', 'side', 'bottom']) for (const panel of zones[zone].children) panel.querySelector('select').value = zone;
         layout.classList.toggle('has-side', !!zones.side.children.length);
-        try { localStorage.setItem(key, JSON.stringify({ width, main: [...zones.main.children].map((p) => p.dataset.panel), side: [...zones.side.children].map((p) => p.dataset.panel) })); } catch {}
+        layout.classList.toggle('has-bottom', !!zones.bottom.children.length);
+        try { localStorage.setItem(key, JSON.stringify({ width, main: [...zones.main.children].map((p) => p.dataset.panel), side: [...zones.side.children].map((p) => p.dataset.panel), bottom: [...zones.bottom.children].map((p) => p.dataset.panel) })); } catch {}
     }
     function restore(config) {
         const used = new Set();
-        for (const zone of ['main', 'side']) for (const id of Array.isArray(config[zone]) ? config[zone] : []) {
+        for (const zone of ['main', 'side', 'bottom']) for (const id of Array.isArray(config[zone]) ? config[zone] : []) {
             if (panels[id] && !used.has(id)) { zones[zone].append(panels[id]); used.add(id); }
         }
         for (const id of Object.keys(panels)) if (!used.has(id)) zones.main.append(panels[id]);
         setWidth(Number(config.width) || 340); save();
     }
     let config = initial; try { config = JSON.parse(localStorage.getItem(key)) || initial; } catch {}
-    restore(config); reset.addEventListener('click', () => { restore(initial); zones.main.scrollTop = 0; zones.side.scrollTop = 0; });
+    restore(config); reset.addEventListener('click', () => { restore(initial); Object.values(zones).forEach((zone) => { zone.scrollTop = 0; }); });
     const fitHeight = () => {
         const top = layout.getBoundingClientRect().top + window.scrollY;
         const footer = document.querySelector('footer').getBoundingClientRect().height;

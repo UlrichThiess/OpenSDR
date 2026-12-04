@@ -21,6 +21,7 @@ await build({ ...common, build: {
 await mkdir(at('dist/assets'), { recursive: true });
 const data = { eibi: await read('public/eibi.csv'), fm: await read('public/fm-de.csv'), season: JSON.parse(await read('public/eibi-meta.json')).season };
 await writeFile(at('dist/assets/stations.js'), `// EiBi / OnAir-channels. Bedingungen siehe THIRD_PARTY_NOTICES.md.\nwindow.WebSDRStations = ${JSON.stringify(data).replaceAll('<', '\\u003c')};\n`);
+await cp(at('src/logo.png'), at('dist/assets/logo.png'));
 await cp(at('src/style.css'), at('dist/assets/style.css'));
 await cp(at('src/index.html'), at('dist/index.html'));
 for (const [source, target] of [

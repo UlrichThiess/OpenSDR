@@ -298,3 +298,66 @@ main { padding: 6px 0; min-width: 0; }
 .dock-panel.moving { opacity: .5; }
 .controls-card .number-control { flex-wrap: wrap; }
 .controls-card input { min-width: 0; max-width: 100%; }
+
+/* Eigenstaendige Live-Fenster und Ablage ueber die gesamte Breite. */
+.brand-mark { display: block; width: 40px; height: 40px; object-fit: contain; background: none; border: 0; border-radius: 0; }
+.dock-layout { grid-template-rows: minmax(260px, 1fr) 32px; row-gap: 8px; min-height: 300px; }
+.dock-layout.has-bottom { grid-template-rows: minmax(260px, 1fr) minmax(300px, 42%); min-height: 570px; }
+.dock-main { grid-column: 1; grid-row: 1; }
+.dock-splitter { grid-column: 2; grid-row: 1; }
+.dock-side { grid-column: 3; grid-row: 1; }
+.dock-bottom { grid-column: 1 / -1; grid-row: 2; }
+.dock-bottom:empty { border: 1px dashed #3c6174; border-radius: 6px; background: #102331; cursor: default; }
+.dock-bottom:empty::before { content: 'Unten andocken · volle Breite'; display: grid; place-items: center; height: 100%; font-size: 11px; color: #a4c6d6; }
+.dock-bottom.drop-target { background: #204247; }
+.dock-bottom > .dock-panel[data-panel=stations] { flex: 1 0 280px; min-height: 280px; }
+.dock-bottom .stations-card { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.dock-bottom .station-list { flex: 1 1 80px; max-height: none; min-height: 80px; }
+.dock-panel[data-panel=spectrum], .dock-panel[data-panel=waterfall] { display: flex; flex-direction: column; flex: 0 0 auto; height: 280px; min-height: 240px; resize: vertical; }
+.scope-card { display: flex; flex-direction: column; flex: 1; min-height: 0; background: #121e2c; }
+.scope-card .visual-header { padding: 8px 12px; flex: none; }
+.scope-card .visual-header h2 { font-size: 13px; }
+.scope-card .chart-wrap { display: grid; grid-template-rows: minmax(70px, 1fr) auto; flex: 1; min-height: 95px; }
+.scope-card .plot-controls { flex: none; padding: 7px 12px; }
+.scope-card .visual-footer { flex: none; padding: 6px 12px; font-size: 9px; gap: 6px; }
+.scope-card canvas { display: block; cursor: grab; touch-action: none; user-select: none; }
+.scope-card canvas.panning { cursor: grabbing; }
+.scope-card .plot-overlay { pointer-events: none; padding: 12px; }
+.scope-card .plot-overlay strong { font-size: 14px; }
+.scope-card .plot-overlay span { font-size: 11px; }
+.chart-tick-row { pointer-events: none; font-variant-numeric: tabular-nums; }
+.frequency-digits { display: flex; align-items: center; width: 100%; max-width: 430px; margin: 4px 0 6px; gap: 2px; }
+.frequency-digit { position: relative; min-width: 0; flex: 1; max-width: 38px; height: 66px; padding: 0; border: 1px solid #2c4556; border-radius: 5px; background: #0d1b28; color: #d7eff2; font: 500 clamp(20px, 4cqw, 38px)/1 ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; cursor: pointer; }
+.frequency-digit::after { content: ''; position: absolute; top: 50%; left: 0; right: 0; border-top: 1px solid #4d819526; pointer-events: none; }
+.frequency-digit.selected { border-color: #54decd; color: #69f2dd; background: #133238; box-shadow: inset 0 -2px #54decd; }
+.frequency-digit:hover { background: #20404c; }
+.frequency-digit:focus-visible { outline: 2px solid #d5faff; outline-offset: 2px; }
+.digit-plus, .digit-minus { position: absolute; left: 0; width: 100%; font: 11px/12px system-ui, sans-serif; color: #95bdc6; pointer-events: none; }
+.digit-plus { top: 2px; }
+.digit-minus { bottom: 2px; }
+.digit-value { pointer-events: none; }
+.digit-separator { align-self: center; font: 24px ui-monospace, monospace; color: #7da5b3; width: .3em; text-align: center; }
+.step-hint { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 0; }
+.step-hint .freq-step { width: 26px; height: 25px; padding: 0; font-size: 18px; }
+#step-label { color: #69e5d6; font-weight: 500; }
+.digit-hint { font-size: 10px; color: #8caebe; }
+.direct-frequency { margin-top: 6px; color: #a3bccb; font-size: 10px; }
+.direct-frequency summary { cursor: pointer; width: fit-content; }
+.direct-frequency .frequency-field { display: flex; gap: 8px; align-items: center; margin-top: 5px; }
+.direct-frequency .frequency-field input { width: 180px; font-size: 20px; border: 1px solid #355363; border-radius: 4px; padding: 4px; }
+.frequency-match:empty { display: none; }
+@container (max-width: 600px) {
+    .scope-card .visual-header { gap: 5px; }
+    .scope-card .plot-controls { gap: 8px; }
+    .scope-card .plot-controls input { width: 65px; }
+    .scope-card .visual-footer { line-height: 1.5; }
+    .digit-hint { display: none; }
+}
+@media (max-width: 900px) {
+    .dock-layout.has-bottom { height: auto; min-height: 0; }
+    .dock-bottom:empty { min-height: 36px; }
+    .dragging > .dock-bottom:empty { position: fixed; bottom: 8px; left: 8px; right: 8px; height: 64px; z-index: 20; background: #183541; }
+    .dock-bottom > .dock-panel[data-panel=stations] { flex: none; min-height: 0; }
+    .dock-bottom .station-list { flex: none; max-height: 55vh; }
+    .dock-panel[data-panel=spectrum], .dock-panel[data-panel=waterfall] { flex: none; height: 300px; }
+}
