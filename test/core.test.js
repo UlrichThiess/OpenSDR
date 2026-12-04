@@ -3,6 +3,24 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseEibi, parseFm, isOnAir, stationMatches } from '../src/stations.js';
 import { RdsDecoder, makeRdsBlock, syndrome } from '../src/rds.js';
+import { ScopeLevels, waterfallColor } from '../src/scope.js';
+
+test('Spektrum und Pegelskala folgen einem Pegelsprung langsam und zeitunabhängig', () => {
+    const make = () => { const s = new ScopeLevels(32); s.update(new Float32Array(32).fill(-100), .07); return s; };
+    const slow = make(), fast = make();
+    const signal = new Float32Array(32).fill(-60);
+    slow.update(signal, .1);
+    assert.ok(slow.smooth[0] < -95);
+    assert.ok(slow.floor < -99);
+    for (let i = 1; i < 10; i++) slow.update(signal, .1);
+    for (let i = 0; i < 20; i++) fast.update(signal, .05);
+    assert.ok(Math.abs(slow.smooth[0] - fast.smooth[0]) < .001);
+    assert.ok(Math.abs(slow.floor - fast.floor) < .001);
+    slow.reset(); slow.update(signal, .1);
+    assert.equal(slow.smooth[0], -60);
+    assert.deepEqual(waterfallColor(0), [0, 0, 18]);
+    assert.deepEqual(waterfallColor(1), [255, 20, 15]);
+});
 
 test('EiBi parst Zeiten und Wochentage einschließlich Mitternacht', () => {
     const [daily, weekday, overnight] = parseEibi('head\n6150;1000-1100;;D;Sender A;D;Eu;;1;;\n7200;0900-1000;Mo-Fr;G;Sender B;E;Eu;;1;;\n9450;2300-0100;Fr;F;Sender C;F;Eu;;1;;');

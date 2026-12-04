@@ -1,17 +1,35 @@
 # WebSDR installieren
 
-## Ohne Installation testen
+## Auf dem Mac starten
 
-1. Das Verzeichnis `ready` vollständig auf den eigenen Rechner kopieren.
-2. `ready/index.html` mit **Google Chrome** oder **Microsoft Edge** öffnen.
-3. Oben **Testsignal (ohne Stick)** wählen und **Empfang starten** drücken. Nach einigen Sekunden sollte **TESTFM / PI 1234** erscheinen.
+```sh
+git clone https://github.com/UlrichThiess/websdr.git
+cd websdr
+open -a "Google Chrome" index.html
+```
 
-Für echten Empfang einen kompatiblen RTL2832U-USB-Stick anschließen, **USB-Stick** auswählen, **Empfang starten** drücken und den Stick im Browser freigeben. Ein SDRplay RSPduo wird nicht unterstützt. Sollte WebUSB beim direkten Öffnen der Datei vom Browser blockiert werden, das Projekt mit `Start.command` auf dem Mac starten und die angezeigte lokale Adresse in Chrome öffnen.
+Die startfertige `index.html` liegt direkt im Hauptverzeichnis. Die Ordner `assets/` und `vendor/` müssen daneben liegen. Für die Benutzung sind weder npm noch eine Internetverbindung erforderlich. Chrome oder Edge verwenden.
 
-## Auf dem eigenen Webserver
+Zum Testen **Testsignal (ohne Stick)** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint **TESTFM / PI 1234**. Für echten Empfang einen kompatiblen RTL2832U-Stick anschließen, **USB-Stick** wählen und den Stick im Browser freigeben. SDRplay RSPduo wird nicht unterstützt.
 
-Das komplette Verzeichnis `ready` in ein Webverzeichnis kopieren und `index.html` über **HTTPS** aufrufen. Es gibt keine Serverkomponente, keine Datenbank und keine externe CDN-Abhängigkeit. Der USB-Stick ist an dem Rechner angeschlossen, auf dem der Browser läuft.
+Falls der Browser USB bei `file://` blockiert, im Projektverzeichnis `zsh Start.command` starten (Python 3.9 oder neuer). Das öffnet dieselbe fertige Anwendung über `http://127.0.0.1:4173/`. Das Terminal offen lassen.
 
-## Version aus dem Quellcode erzeugen
+## Aktualisieren
 
-Node.js 18 oder neuer: `npm ci`, danach `npm run build`. Das Ergebnis liegt wieder in `ready/` und enthält alle benötigten Dateien. Die Quellen und Hinweise stehen in `THIRD_PARTY_NOTICES.md`.
+Im geklonten Verzeichnis `git pull --ff-only` ausführen und die Seite neu laden.
+
+## Auf einen Webserver kopieren
+
+`index.html`, `assets/`, `vendor/`, `LICENSE`, `LICENSE-APACHE-2.0.txt`, `THIRD_PARTY_NOTICES.md` und diese Anleitung in ein Webverzeichnis kopieren. `index.html` über **HTTPS** aufrufen. Unterverzeichnisse funktionieren ebenfalls. Es gibt keine Serverkomponente und keine Datenbank. Der SDR-Stick steckt am Rechner des Browser-Benutzers.
+
+## Bedienung
+
+- Den Griff **⠿** oben an einem Bereich ziehen, um ihn umzuordnen oder rechts anzudocken. Alternativ die Bereichsauswahl und die Pfeile **↑ / ↓** verwenden.
+- Die Senderliste belegt rechts die gesamte Arbeitshöhe. Die Trennlinie ziehen, um die Breite zu ändern; mit fokussierter Trennlinie funktionieren auch **← / →**.
+- Bei schmalen Fenstern werden die Bereiche untereinander angeordnet. Das Desktop-Layout bleibt gespeichert.
+- **Layout zurücksetzen** stellt die ursprüngliche Anordnung wieder her.
+- **Glättung** steuert die Spektrumkurve. Standard ist **Langsam**; die Pegelskala folgt Änderungen mit fünf Sekunden Zeitkonstante. Der Wasserfall zeigt aktuelle Werte in einer eigenen Farbskala im ICOM-Stil.
+
+## Für Entwickler
+
+Node.js 18 oder neuer: `npm ci`, `npm test`, `npm run build`. Der Build aktualisiert `index.html`, `assets/` und `vendor/` direkt im Hauptverzeichnis und erzeugt zusätzlich das vollständige Webpaket in `dist/`. Die HTML-Vorlage liegt in `src/index.html`. Änderungen an den generierten Dateien beim nächsten Build werden überschrieben.

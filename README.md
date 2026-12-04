@@ -1,26 +1,43 @@
 # WebSDR
 
-Eigenständige deutschsprachige Weboberfläche für einen RTL2832U-Stick. Empfang und Demodulation laufen mit [Web RTL-SDR](https://github.com/jtarrio/webrtlsdr) und [Signals](https://github.com/jtarrio/signals) im Browser. Spektrum und Wasserfall zeigen echte IQ-Daten. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley.
+Deutschsprachiger RTL-SDR-Empfänger im Browser: Spektrum, Wasserfall, WFM/NFM/AM/USB/LSB/CW, öffentliche Senderlisten mit UTC-Zeitfilter und experimentelles RDS. Die Oberfläche ist eine eigene Implementierung; sie enthält keine Dateien von Richy Schley oder ICOM.
 
-## Fertige Version verwenden
+## Starten
 
-Den Ordner [`ready/`](ready/) vollständig kopieren und darin **`index.html` in Chrome oder Edge öffnen**. Ohne Stick oben **Testsignal (ohne Stick)** wählen; bei einem echten RTL2832U-Stick **USB-Stick**. Die HTML-Datei enthält Anwendung, Bibliotheken und Senderlisten; es ist keine Installation und keine Internetverbindung erforderlich. Die kurze Anleitung steht in [`INSTALLATION.md`](INSTALLATION.md). Lizenztexte und Quellen sind im selben Ordner enthalten.
+```sh
+git clone https://github.com/UlrichThiess/websdr.git
+cd websdr
+open -a "Google Chrome" index.html
+```
 
-## Alternative: Entwicklung auf dem Mac
+**Die startfertige `index.html` liegt direkt im Hauptverzeichnis.** `assets/` und `vendor/` zusammen mit ihr kopieren. Die Bibliotheken, Senderlisten und Schriftarten brauchen keine externen Downloads. Kein npm für die Benutzung nötig. [Kurze Installationsanleitung](INSTALLATION.md).
 
-1. RTL-SDR-Stick anschließen. Andere SDRs, insbesondere SDRplay RSPduo, werden nicht unterstützt.
-2. `Start.command` doppelklicken (oder im Terminal `zsh Start.command`). Es öffnet Chrome unter `http://127.0.0.1:4173/`. Das Terminalfenster offen lassen.
-3. Auf **Empfang starten** klicken und den USB-Stick im Browser auswählen.
+Ohne Stick **Testsignal (ohne Stick)** wählen und **Empfang starten** drücken: auf 99,5 MHz wird ein künstliches FM-Signal mit 440-Hz-Ton und RDS **TESTFM / PI 1234** erzeugt. Die echten Demodulatoren und der RDS-Decoder verarbeiten diese Testdaten.
 
-Für den einfachen Test sind keine npm-Pakete nötig. Die Bibliotheken werden über jsDelivr geladen; beim ersten Aufruf ist daher Internet erforderlich. Die EiBi-Senderliste liegt dagegen lokal im Projekt. `localhost` gilt für WebUSB als sicherer Kontext. Safari und Firefox unterstützen die benötigte WebUSB-Schnittstelle nicht.
+Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim Datei-Aufruf sperrt: `zsh Start.command` (Python 3.9+) öffnet dieselbe fertige Seite lokal. SDRplay RSPduo wird nicht unterstützt. Ein Test mit echter Hardware steht noch aus.
 
-Der Starter benötigt Python 3.9 oder neuer. Alternativ funktionieren `npm ci` und `npm run dev` mit Node.js (die angezeigte lokale URL in Chrome öffnen).
+## Oberfläche
 
-## Ohne USB-Stick testen
+- Bereiche per Griff **⠿** verschieben oder über Bereichsauswahl und Pfeiltasten anordnen.
+- Senderliste rechts über die volle Arbeitshöhe, mit eigener Bildlaufleiste. Die Trennlinie stellt die Breite ein.
+- Anordnung und Breite werden lokal gespeichert. Schmale Fenster zeigen die Bereiche untereinander.
+- Eigene Wasserfallpalette im Stil der ICOM-Bandanzeige: dunkles Blau, Blau, Cyan, Grün, Gelb bis Rot. Keine übernommenen ICOM-Grafiken.
+- Zeitbasierte Spektrumglättung mit drei Geschwindigkeiten; Pegelskala mit langsamer Nachführung.
+- Frequenz per Eingabe, Pfeiltasten, Mausrad oder Klick ins Diagramm; Zoom 1× bis 32× und Wasserfallkontrast.
+- EiBi B26 mit UTC-Datum/Uhrzeit und Wochentagen; UKW-Beobachtungen aus OnAir-channels. UKW-Daten sind regional lückenhaft und haben keinen Zeitplan.
+- Experimenteller RDS-Decoder mit CRC-Prüfung, Sendername, PI und Radiotext.
 
-Oben bei **Signalquelle** den Eintrag **Testsignal (ohne Stick)** wählen und **Empfang starten** anklicken. Ein künstlicher UKW-Sender auf **99,5 MHz** erzeugt einen 440-Hz-Ton und RDS-Daten. Innerhalb weniger Sekunden sollte **TESTFM / PI 1234** erscheinen. Spektrum, Demodulator und RDS-Decoder verarbeiten dabei dieselben erzeugten IQ-Daten. Die Testquelle ist ausdrücklich als simuliert gekennzeichnet. Die Lautstärke lässt sich auf 0 setzen.
+## Aufbau und Entwicklung
 
-## Fertige Version neu bauen und selbst hosten
+| Pfad | Inhalt |
+| --- | --- |
+| `index.html` | Fertige Startseite |
+| `assets/` | Eigene Anwendung, CSS und lokale Senderdaten |
+| `vendor/runtime.js` | Separates Browser-Bundle von Web RTL-SDR und Signals |
+| `vendor/webrtlsdr-3.0.7/` | Vollständiges installiertes npm-Paket, unverändert mit Lizenz, README, JavaScript und Typdefinitionen |
+| `vendor/signals-0.10.3/` | Vollständiges installiertes npm-Paket, unverändert mit Lizenz, README und allen Distributionsdateien |
+| `vendor/types-w3c-web-usb-1.0.14/` | Mitgelieferte WebUSB-Typdefinitionen samt Lizenz |
+| `src/` | Eigene Quellen und HTML-Vorlage |
 
 ```sh
 npm ci
@@ -28,26 +45,10 @@ npm test
 npm run build
 ```
 
-Das komplette Verzeichnis `ready/` als statische Website bereitstellen, beispielsweise hinter Nginx und HAProxy. `ready/index.html` kann ebenfalls direkt als Datei geöffnet werden. Für WebUSB über eine öffentliche Adresse ist **HTTPS** erforderlich. Der SDR-Stick steckt **am Rechner des Besuchers**, nicht am Server. Das Empfangssignal wird nicht an den Webserver übertragen.
+Der Build erneuert die fertigen Dateien im Hauptverzeichnis und erzeugt `dist/` zum Kopieren auf einen HTTPS-Webserver. Alle Pfade sind relativ. Der USB-Stick ist am Rechner des Besuchers angeschlossen. Senderdaten aktualisieren: `npm run update:eibi` bzw. `npm run update:fm`, danach neu bauen und die Änderungen committen.
 
-## Funktionen
+## Prüfung und Lizenzen
 
-- WFM, NFM, AM, USB, LSB und CW; Frequenz, Schrittweite, AGC, Verstärkung, Abtastrate, PPM, Direct Sampling und Lautstärke.
-- Kompakte Bedienkonsole: Empfänger links, Spektrum und Wasserfall rechts, RDS unmittelbar darunter.
-- Im Diagramm klicken zum Abstimmen, mit dem Mausrad zoomen (1× bis 32×). Wasserfallkontrast einstellbar. Frequenzfeld mit Pfeiltasten oder Mausrad abstimmen; Schrittweite automatisch nach Betriebsart oder manuell.
-- Suche in der EiBi-Senderliste mit UTC-Datum, Uhrzeit und Wochentagen; Eintrag anklicken zum Abstimmen. Die aktuelle lokale Kopie ist **B26 (Winter 2026/27)**.
-- Deutsche UKW-Beobachtungen aus [OnAir-channels](https://github.com/adswill/OnAir-channels) als zweite lokale Datenquelle (CC0). Sie zeigen Programm und Beobachtungsort, soweit vorhanden. Die Liste hat keine Sendezeiten, ist regional lückenhaft und identifiziert den eigenen Empfang nicht sicher. Für UKW ist die tatsächliche RDS-Anzeige maßgeblich.
-- Experimenteller RDS-Decoder für WFM: 57-kHz-Unterträger, CRC-geprüfte Gruppen, PI, PS und Radiotext. Er ist mit einem synthetischen FM/RDS-Signal getestet, noch nicht mit einem echten Sender.
-- Eigene Frequenzen werden nur im `localStorage` des Browsers gespeichert.
+Automatische Tests prüfen Zeitfilter, CSV, Frequenzsuche, RDS sowie die zeitbasierte Spektrumglättung. Browserprüfungen decken responsive Breiten, Andocken, Größenänderung und die Testsignal-Verarbeitung ab. Der direkte `file://`-Aufruf kann in der automatisierten Browserumgebung nicht geprüft werden; der lokale HTTP-Start ist getestet.
 
-## Geprüfter Stand
-
-Der lokale Browserstart, Moduswechsel, Filterbreiten, Frequenzwahl einschließlich 100-Hz-Schritten, Sendersuche, UTC-Zeitfilter und Zoom wurden im Browser geprüft. Das simulierte FM-Signal wurde durch die echte Verarbeitungskette bis zum RDS-Sendernamen dekodiert. Automatische Tests prüfen zusätzlich CSV-Felder mit Kommas, Frequenzsuche, Wochentage, Mitternachtswechsel und RDS-CRC. Ein Empfangstest mit einem angeschlossenen RTL-SDR-Stick steht noch aus.
-
-Zum Aktualisieren der EiBi-Saison (Internet erforderlich): `node scripts/update-eibi.mjs`. Die Datei `public/eibi.csv` und die Saison-Metadaten anschließend committen.
-
-Für neue UKW-Beobachtungen: `npm run update:fm`; danach `public/fm-de.csv` committen.
-
-## Quellen und Grenzen
-
-EiBi-Daten: [Eike Bierwirth, eibispace.de](https://www.eibispace.de/), Saison B26. Die lokale CSV wurde aus einem [öffentlichen Spiegel](https://github.com/cdburgess75/SkyWave/tree/data) bezogen und kann mit dem Skript von der Originalquelle aktualisiert werden. UKW-Daten: [OnAir-channels](https://github.com/adswill/OnAir-channels), `fm/DE.csv`, CC0 1.0. Web RTL-SDR und Signals stehen unter Apache 2.0. WebSDR selbst steht unter MIT. Die jeweiligen Lizenztexte, Urheber und Datenbedingungen stehen in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Der RDS-Decoder ist eine eigene experimentelle Implementierung; die reale Empfangsqualität hängt von Stick, Sender und USB-/Browserumgebung ab.
+Eigener Code: MIT. Web RTL-SDR und Signals: Apache-2.0. Die Daten haben eigene Bedingungen. Vollständige Hinweise: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Bei Weitergabe alle Lizenzdateien und Hinweise mitliefern.

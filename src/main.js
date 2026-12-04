@@ -7,6 +7,8 @@ import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import { formatTime, isOnAir, parseEibi, parseFm, stationMatches } from './stations.js';
 import { RdsDecoder } from './rds.js';
 import { DemoSource } from './demo.js';
+import { initLayout } from './layout.js';
+import { ScopeLevels, waterfallPalette } from './scope.js';
 
 const $ = (id) => document.getElementById(id);
 const modeNames = { WBFM: 'Breitband-FM · Rundfunk', NBFM: 'Schmalband-FM', AM: 'Amplitudenmodulation', USB: 'Oberes Seitenband', LSB: 'Unteres Seitenband', CW: 'Morsetelegrafie' };
@@ -29,7 +31,9 @@ const rtlProvider = new RtlProvider();
 const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource()) : rtlProvider.get() }, CompositeReceiver.of(demodulator, spectrum, rds));
 const state = { hz: 99500000, mode: 'WBFM', playing: false, busy: false, stations: [], custom: loadPresets(), lastRender: 0, followNow: true, lastRadioError: null, selectedStation: null, zoom: 1 };
 const spec = new Float32Array(spectrum.size);
-const smooth = new Float32Array(spectrum.size);
+const levels = new ScopeLevels(spectrum.size);
+const smooth = levels.smooth;
+let lastSpectrumTime = 0;
 let lastChartWidth = 0;
 
 function showMessage(message, error = false) {
@@ -59,7 +63,8 @@ function plotSpan() { return Number($('sample-rate').value) / state.zoom; }
 function stepSize() { return $('step').value === 'auto' ? { WBFM: 100000, NBFM: 12500, AM: 5000, USB: 100, LSB: 100, CW: 50 }[state.mode] : Number($('step').value); }
 
 function clearCharts() {
-    smooth.fill(0);
+    levels.reset();
+    lastSpectrumTime = 0;
     const canvas = $('waterfall');
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#0c1724';
@@ -261,9 +266,8 @@ function renderStations() {
 
 async function loadStations() {
     try {
-        const embedded = document.getElementById('websdr-data');
-        if (embedded) {
-            const data = JSON.parse(embedded.textContent);
+        const data = window.WebSDRStations;
+        if (data) {
             state.stations = [...parseEibi(data.eibi), ...parseFm(data.fm)];
             $('station-source').textContent = `EiBi ${data.season} · OnAir UKW · lokale Kopien`;
             renderStations();
@@ -313,14 +317,13 @@ function paintCharts() {
     paintGrid(ctx, chart.width, chart.height);
     if (!state.playing) { if (lastChartWidth !== waterfall.width) { wctx.fillStyle = '#0c1724'; wctx.fillRect(0, 0, waterfall.width, waterfall.height); lastChartWidth = waterfall.width; } return; }
     spectrum.getSpectrum(spec);
+    // Vor den ersten IQ-Daten liefert das FFT noch keinen gueltigen Verlauf.
+    if (!spec.some((v) => Number.isFinite(v) && v !== spec[0])) return;
     const n = spec.length;
-    for (let i = 0; i < n; i++) {
-        const value = Number.isFinite(spec[(i + n / 2) % n]) ? spec[(i + n / 2) % n] : -120;
-        smooth[i] = smooth[i] ? smooth[i] * .64 + value * .36 : value;
-    }
-    const sorted = Array.from(smooth).sort((a, b) => a - b);
-    const floor = sorted[Math.floor(n * .3)];
-    const range = Math.max(43, sorted[Math.floor(n * .999)] - floor + 10);
+    const now = performance.now();
+    levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value));
+    lastSpectrumTime = now;
+    const { floor, range } = levels;
     const waterfallRange = range / (Number($('contrast').value) / 100);
     const visibleBins = n / state.zoom;
     const firstBin = (n - visibleBins) / 2;
@@ -333,14 +336,14 @@ function paintCharts() {
     }
     ctx.lineTo(chart.width, chart.height); ctx.lineTo(0, chart.height); ctx.closePath();
     const gradient = ctx.createLinearGradient(0, 0, 0, chart.height);
-    gradient.addColorStop(0, '#4bdec654'); gradient.addColorStop(1, '#4bdec600');
+    gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100');
     ctx.fillStyle = gradient; ctx.fill();
-    ctx.strokeStyle = '#55e1ce'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 2; ctx.stroke();
     wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - 2, 0, 2, waterfall.width, waterfall.height - 2);
     for (let x = 0; x < waterfall.width; x++) {
         const idx = Math.min(n - 1, Math.floor(firstBin + x / waterfall.width * visibleBins));
-        const level = Math.max(0, Math.min(1, (smooth[idx] - floor + 3) / waterfallRange));
-        wctx.fillStyle = `hsl(${235 - level * 190} 85% ${9 + level * 56}%)`;
+        const level = Math.max(0, Math.min(1, (levels.raw[idx] - floor + 3) / waterfallRange));
+        wctx.fillStyle = waterfallPalette[Math.round(level * 255)];
         wctx.fillRect(x, 0, 1, 2);
     }
 }
@@ -450,6 +453,7 @@ function loop(time) {
     requestAnimationFrame(loop);
 }
 
+initLayout();
 wireControls();
 changeMode('WBFM');
 demodulator.setVolume(.55);

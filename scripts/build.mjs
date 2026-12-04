@@ -1,0 +1,33 @@
+import { build } from 'vite';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const at = (path) => resolve(root, path);
+const read = (path) => readFile(at(path), 'utf8');
+await rm(at('dist'), { recursive: true, force: true });
+const common = { configFile: false, root, publicDir: false, esbuild: { legalComments: 'inline' } };
+await build({ ...common, build: {
+    outDir: at('dist'), emptyOutDir: false,
+    lib: { entry: at('src/vendor.js'), name: 'WebSDRVendor', formats: ['iife'], fileName: () => 'vendor/runtime.js' },
+    rollupOptions: { output: { banner: '/*! Web RTL-SDR 3.0.7 and Signals 0.10.3, Jacobo Tarrio and contributors. Apache-2.0. See vendor packages and LICENSE-APACHE-2.0.txt. Bundled without source modifications. */' } }
+} });
+await build({ ...common, build: {
+    outDir: at('dist'), emptyOutDir: false,
+    lib: { entry: at('src/main.js'), name: 'WebSDRApp', formats: ['iife'], fileName: () => 'assets/app.js' },
+    rollupOptions: { external: (id) => id.startsWith('@jtarrio/'), output: { globals: () => 'WebSDRVendor', banner: '/*! WebSDR - Copyright (c) 2026 Ulrich Thiess - MIT. See LICENSE. */' } }
+} });
+await mkdir(at('dist/assets'), { recursive: true });
+const data = { eibi: await read('public/eibi.csv'), fm: await read('public/fm-de.csv'), season: JSON.parse(await read('public/eibi-meta.json')).season };
+await writeFile(at('dist/assets/stations.js'), `// EiBi / OnAir-channels. Bedingungen siehe THIRD_PARTY_NOTICES.md.\nwindow.WebSDRStations = ${JSON.stringify(data).replaceAll('<', '\\u003c')};\n`);
+await cp(at('src/style.css'), at('dist/assets/style.css'));
+await cp(at('src/index.html'), at('dist/index.html'));
+for (const [source, target] of [
+    ['@jtarrio/webrtlsdr', 'webrtlsdr-3.0.7'], ['@jtarrio/signals', 'signals-0.10.3'], ['@types/w3c-web-usb', 'types-w3c-web-usb-1.0.14']
+]) await cp(at(`node_modules/${source}`), at(`dist/vendor/${target}`), { recursive: true });
+for (const file of ['LICENSE', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md']) await cp(at(file), at(`dist/${file}`));
+// Die startfertige Anwendung liegt nach dem Build direkt im Projektverzeichnis.
+for (const dir of ['assets', 'vendor']) { await rm(at(dir), { recursive: true, force: true }); await cp(at(`dist/${dir}`), at(dir), { recursive: true }); }
+await cp(at('dist/index.html'), at('index.html'));
+console.log('Startfertig: index.html + assets/ + vendor/ (alle Bibliotheken lokal).');

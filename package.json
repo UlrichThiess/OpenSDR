@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build && node scripts/build-standalone.mjs",
-    "preview": "vite preview --host 127.0.0.1",
+    "build": "node scripts/build.mjs",
+    "preview": "vite --host 127.0.0.1",
     "test": "node test/core.test.js",
     "update:eibi": "node scripts/update-eibi.mjs",
     "update:fm": "node scripts/update-fm.mjs"
