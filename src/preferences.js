@@ -20,6 +20,7 @@ const object = (value) => value && typeof value === 'object' && !Array.isArray(v
 const range = (value, min, max, fallback) => Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
 const choice = (value, values, fallback) => values.includes(value) ? value : fallback;
 const bool = (value, fallback) => typeof value === 'boolean' ? value : fallback;
+const bound = value => Number.isFinite(value) ? Math.max(-360, Math.min(120, Math.round(value))) : null;
 
 export function normalizePreferences(value, now = new Date()) {
     const config = object(value), input = object(config.controls), details = object(config.details), scope = object(config.scope);
@@ -50,7 +51,7 @@ export function normalizePreferences(value, now = new Date()) {
         version: 1, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         followNow, controls,
-        scope: { levelOffset: range(scope.levelOffset, -120, 120, 0) },
+        scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax) },
         details: { filters: bool(details.filters, false) }
     };
 }

@@ -1,5 +1,9 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ['Spektrum-Pegelskala', 'Échelle de niveau du spectre', 'Scala del livello dello spettro'], ['Audio-Pegelskala', 'Échelle de niveau audio', 'Scala del livello audio'],
+    ['Oberer Pegelgrenzwert', 'Limite supérieure du niveau', 'Limite superiore del livello'], ['Unterer Pegelgrenzwert', 'Limite inférieure du niveau', 'Limite inferiore del livello'],
+    ['Pegelskala gemeinsam verschieben', 'Déplacer toute l’échelle de niveau', 'Sposta tutta la scala del livello'], ['{0} bis {1} dB', '{0} à {1} dB', '{0} a {1} dB'],
+    ['Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen', 'Haut : limite supérieure · bas : limite inférieure · centre : les deux · Double-clic : réinitialiser', 'In alto: limite superiore · in basso: limite inferiore · al centro: entrambi · Doppio clic: ripristina'],
     ['Höhenverhältnis Spektrum und Wasserfall', 'Répartition des hauteurs du spectre et de la cascade', 'Rapporto delle altezze di spettro e waterfall'],
     ['Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 50:50', 'Glisser pour répartir · ↑/↓ : ajuster · Double-clic : 50:50', 'Trascina per ridimensionare · ↑/↓: regola · Doppio clic: 50:50'],
     ['{0} % Spektrum · {1} % Wasserfall', '{0} % spectre · {1} % cascade', '{0} % spettro · {1} % waterfall'],

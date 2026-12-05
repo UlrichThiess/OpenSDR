@@ -43,7 +43,7 @@
           <div class="visual-header"><h2>Spektrum</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
           <div class="chart-wrap spectrum-chart frequency-chart">
             <span class="axis-name signal-axis-name" title="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span>
-            <div id="signal-axis" class="signal-axis y-axis" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Pegelversatz in dB" aria-valuemin="-120" aria-valuemax="120" aria-valuenow="0" title="Pegel verschieben: nach oben/unten ziehen · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span><span></span></div>
+            <div id="signal-axis" class="signal-axis y-axis" role="group" aria-label="Spektrum-Pegelskala" title="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span><span></span></div>
             <canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke rechts" tabindex="0"></canvas>
             <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
           </div>
@@ -93,7 +93,7 @@
         <div class="audio-spectrum-heading"><span>Spektrum</span><span>Hz · dBFS</span></div>
         <div class="audio-chart">
           <canvas id="audio-spectrum" role="img" aria-label="Audiospektrum"></canvas>
-          <div id="audio-signal-axis" class="y-axis" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Audio-Pegelversatz in dB" aria-valuemin="-120" aria-valuemax="120" aria-valuenow="0" title="Pegel verschieben: nach oben/unten ziehen · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span></div>
+          <div id="audio-signal-axis" class="y-axis" role="group" aria-label="Audio-Pegelskala" title="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span></div>
           <canvas class="audio-ticks" aria-hidden="true"></canvas>
         </div>
           </div>

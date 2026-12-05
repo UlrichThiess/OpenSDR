@@ -1,8 +1,9 @@
 import { t, tr, locale } from './i18n.js';
 import { waterfallPalette, waterfallGradient, WaterfallClock } from './scope.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
-import { wireVerticalScale, contrastFromDrag, levelOffsetFromDrag } from './gestures.js';
+import { wireVerticalScale, contrastFromDrag } from './gestures.js';
 import { initAudioSplit } from './audio-layout.js';
+import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 function canvasContext(canvas, preserve = false, timeline = null) {
@@ -22,7 +23,7 @@ function canvasContext(canvas, preserve = false, timeline = null) {
     return { ctx, width, height, ratio };
 }
 
-export function initAudioView(analysis, mode, onChange) {
+export function initAudioView(analysis, mode, onChange, scaleState) {
     initAudioSplit(onChange);
     const button = document.getElementById('audio-meter');
     const meter = document.getElementById('audio-meter-canvas');
@@ -37,16 +38,24 @@ export function initAudioView(analysis, mode, onChange) {
     const smooth = new Float32Array(analysis.size / 2);
     let generation = null, initialized = false;
     colorBar.style.background = waterfallGradient;
+    let audioLevelScale = null;
+    const audioBounds = () => resolveLevelBounds(scaleState.audioMin, scaleState.audioMax, { min: Number(offsetInput.value) - 90, max: Number(offsetInput.value) });
     const updateAxes = () => {
-        const offset = Number(offsetInput.value), contrast = Number(contrastInput.value);
-        axis.querySelectorAll('span').forEach((label, index) => { label.textContent = offset - index * 30; });
-        axis.setAttribute('aria-valuenow', String(offset)); axis.setAttribute('aria-valuetext', tr`${offset} dB Pegelversatz`);
+        const bounds = audioBounds(), contrast = Number(contrastInput.value);
+        axis.querySelectorAll(':scope > span').forEach((label, index) => { label.textContent = Math.round(bounds.max - (bounds.max - bounds.min) * index / 3); });
+        audioLevelScale?.refresh();
         colorBar.setAttribute('aria-valuenow', String(contrast)); colorBar.setAttribute('aria-valuetext', tr`${contrast} Prozent Kontrast`);
         colorBar.style.setProperty('--contrast-position', `${(200 - contrast) / 150 * 100}%`);
         document.getElementById('audio-contrast-output').textContent = `${contrast} %`;
     };
     const setControl = (field, min, max) => number => { field.value = clamp(Math.round(number), min, max); updateAxes(); onChange(); };
-    wireVerticalScale(axis, { get: () => Number(offsetInput.value), set: setControl(offsetInput, -120, 120), fromDrag: (value, delta, height) => levelOffsetFromDrag(value, delta, height, 90), home: 0, direction: -1 });
+    audioLevelScale = wireLevelScale(axis, {
+        get: audioBounds,
+        set: bounds => { scaleState.audioMin = bounds.min; scaleState.audioMax = bounds.max; updateAxes(); onChange(); },
+        reset: () => { scaleState.audioMin = scaleState.audioMax = null; offsetInput.value = '0'; updateAxes(); onChange(); },
+        capture: () => ({ min: scaleState.audioMin, max: scaleState.audioMax }),
+        restore: bounds => { scaleState.audioMin = bounds.min; scaleState.audioMax = bounds.max; updateAxes(); onChange(); }
+    });
     wireVerticalScale(colorBar, { get: () => Number(contrastInput.value), set: setControl(contrastInput, 50, 200), fromDrag: contrastFromDrag, home: 50, end: 200, reset: 100, step: 5 });
     updateAxes();
     const value = document.getElementById('audio-level-value');
@@ -116,10 +125,10 @@ export function initAudioView(analysis, mode, onChange) {
             return level;
         };
         const { ctx, width: w, height: h } = plot;
-        const offset = Number(offsetInput.value);
-        const yAt = db => (1 - (clamp(db - offset, -90, 0) + 90) / 90) * h;
-        for (const db of [-90, -60, -30, 0]) {
-            const y = yAt(db + offset); ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        const bounds = audioBounds();
+        const yAt = db => (1 - clamp((db - bounds.min) / (bounds.max - bounds.min), 0, 1)) * h;
+        for (let index = 0; index <= 3; index++) {
+            const y = index / 3 * h; ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
         }
         for (const hz of [100, 1000, 10000, 20000].filter(hz => hz <= maximum)) {
             const x = Math.log(hz / minimum) / Math.log(maximum / minimum) * w;

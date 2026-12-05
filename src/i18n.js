@@ -11,6 +11,10 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    'Spektrum-Pegelskala': 'Spectrum level scale', 'Audio-Pegelskala': 'Audio level scale',
+    'Oberer Pegelgrenzwert': 'Upper level limit', 'Unterer Pegelgrenzwert': 'Lower level limit',
+    'Pegelskala gemeinsam verschieben': 'Move the whole level scale', '{0} bis {1} dB': '{0} to {1} dB',
+    'Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen': 'Top: drag upper limit · bottom: lower limit · middle: both · Double-click: reset',
     'Höhenverhältnis Spektrum und Wasserfall': 'Spectrum and waterfall height ratio',
     'Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 50:50': 'Drag to resize · ↑/↓: adjust · Double-click: 50:50',
     '{0} % Spektrum · {1} % Wasserfall': '{0} % spectrum · {1} % waterfall',

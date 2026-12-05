@@ -14,7 +14,8 @@ import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites } from './favorites.js';
 import { initLayout } from './layout.js';
 import { initSettingsMenu, storeBackup } from './settings-backup.js';
-import { WheelZoom, contrastFromDrag, levelOffsetFromDrag } from './gestures.js';
+import { WheelZoom, contrastFromDrag } from './gestures.js';
+import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
 import { ScopeLevels, WaterfallClock, waterfallShift, waterfallPalette, waterfallGradient, frequencyTicks, scopeBinIndex } from './scope.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { bandGroups, bandRange, bandName, matchingBands, bandSettings } from './bands.js';
@@ -41,6 +42,7 @@ const spec = new Float32Array(spectrum.size);
 const levels = new ScopeLevels(spectrum.size);
 const smooth = levels.smooth;
 let lastSpectrumTime = 0;
+let rfLevelScale = null;
 const waterfallClock = new WaterfallClock();
 const waterfallTimeline = new WaterfallTimeline();
 let historyRemainder = 0;
@@ -407,10 +409,11 @@ function paintCharts(utc = Date.now()) {
     lastSpectrumTime = now;
     const { floor, range } = levels;
     const waterfallRange = range / (state.contrast / 100);
+    const bounds = spectrumBounds(), displayRange = bounds.max - bounds.min;
     ctx.beginPath();
     for (let x = 0; x < chart.width; x++) {
         const idx = scopeBinIndex(x, chart.width, n, state.zoom);
-        const level = Math.max(0, Math.min(1, (smooth[idx] - floor + 5 - state.levelOffset) / range));
+        const level = Math.max(0, Math.min(1, (smooth[idx] - bounds.min) / displayRange));
         const y = (1 - level) * chart.height;
         if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
@@ -423,7 +426,7 @@ function paintCharts(utc = Date.now()) {
         ctx.beginPath();
         for (let x = 0; x < chart.width; x++) {
             const idx = scopeBinIndex(x, chart.width, n, state.zoom);
-            const y = (1 - Math.max(0, Math.min(1, (levels.peaks[idx] - floor + 5 - state.levelOffset) / range))) * chart.height;
+            const y = (1 - Math.max(0, Math.min(1, (levels.peaks[idx] - bounds.min) / displayRange))) * chart.height;
             if (!x) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = ratio; ctx.stroke();
@@ -500,46 +503,17 @@ function wireChart(canvas) {
     });
 }
 
-function updateScopeAxes() {
-    document.querySelectorAll('.signal-axis span').forEach((label, index) => {
-        label.textContent = Math.round(levels.floor - 5 + state.levelOffset + levels.range * (1 - index / 4));
-    });
-    $('signal-axis').setAttribute('aria-valuenow', String(state.levelOffset));
-    $('signal-axis').setAttribute('aria-valuetext', tr`${state.levelOffset} dB Pegelversatz`);
+function spectrumBounds() {
+    const min = levels.floor - 5 + state.levelOffset;
+    return resolveLevelBounds(state.spectrumMin, state.spectrumMax, { min, max: min + levels.range });
 }
 
-function wireScopeAxis(axis, property, fromDrag, defaultValue) {
-    let drag = null;
-    const set = (value) => {
-        const min = Number(axis.getAttribute('aria-valuemin')), max = Number(axis.getAttribute('aria-valuemax'));
-        state[property] = Math.max(min, Math.min(max, Math.round(value)));
-        updateScopeAxes(); persistPreferences();
-    };
-    axis.addEventListener('pointerdown', (event) => {
-        if (event.button !== 0 || drag) return;
-        event.preventDefault(); axis.focus();
-        drag = { id: event.pointerId, y: event.clientY, value: state[property], height: axis.getBoundingClientRect().height, range: levels.range };
-        axis.setPointerCapture(event.pointerId); axis.classList.add('adjusting');
+function updateScopeAxes() {
+    const bounds = spectrumBounds();
+    document.querySelectorAll('.signal-axis > span').forEach((label, index) => {
+        label.textContent = Math.round(bounds.max - (bounds.max - bounds.min) * index / 4);
     });
-    axis.addEventListener('pointermove', (event) => {
-        if (drag?.id === event.pointerId) set(fromDrag(drag.value, event.clientY - drag.y, drag.height, drag.range));
-    });
-    const finish = (event, cancel = false) => {
-        if (drag?.id !== event.pointerId) return;
-        set(cancel ? drag.value : fromDrag(drag.value, event.clientY - drag.y, drag.height, drag.range));
-        drag = null; axis.classList.remove('adjusting');
-        if (axis.hasPointerCapture(event.pointerId)) axis.releasePointerCapture(event.pointerId);
-    };
-    axis.addEventListener('pointerup', (event) => finish(event));
-    axis.addEventListener('pointercancel', (event) => finish(event, true));
-    axis.addEventListener('lostpointercapture', (event) => finish(event, true));
-    axis.addEventListener('dblclick', () => set(defaultValue));
-    axis.addEventListener('keydown', (event) => {
-        const steps = { ArrowUp: 1, ArrowDown: -1, PageUp: 5, PageDown: -5 };
-        if (!(event.key in steps) && event.key !== 'Home') return;
-        event.preventDefault();
-        set(event.key === 'Home' ? defaultValue : state[property] + steps[event.key] * (property === 'levelOffset' ? -1 : 1));
-    });
+    rfLevelScale?.refresh();
 }
 
 function highlightBands() {
@@ -770,7 +744,13 @@ function wireControls() {
         event.preventDefault();
         setContrast(event.key === 'Home' ? 50 : event.key === 'End' ? 200 : state.contrast + steps[event.key]);
     });
-    wireScopeAxis($('signal-axis'), 'levelOffset', levelOffsetFromDrag, 0);
+    rfLevelScale = wireLevelScale($('signal-axis'), {
+        get: spectrumBounds,
+        set: bounds => { state.spectrumMin = bounds.min; state.spectrumMax = bounds.max; updateScopeAxes(); persistPreferences(); },
+        reset: () => { state.spectrumMin = state.spectrumMax = null; state.levelOffset = 0; updateScopeAxes(); persistPreferences(); },
+        capture: () => ({ min: state.spectrumMin, max: state.spectrumMax }),
+        restore: bounds => { state.spectrumMin = bounds.min; state.spectrumMax = bounds.max; updateScopeAxes(); persistPreferences(); }
+    });
     $('band-group').addEventListener('change', renderBands);
     $('band-search').addEventListener('input', renderBands);
     $('itu-region').addEventListener('change', () => {
@@ -803,7 +783,7 @@ function currentPreferences() {
         const field = $(id);
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
-    return normalizePreferences({ hz: state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, scope: { levelOffset: state.levelOffset },
+    return normalizePreferences({ hz: state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax },
         details: { filters: document.querySelector('.station-filter-details').open }
     });
 }
@@ -863,7 +843,7 @@ initSettingsMenu({
     report: showMessage
 });
 restorePreferences();
-const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences);
+const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state);
 wireControls();
 preferencesReady = true;
 for (const event of ['input', 'change']) document.addEventListener(event, persistPreferences);
