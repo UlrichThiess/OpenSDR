@@ -8,23 +8,49 @@ import { favoriteDetails } from '../src/favorites.js';
 const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 function fixture(options = {}) {
     const timers = new Map(), tuned = [], progress = []; let id = 0;
-    const scanner = new DabScanner({ channels: dabChannels.slice(0, 3), tune: async hz => tuned.push(hz), onProgress: value => progress.push(value),
+    const scanner = new DabScanner({ channels: dabChannels.slice(0, 3), tune: async hz => tuned.push(hz), onProgress: value => progress.push(value), now: () => 0,
         setTimer: (fn, delay) => { timers.set(++id, { fn, delay }); return id; }, clearTimer: id => timers.delete(id), ...options });
     const expire = async () => { const [key, timer] = timers.entries().next().value; timers.delete(key); timer.fn(); await settle(); };
     return { scanner, timers, tuned, progress, expire };
 }
 
-test('DAB-Suche: Signal ohne gueltige FIC wird verworfen; nur dekodierte Kanaele werden uebernommen', async () => {
+test('DAB-Schnellsuche: Lock oder erster gueltiger FIC genuegt ohne Ensemble und Senderliste', async () => {
     const f = fixture(), pending = f.scanner.start(); await settle();
+    assert.equal(f.timers.values().next().value.delay, 500);
     f.scanner.receive({ quality: { locked: true, fibsOk: 0 } });
-    await f.expire(); assert.equal(f.timers.values().next().value.delay, 4000);
-    await f.expire(); assert.equal(f.tuned.length, 2);
-    f.scanner.receive({ ens: { id: 123 }, quality: { fibsOk: 2 } }); await settle(); assert.equal(f.tuned.length, 2);
-    f.scanner.receive({ quality: { fibsOk: 3 } }); await settle(); assert.equal(f.tuned.length, 3);
+    await settle(); assert.equal(f.tuned.length, 2);
+    f.scanner.receive({ quality: { fibsOk: 1 } }); await settle(); assert.equal(f.tuned.length, 3);
     f.scanner.receive({ quality: { locked: false, fibsOk: 0 } }); await f.expire();
-    assert.deepEqual(await pending, { status: 'complete', channels: [dabChannels[1].hz], error: null });
+    assert.deepEqual(await pending, { status: 'complete', channels: dabChannels.slice(0, 2).map(row => row.hz), error: null });
     assert.deepEqual(f.tuned, dabChannels.slice(0, 3).map(row => row.hz));
-    assert.equal(f.progress.at(-1).found, 1); assert.equal(f.scanner.active, false); assert.equal(f.timers.size, 0);
+    assert.equal(f.progress.at(-1).found, 2); assert.equal(f.scanner.active, false); assert.equal(f.timers.size, 0);
+});
+
+test('DAB-Schnellsuche: alle 41 Kanaele zusammen hoechstens 20,5 Sekunden inklusive Tuning', async () => {
+    let clock = 0;
+    const f = fixture({ channels: dabChannels, now: () => clock, tune: async () => { clock += 80; } });
+    const pending = f.scanner.start(); await settle();
+    for (let i = 0; i < dabChannels.length; i++) {
+        const delay = f.timers.values().next().value.delay;
+        assert.equal(delay, 420);
+        // Teildaten ohne Lock duerfen die Wartezeit nicht verlaengern.
+        f.scanner.receive({ ens: { id: 123 }, quality: { locked: false, fibsOk: 0 } });
+        clock += delay; await f.expire();
+    }
+    const result = await pending;
+    assert.equal(clock, 20500); assert.equal(result.status, 'complete'); assert.deepEqual(result.channels, []);
+    assert.equal(f.timers.size, 0);
+});
+
+test('DAB-Schnellsuche: langsames Tuning und verspaeteter Lock bekommen keine Verlaengerung', async () => {
+    let clock = 0;
+    const f = fixture({ channels: dabChannels.slice(0, 1), now: () => clock, tune: async () => { clock += 700; } });
+    assert.deepEqual((await f.scanner.start()).channels, []); assert.equal(f.timers.size, 0);
+    clock = 0;
+    const late = fixture({ channels: dabChannels.slice(0, 1), now: () => clock });
+    const pending = late.scanner.start(); await settle(); clock = 501;
+    late.scanner.receive({ quality: { locked: true, fibsOk: 12 } });
+    assert.deepEqual((await pending).channels, []); assert.equal(late.timers.size, 0);
 });
 
 test('DAB-Suche: Abbruch funktioniert auch waehrend eines noch offenen USB-Tunings', async () => {
@@ -36,10 +62,10 @@ test('DAB-Suche: Abbruch funktioniert auch waehrend eines noch offenen USB-Tunin
     assert.equal(f.timers.size, 0); assert.equal(f.progress.length, 1);
 });
 
-test('DAB-Suche: Reset loescht alte Ensemble-Erkennung, Fehler beenden den Lauf', async () => {
+test('DAB-Suche: Ensemble-Metadaten allein sind kein Treffer, Fehler beenden den Lauf', async () => {
     const f = fixture(), pending = f.scanner.start(); await settle();
     f.scanner.receive({ ens: { id: 1 } }); f.scanner.receive({ reset: true });
-    f.scanner.receive({ quality: { fibsOk: 12 } }); await settle(); assert.equal(f.tuned.length, 1);
+    f.scanner.receive({ quality: { locked: false, fibsOk: 0 } }); await settle(); assert.equal(f.tuned.length, 1);
     f.scanner.receive({ error: 'USB disconnected' });
     const result = await pending; assert.equal(result.status, 'error'); assert.equal(result.error.message, 'USB disconnected'); assert.deepEqual(result.channels, []);
     assert.equal(f.timers.size, 0);

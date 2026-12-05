@@ -130,7 +130,7 @@ Ohne zusätzliche Installation: **DAB** als Betriebsart, Kanal wählen und Empfa
 
 Die Links am unteren Seitenrand öffnen einen neuen Tab. **Lizenzen · GPLv3+** zeigt die formatierte lokale Seite `licenses.html` mit Quellen und vollständigen Lizenztexten.
 
-**DAB-Kanalsuche:** Mit **Suchen** neben **Kanal** alle Band-III-Kanäle prüfen; eine Spektralvorprüfung überspringt eindeutig leere Kanäle frühzeitig; danach zeigt die Auswahl nur empfangene Senderpakete. **Abbrechen** behält die vorherige Liste. Ergebnisse werden getrennt nach USB/Testsignal lokal und in JSON-Sicherungen gespeichert. [Details](DAB.md#kanäle-suchen).
+**DAB-Kanalsuche:** Mit **Suchen** neben **Kanal** alle Band-III-Kanäle mit einem Zeitbudget von **500 ms pro Kanal einschließlich Abstimmen** prüfen. DAB-Synchronisation genügt; die vollständigen Programmdaten werden erst beim Empfang gesammelt. Leere und schwache Kanäle werden übersprungen, ohne verlängerte Wartezeit. **Abbrechen** behält die vorherige Liste. Ergebnisse werden getrennt nach USB/Testsignal lokal und in JSON-Sicherungen gespeichert. [Details](DAB.md#kanäle-suchen).
 
 **Favoritenhinweis:** Beim Verweilen auf einem Favoriten erscheinen Name, genaue Frequenz, Betriebsart und gegebenenfalls die gespeicherte DAB-Programm-ID. Obere Hinweismeldungen verschwinden nach sechs Sekunden, Fehlermeldungen nach zwölf Sekunden; mit **×** lassen sie sich sofort schließen.
 

@@ -12,14 +12,17 @@ const observe = (values, probe = new DabSpectrumProbe()) => {
     let result; for (let i = 0; i < 15 && !result; i++) result = probe.observe(values, .05); return result;
 };
 
-test('Spektralvorpruefung ignoriert DC/einzelne Traeger und behaelt schwache breite Anhebungen', () => {
+test('Spektralvorpruefung ueberspringt schwache Signale, DC und einzelne Stoertraeger', () => {
     const noise = new Float32Array(4096).fill(-90);
     assert.equal(observe(noise), 'empty'); assert.equal(observe(new Float32Array(4096).fill(-Infinity)), 'empty');
     const spikes = noise.slice(); for (const i of [0,1,2,200,600,3000,3500,4094,4095]) spikes[i] = -20;
     assert.equal(observe(spikes), 'empty');
     const weak = noise.slice();
     for (let i = 0; i < weak.length; i++) if (Math.abs(i < 2048 ? i : i - 4096) * DAB_RATE / 4096 < 768000) weak[i] += 1.2;
-    assert.equal(observe(weak), 'candidate');
+    assert.equal(observe(weak), 'empty');
+    const strong = noise.slice();
+    for (let i = 0; i < strong.length; i++) if (Math.abs(i < 2048 ? i : i - 4096) * DAB_RATE / 4096 < 768000) strong[i] += 8;
+    assert.equal(observe(strong), 'candidate');
     const corrupt = noise.slice(); corrupt[10] = NaN; assert.equal(observe(corrupt), null);
 });
 
@@ -32,7 +35,7 @@ test('Spektralvorpruefung bewertet echte OFDM-Testdaten mit zusaetzlichem Rausch
     const generator = library.dabDemoSignal(library.D, bytes('dabdemoplus'), bytes('dabdemomp2'), bytes('dabdemospi'));
     const iq = generator.frame(0);
     const power = iq.re.reduce((sum, value, i) => sum + value ** 2 + iq.im[i] ** 2, 0) / iq.re.length;
-    for (const snr of [null, -6, 0, 12]) {
+    for (const snr of [null, -6, 6, 12]) {
         let seed = 123456;
         const random = () => { seed = (1664525 * seed + 1013904223) >>> 0; return (seed + .5) / 4294967296; };
         const sigma = Math.sqrt(power / (2 * 10 ** ((snr ?? 0) / 10)));
@@ -48,11 +51,11 @@ test('Spektralvorpruefung bewertet echte OFDM-Testdaten mit zusaetzlichem Rausch
             spectrum.receiveSamples({ I, Q, frequency: dabChannels[2].hz }); spectrum.getSpectrum(bins);
             result = probe.observe(bins, .05);
         }
-        assert.equal(result, snr === null ? 'empty' : 'candidate', `SNR ${snr}`);
+        assert.equal(result, snr === null || snr < 0 ? 'empty' : 'candidate', `SNR ${snr}`);
     }
 });
 
-test('Suchlauf ueberspringt frische leere Spektren frueh, alte Frequenzen und Decoder-Lock verhindern das', async () => {
+test('Suchlauf ueberspringt nur frische leere Spektren; Lock zaehlt sofort als Treffer', async () => {
     const timers = new Map(); let id = 0;
     const scanner = new DabScanner({ channels: dabChannels.slice(0, 2), tune: async () => {},
         setTimer: fn => { timers.set(++id, fn); return id; }, clearTimer: id => timers.delete(id) });
@@ -66,9 +69,15 @@ test('Suchlauf ueberspringt frische leere Spektren frueh, alte Frequenzen und De
     await settle(); assert.ok(scanner.needsSpectrum(dabChannels[1].hz));
     scanner.receive({ quality: { locked: true, fibsOk: 1 } });
     for (let i = 0; i < 20; i++) scanner.observeSpectrum(noise, dabChannels[1].hz, .05);
-    assert.ok(scanner.active);
-    scanner.receive({ ens: { id: 123 }, quality: { fibsOk: 3 } });
     const result = await pending; assert.deepEqual(result.channels, [dabChannels[1].hz]); assert.equal(timers.size, 0);
+});
+
+test('Spektralvorpruefung bleibt bei allen USB-Blockgroessen unter einer halben Sekunde', () => {
+    for (const seconds of [.025, .05, .1]) {
+        const probe = new DabSpectrumProbe(); let duration = 0, result;
+        while (!result && duration < .5) { duration += seconds; result = probe.observe(new Float32Array(4096).fill(-90), seconds); }
+        assert.equal(result, 'empty'); assert.ok(duration < .5, `Dauer ${duration}`);
+    }
 });
 
 test('Balken ist neuer Standard, explizit gespeicherte Zeigerwahl bleibt erhalten', () => {
