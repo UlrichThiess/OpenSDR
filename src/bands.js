@@ -45,7 +45,7 @@ add('sw', [
 add('broadcast', [
     ['lw', 'Langwelle', .1485, .2835, 'AM'], ['mw', 'Mittelwelle', .5265, 1.6065, 'AM'],
     ['fm', 'UKW · FM / RDS', 87.5, 108, 'WBFM'],
-    ['dab', 'DAB+ · Band III', 174, 230, null, 'Digital · kein DAB-Decoder'],
+    ['dab', 'DAB+ · Band III', 174, 230, 'DAB', ''],
     ['tv', 'DVB-T2 · UHF', 470, 694, null, 'Digital · kein DVB-T2-Decoder']
 ]);
 add('bos', [
@@ -99,7 +99,7 @@ export function matchingBands(group, query = '', region = '1', country = 'DE') {
 export function bandSettings(band, sampleRate) {
     if (!bandAvailable(band)) return null;
     const span = (band.high - band.low) * 1.1;
-    return { hz: band.tuneHz ?? Math.round((band.low + band.high) / 2), mode: band.mode,
+    return { hz: band.id === 'dab' ? 178352000 : band.tuneHz ?? Math.round((band.low + band.high) / 2), mode: band.mode,
         zoom: Math.max(0, Math.min(5, Math.floor(Math.log2(sampleRate / span) * 2) / 2)),
         partial: span > sampleRate };
 }

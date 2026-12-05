@@ -1,21 +1,22 @@
-MIT License
+WebSDR – Copyright (c) 2026 Ulrich Thiess and the contributors listed in
+THIRD_PARTY_NOTICES.md.
 
-Copyright (c) 2026 Ulrich Thiess
+The combined application, including its DAB/DAB+ integration, is distributed
+under the GNU General Public License, version 3 or (at your option) any later
+version (GPL-3.0-or-later). See LICENSE-GPL-3.0.txt for the full terms.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This program is distributed WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The pre-existing independent WebSDR code and graphics retain their MIT license
+in LICENSE-MIT.txt. The new src/dab*.js files are GPL-3.0-or-later. Other original
+WebSDR source remains MIT; combining it with the GPL components does not remove
+those MIT permissions. Third-party components retain their own licenses and
+notices. The complete application must be redistributed under GPL-3.0-or-later.
+Station data are separate data resources with their own terms.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Corresponding Source: https://github.com/UlrichThiess/websdr
+The repository includes editable source, build scripts and codec sources.
+The generated dist package also includes source/ and vendor/dab/source/.
+When redistributing an executable package, include the corresponding source
+and all license notices, or provide it by a method allowed by GPL section 6.

@@ -123,3 +123,7 @@ Die Einstellungen bleiben im selben Browserprofil unter derselben Adresse erhalt
 ## Für Entwickler
 
 Node.js 22 oder neuer: `npm ci`, `npm test`, `npm run build`. Der Build aktualisiert `index.html`, `assets/` und `vendor/` direkt im Hauptverzeichnis und erzeugt zusätzlich das vollständige Webpaket in `dist/`. Die HTML-Vorlage liegt in `src/index.html`. Änderungen an den generierten Dateien beim nächsten Build werden überschrieben.
+
+## DAB / DAB+
+
+Ohne zusätzliche Installation: **DAB/DAB+** als Betriebsart, Kanal wählen und Empfang starten. Die Abtastrate wird automatisch auf 2,048 MS/s gestellt. Zum Test ohne Stick Quelle **Testsignal**, DAB-Kanal **5C** wählen. Details und Grenzen: [DAB.md](DAB.md). Bei Weitergabe alle Dateien aus `dist/` einschließlich `source/` und Lizenztexten mitliefern.

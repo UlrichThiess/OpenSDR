@@ -1,5 +1,18 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["DAB-Kanal", "Canal DAB", "Canale DAB"],
+    ["DAB-Programme", "Programmes DAB", "Programmi DAB"],
+    ["Betriebsart DAB/DAB+ wählen.", "Sélectionnez le mode DAB/DAB+.", "Seleziona la modalità DAB/DAB+."],
+    ["Empfang starten und DAB-Kanal wählen.", "Démarrez la réception et choisissez un canal DAB.", "Avvia la ricezione e scegli un canale DAB."],
+    ["Suche DAB-Signal …", "Recherche du signal DAB …", "Ricerca del segnale DAB …"],
+    ["DAB-Fehler: {0}", "Erreur DAB : {0}", "Errore DAB: {0}"],
+    ["{0} / {1} gültige FIC-Blöcke · {2} Audioframes", "{0} / {1} blocs FIC valides · {2} trames audio", "{0} / {1} blocchi FIC validi · {2} frame audio"],
+    ["Digitalempfang aktiv", "Réception numérique active", "Ricezione digitale attiva"],
+    ["Synchronisiert · warte auf Audio …", "Synchronisé · en attente du son …", "Sincronizzato · in attesa di audio …"],
+    ["Simuliertes DAB-Senderpaket auf Kanal 5C. Es wird kein Funksignal empfangen.", "Ensemble DAB simulé sur le canal 5C. Aucun signal radio réel n’est reçu.", "Multiplex DAB simulato sul canale 5C. Non viene ricevuto alcun segnale radio reale."],
+    ["Lizenzen · GPLv3+", "Licences · GPLv3+", "Licenze · GPLv3+"],
+    ["Quellcode", "Code source", "Codice sorgente"],
+
     ["1,25 m · Sonderbereich", "1,25 m · Attribution spéciale", "1,25 m · Assegnazione speciale"],
     ["11 m · Sonderbereich", "11 m · Attribution spéciale", "11 m · Assegnazione speciale"],
     ["Besondere Nutzungsbedingungen", "Conditions particulières d’utilisation", "Condizioni particolari di utilizzo"],

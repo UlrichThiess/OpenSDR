@@ -1,6 +1,8 @@
 # Lizenzhinweise und Datenquellen
 
-WebSDR: Copyright (c) 2026 Ulrich Thiess, MIT-Lizenz in `LICENSE`. Die MIT-Lizenz gilt für den eigenen Quellcode, nicht für die nachfolgend genannten fremden Bestandteile.
+Die Gesamtanwendung mit DAB/DAB+ wird unter GPL-3.0-or-later verteilt (LICENSE und LICENSE-GPL-3.0.txt). Der frühere MIT-Code behält seine eigenen Rechte.
+
+WebSDR: Copyright (c) 2026 Ulrich Thiess, MIT-Lizenz in `LICENSE-MIT.txt`. Die MIT-Lizenz gilt für den eigenen Quellcode, nicht für die nachfolgend genannten fremden Bestandteile.
 
 | Bestandteil | Herkunft und Version | Bedingungen |
 | --- | --- | --- |
@@ -22,3 +24,13 @@ Die deutsche, englische, französische und italienische Oberfläche sowie die Em
 Das Audiofenster, RMS-/Stereo-Auswertung und alle Übersetzungen sind eigener MIT-Code. Audioausgabe und FFT nutzen `AudioPlayer` und `FFT` der bereits enthaltenen, unveränderten Signals-Bibliothek unter Apache-2.0. Es wurden keine zusätzlichen Fremdbibliotheken eingebunden.
 
 Audiowasserfall, UTC-Zeitmarken und Spitzenwertkurve sind eigener MIT-Code. Die Erweiterung verwendet ausschließlich die bereits mitgelieferten Bibliotheken; ihre Lizenzdateien bleiben unverändert enthalten.
+
+## DAB/DAB+ seit 2026-12-05
+
+- OFFgrid-SDR, diddy-boy und Mitwirkende: GPL-3.0-or-later, Commit `4df4ec704754d821454bc076d2a6a992f604c3b1`. Der vollständige DAB-Scriptblock ist unverändert extrahiert; die neue WebSDR-Anbindung ist unter GPL-3.0-or-later. Quellen und Änderungen: `third_party/offgrid-dab/README.md`.
+- Die DAB-Tabellen/Methoden folgen welle.io von Albrecht Lohofener und Mitwirkenden (GPL-2.0-or-later, verwendet unter GPLv3) und ETSI EN 300 401.
+- FAAD2, M. Bakker, Nero AG, Ahead Software AG und Mitwirkende: GPL-2.0-or-later, verwendet unter GPLv3. Vollständiger Quellcode, OFFgrid-Patch, Buildskript und COPYING sind mitgeliefert.
+- pl_mpeg, Dominic Szablewski, MP2 basierend auf kjmp2 von Martin J. Fiedler: MIT; Copyright/Lizenz im Header `pl_mpeg.h`. OFFgrid-DAB-Anpassungen, GPL-Wrapper und Buildskript sind mitgeliefert.
+- Die synthetischen Testdaten und der originale Testjingle stammen aus OFFgrid-SDR; ihre GPL-Hinweise bleiben erhalten. Es wurden keine Rundfunkaufnahmen übernommen.
+
+Alle Teile liegen lokal unter `vendor/dab/`; die bearbeitbaren Codec-Quellen unter `vendor/dab/source/`. Für die Weitergabe des fertigen Pakets enthält `dist/source/` zusätzlich den vollständigen WebSDR-Quellcode mit Buildskripten. Den gesamten `dist`-Ordner einschließlich `source`, aller Bibliotheken und Lizenztexte weitergeben. Bei Bereitstellung im Netz die entsprechenden Quellen ebenfalls zugänglich machen. Lizenzhinweise und Quellcode-Link sind in der Oberfläche erreichbar. Keine Gewährleistung; maßgeblich sind die mitgelieferten Lizenztexte.

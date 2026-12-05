@@ -38,7 +38,7 @@
           <label id="frequency-editor" class="frequency-field frequency-editor" hidden><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" autocomplete="off" spellcheck="false" title="MHz eingeben · Enter: übernehmen · Escape: abbrechen" /><span>MHz</span></label>
           <p class="frequency-match" id="frequency-match"></p>
         </div>
-        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button></div></div>
+        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false">DAB/DAB+</button></div></div>
       </section>
 
       <div class="workspace">
@@ -70,6 +70,14 @@
           <label class="number-control">CW-Tonhöhe <span>Hz</span><input id="cw-tone" type="number" min="300" max="1200" step="50" value="600" /></label>
           <label class="select-control">Puffer / Latenz<select id="buffers-per-second"><option value="10">Groß · ca. 100 ms / Block</option><option value="20" selected>Normal · ca. 50 ms / Block</option><option value="40">Klein · ca. 25 ms / Block</option></select></label>
           <div class="control-divider"></div><div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div></aside>
+      <section class="dab-card" aria-label="DAB / DAB+">
+        <div class="dab-controls"><label for="dab-channel">DAB-Kanal</label><select id="dab-channel"><option value="">—</option></select></div>
+        <input id="dab-service" type="hidden" value="" />
+        <p id="dab-status" role="status">Betriebsart DAB/DAB+ wählen.</p>
+        <strong id="dab-ensemble">—</strong>
+        <div id="dab-services" class="dab-services" role="group" aria-label="DAB-Programme"></div>
+        <p id="dab-format">—</p><p id="dab-text">—</p><small id="dab-quality">—</small>
+      </section>
       <section class="rds-card" aria-label="RDS"><div><h2>RDS <span class="rds-tag">EXPERIMENTELL</span></h2><p id="rds-status">Starte WFM-Empfang für eine RDS-Analyse.</p></div><div class="rds-display"><div><small>SENDERNAME (PS)</small><strong id="rds-ps">—</strong></div><div><small>PROGRAMM-ID (PI)</small><strong id="rds-pi">—</strong></div><div><small>RADIOTEXT</small><strong id="rds-text">—</strong></div></div><p class="rds-diagnostics" id="rds-diagnostics">Noch keine IQ-Daten.</p></section>
       </div>
 
@@ -117,20 +125,21 @@
 
 
     </main>
-    <footer><span>WebSDR · Eigenständige Oberfläche mit <a href="https://github.com/jtarrio/webrtlsdr" target="_blank" rel="noopener">Web RTL-SDR</a> und <a href="https://github.com/jtarrio/signals" target="_blank" rel="noopener">Signals</a></span><span>Empfang erfolgt lokal im Browser · Kein SDR-Server</span></footer>
+    <footer><span>WebSDR · Eigenständige Oberfläche mit <a href="https://github.com/jtarrio/webrtlsdr" target="_blank" rel="noopener">Web RTL-SDR</a> und <a href="https://github.com/jtarrio/signals" target="_blank" rel="noopener">Signals</a></span><span><a href="./THIRD_PARTY_NOTICES.md">Lizenzen · GPLv3+</a> · <a href="https://github.com/UlrichThiess/websdr">Quellcode</a></span></footer>
   </div>
   <dialog id="favorite-dialog" class="favorite-dialog" aria-labelledby="favorite-dialog-title">
     <form method="dialog">
       <h2 id="favorite-dialog-title">Favorit speichern</h2>
       <label for="favorite-name">Name</label><input id="favorite-name" name="name" type="text" maxlength="32" required autofocus autocomplete="off" />
       <label for="favorite-frequency">Frequenz (MHz)</label><input id="favorite-frequency" name="frequency" type="text" inputmode="decimal" required autocomplete="off" spellcheck="false" />
-      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option></select>
+      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="DAB">DAB/DAB+</option></select>
       <div class="favorite-actions"><button class="button button-primary" type="submit" value="save">Speichern</button><button class="button button-quiet" type="submit" value="cancel" formnovalidate>Abbrechen</button></div>
     </form>
   </dialog>
 
   <script src="./vendor/runtime.js"></script>
   <script src="./assets/stations.js"></script>
+  <script src="./vendor/dab/runtime.js"></script>
   <script src="./assets/app.js"></script>
 </body>
 </html>

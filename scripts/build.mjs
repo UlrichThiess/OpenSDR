@@ -16,7 +16,7 @@ await build({ ...common, build: {
 await build({ ...common, build: {
     outDir: at('dist'), emptyOutDir: false,
     lib: { entry: at('src/main.js'), name: 'WebSDRApp', formats: ['iife'], fileName: () => 'assets/app.js' },
-    rollupOptions: { external: (id) => id.startsWith('@jtarrio/'), output: { globals: () => 'WebSDRVendor', banner: '/*! WebSDR - Copyright (c) 2026 Ulrich Thiess - MIT. See LICENSE. */' } }
+    rollupOptions: { external: (id) => id.startsWith('@jtarrio/'), output: { globals: () => 'WebSDRVendor', banner: '/*! WebSDR - Copyright (c) 2026 Ulrich Thiess - GPL-3.0-or-later; MIT portions retained. See LICENSE and THIRD_PARTY_NOTICES.md. */' } }
 } });
 await mkdir(at('dist/assets'), { recursive: true });
 const data = { eibi: await read('public/eibi.csv'), fm: await read('public/fm-de.csv'), season: JSON.parse(await read('public/eibi-meta.json')).season };
@@ -27,7 +27,15 @@ await cp(at('src/index.html'), at('dist/index.html'));
 for (const [source, target] of [
     ['@jtarrio/webrtlsdr', 'webrtlsdr-3.0.7'], ['@jtarrio/signals', 'signals-0.10.3'], ['@types/w3c-web-usb', 'types-w3c-web-usb-1.0.14']
 ]) await cp(at(`node_modules/${source}`), at(`dist/vendor/${target}`), { recursive: true });
-for (const file of ['LICENSE', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) await cp(at(file), at(`dist/${file}`));
+await mkdir(at('dist/vendor/dab'), { recursive: true });
+const dabSource = await read('third_party/offgrid-dab/decoder.js') + '\n' + await read('src/dab-worker.js');
+await writeFile(at('dist/vendor/dab/runtime.js'), '/*! OFFgrid-SDR DAB, FAAD2, pl_mpeg. GPL-3.0-or-later. Full source and licenses beside this file. */\nwindow.WebSDRDab = ' + JSON.stringify({ source: dabSource, codecs: JSON.parse(await read('third_party/offgrid-dab/codecs.json')), demo: JSON.parse(await read('third_party/offgrid-dab/demo.json')) }) + ';\n');
+await cp(at('third_party/offgrid-dab'), at('dist/vendor/dab/source'), { recursive: true });
+await cp(at('src/dab-worker.js'), at('dist/vendor/dab/worker-adapter.js'));
+// Corresponding Source auch im weitergebbaren dist-Paket beilegen.
+for (const dir of ['src', 'scripts', 'test', 'third_party', 'public']) await cp(at(dir), at(`dist/source/${dir}`), { recursive: true });
+for (const file of ['package.json', 'package-lock.json', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt']) await cp(at(file), at(`dist/source/${file}`));
+for (const file of ['LICENSE', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt', 'DAB.md', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) { await cp(at(file), at(`dist/${file}`)); await cp(at(file), at(`dist/source/${file}`)); }
 // Die startfertige Anwendung liegt nach dem Build direkt im Projektverzeichnis.
 for (const dir of ['assets', 'vendor']) { await rm(at(dir), { recursive: true, force: true }); await cp(at(`dist/${dir}`), at(dir), { recursive: true }); }
 await cp(at('dist/index.html'), at('index.html'));

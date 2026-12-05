@@ -4,10 +4,10 @@ export const bandwidthOptions = {
     WBFM: [150000], NBFM: [3000, 6000, 10000, 15000, 25000],
     AM: [3000, 6000, 10000, 15000, 25000],
     USB: [500, 1800, 2800, 3000, 6000], LSB: [500, 1800, 2800, 3000, 6000],
-    CW: [50, 100, 250, 500, 1000]
+    CW: [50, 100, 250, 500, 1000], DAB: [1536000]
 };
 export const controlDefaults = {
-    source: 'usb', agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
+    'dab-service': '', source: 'usb', agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
     averaging: '1.2', 'waterfall-speed': 'normal', 'audio-meter-mode': 'needle', zoom: 0, contrast: 100,
     'peak-hold': false, 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50,
@@ -38,6 +38,8 @@ export function normalizePreferences(value, now = new Date()) {
     controls['audio-meter-mode'] = choice(input['audio-meter-mode'], ['needle', 'bar'], 'needle');
     for (const [id, values] of [['source', ['usb', 'demo']], ['sample-rate', ['1024000', '2048000', '2400000']], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
     controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(5, Math.round(input.zoom * 2) / 2)) : controls.zoom;
+    controls['dab-service'] = /^\d{1,5}$/.test(input['dab-service']) && Number(input['dab-service']) <= 65535 ? String(input['dab-service']) : '';
+    if (mode === 'DAB') { controls['sample-rate'] = '2048000'; controls['direct-sampling'] = 'off'; }
     controls.bandwidth = choice(input.bandwidth, bandwidthOptions[mode], null);
     controls['station-search'] = typeof input['station-search'] === 'string' ? input['station-search'].slice(0, 500) : '';
     controls['band-search'] = typeof input['band-search'] === 'string' ? input['band-search'].slice(0, 100) : '';

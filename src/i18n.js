@@ -11,6 +11,19 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "DAB-Kanal": "DAB channel",
+    "DAB-Programme": "DAB programmes",
+    "Betriebsart DAB/DAB+ wählen.": "Select DAB/DAB+ mode.",
+    "Empfang starten und DAB-Kanal wählen.": "Start reception and select a DAB channel.",
+    "Suche DAB-Signal …": "Searching for DAB signal …",
+    "DAB-Fehler: {0}": "DAB error: {0}",
+    "{0} / {1} gültige FIC-Blöcke · {2} Audioframes": "{0} / {1} valid FIC blocks · {2} audio frames",
+    "Digitalempfang aktiv": "Digital reception active",
+    "Synchronisiert · warte auf Audio …": "Synchronized · waiting for audio …",
+    "Simuliertes DAB-Senderpaket auf Kanal 5C. Es wird kein Funksignal empfangen.": "Simulated DAB ensemble on channel 5C. No radio signal is being received.",
+    "Lizenzen · GPLv3+": "Licenses · GPLv3+",
+    "Quellcode": "Source code",
+
     "1,25 m · Sonderbereich": "1.25 m · Special allocation",
     "11 m · Sonderbereich": "11 m · Special allocation",
     "Besondere Nutzungsbedingungen": "Special operating conditions",

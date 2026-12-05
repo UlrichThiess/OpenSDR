@@ -632,3 +632,17 @@ main { padding: 6px 0; min-width: 0; }
 .settings-divider { height: 1px; margin: 5px 7px; background: #405b6e; }
 .audio-splitter[aria-disabled=true] { cursor: default; }
 .audio-splitter[aria-disabled=true]::after { background: #304658; opacity: .5; }
+
+/* DAB: empfangene Programme, selbe Andock- und Tastaturbedienung wie die anderen Fenster. */
+.dab-card { padding: 14px; }
+.dab-card p { margin: 8px 0; }
+.dab-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.dab-controls select { flex: 1; min-width: 150px; font-size: 14px; padding: 7px 8px; border: 1px solid #37485c; border-radius: 6px; background: #1a2939; color: #dbe9f0; }
+.dab-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 12px 0; }
+.dab-service { display: flex; justify-content: space-between; gap: 10px; text-align: left; padding: 10px; border: 1px solid #37465b; border-radius: 6px; background: #1d2b3c; color: #c2d4e2; }
+.dab-service[aria-pressed="true"] { background: #235a5c; border-color: #43d5c7; color: #eafffb; }
+.dab-service small { white-space: nowrap; }
+.dab-service:disabled { opacity: .5; }
+#dab-status, #dab-format, #dab-quality { color: #95aabe; font-size: 12px; }
+#dab-text { overflow-wrap: anywhere; }
+.settings-body .mode[data-mode="DAB"] { grid-column: span 3; }

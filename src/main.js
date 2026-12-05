@@ -1,6 +1,8 @@
 import { t, tr, locale, language, translateDocument } from './i18n.js';
 import { Radio, RtlProvider } from '@jtarrio/webrtlsdr/radio.js';
 import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
+import { DabReceiver, DAB_RATE } from './dab.js';
+import { initDabView } from './dab-view.js';
 import { ReceiverAudio } from './receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
@@ -28,6 +30,8 @@ let preferencesReady = false;
 const $ = (id) => document.getElementById(id);
 const audioPlayer = new MonitoredPlayer();
 const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
+let dabView = null;
+const dab = new DabReceiver(audioPlayer, data => dabView?.update(data));
 const spectrum = new Spectrum(4096);
 const rds = new RdsDecoder((data) => {
     $('rds-ps').textContent = data.ps || '—';
@@ -36,7 +40,7 @@ const rds = new RdsDecoder((data) => {
     $('rds-status').textContent = data.ps ? t('RDS-Daten empfangen.') : t('RDS-Synchronisation gefunden · warte auf Sendername.');
 });
 const rtlProvider = new RtlProvider();
-const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource()) : rtlProvider.get() }, CompositeReceiver.of(spectrum, rds, demodulator));
+const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource(() => state.mode)) : rtlProvider.get() }, CompositeReceiver.of(spectrum, rds, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => { if (state.mode === 'DAB') dab.receiveSamples(block); else demodulator.receiveSamples(block); } }));
 const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], custom: loadPresets(), lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
 const spec = new Float32Array(spectrum.size);
 const levels = new ScopeLevels(spectrum.size);
@@ -125,12 +129,15 @@ async function tune(hz, station = null) {
     const previous = state.hz;
     state.hz = Math.round(hz);
     state.selectedStation = station;
+    dabView?.setFrequency(state.hz);
     $('frequency').value = formatMHz(state.hz);
     renderDigits();
     setAxes();
     matchFrequency();
     highlightBands();
     if (previous === state.hz) { persistPreferences(); return; }
+    dab.reset(state.hz, null);
+    $('dab-service').value = '';
     shiftHistory(state.hz - previous);
     audioPlayer.analysis.reset();
     rds.reset();
@@ -147,18 +154,32 @@ function changeMode(mode, bandwidth = null) {
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', String(active));
     });
-    const params = modeParameters(getMode(mode));
+    const digital = mode === 'DAB';
+    dab.setEnabled(digital);
+    dabView?.setMode(digital, state.playing);
+    if (digital) {
+        $('sample-rate').value = String(DAB_RATE);
+        $('direct-sampling').value = 'off';
+        radio.setSampleRate(DAB_RATE).catch(error => showMessage(error.message, true));
+        radio.setDirectSamplingMethod(DirectSampling.Off).catch(error => showMessage(error.message, true));
+        if (state.hz < 174000000 || state.hz > 240000000) tune(178352000);
+        dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
+        setAxes();
+    }
+    $('sample-rate').disabled = digital;
+    $('direct-sampling').disabled = digital;
+    const params = modeParameters(getMode(digital ? 'WBFM' : mode));
     if (mode === 'WBFM') params.setStereo($('stereo').checked);
     if (params.hasSquelch()) params.setSquelch(Number($('squelch').value));
     if (params.hasBandwidth() && bandwidthOptions[mode].includes(bandwidth)) params.setBandwidth(bandwidth);
-    demodulator.setMode(params.mode);
+    if (!digital) demodulator.setMode(params.mode);
     $('stereo').disabled = mode !== 'WBFM';
-    $('squelch').disabled = !params.hasSquelch();
+    $('squelch').disabled = digital || !params.hasSquelch();
     $('deemphasis').disabled = mode !== 'WBFM';
     $('cw-tone').disabled = mode !== 'CW';
-    $('bandwidth').disabled = !params.hasBandwidth();
+    $('bandwidth').disabled = digital || !params.hasBandwidth();
     $('bandwidth').replaceChildren(...bandwidthOptions[mode].map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
-    $('bandwidth').value = String(params.getBandwidth());
+    $('bandwidth').value = String(digital ? 1536000 : params.getBandwidth());
     rds.setEnabled(mode === 'WBFM');
     clearRds();
     $('rds-status').textContent = mode === 'WBFM' ? (state.playing ? t('Suche RDS-Signal bei 57 kHz …') : t('Starte WFM-Empfang für eine RDS-Analyse.')) : t('RDS steht nur im WFM-Modus zur Verfügung.');
@@ -198,8 +219,10 @@ async function toggleReceiver() {
     status(t('Verbindet …'), 'busy');
     try {
         if (state.playing) {
+            dab.setRunning(false);
             await radio.stop();
             state.playing = false;
+            dabView?.setMode(state.mode === 'DAB', false);
             status(t('Nicht verbunden'));
             $('rds-status').textContent = t('Starte WFM-Empfang für eine RDS-Analyse.');
             showMessage(t('Empfang gestoppt.'));
@@ -210,14 +233,19 @@ async function toggleReceiver() {
             rds.reset(); clearRds();
             // WebUSB muss aus der Benutzeraktion heraus gestartet werden.
             const starting = radio.start();
+            // AudioContext direkt aus der Benutzeraktion freischalten, bevor der DAB-Worker antwortet.
+            audioPlayer.play(new Float32Array(1), new Float32Array(1));
+            dab.setRunning(true);
             await starting;
             if (!radio.isPlaying()) throw state.lastRadioError || new Error(t('Der RTL-SDR-Stick konnte nicht gestartet werden.'));
             state.playing = true;
+            dabView?.setMode(state.mode === 'DAB', true);
             status($('source').value === 'demo' ? t('Testsignal aktiv') : t('Empfang aktiv'), 'connected');
             $('rds-status').textContent = state.mode === 'WBFM' ? t('Suche RDS-Signal bei 57 kHz …') : t('RDS steht nur im WFM-Modus zur Verfügung.');
-            showMessage($('source').value === 'demo' ? t('Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.') : t('RTL-SDR verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.'));
+            showMessage($('source').value === 'demo' ? state.mode === 'DAB' ? t('Simuliertes DAB-Senderpaket auf Kanal 5C. Es wird kein Funksignal empfangen.') : t('Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.') : t('RTL-SDR verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.'));
         }
     } catch (error) {
+        dab.setRunning(false);
         state.playing = false;
         status(t('Nicht verbunden'));
         showMessage(tr`Verbindung fehlgeschlagen: ${error.message || error}`, true);
@@ -234,16 +262,19 @@ function loadPresets() {
 const renderPresets = initFavorites($('presets'), {
     getItems: () => state.custom,
     onChange: (items) => { state.custom = items; writeLocal('websdr-presets', items); },
-    onSelect: async (preset) => { changeMode(preset.mode || 'AM'); await tune(preset.hz); },
+    onSelect: async (preset) => {
+        changeMode(preset.mode || 'AM'); await tune(preset.hz);
+        if (preset.mode === 'DAB' && Number.isInteger(preset.service)) { $('dab-service').value = String(preset.service); dab.select(preset.service); persistPreferences(); }
+    },
     onEdit: (index) => openFavoriteDialog(index),
     label: (preset) => `${preset.name} · ${formatMHz(preset.hz)}`
 });
 
 function openFavoriteDialog(index = null) {
     const editing = Number.isInteger(index);
-    const preset = editing ? state.custom[index] : { name: '', hz: state.hz, mode: state.mode };
+    const preset = editing ? state.custom[index] : { name: state.mode === 'DAB' ? dabView?.selectedName() || '' : '', hz: state.hz, mode: state.mode, service: state.mode === 'DAB' && $('dab-service').value !== '' ? Number($('dab-service').value) : null };
     if (!preset) return;
-    favoriteDraft = { original: editing ? preset : null, index };
+    favoriteDraft = { original: editing ? preset : null, index, preset };
     $('favorite-dialog-title').textContent = editing ? t('Favorit bearbeiten') : t('Favorit speichern');
     $('favorite-name').value = preset.name;
     $('favorite-frequency').value = formatMHz(preset.hz);
@@ -623,7 +654,9 @@ function wireControls() {
     $('connect').addEventListener('click', toggleReceiver);
     $('source').addEventListener('change', async () => {
         showMessage('');
-        if ($('source').value === 'demo') {
+        if ($('source').value === 'demo' && state.mode === 'DAB') {
+            await tune(178352000);
+        } else if ($('source').value === 'demo') {
             $('sample-rate').value = '1024000';
             const rateChanged = radio.setSampleRate(1024000);
             changeMode('WBFM');
@@ -671,6 +704,7 @@ function wireControls() {
             event.preventDefault(); $('favorite-frequency').setCustomValidity(t('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.')); $('favorite-frequency').reportValidity(); return;
         }
         const preset = { name: name.slice(0, 32), hz: Math.round(hz), mode: $('favorite-mode').value };
+        if (preset.mode === 'DAB' && preset.hz === favoriteDraft.preset.hz && Number.isInteger(favoriteDraft.preset.service)) preset.service = favoriteDraft.preset.service;
         if (favoriteDraft.original) {
             const index = state.custom.indexOf(favoriteDraft.original);
             if (index < 0) { event.preventDefault(); return; }
@@ -769,9 +803,9 @@ function wireControls() {
         if (event.detail.type === 'error') {
             state.lastRadioError = event.detail.exception || new Error(t('USB-Verbindung unterbrochen'));
             if (!radio.isPlaying()) { state.playing = false; status(t('Verbindung verloren')); }
-            showMessage(tr`Empfangsfehler: ${state.lastRadioError.message}`, true);
+            showMessage(tr`Empfangsfehler: ${state.lastRadioError.cause?.message || state.lastRadioError.message}`, true);
         }
-        if (event.detail.type === 'stopped') { state.playing = false; status(t('Nicht verbunden')); }
+        if (event.detail.type === 'stopped') { state.playing = false; dab.setRunning(false); dabView?.setMode(state.mode === 'DAB', false); status(t('Nicht verbunden')); }
     });
 }
 
@@ -843,7 +877,14 @@ initSettingsMenu({
     },
     report: showMessage
 });
+dabView = initDabView({
+    onChannel: hz => { changeMode('DAB'); tune(hz); },
+    onSelect: sid => { $('dab-service').value = String(sid); dab.select(sid); persistPreferences(); },
+    getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
+});
 restorePreferences();
+dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
+dabView.setFrequency(state.hz);
 const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state);
 wireControls();
 preferencesReady = true;

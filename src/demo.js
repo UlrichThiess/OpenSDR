@@ -1,9 +1,11 @@
+import { DabDemo } from './dab.js';
 import { t } from './i18n.js';
 import { makeRdsBlock } from './rds.js';
 
 // Kuenstlicher UKW-Sender auf 99,5 MHz mit 440-Hz-Ton und RDS TESTFM.
 export class DemoSource {
-    constructor() {
+    constructor(getMode = () => 'WBFM') {
+        this.getMode = getMode; this.dabDemo = new DabDemo();
         this.rate = 1024000;
         this.frequency = 99500000;
         this.phase = 0;
@@ -30,13 +32,14 @@ export class DemoSource {
     async setCenterFrequency(frequency) { this.frequency = frequency; return frequency; }
     async setParameter(name, value) { return value; }
     async startReceiving() { this.closed = false; this.nextAt = performance.now(); }
-    async close() { this.closed = true; }
+    async close() { this.closed = true; this.dabDemo.close(); }
 
     async readSamples(length) {
         if (this.closed) throw new Error(t('Testsignal beendet'));
-        this.nextAt = Math.max(performance.now(), this.nextAt) + length / this.rate * 1000;
+        this.nextAt = Math.max(performance.now() - (this.getMode() === 'DAB' ? 250 : 0), this.nextAt) + length / this.rate * 1000;
         await new Promise((resolve) => setTimeout(resolve, Math.max(0, this.nextAt - performance.now())));
         if (this.closed) throw new Error(t('Testsignal beendet'));
+        if (this.getMode() === 'DAB') return this.dabDemo.read(length, this.frequency);
         const I = new Float32Array(length);
         const Q = new Float32Array(length);
         const offset = 99500000 - this.frequency;
