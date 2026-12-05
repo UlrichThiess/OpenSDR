@@ -11,7 +11,7 @@ import { initFavorites, normalizeFavorites } from './favorites.js';
 import { initLayout } from './layout.js';
 import { WheelZoom, contrastFromDrag, levelOffsetFromDrag } from './gestures.js';
 import { ScopeLevels, waterfallPalette, waterfallGradient, frequencyTicks, scopeBinIndex } from './scope.js';
-import { initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
+import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { bands, bandGroups, bandRange, matchingBands, bandSettings } from './bands.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
@@ -39,6 +39,7 @@ let lastChartWidth = 0;
 const axisTicks = new Map();
 const axisSignatures = new Map();
 let renderDigits = () => {};
+let favoriteDraft = null;
 const tuner = new LatestTuner((hz) => radio.setFrequency(hz), (error) => showMessage(`Abstimmen fehlgeschlagen: ${error.message}`, true));
 
 function showMessage(message, error = false) {
@@ -204,8 +205,22 @@ const renderPresets = initFavorites($('presets'), {
     getItems: () => state.custom,
     onChange: (items) => { state.custom = items; writeLocal('websdr-presets', items); },
     onSelect: async (preset) => { changeMode(preset.mode || 'AM'); await tune(preset.hz); },
+    onEdit: (index) => openFavoriteDialog(index),
     label: (preset) => `${preset.name} · ${formatMHz(preset.hz)}`
 });
+
+function openFavoriteDialog(index = null) {
+    const editing = Number.isInteger(index);
+    const preset = editing ? state.custom[index] : { name: '', hz: state.hz, mode: state.mode };
+    if (!preset) return;
+    favoriteDraft = { original: editing ? preset : null, index };
+    $('favorite-dialog-title').textContent = editing ? 'Favorit bearbeiten' : 'Favorit speichern';
+    $('favorite-name').value = preset.name;
+    $('favorite-frequency').value = formatMHz(preset.hz);
+    $('favorite-mode').value = preset.mode;
+    for (const id of ['favorite-name', 'favorite-frequency']) $(id).setCustomValidity('');
+    $('favorite-dialog').showModal();
+}
 
 function selectedDate() {
     const date = new Date(`${$('station-date').value || new Date().toISOString().slice(0, 10)}T00:00:00Z`);
@@ -604,27 +619,36 @@ function wireControls() {
     });
     $('ppm').addEventListener('change', async () => { try { await radio.setFrequencyCorrection(Number($('ppm').value) || 0); } catch (e) { showMessage(e.message, true); } });
     const favoriteDialog = $('favorite-dialog');
-    let favoriteDraft = null;
-    $('save-preset').addEventListener('click', () => {
-        favoriteDraft = { hz: state.hz, mode: state.mode };
-        $('favorite-frequency').textContent = `${formatMHz(state.hz)} MHz · ${state.mode === 'WBFM' ? 'WFM' : state.mode === 'NBFM' ? 'NFM' : state.mode}`;
-        $('favorite-name').value = '';
-        $('favorite-name').setCustomValidity('');
-        favoriteDialog.showModal();
-    });
-    $('favorite-name').addEventListener('input', () => $('favorite-name').setCustomValidity(''));
+    $('save-preset').addEventListener('click', () => openFavoriteDialog());
+    for (const id of ['favorite-name', 'favorite-frequency']) $(id).addEventListener('input', () => $(id).setCustomValidity(''));
     favoriteDialog.querySelector('form').addEventListener('submit', (event) => {
         if (event.submitter?.value !== 'save' || !favoriteDraft) return;
         const name = $('favorite-name').value.trim();
         if (!name) {
             event.preventDefault(); $('favorite-name').setCustomValidity('Bitte einen Namen eingeben.'); $('favorite-name').reportValidity(); return;
         }
-        state.custom.push({ name: name.slice(0, 32), ...favoriteDraft });
-        state.custom = state.custom.slice(-30);
+        const hz = Number($('favorite-frequency').value.trim().replace(',', '.')) * 1e6;
+        if (!Number.isFinite(hz) || hz < MIN_HZ || hz > MAX_HZ) {
+            event.preventDefault(); $('favorite-frequency').setCustomValidity('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.'); $('favorite-frequency').reportValidity(); return;
+        }
+        const preset = { name: name.slice(0, 32), hz: Math.round(hz), mode: $('favorite-mode').value };
+        if (favoriteDraft.original) {
+            const index = state.custom.indexOf(favoriteDraft.original);
+            if (index < 0) { event.preventDefault(); return; }
+            state.custom[index] = preset;
+            favoriteDraft.index = index;
+        } else {
+            state.custom.push(preset);
+            state.custom = state.custom.slice(-30);
+        }
         writeLocal('websdr-presets', state.custom);
-        renderPresets();
     });
-    favoriteDialog.addEventListener('close', () => { favoriteDraft = null; });
+    favoriteDialog.addEventListener('close', () => {
+        const index = favoriteDraft?.index;
+        favoriteDraft = null;
+        renderPresets(index);
+        if (!Number.isInteger(index)) $('save-preset').focus({ preventScroll: true });
+    });
     $('station-search').addEventListener('input', renderStations);
     $('station-band').addEventListener('change', renderStations);
     $('station-now').addEventListener('change', renderStations);

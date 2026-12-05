@@ -21,7 +21,7 @@ export function favoriteInsertion(rectangles, x, y) {
 
 const contains = (rect, x, y) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 
-export function initFavorites(list, { getItems, onChange, onSelect, label }) {
+export function initFavorites(list, { getItems, onChange, onSelect, onEdit, label }) {
     let drag = null, suppressClick = false;
     const announcement = document.createElement('span');
     announcement.className = 'sr-only'; announcement.setAttribute('role', 'status');
@@ -35,11 +35,9 @@ export function initFavorites(list, { getItems, onChange, onSelect, label }) {
             const button = document.createElement('button');
             button.className = 'preset'; button.type = 'button'; button.draggable = false;
             button.textContent = label(preset);
-            button.title = 'Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen';
-            const remove = document.createElement('button');
-            remove.className = 'preset-delete'; remove.type = 'button'; remove.textContent = '×';
-            remove.setAttribute('aria-label', `${preset.name} entfernen`);
-            wrapper.append(button, remove);
+            button.title = 'Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen';
+            button.setAttribute('aria-haspopup', 'dialog');
+            wrapper.append(button);
             return wrapper;
         }));
         if (Number.isInteger(focusIndex)) {
@@ -114,16 +112,24 @@ export function initFavorites(list, { getItems, onChange, onSelect, label }) {
         if (suppressClick && event.detail > 0) { suppressClick = false; event.preventDefault(); event.stopImmediatePropagation(); }
     }, true);
     list.addEventListener('click', (event) => {
-        const wrapper = event.target.closest('.preset-wrapper');
-        if (!wrapper) return;
-        const index = Number(wrapper.dataset.index), items = getItems();
-        if (event.target.closest('.preset-delete')) commit(dropFavorite(items, index, 0, { outside: true }), index, `${items[index].name} entfernt.`);
-        else if (event.target.closest('.preset')) onSelect(items[index]);
+        const button = event.target.closest('.preset');
+        if (button) onSelect(getItems()[Number(button.parentElement.dataset.index)]);
+    });
+    list.addEventListener('contextmenu', (event) => {
+        const button = event.target.closest('.preset');
+        if (!button) return;
+        event.preventDefault();
+        const index = Number(button.parentElement.dataset.index);
+        if (drag) finish(null, true);
+        list.children[index]?.querySelector('.preset').focus({ preventScroll: true });
+        onEdit(index);
     });
     list.addEventListener('keydown', (event) => {
         if (!event.target.matches('.preset') || drag) return;
         const from = Number(event.target.parentElement.dataset.index), items = getItems();
-        if (event.key === 'Delete') {
+        if (event.key === 'F2') {
+            event.preventDefault(); onEdit(from);
+        } else if (event.key === 'Delete') {
             event.preventDefault(); commit(dropFavorite(items, from, 0, { outside: true }), from, `${items[from].name} entfernt.`);
         } else if (event.altKey && ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(event.key)) {
             event.preventDefault();
