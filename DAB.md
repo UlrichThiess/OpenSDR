@@ -9,7 +9,7 @@
 Die Programmliste kommt aus dem tatsächlich empfangenen Ensemble, nicht aus einer
 Internetdatenbank. Bei aktiver Betriebsart DAB zeigt auch die Senderliste die Programme dieses Kanals; Suche nach Name, Kanal oder Frequenz ist möglich. Senderpaket, Programme, Bitrate, Radiotext und Decoderstatus
 werden angezeigt. Die letzte Betriebsart, Frequenz und Programm-ID werden lokal
-und in der JSON-Sicherung gespeichert. Ein DAB-Favorit merkt sich auch das ausgewählte Programm. Alle Fenster bleiben frei andockbar. Im Standard liegt DAB direkt unter Betriebsart. Ein vorhandenes Layout bleibt erhalten; **Einstellungen → Layout zurücksetzen** stellt den neuen Standard her.
+und in der JSON-Sicherung gespeichert. Ein DAB-Favorit merkt sich auch das ausgewählte Programm. Alle Fenster bleiben frei andockbar. Im Standard liegt DAB direkt unter Betriebsart und RDS direkt darunter. Ein vorhandenes Layout bleibt erhalten; **Einstellungen → Layout zurücksetzen** stellt den neuen Standard her.
 
 **Ohne Stick testen:** Quelle **Testsignal** wählen, danach Betriebsart **DAB**.
 Kanal **5C / 178,352 MHz** enthält das künstliche Ensemble **OFFgrid DAB** mit
@@ -30,10 +30,18 @@ WASM-Dateien: die Daten sind im lokalen `vendor/dab/runtime.js` eingebettet.
 Falls der Browser WebUSB bei Datei-Aufrufen sperrt, `zsh Start.command` auf dem Mac oder
 `python3 scripts/serve.py` (Windows: `py -3 scripts/serve.py`) verwenden (siehe INSTALLATION.md).
 
+## Kanäle suchen
+
+**Suchen** rechts neben der Kanalauswahl startet den Empfang bei Bedarf und prüft alle 41 Band-III-Kanäle. Während der Suche ist der Ton stumm. Pro Kanal werden drei Sekunden geprüft, bei erkannter Synchronisation bis zu sieben Sekunden. Nur ein mit gültigen FIC-Prüfsummen erkanntes Senderpaket wird übernommen; ein bloßer Pegelausschlag genügt nicht.
+
+Nach Abschluss enthält die Auswahl nur noch gefundene Kanäle. Der zuvor eingestellte Kanal wird wiedergewählt, wenn er gefunden wurde, sonst der erste Treffer. Sind keine Kanäle empfangbar, bleibt die Liste leer und die vorherige Frequenz erhalten. **Suchen** prüft bei jedem neuen Lauf wieder alle Kanäle. Die Ergebnisse bleiben lokal und in JSON-Sicherungen gespeichert, getrennt für USB und Testsignal.
+
+**Abbrechen** stellt die vorherige Abstimmung wieder her und behält die bisherige Kanalliste. Manuelles Abstimmen, Wechsel der Betriebsart oder Stoppen beendet den Suchlauf ebenfalls und übernimmt die neue Bedienaktion. Im Testsignal wird nur Kanal 5C gefunden. Nach Standort- oder Antennenwechsel erneut suchen; ein einmaliger Suchlauf ist keine Garantie für dauerhaften Empfang.
+
 ## Grenzen dieser ersten Version
 
 - Mode I, Band III, Kanäle 5A–13F einschließlich 10N/11N/12N.
-- Manuelle Kanalwahl; kein automatischer Bandscan, kein L-Band/Mode II–IV.
+- Band-III-Kanalsuchlauf und manuelle Kanalwahl; kein L-Band/Mode II–IV.
 - Keine Anzeige von Slideshow/SPI-Bildern in dieser Version.
 - Stabiles IQ-Signal und ausreichende CPU-Leistung erforderlich. Bei über einer
   Sekunde Worker-Rückstand wird der Decoder gestoppt und ein Fehler angezeigt;

@@ -3,6 +3,8 @@ import { Radio, RtlProvider } from '@jtarrio/webrtlsdr/radio.js';
 import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
 import { DabReceiver, DAB_RATE, nearestDabChannel } from './dab.js';
 import { initDabView } from './dab-view.js';
+import { DabScanner } from './dab-scan.js';
+import { initMessage } from './message.js';
 import { ReceiverAudio } from './receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
@@ -55,11 +57,45 @@ const axisSignatures = new Map();
 let renderDigits = () => {};
 let favoriteDraft = null;
 let visibleBands = [];
-const tuner = new LatestTuner((hz) => radio.setFrequency(hz), (error) => showMessage(tr`Abstimmen fehlgeschlagen: ${error.message}`, true));
+let scanOrigin = null, scanRestore = false, scanFinishing = false;
+const foundDabChannels = preferences.dabChannels;
+const showMessage = initMessage($('message'), $('message-text'), $('message-close'));
+const tuner = new LatestTuner((hz) => radio.setFrequency(hz), (error) => { dabScanner.fail(error); showMessage(tr`Abstimmen fehlgeschlagen: ${error.message}`, true); });
+const dabScanner = new DabScanner({ tune: hz => tune(hz, null, { scan: true }), onProgress: progress => dabView?.setScanning(progress) });
 
-function showMessage(message, error = false) {
-    $('message').textContent = message;
-    $('message').classList.toggle('error', error);
+function cancelDabSearch(restore = false) {
+    if (!scanOrigin) return;
+    scanRestore = restore; dabScanner.cancel();
+}
+
+async function searchDabChannels() {
+    if (dabScanner.active) { cancelDabSearch(true); return; }
+    if (state.busy || scanOrigin || scanFinishing) return;
+    changeMode('DAB');
+    dabView.setScanning({ pending: true });
+    if (!state.playing) await toggleReceiver();
+    if (!state.playing || state.mode !== 'DAB') { dabView.setScanning(null); return; }
+    const source = $('source').value;
+    scanOrigin = { hz: state.hz, service: $('dab-service').value }; scanRestore = true;
+    const result = await dabScanner.start();
+    const origin = scanOrigin, restore = scanRestore && state.mode === 'DAB' && state.playing;
+    scanOrigin = null; scanRestore = false;
+    scanFinishing = true; dabView.setScanning({ pending: true });
+    if (result.status === 'complete') foundDabChannels[source] = result.channels;
+    try {
+        if (restore) {
+            const target = result.status === 'complete' && result.channels.length && !result.channels.includes(origin.hz) ? result.channels[0] : origin.hz;
+            await tune(target, null, { scan: true });
+            // Ein inzwischen gewaehlter anderer Sender hat Vorrang vor der Rueckkehr.
+            if (state.playing && state.mode === 'DAB' && state.hz === target && target === origin.hz && origin.service !== '') selectDabService(Number(origin.service));
+        }
+    } finally {
+        scanFinishing = false; dabView.setScanning(null); dabView.setChannels(foundDabChannels[$('source').value]);
+        renderStations(); persistPreferences();
+    }
+    if (result.status === 'error') showMessage(tr`DAB-Suche fehlgeschlagen: ${result.error.message}`, true);
+    else if (result.status === 'complete') showMessage(tr`DAB-Suche abgeschlossen. Gefundene Kanäle: ${result.channels.length}.`);
+    else showMessage(t('DAB-Suche abgebrochen. Die bisherige Kanalliste bleibt erhalten.'));
 }
 
 function status(label, kind = '') {
@@ -120,12 +156,13 @@ function setAxes() {
     }
 }
 
-async function tune(hz, station = null) {
+async function tune(hz, station = null, { scan = false } = {}) {
     if (!Number.isFinite(hz) || hz < 100000 || hz > 1766000000) {
         showMessage(t('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.'), true);
         $('frequency').value = formatMHz(state.hz);
         return;
     }
+    if (!scan) cancelDabSearch();
     const previous = state.hz;
     state.hz = Math.round(hz);
     state.selectedStation = station;
@@ -135,7 +172,7 @@ async function tune(hz, station = null) {
     setAxes();
     matchFrequency();
     highlightBands();
-    if (previous === state.hz) { persistPreferences(); return; }
+    if (previous === state.hz && !scan) { persistPreferences(); return; }
     dab.reset(state.hz, null);
     $('dab-service').value = '';
     shiftHistory(state.hz - previous);
@@ -148,6 +185,7 @@ async function tune(hz, station = null) {
 }
 
 function changeMode(mode, bandwidth = null) {
+    cancelDabSearch();
     if (state.mode !== mode) { levels.reset(); lastSpectrumTime = 0; }
     state.mode = mode;
     document.querySelectorAll('.mode').forEach((button) => {
@@ -223,6 +261,7 @@ async function toggleReceiver() {
     status(t('Verbindet …'), 'busy');
     try {
         if (state.playing) {
+            cancelDabSearch();
             dab.setRunning(false);
             await Promise.all([audioPlayer.stop(), radio.stop()]);
             state.playing = false;
@@ -265,6 +304,7 @@ function loadPresets() {
 }
 
 function updateDab(data) {
+    dabScanner.receive(data);
     let changed = false;
     if (data.reset) { state.dabStations = []; state.dabEnsemble = ''; changed = true; }
     if (data.ens) { state.dabEnsemble = data.ens.label || ''; changed = true; }
@@ -277,6 +317,7 @@ function updateDab(data) {
 }
 
 function selectDabService(sid) {
+    cancelDabSearch();
     $('dab-service').value = String(sid); audioPlayer.reset(); dab.select(sid); dabView?.selectionChanged(); renderStations(); persistPreferences();
 }
 
@@ -328,7 +369,8 @@ function matchFrequency() {
 function dabStationElement(row) {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'station-row dab-station-row';
     button.setAttribute('aria-pressed', String(row.service === Number($('dab-service').value) && $('dab-service').value !== ''));
-    for (const [className, text] of [['station-frequency', `${row.channel} · ${formatMHz(row.khz * 1000)} MHz`], ['station-name', row.station], ['station-detail', `${row.format} · ${row.target}`]]) {
+    button.disabled = dabScanner.active;
+    for (const [className, text] of [['station-frequency', `${row.channel} · ${formatMHz(row.khz * 1000)} MHz`], ['station-name', row.station], ['station-detail', row.target]]) {
         const span = document.createElement('span'); span.className = className; span.textContent = text; button.append(span);
     }
     button.addEventListener('click', () => selectDabService(row.service));
@@ -703,6 +745,7 @@ function wireControls() {
     $('connect').addEventListener('click', toggleReceiver);
     $('source').addEventListener('change', async () => {
         showMessage('');
+        dabView.setChannels(foundDabChannels[$('source').value]);
         if ($('source').value === 'demo' && state.mode === 'DAB') {
             await tune(178352000);
         } else if ($('source').value === 'demo') {
@@ -851,10 +894,11 @@ function wireControls() {
     radio.addEventListener('radio', (event) => {
         if (event.detail.type === 'error') {
             state.lastRadioError = event.detail.exception || new Error(t('USB-Verbindung unterbrochen'));
+            dabScanner.fail(state.lastRadioError);
             if (!radio.isPlaying()) { state.playing = false; status(t('Verbindung verloren')); }
             showMessage(tr`Empfangsfehler: ${state.lastRadioError.cause?.message || state.lastRadioError.message}`, true);
         }
-        if (event.detail.type === 'stopped') { state.playing = false; audioPlayer.stop().catch(() => {}); dab.setRunning(false); updateDab({ reset: true }); dabView?.setMode(state.mode === 'DAB', false); status(t('Nicht verbunden')); }
+        if (event.detail.type === 'stopped') { cancelDabSearch(); state.playing = false; audioPlayer.stop().catch(() => {}); dab.setRunning(false); updateDab({ reset: true }); dabView?.setMode(state.mode === 'DAB', false); status(t('Nicht verbunden')); }
     });
 }
 
@@ -866,7 +910,8 @@ function currentPreferences() {
         const field = $(id);
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
-    return normalizePreferences({ hz: state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax },
+    if (scanOrigin) controls['dab-service'] = scanOrigin.service;
+    return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax },
         details: { filters: document.querySelector('.station-filter-details').open }
     });
 }
@@ -929,9 +974,11 @@ initSettingsMenu({
 dabView = initDabView({
     onChannel: hz => { changeMode('DAB'); tune(hz); },
     onSelect: sid => selectDabService(sid),
+    onSearch: searchDabChannels,
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
 restorePreferences();
+dabView.setChannels(foundDabChannels[$('source').value]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);
 const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state);
@@ -942,6 +989,7 @@ document.querySelector('.station-filter-details').addEventListener('toggle', per
 let pageShutdown = Promise.resolve();
 window.addEventListener('pagehide', () => {
     persistPreferences();
+    cancelDabSearch();
     state.playing = false; state.busy = true;
     dab.setRunning(false);
     // Sofort stummschalten und Worker schliessen, USB-Transfers anschliessend freigeben.

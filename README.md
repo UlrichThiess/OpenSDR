@@ -103,4 +103,4 @@ Gesamtanwendung mit DAB/DAB+: GPL-3.0-or-later. Bisheriger eigener Code weiterhi
 
 ## DAB/DAB+
 
-Betriebsart mit lokaler MP2-/AAC-Dekodierung und DAB-Programmliste im DAB-Fenster sowie in der Senderliste. DAB liegt im Standard direkt unter Betriebsart. Test ohne Stick: Quelle Testsignal, Betriebsart DAB, Kanal 5C; OFFgrid Plus oder OFFgrid Classic wählen. [Anleitung und Grenzen](DAB.md).
+Betriebsart mit lokaler MP2-/AAC-Dekodierung und DAB-Programmliste im DAB-Fenster sowie in der Senderliste. DAB liegt im Standard direkt unter Betriebsart, RDS darunter. **Suchen** prüft alle DAB-Kanäle und beschränkt die Auswahl anschließend auf tatsächlich erkannte Senderpakete. Test ohne Stick: Quelle Testsignal, Betriebsart DAB, Kanal 5C; OFFgrid Plus oder OFFgrid Classic wählen. [Anleitung und Grenzen](DAB.md).

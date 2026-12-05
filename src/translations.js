@@ -1,5 +1,16 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Suchen", "Rechercher", "Cerca"],
+    ["Frequenz", "Fréquence", "Frequenza"],
+    ["Programm-ID", "Identifiant du programme", "ID programma"],
+    ["Meldung schließen", "Fermer le message", "Chiudi messaggio"],
+    ["Keine Kanäle gefunden", "Aucun canal trouvé", "Nessun canale trovato"],
+    ["Gefundene Kanäle: {0}", "Canaux trouvés : {0}", "Canali trovati: {0}"],
+    ["Suche {0} · {1}/{2} · {3} gefunden", "Recherche {0} · {1}/{2} · {3} trouvés", "Ricerca {0} · {1}/{2} · {3} trovati"],
+    ["DAB-Suche fehlgeschlagen: {0}", "Échec de la recherche DAB : {0}", "Ricerca DAB non riuscita: {0}"],
+    ["DAB-Suche abgeschlossen. Gefundene Kanäle: {0}.", "Recherche DAB terminée. Canaux trouvés : {0}.", "Ricerca DAB completata. Canali trovati: {0}."],
+    ["DAB-Suche abgebrochen. Die bisherige Kanalliste bleibt erhalten.", "Recherche DAB annulée. La liste précédente est conservée.", "Ricerca DAB annullata. L’elenco precedente viene conservato."],
+
     ["Kanal", "Canal", "Canale"],
     ["DAB und DAB+", "DAB et DAB+", "DAB e DAB+"],
     ["LIVE · DAB / DAB+", "DIRECT · DAB / DAB+", "DIRETTA · DAB / DAB+"],

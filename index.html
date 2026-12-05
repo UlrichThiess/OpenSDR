@@ -30,7 +30,7 @@
     <main>
       <h1 class="sr-only">WebSDR – Radioempfänger</h1>
 
-      <div class="message" id="message" role="status" aria-live="polite"></div>
+      <div class="message" id="message" hidden><span id="message-text" role="status" aria-live="polite"></span><button id="message-close" type="button" aria-label="Meldung schließen" title="Meldung schließen">×</button></div>
       <section class="tuning-card" aria-label="Abstimmung">
         <div class="frequency-block">
           <span class="section-label">EMPFANGSFREQUENZ · Hz</span>
@@ -71,7 +71,8 @@
           <label class="select-control">Puffer / Latenz<select id="buffers-per-second"><option value="10">Groß · ca. 100 ms / Block</option><option value="20" selected>Normal · ca. 50 ms / Block</option><option value="40">Klein · ca. 25 ms / Block</option></select></label>
           <div class="control-divider"></div><div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div></aside>
       <section class="dab-card" aria-label="DAB / DAB+">
-        <div class="dab-controls"><label for="dab-channel">Kanal</label><select id="dab-channel"><option value="">—</option></select></div>
+        <div class="dab-controls"><label for="dab-channel">Kanal</label><select id="dab-channel"><option value="">—</option></select><button id="dab-search" type="button">Suchen</button></div>
+        <p id="dab-scan-status" role="status" hidden></p>
         <input id="dab-service" type="hidden" value="" />
         <p id="dab-status" role="status">Betriebsart DAB/DAB+ wählen.</p>
         <strong id="dab-ensemble">—</strong>

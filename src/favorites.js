@@ -1,4 +1,12 @@
-import { t, tr } from './i18n.js';
+import { t, tr, locale } from './i18n.js';
+export function favoriteDetails(preset) {
+    const number = new Intl.NumberFormat(locale);
+    const mhz = new Intl.NumberFormat(locale, { minimumFractionDigits: 3, maximumFractionDigits: 6 });
+    const mode = { WBFM: 'WFM', NBFM: 'NFM', DAB: 'DAB / DAB+' }[preset.mode] || preset.mode;
+    const lines = [`${t('Name')}: ${preset.name}`, `${t('Frequenz')}: ${number.format(preset.hz)} Hz (${mhz.format(preset.hz / 1e6)} MHz)`, `${t('Betriebsart')}: ${mode}`];
+    if (Number.isInteger(preset.service)) lines.push(`${t('Programm-ID')}: 0x${preset.service.toString(16).toUpperCase().padStart(4, '0')} (${preset.service})`);
+    return lines.join('\n');
+}
 export function normalizeFavorites(value) {
     if (!Array.isArray(value)) return [];
     return value.filter((row) => row && Number.isFinite(row.hz) && row.hz >= 100000 && row.hz <= 1766000000 && typeof row.name === 'string' && row.name.trim())
@@ -36,7 +44,8 @@ export function initFavorites(list, { getItems, onChange, onSelect, onEdit, labe
             const button = document.createElement('button');
             button.className = 'preset'; button.type = 'button'; button.draggable = false;
             button.textContent = label(preset);
-            button.title = t('Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen');
+            button.title = favoriteDetails(preset);
+            button.setAttribute('aria-description', t('Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen'));
             button.setAttribute('aria-haspopup', 'dialog');
             wrapper.append(button);
             return wrapper;

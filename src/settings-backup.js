@@ -24,13 +24,13 @@ export function parseBackup(text, current, now = new Date()) {
     const validObject = (object, key) => !has(object, key) || record(object[key]);
     if (!validObject(value, 'preferences') || !validObject(value, 'layout') || (has(value, 'favorites') && !Array.isArray(value.favorites))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     const preferences = value.preferences ?? {}, layout = value.layout ?? {};
-    if (!['controls', 'scope', 'details'].every(key => validObject(preferences, key))
+    if (!['controls', 'scope', 'details', 'dabChannels'].every(key => validObject(preferences, key))
         || !['heights', 'collapsed'].every(key => validObject(layout, key))
         || !zones.every(zone => !has(layout, zone) || (Array.isArray(layout[zone]) && layout[zone].every(id => typeof id === 'string')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (has(preferences, 'version') && preferences.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));
     const base = createBackup(current, now);
     const mergedPreferences = { ...base.preferences, ...preferences };
-    for (const key of ['controls', 'scope', 'details']) mergedPreferences[key] = { ...base.preferences[key], ...preferences[key] };
+    for (const key of ['controls', 'scope', 'details', 'dabChannels']) mergedPreferences[key] = { ...base.preferences[key], ...preferences[key] };
     const controls = preferences.controls ?? {};
     if (has(controls, 'itu-region') && !has(controls, 'band-country') && countries[mergedPreferences.controls['band-country']] !== controls['itu-region']) mergedPreferences.controls['band-country'] = 'region';
     const mergedLayout = { ...base.layout, ...layout, heights: { ...base.layout.heights, ...layout.heights }, collapsed: { ...base.layout.collapsed, ...layout.collapsed } };

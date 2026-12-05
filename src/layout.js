@@ -4,7 +4,7 @@ import { readLocal, writeLocal } from './preferences.js';
 export const layoutKey = 'websdr-layout-v3';
 const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
-const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'bands', 'receiver'], main: ['spectrum', 'waterfall', 'rds'], side: ['audio', 'stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true } };
+const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'rds', 'bands', 'receiver'], main: ['spectrum', 'waterfall'], side: ['audio', 'stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true } };
 const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Spektrum')], waterfall: ['.waterfall-card', t('Wasserfall')], rds: ['.rds-card', 'RDS'], dab: ['.dab-card', 'DAB / DAB+'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Senderliste')] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets']);
 export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 300, waterfall: 270, rds: 120, dab: 300, audio: 420, stations: 180 })[id] ?? 100;
@@ -28,10 +28,14 @@ export function normalizeLayout(value) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes('stations')) || 'side';
         result[zone].splice(Math.max(0, result[zone].indexOf('stations')), 0, 'audio'); used.add('audio');
     }
-    for (const zone of Object.keys(zoneNames)) for (const id of initial[zone]) if (id !== 'dab' && !used.has(id)) result[zone].push(id);
+    for (const zone of Object.keys(zoneNames)) for (const id of initial[zone]) if (!['dab', 'rds'].includes(id) && !used.has(id)) result[zone].push(id);
     if (!used.has('dab')) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes('mode')) || 'left';
         result[zone].splice(result[zone].indexOf('mode') + 1, 0, 'dab');
+    }
+    if (!used.has('rds')) {
+        const zone = Object.keys(zoneNames).find(zone => result[zone].includes('dab')) || 'left';
+        result[zone].splice(result[zone].indexOf('dab') + 1, 0, 'rds');
     }
     return result;
 }

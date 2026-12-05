@@ -2,21 +2,27 @@
 import { t, tr, locale } from './i18n.js';
 import { dabChannels, nearestDabChannel, dabServiceChoice } from './dab.js';
 
-export function initDabView({ onChannel, onSelect, getSelected }) {
+export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
     const $ = id => document.getElementById(id);
     let enabled = false, running = false, stations = [], listKey = '', totalAudio = 0, audioRate = 0, startedAt = Date.now();
-    $('dab-channel').append(...dabChannels.map(channel => new Option(`${channel.name} · ${(channel.hz / 1e6).toLocaleString(locale, { minimumFractionDigits: 3 })} MHz`, String(channel.hz))));
-    $('dab-channel').addEventListener('change', () => onChannel(Number($('dab-channel').value)));
+    let channels = null, frequency = 0, scanning = null;
+    function renderChannels() {
+        const choices = channels === null || scanning ? dabChannels : dabChannels.filter(channel => channels.includes(channel.hz));
+        $('dab-channel').replaceChildren(new Option(choices.length ? '—' : t('Keine Kanäle gefunden'), ''), ...choices.map(channel => new Option(`${channel.name} · ${(channel.hz / 1e6).toLocaleString(locale, { minimumFractionDigits: 3 })} MHz`, String(channel.hz))));
+        $('dab-channel').value = choices.some(channel => channel.hz === frequency) ? String(frequency) : '';
+    }
+    renderChannels();
+    $('dab-channel').addEventListener('change', () => { if ($('dab-channel').value) onChannel(Number($('dab-channel').value)); });
+    $('dab-search').addEventListener('click', onSearch);
     function renderList() {
         const selected = getSelected();
-        const key = JSON.stringify([stations, selected]); if (key === listKey) return; listKey = key;
+        const key = JSON.stringify([stations, selected, !!scanning]); if (key === listKey) return; listKey = key;
         $('dab-services').replaceChildren(...stations.map(station => {
             const button = document.createElement('button'); button.type = 'button'; button.className = 'dab-service';
             button.setAttribute('aria-pressed', String(station.sid === selected));
-            button.disabled = !['DAB', 'DAB+'].includes(station.format) || station.start === undefined;
+            button.disabled = !!scanning || !['DAB', 'DAB+'].includes(station.format) || station.start === undefined;
             const name = document.createElement('span'); name.textContent = station.label;
-            const format = document.createElement('small'); format.textContent = station.format;
-            button.append(name, format);
+            button.append(name);
             button.addEventListener('click', () => onSelect(station.sid));
             return button;
         }));
@@ -27,10 +33,26 @@ export function initDabView({ onChannel, onSelect, getSelected }) {
         $('dab-status').textContent = !enabled ? t('Betriebsart DAB/DAB+ wählen.') : running ? t('Suche DAB-Signal …') : t('Empfang starten und DAB-Kanal wählen.');
     }
     return {
+        setChannels(value) {
+            channels = value; renderChannels();
+            $('dab-scan-status').hidden = value === null;
+            $('dab-scan-status').textContent = value === null ? '' : tr`Gefundene Kanäle: ${value.length}`;
+        },
+        setScanning(progress) {
+            const wasScanning = !!scanning; scanning = progress;
+            $('dab-search').textContent = scanning ? t('Abbrechen') : t('Suchen');
+            $('dab-search').disabled = !!progress?.pending;
+            $('dab-channel').disabled = !!scanning;
+            if (wasScanning !== !!scanning) { renderChannels(); renderList(); }
+            if (progress?.channel) {
+                $('dab-scan-status').hidden = false;
+                $('dab-scan-status').textContent = tr`Suche ${progress.channel.name} · ${progress.index}/${progress.total} · ${progress.found} gefunden`;
+            }
+        },
         selectionChanged() { $('dab-text').textContent = '—'; $('dab-format').textContent = '—'; totalAudio = 0; audioRate = 0; renderList(); },
         selectedName: () => stations.find(row => row.sid === getSelected())?.label || '',
         setMode(value, active) { enabled = value; running = active; reset(); },
-        setFrequency(hz) { const channel = nearestDabChannel(hz); $('dab-channel').value = channel.hz === hz ? String(hz) : ''; },
+        setFrequency(hz) { frequency = hz; const channel = nearestDabChannel(hz); $('dab-channel').value = channel.hz === hz && (scanning || channels === null || channels.includes(hz)) ? String(hz) : ''; },
         update(data) {
             if (data.reset) { reset(); return; }
             if (data.error) { $('dab-status').textContent = tr`DAB-Fehler: ${data.error}`; return; }
@@ -38,7 +60,7 @@ export function initDabView({ onChannel, onSelect, getSelected }) {
             if (data.stations) {
                 stations = data.stations;
                 const choice = dabServiceChoice(stations, getSelected(), data.quality?.listDone, Date.now() - startedAt);
-                if (choice !== null) onSelect(choice);
+                if (!scanning && choice !== null) onSelect(choice);
                 renderList();
             }
             if (data.sel) {

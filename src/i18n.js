@@ -11,6 +11,17 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Suchen": "Search",
+    "Frequenz": "Frequency",
+    "Programm-ID": "Service ID",
+    "Meldung schließen": "Dismiss message",
+    "Keine Kanäle gefunden": "No channels found",
+    "Gefundene Kanäle: {0}": "Channels found: {0}",
+    "Suche {0} · {1}/{2} · {3} gefunden": "Scanning {0} · {1}/{2} · {3} found",
+    "DAB-Suche fehlgeschlagen: {0}": "DAB scan failed: {0}",
+    "DAB-Suche abgeschlossen. Gefundene Kanäle: {0}.": "DAB scan complete. Channels found: {0}.",
+    "DAB-Suche abgebrochen. Die bisherige Kanalliste bleibt erhalten.": "DAB scan cancelled. The previous channel list is retained.",
+
     "Kanal": "Channel",
     "DAB und DAB+": "DAB and DAB+",
     "LIVE · DAB / DAB+": "LIVE · DAB / DAB+",

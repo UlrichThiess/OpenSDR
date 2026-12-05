@@ -1,4 +1,5 @@
 import { normalizeBandPlan } from './band-plans.js';
+import { normalizeDabChannels } from './dab-scan.js';
 export const preferencesKey = 'websdr-preferences-v1';
 export const bandwidthOptions = {
     WBFM: [150000], NBFM: [3000, 6000, 10000, 15000, 25000],
@@ -56,6 +57,7 @@ export function normalizePreferences(value, now = new Date()) {
         version: 1, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         followNow, controls,
+        dabChannels: { usb: normalizeDabChannels(config.dabChannels?.usb), demo: normalizeDabChannels(config.dabChannels?.demo) },
         scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax) },
         details: { filters: bool(details.filters, false) }
     };
