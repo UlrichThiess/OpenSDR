@@ -18,11 +18,17 @@ Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim 
 
 ## Oberfläche
 
-- Empfänger, RDS, Frequenzen, Abstimmung, Spektrum, Wasserfall und Senderliste sind einzeln verschiebbare Bereiche. Griff **⠿**, Bereichsauswahl oder Pfeile verwenden.
-- Standard: Abstimmung über Spektrum, darunter der separate Wasserfall. Beide Diagramme laufen ohne Seitenneuladen weiter.
-- Senderliste unten auf **Unten andocken · volle Breite** ziehen oder **Unten · breit** auswählen.
-- Senderliste rechts über die volle Arbeitshöhe, mit eigener Bildlaufleiste. Die Trennlinie stellt die Breite ein.
-- Anordnung und Breite werden lokal gespeichert. Schmale Fenster zeigen die Bereiche untereinander.
+| Grundspalten | Standardbelegung |
+| --- | --- |
+| 1 | Ein Einstellungsfenster mit aufklappbaren Frequenzeinstellungen, Betriebsart und Empfängereinstellungen |
+| 2–4 | Spektrum, Wasserfall und RDS untereinander, jeweils ein eigenes Live-Fenster |
+| 5 | Senderliste mit Suche und aufklappbaren Band-/UTC-Filtern |
+
+- Fenster am Griff **⠿** ziehen: ein türkisfarbener Rahmen reserviert den Zielplatz. Die übrigen Fenster rücken bereits während des Ziehens um. **Escape** oder Loslassen außerhalb der Bereiche bricht ab.
+- Fenster lassen sich links, mittig, rechts oder unten über die volle Breite anordnen. Bereichsauswahl und Pfeiltasten sind die Tastaturalternative.
+- Standard sind fünf gleich breite Grundspalten; die mittleren Fenster belegen jeweils drei davon. Die rechte Trennlinie verändert die Breite der Senderliste.
+- Fensterpositionen, rechte Breite und aufgeklappte Einstellungsgruppen bleiben lokal gespeichert. **Layout zurücksetzen** stellt die neue Standardanordnung her.
+- Unter 1001 Pixel Fensterbreite werden die Bereiche lesbar untereinander angeordnet.
 - Eigene Wasserfallpalette im Stil der ICOM-Bandanzeige: dunkles Blau, Blau, Cyan, Grün, Gelb bis Rot. Keine übernommenen ICOM-Grafiken.
 - Zeitbasierte Spektrumglättung mit drei Geschwindigkeiten; Pegelskala mit langsamer Nachführung.
 - Jede Frequenzziffer: obere Hälfte erhöht, untere Hälfte verringert die Stelle mit Übertrag. Die markierte Ziffer bestimmt die Schrittweite, auch nach einem Wechsel der Betriebsart.

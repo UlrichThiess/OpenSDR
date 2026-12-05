@@ -24,12 +24,13 @@ Im geklonten Verzeichnis `git pull --ff-only` ausführen und die Seite neu laden
 
 ## Bedienung
 
-- Den Griff **⠿** oben an einem Bereich ziehen, um ihn umzuordnen, rechts oder unten anzudocken. Alternativ die Bereichsauswahl und die Pfeile **↑ / ↓** verwenden.
-- Für eine breite Senderliste den Griff auf **Unten andocken · volle Breite** ziehen oder im Bereichsmenü **Unten · breit** wählen.
-- Empfänger, RDS, Frequenzen, Abstimmung, Spektrum und Wasserfall sind getrennt verschiebbar. Standard: Abstimmung, Spektrum, Wasserfall untereinander. Die unteren Ecken von Spektrum/Wasserfall erlauben das Ändern der Fensterhöhe.
-- Die Senderliste belegt rechts die gesamte Arbeitshöhe. Die Trennlinie ziehen, um die Breite zu ändern; mit fokussierter Trennlinie funktionieren auch **← / →**.
-- Bei schmalen Fenstern werden die Bereiche untereinander angeordnet. Das Desktop-Layout bleibt gespeichert.
-- **Layout zurücksetzen** stellt die ursprüngliche Anordnung wieder her.
+- Das Standardlayout verwendet **fünf gleich breite Grundspalten**: Einstellungen links in Spalte 1; Spektrum, Wasserfall und RDS über Spalten 2–4; Senderliste in Spalte 5.
+- Links die Überschriften **Frequenzeinstellungen**, **Betriebsart** oder **Empfängereinstellungen** anklicken, um die jeweilige Gruppe auf-/zuzuklappen. Gespeicherte Frequenzen liegen innerhalb der Frequenzeinstellungen.
+- Den Griff **⠿** ziehen: Ein türkisfarbener Rahmen zeigt den Zielplatz, und die anderen Fenster ordnen sich schon beim Ziehen neu an. Loslassen übernimmt die Vorschau. **Escape** oder Loslassen außerhalb eines Bereichs verwirft die Verschiebung.
+- Alternativ über die Bereichsauswahl links, mittig, rechts oder unten andocken; **↑ / ↓** ordnet Fenster innerhalb des Bereichs um.
+- Für eine breite Senderliste den Griff auf **Unten andocken · volle Breite** ziehen oder **Unten** wählen. Rechts belegt die Senderliste die Arbeitshöhe. Ihre Breite wird über die Trennlinie geändert, auch mit **← / →**; **Pos1/Home** stellt die gleichmäßige Spaltenbreite wieder her.
+- Die Senderfilter unter **Filter · Band und UTC** aufklappen. Die Suchzeile bleibt immer sichtbar.
+- Schmale Fenster zeigen die Bereiche untereinander. Anordnung und aufgeklappte Einstellungsgruppen bleiben gespeichert. **Layout zurücksetzen** stellt den Standard wieder her.
 - **Frequenzziffern:** oben klicken = Stelle +1, unten klicken = Stelle −1, jeweils mit Übertrag. Die türkis markierte Stelle bestimmt alle weiteren Abstimmschritte. Beispiel: 10-kHz-Ziffer wählen → Klicks und Ziehen im Diagramm rasten auf 10 kHz ein.
 - **Spektrum/Wasserfall:** linke Maustaste ziehen verschiebt die Anzeige, ein kurzer Klick wählt die Frequenz. Handzeiger zeigt die Ziehfunktion. Das Mausrad zoomt beide Ansichten gemeinsam.
 - **Tastatur:** an einer Ziffer ↑ / ↓ zum Abstimmen, ← / → zum Wechseln der Stelle; im fokussierten Diagramm ← / → zum Abstimmen. Für freie Eingabe **Frequenz direkt eingeben** öffnen und MHz eingeben.

@@ -5,6 +5,25 @@ import { parseEibi, parseFm, isOnAir, stationMatches } from '../src/stations.js'
 import { RdsDecoder, makeRdsBlock, syndrome } from '../src/rds.js';
 import { ScopeLevels, waterfallColor } from '../src/scope.js';
 import { MIN_HZ, MAX_HZ, changeDigit, snapFrequency, panFrequency, pointFrequency, LatestTuner } from '../src/frequency.js';
+import { normalizeLayout, insertionIndex } from '../src/layout.js';
+
+test('Layout stellt fuenf Fenster wieder her, ohne doppelte oder unbekannte Eintraege', () => {
+    const standard = normalizeLayout(null);
+    assert.deepEqual(standard, { width: null, left: ['settings'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
+    const repaired = normalizeLayout({ left: ['rds', 'rds', '__proto__'], main: ['stations'], side: 'invalid', bottom: ['waterfall'], width: 900 });
+    assert.deepEqual(repaired, { width: 620, left: ['rds', 'settings'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
+    assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 5);
+});
+
+test('Drag-Vorschau findet freie Position vor, zwischen und hinter Fenstern', () => {
+    const rectangles = [{ top: 100, height: 200 }, { top: 308, height: 100 }];
+    assert.equal(insertionIndex(rectangles, 99), 0);
+    assert.equal(insertionIndex(rectangles, 199), 0);
+    assert.equal(insertionIndex(rectangles, 201), 1);
+    assert.equal(insertionIndex(rectangles, 350), 1);
+    assert.equal(insertionIndex(rectangles, 410), 2);
+    assert.equal(insertionIndex([], 500), 0);
+});
 
 test('Ziffernabstimmung uebertraegt Stellen und begrenzt den Empfangsbereich', () => {
     assert.equal(changeDigit(99990000, 4, 1), 100000000);

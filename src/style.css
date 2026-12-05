@@ -361,3 +361,95 @@ main { padding: 6px 0; min-width: 0; }
     .dock-bottom .station-list { flex: none; max-height: 55vh; }
     .dock-panel[data-panel=spectrum], .dock-panel[data-panel=waterfall] { flex: none; height: 300px; }
 }
+
+/* Fuenf Grundspalten: links 1, Mitte 2-4, rechts 5. */
+.dock-layout, .dock-layout.has-bottom, .dock-layout.dragging {
+    --side-width: 1fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, var(--side-width));
+    column-gap: 8px;
+}
+.dock-left { grid-column: 1; grid-row: 1; }
+.dock-main { grid-column: 2 / span 3; grid-row: 1; }
+.dock-side { display: flex; grid-column: 5; grid-row: 1; }
+.dock-splitter { display: block; grid-column: 5; grid-row: 1; width: 8px; transform: translateX(-8px); z-index: 3; }
+.dock-splitter::after { left: 2px; width: 3px; }
+.dock-zone.is-empty:not(.dock-bottom)::before { content: attr(data-empty-label); display: grid; place-items: center; padding: 14px; min-height: 100px; height: 100%; border: 1px dashed #355264; border-radius: 6px; color: #81a4b5; font-size: 11px; text-align: center; }
+.dock-left > .dock-panel[data-panel=settings] { flex: 1 0 auto; }
+.dock-side > .dock-panel { flex: 0 0 auto; }
+.dock-panel[data-panel=spectrum], .dock-panel[data-panel=waterfall] { height: 240px; min-height: 190px; }
+.dock-main > .dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=waterfall] { flex: 1 1 auto; height: 205px; }
+.dock-side > .dock-panel[data-panel=stations], .dock-left > .dock-panel[data-panel=stations] { flex: 1 1 350px; min-height: 350px; }
+.dock-left .stations-card { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.dock-left .station-list { flex: 1 1 0; min-height: 80px; max-height: none; }
+.panel-bar { gap: 3px; padding: 4px; }
+.panel-bar select { max-width: 66px; padding: 4px 2px; }
+.panel-bar button { padding: 4px; }
+.scope-card .visual-header { padding: 4px 10px; }
+.scope-card .visual-header h2 { display: none; }
+.scope-card .visual-meta { margin-left: auto; }
+.scope-card .plot-controls { padding: 5px 10px; }
+.scope-card .visual-footer { padding: 4px 10px; }
+.scope-card .chart-wrap { min-height: 76px; grid-template-rows: minmax(52px, 1fr) auto; }
+.settings-card { background: #121e2c; padding: 0; }
+.settings-group { border-bottom: 1px solid #293d4d; }
+.settings-group:last-child { border-bottom: 0; }
+.settings-group > summary { padding: 12px 9px; color: #d3e6ee; font-size: 12px; font-weight: 600; cursor: pointer; background: #142433; }
+.settings-group[open] > summary { color: #6ce3d3; }
+.settings-body { padding: 10px; }
+.settings-body .frequency-block { padding: 0; border: 0; min-width: 0; }
+.settings-body .section-label { font-size: 9px; }
+.settings-body .frequency-digits { gap: 1px; }
+.settings-body .frequency-digit { height: 60px; font-size: clamp(16px, 7cqw, 32px); }
+.settings-body .digit-separator { font-size: 16px; }
+.settings-body .digit-hint { display: none; }
+.settings-body .step-hint { gap: 6px; }
+.settings-body .mode-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.settings-body .mode { min-width: 0; padding: 9px 5px; }
+.settings-body .mode-block > .section-label { display: none; }
+.settings-body .mode-note { margin: 4px 0 0; }
+.settings-body .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; border: 0; border-radius: 0; background: none; padding: 0; }
+.settings-body .presets-card { padding: 8px 0 0; margin: 0; border: 0; border-radius: 0; background: none; gap: 7px; }
+.settings-body .presets-card h2 { display: none; }
+.settings-body .preset-list { gap: 5px; }
+.settings-body .preset { padding: 6px; font-size: 10px; }
+.saved-frequencies { margin-top: 12px; color: #afc8d6; font-size: 10px; }
+.saved-frequencies > summary { cursor: pointer; }
+.dock-placeholder { flex: 0 0 var(--preview-height, 160px); min-height: 90px; border: 2px dashed #5eebd8; border-radius: 8px; background: #1b564247; box-shadow: inset 0 0 0 3px #0e223080; color: #b6ffed; display: grid; place-items: center; font-size: 12px; font-weight: 600; text-align: center; }
+.dock-panel.is-dragging { position: fixed; top: 0; left: 0; z-index: 100; margin: 0; min-height: 0 !important; max-height: 360px; pointer-events: none; opacity: .8; box-shadow: 0 12px 32px #0009; border-color: #69e9d8; resize: none; will-change: transform; }
+.dock-panel.is-dragging .panel-grip { cursor: grabbing; }
+.dock-layout.dragging { cursor: grabbing; user-select: none; }
+.dock-zone.drop-target { outline: none; }
+.dock-layout.dragging .dock-zone.is-empty { outline: 1px dashed #527b85; outline-offset: -2px; }
+@container (max-width: 270px) {
+    .rds-card { padding: 9px; }
+    .rds-display { gap: 8px; }
+    .stations-head h2 { font-size: 16px; }
+    .stations-head .section-label { font-size: 8px; }
+    .stations-head p { font-size: 10px; }
+    .station-summary { font-size: 9px; }
+}
+@media (max-width: 1000px) {
+    .dock-layout, .dock-layout.has-bottom, .dock-layout.dragging { display: flex; flex-direction: column; height: auto; min-height: 0; gap: 8px; }
+    .dock-zone { overflow: visible; }
+    .dock-layout > .dock-splitter { display: none; }
+    .dock-panel[data-panel=spectrum], .dock-panel[data-panel=waterfall], .dock-main > .dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=waterfall] { flex: none; height: 280px; }
+    .dock-left > .dock-panel[data-panel=settings], .dock-side > .dock-panel[data-panel=stations], .dock-left > .dock-panel[data-panel=stations] { flex: none; }
+    .dock-side .station-list, .dock-left .station-list { flex: none; max-height: 55vh; }
+    .dock-bottom:empty { min-height: 36px; }
+    .dragging > .dock-bottom.is-empty { position: fixed; bottom: 8px; left: 8px; right: 8px; height: 64px; z-index: 20; background: #183541; }
+    .dock-zone.is-empty:not(.dock-bottom) { display: none; }
+    .dragging .dock-zone.is-empty:not(.dock-bottom) { display: flex; }
+    .layout-toolbar span { display: none; }
+    .layout-toolbar { justify-content: flex-end; }
+}
+
+.stations-head > .search-field { display: block; margin: 10px 0; }
+.stations-head > .search-field input { width: 100%; min-width: 0; }
+.station-filter-details { color: #b7cbd7; font-size: 11px; }
+.station-filter-details > summary { cursor: pointer; padding: 6px 0; }
+.station-filter-details .stations-filter { margin-top: 8px; }
+@media (max-width: 1000px) {
+    /* Ziel bleibt auch mit eingesetztem Vorschau-Rahmen unter dem Zeiger. */
+    .dock-layout.dragging > .dock-bottom { position: fixed; bottom: 8px; left: 8px; right: 8px; height: 100px; max-height: 100px; min-height: 100px; z-index: 20; overflow: auto; background: #183541; border: 1px dashed #527b85; border-radius: 6px; }
+    .dock-layout.dragging > .dock-bottom .dock-placeholder { flex-basis: 96px; min-height: 96px; }
+}
