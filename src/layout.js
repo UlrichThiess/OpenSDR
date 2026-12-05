@@ -2,10 +2,10 @@ import { readLocal, writeLocal } from './preferences.js';
 
 const key = 'websdr-layout-v3';
 const zoneNames = { top: 'Oben · volle Breite', left: 'Links · Spalte 1', main: 'Mitte · Spalten 2–4', side: 'Rechts · Spalte 5', bottom: 'Unten · volle Breite' };
-const initial = { top: [], left: ['settings', 'mode', 'receiver', 'presets'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null };
-const definitions = { settings: ['.settings-card', 'Abstimmung'], mode: ['.mode-card', 'Betriebsart'], receiver: ['.controls-card', 'Empfänger'], presets: ['.presets-card', 'Gespeicherte Frequenzen'], spectrum: ['.spectrum-card', 'Spektrum'], waterfall: ['.waterfall-card', 'Wasserfall'], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', 'Senderliste'] };
+const initial = { top: [], left: ['settings', 'mode', 'bands', 'receiver', 'presets'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null };
+const definitions = { settings: ['.settings-card', 'Abstimmung'], mode: ['.mode-card', 'Betriebsart'], receiver: ['.controls-card', 'Empfänger'], presets: ['.presets-card', 'Gespeicherte Frequenzen'], bands: ['.bands-card', 'Bandwahl'], spectrum: ['.spectrum-card', 'Spektrum'], waterfall: ['.waterfall-card', 'Wasserfall'], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', 'Senderliste'] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver']);
-export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 300, waterfall: 240, rds: 120, stations: 180 })[id] ?? 100;
+export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 300, waterfall: 240, rds: 120, stations: 180 })[id] ?? 100;
 
 // Alte/defekte Speicherwerte duerfen Fenster weder verlieren noch duplizieren.
 export function normalizeLayout(value) {
@@ -14,7 +14,7 @@ export function normalizeLayout(value) {
     const sideWidth = (value) => Number.isFinite(value) ? Math.max(160, Math.min(620, value)) : null;
     const result = { width: sideWidth(config.width), leftWidth: sideWidth(config.leftWidth), heights: {}, collapsed: {} };
     for (const id of Object.keys(definitions)) if (!fixedPanels.has(id) && Number.isFinite(config.heights?.[id])) result.heights[id] = Math.max(panelMinHeight(id), Math.min(2000, config.heights[id]));
-    for (const id of fixedPanels) if (config.collapsed?.[id] === true) result.collapsed[id] = true;
+    for (const id of Object.keys(definitions)) if (config.collapsed?.[id] === true) result.collapsed[id] = true;
     for (const zone of Object.keys(zoneNames)) {
         result[zone] = (Array.isArray(config[zone]) ? config[zone] : []).filter((id) => {
             if (!Object.hasOwn(definitions, id) || used.has(id)) return false;
@@ -100,6 +100,10 @@ export function initLayout() {
         const panel = panels[id];
         panel.classList.toggle('is-collapsed', value);
         panel.querySelector('.panel-content').hidden = value;
+        if (value) panel.style.removeProperty('height');
+        else if (heights[id]) panel.style.height = `${heights[id]}px`;
+        const resize = panel.querySelector('.panel-resize');
+        if (resize) resize.hidden = value;
         const button = panel.querySelector('.panel-toggle');
         button.textContent = value ? '▶' : '▼';
         button.setAttribute('aria-expanded', String(!value));
@@ -125,9 +129,10 @@ export function initLayout() {
         let minimum = 260;
         for (const name of ['top', 'bottom']) {
             const children = [...zones[name].querySelectorAll(':scope > .dock-panel, :scope > .dock-placeholder')];
-            const manual = children.some((panel) => heights[panel.dataset.panel || panel.dataset.placeholder]);
-            const fitted = manual || (children.length && children.every((panel) => fixedPanels.has(panel.dataset.panel || panel.dataset.placeholder)));
-            const total = children.reduce((sum, panel) => sum + (heights[panel.dataset.panel] ?? panel.offsetHeight), Math.max(0, children.length - 1) * 8);
+            const panelId = (panel) => panel.dataset.panel || panel.dataset.placeholder;
+            const manual = children.some((panel) => !collapsed[panelId(panel)] && heights[panelId(panel)]);
+            const fitted = manual || (children.length && children.every((panel) => fixedPanels.has(panelId(panel)) || collapsed[panelId(panel)]));
+            const total = children.reduce((sum, panel) => sum + (collapsed[panelId(panel)] ? panel.offsetHeight : heights[panelId(panel)] ?? panel.offsetHeight), Math.max(0, children.length - 1) * 8);
             if (fitted) layout.style.setProperty(`--${name}-row-size`, `${total}px`);
             else layout.style.removeProperty(`--${name}-row-size`);
             if (children.length) minimum += (fitted ? total : 190) + 8;
@@ -160,11 +165,11 @@ export function initLayout() {
         const config = normalizeLayout(value);
         for (const zone of Object.keys(zones)) for (const id of config[zone]) zones[zone].append(panels[id]);
         collapsed = config.collapsed;
-        for (const id of fixedPanels) setCollapsed(id, !!collapsed[id]);
         heights = config.heights;
         for (const id of Object.keys(definitions)) {
             panels[id].classList.toggle('manual-height', !!heights[id]);
             if (heights[id]) panels[id].style.height = `${heights[id]}px`; else panels[id].style.removeProperty('height');
+            setCollapsed(id, !!collapsed[id]);
         }
         leftWidth = config.leftWidth; width = config.width; applyWidths(); save();
         Object.values(zones).forEach((zone) => { zone.scrollTop = 0; });
@@ -278,14 +283,12 @@ export function initLayout() {
         panel.classList.toggle('fixed-content', fixedPanels.has(id));
         const bar = document.createElement('div'); bar.className = 'panel-bar';
         const grip = document.createElement('button'); grip.type = 'button'; grip.draggable = false; grip.className = 'panel-grip';
-        grip.textContent = fixedPanels.has(id) ? name : `⠿ ${name}`; grip.title = `${name} ziehen · Alt + Pfeiltasten: verschieben · Alt + Pos1/Ende: oben/unten`; grip.setAttribute('aria-label', `${name} verschieben`);
+        grip.textContent = name; grip.title = `${name} ziehen · Alt + Pfeiltasten: verschieben · Alt + Pos1/Ende: oben/unten`; grip.setAttribute('aria-label', `${name} verschieben`);
         bar.append(grip);
-        if (fixedPanels.has(id)) {
-            const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'panel-toggle';
-            toggle.setAttribute('aria-controls', `panel-content-${id}`);
-            toggle.addEventListener('click', () => { setCollapsed(id, !collapsed[id]); save(); });
-            bar.prepend(toggle);
-        }
+        const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'panel-toggle';
+        toggle.setAttribute('aria-controls', `panel-content-${id}`);
+        toggle.addEventListener('click', () => { setCollapsed(id, !collapsed[id]); save(); });
+        bar.prepend(toggle);
         // Tastaturalternative ohne zusaetzliche Positionsanzeigen im Fenstertitel.
         grip.addEventListener('keydown', (event) => {
             if (!event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;

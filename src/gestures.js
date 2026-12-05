@@ -18,3 +18,12 @@ export class WheelZoom {
 export function contrastFromDrag(initial, deltaY, height) {
     return Math.max(50, Math.min(200, Math.round(initial - deltaY * 150 / Math.max(60, height))));
 }
+
+// Links den Verlauf verschieben, rechts die Skala nach oben aufziehen.
+export function levelOffsetFromDrag(initial, deltaY, height, range) {
+    return Math.max(-120, Math.min(120, Math.round(initial + deltaY / Math.max(60, height) * range)));
+}
+
+export function snrMaxFromDrag(initial, deltaY, height) {
+    return Math.max(10, Math.min(120, Math.round(initial * 2 ** (-deltaY / Math.max(60, height)))));
+}

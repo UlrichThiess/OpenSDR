@@ -10,7 +10,8 @@ export const controlDefaults = {
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
     averaging: '1.2', zoom: 0, contrast: 100,
     'station-search': '', 'station-band': 'all', 'station-now': true,
-    'station-date': '', 'station-time': ''
+    'station-date': '', 'station-time': '',
+    'band-group': 'all', 'band-search': ''
 };
 const object = (value) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 const range = (value, min, max, fallback) => Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
@@ -18,7 +19,7 @@ const choice = (value, values, fallback) => values.includes(value) ? value : fal
 const bool = (value, fallback) => typeof value === 'boolean' ? value : fallback;
 
 export function normalizePreferences(value, now = new Date()) {
-    const config = object(value), input = object(config.controls), details = object(config.details);
+    const config = object(value), input = object(config.controls), details = object(config.details), scope = object(config.scope);
     const mode = choice(config.mode, Object.keys(bandwidthOptions), 'WBFM');
     const controls = { ...controlDefaults };
     for (const id of ['agc', 'stereo', 'station-now']) controls[id] = bool(input[id], controls[id]);
@@ -27,6 +28,8 @@ export function normalizePreferences(value, now = new Date()) {
     controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(5, Math.round(input.zoom * 2) / 2)) : controls.zoom;
     controls.bandwidth = choice(input.bandwidth, bandwidthOptions[mode], null);
     controls['station-search'] = typeof input['station-search'] === 'string' ? input['station-search'].slice(0, 500) : '';
+    controls['band-search'] = typeof input['band-search'] === 'string' ? input['band-search'].slice(0, 100) : '';
+    controls['band-group'] = choice(input['band-group'], ['all', 'ham', 'sw', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility'], 'all');
     const followNow = bool(config.followNow, true);
     const iso = now.toISOString();
     const date = input['station-date'];
@@ -37,6 +40,7 @@ export function normalizePreferences(value, now = new Date()) {
         version: 1, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         followNow, controls,
+        scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), snrMax: range(scope.snrMax, 10, 120, 60) },
         details: { direct: bool(details.direct, false), presets: bool(details.presets, false), filters: bool(details.filters, false) }
     };
 }

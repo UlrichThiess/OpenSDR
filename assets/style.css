@@ -497,7 +497,8 @@ main { padding: 6px 0; min-width: 0; }
 .dock-panel.fixed-content { flex: 0 0 auto !important; height: auto; min-height: 0; }
 .fixed-content .panel-content { flex: 0 0 auto; overflow: visible; }
 .panel-content[hidden] { display: none; }
-.dock-panel.is-collapsed { min-height: 0; height: auto; }
+.dock-panel.is-collapsed { flex: 0 0 auto !important; min-height: 0 !important; height: auto !important; }
+.panel-resize[hidden] { display: none; }
 .is-collapsed .panel-bar { border-bottom: 0; }
 .panel-bar .panel-toggle { flex: 0 0 34px; width: 34px; height: 34px; border-color: transparent; background: transparent; color: #69e9d8; font-size: 22px; line-height: 1; padding: 0; }
 .panel-bar .panel-grip { font-size: 14px; font-weight: 700; line-height: 1.4; padding: 5px 6px; color: #d7e8f1; }
@@ -535,3 +536,23 @@ main { padding: 6px 0; min-width: 0; }
 .contrast-readout { grid-column: 3; grid-row: 3; align-self: center; text-align: center; font: 9px ui-monospace, monospace; color: #64ebd2; white-space: nowrap; }
 .zoom-readout { flex: 0 0 auto; color: #8fa9bb; font: 10px ui-monospace, monospace; }
 .zoom-readout output { color: #64ebd2; font-variant-numeric: tabular-nums; }
+
+/* Skalen lassen sich wie das Wasserfall-Farbband direkt bedienen. */
+.y-axis[role=slider] { cursor: ns-resize; touch-action: none; user-select: none; border-radius: 3px; }
+.y-axis[role=slider]:hover, .y-axis.adjusting { background: #69e9bd15; }
+.y-axis[role=slider]:focus-visible { outline: 1px solid #69e9bd; outline-offset: -1px; }
+.dock-panel[data-panel=bands] { height: 310px; min-height: 200px; }
+.bands-card { padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0; }
+.bands-card > select, .bands-card > input { width: 100%; min-width: 0; }
+.band-region, .band-status { color: #8fa9bb; font-size: 11px; margin: 0; }
+.band-status { flex: 0 0 auto; }
+.band-list { flex: 1 1 auto; min-height: 45px; overflow: auto; }
+.band-group-title { margin: 12px 0 6px; color: #69e9d8; font-size: 11px; }
+.band-group-title:first-child { margin-top: 0; }
+.band-row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 7px; border: 1px solid transparent; background: transparent; text-align: left; border-radius: 4px; white-space: normal; }
+.band-row:hover, .band-row:focus-visible { background: #233948; }
+.band-row.selected { border-color: #428f82; background: #1c383e; }
+.band-row strong { font-size: 12px; }
+.band-row span { color: #a0b7c8; font: 10px ui-monospace, monospace; }
+.band-row small { color: #8fa9bb; font-size: 10px; }
+.band-row[aria-disabled=true] { opacity: .6; }

@@ -27,7 +27,7 @@ await cp(at('src/index.html'), at('dist/index.html'));
 for (const [source, target] of [
     ['@jtarrio/webrtlsdr', 'webrtlsdr-3.0.7'], ['@jtarrio/signals', 'signals-0.10.3'], ['@types/w3c-web-usb', 'types-w3c-web-usb-1.0.14']
 ]) await cp(at(`node_modules/${source}`), at(`dist/vendor/${target}`), { recursive: true });
-for (const file of ['LICENSE', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md']) await cp(at(file), at(`dist/${file}`));
+for (const file of ['LICENSE', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) await cp(at(file), at(`dist/${file}`));
 // Die startfertige Anwendung liegt nach dem Build direkt im Projektverzeichnis.
 for (const dir of ['assets', 'vendor']) { await rm(at(dir), { recursive: true, force: true }); await cp(at(`dist/${dir}`), at(dir), { recursive: true }); }
 await cp(at('dist/index.html'), at('index.html'));

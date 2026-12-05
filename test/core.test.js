@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseEibi, parseFm, isOnAir, stationMatches } from '../src/stations.js';
 import { RdsDecoder, makeRdsBlock, syndrome } from '../src/rds.js';
-import { ScopeLevels, waterfallColor, frequencyTicks, estimateSnr } from '../src/scope.js';
+import { ScopeLevels, waterfallColor, frequencyTicks, estimateSnr, snrTrace, scopeBinIndex } from '../src/scope.js';
 import { MIN_HZ, MAX_HZ, changeDigit, snapFrequency, panFrequency, pointFrequency, LatestTuner } from '../src/frequency.js';
 import { normalizeLayout, insertionIndex, columnWidths, dockTarget } from '../src/layout.js';
 import { normalizePreferences, preferencesKey, readLocal, writeLocal } from '../src/preferences.js';
-import { WheelZoom, contrastFromDrag } from '../src/gestures.js';
+import { WheelZoom, contrastFromDrag, levelOffsetFromDrag, snrMaxFromDrag } from '../src/gestures.js';
+import { bands, bandAvailable, matchingBands, bandSettings } from '../src/bands.js';
 import { radioFixture } from './rds-signal.js';
 
 test('Empfangsparameter ueberstehen Speichern und Lesen samt manueller UTC-Zeit', () => {
@@ -52,12 +53,12 @@ test('Spaltenbreiten sind unabhaengig und lassen Platz fuer die Mitte', () => {
     assert.deepEqual(saved.heights, { spectrum: 450, waterfall: 320 });
 });
 
-test('Layout migriert alte Bereiche auf acht Fenster ohne Verlust oder Duplikate', () => {
+test('Layout migriert alte Bereiche auf neun Fenster ohne Verlust oder Duplikate', () => {
     const standard = normalizeLayout(null);
-    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, collapsed: {}, top: [], left: ['settings', 'mode', 'receiver', 'presets'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
+    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, collapsed: {}, top: [], left: ['settings', 'mode', 'bands', 'receiver', 'presets'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
     const repaired = normalizeLayout({ left: ['rds', 'rds', '__proto__'], main: ['stations'], side: 'invalid', bottom: ['waterfall'], width: 900 });
-    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, collapsed: {}, top: [], left: ['rds', 'settings', 'mode', 'receiver', 'presets'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
-    assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 8);
+    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, collapsed: {}, top: [], left: ['rds', 'settings', 'mode', 'bands', 'receiver', 'presets'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
+    assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 9);
     const withTop = normalizeLayout({ ...standard, top: ['spectrum'], main: ['waterfall', 'rds'] });
     assert.deepEqual(normalizeLayout(JSON.parse(JSON.stringify(withTop))), withTop);
     assert.deepEqual(withTop.top, ['spectrum']);
@@ -68,7 +69,7 @@ test('Eingeklappte Bedienfenster und variable Fensterhoehen bleiben gespeichert'
     const restored = normalizeLayout(JSON.parse(JSON.stringify(config)));
     assert.deepEqual(restored.heights, config.heights);
     assert.equal(Object.keys(restored.heights).length, 5);
-    assert.deepEqual(restored.collapsed, { settings: true, mode: true });
+    assert.deepEqual(restored.collapsed, { settings: true, mode: true, stations: true });
     assert.equal(restored.heights.settings, undefined);
     assert.equal(restored.heights.mode, undefined);
     assert.equal(restored.heights.receiver, undefined);
@@ -340,4 +341,69 @@ test('RDS trennt den Sender vom staerkeren Nachbarkanal bei allen USB-Abtastrate
         decoder.reset();
         assert.equal(decoder.diagnostics().groups, 0);
     }
+});
+
+
+test('S/N-Kurve folgt zwei getrennten Signalen auf identischen Frequenzpunkten bei jedem Zoom', () => {
+    const size = 4096, bins = new Float32Array(size).fill(-100);
+    // 30 und 10 dB echtes S/N, in FFT als Signal plus Rauschen.
+    for (let i = 1800; i < 1820; i++) bins[i] = -100 + 10 * Math.log10(1001);
+    for (let i = 2180; i < 2200; i++) bins[i] = -100 + 10 * Math.log10(11);
+    const curve = snrTrace(bins, -100);
+    assert.ok(Math.abs(curve[1800] - 30) < .001);
+    assert.ok(Math.abs(curve[2180] - 10) < .001);
+    assert.equal(curve[2048], 0);
+    for (const zoom of [1, Math.SQRT2, 4, 8]) {
+        const width = 640;
+        for (const target of [1810, 2190]) {
+            const x = (target - (size - size / zoom) / 2) / (size / zoom) * width;
+            const index = scopeBinIndex(x, width, size, zoom);
+            assert.equal(index, target);
+            assert.equal(curve[index], curve[target]);
+        }
+        assert.equal(scopeBinIndex(width / 2, width, size, zoom), size / 2);
+    }
+    assert.deepEqual([...snrTrace([NaN, -Infinity, -120], -100)], [0, 0, 0]);
+});
+
+test('Pegel verschiebt sich und S/N-Maximum wird unabhaengig aufgezogen und gespeichert', () => {
+    assert.equal(levelOffsetFromDrag(0, -50, 200, 60), -15);
+    assert.equal(levelOffsetFromDrag(0, 50, 200, 60), 15);
+    assert.equal(levelOffsetFromDrag(0, -1000, 100, 60), -120);
+    assert.equal(snrMaxFromDrag(60, -200, 200), 120);
+    assert.equal(snrMaxFromDrag(60, 200, 200), 30);
+    assert.equal(snrMaxFromDrag(10, 200, 200), 10);
+    const prefs = normalizePreferences({ scope: { levelOffset: -17, snrMax: 82 }, controls: { 'band-group': 'ham', 'band-search': '40 m' } });
+    const restored = normalizePreferences(JSON.parse(JSON.stringify(prefs)));
+    assert.deepEqual(restored.scope, { levelOffset: -17, snrMax: 82 });
+    assert.equal(restored.controls['band-group'], 'ham');
+    assert.equal(restored.controls['band-search'], '40 m');
+    assert.deepEqual(normalizePreferences({ scope: { levelOffset: NaN, snrMax: 999 } }).scope, { levelOffset: 0, snrMax: 120 });
+});
+
+test('Alle neun Fenster behalten Einklappzustand und variable Hoehen nach Migration', () => {
+    const ids = ['settings', 'mode', 'receiver', 'presets', 'bands', 'spectrum', 'waterfall', 'rds', 'stations'];
+    const config = normalizeLayout({ top: ['spectrum'], collapsed: Object.fromEntries(ids.map((id) => [id, true])), heights: { spectrum: 480, bands: 290 } });
+    assert.equal(Object.keys(config.collapsed).length, 9);
+    assert.equal(config.heights.spectrum, 480);
+    assert.deepEqual(normalizeLayout(JSON.parse(JSON.stringify(config))), config);
+});
+
+test('Bandkatalog filtert unerreichbare Bereiche und setzt Frequenz, Modus und passenden Zoom', () => {
+    assert.equal(new Set(bands.map((band) => band.id)).size, bands.length);
+    assert.ok(bands.every((band) => Number.isSafeInteger(band.low) && band.low < band.high));
+    assert.equal(bands.filter((band) => band.group === 'ham').length, 27);
+    assert.ok(matchingBands('all').every(bandAvailable));
+    assert.ok(!matchingBands('ham').some((band) => band.id === 'ham-13cm'));
+    assert.equal(bandSettings(bands.find((band) => band.id === 'ham-13cm'), 2048000), null);
+    const band = matchingBands('ham', '40 m')[0];
+    assert.equal(band.id, 'ham-40');
+    const settings = bandSettings(band, 2048000);
+    assert.equal(settings.hz, 7100000);
+    assert.equal(settings.mode, 'LSB');
+    assert.equal(settings.partial, false);
+    assert.ok(2048000 / 2 ** settings.zoom >= band.high - band.low);
+    assert.equal(bandSettings(bands.find((band) => band.id === 'fm'), 2048000).partial, true);
+    assert.equal(bandSettings(bands.find((band) => band.id === 'dab'), 2048000).mode, null);
+    assert.equal(matchingBands('bos', 'DMO')[0].low, 406100000);
 });

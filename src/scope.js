@@ -72,6 +72,21 @@ export function estimateSnr(bins, sampleRate, bandwidth, mode = 'WBFM') {
     return { signalPower: Math.max(0, power - noisePower), noisePower, noiseDb, bins: count };
 }
 
+// S/N je FFT-Bin gegen denselben geschaetzten Rauschboden im gesamten Band.
+// Signal+Rauschen zuerst in Leistung umrechnen und Rauschen abziehen.
+export function snrTrace(bins, noiseDb, output = new Float32Array(bins.length)) {
+    for (let i = 0; i < bins.length; i++) {
+        const ratio = 10 ** ((bins[i] - noiseDb) / 10) - 1;
+        output[i] = Number.isFinite(ratio) ? 10 * Math.log10(Math.max(1, ratio)) : 0;
+    }
+    return output;
+}
+
+export function scopeBinIndex(x, width, size, zoom) {
+    const visible = size / zoom;
+    return Math.max(0, Math.min(size - 1, Math.floor((size - visible) / 2 + x / width * visible)));
+}
+
 export class ScopeLevels {
     constructor(size) { this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.reset(); }
     reset() { this.initialized = false; this.floor = -100; this.range = 60; }

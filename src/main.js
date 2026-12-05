@@ -8,9 +8,10 @@ import { formatTime, isOnAir, parseEibi, parseFm, stationMatches } from './stati
 import { RdsDecoder } from './rds.js';
 import { DemoSource } from './demo.js';
 import { initLayout } from './layout.js';
-import { WheelZoom, contrastFromDrag } from './gestures.js';
-import { ScopeLevels, waterfallPalette, waterfallGradient, frequencyTicks, estimateSnr } from './scope.js';
-import { initDigits, LatestTuner, panFrequency, pointFrequency, stepLabel } from './frequency.js';
+import { WheelZoom, contrastFromDrag, levelOffsetFromDrag, snrMaxFromDrag } from './gestures.js';
+import { ScopeLevels, waterfallPalette, waterfallGradient, frequencyTicks, snrTrace, scopeBinIndex } from './scope.js';
+import { initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
+import { bands, bandGroups, bandRange, matchingBands, bandSettings } from './bands.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
 const preferences = normalizePreferences(readLocal(preferencesKey));
@@ -29,7 +30,7 @@ const rds = new RdsDecoder((data) => {
 });
 const rtlProvider = new RtlProvider();
 const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource()) : rtlProvider.get() }, CompositeReceiver.of(spectrum, rds, demodulator));
-const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], custom: loadPresets(), lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step };
+const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], custom: loadPresets(), lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
 const spec = new Float32Array(spectrum.size);
 const levels = new ScopeLevels(spectrum.size);
 const smooth = levels.smooth;
@@ -37,8 +38,7 @@ let lastSpectrumTime = 0;
 let lastChartWidth = 0;
 const axisTicks = new Map();
 const axisSignatures = new Map();
-let snrPower = null;
-let snrDb = null;
+const snr = new Float32Array(spectrum.size);
 let renderDigits = () => {};
 const tuner = new LatestTuner((hz) => radio.setFrequency(hz), (error) => showMessage(`Abstimmen fehlgeschlagen: ${error.message}`, true));
 
@@ -72,8 +72,6 @@ function stepSize() { return state.step; }
 
 function clearCharts() {
     levels.reset();
-    snrPower = null;
-    snrDb = null;
     $('snr-reading').textContent = 'S/N: wartet auf Empfang';
     lastSpectrumTime = 0;
     const canvas = $('waterfall');
@@ -119,6 +117,7 @@ async function tune(hz, station = null, pan = false) {
     renderDigits();
     setAxes();
     matchFrequency();
+    highlightBands();
     if (pan) shiftHistory(state.hz - previous); else clearCharts();
     rds.reset();
     clearRds();
@@ -129,7 +128,6 @@ async function tune(hz, station = null, pan = false) {
 
 function changeMode(mode, bandwidth = null) {
     state.mode = mode;
-    snrPower = null; snrDb = null;
     document.querySelectorAll('.mode').forEach((button) => {
         const active = button.dataset.mode === mode;
         button.classList.toggle('active', active);
@@ -174,7 +172,6 @@ async function toggleReceiver() {
         if (state.playing) {
             await radio.stop();
             state.playing = false;
-            snrDb = null;
             $('snr-reading').textContent = 'S/N: Empfang gestoppt';
             status('Nicht verbunden');
             $('rds-status').textContent = 'Starte WFM-Empfang für eine RDS-Analyse.';
@@ -367,10 +364,7 @@ function paintCharts() {
     const ctx = chart.getContext('2d');
     const wctx = waterfall.getContext('2d');
     paintGrid(ctx, chart.width, chart.height);
-    const updateSignalAxis = () => document.querySelectorAll('.signal-axis span').forEach((label, index) => {
-        label.textContent = Math.round(levels.floor - 5 + levels.range * (1 - index / 4));
-    });
-    updateSignalAxis();
+    updateScopeAxes();
     if (!state.playing) { if (lastChartWidth !== waterfall.width) { wctx.fillStyle = '#0c1724'; wctx.fillRect(0, 0, waterfall.width, waterfall.height); lastChartWidth = waterfall.width; } return; }
     spectrum.getSpectrum(spec);
     // Vor den ersten IQ-Daten liefert das FFT noch keinen gueltigen Verlauf.
@@ -378,25 +372,16 @@ function paintCharts() {
     const n = spec.length;
     const now = performance.now();
     levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value));
-    const measurement = estimateSnr(levels.raw, Number($('sample-rate').value), Number($('bandwidth').value), state.mode);
-    if (measurement) {
-        const alpha = 1 - Math.exp(-(lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07) / 1.5);
-        if (!snrPower) snrPower = { signal: measurement.signalPower, noise: measurement.noisePower };
-        else { snrPower.signal += alpha * (measurement.signalPower - snrPower.signal); snrPower.noise += alpha * (measurement.noisePower - snrPower.noise); }
-        const db = 10 * Math.log10(snrPower.signal / snrPower.noise);
-        snrDb = Math.max(0, db);
-        $('snr-reading').textContent = `S/N des Empfangskanals: ${db > 0 ? '≈ ' + db.toFixed(1).replace('.', ',') : '≤ 0'} dB (HF-Schätzung)`;
-    } else { snrDb = null; $('snr-reading').textContent = 'S/N: Filter schmaler als FFT-Auflösung'; }
-    updateSignalAxis();
+    snrTrace(smooth, levels.floor, snr);
+    $('snr-reading').textContent = `S/N-Verlauf je FFT-Frequenzpunkt; geschätzter Rauschboden ${Math.round(levels.floor)} dB relativ`;
+    updateScopeAxes();
     lastSpectrumTime = now;
     const { floor, range } = levels;
     const waterfallRange = range / (state.contrast / 100);
-    const visibleBins = n / state.zoom;
-    const firstBin = (n - visibleBins) / 2;
     ctx.beginPath();
     for (let x = 0; x < chart.width; x++) {
-        const idx = Math.min(n - 1, Math.floor(firstBin + x / chart.width * visibleBins));
-        const level = Math.max(0, Math.min(1, (smooth[idx] - floor + 5) / range));
+        const idx = scopeBinIndex(x, chart.width, n, state.zoom);
+        const level = Math.max(0, Math.min(1, (smooth[idx] - floor + 5 - state.levelOffset) / range));
         const y = (1 - level) * chart.height;
         if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
@@ -405,15 +390,17 @@ function paintCharts() {
     gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100');
     ctx.fillStyle = gradient; ctx.fill();
     ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 2; ctx.stroke();
-    if (snrDb !== null) {
-        // Kanal-S/N auf der unabhaengigen rechten 0..100-dB-Skala.
-        const y = Math.max(1, Math.min(chart.height - 1, (1 - snrDb / 100) * chart.height));
-        ctx.save(); ctx.strokeStyle = '#69e9bd'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chart.width, y); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = '#69e9bd'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < chart.width; x++) {
+        const idx = scopeBinIndex(x, chart.width, n, state.zoom);
+        const y = Math.max(1, Math.min(chart.height - 1, (1 - snr[idx] / state.snrMax) * chart.height));
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
+    ctx.stroke(); ctx.restore();
     wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - 2, 0, 2, waterfall.width, waterfall.height - 2);
     for (let x = 0; x < waterfall.width; x++) {
-        const idx = Math.min(n - 1, Math.floor(firstBin + x / waterfall.width * visibleBins));
+        const idx = scopeBinIndex(x, waterfall.width, n, state.zoom);
         const level = Math.max(0, Math.min(1, (levels.raw[idx] - floor + 3) / waterfallRange));
         wctx.fillStyle = waterfallPalette[Math.round(level * 255)];
         wctx.fillRect(x, 0, 1, 2);
@@ -430,7 +417,7 @@ function shiftHistory(deltaHz) {
     ctx.fillStyle = '#0c1724';
     if (shift > 0) ctx.fillRect(0, 0, shift, canvas.height);
     if (shift < 0) ctx.fillRect(canvas.width + shift, 0, -shift, canvas.height);
-    levels.reset(); snrPower = null; snrDb = null; lastSpectrumTime = 0;
+    levels.reset(); lastSpectrumTime = 0;
 }
 
 function wireChart(canvas) {
@@ -478,6 +465,90 @@ function wireChart(canvas) {
     });
 }
 
+function updateScopeAxes() {
+    document.querySelectorAll('.signal-axis span').forEach((label, index) => {
+        label.textContent = Math.round(levels.floor - 5 + state.levelOffset + levels.range * (1 - index / 4));
+    });
+    document.querySelectorAll('.snr-axis span').forEach((label, index) => {
+        label.textContent = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(state.snrMax * (1 - index / 4));
+    });
+    $('signal-axis').setAttribute('aria-valuenow', String(state.levelOffset));
+    $('signal-axis').setAttribute('aria-valuetext', `${state.levelOffset} dB Pegelversatz`);
+    $('snr-axis').setAttribute('aria-valuenow', String(state.snrMax));
+    $('snr-axis').setAttribute('aria-valuetext', `0 bis ${state.snrMax} dB S/N`);
+}
+
+function wireScopeAxis(axis, property, fromDrag, defaultValue) {
+    let drag = null;
+    const set = (value) => {
+        const min = Number(axis.getAttribute('aria-valuemin')), max = Number(axis.getAttribute('aria-valuemax'));
+        state[property] = Math.max(min, Math.min(max, Math.round(value)));
+        updateScopeAxes(); persistPreferences();
+    };
+    axis.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0 || drag) return;
+        event.preventDefault(); axis.focus();
+        drag = { id: event.pointerId, y: event.clientY, value: state[property], height: axis.getBoundingClientRect().height, range: levels.range };
+        axis.setPointerCapture(event.pointerId); axis.classList.add('adjusting');
+    });
+    axis.addEventListener('pointermove', (event) => {
+        if (drag?.id === event.pointerId) set(fromDrag(drag.value, event.clientY - drag.y, drag.height, drag.range));
+    });
+    const finish = (event, cancel = false) => {
+        if (drag?.id !== event.pointerId) return;
+        set(cancel ? drag.value : fromDrag(drag.value, event.clientY - drag.y, drag.height, drag.range));
+        drag = null; axis.classList.remove('adjusting');
+        if (axis.hasPointerCapture(event.pointerId)) axis.releasePointerCapture(event.pointerId);
+    };
+    axis.addEventListener('pointerup', (event) => finish(event));
+    axis.addEventListener('pointercancel', (event) => finish(event, true));
+    axis.addEventListener('lostpointercapture', (event) => finish(event, true));
+    axis.addEventListener('dblclick', () => set(defaultValue));
+    axis.addEventListener('keydown', (event) => {
+        const steps = { ArrowUp: 1, ArrowDown: -1, PageUp: 5, PageDown: -5 };
+        if (!(event.key in steps) && event.key !== 'Home') return;
+        event.preventDefault();
+        set(event.key === 'Home' ? defaultValue : state[property] + steps[event.key] * (property === 'levelOffset' ? -1 : 1));
+    });
+}
+
+function highlightBands() {
+    for (const button of $('band-list').querySelectorAll('[data-band]')) {
+        const band = bands.find((band) => band.id === button.dataset.band);
+        const active = state.hz >= band.low && state.hz <= band.high;
+        button.classList.toggle('selected', active); button.setAttribute('aria-pressed', String(active));
+    }
+}
+
+function renderBands() {
+    const list = $('band-list');
+    const rows = matchingBands($('band-group').value, $('band-search').value);
+    list.replaceChildren();
+    let previous = '';
+    for (const band of rows) {
+        if (band.group !== previous) {
+            const heading = document.createElement('h3'); heading.className = 'band-group-title'; heading.textContent = bandGroups[band.group];
+            list.append(heading); previous = band.group;
+        }
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'band-row'; button.dataset.band = band.id;
+        const title = document.createElement('strong'); title.textContent = band.name;
+        const range = document.createElement('span'); range.textContent = bandRange(band);
+        const note = document.createElement('small'); note.textContent = [band.mode === 'WBFM' ? 'WFM' : band.mode === 'NBFM' ? 'NFM' : band.mode, band.note].filter(Boolean).join(' · ');
+        button.append(title, range, note);
+        button.addEventListener('click', async () => {
+            const settings = bandSettings(band, Number($('sample-rate').value));
+            if (!settings) return;
+            if (settings.mode) changeMode(settings.mode);
+            setZoom(settings.zoom);
+            await tune(settings.hz);
+            $('band-status').textContent = `${band.name} · ${bandRange(band)}${settings.partial ? ' · Band breiter als Empfangsausschnitt: zum Erkunden ziehen.' : ''}${!settings.mode ? ' · Nur Spektrum; kein passender Decoder eingebaut.' : ''}`;
+        });
+        list.append(button);
+    }
+    if (!rows.length) list.textContent = 'Kein passendes Band im Empfangsbereich.';
+    highlightBands();
+}
+
 function updateScopeControls() {
     const zoomLabel = `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(state.zoom)}×`;
     document.querySelectorAll('[data-zoom]').forEach((label) => { label.textContent = zoomLabel; });
@@ -502,7 +573,7 @@ function setContrast(value) {
 }
 
 function wireControls() {
-    renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; $('step-label').textContent = stepLabel(step); persistPreferences(); }, state.step);
+    renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; persistPreferences(); }, state.step);
     $('connect').addEventListener('click', toggleReceiver);
     $('source').addEventListener('change', async () => {
         showMessage('');
@@ -527,8 +598,6 @@ function wireControls() {
         event.preventDefault();
         tune(state.hz + (event.deltaY < 0 ? 1 : -1) * stepSize());
     }, { passive: false });
-    $('frequency-down').addEventListener('click', () => tune(state.hz - stepSize()));
-    $('frequency-up').addEventListener('click', () => tune(state.hz + stepSize()));
     document.querySelectorAll('.mode').forEach((button) => button.addEventListener('click', () => changeMode(button.dataset.mode)));
     $('agc').addEventListener('change', async () => {
         $('gain').disabled = $('agc').checked;
@@ -537,7 +606,7 @@ function wireControls() {
     });
     $('gain').addEventListener('input', () => { $('gain-output').textContent = `${$('gain').value} dB`; $('gain-value').textContent = `${$('gain').value} dB`; });
     $('gain').addEventListener('change', async () => { try { await radio.setGain(Number($('gain').value)); } catch (e) { showMessage(e.message, true); } });
-    $('bandwidth').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setBandwidth(Number($('bandwidth').value)); demodulator.setMode(params.mode); snrPower = null; snrDb = null; });
+    $('bandwidth').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setBandwidth(Number($('bandwidth').value)); demodulator.setMode(params.mode); });
     $('stereo').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setStereo($('stereo').checked); demodulator.setMode(params.mode); });
     $('volume').addEventListener('input', () => { demodulator.setVolume(Number($('volume').value) / 100); $('volume-output').textContent = `${$('volume').value} %`; });
     $('sample-rate').addEventListener('change', async () => { setAxes(); clearCharts(); clearRds(); try { await radio.setSampleRate(Number($('sample-rate').value)); } catch (e) { showMessage(e.message, true); } });
@@ -611,6 +680,10 @@ function wireControls() {
         event.preventDefault();
         setContrast(event.key === 'Home' ? 50 : event.key === 'End' ? 200 : state.contrast + steps[event.key]);
     });
+    wireScopeAxis($('signal-axis'), 'levelOffset', levelOffsetFromDrag, 0);
+    wireScopeAxis($('snr-axis'), 'snrMax', snrMaxFromDrag, 60);
+    $('band-group').addEventListener('change', renderBands);
+    $('band-search').addEventListener('input', renderBands);
     wireChart($('spectrum'));
     wireChart($('waterfall'));
     window.addEventListener('resize', () => { lastChartWidth = 0; paintCharts(); });
@@ -633,7 +706,7 @@ function persistPreferences() {
         const field = $(id);
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
-    const snapshot = normalizePreferences({ hz: state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls,
+    const snapshot = normalizePreferences({ hz: state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, scope: { levelOffset: state.levelOffset, snrMax: state.snrMax },
         details: { direct: document.querySelector('.direct-frequency').open, filters: document.querySelector('.station-filter-details').open }
     });
     if (!writeLocal(preferencesKey, snapshot)) showMessage('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.', true);
@@ -683,6 +756,7 @@ setAxes();
 const axisObserver = new ResizeObserver(setAxes);
 for (const id of ['spectrum', 'waterfall']) axisObserver.observe($(id));
 renderPresets();
+renderBands();
 loadStations();
 requestAnimationFrame(loop);
 const updateClock = () => {

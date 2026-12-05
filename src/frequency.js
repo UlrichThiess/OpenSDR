@@ -60,10 +60,11 @@ export function initDigits(container, getHz, onChange, onStep, step = 10000) {
     for (let exponent = 9; exponent >= 0; exponent--) {
         const digit = document.createElement('button');
         digit.type = 'button'; digit.className = 'frequency-digit'; digit.dataset.exponent = exponent;
-        digit.title = `${stepLabel(10 ** exponent)}: oben +1, unten −1; Pfeiltasten zum Abstimmen`;
+        digit.title = `${stepLabel(10 ** exponent)}: zuerst wählen; danach oben +1, unten −1; Pfeiltasten zum Abstimmen`;
         digit.innerHTML = '<span class="digit-value"></span>';
-        digit.addEventListener('focus', () => select(exponent));
         digit.addEventListener('click', (event) => {
+            // Fokus kommt beim Mausklick vor click: erst hier die Stelle waehlen.
+            if (selected !== exponent) { select(exponent); return; }
             const rect = digit.getBoundingClientRect();
             const direction = event.detail === 0 || event.clientY < rect.top + rect.height / 2 ? 1 : -1;
             select(exponent); onChange(changeDigit(getHz(), exponent, direction));
@@ -75,7 +76,8 @@ export function initDigits(container, getHz, onChange, onStep, step = 10000) {
             }
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
                 event.preventDefault();
-                digits[Math.max(0, Math.min(9, 9 - exponent + (event.key === 'ArrowLeft' ? -1 : 1)))].focus();
+                const next = digits[Math.max(0, Math.min(9, 9 - exponent + (event.key === 'ArrowLeft' ? -1 : 1)))];
+                select(Number(next.dataset.exponent)); next.focus();
             }
         });
         digits.push(digit); container.append(digit);

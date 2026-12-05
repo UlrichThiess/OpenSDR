@@ -1,0 +1,102 @@
+import { MIN_HZ, MAX_HZ } from './frequency.js';
+
+// Eigene Zusammenstellung oeffentlicher Frequenzdaten. Quellen: BANDPLAN.md.
+// Bereichsgrenzen in MHz, keine Kanalraster und keine Sendezuteilungen.
+export const bandGroups = {
+    ham: 'HAM · Amateurfunk', sw: 'KW-Rundfunk', broadcast: 'Rundfunk', bos: 'BOS',
+    air: 'Flugfunk', marine: 'See- und Binnenfunk', personal: 'CB · Freenet · PMR', utility: 'Daten · Satelliten · SRD'
+};
+const rows = [];
+function add(group, entries) {
+    for (const [id, name, low, high, mode = null, note = ''] of entries) {
+        rows.push({ id, group, name, low: Math.round(low * 1e6), high: Math.round(high * 1e6), mode, note });
+    }
+}
+add('ham', [
+    ['ham-2200', '2200 m', .1357, .1378, 'CW'], ['ham-630', '630 m', .472, .479, 'CW'],
+    ['ham-160', '160 m', 1.81, 2, 'LSB'], ['ham-80', '80 m', 3.5, 3.8, 'LSB'],
+    ['ham-60', '60 m', 5.3515, 5.3665, 'USB'], ['ham-40', '40 m', 7, 7.2, 'LSB'],
+    ['ham-30', '30 m', 10.1, 10.15, 'CW'], ['ham-20', '20 m', 14, 14.35, 'USB'],
+    ['ham-17', '17 m', 18.068, 18.168, 'USB'], ['ham-15', '15 m', 21, 21.45, 'USB'],
+    ['ham-12', '12 m', 24.89, 24.99, 'USB'], ['ham-10', '10 m', 28, 29.7, 'USB'],
+    ['ham-6', '6 m', 50, 52, 'USB'], ['ham-4', '4 m', 70, 70.5, 'USB', 'Regional unterschiedlich · FreqV NB 12'],
+    ['ham-2', '2 m', 144, 146, 'NBFM'], ['ham-70cm', '70 cm', 430, 440, 'NBFM'],
+    ['ham-23cm', '23 cm', 1240, 1300, 'USB'], ['ham-13cm', '13 cm', 2320, 2450, 'USB'],
+    ['ham-9cm', '9 cm', 3400, 3475, 'USB'], ['ham-6cm', '6 cm', 5650, 5850, 'USB'],
+    ['ham-3cm', '3 cm', 10000, 10500, 'USB'], ['ham-12mm', '1,2 cm', 24000, 24250, 'USB'],
+    ['ham-6mm', '6 mm', 47000, 47200, 'USB'], ['ham-4mm', '4 mm', 76000, 81000, 'USB'],
+    ['ham-25mm', '2,5 mm', 122250, 123000, 'USB'], ['ham-2mm', '2 mm', 134000, 141000, 'USB'],
+    ['ham-12mm-high', '1,2 mm', 241000, 250000, 'USB']
+]);
+add('sw', [
+    ['sw-120', '120 m · Tropenband', 2.3, 2.495, 'AM', 'Tropenzone'],
+    ['sw-90', '90 m · Tropenband', 3.2, 3.4, 'AM', 'Tropenzone'],
+    ['sw-75', '75 m', 3.95, 4, 'AM', 'Region 1/3'],
+    ['sw-60a', '60 m · unterer Bereich', 4.75, 4.995, 'AM', 'Tropenzone'],
+    ['sw-60b', '60 m · oberer Bereich', 5.005, 5.06, 'AM', 'Tropenzone'],
+    ['sw-49', '49 m', 5.9, 6.2, 'AM'], ['sw-41', '41 m', 7.2, 7.45, 'AM'],
+    ['sw-31', '31 m', 9.4, 9.9, 'AM'], ['sw-25', '25 m', 11.6, 12.1, 'AM'],
+    ['sw-22', '22 m', 13.57, 13.87, 'AM'], ['sw-19', '19 m', 15.1, 15.8, 'AM'],
+    ['sw-16', '16 m', 17.48, 17.9, 'AM'], ['sw-15', '15 m', 18.9, 19.02, 'AM'],
+    ['sw-13', '13 m', 21.45, 21.85, 'AM'], ['sw-11', '11 m', 25.67, 26.1, 'AM']
+]);
+add('broadcast', [
+    ['lw', 'Langwelle', .1485, .2835, 'AM'], ['mw', 'Mittelwelle', .5265, 1.6065, 'AM'],
+    ['fm', 'UKW · FM / RDS', 87.5, 108, 'WBFM'],
+    ['dab', 'DAB+ · Band III', 174, 230, null, 'Digital · kein DAB-Decoder'],
+    ['tv', 'DVB-T2 · UHF', 470, 694, null, 'Digital · kein DVB-T2-Decoder']
+]);
+add('bos', [
+    ['bos-8', '8 m · BOS', 34.35, 39.85, 'NBFM', 'Nur Teilbereiche'],
+    ['bos-4', '4 m · BOS', 74.205, 87.265, 'NBFM', 'Nur Teilbereiche'],
+    ['bos-2', '2 m · BOS / Alarmierung', 165.2, 173.99, 'NBFM', 'Nur Teilbereiche · POCSAG nicht dekodiert'],
+    ['bos-70', '70 cm · BOS', 443.59375, 449.96875, 'NBFM', 'Nur Teilbereiche'],
+    ['bos-tetra-up', 'Digitalfunk · Unterband', 380, 385, null, 'TETRA · kein Decoder / keine Entschlüsselung'],
+    ['bos-dmo', 'Digitalfunk · DMO', 406.1, 410, null, 'TETRA · kein Decoder / keine Entschlüsselung'],
+    ['bos-tetra-down', 'Digitalfunk · Oberband', 390, 395, null, 'TETRA · kein Decoder / keine Entschlüsselung']
+]);
+add('air', [
+    ['air-nav', 'VOR / ILS · Navigation', 108, 117.975, 'AM', 'Kein Navigationsdecoder'],
+    ['air-vhf', 'VHF-Sprechfunk', 117.975, 137, 'AM', 'Frequenzen, keine 8,33-kHz-Kanalnummern'],
+    ['air-uhf', 'UHF-Flugfunk', 225, 400, 'AM', 'Militärisch · gemeinsam genutzter Bereich'],
+    ['adsb', 'ADS-B · 1090 MHz', 1089, 1091, null, 'Digital · kein ADS-B-Decoder']
+]);
+add('marine', [
+    ['marine-vhf', 'UKW-See- und Binnenfunk', 156, 162.05, 'NBFM', 'Sprechfunk und Datenkanäle'],
+    ['marine-ais', 'AIS 1 / AIS 2', 161.9625, 162.0375, null, '161,975 / 162,025 MHz · kein AIS-Decoder'],
+    ['marine-navtex', 'NAVTEX · 518 kHz', .517, .519, 'USB', 'Digital · kein NAVTEX-Decoder']
+]);
+add('personal', [
+    ['cb', 'CB · 11 m', 26.565, 27.405, 'NBFM', 'DE: Kanalmitten 1–80 · auch AM/SSB'],
+    ['freenet', 'Freenet', 149.01875, 149.11875, 'NBFM', 'Deutschland'],
+    ['pmr', 'PMR446', 446, 446.2, 'NBFM', 'Analoge und digitale Kanäle'],
+    ['lpd', 'LPD433', 433.05, 434.79, 'NBFM', 'Gemeinsam mit SRD/Amateurfunk']
+]);
+add('utility', [
+    ['weather-vhf', 'Wettersatelliten · VHF', 137, 138, null, 'Kein Bilddecoder'],
+    ['weather-sondes', 'Wettersonden', 400.15, 406, null, 'Digital · kein Sondendecoder'],
+    ['srd-433', 'SRD · 433 MHz', 433.05, 434.79, null, 'Sensoren / Fernbedienungen · kein Datendecoder'],
+    ['srd-868', 'SRD · 868 MHz', 863, 870, null, 'Teilbereiche für verschiedene Anwendungen'],
+    ['gnss-l1', 'GNSS · L1/E1-Bereich', 1559, 1610, null, 'Satellitennavigation · kein GNSS-Decoder'],
+    ['weather-l', 'Wettersatelliten · L-Band', 1690, 1710, null, 'Digital · kein Bilddecoder']
+]);
+export const bands = Object.freeze(rows.map(Object.freeze));
+export const bandAvailable = (band) => band.low >= MIN_HZ && band.high <= MAX_HZ;
+export function bandRange(band) {
+    const scale = band.high >= 1e9 ? 1e9 : band.high >= 1e6 ? 1e6 : 1000;
+    const unit = scale === 1e9 ? 'GHz' : scale === 1e6 ? 'MHz' : 'kHz';
+    const format = (hz) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 6 }).format(hz / scale);
+    return `${format(band.low)}–${format(band.high)} ${unit}`;
+}
+export function matchingBands(group, query = '') {
+    const words = query.toLocaleLowerCase('de-DE').trim().split(/\s+/).filter(Boolean);
+    return bands.filter((band) => bandAvailable(band) && (group === 'all' || group === band.group) && words.every((word) =>
+        `${bandGroups[band.group]} ${band.name} ${bandRange(band)} ${band.note}`.toLocaleLowerCase('de-DE').includes(word)));
+}
+export function bandSettings(band, sampleRate) {
+    if (!bandAvailable(band)) return null;
+    const span = (band.high - band.low) * 1.1;
+    return { hz: Math.round((band.low + band.high) / 2), mode: band.mode,
+        zoom: Math.max(0, Math.min(5, Math.floor(Math.log2(sampleRate / span) * 2) / 2)),
+        partial: span > sampleRate };
+}

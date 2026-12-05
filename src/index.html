@@ -25,7 +25,6 @@
         <div class="frequency-block">
           <span class="section-label">EMPFANGSFREQUENZ · Hz</span>
           <div class="frequency-digits" id="frequency-digits" role="group" aria-label="Frequenzziffern"></div>
-          <div class="step-hint"><button class="freq-step" id="frequency-down" aria-label="Frequenz verringern">−</button><span>Schritt <strong id="step-label">10 kHz</strong></span><button class="freq-step" id="frequency-up" aria-label="Frequenz erhöhen">+</button><span class="digit-hint">Ziffer oben + · unten −</span></div>
           <details class="direct-frequency"><summary>Frequenz direkt eingeben</summary><label class="frequency-field"><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" /><span>MHz</span></label></details>
           <p class="frequency-match" id="frequency-match"></p>
         </div>
@@ -36,15 +35,14 @@
         <section class="scope-card spectrum-card" aria-label="Spektrum">
           <div class="visual-header"><h2>Spektrum</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
           <div class="chart-wrap spectrum-chart frequency-chart">
-            <span class="axis-name signal-axis-name" title="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span><span class="axis-name snr-axis-name" title="Geschätztes HF-S/N des abgestimmten Kanals, rechte Skala">S/N dB</span>
-            <div class="signal-axis y-axis" aria-label="Signalstärke in relativen dB"><span></span><span></span><span></span><span></span><span></span></div>
+            <span class="axis-name signal-axis-name" title="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span><span class="axis-name snr-axis-name" title="S/N-Schätzung je Frequenzpunkt gegen den Rauschboden">S/N dB</span>
+            <div id="signal-axis" class="signal-axis y-axis" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Pegelversatz in dB" aria-valuemin="-120" aria-valuemax="120" aria-valuenow="0" title="Pegel verschieben: nach oben/unten ziehen · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span><span></span></div>
             <div class="plot-overlay"><strong>Spektrum bereit</strong><span>Empfang starten oder Testsignal wählen.</span></div><canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke links und S/N-Schätzung rechts" aria-describedby="snr-reading" tabindex="0"></canvas>
-            <div class="snr-axis y-axis" aria-label="S/N-Schätzung in dB"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
+            <div id="snr-axis" class="snr-axis y-axis" role="slider" tabindex="0" aria-orientation="vertical" aria-label="S/N-Skalenmaximum in dB" aria-valuemin="10" aria-valuemax="120" aria-valuenow="60" title="S/N-Skala aufziehen: nach oben erhöht das Maximum · Doppelklick: 60 dB"><span>60</span><span>45</span><span>30</span><span>15</span><span>0</span></div>
             <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
             <output id="snr-reading" class="sr-only">S/N: wartet auf Empfang</output>
           </div>
           <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3">Schnell</option><option value="1.2" selected>Langsam</option><option value="2.5">Sehr langsam</option></select></label></div>
-          <div class="visual-footer">Klick: Abstimmen · Ziehen: Frequenz verschieben · Mausrad: Zoom</div>
         </section>
         <section class="scope-card waterfall-card" aria-label="Wasserfall">
           <div class="visual-header"><h2>Wasserfall</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
@@ -54,12 +52,19 @@
             <div class="plot-overlay"><strong>Wasserfall bereit</strong><span>Empfang starten oder Testsignal wählen.</span></div><canvas id="waterfall" aria-label="Wasserfalldiagramm" tabindex="0"></canvas>
             <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
           </div>
-          <div class="visual-footer">Klick: Abstimmen · Ziehen: Frequenz verschieben · Mausrad: Zoom</div>
         </section>
 
         <aside class="controls-card" aria-label="Empfangseinstellungen"><div class="controls-title"><h2>Empfänger</h2></div><div class="control-row"><div><label for="gain">HF-Verstärkung</label><small id="gain-value">Automatisch</small></div><label class="switch"><input id="agc" type="checkbox" checked /><span class="switch-track"></span><span class="sr-only">Automatische HF-Verstärkung</span></label></div><div class="control-stack"><div class="range-heading"><span>Manuelle Verstärkung</span><output id="gain-output">25 dB</output></div><input id="gain" type="range" min="0" max="49" value="25" disabled /></div><div class="control-divider"></div><label class="select-control">Filterbreite<select id="bandwidth"><option value="3000">3 kHz</option><option value="6000">6 kHz</option><option value="10000">10 kHz</option><option value="15000">15 kHz</option><option value="25000">25 kHz</option><option value="150000" selected>150 kHz (WFM)</option></select></label><label class="select-control">Abtastrate<select id="sample-rate"><option value="1024000">1,024 MS/s</option><option value="2048000" selected>2,048 MS/s</option><option value="2400000">2,4 MS/s</option></select></label><label class="select-control">Kurzwelle / Direct Sampling<select id="direct-sampling"><option value="off" selected>Aus</option><option value="q">Q-Kanal</option><option value="i">I-Kanal</option></select></label><div class="control-divider"></div><label class="number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label><div class="control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div><div class="control-divider"></div><div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div></aside>
       <section class="rds-card" aria-label="RDS"><div><h2>RDS <span class="rds-tag">EXPERIMENTELL</span></h2><p id="rds-status">Starte WFM-Empfang für eine RDS-Analyse.</p></div><div class="rds-display"><div><small>SENDERNAME (PS)</small><strong id="rds-ps">—</strong></div><div><small>PROGRAMM-ID (PI)</small><strong id="rds-pi">—</strong></div><div><small>RADIOTEXT</small><strong id="rds-text">—</strong></div></div><p class="rds-diagnostics" id="rds-diagnostics">Noch keine IQ-Daten.</p></section>
       </div>
+
+      <section class="bands-card" aria-label="Bandwahl">
+        <p class="band-region">Deutschland · ITU-Region 1</p>
+        <label class="sr-only" for="band-group">Bandgruppe</label><select id="band-group"><option value="all">Alle Bänder</option><option value="ham">HAM · Amateurfunk</option><option value="sw">KW-Rundfunk</option><option value="broadcast">Rundfunk · LW/MW/UKW/Digital</option><option value="bos">BOS</option><option value="air">Flugfunk</option><option value="marine">See- und Binnenfunk</option><option value="personal">CB · Freenet · PMR</option><option value="utility">Daten · Satelliten · SRD</option></select>
+        <input id="band-search" type="search" placeholder="Band suchen …" aria-label="Band suchen" />
+        <div id="band-list" class="band-list"></div>
+        <p id="band-status" class="band-status" role="status">Band wählen: Frequenz, Betriebsart und Zoom einstellen.</p>
+      </section>
 
       <section class="presets-card" aria-label="Gespeicherte Frequenzen"><div><h2>Frequenzen</h2></div><div class="preset-list" id="presets"></div><button class="button button-quiet" id="save-preset" type="button">+ Frequenz speichern</button></section>
 
