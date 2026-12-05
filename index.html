@@ -28,7 +28,7 @@
           <label id="frequency-editor" class="frequency-field frequency-editor" hidden><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" autocomplete="off" spellcheck="false" title="MHz eingeben · Enter: übernehmen · Escape: abbrechen" /><span>MHz</span></label>
           <p class="frequency-match" id="frequency-match"></p>
         </div>
-        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button></div><p class="mode-note" id="mode-note">Breitband-FM · Rundfunk</p></div>
+        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button></div></div>
       </section>
 
       <div class="workspace">
@@ -61,7 +61,7 @@
         <label class="sr-only" for="band-group">Bandgruppe</label><select id="band-group"><option value="all">Alle Bänder</option><option value="ham">HAM · Amateurfunk</option><option value="sw">KW-Rundfunk</option><option value="broadcast">Rundfunk · LW/MW/UKW/Digital</option><option value="bos">BOS</option><option value="air">Flugfunk</option><option value="marine">See- und Binnenfunk</option><option value="personal">CB · Freenet · PMR</option><option value="utility">Daten · Satelliten · SRD</option></select>
         <input id="band-search" type="search" placeholder="Band suchen …" aria-label="Band suchen" />
         <div id="band-list" class="band-list"></div>
-        <p id="band-status" class="band-status" role="status">Band wählen: Frequenz, Betriebsart und Zoom einstellen.</p>
+        <p id="band-status" class="band-status" role="status"></p>
       </section>
 
       <section class="presets-card" aria-label="Favoriten"><div><h2>Favoriten</h2></div><div class="preset-list" id="presets"></div><button class="panel-action" id="save-preset" type="button" aria-label="Aktuelle Frequenz als Favorit speichern" title="Aktuelle Frequenz als Favorit speichern">+</button></section>

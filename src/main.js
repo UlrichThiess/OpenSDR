@@ -19,7 +19,6 @@ const preferences = normalizePreferences(readLocal(preferencesKey));
 let preferencesReady = false;
 
 const $ = (id) => document.getElementById(id);
-const modeNames = { WBFM: 'Breitband-FM · Rundfunk', NBFM: 'Schmalband-FM', AM: 'Amplitudenmodulation', USB: 'Oberes Seitenband', LSB: 'Unteres Seitenband', CW: 'Morsetelegrafie' };
 const demodulator = new Demodulator();
 const spectrum = new Spectrum(4096);
 const rds = new RdsDecoder((data) => {
@@ -131,7 +130,6 @@ function changeMode(mode, bandwidth = null) {
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', String(active));
     });
-    $('mode-note').textContent = modeNames[mode];
     const params = modeParameters(getMode(mode));
     if (mode === 'WBFM') params.setStereo($('stereo').checked);
     if (params.hasBandwidth() && bandwidthOptions[mode].includes(bandwidth)) params.setBandwidth(bandwidth);
