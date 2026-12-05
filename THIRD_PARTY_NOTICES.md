@@ -2,7 +2,7 @@
 
 Die Gesamtanwendung mit DAB/DAB+ wird unter GPL-3.0-or-later verteilt (LICENSE und LICENSE-GPL-3.0.txt). Der frühere MIT-Code behält seine eigenen Rechte.
 
-WebSDR: Copyright (c) 2026 Ulrich Thiess, MIT-Lizenz in `LICENSE-MIT.txt`. Die MIT-Lizenz gilt für den eigenen Quellcode, nicht für die nachfolgend genannten fremden Bestandteile.
+Eigene, von DAB unabhängige WebSDR-Bestandteile: Copyright (c) 2026 Ulrich Thiess, MIT-Lizenz in `LICENSE-MIT.txt`. Die DAB-Anbindung (`src/dab*.js`) steht unter GPL-3.0-or-later. Die nachfolgend genannten fremden Bestandteile behalten ihre eigenen Lizenzen.
 
 | Bestandteil | Herkunft und Version | Bedingungen |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Die Bandwahl verwendet eine eigene Zusammenstellung öffentlicher Frequenzangabe
 
 Die deutsche, englische, französische und italienische Oberfläche sowie die Empfänger-Anbindung in `src/receiver.js` sind eigener MIT-Code. Deemphasis, CW-Tonerzeugung und Rauschsperre verwenden die unveränderte Signals-Bibliothek unter Apache-2.0; Bias-Tee und USB-Puffer verwenden die unveränderte Web-RTL-SDR-Schnittstelle. Für diese Erweiterungen wurden keine weiteren Bibliotheken oder externen Schriftarten eingebunden.
 
-Das Audiofenster, RMS-/Stereo-Auswertung und alle Übersetzungen sind eigener MIT-Code. Audioausgabe und FFT nutzen `AudioPlayer` und `FFT` der bereits enthaltenen, unveränderten Signals-Bibliothek unter Apache-2.0. Es wurden keine zusätzlichen Fremdbibliotheken eingebunden.
+Das Audiofenster, RMS-/Stereo-Auswertung und alle Übersetzungen sind eigener MIT-Code. Die Audioausgabe in `src/audio-player.js` ist eigener MIT-Code auf Basis der Web-Audio-Schnittstelle des Browsers. Die FFT nutzt die bereits enthaltene, unveränderte Signals-Bibliothek unter Apache-2.0. Es wurden keine zusätzlichen Fremdbibliotheken eingebunden.
 
 Audiowasserfall, UTC-Zeitmarken und Spitzenwertkurve sind eigener MIT-Code. Die Erweiterung verwendet ausschließlich die bereits mitgelieferten Bibliotheken; ihre Lizenzdateien bleiben unverändert enthalten.
 

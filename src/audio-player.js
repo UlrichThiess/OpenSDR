@@ -1,0 +1,75 @@
+// Copyright (c) 2026 Ulrich Thiess. MIT (siehe LICENSE-MIT.txt).
+// Jeder neue Block beginnt am ENDE des vorherigen, auch bei wechselnder Laenge.
+// Die Fremdbibliotheken bleiben unveraendert.
+export class BufferedAudioPlayer {
+    constructor(createContext = () => new AudioContext({ sampleRate: 48000, latencyHint: 'playback' })) {
+        this.createContext = createContext; this.sampleRate = 48000;
+        this.context = null; this.output = null; this.sources = new Set();
+        this.volume = 0; this.active = false; this.nextAt = null;
+        this.targetBuffer = .12; this.maxBuffer = .8;
+    }
+    setDigital(digital) {
+        const target = digital ? .3 : .12;
+        if (target !== this.targetBuffer) { this.targetBuffer = target; this.reset(); }
+    }
+    start() {
+        this.active = true;
+        if (!this.context || this.context.state === 'closed') {
+            this.context = this.createContext();
+            this.output = this.context.createGain();
+            this.output.gain.value = this.volume;
+            this.output.connect(this.context.destination);
+            this.context.onstatechange = () => {
+                // Nach Unterbrechungen niemals alte Audio-Bloecke nachspielen.
+                if (this.context?.state !== 'running') this.reset();
+            };
+        }
+        return this.resume();
+    }
+    resume() {
+        if (!this.active || !this.context || this.context.state === 'running') return Promise.resolve();
+        this.reset();
+        return this.context.resume();
+    }
+    play(left, right = left) {
+        const context = this.context;
+        if (!this.active || !context || context.state !== 'running') return;
+        const length = Math.min(left.length, right.length);
+        if (!length) return;
+        const now = context.currentTime, duration = length / this.sampleRate;
+        if (this.nextAt === null || this.nextAt < now + .005 || this.nextAt + duration > now + this.maxBuffer) {
+            this.reset(); this.nextAt = now + this.targetBuffer;
+        }
+        const buffer = context.createBuffer(2, length, this.sampleRate);
+        buffer.copyToChannel(left.subarray(0, length), 0);
+        buffer.copyToChannel(right.subarray(0, length), 1);
+        const source = context.createBufferSource(); source.buffer = buffer;
+        source.connect(this.output);
+        source.onended = () => { this.sources.delete(source); source.disconnect(); };
+        this.sources.add(source);
+        source.start(this.nextAt);
+        this.nextAt += duration;
+    }
+    reset() {
+        for (const source of this.sources) {
+            source.onended = null;
+            try { source.stop(); } catch { /* Bereits beendeter Block. */ }
+            source.disconnect();
+        }
+        this.sources.clear(); this.nextAt = null;
+    }
+    stop() {
+        this.active = false; this.reset();
+        const context = this.context;
+        this.context = null;
+        this.output?.disconnect(); this.output = null;
+        if (!context) return Promise.resolve();
+        context.onstatechange = null;
+        return context.state === 'closed' ? Promise.resolve() : context.close();
+    }
+    setVolume(value) {
+        this.volume = Math.max(0, Math.min(1, Number(value) || 0));
+        if (this.output) this.output.gain.value = this.volume;
+    }
+    getVolume() { return this.volume; }
+}

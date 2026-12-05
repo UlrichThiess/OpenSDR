@@ -13,4 +13,4 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: git diff --exit-code -- index.html assets vendor
+      - run: git diff --exit-code -- index.html licenses.html assets vendor

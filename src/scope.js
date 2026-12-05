@@ -80,7 +80,7 @@ export class ScopeLevels {
     constructor(size) { this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.peaks = new Float32Array(size); this.reset(); }
     resetPeaks() { this.peaks.fill(-Infinity); }
     reset() { this.initialized = false; this.floor = -100; this.range = 60; this.resetPeaks(); }
-    update(spectrum, seconds, averaging = 1.2) {
+    update(spectrum, seconds, averaging = 1.2, wideband = false) {
         const n = spectrum.length;
         const dt = Math.min(.25, Math.max(.001, seconds));
         const alpha = 1 - Math.exp(-dt / averaging);
@@ -92,7 +92,8 @@ export class ScopeLevels {
             this.smooth[i] = this.initialized ? this.smooth[i] + alpha * (this.raw[i] - this.smooth[i]) : this.raw[i];
         }
         const sorted = Array.from(this.raw).sort((a, b) => a - b);
-        const floor = sorted[Math.floor(n * .3)];
+        // DAB belegt rund 75 % des FFT-Bandes. Das 30-%-Quantil waere schon Signal.
+        const floor = sorted[Math.floor(n * (wideband ? .08 : .3))];
         const range = Math.max(43, sorted[Math.floor(n * .999)] - floor + 10);
         this.floor = this.initialized ? this.floor + scaleAlpha * (floor - this.floor) : floor;
         this.range = this.initialized ? this.range + scaleAlpha * (range - this.range) : range;

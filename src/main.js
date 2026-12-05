@@ -1,7 +1,7 @@
 import { t, tr, locale, language, translateDocument } from './i18n.js';
 import { Radio, RtlProvider } from '@jtarrio/webrtlsdr/radio.js';
 import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
-import { DabReceiver, DAB_RATE } from './dab.js';
+import { DabReceiver, DAB_RATE, nearestDabChannel } from './dab.js';
 import { initDabView } from './dab-view.js';
 import { ReceiverAudio } from './receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
@@ -10,7 +10,7 @@ import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
 import { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
-import { formatTime, isOnAir, parseEibi, parseFm, stationMatches } from './stations.js';
+import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
 import { RdsDecoder } from './rds.js';
 import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites } from './favorites.js';
@@ -31,7 +31,7 @@ const $ = (id) => document.getElementById(id);
 const audioPlayer = new MonitoredPlayer();
 const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
 let dabView = null;
-const dab = new DabReceiver(audioPlayer, data => dabView?.update(data));
+const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new Spectrum(4096);
 const rds = new RdsDecoder((data) => {
     $('rds-ps').textContent = data.ps || '—';
@@ -41,7 +41,7 @@ const rds = new RdsDecoder((data) => {
 });
 const rtlProvider = new RtlProvider();
 const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource(() => state.mode)) : rtlProvider.get() }, CompositeReceiver.of(spectrum, rds, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => { if (state.mode === 'DAB') dab.receiveSamples(block); else demodulator.receiveSamples(block); } }));
-const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], custom: loadPresets(), lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
+const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
 const spec = new Float32Array(spectrum.size);
 const levels = new ScopeLevels(spectrum.size);
 const smooth = levels.smooth;
@@ -139,7 +139,7 @@ async function tune(hz, station = null) {
     dab.reset(state.hz, null);
     $('dab-service').value = '';
     shiftHistory(state.hz - previous);
-    audioPlayer.analysis.reset();
+    audioPlayer.reset();
     rds.reset();
     clearRds();
     if (state.playing && state.mode === 'WBFM') $('rds-status').textContent = t('Suche RDS-Signal bei 57 kHz …');
@@ -148,6 +148,7 @@ async function tune(hz, station = null) {
 }
 
 function changeMode(mode, bandwidth = null) {
+    if (state.mode !== mode) { levels.reset(); lastSpectrumTime = 0; }
     state.mode = mode;
     document.querySelectorAll('.mode').forEach((button) => {
         const active = button.dataset.mode === mode;
@@ -155,8 +156,11 @@ function changeMode(mode, bandwidth = null) {
         button.setAttribute('aria-pressed', String(active));
     });
     const digital = mode === 'DAB';
+    audioPlayer.setDigital(digital);
+    audioPlayer.reset();
     dab.setEnabled(digital);
     dabView?.setMode(digital, state.playing);
+    renderStations();
     if (digital) {
         $('sample-rate').value = String(DAB_RATE);
         $('direct-sampling').value = 'off';
@@ -220,7 +224,7 @@ async function toggleReceiver() {
     try {
         if (state.playing) {
             dab.setRunning(false);
-            await radio.stop();
+            await Promise.all([audioPlayer.stop(), radio.stop()]);
             state.playing = false;
             dabView?.setMode(state.mode === 'DAB', false);
             status(t('Nicht verbunden'));
@@ -234,9 +238,9 @@ async function toggleReceiver() {
             // WebUSB muss aus der Benutzeraktion heraus gestartet werden.
             const starting = radio.start();
             // AudioContext direkt aus der Benutzeraktion freischalten, bevor der DAB-Worker antwortet.
-            audioPlayer.play(new Float32Array(1), new Float32Array(1));
+            const audioReady = audioPlayer.start();
             dab.setRunning(true);
-            await starting;
+            await Promise.all([starting, audioReady]);
             if (!radio.isPlaying()) throw state.lastRadioError || new Error(t('Der RTL-SDR-Stick konnte nicht gestartet werden.'));
             state.playing = true;
             dabView?.setMode(state.mode === 'DAB', true);
@@ -245,6 +249,7 @@ async function toggleReceiver() {
             showMessage($('source').value === 'demo' ? state.mode === 'DAB' ? t('Simuliertes DAB-Senderpaket auf Kanal 5C. Es wird kein Funksignal empfangen.') : t('Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.') : t('RTL-SDR verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.'));
         }
     } catch (error) {
+        await Promise.allSettled([audioPlayer.stop(), radio.stop()]);
         dab.setRunning(false);
         state.playing = false;
         status(t('Nicht verbunden'));
@@ -259,12 +264,28 @@ function loadPresets() {
     } catch { return []; }
 }
 
+function updateDab(data) {
+    let changed = false;
+    if (data.reset) { state.dabStations = []; state.dabEnsemble = ''; changed = true; }
+    if (data.ens) { state.dabEnsemble = data.ens.label || ''; changed = true; }
+    if (data.stations) {
+        const channel = nearestDabChannel(state.hz);
+        state.dabStations = dabStationRows(data.stations, state.hz, state.dabEnsemble, channel.hz === state.hz ? channel.name : ''); changed = true;
+    }
+    dabView?.update(data);
+    if (changed && state.mode === 'DAB') renderStations();
+}
+
+function selectDabService(sid) {
+    $('dab-service').value = String(sid); audioPlayer.reset(); dab.select(sid); dabView?.selectionChanged(); renderStations(); persistPreferences();
+}
+
 const renderPresets = initFavorites($('presets'), {
     getItems: () => state.custom,
     onChange: (items) => { state.custom = items; writeLocal('websdr-presets', items); },
     onSelect: async (preset) => {
         changeMode(preset.mode || 'AM'); await tune(preset.hz);
-        if (preset.mode === 'DAB' && Number.isInteger(preset.service)) { $('dab-service').value = String(preset.service); dab.select(preset.service); persistPreferences(); }
+        if (preset.mode === 'DAB' && Number.isInteger(preset.service)) selectDabService(preset.service);
     },
     onEdit: (index) => openFavoriteDialog(index),
     label: (preset) => `${preset.name} · ${formatMHz(preset.hz)}`
@@ -304,6 +325,16 @@ function matchFrequency() {
     $('frequency-match').textContent = entries.length ? `EiBi: ${entries.slice(0, 2).map((row) => row.station).join(' · ')}${entries.length > 2 ? ` (+${entries.length - 2})` : ''}` : '';
 }
 
+function dabStationElement(row) {
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'station-row dab-station-row';
+    button.setAttribute('aria-pressed', String(row.service === Number($('dab-service').value) && $('dab-service').value !== ''));
+    for (const [className, text] of [['station-frequency', `${row.channel} · ${formatMHz(row.khz * 1000)} MHz`], ['station-name', row.station], ['station-detail', `${row.format} · ${row.target}`]]) {
+        const span = document.createElement('span'); span.className = className; span.textContent = text; button.append(span);
+    }
+    button.addEventListener('click', () => selectDabService(row.service));
+    return button;
+}
+
 function stationElement(row) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -333,6 +364,24 @@ function stationElement(row) {
 
 function renderStations() {
     const query = $('station-search').value.trim().toLocaleLowerCase();
+    const digital = state.mode === 'DAB';
+    document.querySelector('.station-filter-details').hidden = digital;
+    document.querySelector('.stations-foot').hidden = digital;
+    $('station-heading').textContent = digital ? t('DAB-Programme') : t('Sender finden');
+    $('station-kind').textContent = digital ? t('LIVE · DAB / DAB+') : t('ÖFFENTLICHE DATENBANKEN · EIBI / ONAIR');
+    $('station-description').textContent = digital ? t('Programme des empfangenen Senderpakets') : t('Kurzwellen-Sendepläne und deutsche UKW-Beobachtungen');
+    if (digital) {
+        const rows = state.dabStations.filter(row => stationMatches(row, query));
+        $('station-count').textContent = tr`${rows.length} DAB-Programme`;
+        $('station-source').textContent = state.dabEnsemble || t('Warte auf DAB-Senderpaket …');
+        $('stations').replaceChildren(...rows.map(dabStationElement));
+        if (!rows.length) {
+            const empty = document.createElement('div'); empty.className = 'empty-stations';
+            empty.textContent = state.dabStations.length ? t('Keine passenden Sendungen gefunden.') : t('Kanal wählen und DAB-Empfang starten.'); $('stations').append(empty);
+        }
+        return;
+    }
+    $('station-source').textContent = state.stationSource;
     const date = selectedDate();
     const currentOnly = $('station-now').checked;
     const rows = state.stations.filter((row) => {
@@ -362,7 +411,7 @@ async function loadStations() {
         const data = window.WebSDRStations;
         if (data) {
             state.stations = [...parseEibi(data.eibi), ...parseFm(data.fm)];
-            $('station-source').textContent = tr`EiBi ${data.season} · OnAir UKW · lokale Kopien`;
+            state.stationSource = tr`EiBi ${data.season} · OnAir UKW · lokale Kopien`;
             renderStations();
             return;
         }
@@ -374,7 +423,7 @@ async function loadStations() {
         if (fm.ok) state.stations.push(...parseFm(await fm.text()));
         const metadata = await fetch(`${base}eibi-meta.json`);
         const season = metadata.ok ? (await metadata.json()).season : 'B26';
-        $('station-source').textContent = tr`EiBi ${season} · OnAir UKW · lokale Kopien`;
+        state.stationSource = tr`EiBi ${season} · OnAir UKW · lokale Kopien`;
         renderStations();
     } catch (error) {
         $('station-count').textContent = t('EiBi-Daten konnten nicht geladen werden.');
@@ -435,7 +484,7 @@ function paintCharts(utc = Date.now()) {
     if (!spec.some((v) => Number.isFinite(v) && v !== spec[0])) return;
     const n = spec.length;
     const now = performance.now();
-    levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value));
+    levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), state.mode === 'DAB');
     updateScopeAxes();
     lastSpectrumTime = now;
     const { floor, range } = levels;
@@ -805,7 +854,7 @@ function wireControls() {
             if (!radio.isPlaying()) { state.playing = false; status(t('Verbindung verloren')); }
             showMessage(tr`Empfangsfehler: ${state.lastRadioError.cause?.message || state.lastRadioError.message}`, true);
         }
-        if (event.detail.type === 'stopped') { state.playing = false; dab.setRunning(false); dabView?.setMode(state.mode === 'DAB', false); status(t('Nicht verbunden')); }
+        if (event.detail.type === 'stopped') { state.playing = false; audioPlayer.stop().catch(() => {}); dab.setRunning(false); updateDab({ reset: true }); dabView?.setMode(state.mode === 'DAB', false); status(t('Nicht verbunden')); }
     });
 }
 
@@ -879,7 +928,7 @@ initSettingsMenu({
 });
 dabView = initDabView({
     onChannel: hz => { changeMode('DAB'); tune(hz); },
-    onSelect: sid => { $('dab-service').value = String(sid); dab.select(sid); persistPreferences(); },
+    onSelect: sid => selectDabService(sid),
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
 restorePreferences();
@@ -890,8 +939,23 @@ wireControls();
 preferencesReady = true;
 for (const event of ['input', 'change']) document.addEventListener(event, persistPreferences);
 document.querySelector('.station-filter-details').addEventListener('toggle', persistPreferences);
-window.addEventListener('pagehide', persistPreferences);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistPreferences(); });
+let pageShutdown = Promise.resolve();
+window.addEventListener('pagehide', () => {
+    persistPreferences();
+    state.playing = false; state.busy = true;
+    dab.setRunning(false);
+    // Sofort stummschalten und Worker schliessen, USB-Transfers anschliessend freigeben.
+    pageShutdown = Promise.allSettled([audioPlayer.stop(), radio.stop()]);
+});
+window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    status(t('Verbindet …'), 'busy');
+    pageShutdown.finally(() => { state.busy = false; dabView?.setMode(state.mode === 'DAB', false); status(t('Nicht verbunden')); });
+});
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') persistPreferences();
+    else if (state.playing) audioPlayer.resume().catch(error => showMessage(error.message, true));
+});
 $('waterfall-gradient').style.background = waterfallGradient;
 setAxes();
 const axisObserver = new ResizeObserver(setAxes);

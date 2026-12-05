@@ -17,7 +17,7 @@ export function initDabView({ onChannel, onSelect, getSelected }) {
             const name = document.createElement('span'); name.textContent = station.label;
             const format = document.createElement('small'); format.textContent = station.format;
             button.append(name, format);
-            button.addEventListener('click', () => { onSelect(station.sid); $('dab-text').textContent = '—'; $('dab-format').textContent = '—'; totalAudio = 0; audioRate = 0; renderList(); });
+            button.addEventListener('click', () => onSelect(station.sid));
             return button;
         }));
     }
@@ -27,6 +27,7 @@ export function initDabView({ onChannel, onSelect, getSelected }) {
         $('dab-status').textContent = !enabled ? t('Betriebsart DAB/DAB+ wählen.') : running ? t('Suche DAB-Signal …') : t('Empfang starten und DAB-Kanal wählen.');
     }
     return {
+        selectionChanged() { $('dab-text').textContent = '—'; $('dab-format').textContent = '—'; totalAudio = 0; audioRate = 0; renderList(); },
         selectedName: () => stations.find(row => row.sid === getSelected())?.label || '',
         setMode(value, active) { enabled = value; running = active; reset(); },
         setFrequency(hz) { const channel = nearestDabChannel(hz); $('dab-channel').value = channel.hz === hz ? String(hz) : ''; },

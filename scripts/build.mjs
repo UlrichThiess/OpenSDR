@@ -1,4 +1,5 @@
 import { build } from 'vite';
+import { licensePage } from './license-page.mjs';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -24,6 +25,13 @@ await writeFile(at('dist/assets/stations.js'), `// EiBi / OnAir-channels. Beding
 await cp(at('src/logo.png'), at('dist/assets/logo.png'));
 await cp(at('src/style.css'), at('dist/assets/style.css'));
 await cp(at('src/index.html'), at('dist/index.html'));
+const licenses = licensePage(await read('THIRD_PARTY_NOTICES.md'), await Promise.all([
+    ['WebSDR: Verteilung und Quellen', 'LICENSE'], ['GNU GPL Version 3', 'LICENSE-GPL-3.0.txt'],
+    ['WebSDR: MIT-Bestandteile', 'LICENSE-MIT.txt'], ['Apache License 2.0', 'LICENSE-APACHE-2.0.txt'],
+    ['FAAD2: Copyright und GNU GPL Version 2 oder neuer', 'third_party/offgrid-dab/faad2-COPYING.txt']
+].map(async ([name, file]) => [name, await read(file)])));
+await writeFile(at('dist/licenses.html'), licenses);
+await writeFile(at('licenses.html'), licenses);
 for (const [source, target] of [
     ['@jtarrio/webrtlsdr', 'webrtlsdr-3.0.7'], ['@jtarrio/signals', 'signals-0.10.3'], ['@types/w3c-web-usb', 'types-w3c-web-usb-1.0.14']
 ]) await cp(at(`node_modules/${source}`), at(`dist/vendor/${target}`), { recursive: true });

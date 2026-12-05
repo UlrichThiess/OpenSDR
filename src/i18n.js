@@ -11,6 +11,14 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Kanal": "Channel",
+    "DAB und DAB+": "DAB and DAB+",
+    "LIVE · DAB / DAB+": "LIVE · DAB / DAB+",
+    "Programme des empfangenen Senderpakets": "Programmes in the received ensemble",
+    "{0} DAB-Programme": "{0} DAB programmes",
+    "Warte auf DAB-Senderpaket …": "Waiting for DAB ensemble …",
+    "Kanal wählen und DAB-Empfang starten.": "Select a channel and start DAB reception.",
+
     "DAB-Kanal": "DAB channel",
     "DAB-Programme": "DAB programmes",
     "Betriebsart DAB/DAB+ wählen.": "Select DAB/DAB+ mode.",

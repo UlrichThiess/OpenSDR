@@ -1,5 +1,5 @@
 import { FFT } from '@jtarrio/signals/dsp/fft.js';
-import { AudioPlayer } from '@jtarrio/signals/players/audioplayer.js';
+import { BufferedAudioPlayer } from './audio-player.js';
 
 const db = (power) => power > 1e-12 ? 10 * Math.log10(power) : -120;
 
@@ -58,8 +58,13 @@ export class AudioAnalysis {
 
 // Oeffentliche Player-Schnittstelle; keine Aenderungen an der Fremdbibliothek.
 export class MonitoredPlayer {
-    constructor(player = new AudioPlayer()) { this.player = player; this.analysis = new AudioAnalysis(player.sampleRate); }
+    constructor(player = new BufferedAudioPlayer()) { this.player = player; this.analysis = new AudioAnalysis(player.sampleRate); }
     get sampleRate() { return this.player.sampleRate; }
+    start() { return this.player.start?.() ?? Promise.resolve(); }
+    resume() { return this.player.resume?.() ?? Promise.resolve(); }
+    reset() { this.player.reset?.(); this.analysis.reset(); }
+    stop() { this.analysis.reset(); return this.player.stop?.() ?? Promise.resolve(); }
+    setDigital(value) { this.player.setDigital?.(value); }
     play(left, right) { this.analysis.push(left, right); this.player.play(left, right); }
     setVolume(value) { this.player.setVolume(value); }
     getVolume() { return this.player.getVolume(); }

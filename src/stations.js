@@ -47,16 +47,27 @@ export function parseFm(csv) {
     }).filter(Boolean);
 }
 
+// Ausschliesslich wirklich dekodierte Audio-Programme des aktuellen Ensembles.
+export function dabStationRows(stations, hz, ensemble = '', channel = '') {
+    if (!Array.isArray(stations) || !Number.isFinite(hz)) return [];
+    const seen = new Set();
+    return stations.filter(row => {
+        if (!row || !Number.isInteger(row.sid) || row.sid < 0 || row.sid > 65535 || seen.has(row.sid) || !['DAB', 'DAB+'].includes(row.format) || !Number.isFinite(row.start)) return false;
+        seen.add(row.sid); return true;
+    }).map(row => ({ dab: true, service: row.sid, khz: hz / 1000, station: typeof row.label === 'string' && row.label.trim() ? row.label.trim().slice(0, 128) : `0x${row.sid.toString(16).toUpperCase()}`,
+        format: row.format, channel, target: ensemble, country: '', language: '' }));
+}
+
 export function stationMatches(row, query) {
     const text = query.trim().toLocaleLowerCase();
     if (!text) return true;
     const frequency = /^(\d+(?:[.,]\d+)?)\s*(mhz|khz)?$/.exec(text);
     if (frequency) {
         const value = Number(frequency[1].replace(',', '.'));
-        const khz = value * (frequency[2] === 'mhz' || (!frequency[2] && value >= 30 && value <= 200) ? 1000 : 1);
+        const khz = value * (frequency[2] === 'mhz' || (!frequency[2] && value >= 30 && value <= (row.dab ? 240 : 200)) ? 1000 : 1);
         return Math.abs(row.khz - khz) < 0.6;
     }
-    return `${row.station} ${row.country} ${row.language} ${row.target}`.toLocaleLowerCase().includes(text);
+    return `${row.station} ${row.country} ${row.language} ${row.target} ${row.channel || ''} ${row.format || ''}`.toLocaleLowerCase().includes(text);
 }
 
 function scheduledDay(days, utcDay) {

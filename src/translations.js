@@ -1,5 +1,13 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Kanal", "Canal", "Canale"],
+    ["DAB und DAB+", "DAB et DAB+", "DAB e DAB+"],
+    ["LIVE · DAB / DAB+", "DIRECT · DAB / DAB+", "DIRETTA · DAB / DAB+"],
+    ["Programme des empfangenen Senderpakets", "Programmes de l’ensemble reçu", "Programmi del multiplex ricevuto"],
+    ["{0} DAB-Programme", "{0} programmes DAB", "{0} programmi DAB"],
+    ["Warte auf DAB-Senderpaket …", "En attente d’un ensemble DAB …", "In attesa del multiplex DAB …"],
+    ["Kanal wählen und DAB-Empfang starten.", "Choisissez un canal et démarrez la réception DAB.", "Scegli un canale e avvia la ricezione DAB."],
+
     ["DAB-Kanal", "Canal DAB", "Canale DAB"],
     ["DAB-Programme", "Programmes DAB", "Programmi DAB"],
     ["Betriebsart DAB/DAB+ wählen.", "Sélectionnez le mode DAB/DAB+.", "Seleziona la modalità DAB/DAB+."],
