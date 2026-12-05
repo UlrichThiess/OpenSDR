@@ -3,8 +3,8 @@ import { readLocal, writeLocal } from './preferences.js';
 const key = 'websdr-layout-v3';
 const zoneNames = { top: 'Oben · volle Breite', left: 'Links · Spalte 1', main: 'Mitte · Spalten 2–4', side: 'Rechts · Spalte 5', bottom: 'Unten · volle Breite' };
 const initial = { top: [], left: ['settings', 'mode', 'bands', 'receiver', 'presets'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null };
-const definitions = { settings: ['.settings-card', 'Abstimmung'], mode: ['.mode-card', 'Betriebsart'], receiver: ['.controls-card', 'Empfänger'], presets: ['.presets-card', 'Gespeicherte Frequenzen'], bands: ['.bands-card', 'Bandwahl'], spectrum: ['.spectrum-card', 'Spektrum'], waterfall: ['.waterfall-card', 'Wasserfall'], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', 'Senderliste'] };
-const fixedPanels = new Set(['settings', 'mode', 'receiver']);
+const definitions = { settings: ['.settings-card', 'Abstimmung'], mode: ['.mode-card', 'Betriebsart'], receiver: ['.controls-card', 'Empfänger'], presets: ['.presets-card', 'Favoriten'], bands: ['.bands-card', 'Bandwahl'], spectrum: ['.spectrum-card', 'Spektrum'], waterfall: ['.waterfall-card', 'Wasserfall'], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', 'Senderliste'] };
+const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets']);
 export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 300, waterfall: 240, rds: 120, stations: 180 })[id] ?? 100;
 
 // Alte/defekte Speicherwerte duerfen Fenster weder verlieren noch duplizieren.
@@ -289,6 +289,7 @@ export function initLayout() {
         toggle.setAttribute('aria-controls', `panel-content-${id}`);
         toggle.addEventListener('click', () => { setCollapsed(id, !collapsed[id]); save(); });
         bar.prepend(toggle);
+        if (id === 'presets') bar.append(document.getElementById('save-preset'));
         // Tastaturalternative ohne zusaetzliche Positionsanzeigen im Fenstertitel.
         grip.addEventListener('keydown', (event) => {
             if (!event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;

@@ -250,8 +250,8 @@ function matchFrequency() {
         $('frequency-match').textContent = `Ausgewählt: ${row.station}${row.fm ? ` · ${row.city} (UKW-Beobachtung)` : ' · EiBi'}`;
         return;
     }
-    const entries = state.stations.filter((row) => Math.abs(row.khz - khz) < 0.6 && (row.fm || isOnAir(row, selectedDate())));
-    $('frequency-match').textContent = entries.length ? `${entries[0].fm ? 'UKW-Kandidaten' : 'EiBi'}: ${entries.slice(0, 2).map((row) => `${row.station}${row.fm ? ` (${row.city})` : ''}`).join(' · ')}${entries.length > 2 ? ` (+${entries.length - 2})` : ''}` : '';
+    const entries = state.stations.filter((row) => !row.fm && Math.abs(row.khz - khz) < 0.6 && isOnAir(row, selectedDate()));
+    $('frequency-match').textContent = entries.length ? `EiBi: ${entries.slice(0, 2).map((row) => row.station).join(' · ')}${entries.length > 2 ? ` (+${entries.length - 2})` : ''}` : '';
 }
 
 function stationElement(row) {
@@ -572,6 +572,46 @@ function setContrast(value) {
     state.contrast = contrast; updateScopeControls(); persistPreferences();
 }
 
+function wireFrequencyEditor() {
+    const digits = $('frequency-digits'), editor = $('frequency-editor'), input = $('frequency');
+    let editing = false;
+    const open = () => {
+        if (editing) return;
+        editing = true;
+        input.value = formatMHz(state.hz);
+        input.removeAttribute('aria-invalid');
+        digits.hidden = true; editor.hidden = false;
+        input.focus(); input.select();
+    };
+    const finish = (commit, focusDigits) => {
+        if (!editing) return;
+        const hz = Number(input.value.trim().replace(',', '.')) * 1e6;
+        if (commit && (!Number.isFinite(hz) || hz < 100000 || hz > 1766000000)) {
+            input.setAttribute('aria-invalid', 'true');
+            showMessage('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.', true);
+            if (focusDigits) input.focus();
+            return;
+        }
+        const wasInvalid = input.hasAttribute('aria-invalid');
+        editing = false; // Vor dem Ausblenden: blur darf nicht nochmals abstimmen.
+        editor.hidden = true; digits.hidden = false;
+        input.removeAttribute('aria-invalid');
+        if (commit) tune(hz); else input.value = formatMHz(state.hz);
+        if (wasInvalid) showMessage('');
+        if (focusDigits) digits.querySelector('.selected')?.focus();
+    };
+    digits.addEventListener('contextmenu', (event) => { event.preventDefault(); open(); });
+    digits.addEventListener('keydown', (event) => {
+        if (event.key === 'F2') { event.preventDefault(); open(); }
+    });
+    input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === 'Escape') {
+            event.preventDefault(); finish(event.key === 'Enter', true);
+        }
+    });
+    input.addEventListener('blur', () => finish(true, false));
+}
+
 function wireControls() {
     renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; persistPreferences(); }, state.step);
     $('connect').addEventListener('click', toggleReceiver);
@@ -585,19 +625,7 @@ function wireControls() {
         }
         status('Nicht verbunden');
     });
-    $('frequency').addEventListener('change', () => tune(Number($('frequency').value.replace(',', '.')) * 1e6));
-    $('frequency').addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') { tune(Number($('frequency').value.replace(',', '.')) * 1e6); $('frequency').blur(); }
-        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-            event.preventDefault();
-            tune(state.hz + (event.key === 'ArrowUp' ? 1 : -1) * stepSize());
-        }
-    });
-    $('frequency').addEventListener('wheel', (event) => {
-        if (document.activeElement !== $('frequency')) return;
-        event.preventDefault();
-        tune(state.hz + (event.deltaY < 0 ? 1 : -1) * stepSize());
-    }, { passive: false });
+    wireFrequencyEditor();
     document.querySelectorAll('.mode').forEach((button) => button.addEventListener('click', () => changeMode(button.dataset.mode)));
     $('agc').addEventListener('change', async () => {
         $('gain').disabled = $('agc').checked;
@@ -616,14 +644,28 @@ function wireControls() {
         catch (e) { showMessage(e.message, true); }
     });
     $('ppm').addEventListener('change', async () => { try { await radio.setFrequencyCorrection(Number($('ppm').value) || 0); } catch (e) { showMessage(e.message, true); } });
+    const favoriteDialog = $('favorite-dialog');
+    let favoriteDraft = null;
     $('save-preset').addEventListener('click', () => {
-        const name = window.prompt('Name für diese Frequenz:');
-        if (!name?.trim()) return;
-        state.custom.push({ name: name.trim().slice(0, 32), hz: state.hz, mode: state.mode });
+        favoriteDraft = { hz: state.hz, mode: state.mode };
+        $('favorite-frequency').textContent = `${formatMHz(state.hz)} MHz · ${state.mode === 'WBFM' ? 'WFM' : state.mode === 'NBFM' ? 'NFM' : state.mode}`;
+        $('favorite-name').value = '';
+        $('favorite-name').setCustomValidity('');
+        favoriteDialog.showModal();
+    });
+    $('favorite-name').addEventListener('input', () => $('favorite-name').setCustomValidity(''));
+    favoriteDialog.querySelector('form').addEventListener('submit', (event) => {
+        if (event.submitter?.value !== 'save' || !favoriteDraft) return;
+        const name = $('favorite-name').value.trim();
+        if (!name) {
+            event.preventDefault(); $('favorite-name').setCustomValidity('Bitte einen Namen eingeben.'); $('favorite-name').reportValidity(); return;
+        }
+        state.custom.push({ name: name.slice(0, 32), ...favoriteDraft });
         state.custom = state.custom.slice(-30);
         writeLocal('websdr-presets', state.custom);
         renderPresets();
     });
+    favoriteDialog.addEventListener('close', () => { favoriteDraft = null; });
     $('station-search').addEventListener('input', renderStations);
     $('station-band').addEventListener('change', renderStations);
     $('station-now').addEventListener('change', renderStations);
@@ -707,7 +749,7 @@ function persistPreferences() {
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
     const snapshot = normalizePreferences({ hz: state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, scope: { levelOffset: state.levelOffset, snrMax: state.snrMax },
-        details: { direct: document.querySelector('.direct-frequency').open, filters: document.querySelector('.station-filter-details').open }
+        details: { filters: document.querySelector('.station-filter-details').open }
     });
     if (!writeLocal(preferencesKey, snapshot)) showMessage('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.', true);
 }
@@ -725,7 +767,7 @@ function restorePreferences() {
     $('volume-output').textContent = `${$('volume').value} %`;
     demodulator.setVolume(Number($('volume').value) / 100);
     updateScopeControls();
-    for (const [name, selector] of Object.entries({ direct: '.direct-frequency', filters: '.station-filter-details' })) document.querySelector(selector).open = preferences.details[name];
+    document.querySelector('.station-filter-details').open = preferences.details.filters;
     // Nur Parameter vorladen. USB und Audio starten weiterhin aus einem Klick.
     $('connect').disabled = true;
     const direct = $('direct-sampling').value;
@@ -748,7 +790,7 @@ restorePreferences();
 wireControls();
 preferencesReady = true;
 for (const event of ['input', 'change']) document.addEventListener(event, persistPreferences);
-for (const selector of ['.direct-frequency', '.station-filter-details']) document.querySelector(selector).addEventListener('toggle', persistPreferences);
+document.querySelector('.station-filter-details').addEventListener('toggle', persistPreferences);
 window.addEventListener('pagehide', persistPreferences);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistPreferences(); });
 $('waterfall-gradient').style.background = waterfallGradient;

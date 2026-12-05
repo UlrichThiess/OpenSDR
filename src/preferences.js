@@ -41,7 +41,7 @@ export function normalizePreferences(value, now = new Date()) {
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         followNow, controls,
         scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), snrMax: range(scope.snrMax, 10, 120, 60) },
-        details: { direct: bool(details.direct, false), presets: bool(details.presets, false), filters: bool(details.filters, false) }
+        details: { filters: bool(details.filters, false) }
     };
 }
 

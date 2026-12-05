@@ -68,7 +68,8 @@ test('Eingeklappte Bedienfenster und variable Fensterhoehen bleiben gespeichert'
     const config = normalizeLayout({ left: ['stations'], heights: { settings: 220, mode: 140, receiver: 330, presets: 180, spectrum: 350, waterfall: 280, rds: 160, stations: 500 }, collapsed: { settings: true, mode: true, receiver: 'false', stations: true } });
     const restored = normalizeLayout(JSON.parse(JSON.stringify(config)));
     assert.deepEqual(restored.heights, config.heights);
-    assert.equal(Object.keys(restored.heights).length, 5);
+    assert.equal(Object.keys(restored.heights).length, 4);
+    assert.equal(restored.heights.presets, undefined);
     assert.deepEqual(restored.collapsed, { settings: true, mode: true, stations: true });
     assert.equal(restored.heights.settings, undefined);
     assert.equal(restored.heights.mode, undefined);

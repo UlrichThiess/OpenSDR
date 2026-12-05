@@ -339,10 +339,6 @@ main { padding: 6px 0; min-width: 0; }
 .step-hint .freq-step { width: 26px; height: 25px; padding: 0; font-size: 18px; }
 #step-label { color: #69e5d6; font-weight: 500; }
 .digit-hint { font-size: 10px; color: #8caebe; }
-.direct-frequency { margin-top: 6px; color: #a3bccb; font-size: 10px; }
-.direct-frequency summary { cursor: pointer; width: fit-content; }
-.direct-frequency .frequency-field { display: flex; gap: 8px; align-items: center; margin-top: 5px; }
-.direct-frequency .frequency-field input { width: 180px; font-size: 20px; border: 1px solid #355363; border-radius: 4px; padding: 4px; }
 .frequency-match:empty { display: none; }
 @container (max-width: 600px) {
     .scope-card .visual-header { gap: 5px; }
@@ -475,7 +471,6 @@ main { padding: 6px 0; min-width: 0; }
 
 
 
-.dock-panel[data-panel=presets] { height: 160px; min-height: 100px; }
 .dock-panel[data-panel=rds] { height: 145px; min-height: 120px; }
 .dock-panel[data-panel=stations] { height: 360px; min-height: 180px !important; }
 .dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 350px; min-height: 300px; }
@@ -556,3 +551,24 @@ main { padding: 6px 0; min-width: 0; }
 .band-row span { color: #a0b7c8; font: 10px ui-monospace, monospace; }
 .band-row small { color: #8fa9bb; font-size: 10px; }
 .band-row[aria-disabled=true] { opacity: .6; }
+
+/* Favoriten wachsen mit dem Inhalt; Speichern sitzt in der Kopfzeile. */
+.panel-bar .panel-action { flex: 0 0 30px; width: 30px; height: 30px; padding: 0; margin-left: auto; font-size: 24px; line-height: 1; background: transparent; border-color: transparent; color: #69e9d8; }
+.panel-bar .panel-action:hover { background: #243f4c; }
+.frequency-digits[hidden], .frequency-editor[hidden] { display: none; }
+.frequency-editor { display: flex; align-items: center; gap: 8px; height: 48px; min-width: 0; }
+.frequency-editor input { flex: 1 1 auto; min-width: 0; width: 100%; font: 600 23px ui-monospace, monospace; color: #e4f3f6; background: #0c1724; border: 1px solid #69e9d8; border-radius: 4px; padding: 6px; }
+.frequency-editor input[aria-invalid=true] { border-color: #ff8585; }
+.frequency-editor > span { flex: 0 0 auto; color: #a3bccb; }
+#band-group, #band-group option { font-size: 14px; }
+
+.favorite-dialog { width: min(360px, calc(100vw - 32px)); padding: 22px; color: #d7e8f1; background: #172231; border: 1px solid #426377; border-radius: 10px; box-shadow: 0 16px 60px #0009; }
+.favorite-dialog::backdrop { background: #030a13b8; }
+.favorite-dialog form { display: flex; flex-direction: column; gap: 12px; }
+.favorite-dialog h2 { font-size: 18px; margin: 0; }
+.favorite-dialog p { margin: 0; color: #69e9d8; font: 13px ui-monospace, monospace; }
+.favorite-dialog label { font-size: 13px; }
+.favorite-dialog input { width: 100%; min-width: 0; font-size: 14px; }
+.favorite-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+.favorite-actions .button-primary { order: 1; }
