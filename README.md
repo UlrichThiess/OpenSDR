@@ -53,6 +53,10 @@ RDS verwendet eine Kanalfilterung vor der Abtastratenreduktion und eine gefilter
 
 Die Speicherung gilt für dasselbe Browserprofil und dieselbe Adresse. Für einen zuverlässigen lokalen Betrieb mit gespeicherten Einstellungen `zsh Start.command` verwenden und stets `http://127.0.0.1:4173/` öffnen. Beim direkten Datei-Aufruf ist das Speicherverhalten browserabhängig. Details: [Lokale Einstellungen](INSTALLATION.md#lokale-einstellungen).
 
+## Einstellungen sichern und laden
+
+**Einstellungen** in der Kopfzeile öffnet **Sichern… / Laden…**. Die JSON-Datei enthält Empfangsparameter, Filter, vollständiges Fensterlayout und Favoriten. Sie kann auch auf einem anderen Rechner geladen werden. Beim Laden werden nur enthaltene Parameter übernommen; fehlende und unbekannte Angaben bleiben unverändert. Teildateien sind möglich. Nach Änderungen wird die Seite neu geladen; der Empfang startet anschließend per Klick. Die Browsersprache bleibt unabhängig davon. [Details](INSTALLATION.md#einstellungen-als-datei-sichern-und-laden).
+
 ## Sprache und Empfänger
 
 Die Oberfläche verwendet die erste unterstützte Sprache der Browser-Sprachliste: **Deutsch oder Englisch**, sonst Englisch. Nach einer Änderung der Browsersprache die Seite neu laden. Die Sprache verändert weder die gewählte ITU-Region noch das Land. Standard bleibt Deutschland / Region 1.

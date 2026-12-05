@@ -9,6 +9,18 @@ export function browserLanguage(languages = []) {
 export const language = browserLanguage(typeof window === 'undefined' ? ['de'] : navigator.languages?.length ? navigator.languages : [navigator.language]);
 export const locale = language === 'de' ? 'de-DE' : 'en-GB';
 export const english = {
+    'Einstellungen': 'Settings', 'Sichern…': 'Save…', 'Laden…': 'Load…',
+    'Einstellungsdatei laden': 'Load settings file',
+    'Die Sicherungsdatei ist zu groß (maximal 1 MB).': 'The backup file is too large (maximum 1 MB).',
+    'Die Datei enthält kein gültiges JSON.': 'The file does not contain valid JSON.',
+    'Diese Datei ist keine WebSDR-Einstellungssicherung.': 'This file is not a WebSDR settings backup.',
+    'Diese Version der Sicherungsdatei wird nicht unterstützt.': 'This backup file version is not supported.',
+    'Die Sicherungsdatei enthält ungültige Parameter.': 'The backup file contains invalid parameters.',
+    'Keine Änderungen: Fehlende oder unbekannte Parameter bleiben unverändert.': 'No changes: missing or unknown parameters are left unchanged.',
+    'Die Einstellungen konnten nicht lokal gespeichert werden. Laden wurde abgebrochen.': 'Settings could not be saved locally. Loading was cancelled.',
+    'Die Sicherung wurde zum Herunterladen bereitgestellt.': 'The backup is ready to download.',
+    'Die Einstellungen konnten nicht als Datei gesichert werden.': 'Settings could not be saved to a file.',
+    'Die Sicherungsdatei konnte nicht gelesen werden.': 'The backup file could not be read.',
     ' · Teil {0}': ' · Segment {0}', 'Landesabhängige Teilbereiche': 'Country-specific subranges', 'Kanalmitten 1–40 · auch AM/SSB': 'Channel centres 1–40 · also AM/SSB',
     '1,25 m · Daten': '1.25 m · Data', '1,25 m': '1.25 m', '60 m · USB-Kanal': '60 m · USB channel', '1,2 cm': '1.2 cm', '2,5 mm': '2.5 mm', '1,2 mm': '1.2 mm',
     '8 m · BOS': '8 m · Emergency services', '4 m · BOS': '4 m · Emergency services', '70 cm · BOS': '70 cm · Emergency services',

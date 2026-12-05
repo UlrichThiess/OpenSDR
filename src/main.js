@@ -10,6 +10,7 @@ import { RdsDecoder } from './rds.js';
 import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites } from './favorites.js';
 import { initLayout } from './layout.js';
+import { initSettingsMenu, storeBackup } from './settings-backup.js';
 import { WheelZoom, contrastFromDrag, levelOffsetFromDrag } from './gestures.js';
 import { ScopeLevels, WaterfallClock, waterfallShift, waterfallPalette, waterfallGradient, frequencyTicks, scopeBinIndex } from './scope.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
@@ -767,8 +768,7 @@ function wireControls() {
     });
 }
 
-function persistPreferences() {
-    if (!preferencesReady) return;
+function currentPreferences() {
     const controls = {};
     for (const [id, defaultValue] of Object.entries(controlDefaults)) {
         if (id === 'zoom') { controls.zoom = Math.log2(state.zoom); continue; }
@@ -776,10 +776,13 @@ function persistPreferences() {
         const field = $(id);
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
-    const snapshot = normalizePreferences({ hz: state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, scope: { levelOffset: state.levelOffset },
+    return normalizePreferences({ hz: state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, scope: { levelOffset: state.levelOffset },
         details: { filters: document.querySelector('.station-filter-details').open }
     });
-    if (!writeLocal(preferencesKey, snapshot)) showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true);
+}
+function persistPreferences() {
+    if (!preferencesReady) return;
+    if (!writeLocal(preferencesKey, currentPreferences())) showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true);
 }
 
 function restorePreferences() {
@@ -820,7 +823,18 @@ function loop(time) {
 translateDocument();
 const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
 $('band-country').append(...Object.keys(countries).sort((a, b) => countryNames.of(a).localeCompare(countryNames.of(b), locale)).map((code) => new Option(countryNames.of(code), code)));
-initLayout();
+const layout = initLayout();
+initSettingsMenu({
+    snapshot: () => ({ preferences: currentPreferences(), layout: layout.snapshot(), favorites: state.custom }),
+    restore: (backup) => {
+        // Alte pagehide-Handler duerfen die importierten Werte nicht ueberschreiben.
+        preferencesReady = false;
+        layout.setSavingEnabled(false);
+        try { storeBackup(backup); window.location.reload(); }
+        catch (error) { preferencesReady = true; layout.setSavingEnabled(true); throw error; }
+    },
+    report: showMessage
+});
 restorePreferences();
 wireControls();
 preferencesReady = true;

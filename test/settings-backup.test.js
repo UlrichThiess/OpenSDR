@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createBackup, parseBackup, storeBackup, maxBackupBytes } from '../src/settings-backup.js';
+import { normalizePreferences, preferencesKey } from '../src/preferences.js';
+import { normalizeLayout, layoutKey } from '../src/layout.js';
+
+const now = new Date('2026-12-05T13:00:00Z');
+const example = () => createBackup({
+    preferences: normalizePreferences({ hz: 7105000, mode: 'LSB', step: 100, followNow: false,
+        controls: { 'station-date': '2026-12-04', 'station-time': '20:15', 'band-country': 'CH', 'waterfall-speed': 'slow', 'cw-tone': 800, volume: 21, 'bias-tee': true } }, now),
+    layout: normalizeLayout({ top: ['rds'], left: ['stations'], main: ['spectrum', 'waterfall'], side: ['settings', 'presets', 'mode', 'bands', 'receiver'], bottom: [], leftWidth: 225, width: 290, heights: { waterfall: 420 }, collapsed: { receiver: true } }),
+    favorites: [{ name: 'Freiburg', hz: 99500000, mode: 'WBFM' }, { name: '40 m', hz: 7105000, mode: 'LSB' }]
+}, now);
+
+test('Sicherung enthaelt Empfang, Filter, Layout, Breiten, Hoehen und geordnete Favoriten', () => {
+    const saved = example();
+    const loaded = parseBackup('\uFEFF' + JSON.stringify(saved), example(), now);
+    assert.deepEqual(loaded, saved);
+    assert.equal(loaded.preferences.hz, 7105000);
+    assert.equal(loaded.preferences.controls['station-time'], '20:15');
+    assert.equal(loaded.preferences.controls['bias-tee'], true);
+    assert.equal(loaded.layout.leftWidth, 225);
+    assert.equal(loaded.layout.heights.waterfall, 420);
+    assert.deepEqual(loaded.layout.left, ['stations']);
+    assert.equal(loaded.favorites[1].name, '40 m');
+    assert.equal(loaded.preferences.playing, undefined);
+});
+
+test('Fremde, defekte und neuere Dateien werden vor dem Import abgewiesen', () => {
+    for (const text of ['<html>bad</html>', 'null', '[]', JSON.stringify({ ...example(), version: 2 }),
+        JSON.stringify({ ...example(), preferences: { controls: [] } }), JSON.stringify({ ...example(), favorites: null }),
+        JSON.stringify({ ...example(), layout: { ...example().layout, main: 'spectrum' } })]) {
+        assert.throws(() => parseBackup(text, example(), now));
+    }
+    assert.throws(() => parseBackup(' '.repeat(maxBackupBytes + 1), example(), now), /zu groß/);
+});
+
+test('Importierte Werte bleiben innerhalb der vorhandenen Einstellgrenzen', () => {
+    const value = example(); value.preferences.controls.volume = 9999; value.layout.leftWidth = -30;
+    value.layout.main.push('unknown', 'stations'); value.favorites.push({ name: 'invalid', hz: -1 });
+    const safe = parseBackup(JSON.stringify(value), example(), now);
+    assert.equal(safe.preferences.controls.volume, 100); assert.equal(safe.layout.leftWidth, 160);
+    assert.ok(!safe.layout.main.includes('unknown')); assert.ok(!safe.layout.main.includes('stations'));
+    assert.equal(safe.favorites.length, 2);
+});
+
+test('Teildatei aendert nur angegebene Parameter; fehlende Untergruppen bleiben erhalten', () => {
+    const base = example();
+    const result = parseBackup('{"preferences":{"controls":{"volume":35}},"layout":{"heights":{"spectrum":510},"collapsed":{"bands":true}}}', base, now);
+    const expected = structuredClone(base);
+    expected.preferences.controls.volume = 35; expected.layout.heights.spectrum = 510; expected.layout.collapsed.bands = true;
+    assert.deepEqual(result, expected);
+    assert.deepEqual(parseBackup('{}', base, now), base);
+    assert.deepEqual(parseBackup('{"unknown":1,"preferences":{"controls":{"unknown":123}}}', base, now), base);
+    assert.deepEqual(parseBackup('{"favorites":[]}', base, now).favorites, []);
+});
+
+test('Teilweise Fensterpositionen verschieben nur benannte Fenster, auch aus frueheren Spalten', () => {
+    const base = example();
+    const result = parseBackup('{"layout":{"bottom":["stations"]}}', base, now);
+    assert.deepEqual(result.layout.bottom, ['stations']); assert.deepEqual(result.layout.left, []);
+    assert.deepEqual(result.layout.main, base.layout.main); assert.deepEqual(result.layout.side, base.layout.side);
+    assert.deepEqual(result.layout.top, base.layout.top); assert.equal(result.layout.width, 290);
+    assert.deepEqual(result.layout.heights, base.layout.heights);
+});
+
+test('Teilweise Regionswahl behaelt einen passenden nationalen Plan oder waehlt die neue Region', () => {
+    const base = example();
+    assert.equal(parseBackup('{"preferences":{"controls":{"itu-region":"1"}}}', base, now).preferences.controls['band-country'], 'CH');
+    const result = parseBackup('{"preferences":{"controls":{"itu-region":"2"}}}', base, now);
+    assert.equal(result.preferences.controls['itu-region'], '2'); assert.equal(result.preferences.controls['band-country'], 'region');
+});
+
+test('Import ersetzt nur WebSDR-Einstellungen und laesst fremde Speicherwerte bestehen', () => {
+    const data = new Map([['unrelated', 'keep'], [preferencesKey, 'old']]);
+    const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
+    const backup = example(); storeBackup(backup, storage);
+    assert.deepEqual(JSON.parse(data.get(preferencesKey)), backup.preferences);
+    assert.deepEqual(JSON.parse(data.get(layoutKey)), backup.layout);
+    assert.deepEqual(JSON.parse(data.get('websdr-presets')), backup.favorites);
+    assert.equal(data.get('unrelated'), 'keep');
+});
+
+test('Speicherfehler hinterlaesst keine teilweise geladene Sicherung', () => {
+    const data = new Map([[preferencesKey, 'old preferences'], [layoutKey, 'old layout']]);
+    const before = new Map(data); let writes = 0;
+    const storage = { getItem: key => data.get(key) ?? null, removeItem: key => data.delete(key), setItem: (key, value) => {
+        if (++writes === 2) throw new Error('QuotaExceeded'); data.set(key, value);
+    } };
+    assert.throws(() => storeBackup(example(), storage), /Laden wurde abgebrochen/);
+    assert.deepEqual(data, before);
+});

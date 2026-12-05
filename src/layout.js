@@ -1,7 +1,8 @@
 import { t, tr } from './i18n.js';
 import { readLocal, writeLocal } from './preferences.js';
 
-const key = 'websdr-layout-v3';
+export const layoutKey = 'websdr-layout-v3';
+const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
 const initial = { top: [], left: ['settings', 'presets', 'mode', 'bands', 'receiver'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true } };
 const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Spektrum')], waterfall: ['.waterfall-card', t('Wasserfall')], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', t('Senderliste')] };
@@ -69,6 +70,7 @@ function groupSettings() {
 }
 
 export function initLayout() {
+    let savingEnabled = true;
     groupSettings();
     const main = document.querySelector('main');
     const layout = document.createElement('div'); layout.className = 'dock-layout';
@@ -145,14 +147,17 @@ export function initLayout() {
         layout.style.setProperty('--rows-min-height', `${minimum}px`);
         applyWidths();
     }
-    function save() {
-        if (drag?.active) return;
+    function snapshot() {
         const config = { width, leftWidth, heights, collapsed };
         for (const [name, zone] of Object.entries(zones)) {
             config[name] = [...zone.querySelectorAll(':scope > .dock-panel')].map((panel) => panel.dataset.panel);
         }
+        return normalizeLayout(config);
+    }
+    function save() {
+        if (!savingEnabled || drag?.active) return;
         updateZones();
-        writeLocal(key, config);
+        writeLocal(key, snapshot());
     }
     function applyWidths() {
         const actual = columnWidths(layout.clientWidth, leftWidth, width);
@@ -412,4 +417,5 @@ export function initLayout() {
     });
     for (const panel of Object.values(panels)) sizeObserver.observe(panel);
     window.addEventListener('pagehide', save);
+    return { snapshot, setSavingEnabled: (enabled) => { savingEnabled = enabled; } };
 }

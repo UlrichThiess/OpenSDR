@@ -14,7 +14,14 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="./index.html" aria-label="WebSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>web<span class="brand-accent">sdr</span></span></a>
-      <div class="topbar-right"><span class="hardware-label">RTL-SDR · lokal im Browser</span><label class="source-select"><span class="sr-only">Signalquelle</span><select id="source" aria-label="Signalquelle"><option value="usb">USB-Stick</option><option value="demo">Testsignal (ohne Stick)</option></select></label><div class="clock-stack" aria-label="Uhrzeiten"><time id="utc-clock">00:00:00 UTC</time><time id="local-clock">00:00:00 Lokal</time></div><span class="status-pill" id="status-pill"><span class="status-led"></span><span id="status-label">Nicht verbunden</span></span><button class="button button-primary" id="connect" type="button"><span class="button-icon">▶</span><span id="connect-label">Empfang starten</span></button></div>
+      <div class="topbar-right"><div class="settings-dropdown">
+        <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
+        <div id="settings-menu" class="settings-menu" role="menu" aria-labelledby="settings-button" hidden>
+          <button id="settings-save" type="button" role="menuitem" tabindex="-1">Sichern…</button>
+          <button id="settings-load" type="button" role="menuitem" tabindex="-1">Laden…</button>
+        </div>
+        <input id="settings-file" type="file" accept=".json,application/json" aria-label="Einstellungsdatei laden" hidden />
+      </div><span class="hardware-label">RTL-SDR · lokal im Browser</span><label class="source-select"><span class="sr-only">Signalquelle</span><select id="source" aria-label="Signalquelle"><option value="usb">USB-Stick</option><option value="demo">Testsignal (ohne Stick)</option></select></label><div class="clock-stack" aria-label="Uhrzeiten"><time id="utc-clock">00:00:00 UTC</time><time id="local-clock">00:00:00 Lokal</time></div><span class="status-pill" id="status-pill"><span class="status-led"></span><span id="status-label">Nicht verbunden</span></span><button class="button button-primary" id="connect" type="button"><span class="button-icon">▶</span><span id="connect-label">Empfang starten</span></button></div>
     </header>
 
     <main>

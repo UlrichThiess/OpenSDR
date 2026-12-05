@@ -1,0 +1,126 @@
+import { t } from './i18n.js';
+import { normalizePreferences, preferencesKey } from './preferences.js';
+import { normalizeLayout, layoutKey } from './layout.js';
+import { normalizeFavorites } from './favorites.js';
+import { countries } from './band-plans.js';
+
+export const maxBackupBytes = 1024 * 1024;
+const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const zones = ['top', 'left', 'main', 'side', 'bottom'];
+
+export function createBackup({ preferences, layout, favorites }, now = new Date()) {
+    return { format: 'websdr-settings', version: 1, savedAt: now.toISOString(),
+        preferences: normalizePreferences(preferences, now), layout: normalizeLayout(layout), favorites: normalizeFavorites(favorites) };
+}
+
+export function parseBackup(text, current, now = new Date()) {
+    if (text.length > maxBackupBytes) throw new Error(t('Die Sicherungsdatei ist zu groß (maximal 1 MB).'));
+    let value;
+    try { value = JSON.parse(text.replace(/^\uFEFF/, '')); }
+    catch { throw new Error(t('Die Datei enthält kein gültiges JSON.')); }
+    if (!record(value) || (Object.hasOwn(value, 'format') && value.format !== 'websdr-settings')) throw new Error(t('Diese Datei ist keine WebSDR-Einstellungssicherung.'));
+    if (Object.hasOwn(value, 'version') && value.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));
+    const has = (object, key) => Object.hasOwn(object, key);
+    const validObject = (object, key) => !has(object, key) || record(object[key]);
+    if (!validObject(value, 'preferences') || !validObject(value, 'layout') || (has(value, 'favorites') && !Array.isArray(value.favorites))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
+    const preferences = value.preferences ?? {}, layout = value.layout ?? {};
+    if (!['controls', 'scope', 'details'].every(key => validObject(preferences, key))
+        || !['heights', 'collapsed'].every(key => validObject(layout, key))
+        || !zones.every(zone => !has(layout, zone) || (Array.isArray(layout[zone]) && layout[zone].every(id => typeof id === 'string')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
+    if (has(preferences, 'version') && preferences.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));
+    const base = createBackup(current, now);
+    const mergedPreferences = { ...base.preferences, ...preferences };
+    for (const key of ['controls', 'scope', 'details']) mergedPreferences[key] = { ...base.preferences[key], ...preferences[key] };
+    const controls = preferences.controls ?? {};
+    if (has(controls, 'itu-region') && !has(controls, 'band-country') && countries[mergedPreferences.controls['band-country']] !== controls['itu-region']) mergedPreferences.controls['band-country'] = 'region';
+    const mergedLayout = { ...base.layout, ...layout, heights: { ...base.layout.heights, ...layout.heights }, collapsed: { ...base.layout.collapsed, ...layout.collapsed } };
+    // Nur aufgefuehrte Fenster umsetzen; fehlende Fenster behalten ihre Spalte/Reihenfolge.
+    const moved = new Set(zones.flatMap(zone => layout[zone] ?? []));
+    for (const zone of zones) mergedLayout[zone] = [...(layout[zone] ?? []), ...base.layout[zone].filter(id => !moved.has(id))];
+    return createBackup({ preferences: mergedPreferences, layout: mergedLayout, favorites: has(value, 'favorites') ? value.favorites : base.favorites }, now);
+}
+
+export function storeBackup(backup, storage = globalThis.localStorage) {
+    const entries = [[preferencesKey, backup.preferences], [layoutKey, backup.layout], ['websdr-presets', backup.favorites]];
+    let previous;
+    try {
+        previous = entries.map(([key]) => [key, storage.getItem(key)]);
+        for (const [key, value] of entries) storage.setItem(key, JSON.stringify(value));
+    } catch {
+        // Bei Speicherfehlern keine teilweise uebernommene Sicherung hinterlassen.
+        for (const [key, value] of previous || []) {
+            try { if (value === null) storage.removeItem(key); else storage.setItem(key, value); } catch { /* Speicher kann komplett gesperrt sein. */ }
+        }
+        throw new Error(t('Die Einstellungen konnten nicht lokal gespeichert werden. Laden wurde abgebrochen.'));
+    }
+}
+
+export function initSettingsMenu({ snapshot, restore, report }) {
+    const button = document.getElementById('settings-button');
+    const menu = document.getElementById('settings-menu');
+    const wrapper = button.parentElement;
+    const input = document.getElementById('settings-file');
+    const items = [...menu.querySelectorAll('[role=menuitem]')];
+    let loading = false;
+    const close = (focus = false) => {
+        menu.hidden = true; button.setAttribute('aria-expanded', 'false');
+        if (focus) button.focus();
+    };
+    const open = (index = 0) => {
+        menu.hidden = false; button.setAttribute('aria-expanded', 'true'); items[index].focus();
+    };
+    button.addEventListener('click', () => { if (menu.hidden) open(); else close(true); });
+    button.addEventListener('keydown', (event) => {
+        if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+        event.preventDefault(); open(event.key === 'ArrowUp' ? items.length - 1 : 0);
+    });
+    wrapper.addEventListener('keydown', (event) => {
+        if (menu.hidden) return;
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
+        else if (event.key === 'Tab') close();
+        else if (event.target !== button && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+            event.preventDefault();
+            const index = items.indexOf(document.activeElement);
+            const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+            items[next].focus();
+        }
+    });
+    document.addEventListener('pointerdown', (event) => { if (!wrapper.contains(event.target)) close(); });
+    wrapper.addEventListener('focusout', (event) => { if (!wrapper.contains(event.relatedTarget)) close(); });
+    window.addEventListener('blur', () => close());
+
+    document.getElementById('settings-save').addEventListener('click', () => {
+        close(true);
+        try {
+            const backup = createBackup(snapshot());
+            const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2) + '\n'], { type: 'application/json' }));
+            const link = document.createElement('a');
+            link.href = url; link.download = `websdr-settings-${backup.savedAt.replace(/[:.]/g, '-')}.json`;
+            document.body.append(link); link.click(); link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            report(t('Die Sicherung wurde zum Herunterladen bereitgestellt.'));
+        } catch { report(t('Die Einstellungen konnten nicht als Datei gesichert werden.'), true); }
+    });
+    document.getElementById('settings-load').addEventListener('click', () => {
+        close(true);
+        if (loading) return;
+        input.value = ''; input.click();
+    });
+    input.addEventListener('change', async () => {
+        const file = input.files?.[0];
+        if (!file || loading) return;
+        loading = true; button.disabled = true;
+        try {
+            if (file.size > maxBackupBytes) throw new Error(t('Die Sicherungsdatei ist zu groß (maximal 1 MB).'));
+            const text = await file.text();
+            const current = createBackup(snapshot());
+            const backup = parseBackup(text, current);
+            if (['preferences', 'layout', 'favorites'].every(key => JSON.stringify(backup[key]) === JSON.stringify(current[key]))) {
+                report(t('Keine Änderungen: Fehlende oder unbekannte Parameter bleiben unverändert.'));
+                return;
+            }
+            await restore(backup);
+        } catch (error) { report(error.message || t('Die Sicherungsdatei konnte nicht gelesen werden.'), true); }
+        finally { loading = false; button.disabled = false; input.value = ''; }
+    });
+}

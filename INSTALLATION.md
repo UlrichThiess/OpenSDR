@@ -70,6 +70,27 @@ Die Bibliotheken bleiben unverändert und werden lokal mitgeliefert. Nicht zur a
 
 Einen UKW-Sender genau abstimmen, **WFM** wählen und **Kurzwelle / Direct Sampling** auf **Aus** stellen. Die RDS-Diagnose zählt verarbeitete IQ-Sekunden und gültige Gruppen. Steigen nur die Sekunden, empfängt der Decoder Daten, findet aber noch kein fehlerfreies RDS. Antenne, Abstimmung und HF-Verstärkung prüfen; nicht jeder Sender überträgt RDS. Bei unterbrochenem RDS wird das Alter der letzten gültigen Gruppe angezeigt. Zum Prüfen ohne Stick **Testsignal** auf 99,5 MHz verwenden: Es muss **TESTFM / 1234** erscheinen.
 
+## Einstellungen als Datei sichern und laden
+
+In der Kopfzeile **Einstellungen** öffnen:
+
+- **Sichern…** lädt eine JSON-Datei mit den aktuellen Empfangsparametern, Frequenz, Band-/Senderfiltern, Fensterpositionen, Spaltenbreiten, Fensterhöhen, eingeklappten Bereichen und Favoriten herunter. Der Dateiname enthält den Sicherungszeitpunkt in UTC. Je nach Browsereinstellung erscheint ein Speicherdialog oder die Datei landet im Downloadordner.
+- **Laden…** öffnet die Dateiauswahl. Nur die in der JSON-Datei enthaltenen Parameter werden übernommen; fehlende oder unbekannte Parameter ändern nichts. Bei Änderungen wird die Seite neu geladen. Den Empfang danach wieder mit **Empfang starten** aktivieren. Ungültiges JSON, falsche Datentypen und nicht unterstützte Formatversionen werden vor der Übernahme abgewiesen.
+
+Auch Teildateien sind möglich, zum Beispiel nur die Lautstärke:
+
+```json
+{
+  "preferences": {
+    "controls": { "volume": 35 }
+  }
+}
+```
+
+Fehlende Angaben zu Frequenz, Filtern, Fenstergrößen usw. bleiben erhalten. Bei Fensterpositionen werden nur aufgeführte Fenster umgesetzt. Eine vorhandene `favorites`-Liste ersetzt die Favoriten vollständig (`[]` leert sie); fehlt `favorites`, bleibt die Liste erhalten. Enthält die Datei keine wirksame Änderung, läuft die Anwendung ohne Neuladen weiter. Land und ITU-Region werden wie in der Oberfläche aufeinander abgestimmt.
+
+Die Datei lässt sich in einem anderen Browser oder auf einem anderen Rechner laden. Sie enthält keine USB-Berechtigungen, Live-RDS-Daten oder Wasserfallhistorie. Die Sprache folgt weiterhin dem jeweiligen Browser. Sichern und Laden arbeiten lokal ohne Übertragung an einen Server. Die automatische lokale Speicherung bleibt zusätzlich aktiv.
+
 ## Lokale Einstellungen
 
 Änderungen werden sofort im Browser gespeichert; ein Speichern-Knopf ist nicht nötig. Beim erneuten Öffnen werden wiederhergestellt:
