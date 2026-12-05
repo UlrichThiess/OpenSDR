@@ -9,7 +9,7 @@
 Die Programmliste kommt aus dem tatsächlich empfangenen Ensemble, nicht aus einer
 Internetdatenbank. Bei aktiver Betriebsart DAB zeigt auch die Senderliste die Programme dieses Kanals; Suche nach Name, Kanal oder Frequenz ist möglich. Senderpaket, Programme, Bitrate, Radiotext und Decoderstatus
 werden angezeigt. Die letzte Betriebsart, Frequenz und Programm-ID werden lokal
-und in der JSON-Sicherung gespeichert. Ein DAB-Favorit merkt sich auch das ausgewählte Programm. Alle Fenster bleiben frei andockbar. Im Standard liegt DAB direkt unter Betriebsart und RDS direkt darunter. Ein vorhandenes Layout bleibt erhalten; **Einstellungen → Layout zurücksetzen** stellt den neuen Standard her.
+und in der JSON-Sicherung gespeichert. Ein DAB-Favorit merkt sich auch das ausgewählte Programm. Alle Fenster bleiben frei andockbar. Im Standard liegt DAB direkt unter Betriebsart und RDS direkt darunter; beide Fenster sind zunächst eingeklappt. Ein vorhandenes Layout bleibt erhalten; **Einstellungen → Layout zurücksetzen** stellt den neuen Standard her.
 
 **Ohne Stick testen:** Quelle **Testsignal** wählen, danach Betriebsart **DAB**.
 Kanal **5C / 178,352 MHz** enthält das künstliche Ensemble **OFFgrid DAB** mit
@@ -32,7 +32,7 @@ Falls der Browser WebUSB bei Datei-Aufrufen sperrt, `zsh Start.command` auf dem 
 
 ## Kanäle suchen
 
-**Suchen** rechts neben der Kanalauswahl startet den Empfang bei Bedarf und prüft alle 41 Band-III-Kanäle. Während der Suche ist der Ton stumm. Pro Kanal werden drei Sekunden geprüft, bei erkannter Synchronisation bis zu sieben Sekunden. Nur ein mit gültigen FIC-Prüfsummen erkanntes Senderpaket wird übernommen; ein bloßer Pegelausschlag genügt nicht.
+**Suchen** rechts neben der Kanalauswahl startet den Empfang bei Bedarf und prüft alle 41 Band-III-Kanäle. Während der Suche ist der Ton stumm. Mehrere frische Spektren prüfen zunächst die breite DAB-Anhebung gegenüber den benachbarten Rauschbereichen. Nach kurzer Einschwingzeit werden eindeutig leere Kanäle meist nach etwa 0,5–0,8 Sekunden übersprungen. Einzelne schmale Störträger und der DC-Peak gelten dabei nicht als DAB-Band. Mögliche oder unklare Signale bekommen weiterhin drei Sekunden, bei erkannter Synchronisation bis zu sieben Sekunden Decoderzeit. Ein bereits synchronisierter Decoder hat Vorrang vor der Spektralprüfung. Nur ein mit gültigen FIC-Prüfsummen erkanntes Senderpaket wird übernommen; ein bloßer Pegelausschlag genügt nicht.
 
 Nach Abschluss enthält die Auswahl nur noch gefundene Kanäle. Der zuvor eingestellte Kanal wird wiedergewählt, wenn er gefunden wurde, sonst der erste Treffer. Sind keine Kanäle empfangbar, bleibt die Liste leer und die vorherige Frequenz erhalten. **Suchen** prüft bei jedem neuen Lauf wieder alle Kanäle. Die Ergebnisse bleiben lokal und in JSON-Sicherungen gespeichert, getrennt für USB und Testsignal.
 

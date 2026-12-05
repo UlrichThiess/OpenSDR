@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { dabChannels } from './dab.js';
+import { DabSpectrumProbe } from './dab-spectrum.js';
 
 export function normalizeDabChannels(value) {
     if (!Array.isArray(value)) return null; // Noch kein Suchlauf: alle Kanaele zeigen.
@@ -16,6 +17,12 @@ export class DabScanner {
         this.run = null; this.waiting = null;
     }
     get active() { return this.run !== null; }
+    needsSpectrum(frequency) { return !!this.waiting && !this.run?.cancelled && this.waiting.frequency === frequency && !this.waiting.probe.done && !this.waiting.extended; }
+    observeSpectrum(spectrum, frequency, seconds) {
+        if (!this.needsSpectrum(frequency)) return;
+        const wait = this.waiting;
+        if (wait.probe.observe(spectrum, seconds) === 'empty' && !wait.extended) wait.finish(false);
+    }
     cancel() {
         if (!this.run) return;
         this.run.cancelled = true;
@@ -27,7 +34,7 @@ export class DabScanner {
         const wait = this.waiting;
         if (!wait || this.run?.cancelled) return;
         if (data.error) { this.fail(new Error(data.error)); return; }
-        if (data.reset) { wait.ensemble = false; wait.good = 0; return; }
+        if (data.reset) { wait.ensemble = false; wait.good = 0; wait.probe = new DabSpectrumProbe(); return; }
         if (Number.isInteger(data.ens?.id)) wait.ensemble = true;
         if (data.quality) {
             wait.good = data.quality.fibsOk || 0;
@@ -47,7 +54,7 @@ export class DabScanner {
                 await Promise.race([this.tune(channel.hz), cancelled]);
                 if (run.cancelled) break;
                 const found = await new Promise(resolve => {
-                    const wait = { ensemble: false, good: 0, extended: false };
+                    const wait = { ensemble: false, good: 0, extended: false, frequency: channel.hz, probe: new DabSpectrumProbe() };
                     wait.finish = value => {
                         if (this.waiting !== wait) return;
                         this.clearTimer(wait.timer); this.waiting = null; resolve(value);

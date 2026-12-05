@@ -42,9 +42,18 @@ const rds = new RdsDecoder((data) => {
     $('rds-status').textContent = data.ps ? t('RDS-Daten empfangen.') : t('RDS-Synchronisation gefunden · warte auf Sendername.');
 });
 const rtlProvider = new RtlProvider();
-const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource(() => state.mode)) : rtlProvider.get() }, CompositeReceiver.of(spectrum, rds, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => { if (state.mode === 'DAB') dab.receiveSamples(block); else demodulator.receiveSamples(block); } }));
+const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource(() => state.mode)) : rtlProvider.get() }, CompositeReceiver.of(spectrum, rds, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => {
+    if (state.mode === 'DAB') {
+        dab.receiveSamples(block);
+        if (dabScanner.needsSpectrum(block.frequency)) {
+            spectrum.getSpectrum(scanSpectrum);
+            dabScanner.observeSpectrum(scanSpectrum, block.frequency, block.I.length / DAB_RATE);
+        }
+    } else demodulator.receiveSamples(block);
+} }));
 const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
 const spec = new Float32Array(spectrum.size);
+const scanSpectrum = new Float32Array(spectrum.size);
 const levels = new ScopeLevels(spectrum.size);
 const smooth = levels.smooth;
 let lastSpectrumTime = 0;

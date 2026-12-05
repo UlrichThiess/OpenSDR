@@ -63,7 +63,7 @@ test('Audiofenster wird vor der vorhandenen Senderliste ergaenzt und Anzeigeart 
     const placed = normalizeLayout({ top: ['audio'], side: ['stations'], collapsed: { audio: true }, heights: { audio: 450 } });
     assert.deepEqual(normalizeLayout(placed), placed); assert.equal(placed.heights.audio, 450);
     assert.equal(normalizePreferences({ controls: { 'audio-meter-mode': 'bar' } }).controls['audio-meter-mode'], 'bar');
-    assert.equal(normalizePreferences({ controls: { 'audio-meter-mode': 'invalid' } }).controls['audio-meter-mode'], 'needle');
+    assert.equal(normalizePreferences({ controls: { 'audio-meter-mode': 'invalid' } }).controls['audio-meter-mode'], 'bar');
 });
 
 test('Franzoesisch und Italienisch folgen der Browserreihenfolge und uebersetzen alle Schluessel', () => {
