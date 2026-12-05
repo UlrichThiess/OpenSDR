@@ -27,18 +27,21 @@ Im geklonten Verzeichnis `git pull --ff-only` ausführen und die Seite neu laden
 - Das Standardlayout verwendet **fünf gleich breite Grundspalten**: Abstimmung, Betriebsart, Empfänger und gespeicherte Frequenzen links in Spalte 1; Spektrum, Wasserfall und RDS über Spalten 2–4; Senderliste in Spalte 5.
 - **Abstimmung**, **Betriebsart**, **Empfänger** und **Gespeicherte Frequenzen** sind eigene Fenster. Jedes lässt sich unabhängig verschieben.
 - Den Griff **⠿** ziehen: Ein türkisfarbener Rahmen zeigt den Zielplatz, und die anderen Fenster ordnen sich schon beim Ziehen neu an. Loslassen übernimmt die Vorschau. **Escape** oder Loslassen außerhalb eines Bereichs verwirft die Verschiebung.
-- Alternativ über die Bereichsauswahl **Oben**, **Links**, **Mitte**, **Rechts** oder **Unten** andocken; **↑ / ↓** ordnet Fenster innerhalb des Bereichs um. **Oben** und **Unten** belegen die volle Breite.
+- Tastaturalternative am fokussierten Fenstertitel: **Alt + ← / →** wechselt die Spalte, **Alt + ↑ / ↓** ordnet innerhalb des Bereichs um, **Alt + Pos1/Ende** dockt oben/unten über die volle Breite an.
 - Wird das letzte Fenster aus einer Außenspalte gezogen, klappt diese zusammen und die Mitte verbreitert sich. Zum Wiederöffnen ein Fenster an den linken oder rechten Außenrand ziehen. Die Vorschau stellt die gespeicherte Seitenbreite wieder her.
 - Für die volle Breite den Griff **ganz an den oberen oder unteren Rand** des Arbeitsbereichs ziehen. Für eine Ablage nur auf Mittelbreite den Griff **innerhalb der Mitte unter das letzte Fenster**, etwas oberhalb des unteren Außenrands, ziehen. Der Rahmen zeigt vor dem Loslassen die tatsächliche Breite. Leere Andockbereiche bleiben unsichtbar.
 - Die **linke und rechte Trennlinie** ziehen, um die beiden Seitenbreiten unabhängig einzustellen. Alternativ die jeweilige Trennlinie mit Tab fokussieren und **← / →** verwenden. **Pos1/Home** setzt diese Seite auf ihre Standardbreite zurück. Auf kleinen Bildschirmen wird die Breite automatisch begrenzt, damit die Mitte lesbar bleibt.
-- **Fensterhöhe:** Jedes der acht Fenster hat unten einen mittigen Griff. Diesen nach oben/unten ziehen. Per Tastatur: Griff mit Tab fokussieren, **↑ / ↓** verändert die Höhe, **Pos1/Home** setzt sie zurück. Bei kleiner Fensterhöhe bleibt der Inhalt scrollbar. Ein neu angedocktes Fenster wird innerhalb seiner Spalte sichtbar gehalten.
+- **Abstimmung, Betriebsart und Empfänger** passen ihre Höhe automatisch an den Inhalt an. Der Pfeil im Fenstertitel klappt den Inhalt ein/aus; eingeklappt bleibt nur der Titel sichtbar.
+- **Fensterhöhe:** Spektrum, Wasserfall, RDS, Senderliste und gespeicherte Frequenzen haben unten einen mittigen Griff. Diesen nach oben/unten ziehen. Per Tastatur: Griff mit Tab fokussieren, **↑ / ↓** verändert die Höhe, **Pos1/Home** setzt sie zurück. Bei kleiner Fensterhöhe bleibt der Inhalt scrollbar. Ein neu angedocktes Fenster wird innerhalb seiner Spalte sichtbar gehalten.
 - Die Senderfilter unter **Filter · Band und UTC** aufklappen. Die Suchzeile bleibt immer sichtbar.
 - Schmale Fenster zeigen die Bereiche untereinander. Anordnung und Fensterhöhen bleiben gespeichert. **Layout zurücksetzen** stellt den Standard wieder her.
 - **Frequenzziffern:** oben klicken = Stelle +1, unten klicken = Stelle −1, jeweils mit Übertrag. Die türkis markierte Stelle bestimmt alle weiteren Abstimmschritte. Beispiel: 10-kHz-Ziffer wählen → Klicks und Ziehen im Diagramm rasten auf 10 kHz ein.
 - **Spektrum/Wasserfall:** linke Maustaste ziehen verschiebt die Anzeige, ein kurzer Klick wählt die Frequenz. Handzeiger zeigt die Ziehfunktion. Das Mausrad zoomt beide Ansichten gemeinsam.
 - **Tastatur:** an einer Ziffer ↑ / ↓ zum Abstimmen, ← / → zum Wechseln der Stelle; im fokussierten Diagramm ← / → zum Abstimmen. Für freie Eingabe **Frequenz direkt eingeben** öffnen und MHz eingeben.
 - **Glättung** steuert die Spektrumkurve. Standard ist **Langsam**; die Pegelskala folgt Änderungen mit fünf Sekunden Zeitkonstante. Der Wasserfall zeigt aktuelle Werte in einer eigenen Farbskala im ICOM-Stil.
-- **S/N** im Spektrum ist der geschätzte HF-Signal-Rausch-Abstand innerhalb der Filterbreite. Die gestrichelte Linie zeigt den geschätzten Rauschboden. Benachbarte Sender und sehr schmale Filter können die Schätzung begrenzen; sie ist kein kalibrierter Audiomesswert.
+- **Spektrumachsen:** Links steht der relative FFT-Signalpegel in dB, rechts die S/N-Skala von 0 bis 100 dB. Die durchgezogene grüne Linie über die gesamte Diagrammbreite zeigt das geglättete **S/N des abgestimmten Kanals** innerhalb seiner Filterbreite. Ohne Empfang oder bei unzureichender FFT-Auflösung wird keine S/N-Linie gezeichnet. Benachbarte Sender und sehr schmale Filter können die Schätzung begrenzen; sie ist kein kalibrierter Audiomesswert.
+
+UTC und lokale Systemzeit werden gleichzeitig oben angezeigt, auch auf schmalen Bildschirmen. Die lokale Uhr folgt der Zeitzone des Browsers/Systems einschließlich Sommerzeit. Der Senderzeitplan verwendet weiterhin UTC.
 
 ## Wenn RDS fehlt
 
@@ -48,12 +51,12 @@ Einen UKW-Sender genau abstimmen, **WFM** wählen und **Kurzwelle / Direct Sampl
 
 Änderungen werden sofort im Browser gespeichert; ein Speichern-Knopf ist nicht nötig. Beim erneuten Öffnen werden wiederhergestellt:
 
-- Fensterpositionen, beide Spaltenbreiten, alle manuell eingestellten Fensterhöhen und aufgeklappte Filter.
+- Fensterpositionen, beide Spaltenbreiten, manuell eingestellte Fensterhöhen, eingeklappte Bedienfenster und aufgeklappte Filter.
 - Frequenz, markierte Ziffer und Schrittweite, Betriebsart, Bandbreite und gespeicherte Frequenzen.
 - Quelle, Abtastrate, AGC/Verstärkung, Direktabtastung, Frequenzkorrektur, Stereo und Lautstärke.
 - Zoom, Glättung, Wasserfallkontrast und Senderfilter einschließlich manuell gewähltem UTC-Datum und Uhrzeit. Nach **Jetzt** läuft der Filter weiterhin mit der aktuellen UTC-Zeit.
 
-**Empfang starten** bleibt nach dem Öffnen erforderlich. Aktuelle RDS-Daten und Wasserfallverläufe entstehen beim Empfang neu. **Layout zurücksetzen** setzt nur Anordnung und Größen zurück.
+**Empfang starten** bleibt nach dem Öffnen erforderlich. Aktuelle RDS-Daten und Wasserfallverläufe entstehen beim Empfang neu. **Layout zurücksetzen** setzt Anordnung, Größen und eingeklappte Bedienfenster zurück.
 
 Die Einstellungen bleiben im selben Browserprofil unter derselben Adresse erhalten. `http://127.0.0.1:4173/`, `http://localhost:4173/`, andere Ports und eine spätere Serveradresse haben jeweils eigene Speicher. Beim Löschen der Websitedaten gehen die Einstellungen verloren; im privaten Modus spätestens beim Schließen der letzten privaten Sitzung. Für `file://` ist das Speicherverhalten nicht einheitlich festgelegt: deshalb für den lokalen Dauerbetrieb `zsh Start.command` verwenden. [Browser-Hinweise zu localStorage (MDN)](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage).
 

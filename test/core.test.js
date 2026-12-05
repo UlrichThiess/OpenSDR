@@ -53,20 +53,24 @@ test('Spaltenbreiten sind unabhaengig und lassen Platz fuer die Mitte', () => {
 
 test('Layout migriert alte Bereiche auf acht Fenster ohne Verlust oder Duplikate', () => {
     const standard = normalizeLayout(null);
-    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, top: [], left: ['settings', 'mode', 'receiver', 'presets'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
+    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, collapsed: {}, top: [], left: ['settings', 'mode', 'receiver', 'presets'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
     const repaired = normalizeLayout({ left: ['rds', 'rds', '__proto__'], main: ['stations'], side: 'invalid', bottom: ['waterfall'], width: 900 });
-    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, top: [], left: ['rds', 'settings', 'mode', 'receiver', 'presets'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
+    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, collapsed: {}, top: [], left: ['rds', 'settings', 'mode', 'receiver', 'presets'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
     assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 8);
     const withTop = normalizeLayout({ ...standard, top: ['spectrum'], main: ['waterfall', 'rds'] });
     assert.deepEqual(normalizeLayout(JSON.parse(JSON.stringify(withTop))), withTop);
     assert.deepEqual(withTop.top, ['spectrum']);
 });
 
-test('Alle Fensterhoehen und die Senderliste links bleiben gespeichert', () => {
-    const config = normalizeLayout({ left: ['stations'], heights: { settings: 220, mode: 140, receiver: 330, presets: 180, spectrum: 350, waterfall: 280, rds: 160, stations: 500 } });
+test('Eingeklappte Bedienfenster und variable Fensterhoehen bleiben gespeichert', () => {
+    const config = normalizeLayout({ left: ['stations'], heights: { settings: 220, mode: 140, receiver: 330, presets: 180, spectrum: 350, waterfall: 280, rds: 160, stations: 500 }, collapsed: { settings: true, mode: true, receiver: 'false', stations: true } });
     const restored = normalizeLayout(JSON.parse(JSON.stringify(config)));
     assert.deepEqual(restored.heights, config.heights);
-    assert.equal(Object.keys(restored.heights).length, 8);
+    assert.equal(Object.keys(restored.heights).length, 5);
+    assert.deepEqual(restored.collapsed, { settings: true, mode: true });
+    assert.equal(restored.heights.settings, undefined);
+    assert.equal(restored.heights.mode, undefined);
+    assert.equal(restored.heights.receiver, undefined);
     assert.ok(restored.left.includes('stations'));
     assert.ok(!restored.side.includes('stations'));
 });

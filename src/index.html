@@ -14,7 +14,7 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="./index.html" aria-label="WebSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>web<span class="brand-accent">sdr</span></span></a>
-      <div class="topbar-right"><span class="hardware-label">RTL-SDR · lokal im Browser</span><label class="source-select"><span class="sr-only">Signalquelle</span><select id="source" aria-label="Signalquelle"><option value="usb">USB-Stick</option><option value="demo">Testsignal (ohne Stick)</option></select></label><time id="utc-clock" class="utc-clock">00:00:00 UTC</time><span class="status-pill" id="status-pill"><span class="status-led"></span><span id="status-label">Nicht verbunden</span></span><button class="button button-primary" id="connect" type="button"><span class="button-icon">▶</span><span id="connect-label">Empfang starten</span></button></div>
+      <div class="topbar-right"><span class="hardware-label">RTL-SDR · lokal im Browser</span><label class="source-select"><span class="sr-only">Signalquelle</span><select id="source" aria-label="Signalquelle"><option value="usb">USB-Stick</option><option value="demo">Testsignal (ohne Stick)</option></select></label><div class="clock-stack" aria-label="Uhrzeiten"><time id="utc-clock">00:00:00 UTC</time><time id="local-clock">00:00:00 Lokal</time></div><span class="status-pill" id="status-pill"><span class="status-led"></span><span id="status-label">Nicht verbunden</span></span><button class="button button-primary" id="connect" type="button"><span class="button-icon">▶</span><span id="connect-label">Empfang starten</span></button></div>
     </header>
 
     <main>
@@ -35,8 +35,14 @@
       <div class="workspace">
         <section class="scope-card spectrum-card" aria-label="Spektrum">
           <div class="visual-header"><h2>Spektrum</h2><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
-          <div class="signal-meter" title="Geschätzter HF-Signal-Rausch-Abstand innerhalb der gewählten Filterbreite; kein kalibrierter Audio-Messwert."><strong>S/N <output id="snr-value">—</output></strong><span id="snr-detail">HF-Schätzung · wartet auf Empfang</span></div>
-          <div class="chart-wrap"><div class="plot-overlay"><strong>Spektrum bereit</strong><span>Empfang starten oder Testsignal wählen.</span></div><canvas id="spectrum" aria-label="Frequenzspektrum" tabindex="0"></canvas><div class="chart-tick-row"><span data-axis="left"></span><span data-axis="middle"></span><span data-axis="right"></span></div></div>
+          <div class="chart-wrap spectrum-chart">
+            <span class="axis-name signal-axis-name" title="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span><span class="axis-name snr-axis-name" title="Geschätztes HF-S/N des abgestimmten Kanals, rechte Skala">S/N dB</span>
+            <div class="signal-axis y-axis" aria-label="Signalstärke in relativen dB"><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="plot-overlay"><strong>Spektrum bereit</strong><span>Empfang starten oder Testsignal wählen.</span></div><canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke links und S/N-Schätzung rechts" aria-describedby="snr-reading" tabindex="0"></canvas>
+            <div class="snr-axis y-axis" aria-label="S/N-Schätzung in dB"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
+            <div class="chart-tick-row"><span data-axis="left"></span><span data-axis="middle"></span><span data-axis="right"></span></div>
+            <output id="snr-reading" class="sr-only">S/N: wartet auf Empfang</output>
+          </div>
           <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3">Schnell</option><option value="1.2" selected>Langsam</option><option value="2.5">Sehr langsam</option></select></label><label for="zoom">Zoom <output id="zoom-output">1×</output><input id="zoom" type="range" min="0" max="5" step="1" value="0" /></label></div>
           <div class="visual-footer">Klick: Abstimmen · Ziehen: Frequenz verschieben · Mausrad: Zoom</div>
         </section>

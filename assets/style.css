@@ -15,8 +15,9 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; background: #35d8c6; color: #0b1720; border-radius: 9px; font-size: 25px; }
 .brand-accent { color: #38dbc9; }
 .topbar-right { display: flex; align-items: center; gap: 18px; }
-.hardware-label, .utc-clock { font: 12px system-ui, monospace; color: #8ba2b7; }
-.utc-clock { font-variant-numeric: tabular-nums; min-width: 90px; }
+.hardware-label, .clock-stack { font: 12px system-ui, monospace; color: #8ba2b7; }
+.clock-stack { display: flex; flex-direction: column; flex: 0 0 auto; gap: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock-stack time:first-child { color: #b7d0de; }
 .status-pill { display: flex; align-items: center; gap: 8px; color: #aab8c7; font-size: 12px; }
 .status-led, .live-dot { height: 6px; width: 6px; border-radius: 50%; background: #738399; display: inline-block; flex: none; }
 .status-pill.connected .status-led, .visual-meta.connected .live-dot { background: #39dfbf; box-shadow: 0 0 10px #29d9a8; }
@@ -161,7 +162,7 @@ footer a:hover { text-decoration: underline; }
     .app-shell { padding: 0 10px; }
     .topbar { flex-wrap: wrap; padding: 10px 0; gap: 9px; }
     .topbar-right { gap: 10px; }
-    .utc-clock, .status-pill { display: none; }
+    .status-pill { display: none; }
     .button-primary { min-width: 150px; font-size: 12px; }
     .tuning-card { grid-template-columns: 1fr; gap: 12px; padding: 13px; }
     .frequency-block { border: 0; padding: 0; }
@@ -198,7 +199,7 @@ main { padding: 6px 0; min-width: 0; }
 .topbar, .topbar-right { flex-wrap: wrap; }
 .topbar { gap: 8px; padding: 8px 0; }
 .topbar-right { gap: 10px; }
-.layout-toolbar { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 10px; color: #91a9bc; }
+.layout-toolbar { display: flex; justify-content: flex-end; gap: 8px; margin: 0 0 6px; font-size: 10px; color: #91a9bc; }
 .layout-toolbar button, .panel-bar button, .panel-bar select { border: 1px solid #34475b; border-radius: 4px; color: #bcd0df; background: #182637; font-size: 10px; padding: 4px 6px; }
 .dock-layout { --side-width: 340px; display: grid; grid-template-columns: minmax(0, 1fr); height: var(--work-height, calc(100dvh - 128px)); min-height: 320px; }
 .dock-zone { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: auto; scrollbar-width: thin; }
@@ -460,7 +461,7 @@ main { padding: 6px 0; min-width: 0; }
 .dock-splitter-left { grid-column: 2; }
 .dock-panel.manual-height { flex: 0 0 auto !important; }
 
-/* Alle Bedienbereiche sind eigenstaendige Fenster mit eigenem Hoehengriff. */
+/* Inhaltshohe Bedienfenster; Datenansichten behalten ihren Hoehengriff. */
 .dock-panel { display: flex; flex-direction: column; min-height: 100px; height: 200px; resize: none !important; }
 .panel-bar { flex: 0 0 auto; }
 .panel-content { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
@@ -471,13 +472,13 @@ main { padding: 6px 0; min-width: 0; }
 .panel-resize:focus-visible { outline: 1px solid #69e9d8; outline-offset: -1px; }
 .dock-panel.is-dragging .panel-resize { visibility: hidden; }
 .dock-left > .dock-panel[data-panel=settings] { flex: 0 0 auto; }
-.dock-panel[data-panel=settings] { height: 205px; min-height: 160px; }
-.dock-panel[data-panel=mode] { height: 150px; min-height: 110px; }
-.dock-panel[data-panel=receiver] { height: 310px; min-height: 150px; }
+
+
+
 .dock-panel[data-panel=presets] { height: 160px; min-height: 100px; }
 .dock-panel[data-panel=rds] { height: 145px; min-height: 120px; }
 .dock-panel[data-panel=stations] { height: 360px; min-height: 180px !important; }
-.dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 285px; min-height: 240px; }
+.dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 350px; min-height: 300px; }
 .dock-panel[data-panel=waterfall] { min-height: 190px; }
 .panel-content > .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }
 .panel-content > .presets-card { padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
@@ -486,12 +487,34 @@ main { padding: 6px 0; min-width: 0; }
 .panel-content .station-list { flex: 1 1 80px; min-height: 80px; max-height: none; }
 .settings-card.settings-body { padding: 10px; }
 .settings-body .frequency-digit { height: 48px; }
-.signal-meter { display: flex; flex: 0 0 auto; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; padding: 5px 12px 8px; color: #a4bdcc; font-size: 10px; }
-.signal-meter strong { color: #78ebd7; font: 600 18px ui-monospace, monospace; font-variant-numeric: tabular-nums; }
-.signal-meter output { font: inherit; }
 .rds-diagnostics { margin-top: 10px !important; font-size: 10px; color: #8fabbd; }
 @media (min-width: 1001px) {
     .dock-layout.has-top { grid-template-rows: var(--top-row-size, minmax(190px, 34%)) minmax(260px, 1fr); min-height: max(460px, var(--rows-min-height)); }
     .dock-layout.has-bottom { grid-template-rows: minmax(260px, 1fr) var(--bottom-row-size, minmax(300px, 42%)); min-height: max(570px, var(--rows-min-height)); }
     .dock-layout.has-top.has-bottom { grid-template-rows: var(--top-row-size, minmax(190px, 28%)) minmax(260px, 1fr) var(--bottom-row-size, minmax(190px, 28%)); min-height: max(660px, var(--rows-min-height)); }
+}
+
+.dock-panel.fixed-content { flex: 0 0 auto !important; height: auto; min-height: 0; }
+.fixed-content .panel-content { flex: 0 0 auto; overflow: visible; }
+.panel-content[hidden] { display: none; }
+.dock-panel.is-collapsed { min-height: 0; height: auto; }
+.is-collapsed .panel-bar { border-bottom: 0; }
+.panel-bar .panel-toggle { flex: 0 0 26px; border-color: transparent; background: transparent; color: #69e9d8; font-size: 15px; line-height: 1; padding: 5px; }
+.panel-toggle:hover { background: #243f4c; }
+.scope-card .spectrum-chart { grid-template-columns: 44px minmax(0, 1fr) 44px; grid-template-rows: 22px minmax(110px, 1fr) auto; min-height: 160px; }
+.spectrum-chart #spectrum { grid-column: 2; grid-row: 2; }
+.spectrum-chart .chart-tick-row { grid-column: 2; grid-row: 3; min-width: 0; font-size: 10px; padding: 5px 1px; }
+.spectrum-chart .plot-overlay { grid-column: 2; grid-row: 2; inset: 0; }
+.axis-name { font: 9px ui-monospace, monospace; color: #b9d1de; align-self: center; text-align: center; white-space: nowrap; }
+.signal-axis-name { grid-column: 1; grid-row: 1; }
+.snr-axis-name { grid-column: 3; grid-row: 1; color: #69e9bd; }
+.y-axis { display: flex; flex-direction: column; justify-content: space-between; font: 10px ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.signal-axis { grid-column: 1; grid-row: 2; text-align: right; padding-right: 7px; color: #b9d1de; }
+.snr-axis { grid-column: 3; grid-row: 2; padding-left: 7px; color: #69e9bd; }
+@container (max-width: 320px) {
+    .scope-card .spectrum-chart { margin: 0 5px; grid-template-columns: 39px minmax(0, 1fr) 39px; }
+    .spectrum-chart .chart-tick-row { font-size: 8px; }
+}
+@media (max-width: 480px) {
+    .clock-stack { flex-basis: 100%; flex-direction: row; justify-content: center; gap: 20px; order: 2; padding: 3px 0; }
 }

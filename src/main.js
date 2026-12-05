@@ -35,6 +35,7 @@ const smooth = levels.smooth;
 let lastSpectrumTime = 0;
 let lastChartWidth = 0;
 let snrPower = null;
+let snrDb = null;
 let renderDigits = () => {};
 const tuner = new LatestTuner((hz) => radio.setFrequency(hz), (error) => showMessage(`Abstimmen fehlgeschlagen: ${error.message}`, true));
 
@@ -69,8 +70,8 @@ function stepSize() { return state.step; }
 function clearCharts() {
     levels.reset();
     snrPower = null;
-    $('snr-value').textContent = '—';
-    $('snr-detail').textContent = 'HF-Schätzung · wartet auf Empfang';
+    snrDb = null;
+    $('snr-reading').textContent = 'S/N: wartet auf Empfang';
     lastSpectrumTime = 0;
     const canvas = $('waterfall');
     const ctx = canvas.getContext('2d');
@@ -108,7 +109,7 @@ async function tune(hz, station = null, pan = false) {
 
 function changeMode(mode, bandwidth = null) {
     state.mode = mode;
-    snrPower = null;
+    snrPower = null; snrDb = null;
     document.querySelectorAll('.mode').forEach((button) => {
         const active = button.dataset.mode === mode;
         button.classList.toggle('active', active);
@@ -153,8 +154,8 @@ async function toggleReceiver() {
         if (state.playing) {
             await radio.stop();
             state.playing = false;
-            $('snr-value').textContent = '—';
-            $('snr-detail').textContent = 'HF-Schätzung · Empfang gestoppt';
+            snrDb = null;
+            $('snr-reading').textContent = 'S/N: Empfang gestoppt';
             status('Nicht verbunden');
             $('rds-status').textContent = 'Starte WFM-Empfang für eine RDS-Analyse.';
             showMessage('Empfang gestoppt.');
@@ -340,6 +341,10 @@ function paintCharts() {
     const ctx = chart.getContext('2d');
     const wctx = waterfall.getContext('2d');
     paintGrid(ctx, chart.width, chart.height);
+    const updateSignalAxis = () => document.querySelectorAll('.signal-axis span').forEach((label, index) => {
+        label.textContent = Math.round(levels.floor - 5 + levels.range * (1 - index / 4));
+    });
+    updateSignalAxis();
     if (!state.playing) { if (lastChartWidth !== waterfall.width) { wctx.fillStyle = '#0c1724'; wctx.fillRect(0, 0, waterfall.width, waterfall.height); lastChartWidth = waterfall.width; } return; }
     spectrum.getSpectrum(spec);
     // Vor den ersten IQ-Daten liefert das FFT noch keinen gueltigen Verlauf.
@@ -353,9 +358,10 @@ function paintCharts() {
         if (!snrPower) snrPower = { signal: measurement.signalPower, noise: measurement.noisePower };
         else { snrPower.signal += alpha * (measurement.signalPower - snrPower.signal); snrPower.noise += alpha * (measurement.noisePower - snrPower.noise); }
         const db = 10 * Math.log10(snrPower.signal / snrPower.noise);
-        $('snr-value').textContent = db > 0 ? `≈ ${db.toFixed(1).replace('.', ',')} dB` : '≤ 0 dB';
-        $('snr-detail').textContent = `HF-Schätzung · ${Number($('bandwidth').value) / 1000} kHz Filter`;
-    } else { $('snr-value').textContent = '—'; $('snr-detail').textContent = 'Filter schmaler als FFT-Auflösung'; }
+        snrDb = Math.max(0, db);
+        $('snr-reading').textContent = `S/N des Empfangskanals: ${db > 0 ? '≈ ' + db.toFixed(1).replace('.', ',') : '≤ 0'} dB (HF-Schätzung)`;
+    } else { snrDb = null; $('snr-reading').textContent = 'S/N: Filter schmaler als FFT-Auflösung'; }
+    updateSignalAxis();
     lastSpectrumTime = now;
     const { floor, range } = levels;
     const waterfallRange = range / (Number($('contrast').value) / 100);
@@ -365,7 +371,7 @@ function paintCharts() {
     for (let x = 0; x < chart.width; x++) {
         const idx = Math.min(n - 1, Math.floor(firstBin + x / chart.width * visibleBins));
         const level = Math.max(0, Math.min(1, (smooth[idx] - floor + 5) / range));
-        const y = chart.height - 8 - level * (chart.height - 20);
+        const y = (1 - level) * chart.height;
         if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.lineTo(chart.width, chart.height); ctx.lineTo(0, chart.height); ctx.closePath();
@@ -373,9 +379,11 @@ function paintCharts() {
     gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100');
     ctx.fillStyle = gradient; ctx.fill();
     ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 2; ctx.stroke();
-    if (measurement) {
-        const y = chart.height - 8 - Math.max(0, Math.min(1, (measurement.noiseDb - floor + 5) / range)) * (chart.height - 20);
-        ctx.save(); ctx.strokeStyle = '#69d3bd'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chart.width, y); ctx.stroke(); ctx.restore();
+    if (snrDb !== null) {
+        // Kanal-S/N auf der unabhaengigen rechten 0..100-dB-Skala.
+        const y = Math.max(1, Math.min(chart.height - 1, (1 - snrDb / 100) * chart.height));
+        ctx.save(); ctx.strokeStyle = '#69e9bd'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chart.width, y); ctx.stroke(); ctx.restore();
     }
     wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - 2, 0, 2, waterfall.width, waterfall.height - 2);
     for (let x = 0; x < waterfall.width; x++) {
@@ -396,7 +404,7 @@ function shiftHistory(deltaHz) {
     ctx.fillStyle = '#0c1724';
     if (shift > 0) ctx.fillRect(0, 0, shift, canvas.height);
     if (shift < 0) ctx.fillRect(canvas.width + shift, 0, -shift, canvas.height);
-    levels.reset(); lastSpectrumTime = 0;
+    levels.reset(); snrPower = null; snrDb = null; lastSpectrumTime = 0;
 }
 
 function wireChart(canvas) {
@@ -480,7 +488,7 @@ function wireControls() {
     });
     $('gain').addEventListener('input', () => { $('gain-output').textContent = `${$('gain').value} dB`; $('gain-value').textContent = `${$('gain').value} dB`; });
     $('gain').addEventListener('change', async () => { try { await radio.setGain(Number($('gain').value)); } catch (e) { showMessage(e.message, true); } });
-    $('bandwidth').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setBandwidth(Number($('bandwidth').value)); demodulator.setMode(params.mode); snrPower = null; });
+    $('bandwidth').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setBandwidth(Number($('bandwidth').value)); demodulator.setMode(params.mode); snrPower = null; snrDb = null; });
     $('stereo').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setStereo($('stereo').checked); demodulator.setMode(params.mode); });
     $('volume').addEventListener('input', () => { demodulator.setVolume(Number($('volume').value) / 100); $('volume-output').textContent = `${$('volume').value} %`; });
     $('sample-rate').addEventListener('change', async () => { setAxes(); clearCharts(); clearRds(); try { await radio.setSampleRate(Number($('sample-rate').value)); } catch (e) { showMessage(e.message, true); } });
@@ -601,7 +609,13 @@ setAxes();
 renderPresets();
 loadStations();
 requestAnimationFrame(loop);
-const updateClock = () => { $('utc-clock').textContent = `${new Date().toISOString().slice(11, 19)} UTC`; };
+const updateClock = () => {
+    const now = new Date();
+    $('utc-clock').textContent = `${now.toISOString().slice(11, 19)} UTC`;
+    $('local-clock').textContent = `${now.toLocaleTimeString('de-DE', { hour12: false })} Lokal`;
+    $('local-clock').title = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    for (const id of ['utc-clock', 'local-clock']) $(id).dateTime = now.toISOString();
+};
 updateClock();
 setInterval(updateClock, 1000);
 setInterval(updateRdsDiagnostics, 1000);

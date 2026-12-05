@@ -25,17 +25,19 @@ Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim 
 | 5 | Senderliste mit Suche und aufklappbaren Band-/UTC-Filtern |
 
 - Fenster am Griff **⠿** ziehen: ein türkisfarbener Rahmen reserviert den Zielplatz. Die übrigen Fenster rücken bereits während des Ziehens um. **Escape** oder Loslassen außerhalb der Bereiche bricht ab.
-- Fenster lassen sich links, mittig, rechts sowie ganz oben oder unten über die volle Breite anordnen. Bereichsauswahl und Pfeiltasten sind die Tastaturalternative.
-- Alle acht Fenster haben unten einen Höhengriff. Ziehen oder den Griff mit Tab fokussieren und ↑ / ↓ drücken; Pos1/Home stellt die automatische Standardhöhe wieder her. Auch Senderliste, RDS und die vier Bedienfenster lassen sich einzeln vergrößern.
+- Fenster lassen sich links, mittig, rechts sowie ganz oben oder unten über die volle Breite anordnen. Am fokussierten Fenstertitel verschiebt Alt + ← / → zwischen Spalten, Alt + ↑ / ↓ innerhalb des Bereichs und Alt + Pos1/Ende nach ganz oben/unten.
+- Abstimmung, Betriebsart und Empfänger sind automatisch so hoch wie ihr Inhalt. Der Pfeil klappt sie auf die Titelzeile ein und wieder aus.
+- Spektrum, Wasserfall, RDS, Senderliste und gespeicherte Frequenzen haben unten einen Höhengriff. Ziehen oder den Griff mit Tab fokussieren und ↑ / ↓ drücken; Pos1/Home stellt die Standardhöhe wieder her.
 - Leere Außenspalten klappen automatisch ein und geben ihren Platz an die Mitte ab. Beim Ziehen an den linken oder rechten Außenrand öffnet sich die jeweilige Spalte mit ihrer gespeicherten Breite wieder, bereits während der Vorschau.
 - Ganz oben/unten am Rand entsteht eine Ablage über die volle Breite. Innerhalb der Mitte, unter dem letzten Fenster, bleibt die Ablage auf Mittelbreite. Leere Andockbereiche werden nicht dauerhaft eingeblendet.
 - Standard sind fünf gleich breite Grundspalten; die mittleren Fenster belegen jeweils drei davon. Die linke und rechte Trennlinie verändern die beiden Seitenbreiten unabhängig voneinander.
-- Fensterpositionen, beide Spaltenbreiten, alle Fensterhöhen und aufgeklappte Filter bleiben automatisch lokal gespeichert. **Layout zurücksetzen** stellt die Standardanordnung her; Empfangsparameter bleiben erhalten.
+- Fensterpositionen, beide Spaltenbreiten, variable Fensterhöhen, eingeklappte Bedienfenster und aufgeklappte Filter bleiben automatisch lokal gespeichert. **Layout zurücksetzen** stellt die Standardanordnung her; Empfangsparameter bleiben erhalten.
 - Frequenz, markierte Ziffer/Schrittweite, Betriebsart, Bandbreite, Quelle, Empfangsregler, Lautstärke, Zoom, Glättung, Wasserfallkontrast und Senderfilter werden beim erneuten Öffnen wiederhergestellt. Den Empfang anschließend per Klick starten.
 - Unter 1001 Pixel Fensterbreite werden die Bereiche lesbar untereinander angeordnet.
 - Eigene Wasserfallpalette im Stil der ICOM-Bandanzeige: dunkles Blau, Blau, Cyan, Grün, Gelb bis Rot. Keine übernommenen ICOM-Grafiken.
 - Zeitbasierte Spektrumglättung mit drei Geschwindigkeiten; Pegelskala mit langsamer Nachführung.
-- Das höhere Spektrumfenster zeigt einen geglätteten **S/N-Schätzwert** für den gewählten Empfangskanal und eine gestrichelte Rauschbodenlinie. Der Wert ist eine HF-Schätzung aus dem FFT, keine kalibrierte Audio-S/N-Messung. Bei Filtern unterhalb der FFT-Auflösung erscheint kein Zahlenwert.
+- Das höhere Spektrumfenster zeigt links den relativen Signalpegel in dB und rechts die S/N-Skala (0–100 dB). Eine durchgezogene grüne Linie über die gesamte Breite zeigt das geglättete **S/N des abgestimmten Kanals**. Der Wert ist eine HF-Schätzung aus dem FFT, keine kalibrierte Audio-S/N-Messung. Ohne Empfang oder bei Filtern unterhalb der FFT-Auflösung erscheint keine S/N-Linie.
+- UTC und lokale Systemzeit stehen gleichzeitig im Kopfbereich; die lokale Uhr folgt der Systemzeitzone einschließlich Sommerzeit.
 - Jede Frequenzziffer: obere Hälfte erhöht, untere Hälfte verringert die Stelle mit Übertrag. Die markierte Ziffer bestimmt die Schrittweite, auch nach einem Wechsel der Betriebsart.
 - Diagrammklick wählt eine Frequenz; Ziehen mit linker Maustaste verschiebt das Band mit Handzeiger. Beides rastet in der gewählten Schrittweite ein. Mausrad: Zoom 1× bis 32×.
 - Direkte MHz-Eingabe aufklappbar; Pfeiltasten ↑ / ↓ an der Ziffer stimmen ab, ← / → wählen die Stelle. Diagramme lassen sich auch mit ← / → abstimmen.
