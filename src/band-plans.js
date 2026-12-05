@@ -1,6 +1,6 @@
 // Eigene Empfangsbereichsdaten aus den in BANDPLAN.md verlinkten Primaerquellen.
 // Nationale Sonderbereiche werden nicht auf andere Laender uebertragen.
-export const countries = Object.freeze({ DE: '1', CH: '1', GB: '1', US: '2', AU: '3' });
+export const countries = Object.freeze({ DE: '1', AT: '1', CH: '1', FR: '1', NL: '1', GB: '1', US: '2', CA: '2', AU: '3', NZ: '3' });
 export function normalizeBandPlan(region = '1', country = 'DE') {
     if (Object.hasOwn(countries, country)) return { region: countries[country], country };
     return { region: ['1', '2', '3'].includes(region) ? region : '1', country: 'region' };
@@ -12,10 +12,15 @@ const regional = {
 };
 const national = {
     DE: { 'ham-6': [[50, 52]] },
+    AT: { 'ham-6': [[50, 52]], 'ham-4': [] },
     CH: { 'ham-6': [[50, 52]], 'ham-4': [[70, 70.0375], [70.1125, 70.5]] },
+    FR: { 'ham-160': [[1.81, 1.85]], 'ham-6': [[50, 52]], 'ham-4': [] },
+    NL: { 'ham-160': [[1.81, 1.88]], 'ham-6': [[50, 52]] },
     GB: { 'ham-6': [[50, 52]], 'ham-23cm': [[1240, 1325]], 'ham-60': [[5.2585, 5.264], [5.276, 5.284], [5.2885, 5.292], [5.298, 5.307], [5.313, 5.323], [5.333, 5.338], [5.354, 5.358], [5.362, 5.3745], [5.378, 5.382], [5.395, 5.4015], [5.4035, 5.4065]] },
     US: {},
-    AU: { 'ham-160': [[1.8, 1.875]], 'ham-80': [[3.5, 3.7], [3.776, 3.8]], 'ham-60': [], 'ham-40': [[7, 7.3]], 'ham-70cm': [[430, 450]] }
+    CA: { 'ham-70cm': [[430, 450]] },
+    AU: { 'ham-160': [[1.8, 1.875]], 'ham-80': [[3.5, 3.7], [3.776, 3.8]], 'ham-60': [], 'ham-40': [[7, 7.3]], 'ham-70cm': [[430, 450]] },
+    NZ: { 'ham-2200': [[.13, .19]], 'ham-160': [[1.8, 1.95]], 'ham-40': [[7, 7.3]] }
 };
 const row = (id, name, low, high, mode = 'NBFM', group = 'ham', note = '') => ({ id, group, name, low: Math.round(low * 1e6), high: Math.round(high * 1e6), mode, note });
 export function bandsForPlan(bands, region = '1', country = 'DE') {
@@ -34,10 +39,13 @@ export function bandsForPlan(bands, region = '1', country = 'DE') {
             id: ranges.length > 1 ? `${band.id}-${index + 1}` : band.id,
             segment: ranges.length > 1 ? index + 1 : null }));
     }
-    if (country === 'US') {
+    if (country === 'US' || country === 'CA') {
         result.push(row('ham-125cm-data', '1,25 m · Daten', 219, 220, null), row('ham-125cm', '1,25 m', 222, 225), row('ham-33cm', '33 cm', 902, 928));
-        for (const hz of [5330500, 5346500, 5371500, 5403500]) result.push({ ...row(`ham-60-us-${hz}`, '60 m · USB-Kanal', hz / 1e6, (hz + 2800) / 1e6, 'USB'), tuneHz: hz });
+        // USB-Abstimmung liegt 1,5 kHz unter der veroeffentlichten Kanalmitte.
+        for (const hz of [5330500, 5346500, 5371500, 5403500]) result.push({ ...row(`ham-60-${country.toLowerCase()}-${hz}`, '60 m · USB-Kanal', hz / 1e6, (hz + 2800) / 1e6, 'USB'), tuneHz: hz });
     }
+    if (country === 'CA') result.push(row('ham-125cm-special', '1,25 m · Sonderbereich', 220, 222, 'NBFM', 'ham', 'Besondere Nutzungsbedingungen'));
+    if (country === 'NZ') result.push(row('ham-11-nz', '11 m · Sonderbereich', 26.95, 27.3, 'NBFM', 'ham', 'Besondere Nutzungsbedingungen'), row('ham-33cm', '33 cm', 915, 928));
     const order = ['ham', 'sw', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility'];
     return result.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.low - b.low);
 }

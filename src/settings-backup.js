@@ -55,7 +55,7 @@ export function storeBackup(backup, storage = globalThis.localStorage) {
     }
 }
 
-export function initSettingsMenu({ snapshot, restore, report }) {
+export function initSettingsMenu({ snapshot, restore, resetLayout, report }) {
     const button = document.getElementById('settings-button');
     const menu = document.getElementById('settings-menu');
     const wrapper = button.parentElement;
@@ -88,6 +88,19 @@ export function initSettingsMenu({ snapshot, restore, report }) {
     document.addEventListener('pointerdown', (event) => { if (!wrapper.contains(event.target)) close(); });
     wrapper.addEventListener('focusout', (event) => { if (!wrapper.contains(event.relatedTarget)) close(); });
     window.addEventListener('blur', () => close());
+
+    document.getElementById('settings-reset-layout').addEventListener('click', () => {
+        close(true);
+        if (!loading) resetLayout();
+    });
+    document.getElementById('settings-reset-all').addEventListener('click', async () => {
+        close(true);
+        if (loading || !window.confirm(t('Alle Einstellungen, das Layout und die Favoriten zurücksetzen?'))) return;
+        loading = true; button.disabled = true;
+        try { await restore(createBackup({})); }
+        catch { report(t('Zurücksetzen konnte nicht gespeichert werden. Die bisherigen Einstellungen bleiben erhalten.'), true); }
+        finally { loading = false; button.disabled = false; }
+    });
 
     document.getElementById('settings-save').addEventListener('click', () => {
         close(true);

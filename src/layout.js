@@ -383,12 +383,10 @@ export function initLayout() {
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && drag) { event.preventDefault(); finishDrag(true); } });
     window.addEventListener('blur', () => finishDrag(true));
     main.querySelector('.workspace').remove();
-    const toolbar = document.createElement('div'); toolbar.className = 'layout-toolbar';
-    const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = t('Layout zurücksetzen');
-    toolbar.append(reset); main.append(toolbar, layout, announcement);
+    main.append(layout, announcement);
     layout.append(zones.top, zones.left, zones.main, zones.side, splitters.left, splitters.side, zones.bottom);
     const config = readLocal(key);
-    restore(config); reset.addEventListener('click', () => { finishDrag(true); restore(initial); });
+    restore(config);
     const fitHeight = () => {
         const top = layout.getBoundingClientRect().top + window.scrollY;
         const footer = document.querySelector('footer').getBoundingClientRect().height;
@@ -396,7 +394,7 @@ export function initLayout() {
         applyWidths();
     };
     const observer = new ResizeObserver(fitHeight);
-    for (const element of [document.querySelector('.topbar'), document.querySelector('#message'), toolbar, document.querySelector('footer')]) observer.observe(element);
+    for (const element of [document.querySelector('.topbar'), document.querySelector('#message'), document.querySelector('footer')]) observer.observe(element);
     window.addEventListener('resize', fitHeight); fitHeight();
     for (const [side, splitter] of Object.entries(splitters)) {
         splitter.addEventListener('pointerdown', (event) => { if (event.button === 0) { splitter.setPointerCapture(event.pointerId); splitter.classList.add('resizing'); } });
@@ -422,5 +420,5 @@ export function initLayout() {
     });
     for (const panel of Object.values(panels)) sizeObserver.observe(panel);
     window.addEventListener('pagehide', save);
-    return { snapshot, setSavingEnabled: (enabled) => { savingEnabled = enabled; } };
+    return { snapshot, reset: () => { finishDrag(true); restore(initial); }, setSavingEnabled: (enabled) => { savingEnabled = enabled; } };
 }

@@ -1,5 +1,13 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["1,25 m · Sonderbereich", "1,25 m · Attribution spéciale", "1,25 m · Assegnazione speciale"],
+    ["11 m · Sonderbereich", "11 m · Attribution spéciale", "11 m · Assegnazione speciale"],
+    ["Besondere Nutzungsbedingungen", "Conditions particulières d’utilisation", "Condizioni particolari di utilizzo"],
+
+    ["Alles zurücksetzen", "Tout réinitialiser", "Ripristina tutto"],
+    ["Alle Einstellungen, das Layout und die Favoriten zurücksetzen?", "Réinitialiser tous les paramètres, la disposition et les favoris ?", "Ripristinare tutte le impostazioni, la disposizione e i preferiti?"],
+    ["Zurücksetzen konnte nicht gespeichert werden. Die bisherigen Einstellungen bleiben erhalten.", "Impossible d’enregistrer la réinitialisation. Les paramètres précédents sont conservés.", "Impossibile salvare il ripristino. Le impostazioni precedenti vengono mantenute."],
+
     ['Audio-Frequenzskala', 'Échelle des fréquences audio', 'Scala delle frequenze audio'], ['Untere Audiofrequenz', 'Fréquence audio inférieure', 'Frequenza audio inferiore'], ['Obere Audiofrequenz', 'Fréquence audio supérieure', 'Frequenza audio superiore'],
     ['Audio-Frequenzbereich verschieben', 'Déplacer la plage de fréquences audio', 'Sposta la gamma di frequenze audio'], ['{0} bis {1} Hz', '{0} à {1} Hz', '{0} a {1} Hz'],
     ['Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 50 Hz–20 kHz', 'Gauche : fréquence inférieure · droite : fréquence supérieure · centre : les deux · Double-clic : 50 Hz–20 kHz', 'A sinistra: frequenza inferiore · a destra: frequenza superiore · al centro: entrambe · Doppio clic: 50 Hz–20 kHz'],

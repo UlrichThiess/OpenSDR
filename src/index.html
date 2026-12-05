@@ -19,6 +19,9 @@
         <div id="settings-menu" class="settings-menu" role="menu" aria-labelledby="settings-button" hidden>
           <button id="settings-save" type="button" role="menuitem" tabindex="-1">Sichern…</button>
           <button id="settings-load" type="button" role="menuitem" tabindex="-1">Laden…</button>
+          <div class="settings-divider" role="separator"></div>
+          <button id="settings-reset-layout" type="button" role="menuitem" tabindex="-1">Layout zurücksetzen</button>
+          <button id="settings-reset-all" type="button" role="menuitem" tabindex="-1">Alles zurücksetzen</button>
         </div>
         <input id="settings-file" type="file" accept=".json,application/json" aria-label="Einstellungsdatei laden" hidden />
       </div><span class="hardware-label">RTL-SDR · lokal im Browser</span><label class="source-select"><span class="sr-only">Signalquelle</span><select id="source" aria-label="Signalquelle"><option value="usb">USB-Stick</option><option value="demo">Testsignal (ohne Stick)</option></select></label><div class="clock-stack" aria-label="Uhrzeiten"><time id="utc-clock">00:00:00 UTC</time><time id="local-clock">00:00:00 Lokal</time></div><span class="status-pill" id="status-pill"><span class="status-led"></span><span id="status-label">Nicht verbunden</span></span><button class="button button-primary" id="connect" type="button"><span class="button-icon">▶</span><span id="connect-label">Empfang starten</span></button></div>

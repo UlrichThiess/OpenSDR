@@ -833,6 +833,7 @@ $('band-country').append(...Object.keys(countries).sort((a, b) => countryNames.o
 const layout = initLayout();
 initSettingsMenu({
     snapshot: () => ({ preferences: currentPreferences(), layout: layout.snapshot(), favorites: state.custom }),
+    resetLayout: () => layout.reset(),
     restore: (backup) => {
         // Alte pagehide-Handler duerfen die importierten Werte nicht ueberschreiben.
         preferencesReady = false;

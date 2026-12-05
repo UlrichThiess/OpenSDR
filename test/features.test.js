@@ -5,7 +5,7 @@ import { parseAst } from 'rollup/parseAst';
 import { WaterfallClock, waterfallShift, frequencyTicks } from '../src/scope.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { browserLanguage, english, translate } from '../src/i18n.js';
-import { normalizeBandPlan, bandsForPlan } from '../src/band-plans.js';
+import { countries, normalizeBandPlan, bandsForPlan } from '../src/band-plans.js';
 import { bands, matchingBands, bandSettings } from '../src/bands.js';
 import { ReceiverAudio } from '../src/receiver.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
@@ -65,7 +65,7 @@ test('Land und ITU-Region passen zusammen; nationale Sonderbereiche bleiben loka
     assert.ok(!au.some(b => b.id === 'ham-60'));
     const channel = us.find(b => b.id === 'ham-60-us-5330500');
     assert.equal(bandSettings(channel, 1024000).hz, 5330500);
-    for (const [country, region] of [['DE','1'],['CH','1'],['GB','1'],['US','2'],['AU','3'],['region','3']]) {
+    for (const [country, region] of [...Object.entries(countries), ['region', '3']]) {
         const plan = bandsForPlan(bands, region, country);
         assert.equal(new Set(plan.map(b => b.id)).size, plan.length);
         assert.ok(plan.every(b => b.low < b.high));
@@ -122,4 +122,33 @@ test('UKW-Deemphasis 75 us daempft hohe Audiofrequenzen staerker als 50 us', () 
     const first = rms(); receiver.configureAudio({ deemphasis: '75', 'cw-tone': 600 }); const second = rms();
     assert.ok(first > 0); assert.ok(second < first * .8 && second > first * .5, `${first} -> ${second}`);
     for (const mode of ['NBFM','AM','USB','LSB']) { const params = modeParameters(getMode(mode)); assert.equal(params.hasSquelch(), true); params.setSquelch(2.5); assert.equal(params.getSquelch(), 2.5); }
+});
+
+test('Neue Laenderprofile behalten nationale Bandgrenzen und Zusatzkanaele', () => {
+    const plan = country => matchingBands('ham', '', countries[country], country);
+    const at = plan('AT'), fr = plan('FR'), nl = plan('NL'), ca = plan('CA'), nz = plan('NZ');
+    const limits = (rows, id) => { const band = rows.find(row => row.id === id); return [band.low, band.high]; };
+    assert.deepEqual(limits(at, 'ham-160'), [1810000, 2000000]); assert.deepEqual(limits(at, 'ham-6'), [50000000, 52000000]);
+    assert.ok(!at.some(row => row.id === 'ham-4'));
+    assert.deepEqual(limits(fr, 'ham-160'), [1810000, 1850000]); assert.ok(!fr.some(row => row.id === 'ham-4'));
+    assert.deepEqual(limits(nl, 'ham-160'), [1810000, 1880000]); assert.deepEqual(limits(nl, 'ham-4'), [70000000, 70500000]);
+    assert.deepEqual(limits(ca, 'ham-70cm'), [430000000, 450000000]); assert.deepEqual(limits(ca, 'ham-33cm'), [902000000, 928000000]);
+    assert.ok(ca.find(row => row.id === 'ham-125cm-special').note);
+    const channels = ca.filter(row => row.id.startsWith('ham-60-ca-'));
+    assert.deepEqual(channels.map(row => bandSettings(row, 1024000).hz), [5330500, 5346500, 5371500, 5403500]);
+    assert.deepEqual(limits(ca, 'ham-60'), [5351500, 5366500]);
+    assert.deepEqual(limits(nz, 'ham-2200'), [130000, 190000]); assert.deepEqual(limits(nz, 'ham-160'), [1800000, 1950000]);
+    assert.deepEqual(limits(nz, 'ham-80'), [3500000, 3900000]); assert.deepEqual(limits(nz, 'ham-40'), [7000000, 7300000]);
+    assert.deepEqual(limits(nz, 'ham-33cm'), [915000000, 928000000]); assert.ok(nz.find(row => row.id === 'ham-11-nz').note);
+});
+
+test('Alle Laenderprofile behalten Region und Land beim Speichern und Wiederherstellen', () => {
+    for (const [country, region] of Object.entries(countries)) {
+        const saved = normalizePreferences({ controls: { 'itu-region': 'invalid', 'band-country': country } });
+        const restored = normalizePreferences(JSON.parse(JSON.stringify(saved)));
+        assert.equal(restored.controls['band-country'], country); assert.equal(restored.controls['itu-region'], region);
+        for (const band of matchingBands('all', '', region, country)) if (country !== 'DE') {
+            assert.notEqual(band.group, 'bos'); assert.notEqual(band.id, 'freenet');
+        }
+    }
 });

@@ -11,6 +11,14 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "1,25 m · Sonderbereich": "1.25 m · Special allocation",
+    "11 m · Sonderbereich": "11 m · Special allocation",
+    "Besondere Nutzungsbedingungen": "Special operating conditions",
+
+    "Alles zurücksetzen": "Reset everything",
+    "Alle Einstellungen, das Layout und die Favoriten zurücksetzen?": "Reset all settings, the layout and favourites?",
+    "Zurücksetzen konnte nicht gespeichert werden. Die bisherigen Einstellungen bleiben erhalten.": "The reset could not be saved. Your previous settings are preserved.",
+
     'Audio-Frequenzskala': 'Audio frequency scale', 'Untere Audiofrequenz': 'Lower audio frequency', 'Obere Audiofrequenz': 'Upper audio frequency',
     'Audio-Frequenzbereich verschieben': 'Move the audio frequency range', '{0} bis {1} Hz': '{0} to {1} Hz',
     'Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 50 Hz–20 kHz': 'Left: drag lower frequency · right: upper frequency · middle: both · Double-click: 50 Hz–20 kHz',
