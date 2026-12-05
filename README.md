@@ -25,7 +25,9 @@ Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim 
 | 5 | Senderliste mit Suche und aufklappbaren Band-/UTC-Filtern |
 
 - Fenster am Griff **⠿** ziehen: ein türkisfarbener Rahmen reserviert den Zielplatz. Die übrigen Fenster rücken bereits während des Ziehens um. **Escape** oder Loslassen außerhalb der Bereiche bricht ab.
-- Fenster lassen sich links, mittig, rechts oder unten über die volle Breite anordnen. Bereichsauswahl und Pfeiltasten sind die Tastaturalternative.
+- Fenster lassen sich links, mittig, rechts sowie ganz oben oder unten über die volle Breite anordnen. Bereichsauswahl und Pfeiltasten sind die Tastaturalternative.
+- Leere Außenspalten klappen automatisch ein und geben ihren Platz an die Mitte ab. Beim Ziehen an den linken oder rechten Außenrand öffnet sich die jeweilige Spalte mit ihrer gespeicherten Breite wieder, bereits während der Vorschau.
+- Ganz oben/unten am Rand entsteht eine Ablage über die volle Breite. Innerhalb der Mitte, unter dem letzten Fenster, bleibt die Ablage auf Mittelbreite. Leere Andockbereiche werden nicht dauerhaft eingeblendet.
 - Standard sind fünf gleich breite Grundspalten; die mittleren Fenster belegen jeweils drei davon. Die linke und rechte Trennlinie verändern die beiden Seitenbreiten unabhängig voneinander.
 - Fensterpositionen, beide Spaltenbreiten, Diagrammhöhen und aufgeklappte Gruppen bleiben automatisch lokal gespeichert. **Layout zurücksetzen** stellt die Standardanordnung her; Empfangsparameter bleiben erhalten.
 - Frequenz, markierte Ziffer/Schrittweite, Betriebsart, Bandbreite, Quelle, Empfangsregler, Lautstärke, Zoom, Glättung, Wasserfallkontrast und Senderfilter werden beim erneuten Öffnen wiederhergestellt. Den Empfang anschließend per Klick starten.

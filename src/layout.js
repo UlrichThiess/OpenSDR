@@ -1,8 +1,8 @@
 import { readLocal, writeLocal } from './preferences.js';
 
 const key = 'websdr-layout-v3';
-const zoneNames = { left: 'Links · Spalte 1', main: 'Mitte · Spalten 2–4', side: 'Rechts · Spalte 5', bottom: 'Unten · volle Breite' };
-const initial = { left: ['settings'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null };
+const zoneNames = { top: 'Oben · volle Breite', left: 'Links · Spalte 1', main: 'Mitte · Spalten 2–4', side: 'Rechts · Spalte 5', bottom: 'Unten · volle Breite' };
+const initial = { top: [], left: ['settings'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null };
 const definitions = { settings: ['.settings-card', 'Einstellungen'], spectrum: ['.spectrum-card', 'Spektrum'], waterfall: ['.waterfall-card', 'Wasserfall'], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', 'Senderliste'] };
 
 // Alte/defekte Speicherwerte duerfen Fenster weder verlieren noch duplizieren.
@@ -35,6 +35,22 @@ export function insertionIndex(rectangles, y) {
     return index < 0 ? rectangles.length : index;
 }
 
+// Randziele funktionieren auch, wenn die betreffende Spalte ausgeblendet ist.
+export function dockTarget(x, y, bounds, rectangles, viewportHeight, stacked = false) {
+    if (x < bounds.left || x > bounds.right || y < Math.max(0, bounds.top) || y > viewportHeight) return null;
+    if (y <= Math.max(0, bounds.top) + 28) return 'top';
+    if (y >= Math.min(bounds.bottom, viewportHeight) - 28) return 'bottom';
+    if (!stacked) {
+        if (x <= bounds.left + 28) return 'left';
+        if (x >= bounds.right - 28) return 'side';
+    }
+    for (const name of ['top', 'bottom', 'left', 'side', 'main']) {
+        const rect = rectangles[name];
+        if (rect?.width > 0 && rect.height > 0 && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return name;
+    }
+    return 'main';
+}
+
 function groupSettings() {
     const settings = document.createElement('section'); settings.className = 'settings-card'; settings.setAttribute('aria-label', 'Frequenz, Betriebsart und Empfänger');
     const tuning = document.querySelector('.tuning-card');
@@ -64,7 +80,7 @@ export function initLayout() {
     const zones = {};
     for (const [zone, name] of Object.entries(zoneNames)) {
         zones[zone] = document.createElement('div'); zones[zone].className = `dock-zone dock-${zone}`;
-        zones[zone].dataset.zone = zone; zones[zone].dataset.emptyLabel = `${name} · hier andocken`;
+        zones[zone].dataset.zone = zone;
         zones[zone].setAttribute('aria-label', name);
     }
     const splitters = {};
@@ -84,8 +100,12 @@ export function initLayout() {
     let heights = {};
 
     function updateZones() {
-        layout.classList.toggle('has-bottom', !!zones.bottom.querySelector('.dock-panel:not(.is-dragging), .dock-placeholder'));
-        for (const zone of Object.values(zones)) zone.classList.toggle('is-empty', !zone.querySelector('.dock-panel:not(.is-dragging), .dock-placeholder'));
+        for (const [name, zone] of Object.entries(zones)) {
+            const occupied = !!zone.querySelector('.dock-panel:not(.is-dragging), .dock-placeholder');
+            zone.classList.toggle('is-empty', !occupied);
+            layout.classList.toggle(`has-${name}`, occupied);
+        }
+        applyWidths();
     }
     function save() {
         if (drag?.active) return;
@@ -101,8 +121,8 @@ export function initLayout() {
     }
     function applyWidths() {
         const actual = columnWidths(layout.clientWidth, leftWidth, width);
-        layout.style.setProperty('--left-width', `${actual.left}px`);
-        layout.style.setProperty('--side-width', `${actual.right}px`);
+        layout.style.setProperty('--left-width', `${layout.classList.contains('has-left') ? actual.left : 0}px`);
+        layout.style.setProperty('--side-width', `${layout.classList.contains('has-side') ? actual.right : 0}px`);
         splitters.left.setAttribute('aria-valuenow', String(Math.round(actual.left)));
         splitters.side.setAttribute('aria-valuenow', String(Math.round(actual.right)));
     }
@@ -155,6 +175,9 @@ export function initLayout() {
         panel.before(placeholder);
         panel.classList.add('is-dragging');
         panel.style.width = `${rect.width}px`; panel.style.height = `${Math.min(rect.height, 360)}px`;
+        // Das gezogene Fenster bleibt sichtbar, wenn seine Quellspalte zuklappt.
+        layout.append(panel);
+        drag.grip.setPointerCapture(drag.pointerId);
         layout.classList.add('dragging');
         announcement.textContent = `${name} wird verschoben. Escape bricht ab.`;
         updateZones();
@@ -164,16 +187,21 @@ export function initLayout() {
         if (!drag?.active) return;
         const { panel, placeholder, x, y } = drag;
         panel.style.transform = `translate(${x - drag.offsetX}px, ${y - drag.offsetY}px)`;
-        const target = document.elementFromPoint(x, y);
-        const zone = target?.closest('.dock-zone');
+        const rectangles = Object.fromEntries(Object.entries(zones).map(([name, zone]) => [name, zone.getBoundingClientRect()]));
+        const target = dockTarget(x, y, layout.getBoundingClientRect(), rectangles, window.innerHeight, window.innerWidth <= 1000);
+        const zone = zones[target];
         Object.values(zones).forEach((candidate) => candidate.classList.toggle('drop-target', candidate === zone));
         drag.valid = !!zone && layout.contains(zone);
+        drag.target = zone;
         if (!drag.valid) return;
         const rect = placeholder.getBoundingClientRect();
+        const zoneRect = zone.getBoundingClientRect();
+        const atEnd = zoneRect.height > 0 && y >= zoneRect.bottom - 64;
         // Der Rahmen bleibt unter der Maus stabil, waehrend Nachbarn umsortieren.
-        if (placeholder.parentElement === zone && y >= rect.top && y <= rect.bottom) return;
+        if (!atEnd && placeholder.parentElement === zone && y >= rect.top && y <= rect.bottom) return;
         const children = [...zone.querySelectorAll(':scope > .dock-panel:not(.is-dragging)')];
-        const index = insertionIndex(children.map((child) => child.getBoundingClientRect()), y);
+        // Layoutkoordinaten ignorieren die kurzzeitige Verschiebeanimation.
+        const index = atEnd ? children.length : insertionIndex(children.map((child) => ({ top: zoneRect.top + child.offsetTop - zone.scrollTop, height: child.offsetHeight })), y);
         const next = children[index] || null;
         if (placeholder.parentElement !== zone || placeholder.nextElementSibling !== next) {
             animateReflow(() => zone.insertBefore(placeholder, next));
@@ -184,7 +212,7 @@ export function initLayout() {
     function tick() {
         if (!drag?.active) { animationFrame = null; return; }
         preview();
-        const zone = document.elementFromPoint(drag.x, drag.y)?.closest('.dock-zone');
+        const zone = drag.target;
         if (zone) {
             const rect = zone.getBoundingClientRect();
             if (drag.y < rect.top + 32) zone.scrollTop -= 8;
@@ -261,10 +289,10 @@ export function initLayout() {
     window.addEventListener('blur', () => finishDrag(true));
     main.querySelector('.workspace').remove();
     const toolbar = document.createElement('div'); toolbar.className = 'layout-toolbar';
-    const hint = document.createElement('span'); hint.textContent = '5 Spalten · Griff ziehen: Vorschau ordnet Fenster sofort um · Escape: abbrechen';
+    const hint = document.createElement('span'); hint.textContent = 'Griff ziehen · außen: Seitenspalte · ganz oben/unten: volle Breite · Escape: abbrechen';
     const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Layout zurücksetzen';
     toolbar.append(hint, reset); main.append(toolbar, layout, announcement);
-    layout.append(zones.left, zones.main, zones.side, splitters.left, splitters.side, zones.bottom);
+    layout.append(zones.top, zones.left, zones.main, zones.side, splitters.left, splitters.side, zones.bottom);
     const config = readLocal(key);
     restore(config); reset.addEventListener('click', () => { finishDrag(true); restore(initial); });
     document.querySelectorAll('.settings-group').forEach((group) => group.addEventListener('toggle', save));

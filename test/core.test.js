@@ -5,7 +5,7 @@ import { parseEibi, parseFm, isOnAir, stationMatches } from '../src/stations.js'
 import { RdsDecoder, makeRdsBlock, syndrome } from '../src/rds.js';
 import { ScopeLevels, waterfallColor } from '../src/scope.js';
 import { MIN_HZ, MAX_HZ, changeDigit, snapFrequency, panFrequency, pointFrequency, LatestTuner } from '../src/frequency.js';
-import { normalizeLayout, insertionIndex, columnWidths } from '../src/layout.js';
+import { normalizeLayout, insertionIndex, columnWidths, dockTarget } from '../src/layout.js';
 import { normalizePreferences, preferencesKey, readLocal, writeLocal } from '../src/preferences.js';
 
 test('Empfangsparameter ueberstehen Speichern und Lesen samt manueller UTC-Zeit', () => {
@@ -52,10 +52,13 @@ test('Spaltenbreiten sind unabhaengig und lassen Platz fuer die Mitte', () => {
 
 test('Layout stellt fuenf Fenster wieder her, ohne doppelte oder unbekannte Eintraege', () => {
     const standard = normalizeLayout(null);
-    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, left: ['settings'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
+    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, top: [], left: ['settings'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
     const repaired = normalizeLayout({ left: ['rds', 'rds', '__proto__'], main: ['stations'], side: 'invalid', bottom: ['waterfall'], width: 900 });
-    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, left: ['rds', 'settings'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
+    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, top: [], left: ['rds', 'settings'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
     assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 5);
+    const withTop = normalizeLayout({ ...standard, top: ['spectrum'], main: ['waterfall', 'rds'] });
+    assert.deepEqual(normalizeLayout(JSON.parse(JSON.stringify(withTop))), withTop);
+    assert.deepEqual(withTop.top, ['spectrum']);
 });
 
 test('Drag-Vorschau findet freie Position vor, zwischen und hinter Fenstern', () => {
@@ -66,6 +69,30 @@ test('Drag-Vorschau findet freie Position vor, zwischen und hinter Fenstern', ()
     assert.equal(insertionIndex(rectangles, 350), 1);
     assert.equal(insertionIndex(rectangles, 410), 2);
     assert.equal(insertionIndex([], 500), 0);
+});
+
+test('Unsichtbare Randziele unterscheiden Seitenspalten, Mittelbreite und volle Breite', () => {
+    const bounds = { left: 12, right: 1268, top: 100, bottom: 800 };
+    const main = { left: 12, right: 1268, top: 100, bottom: 800, width: 1256, height: 700 };
+    const empty = { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
+    const collapsed = { top: empty, left: empty, side: empty, bottom: empty, main };
+    assert.equal(dockTarget(640, 110, bounds, collapsed, 840), 'top');
+    assert.equal(dockTarget(18, 110, bounds, collapsed, 840), 'top');
+    assert.equal(dockTarget(640, 140, bounds, collapsed, 840), 'main');
+    assert.equal(dockTarget(18, 400, bounds, collapsed, 840), 'left');
+    assert.equal(dockTarget(1260, 400, bounds, collapsed, 840), 'side');
+    assert.equal(dockTarget(640, 755, bounds, collapsed, 840), 'main');
+    assert.equal(dockTarget(640, 790, bounds, collapsed, 840), 'bottom');
+    assert.equal(dockTarget(18, 790, bounds, collapsed, 840), 'bottom');
+    assert.equal(dockTarget(640, 830, bounds, collapsed, 840), 'bottom');
+    assert.equal(dockTarget(5, 400, bounds, collapsed, 840), null);
+    assert.equal(dockTarget(640, 80, bounds, collapsed, 840), null);
+    assert.equal(dockTarget(640, 850, bounds, collapsed, 840), null);
+    const reopened = { ...collapsed, side: { left: 1018, right: 1268, top: 100, bottom: 800, width: 250, height: 700 }, main: { ...main, right: 1010, width: 998 } };
+    assert.equal(dockTarget(1100, 400, bounds, reopened, 840), 'side');
+    assert.equal(dockTarget(990, 755, bounds, reopened, 840), 'main');
+    assert.equal(dockTarget(18, 400, bounds, collapsed, 840, true), 'main');
+    assert.equal(dockTarget(640, 650, { ...bounds, bottom: 1400 }, collapsed, 660, true), 'bottom');
 });
 
 test('Ziffernabstimmung uebertraegt Stellen und begrenzt den Empfangsbereich', () => {
