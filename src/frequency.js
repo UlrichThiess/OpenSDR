@@ -45,8 +45,8 @@ export class LatestTuner {
     }
 }
 
-export function initDigits(container, getHz, onChange, onStep) {
-    let selected = 4;
+export function initDigits(container, getHz, onChange, onStep, step = 10000) {
+    let selected = Math.max(0, Math.min(9, Math.round(Math.log10(step))));
     const digits = [];
     const select = (exponent) => {
         selected = exponent;

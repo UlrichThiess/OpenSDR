@@ -365,7 +365,7 @@ main { padding: 6px 0; min-width: 0; }
 /* Fuenf Grundspalten: links 1, Mitte 2-4, rechts 5. */
 .dock-layout, .dock-layout.has-bottom, .dock-layout.dragging {
     --side-width: 1fr;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, var(--side-width));
+    grid-template-columns: minmax(0, var(--left-width, 1fr)) repeat(3, minmax(0, 1fr)) minmax(0, var(--side-width));
     column-gap: 8px;
 }
 .dock-left { grid-column: 1; grid-row: 1; }
@@ -453,3 +453,6 @@ main { padding: 6px 0; min-width: 0; }
     .dock-layout.dragging > .dock-bottom { position: fixed; bottom: 8px; left: 8px; right: 8px; height: 100px; max-height: 100px; min-height: 100px; z-index: 20; overflow: auto; background: #183541; border: 1px dashed #527b85; border-radius: 6px; }
     .dock-layout.dragging > .dock-bottom .dock-placeholder { flex-basis: 96px; min-height: 96px; }
 }
+
+.dock-splitter-left { grid-column: 2; }
+.dock-panel.manual-height { flex: 0 0 auto !important; }

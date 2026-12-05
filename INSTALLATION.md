@@ -12,7 +12,7 @@ Die startfertige `index.html` liegt direkt im Hauptverzeichnis. Die Ordner `asse
 
 Zum Testen **Testsignal (ohne Stick)** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint **TESTFM / PI 1234**. Für echten Empfang einen kompatiblen RTL2832U-Stick anschließen, **USB-Stick** wählen und den Stick im Browser freigeben. SDRplay RSPduo wird nicht unterstützt.
 
-Falls der Browser USB bei `file://` blockiert, im Projektverzeichnis `zsh Start.command` starten (Python 3.9 oder neuer). Das öffnet dieselbe fertige Anwendung über `http://127.0.0.1:4173/`. Das Terminal offen lassen.
+Für zuverlässig gespeicherte Einstellungen oder falls der Browser USB bei `file://` blockiert, im Projektverzeichnis `zsh Start.command` starten (Python 3.9 oder neuer). Das öffnet dieselbe fertige Anwendung über `http://127.0.0.1:4173/`. Das Terminal offen lassen.
 
 ## Aktualisieren
 
@@ -28,13 +28,27 @@ Im geklonten Verzeichnis `git pull --ff-only` ausführen und die Seite neu laden
 - Links die Überschriften **Frequenzeinstellungen**, **Betriebsart** oder **Empfängereinstellungen** anklicken, um die jeweilige Gruppe auf-/zuzuklappen. Gespeicherte Frequenzen liegen innerhalb der Frequenzeinstellungen.
 - Den Griff **⠿** ziehen: Ein türkisfarbener Rahmen zeigt den Zielplatz, und die anderen Fenster ordnen sich schon beim Ziehen neu an. Loslassen übernimmt die Vorschau. **Escape** oder Loslassen außerhalb eines Bereichs verwirft die Verschiebung.
 - Alternativ über die Bereichsauswahl links, mittig, rechts oder unten andocken; **↑ / ↓** ordnet Fenster innerhalb des Bereichs um.
-- Für eine breite Senderliste den Griff auf **Unten andocken · volle Breite** ziehen oder **Unten** wählen. Rechts belegt die Senderliste die Arbeitshöhe. Ihre Breite wird über die Trennlinie geändert, auch mit **← / →**; **Pos1/Home** stellt die gleichmäßige Spaltenbreite wieder her.
+- Für eine breite Senderliste den Griff auf **Unten andocken · volle Breite** ziehen oder **Unten** wählen. Rechts belegt die Senderliste die Arbeitshöhe.
+- Die **linke und rechte Trennlinie** ziehen, um die beiden Seitenbreiten unabhängig einzustellen. Alternativ die jeweilige Trennlinie mit Tab fokussieren und **← / →** verwenden. **Pos1/Home** setzt diese Seite auf ihre Standardbreite zurück. Auf kleinen Bildschirmen wird die Breite automatisch begrenzt, damit die Mitte lesbar bleibt.
 - Die Senderfilter unter **Filter · Band und UTC** aufklappen. Die Suchzeile bleibt immer sichtbar.
 - Schmale Fenster zeigen die Bereiche untereinander. Anordnung und aufgeklappte Einstellungsgruppen bleiben gespeichert. **Layout zurücksetzen** stellt den Standard wieder her.
 - **Frequenzziffern:** oben klicken = Stelle +1, unten klicken = Stelle −1, jeweils mit Übertrag. Die türkis markierte Stelle bestimmt alle weiteren Abstimmschritte. Beispiel: 10-kHz-Ziffer wählen → Klicks und Ziehen im Diagramm rasten auf 10 kHz ein.
 - **Spektrum/Wasserfall:** linke Maustaste ziehen verschiebt die Anzeige, ein kurzer Klick wählt die Frequenz. Handzeiger zeigt die Ziehfunktion. Das Mausrad zoomt beide Ansichten gemeinsam.
 - **Tastatur:** an einer Ziffer ↑ / ↓ zum Abstimmen, ← / → zum Wechseln der Stelle; im fokussierten Diagramm ← / → zum Abstimmen. Für freie Eingabe **Frequenz direkt eingeben** öffnen und MHz eingeben.
 - **Glättung** steuert die Spektrumkurve. Standard ist **Langsam**; die Pegelskala folgt Änderungen mit fünf Sekunden Zeitkonstante. Der Wasserfall zeigt aktuelle Werte in einer eigenen Farbskala im ICOM-Stil.
+
+## Lokale Einstellungen
+
+Änderungen werden sofort im Browser gespeichert; ein Speichern-Knopf ist nicht nötig. Beim erneuten Öffnen werden wiederhergestellt:
+
+- Fensterpositionen, beide Spaltenbreiten, manuell eingestellte Spektrum-/Wasserfallhöhen und alle aufgeklappten Gruppen.
+- Frequenz, markierte Ziffer und Schrittweite, Betriebsart, Bandbreite und gespeicherte Frequenzen.
+- Quelle, Abtastrate, AGC/Verstärkung, Direktabtastung, Frequenzkorrektur, Stereo und Lautstärke.
+- Zoom, Glättung, Wasserfallkontrast und Senderfilter einschließlich manuell gewähltem UTC-Datum und Uhrzeit. Nach **Jetzt** läuft der Filter weiterhin mit der aktuellen UTC-Zeit.
+
+**Empfang starten** bleibt nach dem Öffnen erforderlich. Aktuelle RDS-Daten und Wasserfallverläufe entstehen beim Empfang neu. **Layout zurücksetzen** setzt nur Anordnung, Größen und Einstellungsgruppen zurück.
+
+Die Einstellungen bleiben im selben Browserprofil unter derselben Adresse erhalten. `http://127.0.0.1:4173/`, `http://localhost:4173/`, andere Ports und eine spätere Serveradresse haben jeweils eigene Speicher. Beim Löschen der Websitedaten gehen die Einstellungen verloren; im privaten Modus spätestens beim Schließen der letzten privaten Sitzung. Für `file://` ist das Speicherverhalten nicht einheitlich festgelegt: deshalb für den lokalen Dauerbetrieb `zsh Start.command` verwenden. [Browser-Hinweise zu localStorage (MDN)](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage).
 
 ## Für Entwickler
 

@@ -5,13 +5,56 @@ import { parseEibi, parseFm, isOnAir, stationMatches } from '../src/stations.js'
 import { RdsDecoder, makeRdsBlock, syndrome } from '../src/rds.js';
 import { ScopeLevels, waterfallColor } from '../src/scope.js';
 import { MIN_HZ, MAX_HZ, changeDigit, snapFrequency, panFrequency, pointFrequency, LatestTuner } from '../src/frequency.js';
-import { normalizeLayout, insertionIndex } from '../src/layout.js';
+import { normalizeLayout, insertionIndex, columnWidths } from '../src/layout.js';
+import { normalizePreferences, preferencesKey, readLocal, writeLocal } from '../src/preferences.js';
+
+test('Empfangsparameter ueberstehen Speichern und Lesen samt manueller UTC-Zeit', () => {
+    const data = new Map();
+    const storage = { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+    const snapshot = normalizePreferences({ hz: 7100123, mode: 'LSB', step: 100, followNow: false,
+        controls: { source: 'demo', agc: false, gain: 33, bandwidth: 1800, 'sample-rate': '2400000', 'direct-sampling': 'q', ppm: -12, stereo: true, volume: 0, averaging: '2.5', zoom: 3, contrast: 160, 'station-search': 'BBC', 'station-band': 'sw', 'station-now': false, 'station-date': '2026-12-02', 'station-time': '23:17' },
+        details: { direct: true, presets: true, filters: true }
+    });
+    assert.equal(writeLocal(preferencesKey, snapshot, storage), true);
+    assert.deepEqual(normalizePreferences(readLocal(preferencesKey, null, storage), new Date('2027-01-01T10:00:00Z')), snapshot);
+    const automatic = normalizePreferences({ ...snapshot, followNow: true }, new Date('2027-01-01T10:00:00Z'));
+    assert.equal(automatic.controls['station-date'], '2027-01-01');
+    assert.equal(automatic.controls['station-time'], '10:00');
+});
+
+test('Defekte und gesperrte lokale Speicherung fuehrt zu brauchbaren Vorgaben', () => {
+    const corrupt = { getItem: () => '{bad json', setItem: () => { throw new Error('QuotaExceeded'); } };
+    assert.equal(readLocal(preferencesKey, null, corrupt), null);
+    assert.equal(writeLocal(preferencesKey, {}, corrupt), false);
+    const value = normalizePreferences({ hz: Infinity, mode: '__proto__', step: 123, controls: { volume: 999, gain: -4, source: 'bad', bandwidth: 5, 'station-date': '2026-02-31', 'station-time': '25:01' }, followNow: false }, new Date('2026-12-05T08:12:00Z'));
+    assert.equal(value.hz, 99500000);
+    assert.equal(value.mode, 'WBFM');
+    assert.equal(value.step, 10000);
+    assert.equal(value.controls.volume, 100);
+    assert.equal(value.controls.gain, 0);
+    assert.equal(value.controls.bandwidth, null);
+    assert.equal(value.controls['station-date'], '2026-12-05');
+    assert.equal(value.controls['station-time'], '08:12');
+});
+
+test('Spaltenbreiten sind unabhaengig und lassen Platz fuer die Mitte', () => {
+    const normal = columnWidths(1280, null, null);
+    const wider = columnWidths(1280, 360, null);
+    assert.equal(wider.left, 360);
+    assert.equal(wider.right, normal.right);
+    const narrow = columnWidths(1001, 620, 620);
+    assert.ok(1001 - 32 - narrow.left - narrow.right >= 300);
+    const saved = normalizeLayout({ leftWidth: 350, width: 280, heights: { spectrum: 450, waterfall: 320 } });
+    assert.equal(saved.leftWidth, 350);
+    assert.equal(saved.width, 280);
+    assert.deepEqual(saved.heights, { spectrum: 450, waterfall: 320 });
+});
 
 test('Layout stellt fuenf Fenster wieder her, ohne doppelte oder unbekannte Eintraege', () => {
     const standard = normalizeLayout(null);
-    assert.deepEqual(standard, { width: null, left: ['settings'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
+    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, left: ['settings'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
     const repaired = normalizeLayout({ left: ['rds', 'rds', '__proto__'], main: ['stations'], side: 'invalid', bottom: ['waterfall'], width: 900 });
-    assert.deepEqual(repaired, { width: 620, left: ['rds', 'settings'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
+    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, left: ['rds', 'settings'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
     assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 5);
 });
 

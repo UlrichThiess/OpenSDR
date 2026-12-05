@@ -1,3 +1,5 @@
+import { readLocal, writeLocal } from './preferences.js';
+
 const key = 'websdr-layout-v3';
 const zoneNames = { left: 'Links · Spalte 1', main: 'Mitte · Spalten 2–4', side: 'Rechts · Spalte 5', bottom: 'Unten · volle Breite' };
 const initial = { left: ['settings'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null };
@@ -7,7 +9,9 @@ const definitions = { settings: ['.settings-card', 'Einstellungen'], spectrum: [
 export function normalizeLayout(value) {
     const config = value && typeof value === 'object' ? value : initial;
     const used = new Set();
-    const result = { width: Number.isFinite(config.width) ? Math.max(160, Math.min(620, config.width)) : null };
+    const sideWidth = (value) => Number.isFinite(value) ? Math.max(160, Math.min(620, value)) : null;
+    const result = { width: sideWidth(config.width), leftWidth: sideWidth(config.leftWidth), heights: {} };
+    for (const id of ['spectrum', 'waterfall']) if (Number.isFinite(config.heights?.[id])) result.heights[id] = Math.max(190, Math.min(1200, config.heights[id]));
     for (const zone of Object.keys(zoneNames)) {
         result[zone] = (Array.isArray(config[zone]) ? config[zone] : []).filter((id) => {
             if (!Object.hasOwn(definitions, id) || used.has(id)) return false;
@@ -16,6 +20,14 @@ export function normalizeLayout(value) {
     }
     for (const zone of Object.keys(zoneNames)) for (const id of initial[zone]) if (!used.has(id)) result[zone].push(id);
     return result;
+}
+
+// Beide Seiten behalten ihre Breite; die mittleren drei Spalten teilen den Rest.
+export function columnWidths(total, left, right) {
+    const available = Math.max(0, total - 32);
+    const limit = Math.max(160, Math.min(620, (available - 300) / 2));
+    const fit = (value) => Math.min(limit, Math.max(160, value ?? available / 5));
+    return { left: fit(left), right: fit(right) };
 }
 
 export function insertionIndex(rectangles, y) {
@@ -55,14 +67,21 @@ export function initLayout() {
         zones[zone].dataset.zone = zone; zones[zone].dataset.emptyLabel = `${name} · hier andocken`;
         zones[zone].setAttribute('aria-label', name);
     }
-    const splitter = document.createElement('div'); splitter.className = 'dock-splitter';
-    splitter.tabIndex = 0; splitter.setAttribute('role', 'separator'); splitter.setAttribute('aria-orientation', 'vertical');
-    splitter.setAttribute('aria-label', 'Breite des rechten Bereichs');
+    const splitters = {};
+    for (const [side, name] of [['left', 'linken'], ['side', 'rechten']]) {
+        const splitter = document.createElement('div'); splitter.className = `dock-splitter dock-splitter-${side}`;
+        splitter.tabIndex = 0; splitter.setAttribute('role', 'separator'); splitter.setAttribute('aria-orientation', 'vertical');
+        splitter.setAttribute('aria-label', `Breite des ${name} Bereichs`);
+        splitter.setAttribute('aria-valuemin', '160'); splitter.setAttribute('aria-valuemax', '620');
+        splitters[side] = splitter;
+    }
     const announcement = document.createElement('div'); announcement.className = 'sr-only'; announcement.setAttribute('role', 'status'); announcement.setAttribute('aria-live', 'polite');
     const panels = {};
     let drag = null;
     let animationFrame = null;
     let width = null;
+    let leftWidth = null;
+    let heights = {};
 
     function updateZones() {
         layout.classList.toggle('has-bottom', !!zones.bottom.querySelector('.dock-panel:not(.is-dragging), .dock-placeholder'));
@@ -70,7 +89,7 @@ export function initLayout() {
     }
     function save() {
         if (drag?.active) return;
-        const config = { width, groups: {} };
+        const config = { width, leftWidth, heights, groups: {} };
         for (const [name, zone] of Object.entries(zones)) {
             config[name] = [...zone.querySelectorAll(':scope > .dock-panel')].map((panel) => {
                 panel.querySelector('.panel-location').value = name; return panel.dataset.panel;
@@ -78,15 +97,19 @@ export function initLayout() {
         }
         document.querySelectorAll('.settings-group').forEach((group) => { config.groups[group.dataset.group] = group.open; });
         updateZones();
-        try { localStorage.setItem(key, JSON.stringify(config)); } catch {}
+        writeLocal(key, config);
     }
-    function setWidth(value) {
-        width = value === null ? null : Math.max(160, Math.min(620, value));
-        // Vier gleich breite Grundspalten plus die einstellbare rechte Spalte.
-        if (width === null) layout.style.removeProperty('--side-width');
-        else layout.style.setProperty('--side-width', `min(${width}px, 38%)`);
-        splitter.setAttribute('aria-valuemin', '160'); splitter.setAttribute('aria-valuemax', '620');
-        splitter.setAttribute('aria-valuenow', String(Math.round(zones.side.getBoundingClientRect().width)));
+    function applyWidths() {
+        const actual = columnWidths(layout.clientWidth, leftWidth, width);
+        layout.style.setProperty('--left-width', `${actual.left}px`);
+        layout.style.setProperty('--side-width', `${actual.right}px`);
+        splitters.left.setAttribute('aria-valuenow', String(Math.round(actual.left)));
+        splitters.side.setAttribute('aria-valuenow', String(Math.round(actual.right)));
+    }
+    function setWidth(side, value) {
+        const preferred = value === null ? null : Math.max(160, Math.min(620, value));
+        if (side === 'left') leftWidth = preferred; else width = preferred;
+        applyWidths();
     }
     function restore(value) {
         const config = normalizeLayout(value);
@@ -95,7 +118,12 @@ export function initLayout() {
             const open = value?.groups?.[group.dataset.group];
             group.open = typeof open === 'boolean' ? open : group.dataset.group !== 'receiver';
         });
-        setWidth(config.width); save();
+        heights = config.heights;
+        for (const id of ['spectrum', 'waterfall']) {
+            panels[id].classList.toggle('manual-height', !!heights[id]);
+            if (heights[id]) panels[id].style.height = `${heights[id]}px`; else panels[id].style.removeProperty('height');
+        }
+        leftWidth = config.leftWidth; width = config.width; applyWidths(); save();
         Object.values(zones).forEach((zone) => { zone.scrollTop = 0; });
     }
 
@@ -122,7 +150,7 @@ export function initLayout() {
         placeholder.textContent = `${name} hier ablegen`;
         placeholder.style.setProperty('--preview-height', `${Math.min(rect.height, 360)}px`);
         drag.placeholder = placeholder; drag.origin = panel.parentElement;
-        drag.next = panel.nextElementSibling; drag.active = true;
+        drag.next = panel.nextElementSibling; drag.originalHeight = panel.style.height; drag.active = true;
         drag.offsetX = Math.min(drag.startX - rect.left, rect.width - 20); drag.offsetY = drag.startY - rect.top;
         panel.before(placeholder);
         panel.classList.add('is-dragging');
@@ -182,7 +210,7 @@ export function initLayout() {
                 if (accepted) placeholder.replaceWith(panel);
                 else { current.origin.insertBefore(panel, current.next); placeholder.remove(); }
                 panel.classList.remove('is-dragging');
-                panel.style.removeProperty('width'); panel.style.removeProperty('height'); panel.style.removeProperty('transform');
+                panel.style.removeProperty('width'); panel.style.height = current.originalHeight; panel.style.removeProperty('transform');
             });
             announcement.textContent = accepted ? `${current.name}: ${zoneNames[panel.parentElement.dataset.zone]}.` : 'Verschieben abgebrochen.';
         }
@@ -236,27 +264,47 @@ export function initLayout() {
     const hint = document.createElement('span'); hint.textContent = '5 Spalten · Griff ziehen: Vorschau ordnet Fenster sofort um · Escape: abbrechen';
     const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Layout zurücksetzen';
     toolbar.append(hint, reset); main.append(toolbar, layout, announcement);
-    layout.append(zones.left, zones.main, zones.side, splitter, zones.bottom);
-    let config; try { config = JSON.parse(localStorage.getItem(key)); } catch {}
+    layout.append(zones.left, zones.main, zones.side, splitters.left, splitters.side, zones.bottom);
+    const config = readLocal(key);
     restore(config); reset.addEventListener('click', () => { finishDrag(true); restore(initial); });
     document.querySelectorAll('.settings-group').forEach((group) => group.addEventListener('toggle', save));
     const fitHeight = () => {
         const top = layout.getBoundingClientRect().top + window.scrollY;
         const footer = document.querySelector('footer').getBoundingClientRect().height;
         layout.style.setProperty('--work-height', `${Math.max(390, window.innerHeight - top - footer - 8)}px`);
-        splitter.setAttribute('aria-valuenow', String(Math.round(zones.side.getBoundingClientRect().width)));
+        applyWidths();
     };
     const observer = new ResizeObserver(fitHeight);
     for (const element of [document.querySelector('.topbar'), document.querySelector('#message'), toolbar, document.querySelector('footer')]) observer.observe(element);
     window.addEventListener('resize', fitHeight); fitHeight();
-    splitter.addEventListener('pointerdown', (event) => { if (event.button === 0) { splitter.setPointerCapture(event.pointerId); splitter.classList.add('resizing'); } });
-    splitter.addEventListener('pointermove', (event) => { if (splitter.hasPointerCapture(event.pointerId)) setWidth(layout.getBoundingClientRect().right - event.clientX); });
-    const endResize = () => { splitter.classList.remove('resizing'); save(); };
-    splitter.addEventListener('pointerup', endResize); splitter.addEventListener('lostpointercapture', endResize);
-    splitter.addEventListener('keydown', (event) => {
-        if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-            event.preventDefault();
-            setWidth(event.key === 'Home' ? null : event.key === 'End' ? 620 : zones.side.getBoundingClientRect().width + (event.key === 'ArrowLeft' ? 20 : -20)); save();
+    for (const [side, splitter] of Object.entries(splitters)) {
+        splitter.addEventListener('pointerdown', (event) => { if (event.button === 0) { splitter.setPointerCapture(event.pointerId); splitter.classList.add('resizing'); } });
+        splitter.addEventListener('pointermove', (event) => {
+            if (!splitter.hasPointerCapture(event.pointerId)) return;
+            const rect = layout.getBoundingClientRect();
+            setWidth(side, side === 'left' ? event.clientX - rect.left : rect.right - event.clientX);
+            save();
+        });
+        const endResize = () => { splitter.classList.remove('resizing'); save(); };
+        splitter.addEventListener('pointerup', endResize); splitter.addEventListener('lostpointercapture', endResize);
+        splitter.addEventListener('keydown', (event) => {
+            if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+                event.preventDefault();
+                const larger = side === 'left' ? event.key === 'ArrowRight' : event.key === 'ArrowLeft';
+                setWidth(side, event.key === 'Home' ? null : event.key === 'End' ? 620 : zones[side].getBoundingClientRect().width + (larger ? 20 : -20)); save();
+            }
+        });
+    }
+    // Native Groessenaenderungen setzen eine Inline-Hoehe; diese bleibt erhalten.
+    const sizeObserver = new MutationObserver(() => {
+        if (drag?.active) return;
+        let changed = false;
+        for (const id of ['spectrum', 'waterfall']) {
+            const height = parseFloat(panels[id].style.height);
+            if (Number.isFinite(height) && height !== heights[id]) { heights[id] = Math.max(190, Math.min(1200, height)); panels[id].classList.add('manual-height'); changed = true; }
         }
+        if (changed) save();
     });
+    for (const id of ['spectrum', 'waterfall']) sizeObserver.observe(panels[id], { attributes: true, attributeFilter: ['style'] });
+    window.addEventListener('pagehide', save);
 }
