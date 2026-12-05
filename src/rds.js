@@ -1,5 +1,6 @@
 // Experimenteller RDS-Empfänger: FM-Diskriminator, 57-kHz-Mischer,
 // Biphase/Differenzdecodierung und CRC-geprüfte RDS-Gruppen.
+import { getIqResampler } from '@jtarrio/signals/dsp/resamplers.js';
 const OFFSETS = { A: 0x0fc, B: 0x198, C: 0x168, Cp: 0x350, D: 0x1b4 };
 
 export function syndrome(word) {
@@ -36,13 +37,13 @@ export class RdsDecoder {
     }
 
     reset() {
-        this.stride = Math.max(1, Math.round(this.sampleRate / 256000));
+        this.stride = Math.max(1, Math.floor(this.sampleRate / 250000));
+        while (this.sampleRate % this.stride !== 0) this.stride--;
         this.mixedRate = this.sampleRate / this.stride;
-        this.strideCount = 0;
-        this.outputPhase = 0;
+        // Vor dem Dezimieren Nachbarsender unterdruecken, erst danach FM demodulieren.
+        this.channel = getIqResampler(this.sampleRate, this.mixedRate, { lowPassFrequency: Math.min(110000, this.mixedRate * .44), taps: 32 });
+        this.baseband = getIqResampler(this.mixedRate, 19000, { lowPassFrequency: 2600, taps: 32 });
         this.mixerPhase = 0;
-        this.filterI = 0;
-        this.filterQ = 0;
         this.previousI = null;
         this.previousQ = null;
         this.samplesI = new Float32Array(16);
@@ -54,35 +55,40 @@ export class RdsDecoder {
         this.textFlag = null;
         this.pi = '';
         this.groups = 0;
+        this.inputSamples = 0;
+        this.lastGroupSample = null;
+        this.lastGroupKey = '';
+        this.validBlocks = 0;
     }
 
     receiveSamples(block) {
         if (!this.enabled) return;
-        const { I, Q } = block;
+        const [I, Q] = this.channel.resample(block.I, block.Q);
+        this.inputSamples += block.I.length;
         const increment = 2 * Math.PI * 57000 / this.mixedRate;
-        const lowPass = Math.min(1, 2 * Math.PI * 3200 / this.mixedRate);
-        let n = this.strideCount;
-        for (; n < I.length; n += this.stride) {
+        const mixedI = new Float32Array(I.length), mixedQ = new Float32Array(I.length);
+        for (let n = 0; n < I.length; n++) {
             const i = I[n];
             const q = Q[n];
             if (this.previousI !== null) {
                 const re = i * this.previousI + q * this.previousQ;
                 const im = q * this.previousI - i * this.previousQ;
                 const fm = Math.atan2(im, re);
-                this.filterI += lowPass * (fm * Math.cos(this.mixerPhase) - this.filterI);
-                this.filterQ += lowPass * (fm * Math.sin(this.mixerPhase) - this.filterQ);
-                this.outputPhase += 19000;
-                if (this.outputPhase >= this.mixedRate) {
-                    this.outputPhase -= this.mixedRate;
-                    this.pushBaseband(this.filterI, this.filterQ);
-                }
+                mixedI[n] = fm * Math.cos(this.mixerPhase);
+                mixedQ[n] = fm * Math.sin(this.mixerPhase);
             }
             this.previousI = i;
             this.previousQ = q;
             this.mixerPhase += increment;
             if (this.mixerPhase > 2 * Math.PI) this.mixerPhase -= 2 * Math.PI;
         }
-        this.strideCount = n - I.length;
+        const [baseI, baseQ] = this.baseband.resample(mixedI, mixedQ);
+        for (let n = 0; n < baseI.length; n++) this.pushBaseband(baseI[n], baseQ[n]);
+    }
+
+    diagnostics() {
+        return { seconds: this.inputSamples / this.sampleRate, groups: this.groups,
+            blocks: this.validBlocks, age: this.lastGroupSample === null ? null : (this.sampleCount - this.lastGroupSample) / 19000 };
     }
 
     pushBaseband(i, q) {
@@ -113,6 +119,7 @@ export class RdsDecoder {
         if (track.stage && track.count === track.next) {
             const expected = track.stage === 1 ? [OFFSETS.B] : track.stage === 2 ? [OFFSETS.C, OFFSETS.Cp] : [OFFSETS.D];
             if (expected.includes(value)) {
+                this.validBlocks++;
                 track.blocks.push(track.shift >>> 10);
                 if (track.stage === 3) {
                     this.decodeGroup(track.blocks);
@@ -133,8 +140,13 @@ export class RdsDecoder {
     }
 
     decodeGroup([a, b, c, d]) {
+        const key = `${a}/${b}/${c}/${d}`;
+        if (key === this.lastGroupKey && this.sampleCount - this.lastGroupSample < 64) return;
+        this.lastGroupKey = key; this.lastGroupSample = this.sampleCount;
         this.groups++;
-        this.pi = a.toString(16).toUpperCase().padStart(4, '0');
+        const pi = a.toString(16).toUpperCase().padStart(4, '0');
+        if (this.pi !== pi) { this.ps.fill(' '); this.text.fill(' '); this.textFlag = null; }
+        this.pi = pi;
         const type = b >>> 12;
         const versionB = (b & 0x0800) !== 0;
         if (type === 0) {

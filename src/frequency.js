@@ -61,7 +61,7 @@ export function initDigits(container, getHz, onChange, onStep, step = 10000) {
         const digit = document.createElement('button');
         digit.type = 'button'; digit.className = 'frequency-digit'; digit.dataset.exponent = exponent;
         digit.title = `${stepLabel(10 ** exponent)}: oben +1, unten −1; Pfeiltasten zum Abstimmen`;
-        digit.innerHTML = '<span class="digit-plus" aria-hidden="true">+</span><span class="digit-value"></span><span class="digit-minus" aria-hidden="true">−</span>';
+        digit.innerHTML = '<span class="digit-value"></span>';
         digit.addEventListener('focus', () => select(exponent));
         digit.addEventListener('click', (event) => {
             const rect = digit.getBoundingClientRect();

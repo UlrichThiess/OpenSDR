@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseEibi, parseFm, isOnAir, stationMatches } from '../src/stations.js';
 import { RdsDecoder, makeRdsBlock, syndrome } from '../src/rds.js';
-import { ScopeLevels, waterfallColor } from '../src/scope.js';
+import { ScopeLevels, waterfallColor, estimateSnr } from '../src/scope.js';
 import { MIN_HZ, MAX_HZ, changeDigit, snapFrequency, panFrequency, pointFrequency, LatestTuner } from '../src/frequency.js';
 import { normalizeLayout, insertionIndex, columnWidths, dockTarget } from '../src/layout.js';
 import { normalizePreferences, preferencesKey, readLocal, writeLocal } from '../src/preferences.js';
+import { radioFixture } from './rds-signal.js';
 
 test('Empfangsparameter ueberstehen Speichern und Lesen samt manueller UTC-Zeit', () => {
     const data = new Map();
@@ -50,15 +51,38 @@ test('Spaltenbreiten sind unabhaengig und lassen Platz fuer die Mitte', () => {
     assert.deepEqual(saved.heights, { spectrum: 450, waterfall: 320 });
 });
 
-test('Layout stellt fuenf Fenster wieder her, ohne doppelte oder unbekannte Eintraege', () => {
+test('Layout migriert alte Bereiche auf acht Fenster ohne Verlust oder Duplikate', () => {
     const standard = normalizeLayout(null);
-    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, top: [], left: ['settings'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
+    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, top: [], left: ['settings', 'mode', 'receiver', 'presets'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
     const repaired = normalizeLayout({ left: ['rds', 'rds', '__proto__'], main: ['stations'], side: 'invalid', bottom: ['waterfall'], width: 900 });
-    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, top: [], left: ['rds', 'settings'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
-    assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 5);
+    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, top: [], left: ['rds', 'settings', 'mode', 'receiver', 'presets'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
+    assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 8);
     const withTop = normalizeLayout({ ...standard, top: ['spectrum'], main: ['waterfall', 'rds'] });
     assert.deepEqual(normalizeLayout(JSON.parse(JSON.stringify(withTop))), withTop);
     assert.deepEqual(withTop.top, ['spectrum']);
+});
+
+test('Alle Fensterhoehen und die Senderliste links bleiben gespeichert', () => {
+    const config = normalizeLayout({ left: ['stations'], heights: { settings: 220, mode: 140, receiver: 330, presets: 180, spectrum: 350, waterfall: 280, rds: 160, stations: 500 } });
+    const restored = normalizeLayout(JSON.parse(JSON.stringify(config)));
+    assert.deepEqual(restored.heights, config.heights);
+    assert.equal(Object.keys(restored.heights).length, 8);
+    assert.ok(restored.left.includes('stations'));
+    assert.ok(!restored.side.includes('stations'));
+});
+
+test('HF-S/N misst nur den Empfangskanal und ignoriert den mittleren DC-Spike', () => {
+    const bins = new Float32Array(4096).fill(-100);
+    const rate = 2048000;
+    for (let i = 0; i < bins.length; i++) if (Math.abs((i - 2048) * rate / bins.length) <= 75000) bins[i] = -70;
+    bins[2048] = 20;
+    const value = estimateSnr(bins, rate, 150000);
+    assert.ok(Math.abs(10 * Math.log10(value.signalPower / value.noisePower) - 30) < .02);
+    const silence = estimateSnr(new Float32Array(4096).fill(-100), rate, 150000);
+    assert.ok(silence.signalPower < 1e-20);
+    assert.equal(estimateSnr(bins, rate, 50, 'CW'), null);
+    const empty = new Float32Array(4096).fill(-Infinity);
+    assert.equal(estimateSnr(empty, rate, 150000), null);
 });
 
 test('Drag-Vorschau findet freie Position vor, zwischen und hinter Fenstern', () => {
@@ -234,4 +258,17 @@ test('RDS dekodiert ein synthetisches 57-kHz-FM-Signal', () => {
     decoder.receiveSamples({ I, Q, frequency: 99500000 });
     assert.equal(result?.pi, 'D3A5');
     assert.equal(result?.ps, 'TESTFM');
+});
+
+test('RDS trennt den Sender vom staerkeren Nachbarkanal bei allen USB-Abtastraten', () => {
+    for (const rate of [1024000, 2048000, 2400000]) {
+        let result;
+        const decoder = new RdsDecoder((value) => { result = value; }); decoder.setSampleRate(rate);
+        for (const block of radioFixture(rate)) decoder.receiveSamples(block);
+        assert.equal(result?.pi, 'D3A5', `${rate}: PI`);
+        assert.equal(result?.ps, 'REALTEST', `${rate}: PS`);
+        assert.ok(decoder.diagnostics().groups > 5);
+        decoder.reset();
+        assert.equal(decoder.diagnostics().groups, 0);
+    }
 });

@@ -459,3 +459,39 @@ main { padding: 6px 0; min-width: 0; }
 
 .dock-splitter-left { grid-column: 2; }
 .dock-panel.manual-height { flex: 0 0 auto !important; }
+
+/* Alle Bedienbereiche sind eigenstaendige Fenster mit eigenem Hoehengriff. */
+.dock-panel { display: flex; flex-direction: column; min-height: 100px; height: 200px; resize: none !important; }
+.panel-bar { flex: 0 0 auto; }
+.panel-content { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
+.panel-content > * { border: 0; border-radius: 0; margin: 0; min-width: 0; }
+.panel-resize { flex: 0 0 9px; cursor: ns-resize; touch-action: none; position: relative; background: #101b29; }
+.panel-resize::after { content: ''; position: absolute; width: 38px; height: 3px; border-radius: 3px; background: #466276; top: 3px; left: calc(50% - 19px); }
+.panel-resize:hover::after, .panel-resize:focus-visible::after { background: #69e9d8; }
+.panel-resize:focus-visible { outline: 1px solid #69e9d8; outline-offset: -1px; }
+.dock-panel.is-dragging .panel-resize { visibility: hidden; }
+.dock-left > .dock-panel[data-panel=settings] { flex: 0 0 auto; }
+.dock-panel[data-panel=settings] { height: 205px; min-height: 160px; }
+.dock-panel[data-panel=mode] { height: 150px; min-height: 110px; }
+.dock-panel[data-panel=receiver] { height: 310px; min-height: 150px; }
+.dock-panel[data-panel=presets] { height: 160px; min-height: 100px; }
+.dock-panel[data-panel=rds] { height: 145px; min-height: 120px; }
+.dock-panel[data-panel=stations] { height: 360px; min-height: 180px !important; }
+.dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 285px; min-height: 240px; }
+.dock-panel[data-panel=waterfall] { min-height: 190px; }
+.panel-content > .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }
+.panel-content > .presets-card { padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.panel-content > .presets-card h2 { display: none; }
+.panel-content > .stations-card { display: flex; flex-direction: column; flex: 1 0 auto; min-height: 0; }
+.panel-content .station-list { flex: 1 1 80px; min-height: 80px; max-height: none; }
+.settings-card.settings-body { padding: 10px; }
+.settings-body .frequency-digit { height: 48px; }
+.signal-meter { display: flex; flex: 0 0 auto; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; padding: 5px 12px 8px; color: #a4bdcc; font-size: 10px; }
+.signal-meter strong { color: #78ebd7; font: 600 18px ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.signal-meter output { font: inherit; }
+.rds-diagnostics { margin-top: 10px !important; font-size: 10px; color: #8fabbd; }
+@media (min-width: 1001px) {
+    .dock-layout.has-top { grid-template-rows: var(--top-row-size, minmax(190px, 34%)) minmax(260px, 1fr); min-height: max(460px, var(--rows-min-height)); }
+    .dock-layout.has-bottom { grid-template-rows: minmax(260px, 1fr) var(--bottom-row-size, minmax(300px, 42%)); min-height: max(570px, var(--rows-min-height)); }
+    .dock-layout.has-top.has-bottom { grid-template-rows: var(--top-row-size, minmax(190px, 28%)) minmax(260px, 1fr) var(--bottom-row-size, minmax(190px, 28%)); min-height: max(660px, var(--rows-min-height)); }
+}

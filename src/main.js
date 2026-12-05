@@ -8,7 +8,7 @@ import { formatTime, isOnAir, parseEibi, parseFm, stationMatches } from './stati
 import { RdsDecoder } from './rds.js';
 import { DemoSource } from './demo.js';
 import { initLayout } from './layout.js';
-import { ScopeLevels, waterfallPalette } from './scope.js';
+import { ScopeLevels, waterfallPalette, estimateSnr } from './scope.js';
 import { initDigits, LatestTuner, panFrequency, pointFrequency, stepLabel } from './frequency.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
@@ -19,7 +19,7 @@ const $ = (id) => document.getElementById(id);
 const modeNames = { WBFM: 'Breitband-FM · Rundfunk', NBFM: 'Schmalband-FM', AM: 'Amplitudenmodulation', USB: 'Oberes Seitenband', LSB: 'Unteres Seitenband', CW: 'Morsetelegrafie' };
 const defaults = [{ name: 'UKW', hz: 99500000, mode: 'WBFM' }, { name: '40 m', hz: 7100000, mode: 'LSB' }, { name: '20 m', hz: 14200000, mode: 'USB' }, { name: 'Airband', hz: 121500000, mode: 'AM' }];
 const demodulator = new Demodulator();
-const spectrum = new Spectrum(2048);
+const spectrum = new Spectrum(4096);
 const rds = new RdsDecoder((data) => {
     $('rds-ps').textContent = data.ps || '—';
     $('rds-pi').textContent = data.pi || '—';
@@ -27,13 +27,14 @@ const rds = new RdsDecoder((data) => {
     $('rds-status').textContent = data.ps ? 'RDS-Daten empfangen.' : 'RDS-Synchronisation gefunden · warte auf Sendername.';
 });
 const rtlProvider = new RtlProvider();
-const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource()) : rtlProvider.get() }, CompositeReceiver.of(demodulator, spectrum, rds));
+const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource()) : rtlProvider.get() }, CompositeReceiver.of(spectrum, rds, demodulator));
 const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], custom: loadPresets(), lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, step: preferences.step };
 const spec = new Float32Array(spectrum.size);
 const levels = new ScopeLevels(spectrum.size);
 const smooth = levels.smooth;
 let lastSpectrumTime = 0;
 let lastChartWidth = 0;
+let snrPower = null;
 let renderDigits = () => {};
 const tuner = new LatestTuner((hz) => radio.setFrequency(hz), (error) => showMessage(`Abstimmen fehlgeschlagen: ${error.message}`, true));
 
@@ -67,6 +68,9 @@ function stepSize() { return state.step; }
 
 function clearCharts() {
     levels.reset();
+    snrPower = null;
+    $('snr-value').textContent = '—';
+    $('snr-detail').textContent = 'HF-Schätzung · wartet auf Empfang';
     lastSpectrumTime = 0;
     const canvas = $('waterfall');
     const ctx = canvas.getContext('2d');
@@ -104,6 +108,7 @@ async function tune(hz, station = null, pan = false) {
 
 function changeMode(mode, bandwidth = null) {
     state.mode = mode;
+    snrPower = null;
     document.querySelectorAll('.mode').forEach((button) => {
         const active = button.dataset.mode === mode;
         button.classList.toggle('active', active);
@@ -120,7 +125,7 @@ function changeMode(mode, bandwidth = null) {
     $('bandwidth').value = String(params.getBandwidth());
     rds.setEnabled(mode === 'WBFM');
     clearRds();
-    $('rds-status').textContent = mode === 'WBFM' ? 'Starte WFM-Empfang für eine RDS-Analyse.' : 'RDS steht nur im WFM-Modus zur Verfügung.';
+    $('rds-status').textContent = mode === 'WBFM' ? (state.playing ? 'Suche RDS-Signal bei 57 kHz …' : 'Starte WFM-Empfang für eine RDS-Analyse.') : 'RDS steht nur im WFM-Modus zur Verfügung.';
     persistPreferences();
 }
 
@@ -128,6 +133,16 @@ function clearRds() {
     $('rds-ps').textContent = '—';
     $('rds-pi').textContent = '—';
     $('rds-text').textContent = '—';
+    $('rds-diagnostics').textContent = 'Noch keine gültigen RDS-Gruppen.';
+}
+
+function updateRdsDiagnostics() {
+    if (!state.playing || state.mode !== 'WBFM') return;
+    const data = rds.diagnostics();
+    $('rds-diagnostics').textContent = `${data.groups} gültige Gruppen · ${Math.floor(data.seconds)} s Empfangsdaten`;
+    if (!data.seconds) $('rds-status').textContent = 'Warte auf IQ-Daten vom Empfänger.';
+    else if (!data.groups && data.seconds > 5) $('rds-status').textContent = 'Noch kein gültiges RDS. Sender exakt abstimmen und Signal/Verstärkung prüfen; nicht jeder Sender sendet RDS.';
+    else if (data.age > 5) $('rds-status').textContent = `RDS unterbrochen · letzte gültige Gruppe vor ${Math.floor(data.age)} s.`;
 }
 
 async function toggleReceiver() {
@@ -138,6 +153,8 @@ async function toggleReceiver() {
         if (state.playing) {
             await radio.stop();
             state.playing = false;
+            $('snr-value').textContent = '—';
+            $('snr-detail').textContent = 'HF-Schätzung · Empfang gestoppt';
             status('Nicht verbunden');
             $('rds-status').textContent = 'Starte WFM-Empfang für eine RDS-Analyse.';
             showMessage('Empfang gestoppt.');
@@ -145,6 +162,7 @@ async function toggleReceiver() {
             if ($('source').value === 'usb' && (!window.isSecureContext || !navigator.usb)) throw new Error('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.');
             state.lastRadioError = null;
             clearCharts();
+            rds.reset(); clearRds();
             // WebUSB muss aus der Benutzeraktion heraus gestartet werden.
             const starting = radio.start();
             await starting;
@@ -329,6 +347,15 @@ function paintCharts() {
     const n = spec.length;
     const now = performance.now();
     levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value));
+    const measurement = estimateSnr(levels.raw, Number($('sample-rate').value), Number($('bandwidth').value), state.mode);
+    if (measurement) {
+        const alpha = 1 - Math.exp(-(lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07) / 1.5);
+        if (!snrPower) snrPower = { signal: measurement.signalPower, noise: measurement.noisePower };
+        else { snrPower.signal += alpha * (measurement.signalPower - snrPower.signal); snrPower.noise += alpha * (measurement.noisePower - snrPower.noise); }
+        const db = 10 * Math.log10(snrPower.signal / snrPower.noise);
+        $('snr-value').textContent = db > 0 ? `≈ ${db.toFixed(1).replace('.', ',')} dB` : '≤ 0 dB';
+        $('snr-detail').textContent = `HF-Schätzung · ${Number($('bandwidth').value) / 1000} kHz Filter`;
+    } else { $('snr-value').textContent = '—'; $('snr-detail').textContent = 'Filter schmaler als FFT-Auflösung'; }
     lastSpectrumTime = now;
     const { floor, range } = levels;
     const waterfallRange = range / (Number($('contrast').value) / 100);
@@ -346,6 +373,10 @@ function paintCharts() {
     gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100');
     ctx.fillStyle = gradient; ctx.fill();
     ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 2; ctx.stroke();
+    if (measurement) {
+        const y = chart.height - 8 - Math.max(0, Math.min(1, (measurement.noiseDb - floor + 5) / range)) * (chart.height - 20);
+        ctx.save(); ctx.strokeStyle = '#69d3bd'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chart.width, y); ctx.stroke(); ctx.restore();
+    }
     wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - 2, 0, 2, waterfall.width, waterfall.height - 2);
     for (let x = 0; x < waterfall.width; x++) {
         const idx = Math.min(n - 1, Math.floor(firstBin + x / waterfall.width * visibleBins));
@@ -449,10 +480,10 @@ function wireControls() {
     });
     $('gain').addEventListener('input', () => { $('gain-output').textContent = `${$('gain').value} dB`; $('gain-value').textContent = `${$('gain').value} dB`; });
     $('gain').addEventListener('change', async () => { try { await radio.setGain(Number($('gain').value)); } catch (e) { showMessage(e.message, true); } });
-    $('bandwidth').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setBandwidth(Number($('bandwidth').value)); demodulator.setMode(params.mode); });
+    $('bandwidth').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setBandwidth(Number($('bandwidth').value)); demodulator.setMode(params.mode); snrPower = null; });
     $('stereo').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setStereo($('stereo').checked); demodulator.setMode(params.mode); });
     $('volume').addEventListener('input', () => { demodulator.setVolume(Number($('volume').value) / 100); $('volume-output').textContent = `${$('volume').value} %`; });
-    $('sample-rate').addEventListener('change', async () => { setAxes(); clearCharts(); try { await radio.setSampleRate(Number($('sample-rate').value)); } catch (e) { showMessage(e.message, true); } });
+    $('sample-rate').addEventListener('change', async () => { setAxes(); clearCharts(); clearRds(); try { await radio.setSampleRate(Number($('sample-rate').value)); } catch (e) { showMessage(e.message, true); } });
     $('direct-sampling').addEventListener('change', async () => {
         const selected = $('direct-sampling').value;
         try { await radio.setDirectSamplingMethod(selected === 'q' ? DirectSampling.Q : selected === 'i' ? DirectSampling.I : DirectSampling.Off); }
@@ -520,7 +551,7 @@ function persistPreferences() {
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
     const snapshot = normalizePreferences({ hz: state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls,
-        details: { direct: document.querySelector('.direct-frequency').open, presets: document.querySelector('.saved-frequencies').open, filters: document.querySelector('.station-filter-details').open }
+        details: { direct: document.querySelector('.direct-frequency').open, filters: document.querySelector('.station-filter-details').open }
     });
     if (!writeLocal(preferencesKey, snapshot)) showMessage('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.', true);
 }
@@ -540,7 +571,7 @@ function restorePreferences() {
     $('waterfall-zoom').value = $('zoom').value;
     $('zoom-output').textContent = $('waterfall-zoom-output').textContent = `${state.zoom}×`;
     $('contrast-output').textContent = `${$('contrast').value} %`;
-    for (const [name, selector] of Object.entries({ direct: '.direct-frequency', presets: '.saved-frequencies', filters: '.station-filter-details' })) document.querySelector(selector).open = preferences.details[name];
+    for (const [name, selector] of Object.entries({ direct: '.direct-frequency', filters: '.station-filter-details' })) document.querySelector(selector).open = preferences.details[name];
     // Nur Parameter vorladen. USB und Audio starten weiterhin aus einem Klick.
     $('connect').disabled = true;
     const direct = $('direct-sampling').value;
@@ -563,7 +594,7 @@ restorePreferences();
 wireControls();
 preferencesReady = true;
 for (const event of ['input', 'change']) document.addEventListener(event, persistPreferences);
-for (const selector of ['.direct-frequency', '.saved-frequencies', '.station-filter-details']) document.querySelector(selector).addEventListener('toggle', persistPreferences);
+for (const selector of ['.direct-frequency', '.station-filter-details']) document.querySelector(selector).addEventListener('toggle', persistPreferences);
 window.addEventListener('pagehide', persistPreferences);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistPreferences(); });
 setAxes();
@@ -573,6 +604,7 @@ requestAnimationFrame(loop);
 const updateClock = () => { $('utc-clock').textContent = `${new Date().toISOString().slice(11, 19)} UTC`; };
 updateClock();
 setInterval(updateClock, 1000);
+setInterval(updateRdsDiagnostics, 1000);
 setInterval(() => {
     if (state.followNow) { const now = new Date().toISOString(); $('station-date').value = now.slice(0, 10); $('station-time').value = now.slice(11, 16); }
     if ($('station-now').checked) renderStations();

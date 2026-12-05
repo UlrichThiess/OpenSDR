@@ -20,25 +20,29 @@ Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim 
 
 | Grundspalten | Standardbelegung |
 | --- | --- |
-| 1 | Ein Einstellungsfenster mit aufklappbaren Frequenzeinstellungen, Betriebsart und Empfängereinstellungen |
+| 1 | Vier eigene Fenster: Abstimmung, Betriebsart, Empfänger und gespeicherte Frequenzen |
 | 2–4 | Spektrum, Wasserfall und RDS untereinander, jeweils ein eigenes Live-Fenster |
 | 5 | Senderliste mit Suche und aufklappbaren Band-/UTC-Filtern |
 
 - Fenster am Griff **⠿** ziehen: ein türkisfarbener Rahmen reserviert den Zielplatz. Die übrigen Fenster rücken bereits während des Ziehens um. **Escape** oder Loslassen außerhalb der Bereiche bricht ab.
 - Fenster lassen sich links, mittig, rechts sowie ganz oben oder unten über die volle Breite anordnen. Bereichsauswahl und Pfeiltasten sind die Tastaturalternative.
+- Alle acht Fenster haben unten einen Höhengriff. Ziehen oder den Griff mit Tab fokussieren und ↑ / ↓ drücken; Pos1/Home stellt die automatische Standardhöhe wieder her. Auch Senderliste, RDS und die vier Bedienfenster lassen sich einzeln vergrößern.
 - Leere Außenspalten klappen automatisch ein und geben ihren Platz an die Mitte ab. Beim Ziehen an den linken oder rechten Außenrand öffnet sich die jeweilige Spalte mit ihrer gespeicherten Breite wieder, bereits während der Vorschau.
 - Ganz oben/unten am Rand entsteht eine Ablage über die volle Breite. Innerhalb der Mitte, unter dem letzten Fenster, bleibt die Ablage auf Mittelbreite. Leere Andockbereiche werden nicht dauerhaft eingeblendet.
 - Standard sind fünf gleich breite Grundspalten; die mittleren Fenster belegen jeweils drei davon. Die linke und rechte Trennlinie verändern die beiden Seitenbreiten unabhängig voneinander.
-- Fensterpositionen, beide Spaltenbreiten, Diagrammhöhen und aufgeklappte Gruppen bleiben automatisch lokal gespeichert. **Layout zurücksetzen** stellt die Standardanordnung her; Empfangsparameter bleiben erhalten.
+- Fensterpositionen, beide Spaltenbreiten, alle Fensterhöhen und aufgeklappte Filter bleiben automatisch lokal gespeichert. **Layout zurücksetzen** stellt die Standardanordnung her; Empfangsparameter bleiben erhalten.
 - Frequenz, markierte Ziffer/Schrittweite, Betriebsart, Bandbreite, Quelle, Empfangsregler, Lautstärke, Zoom, Glättung, Wasserfallkontrast und Senderfilter werden beim erneuten Öffnen wiederhergestellt. Den Empfang anschließend per Klick starten.
 - Unter 1001 Pixel Fensterbreite werden die Bereiche lesbar untereinander angeordnet.
 - Eigene Wasserfallpalette im Stil der ICOM-Bandanzeige: dunkles Blau, Blau, Cyan, Grün, Gelb bis Rot. Keine übernommenen ICOM-Grafiken.
 - Zeitbasierte Spektrumglättung mit drei Geschwindigkeiten; Pegelskala mit langsamer Nachführung.
+- Das höhere Spektrumfenster zeigt einen geglätteten **S/N-Schätzwert** für den gewählten Empfangskanal und eine gestrichelte Rauschbodenlinie. Der Wert ist eine HF-Schätzung aus dem FFT, keine kalibrierte Audio-S/N-Messung. Bei Filtern unterhalb der FFT-Auflösung erscheint kein Zahlenwert.
 - Jede Frequenzziffer: obere Hälfte erhöht, untere Hälfte verringert die Stelle mit Übertrag. Die markierte Ziffer bestimmt die Schrittweite, auch nach einem Wechsel der Betriebsart.
 - Diagrammklick wählt eine Frequenz; Ziehen mit linker Maustaste verschiebt das Band mit Handzeiger. Beides rastet in der gewählten Schrittweite ein. Mausrad: Zoom 1× bis 32×.
 - Direkte MHz-Eingabe aufklappbar; Pfeiltasten ↑ / ↓ an der Ziffer stimmen ab, ← / → wählen die Stelle. Diagramme lassen sich auch mit ← / → abstimmen.
 - EiBi B26 mit UTC-Datum/Uhrzeit und Wochentagen; UKW-Beobachtungen aus OnAir-channels. UKW-Daten sind regional lückenhaft und haben keinen Zeitplan.
 - Experimenteller RDS-Decoder mit CRC-Prüfung, Sendername, PI und Radiotext.
+
+RDS verwendet eine Kanalfilterung vor der Abtastratenreduktion und eine gefilterte Umsetzung des 57-kHz-Unterträgers. Zuvor konnten stärkere Nachbarsender durch ungefiltertes Überspringen von IQ-Abtastwerten die Dekodierung verhindern. Das RDS-Fenster zeigt jetzt die Zahl gültiger Gruppen und die verarbeitete Empfangsdauer. Nur WFM unterstützt RDS; nach Frequenzwechsel und Empfangsstart beginnt die Suche neu.
 
 Die Speicherung gilt für dasselbe Browserprofil und dieselbe Adresse. Für einen zuverlässigen lokalen Betrieb mit gespeicherten Einstellungen `zsh Start.command` verwenden und stets `http://127.0.0.1:4173/` öffnen. Beim direkten Datei-Aufruf ist das Speicherverhalten browserabhängig. Details: [Lokale Einstellungen](INSTALLATION.md#lokale-einstellungen).
 
@@ -60,10 +64,14 @@ npm test
 npm run build
 ```
 
+Für Entwicklung und Tests wird **Node.js 22 oder neuer** benötigt, einschließlich der WebAssembly-Unterstützung für die mitgelieferte Signals-Bibliothek. Für die fertige Browseranwendung bleibt npm unnötig.
+
 Der Build erneuert die fertigen Dateien im Hauptverzeichnis und erzeugt `dist/` zum Kopieren auf einen HTTPS-Webserver. Alle Pfade sind relativ. Der USB-Stick ist am Rechner des Besuchers angeschlossen. Senderdaten aktualisieren: `npm run update:eibi` bzw. `npm run update:fm`, danach neu bauen und die Änderungen committen.
 
 ## Prüfung und Lizenzen
 
 Automatische Tests prüfen Zeitfilter, CSV, Frequenzsuche, Ziffernüberträge, Frequenzraster, serielle USB-Abstimmung, RDS, Spektrumglättung sowie das Speichern, Validieren und Wiederherstellen der Einstellungen. Browserprüfungen decken responsive Breiten, Andocken, beide Trennlinien, Größenänderung, das Wiederöffnen mit gespeicherten Parametern und die Testsignal-Verarbeitung ab. Der direkte `file://`-Aufruf kann in der automatisierten Browserumgebung nicht geprüft werden; der lokale HTTP-Start ist getestet.
+
+Der RDS-Regressionstest enthält selbst erzeugte Signale mit Stereo-Multiplex, Taktabweichung, Rauschen und einem stärkeren Nachbarsender bei 1,024 / 2,048 / 2,4 MS/s. Der bisherige Decoder erkannte darin bei 2,048 MS/s keine Gruppe; der überarbeitete Decoder liefert bei allen drei Raten PI und vollständigen Sendernamen. Zusätzlich wurde die öffentliche [PySDR-UKW-Aufnahme](https://pysdr.org/content/rds) mit 250 kS/s geprüft: PI `571D`, 45 gültige Gruppen in vier Sekunden und vollständiger Radiotext. Die externe Aufnahme ist nicht im Repository enthalten. Echter Live-Empfang am USB-Stick ist weiterhin nicht hardwareseitig verifiziert.
 
 Eigener Code: MIT. Web RTL-SDR und Signals: Apache-2.0. Die Daten haben eigene Bedingungen. Vollständige Hinweise: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Bei Weitergabe alle Lizenzdateien und Hinweise mitliefern.

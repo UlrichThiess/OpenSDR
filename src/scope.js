@@ -9,6 +9,29 @@ export function waterfallColor(level) {
 }
 export const waterfallPalette = Array.from({ length: 256 }, (_, i) => `rgb(${waterfallColor(i / 255).join(',')})`);
 
+// HF-S/N aus Kanalenergie und benachbartem Rauschboden, unabhaengig vom Zoom.
+export function estimateSnr(bins, sampleRate, bandwidth, mode = 'WBFM') {
+    const resolution = sampleRate / bins.length;
+    const lower = mode === 'USB' ? 0 : mode === 'LSB' ? -bandwidth : -bandwidth / 2;
+    const upper = mode === 'LSB' ? 0 : mode === 'USB' ? bandwidth : bandwidth / 2;
+    const guard = Math.max(bandwidth * 1.5, 8000);
+    const outer = Math.min(sampleRate * .45, Math.max(guard * 3, 50000));
+    const noise = [];
+    let power = 0, count = 0;
+    for (let i = 0; i < bins.length; i++) {
+        if (!Number.isFinite(bins[i])) continue;
+        const frequency = (i - bins.length / 2) * resolution;
+        // Den Gleichspannungsrest im mittleren FFT-Bin nicht als Sender werten.
+        if (frequency >= lower && frequency <= upper && Math.abs(frequency) >= resolution) { power += 10 ** (bins[i] / 10); count++; }
+        if (Math.abs(frequency) >= guard && Math.abs(frequency) <= outer) noise.push(bins[i]);
+    }
+    if (count < 2 || noise.length < 16) return null;
+    noise.sort((a, b) => a - b);
+    const noiseDb = noise[Math.floor(noise.length / 2)];
+    const noisePower = 10 ** (noiseDb / 10) * count;
+    return { signalPower: Math.max(0, power - noisePower), noisePower, noiseDb, bins: count };
+}
+
 export class ScopeLevels {
     constructor(size) { this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.reset(); }
     reset() { this.initialized = false; this.floor = -100; this.range = 60; }

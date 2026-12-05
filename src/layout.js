@@ -2,8 +2,9 @@ import { readLocal, writeLocal } from './preferences.js';
 
 const key = 'websdr-layout-v3';
 const zoneNames = { top: 'Oben · volle Breite', left: 'Links · Spalte 1', main: 'Mitte · Spalten 2–4', side: 'Rechts · Spalte 5', bottom: 'Unten · volle Breite' };
-const initial = { top: [], left: ['settings'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null };
-const definitions = { settings: ['.settings-card', 'Einstellungen'], spectrum: ['.spectrum-card', 'Spektrum'], waterfall: ['.waterfall-card', 'Wasserfall'], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', 'Senderliste'] };
+const initial = { top: [], left: ['settings', 'mode', 'receiver', 'presets'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null };
+const definitions = { settings: ['.settings-card', 'Abstimmung'], mode: ['.mode-card', 'Betriebsart'], receiver: ['.controls-card', 'Empfänger'], presets: ['.presets-card', 'Gespeicherte Frequenzen'], spectrum: ['.spectrum-card', 'Spektrum'], waterfall: ['.waterfall-card', 'Wasserfall'], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', 'Senderliste'] };
+export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 240, waterfall: 190, rds: 120, stations: 180 })[id] ?? 100;
 
 // Alte/defekte Speicherwerte duerfen Fenster weder verlieren noch duplizieren.
 export function normalizeLayout(value) {
@@ -11,7 +12,7 @@ export function normalizeLayout(value) {
     const used = new Set();
     const sideWidth = (value) => Number.isFinite(value) ? Math.max(160, Math.min(620, value)) : null;
     const result = { width: sideWidth(config.width), leftWidth: sideWidth(config.leftWidth), heights: {} };
-    for (const id of ['spectrum', 'waterfall']) if (Number.isFinite(config.heights?.[id])) result.heights[id] = Math.max(190, Math.min(1200, config.heights[id]));
+    for (const id of Object.keys(definitions)) if (Number.isFinite(config.heights?.[id])) result.heights[id] = Math.max(panelMinHeight(id), Math.min(2000, config.heights[id]));
     for (const zone of Object.keys(zoneNames)) {
         result[zone] = (Array.isArray(config[zone]) ? config[zone] : []).filter((id) => {
             if (!Object.hasOwn(definitions, id) || used.has(id)) return false;
@@ -52,25 +53,12 @@ export function dockTarget(x, y, bounds, rectangles, viewportHeight, stacked = f
 }
 
 function groupSettings() {
-    const settings = document.createElement('section'); settings.className = 'settings-card'; settings.setAttribute('aria-label', 'Frequenz, Betriebsart und Empfänger');
+    const settings = document.createElement('section'); settings.className = 'settings-card settings-body'; settings.setAttribute('aria-label', 'Abstimmung');
     const tuning = document.querySelector('.tuning-card');
-    const presets = document.querySelector('.presets-card');
-    const saved = document.createElement('details'); saved.className = 'saved-frequencies';
-    const savedTitle = document.createElement('summary'); savedTitle.textContent = 'Gespeicherte Frequenzen';
-    saved.append(savedTitle, presets);
-    for (const [id, label, content, open] of [
-        ['frequency', 'Frequenzeinstellungen', document.querySelector('.frequency-block'), true],
-        ['mode', 'Betriebsart', document.querySelector('.mode-block'), true],
-        ['receiver', 'Empfängereinstellungen', document.querySelector('.controls-card'), false]
-    ]) {
-        const group = document.createElement('details'); group.className = 'settings-group'; group.dataset.group = id; group.open = open;
-        const title = document.createElement('summary'); title.textContent = label;
-        const body = document.createElement('div'); body.className = 'settings-body'; body.append(content);
-        if (id === 'frequency') body.append(saved);
-        group.append(title, body); settings.append(group);
-    }
-    tuning.replaceWith(settings);
-    return settings;
+    const mode = document.createElement('section'); mode.className = 'mode-card settings-body'; mode.setAttribute('aria-label', 'Betriebsart');
+    settings.append(document.querySelector('.frequency-block'));
+    mode.append(document.querySelector('.mode-block'));
+    tuning.replaceWith(settings, mode);
 }
 
 export function initLayout() {
@@ -99,12 +87,36 @@ export function initLayout() {
     let leftWidth = null;
     let heights = {};
 
+    function revealPanel(panel) {
+        const zone = panel.parentElement;
+        if (panel.offsetTop < zone.scrollTop || panel.offsetTop + Math.min(panel.offsetHeight, zone.clientHeight) > zone.scrollTop + zone.clientHeight) zone.scrollTop = panel.offsetTop;
+    }
+
+    function setPanelHeight(id, height) {
+        const panel = panels[id];
+        if (height === null) { delete heights[id]; panel.style.removeProperty('height'); }
+        else { heights[id] = Math.max(panelMinHeight(id), Math.min(2000, height)); panel.style.height = `${heights[id]}px`; }
+        panel.classList.toggle('manual-height', height !== null);
+        panel.querySelector('.panel-resize').setAttribute('aria-valuenow', String(Math.round(panel.offsetHeight)));
+        save();
+    }
+
     function updateZones() {
         for (const [name, zone] of Object.entries(zones)) {
             const occupied = !!zone.querySelector('.dock-panel:not(.is-dragging), .dock-placeholder');
             zone.classList.toggle('is-empty', !occupied);
             layout.classList.toggle(`has-${name}`, occupied);
         }
+        let minimum = 260;
+        for (const name of ['top', 'bottom']) {
+            const children = [...zones[name].querySelectorAll(':scope > .dock-panel, :scope > .dock-placeholder')];
+            const manual = children.some((panel) => heights[panel.dataset.panel || panel.dataset.placeholder]);
+            const total = children.reduce((sum, panel) => sum + (heights[panel.dataset.panel] ?? panel.offsetHeight), Math.max(0, children.length - 1) * 8);
+            if (manual) layout.style.setProperty(`--${name}-row-size`, `${total}px`);
+            else layout.style.removeProperty(`--${name}-row-size`);
+            if (children.length) minimum += (manual ? total : 190) + 8;
+        }
+        layout.style.setProperty('--rows-min-height', `${minimum}px`);
         applyWidths();
     }
     function save() {
@@ -139,7 +151,7 @@ export function initLayout() {
             group.open = typeof open === 'boolean' ? open : group.dataset.group !== 'receiver';
         });
         heights = config.heights;
-        for (const id of ['spectrum', 'waterfall']) {
+        for (const id of Object.keys(definitions)) {
             panels[id].classList.toggle('manual-height', !!heights[id]);
             if (heights[id]) panels[id].style.height = `${heights[id]}px`; else panels[id].style.removeProperty('height');
         }
@@ -241,6 +253,7 @@ export function initLayout() {
                 panel.style.removeProperty('width'); panel.style.height = current.originalHeight; panel.style.removeProperty('transform');
             });
             announcement.textContent = accepted ? `${current.name}: ${zoneNames[panel.parentElement.dataset.zone]}.` : 'Verschieben abgebrochen.';
+            if (accepted) revealPanel(panel);
         }
         drag = null; layout.classList.remove('dragging');
         Object.values(zones).forEach((zone) => zone.classList.remove('drop-target'));
@@ -256,7 +269,7 @@ export function initLayout() {
         grip.textContent = `⠿ ${name}`; grip.title = `${name} am Griff verschieben`; grip.setAttribute('aria-label', `${name} verschieben`);
         const location = document.createElement('select'); location.className = 'panel-location'; location.setAttribute('aria-label', `${name}: Bereich`);
         for (const [zone, label] of Object.entries(zoneNames)) location.add(new Option(label.split(' · ')[0], zone));
-        location.addEventListener('change', () => { zones[location.value].append(panel); save(); });
+        location.addEventListener('change', () => { zones[location.value].append(panel); save(); revealPanel(panel); });
         bar.append(grip, location);
         for (const [label, delta, text] of [['nach oben', -1, '↑'], ['nach unten', 1, '↓']]) {
             const button = document.createElement('button'); button.type = 'button'; button.textContent = text;
@@ -283,7 +296,25 @@ export function initLayout() {
         });
         grip.addEventListener('pointercancel', () => finishDrag(true));
         grip.addEventListener('lostpointercapture', () => finishDrag(true));
-        panel.append(bar, content); panels[id] = panel;
+        const body = document.createElement('div'); body.className = 'panel-content'; body.append(content);
+        const resize = document.createElement('div'); resize.className = 'panel-resize'; resize.tabIndex = 0;
+        resize.setAttribute('role', 'separator'); resize.setAttribute('aria-orientation', 'horizontal');
+        resize.setAttribute('aria-label', `${name}: Fensterhöhe`); resize.setAttribute('aria-valuemin', String(panelMinHeight(id))); resize.setAttribute('aria-valuemax', '2000');
+        resize.title = 'Fensterhöhe ziehen · Pfeiltasten: Höhe ändern · Pos1: Standard';
+        let sizing = null;
+        resize.addEventListener('pointerdown', (event) => {
+            if (event.button !== 0) return;
+            event.preventDefault(); sizing = { y: event.clientY, height: panel.getBoundingClientRect().height };
+            resize.setPointerCapture(event.pointerId);
+        });
+        resize.addEventListener('pointermove', (event) => { if (sizing) setPanelHeight(id, sizing.height + event.clientY - sizing.y); });
+        const endSize = () => { sizing = null; };
+        resize.addEventListener('pointerup', endSize); resize.addEventListener('pointercancel', endSize); resize.addEventListener('lostpointercapture', endSize);
+        resize.addEventListener('keydown', (event) => {
+            if (!['ArrowUp', 'ArrowDown', 'Home'].includes(event.key)) return;
+            event.preventDefault(); setPanelHeight(id, event.key === 'Home' ? null : panel.offsetHeight + (event.key === 'ArrowDown' ? 20 : -20));
+        });
+        panel.append(bar, body, resize); panels[id] = panel;
     }
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && drag) { event.preventDefault(); finishDrag(true); } });
     window.addEventListener('blur', () => finishDrag(true));
@@ -323,16 +354,9 @@ export function initLayout() {
             }
         });
     }
-    // Native Groessenaenderungen setzen eine Inline-Hoehe; diese bleibt erhalten.
-    const sizeObserver = new MutationObserver(() => {
-        if (drag?.active) return;
-        let changed = false;
-        for (const id of ['spectrum', 'waterfall']) {
-            const height = parseFloat(panels[id].style.height);
-            if (Number.isFinite(height) && height !== heights[id]) { heights[id] = Math.max(190, Math.min(1200, height)); panels[id].classList.add('manual-height'); changed = true; }
-        }
-        if (changed) save();
+    const sizeObserver = new ResizeObserver(() => {
+        for (const panel of Object.values(panels)) panel.querySelector('.panel-resize').setAttribute('aria-valuenow', String(Math.round(panel.offsetHeight)));
     });
-    for (const id of ['spectrum', 'waterfall']) sizeObserver.observe(panels[id], { attributes: true, attributeFilter: ['style'] });
+    for (const panel of Object.values(panels)) sizeObserver.observe(panel);
     window.addEventListener('pagehide', save);
 }
