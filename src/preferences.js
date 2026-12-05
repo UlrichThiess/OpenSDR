@@ -40,7 +40,7 @@ export function normalizePreferences(value, now = new Date()) {
         version: 1, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         followNow, controls,
-        scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), snrMax: range(scope.snrMax, 10, 120, 60) },
+        scope: { levelOffset: range(scope.levelOffset, -120, 120, 0) },
         details: { filters: bool(details.filters, false) }
     };
 }

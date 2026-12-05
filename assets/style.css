@@ -62,10 +62,6 @@ main { padding: 12px 0 20px; }
 #waterfall { height: clamp(150px, 25vh, 260px); border-top: 1px solid #34485a; }
 .chart-tick-row { display: flex; justify-content: space-between; color: #a2b9cb; padding: 5px 9px; border-top: 1px solid #293849; font: 11px system-ui, monospace; font-variant-numeric: tabular-nums; }
 
-.plot-overlay { position: absolute; z-index: 2; inset: 20px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; pointer-events: none; background: linear-gradient(#0b172399, #0b1723cc); }
-.plot-overlay.hidden { display: none; }
-.plot-overlay strong { font: 600 18px system-ui, sans-serif; color: #e2eef5; }
-.plot-overlay span { max-width: 300px; line-height: 1.5; color: #9bb4c6; font-size: 13px; }
 .plot-icon { display: grid; place-items: center; height: 42px; width: 42px; border: 1px solid #427e82; border-radius: 12px; color: #48d6c6; font-size: 28px; margin-bottom: 3px; }
 .plot-controls { display: flex; align-items: center; gap: 26px; padding: 9px 14px 0; }
 .plot-controls label { display: flex; align-items: center; gap: 10px; color: #a7bfd0; font-size: 11px; }
@@ -111,7 +107,17 @@ main { padding: 12px 0 20px; }
 .rds-display strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px system-ui, sans-serif; color: #57dac9; }
 .presets-card { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 11px 14px; margin-top: 12px; }
 .presets-card h2 { font-size: 14px; }
-.preset-list { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+.preset-list { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; width: 100%; }
+.preset-wrapper { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; }
+.preset-wrapper .preset { min-width: 0; overflow-wrap: anywhere; cursor: grab; touch-action: none; user-select: none; }
+.preset-wrapper .preset-delete { flex: 0 0 auto; }
+.preset-placeholder { outline: 1px dashed #69e9d8; border-radius: 6px; background: #69e9d815; }
+.preset-placeholder > * { visibility: hidden; }
+.preset-ghost { position: fixed; z-index: 10000; pointer-events: none; margin: 0; background: #172231; border-radius: 6px; box-shadow: 0 6px 24px #0009; outline: 1px solid #69e9d8; }
+.preset-ghost.removing { outline-color: #ff8585; opacity: .8; }
+.preset-ghost.removing::after { content: 'Entfernen'; position: absolute; top: 100%; left: 0; padding: 3px 7px; color: #ffb9b9; background: #411c26; border-radius: 3px; font: 12px system-ui, sans-serif; }
+.dock-panel.favorite-removing { outline: 1px solid #ff8585; }
+.favorite-dragging, .favorite-dragging * { cursor: grabbing !important; }
 .preset { border: 1px solid #34475b; background: #1e2d3e; color: #d2e3ed; border-radius: 6px; padding: 7px 10px; font: 500 11px system-ui, sans-serif; }
 .preset:hover { border-color: #4ed9c9; color: #50e0cb; }
 .preset-delete { border: 0; background: transparent; color: #b2c2d0; font-size: 15px; margin-left: 4px; padding: 5px; }
@@ -320,9 +326,6 @@ main { padding: 6px 0; min-width: 0; }
 .scope-card .visual-footer { flex: none; padding: 6px 12px; font-size: 9px; gap: 6px; }
 .scope-card canvas { display: block; cursor: grab; touch-action: none; user-select: none; }
 .scope-card canvas.panning { cursor: grabbing; }
-.scope-card .plot-overlay { pointer-events: none; padding: 12px; }
-.scope-card .plot-overlay strong { font-size: 14px; }
-.scope-card .plot-overlay span { font-size: 11px; }
 .chart-tick-row { pointer-events: none; font-variant-numeric: tabular-nums; }
 .frequency-digits { display: flex; align-items: center; width: 100%; max-width: 430px; margin: 4px 0 6px; gap: 2px; }
 .frequency-digit { position: relative; min-width: 0; flex: 1; max-width: 38px; height: 66px; padding: 0; border: 1px solid #2c4556; border-radius: 5px; background: #0d1b28; color: #d7eff2; font: 500 clamp(20px, 4cqw, 38px)/1 ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; cursor: pointer; }
@@ -509,13 +512,10 @@ main { padding: 6px 0; min-width: 0; }
 .frequency-tick.center { color: #64ebd2; }
 .frequency-tick.center::before { height: 9px; border-color: #64ebd2; }
 .frequency-tick-label { position: absolute; top: 11px; left: 0; white-space: nowrap; }
-.frequency-chart .plot-overlay { grid-column: 2; grid-row: 2; inset: 0; }
 .axis-name { font: 9px ui-monospace, monospace; color: #b9d1de; align-self: center; text-align: center; white-space: nowrap; }
-.signal-axis-name { grid-column: 1; grid-row: 1; }
-.snr-axis-name { grid-column: 3; grid-row: 1; color: #69e9bd; }
+.signal-axis-name { grid-column: 3; grid-row: 1; }
 .y-axis { display: flex; flex-direction: column; justify-content: space-between; font: 10px ui-monospace, monospace; font-variant-numeric: tabular-nums; }
-.signal-axis { grid-column: 1; grid-row: 2; text-align: right; padding-right: 7px; color: #b9d1de; }
-.snr-axis { grid-column: 3; grid-row: 2; padding-left: 7px; color: #69e9bd; }
+.signal-axis { grid-column: 3; grid-row: 2; text-align: left; padding-left: 7px; color: #b9d1de; }
 @container (max-width: 320px) {
     .scope-card .frequency-chart { margin: 0 5px; grid-template-columns: 39px minmax(0, 1fr) 39px; }
 }
@@ -560,7 +560,7 @@ main { padding: 6px 0; min-width: 0; }
 .frequency-editor input { flex: 1 1 auto; min-width: 0; width: 100%; font: 600 23px ui-monospace, monospace; color: #e4f3f6; background: #0c1724; border: 1px solid #69e9d8; border-radius: 4px; padding: 6px; }
 .frequency-editor input[aria-invalid=true] { border-color: #ff8585; }
 .frequency-editor > span { flex: 0 0 auto; color: #a3bccb; }
-#band-group, #band-group option { font-size: 14px; }
+#band-group, #band-group option, #band-search { font-size: 14px; }
 
 .favorite-dialog { width: min(360px, calc(100vw - 32px)); padding: 22px; color: #d7e8f1; background: #172231; border: 1px solid #426377; border-radius: 10px; box-shadow: 0 16px 60px #0009; }
 .favorite-dialog::backdrop { background: #030a13b8; }

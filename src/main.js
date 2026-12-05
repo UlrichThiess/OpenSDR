@@ -7,9 +7,10 @@ import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import { formatTime, isOnAir, parseEibi, parseFm, stationMatches } from './stations.js';
 import { RdsDecoder } from './rds.js';
 import { DemoSource } from './demo.js';
+import { initFavorites, normalizeFavorites } from './favorites.js';
 import { initLayout } from './layout.js';
-import { WheelZoom, contrastFromDrag, levelOffsetFromDrag, snrMaxFromDrag } from './gestures.js';
-import { ScopeLevels, waterfallPalette, waterfallGradient, frequencyTicks, snrTrace, scopeBinIndex } from './scope.js';
+import { WheelZoom, contrastFromDrag, levelOffsetFromDrag } from './gestures.js';
+import { ScopeLevels, waterfallPalette, waterfallGradient, frequencyTicks, scopeBinIndex } from './scope.js';
 import { initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { bands, bandGroups, bandRange, matchingBands, bandSettings } from './bands.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
@@ -19,7 +20,6 @@ let preferencesReady = false;
 
 const $ = (id) => document.getElementById(id);
 const modeNames = { WBFM: 'Breitband-FM · Rundfunk', NBFM: 'Schmalband-FM', AM: 'Amplitudenmodulation', USB: 'Oberes Seitenband', LSB: 'Unteres Seitenband', CW: 'Morsetelegrafie' };
-const defaults = [{ name: 'UKW', hz: 99500000, mode: 'WBFM' }, { name: '40 m', hz: 7100000, mode: 'LSB' }, { name: '20 m', hz: 14200000, mode: 'USB' }, { name: 'Airband', hz: 121500000, mode: 'AM' }];
 const demodulator = new Demodulator();
 const spectrum = new Spectrum(4096);
 const rds = new RdsDecoder((data) => {
@@ -38,7 +38,6 @@ let lastSpectrumTime = 0;
 let lastChartWidth = 0;
 const axisTicks = new Map();
 const axisSignatures = new Map();
-const snr = new Float32Array(spectrum.size);
 let renderDigits = () => {};
 const tuner = new LatestTuner((hz) => radio.setFrequency(hz), (error) => showMessage(`Abstimmen fehlgeschlagen: ${error.message}`, true));
 
@@ -56,7 +55,6 @@ function status(label, kind = '') {
         label.parentElement.classList.toggle('connected', kind === 'connected');
     });
     $('source').disabled = kind === 'connected' || kind === 'busy';
-    document.querySelectorAll('.plot-overlay').forEach((overlay) => overlay.classList.toggle('hidden', kind === 'connected'));
     $('connect-label').textContent = kind === 'connected' ? 'Empfang stoppen' : 'Empfang starten';
     $('connect').classList.toggle('active', kind === 'connected');
     $('connect').disabled = kind === 'busy';
@@ -72,7 +70,6 @@ function stepSize() { return state.step; }
 
 function clearCharts() {
     levels.reset();
-    $('snr-reading').textContent = 'S/N: wartet auf Empfang';
     lastSpectrumTime = 0;
     const canvas = $('waterfall');
     const ctx = canvas.getContext('2d');
@@ -172,7 +169,6 @@ async function toggleReceiver() {
         if (state.playing) {
             await radio.stop();
             state.playing = false;
-            $('snr-reading').textContent = 'S/N: Empfang gestoppt';
             status('Nicht verbunden');
             $('rds-status').textContent = 'Starte WFM-Empfang für eine RDS-Analyse.';
             showMessage('Empfang gestoppt.');
@@ -200,38 +196,16 @@ async function toggleReceiver() {
 function loadPresets() {
     try {
         const rows = readLocal('websdr-presets', []);
-        return Array.isArray(rows) ? rows.filter((x) => Number.isFinite(x.hz) && typeof x.name === 'string').slice(0, 30) : [];
+        return normalizeFavorites(rows);
     } catch { return []; }
 }
 
-function renderPresets() {
-    const list = $('presets');
-    list.replaceChildren();
-    [...defaults, ...state.custom].forEach((preset, index) => {
-        const wrapper = document.createElement('span');
-        wrapper.className = 'preset-wrapper';
-        const button = document.createElement('button');
-        button.className = 'preset';
-        button.type = 'button';
-        button.textContent = `${preset.name} · ${formatMHz(preset.hz)}`;
-        button.addEventListener('click', async () => { changeMode(preset.mode || 'AM'); await tune(preset.hz); });
-        wrapper.append(button);
-        if (index >= defaults.length) {
-            const remove = document.createElement('button');
-            remove.className = 'preset-delete';
-            remove.type = 'button';
-            remove.textContent = '×';
-            remove.setAttribute('aria-label', `${preset.name} entfernen`);
-            remove.addEventListener('click', () => {
-                state.custom.splice(index - defaults.length, 1);
-                writeLocal('websdr-presets', state.custom);
-                renderPresets();
-            });
-            wrapper.append(remove);
-        }
-        list.append(wrapper);
-    });
-}
+const renderPresets = initFavorites($('presets'), {
+    getItems: () => state.custom,
+    onChange: (items) => { state.custom = items; writeLocal('websdr-presets', items); },
+    onSelect: async (preset) => { changeMode(preset.mode || 'AM'); await tune(preset.hz); },
+    label: (preset) => `${preset.name} · ${formatMHz(preset.hz)}`
+});
 
 function selectedDate() {
     const date = new Date(`${$('station-date').value || new Date().toISOString().slice(0, 10)}T00:00:00Z`);
@@ -372,8 +346,6 @@ function paintCharts() {
     const n = spec.length;
     const now = performance.now();
     levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value));
-    snrTrace(smooth, levels.floor, snr);
-    $('snr-reading').textContent = `S/N-Verlauf je FFT-Frequenzpunkt; geschätzter Rauschboden ${Math.round(levels.floor)} dB relativ`;
     updateScopeAxes();
     lastSpectrumTime = now;
     const { floor, range } = levels;
@@ -390,14 +362,6 @@ function paintCharts() {
     gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100');
     ctx.fillStyle = gradient; ctx.fill();
     ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.save(); ctx.strokeStyle = '#69e9bd'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let x = 0; x < chart.width; x++) {
-        const idx = scopeBinIndex(x, chart.width, n, state.zoom);
-        const y = Math.max(1, Math.min(chart.height - 1, (1 - snr[idx] / state.snrMax) * chart.height));
-        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke(); ctx.restore();
     wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - 2, 0, 2, waterfall.width, waterfall.height - 2);
     for (let x = 0; x < waterfall.width; x++) {
         const idx = scopeBinIndex(x, waterfall.width, n, state.zoom);
@@ -469,13 +433,8 @@ function updateScopeAxes() {
     document.querySelectorAll('.signal-axis span').forEach((label, index) => {
         label.textContent = Math.round(levels.floor - 5 + state.levelOffset + levels.range * (1 - index / 4));
     });
-    document.querySelectorAll('.snr-axis span').forEach((label, index) => {
-        label.textContent = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(state.snrMax * (1 - index / 4));
-    });
     $('signal-axis').setAttribute('aria-valuenow', String(state.levelOffset));
     $('signal-axis').setAttribute('aria-valuetext', `${state.levelOffset} dB Pegelversatz`);
-    $('snr-axis').setAttribute('aria-valuenow', String(state.snrMax));
-    $('snr-axis').setAttribute('aria-valuetext', `0 bis ${state.snrMax} dB S/N`);
 }
 
 function wireScopeAxis(axis, property, fromDrag, defaultValue) {
@@ -723,7 +682,6 @@ function wireControls() {
         setContrast(event.key === 'Home' ? 50 : event.key === 'End' ? 200 : state.contrast + steps[event.key]);
     });
     wireScopeAxis($('signal-axis'), 'levelOffset', levelOffsetFromDrag, 0);
-    wireScopeAxis($('snr-axis'), 'snrMax', snrMaxFromDrag, 60);
     $('band-group').addEventListener('change', renderBands);
     $('band-search').addEventListener('input', renderBands);
     wireChart($('spectrum'));
@@ -748,7 +706,7 @@ function persistPreferences() {
         const field = $(id);
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
-    const snapshot = normalizePreferences({ hz: state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, scope: { levelOffset: state.levelOffset, snrMax: state.snrMax },
+    const snapshot = normalizePreferences({ hz: state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, scope: { levelOffset: state.levelOffset },
         details: { filters: document.querySelector('.station-filter-details').open }
     });
     if (!writeLocal(preferencesKey, snapshot)) showMessage('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.', true);

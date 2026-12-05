@@ -49,39 +49,6 @@ export function frequencyTicks(center, span, width) {
     return ticks.sort((a, b) => a.hz - b.hz);
 }
 
-// HF-S/N aus Kanalenergie und benachbartem Rauschboden, unabhaengig vom Zoom.
-export function estimateSnr(bins, sampleRate, bandwidth, mode = 'WBFM') {
-    const resolution = sampleRate / bins.length;
-    const lower = mode === 'USB' ? 0 : mode === 'LSB' ? -bandwidth : -bandwidth / 2;
-    const upper = mode === 'LSB' ? 0 : mode === 'USB' ? bandwidth : bandwidth / 2;
-    const guard = Math.max(bandwidth * 1.5, 8000);
-    const outer = Math.min(sampleRate * .45, Math.max(guard * 3, 50000));
-    const noise = [];
-    let power = 0, count = 0;
-    for (let i = 0; i < bins.length; i++) {
-        if (!Number.isFinite(bins[i])) continue;
-        const frequency = (i - bins.length / 2) * resolution;
-        // Den Gleichspannungsrest im mittleren FFT-Bin nicht als Sender werten.
-        if (frequency >= lower && frequency <= upper && Math.abs(frequency) >= resolution) { power += 10 ** (bins[i] / 10); count++; }
-        if (Math.abs(frequency) >= guard && Math.abs(frequency) <= outer) noise.push(bins[i]);
-    }
-    if (count < 2 || noise.length < 16) return null;
-    noise.sort((a, b) => a - b);
-    const noiseDb = noise[Math.floor(noise.length / 2)];
-    const noisePower = 10 ** (noiseDb / 10) * count;
-    return { signalPower: Math.max(0, power - noisePower), noisePower, noiseDb, bins: count };
-}
-
-// S/N je FFT-Bin gegen denselben geschaetzten Rauschboden im gesamten Band.
-// Signal+Rauschen zuerst in Leistung umrechnen und Rauschen abziehen.
-export function snrTrace(bins, noiseDb, output = new Float32Array(bins.length)) {
-    for (let i = 0; i < bins.length; i++) {
-        const ratio = 10 ** ((bins[i] - noiseDb) / 10) - 1;
-        output[i] = Number.isFinite(ratio) ? 10 * Math.log10(Math.max(1, ratio)) : 0;
-    }
-    return output;
-}
-
 export function scopeBinIndex(x, width, size, zoom) {
     const visible = size / zoom;
     return Math.max(0, Math.min(size - 1, Math.floor((size - visible) / 2 + x / width * visible)));

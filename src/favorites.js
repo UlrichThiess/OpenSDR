@@ -1,0 +1,135 @@
+export function normalizeFavorites(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter((row) => row && Number.isFinite(row.hz) && row.hz >= 100000 && row.hz <= 1766000000 && typeof row.name === 'string' && row.name.trim())
+        .slice(0, 30).map((row) => ({ name: row.name.trim().slice(0, 32), hz: Math.round(row.hz), mode: ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW'].includes(row.mode) ? row.mode : 'AM' }));
+}
+
+// Zielindex bezieht sich auf die Liste ohne den gezogenen Eintrag.
+export function dropFavorite(items, from, to, { outside = false, cancel = false } = {}) {
+    const result = [...items];
+    if (cancel || !Number.isInteger(from) || from < 0 || from >= items.length) return result;
+    if (!outside && !Number.isInteger(to)) return result;
+    const [item] = result.splice(from, 1);
+    if (!outside) result.splice(Math.max(0, Math.min(result.length, to)), 0, item);
+    return result;
+}
+
+export function favoriteInsertion(rectangles, x, y) {
+    const index = rectangles.findIndex((rect) => y < rect.top || (y <= rect.bottom && x < (rect.left + rect.right) / 2));
+    return index < 0 ? rectangles.length : index;
+}
+
+const contains = (rect, x, y) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+
+export function initFavorites(list, { getItems, onChange, onSelect, label }) {
+    let drag = null, suppressClick = false;
+    const announcement = document.createElement('span');
+    announcement.className = 'sr-only'; announcement.setAttribute('role', 'status');
+    list.after(announcement);
+
+    const render = (focusIndex) => {
+        if (drag) finish(null, true);
+        list.replaceChildren(...getItems().map((preset, index) => {
+            const wrapper = document.createElement('span');
+            wrapper.className = 'preset-wrapper'; wrapper.dataset.index = index;
+            const button = document.createElement('button');
+            button.className = 'preset'; button.type = 'button'; button.draggable = false;
+            button.textContent = label(preset);
+            button.title = 'Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen';
+            const remove = document.createElement('button');
+            remove.className = 'preset-delete'; remove.type = 'button'; remove.textContent = '×';
+            remove.setAttribute('aria-label', `${preset.name} entfernen`);
+            wrapper.append(button, remove);
+            return wrapper;
+        }));
+        if (Number.isInteger(focusIndex)) {
+            const index = Math.max(0, Math.min(getItems().length - 1, focusIndex));
+            (list.children[index]?.querySelector('.preset') ?? document.getElementById('save-preset')).focus({ preventScroll: true });
+        }
+    };
+    const commit = (items, focusIndex, message) => {
+        onChange(items); render(focusIndex); announcement.textContent = message;
+    };
+    const position = (event) => {
+        const { wrapper, ghost, panel } = drag;
+        ghost.style.left = `${event.clientX - drag.offsetX}px`;
+        ghost.style.top = `${event.clientY - drag.offsetY}px`;
+        drag.outside = !contains(panel.getBoundingClientRect(), event.clientX, event.clientY);
+        ghost.classList.toggle('removing', drag.outside);
+        panel.classList.toggle('favorite-removing', drag.outside);
+        if (drag.outside || contains(wrapper.getBoundingClientRect(), event.clientX, event.clientY)) return;
+        const others = [...list.children].filter((child) => child !== wrapper);
+        const index = favoriteInsertion(others.map((child) => child.getBoundingClientRect()), event.clientX, event.clientY);
+        list.insertBefore(wrapper, others[index] ?? null);
+    };
+    const finish = (event, cancel = false) => {
+        if (!drag || (event && drag.id !== event.pointerId)) return;
+        if (drag.active && event && !cancel) position(event);
+        const ended = drag; drag = null;
+        if (list.hasPointerCapture(ended.id)) list.releasePointerCapture(ended.id);
+        if (!ended.active) return;
+        suppressClick = true;
+        ended.ghost.remove(); ended.wrapper.classList.remove('preset-placeholder');
+        document.body.classList.remove('favorite-dragging');
+        ended.panel.classList.remove('favorite-removing'); list.style.minHeight = '';
+        const to = [...list.children].indexOf(ended.wrapper);
+        const items = dropFavorite(ended.items, ended.from, to, { outside: ended.outside, cancel });
+        if (cancel) render(ended.from);
+        else commit(items, ended.outside ? ended.from : to, ended.outside ? `${ended.items[ended.from].name} entfernt.` : 'Reihenfolge gespeichert.');
+    };
+    list.addEventListener('pointerdown', (event) => {
+        const button = event.target.closest('.preset');
+        if (!button || event.button !== 0 || !event.isPrimary || drag) return;
+        const wrapper = button.closest('.preset-wrapper'), rect = wrapper.getBoundingClientRect();
+        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top,
+            wrapper, panel: list.closest('.dock-panel'), items: [...getItems()], from: Number(wrapper.dataset.index), active: false, outside: false };
+    });
+    window.addEventListener('pointerdown', () => { suppressClick = false; }, true);
+    window.addEventListener('pointermove', (event) => {
+        if (drag?.id !== event.pointerId) return;
+        if (!drag.active) {
+            if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+            drag.active = true;
+            const rect = drag.wrapper.getBoundingClientRect();
+            drag.ghost = drag.wrapper.cloneNode(true);
+            drag.ghost.classList.add('preset-ghost'); drag.ghost.setAttribute('aria-hidden', 'true'); drag.ghost.inert = true;
+            drag.ghost.style.width = `${rect.width}px`; drag.ghost.style.height = `${rect.height}px`;
+            document.body.append(drag.ghost);
+            document.body.classList.add('favorite-dragging');
+            list.style.minHeight = `${list.getBoundingClientRect().height}px`;
+            drag.wrapper.classList.add('preset-placeholder');
+            list.setPointerCapture(event.pointerId);
+        }
+        event.preventDefault(); position(event);
+    }, { passive: false });
+    window.addEventListener('pointerup', (event) => finish(event));
+    window.addEventListener('pointercancel', (event) => finish(event, true));
+    list.addEventListener('lostpointercapture', (event) => finish(event, true));
+    window.addEventListener('blur', () => finish(null, true));
+    window.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && drag) { event.preventDefault(); finish(null, true); }
+    });
+    // Nach einem Drag darf der synthetische Klick keinen Sender abstimmen.
+    window.addEventListener('click', (event) => {
+        if (suppressClick && event.detail > 0) { suppressClick = false; event.preventDefault(); event.stopImmediatePropagation(); }
+    }, true);
+    list.addEventListener('click', (event) => {
+        const wrapper = event.target.closest('.preset-wrapper');
+        if (!wrapper) return;
+        const index = Number(wrapper.dataset.index), items = getItems();
+        if (event.target.closest('.preset-delete')) commit(dropFavorite(items, index, 0, { outside: true }), index, `${items[index].name} entfernt.`);
+        else if (event.target.closest('.preset')) onSelect(items[index]);
+    });
+    list.addEventListener('keydown', (event) => {
+        if (!event.target.matches('.preset') || drag) return;
+        const from = Number(event.target.parentElement.dataset.index), items = getItems();
+        if (event.key === 'Delete') {
+            event.preventDefault(); commit(dropFavorite(items, from, 0, { outside: true }), from, `${items[from].name} entfernt.`);
+        } else if (event.altKey && ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(event.key)) {
+            event.preventDefault();
+            const to = Math.max(0, Math.min(items.length - 1, from + (['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1)));
+            commit(dropFavorite(items, from, to), to, 'Reihenfolge gespeichert.');
+        }
+    });
+    return render;
+}
