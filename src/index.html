@@ -47,14 +47,14 @@
             <canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke rechts" tabindex="0"></canvas>
             <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
           </div>
-          <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3">Schnell</option><option value="1.2" selected>Langsam</option><option value="2.5">Sehr langsam</option></select></label></div>
+          <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3">Schnell</option><option value="1.2" selected>Langsam</option><option value="2.5">Sehr langsam</option></select></label><label class="peak-switch"><input id="peak-hold" type="checkbox" /> Spitzenwerte</label></div>
         </section>
         <section class="scope-card waterfall-card" aria-label="Wasserfall">
           <div class="visual-header"><h2>Wasserfall</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
           <div class="chart-wrap waterfall-chart frequency-chart">
             <span class="axis-name waterfall-axis-name">Pegel</span>
             <div class="waterfall-legend"><span>stark</span><div id="waterfall-gradient" role="slider" tabindex="0" aria-label="Wasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" title="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div><span>schwach</span></div><output id="contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
-            <canvas id="waterfall" aria-label="Wasserfalldiagramm" tabindex="0"></canvas>
+            <canvas id="waterfall" aria-label="Wasserfalldiagramm" tabindex="0"></canvas><canvas id="waterfall-time" class="waterfall-time" aria-hidden="true"></canvas>
             <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
           </div>
           <div class="plot-controls"><label>Geschwindigkeit <select id="waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label></div>
@@ -82,12 +82,23 @@
 
       <section class="audio-card" aria-label="Audio">
         <button id="audio-meter" type="button" class="audio-meter">
-          <span class="audio-meter-heading"><span>Audiopegel</span><output id="audio-level-value" aria-live="off">−∞ dBFS</output></span>
+          <span class="audio-meter-heading"><span>Pegel</span><output id="audio-level-value" aria-live="off">−∞ dBFS</output></span>
           <canvas id="audio-meter-canvas" aria-hidden="true"></canvas>
         </button>
         <input id="audio-meter-mode" type="hidden" value="needle" />
-        <div class="audio-spectrum-heading"><span>Audiospektrum</span><span>Hz · dBFS</span></div>
-        <canvas id="audio-spectrum" role="img" aria-label="Audiospektrum"></canvas>
+        <input id="audio-level-offset" type="hidden" value="0" /><input id="audio-contrast" type="hidden" value="100" />
+        <div class="audio-spectrum-heading"><span>Spektrum</span><span>Hz · dBFS</span></div>
+        <div class="audio-chart">
+          <canvas id="audio-spectrum" role="img" aria-label="Audiospektrum"></canvas>
+          <div id="audio-signal-axis" class="y-axis" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Audio-Pegelversatz in dB" aria-valuemin="-120" aria-valuemax="120" aria-valuenow="0" title="Pegel verschieben: nach oben/unten ziehen · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span></div>
+          <canvas class="audio-ticks" aria-hidden="true"></canvas>
+        </div>
+        <div class="audio-spectrum-heading"><span>Wasserfall</span><span>Hz · UTC</span></div>
+        <div class="audio-chart audio-waterfall-chart">
+          <canvas id="audio-waterfall" role="img" aria-label="Audiowasserfall"></canvas><canvas id="audio-waterfall-time" class="waterfall-time" aria-hidden="true"></canvas>
+          <div id="audio-waterfall-gradient" role="slider" tabindex="0" aria-label="Audiowasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" title="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div>
+          <canvas class="audio-ticks" aria-hidden="true"></canvas><output id="audio-contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
+        </div>
       </section>
 
       <section class="stations-card" aria-label="Senderverzeichnis"><div class="stations-head"><div><span class="section-label">ÖFFENTLICHE DATENBANKEN · EIBI / ONAIR</span><h2>Sender finden</h2><p>Kurzwellen-Sendepläne und deutsche UKW-Beobachtungen</p></div><label class="search-field"><span class="sr-only">Sender oder Frequenz suchen</span><input id="station-search" type="search" placeholder="Sender, Ort, MHz / kHz suchen" /></label><details class="station-filter-details"><summary>Filter · Band und UTC</summary><div class="stations-filter"><label class="time-field">Band<select id="station-band"><option value="all">Alle</option><option value="sw">EiBi · KW</option><option value="fm">UKW · DE</option></select></label><label class="check-field"><input id="station-now" type="checkbox" checked /> EiBi-Zeitplan beachten</label><label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label><label class="time-field">Zeit (UTC)<input id="station-time" type="time" /></label><button id="station-use-frequency" type="button" class="filter-reset">Empfangsfrequenz suchen</button><button id="station-reset-time" type="button" class="filter-reset" title="Aktuelle UTC-Zeit verwenden">Jetzt</button></div></details></div><div class="station-summary"><span id="station-count">Lade Senderliste …</span><span id="station-source"></span></div><div class="station-list" id="stations"><div class="empty-stations">Die EiBi-Datenbank wird geladen.</div></div><div class="stations-foot"><span>Quelle: <a href="https://www.eibispace.de/" target="_blank" rel="noopener">EiBi · Eike Bierwirth</a> · <a href="https://github.com/adswill/OnAir-channels" target="_blank" rel="noopener">OnAir-channels · CC0</a></span><span>UKW-Daten sind örtliche Beobachtungen ohne Zeitplan; Empfang abhängig vom Standort.</span></div></section>

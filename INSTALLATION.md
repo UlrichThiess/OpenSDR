@@ -24,9 +24,9 @@ Im geklonten Verzeichnis `git pull --ff-only` ausführen und die Seite neu laden
 
 ## Bedienung
 
-- Das Standardlayout verwendet **fünf gleich breite Grundspalten**: Abstimmung, Favoriten, Betriebsart, Bandwahl und Empfänger links in Spalte 1; Spektrum, Wasserfall und RDS über Spalten 2–4; Audio mit Pegelanzeige und Audiospektrum über der Senderliste in Spalte 5.
+- Das Standardlayout verwendet **fünf gleich breite Grundspalten**: Abstimmung, Favoriten, Betriebsart, Bandwahl und Empfänger links in Spalte 1; Spektrum, Wasserfall und RDS über Spalten 2–4; Audio mit Pegel, Spektrum und Wasserfall über der Senderliste in Spalte 5.
 - **Abstimmung**, **Betriebsart**, **Empfänger**, **Bandwahl** und **Favoriten** sind eigene Fenster. Jedes lässt sich unabhängig verschieben.
-- **Audio:** Rechts oben zeigt ein eigenes Fenster das demodulierte Audiospektrum (50 Hz–20 kHz) und darüber den Audiopegel in dBFS. Ein Klick auf die Pegelanzeige wechselt zwischen Zeiger und Balken; die Auswahl bleibt lokal und in JSON-Sicherungen gespeichert. Das Fenster lässt sich verschieben, einklappen und in der Höhe anpassen.
+- **Audio:** Rechts oben zeigt ein eigenes Fenster **Pegel**, **Spektrum** und **Wasserfall** für das demodulierte Audio (50 Hz–20 kHz). Der große Zeigerbogen zeigt den Pegel in dBFS; sein Drehpunkt liegt außerhalb des Ausschnitts. Ein Klick auf die Pegelanzeige wechselt zwischen Zeiger und Balken; die Auswahl bleibt lokal und in JSON-Sicherungen gespeichert. Das Fenster lässt sich verschieben, einklappen und in der Höhe anpassen.
 - **Favoriten:** Das **+** rechts in der Kopfzeile speichert die aktuelle Frequenz samt Betriebsart unter einem Namen. Das Fenster passt seine Höhe dem Inhalt an und benötigt keinen Höhengriff. Es gibt keine vorgegebenen Favoriten; beim ersten Start ist die Liste leer. Eigene Einträge und ihre Reihenfolge bleiben lokal gespeichert. **Rechtsklick / F2** auf einen Favoriten öffnet den Bearbeitungsdialog für Name, Frequenz in MHz und Betriebsart. **Speichern** übernimmt die Korrektur an derselben Listenposition; **Abbrechen / Escape** verwirft sie. Einträge lassen sich innerhalb des Fensters durch Ziehen umsortieren; Loslassen außerhalb des Favoritenfensters entfernt den Eintrag. **Escape** bricht ab. Mit **Alt + Pfeiltasten** kann der fokussierte Favorit ebenfalls umsortiert, mit **Entf** entfernt werden.
 - Den **Fenstertitel** ziehen: Ein türkisfarbener Rahmen zeigt den Zielplatz, und die anderen Fenster ordnen sich schon beim Ziehen neu an. Loslassen übernimmt sofort die sichtbare Vorschau; ein Warten vor dem Loslassen ist nicht nötig. **Escape** oder Loslassen außerhalb eines Bereichs verwirft die Verschiebung.
 - Tastaturalternative am fokussierten Fenstertitel: **Alt + ← / →** wechselt die Spalte, **Alt + ↑ / ↓** ordnet innerhalb des Bereichs um, **Alt + Pos1/Ende** dockt oben/unten über die volle Breite an.
@@ -43,6 +43,8 @@ Im geklonten Verzeichnis `git pull --ff-only` ausführen und die Seite neu laden
 - **Spektrum/Wasserfall:** linke Maustaste ziehen verschiebt die Anzeige, ein kurzer Klick wählt die Frequenz. Handzeiger zeigt die Ziehfunktion. Das Mausrad zoomt beide Ansichten gemeinsam in kleinen Stufen (Faktor √2). Kleine Radimpulse werden gesammelt und schnelle Folgen gedämpft. Alternativ im fokussierten Diagramm **+ / −** verwenden; **Pos1/Home** setzt den Zoom auf 1×. Der aktuelle Faktor steht oben im jeweiligen Fenster.
 - **Tastatur:** an einer Ziffer ↑ / ↓ zum Abstimmen, ← / → zum Wechseln der Stelle; im fokussierten Diagramm ← / → zum Abstimmen. Für freie MHz-Eingabe die Frequenzziffern mit der **rechten Maustaste** anklicken oder **F2** drücken. **Enter** oder Verlassen des Felds übernimmt eine gültige Frequenz, **Escape** bricht ab. Komma und Punkt sind als Dezimalzeichen möglich.
 - **Glättung** steuert die Spektrumkurve. Standard ist **Langsam**; die Pegelskala folgt Änderungen mit fünf Sekunden Zeitkonstante. Der Wasserfall zeigt aktuelle Werte in einer eigenen Farbskala im ICOM-Stil.
+- **Spitzenwerte:** Der Schalter unter dem Frequenzspektrum blendet eine gelbe Kurve mit den höchsten ungemittelten FFT-Pegeln je Frequenz ein. Aus- und erneutes Einschalten beginnt eine neue Messung. Frequenz-, Zoom-/Abtastratenwechsel und ein neuer Empfangsstart setzen die Kurve zurück; die Schalterstellung bleibt gespeichert.
+- **UTC im Wasserfall:** Frequenz- und Audiowasserfall zeigen alle fünf Sekunden eine weiße Linie mit UTC links, an den UTC-Sekunden 00, 05, 10 usw. Die Markierungen wandern mit der Historie nach unten. Beim Abstimmen bleiben die Uhrzeiten links.
 - **Spektrumpegel:** Rechts steht der relative FFT-Pegel in dB. Ziehen an der Y-Achse verschiebt die Pegelskala und den weißen Verlauf. **Doppelklick / Pos1** setzt den Versatz zurück; **↑ / ↓** verändert ihn fein, **Bild ↑ / ↓** in größeren Schritten. Der Versatz bleibt lokal gespeichert. Die Anzeige ist keine kalibrierte dBm-Messung.
 
 UTC und lokale Systemzeit werden gleichzeitig oben angezeigt, auch auf schmalen Bildschirmen. Die lokale Uhr folgt der Zeitzone des Browsers/Systems einschließlich Sommerzeit. Der Senderzeitplan verwendet weiterhin UTC.
@@ -55,11 +57,13 @@ Im Fenster **Bandwahl** lassen sich alle drei **ITU-Regionen** und die Länderpr
 
 **Deutsch, Englisch, Französisch und Italienisch:** Die erste unterstützte Sprache in der Sprachliste des Browsers bestimmt die Oberfläche. Ohne passende Sprache wird Englisch verwendet. Nach einer Änderung im Browser neu laden. Land und ITU-Region werden unabhängig von der Sprache gespeichert.
 
-## Audiopegel und Audiospektrum
+## Pegel, Spektrum und Wasserfall im Audiofenster
 
 Der geglättete RMS-Pegel wird nach Demodulation und Rauschsperre, vor dem Lautstärkeregler gemessen; Lautstärke null lässt die Anzeige weiterlaufen. Beide Stereokanäle werden über ihre Leistung gemittelt, damit gegenphasige Signale sich nicht auslöschen. Die Skala reicht von −60 bis 0 dBFS; der Zahlenwert kann auch kleinere Werte anzeigen. 0 dBFS entspricht digitaler Vollaussteuerung, keiner HF-Messung in dBm. Ein roter Rahmen kennzeichnet Samples ab Vollaussteuerung; im Balkenmodus zeigt ein weißer Strich zusätzlich den Spitzenpegel.
 
-Das logarithmische Audiospektrum zeigt eine FFT mit Hann-Fenster und Amplitudenpegel in dBFS. Bei einem Sinuston liegt dessen FFT-Spitze etwa 3 dB über seinem RMS-Pegel. Ohne Empfang bleibt die Anzeige leer. Für die Analyse wird kein Mikrofon benötigt.
+Das logarithmische Audiospektrum zeigt eine FFT mit Hann-Fenster und Amplitudenpegel in dBFS. Die **Y-Achse rechts ziehen** verschiebt Skala und Kurve gemeinsam; Doppelklick oder Pos1 setzt den Versatz zurück. Pfeiltasten ändern ihn um 1 dB, Bildtasten um 5 dB. Die Glättung folgt der Auswahl im Frequenzspektrum. Bei einem Sinuston liegt dessen FFT-Spitze etwa 3 dB über seinem RMS-Pegel. Ohne Empfang bleibt die Spektrumanzeige leer. Für die Analyse wird kein Mikrofon benötigt.
+
+Der Audiowasserfall liegt direkt darunter und hat dieselbe Frequenzskala und Breite. Das **Farbband rechts ziehen** verändert seinen Kontrast unabhängig vom Frequenzwasserfall. Doppelklick stellt 100 % wieder her; ↑/↓ verändert ihn fein, Pos1/Ende wählt 50/200 %. Der Vorschub folgt der Geschwindigkeit des Frequenzwasserfalls. Beide Wasserfälle zeigen weiße UTC-Linien alle fünf Sekunden. Beim Vergrößern bleiben Historie und Zeitlinien erhalten; neuer Audioempfang bzw. eine neue Abstimmung beginnt eine neue Audiohistorie. Pegelversatz und Kontrast werden lokal und in den JSON-Sicherungen gespeichert.
 
 ## Empfänger einstellen
 
@@ -105,7 +109,7 @@ Die Datei lässt sich in einem anderen Browser oder auf einem anderen Rechner la
 - Fensterpositionen, beide Spaltenbreiten, manuell eingestellte Fensterhöhen, eingeklappte Fenster und aufgeklappte Filter.
 - Frequenz, markierte Ziffer und Schrittweite, Betriebsart, Bandbreite und Favoriten.
 - Quelle, Abtastrate, AGC/Verstärkung, Direktabtastung, Frequenzkorrektur, Stereo, Lautstärke, Bias-Tee, Rauschsperre, Deemphasis, CW-Tonhöhe und Puffergröße.
-- Audioanzeige (Zeiger/Balken), Zoom, Glättung, Wasserfallgeschwindigkeit und -kontrast, Pegelversatz, ITU-Region, Land, Bandfilter und Senderfilter einschließlich manuell gewähltem UTC-Datum und Uhrzeit. Nach **Jetzt** läuft der Filter weiterhin mit der aktuellen UTC-Zeit.
+- Audioanzeige (Zeiger/Balken), Audio-Pegelversatz und -Wasserfallkontrast, Spitzenwertschalter, Zoom, Glättung, Wasserfallgeschwindigkeit und -kontrast, Pegelversatz, ITU-Region, Land, Bandfilter und Senderfilter einschließlich manuell gewähltem UTC-Datum und Uhrzeit. Nach **Jetzt** läuft der Filter weiterhin mit der aktuellen UTC-Zeit.
 
 **Empfang starten** bleibt nach dem Öffnen erforderlich. Aktuelle RDS-Daten und Wasserfallverläufe entstehen beim Empfang neu. **Layout zurücksetzen** setzt Anordnung, Größen und eingeklappte Fenster zurück.
 

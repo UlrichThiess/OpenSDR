@@ -23,3 +23,32 @@ export function contrastFromDrag(initial, deltaY, height) {
 export function levelOffsetFromDrag(initial, deltaY, height, range) {
     return Math.max(-120, Math.min(120, Math.round(initial + deltaY / Math.max(60, height) * range)));
 }
+
+// Gleiche Maus-/Tastaturbedienung fuer Audio-Pegelskala und Farbband.
+export function wireVerticalScale(element, { get, set, fromDrag, home, end = home, reset = home, direction = 1, step = 1 }) {
+    let drag = null;
+    element.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || drag) return;
+        event.preventDefault(); element.focus();
+        drag = { id: event.pointerId, y: event.clientY, value: get(), height: element.getBoundingClientRect().height };
+        element.setPointerCapture(event.pointerId); element.classList.add('adjusting');
+    });
+    element.addEventListener('pointermove', event => {
+        if (drag?.id === event.pointerId) set(fromDrag(drag.value, event.clientY - drag.y, drag.height));
+    });
+    const finish = (event, cancel = false) => {
+        if (drag?.id !== event.pointerId) return;
+        set(cancel ? drag.value : fromDrag(drag.value, event.clientY - drag.y, drag.height));
+        drag = null; element.classList.remove('adjusting');
+        if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+    };
+    element.addEventListener('pointerup', event => finish(event));
+    element.addEventListener('pointercancel', event => finish(event, true));
+    element.addEventListener('lostpointercapture', event => finish(event, true));
+    element.addEventListener('dblclick', () => set(reset));
+    element.addEventListener('keydown', event => {
+        const steps = { ArrowUp: step, ArrowDown: -step, PageUp: step * 5, PageDown: -step * 5 };
+        if (!(event.key in steps) && !['Home', 'End'].includes(event.key)) return;
+        event.preventDefault(); set(event.key === 'Home' ? home : event.key === 'End' ? end : get() + steps[event.key] * direction);
+    });
+}

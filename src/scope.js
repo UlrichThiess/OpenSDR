@@ -77,8 +77,9 @@ export function scopeBinIndex(x, width, size, zoom) {
 }
 
 export class ScopeLevels {
-    constructor(size) { this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.reset(); }
-    reset() { this.initialized = false; this.floor = -100; this.range = 60; }
+    constructor(size) { this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.peaks = new Float32Array(size); this.reset(); }
+    resetPeaks() { this.peaks.fill(-Infinity); }
+    reset() { this.initialized = false; this.floor = -100; this.range = 60; this.resetPeaks(); }
     update(spectrum, seconds, averaging = 1.2) {
         const n = spectrum.length;
         const dt = Math.min(.25, Math.max(.001, seconds));
@@ -87,6 +88,7 @@ export class ScopeLevels {
         for (let i = 0; i < n; i++) {
             const value = spectrum[(i + n / 2) % n];
             this.raw[i] = Number.isFinite(value) ? value : -120;
+            this.peaks[i] = Math.max(this.peaks[i], this.raw[i]);
             this.smooth[i] = this.initialized ? this.smooth[i] + alpha * (this.raw[i] - this.smooth[i]) : this.raw[i];
         }
         const sorted = Array.from(this.raw).sort((a, b) => a - b);

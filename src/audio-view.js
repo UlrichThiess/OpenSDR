@@ -1,21 +1,52 @@
 import { t, tr, locale } from './i18n.js';
+import { waterfallPalette, waterfallGradient, WaterfallClock } from './scope.js';
+import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
+import { wireVerticalScale, contrastFromDrag, levelOffsetFromDrag } from './gestures.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-function canvasContext(canvas) {
+function canvasContext(canvas, preserve = false, timeline = null) {
     const width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height) return null;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) { canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio); }
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+        const copy = preserve ? document.createElement('canvas') : null, oldHeight = canvas.height;
+        if (copy) { copy.width = canvas.width; copy.height = canvas.height; copy.getContext('2d').drawImage(canvas, 0, 0); }
+        canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+        if (copy) canvas.getContext('2d').drawImage(copy, 0, 0, canvas.width, canvas.height);
+        timeline?.resize(oldHeight, canvas.height);
+    }
     const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, width, height);
+    if (!preserve) ctx.clearRect(0, 0, width, height);
     ctx.font = '9px ui-monospace, monospace'; ctx.lineWidth = 1;
-    return { ctx, width, height };
+    return { ctx, width, height, ratio };
 }
 
 export function initAudioView(analysis, mode, onChange) {
     const button = document.getElementById('audio-meter');
     const meter = document.getElementById('audio-meter-canvas');
     const spectrum = document.getElementById('audio-spectrum');
+    const waterfall = document.getElementById('audio-waterfall');
+    const timeCanvas = document.getElementById('audio-waterfall-time');
+    const axis = document.getElementById('audio-signal-axis');
+    const offsetInput = document.getElementById('audio-level-offset');
+    const contrastInput = document.getElementById('audio-contrast');
+    const colorBar = document.getElementById('audio-waterfall-gradient');
+    const clock = new WaterfallClock(), timeline = new WaterfallTimeline();
+    const smooth = new Float32Array(analysis.size / 2);
+    let generation = null, initialized = false;
+    colorBar.style.background = waterfallGradient;
+    const updateAxes = () => {
+        const offset = Number(offsetInput.value), contrast = Number(contrastInput.value);
+        axis.querySelectorAll('span').forEach((label, index) => { label.textContent = offset - index * 30; });
+        axis.setAttribute('aria-valuenow', String(offset)); axis.setAttribute('aria-valuetext', tr`${offset} dB Pegelversatz`);
+        colorBar.setAttribute('aria-valuenow', String(contrast)); colorBar.setAttribute('aria-valuetext', tr`${contrast} Prozent Kontrast`);
+        colorBar.style.setProperty('--contrast-position', `${(200 - contrast) / 150 * 100}%`);
+        document.getElementById('audio-contrast-output').textContent = `${contrast} %`;
+    };
+    const setControl = (field, min, max) => number => { field.value = clamp(Math.round(number), min, max); updateAxes(); onChange(); };
+    wireVerticalScale(axis, { get: () => Number(offsetInput.value), set: setControl(offsetInput, -120, 120), fromDrag: (value, delta, height) => levelOffsetFromDrag(value, delta, height, 90), home: 0, direction: -1 });
+    wireVerticalScale(colorBar, { get: () => Number(contrastInput.value), set: setControl(contrastInput, 50, 200), fromDrag: contrastFromDrag, home: 50, end: 200, reset: 100, step: 5 });
+    updateAxes();
     const value = document.getElementById('audio-level-value');
     const type = document.getElementById('audio-meter-mode');
     type.value = mode;
@@ -27,8 +58,12 @@ export function initAudioView(analysis, mode, onChange) {
     updateButton();
     button.addEventListener('click', () => { type.value = type.value === 'needle' ? 'bar' : 'needle'; updateButton(); onChange(); paint(); });
     let displayed = -60, last = 0;
-    function paint(now = performance.now()) {
+    function paint(now = performance.now(), utc = Date.now()) {
         const reading = analysis.read(now);
+        if (reading.active && generation !== analysis.generation) {
+            generation = analysis.generation; initialized = false; clock.reset(); timeline.reset();
+            const ctx = waterfall.getContext('2d'); ctx.save(); ctx.resetTransform(); ctx.clearRect(0, 0, waterfall.width, waterfall.height); ctx.restore();
+        }
         const target = reading.active ? clamp(reading.rmsDb, -60, 0) : -60;
         const dt = last ? Math.min(.25, (now - last) / 1000) : .1; last = now;
         displayed += (target - displayed) * (1 - Math.exp(-dt / .10));
@@ -50,59 +85,85 @@ export function initAudioView(analysis, mode, onChange) {
                 }
                 if (reading.active) { ctx.fillStyle = '#fff'; ctx.fillRect(left + span * (clamp(reading.peakDb, -60, 0) + 60) / 60 - 1, y - 3, 2, 24); }
             } else {
-                const cx = w / 2, cy = h - 6, radius = Math.min(w * .47, (h - 12) / 1.02);
-                const angle = db => Math.PI * (1.18 + (db + 60) / 60 * .64);
+                // Grosser Skalenbogen; der Zeigerursprung liegt unter dem sichtbaren Ausschnitt.
+                const radius = Math.min((w - 48) / 1.62, (h - 20) / .42);
+                const cx = w / 2, cy = Math.max(h + 10, radius + 18);
+                const angle = db => Math.PI * (1.2 + (db + 60) / 60 * .6);
                 for (const [from, to, color] of [[-60, -12, '#5bcdbd'], [-12, -3, '#e8c15d'], [-3, 0, '#ed7167']]) {
-                    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, radius * .82, angle(from), angle(to)); ctx.stroke();
+                    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, radius, angle(from), angle(to)); ctx.stroke();
                 }
                 for (const db of [-60, -40, -20, -10, 0]) {
                     const a = angle(db); ctx.strokeStyle = '#b7cbd7'; ctx.lineWidth = 1;
-                    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * radius * .78, cy + Math.sin(a) * radius * .78); ctx.lineTo(cx + Math.cos(a) * radius * .87, cy + Math.sin(a) * radius * .87); ctx.stroke();
-                    ctx.fillStyle = '#a4bbcb'; ctx.textAlign = 'center'; ctx.fillText(String(db), cx + Math.cos(a) * radius * 1.02, cy + Math.sin(a) * radius * 1.02 + 3);
+                    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (radius - 4), cy + Math.sin(a) * (radius - 4)); ctx.lineTo(cx + Math.cos(a) * (radius + 4), cy + Math.sin(a) * (radius + 4)); ctx.stroke();
+                    ctx.fillStyle = '#a4bbcb'; ctx.textAlign = 'center'; ctx.fillText(String(db), cx + Math.cos(a) * (radius + 13), cy + Math.sin(a) * (radius + 13) + 3);
                 }
                 const a = angle(displayed); ctx.strokeStyle = '#f2f7fb'; ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * radius * .77, cy + Math.sin(a) * radius * .77); ctx.stroke();
-                ctx.fillStyle = '#67d6c5'; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (radius - 3), cy + Math.sin(a) * (radius - 3)); ctx.stroke();
             }
         }
         const plot = canvasContext(spectrum);
-        if (!plot) return;
-        const { ctx, width: w, height: h } = plot;
-        const left = 27, right = w - 5, top = 7, bottom = h - 20, span = right - left;
+        const history = canvasContext(waterfall, true, timeline);
+        if (!plot || !history) { clock.reset(); timeline.last = null; return; }
         const maximum = Math.min(20000, analysis.sampleRate / 2), minimum = 50;
-        const xAt = hz => left + Math.log(hz / minimum) / Math.log(maximum / minimum) * span;
-        const yAt = db => top + (1 - (clamp(db, -90, 0) + 90) / 90) * (bottom - top);
-        for (const db of [-90, -60, -30, 0]) {
-            const y = yAt(db); ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
-            ctx.fillStyle = '#91aebe'; ctx.textAlign = 'right'; ctx.fillText(String(db), left - 4, y + 3);
-        }
-        let labelLeft = Infinity;
-        for (const hz of [20000, 10000, 1000, 100].filter(hz => hz <= maximum)) {
-            const x = xAt(hz); ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
-            const label = hz >= 1000 ? `${hz / 1000}k` : String(hz), width = ctx.measureText(label).width;
-            const start = hz === maximum ? x - width : x - width / 2;
-            if (start + width + 5 > labelLeft) continue;
-            ctx.fillStyle = '#91aebe'; ctx.textAlign = 'left'; ctx.fillText(label, start, h - 5); labelLeft = start;
-        }
-        if (!reading.active) { spectrum.setAttribute('aria-label', t('Audiospektrum')); return; }
-        let peakDb = -Infinity, peakHz = 0;
-        ctx.beginPath();
-        for (let x = 0; x <= Math.floor(span); x++) {
-            const hz = minimum * (maximum / minimum) ** (x / span);
-            const nextHz = minimum * (maximum / minimum) ** ((x + 1) / span);
-            const bin = clamp(Math.round(hz * analysis.size / analysis.sampleRate), 1, reading.spectrum.length - 1);
-            const end = clamp(Math.round(nextHz * analysis.size / analysis.sampleRate), bin, reading.spectrum.length - 1);
+        const frequencyAt = (x, width) => minimum * (maximum / minimum) ** (x / width);
+        const binAt = hz => clamp(Math.round(hz * analysis.size / analysis.sampleRate), 1, reading.spectrum.length - 1);
+        const pixelLevel = (values, x, width) => {
+            const bin = binAt(frequencyAt(x, width)), end = binAt(frequencyAt(x + 1, width));
             let level = -120;
-            for (let i = bin; i <= end; i++) {
-                level = Math.max(level, reading.spectrum[i]);
-                if (reading.spectrum[i] > peakDb) { peakDb = reading.spectrum[i]; peakHz = i * analysis.sampleRate / analysis.size; }
-            }
-            if (!x) ctx.moveTo(left, yAt(level)); else ctx.lineTo(left + x, yAt(level));
+            for (let i = bin; i <= end; i++) level = Math.max(level, values[i]);
+            return level;
+        };
+        const { ctx, width: w, height: h } = plot;
+        const offset = Number(offsetInput.value);
+        const yAt = db => (1 - (clamp(db - offset, -90, 0) + 90) / 90) * h;
+        for (const db of [-90, -60, -30, 0]) {
+            const y = yAt(db + offset); ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
         }
-        ctx.strokeStyle = '#68e1cf'; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.lineTo(right, bottom); ctx.lineTo(left, bottom); ctx.closePath();
-        const gradient = ctx.createLinearGradient(0, top, 0, bottom); gradient.addColorStop(0, '#3da7dc66'); gradient.addColorStop(1, '#3da7dc08'); ctx.fillStyle = gradient; ctx.fill();
-        spectrum.setAttribute('aria-label', peakDb > -100 ? tr`Audiospektrum: Maximum bei ${Math.round(peakHz)} Hz` : t('Audiospektrum'));
+        for (const hz of [100, 1000, 10000, 20000].filter(hz => hz <= maximum)) {
+            const x = Math.log(hz / minimum) / Math.log(maximum / minimum) * w;
+            ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (const ticks of document.querySelectorAll('.audio-ticks')) {
+            const axisPlot = canvasContext(ticks); if (!axisPlot) continue;
+            const { ctx: a, width } = axisPlot; let labelLeft = Infinity;
+            for (const hz of [20000, 10000, 1000, 100].filter(hz => hz <= maximum)) {
+                const x = Math.log(hz / minimum) / Math.log(maximum / minimum) * width;
+                a.strokeStyle = '#5c7d91'; a.beginPath(); a.moveTo(x, 0); a.lineTo(x, 4); a.stroke();
+                const label = hz >= 1000 ? `${hz / 1000}k` : String(hz), length = a.measureText(label).width;
+                const start = clamp(x - length / 2, 0, width - length);
+                if (start + length + 5 > labelLeft) continue;
+                a.fillStyle = '#91aebe'; a.textAlign = 'left'; a.fillText(label, start, 15); labelLeft = start;
+            }
+        }
+        if (reading.active) {
+            const alpha = 1 - Math.exp(-dt / Number(document.getElementById('averaging').value));
+            for (let i = 0; i < smooth.length; i++) smooth[i] = initialized ? smooth[i] + alpha * (reading.spectrum[i] - smooth[i]) : reading.spectrum[i];
+            initialized = true;
+            ctx.beginPath();
+            for (let x = 0; x <= Math.floor(w); x++) {
+                const y = yAt(pixelLevel(smooth, x, w));
+                if (!x) ctx.moveTo(0, y); else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+            const gradient = ctx.createLinearGradient(0, 0, 0, h); gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100'); ctx.fillStyle = gradient; ctx.fill();
+            let peak = 1;
+            for (let i = 2; i < reading.spectrum.length; i++) if (reading.spectrum[i] > reading.spectrum[peak]) peak = i;
+            spectrum.setAttribute('aria-label', reading.spectrum[peak] > -100 ? tr`Audiospektrum: Maximum bei ${Math.round(peak * analysis.sampleRate / analysis.size)} Hz` : t('Audiospektrum'));
+            const rows = Math.min(waterfall.height, clock.rows(now, document.getElementById('waterfall-speed').value, history.ratio));
+            timeline.advance(rows, waterfall.height, utc);
+            if (rows) {
+                const wc = history.ctx; wc.save(); wc.resetTransform();
+                wc.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
+                for (let x = 0; x < waterfall.width; x++) {
+                    const level = clamp((pixelLevel(reading.spectrum, x, waterfall.width) + 90) / (90 / (Number(contrastInput.value) / 100)), 0, 1);
+                    wc.fillStyle = waterfallPalette[Math.round(level * 255)]; wc.fillRect(x, 0, 1, rows);
+                }
+                wc.restore();
+            }
+        } else { clock.reset(); timeline.last = null; spectrum.setAttribute('aria-label', t('Audiospektrum')); }
+        if (timeCanvas.width !== waterfall.width || timeCanvas.height !== waterfall.height) { timeCanvas.width = waterfall.width; timeCanvas.height = waterfall.height; }
+        paintWaterfallTimeline(timeCanvas, timeline, history.ratio);
     }
     return { paint };
 }

@@ -17,6 +17,7 @@ export class AudioAnalysis {
         this.reset();
     }
     reset() {
+        this.generation = (this.generation || 0) + 1;
         this.left.fill(0); this.right.fill(0); this.spectrum.fill(-120);
         this.position = 0; this.count = 0; this.energy = 0; this.peak = 0;
         this.updatedAt = -Infinity; this.clipUntil = -Infinity; this.dirty = false;

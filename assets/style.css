@@ -520,8 +520,8 @@ main { padding: 6px 0; min-width: 0; }
 
 .waterfall-axis-name { grid-column: 2; grid-row: 1; }
 .waterfall-legend { grid-column: 2; grid-row: 2; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #a2b9cb; font-size: 8px; }
-#waterfall-gradient { position: relative; width: 24px; flex: 1; min-height: 30px; border: 1px solid #3b5365; border-radius: 3px; cursor: ns-resize; touch-action: none; user-select: none; }
-#waterfall-gradient:hover, #waterfall-gradient.adjusting { border-color: #b7f9e9; box-shadow: 0 0 0 2px #69e9bd44; }
+#waterfall-gradient, #audio-waterfall-gradient { position: relative; width: 24px; flex: 1; min-height: 30px; border: 1px solid #3b5365; border-radius: 3px; cursor: ns-resize; touch-action: none; user-select: none; }
+#waterfall-gradient:hover, #waterfall-gradient.adjusting, #audio-waterfall-gradient:hover, #audio-waterfall-gradient.adjusting { border-color: #b7f9e9; box-shadow: 0 0 0 2px #69e9bd44; }
 .contrast-marker { position: absolute; pointer-events: none; left: -4px; right: -4px; top: clamp(2px, var(--contrast-position), calc(100% - 2px)); height: 3px; transform: translateY(-50%); background: white; border: 1px solid #112230; box-shadow: 0 0 2px #000; }
 .contrast-readout { grid-column: 2; grid-row: 3; align-self: center; text-align: center; font: 9px ui-monospace, monospace; color: #64ebd2; white-space: nowrap; }
 .zoom-readout { flex: 0 0 auto; color: #8fa9bb; font: 10px ui-monospace, monospace; }
@@ -580,8 +580,8 @@ main { padding: 6px 0; min-width: 0; }
 .settings-menu button:hover, .settings-menu button:focus-visible { background: #284653; color: #8df0dc; outline: none; }
 
 /* Demoduliertes Audio: umschaltbarer Pegel oberhalb des Frequenzspektrums. */
-.dock-panel[data-panel=audio] { height: 290px; min-height: 290px; }
-.audio-card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 210px; padding: 8px; gap: 7px; background: #101c29; }
+.dock-panel[data-panel=audio] { height: 440px; min-height: 420px; }
+.audio-card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding: 8px; gap: 7px; background: #101c29; }
 .audio-meter { width: 100%; flex: 0 0 auto; padding: 6px 6px 0; border: 1px solid #304658; border-radius: 6px; background: #0c1826; color: #b7cfdc; }
 .audio-meter:hover, .audio-meter:focus-visible { border-color: #64dcca; }
 .audio-meter.clipped { border-color: #ed7167; }
@@ -591,4 +591,16 @@ main { padding: 6px 0; min-width: 0; }
 #audio-meter-canvas { display: block; width: 100%; height: 86px; }
 .audio-spectrum-heading { color: #b7cfdc; }
 .audio-spectrum-heading span:last-child { color: #829eaf; font: 9px ui-monospace, monospace; white-space: nowrap; }
-#audio-spectrum { width: 100%; flex: 1 1 auto; min-height: 75px; height: 100px; display: block; }
+/* Beide Audiodiagramme haben dieselbe Breite und rechts bedienbare Skalen. */
+.audio-spectrum-heading { flex: 0 0 auto; }
+.audio-chart { display: grid; grid-template-columns: minmax(0, 1fr) 36px; grid-template-rows: minmax(0, 1fr) 20px; flex: 1 1 100px; min-height: 85px; }
+.audio-waterfall-chart { flex: 1.15 1 110px; min-height: 95px; }
+.audio-chart canvas { grid-column: 1; grid-row: 1; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.audio-chart .audio-ticks { grid-row: 2; }
+#audio-signal-axis { grid-column: 2; grid-row: 1; padding-left: 6px; color: #b9d1de; font-size: 9px; }
+#audio-waterfall-gradient { grid-column: 2; grid-row: 1; justify-self: center; width: 20px; margin: 0 0 2px; }
+.audio-chart .contrast-readout { grid-row: 2; font-size: 8px; }
+.waterfall-time { pointer-events: none; z-index: 1; }
+.frequency-chart #waterfall-time { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.plot-controls .peak-switch { display: inline-flex; gap: 5px; align-items: center; color: #ecc45c; cursor: pointer; }
+.plot-controls .peak-switch input { width: 14px; height: 14px; margin: 0; }

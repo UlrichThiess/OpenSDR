@@ -4,6 +4,7 @@ import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
 import { ReceiverAudio } from './receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
+import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
 import { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
@@ -41,6 +42,7 @@ const levels = new ScopeLevels(spectrum.size);
 const smooth = levels.smooth;
 let lastSpectrumTime = 0;
 const waterfallClock = new WaterfallClock();
+const waterfallTimeline = new WaterfallTimeline();
 let historyRemainder = 0;
 const axisTicks = new Map();
 const axisSignatures = new Map();
@@ -81,6 +83,7 @@ function clearCharts() {
     levels.reset();
     lastSpectrumTime = 0;
     waterfallClock.reset(); historyRemainder = 0;
+    waterfallTimeline.reset();
     const canvas = $('waterfall');
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#0c1724';
@@ -354,9 +357,10 @@ function resizeCanvas(canvas, preserve = false) {
     if (canvas.width !== width || canvas.height !== height) {
         const copy = preserve ? document.createElement('canvas') : null;
         if (copy) { copy.width = canvas.width; copy.height = canvas.height; copy.getContext('2d').drawImage(canvas, 0, 0); }
-        const oldWidth = canvas.width;
+        const oldWidth = canvas.width, oldHeight = canvas.height;
         canvas.width = width; canvas.height = height;
         if (copy) { canvas.getContext('2d').drawImage(copy, 0, 0, width, height); historyRemainder *= width / oldWidth; }
+        if (preserve) waterfallTimeline.resize(oldHeight, height);
     }
 }
 
@@ -376,11 +380,17 @@ function paintGrid(ctx, width, height) {
     ctx.beginPath(); ctx.moveTo(width / 2, 0); ctx.lineTo(width / 2, height); ctx.stroke();
 }
 
-function paintCharts() {
+function paintCharts(utc = Date.now()) {
+    // resize-Ereignisse sind keine Zeitstempel.
+    if (typeof utc !== 'number') utc = Date.now();
     const chart = $('spectrum');
     const waterfall = $('waterfall');
     resizeCanvas(chart);
     resizeCanvas(waterfall, true);
+    const timeCanvas = $('waterfall-time');
+    if (timeCanvas.width !== waterfall.width || timeCanvas.height !== waterfall.height) { timeCanvas.width = waterfall.width; timeCanvas.height = waterfall.height; }
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
     setAxes();
     const ctx = chart.getContext('2d');
     const wctx = waterfall.getContext('2d');
@@ -409,7 +419,17 @@ function paintCharts() {
     gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100');
     ctx.fillStyle = gradient; ctx.fill();
     ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 2; ctx.stroke();
-    const rows = Math.min(waterfall.height, waterfallClock.rows(now, $('waterfall-speed').value, Math.min(window.devicePixelRatio || 1, 2)));
+    if ($('peak-hold').checked) {
+        ctx.beginPath();
+        for (let x = 0; x < chart.width; x++) {
+            const idx = scopeBinIndex(x, chart.width, n, state.zoom);
+            const y = (1 - Math.max(0, Math.min(1, (levels.peaks[idx] - floor + 5 - state.levelOffset) / range))) * chart.height;
+            if (!x) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = ratio; ctx.stroke();
+    }
+    const rows = Math.min(waterfall.height, waterfallClock.rows(now, $('waterfall-speed').value, ratio));
+    waterfallTimeline.advance(rows, waterfall.height, utc);
     if (!rows) return;
     wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
     for (let x = 0; x < waterfall.width; x++) {
@@ -418,6 +438,7 @@ function paintCharts() {
         wctx.fillStyle = waterfallPalette[Math.round(level * 255)];
         wctx.fillRect(x, 0, 1, rows);
     }
+    paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
 }
 
 function shiftHistory(deltaHz) {
@@ -623,6 +644,7 @@ function wireFrequencyEditor() {
 }
 
 function wireControls() {
+    $('peak-hold').addEventListener('change', () => { levels.resetPeaks(); });
     renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; persistPreferences(); }, state.step);
     $('connect').addEventListener('click', toggleReceiver);
     $('source').addEventListener('change', async () => {
@@ -821,7 +843,7 @@ function restorePreferences() {
 
 function loop(time) {
     // Beim Andocken haben Zeiger und Layout Vorrang vor den aufwendigen Canvas-Zeichnungen.
-    if (time - state.lastRender > 70 && !document.querySelector('.dock-layout.dragging')) { paintCharts(); audioView.paint(time); state.lastRender = time; }
+    if (time - state.lastRender > 70 && !document.querySelector('.dock-layout.dragging')) { const utc = Date.now(); paintCharts(utc); audioView.paint(time, utc); state.lastRender = time; }
     requestAnimationFrame(loop);
 }
 
