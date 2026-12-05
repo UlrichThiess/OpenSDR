@@ -644,8 +644,8 @@ main { padding: 6px 0; min-width: 0; }
 #dab-search { font-size: 14px; padding: 7px 8px; border: 1px solid #487e83; border-radius: 6px; background: #235a5c; color: #eafffb; cursor: pointer; }
 #dab-search:disabled { opacity: .5; cursor: default; }
 #dab-scan-status { font-size: 14px; color: #71e1d3; }
-.dab-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 12px 0; }
-.dab-service { display: flex; justify-content: space-between; gap: 10px; text-align: left; padding: 10px; border: 1px solid #37465b; border-radius: 6px; background: #1d2b3c; color: #c2d4e2; }
+.dab-services { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
+.dab-service { display: flex; min-width: 0; justify-content: space-between; gap: 10px; text-align: left; padding: 10px; border: 1px solid #37465b; border-radius: 6px; background: #1d2b3c; color: #c2d4e2; }
 .dab-service[aria-pressed="true"] { background: #235a5c; border-color: #43d5c7; color: #eafffb; }
 .dab-service:disabled { opacity: .5; }
 #dab-status, #dab-format, #dab-quality { color: #95aabe; font-size: 14px; }
@@ -653,7 +653,7 @@ main { padding: 6px 0; min-width: 0; }
 
 
 .dab-controls select, .dab-controls option, .dab-service { font-size: 14px; }
-.dab-service > span { min-width: 0; overflow-wrap: anywhere; }
+.dab-service > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 .dab-station-row[aria-pressed=true] { border-color: #43d5c7; background: #235a5c; }
 .station-filter-details[hidden], .stations-foot[hidden] { display: none; }

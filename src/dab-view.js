@@ -19,6 +19,7 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
         const key = JSON.stringify([stations, selected, !!scanning]); if (key === listKey) return; listKey = key;
         $('dab-services').replaceChildren(...stations.map(station => {
             const button = document.createElement('button'); button.type = 'button'; button.className = 'dab-service';
+            button.title = station.label;
             button.setAttribute('aria-pressed', String(station.sid === selected));
             button.disabled = !!scanning || !['DAB', 'DAB+'].includes(station.format) || station.start === undefined;
             const name = document.createElement('span'); name.textContent = station.label;

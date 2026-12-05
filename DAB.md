@@ -7,7 +7,7 @@
 5. Ein Programm im DAB-Fenster oder in der **Senderliste** anklicken. DAB (MP2) und DAB+ (AAC/HE-AAC) werden automatisch erkannt.
 
 Die Programmliste kommt aus dem tatsächlich empfangenen Ensemble, nicht aus einer
-Internetdatenbank. Bei aktiver Betriebsart DAB zeigt auch die Senderliste die Programme dieses Kanals; Suche nach Name, Kanal oder Frequenz ist möglich. Senderpaket, Programme, Bitrate, Radiotext und Decoderstatus
+Internetdatenbank. Die Senderbuttons stehen immer in drei gleich breiten Spalten. Lange Namen werden mit Auslassungspunkten gekürzt; beim Darüberfahren zeigt der Hilfstext den vollständigen Namen. Bei aktiver Betriebsart DAB zeigt auch die Senderliste die Programme dieses Kanals; Suche nach Name, Kanal oder Frequenz ist möglich. Senderpaket, Programme, Bitrate, Radiotext und Decoderstatus
 werden angezeigt. Die letzte Betriebsart, Frequenz und Programm-ID werden lokal
 und in der JSON-Sicherung gespeichert. Ein DAB-Favorit merkt sich auch das ausgewählte Programm. Alle Fenster bleiben frei andockbar. Im Standard liegt DAB direkt unter Betriebsart und RDS direkt darunter; beide Fenster sind zunächst eingeklappt. Ein vorhandenes Layout bleibt erhalten; **Einstellungen → Layout zurücksetzen** stellt den neuen Standard her.
 
