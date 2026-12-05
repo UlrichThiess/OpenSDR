@@ -25,8 +25,8 @@ bestimmt der Sender; analoge Deemphasis und Rauschsperre sind nicht anwendbar.
 Die Verarbeitung läuft in lokalen Web Workers mit WebAssembly; es wird kein
 Decoderdienst, CDN oder Server aufgerufen. `file://` benötigt keine nachgeladenen
 WASM-Dateien: die Daten sind im lokalen `vendor/dab/runtime.js` eingebettet.
-Falls der Browser WebUSB bei Datei-Aufrufen sperrt, `Starten.command` bzw.
-`Starten.bat` oder `python3 scripts/serve.py` verwenden (siehe INSTALLATION.md).
+Falls der Browser WebUSB bei Datei-Aufrufen sperrt, `zsh Start.command` auf dem Mac oder
+`python3 scripts/serve.py` (Windows: `py -3 scripts/serve.py`) verwenden (siehe INSTALLATION.md).
 
 ## Grenzen dieser ersten Version
 
