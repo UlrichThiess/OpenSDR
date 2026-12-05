@@ -4,6 +4,7 @@ import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { wireVerticalScale, contrastFromDrag } from './gestures.js';
 import { initAudioSplit } from './audio-layout.js';
 import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
+import { audioFrequencyBounds, audioFrequencyTicks, audioHistoryCrop, wireAudioFrequency } from './audio-frequency.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 function canvasContext(canvas, preserve = false, timeline = null) {
@@ -34,6 +35,14 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
     const offsetInput = document.getElementById('audio-level-offset');
     const contrastInput = document.getElementById('audio-contrast');
     const colorBar = document.getElementById('audio-waterfall-gradient');
+    const frequencyMin = document.getElementById('audio-frequency-min'), frequencyMax = document.getElementById('audio-frequency-max');
+    const ceiling = Math.min(20000, analysis.sampleRate / 2);
+    const frequencyBounds = () => audioFrequencyBounds(Number(frequencyMin.value), Number(frequencyMax.value), ceiling);
+    let frequencyControl = null, drawnFrequencyBounds = null;
+    const setFrequencies = bounds => { frequencyMin.value = bounds.min; frequencyMax.value = bounds.max; frequencyControl?.refresh(); onChange(); };
+    frequencyControl = wireAudioFrequency([...document.querySelectorAll('.audio-frequency-axis')], {
+        get: frequencyBounds, set: setFrequencies, reset: () => setFrequencies({ min: 50, max: ceiling }), ceiling
+    });
     const clock = new WaterfallClock(), timeline = new WaterfallTimeline();
     const smooth = new Float32Array(analysis.size / 2);
     let generation = null, initialized = false;
@@ -72,7 +81,7 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
     function paint(now = performance.now(), utc = Date.now()) {
         const reading = analysis.read(now);
         if (reading.active && generation !== analysis.generation) {
-            generation = analysis.generation; initialized = false; clock.reset(); timeline.reset();
+            generation = analysis.generation; initialized = false; clock.reset(); timeline.reset(); drawnFrequencyBounds = null;
             const ctx = waterfall.getContext('2d'); ctx.save(); ctx.resetTransform(); ctx.clearRect(0, 0, waterfall.width, waterfall.height); ctx.restore();
         }
         const target = reading.active ? clamp(reading.rmsDb, -60, 0) : -60;
@@ -115,7 +124,17 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
         const plot = canvasContext(spectrum);
         const history = canvasContext(waterfall, true, timeline);
         if (!plot || !history) { clock.reset(); timeline.last = null; return; }
-        const maximum = Math.min(20000, analysis.sampleRate / 2), minimum = 50;
+        const frequencyRange = frequencyBounds(), { min: minimum, max: maximum } = frequencyRange;
+        if (drawnFrequencyBounds && (drawnFrequencyBounds.min !== minimum || drawnFrequencyBounds.max !== maximum)) {
+            const copy = document.createElement('canvas'); copy.width = waterfall.width; copy.height = waterfall.height;
+            copy.getContext('2d').drawImage(waterfall, 0, 0);
+            const crop = audioHistoryCrop(drawnFrequencyBounds, frequencyRange, waterfall.width), wc = history.ctx;
+            wc.save(); wc.resetTransform(); wc.clearRect(0, 0, waterfall.width, waterfall.height);
+            wc.fillStyle = '#000012'; wc.fillRect(0, 0, waterfall.width, waterfall.height);
+            if (crop) wc.drawImage(copy, crop.sourceX, 0, crop.sourceWidth, copy.height, crop.targetX, 0, crop.targetWidth, waterfall.height);
+            wc.restore();
+        }
+        drawnFrequencyBounds = frequencyRange;
         const frequencyAt = (x, width) => minimum * (maximum / minimum) ** (x / width);
         const binAt = hz => clamp(Math.round(hz * analysis.size / analysis.sampleRate), 1, reading.spectrum.length - 1);
         const pixelLevel = (values, x, width) => {
@@ -130,20 +149,17 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
         for (let index = 0; index <= 3; index++) {
             const y = index / 3 * h; ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
         }
-        for (const hz of [100, 1000, 10000, 20000].filter(hz => hz <= maximum)) {
-            const x = Math.log(hz / minimum) / Math.log(maximum / minimum) * w;
+        for (const tick of audioFrequencyTicks(frequencyRange, w).filter(tick => tick.label)) {
+            const x = tick.position * w;
             ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
         }
         for (const ticks of document.querySelectorAll('.audio-ticks')) {
             const axisPlot = canvasContext(ticks); if (!axisPlot) continue;
-            const { ctx: a, width } = axisPlot; let labelLeft = Infinity;
-            for (const hz of [20000, 10000, 1000, 100].filter(hz => hz <= maximum)) {
-                const x = Math.log(hz / minimum) / Math.log(maximum / minimum) * width;
-                a.strokeStyle = '#5c7d91'; a.beginPath(); a.moveTo(x, 0); a.lineTo(x, 4); a.stroke();
-                const label = hz >= 1000 ? `${hz / 1000}k` : String(hz), length = a.measureText(label).width;
-                const start = clamp(x - length / 2, 0, width - length);
-                if (start + length + 5 > labelLeft) continue;
-                a.fillStyle = '#91aebe'; a.textAlign = 'left'; a.fillText(label, start, 15); labelLeft = start;
+            const { ctx: a, width } = axisPlot;
+            for (const tick of audioFrequencyTicks(frequencyRange, width)) {
+                const x = tick.position * width;
+                a.strokeStyle = tick.label ? '#5c7d91' : '#2c4556'; a.beginPath(); a.moveTo(x, 0); a.lineTo(x, tick.label ? 4 : 2); a.stroke();
+                if (tick.label) { a.fillStyle = '#91aebe'; a.textAlign = 'left'; a.fillText(tick.label, tick.labelX, 15); }
             }
         }
         if (reading.active) {
@@ -158,8 +174,8 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
             ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 1.5; ctx.stroke();
             ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
             const gradient = ctx.createLinearGradient(0, 0, 0, h); gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100'); ctx.fillStyle = gradient; ctx.fill();
-            let peak = 1;
-            for (let i = 2; i < reading.spectrum.length; i++) if (reading.spectrum[i] > reading.spectrum[peak]) peak = i;
+            let peak = binAt(minimum);
+            for (let i = peak + 1; i <= binAt(maximum); i++) if (reading.spectrum[i] > reading.spectrum[peak]) peak = i;
             spectrum.setAttribute('aria-label', reading.spectrum[peak] > -100 ? tr`Audiospektrum: Maximum bei ${Math.round(peak * analysis.sampleRate / analysis.size)} Hz` : t('Audiospektrum'));
             const rows = Math.min(waterfall.height, clock.rows(now, document.getElementById('waterfall-speed').value, history.ratio));
             timeline.advance(rows, waterfall.height, utc);

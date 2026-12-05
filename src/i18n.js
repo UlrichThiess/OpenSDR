@@ -11,6 +11,9 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    'Audio-Frequenzskala': 'Audio frequency scale', 'Untere Audiofrequenz': 'Lower audio frequency', 'Obere Audiofrequenz': 'Upper audio frequency',
+    'Audio-Frequenzbereich verschieben': 'Move the audio frequency range', '{0} bis {1} Hz': '{0} to {1} Hz',
+    'Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 50 Hz–20 kHz': 'Left: drag lower frequency · right: upper frequency · middle: both · Double-click: 50 Hz–20 kHz',
     'Spektrum-Pegelskala': 'Spectrum level scale', 'Audio-Pegelskala': 'Audio level scale',
     'Oberer Pegelgrenzwert': 'Upper level limit', 'Unterer Pegelgrenzwert': 'Lower level limit',
     'Pegelskala gemeinsam verschieben': 'Move the whole level scale', '{0} bis {1} dB': '{0} to {1} dB',

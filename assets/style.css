@@ -623,3 +623,13 @@ main { padding: 6px 0; min-width: 0; }
 .scale-zone[data-scale-part=lower] { bottom: 0; }
 .scale-zone:hover, .level-scale[data-active-part=upper] [data-scale-part=upper], .level-scale[data-active-part=middle] [data-scale-part=middle], .level-scale[data-active-part=lower] [data-scale-part=lower] { background: #69e9bd20; }
 .scale-zone:focus-visible { outline: 1px solid #69e9bd; outline-offset: -1px; }
+
+/* Beide Audio-X-Achsen steuern denselben Frequenzausschnitt. */
+.audio-frequency-axis { grid-column: 1; grid-row: 2; position: relative; min-width: 0; min-height: 0; cursor: ew-resize; touch-action: none; user-select: none; }
+.audio-frequency-axis .audio-ticks { pointer-events: none; }
+.frequency-zone { position: absolute; top: 0; bottom: 0; width: calc(100% / 3); cursor: ew-resize; touch-action: none; border-radius: 2px; }
+.frequency-zone[data-frequency-part=lower] { left: 0; }
+.frequency-zone[data-frequency-part=middle] { left: calc(100% / 3); }
+.frequency-zone[data-frequency-part=upper] { right: 0; }
+.frequency-zone:hover, .audio-frequency-axis[data-active-part=lower] [data-frequency-part=lower], .audio-frequency-axis[data-active-part=middle] [data-frequency-part=middle], .audio-frequency-axis[data-active-part=upper] [data-frequency-part=upper] { background: #69e9bd20; }
+.frequency-zone:focus-visible { outline: 1px solid #69e9bd; outline-offset: -1px; }

@@ -1,5 +1,8 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ['Audio-Frequenzskala', 'Échelle des fréquences audio', 'Scala delle frequenze audio'], ['Untere Audiofrequenz', 'Fréquence audio inférieure', 'Frequenza audio inferiore'], ['Obere Audiofrequenz', 'Fréquence audio supérieure', 'Frequenza audio superiore'],
+    ['Audio-Frequenzbereich verschieben', 'Déplacer la plage de fréquences audio', 'Sposta la gamma di frequenze audio'], ['{0} bis {1} Hz', '{0} à {1} Hz', '{0} a {1} Hz'],
+    ['Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 50 Hz–20 kHz', 'Gauche : fréquence inférieure · droite : fréquence supérieure · centre : les deux · Double-clic : 50 Hz–20 kHz', 'A sinistra: frequenza inferiore · a destra: frequenza superiore · al centro: entrambe · Doppio clic: 50 Hz–20 kHz'],
     ['Spektrum-Pegelskala', 'Échelle de niveau du spectre', 'Scala del livello dello spettro'], ['Audio-Pegelskala', 'Échelle de niveau audio', 'Scala del livello audio'],
     ['Oberer Pegelgrenzwert', 'Limite supérieure du niveau', 'Limite superiore del livello'], ['Unterer Pegelgrenzwert', 'Limite inférieure du niveau', 'Limite inferiore del livello'],
     ['Pegelskala gemeinsam verschieben', 'Déplacer toute l’échelle de niveau', 'Sposta tutta la scala del livello'], ['{0} bis {1} dB', '{0} à {1} dB', '{0} a {1} dB'],
