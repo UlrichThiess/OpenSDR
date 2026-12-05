@@ -7,6 +7,7 @@ import { ScopeLevels, waterfallColor, frequencyTicks, estimateSnr } from '../src
 import { MIN_HZ, MAX_HZ, changeDigit, snapFrequency, panFrequency, pointFrequency, LatestTuner } from '../src/frequency.js';
 import { normalizeLayout, insertionIndex, columnWidths, dockTarget } from '../src/layout.js';
 import { normalizePreferences, preferencesKey, readLocal, writeLocal } from '../src/preferences.js';
+import { WheelZoom, contrastFromDrag } from '../src/gestures.js';
 import { radioFixture } from './rds-signal.js';
 
 test('Empfangsparameter ueberstehen Speichern und Lesen samt manueller UTC-Zeit', () => {
@@ -73,6 +74,46 @@ test('Eingeklappte Bedienfenster und variable Fensterhoehen bleiben gespeichert'
     assert.equal(restored.heights.receiver, undefined);
     assert.ok(restored.left.includes('stations'));
     assert.ok(!restored.side.includes('stations'));
+});
+
+test('Mausrad sammelt kleine Impulse und begrenzt schnelle Ereignisfolgen', () => {
+    const wheel = new WheelZoom();
+    for (let t = 0; t < 200; t += 10) assert.equal(wheel.consume({ deltaY: 4 }, t), 0);
+    assert.equal(wheel.consume({ deltaY: 40 }, 200), -.5);
+    for (let t = 210; t < 500; t += 10) assert.equal(wheel.consume({ deltaY: 100 }, t), 0);
+    assert.equal(wheel.consume({ deltaY: 70 }, 520), 0);
+    assert.equal(wheel.consume({ deltaY: 70 }, 540), -.5);
+    const huge = new WheelZoom();
+    assert.equal(huge.consume({ deltaY: -5000 }, 0), 0);
+    assert.equal(huge.consume({ deltaY: -5000 }, 10), .5);
+});
+
+test('Zoom ignoriert horizontale Gesten und setzt bei Pause oder Richtungswechsel zurueck', () => {
+    const wheel = new WheelZoom();
+    assert.equal(wheel.consume({ deltaY: -80 }, 0), 0);
+    assert.equal(wheel.consume({ deltaY: 80 }, 20), 0);
+    assert.equal(wheel.consume({ deltaY: 80 }, 600), 0);
+    assert.equal(wheel.consume({ deltaY: 80, deltaX: 100 }, 610), 0);
+    assert.equal(wheel.consume({ deltaY: 3, deltaMode: 1 }, 620), -.5);
+    assert.equal(wheel.consume({ deltaY: 0 }, 1000), 0);
+    assert.equal(wheel.consume({ deltaY: NaN }, 1000), 0);
+});
+
+test('Farbband-Ziehen aendert den Kontrast relativ und begrenzt beide Enden', () => {
+    assert.equal(contrastFromDrag(100, 0, 100), 100);
+    assert.equal(contrastFromDrag(100, -20, 150), 120);
+    assert.equal(contrastFromDrag(100, 20, 150), 80);
+    assert.equal(contrastFromDrag(100, -1000, 150), 200);
+    assert.equal(contrastFromDrag(100, 1000, 150), 50);
+});
+
+test('Kleinere Zoomstufen und Farbband-Kontrast bleiben mit alten Einstellungen kompatibel', () => {
+    const old = normalizePreferences({ controls: { zoom: 3, contrast: 160 } });
+    assert.equal(old.controls.zoom, 3);
+    const fine = normalizePreferences({ ...old, controls: { ...old.controls, zoom: 2.5, contrast: 137 } });
+    const restored = normalizePreferences(JSON.parse(JSON.stringify(fine)));
+    assert.equal(restored.controls.zoom, 2.5);
+    assert.equal(restored.controls.contrast, 137);
 });
 
 test('Frequenzraster bleibt bei Zoom, hohen Frequenzen und schmalen Fenstern genau', () => {

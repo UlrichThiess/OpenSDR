@@ -34,7 +34,7 @@
 
       <div class="workspace">
         <section class="scope-card spectrum-card" aria-label="Spektrum">
-          <div class="visual-header"><h2>Spektrum</h2><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
+          <div class="visual-header"><h2>Spektrum</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
           <div class="chart-wrap spectrum-chart frequency-chart">
             <span class="axis-name signal-axis-name" title="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span><span class="axis-name snr-axis-name" title="Geschätztes HF-S/N des abgestimmten Kanals, rechte Skala">S/N dB</span>
             <div class="signal-axis y-axis" aria-label="Signalstärke in relativen dB"><span></span><span></span><span></span><span></span><span></span></div>
@@ -43,19 +43,15 @@
             <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
             <output id="snr-reading" class="sr-only">S/N: wartet auf Empfang</output>
           </div>
-          <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3">Schnell</option><option value="1.2" selected>Langsam</option><option value="2.5">Sehr langsam</option></select></label><label for="zoom">Zoom <output id="zoom-output">1×</output><input id="zoom" type="range" min="0" max="5" step="1" value="0" /></label></div>
+          <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3">Schnell</option><option value="1.2" selected>Langsam</option><option value="2.5">Sehr langsam</option></select></label></div>
           <div class="visual-footer">Klick: Abstimmen · Ziehen: Frequenz verschieben · Mausrad: Zoom</div>
         </section>
         <section class="scope-card waterfall-card" aria-label="Wasserfall">
-          <div class="visual-header"><h2>Wasserfall</h2><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
+          <div class="visual-header"><h2>Wasserfall</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
           <div class="chart-wrap waterfall-chart frequency-chart">
             <span class="axis-name waterfall-axis-name">Pegel</span>
-            <div class="waterfall-legend" aria-label="Wasserfall-Farbskala: unten schwach, oben stark"><span>stark</span><div id="waterfall-gradient"></div><span>schwach</span></div>
+            <div class="waterfall-legend"><span>stark</span><div id="waterfall-gradient" role="slider" tabindex="0" aria-label="Wasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" title="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div><span>schwach</span></div><output id="contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
             <div class="plot-overlay"><strong>Wasserfall bereit</strong><span>Empfang starten oder Testsignal wählen.</span></div><canvas id="waterfall" aria-label="Wasserfalldiagramm" tabindex="0"></canvas>
-            <div class="waterfall-controls">
-              <label for="contrast"><span>Kontrast</span><input id="contrast" type="range" min="50" max="200" step="10" value="100" aria-orientation="vertical" /><output id="contrast-output">100 %</output></label>
-              <label for="waterfall-zoom"><span>Zoom</span><input id="waterfall-zoom" type="range" min="0" max="5" step="1" value="0" aria-orientation="vertical" /><output id="waterfall-zoom-output">1×</output></label>
-            </div>
             <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
           </div>
           <div class="visual-footer">Klick: Abstimmen · Ziehen: Frequenz verschieben · Mausrad: Zoom</div>

@@ -35,13 +35,13 @@ Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim 
 - Frequenz, markierte Ziffer/Schrittweite, Betriebsart, Bandbreite, Quelle, Empfangsregler, Lautstärke, Zoom, Glättung, Wasserfallkontrast und Senderfilter werden beim erneuten Öffnen wiederhergestellt. Den Empfang anschließend per Klick starten.
 - Unter 1001 Pixel Fensterbreite werden die Bereiche lesbar untereinander angeordnet.
 - Eigene Wasserfallpalette im Stil der ICOM-Bandanzeige: dunkles Blau, Blau, Cyan, Grün, Gelb bis Rot. Keine übernommenen ICOM-Grafiken.
-- Spektrum und Wasserfall haben identische Diagrammbreiten. Links am Wasserfall steht die Farbskala, rechts stehen Kontrast und Zoom als senkrechte Regler.
+- Spektrum und Wasserfall haben identische Diagrammbreiten. Rechts am Wasserfall steht die verschiebbare Farbskala: nach oben ziehen erhöht den Kontrast, nach unten ziehen verringert ihn. Die weiße Markierung und der Prozentwert zeigen die Einstellung; Doppelklick setzt sie auf 100 %. Separate Zoom- und Kontrastregler entfallen.
 - Beide Frequenzachsen zeigen runde Hauptschritte und feinere Zwischenstriche. Die Beschriftung passt sich an Zoom und Fensterbreite an; die Empfangsfrequenz bleibt hervorgehoben.
 - Zeitbasierte Spektrumglättung mit drei Geschwindigkeiten; Pegelskala mit langsamer Nachführung.
 - Das höhere Spektrumfenster zeigt links den relativen Signalpegel in dB und rechts die S/N-Skala (0–100 dB). Eine durchgezogene grüne Linie über die gesamte Breite zeigt das geglättete **S/N des abgestimmten Kanals**. Der Wert ist eine HF-Schätzung aus dem FFT, keine kalibrierte Audio-S/N-Messung. Ohne Empfang oder bei Filtern unterhalb der FFT-Auflösung erscheint keine S/N-Linie.
 - UTC und lokale Systemzeit stehen gleichzeitig im Kopfbereich; die lokale Uhr folgt der Systemzeitzone einschließlich Sommerzeit.
 - Jede Frequenzziffer: obere Hälfte erhöht, untere Hälfte verringert die Stelle mit Übertrag. Die markierte Ziffer bestimmt die Schrittweite, auch nach einem Wechsel der Betriebsart.
-- Diagrammklick wählt eine Frequenz; Ziehen mit linker Maustaste verschiebt das Band mit Handzeiger. Beides rastet in der gewählten Schrittweite ein. Mausrad: Zoom 1× bis 32×.
+- Diagrammklick wählt eine Frequenz; Ziehen mit linker Maustaste verschiebt das Band mit Handzeiger. Beides rastet in der gewählten Schrittweite ein. Mausrad: ruhiger Zoom 1× bis 32× in kleineren Stufen (jeweils Faktor √2), mit gesammelten Impulsen und begrenzter Wiederholrate. Alternativ +/− im fokussierten Diagramm, Pos1/Home setzt auf 1×. Beide Ansichten bleiben synchron.
 - Direkte MHz-Eingabe aufklappbar; Pfeiltasten ↑ / ↓ an der Ziffer stimmen ab, ← / → wählen die Stelle. Diagramme lassen sich auch mit ← / → abstimmen.
 - EiBi B26 mit UTC-Datum/Uhrzeit und Wochentagen; UKW-Beobachtungen aus OnAir-channels. UKW-Daten sind regional lückenhaft und haben keinen Zeitplan.
 - Experimenteller RDS-Decoder mit CRC-Prüfung, Sendername, PI und Radiotext.
