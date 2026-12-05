@@ -2,6 +2,8 @@ import { t, tr, locale, language, translateDocument } from './i18n.js';
 import { Radio, RtlProvider } from '@jtarrio/webrtlsdr/radio.js';
 import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
 import { ReceiverAudio } from './receiver.js';
+import { MonitoredPlayer } from './audio-analysis.js';
+import { initAudioView } from './audio-view.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
 import { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
@@ -22,7 +24,8 @@ const preferences = normalizePreferences(readLocal(preferencesKey));
 let preferencesReady = false;
 
 const $ = (id) => document.getElementById(id);
-const demodulator = new ReceiverAudio(preferences.controls);
+const audioPlayer = new MonitoredPlayer();
+const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
 const spectrum = new Spectrum(4096);
 const rds = new RdsDecoder((data) => {
     $('rds-ps').textContent = data.ps || '—';
@@ -52,6 +55,7 @@ function showMessage(message, error = false) {
 }
 
 function status(label, kind = '') {
+    if (kind !== 'connected') audioPlayer.analysis.reset();
     $('status-label').textContent = label;
     $('status-pill').className = `status-pill ${kind}`;
     document.querySelectorAll('.visual-state').forEach((label) => {
@@ -67,7 +71,7 @@ function status(label, kind = '') {
 }
 
 function formatMHz(hz) {
-    return (hz / 1e6).toFixed(hz % 1000 ? 6 : 3).replace('.', language === 'de' ? ',' : '.');
+    return (hz / 1e6).toFixed(hz % 1000 ? 6 : 3).replace('.', language === 'en' ? '.' : ',');
 }
 
 function plotSpan() { return Number($('sample-rate').value) / state.zoom; }
@@ -123,6 +127,7 @@ async function tune(hz, station = null) {
     highlightBands();
     if (previous === state.hz) { persistPreferences(); return; }
     shiftHistory(state.hz - previous);
+    audioPlayer.analysis.reset();
     rds.reset();
     clearRds();
     if (state.playing && state.mode === 'WBFM') $('rds-status').textContent = t('Suche RDS-Signal bei 57 kHz …');
@@ -269,7 +274,7 @@ function stationElement(row) {
     button.className = 'station-row';
     button.title = tr`${row.station} auf ${row.fm ? `${(row.khz / 1000).toFixed(1)} MHz` : `${row.khz} kHz`} abstimmen`;
     for (const [className, value] of [
-        ['station-frequency', row.fm ? `${(row.khz / 1000).toFixed(1).replace('.', language === 'de' ? ',' : '.')} MHz` : `${row.khz} kHz`], ['station-name', row.station],
+        ['station-frequency', row.fm ? `${(row.khz / 1000).toFixed(1).replace('.', language === 'en' ? '.' : ',')} MHz` : `${row.khz} kHz`], ['station-name', row.station],
         ['station-detail', [row.language, row.target].filter(Boolean).join(' · ') || '—'],
         ['station-time', row.fm ? t('Zeitplan unbekannt') : `${formatTime(row.start)}–${formatTime(row.end)} UTC`],
         ['station-country', row.country]
@@ -816,7 +821,7 @@ function restorePreferences() {
 
 function loop(time) {
     // Beim Andocken haben Zeiger und Layout Vorrang vor den aufwendigen Canvas-Zeichnungen.
-    if (time - state.lastRender > 70 && !document.querySelector('.dock-layout.dragging')) { paintCharts(); state.lastRender = time; }
+    if (time - state.lastRender > 70 && !document.querySelector('.dock-layout.dragging')) { paintCharts(); audioView.paint(time); state.lastRender = time; }
     requestAnimationFrame(loop);
 }
 
@@ -836,6 +841,7 @@ initSettingsMenu({
     report: showMessage
 });
 restorePreferences();
+const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences);
 wireControls();
 preferencesReady = true;
 for (const event of ['input', 'change']) document.addEventListener(event, persistPreferences);

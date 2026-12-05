@@ -24,16 +24,17 @@ Im geklonten Verzeichnis `git pull --ff-only` ausführen und die Seite neu laden
 
 ## Bedienung
 
-- Das Standardlayout verwendet **fünf gleich breite Grundspalten**: Abstimmung, Favoriten, Betriebsart, Bandwahl und Empfänger links in Spalte 1; Spektrum, Wasserfall und RDS über Spalten 2–4; Senderliste in Spalte 5.
+- Das Standardlayout verwendet **fünf gleich breite Grundspalten**: Abstimmung, Favoriten, Betriebsart, Bandwahl und Empfänger links in Spalte 1; Spektrum, Wasserfall und RDS über Spalten 2–4; Audio mit Pegelanzeige und Audiospektrum über der Senderliste in Spalte 5.
 - **Abstimmung**, **Betriebsart**, **Empfänger**, **Bandwahl** und **Favoriten** sind eigene Fenster. Jedes lässt sich unabhängig verschieben.
+- **Audio:** Rechts oben zeigt ein eigenes Fenster das demodulierte Audiospektrum (50 Hz–20 kHz) und darüber den Audiopegel in dBFS. Ein Klick auf die Pegelanzeige wechselt zwischen Zeiger und Balken; die Auswahl bleibt lokal und in JSON-Sicherungen gespeichert. Das Fenster lässt sich verschieben, einklappen und in der Höhe anpassen.
 - **Favoriten:** Das **+** rechts in der Kopfzeile speichert die aktuelle Frequenz samt Betriebsart unter einem Namen. Das Fenster passt seine Höhe dem Inhalt an und benötigt keinen Höhengriff. Es gibt keine vorgegebenen Favoriten; beim ersten Start ist die Liste leer. Eigene Einträge und ihre Reihenfolge bleiben lokal gespeichert. **Rechtsklick / F2** auf einen Favoriten öffnet den Bearbeitungsdialog für Name, Frequenz in MHz und Betriebsart. **Speichern** übernimmt die Korrektur an derselben Listenposition; **Abbrechen / Escape** verwirft sie. Einträge lassen sich innerhalb des Fensters durch Ziehen umsortieren; Loslassen außerhalb des Favoritenfensters entfernt den Eintrag. **Escape** bricht ab. Mit **Alt + Pfeiltasten** kann der fokussierte Favorit ebenfalls umsortiert, mit **Entf** entfernt werden.
 - Den **Fenstertitel** ziehen: Ein türkisfarbener Rahmen zeigt den Zielplatz, und die anderen Fenster ordnen sich schon beim Ziehen neu an. Loslassen übernimmt sofort die sichtbare Vorschau; ein Warten vor dem Loslassen ist nicht nötig. **Escape** oder Loslassen außerhalb eines Bereichs verwirft die Verschiebung.
 - Tastaturalternative am fokussierten Fenstertitel: **Alt + ← / →** wechselt die Spalte, **Alt + ↑ / ↓** ordnet innerhalb des Bereichs um, **Alt + Pos1/Ende** dockt oben/unten über die volle Breite an.
 - Wird das letzte Fenster aus einer Außenspalte gezogen, klappt diese zusammen und die Mitte verbreitert sich. Zum Wiederöffnen ein Fenster an den linken oder rechten Außenrand ziehen. Die Vorschau stellt die gespeicherte Seitenbreite wieder her.
 - Für die volle Breite den Griff **ganz an den oberen oder unteren Rand** des Arbeitsbereichs ziehen. Für eine Ablage nur auf Mittelbreite den Griff **innerhalb der Mitte unter das letzte Fenster**, etwas oberhalb des unteren Außenrands, ziehen. Der Rahmen zeigt vor dem Loslassen die tatsächliche Breite. Leere Andockbereiche bleiben unsichtbar.
 - Die **linke und rechte Trennlinie** ziehen, um die beiden Seitenbreiten unabhängig einzustellen. Alternativ die jeweilige Trennlinie mit Tab fokussieren und **← / →** verwenden. **Pos1/Home** setzt diese Seite auf ihre Standardbreite zurück. Auf kleinen Bildschirmen wird die Breite automatisch begrenzt, damit die Mitte lesbar bleibt.
-- **Abstimmung, Betriebsart, Empfänger und Favoriten** passen ihre Höhe automatisch an den Inhalt an. Der große Pfeil vor jedem Fenstertitel klappt den Inhalt aller neun Fenster ein/aus. Eingeklappt bleibt nur der Titel sichtbar; die zuvor eingestellte Höhe bleibt erhalten.
-- **Fensterhöhe:** Spektrum, Wasserfall, RDS, Bandwahl und Senderliste haben unten einen mittigen Griff. Diesen nach oben/unten ziehen. Per Tastatur: Griff mit Tab fokussieren, **↑ / ↓** verändert die Höhe, **Pos1/Home** setzt sie zurück. Bei kleiner Fensterhöhe bleibt der Inhalt scrollbar. Ein neu angedocktes Fenster wird innerhalb seiner Spalte sichtbar gehalten.
+- **Abstimmung, Betriebsart, Empfänger und Favoriten** passen ihre Höhe automatisch an den Inhalt an. Der große Pfeil vor jedem Fenstertitel klappt den Inhalt aller zehn Fenster ein/aus. Eingeklappt bleibt nur der Titel sichtbar; die zuvor eingestellte Höhe bleibt erhalten.
+- **Fensterhöhe:** Spektrum, Wasserfall, RDS, Audio, Bandwahl und Senderliste haben unten einen mittigen Griff. Diesen nach oben/unten ziehen. Per Tastatur: Griff mit Tab fokussieren, **↑ / ↓** verändert die Höhe, **Pos1/Home** setzt sie zurück. Bei kleiner Fensterhöhe bleibt der Inhalt scrollbar. Ein neu angedocktes Fenster wird innerhalb seiner Spalte sichtbar gehalten.
 - Die Senderfilter unter **Filter · Band und UTC** aufklappen. Die Suchzeile bleibt immer sichtbar.
 - Schmale Fenster zeigen die Bereiche untereinander. Anordnung und Fensterhöhen bleiben gespeichert. **Layout zurücksetzen** stellt den Standard wieder her: Favoriten direkt unter Abstimmung, Bandwahl und Empfänger eingeklappt.
 - **Bandwahl:** Eigenes verschiebbares, einklappbares Fenster mit Suchfeld und Gruppen für HAM, KW-Rundfunk, LW/MW/UKW, BOS, Flugfunk, See-/Binnenfunk, CB/Freenet/PMR und Datenfunk. Ein Klick stellt Bandmitte, passende analoge Betriebsart und Zoom ein; die markierte Frequenzziffer bleibt unverändert. Breite Bänder werden als Empfangsausschnitt gezeigt und können durch Ziehen erkundet werden. Digitale Bereiche kennzeichnen fehlende Decoder. Bereiche außerhalb der bekannten Anwendungsgrenzen (0,1–1766 MHz) werden ausgeblendet. Die konkrete untere Hardwaregrenze ist über die Bibliothek nicht auslesbar; KW setzt einen geeigneten HF-Eingang bzw. Direct Sampling voraus. Suchtext und Gruppe bleiben gespeichert. [Bandbereiche und Quellen](BANDPLAN.md).
@@ -52,7 +53,13 @@ Unterhalb des Wasserfalls bestimmt **Schnell / Normal / Langsam** den Vorschub (
 
 Im Fenster **Bandwahl** lassen sich alle drei **ITU-Regionen** und die Länderprofile **Deutschland, Schweiz, Vereinigtes Königreich, USA und Australien** auswählen. Ein Land setzt seine passende ITU-Region; der Wechsel in eine andere Region wählt den allgemeinen regionalen Bandplan. Bandgrenzen und nationale Sonderbereiche passen sich entsprechend an. Umfang und Quellen: [BANDPLAN.md](BANDPLAN.md). Diese Auswahl ändert nicht den Inhalt der Senderdatenbank (EiBi weltweit, OnAir-UKW Deutschland).
 
-**Deutsch und Englisch:** Die erste unterstützte Sprache in der Sprachliste des Browsers bestimmt die Oberfläche. Ohne passende Sprache wird Englisch verwendet. Nach einer Änderung im Browser neu laden. Land und ITU-Region werden unabhängig von der Sprache gespeichert.
+**Deutsch, Englisch, Französisch und Italienisch:** Die erste unterstützte Sprache in der Sprachliste des Browsers bestimmt die Oberfläche. Ohne passende Sprache wird Englisch verwendet. Nach einer Änderung im Browser neu laden. Land und ITU-Region werden unabhängig von der Sprache gespeichert.
+
+## Audiopegel und Audiospektrum
+
+Der geglättete RMS-Pegel wird nach Demodulation und Rauschsperre, vor dem Lautstärkeregler gemessen; Lautstärke null lässt die Anzeige weiterlaufen. Beide Stereokanäle werden über ihre Leistung gemittelt, damit gegenphasige Signale sich nicht auslöschen. Die Skala reicht von −60 bis 0 dBFS; der Zahlenwert kann auch kleinere Werte anzeigen. 0 dBFS entspricht digitaler Vollaussteuerung, keiner HF-Messung in dBm. Ein roter Rahmen kennzeichnet Samples ab Vollaussteuerung; im Balkenmodus zeigt ein weißer Strich zusätzlich den Spitzenpegel.
+
+Das logarithmische Audiospektrum zeigt eine FFT mit Hann-Fenster und Amplitudenpegel in dBFS. Bei einem Sinuston liegt dessen FFT-Spitze etwa 3 dB über seinem RMS-Pegel. Ohne Empfang bleibt die Anzeige leer. Für die Analyse wird kein Mikrofon benötigt.
 
 ## Empfänger einstellen
 
@@ -98,7 +105,7 @@ Die Datei lässt sich in einem anderen Browser oder auf einem anderen Rechner la
 - Fensterpositionen, beide Spaltenbreiten, manuell eingestellte Fensterhöhen, eingeklappte Fenster und aufgeklappte Filter.
 - Frequenz, markierte Ziffer und Schrittweite, Betriebsart, Bandbreite und Favoriten.
 - Quelle, Abtastrate, AGC/Verstärkung, Direktabtastung, Frequenzkorrektur, Stereo, Lautstärke, Bias-Tee, Rauschsperre, Deemphasis, CW-Tonhöhe und Puffergröße.
-- Zoom, Glättung, Wasserfallgeschwindigkeit und -kontrast, Pegelversatz, ITU-Region, Land, Bandfilter und Senderfilter einschließlich manuell gewähltem UTC-Datum und Uhrzeit. Nach **Jetzt** läuft der Filter weiterhin mit der aktuellen UTC-Zeit.
+- Audioanzeige (Zeiger/Balken), Zoom, Glättung, Wasserfallgeschwindigkeit und -kontrast, Pegelversatz, ITU-Region, Land, Bandfilter und Senderfilter einschließlich manuell gewähltem UTC-Datum und Uhrzeit. Nach **Jetzt** läuft der Filter weiterhin mit der aktuellen UTC-Zeit.
 
 **Empfang starten** bleibt nach dem Öffnen erforderlich. Aktuelle RDS-Daten und Wasserfallverläufe entstehen beim Empfang neu. **Layout zurücksetzen** setzt Anordnung, Größen und eingeklappte Fenster zurück.
 

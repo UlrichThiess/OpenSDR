@@ -1,4 +1,4 @@
-import { tr, locale, language } from './i18n.js';
+import { tr, locale, groupSeparator } from './i18n.js';
 export const MIN_HZ = 100000;
 export const MAX_HZ = 1766000000;
 const clamp = (hz) => Math.max(MIN_HZ, Math.min(MAX_HZ, hz));
@@ -83,7 +83,7 @@ export function initDigits(container, getHz, onChange, onStep, step = 10000) {
         });
         digits.push(digit); container.append(digit);
         if ([9, 6, 3].includes(exponent)) {
-            const separator = document.createElement('span'); separator.className = 'digit-separator'; separator.textContent = language === 'de' ? '.' : ','; separator.setAttribute('aria-hidden', 'true'); container.append(separator);
+            const separator = document.createElement('span'); separator.className = 'digit-separator'; separator.textContent = groupSeparator; separator.setAttribute('aria-hidden', 'true'); container.append(separator);
         }
     }
     const render = () => {

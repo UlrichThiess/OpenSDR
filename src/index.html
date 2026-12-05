@@ -80,6 +80,16 @@
 
       <section class="presets-card" aria-label="Favoriten"><div><h2>Favoriten</h2></div><div class="preset-list" id="presets"></div><button class="panel-action" id="save-preset" type="button" aria-label="Aktuelle Frequenz als Favorit speichern" title="Aktuelle Frequenz als Favorit speichern">+</button></section>
 
+      <section class="audio-card" aria-label="Audio">
+        <button id="audio-meter" type="button" class="audio-meter">
+          <span class="audio-meter-heading"><span>Audiopegel</span><output id="audio-level-value" aria-live="off">−∞ dBFS</output></span>
+          <canvas id="audio-meter-canvas" aria-hidden="true"></canvas>
+        </button>
+        <input id="audio-meter-mode" type="hidden" value="needle" />
+        <div class="audio-spectrum-heading"><span>Audiospektrum</span><span>Hz · dBFS</span></div>
+        <canvas id="audio-spectrum" role="img" aria-label="Audiospektrum"></canvas>
+      </section>
+
       <section class="stations-card" aria-label="Senderverzeichnis"><div class="stations-head"><div><span class="section-label">ÖFFENTLICHE DATENBANKEN · EIBI / ONAIR</span><h2>Sender finden</h2><p>Kurzwellen-Sendepläne und deutsche UKW-Beobachtungen</p></div><label class="search-field"><span class="sr-only">Sender oder Frequenz suchen</span><input id="station-search" type="search" placeholder="Sender, Ort, MHz / kHz suchen" /></label><details class="station-filter-details"><summary>Filter · Band und UTC</summary><div class="stations-filter"><label class="time-field">Band<select id="station-band"><option value="all">Alle</option><option value="sw">EiBi · KW</option><option value="fm">UKW · DE</option></select></label><label class="check-field"><input id="station-now" type="checkbox" checked /> EiBi-Zeitplan beachten</label><label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label><label class="time-field">Zeit (UTC)<input id="station-time" type="time" /></label><button id="station-use-frequency" type="button" class="filter-reset">Empfangsfrequenz suchen</button><button id="station-reset-time" type="button" class="filter-reset" title="Aktuelle UTC-Zeit verwenden">Jetzt</button></div></details></div><div class="station-summary"><span id="station-count">Lade Senderliste …</span><span id="station-source"></span></div><div class="station-list" id="stations"><div class="empty-stations">Die EiBi-Datenbank wird geladen.</div></div><div class="stations-foot"><span>Quelle: <a href="https://www.eibispace.de/" target="_blank" rel="noopener">EiBi · Eike Bierwirth</a> · <a href="https://github.com/adswill/OnAir-channels" target="_blank" rel="noopener">OnAir-channels · CC0</a></span><span>UKW-Daten sind örtliche Beobachtungen ohne Zeitplan; Empfang abhängig vom Standort.</span></div></section>
 
 

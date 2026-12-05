@@ -578,3 +578,17 @@ main { padding: 6px 0; min-width: 0; }
 .settings-menu[hidden] { display: none; }
 .settings-menu button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 4px; background: transparent; color: #dfedf5; font-size: 13px; text-align: left; }
 .settings-menu button:hover, .settings-menu button:focus-visible { background: #284653; color: #8df0dc; outline: none; }
+
+/* Demoduliertes Audio: umschaltbarer Pegel oberhalb des Frequenzspektrums. */
+.dock-panel[data-panel=audio] { height: 290px; min-height: 290px; }
+.audio-card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 210px; padding: 8px; gap: 7px; background: #101c29; }
+.audio-meter { width: 100%; flex: 0 0 auto; padding: 6px 6px 0; border: 1px solid #304658; border-radius: 6px; background: #0c1826; color: #b7cfdc; }
+.audio-meter:hover, .audio-meter:focus-visible { border-color: #64dcca; }
+.audio-meter.clipped { border-color: #ed7167; }
+.audio-meter.clipped output { color: #ff8f7e; }
+.audio-meter-heading, .audio-spectrum-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10px; }
+.audio-meter-heading output { color: #81e3d2; font: 11px ui-monospace, monospace; white-space: nowrap; }
+#audio-meter-canvas { display: block; width: 100%; height: 86px; }
+.audio-spectrum-heading { color: #b7cfdc; }
+.audio-spectrum-heading span:last-child { color: #829eaf; font: 9px ui-monospace, monospace; white-space: nowrap; }
+#audio-spectrum { width: 100%; flex: 1 1 auto; min-height: 75px; height: 100px; display: block; }

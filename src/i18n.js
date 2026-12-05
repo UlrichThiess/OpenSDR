@@ -1,14 +1,21 @@
+import { french, italian } from './translations.js';
 // Die erste unterstuetzte Browsersprache gilt. Andere Sprachen fallen auf Englisch zurueck.
 export function browserLanguage(languages = []) {
     for (const language of languages) {
         const base = String(language).toLowerCase().split(/[-_]/)[0];
-        if (base === 'de' || base === 'en') return base;
+        if (['de', 'en', 'fr', 'it'].includes(base)) return base;
     }
     return 'en';
 }
 export const language = browserLanguage(typeof window === 'undefined' ? ['de'] : navigator.languages?.length ? navigator.languages : [navigator.language]);
-export const locale = language === 'de' ? 'de-DE' : 'en-GB';
+export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
+export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    'Name': 'Name', 'Band': 'Band', 'Region 1/3': 'Region 1/3',
+    'Audiopegel': 'Audio level', 'Audiospektrum': 'Audio spectrum',
+    'Pegelanzeige: Zeiger. Klicken für Balken.': 'Level meter: needle. Click for bar.',
+    'Pegelanzeige: Balken. Klicken für Zeiger.': 'Level meter: bar. Click for needle.',
+    'Audiospektrum: Maximum bei {0} Hz': 'Audio spectrum: peak at {0} Hz',
     'Einstellungen': 'Settings', 'Sichern…': 'Save…', 'Laden…': 'Load…',
     'Einstellungsdatei laden': 'Load settings file',
     'Die Sicherungsdatei ist zu groß (maximal 1 MB).': 'The backup file is too large (maximum 1 MB).',
@@ -111,8 +118,9 @@ export const english = {
     '{0} verschieben': 'Move {0}', '{0}: Fensterhöhe': '{0}: panel height', '{0}: zuerst wählen; danach oben +1, unten −1; Pfeiltasten zum Abstimmen': '{0}: select first; then top +1, bottom −1; arrow keys to tune',
     '{0}-Ziffer: {1}': '{0} digit: {1}', 'Empfangsfrequenz {0} Hz': 'Receive frequency {0} Hz'
 };
+export const dictionaries = { en: english, fr: french, it: italian };
 export function translate(key, values = [], selectedLanguage = language) {
-    const text = selectedLanguage === 'en' ? (english[key] ?? key) : key;
+    const text = selectedLanguage === 'de' ? key : (dictionaries[selectedLanguage]?.[key] ?? english[key] ?? key);
     return text.replace(/\{(\d+)\}/g, (match, index) => String(values[index] ?? match));
 }
 export const t = (key) => translate(key);
@@ -125,12 +133,12 @@ export function translateDocument(root = document) {
         const node = walker.currentNode;
         if (node.parentElement.closest('script,style')) continue;
         const key = node.textContent.trim();
-        if (Object.hasOwn(english, key)) node.textContent = node.textContent.replace(key, english[key]);
+        if (Object.hasOwn(english, key)) node.textContent = node.textContent.replace(key, t(key));
     }
     for (const element of root.querySelectorAll('[title],[aria-label],[placeholder],[alt],meta[name=description]')) {
         for (const attribute of ['title', 'aria-label', 'placeholder', 'alt', 'content']) {
             const value = element.getAttribute(attribute);
-            if (value && Object.hasOwn(english, value)) element.setAttribute(attribute, english[value]);
+            if (value && Object.hasOwn(english, value)) element.setAttribute(attribute, t(value));
         }
     }
 }

@@ -55,10 +55,11 @@ export function frequencyTicks(center, span, width, locale = 'de-DE') {
     if (selected) { selected.center = true; selected.major = true; }
     else ticks.push({ hz: center, position: .5, major: true, center: true, label: '' });
     const occupied = [];
+    const decimal = new Intl.NumberFormat(locale).formatToParts(1.1).find(part => part.type === 'decimal').value;
     for (const tick of [...ticks].sort((a, b) => Number(b.center) - Number(a.center) || Number(!!a.edge) - Number(!!b.edge) || a.hz - b.hz)) {
         if (!tick.major) continue;
         const [integer, fraction] = (tick.hz / 1e6).toFixed(6).split('.');
-        const label = `${integer}${locale.startsWith('de') ? ',' : '.'}${fraction.replace(/0+$/, '').padEnd(3, '0')}${tick.center ? ' MHz' : ''}`;
+        const label = `${integer}${decimal}${fraction.replace(/0+$/, '').padEnd(3, '0')}${tick.center ? ' MHz' : ''}`;
         const labelWidth = label.length * 6 + 4;
         const x = tick.position * width;
         const left = Math.max(0, Math.min(width - labelWidth, x - labelWidth / 2));

@@ -89,12 +89,12 @@ test('Spaltenbreiten sind unabhaengig und lassen Platz fuer die Mitte', () => {
     assert.deepEqual(saved.heights, { spectrum: 450, waterfall: 320 });
 });
 
-test('Layout migriert alte Bereiche auf neun Fenster ohne Verlust oder Duplikate', () => {
+test('Layout migriert alte Bereiche auf zehn Fenster ohne Verlust oder Duplikate', () => {
     const standard = normalizeLayout(null);
-    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, collapsed: { bands: true, receiver: true }, top: [], left: ['settings', 'presets', 'mode', 'bands', 'receiver'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
+    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, collapsed: { bands: true, receiver: true }, top: [], left: ['settings', 'presets', 'mode', 'bands', 'receiver'], main: ['spectrum', 'waterfall', 'rds'], side: ['audio', 'stations'], bottom: [] });
     const repaired = normalizeLayout({ left: ['rds', 'rds', '__proto__'], main: ['stations'], side: 'invalid', bottom: ['waterfall'], width: 900 });
-    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, collapsed: {}, top: [], left: ['rds', 'settings', 'presets', 'mode', 'bands', 'receiver'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
-    assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 9);
+    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, collapsed: {}, top: [], left: ['rds', 'settings', 'presets', 'mode', 'bands', 'receiver'], main: ['audio', 'stations', 'spectrum'], side: [], bottom: ['waterfall'] });
+    assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 10);
     const withTop = normalizeLayout({ ...standard, top: ['spectrum'], main: ['waterfall', 'rds'] });
     assert.deepEqual(normalizeLayout(JSON.parse(JSON.stringify(withTop))), withTop);
     assert.deepEqual(withTop.top, ['spectrum']);
@@ -408,10 +408,10 @@ test('Pegelversatz und Bandfilter werden gespeichert; alte S/N-Einstellungen ign
     assert.deepEqual(normalizePreferences({ scope: { levelOffset: NaN, snrMax: 999 } }).scope, { levelOffset: 0 });
 });
 
-test('Alle neun Fenster behalten Einklappzustand und variable Hoehen nach Migration', () => {
-    const ids = ['settings', 'mode', 'receiver', 'presets', 'bands', 'spectrum', 'waterfall', 'rds', 'stations'];
+test('Alle zehn Fenster behalten Einklappzustand und variable Hoehen nach Migration', () => {
+    const ids = ['settings', 'mode', 'receiver', 'presets', 'bands', 'spectrum', 'waterfall', 'rds', 'audio', 'stations'];
     const config = normalizeLayout({ top: ['spectrum'], collapsed: Object.fromEntries(ids.map((id) => [id, true])), heights: { spectrum: 480, bands: 290 } });
-    assert.equal(Object.keys(config.collapsed).length, 9);
+    assert.equal(Object.keys(config.collapsed).length, 10);
     assert.equal(config.heights.spectrum, 480);
     assert.deepEqual(normalizeLayout(JSON.parse(JSON.stringify(config))), config);
 });

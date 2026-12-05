@@ -1,6 +1,6 @@
 # WebSDR
 
-RTL-SDR-Empfänger mit deutscher und englischer Oberfläche im Browser: Spektrum, Wasserfall, WFM/NFM/AM/USB/LSB/CW, öffentliche Senderlisten mit UTC-Zeitfilter und experimentelles RDS. Die Oberfläche ist eine eigene Implementierung; sie enthält keine Dateien von Richy Schley oder ICOM.
+RTL-SDR-Empfänger mit deutscher, englischer, französischer und italienischer Oberfläche im Browser: Spektrum, Wasserfall, WFM/NFM/AM/USB/LSB/CW, öffentliche Senderlisten mit UTC-Zeitfilter und experimentelles RDS. Die Oberfläche ist eine eigene Implementierung; sie enthält keine Dateien von Richy Schley oder ICOM.
 
 ## Starten
 
@@ -22,13 +22,14 @@ Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim 
 | --- | --- |
 | 1 | Abstimmung, Favoriten, Betriebsart, Bandwahl und Empfänger (die letzten beiden eingeklappt) |
 | 2–4 | Spektrum, Wasserfall und RDS untereinander, jeweils ein eigenes Live-Fenster |
-| 5 | Senderliste mit Suche und aufklappbaren Band-/UTC-Filtern |
+| 5 | Audio mit Pegelanzeige und Audiospektrum, darunter Senderliste mit Band-/UTC-Filtern |
 
+- **Audio:** Rechts oben zeigt ein eigenes Fenster das demodulierte Audiospektrum (50 Hz–20 kHz) und darüber den Audiopegel in dBFS. Ein Klick auf die Pegelanzeige wechselt zwischen Zeiger und Balken; die Auswahl bleibt lokal und in JSON-Sicherungen gespeichert. Das Fenster lässt sich verschieben, einklappen und in der Höhe anpassen.
 - **Favoriten:** Das **+** rechts in der Kopfzeile speichert die aktuelle Frequenz samt Betriebsart unter einem Namen. Das Fenster passt seine Höhe dem Inhalt an und benötigt keinen Höhengriff. Es gibt keine vorgegebenen Favoriten; beim ersten Start ist die Liste leer. Eigene Einträge und ihre Reihenfolge bleiben lokal gespeichert. **Rechtsklick / F2** auf einen Favoriten öffnet den Bearbeitungsdialog für Name, Frequenz in MHz und Betriebsart. **Speichern** übernimmt die Korrektur an derselben Listenposition; **Abbrechen / Escape** verwirft sie. Einträge lassen sich innerhalb des Fensters durch Ziehen umsortieren; Loslassen außerhalb des Favoritenfensters entfernt den Eintrag. **Escape** bricht ab. Mit **Alt + Pfeiltasten** kann der fokussierte Favorit ebenfalls umsortiert, mit **Entf** entfernt werden.
 - Fenster am **Titel** ziehen: ein türkisfarbener Rahmen reserviert den Zielplatz. Die übrigen Fenster rücken bereits während des Ziehens um. **Escape** oder Loslassen außerhalb der Bereiche bricht ab. Die sichtbare Vorschau gilt sofort beim Loslassen; eine Wartezeit ist nicht nötig.
 - Fenster lassen sich links, mittig, rechts sowie ganz oben oder unten über die volle Breite anordnen. Am fokussierten Fenstertitel verschiebt Alt + ← / → zwischen Spalten, Alt + ↑ / ↓ innerhalb des Bereichs und Alt + Pos1/Ende nach ganz oben/unten.
-- Abstimmung, Betriebsart, Empfänger und Favoriten sind automatisch so hoch wie ihr Inhalt. Alle neun Fenster lassen sich mit dem großen Pfeil vor dem Titel auf die Titelzeile einklappen. Beim Aufklappen kehrt die zuvor eingestellte Höhe zurück.
-- Spektrum, Wasserfall, RDS, Bandwahl und Senderliste haben unten einen Höhengriff. Ziehen oder den Griff mit Tab fokussieren und ↑ / ↓ drücken; Pos1/Home stellt die Standardhöhe wieder her.
+- Abstimmung, Betriebsart, Empfänger und Favoriten sind automatisch so hoch wie ihr Inhalt. Alle zehn Fenster lassen sich mit dem großen Pfeil vor dem Titel auf die Titelzeile einklappen. Beim Aufklappen kehrt die zuvor eingestellte Höhe zurück.
+- Spektrum, Wasserfall, RDS, Audio, Bandwahl und Senderliste haben unten einen Höhengriff. Ziehen oder den Griff mit Tab fokussieren und ↑ / ↓ drücken; Pos1/Home stellt die Standardhöhe wieder her.
 - Leere Außenspalten klappen automatisch ein und geben ihren Platz an die Mitte ab. Beim Ziehen an den linken oder rechten Außenrand öffnet sich die jeweilige Spalte mit ihrer gespeicherten Breite wieder, bereits während der Vorschau.
 - Ganz oben/unten am Rand entsteht eine Ablage über die volle Breite. Innerhalb der Mitte, unter dem letzten Fenster, bleibt die Ablage auf Mittelbreite. Leere Andockbereiche werden nicht dauerhaft eingeblendet.
 - Standard sind fünf gleich breite Grundspalten; die mittleren Fenster belegen jeweils drei davon. Die linke und rechte Trennlinie verändern die beiden Seitenbreiten unabhängig voneinander.
@@ -59,13 +60,13 @@ Die Speicherung gilt für dasselbe Browserprofil und dieselbe Adresse. Für eine
 
 ## Sprache und Empfänger
 
-Die Oberfläche verwendet die erste unterstützte Sprache der Browser-Sprachliste: **Deutsch oder Englisch**, sonst Englisch. Nach einer Änderung der Browsersprache die Seite neu laden. Die Sprache verändert weder die gewählte ITU-Region noch das Land. Standard bleibt Deutschland / Region 1.
+Die Oberfläche verwendet die erste unterstützte Sprache der Browser-Sprachliste: **Deutsch, Englisch, Französisch oder Italienisch**, sonst Englisch. Nach einer Änderung der Browsersprache die Seite neu laden. Die Sprache verändert weder die gewählte ITU-Region noch das Land. Standard bleibt Deutschland / Region 1.
 
 Zusätzlich zu Verstärkung, Abtastrate, Direct Sampling, Frequenzkorrektur und Stereo gibt es **Bias-Tee**, **Rauschsperre für NFM/AM/SSB**, **WFM-Deemphasis 50/75 µs**, **CW-Tonhöhe 300–1200 Hz** und drei **Puffergrößen**. Einstellungen für andere Betriebsarten sind ausgegraut und bleiben gespeichert. Einzelheiten und Grenzen: [Empfänger einstellen](INSTALLATION.md#empfänger-einstellen).
 
 ### English quick start
 
-Clone the repository and open the root `index.html` in Chrome or Edge. Keep `assets/` and `vendor/` next to it; no build or npm is needed. The interface follows your browser's preferred German/English language. Select **Test signal (no receiver)** and **Start reception** to try the application without hardware. For persistent settings or if USB is blocked on file URLs, run `zsh Start.command` on macOS (Python 3.9+) and use `http://127.0.0.1:4173/`. Update with `git pull --ff-only` and reload.
+Clone the repository and open the root `index.html` in Chrome or Edge. Keep `assets/` and `vendor/` next to it; no build or npm is needed. The interface follows your browser's preferred German, English, French or Italian language. Select **Test signal (no receiver)** and **Start reception** to try the application without hardware. For persistent settings or if USB is blocked on file URLs, run `zsh Start.command` on macOS (Python 3.9+) and use `http://127.0.0.1:4173/`. Update with `git pull --ff-only` and reload.
 
 ## Aufbau und Entwicklung
 
@@ -91,7 +92,7 @@ Der Build erneuert die fertigen Dateien im Hauptverzeichnis und erzeugt `dist/` 
 
 ## Prüfung und Lizenzen
 
-Automatische Tests prüfen Zeitfilter, CSV, Frequenzsuche, Ziffernüberträge, Frequenzraster, serielle USB-Abstimmung, RDS, Spektrumglättung, Wasserfallverschiebung und -zeitbasis, Länderprofile, Übersetzungen, CW-Tonhöhe, WFM-Deemphasis sowie das Speichern, Validieren und Wiederherstellen der Einstellungen. Browserprüfungen decken responsive Breiten, Andocken, beide Trennlinien, Größenänderung, das Wiederöffnen mit gespeicherten Parametern und die Testsignal-Verarbeitung ab. Der direkte `file://`-Aufruf kann in der automatisierten Browserumgebung nicht geprüft werden; der lokale HTTP-Start ist getestet.
+Automatische Tests prüfen Zeitfilter, CSV, Frequenzsuche, Ziffernüberträge, Frequenzraster, serielle USB-Abstimmung, RDS, Spektrumglättung, Wasserfallverschiebung und -zeitbasis, Länderprofile, Übersetzungen, CW-Tonhöhe, WFM-Deemphasis, Audio-RMS/FFT und Stereo-Phasenlage sowie das Speichern, Validieren und Wiederherstellen der Einstellungen. Browserprüfungen decken responsive Breiten, Andocken, beide Trennlinien, Größenänderung, das Wiederöffnen mit gespeicherten Parametern und die Testsignal-Verarbeitung ab. Der direkte `file://`-Aufruf kann in der automatisierten Browserumgebung nicht geprüft werden; der lokale HTTP-Start ist getestet.
 
 Der RDS-Regressionstest enthält selbst erzeugte Signale mit Stereo-Multiplex, Taktabweichung, Rauschen und einem stärkeren Nachbarsender bei 1,024 / 2,048 / 2,4 MS/s. Der bisherige Decoder erkannte darin bei 2,048 MS/s keine Gruppe; der überarbeitete Decoder liefert bei allen drei Raten PI und vollständigen Sendernamen. Zusätzlich wurde die öffentliche [PySDR-UKW-Aufnahme](https://pysdr.org/content/rds) mit 250 kS/s geprüft: PI `571D`, 45 gültige Gruppen in vier Sekunden und vollständiger Radiotext. Die externe Aufnahme ist nicht im Repository enthalten. Echter Live-Empfang am USB-Stick ist weiterhin nicht hardwareseitig verifiziert.
 

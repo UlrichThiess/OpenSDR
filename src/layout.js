@@ -4,10 +4,10 @@ import { readLocal, writeLocal } from './preferences.js';
 export const layoutKey = 'websdr-layout-v3';
 const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
-const initial = { top: [], left: ['settings', 'presets', 'mode', 'bands', 'receiver'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true } };
-const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Spektrum')], waterfall: ['.waterfall-card', t('Wasserfall')], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', t('Senderliste')] };
+const initial = { top: [], left: ['settings', 'presets', 'mode', 'bands', 'receiver'], main: ['spectrum', 'waterfall', 'rds'], side: ['audio', 'stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true } };
+const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Spektrum')], waterfall: ['.waterfall-card', t('Wasserfall')], rds: ['.rds-card', 'RDS'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Senderliste')] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets']);
-export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 300, waterfall: 270, rds: 120, stations: 180 })[id] ?? 100;
+export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 300, waterfall: 270, rds: 120, audio: 290, stations: 180 })[id] ?? 100;
 
 // Alte/defekte Speicherwerte duerfen Fenster weder verlieren noch duplizieren.
 export function normalizeLayout(value) {
@@ -22,6 +22,11 @@ export function normalizeLayout(value) {
             if (!Object.hasOwn(definitions, id) || used.has(id)) return false;
             used.add(id); return true;
         });
+    }
+    // Neues Audiofenster auch bei bestehenden Layouts oberhalb der Senderliste ergaenzen.
+    if (!used.has('audio')) {
+        const zone = Object.keys(zoneNames).find(zone => result[zone].includes('stations')) || 'side';
+        result[zone].splice(Math.max(0, result[zone].indexOf('stations')), 0, 'audio'); used.add('audio');
     }
     for (const zone of Object.keys(zoneNames)) for (const id of initial[zone]) if (!used.has(id)) result[zone].push(id);
     return result;

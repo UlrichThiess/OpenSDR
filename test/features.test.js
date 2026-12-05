@@ -72,15 +72,16 @@ test('Land und ITU-Region passen zusammen; nationale Sonderbereiche bleiben loka
     }
 });
 
-test('Browser waehlt Deutsch oder Englisch in seiner bevorzugten Reihenfolge', () => {
+test('Browser waehlt eine unterstuetzte Sprache in seiner bevorzugten Reihenfolge', () => {
     assert.equal(browserLanguage(['de-CH','en-US']), 'de');
     assert.equal(browserLanguage(['en-GB','de-DE']), 'en');
-    assert.equal(browserLanguage(['fr-FR','de-DE']), 'de');
+    assert.equal(browserLanguage(['fr-FR','de-DE']), 'fr');
     assert.equal(browserLanguage(['ja-JP']), 'en'); assert.equal(browserLanguage([]), 'en');
     assert.equal(translate('Empfänger', [], 'en'), 'Receiver');
     assert.equal(translate('{0} verschieben', ['Receiver'], 'en'), 'Move Receiver');
     assert.equal(translate('Abstimmung', [], 'de'), 'Abstimmung');
     assert.ok(frequencyTicks(99500000, 2000000, 640, 'en-GB').some(t => t.label === '99.500 MHz'));
+    for (const locale of ['de-DE', 'fr-FR', 'it-IT']) assert.ok(frequencyTicks(99500000, 2000000, 640, locale).some(t => t.label === '99,500 MHz'));
 });
 
 test('Alle aufgerufenen UI-Uebersetzungen haben englische Texte und passende Platzhalter', () => {
@@ -94,7 +95,7 @@ test('Alle aufgerufenen UI-Uebersetzungen haben englische Texte und passende Pla
         if (node.type === 'TaggedTemplateExpression' && node.tag.name === 'tr') check(node.quasi.quasis.map((q,i)=> (i ? `{${i-1}}` : '') + q.value.cooked).join(''));
         for (const child of Object.values(node)) if (Array.isArray(child)) child.forEach(walk); else if (child && typeof child === 'object') walk(child);
     };
-    for (const file of ['main','layout','frequency','favorites','bands','demo','settings-backup']) walk(parseAst(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8')));
+    for (const file of ['main','layout','frequency','favorites','bands','demo','settings-backup','audio-view']) walk(parseAst(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8')));
 });
 
 test('CW-Tonhoehe laesst sich live aendern, ohne Audioausgang und Lautstaerke zu verlieren', () => {

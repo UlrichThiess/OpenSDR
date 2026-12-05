@@ -1,0 +1,65 @@
+import { FFT } from '@jtarrio/signals/dsp/fft.js';
+import { AudioPlayer } from '@jtarrio/signals/players/audioplayer.js';
+
+const db = (power) => power > 1e-12 ? 10 * Math.log10(power) : -120;
+
+// Analyse des Stereo-Audios nach Demodulation/Rauschsperre, vor dem Lautstaerkeregler.
+export class AudioAnalysis {
+    constructor(sampleRate = 48000, size = 2048) {
+        this.sampleRate = sampleRate;
+        this.fft = FFT.ofLength(size); this.size = this.fft.length;
+        this.left = new Float32Array(this.size); this.right = new Float32Array(this.size);
+        this.input = new Float32Array(this.size);
+        this.power = new Float64Array(this.size / 2);
+        this.spectrum = new Float32Array(this.size / 2);
+        this.window = Float32Array.from({ length: this.size }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / (this.size - 1)));
+        this.scale = (2 / (this.window.reduce((sum, value) => sum + value, 0) / this.size)) ** 2;
+        this.reset();
+    }
+    reset() {
+        this.left.fill(0); this.right.fill(0); this.spectrum.fill(-120);
+        this.position = 0; this.count = 0; this.energy = 0; this.peak = 0;
+        this.updatedAt = -Infinity; this.clipUntil = -Infinity; this.dirty = false;
+    }
+    push(left, right = left, now = performance.now()) {
+        const length = Math.min(left.length, right.length);
+        if (!length) return;
+        let energy = 0, peak = 0;
+        for (let i = 0; i < length; i++) {
+            const l = Number.isFinite(left[i]) ? left[i] : 0, r = Number.isFinite(right[i]) ? right[i] : 0;
+            energy += (l * l + r * r) / 2; peak = Math.max(peak, Math.abs(l), Math.abs(r));
+            this.left[this.position] = l; this.right[this.position] = r;
+            this.position = (this.position + 1) % this.size;
+        }
+        energy /= length;
+        const alpha = 1 - Math.exp(-length / this.sampleRate / (energy > this.energy ? .04 : .35));
+        this.energy += (energy - this.energy) * alpha; this.peak = peak;
+        if (peak >= 1) this.clipUntil = now + 750;
+        this.count = Math.min(this.size, this.count + length); this.updatedAt = now; this.dirty = true;
+    }
+    read(now = performance.now()) {
+        const active = this.count > 0 && now - this.updatedAt < 500;
+        if (!active) return { active: false, rmsDb: -Infinity, peakDb: -Infinity, clipped: false, spectrum: this.spectrum };
+        if (this.dirty) {
+            this.power.fill(0);
+            for (const channel of [this.left, this.right]) {
+                const mean = channel.reduce((sum, value) => sum + value, 0) / this.size;
+                for (let i = 0; i < this.size; i++) this.input[i] = (channel[(this.position + i) % this.size] - mean) * this.window[i];
+                const [real, imag] = this.fft.transform(this.input);
+                for (let i = 0; i < this.power.length; i++) this.power[i] += (real[i] ** 2 + imag[i] ** 2) * this.scale / 2;
+            }
+            for (let i = 0; i < this.spectrum.length; i++) this.spectrum[i] = db(this.power[i]);
+            this.dirty = false;
+        }
+        return { active: true, rmsDb: db(this.energy), peakDb: db(this.peak ** 2), clipped: now < this.clipUntil, spectrum: this.spectrum };
+    }
+}
+
+// Oeffentliche Player-Schnittstelle; keine Aenderungen an der Fremdbibliothek.
+export class MonitoredPlayer {
+    constructor(player = new AudioPlayer()) { this.player = player; this.analysis = new AudioAnalysis(player.sampleRate); }
+    get sampleRate() { return this.player.sampleRate; }
+    play(left, right) { this.analysis.push(left, right); this.player.play(left, right); }
+    setVolume(value) { this.player.setVolume(value); }
+    getVolume() { return this.player.getVolume(); }
+}

@@ -5,3 +5,5 @@ export { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
 export { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
 export { CompositeReceiver } from '@jtarrio/signals/radio.js';
 export { getIqResampler } from '@jtarrio/signals/dsp/resamplers.js';
+export { AudioPlayer } from '@jtarrio/signals/players/audioplayer.js';
+export { FFT } from '@jtarrio/signals/dsp/fft.js';
