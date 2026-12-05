@@ -26,7 +26,7 @@ Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim 
 
 - Fenster am Griff **⠿** ziehen: ein türkisfarbener Rahmen reserviert den Zielplatz. Die übrigen Fenster rücken bereits während des Ziehens um. **Escape** oder Loslassen außerhalb der Bereiche bricht ab.
 - Fenster lassen sich links, mittig, rechts sowie ganz oben oder unten über die volle Breite anordnen. Am fokussierten Fenstertitel verschiebt Alt + ← / → zwischen Spalten, Alt + ↑ / ↓ innerhalb des Bereichs und Alt + Pos1/Ende nach ganz oben/unten.
-- Abstimmung, Betriebsart und Empfänger sind automatisch so hoch wie ihr Inhalt. Der Pfeil klappt sie auf die Titelzeile ein und wieder aus.
+- Abstimmung, Betriebsart und Empfänger sind automatisch so hoch wie ihr Inhalt. Der große Pfeil vor dem Titel klappt sie auf die Titelzeile ein und wieder aus.
 - Spektrum, Wasserfall, RDS, Senderliste und gespeicherte Frequenzen haben unten einen Höhengriff. Ziehen oder den Griff mit Tab fokussieren und ↑ / ↓ drücken; Pos1/Home stellt die Standardhöhe wieder her.
 - Leere Außenspalten klappen automatisch ein und geben ihren Platz an die Mitte ab. Beim Ziehen an den linken oder rechten Außenrand öffnet sich die jeweilige Spalte mit ihrer gespeicherten Breite wieder, bereits während der Vorschau.
 - Ganz oben/unten am Rand entsteht eine Ablage über die volle Breite. Innerhalb der Mitte, unter dem letzten Fenster, bleibt die Ablage auf Mittelbreite. Leere Andockbereiche werden nicht dauerhaft eingeblendet.
@@ -35,6 +35,8 @@ Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim 
 - Frequenz, markierte Ziffer/Schrittweite, Betriebsart, Bandbreite, Quelle, Empfangsregler, Lautstärke, Zoom, Glättung, Wasserfallkontrast und Senderfilter werden beim erneuten Öffnen wiederhergestellt. Den Empfang anschließend per Klick starten.
 - Unter 1001 Pixel Fensterbreite werden die Bereiche lesbar untereinander angeordnet.
 - Eigene Wasserfallpalette im Stil der ICOM-Bandanzeige: dunkles Blau, Blau, Cyan, Grün, Gelb bis Rot. Keine übernommenen ICOM-Grafiken.
+- Spektrum und Wasserfall haben identische Diagrammbreiten. Links am Wasserfall steht die Farbskala, rechts stehen Kontrast und Zoom als senkrechte Regler.
+- Beide Frequenzachsen zeigen runde Hauptschritte und feinere Zwischenstriche. Die Beschriftung passt sich an Zoom und Fensterbreite an; die Empfangsfrequenz bleibt hervorgehoben.
 - Zeitbasierte Spektrumglättung mit drei Geschwindigkeiten; Pegelskala mit langsamer Nachführung.
 - Das höhere Spektrumfenster zeigt links den relativen Signalpegel in dB und rechts die S/N-Skala (0–100 dB). Eine durchgezogene grüne Linie über die gesamte Breite zeigt das geglättete **S/N des abgestimmten Kanals**. Der Wert ist eine HF-Schätzung aus dem FFT, keine kalibrierte Audio-S/N-Messung. Ohne Empfang oder bei Filtern unterhalb der FFT-Auflösung erscheint keine S/N-Linie.
 - UTC und lokale Systemzeit stehen gleichzeitig im Kopfbereich; die lokale Uhr folgt der Systemzeitzone einschließlich Sommerzeit.

@@ -8,7 +8,7 @@ import { formatTime, isOnAir, parseEibi, parseFm, stationMatches } from './stati
 import { RdsDecoder } from './rds.js';
 import { DemoSource } from './demo.js';
 import { initLayout } from './layout.js';
-import { ScopeLevels, waterfallPalette, estimateSnr } from './scope.js';
+import { ScopeLevels, waterfallPalette, waterfallGradient, frequencyTicks, estimateSnr } from './scope.js';
 import { initDigits, LatestTuner, panFrequency, pointFrequency, stepLabel } from './frequency.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
@@ -34,6 +34,8 @@ const levels = new ScopeLevels(spectrum.size);
 const smooth = levels.smooth;
 let lastSpectrumTime = 0;
 let lastChartWidth = 0;
+const axisTicks = new Map();
+const axisSignatures = new Map();
 let snrPower = null;
 let snrDb = null;
 let renderDigits = () => {};
@@ -80,9 +82,26 @@ function clearCharts() {
 }
 
 function setAxes() {
-    const half = plotSpan() / 2;
-    for (const [position, value] of Object.entries({ left: formatMHz(state.hz - half), middle: `${formatMHz(state.hz)} MHz`, right: formatMHz(state.hz + half) })) {
-        document.querySelectorAll(`[data-axis="${position}"]`).forEach((label) => { label.textContent = value; });
+    for (const id of ['spectrum', 'waterfall']) {
+        const canvas = $(id);
+        const width = canvas.clientWidth;
+        const signature = `${state.hz}/${plotSpan()}/${width}`;
+        if (width <= 0 || axisSignatures.get(id) === signature) continue;
+        axisSignatures.set(id, signature);
+        const ticks = frequencyTicks(state.hz, plotSpan(), width);
+        axisTicks.set(id, ticks);
+        const row = canvas.parentElement.querySelector('.chart-tick-row');
+        row.replaceChildren(...ticks.map((tick) => {
+            const marker = document.createElement('span');
+            marker.className = `frequency-tick${tick.major ? ' major' : ''}${tick.center ? ' center' : ''}`;
+            marker.style.left = `${tick.position * 100}%`;
+            if (tick.label) {
+                const label = document.createElement('span'); label.className = 'frequency-tick-label'; label.textContent = tick.label;
+                label.style.transform = `translateX(calc(-50% + ${tick.labelOffset}px))`;
+                marker.append(label);
+            } else marker.setAttribute('aria-hidden', 'true');
+            return marker;
+        }));
     }
 }
 
@@ -327,7 +346,12 @@ function paintGrid(ctx, width, height) {
     ctx.fillRect(0, 0, width, height);
     ctx.strokeStyle = '#24384a';
     ctx.lineWidth = 1;
-    for (let n = 1; n < 8; n++) { const x = n * width / 8; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
+    for (const tick of axisTicks.get('spectrum') || []) {
+        ctx.strokeStyle = tick.major ? '#2b4254' : '#182b3c';
+        const x = tick.position * width;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+    }
+    ctx.strokeStyle = '#24384a';
     for (let n = 1; n < 4; n++) { const y = n * height / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
     ctx.strokeStyle = '#328479';
     ctx.beginPath(); ctx.moveTo(width / 2, 0); ctx.lineTo(width / 2, height); ctx.stroke();
@@ -338,6 +362,7 @@ function paintCharts() {
     const waterfall = $('waterfall');
     resizeCanvas(chart);
     resizeCanvas(waterfall);
+    setAxes();
     const ctx = chart.getContext('2d');
     const wctx = waterfall.getContext('2d');
     paintGrid(ctx, chart.width, chart.height);
@@ -605,7 +630,10 @@ for (const event of ['input', 'change']) document.addEventListener(event, persis
 for (const selector of ['.direct-frequency', '.station-filter-details']) document.querySelector(selector).addEventListener('toggle', persistPreferences);
 window.addEventListener('pagehide', persistPreferences);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistPreferences(); });
+$('waterfall-gradient').style.background = waterfallGradient;
 setAxes();
+const axisObserver = new ResizeObserver(setAxes);
+for (const id of ['spectrum', 'waterfall']) axisObserver.observe($(id));
 renderPresets();
 loadStations();
 requestAnimationFrame(loop);

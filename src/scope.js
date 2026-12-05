@@ -9,6 +9,46 @@ export function waterfallColor(level) {
 }
 export const waterfallPalette = Array.from({ length: 256 }, (_, i) => `rgb(${waterfallColor(i / 255).join(',')})`);
 
+export const waterfallGradient = `linear-gradient(to top, ${stops.map(([level, r, g, b]) => `rgb(${r}, ${g}, ${b}) ${level * 100}%`).join(', ')})`;
+
+// Frequenzraster in runden Hz-Schritten mit fuenf Unterteilungen je Hauptschritt.
+// Die Beschriftung beruecksichtigt die Breite und bevorzugt die Empfangsfrequenz.
+export function frequencyTicks(center, span, width) {
+    if (![center, span, width].every(Number.isFinite) || span <= 0 || width <= 0) return [];
+    const desired = span / Math.max(2, Math.floor(width / 64));
+    const decade = 10 ** Math.floor(Math.log10(desired));
+    const step = [1, 2, 2.5, 5, 10].find((value) => value * decade >= desired) * decade;
+    const minor = step / 5;
+    const start = center - span / 2, end = center + span / 2;
+    const ticks = [];
+    for (let index = Math.ceil(start / minor); index * minor <= end + minor * 1e-8; index++) {
+        const hz = index * minor;
+        ticks.push({ hz, position: (hz - start) / span, major: index % 5 === 0, center: false, label: '' });
+    }
+    for (const [hz, position] of [[start, 0], [end, 1]]) {
+        const existing = ticks.find((tick) => Math.abs(tick.hz - hz) < minor * 1e-6);
+        if (existing) { existing.edge = true; existing.major = true; }
+        else ticks.push({ hz, position, major: true, center: false, edge: true, label: '' });
+    }
+    const selected = ticks.find((tick) => Math.abs(tick.hz - center) < minor * 1e-6);
+    if (selected) { selected.center = true; selected.major = true; }
+    else ticks.push({ hz: center, position: .5, major: true, center: true, label: '' });
+    const occupied = [];
+    for (const tick of [...ticks].sort((a, b) => Number(b.center) - Number(a.center) || Number(!!a.edge) - Number(!!b.edge) || a.hz - b.hz)) {
+        if (!tick.major) continue;
+        const [integer, fraction] = (tick.hz / 1e6).toFixed(6).split('.');
+        const label = `${integer},${fraction.replace(/0+$/, '').padEnd(3, '0')}${tick.center ? ' MHz' : ''}`;
+        const labelWidth = label.length * 6 + 4;
+        const x = tick.position * width;
+        const left = Math.max(0, Math.min(width - labelWidth, x - labelWidth / 2));
+        const right = left + labelWidth;
+        if (!tick.center && occupied.some(([a, b]) => left < b + 8 && right > a - 8)) continue;
+        tick.label = label; tick.labelOffset = left + labelWidth / 2 - x;
+        occupied.push([left, right]);
+    }
+    return ticks.sort((a, b) => a.hz - b.hz);
+}
+
 // HF-S/N aus Kanalenergie und benachbartem Rauschboden, unabhaengig vom Zoom.
 export function estimateSnr(bins, sampleRate, bandwidth, mode = 'WBFM') {
     const resolution = sampleRate / bins.length;

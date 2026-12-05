@@ -35,12 +35,12 @@
       <div class="workspace">
         <section class="scope-card spectrum-card" aria-label="Spektrum">
           <div class="visual-header"><h2>Spektrum</h2><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
-          <div class="chart-wrap spectrum-chart">
+          <div class="chart-wrap spectrum-chart frequency-chart">
             <span class="axis-name signal-axis-name" title="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span><span class="axis-name snr-axis-name" title="Geschätztes HF-S/N des abgestimmten Kanals, rechte Skala">S/N dB</span>
             <div class="signal-axis y-axis" aria-label="Signalstärke in relativen dB"><span></span><span></span><span></span><span></span><span></span></div>
             <div class="plot-overlay"><strong>Spektrum bereit</strong><span>Empfang starten oder Testsignal wählen.</span></div><canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke links und S/N-Schätzung rechts" aria-describedby="snr-reading" tabindex="0"></canvas>
             <div class="snr-axis y-axis" aria-label="S/N-Schätzung in dB"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
-            <div class="chart-tick-row"><span data-axis="left"></span><span data-axis="middle"></span><span data-axis="right"></span></div>
+            <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
             <output id="snr-reading" class="sr-only">S/N: wartet auf Empfang</output>
           </div>
           <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3">Schnell</option><option value="1.2" selected>Langsam</option><option value="2.5">Sehr langsam</option></select></label><label for="zoom">Zoom <output id="zoom-output">1×</output><input id="zoom" type="range" min="0" max="5" step="1" value="0" /></label></div>
@@ -48,9 +48,17 @@
         </section>
         <section class="scope-card waterfall-card" aria-label="Wasserfall">
           <div class="visual-header"><h2>Wasserfall</h2><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
-          <div class="chart-wrap"><div class="plot-overlay"><strong>Wasserfall bereit</strong><span>Empfang starten oder Testsignal wählen.</span></div><canvas id="waterfall" aria-label="Wasserfalldiagramm" tabindex="0"></canvas><div class="chart-tick-row"><span data-axis="left"></span><span data-axis="middle"></span><span data-axis="right"></span></div></div>
-          <div class="plot-controls"><label for="contrast">Kontrast <output id="contrast-output">100 %</output><input id="contrast" type="range" min="50" max="200" step="10" value="100" /></label><label for="waterfall-zoom">Zoom <output id="waterfall-zoom-output">1×</output><input id="waterfall-zoom" type="range" min="0" max="5" step="1" value="0" /></label></div>
-          <div class="visual-footer"><span class="legend-dot violet"></span> Pegel: schwach → stark · Beide Anzeigen stimmen denselben Empfänger ab.</div>
+          <div class="chart-wrap waterfall-chart frequency-chart">
+            <span class="axis-name waterfall-axis-name">Pegel</span>
+            <div class="waterfall-legend" aria-label="Wasserfall-Farbskala: unten schwach, oben stark"><span>stark</span><div id="waterfall-gradient"></div><span>schwach</span></div>
+            <div class="plot-overlay"><strong>Wasserfall bereit</strong><span>Empfang starten oder Testsignal wählen.</span></div><canvas id="waterfall" aria-label="Wasserfalldiagramm" tabindex="0"></canvas>
+            <div class="waterfall-controls">
+              <label for="contrast"><span>Kontrast</span><input id="contrast" type="range" min="50" max="200" step="10" value="100" aria-orientation="vertical" /><output id="contrast-output">100 %</output></label>
+              <label for="waterfall-zoom"><span>Zoom</span><input id="waterfall-zoom" type="range" min="0" max="5" step="1" value="0" aria-orientation="vertical" /><output id="waterfall-zoom-output">1×</output></label>
+            </div>
+            <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
+          </div>
+          <div class="visual-footer">Klick: Abstimmen · Ziehen: Frequenz verschieben · Mausrad: Zoom</div>
         </section>
 
         <aside class="controls-card" aria-label="Empfangseinstellungen"><div class="controls-title"><h2>Empfänger</h2></div><div class="control-row"><div><label for="gain">HF-Verstärkung</label><small id="gain-value">Automatisch</small></div><label class="switch"><input id="agc" type="checkbox" checked /><span class="switch-track"></span><span class="sr-only">Automatische HF-Verstärkung</span></label></div><div class="control-stack"><div class="range-heading"><span>Manuelle Verstärkung</span><output id="gain-output">25 dB</output></div><input id="gain" type="range" min="0" max="49" value="25" disabled /></div><div class="control-divider"></div><label class="select-control">Filterbreite<select id="bandwidth"><option value="3000">3 kHz</option><option value="6000">6 kHz</option><option value="10000">10 kHz</option><option value="15000">15 kHz</option><option value="25000">25 kHz</option><option value="150000" selected>150 kHz (WFM)</option></select></label><label class="select-control">Abtastrate<select id="sample-rate"><option value="1024000">1,024 MS/s</option><option value="2048000" selected>2,048 MS/s</option><option value="2400000">2,4 MS/s</option></select></label><label class="select-control">Kurzwelle / Direct Sampling<select id="direct-sampling"><option value="off" selected>Aus</option><option value="q">Q-Kanal</option><option value="i">I-Kanal</option></select></label><div class="control-divider"></div><label class="number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label><div class="control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div><div class="control-divider"></div><div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div></aside>

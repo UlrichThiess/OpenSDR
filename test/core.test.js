@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseEibi, parseFm, isOnAir, stationMatches } from '../src/stations.js';
 import { RdsDecoder, makeRdsBlock, syndrome } from '../src/rds.js';
-import { ScopeLevels, waterfallColor, estimateSnr } from '../src/scope.js';
+import { ScopeLevels, waterfallColor, frequencyTicks, estimateSnr } from '../src/scope.js';
 import { MIN_HZ, MAX_HZ, changeDigit, snapFrequency, panFrequency, pointFrequency, LatestTuner } from '../src/frequency.js';
 import { normalizeLayout, insertionIndex, columnWidths, dockTarget } from '../src/layout.js';
 import { normalizePreferences, preferencesKey, readLocal, writeLocal } from '../src/preferences.js';
@@ -73,6 +73,30 @@ test('Eingeklappte Bedienfenster und variable Fensterhoehen bleiben gespeichert'
     assert.equal(restored.heights.receiver, undefined);
     assert.ok(restored.left.includes('stations'));
     assert.ok(!restored.side.includes('stations'));
+});
+
+test('Frequenzraster bleibt bei Zoom, hohen Frequenzen und schmalen Fenstern genau', () => {
+    for (const [center, span, width] of [[99500000, 2048000, 640], [99500123, 32000, 640], [1760000123, 75000, 184], [7100000, 2400000, 900]]) {
+        const ticks = frequencyTicks(center, span, width);
+        const selected = ticks.find((tick) => tick.center);
+        assert.equal(selected.hz, center);
+        assert.equal(selected.position, .5);
+        assert.ok(ticks.every((tick) => tick.position >= 0 && tick.position <= 1));
+        assert.ok(ticks.some((tick) => !tick.major));
+        assert.ok(ticks.length > ticks.filter((tick) => tick.label).length);
+        for (const tick of ticks.filter((tick) => tick.label)) {
+            assert.ok(Math.abs(Number(tick.label.replace(' MHz', '').replace(',', '.')) * 1e6 - tick.hz) < 1);
+        }
+        const labels = ticks.filter((tick) => tick.label).map((tick) => {
+            const middle = tick.position * width + tick.labelOffset;
+            const half = (tick.label.length * 6 + 4) / 2;
+            return [middle - half, middle + half];
+        }).sort((a, b) => a[0] - b[0]);
+        for (let i = 1; i < labels.length; i++) assert.ok(labels[i][0] >= labels[i - 1][1] + 7.99);
+    }
+    assert.ok(frequencyTicks(99500000, 2048000, 640).filter((tick) => tick.label).length > 3);
+    assert.equal(frequencyTicks(99500000, 128000, 182).filter((tick) => tick.label).length, 3);
+    assert.deepEqual(frequencyTicks(99500000, 0, 640), []);
 });
 
 test('HF-S/N misst nur den Empfangskanal und ignoriert den mittleren DC-Spike', () => {

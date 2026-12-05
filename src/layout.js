@@ -5,7 +5,7 @@ const zoneNames = { top: 'Oben · volle Breite', left: 'Links · Spalte 1', main
 const initial = { top: [], left: ['settings', 'mode', 'receiver', 'presets'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null };
 const definitions = { settings: ['.settings-card', 'Abstimmung'], mode: ['.mode-card', 'Betriebsart'], receiver: ['.controls-card', 'Empfänger'], presets: ['.presets-card', 'Gespeicherte Frequenzen'], spectrum: ['.spectrum-card', 'Spektrum'], waterfall: ['.waterfall-card', 'Wasserfall'], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', 'Senderliste'] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver']);
-export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 300, waterfall: 190, rds: 120, stations: 180 })[id] ?? 100;
+export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 300, waterfall: 240, rds: 120, stations: 180 })[id] ?? 100;
 
 // Alte/defekte Speicherwerte duerfen Fenster weder verlieren noch duplizieren.
 export function normalizeLayout(value) {
@@ -101,7 +101,7 @@ export function initLayout() {
         panel.classList.toggle('is-collapsed', value);
         panel.querySelector('.panel-content').hidden = value;
         const button = panel.querySelector('.panel-toggle');
-        button.textContent = value ? '▸' : '▾';
+        button.textContent = value ? '▶' : '▼';
         button.setAttribute('aria-expanded', String(!value));
         button.setAttribute('aria-label', `${definitions[id][1]} ${value ? 'ausklappen' : 'einklappen'}`);
     }
@@ -284,7 +284,7 @@ export function initLayout() {
             const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'panel-toggle';
             toggle.setAttribute('aria-controls', `panel-content-${id}`);
             toggle.addEventListener('click', () => { setCollapsed(id, !collapsed[id]); save(); });
-            bar.append(toggle);
+            bar.prepend(toggle);
         }
         // Tastaturalternative ohne zusaetzliche Positionsanzeigen im Fenstertitel.
         grip.addEventListener('keydown', (event) => {
