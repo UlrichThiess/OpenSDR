@@ -472,7 +472,7 @@ main { padding: 6px 0; min-width: 0; }
 .dock-panel[data-panel=rds] { height: 145px; min-height: 120px; }
 .dock-panel[data-panel=stations] { height: 360px; min-height: 180px !important; }
 .dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 350px; min-height: 300px; }
-.dock-panel[data-panel=waterfall] { min-height: 240px; }
+.dock-panel[data-panel=waterfall] { min-height: 270px; }
 .panel-content > .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }
 .panel-content > .presets-card { padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .panel-content > .presets-card h2 { display: none; }
@@ -534,6 +534,10 @@ main { padding: 6px 0; min-width: 0; }
 .dock-panel[data-panel=bands] { height: 310px; min-height: 200px; }
 .bands-card { padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0; }
 .bands-card > select, .bands-card > input { width: 100%; min-width: 0; }
+.band-location { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 0 0 auto; }
+.band-location label { display: flex; flex-direction: column; min-width: 0; gap: 4px; color: #a0b7c8; font-size: 11px; }
+.band-location select { width: 100%; min-width: 0; }
+@container (max-width: 320px) { .band-location { grid-template-columns: minmax(0, 1fr); } }
 .band-region, .band-status { color: #8fa9bb; font-size: 11px; margin: 0; }
 .band-status { flex: 0 0 auto; }
 .band-status:empty { display: none; }

@@ -1,6 +1,7 @@
+import { t, tr, locale, language, translateDocument } from './i18n.js';
 import { Radio, RtlProvider } from '@jtarrio/webrtlsdr/radio.js';
 import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
-import { Demodulator } from '@jtarrio/signals/demod/demodulator.js';
+import { ReceiverAudio } from './receiver.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
 import { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
@@ -10,22 +11,23 @@ import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites } from './favorites.js';
 import { initLayout } from './layout.js';
 import { WheelZoom, contrastFromDrag, levelOffsetFromDrag } from './gestures.js';
-import { ScopeLevels, waterfallPalette, waterfallGradient, frequencyTicks, scopeBinIndex } from './scope.js';
+import { ScopeLevels, WaterfallClock, waterfallShift, waterfallPalette, waterfallGradient, frequencyTicks, scopeBinIndex } from './scope.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
-import { bands, bandGroups, bandRange, matchingBands, bandSettings } from './bands.js';
+import { bandGroups, bandRange, bandName, matchingBands, bandSettings } from './bands.js';
+import { countries } from './band-plans.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
 const preferences = normalizePreferences(readLocal(preferencesKey));
 let preferencesReady = false;
 
 const $ = (id) => document.getElementById(id);
-const demodulator = new Demodulator();
+const demodulator = new ReceiverAudio(preferences.controls);
 const spectrum = new Spectrum(4096);
 const rds = new RdsDecoder((data) => {
     $('rds-ps').textContent = data.ps || '—';
     $('rds-pi').textContent = data.pi || '—';
     $('rds-text').textContent = data.text || '—';
-    $('rds-status').textContent = data.ps ? 'RDS-Daten empfangen.' : 'RDS-Synchronisation gefunden · warte auf Sendername.';
+    $('rds-status').textContent = data.ps ? t('RDS-Daten empfangen.') : t('RDS-Synchronisation gefunden · warte auf Sendername.');
 });
 const rtlProvider = new RtlProvider();
 const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource()) : rtlProvider.get() }, CompositeReceiver.of(spectrum, rds, demodulator));
@@ -34,12 +36,14 @@ const spec = new Float32Array(spectrum.size);
 const levels = new ScopeLevels(spectrum.size);
 const smooth = levels.smooth;
 let lastSpectrumTime = 0;
-let lastChartWidth = 0;
+const waterfallClock = new WaterfallClock();
+let historyRemainder = 0;
 const axisTicks = new Map();
 const axisSignatures = new Map();
 let renderDigits = () => {};
 let favoriteDraft = null;
-const tuner = new LatestTuner((hz) => radio.setFrequency(hz), (error) => showMessage(`Abstimmen fehlgeschlagen: ${error.message}`, true));
+let visibleBands = [];
+const tuner = new LatestTuner((hz) => radio.setFrequency(hz), (error) => showMessage(tr`Abstimmen fehlgeschlagen: ${error.message}`, true));
 
 function showMessage(message, error = false) {
     $('message').textContent = message;
@@ -50,19 +54,19 @@ function status(label, kind = '') {
     $('status-label').textContent = label;
     $('status-pill').className = `status-pill ${kind}`;
     document.querySelectorAll('.visual-state').forEach((label) => {
-        label.textContent = kind === 'connected' ? ($('source').value === 'demo' ? 'TESTSIGNAL · SIMULIERT' : 'LIVE-SIGNAL') : kind === 'busy' ? 'VERBINDET …' : 'WARTET AUF EMPFANG';
+        label.textContent = kind === 'connected' ? ($('source').value === 'demo' ? t('TESTSIGNAL · SIMULIERT') : t('LIVE-SIGNAL')) : kind === 'busy' ? t('VERBINDET …') : t('WARTET AUF EMPFANG');
         label.classList.toggle('demo', $('source').value === 'demo');
         label.parentElement.classList.toggle('connected', kind === 'connected');
     });
     $('source').disabled = kind === 'connected' || kind === 'busy';
-    $('connect-label').textContent = kind === 'connected' ? 'Empfang stoppen' : 'Empfang starten';
+    $('connect-label').textContent = kind === 'connected' ? t('Empfang stoppen') : t('Empfang starten');
     $('connect').classList.toggle('active', kind === 'connected');
     $('connect').disabled = kind === 'busy';
     $('connect').querySelector('.button-icon').textContent = kind === 'connected' ? '■' : '▶';
 }
 
 function formatMHz(hz) {
-    return (hz / 1e6).toFixed(hz % 1000 ? 6 : 3).replace('.', ',');
+    return (hz / 1e6).toFixed(hz % 1000 ? 6 : 3).replace('.', language === 'de' ? ',' : '.');
 }
 
 function plotSpan() { return Number($('sample-rate').value) / state.zoom; }
@@ -71,6 +75,7 @@ function stepSize() { return state.step; }
 function clearCharts() {
     levels.reset();
     lastSpectrumTime = 0;
+    waterfallClock.reset(); historyRemainder = 0;
     const canvas = $('waterfall');
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#0c1724';
@@ -84,7 +89,7 @@ function setAxes() {
         const signature = `${state.hz}/${plotSpan()}/${width}`;
         if (width <= 0 || axisSignatures.get(id) === signature) continue;
         axisSignatures.set(id, signature);
-        const ticks = frequencyTicks(state.hz, plotSpan(), width);
+        const ticks = frequencyTicks(state.hz, plotSpan(), width, locale);
         axisTicks.set(id, ticks);
         const row = canvas.parentElement.querySelector('.chart-tick-row');
         row.replaceChildren(...ticks.map((tick) => {
@@ -101,9 +106,9 @@ function setAxes() {
     }
 }
 
-async function tune(hz, station = null, pan = false) {
+async function tune(hz, station = null) {
     if (!Number.isFinite(hz) || hz < 100000 || hz > 1766000000) {
-        showMessage('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.', true);
+        showMessage(t('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.'), true);
         $('frequency').value = formatMHz(state.hz);
         return;
     }
@@ -115,10 +120,11 @@ async function tune(hz, station = null, pan = false) {
     setAxes();
     matchFrequency();
     highlightBands();
-    if (pan) shiftHistory(state.hz - previous); else clearCharts();
+    if (previous === state.hz) { persistPreferences(); return; }
+    shiftHistory(state.hz - previous);
     rds.reset();
     clearRds();
-    if (state.playing && state.mode === 'WBFM') $('rds-status').textContent = 'Suche RDS-Signal bei 57 kHz …';
+    if (state.playing && state.mode === 'WBFM') $('rds-status').textContent = t('Suche RDS-Signal bei 57 kHz …');
     persistPreferences();
     await tuner.set(state.hz);
 }
@@ -132,15 +138,19 @@ function changeMode(mode, bandwidth = null) {
     });
     const params = modeParameters(getMode(mode));
     if (mode === 'WBFM') params.setStereo($('stereo').checked);
+    if (params.hasSquelch()) params.setSquelch(Number($('squelch').value));
     if (params.hasBandwidth() && bandwidthOptions[mode].includes(bandwidth)) params.setBandwidth(bandwidth);
     demodulator.setMode(params.mode);
     $('stereo').disabled = mode !== 'WBFM';
+    $('squelch').disabled = !params.hasSquelch();
+    $('deemphasis').disabled = mode !== 'WBFM';
+    $('cw-tone').disabled = mode !== 'CW';
     $('bandwidth').disabled = !params.hasBandwidth();
-    $('bandwidth').replaceChildren(...bandwidthOptions[mode].map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
+    $('bandwidth').replaceChildren(...bandwidthOptions[mode].map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
     $('bandwidth').value = String(params.getBandwidth());
     rds.setEnabled(mode === 'WBFM');
     clearRds();
-    $('rds-status').textContent = mode === 'WBFM' ? (state.playing ? 'Suche RDS-Signal bei 57 kHz …' : 'Starte WFM-Empfang für eine RDS-Analyse.') : 'RDS steht nur im WFM-Modus zur Verfügung.';
+    $('rds-status').textContent = mode === 'WBFM' ? (state.playing ? t('Suche RDS-Signal bei 57 kHz …') : t('Starte WFM-Empfang für eine RDS-Analyse.')) : t('RDS steht nur im WFM-Modus zur Verfügung.');
     persistPreferences();
 }
 
@@ -148,47 +158,58 @@ function clearRds() {
     $('rds-ps').textContent = '—';
     $('rds-pi').textContent = '—';
     $('rds-text').textContent = '—';
-    $('rds-diagnostics').textContent = 'Noch keine gültigen RDS-Gruppen.';
+    $('rds-diagnostics').textContent = t('Noch keine gültigen RDS-Gruppen.');
+}
+
+function updateAudioOptions() {
+    demodulator.configureAudio({ deemphasis: $('deemphasis').value, 'cw-tone': $('cw-tone').value });
+}
+
+function updateSquelch() {
+    const value = Number($('squelch').value);
+    $('squelch-output').textContent = value === 0 ? t('Aus') : new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
+    const params = modeParameters(demodulator.getMode());
+    if (params.hasSquelch()) { params.setSquelch(value); demodulator.setMode(params.mode); }
 }
 
 function updateRdsDiagnostics() {
     if (!state.playing || state.mode !== 'WBFM') return;
     const data = rds.diagnostics();
-    $('rds-diagnostics').textContent = `${data.groups} gültige Gruppen · ${Math.floor(data.seconds)} s Empfangsdaten`;
-    if (!data.seconds) $('rds-status').textContent = 'Warte auf IQ-Daten vom Empfänger.';
-    else if (!data.groups && data.seconds > 5) $('rds-status').textContent = 'Noch kein gültiges RDS. Sender exakt abstimmen und Signal/Verstärkung prüfen; nicht jeder Sender sendet RDS.';
-    else if (data.age > 5) $('rds-status').textContent = `RDS unterbrochen · letzte gültige Gruppe vor ${Math.floor(data.age)} s.`;
+    $('rds-diagnostics').textContent = tr`${data.groups} gültige Gruppen · ${Math.floor(data.seconds)} s Empfangsdaten`;
+    if (!data.seconds) $('rds-status').textContent = t('Warte auf IQ-Daten vom Empfänger.');
+    else if (!data.groups && data.seconds > 5) $('rds-status').textContent = t('Noch kein gültiges RDS. Sender exakt abstimmen und Signal/Verstärkung prüfen; nicht jeder Sender sendet RDS.');
+    else if (data.age > 5) $('rds-status').textContent = tr`RDS unterbrochen · letzte gültige Gruppe vor ${Math.floor(data.age)} s.`;
 }
 
 async function toggleReceiver() {
     if (state.busy) return;
     state.busy = true;
-    status('Verbindet …', 'busy');
+    status(t('Verbindet …'), 'busy');
     try {
         if (state.playing) {
             await radio.stop();
             state.playing = false;
-            status('Nicht verbunden');
-            $('rds-status').textContent = 'Starte WFM-Empfang für eine RDS-Analyse.';
-            showMessage('Empfang gestoppt.');
+            status(t('Nicht verbunden'));
+            $('rds-status').textContent = t('Starte WFM-Empfang für eine RDS-Analyse.');
+            showMessage(t('Empfang gestoppt.'));
         } else {
-            if ($('source').value === 'usb' && (!window.isSecureContext || !navigator.usb)) throw new Error('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.');
+            if ($('source').value === 'usb' && (!window.isSecureContext || !navigator.usb)) throw new Error(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'));
             state.lastRadioError = null;
             clearCharts();
             rds.reset(); clearRds();
             // WebUSB muss aus der Benutzeraktion heraus gestartet werden.
             const starting = radio.start();
             await starting;
-            if (!radio.isPlaying()) throw state.lastRadioError || new Error('Der RTL-SDR-Stick konnte nicht gestartet werden.');
+            if (!radio.isPlaying()) throw state.lastRadioError || new Error(t('Der RTL-SDR-Stick konnte nicht gestartet werden.'));
             state.playing = true;
-            status($('source').value === 'demo' ? 'Testsignal aktiv' : 'Empfang aktiv', 'connected');
-            $('rds-status').textContent = state.mode === 'WBFM' ? 'Suche RDS-Signal bei 57 kHz …' : 'RDS steht nur im WFM-Modus zur Verfügung.';
-            showMessage($('source').value === 'demo' ? 'Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.' : 'RTL-SDR verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.');
+            status($('source').value === 'demo' ? t('Testsignal aktiv') : t('Empfang aktiv'), 'connected');
+            $('rds-status').textContent = state.mode === 'WBFM' ? t('Suche RDS-Signal bei 57 kHz …') : t('RDS steht nur im WFM-Modus zur Verfügung.');
+            showMessage($('source').value === 'demo' ? t('Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.') : t('RTL-SDR verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.'));
         }
     } catch (error) {
         state.playing = false;
-        status('Nicht verbunden');
-        showMessage(`Verbindung fehlgeschlagen: ${error.message || error}`, true);
+        status(t('Nicht verbunden'));
+        showMessage(tr`Verbindung fehlgeschlagen: ${error.message || error}`, true);
     } finally { state.busy = false; }
 }
 
@@ -212,7 +233,7 @@ function openFavoriteDialog(index = null) {
     const preset = editing ? state.custom[index] : { name: '', hz: state.hz, mode: state.mode };
     if (!preset) return;
     favoriteDraft = { original: editing ? preset : null, index };
-    $('favorite-dialog-title').textContent = editing ? 'Favorit bearbeiten' : 'Favorit speichern';
+    $('favorite-dialog-title').textContent = editing ? t('Favorit bearbeiten') : t('Favorit speichern');
     $('favorite-name').value = preset.name;
     $('favorite-frequency').value = formatMHz(preset.hz);
     $('favorite-mode').value = preset.mode;
@@ -234,7 +255,7 @@ function matchFrequency() {
     const khz = state.hz / 1000;
     if (state.selectedStation) {
         const row = state.selectedStation;
-        $('frequency-match').textContent = `Ausgewählt: ${row.station}${row.fm ? ` · ${row.city} (UKW-Beobachtung)` : ' · EiBi'}`;
+        $('frequency-match').textContent = tr`Ausgewählt: ${row.station}${row.fm ? tr` · ${row.city} (UKW-Beobachtung)` : ' · EiBi'}`;
         return;
     }
     const entries = state.stations.filter((row) => !row.fm && Math.abs(row.khz - khz) < 0.6 && isOnAir(row, selectedDate()));
@@ -245,11 +266,11 @@ function stationElement(row) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'station-row';
-    button.title = `${row.station} auf ${row.fm ? `${(row.khz / 1000).toFixed(1)} MHz` : `${row.khz} kHz`} abstimmen`;
+    button.title = tr`${row.station} auf ${row.fm ? `${(row.khz / 1000).toFixed(1)} MHz` : `${row.khz} kHz`} abstimmen`;
     for (const [className, value] of [
-        ['station-frequency', row.fm ? `${(row.khz / 1000).toFixed(1).replace('.', ',')} MHz` : `${row.khz} kHz`], ['station-name', row.station],
+        ['station-frequency', row.fm ? `${(row.khz / 1000).toFixed(1).replace('.', language === 'de' ? ',' : '.')} MHz` : `${row.khz} kHz`], ['station-name', row.station],
         ['station-detail', [row.language, row.target].filter(Boolean).join(' · ') || '—'],
-        ['station-time', row.fm ? 'Zeitplan unbekannt' : `${formatTime(row.start)}–${formatTime(row.end)} UTC`],
+        ['station-time', row.fm ? t('Zeitplan unbekannt') : `${formatTime(row.start)}–${formatTime(row.end)} UTC`],
         ['station-country', row.country]
     ]) {
         const span = document.createElement(className === 'station-frequency' ? 'strong' : 'span');
@@ -259,7 +280,7 @@ function stationElement(row) {
     }
     button.addEventListener('click', async () => {
         if (row.khz < 29000 && $('direct-sampling').value === 'off') {
-            showMessage('Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern dein Stick einen HF-Eingang hat.', true);
+            showMessage(t('Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern dein Stick einen HF-Eingang hat.'), true);
         }
         changeMode(row.fm ? 'WBFM' : row.language === '-CW' ? 'CW' : row.language === '-USB' ? 'USB' : row.language === '-LSB' ? 'LSB' : 'AM');
         await tune(row.khz * 1000, row);
@@ -281,14 +302,14 @@ function renderStations() {
     if (query) rows.sort((a, b) => a.khz - b.khz);
     else rows.sort((a, b) => Math.abs(a.khz - state.hz / 1000) - Math.abs(b.khz - state.hz / 1000));
     const band = $('station-band').value;
-    const note = band === 'fm' ? 'UKW-Beobachtungen ohne Zeitplan' : currentOnly ? `EiBi zur gewählten UTC-Zeit${band === 'all' ? ' · UKW ohne Zeitplan' : ''}` : 'Alle Sendezeiten';
-    $('station-count').textContent = `${rows.length.toLocaleString('de-DE')} Einträge · ${note}${rows.length > 80 ? ' · erste 80 angezeigt' : ''}`;
+    const note = band === 'fm' ? t('UKW-Beobachtungen ohne Zeitplan') : currentOnly ? tr`EiBi zur gewählten UTC-Zeit${band === 'all' ? t(' · UKW ohne Zeitplan') : ''}` : t('Alle Sendezeiten');
+    $('station-count').textContent = tr`${rows.length.toLocaleString(locale)} Einträge · ${note}${rows.length > 80 ? t(' · erste 80 angezeigt') : ''}`;
     const list = $('stations');
     list.replaceChildren(...rows.slice(0, 80).map(stationElement));
     if (!rows.length) {
         const empty = document.createElement('div');
         empty.className = 'empty-stations';
-        empty.textContent = state.stations.length ? 'Keine passenden Sendungen gefunden.' : 'Senderliste nicht verfügbar.';
+        empty.textContent = state.stations.length ? t('Keine passenden Sendungen gefunden.') : t('Senderliste nicht verfügbar.');
         list.append(empty);
     }
     matchFrequency();
@@ -299,7 +320,7 @@ async function loadStations() {
         const data = window.WebSDRStations;
         if (data) {
             state.stations = [...parseEibi(data.eibi), ...parseFm(data.fm)];
-            $('station-source').textContent = `EiBi ${data.season} · OnAir UKW · lokale Kopien`;
+            $('station-source').textContent = tr`EiBi ${data.season} · OnAir UKW · lokale Kopien`;
             renderStations();
             return;
         }
@@ -311,19 +332,26 @@ async function loadStations() {
         if (fm.ok) state.stations.push(...parseFm(await fm.text()));
         const metadata = await fetch(`${base}eibi-meta.json`);
         const season = metadata.ok ? (await metadata.json()).season : 'B26';
-        $('station-source').textContent = `EiBi ${season} · OnAir UKW · lokale Kopien`;
+        $('station-source').textContent = tr`EiBi ${season} · OnAir UKW · lokale Kopien`;
         renderStations();
     } catch (error) {
-        $('station-count').textContent = 'EiBi-Daten konnten nicht geladen werden.';
-        showMessage(`Senderliste: ${error.message}`, true);
+        $('station-count').textContent = t('EiBi-Daten konnten nicht geladen werden.');
+        showMessage(tr`Senderliste: ${error.message}`, true);
     }
 }
 
-function resizeCanvas(canvas) {
+function resizeCanvas(canvas, preserve = false) {
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
     const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
-    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    if (canvas.width !== width || canvas.height !== height) {
+        const copy = preserve ? document.createElement('canvas') : null;
+        if (copy) { copy.width = canvas.width; copy.height = canvas.height; copy.getContext('2d').drawImage(canvas, 0, 0); }
+        const oldWidth = canvas.width;
+        canvas.width = width; canvas.height = height;
+        if (copy) { canvas.getContext('2d').drawImage(copy, 0, 0, width, height); historyRemainder *= width / oldWidth; }
+    }
 }
 
 function paintGrid(ctx, width, height) {
@@ -346,13 +374,13 @@ function paintCharts() {
     const chart = $('spectrum');
     const waterfall = $('waterfall');
     resizeCanvas(chart);
-    resizeCanvas(waterfall);
+    resizeCanvas(waterfall, true);
     setAxes();
     const ctx = chart.getContext('2d');
     const wctx = waterfall.getContext('2d');
     paintGrid(ctx, chart.width, chart.height);
     updateScopeAxes();
-    if (!state.playing) { if (lastChartWidth !== waterfall.width) { wctx.fillStyle = '#0c1724'; wctx.fillRect(0, 0, waterfall.width, waterfall.height); lastChartWidth = waterfall.width; } return; }
+    if (!state.playing) return;
     spectrum.getSpectrum(spec);
     // Vor den ersten IQ-Daten liefert das FFT noch keinen gueltigen Verlauf.
     if (!spec.some((v) => Number.isFinite(v) && v !== spec[0])) return;
@@ -375,12 +403,14 @@ function paintCharts() {
     gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100');
     ctx.fillStyle = gradient; ctx.fill();
     ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 2; ctx.stroke();
-    wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - 2, 0, 2, waterfall.width, waterfall.height - 2);
+    const rows = Math.min(waterfall.height, waterfallClock.rows(now, $('waterfall-speed').value, Math.min(window.devicePixelRatio || 1, 2)));
+    if (!rows) return;
+    wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
     for (let x = 0; x < waterfall.width; x++) {
         const idx = scopeBinIndex(x, waterfall.width, n, state.zoom);
         const level = Math.max(0, Math.min(1, (levels.raw[idx] - floor + 3) / waterfallRange));
         wctx.fillStyle = waterfallPalette[Math.round(level * 255)];
-        wctx.fillRect(x, 0, 1, 2);
+        wctx.fillRect(x, 0, 1, rows);
     }
 }
 
@@ -388,9 +418,10 @@ function shiftHistory(deltaHz) {
     if (!deltaHz) return;
     const canvas = $('waterfall');
     const ctx = canvas.getContext('2d');
-    const shift = Math.round(-deltaHz / plotSpan() * canvas.width);
-    if (Math.abs(shift) >= canvas.width) { clearCharts(); return; }
-    ctx.drawImage(canvas, shift, 0);
+    const result = waterfallShift(deltaHz, plotSpan(), canvas.width, historyRemainder);
+    if (result.clear) { clearCharts(); return; }
+    const shift = result.pixels; historyRemainder = result.remainder;
+    if (shift) ctx.drawImage(canvas, shift, 0);
     ctx.fillStyle = '#0c1724';
     if (shift > 0) ctx.fillRect(0, 0, shift, canvas.height);
     if (shift < 0) ctx.fillRect(canvas.width + shift, 0, -shift, canvas.height);
@@ -404,7 +435,7 @@ function wireChart(canvas) {
         frame = null;
         if (!drag?.moved) return;
         const hz = panFrequency(drag.hz, drag.x - drag.startX, drag.width, drag.span, drag.step);
-        if (hz !== state.hz) tune(hz, null, true);
+        if (hz !== state.hz) tune(hz);
     };
     canvas.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 || drag) return;
@@ -437,7 +468,7 @@ function wireChart(canvas) {
     canvas.addEventListener('lostpointercapture', (event) => finish(event, true));
     canvas.addEventListener('keydown', (event) => {
         if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
-            event.preventDefault(); tune(state.hz + (event.key === 'ArrowRight' ? 1 : -1) * stepSize(), null, true);
+            event.preventDefault(); tune(state.hz + (event.key === 'ArrowRight' ? 1 : -1) * stepSize());
         }
     });
 }
@@ -447,7 +478,7 @@ function updateScopeAxes() {
         label.textContent = Math.round(levels.floor - 5 + state.levelOffset + levels.range * (1 - index / 4));
     });
     $('signal-axis').setAttribute('aria-valuenow', String(state.levelOffset));
-    $('signal-axis').setAttribute('aria-valuetext', `${state.levelOffset} dB Pegelversatz`);
+    $('signal-axis').setAttribute('aria-valuetext', tr`${state.levelOffset} dB Pegelversatz`);
 }
 
 function wireScopeAxis(axis, property, fromDrag, defaultValue) {
@@ -486,7 +517,7 @@ function wireScopeAxis(axis, property, fromDrag, defaultValue) {
 
 function highlightBands() {
     for (const button of $('band-list').querySelectorAll('[data-band]')) {
-        const band = bands.find((band) => band.id === button.dataset.band);
+        const band = visibleBands.find((band) => band.id === button.dataset.band);
         const active = state.hz >= band.low && state.hz <= band.high;
         button.classList.toggle('selected', active); button.setAttribute('aria-pressed', String(active));
     }
@@ -494,18 +525,19 @@ function highlightBands() {
 
 function renderBands() {
     const list = $('band-list');
-    const rows = matchingBands($('band-group').value, $('band-search').value);
+    const rows = matchingBands($('band-group').value, $('band-search').value, $('itu-region').value, $('band-country').value);
+    visibleBands = rows;
     list.replaceChildren();
     let previous = '';
     for (const band of rows) {
         if (band.group !== previous) {
-            const heading = document.createElement('h3'); heading.className = 'band-group-title'; heading.textContent = bandGroups[band.group];
+            const heading = document.createElement('h3'); heading.className = 'band-group-title'; heading.textContent = t(bandGroups[band.group]);
             list.append(heading); previous = band.group;
         }
         const button = document.createElement('button'); button.type = 'button'; button.className = 'band-row'; button.dataset.band = band.id;
-        const title = document.createElement('strong'); title.textContent = band.name;
+        const title = document.createElement('strong'); title.textContent = bandName(band);
         const range = document.createElement('span'); range.textContent = bandRange(band);
-        const note = document.createElement('small'); note.textContent = [band.mode === 'WBFM' ? 'WFM' : band.mode === 'NBFM' ? 'NFM' : band.mode, band.note].filter(Boolean).join(' · ');
+        const note = document.createElement('small'); note.textContent = [band.mode === 'WBFM' ? 'WFM' : band.mode === 'NBFM' ? 'NFM' : band.mode, t(band.note)].filter(Boolean).join(' · ');
         button.append(title, range, note);
         button.addEventListener('click', async () => {
             const settings = bandSettings(band, Number($('sample-rate').value));
@@ -513,20 +545,20 @@ function renderBands() {
             if (settings.mode) changeMode(settings.mode);
             setZoom(settings.zoom);
             await tune(settings.hz);
-            $('band-status').textContent = `${band.name} · ${bandRange(band)}${settings.partial ? ' · Band breiter als Empfangsausschnitt: zum Erkunden ziehen.' : ''}${!settings.mode ? ' · Nur Spektrum; kein passender Decoder eingebaut.' : ''}`;
+            $('band-status').textContent = `${bandName(band)} · ${bandRange(band)}${settings.partial ? t(' · Band breiter als Empfangsausschnitt: zum Erkunden ziehen.') : ''}${!settings.mode ? t(' · Nur Spektrum; kein passender Decoder eingebaut.') : ''}`;
         });
         list.append(button);
     }
-    if (!rows.length) list.textContent = 'Kein passendes Band im Empfangsbereich.';
+    if (!rows.length) list.textContent = t('Kein passendes Band im Empfangsbereich.');
     highlightBands();
 }
 
 function updateScopeControls() {
-    const zoomLabel = `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(state.zoom)}×`;
+    const zoomLabel = `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(state.zoom)}×`;
     document.querySelectorAll('[data-zoom]').forEach((label) => { label.textContent = zoomLabel; });
     const band = $('waterfall-gradient');
     band.setAttribute('aria-valuenow', String(state.contrast));
-    band.setAttribute('aria-valuetext', `${state.contrast} Prozent Kontrast`);
+    band.setAttribute('aria-valuetext', tr`${state.contrast} Prozent Kontrast`);
     band.style.setProperty('--contrast-position', `${(200 - state.contrast) / 150 * 100}%`);
     $('contrast-output').textContent = `${state.contrast} %`;
 }
@@ -560,7 +592,7 @@ function wireFrequencyEditor() {
         const hz = Number(input.value.trim().replace(',', '.')) * 1e6;
         if (commit && (!Number.isFinite(hz) || hz < 100000 || hz > 1766000000)) {
             input.setAttribute('aria-invalid', 'true');
-            showMessage('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.', true);
+            showMessage(t('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.'), true);
             if (focusDigits) input.focus();
             return;
         }
@@ -595,13 +627,13 @@ function wireControls() {
             changeMode('WBFM');
             await Promise.all([rateChanged, tune(99500000)]);
         }
-        status('Nicht verbunden');
+        status(t('Nicht verbunden'));
     });
     wireFrequencyEditor();
     document.querySelectorAll('.mode').forEach((button) => button.addEventListener('click', () => changeMode(button.dataset.mode)));
     $('agc').addEventListener('change', async () => {
         $('gain').disabled = $('agc').checked;
-        $('gain-value').textContent = $('agc').checked ? 'Automatisch' : `${$('gain').value} dB`;
+        $('gain-value').textContent = $('agc').checked ? t('Automatisch') : `${$('gain').value} dB`;
         try { await radio.setGain($('agc').checked ? null : Number($('gain').value)); } catch (e) { showMessage(e.message, true); }
     });
     $('gain').addEventListener('input', () => { $('gain-output').textContent = `${$('gain').value} dB`; $('gain-value').textContent = `${$('gain').value} dB`; });
@@ -616,6 +648,13 @@ function wireControls() {
         catch (e) { showMessage(e.message, true); }
     });
     $('ppm').addEventListener('change', async () => { try { await radio.setFrequencyCorrection(Number($('ppm').value) || 0); } catch (e) { showMessage(e.message, true); } });
+    $('bias-tee').addEventListener('change', async () => { try { await radio.enableBiasTee($('bias-tee').checked); } catch (e) { showMessage(e.message, true); } });
+    $('squelch').addEventListener('input', updateSquelch);
+    for (const id of ['deemphasis', 'cw-tone']) $(id).addEventListener('change', updateAudioOptions);
+    $('buffers-per-second').addEventListener('change', async () => {
+        try { await radio.setOptions({ buffersPerSecond: Number($('buffers-per-second').value) }); }
+        catch (e) { showMessage(e.message, true); }
+    });
     const favoriteDialog = $('favorite-dialog');
     $('save-preset').addEventListener('click', () => openFavoriteDialog());
     for (const id of ['favorite-name', 'favorite-frequency']) $(id).addEventListener('input', () => $(id).setCustomValidity(''));
@@ -623,11 +662,11 @@ function wireControls() {
         if (event.submitter?.value !== 'save' || !favoriteDraft) return;
         const name = $('favorite-name').value.trim();
         if (!name) {
-            event.preventDefault(); $('favorite-name').setCustomValidity('Bitte einen Namen eingeben.'); $('favorite-name').reportValidity(); return;
+            event.preventDefault(); $('favorite-name').setCustomValidity(t('Bitte einen Namen eingeben.')); $('favorite-name').reportValidity(); return;
         }
         const hz = Number($('favorite-frequency').value.trim().replace(',', '.')) * 1e6;
         if (!Number.isFinite(hz) || hz < MIN_HZ || hz > MAX_HZ) {
-            event.preventDefault(); $('favorite-frequency').setCustomValidity('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.'); $('favorite-frequency').reportValidity(); return;
+            event.preventDefault(); $('favorite-frequency').setCustomValidity(t('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.')); $('favorite-frequency').reportValidity(); return;
         }
         const preset = { name: name.slice(0, 32), hz: Math.round(hz), mode: $('favorite-mode').value };
         if (favoriteDraft.original) {
@@ -706,16 +745,25 @@ function wireControls() {
     wireScopeAxis($('signal-axis'), 'levelOffset', levelOffsetFromDrag, 0);
     $('band-group').addEventListener('change', renderBands);
     $('band-search').addEventListener('input', renderBands);
+    $('itu-region').addEventListener('change', () => {
+        if (countries[$('band-country').value] !== $('itu-region').value) $('band-country').value = 'region';
+        $('band-status').textContent = ''; renderBands();
+    });
+    $('band-country').addEventListener('change', () => {
+        const region = countries[$('band-country').value];
+        if (region) $('itu-region').value = region;
+        $('band-status').textContent = ''; renderBands();
+    });
     wireChart($('spectrum'));
     wireChart($('waterfall'));
-    window.addEventListener('resize', () => { lastChartWidth = 0; paintCharts(); });
+    window.addEventListener('resize', paintCharts);
     radio.addEventListener('radio', (event) => {
         if (event.detail.type === 'error') {
-            state.lastRadioError = event.detail.exception || new Error('USB-Verbindung unterbrochen');
-            if (!radio.isPlaying()) { state.playing = false; status('Verbindung verloren'); }
-            showMessage(`Empfangsfehler: ${state.lastRadioError.message}`, true);
+            state.lastRadioError = event.detail.exception || new Error(t('USB-Verbindung unterbrochen'));
+            if (!radio.isPlaying()) { state.playing = false; status(t('Verbindung verloren')); }
+            showMessage(tr`Empfangsfehler: ${state.lastRadioError.message}`, true);
         }
-        if (event.detail.type === 'stopped') { state.playing = false; status('Nicht verbunden'); }
+        if (event.detail.type === 'stopped') { state.playing = false; status(t('Nicht verbunden')); }
     });
 }
 
@@ -731,7 +779,7 @@ function persistPreferences() {
     const snapshot = normalizePreferences({ hz: state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, scope: { levelOffset: state.levelOffset },
         details: { filters: document.querySelector('.station-filter-details').open }
     });
-    if (!writeLocal(preferencesKey, snapshot)) showMessage('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.', true);
+    if (!writeLocal(preferencesKey, snapshot)) showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true);
 }
 
 function restorePreferences() {
@@ -740,9 +788,10 @@ function restorePreferences() {
         if (typeof value === 'boolean') $(id).checked = value; else $(id).value = String(value);
     }
     changeMode(preferences.mode, preferences.controls.bandwidth);
+    updateSquelch();
     $('frequency').value = formatMHz(state.hz);
     $('gain').disabled = $('agc').checked;
-    $('gain-value').textContent = $('agc').checked ? 'Automatisch' : `${$('gain').value} dB`;
+    $('gain-value').textContent = $('agc').checked ? t('Automatisch') : `${$('gain').value} dB`;
     $('gain-output').textContent = `${$('gain').value} dB`;
     $('volume-output').textContent = `${$('volume').value} %`;
     demodulator.setVolume(Number($('volume').value) / 100);
@@ -755,16 +804,22 @@ function restorePreferences() {
         radio.setSampleRate(Number($('sample-rate').value)),
         radio.setGain($('agc').checked ? null : Number($('gain').value)),
         radio.setFrequencyCorrection(Number($('ppm').value)),
+        radio.enableBiasTee($('bias-tee').checked),
+        radio.setOptions({ buffersPerSecond: Number($('buffers-per-second').value) }),
         radio.setDirectSamplingMethod(direct === 'q' ? DirectSampling.Q : direct === 'i' ? DirectSampling.I : DirectSampling.Off),
         tuner.set(state.hz)
-    ]).catch((error) => showMessage(`Einstellungen konnten nicht angewendet werden: ${error.message}`, true)).finally(() => status('Nicht verbunden'));
+    ]).catch((error) => showMessage(tr`Einstellungen konnten nicht angewendet werden: ${error.message}`, true)).finally(() => status(t('Nicht verbunden')));
 }
 
 function loop(time) {
-    if (time - state.lastRender > 70) { paintCharts(); state.lastRender = time; }
+    // Beim Andocken haben Zeiger und Layout Vorrang vor den aufwendigen Canvas-Zeichnungen.
+    if (time - state.lastRender > 70 && !document.querySelector('.dock-layout.dragging')) { paintCharts(); state.lastRender = time; }
     requestAnimationFrame(loop);
 }
 
+translateDocument();
+const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
+$('band-country').append(...Object.keys(countries).sort((a, b) => countryNames.of(a).localeCompare(countryNames.of(b), locale)).map((code) => new Option(countryNames.of(code), code)));
 initLayout();
 restorePreferences();
 wireControls();
@@ -784,7 +839,7 @@ requestAnimationFrame(loop);
 const updateClock = () => {
     const now = new Date();
     $('utc-clock').textContent = `${now.toISOString().slice(11, 19)} UTC`;
-    $('local-clock').textContent = `${now.toLocaleTimeString('de-DE', { hour12: false })} Lokal`;
+    $('local-clock').textContent = `${now.toLocaleTimeString(locale, { hour12: false })} ${t('Lokal')}`;
     $('local-clock').title = Intl.DateTimeFormat().resolvedOptions().timeZone;
     for (const id of ['utc-clock', 'local-clock']) $(id).dateTime = now.toISOString();
 };
@@ -795,4 +850,4 @@ setInterval(() => {
     if (state.followNow) { const now = new Date().toISOString(); $('station-date').value = now.slice(0, 10); $('station-time').value = now.slice(11, 16); }
     if ($('station-now').checked) renderStations();
 }, 60000);
-if (!window.isSecureContext || !navigator.usb) showMessage('Für USB-Empfang Chrome/Edge über HTTPS oder localhost öffnen.', true);
+if (!window.isSecureContext || !navigator.usb) showMessage(t('Für USB-Empfang Chrome/Edge über HTTPS oder localhost öffnen.'), true);

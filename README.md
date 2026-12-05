@@ -1,6 +1,6 @@
 # WebSDR
 
-Deutschsprachiger RTL-SDR-Empfänger im Browser: Spektrum, Wasserfall, WFM/NFM/AM/USB/LSB/CW, öffentliche Senderlisten mit UTC-Zeitfilter und experimentelles RDS. Die Oberfläche ist eine eigene Implementierung; sie enthält keine Dateien von Richy Schley oder ICOM.
+RTL-SDR-Empfänger mit deutscher und englischer Oberfläche im Browser: Spektrum, Wasserfall, WFM/NFM/AM/USB/LSB/CW, öffentliche Senderlisten mit UTC-Zeitfilter und experimentelles RDS. Die Oberfläche ist eine eigene Implementierung; sie enthält keine Dateien von Richy Schley oder ICOM.
 
 ## Starten
 
@@ -20,12 +20,12 @@ Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim 
 
 | Grundspalten | Standardbelegung |
 | --- | --- |
-| 1 | Fünf eigene Fenster: Abstimmung, Betriebsart, Bandwahl, Empfänger und Favoriten |
+| 1 | Abstimmung, Favoriten, Betriebsart, Bandwahl und Empfänger (die letzten beiden eingeklappt) |
 | 2–4 | Spektrum, Wasserfall und RDS untereinander, jeweils ein eigenes Live-Fenster |
 | 5 | Senderliste mit Suche und aufklappbaren Band-/UTC-Filtern |
 
 - **Favoriten:** Das **+** rechts in der Kopfzeile speichert die aktuelle Frequenz samt Betriebsart unter einem Namen. Das Fenster passt seine Höhe dem Inhalt an und benötigt keinen Höhengriff. Es gibt keine vorgegebenen Favoriten; beim ersten Start ist die Liste leer. Eigene Einträge und ihre Reihenfolge bleiben lokal gespeichert. **Rechtsklick / F2** auf einen Favoriten öffnet den Bearbeitungsdialog für Name, Frequenz in MHz und Betriebsart. **Speichern** übernimmt die Korrektur an derselben Listenposition; **Abbrechen / Escape** verwirft sie. Einträge lassen sich innerhalb des Fensters durch Ziehen umsortieren; Loslassen außerhalb des Favoritenfensters entfernt den Eintrag. **Escape** bricht ab. Mit **Alt + Pfeiltasten** kann der fokussierte Favorit ebenfalls umsortiert, mit **Entf** entfernt werden.
-- Fenster am **Titel** ziehen: ein türkisfarbener Rahmen reserviert den Zielplatz. Die übrigen Fenster rücken bereits während des Ziehens um. **Escape** oder Loslassen außerhalb der Bereiche bricht ab.
+- Fenster am **Titel** ziehen: ein türkisfarbener Rahmen reserviert den Zielplatz. Die übrigen Fenster rücken bereits während des Ziehens um. **Escape** oder Loslassen außerhalb der Bereiche bricht ab. Die sichtbare Vorschau gilt sofort beim Loslassen; eine Wartezeit ist nicht nötig.
 - Fenster lassen sich links, mittig, rechts sowie ganz oben oder unten über die volle Breite anordnen. Am fokussierten Fenstertitel verschiebt Alt + ← / → zwischen Spalten, Alt + ↑ / ↓ innerhalb des Bereichs und Alt + Pos1/Ende nach ganz oben/unten.
 - Abstimmung, Betriebsart, Empfänger und Favoriten sind automatisch so hoch wie ihr Inhalt. Alle neun Fenster lassen sich mit dem großen Pfeil vor dem Titel auf die Titelzeile einklappen. Beim Aufklappen kehrt die zuvor eingestellte Höhe zurück.
 - Spektrum, Wasserfall, RDS, Bandwahl und Senderliste haben unten einen Höhengriff. Ziehen oder den Griff mit Tab fokussieren und ↑ / ↓ drücken; Pos1/Home stellt die Standardhöhe wieder her.
@@ -33,15 +33,16 @@ Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim 
 - Ganz oben/unten am Rand entsteht eine Ablage über die volle Breite. Innerhalb der Mitte, unter dem letzten Fenster, bleibt die Ablage auf Mittelbreite. Leere Andockbereiche werden nicht dauerhaft eingeblendet.
 - Standard sind fünf gleich breite Grundspalten; die mittleren Fenster belegen jeweils drei davon. Die linke und rechte Trennlinie verändern die beiden Seitenbreiten unabhängig voneinander.
 - Fensterpositionen, beide Spaltenbreiten, variable Fensterhöhen, eingeklappte Fenster und aufgeklappte Filter bleiben automatisch lokal gespeichert. **Layout zurücksetzen** stellt die Standardanordnung her; Empfangsparameter bleiben erhalten.
-- Frequenz, markierte Ziffer/Schrittweite, Betriebsart, Bandbreite, Quelle, Empfangsregler, Lautstärke, Zoom, Glättung, Wasserfallkontrast, beide Spektrumskalen, Bandfilter und Senderfilter werden beim erneuten Öffnen wiederhergestellt. Den Empfang anschließend per Klick starten.
+- Frequenz, markierte Ziffer/Schrittweite, Betriebsart, Bandbreite, Quelle, Empfangsregler, Lautstärke, Zoom, Glättung, Wasserfallkontrast, Pegelversatz, Bandfilter und Senderfilter werden beim erneuten Öffnen wiederhergestellt. Den Empfang anschließend per Klick starten.
 - Unter 1001 Pixel Fensterbreite werden die Bereiche lesbar untereinander angeordnet.
 - Eigene Wasserfallpalette im Stil der ICOM-Bandanzeige: dunkles Blau, Blau, Cyan, Grün, Gelb bis Rot. Keine übernommenen ICOM-Grafiken.
 - Spektrum und Wasserfall haben identische Diagrammbreiten. Rechts am Wasserfall steht die verschiebbare Farbskala: nach oben ziehen erhöht den Kontrast, nach unten ziehen verringert ihn. Die weiße Markierung und der Prozentwert zeigen die Einstellung; Doppelklick setzt sie auf 100 %. Separate Zoom- und Kontrastregler entfallen.
 - Beide Frequenzachsen zeigen runde Hauptschritte und feinere Zwischenstriche. Die Beschriftung passt sich an Zoom und Fensterbreite an; die Empfangsfrequenz bleibt hervorgehoben.
 - Zeitbasierte Spektrumglättung mit drei Geschwindigkeiten; Pegelskala mit langsamer Nachführung.
+- **Wasserfall:** Bei Frequenzänderungen innerhalb des überlappenden Anzeigeausschnitts wandert die vorhandene Historie seitlich mit. Auch beim Ändern der Fenstergröße bleibt sie erhalten. Unterhalb des Diagramms steuert **Schnell / Normal / Langsam** den zeitlichen Vorschub, unabhängig von der Spektrumglättung. Ein Wechsel ohne überlappende Frequenzen, ein neuer Zoom oder Empfangsstart beginnt eine neue Historie.
 - **Spektrumpegel:** Rechts steht der relative FFT-Pegel in dB. Ziehen an der Y-Achse verschiebt die Pegelskala und den weißen Verlauf. **Doppelklick / Pos1** setzt den Versatz zurück; **↑ / ↓** verändert ihn fein, **Bild ↑ / ↓** in größeren Schritten. Der Versatz bleibt lokal gespeichert. Die Anzeige ist keine kalibrierte dBm-Messung.
 - UTC und lokale Systemzeit stehen gleichzeitig im Kopfbereich; die lokale Uhr folgt der Systemzeitzone einschließlich Sommerzeit.
-- **Bandwahl:** Eigenes verschiebbares, einklappbares Fenster mit Suchfeld und Gruppen für HAM, KW-Rundfunk, LW/MW/UKW, BOS, Flugfunk, See-/Binnenfunk, CB/Freenet/PMR und Datenfunk. Ein Klick stellt Bandmitte, passende analoge Betriebsart und Zoom ein; die markierte Frequenzziffer bleibt unverändert. Breite Bänder werden als Empfangsausschnitt gezeigt und können durch Ziehen erkundet werden. Digitale Bereiche kennzeichnen fehlende Decoder. Bereiche außerhalb der bekannten Anwendungsgrenzen (0,1–1766 MHz) werden ausgeblendet. Die konkrete untere Hardwaregrenze ist über die Bibliothek nicht auslesbar; KW setzt einen geeigneten HF-Eingang bzw. Direct Sampling voraus. Suchtext und Gruppe bleiben gespeichert. [Bandbereiche und Quellen](BANDPLAN.md).
+- **Bandwahl:** Eigenes verschiebbares, einklappbares Fenster mit Suchfeld und Gruppen für HAM, KW-Rundfunk, LW/MW/UKW, BOS, Flugfunk, See-/Binnenfunk, CB/Freenet/PMR und Datenfunk. Ein Klick stellt Bandmitte, passende analoge Betriebsart und Zoom ein; die markierte Frequenzziffer bleibt unverändert. Breite Bänder werden als Empfangsausschnitt gezeigt und können durch Ziehen erkundet werden. Digitale Bereiche kennzeichnen fehlende Decoder. Bereiche außerhalb der bekannten Anwendungsgrenzen (0,1–1766 MHz) werden ausgeblendet. Die konkrete untere Hardwaregrenze ist über die Bibliothek nicht auslesbar; KW setzt einen geeigneten HF-Eingang bzw. Direct Sampling voraus. ITU-Region und Land sind auswählbar. Nationale Profile gibt es für Deutschland, Schweiz, Vereinigtes Königreich, USA und Australien, zusätzlich allgemeine Profile für alle drei ITU-Regionen. Länderwahl und Regionswahl bleiben konsistent und werden zusammen mit Suchtext und Gruppe gespeichert. Die Senderdatenbank wird dadurch nicht gewechselt. [Bandbereiche und Quellen](BANDPLAN.md).
 - Ein erster Klick auf eine andere Frequenzziffer markiert nur diese Stelle. Weitere Klicks auf die aktive Ziffer erhöhen in der oberen Hälfte und verringern in der unteren Hälfte die Stelle mit Übertrag. Die markierte Ziffer bestimmt die Schrittweite, auch nach einem Wechsel der Betriebsart.
 - Diagrammklick wählt eine Frequenz; Ziehen mit linker Maustaste verschiebt das Band mit Handzeiger. Beides rastet in der gewählten Schrittweite ein. Mausrad: ruhiger Zoom 1× bis 32× in kleineren Stufen (jeweils Faktor √2), mit gesammelten Impulsen und begrenzter Wiederholrate. Alternativ +/− im fokussierten Diagramm, Pos1/Home setzt auf 1×. Beide Ansichten bleiben synchron.
 - **Direkte MHz-Eingabe:** Rechtsklick auf die Frequenzziffern (oder **F2**) ersetzt diese durch das Eingabefeld. **Enter** oder Verlassen des Felds übernimmt eine gültige Frequenz; **Escape** verwirft die Eingabe. Danach erscheinen wieder die Ziffern. Komma und Punkt werden als Dezimalzeichen angenommen; Pfeiltasten ↑ / ↓ an der Ziffer stimmen ab, ← / → wählen die Stelle. Diagramme lassen sich auch mit ← / → abstimmen.
@@ -51,6 +52,16 @@ Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim 
 RDS verwendet eine Kanalfilterung vor der Abtastratenreduktion und eine gefilterte Umsetzung des 57-kHz-Unterträgers. Zuvor konnten stärkere Nachbarsender durch ungefiltertes Überspringen von IQ-Abtastwerten die Dekodierung verhindern. Das RDS-Fenster zeigt jetzt die Zahl gültiger Gruppen und die verarbeitete Empfangsdauer. Nur WFM unterstützt RDS; nach Frequenzwechsel und Empfangsstart beginnt die Suche neu.
 
 Die Speicherung gilt für dasselbe Browserprofil und dieselbe Adresse. Für einen zuverlässigen lokalen Betrieb mit gespeicherten Einstellungen `zsh Start.command` verwenden und stets `http://127.0.0.1:4173/` öffnen. Beim direkten Datei-Aufruf ist das Speicherverhalten browserabhängig. Details: [Lokale Einstellungen](INSTALLATION.md#lokale-einstellungen).
+
+## Sprache und Empfänger
+
+Die Oberfläche verwendet die erste unterstützte Sprache der Browser-Sprachliste: **Deutsch oder Englisch**, sonst Englisch. Nach einer Änderung der Browsersprache die Seite neu laden. Die Sprache verändert weder die gewählte ITU-Region noch das Land. Standard bleibt Deutschland / Region 1.
+
+Zusätzlich zu Verstärkung, Abtastrate, Direct Sampling, Frequenzkorrektur und Stereo gibt es **Bias-Tee**, **Rauschsperre für NFM/AM/SSB**, **WFM-Deemphasis 50/75 µs**, **CW-Tonhöhe 300–1200 Hz** und drei **Puffergrößen**. Einstellungen für andere Betriebsarten sind ausgegraut und bleiben gespeichert. Einzelheiten und Grenzen: [Empfänger einstellen](INSTALLATION.md#empfänger-einstellen).
+
+### English quick start
+
+Clone the repository and open the root `index.html` in Chrome or Edge. Keep `assets/` and `vendor/` next to it; no build or npm is needed. The interface follows your browser's preferred German/English language. Select **Test signal (no receiver)** and **Start reception** to try the application without hardware. For persistent settings or if USB is blocked on file URLs, run `zsh Start.command` on macOS (Python 3.9+) and use `http://127.0.0.1:4173/`. Update with `git pull --ff-only` and reload.
 
 ## Aufbau und Entwicklung
 
@@ -76,7 +87,7 @@ Der Build erneuert die fertigen Dateien im Hauptverzeichnis und erzeugt `dist/` 
 
 ## Prüfung und Lizenzen
 
-Automatische Tests prüfen Zeitfilter, CSV, Frequenzsuche, Ziffernüberträge, Frequenzraster, serielle USB-Abstimmung, RDS, Spektrumglättung sowie das Speichern, Validieren und Wiederherstellen der Einstellungen. Browserprüfungen decken responsive Breiten, Andocken, beide Trennlinien, Größenänderung, das Wiederöffnen mit gespeicherten Parametern und die Testsignal-Verarbeitung ab. Der direkte `file://`-Aufruf kann in der automatisierten Browserumgebung nicht geprüft werden; der lokale HTTP-Start ist getestet.
+Automatische Tests prüfen Zeitfilter, CSV, Frequenzsuche, Ziffernüberträge, Frequenzraster, serielle USB-Abstimmung, RDS, Spektrumglättung, Wasserfallverschiebung und -zeitbasis, Länderprofile, Übersetzungen, CW-Tonhöhe, WFM-Deemphasis sowie das Speichern, Validieren und Wiederherstellen der Einstellungen. Browserprüfungen decken responsive Breiten, Andocken, beide Trennlinien, Größenänderung, das Wiederöffnen mit gespeicherten Parametern und die Testsignal-Verarbeitung ab. Der direkte `file://`-Aufruf kann in der automatisierten Browserumgebung nicht geprüft werden; der lokale HTTP-Start ist getestet.
 
 Der RDS-Regressionstest enthält selbst erzeugte Signale mit Stereo-Multiplex, Taktabweichung, Rauschen und einem stärkeren Nachbarsender bei 1,024 / 2,048 / 2,4 MS/s. Der bisherige Decoder erkannte darin bei 2,048 MS/s keine Gruppe; der überarbeitete Decoder liefert bei allen drei Raten PI und vollständigen Sendernamen. Zusätzlich wurde die öffentliche [PySDR-UKW-Aufnahme](https://pysdr.org/content/rds) mit 250 kS/s geprüft: PI `571D`, 45 gültige Gruppen in vier Sekunden und vollständiger Radiotext. Die externe Aufnahme ist nicht im Repository enthalten. Echter Live-Empfang am USB-Stick ist weiterhin nicht hardwareseitig verifiziert.
 

@@ -1,3 +1,4 @@
+import { tr, locale, language } from './i18n.js';
 export const MIN_HZ = 100000;
 export const MAX_HZ = 1766000000;
 const clamp = (hz) => Math.max(MIN_HZ, Math.min(MAX_HZ, hz));
@@ -60,7 +61,7 @@ export function initDigits(container, getHz, onChange, onStep, step = 10000) {
     for (let exponent = 9; exponent >= 0; exponent--) {
         const digit = document.createElement('button');
         digit.type = 'button'; digit.className = 'frequency-digit'; digit.dataset.exponent = exponent;
-        digit.title = `${stepLabel(10 ** exponent)}: zuerst wählen; danach oben +1, unten −1; Pfeiltasten zum Abstimmen`;
+        digit.title = tr`${stepLabel(10 ** exponent)}: zuerst wählen; danach oben +1, unten −1; Pfeiltasten zum Abstimmen`;
         digit.innerHTML = '<span class="digit-value"></span>';
         digit.addEventListener('click', (event) => {
             // Fokus kommt beim Mausklick vor click: erst hier die Stelle waehlen.
@@ -82,16 +83,16 @@ export function initDigits(container, getHz, onChange, onStep, step = 10000) {
         });
         digits.push(digit); container.append(digit);
         if ([9, 6, 3].includes(exponent)) {
-            const separator = document.createElement('span'); separator.className = 'digit-separator'; separator.textContent = '.'; separator.setAttribute('aria-hidden', 'true'); container.append(separator);
+            const separator = document.createElement('span'); separator.className = 'digit-separator'; separator.textContent = language === 'de' ? '.' : ','; separator.setAttribute('aria-hidden', 'true'); container.append(separator);
         }
     }
     const render = () => {
         const value = String(Math.round(getHz())).padStart(10, '0');
         digits.forEach((digit, i) => {
             digit.querySelector('.digit-value').textContent = value[i];
-            digit.setAttribute('aria-label', `${stepLabel(10 ** (9 - i))}-Ziffer: ${value[i]}`);
+            digit.setAttribute('aria-label', tr`${stepLabel(10 ** (9 - i))}-Ziffer: ${value[i]}`);
         });
-        container.setAttribute('aria-label', `Empfangsfrequenz ${new Intl.NumberFormat('de-DE').format(getHz())} Hz`);
+        container.setAttribute('aria-label', tr`Empfangsfrequenz ${new Intl.NumberFormat(locale).format(getHz())} Hz`);
     };
     select(selected); render();
     return render;

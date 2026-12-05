@@ -11,9 +11,30 @@ export const waterfallPalette = Array.from({ length: 256 }, (_, i) => `rgb(${wat
 
 export const waterfallGradient = `linear-gradient(to top, ${stops.map(([level, r, g, b]) => `rgb(${r}, ${g}, ${b}) ${level * 100}%`).join(', ')})`;
 
+// Subpixel-Schritte sammeln, damit auch viele kleine Abstimmungen exakt mitwandern.
+export function waterfallShift(deltaHz, span, width, remainder = 0) {
+    if (!(span > 0) || !(width > 0) || Math.abs(deltaHz) >= span) return { clear: true, pixels: 0, remainder: 0 };
+    const offset = remainder - deltaHz / span * width;
+    const pixels = Math.trunc(offset);
+    return { clear: false, pixels, remainder: offset - pixels };
+}
+
+export class WaterfallClock {
+    constructor() { this.reset(); }
+    reset() { this.time = null; this.remainder = 0; }
+    rows(now, speed = 'normal', ratio = 1) {
+        const seconds = this.time === null ? 0 : Math.max(0, Math.min(.25, (now - this.time) / 1000));
+        this.time = now;
+        const pixels = this.remainder + seconds * ({ fast: 40, normal: 20, slow: 8 }[speed] ?? 20) * ratio;
+        const rows = Math.floor(pixels);
+        this.remainder = pixels - rows;
+        return rows;
+    }
+}
+
 // Frequenzraster in runden Hz-Schritten mit fuenf Unterteilungen je Hauptschritt.
 // Die Beschriftung beruecksichtigt die Breite und bevorzugt die Empfangsfrequenz.
-export function frequencyTicks(center, span, width) {
+export function frequencyTicks(center, span, width, locale = 'de-DE') {
     if (![center, span, width].every(Number.isFinite) || span <= 0 || width <= 0) return [];
     const desired = span / Math.max(2, Math.floor(width / 64));
     const decade = 10 ** Math.floor(Math.log10(desired));
@@ -37,7 +58,7 @@ export function frequencyTicks(center, span, width) {
     for (const tick of [...ticks].sort((a, b) => Number(b.center) - Number(a.center) || Number(!!a.edge) - Number(!!b.edge) || a.hz - b.hz)) {
         if (!tick.major) continue;
         const [integer, fraction] = (tick.hz / 1e6).toFixed(6).split('.');
-        const label = `${integer},${fraction.replace(/0+$/, '').padEnd(3, '0')}${tick.center ? ' MHz' : ''}`;
+        const label = `${integer}${locale.startsWith('de') ? ',' : '.'}${fraction.replace(/0+$/, '').padEnd(3, '0')}${tick.center ? ' MHz' : ''}`;
         const labelWidth = label.length * 6 + 4;
         const x = tick.position * width;
         const left = Math.max(0, Math.min(width - labelWidth, x - labelWidth / 2));

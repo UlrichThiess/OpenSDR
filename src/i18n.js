@@ -1,0 +1,124 @@
+// Die erste unterstuetzte Browsersprache gilt. Andere Sprachen fallen auf Englisch zurueck.
+export function browserLanguage(languages = []) {
+    for (const language of languages) {
+        const base = String(language).toLowerCase().split(/[-_]/)[0];
+        if (base === 'de' || base === 'en') return base;
+    }
+    return 'en';
+}
+export const language = browserLanguage(typeof window === 'undefined' ? ['de'] : navigator.languages?.length ? navigator.languages : [navigator.language]);
+export const locale = language === 'de' ? 'de-DE' : 'en-GB';
+export const english = {
+    ' · Teil {0}': ' · Segment {0}', 'Landesabhängige Teilbereiche': 'Country-specific subranges', 'Kanalmitten 1–40 · auch AM/SSB': 'Channel centres 1–40 · also AM/SSB',
+    '1,25 m · Daten': '1.25 m · Data', '1,25 m': '1.25 m', '60 m · USB-Kanal': '60 m · USB channel', '1,2 cm': '1.2 cm', '2,5 mm': '2.5 mm', '1,2 mm': '1.2 mm',
+    '8 m · BOS': '8 m · Emergency services', '4 m · BOS': '4 m · Emergency services', '70 cm · BOS': '70 cm · Emergency services',
+    'WebSDR – ein lokaler RTL-SDR-Empfänger im Browser mit Spektrum und Wasserfall.': 'WebSDR – a local RTL-SDR receiver in your browser with spectrum and waterfall.',
+    'WebSDR · RTL-Empfänger': 'WebSDR · RTL receiver', 'WebSDR – Radioempfänger': 'WebSDR – Radio receiver', 'WebSDR Startseite': 'WebSDR home',
+    'RTL-SDR · lokal im Browser': 'RTL-SDR · locally in your browser', 'Signalquelle': 'Signal source', 'USB-Stick': 'USB receiver', 'Testsignal (ohne Stick)': 'Test signal (no receiver)',
+    'Uhrzeiten': 'Clocks', '00:00:00 Lokal': '00:00:00 Local', 'Lokal': 'Local', 'Nicht verbunden': 'Disconnected', 'Empfang starten': 'Start reception', 'Empfang stoppen': 'Stop reception',
+    'Abstimmung': 'Tuning', 'EMPFANGSFREQUENZ · Hz': 'RECEIVE FREQUENCY · Hz', 'Frequenzziffern': 'Frequency digits',
+    'Rechtsklick oder F2: Frequenz direkt eingeben': 'Right-click or F2: enter frequency directly', 'Frequenz in MHz': 'Frequency in MHz',
+    'MHz eingeben · Enter: übernehmen · Escape: abbrechen': 'Enter MHz · Enter: apply · Escape: cancel',
+    'BETRIEBSART': 'MODE', 'Betriebsart': 'Mode', 'Spektrum': 'Spectrum', 'Wasserfall': 'Waterfall',
+    'Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×': 'Mouse wheel or +/− in chart: zoom · Home: 1×',
+    'WARTET AUF EMPFANG': 'WAITING FOR RECEPTION', 'TESTSIGNAL · SIMULIERT': 'TEST SIGNAL · SIMULATED', 'LIVE-SIGNAL': 'LIVE SIGNAL', 'VERBINDET …': 'CONNECTING …',
+    'Relativer FFT-Pegel; keine kalibrierte dBm-Messung': 'Relative FFT level; not a calibrated dBm measurement', 'Pegel dB': 'Level dB', 'Pegel': 'Level',
+    'Pegelversatz in dB': 'Level offset in dB', 'Pegel verschieben: nach oben/unten ziehen · Doppelklick: zurücksetzen': 'Level offset: drag up/down · Double-click: reset',
+    'Frequenzspektrum mit Signalstärke rechts': 'Frequency spectrum with signal level on the right', 'Frequenzskala in MHz': 'Frequency scale in MHz',
+    'Glättung': 'Smoothing', 'Spektrumglättung': 'Spectrum smoothing', 'Schnell': 'Fast', 'Normal': 'Normal', 'Langsam': 'Slow', 'Sehr langsam': 'Very slow',
+    'stark': 'strong', 'schwach': 'weak', 'Wasserfallkontrast am Farbband': 'Waterfall contrast on the colour scale',
+    'Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %': 'Contrast: drag colour scale up/down · ↑/↓: fine adjustment · Double-click: 100 %',
+    'Kontrast': 'Contrast', 'Wasserfalldiagramm': 'Waterfall chart', 'Geschwindigkeit': 'Speed', 'Wasserfallgeschwindigkeit': 'Waterfall speed',
+    'Empfangseinstellungen': 'Receiver settings', 'Empfänger': 'Receiver', 'HF-Verstärkung': 'RF gain', 'Automatisch': 'Automatic', 'Automatische HF-Verstärkung': 'Automatic RF gain',
+    'Manuelle Verstärkung': 'Manual gain', 'Filterbreite': 'Filter bandwidth', 'Abtastrate': 'Sample rate', 'Kurzwelle / Direct Sampling': 'Shortwave / Direct sampling',
+    'Aus': 'Off', 'Q-Kanal': 'Q channel', 'I-Kanal': 'I channel', 'Frequenzkorrektur': 'Frequency correction', 'UKW-Stereo': 'FM stereo', 'Nur im WFM-Modus': 'WFM mode only',
+    'Antennenspeisung, falls vom Stick unterstützt': 'Antenna power, if supported by the receiver', 'Rauschsperre': 'Squelch', 'NFM, AM und SSB · 0: aus': 'NFM, AM and SSB · 0: off',
+    'UKW-Deemphasis': 'FM deemphasis', 'CW-Tonhöhe': 'CW pitch', 'Puffer / Latenz': 'Buffer / Latency',
+    'Groß · ca. 100 ms / Block': 'Large · approx. 100 ms / block', 'Normal · ca. 50 ms / Block': 'Normal · approx. 50 ms / block', 'Klein · ca. 25 ms / Block': 'Small · approx. 25 ms / block',
+    'Lautstärke': 'Volume', 'EXPERIMENTELL': 'EXPERIMENTAL', 'Starte WFM-Empfang für eine RDS-Analyse.': 'Start WFM reception to analyse RDS.',
+    'SENDERNAME (PS)': 'STATION NAME (PS)', 'PROGRAMM-ID (PI)': 'PROGRAMME ID (PI)', 'RADIOTEXT': 'RADIO TEXT', 'Noch keine IQ-Daten.': 'No IQ data yet.',
+    'Bandwahl': 'Bands', 'Bandgruppe': 'Band group', 'Alle Bänder': 'All bands', 'HAM · Amateurfunk': 'HAM · Amateur radio', 'KW-Rundfunk': 'Shortwave broadcast',
+    'Rundfunk · LW/MW/UKW/Digital': 'Broadcast · LW/MW/FM/Digital', 'Rundfunk': 'Broadcast', 'BOS': 'Emergency services', 'Flugfunk': 'Airband',
+    'See- und Binnenfunk': 'Marine and inland waterways', 'CB · Freenet · PMR': 'Personal radio · CB/PMR', 'Daten · Satelliten · SRD': 'Data · Satellites · SRD',
+    'Band suchen …': 'Search bands …', 'Band suchen': 'Search bands', 'ITU-Region': 'ITU region', 'Land': 'Country', 'Regionaler Bandplan': 'Regional band plan',
+    'Region 1 · Europa/Afrika': 'Region 1 · Europe/Africa', 'Region 2 · Amerika': 'Region 2 · Americas', 'Region 3 · Asien/Pazifik': 'Region 3 · Asia/Pacific',
+    'Favoriten': 'Favourites', 'Aktuelle Frequenz als Favorit speichern': 'Save current frequency as a favourite', 'Favorit speichern': 'Save favourite', 'Favorit bearbeiten': 'Edit favourite',
+    'Frequenz (MHz)': 'Frequency (MHz)', 'Speichern': 'Save', 'Abbrechen': 'Cancel', 'Senderverzeichnis': 'Station directory', 'Senderliste': 'Stations',
+    'ÖFFENTLICHE DATENBANKEN · EIBI / ONAIR': 'PUBLIC DATABASES · EIBI / ONAIR', 'Sender finden': 'Find stations',
+    'Kurzwellen-Sendepläne und deutsche UKW-Beobachtungen': 'Shortwave schedules and German FM observations', 'Sender oder Frequenz suchen': 'Search station or frequency',
+    'Sender, Ort, MHz / kHz suchen': 'Search station, location, MHz / kHz', 'Filter · Band und UTC': 'Filters · Band and UTC', 'Alle': 'All', 'EiBi · KW': 'EiBi · SW', 'UKW · DE': 'FM · DE',
+    'EiBi-Zeitplan beachten': 'Use EiBi schedule', 'Tag (UTC)': 'Date (UTC)', 'Zeit (UTC)': 'Time (UTC)', 'Empfangsfrequenz suchen': 'Search tuned frequency',
+    'Aktuelle UTC-Zeit verwenden': 'Use current UTC time', 'Jetzt': 'Now', 'Lade Senderliste …': 'Loading stations …', 'Die EiBi-Datenbank wird geladen.': 'Loading the EiBi database.',
+    'Quelle:': 'Source:', 'UKW-Daten sind örtliche Beobachtungen ohne Zeitplan; Empfang abhängig vom Standort.': 'FM data consists of local observations without schedules; reception depends on location.',
+    'WebSDR · Eigenständige Oberfläche mit': 'WebSDR · Independent interface using', 'und': 'and', 'Empfang erfolgt lokal im Browser · Kein SDR-Server': 'Reception runs locally in the browser · No SDR server',
+    '1,024 MS/s': '1.024 MS/s', '2,048 MS/s': '2.048 MS/s', '2,4 MS/s': '2.4 MS/s',
+    'RDS-Daten empfangen.': 'RDS data received.', 'RDS-Synchronisation gefunden · warte auf Sendername.': 'RDS synchronised · waiting for station name.',
+    'Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.': 'Enter a frequency between 0.1 and 1766 MHz.', 'Suche RDS-Signal bei 57 kHz …': 'Searching for the 57 kHz RDS signal …',
+    'RDS steht nur im WFM-Modus zur Verfügung.': 'RDS is only available in WFM mode.', 'Noch keine gültigen RDS-Gruppen.': 'No valid RDS groups yet.',
+    'Warte auf IQ-Daten vom Empfänger.': 'Waiting for IQ data from the receiver.',
+    'Noch kein gültiges RDS. Sender exakt abstimmen und Signal/Verstärkung prüfen; nicht jeder Sender sendet RDS.': 'No valid RDS yet. Tune the station accurately and check signal/gain; not every station broadcasts RDS.',
+    'Verbindet …': 'Connecting …', 'Empfang gestoppt.': 'Reception stopped.', 'WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.': 'WebUSB requires Chrome or Edge over HTTPS or localhost.',
+    'Der RTL-SDR-Stick konnte nicht gestartet werden.': 'Could not start the RTL-SDR receiver.', 'Testsignal aktiv': 'Test signal active', 'Empfang aktiv': 'Receiving',
+    'Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.': 'Simulated FM station on 99.5 MHz · 440 Hz tone · RDS TESTFM. No radio signal is being received.',
+    'RTL-SDR verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.': 'RTL-SDR connected. Reception and processing run locally in your browser.',
+    'Zeitplan unbekannt': 'Schedule unknown', 'Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern dein Stick einen HF-Eingang hat.': 'For shortwave, enable Direct Sampling (Q/I) if your receiver has an HF input.',
+    'UKW-Beobachtungen ohne Zeitplan': 'FM observations without schedules', 'Alle Sendezeiten': 'All broadcast times', 'Keine passenden Sendungen gefunden.': 'No matching broadcasts found.',
+    'Senderliste nicht verfügbar.': 'Station list unavailable.', 'EiBi-Daten konnten nicht geladen werden.': 'Could not load EiBi data.',
+    'Kein passendes Band im Empfangsbereich.': 'No matching band within the receiver range.', 'Bitte einen Namen eingeben.': 'Enter a name.',
+    'USB-Verbindung unterbrochen': 'USB connection interrupted', 'Verbindung verloren': 'Connection lost', 'Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.': 'Settings cannot be saved locally in this browser.',
+    'Für USB-Empfang Chrome/Edge über HTTPS oder localhost öffnen.': 'For USB reception, open Chrome/Edge over HTTPS or localhost.',
+    'Oben · volle Breite': 'Top · full width', 'Links · Spalte 1': 'Left · column 1', 'Mitte · Spalten 2–4': 'Centre · columns 2–4', 'Rechts · Spalte 5': 'Right · column 5', 'Unten · volle Breite': 'Bottom · full width',
+    'Verschieben abgebrochen.': 'Move cancelled.', 'Layout zurücksetzen': 'Reset layout',
+    'Fensterhöhe ziehen · Pfeiltasten: Höhe ändern · Pos1: Standard': 'Drag to resize height · Arrow keys: change height · Home: default',
+    'Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen': 'Right-click / F2: edit · Drag: reorder · Drop outside: remove · Alt + arrow keys: reorder · Delete: remove',
+    'Reihenfolge gespeichert.': 'Order saved.', 'Testsignal beendet': 'Test signal stopped',
+    'Regional unterschiedlich · FreqV NB 12': 'Varies by country · FreqV footnote 12', 'Tropenzone': 'Tropical zone', '120 m · Tropenband': '120 m · Tropical band', '90 m · Tropenband': '90 m · Tropical band',
+    '60 m · unterer Bereich': '60 m · Lower segment', '60 m · oberer Bereich': '60 m · Upper segment', 'Langwelle': 'Longwave', 'Mittelwelle': 'Mediumwave', 'UKW · FM / RDS': 'FM / RDS',
+    'Digital · kein DAB-Decoder': 'Digital · no DAB decoder', 'Digital · kein DVB-T2-Decoder': 'Digital · no DVB-T2 decoder',
+    'Nur Teilbereiche': 'Partial ranges only', 'Nur Teilbereiche · POCSAG nicht dekodiert': 'Partial ranges only · POCSAG is not decoded',
+    'Digitalfunk · Unterband': 'Digital radio · Lower band', 'Digitalfunk · Oberband': 'Digital radio · Upper band', 'Digitalfunk · DMO': 'Digital radio · DMO',
+    'TETRA · kein Decoder / keine Entschlüsselung': 'TETRA · no decoder / no decryption', '2 m · BOS / Alarmierung': '2 m · Emergency services / Paging',
+    'VOR / ILS · Navigation': 'VOR / ILS · Navigation', 'Kein Navigationsdecoder': 'No navigation decoder', 'VHF-Sprechfunk': 'VHF voice', 'UHF-Flugfunk': 'UHF airband',
+    'Frequenzen, keine 8,33-kHz-Kanalnummern': 'Frequencies, not 8.33 kHz channel numbers', 'Militärisch · gemeinsam genutzter Bereich': 'Military · Shared range', 'Digital · kein ADS-B-Decoder': 'Digital · no ADS-B decoder',
+    'UKW-See- und Binnenfunk': 'VHF marine and inland waterways', 'Sprechfunk und Datenkanäle': 'Voice and data channels', '161,975 / 162,025 MHz · kein AIS-Decoder': '161.975 / 162.025 MHz · no AIS decoder',
+    'Digital · kein NAVTEX-Decoder': 'Digital · no NAVTEX decoder', 'DE: Kanalmitten 1–80 · auch AM/SSB': 'DE: channel centres 1–80 · also AM/SSB', 'Deutschland': 'Germany',
+    'Analoge und digitale Kanäle': 'Analogue and digital channels', 'Gemeinsam mit SRD/Amateurfunk': 'Shared with SRD/amateur radio',
+    'Wettersatelliten · VHF': 'Weather satellites · VHF', 'Kein Bilddecoder': 'No image decoder', 'Wettersonden': 'Weather sondes', 'Digital · kein Sondendecoder': 'Digital · no sonde decoder',
+    'Sensoren / Fernbedienungen · kein Datendecoder': 'Sensors / Remote controls · no data decoder', 'Teilbereiche für verschiedene Anwendungen': 'Subranges for different applications',
+    'GNSS · L1/E1-Bereich': 'GNSS · L1/E1 range', 'Satellitennavigation · kein GNSS-Decoder': 'Satellite navigation · no GNSS decoder', 'Wettersatelliten · L-Band': 'Weather satellites · L band', 'Digital · kein Bilddecoder': 'Digital · no image decoder',
+    '{0} entfernt.': '{0} removed.', 'Abstimmen fehlgeschlagen: {0}': 'Tuning failed: {0}', '{0} gültige Gruppen · {1} s Empfangsdaten': '{0} valid groups · {1} s of reception data',
+    'RDS unterbrochen · letzte gültige Gruppe vor {0} s.': 'RDS interrupted · last valid group {0} s ago.', 'Verbindung fehlgeschlagen: {0}': 'Connection failed: {0}',
+    'Ausgewählt: {0}{1}': 'Selected: {0}{1}', ' · {0} (UKW-Beobachtung)': ' · {0} (FM observation)', '{0} auf {1} abstimmen': 'Tune {0} on {1}',
+    'EiBi zur gewählten UTC-Zeit{0}': 'EiBi at selected UTC time{0}', ' · UKW ohne Zeitplan': ' · FM without schedules', '{0} Einträge · {1}{2}': '{0} entries · {1}{2}', ' · erste 80 angezeigt': ' · showing first 80',
+    'EiBi {0} · OnAir UKW · lokale Kopien': 'EiBi {0} · OnAir FM · local copies', 'Senderliste: {0}': 'Stations: {0}', '{0} dB Pegelversatz': '{0} dB level offset',
+    ' · Band breiter als Empfangsausschnitt: zum Erkunden ziehen.': ' · Band exceeds the displayed range: drag to explore.', ' · Nur Spektrum; kein passender Decoder eingebaut.': ' · Spectrum only; no suitable decoder installed.',
+    '{0} Prozent Kontrast': '{0} percent contrast', 'Empfangsfehler: {0}': 'Reception error: {0}', 'Einstellungen konnten nicht angewendet werden: {0}': 'Could not apply settings: {0}',
+    '{0} einklappen': 'Collapse {0}', '{0} ausklappen': 'Expand {0}', 'Breite des linken Bereichs': 'Left column width', 'Breite des rechten Bereichs': 'Right column width',
+    '{0}: Platzhalter': '{0}: placeholder', '{0} hier ablegen': 'Drop {0} here', '{0} wird verschoben. Escape bricht ab.': 'Moving {0}. Escape cancels.',
+    'Vorschau: {0}, {1}, Position {2}.': 'Preview: {0}, {1}, position {2}.', '{0} ziehen · Alt + Pfeiltasten: verschieben · Alt + Pos1/Ende: oben/unten': 'Drag {0} · Alt + arrow keys: move · Alt + Home/End: top/bottom',
+    '{0} verschieben': 'Move {0}', '{0}: Fensterhöhe': '{0}: panel height', '{0}: zuerst wählen; danach oben +1, unten −1; Pfeiltasten zum Abstimmen': '{0}: select first; then top +1, bottom −1; arrow keys to tune',
+    '{0}-Ziffer: {1}': '{0} digit: {1}', 'Empfangsfrequenz {0} Hz': 'Receive frequency {0} Hz'
+};
+export function translate(key, values = [], selectedLanguage = language) {
+    const text = selectedLanguage === 'en' ? (english[key] ?? key) : key;
+    return text.replace(/\{(\d+)\}/g, (match, index) => String(values[index] ?? match));
+}
+export const t = (key) => translate(key);
+export function tr(parts, ...values) { return translate(parts.reduce((key, part, index) => key + (index ? `{${index - 1}}` : '') + part, ''), values); }
+export function translateDocument(root = document) {
+    root.documentElement.lang = language;
+    if (language === 'de') return;
+    const walker = root.createTreeWalker(root.documentElement, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (node.parentElement.closest('script,style')) continue;
+        const key = node.textContent.trim();
+        if (Object.hasOwn(english, key)) node.textContent = node.textContent.replace(key, english[key]);
+    }
+    for (const element of root.querySelectorAll('[title],[aria-label],[placeholder],[alt],meta[name=description]')) {
+        for (const attribute of ['title', 'aria-label', 'placeholder', 'alt', 'content']) {
+            const value = element.getAttribute(attribute);
+            if (value && Object.hasOwn(english, value)) element.setAttribute(attribute, english[value]);
+        }
+    }
+}

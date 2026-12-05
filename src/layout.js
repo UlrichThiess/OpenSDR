@@ -1,11 +1,12 @@
+import { t, tr } from './i18n.js';
 import { readLocal, writeLocal } from './preferences.js';
 
 const key = 'websdr-layout-v3';
-const zoneNames = { top: 'Oben · volle Breite', left: 'Links · Spalte 1', main: 'Mitte · Spalten 2–4', side: 'Rechts · Spalte 5', bottom: 'Unten · volle Breite' };
+const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
 const initial = { top: [], left: ['settings', 'presets', 'mode', 'bands', 'receiver'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true } };
-const definitions = { settings: ['.settings-card', 'Abstimmung'], mode: ['.mode-card', 'Betriebsart'], receiver: ['.controls-card', 'Empfänger'], presets: ['.presets-card', 'Favoriten'], bands: ['.bands-card', 'Bandwahl'], spectrum: ['.spectrum-card', 'Spektrum'], waterfall: ['.waterfall-card', 'Wasserfall'], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', 'Senderliste'] };
+const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Spektrum')], waterfall: ['.waterfall-card', t('Wasserfall')], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', t('Senderliste')] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets']);
-export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 300, waterfall: 240, rds: 120, stations: 180 })[id] ?? 100;
+export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 300, waterfall: 270, rds: 120, stations: 180 })[id] ?? 100;
 
 // Alte/defekte Speicherwerte duerfen Fenster weder verlieren noch duplizieren.
 export function normalizeLayout(value) {
@@ -59,9 +60,9 @@ export function dockTarget(x, y, bounds, rectangles, viewportHeight, stacked = f
 }
 
 function groupSettings() {
-    const settings = document.createElement('section'); settings.className = 'settings-card settings-body'; settings.setAttribute('aria-label', 'Abstimmung');
+    const settings = document.createElement('section'); settings.className = 'settings-card settings-body'; settings.setAttribute('aria-label', t('Abstimmung'));
     const tuning = document.querySelector('.tuning-card');
-    const mode = document.createElement('section'); mode.className = 'mode-card settings-body'; mode.setAttribute('aria-label', 'Betriebsart');
+    const mode = document.createElement('section'); mode.className = 'mode-card settings-body'; mode.setAttribute('aria-label', t('Betriebsart'));
     settings.append(document.querySelector('.frequency-block'));
     mode.append(document.querySelector('.mode-block'));
     tuning.replaceWith(settings, mode);
@@ -81,7 +82,7 @@ export function initLayout() {
     for (const [side, name] of [['left', 'linken'], ['side', 'rechten']]) {
         const splitter = document.createElement('div'); splitter.className = `dock-splitter dock-splitter-${side}`;
         splitter.tabIndex = 0; splitter.setAttribute('role', 'separator'); splitter.setAttribute('aria-orientation', 'vertical');
-        splitter.setAttribute('aria-label', `Breite des ${name} Bereichs`);
+        splitter.setAttribute('aria-label', side === 'left' ? t('Breite des linken Bereichs') : t('Breite des rechten Bereichs'));
         splitter.setAttribute('aria-valuemin', '160'); splitter.setAttribute('aria-valuemax', '620');
         splitters[side] = splitter;
     }
@@ -111,7 +112,7 @@ export function initLayout() {
         const button = panel.querySelector('.panel-toggle');
         button.textContent = value ? '▶' : '▼';
         button.setAttribute('aria-expanded', String(!value));
-        button.setAttribute('aria-label', `${definitions[id][1]} ${value ? 'ausklappen' : 'einklappen'}`);
+        button.setAttribute('aria-label', value ? tr`${definitions[id][1]} ausklappen` : tr`${definitions[id][1]} einklappen`);
     }
 
     function setPanelHeight(id, height) {
@@ -181,6 +182,7 @@ export function initLayout() {
 
     function animateReflow(change) {
         const elements = Object.values(panels).filter((panel) => panel !== drag?.panel);
+        elements.forEach((panel) => panel.getAnimations().forEach((animation) => animation.cancel()));
         const before = new Map(elements.map((panel) => [panel, panel.getBoundingClientRect()]));
         change(); updateZones();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -188,8 +190,10 @@ export function initLayout() {
             const old = before.get(panel), next = panel.getBoundingClientRect();
             const dx = old.left - next.left, dy = old.top - next.top;
             if (Math.abs(dx) + Math.abs(dy) < 1) continue;
-            panel.getAnimations().forEach((animation) => animation.cancel());
-            panel.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], { duration: 160, easing: 'ease-out' });
+            // Titel bleiben sofort an ihrer tatsaechlichen Position greifbar.
+            const body = panel.querySelector('.panel-content');
+            body.getAnimations().forEach((animation) => animation.cancel());
+            body.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], { duration: 100, easing: 'ease-out' });
         }
     }
 
@@ -198,8 +202,8 @@ export function initLayout() {
         const rect = panel.getBoundingClientRect();
         const placeholder = document.createElement('div'); placeholder.className = 'dock-placeholder';
         placeholder.dataset.placeholder = panel.dataset.panel;
-        placeholder.setAttribute('aria-label', `${name}: Platzhalter`);
-        placeholder.textContent = `${name} hier ablegen`;
+        placeholder.setAttribute('aria-label', tr`${name}: Platzhalter`);
+        placeholder.textContent = tr`${name} hier ablegen`;
         placeholder.style.setProperty('--preview-height', `${Math.min(rect.height, 360)}px`);
         drag.placeholder = placeholder; drag.origin = panel.parentElement;
         drag.next = panel.nextElementSibling; drag.originalHeight = panel.style.height; drag.active = true;
@@ -210,7 +214,7 @@ export function initLayout() {
         // Das gezogene Fenster bleibt sichtbar, wenn seine Quellspalte zuklappt.
         layout.append(panel);
         layout.classList.add('dragging');
-        announcement.textContent = `${name} wird verschoben. Escape bricht ab.`;
+        announcement.textContent = tr`${name} wird verschoben. Escape bricht ab.`;
         updateZones();
     }
 
@@ -240,7 +244,7 @@ export function initLayout() {
         const next = children[index] || null;
         if (placeholder.parentElement !== zone || placeholder.nextElementSibling !== next) {
             animateReflow(() => zone.insertBefore(placeholder, next));
-            announcement.textContent = `Vorschau: ${drag.name}, ${zoneNames[zone.dataset.zone]}, Position ${index + 1}.`;
+            announcement.textContent = tr`Vorschau: ${drag.name}, ${zoneNames[zone.dataset.zone]}, Position ${index + 1}.`;
         }
     }
 
@@ -281,7 +285,7 @@ export function initLayout() {
                 panel.classList.remove('is-dragging');
                 panel.style.removeProperty('width'); panel.style.height = current.originalHeight; panel.style.removeProperty('transform');
             });
-            announcement.textContent = accepted ? `${current.name}: ${zoneNames[panel.parentElement.dataset.zone]}.` : 'Verschieben abgebrochen.';
+            announcement.textContent = accepted ? `${current.name}: ${zoneNames[panel.parentElement.dataset.zone]}.` : t('Verschieben abgebrochen.');
             if (accepted) revealPanel(panel);
         }
         drag = null; layout.classList.remove('dragging');
@@ -297,7 +301,7 @@ export function initLayout() {
         panel.classList.toggle('fixed-content', fixedPanels.has(id));
         const bar = document.createElement('div'); bar.className = 'panel-bar';
         const grip = document.createElement('button'); grip.type = 'button'; grip.draggable = false; grip.className = 'panel-grip';
-        grip.textContent = name; grip.title = `${name} ziehen · Alt + Pfeiltasten: verschieben · Alt + Pos1/Ende: oben/unten`; grip.setAttribute('aria-label', `${name} verschieben`);
+        grip.textContent = name; grip.title = tr`${name} ziehen · Alt + Pfeiltasten: verschieben · Alt + Pos1/Ende: oben/unten`; grip.setAttribute('aria-label', tr`${name} verschieben`);
         bar.append(grip);
         const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'panel-toggle';
         toggle.setAttribute('aria-controls', `panel-content-${id}`);
@@ -332,8 +336,8 @@ export function initLayout() {
         if (fixedPanels.has(id)) continue;
         const resize = document.createElement('div'); resize.className = 'panel-resize'; resize.tabIndex = 0;
         resize.setAttribute('role', 'separator'); resize.setAttribute('aria-orientation', 'horizontal');
-        resize.setAttribute('aria-label', `${name}: Fensterhöhe`); resize.setAttribute('aria-valuemin', String(panelMinHeight(id))); resize.setAttribute('aria-valuemax', '2000');
-        resize.title = 'Fensterhöhe ziehen · Pfeiltasten: Höhe ändern · Pos1: Standard';
+        resize.setAttribute('aria-label', tr`${name}: Fensterhöhe`); resize.setAttribute('aria-valuemin', String(panelMinHeight(id))); resize.setAttribute('aria-valuemax', '2000');
+        resize.title = t('Fensterhöhe ziehen · Pfeiltasten: Höhe ändern · Pos1: Standard');
         let sizing = null;
         resize.addEventListener('pointerdown', (event) => {
             if (event.button !== 0) return;
@@ -357,9 +361,10 @@ export function initLayout() {
     });
     layout.addEventListener('pointerup', (event) => {
         if (!drag || event.pointerId !== drag.pointerId) return;
-        drag.x = event.clientX; drag.y = event.clientY;
-        if (drag.active) preview();
-        finishDrag();
+        // Der letzte sichtbare Rahmen gilt sofort. Kein Warten auf Reflow/Animation.
+        const bounds = layout.getBoundingClientRect();
+        const outside = event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < Math.max(0, bounds.top) || event.clientY > window.innerHeight;
+        finishDrag(outside);
     });
     layout.addEventListener('pointercancel', (event) => { if (drag?.pointerId === event.pointerId) finishDrag(true); });
     layout.addEventListener('lostpointercapture', (event) => {
@@ -369,7 +374,7 @@ export function initLayout() {
     window.addEventListener('blur', () => finishDrag(true));
     main.querySelector('.workspace').remove();
     const toolbar = document.createElement('div'); toolbar.className = 'layout-toolbar';
-    const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Layout zurücksetzen';
+    const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = t('Layout zurücksetzen');
     toolbar.append(reset); main.append(toolbar, layout, announcement);
     layout.append(zones.top, zones.left, zones.main, zones.side, splitters.left, splitters.side, zones.bottom);
     const config = readLocal(key);

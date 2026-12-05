@@ -1,4 +1,6 @@
 import { MIN_HZ, MAX_HZ } from './frequency.js';
+import { bandsForPlan } from './band-plans.js';
+import { t, tr, locale } from './i18n.js';
 
 // Eigene Zusammenstellung oeffentlicher Frequenzdaten. Quellen: BANDPLAN.md.
 // Bereichsgrenzen in MHz, keine Kanalraster und keine Sendezuteilungen.
@@ -85,18 +87,19 @@ export const bandAvailable = (band) => band.low >= MIN_HZ && band.high <= MAX_HZ
 export function bandRange(band) {
     const scale = band.high >= 1e9 ? 1e9 : band.high >= 1e6 ? 1e6 : 1000;
     const unit = scale === 1e9 ? 'GHz' : scale === 1e6 ? 'MHz' : 'kHz';
-    const format = (hz) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 6 }).format(hz / scale);
+    const format = (hz) => new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }).format(hz / scale);
     return `${format(band.low)}–${format(band.high)} ${unit}`;
 }
-export function matchingBands(group, query = '') {
-    const words = query.toLocaleLowerCase('de-DE').trim().split(/\s+/).filter(Boolean);
-    return bands.filter((band) => bandAvailable(band) && (group === 'all' || group === band.group) && words.every((word) =>
-        `${bandGroups[band.group]} ${band.name} ${bandRange(band)} ${band.note}`.toLocaleLowerCase('de-DE').includes(word)));
+export function bandName(band) { return `${t(band.name)}${band.segment ? tr` · Teil ${band.segment}` : ''}`; }
+export function matchingBands(group, query = '', region = '1', country = 'DE') {
+    const words = query.toLocaleLowerCase(locale).trim().split(/\s+/).filter(Boolean);
+    return bandsForPlan(bands, region, country).filter((band) => bandAvailable(band) && (group === 'all' || group === band.group) && words.every((word) =>
+        `${bandGroups[band.group]} ${t(bandGroups[band.group])} ${band.name} ${bandName(band)} ${bandRange(band)} ${band.note} ${t(band.note)}`.toLocaleLowerCase(locale).includes(word)));
 }
 export function bandSettings(band, sampleRate) {
     if (!bandAvailable(band)) return null;
     const span = (band.high - band.low) * 1.1;
-    return { hz: Math.round((band.low + band.high) / 2), mode: band.mode,
+    return { hz: band.tuneHz ?? Math.round((band.low + band.high) / 2), mode: band.mode,
         zoom: Math.max(0, Math.min(5, Math.floor(Math.log2(sampleRate / span) * 2) / 2)),
         partial: span > sampleRate };
 }

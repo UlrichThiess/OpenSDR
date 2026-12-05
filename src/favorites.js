@@ -1,3 +1,4 @@
+import { t, tr } from './i18n.js';
 export function normalizeFavorites(value) {
     if (!Array.isArray(value)) return [];
     return value.filter((row) => row && Number.isFinite(row.hz) && row.hz >= 100000 && row.hz <= 1766000000 && typeof row.name === 'string' && row.name.trim())
@@ -35,7 +36,7 @@ export function initFavorites(list, { getItems, onChange, onSelect, onEdit, labe
             const button = document.createElement('button');
             button.className = 'preset'; button.type = 'button'; button.draggable = false;
             button.textContent = label(preset);
-            button.title = 'Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen';
+            button.title = t('Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen');
             button.setAttribute('aria-haspopup', 'dialog');
             wrapper.append(button);
             return wrapper;
@@ -73,7 +74,7 @@ export function initFavorites(list, { getItems, onChange, onSelect, onEdit, labe
         const to = [...list.children].indexOf(ended.wrapper);
         const items = dropFavorite(ended.items, ended.from, to, { outside: ended.outside, cancel });
         if (cancel) render(ended.from);
-        else commit(items, ended.outside ? ended.from : to, ended.outside ? `${ended.items[ended.from].name} entfernt.` : 'Reihenfolge gespeichert.');
+        else commit(items, ended.outside ? ended.from : to, ended.outside ? tr`${ended.items[ended.from].name} entfernt.` : t('Reihenfolge gespeichert.'));
     };
     list.addEventListener('pointerdown', (event) => {
         const button = event.target.closest('.preset');
@@ -130,11 +131,11 @@ export function initFavorites(list, { getItems, onChange, onSelect, onEdit, labe
         if (event.key === 'F2') {
             event.preventDefault(); onEdit(from);
         } else if (event.key === 'Delete') {
-            event.preventDefault(); commit(dropFavorite(items, from, 0, { outside: true }), from, `${items[from].name} entfernt.`);
+            event.preventDefault(); commit(dropFavorite(items, from, 0, { outside: true }), from, tr`${items[from].name} entfernt.`);
         } else if (event.altKey && ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(event.key)) {
             event.preventDefault();
             const to = Math.max(0, Math.min(items.length - 1, from + (['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1)));
-            commit(dropFavorite(items, from, to), to, 'Reihenfolge gespeichert.');
+            commit(dropFavorite(items, from, to), to, t('Reihenfolge gespeichert.'));
         }
     });
     return render;

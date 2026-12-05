@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { makeRdsBlock } from './rds.js';
 
 // Kuenstlicher UKW-Sender auf 99,5 MHz mit 440-Hz-Ton und RDS TESTFM.
@@ -32,10 +33,10 @@ export class DemoSource {
     async close() { this.closed = true; }
 
     async readSamples(length) {
-        if (this.closed) throw new Error('Testsignal beendet');
+        if (this.closed) throw new Error(t('Testsignal beendet'));
         this.nextAt = Math.max(performance.now(), this.nextAt) + length / this.rate * 1000;
         await new Promise((resolve) => setTimeout(resolve, Math.max(0, this.nextAt - performance.now())));
-        if (this.closed) throw new Error('Testsignal beendet');
+        if (this.closed) throw new Error(t('Testsignal beendet'));
         const I = new Float32Array(length);
         const Q = new Float32Array(length);
         const offset = 99500000 - this.frequency;

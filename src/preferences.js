@@ -1,3 +1,4 @@
+import { normalizeBandPlan } from './band-plans.js';
 export const preferencesKey = 'websdr-preferences-v1';
 export const bandwidthOptions = {
     WBFM: [150000], NBFM: [3000, 6000, 10000, 15000, 25000],
@@ -8,10 +9,11 @@ export const bandwidthOptions = {
 export const controlDefaults = {
     source: 'usb', agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
-    averaging: '1.2', zoom: 0, contrast: 100,
+    averaging: '1.2', 'waterfall-speed': 'normal', zoom: 0, contrast: 100,
+    'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
     'station-search': '', 'station-band': 'all', 'station-now': true,
     'station-date': '', 'station-time': '',
-    'band-group': 'all', 'band-search': ''
+    'band-group': 'all', 'band-search': '', 'itu-region': '1', 'band-country': 'DE'
 };
 const object = (value) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 const range = (value, min, max, fallback) => Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
@@ -22,14 +24,17 @@ export function normalizePreferences(value, now = new Date()) {
     const config = object(value), input = object(config.controls), details = object(config.details), scope = object(config.scope);
     const mode = choice(config.mode, Object.keys(bandwidthOptions), 'WBFM');
     const controls = { ...controlDefaults };
-    for (const id of ['agc', 'stereo', 'station-now']) controls[id] = bool(input[id], controls[id]);
-    for (const [id, min, max] of [['gain', 0, 49], ['ppm', -200, 200], ['volume', 0, 100], ['contrast', 50, 200]]) controls[id] = range(input[id], min, max, controls[id]);
-    for (const [id, values] of [['source', ['usb', 'demo']], ['sample-rate', ['1024000', '2048000', '2400000']], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.3', '1.2', '2.5']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
+    for (const id of ['agc', 'stereo', 'station-now', 'bias-tee']) controls[id] = bool(input[id], controls[id]);
+    for (const [id, min, max] of [['gain', 0, 49], ['ppm', -200, 200], ['volume', 0, 100], ['contrast', 50, 200], ['cw-tone', 300, 1200]]) controls[id] = range(input[id], min, max, controls[id]);
+    controls.squelch = Number.isFinite(input.squelch) ? Math.max(0, Math.min(6, Math.round(input.squelch * 10) / 10)) : 0;
+    for (const [id, values] of [['source', ['usb', 'demo']], ['sample-rate', ['1024000', '2048000', '2400000']], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
     controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(5, Math.round(input.zoom * 2) / 2)) : controls.zoom;
     controls.bandwidth = choice(input.bandwidth, bandwidthOptions[mode], null);
     controls['station-search'] = typeof input['station-search'] === 'string' ? input['station-search'].slice(0, 500) : '';
     controls['band-search'] = typeof input['band-search'] === 'string' ? input['band-search'].slice(0, 100) : '';
     controls['band-group'] = choice(input['band-group'], ['all', 'ham', 'sw', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility'], 'all');
+    const plan = normalizeBandPlan(input['itu-region'], input['band-country']);
+    controls['itu-region'] = plan.region; controls['band-country'] = plan.country;
     const followNow = bool(config.followNow, true);
     const iso = now.toISOString();
     const date = input['station-date'];
