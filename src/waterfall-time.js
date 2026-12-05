@@ -23,14 +23,15 @@ export function paintWaterfallTimeline(canvas, timeline, ratio = 1) {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.font = `${9 * ratio}px ui-monospace, monospace`;
-    ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom'; ctx.textAlign = 'left';
     for (const marker of timeline.markers) {
         const y = Math.round(marker.y);
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, y, canvas.width, ratio);
-        const label = `${new Date(marker.utc).toISOString().slice(11, 19)} UTC`;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, y, canvas.width, .5 * ratio);
+        if (y < 12 * ratio) continue;
+        const label = new Date(marker.utc).toISOString().slice(11, 19);
         const width = ctx.measureText(label).width + 6 * ratio;
-        ctx.fillStyle = '#07121bd9'; ctx.fillRect(0, y, width, 13 * ratio);
-        ctx.fillStyle = '#ffffff'; ctx.fillText(label, 3 * ratio, y + 2 * ratio);
+        ctx.fillStyle = '#07121bd9'; ctx.fillRect(0, y - 12 * ratio, width, 11 * ratio);
+        ctx.fillStyle = '#ffffff'; ctx.fillText(label, 3 * ratio, y - 2 * ratio);
     }
     // Letzte sichtbare Zeitmarke auch fuer assistive Technik und UI-Pruefung.
     canvas.dataset.utc = timeline.markers[0] ? new Date(timeline.markers[0].utc).toISOString() : '';

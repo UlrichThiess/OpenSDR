@@ -2,6 +2,7 @@ import { t, tr, locale } from './i18n.js';
 import { waterfallPalette, waterfallGradient, WaterfallClock } from './scope.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { wireVerticalScale, contrastFromDrag, levelOffsetFromDrag } from './gestures.js';
+import { initAudioSplit } from './audio-layout.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 function canvasContext(canvas, preserve = false, timeline = null) {
@@ -22,6 +23,7 @@ function canvasContext(canvas, preserve = false, timeline = null) {
 }
 
 export function initAudioView(analysis, mode, onChange) {
+    initAudioSplit(onChange);
     const button = document.getElementById('audio-meter');
     const meter = document.getElementById('audio-meter-canvas');
     const spectrum = document.getElementById('audio-spectrum');

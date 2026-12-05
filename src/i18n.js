@@ -11,6 +11,9 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    'Höhenverhältnis Spektrum und Wasserfall': 'Spectrum and waterfall height ratio',
+    'Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 50:50': 'Drag to resize · ↑/↓: adjust · Double-click: 50:50',
+    '{0} % Spektrum · {1} % Wasserfall': '{0} % spectrum · {1} % waterfall',
     'Spitzenwerte': 'Peak hold', 'Audio-Pegelversatz in dB': 'Audio level offset in dB',
     'Audiowasserfall': 'Audio waterfall', 'Audiowasserfallkontrast am Farbband': 'Audio waterfall contrast on the colour scale',
     'Name': 'Name', 'Band': 'Band', 'Region 1/3': 'Region 1/3',

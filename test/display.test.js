@@ -4,6 +4,7 @@ import { WaterfallTimeline } from '../src/waterfall-time.js';
 import { ScopeLevels } from '../src/scope.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
+import { audioSplitRows } from '../src/audio-layout.js';
 
 test('UTC-Linien treffen Fuenfsekundengrenzen auch bei unregelmaessigen Bildraten', () => {
     const time = new WaterfallTimeline(), start = Date.parse('2026-12-05T23:59:54.970Z');
@@ -41,10 +42,22 @@ test('Spitzenwerte halten ungeklaettete Maxima je Frequenz und werden bei Reset 
 });
 
 test('Audio-Skalen und Spitzenwertschalter bleiben in Sicherungen und Teilimporten erhalten', () => {
-    const preferences = normalizePreferences({ controls: { 'audio-level-offset': -18, 'audio-contrast': 135, 'peak-hold': true } });
+    const preferences = normalizePreferences({ controls: { 'audio-level-offset': -18, 'audio-contrast': 135, 'peak-hold': true, 'audio-split': 70 } });
     const backup = createBackup({ preferences, layout: null, favorites: [] });
     const partial = parseBackup('{"preferences":{"controls":{"volume":20}}}', backup);
-    for (const id of ['audio-level-offset', 'audio-contrast', 'peak-hold']) assert.equal(partial.preferences.controls[id], preferences.controls[id]);
-    const bounded = normalizePreferences({ controls: { 'audio-level-offset': -900, 'audio-contrast': 999, 'peak-hold': 'true' } });
+    for (const id of ['audio-level-offset', 'audio-contrast', 'peak-hold', 'audio-split']) assert.equal(partial.preferences.controls[id], preferences.controls[id]);
+    const bounded = normalizePreferences({ controls: { 'audio-level-offset': -900, 'audio-contrast': 999, 'peak-hold': 'true', 'audio-split': 999 } });
     assert.equal(bounded.controls['audio-level-offset'], -120); assert.equal(bounded.controls['audio-contrast'], 200); assert.equal(bounded.controls['peak-hold'], false);
+    assert.equal(bounded.controls['audio-split'], 90);
+});
+
+test('Audioaufteilung behaelt das Verhaeltnis bei; kleine Fenster schuetzen die Mindesthoehen', () => {
+    assert.deepEqual(audioSplitRows(809, 35), { available: 800, spectrum: 280, waterfall: 520 });
+    assert.deepEqual(audioSplitRows(1609, 35), { available: 1600, spectrum: 560, waterfall: 1040 });
+    for (const preference of [10, 50, 90]) {
+        const small = audioSplitRows(227, preference);
+        assert.equal(small.spectrum, 104); assert.equal(small.waterfall, 114);
+    }
+    assert.deepEqual(audioSplitRows(0, 70), { available: 0, spectrum: 0, waterfall: 0 });
+    assert.equal(audioSplitRows(809, NaN).spectrum, 400);
 });

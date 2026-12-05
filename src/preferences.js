@@ -10,7 +10,7 @@ export const controlDefaults = {
     source: 'usb', agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
     averaging: '1.2', 'waterfall-speed': 'normal', 'audio-meter-mode': 'needle', zoom: 0, contrast: 100,
-    'peak-hold': false, 'audio-level-offset': 0, 'audio-contrast': 100,
+    'peak-hold': false, 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50,
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
     'station-search': '', 'station-band': 'all', 'station-now': true,
     'station-date': '', 'station-time': '',
@@ -28,6 +28,7 @@ export function normalizePreferences(value, now = new Date()) {
     for (const id of ['agc', 'stereo', 'station-now', 'bias-tee', 'peak-hold']) controls[id] = bool(input[id], controls[id]);
     controls['audio-level-offset'] = range(input['audio-level-offset'], -120, 120, 0);
     controls['audio-contrast'] = range(input['audio-contrast'], 50, 200, 100);
+    controls['audio-split'] = range(input['audio-split'], 10, 90, 50);
     for (const [id, min, max] of [['gain', 0, 49], ['ppm', -200, 200], ['volume', 0, 100], ['contrast', 50, 200], ['cw-tone', 300, 1200]]) controls[id] = range(input[id], min, max, controls[id]);
     controls.squelch = Number.isFinite(input.squelch) ? Math.max(0, Math.min(6, Math.round(input.squelch * 10) / 10)) : 0;
     controls['audio-meter-mode'] = choice(input['audio-meter-mode'], ['needle', 'bar'], 'needle');

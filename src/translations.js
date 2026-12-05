@@ -1,5 +1,8 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ['Höhenverhältnis Spektrum und Wasserfall', 'Répartition des hauteurs du spectre et de la cascade', 'Rapporto delle altezze di spettro e waterfall'],
+    ['Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 50:50', 'Glisser pour répartir · ↑/↓ : ajuster · Double-clic : 50:50', 'Trascina per ridimensionare · ↑/↓: regola · Doppio clic: 50:50'],
+    ['{0} % Spektrum · {1} % Wasserfall', '{0} % spectre · {1} % cascade', '{0} % spettro · {1} % waterfall'],
     ['Spitzenwerte', 'Crêtes', 'Picchi'], ['Audio-Pegelversatz in dB', 'Décalage du niveau audio en dB', 'Offset del livello audio in dB'],
     ['Audiowasserfall', 'Cascade audio', 'Waterfall audio'], ['Audiowasserfallkontrast am Farbband', 'Contraste de la cascade audio sur l’échelle de couleurs', 'Contrasto del waterfall audio sulla scala di colori'],
     ["Name", "Nom", "Nome"], ["Band", "Bande", "Banda"], ["Region 1/3", "Région 1/3", "Regione 1/3"],

@@ -87,17 +87,25 @@
         </button>
         <input id="audio-meter-mode" type="hidden" value="needle" />
         <input id="audio-level-offset" type="hidden" value="0" /><input id="audio-contrast" type="hidden" value="100" />
+        <input id="audio-split" type="hidden" value="50" />
+        <div id="audio-plots" class="audio-plots">
+          <div class="audio-section" id="audio-spectrum-section">
         <div class="audio-spectrum-heading"><span>Spektrum</span><span>Hz · dBFS</span></div>
         <div class="audio-chart">
           <canvas id="audio-spectrum" role="img" aria-label="Audiospektrum"></canvas>
           <div id="audio-signal-axis" class="y-axis" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Audio-Pegelversatz in dB" aria-valuemin="-120" aria-valuemax="120" aria-valuenow="0" title="Pegel verschieben: nach oben/unten ziehen · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span></div>
           <canvas class="audio-ticks" aria-hidden="true"></canvas>
         </div>
-        <div class="audio-spectrum-heading"><span>Wasserfall</span><span>Hz · UTC</span></div>
+          </div>
+          <div id="audio-splitter" class="audio-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-spectrum-section audio-waterfall-section" aria-label="Höhenverhältnis Spektrum und Wasserfall" aria-valuemin="10" aria-valuemax="90" aria-valuenow="50" title="Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 50:50"></div>
+          <div class="audio-section" id="audio-waterfall-section">
+        <div class="audio-spectrum-heading"><span>Wasserfall</span><span>Hz</span></div>
         <div class="audio-chart audio-waterfall-chart">
           <canvas id="audio-waterfall" role="img" aria-label="Audiowasserfall"></canvas><canvas id="audio-waterfall-time" class="waterfall-time" aria-hidden="true"></canvas>
           <div id="audio-waterfall-gradient" role="slider" tabindex="0" aria-label="Audiowasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" title="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div>
           <canvas class="audio-ticks" aria-hidden="true"></canvas><output id="audio-contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
+        </div>
+          </div>
         </div>
       </section>
 
