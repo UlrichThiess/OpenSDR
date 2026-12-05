@@ -2,7 +2,7 @@ import { readLocal, writeLocal } from './preferences.js';
 
 const key = 'websdr-layout-v3';
 const zoneNames = { top: 'Oben · volle Breite', left: 'Links · Spalte 1', main: 'Mitte · Spalten 2–4', side: 'Rechts · Spalte 5', bottom: 'Unten · volle Breite' };
-const initial = { top: [], left: ['settings', 'mode', 'bands', 'receiver', 'presets'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null };
+const initial = { top: [], left: ['settings', 'presets', 'mode', 'bands', 'receiver'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true } };
 const definitions = { settings: ['.settings-card', 'Abstimmung'], mode: ['.mode-card', 'Betriebsart'], receiver: ['.controls-card', 'Empfänger'], presets: ['.presets-card', 'Favoriten'], bands: ['.bands-card', 'Bandwahl'], spectrum: ['.spectrum-card', 'Spektrum'], waterfall: ['.waterfall-card', 'Wasserfall'], rds: ['.rds-card', 'RDS'], stations: ['.stations-card', 'Senderliste'] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets']);
 export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 300, waterfall: 240, rds: 120, stations: 180 })[id] ?? 100;
@@ -39,8 +39,12 @@ export function insertionIndex(rectangles, y) {
 }
 
 // Randziele funktionieren auch, wenn die betreffende Spalte ausgeblendet ist.
-export function dockTarget(x, y, bounds, rectangles, viewportHeight, stacked = false) {
+const pointerMoved = (previous, x, y) => !previous || Math.hypot(x - previous.x, y - previous.y) >= 4;
+
+export function dockTarget(x, y, bounds, rectangles, viewportHeight, stacked = false, previous = null) {
     if (x < bounds.left || x > bounds.right || y < Math.max(0, bounds.top) || y > viewportHeight) return null;
+    // Eine umsortierte Vorschau darf unter einem ruhenden Zeiger nicht das Ziel wechseln.
+    if (previous?.target && Object.hasOwn(rectangles, previous.target) && !pointerMoved(previous, x, y)) return previous.target;
     if (y <= Math.max(0, bounds.top) + 28) return 'top';
     if (y >= Math.min(bounds.bottom, viewportHeight) - 28) return 'bottom';
     if (!stacked) {
@@ -205,22 +209,25 @@ export function initLayout() {
         panel.style.width = `${rect.width}px`; panel.style.height = `${Math.min(rect.height, 360)}px`;
         // Das gezogene Fenster bleibt sichtbar, wenn seine Quellspalte zuklappt.
         layout.append(panel);
-        drag.grip.setPointerCapture(drag.pointerId);
         layout.classList.add('dragging');
         announcement.textContent = `${name} wird verschoben. Escape bricht ab.`;
         updateZones();
     }
 
-    function preview() {
+    function preview(scrolled = false) {
         if (!drag?.active) return;
         const { panel, placeholder, x, y } = drag;
         panel.style.transform = `translate(${x - drag.offsetX}px, ${y - drag.offsetY}px)`;
         const rectangles = Object.fromEntries(Object.entries(zones).map(([name, zone]) => [name, zone.getBoundingClientRect()]));
-        const target = dockTarget(x, y, layout.getBoundingClientRect(), rectangles, window.innerHeight, window.innerWidth <= 1000);
+        const target = scrolled ? drag.target?.dataset.zone : dockTarget(x, y, layout.getBoundingClientRect(), rectangles, window.innerHeight, window.innerWidth <= 1000, drag.preview);
         const zone = zones[target];
         Object.values(zones).forEach((candidate) => candidate.classList.toggle('drop-target', candidate === zone));
         drag.valid = !!zone && layout.contains(zone);
         drag.target = zone;
+        placeholder.style.visibility = drag.valid ? '' : 'hidden';
+        const stable = drag.preview?.target === target && !pointerMoved(drag.preview, x, y);
+        if (stable && !scrolled) return;
+        drag.preview = { x, y, target };
         if (!drag.valid) return;
         const rect = placeholder.getBoundingClientRect();
         const zoneRect = zone.getBoundingClientRect();
@@ -239,17 +246,23 @@ export function initLayout() {
 
     function tick() {
         if (!drag?.active) { animationFrame = null; return; }
-        preview();
+        let scrolled = false;
         const zone = drag.target;
         if (zone) {
             const rect = zone.getBoundingClientRect();
+            const before = zone.scrollTop;
             if (drag.y < rect.top + 32) zone.scrollTop -= 8;
             if (drag.y > rect.bottom - 32) zone.scrollTop += 8;
+            scrolled = before !== zone.scrollTop;
         }
         if (window.innerWidth <= 1000) {
+            const before = window.scrollY;
             if (drag.y > window.innerHeight - 40) window.scrollBy(0, 8);
             if (drag.y < 40) window.scrollBy(0, -8);
+            scrolled ||= before !== window.scrollY;
         }
+        // Nur echtes Scrollen veraendert die Einfuegeposition ohne Mausbewegung.
+        if (scrolled && drag.valid) preview(true);
         animationFrame = requestAnimationFrame(tick);
     }
 
@@ -259,9 +272,9 @@ export function initLayout() {
         animationFrame = null;
         const current = drag;
         if (current.active) {
-            if (!cancel) preview();
-            const accepted = !cancel && current.valid;
             const { panel, placeholder } = current;
+            // Genau den sichtbaren Rahmen uebernehmen, keine neue Zielsuche beim Ablegen.
+            const accepted = !cancel && current.valid && placeholder.parentElement === current.target;
             animateReflow(() => {
                 if (accepted) placeholder.replaceWith(panel);
                 else { current.origin.insertBefore(panel, current.next); placeholder.remove(); }
@@ -273,7 +286,8 @@ export function initLayout() {
         }
         drag = null; layout.classList.remove('dragging');
         Object.values(zones).forEach((zone) => zone.classList.remove('drop-target'));
-        if (current.grip.hasPointerCapture(current.pointerId)) current.grip.releasePointerCapture(current.pointerId);
+        if (layout.hasPointerCapture(current.pointerId)) layout.releasePointerCapture(current.pointerId);
+        if (current.active) current.grip.focus({ preventScroll: true });
         save();
     }
 
@@ -308,20 +322,11 @@ export function initLayout() {
         });
         grip.addEventListener('pointerdown', (event) => {
             if (event.button !== 0 || drag) return;
+            event.preventDefault(); grip.focus({ preventScroll: true });
             drag = { panel, grip, name, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, active: false, valid: false };
-            grip.setPointerCapture(event.pointerId);
+            // Der Empfaenger der Zeigerereignisse wird beim Umhaengen nicht entfernt.
+            layout.setPointerCapture(event.pointerId);
         });
-        grip.addEventListener('pointermove', (event) => {
-            if (!drag || drag.panel !== panel) return;
-            drag.x = event.clientX; drag.y = event.clientY;
-            if (!drag.active && Math.hypot(drag.x - drag.startX, drag.y - drag.startY) >= 5) { beginDrag(); animationFrame = requestAnimationFrame(tick); }
-            if (drag.active) preview();
-        });
-        grip.addEventListener('pointerup', (event) => {
-            if (drag) { drag.x = event.clientX; drag.y = event.clientY; finishDrag(); }
-        });
-        grip.addEventListener('pointercancel', () => finishDrag(true));
-        grip.addEventListener('lostpointercapture', () => finishDrag(true));
         const body = document.createElement('div'); body.className = 'panel-content'; body.id = `panel-content-${id}`; body.append(content);
         panel.append(bar, body); panels[id] = panel;
         if (fixedPanels.has(id)) continue;
@@ -344,6 +349,22 @@ export function initLayout() {
         });
         panel.append(resize);
     }
+    layout.addEventListener('pointermove', (event) => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        drag.x = event.clientX; drag.y = event.clientY;
+        if (!drag.active && Math.hypot(drag.x - drag.startX, drag.y - drag.startY) >= 5) { beginDrag(); animationFrame = requestAnimationFrame(tick); }
+        if (drag.active) preview();
+    });
+    layout.addEventListener('pointerup', (event) => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        drag.x = event.clientX; drag.y = event.clientY;
+        if (drag.active) preview();
+        finishDrag();
+    });
+    layout.addEventListener('pointercancel', (event) => { if (drag?.pointerId === event.pointerId) finishDrag(true); });
+    layout.addEventListener('lostpointercapture', (event) => {
+        if (event.target === layout && drag?.pointerId === event.pointerId && !layout.hasPointerCapture(event.pointerId)) finishDrag(true);
+    });
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && drag) { event.preventDefault(); finishDrag(true); } });
     window.addEventListener('blur', () => finishDrag(true));
     main.querySelector('.workspace').remove();

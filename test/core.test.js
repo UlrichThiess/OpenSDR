@@ -91,9 +91,9 @@ test('Spaltenbreiten sind unabhaengig und lassen Platz fuer die Mitte', () => {
 
 test('Layout migriert alte Bereiche auf neun Fenster ohne Verlust oder Duplikate', () => {
     const standard = normalizeLayout(null);
-    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, collapsed: {}, top: [], left: ['settings', 'mode', 'bands', 'receiver', 'presets'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
+    assert.deepEqual(standard, { width: null, leftWidth: null, heights: {}, collapsed: { bands: true, receiver: true }, top: [], left: ['settings', 'presets', 'mode', 'bands', 'receiver'], main: ['spectrum', 'waterfall', 'rds'], side: ['stations'], bottom: [] });
     const repaired = normalizeLayout({ left: ['rds', 'rds', '__proto__'], main: ['stations'], side: 'invalid', bottom: ['waterfall'], width: 900 });
-    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, collapsed: {}, top: [], left: ['rds', 'settings', 'mode', 'bands', 'receiver', 'presets'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
+    assert.deepEqual(repaired, { width: 620, leftWidth: null, heights: {}, collapsed: {}, top: [], left: ['rds', 'settings', 'presets', 'mode', 'bands', 'receiver'], main: ['stations', 'spectrum'], side: [], bottom: ['waterfall'] });
     assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 9);
     const withTop = normalizeLayout({ ...standard, top: ['spectrum'], main: ['waterfall', 'rds'] });
     assert.deepEqual(normalizeLayout(JSON.parse(JSON.stringify(withTop))), withTop);
@@ -186,6 +186,24 @@ test('Drag-Vorschau findet freie Position vor, zwischen und hinter Fenstern', ()
     assert.equal(insertionIndex(rectangles, 350), 1);
     assert.equal(insertionIndex(rectangles, 410), 2);
     assert.equal(insertionIndex([], 500), 0);
+});
+
+test('Andockziel bleibt bei Layoutverschiebung und kleinem Zittern stabil bis der Zeiger weiterzieht', () => {
+    const bounds = { left: 12, right: 1268, top: 100, bottom: 800 };
+    const rectangles = {
+        main: { ...bounds, bottom: 492, width: 1256, height: 392 },
+        bottom: { ...bounds, top: 500, width: 1256, height: 300 }
+    };
+    const preview = { x: 640, y: 550, target: 'main' };
+    assert.equal(dockTarget(640, 550, bounds, rectangles, 840), 'bottom');
+    for (const stacked of [false, true]) {
+        assert.equal(dockTarget(640, 550, bounds, rectangles, 840, stacked, preview), 'main');
+        assert.equal(dockTarget(642, 552, bounds, rectangles, 840, stacked, preview), 'main');
+        assert.equal(dockTarget(645, 550, bounds, rectangles, 840, stacked, preview), 'bottom');
+        assert.equal(dockTarget(640, 80, bounds, rectangles, 840, stacked, preview), null);
+    }
+    // Ausserhalb des Arbeitsbereichs darf selbst bei minimaler Bewegung kein Rahmen bleiben.
+    assert.equal(dockTarget(11, 550, bounds, rectangles, 840, false, { x: 13, y: 550, target: 'main' }), null);
 });
 
 test('Unsichtbare Randziele unterscheiden Seitenspalten, Mittelbreite und volle Breite', () => {
