@@ -1,0 +1,20 @@
+# Änderungen
+
+## 2.1.0 — 6. Dezember 2026
+
+Erstes nummeriertes OpenSDR-Release: ein fester Stand der bisherigen Entwicklung mit DAB/DAB+.
+
+- OpenSDR mit Projektadresse https://opensdr.io und Oberfläche in Deutsch, Englisch, Französisch und Italienisch entsprechend der Browsereinstellung.
+- Lokaler RTL-SDR-Empfang mit WFM, NFM, AM, USB, LSB und CW; experimentelle Decoder für RDS und DAB/DAB+ (MP2, AAC/HE-AAC).
+- DAB-Kanalsuche mit 500-ms-Zeitbudget pro Kanal, Programmauswahl, Ensembleinformationen und DAB-Favoriten.
+- Spektrum, Wasserfall, Audiometer und Audiospektrum; frei anordnungsfähige Fenster, Frequenzziffern und direkte Frequenzeingabe.
+- Bandpläne, lokale Senderdaten mit UTC-Zeitfilter, Favoriten und Sicherung/Wiederherstellung der Einstellungen. Alte WebSDR-Sicherungen bleiben lesbar.
+- Versionsanzeige neben dem Logo; automatische Prüfung beim Start und manuelle Wiederholung. Nur veröffentlichte reguläre GitHub-Releases zählen als Updates.
+- Startfertige Browserdateien, Quellcode und Lizenztexte im Release-Quellarchiv. Kein npm für die Nutzung erforderlich.
+
+### Bekannte Grenzen
+
+- DAB/DAB+ und RDS sind experimentell; Hardware, Signalqualität und Browser beeinflussen den Empfang. Die automatisierten Tests ersetzen keinen vollständigen Test mit realen Empfängern.
+- USB-Empfang benötigt WebUSB (Chrome/Edge), einen kompatiblen RTL-SDR und eine vom Browser zugelassene lokale oder HTTPS-Adresse.
+- Kein SDRplay/RSPduo, kein entfernter WebSDR-Empfänger und noch keine native Rust-Anwendung. CW ist Audioempfang, kein Morse-Textdecoder; RTTY-Textdekodierung ist nicht enthalten.
+- Die Versionsprüfung benötigt Internetzugang. Ihr Ausfall unterbricht den Empfang nicht.

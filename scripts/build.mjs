@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const at = (path) => resolve(root, path);
 const read = (path) => readFile(at(path), 'utf8');
+const { version } = JSON.parse(await read('package.json'));
 await rm(at('dist'), { recursive: true, force: true });
 const common = { configFile: false, root, publicDir: false, esbuild: { legalComments: 'inline' } };
 await build({ ...common, build: {
@@ -24,7 +25,7 @@ const data = { eibi: await read('public/eibi.csv'), fm: await read('public/fm-de
 await writeFile(at('dist/assets/stations.js'), `// EiBi / OnAir-channels. Bedingungen siehe THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRStations = ${JSON.stringify(data).replaceAll('<', '\\u003c')};\n`);
 await cp(at('src/logo.png'), at('dist/assets/logo.png'));
 await cp(at('src/style.css'), at('dist/assets/style.css'));
-await cp(at('src/index.html'), at('dist/index.html'));
+await writeFile(at('dist/index.html'), (await read('src/index.html')).replaceAll('__OPENSDR_VERSION__', version));
 const licenses = licensePage(await read('THIRD_PARTY_NOTICES.md'), await Promise.all([
     ['OpenSDR: Verteilung und Quellen', 'LICENSE'], ['GNU GPL Version 3', 'LICENSE-GPL-3.0.txt'],
     ['OpenSDR: MIT-Bestandteile', 'LICENSE-MIT.txt'], ['Apache License 2.0', 'LICENSE-APACHE-2.0.txt'],
@@ -43,7 +44,7 @@ await cp(at('src/dab-worker.js'), at('dist/vendor/dab/worker-adapter.js'));
 // Corresponding Source auch im weitergebbaren dist-Paket beilegen.
 for (const dir of ['src', 'scripts', 'test', 'third_party', 'public']) await cp(at(dir), at(`dist/source/${dir}`), { recursive: true });
 for (const file of ['package.json', 'package-lock.json', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt']) await cp(at(file), at(`dist/source/${file}`));
-for (const file of ['README.md', 'LICENSE', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt', 'DAB.md', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) { await cp(at(file), at(`dist/${file}`)); await cp(at(file), at(`dist/source/${file}`)); }
+for (const file of ['README.md', 'CHANGELOG.md', 'RELEASING.md', 'LICENSE', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt', 'DAB.md', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) { await cp(at(file), at(`dist/${file}`)); await cp(at(file), at(`dist/source/${file}`)); }
 // Die startfertige Anwendung liegt nach dem Build direkt im Projektverzeichnis.
 for (const dir of ['assets', 'vendor']) { await rm(at(dir), { recursive: true, force: true }); await cp(at(`dist/${dir}`), at(dir), { recursive: true }); }
 await cp(at('dist/index.html'), at('index.html'));

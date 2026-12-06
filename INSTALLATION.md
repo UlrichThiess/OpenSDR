@@ -2,6 +2,20 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io). Repository: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
+## Feste Version 2.1.0 installieren
+
+1. [Release 2.1.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.0) öffnen und unter **Assets → Source code (zip)** herunterladen.
+2. ZIP vollständig entpacken. `index.html`, `assets/` und `vendor/` zusammen behalten; kein npm und kein Build nötig.
+3. `index.html` in Chrome/Edge öffnen oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 scripts/serve.py`, danach `http://127.0.0.1:4173/` öffnen.
+
+Alternativ einen eigenen Checkout der festen Version anlegen:
+
+```sh
+git clone --branch v2.1.0 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.1.0
+```
+
+Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Der Link **Version … verfügbar** führt zum neueren GitHub-Release; es erfolgt keine automatische Installation. Vor dem Austausch einer bestehenden Installation unter **Einstellungen → Sichern…** sichern, den Empfang stoppen und nach dem Austausch die Seite neu laden. Bei gleicher Browseradresse bleiben die gespeicherten Einstellungen erhalten. Der Branch `main` ist der Entwicklungsstand und kann vom letzten Release abweichen.
+
 ## Vorhandene WebSDR-Installation aktualisieren
 
 Im bisherigen Projektordner einmal die Git-Adresse aktualisieren und anschließend den aktuellen Stand laden:

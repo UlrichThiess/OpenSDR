@@ -11,6 +11,16 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Version prüfen": "Check for updates",
+    "Nach veröffentlichten Versionen suchen": "Check published releases",
+    "Version prüfen: {0}": "Check for updates: {0}",
+    "Prüfe …": "Checking …",
+    "Aktuell": "Up to date",
+    "Erneut prüfen": "Check again",
+    "Neuer als Release": "Ahead of release",
+    "Noch kein Release": "No release yet",
+    "Prüfung nicht möglich": "Check unavailable",
+    "Version {0} verfügbar": "Version {0} available",
     "Suchen": "Search",
     "Frequenz": "Frequency",
     "Programm-ID": "Service ID",

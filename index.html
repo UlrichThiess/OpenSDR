@@ -13,7 +13,14 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
+      <div class="brand-group">
+        <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
+        <div class="version-info" aria-live="polite">
+          <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.0" target="_blank" rel="noopener noreferrer">v2.1.0</a>
+          <button id="version-check" type="button" title="Nach veröffentlichten Versionen suchen">Version prüfen</button>
+          <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
+        </div>
+      </div>
       <div class="topbar-right"><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
         <div id="settings-menu" class="settings-menu" role="menu" aria-labelledby="settings-button" hidden>

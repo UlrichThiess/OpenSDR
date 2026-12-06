@@ -1,5 +1,15 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Version prüfen", "Vérifier les mises à jour", "Controlla aggiornamenti"],
+    ["Nach veröffentlichten Versionen suchen", "Rechercher les versions publiées", "Cerca versioni pubblicate"],
+    ["Version prüfen: {0}", "Vérifier les mises à jour : {0}", "Controlla aggiornamenti: {0}"],
+    ["Prüfe …", "Vérification…", "Controllo…"],
+    ["Aktuell", "À jour", "Aggiornato"],
+    ["Erneut prüfen", "Vérifier à nouveau", "Controlla di nuovo"],
+    ["Neuer als Release", "Plus récente que la version publiée", "Più recente della versione pubblicata"],
+    ["Noch kein Release", "Aucune version publiée", "Nessuna versione pubblicata"],
+    ["Prüfung nicht möglich", "Vérification impossible", "Controllo non disponibile"],
+    ["Version {0} verfügbar", "Version {0} disponible", "Versione {0} disponibile"],
     ["Suchen", "Rechercher", "Cerca"],
     ["Frequenz", "Fréquence", "Frequenza"],
     ["Programm-ID", "Identifiant du programme", "ID programma"],

@@ -2,9 +2,17 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
+**Release 2.1.0 · DAB/DAB+** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.0) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält bereits die startfertige Anwendung. Der Branch `main` kann spätere, noch unveröffentlichte Änderungen enthalten; für einen reproduzierbaren Stand das Release verwenden.
+
 OpenSDR hieß bisher WebSDR. Der neue Name gilt für die Anwendung und dieses Repository. Aktuell empfängt OpenSDR mit einem eigenen RTL-SDR-Stick am Rechner; die Anbindung entfernter WebSDR-Empfänger, SDRplay RSPduo und eine native Rust-Anwendung sind für später vorgesehen.
 
-RTL-SDR-Empfänger mit deutscher, englischer, französischer und italienischer Oberfläche im Browser: Spektrum, Wasserfall, WFM/NFM/AM/USB/LSB/CW, öffentliche Senderlisten mit UTC-Zeitfilter und experimentelles RDS. Die Oberfläche ist eine eigene Implementierung; sie enthält keine Dateien von Richy Schley oder ICOM.
+RTL-SDR-Empfänger mit deutscher, englischer, französischer und italienischer Oberfläche im Browser: Spektrum, Wasserfall, WFM/NFM/AM/USB/LSB/CW, experimentelles DAB/DAB+, öffentliche Senderlisten mit UTC-Zeitfilter und experimentelles RDS. Die Oberfläche ist eine eigene Implementierung; sie enthält keine Dateien von Richy Schley oder ICOM.
+
+## Version und Updates
+
+Neben **OpenSDR** in der Kopfzeile steht die installierte Version. Beim Öffnen und per Klick auf den Prüfstatus wird das neueste reguläre GitHub-Release abgefragt. Ist es neuer, erscheint **Version … verfügbar** als Download-Link. Offline, bei einer gesperrten Verbindung oder einem GitHub-API-Limit steht dort **Prüfung nicht möglich**; der Radioempfang bleibt nutzbar. Es werden keine Updates automatisch installiert und keine Empfangsdaten übertragen. Die Prüfung benötigt eine Verbindung zu `api.github.com`.
+
+Neue Versionsnummern und Releases gibt es **ausschließlich auf ausdrückliche Anweisung von Ulrich**. Version 2 steht für den Stand mit DAB, 2.1 für die aktuelle Weiterentwicklung und die dritte Stelle für Korrektur-Releases. 3.0 ist für die nächste zusätzlich implementierte Betriebsart vorgesehen. Ein Commit oder Build erzeugt kein Release. [Release-Verfahren](RELEASING.md).
 
 ## Starten
 

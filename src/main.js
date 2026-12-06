@@ -18,6 +18,7 @@ import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites } from './favorites.js';
 import { initLayout } from './layout.js';
 import { initSettingsMenu, storeBackup } from './settings-backup.js';
+import { initVersionCheck } from './version-view.js';
 import { WheelZoom, contrastFromDrag } from './gestures.js';
 import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
 import { ScopeLevels, WaterfallClock, waterfallShift, waterfallPalette, waterfallGradient, frequencyTicks, scopeBinIndex } from './scope.js';
@@ -965,6 +966,7 @@ function loop(time) {
 }
 
 translateDocument();
+initVersionCheck({ version: $('app-version'), button: $('version-check'), update: $('version-update') });
 const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
 $('band-country').append(...Object.keys(countries).sort((a, b) => countryNames.of(a).localeCompare(countryNames.of(b), locale)).map((code) => new Option(countryNames.of(code), code)));
 const layout = initLayout();

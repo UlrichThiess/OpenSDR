@@ -14,6 +14,14 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .brand { text-decoration: none; color: #edf6ff; display: inline-flex; align-items: center; gap: 10px; font: 700 24px system-ui, sans-serif; letter-spacing: -1.3px; }
 .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; background: #35d8c6; color: #0b1720; border-radius: 9px; font-size: 25px; }
 .brand-accent { color: #38dbc9; }
+.brand-group { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.version-info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 11px; line-height: 1.4; }
+.version-info a { text-decoration: none; }
+.version-info a:hover { text-decoration: underline; }
+#app-version { color: #c1d3e2; font-variant-numeric: tabular-nums; }
+#version-check { border: 0; background: none; padding: 2px 0; color: #8ba2b7; text-align: left; }
+#version-check:hover { color: #edf6ff; }
+#version-update { color: #62daca; font-weight: 600; }
 .topbar-right { display: flex; align-items: center; gap: 18px; }
 .hardware-label, .clock-stack { font: 12px system-ui, monospace; color: #8ba2b7; }
 .clock-stack { display: flex; flex-direction: column; flex: 0 0 auto; gap: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
