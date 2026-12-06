@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#101724" />
-  <meta name="description" content="WebSDR – ein lokaler RTL-SDR-Empfänger im Browser mit Spektrum und Wasserfall." />
-  <title>WebSDR · RTL-Empfänger</title>
+  <meta name="description" content="OpenSDR – ein lokaler RTL-SDR-Empfänger im Browser mit Spektrum und Wasserfall." />
+  <title>OpenSDR · RTL-Empfänger</title>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
   <link rel="stylesheet" href="./assets/style.css" />
 
@@ -13,7 +13,7 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="./index.html" aria-label="WebSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>web<span class="brand-accent">sdr</span></span></a>
+      <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
       <div class="topbar-right"><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
         <div id="settings-menu" class="settings-menu" role="menu" aria-labelledby="settings-button" hidden>
@@ -28,7 +28,7 @@
     </header>
 
     <main>
-      <h1 class="sr-only">WebSDR – Radioempfänger</h1>
+      <h1 class="sr-only">OpenSDR – Radioempfänger</h1>
 
       <div class="message" id="message" hidden><span id="message-text" role="status" aria-live="polite"></span><button id="message-close" type="button" aria-label="Meldung schließen" title="Meldung schließen">×</button></div>
       <section class="tuning-card" aria-label="Abstimmung">
@@ -126,7 +126,7 @@
 
 
     </main>
-    <footer><span>WebSDR · Eigenständige Oberfläche mit <a href="https://github.com/jtarrio/webrtlsdr" target="_blank" rel="noopener">Web RTL-SDR</a> und <a href="https://github.com/jtarrio/signals" target="_blank" rel="noopener">Signals</a></span><span><a href="./licenses.html" target="_blank" rel="noopener">Lizenzen · GPLv3+</a> · <a href="https://github.com/UlrichThiess/websdr" target="_blank" rel="noopener">Quellcode</a></span></footer>
+    <footer><span>OpenSDR · Eigenständige Oberfläche mit <a href="https://github.com/jtarrio/webrtlsdr" target="_blank" rel="noopener">Web RTL-SDR</a> und <a href="https://github.com/jtarrio/signals" target="_blank" rel="noopener">Signals</a></span><span><a href="https://opensdr.io" target="_blank" rel="noopener">opensdr.io</a> · <a href="./licenses.html" target="_blank" rel="noopener">Lizenzen · GPLv3+</a> · <a href="https://github.com/UlrichThiess/opensdr" target="_blank" rel="noopener">Quellcode</a></span></footer>
   </div>
   <dialog id="favorite-dialog" class="favorite-dialog" aria-labelledby="favorite-dialog-title">
     <form method="dialog">

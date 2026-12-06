@@ -1,10 +1,23 @@
-# WebSDR installieren
+# OpenSDR installieren
+
+Projektwebsite: [opensdr.io](https://opensdr.io). Repository: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
+
+## Vorhandene WebSDR-Installation aktualisieren
+
+Im bisherigen Projektordner einmal die Git-Adresse aktualisieren und anschließend den aktuellen Stand laden:
+
+```sh
+git remote set-url origin https://github.com/UlrichThiess/opensdr.git
+git pull --ff-only
+```
+
+Der lokale Ordner darf weiterhin `websdr` heißen. Bei unveränderter Browseradresse bleiben Einstellungen, Fensterlayout und Favoriten erhalten. Neue Sicherungen heißen `opensdr-settings-…json`; vorhandene WebSDR-Sicherungen lassen sich weiterhin laden. Vor einem Wechsel der Adresse, etwa von localhost zu `https://opensdr.io`, unter **Einstellungen → Sichern…** exportieren und danach unter **Laden…** importieren: Browserspeicher wird nicht zwischen Adressen übertragen.
 
 ## Auf dem Mac starten
 
 ```sh
-git clone https://github.com/UlrichThiess/websdr.git
-cd websdr
+git clone https://github.com/UlrichThiess/opensdr.git
+cd opensdr
 open -a "Google Chrome" index.html
 ```
 

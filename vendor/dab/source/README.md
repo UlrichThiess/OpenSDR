@@ -12,7 +12,7 @@ an attribution header added. `codecs.json` contains the exact gzip/base64
 `dabdemomp2`, `dabdemospi` fixture blocks, including the original OFFgrid jingle.
 These are local test data, not recordings of broadcast music.
 
-WebSDR's integration/worker adapter is in src/dab*.js (2026-12-05). It adds
+OpenSDR's integration/worker adapter is in src/dab*.js (2026-12-05). It adds
 worker initialization acknowledgements, generation tags, bounded queues,
 resampling, program selection and an independent demo source. The upstream
 DAB decoder and the embedded compiled codecs are not modified.
@@ -35,4 +35,4 @@ pl_mpeg.h already contains the documented changes. Do not apply its diff twice.
 The FAAD2 source archive is the upstream complete archive, not a download stub.
 Source archive, raw decoder, codec and fixture checksums are in MANIFEST.json.
 For modifications, edit the source, rebuild WASM, gzip/base64 it into codecs.json,
-then run the WebSDR `npm run build`. End users do not need a compiler or Node.
+then run the OpenSDR `npm run build`. End users do not need a compiler or Node.

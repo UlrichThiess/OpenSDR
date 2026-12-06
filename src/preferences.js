@@ -1,5 +1,6 @@
 import { normalizeBandPlan } from './band-plans.js';
 import { normalizeDabChannels } from './dab-scan.js';
+// Bestehende Speicherschluessel fuer die Umbenennung zu OpenSDR beibehalten.
 export const preferencesKey = 'websdr-preferences-v1';
 export const bandwidthOptions = {
     WBFM: [150000], NBFM: [3000, 6000, 10000, 15000, 25000],

@@ -1,4 +1,4 @@
-# DAB und DAB+ (experimentell)
+# OpenSDR: DAB und DAB+ (experimentell)
 
 1. `index.html` in Chrome oder Edge öffnen.
 2. **DAB** unter Betriebsart wählen.

@@ -1,12 +1,16 @@
-# WebSDR
+# OpenSDR
+
+Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
+
+OpenSDR hieß bisher WebSDR. Der neue Name gilt für die Anwendung und dieses Repository. Aktuell empfängt OpenSDR mit einem eigenen RTL-SDR-Stick am Rechner; die Anbindung entfernter WebSDR-Empfänger, SDRplay RSPduo und eine native Rust-Anwendung sind für später vorgesehen.
 
 RTL-SDR-Empfänger mit deutscher, englischer, französischer und italienischer Oberfläche im Browser: Spektrum, Wasserfall, WFM/NFM/AM/USB/LSB/CW, öffentliche Senderlisten mit UTC-Zeitfilter und experimentelles RDS. Die Oberfläche ist eine eigene Implementierung; sie enthält keine Dateien von Richy Schley oder ICOM.
 
 ## Starten
 
 ```sh
-git clone https://github.com/UlrichThiess/websdr.git
-cd websdr
+git clone https://github.com/UlrichThiess/opensdr.git
+cd opensdr
 open -a "Google Chrome" index.html
 ```
 

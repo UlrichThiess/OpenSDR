@@ -459,7 +459,7 @@ function renderStations() {
 
 async function loadStations() {
     try {
-        const data = window.WebSDRStations;
+        const data = window.OpenSDRStations;
         if (data) {
             state.stations = [...parseEibi(data.eibi), ...parseFm(data.fm)];
             state.stationSource = tr`EiBi ${data.season} · OnAir UKW · lokale Kopien`;

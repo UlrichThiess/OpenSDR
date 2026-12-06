@@ -9,7 +9,7 @@ const record = (value) => value !== null && typeof value === 'object' && !Array.
 const zones = ['top', 'left', 'main', 'side', 'bottom'];
 
 export function createBackup({ preferences, layout, favorites }, now = new Date()) {
-    return { format: 'websdr-settings', version: 1, savedAt: now.toISOString(),
+    return { format: 'opensdr-settings', version: 1, savedAt: now.toISOString(),
         preferences: normalizePreferences(preferences, now), layout: normalizeLayout(layout), favorites: normalizeFavorites(favorites) };
 }
 
@@ -18,7 +18,7 @@ export function parseBackup(text, current, now = new Date()) {
     let value;
     try { value = JSON.parse(text.replace(/^\uFEFF/, '')); }
     catch { throw new Error(t('Die Datei enthält kein gültiges JSON.')); }
-    if (!record(value) || (Object.hasOwn(value, 'format') && value.format !== 'websdr-settings')) throw new Error(t('Diese Datei ist keine WebSDR-Einstellungssicherung.'));
+    if (!record(value) || (Object.hasOwn(value, 'format') && !['opensdr-settings', 'websdr-settings'].includes(value.format))) throw new Error(t('Diese Datei ist keine OpenSDR-Einstellungssicherung.'));
     if (Object.hasOwn(value, 'version') && value.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));
     const has = (object, key) => Object.hasOwn(object, key);
     const validObject = (object, key) => !has(object, key) || record(object[key]);
@@ -108,7 +108,7 @@ export function initSettingsMenu({ snapshot, restore, resetLayout, report }) {
             const backup = createBackup(snapshot());
             const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2) + '\n'], { type: 'application/json' }));
             const link = document.createElement('a');
-            link.href = url; link.download = `websdr-settings-${backup.savedAt.replace(/[:.]/g, '-')}.json`;
+            link.href = url; link.download = `opensdr-settings-${backup.savedAt.replace(/[:.]/g, '-')}.json`;
             document.body.append(link); link.click(); link.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
             report(t('Die Sicherung wurde zum Herunterladen bereitgestellt.'));

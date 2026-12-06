@@ -102,7 +102,7 @@ test('Eingebettete Codec-Binaerdateien stimmen mit dem Herkunftsmanifest ueberei
 
 
 test('Demo beantwortet parallele USB-Leseauftraege in Reihenfolge, auch waehrend der Initialisierung', async () => {
-    globalThis.WebSDRDab = { demo: fixtures };
+    globalThis.OpenSDRDab = { demo: fixtures };
     let position = 0;
     const demo = new DabDemo(() => ({
         postMessage(data) {
@@ -112,7 +112,7 @@ test('Demo beantwortet parallele USB-Leseauftraege in Reihenfolge, auch waehrend
     const results = await Promise.all([demo.read(32, 178352000), demo.read(64, 220352000)]);
     assert.deepEqual(results.map(r => [r.I.length, r.I[0], r.frequency]), [[32, 1, 178352000], [64, 2, 220352000]]);
     demo.close(); await assert.rejects(demo.read(16, 0), /stopped/);
-    delete globalThis.WebSDRDab;
+    delete globalThis.OpenSDRDab;
 });
 
 

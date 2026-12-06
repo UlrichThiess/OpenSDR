@@ -2,7 +2,7 @@
 
 Die Gesamtanwendung mit DAB/DAB+ wird unter GPL-3.0-or-later verteilt (LICENSE und LICENSE-GPL-3.0.txt). Der frühere MIT-Code behält seine eigenen Rechte.
 
-Eigene, von DAB unabhängige WebSDR-Bestandteile: Copyright (c) 2026 Ulrich Thiess, MIT-Lizenz in `LICENSE-MIT.txt`. Die DAB-Anbindung (`src/dab*.js`) steht unter GPL-3.0-or-later. Die nachfolgend genannten fremden Bestandteile behalten ihre eigenen Lizenzen.
+Eigene, von DAB unabhängige OpenSDR-Bestandteile: Copyright (c) 2026 Ulrich Thiess, MIT-Lizenz in `LICENSE-MIT.txt`. Die DAB-Anbindung (`src/dab*.js`) steht unter GPL-3.0-or-later. Die nachfolgend genannten fremden Bestandteile behalten ihre eigenen Lizenzen.
 
 | Bestandteil | Herkunft und Version | Bedingungen |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Eigene, von DAB unabhängige WebSDR-Bestandteile: Copyright (c) 2026 Ulrich Thie
 
 Die Startseite `index.html` lädt ausschließlich lokale Dateien aus `assets/` und `vendor/`. Das separate `vendor/runtime.js` enthält die beiden Bibliotheken. Die vollständigen installierten npm-Pakete liegen unverändert unter `vendor/webrtlsdr-3.0.7/` und `vendor/signals-0.10.3/`, einschließlich aller mitgelieferten Distributionsdateien, Typdefinitionen und Lizenzhinweise. Die zusätzliche Typabhängigkeit `@types/w3c-web-usb` 1.0.14 ist unter `vendor/types-w3c-web-usb-1.0.14/` samt MIT-Lizenz enthalten; sie wird nicht im Browser ausgeführt. Die Programmlogik der Bibliotheken wurde nicht verändert; das Zusammenstellen und Minifizieren des Laufzeit-Bundles ist unser Build-Schritt. Bei Weitergabe alle Lizenzdateien (insbesondere `LICENSE-GPL-3.0.txt`, `LICENSE-MIT.txt`, `LICENSE-APACHE-2.0.txt`), diesen Hinweis und die vollständigen entsprechenden Quellen mitliefern; siehe den DAB-Abschnitt unten. Es werden nur lokale Systemschriftarten verwendet. Die eigene Farbskala orientiert sich am ICOM-Anzeigestil, ohne ICOM-Code oder Grafiken zu übernehmen.
 
-Das WebSDR-Symbol in `src/logo.png` und `assets/logo.png` wurde für dieses Projekt mit einem Bildgenerator erstellt. Es stammt nicht aus den eingebundenen Softwareprojekten oder von ICOM/Richy Schley. Für die eigenen Projektgrafiken wird ebenfalls die MIT-Lizenz verwendet.
+Das OpenSDR-Symbol in `src/logo.png` und `assets/logo.png` wurde für dieses Projekt mit einem Bildgenerator erstellt. Es stammt nicht aus den eingebundenen Softwareprojekten oder von ICOM/Richy Schley. Für die eigenen Projektgrafiken wird ebenfalls die MIT-Lizenz verwendet.
 
 Die RDS-Kanalfilterung und Abtastratenumsetzung verwenden zusätzlich die bereits enthaltenen Resampler der Signals-Bibliothek unter Apache-2.0. Der RDS-Protokolldecoder und der Signalgenerator für Regressionstests sind eigener Code. Die im Entwicklungsbericht erwähnte öffentliche PySDR-IQ-Aufnahme wurde nur extern zum Prüfen verwendet und wird nicht weiterverteilt; PySDR-Programmcode wurde nicht übernommen.
 
@@ -27,10 +27,10 @@ Audiowasserfall, UTC-Zeitmarken und Spitzenwertkurve sind eigener MIT-Code. Die 
 
 ## DAB/DAB+ seit 2026-12-05
 
-- OFFgrid-SDR, diddy-boy und Mitwirkende: GPL-3.0-or-later, Commit `4df4ec704754d821454bc076d2a6a992f604c3b1`. Der vollständige DAB-Scriptblock ist unverändert extrahiert; die neue WebSDR-Anbindung ist unter GPL-3.0-or-later. Quellen und Änderungen: `third_party/offgrid-dab/README.md`.
+- OFFgrid-SDR, diddy-boy und Mitwirkende: GPL-3.0-or-later, Commit `4df4ec704754d821454bc076d2a6a992f604c3b1`. Der vollständige DAB-Scriptblock ist unverändert extrahiert; die neue OpenSDR-Anbindung ist unter GPL-3.0-or-later. Quellen und Änderungen: `third_party/offgrid-dab/README.md`.
 - Die DAB-Tabellen/Methoden folgen welle.io von Albrecht Lohofener und Mitwirkenden (GPL-2.0-or-later, verwendet unter GPLv3) und ETSI EN 300 401.
 - FAAD2, M. Bakker, Nero AG, Ahead Software AG und Mitwirkende: GPL-2.0-or-later, verwendet unter GPLv3. Vollständiger Quellcode, OFFgrid-Patch, Buildskript und COPYING sind mitgeliefert.
 - pl_mpeg, Dominic Szablewski, MP2 basierend auf kjmp2 von Martin J. Fiedler: MIT; Copyright/Lizenz im Header `pl_mpeg.h`. OFFgrid-DAB-Anpassungen, GPL-Wrapper und Buildskript sind mitgeliefert.
 - Die synthetischen Testdaten und der originale Testjingle stammen aus OFFgrid-SDR; ihre GPL-Hinweise bleiben erhalten. Es wurden keine Rundfunkaufnahmen übernommen.
 
-Alle Teile liegen lokal unter `vendor/dab/`; die bearbeitbaren Codec-Quellen unter `vendor/dab/source/`. Für die Weitergabe des fertigen Pakets enthält `dist/source/` zusätzlich den vollständigen WebSDR-Quellcode mit Buildskripten. Den gesamten `dist`-Ordner einschließlich `source`, aller Bibliotheken und Lizenztexte weitergeben. Bei Bereitstellung im Netz die entsprechenden Quellen ebenfalls zugänglich machen. Lizenzhinweise und Quellcode-Link sind in der Oberfläche erreichbar. Keine Gewährleistung; maßgeblich sind die mitgelieferten Lizenztexte.
+Alle Teile liegen lokal unter `vendor/dab/`; die bearbeitbaren Codec-Quellen unter `vendor/dab/source/`. Für die Weitergabe des fertigen Pakets enthält `dist/source/` zusätzlich den vollständigen OpenSDR-Quellcode mit Buildskripten. Den gesamten `dist`-Ordner einschließlich `source`, aller Bibliotheken und Lizenztexte weitergeben. Bei Bereitstellung im Netz die entsprechenden Quellen ebenfalls zugänglich machen. Lizenzhinweise und Quellcode-Link sind in der Oberfläche erreichbar. Keine Gewährleistung; maßgeblich sind die mitgelieferten Lizenztexte.

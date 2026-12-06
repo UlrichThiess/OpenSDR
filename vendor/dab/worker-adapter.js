@@ -1,4 +1,4 @@
-// WebSDR integration, Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
+// OpenSDR integration, Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 // Dieser Adapter wird hinter den unveraenderten OFFgrid-Decoder gesetzt.
 const decodeMessage = self.onmessage;
 const sendMessage = self.postMessage.bind(self);

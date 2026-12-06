@@ -23,8 +23,8 @@ export function dabServiceChoice(stations, selected, complete = false, elapsed =
 }
 
 export function createDabWorker() {
-    if (!globalThis.WebSDRDab) throw new Error('vendor/dab/runtime.js');
-    const url = URL.createObjectURL(new Blob([globalThis.WebSDRDab.source], { type: 'text/javascript' }));
+    if (!globalThis.OpenSDRDab) throw new Error('vendor/dab/runtime.js');
+    const url = URL.createObjectURL(new Blob([globalThis.OpenSDRDab.source], { type: 'text/javascript' }));
     try { return new Worker(url); } finally { URL.revokeObjectURL(url); }
 }
 
@@ -56,7 +56,7 @@ export class DabPcm {
 }
 
 export class DabReceiver {
-    constructor(player, onUpdate, makeWorker = createDabWorker, codecs = globalThis.WebSDRDab?.codecs) {
+    constructor(player, onUpdate, makeWorker = createDabWorker, codecs = globalThis.OpenSDRDab?.codecs) {
         this.player = player; this.onUpdate = onUpdate; this.makeWorker = makeWorker; this.codecs = codecs;
         this.pcm = new DabPcm(player.sampleRate); this.rate = DAB_RATE;
         this.worker = null; this.generation = 0; this.running = false; this.enabled = false;
@@ -122,7 +122,7 @@ export class DabDemo {
             const worker = this.worker = this.makeWorker();
             worker.onmessage = ({ data }) => { const pending = this.pending; this.pending = null; if (data.error) pending?.reject(new Error(data.error)); else pending?.resolve(data); };
             worker.onerror = event => { this.pending?.reject(new Error(event.message)); this.pending = null; };
-            await this.request({ demoInit: globalThis.WebSDRDab.demo });
+            await this.request({ demoInit: globalThis.OpenSDRDab.demo });
         }
         return this.request({ demoRead: { length, frequency } });
     }

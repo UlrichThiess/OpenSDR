@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lokaler WebSDR-Testserver ohne zusaetzliche Python-Pakete."""
+"""Lokaler OpenSDR-Testserver ohne zusaetzliche Python-Pakete."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -34,8 +34,8 @@ if __name__ == '__main__':
     try:
         server = ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, directory=str(ROOT)))
     except OSError as error:
-        sys.exit(f'WebSDR konnte Port {port} nicht starten: {error}')
-    print(f'WebSDR: http://127.0.0.1:{port}/ – Beenden mit Ctrl+C', flush=True)
+        sys.exit(f'OpenSDR konnte Port {port} nicht starten: {error}')
+    print(f'OpenSDR: http://127.0.0.1:{port}/ – Beenden mit Ctrl+C', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

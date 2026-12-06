@@ -32,14 +32,14 @@ export function licenseMarkdown(markdown) {
 }
 export function licensePage(notices, texts) {
     return `<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WebSDR · Lizenzen und Quellen</title>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenSDR · Lizenzen und Quellen</title>
 <style>
 :root { color-scheme: dark; font: 16px/1.65 system-ui, sans-serif; background: #0c1724; color: #d7e8f1; }
 body { max-width: 1000px; margin: auto; padding: 24px; } a { color: #69e9d8; } h1,h2,h3 { line-height: 1.3; } h2 { margin-top: 2em; }
 code { overflow-wrap: anywhere; color: #b7ebe1; } .table-scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } td,th { padding: 12px; border: 1px solid #37485c; text-align: left; vertical-align: top; }
 details { margin: 16px 0; border: 1px solid #37485c; border-radius: 6px; padding: 14px; } summary { cursor: pointer; font-weight: 700; } pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, monospace; }
 nav { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 24px; } li { margin-bottom: 10px; }
-</style></head><body><nav><a href="./index.html">WebSDR</a><a href="https://github.com/UlrichThiess/websdr" target="_blank" rel="noopener">Vollständiger Quellcode</a></nav><main>
+</style></head><body><nav><a href="./index.html">OpenSDR</a><a href="https://opensdr.io" target="_blank" rel="noopener">opensdr.io</a><a href="https://github.com/UlrichThiess/opensdr" target="_blank" rel="noopener">Vollständiger Quellcode</a></nav><main>
 ${licenseMarkdown(notices)}
 <h2>Vollständige Lizenztexte</h2>
 ${texts.map(([title, text]) => `<details><summary>${escapeHtml(title)}</summary><pre>${escapeHtml(text)}</pre></details>`).join('\n')}

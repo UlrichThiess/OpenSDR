@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WebSDR · Lizenzen und Quellen</title>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenSDR · Lizenzen und Quellen</title>
 <style>
 :root { color-scheme: dark; font: 16px/1.65 system-ui, sans-serif; background: #0c1724; color: #d7e8f1; }
 body { max-width: 1000px; margin: auto; padding: 24px; } a { color: #69e9d8; } h1,h2,h3 { line-height: 1.3; } h2 { margin-top: 2em; }
 code { overflow-wrap: anywhere; color: #b7ebe1; } .table-scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } td,th { padding: 12px; border: 1px solid #37485c; text-align: left; vertical-align: top; }
 details { margin: 16px 0; border: 1px solid #37485c; border-radius: 6px; padding: 14px; } summary { cursor: pointer; font-weight: 700; } pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, monospace; }
 nav { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 24px; } li { margin-bottom: 10px; }
-</style></head><body><nav><a href="./index.html">WebSDR</a><a href="https://github.com/UlrichThiess/websdr" target="_blank" rel="noopener">Vollständiger Quellcode</a></nav><main>
+</style></head><body><nav><a href="./index.html">OpenSDR</a><a href="https://opensdr.io" target="_blank" rel="noopener">opensdr.io</a><a href="https://github.com/UlrichThiess/opensdr" target="_blank" rel="noopener">Vollständiger Quellcode</a></nav><main>
 <h1>Lizenzhinweise und Datenquellen</h1>
 <p>Die Gesamtanwendung mit DAB/DAB+ wird unter GPL-3.0-or-later verteilt (LICENSE und LICENSE-GPL-3.0.txt). Der frühere MIT-Code behält seine eigenen Rechte.</p>
-<p>Eigene, von DAB unabhängige WebSDR-Bestandteile: Copyright (c) 2026 Ulrich Thiess, MIT-Lizenz in <code>LICENSE-MIT.txt</code>. Die DAB-Anbindung (<code>src/dab*.js</code>) steht unter GPL-3.0-or-later. Die nachfolgend genannten fremden Bestandteile behalten ihre eigenen Lizenzen.</p>
+<p>Eigene, von DAB unabhängige OpenSDR-Bestandteile: Copyright (c) 2026 Ulrich Thiess, MIT-Lizenz in <code>LICENSE-MIT.txt</code>. Die DAB-Anbindung (<code>src/dab*.js</code>) steht unter GPL-3.0-or-later. Die nachfolgend genannten fremden Bestandteile behalten ihre eigenen Lizenzen.</p>
 <div class="table-scroll"><table><thead><tr><th>Bestandteil</th><th>Herkunft und Version</th><th>Bedingungen</th></tr></thead><tbody>
 <tr><td>Web RTL-SDR</td><td>Jacobo Tarrío, <a href="https://github.com/jtarrio/webrtlsdr" target="_blank" rel="noopener"><code>@jtarrio/webrtlsdr</code> 3.0.7</a></td><td>Apache License 2.0; vollständiger Text in <code>LICENSE-APACHE-2.0.txt</code>. In <code>vendor/runtime.js</code> enthalten; vollständiges installiertes npm-Paket unverändert unter <code>vendor/</code> mitgeliefert.</td></tr>
 <tr><td>Signals</td><td>Jacobo Tarrío, <a href="https://github.com/jtarrio/signals" target="_blank" rel="noopener"><code>@jtarrio/signals</code> 0.10.3</a></td><td>Apache License 2.0; vollständiger Text in <code>LICENSE-APACHE-2.0.txt</code>. In <code>vendor/runtime.js</code> enthalten; vollständiges installiertes npm-Paket unverändert unter <code>vendor/</code> mitgeliefert.</td></tr>
@@ -17,7 +17,7 @@ nav { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 24px; } li { mar
 <tr><td>Kurzwellen-Sendeplan</td><td><a href="https://www.eibispace.de/" target="_blank" rel="noopener">EiBi, Eike Bierwirth</a>, B26 (Winter 2026/27), im Projekt <code>public/eibi.csv</code></td><td>Eigenständige Datenquelle; ihre <a href="https://www.eibispace.de/dx/README.TXT" target="_blank" rel="noopener">Nutzungsbedingungen und Kürzel</a> gelten zusätzlich. Übernommen aus dem <a href="https://github.com/cdburgess75/SkyWave/tree/data" target="_blank" rel="noopener">öffentlichen Spiegel von SkyWave</a>. Nicht unter MIT oder CC0 gestellt.</td></tr>
 </tbody></table></div>
 <p>Die Startseite <code>index.html</code> lädt ausschließlich lokale Dateien aus <code>assets/</code> und <code>vendor/</code>. Das separate <code>vendor/runtime.js</code> enthält die beiden Bibliotheken. Die vollständigen installierten npm-Pakete liegen unverändert unter <code>vendor/webrtlsdr-3.0.7/</code> und <code>vendor/signals-0.10.3/</code>, einschließlich aller mitgelieferten Distributionsdateien, Typdefinitionen und Lizenzhinweise. Die zusätzliche Typabhängigkeit <code>@types/w3c-web-usb</code> 1.0.14 ist unter <code>vendor/types-w3c-web-usb-1.0.14/</code> samt MIT-Lizenz enthalten; sie wird nicht im Browser ausgeführt. Die Programmlogik der Bibliotheken wurde nicht verändert; das Zusammenstellen und Minifizieren des Laufzeit-Bundles ist unser Build-Schritt. Bei Weitergabe alle Lizenzdateien (insbesondere <code>LICENSE-GPL-3.0.txt</code>, <code>LICENSE-MIT.txt</code>, <code>LICENSE-APACHE-2.0.txt</code>), diesen Hinweis und die vollständigen entsprechenden Quellen mitliefern; siehe den DAB-Abschnitt unten. Es werden nur lokale Systemschriftarten verwendet. Die eigene Farbskala orientiert sich am ICOM-Anzeigestil, ohne ICOM-Code oder Grafiken zu übernehmen.</p>
-<p>Das WebSDR-Symbol in <code>src/logo.png</code> und <code>assets/logo.png</code> wurde für dieses Projekt mit einem Bildgenerator erstellt. Es stammt nicht aus den eingebundenen Softwareprojekten oder von ICOM/Richy Schley. Für die eigenen Projektgrafiken wird ebenfalls die MIT-Lizenz verwendet.</p>
+<p>Das OpenSDR-Symbol in <code>src/logo.png</code> und <code>assets/logo.png</code> wurde für dieses Projekt mit einem Bildgenerator erstellt. Es stammt nicht aus den eingebundenen Softwareprojekten oder von ICOM/Richy Schley. Für die eigenen Projektgrafiken wird ebenfalls die MIT-Lizenz verwendet.</p>
 <p>Die RDS-Kanalfilterung und Abtastratenumsetzung verwenden zusätzlich die bereits enthaltenen Resampler der Signals-Bibliothek unter Apache-2.0. Der RDS-Protokolldecoder und der Signalgenerator für Regressionstests sind eigener Code. Die im Entwicklungsbericht erwähnte öffentliche PySDR-IQ-Aufnahme wurde nur extern zum Prüfen verwendet und wird nicht weiterverteilt; PySDR-Programmcode wurde nicht übernommen.</p>
 <p>Die Bandwahl verwendet eine eigene Zusammenstellung öffentlicher Frequenzangaben von Bundesnetzagentur, AFuV/FreqV, ITU/IARU, BAKOM, Ofcom, ARRL und ACMA; die australischen Bereiche wurden zusätzlich mit WIA abgeglichen. Quellen und Abgrenzung stehen in <a href="BANDPLAN.md" target="_blank" rel="noopener">BANDPLAN.md</a>, das auch im Webpaket mitgeliefert wird. Fremde Bandplangrafiken, Tabellenlayouts und Begleittexte wurden nicht übernommen. Insbesondere werden keine WIA-Grafiken oder bearbeiteten WIA-Tabellen weiterverteilt. Die strukturierte Zusammenstellung in <code>src/bands.js</code> und <code>src/band-plans.js</code> steht wie der eigene Code unter MIT.</p>
 <p>Die deutsche, englische, französische und italienische Oberfläche sowie die Empfänger-Anbindung in <code>src/receiver.js</code> sind eigener MIT-Code. Deemphasis, CW-Tonerzeugung und Rauschsperre verwenden die unveränderte Signals-Bibliothek unter Apache-2.0; Bias-Tee und USB-Puffer verwenden die unveränderte Web-RTL-SDR-Schnittstelle. Für diese Erweiterungen wurden keine weiteren Bibliotheken oder externen Schriftarten eingebunden.</p>
@@ -25,15 +25,15 @@ nav { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 24px; } li { mar
 <p>Audiowasserfall, UTC-Zeitmarken und Spitzenwertkurve sind eigener MIT-Code. Die Erweiterung verwendet ausschließlich die bereits mitgelieferten Bibliotheken; ihre Lizenzdateien bleiben unverändert enthalten.</p>
 <h2>DAB/DAB+ seit 2026-12-05</h2>
 <ul>
-<li>OFFgrid-SDR, diddy-boy und Mitwirkende: GPL-3.0-or-later, Commit <code>4df4ec704754d821454bc076d2a6a992f604c3b1</code>. Der vollständige DAB-Scriptblock ist unverändert extrahiert; die neue WebSDR-Anbindung ist unter GPL-3.0-or-later. Quellen und Änderungen: <code>third_party/offgrid-dab/README.md</code>.</li>
+<li>OFFgrid-SDR, diddy-boy und Mitwirkende: GPL-3.0-or-later, Commit <code>4df4ec704754d821454bc076d2a6a992f604c3b1</code>. Der vollständige DAB-Scriptblock ist unverändert extrahiert; die neue OpenSDR-Anbindung ist unter GPL-3.0-or-later. Quellen und Änderungen: <code>third_party/offgrid-dab/README.md</code>.</li>
 <li>Die DAB-Tabellen/Methoden folgen welle.io von Albrecht Lohofener und Mitwirkenden (GPL-2.0-or-later, verwendet unter GPLv3) und ETSI EN 300 401.</li>
 <li>FAAD2, M. Bakker, Nero AG, Ahead Software AG und Mitwirkende: GPL-2.0-or-later, verwendet unter GPLv3. Vollständiger Quellcode, OFFgrid-Patch, Buildskript und COPYING sind mitgeliefert.</li>
 <li>pl_mpeg, Dominic Szablewski, MP2 basierend auf kjmp2 von Martin J. Fiedler: MIT; Copyright/Lizenz im Header <code>pl_mpeg.h</code>. OFFgrid-DAB-Anpassungen, GPL-Wrapper und Buildskript sind mitgeliefert.</li>
 <li>Die synthetischen Testdaten und der originale Testjingle stammen aus OFFgrid-SDR; ihre GPL-Hinweise bleiben erhalten. Es wurden keine Rundfunkaufnahmen übernommen.</li>
 </ul>
-<p>Alle Teile liegen lokal unter <code>vendor/dab/</code>; die bearbeitbaren Codec-Quellen unter <code>vendor/dab/source/</code>. Für die Weitergabe des fertigen Pakets enthält <code>dist/source/</code> zusätzlich den vollständigen WebSDR-Quellcode mit Buildskripten. Den gesamten <code>dist</code>-Ordner einschließlich <code>source</code>, aller Bibliotheken und Lizenztexte weitergeben. Bei Bereitstellung im Netz die entsprechenden Quellen ebenfalls zugänglich machen. Lizenzhinweise und Quellcode-Link sind in der Oberfläche erreichbar. Keine Gewährleistung; maßgeblich sind die mitgelieferten Lizenztexte.</p>
+<p>Alle Teile liegen lokal unter <code>vendor/dab/</code>; die bearbeitbaren Codec-Quellen unter <code>vendor/dab/source/</code>. Für die Weitergabe des fertigen Pakets enthält <code>dist/source/</code> zusätzlich den vollständigen OpenSDR-Quellcode mit Buildskripten. Den gesamten <code>dist</code>-Ordner einschließlich <code>source</code>, aller Bibliotheken und Lizenztexte weitergeben. Bei Bereitstellung im Netz die entsprechenden Quellen ebenfalls zugänglich machen. Lizenzhinweise und Quellcode-Link sind in der Oberfläche erreichbar. Keine Gewährleistung; maßgeblich sind die mitgelieferten Lizenztexte.</p>
 <h2>Vollständige Lizenztexte</h2>
-<details><summary>WebSDR: Verteilung und Quellen</summary><pre>WebSDR – Copyright (c) 2026 Ulrich Thiess and the contributors listed in
+<details><summary>OpenSDR: Verteilung und Quellen</summary><pre>OpenSDR – Copyright (c) 2026 Ulrich Thiess and the contributors listed in
 THIRD_PARTY_NOTICES.md.
 
 The combined application, including its DAB/DAB+ integration, is distributed
@@ -43,14 +43,14 @@ version (GPL-3.0-or-later). See LICENSE-GPL-3.0.txt for the full terms.
 This program is distributed WITHOUT ANY WARRANTY; without even the implied
 warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
-The pre-existing independent WebSDR code and graphics retain their MIT license
+The pre-existing independent OpenSDR code and graphics retain their MIT license
 in LICENSE-MIT.txt. The new src/dab*.js files are GPL-3.0-or-later. Other original
-WebSDR source remains MIT; combining it with the GPL components does not remove
+OpenSDR source remains MIT; combining it with the GPL components does not remove
 those MIT permissions. Third-party components retain their own licenses and
 notices. The complete application must be redistributed under GPL-3.0-or-later.
 Station data are separate data resources with their own terms.
 
-Corresponding Source: https://github.com/UlrichThiess/websdr
+Corresponding Source: https://github.com/UlrichThiess/opensdr
 The repository includes editable source, build scripts and codec sources.
 The generated dist package also includes source/ and vendor/dab/source/.
 When redistributing an executable package, include the corresponding source
@@ -731,7 +731,7 @@ the library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.  But first, please read
 &lt;http://www.gnu.org/philosophy/why-not-lgpl.html&gt;.
 </pre></details>
-<details><summary>WebSDR: MIT-Bestandteile</summary><pre>MIT License
+<details><summary>OpenSDR: MIT-Bestandteile</summary><pre>MIT License
 
 Copyright (c) 2026 Ulrich Thiess
 

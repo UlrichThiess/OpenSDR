@@ -1,5 +1,5 @@
 {
-  "name": "websdr",
+  "name": "opensdr",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -20,5 +20,14 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "description": "OpenSDR: SDR receiver with spectrum, waterfall, RDS and DAB/DAB+ in the browser.",
+  "homepage": "https://opensdr.io",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/UlrichThiess/opensdr.git"
+  },
+  "bugs": {
+    "url": "https://github.com/UlrichThiess/opensdr/issues"
   }
 }

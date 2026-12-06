@@ -35,6 +35,14 @@ test('Fremde, defekte und neuere Dateien werden vor dem Import abgewiesen', () =
     assert.throws(() => parseBackup(' '.repeat(maxBackupBytes + 1), example(), now), /zu groß/);
 });
 
+test('OpenSDR-Sicherungen und alte WebSDR-Sicherungen erhalten alle Nutzerdaten', () => {
+    const saved = example();
+    assert.equal(saved.format, 'opensdr-settings');
+    const legacy = { ...saved, format: 'websdr-settings' };
+    assert.deepEqual(parseBackup(JSON.stringify(legacy), example(), now), saved);
+    assert.throws(() => parseBackup(JSON.stringify({ ...saved, format: 'foreign-settings' }), example(), now));
+});
+
 test('Importierte Werte bleiben innerhalb der vorhandenen Einstellgrenzen', () => {
     const value = example(); value.preferences.controls.volume = 9999; value.layout.leftWidth = -30;
     value.layout.main.push('unknown', 'stations'); value.favorites.push({ name: 'invalid', hz: -1 });
@@ -71,7 +79,7 @@ test('Teilweise Regionswahl behaelt einen passenden nationalen Plan oder waehlt 
     assert.equal(result.preferences.controls['itu-region'], '2'); assert.equal(result.preferences.controls['band-country'], 'region');
 });
 
-test('Import ersetzt nur WebSDR-Einstellungen und laesst fremde Speicherwerte bestehen', () => {
+test('Import ersetzt nur OpenSDR-Einstellungen und laesst fremde Speicherwerte bestehen', () => {
     const data = new Map([['unrelated', 'keep'], [preferencesKey, 'old']]);
     const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
     const backup = example(); storeBackup(backup, storage);

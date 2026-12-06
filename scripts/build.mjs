@@ -11,23 +11,23 @@ await rm(at('dist'), { recursive: true, force: true });
 const common = { configFile: false, root, publicDir: false, esbuild: { legalComments: 'inline' } };
 await build({ ...common, build: {
     outDir: at('dist'), emptyOutDir: false,
-    lib: { entry: at('src/vendor.js'), name: 'WebSDRVendor', formats: ['iife'], fileName: () => 'vendor/runtime.js' },
+    lib: { entry: at('src/vendor.js'), name: 'OpenSDRVendor', formats: ['iife'], fileName: () => 'vendor/runtime.js' },
     rollupOptions: { output: { banner: '/*! Web RTL-SDR 3.0.7 and Signals 0.10.3, Jacobo Tarrio and contributors. Apache-2.0. See vendor packages and LICENSE-APACHE-2.0.txt. Bundled without source modifications. */' } }
 } });
 await build({ ...common, build: {
     outDir: at('dist'), emptyOutDir: false,
-    lib: { entry: at('src/main.js'), name: 'WebSDRApp', formats: ['iife'], fileName: () => 'assets/app.js' },
-    rollupOptions: { external: (id) => id.startsWith('@jtarrio/'), output: { globals: () => 'WebSDRVendor', banner: '/*! WebSDR - Copyright (c) 2026 Ulrich Thiess - GPL-3.0-or-later; MIT portions retained. See LICENSE and THIRD_PARTY_NOTICES.md. */' } }
+    lib: { entry: at('src/main.js'), name: 'OpenSDRApp', formats: ['iife'], fileName: () => 'assets/app.js' },
+    rollupOptions: { external: (id) => id.startsWith('@jtarrio/'), output: { globals: () => 'OpenSDRVendor', banner: '/*! OpenSDR - Copyright (c) 2026 Ulrich Thiess - GPL-3.0-or-later; MIT portions retained. See LICENSE and THIRD_PARTY_NOTICES.md. */' } }
 } });
 await mkdir(at('dist/assets'), { recursive: true });
 const data = { eibi: await read('public/eibi.csv'), fm: await read('public/fm-de.csv'), season: JSON.parse(await read('public/eibi-meta.json')).season };
-await writeFile(at('dist/assets/stations.js'), `// EiBi / OnAir-channels. Bedingungen siehe THIRD_PARTY_NOTICES.md.\nwindow.WebSDRStations = ${JSON.stringify(data).replaceAll('<', '\\u003c')};\n`);
+await writeFile(at('dist/assets/stations.js'), `// EiBi / OnAir-channels. Bedingungen siehe THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRStations = ${JSON.stringify(data).replaceAll('<', '\\u003c')};\n`);
 await cp(at('src/logo.png'), at('dist/assets/logo.png'));
 await cp(at('src/style.css'), at('dist/assets/style.css'));
 await cp(at('src/index.html'), at('dist/index.html'));
 const licenses = licensePage(await read('THIRD_PARTY_NOTICES.md'), await Promise.all([
-    ['WebSDR: Verteilung und Quellen', 'LICENSE'], ['GNU GPL Version 3', 'LICENSE-GPL-3.0.txt'],
-    ['WebSDR: MIT-Bestandteile', 'LICENSE-MIT.txt'], ['Apache License 2.0', 'LICENSE-APACHE-2.0.txt'],
+    ['OpenSDR: Verteilung und Quellen', 'LICENSE'], ['GNU GPL Version 3', 'LICENSE-GPL-3.0.txt'],
+    ['OpenSDR: MIT-Bestandteile', 'LICENSE-MIT.txt'], ['Apache License 2.0', 'LICENSE-APACHE-2.0.txt'],
     ['FAAD2: Copyright und GNU GPL Version 2 oder neuer', 'third_party/offgrid-dab/faad2-COPYING.txt']
 ].map(async ([name, file]) => [name, await read(file)])));
 await writeFile(at('dist/licenses.html'), licenses);
@@ -37,13 +37,13 @@ for (const [source, target] of [
 ]) await cp(at(`node_modules/${source}`), at(`dist/vendor/${target}`), { recursive: true });
 await mkdir(at('dist/vendor/dab'), { recursive: true });
 const dabSource = await read('third_party/offgrid-dab/decoder.js') + '\n' + await read('src/dab-worker.js');
-await writeFile(at('dist/vendor/dab/runtime.js'), '/*! OFFgrid-SDR DAB, FAAD2, pl_mpeg. GPL-3.0-or-later. Full source and licenses beside this file. */\nwindow.WebSDRDab = ' + JSON.stringify({ source: dabSource, codecs: JSON.parse(await read('third_party/offgrid-dab/codecs.json')), demo: JSON.parse(await read('third_party/offgrid-dab/demo.json')) }) + ';\n');
+await writeFile(at('dist/vendor/dab/runtime.js'), '/*! OFFgrid-SDR DAB, FAAD2, pl_mpeg. GPL-3.0-or-later. Full source and licenses beside this file. */\nwindow.OpenSDRDab = ' + JSON.stringify({ source: dabSource, codecs: JSON.parse(await read('third_party/offgrid-dab/codecs.json')), demo: JSON.parse(await read('third_party/offgrid-dab/demo.json')) }) + ';\n');
 await cp(at('third_party/offgrid-dab'), at('dist/vendor/dab/source'), { recursive: true });
 await cp(at('src/dab-worker.js'), at('dist/vendor/dab/worker-adapter.js'));
 // Corresponding Source auch im weitergebbaren dist-Paket beilegen.
 for (const dir of ['src', 'scripts', 'test', 'third_party', 'public']) await cp(at(dir), at(`dist/source/${dir}`), { recursive: true });
 for (const file of ['package.json', 'package-lock.json', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt']) await cp(at(file), at(`dist/source/${file}`));
-for (const file of ['LICENSE', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt', 'DAB.md', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) { await cp(at(file), at(`dist/${file}`)); await cp(at(file), at(`dist/source/${file}`)); }
+for (const file of ['README.md', 'LICENSE', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt', 'DAB.md', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) { await cp(at(file), at(`dist/${file}`)); await cp(at(file), at(`dist/source/${file}`)); }
 // Die startfertige Anwendung liegt nach dem Build direkt im Projektverzeichnis.
 for (const dir of ['assets', 'vendor']) { await rm(at(dir), { recursive: true, force: true }); await cp(at(`dist/${dir}`), at(dir), { recursive: true }); }
 await cp(at('dist/index.html'), at('index.html'));
