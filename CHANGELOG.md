@@ -3,7 +3,7 @@
 ## Unveröffentlicht
 
 - Audio-Zeigeranzeige mit kräftigerem Farbbogen; die Zeigerspitze läuft direkt über das Farbband.
-- Spitzenwerte mit Abklingzeit **10/20/30 Sekunden** oder **Aus**, Standard **10 Sekunden**. Die Spitzenlinie sinkt zeitbasiert zur aktuellen Kurve; Einstellungen und ältere Ein/Aus-Sicherungen bleiben verwendbar.
+- Spitzenwerte mit Abklingzeit **10/20/30 Sekunden**, **∞** (unbegrenzt) oder **Aus**, Standard **Aus**. Die Spitzenlinie sinkt zeitbasiert zur aktuellen Kurve; Einstellungen und ältere Ein/Aus-Sicherungen bleiben verwendbar.
 
 - Audiopegel standardmäßig als Balken; Zeigerskala nutzt auch bei breiten Fenstern nahezu die gesamte Breite. Gespeicherte Auswahlen bleiben erhalten.
 - Spektrumglättung standardmäßig **Schnell**.

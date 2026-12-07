@@ -32,8 +32,8 @@ test('Zeitmarken skalieren beim Resize; Pause, Reset und Nullzeilen erzeugen kei
 
 test('Spitzenwerte erkennen rohe Signalspitzen, sinken zur Kurve und werden bei Reset geloescht', () => {
     const levels = new ScopeLevels(4);
-    levels.update(new Float32Array([-80, -40, -90, -70]), .1, 2.5);
-    levels.update(new Float32Array([-85, -65, -75, -100]), .1, 2.5);
+    levels.update(new Float32Array([-80, -40, -90, -70]), .1, 2.5, false, 10);
+    levels.update(new Float32Array([-85, -65, -75, -100]), .1, 2.5, false, 10);
     assert.equal(levels.peaks[0], -75);
     for (const [index, previous] of [[1, -70], [2, -80], [3, -40]]) {
         assert.ok(levels.peaks[index] < previous);
@@ -41,7 +41,7 @@ test('Spitzenwerte erkennen rohe Signalspitzen, sinken zur Kurve und werden bei 
     }
     assert.ok(levels.smooth[3] < levels.peaks[3]);
     levels.resetPeaks(); assert.ok([...levels.peaks].every(value => value === -Infinity));
-    levels.update(new Float32Array([-90, -85, -80, -75]), .1);
+    levels.update(new Float32Array([-90, -85, -80, -75]), .1, .3, false, 10);
     for (let i = 0; i < 4; i++) assert.equal(levels.peaks[i], Math.max(levels.raw[i], levels.smooth[i]));
     levels.reset(); assert.ok([...levels.peaks].every(value => value === -Infinity));
 });
@@ -52,7 +52,7 @@ test('Audio-Skalen und Spitzenwertdauer bleiben in Sicherungen und Teilimporten 
     const partial = parseBackup('{"preferences":{"controls":{"volume":20}}}', backup);
     for (const id of ['audio-level-offset', 'audio-contrast', 'peak-hold', 'audio-split']) assert.equal(partial.preferences.controls[id], preferences.controls[id]);
     const bounded = normalizePreferences({ controls: { 'audio-level-offset': -900, 'audio-contrast': 999, 'peak-hold': 'true', 'audio-split': 999 } });
-    assert.equal(bounded.controls['audio-level-offset'], -120); assert.equal(bounded.controls['audio-contrast'], 200); assert.equal(bounded.controls['peak-hold'], '10');
+    assert.equal(bounded.controls['audio-level-offset'], -120); assert.equal(bounded.controls['audio-contrast'], 200); assert.equal(bounded.controls['peak-hold'], 'off');
     assert.equal(bounded.controls['audio-split'], 90);
 });
 
@@ -89,9 +89,29 @@ test('Neue Signalspitzen starten die Abklingzeit neu; Aus, Zeitwechsel und lange
     assert.equal(levels.peaks[0], -100);
 });
 
-test('Spitzenwerte starten mit 10 Sekunden und uebernehmen auch alte Ein/Aus-Sicherungen', () => {
-    assert.equal(normalizePreferences(null).controls['peak-hold'], '10');
-    for (const [value, expected] of [[true, '10'], [false, 'off'], ['10', '10'], ['20', '20'], ['30', '30'], ['off', 'off'], ['invalid', '10']]) {
+test('Unendlich haelt Spitzenwerte ohne Abfall; Zeitwechsel, Reset und Aus loeschen alte Maxima', () => {
+    const levels = new ScopeLevels(4), high = new Float32Array([-60, -30, -90, -50]), low = new Float32Array(4).fill(-110);
+    levels.update(high, .1, .001);
+    assert.ok([...levels.peaks].every(value => value === -Infinity));
+    levels.update(high, .1, .001, false, Infinity);
+    const held = [...levels.peaks];
+    for (const seconds of [1, 10, 30, 3600, 86400]) levels.update(low, seconds, .001, false, Infinity);
+    assert.deepEqual([...levels.peaks], held);
+    levels.update(new Float32Array([-20, -80, -110, -70]), .1, .001, false, Infinity);
+    assert.deepEqual([...levels.peaks], [-90, -50, -20, -30]);
+    levels.resetPeaks(); levels.update(low, .1, .001, false, Infinity);
+    assert.deepEqual([...levels.peaks], [-110, -110, -110, -110]);
+    levels.update(high, .1, .001, false, Infinity);
+    levels.update(low, .1, .001, false, 10);
+    assert.deepEqual([...levels.peaks], [-110, -110, -110, -110]);
+    levels.update(high, .1, .001, false, Infinity);
+    levels.update(low, .1, .001, false, 0);
+    assert.ok([...levels.peaks].every(value => value === -Infinity));
+});
+
+test('Spitzenwerte starten ausgeschaltet und uebernehmen alle Zeitwerte und alte Ein/Aus-Sicherungen', () => {
+    assert.equal(normalizePreferences(null).controls['peak-hold'], 'off');
+    for (const [value, expected] of [[true, 'Infinity'], [false, 'off'], ['10', '10'], ['20', '20'], ['30', '30'], ['Infinity', 'Infinity'], ['off', 'off'], ['invalid', 'off']]) {
         const preferences = normalizePreferences({ controls: { 'peak-hold': value } });
         assert.equal(preferences.controls['peak-hold'], expected);
         const backup = createBackup({ preferences, layout: null, favorites: [] });

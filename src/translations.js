@@ -1,5 +1,6 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Unendlich", "Infini", "Infinito"],
     ["Abklingzeit der Spitzenwerte", "Durée de décroissance des crêtes", "Tempo di decadimento dei picchi"],
     ["Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt", "Durée pendant laquelle la courbe des crêtes redescend vers la courbe actuelle", "Tempo in cui la curva dei picchi scende verso la curva attuale"],
     ["10 Sek.", "10 s", "10 s"],

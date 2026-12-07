@@ -80,11 +80,11 @@ export class ScopeLevels {
     constructor(size) { this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.peaks = new Float32Array(size); this.peakRemaining = new Float64Array(size); this.reset(); }
     resetPeaks() { this.peaks.fill(-Infinity); this.peakRemaining.fill(0); }
     reset() { this.initialized = false; this.floor = -100; this.range = 60; this.resetPeaks(); }
-    update(spectrum, seconds, averaging = .3, wideband = false, peakSeconds = 10) {
+    update(spectrum, seconds, averaging = .3, wideband = false, peakSeconds = 0) {
         const n = spectrum.length;
         const elapsed = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
         const dt = Math.min(.25, Math.max(.001, elapsed));
-        const duration = [10, 20, 30].includes(peakSeconds) ? peakSeconds : 0;
+        const duration = [10, 20, 30, Infinity].includes(peakSeconds) ? peakSeconds : 0;
         if (duration !== this.peakSeconds) { this.resetPeaks(); this.peakSeconds = duration; }
         const alpha = 1 - Math.exp(-dt / averaging);
         const scaleAlpha = 1 - Math.exp(-dt / 5);
@@ -94,7 +94,9 @@ export class ScopeLevels {
             this.smooth[i] = this.initialized ? this.smooth[i] + alpha * (this.raw[i] - this.smooth[i]) : this.raw[i];
             if (duration) {
                 const target = Math.max(this.raw[i], this.smooth[i]);
-                if (target >= this.peaks[i] || this.peakRemaining[i] <= elapsed) {
+                if (duration === Infinity) {
+                    this.peaks[i] = Math.max(this.peaks[i], target);
+                } else if (target >= this.peaks[i] || this.peakRemaining[i] <= elapsed) {
                     this.peaks[i] = target;
                     this.peakRemaining[i] = duration;
                 } else {
