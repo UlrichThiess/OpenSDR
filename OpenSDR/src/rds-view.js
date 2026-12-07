@@ -1,9 +1,9 @@
 import { locale, tr } from './i18n.js';
-import { formatTmc, formatTmcHistory, tmcStatus } from './tmc-format.js';
+import { formatTmc, formatTmcHistory } from './tmc-format.js';
 import { TmcUpdates } from './tmc-updates.js';
 import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
-export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, tmcStatusElement = null, tmcData = globalThis.OpenSDRTmcData } = {}) {
+export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, tmcData = globalThis.OpenSDRTmcData } = {}) {
     limit = Math.max(1, Math.min(10, limit));
     const formatter = new Intl.DateTimeFormat(locale, {
         year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -30,7 +30,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             const rows = field === 'current' ? visible[field].slice(0, 1) : field === 'traffic'
                 ? visible[field].map(entry => formatTmcHistory(entry, tmcData)) : visible[field];
             const values = rows.map(entry => ({ text: field === 'music' ? musicText(entry) : entry.text, time: entry.time,
-                source: entry.source || (['weather', 'traffic'].includes(field) ? 'RT+' : ''), info: entry.info || '' }));
+                source: entry.source || (['weather', 'traffic'].includes(field) ? 'RT+' : '') }));
             const key = JSON.stringify(values);
             if (key === rendered.get(field)) continue;
             rendered.set(field, key);
@@ -39,7 +39,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 const item = [...available].find(node => itemTimes.get(node) === entry.time) || list.ownerDocument.createElement('li');
                 available.delete(item); itemTimes.set(item, entry.time);
                 item.textContent = entry.text;
-                item.title = entry.time === undefined ? '' : [timestamp(entry.time), entry.source ? tr`Quelle: ${entry.source}` : '', entry.info].filter(Boolean).join('\n');
+                item.title = entry.time === undefined ? '' : [timestamp(entry.time), entry.source ? tr`Quelle: ${entry.source}` : ''].filter(Boolean).join('\n');
                 return item;
             });
             list.replaceChildren(...items);
@@ -51,7 +51,6 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
         records = emptyRdsRecords(); pi = ''; name = ''; song = null;
         tmcUpdates = new TmcUpdates();
         renderEcc();
-        if (tmcStatusElement) tmcStatusElement.textContent = tmcStatus(null, tmcData);
         render();
         const panel = lists.current.closest?.('.panel-content');
         if (panel) panel.scrollTop = 0;
@@ -94,7 +93,6 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             for (const field of ['weather', 'traffic']) {
                 if (plus?.[field]) changed = addRadioText(records, field, plus[field], now(), limit, { source: 'RT+' }) || changed;
             }
-            if (tmcStatusElement) tmcStatusElement.textContent = tmcStatus(data.tmc, tmcData);
             for (const message of data.tmc?.messages || []) {
                 const entry = formatTmc(message, data.tmc, tmcData);
                 const time = now();

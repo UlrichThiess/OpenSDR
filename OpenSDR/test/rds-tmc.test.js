@@ -255,12 +255,12 @@ function viewFixture(storage) {
         children: [], ownerDocument: { createElement: () => ({}) }, replaceChildren(...items) { this.children = items; }
     }]));
     let time = 1000;
-    const status = {}, ecc = {};
-    const view = initRdsView(lists, { storage: { ...storage }, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData: table, tmcStatusElement: status, eccElement: ecc });
+    const ecc = {};
+    const view = initRdsView(lists, { storage: { ...storage }, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData: table, eccElement: ecc });
     view.beginFrequency(97000000);
     const receive = (message = baseMessage, extra = {}) => view.update({ stationName: 'TESTFM', pi: 'D301', textComplete: true, text: 'Radiotext',
         rtPlus: { traffic: 'RT+ Verkehr', weather: 'Sonne' }, tmc: { ...baseService, messages: message ? [message] : [] }, ...extra });
-    return { view, lists, storage, receive, status, ecc };
+    return { view, lists, storage, receive, ecc };
 }
 
 test('ECC durchlaeuft CRC-Bitpfad, Senderanzeige und spaete TMC-Anmeldung', () => {
@@ -293,7 +293,6 @@ test('ECC durchlaeuft CRC-Bitpfad, Senderanzeige und spaete TMC-Anmeldung', () =
     group([0xd301, 0x3010, 0x40cd, 0xcd46]);
     group([0xd301, 0x8009, 101, 30748]);
     assert.equal(received.tmc.ecc, 224);
-    assert.match(f.status.textContent, /ECC E0/);
     assert.match(f.lists.traffic.children[0].textContent, /^A861 · Rheinfelden:/);
     group([0xd302, 0, 0, 0]);
     assert.equal(received.ecc, null);
@@ -314,12 +313,10 @@ test('Sender-ECC bleibt von einer abweichenden TMC-ECC getrennt', () => {
     feed(0x3010, 0x80e0, 0xcd46);
     assert.equal(received.ecc, null);
     assert.equal(f.ecc.textContent, '—');
-    assert.match(f.status.textContent, /ECC E0/);
     feed(0x1000, 0x00e1);
     assert.equal(received.ecc, 225);
     assert.equal(received.tmc.ecc, 224);
     assert.equal(f.ecc.textContent, 'E1');
-    assert.match(f.status.textContent, /ECC E0/);
     // Abmeldung der TMC-ODA darf die Sender-ECC nicht loeschen.
     feed(0x3010, 0, 0x4bd7);
     assert.equal(received.tmc.detected, false);
@@ -346,7 +343,7 @@ test('RT+ und TMC teilen den Verlauf; Quelle nur im Hinweis, Wiederholungen beha
     const before = f.lists.traffic.children.map(x => ({ ...x }));
     for (let i = 0; i < 10; i++) f.receive();
     assert.deepEqual(f.lists.traffic.children, before);
-    assert.match(before[0].title, /Quelle: TMC/); assert.match(before[0].title, /TEST TMC/);
+    assert.match(before[0].title, /^Zeit \d+\nQuelle: TMC$/);
     assert.match(before[1].title, /Quelle: RT\+/);
     assert.equal(f.lists.weather.children[0].textContent, 'Sonne');
     assert.equal(f.lists.current.children[0].textContent, 'Radiotext');
@@ -429,14 +426,12 @@ test('Gespeicherte Meldungen werden ohne neue Zeit, Sortierung oder Verlust des 
     raw.storage.setItem(rdsHistoryKey, before);
     const restored = viewFixture(raw.storage);
     assert.match(restored.lists.traffic.children[0].textContent, /^B521 · Büdingen-Düdelsheim:/);
-    assert.match(restored.lists.traffic.children[0].title, /TEST TMC/);
-    assert.match(restored.lists.traffic.children[0].title, /Zuordnung vorläufig/);
+    assert.match(restored.lists.traffic.children[0].title, /^Zeit \d+\nQuelle: TMC$/);
     assert.equal(JSON.stringify(restored.view.snapshot()), before);
     const originalTime = restored.lists.traffic.children[0].title.split('\n')[0];
     restored.receive(reportedMessage, { tmc: { ...missingEccService, messages: [reportedMessage] } });
     assert.equal(restored.lists.traffic.children.length, 2);
     assert.equal(restored.lists.traffic.children[0].title.split('\n')[0], originalTime);
-    assert.match(restored.status.textContent, /Zuordnung ohne ECC/);
     const backup = createBackup({ rdsHistory: restored.view.snapshot() });
     const fresh = viewFixture();
     storeBackup(parseBackup(JSON.stringify(backup), createBackup({})), fresh.storage);
@@ -464,7 +459,6 @@ test('Empfangsbeispiele ohne ECC zeigen bekannte Ortsnamen und lassen unbekannte
         const f = viewFixture();
         f.receive(null, { tmc: { ...missingEccService, messages: [{ ...baseMessage, location }] } });
         assert.ok(f.lists.traffic.children[0].textContent.startsWith(prefix), String(location));
-        assert.doesNotMatch(f.status.textContent, /keine passende/);
     }
     const unknown = formatTmc({ ...baseMessage, location: 64777 }, missingEccService, table);
     assert.match(unknown.text, /^Tabellenverweis 64777 \(Land 4, Tabelle 9; Ortscode fehlt\)/);

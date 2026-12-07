@@ -42,7 +42,6 @@ const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new Spectrum(4096);
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic') }, {
     eccElement: $('rds-ecc'),
-    tmcStatusElement: $('tmc-status'),
     onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
 });
 const rds = new RdsDecoder((data) => {
@@ -259,7 +258,6 @@ function setRdsStatus(message) {
 function clearRds() {
     $('rds-ps').textContent = radioTextHistory.beginFrequency(state.mode === 'WBFM' ? state.hz : null, $('source').value) || '—';
     $('rds-pi').textContent = '—';
-    $('rds-diagnostics').textContent = t('Noch keine gültigen RDS-Gruppen.');
 }
 
 function updateAudioOptions() {
@@ -276,7 +274,6 @@ function updateSquelch() {
 function updateRdsDiagnostics() {
     if (!state.playing || state.mode !== 'WBFM') return;
     const data = rds.diagnostics();
-    $('rds-diagnostics').textContent = tr`${data.groups} gültige Gruppen · ${Math.floor(data.seconds)} s Empfangsdaten`;
     if (!data.seconds) setRdsStatus(t('Warte auf IQ-Daten vom Empfänger.'));
     else if (!data.groups && data.seconds > 5) setRdsStatus(t('Noch kein gültiges RDS. Sender exakt abstimmen und Signal/Verstärkung prüfen; nicht jeder Sender sendet RDS.'));
     else if (data.age > 5) setRdsStatus(tr`RDS unterbrochen · letzte gültige Gruppe vor ${Math.floor(data.age)} s.`);
