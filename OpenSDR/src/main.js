@@ -17,6 +17,7 @@ import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
 import { RdsDecoder } from './rds.js';
 import { initRdsView } from './rds-view.js';
+import { initTrafficFilter } from './traffic-filter.js';
 import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites } from './favorites.js';
 import { initLayout } from './layout.js';
@@ -42,8 +43,11 @@ const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new Spectrum(4096);
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic') }, {
     eccElement: $('rds-ecc'),
+    trafficFilter: preferences.trafficFilter,
     onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
 });
+const trafficFilter = initTrafficFilter({ country: $('traffic-country'), region: $('traffic-region'), unlocated: $('traffic-unlocated') },
+    preferences.trafficFilter, value => { radioTextHistory.setTrafficFilter(value); persistPreferences(); });
 const rds = new RdsDecoder((data) => {
     $('rds-ps').textContent = data.ps || '—';
     $('rds-pi').textContent = data.pi || '—';
@@ -930,7 +934,7 @@ function currentPreferences() {
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
-    return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax },
+    return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax },
         details: { filters: document.querySelector('.station-filter-details').open,
             rdsMusic: $('rds-music-details').open, rdsWeather: $('rds-weather-details').open, rdsTraffic: $('rds-traffic-details').open }
     });

@@ -35,13 +35,13 @@ export function parseBackup(text, current, now = new Date()) {
         if (value.rdsHistory.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));
     }
     const preferences = value.preferences ?? {}, layout = value.layout ?? {};
-    if (!['controls', 'scope', 'details', 'dabChannels'].every(key => validObject(preferences, key))
+    if (!['controls', 'scope', 'details', 'dabChannels', 'trafficFilter'].every(key => validObject(preferences, key))
         || !['heights', 'collapsed'].every(key => validObject(layout, key))
         || !zones.every(zone => !has(layout, zone) || (Array.isArray(layout[zone]) && layout[zone].every(id => typeof id === 'string')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (has(preferences, 'version') && preferences.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));
     const base = createBackup(current, now);
     const mergedPreferences = { ...base.preferences, ...preferences };
-    for (const key of ['controls', 'scope', 'details', 'dabChannels']) mergedPreferences[key] = { ...base.preferences[key], ...preferences[key] };
+    for (const key of ['controls', 'scope', 'details', 'dabChannels', 'trafficFilter']) mergedPreferences[key] = { ...base.preferences[key], ...preferences[key] };
     const controls = migrateDisplayControls(preferences.controls ?? {});
     mergedPreferences.controls = { ...base.preferences.controls, ...controls };
     if (has(controls, 'itu-region') && !has(controls, 'band-country') && countries[mergedPreferences.controls['band-country']] !== controls['itu-region']) mergedPreferences.controls['band-country'] = 'region';

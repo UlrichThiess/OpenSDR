@@ -1,5 +1,6 @@
 import { normalizeBandPlan } from './band-plans.js';
 import { normalizeDabChannels } from './dab-scan.js';
+import { normalizeTrafficFilter } from './traffic-filter.js';
 export { readLocal, writeLocal } from './settings-storage.js';
 // Bestehende Speicherschluessel fuer die Umbenennung zu OpenSDR beibehalten.
 export const preferencesKey = 'websdr-preferences-v1';
@@ -86,6 +87,7 @@ export function normalizePreferences(value, now = new Date()) {
         version: 1, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         followNow, controls,
+        trafficFilter: normalizeTrafficFilter(config.trafficFilter),
         dabChannels: { usb: normalizeDabChannels(config.dabChannels?.usb), demo: normalizeDabChannels(config.dabChannels?.demo) },
         scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax) },
         details: { filters: bool(details.filters, false), rdsMusic: bool(details.rdsMusic, false), rdsWeather: bool(details.rdsWeather, false), rdsTraffic: bool(details.rdsTraffic, false) }

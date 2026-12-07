@@ -13,6 +13,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
+from tmc_regions import add_regions
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = 'b2aca5b53d663526568696ff2e9b2d7ffdf27be6ddd5fb991824804dacd107e2'
@@ -43,7 +44,8 @@ def road_for(row):
 
 
 locations = {}
-for row in dat('POINTS') + list(roads.values()) + dat('ADMINISTRATIVEAREA') + dat('OTHERAREAS'):
+location_rows = dat('POINTS') + list(roads.values()) + dat('ADMINISTRATIVEAREA') + dat('OTHERAREAS')
+for row in location_rows:
     code = row['LCD']
     offset = offsets.get(code, {})
     # Name, Strasse, negativer/positiver Nachbar. Keine unsichere Ableitung
@@ -54,6 +56,8 @@ for row in dat('POINTS') + list(roads.values()) + dat('ADMINISTRATIVEAREA') + da
         name = ' – '.join(filter(None, [name, second]))
     locations[code] = [name or names.get(row.get('RNID'), ''), road_for(row),
                        int(offset.get('NEG_OFF_LCD') or 0), int(offset.get('POS_OFF_LCD') or 0)]
+
+regions = add_regions(locations, location_rows, names)
 
 x = zipfile.ZipFile(io.BytesIO(z.read(next(p for p in z.namelist() if '/ECL_' in p))))
 ns = {'s': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
@@ -92,6 +96,7 @@ supplementary = {str(int(r['D'])): [r.get('C', ''), r['B']] for r in sheet(2)
                  if r.get('D', '').isdigit() and r.get('B')}
 data = {'country': 'DE', 'ecc': 224, 'countryCodes': [1, 13], 'table': 1, 'version': '22.0',
         'eventVersion': '4.01', 'attribution': 'BASt — LCL 22.0 / ECL 4.01, CC BY 4.0',
+        'regions': regions, 'regionType': 7,
         'locations': dict(sorted(locations.items(), key=lambda p: int(p[0]))),
         'events': dict(sorted(events.items(), key=lambda p: int(p[0]))), 'supplementary': supplementary}
 target = ROOT / 'public/tmc-de.json'

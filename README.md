@@ -79,4 +79,4 @@ Das aktuelle feste Release ist [2.1.2](https://github.com/UlrichThiess/OpenSDR/r
 
 [Lizenzen](LICENSE) · [Drittanbieter und Quellen](OpenSDR/THIRD_PARTY_NOTICES.md)
 
-TMC ist im Entwicklungsstand auf `main` enthalten; das feste Release 2.1.2 bleibt unverändert. **RDS/TMC → Verkehrsmeldungen** zeigt RT+ und TMC gemeinsam mit lokal eingebundener deutscher Ortstabelle. [Bedienung, Datenquellen und Grenzen](OpenSDR/TMC.md).
+TMC ist im Entwicklungsstand auf `main` enthalten; das feste Release 2.1.2 bleibt unverändert. **RDS/TMC → Verkehrsmeldungen** zeigt RT+ und TMC gemeinsam mit lokalen Ortstabellen für Deutschland und Finnland sowie Filter nach Land und Region. [Bedienung, Datenquellen und Grenzen](OpenSDR/TMC.md).

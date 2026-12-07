@@ -1,0 +1,31 @@
+{
+  "checkedAt": "2026-12-07",
+  "bundled": [
+    {
+      "country": "FI",
+      "provider": "Fintraffic Road Ltd / Digitraffic",
+      "version": "3.5",
+      "published": "2024-07-31",
+      "source": "https://tie.digitraffic.fi/tmc/certified/FI_118_E1_6_17_3.5_LTEF.zip",
+      "description": "https://www.digitraffic.fi/tieliikenne/paikannusnimisto/",
+      "license": "CC-BY-4.0",
+      "licenseEvidence": "https://tie.digitraffic.fi/tmc/LICENSE.txt",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sha256": "4cdb914f2a63690dc6adab4242059507403e975cbbe3ca259dd094f0eec0072e",
+      "locations": 41260,
+      "ecc": 225,
+      "countryCodes": [6],
+      "table": 17,
+      "languageId": "1",
+      "regionType": 8,
+      "changes": "Selected Finnish names and required columns; resolved names, roads, neighbours and administrative region references; converted to UTF-8 JSON. No endorsement. Data provided as-is."
+    }
+  ],
+  "notBundled": [
+    { "country": "FR", "source": "https://www.bison-fute.gouv.fr/imprimer,article11462.html", "reason": "Version 12.1 supplied on email request; original archive not obtained." },
+    { "country": "CH", "source": "https://data.opentransportdata.swiss/dataset/rds-tmc/resource/92268dac-e915-48e6-9b4e-8b7ca61192b6", "reason": "Resource 7.6 states: Non-commercial Allowed / Commercial With Permission Allowed / Reference Required. Unrestricted redistribution not established." },
+    { "country": "SE", "source": "https://bransch.trafikverket.se/en/startpage/operations/Operations-road/Traffic-information/The-Swedish-Location-Table-for-TMC/", "reason": "Registration required before obtaining the location table." },
+    { "country": "IT", "source": "https://www.cciss.it/web/cciss/database-rds-tmc", "reason": "Version 4.8 linked; original archive and redistribution terms not yet verified." },
+    { "country": "NO", "source": "https://dataut.vegvesen.no/en/dataset/rds-tmc-lokasjonstabell-og-hendelsesliste", "reason": "Version 6.0 listed under NLOD; archive download not completed." }
+  ]
+}

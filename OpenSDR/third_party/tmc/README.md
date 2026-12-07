@@ -35,4 +35,19 @@ Die BASt-ECL enthält außerdem die Tabellenblätter „Quantifier Codes“, „
 
 Die INTER-ROAD-Bitbelegung wurde zusätzlich mit [RdsSurveyor, AlertC.java](https://github.com/ChristopheJacquet/RdsSurveyor/blob/1c784a47a6dbaec29bde2013c4872c7cddcf67a7/RDSSurveyor/src/eu/jacquet80/rds/app/oda/AlertC.java) abgeglichen (Christophe Jacquet und Mitwirkende, LGPL-3.0-or-later). Relevant sind `setLcid()` und die Verarbeitung der ersten 16 Nutzbits der zweiten Gruppe: 0xFC00–0xFFFC sind Tabellenverweise, Länderkennung in Bits 9–6, Tabellennummer in Bits 5–0. Der eigentliche Ort folgt vor den optionalen Feldern. Es wird kein Java-Code ausgeliefert.
 
-`scripts/import-tmc-locations.py` konvertiert weitere lokal vorhandene ISO-DAT-Archive. Originalquelle, Weitergabebedingungen, Namensnennung und SHA-256 werden in der Ausgabe hinterlegt. Der Import wurde mit dem vorhandenen BASt-Archiv geprüft: alle 51.902 Ortszeilen stimmen mit dem bisherigen Import überein. Das ist keine Prüfung fremder Archive und keine Aussage über deren Lizenz. Zusätzliche reale Ländertabellen sind noch nicht mitgeliefert; siehe [TMC.md](../../TMC.md).
+`scripts/import-tmc-locations.py` konvertiert weitere lokal vorhandene ISO-DAT-Archive. Originalquelle, Weitergabebedingungen, Namensnennung und SHA-256 werden in der Ausgabe hinterlegt. Der Import wurde mit dem vorhandenen BASt-Archiv geprüft: die ersten vier Spalten aller 51.902 Ortszeilen stimmen mit dem bisherigen Import überein. Die fünfte Spalte enthält nun eine Liste der zugehörigen Regionscodes; `regions` ordnet diese Codes den Namen zu. Das ist keine Prüfung fremder Archive und keine Aussage über deren Lizenz. Die finnische Tabelle ist inzwischen zusätzlich enthalten; weitere Archive bleiben offen; siehe [TMC.md](../../TMC.md).
+
+
+## Finnland: Fintraffic TMC 3.5
+
+Namensnennung: **Fintraffic Road Ltd / Digitraffic — TMC Finland 3.5**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Quelle und Beschreibung](https://www.digitraffic.fi/tieliikenne/paikannusnimisto/), [Lizenz im Downloadverzeichnis](https://tie.digitraffic.fi/tmc/LICENSE.txt). Ohne Gewähr für Richtigkeit, Vollständigkeit oder Aktualität; keine Unterstützung von OpenSDR durch Fintraffic. Finnische Originalnamen (LID 1); 41.260 Orte einschließlich Straßen und Gebieten. Ausgabe: `public/tmc-fi.json`. Die Ausgabe wurde für OpenSDR in JSON konvertiert und mit Namens-, Straßen-, Nachbar- und Gebietsverweisen verknüpft. Herkunft, Originaldatum, Lizenz und Prüfsumme stehen in `europe.json`.
+
+```sh
+curl -L 'https://tie.digitraffic.fi/tmc/certified/FI_118_E1_6_17_3.5_LTEF.zip' -o /tmp/tmc-fi-3.5.zip
+python3 scripts/import-tmc-locations.py /tmp/tmc-fi-3.5.zip --country FI --language 1 --region-type 8 --source 'https://tie.digitraffic.fi/tmc/certified/FI_118_E1_6_17_3.5_LTEF.zip' --license CC-BY-4.0 --attribution 'Fintraffic / Digitraffic — TMC Finland 3.5, CC BY 4.0; converted for OpenSDR' --output public/tmc-fi.json
+python3 scripts/test-tmc-regions.py
+npm test
+npm run build
+```
+
+Die Länderkennung ohne Ortstabelle verwendet die E0–E4-Zeilen aus redsea `src/tables.cc` des oben genannten Referenzstands (MIT). Eine bekannte Länderkennung ersetzt keine Ortstabelle. Ohne ECC sind Länderkennungen mehrdeutig; INTER-ROAD übernimmt keine Sender-ECC. Der Regionalfilter verwendet ausschließlich die Gebietsbezüge der Originaldaten, keine Textsuche oder externes Geocoding.

@@ -11,6 +11,12 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Alle Länder": "All countries",
+    "Alle Regionen": "All regions",
+    "Region": "Region",
+    "Land der Verkehrsmeldung": "Country of the traffic report",
+    "Region der Verkehrsmeldung": "Region of the traffic report",
+    "Ohne Ortszuordnung anzeigen": "Show reports without a location",
     "TMC aktiv · {0}, Ortstabelle {1} (Zuordnung ohne ECC).": "TMC active · {0}, location table {1} (matched without ECC).",
     "TMC aktiv · {0}, Ortstabelle {1} · ECC {2}.": "TMC active · {0}, location table {1} · ECC {2}.",
     "Tabellenverweis {0} (Land {1}, Tabelle {2}; Ortscode fehlt)": "Table reference {0} (country {1}, table {2}; location code missing)",

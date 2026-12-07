@@ -1,6 +1,6 @@
 import { language, translate } from './i18n.js';
 import { isInterRoad } from './rds-tmc.js';
-import { tmcLocationTable } from './tmc-tables.js';
+import { tmcLocationTable, tmcCountry } from './tmc-tables.js';
 
 const clean = value => String(value || '').replace(/\{[^}]*\}/g, '').replace(/\(L\)/g, '').replace(/\s+/g, ' ').trim();
 const baseEnglish = text => clean(text).replace(/\([^)]*Q[^)]*\)/g, '').replace(/\(s\)/g, 's').replace(/\s+/g, ' ').trim();
@@ -146,7 +146,9 @@ export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, se
     const updateKey = [...scope, message.location, +message.negative, event?.update || `e${message.event}`].join('/');
     // Laenderkennungen koennen spaeter eintreffen; Nutzinhalt getrennt vergleichen.
     const content = id.split('/').slice(message.interRoad == null ? 4 : 6).join('/');
-    return { text: `${place}: ${[descriptions.join('; '), ...extras].filter(Boolean).join(' · ')}`, source: 'TMC', id, info, updateKey, content };
+    const regions = [...new Set([...visited].flatMap(code => known ? locations.locations[code]?.[4] || [] : []))];
+    const geography = { country: tmcCountry(locationService, data), regions: regions.map(code => `${locations.table}:${code}`) };
+    return { text: `${place}: ${[descriptions.join('; '), ...extras].filter(Boolean).join(' · ')}`, source: 'TMC', id, info, updateKey, content, geography };
 }
 
 // Die gespeicherte TMC-ID enthaelt bereits alle Meldungsfelder. Dadurch
@@ -185,5 +187,5 @@ export function formatTmcHistory(entry, data = globalThis.OpenSDRTmcData, select
     // Insbesondere den urspruenglichen Anbieternamen im Hinweis behalten.
     const oldInfo = interRoad === undefined && isInterRoad(location) ? '' : entry.info || '';
     const info = [...new Set([oldInfo, formatted.info].join('\n').split('\n').filter(Boolean))].join('\n');
-    return { ...entry, text: formatted.text, info };
+    return { ...entry, text: formatted.text, info, geography: formatted.geography };
 }

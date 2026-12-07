@@ -1,5 +1,11 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Alle Länder", "Tous les pays", "Tutti i paesi"],
+    ["Alle Regionen", "Toutes les régions", "Tutte le regioni"],
+    ["Region", "Région", "Regione"],
+    ["Land der Verkehrsmeldung", "Pays du bulletin de circulation", "Paese del notiziario sul traffico"],
+    ["Region der Verkehrsmeldung", "Région du bulletin de circulation", "Regione del notiziario sul traffico"],
+    ["Ohne Ortszuordnung anzeigen", "Afficher les bulletins sans localisation", "Mostra i notiziari senza localizzazione"],
     ["TMC aktiv · {0}, Ortstabelle {1} (Zuordnung ohne ECC).", "TMC actif · {0}, table de localisation {1} (correspondance sans ECC).", "TMC attivo · {0}, tabella delle località {1} (corrispondenza senza ECC)."],
     ["TMC aktiv · {0}, Ortstabelle {1} · ECC {2}.", "TMC actif · {0}, table de localisation {1} · ECC {2}.", "TMC attivo · {0}, tabella delle località {1} · ECC {2}."],
     ["Tabellenverweis {0} (Land {1}, Tabelle {2}; Ortscode fehlt)", "Référence de table {0} (pays {1}, table {2} ; code de localisation absent)", "Riferimento alla tabella {0} (paese {1}, tabella {2}; codice località assente)"],

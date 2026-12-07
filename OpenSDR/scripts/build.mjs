@@ -43,7 +43,7 @@ if (locationFiles.length) {
     Object.assign(tmc, { tables });
     delete tmc.locations;
 }
-await writeFile(at('dist/assets/tmc.js'), `/*! BASt LCL 22.0 / ECL 4.01, CC BY 4.0. Converted for OpenSDR; see THIRD_PARTY_NOTICES.md. */\nwindow.OpenSDRTmcData = ${JSON.stringify(tmc).replaceAll('<', '\\u003c')};\n`);
+await writeFile(at('dist/assets/tmc.js'), `/*! TMC location tables and BASt ECL 4.01. Converted for OpenSDR; sources, versions and licenses: THIRD_PARTY_NOTICES.md. */\nwindow.OpenSDRTmcData = ${JSON.stringify(tmc).replaceAll('<', '\\u003c')};\n`);
 const data = { eibi: await read('public/eibi.csv'), fm: await read('public/fm-de.csv'), season: JSON.parse(await read('public/eibi-meta.json')).season };
 await writeFile(at('dist/assets/stations.js'), `// EiBi / OnAir-channels. Bedingungen siehe THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRStations = ${JSON.stringify(data).replaceAll('<', '\\u003c')};\n`);
 await cp(at('src/logo.png'), at('dist/assets/logo.png'));

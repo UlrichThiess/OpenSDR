@@ -95,7 +95,14 @@
         <div class="rds-categories">
           <details id="rds-music-details"><summary>Titel / Interpret</summary><ol id="rds-music" class="rds-text-history" aria-label="Titel / Interpret"><li>—</li></ol></details>
           <details id="rds-weather-details"><summary>Wetter</summary><ol id="rds-weather" class="rds-text-history" aria-label="Wetter"><li>—</li></ol></details>
-          <details id="rds-traffic-details"><summary>Verkehrsmeldungen</summary><ol id="rds-traffic" class="rds-text-history" aria-label="Verlauf empfangener Verkehrsmeldungen"><li>—</li></ol></details>
+          <details id="rds-traffic-details"><summary>Verkehrsmeldungen</summary>
+            <div class="traffic-filter">
+              <label><span>Land</span><select id="traffic-country" aria-label="Land der Verkehrsmeldung"></select></label>
+              <label><span>Region</span><select id="traffic-region" aria-label="Region der Verkehrsmeldung"></select></label>
+              <label class="traffic-unlocated"><input id="traffic-unlocated" type="checkbox" checked><span>Ohne Ortszuordnung anzeigen</span></label>
+            </div>
+            <ol id="rds-traffic" class="rds-text-history" aria-label="Verlauf empfangener Verkehrsmeldungen"><li>—</li></ol>
+          </details>
         </div>
       </section>
       </div>

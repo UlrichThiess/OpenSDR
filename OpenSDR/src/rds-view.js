@@ -1,9 +1,10 @@
 import { locale, tr } from './i18n.js';
 import { formatTmc, formatTmcHistory } from './tmc-format.js';
 import { TmcUpdates } from './tmc-updates.js';
+import { normalizeTrafficFilter, matchesTrafficFilter } from './traffic-filter.js';
 import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
-export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, tmcData = globalThis.OpenSDRTmcData } = {}) {
+export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, tmcData = globalThis.OpenSDRTmcData, trafficFilter } = {}) {
     limit = Math.max(1, Math.min(10, limit));
     const formatter = new Intl.DateTimeFormat(locale, {
         year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -14,6 +15,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     let records, preview = null, pi = '', name = '', frequency = null, song = null, token = 0, storageReported = false;
     let updatingEnabled = true;
     let tmcUpdates = new TmcUpdates();
+    let filter = normalizeTrafficFilter(trafficFilter);
     const rendered = new Map();
     const itemTimes = new WeakMap();
     function renderEcc(ecc = null) {
@@ -28,7 +30,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
         for (const field of rdsFields) {
             const list = lists[field];
             const rows = field === 'current' ? visible[field].slice(0, 1) : field === 'traffic'
-                ? visible[field].map(entry => formatTmcHistory(entry, tmcData)) : visible[field];
+                ? visible[field].map(entry => formatTmcHistory(entry, tmcData)).filter(entry => matchesTrafficFilter(entry, filter)) : visible[field];
             const values = rows.map(entry => ({ text: field === 'music' ? musicText(entry) : entry.text, time: entry.time,
                 source: entry.source || (['weather', 'traffic'].includes(field) ? 'RT+' : '') }));
             const key = JSON.stringify(values);
@@ -60,6 +62,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     return {
         beginFrequency,
         snapshot: () => store.snapshot(),
+        setTrafficFilter(value) { filter = normalizeTrafficFilter(value); render(); },
         setUpdatingEnabled: enabled => { updatingEnabled = enabled; },
         clear: () => beginFrequency(),
         update(data) {
