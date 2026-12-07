@@ -11,6 +11,13 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Diagrammeinstellungen": "Chart settings",
+    "HF-Zoom": "RF zoom",
+    "Audio-Zoom": "Audio zoom",
+    "Zoom": "Zoom",
+    "Eigener Ausschnitt": "Custom range",
+    "Rechtsklick oder Umschalt+F10: Diagrammeinstellungen": "Right-click or Shift+F10: chart settings",
+    "Geschwindigkeit, Glättung und Spitzenwerte gelten für HF und Audio.": "Speed, smoothing and peak hold apply to RF and audio.",
     "Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.": "RDS history cannot be saved permanently in this browser.",
     "Aktueller Radiotext": "Current radio text",
     "Titel / Interpret": "Title / Artist",

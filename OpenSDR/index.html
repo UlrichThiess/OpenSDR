@@ -57,7 +57,6 @@
             <canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke rechts" tabindex="0"></canvas>
             <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
           </div>
-          <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label><label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label></div>
         </section>
         <section class="scope-card waterfall-card" aria-label="Wasserfall">
           <div class="visual-header"><h2>Wasserfall</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
@@ -67,7 +66,6 @@
             <canvas id="waterfall" aria-label="Wasserfalldiagramm" tabindex="0"></canvas><canvas id="waterfall-time" class="waterfall-time" aria-hidden="true"></canvas>
             <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
           </div>
-          <div class="plot-controls"><label>Geschwindigkeit <select id="waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label></div>
         </section>
 
         <aside class="controls-card" aria-label="Empfangseinstellungen"><div class="controls-title"><h2>Empfänger</h2></div><div class="control-row"><div><label for="gain">HF-Verstärkung</label><small id="gain-value">Automatisch</small></div><label class="switch"><input id="agc" type="checkbox" checked /><span class="switch-track"></span><span class="sr-only">Automatische HF-Verstärkung</span></label></div><div class="control-stack"><div class="range-heading"><span>Manuelle Verstärkung</span><output id="gain-output">25 dB</output></div><input id="gain" type="range" min="0" max="49" value="25" disabled /></div><div class="control-divider"></div><label class="select-control">Filterbreite<select id="bandwidth"><option value="3000">3 kHz</option><option value="6000">6 kHz</option><option value="10000">10 kHz</option><option value="15000">15 kHz</option><option value="25000">25 kHz</option><option value="150000" selected>150 kHz (WFM)</option></select></label><label class="select-control">Abtastrate<select id="sample-rate"><option value="1024000">1,024 MS/s</option><option value="2048000" selected>2,048 MS/s</option><option value="2400000">2,4 MS/s</option></select></label><label class="select-control">Kurzwelle / Direct Sampling<select id="direct-sampling"><option value="off" selected>Aus</option><option value="q">Q-Kanal</option><option value="i">I-Kanal</option></select></label><div class="control-divider"></div><label class="number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label><div class="control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div><div class="control-divider"></div>
@@ -158,6 +156,13 @@
       <div class="favorite-actions"><button class="button button-primary" type="submit" value="save">Speichern</button><button class="button button-quiet" type="submit" value="cancel" formnovalidate>Abbrechen</button></div>
     </form>
   </dialog>
+
+  <div id="plot-menu" class="plot-menu" role="dialog" aria-labelledby="plot-menu-title" hidden>
+    <strong id="plot-menu-title">Diagrammeinstellungen</strong>
+    <label><span id="plot-zoom-label">HF-Zoom</span><select id="plot-zoom" aria-label="Zoom"></select></label>
+    <label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label><label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label><label>Geschwindigkeit <select id="waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
+    <small>Geschwindigkeit, Glättung und Spitzenwerte gelten für HF und Audio.</small>
+  </div>
 
   <script src="./vendor/runtime.js"></script>
   <script src="./assets/stations.js"></script>

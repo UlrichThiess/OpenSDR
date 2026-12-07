@@ -1,8 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { audioFrequencyBounds, audioFrequencyPart, dragAudioFrequency, adjustAudioFrequency, audioFrequencyPosition, audioHistoryCrop, audioFrequencyTicks, wireAudioFrequency } from '../src/audio-frequency.js';
+import { audioFrequencyBounds, audioFrequencyPart, dragAudioFrequency, adjustAudioFrequency, audioFrequencyPosition, audioHistoryCrop, audioFrequencyTicks, wireAudioFrequency, audioZoomLevel, zoomAudioFrequency } from '../src/audio-frequency.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
+
+test('Audio-Zoom bewahrt die logarithmische Mitte und haelt alle Ausschnitte innerhalb der Frequenzgrenzen', () => {
+    const initial = { min: 50, max: 20000 };
+    assert.equal(audioZoomLevel(initial), 0);
+    for (let level = .5; level <= 5; level += .5) {
+        const zoomed = zoomAudioFrequency(initial, level);
+        assert.ok(Math.abs(audioZoomLevel(zoomed) - level) < .02);
+        assert.ok(Math.abs(Math.sqrt(zoomed.min * zoomed.max) - 1000) < 1);
+        for (const bounds of [{ min: 20, max: 70 }, { min: 19500, max: 20000 }]) {
+            const edge = zoomAudioFrequency(bounds, level);
+            assert.ok(edge.min >= 20 && edge.max <= 20000 && edge.max - edge.min >= 50);
+            assert.ok(Math.abs(audioZoomLevel(edge) - level) < .02);
+        }
+        assert.deepEqual(zoomAudioFrequency(zoomed, 0), initial);
+    }
+    const limited = zoomAudioFrequency(initial, 2, 12000);
+    assert.ok(limited.max <= 12000);
+    assert.deepEqual(zoomAudioFrequency(limited, 0, 12000), { min: 50, max: 12000 });
+});
 
 test('Audio-X-Achse aendert links/rechts nur eine Grenze, Mitte verschiebt den logarithmischen Bereich', () => {
     const initial = { min: 100, max: 10000 };

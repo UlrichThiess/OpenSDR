@@ -4,7 +4,8 @@ import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { wireVerticalScale, contrastFromDrag } from './gestures.js';
 import { initAudioSplit } from './audio-layout.js';
 import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
-import { audioFrequencyBounds, audioFrequencyTicks, audioHistoryCrop, wireAudioFrequency } from './audio-frequency.js';
+import { audioFrequencyBounds, audioFrequencyTicks, audioHistoryCrop, wireAudioFrequency, audioZoomLevel, zoomAudioFrequency } from './audio-frequency.js';
+import { PeakHold } from './peak-hold.js';
 import { needleGeometry } from './audio-meter.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -46,6 +47,9 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
     });
     const clock = new WaterfallClock(), timeline = new WaterfallTimeline();
     const smooth = new Float32Array(analysis.size / 2);
+    const peaks = new PeakHold(smooth.length);
+    const peakDuration = document.getElementById('peak-hold');
+    peakDuration.addEventListener('change', () => peaks.setPeakDuration(Number(peakDuration.value)));
     let generation = null, initialized = false;
     colorBar.style.background = waterfallGradient;
     let audioLevelScale = null;
@@ -82,11 +86,12 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
     function paint(now = performance.now(), utc = Date.now()) {
         const reading = analysis.read(now);
         if (reading.active && generation !== analysis.generation) {
-            generation = analysis.generation; initialized = false; clock.reset(); timeline.reset(); drawnFrequencyBounds = null;
+            generation = analysis.generation; initialized = false; peaks.resetPeaks(); clock.reset(); timeline.reset(); drawnFrequencyBounds = null;
             const ctx = waterfall.getContext('2d'); ctx.save(); ctx.resetTransform(); ctx.clearRect(0, 0, waterfall.width, waterfall.height); ctx.restore();
         }
         const target = reading.active ? clamp(reading.rmsDb, -60, 0) : -60;
-        const dt = last ? Math.min(.25, (now - last) / 1000) : .1; last = now;
+        const elapsed = last ? Math.max(0, (now - last) / 1000) : .1;
+        const dt = Math.min(.25, elapsed); last = now;
         displayed += (target - displayed) * (1 - Math.exp(-dt / .10));
         value.textContent = reading.active && reading.rmsDb > -100 ? `${levelFormat.format(reading.rmsDb)} dBFS` : '−∞ dBFS';
         button.classList.toggle('clipped', reading.clipped);
@@ -164,6 +169,8 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
         if (reading.active) {
             const alpha = 1 - Math.exp(-dt / Number(document.getElementById('averaging').value));
             for (let i = 0; i < smooth.length; i++) smooth[i] = initialized ? smooth[i] + alpha * (reading.spectrum[i] - smooth[i]) : reading.spectrum[i];
+            peaks.setPeakDuration(Number(peakDuration.value));
+            for (let i = 0; i < smooth.length; i++) peaks.updatePeak(i, Math.max(reading.spectrum[i], smooth[i]), elapsed);
             initialized = true;
             ctx.beginPath();
             for (let x = 0; x <= Math.floor(w); x++) {
@@ -173,6 +180,14 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
             ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 1.5; ctx.stroke();
             ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
             const gradient = ctx.createLinearGradient(0, 0, 0, h); gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100'); ctx.fillStyle = gradient; ctx.fill();
+            if (peaks.peakSeconds) {
+                ctx.beginPath();
+                for (let x = 0; x <= Math.floor(w); x++) {
+                    const y = yAt(pixelLevel(peaks.peaks, x, w));
+                    if (!x) ctx.moveTo(0, y); else ctx.lineTo(x, y);
+                }
+                ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = 1; ctx.stroke();
+            }
             let peak = binAt(minimum);
             for (let i = peak + 1; i <= binAt(maximum); i++) if (reading.spectrum[i] > reading.spectrum[peak]) peak = i;
             spectrum.setAttribute('aria-label', reading.spectrum[peak] > -100 ? tr`Audiospektrum: Maximum bei ${Math.round(peak * analysis.sampleRate / analysis.size)} Hz` : t('Audiospektrum'));
@@ -191,5 +206,9 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
         if (timeCanvas.width !== waterfall.width || timeCanvas.height !== waterfall.height) { timeCanvas.width = waterfall.width; timeCanvas.height = waterfall.height; }
         paintWaterfallTimeline(timeCanvas, timeline, history.ratio);
     }
-    return { paint };
+    return {
+        paint,
+        getZoom: () => audioZoomLevel(frequencyBounds(), ceiling),
+        setZoom: level => setFrequencies(zoomAudioFrequency(frequencyBounds(), level, ceiling))
+    };
 }

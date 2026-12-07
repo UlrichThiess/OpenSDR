@@ -1,0 +1,63 @@
+import { t, locale } from './i18n.js';
+
+export function initPlotMenu({ radio, audio }) {
+    const menu = document.getElementById('plot-menu');
+    const zoom = document.getElementById('plot-zoom');
+    const zoomLabel = document.getElementById('plot-zoom-label');
+    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+    const choices = Array.from({ length: 11 }, (_, i) => i / 2);
+    let active = null, origin = null;
+    const refresh = () => {
+        const level = active.getZoom();
+        const selected = choices.find(value => Math.abs(value - level) < .02);
+        zoom.replaceChildren(...choices.map(value => new Option(`${format.format(2 ** value)}×`, String(value))));
+        if (selected === undefined) zoom.append(new Option(t('Eigener Ausschnitt'), 'custom'));
+        zoom.value = selected === undefined ? 'custom' : String(selected);
+    };
+    const close = (restoreFocus = false) => {
+        if (menu.hidden) return;
+        menu.hidden = true;
+        if (restoreFocus) origin?.focus({ preventScroll: true });
+    };
+    const open = (event, control, canvas, keyboard = false) => {
+        event.preventDefault(); event.stopPropagation();
+        active = control;
+        origin = event.target.tabIndex >= 0 ? event.target : canvas;
+        zoomLabel.textContent = t(control === audio ? 'Audio-Zoom' : 'HF-Zoom');
+        refresh();
+        menu.hidden = false;
+        const rect = canvas.getBoundingClientRect();
+        const x = keyboard || (!event.clientX && !event.clientY) ? rect.left + 12 : event.clientX;
+        const y = keyboard || (!event.clientX && !event.clientY) ? rect.top + 12 : event.clientY;
+        menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8))}px`;
+        menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8))}px`;
+        zoom.focus({ preventScroll: true });
+    };
+    for (const [ids, control] of [[['spectrum', 'waterfall'], radio], [['audio-spectrum', 'audio-waterfall'], audio]]) {
+        for (const id of ids) {
+            const canvas = document.getElementById(id);
+            const area = canvas.parentElement;
+            canvas.tabIndex = 0;
+            canvas.setAttribute('aria-haspopup', 'dialog');
+            canvas.setAttribute('aria-controls', 'plot-menu');
+            canvas.title = t('Rechtsklick oder Umschalt+F10: Diagrammeinstellungen');
+            area.addEventListener('contextmenu', event => open(event, control, canvas));
+            area.addEventListener('keydown', event => {
+                if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) open(event, control, canvas, true);
+            });
+        }
+    }
+    zoom.addEventListener('change', () => {
+        if (zoom.value === 'custom') return;
+        active.setZoom(Number(zoom.value)); refresh();
+    });
+    menu.addEventListener('keydown', event => {
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
+    });
+    document.addEventListener('pointerdown', event => { if (!menu.contains(event.target)) close(); });
+    document.addEventListener('focusin', event => { if (!menu.contains(event.target)) close(); });
+    document.addEventListener('scroll', event => { if (!menu.contains(event.target)) close(); }, true);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
+    window.addEventListener('resize', () => close());
+    return { close };
+}

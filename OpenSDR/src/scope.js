@@ -1,3 +1,5 @@
+import { PeakHold } from './peak-hold.js';
+
 // Eigene Farbskala im Stil der ICOM-Bandanzeige, keine ICOM-Grafiken.
 const stops = [[0, 0, 0, 18], [.18, 0, 0, 68], [.4, 0, 40, 190], [.58, 0, 195, 255], [.72, 0, 240, 100], [.84, 255, 235, 0], [.94, 255, 100, 0], [1, 255, 20, 15]];
 export function waterfallColor(level) {
@@ -76,43 +78,21 @@ export function scopeBinIndex(x, width, size, zoom) {
     return Math.max(0, Math.min(size - 1, Math.floor((size - visible) / 2 + x / width * visible)));
 }
 
-export class ScopeLevels {
-    constructor(size) { this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.peaks = new Float32Array(size); this.peakRemaining = new Float64Array(size); this.reset(); }
-    resetPeaks() { this.peaks.fill(-Infinity); this.peakRemaining.fill(0); }
-    setPeakDuration(seconds) {
-        const duration = [10, 20, 30, Infinity].includes(seconds) ? seconds : 0;
-        if (duration === this.peakSeconds) return;
-        if (!duration || !this.peakSeconds) this.resetPeaks();
-        else this.peakRemaining.fill(duration);
-        this.peakSeconds = duration;
-    }
+export class ScopeLevels extends PeakHold {
+    constructor(size) { super(size); this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.reset(); }
     reset() { this.initialized = false; this.floor = -100; this.range = 60; this.resetPeaks(); }
     update(spectrum, seconds, averaging = .3, wideband = false, peakSeconds = 0) {
         const n = spectrum.length;
         const elapsed = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
         const dt = Math.min(.25, Math.max(.001, elapsed));
         this.setPeakDuration(peakSeconds);
-        const duration = this.peakSeconds;
         const alpha = 1 - Math.exp(-dt / averaging);
         const scaleAlpha = 1 - Math.exp(-dt / 5);
         for (let i = 0; i < n; i++) {
             const value = spectrum[(i + n / 2) % n];
             this.raw[i] = Number.isFinite(value) ? value : -120;
             this.smooth[i] = this.initialized ? this.smooth[i] + alpha * (this.raw[i] - this.smooth[i]) : this.raw[i];
-            if (duration) {
-                const target = Math.max(this.raw[i], this.smooth[i]);
-                if (duration === Infinity) {
-                    this.peaks[i] = Math.max(this.peaks[i], target);
-                } else if (target >= this.peaks[i] || this.peakRemaining[i] <= elapsed) {
-                    this.peaks[i] = target;
-                    this.peakRemaining[i] = duration;
-                } else {
-                    // Linear zur aktuellen Kurve zurueckfallen; neue Spitzen starten neu.
-                    // Echte verstrichene Zeit nutzen, auch nach Hintergrund-Tab-Pausen.
-                    this.peaks[i] += (target - this.peaks[i]) * elapsed / this.peakRemaining[i];
-                    this.peakRemaining[i] -= elapsed;
-                }
-            }
+            this.updatePeak(i, Math.max(this.raw[i], this.smooth[i]), elapsed);
         }
         const sorted = Array.from(this.raw).sort((a, b) => a - b);
         // DAB belegt rund 75 % des FFT-Bandes. Das 30-%-Quantil waere schon Signal.

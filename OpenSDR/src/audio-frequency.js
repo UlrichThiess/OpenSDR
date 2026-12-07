@@ -9,6 +9,18 @@ export function audioFrequencyBounds(lower, upper, ceiling = 20000) {
     return { min: Math.round(min), max: Math.round(max) };
 }
 
+export function audioZoomLevel(bounds, ceiling = 20000) {
+    return Math.log2(Math.log(ceiling / 50) / Math.log(bounds.max / bounds.min));
+}
+
+export function zoomAudioFrequency(bounds, level, ceiling = 20000) {
+    if (level <= 0) return { min: 50, max: ceiling };
+    const ratio = Math.exp(Math.log(ceiling / 50) / 2 ** Math.min(5, level));
+    const center = Math.sqrt(bounds.min * bounds.max);
+    const min = clamp(center / Math.sqrt(ratio), Math.max(20, 50 / (ratio - 1)), ceiling / ratio);
+    return audioFrequencyBounds(min, min * ratio, ceiling);
+}
+
 export function audioFrequencyPart(x, width) {
     const position = x / Math.max(1, width);
     return position < 1 / 3 ? 'lower' : position >= 2 / 3 ? 'upper' : 'middle';

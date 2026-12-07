@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Rechtsklick-Menü in allen vier Spektren und Wasserfällen für Zoom, Geschwindigkeit, Glättung und Spitzenwerte. Die bisherigen Einstellungszeilen entfallen. HF- und Audio-Zoom gelten jeweils für das Diagrammpaar; die übrigen Einstellungen gelten gemeinsam. Das Audiospektrum erhält ebenfalls eine gelbe Spitzenlinie mit den vorhandenen Abklingzeiten einschließlich ∞ und Aus. Tastaturbedienung mit Umschalt+F10/Menütaste und Escape, automatische Platzierung innerhalb des Fensters sowie deutsche, englische, französische und italienische Texte.
+
 - Das Audiofenster startet mit seiner Mindesthöhe von 420 Pixeln. Damit ist der innere Trenner zwischen Audiospektrum und Wasserfall im Standard gesperrt. Beim Vergrößern wird die Aufteilung wieder bedienbar. „Layout zurücksetzen“ übernimmt die neue Standardhöhe.
 
 - Geladene JSON-Einstellungen haben verbindlich Vorrang vor bisherigen Browserdaten. Empfangsparameter, Fensterlayout, Favoriten und RDS-Verläufe werden in einem einzigen Speichervorgang übernommen und beim Neustart gemeinsam gelesen. Alte Einzelwerte und Schreibzugriffe aus noch geöffneten Seiten können den Import nicht ersetzen. Weitere aktuelle OpenSDR-Tabs derselben Browseradresse laden den importierten Stand neu; der Empfang startet danach wieder per Klick. Auch erneutes Laden derselben Sicherung übernimmt sie ausdrücklich. Spätere Änderungen durch die Bedienung werden weiterhin gespeichert.
