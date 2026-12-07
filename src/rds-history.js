@@ -26,6 +26,19 @@ function normalizeRecords(value) {
     return records;
 }
 
+export function normalizeRdsHistory(value) {
+    const stations = new Map();
+    if (value?.version === 1 && Array.isArray(value.stations)) for (const station of value.stations) {
+        const name = stationName(station?.name);
+        if (!name) continue;
+        stations.set(name, { name, pi: typeof station.pi === 'string' ? station.pi : '',
+            frequencies: Array.isArray(station.frequencies) ? [...new Set(station.frequencies.filter(frequencyKey))] : [],
+            frequencyPis: Object.fromEntries(Object.entries(station.frequencyPis || {}).filter(([key, pi]) => frequencyKey(key) && typeof pi === 'string' && /^[0-9A-F]{4}$/.test(pi))),
+            records: normalizeRecords(station.records) });
+    }
+    return { version: 1, stations: [...stations.values()] };
+}
+
 export function addRadioText(records, field, value, time, limit = 10) {
     const content = text(value);
     if (!content || records[field][0]?.text === content) return false;
@@ -63,17 +76,12 @@ export function mergeRdsRecords(saved, pending, limit = 10) {
 export class RdsHistoryStore {
     constructor(storage) {
         this.storage = storage;
-        this.stations = new Map();
-        const saved = readLocal(rdsHistoryKey, null, storage);
-        if (saved?.version !== 1 || !Array.isArray(saved.stations)) return;
-        for (const station of saved.stations) {
-            const name = stationName(station?.name);
-            if (!name) continue;
-            this.stations.set(name, { name, pi: typeof station.pi === 'string' ? station.pi : '',
-                frequencies: Array.isArray(station.frequencies) ? [...new Set(station.frequencies.filter(frequencyKey))] : [],
-                frequencyPis: Object.fromEntries(Object.entries(station.frequencyPis || {}).filter(([key, pi]) => frequencyKey(key) && typeof pi === 'string' && /^[0-9A-F]{4}$/.test(pi))),
-                records: normalizeRecords(station.records) });
-        }
+        const saved = normalizeRdsHistory(readLocal(rdsHistoryKey, null, storage));
+        this.stations = new Map(saved.stations.map(station => [station.name, station]));
+    }
+
+    snapshot() {
+        return normalizeRdsHistory({ version: 1, stations: [...this.stations.values()] });
     }
 
     get(name) {

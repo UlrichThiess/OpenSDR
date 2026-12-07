@@ -3,14 +3,16 @@ import { normalizePreferences, preferencesKey } from './preferences.js';
 import { normalizeLayout, layoutKey } from './layout.js';
 import { normalizeFavorites } from './favorites.js';
 import { countries } from './band-plans.js';
+import { normalizeRdsHistory, rdsHistoryKey, rdsFields } from './rds-history.js';
 
 export const maxBackupBytes = 1024 * 1024;
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const zones = ['top', 'left', 'main', 'side', 'bottom'];
 
-export function createBackup({ preferences, layout, favorites }, now = new Date()) {
+export function createBackup({ preferences, layout, favorites, rdsHistory }, now = new Date()) {
     return { format: 'opensdr-settings', version: 1, savedAt: now.toISOString(),
-        preferences: normalizePreferences(preferences, now), layout: normalizeLayout(layout), favorites: normalizeFavorites(favorites) };
+        preferences: normalizePreferences(preferences, now), layout: normalizeLayout(layout), favorites: normalizeFavorites(favorites),
+        rdsHistory: normalizeRdsHistory(rdsHistory) };
 }
 
 export function parseBackup(text, current, now = new Date()) {
@@ -23,6 +25,14 @@ export function parseBackup(text, current, now = new Date()) {
     const has = (object, key) => Object.hasOwn(object, key);
     const validObject = (object, key) => !has(object, key) || record(object[key]);
     if (!validObject(value, 'preferences') || !validObject(value, 'layout') || (has(value, 'favorites') && !Array.isArray(value.favorites))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
+    if (has(value, 'rdsHistory')) {
+        if (!record(value.rdsHistory) || !Array.isArray(value.rdsHistory.stations)
+            || !value.rdsHistory.stations.every(station => record(station) && typeof station.name === 'string' && station.name.trim().length > 0 && station.name.trim().length <= 8
+                && validObject(station, 'records') && validObject(station, 'frequencyPis')
+                && (!has(station, 'frequencies') || Array.isArray(station.frequencies))
+                && rdsFields.every(field => !has(station.records ?? {}, field) || Array.isArray(station.records[field])))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
+        if (value.rdsHistory.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));
+    }
     const preferences = value.preferences ?? {}, layout = value.layout ?? {};
     if (!['controls', 'scope', 'details', 'dabChannels'].every(key => validObject(preferences, key))
         || !['heights', 'collapsed'].every(key => validObject(layout, key))
@@ -37,11 +47,12 @@ export function parseBackup(text, current, now = new Date()) {
     // Nur aufgefuehrte Fenster umsetzen; fehlende Fenster behalten ihre Spalte/Reihenfolge.
     const moved = new Set(zones.flatMap(zone => layout[zone] ?? []));
     for (const zone of zones) mergedLayout[zone] = [...(layout[zone] ?? []), ...base.layout[zone].filter(id => !moved.has(id))];
-    return createBackup({ preferences: mergedPreferences, layout: mergedLayout, favorites: has(value, 'favorites') ? value.favorites : base.favorites }, now);
+    return createBackup({ preferences: mergedPreferences, layout: mergedLayout, favorites: has(value, 'favorites') ? value.favorites : base.favorites,
+        rdsHistory: has(value, 'rdsHistory') ? value.rdsHistory : base.rdsHistory }, now);
 }
 
 export function storeBackup(backup, storage = globalThis.localStorage) {
-    const entries = [[preferencesKey, backup.preferences], [layoutKey, backup.layout], ['websdr-presets', backup.favorites]];
+    const entries = [[preferencesKey, backup.preferences], [layoutKey, backup.layout], ['websdr-presets', backup.favorites], [rdsHistoryKey, backup.rdsHistory]];
     let previous;
     try {
         previous = entries.map(([key]) => [key, storage.getItem(key)]);
@@ -95,7 +106,7 @@ export function initSettingsMenu({ snapshot, restore, resetLayout, report }) {
     });
     document.getElementById('settings-reset-all').addEventListener('click', async () => {
         close(true);
-        if (loading || !window.confirm(t('Alle Einstellungen, das Layout und die Favoriten zurücksetzen?'))) return;
+        if (loading || !window.confirm(t('Alle Einstellungen, das Layout, die Favoriten und die RDS-Verläufe zurücksetzen?'))) return;
         loading = true; button.disabled = true;
         try { await restore(createBackup({})); }
         catch { report(t('Zurücksetzen konnte nicht gespeichert werden. Die bisherigen Einstellungen bleiben erhalten.'), true); }
@@ -128,7 +139,7 @@ export function initSettingsMenu({ snapshot, restore, resetLayout, report }) {
             const text = await file.text();
             const current = createBackup(snapshot());
             const backup = parseBackup(text, current);
-            if (['preferences', 'layout', 'favorites'].every(key => JSON.stringify(backup[key]) === JSON.stringify(current[key]))) {
+            if (['preferences', 'layout', 'favorites', 'rdsHistory'].every(key => JSON.stringify(backup[key]) === JSON.stringify(current[key]))) {
                 report(t('Keine Änderungen: Fehlende oder unbekannte Parameter bleiben unverändert.'));
                 return;
             }

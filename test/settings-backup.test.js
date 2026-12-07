@@ -3,13 +3,17 @@ import assert from 'node:assert/strict';
 import { createBackup, parseBackup, storeBackup, maxBackupBytes } from '../src/settings-backup.js';
 import { normalizePreferences, preferencesKey } from '../src/preferences.js';
 import { normalizeLayout, layoutKey } from '../src/layout.js';
+import { rdsHistoryKey } from '../src/rds-history.js';
 
 const now = new Date('2026-12-05T13:00:00Z');
 const example = () => createBackup({
     preferences: normalizePreferences({ hz: 7105000, mode: 'LSB', step: 100, followNow: false,
-        controls: { 'station-date': '2026-12-04', 'station-time': '20:15', 'band-country': 'CH', 'waterfall-speed': 'slow', 'cw-tone': 800, volume: 21, 'bias-tee': true } }, now),
+        controls: { 'station-date': '2026-12-04', 'station-time': '20:15', 'band-country': 'CH', 'waterfall-speed': 'slow', 'cw-tone': 800, volume: 21, 'bias-tee': true },
+        details: { rdsMusic: true, rdsWeather: false, rdsTraffic: true } }, now),
     layout: normalizeLayout({ top: ['rds'], left: ['stations'], main: ['spectrum', 'waterfall'], side: ['settings', 'presets', 'mode', 'bands', 'receiver'], bottom: [], leftWidth: 225, width: 290, heights: { waterfall: 420 }, collapsed: { receiver: true } }),
-    favorites: [{ name: 'Freiburg', hz: 99500000, mode: 'WBFM' }, { name: '40 m', hz: 7105000, mode: 'LSB' }]
+    favorites: [{ name: 'Freiburg', hz: 99500000, mode: 'WBFM' }, { name: '40 m', hz: 7105000, mode: 'LSB' }],
+    rdsHistory: { version: 1, stations: [{ name: 'RADIO A', pi: '1234', frequencies: ['usb:97000000'], frequencyPis: { 'usb:97000000': '1234' },
+        records: { current: [{ text: 'Radiotext', time: 1000 }], music: [{ title: 'Song', artist: 'Band', time: 900 }], weather: [], traffic: [{ text: 'Stau', time: 800 }] } }] }
 }, now);
 
 test('Sicherung enthaelt Empfang, Filter, Layout, Breiten, Hoehen und geordnete Favoriten', () => {
@@ -24,6 +28,8 @@ test('Sicherung enthaelt Empfang, Filter, Layout, Breiten, Hoehen und geordnete 
     assert.deepEqual(loaded.layout.left, ['audio', 'stations']);
     assert.equal(loaded.favorites[1].name, '40 m');
     assert.equal(loaded.preferences.playing, undefined);
+    assert.deepEqual(loaded.preferences.details, { filters: false, rdsMusic: true, rdsWeather: false, rdsTraffic: true });
+    assert.equal(loaded.rdsHistory.stations[0].records.music[0].time, 900);
 });
 
 test('Fremde, defekte und neuere Dateien werden vor dem Import abgewiesen', () => {
@@ -41,6 +47,20 @@ test('OpenSDR-Sicherungen und alte WebSDR-Sicherungen erhalten alle Nutzerdaten'
     const legacy = { ...saved, format: 'websdr-settings' };
     assert.deepEqual(parseBackup(JSON.stringify(legacy), example(), now), saved);
     assert.throws(() => parseBackup(JSON.stringify({ ...saved, format: 'foreign-settings' }), example(), now));
+});
+
+test('Alte Sicherungen ohne RDS-Verlauf erhalten vorhandene Meldungen; explizit leere Verlaeufe ersetzen sie', () => {
+    const saved = example(), legacy = structuredClone(saved);
+    delete legacy.rdsHistory;
+    assert.deepEqual(parseBackup(JSON.stringify(legacy), saved, now).rdsHistory, saved.rdsHistory);
+    assert.deepEqual(parseBackup('{"rdsHistory":{"version":1,"stations":[]}}', saved, now).rdsHistory.stations, []);
+});
+
+test('Defekte und unbekannte RDS-Verlaufsformate werden vor dem Speichern abgewiesen', () => {
+    for (const rdsHistory of [null, [], {}, { version: 2, stations: [] }, { version: 1, stations: null },
+        { version: 1, stations: [null] }, { version: 1, stations: [{ name: 'RADIO A', records: { music: 'invalid' } }] }]) {
+        assert.throws(() => parseBackup(JSON.stringify({ rdsHistory }), example(), now));
+    }
 });
 
 test('Importierte Werte bleiben innerhalb der vorhandenen Einstellgrenzen', () => {
@@ -86,15 +106,18 @@ test('Import ersetzt nur OpenSDR-Einstellungen und laesst fremde Speicherwerte b
     assert.deepEqual(JSON.parse(data.get(preferencesKey)), backup.preferences);
     assert.deepEqual(JSON.parse(data.get(layoutKey)), backup.layout);
     assert.deepEqual(JSON.parse(data.get('websdr-presets')), backup.favorites);
+    assert.deepEqual(JSON.parse(data.get(rdsHistoryKey)), backup.rdsHistory);
     assert.equal(data.get('unrelated'), 'keep');
 });
 
 test('Speicherfehler hinterlaesst keine teilweise geladene Sicherung', () => {
-    const data = new Map([[preferencesKey, 'old preferences'], [layoutKey, 'old layout']]);
-    const before = new Map(data); let writes = 0;
-    const storage = { getItem: key => data.get(key) ?? null, removeItem: key => data.delete(key), setItem: (key, value) => {
-        if (++writes === 2) throw new Error('QuotaExceeded'); data.set(key, value);
-    } };
-    assert.throws(() => storeBackup(example(), storage), /Laden wurde abgebrochen/);
-    assert.deepEqual(data, before);
+    for (const failAt of [2, 4]) {
+        const data = new Map([[preferencesKey, 'old preferences'], [layoutKey, 'old layout'], [rdsHistoryKey, 'old history']]);
+        const before = new Map(data); let writes = 0;
+        const storage = { getItem: key => data.get(key) ?? null, removeItem: key => data.delete(key), setItem: (key, value) => {
+            if (++writes === failAt) throw new Error('QuotaExceeded'); data.set(key, value);
+        } };
+        assert.throws(() => storeBackup(example(), storage), /Laden wurde abgebrochen/);
+        assert.deepEqual(data, before);
+    }
 });

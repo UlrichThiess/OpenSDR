@@ -61,7 +61,7 @@ const rows = [
     ["Besondere Nutzungsbedingungen", "Conditions particulières d’utilisation", "Condizioni particolari di utilizzo"],
 
     ["Alles zurücksetzen", "Tout réinitialiser", "Ripristina tutto"],
-    ["Alle Einstellungen, das Layout und die Favoriten zurücksetzen?", "Réinitialiser tous les paramètres, la disposition et les favoris ?", "Ripristinare tutte le impostazioni, la disposizione e i preferiti?"],
+    ["Alle Einstellungen, das Layout, die Favoriten und die RDS-Verläufe zurücksetzen?", "Réinitialiser tous les paramètres, la disposition, les favoris et les historiques RDS ?", "Ripristinare tutte le impostazioni, la disposizione, i preferiti e le cronologie RDS?"],
     ["Zurücksetzen konnte nicht gespeichert werden. Die bisherigen Einstellungen bleiben erhalten.", "Impossible d’enregistrer la réinitialisation. Les paramètres précédents sont conservés.", "Impossibile salvare il ripristino. Le impostazioni precedenti vengono mantenute."],
 
     ['Audio-Frequenzskala', 'Échelle des fréquences audio', 'Scala delle frequenze audio'], ['Untere Audiofrequenz', 'Fréquence audio inférieure', 'Frequenza audio inferiore'], ['Obere Audiofrequenz', 'Fréquence audio supérieure', 'Frequenza audio superiore'],

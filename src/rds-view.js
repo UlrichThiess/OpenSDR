@@ -44,6 +44,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     beginFrequency();
     return {
         beginFrequency,
+        snapshot: () => store.snapshot(),
         clear: () => beginFrequency(),
         update(data) {
             if ((pi && pi !== data.pi) || (!pi && preview?.pi && preview.pi !== data.pi)) {

@@ -72,7 +72,7 @@ export const english = {
     "Besondere Nutzungsbedingungen": "Special operating conditions",
 
     "Alles zurücksetzen": "Reset everything",
-    "Alle Einstellungen, das Layout und die Favoriten zurücksetzen?": "Reset all settings, the layout and favourites?",
+    "Alle Einstellungen, das Layout, die Favoriten und die RDS-Verläufe zurücksetzen?": "Reset all settings, the layout, favourites and RDS histories?",
     "Zurücksetzen konnte nicht gespeichert werden. Die bisherigen Einstellungen bleiben erhalten.": "The reset could not be saved. Your previous settings are preserved.",
 
     'Audio-Frequenzskala': 'Audio frequency scale', 'Untere Audiofrequenz': 'Lower audio frequency', 'Obere Audiofrequenz': 'Upper audio frequency',

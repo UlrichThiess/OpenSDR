@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { RdsDecoder } from '../src/rds.js';
 import { initRdsView } from '../src/rds-view.js';
 import { RdsHistoryStore, rdsHistoryKey } from '../src/rds-history.js';
+import { createBackup, parseBackup, storeBackup } from '../src/settings-backup.js';
 
 function memoryStorage(initial) {
     const values = new Map(initial ? [[rdsHistoryKey, initial]] : []);
@@ -60,6 +61,27 @@ test('Neustart laedt Sendername, Frequenzen, Meldungen und unveraenderte Empfang
     assert.equal(next.entries('music')[0], 'Neu / —');
     next.receive('RADIO A', '1234', 'Radiotext', { itemId: 2, running: true, artist: 'Andere Band' });
     assert.deepEqual(next.entries('music'), ['Neu / Andere Band', 'Song / Band']);
+});
+
+test('JSON-Sicherung uebertraegt alle Senderverlaeufe samt Zeiten auf ein anderes Browserprofil', () => {
+    const first = fixture();
+    first.view.beginFrequency(97000000);
+    for (let i = 0; i < 12; i++) first.receive('RADIO A', '1234', `Text ${i}`, { itemId: i, running: true, title: `Song ${i}`, artist: 'Band', weather: `Wetter ${i}`, traffic: `Verkehr ${i}` });
+    const expected = Object.fromEntries(['current', 'music', 'weather', 'traffic'].map(field => [field, first.lists[field].children.map(({ textContent, title }) => ({ textContent, title }))]));
+    first.view.beginFrequency(101000000);
+    first.receive('RADIO B', '5678', 'Text B', { weather: 'Wetter B' });
+    const backup = createBackup({ rdsHistory: first.view.snapshot() });
+    const storage = memoryStorage();
+    storeBackup(parseBackup(JSON.stringify(backup), createBackup({})), storage);
+    const next = fixture(storage);
+    assert.equal(next.view.beginFrequency(97000000), 'RADIO A');
+    for (const [field, rows] of Object.entries(expected)) assert.deepEqual(next.lists[field].children.map(({ textContent, title }) => ({ textContent, title })), rows);
+    assert.equal(next.view.beginFrequency(101000000), 'RADIO B');
+    assert.deepEqual(next.entries('weather'), ['Wetter B']);
+    const snapshot = next.view.snapshot();
+    snapshot.stations[0].records.weather[0].text = 'Changed outside';
+    next.view.beginFrequency(97000000);
+    assert.equal(next.entries('weather')[0], 'Wetter 11', 'Eine Sicherung veraendert den laufenden Verlauf nicht');
 });
 
 test('Derselbe Sendername auf anderer Frequenz erhaelt denselben Verlauf, auch mit anderem PI', () => {

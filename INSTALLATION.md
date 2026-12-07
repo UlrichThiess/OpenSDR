@@ -114,11 +114,11 @@ Einen UKW-Sender genau abstimmen, **WFM** wählen und **Kurzwelle / Direct Sampl
 
 In der Kopfzeile **Einstellungen** öffnen:
 
-- **Sichern…** lädt eine JSON-Datei mit den aktuellen Empfangsparametern, Frequenz, Band-/Senderfiltern, Fensterpositionen, Spaltenbreiten, Fensterhöhen, eingeklappten Bereichen und Favoriten herunter. Der Dateiname enthält den Sicherungszeitpunkt in UTC. Je nach Browsereinstellung erscheint ein Speicherdialog oder die Datei landet im Downloadordner.
-- **Laden…** öffnet die Dateiauswahl. Nur die in der JSON-Datei enthaltenen Parameter werden übernommen; fehlende oder unbekannte Parameter ändern nichts. Bei Änderungen wird die Seite neu geladen. Den Empfang danach wieder mit **Empfang starten** aktivieren. Ungültiges JSON, falsche Datentypen und nicht unterstützte Formatversionen werden vor der Übernahme abgewiesen.
+- **Sichern…** lädt eine JSON-Datei mit den aktuellen Empfangsparametern, Frequenz, Band-/Senderfiltern, Fensterpositionen, Spaltenbreiten, Fensterhöhen, eingeklappten Bereichen, Favoriten und RDS/RT+-Senderverläufen herunter. Die Verläufe enthalten die letzten zehn Meldungen je Sender und Bereich mit ihren ursprünglichen Empfangszeiten und Frequenzzuordnungen. Der Dateiname enthält den Sicherungszeitpunkt in UTC. Je nach Browsereinstellung erscheint ein Speicherdialog oder die Datei landet im Downloadordner.
+- **Laden…** öffnet die Dateiauswahl. Nur die in der JSON-Datei enthaltenen Parameter werden übernommen; fehlende oder unbekannte Parameter ändern nichts. Ältere Sicherungen ohne RDS-Verläufe lassen vorhandene Meldungen erhalten; enthaltene Verläufe ersetzen den bisherigen RDS-Speicher. Bei Änderungen wird die Seite neu geladen. Den Empfang danach wieder mit **Empfang starten** aktivieren. Ungültiges JSON, falsche Datentypen und nicht unterstützte Formatversionen werden vor der Übernahme abgewiesen.
 
-- **Layout zurücksetzen** stellt Positionen, Fensterhöhen, Spaltenbreiten und eingeklappte Bereiche wieder her. Empfangsparameter und Favoriten bleiben erhalten.
-- **Alles zurücksetzen** stellt nach einer Bestätigung alle Standardwerte wieder her und leert die Favoriten. Die Seite wird neu geladen; Empfang startet erst wieder per Klick. Zuvor kann mit **Sichern…** eine Sicherung erstellt werden. Andere Anwendungen im selben Browser werden nicht verändert.
+- **Layout zurücksetzen** stellt Positionen, Fensterhöhen, Spaltenbreiten und eingeklappte Bereiche wieder her. Empfangsparameter, Favoriten und RDS-Verläufe bleiben erhalten.
+- **Alles zurücksetzen** stellt nach einer Bestätigung alle Standardwerte wieder her und leert die Favoriten sowie die RDS-Verläufe. Die Seite wird neu geladen; Empfang startet erst wieder per Klick. Zuvor kann mit **Sichern…** eine Sicherung erstellt werden. Andere Anwendungen im selben Browser werden nicht verändert.
 
 Auch Teildateien sind möglich, zum Beispiel nur die Lautstärke:
 

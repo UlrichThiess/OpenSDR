@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Einstellungssicherungen enthalten jetzt auch RDS/RT+-Senderverläufe mit Meldungen, Titeln, Frequenzzuordnungen und ursprünglichen Empfangszeiten. Ältere Sicherungen ohne Verläufe lassen vorhandene Meldungen unverändert. Vollständiges Zurücksetzen leert nach Bestätigung auch die RDS-Verläufe.
+
 - Gespeicherte Titel-/Interpret-Zeilen mit einfachem Zeilenabstand und ohne zusätzliche vertikale Abstände.
 
 ## 2.1.1 — 7. Dezember 2026

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { initSettingsMenu, createBackup, storeBackup } from '../src/settings-backup.js';
 import { preferencesKey } from '../src/preferences.js';
 import { layoutKey } from '../src/layout.js';
+import { rdsHistoryKey } from '../src/rds-history.js';
 
 async function fixture(run) {
     class Element {
@@ -29,7 +30,7 @@ async function fixture(run) {
 test('Einstellungsmenue trennt Layout-Reset und bestaetigten vollstaendigen Reset', async () => {
     await fixture(async ({ elements, confirm }) => {
         let layouts = 0, resets = 0;
-        const data = new Map([['foreign-app', 'keep'], [preferencesKey, 'old settings'], [layoutKey, 'old layout'], ['websdr-presets', '[{"name":"saved"}]']]);
+        const data = new Map([['foreign-app', 'keep'], [preferencesKey, 'old settings'], [layoutKey, 'old layout'], ['websdr-presets', '[{"name":"saved"}]'], [rdsHistoryKey, 'old history']]);
         const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
         const before = new Map(data);
         initSettingsMenu({ snapshot: () => ({}), resetLayout: () => layouts++, report: () => assert.fail('Unexpected error'), restore: value => { resets++; storeBackup(value, storage); } });
@@ -40,7 +41,23 @@ test('Einstellungsmenue trennt Layout-Reset und bestaetigten vollstaendigen Rese
         assert.deepEqual(JSON.parse(data.get(preferencesKey)), expected.preferences);
         assert.deepEqual(JSON.parse(data.get(layoutKey)), expected.layout);
         assert.deepEqual(JSON.parse(data.get('websdr-presets')), []);
+        assert.deepEqual(JSON.parse(data.get(rdsHistoryKey)), { version: 1, stations: [] });
         assert.equal(data.get('foreign-app'), 'keep'); assert.equal(elements['settings-menu'].hidden, true);
+        assert.equal(elements['settings-button'].disabled, false);
+    });
+});
+
+test('Nur geaenderte RDS-Verlaeufe werden ebenfalls geladen', async () => {
+    await fixture(async ({ elements }) => {
+        const current = createBackup({});
+        let restored;
+        initSettingsMenu({ snapshot: () => current, resetLayout() {}, restore: value => { restored = value; }, report: message => assert.fail(message) });
+        const rdsHistory = { version: 1, stations: [{ name: 'RADIO A', pi: '1234', frequencies: ['usb:97000000'], records: { weather: [{ text: 'Sonne', time: 1000 }] } }] };
+        const text = JSON.stringify({ rdsHistory });
+        elements['settings-file'].files = [{ size: new Blob([text]).size, text: async () => text }];
+        await elements['settings-file'].listeners.change();
+        assert.equal(restored.rdsHistory.stations[0].records.weather[0].text, 'Sonne');
+        assert.deepEqual(restored.preferences, current.preferences);
         assert.equal(elements['settings-button'].disabled, false);
     });
 });

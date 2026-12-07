@@ -983,7 +983,7 @@ const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
 $('band-country').append(...Object.keys(countries).sort((a, b) => countryNames.of(a).localeCompare(countryNames.of(b), locale)).map((code) => new Option(countryNames.of(code), code)));
 const layout = initLayout();
 initSettingsMenu({
-    snapshot: () => ({ preferences: currentPreferences(), layout: layout.snapshot(), favorites: state.custom }),
+    snapshot: () => ({ preferences: currentPreferences(), layout: layout.snapshot(), favorites: state.custom, rdsHistory: radioTextHistory.snapshot() }),
     resetLayout: () => layout.reset(),
     restore: (backup) => {
         // Alte pagehide-Handler duerfen die importierten Werte nicht ueberschreiben.
