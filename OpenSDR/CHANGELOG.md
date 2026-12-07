@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 2.1.2 — 7. Dezember 2026
 
 - Rechtsklick-Menüs „Spektrum“ und „Wasserfall“ mit X zum Schließen. Frequenzspektrum und Frequenzwasserfall verwenden einen gemeinsamen Zoom, auch bei Mausrad und Tastatur. Die oberen Zoomanzeigen und „Live-Signal“ entfallen. Audio-Menüs enthalten keine Zoomauswahl: Glättung und Spitzenwerte im Spektrum, Geschwindigkeit im Wasserfall. Gemeinsame Audio-Frequenzachsen und der gemeinsame dB-Pegelbereich bleiben direkt verstellbar und werden gespeichert. Der Audiowasserfall bleibt beim Stoppen einschließlich Zeitmarken erhalten; späte Audioblöcke können ihn nicht löschen. Neuer Empfang oder Änderung der Audio-Pegelskala beginnen eine neue Audiohistorie. Tastaturbedienung und Schließen per Escape bleiben erhalten, ohne grünen Diagrammrahmen. Ältere JSON-Sicherungen bleiben kompatibel; frühere getrennte HF-Zoomwerte werden zusammengeführt.
 
@@ -18,6 +18,8 @@
 - Einstellungssicherungen enthalten jetzt auch RDS/RT+-Senderverläufe mit Meldungen, Titeln, Frequenzzuordnungen und ursprünglichen Empfangszeiten. Ältere Sicherungen ohne Verläufe lassen vorhandene Meldungen unverändert. Vollständiges Zurücksetzen leert nach Bestätigung auch die RDS-Verläufe.
 
 - Gespeicherte Titel-/Interpret-Zeilen mit einfachem Zeilenabstand und ohne zusätzliche vertikale Abstände.
+
+Der Stand ist als Release **v2.1.2** freigegeben. DAB/DAB+ bleibt experimentell; RT+ benötigt passende Senderkennungen. Ein umfassender Live-Test mit verschiedenen Empfängern und Sendern steht weiterhin aus.
 
 ## 2.1.1 — 7. Dezember 2026
 

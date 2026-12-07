@@ -2,7 +2,7 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
-**Release 2.1.1 · DAB/DAB+** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.1) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält bereits die startfertige Anwendung. Das Release 2.1.1 hat noch die frühere Verzeichnisstruktur mit der Anwendung im Hauptverzeichnis. Der Branch `main` enthält die neue Aufteilung und spätere, noch unveröffentlichte Änderungen; für einen reproduzierbaren Stand das Release verwenden.
+**Release 2.1.2 · DAB/DAB+** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.2) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Branch `main` kann spätere, noch unveröffentlichte Änderungen enthalten; für einen reproduzierbaren Stand das Release verwenden.
 
 OpenSDR hieß bisher WebSDR. Der neue Name gilt für die Anwendung und dieses Repository. Aktuell empfängt OpenSDR mit einem eigenen RTL-SDR-Stick am Rechner; die Anbindung entfernter WebSDR-Empfänger, SDRplay RSPduo und eine native Rust-Anwendung sind für später vorgesehen.
 

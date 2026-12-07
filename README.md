@@ -75,6 +75,6 @@ node --test ../.github/tests/deployment.test.mjs
 
 Der Build aktualisiert ausschließlich die Anwendung in `OpenSDR/` und erzeugt dort zusätzlich `dist/`. Die Projektwebseite im Hauptverzeichnis bleibt erhalten. GitHub prüft Tests, Build und die bereitgestellten Dateien bei jedem Push.
 
-Das aktuelle feste Release ist [2.1.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.1). Dieses ältere Release hat noch die frühere Verzeichnisstruktur. Die hier beschriebene gemeinsame Installation von Webseite und Anwendung gilt für **`main`**. Ein Pull kann unveröffentlichte Korrekturen enthalten; die Versionsnummer bleibt bis zum nächsten ausdrücklich beauftragten Release unverändert. [Release-Verfahren](OpenSDR/RELEASING.md).
+Das aktuelle feste Release ist [2.1.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.2). Es enthält die hier beschriebene gemeinsame Installation von Webseite und Anwendung. Das Quellcode-ZIP ist bereits startfertig; ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Ein Pull kann unveröffentlichte Korrekturen enthalten; die Versionsnummer bleibt bis zum nächsten ausdrücklich beauftragten Release unverändert. [Release-Verfahren](OpenSDR/RELEASING.md).
 
 [Lizenzen](LICENSE) · [Drittanbieter und Quellen](OpenSDR/THIRD_PARTY_NOTICES.md)
