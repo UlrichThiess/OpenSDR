@@ -7,7 +7,7 @@ import { createBackup, parseBackup, storeBackup } from '../src/settings-backup.j
 
 function memoryStorage(initial) {
     const values = new Map(initial ? [[rdsHistoryKey, initial]] : []);
-    return { writes: 0, getItem: key => values.get(key) ?? null, setItem(key, value) { this.writes++; values.set(key, value); } };
+    return { writes: 0, getItem: key => values.get(key) ?? null, setItem(key, value) { this.writes++; values.set(key, value); }, removeItem: key => values.delete(key) };
 }
 function fixture(storage = memoryStorage()) {
     const panel = { scrollTop: 0 }, lists = {};
@@ -82,6 +82,47 @@ test('JSON-Sicherung uebertraegt alle Senderverlaeufe samt Zeiten auf ein andere
     snapshot.stations[0].records.weather[0].text = 'Changed outside';
     next.view.beginFrequency(97000000);
     assert.equal(next.entries('weather')[0], 'Wetter 11', 'Eine Sicherung veraendert den laufenden Verlauf nicht');
+});
+
+test('Laden und vollstaendiges Zuruecksetzen bleiben vor RDS-Daten bis zum Neuladen geschuetzt', () => {
+    const saved = fixture(); saved.view.beginFrequency(97000000);
+    saved.receive('RADIO A', '1234', 'Gesicherter Radiotext', { itemId: 1, running: true, title: 'Gesicherter Titel', artist: 'Interpret', weather: 'Sonne', traffic: 'Stau' });
+    const backup = createBackup({ preferences: { hz: 97000000, mode: 'WBFM', controls: { source: 'usb' } }, rdsHistory: saved.view.snapshot() });
+    for (const imported of [backup, createBackup({})]) {
+        const running = fixture(); running.view.beginFrequency(97000000);
+        running.receive('RADIO A', '1234', 'Vor dem Import', { itemId: 1, running: true, title: 'Alter Titel' });
+        const before = running.entries('music');
+        running.view.setUpdatingEnabled(false);
+        storeBackup(imported, running.storage);
+        // Zwischen location.reload() und pagehide kann noch IQ eintreffen.
+        running.receive('RADIO A', '1234', 'Verspaeteter Radiotext', { itemId: 2, running: true, title: 'Verspaeteter Titel', weather: 'Regen' });
+        assert.deepEqual(JSON.parse(running.storage.getItem(rdsHistoryKey)), imported.rdsHistory);
+        assert.deepEqual(running.entries('music'), before, 'Die auslaufende Ansicht verarbeitet keine weiteren Daten');
+        const restarted = fixture(running.storage);
+        restarted.view.beginFrequency(imported.preferences.hz, imported.preferences.controls.source);
+        for (const field of ['current', 'music', 'weather', 'traffic']) {
+            assert.deepEqual(restarted.lists[field].children.map(({ textContent, title }) => ({ textContent, title })),
+                imported === backup ? saved.lists[field].children.map(({ textContent, title }) => ({ textContent, title })) : [{ textContent: '—', title: '' }]);
+        }
+    }
+});
+
+test('Fehlgeschlagener Import laesst sich zurueckrollen und RDS laeuft danach weiter', () => {
+    const running = fixture(); running.view.beginFrequency(97000000);
+    running.receive('RADIO A', '1234', 'Vorher', { weather: 'Sonne' });
+    const before = running.view.snapshot(), write = running.storage.setItem;
+    let fail = true;
+    running.storage.setItem = function(key, value) {
+        if (key === rdsHistoryKey && fail) { fail = false; throw Error('quota'); }
+        write.call(this, key, value);
+    };
+    running.view.setUpdatingEnabled(false);
+    assert.throws(() => storeBackup(createBackup({}), running.storage));
+    running.view.setUpdatingEnabled(true);
+    assert.deepEqual(JSON.parse(running.storage.getItem(rdsHistoryKey)), before);
+    running.receive('RADIO A', '1234', 'Nachher', { weather: 'Regen' });
+    assert.deepEqual(running.entries('weather'), ['Regen', 'Sonne']);
+    assert.equal(JSON.parse(running.storage.getItem(rdsHistoryKey)).stations[0].records.current[0].text, 'Nachher');
 });
 
 test('Derselbe Sendername auf anderer Frequenz erhaelt denselben Verlauf, auch mit anderem PI', () => {

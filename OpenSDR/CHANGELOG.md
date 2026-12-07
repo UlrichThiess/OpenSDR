@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Beim Laden einer Einstellungssicherung und beim vollständigen Zurücksetzen werden weitere RDS-Verarbeitungen bis zum Neuladen gesperrt. Noch eintreffende Empfangsdaten können importierte oder geleerte Senderverläufe dadurch nicht mehr mit dem alten Speicherstand überschreiben. Schlägt das Speichern fehl, bleibt der bisherige Verlauf erhalten und die Verarbeitung wird wieder freigegeben.
+
 - Gemeinsames Repository für die viersprachige Projektwebseite (`index.html`) und die vollständige Anwendung (`OpenSDR/index.html` mit Quellen und Bibliotheken). Der Startbutton prüft die Browserunterstützung und verwendet `./OpenSDR/index.html`. Ein Git-Pull aktualisiert beide Teile auf Mac und IIS. Startskripte, Build, CI und Installationsanleitungen berücksichtigen die neue Struktur; eine IIS-Konfiguration ist enthalten.
 
 - Auf- und Zuklappzustand aller elf Fenster sowie automatische und manuelle Fensterhöhen werden vollständig gespeichert und wiederhergestellt. Ältere vollständige Sicherungen werden entsprechend ergänzt; Teilsicherungen ändern weiterhin nur angegebene Werte. Fehler beim lokalen Speichern des Layouts werden angezeigt.

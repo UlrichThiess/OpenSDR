@@ -986,11 +986,16 @@ initSettingsMenu({
     snapshot: () => ({ preferences: currentPreferences(), layout: layout.snapshot(), favorites: state.custom, rdsHistory: radioTextHistory.snapshot() }),
     resetLayout: () => layout.reset(),
     restore: (backup) => {
-        // Alte pagehide-Handler duerfen die importierten Werte nicht ueberschreiben.
+        // Alte Handler und noch eintreffende RDS-Daten duerfen die
+        // importierten Werte bis zum Neuladen nicht ueberschreiben.
         preferencesReady = false;
         layout.setSavingEnabled(false);
+        radioTextHistory.setUpdatingEnabled(false);
         try { storeBackup(backup); window.location.reload(); }
-        catch (error) { preferencesReady = true; layout.setSavingEnabled(true); throw error; }
+        catch (error) {
+            preferencesReady = true; layout.setSavingEnabled(true); radioTextHistory.setUpdatingEnabled(true);
+            throw error;
+        }
     },
     report: showMessage
 });

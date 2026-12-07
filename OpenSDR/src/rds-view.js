@@ -10,6 +10,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     const timestamp = formatTime || (value => formatter.format(value));
     const store = new RdsHistoryStore(storage);
     let records, preview = null, pi = '', name = '', frequency = null, song = null, token = 0, storageReported = false;
+    let updatingEnabled = true;
     const rendered = new Map();
     const itemTimes = new WeakMap();
     function render() {
@@ -45,8 +46,12 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     return {
         beginFrequency,
         snapshot: () => store.snapshot(),
+        setUpdatingEnabled: enabled => { updatingEnabled = enabled; },
         clear: () => beginFrequency(),
         update(data) {
+            // Waehrend eines Imports duerfen ausstehende Empfangsdaten den
+            // gerade gespeicherten Verlauf vor dem Neuladen nicht ersetzen.
+            if (!updatingEnabled) return;
             if ((pi && pi !== data.pi) || (!pi && preview?.pi && preview.pi !== data.pi)) {
                 records = emptyRdsRecords(); preview = null; name = ''; song = null;
             }
