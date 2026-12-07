@@ -2,16 +2,16 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io). Repository: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
-## Feste Version 2.1.0 installieren
+## Feste Version 2.1.1 installieren
 
-1. [Release 2.1.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.0) öffnen und unter **Assets → Source code (zip)** herunterladen.
+1. [Release 2.1.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.1) öffnen und unter **Assets → Source code (zip)** herunterladen.
 2. ZIP vollständig entpacken. `index.html`, `assets/` und `vendor/` zusammen behalten; kein npm und kein Build nötig.
 3. `index.html` in Chrome/Edge öffnen oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 scripts/serve.py`, danach `http://127.0.0.1:4173/` öffnen.
 
 Alternativ einen eigenen Checkout der festen Version anlegen:
 
 ```sh
-git clone --branch v2.1.0 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.1.0
+git clone --branch v2.1.1 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.1.1
 ```
 
 Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Der Link **Version … verfügbar** führt zum neueren GitHub-Release; es erfolgt keine automatische Installation. Vor dem Austausch einer bestehenden Installation unter **Einstellungen → Sichern…** sichern, den Empfang stoppen und nach dem Austausch die Seite neu laden. Bei gleicher Browseradresse bleiben die gespeicherten Einstellungen erhalten. Der Branch `main` ist der Entwicklungsstand und kann vom letzten Release abweichen.
@@ -139,11 +139,12 @@ Die Datei lässt sich in einem anderen Browser oder auf einem anderen Rechner la
 Änderungen werden sofort im Browser gespeichert; ein Speichern-Knopf ist nicht nötig. Beim erneuten Öffnen werden wiederhergestellt:
 
 - Fensterpositionen, beide Spaltenbreiten, manuell eingestellte Fensterhöhen, eingeklappte Fenster und aufgeklappte Filter.
+- Je Sendername die letzten zehn RDS-Meldungen pro Bereich mit Empfangszeiten; bekannte Frequenzen stellen den Verlauf direkt wieder her. Titel/Interpret, Wetter und Verkehr behalten ihren Auf-/Zuklappzustand.
 - Frequenz, markierte Ziffer und Schrittweite, Betriebsart, Bandbreite und Favoriten.
 - Quelle, Abtastrate, AGC/Verstärkung, Direktabtastung, Frequenzkorrektur, Stereo, Lautstärke, Bias-Tee, Rauschsperre, Deemphasis, CW-Tonhöhe und Puffergröße.
 - Audioanzeige (Zeiger/Balken), Audio-Pegelgrenzen, Audio-Frequenzbereich, -Wasserfallkontrast und Höhenverhältnis, Spitzenwertschalter, Zoom, Glättung, Wasserfallgeschwindigkeit und -kontrast, Pegelversatz, ITU-Region, Land, Bandfilter und Senderfilter einschließlich manuell gewähltem UTC-Datum und Uhrzeit. Nach **Jetzt** läuft der Filter weiterhin mit der aktuellen UTC-Zeit.
 
-**Empfang starten** bleibt nach dem Öffnen erforderlich. Aktuelle RDS-Daten und Wasserfallverläufe entstehen beim Empfang neu. **Einstellungen → Layout zurücksetzen** setzt Anordnung, Größen und eingeklappte Fenster zurück.
+**Empfang starten** bleibt nach dem Öffnen erforderlich. Gespeicherte RDS-Verläufe werden je Sendername wiederhergestellt; neue Empfangsdaten und Wasserfallverläufe entstehen beim Empfang neu. **Einstellungen → Layout zurücksetzen** setzt Anordnung, Größen und eingeklappte Fenster zurück.
 
 Die Einstellungen bleiben im selben Browserprofil unter derselben Adresse erhalten. `http://127.0.0.1:4173/`, `http://localhost:4173/`, andere Ports und eine spätere Serveradresse haben jeweils eigene Speicher. Beim Löschen der Websitedaten gehen die Einstellungen verloren; im privaten Modus spätestens beim Schließen der letzten privaten Sitzung. Für `file://` ist das Speicherverhalten nicht einheitlich festgelegt: deshalb für den lokalen Dauerbetrieb `zsh Start.command` verwenden. [Browser-Hinweise zu localStorage (MDN)](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage).
 
@@ -165,6 +166,10 @@ Neue Einstellungen verwenden die **Balkenanzeige** als Audiopegel. Ein Klick wec
 
 ## RDS-Radiotext
 
-Der Radiotext bricht am rechten Rand um. Neue vollständige Texte stehen oben, ältere Einträge wandern nach unten. Der Verlauf hält bis zu 100 Texte bereit und lässt sich mit dem Mausrad oder per Tastatur scrollen. Beim Darüberfahren zeigt der Hilfstext Datum und Empfangsuhrzeit einschließlich lokaler Zeitzone. Unvollständige Empfangsfragmente und unmittelbar wiederholte Texte erzeugen keine zusätzlichen Einträge. Frequenz-/Senderwechsel, Betriebsartwechsel oder ein neuer Empfangsstart leeren den Verlauf.
+Der Radiotext bricht am rechten Rand um. Oben steht der letzte vollständige Text. Darunter lassen sich **Titel / Interpret**, **Wetter** und **Verkehrsmeldungen** aufklappen. Titel erscheinen als **Titel / Interpret** ohne zusätzliche Beschriftungen oder Trennlinien. Das gesamte RDS-Fenster scrollt gemeinsam.
+
+Je Bereich und Sendername bleiben die letzten **zehn Meldungen** lokal gespeichert, neueste zuerst. Beim Zurückschalten auf bekannte Frequenzen erscheinen die Verläufe sofort wieder; auch ein Browser-Neustart erhält sie. Beim Darüberfahren zeigt der Hilfstext die ursprüngliche Empfangszeit einschließlich lokaler Zeitzone. Unvollständige Empfangsfragmente und unmittelbar wiederholte Texte erzeugen keine zusätzlichen Einträge. Neue Texte werden erst nach einem bestätigten vollständigen Sendernamen dauerhaft zugeordnet.
+
+RT+ füllt die Bereiche nur, wenn der Sender die entsprechenden Kennungen mitsendet. Die Senderverläufe gehören nicht zur JSON-Einstellungssicherung. Beim Löschen der Websitedaten gehen sie verloren.
 
 **Standardwerte:** Audiopegel als Balken, Spektrumglättung **Schnell**. Bereits gespeicherte Einstellungen werden weiterhin geladen: bei Bedarf die Pegelanzeige durch Anklicken auf Balken umschalten und im Spektrum **Glättung → Schnell** auswählen.

@@ -44,7 +44,7 @@ const rds = new RdsDecoder((data) => {
     $('rds-ps').textContent = data.ps || '—';
     $('rds-pi').textContent = data.pi || '—';
     radioTextHistory.update(data);
-    $('rds-status').textContent = data.ps ? t('RDS-Daten empfangen.') : t('RDS-Synchronisation gefunden · warte auf Sendername.');
+    setRdsStatus(data.ps ? '' : t('RDS-Synchronisation gefunden · warte auf Sendername.'));
 });
 const rtlProvider = new RtlProvider();
 const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource(() => state.mode)) : rtlProvider.get() }, CompositeReceiver.of(spectrum, rds, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => {
@@ -193,7 +193,7 @@ async function tune(hz, station = null, { scan = false } = {}) {
     audioPlayer.reset();
     rds.reset();
     clearRds();
-    if (state.playing && state.mode === 'WBFM') $('rds-status').textContent = t('Suche RDS-Signal bei 57 kHz …');
+    if (state.playing && state.mode === 'WBFM') setRdsStatus(t('Suche RDS-Signal bei 57 kHz …'));
     persistPreferences();
     await tuner.set(state.hz);
 }
@@ -238,8 +238,14 @@ function changeMode(mode, bandwidth = null) {
     $('bandwidth').value = String(digital ? 1536000 : params.getBandwidth());
     rds.setEnabled(mode === 'WBFM');
     clearRds();
-    $('rds-status').textContent = mode === 'WBFM' ? (state.playing ? t('Suche RDS-Signal bei 57 kHz …') : t('Starte WFM-Empfang für eine RDS-Analyse.')) : t('RDS steht nur im WFM-Modus zur Verfügung.');
+    setRdsStatus(mode === 'WBFM' ? (state.playing ? t('Suche RDS-Signal bei 57 kHz …') : t('Starte WFM-Empfang für eine RDS-Analyse.')) : t('RDS steht nur im WFM-Modus zur Verfügung.'));
     persistPreferences();
+}
+
+function setRdsStatus(message) {
+    const field = $('rds-status');
+    field.textContent = message;
+    field.hidden = !message;
 }
 
 function clearRds() {
@@ -263,9 +269,9 @@ function updateRdsDiagnostics() {
     if (!state.playing || state.mode !== 'WBFM') return;
     const data = rds.diagnostics();
     $('rds-diagnostics').textContent = tr`${data.groups} gültige Gruppen · ${Math.floor(data.seconds)} s Empfangsdaten`;
-    if (!data.seconds) $('rds-status').textContent = t('Warte auf IQ-Daten vom Empfänger.');
-    else if (!data.groups && data.seconds > 5) $('rds-status').textContent = t('Noch kein gültiges RDS. Sender exakt abstimmen und Signal/Verstärkung prüfen; nicht jeder Sender sendet RDS.');
-    else if (data.age > 5) $('rds-status').textContent = tr`RDS unterbrochen · letzte gültige Gruppe vor ${Math.floor(data.age)} s.`;
+    if (!data.seconds) setRdsStatus(t('Warte auf IQ-Daten vom Empfänger.'));
+    else if (!data.groups && data.seconds > 5) setRdsStatus(t('Noch kein gültiges RDS. Sender exakt abstimmen und Signal/Verstärkung prüfen; nicht jeder Sender sendet RDS.'));
+    else if (data.age > 5) setRdsStatus(tr`RDS unterbrochen · letzte gültige Gruppe vor ${Math.floor(data.age)} s.`);
 }
 
 async function toggleReceiver() {
@@ -280,7 +286,7 @@ async function toggleReceiver() {
             state.playing = false;
             dabView?.setMode(state.mode === 'DAB', false);
             status(t('Nicht verbunden'));
-            $('rds-status').textContent = t('Starte WFM-Empfang für eine RDS-Analyse.');
+            setRdsStatus(t('Starte WFM-Empfang für eine RDS-Analyse.'));
             showMessage(t('Empfang gestoppt.'));
         } else {
             if ($('source').value === 'usb' && (!window.isSecureContext || !navigator.usb)) throw new Error(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'));
@@ -297,7 +303,7 @@ async function toggleReceiver() {
             state.playing = true;
             dabView?.setMode(state.mode === 'DAB', true);
             status($('source').value === 'demo' ? t('Testsignal aktiv') : t('Empfang aktiv'), 'connected');
-            $('rds-status').textContent = state.mode === 'WBFM' ? t('Suche RDS-Signal bei 57 kHz …') : t('RDS steht nur im WFM-Modus zur Verfügung.');
+            setRdsStatus(state.mode === 'WBFM' ? t('Suche RDS-Signal bei 57 kHz …') : t('RDS steht nur im WFM-Modus zur Verfügung.'));
             showMessage($('source').value === 'demo' ? state.mode === 'DAB' ? t('Simuliertes DAB-Senderpaket auf Kanal 5C. Es wird kein Funksignal empfangen.') : t('Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.') : t('RTL-SDR verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.'));
         }
     } catch (error) {

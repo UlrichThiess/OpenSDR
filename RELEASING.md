@@ -7,8 +7,8 @@
 | Nummer | Bedeutung |
 | --- | --- |
 | 2.x.y | Generation mit DAB/DAB+ |
-| 2.1.0 | Aktueller freigegebener Entwicklungsstand |
-| 2.1.1 | Möglicher späterer Korrekturstand, nur nach Freigabe |
+| 2.1.0 | Erstes nummeriertes Release mit DAB/DAB+ |
+| 2.1.1 | Freigegebener Stand mit RT+, Senderverläufen und Anzeigeverbesserungen |
 | 2.2.0 | Mögliche weitere Entwicklung innerhalb der DAB-Generation |
 | 3.0.0 | Nächste zusätzlich implementierte Betriebsart, nur nach Freigabe |
 

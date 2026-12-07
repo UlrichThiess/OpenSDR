@@ -1,6 +1,8 @@
 # Änderungen
 
-## Unveröffentlicht
+## 2.1.1 — 7. Dezember 2026
+
+- RDS-Fenster ohne die doppelte Überschrift „RDS EXPERIMENTELL“ und ohne Erfolgsmeldung „RDS-Daten empfangen“. Warte- und Fehlerhinweise bleiben sichtbar. Gespeicherte Titel stehen ohne Trennlinien untereinander.
 
 - RDS-Musikbereich heißt **Titel / Interpret** und zeigt Einträge als **Titel / Interpret** ohne zusätzliche Beschriftungen. Das gesamte RDS-Fenster scrollt gemeinsam.
 - Je Sendername bleiben die letzten **zehn Meldungen pro Bereich** einschließlich Empfangszeiten lokal gespeichert. Beim Zurückschalten auf bekannte Frequenzen und nach Browser-Neustarts werden sie wiederhergestellt; Sendernamen werden erst nach zwei vollständigen gleichen PS-Zyklen als Speicherschlüssel übernommen.
@@ -15,7 +17,7 @@
 - Spektrumglättung standardmäßig **Schnell**.
 - RDS-Radiotext mit Zeilenumbruch, aktuellem Text oben und bis zu zehn gespeicherten Einträgen je Sender und RT+-Bereich. Hilfstexte zeigen Datum und Empfangsuhrzeit. Vollständige Texte werden aus 2A-/2B-Segmenten zusammengesetzt, Wiederholungen nicht mehrfach angehängt.
 
-Keine neue Versionsnummer und kein neues Release.
+Der Stand ist als Release **v2.1.1** freigegeben. RT+ setzt passende Senderkennungen voraus; ein umfassender Live-Test mit verschiedenen Empfängern und Sendern steht weiterhin aus.
 
 ## 2.1.0 — 6. Dezember 2026
 
