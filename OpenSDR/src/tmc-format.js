@@ -39,13 +39,13 @@ export function hasTmcLocations(service, data = globalThis.OpenSDRTmcData) {
 }
 
 export function tmcStatus(service, data = globalThis.OpenSDRTmcData, selectedLanguage = language) {
-    const t = key => translate(key, [], selectedLanguage);
+    const t = (key, ...values) => translate(key, values, selectedLanguage);
     if (!service?.detected) return t('TMC: warte auf Senderkennung.');
     if (!service.initialized) return t('TMC: warte auf Dienstinformationen.');
     if (service.encrypted) return t('TMC: verschlüsselter Dienst wird nicht dekodiert.');
     if (!hasTmcLocations(service, data)) return t('TMC aktiv · keine passende Ortstabelle. Ortscodes werden angezeigt.');
     if (service.ecc == null) return t('TMC aktiv · deutsche Ortstabelle 22.0 (Zuordnung ohne ECC).');
-    return t('TMC aktiv · deutsche Ortstabelle 22.0.');
+    return t('TMC aktiv · deutsche Ortstabelle 22.0 · ECC {0}.', hex(service.ecc));
 }
 
 export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, selectedLanguage = language) {

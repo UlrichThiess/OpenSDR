@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Die empfangene Sender-ECC wird neben der Programm-ID angezeigt. Solange RDS-Gruppe 1A fehlt, bleibt der Wert leer; der Hinweis erklärt den Empfangsstatus. Die für TMC verwendete ECC steht zusätzlich im TMC-Status. Sender- und TMC-Länderkennung bleiben getrennt, Frequenz-/Senderwechsel löschen die Empfangsanzeige.
 - TMC-Ortsnamen werden unabhängig von Bandwahl und Ländereinstellung aufgelöst. Bei fehlender ECC und passendem TMC-Länder-/Tabellencode wird die deutsche Ortstabelle vorläufig verwendet. Empfangene abweichende ECC-Kennungen behalten Vorrang; die Annahme ohne ECC wird im Status und Hinweis genannt. Bereits gespeicherte Meldungen werden mit Ortsnamen neu dargestellt, ohne Zeit, Reihenfolge oder ursprüngliche Codes zu verändern. Unbekannte Ortscodes bleiben sichtbar.
 - **RDS/TMC:** Unverschlüsseltes ALERT-C mit ODA-Erkennung, Einzel-/Mehrgruppen, Dienst-/Länderkennung, Zusatzereignissen und Mengenangaben. Deutsche BASt-LCL 22.0 und ECL 4.01 lokal eingebunden (CC BY 4.0). Keine TMC-Serverabfragen. Verschlüsselte Dienste und unbekannte Ortscodes werden ausdrücklich gekennzeichnet.
 - Gemeinsamer Verkehrsverlauf aus RT+ und TMC, Quelle und Empfangszeit im Hinweis. Letzte zehn Meldungen pro Sender einschließlich längerer TMC-Texte und Metadaten in lokaler Speicherung und JSON; Wiederholungen bleiben ohne neue Einträge. Fenster-IDs, gespeicherte Aufklappzustände und Importvorrang bleiben erhalten.

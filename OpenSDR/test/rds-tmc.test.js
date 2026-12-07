@@ -254,13 +254,90 @@ function viewFixture(storage) {
         children: [], ownerDocument: { createElement: () => ({}) }, replaceChildren(...items) { this.children = items; }
     }]));
     let time = 1000;
-    const status = {};
-    const view = initRdsView(lists, { storage: { ...storage }, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData: table, tmcStatusElement: status });
+    const status = {}, ecc = {};
+    const view = initRdsView(lists, { storage: { ...storage }, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData: table, tmcStatusElement: status, eccElement: ecc });
     view.beginFrequency(97000000);
     const receive = (message = baseMessage, extra = {}) => view.update({ stationName: 'TESTFM', pi: 'D301', textComplete: true, text: 'Radiotext',
         rtPlus: { traffic: 'RT+ Verkehr', weather: 'Sonne' }, tmc: { ...baseService, messages: message ? [message] : [] }, ...extra });
-    return { view, lists, storage, receive, status };
+    return { view, lists, storage, receive, status, ecc };
 }
+
+test('ECC durchlaeuft CRC-Bitpfad, Senderanzeige und spaete TMC-Anmeldung', () => {
+    const f = viewFixture();
+    let received;
+    const decoder = new RdsDecoder(data => { received = data; f.view.update(data); });
+    const track = { shift: 0, count: 0, stage: 0, next: 0, blocks: [], previous: null };
+    function group(words, corruptBlock = -1) {
+        words.forEach((value, i) => {
+            const kind = i === 2 && (words[1] & 0x800) ? 'Cp' : ['A', 'B', 'C', 'D'][i];
+            const word = makeRdsBlock(value, kind) ^ (i === corruptBlock ? 1 : 0);
+            for (let bit = 25; bit >= 0; bit--) { decoder.sampleCount += 16; decoder.pushBit(track, (word >>> bit) & 1); }
+        });
+    }
+    group([0xd301, 0, 0, 0]);
+    assert.equal(received.ecc, null);
+    assert.equal(f.ecc.textContent, '—');
+    assert.match(f.ecc.title, /noch nicht empfangen/);
+    group([0xd301, 0x1000, 0x10e1, 0]); // Variante 1 ist keine ECC.
+    group([0xd301, 0x1800, 0xd301, 0]); // 1B enthaelt nur die PI-Wiederholung.
+    group([0xd301, 0x1000, 0x00e0, 0], 2);
+    group([0xd301, 0x1000, 0x00e0, 0], 3);
+    assert.equal(received.ecc, null);
+    group([0xd301, 0x1000, 0x8fe0, 0]); // LA und PIN-Bits duerfen Variante 0 nicht verdecken.
+    assert.equal(received.ecc, 224);
+    assert.equal(received.tmc.detected, false);
+    assert.equal(f.ecc.textContent, 'E0');
+    assert.match(f.ecc.title, /empfangen in RDS-Gruppe 1A/);
+    group([0xd301, 0x3010, 0x0064, 0xcd46]);
+    group([0xd301, 0x3010, 0x40cd, 0xcd46]);
+    group([0xd301, 0x8009, 101, 30748]);
+    assert.equal(received.tmc.ecc, 224);
+    assert.match(f.status.textContent, /ECC E0/);
+    assert.match(f.lists.traffic.children[0].textContent, /^A861 · Rheinfelden:/);
+    group([0xd302, 0, 0, 0]);
+    assert.equal(received.ecc, null);
+    assert.equal(f.ecc.textContent, '—');
+    group([0xd302, 0x1000, 0x00e0, 0]);
+    decoder.reset(); f.view.beginFrequency(101000000);
+    assert.equal(decoder.tmc.ecc, null);
+    assert.equal(f.ecc.textContent, '—');
+});
+
+test('Sender-ECC bleibt von einer abweichenden TMC-ECC getrennt', () => {
+    const f = viewFixture();
+    let received;
+    const decoder = new RdsDecoder(data => { received = data; f.view.update(data); });
+    const feed = (b, c, d = 0) => decoder.decodeGroup([0xd301, b, c, d]);
+    feed(0x3010, 0x0064, 0xcd46);
+    feed(0x3010, 0x40cd, 0xcd46);
+    feed(0x3010, 0x80e0, 0xcd46);
+    assert.equal(received.ecc, null);
+    assert.equal(f.ecc.textContent, '—');
+    assert.match(f.status.textContent, /ECC E0/);
+    feed(0x1000, 0x00e1);
+    assert.equal(received.ecc, 225);
+    assert.equal(received.tmc.ecc, 224);
+    assert.equal(f.ecc.textContent, 'E1');
+    assert.match(f.status.textContent, /ECC E0/);
+    // Abmeldung der TMC-ODA darf die Sender-ECC nicht loeschen.
+    feed(0x3010, 0, 0x4bd7);
+    assert.equal(received.tmc.detected, false);
+    assert.equal(f.ecc.textContent, 'E1');
+});
+
+test('TMC-Status wechselt bei spaeter ECC in allen Sprachen zur empfangenen Kennung', () => {
+    for (const language of ['de', 'en', 'fr', 'it']) {
+        assert.doesNotMatch(tmcStatus({ ...baseService, ecc: null }, table, language), /ECC E0/);
+        const status = tmcStatus(baseService, table, language);
+        assert.match(status, /ECC E0/);
+        assert.doesNotMatch(status, /\{0\}/);
+    }
+    const f = viewFixture();
+    f.receive(null, { ecc: 224 });
+    f.view.setUpdatingEnabled(false);
+    f.receive(null, { ecc: 225 });
+    assert.equal(f.ecc.textContent, 'E0');
+});
 
 test('RT+ und TMC teilen den Verlauf; Quelle nur im Hinweis, Wiederholungen behalten Reihenfolge und Zeit', () => {
     const f = viewFixture(); f.receive();

@@ -4,6 +4,10 @@ Im aktuellen Entwicklungsstand nach 2.1.2 wird unverschlüsseltes **RDS-TMC / AL
 
 ## Bedienung
 
+Neben der Programm-ID steht die **ECC** des Senders als Hexadezimalwert, beispielsweise **E0**. Sie wird aus RDS-Gruppe **1A, Variante 0** übernommen, auch ohne aktiven TMC-Dienst. **—** bedeutet, dass noch keine ECC empfangen wurde; der Hinweis beim Darüberfahren erklärt dies. Nach Frequenz- oder Senderwechsel wird die Anzeige zurückgesetzt. OpenSDR kann eine vom Sender nicht übertragene Kennung nicht ergänzen.
+
+Eine ausdrücklich übertragene TMC-Länderkennung (**LTECC** aus 3A) wird getrennt berücksichtigt und kann von der Sender-ECC abweichen. Bei passender deutscher Ortstabelle zeigt der TMC-Status die tatsächlich für TMC verwendete ECC. Gespeicherte Meldungen behalten ihre ursprünglichen Empfangskennungen.
+
 1. Einen UKW-Sender abstimmen, **WFM** wählen und den Empfang starten.
 2. **RDS/TMC → Verkehrsmeldungen** aufklappen. TMC benötigt keine separate Aktivierung.
 3. Die Statuszeile zeigt, ob die Dienstkennung empfangen wurde, eine passende Ortstabelle vorhanden ist oder der Dienst verschlüsselt ist. Die erste Meldung kann erst nach Empfang der Dienstinformationen und einer vollständigen Nutzmeldung erscheinen.

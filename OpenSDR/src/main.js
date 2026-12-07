@@ -41,6 +41,7 @@ let dabView = null;
 const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new Spectrum(4096);
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic') }, {
+    eccElement: $('rds-ecc'),
     tmcStatusElement: $('tmc-status'),
     onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
 });

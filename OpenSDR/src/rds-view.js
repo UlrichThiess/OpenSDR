@@ -2,7 +2,7 @@ import { locale, tr } from './i18n.js';
 import { formatTmc, formatTmcHistory, tmcStatus } from './tmc-format.js';
 import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
-export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, tmcStatusElement = null, tmcData = globalThis.OpenSDRTmcData } = {}) {
+export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, tmcStatusElement = null, tmcData = globalThis.OpenSDRTmcData } = {}) {
     limit = Math.max(1, Math.min(10, limit));
     const formatter = new Intl.DateTimeFormat(locale, {
         year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -14,6 +14,13 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     let updatingEnabled = true;
     const rendered = new Map();
     const itemTimes = new WeakMap();
+    function renderEcc(ecc = null) {
+        if (!eccElement) return;
+        const received = Number.isInteger(ecc) && ecc > 0 && ecc <= 255;
+        eccElement.textContent = received ? ecc.toString(16).toUpperCase().padStart(2, '0') : '—';
+        eccElement.title = received ? tr`Erweiterte Länderkennung des Senders, empfangen in RDS-Gruppe 1A.`
+            : tr`ECC noch nicht empfangen. Warte auf RDS-Gruppe 1A des Senders.`;
+    }
     function render() {
         const visible = preview && !name ? mergeRdsRecords(preview.records, records, limit) : records;
         for (const field of rdsFields) {
@@ -40,6 +47,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
         frequency = Number.isFinite(hz) ? `${source}:${Math.round(hz)}` : null;
         preview = store.atFrequency(frequency);
         records = emptyRdsRecords(); pi = ''; name = ''; song = null;
+        renderEcc();
         if (tmcStatusElement) tmcStatusElement.textContent = tmcStatus(null, tmcData);
         render();
         const panel = lists.current.closest?.('.panel-content');
@@ -60,6 +68,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 records = emptyRdsRecords(); preview = null; name = ''; song = null;
             }
             pi = data.pi;
+            renderEcc(data.ecc);
             let changed = false;
             if (data.stationName && data.stationName !== name) {
                 // Vor dem vollstaendigen Sendernamen empfangene Texte behalten.

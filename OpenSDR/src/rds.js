@@ -171,6 +171,7 @@ export class RdsDecoder {
         }
         this.radioTextPlus.receive(b, c, d);
         this.tmc.receive(a, b, c, d);
-        this.onData({ pi: this.pi, ps: this.ps.join('').trim(), stationName: this.stationName, ...this.radioText.read(), rtPlus: this.radioTextPlus.read(), tmc: this.tmc.read(), groups: this.groups });
+        // Sender-ECC aus 1A getrennt von einer eigenen TMC-Laenderkennung ausgeben.
+        this.onData({ pi: this.pi, ecc: this.tmc.ecc, ps: this.ps.join('').trim(), stationName: this.stationName, ...this.radioText.read(), rtPlus: this.radioTextPlus.read(), tmc: this.tmc.read(), groups: this.groups });
     }
 }
