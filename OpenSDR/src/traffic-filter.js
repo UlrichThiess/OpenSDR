@@ -1,61 +1,61 @@
 import { locale, t } from './i18n.js';
-import { tmcCountries } from './tmc-tables.js';
+import { tmcCountry } from './tmc-tables.js';
+
+const validRegion = value => typeof value === 'string' && /^[1-9]\d?:[1-9]\d{0,4}$/.test(value)
+    && Number(value.split(':')[0]) <= 63 && Number(value.split(':')[1]) < 64512;
 
 export function normalizeTrafficFilter(value) {
-    const country = typeof value?.country === 'string' && /^[A-Z]{2}$/.test(value.country) ? value.country : 'all';
-    const region = country !== 'all' && typeof value?.region === 'string' && /^[1-9]\d?:[1-9]\d{0,4}$/.test(value.region)
-        && Number(value.region.split(':')[0]) <= 63 && Number(value.region.split(':')[1]) < 64512 ? value.region : 'all';
-    return { country, region, unlocated: typeof value?.unlocated === 'boolean' ? value.unlocated : true };
+    const regions = {};
+    for (const [country, region] of Object.entries(value?.regions || {})) {
+        if (/^[A-Z]{2}$/.test(country) && validRegion(region)) regions[country] = region;
+    }
+    // Alte Laenderwahl nur als Regionspraeferenz uebernehmen.
+    // Das Empfangsland wird immer aus den Senderdaten ermittelt.
+    if (/^[A-Z]{2}$/.test(value?.country) && validRegion(value?.region) && !regions[value.country]) regions[value.country] = value.region;
+    return { regions };
 }
 
 export function matchesTrafficFilter(entry, filter) {
     const place = entry.geography;
-    if (!place?.country) return filter.unlocated;
-    if (filter.country === 'all') return true;
-    if (place.country !== filter.country) return false;
-    if (filter.region === 'all') return true;
-    if (!place.regions?.length) return filter.unlocated;
+    if (!filter?.country || !filter.region || filter.region === 'all') return true;
+    if (!place?.country || place.country !== filter.country || !place.regions?.length) return true;
     return place.regions.includes(filter.region);
 }
 
-export function trafficFilterOptions(data = globalThis.OpenSDRTmcData) {
-    const result = new Map(), names = new Intl.DisplayNames([locale], { type: 'region' });
-    for (const country of tmcCountries) result.set(country, { id: country, name: names.of(country), regions: [] });
+export function trafficFilterOptions(country, data = globalThis.OpenSDRTmcData) {
+    const regions = new Map();
     for (const table of data?.tables || (data ? [data] : [])) {
-        if (!/^[A-Z]{2}$/.test(table.country)) continue;
-        if (!result.has(table.country)) result.set(table.country, { id: table.country, name: names.of(table.country), regions: [] });
-        result.get(table.country).regions.push(...Object.entries(table.regions || {}).map(([code, name]) => ({ id: `${table.table}:${code}`, name })));
+        if (table.country !== country) continue;
+        for (const [code, name] of Object.entries(table.regions || {})) regions.set(`${table.table}:${code}`, name);
     }
-    const sort = (a, b) => a.name.localeCompare(b.name, locale);
-    return [...result.values()].map(country => ({ ...country, regions: country.regions.sort(sort) })).sort(sort);
+    return [...regions].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, locale));
 }
 
-export function initTrafficFilter({ country, region, unlocated }, initial, onChange, data = globalThis.OpenSDRTmcData) {
-    const options = trafficFilterOptions(data);
-    let value = normalizeTrafficFilter(initial);
-    const fill = (element, entries, all) => {
-        element.replaceChildren(...[{ id: 'all', name: all }, ...entries].map(entry => {
-            const option = element.ownerDocument.createElement('option');
+export function initTrafficFilter({ region }, initial, onChange, data = globalThis.OpenSDRTmcData) {
+    const preferences = normalizeTrafficFilter(initial);
+    let country = null;
+    const current = () => ({ country: country || '', region: preferences.regions[country] || 'all' });
+    function setService(service) {
+        const received = tmcCountry(service, data);
+        if (received === country) return;
+        country = received;
+        const options = trafficFilterOptions(country, data);
+        if (preferences.regions[country] && !options.some(option => option.id === preferences.regions[country])) delete preferences.regions[country];
+        region.replaceChildren(...[{ id: 'all', name: t('Alle Regionen') }, ...options].map(entry => {
+            const option = region.ownerDocument.createElement('option');
             option.value = entry.id; option.textContent = entry.name;
             return option;
         }));
-    };
-    fill(country, options, t('Alle Länder'));
-    if (!options.some(option => option.id === value.country)) value.country = 'all';
-    country.value = value.country;
-    const regions = () => {
-        const available = options.find(option => option.id === value.country)?.regions || [];
-        fill(region, available, t('Alle Regionen'));
-        if (!available.some(option => option.id === value.region)) value.region = 'all';
-        region.value = value.region;
-        region.disabled = !available.length;
-    };
-    regions(); unlocated.checked = value.unlocated;
-    country.addEventListener('change', () => {
-        value.country = country.value; value.region = 'all'; regions(); onChange({ ...value });
+        region.value = current().region;
+        region.disabled = !options.length;
+        onChange(current(), false);
+    }
+    region.addEventListener('change', () => {
+        if (!country || region.disabled) return;
+        if (region.value === 'all') delete preferences.regions[country];
+        else preferences.regions[country] = region.value;
+        onChange(current(), true);
     });
-    region.addEventListener('change', () => { value.region = region.value; onChange({ ...value }); });
-    unlocated.addEventListener('change', () => { value.unlocated = unlocated.checked; onChange({ ...value }); });
-    onChange({ ...value });
-    return { value: () => ({ ...value }) };
+    setService(null);
+    return { value: () => ({ regions: { ...preferences.regions } }), setService };
 }

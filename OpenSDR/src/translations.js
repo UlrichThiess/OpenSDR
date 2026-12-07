@@ -53,6 +53,7 @@ const rows = [
     ["Rechtsklick oder Umschalt+F10: Diagrammeinstellungen", "Clic droit ou Maj+F10 : réglages des graphiques", "Clic destro o Maiusc+F10: impostazioni dei grafici"],
     ["Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.", "L’historique RDS ne peut pas être enregistré durablement dans ce navigateur.", "La cronologia RDS non può essere salvata in modo permanente in questo browser."],
     ["Aktueller Radiotext", "Radiotexte actuel", "Radiotesto attuale"],
+    ["Radiotext-Verlauf", "Historique du radiotexte", "Cronologia del radiotesto"],
     ["Titel / Interpret", "Titre / Interprète", "Titolo / Interprete"],
     ["Wetter", "Météo", "Meteo"],
     ["Verkehrsmeldungen", "Informations routières", "Informazioni sul traffico"],

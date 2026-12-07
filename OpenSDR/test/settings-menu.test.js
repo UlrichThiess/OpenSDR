@@ -52,11 +52,11 @@ test('Nur geaenderte RDS-Verlaeufe werden ebenfalls geladen', async () => {
         const current = createBackup({});
         let restored;
         initSettingsMenu({ snapshot: () => current, resetLayout() {}, restore: value => { restored = value; }, report: message => assert.fail(message) });
-        const rdsHistory = { version: 1, stations: [{ name: 'RADIO A', pi: '1234', frequencies: ['usb:97000000'], records: { weather: [{ text: 'Sonne', time: 1000 }] } }] };
+        const rdsHistory = { version: 1, stations: [{ name: 'RADIO A', pi: '1234', frequencies: ['usb:97000000'], records: { music: [{ title: 'Song', artist: 'Band', time: 1000 }] } }] };
         const text = JSON.stringify({ rdsHistory });
         elements['settings-file'].files = [{ size: new Blob([text]).size, text: async () => text }];
         await elements['settings-file'].listeners.change();
-        assert.equal(restored.rdsHistory.stations[0].records.weather[0].text, 'Sonne');
+        assert.equal(restored.rdsHistory.stations[0].records.music[0].title, 'Song');
         assert.deepEqual(restored.preferences, current.preferences);
         assert.equal(elements['settings-button'].disabled, false);
     });

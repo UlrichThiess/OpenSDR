@@ -64,6 +64,7 @@ export const english = {
     "Rechtsklick oder Umschalt+F10: Diagrammeinstellungen": "Right-click or Shift+F10: chart settings",
     "Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.": "RDS history cannot be saved permanently in this browser.",
     "Aktueller Radiotext": "Current radio text",
+    "Radiotext-Verlauf": "Radio text history",
     "Titel / Interpret": "Title / Artist",
     "Wetter": "Weather",
     "Verkehrsmeldungen": "Traffic reports",

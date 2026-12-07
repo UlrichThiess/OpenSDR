@@ -13,17 +13,20 @@ export function normalizeTmcSeen(value) {
 }
 
 export class TmcUpdates {
-    constructor(saved = []) { this.entries = new Map(normalizeTmcSeen(saved).map(entry => [entry.key, entry])); }
+    constructor(saved = [], { maxEntries = capacity, maxAge = lifetime } = {}) {
+        this.entries = new Map(normalizeTmcSeen(saved).map(entry => [entry.key, entry]));
+        this.maxEntries = maxEntries; this.maxAge = maxAge;
+    }
     snapshot() { return [...this.entries.values()]; }
     restore(saved) { this.entries = new Map(normalizeTmcSeen([...(saved || []), ...this.snapshot()]).map(entry => [entry.key, entry])); }
     accept(entry, time) {
-        for (const [key, seen] of this.entries) if (seen.time - time > lifetime || time - seen.time >= lifetime) this.entries.delete(key);
+        if (Number.isFinite(this.maxAge)) for (const [key, seen] of this.entries) if (seen.time - time > this.maxAge || time - seen.time >= this.maxAge) this.entries.delete(key);
         const key = entry.updateKey, content = entry.content;
         if (!valid(key) || !valid(content)) return true;
         if (this.entries.get(key)?.content === content) return false;
         this.entries.delete(key);
         this.entries.set(key, { key, content, time });
-        while (this.entries.size > capacity) this.entries.delete(this.entries.keys().next().value);
+        while (this.entries.size > this.maxEntries) this.entries.delete(this.entries.keys().next().value);
         return true;
     }
 }

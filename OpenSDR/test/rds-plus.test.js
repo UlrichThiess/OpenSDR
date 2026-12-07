@@ -200,7 +200,7 @@ test('Anzeige behaelt aktuellen Text oben und sortiert nur explizite RT+-Kategor
     const time = lists.weather.children[0].title;
     update('Nachrichten', null);
     update('Nachrichten', { weather: 'Sonne' });
-    assert.equal(lists.current.children.length, 1);
+    assert.equal(lists.current.children.length, 2);
     assert.equal(lists.current.children[0].textContent, 'Nachrichten');
     assert.equal(lists.weather.children[0].title, time);
     update('Regen', { weather: 'Regen' }); update('Wolken', { weather: 'Wolken' });

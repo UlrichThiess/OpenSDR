@@ -2,23 +2,23 @@
 
 ## Unveröffentlicht
 
+- TMC hat nur noch eine Regionsauswahl passend zum automatisch erkannten Empfangsland. Ausländische Meldungen und Meldungen ohne Land-/Regionszuordnung bleiben immer sichtbar. Landauswahl und Checkbox entfallen; Regionspräferenzen bleiben je Land gespeichert.
+- TMC-Verlauf und Wiederholungserkennung gelten nur für den laufenden Empfang, ohne Zehnerbegrenzung. Sender-/Frequenzwechsel leert die Liste. TMC-Daten werden weder lokal noch in Einstellungssicherungen gespeichert. Aufhebungen entfernen die zugehörigen Meldungen ohne eigenen Eintrag.
+- Bei RDS werden ausschließlich die letzten zehn Titel/Interpreten je Sender dauerhaft gespeichert. Radiotext, Wetter und RT+-Verkehr zeigen jeweils die letzten zehn Meldungen des laufenden Empfangs. Leere RT+-Abschnitte bleiben verborgen. Alte Browserdaten und JSON-Sicherungen übernehmen ebenfalls nur die Musikverläufe.
+- Eigenes TMC-Fenster, standardmäßig eingeklappt direkt unter RDS, auch bei älteren Layouts. Position, Größe und Aufklappzustand werden gespeichert.
+
 - Hinweise an TMC-Meldungen zeigen nur Empfangsdatum und Uhrzeit; die redundante Angabe „Quelle: TMC“ entfällt.
 
-- Eigenes TMC-Fenster, standardmäßig eingeklappt direkt unter RDS, auch bei älteren Layouts. Position, Größe und Aufklappzustand werden gespeichert. Länder-/Regionalfilter und TMC-Verlauf sind von RT+-Verkehrsmeldungen getrennt; vorhandene Verläufe und JSON-Sicherungen werden automatisch aufgeteilt.
-- Titel/Interpret, Wetter und Verkehr erscheinen in RDS nur mit passenden empfangenen oder gespeicherten Meldungen. Aufhebungen entfernen alle älteren Versionen des zugehörigen TMC-Vorfalls und werden selbst nicht angezeigt; auch gespeicherte Aufhebungen werden bereinigt.
 
-- Verkehrsmeldungen lassen sich nach Land und Region filtern. Standard: alle Länder/Regionen und Meldungen ohne Ortszuordnung. Länder werden aus den empfangenen TMC-Kennungen erkannt, unabhängig von der Bandwahl; INTER-ROAD verwendet das Zielland. Der Filter wird lokal und in JSON-Sicherungen gespeichert und verändert weder Empfang noch Verlauf oder Wiederholungserkennung.
 - Finnische Fintraffic-Ortstabelle 3.5 mit 41.260 Orten lokal eingebunden (CC BY 4.0). Gebietsbezüge ergänzen Deutschland (16 Bundesländer) und Finnland (20 Regionen des Tabellenstands). Ortsnamen, Ereignistexte und ursprüngliche Empfangskennungen bleiben erhalten. Weitere europäische Ortstabellen sind noch nicht mitgeliefert; Quellen und konkrete Zugriffs-/Lizenzgrenzen stehen in TMC.md.
 
-- RDS/TMC zeigt keine zusätzliche Tabellenstatuszeile, RT+-Erklärungszeile oder Gruppen-/Empfangszeitzähler mehr. Hinweise an Verkehrsmeldungen enthalten ausschließlich Datum, Uhrzeit und Quelle; gespeicherte technische Angaben bleiben erhalten.
+- RDS/TMC zeigt keine zusätzliche Tabellenstatuszeile, RT+-Erklärungszeile oder Gruppen-/Empfangszeitzähler mehr. TMC-Hinweise enthalten ausschließlich Datum und Uhrzeit; technische Angaben bleiben im Arbeitsspeicher.
 - Neue WFM-Favoriten übernehmen den bestätigten RDS-Sendernamen als Namensvorschlag. Bearbeitete Favoriten behalten ihren bisherigen Namen; DAB verwendet weiterhin den gewählten Sendernamen.
-- TMC-Wiederholungen werden unabhängig von den zehn sichtbaren Verlaufseinträgen erkannt: bis zu 1.024 Meldungskennungen, 24 Stunden, einschließlich JSON-Sicherung. Neue und geänderte Inhalte bleiben sichtbar, alle Regionen werden berücksichtigt.
-- INTER-ROAD-Verweise wie 64777 werden mit ihrem tatsächlichen Zielort dekodiert. Die ersten 16 Nutzbits der Folgegruppe werden nicht mehr als Längen-/Zeitfelder missverstanden. Alte fehlerhafte Verläufe werden entsprechend gekennzeichnet.
+- INTER-ROAD-Verweise wie 64777 werden mit ihrem tatsächlichen Zielort dekodiert. Die ersten 16 Nutzbits der Folgegruppe werden nicht mehr als Längen-/Zeitfelder missverstanden. Alte TMC-Verläufe werden nicht mehr übernommen.
 - Auswahl und lokaler DAT-Import zusätzlicher TMC-Ländertabellen vorbereitet; ECC und mehrdeutige Zuordnungen werden berücksichtigt. Weitere Archive benötigen Originaldaten und Weitergaberechte; Deutschland und Finnland sind enthalten.
 - Die empfangene Sender-ECC wird neben der Programm-ID angezeigt. Solange RDS-Gruppe 1A fehlt, bleibt der Wert leer; der Hinweis erklärt den Empfangsstatus. Sender- und TMC-Länderkennung bleiben getrennt, Frequenz-/Senderwechsel löschen die Empfangsanzeige.
-- TMC-Ortsnamen werden unabhängig von Bandwahl und Ländereinstellung aufgelöst. Bei fehlender ECC und passendem TMC-Länder-/Tabellencode wird die deutsche Ortstabelle vorläufig verwendet. Empfangene abweichende ECC-Kennungen behalten Vorrang. Bereits gespeicherte Meldungen werden mit Ortsnamen neu dargestellt, ohne Zeit, Reihenfolge oder ursprüngliche Codes zu verändern. Unbekannte Ortscodes bleiben sichtbar.
+- TMC-Ortsnamen werden unabhängig von Bandwahl und Ländereinstellung aufgelöst. Bei fehlender ECC und passendem TMC-Länder-/Tabellencode wird die deutsche Ortstabelle vorläufig verwendet. Empfangene abweichende ECC-Kennungen behalten Vorrang. Unbekannte Ortscodes bleiben sichtbar.
 - **RDS/TMC:** Unverschlüsseltes ALERT-C mit ODA-Erkennung, Einzel-/Mehrgruppen, Dienst-/Länderkennung, Zusatzereignissen und Mengenangaben. Deutsche BASt-LCL 22.0 und ECL 4.01 lokal eingebunden (CC BY 4.0). Keine TMC-Serverabfragen. Verschlüsselte Dienste werden nicht dekodiert; unbekannte Ortscodes bleiben sichtbar.
-- Gemeinsamer Verkehrsverlauf aus RT+ und TMC, Quelle und Empfangszeit im Hinweis. Letzte zehn Meldungen pro Sender einschließlich längerer TMC-Texte und Metadaten in lokaler Speicherung und JSON; Wiederholungen bleiben ohne neue Einträge. Fenster-IDs, gespeicherte Aufklappzustände und Importvorrang bleiben erhalten.
 - Oberfläche DE/EN/FR/IT; externe Ereignistexte DE/EN (FR/IT mit englischen Ereignistexten). Tests mit eigenen Gruppen, unabhängigen redsea-Vektoren und JSON-Rundlauf. Noch kein Live-Test am Empfänger. [Umfang und Grenzen](TMC.md).
 
 Kein neues Release; Versionsnummer bleibt 2.1.2.

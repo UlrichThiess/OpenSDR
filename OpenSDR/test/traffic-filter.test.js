@@ -39,17 +39,19 @@ test('Regionalfilter beruecksichtigt Ausdehnung ueber eine Regionsgrenze', () =>
     for (const region of ['1:262', '1:263']) assert.ok(matchesTrafficFilter(report, { country: 'DE', region, unlocated: false }));
 });
 
-test('Filter zeigt standardmaessig alle Meldungen; unzugeordnete Texte lassen sich gezielt ausblenden', () => {
-    const report = formatTmc(message, service, data), unknown = { text: 'RT+ Verkehr', source: 'RT+' };
-    const defaults = normalizeTrafficFilter();
-    assert.deepEqual(defaults, { country: 'all', region: 'all', unlocated: true });
-    assert.ok(matchesTrafficFilter(report, defaults));
-    assert.ok(matchesTrafficFilter(unknown, defaults));
-    assert.ok(!matchesTrafficFilter(report, { ...defaults, country: 'FI' }));
-    assert.ok(!matchesTrafficFilter(unknown, { ...defaults, unlocated: false }));
-    assert.ok(!matchesTrafficFilter(report, { ...defaults, country: 'DE', region: '1:262' }));
-    assert.ok(matchesTrafficFilter(report, { ...defaults, country: 'DE', region: '1:263' }));
-    assert.deepEqual(normalizeTrafficFilter({ country: '<script>', region: '0:99999', unlocated: 'false' }), defaults);
+test('Nur andere bekannte Inlandsregionen werden ausgefiltert; Ausland und unzugeordnete Meldungen bleiben', () => {
+    const domestic = formatTmc(message, service, data), unknown = { text: 'Ohne Ort' };
+    const abroad = formatTmc(message, { ...service, ecc: 225, country: 6, table: 17 }, data);
+    const filter = { country: 'DE', region: '1:262' };
+    assert.ok(!matchesTrafficFilter(domestic, filter));
+    assert.ok(matchesTrafficFilter(abroad, filter));
+    assert.ok(matchesTrafficFilter(unknown, filter));
+    assert.ok(matchesTrafficFilter({ geography: { country: 'DE', regions: [] } }, filter));
+    assert.ok(matchesTrafficFilter(domestic, { country: '', region: '1:262' }));
+    assert.ok(matchesTrafficFilter(domestic, { country: 'DE', region: 'all' }));
+    assert.ok(matchesTrafficFilter(domestic, { country: 'DE', region: '1:263' }));
+    assert.deepEqual(normalizeTrafficFilter({ country: '<script>', region: '0:99999', unlocated: false }), { regions: {} });
+    assert.deepEqual(normalizeTrafficFilter({ country: 'DE', region: '1:263', unlocated: false }), { regions: { DE: '1:263' } });
 });
 
 function storage() {
@@ -61,53 +63,60 @@ function lists() {
         children: [], ownerDocument: { createElement: () => ({}) }, replaceChildren(...rows) { this.children = rows; }
     }]));
 }
+const control = () => ({ value: '', disabled: false, children: [], listeners: {},
+    ownerDocument: { createElement: () => ({}) }, replaceChildren(...children) { this.children = children; },
+    addEventListener(event, fn) { this.listeners[event] = fn; } });
 
-test('Umschalten filtert den vorhandenen Verlauf ohne Verlust, neue Meldungszeit oder Wiederholung', () => {
-    const elements = lists(), saved = storage(); let clock = 100;
-    const view = initRdsView(elements, { storage: saved, now: () => clock++, tmcData: data });
-    view.beginFrequency(97000000);
-    const receive = (location, tmc = service) => view.update({ pi: 'D301', stationName: 'TEST', tmc: { ...tmc, messages: [{ ...message, location }] } });
-    receive(11571); receive(28995);
-    const before = view.snapshot(), times = elements.tmc.children.map(row => row.title);
-    view.setTrafficFilter({ country: 'DE', region: '1:263', unlocated: false });
-    assert.equal(elements.tmc.children.length, 1);
-    assert.match(elements.tmc.children[0].textContent, /Freiburg-Süd/);
-    receive(28995);
-    assert.deepEqual(view.snapshot(), before);
-    view.setTrafficFilter({ country: 'FI', unlocated: false });
-    assert.equal(elements.tmc.children[0].textContent, '—');
-    view.setTrafficFilter({});
-    assert.deepEqual(elements.tmc.children.map(row => row.title), times);
-    assert.deepEqual(view.snapshot(), before);
+test('Regionsauswahl folgt TMC-Land und spaeter ECC; INTER-ROAD wechselt das Empfangsland nicht', () => {
+    assert.equal(trafficFilterOptions('DE', data).length, 16);
+    assert.equal(trafficFilterOptions('FI', data).length, 20);
+    assert.deepEqual(trafficFilterOptions('CH', data), []);
+    const region = control(), changes = [];
+    const filter = initTrafficFilter({ region }, { regions: { DE: '1:263', FI: '17:14' } }, (value, changed) => changes.push({ ...value, changed }), data);
+    assert.ok(region.disabled); assert.equal(region.value, 'all');
+    filter.setService({ ...service, ecc: null });
+    assert.equal(region.value, '1:263'); assert.equal(region.children.length, 17);
+    const options = region.children;
+    filter.setService(service); assert.equal(region.children, options, 'ECC bestaetigt dasselbe Land ohne neuen Aufbau');
+    filter.setService({ ...service, messages: [{ ...message, interRoad: 0xfc00 | (6 << 6) | 17 }] });
+    assert.equal(region.value, '1:263');
+    filter.setService({ ...service, ecc: 225, country: 6, table: 17 });
+    assert.equal(region.value, '17:14'); assert.equal(region.children.length, 21);
+    region.value = 'all'; region.listeners.change();
+    assert.equal(changes.at(-1).changed, true);
+    filter.setService(null); assert.ok(region.disabled);
+    filter.setService(service); assert.equal(region.value, '1:263');
+    filter.setService({ ...service, ecc: 225, country: 4, table: 9 }); assert.ok(region.disabled);
+    assert.deepEqual(changes.at(-1), { country: 'CH', region: 'all', changed: false });
+    assert.deepEqual(filter.value(), { regions: { DE: '1:263' } });
 });
 
-test('Filter und empfangene Meldungen ueberstehen JSON-Import; alte und teilweise Sicherungen bleiben kompatibel', () => {
+test('Live-Regionen filtern ohne Datenverlust; Ausland und unbekannte Orte bleiben auch nach neuer Inlandsmeldung sichtbar', () => {
+    const elements = lists(), saved = storage(), region = control(); let clock = 100, filter;
+    const view = initRdsView(elements, { storage: saved, now: () => clock++, tmcData: data, onTmcService: service => filter?.setService(service) });
+    filter = initTrafficFilter({ region }, { regions: { DE: '1:263' } }, value => view.setTrafficFilter(value), data);
+    view.beginFrequency(97000000);
+    const receive = (report, extra = {}) => view.update({ pi: 'D301', stationName: 'TEST', tmc: { ...service, messages: [report] }, ...extra });
+    receive(message); receive({ ...message, location: 28995 });
+    const foreign = { ...message, interRoad: 0xfc00 | (6 << 6) | 17 };
+    receive(foreign); receive({ ...message, location: 64000 });
+    assert.equal(elements.tmc.children.length, 3);
+    assert.ok(elements.tmc.children.some(row => /Tiiliruukinkatu/.test(row.textContent)));
+    assert.ok(elements.tmc.children.some(row => /Ortscode 64000/.test(row.textContent)));
+    const original = elements.tmc.children.map(row => ({ ...row }));
+    region.value = 'all'; region.listeners.change(); assert.equal(elements.tmc.children.length, 4);
+    region.value = '1:263'; region.listeners.change(); assert.deepEqual(elements.tmc.children, original);
+    receive({ ...message, location: 28995 }); assert.deepEqual(elements.tmc.children, original);
+    view.beginFrequency(101000000); assert.ok(region.disabled); assert.equal(elements.tmc.children[0].textContent, '—');
+});
+
+test('Regionspraeferenzen werden gespeichert, alte Laender- und Unzugeordnet-Filter werden entfernt', () => {
     const original = createBackup({ preferences: { trafficFilter: { country: 'FI', region: '17:14', unlocated: false } } });
+    assert.deepEqual(original.preferences.trafficFilter, { regions: { FI: '17:14' } });
     const target = storage(), parsed = parseBackup(JSON.stringify(original), createBackup({}));
     storeBackup(parsed, target);
     assert.deepEqual(readLocal(preferencesKey, null, target).trafficFilter, original.preferences.trafficFilter);
-    const partial = parseBackup(JSON.stringify({ preferences: { trafficFilter: { unlocated: true } } }), original);
-    assert.deepEqual(partial.preferences.trafficFilter, { country: 'FI', region: '17:14', unlocated: true });
     const older = parseBackup(JSON.stringify({ preferences: { hz: 99500000 } }), original);
     assert.deepEqual(older.preferences.trafficFilter, original.preferences.trafficFilter);
     assert.throws(() => parseBackup(JSON.stringify({ preferences: { trafficFilter: [] } }), original));
-});
-
-test('Filterauswahl wird aus den mitgelieferten Tabellen erzeugt und setzt die Region beim Laenderwechsel zurueck', () => {
-    const options = trafficFilterOptions(data);
-    assert.ok(['DE', 'FI', 'CH', 'FR'].every(id => options.some(row => row.id === id)));
-    assert.equal(options.find(row => row.id === 'DE').regions.length, 16);
-    assert.ok(options.find(row => row.id === 'DE').regions.some(row => row.id === '1:263' && row.name === 'Baden-Württemberg'));
-    const control = () => ({ value: '', checked: false, disabled: false, children: [], listeners: {},
-        ownerDocument: { createElement: () => ({}) }, replaceChildren(...children) { this.children = children; },
-        addEventListener(event, fn) { this.listeners[event] = fn; } });
-    const controls = { country: control(), region: control(), unlocated: control() };
-    const changes = [], view = initTrafficFilter(controls, { country: 'DE', region: '1:263' }, value => changes.push(value), data);
-    assert.equal(controls.region.value, '1:263');
-    controls.country.value = 'FI'; controls.country.listeners.change();
-    assert.equal(view.value().country, 'FI'); assert.equal(view.value().region, 'all');
-    assert.ok(controls.region.children.some(option => option.value === '17:14'));
-    controls.country.value = 'all'; controls.country.listeners.change();
-    assert.ok(controls.region.disabled);
-    assert.equal(changes.at(-1).unlocated, true);
 });

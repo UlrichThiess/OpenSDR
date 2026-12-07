@@ -1,11 +1,11 @@
 import { locale, tr } from './i18n.js';
-import { formatTmc, formatTmcHistory } from './tmc-format.js';
+import { formatTmc } from './tmc-format.js';
 import { TmcUpdates } from './tmc-updates.js';
 import { removeCancelledTmc } from './tmc-history.js';
-import { normalizeTrafficFilter, matchesTrafficFilter } from './traffic-filter.js';
+import { matchesTrafficFilter } from './traffic-filter.js';
 import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
-export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, tmcData = globalThis.OpenSDRTmcData, trafficFilter } = {}) {
+export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, tmcData = globalThis.OpenSDRTmcData, onTmcService = () => {} } = {}) {
     limit = Math.max(1, Math.min(10, limit));
     const formatter = new Intl.DateTimeFormat(locale, {
         year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -14,20 +14,15 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     const timestamp = formatTime || (value => formatter.format(value));
     const store = new RdsHistoryStore(storage);
     let records, preview = null, pi = '', name = '', frequency = null, song = null, token = 0, storageReported = false;
-    let updatingEnabled = true;
-    let tmcUpdates = new TmcUpdates();
-    const pendingCancellations = new Map();
-    let filter = normalizeTrafficFilter(trafficFilter);
-    const rendered = new Map();
-    const itemTimes = new WeakMap();
-    function save(stationName, stationPi, stationFrequency, stationRecords, seen) {
-        if (!store.save(stationName, stationPi, stationFrequency, stationRecords, seen) && !storageReported) {
-            storageReported = true; onStorageError();
-        }
+    let updatingEnabled = true, tmcRevision = 0, renderedTmcRevision = -1;
+    const newTmcUpdates = () => new TmcUpdates([], { maxEntries: Infinity, maxAge: Infinity });
+    let tmcUpdates = newTmcUpdates();
+    let filter = { country: '', region: 'all' };
+    const rendered = new Map(), itemTimes = new WeakMap();
+    function storageResult(saved) {
+        if (!saved && !storageReported) { storageReported = true; onStorageError(); }
     }
-    for (const station of store.snapshot().stations) {
-        if (removeCancelledTmc(station.records, [], tmcData)) save(station.name, station.pi, null, station.records, station.tmcSeen);
-    }
+    storageResult(store.cleanup());
     function renderEcc(ecc = null) {
         if (!eccElement) return;
         const received = Number.isInteger(ecc) && ecc > 0 && ecc <= 255;
@@ -38,9 +33,12 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     function render() {
         const visible = preview && !name ? mergeRdsRecords(preview.records, records, limit) : records;
         for (const field of rdsFields) {
+            // Lange TMC-Listen nur bei neuen Meldungen oder Filteraenderung
+            // neu aufbauen, nicht fuer jede beliebige RDS-Gruppe.
+            if (field === 'tmc' && renderedTmcRevision === tmcRevision) continue;
+            if (field === 'tmc') renderedTmcRevision = tmcRevision;
             const list = lists[field];
-            const rows = field === 'current' ? visible[field].slice(0, 1) : field === 'tmc'
-                ? visible[field].map(entry => formatTmcHistory(entry, tmcData)).filter(entry => matchesTrafficFilter(entry, filter)) : visible[field];
+            const rows = field === 'tmc' ? visible.tmc.filter(entry => matchesTrafficFilter(entry, filter)) : visible[field];
             if (['music', 'weather', 'traffic'].includes(field)) {
                 const section = list.closest?.('details');
                 if (section) section.hidden = !rows.length;
@@ -50,10 +48,15 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             const key = JSON.stringify(values);
             if (key === rendered.get(field)) continue;
             rendered.set(field, key);
-            const available = new Set(list.children);
+            const available = new Map();
+            for (const node of list.children) {
+                const time = itemTimes.get(node);
+                if (!available.has(time)) available.set(time, []);
+                available.get(time).push(node);
+            }
             const items = (values.length ? values : [{ text: '—' }]).map(entry => {
-                const item = [...available].find(node => itemTimes.get(node) === entry.time) || list.ownerDocument.createElement('li');
-                available.delete(item); itemTimes.set(item, entry.time);
+                const item = available.get(entry.time)?.shift() || list.ownerDocument.createElement('li');
+                itemTimes.set(item, entry.time);
                 item.textContent = entry.text;
                 item.title = entry.time === undefined ? '' : [timestamp(entry.time), entry.source && entry.source !== 'TMC' ? tr`Quelle: ${entry.source}` : ''].filter(Boolean).join('\n');
                 return item;
@@ -61,74 +64,62 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             list.replaceChildren(...items);
         }
     }
+    function resetReceived() {
+        records = emptyRdsRecords(); name = ''; song = null;
+        tmcUpdates = newTmcUpdates(); tmcRevision++;
+    }
     function beginFrequency(hz = null, source = 'usb') {
         frequency = Number.isFinite(hz) ? `${source}:${Math.round(hz)}` : null;
-        preview = store.atFrequency(frequency);
-        records = emptyRdsRecords(); pi = ''; name = ''; song = null;
-        tmcUpdates = new TmcUpdates();
-        pendingCancellations.clear();
-        renderEcc();
-        render();
-        const panel = lists.current.closest?.('.panel-content');
-        if (panel) panel.scrollTop = 0;
+        preview = store.atFrequency(frequency); pi = '';
+        resetReceived(); onTmcService(null);
+        renderEcc(); render();
+        for (const field of ['current', 'tmc']) {
+            const panel = lists[field].closest?.('.panel-content');
+            if (panel) panel.scrollTop = 0;
+        }
         return preview?.name || '';
     }
     beginFrequency();
     return {
         beginFrequency,
         snapshot: () => store.snapshot(),
-        setTrafficFilter(value) { filter = normalizeTrafficFilter(value); render(); },
+        setTrafficFilter(value) { filter = value; tmcRevision++; render(); },
         setUpdatingEnabled: enabled => { updatingEnabled = enabled; },
         clear: () => beginFrequency(),
         update(data) {
-            // Waehrend eines Imports duerfen ausstehende Empfangsdaten den
-            // gerade gespeicherten Verlauf vor dem Neuladen nicht ersetzen.
+            // Ausstehende Empfangsdaten duerfen einen Import vor dem Neuladen
+            // weder in der Ansicht noch im gespeicherten Musikverlauf ersetzen.
             if (!updatingEnabled) return;
-            if ((pi && pi !== data.pi) || (!pi && preview?.pi && preview.pi !== data.pi)) {
-                records = emptyRdsRecords(); preview = null; name = ''; song = null;
-                tmcUpdates = new TmcUpdates();
-                pendingCancellations.clear();
+            if ((pi && pi !== data.pi) || (!pi && preview?.pi && preview.pi !== data.pi)
+                || (name && data.stationName && name !== data.stationName)) {
+                resetReceived(); preview = null;
             }
-            if (!pi && preview?.pi === data.pi) tmcUpdates.restore(preview.tmcSeen);
             pi = data.pi;
-            renderEcc(data.ecc);
-            let changed = false;
+            renderEcc(data.ecc); onTmcService(data.tmc);
+            let musicChanged = false;
             if (data.stationName && data.stationName !== name) {
-                // Vor dem vollstaendigen Sendernamen empfangene Texte behalten.
-                // Ein bloss vorgeladener Verlauf darf dabei nicht mitwandern.
-                const saved = store.get(data.stationName);
-                removeCancelledTmc(saved?.records, [...pendingCancellations.values()], tmcData);
-                records = mergeRdsRecords(saved?.records, records, limit);
-                pendingCancellations.clear();
-                if (saved?.pi === pi) tmcUpdates.restore(saved.tmcSeen);
-                name = data.stationName; preview = null; changed = true;
+                records = mergeRdsRecords(store.get(data.stationName)?.records, records, limit);
+                name = data.stationName; preview = null; musicChanged = true;
             }
-            if (data.textComplete) changed = addRadioText(records, 'current', data.text, now(), limit) || changed;
+            if (data.textComplete) addRadioText(records, 'current', data.text, now(), limit);
             const plus = data.rtPlus;
             if (plus?.running && (plus.title || plus.artist)) {
                 if (song?.id !== plus.itemId) song = { id: plus.itemId, token: ++token, title: '', artist: '', time: now() };
                 if (plus.title) song.title = plus.title;
                 if (plus.artist) song.artist = plus.artist;
-                changed = addMusic(records, song, limit) || changed;
+                musicChanged = addMusic(records, song, limit) || musicChanged;
             }
             for (const field of ['weather', 'traffic']) {
-                if (plus?.[field]) changed = addRadioText(records, field, plus[field], now(), limit, { source: 'RT+' }) || changed;
+                if (plus?.[field]) addRadioText(records, field, plus[field], now(), limit, { source: 'RT+' });
             }
             for (const message of data.tmc?.messages || []) {
-                const entry = formatTmc(message, data.tmc, tmcData);
-                const time = now();
-                if (!entry) continue;
-                const accepted = tmcUpdates.accept(entry, time);
-                if (entry.cancelled) {
-                    changed = removeCancelledTmc(records, [entry], tmcData) || accepted || changed;
-                    if (!name) {
-                        pendingCancellations.set(entry.updateKey, entry);
-                        while (pendingCancellations.size > 1024) pendingCancellations.delete(pendingCancellations.keys().next().value);
-                        if (preview?.pi === pi) removeCancelledTmc(preview.records, [entry], tmcData);
-                    }
-                } else if (accepted) changed = addRadioText(records, 'tmc', entry.text, time, limit, entry) || changed;
+                const entry = formatTmc(message, data.tmc, tmcData), time = now();
+                if (!entry || !tmcUpdates.accept(entry, time)) continue;
+                const changed = entry.cancelled ? removeCancelledTmc(records, [entry])
+                    : addRadioText(records, 'tmc', entry.text, time, Infinity, entry);
+                if (changed) tmcRevision++;
             }
-            if (changed && name) save(name, pi, frequency, records, tmcUpdates.snapshot());
+            if (musicChanged && name) storageResult(store.save(name, pi, frequency, records));
             render();
         }
     };

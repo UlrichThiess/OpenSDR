@@ -36,18 +36,20 @@ const preferences = normalizePreferences(readLocal(preferencesKey));
 let preferencesReady = false;
 
 const $ = (id) => document.getElementById(id);
+const showMessage = initMessage($('message'), $('message-text'), $('message-close'));
 const audioPlayer = new MonitoredPlayer();
 const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
 let dabView = null;
 const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new Spectrum(4096);
+let trafficFilter;
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic'), tmc: $('tmc-traffic') }, {
     eccElement: $('rds-ecc'),
-    trafficFilter: preferences.trafficFilter,
+    onTmcService: service => trafficFilter?.setService(service),
     onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
 });
-const trafficFilter = initTrafficFilter({ country: $('traffic-country'), region: $('traffic-region'), unlocated: $('traffic-unlocated') },
-    preferences.trafficFilter, value => { radioTextHistory.setTrafficFilter(value); persistPreferences(); });
+trafficFilter = initTrafficFilter({ region: $('traffic-region') }, preferences.trafficFilter,
+    (value, changed) => { radioTextHistory.setTrafficFilter(value); if (changed) persistPreferences(); });
 const rds = new RdsDecoder((data) => {
     $('rds-ps').textContent = data.ps || '—';
     $('rds-pi').textContent = data.pi || '—';
@@ -81,7 +83,6 @@ let favoriteDraft = null;
 let visibleBands = [];
 let scanOrigin = null, scanRestore = false, scanFinishing = false;
 const foundDabChannels = preferences.dabChannels;
-const showMessage = initMessage($('message'), $('message-text'), $('message-close'));
 const tuner = new LatestTuner((hz) => radio.setFrequency(hz), (error) => { dabScanner.fail(error); showMessage(tr`Abstimmen fehlgeschlagen: ${error.message}`, true); });
 const dabScanner = new DabScanner({ tune: hz => tune(hz, null, { scan: true }), onProgress: progress => dabView?.setScanning(progress) });
 
