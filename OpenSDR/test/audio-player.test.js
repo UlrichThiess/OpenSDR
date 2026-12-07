@@ -37,6 +37,26 @@ test('Audio: Stop schliesst den Context und entfernt alle alten Bloecke, Neustar
     await player.stop(); await player.stop(); assert.equal(contexts[1].closeCount, 1);
 });
 
+test('Audio: Stumm behaelt Lautstaerke, laufende Wiedergabe und Zustand bei Neustart und DAB-Wechsel', async () => {
+    const player = new BufferedAudioPlayer(context);
+    player.setVolume(.45); await player.start(); player.play(samples(.05));
+    const source = player.context.nodes[0];
+    player.setMuted(true);
+    assert.equal(player.getVolume(), .45); assert.equal(player.output.gain.value, 0);
+    assert.equal(source.stopped, undefined); assert.equal(player.active, true);
+    player.setVolume(.7); assert.equal(player.output.gain.value, 0);
+    player.setDigital(true); player.play(samples(.12));
+    assert.equal(player.getMuted(), true); assert.equal(player.output.gain.value, 0);
+    await player.stop(); await player.start(); player.play(samples(.12));
+    assert.equal(player.getMuted(), true); assert.equal(player.output.gain.value, 0);
+    assert.equal(player.context.nodes.length, 1);
+    player.setMuted(false);
+    assert.equal(player.getVolume(), .7); assert.equal(player.output.gain.value, .7);
+    player.setVolume(0); player.setMuted(true); player.setMuted(false);
+    assert.equal(player.output.gain.value, 0);
+    await player.stop();
+});
+
 test('Audio: Pause, Unterlauf und zu grosser Rueckstau starten mit begrenztem Puffer neu', async () => {
     const ac = context(), player = new BufferedAudioPlayer(() => ac); player.setDigital(true); await player.start();
     player.play(samples(.12)); ac.state = 'interrupted'; ac.onstatechange();

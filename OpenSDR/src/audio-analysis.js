@@ -68,4 +68,6 @@ export class MonitoredPlayer {
     play(left, right) { this.analysis.push(left, right); this.player.play(left, right); }
     setVolume(value) { this.player.setVolume(value); }
     getVolume() { return this.player.getVolume(); }
+    setMuted(value) { this.player.setMuted(value); }
+    getMuted() { return this.player.getMuted(); }
 }

@@ -5,7 +5,7 @@ export class BufferedAudioPlayer {
     constructor(createContext = () => new AudioContext({ sampleRate: 48000, latencyHint: 'playback' })) {
         this.createContext = createContext; this.sampleRate = 48000;
         this.context = null; this.output = null; this.sources = new Set();
-        this.volume = 0; this.active = false; this.nextAt = null;
+        this.volume = 0; this.muted = false; this.active = false; this.nextAt = null;
         this.targetBuffer = .12; this.maxBuffer = .8;
     }
     setDigital(digital) {
@@ -17,7 +17,7 @@ export class BufferedAudioPlayer {
         if (!this.context || this.context.state === 'closed') {
             this.context = this.createContext();
             this.output = this.context.createGain();
-            this.output.gain.value = this.volume;
+            this.updateGain();
             this.output.connect(this.context.destination);
             this.context.onstatechange = () => {
                 // Nach Unterbrechungen niemals alte Audio-Bloecke nachspielen.
@@ -69,7 +69,10 @@ export class BufferedAudioPlayer {
     }
     setVolume(value) {
         this.volume = Math.max(0, Math.min(1, Number(value) || 0));
-        if (this.output) this.output.gain.value = this.volume;
+        this.updateGain();
     }
     getVolume() { return this.volume; }
+    setMuted(value) { this.muted = Boolean(value); this.updateGain(); }
+    getMuted() { return this.muted; }
+    updateGain() { if (this.output) this.output.gain.value = this.muted ? 0 : this.volume; }
 }

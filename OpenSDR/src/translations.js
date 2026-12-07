@@ -1,5 +1,8 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Stumm", "Muet", "Muto"],
+    ["Ton ausschalten", "Couper le son", "Disattiva audio"],
+    ["Ton einschalten", "Rétablir le son", "Attiva audio"],
     ["Alle Länder", "Tous les pays", "Tutti i paesi"],
     ["Alle Regionen", "Toutes les régions", "Tutte le regioni"],
     ["Region", "Région", "Regione"],

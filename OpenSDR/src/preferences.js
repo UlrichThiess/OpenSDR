@@ -86,7 +86,7 @@ export function normalizePreferences(value, now = new Date()) {
     return {
         version: 1, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
-        followNow, controls,
+        followNow, controls, muted: bool(config.muted, false),
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),
         dabChannels: { usb: normalizeDabChannels(config.dabChannels?.usb), demo: normalizeDabChannels(config.dabChannels?.demo) },
         scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax) },

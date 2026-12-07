@@ -792,6 +792,7 @@ function wireControls() {
     $('bandwidth').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setBandwidth(Number($('bandwidth').value)); demodulator.setMode(params.mode); });
     $('stereo').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setStereo($('stereo').checked); demodulator.setMode(params.mode); });
     $('volume').addEventListener('input', () => { demodulator.setVolume(Number($('volume').value) / 100); $('volume-output').textContent = `${$('volume').value} %`; });
+    $('audio-mute').addEventListener('click', () => { setMuted(!audioPlayer.getMuted()); persistPreferences(); });
     $('sample-rate').addEventListener('change', async () => { setAxes(); clearCharts(); clearRds(); try { await radio.setSampleRate(Number($('sample-rate').value)); } catch (e) { showMessage(e.message, true); } });
     $('direct-sampling').addEventListener('change', async () => {
         const selected = $('direct-sampling').value;
@@ -926,6 +927,12 @@ function wireControls() {
     });
 }
 
+function setMuted(muted) {
+    audioPlayer.setMuted(muted);
+    $('audio-mute').setAttribute('aria-pressed', String(audioPlayer.getMuted()));
+    $('audio-mute').title = muted ? t('Ton einschalten') : t('Ton ausschalten');
+}
+
 function currentPreferences() {
     const controls = {};
     for (const [id, defaultValue] of Object.entries(controlDefaults)) {
@@ -935,7 +942,7 @@ function currentPreferences() {
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
-    return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax },
+    return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: audioPlayer.getMuted(), trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax },
         details: { filters: document.querySelector('.station-filter-details').open,
             rdsMusic: $('rds-music-details').open, rdsWeather: $('rds-weather-details').open, rdsTraffic: $('rds-traffic-details').open }
     });
@@ -958,6 +965,7 @@ function restorePreferences() {
     $('gain-output').textContent = `${$('gain').value} dB`;
     $('volume-output').textContent = `${$('volume').value} %`;
     demodulator.setVolume(Number($('volume').value) / 100);
+    setMuted(preferences.muted);
     updateScopeControls();
     document.querySelector('.station-filter-details').open = preferences.details.filters;
     for (const [id, key] of [['music', 'rdsMusic'], ['weather', 'rdsWeather'], ['traffic', 'rdsTraffic']]) $('rds-' + id + '-details').open = preferences.details[key];

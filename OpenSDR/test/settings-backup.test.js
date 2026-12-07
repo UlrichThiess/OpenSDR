@@ -7,7 +7,7 @@ import { rdsHistoryKey } from '../src/rds-history.js';
 
 const now = new Date('2026-12-05T13:00:00Z');
 const example = () => createBackup({
-    preferences: normalizePreferences({ hz: 7105000, mode: 'LSB', step: 100, followNow: false,
+    preferences: normalizePreferences({ hz: 7105000, mode: 'LSB', step: 100, followNow: false, muted: true,
         controls: { 'station-date': '2026-12-04', 'station-time': '20:15', 'band-country': 'CH', 'waterfall-speed': 'slow', 'cw-tone': 800, volume: 21, 'bias-tee': true },
         details: { rdsMusic: true, rdsWeather: false, rdsTraffic: true } }, now),
     layout: normalizeLayout({ top: ['rds'], left: ['stations'], main: ['spectrum', 'waterfall'], side: ['settings', 'presets', 'mode', 'bands', 'receiver'], bottom: [], leftWidth: 225, width: 290, heights: { waterfall: 420 }, collapsed: { receiver: true } }),
@@ -23,6 +23,7 @@ test('Sicherung enthaelt Empfang, Filter, Layout, Breiten, Hoehen und geordnete 
     assert.equal(loaded.preferences.hz, 7105000);
     assert.equal(loaded.preferences.controls['station-time'], '20:15');
     assert.equal(loaded.preferences.controls['bias-tee'], true);
+    assert.equal(loaded.preferences.muted, true);
     assert.equal(loaded.layout.leftWidth, 225);
     assert.equal(loaded.layout.heights.waterfall, 420);
     assert.deepEqual(loaded.layout.left, ['audio', 'stations']);
@@ -30,6 +31,14 @@ test('Sicherung enthaelt Empfang, Filter, Layout, Breiten, Hoehen und geordnete 
     assert.equal(loaded.preferences.playing, undefined);
     assert.deepEqual(loaded.preferences.details, { filters: false, rdsMusic: true, rdsWeather: false, rdsTraffic: true });
     assert.equal(loaded.rdsHistory.stations[0].records.music[0].time, 900);
+});
+
+test('Stumm ist standardmaessig aus und unabhaengig von der gespeicherten Lautstaerke', () => {
+    assert.equal(normalizePreferences(null).muted, false);
+    assert.equal(normalizePreferences({ muted: 'true' }).muted, false);
+    const loaded = parseBackup('{"preferences":{"muted":false}}', example(), now);
+    assert.equal(loaded.preferences.muted, false);
+    assert.equal(loaded.preferences.controls.volume, 21);
 });
 
 test('Fremde, defekte und neuere Dateien werden vor dem Import abgewiesen', () => {
