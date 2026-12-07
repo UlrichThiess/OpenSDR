@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Gespeicherte Titel-/Interpret-Zeilen mit einfachem Zeilenabstand und ohne zusätzliche vertikale Abstände.
+
 ## 2.1.1 — 7. Dezember 2026
 
 - RDS-Fenster ohne die doppelte Überschrift „RDS EXPERIMENTELL“ und ohne Erfolgsmeldung „RDS-Daten empfangen“. Warte- und Fehlerhinweise bleiben sichtbar. Gespeicherte Titel stehen ohne Trennlinien untereinander.
