@@ -1,53 +1,61 @@
 # OpenSDR installieren
 
-Projektwebsite: [opensdr.io](https://opensdr.io). Repository: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
+Projektwebsite: [opensdr.io](https://opensdr.io) · [Repository und Bereitstellung](../README.md) · [Einmalige Umstellung bestehender Installationen](../MIGRATION.md)
+
+## Aktuellen Stand mit Git installieren
+
+Die Projektwebseite liegt im Hauptverzeichnis als `index.html`. Die vollständige Anwendung liegt im Unterverzeichnis `OpenSDR/`, ihr Startpunkt ist `OpenSDR/index.html`. `.git` bleibt im Hauptverzeichnis. Der Startbutton der Webseite verweist relativ auf `./OpenSDR/index.html`.
+
+Auf dem Mac bei einer Neuinstallation:
+
+```sh
+git clone https://github.com/UlrichThiess/OpenSDR.git "$HOME/OpenSDR"
+cd "$HOME/OpenSDR"
+zsh Start.command
+```
+
+Das benötigt Python 3.9 oder neuer und öffnet die Webseite in Google Chrome unter `http://127.0.0.1:4173/`. Der Startbutton öffnet die Anwendung unter `http://127.0.0.1:4173/OpenSDR/index.html`. Das Terminal offen lassen. Alternativ direkt öffnen:
+
+```sh
+open -a "Google Chrome" "$HOME/OpenSDR/OpenSDR/index.html"
+```
+
+Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal (ohne Stick)** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für echten Empfang einen kompatiblen RTL2832U-Stick anschließen, **USB-Stick** wählen und den Stick im Browser freigeben. SDRplay RSPduo wird noch nicht unterstützt.
+
+## Aktualisieren auf Mac und IIS
+
+Auf dem Mac:
+
+```sh
+git -C "$HOME/OpenSDR" pull --ff-only
+```
+
+Auf dem IIS-Webserver in PowerShell:
+
+```powershell
+git -C C:\inetpub\opensdr.io pull --ff-only
+```
+
+Anschließend die Anwendung neu laden. Beide Befehle aktualisieren Webseite und Programm gemeinsam. Ist die bisherige Installation durch manuelles Verschieben von Dateien verändert, zuerst die [einmalige Umstellung](../MIGRATION.md) durchführen. `.git` nicht in den Programmordner verschieben.
+
+Im IIS ist der physische Website-Pfad `C:\inetpub\opensdr.io`. Webseite: `https://opensdr.io/`; Programm: `https://opensdr.io/OpenSDR/index.html`. HTTPS-Bindung, Leserechte und die IIS-Funktionen für statische Dateien, Standarddokumente und Anforderungsfilterung einrichten. Die mitgelieferte `web.config` legt das Startdokument fest und schützt die Git-Verzeichnisse. [Ausführliche Einrichtung](../README.md#iis-cinetpubopensdrio).
+
+Für andere Webserver das vollständige Repository einschließlich Quellen und Lizenztexten bereitstellen und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Sie hat keine Serverkomponente und keine Datenbank. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
 
 ## Feste Version 2.1.1 installieren
 
-1. [Release 2.1.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.1) öffnen und unter **Assets → Source code (zip)** herunterladen.
-2. ZIP vollständig entpacken. `index.html`, `assets/` und `vendor/` zusammen behalten; kein npm und kein Build nötig.
-3. `index.html` in Chrome/Edge öffnen oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 scripts/serve.py`, danach `http://127.0.0.1:4173/` öffnen.
+Das unveränderte [Release 2.1.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.1) ist älter als die neue Ordnerstruktur und die späteren Korrekturen. In diesem Release liegen `index.html`, `assets/` und `vendor/` noch direkt nebeneinander im Hauptverzeichnis; die Projektwebseite gehört nicht zu diesem Archiv.
 
-Alternativ einen eigenen Checkout der festen Version anlegen:
+1. Unter **Assets → Source code (zip)** herunterladen und vollständig entpacken.
+2. Die dortige `index.html` in Chrome/Edge öffnen oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 scripts/serve.py`, danach `http://127.0.0.1:4173/` öffnen.
+
+Alternativ einen getrennten Checkout der festen Version anlegen:
 
 ```sh
 git clone --branch v2.1.1 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.1.1
 ```
 
-Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Der Link **Version … verfügbar** führt zum neueren GitHub-Release; es erfolgt keine automatische Installation. Vor dem Austausch einer bestehenden Installation unter **Einstellungen → Sichern…** sichern, den Empfang stoppen und nach dem Austausch die Seite neu laden. Bei gleicher Browseradresse bleiben die gespeicherten Einstellungen erhalten. Der Branch `main` ist der Entwicklungsstand und kann vom letzten Release abweichen.
-
-## Vorhandene WebSDR-Installation aktualisieren
-
-Im bisherigen Projektordner einmal die Git-Adresse aktualisieren und anschließend den aktuellen Stand laden:
-
-```sh
-git remote set-url origin https://github.com/UlrichThiess/opensdr.git
-git pull --ff-only
-```
-
-Der lokale Ordner darf weiterhin `websdr` heißen. Bei unveränderter Browseradresse bleiben Einstellungen, Fensterlayout und Favoriten erhalten. Neue Sicherungen heißen `opensdr-settings-…json`; vorhandene WebSDR-Sicherungen lassen sich weiterhin laden. Vor einem Wechsel der Adresse, etwa von localhost zu `https://opensdr.io`, unter **Einstellungen → Sichern…** exportieren und danach unter **Laden…** importieren: Browserspeicher wird nicht zwischen Adressen übertragen.
-
-## Auf dem Mac starten
-
-```sh
-git clone https://github.com/UlrichThiess/opensdr.git
-cd opensdr
-open -a "Google Chrome" index.html
-```
-
-Die startfertige `index.html` liegt direkt im Hauptverzeichnis. Die Ordner `assets/` und `vendor/` müssen daneben liegen. Für die Benutzung sind weder npm noch eine Internetverbindung erforderlich. Chrome oder Edge verwenden.
-
-Zum Testen **Testsignal (ohne Stick)** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint **TESTFM / PI 1234**. Für echten Empfang einen kompatiblen RTL2832U-Stick anschließen, **USB-Stick** wählen und den Stick im Browser freigeben. SDRplay RSPduo wird nicht unterstützt.
-
-Für zuverlässig gespeicherte Einstellungen oder falls der Browser USB bei `file://` blockiert, im Projektverzeichnis `zsh Start.command` starten (Python 3.9 oder neuer). Das öffnet dieselbe fertige Anwendung über `http://127.0.0.1:4173/`. Das Terminal offen lassen.
-
-## Aktualisieren
-
-Im geklonten Verzeichnis `git pull --ff-only` ausführen und die Seite neu laden.
-
-## Auf einen Webserver kopieren
-
-Das vollständige Projekt einschließlich Quelltexten, Buildskripten und aller Lizenzdateien in ein Webverzeichnis kopieren. Die Anwendung lädt nur `index.html`, `assets/` und `vendor/`; die mitgelieferten Quellen bleiben für die GPL-konforme Weitergabe verfügbar. Alternativ nach einem Entwickler-Build den vollständigen Inhalt von `dist/` einschließlich `source/` kopieren. `index.html` über **HTTPS** aufrufen. Unterverzeichnisse funktionieren ebenfalls. Es gibt keine Serverkomponente und keine Datenbank. Der SDR-Stick steckt am Rechner des Browser-Benutzers.
+Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Neue Releases werden nur auf ausdrückliche Anweisung erstellt; `main` kann bereits Korrekturen bei gleicher Versionsnummer enthalten. Vor einer Umstellung unter **Einstellungen → Sichern…** sichern. Bei einem Wechsel der Browseradresse die Sicherung unter **Laden…** importieren.
 
 ## Bedienung
 
@@ -150,7 +158,7 @@ Die Einstellungen bleiben im selben Browserprofil unter derselben Adresse erhalt
 
 ## Für Entwickler
 
-Node.js 22 oder neuer: `npm ci`, `npm test`, `npm run build`. Der Build aktualisiert `index.html`, `assets/` und `vendor/` direkt im Hauptverzeichnis und erzeugt zusätzlich das vollständige Webpaket in `dist/`. Die HTML-Vorlage liegt in `src/index.html`. Änderungen an den generierten Dateien beim nächsten Build werden überschrieben.
+Im Programmordner `OpenSDR/` mit Node.js 22 oder neuer: `npm ci`, `npm test`, `npm run build`. Der Build aktualisiert dort `index.html`, `assets/` und `vendor/` und erzeugt zusätzlich das vollständige Anwendungspaket in `dist/`. Die Projektwebseite im Repository-Hauptverzeichnis bleibt unverändert. Die HTML-Vorlage der Anwendung liegt in `OpenSDR/src/index.html`. Änderungen an den generierten Dateien beim nächsten Build werden überschrieben.
 
 ## DAB / DAB+
 
@@ -170,6 +178,6 @@ Der Radiotext bricht am rechten Rand um. Oben steht der letzte vollständige Tex
 
 Je Bereich und Sendername bleiben die letzten **zehn Meldungen** lokal gespeichert, neueste zuerst. Beim Zurückschalten auf bekannte Frequenzen erscheinen die Verläufe sofort wieder; auch ein Browser-Neustart erhält sie. Beim Darüberfahren zeigt der Hilfstext die ursprüngliche Empfangszeit einschließlich lokaler Zeitzone. Unvollständige Empfangsfragmente und unmittelbar wiederholte Texte erzeugen keine zusätzlichen Einträge. Neue Texte werden erst nach einem bestätigten vollständigen Sendernamen dauerhaft zugeordnet.
 
-RT+ füllt die Bereiche nur, wenn der Sender die entsprechenden Kennungen mitsendet. Die Senderverläufe gehören nicht zur JSON-Einstellungssicherung. Beim Löschen der Websitedaten gehen sie verloren.
+RT+ füllt die Bereiche nur, wenn der Sender die entsprechenden Kennungen mitsendet. Die Senderverläufe werden im aktuellen Entwicklungsstand unter `rdsHistory` in die JSON-Einstellungssicherung aufgenommen und beim Laden wiederhergestellt. Beim Löschen der Websitedaten gehen sie verloren.
 
 **Standardwerte:** Audiopegel als Balken, Spektrumglättung **Schnell**. Bereits gespeicherte Einstellungen werden weiterhin geladen: bei Bedarf die Pegelanzeige durch Anklicken auf Balken umschalten und im Spektrum **Glättung → Schnell** auswählen.

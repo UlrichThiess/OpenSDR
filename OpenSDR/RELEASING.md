@@ -16,11 +16,11 @@ Dies ist die Projektkonvention für Betriebsarten und Entwicklungsstände, keine
 
 ## Ablauf nach ausdrücklichem Auftrag
 
-1. Versionsnummer in `package.json` sowie den beiden Projektversionen in `package-lock.json` setzen. `package.json` ist die Quelle für die Versionsanzeige; der Build übernimmt sie in HTML und JavaScript.
-2. `CHANGELOG.md`, README und Installationshinweise für den konkreten Stand aktualisieren, einschließlich bekannter Grenzen.
-3. Mit Node.js 22 oder neuer `npm ci`, `npm test` und `npm run build` ausführen; fertige Dateien, Lizenztexte und Änderungen prüfen.
+1. Im Programmordner `OpenSDR/` arbeiten. Versionsnummer in `package.json` sowie den beiden Projektversionen in `package-lock.json` setzen. `package.json` ist die Quelle für die Versionsanzeige; der Build übernimmt sie in HTML und JavaScript.
+2. `CHANGELOG.md`, README und Installationshinweise für den konkreten Stand aktualisieren, einschließlich bekannter Grenzen. In der Projektwebseite `../index.html` die Versionsangaben und Release-/Downloadlinks in allen vier Sprachen aktualisieren.
+3. Mit Node.js 22 oder neuer `npm ci`, `npm test` und `npm run build` ausführen; danach `node --test ../.github/tests/deployment.test.mjs` ausführen; fertige Dateien, Lizenztexte und Änderungen prüfen. Die Projektwebseite darf vom Build nicht überschrieben werden.
 4. Quellen und generierte Browserdateien committen, zu GitHub übertragen und den erfolgreichen CI-Lauf prüfen.
-5. Tag `vX.Y.Z` am geprüften Commit anlegen und ein reguläres GitHub-Release mit passenden Hinweisen veröffentlichen. Das automatisch angebotene Quellcode-ZIP enthält auch `index.html`, `assets/` und `vendor/` und ist direkt benutzbar.
+5. Tag `vX.Y.Z` am geprüften Commit anlegen und ein reguläres GitHub-Release mit passenden Hinweisen veröffentlichen. Das automatisch angebotene Quellcode-ZIP enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Es ist direkt benutzbar. Ältere Tags bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
 6. Release-Tag, Download und die Antwort unter `https://api.github.com/repos/UlrichThiess/OpenSDR/releases/latest` kontrollieren.
 
 Die Anwendung fragt diesen Endpunkt beim Start und per Knopfdruck ab. Entwürfe und Vorab-Releases werden nicht als Updates angeboten. Ein numerischer Vergleich verhindert, dass beispielsweise 2.10.0 als älter als 2.9.0 gilt. Der Hinweis öffnet nur das Release; er installiert nichts. Die CI prüft Tests und Build, veröffentlicht aber keine Releases.

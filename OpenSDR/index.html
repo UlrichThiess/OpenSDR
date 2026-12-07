@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101724" />
+  <meta name="description" content="OpenSDR – ein lokaler RTL-SDR-Empfänger im Browser mit Spektrum und Wasserfall." />
+  <title>OpenSDR · RTL-Empfänger</title>
+  <link rel="icon" type="image/png" href="./assets/logo.png" />
+  <link rel="stylesheet" href="./assets/style.css" />
+
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
+        <div class="version-info" aria-live="polite">
+          <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.1" target="_blank" rel="noopener noreferrer">v2.1.1</a>
+          <button id="version-check" type="button" title="Nach veröffentlichten Versionen suchen">Version prüfen</button>
+          <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
+        </div>
+      </div>
+      <div class="topbar-right"><div class="settings-dropdown">
+        <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
+        <div id="settings-menu" class="settings-menu" role="menu" aria-labelledby="settings-button" hidden>
+          <button id="settings-save" type="button" role="menuitem" tabindex="-1">Sichern…</button>
+          <button id="settings-load" type="button" role="menuitem" tabindex="-1">Laden…</button>
+          <div class="settings-divider" role="separator"></div>
+          <button id="settings-reset-layout" type="button" role="menuitem" tabindex="-1">Layout zurücksetzen</button>
+          <button id="settings-reset-all" type="button" role="menuitem" tabindex="-1">Alles zurücksetzen</button>
+        </div>
+        <input id="settings-file" type="file" accept=".json,application/json" aria-label="Einstellungsdatei laden" hidden />
+      </div><span class="hardware-label">RTL-SDR · lokal im Browser</span><label class="source-select"><span class="sr-only">Signalquelle</span><select id="source" aria-label="Signalquelle"><option value="usb">USB-Stick</option><option value="demo">Testsignal (ohne Stick)</option></select></label><div class="clock-stack" aria-label="Uhrzeiten"><time id="utc-clock">00:00:00 UTC</time><time id="local-clock">00:00:00 Lokal</time></div><span class="status-pill" id="status-pill"><span class="status-led"></span><span id="status-label">Nicht verbunden</span></span><button class="button button-primary" id="connect" type="button"><span class="button-icon">▶</span><span id="connect-label">Empfang starten</span></button></div>
+    </header>
+
+    <main>
+      <h1 class="sr-only">OpenSDR – Radioempfänger</h1>
+
+      <div class="message" id="message" hidden><span id="message-text" role="status" aria-live="polite"></span><button id="message-close" type="button" aria-label="Meldung schließen" title="Meldung schließen">×</button></div>
+      <section class="tuning-card" aria-label="Abstimmung">
+        <div class="frequency-block">
+          <span class="section-label">EMPFANGSFREQUENZ · Hz</span>
+          <div class="frequency-digits" id="frequency-digits" role="group" aria-label="Frequenzziffern" title="Rechtsklick oder F2: Frequenz direkt eingeben"></div>
+          <label id="frequency-editor" class="frequency-field frequency-editor" hidden><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" autocomplete="off" spellcheck="false" title="MHz eingeben · Enter: übernehmen · Escape: abbrechen" /><span>MHz</span></label>
+          <p class="frequency-match" id="frequency-match"></p>
+        </div>
+        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" title="DAB und DAB+">DAB</button></div></div>
+      </section>
+
+      <div class="workspace">
+        <section class="scope-card spectrum-card" aria-label="Spektrum">
+          <div class="visual-header"><h2>Spektrum</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
+          <div class="chart-wrap spectrum-chart frequency-chart">
+            <span class="axis-name signal-axis-name" title="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span>
+            <div id="signal-axis" class="signal-axis y-axis" role="group" aria-label="Spektrum-Pegelskala" title="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span><span></span></div>
+            <canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke rechts" tabindex="0"></canvas>
+            <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
+          </div>
+          <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label><label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label></div>
+        </section>
+        <section class="scope-card waterfall-card" aria-label="Wasserfall">
+          <div class="visual-header"><h2>Wasserfall</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
+          <div class="chart-wrap waterfall-chart frequency-chart">
+            <span class="axis-name waterfall-axis-name">Pegel</span>
+            <div class="waterfall-legend"><span>stark</span><div id="waterfall-gradient" role="slider" tabindex="0" aria-label="Wasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" title="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div><span>schwach</span></div><output id="contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
+            <canvas id="waterfall" aria-label="Wasserfalldiagramm" tabindex="0"></canvas><canvas id="waterfall-time" class="waterfall-time" aria-hidden="true"></canvas>
+            <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
+          </div>
+          <div class="plot-controls"><label>Geschwindigkeit <select id="waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label></div>
+        </section>
+
+        <aside class="controls-card" aria-label="Empfangseinstellungen"><div class="controls-title"><h2>Empfänger</h2></div><div class="control-row"><div><label for="gain">HF-Verstärkung</label><small id="gain-value">Automatisch</small></div><label class="switch"><input id="agc" type="checkbox" checked /><span class="switch-track"></span><span class="sr-only">Automatische HF-Verstärkung</span></label></div><div class="control-stack"><div class="range-heading"><span>Manuelle Verstärkung</span><output id="gain-output">25 dB</output></div><input id="gain" type="range" min="0" max="49" value="25" disabled /></div><div class="control-divider"></div><label class="select-control">Filterbreite<select id="bandwidth"><option value="3000">3 kHz</option><option value="6000">6 kHz</option><option value="10000">10 kHz</option><option value="15000">15 kHz</option><option value="25000">25 kHz</option><option value="150000" selected>150 kHz (WFM)</option></select></label><label class="select-control">Abtastrate<select id="sample-rate"><option value="1024000">1,024 MS/s</option><option value="2048000" selected>2,048 MS/s</option><option value="2400000">2,4 MS/s</option></select></label><label class="select-control">Kurzwelle / Direct Sampling<select id="direct-sampling"><option value="off" selected>Aus</option><option value="q">Q-Kanal</option><option value="i">I-Kanal</option></select></label><div class="control-divider"></div><label class="number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label><div class="control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div><div class="control-divider"></div>
+          <div class="control-row"><div><label for="bias-tee">Bias-Tee</label><small>Antennenspeisung, falls vom Stick unterstützt</small></div><label class="switch"><input id="bias-tee" type="checkbox" /><span class="switch-track"></span></label></div>
+          <div class="control-stack"><div class="range-heading"><label for="squelch">Rauschsperre</label><output id="squelch-output">Aus</output></div><input id="squelch" type="range" min="0" max="6" step="0.1" value="0" title="NFM, AM und SSB · 0: aus" /></div>
+          <label class="select-control">UKW-Deemphasis<select id="deemphasis"><option value="50">50 µs</option><option value="75">75 µs</option></select></label>
+          <label class="number-control">CW-Tonhöhe <span>Hz</span><input id="cw-tone" type="number" min="300" max="1200" step="50" value="600" /></label>
+          <label class="select-control">Puffer / Latenz<select id="buffers-per-second"><option value="10">Groß · ca. 100 ms / Block</option><option value="20" selected>Normal · ca. 50 ms / Block</option><option value="40">Klein · ca. 25 ms / Block</option></select></label>
+          <div class="control-divider"></div><div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div></aside>
+      <section class="dab-card" aria-label="DAB / DAB+">
+        <div class="dab-controls"><label for="dab-channel">Kanal</label><select id="dab-channel"><option value="">—</option></select><button id="dab-search" type="button">Suchen</button></div>
+        <p id="dab-scan-status" role="status" hidden></p>
+        <input id="dab-service" type="hidden" value="" />
+        <p id="dab-status" role="status">Betriebsart DAB/DAB+ wählen.</p>
+        <strong id="dab-ensemble"></strong>
+        <div id="dab-services" class="dab-services" role="group" aria-label="DAB-Programme"></div>
+        <p id="dab-format"></p><p id="dab-text"></p><small id="dab-quality"></small>
+      </section>
+      <section class="rds-card" aria-label="RDS">
+        <p id="rds-status" role="status">Starte WFM-Empfang für eine RDS-Analyse.</p>
+        <div class="rds-display">
+          <div><small>SENDERNAME (PS)</small><strong id="rds-ps">—</strong></div>
+          <div><small>PROGRAMM-ID (PI)</small><strong id="rds-pi">—</strong></div>
+          <div class="rds-text-block"><small>RADIOTEXT</small><ol id="rds-text" class="rds-text-history rds-current" aria-label="Aktueller Radiotext" aria-live="polite" aria-atomic="true"><li>—</li></ol></div>
+        </div>
+        <div class="rds-categories">
+          <details id="rds-music-details"><summary>Titel / Interpret</summary><ol id="rds-music" class="rds-text-history" aria-label="Titel / Interpret"><li>—</li></ol></details>
+          <details id="rds-weather-details"><summary>Wetter</summary><ol id="rds-weather" class="rds-text-history" aria-label="Wetter"><li>—</li></ol></details>
+          <details id="rds-traffic-details"><summary>Verkehrsmeldungen</summary><ol id="rds-traffic" class="rds-text-history" aria-label="Verkehrsmeldungen"><li>—</li></ol></details>
+          <p class="rds-plus-hint">RT+-Bereiche füllen sich, wenn der Sender passende Kennungen mitsendet.</p>
+        </div>
+        <p class="rds-diagnostics" id="rds-diagnostics">Noch keine IQ-Daten.</p>
+      </section>
+      </div>
+
+      <section class="bands-card" aria-label="Bandwahl">
+        <div class="band-location"><label>ITU-Region<select id="itu-region"><option value="1">Region 1 · Europa/Afrika</option><option value="2">Region 2 · Amerika</option><option value="3">Region 3 · Asien/Pazifik</option></select></label><label>Land<select id="band-country"><option value="region">Regionaler Bandplan</option></select></label></div>
+        <label class="sr-only" for="band-group">Bandgruppe</label><select id="band-group"><option value="all">Alle Bänder</option><option value="ham">HAM · Amateurfunk</option><option value="sw">KW-Rundfunk</option><option value="broadcast">Rundfunk · LW/MW/UKW/Digital</option><option value="bos">BOS</option><option value="air">Flugfunk</option><option value="marine">See- und Binnenfunk</option><option value="personal">CB · Freenet · PMR</option><option value="utility">Daten · Satelliten · SRD</option></select>
+        <input id="band-search" type="search" placeholder="Band suchen …" aria-label="Band suchen" />
+        <div id="band-list" class="band-list"></div>
+        <p id="band-status" class="band-status" role="status"></p>
+      </section>
+
+      <section class="presets-card" aria-label="Favoriten"><div><h2>Favoriten</h2></div><div class="preset-list" id="presets"></div><button class="panel-action" id="save-preset" type="button" aria-label="Aktuelle Frequenz als Favorit speichern" title="Aktuelle Frequenz als Favorit speichern">+</button></section>
+
+      <section class="audio-card" aria-label="Audio">
+        <button id="audio-meter" type="button" class="audio-meter">
+          <span class="audio-meter-heading"><span>Pegel</span><output id="audio-level-value" aria-live="off">−∞ dBFS</output></span>
+          <canvas id="audio-meter-canvas" aria-hidden="true"></canvas>
+        </button>
+        <input id="audio-meter-mode" type="hidden" value="bar" />
+        <input id="audio-level-offset" type="hidden" value="0" /><input id="audio-contrast" type="hidden" value="100" />
+        <input id="audio-split" type="hidden" value="50" />
+        <input id="audio-frequency-min" type="hidden" value="50" /><input id="audio-frequency-max" type="hidden" value="20000" />
+        <div id="audio-plots" class="audio-plots">
+          <div class="audio-section" id="audio-spectrum-section">
+        <div class="audio-spectrum-heading"><span>Spektrum</span><span>Hz · dBFS</span></div>
+        <div class="audio-chart">
+          <canvas id="audio-spectrum" role="img" aria-label="Audiospektrum"></canvas>
+          <div id="audio-signal-axis" class="y-axis" role="group" aria-label="Audio-Pegelskala" title="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span></div>
+          <div id="audio-spectrum-frequency" class="audio-frequency-axis" role="group" aria-label="Audio-Frequenzskala" title="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 50 Hz–20 kHz"><canvas class="audio-ticks" aria-hidden="true"></canvas></div>
+        </div>
+          </div>
+          <div id="audio-splitter" class="audio-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-spectrum-section audio-waterfall-section" aria-label="Höhenverhältnis Spektrum und Wasserfall" aria-valuemin="10" aria-valuemax="90" aria-valuenow="50" title="Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 50:50"></div>
+          <div class="audio-section" id="audio-waterfall-section">
+        <div class="audio-spectrum-heading"><span>Wasserfall</span><span>Hz</span></div>
+        <div class="audio-chart audio-waterfall-chart">
+          <canvas id="audio-waterfall" role="img" aria-label="Audiowasserfall"></canvas><canvas id="audio-waterfall-time" class="waterfall-time" aria-hidden="true"></canvas>
+          <div id="audio-waterfall-gradient" role="slider" tabindex="0" aria-label="Audiowasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" title="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div>
+          <div id="audio-waterfall-frequency" class="audio-frequency-axis" role="group" aria-label="Audio-Frequenzskala" title="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 50 Hz–20 kHz"><canvas class="audio-ticks" aria-hidden="true"></canvas></div><output id="audio-contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
+        </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stations-card" aria-label="Senderverzeichnis"><div class="stations-head"><div><span class="section-label" id="station-kind">ÖFFENTLICHE DATENBANKEN · EIBI / ONAIR</span><h2 id="station-heading">Sender finden</h2><p id="station-description">Kurzwellen-Sendepläne und deutsche UKW-Beobachtungen</p></div><label class="search-field"><span class="sr-only">Sender oder Frequenz suchen</span><input id="station-search" type="search" placeholder="Sender, Ort, MHz / kHz suchen" /></label><details class="station-filter-details"><summary>Filter · Band und UTC</summary><div class="stations-filter"><label class="time-field">Band<select id="station-band"><option value="all">Alle</option><option value="sw">EiBi · KW</option><option value="fm">UKW · DE</option></select></label><label class="check-field"><input id="station-now" type="checkbox" checked /> EiBi-Zeitplan beachten</label><label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label><label class="time-field">Zeit (UTC)<input id="station-time" type="time" /></label><button id="station-use-frequency" type="button" class="filter-reset">Empfangsfrequenz suchen</button><button id="station-reset-time" type="button" class="filter-reset" title="Aktuelle UTC-Zeit verwenden">Jetzt</button></div></details></div><div class="station-summary"><span id="station-count">Lade Senderliste …</span><span id="station-source"></span></div><div class="station-list" id="stations"><div class="empty-stations">Die EiBi-Datenbank wird geladen.</div></div><div class="stations-foot"><span>Quelle: <a href="https://www.eibispace.de/" target="_blank" rel="noopener">EiBi · Eike Bierwirth</a> · <a href="https://github.com/adswill/OnAir-channels" target="_blank" rel="noopener">OnAir-channels · CC0</a></span><span>UKW-Daten sind örtliche Beobachtungen ohne Zeitplan; Empfang abhängig vom Standort.</span></div></section>
+
+
+    </main>
+    <footer><span>OpenSDR · Eigenständige Oberfläche mit <a href="https://github.com/jtarrio/webrtlsdr" target="_blank" rel="noopener">Web RTL-SDR</a> und <a href="https://github.com/jtarrio/signals" target="_blank" rel="noopener">Signals</a></span><span><a href="https://opensdr.io" target="_blank" rel="noopener">opensdr.io</a> · <a href="./licenses.html" target="_blank" rel="noopener">Lizenzen · GPLv3+</a> · <a href="https://github.com/UlrichThiess/opensdr" target="_blank" rel="noopener">Quellcode</a></span></footer>
+  </div>
+  <dialog id="favorite-dialog" class="favorite-dialog" aria-labelledby="favorite-dialog-title">
+    <form method="dialog">
+      <h2 id="favorite-dialog-title">Favorit speichern</h2>
+      <label for="favorite-name">Name</label><input id="favorite-name" name="name" type="text" maxlength="32" required autofocus autocomplete="off" />
+      <label for="favorite-frequency">Frequenz (MHz)</label><input id="favorite-frequency" name="frequency" type="text" inputmode="decimal" required autocomplete="off" spellcheck="false" />
+      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="DAB">DAB/DAB+</option></select>
+      <div class="favorite-actions"><button class="button button-primary" type="submit" value="save">Speichern</button><button class="button button-quiet" type="submit" value="cancel" formnovalidate>Abbrechen</button></div>
+    </form>
+  </dialog>
+
+  <script src="./vendor/runtime.js"></script>
+  <script src="./assets/stations.js"></script>
+  <script src="./vendor/dab/runtime.js"></script>
+  <script src="./assets/app.js"></script>
+</body>
+</html>

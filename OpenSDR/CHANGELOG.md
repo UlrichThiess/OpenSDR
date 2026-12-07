@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Gemeinsames Repository für die viersprachige Projektwebseite (`index.html`) und die vollständige Anwendung (`OpenSDR/index.html` mit Quellen und Bibliotheken). Der Startbutton prüft die Browserunterstützung und verwendet `./OpenSDR/index.html`. Ein Git-Pull aktualisiert beide Teile auf Mac und IIS. Startskripte, Build, CI und Installationsanleitungen berücksichtigen die neue Struktur; eine IIS-Konfiguration ist enthalten.
+
 - Auf- und Zuklappzustand aller elf Fenster sowie automatische und manuelle Fensterhöhen werden vollständig gespeichert und wiederhergestellt. Ältere vollständige Sicherungen werden entsprechend ergänzt; Teilsicherungen ändern weiterhin nur angegebene Werte. Fehler beim lokalen Speichern des Layouts werden angezeigt.
 - Die Programm-ID im RDS-Fenster erhält ausreichend Breite für eine einzeilige Beschriftung.
 

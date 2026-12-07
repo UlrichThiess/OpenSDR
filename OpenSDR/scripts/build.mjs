@@ -45,7 +45,7 @@ await cp(at('src/dab-worker.js'), at('dist/vendor/dab/worker-adapter.js'));
 for (const dir of ['src', 'scripts', 'test', 'third_party', 'public']) await cp(at(dir), at(`dist/source/${dir}`), { recursive: true });
 for (const file of ['package.json', 'package-lock.json', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt']) await cp(at(file), at(`dist/source/${file}`));
 for (const file of ['README.md', 'CHANGELOG.md', 'RELEASING.md', 'LICENSE', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt', 'DAB.md', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) { await cp(at(file), at(`dist/${file}`)); await cp(at(file), at(`dist/source/${file}`)); }
-// Die startfertige Anwendung liegt nach dem Build direkt im Projektverzeichnis.
+// Nur den Programmordner aktualisieren; ../index.html ist die Projektwebseite.
 for (const dir of ['assets', 'vendor']) { await rm(at(dir), { recursive: true, force: true }); await cp(at(`dist/${dir}`), at(dir), { recursive: true }); }
 await cp(at('dist/index.html'), at('index.html'));
-console.log('Startfertig: index.html + assets/ + vendor/ (alle Bibliotheken lokal).');
+console.log('Startfertig: OpenSDR/index.html + assets/ + vendor/. Die Projektwebseite im Hauptverzeichnis bleibt erhalten.');

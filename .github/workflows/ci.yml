@@ -5,6 +5,9 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: OpenSDR
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -13,4 +16,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: git diff --exit-code -- index.html licenses.html assets vendor
+      - run: node --test ../.github/tests/deployment.test.mjs
+      - run: python3 ../.github/tests/server.test.py
+      - run: git -C .. diff --exit-code -- index.html OpenSDR/index.html OpenSDR/licenses.html OpenSDR/assets OpenSDR/vendor
