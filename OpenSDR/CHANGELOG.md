@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Geladene JSON-Einstellungen haben verbindlich Vorrang vor bisherigen Browserdaten. Empfangsparameter, Fensterlayout, Favoriten und RDS-Verläufe werden in einem einzigen Speichervorgang übernommen und beim Neustart gemeinsam gelesen. Alte Einzelwerte und Schreibzugriffe aus noch geöffneten Seiten können den Import nicht ersetzen. Weitere aktuelle OpenSDR-Tabs derselben Browseradresse laden den importierten Stand neu; der Empfang startet danach wieder per Klick. Auch erneutes Laden derselben Sicherung übernimmt sie ausdrücklich. Spätere Änderungen durch die Bedienung werden weiterhin gespeichert.
+
 - Beim Laden einer Einstellungssicherung und beim vollständigen Zurücksetzen werden weitere RDS-Verarbeitungen bis zum Neuladen gesperrt. Noch eintreffende Empfangsdaten können importierte oder geleerte Senderverläufe dadurch nicht mehr mit dem alten Speicherstand überschreiben. Schlägt das Speichern fehl, bleibt der bisherige Verlauf erhalten und die Verarbeitung wird wieder freigegeben.
 
 - Gemeinsames Repository für die viersprachige Projektwebseite (`index.html`) und die vollständige Anwendung (`OpenSDR/index.html` mit Quellen und Bibliotheken). Der Startbutton prüft die Browserunterstützung und verwendet `./OpenSDR/index.html`. Ein Git-Pull aktualisiert beide Teile auf Mac und IIS. Startskripte, Build, CI und Installationsanleitungen berücksichtigen die neue Struktur; eine IIS-Konfiguration ist enthalten.

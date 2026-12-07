@@ -1,3 +1,4 @@
+import { readLocal } from '../src/settings-storage.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeLayout, layoutKey } from '../src/layout.js';
@@ -20,7 +21,7 @@ test('Alle elf Fenster stellen gespeichertes Offen UND Geschlossen gegen den jew
         const loaded = parseBackup(JSON.stringify(saved), current, now);
         for (const id of ids) assert.equal(loaded.layout.collapsed[id], closed, id);
         const storage = memory(); storeBackup(loaded, storage);
-        assert.deepEqual(normalizeLayout(JSON.parse(storage.getItem(layoutKey))), saved.layout);
+        assert.deepEqual(normalizeLayout(readLocal(layoutKey, null, storage)), saved.layout);
     }
 });
 
@@ -54,6 +55,6 @@ test('Alle RDS-Unterbereiche und Senderfilter werden in beiden Richtungen wieder
         const saved = createBackup({ preferences: { details } }, now);
         const current = createBackup({ preferences: { details: Object.fromEntries(Object.keys(details).map(key => [key, !open])) } }, now);
         const storage = memory(); storeBackup(parseBackup(JSON.stringify(saved), current, now), storage);
-        assert.deepEqual(normalizePreferences(JSON.parse(storage.getItem(preferencesKey)), now).details, details);
+        assert.deepEqual(normalizePreferences(readLocal(preferencesKey, null, storage), now).details, details);
     }
 });

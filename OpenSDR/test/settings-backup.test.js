@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBackup, parseBackup, storeBackup, maxBackupBytes } from '../src/settings-backup.js';
-import { normalizePreferences, preferencesKey } from '../src/preferences.js';
+import { normalizePreferences, preferencesKey, readLocal } from '../src/preferences.js';
 import { normalizeLayout, layoutKey } from '../src/layout.js';
 import { rdsHistoryKey } from '../src/rds-history.js';
 
@@ -103,21 +103,17 @@ test('Import ersetzt nur OpenSDR-Einstellungen und laesst fremde Speicherwerte b
     const data = new Map([['unrelated', 'keep'], [preferencesKey, 'old']]);
     const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
     const backup = example(); storeBackup(backup, storage);
-    assert.deepEqual(JSON.parse(data.get(preferencesKey)), backup.preferences);
-    assert.deepEqual(JSON.parse(data.get(layoutKey)), backup.layout);
-    assert.deepEqual(JSON.parse(data.get('websdr-presets')), backup.favorites);
-    assert.deepEqual(JSON.parse(data.get(rdsHistoryKey)), backup.rdsHistory);
+    assert.deepEqual(readLocal(preferencesKey, null, storage), backup.preferences);
+    assert.deepEqual(readLocal(layoutKey, null, storage), backup.layout);
+    assert.deepEqual(readLocal('websdr-presets', null, storage), backup.favorites);
+    assert.deepEqual(readLocal(rdsHistoryKey, null, storage), backup.rdsHistory);
     assert.equal(data.get('unrelated'), 'keep');
 });
 
 test('Speicherfehler hinterlaesst keine teilweise geladene Sicherung', () => {
-    for (const failAt of [2, 4]) {
-        const data = new Map([[preferencesKey, 'old preferences'], [layoutKey, 'old layout'], [rdsHistoryKey, 'old history']]);
-        const before = new Map(data); let writes = 0;
-        const storage = { getItem: key => data.get(key) ?? null, removeItem: key => data.delete(key), setItem: (key, value) => {
-            if (++writes === failAt) throw new Error('QuotaExceeded'); data.set(key, value);
-        } };
-        assert.throws(() => storeBackup(example(), storage), /Laden wurde abgebrochen/);
-        assert.deepEqual(data, before);
-    }
+    const data = new Map([[preferencesKey, 'old preferences'], [layoutKey, 'old layout'], [rdsHistoryKey, 'old history']]);
+    const before = new Map(data);
+    const storage = { getItem: key => data.get(key) ?? null, removeItem: key => data.delete(key), setItem() { throw new Error('QuotaExceeded'); } };
+    assert.throws(() => storeBackup(example(), storage), /Laden wurde abgebrochen/);
+    assert.deepEqual(data, before);
 });

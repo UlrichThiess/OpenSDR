@@ -4,6 +4,7 @@ import { normalizeLayout, layoutKey } from './layout.js';
 import { normalizeFavorites } from './favorites.js';
 import { countries } from './band-plans.js';
 import { normalizeRdsHistory, rdsHistoryKey, rdsFields } from './rds-history.js';
+import { storeLocalSettings } from './settings-storage.js';
 
 export const maxBackupBytes = 1024 * 1024;
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -60,15 +61,9 @@ export function parseBackup(text, current, now = new Date()) {
 
 export function storeBackup(backup, storage = globalThis.localStorage) {
     const entries = [[preferencesKey, backup.preferences], [layoutKey, backup.layout], ['websdr-presets', backup.favorites], [rdsHistoryKey, backup.rdsHistory]];
-    let previous;
     try {
-        previous = entries.map(([key]) => [key, storage.getItem(key)]);
-        for (const [key, value] of entries) storage.setItem(key, JSON.stringify(value));
+        storeLocalSettings(entries, storage);
     } catch {
-        // Bei Speicherfehlern keine teilweise uebernommene Sicherung hinterlassen.
-        for (const [key, value] of previous || []) {
-            try { if (value === null) storage.removeItem(key); else storage.setItem(key, value); } catch { /* Speicher kann komplett gesperrt sein. */ }
-        }
         throw new Error(t('Die Einstellungen konnten nicht lokal gespeichert werden. Laden wurde abgebrochen.'));
     }
 }
@@ -146,7 +141,10 @@ export function initSettingsMenu({ snapshot, restore, resetLayout, report }) {
             const text = await file.text();
             const current = createBackup(snapshot());
             const backup = parseBackup(text, current);
-            if (['preferences', 'layout', 'favorites', 'rdsHistory'].every(key => JSON.stringify(backup[key]) === JSON.stringify(current[key]))) {
+            const supplied = JSON.parse(text.replace(/^\uFEFF/, ''));
+            // Eine ausdruecklich geladene Sicherung gilt auch dann verbindlich,
+            // wenn die laufende Ansicht scheinbar schon dieselben Werte zeigt.
+            if (!['preferences', 'layout', 'favorites', 'rdsHistory'].some(key => Object.hasOwn(supplied, key))) {
                 report(t('Keine Änderungen: Fehlende oder unbekannte Parameter bleiben unverändert.'));
                 return;
             }

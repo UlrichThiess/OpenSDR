@@ -19,6 +19,7 @@ import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites } from './favorites.js';
 import { initLayout } from './layout.js';
 import { initSettingsMenu, storeBackup } from './settings-backup.js';
+import { settingsStateKey, hasNewLocalSettings } from './settings-storage.js';
 import { initVersionCheck } from './version-view.js';
 import { WheelZoom, contrastFromDrag } from './gestures.js';
 import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
@@ -982,20 +983,24 @@ initVersionCheck({ version: $('app-version'), button: $('version-check'), update
 const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
 $('band-country').append(...Object.keys(countries).sort((a, b) => countryNames.of(a).localeCompare(countryNames.of(b), locale)).map((code) => new Option(countryNames.of(code), code)));
 const layout = initLayout({ onStorageError: () => showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true) });
+function setSettingsSavingEnabled(enabled) {
+    preferencesReady = enabled;
+    layout.setSavingEnabled(enabled);
+    radioTextHistory.setUpdatingEnabled(enabled);
+}
 initSettingsMenu({
     snapshot: () => ({ preferences: currentPreferences(), layout: layout.snapshot(), favorites: state.custom, rdsHistory: radioTextHistory.snapshot() }),
     resetLayout: () => layout.reset(),
     restore: (backup) => {
         // Alte Handler und noch eintreffende RDS-Daten duerfen die
         // importierten Werte bis zum Neuladen nicht ueberschreiben.
-        preferencesReady = false;
-        layout.setSavingEnabled(false);
-        radioTextHistory.setUpdatingEnabled(false);
-        try { storeBackup(backup); window.location.reload(); }
+        setSettingsSavingEnabled(false);
+        try { storeBackup(backup); }
         catch (error) {
-            preferencesReady = true; layout.setSavingEnabled(true); radioTextHistory.setUpdatingEnabled(true);
+            setSettingsSavingEnabled(true);
             throw error;
         }
+        window.location.reload();
     },
     report: showMessage
 });
@@ -1026,8 +1031,14 @@ window.addEventListener('pagehide', () => {
 });
 window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
+    if (hasNewLocalSettings()) { setSettingsSavingEnabled(false); window.location.reload(); return; }
     status(t('Verbindet …'), 'busy');
     pageShutdown.finally(() => { state.busy = false; dabView?.setMode(state.mode === 'DAB', false); status(t('Nicht verbunden')); });
+});
+window.addEventListener('storage', event => {
+    if (event.key !== settingsStateKey || !hasNewLocalSettings()) return;
+    setSettingsSavingEnabled(false);
+    window.location.reload();
 });
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') persistPreferences();

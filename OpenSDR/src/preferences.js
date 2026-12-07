@@ -1,5 +1,6 @@
 import { normalizeBandPlan } from './band-plans.js';
 import { normalizeDabChannels } from './dab-scan.js';
+export { readLocal, writeLocal } from './settings-storage.js';
 // Bestehende Speicherschluessel fuer die Umbenennung zu OpenSDR beibehalten.
 export const preferencesKey = 'websdr-preferences-v1';
 export const bandwidthOptions = {
@@ -64,14 +65,4 @@ export function normalizePreferences(value, now = new Date()) {
         scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax) },
         details: { filters: bool(details.filters, false), rdsMusic: bool(details.rdsMusic, false), rdsWeather: bool(details.rdsWeather, false), rdsTraffic: bool(details.rdsTraffic, false) }
     };
-}
-
-export function readLocal(key, fallback = null, storage) {
-    try { return JSON.parse((storage ?? globalThis.localStorage).getItem(key)) ?? fallback; }
-    catch { return fallback; }
-}
-
-export function writeLocal(key, value, storage) {
-    try { (storage ?? globalThis.localStorage).setItem(key, JSON.stringify(value)); return true; }
-    catch { return false; }
 }

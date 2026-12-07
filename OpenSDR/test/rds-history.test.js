@@ -1,3 +1,4 @@
+import { readLocal, settingsStateKey } from '../src/settings-storage.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RdsDecoder } from '../src/rds.js';
@@ -10,6 +11,7 @@ function memoryStorage(initial) {
     return { writes: 0, getItem: key => values.get(key) ?? null, setItem(key, value) { this.writes++; values.set(key, value); }, removeItem: key => values.delete(key) };
 }
 function fixture(storage = memoryStorage()) {
+    storage = { ...storage }; // Jede Testansicht entspricht einer neu geladenen Seite.
     const panel = { scrollTop: 0 }, lists = {};
     for (const field of ['current', 'music', 'weather', 'traffic']) lists[field] = {
         children: [], closest: () => panel,
@@ -82,6 +84,12 @@ test('JSON-Sicherung uebertraegt alle Senderverlaeufe samt Zeiten auf ein andere
     snapshot.stations[0].records.weather[0].text = 'Changed outside';
     next.view.beginFrequency(97000000);
     assert.equal(next.entries('weather')[0], 'Wetter 11', 'Eine Sicherung veraendert den laufenden Verlauf nicht');
+    next.receive('RADIO A', '1234', 'Neuer Radiotext', { itemId: 99, running: true, title: 'Neuer Titel', artist: 'Neue Band' });
+    assert.deepEqual(next.entries('music').slice(0, 3), ['Neuer Titel / Neue Band', 'Song 11 / Band', 'Song 10 / Band']);
+    const reopened = fixture(storage); reopened.view.beginFrequency(97000000);
+    assert.deepEqual(reopened.entries('music'), next.entries('music'), 'Neue Empfangsdaten ergaenzen den importierten Stand dauerhaft');
+    reopened.view.beginFrequency(101000000);
+    assert.deepEqual(reopened.entries('weather'), ['Wetter B'], 'Andere importierte Sender bleiben erhalten');
 });
 
 test('Laden und vollstaendiges Zuruecksetzen bleiben vor RDS-Daten bis zum Neuladen geschuetzt', () => {
@@ -96,7 +104,7 @@ test('Laden und vollstaendiges Zuruecksetzen bleiben vor RDS-Daten bis zum Neula
         storeBackup(imported, running.storage);
         // Zwischen location.reload() und pagehide kann noch IQ eintreffen.
         running.receive('RADIO A', '1234', 'Verspaeteter Radiotext', { itemId: 2, running: true, title: 'Verspaeteter Titel', weather: 'Regen' });
-        assert.deepEqual(JSON.parse(running.storage.getItem(rdsHistoryKey)), imported.rdsHistory);
+        assert.deepEqual(readLocal(rdsHistoryKey, null, running.storage), imported.rdsHistory);
         assert.deepEqual(running.entries('music'), before, 'Die auslaufende Ansicht verarbeitet keine weiteren Daten');
         const restarted = fixture(running.storage);
         restarted.view.beginFrequency(imported.preferences.hz, imported.preferences.controls.source);
@@ -113,16 +121,16 @@ test('Fehlgeschlagener Import laesst sich zurueckrollen und RDS laeuft danach we
     const before = running.view.snapshot(), write = running.storage.setItem;
     let fail = true;
     running.storage.setItem = function(key, value) {
-        if (key === rdsHistoryKey && fail) { fail = false; throw Error('quota'); }
+        if (key === settingsStateKey && fail) { fail = false; throw Error('quota'); }
         write.call(this, key, value);
     };
     running.view.setUpdatingEnabled(false);
     assert.throws(() => storeBackup(createBackup({}), running.storage));
     running.view.setUpdatingEnabled(true);
-    assert.deepEqual(JSON.parse(running.storage.getItem(rdsHistoryKey)), before);
+    assert.deepEqual(readLocal(rdsHistoryKey, null, running.storage), before);
     running.receive('RADIO A', '1234', 'Nachher', { weather: 'Regen' });
     assert.deepEqual(running.entries('weather'), ['Regen', 'Sonne']);
-    assert.equal(JSON.parse(running.storage.getItem(rdsHistoryKey)).stations[0].records.current[0].text, 'Nachher');
+    assert.equal(readLocal(rdsHistoryKey, null, running.storage).stations[0].records.current[0].text, 'Nachher');
 });
 
 test('Derselbe Sendername auf anderer Frequenz erhaelt denselben Verlauf, auch mit anderem PI', () => {

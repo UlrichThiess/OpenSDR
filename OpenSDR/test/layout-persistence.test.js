@@ -1,3 +1,4 @@
+import { readLocal } from '../src/settings-storage.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initLayout, layoutKey } from '../src/layout.js';
@@ -54,6 +55,7 @@ class Element {
 }
 function memory() { const data = new Map(); return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) }; }
 function fixture(storage, run) {
+    storage = { ...storage }; // Ein neues Storage-Objekt wie in einer neu geladenen Seite.
     const root = new Element('document'), main = new Element('main'), workspace = new Element(); workspace.className = 'workspace'; main.append(workspace); root.append(main);
     const make = (cls, parent = workspace) => { const el = new Element(); el.className = cls; parent.append(el); return el; };
     const tuning = make('tuning-card'); make('frequency-block', tuning); make('mode-block', tuning);
@@ -84,12 +86,12 @@ test('Echte Fensterbedienung speichert alle Zustaende sofort und stellt sie beim
             const resize = panel.querySelector('.panel-resize');
             resize?.fire('keydown', { key: 'ArrowDown' });
             if (i % 2) { resize?.fire('keydown', { key: 'Home' }); toggle.fire('click'); }
-            assert.equal(JSON.parse(storage.getItem(layoutKey)).collapsed[id], !!(i % 2), id);
+            assert.equal(readLocal(layoutKey, null, storage).collapsed[id], !!(i % 2), id);
         });
         root.querySelector('.dock-splitter-left').fire('keydown', { key: 'ArrowRight' });
         root.querySelector('.dock-splitter-side').fire('keydown', { key: 'End' });
         saved = layout.snapshot(); window.fire('pagehide');
-        assert.deepEqual(JSON.parse(storage.getItem(layoutKey)), saved);
+        assert.deepEqual(readLocal(layoutKey, null, storage), saved);
     });
     fixture(storage, ({ layout, panels }) => {
         assert.deepEqual(layout.snapshot(), saved);
@@ -110,7 +112,7 @@ test('Laden wird nicht vom alten Fensterzustand beim Neuladen ueberschrieben', (
         const target = createBackup({ layout: { heights: { rds: 330 }, collapsed: { stations: true } } });
         const imported = parseBackup(JSON.stringify(target), current); expected = imported.layout;
         layout.setSavingEnabled(false); storeBackup(imported, storage); window.fire('pagehide');
-        assert.deepEqual(JSON.parse(storage.getItem(layoutKey)), expected);
+        assert.deepEqual(readLocal(layoutKey, null, storage), expected);
     });
     fixture(storage, ({ layout, panels }) => {
         assert.deepEqual(layout.snapshot(), expected);
