@@ -2,7 +2,10 @@
 
 ## Unveröffentlicht
 
-- RT+ mit dynamischer ODA-Gruppenzuordnung und aufklappbaren Verläufen für Musiktitel/Interpret, Wetter und Verkehr. Der aktuelle Radiotext bleibt darüber sichtbar, auch ohne RT+-Kennungen. Sender- und Textwechsel trennen Zuordnungen; RDS-Umlaute und Akzente bleiben erhalten. Die drei Bereiche starten zugeklappt; ihr Zustand wird gespeichert. Oberfläche in Deutsch, Englisch, Französisch und Italienisch.
+- RDS-Musikbereich heißt **Titel / Interpret** und zeigt Einträge als **Titel / Interpret** ohne zusätzliche Beschriftungen. Das gesamte RDS-Fenster scrollt gemeinsam.
+- Je Sendername bleiben die letzten **zehn Meldungen pro Bereich** einschließlich Empfangszeiten lokal gespeichert. Beim Zurückschalten auf bekannte Frequenzen und nach Browser-Neustarts werden sie wiederhergestellt; Sendernamen werden erst nach zwei vollständigen gleichen PS-Zyklen als Speicherschlüssel übernommen.
+
+- RT+ mit dynamischer ODA-Gruppenzuordnung und aufklappbaren Verläufen für Titel/Interpret, Wetter und Verkehr. Der aktuelle Radiotext bleibt darüber sichtbar, auch ohne RT+-Kennungen. Sender- und Textwechsel trennen Zuordnungen; RDS-Umlaute und Akzente bleiben erhalten. Die drei Bereiche starten zugeklappt; ihr Zustand wird gespeichert. Oberfläche in Deutsch, Englisch, Französisch und Italienisch.
 - Ein Wechsel der Spitzenwertzeit zwischen 10/20/30 Sekunden und ∞ erhält die vorhandene Spitzenlinie. Eine neue Abklingzeit beginnt beim Wechsel; Aus und Messungswechsel setzen die Spitzen weiterhin zurück.
 
 - Audio-Zeigeranzeige mit kräftigerem Farbbogen; die Zeigerspitze läuft direkt über das Farbband.
@@ -10,7 +13,7 @@
 
 - Audiopegel standardmäßig als Balken; Zeigerskala nutzt auch bei breiten Fenstern nahezu die gesamte Breite. Gespeicherte Auswahlen bleiben erhalten.
 - Spektrumglättung standardmäßig **Schnell**.
-- RDS-Radiotext mit Zeilenumbruch, aktuellem Text oben und bis zu 100 Einträgen je RT+-Bereich. Hilfstexte zeigen Datum und Empfangsuhrzeit. Vollständige Texte werden aus 2A-/2B-Segmenten zusammengesetzt, Wiederholungen nicht mehrfach angehängt.
+- RDS-Radiotext mit Zeilenumbruch, aktuellem Text oben und bis zu zehn gespeicherten Einträgen je Sender und RT+-Bereich. Hilfstexte zeigen Datum und Empfangsuhrzeit. Vollständige Texte werden aus 2A-/2B-Segmenten zusammengesetzt, Wiederholungen nicht mehrfach angehängt.
 
 Keine neue Versionsnummer und kein neues Release.
 

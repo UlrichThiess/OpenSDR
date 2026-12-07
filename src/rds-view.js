@@ -1,73 +1,77 @@
-import { locale, tr } from './i18n.js';
+import { locale } from './i18n.js';
+import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
-export function initRadioTextHistory(list, { now = Date.now, limit = 100, formatTime = null } = {}) {
+export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {} } = {}) {
+    limit = Math.max(1, Math.min(10, limit));
     const formatter = new Intl.DateTimeFormat(locale, {
         year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
         hourCycle: 'h23', timeZoneName: 'short'
     });
     const timestamp = formatTime || (value => formatter.format(value));
-    let pi = '', latest = '', latestId = null;
-    const clear = () => {
-        pi = ''; latest = ''; latestId = null;
-        const empty = list.ownerDocument.createElement('li');
-        empty.textContent = '—';
-        list.replaceChildren(empty);
-        list.scrollTop = 0;
-    };
-    clear();
-    return {
-        clear,
-        update(data) {
-            if (data.pi !== pi) { clear(); pi = data.pi; }
-            const text = data.text?.trim();
-            if (!data.textComplete || !text) return;
-            const entryId = data.entryId ?? null;
-            if (text === latest && entryId === latestId) return;
-            if (entryId !== null && entryId === latestId) {
-                // Titel und Interpret desselben Musikstuecks ergaenzen,
-                // ohne einen zweiten Eintrag oder eine neue Uhrzeit.
-                list.children[0].textContent = text;
-                latest = text;
-                return;
-            }
-            const item = list.ownerDocument.createElement('li');
-            item.textContent = text;
-            item.title = timestamp(now());
-            if (!latest) list.replaceChildren(item); else list.prepend(item);
-            latest = text; latestId = entryId;
-            while (list.children.length > limit) list.lastElementChild.remove();
-            // Neue Texte stehen oben; aeltere bleiben darunter scrollbar.
-            list.scrollTop = 0;
+    const store = new RdsHistoryStore(storage);
+    let records, preview = null, pi = '', name = '', frequency = null, song = null, token = 0, storageReported = false;
+    const rendered = new Map();
+    const itemTimes = new WeakMap();
+    function render() {
+        const visible = preview && !name ? mergeRdsRecords(preview.records, records, limit) : records;
+        for (const field of rdsFields) {
+            const list = lists[field];
+            const rows = field === 'current' ? visible[field].slice(0, 1) : visible[field];
+            const values = rows.map(entry => ({ text: field === 'music' ? musicText(entry) : entry.text, time: entry.time }));
+            const key = JSON.stringify(values);
+            if (key === rendered.get(field)) continue;
+            rendered.set(field, key);
+            const available = new Set(list.children);
+            const items = (values.length ? values : [{ text: '—' }]).map(entry => {
+                const item = [...available].find(node => itemTimes.get(node) === entry.time) || list.ownerDocument.createElement('li');
+                available.delete(item); itemTimes.set(item, entry.time);
+                item.textContent = entry.text;
+                item.title = entry.time === undefined ? '' : timestamp(entry.time);
+                return item;
+            });
+            list.replaceChildren(...items);
         }
-    };
-}
-
-export function initRdsView({ current, music, weather, traffic }, options = {}) {
-    const views = {
-        current: initRadioTextHistory(current, { ...options, limit: 1 }),
-        music: initRadioTextHistory(music, options),
-        weather: initRadioTextHistory(weather, options),
-        traffic: initRadioTextHistory(traffic, options)
-    };
-    let pi = '', song = null;
-    const clear = () => { pi = ''; song = null; Object.values(views).forEach(view => view.clear()); };
+    }
+    function beginFrequency(hz = null, source = 'usb') {
+        frequency = Number.isFinite(hz) ? `${source}:${Math.round(hz)}` : null;
+        preview = store.atFrequency(frequency);
+        records = emptyRdsRecords(); pi = ''; name = ''; song = null;
+        render();
+        const panel = lists.current.closest?.('.panel-content');
+        if (panel) panel.scrollTop = 0;
+        return preview?.name || '';
+    }
+    beginFrequency();
     return {
-        clear,
+        beginFrequency,
+        clear: () => beginFrequency(),
         update(data) {
-            if (pi !== data.pi) { clear(); pi = data.pi; }
-            views.current.update(data);
+            if ((pi && pi !== data.pi) || (!pi && preview?.pi && preview.pi !== data.pi)) {
+                records = emptyRdsRecords(); preview = null; name = ''; song = null;
+            }
+            pi = data.pi;
+            let changed = false;
+            if (data.stationName && data.stationName !== name) {
+                // Vor dem vollstaendigen Sendernamen empfangene Texte behalten.
+                // Ein bloss vorgeladener Verlauf darf dabei nicht mitwandern.
+                records = mergeRdsRecords(store.get(data.stationName)?.records, records, limit);
+                name = data.stationName; preview = null; changed = true;
+            }
+            if (data.textComplete) changed = addRadioText(records, 'current', data.text, now(), limit) || changed;
             const plus = data.rtPlus;
-            if (!plus) return;
-            if (plus.running && (plus.title || plus.artist)) {
-                if (song?.id !== plus.itemId) song = { id: plus.itemId };
+            if (plus?.running && (plus.title || plus.artist)) {
+                if (song?.id !== plus.itemId) song = { id: plus.itemId, token: ++token, title: '', artist: '', time: now() };
                 if (plus.title) song.title = plus.title;
                 if (plus.artist) song.artist = plus.artist;
-                const text = [song.title && tr`Musiktitel: ${song.title}`, song.artist && tr`Interpret: ${song.artist}`].filter(Boolean).join('\n');
-                views.music.update({ pi, text, textComplete: true, entryId: song.id });
+                changed = addMusic(records, song, limit) || changed;
             }
             for (const field of ['weather', 'traffic']) {
-                if (plus[field]) views[field].update({ pi, text: plus[field], textComplete: true });
+                if (plus?.[field]) changed = addRadioText(records, field, plus[field], now(), limit) || changed;
             }
+            if (changed && name && !store.save(name, pi, frequency, records) && !storageReported) {
+                storageReported = true; onStorageError();
+            }
+            render();
         }
     };
 }

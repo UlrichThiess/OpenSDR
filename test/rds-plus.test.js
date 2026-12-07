@@ -217,11 +217,11 @@ test('Musikverlauf ergaenzt dasselbe Stueck, trennt neue Titel/Interpreten und l
     update('A', { itemId: 1, running: true, artist: 'Interpret A' });
     assert.equal(lists.music.children.length, 1);
     assert.equal(first.title, timestamp);
-    assert.equal(first.textContent, 'Musiktitel: Titel A\nInterpret: Interpret A');
+    assert.equal(first.textContent, 'Titel A / Interpret A');
     update('B', { itemId: 2, running: true, artist: 'Interpret B' });
-    assert.equal(lists.music.children[0].textContent, 'Interpret: Interpret B');
+    assert.equal(lists.music.children[0].textContent, '— / Interpret B');
     update('B', { itemId: 2, running: true, title: '<script>Text</script>' });
-    assert.equal(lists.music.children[0].textContent, 'Musiktitel: <script>Text</script>\nInterpret: Interpret B');
+    assert.equal(lists.music.children[0].textContent, '<script>Text</script> / Interpret B');
     assert.equal(lists.music.children[1], first);
     update('Ende', { itemId: 3, running: false, title: 'Ignorieren' });
     assert.equal(lists.music.children.length, 2);

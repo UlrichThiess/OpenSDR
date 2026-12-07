@@ -1,11 +1,10 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.", "L’historique RDS ne peut pas être enregistré durablement dans ce navigateur.", "La cronologia RDS non può essere salvata in modo permanente in questo browser."],
     ["Aktueller Radiotext", "Radiotexte actuel", "Radiotesto attuale"],
-    ["Musiktitel und Interpret", "Titre et interprète", "Titolo e interprete"],
+    ["Titel / Interpret", "Titre / Interprète", "Titolo / Interprete"],
     ["Wetter", "Météo", "Meteo"],
     ["Verkehrsmeldungen", "Informations routières", "Informazioni sul traffico"],
-    ["Musiktitel: {0}", "Titre : {0}", "Titolo: {0}"],
-    ["Interpret: {0}", "Interprète : {0}", "Interprete: {0}"],
     ["RT+-Bereiche füllen sich, wenn der Sender passende Kennungen mitsendet.", "Les rubriques RT+ se remplissent lorsque la station diffuse les balises correspondantes.", "Le sezioni RT+ si popolano quando la stazione trasmette i tag corrispondenti."],
 
     ["Unendlich", "Infini", "Infinito"],

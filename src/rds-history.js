@@ -1,0 +1,106 @@
+import { readLocal, writeLocal } from './preferences.js';
+
+export const rdsHistoryKey = 'opensdr-rds-history-v1';
+export const rdsFields = ['current', 'music', 'weather', 'traffic'];
+export const emptyRdsRecords = () => Object.fromEntries(rdsFields.map(field => [field, []]));
+export const musicText = song => `${song.title || '—'} / ${song.artist || '—'}`;
+const text = value => typeof value === 'string' ? value.trim().slice(0, 64) : '';
+const validTime = value => Number.isFinite(value) && value >= 0 && value <= 8640000000000000;
+const stationName = value => typeof value === 'string' && value.trim().length <= 8 ? value.trim() : '';
+const frequencyKey = value => typeof value === 'string' && /^(usb|demo):\d{6,10}$/.test(value);
+
+function normalizeRecords(value) {
+    const records = emptyRdsRecords();
+    for (const field of rdsFields) {
+        if (!Array.isArray(value?.[field])) continue;
+        for (const entry of value[field]) {
+            if (!entry || !validTime(entry.time)) continue;
+            const item = field === 'music'
+                ? { title: text(entry.title), artist: text(entry.artist), time: entry.time }
+                : { text: text(entry.text), time: entry.time };
+            if (field === 'music' ? !item.title && !item.artist : !item.text) continue;
+            records[field].push(item);
+            if (records[field].length === 10) break;
+        }
+    }
+    return records;
+}
+
+export function addRadioText(records, field, value, time, limit = 10) {
+    const content = text(value);
+    if (!content || records[field][0]?.text === content) return false;
+    records[field].unshift({ text: content, time });
+    records[field].splice(limit);
+    return true;
+}
+
+export function addMusic(records, song, limit = 10) {
+    const entries = records.music, latest = entries[0];
+    if (!song.title && !song.artist) return false;
+    // Nach Rueckkehr kann zunaechst nur Titel ODER Interpret bekannt sein.
+    // Einen passenden gespeicherten Eintrag erst mit neuen Angaben ersetzen.
+    if (latest && !latest.token && (!song.title || song.title === latest.title) && (!song.artist || song.artist === latest.artist)) {
+        if (song.title && song.artist) latest.token = song.token;
+        return false;
+    }
+    if (latest?.token === song.token) {
+        if (latest.title === song.title && latest.artist === song.artist) return false;
+        latest.title = song.title; latest.artist = song.artist;
+    } else entries.unshift({ ...song });
+    entries.splice(limit);
+    return true;
+}
+
+export function mergeRdsRecords(saved, pending, limit = 10) {
+    const merged = normalizeRecords(saved);
+    for (const field of rdsFields) for (const entry of [...pending[field]].reverse()) {
+        if (field === 'music') addMusic(merged, entry, limit);
+        else addRadioText(merged, field, entry.text, entry.time, limit);
+    }
+    return merged;
+}
+
+export class RdsHistoryStore {
+    constructor(storage) {
+        this.storage = storage;
+        this.stations = new Map();
+        const saved = readLocal(rdsHistoryKey, null, storage);
+        if (saved?.version !== 1 || !Array.isArray(saved.stations)) return;
+        for (const station of saved.stations) {
+            const name = stationName(station?.name);
+            if (!name) continue;
+            this.stations.set(name, { name, pi: typeof station.pi === 'string' ? station.pi : '',
+                frequencies: Array.isArray(station.frequencies) ? [...new Set(station.frequencies.filter(frequencyKey))] : [],
+                frequencyPis: Object.fromEntries(Object.entries(station.frequencyPis || {}).filter(([key, pi]) => frequencyKey(key) && typeof pi === 'string' && /^[0-9A-F]{4}$/.test(pi))),
+                records: normalizeRecords(station.records) });
+        }
+    }
+
+    get(name) {
+        const station = this.stations.get(name);
+        return station ? { ...station, frequencies: [...station.frequencies], frequencyPis: { ...station.frequencyPis }, records: normalizeRecords(station.records) } : null;
+    }
+
+    atFrequency(key) {
+        for (const station of this.stations.values()) if (station.frequencies.includes(key)) return { ...this.get(station.name), pi: station.frequencyPis[key] || station.pi };
+        return null;
+    }
+
+    save(name, pi, frequency, records) {
+        name = stationName(name);
+        if (!name) return true;
+        const station = this.get(name) || { name, frequencies: [], frequencyPis: {} };
+        if (frequencyKey(frequency)) {
+            // Wenn auf einer bekannten Frequenz ein anderer Sender erscheint,
+            // darf der alte Verlauf beim naechsten Abstimmen nicht gewinnen.
+            for (const other of this.stations.values()) if (other.name !== name) {
+                other.frequencies = other.frequencies.filter(key => key !== frequency);
+                delete other.frequencyPis[frequency];
+            }
+            if (!station.frequencies.includes(frequency)) station.frequencies.push(frequency);
+            station.frequencyPis[frequency] = pi;
+        }
+        this.stations.set(name, { ...station, pi, records: normalizeRecords(records) });
+        return writeLocal(rdsHistoryKey, { version: 1, stations: [...this.stations.values()] }, this.storage);
+    }
+}

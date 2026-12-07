@@ -37,7 +37,9 @@ const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
 let dabView = null;
 const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new Spectrum(4096);
-const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic') });
+const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic') }, {
+    onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
+});
 const rds = new RdsDecoder((data) => {
     $('rds-ps').textContent = data.ps || '—';
     $('rds-pi').textContent = data.pi || '—';
@@ -241,9 +243,8 @@ function changeMode(mode, bandwidth = null) {
 }
 
 function clearRds() {
-    $('rds-ps').textContent = '—';
+    $('rds-ps').textContent = radioTextHistory.beginFrequency(state.mode === 'WBFM' ? state.hz : null, $('source').value) || '—';
     $('rds-pi').textContent = '—';
-    radioTextHistory.clear();
     $('rds-diagnostics').textContent = t('Noch keine gültigen RDS-Gruppen.');
 }
 
@@ -766,6 +767,7 @@ function wireControls() {
             changeMode('WBFM');
             await Promise.all([rateChanged, tune(99500000)]);
         }
+        rds.reset(); clearRds();
         status(t('Nicht verbunden'));
     });
     wireFrequencyEditor();

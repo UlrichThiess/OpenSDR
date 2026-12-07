@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RdsDecoder } from '../src/rds.js';
 import { RdsRadioText } from '../src/rds-text.js';
-import { initRadioTextHistory } from '../src/rds-view.js';
 import { needleGeometry } from '../src/audio-meter.js';
 
 function groups(text, flag = 0, versionB = false, terminated = true) {
@@ -74,52 +73,6 @@ test('RDS-Decoder meldet vollstaendige Texte und leert den Text bei anderem PI',
     assert.equal(data.pi, '5678');
     assert.equal(data.text, '');
     assert.equal(data.textComplete, false);
-});
-
-function historyFixture(limit = 100) {
-    let clock = 0;
-    const list = {
-        children: [], scrollTop: 0,
-        ownerDocument: { createElement: () => ({ textContent: '', title: '', remove() { list.children.splice(list.children.indexOf(this), 1); } }) },
-        replaceChildren(...items) { this.children = items; },
-        prepend(item) { this.children.unshift(item); },
-        get lastElementChild() { return this.children.at(-1); }
-    };
-    const history = initRadioTextHistory(list, { limit, now: () => ++clock, formatTime: value => `12:00:0${value}` });
-    const update = (text, textComplete = true, pi = '1234') => history.update({ text, textComplete, pi });
-    return { list, history, update };
-}
-
-test('Verlauf zeigt neue Texte oben; Fragmente und Wiederholungen aendern weder Eintrag noch Uhrzeit', () => {
-    const f = historyFixture();
-    f.update('Noch unvollstaendig', false);
-    assert.deepEqual(f.list.children.map(item => item.textContent), ['—']);
-    f.update('Alter Titel');
-    const old = f.list.children[0];
-    f.list.scrollTop = 90;
-    f.update('Alter Titel');
-    assert.equal(f.list.scrollTop, 90);
-    assert.equal(old.title, '12:00:01');
-    f.update('Neuer Titel');
-    assert.equal(f.list.scrollTop, 0);
-    assert.deepEqual(f.list.children.map(item => item.textContent), ['Neuer Titel', 'Alter Titel']);
-    assert.equal(f.list.children[1], old);
-    assert.equal(f.list.children[0].title, '12:00:02');
-    f.update('Alter Titel');
-    assert.equal(f.list.children.length, 3);
-    assert.equal(f.list.children[0].title, '12:00:03');
-});
-
-test('Verlauf ist begrenzt, behandelt Sendertext als Text und wird bei Senderwechsel geleert', () => {
-    const f = historyFixture(2);
-    for (const text of ['A', 'B', '<img src=x onerror=alert(1)>']) f.update(text);
-    assert.deepEqual(f.list.children.map(item => item.textContent), ['<img src=x onerror=alert(1)>', 'B']);
-    f.update('', false, '5678');
-    assert.deepEqual(f.list.children.map(item => item.textContent), ['—']);
-    f.update('C', true, '5678');
-    assert.equal(f.list.children.length, 1);
-    f.history.clear();
-    assert.deepEqual(f.list.children.map(item => item.textContent), ['—']);
 });
 
 test('Zeigerskala nutzt schmale und breite Fenster; Skala, Zeigerende und Beschriftung bleiben sichtbar', () => {
