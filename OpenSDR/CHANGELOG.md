@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Das Audiofenster startet mit seiner Mindesthöhe von 420 Pixeln. Damit ist der innere Trenner zwischen Audiospektrum und Wasserfall im Standard gesperrt. Beim Vergrößern wird die Aufteilung wieder bedienbar. „Layout zurücksetzen“ übernimmt die neue Standardhöhe.
+
 - Geladene JSON-Einstellungen haben verbindlich Vorrang vor bisherigen Browserdaten. Empfangsparameter, Fensterlayout, Favoriten und RDS-Verläufe werden in einem einzigen Speichervorgang übernommen und beim Neustart gemeinsam gelesen. Alte Einzelwerte und Schreibzugriffe aus noch geöffneten Seiten können den Import nicht ersetzen. Weitere aktuelle OpenSDR-Tabs derselben Browseradresse laden den importierten Stand neu; der Empfang startet danach wieder per Klick. Auch erneutes Laden derselben Sicherung übernimmt sie ausdrücklich. Spätere Änderungen durch die Bedienung werden weiterhin gespeichert.
 
 - Beim Laden einer Einstellungssicherung und beim vollständigen Zurücksetzen werden weitere RDS-Verarbeitungen bis zum Neuladen gesperrt. Noch eintreffende Empfangsdaten können importierte oder geleerte Senderverläufe dadurch nicht mehr mit dem alten Speicherstand überschreiben. Schlägt das Speichern fehl, bleibt der bisherige Verlauf erhalten und die Verarbeitung wird wieder freigegeben.

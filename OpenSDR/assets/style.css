@@ -599,7 +599,7 @@ main { padding: 6px 0; min-width: 0; }
 .settings-menu button:hover, .settings-menu button:focus-visible { background: #284653; color: #8df0dc; outline: none; }
 
 /* Demoduliertes Audio: umschaltbarer Pegel oberhalb des Frequenzspektrums. */
-.dock-panel[data-panel=audio] { height: 440px; min-height: 420px; }
+.dock-panel[data-panel=audio] { height: 420px; min-height: 420px; }
 .audio-card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding: 8px; gap: 7px; background: #101c29; }
 .audio-meter { width: 100%; flex: 0 0 auto; padding: 6px 6px 0; border: 1px solid #304658; border-radius: 6px; background: #0c1826; color: #b7cfdc; }
 .audio-meter:hover, .audio-meter:focus-visible { border-color: #64dcca; }
