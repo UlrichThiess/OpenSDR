@@ -1,0 +1,126 @@
+import { language, translate } from './i18n.js';
+
+const clean = value => String(value || '').replace(/\{[^}]*\}/g, '').replace(/\(L\)/g, '').replace(/\s+/g, ' ').trim();
+const baseEnglish = text => clean(text).replace(/\([^)]*Q[^)]*\)/g, '').replace(/\(s\)/g, 's').replace(/\s+/g, ' ').trim();
+const hex = value => value === null || value === undefined ? '?' : value.toString(16).toUpperCase();
+const clock = minutes => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+function explicitTime(value, t) {
+    if (value <= 95) return clock(value * 15);
+    if (value <= 200) return t('in {0} Tagen um {1}', Math.floor((value - 96) / 24), clock(((value - 96) % 24) * 60));
+    if (value <= 231) return t('am {0}. des Monats', value - 200);
+    return t('{0} des Monats {1}', t((value - 232) % 2 ? 'Ende' : 'Mitte'), Math.floor((value - 232) / 2) + 1);
+}
+
+export function tmcQuantifier(type, value) {
+    const q = type <= 5 && value === 0 ? 32 : value;
+    switch (type) {
+        case 0: return String(q <= 28 ? q : q + q - 28);
+        case 1: return String(q <= 4 ? q : q <= 14 ? (q - 4) * 10 : (q - 12) * 50);
+        case 2: return `< ${q * 10} m`;
+        case 3: return q <= 20 || q === 32 ? `${q === 32 ? 0 : q * 5} %` : null;
+        case 4: return `≤ ${q * 5} km/h`;
+        case 5: return q <= 10 ? `≤ ${q * 5} min` : `≤ ${q <= 22 ? q - 10 : (q - 20) * 6} h`;
+        case 6: return `${q - 51} °C`;
+        case 7: return q >= 1 && q <= 144 ? clock((q - 1) * 10) : null;
+        case 8: case 9: return `${(q <= 100 ? q : 100 + (q - 100) * 5) / 10} ${type === 8 ? 't' : 'm'}`;
+        case 10: return `≤ ${q} mm`;
+        case 11: return q >= 1 && q <= 204 ? `${(875 + q) / 10} MHz` : null;
+        case 12: return q >= 1 && q <= 135 ? `${q <= 15 ? 144 + q * 9 : 531 + (q - 16) * 9} kHz` : null;
+        default: return null;
+    }
+}
+
+export function hasTmcLocations(service, data = globalThis.OpenSDRTmcData) {
+    return !!data && service.ecc === data.ecc && data.countryCodes.includes(service.country) && service.table === data.table;
+}
+
+export function tmcStatus(service, data = globalThis.OpenSDRTmcData, selectedLanguage = language) {
+    const t = key => translate(key, [], selectedLanguage);
+    if (!service?.detected) return t('TMC: warte auf Senderkennung.');
+    if (!service.initialized) return t('TMC: warte auf Dienstinformationen.');
+    if (service.encrypted) return t('TMC: verschlüsselter Dienst wird nicht dekodiert.');
+    if (!hasTmcLocations(service, data)) return t('TMC aktiv · keine passende Ortstabelle. Ortscodes werden angezeigt.');
+    return t('TMC aktiv · deutsche Ortstabelle 22.0.');
+}
+
+export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, selectedLanguage = language) {
+    if (!message || service?.encrypted) return null;
+    const t = (key, ...values) => translate(key, values, selectedLanguage);
+    const event = data?.events?.[message.event];
+    if (message.event === 2047) return null;
+    let extent = message.extent, both = event?.both || false, diversion = message.diversion, duration = message.duration;
+    let block = { events: [{ code: message.event }], extras: [] };
+    const blocks = [block], extras = [], controls = new Set();
+    const known = hasTmcLocations(service, data);
+    const placeName = code => {
+        const row = known ? data.locations[code] : null;
+        return row ? [row[1], row[0]].filter(Boolean).join(' · ') : t('Ortscode {0} (Tabelle {1}, Land {2}/{3})', code, service.table ?? '?', hex(service.ecc), hex(service.country));
+    };
+    for (const { label, value } of message.fields) {
+        // Separatoren trennen Informationsbloecke desselben Ortes.
+        if (label === 14) { block = { events: [], extras: [] }; blocks.push(block); continue; }
+        if (label === 0) duration = value;
+        if (label === 1 && !controls.has(value)) {
+            controls.add(value);
+            if (value === 2) both = !both;
+            if (value === 5) diversion = true;
+            if (value === 6) extent += 8;
+            if (value === 7) extent += 16;
+        }
+        if (label === 2 && value) block.extras.push(t('Betroffener Abschnitt: {0} km', value <= 10 ? value : value <= 15 ? 10 + (value - 10) * 2 : 20 + (value - 15) * 5));
+        if (label === 3 && value) block.extras.push(t('Höchstgeschwindigkeit: {0} km/h', value * 5));
+        if (label === 4 || label === 5) {
+            const last = block.events.at(-1), type = data?.events?.[last?.code]?.q;
+            if (type !== null && type !== undefined && (type <= 5 ? label === 4 : label === 5) && last.q === undefined) last.q = value;
+        }
+        if (label === 6) {
+            const text = data?.supplementary?.[value];
+            block.extras.push(text ? clean(text[selectedLanguage === 'de' ? 0 : 1]) : t('Zusatzcode {0}', value));
+        }
+        if (label === 9 && value && value !== 2047) block.events.push({ code: value });
+        if (label === 7) extras.push(t('Beginn: {0}', explicitTime(value, t)));
+        if (label === 8) extras.push(t('Ende: {0}', explicitTime(value, t)));
+        if (label === 10) block.extras.push(t('Umleitung über {0}', placeName(value)));
+        if (label === 11) block.extras.push(t('Für Verkehr nach {0}', placeName(value)));
+        if (label === 12 || label === 13) extras.push(t('Zusatzfeld {0}: {1}', label, value));
+    }
+    const describe = ({ code, q }) => {
+        const definition = data?.events?.[code];
+        if (!definition) return t('Ereigniscode {0}', code);
+        const quantifier = q === undefined ? null : tmcQuantifier(definition.q, q);
+        if (selectedLanguage !== 'de') {
+            if (quantifier === null) return baseEnglish(definition.en);
+            const text = clean(definition.en).replace(/\(([^)]*\bQ\b[^)]*)\)/g, (_, phrase) => phrase.replace(/\bQ\b/g, quantifier));
+            return text.replace(/\(s\)/g, quantifier === '1' ? '' : 's');
+        }
+        let text = quantifier === null ? definition.de : (q === 1 && definition.one ? definition.one : definition.many || definition.de);
+        if (/\bQ\b/.test(text)) {
+            // Einige BASt-Texte enthalten "unter (Q)" oder "(um Q Uhr)".
+            const value = quantifier?.startsWith('< ') && /unter\s+\(Q\)/.test(text) ? quantifier.slice(2) : quantifier;
+            text = text.replaceAll('(Q)', value || '').replace(/\bQ\b/g, value || '');
+        }
+        else if (quantifier !== null && !(q === 1 && definition.one)) text += ` (${quantifier})`;
+        return clean(text);
+    };
+    const descriptions = blocks.map(part => [...part.events.map(describe), ...part.extras].filter(Boolean).join(' · ')).filter(Boolean);
+    const location = known ? data.locations[message.location] : null;
+    let place = placeName(message.location);
+    let code = message.location, remaining = extent;
+    const visited = new Set([code]);
+    while (location && remaining > 0) {
+        const next = data.locations[code]?.[message.negative ? 2 : 3];
+        if (!next || visited.has(next) || !data.locations[next]) break;
+        visited.add(next); code = next; remaining--;
+    }
+    if (location && extent && !remaining) place += ` – ${data.locations[code][0] || code}`;
+    if (extent && (!location || remaining)) extras.push(t('Ausdehnung: {0} Ortsabschnitte (nicht vollständig aufgelöst)', extent));
+    if (both) extras.push(t('beide Richtungen'));
+    if (diversion) extras.push(t('Umleitung empfohlen'));
+    const info = [service.provider, t('Land {0}/{1} · Ortstabelle {2} · Dienst {3}', hex(service.ecc), hex(service.country), service.table ?? '?', service.service ?? '?'),
+        t('Ereignis {0} · Ort {1} · Richtung {2} · Ausdehnung {3}', message.event, message.location, message.negative ? '−' : '+', extent),
+        duration === null ? '' : t('Dauercode {0}', duration), known ? data.attribution : ''].filter(Boolean).join('\n');
+    const id = [service.ecc ?? '', service.country ?? '', service.table ?? '', service.service ?? '', message.event, message.location,
+        +message.negative, message.extent, message.duration ?? '', +message.diversion, ...message.fields.map(f => `${f.label}:${f.value}`)].join('/');
+    return { text: `${place}: ${[descriptions.join('; '), ...extras].filter(Boolean).join(' · ')}`, source: 'TMC', id, info };
+}

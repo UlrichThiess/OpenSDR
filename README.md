@@ -2,7 +2,7 @@
 
 [opensdr.io](https://opensdr.io) · [Anwendung und Funktionen](OpenSDR/README.md) · [Installation](OpenSDR/INSTALLATION.md) · [Änderungen](OpenSDR/CHANGELOG.md)
 
-OpenSDR empfängt mit einem eigenen RTL-SDR-Stick im Browser: Spektrum, Wasserfall, Audio, WFM/NFM/AM/USB/LSB/CW, RDS mit RT+ und DAB/DAB+. Webseite und Anwendung unterstützen Deutsch, Englisch, Französisch und Italienisch entsprechend der Browsersprache. Empfang und Dekodierung erfolgen lokal; es werden keine Hör- oder Dekodierdaten an einen Server gesendet. Weitere Betriebsarten und SDR-Empfänger sind geplant.
+OpenSDR empfängt mit einem eigenen RTL-SDR-Stick im Browser: Spektrum, Wasserfall, Audio, WFM/NFM/AM/USB/LSB/CW, RDS mit RT+, unverschlüsseltes TMC und DAB/DAB+. Webseite und Anwendung unterstützen Deutsch, Englisch, Französisch und Italienisch entsprechend der Browsersprache. Empfang und Dekodierung erfolgen lokal; es werden keine Hör- oder Dekodierdaten an einen Server gesendet. Weitere Betriebsarten und SDR-Empfänger sind geplant.
 
 ## Verzeichnisstruktur
 
@@ -78,3 +78,5 @@ Der Build aktualisiert ausschließlich die Anwendung in `OpenSDR/` und erzeugt d
 Das aktuelle feste Release ist [2.1.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.2). Es enthält die hier beschriebene gemeinsame Installation von Webseite und Anwendung. Das Quellcode-ZIP ist bereits startfertig; ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Ein Pull kann unveröffentlichte Korrekturen enthalten; die Versionsnummer bleibt bis zum nächsten ausdrücklich beauftragten Release unverändert. [Release-Verfahren](OpenSDR/RELEASING.md).
 
 [Lizenzen](LICENSE) · [Drittanbieter und Quellen](OpenSDR/THIRD_PARTY_NOTICES.md)
+
+TMC ist im Entwicklungsstand auf `main` enthalten; das feste Release 2.1.2 bleibt unverändert. **RDS/TMC → Verkehrsmeldungen** zeigt RT+ und TMC gemeinsam mit lokal eingebundener deutscher Ortstabelle. [Bedienung, Datenquellen und Grenzen](OpenSDR/TMC.md).

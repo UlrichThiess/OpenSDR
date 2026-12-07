@@ -178,12 +178,12 @@ Die Links am unteren Seitenrand öffnen einen neuen Tab. **Lizenzen · GPLv3+** 
 
 Neue Einstellungen verwenden die **Balkenanzeige** als Audiopegel. Ein Klick wechselt weiterhin zum Zeiger; eine bereits gespeicherte Auswahl bleibt erhalten. DAB, RDS und Senderliste sind im Standard eingeklappt. **Layout zurücksetzen** stellt diesen Zustand her, ohne Empfangsparameter zu ändern.
 
-## RDS-Radiotext
+## RDS/TMC und Radiotext
 
 Der Radiotext bricht am rechten Rand um. Oben steht der letzte vollständige Text. Darunter lassen sich **Titel / Interpret**, **Wetter** und **Verkehrsmeldungen** aufklappen. Titel erscheinen als **Titel / Interpret** ohne zusätzliche Beschriftungen oder Trennlinien. Das gesamte RDS-Fenster scrollt gemeinsam.
 
 Je Bereich und Sendername bleiben die letzten **zehn Meldungen** lokal gespeichert, neueste zuerst. Beim Zurückschalten auf bekannte Frequenzen erscheinen die Verläufe sofort wieder; auch ein Browser-Neustart erhält sie. Beim Darüberfahren zeigt der Hilfstext die ursprüngliche Empfangszeit einschließlich lokaler Zeitzone. Unvollständige Empfangsfragmente und unmittelbar wiederholte Texte erzeugen keine zusätzlichen Einträge. Neue Texte werden erst nach einem bestätigten vollständigen Sendernamen dauerhaft zugeordnet.
 
-RT+ füllt die Bereiche nur, wenn der Sender die entsprechenden Kennungen mitsendet. Die Senderverläufe werden im aktuellen Entwicklungsstand unter `rdsHistory` in die JSON-Einstellungssicherung aufgenommen und beim Laden wiederhergestellt. Beim Löschen der Websitedaten gehen sie verloren.
+RT+ füllt Titel und Wetter sowie entsprechende Verkehrsmeldungen, wenn der Sender passende Kennungen mitsendet. Zusätzlich erscheinen unverschlüsselte TMC-Meldungen im gemeinsamen Verkehrsbereich. Die deutsche Ortstabelle ist bereits lokal enthalten; Quelle, Zeit und TMC-Kennungen stehen im Hinweis. Auch TMC-Meldungen werden gespeichert und aus JSON wiederhergestellt. [TMC-Bedienung und Grenzen](TMC.md). Die Senderverläufe werden im aktuellen Entwicklungsstand unter `rdsHistory` in die JSON-Einstellungssicherung aufgenommen und beim Laden wiederhergestellt. Beim Löschen der Websitedaten gehen sie verloren.
 
 **Standardwerte:** Audiopegel als Balken, Spektrumglättung **Schnell**. Bereits gespeicherte Einstellungen werden weiterhin geladen: bei Bedarf die Pegelanzeige durch Anklicken auf Balken umschalten und im Spektrum **Glättung → Schnell** auswählen.

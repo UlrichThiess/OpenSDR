@@ -1,0 +1,13 @@
+{
+  "source": "https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/LCL/location-code-list.html",
+  "download": "https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/LCL/lcl-download.zip?__blob=publicationFile",
+  "sha256": "b2aca5b53d663526568696ff2e9b2d7ffdf27be6ddd5fb991824804dacd107e2",
+  "retrieved": "2026-12-07",
+  "license": "http://dcat-ap.de/def/licenses/cc-by/4.0",
+  "rights": "Die Nutzenden werden darauf hingewiesen, dass bei Anschluss an den Verkehrswarndienst der Polizei die jeweils gültige Richtlinie (derzeit: Rahmenrichtlinie für den Verkehrswarndienst (RVWD) vom 9. November 2000, Verkehrsblatt 2000 Seite 642) Anwendung findet. \n\nDas BMDV und die BASt übernehmen keine Gewähr oder Haftung für die Richtigkeit oder Vollständigkeit der LCL / ECL und/oder deren Inhalte oder für die Freiheit von technischen und/oder inhaltlichen Fehlern. \nDas BMDV und die BASt übernehmen keine Haftung für direkte oder indirekte Schäden, die im Zusammenhang mit der Nutzung der LCL / ECL stehen könnten. \nBezogen auf die oben genannten Punkte ist eine Haftung Dritter in gleichem Umfang ausgeschlossen. \n\nDer Zeitraum der Gültigkeit der LCL 22.0 / ECL 4.01 kann derzeit nicht benannt werden. Daher übernimmt die BASt keine Gewähr für eine zeitliche Gültigkeit der jetzt vorliegenden LCL / ECL. ",
+  "metadataSource": "https://www.govdata.de/ckan/api/3/action/package_show?id=location-code-list-lcl-event-code-list-ecl",
+  "metadataModified": "2026-05-22T11:11:57.713064",
+  "lclVersion": "22.0",
+  "eclVersion": "4.01",
+  "conversion": "scripts/import-tmc.py: UTF-8-JSON, ausgewaehlte Spalten, verknuepfte Namen/Strassennummern, Nachbarcodes. Originaldaten unveraendert an der Quelle."
+}

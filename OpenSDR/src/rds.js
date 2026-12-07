@@ -3,6 +3,7 @@
 import { getIqResampler } from '@jtarrio/signals/dsp/resamplers.js';
 import { RdsRadioText, rdsCharacter } from './rds-text.js';
 import { RdsPlus } from './rds-plus.js';
+import { RdsTmc } from './rds-tmc.js';
 const OFFSETS = { A: 0x0fc, B: 0x198, C: 0x168, Cp: 0x350, D: 0x1b4 };
 
 export function syndrome(word) {
@@ -54,6 +55,7 @@ export class RdsDecoder {
         this.psMask = 0; this.psCandidate = ''; this.stationName = '';
         this.radioText = new RdsRadioText();
         this.radioTextPlus = new RdsPlus();
+        this.tmc = new RdsTmc();
         this.pi = '';
         this.groups = 0;
         this.inputSamples = 0;
@@ -168,6 +170,7 @@ export class RdsDecoder {
             this.radioText.receive(b, c, d);
         }
         this.radioTextPlus.receive(b, c, d);
-        this.onData({ pi: this.pi, ps: this.ps.join('').trim(), stationName: this.stationName, ...this.radioText.read(), rtPlus: this.radioTextPlus.read(), groups: this.groups });
+        this.tmc.receive(a, b, c, d);
+        this.onData({ pi: this.pi, ps: this.ps.join('').trim(), stationName: this.stationName, ...this.radioText.read(), rtPlus: this.radioTextPlus.read(), tmc: this.tmc.read(), groups: this.groups });
     }
 }

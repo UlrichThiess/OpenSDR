@@ -25,6 +25,12 @@ Das Audiofenster, RMS-/Stereo-Auswertung und alle Übersetzungen sind eigener MI
 
 Audiowasserfall, UTC-Zeitmarken und Spitzenwertkurve sind eigener MIT-Code. Die Erweiterung verwendet ausschließlich die bereits mitgelieferten Bibliotheken; ihre Lizenzdateien bleiben unverändert enthalten.
 
+## RDS/TMC
+
+Die TMC-Orts- und Ereignisdaten stammen von der **Bundesanstalt für Straßen- und Verkehrswesen (BASt), LCL 22.0 / ECL 4.01**, unter **Creative Commons Namensnennung 4.0 International (CC BY 4.0)**. Originalquelle, Download und Lizenz: https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/LCL/location-code-list.html — Lizenztext: https://creativecommons.org/licenses/by/4.0/legalcode.de. OpenSDR hat Spalten ausgewählt, Namen/Straßen/Nachbarcodes verknüpft und die Daten in JSON konvertiert; die Anzeige ergänzt empfangene Mengenangaben. Diese Anpassungen bedeuten keine Unterstützung durch die BASt. BASt/BMDV geben keine Gewähr für Richtigkeit, Vollständigkeit, Fehlerfreiheit oder zeitliche Gültigkeit. Weitere Nutzungshinweise und Herkunftsnachweis: `third_party/tmc/provenance.json`. Daten und Hinweise bei Weitergabe mitliefern.
+
+Die Protokollumsetzung und Quantifier-Umrechnung wurden mit **redsea, Oona Räisänen und Mitwirkende**, Commit `b16943e17f6b954c87a70a35307691fc1bf5b735`, abgeglichen; kurze Testvektoren wurden übernommen. MIT-/ISC-Hinweise in `third_party/tmc/LICENSE-redsea.txt` und unten auf der Lizenzseite. Die redsea-Ereignistabelle wurde nicht übernommen. Quellen und Reproduktion: [TMC-Datenquellen](third_party/tmc/README.md), Bedienung und Grenzen: [TMC](TMC.md). Die neue OpenSDR-Anbindung ist unter MIT, fremde Daten und Hinweise behalten ihre eigenen Bedingungen.
+
 ## DAB/DAB+ seit 2026-12-05
 
 - OFFgrid-SDR, diddy-boy und Mitwirkende: GPL-3.0-or-later, Commit `4df4ec704754d821454bc076d2a6a992f604c3b1`. Der vollständige DAB-Scriptblock ist unverändert extrahiert; die neue OpenSDR-Anbindung ist unter GPL-3.0-or-later. Quellen und Änderungen: `third_party/offgrid-dab/README.md`.

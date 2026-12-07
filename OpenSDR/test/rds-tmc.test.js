@@ -1,0 +1,309 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { RdsTmc, tmcFields } from '../src/rds-tmc.js';
+import { RdsDecoder, makeRdsBlock } from '../src/rds.js';
+import { formatTmc, hasTmcLocations, tmcQuantifier, tmcStatus } from '../src/tmc-format.js';
+import { initRdsView } from '../src/rds-view.js';
+import { createBackup, parseBackup, storeBackup } from '../src/settings-backup.js';
+import { normalizeRdsHistory, rdsHistoryKey } from '../src/rds-history.js';
+
+const table = JSON.parse(readFileSync(new URL('../public/tmc-de.json', import.meta.url)));
+const baseService = { detected: true, initialized: true, encrypted: false, table: 1, ecc: 224, country: 13, service: 3, provider: 'TEST TMC' };
+const baseMessage = { event: 101, location: 11571, negative: false, extent: 0, duration: 1, diversion: false, fields: [] };
+function send(decoder, b, c, d, pi = 0xd301) { decoder.receive(pi, b, c, d); return decoder.read(); }
+function ready(options) {
+    const decoder = new RdsTmc(options);
+    send(decoder, 0x1000, 0x00e0, 0);
+    send(decoder, 0x3010, 0x0064, 0xcd46);
+    send(decoder, 0x3010, 0x40cd, 0xcd46);
+    return decoder;
+}
+function continuation(bits, ci = 1) {
+    const count = Math.ceil(bits.length / 28);
+    bits = bits.padEnd(count * 28, '0');
+    return Array.from({ length: count }, (_, i) => [0x8000 + ci,
+        (i === 0 ? 0x4000 : 0) + (count - i - 1) * 4096 + parseInt(bits.slice(i * 28, i * 28 + 12), 2),
+        parseInt(bits.slice(i * 28 + 12, (i + 1) * 28), 2)]);
+}
+
+test('TMC braucht 3A/CD46; 8A ohne Kennung und Gruppen einer anderen ODA bleiben unbeachtet', () => {
+    const d = new RdsTmc();
+    assert.deepEqual(send(d, 0x8009, 0x0065, 11571).messages, []);
+    send(d, 0x3010, 0x0064, 0x4bd7);
+    assert.deepEqual(send(d, 0x8009, 0x0065, 11571).messages, []);
+    send(d, 0x3010, 0x0064, 0xcd46);
+    const s = send(d, 0x8009, 0x0865, 11571);
+    assert.deepEqual(s.messages, [{ ...baseMessage, extent: 1 }]);
+    assert.equal(s.table, 1);
+    assert.equal(s.ecc, null, 'Ohne ECC keine ungesicherte deutsche Ortszuordnung');
+});
+
+test('Dynamische ODA-Zuordnung, Abmeldung und Gruppenversion B', () => {
+    const d = ready();
+    send(d, 0x3016, 0x0064, 0xcd46);
+    assert.equal(send(d, 0x8009, 101, 11571).messages.length, 0);
+    assert.equal(send(d, 0xb009, 101, 11571).messages.length, 1);
+    assert.equal(send(d, 0xb809, 101, 11571).messages.length, 0);
+    send(d, 0x3016, 0, 0x4bd7);
+    assert.equal(send(d, 0xb009, 101, 11571).detected, false);
+    send(d, 0x3017, 0x0064, 0xcd46);
+    assert.equal(d.read().detected, false);
+});
+
+test('Dienstkennung, ECC, Providername und verschluesselter Dienst sind getrennt von Nutzmeldungen', () => {
+    const d = ready();
+    send(d, 0x8014, 0x5445, 0x5354);
+    send(d, 0x8015, 0x2054, 0x4d43);
+    assert.deepEqual({ ...d.read(), messages: undefined }, { ...baseService, messages: undefined });
+    send(d, 0x3010, 0x0004, 0xcd46);
+    assert.equal(d.read().encrypted, true);
+    assert.equal(send(d, 0x8009, 101, 11571).messages.length, 0);
+    assert.equal(send(d, 0x8000, 0x1234, 0xffff).messages.length, 0);
+    assert.match(tmcStatus(d.read(), table), /verschlüsselt/);
+    assert.equal(formatTmc(baseMessage, d.read(), table), null);
+});
+
+test('PI-Wechsel, Reset, Dienst- oder Tabellenwechsel verwerfen Fragmente', () => {
+    for (const change of [d => send(d, 0x3010, 0x0064, 0xcd46, 0xd302), d => d.reset(),
+        d => send(d, 0x3010, 0x0084, 0xcd46), d => send(d, 0x3010, 0x410d, 0xcd46)]) {
+        const d = ready(); send(d, 0x8001, 0x8065, 11571); change(d);
+        assert.deepEqual(send(d, 0x8001, 0x4000, 0).messages, []);
+    }
+});
+
+test('Spaete TMC-Laenderkennungen verwerfen nur Fragmente einer anderen Ortszuordnung', () => {
+    for (const countryWord of [0x40cf, 0x80e1]) {
+        const d = new RdsTmc();
+        send(d, 0x1000, 0x00e0, 0);
+        send(d, 0x3010, 0x0064, 0xcd46);
+        send(d, 0x8001, 0x8065, 11571);
+        send(d, 0x3010, countryWord, 0xcd46);
+        assert.deepEqual(send(d, 0x8001, 0x4000, 0).messages, []);
+    }
+    const d = new RdsTmc();
+    send(d, 0x1000, 0x00e0, 0);
+    send(d, 0x3010, 0x0064, 0xcd46);
+    send(d, 0x8001, 0x8065, 11571);
+    send(d, 0x3010, 0x40cd, 0xcd46);
+    send(d, 0x3010, 0x80e0, 0xcd46);
+    assert.equal(send(d, 0x8001, 0x4000, 0).messages.length, 1);
+});
+
+test('Unabhaengige redsea-Empfangsvektoren: Daenemark 2019, Baustelle, Tempo und Enddatum', () => {
+    // Referenz: windytan/redsea test/components-tmc.cc (MIT), b16943e.
+    const d = new RdsTmc();
+    send(d, 0x3410, 0x0267, 0xcd46, 0x9602);
+    send(d, 0x3410, 0x5b49, 0xcd46, 0x9602);
+    assert.equal(d.read().table, 9); assert.equal(d.read().service, 45);
+    send(d, 0x8406, 0xd2bd, 0x06db, 0x9602);
+    const s = send(d, 0x8406, 0x4384, 0x7e00, 0x9602), m = s.messages[0];
+    assert.equal(m.event, 701); assert.equal(m.location, 1755);
+    assert.equal(m.negative, true); assert.equal(m.extent, 2);
+    assert.deepEqual(m.fields, [{ label: 3, value: 16 }, { label: 8, value: 252 }]);
+    const f = formatTmc(m, s, table);
+    assert.match(f.text, /Baustelle/); assert.match(f.text, /80 km\/h/); assert.match(f.text, /Mitte des Monats 11/);
+    assert.match(f.text, /Ortscode 1755/); assert.doesNotMatch(f.text, /A5/);
+});
+
+test('Unabhaengiger Oesterreich-Vektor: mehrere Ereignisse und 5-bit-Quantifier', () => {
+    const d = new RdsTmc();
+    send(d, 0x3010, 0x0064, 0xcd46, 0xa201);
+    send(d, 0x8003, 0xc641, 0x8097, 0xa201);
+    const s = send(d, 0x8003, 0x441f, 0x4865, 0xa201);
+    assert.equal(s.messages[0].event, 1601);
+    const f = formatTmc(s.messages[0], s, table);
+    assert.match(f.text, /15 min/); assert.match(f.text, /Stau/);
+});
+
+test('Mehrteilige Meldung wird erst vollstaendig ausgegeben; doppelte Folgegruppe bleibt ohne Wirkung', () => {
+    const d = ready();
+    // Zusatzereignis 201, Quantifier 2, Tempo 80, Ende 12:00; 43 Bit.
+    const bits = '1001' + '00011001001' + '0100' + '00010' + '0011' + '10000' + '1000' + '00110000';
+    const groups = continuation(bits);
+    send(d, 0x8001, 0x8065, 11571);
+    assert.equal(send(d, ...groups[0]).messages.length, 0);
+    assert.equal(send(d, ...groups[0]).messages.length, 0);
+    const s = send(d, ...groups[1]);
+    assert.equal(s.messages.length, 1);
+    assert.match(formatTmc(s.messages[0], s, table).text, /2 Unfälle/);
+    assert.match(formatTmc(s.messages[0], s, table).text, /Ende: 12:00/);
+    assert.equal(send(d, ...groups[1]).messages.length, 0);
+});
+
+test('Fehlende, vertauschte, widerspruechliche oder veraltete Fragmente werden nicht zusammengesetzt', () => {
+    let time = 0;
+    const bits = ('0110' + '00000010').repeat(7), groups = continuation(bits);
+    for (const sequence of [[groups[2]], [groups[1], groups[0], groups[2]], [groups[0], groups[2]],
+        [groups[0], [groups[0][0], groups[0][1] ^ 1, groups[0][2]], groups[1], groups[2]]]) {
+        const d = ready(); send(d, 0x8001, 0x8065, 11571);
+        for (const group of sequence) assert.equal(send(d, ...group).messages.length, 0);
+    }
+    const d = ready({ now: () => time }); send(d, 0x8001, 0x8065, 11571);
+    time = 15001;
+    for (const group of groups) assert.equal(send(d, ...group).messages.length, 0);
+    const other = ready(); send(other, 0x8001, 0x8065, 11571);
+    for (let n = 0; n < 129; n++) send(other, 0, 0, 0);
+    for (const group of groups) assert.equal(send(other, ...group).messages.length, 0);
+});
+
+test('Kontinuitaetskennungen koennen verschachtelt sein; maximale fuenf Gruppen bleiben begrenzt', () => {
+    const d = ready(), groups = continuation(('0110' + '00000010').repeat(9));
+    assert.equal(groups.length, 4);
+    send(d, 0x8001, 0x8065, 11571); send(d, 0x8002, 0x80c9, 11572);
+    for (const group of groups) send(d, ...group);
+    assert.equal(d.read().messages[0].event, 101);
+    const second = send(d, 0x8002, 0x4000, 0);
+    assert.equal(second.messages[0].event, 201);
+    assert.equal(d.parts.size, 0);
+    assert.equal(tmcFields('1001001'), null);
+    assert.equal(tmcFields('11110000'), null);
+});
+
+test('Nullmeldungen und reservierter Ereigniscode 0 erzeugen keine Verkehrsmeldung', () => {
+    const d = ready();
+    for (const code of [0, 2047]) assert.equal(send(d, 0x8009, code, 11571).messages.length, 0);
+    assert.equal(send(d, 0x8009, 101, 0).messages.length, 0);
+    const s = send(d, 0x8009, 128, 11571);
+    assert.match(formatTmc(s.messages[0], s, table).text, /Meldung aufgehoben/);
+});
+
+test('Unvollstaendige Zusatzlabels verwerfen die Meldung, kurze Nullfuellung bleibt erlaubt', () => {
+    // Nach zwei Zusatztexten (24 Bit) und einem Separator (4 Bit)
+    // sind kurze Restbits nur als Nullfuellung gueltig.
+    const fields = ('0110' + '00000010').repeat(2) + '1110';
+    for (const tail of ['1', '10', '101']) assert.equal(tmcFields(fields + tail), null);
+    for (const tail of ['', '0', '00', '000']) assert.equal(tmcFields(fields + tail).length, 3);
+    const d = ready();
+    send(d, 0x8001, 0x8065, 11571);
+    // 12 + 7 + 7 + 2 = 28 Bit, die letzten zwei Bit sind ein abgebrochenes Label.
+    const groups = continuation('011000000010' + '0001010' + '0001011' + '10');
+    assert.deepEqual(send(d, ...groups[0]).messages, []);
+});
+
+test('Ortsaufloesung beachtet ECC, Land, Tabelle und Nachbarrichtung', () => {
+    assert.equal(Object.keys(table.locations).length, 51902);
+    assert.equal(Object.keys(table.events).length, 1552);
+    assert.match(formatTmc(baseMessage, baseService, table).text, /^A5 · Freiburg-Süd: Stau$/);
+    for (const service of [{ ...baseService, table: 2 }, { ...baseService, ecc: null }, { ...baseService, ecc: 225 }, { ...baseService, country: 15 }]) {
+        assert.equal(hasTmcLocations(service, table), false);
+        assert.match(formatTmc(baseMessage, service, table).text, /Ortscode 11571/);
+    }
+    assert.equal(hasTmcLocations({ ...baseService, country: 1 }, table), true);
+    const plus = formatTmc({ ...baseMessage, extent: 1 }, baseService, table);
+    const minus = formatTmc({ ...baseMessage, extent: 1, negative: true }, baseService, table);
+    assert.ok(plus.text.includes(table.locations[15343][0]));
+    assert.ok(minus.text.includes(table.locations[11570][0]));
+    assert.match(formatTmc({ ...baseMessage, location: 65535 }, baseService, table).text, /Ortscode 65535/);
+    assert.match(formatTmc({ ...baseMessage, location: 52680, extent: 7 }, baseService, table).text, /nicht vollständig aufgelöst/);
+});
+
+test('TMC-Land verwendet nicht versehentlich die ECC des ausstrahlenden fremden Senders', () => {
+    const d = ready();
+    send(d, 0x3010, 0x40cf, 0xcd46);
+    assert.equal(d.read().ecc, null);
+    send(d, 0x3010, 0x80e1, 0xcd46);
+    assert.equal(d.read().ecc, 225);
+    assert.equal(hasTmcLocations(d.read(), table), false);
+});
+
+test('Quantifier und Informationsbloecke bleiben getrennt; unbekannte Ereignisse bleiben als Code lesbar', () => {
+    assert.equal(tmcQuantifier(0, 0), '36'); assert.equal(tmcQuantifier(1, 16), '200');
+    assert.equal(tmcQuantifier(3, 25), null); assert.equal(tmcQuantifier(6, 46), '-5 °C');
+    const f = formatTmc({ ...baseMessage, fields: [{ label: 1, value: 2 }, { label: 14, value: 0 }, { label: 9, value: 201 }] }, baseService, table);
+    assert.match(f.text, /beide Richtungen/); assert.match(f.text, /Stau; Unfall/);
+    assert.match(formatTmc({ ...baseMessage, event: 3 }, baseService, table).text, /Ereigniscode 3/);
+    for (const lang of ['en', 'fr', 'it']) assert.doesNotMatch(tmcStatus(baseService, table, lang), /deutsche Ortstabelle/);
+    assert.match(formatTmc(baseMessage, baseService, table, 'en').text, /stationary traffic/);
+});
+
+test('Mengenangaben ersetzen auch eingebettete Platzhalter und erhalten den Ereigniszusammenhang', () => {
+    const formatted = (event, value, lang) => formatTmc({ ...baseMessage, event,
+        fields: [{ label: table.events[event].q <= 5 ? 4 : 5, value }] }, baseService, table, lang).text;
+    assert.match(formatted(39, 2, 'de'), /um 00:10 Uhr/);
+    assert.doesNotMatch(formatted(39, 2, 'de'), /\bQ\b/);
+    assert.match(formatted(1106, 2, 'de'), /Sichtweiten unter 20 m/);
+    assert.match(formatted(12, 1, 'en'), /1 accident, traffic/);
+    assert.match(formatted(12, 2, 'en'), /2 accidents, traffic/);
+    assert.match(formatted(403, 2, 'en'), /heavy vehicles over 0.2 t/);
+    assert.match(formatted(1905, 2, 'en'), /less than 2 car parking spaces/);
+});
+
+test('RDS-Bitpfad gibt nur CRC-gueltige TMC-Gruppen weiter und reset verwirft den Dienst', () => {
+    let received;
+    const d = new RdsDecoder(data => { received = data; });
+    const track = { shift: 0, count: 0, stage: 0, next: 0, blocks: [], previous: null };
+    function group(words, corrupt = false) {
+        words.forEach((value, i) => {
+            const word = makeRdsBlock(value, ['A', 'B', 'C', 'D'][i]) ^ (corrupt && i === 3 ? 1 : 0);
+            for (let bit = 25; bit >= 0; bit--) { d.sampleCount += 16; d.pushBit(track, (word >>> bit) & 1); }
+        });
+    }
+    group([0xd301, 0x3010, 0x0064, 0xcd46]);
+    group([0xd301, 0x8009, 101, 11571], true);
+    assert.equal(received.tmc.messages.length, 0);
+    group([0xd301, 0x8009, 101, 11571]);
+    assert.equal(received.tmc.messages[0].event, 101);
+    d.reset(); assert.equal(d.tmc.read().detected, false);
+});
+
+function viewFixture(storage) {
+    const values = new Map();
+    storage ||= { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+    const lists = Object.fromEntries(['current', 'music', 'weather', 'traffic'].map(field => [field, {
+        children: [], ownerDocument: { createElement: () => ({}) }, replaceChildren(...items) { this.children = items; }
+    }]));
+    let time = 1000;
+    const status = {};
+    const view = initRdsView(lists, { storage: { ...storage }, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData: table, tmcStatusElement: status });
+    view.beginFrequency(97000000);
+    const receive = (message = baseMessage, extra = {}) => view.update({ stationName: 'TESTFM', pi: 'D301', textComplete: true, text: 'Radiotext',
+        rtPlus: { traffic: 'RT+ Verkehr', weather: 'Sonne' }, tmc: { ...baseService, messages: message ? [message] : [] }, ...extra });
+    return { view, lists, storage, receive, status };
+}
+
+test('RT+ und TMC teilen den Verlauf; Quelle nur im Hinweis, Wiederholungen behalten Reihenfolge und Zeit', () => {
+    const f = viewFixture(); f.receive();
+    assert.deepEqual(f.lists.traffic.children.map(x => x.textContent), ['A5 · Freiburg-Süd: Stau', 'RT+ Verkehr']);
+    const before = f.lists.traffic.children.map(x => ({ ...x }));
+    for (let i = 0; i < 10; i++) f.receive();
+    assert.deepEqual(f.lists.traffic.children, before);
+    assert.match(before[0].title, /Quelle: TMC/); assert.match(before[0].title, /TEST TMC/);
+    assert.match(before[1].title, /Quelle: RT\+/);
+    assert.equal(f.lists.weather.children[0].textContent, 'Sonne');
+    assert.equal(f.lists.current.children[0].textContent, 'Radiotext');
+    f.receive({ ...baseMessage, event: 128 });
+    assert.match(f.lists.traffic.children[0].textContent, /Meldung aufgehoben/);
+});
+
+test('Zehn TMC/RT+-Meldungen samt langen Texten, Quelle und Zeit ueberstehen Frequenzwechsel und JSON-Import', () => {
+    const f = viewFixture();
+    for (let i = 0; i < 12; i++) f.receive({ ...baseMessage, event: 201 + i });
+    f.receive({ ...baseMessage, fields: [{ label: 6, value: 61 }, { label: 3, value: 16 }, { label: 7, value: 48 }] });
+    assert.equal(f.lists.traffic.children.length, 10);
+    assert.ok(f.lists.traffic.children[0].textContent.length > 64);
+    const expected = f.lists.traffic.children.map(x => ({ ...x }));
+    f.view.beginFrequency(101000000); f.receive(null, { stationName: 'OTHER', pi: 'D302', rtPlus: null });
+    f.view.beginFrequency(97000000);
+    assert.deepEqual(f.lists.traffic.children, expected);
+    const backup = createBackup({ rdsHistory: f.view.snapshot() });
+    const fresh = viewFixture(); storeBackup(parseBackup(JSON.stringify(backup), createBackup({})), fresh.storage);
+    const restored = viewFixture(fresh.storage);
+    assert.deepEqual(restored.lists.traffic.children, expected);
+    restored.receive({ ...baseMessage, fields: [{ label: 6, value: 61 }, { label: 3, value: 16 }, { label: 7, value: 48 }] });
+    assert.deepEqual(restored.lists.traffic.children, expected);
+    restored.view.setUpdatingEnabled(false);
+    const stored = JSON.stringify(restored.view.snapshot()); restored.receive({ ...baseMessage, event: 902 });
+    assert.equal(JSON.stringify(restored.view.snapshot()), stored);
+});
+
+test('TMC vor Sendername bleibt erhalten; ein anderer PI erbt nichts, alte Sicherungen bleiben kompatibel', () => {
+    const f = viewFixture(); f.receive(baseMessage, { stationName: '' });
+    assert.equal(f.storage.getItem(rdsHistoryKey), null);
+    f.receive(null);
+    assert.equal(f.view.snapshot().stations[0].records.traffic[0].source, 'TMC');
+    f.receive(null, { stationName: '', pi: 'D302', rtPlus: null });
+    assert.equal(f.lists.traffic.children[0].textContent, '—');
+    const legacy = normalizeRdsHistory({ version: 1, stations: [{ name: 'OLD', records: { traffic: [{ text: 'Alt', time: 1 }] } }] });
+    assert.deepEqual(legacy.stations[0].records.traffic, [{ text: 'Alt', time: 1 }]);
+});

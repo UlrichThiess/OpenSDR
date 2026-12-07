@@ -677,3 +677,5 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .station-filter-details[hidden], .stations-foot[hidden] { display: none; }
 
 #dab-ensemble:empty, #dab-format:empty, #dab-text:empty, #dab-quality:empty, .dab-services:empty { display: none; }
+
+.rds-card .tmc-status { font-size: 10px; padding: 2px 6px 6px; color: #a7bdca; }

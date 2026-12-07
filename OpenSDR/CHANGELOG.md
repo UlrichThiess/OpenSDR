@@ -1,5 +1,13 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **RDS/TMC:** Unverschlüsseltes ALERT-C mit ODA-Erkennung, Einzel-/Mehrgruppen, Dienst-/Länderkennung, Zusatzereignissen und Mengenangaben. Deutsche BASt-LCL 22.0 und ECL 4.01 lokal eingebunden (CC BY 4.0). Keine TMC-Serverabfragen. Verschlüsselte Dienste und unbekannte Ortscodes werden ausdrücklich gekennzeichnet.
+- Gemeinsamer Verkehrsverlauf aus RT+ und TMC, Quelle und Empfangszeit im Hinweis. Letzte zehn Meldungen pro Sender einschließlich längerer TMC-Texte und Metadaten in lokaler Speicherung und JSON; Wiederholungen bleiben ohne neue Einträge. Fenster-IDs, gespeicherte Aufklappzustände und Importvorrang bleiben erhalten.
+- Oberfläche DE/EN/FR/IT; externe Ereignistexte DE/EN (FR/IT mit englischen Ereignistexten). Tests mit eigenen Gruppen, unabhängigen redsea-Vektoren und JSON-Rundlauf. Noch kein Live-Test am Empfänger. [Umfang und Grenzen](TMC.md).
+
+Kein neues Release; Versionsnummer bleibt 2.1.2.
+
 ## 2.1.2 — 7. Dezember 2026
 
 - Rechtsklick-Menüs „Spektrum“ und „Wasserfall“ mit X zum Schließen. Frequenzspektrum und Frequenzwasserfall verwenden einen gemeinsamen Zoom, auch bei Mausrad und Tastatur. Die oberen Zoomanzeigen und „Live-Signal“ entfallen. Audio-Menüs enthalten keine Zoomauswahl: Glättung und Spitzenwerte im Spektrum, Geschwindigkeit im Wasserfall. Gemeinsame Audio-Frequenzachsen und der gemeinsame dB-Pegelbereich bleiben direkt verstellbar und werden gespeichert. Der Audiowasserfall bleibt beim Stoppen einschließlich Zeitmarken erhalten; späte Audioblöcke können ihn nicht löschen. Neuer Empfang oder Änderung der Audio-Pegelskala beginnen eine neue Audiohistorie. Tastaturbedienung und Schließen per Escape bleiben erhalten, ohne grünen Diagrammrahmen. Ältere JSON-Sicherungen bleiben kompatibel; frühere getrennte HF-Zoomwerte werden zusammengeführt.

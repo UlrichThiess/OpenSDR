@@ -82,7 +82,7 @@
         <div id="dab-services" class="dab-services" role="group" aria-label="DAB-Programme"></div>
         <p id="dab-format"></p><p id="dab-text"></p><small id="dab-quality"></small>
       </section>
-      <section class="rds-card" aria-label="RDS">
+      <section class="rds-card" aria-label="RDS/TMC">
         <p id="rds-status" role="status">Starte WFM-Empfang für eine RDS-Analyse.</p>
         <div class="rds-display">
           <div><small>SENDERNAME (PS)</small><strong id="rds-ps">—</strong></div>
@@ -92,8 +92,8 @@
         <div class="rds-categories">
           <details id="rds-music-details"><summary>Titel / Interpret</summary><ol id="rds-music" class="rds-text-history" aria-label="Titel / Interpret"><li>—</li></ol></details>
           <details id="rds-weather-details"><summary>Wetter</summary><ol id="rds-weather" class="rds-text-history" aria-label="Wetter"><li>—</li></ol></details>
-          <details id="rds-traffic-details"><summary>Verkehrsmeldungen</summary><ol id="rds-traffic" class="rds-text-history" aria-label="Verkehrsmeldungen"><li>—</li></ol></details>
-          <p class="rds-plus-hint">RT+-Bereiche füllen sich, wenn der Sender passende Kennungen mitsendet.</p>
+          <details id="rds-traffic-details"><summary>Verkehrsmeldungen</summary><p class="tmc-status" id="tmc-status" role="status">TMC: warte auf Senderkennung.</p><ol id="rds-traffic" class="rds-text-history" aria-label="Verlauf empfangener Verkehrsmeldungen"><li>—</li></ol></details>
+          <p class="rds-plus-hint">Titel und Wetter benötigen RT+. Verkehrsmeldungen aus RT+ und TMC bleiben im Verlauf; Quelle und Empfangszeit stehen im Hinweis.</p>
         </div>
         <p class="rds-diagnostics" id="rds-diagnostics">Noch keine IQ-Daten.</p>
       </section>
@@ -168,6 +168,7 @@
 
   <script src="./vendor/runtime.js"></script>
   <script src="./assets/stations.js"></script>
+  <script src="./assets/tmc.js"></script>
   <script src="./vendor/dab/runtime.js"></script>
   <script src="./assets/app.js"></script>
 </body>

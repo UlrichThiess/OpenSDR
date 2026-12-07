@@ -5,6 +5,12 @@ export const rdsFields = ['current', 'music', 'weather', 'traffic'];
 export const emptyRdsRecords = () => Object.fromEntries(rdsFields.map(field => [field, []]));
 export const musicText = song => `${song.title || '—'} / ${song.artist || '—'}`;
 const text = value => typeof value === 'string' ? value.trim().slice(0, 64) : '';
+const trafficText = value => typeof value === 'string' ? value.trim().slice(0, 2048) : '';
+function metadata(entry) {
+    if (entry?.source === 'RT+') return { source: 'RT+' };
+    if (entry?.source !== 'TMC' || typeof entry.id !== 'string' || !entry.id || entry.id.length > 1024) return {};
+    return { source: 'TMC', id: entry.id, info: typeof entry.info === 'string' ? entry.info.slice(0, 1024) : '' };
+}
 const validTime = value => Number.isFinite(value) && value >= 0 && value <= 8640000000000000;
 const stationName = value => typeof value === 'string' && value.trim().length <= 8 ? value.trim() : '';
 const frequencyKey = value => typeof value === 'string' && /^(usb|demo):\d{6,10}$/.test(value);
@@ -17,7 +23,8 @@ function normalizeRecords(value) {
             if (!entry || !validTime(entry.time)) continue;
             const item = field === 'music'
                 ? { title: text(entry.title), artist: text(entry.artist), time: entry.time }
-                : { text: text(entry.text), time: entry.time };
+                : { text: field === 'traffic' && entry.source === 'TMC' ? trafficText(entry.text) : text(entry.text), time: entry.time,
+                    ...(['weather', 'traffic'].includes(field) ? metadata(entry) : {}) };
             if (field === 'music' ? !item.title && !item.artist : !item.text) continue;
             records[field].push(item);
             if (records[field].length === 10) break;
@@ -39,10 +46,20 @@ export function normalizeRdsHistory(value) {
     return { version: 1, stations: [...stations.values()] };
 }
 
-export function addRadioText(records, field, value, time, limit = 10) {
-    const content = text(value);
-    if (!content || records[field][0]?.text === content) return false;
-    records[field].unshift({ text: content, time });
+export function addRadioText(records, field, value, time, limit = 10, extra = {}) {
+    const meta = ['weather', 'traffic'].includes(field) ? metadata(extra) : {};
+    const content = field === 'traffic' && meta.source === 'TMC' ? trafficText(value) : text(value);
+    if (!content) return false;
+    // TMC wird zyklisch ausgestrahlt. Wiederholungen nicht nach oben schieben;
+    // auch dauernd anliegendes RT+ darf zwischen TMC-Gruppen nicht duplizieren.
+    if (meta.source === 'TMC') {
+        const existing = records[field].find(entry => entry.source === 'TMC' && entry.id === meta.id);
+        if (existing) return false;
+    } else {
+        const latest = records[field].find(entry => entry.source !== 'TMC');
+        if (latest?.text === content) return false;
+    }
+    records[field].unshift({ text: content, time, ...meta });
     records[field].splice(limit);
     return true;
 }
@@ -68,7 +85,7 @@ export function mergeRdsRecords(saved, pending, limit = 10) {
     const merged = normalizeRecords(saved);
     for (const field of rdsFields) for (const entry of [...pending[field]].reverse()) {
         if (field === 'music') addMusic(merged, entry, limit);
-        else addRadioText(merged, field, entry.text, entry.time, limit);
+        else addRadioText(merged, field, entry.text, entry.time, limit, entry);
     }
     return merged;
 }
