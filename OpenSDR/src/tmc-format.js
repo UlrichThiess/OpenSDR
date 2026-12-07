@@ -31,23 +31,24 @@ export function tmcQuantifier(type, value) {
     }
 }
 
-export function hasTmcLocations(service, data = globalThis.OpenSDRTmcData, receiverCountry = null) {
+export function hasTmcLocations(service, data = globalThis.OpenSDRTmcData) {
     if (!data || !service || service.encrypted || !data.countryCodes.includes(service.country) || service.table !== data.table) return false;
-    // Eine empfangene ECC hat immer Vorrang vor der lokalen Laenderwahl.
-    return service.ecc === data.ecc || (service.ecc == null && receiverCountry === data.country);
+    // Bei fehlender ECC die zu Laender- und Tabellencode passende lokale
+    // Tabelle vorlaeufig verwenden. Eine abweichende ECC sperrt diese Zuordnung.
+    return service.ecc == null || service.ecc === data.ecc;
 }
 
-export function tmcStatus(service, data = globalThis.OpenSDRTmcData, selectedLanguage = language, receiverCountry = null) {
+export function tmcStatus(service, data = globalThis.OpenSDRTmcData, selectedLanguage = language) {
     const t = key => translate(key, [], selectedLanguage);
     if (!service?.detected) return t('TMC: warte auf Senderkennung.');
     if (!service.initialized) return t('TMC: warte auf Dienstinformationen.');
     if (service.encrypted) return t('TMC: verschlüsselter Dienst wird nicht dekodiert.');
-    if (!hasTmcLocations(service, data, receiverCountry)) return t('TMC aktiv · keine passende Ortstabelle. Ortscodes werden angezeigt.');
-    if (service.ecc == null) return t('TMC aktiv · deutsche Ortstabelle 22.0 (Land aus Bandwahl).');
+    if (!hasTmcLocations(service, data)) return t('TMC aktiv · keine passende Ortstabelle. Ortscodes werden angezeigt.');
+    if (service.ecc == null) return t('TMC aktiv · deutsche Ortstabelle 22.0 (Zuordnung ohne ECC).');
     return t('TMC aktiv · deutsche Ortstabelle 22.0.');
 }
 
-export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, selectedLanguage = language, receiverCountry = null) {
+export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, selectedLanguage = language) {
     if (!message || service?.encrypted) return null;
     const t = (key, ...values) => translate(key, values, selectedLanguage);
     const event = data?.events?.[message.event];
@@ -55,7 +56,7 @@ export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, se
     let extent = message.extent, both = event?.both || false, diversion = message.diversion, duration = message.duration;
     let block = { events: [{ code: message.event }], extras: [] };
     const blocks = [block], extras = [], controls = new Set();
-    const known = hasTmcLocations(service, data, receiverCountry);
+    const known = hasTmcLocations(service, data);
     const placeName = code => {
         const row = known ? data.locations[code] : null;
         return row ? [row[1], row[0]].filter(Boolean).join(' · ') : t('Ortscode {0} (Tabelle {1}, Land {2}/{3})', code, service.table ?? '?', hex(service.ecc), hex(service.country));
@@ -123,7 +124,7 @@ export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, se
     const info = [service.provider, t('Land {0}/{1} · Ortstabelle {2} · Dienst {3}', hex(service.ecc), hex(service.country), service.table ?? '?', service.service ?? '?'),
         t('Ereignis {0} · Ort {1} · Richtung {2} · Ausdehnung {3}', message.event, message.location, message.negative ? '−' : '+', extent),
         duration === null ? '' : t('Dauercode {0}', duration), known ? data.attribution : '',
-        known && service.ecc == null ? t('Ortszuordnung über Bandwahl → Land: Deutschland. Erweiterte Länderkennung fehlt.') : ''].filter(Boolean).join('\n');
+        known && service.ecc == null ? t('Deutsche Ortstabelle anhand Länder- und Tabellencode gewählt. Erweiterte Länderkennung fehlt; Zuordnung vorläufig.') : ''].filter(Boolean).join('\n');
     const id = [service.ecc ?? '', service.country ?? '', service.table ?? '', service.service ?? '', message.event, message.location,
         +message.negative, message.extent, message.duration ?? '', +message.diversion, ...message.fields.map(f => `${f.label}:${f.value}`)].join('/');
     return { text: `${place}: ${[descriptions.join('; '), ...extras].filter(Boolean).join(' · ')}`, source: 'TMC', id, info };
@@ -132,7 +133,7 @@ export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, se
 // Die gespeicherte TMC-ID enthaelt bereits alle Meldungsfelder. Dadurch
 // lassen sich auch alte Verlaeufe neu anzeigen, ohne ihre Empfangszeit,
 // Reihenfolge oder die urspruenglichen Empfangsdaten zu veraendern.
-export function formatTmcHistory(entry, data = globalThis.OpenSDRTmcData, selectedLanguage = language, receiverCountry = null) {
+export function formatTmcHistory(entry, data = globalThis.OpenSDRTmcData, selectedLanguage = language) {
     if (entry?.source !== 'TMC' || typeof entry.id !== 'string' || entry.id.length > 1024) return entry;
     const parts = entry.id.split('/');
     if (parts.length < 10 || parts.length > 38) return entry;
@@ -155,7 +156,7 @@ export function formatTmcHistory(entry, data = globalThis.OpenSDRTmcData, select
         fields.push({ label, value });
     }
     const formatted = formatTmc({ event, location, negative: !!negative, extent, duration, diversion: !!diversion, fields },
-        { ecc, country, table, service }, data, selectedLanguage, receiverCountry);
+        { ecc, country, table, service }, data, selectedLanguage);
     if (!formatted) return entry;
     // Insbesondere den urspruenglichen Anbieternamen im Hinweis behalten.
     const info = [...new Set([entry.info || '', formatted.info].join('\n').split('\n').filter(Boolean))].join('\n');

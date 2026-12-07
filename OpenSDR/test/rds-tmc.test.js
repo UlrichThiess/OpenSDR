@@ -36,7 +36,7 @@ test('TMC braucht 3A/CD46; 8A ohne Kennung und Gruppen einer anderen ODA bleiben
     const s = send(d, 0x8009, 0x0865, 11571);
     assert.deepEqual(s.messages, [{ ...baseMessage, extent: 1 }]);
     assert.equal(s.table, 1);
-    assert.equal(s.ecc, null, 'Ohne ECC keine ungesicherte deutsche Ortszuordnung');
+    assert.equal(s.ecc, null, 'Die Ersatzzuordnung darf keine empfangene ECC erfinden');
 });
 
 test('Dynamische ODA-Zuordnung, Abmeldung und Gruppenversion B', () => {
@@ -185,7 +185,7 @@ test('Ortsaufloesung beachtet ECC, Land, Tabelle und Nachbarrichtung', () => {
     assert.equal(Object.keys(table.locations).length, 51902);
     assert.equal(Object.keys(table.events).length, 1552);
     assert.match(formatTmc(baseMessage, baseService, table).text, /^A5 · Freiburg-Süd: Stau$/);
-    for (const service of [{ ...baseService, table: 2 }, { ...baseService, ecc: null }, { ...baseService, ecc: 225 }, { ...baseService, country: 15 }]) {
+    for (const service of [{ ...baseService, table: 2 }, { ...baseService, ecc: 225 }, { ...baseService, country: 15 }]) {
         assert.equal(hasTmcLocations(service, table), false);
         assert.match(formatTmc(baseMessage, service, table).text, /Ortscode 11571/);
     }
@@ -247,7 +247,7 @@ test('RDS-Bitpfad gibt nur CRC-gueltige TMC-Gruppen weiter und reset verwirft de
     d.reset(); assert.equal(d.tmc.read().detected, false);
 });
 
-function viewFixture(storage, options = {}) {
+function viewFixture(storage) {
     const values = new Map();
     storage ||= { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
     const lists = Object.fromEntries(['current', 'music', 'weather', 'traffic'].map(field => [field, {
@@ -255,7 +255,7 @@ function viewFixture(storage, options = {}) {
     }]));
     let time = 1000;
     const status = {};
-    const view = initRdsView(lists, { storage: { ...storage }, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData: table, tmcStatusElement: status, ...options });
+    const view = initRdsView(lists, { storage: { ...storage }, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData: table, tmcStatusElement: status });
     view.beginFrequency(97000000);
     const receive = (message = baseMessage, extra = {}) => view.update({ stationName: 'TESTFM', pi: 'D301', textComplete: true, text: 'Radiotext',
         rtPlus: { traffic: 'RT+ Verkehr', weather: 'Sonne' }, tmc: { ...baseService, messages: message ? [message] : [] }, ...extra });
@@ -312,56 +312,57 @@ const missingEccService = { ...baseService, ecc: null };
 const reportedMessage = { ...baseMessage, event: 701, location: 39233, extent: 2,
     fields: [{ label: 14, value: 0 }, { label: 9, value: 664 }, { label: 6, value: 4 }, { label: 1, value: 2 }] };
 
-test('Fehlende ECC verwendet nur ein passendes gewaehltes Land; empfangene Kennungen haben Vorrang', () => {
-    assert.equal(hasTmcLocations(missingEccService, table, 'DE'), true);
-    for (const country of [null, 'region', 'FR', 'CH']) assert.equal(hasTmcLocations(missingEccService, table, country), false);
+test('Fehlende ECC verwendet passende TMC-Laender- und Tabellencodes ohne lokale Laenderwahl', () => {
+    assert.equal(hasTmcLocations(missingEccService, table), true);
+    assert.equal(hasTmcLocations({ ...missingEccService, country: 1 }, table), true);
     for (const service of [{ ...missingEccService, country: 15 }, { ...missingEccService, country: null },
         { ...missingEccService, table: 2 }, { ...missingEccService, ecc: 225 }, { ...missingEccService, ecc: 226 },
-        { ...missingEccService, encrypted: true }]) assert.equal(hasTmcLocations(service, table, 'DE'), false);
-    assert.equal(hasTmcLocations(baseService, table, 'FR'), true);
+        { ...missingEccService, encrypted: true }]) assert.equal(hasTmcLocations(service, table), false);
+    assert.equal(hasTmcLocations(baseService, table), true);
     for (const language of ['de', 'en', 'fr', 'it']) {
-        assert.notEqual(tmcStatus(missingEccService, table, language, 'DE'), tmcStatus(baseService, table, language, 'DE'));
-        if (language !== 'de') assert.doesNotMatch(tmcStatus(missingEccService, table, language, 'DE'), /Land aus Bandwahl/);
+        assert.notEqual(tmcStatus(missingEccService, table, language), tmcStatus(baseService, table, language));
+        if (language !== 'de') assert.doesNotMatch(tmcStatus(missingEccService, table, language), /Zuordnung ohne/);
     }
 });
 
-test('Gemeldeter Ortscode 39233 wird mit Deutschland zu B521 und Buedingen-Duedelsheim', () => {
-    const raw = formatTmc(reportedMessage, missingEccService, table);
-    assert.match(raw.text, /^Ortscode 39233 \(Tabelle 1, Land \?\/D\): Baustelle; Richtungsfahrbahn gesperrt/);
-    const mapped = formatTmc(reportedMessage, missingEccService, table, 'de', 'DE');
+test('Gemeldeter Ortscode 39233 wird automatisch zu B521 und Buedingen-Duedelsheim', () => {
+    const raw = formatTmc(reportedMessage, missingEccService, null);
+    const mapped = formatTmc(reportedMessage, missingEccService, table);
     assert.match(mapped.text, /^B521 · Büdingen-Düdelsheim: Baustelle; Richtungsfahrbahn gesperrt/);
     assert.match(mapped.text, /eine Umleitung ist eingerichtet/);
-    assert.match(mapped.info, /Bandwahl → Land: Deutschland/);
+    assert.match(mapped.info, /Erweiterte Länderkennung fehlt; Zuordnung vorläufig/);
+    assert.doesNotMatch(mapped.info, /Bandwahl/);
     assert.match(mapped.info, /Land \?\/D/);
     assert.equal(mapped.id, raw.id);
     assert.equal(missingEccService.ecc, null);
-    const extended = formatTmc({ ...baseMessage, extent: 1 }, missingEccService, table, 'de', 'DE');
+    const extended = formatTmc({ ...baseMessage, extent: 1 }, missingEccService, table);
     assert.match(extended.text, /Freiburg-Süd – Moos/);
 });
 
 test('Gespeicherte Meldungen werden ohne neue Zeit, Sortierung oder Verlust des Anbieters aufgeloest', () => {
-    let country = 'DE';
     const raw = viewFixture();
     raw.receive(reportedMessage, { tmc: { ...missingEccService, messages: [reportedMessage] } });
-    const before = JSON.stringify(raw.view.snapshot());
-    const restored = viewFixture(raw.storage, { getTmcCountry: () => country });
+    // Einen mit der vorherigen Version gespeicherten Ortscode nachbilden.
+    const saved = raw.view.snapshot();
+    const entry = saved.stations[0].records.traffic[0];
+    entry.text = 'Ortscode 39233 (Tabelle 1, Land ?/D): Baustelle; Richtungsfahrbahn gesperrt';
+    entry.info = formatTmc(reportedMessage, missingEccService, null).info;
+    const before = JSON.stringify(saved);
+    raw.storage.setItem(rdsHistoryKey, before);
+    const restored = viewFixture(raw.storage);
     assert.match(restored.lists.traffic.children[0].textContent, /^B521 · Büdingen-Düdelsheim:/);
     assert.match(restored.lists.traffic.children[0].title, /TEST TMC/);
-    assert.match(restored.lists.traffic.children[0].title, /Bandwahl → Land: Deutschland/);
+    assert.match(restored.lists.traffic.children[0].title, /Zuordnung vorläufig/);
     assert.equal(JSON.stringify(restored.view.snapshot()), before);
     const originalTime = restored.lists.traffic.children[0].title.split('\n')[0];
-    country = 'FR'; restored.view.refreshTmc();
-    assert.match(restored.lists.traffic.children[0].textContent, /^Ortscode 39233/);
-    assert.doesNotMatch(restored.lists.traffic.children[0].title, /Bandwahl → Land: Deutschland/);
-    country = 'DE'; restored.view.refreshTmc();
     restored.receive(reportedMessage, { tmc: { ...missingEccService, messages: [reportedMessage] } });
     assert.equal(restored.lists.traffic.children.length, 2);
     assert.equal(restored.lists.traffic.children[0].title.split('\n')[0], originalTime);
-    assert.match(restored.status.textContent, /Land aus Bandwahl/);
+    assert.match(restored.status.textContent, /Zuordnung ohne ECC/);
     const backup = createBackup({ rdsHistory: restored.view.snapshot() });
     const fresh = viewFixture();
     storeBackup(parseBackup(JSON.stringify(backup), createBackup({})), fresh.storage);
-    assert.match(viewFixture(fresh.storage, { getTmcCountry: () => 'DE' }).lists.traffic.children[0].textContent, /^B521 · Büdingen-Düdelsheim:/);
+    assert.match(viewFixture(fresh.storage).lists.traffic.children[0].textContent, /^B521 · Büdingen-Düdelsheim:/);
 });
 
 test('Beschaedigte historische TMC-IDs und RT+-Texte werden unveraendert angezeigt', () => {
@@ -369,8 +370,24 @@ test('Beschaedigte historische TMC-IDs und RT+-Texte werden unveraendert angezei
     for (const id of ['', 'invalid', raw.id + '/6', raw.id + '/15:0', raw.id + '/6:256', raw.id.replace('/11571/', '/999999/'),
         raw.id.replace('/101/', '/0/'), raw.id.replace('/101/', '/-1/')]) {
         const entry = { ...raw, id };
-        assert.equal(formatTmcHistory(entry, table, 'de', 'DE'), entry);
+        assert.equal(formatTmcHistory(entry, table, 'de'), entry);
     }
     const rt = { source: 'RT+', text: 'Ortscode 39233', time: 1 };
-    assert.equal(formatTmcHistory(rt, table, 'de', 'DE'), rt);
+    assert.equal(formatTmcHistory(rt, table, 'de'), rt);
+});
+
+test('Empfangsbeispiele ohne ECC zeigen bekannte Ortsnamen und lassen unbekannte Codes stehen', () => {
+    const known = [
+        [28995, 'L423 · Mainz-Mombach'], [30748, 'A861 · Rheinfelden'],
+        [23496, 'B43 · Hanau Anschluss B8'], [36962, 'B3 · Abzweig Petterweil'],
+        [30555, 'B10 · Zuffenhausen-Süd'], [11592, 'A5 · Ettlingen'], [37062, 'B448 · Hainburg']
+    ];
+    for (const [location, prefix] of known) {
+        const f = viewFixture();
+        f.receive(null, { tmc: { ...missingEccService, messages: [{ ...baseMessage, location }] } });
+        assert.ok(f.lists.traffic.children[0].textContent.startsWith(prefix), String(location));
+        assert.doesNotMatch(f.status.textContent, /keine passende/);
+    }
+    const unknown = formatTmc({ ...baseMessage, location: 64777 }, missingEccService, table);
+    assert.match(unknown.text, /^Ortscode 64777/);
 });

@@ -11,8 +11,8 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
-    "TMC aktiv · deutsche Ortstabelle 22.0 (Land aus Bandwahl).": "TMC active · German location table 22.0 (country from Bands).",
-    "Ortszuordnung über Bandwahl → Land: Deutschland. Erweiterte Länderkennung fehlt.": "Locations use Bands → Country: Germany. Extended country code is missing.",
+    "TMC aktiv · deutsche Ortstabelle 22.0 (Zuordnung ohne ECC).": "TMC active · German location table 22.0 (matched without ECC).",
+    "Deutsche Ortstabelle anhand Länder- und Tabellencode gewählt. Erweiterte Länderkennung fehlt; Zuordnung vorläufig.": "German location table selected by country and table codes. Extended country code is missing; the match is provisional.",
     "Quelle: {0}": "Source: {0}",
     "TMC: warte auf Senderkennung.": "TMC: waiting for station identification.",
     "TMC: warte auf Dienstinformationen.": "TMC: waiting for service information.",

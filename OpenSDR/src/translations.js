@@ -1,7 +1,7 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
-    ["TMC aktiv · deutsche Ortstabelle 22.0 (Land aus Bandwahl).", "TMC actif · table allemande de localisation 22.0 (pays du panneau Bandes).", "TMC attivo · tabella tedesca delle località 22.0 (paese dal pannello Bande)."],
-    ["Ortszuordnung über Bandwahl → Land: Deutschland. Erweiterte Länderkennung fehlt.", "Localisation via Bandes → Pays : Allemagne. Le code pays étendu est absent.", "Località da Bande → Paese: Germania. Manca il codice paese esteso."],
+    ["TMC aktiv · deutsche Ortstabelle 22.0 (Zuordnung ohne ECC).", "TMC actif · table allemande de localisation 22.0 (correspondance sans ECC).", "TMC attivo · tabella tedesca delle località 22.0 (corrispondenza senza ECC)."],
+    ["Deutsche Ortstabelle anhand Länder- und Tabellencode gewählt. Erweiterte Länderkennung fehlt; Zuordnung vorläufig.", "Table allemande choisie selon les codes pays et table. Code pays étendu absent ; correspondance provisoire.", "Tabella tedesca scelta in base ai codici paese e tabella. Codice paese esteso assente; corrispondenza provvisoria."],
     ["Quelle: {0}", "Source : {0}", "Fonte: {0}"],
     ["TMC: warte auf Senderkennung.", "TMC : attente de l’identification de la station.", "TMC: in attesa dell’identificazione della stazione."],
     ["TMC: warte auf Dienstinformationen.", "TMC : attente des informations du service.", "TMC: in attesa delle informazioni del servizio."],

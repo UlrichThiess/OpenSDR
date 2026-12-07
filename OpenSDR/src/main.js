@@ -42,7 +42,6 @@ const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new Spectrum(4096);
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic') }, {
     tmcStatusElement: $('tmc-status'),
-    getTmcCountry: () => $('band-country').value,
     onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
 });
 const rds = new RdsDecoder((data) => {
@@ -903,13 +902,11 @@ function wireControls() {
     $('itu-region').addEventListener('change', () => {
         if (countries[$('band-country').value] !== $('itu-region').value) $('band-country').value = 'region';
         $('band-status').textContent = ''; renderBands();
-        radioTextHistory.refreshTmc();
     });
     $('band-country').addEventListener('change', () => {
         const region = countries[$('band-country').value];
         if (region) $('itu-region').value = region;
         $('band-status').textContent = ''; renderBands();
-        radioTextHistory.refreshTmc();
     });
     wireChart($('spectrum'));
     wireChart($('waterfall'));
