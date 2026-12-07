@@ -26,7 +26,7 @@ function canvasContext(canvas, preserve = false, timeline = null) {
     return { ctx, width, height, ratio };
 }
 
-export function initAudioView(analysis, mode, onChange, scaleState) {
+export function initAudioView(analysis, mode, onChange, scaleState, isReceiving = () => true) {
     initAudioSplit(onChange);
     const button = document.getElementById('audio-meter');
     const meter = document.getElementById('audio-meter-canvas');
@@ -79,16 +79,19 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
     let displayed = -60, last = 0;
     function paint(now = performance.now(), utc = Date.now()) {
         const reading = analysis.read(now);
-        if (reading.active && generation !== analysis.generation) {
+        // Bereits waehrend des asynchronen Stopps einfrieren: spaete Audiobloecke
+        // duerfen nach einem Analyse-Reset keine neue Wasserfallhistorie beginnen.
+        const active = isReceiving() && reading.active;
+        if (active && generation !== analysis.generation) {
             generation = analysis.generation; initialized = false; peaks.resetPeaks(); clock.reset(); timeline.reset(); drawnFrequencyBounds = drawnLevelBounds = null;
             const ctx = waterfall.getContext('2d'); ctx.save(); ctx.resetTransform(); ctx.clearRect(0, 0, waterfall.width, waterfall.height); ctx.restore();
         }
-        const target = reading.active ? clamp(reading.rmsDb, -60, 0) : -60;
+        const target = active ? clamp(reading.rmsDb, -60, 0) : -60;
         const elapsed = last ? Math.max(0, (now - last) / 1000) : .1;
         const dt = Math.min(.25, elapsed); last = now;
         displayed += (target - displayed) * (1 - Math.exp(-dt / .10));
-        value.textContent = reading.active && reading.rmsDb > -100 ? `${levelFormat.format(reading.rmsDb)} dBFS` : '−∞ dBFS';
-        button.classList.toggle('clipped', reading.clipped);
+        value.textContent = active && reading.rmsDb > -100 ? `${levelFormat.format(reading.rmsDb)} dBFS` : '−∞ dBFS';
+        button.classList.toggle('clipped', active && reading.clipped);
         const gauge = canvasContext(meter);
         if (gauge) {
             const { ctx, width: w, height: h } = gauge;
@@ -103,7 +106,7 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
                     const x = left + span * (db + 60) / 60;
                     ctx.fillStyle = '#a4bbcb'; ctx.textAlign = db === -60 ? 'left' : db === 0 ? 'right' : 'center'; ctx.fillText(String(db), x, y + 34);
                 }
-                if (reading.active) { ctx.fillStyle = '#fff'; ctx.fillRect(left + span * (clamp(reading.peakDb, -60, 0) + 60) / 60 - 1, y - 3, 2, 24); }
+                if (active) { ctx.fillStyle = '#fff'; ctx.fillRect(left + span * (clamp(reading.peakDb, -60, 0) + 60) / 60 - 1, y - 3, 2, 24); }
             } else {
                 // Grosser Skalenbogen; der Zeigerursprung liegt unter dem sichtbaren Ausschnitt.
                 const { radius, cx, cy, angle } = needleGeometry(w, h);
@@ -168,7 +171,7 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
                 if (tick.label) { a.fillStyle = '#91aebe'; a.textAlign = 'left'; a.fillText(tick.label, tick.labelX, 15); }
             }
         }
-        if (reading.active) {
+        if (active) {
             const alpha = 1 - Math.exp(-dt / Number(document.getElementById('audio-averaging').value));
             for (let i = 0; i < smooth.length; i++) smooth[i] = initialized ? smooth[i] + alpha * (reading.spectrum[i] - smooth[i]) : reading.spectrum[i];
             peaks.setPeakDuration(Number(peakDuration.value));

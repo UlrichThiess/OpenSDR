@@ -34,18 +34,19 @@ function fixture(run) {
     const menu = elements['plot-menu']; menu.hidden = true; menu.offsetWidth = 290; menu.offsetHeight = 260;
     document.getElementById = id => elements[id]; document.createElement = () => new Element();
     document.append(menu);
-    menu.append(elements['plot-zoom'], elements['plot-menu-title'], elements['plot-menu-close']);
+    const zoomLabel = new Element(); zoomLabel.append(elements['plot-zoom']);
+    menu.append(zoomLabel, elements['plot-menu-title'], elements['plot-menu-close']);
     for (const id of fields) { const label = new Element(); label.append(elements[id]); menu.append(label); }
     for (const id of inputs) elements[id].value = id.endsWith('min') ? '50' : '20000';
     for (const id of ['spectrum', 'waterfall', 'audio-spectrum', 'audio-waterfall']) {
         const area = new Element(); area.append(elements[id]); document.append(area);
     }
     Object.assign(globalThis, { document, window, Option: class extends Element { constructor(text, value) { super(); this.textContent = text; this.value = value; } } });
-    const state = { zoom: 4, waterfallZoom: 2 };
+    const state = { zoom: 4 };
     let writes = 0;
     for (const id of fields) elements[id].value = id.endsWith('averaging') ? '0.3' : id.endsWith('speed') ? 'normal' : 'off';
     const snapshot = () => createBackup({ preferences: { controls: {
-        zoom: Math.log2(state.zoom), 'waterfall-zoom': Math.log2(state.waterfallZoom),
+        zoom: Math.log2(state.zoom),
         ...Object.fromEntries(inputs.map(id => [id, Number(elements[id].value)])),
         ...Object.fromEntries(fields.map(id => [id, elements[id].value]))
     } } });
@@ -67,7 +68,8 @@ test('Alle vier Diagramme oeffnen aktuelle Einstellungen innerhalb des Fensters 
             const event = open(id);
             assert.equal(event.prevented, true); assert.equal(event.stopped, true); assert.equal(menu.hidden, false);
             assert.equal(menu.style.left, '342px'); assert.equal(menu.style.top, '212px');
-            assert.equal(elements['plot-zoom'].value, id.startsWith('audio') ? '0' : id === 'spectrum' ? '2' : '1');
+            assert.equal(elements['plot-zoom'].parentElement.hidden, id.startsWith('audio'));
+            if (!id.startsWith('audio')) assert.equal(elements['plot-zoom'].value, '2');
             assert.equal(elements['plot-menu-title'].textContent, { spectrum: 'Spektrum', waterfall: 'Wasserfall', 'audio-spectrum': 'Spektrum', 'audio-waterfall': 'Wasserfall' }[id]);
             for (const field of Object.values(plotMenuFields).flat()) assert.equal(elements[field].parentElement.hidden, !plotMenuFields[id].includes(field), `${id}: ${field}`);
             assert.equal(elements[id].attributes['aria-haspopup'], 'dialog');
@@ -76,22 +78,22 @@ test('Alle vier Diagramme oeffnen aktuelle Einstellungen innerhalb des Fensters 
     });
 });
 
-test('HF-Zoom und Einzelparameter bleiben getrennt; Audio-Zoom und Achsen sind gekoppelt und bleiben in JSON erhalten', () => {
+test('HF-Zoom gilt in beiden Fenstern; Audiomenues enthalten keinen Zoom und gemeinsame Audioachsen bleiben gespeichert', () => {
     fixture(({ elements, open, snapshot, stored }) => {
-        for (const [id, key] of [['spectrum', 'zoom'], ['waterfall', 'waterfall-zoom']]) {
+        for (const [id, level] of [['spectrum', '3'], ['waterfall', '1']]) {
             open(id);
             const before = snapshot().preferences.controls;
-            elements['plot-zoom'].value = '3'; elements['plot-zoom'].fire('change');
-            assert.deepEqual(stored().preferences.controls, { ...before, [key]: 3 });
+            elements['plot-zoom'].value = level; elements['plot-zoom'].fire('change');
+            assert.deepEqual(stored().preferences.controls, { ...before, zoom: Number(level) });
+            open(id === 'spectrum' ? 'waterfall' : 'spectrum');
+            assert.equal(elements['plot-zoom'].value, level);
         }
         for (const id of ['audio-spectrum', 'audio-waterfall']) {
             open(id);
             const before = snapshot().preferences.controls;
-            const prefix = 'audio';
+            assert.equal(elements['plot-zoom'].parentElement.hidden, true);
             elements['plot-zoom'].value = '1.5'; elements['plot-zoom'].fire('change');
-            const after = stored().preferences.controls;
-            assert.ok(after[prefix + '-frequency-min'] > 50);
-            assert.deepEqual(after, { ...before, [prefix + '-frequency-min']: after[prefix + '-frequency-min'], [prefix + '-frequency-max']: after[prefix + '-frequency-max'] });
+            assert.deepEqual(snapshot().preferences.controls, before);
         }
         for (const [id, fields] of Object.entries(plotMenuFields)) {
             open(id);
@@ -104,15 +106,11 @@ test('HF-Zoom und Einzelparameter bleiben getrennt; Audio-Zoom und Achsen sind g
         }
         const restored = parseBackup(JSON.stringify(stored()), createBackup({}));
         assert.deepEqual(restored.preferences, snapshot().preferences);
-        open('audio-spectrum');
-        elements['plot-zoom'].value = '0'; elements['plot-zoom'].fire('change');
-        assert.equal(stored().preferences.controls['audio-frequency-min'], 50);
-        open('audio-waterfall'); assert.equal(elements['plot-zoom'].value, '0');
         elements['audio-waterfall-frequency'].fire('keydown', { key: 'ArrowRight', target: elements['audio-waterfall-frequency'].children[0] });
         assert.ok(stored().preferences.controls['audio-frequency-min'] > 50);
         assert.equal(elements['audio-spectrum-frequency'].children[0].attributes['aria-valuenow'], elements['audio-waterfall-frequency'].children[0].attributes['aria-valuenow']);
-        open('audio-spectrum'); const sharedZoom = elements['plot-zoom'].value;
-        open('audio-waterfall'); assert.equal(elements['plot-zoom'].value, sharedZoom);
+        open('audio-spectrum'); assert.equal(elements['plot-zoom'].parentElement.hidden, true);
+        open('audio-waterfall'); assert.equal(elements['plot-zoom'].parentElement.hidden, true);
     });
 });
 
@@ -123,7 +121,7 @@ test('Tastatur, Fokus und Schliessen funktionieren ohne Diagrammgesten auszuloes
             const event = area.fire('keydown', { target: canvas, ...values });
             assert.equal(event.prevented, true); assert.equal(menu.hidden, false);
             assert.equal(menu.style.left, '42px'); assert.equal(menu.style.top, '62px');
-            assert.equal(document.activeElement, elements['plot-zoom']);
+            assert.equal(document.activeElement, elements['audio-waterfall-speed']);
             menu.fire('keydown', { key: 'Escape' }); assert.equal(menu.hidden, true);
             assert.equal(document.activeElement, canvas);
         }
@@ -144,12 +142,13 @@ test('Tastatur, Fokus und Schliessen funktionieren ohne Diagrammgesten auszuloes
     });
 });
 
-test('Audiomenue zeigt einen manuell veraenderten Frequenzausschnitt und bewahrt ihn beim Oeffnen', () => {
-    fixture(({ elements, open, setAudioRange }) => {
+test('Audiomenue bewahrt manuell veraenderte Frequenzachsen ohne eine Zoomauswahl einzublenden', () => {
+    fixture(({ elements, open, setAudioRange, snapshot }) => {
         setAudioRange({ min: 123, max: 7654 });
         open('audio-spectrum');
-        assert.equal(elements['plot-zoom'].value, 'custom');
-        open('audio-waterfall'); assert.equal(elements['plot-zoom'].value, 'custom');
-        open('audio-spectrum'); assert.equal(elements['plot-zoom'].value, 'custom');
+        assert.equal(elements['plot-zoom'].parentElement.hidden, true);
+        open('audio-waterfall'); assert.equal(elements['plot-zoom'].parentElement.hidden, true);
+        assert.equal(snapshot().preferences.controls['audio-frequency-min'], 123);
+        assert.equal(snapshot().preferences.controls['audio-frequency-max'], 7654);
     });
 });

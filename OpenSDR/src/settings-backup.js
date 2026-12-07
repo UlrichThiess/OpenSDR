@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { normalizePreferences, preferencesKey, migratePlotControls, migrateAudioFrequencyControls } from './preferences.js';
+import { normalizePreferences, preferencesKey, migratePlotControls, migrateDisplayControls } from './preferences.js';
 import { normalizeLayout, layoutKey } from './layout.js';
 import { normalizeFavorites } from './favorites.js';
 import { countries } from './band-plans.js';
@@ -42,7 +42,7 @@ export function parseBackup(text, current, now = new Date()) {
     const base = createBackup(current, now);
     const mergedPreferences = { ...base.preferences, ...preferences };
     for (const key of ['controls', 'scope', 'details', 'dabChannels']) mergedPreferences[key] = { ...base.preferences[key], ...preferences[key] };
-    const controls = migrateAudioFrequencyControls(preferences.controls ?? {});
+    const controls = migrateDisplayControls(preferences.controls ?? {});
     mergedPreferences.controls = { ...base.preferences.controls, ...controls };
     if (has(controls, 'itu-region') && !has(controls, 'band-country') && countries[mergedPreferences.controls['band-country']] !== controls['itu-region']) mergedPreferences.controls['band-country'] = 'region';
     // Fruehere vollstaendige Exporte liessen offene Fenster und automatische

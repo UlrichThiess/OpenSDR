@@ -59,7 +59,7 @@ const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.reso
         }
     } else demodulator.receiveSamples(block);
 } }));
-const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, waterfallZoom: 2 ** preferences.controls['waterfall-zoom'], contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
+const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
 const spec = new Float32Array(spectrum.size);
 const scanSpectrum = new Float32Array(spectrum.size);
 const levels = new ScopeLevels(spectrum.size);
@@ -119,11 +119,6 @@ function status(label, kind = '') {
     if (kind !== 'connected') audioPlayer.analysis.reset();
     $('status-label').textContent = label;
     $('status-pill').className = `status-pill ${kind}`;
-    document.querySelectorAll('.visual-state').forEach((label) => {
-        label.textContent = kind === 'connected' ? ($('source').value === 'demo' ? t('TESTSIGNAL · SIMULIERT') : t('LIVE-SIGNAL')) : kind === 'busy' ? t('VERBINDET …') : t('WARTET AUF EMPFANG');
-        label.classList.toggle('demo', $('source').value === 'demo');
-        label.parentElement.classList.toggle('connected', kind === 'connected');
-    });
     $('source').disabled = kind === 'connected' || kind === 'busy';
     $('connect-label').textContent = kind === 'connected' ? t('Empfang stoppen') : t('Empfang starten');
     $('connect').classList.toggle('active', kind === 'connected');
@@ -135,8 +130,8 @@ function formatMHz(hz) {
     return (hz / 1e6).toFixed(hz % 1000 ? 6 : 3).replace('.', language === 'en' ? '.' : ',');
 }
 
-const rfZoom = createRfZoom(state, id => {
-    if (id === 'waterfall') clearWaterfall(); else levels.resetPeaks();
+const rfZoom = createRfZoom(state, () => {
+    clearWaterfall(); levels.resetPeaks();
     updateScopeControls(); setAxes(); persistPreferences();
 });
 function plotSpan(id = 'spectrum') { return Number($('sample-rate').value) / rfZoom[id].getFactor(); }
@@ -707,9 +702,6 @@ function renderBands() {
 }
 
 function updateScopeControls() {
-    document.querySelectorAll('[data-zoom]').forEach(label => {
-        label.textContent = `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(rfZoom[label.dataset.zoom].getFactor())}×`;
-    });
     const band = $('waterfall-gradient');
     band.setAttribute('aria-valuenow', String(state.contrast));
     band.setAttribute('aria-valuetext', tr`${state.contrast} Prozent Kontrast`);
@@ -932,7 +924,7 @@ function wireControls() {
 function currentPreferences() {
     const controls = {};
     for (const [id, defaultValue] of Object.entries(controlDefaults)) {
-        if (id === 'zoom' || id === 'waterfall-zoom') { controls[id] = rfZoom[id === 'zoom' ? 'spectrum' : 'waterfall'].getZoom(); continue; }
+        if (id === 'zoom') { controls.zoom = rfZoom.spectrum.getZoom(); continue; }
         if (id === 'contrast') { controls.contrast = state.contrast; continue; }
         const field = $(id);
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
@@ -950,7 +942,7 @@ function persistPreferences() {
 
 function restorePreferences() {
     for (const [id, value] of Object.entries(preferences.controls)) {
-        if (['bandwidth', 'zoom', 'waterfall-zoom', 'contrast'].includes(id)) continue;
+        if (['bandwidth', 'zoom', 'contrast'].includes(id)) continue;
         if (typeof value === 'boolean') $(id).checked = value; else $(id).value = String(value);
     }
     changeMode(preferences.mode, preferences.controls.bandwidth);
@@ -1020,7 +1012,7 @@ restorePreferences();
 dabView.setChannels(foundDabChannels[$('source').value]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);
-const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state);
+const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy);
 initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
 preferencesReady = true;

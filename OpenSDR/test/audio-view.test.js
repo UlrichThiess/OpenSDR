@@ -53,7 +53,8 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         const state = { audioMin: -90, audioMax: 0 };
         const analysis = { size: 16, sampleRate: 48000, generation: 1,
             read: () => ({ active: true, rmsDb: -45, peakDb: -45, clipped: false, spectrum: new Float32Array(8).fill(-45) }) };
-        const view = initAudioView(analysis, 'bar', () => {}, state);
+        let receiving = true;
+        const view = initAudioView(analysis, 'bar', () => {}, state, () => receiving);
         const history = elements['audio-waterfall'].context, trace = elements['audio-spectrum'].context;
         const y = () => trace.strokes.filter(stroke => stroke.color === '#d9f1f7').at(-1).path[0][1];
         view.paint(1000); view.paint(1100);
@@ -68,5 +69,15 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         assert.deepEqual(view.spectrum.bounds(), view.waterfall.bounds());
         axis.fire('keydown', { key: 'Home' }); view.paint(1400); view.paint(1500);
         assert.equal(history.colors.at(-1), waterfallPalette[128]); assert.equal(y(), 50);
+        // Stop beginnt vor Abschluss der asynchronen Audiouebertragung.
+        const frozen = [...history.colors]; receiving = false;
+        analysis.generation++; view.paint(1600);
+        assert.deepEqual(history.colors, frozen);
+        // Weitere Resets und Nachzuegler nach Stop duerfen nichts loeschen oder anfuegen.
+        analysis.generation++; view.paint(1700); view.paint(9000);
+        assert.deepEqual(history.colors, frozen);
+        receiving = true; analysis.generation++; view.paint(10000);
+        assert.equal(history.colors.length, 0);
+        view.paint(10100); assert.equal(history.colors.at(-1), waterfallPalette[128]);
     } finally { Object.assign(globalThis, saved); }
 });

@@ -15,7 +15,7 @@ export const controlDefaults = {
     averaging: '0.3', 'waterfall-speed': 'normal', 'audio-meter-mode': 'bar', zoom: 0, contrast: 100,
     'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50,
     'audio-frequency-min': 50, 'audio-frequency-max': 20000,
-    'waterfall-zoom': 0, 'audio-averaging': '0.3', 'audio-peak-hold': 'off', 'audio-waterfall-speed': 'normal',
+    'audio-averaging': '0.3', 'audio-peak-hold': 'off', 'audio-waterfall-speed': 'normal',
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
     'station-search': '', 'station-band': 'all', 'station-now': true,
     'station-date': '', 'station-time': '',
@@ -27,8 +27,10 @@ const choice = (value, values, fallback) => values.includes(value) ? value : fal
 const bool = (value, fallback) => typeof value === 'boolean' ? value : fallback;
 const bound = value => Number.isFinite(value) ? Math.max(-360, Math.min(120, Math.round(value))) : null;
 
-export function migrateAudioFrequencyControls(input) {
+export function migrateDisplayControls(input) {
     const controls = { ...input };
+    if (!Object.hasOwn(controls, 'zoom') && Object.hasOwn(controls, 'waterfall-zoom')) controls.zoom = controls['waterfall-zoom'];
+    delete controls['waterfall-zoom'];
     for (const edge of ['min', 'max']) {
         const shared = 'audio-frequency-' + edge, previous = 'audio-waterfall-frequency-' + edge;
         if (!Object.hasOwn(controls, shared) && Object.hasOwn(controls, previous)) controls[shared] = controls[previous];
@@ -38,10 +40,10 @@ export function migrateAudioFrequencyControls(input) {
 }
 
 export function migratePlotControls(input) {
-    const controls = migrateAudioFrequencyControls(input);
+    const controls = migrateDisplayControls(input);
     // Alte gemeinsam gespeicherte Werte einmalig auf die getrennten Diagramme uebertragen.
     for (const [target, source] of [
-        ['waterfall-zoom', 'zoom'], ['audio-averaging', 'averaging'], ['audio-peak-hold', 'peak-hold'],
+        ['audio-averaging', 'averaging'], ['audio-peak-hold', 'peak-hold'],
         ['audio-waterfall-speed', 'waterfall-speed']
     ]) if (!Object.hasOwn(controls, target) && Object.hasOwn(controls, source)) controls[target] = controls[source];
     return controls;
@@ -65,7 +67,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls.squelch = Number.isFinite(input.squelch) ? Math.max(0, Math.min(6, Math.round(input.squelch * 10) / 10)) : 0;
     controls['audio-meter-mode'] = choice(input['audio-meter-mode'], ['needle', 'bar'], 'bar');
     for (const [id, values] of [['source', ['usb', 'demo']], ['sample-rate', ['1024000', '2048000', '2400000']], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
-    for (const id of ['zoom', 'waterfall-zoom']) controls[id] = Number.isFinite(input[id]) ? Math.max(0, Math.min(5, Math.round(input[id] * 2) / 2)) : controls[id];
+    controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(5, Math.round(input.zoom * 2) / 2)) : controls.zoom;
     controls['dab-service'] = /^\d{1,5}$/.test(input['dab-service']) && Number(input['dab-service']) <= 65535 ? String(input['dab-service']) : '';
     if (mode === 'DAB') { controls['sample-rate'] = '2048000'; controls['direct-sampling'] = 'off'; }
     controls.bandwidth = choice(input.bandwidth, bandwidthOptions[mode], null);

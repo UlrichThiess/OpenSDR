@@ -5,7 +5,7 @@ import { createBackup, parseBackup, storeBackup } from '../src/settings-backup.j
 import { createRfZoom } from '../src/plot-zoom.js';
 
 const independent = {
-    zoom: 1, 'waterfall-zoom': 3, averaging: '2.5', 'audio-averaging': '1.2',
+    zoom: 1, averaging: '2.5', 'audio-averaging': '1.2',
     'peak-hold': '10', 'audio-peak-hold': 'Infinity', 'waterfall-speed': 'fast', 'audio-waterfall-speed': 'slow',
     'audio-frequency-min': 100, 'audio-frequency-max': 10000
 };
@@ -24,7 +24,8 @@ test('Alte gemeinsame Werte werden beim Start und vollstaendigen Import auf alle
     const saved = createBackup({ preferences: { controls: independent } });
     saved.preferences.controls = legacy;
     for (const preferences of [normalizePreferences({ controls: legacy }), parseBackup(JSON.stringify(saved), createBackup({ preferences: { controls: independent } })).preferences]) {
-        assert.equal(preferences.controls['waterfall-zoom'], 2);
+        assert.equal(preferences.controls.zoom, 2);
+        assert.equal(Object.hasOwn(preferences.controls, 'waterfall-zoom'), false);
         assert.equal(preferences.controls['audio-averaging'], '1.2');
         assert.equal(preferences.controls['audio-peak-hold'], '30');
         assert.equal(preferences.controls['audio-waterfall-speed'], 'fast');
@@ -40,24 +41,35 @@ test('Teilimport betrifft nur die angegebene Fenster-Einstellung; Defaults und u
         assert.deepEqual(loaded.preferences.controls, { ...current.preferences.controls, ...patch });
     }
     const controls = normalizePreferences({ controls: { 'waterfall-zoom': 999, 'audio-averaging': 'invalid', 'audio-peak-hold': '-1', 'audio-waterfall-speed': 'warp' } }).controls;
-    assert.equal(controls.zoom, 0); assert.equal(controls['waterfall-zoom'], 5);
+    assert.equal(controls.zoom, 5); assert.equal(Object.hasOwn(controls, 'waterfall-zoom'), false);
     assert.equal(controls['audio-averaging'], '0.3'); assert.equal(controls['audio-peak-hold'], 'off');
     assert.equal(controls['audio-waterfall-speed'], 'normal');
     assert.equal(normalizePreferences({}).controls['waterfall-speed'], 'normal');
 });
 
-test('HF-Zoom meldet nur das betroffene Fenster; Spannweiten und unveraenderte Zoomwerte bleiben unabhaengig', () => {
-    const state = { zoom: 1, waterfallZoom: 1 }, changes = [];
-    const plots = createRfZoom(state, id => changes.push(id));
+test('HF-Zoom koppelt beide Spannweiten und benachrichtigt nur bei einer Aenderung', () => {
+    const state = { zoom: 1 }; let changes = 0;
+    const plots = createRfZoom(state, () => changes++);
     plots.spectrum.setZoom(3);
-    assert.deepEqual(state, { zoom: 8, waterfallZoom: 1 });
+    assert.deepEqual(state, { zoom: 8 });
     assert.equal(2048000 / plots.spectrum.getFactor(), 256000);
-    assert.equal(2048000 / plots.waterfall.getFactor(), 2048000);
-    plots.waterfall.setZoom(2); plots.waterfall.setZoom(2);
-    assert.deepEqual(state, { zoom: 8, waterfallZoom: 4 });
-    assert.deepEqual(changes, ['spectrum', 'waterfall']);
+    assert.equal(2048000 / plots.waterfall.getFactor(), 256000);
+    plots.waterfall.setZoom(2); plots.spectrum.setZoom(2);
+    assert.deepEqual(state, { zoom: 4 });
+    assert.equal(plots.spectrum.getZoom(), plots.waterfall.getZoom());
+    assert.equal(changes, 2);
 });
 
+test('Getrennte alte HF-Zoomwerte werden zusammengefuehrt; Teilimporte akzeptieren auch den alten Wasserfallzoom', () => {
+    const old = { ...independent, 'waterfall-zoom': 4 };
+    const normalized = normalizePreferences({ controls: old }).controls;
+    assert.equal(normalized.zoom, 1); assert.equal(Object.hasOwn(normalized, 'waterfall-zoom'), false);
+    const current = createBackup({ preferences: { controls: independent } });
+    const loaded = parseBackup(JSON.stringify({ preferences: { controls: { 'waterfall-zoom': 3 } } }), current);
+    assert.deepEqual(loaded.preferences.controls, { ...current.preferences.controls, zoom: 3 });
+    const both = parseBackup(JSON.stringify({ preferences: { controls: { zoom: 2, 'waterfall-zoom': 3 } } }), current);
+    assert.equal(both.preferences.controls.zoom, 2);
+});
 
 test('Getrennte alte Audiobereiche werden zu einem gemeinsamen Bereich; Teilimporte akzeptieren auch den alten Wasserfallschluessel', () => {
     const old = { ...independent, 'audio-waterfall-frequency-min': 700, 'audio-waterfall-frequency-max': 9000 };

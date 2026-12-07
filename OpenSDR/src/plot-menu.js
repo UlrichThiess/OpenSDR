@@ -14,6 +14,7 @@ export function initPlotMenu(plots) {
     const choices = Array.from({ length: 11 }, (_, i) => i / 2);
     let active = null, origin = null;
     const refresh = () => {
+        if (zoom.parentElement.hidden) return;
         const level = active.getZoom();
         const selected = choices.find(value => Math.abs(value - level) < .02);
         zoom.replaceChildren(...choices.map(value => new Option(`${format.format(2 ** value)}×`, String(value))));
@@ -30,6 +31,7 @@ export function initPlotMenu(plots) {
         active = plots[id];
         origin = event.target.tabIndex >= 0 ? event.target : canvas;
         title.textContent = names[id];
+        zoom.parentElement.hidden = id.startsWith('audio-');
         for (const field of Object.values(plotMenuFields).flat()) document.getElementById(field).parentElement.hidden = !plotMenuFields[id].includes(field);
         refresh();
         menu.hidden = false;
@@ -38,7 +40,7 @@ export function initPlotMenu(plots) {
         const y = keyboard || (!event.clientX && !event.clientY) ? rect.top + 12 : event.clientY;
         menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8))}px`;
         menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8))}px`;
-        zoom.focus({ preventScroll: true });
+        (zoom.parentElement.hidden ? document.getElementById(plotMenuFields[id][0]) : zoom).focus({ preventScroll: true });
     };
     for (const id of Object.keys(plotMenuFields)) {
         const canvas = document.getElementById(id);
@@ -53,7 +55,7 @@ export function initPlotMenu(plots) {
         });
     }
     zoom.addEventListener('change', () => {
-        if (zoom.value === 'custom') return;
+        if (zoom.parentElement.hidden || zoom.value === 'custom') return;
         active.setZoom(Number(zoom.value)); refresh();
     });
     menu.addEventListener('keydown', event => {
