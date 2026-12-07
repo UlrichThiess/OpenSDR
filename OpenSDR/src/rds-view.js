@@ -1,7 +1,7 @@
 import { locale, tr } from './i18n.js';
 import { formatTmc } from './tmc-format.js';
 import { TmcUpdates } from './tmc-updates.js';
-import { removeCancelledTmc } from './tmc-history.js';
+import { removeCancelledTmc, compareTmcRoads } from './tmc-history.js';
 import { matchesTrafficFilter } from './traffic-filter.js';
 import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
@@ -19,6 +19,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     let tmcUpdates = newTmcUpdates();
     let filter = { country: '', region: 'all' };
     const rendered = new Map(), itemTimes = new WeakMap();
+    const musicRadioTexts = new Set();
     function storageResult(saved) {
         if (!saved && !storageReported) { storageReported = true; onStorageError(); }
     }
@@ -39,11 +40,13 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             if (field === 'tmc') renderedTmcRevision = tmcRevision;
             const list = lists[field];
             const rows = field === 'tmc' ? visible.tmc.filter(entry => matchesTrafficFilter(entry, filter)) : visible[field];
+            const newest = field === 'tmc' ? rows.reduce((latest, entry) => !latest || entry.time > latest.time ? entry : latest, null) : null;
+            if (field === 'tmc') rows.sort(compareTmcRoads);
             if (['music', 'weather', 'traffic'].includes(field)) {
                 const section = list.closest?.('details');
                 if (section) section.hidden = !rows.length;
             }
-            const values = rows.map(entry => ({ text: field === 'music' ? musicText(entry) : entry.text, time: entry.time,
+            const values = rows.map(entry => ({ text: field === 'music' ? musicText(entry) : entry.text, time: entry.time, newest: entry === newest,
                 source: entry.source || (['weather', 'traffic'].includes(field) ? 'RT+' : '') }));
             const key = JSON.stringify(values);
             if (key === rendered.get(field)) continue;
@@ -58,6 +61,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 const item = available.get(entry.time)?.shift() || list.ownerDocument.createElement('li');
                 itemTimes.set(item, entry.time);
                 item.textContent = entry.text;
+                item.className = entry.newest ? 'latest-message' : '';
                 item.title = entry.time === undefined ? '' : [timestamp(entry.time), entry.source && entry.source !== 'TMC' ? tr`Quelle: ${entry.source}` : ''].filter(Boolean).join('\n');
                 return item;
             });
@@ -66,6 +70,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     }
     function resetReceived() {
         records = emptyRdsRecords(); name = ''; song = null;
+        musicRadioTexts.clear();
         tmcUpdates = newTmcUpdates(); tmcRevision++;
     }
     function beginFrequency(hz = null, source = 'usb') {
@@ -101,8 +106,10 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 records = mergeRdsRecords(store.get(data.stationName)?.records, records, limit);
                 name = data.stationName; preview = null; musicChanged = true;
             }
-            if (data.textComplete) addRadioText(records, 'current', data.text, now(), limit);
             const plus = data.rtPlus;
+            for (const text of plus?.musicTexts || []) musicRadioTexts.add(text);
+            records.current = records.current.filter(entry => !musicRadioTexts.has(entry.text));
+            if (data.textComplete && !musicRadioTexts.has(data.text?.trim())) addRadioText(records, 'current', data.text, now(), limit);
             if (plus?.running && (plus.title || plus.artist)) {
                 if (song?.id !== plus.itemId) song = { id: plus.itemId, token: ++token, title: '', artist: '', time: now() };
                 if (plus.title) song.title = plus.title;

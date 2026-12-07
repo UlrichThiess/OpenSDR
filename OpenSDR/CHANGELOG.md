@@ -1,6 +1,11 @@
 # Änderungen
 
-## Unveröffentlicht
+## 2.2.1 — 7. Dezember 2026
+
+- **Regionen** steht vor der TMC-Auswahl. Meldungen sind nach A-, B- und K-Straßen und jeweils numerisch sortiert, danach folgen weitere Straßen. Die neueste sichtbare Meldung wird grün hervorgehoben. Änderungen ersetzen den vorherigen Stand desselben Vorfalls.
+- RT+-Titel-/Interpret-Meldungen werden aus dem allgemeinen Radiotext entfernt, auch bei verspäteter Kennung. Erneut gesendete Radiotexte, Wetter-, Verkehrs- und Musikmeldungen ersetzen ihren älteren Eintrag; gespeicherte doppelte Musiktitel werden zusammengefasst.
+- Eigener **Stumm**-Button neben **Einstellungen**, mit hervorgehobenem Zustand. Die Lautstärke bleibt erhalten, Empfang und Audioanalyse laufen weiter. Zustand bleibt bei Neustart, Betriebsartwechsel und Einstellungssicherungen erhalten.
+- Projektwebseite und Beschreibungen in DE/EN/FR/IT überarbeitet, TMC als eigene Funktion vorgestellt und Download-/Versionslinks auf 2.2.1 aktualisiert.
 
 - TMC hat nur noch eine Regionsauswahl passend zum automatisch erkannten Empfangsland. Ausländische Meldungen und Meldungen ohne Land-/Regionszuordnung bleiben immer sichtbar. Landauswahl und Checkbox entfallen; Regionspräferenzen bleiben je Land gespeichert.
 - TMC-Verlauf und Wiederholungserkennung gelten nur für den laufenden Empfang, ohne Zehnerbegrenzung. Sender-/Frequenzwechsel leert die Liste. TMC-Daten werden weder lokal noch in Einstellungssicherungen gespeichert. Aufhebungen entfernen die zugehörigen Meldungen ohne eigenen Eintrag.
@@ -21,7 +26,7 @@
 - **RDS/TMC:** Unverschlüsseltes ALERT-C mit ODA-Erkennung, Einzel-/Mehrgruppen, Dienst-/Länderkennung, Zusatzereignissen und Mengenangaben. Deutsche BASt-LCL 22.0 und ECL 4.01 lokal eingebunden (CC BY 4.0). Keine TMC-Serverabfragen. Verschlüsselte Dienste werden nicht dekodiert; unbekannte Ortscodes bleiben sichtbar.
 - Oberfläche DE/EN/FR/IT; externe Ereignistexte DE/EN (FR/IT mit englischen Ereignistexten). Tests mit eigenen Gruppen, unabhängigen redsea-Vektoren und JSON-Rundlauf. Noch kein Live-Test am Empfänger. [Umfang und Grenzen](TMC.md).
 
-Kein neues Release; Versionsnummer bleibt 2.1.2.
+Der Stand ist als Release **v2.2.1** freigegeben. DAB/DAB+ bleibt experimentell; RT+ und TMC benötigen passende Aussendungen. Umfangreiche Live-Tests mit verschiedenen Empfängern stehen weiterhin aus.
 
 ## 2.1.2 — 7. Dezember 2026
 

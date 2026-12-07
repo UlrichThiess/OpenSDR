@@ -248,7 +248,7 @@ test('RDS-Bitpfad gibt nur CRC-gueltige TMC-Gruppen weiter und reset verwirft de
     d.reset(); assert.equal(d.tmc.read().detected, false);
 });
 
-function viewFixture(storage) {
+function viewFixture(storage, tmcData = table) {
     const values = new Map();
     storage ||= { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
     const sections = Object.fromEntries(['music', 'weather', 'traffic'].map(field => [field, { hidden: true, open: false }]));
@@ -258,7 +258,7 @@ function viewFixture(storage) {
     }]));
     let time = 1000;
     const ecc = {};
-    const view = initRdsView(lists, { storage: { ...storage }, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData: table, eccElement: ecc });
+    const view = initRdsView(lists, { storage: { ...storage }, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData, eccElement: ecc });
     view.beginFrequency(97000000);
     const receive = (message = baseMessage, extra = {}) => view.update({ stationName: 'TESTFM', pi: 'D301', textComplete: true, text: 'Radiotext',
         rtPlus: { traffic: 'RT+ Verkehr', weather: 'Sonne' }, tmc: { ...baseService, messages: message ? [message] : [] }, ...extra });
@@ -356,7 +356,7 @@ test('TMC-Hinweise zeigen nur die Zeit, RT+ behaelt die Quelle; Wiederholungen b
 
 test('TMC ist unbegrenzt, behaelt lange Texte und wird bei Wechsel sowie Neustart geleert', () => {
     const f = viewFixture();
-    for (let i = 0; i < 12; i++) f.receive({ ...baseMessage, event: 201 + i });
+    for (let i = 0; i < 12; i++) f.receive({ ...baseMessage, location: 50000 + i });
     const long = { ...baseMessage, fields: [{ label: 6, value: 61 }, { label: 3, value: 16 }, { label: 7, value: 48 }] };
     f.receive(long);
     assert.equal(f.lists.tmc.children.length, 13); assert.ok(f.lists.tmc.children[0].textContent.length > 64);
@@ -369,6 +369,22 @@ test('TMC ist unbegrenzt, behaelt lange Texte und wird bei Wechsel sowie Neustar
     f.view.setUpdatingEnabled(false);
     const before = f.lists.tmc.children.map(row => ({ ...row })); f.receive({ ...baseMessage, event: 902 });
     assert.deepEqual(f.lists.tmc.children, before);
+});
+
+test('TMC sortiert Strassen nach A, B, K und Nummer; nur die neueste sichtbare Meldung ist gruen', () => {
+    const roads = ['K100', 'A81', 'B27', 'A5', 'K2', 'B3', 'L10', 'E2', 'A8'];
+    const locations = Object.fromEntries(roads.map((road, i) => [50000 + i, [`Ort ${i}`, road, 0, 0, [i === 8 ? 2 : 1]]]));
+    const f = viewFixture(undefined, { ...table, locations });
+    roads.forEach((road, i) => f.receive({ ...baseMessage, location: 50000 + i }));
+    const rows = () => f.lists.tmc.children;
+    assert.deepEqual(rows().map(row => row.textContent.split(' · ')[0]), ['A5', 'A8', 'A81', 'B3', 'B27', 'K2', 'K100', 'E2', 'L10']);
+    assert.deepEqual(rows().filter(row => row.className === 'latest-message').map(row => row.textContent.split(' · ')[0]), ['A8']);
+    f.view.setTrafficFilter({ country: 'DE', region: '1:1' });
+    assert.deepEqual(rows().filter(row => row.className === 'latest-message').map(row => row.textContent.split(' · ')[0]), ['E2']);
+    f.view.setTrafficFilter({ country: 'DE', region: 'all' });
+    f.receive({ ...baseMessage, location: 50008, event: 128 });
+    assert.equal(rows().length, 8);
+    assert.deepEqual(rows().filter(row => row.className === 'latest-message').map(row => row.textContent.split(' · ')[0]), ['E2']);
 });
 
 test('TMC vor Sendername bleibt erhalten; ein anderer PI erbt nichts, alte Sicherungen bleiben kompatibel', () => {
@@ -524,9 +540,9 @@ test('Grosse TMC-Sendezyklen bleiben vollstaendig und erzeugen keine Wiederholun
     for (const m of messages) f.receive(m, { rtPlus: null });
     assert.deepEqual(f.lists.tmc.children, before); assert.equal(f.storage.getItem(rdsHistoryKey), stored);
     const changed = { ...messages[0], fields: [{ label: 2, value: 2 }] };
-    f.receive(changed, { rtPlus: null }); assert.match(f.lists.tmc.children[0].textContent, /2 km/);
-    f.receive(messages[0], { rtPlus: null }); assert.doesNotMatch(f.lists.tmc.children[0].textContent, /2 km/);
-    assert.equal(f.lists.tmc.children.length, 1102);
+    f.receive(changed, { rtPlus: null }); assert.match(f.lists.tmc.children.find(row => row.className === 'latest-message').textContent, /2 km/);
+    f.receive(messages[0], { rtPlus: null }); assert.doesNotMatch(f.lists.tmc.children.find(row => row.className === 'latest-message').textContent, /2 km/);
+    assert.equal(f.lists.tmc.children.length, 1100);
     f.receive(null, { stationName: 'OTHER', pi: 'D302', rtPlus: null });
     assert.equal(f.lists.tmc.children[0].textContent, '—');
     f.receive(messages[0], { stationName: 'OTHER', pi: 'D302', rtPlus: null });
@@ -542,7 +558,7 @@ test('Spaete ECC ist kein neuer Meldungsinhalt; A-B-A-Aenderungen bleiben sichtb
     f.receive({ ...baseMessage, extent: 1 }, { rtPlus: null });
     assert.match(f.lists.tmc.children[0].textContent, /Freiburg-Süd – Moos/);
     f.receive(baseMessage, { rtPlus: null });
-    assert.equal(f.lists.tmc.children.length, 3);
+    assert.equal(f.lists.tmc.children.length, 1);
     assert.equal(f.lists.tmc.children[0].textContent, before[0].textContent);
 });
 
@@ -578,7 +594,7 @@ test('Aufhebung entfernt alle Versionen nur des betroffenen TMC-Vorfalls und ble
         [{ ...baseMessage, interRoad: 64777 }, baseService]
     ];
     for (const [message, service] of others) f.receive(message, { tmc: { ...service, messages: [message] } });
-    const expected = f.lists.tmc.children.slice(0, others.length).map(row => ({ ...row }));
+    const expected = f.lists.tmc.children.filter(row => !row.textContent.startsWith('A5 · Freiburg-Süd – Moos:')).map(row => ({ ...row }));
     f.receive({ ...baseMessage, event: 128, extent: 3 });
     assert.deepEqual(f.lists.tmc.children, expected);
     assert.equal(f.lists.traffic.children[0].textContent, 'RT+ Verkehr');

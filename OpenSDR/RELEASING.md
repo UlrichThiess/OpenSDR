@@ -10,7 +10,7 @@
 | 2.1.0 | Erstes nummeriertes Release mit DAB/DAB+ |
 | 2.1.1 | Freigegebener Stand mit RT+, Senderverläufen und Anzeigeverbesserungen |
 | 2.1.2 | Diagrammmenüs, gemeinsame Achsen, erhaltene Audiohistorie, vollständige Einstellungssicherungen und gemeinsame Installation |
-| 2.2.0 | Mögliche weitere Entwicklung innerhalb der DAB-Generation |
+| 2.2.1 | Eigenes TMC-Fenster, regionale Verkehrsmeldungen, bereinigte RDS-Verläufe und Stumm-Button |
 | 3.0.0 | Nächste zusätzlich implementierte Betriebsart, nur nach Freigabe |
 
 Dies ist die Projektkonvention für Betriebsarten und Entwicklungsstände, keine Zusage über API-Kompatibilität. `main` kann unveröffentlichte Änderungen enthalten. Ein reproduzierbarer öffentlicher Stand wird durch den Release-Tag bezeichnet.

@@ -185,6 +185,25 @@ test('Wiederholungen behalten die Zeit, schreiben nicht erneut und bewegen das G
     assert.equal(f.lists.weather.children[1].title, time);
 });
 
+test('Erneut gesendete Radiotexte, Wetter, Verkehr und Musiktitel ersetzen den alten Eintrag', () => {
+    const f = fixture(); f.view.beginFrequency(97000000);
+    for (const [id, value] of [[1, 'A'], [2, 'B'], [3, 'A']]) {
+        f.receive('RADIO A', '1234', value, { itemId: id, running: true, title: value, artist: 'Band', weather: value, traffic: value });
+    }
+    for (const field of ['current', 'weather', 'traffic']) assert.deepEqual(f.entries(field), ['A', 'B']);
+    assert.deepEqual(f.entries('music'), ['A / Band', 'B / Band']);
+    const saved = new RdsHistoryStore(f.storage).get('RADIO A').records.music;
+    assert.equal(saved.length, 2);
+    assert.ok(saved[0].time > saved[1].time);
+});
+
+test('Alte doppelte Musiktitel werden beim Laden zusammengefasst', () => {
+    const entry = { title: 'Song', artist: 'Band', time: 2000 };
+    const f = fixture(memoryStorage(JSON.stringify({ version: 1, stations: [{ name: 'RADIO A', records: { music: [entry, { ...entry, time: 1000 }] } }] })));
+    f.receive('RADIO A');
+    assert.deepEqual(f.entries('music'), ['Song / Band']);
+});
+
 test('Unvollstaendige Musikdaten nach Rueckkehr mischen keinen alten Interpreten in einen neuen Eintrag', () => {
     const f = fixture(); f.view.beginFrequency(97000000);
     f.receive('RADIO A', '1234', 'Text', { itemId: 1, running: true, title: 'Song', artist: 'Alte Band' });

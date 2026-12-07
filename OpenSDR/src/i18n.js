@@ -11,6 +11,7 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Regionen": "Regions",
     "Stumm": "Mute",
     "Ton ausschalten": "Mute audio",
     "Ton einschalten": "Unmute audio",
@@ -162,7 +163,7 @@ export const english = {
     ' · Teil {0}': ' · Segment {0}', 'Landesabhängige Teilbereiche': 'Country-specific subranges', 'Kanalmitten 1–40 · auch AM/SSB': 'Channel centres 1–40 · also AM/SSB',
     '1,25 m · Daten': '1.25 m · Data', '1,25 m': '1.25 m', '60 m · USB-Kanal': '60 m · USB channel', '1,2 cm': '1.2 cm', '2,5 mm': '2.5 mm', '1,2 mm': '1.2 mm',
     '8 m · BOS': '8 m · Emergency services', '4 m · BOS': '4 m · Emergency services', '70 cm · BOS': '70 cm · Emergency services',
-    'OpenSDR – ein lokaler RTL-SDR-Empfänger im Browser mit Spektrum und Wasserfall.': 'OpenSDR – a local RTL-SDR receiver in your browser with spectrum and waterfall.',
+    'OpenSDR – RTL-SDR-Radio im Browser mit DAB/DAB+, RDS/RT+, TMC, Spektrum und Wasserfall.': 'OpenSDR – RTL-SDR radio in your browser with DAB/DAB+, RDS/RT+, TMC, spectrum and waterfall.',
     'OpenSDR · RTL-Empfänger': 'OpenSDR · RTL receiver', 'OpenSDR – Radioempfänger': 'OpenSDR – Radio receiver', 'OpenSDR Startseite': 'OpenSDR home',
     'RTL-SDR · lokal im Browser': 'RTL-SDR · locally in your browser', 'Signalquelle': 'Signal source', 'USB-Stick': 'USB receiver', 'Testsignal (ohne Stick)': 'Test signal (no receiver)',
     'Uhrzeiten': 'Clocks', '00:00:00 Lokal': '00:00:00 Local', 'Lokal': 'Local', 'Nicht verbunden': 'Disconnected', 'Empfang starten': 'Start reception', 'Empfang stoppen': 'Stop reception',

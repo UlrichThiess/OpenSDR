@@ -1,5 +1,6 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Regionen", "Régions", "Regioni"],
     ["Stumm", "Muet", "Muto"],
     ["Ton ausschalten", "Couper le son", "Disattiva audio"],
     ["Ton einschalten", "Rétablir le son", "Attiva audio"],
@@ -153,7 +154,7 @@ const rows = [
     ["1,25 m · Daten", "1,25 m · Données", "1,25 m · Dati"], ["1,25 m", "1,25 m", "1,25 m"],
     ["60 m · USB-Kanal", "60 m · Canal USB", "60 m · Canale USB"], ["1,2 cm", "1,2 cm", "1,2 cm"], ["2,5 mm", "2,5 mm", "2,5 mm"], ["1,2 mm", "1,2 mm", "1,2 mm"],
     ["8 m · BOS", "8 m · Secours", "8 m · Emergenza"], ["4 m · BOS", "4 m · Secours", "4 m · Emergenza"], ["70 cm · BOS", "70 cm · Secours", "70 cm · Emergenza"],
-    ["OpenSDR – ein lokaler RTL-SDR-Empfänger im Browser mit Spektrum und Wasserfall.", "OpenSDR – un récepteur RTL-SDR local dans le navigateur, avec spectre et cascade.", "OpenSDR – un ricevitore RTL-SDR locale nel browser con spettro e waterfall."],
+    ["OpenSDR – RTL-SDR-Radio im Browser mit DAB/DAB+, RDS/RT+, TMC, Spektrum und Wasserfall.", "OpenSDR – radio RTL-SDR dans le navigateur avec DAB/DAB+, RDS/RT+, TMC, spectre et cascade.", "OpenSDR – radio RTL-SDR nel browser con DAB/DAB+, RDS/RT+, TMC, spettro e cascata."],
     ["OpenSDR · RTL-Empfänger", "OpenSDR · Récepteur RTL", "OpenSDR · Ricevitore RTL"],
     ["OpenSDR – Radioempfänger", "OpenSDR – Récepteur radio", "OpenSDR – Ricevitore radio"],
     ["OpenSDR Startseite", "Accueil OpenSDR", "Pagina iniziale OpenSDR"],

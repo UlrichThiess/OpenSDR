@@ -75,8 +75,8 @@ node --test ../.github/tests/deployment.test.mjs
 
 Der Build aktualisiert ausschließlich die Anwendung in `OpenSDR/` und erzeugt dort zusätzlich `dist/`. Die Projektwebseite im Hauptverzeichnis bleibt erhalten. GitHub prüft Tests, Build und die bereitgestellten Dateien bei jedem Push.
 
-Das aktuelle feste Release ist [2.1.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.2). Es enthält die hier beschriebene gemeinsame Installation von Webseite und Anwendung. Das Quellcode-ZIP ist bereits startfertig; ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Ein Pull kann unveröffentlichte Korrekturen enthalten; die Versionsnummer bleibt bis zum nächsten ausdrücklich beauftragten Release unverändert. [Release-Verfahren](OpenSDR/RELEASING.md).
+Das aktuelle feste Release ist [2.2.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.1). Es enthält die hier beschriebene gemeinsame Installation von Webseite und Anwendung. Das Quellcode-ZIP ist bereits startfertig; ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Ein Pull kann unveröffentlichte Korrekturen enthalten; die Versionsnummer bleibt bis zum nächsten ausdrücklich beauftragten Release unverändert. [Release-Verfahren](OpenSDR/RELEASING.md).
 
 [Lizenzen](LICENSE) · [Drittanbieter und Quellen](OpenSDR/THIRD_PARTY_NOTICES.md)
 
-TMC ist im Entwicklungsstand auf `main` enthalten; das feste Release 2.1.2 bleibt unverändert. **RDS/TMC → Verkehrsmeldungen** zeigt RT+ und TMC gemeinsam mit lokalen Ortstabellen für Deutschland und Finnland sowie Filter nach Land und Region. [Bedienung, Datenquellen und Grenzen](OpenSDR/TMC.md).
+Release **2.2.1** enthält ein eigenes **TMC**-Fenster für unverschlüsselte Verkehrsmeldungen, lokale Ortstabellen für Deutschland und Finnland und eine automatische Regionsauswahl. Meldungen sind nach Straße und Nummer sortiert; die neueste ist grün. RT+-Inhalte bleiben im RDS-Fenster, Musiktitel getrennt vom allgemeinen Radiotext. Wiederholte Einträge werden zusammengefasst. Ein eigener Stumm-Button erhält die gewählte Lautstärke. [Bedienung, Datenquellen und Grenzen](OpenSDR/TMC.md).

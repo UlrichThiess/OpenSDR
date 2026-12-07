@@ -22,6 +22,7 @@ function normalizeMusic(value) {
         if (!entry || !validTime(entry.time)) continue;
         const item = { title: text(entry.title), artist: text(entry.artist), time: entry.time };
         if (!item.title && !item.artist) continue;
+        if (music.some(previous => previous.title === item.title && previous.artist === item.artist)) continue;
         music.push(item);
         if (music.length === 10) break;
     }
@@ -55,6 +56,9 @@ export function addRadioText(records, field, value, time, limit = 10, extra = {}
         const latest = records[field].find(entry => entry.source !== 'TMC');
         if (latest?.text === content) return false;
     }
+    records[field] = records[field].filter(entry => meta.source === 'TMC'
+        ? !(entry.source === 'TMC' && (meta.updateKey ? entry.updateKey === meta.updateKey : entry.id === meta.id))
+        : entry.text !== content);
     records[field].unshift({ ...(field === 'tmc' ? extra : {}), text: content, time, ...meta });
     records[field].splice(limit);
     return true;
@@ -73,6 +77,9 @@ export function addMusic(records, song, limit = 10) {
         if (latest.title === song.title && latest.artist === song.artist) return false;
         latest.title = song.title; latest.artist = song.artist;
     } else entries.unshift({ ...song });
+    for (let i = entries.length - 1; i > 0; i--) {
+        if (entries[i].title === entries[0].title && entries[i].artist === entries[0].artist) entries.splice(i, 1);
+    }
     entries.splice(limit);
     return true;
 }

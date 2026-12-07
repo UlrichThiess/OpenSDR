@@ -231,6 +231,24 @@ test('Musikverlauf ergaenzt dasselbe Stueck, trennt neue Titel/Interpreten und l
     for (const list of Object.values(lists)) assert.equal(list.children[0].title, '');
 });
 
+test('Spaete RT+-Musikkennung entfernt genau den zugehoerigen Radiotext auch nach Textwechsel', () => {
+    const decoder = new RdsPlus(); announce(decoder);
+    const { lists, update } = viewFixture();
+    const song = 'Song / Artist';
+    update(song); update('Nachrichten');
+    decoder.receive(...tags([1, 0, 4], [4, 7, 6])); textInto(decoder, song);
+    assert.deepEqual(decoder.read().musicTexts, [song]);
+    update('Nachrichten', decoder.read());
+    assert.deepEqual(lists.current.children.map(item => item.textContent), ['Nachrichten']);
+    assert.equal(lists.music.children[0].textContent, song);
+    update(song);
+    assert.deepEqual(lists.current.children.map(item => item.textContent), ['Nachrichten']);
+    update('Neue Nachricht', decoder.read());
+    assert.equal(lists.current.children[0].textContent, 'Neue Nachricht');
+    update(song, null, { pi: '5678' });
+    assert.equal(lists.current.children[0].textContent, song, 'Senderwechsel loescht die alte Zuordnung');
+});
+
 test('RT+-Bereiche starten zugeklappt; geoeffnete Bereiche ueberstehen Sicherung und Teilimport', () => {
     const defaults = normalizePreferences(null);
     for (const key of ['rdsMusic', 'rdsWeather', 'rdsTraffic']) assert.equal(defaults.details[key], false);

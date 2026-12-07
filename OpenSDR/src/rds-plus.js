@@ -54,6 +54,7 @@ export class RdsPlus {
 
     read() {
         const result = { itemId: this.itemId, running: this.running };
+        const musicTexts = new Set();
         let complete = false;
         for (const context of this.contexts.values()) {
             if (!context.confirmed || !context.text.read().textComplete) continue;
@@ -63,8 +64,10 @@ export class RdsPlus {
                 if (!field || (tag.type < 12 && !this.running)) continue;
                 const text = context.text.slice(tag.start, tag.length);
                 if (text) result[field] = text;
+                if (text && ['title', 'artist'].includes(field)) musicTexts.add(context.text.read().text);
             }
         }
+        if (musicTexts.size) result.musicTexts = [...musicTexts];
         return complete ? result : null;
     }
 }
