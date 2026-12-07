@@ -16,7 +16,6 @@ export const controlDefaults = {
     'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50,
     'audio-frequency-min': 50, 'audio-frequency-max': 20000,
     'waterfall-zoom': 0, 'audio-averaging': '0.3', 'audio-peak-hold': 'off', 'audio-waterfall-speed': 'normal',
-    'audio-waterfall-frequency-min': 50, 'audio-waterfall-frequency-max': 20000,
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
     'station-search': '', 'station-band': 'all', 'station-now': true,
     'station-date': '', 'station-time': '',
@@ -28,13 +27,22 @@ const choice = (value, values, fallback) => values.includes(value) ? value : fal
 const bool = (value, fallback) => typeof value === 'boolean' ? value : fallback;
 const bound = value => Number.isFinite(value) ? Math.max(-360, Math.min(120, Math.round(value))) : null;
 
-export function migratePlotControls(input) {
+export function migrateAudioFrequencyControls(input) {
     const controls = { ...input };
+    for (const edge of ['min', 'max']) {
+        const shared = 'audio-frequency-' + edge, previous = 'audio-waterfall-frequency-' + edge;
+        if (!Object.hasOwn(controls, shared) && Object.hasOwn(controls, previous)) controls[shared] = controls[previous];
+        delete controls[previous];
+    }
+    return controls;
+}
+
+export function migratePlotControls(input) {
+    const controls = migrateAudioFrequencyControls(input);
     // Alte gemeinsam gespeicherte Werte einmalig auf die getrennten Diagramme uebertragen.
     for (const [target, source] of [
         ['waterfall-zoom', 'zoom'], ['audio-averaging', 'averaging'], ['audio-peak-hold', 'peak-hold'],
-        ['audio-waterfall-speed', 'waterfall-speed'], ['audio-waterfall-frequency-min', 'audio-frequency-min'],
-        ['audio-waterfall-frequency-max', 'audio-frequency-max']
+        ['audio-waterfall-speed', 'waterfall-speed']
     ]) if (!Object.hasOwn(controls, target) && Object.hasOwn(controls, source)) controls[target] = controls[source];
     return controls;
 }
@@ -51,8 +59,6 @@ export function normalizePreferences(value, now = new Date()) {
     controls['audio-split'] = range(input['audio-split'], 10, 90, 50);
     controls['audio-frequency-min'] = range(input['audio-frequency-min'], 20, 19950, 50);
     controls['audio-frequency-max'] = range(input['audio-frequency-max'], 70, 20000, 20000);
-    controls['audio-waterfall-frequency-min'] = range(input['audio-waterfall-frequency-min'], 20, 19950, 50);
-    controls['audio-waterfall-frequency-max'] = range(input['audio-waterfall-frequency-max'], 70, 20000, 20000);
     controls['audio-averaging'] = choice(input['audio-averaging'], ['0.3', '1.2', '2.5'], '0.3');
     controls['audio-waterfall-speed'] = choice(input['audio-waterfall-speed'], ['fast', 'normal', 'slow'], 'normal');
     for (const [id, min, max] of [['gain', 0, 49], ['ppm', -200, 200], ['volume', 0, 100], ['contrast', 50, 200], ['cw-tone', 300, 1200]]) controls[id] = range(input[id], min, max, controls[id]);

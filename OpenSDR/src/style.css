@@ -597,7 +597,10 @@ main { padding: 6px 0; min-width: 0; }
 .settings-menu[hidden] { display: none; }
 .plot-menu { position: fixed; z-index: 1100; width: 290px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; padding: 12px; background: #172637; color: #c6d9e7; border: 1px solid #405b6e; border-radius: 8px; box-shadow: 0 8px 24px #0008; }
 .plot-menu[hidden] { display: none; }
-.plot-menu > strong { display: block; margin-bottom: 12px; font-size: 13px; }
+.plot-menu-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 13px; }
+#plot-menu-close { flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #c6d9e7; font-size: 24px; line-height: 1; cursor: pointer; }
+#plot-menu-close:hover { background: #284653; color: #fff; }
+canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .plot-menu > label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; font-size: 12px; }
 .plot-menu > label[hidden] { display: none; }
 .plot-menu select { width: 140px; min-width: 0; background: #17283c; color: #c6d9e7; border: 1px solid #3b5062; border-radius: 4px; padding: 5px; }

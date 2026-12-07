@@ -7,8 +7,7 @@ import { createRfZoom } from '../src/plot-zoom.js';
 const independent = {
     zoom: 1, 'waterfall-zoom': 3, averaging: '2.5', 'audio-averaging': '1.2',
     'peak-hold': '10', 'audio-peak-hold': 'Infinity', 'waterfall-speed': 'fast', 'audio-waterfall-speed': 'slow',
-    'audio-frequency-min': 100, 'audio-frequency-max': 10000,
-    'audio-waterfall-frequency-min': 700, 'audio-waterfall-frequency-max': 9000
+    'audio-frequency-min': 100, 'audio-frequency-max': 10000
 };
 
 test('Unabhaengige Diagrammwerte ueberstehen JSON-Import und Neustart aus dem Browserspeicher', () => {
@@ -29,8 +28,8 @@ test('Alte gemeinsame Werte werden beim Start und vollstaendigen Import auf alle
         assert.equal(preferences.controls['audio-averaging'], '1.2');
         assert.equal(preferences.controls['audio-peak-hold'], '30');
         assert.equal(preferences.controls['audio-waterfall-speed'], 'fast');
-        assert.equal(preferences.controls['audio-waterfall-frequency-min'], 150);
-        assert.equal(preferences.controls['audio-waterfall-frequency-max'], 7500);
+        assert.equal(preferences.controls['audio-frequency-min'], 150);
+        assert.equal(preferences.controls['audio-frequency-max'], 7500);
     }
 });
 
@@ -57,4 +56,17 @@ test('HF-Zoom meldet nur das betroffene Fenster; Spannweiten und unveraenderte Z
     plots.waterfall.setZoom(2); plots.waterfall.setZoom(2);
     assert.deepEqual(state, { zoom: 8, waterfallZoom: 4 });
     assert.deepEqual(changes, ['spectrum', 'waterfall']);
+});
+
+
+test('Getrennte alte Audiobereiche werden zu einem gemeinsamen Bereich; Teilimporte akzeptieren auch den alten Wasserfallschluessel', () => {
+    const old = { ...independent, 'audio-waterfall-frequency-min': 700, 'audio-waterfall-frequency-max': 9000 };
+    const normalized = normalizePreferences({ controls: old }).controls;
+    assert.equal(normalized['audio-frequency-min'], 100); assert.equal(normalized['audio-frequency-max'], 10000);
+    assert.equal(Object.hasOwn(normalized, 'audio-waterfall-frequency-min'), false);
+    const current = createBackup({ preferences: { controls: independent } });
+    const loaded = parseBackup(JSON.stringify({ preferences: { controls: { 'audio-waterfall-frequency-min': 300 } } }), current);
+    assert.deepEqual(loaded.preferences.controls, { ...current.preferences.controls, 'audio-frequency-min': 300 });
+    const both = parseBackup(JSON.stringify({ preferences: { controls: { 'audio-frequency-min': 200, 'audio-waterfall-frequency-min': 300 } } }), current);
+    assert.equal(both.preferences.controls['audio-frequency-min'], 200);
 });

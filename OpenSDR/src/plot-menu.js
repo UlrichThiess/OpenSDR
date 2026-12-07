@@ -9,7 +9,7 @@ export function initPlotMenu(plots) {
     const menu = document.getElementById('plot-menu');
     const zoom = document.getElementById('plot-zoom');
     const title = document.getElementById('plot-menu-title');
-    const names = { spectrum: t('Spektrum'), waterfall: t('Wasserfall'), 'audio-spectrum': t('Audiospektrum'), 'audio-waterfall': t('Audiowasserfall') };
+    const names = { spectrum: t('Spektrum'), waterfall: t('Wasserfall'), 'audio-spectrum': t('Spektrum'), 'audio-waterfall': t('Wasserfall') };
     const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     const choices = Array.from({ length: 11 }, (_, i) => i / 2);
     let active = null, origin = null;
@@ -59,6 +59,7 @@ export function initPlotMenu(plots) {
     menu.addEventListener('keydown', event => {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
     });
+    document.getElementById('plot-menu-close').addEventListener('click', () => close(true));
     document.addEventListener('pointerdown', event => { if (!menu.contains(event.target)) close(); });
     document.addEventListener('focusin', event => { if (!menu.contains(event.target)) close(); });
     document.addEventListener('scroll', event => { if (!menu.contains(event.target)) close(); }, true);

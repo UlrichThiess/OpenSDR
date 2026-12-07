@@ -22,17 +22,15 @@ export function zoomAudioFrequency(bounds, level, ceiling = 20000) {
 }
 
 export function initAudioFrequencyPlots(onChange, ceiling = 20000) {
-    return Object.fromEntries(['spectrum', 'waterfall'].map(id => {
-        const prefix = id === 'spectrum' ? 'audio' : 'audio-waterfall';
-        const lower = document.getElementById(prefix + '-frequency-min'), upper = document.getElementById(prefix + '-frequency-max');
-        const bounds = () => audioFrequencyBounds(Number(lower.value), Number(upper.value), ceiling);
-        let axis;
-        const set = range => { lower.value = range.min; upper.value = range.max; axis?.refresh(); onChange(); };
-        axis = wireAudioFrequency([document.getElementById('audio-' + id + '-frequency')], {
-            get: bounds, set, reset: () => set({ min: 50, max: ceiling }), ceiling
-        });
-        return [id, { bounds, getZoom: () => audioZoomLevel(bounds(), ceiling), setZoom: level => set(zoomAudioFrequency(bounds(), level, ceiling)) }];
-    }));
+    const lower = document.getElementById('audio-frequency-min'), upper = document.getElementById('audio-frequency-max');
+    const bounds = () => audioFrequencyBounds(Number(lower.value), Number(upper.value), ceiling);
+    let axes;
+    const set = range => { lower.value = range.min; upper.value = range.max; axes?.refresh(); onChange(); };
+    axes = wireAudioFrequency(['spectrum', 'waterfall'].map(id => document.getElementById('audio-' + id + '-frequency')), {
+        get: bounds, set, reset: () => set({ min: 50, max: ceiling }), ceiling
+    });
+    const shared = { bounds, getZoom: () => audioZoomLevel(bounds(), ceiling), setZoom: level => set(zoomAudioFrequency(bounds(), level, ceiling)) };
+    return { spectrum: shared, waterfall: shared };
 }
 
 export function audioFrequencyPart(x, width) {

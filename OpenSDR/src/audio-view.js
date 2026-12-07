@@ -3,7 +3,7 @@ import { waterfallPalette, waterfallGradient, WaterfallClock } from './scope.js'
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { wireVerticalScale, contrastFromDrag } from './gestures.js';
 import { initAudioSplit } from './audio-layout.js';
-import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
+import { resolveLevelBounds, wireLevelScale, levelFraction } from './level-scale.js';
 import { audioFrequencyTicks, audioHistoryCrop, initAudioFrequencyPlots } from './audio-frequency.js';
 import { PeakHold } from './peak-hold.js';
 import { needleGeometry } from './audio-meter.js';
@@ -38,7 +38,7 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
     const contrastInput = document.getElementById('audio-contrast');
     const colorBar = document.getElementById('audio-waterfall-gradient');
     const frequencyPlots = initAudioFrequencyPlots(onChange, Math.min(20000, analysis.sampleRate / 2));
-    let drawnFrequencyBounds = null;
+    let drawnFrequencyBounds = null, drawnLevelBounds = null;
     const clock = new WaterfallClock(), timeline = new WaterfallTimeline();
     const smooth = new Float32Array(analysis.size / 2);
     const peaks = new PeakHold(smooth.length);
@@ -80,7 +80,7 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
     function paint(now = performance.now(), utc = Date.now()) {
         const reading = analysis.read(now);
         if (reading.active && generation !== analysis.generation) {
-            generation = analysis.generation; initialized = false; peaks.resetPeaks(); clock.reset(); timeline.reset(); drawnFrequencyBounds = null;
+            generation = analysis.generation; initialized = false; peaks.resetPeaks(); clock.reset(); timeline.reset(); drawnFrequencyBounds = drawnLevelBounds = null;
             const ctx = waterfall.getContext('2d'); ctx.save(); ctx.resetTransform(); ctx.clearRect(0, 0, waterfall.width, waterfall.height); ctx.restore();
         }
         const target = reading.active ? clamp(reading.rmsDb, -60, 0) : -60;
@@ -144,7 +144,13 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
         };
         const { ctx, width: w, height: h } = plot;
         const bounds = audioBounds();
-        const yAt = db => (1 - clamp((db - bounds.min) / (bounds.max - bounds.min), 0, 1)) * h;
+        if (drawnLevelBounds && (drawnLevelBounds.min !== bounds.min || drawnLevelBounds.max !== bounds.max)) {
+            // Alte Farben gehoeren zum alten Pegelbereich und duerfen nicht irrefuehren.
+            const wc = history.ctx; wc.save(); wc.resetTransform(); wc.clearRect(0, 0, waterfall.width, waterfall.height); wc.restore();
+            clock.reset(); timeline.reset();
+        }
+        drawnLevelBounds = bounds;
+        const yAt = db => (1 - levelFraction(db, bounds)) * h;
         for (let index = 0; index <= 3; index++) {
             const y = index / 3 * h; ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
         }
@@ -193,7 +199,7 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
                 const wc = history.ctx; wc.save(); wc.resetTransform();
                 wc.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
                 for (let x = 0; x < waterfall.width; x++) {
-                    const level = clamp((pixelLevel(reading.spectrum, x, waterfall.width, waterfallRange) + 90) / (90 / (Number(contrastInput.value) / 100)), 0, 1);
+                    const level = levelFraction(pixelLevel(reading.spectrum, x, waterfall.width, waterfallRange), bounds, Number(contrastInput.value));
                     wc.fillStyle = waterfallPalette[Math.round(level * 255)]; wc.fillRect(x, 0, 1, rows);
                 }
                 wc.restore();

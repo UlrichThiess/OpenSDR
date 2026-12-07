@@ -1,5 +1,6 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Menü schließen", "Fermer le menu", "Chiudi menu"],
     ["Diagrammeinstellungen", "Réglages des graphiques", "Impostazioni dei grafici"],
     ["Zoom", "Zoom", "Zoom"],
     ["Eigener Ausschnitt", "Plage personnalisée", "Intervallo personalizzato"],

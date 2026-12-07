@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initAudioView } from '../src/audio-view.js';
+import { waterfallPalette } from '../src/scope.js';
+
+test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom beider Diagramme bleibt synchron', () => {
+    class Context {
+        constructor() { this.colors = []; this.strokes = []; }
+        clearRect() { this.colors = []; }
+        fillRect() { this.colors.push(this.fillStyle); }
+        beginPath() { this.path = []; }
+        moveTo(x, y) { this.path.push([x, y]); }
+        lineTo(x, y) { this.path.push([x, y]); }
+        stroke() { this.strokes.push({ color: this.strokeStyle, path: this.path }); }
+        createLinearGradient() { return { addColorStop() {} }; }
+        save() {} restore() {} resetTransform() {} setTransform() {} drawImage() {}
+        fillText() {} closePath() {} fill() {} arc() {}
+    }
+    class Element {
+        constructor() {
+            this.children = []; this.listeners = {}; this.attributes = {}; this.dataset = {};
+            this.style = { setProperty() {} }; this.classList = { add() {}, remove() {}, toggle() {} };
+            this.width = this.clientWidth = 300; this.height = this.clientHeight = 100; this.context = new Context();
+        }
+        append(child) { this.children.push(child); }
+        addEventListener(name, fn) { this.listeners[name] = fn; }
+        setAttribute(name, value) { this.attributes[name] = value; }
+        querySelectorAll() { return []; }
+        querySelector() { return this.ticks; }
+        closest() { return { getBoundingClientRect: () => ({ height: 420 }) }; }
+        getBoundingClientRect() { return { top: 0, left: 0, width: 300, height: 100 }; }
+        getContext() { return this.context; }
+        focus() {}
+        setPointerCapture(id) { this.pointer = id; }
+        hasPointerCapture(id) { return this.pointer === id; }
+        releasePointerCapture() { this.pointer = null; }
+        fire(name, event) { this.listeners[name]({ button: 0, pointerId: 1, target: this, preventDefault() {}, ...event }); }
+    }
+    const saved = { document: globalThis.document, window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
+    const ids = ['audio-plots', 'audio-splitter', 'audio-split', 'audio-meter', 'audio-meter-canvas', 'audio-spectrum', 'audio-waterfall',
+        'audio-waterfall-time', 'audio-signal-axis', 'audio-level-offset', 'audio-contrast', 'audio-waterfall-gradient', 'audio-contrast-output',
+        'audio-frequency-min', 'audio-frequency-max', 'audio-spectrum-frequency', 'audio-waterfall-frequency', 'audio-peak-hold',
+        'audio-level-value', 'audio-meter-mode', 'audio-averaging', 'audio-waterfall-speed'];
+    const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
+    for (const [id, value] of Object.entries({ 'audio-split': 50, 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-frequency-min': 50,
+        'audio-frequency-max': 20000, 'audio-peak-hold': 'off', 'audio-averaging': '0.3', 'audio-waterfall-speed': 'normal' })) elements[id].value = String(value);
+    for (const id of ['audio-spectrum-frequency', 'audio-waterfall-frequency']) elements[id].ticks = new Element();
+    elements['audio-plots'].clientHeight = 236;
+    globalThis.document = { getElementById: id => elements[id], createElement: () => new Element() };
+    globalThis.window = { devicePixelRatio: 1 };
+    globalThis.ResizeObserver = class { observe() {} };
+    try {
+        const state = { audioMin: -90, audioMax: 0 };
+        const analysis = { size: 16, sampleRate: 48000, generation: 1,
+            read: () => ({ active: true, rmsDb: -45, peakDb: -45, clipped: false, spectrum: new Float32Array(8).fill(-45) }) };
+        const view = initAudioView(analysis, 'bar', () => {}, state);
+        const history = elements['audio-waterfall'].context, trace = elements['audio-spectrum'].context;
+        const y = () => trace.strokes.filter(stroke => stroke.color === '#d9f1f7').at(-1).path[0][1];
+        view.paint(1000); view.paint(1100);
+        assert.equal(history.colors.at(-1), waterfallPalette[128]); assert.equal(y(), 50);
+        const axis = elements['audio-signal-axis'];
+        axis.fire('pointerdown', { clientY: 90 }); axis.fire('pointermove', { clientY: 123.333 }); axis.fire('pointerup', { clientY: 123.333 });
+        assert.deepEqual(state, { audioMin: -60, audioMax: 0 });
+        view.paint(1200); assert.equal(history.colors.length, 0);
+        view.paint(1300);
+        assert.equal(history.colors.at(-1), waterfallPalette[64]); assert.equal(y(), 75);
+        view.waterfall.setZoom(2); assert.equal(view.spectrum.getZoom(), view.waterfall.getZoom());
+        assert.deepEqual(view.spectrum.bounds(), view.waterfall.bounds());
+        axis.fire('keydown', { key: 'Home' }); view.paint(1400); view.paint(1500);
+        assert.equal(history.colors.at(-1), waterfallPalette[128]); assert.equal(y(), 50);
+    } finally { Object.assign(globalThis, saved); }
+});

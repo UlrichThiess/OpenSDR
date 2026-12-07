@@ -3,6 +3,11 @@ import { t, tr } from './i18n.js';
 export const levelLimits = { min: -360, max: 120, gap: 10 };
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
+// Gleicher dB-Bereich fuer Kurvenhoehe und Wasserfallfarben; Kontrast bleibt separat.
+export function levelFraction(value, bounds, contrast = 100) {
+    return clamp((value - bounds.min) / (bounds.max - bounds.min) * contrast / 100, 0, 1);
+}
+
 export function resolveLevelBounds(lower, upper, fallback) {
     const max = clamp(Math.round(Number.isFinite(upper) ? upper : fallback.max), levelLimits.min + levelLimits.gap, levelLimits.max);
     const min = clamp(Math.round(Number.isFinite(lower) ? lower : fallback.min), levelLimits.min, max - levelLimits.gap);

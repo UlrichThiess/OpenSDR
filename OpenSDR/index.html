@@ -119,7 +119,6 @@
         <input id="audio-meter-mode" type="hidden" value="bar" />
         <input id="audio-level-offset" type="hidden" value="0" /><input id="audio-contrast" type="hidden" value="100" />
         <input id="audio-split" type="hidden" value="50" />
-        <input id="audio-waterfall-frequency-min" type="hidden" value="50" /><input id="audio-waterfall-frequency-max" type="hidden" value="20000" />
         <input id="audio-frequency-min" type="hidden" value="50" /><input id="audio-frequency-max" type="hidden" value="20000" />
         <div id="audio-plots" class="audio-plots">
           <div class="audio-section" id="audio-spectrum-section">
@@ -159,7 +158,7 @@
   </dialog>
 
   <div id="plot-menu" class="plot-menu" role="dialog" aria-labelledby="plot-menu-title" hidden>
-    <strong id="plot-menu-title">Diagrammeinstellungen</strong>
+    <div class="plot-menu-heading"><strong id="plot-menu-title">Diagrammeinstellungen</strong><button id="plot-menu-close" type="button" title="Menü schließen" aria-label="Menü schließen">×</button></div>
     <label><span>Zoom</span><select id="plot-zoom" aria-label="Zoom"></select></label>
     <label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
     <label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
