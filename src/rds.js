@@ -1,6 +1,7 @@
 // Experimenteller RDS-Empfänger: FM-Diskriminator, 57-kHz-Mischer,
 // Biphase/Differenzdecodierung und CRC-geprüfte RDS-Gruppen.
 import { getIqResampler } from '@jtarrio/signals/dsp/resamplers.js';
+import { RdsRadioText } from './rds-text.js';
 const OFFSETS = { A: 0x0fc, B: 0x198, C: 0x168, Cp: 0x350, D: 0x1b4 };
 
 export function syndrome(word) {
@@ -51,8 +52,7 @@ export class RdsDecoder {
         this.sampleCount = 0;
         this.tracks = Array.from({ length: 16 }, () => ({ shift: 0, count: 0, stage: 0, next: 0, blocks: [], previous: null }));
         this.ps = Array(8).fill(' ');
-        this.text = Array(64).fill(' ');
-        this.textFlag = null;
+        this.radioText = new RdsRadioText();
         this.pi = '';
         this.groups = 0;
         this.inputSamples = 0;
@@ -145,22 +145,16 @@ export class RdsDecoder {
         this.lastGroupKey = key; this.lastGroupSample = this.sampleCount;
         this.groups++;
         const pi = a.toString(16).toUpperCase().padStart(4, '0');
-        if (this.pi !== pi) { this.ps.fill(' '); this.text.fill(' '); this.textFlag = null; }
+        if (this.pi !== pi) { this.ps.fill(' '); this.radioText.reset(); }
         this.pi = pi;
         const type = b >>> 12;
-        const versionB = (b & 0x0800) !== 0;
         if (type === 0) {
             const position = (b & 3) * 2;
             this.ps[position] = char(d >>> 8);
             this.ps[position + 1] = char(d & 255);
         } else if (type === 2) {
-            const flag = (b >>> 4) & 1;
-            if (this.textFlag !== flag) { this.text.fill(' '); this.textFlag = flag; }
-            const position = (b & 15) * (versionB ? 2 : 4);
-            if (!versionB) { this.text[position] = char(c >>> 8); this.text[position + 1] = char(c & 255); }
-            this.text[position + (versionB ? 0 : 2)] = char(d >>> 8);
-            this.text[position + (versionB ? 1 : 3)] = char(d & 255);
+            this.radioText.receive(b, c, d);
         }
-        this.onData({ pi: this.pi, ps: this.ps.join('').trim(), text: this.text.join('').trim(), groups: this.groups });
+        this.onData({ pi: this.pi, ps: this.ps.join('').trim(), ...this.radioText.read(), groups: this.groups });
     }
 }

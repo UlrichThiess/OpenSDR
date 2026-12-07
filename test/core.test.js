@@ -277,11 +277,14 @@ test('Spektrum und Pegelskala folgen einem Pegelsprung langsam und zeitunabhäng
     const make = () => { const s = new ScopeLevels(32); s.update(new Float32Array(32).fill(-100), .07); return s; };
     const slow = make(), fast = make();
     const signal = new Float32Array(32).fill(-60);
-    slow.update(signal, .1);
+    slow.update(signal, .1, 1.2);
     assert.ok(slow.smooth[0] < -95);
     assert.ok(slow.floor < -99);
-    for (let i = 1; i < 10; i++) slow.update(signal, .1);
-    for (let i = 0; i < 20; i++) fast.update(signal, .05);
+    const defaultSpeed = make(); defaultSpeed.update(signal, .1);
+    assert.ok(defaultSpeed.smooth[0] > slow.smooth[0]);
+    assert.equal(defaultSpeed.floor, slow.floor);
+    for (let i = 1; i < 10; i++) slow.update(signal, .1, 1.2);
+    for (let i = 0; i < 20; i++) fast.update(signal, .05, 1.2);
     assert.ok(Math.abs(slow.smooth[0] - fast.smooth[0]) < .001);
     assert.ok(Math.abs(slow.floor - fast.floor) < .001);
     slow.reset(); slow.update(signal, .1);

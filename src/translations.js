@@ -1,5 +1,6 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Radiotext-Verlauf", "Historique du radiotexte", "Cronologia del radiotesto"],
     ["Version prüfen", "Vérifier les mises à jour", "Controlla aggiornamenti"],
     ["Nach veröffentlichten Versionen suchen", "Rechercher les versions publiées", "Cerca versioni pubblicate"],
     ["Version prüfen: {0}", "Vérifier les mises à jour : {0}", "Controlla aggiornamenti: {0}"],

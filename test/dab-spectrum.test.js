@@ -83,4 +83,7 @@ test('Spektralvorpruefung bleibt bei allen USB-Blockgroessen unter einer halben 
 test('Balken ist neuer Standard, explizit gespeicherte Zeigerwahl bleibt erhalten', () => {
     assert.equal(normalizePreferences(null).controls['audio-meter-mode'], 'bar');
     assert.equal(normalizePreferences({ controls: { 'audio-meter-mode': 'needle' } }).controls['audio-meter-mode'], 'needle');
+    assert.equal(normalizePreferences(null).controls.averaging, '0.3');
+    assert.equal(normalizePreferences({ controls: { averaging: 'invalid' } }).controls.averaging, '0.3');
+    assert.equal(normalizePreferences({ controls: { averaging: '1.2' } }).controls.averaging, '1.2');
 });

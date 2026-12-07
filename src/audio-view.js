@@ -5,6 +5,7 @@ import { wireVerticalScale, contrastFromDrag } from './gestures.js';
 import { initAudioSplit } from './audio-layout.js';
 import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
 import { audioFrequencyBounds, audioFrequencyTicks, audioHistoryCrop, wireAudioFrequency } from './audio-frequency.js';
+import { needleGeometry } from './audio-meter.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 function canvasContext(canvas, preserve = false, timeline = null) {
@@ -69,7 +70,7 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
     updateAxes();
     const value = document.getElementById('audio-level-value');
     const type = document.getElementById('audio-meter-mode');
-    type.value = mode;
+    type.value = mode === 'needle' ? 'needle' : 'bar';
     const levelFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
     const updateButton = () => {
         const label = type.value === 'needle' ? t('Pegelanzeige: Zeiger. Klicken für Balken.') : t('Pegelanzeige: Balken. Klicken für Zeiger.');
@@ -106,16 +107,14 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
                 if (reading.active) { ctx.fillStyle = '#fff'; ctx.fillRect(left + span * (clamp(reading.peakDb, -60, 0) + 60) / 60 - 1, y - 3, 2, 24); }
             } else {
                 // Grosser Skalenbogen; der Zeigerursprung liegt unter dem sichtbaren Ausschnitt.
-                const radius = Math.min((w - 48) / 1.62, (h - 20) / .42);
-                const cx = w / 2, cy = Math.max(h + 10, radius + 18);
-                const angle = db => Math.PI * (1.2 + (db + 60) / 60 * .6);
+                const { radius, cx, cy, angle } = needleGeometry(w, h);
                 for (const [from, to, color] of [[-60, -12, '#5bcdbd'], [-12, -3, '#e8c15d'], [-3, 0, '#ed7167']]) {
                     ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, radius, angle(from), angle(to)); ctx.stroke();
                 }
                 for (const db of [-60, -40, -20, -10, 0]) {
                     const a = angle(db); ctx.strokeStyle = '#b7cbd7'; ctx.lineWidth = 1;
                     ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (radius - 4), cy + Math.sin(a) * (radius - 4)); ctx.lineTo(cx + Math.cos(a) * (radius + 4), cy + Math.sin(a) * (radius + 4)); ctx.stroke();
-                    ctx.fillStyle = '#a4bbcb'; ctx.textAlign = 'center'; ctx.fillText(String(db), cx + Math.cos(a) * (radius + 13), cy + Math.sin(a) * (radius + 13) + 3);
+                    ctx.fillStyle = '#a4bbcb'; ctx.textAlign = db === -60 ? 'left' : db === 0 ? 'right' : 'center'; ctx.fillText(String(db), cx + Math.cos(a) * (radius + 13), cy + Math.sin(a) * (radius + 13) + 3);
                 }
                 const a = angle(displayed); ctx.strokeStyle = '#f2f7fb'; ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (radius - 3), cy + Math.sin(a) * (radius - 3)); ctx.stroke();

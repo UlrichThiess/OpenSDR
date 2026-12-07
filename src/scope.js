@@ -80,7 +80,7 @@ export class ScopeLevels {
     constructor(size) { this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.peaks = new Float32Array(size); this.reset(); }
     resetPeaks() { this.peaks.fill(-Infinity); }
     reset() { this.initialized = false; this.floor = -100; this.range = 60; this.resetPeaks(); }
-    update(spectrum, seconds, averaging = 1.2, wideband = false) {
+    update(spectrum, seconds, averaging = .3, wideband = false) {
         const n = spectrum.length;
         const dt = Math.min(.25, Math.max(.001, seconds));
         const alpha = 1 - Math.exp(-dt / averaging);

@@ -11,7 +11,7 @@ export const bandwidthOptions = {
 export const controlDefaults = {
     'dab-service': '', source: 'usb', agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
-    averaging: '1.2', 'waterfall-speed': 'normal', 'audio-meter-mode': 'bar', zoom: 0, contrast: 100,
+    averaging: '0.3', 'waterfall-speed': 'normal', 'audio-meter-mode': 'bar', zoom: 0, contrast: 100,
     'peak-hold': false, 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50,
     'audio-frequency-min': 50, 'audio-frequency-max': 20000,
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',

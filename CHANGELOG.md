@@ -1,5 +1,13 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Audiopegel standardmäßig als Balken; Zeigerskala nutzt auch bei breiten Fenstern nahezu die gesamte Breite. Gespeicherte Auswahlen bleiben erhalten.
+- Spektrumglättung standardmäßig **Schnell**.
+- RDS-Radiotext mit Zeilenumbruch und bis zu 100 Einträgen, neuester Text oben. Hilfstexte zeigen Datum und Empfangsuhrzeit. Vollständige Texte werden aus 2A-/2B-Segmenten zusammengesetzt, Wiederholungen nicht mehrfach angehängt.
+
+Keine neue Versionsnummer und kein neues Release.
+
 ## 2.1.0 — 6. Dezember 2026
 
 Erstes nummeriertes OpenSDR-Release: ein fester Stand der bisherigen Entwicklung mit DAB/DAB+.

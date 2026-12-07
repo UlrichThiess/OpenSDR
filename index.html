@@ -57,7 +57,7 @@
             <canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke rechts" tabindex="0"></canvas>
             <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
           </div>
-          <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3">Schnell</option><option value="1.2" selected>Langsam</option><option value="2.5">Sehr langsam</option></select></label><label class="peak-switch"><input id="peak-hold" type="checkbox" /> Spitzenwerte</label></div>
+          <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label><label class="peak-switch"><input id="peak-hold" type="checkbox" /> Spitzenwerte</label></div>
         </section>
         <section class="scope-card waterfall-card" aria-label="Wasserfall">
           <div class="visual-header"><h2>Wasserfall</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
@@ -86,7 +86,7 @@
         <div id="dab-services" class="dab-services" role="group" aria-label="DAB-Programme"></div>
         <p id="dab-format"></p><p id="dab-text"></p><small id="dab-quality"></small>
       </section>
-      <section class="rds-card" aria-label="RDS"><div><h2>RDS <span class="rds-tag">EXPERIMENTELL</span></h2><p id="rds-status">Starte WFM-Empfang für eine RDS-Analyse.</p></div><div class="rds-display"><div><small>SENDERNAME (PS)</small><strong id="rds-ps">—</strong></div><div><small>PROGRAMM-ID (PI)</small><strong id="rds-pi">—</strong></div><div><small>RADIOTEXT</small><strong id="rds-text">—</strong></div></div><p class="rds-diagnostics" id="rds-diagnostics">Noch keine IQ-Daten.</p></section>
+      <section class="rds-card" aria-label="RDS"><div><h2>RDS <span class="rds-tag">EXPERIMENTELL</span></h2><p id="rds-status">Starte WFM-Empfang für eine RDS-Analyse.</p></div><div class="rds-display"><div><small>SENDERNAME (PS)</small><strong id="rds-ps">—</strong></div><div><small>PROGRAMM-ID (PI)</small><strong id="rds-pi">—</strong></div><div class="rds-text-block"><small>RADIOTEXT</small><ol id="rds-text" class="rds-text-history" aria-label="Radiotext-Verlauf" aria-live="polite" aria-relevant="additions" tabindex="0"><li>—</li></ol></div></div><p class="rds-diagnostics" id="rds-diagnostics">Noch keine IQ-Daten.</p></section>
       </div>
 
       <section class="bands-card" aria-label="Bandwahl">

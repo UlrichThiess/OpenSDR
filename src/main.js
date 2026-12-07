@@ -14,6 +14,7 @@ import { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
 import { RdsDecoder } from './rds.js';
+import { initRadioTextHistory } from './rds-view.js';
 import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites } from './favorites.js';
 import { initLayout } from './layout.js';
@@ -36,10 +37,11 @@ const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
 let dabView = null;
 const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new Spectrum(4096);
+const radioTextHistory = initRadioTextHistory($('rds-text'));
 const rds = new RdsDecoder((data) => {
     $('rds-ps').textContent = data.ps || '—';
     $('rds-pi').textContent = data.pi || '—';
-    $('rds-text').textContent = data.text || '—';
+    radioTextHistory.update(data);
     $('rds-status').textContent = data.ps ? t('RDS-Daten empfangen.') : t('RDS-Synchronisation gefunden · warte auf Sendername.');
 });
 const rtlProvider = new RtlProvider();
@@ -241,7 +243,7 @@ function changeMode(mode, bandwidth = null) {
 function clearRds() {
     $('rds-ps').textContent = '—';
     $('rds-pi').textContent = '—';
-    $('rds-text').textContent = '—';
+    radioTextHistory.clear();
     $('rds-diagnostics').textContent = t('Noch keine gültigen RDS-Gruppen.');
 }
 
