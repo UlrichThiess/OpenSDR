@@ -1,4 +1,5 @@
 import { readLocal, writeLocal } from './preferences.js';
+import { normalizeTmcSeen } from './tmc-updates.js';
 
 export const rdsHistoryKey = 'opensdr-rds-history-v1';
 export const rdsFields = ['current', 'music', 'weather', 'traffic'];
@@ -9,7 +10,8 @@ const trafficText = value => typeof value === 'string' ? value.trim().slice(0, 2
 function metadata(entry) {
     if (entry?.source === 'RT+') return { source: 'RT+' };
     if (entry?.source !== 'TMC' || typeof entry.id !== 'string' || !entry.id || entry.id.length > 1024) return {};
-    return { source: 'TMC', id: entry.id, info: typeof entry.info === 'string' ? entry.info.slice(0, 1024) : '' };
+    const updateKey = typeof entry.updateKey === 'string' && entry.updateKey.length <= 1024 ? entry.updateKey : '';
+    return { source: 'TMC', id: entry.id, info: typeof entry.info === 'string' ? entry.info.slice(0, 1024) : '', ...(updateKey ? { updateKey } : {}) };
 }
 const validTime = value => Number.isFinite(value) && value >= 0 && value <= 8640000000000000;
 const stationName = value => typeof value === 'string' && value.trim().length <= 8 ? value.trim() : '';
@@ -41,7 +43,7 @@ export function normalizeRdsHistory(value) {
         stations.set(name, { name, pi: typeof station.pi === 'string' ? station.pi : '',
             frequencies: Array.isArray(station.frequencies) ? [...new Set(station.frequencies.filter(frequencyKey))] : [],
             frequencyPis: Object.fromEntries(Object.entries(station.frequencyPis || {}).filter(([key, pi]) => frequencyKey(key) && typeof pi === 'string' && /^[0-9A-F]{4}$/.test(pi))),
-            records: normalizeRecords(station.records) });
+            records: normalizeRecords(station.records), ...(station.tmcSeen ? { tmcSeen: normalizeTmcSeen(station.tmcSeen) } : {}) });
     }
     return { version: 1, stations: [...stations.values()] };
 }
@@ -53,8 +55,9 @@ export function addRadioText(records, field, value, time, limit = 10, extra = {}
     // TMC wird zyklisch ausgestrahlt. Wiederholungen nicht nach oben schieben;
     // auch dauernd anliegendes RT+ darf zwischen TMC-Gruppen nicht duplizieren.
     if (meta.source === 'TMC') {
-        const existing = records[field].find(entry => entry.source === 'TMC' && entry.id === meta.id);
-        if (existing) return false;
+        const existing = records[field].find(entry => entry.source === 'TMC' && (meta.updateKey && entry.updateKey
+            ? entry.updateKey === meta.updateKey : entry.id === meta.id));
+        if (existing?.id === meta.id) return false;
     } else {
         const latest = records[field].find(entry => entry.source !== 'TMC');
         if (latest?.text === content) return false;
@@ -111,7 +114,7 @@ export class RdsHistoryStore {
         return null;
     }
 
-    save(name, pi, frequency, records) {
+    save(name, pi, frequency, records, tmcSeen = null) {
         name = stationName(name);
         if (!name) return true;
         const station = this.get(name) || { name, frequencies: [], frequencyPis: {} };
@@ -125,7 +128,7 @@ export class RdsHistoryStore {
             if (!station.frequencies.includes(frequency)) station.frequencies.push(frequency);
             station.frequencyPis[frequency] = pi;
         }
-        this.stations.set(name, { ...station, pi, records: normalizeRecords(records) });
+        this.stations.set(name, { ...station, pi, records: normalizeRecords(records), ...(tmcSeen ? { tmcSeen: normalizeTmcSeen(tmcSeen) } : {}) });
         return writeLocal(rdsHistoryKey, { version: 1, stations: [...this.stations.values()] }, this.storage);
     }
 }

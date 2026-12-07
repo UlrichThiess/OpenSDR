@@ -1,5 +1,11 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["TMC aktiv · {0}, Ortstabelle {1} (Zuordnung ohne ECC).", "TMC actif · {0}, table de localisation {1} (correspondance sans ECC).", "TMC attivo · {0}, tabella delle località {1} (corrispondenza senza ECC)."],
+    ["TMC aktiv · {0}, Ortstabelle {1} · ECC {2}.", "TMC actif · {0}, table de localisation {1} · ECC {2}.", "TMC attivo · {0}, tabella delle località {1} · ECC {2}."],
+    ["Tabellenverweis {0} (Land {1}, Tabelle {2}; Ortscode fehlt)", "Référence de table {0} (pays {1}, table {2} ; code de localisation absent)", "Riferimento alla tabella {0} (paese {1}, tabella {2}; codice località assente)"],
+    ["Erneuten Empfang abwarten", "En attente d’une nouvelle réception", "In attesa di una nuova ricezione"],
+    ["INTER-ROAD {0} · Zielland {1} · Zieltabelle {2}", "INTER-ROAD {0} · pays cible {1} · table cible {2}", "INTER-ROAD {0} · paese di destinazione {1} · tabella di destinazione {2}"],
+    ["Ortstabelle anhand Länder- und Tabellencode gewählt. Erweiterte Länderkennung fehlt; Zuordnung vorläufig.", "Table choisie selon les codes pays et table. Code pays étendu absent ; correspondance provisoire.", "Tabella scelta in base ai codici paese e tabella. Codice paese esteso assente; corrispondenza provvisoria."],
     ["TMC aktiv · deutsche Ortstabelle 22.0 (Zuordnung ohne ECC).", "TMC actif · table allemande de localisation 22.0 (correspondance sans ECC).", "TMC attivo · tabella tedesca delle località 22.0 (corrispondenza senza ECC)."],
     ["Deutsche Ortstabelle anhand Länder- und Tabellencode gewählt. Erweiterte Länderkennung fehlt; Zuordnung vorläufig.", "Table allemande choisie selon les codes pays et table. Code pays étendu absent ; correspondance provisoire.", "Tabella tedesca scelta in base ai codici paese e tabella. Codice paese esteso assente; corrispondenza provvisoria."],
     ["Quelle: {0}", "Source : {0}", "Fonte: {0}"],

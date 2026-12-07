@@ -1,4 +1,6 @@
 import { language, translate } from './i18n.js';
+import { isInterRoad } from './rds-tmc.js';
+import { tmcLocationTable } from './tmc-tables.js';
 
 const clean = value => String(value || '').replace(/\{[^}]*\}/g, '').replace(/\(L\)/g, '').replace(/\s+/g, ' ').trim();
 const baseEnglish = text => clean(text).replace(/\([^)]*Q[^)]*\)/g, '').replace(/\(s\)/g, 's').replace(/\s+/g, ' ').trim();
@@ -32,10 +34,7 @@ export function tmcQuantifier(type, value) {
 }
 
 export function hasTmcLocations(service, data = globalThis.OpenSDRTmcData) {
-    if (!data || !service || service.encrypted || !data.countryCodes.includes(service.country) || service.table !== data.table) return false;
-    // Bei fehlender ECC die zu Laender- und Tabellencode passende lokale
-    // Tabelle vorlaeufig verwenden. Eine abweichende ECC sperrt diese Zuordnung.
-    return service.ecc == null || service.ecc === data.ecc;
+    return !!tmcLocationTable(service, data);
 }
 
 export function tmcStatus(service, data = globalThis.OpenSDRTmcData, selectedLanguage = language) {
@@ -43,9 +42,14 @@ export function tmcStatus(service, data = globalThis.OpenSDRTmcData, selectedLan
     if (!service?.detected) return t('TMC: warte auf Senderkennung.');
     if (!service.initialized) return t('TMC: warte auf Dienstinformationen.');
     if (service.encrypted) return t('TMC: verschlüsselter Dienst wird nicht dekodiert.');
-    if (!hasTmcLocations(service, data)) return t('TMC aktiv · keine passende Ortstabelle. Ortscodes werden angezeigt.');
-    if (service.ecc == null) return t('TMC aktiv · deutsche Ortstabelle 22.0 (Zuordnung ohne ECC).');
-    return t('TMC aktiv · deutsche Ortstabelle 22.0 · ECC {0}.', hex(service.ecc));
+    const table = tmcLocationTable(service, data);
+    if (!table) return t('TMC aktiv · keine passende Ortstabelle. Ortscodes werden angezeigt.');
+    if (table.country === 'DE' && table.version === '22.0') {
+        if (service.ecc == null) return t('TMC aktiv · deutsche Ortstabelle 22.0 (Zuordnung ohne ECC).');
+        return t('TMC aktiv · deutsche Ortstabelle 22.0 · ECC {0}.', hex(service.ecc));
+    }
+    if (service.ecc == null) return t('TMC aktiv · {0}, Ortstabelle {1} (Zuordnung ohne ECC).', table.country, table.version);
+    return t('TMC aktiv · {0}, Ortstabelle {1} · ECC {2}.', table.country, table.version, hex(service.ecc));
 }
 
 export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, selectedLanguage = language) {
@@ -56,12 +60,18 @@ export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, se
     let extent = message.extent, both = event?.both || false, diversion = message.diversion, duration = message.duration;
     let block = { events: [{ code: message.event }], extras: [] };
     const blocks = [block], extras = [], controls = new Set();
-    const known = hasTmcLocations(service, data);
+    const reference = message.interRoad ?? (isInterRoad(message.location) ? message.location : null);
+    const unresolvedReference = reference !== null && message.interRoad == null;
+    // INTER-ROAD uebertraegt keine ECC. Niemals die ECC des Senders fuer
+    // das Zielland uebernehmen; nur eine eindeutige Ziel-Tabelle verwenden.
+    const locationService = reference === null ? service : { country: (reference >>> 6) & 15, table: reference & 63, ecc: null };
+    const locations = tmcLocationTable(locationService, data);
+    const known = !!locations && !unresolvedReference;
     const placeName = code => {
-        const row = known ? data.locations[code] : null;
-        return row ? [row[1], row[0]].filter(Boolean).join(' · ') : t('Ortscode {0} (Tabelle {1}, Land {2}/{3})', code, service.table ?? '?', hex(service.ecc), hex(service.country));
+        const row = known ? locations.locations[code] : null;
+        return row ? [row[1], row[0]].filter(Boolean).join(' · ') : t('Ortscode {0} (Tabelle {1}, Land {2}/{3})', code, locationService.table ?? '?', hex(locationService.ecc), hex(locationService.country));
     };
-    for (const { label, value } of message.fields) {
+    for (const { label, value } of unresolvedReference ? [] : message.fields) {
         // Separatoren trennen Informationsbloecke desselben Ortes.
         if (label === 14) { block = { events: [], extras: [] }; blocks.push(block); continue; }
         if (label === 0) duration = value;
@@ -108,26 +118,35 @@ export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, se
         return clean(text);
     };
     const descriptions = blocks.map(part => [...part.events.map(describe), ...part.extras].filter(Boolean).join(' · ')).filter(Boolean);
-    const location = known ? data.locations[message.location] : null;
-    let place = placeName(message.location);
+    const location = known ? locations.locations[message.location] : null;
+    let place = unresolvedReference ? t('Tabellenverweis {0} (Land {1}, Tabelle {2}; Ortscode fehlt)', reference, hex(locationService.country), locationService.table) : placeName(message.location);
+    if (unresolvedReference) extras.push(t('Erneuten Empfang abwarten'));
     let code = message.location, remaining = extent;
     const visited = new Set([code]);
     while (location && remaining > 0) {
-        const next = data.locations[code]?.[message.negative ? 2 : 3];
-        if (!next || visited.has(next) || !data.locations[next]) break;
+        const next = locations.locations[code]?.[message.negative ? 2 : 3];
+        if (!next || visited.has(next) || !locations.locations[next]) break;
         visited.add(next); code = next; remaining--;
     }
-    if (location && extent && !remaining) place += ` – ${data.locations[code][0] || code}`;
+    if (location && extent && !remaining) place += ` – ${locations.locations[code][0] || code}`;
     if (extent && (!location || remaining)) extras.push(t('Ausdehnung: {0} Ortsabschnitte (nicht vollständig aufgelöst)', extent));
     if (both) extras.push(t('beide Richtungen'));
     if (diversion) extras.push(t('Umleitung empfohlen'));
     const info = [service.provider, t('Land {0}/{1} · Ortstabelle {2} · Dienst {3}', hex(service.ecc), hex(service.country), service.table ?? '?', service.service ?? '?'),
         t('Ereignis {0} · Ort {1} · Richtung {2} · Ausdehnung {3}', message.event, message.location, message.negative ? '−' : '+', extent),
-        duration === null ? '' : t('Dauercode {0}', duration), known ? data.attribution : '',
-        known && service.ecc == null ? t('Deutsche Ortstabelle anhand Länder- und Tabellencode gewählt. Erweiterte Länderkennung fehlt; Zuordnung vorläufig.') : ''].filter(Boolean).join('\n');
-    const id = [service.ecc ?? '', service.country ?? '', service.table ?? '', service.service ?? '', message.event, message.location,
+        duration === null ? '' : t('Dauercode {0}', duration), known ? locations.attribution : '',
+        reference !== null ? t('INTER-ROAD {0} · Zielland {1} · Zieltabelle {2}', reference, hex(locationService.country), locationService.table) : '',
+        known && locationService.ecc == null ? t(locations.country === 'DE'
+            ? 'Deutsche Ortstabelle anhand Länder- und Tabellencode gewählt. Erweiterte Länderkennung fehlt; Zuordnung vorläufig.'
+            : 'Ortstabelle anhand Länder- und Tabellencode gewählt. Erweiterte Länderkennung fehlt; Zuordnung vorläufig.') : ''].filter(Boolean).join('\n');
+    const id = (message.interRoad == null ? '' : `ir/${message.interRoad}/`) + [service.ecc ?? '', service.country ?? '', service.table ?? '', service.service ?? '', message.event, message.location,
         +message.negative, message.extent, message.duration ?? '', +message.diversion, ...message.fields.map(f => `${f.label}:${f.value}`)].join('/');
-    return { text: `${place}: ${[descriptions.join('; '), ...extras].filter(Boolean).join(' · ')}`, source: 'TMC', id, info };
+    const origin = tmcLocationTable(service, data);
+    const scope = [origin?.country || `${hex(service.ecc)}:${hex(service.country)}`, service.table ?? '', service.service ?? '', reference ?? ''];
+    const updateKey = [...scope, message.location, +message.negative, event?.update || `e${message.event}`].join('/');
+    // Laenderkennungen koennen spaeter eintreffen; Nutzinhalt getrennt vergleichen.
+    const content = id.split('/').slice(message.interRoad == null ? 4 : 6).join('/');
+    return { text: `${place}: ${[descriptions.join('; '), ...extras].filter(Boolean).join(' · ')}`, source: 'TMC', id, info, updateKey, content };
 }
 
 // Die gespeicherte TMC-ID enthaelt bereits alle Meldungsfelder. Dadurch
@@ -136,6 +155,11 @@ export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, se
 export function formatTmcHistory(entry, data = globalThis.OpenSDRTmcData, selectedLanguage = language) {
     if (entry?.source !== 'TMC' || typeof entry.id !== 'string' || entry.id.length > 1024) return entry;
     const parts = entry.id.split('/');
+    let interRoad;
+    if (parts[0] === 'ir') {
+        if (!/^\d+$/.test(parts[1]) || !isInterRoad(Number(parts[1]))) return entry;
+        interRoad = Number(parts[1]); parts.splice(0, 2);
+    }
     if (parts.length < 10 || parts.length > 38) return entry;
     const maximums = [255, 15, 63, 63, 2046, 65535, 1, 7, 7, 1];
     const optional = new Set([0, 1, 2, 3, 8]);
@@ -155,10 +179,11 @@ export function formatTmcHistory(entry, data = globalThis.OpenSDRTmcData, select
         if (label >= sizes.length || value >= 2 ** sizes[label]) return entry;
         fields.push({ label, value });
     }
-    const formatted = formatTmc({ event, location, negative: !!negative, extent, duration, diversion: !!diversion, fields },
+    const formatted = formatTmc({ event, location, negative: !!negative, extent, duration, diversion: !!diversion, fields, interRoad },
         { ecc, country, table, service }, data, selectedLanguage);
     if (!formatted) return entry;
     // Insbesondere den urspruenglichen Anbieternamen im Hinweis behalten.
-    const info = [...new Set([entry.info || '', formatted.info].join('\n').split('\n').filter(Boolean))].join('\n');
+    const oldInfo = interRoad === undefined && isInterRoad(location) ? '' : entry.info || '';
+    const info = [...new Set([oldInfo, formatted.info].join('\n').split('\n').filter(Boolean))].join('\n');
     return { ...entry, text: formatted.text, info };
 }

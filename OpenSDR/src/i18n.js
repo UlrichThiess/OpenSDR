@@ -11,6 +11,12 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "TMC aktiv · {0}, Ortstabelle {1} (Zuordnung ohne ECC).": "TMC active · {0}, location table {1} (matched without ECC).",
+    "TMC aktiv · {0}, Ortstabelle {1} · ECC {2}.": "TMC active · {0}, location table {1} · ECC {2}.",
+    "Tabellenverweis {0} (Land {1}, Tabelle {2}; Ortscode fehlt)": "Table reference {0} (country {1}, table {2}; location code missing)",
+    "Erneuten Empfang abwarten": "Waiting for reception again",
+    "INTER-ROAD {0} · Zielland {1} · Zieltabelle {2}": "INTER-ROAD {0} · destination country {1} · destination table {2}",
+    "Ortstabelle anhand Länder- und Tabellencode gewählt. Erweiterte Länderkennung fehlt; Zuordnung vorläufig.": "Location table selected by country and table codes. Extended country code is missing; the match is provisional.",
     "TMC aktiv · deutsche Ortstabelle 22.0 (Zuordnung ohne ECC).": "TMC active · German location table 22.0 (matched without ECC).",
     "Deutsche Ortstabelle anhand Länder- und Tabellencode gewählt. Erweiterte Länderkennung fehlt; Zuordnung vorläufig.": "German location table selected by country and table codes. Extended country code is missing; the match is provisional.",
     "Quelle: {0}": "Source: {0}",

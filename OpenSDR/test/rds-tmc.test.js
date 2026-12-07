@@ -7,6 +7,7 @@ import { formatTmc, formatTmcHistory, hasTmcLocations, tmcQuantifier, tmcStatus 
 import { initRdsView } from '../src/rds-view.js';
 import { createBackup, parseBackup, storeBackup } from '../src/settings-backup.js';
 import { normalizeRdsHistory, rdsHistoryKey } from '../src/rds-history.js';
+import { TmcUpdates } from '../src/tmc-updates.js';
 
 const table = JSON.parse(readFileSync(new URL('../public/tmc-de.json', import.meta.url)));
 const baseService = { detected: true, initialized: true, encrypted: false, table: 1, ecc: 224, country: 13, service: 3, provider: 'TEST TMC' };
@@ -466,5 +467,110 @@ test('Empfangsbeispiele ohne ECC zeigen bekannte Ortsnamen und lassen unbekannte
         assert.doesNotMatch(f.status.textContent, /keine passende/);
     }
     const unknown = formatTmc({ ...baseMessage, location: 64777 }, missingEccService, table);
-    assert.match(unknown.text, /^Ortscode 64777/);
+    assert.match(unknown.text, /^Tabellenverweis 64777 \(Land 4, Tabelle 9; Ortscode fehlt\)/);
+});
+
+test('INTER-ROAD 64777 trennt den fremden Ortscode von Laengen- und Zeitfeldern', () => {
+    const d = ready();
+    // Erste 16 Bit: Ort 32034. Danach regulaeres Zusatzlabel 2 (18 km).
+    // Diese Ortsbits duerfen keine vermeintlichen Zusatzfelder ergeben.
+    const bits = (32034).toString(2).padStart(16, '0') + '0010' + '01110';
+    send(d, 0x8001, 0xb865, 64777);
+    const s = send(d, ...continuation(bits)[0]);
+    const message = s.messages[0];
+    assert.equal(message.location, 32034);
+    assert.equal(message.interRoad, 64777);
+    assert.deepEqual(message.fields, [{ label: 2, value: 14 }]);
+    const formatted = formatTmc(message, s, table);
+    assert.match(formatted.text, /^Ortscode 32034 \(Tabelle 9, Land \?\/4\): Stau/);
+    assert.match(formatted.text, /18 km/);
+    assert.doesNotMatch(formatted.text, /Beginn:|Ende:|Zusatzfeld/);
+    const restored = formatTmcHistory({ ...formatted, time: 23 }, table);
+    assert.equal(restored.text, formatted.text);
+    assert.equal(restored.id, formatted.id);
+    assert.equal(restored.time, 23);
+    assert.equal(send(d, 0x8009, 101, 64777).messages.length, 0, 'Einzelgruppe enthaelt keinen Zielort');
+    for (const code of [0, 0xfc00, 65535]) {
+        send(d, 0x8001, 0x8065, 64777);
+        assert.equal(send(d, ...continuation(code.toString(2).padStart(16, '0'))[0]).messages.length, 0);
+    }
+});
+
+test('Alte INTER-ROAD-Verlaeufe zeigen keine falsch dekodierten Zusatzangaben', () => {
+    const old = { source: 'TMC', id: '/13/1/3/101/64777/0/7//0/2:23/7:116/8:136',
+        time: 42, text: 'Stau · 60 km · Beginn morgen', info: 'Alte ungesicherte Zusatzangaben' };
+    const result = formatTmcHistory(old, table);
+    assert.match(result.text, /Tabellenverweis 64777/);
+    assert.match(result.text, /Erneuten Empfang abwarten/);
+    assert.doesNotMatch(result.text, /60 km|Beginn|Ende/);
+    assert.doesNotMatch(result.info, /ungesicherte/);
+    assert.equal(result.time, 42);
+    assert.equal(result.id, old.id);
+});
+
+test('Mehrere Ortstabellen waehlen ECC und INTER-ROAD-Ziel statt Senderland', () => {
+    // Kuenstliche Ortsnamen pruefen nur die Auswahl, keine gelieferten Laenderdaten.
+    const foreign = { country: 'CH', ecc: 225, countryCodes: [4], table: 9, version: 'test',
+        attribution: 'Test fixture', locations: { 32034: ['Testort', 'Teststrasse', 0, 32035], 32035: ['Testende', '', 32034, 0] } };
+    const data = { ...table, tables: [table, foreign] };
+    assert.equal(hasTmcLocations({ ...baseService, country: 4, table: 9, ecc: 225 }, data), true);
+    assert.equal(hasTmcLocations({ ...baseService, country: 4, table: 9, ecc: 224 }, data), false);
+    const message = { ...baseMessage, location: 32034, interRoad: 64777, extent: 1 };
+    assert.match(formatTmc(message, baseService, data).text, /^Teststrasse · Testort – Testende:/);
+    assert.match(formatTmc(message, baseService, data).info, /Zielland 4 · Zieltabelle 9/);
+    const ambiguous = { ...data, tables: [...data.tables, { ...foreign, ecc: 226, country: 'VA' }] };
+    assert.match(formatTmc(message, baseService, ambiguous).text, /^Ortscode 32034/);
+    assert.equal(hasTmcLocations({ ...baseService, country: 4, table: 9, ecc: 225 }, ambiguous), true);
+});
+
+test('Grosse TMC-Sendezyklen erzeugen nach Neustart und JSON-Import keine neuen Wiederholungen', () => {
+    const f = viewFixture();
+    const messages = Array.from({ length: 60 }, (_, i) => ({ ...baseMessage, location: 11571 + i }));
+    for (const m of messages) f.receive(m, { rtPlus: null });
+    const before = f.lists.traffic.children.map(x => ({ ...x }));
+    assert.equal(before.length, 10);
+    for (const m of messages) {
+        f.receive(m, { rtPlus: null });
+        assert.deepEqual(f.lists.traffic.children, before);
+    }
+    const backup = createBackup({ rdsHistory: f.view.snapshot() });
+    const target = viewFixture();
+    storeBackup(parseBackup(JSON.stringify(backup), createBackup({})), target.storage);
+    const restored = viewFixture(target.storage);
+    for (const m of messages) {
+        restored.receive(m, { rtPlus: null });
+        assert.deepEqual(restored.lists.traffic.children, before);
+    }
+    const changed = { ...messages[0], fields: [{ label: 2, value: 2 }] };
+    restored.receive(changed, { rtPlus: null });
+    assert.match(restored.lists.traffic.children[0].textContent, /2 km/);
+    restored.receive(messages[0], { rtPlus: null });
+    assert.doesNotMatch(restored.lists.traffic.children[0].textContent, /2 km/);
+    restored.receive(null, { stationName: 'OTHER', pi: 'D302', rtPlus: null });
+    restored.receive(messages[0], { stationName: 'OTHER', pi: 'D302', rtPlus: null });
+    assert.match(restored.lists.traffic.children[0].textContent, /^A5 · Freiburg-Süd:/);
+});
+
+test('Spaete ECC ist kein neuer Meldungsinhalt; A-B-A-Aenderungen bleiben sichtbar', () => {
+    const f = viewFixture();
+    f.receive(baseMessage, { rtPlus: null, tmc: { ...baseService, ecc: null, messages: [baseMessage] } });
+    const before = f.lists.traffic.children.map(x => ({ ...x }));
+    f.receive(baseMessage, { rtPlus: null });
+    assert.deepEqual(f.lists.traffic.children, before);
+    f.receive({ ...baseMessage, extent: 1 }, { rtPlus: null });
+    assert.match(f.lists.traffic.children[0].textContent, /Freiburg-Süd – Moos/);
+    f.receive(baseMessage, { rtPlus: null });
+    assert.equal(f.lists.traffic.children.length, 3);
+    assert.equal(f.lists.traffic.children[0].textContent, before[0].textContent);
+});
+
+test('TMC-Wiederholungsspeicher ist zeitlich und mengenmaessig begrenzt', () => {
+    const seen = new TmcUpdates();
+    const entry = { updateKey: 'key', content: 'value' };
+    assert.equal(seen.accept(entry, 0), true);
+    assert.equal(seen.accept(entry, 1000), false);
+    assert.equal(seen.accept(entry, 86400000), true);
+    for (let i = 0; i < 1100; i++) seen.accept({ updateKey: `key${i}`, content: 'value' }, 86400000);
+    assert.equal(seen.snapshot().length, 1024);
+    assert.equal(seen.accept(entry, 86400001), true);
 });

@@ -361,7 +361,8 @@ const renderPresets = initFavorites($('presets'), {
 
 function openFavoriteDialog(index = null) {
     const editing = Number.isInteger(index);
-    const preset = editing ? state.custom[index] : { name: state.mode === 'DAB' ? dabView?.selectedName() || '' : '', hz: state.hz, mode: state.mode, service: state.mode === 'DAB' && $('dab-service').value !== '' ? Number($('dab-service').value) : null };
+    const receivedName = state.mode === 'DAB' ? dabView?.selectedName() || '' : state.mode === 'WBFM' ? rds.stationName : '';
+    const preset = editing ? state.custom[index] : { name: receivedName, hz: state.hz, mode: state.mode, service: state.mode === 'DAB' && $('dab-service').value !== '' ? Number($('dab-service').value) : null };
     if (!preset) return;
     favoriteDraft = { original: editing ? preset : null, index, preset };
     $('favorite-dialog-title').textContent = editing ? t('Favorit bearbeiten') : t('Favorit speichern');

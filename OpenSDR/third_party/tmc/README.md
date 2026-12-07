@@ -30,3 +30,9 @@ Der Import prüft den SHA-256-Wert des Originalarchivs: `b2aca5b53d663526568696f
 Die JavaScript-Implementierung verwendet die dort dokumentierte Bitbelegung und Quantifier-Umrechnung, ergänzt eine strikt vollständige und begrenzte Fragmentverarbeitung, gesicherte Länderzuordnung und lokale Verlaufsspeicherung. Einige kurze Testvektoren aus `components-tmc.cc` dienen als unabhängige Referenz. Die dort genannte Herkunft sind RDS-Spy-Logs aus Dänemark (2019) und Österreich (2017); vollständige Empfangsaufnahmen werden nicht mitgeliefert. Die Ereignistabelle aus redsea wurde nicht übernommen, stattdessen wird das offizielle BASt-Archiv verwendet.
 
 Die BASt-ECL enthält außerdem die Tabellenblätter „Quantifier Codes“, „OptionalMessageContent“ und „Specs“, die für die Prüfung der Zusatzfelder verwendet wurden.
+
+## INTER-ROAD-Referenz und weitere Ländertabellen
+
+Die INTER-ROAD-Bitbelegung wurde zusätzlich mit [RdsSurveyor, AlertC.java](https://github.com/ChristopheJacquet/RdsSurveyor/blob/1c784a47a6dbaec29bde2013c4872c7cddcf67a7/RDSSurveyor/src/eu/jacquet80/rds/app/oda/AlertC.java) abgeglichen (Christophe Jacquet und Mitwirkende, LGPL-3.0-or-later). Relevant sind `setLcid()` und die Verarbeitung der ersten 16 Nutzbits der zweiten Gruppe: 0xFC00–0xFFFC sind Tabellenverweise, Länderkennung in Bits 9–6, Tabellennummer in Bits 5–0. Der eigentliche Ort folgt vor den optionalen Feldern. Es wird kein Java-Code ausgeliefert.
+
+`scripts/import-tmc-locations.py` konvertiert weitere lokal vorhandene ISO-DAT-Archive. Originalquelle, Weitergabebedingungen, Namensnennung und SHA-256 werden in der Ausgabe hinterlegt. Der Import wurde mit dem vorhandenen BASt-Archiv geprüft: alle 51.902 Ortszeilen stimmen mit dem bisherigen Import überein. Das ist keine Prüfung fremder Archive und keine Aussage über deren Lizenz. Zusätzliche reale Ländertabellen sind noch nicht mitgeliefert; siehe [TMC.md](../../TMC.md).

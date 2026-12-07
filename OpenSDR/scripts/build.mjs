@@ -1,6 +1,6 @@
 import { build } from 'vite';
 import { licensePage } from './license-page.mjs';
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -21,7 +21,29 @@ await build({ ...common, build: {
     rollupOptions: { external: (id) => id.startsWith('@jtarrio/'), output: { globals: () => 'OpenSDRVendor', banner: '/*! OpenSDR - Copyright (c) 2026 Ulrich Thiess - GPL-3.0-or-later; MIT portions retained. See LICENSE and THIRD_PARTY_NOTICES.md. */' } }
 } });
 await mkdir(at('dist/assets'), { recursive: true });
-await writeFile(at('dist/assets/tmc.js'), `/*! BASt LCL 22.0 / ECL 4.01, CC BY 4.0. Converted for OpenSDR; see THIRD_PARTY_NOTICES.md. */\nwindow.OpenSDRTmcData = ${JSON.stringify(JSON.parse(await read('public/tmc-de.json'))).replaceAll('<', '\\u003c')};\n`);
+const tmc = JSON.parse(await read('public/tmc-de.json'));
+const locationFiles = (await readdir(at('public'))).filter(name => /^tmc-[a-z]{2}(?:-\d+)?\.json$/.test(name) && name !== 'tmc-de.json').sort();
+if (locationFiles.length) {
+    const { events, supplementary, eventVersion, ...germany } = tmc;
+    const tables = [germany];
+    for (const file of locationFiles) {
+        const table = JSON.parse(await read(`public/${file}`));
+        if (!/^[A-Z]{2}$/.test(table.country) || !Number.isInteger(table.ecc) || table.ecc < 1 || table.ecc > 255
+            || !Number.isInteger(table.table) || table.table < 1 || table.table > 63
+            || !Array.isArray(table.countryCodes) || !table.countryCodes.length
+            || table.countryCodes.some(code => !Number.isInteger(code) || code < 1 || code > 15)
+            || !table.version || !table.attribution || !table.source || !table.license || !table.locations || !Object.keys(table.locations).length) {
+            throw new Error(`Unvollstaendige TMC-Ortstabelle: ${file}`);
+        }
+        if (tables.some(other => other.ecc === table.ecc && other.table === table.table && other.countryCodes.some(code => table.countryCodes.includes(code)))) {
+            throw new Error(`Mehrdeutige TMC-Ortstabelle: ${file}`);
+        }
+        tables.push(table);
+    }
+    Object.assign(tmc, { tables });
+    delete tmc.locations;
+}
+await writeFile(at('dist/assets/tmc.js'), `/*! BASt LCL 22.0 / ECL 4.01, CC BY 4.0. Converted for OpenSDR; see THIRD_PARTY_NOTICES.md. */\nwindow.OpenSDRTmcData = ${JSON.stringify(tmc).replaceAll('<', '\\u003c')};\n`);
 const data = { eibi: await read('public/eibi.csv'), fm: await read('public/fm-de.csv'), season: JSON.parse(await read('public/eibi-meta.json')).season };
 await writeFile(at('dist/assets/stations.js'), `// EiBi / OnAir-channels. Bedingungen siehe THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRStations = ${JSON.stringify(data).replaceAll('<', '\\u003c')};\n`);
 await cp(at('src/logo.png'), at('dist/assets/logo.png'));

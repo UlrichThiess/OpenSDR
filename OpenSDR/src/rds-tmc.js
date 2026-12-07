@@ -5,6 +5,8 @@ import { rdsCharacter } from './rds-text.js';
 const applicationGroups = new Set([10, 12, 14, 16, 18, 22, 24, 26]);
 const fieldSizes = [3, 3, 5, 5, 5, 8, 8, 8, 8, 11, 16, 16, 16, 16, 0, 0];
 
+export const isInterRoad = code => Number.isInteger(code) && code >= 0xfc00 && code < 0xfffd;
+
 export function tmcFields(bits) {
     const fields = [];
     for (let at = 0; at < bits.length;) {
@@ -97,6 +99,8 @@ export class RdsTmc {
         // Verschluesselung und Verwaltungsgruppen niemals als Klartext auslegen.
         if (this.encrypted || x === 0) return;
         if (x & 8) {
+            // Ein INTER-ROAD-Verweis braucht den Ortscode aus der Folgegruppe.
+            if (isInterRoad(d)) return;
             const decoded = message(c, d, x & 7, !!(c & 0x8000));
             if (decoded) this.messages.push(decoded);
             return;
@@ -117,9 +121,13 @@ export class RdsTmc {
         part.last = key; part.next = gsi - 1;
         if (gsi !== 0) return;
         this.parts.delete(ci);
-        const fields = tmcFields(part.bits);
+        const interRoad = isInterRoad(part.d);
+        const location = interRoad ? parseInt(part.bits.slice(0, 16), 2) : part.d;
+        if (interRoad && (!location || location >= 0xfc00 || !((part.d >>> 6) & 15) || !(part.d & 63))) return;
+        const fields = tmcFields(part.bits.slice(interRoad ? 16 : 0));
         if (!fields) return;
-        const decoded = message(part.c, part.d, null, false, fields);
+        const decoded = message(part.c, location, null, false, fields);
+        if (decoded && interRoad) decoded.interRoad = part.d;
         if (decoded) this.messages.push(decoded);
     }
 
