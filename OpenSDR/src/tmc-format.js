@@ -148,7 +148,10 @@ export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, se
     const content = id.split('/').slice(message.interRoad == null ? 4 : 6).join('/');
     const regions = [...new Set([...visited].flatMap(code => known ? locations.locations[code]?.[4] || [] : []))];
     const geography = { country: tmcCountry(locationService, data), regions: regions.map(code => `${locations.table}:${code}`) };
-    return { text: `${place}: ${[descriptions.join('; '), ...extras].filter(Boolean).join(' · ')}`, source: 'TMC', id, info, updateKey, content, geography };
+    // In der ECL haben stille Aufhebungen keine Dauer. Andere stille
+    // Ereignisse (Alarmhinweise, keine Meldungen) sind keine Aufhebungen.
+    const cancelled = !!event?.silent && event.duration === '';
+    return { text: `${place}: ${[descriptions.join('; '), ...extras].filter(Boolean).join(' · ')}`, source: 'TMC', id, info, updateKey, content, geography, cancelled };
 }
 
 // Die gespeicherte TMC-ID enthaelt bereits alle Meldungsfelder. Dadurch
@@ -187,5 +190,5 @@ export function formatTmcHistory(entry, data = globalThis.OpenSDRTmcData, select
     // Insbesondere den urspruenglichen Anbieternamen im Hinweis behalten.
     const oldInfo = interRoad === undefined && isInterRoad(location) ? '' : entry.info || '';
     const info = [...new Set([oldInfo, formatted.info].join('\n').split('\n').filter(Boolean))].join('\n');
-    return { ...entry, text: formatted.text, info, geography: formatted.geography };
+    return { ...entry, text: formatted.text, info, geography: formatted.geography, updateKey: formatted.updateKey, cancelled: formatted.cancelled };
 }

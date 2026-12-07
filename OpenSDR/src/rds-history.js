@@ -2,7 +2,7 @@ import { readLocal, writeLocal } from './preferences.js';
 import { normalizeTmcSeen } from './tmc-updates.js';
 
 export const rdsHistoryKey = 'opensdr-rds-history-v1';
-export const rdsFields = ['current', 'music', 'weather', 'traffic'];
+export const rdsFields = ['current', 'music', 'weather', 'traffic', 'tmc'];
 export const emptyRdsRecords = () => Object.fromEntries(rdsFields.map(field => [field, []]));
 export const musicText = song => `${song.title || '—'} / ${song.artist || '—'}`;
 const text = value => typeof value === 'string' ? value.trim().slice(0, 64) : '';
@@ -20,13 +20,19 @@ const frequencyKey = value => typeof value === 'string' && /^(usb|demo):\d{6,10}
 function normalizeRecords(value) {
     const records = emptyRdsRecords();
     for (const field of rdsFields) {
-        if (!Array.isArray(value?.[field])) continue;
-        for (const entry of value[field]) {
+        let entries = Array.isArray(value?.[field]) ? value[field] : [];
+        // Alte gemeinsame Verkehrsverlaeufe nach Quelle aufteilen.
+        if (field === 'traffic') entries = entries.filter(entry => entry?.source !== 'TMC');
+        if (field === 'tmc' && Array.isArray(value?.traffic)) {
+            const legacy = value.traffic.filter(entry => entry?.source === 'TMC');
+            if (legacy.length) entries = [...entries, ...legacy].sort((a, b) => b?.time - a?.time);
+        }
+        for (const entry of entries) {
             if (!entry || !validTime(entry.time)) continue;
             const item = field === 'music'
                 ? { title: text(entry.title), artist: text(entry.artist), time: entry.time }
-                : { text: field === 'traffic' && entry.source === 'TMC' ? trafficText(entry.text) : text(entry.text), time: entry.time,
-                    ...(['weather', 'traffic'].includes(field) ? metadata(entry) : {}) };
+                : { text: ['traffic', 'tmc'].includes(field) && entry.source === 'TMC' ? trafficText(entry.text) : text(entry.text), time: entry.time,
+                    ...(['weather', 'traffic', 'tmc'].includes(field) ? metadata(entry) : {}) };
             if (field === 'music' ? !item.title && !item.artist : !item.text) continue;
             records[field].push(item);
             if (records[field].length === 10) break;
@@ -49,8 +55,8 @@ export function normalizeRdsHistory(value) {
 }
 
 export function addRadioText(records, field, value, time, limit = 10, extra = {}) {
-    const meta = ['weather', 'traffic'].includes(field) ? metadata(extra) : {};
-    const content = field === 'traffic' && meta.source === 'TMC' ? trafficText(value) : text(value);
+    const meta = ['weather', 'traffic', 'tmc'].includes(field) ? metadata(extra) : {};
+    const content = ['traffic', 'tmc'].includes(field) && meta.source === 'TMC' ? trafficText(value) : text(value);
     if (!content) return false;
     // TMC wird zyklisch ausgestrahlt. Wiederholungen nicht nach oben schieben;
     // auch dauernd anliegendes RT+ darf zwischen TMC-Gruppen nicht duplizieren.

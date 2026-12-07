@@ -19,7 +19,7 @@ test('DAB-Skala nimmt Rauschen ausserhalb des breiten Signals als Bezug', () => 
 
 test('Neue Layouts platzieren DAB nach Betriebsart; gespeicherte eigene Positionen bleiben', () => {
     const standard = normalizeLayout(null); assert.equal(standard.left[standard.left.indexOf('mode') + 1], 'dab');
-    const old = normalizeLayout({ top: ['mode'], main: ['spectrum'], left: [] }); assert.deepEqual(old.top, ['mode', 'dab', 'rds']);
+    const old = normalizeLayout({ top: ['mode'], main: ['spectrum'], left: [] }); assert.deepEqual(old.top, ['mode', 'dab', 'rds', 'tmc']);
     const own = normalizeLayout({ bottom: ['dab'], left: ['mode'], main: ['rds'] }); assert.deepEqual(own.bottom, ['dab']);
     assert.deepEqual(normalizeLayout(own), own);
 });

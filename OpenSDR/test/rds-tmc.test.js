@@ -251,7 +251,9 @@ test('RDS-Bitpfad gibt nur CRC-gueltige TMC-Gruppen weiter und reset verwirft de
 function viewFixture(storage) {
     const values = new Map();
     storage ||= { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
-    const lists = Object.fromEntries(['current', 'music', 'weather', 'traffic'].map(field => [field, {
+    const sections = Object.fromEntries(['music', 'weather', 'traffic'].map(field => [field, { hidden: true, open: false }]));
+    const lists = Object.fromEntries(['current', 'music', 'weather', 'traffic', 'tmc'].map(field => [field, {
+        closest: selector => selector === 'details' ? sections[field] : null,
         children: [], ownerDocument: { createElement: () => ({}) }, replaceChildren(...items) { this.children = items; }
     }]));
     let time = 1000;
@@ -260,7 +262,7 @@ function viewFixture(storage) {
     view.beginFrequency(97000000);
     const receive = (message = baseMessage, extra = {}) => view.update({ stationName: 'TESTFM', pi: 'D301', textComplete: true, text: 'Radiotext',
         rtPlus: { traffic: 'RT+ Verkehr', weather: 'Sonne' }, tmc: { ...baseService, messages: message ? [message] : [] }, ...extra });
-    return { view, lists, storage, receive, ecc };
+    return { view, lists, storage, receive, ecc, sections };
 }
 
 test('ECC durchlaeuft CRC-Bitpfad, Senderanzeige und spaete TMC-Anmeldung', () => {
@@ -293,7 +295,7 @@ test('ECC durchlaeuft CRC-Bitpfad, Senderanzeige und spaete TMC-Anmeldung', () =
     group([0xd301, 0x3010, 0x40cd, 0xcd46]);
     group([0xd301, 0x8009, 101, 30748]);
     assert.equal(received.tmc.ecc, 224);
-    assert.match(f.lists.traffic.children[0].textContent, /^A861 · Rheinfelden:/);
+    assert.match(f.lists.tmc.children[0].textContent, /^A861 · Rheinfelden:/);
     group([0xd302, 0, 0, 0]);
     assert.equal(received.ecc, null);
     assert.equal(f.ecc.textContent, '—');
@@ -337,36 +339,37 @@ test('TMC-Status wechselt bei spaeter ECC in allen Sprachen zur empfangenen Kenn
     assert.equal(f.ecc.textContent, 'E0');
 });
 
-test('RT+ und TMC teilen den Verlauf; Quelle nur im Hinweis, Wiederholungen behalten Reihenfolge und Zeit', () => {
+test('RT+ und TMC haben getrennte Verlaeufe; Quelle nur im Hinweis, Wiederholungen behalten Reihenfolge und Zeit', () => {
     const f = viewFixture(); f.receive();
-    assert.deepEqual(f.lists.traffic.children.map(x => x.textContent), ['A5 · Freiburg-Süd: Stau', 'RT+ Verkehr']);
-    const before = f.lists.traffic.children.map(x => ({ ...x }));
+    assert.deepEqual(f.lists.tmc.children.map(x => x.textContent), ['A5 · Freiburg-Süd: Stau']);
+    const before = f.lists.tmc.children.map(x => ({ ...x }));
     for (let i = 0; i < 10; i++) f.receive();
-    assert.deepEqual(f.lists.traffic.children, before);
+    assert.deepEqual(f.lists.tmc.children, before);
     assert.match(before[0].title, /^Zeit \d+\nQuelle: TMC$/);
-    assert.match(before[1].title, /Quelle: RT\+/);
+    assert.match(f.lists.traffic.children[0].title, /Quelle: RT\+/);
     assert.equal(f.lists.weather.children[0].textContent, 'Sonne');
     assert.equal(f.lists.current.children[0].textContent, 'Radiotext');
     f.receive({ ...baseMessage, event: 128 });
-    assert.match(f.lists.traffic.children[0].textContent, /Meldung aufgehoben/);
+    assert.equal(f.lists.tmc.children[0].textContent, '—');
+    assert.equal(f.lists.traffic.children[0].textContent, 'RT+ Verkehr');
 });
 
 test('Zehn TMC/RT+-Meldungen samt langen Texten, Quelle und Zeit ueberstehen Frequenzwechsel und JSON-Import', () => {
     const f = viewFixture();
     for (let i = 0; i < 12; i++) f.receive({ ...baseMessage, event: 201 + i });
     f.receive({ ...baseMessage, fields: [{ label: 6, value: 61 }, { label: 3, value: 16 }, { label: 7, value: 48 }] });
-    assert.equal(f.lists.traffic.children.length, 10);
-    assert.ok(f.lists.traffic.children[0].textContent.length > 64);
-    const expected = f.lists.traffic.children.map(x => ({ ...x }));
+    assert.equal(f.lists.tmc.children.length, 10);
+    assert.ok(f.lists.tmc.children[0].textContent.length > 64);
+    const expected = f.lists.tmc.children.map(x => ({ ...x }));
     f.view.beginFrequency(101000000); f.receive(null, { stationName: 'OTHER', pi: 'D302', rtPlus: null });
     f.view.beginFrequency(97000000);
-    assert.deepEqual(f.lists.traffic.children, expected);
+    assert.deepEqual(f.lists.tmc.children, expected);
     const backup = createBackup({ rdsHistory: f.view.snapshot() });
     const fresh = viewFixture(); storeBackup(parseBackup(JSON.stringify(backup), createBackup({})), fresh.storage);
     const restored = viewFixture(fresh.storage);
-    assert.deepEqual(restored.lists.traffic.children, expected);
+    assert.deepEqual(restored.lists.tmc.children, expected);
     restored.receive({ ...baseMessage, fields: [{ label: 6, value: 61 }, { label: 3, value: 16 }, { label: 7, value: 48 }] });
-    assert.deepEqual(restored.lists.traffic.children, expected);
+    assert.deepEqual(restored.lists.tmc.children, expected);
     restored.view.setUpdatingEnabled(false);
     const stored = JSON.stringify(restored.view.snapshot()); restored.receive({ ...baseMessage, event: 902 });
     assert.equal(JSON.stringify(restored.view.snapshot()), stored);
@@ -376,9 +379,9 @@ test('TMC vor Sendername bleibt erhalten; ein anderer PI erbt nichts, alte Siche
     const f = viewFixture(); f.receive(baseMessage, { stationName: '' });
     assert.equal(f.storage.getItem(rdsHistoryKey), null);
     f.receive(null);
-    assert.equal(f.view.snapshot().stations[0].records.traffic[0].source, 'TMC');
+    assert.equal(f.view.snapshot().stations[0].records.tmc[0].source, 'TMC');
     f.receive(null, { stationName: '', pi: 'D302', rtPlus: null });
-    assert.equal(f.lists.traffic.children[0].textContent, '—');
+    assert.equal(f.lists.tmc.children[0].textContent, '—');
     const legacy = normalizeRdsHistory({ version: 1, stations: [{ name: 'OLD', records: { traffic: [{ text: 'Alt', time: 1 }] } }] });
     assert.deepEqual(legacy.stations[0].records.traffic, [{ text: 'Alt', time: 1 }]);
 });
@@ -419,23 +422,23 @@ test('Gespeicherte Meldungen werden ohne neue Zeit, Sortierung oder Verlust des 
     raw.receive(reportedMessage, { tmc: { ...missingEccService, messages: [reportedMessage] } });
     // Einen mit der vorherigen Version gespeicherten Ortscode nachbilden.
     const saved = raw.view.snapshot();
-    const entry = saved.stations[0].records.traffic[0];
+    const entry = saved.stations[0].records.tmc[0];
     entry.text = 'Ortscode 39233 (Tabelle 1, Land ?/D): Baustelle; Richtungsfahrbahn gesperrt';
     entry.info = formatTmc(reportedMessage, missingEccService, null).info;
     const before = JSON.stringify(saved);
     raw.storage.setItem(rdsHistoryKey, before);
     const restored = viewFixture(raw.storage);
-    assert.match(restored.lists.traffic.children[0].textContent, /^B521 · Büdingen-Düdelsheim:/);
-    assert.match(restored.lists.traffic.children[0].title, /^Zeit \d+\nQuelle: TMC$/);
+    assert.match(restored.lists.tmc.children[0].textContent, /^B521 · Büdingen-Düdelsheim:/);
+    assert.match(restored.lists.tmc.children[0].title, /^Zeit \d+\nQuelle: TMC$/);
     assert.equal(JSON.stringify(restored.view.snapshot()), before);
-    const originalTime = restored.lists.traffic.children[0].title.split('\n')[0];
+    const originalTime = restored.lists.tmc.children[0].title.split('\n')[0];
     restored.receive(reportedMessage, { tmc: { ...missingEccService, messages: [reportedMessage] } });
-    assert.equal(restored.lists.traffic.children.length, 2);
-    assert.equal(restored.lists.traffic.children[0].title.split('\n')[0], originalTime);
+    assert.equal(restored.lists.tmc.children.length, 1);
+    assert.equal(restored.lists.tmc.children[0].title.split('\n')[0], originalTime);
     const backup = createBackup({ rdsHistory: restored.view.snapshot() });
     const fresh = viewFixture();
     storeBackup(parseBackup(JSON.stringify(backup), createBackup({})), fresh.storage);
-    assert.match(viewFixture(fresh.storage).lists.traffic.children[0].textContent, /^B521 · Büdingen-Düdelsheim:/);
+    assert.match(viewFixture(fresh.storage).lists.tmc.children[0].textContent, /^B521 · Büdingen-Düdelsheim:/);
 });
 
 test('Beschaedigte historische TMC-IDs und RT+-Texte werden unveraendert angezeigt', () => {
@@ -458,7 +461,7 @@ test('Empfangsbeispiele ohne ECC zeigen bekannte Ortsnamen und lassen unbekannte
     for (const [location, prefix] of known) {
         const f = viewFixture();
         f.receive(null, { tmc: { ...missingEccService, messages: [{ ...baseMessage, location }] } });
-        assert.ok(f.lists.traffic.children[0].textContent.startsWith(prefix), String(location));
+        assert.ok(f.lists.tmc.children[0].textContent.startsWith(prefix), String(location));
     }
     const unknown = formatTmc({ ...baseMessage, location: 64777 }, missingEccService, table);
     assert.match(unknown.text, /^Tabellenverweis 64777 \(Land 4, Tabelle 9; Ortscode fehlt\)/);
@@ -521,11 +524,11 @@ test('Grosse TMC-Sendezyklen erzeugen nach Neustart und JSON-Import keine neuen 
     const f = viewFixture();
     const messages = Array.from({ length: 60 }, (_, i) => ({ ...baseMessage, location: 11571 + i }));
     for (const m of messages) f.receive(m, { rtPlus: null });
-    const before = f.lists.traffic.children.map(x => ({ ...x }));
+    const before = f.lists.tmc.children.map(x => ({ ...x }));
     assert.equal(before.length, 10);
     for (const m of messages) {
         f.receive(m, { rtPlus: null });
-        assert.deepEqual(f.lists.traffic.children, before);
+        assert.deepEqual(f.lists.tmc.children, before);
     }
     const backup = createBackup({ rdsHistory: f.view.snapshot() });
     const target = viewFixture();
@@ -533,29 +536,29 @@ test('Grosse TMC-Sendezyklen erzeugen nach Neustart und JSON-Import keine neuen 
     const restored = viewFixture(target.storage);
     for (const m of messages) {
         restored.receive(m, { rtPlus: null });
-        assert.deepEqual(restored.lists.traffic.children, before);
+        assert.deepEqual(restored.lists.tmc.children, before);
     }
     const changed = { ...messages[0], fields: [{ label: 2, value: 2 }] };
     restored.receive(changed, { rtPlus: null });
-    assert.match(restored.lists.traffic.children[0].textContent, /2 km/);
+    assert.match(restored.lists.tmc.children[0].textContent, /2 km/);
     restored.receive(messages[0], { rtPlus: null });
-    assert.doesNotMatch(restored.lists.traffic.children[0].textContent, /2 km/);
+    assert.doesNotMatch(restored.lists.tmc.children[0].textContent, /2 km/);
     restored.receive(null, { stationName: 'OTHER', pi: 'D302', rtPlus: null });
     restored.receive(messages[0], { stationName: 'OTHER', pi: 'D302', rtPlus: null });
-    assert.match(restored.lists.traffic.children[0].textContent, /^A5 · Freiburg-Süd:/);
+    assert.match(restored.lists.tmc.children[0].textContent, /^A5 · Freiburg-Süd:/);
 });
 
 test('Spaete ECC ist kein neuer Meldungsinhalt; A-B-A-Aenderungen bleiben sichtbar', () => {
     const f = viewFixture();
     f.receive(baseMessage, { rtPlus: null, tmc: { ...baseService, ecc: null, messages: [baseMessage] } });
-    const before = f.lists.traffic.children.map(x => ({ ...x }));
+    const before = f.lists.tmc.children.map(x => ({ ...x }));
     f.receive(baseMessage, { rtPlus: null });
-    assert.deepEqual(f.lists.traffic.children, before);
+    assert.deepEqual(f.lists.tmc.children, before);
     f.receive({ ...baseMessage, extent: 1 }, { rtPlus: null });
-    assert.match(f.lists.traffic.children[0].textContent, /Freiburg-Süd – Moos/);
+    assert.match(f.lists.tmc.children[0].textContent, /Freiburg-Süd – Moos/);
     f.receive(baseMessage, { rtPlus: null });
-    assert.equal(f.lists.traffic.children.length, 3);
-    assert.equal(f.lists.traffic.children[0].textContent, before[0].textContent);
+    assert.equal(f.lists.tmc.children.length, 3);
+    assert.equal(f.lists.tmc.children[0].textContent, before[0].textContent);
 });
 
 test('TMC-Wiederholungsspeicher ist zeitlich und mengenmaessig begrenzt', () => {
@@ -567,4 +570,97 @@ test('TMC-Wiederholungsspeicher ist zeitlich und mengenmaessig begrenzt', () => 
     for (let i = 0; i < 1100; i++) seen.accept({ updateKey: `key${i}`, content: 'value' }, 86400000);
     assert.equal(seen.snapshot().length, 1024);
     assert.equal(seen.accept(entry, 86400001), true);
+});
+
+test('Alle stillen ECL-Aufhebungen werden erkannt; Alarmhinweise und Entwarnungen bleiben getrennt', () => {
+    for (const [code, event] of Object.entries(table.events)) {
+        if (Number(code) === 2047) continue;
+        assert.equal(formatTmc({ ...baseMessage, event: Number(code) }, baseService, table).cancelled,
+            event.en === 'message cancelled', `Ereignis ${code}`);
+    }
+});
+
+test('Aufhebung entfernt alle Versionen nur des betroffenen TMC-Vorfalls und bleibt nach Neustart entfernt', () => {
+    const f = viewFixture();
+    f.receive(); f.receive({ ...baseMessage, extent: 1 });
+    const others = [
+        [{ ...baseMessage, negative: true }, baseService],
+        [{ ...baseMessage, event: 201 }, baseService],
+        [{ ...baseMessage, location: 11572 }, baseService],
+        [baseMessage, { ...baseService, service: 4 }],
+        [baseMessage, { ...baseService, table: 2 }],
+        [baseMessage, { ...baseService, ecc: 225, country: 6, table: 17 }],
+        [{ ...baseMessage, interRoad: 64777 }, baseService]
+    ];
+    for (const [message, service] of others) f.receive(message, { tmc: { ...service, messages: [message] } });
+    const expected = f.lists.tmc.children.slice(0, others.length).map(row => ({ ...row }));
+    f.receive({ ...baseMessage, event: 128, extent: 3 });
+    assert.deepEqual(f.lists.tmc.children, expected);
+    assert.equal(f.lists.traffic.children[0].textContent, 'RT+ Verkehr');
+    const next = viewFixture(f.storage);
+    assert.deepEqual(next.lists.tmc.children, expected);
+    next.receive({ ...baseMessage, event: 128, extent: 3 });
+    assert.deepEqual(next.lists.tmc.children, expected);
+    // Ein spaeter neu ausgestrahlter Vorfall darf wieder erscheinen.
+    next.receive(baseMessage);
+    assert.match(next.lists.tmc.children[0].textContent, /Freiburg-Süd: Stau/);
+});
+
+test('Aufhebung vor bestaetigtem Sendernamen bereinigt Vorschau und gespeicherten Verlauf', () => {
+    const first = viewFixture(); first.receive();
+    const next = viewFixture(first.storage);
+    next.receive({ ...baseMessage, event: 128 }, { stationName: '', rtPlus: null });
+    assert.equal(next.lists.tmc.children[0].textContent, '—');
+    next.receive(null, { rtPlus: null });
+    assert.deepEqual(next.view.snapshot().stations[0].records.tmc, []);
+    assert.equal(viewFixture(first.storage).lists.tmc.children[0].textContent, '—');
+    const pending = viewFixture();
+    pending.receive(baseMessage, { stationName: '', rtPlus: null });
+    pending.receive({ ...baseMessage, event: 128 }, { stationName: '', rtPlus: null });
+    pending.receive(null, { rtPlus: null });
+    assert.deepEqual(pending.view.snapshot().stations[0].records.tmc, []);
+});
+
+test('Alte gemeinsame Verlaeufe und JSON-Import entfernen Aufhebungen, erhalten neuere Vorfaelle und RT+', () => {
+    const f = viewFixture();
+    const historical = (event, time, location = baseMessage.location) => {
+        const entry = { ...formatTmc({ ...baseMessage, event, location }, baseService, table), time };
+        delete entry.updateKey; return entry;
+    };
+    const legacy = { version: 1, stations: [{ name: 'TESTFM', pi: 'D301', frequencies: ['usb:97000000'], records: { traffic: [
+        historical(101, 5), historical(128, 4), historical(101, 3), historical(128, 2, 11572), historical(101, 1, 11572),
+        { source: 'RT+', text: 'Meldung aufgehoben', time: 0 }
+    ] } }] };
+    f.storage.setItem(rdsHistoryKey, JSON.stringify(legacy));
+    const restored = viewFixture(f.storage);
+    assert.equal(restored.lists.tmc.children.length, 1);
+    assert.match(restored.lists.tmc.children[0].title, /Zeit 5/);
+    assert.equal(restored.lists.traffic.children[0].textContent, 'Meldung aufgehoben');
+    assert.equal(restored.view.snapshot().stations[0].records.tmc.length, 1);
+    const backup = createBackup({ rdsHistory: legacy });
+    const target = viewFixture(); storeBackup(parseBackup(JSON.stringify(backup), createBackup({})), target.storage);
+    assert.deepEqual(viewFixture(target.storage).lists.tmc.children, restored.lists.tmc.children);
+});
+
+test('Leere RT+-Bereiche sind verborgen; TMC und Regionalfilter veraendern sie nicht', () => {
+    const f = viewFixture();
+    const hidden = () => Object.values(f.sections).map(section => section.hidden);
+    assert.deepEqual(hidden(), [true, true, true]);
+    f.receive(baseMessage, { rtPlus: null });
+    assert.deepEqual(hidden(), [true, true, true]);
+    f.receive(null, { rtPlus: { running: true, itemId: 1, artist: 'Interpret' } });
+    assert.deepEqual(hidden(), [false, true, true]);
+    f.sections.music.open = true;
+    f.receive(null, { rtPlus: { weather: 'Sonne', traffic: 'RT+ Verkehr' } });
+    f.view.setTrafficFilter({ country: 'FI', unlocated: false });
+    assert.deepEqual(hidden(), [false, false, false]);
+    assert.equal(f.lists.tmc.children[0].textContent, '—');
+    assert.equal(f.lists.traffic.children[0].textContent, 'RT+ Verkehr');
+    f.view.beginFrequency(101000000);
+    assert.deepEqual(hidden(), [true, true, true]);
+    f.view.beginFrequency(97000000);
+    assert.deepEqual(hidden(), [false, false, false]);
+    assert.equal(f.sections.music.open, true);
+    f.receive(null, { pi: 'D302', stationName: '', rtPlus: null });
+    assert.deepEqual(hidden(), [true, true, true]);
 });

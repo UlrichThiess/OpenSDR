@@ -13,7 +13,7 @@ function memoryStorage(initial) {
 function fixture(storage = memoryStorage()) {
     storage = { ...storage }; // Jede Testansicht entspricht einer neu geladenen Seite.
     const panel = { scrollTop: 0 }, lists = {};
-    for (const field of ['current', 'music', 'weather', 'traffic']) lists[field] = {
+    for (const field of ['current', 'music', 'weather', 'traffic', 'tmc']) lists[field] = {
         children: [], closest: () => panel,
         ownerDocument: { createElement: () => ({ textContent: '', title: '' }) },
         replaceChildren(...items) { this.children = items; }
@@ -43,6 +43,7 @@ test('Senderverlaeufe enthalten genau die letzten zehn Meldungen je Bereich und 
     const stations = JSON.parse(f.storage.getItem(rdsHistoryKey)).stations;
     assert.equal(stations.length, 2);
     for (const field of ['current', 'music', 'weather', 'traffic']) assert.equal(stations.find(s => s.name === 'RADIO A').records[field].length, 10);
+    assert.deepEqual(stations.find(s => s.name === 'RADIO A').records.tmc, []);
 });
 
 test('Neustart laedt Sendername, Frequenzen, Meldungen und unveraenderte Empfangszeiten', () => {
@@ -69,7 +70,7 @@ test('JSON-Sicherung uebertraegt alle Senderverlaeufe samt Zeiten auf ein andere
     const first = fixture();
     first.view.beginFrequency(97000000);
     for (let i = 0; i < 12; i++) first.receive('RADIO A', '1234', `Text ${i}`, { itemId: i, running: true, title: `Song ${i}`, artist: 'Band', weather: `Wetter ${i}`, traffic: `Verkehr ${i}` });
-    const expected = Object.fromEntries(['current', 'music', 'weather', 'traffic'].map(field => [field, first.lists[field].children.map(({ textContent, title }) => ({ textContent, title }))]));
+    const expected = Object.fromEntries(['current', 'music', 'weather', 'traffic', 'tmc'].map(field => [field, first.lists[field].children.map(({ textContent, title }) => ({ textContent, title }))]));
     first.view.beginFrequency(101000000);
     first.receive('RADIO B', '5678', 'Text B', { weather: 'Wetter B' });
     const backup = createBackup({ rdsHistory: first.view.snapshot() });
@@ -108,7 +109,7 @@ test('Laden und vollstaendiges Zuruecksetzen bleiben vor RDS-Daten bis zum Neula
         assert.deepEqual(running.entries('music'), before, 'Die auslaufende Ansicht verarbeitet keine weiteren Daten');
         const restarted = fixture(running.storage);
         restarted.view.beginFrequency(imported.preferences.hz, imported.preferences.controls.source);
-        for (const field of ['current', 'music', 'weather', 'traffic']) {
+        for (const field of ['current', 'music', 'weather', 'traffic', 'tmc']) {
             assert.deepEqual(restarted.lists[field].children.map(({ textContent, title }) => ({ textContent, title })),
                 imported === backup ? saved.lists[field].children.map(({ textContent, title }) => ({ textContent, title })) : [{ textContent: '—', title: '' }]);
         }

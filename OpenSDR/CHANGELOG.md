@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht
 
+- Eigenes TMC-Fenster, standardmäßig eingeklappt direkt unter RDS, auch bei älteren Layouts. Position, Größe und Aufklappzustand werden gespeichert. Länder-/Regionalfilter und TMC-Verlauf sind von RT+-Verkehrsmeldungen getrennt; vorhandene Verläufe und JSON-Sicherungen werden automatisch aufgeteilt.
+- Titel/Interpret, Wetter und Verkehr erscheinen in RDS nur mit passenden empfangenen oder gespeicherten Meldungen. Aufhebungen entfernen alle älteren Versionen des zugehörigen TMC-Vorfalls und werden selbst nicht angezeigt; auch gespeicherte Aufhebungen werden bereinigt.
+
 - Verkehrsmeldungen lassen sich nach Land und Region filtern. Standard: alle Länder/Regionen und Meldungen ohne Ortszuordnung. Länder werden aus den empfangenen TMC-Kennungen erkannt, unabhängig von der Bandwahl; INTER-ROAD verwendet das Zielland. Der Filter wird lokal und in JSON-Sicherungen gespeichert und verändert weder Empfang noch Verlauf oder Wiederholungserkennung.
 - Finnische Fintraffic-Ortstabelle 3.5 mit 41.260 Orten lokal eingebunden (CC BY 4.0). Gebietsbezüge ergänzen Deutschland (16 Bundesländer) und Finnland (20 Regionen des Tabellenstands). Ortsnamen, Ereignistexte und ursprüngliche Empfangskennungen bleiben erhalten. Weitere europäische Ortstabellen sind noch nicht mitgeliefert; Quellen und konkrete Zugriffs-/Lizenzgrenzen stehen in TMC.md.
 

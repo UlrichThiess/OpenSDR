@@ -184,7 +184,7 @@ function listFixture() {
     return list;
 }
 function viewFixture() {
-    const lists = Object.fromEntries(['current', 'music', 'weather', 'traffic'].map(key => [key, listFixture()]));
+    const lists = Object.fromEntries(['current', 'music', 'weather', 'traffic', 'tmc'].map(key => [key, listFixture()]));
     let clock = 0;
     const view = initRdsView(lists, { limit: 2, now: () => ++clock, formatTime: value => `Zeit ${value}` });
     const update = (text, rtPlus = null, extra = {}) => view.update({ pi: '1234', text, textComplete: true, rtPlus, ...extra });

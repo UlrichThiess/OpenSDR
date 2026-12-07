@@ -57,7 +57,7 @@ function storage() {
     return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
 }
 function lists() {
-    return Object.fromEntries(['current', 'music', 'weather', 'traffic'].map(key => [key, {
+    return Object.fromEntries(['current', 'music', 'weather', 'traffic', 'tmc'].map(key => [key, {
         children: [], ownerDocument: { createElement: () => ({}) }, replaceChildren(...rows) { this.children = rows; }
     }]));
 }
@@ -68,16 +68,16 @@ test('Umschalten filtert den vorhandenen Verlauf ohne Verlust, neue Meldungszeit
     view.beginFrequency(97000000);
     const receive = (location, tmc = service) => view.update({ pi: 'D301', stationName: 'TEST', tmc: { ...tmc, messages: [{ ...message, location }] } });
     receive(11571); receive(28995);
-    const before = view.snapshot(), times = elements.traffic.children.map(row => row.title);
+    const before = view.snapshot(), times = elements.tmc.children.map(row => row.title);
     view.setTrafficFilter({ country: 'DE', region: '1:263', unlocated: false });
-    assert.equal(elements.traffic.children.length, 1);
-    assert.match(elements.traffic.children[0].textContent, /Freiburg-Süd/);
+    assert.equal(elements.tmc.children.length, 1);
+    assert.match(elements.tmc.children[0].textContent, /Freiburg-Süd/);
     receive(28995);
     assert.deepEqual(view.snapshot(), before);
     view.setTrafficFilter({ country: 'FI', unlocated: false });
-    assert.equal(elements.traffic.children[0].textContent, '—');
+    assert.equal(elements.tmc.children[0].textContent, '—');
     view.setTrafficFilter({});
-    assert.deepEqual(elements.traffic.children.map(row => row.title), times);
+    assert.deepEqual(elements.tmc.children.map(row => row.title), times);
     assert.deepEqual(view.snapshot(), before);
 });
 

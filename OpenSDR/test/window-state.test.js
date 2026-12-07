@@ -6,15 +6,29 @@ import { createBackup, parseBackup, storeBackup } from '../src/settings-backup.j
 import { normalizePreferences, preferencesKey } from '../src/preferences.js';
 
 const now = new Date('2026-12-07T12:00:00Z');
-const ids = ['settings', 'presets', 'mode', 'receiver', 'bands', 'spectrum', 'waterfall', 'rds', 'dab', 'audio', 'stations'];
-const variable = ['bands', 'spectrum', 'waterfall', 'rds', 'dab', 'audio', 'stations'];
+const ids = ['settings', 'presets', 'mode', 'receiver', 'bands', 'spectrum', 'waterfall', 'rds', 'tmc', 'dab', 'audio', 'stations'];
+const variable = ['bands', 'spectrum', 'waterfall', 'rds', 'tmc', 'dab', 'audio', 'stations'];
 const flags = value => Object.fromEntries(ids.map(id => [id, value]));
 const memory = () => {
     const values = new Map();
     return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
 };
 
-test('Alle elf Fenster stellen gespeichertes Offen UND Geschlossen gegen den jeweils anderen Zustand wieder her', () => {
+test('Neues TMC-Fenster startet eingeklappt unter RDS, auch in verschobenen alten Layouts', () => {
+    for (const zone of ['top', 'left', 'main', 'side', 'bottom']) {
+        const layout = normalizeLayout({ [zone]: ['rds'], collapsed: { rds: false } });
+        assert.equal(layout[zone][layout[zone].indexOf('rds') + 1], 'tmc');
+        assert.equal(layout.collapsed.tmc, true);
+        assert.equal(layout.collapsed.rds, false);
+        assert.deepEqual(normalizeLayout(layout), layout);
+    }
+    const moved = normalizeLayout({ top: ['tmc'], side: ['rds'], collapsed: { tmc: false }, heights: { tmc: 450 } });
+    assert.deepEqual(moved.top, ['tmc']);
+    assert.equal(moved.collapsed.tmc, false);
+    assert.equal(moved.heights.tmc, 450);
+});
+
+test('Alle zwoelf Fenster stellen gespeichertes Offen UND Geschlossen gegen den jeweils anderen Zustand wieder her', () => {
     for (const closed of [false, true]) {
         const saved = createBackup({ layout: { collapsed: flags(closed) } }, now);
         const current = createBackup({ layout: { collapsed: flags(!closed) } }, now);
@@ -26,7 +40,7 @@ test('Alle elf Fenster stellen gespeichertes Offen UND Geschlossen gegen den jew
 });
 
 test('Vollstaendige Sicherung stellt Reihenfolge, alle Spalten, beide Breiten und automatische Hoehen wieder her', () => {
-    const saved = createBackup({ layout: { top: ['spectrum'], left: ['presets', 'settings'], main: ['waterfall', 'audio'], side: ['rds', 'dab', 'mode', 'bands'], bottom: ['stations', 'receiver'],
+    const saved = createBackup({ layout: { top: ['spectrum'], left: ['presets', 'settings'], main: ['waterfall', 'audio'], side: ['rds', 'tmc', 'dab', 'mode', 'bands'], bottom: ['stations', 'receiver'],
         width: null, leftWidth: null, heights: { rds: 330, audio: 520 }, collapsed: { audio: true, settings: true } } }, now);
     const current = createBackup({ layout: { width: 400, leftWidth: 350, heights: Object.fromEntries(variable.map(id => [id, 700])), collapsed: flags(true) } }, now);
     assert.deepEqual(parseBackup(JSON.stringify(saved), current, now).layout, saved.layout);

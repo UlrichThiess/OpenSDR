@@ -41,7 +41,7 @@ const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
 let dabView = null;
 const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new Spectrum(4096);
-const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic') }, {
+const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic'), tmc: $('tmc-traffic') }, {
     eccElement: $('rds-ecc'),
     trafficFilter: preferences.trafficFilter,
     onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
