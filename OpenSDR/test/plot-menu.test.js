@@ -1,19 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initPlotMenu } from '../src/plot-menu.js';
-import { audioZoomLevel, zoomAudioFrequency } from '../src/audio-frequency.js';
+import { initPlotMenu, plotMenuFields } from '../src/plot-menu.js';
+import { initAudioFrequencyPlots } from '../src/audio-frequency.js';
+import { createRfZoom } from '../src/plot-zoom.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 
 function fixture(run) {
     const savedGlobals = { document: globalThis.document, window: globalThis.window, Option: globalThis.Option };
     class Element {
-        constructor() { this.listeners = {}; this.children = []; this.attributes = {}; this.style = {}; this.tabIndex = -1; }
+        constructor() { this.listeners = {}; this.children = []; this.attributes = {}; this.style = {}; this.tabIndex = -1; this.dataset = {}; }
         addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
         append(...nodes) { for (const node of nodes) { node.parentElement = this; this.children.push(node); } }
         replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
         setAttribute(name, value) { this.attributes[name] = value; }
         contains(node) { return node === this || this.children.some(child => child.contains(node)); }
-        getBoundingClientRect() { return { left: 30, top: 50 }; }
+        getBoundingClientRect() { return { left: 30, top: 50, width: 600 }; }
         focus() { document.activeElement = this; document.fire('focusin', { target: this }); }
         fire(name, values = {}) {
             const event = { target: this, clientX: 0, clientY: 0, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; }, ...values };
@@ -26,30 +27,36 @@ function fixture(run) {
     }
     const document = new Element(), window = new Element();
     window.innerWidth = 640; window.innerHeight = 480;
-    const elements = Object.fromEntries(['plot-menu', 'plot-zoom', 'plot-zoom-label', 'averaging', 'peak-hold', 'waterfall-speed', 'spectrum', 'waterfall', 'audio-spectrum', 'audio-waterfall'].map(id => [id, new Element()]));
+    const fields = Object.values(plotMenuFields).flat();
+    const inputs = ['audio-frequency-min', 'audio-frequency-max', 'audio-waterfall-frequency-min', 'audio-waterfall-frequency-max'];
+    const elements = Object.fromEntries(['plot-menu', 'plot-zoom', 'plot-menu-title', ...fields, ...inputs,
+        'spectrum', 'waterfall', 'audio-spectrum', 'audio-waterfall', 'audio-spectrum-frequency', 'audio-waterfall-frequency'].map(id => [id, new Element()]));
     const menu = elements['plot-menu']; menu.hidden = true; menu.offsetWidth = 290; menu.offsetHeight = 260;
-    document.getElementById = id => elements[id];
+    document.getElementById = id => elements[id]; document.createElement = () => new Element();
     document.append(menu);
-    menu.append(...['plot-zoom', 'plot-zoom-label', 'averaging', 'peak-hold', 'waterfall-speed'].map(id => elements[id]));
+    menu.append(elements['plot-zoom'], elements['plot-menu-title']);
+    for (const id of fields) { const label = new Element(); label.append(elements[id]); menu.append(label); }
+    for (const id of inputs) elements[id].value = id.endsWith('min') ? '50' : '20000';
     for (const id of ['spectrum', 'waterfall', 'audio-spectrum', 'audio-waterfall']) {
         const area = new Element(); area.append(elements[id]); document.append(area);
     }
     Object.assign(globalThis, { document, window, Option: class extends Element { constructor(text, value) { super(); this.textContent = text; this.value = value; } } });
-    let radioZoom = 2, audioRange = { min: 50, max: 20000 }, writes = 0;
-    elements.averaging.value = '0.3'; elements['waterfall-speed'].value = 'normal'; elements['peak-hold'].value = 'off';
+    const state = { zoom: 4, waterfallZoom: 2 };
+    let writes = 0;
+    for (const id of fields) elements[id].value = id.endsWith('averaging') ? '0.3' : id.endsWith('speed') ? 'normal' : 'off';
     const snapshot = () => createBackup({ preferences: { controls: {
-        zoom: radioZoom, 'audio-frequency-min': audioRange.min, 'audio-frequency-max': audioRange.max,
-        averaging: elements.averaging.value, 'waterfall-speed': elements['waterfall-speed'].value, 'peak-hold': elements['peak-hold'].value
+        zoom: Math.log2(state.zoom), 'waterfall-zoom': Math.log2(state.waterfallZoom),
+        ...Object.fromEntries(inputs.map(id => [id, Number(elements[id].value)])),
+        ...Object.fromEntries(fields.map(id => [id, elements[id].value]))
     } } });
     let stored;
-    document.addEventListener('change', () => { stored = snapshot(); writes++; });
+    const save = () => { stored = snapshot(); writes++; };
+    document.addEventListener('change', save);
     try {
-        initPlotMenu({
-            radio: { getZoom: () => radioZoom, setZoom: value => { radioZoom = value; } },
-            audio: { getZoom: () => audioZoomLevel(audioRange), setZoom: value => { audioRange = zoomAudioFrequency(audioRange, value); } }
-        });
+        const audio = initAudioFrequencyPlots(save);
+        initPlotMenu({ ...createRfZoom(state, save), 'audio-spectrum': audio.spectrum, 'audio-waterfall': audio.waterfall });
         const open = (id, values = {}) => elements[id].parentElement.fire('contextmenu', { target: elements[id], clientX: 630, clientY: 470, ...values });
-        run({ elements, menu, document, window, open, snapshot, stored: () => stored, writes: () => writes, setAudioRange: bounds => { audioRange = bounds; } });
+        run({ elements, menu, document, window, open, snapshot, stored: () => stored, writes: () => writes, setAudioRange: bounds => { elements['audio-frequency-min'].value = bounds.min; elements['audio-frequency-max'].value = bounds.max; } });
     } finally { Object.assign(globalThis, savedGlobals); }
 }
 
@@ -60,34 +67,49 @@ test('Alle vier Diagramme oeffnen aktuelle Einstellungen innerhalb des Fensters 
             const event = open(id);
             assert.equal(event.prevented, true); assert.equal(event.stopped, true); assert.equal(menu.hidden, false);
             assert.equal(menu.style.left, '342px'); assert.equal(menu.style.top, '212px');
-            assert.equal(elements['plot-zoom'].value, id.startsWith('audio') ? '0' : '2');
-            assert.equal(elements['plot-zoom-label'].textContent, id.startsWith('audio') ? 'Audio-Zoom' : 'HF-Zoom');
+            assert.equal(elements['plot-zoom'].value, id.startsWith('audio') ? '0' : id === 'spectrum' ? '2' : '1');
+            assert.equal(elements['plot-menu-title'].textContent, { spectrum: 'Spektrum', waterfall: 'Wasserfall', 'audio-spectrum': 'Audiospektrum', 'audio-waterfall': 'Audiowasserfall' }[id]);
+            for (const field of Object.values(plotMenuFields).flat()) assert.equal(elements[field].parentElement.hidden, !plotMenuFields[id].includes(field), `${id}: ${field}`);
             assert.equal(elements[id].attributes['aria-haspopup'], 'dialog');
             assert.deepEqual(snapshot().preferences, before); assert.equal(writes(), 0);
         }
     });
 });
 
-test('Menue aendert den passenden Zoom und gemeinsame Werte; JSON-Sicherung stellt sie wieder her', () => {
+test('Jeder Zoom und jeder Menueparameter aendert ausschliesslich sein Diagramm und bleibt in JSON erhalten', () => {
     fixture(({ elements, open, snapshot, stored }) => {
-        open('waterfall');
-        elements['plot-zoom'].value = '3'; elements['plot-zoom'].fire('change');
-        assert.equal(stored().preferences.controls.zoom, 3);
-        assert.equal(stored().preferences.controls['audio-frequency-min'], 50);
-        open('audio-spectrum');
-        elements['plot-zoom'].value = '1.5'; elements['plot-zoom'].fire('change');
-        assert.equal(stored().preferences.controls.zoom, 3);
-        assert.ok(stored().preferences.controls['audio-frequency-min'] > 50);
-        for (const [id, value] of [['waterfall-speed', 'slow'], ['averaging', '2.5'], ['peak-hold', 'Infinity']]) {
-            elements[id].value = value; elements[id].fire('change');
+        for (const [id, key] of [['spectrum', 'zoom'], ['waterfall', 'waterfall-zoom']]) {
+            open(id);
+            const before = snapshot().preferences.controls;
+            elements['plot-zoom'].value = '3'; elements['plot-zoom'].fire('change');
+            assert.deepEqual(stored().preferences.controls, { ...before, [key]: 3 });
+        }
+        for (const id of ['audio-spectrum', 'audio-waterfall']) {
+            open(id);
+            const before = snapshot().preferences.controls;
+            const prefix = id === 'audio-spectrum' ? 'audio' : 'audio-waterfall';
+            elements['plot-zoom'].value = '1.5'; elements['plot-zoom'].fire('change');
+            const after = stored().preferences.controls;
+            assert.ok(after[prefix + '-frequency-min'] > 50);
+            assert.deepEqual(after, { ...before, [prefix + '-frequency-min']: after[prefix + '-frequency-min'], [prefix + '-frequency-max']: after[prefix + '-frequency-max'] });
+        }
+        for (const [id, fields] of Object.entries(plotMenuFields)) {
+            open(id);
+            for (const field of fields) {
+                const before = snapshot().preferences.controls;
+                const value = field.endsWith('speed') ? 'slow' : field.endsWith('averaging') ? '2.5' : 'Infinity';
+                elements[field].value = value; elements[field].fire('change');
+                assert.deepEqual(stored().preferences.controls, { ...before, [field]: value });
+            }
         }
         const restored = parseBackup(JSON.stringify(stored()), createBackup({}));
         assert.deepEqual(restored.preferences, snapshot().preferences);
-        open('spectrum'); assert.equal(elements['plot-zoom'].value, '3');
-        open('audio-waterfall'); assert.equal(elements['plot-zoom'].value, '1.5');
-        assert.equal(elements['peak-hold'].value, 'Infinity');
+        open('audio-spectrum');
         elements['plot-zoom'].value = '0'; elements['plot-zoom'].fire('change');
-        assert.equal(stored().preferences.controls.zoom, 3);
+        assert.equal(stored().preferences.controls['audio-frequency-min'], 50);
+        assert.ok(stored().preferences.controls['audio-waterfall-frequency-min'] > 50);
+        open('audio-waterfall'); assert.equal(elements['plot-zoom'].value, '1.5');
+        elements['audio-waterfall-frequency'].fire('keydown', { key: 'ArrowRight' });
         assert.equal(stored().preferences.controls['audio-frequency-min'], 50);
         assert.equal(stored().preferences.controls['audio-frequency-max'], 20000);
     });
@@ -120,6 +142,7 @@ test('Audiomenue zeigt einen manuell veraenderten Frequenzausschnitt und bewahrt
         setAudioRange({ min: 123, max: 7654 });
         open('audio-spectrum');
         assert.equal(elements['plot-zoom'].value, 'custom');
-        open('audio-waterfall'); assert.equal(elements['plot-zoom'].value, 'custom');
+        open('audio-waterfall'); assert.equal(elements['plot-zoom'].value, '0');
+        open('audio-spectrum'); assert.equal(elements['plot-zoom'].value, 'custom');
     });
 });

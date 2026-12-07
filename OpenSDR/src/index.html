@@ -50,7 +50,7 @@
 
       <div class="workspace">
         <section class="scope-card spectrum-card" aria-label="Spektrum">
-          <div class="visual-header"><h2>Spektrum</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
+          <div class="visual-header"><h2>Spektrum</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom="spectrum">1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
           <div class="chart-wrap spectrum-chart frequency-chart">
             <span class="axis-name signal-axis-name" title="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span>
             <div id="signal-axis" class="signal-axis y-axis" role="group" aria-label="Spektrum-Pegelskala" title="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span><span></span></div>
@@ -59,7 +59,7 @@
           </div>
         </section>
         <section class="scope-card waterfall-card" aria-label="Wasserfall">
-          <div class="visual-header"><h2>Wasserfall</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
+          <div class="visual-header"><h2>Wasserfall</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom="waterfall">1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>
           <div class="chart-wrap waterfall-chart frequency-chart">
             <span class="axis-name waterfall-axis-name">Pegel</span>
             <div class="waterfall-legend"><span>stark</span><div id="waterfall-gradient" role="slider" tabindex="0" aria-label="Wasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" title="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div><span>schwach</span></div><output id="contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
@@ -119,6 +119,7 @@
         <input id="audio-meter-mode" type="hidden" value="bar" />
         <input id="audio-level-offset" type="hidden" value="0" /><input id="audio-contrast" type="hidden" value="100" />
         <input id="audio-split" type="hidden" value="50" />
+        <input id="audio-waterfall-frequency-min" type="hidden" value="50" /><input id="audio-waterfall-frequency-max" type="hidden" value="20000" />
         <input id="audio-frequency-min" type="hidden" value="50" /><input id="audio-frequency-max" type="hidden" value="20000" />
         <div id="audio-plots" class="audio-plots">
           <div class="audio-section" id="audio-spectrum-section">
@@ -159,9 +160,13 @@
 
   <div id="plot-menu" class="plot-menu" role="dialog" aria-labelledby="plot-menu-title" hidden>
     <strong id="plot-menu-title">Diagrammeinstellungen</strong>
-    <label><span id="plot-zoom-label">HF-Zoom</span><select id="plot-zoom" aria-label="Zoom"></select></label>
-    <label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label><label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label><label>Geschwindigkeit <select id="waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
-    <small>Geschwindigkeit, Glättung und Spitzenwerte gelten für HF und Audio.</small>
+    <label><span>Zoom</span><select id="plot-zoom" aria-label="Zoom"></select></label>
+    <label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
+    <label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
+    <label>Geschwindigkeit <select id="waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
+    <label>Glättung <select id="audio-averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
+    <label class="peak-switch">Spitzenwerte <select id="audio-peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
+    <label>Geschwindigkeit <select id="audio-waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
   </div>
 
   <script src="./vendor/runtime.js"></script>

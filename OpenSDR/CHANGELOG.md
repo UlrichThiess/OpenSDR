@@ -2,7 +2,7 @@
 
 ## Unveröffentlicht
 
-- Rechtsklick-Menü in allen vier Spektren und Wasserfällen für Zoom, Geschwindigkeit, Glättung und Spitzenwerte. Die bisherigen Einstellungszeilen entfallen. HF- und Audio-Zoom gelten jeweils für das Diagrammpaar; die übrigen Einstellungen gelten gemeinsam. Das Audiospektrum erhält ebenfalls eine gelbe Spitzenlinie mit den vorhandenen Abklingzeiten einschließlich ∞ und Aus. Tastaturbedienung mit Umschalt+F10/Menütaste und Escape, automatische Platzierung innerhalb des Fensters sowie deutsche, englische, französische und italienische Texte.
+- Getrennte Rechtsklick-Menüs für jedes Diagramm: HF- und Audiospektrum enthalten Zoom, Glättung und Spitzenwerte, HF- und Audiowasserfall nur Zoom und Geschwindigkeit. Jede Änderung wirkt ausschließlich auf das ausgewählte Diagramm; auch Mausrad, Tastaturzoom, Audio-Frequenzachsen, Spitzenlinien und Wasserfallhistorien bleiben unabhängig. Einstellungen werden getrennt gespeichert. Alte vollständige Sicherungen übernehmen ihre bisherigen gemeinsamen Werte, Teilimporte ändern nur angegebene Parameter. Die bisherigen Einstellungszeilen entfallen. Tastaturbedienung mit Umschalt+F10/Menütaste und Escape sowie deutsche, englische, französische und italienische Texte.
 
 - Das Audiofenster startet mit seiner Mindesthöhe von 420 Pixeln. Damit ist der innere Trenner zwischen Audiospektrum und Wasserfall im Standard gesperrt. Beim Vergrößern wird die Aufteilung wieder bedienbar. „Layout zurücksetzen“ übernimmt die neue Standardhöhe.
 

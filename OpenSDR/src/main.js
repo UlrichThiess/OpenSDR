@@ -9,6 +9,7 @@ import { ReceiverAudio } from './receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
 import { initPlotMenu } from './plot-menu.js';
+import { createRfZoom } from './plot-zoom.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
 import { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
@@ -58,7 +59,7 @@ const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.reso
         }
     } else demodulator.receiveSamples(block);
 } }));
-const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
+const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, waterfallZoom: 2 ** preferences.controls['waterfall-zoom'], contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
 const spec = new Float32Array(spectrum.size);
 const scanSpectrum = new Float32Array(spectrum.size);
 const levels = new ScopeLevels(spectrum.size);
@@ -134,12 +135,20 @@ function formatMHz(hz) {
     return (hz / 1e6).toFixed(hz % 1000 ? 6 : 3).replace('.', language === 'en' ? '.' : ',');
 }
 
-function plotSpan() { return Number($('sample-rate').value) / state.zoom; }
+const rfZoom = createRfZoom(state, id => {
+    if (id === 'waterfall') clearWaterfall(); else levels.resetPeaks();
+    updateScopeControls(); setAxes(); persistPreferences();
+});
+function plotSpan(id = 'spectrum') { return Number($('sample-rate').value) / rfZoom[id].getFactor(); }
 function stepSize() { return state.step; }
 
 function clearCharts() {
     levels.reset();
     lastSpectrumTime = 0;
+    clearWaterfall();
+}
+
+function clearWaterfall() {
     waterfallClock.reset(); historyRemainder = 0;
     waterfallTimeline.reset();
     const canvas = $('waterfall');
@@ -152,10 +161,10 @@ function setAxes() {
     for (const id of ['spectrum', 'waterfall']) {
         const canvas = $(id);
         const width = canvas.clientWidth;
-        const signature = `${state.hz}/${plotSpan()}/${width}`;
+        const signature = `${state.hz}/${plotSpan(id)}/${width}`;
         if (width <= 0 || axisSignatures.get(id) === signature) continue;
         axisSignatures.set(id, signature);
-        const ticks = frequencyTicks(state.hz, plotSpan(), width, locale);
+        const ticks = frequencyTicks(state.hz, plotSpan(id), width, locale);
         axisTicks.set(id, ticks);
         const row = canvas.parentElement.querySelector('.chart-tick-row');
         row.replaceChildren(...ticks.map((tick) => {
@@ -579,7 +588,7 @@ function paintCharts(utc = Date.now()) {
     if (!rows) return;
     wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
     for (let x = 0; x < waterfall.width; x++) {
-        const idx = scopeBinIndex(x, waterfall.width, n, state.zoom);
+        const idx = scopeBinIndex(x, waterfall.width, n, rfZoom.waterfall.getFactor());
         const level = Math.max(0, Math.min(1, (levels.raw[idx] - floor + 3) / waterfallRange));
         wctx.fillStyle = waterfallPalette[Math.round(level * 255)];
         wctx.fillRect(x, 0, 1, rows);
@@ -591,7 +600,7 @@ function shiftHistory(deltaHz) {
     if (!deltaHz) return;
     const canvas = $('waterfall');
     const ctx = canvas.getContext('2d');
-    const result = waterfallShift(deltaHz, plotSpan(), canvas.width, historyRemainder);
+    const result = waterfallShift(deltaHz, plotSpan('waterfall'), canvas.width, historyRemainder);
     if (result.clear) { clearCharts(); return; }
     const shift = result.pixels; historyRemainder = result.remainder;
     if (shift) ctx.drawImage(canvas, shift, 0);
@@ -613,7 +622,7 @@ function wireChart(canvas) {
     canvas.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 || drag) return;
         const rect = canvas.getBoundingClientRect();
-        drag = { startX: event.clientX, x: event.clientX, hz: state.hz, width: rect.width, left: rect.left, span: plotSpan(), step: stepSize(), moved: false };
+        drag = { startX: event.clientX, x: event.clientX, hz: state.hz, width: rect.width, left: rect.left, span: plotSpan(canvas.id), step: stepSize(), moved: false };
         canvas.setPointerCapture(event.pointerId); canvas.classList.add('panning');
         event.preventDefault();
     });
@@ -698,8 +707,9 @@ function renderBands() {
 }
 
 function updateScopeControls() {
-    const zoomLabel = `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(state.zoom)}×`;
-    document.querySelectorAll('[data-zoom]').forEach((label) => { label.textContent = zoomLabel; });
+    document.querySelectorAll('[data-zoom]').forEach(label => {
+        label.textContent = `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(rfZoom[label.dataset.zoom].getFactor())}×`;
+    });
     const band = $('waterfall-gradient');
     band.setAttribute('aria-valuenow', String(state.contrast));
     band.setAttribute('aria-valuetext', tr`${state.contrast} Prozent Kontrast`);
@@ -707,12 +717,7 @@ function updateScopeControls() {
     $('contrast-output').textContent = `${state.contrast} %`;
 }
 
-function setZoom(level) {
-    const zoom = 2 ** Math.max(0, Math.min(5, Math.round(level * 2) / 2));
-    if (zoom === state.zoom) return;
-    state.zoom = zoom; updateScopeControls();
-    setAxes(); clearCharts(); persistPreferences();
-}
+function setZoom(level, id = 'spectrum') { rfZoom[id].setZoom(level); }
 
 function setContrast(value) {
     const contrast = Math.max(50, Math.min(200, Math.round(value)));
@@ -851,17 +856,17 @@ function wireControls() {
         $('station-search').scrollIntoView({ behavior: 'smooth', block: 'center' });
         persistPreferences();
     });
-    const wheelZoom = new WheelZoom();
     for (const canvas of [$('spectrum'), $('waterfall')]) {
+        const wheelZoom = new WheelZoom(), zoom = rfZoom[canvas.id];
         canvas.addEventListener('wheel', (event) => {
             event.preventDefault();
             const change = wheelZoom.consume(event, performance.now());
-            if (change) setZoom(Math.log2(state.zoom) + change);
+            if (change) zoom.setZoom(zoom.getZoom() + change);
         }, { passive: false });
         canvas.addEventListener('keydown', (event) => {
             if (!['+', '=', '-', 'Home'].includes(event.key)) return;
             event.preventDefault();
-            setZoom(event.key === 'Home' ? 0 : Math.log2(state.zoom) + (event.key === '-' ? -.5 : .5));
+            zoom.setZoom(event.key === 'Home' ? 0 : zoom.getZoom() + (event.key === '-' ? -.5 : .5));
         });
     }
     const band = $('waterfall-gradient');
@@ -927,7 +932,7 @@ function wireControls() {
 function currentPreferences() {
     const controls = {};
     for (const [id, defaultValue] of Object.entries(controlDefaults)) {
-        if (id === 'zoom') { controls.zoom = Math.log2(state.zoom); continue; }
+        if (id === 'zoom' || id === 'waterfall-zoom') { controls[id] = rfZoom[id === 'zoom' ? 'spectrum' : 'waterfall'].getZoom(); continue; }
         if (id === 'contrast') { controls.contrast = state.contrast; continue; }
         const field = $(id);
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
@@ -945,7 +950,7 @@ function persistPreferences() {
 
 function restorePreferences() {
     for (const [id, value] of Object.entries(preferences.controls)) {
-        if (['bandwidth', 'zoom', 'contrast'].includes(id)) continue;
+        if (['bandwidth', 'zoom', 'waterfall-zoom', 'contrast'].includes(id)) continue;
         if (typeof value === 'boolean') $(id).checked = value; else $(id).value = String(value);
     }
     changeMode(preferences.mode, preferences.controls.bandwidth);
@@ -1016,7 +1021,7 @@ dabView.setChannels(foundDabChannels[$('source').value]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);
 const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state);
-initPlotMenu({ radio: { getZoom: () => Math.log2(state.zoom), setZoom }, audio: audioView });
+initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
 preferencesReady = true;
 for (const event of ['input', 'change']) document.addEventListener(event, persistPreferences);

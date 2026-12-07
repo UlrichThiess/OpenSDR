@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { normalizePreferences, preferencesKey } from './preferences.js';
+import { normalizePreferences, preferencesKey, migratePlotControls } from './preferences.js';
 import { normalizeLayout, layoutKey } from './layout.js';
 import { normalizeFavorites } from './favorites.js';
 import { countries } from './band-plans.js';
@@ -51,6 +51,7 @@ export function parseBackup(text, current, now = new Date()) {
         && Number.isFinite(Date.parse(value.savedAt)) && has(value, 'preferences') && has(value, 'favorites')
         && ['width', 'leftWidth', 'heights', 'collapsed', ...zones].every(key => has(layout, key));
     const savedLayout = fullLayout ? normalizeLayout(layout) : layout;
+    if (fullLayout) mergedPreferences.controls = { ...mergedPreferences.controls, ...migratePlotControls(controls) };
     const mergedLayout = { ...base.layout, ...layout, heights: { ...base.layout.heights, ...savedLayout.heights }, collapsed: { ...base.layout.collapsed, ...savedLayout.collapsed } };
     // Nur aufgefuehrte Fenster umsetzen; fehlende Fenster behalten ihre Spalte/Reihenfolge.
     const moved = new Set(zones.flatMap(zone => layout[zone] ?? []));

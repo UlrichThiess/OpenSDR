@@ -21,6 +21,20 @@ export function zoomAudioFrequency(bounds, level, ceiling = 20000) {
     return audioFrequencyBounds(min, min * ratio, ceiling);
 }
 
+export function initAudioFrequencyPlots(onChange, ceiling = 20000) {
+    return Object.fromEntries(['spectrum', 'waterfall'].map(id => {
+        const prefix = id === 'spectrum' ? 'audio' : 'audio-waterfall';
+        const lower = document.getElementById(prefix + '-frequency-min'), upper = document.getElementById(prefix + '-frequency-max');
+        const bounds = () => audioFrequencyBounds(Number(lower.value), Number(upper.value), ceiling);
+        let axis;
+        const set = range => { lower.value = range.min; upper.value = range.max; axis?.refresh(); onChange(); };
+        axis = wireAudioFrequency([document.getElementById('audio-' + id + '-frequency')], {
+            get: bounds, set, reset: () => set({ min: 50, max: ceiling }), ceiling
+        });
+        return [id, { bounds, getZoom: () => audioZoomLevel(bounds(), ceiling), setZoom: level => set(zoomAudioFrequency(bounds(), level, ceiling)) }];
+    }));
+}
+
 export function audioFrequencyPart(x, width) {
     const position = x / Math.max(1, width);
     return position < 1 / 3 ? 'lower' : position >= 2 / 3 ? 'upper' : 'middle';

@@ -1,12 +1,9 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
     ["Diagrammeinstellungen", "Réglages des graphiques", "Impostazioni dei grafici"],
-    ["HF-Zoom", "Zoom RF", "Zoom RF"],
-    ["Audio-Zoom", "Zoom audio", "Zoom audio"],
     ["Zoom", "Zoom", "Zoom"],
     ["Eigener Ausschnitt", "Plage personnalisée", "Intervallo personalizzato"],
     ["Rechtsklick oder Umschalt+F10: Diagrammeinstellungen", "Clic droit ou Maj+F10 : réglages des graphiques", "Clic destro o Maiusc+F10: impostazioni dei grafici"],
-    ["Geschwindigkeit, Glättung und Spitzenwerte gelten für HF und Audio.", "La vitesse, le lissage et les crêtes s’appliquent aux graphiques RF et audio.", "Velocità, livellamento e picchi si applicano ai grafici RF e audio."],
     ["Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.", "L’historique RDS ne peut pas être enregistré durablement dans ce navigateur.", "La cronologia RDS non può essere salvata in modo permanente in questo browser."],
     ["Aktueller Radiotext", "Radiotexte actuel", "Radiotesto attuale"],
     ["Titel / Interpret", "Titre / Interprète", "Titolo / Interprete"],

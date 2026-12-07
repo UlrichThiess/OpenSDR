@@ -4,7 +4,7 @@ import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { wireVerticalScale, contrastFromDrag } from './gestures.js';
 import { initAudioSplit } from './audio-layout.js';
 import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
-import { audioFrequencyBounds, audioFrequencyTicks, audioHistoryCrop, wireAudioFrequency, audioZoomLevel, zoomAudioFrequency } from './audio-frequency.js';
+import { audioFrequencyTicks, audioHistoryCrop, initAudioFrequencyPlots } from './audio-frequency.js';
 import { PeakHold } from './peak-hold.js';
 import { needleGeometry } from './audio-meter.js';
 
@@ -37,18 +37,12 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
     const offsetInput = document.getElementById('audio-level-offset');
     const contrastInput = document.getElementById('audio-contrast');
     const colorBar = document.getElementById('audio-waterfall-gradient');
-    const frequencyMin = document.getElementById('audio-frequency-min'), frequencyMax = document.getElementById('audio-frequency-max');
-    const ceiling = Math.min(20000, analysis.sampleRate / 2);
-    const frequencyBounds = () => audioFrequencyBounds(Number(frequencyMin.value), Number(frequencyMax.value), ceiling);
-    let frequencyControl = null, drawnFrequencyBounds = null;
-    const setFrequencies = bounds => { frequencyMin.value = bounds.min; frequencyMax.value = bounds.max; frequencyControl?.refresh(); onChange(); };
-    frequencyControl = wireAudioFrequency([...document.querySelectorAll('.audio-frequency-axis')], {
-        get: frequencyBounds, set: setFrequencies, reset: () => setFrequencies({ min: 50, max: ceiling }), ceiling
-    });
+    const frequencyPlots = initAudioFrequencyPlots(onChange, Math.min(20000, analysis.sampleRate / 2));
+    let drawnFrequencyBounds = null;
     const clock = new WaterfallClock(), timeline = new WaterfallTimeline();
     const smooth = new Float32Array(analysis.size / 2);
     const peaks = new PeakHold(smooth.length);
-    const peakDuration = document.getElementById('peak-hold');
+    const peakDuration = document.getElementById('audio-peak-hold');
     peakDuration.addEventListener('change', () => peaks.setPeakDuration(Number(peakDuration.value)));
     let generation = null, initialized = false;
     colorBar.style.background = waterfallGradient;
@@ -128,21 +122,22 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
         const plot = canvasContext(spectrum);
         const history = canvasContext(waterfall, true, timeline);
         if (!plot || !history) { clock.reset(); timeline.last = null; return; }
-        const frequencyRange = frequencyBounds(), { min: minimum, max: maximum } = frequencyRange;
-        if (drawnFrequencyBounds && (drawnFrequencyBounds.min !== minimum || drawnFrequencyBounds.max !== maximum)) {
+        const frequencyRange = frequencyPlots.spectrum.bounds(), { min: minimum, max: maximum } = frequencyRange;
+        const waterfallRange = frequencyPlots.waterfall.bounds();
+        if (drawnFrequencyBounds && (drawnFrequencyBounds.min !== waterfallRange.min || drawnFrequencyBounds.max !== waterfallRange.max)) {
             const copy = document.createElement('canvas'); copy.width = waterfall.width; copy.height = waterfall.height;
             copy.getContext('2d').drawImage(waterfall, 0, 0);
-            const crop = audioHistoryCrop(drawnFrequencyBounds, frequencyRange, waterfall.width), wc = history.ctx;
+            const crop = audioHistoryCrop(drawnFrequencyBounds, waterfallRange, waterfall.width), wc = history.ctx;
             wc.save(); wc.resetTransform(); wc.clearRect(0, 0, waterfall.width, waterfall.height);
             wc.fillStyle = '#000012'; wc.fillRect(0, 0, waterfall.width, waterfall.height);
             if (crop) wc.drawImage(copy, crop.sourceX, 0, crop.sourceWidth, copy.height, crop.targetX, 0, crop.targetWidth, waterfall.height);
             wc.restore();
         }
-        drawnFrequencyBounds = frequencyRange;
-        const frequencyAt = (x, width) => minimum * (maximum / minimum) ** (x / width);
+        drawnFrequencyBounds = waterfallRange;
+        const frequencyAt = (x, width, range) => range.min * (range.max / range.min) ** (x / width);
         const binAt = hz => clamp(Math.round(hz * analysis.size / analysis.sampleRate), 1, reading.spectrum.length - 1);
-        const pixelLevel = (values, x, width) => {
-            const bin = binAt(frequencyAt(x, width)), end = binAt(frequencyAt(x + 1, width));
+        const pixelLevel = (values, x, width, range = frequencyRange) => {
+            const bin = binAt(frequencyAt(x, width, range)), end = binAt(frequencyAt(x + 1, width, range));
             let level = -120;
             for (let i = bin; i <= end; i++) level = Math.max(level, values[i]);
             return level;
@@ -157,17 +152,18 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
             const x = tick.position * w;
             ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
         }
-        for (const ticks of document.querySelectorAll('.audio-ticks')) {
+        for (const [id, frequencies] of Object.entries(frequencyPlots)) {
+            const ticks = document.getElementById('audio-' + id + '-frequency').querySelector('.audio-ticks');
             const axisPlot = canvasContext(ticks); if (!axisPlot) continue;
             const { ctx: a, width } = axisPlot;
-            for (const tick of audioFrequencyTicks(frequencyRange, width)) {
+            for (const tick of audioFrequencyTicks(frequencies.bounds(), width)) {
                 const x = tick.position * width;
                 a.strokeStyle = tick.label ? '#5c7d91' : '#2c4556'; a.beginPath(); a.moveTo(x, 0); a.lineTo(x, tick.label ? 4 : 2); a.stroke();
                 if (tick.label) { a.fillStyle = '#91aebe'; a.textAlign = 'left'; a.fillText(tick.label, tick.labelX, 15); }
             }
         }
         if (reading.active) {
-            const alpha = 1 - Math.exp(-dt / Number(document.getElementById('averaging').value));
+            const alpha = 1 - Math.exp(-dt / Number(document.getElementById('audio-averaging').value));
             for (let i = 0; i < smooth.length; i++) smooth[i] = initialized ? smooth[i] + alpha * (reading.spectrum[i] - smooth[i]) : reading.spectrum[i];
             peaks.setPeakDuration(Number(peakDuration.value));
             for (let i = 0; i < smooth.length; i++) peaks.updatePeak(i, Math.max(reading.spectrum[i], smooth[i]), elapsed);
@@ -191,13 +187,13 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
             let peak = binAt(minimum);
             for (let i = peak + 1; i <= binAt(maximum); i++) if (reading.spectrum[i] > reading.spectrum[peak]) peak = i;
             spectrum.setAttribute('aria-label', reading.spectrum[peak] > -100 ? tr`Audiospektrum: Maximum bei ${Math.round(peak * analysis.sampleRate / analysis.size)} Hz` : t('Audiospektrum'));
-            const rows = Math.min(waterfall.height, clock.rows(now, document.getElementById('waterfall-speed').value, history.ratio));
+            const rows = Math.min(waterfall.height, clock.rows(now, document.getElementById('audio-waterfall-speed').value, history.ratio));
             timeline.advance(rows, waterfall.height, utc);
             if (rows) {
                 const wc = history.ctx; wc.save(); wc.resetTransform();
                 wc.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
                 for (let x = 0; x < waterfall.width; x++) {
-                    const level = clamp((pixelLevel(reading.spectrum, x, waterfall.width) + 90) / (90 / (Number(contrastInput.value) / 100)), 0, 1);
+                    const level = clamp((pixelLevel(reading.spectrum, x, waterfall.width, waterfallRange) + 90) / (90 / (Number(contrastInput.value) / 100)), 0, 1);
                     wc.fillStyle = waterfallPalette[Math.round(level * 255)]; wc.fillRect(x, 0, 1, rows);
                 }
                 wc.restore();
@@ -206,9 +202,5 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
         if (timeCanvas.width !== waterfall.width || timeCanvas.height !== waterfall.height) { timeCanvas.width = waterfall.width; timeCanvas.height = waterfall.height; }
         paintWaterfallTimeline(timeCanvas, timeline, history.ratio);
     }
-    return {
-        paint,
-        getZoom: () => audioZoomLevel(frequencyBounds(), ceiling),
-        setZoom: level => setFrequencies(zoomAudioFrequency(frequencyBounds(), level, ceiling))
-    };
+    return { paint, ...frequencyPlots };
 }

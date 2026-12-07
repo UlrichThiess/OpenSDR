@@ -1,9 +1,15 @@
 import { t, locale } from './i18n.js';
 
-export function initPlotMenu({ radio, audio }) {
+export const plotMenuFields = {
+    spectrum: ['averaging', 'peak-hold'], waterfall: ['waterfall-speed'],
+    'audio-spectrum': ['audio-averaging', 'audio-peak-hold'], 'audio-waterfall': ['audio-waterfall-speed']
+};
+
+export function initPlotMenu(plots) {
     const menu = document.getElementById('plot-menu');
     const zoom = document.getElementById('plot-zoom');
-    const zoomLabel = document.getElementById('plot-zoom-label');
+    const title = document.getElementById('plot-menu-title');
+    const names = { spectrum: t('Spektrum'), waterfall: t('Wasserfall'), 'audio-spectrum': t('Audiospektrum'), 'audio-waterfall': t('Audiowasserfall') };
     const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     const choices = Array.from({ length: 11 }, (_, i) => i / 2);
     let active = null, origin = null;
@@ -19,11 +25,12 @@ export function initPlotMenu({ radio, audio }) {
         menu.hidden = true;
         if (restoreFocus) origin?.focus({ preventScroll: true });
     };
-    const open = (event, control, canvas, keyboard = false) => {
+    const open = (event, id, canvas, keyboard = false) => {
         event.preventDefault(); event.stopPropagation();
-        active = control;
+        active = plots[id];
         origin = event.target.tabIndex >= 0 ? event.target : canvas;
-        zoomLabel.textContent = t(control === audio ? 'Audio-Zoom' : 'HF-Zoom');
+        title.textContent = names[id];
+        for (const field of Object.values(plotMenuFields).flat()) document.getElementById(field).parentElement.hidden = !plotMenuFields[id].includes(field);
         refresh();
         menu.hidden = false;
         const rect = canvas.getBoundingClientRect();
@@ -33,19 +40,17 @@ export function initPlotMenu({ radio, audio }) {
         menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8))}px`;
         zoom.focus({ preventScroll: true });
     };
-    for (const [ids, control] of [[['spectrum', 'waterfall'], radio], [['audio-spectrum', 'audio-waterfall'], audio]]) {
-        for (const id of ids) {
-            const canvas = document.getElementById(id);
-            const area = canvas.parentElement;
-            canvas.tabIndex = 0;
-            canvas.setAttribute('aria-haspopup', 'dialog');
-            canvas.setAttribute('aria-controls', 'plot-menu');
-            canvas.title = t('Rechtsklick oder Umschalt+F10: Diagrammeinstellungen');
-            area.addEventListener('contextmenu', event => open(event, control, canvas));
-            area.addEventListener('keydown', event => {
-                if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) open(event, control, canvas, true);
-            });
-        }
+    for (const id of Object.keys(plotMenuFields)) {
+        const canvas = document.getElementById(id);
+        const area = canvas.parentElement;
+        canvas.tabIndex = 0;
+        canvas.setAttribute('aria-haspopup', 'dialog');
+        canvas.setAttribute('aria-controls', 'plot-menu');
+        canvas.title = t('Rechtsklick oder Umschalt+F10: Diagrammeinstellungen');
+        area.addEventListener('contextmenu', event => open(event, id, canvas));
+        area.addEventListener('keydown', event => {
+            if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) open(event, id, canvas, true);
+        });
     }
     zoom.addEventListener('change', () => {
         if (zoom.value === 'custom') return;

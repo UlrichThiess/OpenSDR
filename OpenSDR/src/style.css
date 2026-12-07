@@ -599,6 +599,7 @@ main { padding: 6px 0; min-width: 0; }
 .plot-menu[hidden] { display: none; }
 .plot-menu > strong { display: block; margin-bottom: 12px; font-size: 13px; }
 .plot-menu > label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; font-size: 12px; }
+.plot-menu > label[hidden] { display: none; }
 .plot-menu select { width: 140px; min-width: 0; background: #17283c; color: #c6d9e7; border: 1px solid #3b5062; border-radius: 4px; padding: 5px; }
 .plot-menu select:focus-visible { outline: 2px solid #64ebd2; outline-offset: 2px; }
 .plot-menu .peak-switch, .plot-menu .peak-switch select { color: #ecc45c; }
