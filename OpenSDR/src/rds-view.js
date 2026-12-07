@@ -1,8 +1,8 @@
 import { locale, tr } from './i18n.js';
-import { formatTmc, tmcStatus } from './tmc-format.js';
+import { formatTmc, formatTmcHistory, tmcStatus } from './tmc-format.js';
 import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
-export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, tmcStatusElement = null, tmcData = globalThis.OpenSDRTmcData } = {}) {
+export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, tmcStatusElement = null, tmcData = globalThis.OpenSDRTmcData, getTmcCountry = () => null } = {}) {
     limit = Math.max(1, Math.min(10, limit));
     const formatter = new Intl.DateTimeFormat(locale, {
         year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -12,13 +12,15 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     const store = new RdsHistoryStore(storage);
     let records, preview = null, pi = '', name = '', frequency = null, song = null, token = 0, storageReported = false;
     let updatingEnabled = true;
+    let tmcService = null;
     const rendered = new Map();
     const itemTimes = new WeakMap();
     function render() {
         const visible = preview && !name ? mergeRdsRecords(preview.records, records, limit) : records;
         for (const field of rdsFields) {
             const list = lists[field];
-            const rows = field === 'current' ? visible[field].slice(0, 1) : visible[field];
+            const rows = field === 'current' ? visible[field].slice(0, 1) : field === 'traffic'
+                ? visible[field].map(entry => formatTmcHistory(entry, tmcData, undefined, getTmcCountry())) : visible[field];
             const values = rows.map(entry => ({ text: field === 'music' ? musicText(entry) : entry.text, time: entry.time,
                 source: entry.source || (['weather', 'traffic'].includes(field) ? 'RT+' : ''), info: entry.info || '' }));
             const key = JSON.stringify(values);
@@ -39,11 +41,15 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
         frequency = Number.isFinite(hz) ? `${source}:${Math.round(hz)}` : null;
         preview = store.atFrequency(frequency);
         records = emptyRdsRecords(); pi = ''; name = ''; song = null;
-        if (tmcStatusElement) tmcStatusElement.textContent = tmcStatus(null, tmcData);
+        tmcService = null;
+        updateTmcStatus();
         render();
         const panel = lists.current.closest?.('.panel-content');
         if (panel) panel.scrollTop = 0;
         return preview?.name || '';
+    }
+    function updateTmcStatus() {
+        if (tmcStatusElement) tmcStatusElement.textContent = tmcStatus(tmcService, tmcData, undefined, getTmcCountry());
     }
     beginFrequency();
     return {
@@ -51,6 +57,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
         snapshot: () => store.snapshot(),
         setUpdatingEnabled: enabled => { updatingEnabled = enabled; },
         clear: () => beginFrequency(),
+        refreshTmc() { updateTmcStatus(); render(); },
         update(data) {
             // Waehrend eines Imports duerfen ausstehende Empfangsdaten den
             // gerade gespeicherten Verlauf vor dem Neuladen nicht ersetzen.
@@ -77,7 +84,8 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             for (const field of ['weather', 'traffic']) {
                 if (plus?.[field]) changed = addRadioText(records, field, plus[field], now(), limit, { source: 'RT+' }) || changed;
             }
-            if (tmcStatusElement) tmcStatusElement.textContent = tmcStatus(data.tmc, tmcData);
+            tmcService = data.tmc;
+            updateTmcStatus();
             for (const message of data.tmc?.messages || []) {
                 const entry = formatTmc(message, data.tmc, tmcData);
                 if (entry) changed = addRadioText(records, 'traffic', entry.text, now(), limit, entry) || changed;
