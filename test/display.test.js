@@ -67,7 +67,7 @@ test('Spitzenwerte fallen linear in 10, 20 oder 30 Sekunden ab, unabhaengig von 
     }
 });
 
-test('Neue Signalspitzen starten die Abklingzeit neu; Aus, Zeitwechsel und lange Pausen halten keine alten Spitzen', () => {
+test('Neue Signalspitzen starten die Abklingzeit neu; Zeitwechsel erhaelt Spitzen, Aus und lange Pausen nicht', () => {
     const levels = new ScopeLevels(4), signal = value => new Float32Array(4).fill(value);
     levels.update(signal(-40), .1, .001, false, 10);
     levels.update(signal(-100), 5, .001, false, 10);
@@ -82,14 +82,14 @@ test('Neue Signalspitzen starten die Abklingzeit neu; Aus, Zeitwechsel und lange
     assert.equal(levels.peaks[0], -100);
     levels.update(signal(-20), .1, .001, false, 10);
     levels.update(signal(-100), .1, .001, false, 20);
-    assert.equal(levels.peaks[0], -100);
+    assert.ok(Math.abs(levels.peaks[0] + 20.4) < .001);
     levels.update(signal(-20), .1, .001, false, 0);
     assert.ok([...levels.peaks].every(value => value === -Infinity));
     levels.update(signal(-100), .1, .001, false, 30);
     assert.equal(levels.peaks[0], -100);
 });
 
-test('Unendlich haelt Spitzenwerte ohne Abfall; Zeitwechsel, Reset und Aus loeschen alte Maxima', () => {
+test('Unendlich haelt Spitzenwerte ohne Abfall; Zeitwechsel erhaelt sie, Reset und Aus loeschen sie', () => {
     const levels = new ScopeLevels(4), high = new Float32Array([-60, -30, -90, -50]), low = new Float32Array(4).fill(-110);
     levels.update(high, .1, .001);
     assert.ok([...levels.peaks].every(value => value === -Infinity));
@@ -103,10 +103,28 @@ test('Unendlich haelt Spitzenwerte ohne Abfall; Zeitwechsel, Reset und Aus loesc
     assert.deepEqual([...levels.peaks], [-110, -110, -110, -110]);
     levels.update(high, .1, .001, false, Infinity);
     levels.update(low, .1, .001, false, 10);
-    assert.deepEqual([...levels.peaks], [-110, -110, -110, -110]);
+    for (let i = 0; i < held.length; i++) assert.ok(Math.abs(levels.peaks[i] - (held[i] + (-110 - held[i]) / 100)) < .001);
     levels.update(high, .1, .001, false, Infinity);
     levels.update(low, .1, .001, false, 0);
     assert.ok([...levels.peaks].every(value => value === -Infinity));
+});
+
+test('Alle Zeitwechsel erhalten die Linie sofort und starten die neue Dauer ab dem Wechsel', () => {
+    for (const before of [10, 20, 30, Infinity]) for (const after of [10, 20, 30, Infinity]) {
+        if (before === after) continue;
+        const levels = new ScopeLevels(4), signal = value => new Float32Array(4).fill(value);
+        levels.update(signal(-20), .1, .001, false, before);
+        levels.update(signal(-100), 5, .001, false, before);
+        const peak = levels.peaks[0];
+        levels.setPeakDuration(after);
+        assert.equal(levels.peaks[0], peak);
+        levels.update(signal(-100), after === Infinity ? 600 : after / 2, .001, false, after);
+        assert.ok(Math.abs(levels.peaks[0] - (after === Infinity ? peak : (peak - 100) / 2)) < .001);
+        if (after !== Infinity) {
+            levels.update(signal(-100), after / 2, .001, false, after);
+            assert.equal(levels.peaks[0], -100);
+        }
+    }
 });
 
 test('Spitzenwerte starten ausgeschaltet und uebernehmen alle Zeitwerte und alte Ein/Aus-Sicherungen', () => {

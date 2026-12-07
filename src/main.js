@@ -14,7 +14,7 @@ import { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
 import { RdsDecoder } from './rds.js';
-import { initRadioTextHistory } from './rds-view.js';
+import { initRdsView } from './rds-view.js';
 import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites } from './favorites.js';
 import { initLayout } from './layout.js';
@@ -37,7 +37,7 @@ const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
 let dabView = null;
 const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new Spectrum(4096);
-const radioTextHistory = initRadioTextHistory($('rds-text'));
+const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic') });
 const rds = new RdsDecoder((data) => {
     $('rds-ps').textContent = data.ps || '—';
     $('rds-pi').textContent = data.pi || '—';
@@ -752,7 +752,7 @@ function wireFrequencyEditor() {
 }
 
 function wireControls() {
-    $('peak-hold').addEventListener('change', () => { levels.resetPeaks(); });
+    $('peak-hold').addEventListener('change', () => { levels.setPeakDuration(Number($('peak-hold').value)); });
     renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; persistPreferences(); }, state.step);
     $('connect').addEventListener('click', toggleReceiver);
     $('source').addEventListener('change', async () => {
@@ -924,7 +924,8 @@ function currentPreferences() {
     }
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
     return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax },
-        details: { filters: document.querySelector('.station-filter-details').open }
+        details: { filters: document.querySelector('.station-filter-details').open,
+            rdsMusic: $('rds-music-details').open, rdsWeather: $('rds-weather-details').open, rdsTraffic: $('rds-traffic-details').open }
     });
 }
 function persistPreferences() {
@@ -947,6 +948,7 @@ function restorePreferences() {
     demodulator.setVolume(Number($('volume').value) / 100);
     updateScopeControls();
     document.querySelector('.station-filter-details').open = preferences.details.filters;
+    for (const [id, key] of [['music', 'rdsMusic'], ['weather', 'rdsWeather'], ['traffic', 'rdsTraffic']]) $('rds-' + id + '-details').open = preferences.details[key];
     // Nur Parameter vorladen. USB und Audio starten weiterhin aus einem Klick.
     $('connect').disabled = true;
     const direct = $('direct-sampling').value;
@@ -999,6 +1001,7 @@ wireControls();
 preferencesReady = true;
 for (const event of ['input', 'change']) document.addEventListener(event, persistPreferences);
 document.querySelector('.station-filter-details').addEventListener('toggle', persistPreferences);
+for (const id of ['music', 'weather', 'traffic']) $('rds-' + id + '-details').addEventListener('toggle', persistPreferences);
 let pageShutdown = Promise.resolve();
 window.addEventListener('pagehide', () => {
     persistPreferences();

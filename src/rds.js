@@ -2,6 +2,7 @@
 // Biphase/Differenzdecodierung und CRC-geprüfte RDS-Gruppen.
 import { getIqResampler } from '@jtarrio/signals/dsp/resamplers.js';
 import { RdsRadioText } from './rds-text.js';
+import { RdsPlus } from './rds-plus.js';
 const OFFSETS = { A: 0x0fc, B: 0x198, C: 0x168, Cp: 0x350, D: 0x1b4 };
 
 export function syndrome(word) {
@@ -53,6 +54,7 @@ export class RdsDecoder {
         this.tracks = Array.from({ length: 16 }, () => ({ shift: 0, count: 0, stage: 0, next: 0, blocks: [], previous: null }));
         this.ps = Array(8).fill(' ');
         this.radioText = new RdsRadioText();
+        this.radioTextPlus = new RdsPlus();
         this.pi = '';
         this.groups = 0;
         this.inputSamples = 0;
@@ -145,7 +147,7 @@ export class RdsDecoder {
         this.lastGroupKey = key; this.lastGroupSample = this.sampleCount;
         this.groups++;
         const pi = a.toString(16).toUpperCase().padStart(4, '0');
-        if (this.pi !== pi) { this.ps.fill(' '); this.radioText.reset(); }
+        if (this.pi !== pi) { this.ps.fill(' '); this.radioText.reset(); this.radioTextPlus.reset(); }
         this.pi = pi;
         const type = b >>> 12;
         if (type === 0) {
@@ -155,6 +157,7 @@ export class RdsDecoder {
         } else if (type === 2) {
             this.radioText.receive(b, c, d);
         }
-        this.onData({ pi: this.pi, ps: this.ps.join('').trim(), ...this.radioText.read(), groups: this.groups });
+        this.radioTextPlus.receive(b, c, d);
+        this.onData({ pi: this.pi, ps: this.ps.join('').trim(), ...this.radioText.read(), rtPlus: this.radioTextPlus.read(), groups: this.groups });
     }
 }

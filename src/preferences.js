@@ -62,7 +62,7 @@ export function normalizePreferences(value, now = new Date()) {
         followNow, controls,
         dabChannels: { usb: normalizeDabChannels(config.dabChannels?.usb), demo: normalizeDabChannels(config.dabChannels?.demo) },
         scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax) },
-        details: { filters: bool(details.filters, false) }
+        details: { filters: bool(details.filters, false), rdsMusic: bool(details.rdsMusic, false), rdsWeather: bool(details.rdsWeather, false), rdsTraffic: bool(details.rdsTraffic, false) }
     };
 }
 

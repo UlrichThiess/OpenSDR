@@ -86,7 +86,21 @@
         <div id="dab-services" class="dab-services" role="group" aria-label="DAB-Programme"></div>
         <p id="dab-format"></p><p id="dab-text"></p><small id="dab-quality"></small>
       </section>
-      <section class="rds-card" aria-label="RDS"><div><h2>RDS <span class="rds-tag">EXPERIMENTELL</span></h2><p id="rds-status">Starte WFM-Empfang für eine RDS-Analyse.</p></div><div class="rds-display"><div><small>SENDERNAME (PS)</small><strong id="rds-ps">—</strong></div><div><small>PROGRAMM-ID (PI)</small><strong id="rds-pi">—</strong></div><div class="rds-text-block"><small>RADIOTEXT</small><ol id="rds-text" class="rds-text-history" aria-label="Radiotext-Verlauf" aria-live="polite" aria-relevant="additions" tabindex="0"><li>—</li></ol></div></div><p class="rds-diagnostics" id="rds-diagnostics">Noch keine IQ-Daten.</p></section>
+      <section class="rds-card" aria-label="RDS">
+        <div><h2>RDS <span class="rds-tag">EXPERIMENTELL</span></h2><p id="rds-status">Starte WFM-Empfang für eine RDS-Analyse.</p></div>
+        <div class="rds-display">
+          <div><small>SENDERNAME (PS)</small><strong id="rds-ps">—</strong></div>
+          <div><small>PROGRAMM-ID (PI)</small><strong id="rds-pi">—</strong></div>
+          <div class="rds-text-block"><small>RADIOTEXT</small><ol id="rds-text" class="rds-text-history rds-current" aria-label="Aktueller Radiotext" aria-live="polite" aria-atomic="true"><li>—</li></ol></div>
+        </div>
+        <div class="rds-categories">
+          <details id="rds-music-details"><summary>Musiktitel und Interpret</summary><ol id="rds-music" class="rds-text-history" aria-label="Musiktitel und Interpret" tabindex="0"><li>—</li></ol></details>
+          <details id="rds-weather-details"><summary>Wetter</summary><ol id="rds-weather" class="rds-text-history" aria-label="Wetter" tabindex="0"><li>—</li></ol></details>
+          <details id="rds-traffic-details"><summary>Verkehrsmeldungen</summary><ol id="rds-traffic" class="rds-text-history" aria-label="Verkehrsmeldungen" tabindex="0"><li>—</li></ol></details>
+          <p class="rds-plus-hint">RT+-Bereiche füllen sich, wenn der Sender passende Kennungen mitsendet.</p>
+        </div>
+        <p class="rds-diagnostics" id="rds-diagnostics">Noch keine IQ-Daten.</p>
+      </section>
       </div>
 
       <section class="bands-card" aria-label="Bandwahl">

@@ -11,6 +11,14 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Aktueller Radiotext": "Current radio text",
+    "Musiktitel und Interpret": "Song title and artist",
+    "Wetter": "Weather",
+    "Verkehrsmeldungen": "Traffic reports",
+    "Musiktitel: {0}": "Title: {0}",
+    "Interpret: {0}": "Artist: {0}",
+    "RT+-Bereiche füllen sich, wenn der Sender passende Kennungen mitsendet.": "RT+ sections fill when the station broadcasts the corresponding tags.",
+
     "Unendlich": "Infinite",
     "Abklingzeit der Spitzenwerte": "Peak decay time",
     "Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt": "Time for the peak trace to fall back to the current trace",

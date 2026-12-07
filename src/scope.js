@@ -79,13 +79,20 @@ export function scopeBinIndex(x, width, size, zoom) {
 export class ScopeLevels {
     constructor(size) { this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.peaks = new Float32Array(size); this.peakRemaining = new Float64Array(size); this.reset(); }
     resetPeaks() { this.peaks.fill(-Infinity); this.peakRemaining.fill(0); }
+    setPeakDuration(seconds) {
+        const duration = [10, 20, 30, Infinity].includes(seconds) ? seconds : 0;
+        if (duration === this.peakSeconds) return;
+        if (!duration || !this.peakSeconds) this.resetPeaks();
+        else this.peakRemaining.fill(duration);
+        this.peakSeconds = duration;
+    }
     reset() { this.initialized = false; this.floor = -100; this.range = 60; this.resetPeaks(); }
     update(spectrum, seconds, averaging = .3, wideband = false, peakSeconds = 0) {
         const n = spectrum.length;
         const elapsed = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
         const dt = Math.min(.25, Math.max(.001, elapsed));
-        const duration = [10, 20, 30, Infinity].includes(peakSeconds) ? peakSeconds : 0;
-        if (duration !== this.peakSeconds) { this.resetPeaks(); this.peakSeconds = duration; }
+        this.setPeakDuration(peakSeconds);
+        const duration = this.peakSeconds;
         const alpha = 1 - Math.exp(-dt / averaging);
         const scaleAlpha = 1 - Math.exp(-dt / 5);
         for (let i = 0; i < n; i++) {

@@ -1,5 +1,13 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Aktueller Radiotext", "Radiotexte actuel", "Radiotesto attuale"],
+    ["Musiktitel und Interpret", "Titre et interprète", "Titolo e interprete"],
+    ["Wetter", "Météo", "Meteo"],
+    ["Verkehrsmeldungen", "Informations routières", "Informazioni sul traffico"],
+    ["Musiktitel: {0}", "Titre : {0}", "Titolo: {0}"],
+    ["Interpret: {0}", "Interprète : {0}", "Interprete: {0}"],
+    ["RT+-Bereiche füllen sich, wenn der Sender passende Kennungen mitsendet.", "Les rubriques RT+ se remplissent lorsque la station diffuse les balises correspondantes.", "Le sezioni RT+ si popolano quando la stazione trasmette i tag corrispondenti."],
+
     ["Unendlich", "Infini", "Infinito"],
     ["Abklingzeit der Spitzenwerte", "Durée de décroissance des crêtes", "Tempo di decadimento dei picchi"],
     ["Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt", "Durée pendant laquelle la courbe des crêtes redescend vers la courbe actuelle", "Tempo in cui la curva dei picchi scende verso la curva attuale"],
