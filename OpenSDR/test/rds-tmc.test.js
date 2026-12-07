@@ -339,13 +339,13 @@ test('TMC-Status wechselt bei spaeter ECC in allen Sprachen zur empfangenen Kenn
     assert.equal(f.ecc.textContent, 'E0');
 });
 
-test('RT+ und TMC haben getrennte Verlaeufe; Quelle nur im Hinweis, Wiederholungen behalten Reihenfolge und Zeit', () => {
+test('TMC-Hinweise zeigen nur die Zeit, RT+ behaelt die Quelle; Wiederholungen behalten Reihenfolge und Zeit', () => {
     const f = viewFixture(); f.receive();
     assert.deepEqual(f.lists.tmc.children.map(x => x.textContent), ['A5 · Freiburg-Süd: Stau']);
     const before = f.lists.tmc.children.map(x => ({ ...x }));
     for (let i = 0; i < 10; i++) f.receive();
     assert.deepEqual(f.lists.tmc.children, before);
-    assert.match(before[0].title, /^Zeit \d+\nQuelle: TMC$/);
+    assert.match(before[0].title, /^Zeit \d+$/);
     assert.match(f.lists.traffic.children[0].title, /Quelle: RT\+/);
     assert.equal(f.lists.weather.children[0].textContent, 'Sonne');
     assert.equal(f.lists.current.children[0].textContent, 'Radiotext');
@@ -429,7 +429,7 @@ test('Gespeicherte Meldungen werden ohne neue Zeit, Sortierung oder Verlust des 
     raw.storage.setItem(rdsHistoryKey, before);
     const restored = viewFixture(raw.storage);
     assert.match(restored.lists.tmc.children[0].textContent, /^B521 · Büdingen-Düdelsheim:/);
-    assert.match(restored.lists.tmc.children[0].title, /^Zeit \d+\nQuelle: TMC$/);
+    assert.match(restored.lists.tmc.children[0].title, /^Zeit \d+$/);
     assert.equal(JSON.stringify(restored.view.snapshot()), before);
     const originalTime = restored.lists.tmc.children[0].title.split('\n')[0];
     restored.receive(reportedMessage, { tmc: { ...missingEccService, messages: [reportedMessage] } });

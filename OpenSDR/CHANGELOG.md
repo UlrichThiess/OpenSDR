@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Hinweise an TMC-Meldungen zeigen nur Empfangsdatum und Uhrzeit; die redundante Angabe „Quelle: TMC“ entfällt.
+
 - Eigenes TMC-Fenster, standardmäßig eingeklappt direkt unter RDS, auch bei älteren Layouts. Position, Größe und Aufklappzustand werden gespeichert. Länder-/Regionalfilter und TMC-Verlauf sind von RT+-Verkehrsmeldungen getrennt; vorhandene Verläufe und JSON-Sicherungen werden automatisch aufgeteilt.
 - Titel/Interpret, Wetter und Verkehr erscheinen in RDS nur mit passenden empfangenen oder gespeicherten Meldungen. Aufhebungen entfernen alle älteren Versionen des zugehörigen TMC-Vorfalls und werden selbst nicht angezeigt; auch gespeicherte Aufhebungen werden bereinigt.
 

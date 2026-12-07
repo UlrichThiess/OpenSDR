@@ -55,7 +55,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 const item = [...available].find(node => itemTimes.get(node) === entry.time) || list.ownerDocument.createElement('li');
                 available.delete(item); itemTimes.set(item, entry.time);
                 item.textContent = entry.text;
-                item.title = entry.time === undefined ? '' : [timestamp(entry.time), entry.source ? tr`Quelle: ${entry.source}` : ''].filter(Boolean).join('\n');
+                item.title = entry.time === undefined ? '' : [timestamp(entry.time), entry.source && entry.source !== 'TMC' ? tr`Quelle: ${entry.source}` : ''].filter(Boolean).join('\n');
                 return item;
             });
             list.replaceChildren(...items);
