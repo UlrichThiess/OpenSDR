@@ -77,19 +77,33 @@ export function scopeBinIndex(x, width, size, zoom) {
 }
 
 export class ScopeLevels {
-    constructor(size) { this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.peaks = new Float32Array(size); this.reset(); }
-    resetPeaks() { this.peaks.fill(-Infinity); }
+    constructor(size) { this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.peaks = new Float32Array(size); this.peakRemaining = new Float64Array(size); this.reset(); }
+    resetPeaks() { this.peaks.fill(-Infinity); this.peakRemaining.fill(0); }
     reset() { this.initialized = false; this.floor = -100; this.range = 60; this.resetPeaks(); }
-    update(spectrum, seconds, averaging = .3, wideband = false) {
+    update(spectrum, seconds, averaging = .3, wideband = false, peakSeconds = 10) {
         const n = spectrum.length;
-        const dt = Math.min(.25, Math.max(.001, seconds));
+        const elapsed = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+        const dt = Math.min(.25, Math.max(.001, elapsed));
+        const duration = [10, 20, 30].includes(peakSeconds) ? peakSeconds : 0;
+        if (duration !== this.peakSeconds) { this.resetPeaks(); this.peakSeconds = duration; }
         const alpha = 1 - Math.exp(-dt / averaging);
         const scaleAlpha = 1 - Math.exp(-dt / 5);
         for (let i = 0; i < n; i++) {
             const value = spectrum[(i + n / 2) % n];
             this.raw[i] = Number.isFinite(value) ? value : -120;
-            this.peaks[i] = Math.max(this.peaks[i], this.raw[i]);
             this.smooth[i] = this.initialized ? this.smooth[i] + alpha * (this.raw[i] - this.smooth[i]) : this.raw[i];
+            if (duration) {
+                const target = Math.max(this.raw[i], this.smooth[i]);
+                if (target >= this.peaks[i] || this.peakRemaining[i] <= elapsed) {
+                    this.peaks[i] = target;
+                    this.peakRemaining[i] = duration;
+                } else {
+                    // Linear zur aktuellen Kurve zurueckfallen; neue Spitzen starten neu.
+                    // Echte verstrichene Zeit nutzen, auch nach Hintergrund-Tab-Pausen.
+                    this.peaks[i] += (target - this.peaks[i]) * elapsed / this.peakRemaining[i];
+                    this.peakRemaining[i] -= elapsed;
+                }
+            }
         }
         const sorted = Array.from(this.raw).sort((a, b) => a - b);
         // DAB belegt rund 75 % des FFT-Bandes. Das 30-%-Quantil waere schon Signal.

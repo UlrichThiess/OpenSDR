@@ -109,15 +109,15 @@ export function initAudioView(analysis, mode, onChange, scaleState) {
                 // Grosser Skalenbogen; der Zeigerursprung liegt unter dem sichtbaren Ausschnitt.
                 const { radius, cx, cy, angle } = needleGeometry(w, h);
                 for (const [from, to, color] of [[-60, -12, '#5bcdbd'], [-12, -3, '#e8c15d'], [-3, 0, '#ed7167']]) {
-                    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, radius, angle(from), angle(to)); ctx.stroke();
+                    ctx.strokeStyle = color; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(cx, cy, radius, angle(from), angle(to)); ctx.stroke();
                 }
                 for (const db of [-60, -40, -20, -10, 0]) {
                     const a = angle(db); ctx.strokeStyle = '#b7cbd7'; ctx.lineWidth = 1;
-                    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (radius - 4), cy + Math.sin(a) * (radius - 4)); ctx.lineTo(cx + Math.cos(a) * (radius + 4), cy + Math.sin(a) * (radius + 4)); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (radius - 7), cy + Math.sin(a) * (radius - 7)); ctx.lineTo(cx + Math.cos(a) * (radius + 7), cy + Math.sin(a) * (radius + 7)); ctx.stroke();
                     ctx.fillStyle = '#a4bbcb'; ctx.textAlign = db === -60 ? 'left' : db === 0 ? 'right' : 'center'; ctx.fillText(String(db), cx + Math.cos(a) * (radius + 13), cy + Math.sin(a) * (radius + 13) + 3);
                 }
                 const a = angle(displayed); ctx.strokeStyle = '#f2f7fb'; ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (radius - 3), cy + Math.sin(a) * (radius - 3)); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (radius + 5), cy + Math.sin(a) * (radius + 5)); ctx.stroke();
             }
         }
         const plot = canvasContext(spectrum);

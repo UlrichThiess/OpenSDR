@@ -57,7 +57,7 @@
             <canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke rechts" tabindex="0"></canvas>
             <div class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
           </div>
-          <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label><label class="peak-switch"><input id="peak-hold" type="checkbox" /> Spitzenwerte</label></div>
+          <div class="plot-controls"><label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label><label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10" selected>10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="off">Aus</option></select></label></div>
         </section>
         <section class="scope-card waterfall-card" aria-label="Wasserfall">
           <div class="visual-header"><h2>Wasserfall</h2><span class="zoom-readout" title="Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×">Zoom <output data-zoom>1×</output></span><div class="visual-meta"><span class="live-dot"></span><span class="visual-state">WARTET AUF EMPFANG</span></div></div>

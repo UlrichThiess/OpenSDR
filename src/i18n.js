@@ -11,6 +11,11 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Abklingzeit der Spitzenwerte": "Peak decay time",
+    "Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt": "Time for the peak trace to fall back to the current trace",
+    "10 Sek.": "10 sec",
+    "20 Sek.": "20 sec",
+    "30 Sek.": "30 sec",
     "Radiotext-Verlauf": "Radio text history",
     "Version prüfen": "Check for updates",
     "Nach veröffentlichten Versionen suchen": "Check published releases",

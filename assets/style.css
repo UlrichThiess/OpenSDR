@@ -614,7 +614,7 @@ main { padding: 6px 0; min-width: 0; }
 .waterfall-time { pointer-events: none; z-index: 1; }
 .frequency-chart #waterfall-time { width: 100%; height: 100%; min-width: 0; min-height: 0; }
 .plot-controls .peak-switch { display: inline-flex; gap: 5px; align-items: center; color: #ecc45c; cursor: pointer; }
-.plot-controls .peak-switch input { width: 14px; height: 14px; margin: 0; }
+.plot-controls .peak-switch select { color: #ecc45c; }
 
 /* Eigener Trenner fuer das Hoehenverhaeltnis innerhalb des Audiofensters. */
 .audio-plots { display: grid; grid-template-rows: minmax(104px, 1fr) 9px minmax(114px, 1fr); flex: 1 1 auto; min-height: 227px; min-width: 0; }

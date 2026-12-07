@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht
 
+- Audio-Zeigeranzeige mit kräftigerem Farbbogen; die Zeigerspitze läuft direkt über das Farbband.
+- Spitzenwerte mit Abklingzeit **10/20/30 Sekunden** oder **Aus**, Standard **10 Sekunden**. Die Spitzenlinie sinkt zeitbasiert zur aktuellen Kurve; Einstellungen und ältere Ein/Aus-Sicherungen bleiben verwendbar.
+
 - Audiopegel standardmäßig als Balken; Zeigerskala nutzt auch bei breiten Fenstern nahezu die gesamte Breite. Gespeicherte Auswahlen bleiben erhalten.
 - Spektrumglättung standardmäßig **Schnell**.
 - RDS-Radiotext mit Zeilenumbruch und bis zu 100 Einträgen, neuester Text oben. Hilfstexte zeigen Datum und Empfangsuhrzeit. Vollständige Texte werden aus 2A-/2B-Segmenten zusammengesetzt, Wiederholungen nicht mehrfach angehängt.

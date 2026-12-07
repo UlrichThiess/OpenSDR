@@ -538,7 +538,7 @@ function paintCharts(utc = Date.now()) {
     if (!spec.some((v) => Number.isFinite(v) && v !== spec[0])) return;
     const n = spec.length;
     const now = performance.now();
-    levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), state.mode === 'DAB');
+    levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), state.mode === 'DAB', Number($('peak-hold').value));
     updateScopeAxes();
     lastSpectrumTime = now;
     const { floor, range } = levels;
@@ -556,7 +556,7 @@ function paintCharts(utc = Date.now()) {
     gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100');
     ctx.fillStyle = gradient; ctx.fill();
     ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 2; ctx.stroke();
-    if ($('peak-hold').checked) {
+    if ($('peak-hold').value !== 'off') {
         ctx.beginPath();
         for (let x = 0; x < chart.width; x++) {
             const idx = scopeBinIndex(x, chart.width, n, state.zoom);
