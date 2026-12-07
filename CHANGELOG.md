@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht
 
+- Auf- und Zuklappzustand aller elf Fenster sowie automatische und manuelle Fensterhöhen werden vollständig gespeichert und wiederhergestellt. Ältere vollständige Sicherungen werden entsprechend ergänzt; Teilsicherungen ändern weiterhin nur angegebene Werte. Fehler beim lokalen Speichern des Layouts werden angezeigt.
+- Die Programm-ID im RDS-Fenster erhält ausreichend Breite für eine einzeilige Beschriftung.
+
 - Einstellungssicherungen enthalten jetzt auch RDS/RT+-Senderverläufe mit Meldungen, Titeln, Frequenzzuordnungen und ursprünglichen Empfangszeiten. Ältere Sicherungen ohne Verläufe lassen vorhandene Meldungen unverändert. Vollständiges Zurücksetzen leert nach Bestätigung auch die RDS-Verläufe.
 
 - Gespeicherte Titel-/Interpret-Zeilen mit einfachem Zeilenabstand und ohne zusätzliche vertikale Abstände.

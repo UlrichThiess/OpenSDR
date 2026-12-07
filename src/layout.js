@@ -15,8 +15,12 @@ export function normalizeLayout(value) {
     const used = new Set();
     const sideWidth = (value) => Number.isFinite(value) ? Math.max(160, Math.min(620, value)) : null;
     const result = { width: sideWidth(config.width), leftWidth: sideWidth(config.leftWidth), heights: {}, collapsed: {} };
-    for (const id of Object.keys(definitions)) if (!fixedPanels.has(id) && Number.isFinite(config.heights?.[id])) result.heights[id] = Math.max(panelMinHeight(id), Math.min(2000, config.heights[id]));
-    for (const id of Object.keys(definitions)) if (config.collapsed?.[id] === true) result.collapsed[id] = true;
+    // Offen und automatische Hoehe ausdruecklich speichern: Ein fehlender Wert
+    // bedeutet beim Laden einer Teilsicherung, den bisherigen Zustand zu behalten.
+    for (const id of Object.keys(definitions)) {
+        if (!fixedPanels.has(id)) result.heights[id] = Number.isFinite(config.heights?.[id]) ? Math.max(panelMinHeight(id), Math.min(2000, config.heights[id])) : null;
+        result.collapsed[id] = config.collapsed?.[id] === true;
+    }
     for (const zone of Object.keys(zoneNames)) {
         result[zone] = (Array.isArray(config[zone]) ? config[zone] : []).filter((id) => {
             if (!Object.hasOwn(definitions, id) || used.has(id)) return false;
@@ -82,8 +86,9 @@ function groupSettings() {
     tuning.replaceWith(settings, mode);
 }
 
-export function initLayout() {
+export function initLayout({ onStorageError = () => {} } = {}) {
     let savingEnabled = true;
+    let storageReported = false;
     groupSettings();
     const main = document.querySelector('main');
     const layout = document.createElement('div'); layout.className = 'dock-layout';
@@ -116,7 +121,7 @@ export function initLayout() {
     }
 
     function setCollapsed(id, value) {
-        if (value) collapsed[id] = true; else delete collapsed[id];
+        collapsed[id] = value;
         const panel = panels[id];
         panel.classList.toggle('is-collapsed', value);
         panel.querySelector('.panel-content').hidden = value;
@@ -132,7 +137,7 @@ export function initLayout() {
 
     function setPanelHeight(id, height) {
         const panel = panels[id];
-        if (height === null) { delete heights[id]; panel.style.removeProperty('height'); }
+        if (height === null) { heights[id] = null; panel.style.removeProperty('height'); }
         else { heights[id] = Math.max(panelMinHeight(id), Math.min(2000, height)); panel.style.height = `${heights[id]}px`; }
         panel.classList.toggle('manual-height', height !== null);
         panel.querySelector('.panel-resize')?.setAttribute('aria-valuenow', String(Math.round(panel.offsetHeight)));
@@ -170,7 +175,8 @@ export function initLayout() {
     function save() {
         if (!savingEnabled || drag?.active) return;
         updateZones();
-        writeLocal(key, snapshot());
+        if (writeLocal(key, snapshot())) storageReported = false;
+        else if (!storageReported) { storageReported = true; onStorageError(); }
     }
     function applyWidths() {
         const actual = columnWidths(layout.clientWidth, leftWidth, width);

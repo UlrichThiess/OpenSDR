@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizeLayout, layoutKey } from '../src/layout.js';
+import { createBackup, parseBackup, storeBackup } from '../src/settings-backup.js';
+import { normalizePreferences, preferencesKey } from '../src/preferences.js';
+
+const now = new Date('2026-12-07T12:00:00Z');
+const ids = ['settings', 'presets', 'mode', 'receiver', 'bands', 'spectrum', 'waterfall', 'rds', 'dab', 'audio', 'stations'];
+const variable = ['bands', 'spectrum', 'waterfall', 'rds', 'dab', 'audio', 'stations'];
+const flags = value => Object.fromEntries(ids.map(id => [id, value]));
+const memory = () => {
+    const values = new Map();
+    return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+};
+
+test('Alle elf Fenster stellen gespeichertes Offen UND Geschlossen gegen den jeweils anderen Zustand wieder her', () => {
+    for (const closed of [false, true]) {
+        const saved = createBackup({ layout: { collapsed: flags(closed) } }, now);
+        const current = createBackup({ layout: { collapsed: flags(!closed) } }, now);
+        const loaded = parseBackup(JSON.stringify(saved), current, now);
+        for (const id of ids) assert.equal(loaded.layout.collapsed[id], closed, id);
+        const storage = memory(); storeBackup(loaded, storage);
+        assert.deepEqual(normalizeLayout(JSON.parse(storage.getItem(layoutKey))), saved.layout);
+    }
+});
+
+test('Vollstaendige Sicherung stellt Reihenfolge, alle Spalten, beide Breiten und automatische Hoehen wieder her', () => {
+    const saved = createBackup({ layout: { top: ['spectrum'], left: ['presets', 'settings'], main: ['waterfall', 'audio'], side: ['rds', 'dab', 'mode', 'bands'], bottom: ['stations', 'receiver'],
+        width: null, leftWidth: null, heights: { rds: 330, audio: 520 }, collapsed: { audio: true, settings: true } } }, now);
+    const current = createBackup({ layout: { width: 400, leftWidth: 350, heights: Object.fromEntries(variable.map(id => [id, 700])), collapsed: flags(true) } }, now);
+    assert.deepEqual(parseBackup(JSON.stringify(saved), current, now).layout, saved.layout);
+});
+
+test('Alte vollstaendige Sicherungen erkennen fehlende Zuklapp- und Hoehenwerte als offen und automatisch', () => {
+    const saved = createBackup({ layout: { collapsed: { bands: true }, heights: { rds: 330 } } }, now);
+    const legacy = structuredClone(saved);
+    legacy.layout.collapsed = { bands: true };
+    legacy.layout.heights = { rds: 330 };
+    const current = createBackup({ layout: { collapsed: flags(true), heights: Object.fromEntries(variable.map(id => [id, 700])) } }, now);
+    assert.deepEqual(parseBackup(JSON.stringify(legacy), current, now).layout, saved.layout);
+});
+
+test('Teilsicherungen aendern nur angegebene Fenster; false und null setzen gezielt zurueck', () => {
+    const current = createBackup({ layout: { collapsed: flags(true), heights: Object.fromEntries(variable.map(id => [id, 700])), width: 420, leftWidth: 310 } }, now);
+    const loaded = parseBackup('{"layout":{"collapsed":{"rds":false},"heights":{"rds":null}}}', current, now);
+    const expected = structuredClone(current.layout); expected.collapsed.rds = false; expected.heights.rds = null;
+    assert.deepEqual(loaded.layout, expected);
+    assert.deepEqual(parseBackup('{"layout":{"collapsed":{},"heights":{}}}', current, now).layout, current.layout);
+});
+
+test('Alle RDS-Unterbereiche und Senderfilter werden in beiden Richtungen wiederhergestellt', () => {
+    for (const open of [false, true]) {
+        const details = { filters: open, rdsMusic: open, rdsWeather: open, rdsTraffic: open };
+        const saved = createBackup({ preferences: { details } }, now);
+        const current = createBackup({ preferences: { details: Object.fromEntries(Object.keys(details).map(key => [key, !open])) } }, now);
+        const storage = memory(); storeBackup(parseBackup(JSON.stringify(saved), current, now), storage);
+        assert.deepEqual(normalizePreferences(JSON.parse(storage.getItem(preferencesKey)), now).details, details);
+    }
+});

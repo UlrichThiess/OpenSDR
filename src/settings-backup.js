@@ -43,7 +43,14 @@ export function parseBackup(text, current, now = new Date()) {
     for (const key of ['controls', 'scope', 'details', 'dabChannels']) mergedPreferences[key] = { ...base.preferences[key], ...preferences[key] };
     const controls = preferences.controls ?? {};
     if (has(controls, 'itu-region') && !has(controls, 'band-country') && countries[mergedPreferences.controls['band-country']] !== controls['itu-region']) mergedPreferences.controls['band-country'] = 'region';
-    const mergedLayout = { ...base.layout, ...layout, heights: { ...base.layout.heights, ...layout.heights }, collapsed: { ...base.layout.collapsed, ...layout.collapsed } };
+    // Fruehere vollstaendige Exporte liessen offene Fenster und automatische
+    // Hoehen weg. Nur diese eindeutig vollstaendigen Dateien vervollstaendigen;
+    // bei Teilsicherungen bedeuten fehlende Angaben weiterhin keine Aenderung.
+    const fullLayout = has(value, 'format') && value.version === 1 && typeof value.savedAt === 'string'
+        && Number.isFinite(Date.parse(value.savedAt)) && has(value, 'preferences') && has(value, 'favorites')
+        && ['width', 'leftWidth', 'heights', 'collapsed', ...zones].every(key => has(layout, key));
+    const savedLayout = fullLayout ? normalizeLayout(layout) : layout;
+    const mergedLayout = { ...base.layout, ...layout, heights: { ...base.layout.heights, ...savedLayout.heights }, collapsed: { ...base.layout.collapsed, ...savedLayout.collapsed } };
     // Nur aufgefuehrte Fenster umsetzen; fehlende Fenster behalten ihre Spalte/Reihenfolge.
     const moved = new Set(zones.flatMap(zone => layout[zone] ?? []));
     for (const zone of zones) mergedLayout[zone] = [...(layout[zone] ?? []), ...base.layout[zone].filter(id => !moved.has(id))];
