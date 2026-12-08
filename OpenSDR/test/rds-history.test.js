@@ -5,6 +5,7 @@ import { RdsDecoder } from '../src/rds.js';
 import { initRdsView } from '../src/rds-view.js';
 import { RdsHistoryStore, rdsHistoryKey } from '../src/rds-history.js';
 import { createBackup, parseBackup, storeBackup } from '../src/settings-backup.js';
+import { element } from './helpers/element.js';
 
 function memoryStorage(initial) {
     const values = new Map(initial ? [[rdsHistoryKey, initial]] : []);
@@ -15,7 +16,7 @@ function fixture(storage = memoryStorage()) {
     const panel = { scrollTop: 0 }, lists = {};
     for (const field of ['current', 'music', 'weather', 'traffic', 'tmc']) lists[field] = {
         children: [], closest: () => panel,
-        ownerDocument: { createElement: () => ({ textContent: '', title: '' }) },
+        ownerDocument: { createElement: element },
         replaceChildren(...items) { this.children = items; }
     };
     let clock = 1000, errors = 0;

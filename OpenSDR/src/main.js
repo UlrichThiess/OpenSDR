@@ -18,6 +18,7 @@ import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows
 import { RdsDecoder } from './rds.js';
 import { initRdsView } from './rds-view.js';
 import { AdMute } from './ad-mute.js';
+import { copyText } from './clipboard.js';
 import { initTrafficFilter } from './traffic-filter.js';
 import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites } from './favorites.js';
@@ -50,6 +51,10 @@ const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-mus
     eccElement: $('rds-ecc'),
     onRadioText: text => adMute.receive(text),
     onReceptionReset: () => adMute.reset(),
+    onMusicCopy: text => copyText(text).then(
+        () => showMessage(t('Titel / Interpret kopiert.')),
+        () => showMessage(t('Der Text konnte nicht kopiert werden.'), true)
+    ),
     onTmcService: service => trafficFilter?.setService(service),
     onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
 });

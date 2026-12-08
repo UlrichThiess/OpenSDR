@@ -2,6 +2,8 @@
 
 ## Noch nicht als Release veröffentlicht
 
+- Ein Klick auf eine Zeile unter **Titel / Interpret** kopiert ihren angezeigten Text in die Zwischenablage. Der Hinweis mit der Empfangszeit bleibt erhalten; die Zeilen sind auch per Tastatur bedienbar.
+
 - RDS wartet bei angekündigtem RT+ vor der Anzeige auf die bestätigte Textkategorie. Titel/Interpreten blitzen dadurch nicht mehr im allgemeinen Radiotext auf. Ohne RT+ werden vollständige Radiotexte nach einer kurzen Wartezeit angezeigt.
 - Neuer gespeicherter Schalter **Werbung Stumm**: Eine neue vollständige RDS-Meldung mit dem Wort „Werbung“ schaltet sofort bis zur nächsten lokalen vollen oder halben Stunde stumm. Wiederholungen verlängern die Frist nicht. Ausschalten oder Senderwechsel beendet die automatische Stummschaltung; manuell stummgeschalteter Ton bleibt stumm.
 

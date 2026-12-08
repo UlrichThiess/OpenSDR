@@ -7,7 +7,7 @@ import { RdsTextBuffer } from './rds-text-buffer.js';
 import { matchesTrafficFilter } from './traffic-filter.js';
 import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
-export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, tmcData = globalThis.OpenSDRTmcData, onTmcService = () => {}, onRadioText = () => {}, onReceptionReset = () => {}, radioTextDelay = 3000, schedule = setTimeout, cancel = clearTimeout } = {}) {
+export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, tmcData = globalThis.OpenSDRTmcData, onTmcService = () => {}, onRadioText = () => {}, onReceptionReset = () => {}, onMusicCopy = () => {}, radioTextDelay = 3000, schedule = setTimeout, cancel = clearTimeout } = {}) {
     limit = Math.max(1, Math.min(10, limit));
     const formatter = new Intl.DateTimeFormat(locale, {
         year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -21,7 +21,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     const newTmcUpdates = () => new TmcUpdates([], { maxEntries: Infinity, maxAge: Infinity });
     let tmcUpdates = newTmcUpdates();
     let filter = { country: '', region: 'all' };
-    const rendered = new Map(), itemTimes = new WeakMap();
+    const rendered = new Map(), itemTimes = new WeakMap(), musicButtons = new WeakMap();
     const radioTexts = new RdsTextBuffer({ now, limit, delay: radioTextDelay, schedule, cancel, onText: onRadioText,
         onChange: rows => { if (updatingEnabled) { records.current = rows; render(); } } });
     function storageResult(saved) {
@@ -69,9 +69,20 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             const items = (values.length ? values : [{ text: '—' }]).map(entry => {
                 const item = available.get(entry.time)?.shift() || list.ownerDocument.createElement('li');
                 itemTimes.set(item, entry.time);
-                item.textContent = entry.text;
                 item.className = entry.newest ? 'latest-message' : '';
                 item.title = entry.time === undefined ? '' : [timestamp(entry.time), entry.source && entry.source !== 'TMC' ? tr`Quelle: ${entry.source}` : ''].filter(Boolean).join('\n');
+                if (field === 'music' && entry.time !== undefined) {
+                    let button = musicButtons.get(item);
+                    if (!button) {
+                        button = list.ownerDocument.createElement('button');
+                        button.type = 'button'; button.className = 'music-copy';
+                        button.onclick = () => onMusicCopy(button.textContent);
+                        musicButtons.set(item, button);
+                        item.replaceChildren(button);
+                    }
+                    button.textContent = entry.text;
+                    button.setAttribute('aria-label', tr`${entry.text} kopieren`);
+                } else item.textContent = entry.text;
                 return item;
             });
             list.replaceChildren(...items);

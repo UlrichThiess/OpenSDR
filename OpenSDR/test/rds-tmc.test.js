@@ -5,6 +5,7 @@ import { RdsTmc, tmcFields } from '../src/rds-tmc.js';
 import { RdsDecoder, makeRdsBlock } from '../src/rds.js';
 import { formatTmc, formatTmcHistory, hasTmcLocations, tmcQuantifier, tmcStatus } from '../src/tmc-format.js';
 import { initRdsView } from '../src/rds-view.js';
+import { element } from './helpers/element.js';
 import { createBackup, parseBackup, storeBackup } from '../src/settings-backup.js';
 import { normalizeRdsHistory, rdsHistoryKey } from '../src/rds-history.js';
 import { TmcUpdates } from '../src/tmc-updates.js';
@@ -254,7 +255,7 @@ function viewFixture(storage, tmcData = table) {
     const sections = Object.fromEntries(['music', 'weather', 'traffic'].map(field => [field, { hidden: true, open: false }]));
     const lists = Object.fromEntries(['current', 'music', 'weather', 'traffic', 'tmc'].map(field => [field, {
         closest: selector => selector === 'details' ? sections[field] : null,
-        children: [], ownerDocument: { createElement: () => ({}) }, replaceChildren(...items) { this.children = items; }
+        children: [], ownerDocument: { createElement: element }, replaceChildren(...items) { this.children = items; }
     }]));
     let time = 1000;
     const ecc = {};

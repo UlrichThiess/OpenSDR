@@ -8,6 +8,7 @@ import { normalizePreferences } from '../src/preferences.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 import { fakeClock } from './helpers/clock.js';
 import { AdMute } from '../src/ad-mute.js';
+import { element } from './helpers/element.js';
 
 // Eigene Gruppenvektoren, getrennt von den Bitmasken des Decoders.
 function tags(first, second = [0, 0, 1], { group = 11, toggle = 0, running = true } = {}) {
@@ -183,7 +184,7 @@ test('RDS-Gesamtdecoder liefert RT+ und normalen Text; PI-Wechsel und Neustart l
 function listFixture() {
     const list = {
         children: [], scrollTop: 0,
-        ownerDocument: { createElement: () => ({ textContent: '', title: '', remove() { list.children.splice(list.children.indexOf(this), 1); } }) },
+        ownerDocument: { createElement: element },
         replaceChildren(...items) { this.children = items; }, prepend(item) { this.children.unshift(item); },
         get lastElementChild() { return this.children.at(-1); }
     };
