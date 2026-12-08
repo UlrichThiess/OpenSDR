@@ -47,7 +47,11 @@ export function formatTpeg(message, data = globalThis.OpenSDRTmcData, selectedLa
 
 export class TpegTraffic {
     constructor(onChange, { now = Date.now, schedule = setTimeout, cancel = clearTimeout, data } = {}) {
-        this.onChange = onChange; this.now = now; this.schedule = schedule; this.cancel = cancel; this.data = data;
+        this.onChange = onChange; this.now = now; this.data = data;
+        // Browser-Timer ohne fremden this-Kontext aufrufen. Sonst bricht
+        // receive() nach dem Speichern und vor der Anzeige der Meldungen ab.
+        this.schedule = (callback, delay) => schedule(callback, delay);
+        this.cancel = id => cancel(id);
         this.entries = new Map(); this.timer = null; this.ensemble = null; this.serial = 0; this.service = null;
     }
     reset() {

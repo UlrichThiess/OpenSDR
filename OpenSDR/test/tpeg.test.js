@@ -5,6 +5,7 @@ import { TpegDecoder, tpegCrc } from '../src/tpeg.js';
 import { DabPacketChannel, DabPacketGroups, DabTpegSignalling, correctPacketRs } from '../src/dab-packets.js';
 import { TpegTraffic, formatTpeg, tpegStatus } from '../src/tpeg-traffic.js';
 import { initRdsView } from '../src/rds-view.js';
+import { DlsHistory } from '../src/dls.js';
 import { element } from './helpers/element.js';
 import { composeDabSource } from '../scripts/dab-source.mjs';
 import { capturedSni, componentFrame, tecMessage, transport, tecTransport, packets, fecBlock, rsEncode, fib, fig, tpegFibs, checksum } from './helpers/tpeg-fixtures.js';
@@ -97,6 +98,41 @@ test('FIC identifiziert TPEG-Komponenten samt FEC und ignoriert fremde/kuenftige
 
 const tables = { tables: [{ country: 'DE', ecc: 224, countryCodes: [1], table: 1, locations: { 100: ['Teststadt', 'A 5', 0, 0, [10]], 200: ['Nord', 'B 31', 0, 0, [20]] } },
     { country: 'CH', ecc: 225, countryCodes: [4], table: 9, locations: { 100: ['Basel', 'A 2', 0, 0, [11]] } }] };
+
+test('TPEG zeigt Meldungen mit Browser-Timern und entfernt sie bei Aufhebung oder Ablauf', () => {
+    let clock = 1000, nextTimer = 0;
+    const timers = new Map(), cancelled = [];
+    // Browser-Timer akzeptieren kein beliebiges Objekt als this. Pfeilfunktionen
+    // im Test wuerden den Aufruffehler aus dem Live-Empfang verdecken.
+    function schedule(callback, delay) {
+        if (this !== undefined) throw new TypeError('Illegal invocation');
+        assert.ok(delay > 0);
+        timers.set(++nextTimer, callback); return nextTimer;
+    }
+    function cancel(id) {
+        if (this !== undefined) throw new TypeError('Illegal invocation');
+        cancelled.push(id); timers.delete(id);
+    }
+    const lists = Object.fromEntries(['current', 'music', 'weather', 'traffic', 'tmc'].map(key => [key, { ...element(), ownerDocument: { createElement: element } }]));
+    const count = {};
+    const view = initRdsView(lists, { now: () => clock, tmcData: tables, countElements: { tmc: count }, storage: { getItem() { return null; }, setItem() {} } });
+    const dls = new DlsHistory(view); dls.select(201072000, 0xd301);
+    const traffic = new TpegTraffic((rows, service) => view.setTpegTraffic(rows, service), { now: () => clock, data: tables, schedule, cancel });
+    const feed = options => traffic.receive({ ensemble: 4331, service: { ecc: 224, country: 13 }, messages: new TpegDecoder().receive(tecTransport(options)) });
+    assert.doesNotThrow(() => feed({ expires: 3 }));
+    assert.equal(count.textContent, '1'); assert.match(lists.tmc.children[0].textContent, /Teststadt/);
+    assert.equal(timers.size, 1);
+    dls.receive({ stations: [{ sid: 0xd301, label: 'SWR' }] });
+    feed({ expires: 3 }); assert.equal(count.textContent, '1'); assert.equal(timers.size, 1);
+    feed({ version: 2, expires: 4 }); assert.ok(cancelled.length > 0); assert.equal(timers.size, 1);
+    clock = 4000;
+    const callback = [...timers.values()][0]; timers.clear(); callback();
+    assert.equal(count.hidden, true); assert.equal(lists.tmc.children[0].textContent, '—');
+    feed({ version: 3, expires: 5 }); assert.equal(count.textContent, '1');
+    feed({ version: 4, cancel: true }); assert.equal(count.hidden, true); assert.equal(timers.size, 0);
+    feed({ version: 5, expires: 5 }); assert.equal(timers.size, 1);
+    assert.doesNotThrow(() => traffic.reset()); assert.equal(timers.size, 0); assert.equal(count.hidden, true);
+});
 
 test('Ortsreferenzen behalten ECC, Richtung und Ausdehnung; OpenLR zeigt nur die Koordinate', () => {
     const component = (id, attributes = [], children = []) => [id, 1 + attributes.length + children.length, attributes.length, ...attributes, ...children];
