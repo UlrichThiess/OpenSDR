@@ -1,10 +1,14 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["SENDERNAME", "NOM DE LA STATION", "NOME DELLA STAZIONE"],
+    ["Warte auf DLS-Meldungen …", "En attente des messages DLS …", "In attesa dei messaggi DLS …"],
+    ["RDS / DLS steht bei WFM und DAB zur Verfügung.", "RDS / DLS est disponible en modes WFM et DAB.", "RDS / DLS è disponibile nelle modalità WFM e DAB."],
+    ["TPEG-Dekodierung wird noch nicht unterstützt.", "Le décodage TPEG n’est pas encore pris en charge.", "La decodifica TPEG non è ancora supportata."],
     ["Anzahl der Meldungen", "Nombre de messages", "Numero di messaggi"],
     ["Regionen", "Régions", "Regioni"],
     ["Stumm", "Muet", "Muto"],
     ["Werbung Stumm", "Pub muette", "Muta pubblicità"],
-    ["Bei RDS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten", "Couper le son lorsqu’un radiotexte RDS contient « Werbung », jusqu’à la prochaine heure ou demi-heure", "Disattiva l’audio quando un messaggio RDS contiene « Werbung », fino alla prossima ora o mezz’ora"],
+    ["Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten", "Couper le son lorsqu’un radiotexte RDS ou DLS contient « Werbung », jusqu’à la prochaine heure ou demi-heure", "Disattiva l’audio quando un messaggio RDS o DLS contiene « Werbung », fino alla prossima ora o mezz’ora"],
     ["Werbung stumm bis {0}", "Publicité muette jusqu’à {0}", "Pubblicità muta fino alle {0}"],
     ["Ton ausschalten", "Couper le son", "Disattiva audio"],
     ["Ton einschalten", "Rétablir le son", "Attiva audio"],

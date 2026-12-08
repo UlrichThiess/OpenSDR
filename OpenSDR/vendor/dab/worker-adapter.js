@@ -1,9 +1,28 @@
 // OpenSDR integration, Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 // Dieser Adapter wird hinter den unveraenderten OFFgrid-Decoder gesetzt.
+// DL+-Kommandos im PAD vor der Textanzeige auswerten. Der Originaldecoder
+// verwirft diese Kommandos; seine Audio- und MOT-Verarbeitung bleibt erhalten.
+DabPad.prototype.dlSubfield = function (start, bytes) {
+    this.dls ||= new DlsDecoder(dabCrc16, (data, charset) => {
+        if (charset === 15) return new TextDecoder('utf-8').decode(data);
+        if (charset === 6) return new TextDecoder('utf-16be').decode(data);
+        return Array.from(data, byte => String.fromCharCode(DAB_EBU_LATIN[byte])).join('');
+    });
+    const revision = this.dls.revision;
+    this.dls.receive(start, bytes);
+    if (revision !== this.dls.revision) { this.label = this.dls.label.trim(); this.changed = true; }
+};
 const decodeMessage = self.onmessage;
 const sendMessage = self.postMessage.bind(self);
-let generation = 0;
-self.postMessage = (data, transfers = []) => sendMessage({ ...data, generation }, transfers);
+let generation = 0, lastDls = null, lastDlsRevision = -1;
+self.postMessage = (data, transfers = []) => {
+    const dls = data.sel && dabRx?.sel?.pad?.dls;
+    if (dls && (dls !== lastDls || dls.revision !== lastDlsRevision)) {
+        data = { ...data, dls: { sid: data.sel.sid, ...dls.snapshot() } };
+        lastDls = dls; lastDlsRevision = dls.revision;
+    }
+    sendMessage({ ...data, generation }, transfers);
+};
 let demo = null, demoPosition = 0, demoPhase = 0;
 self.onmessage = async ({ data }) => {
     generation = data.generation ?? generation;

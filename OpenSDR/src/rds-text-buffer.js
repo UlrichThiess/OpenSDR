@@ -37,7 +37,7 @@ export class RdsTextBuffer {
             const time = this.now();
             this.onText(text);
             this.pending.delete(text);
-            this.pending.set(text, { text, time, order: ++this.sequence, readyAt: time + this.delay });
+            this.pending.set(text, { text, time, source: data.textSource || '', order: ++this.sequence, readyAt: time + this.delay });
         }
         // Fehlerhafte oder fehlende RT+-Tags duerfen keinen unbegrenzten
         // Vorrat unklassifizierter Texte erzeugen.
@@ -54,7 +54,7 @@ export class RdsTextBuffer {
             if (!this.classified.has(text) && (this.detected || time < entry.readyAt)) continue;
             this.pending.delete(text);
             this.rows = this.rows.filter(row => row.text !== text);
-            this.rows.push({ text, time: entry.time, order: entry.order });
+            this.rows.push({ text, time: entry.time, order: entry.order, ...(entry.source ? { source: entry.source } : {}) });
         }
         this.rows.sort((a, b) => b.order - a.order);
         this.rows.splice(this.limit);

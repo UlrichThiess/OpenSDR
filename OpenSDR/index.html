@@ -22,7 +22,7 @@
           <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
         </div>
       </div>
-      <div class="topbar-right"><button id="ad-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Bei RDS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten">Werbung Stumm</button><button id="audio-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Ton ausschalten">Stumm</button><div class="settings-dropdown">
+      <div class="topbar-right"><button id="ad-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten">Werbung Stumm</button><button id="audio-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Ton ausschalten">Stumm</button><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
         <div id="settings-menu" class="settings-menu" role="menu" aria-labelledby="settings-button" hidden>
           <button id="settings-save" type="button" role="menuitem" tabindex="-1">Sichern…</button>
@@ -83,17 +83,16 @@
         <p id="dab-status" role="status">Betriebsart DAB/DAB+ wählen.</p>
         <strong id="dab-ensemble"></strong>
         <div id="dab-services" class="dab-services" role="group" aria-label="DAB-Programme"></div>
-        <p id="dab-text"></p>
       </section>
-      <section class="rds-card" aria-label="RDS">
+      <section class="rds-card" aria-label="RDS / DLS">
         <span id="rds-station" class="panel-caption" hidden></span>
         <span id="rds-count" class="panel-count" title="Anzahl der Meldungen" hidden></span>
         <p id="rds-status" role="status">Starte WFM-Empfang für eine RDS-Analyse.</p>
         <div class="rds-display">
-          <div><small>SENDERNAME (PS)</small><strong id="rds-ps">—</strong></div>
+          <div><small id="rds-name-label">SENDERNAME (PS)</small><strong id="rds-ps">—</strong></div>
           <div class="rds-identifiers">
-            <div><small>PROGRAMM-ID (PI)</small><strong id="rds-pi">—</strong></div>
-            <div><small>ECC</small><strong id="rds-ecc" title="ECC noch nicht empfangen. Warte auf RDS-Gruppe 1A des Senders.">—</strong></div>
+            <div><small id="rds-id-label">PROGRAMM-ID (PI)</small><strong id="rds-pi">—</strong></div>
+            <div id="rds-ecc-field"><small>ECC</small><strong id="rds-ecc" title="ECC noch nicht empfangen. Warte auf RDS-Gruppe 1A des Senders.">—</strong></div>
           </div>
           <div class="rds-text-block"><small>RADIOTEXT</small><ol id="rds-text" class="rds-text-history rds-current" aria-label="Radiotext-Verlauf" aria-live="polite" aria-atomic="true"><li>—</li></ol></div>
         </div>
@@ -105,9 +104,10 @@
           </details>
         </div>
       </section>
-      <section class="tmc-card" aria-label="TMC">
+      <section class="tmc-card" aria-label="TMC / TPEG">
         <span id="tmc-count" class="panel-count" title="Anzahl der Meldungen" hidden></span>
-        <div class="traffic-filter">
+        <p id="tmc-status" hidden></p>
+        <div id="traffic-filter" class="traffic-filter">
           <label><span>Regionen</span><select id="traffic-region" aria-label="Region der Verkehrsmeldung"></select></label>
         </div>
         <ol id="tmc-traffic" class="rds-text-history" aria-label="Verlauf empfangener Verkehrsmeldungen"><li>—</li></ol>

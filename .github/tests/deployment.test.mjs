@@ -15,6 +15,25 @@ function browserRuntime() {
     return context.OpenSDRVendor;
 }
 
+test('Ausgelieferter DAB-Worker leitet DLS und DL+-Tags aus PAD an die gemeinsame Anzeige weiter', () => {
+    const context = { window: {} }, messages = [];
+    vm.runInNewContext(readFileSync(new URL('OpenSDR/vendor/dab/runtime.js', root), 'utf8'), context);
+    const self = { postMessage: message => messages.push(message) };
+    const pad = new Function('self', context.window.OpenSDRDab.source + '\nconst pad = new DabPad(); dabRx.sel = { sid: 7, pad }; return pad;')(self);
+    const send = (ci, length, group) => {
+        const xpad = Uint8Array.from([ci, 0, ...group, ...Array(length - group.length).fill(0)]).reverse();
+        pad.process(xpad, xpad.length, true, 0x20, 2);
+        self.postMessage({ sel: { sid: 7 } });
+    };
+    // CRC-gepruefte DL-Segment- und DL+-Kommando-Testvektoren.
+    send(0xa2, 24, [109, 0, 84, 105, 116, 108, 101, 32, 47, 32, 65, 114, 116, 105, 115, 116, 161, 193]);
+    assert.equal(messages.at(-1).dls.text, 'Title / Artist');
+    send(0x62, 12, [114, 6, 5, 1, 0, 4, 4, 8, 5, 249, 192]);
+    const data = messages.at(-1).dls;
+    assert.equal(data.sid, 7); assert.equal(data.rtPlus.title, 'Title'); assert.equal(data.rtPlus.artist, 'Artist');
+    assert.deepEqual(data.rtPlus.musicTexts, ['Title / Artist']);
+});
+
 test('Ausgelieferte Runtime stellt alle Bibliotheksimporte der Anwendung bereit', () => {
     const runtime = browserRuntime();
     const source = new URL('OpenSDR/src/', root);

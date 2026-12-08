@@ -1,5 +1,11 @@
 # OpenSDR: DAB und DAB+ (experimentell)
 
+Vollständige DLS-Meldungen erscheinen im gemeinsamen Fenster **RDS / DLS**. Wie bei RDS gelten zehn Meldungen je Bereich, Wiederholungserkennung, Zeit-/Quellenhinweise, Meldungszähler und **Werbung Stumm**. Der zusätzliche DL+-Decoder ordnet empfangene Titel-/Interpret-, Wetter- und Verkehrstags vor der Anzeige zu. Ohne DL+ werden Texte nach der gleichen kurzen Wartezeit wie RDS angezeigt; Titel werden nicht aus unstrukturiertem Text geraten. Musiktitel bleiben getrennt nach Empfangsquelle, Kanal und Service-ID gespeichert, können kopiert werden und sind in Einstellungssicherungen enthalten. Beim Programmwechsel werden die übrigen Meldungen geleert.
+
+Das Fenster **TMC / TPEG** enthält weiterhin den TMC-Decoder. **TPEG-Verkehrsmeldungen werden noch nicht dekodiert.** Die Umbenennung ergänzt keine TPEG-Unterstützung; im DAB-Modus weist das Fenster darauf hin. Dafür fehlen noch der passende DAB-Datendienstpfad, der TPEG-Anwendungsdecoder und die Ortsauflösung. DL+-Verkehrstexte sind keine TPEG-Meldungen.
+
+DL+-Implementierung: `src/dls.js` und `src/dab-worker.js`, nach [ETSI TS 102 980 V2.1.2](https://www.etsi.org/deliver/etsi_ts/102900_102999/102980/02.01.02_60/ts_102980v020102p.pdf). Getestet mit segmentierten Labels/Tags, fehlerhaften CRCs, falschen Link-Bits sowie dem DAB/DAB+-Audiopfad. Die Zuordnung muss zusätzlich mit real ausgestrahltem DL+ geprüft werden.
+
 1. `index.html` in Chrome oder Edge öffnen.
 2. **DAB** unter Betriebsart wählen.
 3. Im Fenster **DAB / DAB+** den gewünschten Kanal wählen, z. B. **5C**.

@@ -17,6 +17,7 @@ import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
 import { RdsDecoder } from './rds.js';
 import { initRdsView } from './rds-view.js';
+import { DlsHistory } from './dls.js';
 import { AdMute } from './ad-mute.js';
 import { copyText } from './clipboard.js';
 import { initCopyFeedback } from './copy-feedback.js';
@@ -69,6 +70,9 @@ const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-mus
     onTmcService: service => trafficFilter?.setService(service),
     onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
 });
+const dlsHistory = new DlsHistory(radioTextHistory, (name, id) => {
+    $('rds-ps').textContent = name || '—'; $('rds-pi').textContent = id;
+}, () => setRdsStatus(''));
 trafficFilter = initTrafficFilter({ region: $('traffic-region') }, preferences.trafficFilter,
     (value, changed) => { radioTextHistory.setTrafficFilter(value); if (changed) persistPreferences(); });
 const rds = new RdsDecoder((data) => {
@@ -269,8 +273,14 @@ function changeMode(mode, bandwidth = null) {
     $('bandwidth').replaceChildren(...bandwidthOptions[mode].map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
     $('bandwidth').value = String(digital ? 1536000 : params.getBandwidth());
     rds.setEnabled(mode === 'WBFM');
+    $('rds-name-label').textContent = digital ? t('SENDERNAME') : t('SENDERNAME (PS)');
+    $('rds-id-label').textContent = digital ? 'SERVICE-ID' : t('PROGRAMM-ID (PI)');
+    $('rds-ecc-field').hidden = digital;
+    $('traffic-filter').hidden = digital;
+    $('tmc-status').hidden = !digital;
+    $('tmc-status').textContent = digital ? t('TPEG-Dekodierung wird noch nicht unterstützt.') : '';
     clearRds();
-    setRdsStatus(mode === 'WBFM' ? (state.playing ? t('Suche RDS-Signal bei 57 kHz …') : t('Starte WFM-Empfang für eine RDS-Analyse.')) : t('RDS steht nur im WFM-Modus zur Verfügung.'));
+    setRdsStatus(mode === 'WBFM' ? (state.playing ? t('Suche RDS-Signal bei 57 kHz …') : t('Starte WFM-Empfang für eine RDS-Analyse.')) : digital ? t('Warte auf DLS-Meldungen …') : t('RDS / DLS steht bei WFM und DAB zur Verfügung.'));
     persistPreferences();
 }
 
@@ -281,6 +291,10 @@ function setRdsStatus(message) {
 }
 
 function clearRds() {
+    if (state.mode === 'DAB') {
+        dlsHistory.select(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value), $('source').value, true);
+        return;
+    }
     $('rds-ps').textContent = radioTextHistory.beginFrequency(state.mode === 'WBFM' ? state.hz : null, $('source').value) || '—';
     $('rds-pi').textContent = '—';
 }
@@ -316,7 +330,7 @@ async function toggleReceiver() {
             state.playing = false;
             dabView?.setMode(state.mode === 'DAB', false);
             status(t('Nicht verbunden'));
-            setRdsStatus(t('Starte WFM-Empfang für eine RDS-Analyse.'));
+            setRdsStatus(state.mode === 'DAB' ? t('Empfang starten und DAB-Kanal wählen.') : t('Starte WFM-Empfang für eine RDS-Analyse.'));
             showMessage(t('Empfang gestoppt.'));
         } else {
             if ($('source').value === 'usb' && (!window.isSecureContext || !navigator.usb)) throw new Error(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'));
@@ -333,7 +347,7 @@ async function toggleReceiver() {
             state.playing = true;
             dabView?.setMode(state.mode === 'DAB', true);
             status($('source').value === 'demo' ? t('Testsignal aktiv') : t('Empfang aktiv'), 'connected');
-            setRdsStatus(state.mode === 'WBFM' ? t('Suche RDS-Signal bei 57 kHz …') : t('RDS steht nur im WFM-Modus zur Verfügung.'));
+            setRdsStatus(state.mode === 'WBFM' ? t('Suche RDS-Signal bei 57 kHz …') : state.mode === 'DAB' ? t('Warte auf DLS-Meldungen …') : t('RDS / DLS steht bei WFM und DAB zur Verfügung.'));
             showMessage($('source').value === 'demo' ? state.mode === 'DAB' ? t('Simuliertes DAB-Senderpaket auf Kanal 5C. Es wird kein Funksignal empfangen.') : t('Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.') : t('RTL-SDR verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.'));
         }
     } catch (error) {
@@ -362,12 +376,15 @@ function updateDab(data) {
         state.dabStations = dabStationRows(data.stations, state.hz, state.dabEnsemble, channel.hz === state.hz ? channel.name : ''); changed = true;
     }
     dabView?.update(data);
+    if (state.mode === 'DAB') dlsHistory.receive(data);
     if (changed && state.mode === 'DAB') renderStations();
 }
 
 function selectDabService(sid) {
     cancelDabSearch();
     $('dab-service').value = String(sid); audioPlayer.reset(); dab.select(sid); dabView?.selectionChanged(); renderStations(); persistPreferences();
+    dlsHistory.select(state.hz, sid, $('source').value);
+    setRdsStatus(t('Warte auf DLS-Meldungen …'));
 }
 
 const renderPresets = initFavorites($('presets'), {
@@ -963,7 +980,7 @@ function renderMuteState() {
     $('ad-mute').classList.toggle('ad-mute-active', adMute.active);
     $('ad-mute').title = adMute.active
         ? tr`Werbung stumm bis ${new Date(adMute.until).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`
-        : t('Bei RDS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten');
+        : t('Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten');
 }
 
 function currentPreferences() {

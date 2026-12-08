@@ -685,7 +685,9 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .dab-service[aria-pressed="true"] { background: #235a5c; border-color: #43d5c7; color: #eafffb; }
 .dab-service:disabled { opacity: .5; }
 #dab-status { color: #95aabe; font-size: 14px; }
-#dab-text { overflow-wrap: anywhere; }
+#dab-ensemble { display: block; margin-top: 12px; }
+#tmc-status { color: #95aabe; font-size: 14px; }
+#traffic-filter[hidden], #rds-ecc-field[hidden] { display: none; }
 
 
 .dab-controls select, .dab-controls option, .dab-service { font-size: 14px; }
@@ -694,4 +696,4 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .dab-station-row[aria-pressed=true] { border-color: #43d5c7; background: #235a5c; }
 .station-filter-details[hidden], .stations-foot[hidden] { display: none; }
 
-#dab-ensemble:empty, #dab-text:empty, .dab-services:empty { display: none; }
+#dab-ensemble:empty, .dab-services:empty { display: none; }

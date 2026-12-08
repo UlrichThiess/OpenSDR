@@ -2,6 +2,8 @@
 
 ## Noch nicht als Release veröffentlicht
 
+- **Gemeinsames RDS-/DLS-Fenster:** DAB-Radiotexte erscheinen mit denselben Verlaufs-, Wiederholungs-, Zähler- und „Werbung Stumm“-Regeln im Fenster „RDS / DLS“. DL+-Tags werden CRC-geprüft und vor der Anzeige Titel/Interpret, Wetter oder Verkehr zugeordnet. Titel lassen sich wie bei RDS kopieren und werden je DAB-Programm gespeichert, einschließlich JSON-Sicherungen. DLS verschwindet aus dem DAB-Fenster; zwischen Kanalauswahl und Ensembletitel ist mehr Abstand.
+- **TMC / TPEG:** Das Fenster ist wie gewünscht umbenannt. Eine TPEG-Dekodierung ist **noch nicht implementiert**; im DAB-Modus wird diese Grenze ausdrücklich angezeigt. TMC-Meldungen und ihre Regeln bleiben vollständig erhalten.
 - **DAB-Anzeige aufgeräumt:** FIC-/Audioframe-Zähler, die dauerhafte Kanalanzahl und „Digitalempfang aktiv“ entfallen. Format, Bitrate und empfangene Abtastrate stehen zusammen mit dem vollständigen Sendernamen im Hinweis des jeweiligen Senderbuttons. Suchfortschritt, Wartehinweise und Fehler bleiben sichtbar.
 - **Empfangsstart repariert:** Der für die DC-Korrektur benötigte Frequenzverschieber wird jetzt auch in der Browser-Bibliothek exportiert. Dadurch entfällt der Empfangsabbruch „FrequencyShifter is not a constructor“. Die ausgelieferte Bibliothek wird zusätzlich auf alle verwendeten Importe und die Verarbeitung von IQ-Blöcken geprüft.
 - **DC-Korrektur:** Interne Gleichanteile werden vor Spektrum und Demodulation aus den IQ-Daten entfernt. Eine kleine interne Abstimmverschiebung schützt dabei echte AM- und CW-Träger. Angezeigte Frequenz und Empfangsfrequenz bleiben identisch; umgebrochene Spektrumsränder werden ausgeblendet.

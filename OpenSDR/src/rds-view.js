@@ -16,7 +16,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     const timestamp = formatTime || (value => formatter.format(value));
     const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
     const store = new RdsHistoryStore(storage);
-    let records, preview = null, pi = '', name = '', frequency = null, song = null, token = 0, storageReported = false;
+    let records, preview = null, pi = '', name = '', frequency = null, song = null, token = 0, storageReported = false, stationId = null;
     let updatingEnabled = true, tmcRevision = 0, renderedTmcRevision = -1, receivedCountry = '';
     const newTmcUpdates = () => new TmcUpdates([], { maxEntries: Infinity, maxAge: Infinity });
     let tmcUpdates = newTmcUpdates();
@@ -36,7 +36,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             : tr`ECC noch nicht empfangen. Warte auf RDS-Gruppe 1A des Senders.`;
     }
     function render() {
-        const visible = preview && !name ? mergeRdsRecords(preview.records, records, limit) : records;
+        const visible = preview && !name ? mergeRdsRecords(preview.records, records, limit, stationId ? 128 : 64) : records;
         if (stationElement) {
             stationElement.hidden = !name;
             if (stationElement.textContent !== name) stationElement.textContent = stationElement.title = name;
@@ -65,7 +65,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 const country = field === 'tmc' ? foreignTmcCountry(entry, receivedCountry) : '';
                 const text = field === 'music' ? musicText(entry) : entry.text;
                 return { text: country ? `${countryNames.of(country)} · ${text}` : text, time: entry.time, newest: entry === newest,
-                    source: entry.source || (['weather', 'traffic'].includes(field) ? 'RT+' : '') };
+                    source: entry.source || (stationId && field === 'music' ? 'DL+' : ['weather', 'traffic'].includes(field) ? (stationId ? 'DL+' : 'RT+') : '') };
             });
             const key = JSON.stringify(values);
             if (key === rendered.get(field)) continue;
@@ -113,7 +113,16 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
         tmcUpdates = newTmcUpdates(); tmcRevision++;
     }
     function beginFrequency(hz = null, source = 'usb') {
+        stationId = null;
         frequency = Number.isFinite(hz) ? `${source}:${Math.round(hz)}` : null;
+        return beginReception();
+    }
+    function beginDab(hz, sid, source = 'usb') {
+        stationId = Number.isFinite(hz) && Number.isInteger(sid) && sid >= 0 ? `${source}:dab:${Math.round(hz)}:${sid}` : null;
+        frequency = stationId;
+        return beginReception();
+    }
+    function beginReception() {
         preview = store.atFrequency(frequency); pi = '';
         resetReceived(); onTmcService(null);
         renderEcc(); render();
@@ -126,6 +135,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     beginFrequency();
     return {
         beginFrequency,
+        beginDab,
         snapshot: () => store.snapshot(),
         setTrafficFilter(value) { filter = value; tmcRevision++; render(); },
         setUpdatingEnabled: enabled => { updatingEnabled = enabled; radioTexts.setEnabled(enabled); },
@@ -144,7 +154,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             renderEcc(data.ecc); onTmcService(data.tmc);
             let musicChanged = false;
             if (data.stationName && data.stationName !== name) {
-                records = mergeRdsRecords(store.get(data.stationName)?.records, records, limit);
+                records = mergeRdsRecords(store.get(data.stationName, stationId)?.records, records, limit, stationId ? 128 : 64);
                 name = data.stationName; preview = null; musicChanged = true;
             }
             const plus = data.rtPlus;
@@ -156,7 +166,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 musicChanged = addMusic(records, song, limit) || musicChanged;
             }
             for (const field of ['weather', 'traffic']) {
-                if (plus?.[field]) addRadioText(records, field, plus[field], now(), limit, { source: 'RT+' });
+                if (plus?.[field]) addRadioText(records, field, plus[field], now(), limit, { source: stationId ? 'DL+' : 'RT+' });
             }
             for (const message of data.tmc?.messages || []) {
                 const entry = formatTmc(message, data.tmc, tmcData), time = now();
@@ -168,7 +178,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                     : addRadioText(records, 'tmc', entry.text, time, Infinity, entry);
                 if (changed) tmcRevision++;
             }
-            if (musicChanged && name) storageResult(store.save(name, pi, frequency, records));
+            if (musicChanged && name) storageResult(store.save(name, pi, frequency, records, stationId));
             render();
         }
     };

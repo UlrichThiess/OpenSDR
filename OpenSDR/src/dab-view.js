@@ -66,7 +66,7 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
         stations = []; listKey = ''; hasAudio = false; startedAt = Date.now(); $('dab-services').replaceChildren();
         audioInfo.clear(); buttons.clear();
         renderHeader();
-        for (const id of ['dab-ensemble', 'dab-text']) $(id).textContent = '';
+        $('dab-ensemble').textContent = '';
         setStatus(!enabled ? t('Betriebsart DAB/DAB+ wählen.') : running ? t('Suche DAB-Signal …') : t('Empfang starten und DAB-Kanal wählen.'));
     }
     renderHeader();
@@ -83,7 +83,7 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
             if (wasScanning !== !!scanning) { renderChannels(); renderList(); }
             renderScanStatus();
         },
-        selectionChanged() { $('dab-text').textContent = ''; hasAudio = false; renderList(); },
+        selectionChanged() { hasAudio = false; renderList(); },
         selectedName: () => stations.find(row => row.sid === getSelected())?.label || '',
         setMode(value, active) { enabled = value; running = active; reset(); },
         setFrequency(hz) { frequency = hz; const channel = nearestDabChannel(hz); $('dab-channel').value = channel.hz === hz && (scanning || channels === null || channels.includes(hz)) ? String(hz) : ''; },
@@ -105,7 +105,6 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
                 audioInfo.set(data.sel.sid, info);
                 updateHints();
                 if (data.sel.sid === getSelected()) {
-                    if (data.sel.label !== undefined) $('dab-text').textContent = data.sel.label || '';
                     if (data.sel.units > 0) hasAudio = true;
                 }
             }

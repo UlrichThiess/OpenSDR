@@ -11,11 +11,15 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "SENDERNAME": "STATION NAME",
+    "Warte auf DLS-Meldungen …": "Waiting for DLS messages …",
+    "RDS / DLS steht bei WFM und DAB zur Verfügung.": "RDS / DLS is available in WFM and DAB modes.",
+    "TPEG-Dekodierung wird noch nicht unterstützt.": "TPEG decoding is not supported yet.",
     "Anzahl der Meldungen": "Number of messages",
     "Regionen": "Regions",
     "Stumm": "Mute",
     "Werbung Stumm": "Mute ads",
-    "Bei RDS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten": "Mute when an RDS message contains “Werbung”, until the next hour or half-hour",
+    "Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten": "Mute when an RDS or DLS message contains “Werbung”, until the next hour or half-hour",
     "Werbung stumm bis {0}": "Ads muted until {0}",
     "Ton ausschalten": "Mute audio",
     "Ton einschalten": "Unmute audio",

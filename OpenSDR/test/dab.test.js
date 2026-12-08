@@ -57,7 +57,7 @@ test('Worker: alte Frequenz/Generation und Audio nach Stop werden verworfen; IQ 
 
 test('DAB und DAB+: synthetisches OFDM-IQ durch FIC, MSC, Fehlerschutz und echte WASM-Audiodecoder', async () => {
     const messages = [], self = { postMessage: data => messages.push(data) };
-    new Function('self', source + '\n' + read('src/dab-worker.js'))(self);
+    new Function('self', source + '\n' + read('src/dls.js').replace(/^export /gm, '') + '\n' + read('src/dab-worker.js'))(self);
     await self.onmessage({ data: { init: codecs } });
     assert.ok(messages.some(data => data.ready));
     assert.ok(!messages.some(data => data.error), JSON.stringify(messages.filter(data => data.error)));
