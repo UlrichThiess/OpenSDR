@@ -321,7 +321,7 @@ main { padding: 6px 0; min-width: 0; }
 .scope-card canvas { display: block; cursor: grab; touch-action: none; user-select: none; }
 .scope-card canvas.panning { cursor: grabbing; }
 .chart-tick-row { pointer-events: none; font-variant-numeric: tabular-nums; }
-.frequency-digits { display: flex; align-items: center; width: 100%; max-width: 430px; margin: 4px 0 6px; gap: 2px; }
+.frequency-digits { display: flex; align-items: center; width: 100%; max-width: 430px; margin: 4px 0 6px; gap: 4px; }
 .frequency-digit { position: relative; min-width: 0; flex: 1; max-width: 38px; height: 66px; padding: 0; border: 1px solid #2c4556; border-radius: 5px; background: #0d1b28; color: #d7eff2; font: 500 clamp(20px, 4cqw, 38px)/1 ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; cursor: pointer; }
 .frequency-digit::after { content: ''; position: absolute; top: 50%; left: 0; right: 0; border-top: 1px solid #4d819526; pointer-events: none; }
 .frequency-digit.selected { border-color: #54decd; color: #69f2dd; background: #133238; box-shadow: inset 0 -2px #54decd; }
@@ -391,7 +391,6 @@ main { padding: 6px 0; min-width: 0; }
 .settings-body { padding: 10px; }
 .settings-body .frequency-block { padding: 0; border: 0; min-width: 0; }
 .settings-body .section-label { font-size: 9px; }
-.settings-body .frequency-digits { gap: 1px; }
 .settings-body .frequency-digit { height: 60px; font-size: clamp(16px, 7cqw, 32px); }
 .settings-body .digit-separator { font-size: 16px; }
 .settings-body .digit-hint { display: none; }

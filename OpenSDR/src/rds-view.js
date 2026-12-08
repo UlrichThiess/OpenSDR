@@ -82,7 +82,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 const item = available.get(entry.time)?.shift() || list.ownerDocument.createElement('li');
                 itemTimes.set(item, entry.time);
                 item.className = entry.newest ? 'latest-message' : '';
-                item.title = entry.time === undefined ? '' : [timestamp(entry.time), entry.source && entry.source !== 'TMC' ? tr`Quelle: ${entry.source}` : ''].filter(Boolean).join('\n');
+                item.title = entry.time === undefined ? '' : [timestamp(entry.time), entry.source && !['TMC', 'TPEG'].includes(entry.source) ? tr`Quelle: ${entry.source}` : ''].filter(Boolean).join('\n');
                 if (field === 'music' && entry.time !== undefined) {
                     let button = musicButtons.get(item);
                     if (!button) {
