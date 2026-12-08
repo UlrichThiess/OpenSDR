@@ -2,6 +2,8 @@
 
 ## Noch nicht als Release veröffentlicht
 
+- **Werbung Stumm** beendet den Empfang nicht mehr mit „Illegal invocation“. Browser-Timer werden beim Stummschalten, Freigeben und in der verzögerten Radiotextanzeige ohne fremden Aufrufkontext verwendet.
+
 - Ein Klick auf eine Zeile unter **Titel / Interpret** kopiert ihren angezeigten Text in die Zwischenablage. Die Bestätigung „in die Zwischenablage kopiert“ erscheint zwei Sekunden neben dem Mauszeiger statt als Meldung oben. Der Hinweis mit der Empfangszeit bleibt erhalten; die Zeilen sind auch per Tastatur bedienbar.
 
 - RDS wartet bei angekündigtem RT+ vor der Anzeige auf die bestätigte Textkategorie. Titel/Interpreten blitzen dadurch nicht mehr im allgemeinen Radiotext auf. Ohne RT+ werden vollständige Radiotexte nach einer kurzen Wartezeit angezeigt.

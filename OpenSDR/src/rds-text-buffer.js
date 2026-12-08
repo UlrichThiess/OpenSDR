@@ -2,7 +2,9 @@
 // bleibt eine kurze Wartezeit fuer spaet eintreffende ODA-Kennungen.
 export class RdsTextBuffer {
     constructor({ delay = 3000, limit = 10, now = Date.now, schedule = setTimeout, cancel = clearTimeout, onText = () => {}, onChange = () => {} } = {}) {
-        Object.assign(this, { delay, limit, now, schedule, cancel, onText, onChange });
+        // Browser-Timer ohne die RdsTextBuffer-Instanz als this aufrufen.
+        Object.assign(this, { delay, limit, now, onText, onChange,
+            schedule: (callback, wait) => schedule(callback, wait), cancel: id => cancel(id) });
         this.reset();
     }
 

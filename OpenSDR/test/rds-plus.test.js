@@ -312,3 +312,33 @@ test('Werbung wird vor der RT+-Anzeige erkannt; Wiederholung und Senderwechsel s
     clock.advance(60000);
     assert.equal(lists.current.children[0].textContent, '—', 'Keine alte Meldung erscheint nach Senderwechsel');
 });
+
+for (const rtPlusDetected of [false, true]) test(`RDS mit Browser-Timern empfaengt nach Werbung weiter (RT+: ${rtPlusDetected})`, t => {
+    const clock = fakeClock(new Date(2026, 11, 8, 10, 29).getTime()), changes = [];
+    // Browser-Timer lehnen fremde Empfaenger ab; Node-Timer tun dies nicht.
+    for (const [name, callback] of [['setTimeout', clock.schedule], ['clearTimeout', clock.cancel]]) {
+        t.mock.method(globalThis, name, function (...args) {
+            if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+            return callback(...args);
+        });
+    }
+    const mute = new AdMute({ enabled: true, now: clock.now, onChange: () => changes.push(mute.active) });
+    const { lists, view, update } = viewFixture({ radioTextDelay: 3000, now: clock.now,
+        onRadioText: text => mute.receive(text), onReceptionReset: () => mute.reset() });
+    const receive = text => update(text, null, { rtPlusDetected });
+    receive('Nachrichten'); receive('Jetzt Werbung');
+    assert.equal(mute.active, true);
+    clock.fireEarly(); // Vorzeitiges Ausloesen darf auch beim erneuten Start nicht abbrechen.
+    clock.advance(3000);
+    if (!rtPlusDetected) assert.equal(lists.current.children[0].textContent, 'Jetzt Werbung');
+    clock.advance(57000);
+    assert.equal(mute.active, false); assert.deepEqual(changes, [true, false]);
+    receive('Jetzt Werbung'); assert.equal(mute.active, false);
+    receive('Wieder Musik'); receive('Neue Werbung'); assert.equal(mute.active, true);
+    mute.setEnabled(false); assert.equal(mute.active, false);
+    mute.setEnabled(true); receive('Noch mehr Werbung'); assert.equal(mute.active, true);
+    view.beginFrequency(101000000);
+    assert.equal(mute.active, false); assert.equal(clock.pending(), 0);
+    receive('Neuer Sender'); clock.advance(3000);
+    if (!rtPlusDetected) assert.equal(lists.current.children[0].textContent, 'Neuer Sender');
+});

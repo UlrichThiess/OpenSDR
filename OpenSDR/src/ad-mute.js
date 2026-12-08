@@ -9,7 +9,9 @@ export function nextHalfHour(time) {
 
 export class AdMute {
     constructor({ enabled = false, now = Date.now, schedule = setTimeout, cancel = clearTimeout, onChange = () => {} } = {}) {
-        Object.assign(this, { enabled, now, schedule, cancel, onChange });
+        // Browser-Timer ohne die AdMute-Instanz als this aufrufen.
+        Object.assign(this, { enabled, now, onChange,
+            schedule: (callback, delay) => schedule(callback, delay), cancel: id => cancel(id) });
         this.until = null; this.lastText = '';
     }
 
