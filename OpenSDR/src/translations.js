@@ -9,7 +9,7 @@ const rows = [
     ["Ton einschalten", "Rétablir le son", "Attiva audio"],
     ["Alle Länder", "Tous les pays", "Tutti i paesi"],
     ["{0} kopieren", "Copier {0}", "Copia {0}"],
-    ["Titel / Interpret kopiert.", "Titre / artiste copié.", "Titolo / artista copiato."],
+    ["in die Zwischenablage kopiert", "copié dans le presse-papiers", "copiato negli appunti"],
     ["Der Text konnte nicht kopiert werden.", "Le texte n’a pas pu être copié.", "Impossibile copiare il testo."],
     ["Alle Regionen", "Toutes les régions", "Tutte le regioni"],
     ["Region", "Région", "Regione"],

@@ -74,7 +74,7 @@ export const english = {
     "Radiotext-Verlauf": "Radio text history",
     "Titel / Interpret": "Title / Artist",
     "{0} kopieren": "Copy {0}",
-    "Titel / Interpret kopiert.": "Title / artist copied.",
+    "in die Zwischenablage kopiert": "copied to clipboard",
     "Der Text konnte nicht kopiert werden.": "The text could not be copied.",
     "Wetter": "Weather",
     "Verkehrsmeldungen": "Traffic reports",

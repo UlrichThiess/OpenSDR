@@ -486,6 +486,8 @@ main { padding: 6px 0; min-width: 0; }
 #rds-music .music-copy { display: block; width: 100%; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
 #rds-music .music-copy:hover { text-decoration: underline; text-underline-offset: .15em; }
 #rds-music .music-copy:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.copy-feedback { position: fixed; z-index: 1200; pointer-events: none; max-width: calc(100vw - 16px); padding: 6px 9px; border: 1px solid #405b6e; border-radius: 6px; background: #172637; color: #bcefe7; font: 400 12px/1.35 system-ui, sans-serif; box-shadow: 0 4px 14px #0006; }
+.copy-feedback.error { border-color: #b36666; color: #ffd0c9; }
 .rds-current { min-height: 20px; overflow: visible; }
 .rds-categories { flex: 0 0 auto; }
 .rds-categories:not(:has(details:not([hidden]))) { display: none; }

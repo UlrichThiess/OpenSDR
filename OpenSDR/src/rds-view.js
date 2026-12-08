@@ -76,7 +76,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                     if (!button) {
                         button = list.ownerDocument.createElement('button');
                         button.type = 'button'; button.className = 'music-copy';
-                        button.onclick = () => onMusicCopy(button.textContent);
+                        button.onclick = event => onMusicCopy(button.textContent, event);
                         musicButtons.set(item, button);
                         item.replaceChildren(button);
                     }

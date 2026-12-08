@@ -19,6 +19,7 @@ import { RdsDecoder } from './rds.js';
 import { initRdsView } from './rds-view.js';
 import { AdMute } from './ad-mute.js';
 import { copyText } from './clipboard.js';
+import { initCopyFeedback } from './copy-feedback.js';
 import { initTrafficFilter } from './traffic-filter.js';
 import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites } from './favorites.js';
@@ -39,6 +40,7 @@ let preferencesReady = false;
 
 const $ = (id) => document.getElementById(id);
 const showMessage = initMessage($('message'), $('message-text'), $('message-close'));
+const showCopyFeedback = initCopyFeedback($('copy-feedback'));
 const audioPlayer = new MonitoredPlayer();
 let manualMuted = preferences.muted;
 const adMute = new AdMute({ enabled: preferences.adMuteEnabled, onChange: renderMuteState });
@@ -51,10 +53,17 @@ const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-mus
     eccElement: $('rds-ecc'),
     onRadioText: text => adMute.receive(text),
     onReceptionReset: () => adMute.reset(),
-    onMusicCopy: text => copyText(text).then(
-        () => showMessage(t('Titel / Interpret kopiert.')),
-        () => showMessage(t('Der Text konnte nicht kopiert werden.'), true)
-    ),
+    onMusicCopy: (text, event) => {
+        // Klickposition vor dem asynchronen Zugriff sichern; bei Tastatur
+        // den Hinweis neben dem fokussierten Titel anzeigen.
+        const rect = event.currentTarget.getBoundingClientRect();
+        const point = event.detail ? { x: event.clientX, y: event.clientY, follow: event.pointerType !== 'touch' }
+            : { x: rect.left, y: rect.bottom, follow: false };
+        return copyText(text).then(
+            () => showCopyFeedback(t('in die Zwischenablage kopiert'), point),
+            () => showCopyFeedback(t('Der Text konnte nicht kopiert werden.'), point, true)
+        );
+    },
     onTmcService: service => trafficFilter?.setService(service),
     onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
 });
