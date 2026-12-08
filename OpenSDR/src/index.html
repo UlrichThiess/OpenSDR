@@ -75,6 +75,8 @@
           <label class="select-control">Puffer / Latenz<select id="buffers-per-second"><option value="10">Groß · ca. 100 ms / Block</option><option value="20" selected>Normal · ca. 50 ms / Block</option><option value="40">Klein · ca. 25 ms / Block</option></select></label>
           <div class="control-divider"></div><div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div></aside>
       <section class="dab-card" aria-label="DAB / DAB+">
+        <span id="dab-station" class="panel-caption" hidden></span>
+        <span id="dab-count" class="panel-count" title="DAB-Programme" hidden></span>
         <div class="dab-controls"><label for="dab-channel">Kanal</label><select id="dab-channel"><option value="">—</option></select><button id="dab-search" type="button">Suchen</button></div>
         <p id="dab-scan-status" role="status" hidden></p>
         <input id="dab-service" type="hidden" value="" />

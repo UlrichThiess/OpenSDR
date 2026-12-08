@@ -1,5 +1,11 @@
 # Änderungen
 
+## Noch nicht als Release veröffentlicht
+
+- **DC-Korrektur:** Interne Gleichanteile werden vor Spektrum und Demodulation aus den IQ-Daten entfernt. Eine kleine interne Abstimmverschiebung schützt dabei echte AM- und CW-Träger. Angezeigte Frequenz und Empfangsfrequenz bleiben identisch; umgebrochene Spektrumsränder werden ausgeblendet.
+- **DAB-Betriebsart:** Beim Wechsel zu DAB bleibt die eingestellte Frequenz erhalten. Erst die Kanalauswahl oder der Suchlauf stimmt um.
+- **DAB-Kopfzeile:** Der ausgewählte Sendername steht mittig, die Anzahl der gefundenen Programme ganz rechts. Bei null Programmen bleibt der Zähler verborgen; beim Kanalwechsel werden Name und Zähler geleert.
+
 ## 2.2.4 — 8. Dezember 2026
 
 - **RDS-Sendername:** Der vollständig empfangene und bestätigte Sendername erscheint mittig in der Fensterkopfzeile, auch bei eingeklapptem Fenster. Unvollständige Namen werden dort nicht angezeigt. Beim Senderwechsel wird die Anzeige bis zur erneuten Bestätigung geleert.

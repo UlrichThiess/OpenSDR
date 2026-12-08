@@ -12,7 +12,7 @@ import { initPlotMenu } from './plot-menu.js';
 import { createRfZoom } from './plot-zoom.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
-import { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
+import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
 import { RdsDecoder } from './rds.js';
@@ -47,7 +47,7 @@ const adMute = new AdMute({ enabled: preferences.adMuteEnabled, onChange: render
 const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
 let dabView = null;
 const dab = new DabReceiver(audioPlayer, updateDab);
-const spectrum = new Spectrum(4096);
+const spectrum = new CorrectedSpectrum(4096);
 let trafficFilter;
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic'), tmc: $('tmc-traffic') }, {
     eccElement: $('rds-ecc'),
@@ -78,7 +78,7 @@ const rds = new RdsDecoder((data) => {
     setRdsStatus(data.ps ? '' : t('RDS-Synchronisation gefunden · warte auf Sendername.'));
 });
 const rtlProvider = new RtlProvider();
-const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource(() => state.mode)) : rtlProvider.get() }, CompositeReceiver.of(spectrum, rds, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => {
+const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource(() => state.mode)) : rtlProvider.get().then(source => new DcCorrectedSource(source)) }, CompositeReceiver.of(spectrum, rds, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => {
     if (state.mode === 'DAB') {
         dab.receiveSamples(block);
         if (dabScanner.needsSpectrum(block.frequency)) {
@@ -251,7 +251,6 @@ function changeMode(mode, bandwidth = null) {
         $('direct-sampling').value = 'off';
         radio.setSampleRate(DAB_RATE).catch(error => showMessage(error.message, true));
         radio.setDirectSamplingMethod(DirectSampling.Off).catch(error => showMessage(error.message, true));
-        if (state.hz < 174000000 || state.hz > 240000000) tune(178352000);
         dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
         setAxes();
     }

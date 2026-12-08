@@ -6,6 +6,8 @@ import { gunzipSync } from 'node:zlib';
 import { DabReceiver, DabPcm, DabDemo, dabServiceChoice, dabChannels, nearestDabChannel } from '../src/dab.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { normalizeFavorites } from '../src/favorites.js';
+import { IqCorrection } from '../src/iq-correction.js';
+import { FrequencyShifter } from '@jtarrio/signals/dsp/filters.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const source = read('third_party/offgrid-dab/decoder.js');
@@ -67,11 +69,17 @@ test('DAB und DAB+: synthetisches OFDM-IQ durch FIC, MSC, Fehlerschutz und echte
         await self.onmessage({ data: { reset: true, generation: sid } });
         await self.onmessage({ data: { select: sid, generation: sid } });
         let count = 0, power = 0, units = 0, fibs = 0;
+        const shifted = new FrequencyShifter(2048000), correction = new IqCorrection(2048000, 64000);
         for (let frame = 0; frame < 45; frame++) {
             const iq = generator.frame(frame);
+            // Hardwareversatz und internen DC-Anteil vor der echten Dekodierung simulieren.
+            shifted.inPlace(iq.re, iq.im, -64000);
+            for (let n = 0; n < iq.re.length; n++) { iq.re[n] += .17; iq.im[n] -= .12; }
             // Ungerade USB-Blockgrenzen, um Frame-/Blockausrichtung auszuschliessen.
             for (let offset = 0; offset < iq.re.length; offset += 65003) {
-                await self.onmessage({ data: { re: iq.re.subarray(offset, offset + 65003), im: iq.im.subarray(offset, offset + 65003), generation: sid } });
+                const re = iq.re.subarray(offset, offset + 65003), im = iq.im.subarray(offset, offset + 65003);
+                correction.process(re, im);
+                await self.onmessage({ data: { re, im, generation: sid } });
                 for (const data of messages.splice(0)) {
                     assert.ok(!data.error, data.error);
                     if (data.quality) fibs = data.quality.fibsOk;

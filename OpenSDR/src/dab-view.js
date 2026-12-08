@@ -14,7 +14,16 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
     renderChannels();
     $('dab-channel').addEventListener('change', () => { if ($('dab-channel').value) onChannel(Number($('dab-channel').value)); });
     $('dab-search').addEventListener('click', onSearch);
+    function renderHeader() {
+        const name = stations.find(station => station.sid === getSelected())?.label?.trim() || '';
+        $('dab-station').textContent = name;
+        $('dab-station').title = name;
+        $('dab-station').hidden = !name;
+        $('dab-count').textContent = stations.length ? String(stations.length) : '';
+        $('dab-count').hidden = !stations.length;
+    }
     function renderList() {
+        renderHeader();
         const selected = getSelected();
         const key = JSON.stringify([stations, selected, !!scanning]); if (key === listKey) return; listKey = key;
         $('dab-services').replaceChildren(...stations.map(station => {
@@ -30,9 +39,11 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
     }
     function reset() {
         stations = []; listKey = ''; totalAudio = 0; audioRate = 0; startedAt = Date.now(); $('dab-services').replaceChildren();
+        renderHeader();
         for (const id of ['dab-ensemble', 'dab-format', 'dab-text', 'dab-quality']) $(id).textContent = '';
         $('dab-status').textContent = !enabled ? t('Betriebsart DAB/DAB+ wählen.') : running ? t('Suche DAB-Signal …') : t('Empfang starten und DAB-Kanal wählen.');
     }
+    renderHeader();
     return {
         setChannels(value) {
             channels = value; renderChannels();
