@@ -107,6 +107,11 @@
       <section class="tmc-card" aria-label="TMC / TPEG">
         <span id="tmc-count" class="panel-count" title="Anzahl der Meldungen" hidden></span>
         <p id="tmc-status" hidden></p>
+        <details id="tpeg-diagnostics" class="tpeg-diagnostics" open hidden>
+          <summary>DAB-Diagnose</summary>
+          <div class="tpeg-diagnostics-actions"><button id="tpeg-diagnostics-copy" type="button">Diagnose kopieren</button><span id="tpeg-diagnostics-feedback" role="status"></span></div>
+          <pre id="tpeg-diagnostics-output" tabindex="0" aria-label="DAB-Diagnose"></pre>
+        </details>
         <div id="traffic-filter" class="traffic-filter">
           <label><span>Regionen</span><select id="traffic-region" aria-label="Region der Verkehrsmeldung"></select></label>
         </div>

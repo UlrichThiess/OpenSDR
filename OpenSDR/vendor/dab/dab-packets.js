@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 // ETSI EN 300 401 §§5.3,6.2,6.3; TS 103 551. Siehe TPEG.md.
-import { TpegReader, tpegCrc } from './tpeg.js';
+import { TpegReader, tpegCrc, tpegHex } from './tpeg.js';
 
 const packetGf = (() => {
     const exp = new Uint8Array(510), log = new Uint8Array(256);
@@ -55,38 +55,55 @@ export function correctPacketRs(word) {
 }
 
 export class DabPacketGroups {
-    constructor(address, onGroup) { this.address = address; this.onGroup = onGroup; this.reset(); }
+    constructor(address, onGroup) {
+        this.address = address; this.onGroup = onGroup;
+        this.stats = { matched: 0, packetCrcErrors: 0, invalidPackets: 0, duplicates: 0, continuityErrors: 0,
+            orphans: 0, complete: 0, headerErrors: 0, groupCrcErrors: 0, delivered: 0, oversized: 0 };
+        this.lastGroup = null; this.reset();
+    }
     reset() { this.parts = null; this.length = 0; this.index = null; this.last = null; }
     packet(packet) {
-        if (packet.length < 24 || tpegCrc(packet.subarray(0, -2)) !== packet.at(-2) * 256 + packet.at(-1)) { this.reset(); return; }
+        if (packet.length < 24 || tpegCrc(packet.subarray(0, -2)) !== packet.at(-2) * 256 + packet.at(-1)) { this.stats.packetCrcErrors++; this.reset(); return; }
         if (((packet[0] & 3) * 256 + packet[1]) !== this.address) return;
+        this.stats.matched++;
         const index = (packet[0] >> 4) & 3, first = !!(packet[0] & 8), last = !!(packet[0] & 4), length = packet[2] & 127;
-        if (length > packet.length - 5 || packet[2] & 128) { this.reset(); return; }
-        if (this.index === index && this.last?.length === packet.length && this.last.every((v, i) => v === packet[i])) return;
-        if (this.index !== null && index !== ((this.index + 1) & 3)) this.parts = null;
+        if (length > packet.length - 5 || packet[2] & 128) { this.stats.invalidPackets++; this.reset(); return; }
+        if (this.index === index && this.last?.length === packet.length && this.last.every((v, i) => v === packet[i])) { this.stats.duplicates++; return; }
+        if (this.index !== null && index !== ((this.index + 1) & 3)) { this.stats.continuityErrors++; this.parts = null; }
         this.index = index; this.last = packet.slice();
         if (first) { this.parts = []; this.length = 0; }
-        if (!this.parts) return;
+        if (!this.parts) { this.stats.orphans++; return; }
         this.length += length;
-        if (this.length > 8200) { this.reset(); return; }
+        if (this.length > 8200) { this.stats.oversized++; this.reset(); return; }
         this.parts.push(packet.slice(3, 3 + length));
         if (!last) return;
         const group = new Uint8Array(this.length);
         let offset = 0;
         for (const part of this.parts) { group.set(part, offset); offset += part.length; }
         this.parts = null;
+        this.stats.complete++; this.lastGroup = { length: group.length, hex: tpegHex(group) };
         // Keine Segmentierung, Erweiterung oder User-Access-Felder fuer TPEG.
-        if (group.length < 2 || (group[0] & 0xbf) !== 0 || (group[1] & 15)) return;
+        if (group.length < 2 || (group[0] & 0xbf) !== 0 || (group[1] & 15)) { this.stats.headerErrors++; return; }
         const hasCrc = !!(group[0] & 64);
-        if (hasCrc && (group.length < 4 || tpegCrc(group.subarray(0, -2)) !== group.at(-2) * 256 + group.at(-1))) return;
+        if (hasCrc && (group.length < 4 || tpegCrc(group.subarray(0, -2)) !== group.at(-2) * 256 + group.at(-1))) { this.stats.groupCrcErrors++; return; }
+        this.stats.delivered++;
         this.onGroup(group.subarray(2, group.length - (hasCrc ? 2 : 0)));
     }
 }
 
 export class DabPacketChannel {
-    constructor(fec, onPacket, onLoss = () => {}) { this.fec = fec; this.onPacket = onPacket; this.onLoss = onLoss; this.buffer = new Uint8Array(); this.corrected = 0; this.failed = 0; }
-    reset() { this.buffer = new Uint8Array(); this.onLoss(); }
+    constructor(fec, onPacket, onLoss = () => {}) {
+        this.fec = fec; this.onPacket = onPacket; this.onLoss = onLoss; this.buffer = new Uint8Array(); this.corrected = 0; this.failed = 0;
+        this.bytes = 0; this.chunks = 0; this.packets = 0; this.fecBlocks = 0; this.discarded = 0; this.resets = 0; this.lastBytes = new Uint8Array();
+    }
+    reset() { if (this.buffer.length) this.resets++; this.buffer = new Uint8Array(); this.onLoss(); }
+    emitPacket(packet) { this.packets++; this.onPacket(packet); }
+    diagnostic() {
+        return { bytes: this.bytes, chunks: this.chunks, packets: this.packets, fec: this.fec, fecBlocks: this.fecBlocks,
+            corrected: this.corrected, failed: this.failed, discarded: this.discarded, resets: this.resets, pending: this.buffer.length, lastBytes: tpegHex(this.lastBytes) };
+    }
     receive(bytes) {
+        this.bytes += bytes.length; this.chunks++; this.lastBytes = bytes.slice(0, 48);
         const joined = new Uint8Array(this.buffer.length + bytes.length);
         joined.set(this.buffer); joined.set(bytes, this.buffer.length); this.buffer = joined;
         if (this.fec) this.receiveFec();
@@ -95,7 +112,7 @@ export class DabPacketChannel {
             while (p + 24 <= joined.length) {
                 const length = ((joined[p] >> 6) + 1) * 24;
                 if (p + length > joined.length) break;
-                this.onPacket(joined.subarray(p, p + length)); p += length;
+                this.emitPacket(joined.subarray(p, p + length)); p += length;
             }
             this.buffer = joined.slice(p);
         }
@@ -109,6 +126,7 @@ export class DabPacketChannel {
             let headers = 0;
             for (let n = 0; n < 9; n++) if (bytes[p + n * 24] === (n << 2 | 3) && bytes[p + n * 24 + 1] === 254) headers++;
             if (headers < 8) continue;
+            this.fecBlocks++;
             const data = bytes.slice(p - 2256, p), parity = new Uint8Array(198);
             for (let n = 0; n < 9; n++) parity.set(bytes.subarray(p + n * 24 + 2, p + (n + 1) * 24), n * 22);
             let valid = true;
@@ -123,27 +141,45 @@ export class DabPacketChannel {
                 for (let q = 0; q < data.length;) {
                     const size = ((data[q] >> 6) + 1) * 24;
                     if (q + size > data.length) { this.onLoss(); break; }
-                    this.onPacket(data.subarray(q, q + size)); q += size;
+                    this.emitPacket(data.subarray(q, q + size)); q += size;
                 }
             } else { this.failed++; this.onLoss(); }
             used = p + 216; p = used + 2256 - 24;
         }
         // Bufferanfang bleibt am 24-Byte-Raster; maximal ein unvollstaendiger Block.
         const drop = Math.max(used, Math.floor(Math.max(0, bytes.length - 2471) / 24) * 24);
-        if (drop > used) this.onLoss();
+        if (drop > used) { this.discarded += drop - used; this.onLoss(); }
         this.buffer = bytes.slice(drop);
     }
 }
 
 export class DabTpegSignalling {
-    constructor() { this.services = new Map(); this.components = new Map(); this.links = new Map(); this.apps = new Map(); this.fec = new Map(); this.ecc = null; }
+    constructor() {
+        this.services = new Map(); this.components = new Map(); this.links = new Map(); this.apps = new Map(); this.fec = new Map(); this.ecc = null;
+        this.fibs = 0; this.errors = 0; this.figCounts = {}; this.recentFigs = []; this.lastError = null;
+    }
+    diagnostic() {
+        return { fibs: this.fibs, errors: this.errors, lastError: this.lastError, figCounts: { ...this.figCounts },
+            services: [...this.services].filter(([, components]) => components.length).map(([sid, components]) => ({ sid, components })),
+            components: [...this.components].map(([scid, data]) => ({ scid, ...data })),
+            apps: [...this.apps].map(([key, types]) => ({ key, types })), links: [...this.links], fec: [...this.fec], ecc: this.ecc,
+            recentFigs: this.recentFigs.map(row => ({ ...row })) };
+    }
     receive(fib) {
+        this.fibs++;
         for (let p = 0; p < Math.min(30, fib.length) && fib[p] !== 255;) {
             const type = fib[p] >> 5, size = fib[p++] & 31;
-            if (!size || p + size > Math.min(30, fib.length)) break;
+            if (!size || p + size > Math.min(30, fib.length)) { this.errors++; this.lastError = 'FIG length'; break; }
             const data = fib.subarray(p, p + size); p += size;
             if (type !== 0 || (data[0] & 0xc0)) continue; // Nur aktuelles Ensemble/aktuelle Konfiguration.
-            try { this.fig(data); } catch { /* Unvollstaendiges FIG verwerfen. */ }
+            const ext = data[0] & 31;
+            this.figCounts[ext] = (this.figCounts[ext] || 0) + 1;
+            if ([2, 3, 8, 9, 13, 14].includes(ext)) {
+                const hex = tpegHex(data), old = this.recentFigs.find(row => row.hex === hex);
+                if (old) old.count++;
+                else { this.recentFigs.push({ ext, hex, count: 1 }); if (this.recentFigs.length > 64) this.recentFigs.shift(); }
+            }
+            try { this.fig(data); } catch (error) { this.errors++; this.lastError = `FIG 0/${ext}: ${error.message}`; }
         }
     }
     fig(bytes) {

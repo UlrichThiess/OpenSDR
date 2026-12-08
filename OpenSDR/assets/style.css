@@ -687,6 +687,12 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #dab-status { color: #95aabe; font-size: 14px; }
 #dab-ensemble { display: block; margin-top: 12px; }
 #tmc-status { color: #95aabe; font-size: 14px; }
+.tpeg-diagnostics { margin: 10px 0; padding: 8px; border: 1px solid #37485c; border-radius: 6px; min-width: 0; }
+.tpeg-diagnostics[hidden] { display: none; }
+.tpeg-diagnostics summary { cursor: pointer; color: #71e1d3; }
+.tpeg-diagnostics-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 12px; }
+.tpeg-diagnostics-actions button { padding: 5px 8px; border: 1px solid #487e83; border-radius: 5px; background: #235a5c; color: #eafffb; cursor: pointer; }
+#tpeg-diagnostics-output { margin: 8px 0 0; max-height: 340px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; color: #c2d4e2; user-select: text; }
 #traffic-filter[hidden], #rds-ecc-field[hidden] { display: none; }
 
 

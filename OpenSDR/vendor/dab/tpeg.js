@@ -10,6 +10,8 @@ export function tpegCrc(bytes) {
     return crc ^ 0xffff;
 }
 
+export const tpegHex = (bytes, limit = 48) => Array.from(bytes.subarray(0, limit), n => n.toString(16).padStart(2, '0')).join(' ');
+
 export class TpegReader {
     constructor(bytes) { this.bytes = bytes; this.offset = 0; }
     get left() { return this.bytes.length - this.offset; }
@@ -96,25 +98,52 @@ function tpegEvent(component) {
 }
 
 export class TpegDecoder {
-    constructor() { this.services = new Map(); this.frames = 0; this.errors = 0; this.encrypted = false; this.unsupported = new Set(); }
+    constructor() {
+        this.services = new Map(); this.frames = 0; this.errors = 0; this.encrypted = false; this.unsupported = new Set();
+        this.groups = 0; this.bytes = 0; this.sniTables = 0; this.decoded = 0; this.lastMessage = null;
+        this.errorCounts = {}; this.frameTypes = {}; this.unknownComponents = {}; this.lastError = null; this.samples = [];
+    }
+    error(stage, error) {
+        this.errors++; this.errorCounts[stage] = (this.errorCounts[stage] || 0) + 1;
+        this.lastError = { stage, detail: String(error?.message || error || '').slice(0, 160) };
+    }
+    diagnostic() {
+        return { groups: this.groups, bytes: this.bytes, frames: this.frames, errors: this.errors, sniTables: this.sniTables, decoded: this.decoded,
+            encrypted: this.encrypted, unsupported: [...this.unsupported], frameTypes: { ...this.frameTypes },
+            unknownComponents: { ...this.unknownComponents }, errorCounts: { ...this.errorCounts }, lastError: this.lastError, lastMessage: this.lastMessage,
+            services: [...this.services].map(([sid, service]) => ({ sid, name: service.name,
+                components: [...service.components].map(([scid, definition]) => ({ scid, ...definition })) })), samples: this.samples.slice() };
+    }
     receive(bytes) {
+        this.groups++; this.bytes += bytes.length;
+        const hex = tpegHex(bytes, 1024);
+        if (!this.samples.some(sample => sample.hex === hex && sample.length === bytes.length)) {
+            this.samples.push({ length: bytes.length, truncated: bytes.length > 1024, hex });
+            if (this.samples.length > 3) this.samples.shift();
+        }
         const messages = [];
         // TS 103 551: vollstaendige Transportframes, dahinter optional Nullpadding.
         for (let offset = 0; offset < bytes.length;) {
             if (bytes[offset] === 0 && bytes.subarray(offset).every(value => value === 0)) break;
-            if (offset + 7 > bytes.length || bytes[offset] !== 255 || bytes[offset + 1] !== 15) { this.errors++; break; }
+            if (offset + 7 > bytes.length || bytes[offset] !== 255 || bytes[offset + 1] !== 15) { this.error('transport-sync', `offset=${offset}`); break; }
             const size = bytes[offset + 2] * 256 + bytes[offset + 3], end = offset + 7 + size;
-            if (end > bytes.length) { this.errors++; break; }
+            if (end > bytes.length) { this.error('transport-length', `need=${end}, available=${bytes.length}`); break; }
             const header = [...bytes.subarray(offset, offset + 4), ...bytes.subarray(offset + 6, Math.min(end, offset + 18))];
             const crc = bytes[offset + 4] * 256 + bytes[offset + 5];
-            if (tpegCrc(header) !== crc) { this.errors++; offset = end; continue; }
+            if (tpegCrc(header) !== crc) { this.error('transport-crc'); offset = end; continue; }
             this.frames++;
             const type = bytes[offset + 6];
+            this.frameTypes[type] = (this.frameTypes[type] || 0) + 1;
             try {
                 if (type === 1) messages.push(...this.service(new TpegReader(bytes.subarray(offset + 7, end))));
                 else this.unsupported.add(`SFW/${type}`);
-            } catch { this.errors++; }
+            } catch (error) { this.error('service-frame', error); }
             offset = end;
+        }
+        this.decoded += messages.length;
+        if (messages.length) {
+            const last = messages.at(-1);
+            this.lastMessage = { service: last.service, id: last.id, version: last.version, expires: last.expires, cancelled: last.cancelled };
         }
         return messages;
     }
@@ -128,17 +157,17 @@ export class TpegDecoder {
         const service = this.services.get(sid), frames = [], messages = [];
         while (r.left) {
             const scid = r.u8(), length = r.u16(), crc = r.u16(), payload = r.take(length);
-            if (length < 2 || tpegCrc([scid, length >> 8, length & 255, ...payload.subarray(0, 13)]) !== crc) { this.errors++; continue; }
+            if (length < 2 || tpegCrc([scid, length >> 8, length & 255, ...payload.subarray(0, 13)]) !== crc) { this.error('component-crc', `SCID=${scid}`); continue; }
             frames.push({ scid, payload });
         }
         // SNI kann im selben Transportframe nach den Anwendungsdaten stehen.
         for (const { scid, payload } of frames) if (scid === 0) {
-            try { this.sni(this.protectedPayload(payload), service); } catch { this.errors++; }
+            try { this.sni(this.protectedPayload(payload), service); this.sniTables++; } catch (error) { this.error('sni', error); }
         }
         for (const { scid, payload } of frames) {
             if (!scid) continue;
             const definition = service.components.get(scid);
-            if (!definition) continue; // Kein SCID=AID-Raten vor dem Fast-Tuning-Table.
+            if (!definition) { this.unknownComponents[scid] = (this.unknownComponents[scid] || 0) + 1; continue; } // Kein SCID=AID-Raten.
             if (definition.encrypted) { this.encrypted = true; continue; }
             if (definition.aid !== 5) { this.unsupported.add(`AID/${definition.aid}`); continue; }
             try {
@@ -158,10 +187,10 @@ export class TpegDecoder {
                         }
                         if (mmc && (mmc.cancelled || event)) messages.push({ ...mmc, event, location,
                             service: definition.origin || sid, component: scid, coid: definition.coid, provider: service.name });
-                    } catch { this.errors++; }
+                    } catch (error) { this.error('tec-message', error); }
                 }
-                if (content.left) this.errors++;
-            } catch { this.errors++; }
+                if (content.left) this.error('tec-trailing', `${content.left} bytes`);
+            } catch (error) { this.error('tec-payload', error); }
         }
         return messages;
     }

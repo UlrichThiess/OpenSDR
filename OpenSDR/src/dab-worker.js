@@ -10,6 +10,7 @@ const originalDabForget = DabRx.prototype.forget;
 DabRx.prototype.forget = function () {
     originalDabForget.call(this);
     this.tpegStates = new Map(); this.tpegSignalling = new DabTpegSignalling(); this.tpegMessages = [];
+    this.tpegDiagnosticAt = null; this.tpegDiagnosticStarted = null;
 };
 const originalDabStep = DabRx.prototype.step;
 DabRx.prototype.step = function () {
@@ -59,16 +60,45 @@ DabRx.prototype.tpegDecode = function (soft, pre) {
         for (const bytes of result?.data || []) channel.packet.receive(bytes);
     }
 };
-DabRx.prototype.tpegSnapshot = function () {
+DabRx.prototype.tpegDiagnostic = function (now) {
+    this.tpegDiagnosticStarted ??= now;
+    const signal = this.tpegSignalling;
+    const candidates = [];
+    for (const [key, apps] of signal?.apps || []) {
+        if (!apps.includes(4)) continue;
+        const [sid, scids] = key.split(':').map(Number), comps = signal.services.get(sid) || [], link = signal.links.get(key);
+        const comp = link == null ? (scids === 0 ? comps.find(c => c.primary) : null) : comps.find(c => c.scid === link);
+        const pc = comp && signal.components.get(comp.scid), sc = pc && this.subch.get(pc.sub), fec = pc && signal.fec.get(pc.sub);
+        const state = !comp ? 'component-unmapped' : !pc ? 'packet-info-missing' : pc.type !== 5 ? 'not-tdc'
+            : !pc.groups ? 'no-data-groups' : comp.ca ? 'encrypted' : fec === undefined ? 'fec-missing' : fec > 1 ? 'fec-unsupported'
+            : !sc ? 'subchannel-missing' : !this.tpegStates?.has(pc.sub) ? 'protection-unsupported' : 'receiving';
+        candidates.push({ sid, scids, scid: comp?.scid, component: pc, subchannel: sc, fec, state });
+    }
+    return { schema: 1, build: 'tpeg-diagnostics-1', capturedAt: now, startedAt: this.tpegDiagnosticStarted,
+        ensemble: { id: this.eid ?? this.ens?.id ?? null, name: this.ens?.label || '' },
+        signal: { locked: !!this.locked, frames: this.frames || 0, fibsOk: this.fibsOk || 0, fibs: this.fibs || 0,
+            snr: Number.isFinite(this.snrDb) ? this.snrDb : null, gaps: this.gaps || 0, lost: this.lostCount || 0, lostWhy: this.lostWhy || null },
+        signalling: signal?.diagnostic() || null, candidates,
+        channels: [...(this.tpegStates || [])].map(([sub, channel]) => ({ sub, kbps: channel.kbps, interleaver: channel.ilCount,
+            packet: channel.packet.diagnostic(), streams: channel.streams.map(stream => ({ service: stream.description,
+                groups: { ...stream.groups.stats, lastGroup: stream.groups.lastGroup }, decoder: stream.decoder.diagnostic() })) })) };
+};
+DabRx.prototype.tpegSnapshot = function (now = Date.now()) {
     const channels = this.tpegSignalling?.channels() || [];
     const decoders = [...(this.tpegStates?.values() || [])].flatMap(ch => ch.streams.map(s => s.decoder));
     const first = channels[0];
-    return { ensemble: this.eid ?? null, detected: channels.length > 0, searching: !this.ficLight,
+    const result = { ensemble: this.eid ?? null, detected: channels.length > 0, searching: !this.ficLight,
         service: first ? { ecc: first.ecc, country: first.country } : null,
         encrypted: channels.some(c => c.ca) || decoders.some(d => d.encrypted),
         unsupported: channels.some(c => c.fec > 1) || decoders.some(d => d.unsupported.size),
         supported: decoders.some(d => [...d.services.values()].some(s => [...s.components.values()].some(c => c.aid === 5 && !c.encrypted))),
         frames: decoders.reduce((n, d) => n + d.frames, 0), messages: (this.tpegMessages || []).splice(0) };
+    // Ausfuehrliche Rohdaten hoechstens einmal pro Sekunde uebertragen.
+    // Empfang und normale Verkehrsmeldungen behalten ihre bisherige Taktung.
+    if (this.tpegDiagnosticAt == null || now - this.tpegDiagnosticAt >= 1000 || now < this.tpegDiagnosticAt) {
+        this.tpegDiagnosticAt = now; result.diagnostic = this.tpegDiagnostic(now);
+    }
+    return result;
 };
 // DL+-Kommandos im PAD vor der Textanzeige auswerten. Der Originaldecoder
 // verwirft diese Kommandos; seine Audio- und MOT-Verarbeitung bleibt erhalten.

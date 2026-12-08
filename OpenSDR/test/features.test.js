@@ -95,7 +95,7 @@ test('Alle aufgerufenen UI-Uebersetzungen haben englische Texte und passende Pla
         if (node.type === 'TaggedTemplateExpression' && node.tag.name === 'tr') check(node.quasi.quasis.map((q,i)=> (i ? `{${i-1}}` : '') + q.value.cooked).join(''));
         for (const child of Object.values(node)) if (Array.isArray(child)) child.forEach(walk); else if (child && typeof child === 'object') walk(child);
     };
-    for (const file of ['plot-menu', 'rds-view', 'version-view', 'dab-view', 'tpeg-traffic', 'main','layout','frequency','favorites','bands','demo','settings-backup','audio-view','audio-layout','level-scale','audio-frequency']) walk(parseAst(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8')));
+    for (const file of ['plot-menu', 'rds-view', 'version-view', 'dab-view', 'tpeg-traffic', 'tpeg-diagnostics', 'main','layout','frequency','favorites','bands','demo','settings-backup','audio-view','audio-layout','level-scale','audio-frequency']) walk(parseAst(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8')));
 });
 
 test('CW-Tonhoehe laesst sich live aendern, ohne Audioausgang und Lautstaerke zu verlieren', () => {
