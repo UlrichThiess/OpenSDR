@@ -2,6 +2,8 @@
 
 ## Noch nicht als Release veröffentlicht
 
+- RDS und TMC zeigen ganz rechts in der Fensterkopfzeile die Anzahl ihrer aktuellen Meldungen, auch bei eingeklapptem Fenster. RDS zählt Radiotext, Titel/Interpreten, Wetter und RT+-Verkehr zusammen; TMC berücksichtigt den Regionsfilter. Platzhalter und Wiederholungen erhöhen den Zähler nicht, aufgehobene TMC-Meldungen werden sofort abgezogen.
+
 - **Werbung Stumm** beendet den Empfang nicht mehr mit „Illegal invocation“. Browser-Timer werden beim Stummschalten, Freigeben und in der verzögerten Radiotextanzeige ohne fremden Aufrufkontext verwendet.
 
 - Ein Klick auf eine Zeile unter **Titel / Interpret** kopiert ihren angezeigten Text in die Zwischenablage. Die Bestätigung „in die Zwischenablage kopiert“ erscheint zwei Sekunden neben dem Mauszeiger statt als Meldung oben. Der Hinweis mit der Empfangszeit bleibt erhalten; die Zeilen sind auch per Tastatur bedienbar.

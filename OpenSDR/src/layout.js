@@ -336,6 +336,8 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         toggle.addEventListener('click', () => { setCollapsed(id, !collapsed[id]); save(); });
         bar.prepend(toggle);
         if (id === 'presets') bar.append(document.getElementById('save-preset'));
+        const count = content.querySelector('.panel-count');
+        if (count) bar.append(count);
         // Tastaturalternative ohne zusaetzliche Positionsanzeigen im Fenstertitel.
         grip.addEventListener('keydown', (event) => {
             if (!event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;

@@ -51,6 +51,7 @@ const spectrum = new Spectrum(4096);
 let trafficFilter;
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic'), tmc: $('tmc-traffic') }, {
     eccElement: $('rds-ecc'),
+    countElements: { rds: $('rds-count'), tmc: $('tmc-count') },
     onRadioText: text => adMute.receive(text),
     onReceptionReset: () => adMute.reset(),
     onMusicCopy: (text, event) => {

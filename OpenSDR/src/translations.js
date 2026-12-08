@@ -1,5 +1,6 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Anzahl der Meldungen", "Nombre de messages", "Numero di messaggi"],
     ["Regionen", "Régions", "Regioni"],
     ["Stumm", "Muet", "Muto"],
     ["Werbung Stumm", "Pub muette", "Muta pubblicità"],
