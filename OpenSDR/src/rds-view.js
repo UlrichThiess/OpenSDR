@@ -3,10 +3,11 @@ import { formatTmc } from './tmc-format.js';
 import { TmcUpdates } from './tmc-updates.js';
 import { removeCancelledTmc, compareTmcRoads, foreignTmcCountry } from './tmc-history.js';
 import { tmcCountry } from './tmc-tables.js';
+import { RdsTextBuffer } from './rds-text-buffer.js';
 import { matchesTrafficFilter } from './traffic-filter.js';
 import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
-export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, tmcData = globalThis.OpenSDRTmcData, onTmcService = () => {} } = {}) {
+export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, tmcData = globalThis.OpenSDRTmcData, onTmcService = () => {}, onRadioText = () => {}, onReceptionReset = () => {}, radioTextDelay = 3000, schedule = setTimeout, cancel = clearTimeout } = {}) {
     limit = Math.max(1, Math.min(10, limit));
     const formatter = new Intl.DateTimeFormat(locale, {
         year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -21,7 +22,8 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     let tmcUpdates = newTmcUpdates();
     let filter = { country: '', region: 'all' };
     const rendered = new Map(), itemTimes = new WeakMap();
-    const musicRadioTexts = new Set();
+    const radioTexts = new RdsTextBuffer({ now, limit, delay: radioTextDelay, schedule, cancel, onText: onRadioText,
+        onChange: rows => { if (updatingEnabled) { records.current = rows; render(); } } });
     function storageResult(saved) {
         if (!saved && !storageReported) { storageReported = true; onStorageError(); }
     }
@@ -78,7 +80,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     function resetReceived() {
         records = emptyRdsRecords(); name = ''; song = null;
         receivedCountry = '';
-        musicRadioTexts.clear();
+        radioTexts.reset(); radioTexts.setEnabled(updatingEnabled); onReceptionReset();
         tmcUpdates = newTmcUpdates(); tmcRevision++;
     }
     function beginFrequency(hz = null, source = 'usb') {
@@ -97,7 +99,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
         beginFrequency,
         snapshot: () => store.snapshot(),
         setTrafficFilter(value) { filter = value; tmcRevision++; render(); },
-        setUpdatingEnabled: enabled => { updatingEnabled = enabled; },
+        setUpdatingEnabled: enabled => { updatingEnabled = enabled; radioTexts.setEnabled(enabled); },
         clear: () => beginFrequency(),
         update(data) {
             // Ausstehende Empfangsdaten duerfen einen Import vor dem Neuladen
@@ -117,9 +119,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 name = data.stationName; preview = null; musicChanged = true;
             }
             const plus = data.rtPlus;
-            for (const text of plus?.musicTexts || []) musicRadioTexts.add(text);
-            records.current = records.current.filter(entry => !musicRadioTexts.has(entry.text));
-            if (data.textComplete && !musicRadioTexts.has(data.text?.trim())) addRadioText(records, 'current', data.text, now(), limit);
+            records.current = radioTexts.update(data);
             if (plus?.running && (plus.title || plus.artist)) {
                 if (song?.id !== plus.itemId) song = { id: plus.itemId, token: ++token, title: '', artist: '', time: now() };
                 if (plus.title) song.title = plus.title;

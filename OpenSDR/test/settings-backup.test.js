@@ -7,7 +7,7 @@ import { rdsHistoryKey } from '../src/rds-history.js';
 
 const now = new Date('2026-12-05T13:00:00Z');
 const example = () => createBackup({
-    preferences: normalizePreferences({ hz: 7105000, mode: 'LSB', step: 100, followNow: false, muted: true,
+    preferences: normalizePreferences({ hz: 7105000, mode: 'LSB', step: 100, followNow: false, muted: true, adMuteEnabled: true,
         controls: { 'station-date': '2026-12-04', 'station-time': '20:15', 'band-country': 'CH', 'waterfall-speed': 'slow', 'cw-tone': 800, volume: 21, 'bias-tee': true },
         details: { rdsMusic: true, rdsWeather: false, rdsTraffic: true } }, now),
     layout: normalizeLayout({ top: ['rds'], left: ['stations'], main: ['spectrum', 'waterfall'], side: ['settings', 'presets', 'mode', 'bands', 'receiver'], bottom: [], leftWidth: 225, width: 290, heights: { waterfall: 420 }, collapsed: { receiver: true } }),
@@ -24,6 +24,7 @@ test('Sicherung enthaelt Empfang, Filter, Layout, Breiten, Hoehen und geordnete 
     assert.equal(loaded.preferences.controls['station-time'], '20:15');
     assert.equal(loaded.preferences.controls['bias-tee'], true);
     assert.equal(loaded.preferences.muted, true);
+    assert.equal(loaded.preferences.adMuteEnabled, true);
     assert.equal(loaded.layout.leftWidth, 225);
     assert.equal(loaded.layout.heights.waterfall, 420);
     assert.deepEqual(loaded.layout.left, ['audio', 'stations']);
@@ -39,6 +40,19 @@ test('Stumm ist standardmaessig aus und unabhaengig von der gespeicherten Lautst
     const loaded = parseBackup('{"preferences":{"muted":false}}', example(), now);
     assert.equal(loaded.preferences.muted, false);
     assert.equal(loaded.preferences.controls.volume, 21);
+});
+
+test('Werbung Stumm ist anfangs aus und wird unabhaengig von Stumm gesichert', () => {
+    assert.equal(normalizePreferences(null).adMuteEnabled, false);
+    assert.equal(normalizePreferences({ adMuteEnabled: 'true' }).adMuteEnabled, false);
+    const loaded = parseBackup('{"preferences":{"muted":false}}', example(), now);
+    assert.equal(loaded.preferences.adMuteEnabled, true);
+    assert.equal(loaded.preferences.muted, false);
+    const disabled = parseBackup('{"preferences":{"adMuteEnabled":false}}', example(), now);
+    assert.equal(disabled.preferences.adMuteEnabled, false);
+    assert.equal(disabled.preferences.muted, true);
+    const legacy = example(); delete legacy.preferences.adMuteEnabled;
+    assert.equal(parseBackup(JSON.stringify(legacy), createBackup({}), now).preferences.adMuteEnabled, false);
 });
 
 test('Fremde, defekte und neuere Dateien werden vor dem Import abgewiesen', () => {

@@ -19,7 +19,7 @@ function fixture(storage = memoryStorage()) {
         replaceChildren(...items) { this.children = items; }
     };
     let clock = 1000, errors = 0;
-    const view = initRdsView(lists, { storage, now: () => clock++, formatTime: value => `Zeit ${value}`, onStorageError: () => errors++ });
+    const view = initRdsView(lists, { storage, radioTextDelay: 0, now: () => clock++, formatTime: value => `Zeit ${value}`, onStorageError: () => errors++ });
     const receive = (name = 'RADIO A', pi = '1234', text = '', rtPlus = null) => view.update({ stationName: name, pi, text, textComplete: true, rtPlus });
     const entries = field => lists[field].children.map(item => item.textContent);
     return { lists, panel, storage, view, receive, entries, errors: () => errors };

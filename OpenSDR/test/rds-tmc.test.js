@@ -258,7 +258,7 @@ function viewFixture(storage, tmcData = table) {
     }]));
     let time = 1000;
     const ecc = {};
-    const view = initRdsView(lists, { storage: { ...storage }, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData, eccElement: ecc });
+    const view = initRdsView(lists, { storage: { ...storage }, radioTextDelay: 0, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData, eccElement: ecc });
     view.beginFrequency(97000000);
     const receive = (message = baseMessage, extra = {}) => view.update({ stationName: 'TESTFM', pi: 'D301', textComplete: true, text: 'Radiotext',
         rtPlus: { traffic: 'RT+ Verkehr', weather: 'Sonne' }, tmc: { ...baseService, messages: message ? [message] : [] }, ...extra });

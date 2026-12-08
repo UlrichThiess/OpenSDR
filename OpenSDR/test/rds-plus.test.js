@@ -6,6 +6,8 @@ import { RdsRadioText, rdsCharacter } from '../src/rds-text.js';
 import { initRdsView } from '../src/rds-view.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
+import { fakeClock } from './helpers/clock.js';
+import { AdMute } from '../src/ad-mute.js';
 
 // Eigene Gruppenvektoren, getrennt von den Bitmasken des Decoders.
 function tags(first, second = [0, 0, 1], { group = 11, toggle = 0, running = true } = {}) {
@@ -80,7 +82,8 @@ test('Wetter und Verkehr gelten auch ohne laufenden Musiktitel; unbekannte Tags 
     assert.equal(decoder.read().title, undefined);
     assert.equal(decoder.read().artist, undefined);
     decoder.receive(...tags([12, 0, 5], [35, 6, 4])); textInto(decoder, 'News! Test');
-    assert.deepEqual(Object.keys(decoder.read()).sort(), ['itemId', 'running']);
+    assert.deepEqual(Object.keys(decoder.read()).sort(), ['classifiedTexts', 'itemId', 'running']);
+    assert.deepEqual(decoder.read().classifiedTexts, ['News! Test']);
 });
 
 test('Geaenderte Tags, A/B-Wechsel und neue Texte ohne A/B-Wechsel verwenden keine alten Zuordnungen', () => {
@@ -152,6 +155,7 @@ test('RT+-Grenzen gelten vor CR sowie bei 2B/32 und 2A/64 Zeichen; RDS-Umlaute b
         for (const group of textGroups('A'.repeat(size), 0, versionB, false)) decoder.receive(...group);
         assert.equal(decoder.read().title, 'A');
         assert.equal(decoder.read().artist, undefined);
+        assert.equal(decoder.read().classifiedTexts, undefined, 'Ungueltige Tags geben keinen unklassifizierten Text frei');
     }
     const rt = new RdsRadioText();
     textInto(rt, [0x80, 0x8f, 0x91, 0xc1, 0xe3]);
@@ -167,8 +171,10 @@ test('RDS-Gesamtdecoder liefert RT+ und normalen Text; PI-Wechsel und Neustart l
     feed([0x3016, 0, 0x4bd7]); feed(tags([1, 0, 4]));
     textGroups('Song').forEach(feed);
     assert.equal(data.text, 'Song'); assert.equal(data.rtPlus.title, 'Song');
+    assert.equal(data.rtPlusDetected, true);
     decoder.decodeGroup([0x5678, 0, 0, 0]);
     assert.equal(data.rtPlus, null); assert.equal(data.text, '');
+    assert.equal(data.rtPlusDetected, false);
     textGroups('News').forEach(group => decoder.decodeGroup([0x5678, ...group]));
     assert.equal(data.text, 'News'); assert.equal(data.rtPlus, null);
     decoder.reset(); assert.equal(decoder.radioTextPlus.group, null);
@@ -183,10 +189,10 @@ function listFixture() {
     };
     return list;
 }
-function viewFixture() {
+function viewFixture(options = {}) {
     const lists = Object.fromEntries(['current', 'music', 'weather', 'traffic', 'tmc'].map(key => [key, listFixture()]));
     let clock = 0;
-    const view = initRdsView(lists, { limit: 2, now: () => ++clock, formatTime: value => `Zeit ${value}` });
+    const view = initRdsView(lists, { limit: 2, radioTextDelay: 0, now: () => ++clock, formatTime: value => `Zeit ${value}`, ...options });
     const update = (text, rtPlus = null, extra = {}) => view.update({ pi: '1234', text, textComplete: true, rtPlus, ...extra });
     return { lists, view, update };
 }
@@ -256,4 +262,52 @@ test('RT+-Bereiche starten zugeklappt; geoeffnete Bereiche ueberstehen Sicherung
     const restored = parseBackup(JSON.stringify(backup), {});
     assert.deepEqual(restored.preferences.details, backup.preferences.details);
     assert.deepEqual(parseBackup('{"preferences":{"controls":{"volume":42}}}', backup).preferences.details, backup.preferences.details);
+});
+
+test('Gesamtdecoder zeigt neue Musik auch bei stark verspaeteten Tags niemals als allgemeinen Text', () => {
+    const clock = fakeClock(), displays = [];
+    const { lists, view } = viewFixture({ radioTextDelay: 3000, ...clock });
+    const decoder = new RdsDecoder(data => {
+        view.update(data);
+        displays.push(lists.current.children.map(item => item.textContent));
+    });
+    const feed = group => decoder.decodeGroup([0x1234, ...group]);
+    feed([0x3016, 0, 0x4bd7]);
+    feed(tags([12, 0, 11])); textGroups('Nachrichten').forEach(feed);
+    assert.equal(lists.current.children[0].textContent, 'Nachrichten');
+    const previous = lists.current.children[0];
+    textGroups('Song / Artist', 1).forEach(feed);
+    clock.advance(60000);
+    assert.equal(lists.current.children[0], previous);
+    feed(tags([1, 0, 4], [4, 7, 6], { toggle: 1 }));
+    textGroups('Song / Artist', 1).forEach(feed);
+    assert.equal(lists.music.children[0].textContent, 'Song / Artist');
+    assert.equal(lists.current.children[0], previous);
+    assert.ok(displays.every(rows => !rows.includes('Song / Artist')));
+    feed(tags([0, 0, 1], undefined, { running: false }));
+    textGroups('Guten Morgen').forEach(feed);
+    assert.deepEqual(lists.current.children.map(item => item.textContent), ['Guten Morgen', 'Nachrichten']);
+});
+
+test('Werbung wird vor der RT+-Anzeige erkannt; Wiederholung und Senderwechsel sind getrennt', () => {
+    const clock = fakeClock(new Date(2026, 11, 8, 10, 28).getTime());
+    const mute = new AdMute({ enabled: true, ...clock });
+    const { lists, view } = viewFixture({ radioTextDelay: 3000, ...clock,
+        onRadioText: text => mute.receive(text), onReceptionReset: () => mute.reset() });
+    const decoder = new RdsDecoder(data => view.update(data));
+    const feed = group => decoder.decodeGroup([0x1234, ...group]);
+    feed([0x3016, 0, 0x4bd7]);
+    textGroups('Jetzt Werbung').forEach(feed);
+    assert.equal(mute.active, true);
+    assert.equal(lists.current.children[0].textContent, '—', 'Anzeige wartet auf die Kategorie');
+    clock.advance(120000);
+    assert.equal(mute.active, false);
+    textGroups('Jetzt Werbung').forEach(feed);
+    assert.equal(mute.active, false, 'Wiederholung nach :30 schaltet nicht nochmals stumm');
+    textGroups('Neue Werbung', 1).forEach(feed);
+    assert.equal(mute.active, true);
+    view.beginFrequency(101000000);
+    assert.equal(mute.active, false);
+    clock.advance(60000);
+    assert.equal(lists.current.children[0].textContent, '—', 'Keine alte Meldung erscheint nach Senderwechsel');
 });

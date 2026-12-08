@@ -37,6 +37,7 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .button-icon { margin-right: 8px; font-size: 11px; }
 .button-quiet { border: 1px solid #3c5264; background: #223344; color: #54d9c8; white-space: nowrap; }
 .mute-button[aria-pressed=true] { border-color: #ffd181; background: #4a3825; color: #ffd181; }
+.mute-button.ad-mute-active { border-color: #ff9a8d; background: #512d2d; color: #ffd0c9; }
 main { padding: 12px 0 20px; }
 .section-label { display: block; color: #60d9ce; font-size: 10px; font-weight: 700; letter-spacing: .13em; }
 .tuning-card, .visual-card, .controls-card, .presets-card, .stations-card, .rds-card { border: 1px solid #29394b; border-radius: 10px; background: linear-gradient(145deg, #172231, #111b29); }

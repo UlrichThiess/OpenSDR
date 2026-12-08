@@ -55,10 +55,14 @@ export class RdsPlus {
     read() {
         const result = { itemId: this.itemId, running: this.running };
         const musicTexts = new Set();
+        const classifiedTexts = new Set();
         let complete = false;
         for (const context of this.contexts.values()) {
             if (!context.confirmed || !context.text.read().textComplete) continue;
             complete = true;
+            // Nur frischer, vollstaendiger Text mit bestaetigten Tags ist
+            // fuer die Anzeige eingeordnet; auch nicht dargestellte Kategorien.
+            if (context.tags.every(tag => tag.type === 0 || context.text.slice(tag.start, tag.length))) classifiedTexts.add(context.text.read().text);
             for (const tag of context.tags) {
                 const field = fields.get(tag.type);
                 if (!field || (tag.type < 12 && !this.running)) continue;
@@ -68,6 +72,7 @@ export class RdsPlus {
             }
         }
         if (musicTexts.size) result.musicTexts = [...musicTexts];
+        if (classifiedTexts.size) result.classifiedTexts = [...classifiedTexts];
         return complete ? result : null;
     }
 }

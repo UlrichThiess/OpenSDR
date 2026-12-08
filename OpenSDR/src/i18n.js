@@ -13,6 +13,9 @@ export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(100000
 export const english = {
     "Regionen": "Regions",
     "Stumm": "Mute",
+    "Werbung Stumm": "Mute ads",
+    "Bei RDS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten": "Mute when an RDS message contains “Werbung”, until the next hour or half-hour",
+    "Werbung stumm bis {0}": "Ads muted until {0}",
     "Ton ausschalten": "Mute audio",
     "Ton einschalten": "Unmute audio",
     "Alle Länder": "All countries",

@@ -2,6 +2,9 @@
 
 ## Noch nicht als Release veröffentlicht
 
+- RDS wartet bei angekündigtem RT+ vor der Anzeige auf die bestätigte Textkategorie. Titel/Interpreten blitzen dadurch nicht mehr im allgemeinen Radiotext auf. Ohne RT+ werden vollständige Radiotexte nach einer kurzen Wartezeit angezeigt.
+- Neuer gespeicherter Schalter **Werbung Stumm**: Eine neue vollständige RDS-Meldung mit dem Wort „Werbung“ schaltet sofort bis zur nächsten lokalen vollen oder halben Stunde stumm. Wiederholungen verlängern die Frist nicht. Ausschalten oder Senderwechsel beendet die automatische Stummschaltung; manuell stummgeschalteter Ton bleibt stumm.
+
 - TMC verwirft alle bereits empfangenen Fassungen sofort, auch nach zwischenzeitlichen Änderungen oder einer Aufhebung. Wiederholungen ändern weder Empfangszeit noch grüne Markierung. Aufhebungen entfernen die Meldung sofort, auch wenn die Aufhebung wiederholt wird. Grün bleibt die zuletzt neu empfangene sichtbare Meldung; die Empfangsreihenfolge bleibt auch bei einer Korrektur der Systemuhr maßgeblich.
 
 - Sobald eine neue Version verfügbar ist, erscheint nur der Download-Link. Der zusätzliche Button „Erneut prüfen“ wird ausgeblendet.

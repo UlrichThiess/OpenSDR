@@ -2,6 +2,9 @@
 const rows = [
     ["Regionen", "Régions", "Regioni"],
     ["Stumm", "Muet", "Muto"],
+    ["Werbung Stumm", "Pub muette", "Muta pubblicità"],
+    ["Bei RDS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten", "Couper le son lorsqu’un radiotexte RDS contient « Werbung », jusqu’à la prochaine heure ou demi-heure", "Disattiva l’audio quando un messaggio RDS contiene « Werbung », fino alla prossima ora o mezz’ora"],
+    ["Werbung stumm bis {0}", "Publicité muette jusqu’à {0}", "Pubblicità muta fino alle {0}"],
     ["Ton ausschalten", "Couper le son", "Disattiva audio"],
     ["Ton einschalten", "Rétablir le son", "Attiva audio"],
     ["Alle Länder", "Tous les pays", "Tutti i paesi"],

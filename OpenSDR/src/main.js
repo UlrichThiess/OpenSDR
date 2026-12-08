@@ -17,6 +17,7 @@ import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
 import { RdsDecoder } from './rds.js';
 import { initRdsView } from './rds-view.js';
+import { AdMute } from './ad-mute.js';
 import { initTrafficFilter } from './traffic-filter.js';
 import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites } from './favorites.js';
@@ -38,6 +39,8 @@ let preferencesReady = false;
 const $ = (id) => document.getElementById(id);
 const showMessage = initMessage($('message'), $('message-text'), $('message-close'));
 const audioPlayer = new MonitoredPlayer();
+let manualMuted = preferences.muted;
+const adMute = new AdMute({ enabled: preferences.adMuteEnabled, onChange: renderMuteState });
 const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
 let dabView = null;
 const dab = new DabReceiver(audioPlayer, updateDab);
@@ -45,6 +48,8 @@ const spectrum = new Spectrum(4096);
 let trafficFilter;
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic'), tmc: $('tmc-traffic') }, {
     eccElement: $('rds-ecc'),
+    onRadioText: text => adMute.receive(text),
+    onReceptionReset: () => adMute.reset(),
     onTmcService: service => trafficFilter?.setService(service),
     onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
 });
@@ -793,6 +798,7 @@ function wireControls() {
     $('stereo').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setStereo($('stereo').checked); demodulator.setMode(params.mode); });
     $('volume').addEventListener('input', () => { demodulator.setVolume(Number($('volume').value) / 100); $('volume-output').textContent = `${$('volume').value} %`; });
     $('audio-mute').addEventListener('click', () => { setMuted(!audioPlayer.getMuted()); persistPreferences(); });
+    $('ad-mute').addEventListener('click', () => { adMute.setEnabled(!adMute.enabled); persistPreferences(); });
     $('sample-rate').addEventListener('change', async () => { setAxes(); clearCharts(); clearRds(); try { await radio.setSampleRate(Number($('sample-rate').value)); } catch (e) { showMessage(e.message, true); } });
     $('direct-sampling').addEventListener('change', async () => {
         const selected = $('direct-sampling').value;
@@ -928,9 +934,21 @@ function wireControls() {
 }
 
 function setMuted(muted) {
+    manualMuted = Boolean(muted);
+    adMute.release();
+    renderMuteState();
+}
+
+function renderMuteState() {
+    const muted = manualMuted || adMute.active;
     audioPlayer.setMuted(muted);
     $('audio-mute').setAttribute('aria-pressed', String(audioPlayer.getMuted()));
     $('audio-mute').title = muted ? t('Ton einschalten') : t('Ton ausschalten');
+    $('ad-mute').setAttribute('aria-pressed', String(adMute.enabled));
+    $('ad-mute').classList.toggle('ad-mute-active', adMute.active);
+    $('ad-mute').title = adMute.active
+        ? tr`Werbung stumm bis ${new Date(adMute.until).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`
+        : t('Bei RDS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten');
 }
 
 function currentPreferences() {
@@ -942,7 +960,7 @@ function currentPreferences() {
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
-    return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: audioPlayer.getMuted(), trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax },
+    return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax },
         details: { filters: document.querySelector('.station-filter-details').open,
             rdsMusic: $('rds-music-details').open, rdsWeather: $('rds-weather-details').open, rdsTraffic: $('rds-traffic-details').open }
     });
@@ -1053,6 +1071,7 @@ window.addEventListener('storage', event => {
     window.location.reload();
 });
 document.addEventListener('visibilitychange', () => {
+    adMute.checkDeadline();
     if (document.visibilityState === 'hidden') persistPreferences();
     else if (state.playing) audioPlayer.resume().catch(error => showMessage(error.message, true));
 });
@@ -1065,6 +1084,7 @@ renderBands();
 loadStations();
 requestAnimationFrame(loop);
 const updateClock = () => {
+    adMute.checkDeadline();
     const now = new Date();
     $('utc-clock').textContent = `${now.toISOString().slice(11, 19)} UTC`;
     $('local-clock').textContent = `${now.toLocaleTimeString(locale, { hour12: false })} ${t('Lokal')}`;
