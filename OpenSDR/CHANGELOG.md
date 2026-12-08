@@ -1,6 +1,8 @@
 # Änderungen
 
-## Noch nicht als Release veröffentlicht
+## 2.2.3 — 8. Dezember 2026
+
+- **Werbung Stumm:** Der neue gespeicherte Schalter schaltet bei einer neuen vollständigen RDS-Meldung mit dem Wort „Werbung“ automatisch bis zur nächsten lokalen vollen oder halben Stunde stumm. Wiederholungen verlängern die Frist nicht. Ausschalten oder Senderwechsel beendet die automatische Stummschaltung; manuell stummgeschalteter Ton bleibt stumm. Der Empfang läuft weiter.
 
 - RDS und TMC zeigen ganz rechts in der Fensterkopfzeile die Anzahl ihrer aktuellen Meldungen, auch bei eingeklapptem Fenster. Ohne Meldungen bleibt der Zähler verborgen. RDS zählt Radiotext, Wetter und RT+-Verkehr ohne gespeicherte Titel/Interpreten. TMC zeigt bei gewählter Region „Anzahl aus Region / Gesamtanzahl“, sonst nur die Gesamtanzahl. Ausland und unbekannte Orte gehören zur Gesamtsumme, nicht zur Regionsanzahl. Platzhalter und Wiederholungen erhöhen den Zähler nicht, aufgehobene TMC-Meldungen werden sofort abgezogen.
 
@@ -9,11 +11,12 @@
 - Ein Klick auf eine Zeile unter **Titel / Interpret** kopiert ihren angezeigten Text in die Zwischenablage. Die Bestätigung „in die Zwischenablage kopiert“ erscheint zwei Sekunden neben dem Mauszeiger statt als Meldung oben. Der Hinweis mit der Empfangszeit bleibt erhalten; die Zeilen sind auch per Tastatur bedienbar.
 
 - RDS wartet bei angekündigtem RT+ vor der Anzeige auf die bestätigte Textkategorie. Titel/Interpreten blitzen dadurch nicht mehr im allgemeinen Radiotext auf. Ohne RT+ werden vollständige Radiotexte nach einer kurzen Wartezeit angezeigt.
-- Neuer gespeicherter Schalter **Werbung Stumm**: Eine neue vollständige RDS-Meldung mit dem Wort „Werbung“ schaltet sofort bis zur nächsten lokalen vollen oder halben Stunde stumm. Wiederholungen verlängern die Frist nicht. Ausschalten oder Senderwechsel beendet die automatische Stummschaltung; manuell stummgeschalteter Ton bleibt stumm.
 
 - TMC verwirft alle bereits empfangenen Fassungen sofort, auch nach zwischenzeitlichen Änderungen oder einer Aufhebung. Wiederholungen ändern weder Empfangszeit noch grüne Markierung. Aufhebungen entfernen die Meldung sofort, auch wenn die Aufhebung wiederholt wird. Grün bleibt die zuletzt neu empfangene sichtbare Meldung; die Empfangsreihenfolge bleibt auch bei einer Korrektur der Systemuhr maßgeblich.
 
 - Sobald eine neue Version verfügbar ist, erscheint nur der Download-Link. Der zusätzliche Button „Erneut prüfen“ wird ausgeblendet.
+
+Der Stand ist als Release **v2.2.3** freigegeben.
 
 ## 2.2.2 — 8. Dezember 2026
 
