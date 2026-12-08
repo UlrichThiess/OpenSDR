@@ -2,6 +2,8 @@
 
 ## Noch nicht als Release veröffentlicht
 
+- TMC verwirft alle bereits empfangenen Fassungen sofort, auch nach zwischenzeitlichen Änderungen oder einer Aufhebung. Wiederholungen ändern weder Empfangszeit noch grüne Markierung. Aufhebungen entfernen die Meldung sofort, auch wenn die Aufhebung wiederholt wird. Grün bleibt die zuletzt neu empfangene sichtbare Meldung; die Empfangsreihenfolge bleibt auch bei einer Korrektur der Systemuhr maßgeblich.
+
 - Sobald eine neue Version verfügbar ist, erscheint nur der Download-Link. Der zusätzliche Button „Erneut prüfen“ wird ausgeblendet.
 
 ## 2.2.2 — 8. Dezember 2026

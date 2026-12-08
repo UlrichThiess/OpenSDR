@@ -42,7 +42,8 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             if (field === 'tmc') renderedTmcRevision = tmcRevision;
             const list = lists[field];
             const rows = field === 'tmc' ? visible.tmc.filter(entry => matchesTrafficFilter(entry, filter)) : visible[field];
-            const newest = field === 'tmc' ? rows.reduce((latest, entry) => !latest || entry.time > latest.time ? entry : latest, null) : null;
+            // Neue Inhalte stehen intern vorn; die Systemuhr kann zurueckspringen.
+            const newest = field === 'tmc' ? rows[0] : null;
             if (field === 'tmc') rows.sort((a, b) => compareTmcRoads(a, b, receivedCountry));
             if (['music', 'weather', 'traffic'].includes(field)) {
                 const section = list.closest?.('details');
@@ -130,7 +131,10 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             }
             for (const message of data.tmc?.messages || []) {
                 const entry = formatTmc(message, data.tmc, tmcData), time = now();
-                if (!entry || !tmcUpdates.accept(entry, time)) continue;
+                if (!entry) continue;
+                // Aufhebungen immer sofort anwenden, auch bei Wiederholung.
+                // Bekannte Nutzmeldungen duerfen entfernte Vorfaelle nicht beleben.
+                if (!entry.cancelled && !tmcUpdates.accept(entry, time)) continue;
                 const changed = entry.cancelled ? removeCancelledTmc(records, [entry])
                     : addRadioText(records, 'tmc', entry.text, time, Infinity, entry);
                 if (changed) tmcRevision++;

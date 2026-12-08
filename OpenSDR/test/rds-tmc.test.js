@@ -262,7 +262,7 @@ function viewFixture(storage, tmcData = table) {
     view.beginFrequency(97000000);
     const receive = (message = baseMessage, extra = {}) => view.update({ stationName: 'TESTFM', pi: 'D301', textComplete: true, text: 'Radiotext',
         rtPlus: { traffic: 'RT+ Verkehr', weather: 'Sonne' }, tmc: { ...baseService, messages: message ? [message] : [] }, ...extra });
-    return { view, lists, storage, receive, ecc, sections };
+    return { view, lists, storage, receive, ecc, sections, setTime: value => { time = value; } };
 }
 
 test('ECC durchlaeuft CRC-Bitpfad, Senderanzeige und spaete TMC-Anmeldung', () => {
@@ -599,7 +599,10 @@ test('Grosse TMC-Sendezyklen bleiben vollstaendig und erzeugen keine Wiederholun
     assert.deepEqual(f.lists.tmc.children, before); assert.equal(f.storage.getItem(rdsHistoryKey), stored);
     const changed = { ...messages[0], fields: [{ label: 2, value: 2 }] };
     f.receive(changed, { rtPlus: null }); assert.match(f.lists.tmc.children.find(row => row.className === 'latest-message').textContent, /2 km/);
-    f.receive(messages[0], { rtPlus: null }); assert.doesNotMatch(f.lists.tmc.children.find(row => row.className === 'latest-message').textContent, /2 km/);
+    const updated = f.lists.tmc.children;
+    f.receive(messages[0], { rtPlus: null });
+    assert.equal(f.lists.tmc.children, updated, 'Alte Fassung wird sofort ohne neue Zeit, Markierung oder Listenaufbau verworfen');
+    assert.match(f.lists.tmc.children.find(row => row.className === 'latest-message').textContent, /2 km/);
     assert.equal(f.lists.tmc.children.length, 1100);
     f.receive(null, { stationName: 'OTHER', pi: 'D302', rtPlus: null });
     assert.equal(f.lists.tmc.children[0].textContent, '—');
@@ -607,7 +610,7 @@ test('Grosse TMC-Sendezyklen bleiben vollstaendig und erzeugen keine Wiederholun
     assert.match(f.lists.tmc.children[0].textContent, /^A5 · Freiburg-Süd:/);
 });
 
-test('Spaete ECC ist kein neuer Meldungsinhalt; A-B-A-Aenderungen bleiben sichtbar', () => {
+test('Spaete ECC und schon empfangene A-B-A-Fassungen sind keine neuen Meldungen', () => {
     const f = viewFixture();
     f.receive(baseMessage, { rtPlus: null, tmc: { ...baseService, ecc: null, messages: [baseMessage] } });
     const before = f.lists.tmc.children.map(x => ({ ...x }));
@@ -615,9 +618,41 @@ test('Spaete ECC ist kein neuer Meldungsinhalt; A-B-A-Aenderungen bleiben sichtb
     assert.deepEqual(f.lists.tmc.children, before);
     f.receive({ ...baseMessage, extent: 1 }, { rtPlus: null });
     assert.match(f.lists.tmc.children[0].textContent, /Freiburg-Süd – Moos/);
+    const updated = f.lists.tmc.children.map(row => ({ ...row }));
     f.receive(baseMessage, { rtPlus: null });
-    assert.equal(f.lists.tmc.children.length, 1);
-    assert.equal(f.lists.tmc.children[0].textContent, before[0].textContent);
+    assert.deepEqual(f.lists.tmc.children, updated);
+});
+
+test('Letzter neuer TMC-Inhalt bleibt auch bei gleicher oder rueckwaerts laufender Uhr gruen', () => {
+    const f = viewFixture();
+    const receive = (message, time) => { f.setTime(time); f.receive(message, { rtPlus: null, textComplete: false }); };
+    const second = { ...baseMessage, location: 11572 };
+    receive(baseMessage, 5000);
+    receive(second, 5000);
+    assert.equal(f.lists.tmc.children.filter(row => row.className === 'latest-message').length, 1);
+    assert.equal(f.lists.tmc.children.find(row => row.className === 'latest-message').textContent, formatTmc(second, baseService, table).text);
+    const third = { ...baseMessage, location: 11573 };
+    receive(third, 1000);
+    const before = f.lists.tmc.children.map(row => ({ ...row }));
+    assert.equal(before.find(row => row.className === 'latest-message').textContent, formatTmc(third, baseService, table).text);
+    receive(baseMessage, 9000); receive(second, 10000);
+    assert.deepEqual(f.lists.tmc.children, before, 'Wiederholungen veraendern weder Farbe noch Empfangszeit');
+    receive({ ...third, event: 128 }, 11000);
+    assert.equal(f.lists.tmc.children.length, 2);
+    assert.equal(f.lists.tmc.children.find(row => row.className === 'latest-message').textContent, formatTmc(second, baseService, table).text);
+});
+
+test('TMC-Wiederholungsspeicher behaelt mehrere Fassungen je Vorfall auch beim Rundlauf', () => {
+    const first = { updateKey: 'key', content: 'first' }, changed = { ...first, content: 'changed' };
+    const seen = new TmcUpdates();
+    assert.equal(seen.accept(first, 1), true);
+    assert.equal(seen.accept(changed, 2), true);
+    assert.equal(seen.accept(first, 3), false);
+    const restored = new TmcUpdates(JSON.parse(JSON.stringify(seen.snapshot())));
+    restored.restore(seen.snapshot());
+    assert.equal(restored.snapshot().length, 2);
+    assert.equal(restored.accept(first, 4), false);
+    assert.equal(restored.accept(changed, 5), false);
 });
 
 test('TMC-Wiederholungsspeicher ist zeitlich und mengenmaessig begrenzt', () => {
@@ -655,6 +690,8 @@ test('Aufhebung entfernt alle Versionen nur des betroffenen TMC-Vorfalls und ble
     const expected = f.lists.tmc.children.filter(row => !row.textContent.startsWith('A5 · Freiburg-Süd – Moos:')).map(row => ({ ...row }));
     f.receive({ ...baseMessage, event: 128, extent: 3 });
     assert.deepEqual(f.lists.tmc.children, expected);
+    f.receive(baseMessage); f.receive({ ...baseMessage, extent: 1 });
+    assert.deepEqual(f.lists.tmc.children, expected, 'Wiederholungen aller entfernten Fassungen bleiben verworfen');
     assert.equal(f.lists.traffic.children[0].textContent, 'RT+ Verkehr');
     const next = viewFixture(f.storage);
     assert.equal(next.lists.tmc.children[0].textContent, '—');
@@ -663,6 +700,32 @@ test('Aufhebung entfernt alle Versionen nur des betroffenen TMC-Vorfalls und ble
     // Ein spaeter neu ausgestrahlter Vorfall darf wieder erscheinen.
     next.receive(baseMessage);
     assert.match(next.lists.tmc.children[0].textContent, /Freiburg-Süd: Stau/);
+});
+
+test('Auch wiederholte TMC-Aufhebungen entfernen sofort neue Fassungen und markieren keine Loeschmeldung', () => {
+    const f = viewFixture();
+    const other = { ...baseMessage, location: 11572 };
+    const cancel = { ...baseMessage, event: 128 };
+    f.receive(other); f.receive(baseMessage);
+    const otherText = formatTmc(other, baseService, table).text;
+    f.receive(cancel);
+    assert.deepEqual(f.lists.tmc.children.map(row => row.textContent), [otherText]);
+    assert.equal(f.lists.tmc.children[0].className, 'latest-message');
+    const remaining = f.lists.tmc.children;
+    f.receive(baseMessage); f.receive(cancel);
+    assert.equal(f.lists.tmc.children, remaining, 'Alte Meldung und wiederholte Aufhebung bauen die Liste nicht neu auf');
+    const changed = { ...baseMessage, extent: 2 };
+    f.receive(changed);
+    assert.equal(f.lists.tmc.children.length, 2, 'Ein bislang unbekannter Inhalt wird angenommen');
+    f.receive(cancel);
+    assert.deepEqual(f.lists.tmc.children.map(row => row.textContent), [otherText]);
+    f.receive(changed); f.receive(baseMessage);
+    assert.deepEqual(f.lists.tmc.children.map(row => row.textContent), [otherText]);
+    f.receive({ ...other, event: 128 });
+    assert.deepEqual(f.lists.tmc.children.map(row => row.textContent), ['—']);
+    assert.equal(f.lists.tmc.children[0].className, '');
+    f.view.beginFrequency(101000000); f.receive(baseMessage);
+    assert.equal(f.lists.tmc.children[0].className, 'latest-message', 'Neuer Empfang beginnt mit leerem Wiederholungsspeicher');
 });
 
 test('Aufhebung vor bestaetigtem Sendernamen bereinigt Vorschau und gespeicherten Verlauf', () => {
