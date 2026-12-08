@@ -1,6 +1,9 @@
 # Änderungen
 
-## Noch nicht als Release veröffentlicht
+## 2.2.5 — 8. Dezember 2026
+
+- **DLS und TPEG Unterstützung:** DAB-Radiotexte und DL+-Informationen erscheinen im Fenster „RDS / DLS“, unverschlüsselte TPEG2-TEC-Verkehrsmeldungen im Fenster „TMC / TPEG“.
+- **Verbesserter AM Empfang in den unteren KW Bändern:** Automatische DC-Korrektur und eine interne Abstimmverschiebung unterdrücken den internen Störträger, während der gewünschte AM-Träger erhalten bleibt.
 
 - **TPEG-Gültigkeit korrigiert:** Wiederholungen mit verlängerter Ablaufzeit halten Meldungen nun auch bei unveränderter Versionsnummer aktuell. Empfangszeit, Reihenfolge und grüne Markierung bleiben erhalten. Nach Empfangslücken können erneuerte, nur abgelaufene Meldungen wieder erscheinen; ausdrücklich aufgehobene Versionen bleiben gesperrt. Regressionstests prüfen Verlängerung, Ablauf, Wiederempfang und Aufhebung.
 - **TPEG-Ursachentexte ergänzt:** Code 29 erscheint als „Zeitverlust“, Code 15 als „Rettungs- und Bergungsarbeiten“. Beide Texte sind auch auf Englisch, Französisch und Italienisch hinterlegt.
@@ -15,6 +18,8 @@
 - **DC-Korrektur:** Interne Gleichanteile werden vor Spektrum und Demodulation aus den IQ-Daten entfernt. Eine kleine interne Abstimmverschiebung schützt dabei echte AM- und CW-Träger. Angezeigte Frequenz und Empfangsfrequenz bleiben identisch; umgebrochene Spektrumsränder werden ausgeblendet.
 - **DAB-Betriebsart:** Beim Wechsel zu DAB bleibt die eingestellte Frequenz erhalten. Erst die Kanalauswahl oder der Suchlauf stimmt um.
 - **DAB-Kopfzeile:** Der ausgewählte Sendername steht mittig, die Anzahl der gefundenen Programme ganz rechts. Bei null Programmen bleibt der Zähler verborgen; beim Kanalwechsel werden Name und Zähler geleert.
+
+Der Stand ist als Release **v2.2.5** freigegeben.
 
 ## 2.2.4 — 8. Dezember 2026
 

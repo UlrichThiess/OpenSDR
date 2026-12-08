@@ -42,9 +42,9 @@ Im IIS ist der physische Website-Pfad `C:\inetpub\opensdr.io`. Webseite: `https:
 
 Für andere Webserver das vollständige Repository einschließlich Quellen und Lizenztexten bereitstellen und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Sie hat keine Serverkomponente und keine Datenbank. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
 
-## Feste Version 2.2.4 installieren
+## Feste Version 2.2.5 installieren
 
-Das [Release 2.2.4](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.4) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
+Das [Release 2.2.5](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.5) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
 
 1. Unter **Assets → Source code (zip)** herunterladen und vollständig entpacken.
 2. Im entpackten Hauptverzeichnis `index.html` in Chrome/Edge öffnen und den Startbutton verwenden oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 OpenSDR/scripts/serve.py --root .`, danach `http://127.0.0.1:4173/` öffnen. Die Anwendung lässt sich auch direkt über `OpenSDR/index.html` öffnen.
@@ -52,7 +52,7 @@ Das [Release 2.2.4](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.4)
 Alternativ einen getrennten Checkout der festen Version anlegen:
 
 ```sh
-git clone --branch v2.2.4 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.2.4
+git clone --branch v2.2.5 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.2.5
 ```
 
 Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Neue Releases werden nur auf ausdrückliche Anweisung erstellt; `main` kann bereits Korrekturen bei gleicher Versionsnummer enthalten. Vor einer Umstellung unter **Einstellungen → Sichern…** sichern. Bei einem Wechsel der Browseradresse die Sicherung unter **Laden…** importieren.
@@ -113,6 +113,8 @@ Das logarithmische Audiospektrum zeigt eine FFT mit Hann-Fenster und Amplitudenp
 Der Audiowasserfall liegt direkt darunter und verwendet dieselbe Frequenzskala und Breite wie das Audiospektrum. Das **Farbband rechts ziehen** verändert seinen Kontrast unabhängig vom Frequenzwasserfall. Doppelklick stellt 100 % wieder her; ↑/↓ verändert ihn fein, Pos1/Ende wählt 50/200 %. Seine Geschwindigkeit wird unabhängig im eigenen Rechtsklick-Menü eingestellt. Beide Wasserfälle zeigen alle fünf Sekunden dünne weiße Linien; die Uhrzeit steht links darüber, ohne den Zusatz UTC. Die Zeitbasis bleibt UTC. Beim Vergrößern bleiben Historie und Zeitlinien erhalten; neuer Audioempfang bzw. eine neue Abstimmung beginnt eine neue Audiohistorie. Pegelgrenzen, Kontrast und Höhenverhältnis werden lokal und in den JSON-Sicherungen gespeichert. Den mittleren Trenner nach oben/unten ziehen oder mit Tab fokussieren und ↑/↓ verwenden; Bildtasten ändern die Aufteilung in größeren Schritten. Doppelklick oder Pos1 stellt 50:50 wieder her. Kleine Fenster begrenzen beide Bereiche auf eine lesbare Mindesthöhe; beim Vergrößern gilt wieder das gespeicherte Verhältnis.
 
 ## Empfänger einstellen
+
+**AM auf den unteren KW Bändern:** Seit 2.2.5 unterdrückt eine automatische DC-Korrektur den internen Störträger. Eine kleine interne Abstimmverschiebung schützt dabei den gewünschten AM-Träger; die eingestellte und angezeigte Frequenz bleibt gleich. Dafür ist keine zusätzliche Einstellung nötig. Der Stick benötigt weiterhin einen geeigneten HF-Eingang beziehungsweise die zu seiner Hardware passende Direct-Sampling-Einstellung.
 
 | Einstellung | Wirkung |
 | --- | --- |
