@@ -134,6 +134,68 @@ test('TPEG zeigt Meldungen mit Browser-Timern und entfernt sie bei Aufhebung ode
     assert.doesNotThrow(() => traffic.reset()); assert.equal(timers.size, 0); assert.equal(count.hidden, true);
 });
 
+test('TPEG erneuert die Ablaufzeit gleicher Versionen ohne neue Zeile oder Hervorhebung', () => {
+    let clock = 1000, nextTimer = 0, emissions = 0;
+    const timers = new Map();
+    const lists = Object.fromEntries(['current', 'music', 'weather', 'traffic', 'tmc'].map(key => [key, { ...element(), ownerDocument: { createElement: element } }]));
+    const count = {};
+    const view = initRdsView(lists, { now: () => clock, tmcData: tables, countElements: { tmc: count }, storage: { getItem() { return null; }, setItem() {} } });
+    view.beginDab(218640000, 1);
+    const history = new TpegTraffic((rows, service) => { emissions++; view.setTpegTraffic(rows, service); }, {
+        now: () => clock, data: tables,
+        schedule: (callback, delay) => { timers.set(++nextTimer, { callback, at: clock + delay }); return nextTimer; },
+        cancel: id => timers.delete(id)
+    });
+    const feed = options => history.receive({ ensemble: 1, service: { ecc: 224, country: 1 }, messages: new TpegDecoder().receive(tecTransport(options)) });
+    const advanceTo = time => {
+        clock = time;
+        for (const [id, timer] of [...timers]) if (timer.at <= clock) { timers.delete(id); timer.callback(); }
+    };
+    feed({ expires: 3 });
+    const first = lists.tmc.children[0], title = first.title;
+    clock = 1500; feed({ id: 43, location: 200, expires: 20 });
+    assert.equal(lists.tmc.children[1].className, 'latest-message');
+    const initialEmissions = emissions;
+    clock = 2000; feed({ expires: 6 });
+    assert.equal([...timers.values()][0].at, 6000, 'Verlaengerung gleicher Version verschiebt den Ablauf');
+    assert.equal(emissions, initialEmissions, 'Reine Verlaengerung zeichnet die Liste nicht neu');
+    advanceTo(3000);
+    assert.equal(count.textContent, '2'); assert.equal(lists.tmc.children[0], first); assert.equal(first.title, title);
+    assert.equal(lists.tmc.children[1].className, 'latest-message');
+    feed({ expires: 6 }); feed({ expires: 3 }); feed({ version: 0, expires: 30 });
+    assert.equal([...timers.values()][0].at, 6000, 'Wiederholung und alte Version aendern die Frist nicht');
+    assert.equal(emissions, initialEmissions);
+    advanceTo(6000); assert.equal(count.textContent, '1');
+    // Nach einer Empfangsluecke darf eine erneuerte, nur abgelaufene Meldung zurueckkehren.
+    clock = 7000; feed({ expires: 10 });
+    assert.equal(count.textContent, '2'); assert.equal(lists.tmc.children[0].title, title);
+    assert.equal(lists.tmc.children[1].className, 'latest-message');
+    feed({ expires: 20, effect: 7 });
+    assert.equal([...timers.values()][0].at, 10000, 'Geaenderter Inhalt ohne neue Version wird verworfen');
+    assert.doesNotMatch(lists.tmc.children[0].textContent, /Straße gesperrt/);
+    advanceTo(10000); assert.equal(count.textContent, '1');
+    advanceTo(20000); assert.equal(count.hidden, true); assert.equal(timers.size, 0);
+});
+
+test('TPEG unterscheidet Ablauf von Aufhebung und laesst gesperrte Versionen nicht wieder erscheinen', () => {
+    let clock = 1000, timer = null, rows = [];
+    const history = new TpegTraffic(value => { rows = value; }, {
+        now: () => clock, data: tables,
+        schedule: callback => { timer = callback; return callback; }, cancel: () => { timer = null; }
+    });
+    const feed = options => history.receive({ ensemble: 1, service: { ecc: 224, country: 1 }, messages: new TpegDecoder().receive(tecTransport(options)) });
+    feed({ expires: 3 }); feed({ cancel: true });
+    assert.equal(rows.length, 0); assert.equal(timer, null);
+    feed({ expires: 30 }); assert.equal(rows.length, 0, 'Gleiche Version hebt eine explizite Aufhebung nicht auf');
+    feed({ version: 2, expires: 3 }); assert.equal(rows.length, 1);
+    clock = 3000; timer(); assert.equal(rows.length, 0);
+    feed({ version: 2, cancel: true }); feed({ version: 2, expires: 30 });
+    assert.equal(rows.length, 0, 'Aufhebung nach Ablauf sperrt die Version weiterhin');
+    feed({ version: 3, expires: 6 }); assert.equal(rows.length, 1);
+    feed({ version: 2, cancel: true }); assert.equal(rows.length, 1);
+    history.reset(); assert.equal(rows.length, 0); assert.equal(timer, null);
+});
+
 test('Ortsreferenzen behalten ECC, Richtung und Ausdehnung; OpenLR zeigt nur die Koordinate', () => {
     const component = (id, attributes = [], children = []) => [id, 1 + attributes.length + children.length, attributes.length, ...attributes, ...children];
     const reference = component(2, [], component(2, [0, 100, 1, 1, 92, 1, 224, 1]));
