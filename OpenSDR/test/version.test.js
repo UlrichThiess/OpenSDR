@@ -73,6 +73,7 @@ test('Kopfzeile zeigt die lokale Version und erlaubt nach automatischer Pruefung
     assert.equal(version.textContent, `v${APP_VERSION}`);
     assert.equal(version.href, `${RELEASES_URL}/tag/v${APP_VERSION}`);
     assert.equal(button.disabled, true);
+    assert.equal(button.hidden, false);
     await refresh();
     assert.equal(calls, 1);
     finish({ status: 'available', version: '3.0.0', url: `${RELEASES_URL}/tag/v3.0.0` });
@@ -81,13 +82,15 @@ test('Kopfzeile zeigt die lokale Version und erlaubt nach automatischer Pruefung
     assert.equal(update.textContent, 'Version 3.0.0 verfügbar');
     assert.equal(update.href, `${RELEASES_URL}/tag/v3.0.0`);
     assert.equal(button.disabled, false);
-    const retry = button.handlers.click();
+    assert.equal(button.hidden, true);
+    const retry = refresh();
     finish({ status: 'unavailable' }); await retry;
     assert.equal(button.textContent, 'Prüfung nicht möglich');
+    assert.equal(button.hidden, false);
     assert.equal(update.hidden, true);
     assert.equal(update.href, undefined);
     assert.equal(calls, 2);
-    const retryAgain = refresh();
+    const retryAgain = button.handlers.click();
     finish({ status: 'current' }); await retryAgain;
     assert.equal(button.textContent, 'Aktuell');
     assert.equal(button.disabled, false);

@@ -12,10 +12,12 @@ export function initVersionCheck({ version, button, update, check = checkForUpda
     const refresh = async () => {
         if (busy) return;
         busy = true;
+        button.hidden = false;
         button.disabled = true;
         label(t('Prüfe …'));
         try {
             const result = await check();
+            button.hidden = result.status === 'available';
             update.hidden = result.status !== 'available';
             if (result.status === 'available') {
                 update.textContent = tr`Version ${result.version} verfügbar`;

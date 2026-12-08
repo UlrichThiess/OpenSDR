@@ -1,5 +1,9 @@
 # Änderungen
 
+## Noch nicht als Release veröffentlicht
+
+- Sobald eine neue Version verfügbar ist, erscheint nur der Download-Link. Der zusätzliche Button „Erneut prüfen“ wird ausgeblendet.
+
 ## 2.2.2 — 8. Dezember 2026
 
 - **TMC-Sortierung angepasst:** Zuerst bekannte Inlandsmeldungen, danach bekannte Auslandsmeldungen mit vorangestelltem Ländernamen (z. B. „Schweiz“ oder „Frankreich“). Beide Gruppen sind nach A-, B-, K- und L-Straßen und ihrer Nummer sortiert. Unbekannte Ortscodes folgen ganz am Ende. Die neueste sichtbare Meldung bleibt unabhängig von der Position grün.
