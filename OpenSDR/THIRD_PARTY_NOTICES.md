@@ -1,6 +1,6 @@
 # Lizenzhinweise und Datenquellen
 
-Die Gesamtanwendung mit DAB/DAB+ wird unter GPL-3.0-or-later verteilt (LICENSE und LICENSE-GPL-3.0.txt). Der frühere MIT-Code behält seine eigenen Rechte.
+Die Gesamtanwendung mit DAB/DAB+ wird unter GPL-3.0-or-later verteilt (LICENSE und LICENSE-GPL-3.0.txt). Der frühere MIT-Code behält seine eigenen Rechte. Die neuen DLS-/TPEG-Decoder und die DAB-Paket-/Build-Integration sind eigener GPL-3.0-or-later-Code. Technische Referenzen und der Herkunftshinweis zum SNI-Testvektor stehen in TPEG.md. Der Build ergänzt am unverändert gespeicherten OFFgrid-Quelltext die in `scripts/dab-source.mjs` dokumentierten TPEG-Integrationspunkte; die vollständigen Anpassungen werden mitgeliefert.
 
 Eigene, von DAB unabhängige OpenSDR-Bestandteile: Copyright (c) 2026 Ulrich Thiess, MIT-Lizenz in `LICENSE-MIT.txt`. Die DAB-Anbindung (`src/dab*.js`) steht unter GPL-3.0-or-later. Die nachfolgend genannten fremden Bestandteile behalten ihre eigenen Lizenzen.
 

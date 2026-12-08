@@ -1,5 +1,6 @@
 import { build } from 'vite';
 import { licensePage } from './license-page.mjs';
+import { composeDabSource } from './dab-source.mjs';
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -61,16 +62,17 @@ for (const [source, target] of [
     ['@jtarrio/webrtlsdr', 'webrtlsdr-3.0.7'], ['@jtarrio/signals', 'signals-0.10.3'], ['@types/w3c-web-usb', 'types-w3c-web-usb-1.0.14']
 ]) await cp(at(`node_modules/${source}`), at(`dist/vendor/${target}`), { recursive: true });
 await mkdir(at('dist/vendor/dab'), { recursive: true });
-const dabSource = await read('third_party/offgrid-dab/decoder.js') + '\n' + (await read('src/dls.js')).replace(/^export /gm, '') + '\n' + await read('src/dab-worker.js');
+const dabModules = ['dls.js', 'tpeg.js', 'dab-packets.js'];
+const dabSource = composeDabSource(await read('third_party/offgrid-dab/decoder.js'), await Promise.all(dabModules.map(file => read(`src/${file}`))), await read('src/dab-worker.js'));
 await writeFile(at('dist/vendor/dab/runtime.js'), '/*! OFFgrid-SDR DAB, FAAD2, pl_mpeg. GPL-3.0-or-later. Full source and licenses beside this file. */\nwindow.OpenSDRDab = ' + JSON.stringify({ source: dabSource, codecs: JSON.parse(await read('third_party/offgrid-dab/codecs.json')), demo: JSON.parse(await read('third_party/offgrid-dab/demo.json')) }) + ';\n');
 await cp(at('third_party/offgrid-dab'), at('dist/vendor/dab/source'), { recursive: true });
 await cp(at('src/dab-worker.js'), at('dist/vendor/dab/worker-adapter.js'));
-await cp(at('src/dls.js'), at('dist/vendor/dab/dls.js'));
+for (const file of dabModules) await cp(at(`src/${file}`), at(`dist/vendor/dab/${file}`));
 await cp(at('third_party/tmc'), at('dist/third_party/tmc'), { recursive: true });
 // Corresponding Source auch im weitergebbaren dist-Paket beilegen.
 for (const dir of ['src', 'scripts', 'test', 'third_party', 'public']) await cp(at(dir), at(`dist/source/${dir}`), { recursive: true });
 for (const file of ['package.json', 'package-lock.json', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt']) await cp(at(file), at(`dist/source/${file}`));
-for (const file of ['README.md', 'CHANGELOG.md', 'RELEASING.md', 'LICENSE', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt', 'DAB.md', 'TMC.md', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) { await cp(at(file), at(`dist/${file}`)); await cp(at(file), at(`dist/source/${file}`)); }
+for (const file of ['README.md', 'CHANGELOG.md', 'RELEASING.md', 'LICENSE', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt', 'DAB.md', 'TMC.md', 'TPEG.md', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) { await cp(at(file), at(`dist/${file}`)); await cp(at(file), at(`dist/source/${file}`)); }
 // Nur den Programmordner aktualisieren; ../index.html ist die Projektwebseite.
 for (const dir of ['assets', 'vendor']) { await rm(at(dir), { recursive: true, force: true }); await cp(at(`dist/${dir}`), at(dir), { recursive: true }); }
 await cp(at('dist/index.html'), at('index.html'));

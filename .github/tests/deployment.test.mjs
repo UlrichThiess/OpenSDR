@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import vm from 'node:vm';
+import { tpegFibs, fecBlock, packets, tecTransport } from '../../OpenSDR/test/helpers/tpeg-fixtures.js';
 
 const root = new URL('../../', import.meta.url);
 const website = readFileSync(new URL('index.html', root), 'utf8');
@@ -14,6 +15,26 @@ function browserRuntime() {
     vm.runInContext(readFileSync(new URL('OpenSDR/vendor/runtime.js', root), 'utf8'), context);
     return context.OpenSDRVendor;
 }
+
+test('Ausgelieferter DAB-Worker erkennt TPEG und dekodiert geschuetzte TEC-Pakete', () => {
+    const context = { window: {} }, messages = [];
+    vm.runInNewContext(readFileSync(new URL('OpenSDR/vendor/dab/runtime.js', root), 'utf8'), context);
+    const self = { postMessage: message => messages.push(message) };
+    const receiver = new Function('self', context.window.OpenSDRDab.source + '\nreturn dabRx;')(self);
+    for (const data of tpegFibs) receiver.figs(data);
+    receiver.subch.set(3, { start: 71, size: 12, eep: { opt: 0, lev: 2 } });
+    receiver.tpegPrepare();
+    const block = fecBlock(packets(tecTransport()));
+    for (let i = 0; i < 36; i++) block[i] ^= 0x37;
+    receiver.tpegStates.get(3).packet.receive(block);
+    self.postMessage({ quality: {} });
+    const result = messages.at(-1).tpeg;
+    assert.equal(result.supported, true);
+    assert.equal(result.messages.length, 1);
+    assert.equal(result.messages[0].id, 42);
+    assert.equal(result.messages[0].event.effect, 6);
+    assert.equal(result.messages[0].location.code, 100);
+});
 
 test('Ausgelieferter DAB-Worker leitet DLS und DL+-Tags aus PAD an die gemeinsame Anzeige weiter', () => {
     const context = { window: {} }, messages = [];

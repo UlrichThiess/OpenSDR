@@ -1,5 +1,75 @@
 // OpenSDR integration, Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 // Dieser Adapter wird hinter den unveraenderten OFFgrid-Decoder gesetzt.
+// Datendienste besitzen eigene Interleaver und laufen unabhaengig vom Audio-SId.
+const originalDabFigs = DabRx.prototype.figs;
+DabRx.prototype.figs = function (bytes) {
+    originalDabFigs.call(this, bytes);
+    (this.tpegSignalling ||= new DabTpegSignalling()).receive(bytes);
+};
+const originalDabForget = DabRx.prototype.forget;
+DabRx.prototype.forget = function () {
+    originalDabForget.call(this);
+    this.tpegStates = new Map(); this.tpegSignalling = new DabTpegSignalling(); this.tpegMessages = [];
+};
+const originalDabStep = DabRx.prototype.step;
+DabRx.prototype.step = function () {
+    const result = originalDabStep.call(this);
+    if (!this.locked) for (const channel of this.tpegStates?.values() || []) {
+        channel.il.fill(null); channel.ilCount = 0; channel.packet.reset();
+    }
+    return result;
+};
+DabRx.prototype.tpegPrepare = function () {
+    this.tpegStates ||= new Map(); this.tpegMessages ||= [];
+    const descriptions = this.tpegSignalling?.channels() || [], wanted = new Map();
+    for (const description of descriptions) {
+        if (description.ca || ![0, 1].includes(description.fec)) continue;
+        const sc = this.subch.get(description.sub);
+        if (!sc || !sc.eep || sc.start + sc.size > 864 || sc.size <= 0 || ![0, 1].includes(sc.eep.opt)) continue;
+        if (!wanted.has(description.sub)) wanted.set(description.sub, []);
+        wanted.get(description.sub).push(description);
+    }
+    for (const sub of this.tpegStates.keys()) if (!wanted.has(sub)) this.tpegStates.delete(sub);
+    for (const [sub, services] of wanted) {
+        const key = JSON.stringify([this.subch.get(sub), services]);
+        if (this.tpegStates.get(sub)?.key === key) continue;
+        const state = this.dataChannel(sub);
+        if (!state || !Number.isInteger(state.kbps) || state.kbps <= 0) continue;
+        state.key = key;
+        state.streams = services.map(description => {
+            const decoder = new TpegDecoder();
+            return { description, decoder, groups: new DabPacketGroups(description.address, bytes => {
+                for (const message of decoder.receive(bytes)) {
+                    this.tpegMessages.push({ ...message, dabService: description.sid, dabComponent: description.scids });
+                    if (this.tpegMessages.length > 4096) this.tpegMessages.shift();
+                }
+            }) };
+        });
+        state.packet = new DabPacketChannel(services[0].fec === 1,
+            packet => { for (const stream of state.streams) stream.groups.packet(packet); },
+            () => { for (const stream of state.streams) stream.groups.reset(); });
+        this.tpegStates.set(sub, state);
+    }
+};
+DabRx.prototype.tpegDecode = function (soft, pre) {
+    for (const channel of this.tpegStates?.values() || []) {
+        // Derselbe verlorene CIF wie im Audiopfad setzt auch die Paketfolge zurueck.
+        if (pre || !channel.ilCount) channel.packet.reset();
+        const result = this.audio(soft, channel, pre);
+        for (const bytes of result?.data || []) channel.packet.receive(bytes);
+    }
+};
+DabRx.prototype.tpegSnapshot = function () {
+    const channels = this.tpegSignalling?.channels() || [];
+    const decoders = [...(this.tpegStates?.values() || [])].flatMap(ch => ch.streams.map(s => s.decoder));
+    const first = channels[0];
+    return { ensemble: this.eid ?? null, detected: channels.length > 0, searching: !this.ficLight,
+        service: first ? { ecc: first.ecc, country: first.country } : null,
+        encrypted: channels.some(c => c.ca) || decoders.some(d => d.encrypted),
+        unsupported: channels.some(c => c.fec > 1) || decoders.some(d => d.unsupported.size),
+        supported: decoders.some(d => [...d.services.values()].some(s => [...s.components.values()].some(c => c.aid === 5 && !c.encrypted))),
+        frames: decoders.reduce((n, d) => n + d.frames, 0), messages: (this.tpegMessages || []).splice(0) };
+};
 // DL+-Kommandos im PAD vor der Textanzeige auswerten. Der Originaldecoder
 // verwirft diese Kommandos; seine Audio- und MOT-Verarbeitung bleibt erhalten.
 DabPad.prototype.dlSubfield = function (start, bytes) {
@@ -16,6 +86,7 @@ const decodeMessage = self.onmessage;
 const sendMessage = self.postMessage.bind(self);
 let generation = 0, lastDls = null, lastDlsRevision = -1;
 self.postMessage = (data, transfers = []) => {
+    if (data.quality) data = { ...data, tpeg: dabRx.tpegSnapshot() };
     const dls = data.sel && dabRx?.sel?.pad?.dls;
     if (dls && (dls !== lastDls || dls.revision !== lastDlsRevision)) {
         data = { ...data, dls: { sid: data.sel.sid, ...dls.snapshot() } };

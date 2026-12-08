@@ -18,6 +18,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     const store = new RdsHistoryStore(storage);
     let records, preview = null, pi = '', name = '', frequency = null, song = null, token = 0, storageReported = false, stationId = null;
     let updatingEnabled = true, tmcRevision = 0, renderedTmcRevision = -1, receivedCountry = '';
+    let dabMode = false, tpegRows = [], tpegService = null;
     const newTmcUpdates = () => new TmcUpdates([], { maxEntries: Infinity, maxAge: Infinity });
     let tmcUpdates = newTmcUpdates();
     let filter = { country: '', region: 'all' };
@@ -36,7 +37,8 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             : tr`ECC noch nicht empfangen. Warte auf RDS-Gruppe 1A des Senders.`;
     }
     function render() {
-        const visible = preview && !name ? mergeRdsRecords(preview.records, records, limit, stationId ? 128 : 64) : records;
+        const visible = { ...(preview && !name ? mergeRdsRecords(preview.records, records, limit, stationId ? 128 : 64) : records) };
+        if (dabMode) visible.tmc = tpegRows;
         if (stationElement) {
             stationElement.hidden = !name;
             if (stationElement.textContent !== name) stationElement.textContent = stationElement.title = name;
@@ -108,23 +110,25 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     }
     function resetReceived() {
         records = emptyRdsRecords(); name = ''; song = null;
-        receivedCountry = '';
+        receivedCountry = dabMode ? tmcCountry(tpegService, tmcData) : '';
         radioTexts.reset(); radioTexts.setEnabled(updatingEnabled); onReceptionReset();
         tmcUpdates = newTmcUpdates(); tmcRevision++;
     }
     function beginFrequency(hz = null, source = 'usb') {
+        dabMode = false; tpegRows = []; tpegService = null;
         stationId = null;
         frequency = Number.isFinite(hz) ? `${source}:${Math.round(hz)}` : null;
         return beginReception();
     }
     function beginDab(hz, sid, source = 'usb') {
+        dabMode = true;
         stationId = Number.isFinite(hz) && Number.isInteger(sid) && sid >= 0 ? `${source}:dab:${Math.round(hz)}:${sid}` : null;
         frequency = stationId;
         return beginReception();
     }
     function beginReception() {
         preview = store.atFrequency(frequency); pi = '';
-        resetReceived(); onTmcService(null);
+        resetReceived(); onTmcService(dabMode ? tpegService : null);
         renderEcc(); render();
         for (const field of ['current', 'tmc']) {
             const panel = lists[field].closest?.('.panel-content');
@@ -136,6 +140,13 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     return {
         beginFrequency,
         beginDab,
+        setTpegTraffic(rows, service) {
+            if (!updatingEnabled) return;
+            tpegRows = rows; tpegService = service;
+            if (!dabMode) return;
+            receivedCountry = tmcCountry(service, tmcData); onTmcService(service);
+            tmcRevision++; render();
+        },
         snapshot: () => store.snapshot(),
         setTrafficFilter(value) { filter = value; tmcRevision++; render(); },
         setUpdatingEnabled: enabled => { updatingEnabled = enabled; radioTexts.setEnabled(enabled); },
@@ -149,9 +160,12 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 resetReceived(); preview = null;
             }
             pi = data.pi;
-            const country = tmcCountry(data.tmc, tmcData);
-            if (country !== receivedCountry) { receivedCountry = country; tmcRevision++; }
-            renderEcc(data.ecc); onTmcService(data.tmc);
+            if (!dabMode) {
+                const country = tmcCountry(data.tmc, tmcData);
+                if (country !== receivedCountry) { receivedCountry = country; tmcRevision++; }
+                onTmcService(data.tmc);
+            }
+            renderEcc(data.ecc);
             let musicChanged = false;
             if (data.stationName && data.stationName !== name) {
                 records = mergeRdsRecords(store.get(data.stationName, stationId)?.records, records, limit, stationId ? 128 : 64);

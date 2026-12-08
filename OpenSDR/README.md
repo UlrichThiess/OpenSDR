@@ -132,4 +132,6 @@ Gesamtanwendung mit DAB/DAB+: GPL-3.0-or-later. Bisheriger eigener Code weiterhi
 
 ## DAB/DAB+
 
+Unverschlüsselte **TPEG2-TEC-Verkehrsmeldungen** werden aus DAB-Paketdiensten im Fenster **TMC / TPEG** angezeigt, mit Regionsfilter, Zähler, Wiederholungserkennung sowie sofortiger Aufhebung und Ablaufkontrolle. [Unterstützte Formate und Grenzen](TPEG.md).
+
 Betriebsart mit lokaler MP2-/AAC-Dekodierung und DAB-Programmliste im DAB-Fenster sowie in der Senderliste. DAB liegt im Standard direkt unter Betriebsart, RDS darunter. DAB, RDS und Senderliste sind zunächst eingeklappt. **Suchen** prüft alle DAB-Kanäle mit **500 ms Zeitbudget pro Kanal einschließlich Abstimmen**. DAB-Synchronisation genügt als Treffer; die Programmliste wird beim anschließenden Empfang geladen. Leere und schwache Kanäle werden ohne verlängerte Wartezeit übersprungen. Test ohne Stick: Quelle Testsignal, Betriebsart DAB, Kanal 5C; OFFgrid Plus oder OFFgrid Classic wählen. [Anleitung und Grenzen](DAB.md).

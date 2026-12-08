@@ -18,6 +18,7 @@ import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows
 import { RdsDecoder } from './rds.js';
 import { initRdsView } from './rds-view.js';
 import { DlsHistory } from './dls.js';
+import { TpegTraffic, tpegStatus } from './tpeg-traffic.js';
 import { AdMute } from './ad-mute.js';
 import { copyText } from './clipboard.js';
 import { initCopyFeedback } from './copy-feedback.js';
@@ -70,6 +71,7 @@ const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-mus
     onTmcService: service => trafficFilter?.setService(service),
     onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
 });
+const tpegTraffic = new TpegTraffic((rows, service) => radioTextHistory.setTpegTraffic(rows, service));
 const dlsHistory = new DlsHistory(radioTextHistory, (name, id) => {
     $('rds-ps').textContent = name || '—'; $('rds-pi').textContent = id;
 }, () => setRdsStatus(''));
@@ -276,9 +278,10 @@ function changeMode(mode, bandwidth = null) {
     $('rds-name-label').textContent = digital ? t('SENDERNAME') : t('SENDERNAME (PS)');
     $('rds-id-label').textContent = digital ? 'SERVICE-ID' : t('PROGRAMM-ID (PI)');
     $('rds-ecc-field').hidden = digital;
-    $('traffic-filter').hidden = digital;
+    $('traffic-filter').hidden = false;
     $('tmc-status').hidden = !digital;
-    $('tmc-status').textContent = digital ? t('TPEG-Dekodierung wird noch nicht unterstützt.') : '';
+    $('tmc-status').textContent = digital ? tpegStatus(null) : '';
+    tpegTraffic.reset();
     clearRds();
     setRdsStatus(mode === 'WBFM' ? (state.playing ? t('Suche RDS-Signal bei 57 kHz …') : t('Starte WFM-Empfang für eine RDS-Analyse.')) : digital ? t('Warte auf DLS-Meldungen …') : t('RDS / DLS steht bei WFM und DAB zur Verfügung.'));
     persistPreferences();
@@ -376,7 +379,17 @@ function updateDab(data) {
         state.dabStations = dabStationRows(data.stations, state.hz, state.dabEnsemble, channel.hz === state.hz ? channel.name : ''); changed = true;
     }
     dabView?.update(data);
-    if (state.mode === 'DAB') dlsHistory.receive(data);
+    if (state.mode === 'DAB') {
+        if (data.reset) {
+            tpegTraffic.reset(); $('tmc-status').textContent = tpegStatus(null); $('tmc-status').hidden = false;
+        }
+        dlsHistory.receive(data);
+        if (data.tpeg) {
+            tpegTraffic.receive(data.tpeg);
+            $('tmc-status').textContent = tpegStatus(data.tpeg);
+            $('tmc-status').hidden = !$('tmc-status').textContent;
+        }
+    }
     if (changed && state.mode === 'DAB') renderStations();
 }
 
