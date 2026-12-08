@@ -7,7 +7,7 @@ import { RdsTextBuffer } from './rds-text-buffer.js';
 import { matchesTrafficFilter } from './traffic-filter.js';
 import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
-export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, countElements = {}, tmcData = globalThis.OpenSDRTmcData, onTmcService = () => {}, onRadioText = () => {}, onReceptionReset = () => {}, onMusicCopy = () => {}, radioTextDelay = 3000, schedule = setTimeout, cancel = clearTimeout } = {}) {
+export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, stationElement = null, countElements = {}, tmcData = globalThis.OpenSDRTmcData, onTmcService = () => {}, onRadioText = () => {}, onReceptionReset = () => {}, onMusicCopy = () => {}, radioTextDelay = 3000, schedule = setTimeout, cancel = clearTimeout } = {}) {
     limit = Math.max(1, Math.min(10, limit));
     const formatter = new Intl.DateTimeFormat(locale, {
         year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -37,6 +37,10 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     }
     function render() {
         const visible = preview && !name ? mergeRdsRecords(preview.records, records, limit) : records;
+        if (stationElement) {
+            stationElement.hidden = !name;
+            if (stationElement.textContent !== name) stationElement.textContent = stationElement.title = name;
+        }
         renderCount('rds', visible.current.length + visible.weather.length + visible.traffic.length);
         for (const field of rdsFields) {
             // Lange TMC-Listen nur bei neuen Meldungen oder Filteraenderung
@@ -47,10 +51,8 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             const rows = field === 'tmc' ? visible.tmc.filter(entry => matchesTrafficFilter(entry, filter)) : visible[field];
             if (field === 'tmc') {
                 const hasRegion = filter.country && filter.region && filter.region !== 'all';
-                // Ausland und unbekannte Orte bleiben sichtbar, zaehlen aber nicht zur Region.
-                const regional = hasRegion ? visible.tmc.filter(entry => entry.geography?.country === filter.country
-                    && entry.geography.regions?.includes(filter.region)).length : null;
-                renderCount('tmc', regional ?? visible.tmc.length, hasRegion ? visible.tmc.length : null);
+                // Alle sichtbaren Meldungen einschliesslich Ausland und unbekannter Orte zaehlen.
+                renderCount('tmc', rows.length, hasRegion ? visible.tmc.length : null);
             }
             // Neue Inhalte stehen intern vorn; die Systemuhr kann zurueckspringen.
             const newest = field === 'tmc' ? rows[0] : null;

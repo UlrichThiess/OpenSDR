@@ -82,7 +82,7 @@ RDS verwendet eine Kanalfilterung vor der Abtastratenreduktion und eine gefilter
 
 Die Speicherung gilt für dasselbe Browserprofil und dieselbe Adresse. Für einen zuverlässigen lokalen Betrieb mit gespeicherten Einstellungen `zsh Start.command` verwenden und stets `http://127.0.0.1:4173/` öffnen. Beim direkten Datei-Aufruf ist das Speicherverhalten browserabhängig. Details: [Lokale Einstellungen](INSTALLATION.md#lokale-einstellungen).
 
-Die Kopfzeilen von **RDS** und **TMC** zeigen die Anzahl der aktuellen Meldungen auch bei eingeklappten Fenstern. RDS zählt Radiotext, Wetter und RT+-Verkehr ohne gespeicherte Titel/Interpreten. Bei TMC erscheint mit gewählter Region **Anzahl aus Region / Gesamtanzahl**, sonst nur die Gesamtanzahl. Meldungen aus dem Ausland und ohne Ortszuordnung gehören zur Gesamtsumme. Ohne Meldungen bleibt der Zähler verborgen.
+Die Kopfzeilen von **RDS** und **TMC** zeigen die Anzahl der aktuellen Meldungen auch bei eingeklappten Fenstern. Die RDS-Kopfzeile zeigt außerdem mittig den vollständig empfangenen und bestätigten Sendernamen; beim Senderwechsel wird er bis zur erneuten Bestätigung geleert. RDS zählt Radiotext, Wetter und RT+-Verkehr ohne gespeicherte Titel/Interpreten. Bei TMC erscheint mit gewählter Region **Angezeigte Meldungen / Gesamtanzahl**, sonst nur die Gesamtanzahl. Die erste Zahl umfasst auch die immer sichtbaren Meldungen aus dem Ausland und ohne Ortszuordnung. Ohne Meldungen bleibt der Zähler verborgen.
 
 ## Einstellungen sichern und laden
 

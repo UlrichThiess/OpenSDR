@@ -336,6 +336,12 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         toggle.addEventListener('click', () => { setCollapsed(id, !collapsed[id]); save(); });
         bar.prepend(toggle);
         if (id === 'presets') bar.append(document.getElementById('save-preset'));
+        const caption = content.querySelector('.panel-caption');
+        if (caption) {
+            const controls = document.createElement('div'); controls.className = 'panel-bar-controls';
+            controls.append(toggle, grip);
+            bar.classList.add('has-caption'); bar.append(controls, caption);
+        }
         const count = content.querySelector('.panel-count');
         if (count) bar.append(count);
         // Tastaturalternative ohne zusaetzliche Positionsanzeigen im Fenstertitel.

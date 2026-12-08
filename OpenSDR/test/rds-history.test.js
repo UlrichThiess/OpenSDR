@@ -13,17 +13,17 @@ function memoryStorage(initial) {
 }
 function fixture(storage = memoryStorage()) {
     storage = { ...storage }; // Jede Testansicht entspricht einer neu geladenen Seite.
-    const panel = { scrollTop: 0 }, lists = {};
+    const panel = { scrollTop: 0 }, lists = {}, station = {};
     for (const field of ['current', 'music', 'weather', 'traffic', 'tmc']) lists[field] = {
         children: [], closest: () => panel,
         ownerDocument: { createElement: element },
         replaceChildren(...items) { this.children = items; }
     };
     let clock = 1000, errors = 0;
-    const view = initRdsView(lists, { storage, radioTextDelay: 0, now: () => clock++, formatTime: value => `Zeit ${value}`, onStorageError: () => errors++ });
+    const view = initRdsView(lists, { storage, stationElement: station, radioTextDelay: 0, now: () => clock++, formatTime: value => `Zeit ${value}`, onStorageError: () => errors++ });
     const receive = (name = 'RADIO A', pi = '1234', text = '', rtPlus = null) => view.update({ stationName: name, pi, text, textComplete: true, rtPlus });
     const entries = field => lists[field].children.map(item => item.textContent);
-    return { lists, panel, storage, view, receive, entries, errors: () => errors };
+    return { lists, panel, station, storage, view, receive, entries, errors: () => errors };
 }
 
 test('RDS zeigt zehn Meldungen je Bereich; nur Musiktitel bleiben nach Senderwechsel erhalten', () => {
@@ -48,6 +48,8 @@ test('Neustart laedt Sendername, Frequenzen, Meldungen und unveraenderte Empfang
     const expectedTime = first.lists.music.children[0].title;
     const next = fixture(storage);
     assert.equal(next.view.beginFrequency(97000000), 'RADIO A');
+    assert.ok(next.station.hidden, 'Gespeicherte Namen erscheinen erst nach erneutem Empfang in der Kopfzeile');
+    assert.equal(next.station.textContent, '');
     assert.deepEqual(next.entries('music'), ['Song / Band']);
     assert.equal(next.lists.music.children[0].title, expectedTime);
     next.receive('RADIO A', '1234', 'Radiotext', { itemId: 1, running: true, title: 'Song' });
@@ -253,8 +255,8 @@ test('Demo und USB behalten getrennte Frequenzzuordnungen', () => {
 });
 
 test('RDS bestaetigt den Sendernamen erst nach zwei vollstaendigen gleichen PS-Zyklen', () => {
-    let data;
-    const decoder = new RdsDecoder(value => { data = value; });
+    const f = fixture(); let data;
+    const decoder = new RdsDecoder(value => { data = value; f.view.update(value); });
     const cycle = (name, pi = 0x1234, segments = [0, 1, 2, 3]) => {
         const padded = name.padEnd(8);
         for (const segment of segments) {
@@ -264,16 +266,24 @@ test('RDS bestaetigt den Sendernamen erst nach zwei vollstaendigen gleichen PS-Z
     };
     cycle('RADIO A', 0x1234, [0, 0, 1, 3]);
     assert.equal(data.stationName, '');
+    assert.ok(f.station.hidden); assert.equal(f.station.textContent, '');
     cycle('RADIO A', 0x1234, [2]);
     assert.equal(data.stationName, '');
+    assert.ok(f.station.hidden);
     cycle('RADIO A', 0x1234, [3, 1, 0, 2]);
     assert.equal(data.stationName, 'RADIO A');
+    assert.equal(f.station.textContent, 'RADIO A'); assert.equal(f.station.title, 'RADIO A'); assert.ok(!f.station.hidden);
     cycle('Lauftext'); cycle('Lauftext');
     assert.equal(data.stationName, 'RADIO A', 'Lauftext im PS benennt den Speicher nicht laufend um');
+    assert.equal(f.station.textContent, 'RADIO A');
     cycle('RADIO B', 0x5678);
     assert.equal(data.stationName, '');
+    assert.ok(f.station.hidden); assert.equal(f.station.textContent, '');
     cycle('RADIO B', 0x5678);
     assert.equal(data.stationName, 'RADIO B');
+    assert.equal(f.station.textContent, 'RADIO B');
+    f.view.beginFrequency(101000000);
+    assert.ok(f.station.hidden); assert.equal(f.station.textContent, '');
     decoder.reset(); cycle('RADIO B', 0x5678);
     assert.equal(data.stationName, '');
 });

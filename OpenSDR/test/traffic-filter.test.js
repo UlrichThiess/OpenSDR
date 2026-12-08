@@ -112,8 +112,8 @@ test('Regionsauswahl folgt TMC-Land und spaeter ECC; INTER-ROAD wechselt das Emp
 });
 
 test('Live-Regionen filtern ohne Datenverlust; Ausland und unbekannte Orte bleiben auch nach neuer Inlandsmeldung sichtbar', () => {
-    const elements = lists(), saved = storage(), region = control(); let clock = 100, filter;
-    const view = initRdsView(elements, { storage: saved, now: () => clock++, tmcData: data, onTmcService: service => filter?.setService(service) });
+    const elements = lists(), saved = storage(), region = control(), count = {}; let clock = 100, filter;
+    const view = initRdsView(elements, { storage: saved, now: () => clock++, tmcData: data, countElements: { tmc: count }, onTmcService: service => filter?.setService(service) });
     filter = initTrafficFilter({ region }, { regions: { DE: '1:263' } }, value => view.setTrafficFilter(value), data);
     view.beginFrequency(97000000);
     const receive = (report, extra = {}) => view.update({ pi: 'D301', stationName: 'TEST', tmc: { ...service, messages: [report] }, ...extra });
@@ -121,13 +121,17 @@ test('Live-Regionen filtern ohne Datenverlust; Ausland und unbekannte Orte bleib
     const foreign = { ...message, interRoad: 0xfc00 | (6 << 6) | 17 };
     receive(foreign); receive({ ...message, location: 64000 });
     assert.equal(elements.tmc.children.length, 3);
+    assert.equal(count.textContent, '3 / 4', 'Region, Ausland und unbekannter Ort zaehlen zu den angezeigten Meldungen');
     assert.ok(elements.tmc.children.some(row => /Tiiliruukinkatu/.test(row.textContent)));
     assert.ok(elements.tmc.children.some(row => /Ortscode 64000/.test(row.textContent)));
     const original = elements.tmc.children.map(row => ({ ...row }));
     region.value = 'all'; region.listeners.change(); assert.equal(elements.tmc.children.length, 4);
+    assert.equal(count.textContent, '4');
     region.value = '1:263'; region.listeners.change(); assert.deepEqual(elements.tmc.children, original);
+    assert.equal(count.textContent, '3 / 4');
     receive({ ...message, location: 28995 }); assert.deepEqual(elements.tmc.children, original);
     view.beginFrequency(101000000); assert.ok(region.disabled); assert.equal(elements.tmc.children[0].textContent, '—');
+    assert.ok(count.hidden); assert.equal(count.textContent, '');
 });
 
 test('Regionspraeferenzen werden gespeichert, alte Laender- und Unzugeordnet-Filter werden entfernt', () => {

@@ -514,6 +514,10 @@ main { padding: 6px 0; min-width: 0; }
 .panel-bar .panel-toggle { flex: 0 0 34px; width: 34px; height: 34px; border-color: transparent; background: transparent; color: #69e9d8; font-size: 22px; line-height: 1; padding: 0; }
 .panel-bar .panel-grip { font-size: 14px; font-weight: 700; line-height: 1.4; padding: 5px 6px; color: #d7e8f1; }
 .panel-bar .panel-count { flex: 0 0 auto; padding: 5px 6px; color: #a7bdca; font: 600 14px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.panel-bar.has-caption { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.panel-bar-controls { display: flex; align-items: center; gap: inherit; min-width: 0; }
+.panel-bar .panel-caption { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; color: #d7e8f1; font: 700 14px/1.4 system-ui, sans-serif; }
+.panel-bar.has-caption .panel-count { grid-column: 3; justify-self: end; }
 .panel-toggle:hover { background: #243f4c; }
 .scope-card .frequency-chart { margin-left: 0; grid-template-columns: minmax(0, 1fr) 44px; grid-template-rows: 22px minmax(90px, 1fr) 32px; min-height: 146px; }
 .scope-card .spectrum-chart { grid-template-rows: 22px minmax(110px, 1fr) 32px; min-height: 166px; }
