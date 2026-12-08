@@ -7,3 +7,4 @@ export { CompositeReceiver } from '@jtarrio/signals/radio.js';
 export { getIqResampler } from '@jtarrio/signals/dsp/resamplers.js';
 export { AudioPlayer } from '@jtarrio/signals/players/audioplayer.js';
 export { FFT } from '@jtarrio/signals/dsp/fft.js';
+export { FrequencyShifter } from '@jtarrio/signals/dsp/filters.js';

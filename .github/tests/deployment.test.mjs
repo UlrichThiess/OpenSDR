@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -8,6 +8,45 @@ const root = new URL('../../', import.meta.url);
 const website = readFileSync(new URL('index.html', root), 'utf8');
 const app = readFileSync(new URL('OpenSDR/index.html', root), 'utf8');
 const scripts = [...website.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]);
+
+function browserRuntime() {
+    const context = vm.createContext({ atob, Event, EventTarget, CustomEvent });
+    vm.runInContext(readFileSync(new URL('OpenSDR/vendor/runtime.js', root), 'utf8'), context);
+    return context.OpenSDRVendor;
+}
+
+test('Ausgelieferte Runtime stellt alle Bibliotheksimporte der Anwendung bereit', () => {
+    const runtime = browserRuntime();
+    const source = new URL('OpenSDR/src/', root);
+    let imports = 0;
+    for (const file of readdirSync(source).filter(name => name.endsWith('.js'))) {
+        const code = readFileSync(new URL(file, source), 'utf8');
+        for (const [, bindings] of code.matchAll(/^import\s*\{([^}]+)\}\s*from\s*['"]@jtarrio\/[^'"]+['"]/gm)) {
+            for (const binding of bindings.split(',')) {
+                const name = binding.trim().split(/\s+as\s+/)[0];
+                if (!name) continue;
+                assert.notEqual(runtime[name], undefined, `${file}: ${name} fehlt in vendor/runtime.js`);
+                imports++;
+            }
+        }
+    }
+    assert.ok(imports > 0);
+});
+
+test('Ausgelieferter Frequenzverschieber startet und verarbeitet aufeinanderfolgende IQ-Bloecke', () => {
+    const { FrequencyShifter } = browserRuntime();
+    const shifter = new FrequencyShifter(1024000);
+    let sample = 0;
+    for (const length of [13, 51, 101]) {
+        const I = new Float32Array(length).fill(1), Q = new Float32Array(length);
+        shifter.inPlace(I, Q, 32000);
+        for (let n = 0; n < length; n++, sample++) {
+            const phase = 2 * Math.PI * sample / 32;
+            assert.ok(Math.abs(I[n] - Math.cos(phase)) < 1e-6);
+            assert.ok(Math.abs(Q[n] - Math.sin(phase)) < 1e-6);
+        }
+    }
+});
 
 test('Alle Startbuttons oeffnen das Programm relativ zur Webseite', () => {
     const buttons = [...website.matchAll(/<a\b[^>]*\bdata-app-launch\b[^>]*>/g)];

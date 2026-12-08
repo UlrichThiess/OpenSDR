@@ -2,6 +2,7 @@
 
 ## Noch nicht als Release veröffentlicht
 
+- **Empfangsstart repariert:** Der für die DC-Korrektur benötigte Frequenzverschieber wird jetzt auch in der Browser-Bibliothek exportiert. Dadurch entfällt der Empfangsabbruch „FrequencyShifter is not a constructor“. Die ausgelieferte Bibliothek wird zusätzlich auf alle verwendeten Importe und die Verarbeitung von IQ-Blöcken geprüft.
 - **DC-Korrektur:** Interne Gleichanteile werden vor Spektrum und Demodulation aus den IQ-Daten entfernt. Eine kleine interne Abstimmverschiebung schützt dabei echte AM- und CW-Träger. Angezeigte Frequenz und Empfangsfrequenz bleiben identisch; umgebrochene Spektrumsränder werden ausgeblendet.
 - **DAB-Betriebsart:** Beim Wechsel zu DAB bleibt die eingestellte Frequenz erhalten. Erst die Kanalauswahl oder der Suchlauf stimmt um.
 - **DAB-Kopfzeile:** Der ausgewählte Sendername steht mittig, die Anzahl der gefundenen Programme ganz rechts. Bei null Programmen bleibt der Zähler verborgen; beim Kanalwechsel werden Name und Zähler geleert.
