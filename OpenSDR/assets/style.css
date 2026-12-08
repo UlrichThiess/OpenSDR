@@ -19,9 +19,6 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .version-info a { text-decoration: none; }
 .version-info a:hover { text-decoration: underline; }
 #app-version { color: #c1d3e2; font-variant-numeric: tabular-nums; }
-#version-check { border: 0; background: none; padding: 2px 0; color: #8ba2b7; text-align: left; }
-#version-check:hover { color: #edf6ff; }
-#version-update { color: #62daca; font-weight: 600; }
 .topbar-right { display: flex; align-items: center; gap: 18px; }
 .hardware-label, .clock-stack { font: 12px system-ui, monospace; color: #8ba2b7; }
 .clock-stack { display: flex; flex-direction: column; flex: 0 0 auto; gap: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -687,12 +684,6 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #dab-status { color: #95aabe; font-size: 14px; }
 #dab-ensemble { display: block; margin-top: 12px; }
 #tmc-status { color: #95aabe; font-size: 14px; }
-.tpeg-diagnostics { margin: 10px 0; padding: 8px; border: 1px solid #37485c; border-radius: 6px; min-width: 0; }
-.tpeg-diagnostics[hidden] { display: none; }
-.tpeg-diagnostics summary { cursor: pointer; color: #71e1d3; }
-.tpeg-diagnostics-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 12px; }
-.tpeg-diagnostics-actions button { padding: 5px 8px; border: 1px solid #487e83; border-radius: 5px; background: #235a5c; color: #eafffb; cursor: pointer; }
-#tpeg-diagnostics-output { margin: 8px 0 0; max-height: 340px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; color: #c2d4e2; user-select: text; }
 #traffic-filter[hidden], #rds-ecc-field[hidden] { display: none; }
 
 

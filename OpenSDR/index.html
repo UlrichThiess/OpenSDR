@@ -16,10 +16,8 @@
     <header class="topbar">
       <div class="brand-group">
         <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
-        <div class="version-info" aria-live="polite">
+        <div class="version-info">
           <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.4" target="_blank" rel="noopener noreferrer">v2.2.4</a>
-          <button id="version-check" type="button" title="Nach veröffentlichten Versionen suchen">Version prüfen</button>
-          <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
         </div>
       </div>
       <div class="topbar-right"><button id="ad-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten">Werbung Stumm</button><button id="audio-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Ton ausschalten">Stumm</button><div class="settings-dropdown">
@@ -107,11 +105,6 @@
       <section class="tmc-card" aria-label="TMC / TPEG">
         <span id="tmc-count" class="panel-count" title="Anzahl der Meldungen" hidden></span>
         <p id="tmc-status" hidden></p>
-        <details id="tpeg-diagnostics" class="tpeg-diagnostics" open hidden>
-          <summary>DAB-Diagnose</summary>
-          <div class="tpeg-diagnostics-actions"><button id="tpeg-diagnostics-copy" type="button">Diagnose kopieren</button><span id="tpeg-diagnostics-feedback" role="status"></span></div>
-          <pre id="tpeg-diagnostics-output" tabindex="0" aria-label="DAB-Diagnose"></pre>
-        </details>
         <div id="traffic-filter" class="traffic-filter">
           <label><span>Regionen</span><select id="traffic-region" aria-label="Region der Verkehrsmeldung"></select></label>
         </div>

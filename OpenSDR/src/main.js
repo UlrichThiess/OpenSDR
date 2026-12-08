@@ -19,7 +19,6 @@ import { RdsDecoder } from './rds.js';
 import { initRdsView } from './rds-view.js';
 import { DlsHistory } from './dls.js';
 import { TpegTraffic, tpegStatus } from './tpeg-traffic.js';
-import { initTpegDiagnostics } from './tpeg-diagnostics.js';
 import { AdMute } from './ad-mute.js';
 import { copyText } from './clipboard.js';
 import { initCopyFeedback } from './copy-feedback.js';
@@ -29,7 +28,6 @@ import { initFavorites, normalizeFavorites } from './favorites.js';
 import { initLayout } from './layout.js';
 import { initSettingsMenu, storeBackup } from './settings-backup.js';
 import { settingsStateKey, hasNewLocalSettings } from './settings-storage.js';
-import { initVersionCheck } from './version-view.js';
 import { WheelZoom, contrastFromDrag } from './gestures.js';
 import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
 import { ScopeLevels, WaterfallClock, waterfallShift, waterfallPalette, waterfallGradient, frequencyTicks, scopeBinIndex } from './scope.js';
@@ -73,14 +71,6 @@ const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-mus
     onStorageError: () => showMessage(t('Der RDS-Verlauf kann in diesem Browser nicht dauerhaft gespeichert werden.'), true)
 });
 const tpegTraffic = new TpegTraffic((rows, service) => radioTextHistory.setTpegTraffic(rows, service));
-const tpegDiagnostics = initTpegDiagnostics({ root: $('tpeg-diagnostics'), output: $('tpeg-diagnostics-output'),
-    button: $('tpeg-diagnostics-copy'), feedback: $('tpeg-diagnostics-feedback') }, {
-    getContext: () => {
-        const channel = nearestDabChannel(state.hz), entries = [...tpegTraffic.entries.values()];
-        return { hz: state.hz, channel: channel.hz === state.hz ? channel.name : '', source: $('source').value,
-            playing: state.playing, active: entries.filter(entry => !entry.cancelled).length, retired: entries.filter(entry => entry.cancelled).length };
-    }
-});
 const dlsHistory = new DlsHistory(radioTextHistory, (name, id) => {
     $('rds-ps').textContent = name || '—'; $('rds-pi').textContent = id;
 }, () => setRdsStatus(''));
@@ -158,7 +148,6 @@ async function searchDabChannels() {
 }
 
 function status(label, kind = '') {
-    tpegDiagnostics.refresh();
     if (kind !== 'connected') audioPlayer.analysis.reset();
     $('status-label').textContent = label;
     $('status-pill').className = `status-pill ${kind}`;
@@ -292,7 +281,6 @@ function changeMode(mode, bandwidth = null) {
     $('tmc-status').hidden = !digital;
     $('tmc-status').textContent = digital ? tpegStatus(null) : '';
     tpegTraffic.reset();
-    tpegDiagnostics.setMode(digital);
     clearRds();
     setRdsStatus(mode === 'WBFM' ? (state.playing ? t('Suche RDS-Signal bei 57 kHz …') : t('Starte WFM-Empfang für eine RDS-Analyse.')) : digital ? t('Warte auf DLS-Meldungen …') : t('RDS / DLS steht bei WFM und DAB zur Verfügung.'));
     persistPreferences();
@@ -400,7 +388,6 @@ function updateDab(data) {
             $('tmc-status').textContent = tpegStatus(data.tpeg);
             $('tmc-status').hidden = !$('tmc-status').textContent;
         }
-        tpegDiagnostics.receive(data);
     }
     if (changed && state.mode === 'DAB') renderStations();
 }
@@ -1065,7 +1052,6 @@ function loop(time) {
 }
 
 translateDocument();
-initVersionCheck({ version: $('app-version'), button: $('version-check'), update: $('version-update') });
 const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
 $('band-country').append(...Object.keys(countries).sort((a, b) => countryNames.of(a).localeCompare(countryNames.of(b), locale)).map((code) => new Option(countryNames.of(code), code)));
 const layout = initLayout({ onStorageError: () => showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true) });

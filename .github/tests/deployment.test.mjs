@@ -34,8 +34,6 @@ test('Ausgelieferter DAB-Worker erkennt TPEG und dekodiert geschuetzte TEC-Paket
     assert.equal(result.messages[0].id, 42);
     assert.equal(result.messages[0].event.effect, 6);
     assert.equal(result.messages[0].location.code, 100);
-    assert.equal(result.diagnostic.build, 'tpeg-diagnostics-1');
-    assert.equal(result.diagnostic.channels[0].streams[0].decoder.decoded, 1);
 });
 
 test('Ausgelieferter DAB-Worker leitet DLS und DL+-Tags aus PAD an die gemeinsame Anzeige weiter', () => {
