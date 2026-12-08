@@ -42,9 +42,9 @@ Im IIS ist der physische Website-Pfad `C:\inetpub\opensdr.io`. Webseite: `https:
 
 Für andere Webserver das vollständige Repository einschließlich Quellen und Lizenztexten bereitstellen und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Sie hat keine Serverkomponente und keine Datenbank. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
 
-## Feste Version 2.2.3 installieren
+## Feste Version 2.2.4 installieren
 
-Das [Release 2.2.3](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.3) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
+Das [Release 2.2.4](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.4) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
 
 1. Unter **Assets → Source code (zip)** herunterladen und vollständig entpacken.
 2. Im entpackten Hauptverzeichnis `index.html` in Chrome/Edge öffnen und den Startbutton verwenden oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 OpenSDR/scripts/serve.py --root .`, danach `http://127.0.0.1:4173/` öffnen. Die Anwendung lässt sich auch direkt über `OpenSDR/index.html` öffnen.
@@ -52,15 +52,17 @@ Das [Release 2.2.3](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.3)
 Alternativ einen getrennten Checkout der festen Version anlegen:
 
 ```sh
-git clone --branch v2.2.3 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.2.3
+git clone --branch v2.2.4 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.2.4
 ```
 
 Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Neue Releases werden nur auf ausdrückliche Anweisung erstellt; `main` kann bereits Korrekturen bei gleicher Versionsnummer enthalten. Vor einer Umstellung unter **Einstellungen → Sichern…** sichern. Bei einem Wechsel der Browseradresse die Sicherung unter **Laden…** importieren.
 
 ## Bedienung
 
+- **RDS-Sendername:** Der vollständig empfangene und bestätigte Sendername steht mittig in der Fensterkopfzeile, auch bei eingeklapptem Fenster. Beim Senderwechsel wird er bis zur erneuten Bestätigung geleert.
+
 - **Werbung Stumm:** Den Schalter in der Kopfzeile aktivieren. Neue vollständige RDS-Meldungen mit dem Wort „Werbung“ schalten bis zur nächsten vollen oder halben Stunde stumm; der Empfang läuft weiter. Die Funktion wertet Radiotext aus und erkennt keine Werbung im Audiosignal.
-- **RDS- und TMC-Zähler:** Rechts im Fenstertitel steht die aktuelle Meldungsanzahl. RDS zählt ohne gespeicherte Titel/Interpreten; TMC zeigt bei gewählter Region **Region / Gesamt**, sonst nur die Gesamtanzahl. Ohne Meldungen bleibt die Anzeige verborgen.
+- **RDS- und TMC-Zähler:** Rechts im Fenstertitel steht die aktuelle Meldungsanzahl. RDS zählt ohne gespeicherte Titel/Interpreten; TMC zeigt bei gewählter Region **Angezeigte Meldungen / Gesamtanzahl**, sonst nur die Gesamtanzahl. Ausländische Meldungen und Meldungen ohne Ortszuordnung zählen zur ersten Zahl mit. Ohne Meldungen bleibt die Anzeige verborgen.
 - **Diagrammeinstellungen:** Rechtsklick öffnet das Menü **Spektrum** oder **Wasserfall**. Im HF-Bereich enthalten beide Menüs einen gemeinsamen Zoom: Änderungen im Spektrum, Wasserfall oder per Mausrad/Tastatur gelten automatisch für beide Ansichten. Das HF-Spektrum bietet zusätzlich Glättung und Spitzenwerte, der HF-Wasserfall seine Geschwindigkeit. Im Audiofenster gibt es keine Zoomauswahl im Menü: Das Audiospektrum bietet Glättung und Spitzenwerte, der Audiowasserfall nur Geschwindigkeit. Die gemeinsamen Audioachsen bleiben direkt verstellbar; die Pegelskala gilt zugleich für Kurvenhöhe und Wasserfallfarben. **Umschalt+F10** oder die Menütaste öffnet das Menü im fokussierten Diagramm; **X**, **Escape** oder ein Klick außerhalb schließt es. Die oberen Zoomanzeigen und die zusätzliche Live-Signal-Anzeige entfallen. Die Werte werden im Browser und in JSON-Sicherungen gespeichert.
 
 - Das Standardlayout verwendet **fünf gleich breite Grundspalten**: Abstimmung, Favoriten, Betriebsart, DAB, RDS, Bandwahl und Empfänger links in Spalte 1; Spektrum und Wasserfall über Spalten 2–4; Audio mit Pegel, Spektrum und Wasserfall über der Senderliste in Spalte 5.

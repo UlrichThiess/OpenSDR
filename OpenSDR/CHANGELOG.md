@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.4 — 8. Dezember 2026
+
+- **RDS-Sendername:** Der vollständig empfangene und bestätigte Sendername erscheint mittig in der Fensterkopfzeile, auch bei eingeklapptem Fenster. Unvollständige Namen werden dort nicht angezeigt. Beim Senderwechsel wird die Anzeige bis zur erneuten Bestätigung geleert.
+- **TMC-Zähler korrigiert:** Bei gewählter Region steht links die Anzahl aller angezeigten Meldungen, einschließlich der immer sichtbaren ausländischen Meldungen und Meldungen ohne Ortszuordnung. Rechts steht die Gesamtzahl aller aktuellen TMC-Meldungen. Ohne Regionsfilter erscheint nur die Gesamtzahl; ohne Meldungen bleibt der Zähler verborgen.
+
+Der Stand ist als Release **v2.2.4** freigegeben.
+
 ## 2.2.3 — 8. Dezember 2026
 
 - **Werbung Stumm:** Der neue gespeicherte Schalter schaltet bei einer neuen vollständigen RDS-Meldung mit dem Wort „Werbung“ automatisch bis zur nächsten lokalen vollen oder halben Stunde stumm. Wiederholungen verlängern die Frist nicht. Ausschalten oder Senderwechsel beendet die automatische Stummschaltung; manuell stummgeschalteter Ton bleibt stumm. Der Empfang läuft weiter.
