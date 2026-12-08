@@ -2,6 +2,7 @@
 
 ## Noch nicht als Release veröffentlicht
 
+- **TPEG-Ursachentexte ergänzt:** Code 29 erscheint als „Zeitverlust“, Code 15 als „Rettungs- und Bergungsarbeiten“. Beide Texte sind auch auf Englisch, Französisch und Italienisch hinterlegt.
 - **Diagnose entfernt:** Die vorübergehende TPEG-Diagnose einschließlich Rohdatensammlung entfällt nach Behebung der leeren Meldungsliste.
 - **Startanzeige:** Ein Wartekringel verdeckt den Zwischenstand, bis Einstellungen, Fensterlayout, Senderliste und erste Diagramme vorbereitet sind. Die Skripte laden mit `defer`, ohne den HTML-Aufbau anzuhalten. Bei Ladefehlern erscheint ein Hinweis mit „Erneut laden“.
 - **Versionsprüfung wiederhergestellt:** Die bisherige automatische und manuelle GitHub-Prüfung ist wieder aktiv. Bei einer neuen Version erscheint nur der Download-Link. Die Abfrage läuft unabhängig von der Startanzeige im Hintergrund.

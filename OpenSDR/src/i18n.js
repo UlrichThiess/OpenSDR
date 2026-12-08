@@ -37,6 +37,8 @@ export const english = {
     'Personen auf der Fahrbahn': 'People on the road',
     'Pannenfahrzeug': 'Broken-down vehicle',
     'Falschfahrer': 'Wrong-way driver',
+    'Rettungs- und Bergungsarbeiten': 'Rescue and recovery work',
+    'Zeitverlust': 'Delay',
     "SENDERNAME": "STATION NAME",
     "Warte auf DLS-Meldungen …": "Waiting for DLS messages …",
     "RDS / DLS steht bei WFM und DAB zur Verfügung.": "RDS / DLS is available in WFM and DAB modes.",

@@ -26,6 +26,8 @@ const rows = [
     ['Personen auf der Fahrbahn', 'Personnes sur la chaussée', 'Persone sulla carreggiata'],
     ['Pannenfahrzeug', 'Véhicule en panne', 'Veicolo in panne'],
     ['Falschfahrer', 'Véhicule à contresens', 'Veicolo contromano'],
+    ['Rettungs- und Bergungsarbeiten', 'Opérations de secours et de dégagement', 'Operazioni di soccorso e recupero'],
+    ['Zeitverlust', 'Retard', 'Ritardo'],
     ["SENDERNAME", "NOM DE LA STATION", "NOME DELLA STAZIONE"],
     ["Warte auf DLS-Meldungen …", "En attente des messages DLS …", "In attesa dei messaggi DLS …"],
     ["RDS / DLS steht bei WFM und DAB zur Verfügung.", "RDS / DLS est disponible en modes WFM et DAB.", "RDS / DLS è disponibile nelle modalità WFM e DAB."],

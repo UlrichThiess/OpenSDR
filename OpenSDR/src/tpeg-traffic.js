@@ -4,7 +4,8 @@ import { tmcLocationTable, tmcCountry } from './tmc-tables.js';
 
 const effects = ['', 'Verkehrsstörung', 'Freier Verkehr', 'Dichter Verkehr', 'Zähfließender Verkehr', 'Stockender Verkehr', 'Stehender Verkehr', 'Straße gesperrt'];
 const causes = { 1: 'Stau', 2: 'Unfall', 3: 'Baustelle', 5: 'Straße gesperrt', 6: 'Witterungsbedingte Störung',
-    9: 'Gefahrenstelle', 10: 'Hindernis auf der Fahrbahn', 11: 'Tiere auf der Fahrbahn', 12: 'Personen auf der Fahrbahn', 13: 'Pannenfahrzeug', 14: 'Falschfahrer' };
+    9: 'Gefahrenstelle', 10: 'Hindernis auf der Fahrbahn', 11: 'Tiere auf der Fahrbahn', 12: 'Personen auf der Fahrbahn', 13: 'Pannenfahrzeug', 14: 'Falschfahrer',
+    15: 'Rettungs- und Bergungsarbeiten', 29: 'Zeitverlust' }; // tec002; Belege in TPEG.md.
 
 export function formatTpeg(message, data = globalThis.OpenSDRTmcData, selectedLanguage = language) {
     const t = (key, ...args) => translate(key, args, selectedLanguage), loc = message.location;
