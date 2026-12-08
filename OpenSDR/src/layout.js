@@ -4,14 +4,45 @@ import { readLocal, writeLocal } from './preferences.js';
 export const layoutKey = 'websdr-layout-v3';
 const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
-const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'rds', 'tmc', 'bands', 'receiver'], main: ['spectrum', 'waterfall'], side: ['audio', 'stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true, stations: true, rds: true, tmc: true, dab: true } };
-const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Spektrum')], waterfall: ['.waterfall-card', t('Wasserfall')], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Senderliste')] };
+const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'rds', 'tmc', 'bands', 'receiver'], main: ['spectrum'], side: ['audio', 'stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true, stations: true, rds: true, tmc: true, dab: true } };
+const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Spektrum / Wasserfall')], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Senderliste')] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets']);
-export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 300, waterfall: 270, rds: 120, tmc: 180, dab: 300, audio: 420, stations: 180 })[id] ?? 100;
+export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 340, rds: 120, tmc: 180, dab: 300, audio: 420, stations: 180 })[id] ?? 100;
+
+// Das gemeinsame Fenster uebernimmt den Platz des Spektrums, ersatzweise des Wasserfalls.
+// Die Migration entfernt den alten Schluessel und ist damit wiederholbar ohne Hoehenzuwachs.
+export function migrateRfLayout(value) {
+    const zones = Object.keys(zoneNames);
+    const has = (object, key) => Object.hasOwn(object ?? {}, key);
+    const legacy = zones.some(zone => Array.isArray(value[zone]) && value[zone].includes('waterfall'))
+        || has(value.heights, 'waterfall') || has(value.collapsed, 'waterfall');
+    if (!legacy) return value;
+    const result = { ...value };
+    const hasSpectrum = zones.some(zone => Array.isArray(value[zone]) && value[zone].includes('spectrum'));
+    for (const zone of zones) if (Array.isArray(value[zone])) {
+        result[zone] = value[zone].flatMap(id => id === 'waterfall' ? (hasSpectrum ? [] : ['spectrum']) : [id]);
+    }
+    if (value.heights) {
+        result.heights = { ...value.heights };
+        const { spectrum, waterfall } = value.heights;
+        if (Number.isFinite(spectrum) || Number.isFinite(waterfall)) {
+            result.heights.spectrum = (Number.isFinite(spectrum) ? Math.max(300, spectrum) : 350)
+                + (Number.isFinite(waterfall) ? Math.max(270, waterfall) : 280);
+        } else if (has(value.heights, 'waterfall')) result.heights.spectrum = null;
+        delete result.heights.waterfall;
+    }
+    if (value.collapsed) {
+        result.collapsed = { ...value.collapsed };
+        if (has(value.collapsed, 'waterfall')) result.collapsed.spectrum = value.collapsed.waterfall === true
+            && (!has(value.collapsed, 'spectrum') || value.collapsed.spectrum === true);
+        delete result.collapsed.waterfall;
+    }
+    return result;
+}
 
 // Alte/defekte Speicherwerte duerfen Fenster weder verlieren noch duplizieren.
 export function normalizeLayout(value) {
-    const config = value && typeof value === 'object' ? value : initial;
+    const config = migrateRfLayout(value && typeof value === 'object' ? value : initial);
     const used = new Set();
     const sideWidth = (value) => Number.isFinite(value) ? Math.max(160, Math.min(620, value)) : null;
     const result = { width: sideWidth(config.width), leftWidth: sideWidth(config.leftWidth), heights: {}, collapsed: {} };

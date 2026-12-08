@@ -1,6 +1,6 @@
 import { t } from './i18n.js';
 import { normalizePreferences, preferencesKey, migratePlotControls, migrateDisplayControls } from './preferences.js';
-import { normalizeLayout, layoutKey } from './layout.js';
+import { normalizeLayout, migrateRfLayout, layoutKey } from './layout.js';
 import { normalizeFavorites } from './favorites.js';
 import { countries } from './band-plans.js';
 import { normalizeRdsHistory, rdsHistoryKey, rdsFields } from './rds-history.js';
@@ -34,11 +34,13 @@ export function parseBackup(text, current, now = new Date()) {
                 && rdsFields.every(field => !has(station.records ?? {}, field) || Array.isArray(station.records[field])))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
         if (value.rdsHistory.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));
     }
-    const preferences = value.preferences ?? {}, layout = value.layout ?? {};
+    const preferences = value.preferences ?? {};
+    let layout = value.layout ?? {};
     if (!['controls', 'scope', 'details', 'dabChannels', 'trafficFilter'].every(key => validObject(preferences, key))
         || !['heights', 'collapsed'].every(key => validObject(layout, key))
         || !zones.every(zone => !has(layout, zone) || (Array.isArray(layout[zone]) && layout[zone].every(id => typeof id === 'string')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (has(preferences, 'version') && preferences.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));
+    layout = migrateRfLayout(layout);
     const base = createBackup(current, now);
     const mergedPreferences = { ...base.preferences, ...preferences };
     for (const key of ['controls', 'scope', 'details', 'dabChannels', 'trafficFilter']) mergedPreferences[key] = { ...base.preferences[key], ...preferences[key] };

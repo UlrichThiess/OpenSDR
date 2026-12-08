@@ -313,7 +313,7 @@ main { padding: 6px 0; min-width: 0; }
 .dock-bottom > .dock-panel[data-panel=stations] { flex: 1 0 280px; min-height: 280px; }
 .dock-bottom .stations-card { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .dock-bottom .station-list { flex: 1 1 80px; max-height: none; min-height: 80px; }
-.dock-panel[data-panel=spectrum], .dock-panel[data-panel=waterfall] { display: flex; flex-direction: column; flex: 0 0 auto; height: 280px; min-height: 240px; resize: vertical; }
+.dock-panel[data-panel=spectrum] { display: flex; flex-direction: column; flex: 0 0 auto; height: 280px; min-height: 240px; resize: vertical; }
 .scope-card { display: flex; flex-direction: column; flex: 1; min-height: 0; background: #121e2c; }
 .scope-card .chart-wrap { display: grid; grid-template-rows: minmax(70px, 1fr) auto; flex: 1; min-height: 95px; }
 .scope-card .plot-controls { flex: none; padding: 7px 12px; }
@@ -347,7 +347,7 @@ main { padding: 6px 0; min-width: 0; }
     .dock-layout.has-bottom { height: auto; min-height: 0; }
     .dock-bottom > .dock-panel[data-panel=stations] { flex: none; min-height: 0; }
     .dock-bottom .station-list { flex: none; max-height: 55vh; }
-    .dock-panel[data-panel=spectrum], .dock-panel[data-panel=waterfall] { flex: none; height: 300px; }
+    .dock-panel[data-panel=spectrum] { flex: none; height: 300px; }
 }
 
 /* Fuenf Grundspalten: links 1, Mitte 2-4, rechts 5. */
@@ -369,8 +369,8 @@ main { padding: 6px 0; min-width: 0; }
 .dock-layout > .dock-top.is-empty, .dock-layout > .dock-bottom.is-empty { display: none; }
 .dock-left > .dock-panel[data-panel=settings] { flex: 1 0 auto; }
 .dock-side > .dock-panel { flex: 0 0 auto; }
-.dock-panel[data-panel=spectrum], .dock-panel[data-panel=waterfall] { height: 240px; min-height: 190px; }
-.dock-main > .dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=waterfall] { flex: 1 1 auto; height: 205px; }
+.dock-panel[data-panel=spectrum] { height: 240px; min-height: 190px; }
+.dock-main > .dock-panel[data-panel=spectrum] { flex: 1 1 auto; height: 205px; }
 .dock-side > .dock-panel[data-panel=stations], .dock-left > .dock-panel[data-panel=stations] { flex: 1 1 350px; min-height: 350px; }
 .dock-left .stations-card { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .dock-left .station-list { flex: 1 1 0; min-height: 80px; max-height: none; }
@@ -424,7 +424,7 @@ main { padding: 6px 0; min-width: 0; }
     .dock-layout, .dock-layout.has-bottom, .dock-layout.has-top, .dock-layout.has-top.has-bottom, .dock-layout.dragging { display: flex; flex-direction: column; height: auto; min-height: 0; gap: 8px; }
     .dock-zone { overflow: visible; }
     .dock-layout > .dock-splitter { display: none; }
-    .dock-panel[data-panel=spectrum], .dock-panel[data-panel=waterfall], .dock-main > .dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=waterfall] { flex: none; height: 280px; }
+    .dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { flex: none; height: 280px; }
     .dock-left > .dock-panel[data-panel=settings], .dock-side > .dock-panel[data-panel=stations], .dock-left > .dock-panel[data-panel=stations] { flex: none; }
     .dock-side .station-list, .dock-left .station-list { flex: none; max-height: 55vh; }
     .dock-top > .dock-panel[data-panel=stations] { flex: none; min-height: 0; }
@@ -464,8 +464,7 @@ main { padding: 6px 0; min-width: 0; }
 .dock-panel[data-panel=rds] { height: 280px; min-height: 120px; }
 .dock-panel[data-panel=tmc] { height: 280px; min-height: 180px; }
 .dock-panel[data-panel=stations] { height: 360px; min-height: 180px !important; }
-.dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 350px; min-height: 300px; }
-.dock-panel[data-panel=waterfall] { min-height: 270px; }
+.dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 620px; min-height: 340px; }
 .panel-content > .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }
 .panel-content > .presets-card { padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .panel-content > .presets-card h2 { display: none; }
@@ -697,3 +696,22 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .station-filter-details[hidden], .stations-foot[hidden] { display: none; }
 
 #dab-ensemble:empty, .dab-services:empty { display: none; }
+
+/* Gemeinsame HF-Ansicht: identische Breite und eine Frequenzskala am Trenner. */
+.dock-panel[data-panel="spectrum"] > .panel-content { overflow: hidden; }
+.rf-plots { --rf-gutter: 44px; display: grid; grid-template-rows: minmax(0, 3fr) 34px minmax(0, 7fr); flex: 1 1 0; min-height: 0; min-width: 0; margin-right: 12px; }
+.rf-card .frequency-chart { margin: 0; border: 0; border-radius: 0; min-height: 0; min-width: 0; grid-template-columns: minmax(0, 1fr) var(--rf-gutter); }
+.rf-card .spectrum-chart { grid-template-rows: 22px minmax(0, 1fr); }
+.rf-card .waterfall-chart { grid-template-rows: minmax(0, 1fr); }
+.rf-card .waterfall-chart canvas, .rf-card .waterfall-legend { grid-row: 1; }
+.rf-card #spectrum, .rf-card #waterfall { height: 100%; min-height: 0; min-width: 0; }
+.rf-splitter { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--rf-gutter); min-width: 0; cursor: ns-resize; touch-action: none; user-select: none; background: #101b28; border-bottom: 4px solid #294454; }
+.rf-splitter::after { content: ""; position: absolute; bottom: -3px; left: calc((100% - var(--rf-gutter)) / 2 - 20px); width: 40px; height: 2px; border-radius: 2px; background: #7d9eae; pointer-events: none; }
+.rf-splitter:hover, .rf-splitter.adjusting { border-bottom-color: #4b938f; }
+.rf-splitter:focus-visible { outline: 2px solid #64ebd2; outline-offset: -2px; }
+.rf-splitter[aria-disabled="true"] { cursor: default; }
+.rf-splitter .chart-tick-row { grid-column: 1; min-width: 0; position: relative; display: block; padding: 0; overflow: hidden; font: 10px ui-monospace, monospace; }
+.rf-splitter .contrast-readout { grid-column: 2; grid-row: 1; align-self: center; padding: 0; pointer-events: none; }
+@container (max-width: 320px) {
+    .rf-plots { --rf-gutter: 39px; margin-right: 5px; }
+}

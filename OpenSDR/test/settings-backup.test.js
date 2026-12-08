@@ -26,7 +26,7 @@ test('Sicherung enthaelt Empfang, Filter, Layout, Breiten, Hoehen und geordnete 
     assert.equal(loaded.preferences.muted, true);
     assert.equal(loaded.preferences.adMuteEnabled, true);
     assert.equal(loaded.layout.leftWidth, 225);
-    assert.equal(loaded.layout.heights.waterfall, 420);
+    assert.equal(loaded.layout.heights.spectrum, 770);
     assert.deepEqual(loaded.layout.left, ['audio', 'stations']);
     assert.equal(loaded.favorites[1].name, '40 m');
     assert.equal(loaded.preferences.playing, undefined);

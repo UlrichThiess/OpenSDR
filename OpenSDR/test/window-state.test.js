@@ -6,8 +6,8 @@ import { createBackup, parseBackup, storeBackup } from '../src/settings-backup.j
 import { normalizePreferences, preferencesKey } from '../src/preferences.js';
 
 const now = new Date('2026-12-07T12:00:00Z');
-const ids = ['settings', 'presets', 'mode', 'receiver', 'bands', 'spectrum', 'waterfall', 'rds', 'tmc', 'dab', 'audio', 'stations'];
-const variable = ['bands', 'spectrum', 'waterfall', 'rds', 'tmc', 'dab', 'audio', 'stations'];
+const ids = ['settings', 'presets', 'mode', 'receiver', 'bands', 'spectrum', 'rds', 'tmc', 'dab', 'audio', 'stations'];
+const variable = ['bands', 'spectrum', 'rds', 'tmc', 'dab', 'audio', 'stations'];
 const flags = value => Object.fromEntries(ids.map(id => [id, value]));
 const memory = () => {
     const values = new Map();
@@ -28,7 +28,7 @@ test('Neues TMC-Fenster startet eingeklappt unter RDS, auch in verschobenen alte
     assert.equal(moved.heights.tmc, 450);
 });
 
-test('Alle zwoelf Fenster stellen gespeichertes Offen UND Geschlossen gegen den jeweils anderen Zustand wieder her', () => {
+test('Alle elf Fenster stellen gespeichertes Offen UND Geschlossen gegen den jeweils anderen Zustand wieder her', () => {
     for (const closed of [false, true]) {
         const saved = createBackup({ layout: { collapsed: flags(closed) } }, now);
         const current = createBackup({ layout: { collapsed: flags(!closed) } }, now);

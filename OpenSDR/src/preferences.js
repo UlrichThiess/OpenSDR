@@ -14,7 +14,7 @@ export const controlDefaults = {
     'dab-service': '', source: 'usb', agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
     averaging: '0.3', 'waterfall-speed': 'normal', 'audio-meter-mode': 'bar', zoom: 0, contrast: 100,
-    'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50,
+    'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50, 'rf-split': 30,
     'audio-frequency-min': 50, 'audio-frequency-max': 20000,
     'audio-averaging': '0.3', 'audio-peak-hold': 'off', 'audio-waterfall-speed': 'normal',
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
@@ -60,6 +60,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls['audio-level-offset'] = range(input['audio-level-offset'], -120, 120, 0);
     controls['audio-contrast'] = range(input['audio-contrast'], 50, 200, 100);
     controls['audio-split'] = range(input['audio-split'], 10, 90, 50);
+    controls['rf-split'] = range(input['rf-split'], 10, 90, 30);
     controls['audio-frequency-min'] = range(input['audio-frequency-min'], 20, 19950, 50);
     controls['audio-frequency-max'] = range(input['audio-frequency-max'], 70, 20000, 20000);
     controls['audio-averaging'] = choice(input['audio-averaging'], ['0.3', '1.2', '2.5'], '0.3');

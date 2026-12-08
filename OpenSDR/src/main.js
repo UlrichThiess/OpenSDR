@@ -8,6 +8,7 @@ import { initMessage } from './message.js';
 import { ReceiverAudio } from './receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
+import { initRfSplit } from './rf-layout.js';
 import { initPlotMenu } from './plot-menu.js';
 import { createRfZoom } from './plot-zoom.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
@@ -104,7 +105,7 @@ const waterfallClock = new WaterfallClock();
 const waterfallTimeline = new WaterfallTimeline();
 let historyRemainder = 0;
 const axisTicks = new Map();
-const axisSignatures = new Map();
+let axisSignature = '';
 let renderDigits = () => {};
 let favoriteDraft = null;
 let visibleBands = [];
@@ -186,27 +187,23 @@ function clearWaterfall() {
 }
 
 function setAxes() {
-    for (const id of ['spectrum', 'waterfall']) {
-        const canvas = $(id);
-        const width = canvas.clientWidth;
-        const signature = `${state.hz}/${plotSpan(id)}/${width}`;
-        if (width <= 0 || axisSignatures.get(id) === signature) continue;
-        axisSignatures.set(id, signature);
-        const ticks = frequencyTicks(state.hz, plotSpan(id), width, locale);
-        axisTicks.set(id, ticks);
-        const row = canvas.parentElement.querySelector('.chart-tick-row');
-        row.replaceChildren(...ticks.map((tick) => {
-            const marker = document.createElement('span');
-            marker.className = `frequency-tick${tick.major ? ' major' : ''}${tick.center ? ' center' : ''}`;
-            marker.style.left = `${tick.position * 100}%`;
-            if (tick.label) {
-                const label = document.createElement('span'); label.className = 'frequency-tick-label'; label.textContent = tick.label;
-                label.style.transform = `translateX(calc(-50% + ${tick.labelOffset}px))`;
-                marker.append(label);
-            } else marker.setAttribute('aria-hidden', 'true');
-            return marker;
-        }));
-    }
+    const width = $('spectrum').clientWidth;
+    const signature = `${state.hz}/${plotSpan('spectrum')}/${width}`;
+    if (width <= 0 || axisSignature === signature) return;
+    axisSignature = signature;
+    const ticks = frequencyTicks(state.hz, plotSpan('spectrum'), width, locale);
+    for (const id of ['spectrum', 'waterfall']) axisTicks.set(id, ticks);
+    $('rf-frequency').replaceChildren(...ticks.map((tick) => {
+        const marker = document.createElement('span');
+        marker.className = `frequency-tick${tick.major ? ' major' : ''}${tick.center ? ' center' : ''}`;
+        marker.style.left = `${tick.position * 100}%`;
+        if (tick.label) {
+            const label = document.createElement('span'); label.className = 'frequency-tick-label'; label.textContent = tick.label;
+            label.style.transform = `translateX(calc(-50% + ${tick.labelOffset}px))`;
+            marker.append(label);
+        } else marker.setAttribute('aria-hidden', 'true');
+        return marker;
+    }));
 }
 
 async function tune(hz, station = null, { scan = false } = {}) {
@@ -1098,6 +1095,7 @@ dabView = initDabView({
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
 const settingsRestored = restorePreferences();
+initRfSplit(persistPreferences);
 dabView.setChannels(foundDabChannels[$('source').value]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);

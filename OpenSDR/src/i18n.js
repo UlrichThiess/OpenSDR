@@ -11,6 +11,9 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    'Spektrum / Wasserfall': 'Spectrum / Waterfall',
+    'Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 30:70': 'Drag to resize · ↑/↓: adjust · Double-click: 30:70',
+
     'Warte auf TPEG-Datendienst …': 'Waiting for a TPEG data service …',
     'Warte auf TPEG-Dienstinformationen …': 'Waiting for TPEG service information …',
     'Auf diesem DAB-Kanal wurde kein TPEG-Datendienst gefunden.': 'No TPEG data service found on this DAB channel.',

@@ -59,7 +59,7 @@ function fixture(storage, run) {
     const root = new Element('document'), main = new Element('main'), workspace = new Element(); workspace.className = 'workspace'; main.append(workspace); root.append(main);
     const make = (cls, parent = workspace) => { const el = new Element(); el.className = cls; parent.append(el); return el; };
     const tuning = make('tuning-card'); make('frequency-block', tuning); make('mode-block', tuning);
-    for (const cls of ['controls-card', 'presets-card', 'bands-card', 'spectrum-card', 'waterfall-card', 'rds-card', 'tmc-card', 'dab-card', 'audio-card', 'stations-card']) make(cls);
+    for (const cls of ['controls-card', 'presets-card', 'bands-card', 'spectrum-card', 'rds-card', 'tmc-card', 'dab-card', 'audio-card', 'stations-card']) make(cls);
     const preset = make(''); preset.id = 'save-preset';
     make('topbar', root); const message = make('', root); message.id = 'message'; root.append(new Element('footer'));
     root.createElement = tag => new Element(tag); root.getElementById = id => root.querySelector('#' + id);

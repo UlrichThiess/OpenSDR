@@ -1,5 +1,7 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ['Spektrum / Wasserfall', 'Spectre / Cascade', 'Spettro / Cascata'],
+    ['Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 30:70', 'Faire glisser · ↑/↓ : ajuster · Double-clic : 30:70', 'Trascina per ridimensionare · ↑/↓: regola · Doppio clic: 30:70'],
     ['Warte auf TPEG-Datendienst …', 'Recherche d’un service de données TPEG …', 'Ricerca di un servizio dati TPEG …'],
     ['Warte auf TPEG-Dienstinformationen …', 'En attente des informations du service TPEG …', 'In attesa delle informazioni del servizio TPEG …'],
     ['Auf diesem DAB-Kanal wurde kein TPEG-Datendienst gefunden.', 'Aucun service de données TPEG trouvé sur ce canal DAB.', 'Nessun servizio dati TPEG trovato su questo canale DAB.'],
