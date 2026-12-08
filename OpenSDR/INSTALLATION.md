@@ -42,9 +42,9 @@ Im IIS ist der physische Website-Pfad `C:\inetpub\opensdr.io`. Webseite: `https:
 
 Für andere Webserver das vollständige Repository einschließlich Quellen und Lizenztexten bereitstellen und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Sie hat keine Serverkomponente und keine Datenbank. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
 
-## Feste Version 2.1.2 installieren
+## Feste Version 2.2.2 installieren
 
-Das [Release 2.1.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.1.2) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
+Das [Release 2.2.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.2) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
 
 1. Unter **Assets → Source code (zip)** herunterladen und vollständig entpacken.
 2. Im entpackten Hauptverzeichnis `index.html` in Chrome/Edge öffnen und den Startbutton verwenden oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 OpenSDR/scripts/serve.py --root .`, danach `http://127.0.0.1:4173/` öffnen. Die Anwendung lässt sich auch direkt über `OpenSDR/index.html` öffnen.

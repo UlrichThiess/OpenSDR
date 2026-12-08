@@ -1,9 +1,11 @@
 # Änderungen
 
-## Noch nicht als Release veröffentlicht
+## 2.2.2 — 8. Dezember 2026
 
-- TMC zeigt zuerst bekannte Inlandsmeldungen, danach bekannte Auslandsmeldungen mit vorangestelltem Ländernamen (z. B. „Schweiz“ oder „Frankreich“). Beide Gruppen sind nach A-, B-, K- und L-Straßen und ihrer Nummer sortiert. Unbekannte Ortscodes folgen ganz am Ende. Die neueste sichtbare Meldung bleibt unabhängig von der Position grün.
-- Schweizer ASTRA-Ortstabelle 7.5 mit 21.124 Einträgen und 26 Kantonen lokal eingebunden. Länderkennung 4 / Tabelle 9 funktioniert auch ohne ECC und bei INTER-ROAD-Meldungen deutscher Sender. Beispielsweise werden 10425 als **A2 · Liestal** und 10083 als **A3 · Verzweigung Wiese** aufgelöst. Die Ausdehnung folgt den vorhandenen Nachbarcodes. Quellen- und Nutzungshinweise sind beigefügt; Version 7.6 wird wegen abweichender Nutzungsbedingungen nicht mitgeliefert.
+- **TMC-Sortierung angepasst:** Zuerst bekannte Inlandsmeldungen, danach bekannte Auslandsmeldungen mit vorangestelltem Ländernamen (z. B. „Schweiz“ oder „Frankreich“). Beide Gruppen sind nach A-, B-, K- und L-Straßen und ihrer Nummer sortiert. Unbekannte Ortscodes folgen ganz am Ende. Die neueste sichtbare Meldung bleibt unabhängig von der Position grün.
+- **Schweizer Ortstabelle hinzugefügt:** ASTRA-Tabelle 7.5 mit 21.124 Einträgen und 26 Kantonen lokal eingebunden. Länderkennung 4 / Tabelle 9 funktioniert auch ohne ECC und bei INTER-ROAD-Meldungen deutscher Sender. Beispielsweise werden 10425 als **A2 · Liestal** und 10083 als **A3 · Verzweigung Wiese** aufgelöst. Die Ausdehnung folgt den vorhandenen Nachbarcodes. Quellen- und Nutzungshinweise sind beigefügt; Version 7.6 wird wegen abweichender Nutzungsbedingungen nicht mitgeliefert.
+
+Der Stand ist als Release **v2.2.2** freigegeben.
 
 ## 2.2.1 — 7. Dezember 2026
 
