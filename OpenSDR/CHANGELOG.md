@@ -1,5 +1,10 @@
 # Änderungen
 
+## Noch nicht als Release veröffentlicht
+
+- TMC zeigt zuerst bekannte Inlandsmeldungen, danach bekannte Auslandsmeldungen mit vorangestelltem Ländernamen (z. B. „Schweiz“ oder „Frankreich“). Beide Gruppen sind nach A-, B-, K- und L-Straßen und ihrer Nummer sortiert. Unbekannte Ortscodes folgen ganz am Ende. Die neueste sichtbare Meldung bleibt unabhängig von der Position grün.
+- Schweizer ASTRA-Ortstabelle 7.5 mit 21.124 Einträgen und 26 Kantonen lokal eingebunden. Länderkennung 4 / Tabelle 9 funktioniert auch ohne ECC und bei INTER-ROAD-Meldungen deutscher Sender. Beispielsweise werden 10425 als **A2 · Liestal** und 10083 als **A3 · Verzweigung Wiese** aufgelöst. Die Ausdehnung folgt den vorhandenen Nachbarcodes. Quellen- und Nutzungshinweise sind beigefügt; Version 7.6 wird wegen abweichender Nutzungsbedingungen nicht mitgeliefert.
+
 ## 2.2.1 — 7. Dezember 2026
 
 - **Regionen** steht vor der TMC-Auswahl. Meldungen sind nach A-, B- und K-Straßen und jeweils numerisch sortiert, danach folgen weitere Straßen. Die neueste sichtbare Meldung wird grün hervorgehoben. Änderungen ersetzen den vorherigen Stand desselben Vorfalls.

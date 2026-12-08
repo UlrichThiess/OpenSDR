@@ -9,7 +9,8 @@ import { readLocal, preferencesKey } from '../src/preferences.js';
 
 const de = JSON.parse(readFileSync(new URL('../public/tmc-de.json', import.meta.url)));
 const fi = JSON.parse(readFileSync(new URL('../public/tmc-fi.json', import.meta.url)));
-const data = { events: de.events, supplementary: de.supplementary, tables: [de, fi] };
+const ch = JSON.parse(readFileSync(new URL('../public/tmc-ch.json', import.meta.url)));
+const data = { events: de.events, supplementary: de.supplementary, tables: [de, fi, ch] };
 const service = { ecc: 224, country: 13, table: 1, service: 3 };
 const message = { event: 101, location: 11571, negative: false, extent: 0, duration: 1, diversion: false, fields: [] };
 
@@ -26,10 +27,27 @@ test('Reale Ortscodes unterscheiden Laender und Regionen unabhaengig von Bandwah
     assert.deepEqual(interRoad.geography, finnish.geography);
     assert.equal(formatTmc(message, { ...service, ecc: 226 }, data).geography.country, 'RS');
     assert.equal(formatTmc(message, { ...service, ecc: 225, country: 4, table: 9 }, data).geography.country, 'CH');
-    assert.equal(formatTmc(message, { ...service, ecc: null, country: 4, table: 9 }, data).geography.country, '');
+    assert.equal(formatTmc(message, { ...service, ecc: null, country: 4, table: 9 }, data).geography.country, 'CH');
+    assert.equal(formatTmc(message, { ...service, ecc: null, country: 4, table: 9 }, { ...data, tables: [de, fi] }).geography.country, '');
     const restored = formatTmcHistory({ source: 'TMC', id: interRoad.id, time: 123, text: 'Old text' }, data);
     assert.deepEqual(restored.geography, finnish.geography);
     assert.equal(restored.time, 123);
+});
+
+test('Schweizer Kantone folgen der Originaltabelle und unterscheiden Liestal von Basel Stadt', () => {
+    assert.equal(Object.keys(ch.locations).length, 21124);
+    assert.equal(ch.version, '7.5');
+    const swissService = { ...service, country: 4, table: 9, ecc: 225 };
+    const liestal = formatTmc({ ...message, location: 10425 }, swissService, data);
+    const basel = formatTmc({ ...message, location: 10083 }, swissService, data);
+    assert.deepEqual(liestal.geography, { country: 'CH', regions: ['9:32'] });
+    assert.deepEqual(basel.geography, { country: 'CH', regions: ['9:34'] });
+    const filter = { country: 'CH', region: '9:32' };
+    assert.ok(matchesTrafficFilter(liestal, filter));
+    assert.ok(!matchesTrafficFilter(basel, filter));
+    assert.ok(matchesTrafficFilter(formatTmc(message, service, data), filter));
+    assert.equal(formatTmc({ ...message, location: 10425 }, { ...swissService, ecc: null }, data).text, liestal.text);
+    assert.match(formatTmc({ ...message, location: 10425 }, { ...swissService, ecc: 224 }, data).text, /^Ortscode 10425/);
 });
 
 test('Regionalfilter beruecksichtigt Ausdehnung ueber eine Regionsgrenze', () => {
@@ -70,7 +88,8 @@ const control = () => ({ value: '', disabled: false, children: [], listeners: {}
 test('Regionsauswahl folgt TMC-Land und spaeter ECC; INTER-ROAD wechselt das Empfangsland nicht', () => {
     assert.equal(trafficFilterOptions('DE', data).length, 16);
     assert.equal(trafficFilterOptions('FI', data).length, 20);
-    assert.deepEqual(trafficFilterOptions('CH', data), []);
+    assert.equal(trafficFilterOptions('CH', data).length, 26);
+    assert.deepEqual(trafficFilterOptions('CH', data).find(option => option.id === '9:32'), { id: '9:32', name: 'Basel Land' });
     const region = control(), changes = [];
     const filter = initTrafficFilter({ region }, { regions: { DE: '1:263', FI: '17:14' } }, (value, changed) => changes.push({ ...value, changed }), data);
     assert.ok(region.disabled); assert.equal(region.value, 'all');
@@ -86,7 +105,8 @@ test('Regionsauswahl folgt TMC-Land und spaeter ECC; INTER-ROAD wechselt das Emp
     assert.equal(changes.at(-1).changed, true);
     filter.setService(null); assert.ok(region.disabled);
     filter.setService(service); assert.equal(region.value, '1:263');
-    filter.setService({ ...service, ecc: 225, country: 4, table: 9 }); assert.ok(region.disabled);
+    filter.setService({ ...service, ecc: null, country: 4, table: 9 }); assert.ok(!region.disabled);
+    assert.equal(region.children.length, 27);
     assert.deepEqual(changes.at(-1), { country: 'CH', region: 'all', changed: false });
     assert.deepEqual(filter.value(), { regions: { DE: '1:263' } });
 });

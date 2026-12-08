@@ -1,7 +1,8 @@
 import { locale, tr } from './i18n.js';
 import { formatTmc } from './tmc-format.js';
 import { TmcUpdates } from './tmc-updates.js';
-import { removeCancelledTmc, compareTmcRoads } from './tmc-history.js';
+import { removeCancelledTmc, compareTmcRoads, foreignTmcCountry } from './tmc-history.js';
+import { tmcCountry } from './tmc-tables.js';
 import { matchesTrafficFilter } from './traffic-filter.js';
 import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
@@ -12,9 +13,10 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
         hourCycle: 'h23', timeZoneName: 'short'
     });
     const timestamp = formatTime || (value => formatter.format(value));
+    const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
     const store = new RdsHistoryStore(storage);
     let records, preview = null, pi = '', name = '', frequency = null, song = null, token = 0, storageReported = false;
-    let updatingEnabled = true, tmcRevision = 0, renderedTmcRevision = -1;
+    let updatingEnabled = true, tmcRevision = 0, renderedTmcRevision = -1, receivedCountry = '';
     const newTmcUpdates = () => new TmcUpdates([], { maxEntries: Infinity, maxAge: Infinity });
     let tmcUpdates = newTmcUpdates();
     let filter = { country: '', region: 'all' };
@@ -41,13 +43,17 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             const list = lists[field];
             const rows = field === 'tmc' ? visible.tmc.filter(entry => matchesTrafficFilter(entry, filter)) : visible[field];
             const newest = field === 'tmc' ? rows.reduce((latest, entry) => !latest || entry.time > latest.time ? entry : latest, null) : null;
-            if (field === 'tmc') rows.sort(compareTmcRoads);
+            if (field === 'tmc') rows.sort((a, b) => compareTmcRoads(a, b, receivedCountry));
             if (['music', 'weather', 'traffic'].includes(field)) {
                 const section = list.closest?.('details');
                 if (section) section.hidden = !rows.length;
             }
-            const values = rows.map(entry => ({ text: field === 'music' ? musicText(entry) : entry.text, time: entry.time, newest: entry === newest,
-                source: entry.source || (['weather', 'traffic'].includes(field) ? 'RT+' : '') }));
+            const values = rows.map(entry => {
+                const country = field === 'tmc' ? foreignTmcCountry(entry, receivedCountry) : '';
+                const text = field === 'music' ? musicText(entry) : entry.text;
+                return { text: country ? `${countryNames.of(country)} · ${text}` : text, time: entry.time, newest: entry === newest,
+                    source: entry.source || (['weather', 'traffic'].includes(field) ? 'RT+' : '') };
+            });
             const key = JSON.stringify(values);
             if (key === rendered.get(field)) continue;
             rendered.set(field, key);
@@ -70,6 +76,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     }
     function resetReceived() {
         records = emptyRdsRecords(); name = ''; song = null;
+        receivedCountry = '';
         musicRadioTexts.clear();
         tmcUpdates = newTmcUpdates(); tmcRevision++;
     }
@@ -100,6 +107,8 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 resetReceived(); preview = null;
             }
             pi = data.pi;
+            const country = tmcCountry(data.tmc, tmcData);
+            if (country !== receivedCountry) { receivedCountry = country; tmcRevision++; }
             renderEcc(data.ecc); onTmcService(data.tmc);
             let musicChanged = false;
             if (data.stationName && data.stationName !== name) {

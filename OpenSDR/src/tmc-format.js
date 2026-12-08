@@ -151,7 +151,7 @@ export function formatTmc(message, service, data = globalThis.OpenSDRTmcData, se
     // In der ECL haben stille Aufhebungen keine Dauer. Andere stille
     // Ereignisse (Alarmhinweise, keine Meldungen) sind keine Aufhebungen.
     const cancelled = !!event?.silent && event.duration === '';
-    return { text: `${place}: ${[descriptions.join('; '), ...extras].filter(Boolean).join(' · ')}`, road: location?.[1] || '', source: 'TMC', id, info, updateKey, content, geography, cancelled };
+    return { text: `${place}: ${[descriptions.join('; '), ...extras].filter(Boolean).join(' · ')}`, road: location?.[1] || '', locationKnown: !!location, source: 'TMC', id, info, updateKey, content, geography, cancelled };
 }
 
 // Die gespeicherte TMC-ID enthaelt bereits alle Meldungsfelder. Dadurch

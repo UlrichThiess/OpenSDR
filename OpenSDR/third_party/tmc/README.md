@@ -35,7 +35,7 @@ Die BASt-ECL enthält außerdem die Tabellenblätter „Quantifier Codes“, „
 
 Die INTER-ROAD-Bitbelegung wurde zusätzlich mit [RdsSurveyor, AlertC.java](https://github.com/ChristopheJacquet/RdsSurveyor/blob/1c784a47a6dbaec29bde2013c4872c7cddcf67a7/RDSSurveyor/src/eu/jacquet80/rds/app/oda/AlertC.java) abgeglichen (Christophe Jacquet und Mitwirkende, LGPL-3.0-or-later). Relevant sind `setLcid()` und die Verarbeitung der ersten 16 Nutzbits der zweiten Gruppe: 0xFC00–0xFFFC sind Tabellenverweise, Länderkennung in Bits 9–6, Tabellennummer in Bits 5–0. Der eigentliche Ort folgt vor den optionalen Feldern. Es wird kein Java-Code ausgeliefert.
 
-`scripts/import-tmc-locations.py` konvertiert weitere lokal vorhandene ISO-DAT-Archive. Originalquelle, Weitergabebedingungen, Namensnennung und SHA-256 werden in der Ausgabe hinterlegt. Der Import wurde mit dem vorhandenen BASt-Archiv geprüft: die ersten vier Spalten aller 51.902 Ortszeilen stimmen mit dem bisherigen Import überein. Die fünfte Spalte enthält nun eine Liste der zugehörigen Regionscodes; `regions` ordnet diese Codes den Namen zu. Das ist keine Prüfung fremder Archive und keine Aussage über deren Lizenz. Die finnische Tabelle ist inzwischen zusätzlich enthalten; weitere Archive bleiben offen; siehe [TMC.md](../../TMC.md).
+`scripts/import-tmc-locations.py` konvertiert weitere lokal vorhandene ISO-DAT-Archive. Originalquelle, Weitergabebedingungen, Namensnennung und SHA-256 werden in der Ausgabe hinterlegt. Der Import wurde mit dem vorhandenen BASt-Archiv geprüft: die ersten vier Spalten aller 51.902 Ortszeilen stimmen mit dem bisherigen Import überein. Die fünfte Spalte enthält nun eine Liste der zugehörigen Regionscodes; `regions` ordnet diese Codes den Namen zu. Das ist keine Prüfung fremder Archive und keine Aussage über deren Lizenz. Die finnische und die Schweizer Tabelle sind inzwischen zusätzlich enthalten; weitere Archive bleiben offen; siehe [TMC.md](../../TMC.md).
 
 
 ## Finnland: Fintraffic TMC 3.5
@@ -49,5 +49,20 @@ python3 scripts/test-tmc-regions.py
 npm test
 npm run build
 ```
+
+## Schweiz: ASTRA TMC 7.5
+
+Datenquelle: **Verkehrsdatenplattform (VDP) des Bundesamts für Strassen (ASTRA)**. Datenstand laut `README.DAT`: 30. August 2025; Tabelle 9, ECC E1, Länderkennung 4. Die [Ressource 7.5](https://data.opentransportdata.swiss/dataset/rds-tmc/resource/b1fb7993-6e2b-4825-b386-4e32d79405c1) erlaubt ausdrücklich nichtkommerzielle und kommerzielle Nutzung ohne verpflichtende Quellenangabe. Der konkrete Wortlaut, Abrufdatum und die Prüfsumme sind in `europe.json` festgehalten. Die Quelle wird dennoch genannt. Diese Angabe gilt ausschließlich für 7.5; die anders lizenzierte Version 7.6 wird nicht eingebunden.
+
+Ausgabe: `public/tmc-ch.json`, 21.124 Einträge einschließlich 14.689 Punkten und 26 Kantonen (A8). Originalnamen aus `NAMES.DAT`, LID 4; keine Übersetzung oder Ableitung aus Koordinaten. Für OpenSDR wurden die benötigten Spalten ausgewählt, Namen, Straßen, Nachbarcodes und Gebietsbezüge verknüpft und in UTF-8-JSON konvertiert. Daten ohne Gewähr; keine Unterstützung von OpenSDR durch ASTRA.
+
+```sh
+curl -L 'https://data.opentransportdata.swiss/dataset/70c603be-92c8-4581-bab7-d97ab06bb490/resource/b1fb7993-6e2b-4825-b386-4e32d79405c1/download/tmc_location_codes_v7-5.zip' -o /tmp/tmc-ch-7.5.zip
+python3 scripts/import-tmc-locations.py /tmp/tmc-ch-7.5.zip --country CH --table 9 --language 4 --region-type 8 --source 'https://data.opentransportdata.swiss/dataset/70c603be-92c8-4581-bab7-d97ab06bb490/resource/b1fb7993-6e2b-4825-b386-4e32d79405c1/download/tmc_location_codes_v7-5.zip' --license 'Non-commercial Allowed / Commercial Allowed / Reference Not Required (resource 7.5)' --attribution 'Datenquelle: Verkehrsdatenplattform (VDP) des Bundesamts fuer Strassen (ASTRA) — TMC Schweiz 7.5; fuer OpenSDR konvertiert' --output public/tmc-ch.json
+npm test
+npm run build
+```
+
+SHA-256 des Originalarchivs: `5ee65aa3ec357a6766c833bc4f04a0e46ff3fde5d25565b837257ba9f47d3379`.
 
 Die Länderkennung ohne Ortstabelle verwendet die E0–E4-Zeilen aus redsea `src/tables.cc` des oben genannten Referenzstands (MIT). Eine bekannte Länderkennung ersetzt keine Ortstabelle. Ohne ECC sind Länderkennungen mehrdeutig; INTER-ROAD übernimmt keine Sender-ECC. Der Regionalfilter verwendet ausschließlich die Gebietsbezüge der Originaldaten, keine Textsuche oder externes Geocoding.

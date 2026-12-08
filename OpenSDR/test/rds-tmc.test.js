@@ -371,13 +371,13 @@ test('TMC ist unbegrenzt, behaelt lange Texte und wird bei Wechsel sowie Neustar
     assert.deepEqual(f.lists.tmc.children, before);
 });
 
-test('TMC sortiert Strassen nach A, B, K und Nummer; nur die neueste sichtbare Meldung ist gruen', () => {
+test('TMC sortiert Strassen nach A, B, K, L und Nummer; nur die neueste sichtbare Meldung ist gruen', () => {
     const roads = ['K100', 'A81', 'B27', 'A5', 'K2', 'B3', 'L10', 'E2', 'A8'];
     const locations = Object.fromEntries(roads.map((road, i) => [50000 + i, [`Ort ${i}`, road, 0, 0, [i === 8 ? 2 : 1]]]));
     const f = viewFixture(undefined, { ...table, locations });
     roads.forEach((road, i) => f.receive({ ...baseMessage, location: 50000 + i }));
     const rows = () => f.lists.tmc.children;
-    assert.deepEqual(rows().map(row => row.textContent.split(' · ')[0]), ['A5', 'A8', 'A81', 'B3', 'B27', 'K2', 'K100', 'E2', 'L10']);
+    assert.deepEqual(rows().map(row => row.textContent.split(' · ')[0]), ['A5', 'A8', 'A81', 'B3', 'B27', 'K2', 'K100', 'L10', 'E2']);
     assert.deepEqual(rows().filter(row => row.className === 'latest-message').map(row => row.textContent.split(' · ')[0]), ['A8']);
     f.view.setTrafficFilter({ country: 'DE', region: '1:1' });
     assert.deepEqual(rows().filter(row => row.className === 'latest-message').map(row => row.textContent.split(' · ')[0]), ['E2']);
@@ -385,6 +385,37 @@ test('TMC sortiert Strassen nach A, B, K und Nummer; nur die neueste sichtbare M
     f.receive({ ...baseMessage, location: 50008, event: 128 });
     assert.equal(rows().length, 8);
     assert.deepEqual(rows().filter(row => row.className === 'latest-message').map(row => row.textContent.split(' · ')[0]), ['E2']);
+});
+
+test('TMC zeigt Inland, benanntes Ausland und zuletzt unbekannte Ortscodes; beide Strassengruppen sind sortiert', () => {
+    // Kuenstliche FR/CH-Orte pruefen die Darstellung, nicht den Inhalt fremder Tabellen.
+    const makeLocations = roads => Object.fromEntries(roads.map((road, i) => [50000 + i, [`Testort ${i}`, road, 0, 0]]));
+    const domestic = { ...table, locations: { ...makeLocations(['B2', 'A20', 'L7', 'K100', 'E5']), 60000: ['Bekanntes Gebiet', '', 0, 0] } };
+    const swiss = { country: 'CH', ecc: 225, countryCodes: [4], table: 9, locations: makeLocations(['L2', 'B12', 'K1', 'A10']) };
+    const french = { country: 'FR', ecc: 225, countryCodes: [15], table: 1, locations: makeLocations(['A2', 'L1']) };
+    const f = viewFixture(undefined, { ...table, tables: [domestic, swiss, french] });
+    for (const [locations, interRoad] of [[domestic.locations, undefined], [swiss.locations, 64777], [french.locations, 0xffc1]]) {
+        for (const code of Object.keys(locations)) f.receive({ ...baseMessage, location: Number(code), interRoad });
+    }
+    f.receive({ ...baseMessage, location: 64000 });
+    f.receive({ ...baseMessage, location: 64001, interRoad: 64777 });
+    const rows = () => f.lists.tmc.children;
+    const prefixes = rows().map(row => row.textContent.split(':')[0]);
+    assert.deepEqual(prefixes.slice(0, 6), ['A20 · Testort 1', 'B2 · Testort 0', 'K100 · Testort 3', 'L7 · Testort 2', 'Bekanntes Gebiet', 'E5 · Testort 4']);
+    assert.deepEqual(prefixes.slice(6, 12), ['Frankreich · A2 · Testort 0', 'Schweiz · A10 · Testort 3', 'Schweiz · B12 · Testort 1',
+        'Schweiz · K1 · Testort 2', 'Frankreich · L1 · Testort 1', 'Schweiz · L2 · Testort 0']);
+    assert.match(prefixes[12], /^Schweiz · Ortscode 64001/);
+    assert.match(prefixes[13], /^Ortscode 64000/);
+    assert.equal(rows()[12].className, 'latest-message');
+    // Regionseinstellungen aendern weder Empfangsland noch Auslandskennzeichnung.
+    f.view.setTrafficFilter({ country: 'DE', region: 'all' });
+    assert.deepEqual(rows().map(row => row.textContent.split(':')[0]), prefixes);
+    const before = rows().map(row => ({ ...row }));
+    f.receive({ ...baseMessage, location: 50000, interRoad: 0xffc1 });
+    assert.deepEqual(rows(), before, 'Wiederholung erhaelt Position, Zeit und eindeutigen Laenderpraefix');
+    f.view.beginFrequency(101000000);
+    f.receive({ ...baseMessage, location: 50003 }, { tmc: { ...baseService, country: 4, table: 9, ecc: 225, messages: [{ ...baseMessage, location: 50003 }] } });
+    assert.equal(rows()[0].textContent, 'A10 · Testort 3: Stau', 'Schweizer Inlandsmeldung ohne Auslandspraefix');
 });
 
 test('TMC vor Sendername bleibt erhalten; ein anderer PI erbt nichts, alte Sicherungen bleiben kompatibel', () => {
@@ -527,6 +558,33 @@ test('Mehrere Ortstabellen waehlen ECC und INTER-ROAD-Ziel statt Senderland', ()
     const ambiguous = { ...data, tables: [...data.tables, { ...foreign, ecc: 226, country: 'VA' }] };
     assert.match(formatTmc(message, baseService, ambiguous).text, /^Ortscode 32034/);
     assert.equal(hasTmcLocations({ ...baseService, country: 4, table: 9, ecc: 225 }, ambiguous), true);
+});
+
+test('Schweizer Originaltabelle loest die empfangenen INTER-ROAD-Orte und Nachbarabschnitte auf', () => {
+    const swiss = JSON.parse(readFileSync(new URL('../public/tmc-ch.json', import.meta.url)));
+    const data = { ...table, tables: [table, swiss] }, f = viewFixture(undefined, data);
+    for (const [location, extent, expected, region] of [
+        [10425, 5, 'A2 · Liestal – Sissach: Stau', '9:32'],
+        [10083, 1, 'A3 · Verzweigung Wiese – Basel-Kleinhüningen: Stau', '9:34']
+    ]) {
+        const decoder = ready();
+        send(decoder, 0x8001, 0x8000 | 0x4000 | (extent << 11) | 101, 64777);
+        const received = send(decoder, ...continuation(location.toString(2).padStart(16, '0'))[0]);
+        const formatted = formatTmc(received.messages[0], received, data);
+        assert.equal(formatted.text, expected);
+        assert.deepEqual(formatted.geography, { country: 'CH', regions: [region] });
+        f.receive(received.messages[0]);
+    }
+    f.view.setTrafficFilter({ country: 'DE', region: '1:262' });
+    assert.equal(f.lists.tmc.children.length, 2, 'Schweizer Meldungen bleiben beim deutschen Regionalfilter sichtbar');
+    assert.match(f.lists.tmc.children[0].textContent, /^Schweiz · A2 · Liestal/);
+    assert.match(f.lists.tmc.children[1].textContent, /^Schweiz · A3 · Verzweigung Wiese/);
+    assert.equal(f.lists.tmc.children[1].className, 'latest-message');
+    const positive = formatTmc({ ...baseMessage, location: 10425, extent: 5, interRoad: 64777 }, baseService, data);
+    assert.equal(positive.text, 'A2 · Liestal – Verzweigung Hagnau: Stau');
+    const boundary = formatTmc({ ...baseMessage, location: 10083, extent: 1, interRoad: 64777 }, baseService, data);
+    assert.match(boundary.text, /^A3 · Verzweigung Wiese: Stau/);
+    assert.match(boundary.text, /nicht vollständig aufgelöst/, 'Am Tabellenende keine fehlenden Nachbarn erfinden');
 });
 
 test('Grosse TMC-Sendezyklen bleiben vollstaendig und erzeugen keine Wiederholungen oder Speicherzugriffe', () => {

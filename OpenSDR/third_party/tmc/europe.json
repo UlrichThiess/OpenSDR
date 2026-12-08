@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-07",
+  "checkedAt": "2026-12-08",
   "bundled": [
     {
       "country": "FI",
@@ -14,18 +14,68 @@
       "sha256": "4cdb914f2a63690dc6adab4242059507403e975cbbe3ca259dd094f0eec0072e",
       "locations": 41260,
       "ecc": 225,
-      "countryCodes": [6],
+      "countryCodes": [
+        6
+      ],
       "table": 17,
       "languageId": "1",
       "regionType": 8,
       "changes": "Selected Finnish names and required columns; resolved names, roads, neighbours and administrative region references; converted to UTF-8 JSON. No endorsement. Data provided as-is."
+    },
+    {
+      "country": "CH",
+      "provider": "Bundesamt fuer Strassen (ASTRA) / Verkehrsdatenplattform (VDP)",
+      "version": "7.5",
+      "dataDate": "2025-08-30",
+      "published": "2025-11-18",
+      "source": "https://data.opentransportdata.swiss/dataset/70c603be-92c8-4581-bab7-d97ab06bb490/resource/b1fb7993-6e2b-4825-b386-4e32d79405c1/download/tmc_location_codes_v7-5.zip",
+      "description": "https://data.opentransportdata.swiss/dataset/rds-tmc",
+      "license": "Non-commercial Allowed / Commercial Allowed / Reference Not Required (resource 7.5)",
+      "licenseEvidence": "https://data.opentransportdata.swiss/dataset/rds-tmc/resource/b1fb7993-6e2b-4825-b386-4e32d79405c1",
+      "licenseCheckedAt": "2026-12-08",
+      "licenseStatement": "Non-commercial Allowed / Commercial Allowed / Reference Not Required",
+      "licenseScope": "Resource TMC2025, TMC Location Codes 7.5; does not apply to version 7.6.",
+      "resourceMetadataModified": "2026-03-24T11:32:47+0100",
+      "sha256": "5ee65aa3ec357a6766c833bc4f04a0e46ff3fde5d25565b837257ba9f47d3379",
+      "locations": 21124,
+      "points": 14689,
+      "ecc": 225,
+      "countryCodes": [
+        4
+      ],
+      "table": 9,
+      "languageId": "4",
+      "regionType": 8,
+      "regions": 26,
+      "changes": "Selected original names and required columns; resolved names, roads, neighbours and canton references; converted to UTF-8 JSON. No endorsement. Data provided as-is."
     }
   ],
   "notBundled": [
-    { "country": "FR", "source": "https://www.bison-fute.gouv.fr/imprimer,article11462.html", "reason": "Version 12.1 supplied on email request; original archive not obtained." },
-    { "country": "CH", "source": "https://data.opentransportdata.swiss/dataset/rds-tmc/resource/92268dac-e915-48e6-9b4e-8b7ca61192b6", "reason": "Resource 7.6 states: Non-commercial Allowed / Commercial With Permission Allowed / Reference Required. Unrestricted redistribution not established." },
-    { "country": "SE", "source": "https://bransch.trafikverket.se/en/startpage/operations/Operations-road/Traffic-information/The-Swedish-Location-Table-for-TMC/", "reason": "Registration required before obtaining the location table." },
-    { "country": "IT", "source": "https://www.cciss.it/web/cciss/database-rds-tmc", "reason": "Version 4.8 linked; original archive and redistribution terms not yet verified." },
-    { "country": "NO", "source": "https://dataut.vegvesen.no/en/dataset/rds-tmc-lokasjonstabell-og-hendelsesliste", "reason": "Version 6.0 listed under NLOD; archive download not completed." }
+    {
+      "country": "FR",
+      "source": "https://www.bison-fute.gouv.fr/imprimer,article11462.html",
+      "reason": "Version 12.1 supplied on email request; original archive not obtained."
+    },
+    {
+      "country": "CH",
+      "source": "https://data.opentransportdata.swiss/dataset/rds-tmc/resource/92268dac-e915-48e6-9b4e-8b7ca61192b6",
+      "reason": "Resource 7.6 states: Non-commercial Allowed / Commercial With Permission Allowed / Reference Required. Unrestricted redistribution not established. Version 7.5 is bundled under its own unrestricted-use resource statement.",
+      "version": "7.6"
+    },
+    {
+      "country": "SE",
+      "source": "https://bransch.trafikverket.se/en/startpage/operations/Operations-road/Traffic-information/The-Swedish-Location-Table-for-TMC/",
+      "reason": "Registration required before obtaining the location table."
+    },
+    {
+      "country": "IT",
+      "source": "https://www.cciss.it/web/cciss/database-rds-tmc",
+      "reason": "Version 4.8 linked; original archive and redistribution terms not yet verified."
+    },
+    {
+      "country": "NO",
+      "source": "https://dataut.vegvesen.no/en/dataset/rds-tmc-lokasjonstabell-og-hendelsesliste",
+      "reason": "Version 6.0 listed under NLOD; archive download not completed."
+    }
   ]
 }
