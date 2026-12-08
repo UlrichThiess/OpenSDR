@@ -207,7 +207,7 @@ export const english = {
     'RTL-SDR · lokal im Browser': 'RTL-SDR · locally in your browser', 'Signalquelle': 'Signal source', 'USB-Stick': 'USB receiver', 'Testsignal (ohne Stick)': 'Test signal (no receiver)',
     'Uhrzeiten': 'Clocks', '00:00:00 Lokal': '00:00:00 Local', 'Lokal': 'Local', 'Nicht verbunden': 'Disconnected', 'Empfang starten': 'Start reception', 'Empfang stoppen': 'Stop reception',
     'Abstimmung': 'Tuning', 'EMPFANGSFREQUENZ · Hz': 'RECEIVE FREQUENCY · Hz', 'Frequenzziffern': 'Frequency digits',
-    'Rechtsklick oder F2: Frequenz direkt eingeben': 'Right-click or F2: enter frequency directly', 'Frequenz in MHz': 'Frequency in MHz',
+    'F: Abstimmung fokussieren · Leertaste, Rechtsklick oder F2: Frequenz direkt eingeben': 'F: focus tuning · Space, right-click or F2: enter frequency directly', 'Frequenz in MHz': 'Frequency in MHz',
     'MHz eingeben · Enter: übernehmen · Escape: abbrechen': 'Enter MHz · Enter: apply · Escape: cancel',
     'BETRIEBSART': 'MODE', 'Betriebsart': 'Mode', 'Spektrum': 'Spectrum', 'Wasserfall': 'Waterfall',
     'Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×': 'Mouse wheel or +/− in chart: zoom · Home: 1×',
@@ -286,7 +286,7 @@ export const english = {
     '{0} einklappen': 'Collapse {0}', '{0} ausklappen': 'Expand {0}', 'Breite des linken Bereichs': 'Left column width', 'Breite des rechten Bereichs': 'Right column width',
     '{0}: Platzhalter': '{0}: placeholder', '{0} hier ablegen': 'Drop {0} here', '{0} wird verschoben. Escape bricht ab.': 'Moving {0}. Escape cancels.',
     'Vorschau: {0}, {1}, Position {2}.': 'Preview: {0}, {1}, position {2}.', '{0} ziehen · Alt + Pfeiltasten: verschieben · Alt + Pos1/Ende: oben/unten': 'Drag {0} · Alt + arrow keys: move · Alt + Home/End: top/bottom',
-    '{0} verschieben': 'Move {0}', '{0}: Fensterhöhe': '{0}: panel height', '{0}: zuerst wählen; danach oben +1, unten −1; Pfeiltasten zum Abstimmen': '{0}: select first; then top +1, bottom −1; arrow keys to tune',
+    '{0} verschieben': 'Move {0}', '{0}: Fensterhöhe': '{0}: panel height', '{0}: zuerst wählen; danach oben +1, unten −1; 0–9: Ziffer ersetzen; Pfeiltasten zum Abstimmen': '{0}: select first; then top +1, bottom −1; 0–9: replace digit; arrow keys to tune',
     '{0}-Ziffer: {1}': '{0} digit: {1}', 'Empfangsfrequenz {0} Hz': 'Receive frequency {0} Hz'
 };
 export const dictionaries = { en: english, fr: french, it: italian };

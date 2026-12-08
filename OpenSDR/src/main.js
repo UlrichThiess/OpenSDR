@@ -802,7 +802,20 @@ function wireFrequencyEditor() {
     };
     digits.addEventListener('contextmenu', (event) => { event.preventDefault(); open(); });
     digits.addEventListener('keydown', (event) => {
-        if (event.key === 'F2') { event.preventDefault(); open(); }
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+        if (event.key === 'F2' || event.key === ' ') { event.preventDefault(); open(); }
+    });
+    document.addEventListener('keydown', (event) => {
+        if (!['f', 'F'].includes(event.key) || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.repeat) return;
+        // Global in allen Fenstern; nur Texteingaben und modale Dialoge aussparen.
+        const target = event.target;
+        const field = target?.closest('input, textarea, [role="textbox"]');
+        if (target?.isContentEditable || (field && !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'color'].includes(field.type)) || document.querySelector('dialog[open]')) return;
+        if (editing) return;
+        event.preventDefault();
+        const panel = digits.closest('.dock-panel');
+        if (panel?.classList.contains('is-collapsed')) panel.querySelector('.panel-toggle')?.click();
+        digits.querySelector('.selected')?.focus();
     });
     input.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === 'Escape') {

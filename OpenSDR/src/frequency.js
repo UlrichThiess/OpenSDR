@@ -61,7 +61,7 @@ export function initDigits(container, getHz, onChange, onStep, step = 10000) {
     for (let exponent = 9; exponent >= 0; exponent--) {
         const digit = document.createElement('button');
         digit.type = 'button'; digit.className = 'frequency-digit'; digit.dataset.exponent = exponent;
-        digit.title = tr`${stepLabel(10 ** exponent)}: zuerst wählen; danach oben +1, unten −1; Pfeiltasten zum Abstimmen`;
+        digit.title = tr`${stepLabel(10 ** exponent)}: zuerst wählen; danach oben +1, unten −1; 0–9: Ziffer ersetzen; Pfeiltasten zum Abstimmen`;
         digit.innerHTML = '<span class="digit-value"></span>';
         digit.addEventListener('click', (event) => {
             // Fokus kommt beim Mausklick vor click: erst hier die Stelle waehlen.
@@ -71,6 +71,15 @@ export function initDigits(container, getHz, onChange, onStep, step = 10000) {
             select(exponent); onChange(changeDigit(getHz(), exponent, direction));
         });
         digit.addEventListener('keydown', (event) => {
+            if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+            if (/^[0-9]$/.test(event.key)) {
+                event.preventDefault();
+                const place = 10 ** exponent, hz = Math.round(getHz());
+                onChange(clamp(hz + (Number(event.key) - Math.floor(hz / place) % 10) * place));
+                const next = digits[Math.min(9, 10 - exponent)];
+                select(Number(next.dataset.exponent)); next.focus();
+                return;
+            }
             if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
                 event.preventDefault(); select(exponent);
                 onChange(changeDigit(getHz(), exponent, event.key === 'ArrowUp' ? 1 : -1));

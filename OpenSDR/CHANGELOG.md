@@ -1,5 +1,9 @@
 # Änderungen
 
+## Noch nicht als Release veröffentlicht
+
+- **Abstimmung per Tastatur:** 0–9 ersetzt die fokussierte Frequenzziffer und wechselt zur nächsten Stelle. **F** fokussiert aus jedem OpenSDR-Fenster die zuletzt markierte Frequenzziffer, auch bei eingeklappter Abstimmung. Pfeiltasten stimmen ab und wechseln die Stelle. **Leertaste** öffnet anschließend die freie MHz-Eingabe; Enter übernimmt, Escape bricht ab. Texteingaben, modale Dialoge und Tastenkombinationen bleiben unbeeinflusst.
+
 ## 2.2.5 — 8. Dezember 2026
 
 - **DLS und TPEG Unterstützung:** DAB-Radiotexte und DL+-Informationen erscheinen im Fenster „RDS / DLS“, unverschlüsselte TPEG2-TEC-Verkehrsmeldungen im Fenster „TMC / TPEG“.

@@ -204,7 +204,7 @@ const rows = [
     ["Nicht verbunden", "Déconnecté", "Disconnesso"], ["Empfang starten", "Démarrer la réception", "Avvia ricezione"], ["Empfang stoppen", "Arrêter la réception", "Arresta ricezione"],
     ["Abstimmung", "Accord", "Sintonia"], ["EMPFANGSFREQUENZ · Hz", "FRÉQUENCE DE RÉCEPTION · Hz", "FREQUENZA DI RICEZIONE · Hz"],
     ["Frequenzziffern", "Chiffres de fréquence", "Cifre della frequenza"],
-    ["Rechtsklick oder F2: Frequenz direkt eingeben", "Clic droit ou F2 : saisir la fréquence", "Clic destro o F2: inserisci la frequenza"],
+    ["F: Abstimmung fokussieren · Leertaste, Rechtsklick oder F2: Frequenz direkt eingeben", "F : activer le réglage · Espace, clic droit ou F2 : saisir la fréquence", "F: attiva la sintonia · Spazio, clic destro o F2: inserisci la frequenza"],
     ["Frequenz in MHz", "Fréquence en MHz", "Frequenza in MHz"],
     ["MHz eingeben · Enter: übernehmen · Escape: abbrechen", "Saisir les MHz · Entrée : appliquer · Échap : annuler", "Inserisci MHz · Invio: applica · Esc: annulla"],
     ["BETRIEBSART", "MODE", "MODO"], ["Betriebsart", "Mode", "Modo"], ["Spektrum", "Spectre", "Spettro"], ["Wasserfall", "Cascade", "Waterfall"],
@@ -349,7 +349,7 @@ const rows = [
     ["Vorschau: {0}, {1}, Position {2}.", "Aperçu : {0}, {1}, position {2}.", "Anteprima: {0}, {1}, posizione {2}."],
     ["{0} ziehen · Alt + Pfeiltasten: verschieben · Alt + Pos1/Ende: oben/unten", "Glisser {0} · Alt + flèches : déplacer · Alt + Début/Fin : haut/bas", "Trascina {0} · Alt + frecce: sposta · Alt + Home/Fine: alto/basso"],
     ["{0} verschieben", "Déplacer {0}", "Sposta {0}"], ["{0}: Fensterhöhe", "{0} : hauteur du panneau", "{0}: altezza del pannello"],
-    ["{0}: zuerst wählen; danach oben +1, unten −1; Pfeiltasten zum Abstimmen", "{0} : sélectionner d’abord ; puis haut +1, bas −1 ; flèches pour régler", "{0}: seleziona prima; poi sopra +1, sotto −1; frecce per sintonizzare"],
+    ["{0}: zuerst wählen; danach oben +1, unten −1; 0–9: Ziffer ersetzen; Pfeiltasten zum Abstimmen", "{0} : sélectionner d’abord ; puis haut +1, bas −1 ; 0–9 : remplacer le chiffre ; flèches pour régler", "{0}: seleziona prima; poi sopra +1, sotto −1; 0–9: sostituisci la cifra; frecce per sintonizzare"],
     ["{0}-Ziffer: {1}", "Chiffre {0} : {1}", "Cifra {0}: {1}"], ["Empfangsfrequenz {0} Hz", "Fréquence de réception {0} Hz", "Frequenza di ricezione {0} Hz"]
 ];
 export const french = Object.fromEntries(rows.map(([key, fr]) => [key, fr]));
