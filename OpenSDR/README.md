@@ -10,7 +10,9 @@ RTL-SDR-Empfänger mit deutscher, englischer, französischer und italienischer O
 
 ## Version und Updates
 
-Neben **OpenSDR** in der Kopfzeile steht die installierte Version als Link zum zugehörigen GitHub-Release. Die Anwendung fragt keine neuen Versionen ab. Neue Veröffentlichungen stehen auf der [Release-Seite](https://github.com/UlrichThiess/OpenSDR/releases) bereit.
+Neben **OpenSDR** in der Kopfzeile steht die installierte Version. Beim Öffnen und per Klick auf den Prüfstatus wird das neueste reguläre GitHub-Release im Hintergrund abgefragt. Ist es neuer, erscheint **Version … verfügbar** als Download-Link; der Prüfbutton wird dann ausgeblendet. Offline oder bei einem GitHub-API-Limit steht dort **Prüfung nicht möglich**. Die Abfrage wartet höchstens sechs Sekunden und blockiert weder Seitenaufbau noch Empfang. Es werden keine Updates automatisch installiert und keine Empfangsdaten übertragen.
+
+Beim Start erscheint ein Wartekringel, bis die lokalen Daten, Einstellungen, Fensteranordnung und Senderliste vorbereitet sind. Erst danach wird die fertige Oberfläche eingeblendet. Bei einem Ladefehler erscheint stattdessen **Erneut laden**.
 
 Neue Versionsnummern und Releases gibt es **ausschließlich auf ausdrückliche Anweisung von Ulrich**. Version 2 steht für die Generation mit DAB/DAB+; die zweite und dritte Stelle kennzeichnen Weiterentwicklungen und Korrekturen. 3.0 ist für die nächste zusätzlich implementierte Betriebsart vorgesehen. Ein Commit oder Build erzeugt kein Release. [Release-Verfahren](RELEASING.md).
 

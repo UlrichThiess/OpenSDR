@@ -1,23 +1,96 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-startup="loading">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#101724" />
   <meta name="description" content="OpenSDR – RTL-SDR-Radio im Browser mit DAB/DAB+, RDS/RT+, TMC, Spektrum und Wasserfall." />
   <title>OpenSDR · RTL-Empfänger</title>
+  <style id="startup-style">
+    html[data-startup] { background: #0b111c; }
+    html[data-startup] .app-shell { visibility: hidden; }
+    .startup-overlay { position: fixed; inset: 0; z-index: 10000; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; background: #0b111c; color: #e9f1fb; text-align: center; font: 16px/1.5 system-ui, sans-serif; }
+    .startup-overlay[hidden], #startup-spinner[hidden], #startup-reload[hidden] { display: none; }
+    #startup-spinner { width: 42px; height: 42px; border: 3px solid #29394b; border-top-color: #44dec9; border-radius: 50%; animation: startup-spin .8s linear infinite; }
+    #startup-reload { padding: 10px 18px; border: 0; border-radius: 8px; background: #44dec9; color: #09241f; font: inherit; cursor: pointer; }
+    @keyframes startup-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #startup-spinner { animation: none; } }
+  </style>
+  <script id="startup-script">
+    // Vor den grossen Datenpaketen aktiv; unabhaengig vom Anwendungsbundle.
+    (() => {
+        const texts = {
+            de: ['OpenSDR wird geladen …', 'OpenSDR konnte nicht vollständig geladen werden.', 'Erneut laden'],
+            en: ['Loading OpenSDR …', 'OpenSDR could not finish loading.', 'Reload'],
+            fr: ['Chargement d’OpenSDR …', 'OpenSDR n’a pas pu terminer le chargement.', 'Recharger'],
+            it: ['Caricamento di OpenSDR …', 'Impossibile completare il caricamento di OpenSDR.', 'Ricarica']
+        };
+        const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+        const language = languages.map(value => String(value).toLowerCase().split(/[-_]/)[0]).find(value => texts[value]) || 'en';
+        const text = texts[language], root = document.documentElement;
+        let state = 'loading', finishing = false;
+        const render = () => {
+            const message = document.getElementById('startup-message');
+            if (!message) return;
+            message.textContent = text[state === 'error' ? 1 : 0];
+            document.getElementById('startup-spinner').hidden = state === 'error';
+            const reload = document.getElementById('startup-reload');
+            reload.textContent = text[2]; reload.hidden = state !== 'error';
+        };
+        const fail = () => {
+            if (state !== 'loading') return;
+            state = 'error'; root.dataset.startup = state; render();
+        };
+        const onError = event => {
+            if (event.target === window || event.target?.tagName === 'SCRIPT' || event.target?.rel === 'stylesheet') fail();
+        };
+        window.addEventListener('error', onError, true);
+        window.addEventListener('unhandledrejection', fail);
+        window.OpenSDRStartup = {
+            mount() {
+                document.getElementById('startup-reload').addEventListener('click', () => window.location.reload());
+                render();
+            },
+            fail,
+            ready() {
+                if (state !== 'loading' || finishing) return;
+                finishing = true;
+                // ResizeObserver und Canvas erhalten vor dem Einblenden einen Layoutdurchlauf.
+                window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+                    if (state !== 'loading') return;
+                    state = 'ready';
+                    const shell = document.querySelector('.app-shell');
+                    shell.removeAttribute('inert'); shell.removeAttribute('aria-busy');
+                    delete root.dataset.startup;
+                    document.getElementById('startup-overlay').hidden = true;
+                    window.removeEventListener('error', onError, true);
+                    window.removeEventListener('unhandledrejection', fail);
+                }));
+            }
+        };
+    })();
+  </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
   <link rel="stylesheet" href="./assets/style.css" />
 
 </head>
 <body>
+  <div id="startup-overlay" class="startup-overlay">
+    <span id="startup-spinner" aria-hidden="true"></span>
+    <span id="startup-message" role="status" aria-live="polite">OpenSDR wird geladen …</span>
+    <button id="startup-reload" type="button" hidden>Erneut laden</button>
+    <noscript><style>#startup-spinner, #startup-message { display: none; }</style>Bitte JavaScript aktivieren. · Please enable JavaScript. · Veuillez activer JavaScript. · Attivare JavaScript.</noscript>
+  </div>
+  <script>window.OpenSDRStartup.mount();</script>
   <div id="copy-feedback" class="copy-feedback" role="status" aria-live="polite" hidden></div>
-  <div class="app-shell">
+  <div class="app-shell" inert aria-busy="true">
     <header class="topbar">
       <div class="brand-group">
         <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
-        <div class="version-info">
+        <div class="version-info" aria-live="polite">
           <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/releases/tag/v__OPENSDR_VERSION__" target="_blank" rel="noopener noreferrer">v__OPENSDR_VERSION__</a>
+          <button id="version-check" type="button" title="Nach veröffentlichten Versionen suchen">Version prüfen</button>
+          <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
         </div>
       </div>
       <div class="topbar-right"><button id="ad-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten">Werbung Stumm</button><button id="audio-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Ton ausschalten">Stumm</button><div class="settings-dropdown">
@@ -179,10 +252,10 @@
     <label>Geschwindigkeit <select id="audio-waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
   </div>
 
-  <script src="./vendor/runtime.js"></script>
-  <script src="./assets/stations.js"></script>
-  <script src="./assets/tmc.js"></script>
-  <script src="./vendor/dab/runtime.js"></script>
-  <script src="./assets/app.js"></script>
+  <script defer src="./vendor/runtime.js"></script>
+  <script defer src="./assets/stations.js"></script>
+  <script defer src="./assets/tmc.js"></script>
+  <script defer src="./vendor/dab/runtime.js"></script>
+  <script defer src="./assets/app.js"></script>
 </body>
 </html>

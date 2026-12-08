@@ -28,6 +28,7 @@ import { initFavorites, normalizeFavorites } from './favorites.js';
 import { initLayout } from './layout.js';
 import { initSettingsMenu, storeBackup } from './settings-backup.js';
 import { settingsStateKey, hasNewLocalSettings } from './settings-storage.js';
+import { initVersionCheck } from './version-view.js';
 import { WheelZoom, contrastFromDrag } from './gestures.js';
 import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
 import { ScopeLevels, WaterfallClock, waterfallShift, waterfallPalette, waterfallGradient, frequencyTicks, scopeBinIndex } from './scope.js';
@@ -1034,7 +1035,7 @@ function restorePreferences() {
     // Nur Parameter vorladen. USB und Audio starten weiterhin aus einem Klick.
     $('connect').disabled = true;
     const direct = $('direct-sampling').value;
-    Promise.all([
+    return Promise.all([
         radio.setSampleRate(Number($('sample-rate').value)),
         radio.setGain($('agc').checked ? null : Number($('gain').value)),
         radio.setFrequencyCorrection(Number($('ppm').value)),
@@ -1052,6 +1053,7 @@ function loop(time) {
 }
 
 translateDocument();
+initVersionCheck({ version: $('app-version'), button: $('version-check'), update: $('version-update') });
 const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
 $('band-country').append(...Object.keys(countries).sort((a, b) => countryNames.of(a).localeCompare(countryNames.of(b), locale)).map((code) => new Option(countryNames.of(code), code)));
 const layout = initLayout({ onStorageError: () => showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true) });
@@ -1082,7 +1084,7 @@ dabView = initDabView({
     onSearch: searchDabChannels,
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
-restorePreferences();
+const settingsRestored = restorePreferences();
 dabView.setChannels(foundDabChannels[$('source').value]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);
@@ -1124,7 +1126,7 @@ const axisObserver = new ResizeObserver(setAxes);
 for (const id of ['spectrum', 'waterfall']) axisObserver.observe($(id));
 renderPresets();
 renderBands();
-loadStations();
+const stationsLoaded = loadStations();
 requestAnimationFrame(loop);
 const updateClock = () => {
     adMute.checkDeadline();
@@ -1142,3 +1144,7 @@ setInterval(() => {
     if ($('station-now').checked) renderStations();
 }, 60000);
 if (!window.isSecureContext || !navigator.usb) showMessage(t('Für USB-Empfang Chrome/Edge über HTTPS oder localhost öffnen.'), true);
+
+// Erst nach Wiederherstellung und Layout die fertig vorbereitete Oberflaeche zeigen.
+// Die unabhaengige Versionsabfrage blockiert den Empfangsstart nicht.
+Promise.all([settingsRestored, stationsLoaded]).then(() => window.OpenSDRStartup.ready(), () => window.OpenSDRStartup.fail());

@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
+const script = html.match(/<script id="startup-script">([\s\S]*?)<\/script>/)[1];
+
+function startup(languages = ['de-DE']) {
+    const root = { dataset: { startup: 'loading' } }, frames = [], listeners = new Map();
+    const shell = { attributes: new Set(['inert', 'aria-busy']), removeAttribute(name) { this.attributes.delete(name); } };
+    const elements = Object.fromEntries(['overlay', 'message', 'spinner', 'reload'].map(name => ['startup-' + name, {
+        hidden: name === 'reload', textContent: '', handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn; }
+    }]));
+    let mounted = false, reloads = 0;
+    const context = vm.createContext({ navigator: { languages }, document: {
+        documentElement: root,
+        getElementById: id => mounted ? elements[id] : null,
+        querySelector: () => shell
+    } });
+    context.window = context;
+    Object.assign(context, {
+        requestAnimationFrame: callback => frames.push(callback),
+        addEventListener: (type, handler) => listeners.set(type, handler),
+        removeEventListener: type => listeners.delete(type),
+        location: { reload() { reloads++; } }
+    });
+    vm.runInContext(script, context);
+    return { root, shell, elements, frames, listeners, api: context.OpenSDRStartup,
+        mount() { mounted = true; context.OpenSDRStartup.mount(); },
+        error(target) { listeners.get('error')?.({ target }); },
+        frame() { frames.shift()?.(); },
+        get reloads() { return reloads; }
+    };
+}
+
+test('Startanzeige verdeckt den Zwischenstand bis Bereitschaft und Layoutdurchlauf', () => {
+    const ui = startup(); ui.mount();
+    assert.equal(ui.root.dataset.startup, 'loading');
+    assert.equal(ui.elements['startup-overlay'].hidden, false);
+    assert.equal(ui.elements['startup-message'].textContent, 'OpenSDR wird geladen …');
+    assert.equal(ui.frames.length, 0); // Kein Zeitlimit gibt eine unfertige Seite frei.
+    ui.api.ready(); ui.api.ready();
+    assert.equal(ui.frames.length, 1);
+    ui.frame();
+    assert.equal(ui.root.dataset.startup, 'loading');
+    assert.equal(ui.shell.attributes.has('inert'), true);
+    ui.frame();
+    assert.equal(ui.root.dataset.startup, undefined);
+    assert.equal(ui.elements['startup-overlay'].hidden, true);
+    assert.equal(ui.shell.attributes.size, 0);
+    assert.equal(ui.listeners.size, 0);
+    ui.api.fail();
+    assert.equal(ui.elements['startup-overlay'].hidden, true);
+});
+
+test('Fehlende Startdateien erlauben Neuladen und verhindern spaetes Freigeben', () => {
+    for (const target of [{ tagName: 'SCRIPT' }, { tagName: 'LINK', rel: 'stylesheet' }]) {
+        const ui = startup();
+        ui.error(target); // Auch ein CSS-Fehler vor dem Body bleibt sichtbar.
+        ui.mount(); ui.api.ready();
+        assert.equal(ui.root.dataset.startup, 'error');
+        assert.equal(ui.elements['startup-spinner'].hidden, true);
+        assert.equal(ui.elements['startup-reload'].hidden, false);
+        assert.equal(ui.elements['startup-message'].textContent, 'OpenSDR konnte nicht vollständig geladen werden.');
+        assert.equal(ui.frames.length, 0);
+        ui.elements['startup-reload'].handlers.click();
+        assert.equal(ui.reloads, 1);
+    }
+    const ui = startup(); ui.mount(); ui.api.ready(); ui.frame();
+    ui.listeners.get('unhandledrejection')(); ui.frame();
+    assert.equal(ui.root.dataset.startup, 'error');
+    assert.equal(ui.shell.attributes.has('inert'), true);
+});
+
+test('Startanzeige nutzt Browsersprache und ignoriert unkritische Bildfehler', () => {
+    for (const [languages, text] of [[['fr-CH'], 'Chargement d’OpenSDR …'], [['it-IT'], 'Caricamento di OpenSDR …'],
+        [['ja-JP', 'en-GB'], 'Loading OpenSDR …'], [['ja-JP'], 'Loading OpenSDR …']]) {
+        const ui = startup(languages); ui.mount();
+        assert.equal(ui.elements['startup-message'].textContent, text);
+        ui.error({ tagName: 'IMG' });
+        assert.equal(ui.root.dataset.startup, 'loading');
+    }
+});
