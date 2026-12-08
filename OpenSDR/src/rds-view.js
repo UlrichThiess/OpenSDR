@@ -37,7 +37,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     }
     function render() {
         const visible = preview && !name ? mergeRdsRecords(preview.records, records, limit) : records;
-        renderCount('rds', visible.current.length + visible.music.length + visible.weather.length + visible.traffic.length);
+        renderCount('rds', visible.current.length + visible.weather.length + visible.traffic.length);
         for (const field of rdsFields) {
             // Lange TMC-Listen nur bei neuen Meldungen oder Filteraenderung
             // neu aufbauen, nicht fuer jede beliebige RDS-Gruppe.
@@ -45,7 +45,13 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             if (field === 'tmc') renderedTmcRevision = tmcRevision;
             const list = lists[field];
             const rows = field === 'tmc' ? visible.tmc.filter(entry => matchesTrafficFilter(entry, filter)) : visible[field];
-            if (field === 'tmc') renderCount('tmc', rows.length);
+            if (field === 'tmc') {
+                const hasRegion = filter.country && filter.region && filter.region !== 'all';
+                // Ausland und unbekannte Orte bleiben sichtbar, zaehlen aber nicht zur Region.
+                const regional = hasRegion ? visible.tmc.filter(entry => entry.geography?.country === filter.country
+                    && entry.geography.regions?.includes(filter.region)).length : null;
+                renderCount('tmc', regional ?? visible.tmc.length, hasRegion ? visible.tmc.length : null);
+            }
             // Neue Inhalte stehen intern vorn; die Systemuhr kann zurueckspringen.
             const newest = field === 'tmc' ? rows[0] : null;
             if (field === 'tmc') rows.sort((a, b) => compareTmcRoads(a, b, receivedCountry));
@@ -90,9 +96,13 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
             list.replaceChildren(...items);
         }
     }
-    function renderCount(panel, count) {
-        const element = countElements[panel], text = count.toLocaleString(locale);
-        if (element && element.textContent !== text) element.textContent = text;
+    function renderCount(panel, count, total = null) {
+        const element = countElements[panel];
+        if (!element) return;
+        element.hidden = (total ?? count) === 0;
+        const text = element.hidden ? '' : total === null ? count.toLocaleString(locale)
+            : `${count.toLocaleString(locale)} / ${total.toLocaleString(locale)}`;
+        if (element.textContent !== text) element.textContent = text;
     }
     function resetReceived() {
         records = emptyRdsRecords(); name = ''; song = null;
