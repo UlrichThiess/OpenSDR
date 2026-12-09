@@ -394,8 +394,12 @@ export function initLayout({ onStorageError = () => {} } = {}) {
             save(); revealPanel(panel); grip.focus();
             announcement.textContent = `${name}: ${zoneNames[panel.parentElement.dataset.zone]}.`;
         });
-        grip.addEventListener('pointerdown', (event) => {
+        bar.addEventListener('pointerdown', (event) => {
             if (event.button !== 0 || drag) return;
+            // Sendername, Zaehler und Zwischenraeume gehoeren zum Ziehbereich.
+            // Echte Bedienelemente behalten ihre eigene Funktion.
+            const control = event.target.closest('button, input, select, textarea, a');
+            if (control && control !== grip) return;
             event.preventDefault(); grip.focus({ preventScroll: true });
             drag = { panel, grip, name, pointerId: event.pointerId, pointerType: event.pointerType, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, active: false, valid: false };
             // Der Empfaenger der Zeigerereignisse wird beim Umhaengen nicht entfernt.

@@ -292,7 +292,7 @@ main { padding: 6px 0; min-width: 0; }
     .controls-card { grid-template-columns: minmax(0, 1fr); }
 }
 
-.panel-grip { touch-action: none; user-select: none; }
+.panel-bar { touch-action: none; user-select: none; cursor: grab; }
 .dock-panel.moving { opacity: .5; }
 .controls-card .number-control { flex-wrap: wrap; }
 .controls-card input { min-width: 0; max-width: 100%; }

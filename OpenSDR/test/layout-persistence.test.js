@@ -31,7 +31,16 @@ class Element {
     getBoundingClientRect() { return { left: 0, right: this.clientWidth, top: 0, bottom: this.offsetHeight, width: this.clientWidth, height: this.offsetHeight }; }
     setAttribute(name, value) { this.attributes[name] = value; }
     addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
-    fire(name, event = {}) { for (const callback of this.listeners[name] ?? []) callback({ target: this, preventDefault() {}, ...event }); }
+    fire(name, event = {}) {
+        const current = { target: this, preventDefault() {}, ...event };
+        for (const callback of this.listeners[name] ?? []) callback(current);
+        if (current.bubbles !== false) this.parentElement?.fire(name, current);
+    }
+    closest(selector) {
+        const tags = selector.split(',').map(tag => tag.trim());
+        for (let node = this; node; node = node.parentElement) if (tags.includes(node.tagName)) return node;
+        return null;
+    }
     setPointerCapture(id) { this.pointerCapture = id; }
     hasPointerCapture(id) { return this.pointerCapture === id; }
     releasePointerCapture(id) { this.pointerCapture = null; this.fire('lostpointercapture', { pointerId: id }); }
