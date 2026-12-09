@@ -103,6 +103,7 @@ export function normalizePreferences(value, now = new Date()) {
         favoriteSort: choice(config.favoriteSort, ['band-frequency', 'band-name', 'frequency', 'name', 'manual'], 'manual'),
         dabChannels: { usb: normalizeDabChannels(config.dabChannels?.usb), demo: normalizeDabChannels(config.dabChannels?.demo) },
         scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax), frequencyOffset },
-        details: { filters: bool(details.filters, false), rdsMusic: bool(details.rdsMusic, false), rdsWeather: bool(details.rdsWeather, false), rdsTraffic: bool(details.rdsTraffic, false) }
+        details: { filters: bool(details.filters, false), audioFilterFavorites: bool(details.audioFilterFavorites, false),
+            rdsMusic: bool(details.rdsMusic, false), rdsWeather: bool(details.rdsWeather, false), rdsTraffic: bool(details.rdsTraffic, false) }
     };
 }

@@ -30,7 +30,7 @@ test('Sicherung enthaelt Empfang, Filter, Layout, Breiten, Hoehen und geordnete 
     assert.deepEqual(loaded.layout.left, ['audio', 'stations']);
     assert.equal(loaded.favorites[1].name, '40 m');
     assert.equal(loaded.preferences.playing, undefined);
-    assert.deepEqual(loaded.preferences.details, { filters: false, rdsMusic: true, rdsWeather: false, rdsTraffic: true });
+    assert.deepEqual(loaded.preferences.details, { filters: false, audioFilterFavorites: false, rdsMusic: true, rdsWeather: false, rdsTraffic: true });
     assert.equal(loaded.rdsHistory.stations[0].records.music[0].time, 900);
 });
 

@@ -501,7 +501,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         if (heights[id] && heights[id] < minimum) setPanelHeight(id, minimum);
         else updateZones();
     }, growPanel(id, extra) {
-        if (!panels[id] || !Number.isFinite(extra) || extra <= 0) return;
+        if (!panels[id] || !Number.isFinite(extra) || extra === 0) return;
         const height = collapsed[id] ? heights[id] ?? panelMinHeight(id) : panels[id].getBoundingClientRect().height;
         setPanelHeight(id, height + extra);
     }, reset: () => { finishDrag(true); restore(initial); }, setSavingEnabled: (enabled) => { savingEnabled = enabled; } };

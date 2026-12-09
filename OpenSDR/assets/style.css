@@ -494,8 +494,8 @@ main { padding: 6px 0; min-width: 0; }
 .rds-categories { flex: 0 0 auto; }
 .rds-categories:not(:has(details:not([hidden]))) { display: none; }
 .tmc-card { padding: 11px 14px; }
-.rds-categories details { border-top: 1px solid #29394b; }
-.rds-categories summary { cursor: pointer; padding: 6px 0; color: #c4d5e0; font-size: 12px; font-weight: 600; }
+.rds-categories details, .audio-filter-favorites { border-top: 1px solid #29394b; }
+.rds-categories summary, .audio-filter-favorites > summary { cursor: pointer; padding: 6px 0; color: #c4d5e0; font-size: 12px; font-weight: 600; }
 .rds-categories .rds-text-history { padding: 3px 6px 8px; min-height: 20px; }
 .traffic-filter { display: grid; grid-template-columns: minmax(0, 1fr); padding: 3px 6px 8px; }
 .traffic-filter label { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; }
@@ -689,8 +689,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #audio-filter-add:disabled, #audio-filter-remove:disabled { opacity: .35; cursor: default; }
 #audio-filter-add:focus-visible, #audio-filter-remove:focus-visible { outline: 2px solid #64ebd2; outline-offset: 2px; }
 .audio-filter-menu > [hidden] { display: none; }
-.audio-filter-favorites { flex: 0 0 auto; overflow: visible; padding-top: 7px; border-top: 1px solid #34495b; }
-.audio-filter-favorites[hidden] { display: none; }
+.audio-filter-favorites { flex: 0 0 auto; overflow: visible; }
 
 /* Drei direkte Griffbereiche auf beiden Spektrum-Pegelskalen. */
 .level-scale { position: relative; cursor: ns-resize; touch-action: none; user-select: none; }

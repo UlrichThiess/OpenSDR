@@ -251,12 +251,28 @@ test('Platz fuer neue Filterfavoriten erweitert das Audiofenster und bleibt beim
         layout.growPanel('audio', 47);
         assert.equal(panels.audio.style.height, '594px'); assert.equal(layout.snapshot().heights.audio, 594);
         assert.equal(readLocal(layoutKey, null, storage).heights.audio, 594);
-        for (const extra of [0, -10, NaN, Infinity]) layout.growPanel('audio', extra);
+        for (const extra of [0, NaN, Infinity]) layout.growPanel('audio', extra);
         assert.equal(layout.snapshot().heights.audio, 594);
         layout.growPanel('audio', 32); assert.equal(layout.snapshot().heights.audio, 626);
     });
     fixture(storage, ({ layout, panels }) => {
         assert.equal(panels.audio.style.height, '626px'); assert.equal(layout.snapshot().heights.audio, 626);
+    });
+});
+
+test('Zuklappen der Filterfavoriten gibt Fensterhoehe frei und speichert die kleinere Hoehe', () => {
+    const storage = memory();
+    fixture(storage, ({ layout, panels }) => {
+        panels.audio.style.height = '580px';
+        layout.growPanel('audio', 224); layout.setPanelMinimum('audio', 804);
+        assert.equal(layout.snapshot().heights.audio, 804);
+        layout.setPanelMinimum('audio', 580); layout.growPanel('audio', -224);
+        assert.equal(layout.snapshot().heights.audio, 580);
+        assert.equal(readLocal(layoutKey, null, storage).heights.audio, 580);
+        layout.growPanel('audio', -1000); assert.equal(layout.snapshot().heights.audio, 580);
+    });
+    fixture(storage, ({ layout, panels }) => {
+        assert.equal(panels.audio.style.height, '580px'); assert.equal(layout.snapshot().heights.audio, 580);
     });
 });
 

@@ -1067,7 +1067,7 @@ function currentPreferences() {
     return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
         audioFilter: audioPlayer.filter.config, audioFilterFavorites: audioFilterFavorites?.snapshot() ?? preferences.audioFilterFavorites,
         audioFilterFavoriteSort: audioFilterFavorites?.sort() ?? preferences.audioFilterFavoriteSort,
-        details: { filters: document.querySelector('.station-filter-details').open,
+        details: { filters: document.querySelector('.station-filter-details').open, audioFilterFavorites: $('audio-filter-favorites').open,
             rdsMusic: $('rds-music-details').open, rdsWeather: $('rds-weather-details').open, rdsTraffic: $('rds-traffic-details').open }
     });
 }
@@ -1092,6 +1092,7 @@ function restorePreferences() {
     setMuted(preferences.muted);
     updateScopeControls();
     document.querySelector('.station-filter-details').open = preferences.details.filters;
+    $('audio-filter-favorites').open = preferences.details.audioFilterFavorites;
     for (const [id, key] of [['music', 'rdsMusic'], ['weather', 'rdsWeather'], ['traffic', 'rdsTraffic']]) $('rds-' + id + '-details').open = preferences.details[key];
     // Nur Parameter vorladen. USB und Audio starten weiterhin aus einem Klick.
     $('connect').disabled = true;

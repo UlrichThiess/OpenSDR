@@ -63,9 +63,11 @@ test('Teilsicherungen aendern nur angegebene Fenster; false und null setzen gezi
     assert.deepEqual(parseBackup('{"layout":{"collapsed":{},"heights":{}}}', current, now).layout, current.layout);
 });
 
-test('Alle RDS-Unterbereiche und Senderfilter werden in beiden Richtungen wiederhergestellt', () => {
+test('Filterfavoriten, RDS-Unterbereiche und Senderfilter werden in beiden Richtungen wiederhergestellt', () => {
+    assert.equal(normalizePreferences(null, now).details.audioFilterFavorites, false);
+    assert.equal(normalizePreferences({ details: { audioFilterFavorites: 'true' } }, now).details.audioFilterFavorites, false);
     for (const open of [false, true]) {
-        const details = { filters: open, rdsMusic: open, rdsWeather: open, rdsTraffic: open };
+        const details = { filters: open, audioFilterFavorites: open, rdsMusic: open, rdsWeather: open, rdsTraffic: open };
         const saved = createBackup({ preferences: { details } }, now);
         const current = createBackup({ preferences: { details: Object.fromEntries(Object.keys(details).map(key => [key, !open])) } }, now);
         const storage = memory(); storeBackup(parseBackup(JSON.stringify(saved), current, now), storage);

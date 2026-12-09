@@ -11,15 +11,18 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
     const dialog = $('favorite-dialog'), form = $('favorite-form'), name = $('favorite-name');
     const fixed = fixedAudioFilterFavorites();
     let items = normalizeAudioFilterFavorites(initial), sort = initialSort === 'name' ? 'name' : 'manual';
-    let editing = null, draft, previousHeight = 0, initialized = false;
+    let editing = null, draft, previousHeight = 0, initialized = false, previousOpen = region.open;
     const visible = () => sortFavorites([...fixed, ...items], sort);
     const signature = value => JSON.stringify(normalizeAudioFilter(value));
     const grow = () => {
-        region.hidden = false;
         if (panel.classList.contains('is-collapsed')) return;
         const height = region.getBoundingClientRect().height + 7;
         const extra = initialized ? height - previousHeight : panelMinHeight('audio') + height - panel.getBoundingClientRect().height;
-        previousHeight = height; initialized = true;
+        const collapsed = initialized && previousOpen && !region.open;
+        previousHeight = height; previousOpen = region.open; initialized = true;
+        // Beim Zuklappen erst die Mindesthoehe senken, dann den Platz der Liste freigeben.
+        // Aufklappen vergroessert vor der neuen Mindesthoehe, ohne doppelt zu wachsen.
+        if (collapsed && extra < 0) { onMinimum(panelMinHeight('audio') + height); onGrow(extra); return; }
         if (extra > 0) onGrow(extra);
         onMinimum(panelMinHeight('audio') + height);
     };
@@ -47,6 +50,7 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
         onSelect: row => { restoreFilter(row.filter); render.refreshActive(); }, onEdit: open
     });
     initFavoriteSortMenu(region, $('sort-menu'), by => { sort = by; render(); onChange(); }, { includeItems: true });
+    region.addEventListener('toggle', () => { grow(); onChange(); });
     $('save').addEventListener('click', () => open());
     name.addEventListener('input', () => name.setCustomValidity(''));
     form.addEventListener('submit', event => {
