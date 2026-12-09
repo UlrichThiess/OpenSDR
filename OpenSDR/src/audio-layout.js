@@ -21,7 +21,7 @@ export function initAudioSplit(onChange, filterLayout) {
         const filter = filterLayout?.measure();
         const rows = audioSplitRows(area.clientHeight, Number(input.value));
         const minimum = audioSplitRows(area.clientHeight, 0).spectrum;
-        const maximum = audioSplitRows(area.clientHeight, 100).spectrum;
+        const maximum = filter ? rows.spectrum : audioSplitRows(area.clientHeight, 100).spectrum;
         const extra = filter ? Math.max(0, filter.filter - filter.min) : 0;
         const adjustable = maximum - minimum + extra > .5 && panel.getBoundingClientRect().height > panelMinHeight('audio', panel) + .5;
         area.style.gridTemplateRows = `${rows.spectrum}px 34px ${rows.waterfall}px`;
@@ -35,7 +35,9 @@ export function initAudioSplit(onChange, filterLayout) {
         return { ...rows, adjustable, filter, minimum, maximum, extra };
     };
     const set = (value, restore = false) => {
-        if (!restore && !render().adjustable) return;
+        const rows = render();
+        if (!restore && !rows.adjustable) return;
+        if (rows.filter) { setSpectrum(rows.waterfall * value / Math.max(1, 100 - value), rows); return; }
         const next = Math.max(0, Math.min(100, Math.round(value * 1000) / 1000));
         if (next === Number(input.value)) return;
         input.value = next; render(); onChange();
@@ -45,7 +47,7 @@ export function initAudioSplit(onChange, filterLayout) {
         const rows = render();
         if (!rows.adjustable) return;
         event.preventDefault(); splitter.focus();
-        drag = { id: event.pointerId, pointerType: event.pointerType, y: event.clientY, height: area.clientHeight, spectrum: rows.spectrum, available: rows.available, original: Number(input.value), filter: rows.filter, minimum: rows.minimum, maximum: rows.maximum, extra: rows.extra, panelHeight: panel.getBoundingClientRect().height, moved: false };
+        drag = { ...rows, id: event.pointerId, pointerType: event.pointerType, y: event.clientY, height: area.clientHeight, original: Number(input.value), panelHeight: panel.getBoundingClientRect().height, moved: false };
         splitter.setPointerCapture(event.pointerId); splitter.classList.add('adjusting');
     });
     const move = (event, current = drag) => {
@@ -55,10 +57,11 @@ export function initAudioSplit(onChange, filterLayout) {
     };
     const setSpectrum = (height, current) => {
         const target = Math.max(current.minimum, Math.min(current.maximum + current.extra, height));
-        const borrowed = Math.min(current.extra, Math.max(0, Math.round(target - current.maximum)));
+        // Spektrum und Filter tauschen Hoehe; der Wasserfall bleibt unveraendert.
+        const borrowed = current.filter ? target - current.spectrum : 0;
         const previousHeight = filterLayout?.measure().preferred;
         if (current.filter) filterLayout.setHeight(borrowed ? current.filter.filter - borrowed : current.filter.preferred);
-        const next = Math.round(target / (current.available + borrowed) * 100000) / 1000;
+        const next = target / (current.available + borrowed) * 100;
         const changed = Number(input.value) !== next || (current.filter && previousHeight !== filterLayout.measure().preferred);
         input.value = next; render(); if (changed) onChange();
     };
@@ -67,7 +70,11 @@ export function initAudioSplit(onChange, filterLayout) {
         const current = drag; drag = null;
         if (cancel) {
             if (current.moved) {
-                if (current.filter) filterLayout.setHeight(current.filter.preferred);
+                if (current.filter) {
+                    const height = filterLayout.measure().height;
+                    filterLayout.setHeight(height > 0 && height !== current.filter.height
+                        ? current.filter.filter + height - current.filter.height : current.filter.preferred);
+                }
                 input.value = current.original; render(); onChange();
             }
         } else move(event, current);

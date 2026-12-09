@@ -29,9 +29,9 @@ test('Filtertrenner uebernimmt ohne Wartezeit trotz verlorener Erfassung und beh
         window.fire(release, { clientY: 250, buttons: 0 });
         assert.equal(input.value, '203'); assert.equal(area.style.gridTemplateRows, '288px 9px 203px');
         window.fire('pointercancel'); assert.equal(input.value, '203');
-        resize(334); assert.equal(input.value, '203'); assert.equal(splitter.attributes['aria-disabled'], 'true');
+        resize(334); assert.equal(input.value, '113'); assert.equal(splitter.attributes['aria-disabled'], 'true');
         assert.equal(area.style.gridTemplateRows, '212px 9px 113px');
-        resize(500); assert.equal(area.style.gridTemplateRows, '288px 9px 203px');
+        resize(500); assert.equal(area.style.gridTemplateRows, '212px 9px 279px');
     });
 });
 

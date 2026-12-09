@@ -20,17 +20,17 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     const metrics = () => {
         const rect = graph.getBoundingClientRect(), sections = audioFilterSections({ ...config, bypass: false });
         const levels = config.bands.flatMap(row => [config.gain + row.gain, filterResponseDb(sections, row.frequency)]);
-        const peak = Math.max(config.gain, ...levels), dip = Math.min(config.gain, ...levels);
+        const peak = Math.max(config.gain, ...levels);
         // Den Massstab waehrend eines Zugs halten, damit die Griffe der Maus folgen.
         const dbTop = drag?.dbTop ?? (peak <= 18 ? 18 : Math.ceil(peak / 24) * 24);
-        const dbBottom = drag?.dbBottom ?? (dip >= -108 ? -108 : Math.floor(dip / 24) * 24);
+        const dbBottom = -96;
         return { rect, width: rect.width, height: rect.height, plotHeight: rect.height - 20, dbTop, dbBottom, dbRange: dbTop - dbBottom };
     };
-    // Unterhalb von -96 wird die verbleibende Hoehe fuer besonders steile Flanken genutzt.
-    const edgeDepth = (slope, bottom) => slope === verticalSlope ? -bottom : slope <= 96 ? slope
-        : 96 + (-bottom - 96) * (slope - 96) / (maxEdgeSlope - 96);
-    const edgeSlope = (depth, bottom) => depth >= -bottom ? verticalSlope : depth <= 96 ? Math.max(0, depth)
-        : 96 + (maxEdgeSlope - 96) * (depth - 96) / (-bottom - 96);
+    // Die letzten 24 dB der festen Skala bieten Platz fuer besonders steile HP/TP-Flanken.
+    const edgeDepth = (slope, bottom) => slope === verticalSlope ? -bottom : slope <= 72 ? slope
+        : 72 + (-bottom - 72) * (slope - 72) / (maxEdgeSlope - 72);
+    const edgeSlope = (depth, bottom) => depth >= -bottom ? verticalSlope : depth <= 72 ? Math.max(0, depth)
+        : 72 + (maxEdgeSlope - 72) * (depth - 72) / (-bottom - 72);
     const slopeLabel = value => value === verticalSlope ? t('Senkrecht') : `${format.format(value)} dB/${t('Oktave')}`;
     const hzAt = (x, rect, bounds = getBounds()) => clamp(bounds.min * (bounds.max / bounds.min) ** clamp((x - rect.left) / Math.max(1, rect.width), 0, 1), 20, 20000);
     const hundredth = value => Math.round(value * 100) / 100;
@@ -92,6 +92,8 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         // Nur so viele Rasterlinien zeichnen, dass jede Beschriftung lesbar bleibt.
         const tickStep = Math.max(24, Math.ceil(dbRange * 10 / plotHeight / 24) * 24), ticks = [];
         for (let db = 0; db > dbBottom; db -= tickStep) ticks.push(db);
+        if (plotHeight - yAt(ticks.at(-1)) < 10) ticks.pop();
+        ticks.push(dbBottom);
         for (let db = tickStep; db < dbTop; db += tickStep) ticks.unshift(db);
         if (dbTop > 18 && yAt(ticks[0]) >= 15) ticks.unshift(dbTop);
         const labels = dbTop === 18 && yAt(0) >= 14 ? [dbTop, ...ticks] : ticks;

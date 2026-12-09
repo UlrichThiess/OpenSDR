@@ -98,32 +98,35 @@ test('Schon ein Pixel ueber Mindesthoehe erlaubt Spektrumvergroesserung auf Kost
     assert.ok(Math.abs(spectrum - 85) < .01); assert.ok(waterfall >= 94); assert.ok(ui.writes() > 0);
 }));
 
-test('Spektrum nimmt zuerst Wasserfallhoehe, dann Filterhoehe und bleibt sofort am Ziel', () => {
-    for (const release of ['pointerup', 'mouseup']) coupledFixture(600, 153, 50, ui => {
-        const before = ui.plots.style.gridTemplateRows;
-        ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('pointermove', { clientY: 200 });
-        assert.equal(Number(ui.filterInput.value), 153);
-        ui.window.fire('pointermove', { clientY: 240 }); ui.notify();
-        assert.equal(Number(ui.filterInput.value), 121);
+test('Spektrum tauscht sofort nur mit dem Filter Hoehe und stoppt an dessen Minimum', () => {
+    for (const release of ['pointerup', 'mouseup']) coupledFixture(800, 353, 50, ui => {
+        const heights = () => ui.plots.style.gridTemplateRows.split(' ').map(parseFloat);
+        const before = heights();
+        ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('pointermove', { clientY: 200 }); ui.notify();
+        assert.equal(Number(ui.filterInput.value), 253);
+        assert.ok(Math.abs(heights()[0] - before[0] - 100) < .001); assert.ok(Math.abs(heights()[2] - before[2]) < .001);
         ui.splitter.releasePointerCapture(1); ui.window.fire(release, { clientY: 245 });
-        assert.equal(Number(ui.filterInput.value), 116);
-        const [spectrum, , waterfall] = ui.plots.style.gridTemplateRows.split(' ').map(parseFloat);
-        assert.ok(Math.abs(spectrum - 347) < .01); assert.ok(waterfall >= 94);
-        ui.window.fire('pointercancel'); assert.equal(Number(ui.filterInput.value), 116); assert.notEqual(ui.plots.style.gridTemplateRows, before);
+        assert.equal(Number(ui.filterInput.value), 208);
+        assert.ok(Math.abs(heights()[0] - before[0] - 145) < .001); assert.ok(Math.abs(heights()[2] - before[2]) < .001);
+        ui.window.fire('pointercancel'); assert.equal(Number(ui.filterInput.value), 208);
         ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: 500 });
         assert.equal(Number(ui.filterInput.value), 113);
+        assert.ok(Math.abs(heights()[2] - before[2]) < .001);
+        ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: -500 });
+        assert.equal(heights()[0], 84); assert.ok(Math.abs(heights()[2] - before[2]) < .001);
     });
 });
 
 test('Zurueckziehen und Abbruch stellen auch die mitbewegte Filterhoehe wieder her', () => {
-    for (const cancel of ['Escape', 'pointercancel', 'blur', 'resize']) coupledFixture(600, 153, 50, ui => {
+    for (const cancel of ['Escape', 'pointercancel', 'blur']) coupledFixture(800, 353, 50, ui => {
+        const before = ui.plots.style.gridTemplateRows;
         ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('pointermove', { clientY: 240 });
-        assert.equal(Number(ui.filterInput.value), 121);
-        ui.window.fire('pointermove', { clientY: 200 }); assert.equal(Number(ui.filterInput.value), 153);
+        assert.equal(Number(ui.filterInput.value), 213);
+        ui.window.fire('pointermove', { clientY: 100 }); assert.equal(Number(ui.filterInput.value), 353);
         ui.window.fire('pointermove', { clientY: 240 });
-        if (cancel === 'Escape') ui.splitter.fire('keydown', { key: 'Escape' });
-        else if (cancel === 'resize') ui.resize(334); else ui.window.fire(cancel);
-        assert.equal(Number(ui.filterInput.value), 153); assert.equal(Number(ui.input.value), 50);
+        if (cancel === 'Escape') ui.splitter.fire('keydown', { key: 'Escape' }); else ui.window.fire(cancel);
+        assert.equal(Number(ui.filterInput.value), 353); assert.equal(Number(ui.input.value), 50);
+        assert.equal(ui.plots.style.gridTemplateRows, before);
         ui.window.fire('mouseup', { clientY: 240 }); assert.equal(Number(ui.input.value), 50);
     });
 });
@@ -153,3 +156,60 @@ test('Abbruch am unteren Trenner stellt beide gespeicherten Hoehen und die Spekt
         ui.window.fire('mouseup', { clientY: 130 }); assert.equal(Number(ui.filterInput.value), 153);
     });
 });
+
+test('Fensterhoehe geht vollstaendig an den Filter; beide Diagramme bleiben auch nach Bedienung gleich hoch', () => {
+    coupledFixture(600, 153, 35, ui => {
+        const heights = () => ui.plots.style.gridTemplateRows.split(' ').map(parseFloat);
+        const check = (before, extra, filter) => {
+            ui.resize(extra); ui.notify();
+            assert.ok(Math.abs(heights()[0] - before[0]) < .001);
+            assert.ok(Math.abs(heights()[2] - before[2]) < .001);
+            assert.equal(Number(ui.filterInput.value), filter);
+        };
+        check(heights(), 850, 403);
+        ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: 180 });
+        assert.equal(Number(ui.filterInput.value), 323);
+        check(heights(), 1000, 473);
+        ui.filterSplitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: 150 });
+        assert.equal(Number(ui.filterInput.value), 423);
+        check(heights(), 750, 173);
+        ui.resize(334); assert.equal(Number(ui.filterInput.value), 113);
+        assert.equal(heights()[0], 84); assert.equal(heights()[2], 94);
+        check(heights(), 600, 379);
+    });
+});
+
+test('Tastatur und Zuruecksetzen lassen den jeweils anderen Anzeigebereich stehen', () => {
+    coupledFixture(800, 353, 35, ui => {
+        const heights = () => ui.plots.style.gridTemplateRows.split(' ').map(parseFloat);
+        const waterfall = heights()[2];
+        for (const key of ['ArrowDown', 'PageDown', 'ArrowUp', 'PageUp', 'Home']) {
+            ui.splitter.fire('keydown', { key }); ui.notify();
+            assert.ok(Math.abs(heights()[2] - waterfall) < .001);
+        }
+        ui.splitter.fire('dblclick'); assert.ok(Math.abs(heights()[2] - waterfall) < .001);
+        const spectrum = heights()[0];
+        for (const key of ['ArrowDown', 'PageDown', 'ArrowUp', 'PageUp', 'Home']) {
+            ui.filterSplitter.fire('keydown', { key }); ui.notify();
+            assert.ok(Math.abs(heights()[0] - spectrum) < .001);
+        }
+    });
+});
+
+test('Fenstergroesse waehrend eines Zugs bricht ab und weist die Mehrhoehe trotzdem nur dem Filter zu', () => {
+    for (const control of ['splitter', 'filterSplitter']) coupledFixture(800, 353, 35, ui => {
+        const before = ui.plots.style.gridTemplateRows;
+        ui[control].fire('pointerdown', { clientY: 100 }); ui.window.fire('pointermove', { clientY: 130 });
+        ui.resize(900); ui.notify();
+        assert.equal(ui[control].pointer, null);
+        assert.equal(Number(ui.filterInput.value), 453);
+        assert.equal(ui.plots.style.gridTemplateRows, before);
+        ui.window.fire('mouseup', { clientY: 150 }); assert.equal(ui.plots.style.gridTemplateRows, before);
+    });
+});
+
+test('Einklappen und Aufklappen behalten alle Audiohoehen', () => coupledFixture(800, 353, 35, ui => {
+    const before = ui.plots.style.gridTemplateRows;
+    ui.resize(0); ui.notify(); ui.resize(800); ui.notify();
+    assert.equal(Number(ui.filterInput.value), 353); assert.equal(ui.plots.style.gridTemplateRows, before);
+}));

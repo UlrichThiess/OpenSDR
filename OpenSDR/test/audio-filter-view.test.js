@@ -133,13 +133,13 @@ test('HP/TP starten wirkungslos auf der Nulllinie und lassen sich stufenlos nach
         assert.equal(parseFloat(ui.handle(key).style.top), zero);
         ui.graph.fire('pointerdown', { target: ui.handle(key) });
         ui.win.fire('pointermove', { clientY: 160 });
-        assert.ok(Math.abs(ui.view.snapshot()[key].slope - 12.6) < 1e-10);
+        assert.ok(Math.abs(ui.view.snapshot()[key].slope - 11.4) < 1e-10);
         assert.ok(Math.abs(parseFloat(ui.handle(key).style.top) - zero - 10) < 1e-10);
         ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 165 });
-        assert.ok(Math.abs(ui.view.snapshot()[key].slope - 18.9) < 1e-10);
+        assert.ok(Math.abs(ui.view.snapshot()[key].slope - 17.1) < 1e-10);
         assert.equal(ui.view.snapshot()[key].frequency, horizontal[key].frequency);
         assert.equal(ui.view.snapshot()[key].attenuation, 96); assert.equal(ui.view.snapshot().bypass, false);
-        ui.win.fire('pointercancel'); assert.ok(Math.abs(ui.view.snapshot()[key].slope - 18.9) < 1e-10);
+        ui.win.fire('pointercancel'); assert.ok(Math.abs(ui.view.snapshot()[key].slope - 17.1) < 1e-10);
         ui.graph.fire('pointerdown', { target: ui.handle(key) }); ui.win.fire('pointerup', { clientY: 500 });
         assert.equal(ui.view.snapshot()[key].slope, 'vertical');
         ui.graph.fire('pointerdown', { target: ui.handle(key) }); ui.win.fire('pointerup', { clientY: -500 });
@@ -219,9 +219,9 @@ test('Grundpegel bewegt sich frei; absolute Filterpegel bleiben bei Maus, Menue 
     const levels = () => ui.view.snapshot().bands.map(band => band.gain + ui.view.snapshot().gain);
     const before = ui.view.snapshot(), expected = levels(), top = ui.handle('2').style.top;
     ui.output.fire('pointerdown'); ui.output.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 170 });
-    assert.equal(ui.view.snapshot().gain, -25); assert.deepEqual(levels(), expected); assert.equal(ui.handle('2').style.top, top);
+    assert.equal(ui.view.snapshot().gain, -23); assert.deepEqual(levels(), expected); assert.equal(ui.handle('2').style.top, top);
     assert.deepEqual(ui.view.snapshot().highpass, before.highpass); assert.deepEqual(ui.view.snapshot().lowpass, before.lowpass);
-    assert.equal(ui.output.attributes['aria-valuenow'], '-25');
+    assert.equal(ui.output.attributes['aria-valuenow'], '-23');
     for (const gain of [-144, 48, -18, 0]) {
         ui.output.fire('contextmenu'); ui.change('output-gain', gain);
         assert.equal(ui.view.snapshot().gain, gain); assert.deepEqual(levels(), expected);
@@ -256,17 +256,17 @@ test('Beide Breitengriffe steuern Notch-/Peak-Flanken vertikal ohne Frequenz- od
         ui.win.fire('pointermove', { clientX: 303, clientY: 160 });
         ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientX: 303, clientY: 170 });
         const after = ui.view.snapshot().bands.find(row => String(row.id) === key);
-        assert.ok(Math.abs(after.slope - 42.7) < 1e-10);
+        assert.ok(Math.abs(after.slope - 40.3) < 1e-10);
         assert.equal(after.bandwidth, value.bandwidth); assert.equal(after.frequency, value.frequency); assert.equal(after.gain, value.gain);
         assert.ok(Math.abs(parseFloat(ui.handle(key, part).style.top) - top - 20) < 1e-10);
         assert.equal(ui.handle(key, 'lower').style.top, ui.handle(key, 'upper').style.top);
         ui.win.fire('pointercancel'); assert.deepEqual(ui.view.snapshot().bands.find(row => String(row.id) === key), after);
         ui.graph.fire('keydown', { target: ui.handle(key, part), key: 'ArrowDown', shiftKey: true });
-        assert.ok(Math.abs(ui.view.snapshot().bands.find(row => String(row.id) === key).slope - 42.71) < 1e-10);
+        assert.ok(Math.abs(ui.view.snapshot().bands.find(row => String(row.id) === key).slope - 40.31) < 1e-10);
         const width = ui.view.snapshot().bands.find(row => String(row.id) === key).bandwidth;
         ui.graph.fire('keydown', { target: ui.handle(key, part), key: 'ArrowRight' });
         assert.ok(ui.view.snapshot().bands.find(row => String(row.id) === key).bandwidth > width);
-        assert.ok(Math.abs(ui.view.snapshot().bands.find(row => String(row.id) === key).slope - 42.71) < 1e-10);
+        assert.ok(Math.abs(ui.view.snapshot().bands.find(row => String(row.id) === key).slope - 40.31) < 1e-10);
     }, initial);
 });
 
@@ -294,9 +294,9 @@ test('Filterzentrum wechselt sofort ueber die Nulllinie zwischen Daempfung und A
         assert.equal(node.textContent, 'F1'); assert.equal(ui.handle('2').textContent, 'F2');
         ui.graph.fire('pointerdown', { target: node }); ui.graph.fire('lostpointercapture');
         ui.win.fire(release, { clientY: 130 });
-        assert.equal(ui.view.snapshot().bands[0].gain, 13.2); assert.strictEqual(ui.handle('1'), node);
+        assert.equal(ui.view.snapshot().bands[0].gain, 10.8); assert.strictEqual(ui.handle('1'), node);
         ui.graph.fire('pointerdown', { target: node }); ui.win.fire(release, { clientY: 180 });
-        const cut = ui.view.snapshot().bands[0]; assert.equal(cut.gain, -24.6);
+        const cut = ui.view.snapshot().bands[0]; assert.equal(cut.gain, -23.4);
         assert.equal(cut.type, 'filter'); assert.equal(cut.frequency, before.frequency); assert.equal(cut.bandwidth, before.bandwidth);
         assert.equal(node.textContent, 'F1'); assert.ok(node.className.includes('cut'));
         ui.win.fire('pointercancel'); assert.deepEqual(ui.view.snapshot().bands[0], cut);
@@ -310,14 +310,15 @@ test('Filterzentrum wechselt sofort ueber die Nulllinie zwischen Daempfung und A
     }, initial);
 });
 
-test('Tiefe Daempfung erweitert die Y-Achse erst beim Loslassen und Abbruch stellt alles wieder her', () => fixture(ui => {
+test('Tiefe Daempfung laesst den unteren Rand bei -96 dB; Abbruch stellt die Filterwerte wieder her', () => fixture(ui => {
     ui.graph.fire('contextmenu', { target: ui.handle('1') }); ui.change('gain', -90);
     const before = ui.view.snapshot(), ticks = ui.ticks.children.map(tick => tick.dataset.db);
     ui.graph.fire('pointerdown', { target: ui.handle('1') }); ui.win.fire('pointermove', { clientY: 200 });
-    assert.equal(ui.view.snapshot().bands[0].gain, -153);
+    assert.equal(ui.view.snapshot().bands[0].gain, -147);
     assert.deepEqual(ui.ticks.children.map(tick => tick.dataset.db), ticks);
     ui.win.fire('mouseup', { clientY: 200 });
-    assert.ok(ui.ticks.children.some(tick => Number(tick.dataset.db) <= -120));
+    assert.deepEqual(ui.ticks.children.map(tick => tick.dataset.db), ticks);
+    assert.equal(ui.ticks.children.at(-1).dataset.db, '-96');
     assert.ok(parseFloat(ui.handle('1').style.top) <= 90);
     ui.graph.fire('contextmenu', { target: ui.handle('1') }); ui.change('gain', -90);
     for (const cancel of ['pointercancel', 'blur', 'Escape']) {
@@ -335,7 +336,7 @@ test('HP/TP gehen ueber 96 hinaus, stehen unten senkrecht und behalten dies beim
         ui.graph.fire('pointerdown', { target: ui.handle(key) });
         ui.win.fire('pointermove', { clientY: 155 });
         assert.ok(ui.view.snapshot()[key].slope > 96); assert.ok(parseFloat(ui.handle(key).style.top) > top);
-        ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 170 });
+        ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 175 });
         assert.equal(ui.view.snapshot()[key].slope, 'vertical'); assert.equal(parseFloat(ui.handle(key).style.top), 100);
         assert.equal(ui.view.snapshot().bypass, false); assert.match(ui.handle(key).title, /Senkrecht/);
         const saved = ui.view.snapshot();
@@ -357,10 +358,10 @@ test('Filter rastet leicht auf der sichtbaren Nulllinie ein; Alt und horizontale
     ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointermove', { clientY: 153 });
     assert.equal(ui.view.snapshot().bands[0].gain, 0);
     ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 153 }); assert.equal(ui.view.snapshot().bands[0].gain, 0);
-    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 153 }); assert.equal(ui.view.snapshot().bands[0].gain, -3.78);
+    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 153 }); assert.equal(ui.view.snapshot().bands[0].gain, -3.42);
     ui.graph.fire('contextmenu', { target: node }); ui.change('gain', 5);
-    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 153, altKey: true }); assert.equal(ui.view.snapshot().bands[0].gain, 1.22);
-    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientX: 310 }); assert.equal(ui.view.snapshot().bands[0].gain, 1.22);
+    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 153, altKey: true }); assert.equal(ui.view.snapshot().bands[0].gain, 1.58);
+    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientX: 310 }); assert.equal(ui.view.snapshot().bands[0].gain, 1.58);
     ui.graph.fire('contextmenu', { target: node }); ui.change('gain', -3); ui.change('output-gain', -18);
     ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 148 }); assert.equal(ui.view.snapshot().bands[0].gain, 18);
     ui.graph.fire('contextmenu', { target: node }); ui.change('gain', .2); assert.ok(Math.abs(ui.view.snapshot().bands[0].gain + ui.view.snapshot().gain - .2) < 1e-8);
@@ -379,13 +380,13 @@ test('Bandbreite bleibt sichtbar, ist nur fuer einzelne Filter bedienbar und ver
 
 test('Staerkerer Snap gilt fuer Einzel- und Gesamtpegel, aus beiden Richtungen und beim sofortigen Loslassen', () => {
     for (const release of ['pointerup', 'mouseup']) for (const sign of [-1, 1]) fixture(ui => {
-        const node = ui.handle('1'); ui.graph.fire('contextmenu', { target: node }); ui.change('gain', sign * 5.5);
+        const node = ui.handle('1'); ui.graph.fire('contextmenu', { target: node }); ui.change('gain', sign * 5.3);
         ui.graph.fire('pointerdown', { target: node }); ui.win.fire(release, { clientY: 150 + sign * 3 });
-        assert.equal(ui.view.snapshot().bands[0].gain, 0); // 1.72 dB: ausserhalb der bisherigen 1.5 dB.
-        ui.change('output-gain', sign * 5.5);
+        assert.equal(ui.view.snapshot().bands[0].gain, 0); // 1.88 dB: ausserhalb der bisherigen 1.5 dB.
+        ui.change('output-gain', sign * 5.3);
         ui.output.fire('pointerdown'); ui.output.fire('lostpointercapture'); ui.win.fire(release, { clientY: 150 + sign * 3 });
         assert.equal(ui.view.snapshot().gain, 0);
-        ui.change('output-gain', sign * 5.5);
+        ui.change('output-gain', sign * 5.3);
         ui.output.fire('pointerdown'); ui.win.fire(release, { clientY: 150 + sign * 3, altKey: true });
         assert.equal(ui.view.snapshot().gain, sign * 2);
         ui.output.fire('pointerdown'); ui.win.fire(release, { clientX: 310 }); assert.equal(ui.view.snapshot().gain, sign * 2);
@@ -417,3 +418,23 @@ test('Absolute Filterpegel bleiben auch in der Audiokurve stehen; genaue Werte u
     ui.slope.fire('keydown', { key: 'ArrowDown' }); assert.equal(ui.view.snapshot().highpass.slope, 17.25);
     ui.change('output-gain', .25); ui.output.fire('pointerdown'); ui.win.fire('mouseup', { clientX: 310 }); assert.equal(ui.view.snapshot().gain, .25);
 }, { bypass: false, bands: [{ id: 1, type: 'filter', frequency: 2000, bandwidth: 100, slope: 24, gain: -12 }] }));
+
+test('Unterer Filterrand bleibt bei -96 dB, auch bei Grundpegel, tiefen Filtern, Laden und Hoehenaenderungen', () => fixture(ui => {
+    const check = () => {
+        const bottom = ui.ticks.children.at(-1);
+        assert.equal(bottom.dataset.db, '-96');
+        assert.equal(parseFloat(bottom.style.top), ui.graph.getBoundingClientRect().height - 20);
+        assert.ok(ui.ticks.children.every(tick => Number(tick.dataset.db) >= -96));
+    };
+    check();
+    for (const base of [-500, -120, 0, 60]) {
+        ui.output.fire('contextmenu'); ui.change('output-gain', base);
+        ui.graph.fire('contextmenu', { target: ui.handle('1') }); ui.change('gain', -300);
+        check();
+        ui.view.restore(JSON.parse(JSON.stringify(ui.view.snapshot()))); check();
+        for (const height of [80, 120, 500]) {
+            ui.graph.rect = { left: 100, top: 100, width: 400, height };
+            ui.view.paint(); check();
+        }
+    }
+}, initial));

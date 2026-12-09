@@ -13,9 +13,17 @@ export function initAudioFilterSplit(onChange) {
     const area = document.getElementById('audio-views'), splitter = document.getElementById('audio-filter-splitter');
     const input = document.getElementById('audio-filter-height');
     const panel = area.closest('.dock-panel');
-    let drag = null, spectrum = null;
+    let drag = null, spectrum = null, previous = null;
     const render = () => {
+        // Zusaetzliche Fensterhoehe gehoert dem Filter. Eingeklappte Fenster ignorieren.
+        const height = area.clientHeight, preferred = Number(input.value);
+        let resized = false;
+        if (height > 0 && previous && height !== previous.height && preferred === previous.preferred) {
+            input.value = String(audioFilterRows(height, previous.filter + height - previous.height).filter);
+            resized = Number(input.value) !== preferred;
+        }
         const rows = audioFilterRows(area.clientHeight, Number(input.value));
+        if (height > 0) previous = { height, preferred: Number(input.value), filter: rows.filter };
         const adjustable = rows.max - rows.min > .5 && panel.getBoundingClientRect().height > panelMinHeight('audio', panel) + .5;
         area.style.gridTemplateRows = `${rows.plots}px 9px ${rows.filter}px`;
         splitter.setAttribute('aria-disabled', String(!adjustable)); splitter.tabIndex = adjustable ? 0 : -1;
@@ -23,6 +31,7 @@ export function initAudioFilterSplit(onChange) {
         splitter.setAttribute('aria-valuemax', String(Math.round(rows.max)));
         splitter.setAttribute('aria-valuenow', String(Math.round(rows.filter)));
         splitter.setAttribute('aria-valuetext', tr`${Math.round(rows.filter)} Pixel Filterhöhe`);
+        if (resized) onChange();
         return { ...rows, adjustable, preferred: Number(input.value), height: area.clientHeight };
     };
     const set = (value, anchor = spectrum?.capture()) => {
@@ -40,7 +49,13 @@ export function initAudioFilterSplit(onChange) {
     const finish = (event, cancel = false) => {
         if (drag?.id !== event.pointerId) return;
         const current = drag; drag = null;
-        if (cancel) { if (current.moved) { input.value = current.original; render(); if (current.spectrum) spectrum.restore(current.spectrum); onChange(); } } else move(event, current);
+        if (cancel) {
+            if (current.moved) {
+                input.value = area.clientHeight > 0 && area.clientHeight !== current.height
+                    ? String(audioFilterRows(area.clientHeight, current.filter + area.clientHeight - current.height).filter) : current.original;
+                render(); if (current.spectrum) spectrum.restore(current.spectrum); onChange();
+            }
+        } else move(event, current);
         splitter.classList.remove('adjusting');
         if (splitter.hasPointerCapture(current.id)) splitter.releasePointerCapture(current.id);
     };
