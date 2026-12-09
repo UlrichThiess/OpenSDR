@@ -279,20 +279,20 @@
 
   <div id="audio-filter-menu" class="plot-menu audio-filter-menu" role="dialog" aria-labelledby="audio-filter-title" hidden>
     <div class="plot-menu-heading"><strong id="audio-filter-title">Filter</strong><button id="audio-filter-close" class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
-    <button id="audio-filter-notch" type="button">Notch hinzufügen</button><button id="audio-filter-peak" type="button">Peak hinzufügen</button>
+    <button id="audio-filter-add" type="button">Filter hinzufügen</button>
     <hr />
     <label>Gesamtpegel (dB) <input id="audio-filter-output-gain" type="number" min="-60" max="18" step="0.5" /></label>
     <hr />
     <div class="audio-filter-selection-row"><label for="audio-filter-selection">Filter</label><div class="audio-filter-selection-controls"><select id="audio-filter-selection"></select><button id="audio-filter-remove" type="button" aria-label="Filter entfernen" title="Filter entfernen" disabled>−</button></div></div>
     <label>Frequenz (Hz) <input id="audio-filter-frequency" type="number" min="20" max="20000" step="1" /></label>
-    <label>Bandbreite (Hz) <input id="audio-filter-bandwidth" type="number" min="1" max="10000" step="1" /></label>
-    <label>Anhebung (dB) <input id="audio-filter-gain" type="number" min="0" step="0.5" /></label>
+    <label>Bandbreite (Hz) <input id="audio-filter-bandwidth" type="number" min="0.001" max="10000" step="any" /></label>
+    <label>Anhebung / Dämpfung (dB) <input id="audio-filter-gain" type="number" step="0.5" title="Positiv: Anhebung · Negativ: Dämpfung" /></label>
     <label>Dämpfung (dB) <input id="audio-filter-attenuation" type="number" min="0" max="96" step="0.5" /></label>
     <label>Flanke (dB/Okt.) <input id="audio-filter-slope" type="number" min="0" max="96" step="any" /></label>
     <label>Filter aktiv <input id="audio-filter-enabled" type="checkbox" /></label>
     <hr />
     <button id="audio-filter-reset" type="button" title="Alle Filter auf Standardwerte zurücksetzen">Zurücksetzen</button>
-    <small id="audio-filter-limit" hidden>Maximal 32 Notch- und Peakfilter.</small>
+    <small id="audio-filter-limit" hidden>Maximal 32 Filter.</small>
   </div>
 
   <div id="plot-menu" class="plot-menu" role="dialog" aria-labelledby="plot-menu-title" hidden>

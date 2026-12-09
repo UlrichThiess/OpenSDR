@@ -12,18 +12,26 @@ export function normalizeAudioFilter(value) {
     highpass.frequency = Math.min(highpass.frequency, 19999);
     lowpass.frequency = Math.max(highpass.frequency + 1, lowpass.frequency);
     const used = new Set();
-    const bands = (Array.isArray(config.bands) ? config.bands : []).filter(row => row && ['notch', 'peak'].includes(row.type)).slice(0, maxAudioFilters).map(row => {
+    const bands = (Array.isArray(config.bands) ? config.bands : []).filter(row => row && ['filter', 'notch', 'peak'].includes(row.type)).slice(0, maxAudioFilters).map(row => {
         let id = Number.isSafeInteger(row.id) && row.id > 0 && row.id < 1000000 ? row.id : 1;
         while (used.has(id)) id++; used.add(id);
-        return { id, type: row.type, frequency: number(row.frequency, 1000, 20, 20000),
-            bandwidth: number(row.bandwidth, row.type === 'notch' ? 100 : 500, 1, 10000),
-            slope: number(row.slope, 6, 0, 96),
-            gain: number(row.gain, 6, 0, Infinity), enabled: row.enabled !== false };
+        const slope = number(row.slope, 6, 0, 96), legacyNotch = row.type === 'notch';
+        let bandwidth = number(row.bandwidth, legacyNotch ? 100 : 500, .001, 10000);
+        if (legacyNotch) {
+            // Alte Notches verwendeten die -3-dB-Breite. Neue Filter verwenden
+            // die halbe Anhebung/Daempfung; die Sperrbreite beim Import erhalten.
+            const order = Math.max(1, slope / 6), gain = 10 ** (-96 / 20);
+            const scale = (1 / gain - 2 * gain) ** (-1 / (2 * order));
+            bandwidth = 48000 / Math.PI * Math.atan(Math.tan(Math.PI * bandwidth / 48000) * scale);
+        }
+        return { id, type: 'filter', frequency: number(row.frequency, 1000, 20, 20000),
+            bandwidth: Math.max(.001, bandwidth), slope,
+            gain: legacyNotch ? -96 : number(row.gain, 6, -Infinity, Infinity), enabled: row.enabled !== false };
     });
     return { bypass: config.bypass !== false, gain: number(config.gain, 0, -60, 18), highpass, lowpass, bands };
 }
 
-// Die Breite ist in Hz definiert: -3 dB beim Notch, halbe Anhebung beim Peak.
+// Die Breite ist in Hz bei halber Anhebung bzw. Daempfung definiert.
 export function filterBandEdges(frequency, bandwidth, rate = 48000) {
     const delta = Math.PI * bandwidth / rate;
     const center = Math.acos(clampFilter(Math.cos(2 * Math.PI * frequency / rate) * Math.cos(delta), -1, 1));
@@ -31,7 +39,7 @@ export function filterBandEdges(frequency, bandwidth, rate = 48000) {
 }
 export function filterBandwidthAt(frequency, edge, rate = 48000) {
     const angle = 2 * Math.PI * clampFilter(edge, 1, rate / 2 - 1) / rate;
-    return clampFilter(rate / Math.PI * Math.atan(Math.abs(Math.cos(angle) - Math.cos(2 * Math.PI * frequency / rate)) / Math.sin(angle)), 1, 10000);
+    return clampFilter(rate / Math.PI * Math.atan(Math.abs(Math.cos(angle) - Math.cos(2 * Math.PI * frequency / rate)) / Math.sin(angle)), .001, 10000);
 }
 
 // Eigene Biquad-Implementierung nach den mathematischen RBJ-Filtergleichungen:
@@ -106,7 +114,7 @@ function bandCoefficients(zDamping, zSquared, pDamping, pSquared) {
         (1 - pDamping + pSquared) / denominator];
 }
 function bandSections(band, rate) {
-    if (!band.slope || (band.type === 'peak' && !band.gain)) return [];
+    if (!band.slope || !band.gain) return [];
     // Bisheriger Klang und Koeffizienten bleiben fuer die Standardflanke erhalten.
     if (band.slope === 6) return [{ key: `${band.type}:${band.id}`,
         coefficients: coefficients(band.type, band.frequency, rate, null, band.bandwidth, band.gain) }];
@@ -117,9 +125,7 @@ function bandSections(band, rate) {
     const result = [];
     for (const [size, weight] of levels) {
         if (!size || !weight) continue;
-        const pole = band.type === 'peak' ? 10 ** (-band.gain / (40 * size)) : 1;
-        // Gebrochene Notch-Ordnungen naehern die Kerbe mit 144 dB Tiefe an.
-        const zero = band.type === 'peak' ? 1 / pole : weight === 1 ? 0 : 10 ** (-144 / (20 * size));
+        const pole = 10 ** (-band.gain / (40 * size)), zero = 1 / pole;
         const steps = weight === 1 ? 1 : 16, span = steps === 1 ? 0 : Math.log(pole / zero) / steps;
         for (let i = 0; i < Math.ceil(size / 2); i++) {
             const angle = (2 * i + 1) * Math.PI / (2 * size), real = -Math.sin(angle), imaginary = Math.cos(angle);

@@ -38,9 +38,9 @@ function fixture(run, initial) {
             for (const callback of docListeners[name] ?? []) callback(event);
         }
     }
-    const elements = Object.fromEntries(['ticks', 'output', 'output-value', 'output-gain', 'graph', 'canvas', 'handles', 'menu', 'button', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'toggle', 'notch', 'peak', 'remove', 'reset', 'limit', 'close'].map(key => [key, new Element()]));
+    const elements = Object.fromEntries(['ticks', 'output', 'output-value', 'output-gain', 'graph', 'canvas', 'handles', 'menu', 'button', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'toggle', 'add', 'remove', 'reset', 'limit', 'close'].map(key => [key, new Element()]));
     elements.graph.append(elements.canvas, elements.handles); elements.menu.hidden = true;
-    for (const key of ['output-gain', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'notch', 'peak', 'remove', 'reset', 'limit', 'close']) elements.menu.append(elements[key]);
+    for (const key of ['output-gain', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'add', 'remove', 'reset', 'limit', 'close']) elements.menu.append(elements[key]);
     const globals = { window: win, document: { getElementById: id => elements[id.replace('audio-filter-', '')], createElement: tag => new Element(tag), addEventListener(name, callback) { (docListeners[name] ??= []).push(callback); } } };
     const before = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
     for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
@@ -53,14 +53,14 @@ function fixture(run, initial) {
             change: (key, value) => { elements[key].value = String(value); elements[key].fire('change'); } });
     } finally { for (const [key, descriptor] of Object.entries(before)) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }
 }
-const initial = { bypass: true, bands: [{ id: 1, type: 'notch', frequency: 1000, bandwidth: 100 }, { id: 2, type: 'peak', frequency: 3000, bandwidth: 500, gain: 6 }] };
+const initial = { bypass: true, bands: [{ id: 1, type: 'filter', frequency: 1000, bandwidth: 100, gain: -12 }, { id: 2, type: 'filter', frequency: 3000, bandwidth: 500, gain: 6 }] };
 
 test('Rechtsklick fuegt mehrere Filter an der Frequenz hinzu; genaue Werte, Aktivierung und Ausschalten bleiben bedienbar', () => fixture(ui => {
     assert.equal(ui.handles.children.length, 2);
     assert.equal(ui.toggle.checked, false);
     ui.setPower(true); assert.equal(ui.view.snapshot().bypass, false);
     assert.equal(ui.menu.hidden, true); ui.setPower(false); assert.equal(ui.menu.hidden, true);
-    ui.graph.fire('contextmenu', { clientX: 300 }); ui.notch.fire('click'); ui.peak.fire('click'); ui.notch.fire('click');
+    ui.graph.fire('contextmenu', { clientX: 300 }); ui.add.fire('click'); ui.add.fire('click'); ui.add.fire('click');
     assert.equal(ui.toggle.checked, true);
     assert.equal(ui.view.snapshot().bands.length, 3); assert.ok(ui.view.snapshot().bands.every(row => row.frequency === 1000));
     ui.change('selection', 2); ui.change('gain', 99); ui.change('bandwidth', 321); ui.change('frequency', 3456);
@@ -212,7 +212,7 @@ test('Peak-Anhebung hat keine 18-dB-Sperre bei Maus, Tastatur, Menue und soforti
     ui.win.fire('pointercancel'); assert.equal(ui.view.snapshot().bands[1].gain, 81);
     ui.graph.fire('keydown', { target: ui.handle('2'), key: 'ArrowUp' }); assert.equal(ui.view.snapshot().bands[1].gain, 81.5);
     ui.graph.fire('contextmenu', { target: ui.handle('2') }); ui.change('gain', 120); assert.equal(ui.view.snapshot().bands[1].gain, 120);
-    ui.change('gain', -5); assert.equal(ui.view.snapshot().bands[1].gain, 0);
+    ui.change('gain', -5); assert.equal(ui.view.snapshot().bands[1].gain, -5);
 }, initial));
 
 test('Y-Achse verschiebt Gesamtpegel und Filtergriffe, behaelt einzelne Filterwerte und uebernimmt sofort', () => fixture(ui => {
@@ -283,4 +283,44 @@ test('Breiten-/Flankenzuege brechen vollstaendig ab; Minus entfernt nur Notch/Pe
     assert.equal(ui.remove.disabled, true); ui.remove.fire('click'); assert.equal(ui.view.snapshot().bands.length, 1);
     ui.change('selection', '2'); assert.equal(ui.remove.disabled, false); ui.remove.fire('click');
     assert.equal(ui.view.snapshot().bands.length, 0); assert.equal(ui.remove.disabled, true);
+}, initial));
+
+test('Filterzentrum wechselt sofort ueber die Nulllinie zwischen Daempfung und Anhebung', () => {
+    for (const release of ['pointerup', 'mouseup']) fixture(ui => {
+        const node = ui.handle('1'), before = ui.view.snapshot().bands[0];
+        assert.equal(node.textContent, 'Filter 1'); assert.equal(ui.handle('2').textContent, 'Filter 2');
+        ui.graph.fire('pointerdown', { target: node }); ui.graph.fire('lostpointercapture');
+        ui.win.fire(release, { clientY: 130 });
+        assert.equal(ui.view.snapshot().bands[0].gain, 13.2); assert.strictEqual(ui.handle('1'), node);
+        ui.graph.fire('pointerdown', { target: node }); ui.win.fire(release, { clientY: 180 });
+        const cut = ui.view.snapshot().bands[0]; assert.equal(cut.gain, -24.6);
+        assert.equal(cut.type, 'filter'); assert.equal(cut.frequency, before.frequency); assert.equal(cut.bandwidth, before.bandwidth);
+        assert.equal(node.textContent, 'Filter 1'); assert.ok(node.className.includes('cut'));
+        ui.win.fire('pointercancel'); assert.deepEqual(ui.view.snapshot().bands[0], cut);
+        ui.graph.fire('contextmenu', { target: node });
+        assert.deepEqual(ui.selection.children.map(row => row.textContent), ['Hochpass', 'Tiefpass', 'Filter 1', 'Filter 2']);
+        assert.equal(ui.gain.closest('label').hidden, false); assert.equal(ui.attenuation.closest('label').hidden, true);
+        ui.change('gain', 0); ui.graph.fire('keydown', { target: node, key: 'ArrowDown' });
+        assert.equal(ui.view.snapshot().bands[0].gain, -.5);
+        ui.graph.fire('keydown', { target: node, key: 'ArrowUp' }); assert.equal(ui.view.snapshot().bands[0].gain, 0);
+        ui.graph.fire('keydown', { target: node, key: 'ArrowUp' }); assert.equal(ui.view.snapshot().bands[0].gain, .5);
+    }, initial);
+});
+
+test('Tiefe Daempfung erweitert die Y-Achse erst beim Loslassen und Abbruch stellt alles wieder her', () => fixture(ui => {
+    ui.graph.fire('contextmenu', { target: ui.handle('1') }); ui.change('gain', -90);
+    const before = ui.view.snapshot(), ticks = ui.ticks.children.map(tick => tick.dataset.db);
+    ui.graph.fire('pointerdown', { target: ui.handle('1') }); ui.win.fire('pointermove', { clientY: 200 });
+    assert.equal(ui.view.snapshot().bands[0].gain, -153);
+    assert.deepEqual(ui.ticks.children.map(tick => tick.dataset.db), ticks);
+    ui.win.fire('mouseup', { clientY: 200 });
+    assert.ok(ui.ticks.children.some(tick => Number(tick.dataset.db) <= -120));
+    assert.ok(parseFloat(ui.handle('1').style.top) <= 90);
+    ui.graph.fire('contextmenu', { target: ui.handle('1') }); ui.change('gain', -90);
+    for (const cancel of ['pointercancel', 'blur', 'Escape']) {
+        ui.graph.fire('pointerdown', { target: ui.handle('1') }); ui.win.fire('pointermove', { clientY: 20, clientX: 310 });
+        assert.ok(ui.view.snapshot().bands[0].gain > 0);
+        if (cancel === 'Escape') ui.graph.fire('keydown', { key: 'Escape' }); else ui.win.fire(cancel);
+        assert.deepEqual(ui.view.snapshot(), before);
+    }
 }, initial));
