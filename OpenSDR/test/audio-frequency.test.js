@@ -6,12 +6,13 @@ import { normalizePreferences } from '../src/preferences.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 
 test('Audio-Zoom bewahrt die logarithmische Mitte und haelt alle Ausschnitte innerhalb der Frequenzgrenzen', () => {
-    const initial = { min: 50, max: 20000 };
+    const initial = { min: 20, max: 20000 };
     assert.equal(audioZoomLevel(initial), 0);
     for (let level = .5; level <= 5; level += .5) {
         const zoomed = zoomAudioFrequency(initial, level);
         assert.ok(Math.abs(audioZoomLevel(zoomed) - level) < .02);
-        assert.ok(Math.abs(Math.sqrt(zoomed.min * zoomed.max) - 1000) < 1);
+        assert.ok((zoomed.min - .5) * (zoomed.max - .5) <= initial.min * initial.max);
+        assert.ok((zoomed.min + .5) * (zoomed.max + .5) >= initial.min * initial.max);
         for (const bounds of [{ min: 20, max: 70 }, { min: 19500, max: 20000 }]) {
             const edge = zoomAudioFrequency(bounds, level);
             assert.ok(edge.min >= 20 && edge.max <= 20000 && edge.max - edge.min >= 50);
@@ -21,7 +22,7 @@ test('Audio-Zoom bewahrt die logarithmische Mitte und haelt alle Ausschnitte inn
     }
     const limited = zoomAudioFrequency(initial, 2, 12000);
     assert.ok(limited.max <= 12000);
-    assert.deepEqual(zoomAudioFrequency(limited, 0, 12000), { min: 50, max: 12000 });
+    assert.deepEqual(zoomAudioFrequency(limited, 0, 12000), { min: 20, max: 12000 });
 });
 
 test('Audio-X-Achse aendert links/rechts nur eine Grenze, Mitte verschiebt den logarithmischen Bereich', () => {
@@ -33,7 +34,7 @@ test('Audio-X-Achse aendert links/rechts nur eine Grenze, Mitte verschiebt den l
     assert.deepEqual(dragAudioFrequency(initial, 'middle', 150, 300), { min: 20, max: 2000 });
     assert.deepEqual(adjustAudioFrequency(initial, 'lower', 100), { min: 9950, max: 10000 });
     assert.deepEqual(adjustAudioFrequency(initial, 'upper', -100), { min: 100, max: 150 });
-    assert.deepEqual(audioFrequencyBounds(NaN, NaN), { min: 50, max: 20000 });
+    assert.deepEqual(audioFrequencyBounds(NaN, NaN), { min: 20, max: 20000 });
 });
 
 test('Wasserfallhistorie bleibt beim Aendern der Audioachse frequenzrichtig', () => {
@@ -74,7 +75,7 @@ test('Audio-Frequenzbereich wird gespeichert, alte und teilweise Sicherungen ble
     const partial = parseBackup('{"preferences":{"controls":{"volume":20}}}', current);
     assert.equal(partial.preferences.controls['audio-frequency-min'], 100); assert.equal(partial.preferences.controls['audio-frequency-max'], 5000);
     const old = normalizePreferences({ controls: { 'audio-contrast': 130 } });
-    assert.equal(old.controls['audio-frequency-min'], 50); assert.equal(old.controls['audio-frequency-max'], 20000);
+    assert.equal(old.controls['audio-frequency-min'], 20); assert.equal(old.controls['audio-frequency-max'], 20000);
 });
 
 test('Beide Audioachsen bleiben synchron; Startzone und Abbruch bleiben stabil', () => {

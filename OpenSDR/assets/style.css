@@ -664,7 +664,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-filter-handle.inactive { color: #7b8b99; }
 .audio-filter-handle.selected { z-index: 2; box-shadow: 0 0 0 1px #d4e4eb60; }
 .audio-filter-handle.width-handle, .audio-filter-handle.slope-handle { min-width: 13px; width: 13px; height: 21px; padding: 0; font-size: 17px; cursor: move; }
-.audio-filter-handle.slope-handle { transform: translate(-50%, -100%); cursor: ns-resize; }
+.audio-filter-handle.slope-handle { cursor: ns-resize; }
 .audio-filter-handle:focus-visible, #audio-filter-graph:focus-visible, .audio-filter-menu-button:focus-visible { outline: 2px solid #68e6cf; outline-offset: 2px; }
 .audio-filter-scale { position: relative; color: #91aebe; font-size: 9px; line-height: 9px; }
 .audio-filter-scale[role=slider] { cursor: ns-resize; touch-action: none; user-select: none; }

@@ -56,8 +56,9 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     const edgeHandleWidth = 25, slopeHandleHeight = 21;
     const edgeX = (key, x, width) => key === 'highpass' ? clamp(x, 0, Math.max(0, width - edgeHandleWidth))
         : clamp(x, Math.min(edgeHandleWidth, width), width);
-    // Der Flankengriff liegt mit seiner Unterkante auf der Position; oben bleibt er voll sichtbar.
-    const slopeTravel = height => Math.max(1, height - Math.max(slopeHandleHeight, height * maxAudioFilterGain / (maxAudioFilterGain - minAudioFilterGain)));
+    // Mittelpunkt als Bezug; beide Endstellungen halten den ganzen Griff im Diagramm.
+    const slopeEnd = height => height - slopeHandleHeight / 2;
+    const slopeTravel = height => Math.max(1, slopeEnd(height) - Math.max(slopeHandleHeight / 2, height * maxAudioFilterGain / (maxAudioFilterGain - minAudioFilterGain)));
     const slopeLabel = value => value === verticalSlope ? t('Senkrecht') : `${format.format(value)} dB/${t('Oktave')}`;
     const hzAt = (x, rect, bounds = getBounds()) => clamp(bounds.min * (bounds.max / bounds.min) ** clamp((x - rect.left) / Math.max(1, rect.width), 0, 1), 20, 20000);
     const visibleFrequency = node => {
@@ -171,6 +172,20 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             if (!x) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
+        const slopePositions = Object.fromEntries(['highpass', 'lowpass'].map(key => {
+            const direction = key === 'highpass' ? 1 : -1;
+            const center = edgeX(key, xAt(config[key].frequency), width) + direction * edgeHandleWidth / 2;
+            let x = center + direction * 28;
+            if (x < 7 || x > width - 7) x = center - direction * 28;
+            return [key, { x: clamp(x, 7, Math.max(7, width - 7)),
+                y: slopeEnd(plotHeight) - (96 - slopeDepth(config[key].slope)) / 96 * slopeTravel(plotHeight) }];
+        }));
+        const low = slopePositions.highpass, high = slopePositions.lowpass;
+        if (Math.abs(low.x - high.x) < 16 && Math.abs(low.y - high.y) < slopeHandleHeight) {
+            // Beide dauerhaft sichtbaren Griffe auch bei engem Zoom einzeln erreichbar halten.
+            const middle = clamp((low.x + high.x) / 2, 15, Math.max(15, width - 15));
+            low.x = middle - 8; high.x = middle + 8;
+        }
         const wanted = new Set();
         const handle = (row, part, frequency, db) => {
             const id = `${row.key}:${part}`; wanted.add(id);
@@ -179,17 +194,10 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             node.className = `audio-filter-handle ${row.type}${level(row.value) < config.gain ? ' cut' : ''}${part === 'center' ? row.value.type ? '' : ' edge-handle' : part === 'slope' ? ' slope-handle' : ' width-handle'}${config.bypass || !row.value.enabled || !row.value.slope || (row.value.type ? !row.value.gain : !row.value.attenuation) ? ' inactive' : ''}${selected === row.key ? ' selected' : ''}`;
             node.textContent = part === 'center' ? row.label : part === 'slope' ? '↕' : part === 'lower' ? '‹' : '›';
             const halfWidth = part === 'center' ? 13 : 7;
-            let x = xAt(frequency);
-            if (part === 'slope') {
-                const direction = row.key === 'highpass' ? 1 : -1;
-                const center = edgeX(row.key, x, width) + direction * edgeHandleWidth / 2, offset = direction * 28;
-                // Am sichtbaren Griff ausrichten und am Rand zur freien Seite wechseln.
-                x = center + offset;
-                if (x < halfWidth || x > width - halfWidth) x = center - offset;
-            }
+            const x = part === 'slope' ? slopePositions[row.key].x : xAt(frequency);
             node.style.left = `${part === 'center' && !row.value.type ? edgeX(row.key, x, width) : clamp(x, halfWidth, Math.max(halfWidth, width - halfWidth))}px`;
             node.style.top = `${part === 'center' ? clamp(yAt(db), 11, plotHeight - 10) : part === 'slope'
-                ? plotHeight - (96 - slopeDepth(row.value.slope)) / 96 * slopeTravel(plotHeight) : yAt(-row.value.slope)}px`;
+                ? slopePositions[row.key].y : yAt(-row.value.slope)}px`;
             const gain = level(row.value);
             const details = `${row.value.type ? ` · ${t('Bandbreite')}: ${format.format(row.value.bandwidth)} Hz` : ''} · ${gain > 0 ? '+' : ''}${format.format(gain)} dB · ${slopeLabel(row.value.slope)}`;
             node.title = `${row.name}: ${format.format(row.value.frequency)} Hz${details}${part === 'slope' ? ` · ${t('Ziehen: Flanke · unten: steiler · oben: flacher · ganz unten: senkrecht')}` : part !== 'center' ? ` · ${t('Ziehen: Bandbreite · hoch/runter: Flanke')}` : ''}`;
@@ -201,7 +209,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
                 const edges = filterBandEdges(row.value.frequency, row.value.bandwidth);
                 handle(row, 'lower', edges.min, config.gain + row.value.gain / 2);
                 handle(row, 'upper', edges.max, config.gain + row.value.gain / 2);
-            } else if (selected === row.key) handle(row, 'slope', row.value.frequency, 0);
+            } else if (!row.value.type) handle(row, 'slope', row.value.frequency, 0);
         }
         for (const [id, node] of nodes) if (!wanted.has(id)) { node.remove(); nodes.delete(id); }
     }

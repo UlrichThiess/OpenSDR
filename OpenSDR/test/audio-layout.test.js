@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { initAudioSplit } from '../src/audio-layout.js';
 import { initAudioFilterSplit } from '../src/audio-filter-layout.js';
 import { withAxisDom } from './helpers/axis-dom.js';
+import { normalizePreferences, preferencesKey } from '../src/preferences.js';
+import { createLocalSettings } from '../src/settings-storage.js';
 
 function fixture(height, percentage, run) {
     withAxisDom(({ Element, window }) => {
@@ -65,7 +67,7 @@ test('Audio-Trenner wird beim Vergroessern sofort aktiv und behaelt Zuege trotz 
     });
 });
 
-function coupledFixture(height, preferred, percentage, run) {
+function coupledFixture(height, preferred, percentage, run, save = () => {}) {
     withAxisDom(({ Element, window }) => {
         const ids = ['audio-plots', 'audio-splitter', 'audio-split', 'audio-views', 'audio-filter-splitter', 'audio-filter-height'];
         const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
@@ -80,14 +82,35 @@ function coupledFixture(height, preferred, percentage, run) {
         const old = globalThis.ResizeObserver, callbacks = []; let writes = 0;
         globalThis.ResizeObserver = class { constructor(fn) { callbacks.push(fn); } observe() {} };
         try {
-            const filters = initAudioFilterSplit(() => writes++);
-            initAudioSplit(() => writes++, filters);
+            const persist = () => {
+                writes++; save({ 'audio-filter-height': Number(elements['audio-filter-height'].value), 'audio-split': Number(elements['audio-split'].value) });
+            };
+            const filters = initAudioFilterSplit(persist);
+            initAudioSplit(persist, filters);
             const resize = next => { views.clientHeight = next; panelHeight = next + 246; callbacks.forEach(fn => fn()); };
             run({ views, plots, filterSplitter: elements['audio-filter-splitter'], splitter: elements['audio-splitter'], input: elements['audio-split'], filterInput: elements['audio-filter-height'],
                 window, resize, notify: () => callbacks.forEach(fn => fn()), writes: () => writes });
         } finally { if (old) globalThis.ResizeObserver = old; else delete globalThis.ResizeObserver; }
     });
 }
+
+test('Beide Audio-Hoehenregler speichern nach dem Loslassen und stellen die Positionen beim Neustart wieder her', () => {
+    const data = new Map(), storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+    const settings = createLocalSettings(); let expected;
+    coupledFixture(800, 353, 50, ui => {
+        ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: 180 });
+        ui.filterSplitter.fire('pointerdown', { clientY: 300 }); ui.window.fire('mouseup', { clientY: 270 });
+        const saved = settings.readLocal(preferencesKey, null, storage);
+        assert.equal(saved.controls['audio-filter-height'], Number(ui.filterInput.value));
+        assert.equal(saved.controls['audio-split'], Number(ui.input.value));
+        expected = [ui.views.style.gridTemplateRows, ui.plots.style.gridTemplateRows];
+    }, controls => assert.equal(settings.writeLocal(preferencesKey, normalizePreferences({ controls }), storage), true));
+    const saved = normalizePreferences(createLocalSettings().readLocal(preferencesKey, null, storage));
+    coupledFixture(800, saved.controls['audio-filter-height'], saved.controls['audio-split'], ui => {
+        assert.deepEqual([ui.views.style.gridTemplateRows, ui.plots.style.gridTemplateRows], expected);
+        assert.equal(ui.writes(), 0);
+    });
+});
 
 test('Schon ein Pixel ueber Mindesthoehe erlaubt Spektrumvergroesserung auf Kosten des Filters', () => coupledFixture(334, 153, 50, ui => {
     assert.equal(ui.splitter.attributes['aria-disabled'], 'true'); ui.resize(335);

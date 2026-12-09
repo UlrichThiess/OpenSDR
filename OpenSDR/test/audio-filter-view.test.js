@@ -4,8 +4,10 @@ import { initAudioFilterView } from '../src/audio-filter-view.js';
 import { filterBandEdges, audioFilterSections, filterResponseDb } from '../src/audio-filter.js';
 import { fixedAudioFilterFavorites } from '../src/audio-filter-presets.js';
 import { audioFrequencyTicks } from '../src/audio-frequency.js';
+import { normalizePreferences, preferencesKey } from '../src/preferences.js';
+import { createLocalSettings } from '../src/settings-storage.js';
 
-function fixture(run, initial) {
+function fixture(run, initial, save = () => {}) {
     let active;
     const listeners = {}, docListeners = {}, lines = [];
     let path = [];
@@ -48,7 +50,7 @@ function fixture(run, initial) {
     for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     try {
         let bounds = { min: 100, max: 10000 }; const writes = [];
-        const view = initAudioFilterView({ initial, getBounds: () => bounds, onChange: value => writes.push(value) });
+        const view = initAudioFilterView({ initial, getBounds: () => bounds, onChange: value => { writes.push(value); save(value); } });
         const handle = (key, part = 'center') => elements.handles.children.find(node => node.dataset.filterKey === key && node.dataset.filterPart === part);
         run({ ...elements, win, view, writes, handle, lines, active: () => active, zoom: value => { bounds = value; view.paint(); },
             setPower: value => { elements.toggle.checked = value; elements.toggle.fire('change'); },
@@ -56,6 +58,32 @@ function fixture(run, initial) {
     } finally { for (const [key, descriptor] of Object.entries(before)) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }
 }
 const initial = { bypass: true, bands: [{ id: 1, type: 'filter', frequency: 1000, bandwidth: 100, gain: -12 }, { id: 2, type: 'filter', frequency: 3000, bandwidth: 500, gain: 6 }] };
+
+test('Pegel und Flankenpositionen werden lokal gespeichert und nach einem Neustart wiederhergestellt', () => {
+    const data = new Map(), storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+    const settings = createLocalSettings(); let expected;
+    const positions = ui => ['highpass', 'lowpass'].flatMap(key => ['center', 'slope'].map(part => ui.handle(key, part).style.top));
+    fixture(ui => {
+        for (const key of ['highpass', 'lowpass']) {
+            ui.graph.fire('contextmenu', { target: ui.handle(key) }); ui.change('gain', key === 'highpass' ? -24 : 12);
+            ui.graph.fire('pointerdown', { target: ui.handle(key, 'slope') }); ui.win.fire('mouseup', { clientY: key === 'highpass' ? 500 : 170 });
+        }
+        const saved = settings.readLocal(preferencesKey, null, storage);
+        assert.deepEqual(saved.audioFilter, ui.view.snapshot()); expected = positions(ui);
+    }, initial, audioFilter => assert.equal(settings.writeLocal(preferencesKey, normalizePreferences({ audioFilter }), storage), true));
+    const saved = normalizePreferences(createLocalSettings().readLocal(preferencesKey, null, storage));
+    fixture(ui => { assert.deepEqual(positions(ui), expected); assert.equal(ui.view.snapshot().highpass.slope, 'vertical'); }, saved.audioFilter);
+});
+
+test('Beide dauerhaften Flankengriffe bleiben bei engem Zoom getrennt erreichbar', () => fixture(ui => {
+    ui.graph.rect = { left: 100, top: 100, width: 80, height: 120 };
+    for (const bounds of [{ min: 20, max: 20000 }, { min: 1000, max: 2000 }, { min: 20000, max: 24000 }]) {
+        ui.zoom(bounds);
+        const low = ui.handle('highpass', 'slope'), high = ui.handle('lowpass', 'slope');
+        assert.ok(Math.abs(parseFloat(low.style.left) - parseFloat(high.style.left)) >= 16);
+        for (const node of [low, high]) assert.ok(parseFloat(node.style.left) >= 7 && parseFloat(node.style.left) <= 73);
+    }
+}, initial));
 
 test('T erreicht den linken und H den rechten Frequenzrand unabhaengig vom Griffpunkt im Button', () => {
     for (const key of ['highpass', 'lowpass']) for (const width of [160, 400]) for (const offset of [1, 12, 24]) fixture(ui => {
@@ -80,33 +108,37 @@ test('T erreicht den linken und H den rechten Frequenzrand unabhaengig vom Griff
     }, initial);
 });
 
-test('Senkrecht liegt an der Unterkante des Flankengriffs, ohne den Mauszeiger in die X-Achse zu ziehen', () => {
-    for (const key of ['highpass', 'lowpass']) for (const height of [80, 120, 400]) for (const grip of [-20, -10, -1]) fixture(ui => {
+test('Flankengriffe nutzen die Mitte und erreichen Senkrecht vor der X-Achse', () => {
+    for (const key of ['highpass', 'lowpass']) for (const height of [80, 120, 400]) for (const grip of [-10, 0, 10]) fixture(ui => {
         ui.graph.rect = { left: 100, top: 100, width: 400, height }; ui.view.paint();
         ui.graph.fire('contextmenu', { target: ui.handle(key) }); ui.change('slope', 24); ui.change('gain', -12);
         const node = ui.handle(key, 'slope'), before = ui.view.snapshot()[key];
         const start = 100 + parseFloat(node.style.top) + grip, axisTop = 100 + height - 20;
-        ui.graph.fire('pointerdown', { target: node, clientY: start }); ui.win.fire('pointerup', { clientY: axisTop + grip });
-        assert.equal(ui.view.snapshot()[key].slope, 'vertical'); assert.equal(parseFloat(node.style.top), height - 20);
+        ui.graph.fire('pointerdown', { target: node, clientY: start }); ui.win.fire('pointerup', { clientY: axisTop - 10.5 + grip });
+        assert.equal(ui.view.snapshot()[key].slope, 'vertical'); assert.equal(parseFloat(node.style.top), height - 30.5);
         assert.equal(ui.view.snapshot()[key].frequency, before.frequency); assert.equal(ui.view.snapshot()[key].attenuation, before.attenuation);
-        assert.ok(parseFloat(node.style.top) - 21 >= 0);
+        assert.ok(parseFloat(node.style.top) - 10.5 >= 0);
         ui.graph.fire('contextmenu', { target: node }); ui.change('slope', 0);
-        assert.ok(parseFloat(node.style.top) >= 21); assert.ok(parseFloat(node.style.top) <= height - 20);
+        assert.ok(parseFloat(node.style.top) >= 10.5); assert.ok(parseFloat(node.style.top) + 10.5 <= height - 20);
     }, initial);
 });
 
-test('Auswahl von T/H zeigt genau einen seitlichen Flankengriff; F-Filter behalten zwei Breitengriffe', () => fixture(ui => {
-    assert.ok(ui.handle('highpass', 'slope')); assert.equal(ui.handle('lowpass', 'slope'), undefined);
+test('Beide T/H-Flankengriffe bleiben sichtbar, auch bei Auswahl der F-Filter und ausgeschalteten Filtern', () => fixture(ui => {
+    const original = [ui.handle('highpass', 'slope'), ui.handle('lowpass', 'slope')];
+    assert.ok(original.every(Boolean));
     for (const key of ['lowpass', '1', 'highpass', '2']) {
         ui.graph.fire('pointerdown', { target: ui.handle(key) }); ui.win.fire('pointerup');
         const slope = ui.handles.children.filter(node => node.dataset.filterPart === 'slope');
         const width = ui.handles.children.filter(node => ['lower', 'upper'].includes(node.dataset.filterPart));
         if (['highpass', 'lowpass'].includes(key)) {
-            assert.equal(slope.length, 1); assert.equal(slope[0].dataset.filterKey, key); assert.equal(width.length, 0);
+            assert.equal(slope.length, 2); assert.equal(width.length, 0);
             assert.equal(slope[0].textContent, '↕'); assert.match(slope[0].className, /slope-handle/);
             assert.match(slope[0].title, /Flanke.*unten: steiler.*oben: flacher.*ganz unten: senkrecht/);
             assert.equal(slope[0].attributes['aria-label'], slope[0].title);
-        } else { assert.equal(slope.length, 0); assert.equal(width.length, 2); }
+        } else { assert.equal(slope.length, 2); assert.equal(width.length, 2); }
+        assert.deepEqual(slope, original);
+        ui.setPower(false); assert.ok(original.every(node => ui.handles.children.includes(node)));
+        ui.setPower(true);
     }
 }, initial));
 
@@ -118,15 +150,15 @@ test('T/H-Flankenzuege aendern nur die Steilheit in Ganzzahlen, auch bei Mouseup
         const y = 100 + parseFloat(node.style.top);
         ui.graph.fire('pointerdown', { target: node, clientY: y });
         ui.win.fire('pointermove', { clientX: 350, clientY: y + 10 });
-        assert.equal(ui.view.snapshot()[key].slope, 36);
+        assert.equal(ui.view.snapshot()[key].slope, 37);
         ui.graph.fire('lostpointercapture'); ui.win.fire(release, { clientX: 450, clientY: y + 20 });
-        const after = ui.view.snapshot(); assert.equal(after[key].slope, 48);
-        assert.deepEqual(after, { ...before, [key]: { ...before[key], slope: 48 } });
+        const after = ui.view.snapshot(); assert.equal(after[key].slope, 50);
+        assert.deepEqual(after, { ...before, [key]: { ...before[key], slope: 50 } });
         assert.deepEqual([center.style.left, center.style.top], centerPosition);
         ui.win.fire('pointercancel'); ui.win.fire('pointermove', { clientY: 500 }); assert.deepEqual(ui.view.snapshot(), after);
         ui.graph.fire('pointerdown', { target: node }); ui.win.fire(release, { clientY: 140 });
-        assert.equal(ui.view.snapshot()[key].slope, 36);
-        ui.graph.fire('contextmenu', { target: node }); assert.equal(ui.slope.value, '36'); assert.equal(ui.active(), ui.slope);
+        assert.equal(ui.view.snapshot()[key].slope, 37);
+        ui.graph.fire('contextmenu', { target: node }); assert.equal(ui.slope.value, '37'); assert.equal(ui.active(), ui.slope);
     }, initial);
 });
 
@@ -135,9 +167,9 @@ test('T/H-Flankengriffe erreichen oben null und unten Senkrecht bei jeder Diagra
         ui.graph.rect = { left: 100, top: 100, width: 400, height }; ui.view.paint();
         ui.graph.fire('contextmenu', { target: ui.handle(key) }); ui.change('slope', 24); ui.change('gain', -12);
         const before = ui.view.snapshot(), node = ui.handle(key, 'slope');
-        const startY = 100 + parseFloat(node.style.top), bottom = 100 + height - 20;
+        const startY = 100 + parseFloat(node.style.top), bottom = 100 + height - 30.5;
         ui.graph.fire('pointerdown', { target: node, clientY: startY }); ui.win.fire('pointerup', { clientY: bottom });
-        assert.equal(ui.view.snapshot()[key].slope, 'vertical'); assert.equal(parseFloat(node.style.top), height - 20);
+        assert.equal(ui.view.snapshot()[key].slope, 'vertical'); assert.equal(parseFloat(node.style.top), height - 30.5);
         assert.equal(ui.view.snapshot()[key].frequency, before[key].frequency); assert.equal(ui.view.snapshot()[key].attenuation, 12);
         assert.match(node.title, /Senkrecht/);
         const saved = ui.view.snapshot(); ui.view.restore(JSON.parse(JSON.stringify(saved)));
@@ -164,7 +196,7 @@ test('Abbruch und Zurueckziehen der T/H-Flanke erhalten Pegel, Aktivierung und a
         ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointermove', { clientY: 0 });
         assert.equal(ui.view.snapshot()[key].slope, 0);
         ui.win.fire('pointerup', { clientY: 160 });
-        assert.equal(ui.view.snapshot()[key].slope, 36); assert.equal(ui.view.snapshot()[key].attenuation, -12);
+        assert.equal(ui.view.snapshot()[key].slope, 37); assert.equal(ui.view.snapshot()[key].attenuation, -12);
         const moved = ui.view.snapshot();
         ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointerup', { clientX: 500 });
         assert.deepEqual(ui.view.snapshot(), moved);
@@ -178,7 +210,7 @@ test('T/H-Flankengriffe bleiben bei Zoom und kleinen Breiten seitlich erreichbar
         for (const width of [80, 160, 400]) for (const bounds of [{ min: 20, max: 500 }, { min: 5000, max: 10000 }, { min: 500, max: 5000 }]) {
             ui.graph.rect = { left: 100, top: 100, width, height: 120 }; ui.zoom(bounds);
             const node = ui.handle(key, 'slope'), x = parseFloat(node.style.left), center = parseFloat(ui.handle(key).style.left) + (key === 'highpass' ? 12.5 : -12.5);
-            assert.ok(x >= 7 && x <= width - 7); assert.ok(Math.abs(center - x) >= 24);
+            assert.ok(x >= 7 && x <= width - 7); assert.ok(Math.abs(center - x) >= 19);
             ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointerup', { clientX: 20, clientY: 160 });
             assert.equal(ui.view.snapshot()[key].frequency, frequency);
         }
@@ -253,7 +285,7 @@ test('T/H behalten ihren absoluten Pegel bis -96 dB Grundpegel und hoechstens +1
 });
 
 test('Rechtsklick fuegt mehrere Filter an der Frequenz hinzu; genaue Werte, Aktivierung und Ausschalten bleiben bedienbar', () => fixture(ui => {
-    assert.equal(ui.handles.children.length, 3);
+    assert.equal(ui.handles.children.length, 4);
     assert.equal(ui.toggle.checked, false);
     ui.setPower(true); assert.equal(ui.view.snapshot().bypass, false);
     assert.equal(ui.menu.hidden, true); ui.setPower(false); assert.equal(ui.menu.hidden, true);
