@@ -64,12 +64,21 @@ export function favoriteInsertion(rectangles, x, y) {
 
 const contains = (rect, x, y) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 
-export function initFavorites(list, { getItems, getSort = () => 'manual', getBands = () => bands, onChange, onSelect, onEdit, label }) {
+export function initFavorites(list, { getItems, getFrequency = () => null, getSort = () => 'manual', getBands = () => bands, onChange, onSelect, onEdit, label }) {
     let drag = null, suppressClick = false;
     const announcement = document.createElement('span');
     announcement.className = 'sr-only'; announcement.setAttribute('role', 'status');
     list.after(announcement);
     const wrappers = () => [...list.children].filter(child => child.classList.contains('preset-wrapper'));
+    const refreshActive = () => {
+        const frequency = getFrequency(), items = getItems();
+        // Nur den Zustand aktualisieren, damit Fokus und laufende Mauszuege erhalten bleiben.
+        for (const wrapper of [...wrappers(), ...(drag?.ghost ? [drag.ghost] : [])]) {
+            const button = wrapper.querySelector('.preset'), active = items[Number(wrapper.dataset.index)]?.hz === frequency;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-current', String(active));
+        }
+    };
 
     const render = (focusIndex) => {
         if (drag) finish(null, true);
@@ -96,6 +105,7 @@ export function initFavorites(list, { getItems, getSort = () => 'manual', getBan
             nodes.push(wrapper);
         });
         list.replaceChildren(...nodes);
+        refreshActive();
         if (Number.isInteger(focusIndex)) {
             const index = Math.max(0, Math.min(getItems().length - 1, focusIndex));
             (wrappers()[index]?.querySelector('.preset') ?? document.getElementById('save-preset')).focus({ preventScroll: true });
@@ -195,5 +205,6 @@ export function initFavorites(list, { getItems, getSort = () => 'manual', getBan
             commit(dropFavorite(items, from, to), to, t('Reihenfolge gespeichert.'));
         }
     });
+    render.refreshActive = refreshActive;
     return render;
 }

@@ -234,6 +234,7 @@ async function tune(hz, station = null, { scan = false } = {}) {
     if (!scan) cancelDabSearch();
     const previous = state.hz;
     state.hz = Math.round(hz);
+    renderPresets.refreshActive();
     state.selectedStation = station;
     dabView?.setFrequency(state.hz);
     $('frequency').value = formatMHz(state.hz);
@@ -419,6 +420,7 @@ function selectDabService(sid) {
 const favoriteBandPlan = () => matchingBands('all', '', $('itu-region').value, $('band-country').value);
 const renderPresets = initFavorites($('presets'), {
     getItems: () => state.custom,
+    getFrequency: () => state.hz,
     getSort: () => state.favoriteSort,
     getBands: favoriteBandPlan,
     onChange: (items, reordered) => {
