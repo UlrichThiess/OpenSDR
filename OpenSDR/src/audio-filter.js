@@ -17,6 +17,7 @@ export function normalizeAudioFilter(value) {
         while (used.has(id)) id++; used.add(id);
         return { id, type: row.type, frequency: number(row.frequency, 1000, 20, 20000),
             bandwidth: number(row.bandwidth, row.type === 'notch' ? 100 : 500, 1, 10000),
+            slope: number(row.slope, 6, 0, 96),
             gain: number(row.gain, 6, 0, Infinity), enabled: row.enabled !== false };
     });
     return { bypass: config.bypass !== false, gain: number(config.gain, 0, -60, 18), highpass, lowpass, bands };
@@ -85,6 +86,62 @@ function edgeSections(type, edge, rate) {
     return result;
 }
 
+// Analoge Bandtransformation s -> (s*s + Mitte* Mitte) / (Breite*s).
+// Ein reeller Prototyppol ergibt einen Biquad, ein konjugiertes Paar zwei.
+function bandRoots(real, imaginary, width, centerSquared) {
+    const r = width * real, i = width * imaginary;
+    const dr = r * r - i * i - 4 * centerSquared, di = 2 * r * i, magnitude = Math.hypot(dr, di);
+    const sr = Math.sqrt(Math.max(0, (magnitude + dr) / 2));
+    const si = (di < 0 ? -1 : 1) * Math.sqrt(Math.max(0, (magnitude - dr) / 2));
+    const plus = [(r + sr) / 2, (i + si) / 2], minus = [(r - sr) / 2, (i - si) / 2];
+    const first = Math.hypot(...plus) >= Math.hypot(...minus) ? plus : minus;
+    // Zweite Wurzel ueber das Produkt berechnen, um Ausloeschung zu vermeiden.
+    const factor = centerSquared / (first[0] ** 2 + first[1] ** 2);
+    return [first, [first[0] * factor, -first[1] * factor]];
+}
+function bandCoefficients(zDamping, zSquared, pDamping, pSquared) {
+    const denominator = 1 + pDamping + pSquared;
+    return [(1 + zDamping + zSquared) / denominator, 2 * (zSquared - 1) / denominator,
+        (1 - zDamping + zSquared) / denominator, 2 * (pSquared - 1) / denominator,
+        (1 - pDamping + pSquared) / denominator];
+}
+function bandSections(band, rate) {
+    if (!band.slope || (band.type === 'peak' && !band.gain)) return [];
+    // Bisheriger Klang und Koeffizienten bleiben fuer die Standardflanke erhalten.
+    if (band.slope === 6) return [{ key: `${band.type}:${band.id}`,
+        coefficients: coefficients(band.type, band.frequency, rate, null, band.bandwidth, band.gain) }];
+    const order = band.slope / 6, lower = Math.floor(order), fraction = order - lower;
+    const levels = fraction ? [[lower, 1 - fraction], [lower + 1, fraction]] : [[lower, 1]];
+    const center = Math.tan(Math.PI * Math.min(band.frequency, rate * .49) / rate), centerSquared = center * center;
+    const width = (1 + centerSquared) * Math.tan(Math.PI * Math.min(band.bandwidth, rate * .45) / rate);
+    const result = [];
+    for (const [size, weight] of levels) {
+        if (!size || !weight) continue;
+        const pole = band.type === 'peak' ? 10 ** (-band.gain / (40 * size)) : 1;
+        // Gebrochene Notch-Ordnungen naehern die Kerbe mit 144 dB Tiefe an.
+        const zero = band.type === 'peak' ? 1 / pole : weight === 1 ? 0 : 10 ** (-144 / (20 * size));
+        const steps = weight === 1 ? 1 : 16, span = steps === 1 ? 0 : Math.log(pole / zero) / steps;
+        for (let i = 0; i < Math.ceil(size / 2); i++) {
+            const angle = (2 * i + 1) * Math.PI / (2 * size), real = -Math.sin(angle), imaginary = Math.cos(angle);
+            for (let k = 0; k < steps; k++) {
+                const z = steps === 1 ? zero : zero * Math.exp((k + .5 * (1 - weight)) * span);
+                const p = steps === 1 ? pole : zero * Math.exp((k + .5 * (1 + weight)) * span);
+                const key = `${band.type}:${band.id}:${size}:${i}:${steps}:${k}`;
+                if (Math.abs(imaginary) < 1e-12) {
+                    result.push({ key, coefficients: bandCoefficients(width * z, centerSquared, width * p, centerSquared) });
+                } else {
+                    const zeros = bandRoots(real * z, imaginary * z, width, centerSquared);
+                    const poles = bandRoots(real * p, imaginary * p, width, centerSquared);
+                    for (let j = 0; j < 2; j++) result.push({ key: `${key}:${j}`, coefficients: bandCoefficients(
+                        -2 * zeros[j][0], zeros[j][0] ** 2 + zeros[j][1] ** 2,
+                        -2 * poles[j][0], poles[j][0] ** 2 + poles[j][1] ** 2) });
+                }
+            }
+        }
+    }
+    return result;
+}
+
 export function audioFilterSections(value, rate = 48000) {
     const config = normalizeAudioFilter(value), sections = [];
     if (config.bypass) return sections;
@@ -93,8 +150,7 @@ export function audioFilterSections(value, rate = 48000) {
         if (!edge.enabled || !edge.attenuation || !edge.slope) continue;
         sections.push(...edgeSections(type, edge, rate));
     }
-    for (const band of config.bands) if (band.enabled) sections.push({ key: `${band.type}:${band.id}`,
-        coefficients: coefficients(band.type, band.frequency, rate, null, band.bandwidth, band.gain) });
+    for (const band of config.bands) if (band.enabled) sections.push(...bandSections(band, rate));
     if (config.gain) sections.push({ key: 'output-gain', coefficients: [10 ** (config.gain / 20), 0, 0, 0, 0] });
     return sections;
 }

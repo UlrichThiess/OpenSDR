@@ -649,8 +649,6 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-filter-panel { display: flex; flex-direction: column; min-width: 0; min-height: 113px; padding-top: 7px; }
 .audio-filter-heading { display: flex; flex: 0 0 26px; align-items: center; gap: 8px; width: 100%; height: 26px; padding: 0 2px 6px; color: #b9d1de; font-size: 11px; }
 .audio-filter-menu-button { display: flex; flex: 1 1 auto; align-items: center; justify-content: space-between; min-width: 0; height: 20px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.audio-filter-power { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
-.audio-filter-power output { min-width: 30px; color: #91aebe; font-size: 10px; text-align: right; }
 .audio-filter-chart { display: grid; grid-template-columns: minmax(0, 1fr) 36px; flex: 1 1 auto; min-height: 80px; }
 #audio-filter-graph { position: relative; min-width: 0; touch-action: none; user-select: none; }
 #audio-filter-canvas, #audio-filter-handles { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -661,7 +659,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-filter-handle.highpass, .audio-filter-handle.lowpass { cursor: move; }
 .audio-filter-handle.inactive { color: #7b8b99; }
 .audio-filter-handle.selected { z-index: 2; box-shadow: 0 0 0 1px #d4e4eb60; }
-.audio-filter-handle.width-handle { min-width: 13px; width: 13px; height: 21px; padding: 0; font-size: 17px; cursor: ew-resize; }
+.audio-filter-handle.width-handle { min-width: 13px; width: 13px; height: 21px; padding: 0; font-size: 17px; cursor: move; }
 .audio-filter-handle:focus-visible, #audio-filter-graph:focus-visible, .audio-filter-menu-button:focus-visible { outline: 2px solid #68e6cf; outline-offset: 2px; }
 .audio-filter-scale { position: relative; color: #91aebe; font-size: 9px; line-height: 9px; }
 .audio-filter-scale[role=slider] { cursor: ns-resize; touch-action: none; user-select: none; }
@@ -677,6 +675,13 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-filter-menu > label { font-size: 13px; }
 .audio-filter-menu input[type=number], .audio-filter-menu select { flex: 0 0 120px; width: 120px; min-width: 0; padding: 5px; background: #17283c; color: #c6d9e7; border: 1px solid #3b5062; border-radius: 4px; font-size: 13px; }
 .audio-filter-menu > hr { margin: 10px 0; border: 0; border-top: 1px solid #405b6e; }
+.audio-filter-selection-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; font-size: 13px; }
+.audio-filter-selection-controls { display: flex; flex: 0 0 120px; align-items: center; gap: 5px; }
+.audio-filter-selection-controls select { flex: 1 1 0; width: 0; }
+#audio-filter-remove { flex: 0 0 26px; width: 26px; height: 27px; padding: 0; border: 1px solid #3b5062; border-radius: 4px; background: #17283c; color: #c6d9e7; font-size: 18px; line-height: 1; cursor: pointer; }
+#audio-filter-remove:hover:not(:disabled) { background: #284653; color: #fff; }
+#audio-filter-remove:disabled { opacity: .35; cursor: default; }
+#audio-filter-remove:focus-visible { outline: 2px solid #64ebd2; outline-offset: 2px; }
 .audio-filter-menu > [hidden] { display: none; }
 
 /* Drei direkte Griffbereiche auf beiden Spektrum-Pegelskalen. */

@@ -35,6 +35,7 @@ export const english = {
     "Bandbreite": "Bandwidth",
     "Oktave": "octave",
     "Bandbreite ziehen": "Drag bandwidth",
+    "Ziehen: Bandbreite · hoch/runter: Flanke": "Drag: bandwidth · Up/down: slope",
     "Punkte ziehen · Rechtsklick: Filter hinzufügen oder bearbeiten": "Drag points · Right-click: add or edit filters",
     "Alle Audiofilter überbrücken; Einstellungen bleiben erhalten": "Bypass all audio filters; keep settings",
     "Notch hinzufügen": "Add notch",

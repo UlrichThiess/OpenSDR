@@ -24,6 +24,7 @@ const rows = [
     ["Bandbreite", "Largeur de bande", "Larghezza di banda"],
     ["Oktave", "octave", "ottava"],
     ["Bandbreite ziehen", "Faire glisser la largeur de bande", "Trascina la larghezza di banda"],
+    ["Ziehen: Bandbreite · hoch/runter: Flanke", "Glisser : largeur de bande · Haut/bas : pente", "Trascina: larghezza di banda · Su/giù: pendenza"],
     ["Punkte ziehen · Rechtsklick: Filter hinzufügen oder bearbeiten", "Déplacer les points · Clic droit : ajouter ou modifier des filtres", "Trascina i punti · Clic destro: aggiungi o modifica filtri"],
     ["Alle Audiofilter überbrücken; Einstellungen bleiben erhalten", "Contourner tous les filtres audio ; conserver les réglages", "Bypassa tutti i filtri audio; conserva le impostazioni"],
     ["Notch hinzufügen", "Ajouter un filtre coupe-bande", "Aggiungi notch"],

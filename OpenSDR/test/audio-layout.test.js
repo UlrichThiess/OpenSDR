@@ -1,29 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initAudioSplit } from '../src/audio-layout.js';
+import { withAxisDom } from './helpers/axis-dom.js';
 
 function fixture(height, percentage, run) {
-    class Element {
-        constructor() { this.listeners = {}; this.attributes = {}; this.style = {}; this.classList = { add() {}, remove() {} }; }
-        addEventListener(name, callback) { this.listeners[name] = callback; }
-        setAttribute(name, value) { this.attributes[name] = value; }
-        focus() {}
-        setPointerCapture(id) { this.pointer = id; }
-        hasPointerCapture(id) { return this.pointer === id; }
-        releasePointerCapture() { this.pointer = null; }
-        fire(name, event = {}) { this.listeners[name]({ button: 0, pointerId: 1, preventDefault() {}, ...event }); }
-    }
-    const area = new Element(), splitter = new Element(), input = new Element();
-    area.clientHeight = height; input.value = percentage;
-    area.closest = () => ({ getBoundingClientRect: () => ({ height: area.clientHeight + 344 }) });
-    const oldDocument = globalThis.document, oldObserver = globalThis.ResizeObserver;
-    let resize, writes = 0;
-    globalThis.document = { getElementById: id => ({ 'audio-plots': area, 'audio-splitter': splitter, 'audio-split': input })[id] };
-    globalThis.ResizeObserver = class { constructor(callback) { resize = callback; } observe() {} };
-    try {
-        initAudioSplit(() => writes++);
-        run({ area, splitter, input, resize: next => { area.clientHeight = next; resize(); }, writes: () => writes });
-    } finally { globalThis.document = oldDocument; globalThis.ResizeObserver = oldObserver; }
+    withAxisDom(({ Element, window }) => {
+        const area = new Element(), splitter = new Element(), input = new Element();
+        area.style = {}; splitter.classList.remove = () => {};
+        area.clientHeight = height; input.value = percentage;
+        let panelHeight = height + 344;
+        const panel = { getBoundingClientRect: () => ({ height: panelHeight }) }; area.closest = () => panel;
+        const oldObserver = globalThis.ResizeObserver; let resize, writes = 0;
+        document.getElementById = id => ({ 'audio-plots': area, 'audio-splitter': splitter, 'audio-split': input })[id];
+        globalThis.ResizeObserver = class { constructor(callback) { resize = callback; } observe() {} };
+        try {
+            initAudioSplit(() => writes++);
+            run({ area, splitter, input, window, resize: next => { area.clientHeight = next; panelHeight = next + 344; resize(); },
+                setPanelHeight: next => { panelHeight = next; resize(); }, writes: () => writes });
+        } finally { if (oldObserver) globalThis.ResizeObserver = oldObserver; else delete globalThis.ResizeObserver; }
+    });
 }
 
 test('Audio-Trenner sperrt bei Mindesthoehe alle Eingaben und behaelt die gespeicherte Aufteilung', () => {
@@ -50,5 +45,21 @@ test('Audio-Trenner bricht beim Verkleinern einen laufenden Zug ab und verhinder
         resize(227); assert.equal(input.value, 70); assert.equal(splitter.pointer, null);
         splitter.fire('pointerup', { clientY: 200 }); assert.equal(input.value, 70);
         resize(834); assert.equal(splitter.attributes['aria-valuenow'], '70');
+    });
+});
+
+
+test('Audio-Trenner wird beim Vergroessern sofort aktiv und behaelt Zuege trotz Capture-Verlust', () => {
+    for (const release of ['pointerup', 'mouseup', 'pointermove']) fixture(834, 50, ({ area, splitter, input, window, setPanelHeight }) => {
+        setPanelHeight(580); assert.equal(splitter.attributes['aria-disabled'], 'true');
+        setPanelHeight(581); assert.equal(splitter.attributes['aria-disabled'], 'false');
+        splitter.fire('pointerdown', { clientY: 100 }); splitter.releasePointerCapture(1);
+        window.fire(release, { clientY: 180, buttons: 0 });
+        assert.equal(input.value, 60); assert.equal(area.style.gridTemplateRows, '480px 34px 320px');
+        window.fire('pointercancel'); assert.equal(input.value, 60);
+        splitter.fire('pointerdown', { clientY: 100 }); window.fire('pointermove', { clientY: 180 });
+        window.fire('blur'); assert.equal(input.value, 60);
+        splitter.fire('pointerdown', { clientY: 100 }); window.fire('pointermove', { clientY: 180 });
+        setPanelHeight(580); assert.equal(input.value, 60);
     });
 });

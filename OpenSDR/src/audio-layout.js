@@ -1,5 +1,6 @@
 import { tr } from './i18n.js';
 import { panelMinHeight } from './layout.js';
+import { wirePointerDrag } from './pointer-drag.js';
 
 // Die gespeicherte Aufteilung bleibt beim Verkleinern erhalten; Mindesthoehen begrenzen nur die Ansicht.
 export function audioSplitRows(height, percentage) {
@@ -42,24 +43,22 @@ export function initAudioSplit(onChange) {
         const rows = render();
         if (!rows.adjustable) return;
         event.preventDefault(); splitter.focus();
-        drag = { id: event.pointerId, y: event.clientY, height: area.clientHeight, spectrum: rows.spectrum, available: rows.available, original: Number(input.value), moved: false };
+        drag = { id: event.pointerId, pointerType: event.pointerType, y: event.clientY, height: area.clientHeight, spectrum: rows.spectrum, available: rows.available, original: Number(input.value), moved: false };
         splitter.setPointerCapture(event.pointerId); splitter.classList.add('adjusting');
     });
-    const move = event => {
-        if (drag?.id !== event.pointerId || (event.clientY === drag.y && !drag.moved)) return;
-        drag.moved = true;
-        set((drag.spectrum + event.clientY - drag.y) / drag.available * 100);
+    const move = (event, current = drag) => {
+        if (current?.id !== event.pointerId || !Number.isFinite(event.clientY) || (event.clientY === current.y && !current.moved)) return;
+        current.moved = true;
+        set((current.spectrum + event.clientY - current.y) / current.available * 100);
     };
     const finish = (event, cancel = false) => {
         if (drag?.id !== event.pointerId) return;
-        if (cancel) set(drag.original, true); else move(event);
-        const id = drag.id; drag = null; splitter.classList.remove('adjusting');
-        if (splitter.hasPointerCapture(id)) splitter.releasePointerCapture(id);
+        const current = drag; drag = null;
+        if (cancel) set(current.original, true); else move(event, current);
+        splitter.classList.remove('adjusting');
+        if (splitter.hasPointerCapture(current.id)) splitter.releasePointerCapture(current.id);
     };
-    splitter.addEventListener('pointermove', move);
-    splitter.addEventListener('pointerup', event => finish(event));
-    splitter.addEventListener('pointercancel', event => finish(event, true));
-    splitter.addEventListener('lostpointercapture', event => finish(event, true));
+    wirePointerDrag({ getDrag: () => drag, move, finish });
     splitter.addEventListener('dblclick', () => set(50));
     splitter.addEventListener('keydown', event => {
         if (event.key === 'Escape' && drag) { event.preventDefault(); finish({ pointerId: drag.id }, true); return; }
@@ -67,9 +66,10 @@ export function initAudioSplit(onChange) {
         if (!(event.key in steps) && event.key !== 'Home') return;
         event.preventDefault(); set(event.key === 'Home' ? 50 : Number(input.value) + steps[event.key]);
     });
-    new ResizeObserver(() => {
-        if (drag && area.clientHeight !== drag.height) finish({ pointerId: drag.id }, true);
+    const observer = new ResizeObserver(() => {
+        if (drag && (area.clientHeight !== drag.height || !render().adjustable)) finish({ pointerId: drag.id }, true);
         render();
-    }).observe(area);
+    });
+    observer.observe(area); observer.observe(panel);
     render();
 }

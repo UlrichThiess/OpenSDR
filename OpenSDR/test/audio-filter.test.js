@@ -259,3 +259,55 @@ test('Blockweise Berechnung erhaelt Stereo und Ueberblendung bei beliebigen Bloc
     };
     assert.deepEqual(run(137), run(4096)); assert.deepEqual(run(1024), run(4096));
 });
+
+
+test('Notch-/Peak-Flanken sind unabhaengig von Bandbreite und Anhebung und wirken im Audio', () => {
+    for (const type of ['notch', 'peak']) {
+        let previous = Infinity;
+        for (const slope of [6, 12, 17.5, 24, 55.7, 96]) {
+            const value = config([{ id: 1, type, frequency: 1000, bandwidth: 200, gain: 12, slope }]);
+            const sections = audioFilterSections(value), edges = filterBandEdges(1000, 200);
+            for (const hz of [edges.min, edges.max]) near(filterResponseDb(sections, hz), type === 'notch' ? -3.0103 : 6, .2);
+            const side = Math.abs(filterResponseDb(sections, 1500)); assert.ok(side < previous + .00001); previous = side;
+            if (type === 'peak') near(filterResponseDb(sections, 1000), 12, .001);
+            else assert.ok(filterResponseDb(sections, 1000) < -100);
+            const hz = type === 'notch' ? edges.min : 1000;
+            near(measured(value, hz), filterResponseDb(sections, hz), .04);
+            const saved = createBackup({ preferences: { audioFilter: value } });
+            assert.deepEqual(parseBackup(JSON.stringify(saved), createBackup({})).preferences.audioFilter, value);
+        }
+        const zero = config([{ id: 1, type, frequency: 1000, bandwidth: 200, gain: 12, slope: 0 }]);
+        assert.deepEqual(audioFilterSections(zero), []);
+        const input = tone(1000, 1024); assert.strictEqual(new AudioFilterProcessor(48000, zero).process(input)[0], input);
+        const legacy = normalizeAudioFilter({ bands: [{ type }] }); assert.equal(legacy.bands[0].slope, 6);
+    }
+});
+
+test('Gebrochene Bandflanken bleiben an den Frequenzgrenzen stabil und erhoehen keine Seitenbaender', () => {
+    for (const type of ['notch', 'peak']) for (const frequency of [20, 1000, 19999]) for (const slope of [17.5, 95.9]) {
+        const value = config([{ id: 1, type, frequency, bandwidth: 50, gain: 12, slope }]);
+        const processor = new AudioFilterProcessor(48000, value), impulse = new Float32Array(4096); impulse[0] = 1;
+        const [left, right] = processor.process(impulse, new Float32Array(4096));
+        assert.ok(left.every(sample => Number.isFinite(sample) && Math.abs(sample) < 2)); assert.ok(right.every(sample => sample === 0));
+        const sections = audioFilterSections(value);
+        for (let hz = 20; hz < 23000; hz *= 1.1) {
+            const db = filterResponseDb(sections, hz); assert.ok(Number.isFinite(db));
+            assert.ok(type === 'notch' ? db <= .001 : db >= -.001 && db <= 12.001);
+        }
+    }
+});
+
+test('Bandflanken aendern sich stetig an den Ordnungsgrenzen und beim Anpassen im Datenstrom', () => {
+    for (const type of ['notch', 'peak']) {
+        const value = slope => config([{ id: 1, type, frequency: 1000, bandwidth: 200, gain: 12, slope }]);
+        for (const boundary of [0, 6, 12, 24, 48, 96]) {
+            const below = audioFilterSections(value(Math.max(0, boundary - .001)));
+            const above = audioFilterSections(value(Math.min(96, boundary + .001)));
+            for (const hz of [800, 900, 1100, 1400]) near(filterResponseDb(below, hz), filterResponseDb(above, hz), .03);
+        }
+        const processor = new AudioFilterProcessor(48000, value(6)), input = tone(1000, 2048);
+        for (const slope of [6.1, 17.5, 48, 95.9, 0]) {
+            processor.set(value(slope)); assert.ok(processor.process(input)[0].every(Number.isFinite));
+        }
+    }
+});

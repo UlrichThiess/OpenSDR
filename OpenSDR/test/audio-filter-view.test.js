@@ -38,7 +38,7 @@ function fixture(run, initial) {
             for (const callback of docListeners[name] ?? []) callback(event);
         }
     }
-    const elements = Object.fromEntries(['ticks', 'output', 'output-value', 'output-gain', 'graph', 'canvas', 'handles', 'menu', 'button', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'toggle', 'notch', 'peak', 'remove', 'reset', 'limit', 'state', 'close'].map(key => [key, new Element()]));
+    const elements = Object.fromEntries(['ticks', 'output', 'output-value', 'output-gain', 'graph', 'canvas', 'handles', 'menu', 'button', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'toggle', 'notch', 'peak', 'remove', 'reset', 'limit', 'close'].map(key => [key, new Element()]));
     elements.graph.append(elements.canvas, elements.handles); elements.menu.hidden = true;
     for (const key of ['output-gain', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'notch', 'peak', 'remove', 'reset', 'limit', 'close']) elements.menu.append(elements[key]);
     const globals = { window: win, document: { getElementById: id => elements[id.replace('audio-filter-', '')], createElement: tag => new Element(tag), addEventListener(name, callback) { (docListeners[name] ??= []).push(callback); } } };
@@ -57,17 +57,17 @@ const initial = { bypass: true, bands: [{ id: 1, type: 'notch', frequency: 1000,
 
 test('Rechtsklick fuegt mehrere Filter an der Frequenz hinzu; genaue Werte, Aktivierung und Ausschalten bleiben bedienbar', () => fixture(ui => {
     assert.equal(ui.handles.children.length, 2);
-    assert.equal(ui.toggle.checked, false); assert.equal(ui.state.textContent, 'Aus');
-    ui.setPower(true); assert.equal(ui.view.snapshot().bypass, false); assert.equal(ui.state.textContent, 'Aktiv');
+    assert.equal(ui.toggle.checked, false);
+    ui.setPower(true); assert.equal(ui.view.snapshot().bypass, false);
     assert.equal(ui.menu.hidden, true); ui.setPower(false); assert.equal(ui.menu.hidden, true);
     ui.graph.fire('contextmenu', { clientX: 300 }); ui.notch.fire('click'); ui.peak.fire('click'); ui.notch.fire('click');
-    assert.equal(ui.toggle.checked, true); assert.equal(ui.state.textContent, 'Aktiv');
+    assert.equal(ui.toggle.checked, true);
     assert.equal(ui.view.snapshot().bands.length, 3); assert.ok(ui.view.snapshot().bands.every(row => row.frequency === 1000));
     ui.change('selection', 2); ui.change('gain', 99); ui.change('bandwidth', 321); ui.change('frequency', 3456);
     assert.equal(ui.view.snapshot().bands[1].gain, 99); assert.equal(ui.view.snapshot().bands[1].bandwidth, 321); assert.equal(ui.view.snapshot().bands[1].frequency, 3456);
     ui.enabled.checked = false; ui.enabled.fire('change'); assert.equal(ui.view.snapshot().bands[1].enabled, false);
     ui.setPower(!ui.toggle.checked); const bypass = ui.view.snapshot(); assert.equal(bypass.bypass, true); assert.equal(bypass.bands.length, 3);
-    assert.equal(ui.toggle.checked, false); assert.equal(ui.state.textContent, 'Aus');
+    assert.equal(ui.toggle.checked, false);
     ui.setPower(!ui.toggle.checked); assert.equal(ui.view.snapshot().bypass, false); assert.deepEqual(ui.view.snapshot().bands, bypass.bands);
     ui.change('frequency', ''); assert.equal(ui.view.snapshot().bands[1].frequency, 3456);
     ui.remove.fire('click'); assert.equal(ui.view.snapshot().bands.length, 2);
@@ -227,7 +227,7 @@ test('Y-Achse verschiebt Gesamtpegel und Filtergriffe, behaelt einzelne Filterwe
     ui.setPower(!ui.toggle.checked); assert.equal(ui.view.snapshot().gain, -18); assert.equal(ui.view.snapshot().bypass, true);
     ui.setPower(!ui.toggle.checked); assert.equal(ui.view.snapshot().gain, -18);
     ui.reset.fire('click'); assert.equal(ui.view.snapshot().gain, 0); assert.equal(ui.view.snapshot().bypass, true);
-    assert.equal(ui.toggle.checked, false); assert.equal(ui.state.textContent, 'Aus');
+    assert.equal(ui.toggle.checked, false);
 }, initial));
 
 test('Gesamtpegel unterstuetzt Abbruch, Tastatur und Doppelklick ohne Filterverluste', () => fixture(ui => {
@@ -240,4 +240,47 @@ test('Gesamtpegel unterstuetzt Abbruch, Tastatur und Doppelklick ohne Filterverl
     ui.output.fire('keydown', { key: 'ArrowDown' }); assert.equal(ui.view.snapshot().gain, -1);
     ui.output.fire('keydown', { key: 'PageDown' }); assert.equal(ui.view.snapshot().gain, -6);
     ui.output.fire('dblclick'); assert.equal(ui.view.snapshot().gain, 0); assert.deepEqual(ui.view.snapshot().bands, before.bands);
+}, initial));
+
+test('Beide Breitengriffe steuern Notch-/Peak-Flanken vertikal ohne Frequenz- oder Breitenaenderung', () => {
+    for (const key of ['1', '2']) for (const part of ['lower', 'upper']) fixture(ui => {
+        ui.graph.fire('contextmenu', { target: ui.handle(key) });
+        assert.equal(ui.slope.closest('label').hidden, false); ui.change('slope', 17.5);
+        const before = ui.view.snapshot(), value = before.bands.find(row => String(row.id) === key);
+        const handle = ui.handle(key, part), top = parseFloat(handle.style.top);
+        // Auch beim Greifen am Rand des Buttons darf sich die Breite nicht verschieben.
+        ui.graph.fire('pointerdown', { target: handle, clientX: 303 });
+        ui.win.fire('pointermove', { clientX: 303, clientY: 160 });
+        ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientX: 303, clientY: 170 });
+        const after = ui.view.snapshot().bands.find(row => String(row.id) === key);
+        assert.ok(Math.abs(after.slope - 42.7) < 1e-10);
+        assert.equal(after.bandwidth, value.bandwidth); assert.equal(after.frequency, value.frequency); assert.equal(after.gain, value.gain);
+        assert.ok(Math.abs(parseFloat(ui.handle(key, part).style.top) - top - 20) < 1e-10);
+        assert.equal(ui.handle(key, 'lower').style.top, ui.handle(key, 'upper').style.top);
+        ui.win.fire('pointercancel'); assert.deepEqual(ui.view.snapshot().bands.find(row => String(row.id) === key), after);
+        ui.graph.fire('keydown', { target: ui.handle(key, part), key: 'ArrowDown', shiftKey: true });
+        assert.ok(Math.abs(ui.view.snapshot().bands.find(row => String(row.id) === key).slope - 42.8) < 1e-10);
+        const width = ui.view.snapshot().bands.find(row => String(row.id) === key).bandwidth;
+        ui.graph.fire('keydown', { target: ui.handle(key, part), key: 'ArrowRight' });
+        assert.ok(ui.view.snapshot().bands.find(row => String(row.id) === key).bandwidth > width);
+        assert.ok(Math.abs(ui.view.snapshot().bands.find(row => String(row.id) === key).slope - 42.8) < 1e-10);
+    }, initial);
+});
+
+test('Breiten-/Flankenzuege brechen vollstaendig ab; Minus entfernt nur Notch/Peak', () => fixture(ui => {
+    ui.graph.fire('contextmenu', { target: ui.handle('1') });
+    const before = ui.view.snapshot(); assert.equal(ui.remove.disabled, false);
+    for (const cancel of ['Escape', 'pointercancel', 'blur']) {
+        ui.graph.fire('pointerdown', { target: ui.handle('1', 'lower') });
+        ui.win.fire('pointermove', { clientX: 280, clientY: 175 });
+        assert.notEqual(ui.view.snapshot().bands[0].slope, before.bands[0].slope);
+        assert.notEqual(ui.view.snapshot().bands[0].bandwidth, before.bands[0].bandwidth);
+        if (cancel === 'Escape') ui.graph.fire('keydown', { key: 'Escape' }); else ui.win.fire(cancel);
+        assert.deepEqual(ui.view.snapshot(), before);
+    }
+    ui.graph.fire('contextmenu', { target: ui.handle('1') }); ui.remove.fire('click');
+    assert.equal(ui.view.snapshot().bands.length, 1); assert.equal(ui.view.snapshot().bands[0].id, 2);
+    assert.equal(ui.remove.disabled, true); ui.remove.fire('click'); assert.equal(ui.view.snapshot().bands.length, 1);
+    ui.change('selection', '2'); assert.equal(ui.remove.disabled, false); ui.remove.fire('click');
+    assert.equal(ui.view.snapshot().bands.length, 0); assert.equal(ui.remove.disabled, true);
 }, initial));
