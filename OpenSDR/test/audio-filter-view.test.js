@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initAudioFilterView } from '../src/audio-filter-view.js';
-import { filterBandEdges } from '../src/audio-filter.js';
+import { filterBandEdges, audioFilterSections, filterResponseDb } from '../src/audio-filter.js';
 import { audioFrequencyTicks } from '../src/audio-frequency.js';
 
 function fixture(run, initial) {
@@ -82,9 +82,9 @@ test('Sofortiges Loslassen und Mouseup uebernehmen auch nach Capture-Verlust; sp
         const node = ui.handle('1'); ui.graph.fire('pointerdown', { target: node });
         assert.equal(ui.view.snapshot().bypass, true); assert.equal(ui.writes.length, 0);
         ui.graph.fire('lostpointercapture'); ui.win.fire(release, { clientX: 400 });
-        assert.equal(ui.view.snapshot().bands[0].frequency, 3162); assert.equal(ui.view.snapshot().bypass, false);
+        assert.equal(ui.view.snapshot().bands[0].frequency, 3162.28); assert.equal(ui.view.snapshot().bypass, false);
         ui.graph.fire('lostpointercapture'); ui.win.fire('pointercancel'); ui.win.fire('pointermove', { clientX: 100 });
-        assert.equal(ui.view.snapshot().bands[0].frequency, 3162); assert.strictEqual(ui.handle('1'), node);
+        assert.equal(ui.view.snapshot().bands[0].frequency, 3162.28); assert.strictEqual(ui.handle('1'), node);
     }, initial);
 });
 
@@ -116,8 +116,8 @@ test('Bandgrenzen koennen nicht kreuzen; Steigungen getrennt, Tastatur fein, Men
     assert.equal(ui.view.snapshot().lowpass.frequency, 20000); assert.equal(ui.view.snapshot().highpass.slope, 48); assert.equal(ui.view.snapshot().lowpass.slope, 12);
     assert.ok(parseInt(ui.menu.style.left) <= 702); assert.ok(parseInt(ui.menu.style.top) <= 332);
     ui.close.fire('click'); ui.graph.fire('keydown', { target: ui.handle('1'), key: 'ArrowRight', shiftKey: true });
-    assert.equal(ui.view.snapshot().bands[0].frequency, 1001);
-    ui.graph.fire('keydown', { target: ui.handle('2'), key: 'ArrowUp' }); assert.equal(ui.view.snapshot().bands[1].gain, 6.5);
+    assert.equal(ui.view.snapshot().bands[0].frequency, 1000.01);
+    ui.graph.fire('keydown', { target: ui.handle('2'), key: 'ArrowUp' }); assert.equal(ui.view.snapshot().bands[1].gain, 6.01);
     ui.graph.fire('keydown', { target: ui.handle('2'), key: 'Delete' }); assert.equal(ui.view.snapshot().bands.length, 1);
     assert.equal(ui.active(), ui.handle('highpass'));
 }, initial));
@@ -150,9 +150,9 @@ test('HP/TP starten wirkungslos auf der Nulllinie und lassen sich stufenlos nach
 test('HP/TP erlauben freie Dezimalwerte, feine Pfeiltasten und Reset auf null', () => fixture(ui => {
     ui.graph.fire('contextmenu', { target: ui.handle('lowpass') }); ui.change('slope', 17.5);
     assert.equal(ui.view.snapshot().lowpass.slope, 17.5);
-    ui.graph.fire('keydown', { target: ui.handle('lowpass'), key: 'ArrowDown' }); assert.equal(ui.view.snapshot().lowpass.slope, 18.5);
-    ui.graph.fire('keydown', { target: ui.handle('lowpass'), key: 'ArrowUp', shiftKey: true }); assert.equal(ui.view.snapshot().lowpass.slope, 18.4);
-    ui.change('slope', ''); assert.equal(ui.view.snapshot().lowpass.slope, 18.4);
+    ui.graph.fire('keydown', { target: ui.handle('lowpass'), key: 'ArrowDown' }); assert.equal(ui.view.snapshot().lowpass.slope, 17.51);
+    ui.graph.fire('keydown', { target: ui.handle('lowpass'), key: 'ArrowUp', shiftKey: true }); assert.equal(ui.view.snapshot().lowpass.slope, 17.5);
+    ui.change('slope', ''); assert.equal(ui.view.snapshot().lowpass.slope, 17.5);
     ui.change('slope', 150); assert.equal(ui.view.snapshot().lowpass.slope, 150);
     ui.change('slope', -5); assert.equal(ui.view.snapshot().lowpass.slope, 0);
     ui.change('slope', 34.567); assert.equal(ui.view.snapshot().lowpass.slope, 34.567);
@@ -201,34 +201,36 @@ test('Y-Achse beschriftet jede Rasterlinie an deren Hoehe und passt sich grossen
     for (const line of horizontal) assert.ok(positions.some(y => Math.abs(y - Math.max(5, line[0][1])) < .001));
 }, initial));
 
-test('Peak-Anhebung hat keine 18-dB-Sperre bei Maus, Tastatur, Menue und sofortigem Loslassen', () => fixture(ui => {
+test('Absolute Filterpegel sind ueber 18 dB frei, auch bei abgesenktem Grundpegel', () => fixture(ui => {
+    const level = () => ui.view.snapshot().gain + ui.view.snapshot().bands[1].gain;
     ui.graph.fire('contextmenu', { target: ui.handle('2') }); ui.change('output-gain', -60); ui.change('gain', 18);
-    ui.graph.fire('pointerdown', { target: ui.handle('2') });
-    ui.win.fire('pointermove', { clientY: 120 });
-    assert.equal(ui.view.snapshot().bands[1].gain, 55.8);
-    assert.equal(ui.ticks.children[0].textContent, '+18');
+    assert.equal(level(), 18);
+    ui.graph.fire('pointerdown', { target: ui.handle('2') }); ui.win.fire('pointermove', { clientY: 120 });
+    const moved = level(); assert.ok(moved > 18);
     ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 100 });
-    assert.equal(ui.view.snapshot().bands[1].gain, 81); assert.equal(ui.view.snapshot().gain, -60);
-    assert.equal(ui.ticks.children[0].textContent, '+24');
-    ui.win.fire('pointercancel'); assert.equal(ui.view.snapshot().bands[1].gain, 81);
-    ui.graph.fire('keydown', { target: ui.handle('2'), key: 'ArrowUp' }); assert.equal(ui.view.snapshot().bands[1].gain, 81.5);
-    ui.graph.fire('contextmenu', { target: ui.handle('2') }); ui.change('gain', 120); assert.equal(ui.view.snapshot().bands[1].gain, 120);
-    ui.change('gain', -5); assert.equal(ui.view.snapshot().bands[1].gain, -5);
+    const released = level(); assert.ok(released > moved); assert.equal(ui.view.snapshot().gain, -60);
+    ui.win.fire('pointercancel'); assert.equal(level(), released);
+    ui.graph.fire('keydown', { target: ui.handle('2'), key: 'ArrowUp' }); assert.ok(Math.abs(level() - released - .01) < 1e-8);
+    ui.graph.fire('contextmenu', { target: ui.handle('2') }); ui.change('gain', 120); assert.equal(level(), 120);
+    ui.change('gain', -5.23); assert.ok(Math.abs(level() + 5.23) < 1e-8); assert.equal(Number(ui.gain.value), -5.23);
 }, initial));
 
-test('Y-Achse verschiebt Gesamtpegel und Filtergriffe, behaelt einzelne Filterwerte und uebernimmt sofort', () => fixture(ui => {
-    const before = ui.view.snapshot(), top = parseFloat(ui.handle('2').style.top);
+test('Grundpegel bewegt sich frei; absolute Filterpegel bleiben bei Maus, Menue und Neustart erhalten', () => fixture(ui => {
+    const levels = () => ui.view.snapshot().bands.map(band => band.gain + ui.view.snapshot().gain);
+    const before = ui.view.snapshot(), expected = levels(), top = ui.handle('2').style.top;
     ui.output.fire('pointerdown'); ui.output.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 170 });
-    const value = ui.view.snapshot(); assert.equal(value.gain, -25.2); assert.equal(value.bypass, false);
-    assert.deepEqual(value.bands, before.bands); assert.deepEqual(value.highpass, before.highpass); assert.deepEqual(value.lowpass, before.lowpass);
-    assert.ok(parseFloat(ui.handle('2').style.top) > top); assert.equal(ui.output.attributes['aria-valuenow'], '-25.2');
-    ui.win.fire('pointercancel'); assert.equal(ui.view.snapshot().gain, -25.2);
-    ui.output.fire('contextmenu'); ui.change('output-gain', -18); assert.equal(ui.view.snapshot().gain, -18);
-    ui.change('output-gain', ''); assert.equal(ui.view.snapshot().gain, -18);
-    ui.setPower(!ui.toggle.checked); assert.equal(ui.view.snapshot().gain, -18); assert.equal(ui.view.snapshot().bypass, true);
-    ui.setPower(!ui.toggle.checked); assert.equal(ui.view.snapshot().gain, -18);
+    assert.equal(ui.view.snapshot().gain, -25); assert.deepEqual(levels(), expected); assert.equal(ui.handle('2').style.top, top);
+    assert.deepEqual(ui.view.snapshot().highpass, before.highpass); assert.deepEqual(ui.view.snapshot().lowpass, before.lowpass);
+    assert.equal(ui.output.attributes['aria-valuenow'], '-25');
+    for (const gain of [-144, 48, -18, 0]) {
+        ui.output.fire('contextmenu'); ui.change('output-gain', gain);
+        assert.equal(ui.view.snapshot().gain, gain); assert.deepEqual(levels(), expected);
+        const saved = ui.view.snapshot(); ui.view.restore(JSON.parse(JSON.stringify(saved))); assert.deepEqual(ui.view.snapshot(), saved);
+    }
+    ui.graph.fire('contextmenu', { target: ui.handle('2') }); ui.change('gain', 2.34);
+    ui.change('output-gain', -120); assert.ok(Math.abs(levels()[1] - 2.34) < 1e-8);
+    ui.graph.fire('contextmenu', { target: ui.handle('2') }); assert.equal(Number(ui.gain.value), 2.34);
     ui.reset.fire('click'); assert.equal(ui.view.snapshot().gain, 0); assert.equal(ui.view.snapshot().bypass, true);
-    assert.equal(ui.toggle.checked, false);
 }, initial));
 
 test('Gesamtpegel unterstuetzt Abbruch, Tastatur und Doppelklick ohne Filterverluste', () => fixture(ui => {
@@ -260,11 +262,11 @@ test('Beide Breitengriffe steuern Notch-/Peak-Flanken vertikal ohne Frequenz- od
         assert.equal(ui.handle(key, 'lower').style.top, ui.handle(key, 'upper').style.top);
         ui.win.fire('pointercancel'); assert.deepEqual(ui.view.snapshot().bands.find(row => String(row.id) === key), after);
         ui.graph.fire('keydown', { target: ui.handle(key, part), key: 'ArrowDown', shiftKey: true });
-        assert.ok(Math.abs(ui.view.snapshot().bands.find(row => String(row.id) === key).slope - 42.8) < 1e-10);
+        assert.ok(Math.abs(ui.view.snapshot().bands.find(row => String(row.id) === key).slope - 42.71) < 1e-10);
         const width = ui.view.snapshot().bands.find(row => String(row.id) === key).bandwidth;
         ui.graph.fire('keydown', { target: ui.handle(key, part), key: 'ArrowRight' });
         assert.ok(ui.view.snapshot().bands.find(row => String(row.id) === key).bandwidth > width);
-        assert.ok(Math.abs(ui.view.snapshot().bands.find(row => String(row.id) === key).slope - 42.8) < 1e-10);
+        assert.ok(Math.abs(ui.view.snapshot().bands.find(row => String(row.id) === key).slope - 42.71) < 1e-10);
     }, initial);
 });
 
@@ -302,9 +304,9 @@ test('Filterzentrum wechselt sofort ueber die Nulllinie zwischen Daempfung und A
         assert.deepEqual(ui.selection.children.map(row => row.textContent), ['Hochpass', 'Tiefpass', 'Filter 1', 'Filter 2']);
         assert.equal(ui.gain.closest('label').hidden, false); assert.equal(ui.attenuation.closest('label').hidden, true);
         ui.change('gain', 0); ui.graph.fire('keydown', { target: node, key: 'ArrowDown' });
-        assert.equal(ui.view.snapshot().bands[0].gain, -.5);
+        assert.equal(ui.view.snapshot().bands[0].gain, -.01);
         ui.graph.fire('keydown', { target: node, key: 'ArrowUp' }); assert.equal(ui.view.snapshot().bands[0].gain, 0);
-        ui.graph.fire('keydown', { target: node, key: 'ArrowUp' }); assert.equal(ui.view.snapshot().bands[0].gain, .5);
+        ui.graph.fire('keydown', { target: node, key: 'ArrowUp' }); assert.equal(ui.view.snapshot().bands[0].gain, .01);
     }, initial);
 });
 
@@ -343,7 +345,7 @@ test('HP/TP gehen ueber 96 hinaus, stehen unten senkrecht und behalten dies beim
         ui.graph.fire('contextmenu', { target: ui.handle(key) }); assert.equal(ui.slope.value, 'Senkrecht');
         ui.change('slope', '117,5'); assert.equal(ui.view.snapshot()[key].slope, 117.5);
         ui.change('slope', '∞'); assert.equal(ui.view.snapshot()[key].slope, 'vertical');
-        ui.graph.fire('keydown', { target: ui.handle(key), key: 'ArrowUp' }); assert.equal(ui.view.snapshot()[key].slope, 767);
+        ui.graph.fire('keydown', { target: ui.handle(key), key: 'ArrowUp' }); assert.equal(ui.view.snapshot()[key].slope, 767.99);
         ui.graph.fire('keydown', { target: ui.handle(key), key: 'End' }); assert.equal(ui.view.snapshot()[key].slope, 'vertical');
         ui.graph.fire('keydown', { target: ui.handle(key), key: 'Home' }); assert.equal(ui.view.snapshot()[key].slope, 0);
     }, initial);
@@ -355,13 +357,13 @@ test('Filter rastet leicht auf der sichtbaren Nulllinie ein; Alt und horizontale
     ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointermove', { clientY: 153 });
     assert.equal(ui.view.snapshot().bands[0].gain, 0);
     ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 153 }); assert.equal(ui.view.snapshot().bands[0].gain, 0);
-    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 153 }); assert.equal(ui.view.snapshot().bands[0].gain, -3.8);
+    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 153 }); assert.equal(ui.view.snapshot().bands[0].gain, -3.78);
     ui.graph.fire('contextmenu', { target: node }); ui.change('gain', 5);
-    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 153, altKey: true }); assert.equal(ui.view.snapshot().bands[0].gain, 1.2);
-    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientX: 310 }); assert.equal(ui.view.snapshot().bands[0].gain, 1.2);
-    ui.graph.fire('contextmenu', { target: node }); ui.change('gain', 15); ui.change('output-gain', -18);
+    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 153, altKey: true }); assert.equal(ui.view.snapshot().bands[0].gain, 1.22);
+    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientX: 310 }); assert.equal(ui.view.snapshot().bands[0].gain, 1.22);
+    ui.graph.fire('contextmenu', { target: node }); ui.change('gain', -3); ui.change('output-gain', -18);
     ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 148 }); assert.equal(ui.view.snapshot().bands[0].gain, 18);
-    ui.graph.fire('contextmenu', { target: node }); ui.change('gain', .2); assert.equal(ui.view.snapshot().bands[0].gain, .2);
+    ui.graph.fire('contextmenu', { target: node }); ui.change('gain', .2); assert.ok(Math.abs(ui.view.snapshot().bands[0].gain + ui.view.snapshot().gain - .2) < 1e-8);
 }, initial));
 
 test('Bandbreite bleibt sichtbar, ist nur fuer einzelne Filter bedienbar und verliert keine Werte', () => fixture(ui => {
@@ -385,8 +387,8 @@ test('Staerkerer Snap gilt fuer Einzel- und Gesamtpegel, aus beiden Richtungen u
         assert.equal(ui.view.snapshot().gain, 0);
         ui.change('output-gain', sign * 5.5);
         ui.output.fire('pointerdown'); ui.win.fire(release, { clientY: 150 + sign * 3, altKey: true });
-        assert.equal(ui.view.snapshot().gain, sign * 1.7);
-        ui.output.fire('pointerdown'); ui.win.fire(release, { clientX: 310 }); assert.equal(ui.view.snapshot().gain, sign * 1.7);
+        assert.equal(ui.view.snapshot().gain, sign * 2);
+        ui.output.fire('pointerdown'); ui.win.fire(release, { clientX: 310 }); assert.equal(ui.view.snapshot().gain, sign * 2);
         ui.change('output-gain', .25); assert.equal(ui.view.snapshot().gain, .25);
     }, initial);
 });
@@ -399,3 +401,19 @@ test('Filterraster zeichnet auch unbeschriftete Frequenzlinien in allen Zoomstuf
             audioFrequencyTicks(bounds, width).map(tick => tick.position * width));
     }
 }));
+
+
+test('Absolute Filterpegel bleiben auch in der Audiokurve stehen; genaue Werte und Hundertstel bleiben erhalten', () => fixture(ui => {
+    for (const base of [-144, -96, -18, 30]) {
+        ui.output.fire('contextmenu'); ui.change('output-gain', base);
+        assert.ok(Math.abs(filterResponseDb(audioFilterSections(ui.view.snapshot()), 2000) + 12) < .02);
+    }
+    ui.graph.fire('contextmenu', { target: ui.handle('1') });
+    ui.change('frequency', 2000.23); assert.equal(Number(ui.frequency.value), 2000.23);
+    ui.change('gain', -12.34); ui.graph.fire('keydown', { target: ui.handle('1'), key: 'ArrowUp' });
+    assert.ok(Math.abs(ui.view.snapshot().gain + ui.view.snapshot().bands[0].gain + 12.33) < 1e-8);
+    ui.graph.fire('contextmenu', { target: ui.handle('highpass') }); ui.change('slope', 17.25);
+    ui.slope.fire('keydown', { key: 'ArrowUp' }); assert.equal(ui.view.snapshot().highpass.slope, 17.26);
+    ui.slope.fire('keydown', { key: 'ArrowDown' }); assert.equal(ui.view.snapshot().highpass.slope, 17.25);
+    ui.change('output-gain', .25); ui.output.fire('pointerdown'); ui.win.fire('mouseup', { clientX: 310 }); assert.equal(ui.view.snapshot().gain, .25);
+}, { bypass: false, bands: [{ id: 1, type: 'filter', frequency: 2000, bandwidth: 100, slope: 24, gain: -12 }] }));

@@ -3,6 +3,7 @@ import { wirePointerDrag } from './pointer-drag.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export const audioFrequencyLimits = { min: 20, max: 20000, gap: 50 };
+export const audioFrequencyFont = '9px ui-monospace, monospace';
 
 export function audioFrequencyBounds(lower, upper, ceiling = 20000) {
     const max = clamp(Number.isFinite(upper) ? upper : ceiling, 70, ceiling);
@@ -27,7 +28,7 @@ export function initAudioFrequencyPlots(onChange, ceiling = 20000) {
     const bounds = () => audioFrequencyBounds(Number(lower.value), Number(upper.value), ceiling);
     let axes;
     const set = range => { lower.value = range.min; upper.value = range.max; axes?.refresh(); onChange(); };
-    axes = wireAudioFrequency([document.getElementById('audio-frequency')], {
+    axes = wireAudioFrequency(['audio-frequency', 'audio-filter-frequency'].map(id => document.getElementById(id)).filter(Boolean), {
         get: bounds, set, reset: () => set({ min: 50, max: ceiling }), ceiling
     });
     const shared = { bounds, getZoom: () => audioZoomLevel(bounds(), ceiling), setZoom: level => set(zoomAudioFrequency(bounds(), level, ceiling)) };
@@ -80,7 +81,15 @@ export function audioFrequencyTicks(bounds, width) {
             if (hz > bounds.min && hz < bounds.max) candidates.add(hz);
         }
     }
-    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+    // Beim Aufziehen auch zwischen den bisherigen Dekadenlinien unterteilen.
+    for (let decade = 10 ** Math.floor(Math.log10(bounds.min)); decade <= bounds.max; decade *= 10) {
+        const low = Math.max(bounds.min, decade), high = Math.min(bounds.max, decade * 10);
+        const desired = 40 * Math.log(bounds.max / bounds.min) * high / width;
+        const unit = 10 ** Math.floor(Math.log10(desired));
+        const step = [1, 2, 2.5, 5, 10].find(value => value * unit >= desired) * unit;
+        for (let index = Math.ceil(low / step); index * step < high; index++) candidates.add(Number((index * step).toPrecision(12)));
+    }
+    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 5 });
     const ticks = [...candidates].map(hz => ({ hz, position: audioFrequencyPosition(hz, bounds), label: '', edge: hz === bounds.min || hz === bounds.max }));
     const occupied = [];
     const priority = tick => tick.edge ? 0 : Number.isInteger(Math.log10(tick.hz)) ? 1 : 2;

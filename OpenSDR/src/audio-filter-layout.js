@@ -16,7 +16,7 @@ export function initAudioFilterSplit(onChange) {
     let drag = null, spectrum = null;
     const render = () => {
         const rows = audioFilterRows(area.clientHeight, Number(input.value));
-        const adjustable = rows.max - rows.min > .5 && panel.getBoundingClientRect().height > panelMinHeight('audio') + .5;
+        const adjustable = rows.max - rows.min > .5 && panel.getBoundingClientRect().height > panelMinHeight('audio', panel) + .5;
         area.style.gridTemplateRows = `${rows.plots}px 9px ${rows.filter}px`;
         splitter.setAttribute('aria-disabled', String(!adjustable)); splitter.tabIndex = adjustable ? 0 : -1;
         splitter.setAttribute('aria-valuemin', String(Math.round(rows.min)));

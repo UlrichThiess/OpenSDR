@@ -7,7 +7,7 @@ const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1')
 const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'rds', 'tmc', 'bands', 'receiver'], main: ['spectrum'], side: ['audio', 'stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true, stations: true, rds: true, tmc: true, dab: true } };
 const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Signal')], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Senderliste')] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets']);
-export const panelMinHeight = (id) => ({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 460, rds: 120, tmc: 180, dab: 300, audio: 580, stations: 180 })[id] ?? 100;
+export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 460, rds: 120, tmc: 180, dab: 300, audio: 580, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
 
 // Das gemeinsame Fenster uebernimmt den Platz des Spektrums, ersatzweise des Wasserfalls.
 // Die Migration entfernt den alten Schluessel und ist damit wiederholbar ohne Hoehenzuwachs.
@@ -173,7 +173,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
     function setPanelHeight(id, height) {
         const panel = panels[id];
         if (height === null) { heights[id] = null; panel.style.removeProperty('height'); }
-        else { heights[id] = Math.max(panelMinHeight(id), Math.min(2000, height)); panel.style.height = `${heights[id]}px`; }
+        else { heights[id] = Math.max(panelMinHeight(id, panel), Math.min(2000, height)); panel.style.height = `${heights[id]}px`; }
         panel.classList.toggle('manual-height', height !== null);
         panel.querySelector('.panel-resize')?.setAttribute('aria-valuenow', String(Math.round(panel.offsetHeight)));
         updateZones();
@@ -492,7 +492,15 @@ export function initLayout({ onStorageError = () => {} } = {}) {
     });
     for (const panel of Object.values(panels)) sizeObserver.observe(panel);
     window.addEventListener('pagehide', save);
-    return { snapshot, growPanel(id, extra) {
+    return { snapshot, setPanelMinimum(id, height) {
+        const panel = panels[id]; if (!panel || !Number.isFinite(height)) return;
+        const minimum = Math.max(panelMinHeight(id), Math.ceil(height));
+        panel.dataset.minimumHeight = String(minimum); panel.style.minHeight = `${minimum}px`;
+        const resize = panel.querySelector('.panel-resize');
+        resize?.setAttribute('aria-valuemin', String(minimum)); resize?.setAttribute('aria-valuemax', String(Math.max(2000, minimum)));
+        if (heights[id] && heights[id] < minimum) setPanelHeight(id, minimum);
+        else updateZones();
+    }, growPanel(id, extra) {
         if (!panels[id] || !Number.isFinite(extra) || extra <= 0) return;
         const height = collapsed[id] ? heights[id] ?? panelMinHeight(id) : panels[id].getBoundingClientRect().height;
         setPanelHeight(id, height + extra);

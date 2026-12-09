@@ -2,10 +2,10 @@ import { t } from './i18n.js';
 import { initFavorites, sortFavorites } from './favorites.js';
 import { initFavoriteSortMenu } from './favorite-sort-menu.js';
 import { normalizeAudioFilter } from './audio-filter.js';
-import { normalizeAudioFilterFavorites, saveAudioFilterFavorite, fixedAudioFilterFavorites } from './audio-filter-presets.js';
+import { normalizeAudioFilterFavorites, saveAudioFilterFavorite, fixedAudioFilterFavorites, audioFilterFavoriteDetails } from './audio-filter-presets.js';
 import { panelMinHeight } from './layout.js';
 
-export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter, restoreFilter, close, onChange, onGrow }) {
+export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter, restoreFilter, close, onChange, onGrow, onMinimum = () => {} }) {
     const $ = id => document.getElementById(`audio-filter-${id}`);
     const list = $('presets'), region = $('favorites'), panel = list.closest('.dock-panel');
     const dialog = $('favorite-dialog'), form = $('favorite-form'), name = $('favorite-name');
@@ -21,6 +21,7 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
         const extra = initialized ? height - previousHeight : panelMinHeight('audio') + height - panel.getBoundingClientRect().height;
         previousHeight = height; initialized = true;
         if (extra > 0) onGrow(extra);
+        onMinimum(panelMinHeight('audio') + height);
     };
     const open = index => {
         const row = Number.isInteger(index) ? visible()[index] : null;
@@ -34,7 +35,7 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
         dialog.showModal(); name.focus(); name.select();
     };
     const render = initFavorites(list, {
-        getItems: visible, getSort: () => sort, label: row => row.name, details: row => row.name,
+        getItems: visible, getSort: () => sort, label: row => row.name, details: audioFilterFavoriteDetails,
         isMutable: row => !fixed.includes(row), contextEdit: false,
         isActive: row => !!row && signature(row.filter) === signature(snapshotFilter()),
         fallbackFocus: () => $('button'), onRender: grow,

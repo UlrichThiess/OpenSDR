@@ -5,7 +5,7 @@ import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { wireVerticalScale, contrastFromDrag } from './gestures.js';
 import { initAudioSplit } from './audio-layout.js';
 import { resolveLevelBounds, wireLevelScale, levelFraction } from './level-scale.js';
-import { audioFrequencyTicks, audioHistoryCrop, initAudioFrequencyPlots } from './audio-frequency.js';
+import { audioFrequencyTicks, audioFrequencyFont, audioHistoryCrop, initAudioFrequencyPlots } from './audio-frequency.js';
 import { PeakHold } from './peak-hold.js';
 import { MeterPeakHold, paintLevelMeter } from './audio-meter.js';
 
@@ -23,7 +23,7 @@ function canvasContext(canvas, preserve = false, timeline = null) {
     }
     const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     if (!preserve) ctx.clearRect(0, 0, width, height);
-    ctx.font = '9px ui-monospace, monospace'; ctx.lineWidth = 1;
+    ctx.font = audioFrequencyFont; ctx.lineWidth = 1;
     return { ctx, width, height, ratio };
 }
 

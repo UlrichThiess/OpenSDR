@@ -1,4 +1,4 @@
-import { t } from './i18n.js';
+import { t, locale } from './i18n.js';
 import { normalizeAudioFilter, maxAudioFilters, verticalSlope } from './audio-filter.js';
 
 export const maxFilterPresetBytes = 1024 * 1024;
@@ -32,6 +32,17 @@ export function parseFilterPreset(text) {
 }
 
 export const maxFilterFavorites = 30;
+
+export function audioFilterFavoriteDetails(row) {
+    const filter = normalizeAudioFilter(row.filter), number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+    const db = value => `${value > 0 ? '+' : ''}${number.format(value)} dB`;
+    const state = enabled => t(enabled ? 'Aktiv' : 'Aus');
+    const slope = value => value === verticalSlope ? t('Senkrecht') : `${number.format(value)} dB/${t('Oktave')}`;
+    return [row.name, `${t('Grundpegel')}: ${db(filter.gain)} · ${t('Filter')}: ${state(!filter.bypass)}`,
+        ...[['HP', filter.highpass], [t('TP'), filter.lowpass]].map(([name, edge]) => `${name}: ${t('Frequenz')}: ${number.format(edge.frequency)} Hz · ${t('Flanke (dB/Okt.)').split(' (')[0]}: ${slope(edge.slope)} · ${t('Dämpfung')}: ${db(edge.attenuation)} · ${state(edge.enabled)}`),
+        ...filter.bands.map((band, index) => `${t('Filter')} ${index + 1} (F${index + 1}): ${t('Frequenz')}: ${number.format(band.frequency)} Hz · ${t('Bandbreite')}: ${number.format(band.bandwidth)} Hz · ${t('Pegel (dB)').split(' (')[0]}: ${db(filter.gain + band.gain)} · ${t('Flanke (dB/Okt.)').split(' (')[0]}: ${slope(band.slope)} · ${state(band.enabled)}`)
+    ].join('\n');
+}
 
 // CW um 600 Hz; RTTY mit 2125/2295 Hz (170 Hz Shift).
 // RTTY: zwei getrennte Peaks fuer Mark/Space, Breite jeweils pro Ton.

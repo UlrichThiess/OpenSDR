@@ -30,7 +30,7 @@ export function normalizeAudioFilter(value) {
             bandwidth: Math.max(.001, bandwidth), slope,
             gain: legacyNotch ? -96 : number(row.gain, 6, -Infinity, Infinity), enabled: row.enabled !== false };
     });
-    return { bypass: config.bypass !== false, gain: number(config.gain, 0, -60, 18), highpass, lowpass, bands };
+    return { bypass: config.bypass !== false, gain: number(config.gain, 0, -Infinity, Infinity), highpass, lowpass, bands };
 }
 
 // Die Breite ist in Hz bei halber Anhebung bzw. Daempfung definiert.

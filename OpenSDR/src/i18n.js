@@ -11,6 +11,7 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Absoluter Filterpegel": "Absolute filter level",
     "Als Favorit hinzufügen...": "Add to favorites...",
     "Rechtsklick: Sortierung · F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen / Entf: entfernen": "Right-click: sort · F2: edit · Drag: reorder · Drop outside / Delete: remove",
     "Fester Favorit · Rechtsklick: Sortierung": "Built-in favorite · Right-click: sort",
@@ -28,9 +29,9 @@ export const english = {
     "Laden": "Load",
     "0 bis 768 dB/Okt. oder senkrecht (∞)": "0 to 768 dB/oct. or vertical (∞)",
     "Senkrecht": "Vertical",
-    "Gesamtpegel": "Overall gain",
-    "Gesamtpegel (dB)": "Overall gain (dB)",
-    "Ziehen: Gesamtpegel · ↑/↓: ändern · Doppelklick: 0 dB": "Drag: overall gain · ↑/↓: adjust · Double-click: 0 dB",
+    "Grundpegel": "Base level",
+    "Grundpegel (dB)": "Base level (dB)",
+    "Ziehen: Grundpegel · ↑/↓: ändern · Doppelklick: 0 dB": "Drag: base level · ↑/↓: adjust · Double-click: 0 dB",
 
     "Dämpfung": "Attenuation",
     "Dämpfung (dB)": "Attenuation (dB)",

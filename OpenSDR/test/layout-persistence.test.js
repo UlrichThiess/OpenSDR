@@ -259,3 +259,26 @@ test('Platz fuer neue Filterfavoriten erweitert das Audiofenster und bleibt beim
         assert.equal(panels.audio.style.height, '659px'); assert.equal(layout.snapshot().heights.audio, 659);
     });
 });
+
+
+test('Audio-Mindesthoehe schuetzt alle Favoriten beim Verkleinern, Zuklappen und Wiederherstellen', () => {
+    const storage = memory();
+    fixture(storage, ({ layout, panels }) => {
+        const panel = panels.audio, resize = panel.querySelector('.panel-resize');
+        layout.setPanelMinimum('audio', 800);
+        assert.equal(panel.style.minHeight, '800px'); assert.equal(resize.attributes['aria-valuemin'], '800');
+        resize.fire('pointerdown', { button: 0, pointerId: 7, clientY: 100 });
+        resize.fire('pointermove', { pointerId: 7, clientY: -1000 }); resize.fire('pointerup', { pointerId: 7 });
+        assert.equal(layout.snapshot().heights.audio, 800);
+        resize.fire('keydown', { key: 'ArrowUp' }); assert.equal(layout.snapshot().heights.audio, 800);
+        panel.querySelector('.panel-toggle').fire('click'); panel.querySelector('.panel-toggle').fire('click');
+        assert.equal(panel.style.minHeight, '800px'); assert.equal(panel.style.height, '800px');
+        layout.setPanelMinimum('audio', 700); resize.fire('keydown', { key: 'ArrowUp' });
+        assert.equal(layout.snapshot().heights.audio, 780);
+    });
+    fixture(storage, ({ layout, panels }) => {
+        layout.setPanelMinimum('audio', 700); assert.equal(panels.audio.style.height, '780px');
+        layout.setPanelMinimum('audio', 2100); assert.equal(panels.audio.style.height, '2100px');
+        assert.equal(panels.audio.querySelector('.panel-resize').attributes['aria-valuemax'], '2100');
+    });
+});

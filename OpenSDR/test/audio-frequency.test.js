@@ -58,6 +58,17 @@ test('Audiofrequenzraster beschriftet enge und breite Ausschnitte ohne Ueberlapp
     }
 });
 
+test('Aufgezogene Audioachsen ergaenzen beschriftete Zwischenfrequenzen auch ueber mehrere Oktaven', () => {
+    for (const bounds of [{ min: 1000, max: 4000 }, { min: 400, max: 3000 }, { min: 2100, max: 2300 }]) {
+        const narrow = audioFrequencyTicks(bounds, 200), wide = audioFrequencyTicks(bounds, 1000);
+        assert.ok(wide.length > narrow.length);
+        assert.ok(wide.filter(tick => tick.label).length > narrow.filter(tick => tick.label).length);
+        assert.ok(wide.some(tick => tick.label && !narrow.some(old => old.hz === tick.hz)));
+        const boxes = wide.filter(tick => tick.label).map(tick => [tick.labelX, tick.labelX + tick.label.length * 5.5]).sort((a, b) => a[0] - b[0]);
+        for (let i = 1; i < boxes.length; i++) assert.ok(boxes[i][0] >= boxes[i - 1][1] + 6);
+    }
+});
+
 test('Audio-Frequenzbereich wird gespeichert, alte und teilweise Sicherungen bleiben kompatibel', () => {
     const current = createBackup({ preferences: { controls: { 'audio-frequency-min': 100, 'audio-frequency-max': 5000 } }, layout: null, favorites: [] });
     const partial = parseBackup('{"preferences":{"controls":{"volume":20}}}', current);

@@ -31,7 +31,7 @@ async function fixture(run, initial = [], initialHeight = 580, initialSort = 'ma
         showModal() { this.open = true; }
         close() { this.open = false; fire(this, 'close'); }
         click() { this.clicked = true; return fire(this, 'click'); }
-        getBoundingClientRect() { return { height: this === panel ? panelHeight : this === region ? this.hidden ? 0 : 8 + Math.ceil(list.children.length / 2) * 32 : 30 }; }
+        getBoundingClientRect() { return { height: this === panel ? panelHeight : this === region ? this.hidden ? 0 : 8 + Math.ceil(list.children.length / columns) * 32 : 30 }; }
     }
     const ids = ['presets', 'favorites', 'favorite-dialog', 'favorite-form', 'favorite-name', 'favorite-title', 'sort-menu', 'save', 'button'];
     const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
@@ -41,7 +41,7 @@ async function fixture(run, initial = [], initialHeight = 580, initialSort = 'ma
     const sortMenu = elements['sort-menu'], sortName = new Element(), sortClose = new Element();
     sortMenu.hidden = true; sortMenu.offsetWidth = 290; sortMenu.offsetHeight = 100; sortName.dataset.sort = 'name'; sortClose.className = 'plot-menu-close'; sortMenu.append(sortClose, sortName);
     const before = { document: globalThis.document, window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
-    const callbacks = [], grows = [], reports = []; let panelHeight = initialHeight, current = filter, writes = 0;
+    const callbacks = [], grows = [], reports = []; let columns = 2, minimum = 580, panelHeight = initialHeight, current = filter, writes = 0;
     globalThis.document = { body, createElement: () => new Element(), getElementById: id => elements[id.replace('audio-filter-', '')], addEventListener() {} };
     win.innerWidth = 1000; win.innerHeight = 800; globalThis.window = win; globalThis.ResizeObserver = class { constructor(fn) { callbacks.push(fn); } observe() {} };
     function fire(target, name, changes = {}) {
@@ -52,9 +52,9 @@ async function fixture(run, initial = [], initialHeight = 580, initialSort = 'ma
     }
     try {
         const view = initAudioFilterFavorites({ initial, initialSort, snapshotFilter: () => current, restoreFilter: value => { current = normalizeAudioFilter(value); },
-            close() {}, onChange: () => writes++, onGrow: extra => { grows.push(extra); panelHeight += extra; }, report: (text, error) => reports.push({ text, error }) });
+            onMinimum: value => { minimum = value; }, close() {}, onChange: () => writes++, onGrow: extra => { grows.push(extra); panelHeight += extra; }, report: (text, error) => reports.push({ text, error }) });
         const save = async name => { await elements.save.click(); elements['favorite-name'].value = name; await fire(elements['favorite-form'], 'submit', { submitter: { value: 'save' } }); };
-        await run({ ...elements, panel, view, grows, reports, fire, save, sortMenu, sortName, sortClose, notify: () => callbacks.forEach(fn => fn()), writes: () => writes,
+        await run({ ...elements, panel, view, grows, reports, fire, save, minimum: () => minimum, columns: value => { columns = value; callbacks.forEach(fn => fn()); }, sortMenu, sortName, sortClose, notify: () => callbacks.forEach(fn => fn()), writes: () => writes,
             current: () => current, change: value => { current = normalizeAudioFilter(value); view.refreshActive(); }, button: index => list.children[index + 6]?.querySelector('.preset'), fixed: index => list.children[index]?.querySelector('.preset'), names: () => list.children.map(row => row.querySelector('.preset').textContent), height: () => panelHeight });
     } finally { Object.assign(globalThis, before); }
 }
@@ -126,3 +126,11 @@ test('Namenssortierung gilt auch nach Neustart und fuer neu gespeicherte Favorit
     assert.equal(ui.names()[0], 'Alpha'); assert.equal(ui.names().at(-1), 'Zeta'); assert.equal(ui.view.sort(), 'name');
     await ui.save('Beta'); assert.deepEqual(ui.names().slice(0, 2), ['Alpha', 'Beta']);
 }, [{ name: 'Zeta', filter }, { name: 'Alpha', filter }], 1000, 'name'));
+
+
+test('Auch viele oder umgebrochene Favoriten bestimmen die Mindesthoehe ohne Scrollkappung', async () => fixture(async ui => {
+    assert.equal(ui.names().length, 36); assert.equal(ui.minimum(), 580 + 15 + 18 * 32);
+    ui.columns(1); assert.equal(ui.minimum(), 580 + 15 + 36 * 32); assert.ok(ui.height() >= ui.minimum());
+    ui.columns(3); assert.equal(ui.minimum(), 580 + 15 + 12 * 32);
+    assert.match(ui.button(0).title, /Grundpegel: -18 dB/); assert.match(ui.button(0).title, /Filter 1 \(F1\):/);
+}, Array.from({ length: 30 }, (_, i) => ({ name: `Favorit ${i}`, filter }))));

@@ -1168,7 +1168,7 @@ const audioFilterView = initAudioFilterView({ initial: preferences.audioFilter, 
     onChange: value => { audioPlayer.setFilter(value); audioFilterFavorites?.refreshActive(); persistPreferences(); } });
 audioFilterFavorites = initAudioFilterFavorites({ initial: preferences.audioFilterFavorites, initialSort: preferences.audioFilterFavoriteSort,
     snapshotFilter: audioFilterView.snapshot, restoreFilter: audioFilterView.restore, close: audioFilterView.close,
-    onChange: persistPreferences, onGrow: extra => layout.growPanel('audio', extra) });
+    onChange: persistPreferences, onGrow: extra => layout.growPanel('audio', extra), onMinimum: height => layout.setPanelMinimum('audio', height) });
 initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
 preferencesReady = true;

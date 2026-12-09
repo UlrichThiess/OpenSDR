@@ -23,7 +23,7 @@ export function initAudioSplit(onChange, filterLayout) {
         const minimum = audioSplitRows(area.clientHeight, 0).spectrum;
         const maximum = audioSplitRows(area.clientHeight, 100).spectrum;
         const extra = filter ? Math.max(0, filter.filter - filter.min) : 0;
-        const adjustable = maximum - minimum + extra > .5 && panel.getBoundingClientRect().height > panelMinHeight('audio') + .5;
+        const adjustable = maximum - minimum + extra > .5 && panel.getBoundingClientRect().height > panelMinHeight('audio', panel) + .5;
         area.style.gridTemplateRows = `${rows.spectrum}px 34px ${rows.waterfall}px`;
         const percent = rows.available ? Math.round(rows.spectrum / rows.available * 100) : Number(input.value);
         splitter.setAttribute('aria-disabled', String(!adjustable));

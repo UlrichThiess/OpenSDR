@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createFilterPreset, parseFilterPreset, normalizeAudioFilterFavorites, saveAudioFilterFavorite, maxFilterPresetBytes, fixedAudioFilterFavorites } from '../src/audio-filter-presets.js';
+import { createFilterPreset, parseFilterPreset, normalizeAudioFilterFavorites, saveAudioFilterFavorite, maxFilterPresetBytes, fixedAudioFilterFavorites, audioFilterFavoriteDetails } from '../src/audio-filter-presets.js';
 import { normalizeAudioFilter, audioFilterSections, filterResponseDb, AudioFilterProcessor } from '../src/audio-filter.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 
@@ -120,4 +120,21 @@ test('Filterfavoriten-Sortierung bleibt in Gesamtsicherungen und Teilimporten er
         assert.equal(parseBackup(JSON.stringify(old), backup).preferences.audioFilterFavoriteSort, 'manual');
     }
     assert.equal(createBackup({ preferences: { audioFilterFavoriteSort: 'invalid' } }).preferences.audioFilterFavoriteSort, 'manual');
+});
+
+
+test('Favoritenhinweise zeigen Grundpegel und jeden Filter mit allen Werten und absolutem Pegel', () => {
+    const row = { name: 'Test', filter: normalizeAudioFilter({ bypass: false, gain: -120,
+        highpass: { frequency: 250.25, slope: 'vertical', attenuation: 48.12 }, lowpass: { frequency: 4000.75, slope: 24.36, attenuation: 96, enabled: false },
+        bands: [{ id: 8, type: 'filter', frequency: 2125.25, bandwidth: 50.75, slope: 48.25, gain: 120 },
+            { id: 9, type: 'filter', frequency: 2295, bandwidth: 100, slope: 24, gain: 117.66, enabled: false }] }) };
+    const lines = audioFilterFavoriteDetails(row).split('\n');
+    assert.equal(lines.length, 6); assert.equal(lines[0], 'Test');
+    assert.match(lines[1], /Grundpegel: -120 dB.*Aktiv/);
+    assert.match(lines[2], /HP:.*250,25 Hz.*Senkrecht.*48,12 dB.*Aktiv/);
+    assert.match(lines[3], /TP:.*4.000,75 Hz.*24,36 dB\/Oktave.*96 dB.*Aus/);
+    assert.match(lines[4], /Filter 1 \(F1\):.*2.125,25 Hz.*50,75 Hz.*Pegel: 0 dB.*48,25 dB\/Oktave.*Aktiv/);
+    assert.match(lines[5], /Filter 2 \(F2\):.*Pegel: -2,34 dB.*Aus/);
+    const restored = parseBackup(JSON.stringify(createBackup({ preferences: { audioFilterFavorites: [row] } })), createBackup({}));
+    assert.equal(audioFilterFavoriteDetails(restored.preferences.audioFilterFavorites[0]), lines.join('\n'));
 });

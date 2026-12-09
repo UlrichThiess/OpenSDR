@@ -1,5 +1,6 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Absoluter Filterpegel", "Niveau absolu du filtre", "Livello assoluto del filtro"],
     ["Als Favorit hinzufügen...", "Ajouter aux favoris...", "Aggiungi ai preferiti..."],
     ["Rechtsklick: Sortierung · F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen / Entf: entfernen", "Clic droit : tri · F2 : modifier · Glisser : réorganiser · Déposer à l’extérieur / Suppr : supprimer", "Clic destro: ordina · F2: modifica · Trascina: riordina · Rilascia all’esterno / Canc: rimuovi"],
     ["Fester Favorit · Rechtsklick: Sortierung", "Favori prédéfini · Clic droit : tri", "Preferito predefinito · Clic destro: ordina"],
@@ -17,9 +18,9 @@ const rows = [
     ["Laden", "Charger", "Carica"],
     ["0 bis 768 dB/Okt. oder senkrecht (∞)", "0 à 768 dB/oct. ou verticale (∞)", "Da 0 a 768 dB/ott. o verticale (∞)"],
     ["Senkrecht", "Verticale", "Verticale"],
-    ["Gesamtpegel", "Gain global", "Guadagno generale"],
-    ["Gesamtpegel (dB)", "Gain global (dB)", "Guadagno generale (dB)"],
-    ["Ziehen: Gesamtpegel · ↑/↓: ändern · Doppelklick: 0 dB", "Glisser : gain global · ↑/↓ : ajuster · Double-clic : 0 dB", "Trascina: guadagno generale · ↑/↓: modifica · Doppio clic: 0 dB"],
+    ["Grundpegel", "Niveau de base", "Livello di base"],
+    ["Grundpegel (dB)", "Niveau de base (dB)", "Livello di base (dB)"],
+    ["Ziehen: Grundpegel · ↑/↓: ändern · Doppelklick: 0 dB", "Glisser : niveau de base · ↑/↓ : ajuster · Double-clic : 0 dB", "Trascina: livello di base · ↑/↓: modifica · Doppio clic: 0 dB"],
 
     ["Dämpfung", "Atténuation", "Attenuazione"],
     ["Dämpfung (dB)", "Atténuation (dB)", "Attenuazione (dB)"],

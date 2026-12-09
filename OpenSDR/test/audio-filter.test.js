@@ -147,7 +147,7 @@ test('Sicherung erhaelt mehrere Filter, Bypass und beide Steigungen; Teilimporte
 });
 
 test('Gesamtpegel wirkt auf beide Kanaele und die angezeigte Kurve, Ohne ueberbrueckt ihn', () => {
-    for (const gain of [-60, -18, 6, 18]) {
+    for (const gain of [-144, -60, -18, 6, 48]) {
         const value = { ...config([]), gain }, sections = audioFilterSections(value);
         near(measured(value, 1000), gain);
         for (const hz of [20, 1000, 10000, 20000]) near(filterResponseDb(sections, hz), gain);
@@ -157,7 +157,7 @@ test('Gesamtpegel wirkt auf beide Kanaele und die angezeigte Kurve, Ohne ueberbr
         assert.strictEqual(bypass.process(input)[0], input); assert.equal(bypass.config.gain, gain);
     }
     assert.equal(normalizeAudioFilter({}).gain, 0); assert.equal(normalizeAudioFilter({ gain: NaN }).gain, 0);
-    assert.equal(normalizeAudioFilter({ gain: -100 }).gain, -60); assert.equal(normalizeAudioFilter({ gain: 100 }).gain, 18);
+    assert.equal(normalizeAudioFilter({ gain: -100 }).gain, -100); assert.equal(normalizeAudioFilter({ gain: 100 }).gain, 100);
 });
 
 test('Zwei schmale Peaks heben RTTY-Toene ueber einen abgesenkten Grundpegel', () => {
