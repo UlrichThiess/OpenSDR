@@ -18,7 +18,7 @@ export function normalizeAudioFilter(value) {
         while (used.has(id)) id++; used.add(id);
         return { id, type: row.type, frequency: number(row.frequency, 1000, 20, 20000),
             bandwidth: number(row.bandwidth, row.type === 'notch' ? 100 : 500, 1, 10000),
-            gain: number(row.gain, 6, 0, 18), enabled: row.enabled !== false };
+            gain: number(row.gain, 6, 0, Infinity), enabled: row.enabled !== false };
     });
     return { bypass: config.bypass !== false, gain: number(config.gain, 0, -60, 18), highpass, lowpass, bands };
 }

@@ -661,15 +661,14 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-filter-handle.selected { z-index: 2; box-shadow: 0 0 0 1px #d4e4eb60; }
 .audio-filter-handle.width-handle { min-width: 13px; width: 13px; height: 21px; padding: 0; font-size: 17px; cursor: ew-resize; }
 .audio-filter-handle:focus-visible, #audio-filter-graph:focus-visible, .audio-filter-heading:focus-visible { outline: 2px solid #68e6cf; outline-offset: 2px; }
-.audio-filter-scale { position: relative; color: #91aebe; font-size: 9px; }
+.audio-filter-scale { position: relative; color: #91aebe; font-size: 9px; line-height: 9px; }
 .audio-filter-scale[role=slider] { cursor: ns-resize; touch-action: none; user-select: none; }
 .audio-filter-scale:focus-visible { outline: 1px solid #68e6cf; outline-offset: -1px; }
 #audio-filter-output-value { position: absolute; z-index: 1; left: 1px; right: 1px; height: 19px; transform: translateY(-50%); border: 1px solid #43d5c7; border-radius: 4px; background: #19333e; color: #68e6cf; font: 9px/17px ui-monospace, monospace; text-align: center; pointer-events: none; }
 .audio-filter-scale[data-bypass=true] #audio-filter-output-value { color: #91aebe; border-color: #506675; }
-.audio-filter-scale span { position: absolute; left: 6px; top: 0; }
-.audio-filter-scale span:nth-child(2) { top: calc((100% - 20px) * .142857 - 5px); }
-.audio-filter-scale span:nth-child(3) { top: calc((100% - 20px) * .904762 - 5px); }
-.audio-filter-scale span:nth-child(4) { top: auto; bottom: 1px; }
+#audio-filter-ticks { pointer-events: none; }
+#audio-filter-ticks span { position: absolute; left: 6px; transform: translateY(-50%); }
+.audio-filter-scale-unit { position: absolute; left: 6px; bottom: 1px; pointer-events: none; }
 .audio-filter-menu > button { display: block; width: 100%; padding: 7px 8px; border: 0; border-radius: 4px; background: transparent; color: #c6d9e7; font-size: 13px; text-align: left; cursor: pointer; }
 .audio-filter-menu > button:hover { background: #284653; }
 .audio-filter-menu > button[aria-pressed=true] { color: #68e6cf; background: #284653; }

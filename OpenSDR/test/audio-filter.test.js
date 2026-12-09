@@ -17,7 +17,7 @@ test('Ohne ist der verlustfreie Standard; ungueltige Werte bleiben begrenzt und 
         { type: 'notch', id: Number.MAX_SAFE_INTEGER, frequency: NaN, bandwidth: -5 }, { type: 'peak', id: Number.MAX_SAFE_INTEGER, gain: 100 },
         { type: 'invalid' }, null, { type: 'notch', id: 1 }] });
     assert.equal(value.highpass.frequency, 20); assert.equal(value.highpass.slope, 24); assert.equal(value.lowpass.frequency, 21);
-    assert.equal(value.bands[0].bandwidth, 1); assert.equal(value.bands[1].gain, 18);
+    assert.equal(value.bands[0].bandwidth, 1); assert.equal(value.bands[1].gain, 100);
     assert.equal(new Set(value.bands.map(row => row.id)).size, 3);
     assert.equal(normalizeAudioFilter({ bands: Array.from({ length: 100 }, () => ({ type: 'notch' })) }).bands.length, 32);
     assert.deepEqual(normalizeAudioFilter(value), value);
@@ -172,4 +172,17 @@ test('Zwei schmale Peaks heben RTTY-Toene ueber einen abgesenkten Grundpegel', (
     assert.equal(parseBackup('{"preferences":{"controls":{"volume":20}}}', saved).preferences.audioFilter.gain, -18);
     const legacy = structuredClone(saved); delete legacy.preferences.audioFilter.gain;
     assert.equal(parseBackup(JSON.stringify(legacy), saved).preferences.audioFilter.gain, 0);
+});
+
+
+test('Peaks ueber 18 dB wirken im Audiosignal und bleiben in Sicherungen erhalten', () => {
+    for (const gain of [24, 48, 60]) {
+        const value = { ...config([{ id: 1, type: 'peak', frequency: 1000, bandwidth: 500, gain }]), gain: -gain };
+        near(measured(value, 1000), 0);
+        const sections = audioFilterSections(value);
+        near(filterResponseDb(sections, 1000), 0);
+        for (const edge of Object.values(filterBandEdges(1000, 500))) near(filterResponseDb(sections, edge), -gain / 2);
+        const saved = createBackup({ preferences: { audioFilter: value } });
+        assert.deepEqual(parseBackup(JSON.stringify(saved), createBackup({})).preferences.audioFilter, value);
+    }
 });

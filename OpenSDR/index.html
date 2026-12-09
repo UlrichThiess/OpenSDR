@@ -244,7 +244,7 @@
             <div id="audio-filter-graph" role="group" tabindex="0" aria-label="Filter" title="Punkte ziehen · Rechtsklick: Filter hinzufügen oder bearbeiten">
               <canvas id="audio-filter-canvas" aria-hidden="true"></canvas><div id="audio-filter-handles"></div>
             </div>
-            <div id="audio-filter-output" class="audio-filter-scale" role="slider" tabindex="0" aria-label="Gesamtpegel" aria-orientation="vertical" aria-valuemin="-60" aria-valuemax="18" aria-valuenow="0" title="Ziehen: Gesamtpegel · ↑/↓: ändern · Doppelklick: 0 dB"><span aria-hidden="true">+18</span><span aria-hidden="true">0</span><span aria-hidden="true">−96</span><span aria-hidden="true">dB</span><output id="audio-filter-output-value" aria-hidden="true">0</output></div>
+            <div id="audio-filter-output" class="audio-filter-scale" role="slider" tabindex="0" aria-label="Gesamtpegel" aria-orientation="vertical" aria-valuemin="-60" aria-valuemax="18" aria-valuenow="0" title="Ziehen: Gesamtpegel · ↑/↓: ändern · Doppelklick: 0 dB"><div id="audio-filter-ticks" aria-hidden="true"></div><span class="audio-filter-scale-unit" aria-hidden="true">dB</span><output id="audio-filter-output-value" aria-hidden="true">0</output></div>
           </div>
         </div>
         </div>
@@ -282,14 +282,14 @@
     <label>Filter <select id="audio-filter-selection"></select></label>
     <label>Frequenz (Hz) <input id="audio-filter-frequency" type="number" min="20" max="20000" step="1" /></label>
     <label>Bandbreite (Hz) <input id="audio-filter-bandwidth" type="number" min="1" max="10000" step="1" /></label>
-    <label>Anhebung (dB) <input id="audio-filter-gain" type="number" min="0" max="18" step="0.5" /></label>
+    <label>Anhebung (dB) <input id="audio-filter-gain" type="number" min="0" step="0.5" /></label>
     <label>Dämpfung (dB) <input id="audio-filter-attenuation" type="number" min="0" max="96" step="0.5" /></label>
     <label>Flankensteilheit <select id="audio-filter-slope"><option value="12">12 dB/Okt.</option><option value="24">24 dB/Okt.</option><option value="48">48 dB/Okt.</option><option value="96">96 dB/Okt.</option></select></label>
     <label>Filter aktiv <input id="audio-filter-enabled" type="checkbox" /></label>
     <button id="audio-filter-remove" type="button">Filter entfernen</button>
     <button id="audio-filter-reset" type="button" title="Alle Filter auf Standardwerte zurücksetzen">Zurücksetzen</button>
     <small id="audio-filter-limit" hidden>Maximal 32 Notch- und Peakfilter.</small>
-    <small>Punkte ziehen: Frequenz · HP/TP hoch/runter: Dämpfung · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite</small>
+    <small>Punkte ziehen: Frequenz · HP/TP hoch: steiler, runter: flacher · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite</small>
   </div>
 
   <div id="plot-menu" class="plot-menu" role="dialog" aria-labelledby="plot-menu-title" hidden>

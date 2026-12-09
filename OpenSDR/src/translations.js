@@ -6,7 +6,7 @@ const rows = [
 
     ["Dämpfung", "Atténuation", "Attenuazione"],
     ["Dämpfung (dB)", "Atténuation (dB)", "Attenuazione (dB)"],
-    ["Punkte ziehen: Frequenz · HP/TP hoch/runter: Dämpfung · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite", "Déplacer les points : fréquence · HP/LP haut/bas : atténuation · Crête haut/bas : amplification · Poignées latérales : largeur", "Trascina i punti: frequenza · HP/LP su/giù: attenuazione · Picco su/giù: guadagno · Maniglie laterali: larghezza di banda"],
+    ["Punkte ziehen: Frequenz · HP/TP hoch: steiler, runter: flacher · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite", "Déplacer les points : fréquence · HP/LP haut : pente plus forte, bas : plus douce · Crête haut/bas : amplification · Poignées latérales : largeur", "Trascina i punti: frequenza · HP/LP su: pendenza maggiore, giù: minore · Picco su/giù: guadagno · Maniglie laterali: larghezza di banda"],
 
     ["TP", "LP", "LP"],
     ["Zurücksetzen", "Réinitialiser", "Ripristina"],

@@ -17,7 +17,7 @@ export const english = {
 
     "Dämpfung": "Attenuation",
     "Dämpfung (dB)": "Attenuation (dB)",
-    "Punkte ziehen: Frequenz · HP/TP hoch/runter: Dämpfung · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite": "Drag points: frequency · HP/LP up/down: attenuation · Peak up/down: boost · Side handles: bandwidth",
+    "Punkte ziehen: Frequenz · HP/TP hoch: steiler, runter: flacher · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite": "Drag points: frequency · HP/LP up: steeper, down: gentler · Peak up/down: boost · Side handles: bandwidth",
 
     "TP": "LP",
     "Zurücksetzen": "Reset",
