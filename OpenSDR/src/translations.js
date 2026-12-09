@@ -1,5 +1,17 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Dämpfung", "Atténuation", "Attenuazione"],
+    ["Dämpfung (dB)", "Atténuation (dB)", "Attenuazione (dB)"],
+    ["Punkte ziehen: Frequenz · HP/TP hoch/runter: Dämpfung · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite", "Déplacer les points : fréquence · HP/LP haut/bas : atténuation · Crête haut/bas : amplification · Poignées latérales : largeur", "Trascina i punti: frequenza · HP/LP su/giù: attenuazione · Picco su/giù: guadagno · Maniglie laterali: larghezza di banda"],
+
+    ["TP", "LP", "LP"],
+    ["Zurücksetzen", "Réinitialiser", "Ripristina"],
+    ["Alle Filter auf Standardwerte zurücksetzen", "Rétablir les réglages par défaut de tous les filtres", "Ripristina tutti i filtri ai valori predefiniti"],
+    ["96 dB/Okt.", "96 dB/oct.", "96 dB/ott."],
+    ["Höhe der Filteranzeige", "Hauteur du graphique des filtres", "Altezza del grafico dei filtri"],
+    ["Ziehen: Filterhöhe · ↑/↓: ändern · Doppelklick: zurücksetzen", "Glisser : hauteur des filtres · ↑/↓ : ajuster · Double-clic : réinitialiser", "Trascina: altezza filtri · ↑/↓: modifica · Doppio clic: ripristina"],
+    ["{0} Pixel Filterhöhe", "Hauteur des filtres : {0} pixels", "Altezza filtri: {0} pixel"],
+
     ["Audiofilter", "Filtres audio", "Filtri audio"],
     ["Ohne", "Aucun", "Nessuno"],
     ["Aktiv", "Actif", "Attivo"],

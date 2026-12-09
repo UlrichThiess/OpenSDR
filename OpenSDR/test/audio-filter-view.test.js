@@ -32,9 +32,9 @@ function fixture(run, initial) {
             for (const callback of docListeners[name] ?? []) callback(event);
         }
     }
-    const elements = Object.fromEntries(['graph', 'canvas', 'handles', 'menu', 'button', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled', 'bypass', 'notch', 'peak', 'remove', 'limit', 'state', 'close'].map(key => [key, new Element()]));
+    const elements = Object.fromEntries(['graph', 'canvas', 'handles', 'menu', 'button', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'bypass', 'notch', 'peak', 'remove', 'reset', 'limit', 'state', 'close'].map(key => [key, new Element()]));
     elements.graph.append(elements.canvas, elements.handles); elements.menu.hidden = true;
-    for (const key of ['selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled', 'bypass', 'notch', 'peak', 'remove', 'limit', 'close']) elements.menu.append(elements[key]);
+    for (const key of ['selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'bypass', 'notch', 'peak', 'remove', 'reset', 'limit', 'close']) elements.menu.append(elements[key]);
     const globals = { window: win, document: { getElementById: id => elements[id.replace('audio-filter-', '')], createElement: tag => new Element(tag), addEventListener(name, callback) { (docListeners[name] ??= []).push(callback); } } };
     const before = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
     for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
@@ -107,4 +107,20 @@ test('Bandgrenzen koennen nicht kreuzen; Steigungen getrennt, Tastatur fein, Men
     ui.graph.fire('keydown', { target: ui.handle('2'), key: 'ArrowUp' }); assert.equal(ui.view.snapshot().bands[1].gain, 6.5);
     ui.graph.fire('keydown', { target: ui.handle('2'), key: 'Delete' }); assert.equal(ui.view.snapshot().bands.length, 1);
     assert.equal(ui.active(), ui.handle('highpass'));
+}, initial));
+
+test('HP/TP vertikal regeln nur die Daempfung; 96-dB-Steigung und Zuruecksetzen sind unabhaengig', () => fixture(ui => {
+    assert.equal(ui.handle('highpass').textContent, 'HP'); assert.equal(ui.handle('lowpass').textContent, 'TP');
+    ui.graph.fire('pointerdown', { target: ui.handle('lowpass') });
+    ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 130 });
+    const changed = ui.view.snapshot(); assert.equal(changed.lowpass.frequency, 20000);
+    assert.equal(changed.lowpass.attenuation, 70.8); assert.equal(changed.lowpass.slope, 24);
+    assert.equal(changed.highpass.attenuation, 96);
+    ui.graph.fire('contextmenu', { target: ui.handle('lowpass') }); ui.change('slope', 96);
+    assert.equal(ui.view.snapshot().lowpass.slope, 96); assert.equal(ui.view.snapshot().lowpass.attenuation, 70.8);
+    ui.change('attenuation', 120); assert.equal(ui.view.snapshot().lowpass.attenuation, 96);
+    ui.reset.fire('click'); const reset = ui.view.snapshot();
+    assert.equal(reset.bypass, true); assert.equal(reset.bands.length, 0);
+    assert.equal(reset.highpass.frequency, 20); assert.equal(reset.lowpass.frequency, 20000); assert.equal(reset.lowpass.slope, 24);
+    assert.equal(reset.lowpass.attenuation, 96);
 }, initial));

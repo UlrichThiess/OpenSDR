@@ -9,6 +9,7 @@ import { ReceiverAudio } from './receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
 import { initAudioFilterView } from './audio-filter-view.js';
+import { initAudioFilterSplit } from './audio-filter-layout.js';
 import { RfLevel, initRfMeter } from './rf-meter.js';
 import { initRfSplit } from './rf-layout.js';
 import { initPlotMenu } from './plot-menu.js';
@@ -1147,6 +1148,7 @@ dabView = initDabView({
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
 const settingsRestored = restorePreferences();
+initAudioFilterSplit(persistPreferences);
 const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences);
 initRfSplit(persistPreferences);
 rfFrequencyScale = wireRfFrequency($('rf-frequency'), {

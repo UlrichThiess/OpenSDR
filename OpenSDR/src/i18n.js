@@ -11,6 +11,18 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Dämpfung": "Attenuation",
+    "Dämpfung (dB)": "Attenuation (dB)",
+    "Punkte ziehen: Frequenz · HP/TP hoch/runter: Dämpfung · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite": "Drag points: frequency · HP/LP up/down: attenuation · Peak up/down: boost · Side handles: bandwidth",
+
+    "TP": "LP",
+    "Zurücksetzen": "Reset",
+    "Alle Filter auf Standardwerte zurücksetzen": "Reset all filters to defaults",
+    "96 dB/Okt.": "96 dB/oct.",
+    "Höhe der Filteranzeige": "Filter display height",
+    "Ziehen: Filterhöhe · ↑/↓: ändern · Doppelklick: zurücksetzen": "Drag: filter height · ↑/↓: adjust · Double-click: reset",
+    "{0} Pixel Filterhöhe": "Filter height: {0} pixels",
+
     "Audiofilter": "Audio filters",
     "Ohne": "None",
     "Aktiv": "Active",

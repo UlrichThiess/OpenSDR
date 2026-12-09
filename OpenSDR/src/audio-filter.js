@@ -1,4 +1,5 @@
 export const maxAudioFilters = 32;
+export const audioFilterSlopes = [12, 24, 48, 96];
 export const clampFilter = (value, min, max) => Math.max(min, Math.min(max, value));
 const number = (value, fallback, min, max) => Number.isFinite(value) ? clampFilter(value, min, max) : fallback;
 const record = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -6,7 +7,8 @@ const record = value => value && typeof value === 'object' && !Array.isArray(val
 export function normalizeAudioFilter(value) {
     const config = record(value), hp = record(config.highpass), lp = record(config.lowpass);
     const edge = (source, frequency) => ({ frequency: number(source.frequency, frequency, 20, 20000),
-        slope: [12, 24, 48].includes(source.slope) ? source.slope : 24, enabled: source.enabled !== false });
+        slope: audioFilterSlopes.includes(source.slope) ? source.slope : 24,
+        attenuation: number(source.attenuation, 96, 0, 96), enabled: source.enabled !== false });
     const highpass = edge(hp, 20), lowpass = edge(lp, 20000);
     highpass.frequency = Math.min(highpass.frequency, 19999);
     lowpass.frequency = Math.max(highpass.frequency + 1, lowpass.frequency);
@@ -49,15 +51,29 @@ function coefficients(type, frequency, rate, q, bandwidth, gain = 0) {
     return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
 }
 
+// Butterworth-Shelf: getrennte Pol- und Nullstellenfrequenzen begrenzen die
+// Sperrdaempfung, ohne phasenbedingte Ausloeschungen durch ein Dry/Wet-Gemisch.
+function edgeCoefficients(type, edge, rate, order, q) {
+    const pole = Math.tan(Math.PI * Math.min(edge.frequency, rate * .49) / rate);
+    const ratio = 10 ** (-edge.attenuation / (20 * order));
+    const zero = type === 'highpass' ? pole * ratio : pole / ratio;
+    const gain = type === 'highpass' ? 1 : ratio * ratio;
+    const denominator = 1 + pole / q + pole * pole;
+    return [gain * (1 + zero / q + zero * zero) / denominator,
+        gain * 2 * (zero * zero - 1) / denominator,
+        gain * (1 - zero / q + zero * zero) / denominator,
+        2 * (pole * pole - 1) / denominator, (1 - pole / q + pole * pole) / denominator];
+}
+
 export function audioFilterSections(value, rate = 48000) {
     const config = normalizeAudioFilter(value), sections = [];
     if (config.bypass) return sections;
     for (const type of ['highpass', 'lowpass']) {
         const edge = config[type], order = edge.slope / 6;
-        if (!edge.enabled) continue;
+        if (!edge.enabled || !edge.attenuation) continue;
         for (let i = 0; i < order / 2; i++) {
             const q = 1 / (2 * Math.cos((2 * i + 1) * Math.PI / (2 * order)));
-            sections.push({ key: `${type}:${i}`, coefficients: coefficients(type, edge.frequency, rate, q) });
+            sections.push({ key: `${type}:${i}`, coefficients: edgeCoefficients(type, edge, rate, order, q) });
         }
     }
     for (const band of config.bands) if (band.enabled) sections.push({ key: `${band.type}:${band.id}`,

@@ -127,7 +127,7 @@
       <div class="workspace">
         <section class="scope-card spectrum-card rf-card" aria-label="Signal">
           <button id="rf-meter" type="button" class="audio-meter rf-meter">
-            <span class="audio-meter-heading"><span>Signalpegel</span><output id="rf-level-value" aria-live="off">−∞ dBFS</output></span>
+            <span class="audio-meter-heading"><span>Pegel</span><output id="rf-level-value" aria-live="off">−∞ dBFS</output></span>
             <canvas id="rf-meter-canvas" aria-hidden="true"></canvas>
           </button>
           <input id="rf-meter-mode" type="hidden" value="bar" />
@@ -216,6 +216,8 @@
         <input id="audio-level-offset" type="hidden" value="0" /><input id="audio-contrast" type="hidden" value="100" />
         <input id="audio-split" type="hidden" value="50" />
         <input id="audio-frequency-min" type="hidden" value="50" /><input id="audio-frequency-max" type="hidden" value="20000" />
+        <input id="audio-filter-height" type="hidden" value="153" />
+        <div id="audio-views" class="audio-views">
         <div id="audio-plots" class="audio-plots">
           <div class="audio-section" id="audio-spectrum-section">
         <div class="audio-chart">
@@ -235,14 +237,16 @@
         </div>
           </div>
         </div>
-        <div class="audio-filter-panel">
-          <button id="audio-filter-button" type="button" class="audio-filter-heading" aria-haspopup="dialog" aria-expanded="false" aria-controls="audio-filter-menu"><strong>Audiofilter</strong><span><output id="audio-filter-state">Ohne</output> ⋯</span></button>
+        <div id="audio-filter-splitter" class="plot-height-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-plots audio-filter-panel" aria-label="Höhe der Filteranzeige" title="Ziehen: Filterhöhe · ↑/↓: ändern · Doppelklick: zurücksetzen"></div>
+        <div id="audio-filter-panel" class="audio-filter-panel">
+          <button id="audio-filter-button" type="button" class="audio-filter-heading" aria-haspopup="dialog" aria-expanded="false" aria-controls="audio-filter-menu"><strong>Filter</strong><span><output id="audio-filter-state">Ohne</output> ⋯</span></button>
           <div class="audio-filter-chart">
-            <div id="audio-filter-graph" role="group" tabindex="0" aria-label="Audiofilter" title="Punkte ziehen · Rechtsklick: Filter hinzufügen oder bearbeiten">
+            <div id="audio-filter-graph" role="group" tabindex="0" aria-label="Filter" title="Punkte ziehen · Rechtsklick: Filter hinzufügen oder bearbeiten">
               <canvas id="audio-filter-canvas" aria-hidden="true"></canvas><div id="audio-filter-handles"></div>
             </div>
-            <div class="audio-filter-scale" aria-hidden="true"><span>+18</span><span>0</span><span>−60</span><span>dB</span></div>
+            <div class="audio-filter-scale" aria-hidden="true"><span>+18</span><span>0</span><span>−96</span><span>dB</span></div>
           </div>
+        </div>
         </div>
       </section>
 
@@ -271,18 +275,20 @@
   </div>
 
   <div id="audio-filter-menu" class="plot-menu audio-filter-menu" role="dialog" aria-labelledby="audio-filter-title" hidden>
-    <div class="plot-menu-heading"><strong id="audio-filter-title">Audiofilter</strong><button id="audio-filter-close" class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
+    <div class="plot-menu-heading"><strong id="audio-filter-title">Filter</strong><button id="audio-filter-close" class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
     <button id="audio-filter-bypass" type="button" aria-pressed="true" title="Alle Audiofilter überbrücken; Einstellungen bleiben erhalten">Ohne</button>
     <button id="audio-filter-notch" type="button">Notch hinzufügen</button><button id="audio-filter-peak" type="button">Peak hinzufügen</button>
     <label>Filter <select id="audio-filter-selection"></select></label>
     <label>Frequenz (Hz) <input id="audio-filter-frequency" type="number" min="20" max="20000" step="1" /></label>
     <label>Bandbreite (Hz) <input id="audio-filter-bandwidth" type="number" min="1" max="10000" step="1" /></label>
     <label>Anhebung (dB) <input id="audio-filter-gain" type="number" min="0" max="18" step="0.5" /></label>
-    <label>Flankensteilheit <select id="audio-filter-slope"><option value="12">12 dB/Okt.</option><option value="24">24 dB/Okt.</option><option value="48">48 dB/Okt.</option></select></label>
+    <label>Dämpfung (dB) <input id="audio-filter-attenuation" type="number" min="0" max="96" step="0.5" /></label>
+    <label>Flankensteilheit <select id="audio-filter-slope"><option value="12">12 dB/Okt.</option><option value="24">24 dB/Okt.</option><option value="48">48 dB/Okt.</option><option value="96">96 dB/Okt.</option></select></label>
     <label>Filter aktiv <input id="audio-filter-enabled" type="checkbox" /></label>
     <button id="audio-filter-remove" type="button">Filter entfernen</button>
+    <button id="audio-filter-reset" type="button" title="Alle Filter auf Standardwerte zurücksetzen">Zurücksetzen</button>
     <small id="audio-filter-limit" hidden>Maximal 32 Notch- und Peakfilter.</small>
-    <small>Punkte ziehen: Frequenz · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite</small>
+    <small>Punkte ziehen: Frequenz · HP/TP hoch/runter: Dämpfung · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite</small>
   </div>
 
   <div id="plot-menu" class="plot-menu" role="dialog" aria-labelledby="plot-menu-title" hidden>

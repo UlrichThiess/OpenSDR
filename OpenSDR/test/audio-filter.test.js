@@ -50,12 +50,13 @@ test('Bandbreitengriffe entsprechen den echten -3-dB- bzw. halben Anhebungsgrenz
 });
 
 test('Hoch- und Tiefpass liefern die gewaehlte Butterworth-Steigung ohne Resonanzueberhoehung', () => {
-    for (const type of ['highpass', 'lowpass']) for (const slope of [12, 24, 48]) {
+    for (const type of ['highpass', 'lowpass']) for (const slope of [12, 24, 48, 96]) {
         const value = config([]); value[type] = { enabled: true, frequency: 1000, slope };
         near(measured(value, 1000), -3.0103);
-        const distant = type === 'lowpass' ? 4000 : 250;
+        // Im messbaren Uebergang pruefen, oberhalb des Float32-Quantisierungsrauschens.
+        const distant = type === 'lowpass' ? 1500 : 1000 / 1.5;
         const attenuation = measured(value, distant);
-        assert.ok(attenuation < -slope * 1.95, `${type} ${slope}: ${attenuation}`);
+        assert.ok(attenuation < -slope * Math.log2(1.5) * .97, `${type} ${slope}: ${attenuation}`);
         const sections = audioFilterSections(value);
         near(attenuation, filterResponseDb(sections, distant));
         for (let hz = 20; hz < 20000; hz *= 1.05) assert.ok(filterResponseDb(sections, hz) <= .00001);
@@ -71,6 +72,39 @@ test('Mehrere Filter werden kombiniert; Blockgrenzen und Neustart veraendern den
     near(20 * Math.log10(rms(once) / rms(input)), filterResponseDb(audioFilterSections(value), 3000));
     processor.reset(); assert.ok(processor.process(new Float32Array(4000))[0].every(value => value === 0));
     assert.deepEqual(processor.config, value);
+});
+
+test('HP/TP begrenzen die Sperrdaempfung unabhaengig von der Steigung und bleiben monoton', () => {
+    for (const type of ['highpass', 'lowpass']) for (const slope of [12, 24, 48, 96]) for (const attenuation of [0, 6, 24, 60, 96]) {
+        const value = config([]); value[type] = { enabled: true, frequency: 1000, slope, attenuation };
+        const sections = audioFilterSections(value);
+        near(filterResponseDb(sections, type === 'highpass' ? 0 : 24000), -attenuation, .001);
+        near(filterResponseDb(sections, type === 'highpass' ? 24000 : 0), 0, .001);
+        // Analytischer Butterworth-Shelf nach bilinearer Frequenzabbildung.
+        const frequency = type === 'highpass' ? 600 : 1500;
+        const ratio = Math.tan(Math.PI * frequency / 48000) / Math.tan(Math.PI * 1000 / 48000);
+        const power = ratio ** (slope / 3), floor = 10 ** (-attenuation / 10);
+        const expected = 10 * Math.log10(type === 'highpass' ? (power + floor) / (1 + power) : (1 + floor * power) / (1 + power));
+        near(measured(value, frequency), expected, .04);
+        let previous = type === 'highpass' ? -attenuation : 0;
+        for (let hz = 20; hz < 24000; hz *= 1.1) {
+            const db = filterResponseDb(sections, hz);
+            assert.ok(db >= -attenuation - .001 && db <= .001);
+            assert.ok(type === 'highpass' ? db >= previous - .001 : db <= previous + .001);
+            previous = db;
+        }
+    }
+});
+
+test('96-dB-Flanken bleiben auch an den Frequenzgrenzen bei langem Betrieb stabil', () => {
+    for (const frequency of [20, 1000, 19999]) {
+        const value = config([]); value.highpass = { frequency, slope: 96, attenuation: 96, enabled: true };
+        value.lowpass = { frequency: frequency + 1, slope: 96, attenuation: 96, enabled: true };
+        const processor = new AudioFilterProcessor(48000, value), impulse = new Float32Array(48000); impulse[0] = 1;
+        const [response] = processor.process(impulse);
+        assert.ok(response.every(sample => Number.isFinite(sample) && Math.abs(sample) < 1));
+        assert.ok(rms(processor.process(new Float32Array(96000))[0]) < 1e-6);
+    }
 });
 
 test('Umschalten blendet ueber, umgeht danach unveraendert und aktiviert gespeicherte Filter erneut', () => {

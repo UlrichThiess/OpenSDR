@@ -645,25 +645,27 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-section { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 7px; }
 .audio-section .audio-chart { flex: 1 1 auto; min-height: 0; }
 
-.audio-filter-panel { flex: 0 0 153px; min-width: 0; border-top: 1px solid #2b4252; padding-top: 6px; }
-.audio-filter-heading { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 26px; padding: 0 2px 6px; border: 0; background: transparent; color: #b9d1de; font-size: 11px; cursor: pointer; }
+.audio-views { display: grid; grid-template-rows: minmax(212px, 1fr) 9px 153px; flex: 1 1 auto; min-width: 0; min-height: 334px; }
+.audio-filter-panel { display: flex; flex-direction: column; min-width: 0; min-height: 113px; padding-top: 7px; }
+.audio-filter-heading { display: flex; flex: 0 0 26px; align-items: center; justify-content: space-between; width: 100%; height: 26px; padding: 0 2px 6px; border: 0; background: transparent; color: #b9d1de; font-size: 11px; cursor: pointer; }
 .audio-filter-heading output { color: #91aebe; font-size: 10px; }
-.audio-filter-chart { display: grid; grid-template-columns: minmax(0, 1fr) 36px; height: 120px; }
+.audio-filter-chart { display: grid; grid-template-columns: minmax(0, 1fr) 36px; flex: 1 1 auto; min-height: 80px; }
 #audio-filter-graph { position: relative; min-width: 0; touch-action: none; user-select: none; }
 #audio-filter-canvas, #audio-filter-handles { position: absolute; inset: 0; width: 100%; height: 100%; }
 #audio-filter-handles { pointer-events: none; }
 .audio-filter-handle { position: absolute; transform: translate(-50%, -50%); height: 21px; min-width: 25px; padding: 0 3px; border: 1px solid currentColor; border-radius: 4px; background: #10232eef; color: #d3b96d; font-size: 10px; line-height: 19px; cursor: ew-resize; pointer-events: auto; touch-action: none; }
 .audio-filter-handle.notch { color: #f28989; }
 .audio-filter-handle.peak { color: #6de5b5; cursor: move; }
+.audio-filter-handle.highpass, .audio-filter-handle.lowpass { cursor: move; }
 .audio-filter-handle.inactive { color: #7b8b99; }
 .audio-filter-handle.selected { z-index: 2; box-shadow: 0 0 0 1px #d4e4eb60; }
 .audio-filter-handle.width-handle { min-width: 13px; width: 13px; height: 21px; padding: 0; font-size: 17px; cursor: ew-resize; }
 .audio-filter-handle:focus-visible, #audio-filter-graph:focus-visible, .audio-filter-heading:focus-visible { outline: 2px solid #68e6cf; outline-offset: 2px; }
 .audio-filter-scale { position: relative; color: #91aebe; font-size: 9px; }
 .audio-filter-scale span { position: absolute; left: 6px; top: 0; }
-.audio-filter-scale span:nth-child(2) { top: 18px; }
-.audio-filter-scale span:nth-child(3) { top: 90px; }
-.audio-filter-scale span:nth-child(4) { top: 108px; }
+.audio-filter-scale span:nth-child(2) { top: calc((100% - 20px) * .142857 - 5px); }
+.audio-filter-scale span:nth-child(3) { top: calc((100% - 20px) * .904762 - 5px); }
+.audio-filter-scale span:nth-child(4) { top: auto; bottom: 1px; }
 .audio-filter-menu > button { display: block; width: 100%; padding: 7px 8px; border: 0; border-radius: 4px; background: transparent; color: #c6d9e7; font-size: 13px; text-align: left; cursor: pointer; }
 .audio-filter-menu > button:hover { background: #284653; }
 .audio-filter-menu > button[aria-pressed=true] { color: #68e6cf; background: #284653; }

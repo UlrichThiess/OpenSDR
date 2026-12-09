@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { audioFilterRows, initAudioFilterSplit } from '../src/audio-filter-layout.js';
+import { withAxisDom } from './helpers/axis-dom.js';
+import { normalizePreferences } from '../src/preferences.js';
+import { createBackup, parseBackup } from '../src/settings-backup.js';
+
+function fixture(run) {
+    withAxisDom(({ Element, window }) => {
+        const area = new Element(), splitter = new Element(), input = new Element();
+        area.style = {}; area.clientHeight = 500; input.value = '153';
+        splitter.classList.remove = () => {};
+        document.getElementById = id => ({ 'audio-views': area, 'audio-filter-splitter': splitter, 'audio-filter-height': input })[id];
+        const original = globalThis.ResizeObserver; let resize, writes = 0;
+        globalThis.ResizeObserver = class { constructor(callback) { resize = callback; } observe() {} };
+        try {
+            initAudioFilterSplit(() => writes++);
+            run({ area, splitter, input, window, writes: () => writes, resize: height => { area.clientHeight = height; resize(); } });
+        } finally { if (original) globalThis.ResizeObserver = original; else delete globalThis.ResizeObserver; }
+    });
+}
+
+test('Filtertrenner uebernimmt ohne Wartezeit trotz verlorener Erfassung und behaelt die gespeicherte Hoehe', () => {
+    for (const release of ['pointerup', 'mouseup', 'pointermove']) fixture(({ area, splitter, input, window, resize }) => {
+        splitter.fire('pointerdown', { clientY: 300 }); splitter.releasePointerCapture(1);
+        window.fire(release, { clientY: 250, buttons: 0 });
+        assert.equal(input.value, '203'); assert.equal(area.style.gridTemplateRows, '288px 9px 203px');
+        window.fire('pointercancel'); assert.equal(input.value, '203');
+        resize(334); assert.equal(input.value, '203'); assert.equal(splitter.attributes['aria-disabled'], 'true');
+        assert.equal(area.style.gridTemplateRows, '212px 9px 113px');
+        resize(500); assert.equal(area.style.gridTemplateRows, '288px 9px 203px');
+    });
+});
+
+test('Filtertrenner stellt bei Abbruch wieder her und bietet Tastatur sowie Doppelklick', () => fixture(({ splitter, input, window, writes }) => {
+    splitter.fire('pointerdown', { clientY: 300 }); window.fire('pointerup', { clientY: 300 }); assert.equal(writes(), 0);
+    for (const cancel of ['pointercancel', 'blur', 'Escape']) {
+        splitter.fire('pointerdown', { clientY: 300 }); window.fire('pointermove', { clientY: 220 }); assert.equal(input.value, '233');
+        if (cancel === 'Escape') splitter.fire('keydown', { key: 'Escape' }); else window.fire(cancel);
+        assert.equal(input.value, '153');
+    }
+    splitter.fire('keydown', { key: 'ArrowUp' }); assert.equal(input.value, '158');
+    splitter.fire('keydown', { key: 'PageUp' }); assert.equal(input.value, '188');
+    splitter.fire('dblclick'); assert.equal(input.value, '153');
+}));
+
+test('Filterhoehe begrenzt beide Bereiche und ueberlebt Sicherungen und Teilimporte', () => {
+    for (const height of [0, 100, 334, 396, 1000, 10000]) for (const preference of [0, 113, 153, 500, 3000]) {
+        const rows = audioFilterRows(height, preference);
+        assert.ok(rows.plots >= 0 && rows.filter >= 0);
+        assert.ok(Math.abs(rows.plots + rows.filter - Math.max(0, height - 9)) < 1e-8);
+        assert.ok(rows.filter >= rows.min && rows.filter <= rows.max && rows.filter <= 2000);
+    }
+    assert.equal(normalizePreferences({}).controls['audio-filter-height'], 153);
+    const current = createBackup({ preferences: { controls: { 'audio-filter-height': 260 }, audioFilter: { bypass: false,
+        highpass: { slope: 96, attenuation: 15 }, lowpass: { slope: 48, attenuation: 36 } } } });
+    const restored = parseBackup(JSON.stringify(current), createBackup({}));
+    assert.equal(restored.preferences.controls['audio-filter-height'], 260);
+    assert.equal(restored.preferences.audioFilter.highpass.slope, 96); assert.equal(restored.preferences.audioFilter.highpass.attenuation, 15);
+    assert.equal(restored.preferences.audioFilter.lowpass.attenuation, 36);
+    assert.equal(parseBackup('{"preferences":{"controls":{"volume":20}}}', current).preferences.controls['audio-filter-height'], 260);
+});
