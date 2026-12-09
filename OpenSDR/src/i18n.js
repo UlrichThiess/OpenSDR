@@ -17,7 +17,7 @@ export const english = {
 
     "Dämpfung": "Attenuation",
     "Dämpfung (dB)": "Attenuation (dB)",
-    "Punkte ziehen: Frequenz · HP/TP hoch: steiler, runter: flacher · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite": "Drag points: frequency · HP/LP up: steeper, down: gentler · Peak up/down: boost · Side handles: bandwidth",
+    "Punkte ziehen: Frequenz · HP/TP runter: steiler · Nulllinie: aus · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite": "Drag points: frequency · HP/LP down: steeper · Zero line: off · Peak up/down: boost · Side handles: bandwidth",
 
     "TP": "LP",
     "Zurücksetzen": "Reset",
@@ -44,6 +44,7 @@ export const english = {
     "Bandbreite (Hz)": "Bandwidth (Hz)",
     "Anhebung (dB)": "Boost (dB)",
     "Flankensteilheit": "Slope",
+    "Flankensteilheit (dB/Okt.)": "Slope (dB/oct.)",
     "12 dB/Okt.": "12 dB/oct.",
     "24 dB/Okt.": "24 dB/oct.",
     "48 dB/Okt.": "48 dB/oct.",

@@ -1,5 +1,4 @@
 export const maxAudioFilters = 32;
-export const audioFilterSlopes = [12, 24, 48, 96];
 export const clampFilter = (value, min, max) => Math.max(min, Math.min(max, value));
 const number = (value, fallback, min, max) => Number.isFinite(value) ? clampFilter(value, min, max) : fallback;
 const record = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -7,7 +6,7 @@ const record = value => value && typeof value === 'object' && !Array.isArray(val
 export function normalizeAudioFilter(value) {
     const config = record(value), hp = record(config.highpass), lp = record(config.lowpass);
     const edge = (source, frequency) => ({ frequency: number(source.frequency, frequency, 20, 20000),
-        slope: audioFilterSlopes.includes(source.slope) ? source.slope : 24,
+        slope: number(source.slope, 0, 0, 96),
         attenuation: number(source.attenuation, 96, 0, 96), enabled: source.enabled !== false });
     const highpass = edge(hp, 20), lowpass = edge(lp, 20000);
     highpass.frequency = Math.min(highpass.frequency, 19999);
@@ -53,11 +52,8 @@ function coefficients(type, frequency, rate, q, bandwidth, gain = 0) {
 
 // Butterworth-Shelf: getrennte Pol- und Nullstellenfrequenzen begrenzen die
 // Sperrdaempfung, ohne phasenbedingte Ausloeschungen durch ein Dry/Wet-Gemisch.
-function edgeCoefficients(type, edge, rate, order, q) {
-    const pole = Math.tan(Math.PI * Math.min(edge.frequency, rate * .49) / rate);
-    const ratio = 10 ** (-edge.attenuation / (20 * order));
-    const zero = type === 'highpass' ? pole * ratio : pole / ratio;
-    const gain = type === 'highpass' ? 1 : ratio * ratio;
+function edgeCoefficients(type, pole, zero, q) {
+    const gain = type === 'highpass' ? 1 : (pole / zero) ** 2;
     const denominator = 1 + pole / q + pole * pole;
     return [gain * (1 + zero / q + zero * zero) / denominator,
         gain * 2 * (zero * zero - 1) / denominator,
@@ -65,16 +61,37 @@ function edgeCoefficients(type, edge, rate, order, q) {
         2 * (pole * pole - 1) / denominator, (1 - pole / q + pole * pole) / denominator];
 }
 
+// Zwischen zwei Butterworth-Ordnungen im logarithmischen Frequenzgang blenden.
+// Gebrochene Potenzen der Shelves werden durch acht logarithmisch verteilte
+// Pol-/Nullstellenpaare angenaehert. Alle Pole bleiben in der linken Halbebene;
+// keine phasenbedingten Ausloeschungen wie beim Mischen zweier Audioausgaenge.
+function edgeSections(type, edge, rate) {
+    const count = edge.slope / 12, lower = Math.floor(count), fraction = count - lower;
+    const levels = fraction ? [[lower, 1 - fraction], [lower + 1, fraction]] : [[lower, 1]];
+    const result = [], corner = Math.tan(Math.PI * Math.min(edge.frequency, rate * .49) / rate);
+    for (const [size, weight] of levels) {
+        if (!size || !weight) continue;
+        const pole = corner, zero = pole * 10 ** ((type === 'highpass' ? -1 : 1) * edge.attenuation / (40 * size));
+        const steps = weight === 1 ? 1 : 8, span = Math.log(pole / zero) / steps;
+        for (let i = 0; i < size; i++) {
+            const q = 1 / (2 * Math.cos((2 * i + 1) * Math.PI / (4 * size)));
+            for (let k = 0; k < steps; k++) {
+                const z = zero * Math.exp((k + .5 * (1 - weight)) * span);
+                const p = zero * Math.exp((k + .5 * (1 + weight)) * span);
+                result.push({ key: `${type}:${size}:${i}:${steps}:${k}`, coefficients: edgeCoefficients(type, p, z, q) });
+            }
+        }
+    }
+    return result;
+}
+
 export function audioFilterSections(value, rate = 48000) {
     const config = normalizeAudioFilter(value), sections = [];
     if (config.bypass) return sections;
     for (const type of ['highpass', 'lowpass']) {
-        const edge = config[type], order = edge.slope / 6;
-        if (!edge.enabled || !edge.attenuation) continue;
-        for (let i = 0; i < order / 2; i++) {
-            const q = 1 / (2 * Math.cos((2 * i + 1) * Math.PI / (2 * order)));
-            sections.push({ key: `${type}:${i}`, coefficients: edgeCoefficients(type, edge, rate, order, q) });
-        }
+        const edge = config[type];
+        if (!edge.enabled || !edge.attenuation || !edge.slope) continue;
+        sections.push(...edgeSections(type, edge, rate));
     }
     for (const band of config.bands) if (band.enabled) sections.push({ key: `${band.type}:${band.id}`,
         coefficients: coefficients(band.type, band.frequency, rate, null, band.bandwidth, band.gain) });
@@ -97,16 +114,24 @@ function chainFrom(sections, previous = []) {
     const states = new Map(previous.map(stage => [stage.key, stage.state]));
     return sections.map(stage => ({ ...stage, state: states.get(stage.key)?.slice() ?? new Float64Array(4) }));
 }
-function sample(chain, value, channel) {
-    let output = Number.isFinite(value) ? value : 0;
-    const offset = channel * 2;
-    for (const { coefficients: [b0, b1, b2, a1, a2], state } of chain) {
-        const result = b0 * output + state[offset];
-        state[offset] = b1 * output - a1 * result + state[offset + 1];
-        state[offset + 1] = b2 * output - a2 * result;
-        output = result;
+function processChain(chain, left, right, length) {
+    const l = new Float64Array(length), r = new Float64Array(length);
+    for (let i = 0; i < length; i++) {
+        l[i] = Number.isFinite(left[i]) ? left[i] : 0;
+        r[i] = Number.isFinite(right[i]) ? right[i] : 0;
     }
-    return output;
+    for (const { coefficients: [b0, b1, b2, a1, a2], state } of chain) {
+        let l1 = state[0], l2 = state[1], r1 = state[2], r2 = state[3];
+        // Koeffizienten pro Block laden statt bei jedem einzelnen Sample.
+        for (let i = 0; i < length; i++) {
+            const il = l[i], ir = r[i], ol = b0 * il + l1, or = b0 * ir + r1;
+            l1 = b1 * il - a1 * ol + l2; l2 = b2 * il - a2 * ol;
+            r1 = b1 * ir - a1 * or + r2; r2 = b2 * ir - a2 * or;
+            l[i] = ol; r[i] = or;
+        }
+        state[0] = l1; state[1] = l2; state[2] = r1; state[3] = r2;
+    }
+    return [l, r];
 }
 
 export class AudioFilterProcessor {
@@ -126,14 +151,15 @@ export class AudioFilterProcessor {
     process(left, right = left) {
         if (!this.chain.length && !this.fade) return [left, right];
         const length = Math.min(left.length, right.length), l = new Float32Array(length), r = new Float32Array(length);
+        const [wetL, wetR] = processChain(this.chain, left, right, length);
+        const previous = this.fade ? processChain(this.previous, left, right, Math.min(length, this.fade)) : null;
         for (let i = 0; i < length; i++) {
-            const wetL = sample(this.chain, left[i], 0), wetR = sample(this.chain, right[i], 1);
             if (this.fade) {
                 const blend = 1 - this.fade / this.fadeSamples;
-                l[i] = sample(this.previous, left[i], 0) * (1 - blend) + wetL * blend;
-                r[i] = sample(this.previous, right[i], 1) * (1 - blend) + wetR * blend;
+                l[i] = previous[0][i] * (1 - blend) + wetL[i] * blend;
+                r[i] = previous[1][i] * (1 - blend) + wetR[i] * blend;
                 if (!--this.fade) this.previous = null;
-            } else { l[i] = wetL; r[i] = wetR; }
+            } else { l[i] = wetL[i]; r[i] = wetR[i]; }
         }
         return [l, r];
     }

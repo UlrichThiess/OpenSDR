@@ -6,7 +6,7 @@ const rows = [
 
     ["Dämpfung", "Atténuation", "Attenuazione"],
     ["Dämpfung (dB)", "Atténuation (dB)", "Attenuazione (dB)"],
-    ["Punkte ziehen: Frequenz · HP/TP hoch: steiler, runter: flacher · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite", "Déplacer les points : fréquence · HP/LP haut : pente plus forte, bas : plus douce · Crête haut/bas : amplification · Poignées latérales : largeur", "Trascina i punti: frequenza · HP/LP su: pendenza maggiore, giù: minore · Picco su/giù: guadagno · Maniglie laterali: larghezza di banda"],
+    ["Punkte ziehen: Frequenz · HP/TP runter: steiler · Nulllinie: aus · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite", "Déplacer les points : fréquence · HP/LP vers le bas : pente plus forte · Ligne zéro : désactivé · Crête haut/bas : amplification · Poignées latérales : largeur", "Trascina i punti: frequenza · HP/LP giù: pendenza maggiore · Linea zero: disattivato · Picco su/giù: guadagno · Maniglie laterali: larghezza di banda"],
 
     ["TP", "LP", "LP"],
     ["Zurücksetzen", "Réinitialiser", "Ripristina"],
@@ -33,6 +33,7 @@ const rows = [
     ["Bandbreite (Hz)", "Largeur de bande (Hz)", "Larghezza di banda (Hz)"],
     ["Anhebung (dB)", "Amplification (dB)", "Guadagno (dB)"],
     ["Flankensteilheit", "Pente", "Pendenza"],
+    ["Flankensteilheit (dB/Okt.)", "Pente (dB/oct.)", "Pendenza (dB/ott.)"],
     ["12 dB/Okt.", "12 dB/oct.", "12 dB/ott."],
     ["24 dB/Okt.", "24 dB/oct.", "24 dB/ott."],
     ["48 dB/Okt.", "48 dB/oct.", "48 dB/ott."],

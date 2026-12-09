@@ -16,7 +16,7 @@ test('Ohne ist der verlustfreie Standard; ungueltige Werte bleiben begrenzt und 
     const value = normalizeAudioFilter({ bypass: false, highpass: { frequency: Infinity, slope: 30 }, lowpass: { frequency: -1 }, bands: [
         { type: 'notch', id: Number.MAX_SAFE_INTEGER, frequency: NaN, bandwidth: -5 }, { type: 'peak', id: Number.MAX_SAFE_INTEGER, gain: 100 },
         { type: 'invalid' }, null, { type: 'notch', id: 1 }] });
-    assert.equal(value.highpass.frequency, 20); assert.equal(value.highpass.slope, 24); assert.equal(value.lowpass.frequency, 21);
+    assert.equal(value.highpass.frequency, 20); assert.equal(value.highpass.slope, 30); assert.equal(value.lowpass.frequency, 21);
     assert.equal(value.bands[0].bandwidth, 1); assert.equal(value.bands[1].gain, 100);
     assert.equal(new Set(value.bands.map(row => row.id)).size, 3);
     assert.equal(normalizeAudioFilter({ bands: Array.from({ length: 100 }, () => ({ type: 'notch' })) }).bands.length, 32);
@@ -185,4 +185,77 @@ test('Peaks ueber 18 dB wirken im Audiosignal und bleiben in Sicherungen erhalte
         const saved = createBackup({ preferences: { audioFilter: value } });
         assert.deepEqual(parseBackup(JSON.stringify(saved), createBackup({})).preferences.audioFilter, value);
     }
+});
+
+
+test('Steilheit null ist unabhaengig von Frequenz und Daempfung ein unveraenderter Durchlass', () => {
+    const defaults = normalizeAudioFilter(); assert.equal(defaults.highpass.slope, 0); assert.equal(defaults.lowpass.slope, 0);
+    for (const hz of [20, 1000, 10000]) {
+        const value = { bypass: false, highpass: { frequency: hz, slope: 0 }, lowpass: { frequency: hz + 1, slope: 0 } };
+        assert.deepEqual(audioFilterSections(value), []);
+        const input = tone(1000, 4096), output = new AudioFilterProcessor(48000, value).process(input);
+        assert.strictEqual(output[0], input); assert.strictEqual(output[1], input);
+    }
+    const value = normalizeAudioFilter({ highpass: { slope: -1 }, lowpass: { slope: 100 } });
+    assert.equal(value.highpass.slope, 0); assert.equal(value.lowpass.slope, 96);
+    assert.equal(normalizeAudioFilter({ highpass: { slope: NaN } }).highpass.slope, 0);
+});
+
+test('Freie Steilheiten folgen der logarithmischen Interpolation und wirken auf das echte Audio', () => {
+    for (const type of ['highpass', 'lowpass']) for (const slope of [.1, 6, 17.5, 30.25, 55.7, 95.9]) {
+        const value = config([]); value[type] = { enabled: true, frequency: 1000, slope, attenuation: 96 };
+        const sections = audioFilterSections(value), lower = Math.floor(slope / 12) * 12, weight = (slope - lower) / 12;
+        const low = audioFilterSections({ ...value, [type]: { ...value[type], slope: lower } });
+        const high = audioFilterSections({ ...value, [type]: { ...value[type], slope: lower + 12 } });
+        let previous = type === 'highpass' ? -100 : 0;
+        for (let hz = 20; hz < 23000; hz *= 1.07) {
+            const actual = filterResponseDb(sections, hz);
+            const expected = filterResponseDb(low, hz) * (1 - weight) + filterResponseDb(high, hz) * weight;
+            near(actual, expected, .35); assert.ok(actual <= .001);
+            assert.ok(type === 'highpass' ? actual >= previous - .001 : actual <= previous + .001);
+            previous = actual;
+        }
+        const hz = type === 'highpass' ? 600 : 1500;
+        near(measured(value, hz), filterResponseDb(sections, hz), .04);
+        const saved = createBackup({ preferences: { audioFilter: value } });
+        assert.deepEqual(parseBackup(JSON.stringify(saved), createBackup({})).preferences.audioFilter, value);
+    }
+});
+
+test('Uebergaenge bei null und zwischen Butterworth-Ordnungen bleiben ohne Sprung', () => {
+    for (const type of ['highpass', 'lowpass']) for (const boundary of [0, 12, 24, 36, 48, 60, 72, 84, 96]) {
+        const section = slope => audioFilterSections({ ...config([]), [type]: { enabled: true, frequency: 1000, slope } });
+        const below = section(Math.max(0, boundary - .001)), above = section(Math.min(96, boundary + .001));
+        for (const hz of [100, 600, 1000, 1500, 10000]) near(filterResponseDb(below, hz), filterResponseDb(above, hz), .02);
+    }
+});
+
+test('Gebrochene Steilheiten bleiben bei Grenzfrequenzen und Aenderungen im Datenstrom stabil', () => {
+    for (const frequency of [20, 1000, 19999]) {
+        const value = { ...config([]), highpass: { enabled: true, frequency, slope: 17.5 },
+            lowpass: { enabled: true, frequency: frequency + 1, slope: 95.9 } };
+        const processor = new AudioFilterProcessor(48000, value), impulse = new Float32Array(48000); impulse[0] = 1;
+        assert.ok(processor.process(impulse)[0].every(sample => Number.isFinite(sample) && Math.abs(sample) < 1));
+        for (const slope of [17.6, 24, 24.1, 0, .1, 96]) {
+            processor.set({ ...value, highpass: { ...value.highpass, slope }, lowpass: { ...value.lowpass, slope } });
+            const input = tone(1000, 2048);
+            assert.ok(processor.process(input, Float32Array.from(input, v => -v)).every(channel => channel.every(Number.isFinite)));
+        }
+    }
+});
+
+test('Blockweise Berechnung erhaelt Stereo und Ueberblendung bei beliebigen Blockgrenzen', () => {
+    const first = { ...config([]), lowpass: { enabled: true, frequency: 1800, slope: 17.5 } };
+    const second = { ...config([]), highpass: { enabled: true, frequency: 500, slope: 55.7 } };
+    const input = tone(1000, 4096), right = tone(700, 4096);
+    const run = block => {
+        const processor = new AudioFilterProcessor(48000, first), leftOut = new Float32Array(input.length), rightOut = new Float32Array(input.length);
+        processor.process(tone(1000, 2048), tone(700, 2048)); processor.set(second);
+        for (let offset = 0; offset < input.length; offset += block) {
+            const [l, r] = processor.process(input.subarray(offset, offset + block), right.subarray(offset, offset + block));
+            leftOut.set(l, offset); rightOut.set(r, offset);
+        }
+        return [leftOut, rightOut];
+    };
+    assert.deepEqual(run(137), run(4096)); assert.deepEqual(run(1024), run(4096));
 });

@@ -115,46 +115,62 @@ test('Bandgrenzen koennen nicht kreuzen; Steigungen getrennt, Tastatur fein, Men
     assert.equal(ui.active(), ui.handle('highpass'));
 }, initial));
 
-test('HP/TP vertikal regeln die Steilheit unabhaengig von Daempfung und Gesamtpegel', () => fixture(ui => {
-    assert.equal(ui.handle('highpass').textContent, 'HP'); assert.equal(ui.handle('lowpass').textContent, 'TP');
-    const top = parseFloat(ui.handle('lowpass').style.top);
-    ui.graph.fire('pointerdown', { target: ui.handle('lowpass') });
-    ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 130 });
-    const changed = ui.view.snapshot(); assert.equal(changed.lowpass.frequency, 20000);
-    assert.equal(changed.lowpass.attenuation, 96); assert.equal(changed.lowpass.slope, 48);
-    assert.equal(changed.highpass.slope, 24); assert.ok(parseFloat(ui.handle('lowpass').style.top) < top);
-    ui.win.fire('pointercancel'); assert.equal(ui.view.snapshot().lowpass.slope, 48);
-    ui.graph.fire('keydown', { target: ui.handle('lowpass'), key: 'ArrowUp' });
-    assert.equal(ui.view.snapshot().lowpass.slope, 96);
-    ui.graph.fire('keydown', { target: ui.handle('lowpass'), key: 'ArrowUp' });
-    assert.equal(ui.view.snapshot().lowpass.slope, 96);
-    for (let i = 0; i < 4; i++) ui.graph.fire('keydown', { target: ui.handle('lowpass'), key: 'ArrowDown' });
-    assert.equal(ui.view.snapshot().lowpass.slope, 12);
-    ui.graph.fire('contextmenu', { target: ui.handle('lowpass') }); ui.change('slope', 96);
-    ui.change('attenuation', 24); assert.equal(ui.view.snapshot().lowpass.attenuation, 24);
+test('HP/TP starten wirkungslos auf der Nulllinie und lassen sich stufenlos nach unten ziehen', () => {
+    for (const key of ['highpass', 'lowpass']) fixture(ui => {
+        const before = ui.view.snapshot(), zero = parseFloat(ui.ticks.children.find(tick => tick.dataset.db === '0').style.top);
+        assert.equal(before[key].slope, 0); assert.equal(parseFloat(ui.handle(key).style.top), zero);
+        ui.graph.fire('pointerdown', { target: ui.handle(key) });
+        ui.win.fire('pointerup', { clientX: key === 'highpass' ? 350 : 250 });
+        const horizontal = ui.view.snapshot(); assert.equal(horizontal[key].slope, 0); assert.equal(horizontal.bypass, true);
+        assert.notEqual(horizontal[key].frequency, before[key].frequency);
+        assert.equal(parseFloat(ui.handle(key).style.top), zero);
+        ui.graph.fire('pointerdown', { target: ui.handle(key) });
+        ui.win.fire('pointermove', { clientY: 160 });
+        assert.ok(Math.abs(ui.view.snapshot()[key].slope - 12.6) < 1e-10);
+        assert.ok(Math.abs(parseFloat(ui.handle(key).style.top) - zero - 10) < 1e-10);
+        ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 165 });
+        assert.ok(Math.abs(ui.view.snapshot()[key].slope - 18.9) < 1e-10);
+        assert.equal(ui.view.snapshot()[key].frequency, horizontal[key].frequency);
+        assert.equal(ui.view.snapshot()[key].attenuation, 96); assert.equal(ui.view.snapshot().bypass, false);
+        ui.win.fire('pointercancel'); assert.ok(Math.abs(ui.view.snapshot()[key].slope - 18.9) < 1e-10);
+        ui.graph.fire('pointerdown', { target: ui.handle(key) }); ui.win.fire('pointerup', { clientY: 500 });
+        assert.equal(ui.view.snapshot()[key].slope, 96);
+        ui.graph.fire('pointerdown', { target: ui.handle(key) }); ui.win.fire('pointerup', { clientY: -500 });
+        assert.equal(ui.view.snapshot()[key].slope, 0); assert.equal(parseFloat(ui.handle(key).style.top), zero);
+    }, initial);
+});
+
+test('HP/TP erlauben freie Dezimalwerte, feine Pfeiltasten und Reset auf null', () => fixture(ui => {
+    ui.graph.fire('contextmenu', { target: ui.handle('lowpass') }); ui.change('slope', 17.5);
+    assert.equal(ui.view.snapshot().lowpass.slope, 17.5);
+    ui.graph.fire('keydown', { target: ui.handle('lowpass'), key: 'ArrowDown' }); assert.equal(ui.view.snapshot().lowpass.slope, 18.5);
+    ui.graph.fire('keydown', { target: ui.handle('lowpass'), key: 'ArrowUp', shiftKey: true }); assert.equal(ui.view.snapshot().lowpass.slope, 18.4);
+    ui.change('slope', ''); assert.equal(ui.view.snapshot().lowpass.slope, 18.4);
+    ui.change('slope', 150); assert.equal(ui.view.snapshot().lowpass.slope, 96);
+    ui.change('slope', -5); assert.equal(ui.view.snapshot().lowpass.slope, 0);
+    ui.change('slope', 34.567); assert.equal(ui.view.snapshot().lowpass.slope, 34.567);
+    ui.change('attenuation', 24); assert.equal(ui.view.snapshot().lowpass.slope, 34.567);
     const position = ui.handle('lowpass').style.top;
     ui.change('output-gain', -48); assert.equal(ui.handle('lowpass').style.top, position);
-    assert.equal(ui.view.snapshot().lowpass.slope, 96);
     ui.reset.fire('click'); const reset = ui.view.snapshot();
     assert.equal(reset.bypass, true); assert.equal(reset.bands.length, 0);
-    assert.equal(reset.highpass.frequency, 20); assert.equal(reset.lowpass.frequency, 20000); assert.equal(reset.lowpass.slope, 24);
-    assert.equal(reset.lowpass.attenuation, 96);
+    assert.equal(reset.highpass.frequency, 20); assert.equal(reset.lowpass.frequency, 20000);
+    assert.equal(reset.lowpass.slope, 0); assert.equal(reset.highpass.slope, 0); assert.equal(reset.lowpass.attenuation, 96);
 }, initial));
 
-test('HP/TP-Zuege koennen abbrechen und aendern beim horizontalen Ziehen keine Steilheit', () => {
+test('Abbruch stellt HP/TP zurueck; horizontales Ziehen erhaelt die freie Steilheit', () => {
     for (const key of ['highpass', 'lowpass']) fixture(ui => {
         const before = ui.view.snapshot();
         for (const cancel of ['pointercancel', 'blur', 'Escape']) {
-            ui.graph.fire('pointerdown', { target: ui.handle(key) }); ui.win.fire('pointermove', { clientY: 100 });
-            assert.equal(ui.view.snapshot()[key].slope, 96);
+            ui.graph.fire('pointerdown', { target: ui.handle(key) }); ui.win.fire('pointermove', { clientY: 170 });
+            assert.ok(ui.view.snapshot()[key].slope > 0);
             if (cancel === 'Escape') ui.graph.fire('keydown', { key: 'Escape' }); else ui.win.fire(cancel);
             assert.deepEqual(ui.view.snapshot(), before);
         }
+        ui.graph.fire('contextmenu', { target: ui.handle(key) }); ui.change('slope', 17.5);
         ui.graph.fire('pointerdown', { target: ui.handle(key) });
         ui.win.fire('pointerup', { clientX: key === 'highpass' ? 350 : 250 });
-        const after = ui.view.snapshot();
-        assert.notEqual(after[key].frequency, before[key].frequency);
-        assert.equal(after[key].slope, before[key].slope); assert.equal(after[key].attenuation, before[key].attenuation);
+        assert.equal(ui.view.snapshot()[key].slope, 17.5);
     }, initial);
 });
 

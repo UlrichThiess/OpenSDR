@@ -1,11 +1,9 @@
 import { t, locale } from './i18n.js';
-import { normalizeAudioFilter, audioFilterSections, filterResponseDb, filterBandEdges, filterBandwidthAt, clampFilter as clamp, maxAudioFilters, audioFilterSlopes } from './audio-filter.js';
+import { normalizeAudioFilter, audioFilterSections, filterResponseDb, filterBandEdges, filterBandwidthAt, clampFilter as clamp, maxAudioFilters } from './audio-filter.js';
 import { audioFrequencyPosition, audioFrequencyTicks } from './audio-frequency.js';
 import { wirePointerDrag } from './pointer-drag.js';
 
 const dbBottom = -108;
-const slopeTravel = height => Math.max(1, height - 21);
-const slopeAt = index => audioFilterSlopes[clamp(Math.round(index), 0, audioFilterSlopes.length - 1)];
 
 export function initAudioFilterView({ initial, getBounds, onChange }) {
     const $ = id => document.getElementById(`audio-filter-${id}`);
@@ -34,7 +32,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         band(key).frequency = Math.round(clamp(value, key === 'lowpass' ? config.highpass.frequency + 1 : 20, key === 'highpass' ? config.lowpass.frequency - 1 : 20000));
     };
     const publish = () => { config = normalizeAudioFilter(config); onChange(config); paint(); };
-    const activate = key => { config.bypass = false; band(key).enabled = true; };
+    const activate = key => { const value = band(key); if (value.type || value.slope > 0) { config.bypass = false; value.enabled = true; } };
     const locateMenu = () => {
         if (menu.hidden || !menuAnchor) return;
         menu.style.left = `${clamp(menuAnchor.x, 8, Math.max(8, window.innerWidth - menu.offsetWidth - 8))}px`;
@@ -122,12 +120,12 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             const id = `${row.key}:${part}`; wanted.add(id);
             let node = nodes.get(id);
             if (!node) { node = document.createElement('button'); node.type = 'button'; node.dataset.filterKey = row.key; node.dataset.filterPart = part; nodes.set(id, node); handles.append(node); }
-            node.className = `audio-filter-handle ${row.type}${part === 'center' ? '' : ' width-handle'}${config.bypass || !row.value.enabled ? ' inactive' : ''}${selected === row.key ? ' selected' : ''}`;
+            node.className = `audio-filter-handle ${row.type}${part === 'center' ? '' : ' width-handle'}${config.bypass || !row.value.enabled || (!row.value.type && !row.value.slope) ? ' inactive' : ''}${selected === row.key ? ' selected' : ''}`;
             node.textContent = part === 'center' ? row.label : part === 'lower' ? '‹' : '›';
             node.style.left = `${clamp(xAt(frequency), part === 'center' ? 13 : 7, Math.max(13, width - (part === 'center' ? 13 : 7)))}px`;
             node.style.top = `${row.value.type ? clamp(yAt(db), 11, plotHeight - 10)
-                : 11 + (1 - audioFilterSlopes.indexOf(row.value.slope) / (audioFilterSlopes.length - 1)) * slopeTravel(plotHeight)}px`;
-            const details = row.value.type ? ` · ${t('Bandbreite')}: ${format.format(row.value.bandwidth)} Hz${row.type === 'peak' ? ` · +${format.format(row.value.gain)} dB` : ''}` : ` · ${row.value.slope} dB/${t('Oktave')} · ${t('Dämpfung')}: ${format.format(row.value.attenuation)} dB`;
+                : yAt(-row.value.slope)}px`;
+            const details = row.value.type ? ` · ${t('Bandbreite')}: ${format.format(row.value.bandwidth)} Hz${row.type === 'peak' ? ` · +${format.format(row.value.gain)} dB` : ''}` : ` · ${format.format(row.value.slope)} dB/${t('Oktave')} · ${t('Dämpfung')}: ${format.format(row.value.attenuation)} dB`;
             node.title = `${row.name}: ${format.format(row.value.frequency)} Hz${details}${part !== 'center' ? ` · ${t('Bandbreite ziehen')}` : ''}`;
             node.setAttribute('aria-label', node.title); node.setAttribute('aria-pressed', String(selected === row.key));
         };
@@ -153,7 +151,6 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             config.gain = Math.round(clamp(current.gain - dy * current.dbRange / Math.max(1, current.plotHeight), -60, 18) * 10) / 10;
             publish(); return;
         }
-        activate(current.key);
         const value = band(current.key);
         if (current.part !== 'center') {
             const edge = hzAt(event.clientX, current.rect, current.bounds);
@@ -161,9 +158,9 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         } else {
             setFrequency(current.key, current.frequency * (current.bounds.max / current.bounds.min) ** (dx / Math.max(1, current.rect.width)));
             if (value.type === 'peak') value.gain = Math.round(Math.max(0, current.gain - dy * current.dbRange / Math.max(1, current.plotHeight)) * 10) / 10;
-            else if (!value.type) value.slope = slopeAt(audioFilterSlopes.indexOf(current.slope) - dy * (audioFilterSlopes.length - 1) / slopeTravel(current.plotHeight));
+            else if (!value.type) value.slope = clamp(current.slope + dy * current.dbRange / Math.max(1, current.plotHeight), 0, 96);
         }
-        publish();
+        activate(current.key); publish();
     };
     const finish = (event, cancel = false) => {
         if (drag?.id !== event.pointerId) return;
@@ -222,14 +219,14 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         const key = node.dataset.filterKey, value = band(key); selected = key;
         if (event.key === 'Delete' && value.type) { event.preventDefault(); remove(); return; }
         if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
-        event.preventDefault(); activate(key);
+        event.preventDefault();
         const direction = ['ArrowRight', 'ArrowUp'].includes(event.key) ? 1 : -1;
         if (node.dataset.filterPart !== 'center' || (value.type === 'notch' && ['ArrowUp', 'ArrowDown'].includes(event.key))) {
             value.bandwidth = clamp(value.bandwidth * (1 + direction * (event.shiftKey ? .01 : .05)), 1, 10000);
         } else if (value.type === 'peak' && ['ArrowUp', 'ArrowDown'].includes(event.key)) value.gain = Math.max(0, value.gain + direction * (event.shiftKey ? .1 : .5));
-        else if (!value.type && ['ArrowUp', 'ArrowDown'].includes(event.key)) value.slope = slopeAt(audioFilterSlopes.indexOf(value.slope) + direction);
+        else if (!value.type && ['ArrowUp', 'ArrowDown'].includes(event.key)) value.slope = clamp(value.slope - direction * (event.shiftKey ? .1 : 1), 0, 96);
         else setFrequency(key, value.frequency * (1 + direction * (event.shiftKey ? .001 : .01)));
-        publish();
+        activate(key); publish();
     });
     const remove = () => { config.bands = config.bands.filter(row => String(row.id) !== selected); selected = 'highpass'; publish(); refreshMenu(); (menu.hidden ? nodes.get('highpass:center') : fields.selection).focus(); };
     $('remove').addEventListener('click', remove);
@@ -247,7 +244,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         const value = band(selected), numeric = Number(field.value);
         if (key !== 'enabled' && (!field.value.trim() || !Number.isFinite(numeric))) { refreshMenu(); return; }
         if (key === 'enabled') { value.enabled = field.checked; if (field.checked) config.bypass = false; }
-        else { activate(selected); if (key === 'frequency') setFrequency(selected, numeric); else value[key] = numeric; }
+        else { if (key === 'frequency') setFrequency(selected, numeric); else value[key] = numeric; activate(selected); }
         publish(); refreshMenu();
     });
     button.addEventListener('click', () => {

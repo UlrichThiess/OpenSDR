@@ -284,12 +284,12 @@
     <label>Bandbreite (Hz) <input id="audio-filter-bandwidth" type="number" min="1" max="10000" step="1" /></label>
     <label>Anhebung (dB) <input id="audio-filter-gain" type="number" min="0" step="0.5" /></label>
     <label>Dämpfung (dB) <input id="audio-filter-attenuation" type="number" min="0" max="96" step="0.5" /></label>
-    <label>Flankensteilheit <select id="audio-filter-slope"><option value="12">12 dB/Okt.</option><option value="24">24 dB/Okt.</option><option value="48">48 dB/Okt.</option><option value="96">96 dB/Okt.</option></select></label>
+    <label>Flankensteilheit (dB/Okt.) <input id="audio-filter-slope" type="number" min="0" max="96" step="any" /></label>
     <label>Filter aktiv <input id="audio-filter-enabled" type="checkbox" /></label>
     <button id="audio-filter-remove" type="button">Filter entfernen</button>
     <button id="audio-filter-reset" type="button" title="Alle Filter auf Standardwerte zurücksetzen">Zurücksetzen</button>
     <small id="audio-filter-limit" hidden>Maximal 32 Notch- und Peakfilter.</small>
-    <small>Punkte ziehen: Frequenz · HP/TP hoch: steiler, runter: flacher · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite</small>
+    <small>Punkte ziehen: Frequenz · HP/TP runter: steiler · Nulllinie: aus · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite</small>
   </div>
 
   <div id="plot-menu" class="plot-menu" role="dialog" aria-labelledby="plot-menu-title" hidden>
