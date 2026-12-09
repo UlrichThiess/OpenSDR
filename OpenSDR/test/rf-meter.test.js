@@ -63,7 +63,8 @@ test('HF- und Audio-Meter speichern ihre Darstellungsart unabhaengig, auch in JS
 });
 
 test('HF-Anzeige zeichnet Balken und Zeiger, merkt Klicks und leert sich beim Stop', () => {
-    const context = { labels: [], arcs: 0, clearRect() { this.labels = []; }, setTransform() {}, fillRect() {},
+    const context = { labels: [], rectangles: [], arcs: 0, clearRect() { this.labels = []; this.rectangles = []; }, setTransform() {},
+        fillRect(x) { this.rectangles.push({ color: this.fillStyle, x }); },
         createLinearGradient() { return { addColorStop() {} }; }, fillText(text) { this.labels.push(text); },
         beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, arc() { this.arcs++; } };
     const element = () => ({ value: '', listeners: {}, attributes: {}, clientWidth: 300, clientHeight: 86,
@@ -78,6 +79,18 @@ test('HF-Anzeige zeichnet Balken und Zeiger, merkt Klicks und leert sich beim St
         assert.match(elements['rf-level-value'].textContent, /40,0 dBFS/);
         assert.deepEqual(context.labels, ['-120', '-90', '-60', '-30', '0']);
         assert.equal(elements['rf-meter-canvas'].width, 600);
+        const marker = () => context.rectangles.find(rect => rect.color === '#fff')?.x;
+        const position = db => 8 + 282 * (db + 120) / 120;
+        meter.paint({ active: true, rmsDb: -20, peakDb: -20, generation: 1 }, 200);
+        assert.equal(marker(), position(-20));
+        meter.paint({ active: true, rmsDb: -60, peakDb: -60, generation: 1 }, 1199);
+        assert.equal(marker(), position(-20));
+        meter.paint({ active: true, rmsDb: -60, peakDb: -60, generation: 1 }, 1200);
+        assert.equal(marker(), position(-60));
+        meter.paint({ active: true, rmsDb: -80, peakDb: -80, generation: 2 }, 1210);
+        assert.equal(marker(), position(-80));
+        meter.paint({ active: false, rmsDb: -Infinity, generation: 2 }, 1220);
+        assert.equal(marker(), undefined);
         elements['rf-meter'].listeners.click();
         assert.equal(elements['rf-meter-mode'].value, 'needle'); assert.equal(writes, 1); assert.equal(context.arcs, 3);
         meter.paint({ active: false, rmsDb: -Infinity }, 200);

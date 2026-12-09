@@ -5,9 +5,9 @@ import { waterfallPalette } from '../src/scope.js';
 
 test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom beider Diagramme bleibt synchron', () => {
     class Context {
-        constructor() { this.colors = []; this.strokes = []; }
-        clearRect() { this.colors = []; }
-        fillRect() { this.colors.push(this.fillStyle); }
+        constructor() { this.colors = []; this.strokes = []; this.rectangles = []; }
+        clearRect() { this.colors = []; this.rectangles = []; }
+        fillRect(x) { this.colors.push(this.fillStyle); this.rectangles.push({ color: this.fillStyle, x }); }
         beginPath() { this.path = []; }
         moveTo(x, y) { this.path.push([x, y]); }
         lineTo(x, y) { this.path.push([x, y]); }
@@ -84,5 +84,18 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         receiving = true; analysis.generation++; view.paint(10000);
         assert.equal(history.colors.length, 0);
         view.paint(10100); assert.equal(history.colors.at(-1), waterfallPalette[128]);
+        const reading = analysis.read();
+        analysis.read = () => reading;
+        const meter = elements['audio-meter-canvas'].context;
+        const marker = () => meter.rectangles.find(rect => rect.color === '#fff')?.x;
+        const position = db => 8 + 282 * (db + 60) / 60;
+        reading.peakDb = -10; view.paint(10200); assert.equal(marker(), position(-10));
+        reading.peakDb = -40; view.paint(11199); assert.equal(marker(), position(-10));
+        view.paint(11200); assert.equal(marker(), position(-40));
+        reading.peakDb = -50; analysis.generation++;
+        view.paint(11210); assert.equal(marker(), position(-50));
+        receiving = false; view.paint(11220); assert.equal(marker(), undefined);
+        receiving = true; reading.peakDb = -60;
+        view.paint(11230); assert.equal(marker(), position(-60));
     } finally { Object.assign(globalThis, saved); }
 });

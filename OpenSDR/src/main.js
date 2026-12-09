@@ -27,7 +27,8 @@ import { copyText } from './clipboard.js';
 import { initCopyFeedback } from './copy-feedback.js';
 import { initTrafficFilter } from './traffic-filter.js';
 import { DemoSource } from './demo.js';
-import { initFavorites, normalizeFavorites } from './favorites.js';
+import { initFavorites, normalizeFavorites, sortFavorites } from './favorites.js';
+import { initFavoriteSortMenu } from './favorite-sort-menu.js';
 import { initLayout } from './layout.js';
 import { initSettingsMenu, storeBackup } from './settings-backup.js';
 import { settingsStateKey, hasNewLocalSettings } from './settings-storage.js';
@@ -422,6 +423,10 @@ const renderPresets = initFavorites($('presets'), {
     },
     onEdit: (index) => openFavoriteDialog(index),
     label: (preset) => `${preset.name} · ${formatMHz(preset.hz)}`
+});
+initFavoriteSortMenu($('presets').closest('.presets-card'), $('favorite-sort-menu'), by => {
+    state.custom = sortFavorites(state.custom, by);
+    writeLocal('websdr-presets', state.custom); renderPresets();
 });
 
 function openFavoriteDialog(index = null) {

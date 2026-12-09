@@ -1,3 +1,17 @@
+// Spitzenwert bleibt eine Sekunde stehen; neue Spitzen werden sofort uebernommen.
+export class MeterPeakHold {
+    constructor() { this.reset(); }
+    reset() { this.value = -Infinity; this.until = -Infinity; this.last = -Infinity; }
+    update(value, now, active = true) {
+        if (!active) { this.reset(); return this.value; }
+        if (now < this.last) this.reset();
+        this.last = now;
+        const next = Number.isFinite(value) ? value : -Infinity;
+        if (next >= this.value || now >= this.until) { this.value = next; this.until = now + 1000; }
+        return this.value;
+    }
+}
+
 // Flacher Kreisbogen ueber die gesamte Breite, unabhaengig von der Fensterhoehe.
 export function needleGeometry(width, height, minimum = -60, maximum = 0) {
     const halfSpan = Math.max(1, width / 2 - 14);
@@ -41,5 +55,11 @@ export function paintLevelMeter({ ctx, width: w, height: h }, { mode, displayed,
         }
         const a = angle(displayed); ctx.strokeStyle = '#f2f7fb'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (radius + 5), cy + Math.sin(a) * (radius + 5)); ctx.stroke();
+        if (active && Number.isFinite(peakDb)) {
+            const peakAngle = angle(peakDb); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(peakAngle) * (radius - 9), cy + Math.sin(peakAngle) * (radius - 9));
+            ctx.lineTo(cx + Math.cos(peakAngle) * (radius + 9), cy + Math.sin(peakAngle) * (radius + 9)); ctx.stroke();
+        }
     }
 }

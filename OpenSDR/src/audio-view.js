@@ -6,7 +6,7 @@ import { initAudioSplit } from './audio-layout.js';
 import { resolveLevelBounds, wireLevelScale, levelFraction } from './level-scale.js';
 import { audioFrequencyTicks, audioHistoryCrop, initAudioFrequencyPlots } from './audio-frequency.js';
 import { PeakHold } from './peak-hold.js';
-import { paintLevelMeter } from './audio-meter.js';
+import { MeterPeakHold, paintLevelMeter } from './audio-meter.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 function canvasContext(canvas, preserve = false, timeline = null) {
@@ -76,6 +76,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     };
     updateButton();
     button.addEventListener('click', () => { type.value = type.value === 'needle' ? 'bar' : 'needle'; updateButton(); onChange(); paint(); });
+    const meterPeak = new MeterPeakHold();
     let displayed = -60, last = 0;
     function paint(now = performance.now(), utc = Date.now()) {
         const reading = analysis.read(now);
@@ -83,6 +84,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         // duerfen nach einem Analyse-Reset keine neue Wasserfallhistorie beginnen.
         const active = isReceiving() && reading.active;
         if (active && generation !== analysis.generation) {
+            meterPeak.reset();
             generation = analysis.generation; initialized = false; peaks.resetPeaks(); clock.reset(); timeline.reset(); drawnFrequencyBounds = drawnLevelBounds = null;
             const ctx = waterfall.getContext('2d'); ctx.save(); ctx.resetTransform(); ctx.clearRect(0, 0, waterfall.width, waterfall.height); ctx.restore();
         }
@@ -92,8 +94,9 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         displayed += (target - displayed) * (1 - Math.exp(-dt / .10));
         value.textContent = active && reading.rmsDb > -100 ? `${levelFormat.format(reading.rmsDb)} dBFS` : '−∞ dBFS';
         button.classList.toggle('clipped', active && reading.clipped);
+        const peakDb = meterPeak.update(reading.peakDb, now, active);
         const gauge = canvasContext(meter);
-        if (gauge) paintLevelMeter(gauge, { mode: type.value, displayed, active, peakDb: reading.peakDb });
+        if (gauge) paintLevelMeter(gauge, { mode: type.value, displayed, active, peakDb });
         const plot = canvasContext(spectrum);
         const history = canvasContext(waterfall, true, timeline);
         if (!plot || !history) { clock.reset(); timeline.last = null; return; }

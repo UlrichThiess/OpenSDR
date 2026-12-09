@@ -14,6 +14,14 @@ export function normalizeFavorites(value) {
         .slice(0, 30).map((row) => ({ name: row.name.trim().slice(0, 32), hz: Math.round(row.hz), mode: ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'DAB'].includes(row.mode) ? row.mode : 'AM', ...(row.mode === 'DAB' && Number.isInteger(row.service) && row.service >= 0 && row.service <= 65535 ? { service: row.service } : {}) }));
 }
 
+// Aufsteigend sortieren, bei gleichen Werten die bisherige Reihenfolge erhalten.
+export function sortFavorites(items, by) {
+    const compareName = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }).compare;
+    if (by === 'frequency') return [...items].sort((a, b) => a.hz - b.hz || compareName(a.name, b.name));
+    if (by === 'name') return [...items].sort((a, b) => compareName(a.name, b.name) || a.hz - b.hz);
+    return [...items];
+}
+
 // Zielindex bezieht sich auf die Liste ohne den gezogenen Eintrag.
 export function dropFavorite(items, from, to, { outside = false, cancel = false } = {}) {
     const result = [...items];
