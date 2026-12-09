@@ -1,5 +1,7 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ['Signalpegel', 'Niveau du signal', 'Livello del segnale'],
+    ['Signalpegel innerhalb der Filterbreite in dBFS', 'Niveau du signal dans la bande du filtre en dBFS', 'Livello del segnale nella banda del filtro in dBFS'],
     ['Spektrum / Wasserfall', 'Spectre / Cascade', 'Spettro / Cascata'],
     ['Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 30:70', 'Faire glisser · ↑/↓ : ajuster · Double-clic : 30:70', 'Trascina per ridimensionare · ↑/↓: regola · Doppio clic: 30:70'],
     ['Warte auf TPEG-Datendienst …', 'Recherche d’un service de données TPEG …', 'Ricerca di un servizio dati TPEG …'],

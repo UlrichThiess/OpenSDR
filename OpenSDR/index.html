@@ -122,6 +122,11 @@
 
       <div class="workspace">
         <section class="scope-card spectrum-card rf-card" aria-label="Spektrum / Wasserfall">
+          <button id="rf-meter" type="button" class="audio-meter rf-meter">
+            <span class="audio-meter-heading"><span>Signalpegel</span><output id="rf-level-value" aria-live="off">−∞ dBFS</output></span>
+            <canvas id="rf-meter-canvas" aria-hidden="true"></canvas>
+          </button>
+          <input id="rf-meter-mode" type="hidden" value="bar" />
           <input id="rf-split" type="hidden" value="30" />
           <div id="rf-plots" class="rf-plots">
             <div id="rf-spectrum-section" class="chart-wrap spectrum-chart frequency-chart">

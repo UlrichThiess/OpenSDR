@@ -6,7 +6,7 @@ import { initAudioSplit } from './audio-layout.js';
 import { resolveLevelBounds, wireLevelScale, levelFraction } from './level-scale.js';
 import { audioFrequencyTicks, audioHistoryCrop, initAudioFrequencyPlots } from './audio-frequency.js';
 import { PeakHold } from './peak-hold.js';
-import { needleGeometry } from './audio-meter.js';
+import { paintLevelMeter } from './audio-meter.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 function canvasContext(canvas, preserve = false, timeline = null) {
@@ -93,35 +93,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         value.textContent = active && reading.rmsDb > -100 ? `${levelFormat.format(reading.rmsDb)} dBFS` : '−∞ dBFS';
         button.classList.toggle('clipped', active && reading.clipped);
         const gauge = canvasContext(meter);
-        if (gauge) {
-            const { ctx, width: w, height: h } = gauge;
-            if (type.value === 'bar') {
-                const left = 9, span = w - 18, y = h / 2 - 9;
-                const gradient = ctx.createLinearGradient(left, 0, w - 9, 0);
-                gradient.addColorStop(0, '#258ac2'); gradient.addColorStop(.65, '#60e1bc'); gradient.addColorStop(.88, '#ecc45c'); gradient.addColorStop(1, '#f26962');
-                ctx.fillStyle = '#203341'; ctx.fillRect(left, y, span, 18);
-                ctx.fillStyle = gradient; ctx.fillRect(left, y, span * (displayed + 60) / 60, 18);
-                for (let i = 1; i < 30; i++) { ctx.fillStyle = '#0c1826'; ctx.fillRect(left + span * i / 30, y, 2, 18); }
-                for (const db of [-60, -40, -20, 0]) {
-                    const x = left + span * (db + 60) / 60;
-                    ctx.fillStyle = '#a4bbcb'; ctx.textAlign = db === -60 ? 'left' : db === 0 ? 'right' : 'center'; ctx.fillText(String(db), x, y + 34);
-                }
-                if (active) { ctx.fillStyle = '#fff'; ctx.fillRect(left + span * (clamp(reading.peakDb, -60, 0) + 60) / 60 - 1, y - 3, 2, 24); }
-            } else {
-                // Grosser Skalenbogen; der Zeigerursprung liegt unter dem sichtbaren Ausschnitt.
-                const { radius, cx, cy, angle } = needleGeometry(w, h);
-                for (const [from, to, color] of [[-60, -12, '#5bcdbd'], [-12, -3, '#e8c15d'], [-3, 0, '#ed7167']]) {
-                    ctx.strokeStyle = color; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(cx, cy, radius, angle(from), angle(to)); ctx.stroke();
-                }
-                for (const db of [-60, -40, -20, -10, 0]) {
-                    const a = angle(db); ctx.strokeStyle = '#b7cbd7'; ctx.lineWidth = 1;
-                    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (radius - 7), cy + Math.sin(a) * (radius - 7)); ctx.lineTo(cx + Math.cos(a) * (radius + 7), cy + Math.sin(a) * (radius + 7)); ctx.stroke();
-                    ctx.fillStyle = '#a4bbcb'; ctx.textAlign = db === -60 ? 'left' : db === 0 ? 'right' : 'center'; ctx.fillText(String(db), cx + Math.cos(a) * (radius + 13), cy + Math.sin(a) * (radius + 13) + 3);
-                }
-                const a = angle(displayed); ctx.strokeStyle = '#f2f7fb'; ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (radius + 5), cy + Math.sin(a) * (radius + 5)); ctx.stroke();
-            }
-        }
+        if (gauge) paintLevelMeter(gauge, { mode: type.value, displayed, active, peakDb: reading.peakDb });
         const plot = canvasContext(spectrum);
         const history = canvasContext(waterfall, true, timeline);
         if (!plot || !history) { clock.reset(); timeline.last = null; return; }

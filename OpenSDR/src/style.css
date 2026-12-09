@@ -463,7 +463,7 @@ main { padding: 6px 0; min-width: 0; }
 .dock-panel[data-panel=rds] { height: 280px; min-height: 120px; }
 .dock-panel[data-panel=tmc] { height: 280px; min-height: 180px; }
 .dock-panel[data-panel=stations] { height: 360px; min-height: 180px !important; }
-.dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 620px; min-height: 340px; }
+.dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 620px; min-height: 460px; }
 .panel-content > .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }
 .panel-content > .presets-card { padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .panel-content > .presets-card h2 { display: none; }
@@ -619,7 +619,9 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-meter.clipped output { color: #ff8f7e; }
 .audio-meter-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10px; }
 .audio-meter-heading output { color: #81e3d2; font: 11px ui-monospace, monospace; white-space: nowrap; }
-#audio-meter-canvas { display: block; width: 100%; height: 86px; }
+#audio-meter-canvas, #rf-meter-canvas { display: block; width: 100%; height: 86px; }
+.rf-card .rf-meter { width: auto; margin: 8px 12px 7px 8px; }
+.rf-card #rf-meter-canvas { cursor: pointer; }
 /* Beide Audiodiagramme haben dieselbe Breite und rechts bedienbare Skalen. */
 .audio-chart { display: grid; grid-template-columns: minmax(0, 1fr) 36px; grid-template-rows: minmax(0, 1fr); flex: 1 1 100px; min-height: 85px; }
 .audio-waterfall-chart { flex: 1.15 1 110px; min-height: 95px; }

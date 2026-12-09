@@ -13,7 +13,7 @@ export const bandwidthOptions = {
 export const controlDefaults = {
     'dab-service': '', source: 'usb', agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
-    averaging: '0.3', 'waterfall-speed': 'normal', 'audio-meter-mode': 'bar', zoom: 0, contrast: 100,
+    averaging: '0.3', 'waterfall-speed': 'normal', 'audio-meter-mode': 'bar', 'rf-meter-mode': 'bar', zoom: 0, contrast: 100,
     'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50, 'rf-split': 30,
     'audio-frequency-min': 50, 'audio-frequency-max': 20000,
     'audio-averaging': '0.3', 'audio-peak-hold': 'off', 'audio-waterfall-speed': 'normal',
@@ -67,7 +67,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls['audio-waterfall-speed'] = choice(input['audio-waterfall-speed'], ['fast', 'normal', 'slow'], 'normal');
     for (const [id, min, max] of [['gain', 0, 49], ['ppm', -200, 200], ['volume', 0, 100], ['contrast', 50, 200], ['cw-tone', 300, 1200]]) controls[id] = range(input[id], min, max, controls[id]);
     controls.squelch = Number.isFinite(input.squelch) ? Math.max(0, Math.min(6, Math.round(input.squelch * 10) / 10)) : 0;
-    controls['audio-meter-mode'] = choice(input['audio-meter-mode'], ['needle', 'bar'], 'bar');
+    for (const id of ['audio-meter-mode', 'rf-meter-mode']) controls[id] = choice(input[id], ['needle', 'bar'], 'bar');
     for (const [id, values] of [['source', ['usb', 'demo']], ['sample-rate', ['1024000', '2048000', '2400000']], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
     controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(5, input.zoom)) : controls.zoom;
     const frequencyLimit = .5 - .5 / 2 ** controls.zoom;

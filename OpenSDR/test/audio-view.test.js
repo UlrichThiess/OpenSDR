@@ -34,7 +34,11 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         setPointerCapture(id) { this.pointer = id; }
         hasPointerCapture(id) { return this.pointer === id; }
         releasePointerCapture() { this.pointer = null; }
-        fire(name, event) { this.listeners[name]({ button: 0, pointerId: 1, target: this, preventDefault() {}, ...event }); }
+        fire(name, event) {
+            const value = { button: 0, buttons: name === 'pointerup' ? 0 : 1, pointerId: 1, pointerType: 'mouse', target: this, preventDefault() {}, ...event };
+            for (const listener of globalListeners[name] ?? []) listener(value);
+            this.listeners[name]?.(value);
+        }
     }
     const saved = { document: globalThis.document, window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
     const ids = ['audio-plots', 'audio-splitter', 'audio-split', 'audio-meter', 'audio-meter-canvas', 'audio-spectrum', 'audio-waterfall',
@@ -47,7 +51,8 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
     for (const id of ['audio-frequency']) elements[id].ticks = new Element();
     elements['audio-plots'].clientHeight = 236;
     globalThis.document = { getElementById: id => elements[id], createElement: () => new Element() };
-    globalThis.window = { devicePixelRatio: 1 };
+    const globalListeners = {};
+    globalThis.window = { devicePixelRatio: 1, addEventListener(name, callback) { (globalListeners[name] ??= []).push(callback); } };
     globalThis.ResizeObserver = class { observe() {} };
     try {
         const state = { audioMin: -90, audioMax: 0 };

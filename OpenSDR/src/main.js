@@ -8,6 +8,7 @@ import { initMessage } from './message.js';
 import { ReceiverAudio } from './receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
+import { RfLevel, initRfMeter } from './rf-meter.js';
 import { initRfSplit } from './rf-layout.js';
 import { initPlotMenu } from './plot-menu.js';
 import { createRfZoom } from './plot-zoom.js';
@@ -52,6 +53,7 @@ const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
 let dabView = null;
 const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new CorrectedSpectrum(4096);
+const rfLevel = new RfLevel();
 let trafficFilter;
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic'), tmc: $('tmc-traffic') }, {
     eccElement: $('rds-ecc'),
@@ -87,6 +89,7 @@ const rds = new RdsDecoder((data) => {
 });
 const rtlProvider = new RtlProvider();
 const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource(() => state.mode)) : rtlProvider.get().then(source => new DcCorrectedSource(source)) }, CompositeReceiver.of(spectrum, rds, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => {
+    rfLevel.receiveSamples(block);
     if (state.mode === 'DAB') {
         dab.receiveSamples(block);
         if (dabScanner.needsSpectrum(block.frequency)) {
@@ -152,7 +155,7 @@ async function searchDabChannels() {
 }
 
 function status(label, kind = '') {
-    if (kind !== 'connected') audioPlayer.analysis.reset();
+    if (kind !== 'connected') { audioPlayer.analysis.reset(); rfLevel.reset(); }
     $('status-label').textContent = label;
     $('status-pill').className = `status-pill ${kind}`;
     $('source').disabled = kind === 'connected' || kind === 'busy';
@@ -184,6 +187,7 @@ function stepSize() { return state.step; }
 
 function clearCharts() {
     levels.reset();
+    rfLevel.reset();
     lastSpectrumTime = 0;
     clearWaterfall();
 }
@@ -1073,7 +1077,12 @@ function restorePreferences() {
 
 function loop(time) {
     // Beim Andocken haben Zeiger und Layout Vorrang vor den aufwendigen Canvas-Zeichnungen.
-    if (time - state.lastRender > 70 && !document.querySelector('.dock-layout.dragging')) { const utc = Date.now(); paintCharts(utc); audioView.paint(time, utc); state.lastRender = time; }
+    if (time - state.lastRender > 70 && !document.querySelector('.dock-layout.dragging')) {
+        const utc = Date.now(); paintCharts(utc); audioView.paint(time, utc);
+        rfMeter.paint(rfLevel.read(spec, { receiving: state.playing && !state.busy, frequency: state.hz,
+            rate: Number($('sample-rate').value), bandwidth: Number($('bandwidth').value), mode: state.mode }, time), time);
+        state.lastRender = time;
+    }
     requestAnimationFrame(loop);
 }
 
@@ -1110,6 +1119,7 @@ dabView = initDabView({
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
 const settingsRestored = restorePreferences();
+const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences);
 initRfSplit(persistPreferences);
 rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
     get: plotBounds,
