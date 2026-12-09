@@ -243,3 +243,19 @@ test('Andere Zeiger und Maustasten beenden einen laufenden Fensterzug nicht', ()
         assert.equal(panel.parentElement.dataset.zone, 'main');
     });
 });
+
+test('Platz fuer neue Filterfavoriten erweitert das Audiofenster und bleibt beim Neustart erhalten', () => {
+    const storage = memory();
+    fixture(storage, ({ layout, panels }) => {
+        panels.audio.style.height = '580px';
+        layout.growPanel('audio', 47);
+        assert.equal(panels.audio.style.height, '627px'); assert.equal(layout.snapshot().heights.audio, 627);
+        assert.equal(readLocal(layoutKey, null, storage).heights.audio, 627);
+        for (const extra of [0, -10, NaN, Infinity]) layout.growPanel('audio', extra);
+        assert.equal(layout.snapshot().heights.audio, 627);
+        layout.growPanel('audio', 32); assert.equal(layout.snapshot().heights.audio, 659);
+    });
+    fixture(storage, ({ layout, panels }) => {
+        assert.equal(panels.audio.style.height, '659px'); assert.equal(layout.snapshot().heights.audio, 659);
+    });
+});

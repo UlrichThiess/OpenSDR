@@ -31,34 +31,22 @@ export function parseFilterPreset(text) {
     return normalizeAudioFilter(filter);
 }
 
-export function initAudioFilterFiles({ snapshot, restore, close, report }) {
-    const input = document.getElementById('audio-filter-file'), load = document.getElementById('audio-filter-load');
-    let loading = false;
-    document.getElementById('audio-filter-save').addEventListener('click', () => {
-        close();
-        let url;
-        try {
-            const preset = createFilterPreset(snapshot());
-            url = URL.createObjectURL(new Blob([JSON.stringify(preset, null, 2) + '\n'], { type: 'application/json' }));
-            const link = document.createElement('a'); link.href = url;
-            link.download = `opensdr-filter-${preset.savedAt.replace(/[:.]/g, '-')}.json`;
-            document.body.append(link); link.click(); link.remove();
-            report(t('Die Filtereinstellungen wurden zum Herunterladen bereitgestellt.'));
-        } catch { report(t('Die Filtereinstellungen konnten nicht als Datei gesichert werden.'), true); }
-        finally { if (url) setTimeout(() => URL.revokeObjectURL(url), 1000); }
-    });
-    load.addEventListener('click', () => {
-        close(); if (loading) return;
-        input.value = ''; input.click();
-    });
-    input.addEventListener('change', async () => {
-        const file = input.files?.[0]; if (!file || loading) return;
-        loading = true; load.disabled = true;
-        try {
-            if (file.size > maxFilterPresetBytes) throw new Error(t('Die Sicherungsdatei ist zu groß (maximal 1 MB).'));
-            const filter = parseFilterPreset(await file.text());
-            await restore(filter); report(t('Filtereinstellungen geladen.'));
-        } catch (error) { report(error.message || t('Die Sicherungsdatei konnte nicht gelesen werden.'), true); }
-        finally { loading = false; load.disabled = false; input.value = ''; }
-    });
+export const maxFilterFavorites = 30;
+
+export function normalizeAudioFilterFavorites(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(row => record(row) && typeof row.name === 'string' && row.name.trim() && record(row.filter))
+        .slice(0, maxFilterFavorites).map(row => ({ name: row.name.trim().slice(0, 32), filter: normalizeAudioFilter(row.filter) }));
+}
+
+export function saveAudioFilterFavorite(items, name, filter, editing = null) {
+    const result = normalizeAudioFilterFavorites(items), clean = String(name).trim().slice(0, 32);
+    if (!clean) throw new Error(t('Bitte einen Namen eingeben.'));
+    const existing = result.findIndex(row => row.name.toLowerCase() === clean.toLowerCase());
+    const index = Number.isInteger(editing) ? editing : existing;
+    if (Number.isInteger(editing) && existing >= 0 && existing !== editing) throw new Error(t('Ein Filterfavorit mit diesem Namen ist bereits vorhanden.'));
+    if (index < 0 && result.length >= maxFilterFavorites) throw new Error(t('Maximal 30 Filterfavoriten.'));
+    const row = { name: clean, filter: normalizeAudioFilter(filter) };
+    if (index >= 0 && index < result.length) result[index] = row; else result.push(row);
+    return result;
 }

@@ -92,4 +92,12 @@ export function initAudioSplit(onChange, filterLayout) {
     });
     observer.observe(area); observer.observe(panel);
     render();
+    filterLayout?.bindSpectrum({
+        capture: () => ({ height: render().spectrum, percentage: Number(input.value) }),
+        apply(height) {
+            const available = Math.max(1, area.clientHeight - 34);
+            input.value = Math.max(0, Math.min(100, height / available * 100)); render();
+        },
+        restore(saved) { input.value = saved.percentage; render(); }
+    });
 }

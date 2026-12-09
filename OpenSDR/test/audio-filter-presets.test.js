@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createFilterPreset, parseFilterPreset, initAudioFilterFiles, maxFilterPresetBytes } from '../src/audio-filter-presets.js';
+import { createFilterPreset, parseFilterPreset, normalizeAudioFilterFavorites, saveAudioFilterFavorite, maxFilterPresetBytes } from '../src/audio-filter-presets.js';
 import { normalizeAudioFilter } from '../src/audio-filter.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 
@@ -32,36 +32,30 @@ test('Filterdateien erkennen Format, Version, Groesse und beschaedigte Parameter
     assert.throws(() => parseFilterPreset(' '.repeat(maxFilterPresetBytes + 1)), /1 MB/);
 });
 
-async function fixture(run) {
-    const events = {}, input = { value: '', click() { this.clicked = true; }, addEventListener: (name, fn) => { events[name] = fn; } };
-    const load = { addEventListener: (name, fn) => { events.load = fn; } }, save = { addEventListener: (name, fn) => { events.save = fn; } };
-    let downloaded, current = filter, applied = 0, closed = 0; const reports = [];
-    const before = { document: globalThis.document, setTimeout: globalThis.setTimeout };
-    globalThis.document = { getElementById: id => ({ 'audio-filter-file': input, 'audio-filter-load': load, 'audio-filter-save': save })[id],
-        createElement: () => ({ click() { downloaded = { url: this.href, name: this.download }; }, remove() {} }), body: { append() {} } };
-    const timers = []; globalThis.setTimeout = callback => { timers.push(callback); };
-    try {
-        initAudioFilterFiles({ snapshot: () => current, restore: value => { current = value; applied++; }, close: () => closed++, report: (text, error) => reports.push({ text, error }) });
-        await run({ events, input, load, reports, current: () => current, applied: () => applied, closed: () => closed, downloaded: () => downloaded });
-    } finally { timers.forEach(fn => fn()); Object.assign(globalThis, before); }
-}
+test('Filterfavoriten behalten alle Werte, Reihenfolge und Teilimporte; alte Gesamtsicherungen setzen sie zurueck', () => {
+    let rows = saveAudioFilterFavorite([], 'RTTY', filter);
+    rows = saveAudioFilterFavorite(rows, 'Sprache', { ...filter, gain: -24, bypass: true });
+    const backup = createBackup({ preferences: { audioFilterFavorites: rows } });
+    assert.deepEqual(parseBackup(JSON.stringify(backup), createBackup({})).preferences.audioFilterFavorites, rows);
+    assert.deepEqual(parseBackup('{"preferences":{"controls":{"volume":20}}}', backup).preferences.audioFilterFavorites, rows);
+    assert.deepEqual(parseBackup('{"preferences":{"audioFilterFavorites":[]}}', backup).preferences.audioFilterFavorites, []);
+    const old = structuredClone(backup); delete old.preferences.audioFilterFavorites;
+    assert.deepEqual(parseBackup(JSON.stringify(old), backup).preferences.audioFilterFavorites, []);
+    for (const bad of [{}, [null], [{ name: 'Test' }], [{ name: '', filter }]]) assert.throws(() => parseBackup(JSON.stringify({ preferences: { audioFilterFavorites: bad } }), backup));
+    const normalized = normalizeAudioFilterFavorites(rows); rows[0].filter.gain = 99;
+    assert.equal(normalized[0].filter.gain, -18);
+});
 
-test('Sichern erzeugt eine eigenstaendige Filterdatei; Laden ersetzt Filter ohne Seitenneustart', async () => fixture(async ui => {
-    ui.events.save(); const download = ui.downloaded(); assert.match(download.name, /^opensdr-filter-.*\.json$/);
-    assert.deepEqual(parseFilterPreset(await (await fetch(download.url)).text()), filter);
-    ui.events.load(); assert.equal(ui.input.clicked, true); assert.equal(ui.closed(), 2);
-    const other = normalizeAudioFilter({ bypass: true, bands: [], highpass: { slope: 0 } });
-    ui.input.files = [{ size: 1000, text: async () => JSON.stringify(createFilterPreset(other)) }];
-    await ui.events.change(); assert.deepEqual(ui.current(), other); assert.equal(ui.applied(), 1);
-    assert.equal(ui.load.disabled, false); assert.equal(ui.input.value, '');
-    await ui.events.change(); assert.equal(ui.applied(), 2);
-}));
-
-test('Abbruch, falsche Dateien und Lesefehler lassen die bisherigen Filter unveraendert', async () => fixture(async ui => {
-    await ui.events.change(); assert.equal(ui.applied(), 0);
-    for (const file of [{ size: 2, text: async () => '{}' }, { size: 10, text: async () => { throw new Error('Lesefehler'); } },
-        { size: maxFilterPresetBytes + 1, text: () => assert.fail('Too large file read') }]) {
-        ui.input.files = [file]; await ui.events.change(); assert.deepEqual(ui.current(), filter); assert.equal(ui.applied(), 0);
-        assert.equal(ui.load.disabled, false); assert.equal(ui.input.value, ''); assert.equal(ui.reports.at(-1).error, true);
-    }
-}));
+test('Benannte Filterfavoriten lassen sich aktualisieren und umbenennen; Begrenzung schuetzt die Liste', () => {
+    let rows = saveAudioFilterFavorite([], '  RTTY  ', filter);
+    rows = saveAudioFilterFavorite(rows, 'RTTY', { ...filter, gain: -24 });
+    assert.equal(rows.length, 1); assert.equal(rows[0].filter.gain, -24);
+    rows = saveAudioFilterFavorite(rows, 'Daten', rows[0].filter, 0); assert.equal(rows[0].name, 'Daten');
+    assert.throws(() => saveAudioFilterFavorite(rows, ' ', filter));
+    rows = saveAudioFilterFavorite(rows, 'Sprache', filter);
+    assert.throws(() => saveAudioFilterFavorite(rows, 'Sprache', filter, 0));
+    rows = Array.from({ length: 30 }, (_, i) => ({ name: `Filter ${i}`, filter }));
+    assert.throws(() => saveAudioFilterFavorite(rows, 'Neu', filter), /30/);
+    assert.equal(saveAudioFilterFavorite(rows, 'Filter 0', { ...filter, gain: -30 })[0].filter.gain, -30);
+    assert.deepEqual(normalizeAudioFilterFavorites(null), []);
+});

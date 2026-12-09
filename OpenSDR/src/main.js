@@ -9,7 +9,7 @@ import { ReceiverAudio } from './receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
 import { initAudioFilterView } from './audio-filter-view.js';
-import { initAudioFilterFiles } from './audio-filter-presets.js';
+import { initAudioFilterFavorites } from './audio-filter-favorites.js';
 import { initAudioFilterSplit } from './audio-filter-layout.js';
 import { RfLevel, initRfMeter } from './rf-meter.js';
 import { initRfSplit } from './rf-layout.js';
@@ -51,6 +51,7 @@ let preferencesReady = false;
 const $ = (id) => document.getElementById(id);
 const showMessage = initMessage($('message'), $('message-text'));
 const showCopyFeedback = initCopyFeedback($('copy-feedback'));
+let audioFilterFavorites;
 const audioPlayer = new MonitoredPlayer(undefined, preferences.audioFilter);
 let manualMuted = preferences.muted;
 const adMute = new AdMute({ enabled: preferences.adMuteEnabled, onChange: renderMuteState });
@@ -1064,7 +1065,7 @@ function currentPreferences() {
     }
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
     return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
-        audioFilter: audioPlayer.filter.config,
+        audioFilter: audioPlayer.filter.config, audioFilterFavorites: audioFilterFavorites?.snapshot() ?? preferences.audioFilterFavorites,
         details: { filters: document.querySelector('.station-filter-details').open,
             rdsMusic: $('rds-music-details').open, rdsWeather: $('rds-weather-details').open, rdsTraffic: $('rds-traffic-details').open }
     });
@@ -1163,8 +1164,10 @@ dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service
 dabView.setFrequency(state.hz);
 const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy, audioFilterSplit);
 const audioFilterView = initAudioFilterView({ initial: preferences.audioFilter, getBounds: audioView.waterfall.bounds,
-    onChange: value => { audioPlayer.setFilter(value); persistPreferences(); } });
-initAudioFilterFiles({ snapshot: audioFilterView.snapshot, restore: audioFilterView.restore, close: audioFilterView.close, report: showMessage });
+    onChange: value => { audioPlayer.setFilter(value); audioFilterFavorites?.refreshActive(); persistPreferences(); } });
+audioFilterFavorites = initAudioFilterFavorites({ initial: preferences.audioFilterFavorites,
+    snapshotFilter: audioFilterView.snapshot, restoreFilter: audioFilterView.restore, close: audioFilterView.close,
+    onChange: persistPreferences, onGrow: extra => layout.growPanel('audio', extra), report: showMessage });
 initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
 preferencesReady = true;

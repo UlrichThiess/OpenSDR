@@ -64,7 +64,7 @@ export function favoriteInsertion(rectangles, x, y) {
 
 const contains = (rect, x, y) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 
-export function initFavorites(list, { getItems, getFrequency = () => null, getSort = () => 'manual', getBands = () => bands, onChange, onSelect, onEdit, label }) {
+export function initFavorites(list, { getItems, getFrequency = () => null, getSort = () => 'manual', getBands = () => bands, onChange, onSelect, onEdit, label, details = favoriteDetails, isActive, onRender = () => {}, fallbackFocus = () => document.getElementById('save-preset') }) {
     let drag = null, suppressClick = false;
     const announcement = document.createElement('span');
     announcement.className = 'sr-only'; announcement.setAttribute('role', 'status');
@@ -74,7 +74,7 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
         const frequency = getFrequency(), items = getItems();
         // Nur den Zustand aktualisieren, damit Fokus und laufende Mauszuege erhalten bleiben.
         for (const wrapper of [...wrappers(), ...(drag?.ghost ? [drag.ghost] : [])]) {
-            const button = wrapper.querySelector('.preset'), active = items[Number(wrapper.dataset.index)]?.hz === frequency;
+            const button = wrapper.querySelector('.preset'), preset = items[Number(wrapper.dataset.index)], active = isActive ? isActive(preset) : preset?.hz === frequency;
             button.classList.toggle('active', active);
             button.setAttribute('aria-current', String(active));
         }
@@ -98,17 +98,17 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
             const button = document.createElement('button');
             button.className = 'preset'; button.type = 'button'; button.draggable = false;
             button.textContent = label(preset);
-            button.title = favoriteDetails(preset);
+            button.title = details(preset);
             button.setAttribute('aria-description', t('Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen'));
             button.setAttribute('aria-haspopup', 'dialog');
             wrapper.append(button);
             nodes.push(wrapper);
         });
         list.replaceChildren(...nodes);
-        refreshActive();
+        refreshActive(); onRender();
         if (Number.isInteger(focusIndex)) {
             const index = Math.max(0, Math.min(getItems().length - 1, focusIndex));
-            (wrappers()[index]?.querySelector('.preset') ?? document.getElementById('save-preset')).focus({ preventScroll: true });
+            (wrappers()[index]?.querySelector('.preset') ?? fallbackFocus()).focus({ preventScroll: true });
         }
     };
     const commit = (items, focusIndex, message) => {

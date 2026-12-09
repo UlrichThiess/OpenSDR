@@ -13,7 +13,8 @@ export function wirePointerDrag({ getDrag, move, finish }) {
     window.addEventListener('mouseup', event => {
         const drag = getDrag();
         if (drag?.pointerType === 'mouse' && event.button === 0) {
-            finish({ pointerId: drag.id, clientX: event.clientX, clientY: event.clientY });
+            finish({ pointerId: drag.id, clientX: event.clientX, clientY: event.clientY,
+                altKey: event.altKey, shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey });
         }
     }, true);
     window.addEventListener('pointercancel', event => {

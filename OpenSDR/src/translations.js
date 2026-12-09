@@ -1,5 +1,9 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Maximal 30 Filterfavoriten.", "30 filtres favoris au maximum.", "Fino a 30 filtri preferiti."],
+    ["Ein Filterfavorit mit diesem Namen ist bereits vorhanden.", "Un filtre favori porte déjà ce nom.", "Esiste già un filtro preferito con questo nome."],
+    ["Filterfavorit sichern", "Enregistrer un filtre favori", "Salva filtro preferito"],
+    ["Filterfavoriten", "Favoris de filtres", "Preferiti dei filtri"],
     ["Filtereinstellungen geladen.", "Réglages des filtres chargés.", "Impostazioni dei filtri caricate."],
     ["Die Filtereinstellungen konnten nicht als Datei gesichert werden.", "Impossible d’enregistrer les réglages des filtres dans un fichier.", "Impossibile salvare le impostazioni dei filtri in un file."],
     ["Die Filtereinstellungen wurden zum Herunterladen bereitgestellt.", "Les réglages des filtres sont prêts à être téléchargés.", "Le impostazioni dei filtri sono pronte per il download."],

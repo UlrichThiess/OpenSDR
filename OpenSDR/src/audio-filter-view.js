@@ -177,7 +177,12 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             value.slope = clamp(current.slope + dy * current.dbRange / Math.max(1, current.plotHeight), 0, 96);
         } else {
             setFrequency(current.key, current.frequency * (current.bounds.max / current.bounds.min) ** (dx / Math.max(1, current.rect.width)));
-            if (value.type) value.gain = Math.round((current.gain - dy * current.dbRange / Math.max(1, current.plotHeight)) * 10) / 10;
+            if (value.type) {
+                const gain = current.gain - dy * current.dbRange / Math.max(1, current.plotHeight);
+                const snap = Math.min(1.5, 3 * current.dbRange / Math.max(1, current.plotHeight));
+                // Auf die sichtbare Nulllinie einrasten; horizontale Zuege und Alt bleiben exakt.
+                value.gain = dy && !event.altKey && Math.abs(config.gain + gain) <= snap ? 0 - config.gain : Math.round(gain * 10) / 10;
+            }
             else value.slope = edgeSlope(current.edgeDepth + dy * current.dbRange / Math.max(1, current.plotHeight), current.dbBottom);
         }
         activate(current.key); publish();

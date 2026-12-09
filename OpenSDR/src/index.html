@@ -251,6 +251,7 @@
           </div>
         </div>
         </div>
+        <div id="audio-filter-favorites" class="audio-filter-favorites" role="group" aria-label="Filterfavoriten" hidden><div id="audio-filter-presets" class="preset-list"></div></div>
       </section>
 
       <section class="stations-card" aria-label="Senderverzeichnis"><div class="stations-head"><div><span class="section-label" id="station-kind">ÖFFENTLICHE DATENBANKEN · EIBI / ONAIR</span><h2 id="station-heading">Sender finden</h2><p id="station-description">Kurzwellen-Sendepläne und deutsche UKW-Beobachtungen</p></div><label class="search-field"><span class="sr-only">Sender oder Frequenz suchen</span><input id="station-search" type="search" placeholder="Sender, Ort, MHz / kHz suchen" /></label><details class="station-filter-details"><summary>Filter · Band und UTC</summary><div class="stations-filter"><label class="time-field">Band<select id="station-band"><option value="all">Alle</option><option value="sw">EiBi · KW</option><option value="fm">UKW · DE</option></select></label><label class="check-field"><input id="station-now" type="checkbox" checked /> EiBi-Zeitplan beachten</label><label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label><label class="time-field">Zeit (UTC)<input id="station-time" type="time" /></label><button id="station-use-frequency" type="button" class="filter-reset">Empfangsfrequenz suchen</button><button id="station-reset-time" type="button" class="filter-reset" title="Aktuelle UTC-Zeit verwenden">Jetzt</button></div></details></div><div class="station-summary"><span id="station-count">Lade Senderliste …</span><span id="station-source"></span></div><div class="station-list" id="stations"><div class="empty-stations">Die EiBi-Datenbank wird geladen.</div></div><div class="stations-foot"><span>Quelle: <a href="https://www.eibispace.de/" target="_blank" rel="noopener">EiBi · Eike Bierwirth</a> · <a href="https://github.com/adswill/OnAir-channels" target="_blank" rel="noopener">OnAir-channels · CC0</a></span><span>UKW-Daten sind örtliche Beobachtungen ohne Zeitplan; Empfang abhängig vom Standort.</span></div></section>
@@ -277,19 +278,25 @@
     <button type="button" role="menuitem" data-sort="name">Name</button>
   </div>
 
+  <dialog id="audio-filter-favorite-dialog" class="favorite-dialog" aria-labelledby="audio-filter-favorite-title">
+    <form id="audio-filter-favorite-form" method="dialog">
+      <h2 id="audio-filter-favorite-title">Filterfavorit sichern</h2>
+      <label for="audio-filter-favorite-name">Name</label><input id="audio-filter-favorite-name" name="name" type="text" maxlength="32" required autocomplete="off" />
+      <div class="favorite-actions"><button class="button button-primary" type="submit" value="save">Speichern</button><button class="button button-quiet" type="submit" value="cancel" formnovalidate>Abbrechen</button></div>
+    </form>
+  </dialog>
+
   <div id="audio-filter-menu" class="plot-menu audio-filter-menu" role="dialog" aria-labelledby="audio-filter-title" hidden>
     <div class="plot-menu-heading"><strong id="audio-filter-title">Filter</strong><button id="audio-filter-close" class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
-    <button id="audio-filter-add" type="button">Filter hinzufügen</button>
-    <hr />
-    <label>Gesamtpegel (dB) <input id="audio-filter-output-gain" type="number" min="-60" max="18" step="0.5" /></label>
-    <hr />
-    <div class="audio-filter-selection-row"><label for="audio-filter-selection">Filter</label><div class="audio-filter-selection-controls"><select id="audio-filter-selection"></select><button id="audio-filter-remove" type="button" aria-label="Filter entfernen" title="Filter entfernen" disabled>−</button></div></div>
+    <div class="audio-filter-selection-row"><label for="audio-filter-selection">Filter</label><div class="audio-filter-selection-controls"><button id="audio-filter-add" type="button" aria-label="Filter hinzufügen" title="Filter hinzufügen">+</button><select id="audio-filter-selection"></select><button id="audio-filter-remove" type="button" aria-label="Filter entfernen" title="Filter entfernen" disabled>−</button></div></div>
     <label>Frequenz (Hz) <input id="audio-filter-frequency" type="number" min="20" max="20000" step="1" /></label>
     <label>Bandbreite (Hz) <input id="audio-filter-bandwidth" type="number" min="0.001" max="10000" step="any" /></label>
     <label>Pegel (dB) <input id="audio-filter-gain" type="number" step="0.5" title="Positiv: Anhebung · Negativ: Dämpfung" /></label>
     <label>Dämpfung (dB) <input id="audio-filter-attenuation" type="number" min="0" max="96" step="0.5" /></label>
     <label>Flanke (dB/Okt.) <input id="audio-filter-slope" type="text" inputmode="decimal" min="0" max="96" step="any" /></label>
     <label>Filter aktiv <input id="audio-filter-enabled" type="checkbox" /></label>
+    <hr />
+    <label>Gesamtpegel (dB) <input id="audio-filter-output-gain" type="number" min="-60" max="18" step="0.5" /></label>
     <hr />
     <button id="audio-filter-reset" type="button" title="Alle Filter auf Standardwerte zurücksetzen">Zurücksetzen</button>
     <hr />

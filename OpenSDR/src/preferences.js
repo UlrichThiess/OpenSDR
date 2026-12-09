@@ -3,6 +3,7 @@ import { normalizeDabChannels } from './dab-scan.js';
 import { normalizeTrafficFilter } from './traffic-filter.js';
 import { waterfallPaletteIds } from './waterfall-colors.js';
 import { normalizeAudioFilter } from './audio-filter.js';
+import { normalizeAudioFilterFavorites } from './audio-filter-presets.js';
 export { readLocal, writeLocal } from './settings-storage.js';
 // Bestehende Speicherschluessel fuer die Umbenennung zu OpenSDR beibehalten.
 export const preferencesKey = 'websdr-preferences-v1';
@@ -97,6 +98,7 @@ export function normalizePreferences(value, now = new Date()) {
         followNow, controls, muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),
         audioFilter: normalizeAudioFilter(config.audioFilter),
+        audioFilterFavorites: normalizeAudioFilterFavorites(config.audioFilterFavorites),
         favoriteSort: choice(config.favoriteSort, ['band-frequency', 'band-name', 'frequency', 'name', 'manual'], 'manual'),
         dabChannels: { usb: normalizeDabChannels(config.dabChannels?.usb), demo: normalizeDabChannels(config.dabChannels?.demo) },
         scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax), frequencyOffset },

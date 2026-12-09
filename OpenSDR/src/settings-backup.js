@@ -44,6 +44,12 @@ export function parseBackup(text, current, now = new Date()) {
     const base = createBackup(current, now);
     const mergedPreferences = { ...base.preferences, ...preferences };
     for (const key of ['controls', 'scope', 'details', 'dabChannels', 'trafficFilter']) mergedPreferences[key] = { ...base.preferences[key], ...preferences[key] };
+    if (has(preferences, 'audioFilterFavorites') && (!Array.isArray(preferences.audioFilterFavorites)
+        || preferences.audioFilterFavorites.some(row => !record(row) || typeof row.name !== 'string' || !row.name.trim() || !record(row.filter)
+            || !['highpass', 'lowpass'].every(key => validObject(row.filter, key))
+            || (has(row.filter, 'bands') && !Array.isArray(row.filter.bands))))) {
+        throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
+    }
     if (preferences.audioFilter) {
         if (!['highpass', 'lowpass'].every(key => validObject(preferences.audioFilter, key))
             || (has(preferences.audioFilter, 'bands') && !Array.isArray(preferences.audioFilter.bands))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
@@ -60,6 +66,7 @@ export function parseBackup(text, current, now = new Date()) {
         && Number.isFinite(Date.parse(value.savedAt)) && has(value, 'preferences') && has(value, 'favorites')
         && ['width', 'leftWidth', 'heights', 'collapsed', ...zones].every(key => has(layout, key));
     const savedLayout = fullLayout ? normalizeLayout(layout) : layout;
+    if (fullLayout && !has(preferences, 'audioFilterFavorites')) mergedPreferences.audioFilterFavorites = [];
     // Alte vollstaendige Sicherungen hatten noch keine Audiofilter.
     if (fullLayout && !has(preferences, 'audioFilter')) mergedPreferences.audioFilter = undefined;
     else if (fullLayout && !has(preferences.audioFilter, 'gain')) mergedPreferences.audioFilter.gain = 0;

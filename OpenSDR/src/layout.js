@@ -492,5 +492,9 @@ export function initLayout({ onStorageError = () => {} } = {}) {
     });
     for (const panel of Object.values(panels)) sizeObserver.observe(panel);
     window.addEventListener('pagehide', save);
-    return { snapshot, reset: () => { finishDrag(true); restore(initial); }, setSavingEnabled: (enabled) => { savingEnabled = enabled; } };
+    return { snapshot, growPanel(id, extra) {
+        if (!panels[id] || !Number.isFinite(extra) || extra <= 0) return;
+        const height = collapsed[id] ? heights[id] ?? panelMinHeight(id) : panels[id].getBoundingClientRect().height;
+        setPanelHeight(id, height + extra);
+    }, reset: () => { finishDrag(true); restore(initial); }, setSavingEnabled: (enabled) => { savingEnabled = enabled; } };
 }

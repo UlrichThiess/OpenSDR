@@ -676,13 +676,15 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-filter-menu input[type=number], .audio-filter-menu input[type=text], .audio-filter-menu select { flex: 0 0 128px; width: 128px; min-width: 0; padding: 5px; background: #17283c; color: #c6d9e7; border: 1px solid #3b5062; border-radius: 4px; font-size: 13px; }
 .audio-filter-menu > hr { margin: 10px 0; border: 0; border-top: 1px solid #405b6e; }
 .audio-filter-selection-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; font-size: 13px; }
-.audio-filter-selection-controls { display: flex; flex: 0 0 128px; align-items: center; gap: 13px; }
+.audio-filter-selection-controls { display: flex; flex: 0 0 167px; align-items: center; gap: 13px; }
 .audio-filter-selection-controls select { flex: 1 1 0; width: 0; }
-#audio-filter-remove { flex: 0 0 26px; width: 26px; height: 27px; padding: 0; border: 1px solid #3b5062; border-radius: 4px; background: #17283c; color: #c6d9e7; font-size: 18px; line-height: 1; cursor: pointer; }
-#audio-filter-remove:hover:not(:disabled) { background: #284653; color: #fff; }
-#audio-filter-remove:disabled { opacity: .35; cursor: default; }
-#audio-filter-remove:focus-visible { outline: 2px solid #64ebd2; outline-offset: 2px; }
+#audio-filter-add, #audio-filter-remove { flex: 0 0 26px; width: 26px; height: 27px; padding: 0; border: 1px solid #3b5062; border-radius: 4px; background: #17283c; color: #c6d9e7; font-size: 18px; line-height: 1; cursor: pointer; }
+#audio-filter-add:hover:not(:disabled), #audio-filter-remove:hover:not(:disabled) { background: #284653; color: #fff; }
+#audio-filter-add:disabled, #audio-filter-remove:disabled { opacity: .35; cursor: default; }
+#audio-filter-add:focus-visible, #audio-filter-remove:focus-visible { outline: 2px solid #64ebd2; outline-offset: 2px; }
 .audio-filter-menu > [hidden] { display: none; }
+.audio-filter-favorites { flex: 0 0 auto; max-height: 180px; overflow: auto; padding-top: 7px; border-top: 1px solid #34495b; }
+.audio-filter-favorites[hidden] { display: none; }
 
 /* Drei direkte Griffbereiche auf beiden Spektrum-Pegelskalen. */
 .level-scale { position: relative; cursor: ns-resize; touch-action: none; user-select: none; }

@@ -13,7 +13,7 @@ export function initAudioFilterSplit(onChange) {
     const area = document.getElementById('audio-views'), splitter = document.getElementById('audio-filter-splitter');
     const input = document.getElementById('audio-filter-height');
     const panel = area.closest('.dock-panel');
-    let drag = null;
+    let drag = null, spectrum = null;
     const render = () => {
         const rows = audioFilterRows(area.clientHeight, Number(input.value));
         const adjustable = rows.max - rows.min > .5 && panel.getBoundingClientRect().height > panelMinHeight('audio') + .5;
@@ -25,21 +25,22 @@ export function initAudioFilterSplit(onChange) {
         splitter.setAttribute('aria-valuetext', tr`${Math.round(rows.filter)} Pixel Filterhöhe`);
         return { ...rows, adjustable, preferred: Number(input.value), height: area.clientHeight };
     };
-    const set = value => {
+    const set = (value, anchor = spectrum?.capture()) => {
         const rows = render();
         if (!rows.adjustable) return;
-        const next = Math.round(Math.max(rows.min, Math.min(rows.max, value)));
+        const maximum = anchor ? Math.min(rows.max, area.clientHeight - 9 - anchor.height - 34 - 94) : rows.max;
+        const next = Math.round(Math.max(rows.min, Math.min(maximum, value)));
         if (next === Number(input.value)) return;
-        input.value = String(next); render(); onChange();
+        input.value = String(next); render(); if (anchor) spectrum.apply(anchor.height); onChange();
     };
     const move = (event, current = drag) => {
         if (current?.id !== event.pointerId || !Number.isFinite(event.clientY) || (event.clientY === current.y && !current.moved)) return;
-        current.moved = true; set(current.filter - (event.clientY - current.y));
+        current.moved = true; set(current.filter - (event.clientY - current.y), current.spectrum);
     };
     const finish = (event, cancel = false) => {
         if (drag?.id !== event.pointerId) return;
         const current = drag; drag = null;
-        if (cancel) { if (current.moved) { input.value = current.original; render(); onChange(); } } else move(event, current);
+        if (cancel) { if (current.moved) { input.value = current.original; render(); if (current.spectrum) spectrum.restore(current.spectrum); onChange(); } } else move(event, current);
         splitter.classList.remove('adjusting');
         if (splitter.hasPointerCapture(current.id)) splitter.releasePointerCapture(current.id);
     };
@@ -48,11 +49,11 @@ export function initAudioFilterSplit(onChange) {
         const rows = render(); if (!rows.adjustable) return;
         event.preventDefault(); splitter.focus({ preventScroll: true });
         drag = { id: event.pointerId, pointerType: event.pointerType, y: event.clientY, height: area.clientHeight,
-            filter: rows.filter, original: input.value, moved: false };
+            filter: rows.filter, original: input.value, spectrum: spectrum?.capture(), moved: false };
         splitter.setPointerCapture(event.pointerId); splitter.classList.add('adjusting');
     });
     wirePointerDrag({ getDrag: () => drag, move, finish });
-    const reset = () => { if (render().adjustable && input.value !== '153') { input.value = '153'; render(); onChange(); } };
+    const reset = () => set(153);
     splitter.addEventListener('dblclick', reset);
     splitter.addEventListener('keydown', event => {
         if (event.key === 'Escape' && drag) { event.preventDefault(); finish({ pointerId: drag.id }, true); return; }
@@ -68,5 +69,5 @@ export function initAudioFilterSplit(onChange) {
     });
     observer.observe(area); observer.observe(panel);
     render();
-    return { measure: render, setHeight(value) { input.value = String(value); return render(); } };
+    return { measure: render, bindSpectrum(controller) { spectrum = controller; }, setHeight(value) { input.value = String(value); return render(); } };
 }

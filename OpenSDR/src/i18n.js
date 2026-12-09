@@ -11,6 +11,10 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Maximal 30 Filterfavoriten.": "Up to 30 filter favorites.",
+    "Ein Filterfavorit mit diesem Namen ist bereits vorhanden.": "A filter favorite with this name already exists.",
+    "Filterfavorit sichern": "Save filter favorite",
+    "Filterfavoriten": "Filter favorites",
     "Filtereinstellungen geladen.": "Filter settings loaded.",
     "Die Filtereinstellungen konnten nicht als Datei gesichert werden.": "The filter settings could not be saved to a file.",
     "Die Filtereinstellungen wurden zum Herunterladen bereitgestellt.": "The filter settings are ready to download.",

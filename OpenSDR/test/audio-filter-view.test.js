@@ -347,3 +347,18 @@ test('HP/TP gehen ueber 96 hinaus, stehen unten senkrecht und behalten dies beim
         ui.graph.fire('keydown', { target: ui.handle(key), key: 'Home' }); assert.equal(ui.view.snapshot()[key].slope, 0);
     }, initial);
 });
+
+test('Filter rastet leicht auf der sichtbaren Nulllinie ein; Alt und horizontale Bewegung bleiben exakt', () => fixture(ui => {
+    const node = ui.handle('1');
+    ui.graph.fire('contextmenu', { target: node }); ui.change('gain', 5);
+    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointermove', { clientY: 153 });
+    assert.equal(ui.view.snapshot().bands[0].gain, 0);
+    ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 153 }); assert.equal(ui.view.snapshot().bands[0].gain, 0);
+    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 153 }); assert.equal(ui.view.snapshot().bands[0].gain, -3.8);
+    ui.graph.fire('contextmenu', { target: node }); ui.change('gain', 5);
+    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 153, altKey: true }); assert.equal(ui.view.snapshot().bands[0].gain, 1.2);
+    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientX: 310 }); assert.equal(ui.view.snapshot().bands[0].gain, 1.2);
+    ui.graph.fire('contextmenu', { target: node }); ui.change('gain', 15); ui.change('output-gain', -18);
+    ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 148 }); assert.equal(ui.view.snapshot().bands[0].gain, 18);
+    ui.graph.fire('contextmenu', { target: node }); ui.change('gain', .2); assert.equal(ui.view.snapshot().bands[0].gain, .2);
+}, initial));
