@@ -2,6 +2,8 @@
 
 ## Noch nicht als Release veröffentlicht
 
+- **Filtermenü:** Das Frequenzfeld ist wieder sichtbar und zeigt den Wert des gewählten Filters. X-Achse und Frequenzeingabe verwenden getrennte Element-IDs, damit Skalierung, Darstellung und Eingabe unabhängig funktionieren.
+
 - **Audiofenster:** Beim vertikalen Vergroessern waechst der Filterbereich; Spektrum und Wasserfall behalten ihre Hoehe. Ihre Trenner tauschen jeweils nur mit dem Filter Platz, bis dessen Mindesthoehe erreicht ist. Der jeweils andere Anzeigebereich bleibt unveraendert.
 - **Filterskala und Grundpegel:** Skala und Grundpegel sind fest auf −96 bis +18 dB begrenzt; absolute Einzelpegel auf höchstens +18 dB. Die Grenzen gelten beim Ziehen, per Tastatur, bei der Eingabe und beim Laden von Favoriten/Sicherungen; absolute Filterpegel bleiben innerhalb der Grenzen erhalten. Dadurch werden die überhöhten RTTY-Anhebungen bei extrem niedrigem Grundpegel vermieden.
 

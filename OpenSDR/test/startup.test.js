@@ -6,6 +6,16 @@ import vm from 'node:vm';
 const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
 const script = html.match(/<script id="startup-script">([\s\S]*?)<\/script>/)[1];
 
+test('Alle Element-IDs sind eindeutig; Filterfrequenz ist ein eigenes Eingabefeld neben der X-Achse', () => {
+    const elements = [...html.matchAll(/<([a-z][\w-]*)\b[^>]*\bid="([^"]+)"[^>]*>/gi)];
+    const ids = elements.map(match => match[2]);
+    assert.deepEqual(ids.filter((id, index) => ids.indexOf(id) !== index), []);
+    const field = elements.find(match => match[2] === 'audio-filter-frequency');
+    const axis = elements.find(match => match[2] === 'audio-filter-frequency-axis');
+    assert.equal(field?.[1], 'input'); assert.match(field[0], /type="number"/);
+    assert.equal(axis?.[1], 'div'); assert.match(axis[0], /class="frequency-axis"/);
+});
+
 function startup(languages = ['de-DE']) {
     const root = { dataset: { startup: 'loading' } }, frames = [], listeners = new Map(), listenerOptions = new Map();
     const shell = { attributes: new Set(['inert', 'aria-busy']), removeAttribute(name) { this.attributes.delete(name); } };

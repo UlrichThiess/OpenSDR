@@ -45,9 +45,10 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
     const saved = { document: globalThis.document, window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
     const ids = ['audio-plots', 'audio-splitter', 'audio-split', 'audio-meter', 'audio-meter-canvas', 'audio-spectrum', 'audio-waterfall',
         'audio-waterfall-time', 'audio-signal-axis', 'audio-level-offset', 'audio-contrast', 'audio-waterfall-gradient', 'audio-contrast-output',
-        'audio-frequency-min', 'audio-frequency-max', 'audio-frequency', 'audio-filter-frequency', 'audio-peak-hold',
+        'audio-frequency-min', 'audio-frequency-max', 'audio-frequency', 'audio-filter-frequency-axis', 'audio-filter-frequency', 'audio-peak-hold',
         'audio-level-value', 'audio-meter-mode', 'audio-averaging', 'audio-waterfall-speed', 'audio-waterfall-palette'];
     const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
+    elements['audio-filter-frequency'].value = '2125.25';
     for (const [id, value] of Object.entries({ 'audio-split': 50, 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-frequency-min': 50,
         'audio-frequency-max': 20000, 'audio-peak-hold': 'off', 'audio-averaging': '0.3', 'audio-waterfall-speed': 'normal' })) elements[id].value = String(value);
     for (const id of ['audio-frequency']) elements[id].ticks = new Element();
@@ -107,8 +108,11 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         view.paint(11230); assert.equal(marker(), position(-60));
         elements['audio-waterfall-palette'].value = 'red';
         view.paint(11330); assert.equal(history.colors.at(-1), waterfallScheme('red').palette[128]);
-        elements['audio-filter-frequency'].fire('pointerdown', { clientX: 10 });
-        elements['audio-filter-frequency'].fire('mouseup', { clientX: 30 });
+        elements['audio-filter-frequency-axis'].fire('pointerdown', { clientX: 10 });
+        elements['audio-filter-frequency-axis'].fire('mouseup', { clientX: 30 });
+        assert.equal(elements['audio-filter-frequency'].value, '2125.25');
+        assert.deepEqual(elements['audio-filter-frequency'].children, []);
+        assert.deepEqual(elements['audio-filter-frequency'].listeners, {});
         assert.equal(elements['audio-frequency'].children[0].attributes['aria-valuenow'], String(view.spectrum.bounds().min));
         assert.deepEqual(view.spectrum.bounds(), view.waterfall.bounds());
         for (const width of [300, 300.375, 619.75]) for (const zoom of [1, 2, 4, 8]) {
