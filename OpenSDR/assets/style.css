@@ -126,7 +126,7 @@ main { padding: 12px 0 20px; }
 .favorite-dragging, .favorite-dragging * { cursor: grabbing !important; }
 .preset { border: 1px solid #34475b; background: #1e2d3e; color: #d2e3ed; border-radius: 6px; padding: 7px 10px; font: 500 11px system-ui, sans-serif; }
 .preset:hover { border-color: #4ed9c9; color: #50e0cb; }
-.preset.active { border-color: #54d9a1; background: #193e36; color: #79efb8; }
+.preset.active { background: #235a5c; border-color: #43d5c7; color: #eafffb; }
 .stations-card { margin-top: 12px; padding: 16px; }
 .stations-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 .stations-head h2 { margin-top: 5px; }
