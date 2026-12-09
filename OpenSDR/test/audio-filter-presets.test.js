@@ -111,6 +111,37 @@ test('RTTY-Twin-Peaks wirken im Audioprozessor auf beide Kanaele wie in der Filt
     }
 });
 
+test('RTTY-Grundpegel bleibt auch beim schnellen Ziehen ueber den ganzen Bereich ohne Pegelspitzen', () => {
+    const rate = 48000;
+    for (const { name, filter } of fixedAudioFilterFavorites().slice(3)) for (const [step, size] of [[1, 960], [6, 960], [30, 960], [30, 128]]) {
+        const processor = new AudioFilterProcessor(rate, filter); let sample = 0;
+        const input = length => Float32Array.from({ length }, (_, i) => .05 * (
+            Math.sin(2 * Math.PI * 2125 * (sample + i) / rate) + Math.sin(2 * Math.PI * 2295 * (sample + i) / rate)));
+        const prime = input(rate); processor.process(prime, new Float32Array(rate)); sample += rate;
+        const targets = [];
+        for (let cycle = 0; cycle < 2; cycle++) {
+            for (let gain = -18; gain >= -96; gain -= step) targets.push(gain);
+            targets.push(-96);
+            for (let gain = -96; gain <= 18; gain += step) targets.push(gain);
+            targets.push(18);
+        }
+        targets.push(-18);
+        for (const gain of targets) {
+            processor.set({ ...filter, gain, bands: filter.bands.map(band => ({ ...band, gain: -gain })) });
+            const [left, right] = processor.process(input(size), new Float32Array(size)); sample += size;
+            assert.ok(left.every(value => Number.isFinite(value) && Math.abs(value) < .15), `${name}, ${gain} dB, ${step}-dB-Schritte, ${size} Samples`);
+            assert.ok(right.every(value => value === 0));
+        }
+        // Auch die letzte Einstellung einer Folge kuerzer als die Ueberblendung muss ankommen.
+        processor.process(input(4096)); sample += 4096;
+        const signal = input(rate), actual = processor.process(signal)[0];
+        const expected = new AudioFilterProcessor(rate, filter).process(signal)[0];
+        for (let i = rate / 2; i < rate; i++) assert.ok(Math.abs(actual[i] - expected[i]) < 1e-5);
+        const [tail] = processor.process(new Float32Array(rate * 2));
+        assert.ok(tail.slice(rate).every(value => Number.isFinite(value) && Math.abs(value) < 1e-6));
+    }
+});
+
 test('Filterfavoriten-Sortierung bleibt in Gesamtsicherungen und Teilimporten erhalten', () => {
     for (const sort of ['name', 'manual']) {
         const backup = createBackup({ preferences: { audioFilterFavoriteSort: sort, audioFilterFavorites: [{ name: 'Test', filter }] } });

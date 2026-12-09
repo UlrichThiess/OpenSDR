@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initAudioFilterView } from '../src/audio-filter-view.js';
-import { filterBandEdges, audioFilterSections, filterResponseDb } from '../src/audio-filter.js';
+import { filterBandEdges, audioFilterSections, filterResponseDb, AudioFilterProcessor } from '../src/audio-filter.js';
 import { fixedAudioFilterFavorites } from '../src/audio-filter-presets.js';
 import { audioFrequencyTicks } from '../src/audio-frequency.js';
 import { normalizePreferences, preferencesKey } from '../src/preferences.js';
@@ -679,6 +679,30 @@ test('Unterer Filterrand bleibt bei -96 dB, auch bei Grundpegel, tiefen Filtern,
         }
     }
 }, initial));
+
+test('RTTY-Favorit und Ziehen an der Y-Achse erhalten die Nutztoene auch waehrend der Bewegung', () => {
+    const { filter } = fixedAudioFilterFavorites().at(-1), processor = new AudioFilterProcessor(48000);
+    let sample = 0;
+    const play = length => {
+        const signal = Float32Array.from({ length }, (_, i) => .05 * (Math.sin(2 * Math.PI * 2125 * (sample + i) / 48000)
+            + Math.sin(2 * Math.PI * 2295 * (sample + i) / 48000)));
+        sample += length;
+        return processor.process(signal, new Float32Array(length));
+    };
+    fixture(ui => {
+        ui.view.restore(filter); play(48000);
+        ui.output.fire('pointerdown', { clientY: 150 });
+        for (const gain of [-19, -24, -48, -96, -66, -30, 18, -96, 0, -18]) {
+            ui.win.fire('pointermove', { clientY: 150 + (-18 - gain) * 100 / 114 });
+            const [left, right] = play(960);
+            assert.equal(ui.view.snapshot().gain, gain);
+            assert.deepEqual(ui.view.snapshot().bands.map(band => band.gain + gain), [0, 0]);
+            assert.ok(left.every(value => Number.isFinite(value) && Math.abs(value) < .15));
+            assert.ok(right.every(value => value === 0));
+        }
+        ui.win.fire('mouseup', { clientY: 150 });
+    }, undefined, value => processor.set(value));
+});
 
 test('RTTY-Grundpegel stoppt bei -96 und +18 dB mit Maus, Tastatur, Eingabe und Laden', () => {
     for (const { filter } of fixedAudioFilterFavorites().filter(row => row.name.startsWith('RTTY'))) fixture(ui => {

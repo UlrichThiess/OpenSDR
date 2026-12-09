@@ -188,9 +188,14 @@ export function filterResponseDb(sections, frequency, rate = 48000) {
     return db;
 }
 
+const sameStage = (stage, other) => stage.key === other?.key && stage.coefficients.every((value, i) => value === other.coefficients[i]);
 function chainFrom(sections, previous = []) {
-    const states = new Map(previous.map(stage => [stage.key, stage.state]));
-    return sections.map(stage => ({ ...stage, state: states.get(stage.key)?.slice() ?? new Float64Array(4) }));
+    let unchanged = true;
+    return sections.map((stage, index) => {
+        // Nach einer Aenderung stimmen auch die Eingangssignale nachfolgender Stufen nicht mehr.
+        unchanged &&= sameStage(stage, previous[index]);
+        return { ...stage, state: unchanged ? previous[index].state.slice() : new Float64Array(4) };
+    });
 }
 function processChain(chain, left, right, length) {
     const l = new Float64Array(length), r = new Float64Array(length);
@@ -215,20 +220,57 @@ function processChain(chain, left, right, length) {
 export class AudioFilterProcessor {
     constructor(rate = 48000, config) {
         this.rate = rate; this.config = normalizeAudioFilter(config); this.signature = JSON.stringify(this.config);
+        this.historyLeft = new Float32Array(Math.max(1, Math.round(rate * .25)));
+        this.historyRight = new Float32Array(this.historyLeft.length);
         this.fadeSamples = Math.round(rate * .015); this.reset();
     }
     set(value) {
         const config = normalizeAudioFilter(value), signature = JSON.stringify(config);
         if (signature === this.signature) return;
         this.config = config; this.signature = signature;
+        // Mausbewegungen zusammenfassen und eine laufende Ueberblendung erst beenden.
+        this.pending = true;
+    }
+    applyPending() {
+        this.pending = false;
+        const sections = audioFilterSections(this.config, this.rate);
+        const changed = sections.findIndex((stage, index) => !sameStage(stage, this.chain[index]));
+        if (changed < 0 && sections.length === this.chain.length) return;
         this.previous = this.chain;
-        this.chain = chainFrom(audioFilterSections(config, this.rate), this.chain);
+        const warm = changed >= 0 && sections.slice(changed).some(stage => stage.coefficients.slice(1).some(value => value !== 0));
+        this.chain = chainFrom(sections, warm ? [] : this.chain);
+        if (warm && this.historyCount) {
+            // Neue Koeffizienten mit den letzten Eingangssamples einschwingen lassen.
+            // Alte DF2-Zustaende gehoeren zu den alten Koeffizienten und koennen stark aufschwingen.
+            const start = (this.historyWrite - this.historyCount + this.historyLeft.length) % this.historyLeft.length;
+            const first = Math.min(this.historyCount, this.historyLeft.length - start);
+            processChain(this.chain, this.historyLeft.subarray(start, start + first), this.historyRight.subarray(start, start + first), first);
+            const rest = this.historyCount - first;
+            if (rest) processChain(this.chain, this.historyLeft, this.historyRight, rest);
+        }
         this.fade = this.fadeSamples;
     }
-    reset() { this.chain = chainFrom(audioFilterSections(this.config, this.rate)); this.previous = null; this.fade = 0; }
+    reset() {
+        this.chain = chainFrom(audioFilterSections(this.config, this.rate)); this.previous = null; this.fade = 0; this.pending = false;
+        this.historyWrite = 0; this.historyCount = 0;
+    }
+    remember(left, right, length) {
+        const size = this.historyLeft.length;
+        // Bei grossen Bloecken werden nur die letzten 250 ms benoetigt.
+        for (let i = Math.max(0, length - size); i < length; i++) {
+            this.historyLeft[this.historyWrite] = Number.isFinite(left[i]) ? left[i] : 0;
+            this.historyRight[this.historyWrite] = Number.isFinite(right[i]) ? right[i] : 0;
+            this.historyWrite = (this.historyWrite + 1) % size;
+        }
+        this.historyCount = Math.min(size, this.historyCount + length);
+    }
     process(left, right = left) {
+        const length = Math.min(left.length, right.length);
+        if (!length) return [left, right];
+        if (this.pending && !this.fade) this.applyPending();
+        this.remember(left, right, length);
         if (!this.chain.length && !this.fade) return [left, right];
-        const length = Math.min(left.length, right.length), l = new Float32Array(length), r = new Float32Array(length);
+        const l = new Float32Array(length), r = new Float32Array(length);
         const [wetL, wetR] = processChain(this.chain, left, right, length);
         const previous = this.fade ? processChain(this.previous, left, right, Math.min(length, this.fade)) : null;
         for (let i = 0; i < length; i++) {
