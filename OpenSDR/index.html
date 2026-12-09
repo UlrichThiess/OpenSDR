@@ -294,12 +294,14 @@
 
   <div id="audio-filter-menu" class="plot-menu audio-filter-menu" role="dialog" aria-labelledby="audio-filter-title" hidden>
     <div class="plot-menu-heading"><strong id="audio-filter-title">Filter</strong><button id="audio-filter-close" class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
-    <div class="audio-filter-selection-row"><label for="audio-filter-selection">Filter</label><div class="audio-filter-selection-controls"><button id="audio-filter-add" type="button" aria-label="Filter hinzufügen" title="Filter hinzufügen">+</button><select id="audio-filter-selection"></select><button id="audio-filter-remove" type="button" aria-label="Filter entfernen" title="Filter entfernen" disabled>−</button></div></div>
+    <div class="audio-filter-selection-row">
+      <label class="switch" title="Filter aktiv"><input id="audio-filter-enabled" type="checkbox" role="switch" aria-label="Filter aktiv" /><span class="switch-track" aria-hidden="true"></span></label>
+      <div class="audio-filter-selection-controls"><button id="audio-filter-add" type="button" aria-label="Filter hinzufügen" title="Filter hinzufügen">+</button><select id="audio-filter-selection" aria-label="Filter"></select><button id="audio-filter-remove" type="button" aria-label="Filter entfernen" title="Filter entfernen" disabled>−</button></div>
+    </div>
     <label>Frequenz (Hz) <input id="audio-filter-frequency" type="number" min="20" max="20000" step="1" /></label>
     <label>Bandbreite (Hz) <input id="audio-filter-bandwidth" type="number" min="1" max="10000" step="1" /></label>
     <label>Pegel (dB) <input id="audio-filter-gain" type="number" max="18" step="1" title="Absoluter Filterpegel" /></label>
     <label>Flanke (dB/Okt.) <input id="audio-filter-slope" type="text" inputmode="numeric" min="0" max="96" step="1" /></label>
-    <label>Filter aktiv <input id="audio-filter-enabled" type="checkbox" /></label>
     <hr />
     <label>Grundpegel (dB) <input id="audio-filter-output-gain" type="number" min="-96" max="18" step="1" /></label>
     <hr />

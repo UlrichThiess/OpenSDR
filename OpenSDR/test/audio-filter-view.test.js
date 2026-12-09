@@ -57,6 +57,44 @@ function fixture(run, initial) {
 }
 const initial = { bypass: true, bands: [{ id: 1, type: 'filter', frequency: 1000, bandwidth: 100, gain: -12 }, { id: 2, type: 'filter', frequency: 3000, bandwidth: 500, gain: 6 }] };
 
+test('T erreicht den linken und H den rechten Frequenzrand unabhaengig vom Griffpunkt im Button', () => {
+    for (const key of ['highpass', 'lowpass']) for (const width of [160, 400]) for (const offset of [1, 12, 24]) fixture(ui => {
+        ui.graph.rect = { left: 100, top: 100, width, height: 120 };
+        for (const bounds of [{ min: 50, max: 20000 }, { min: 250, max: 3500 }, { min: 20, max: 20000 }]) {
+            ui.zoom(bounds); ui.graph.fire('contextmenu', { target: ui.handle(key) });
+            ui.change('frequency', 1000); ui.change('gain', -12);
+            const node = ui.handle(key), before = ui.view.snapshot()[key];
+            assert.match(node.className, /edge-handle/);
+            const grip = key === 'highpass' ? offset : -offset;
+            const start = 100 + parseFloat(node.style.left) + grip;
+            const edge = key === 'highpass' ? 0 : width, end = 100 + edge + grip;
+            ui.graph.fire('pointerdown', { target: node, clientX: start }); ui.win.fire('pointerup', { clientX: end });
+            assert.equal(ui.view.snapshot()[key].frequency, key === 'highpass' ? bounds.min : bounds.max);
+            assert.equal(parseFloat(node.style.left), edge);
+            assert.equal(ui.view.snapshot()[key].attenuation, before.attenuation); assert.equal(ui.view.snapshot()[key].slope, before.slope);
+            ui.graph.fire('contextmenu', { target: node }); assert.equal(Number(ui.frequency.value), key === 'highpass' ? bounds.min : bounds.max);
+            const frequency = key === 'highpass' ? bounds.min + 1 : bounds.max - 1;
+            ui.graph.fire('keydown', { target: node, key: key === 'highpass' ? 'ArrowRight' : 'ArrowLeft' });
+            assert.equal(ui.view.snapshot()[key].frequency, frequency);
+        }
+    }, initial);
+});
+
+test('Senkrecht liegt an der Unterkante des Flankengriffs, ohne den Mauszeiger in die X-Achse zu ziehen', () => {
+    for (const key of ['highpass', 'lowpass']) for (const height of [80, 120, 400]) for (const grip of [-20, -10, -1]) fixture(ui => {
+        ui.graph.rect = { left: 100, top: 100, width: 400, height }; ui.view.paint();
+        ui.graph.fire('contextmenu', { target: ui.handle(key) }); ui.change('slope', 24); ui.change('gain', -12);
+        const node = ui.handle(key, 'slope'), before = ui.view.snapshot()[key];
+        const start = 100 + parseFloat(node.style.top) + grip, axisTop = 100 + height - 20;
+        ui.graph.fire('pointerdown', { target: node, clientY: start }); ui.win.fire('pointerup', { clientY: axisTop + grip });
+        assert.equal(ui.view.snapshot()[key].slope, 'vertical'); assert.equal(parseFloat(node.style.top), height - 20);
+        assert.equal(ui.view.snapshot()[key].frequency, before.frequency); assert.equal(ui.view.snapshot()[key].attenuation, before.attenuation);
+        assert.ok(parseFloat(node.style.top) - 21 >= 0);
+        ui.graph.fire('contextmenu', { target: node }); ui.change('slope', 0);
+        assert.ok(parseFloat(node.style.top) >= 21); assert.ok(parseFloat(node.style.top) <= height - 20);
+    }, initial);
+});
+
 test('Auswahl von T/H zeigt genau einen seitlichen Flankengriff; F-Filter behalten zwei Breitengriffe', () => fixture(ui => {
     assert.ok(ui.handle('highpass', 'slope')); assert.equal(ui.handle('lowpass', 'slope'), undefined);
     for (const key of ['lowpass', '1', 'highpass', '2']) {
@@ -80,10 +118,10 @@ test('T/H-Flankenzuege aendern nur die Steilheit in Ganzzahlen, auch bei Mouseup
         const y = 100 + parseFloat(node.style.top);
         ui.graph.fire('pointerdown', { target: node, clientY: y });
         ui.win.fire('pointermove', { clientX: 350, clientY: y + 10 });
-        assert.equal(ui.view.snapshot()[key].slope, 35);
+        assert.equal(ui.view.snapshot()[key].slope, 36);
         ui.graph.fire('lostpointercapture'); ui.win.fire(release, { clientX: 450, clientY: y + 20 });
-        const after = ui.view.snapshot(); assert.equal(after[key].slope, 47);
-        assert.deepEqual(after, { ...before, [key]: { ...before[key], slope: 47 } });
+        const after = ui.view.snapshot(); assert.equal(after[key].slope, 48);
+        assert.deepEqual(after, { ...before, [key]: { ...before[key], slope: 48 } });
         assert.deepEqual([center.style.left, center.style.top], centerPosition);
         ui.win.fire('pointercancel'); ui.win.fire('pointermove', { clientY: 500 }); assert.deepEqual(ui.view.snapshot(), after);
         ui.graph.fire('pointerdown', { target: node }); ui.win.fire(release, { clientY: 140 });
@@ -126,7 +164,7 @@ test('Abbruch und Zurueckziehen der T/H-Flanke erhalten Pegel, Aktivierung und a
         ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointermove', { clientY: 0 });
         assert.equal(ui.view.snapshot()[key].slope, 0);
         ui.win.fire('pointerup', { clientY: 160 });
-        assert.equal(ui.view.snapshot()[key].slope, 35); assert.equal(ui.view.snapshot()[key].attenuation, -12);
+        assert.equal(ui.view.snapshot()[key].slope, 36); assert.equal(ui.view.snapshot()[key].attenuation, -12);
         const moved = ui.view.snapshot();
         ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointerup', { clientX: 500 });
         assert.deepEqual(ui.view.snapshot(), moved);
@@ -139,7 +177,7 @@ test('T/H-Flankengriffe bleiben bei Zoom und kleinen Breiten seitlich erreichbar
         const frequency = ui.view.snapshot()[key].frequency;
         for (const width of [80, 160, 400]) for (const bounds of [{ min: 20, max: 500 }, { min: 5000, max: 10000 }, { min: 500, max: 5000 }]) {
             ui.graph.rect = { left: 100, top: 100, width, height: 120 }; ui.zoom(bounds);
-            const node = ui.handle(key, 'slope'), x = parseFloat(node.style.left), center = parseFloat(ui.handle(key).style.left);
+            const node = ui.handle(key, 'slope'), x = parseFloat(node.style.left), center = parseFloat(ui.handle(key).style.left) + (key === 'highpass' ? 12.5 : -12.5);
             assert.ok(x >= 7 && x <= width - 7); assert.ok(Math.abs(center - x) >= 24);
             ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointerup', { clientX: 20, clientY: 160 });
             assert.equal(ui.view.snapshot()[key].frequency, frequency);

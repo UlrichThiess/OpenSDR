@@ -52,7 +52,12 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     };
     // Uebliche Flanken fein bedienen; die letzten 24 Skalen-dB reichen bis senkrecht.
     const slopeDepth = slope => slope === verticalSlope ? 96 : slope <= 72 ? slope : 72 + 24 * (slope - 72) / (maxEdgeSlope - 72);
-    const slopeAtDepth = depth => depth >= 96 ? verticalSlope : Math.round(depth <= 72 ? Math.max(0, depth) : 72 + (maxEdgeSlope - 72) * (depth - 72) / 24);
+    const slopeAtDepth = depth => depth >= 96 - 1e-9 ? verticalSlope : Math.round(depth <= 72 ? Math.max(0, depth) : 72 + (maxEdgeSlope - 72) * (depth - 72) / 24);
+    const edgeHandleWidth = 25, slopeHandleHeight = 21;
+    const edgeX = (key, x, width) => key === 'highpass' ? clamp(x, 0, Math.max(0, width - edgeHandleWidth))
+        : clamp(x, Math.min(edgeHandleWidth, width), width);
+    // Der Flankengriff liegt mit seiner Unterkante auf der Position; oben bleibt er voll sichtbar.
+    const slopeTravel = height => Math.max(1, height - Math.max(slopeHandleHeight, height * maxAudioFilterGain / (maxAudioFilterGain - minAudioFilterGain)));
     const slopeLabel = value => value === verticalSlope ? t('Senkrecht') : `${format.format(value)} dB/${t('Oktave')}`;
     const hzAt = (x, rect, bounds = getBounds()) => clamp(bounds.min * (bounds.max / bounds.min) ** clamp((x - rect.left) / Math.max(1, rect.width), 0, 1), 20, 20000);
     const visibleFrequency = node => {
@@ -171,18 +176,20 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             const id = `${row.key}:${part}`; wanted.add(id);
             let node = nodes.get(id);
             if (!node) { node = document.createElement('button'); node.type = 'button'; node.dataset.filterKey = row.key; node.dataset.filterPart = part; nodes.set(id, node); handles.append(node); }
-            node.className = `audio-filter-handle ${row.type}${level(row.value) < config.gain ? ' cut' : ''}${part === 'center' ? '' : part === 'slope' ? ' slope-handle' : ' width-handle'}${config.bypass || !row.value.enabled || !row.value.slope || (row.value.type ? !row.value.gain : !row.value.attenuation) ? ' inactive' : ''}${selected === row.key ? ' selected' : ''}`;
+            node.className = `audio-filter-handle ${row.type}${level(row.value) < config.gain ? ' cut' : ''}${part === 'center' ? row.value.type ? '' : ' edge-handle' : part === 'slope' ? ' slope-handle' : ' width-handle'}${config.bypass || !row.value.enabled || !row.value.slope || (row.value.type ? !row.value.gain : !row.value.attenuation) ? ' inactive' : ''}${selected === row.key ? ' selected' : ''}`;
             node.textContent = part === 'center' ? row.label : part === 'slope' ? '↕' : part === 'lower' ? '‹' : '›';
             const halfWidth = part === 'center' ? 13 : 7;
             let x = xAt(frequency);
             if (part === 'slope') {
-                const center = clamp(x, 13, Math.max(13, width - 13)), offset = row.key === 'highpass' ? 28 : -28;
+                const direction = row.key === 'highpass' ? 1 : -1;
+                const center = edgeX(row.key, x, width) + direction * edgeHandleWidth / 2, offset = direction * 28;
                 // Am sichtbaren Griff ausrichten und am Rand zur freien Seite wechseln.
                 x = center + offset;
                 if (x < halfWidth || x > width - halfWidth) x = center - offset;
             }
-            node.style.left = `${clamp(x, halfWidth, Math.max(halfWidth, width - halfWidth))}px`;
-            node.style.top = `${part === 'center' ? clamp(yAt(db), 11, plotHeight - 10) : yAt(-(part === 'slope' ? slopeDepth(row.value.slope) : row.value.slope))}px`;
+            node.style.left = `${part === 'center' && !row.value.type ? edgeX(row.key, x, width) : clamp(x, halfWidth, Math.max(halfWidth, width - halfWidth))}px`;
+            node.style.top = `${part === 'center' ? clamp(yAt(db), 11, plotHeight - 10) : part === 'slope'
+                ? plotHeight - (96 - slopeDepth(row.value.slope)) / 96 * slopeTravel(plotHeight) : yAt(-row.value.slope)}px`;
             const gain = level(row.value);
             const details = `${row.value.type ? ` · ${t('Bandbreite')}: ${format.format(row.value.bandwidth)} Hz` : ''} · ${gain > 0 ? '+' : ''}${format.format(gain)} dB · ${slopeLabel(row.value.slope)}`;
             node.title = `${row.name}: ${format.format(row.value.frequency)} Hz${details}${part === 'slope' ? ` · ${t('Ziehen: Flanke · unten: steiler · oben: flacher · ganz unten: senkrecht')}` : part !== 'center' ? ` · ${t('Ziehen: Bandbreite · hoch/runter: Flanke')}` : ''}`;
@@ -228,7 +235,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         if (current.part === 'slope') {
             // Immer vom Beginn ausgehen, auch beim Zurueckziehen ueber die Nullstellung.
             value.slope = current.slope; value.attenuation = current.attenuation;
-            const depth = slopeDepth(current.slope) + dy * current.dbRange / Math.max(1, current.plotHeight);
+            const depth = slopeDepth(current.slope) + dy * 96 / slopeTravel(current.plotHeight);
             setSlope(value, dy ? slopeAtDepth(depth) : current.slope);
         } else if (current.part !== 'center') {
             if (dx) {
@@ -241,7 +248,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             else {
                 // T/H koennen nach einem Zoom am Rand festgehalten werden.
                 // Horizontal vom sichtbaren Griff ausgehen.
-                const x = clamp(current.handleX + dx, 13, Math.max(13, current.rect.width - 13));
+                const x = edgeX(current.key, current.handleX + dx, current.rect.width);
                 setFrequency(current.key, dx ? hzAt(current.rect.left + x, current.rect, current.bounds) : current.frequency);
             }
             if (dy || value.type) {
