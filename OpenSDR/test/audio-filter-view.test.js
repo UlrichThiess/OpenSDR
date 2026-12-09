@@ -681,7 +681,7 @@ test('Unterer Filterrand bleibt bei -96 dB, auch bei Grundpegel, tiefen Filtern,
 }, initial));
 
 test('RTTY-Favorit und Ziehen an der Y-Achse erhalten die Nutztoene auch waehrend der Bewegung', () => {
-    const { filter } = fixedAudioFilterFavorites().at(-1), processor = new AudioFilterProcessor(48000);
+    const { filter } = fixedAudioFilterFavorites().filter(row => row.name.startsWith('RTTY')).at(-1), processor = new AudioFilterProcessor(48000);
     let sample = 0;
     const play = length => {
         const signal = Float32Array.from({ length }, (_, i) => .05 * (Math.sin(2 * Math.PI * 2125 * (sample + i) / 48000)

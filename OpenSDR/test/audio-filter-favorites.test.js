@@ -4,6 +4,8 @@ import { initAudioFilterFavorites } from '../src/audio-filter-favorites.js';
 import { normalizeAudioFilter } from '../src/audio-filter.js';
 import { fixedAudioFilterFavorites } from '../src/audio-filter-presets.js';
 
+const fixedCount = fixedAudioFilterFavorites().length;
+const initialExtra = 15 + Math.ceil(fixedCount / 2) * 32;
 const filter = normalizeAudioFilter({ bypass: false, gain: -18, highpass: { frequency: 300, slope: 'vertical' },
     bands: [{ id: 1, type: 'filter', frequency: 1000, gain: 18, bandwidth: 40 }] });
 async function fixture(run, initial = [], initialHeight = 547, initialSort = 'manual') {
@@ -55,18 +57,18 @@ async function fixture(run, initial = [], initialHeight = 547, initialSort = 'ma
             onMinimum: value => { minimum = value; }, close() {}, onChange: () => writes++, onGrow: extra => { grows.push(extra); panelHeight += extra; }, report: (text, error) => reports.push({ text, error }) });
         const save = async name => { await elements.save.click(); elements['favorite-name'].value = name; await fire(elements['favorite-form'], 'submit', { submitter: { value: 'save' } }); };
         await run({ ...elements, panel, view, grows, reports, fire, save, minimum: () => minimum, columns: value => { columns = value; callbacks.forEach(fn => fn()); }, sortMenu, sortName, sortClose, notify: () => callbacks.forEach(fn => fn()), writes: () => writes,
-            current: () => current, change: value => { current = normalizeAudioFilter(value); view.refreshActive(); }, button: index => list.children[index + 6]?.querySelector('.preset'), fixed: index => list.children[index]?.querySelector('.preset'), names: () => list.children.map(row => row.querySelector('.preset').textContent), height: () => panelHeight });
+            current: () => current, change: value => { current = normalizeAudioFilter(value); view.refreshActive(); }, button: index => list.children[index + fixedCount]?.querySelector('.preset'), fixed: index => list.children[index]?.querySelector('.preset'), names: () => list.children.map(row => row.querySelector('.preset').textContent), height: () => panelHeight });
     } finally { Object.assign(globalThis, before); }
 }
 
 test('Sichern legt anklickbare Filterfavoriten an, markiert passende gruen und vergroessert nur neue Zeilen', async () => fixture(async ui => {
     assert.equal(ui.favorites.hidden, false);
     await ui.save('RTTY'); assert.equal(ui.view.snapshot()[0].name, 'RTTY'); assert.deepEqual(ui.view.snapshot()[0].filter, filter);
-    assert.equal(ui.favorites.hidden, false); assert.deepEqual(ui.grows, [111, 32]); assert.equal(ui.height(), 690);
+    assert.equal(ui.favorites.hidden, false); assert.deepEqual(ui.grows, [initialExtra, 32]); assert.equal(ui.height(), 547 + initialExtra + 32);
     assert.equal(ui.button(0).classList.contains('active'), true);
     ui.change({ ...filter, gain: -30 }); assert.equal(ui.button(0).classList.contains('active'), false);
-    await ui.save('Sprache'); assert.deepEqual(ui.grows, [111, 32]);
-    await ui.save('Daten'); assert.deepEqual(ui.grows, [111, 32, 32]); ui.notify(); assert.deepEqual(ui.grows, [111, 32, 32]);
+    await ui.save('Sprache'); assert.deepEqual(ui.grows, [initialExtra, 32]);
+    await ui.save('Daten'); assert.deepEqual(ui.grows, [initialExtra, 32, 32]); ui.notify(); assert.deepEqual(ui.grows, [initialExtra, 32, 32]);
     await ui.fire(ui.button(0), 'click'); assert.deepEqual(ui.current(), filter); assert.equal(ui.button(0).classList.contains('active'), true);
     assert.equal(ui.writes(), 3); assert.equal(ui['favorite-dialog'].open, false);
     assert.equal(document.activeElement, ui.graph);
@@ -74,8 +76,9 @@ test('Sichern legt anklickbare Filterfavoriten an, markiert passende gruen und v
 
 test('Wiederhergestellte Favoriten vergroessern ein bereits gespeichertes Audiofenster nicht erneut', async () => {
     const initial = [{ name: 'RTTY', filter }, { name: 'Sprache', filter }, { name: 'Daten', filter }];
-    await fixture(async ui => { ui.notify(); assert.deepEqual(ui.grows, []); assert.equal(ui.height(), 755); assert.deepEqual(ui.view.snapshot(), initial); }, initial, 755);
-    await fixture(async ui => { assert.deepEqual(ui.grows, [175]); ui.notify(); assert.equal(ui.height(), 722); }, initial);
+    const extra = 15 + Math.ceil((fixedCount + initial.length) / 2) * 32, height = 547 + extra;
+    await fixture(async ui => { ui.notify(); assert.deepEqual(ui.grows, []); assert.equal(ui.height(), height); assert.deepEqual(ui.view.snapshot(), initial); }, initial, height);
+    await fixture(async ui => { assert.deepEqual(ui.grows, [extra]); ui.notify(); assert.equal(ui.height(), height); }, initial);
 });
 
 test('Filterfavoriten lassen sich umbenennen, aktualisieren, per Tastatur sortieren und entfernen', async () => fixture(async ui => {
@@ -85,7 +88,7 @@ test('Filterfavoriten lassen sich umbenennen, aktualisieren, per Tastatur sortie
     await ui.fire(ui['favorite-form'], 'submit', { submitter: { value: 'save' } }); assert.equal(ui.view.snapshot()[0].name, 'Daten'); assert.equal(ui.view.snapshot()[0].filter.gain, -24);
     await ui.fire(ui.button(0), 'keydown', { key: 'ArrowRight', altKey: true }); assert.deepEqual(ui.view.snapshot().map(row => row.name), ['Sprache', 'Daten']);
     await ui.fire(ui.button(0), 'keydown', { key: 'Delete' }); await ui.fire(ui.button(0), 'keydown', { key: 'Delete' });
-    assert.equal(ui.favorites.hidden, false); assert.deepEqual(ui.view.snapshot(), []); assert.equal(document.activeElement, ui.fixed(5));
+    assert.equal(ui.favorites.hidden, false); assert.deepEqual(ui.view.snapshot(), []); assert.equal(document.activeElement, ui.fixed(fixedCount - 1));
 }));
 
 test('Dialogabbruch und leere Namen veraendern keine Filterfavoriten', async () => fixture(async ui => {
@@ -105,7 +108,7 @@ test('Feste Favoriten bleiben erhalten und ihre geladenen Kurven lassen sich als
         assert.equal(ui['favorite-dialog'].open, undefined); assert.deepEqual(ui.view.snapshot(), []);
     }
     await ui.save(fixed[0].name); assert.match(ui['favorite-name'].validity, /bereits/); assert.equal(ui.view.snapshot().length, 0);
-    await ui.save('RTTY angepasst'); assert.deepEqual(ui.view.snapshot()[0].filter, fixed.at(-1).filter);
+    await ui.save('SSB angepasst'); assert.deepEqual(ui.view.snapshot()[0].filter, fixed.at(-1).filter);
     assert.deepEqual(fixedAudioFilterFavorites(), fixed);
 }));
 
@@ -119,7 +122,7 @@ test('Rechtsklick auf Filterfavoriten und Freiflaeche bietet Namenssortierung; F
     assert.equal(ui.names()[0], 'Beta'); assert.deepEqual(ui.view.snapshot().map(row => row.name), ['Zeta', 'Beta']);
     await ui.fire(ui.favorites, 'contextmenu'); assert.equal(ui.sortMenu.hidden, false);
     await ui.fire(ui.sortMenu, 'keydown', { key: 'Escape' }); assert.equal(ui.sortMenu.hidden, true);
-    await ui.fire(ui.fixed(0), 'keydown', { key: 'Delete' }); assert.equal(ui.view.snapshot().length, 1); assert.equal(ui.names().length, 7);
+    await ui.fire(ui.fixed(0), 'keydown', { key: 'Delete' }); assert.equal(ui.view.snapshot().length, 1); assert.equal(ui.names().length, fixedCount + 1);
     await ui.fire(ui.presets, 'keydown', { key: 'F10', shiftKey: true }); assert.equal(ui.sortMenu.hidden, false);
 }));
 
@@ -130,8 +133,9 @@ test('Namenssortierung gilt auch nach Neustart und fuer neu gespeicherte Favorit
 
 
 test('Auch viele oder umgebrochene Favoriten bestimmen die Mindesthoehe ohne Scrollkappung', async () => fixture(async ui => {
-    assert.equal(ui.names().length, 36); assert.equal(ui.minimum(), 547 + 15 + 18 * 32);
-    ui.columns(1); assert.equal(ui.minimum(), 547 + 15 + 36 * 32); assert.ok(ui.height() >= ui.minimum());
-    ui.columns(3); assert.equal(ui.minimum(), 547 + 15 + 12 * 32);
+    const count = fixedCount + 30;
+    assert.equal(ui.names().length, count); assert.equal(ui.minimum(), 547 + 15 + Math.ceil(count / 2) * 32);
+    ui.columns(1); assert.equal(ui.minimum(), 547 + 15 + count * 32); assert.ok(ui.height() >= ui.minimum());
+    ui.columns(3); assert.equal(ui.minimum(), 547 + 15 + Math.ceil(count / 3) * 32);
     assert.match(ui.button(0).title, /Grundpegel: -18 dB/); assert.match(ui.button(0).title, /Filter 1 \(F1\):/);
 }, Array.from({ length: 30 }, (_, i) => ({ name: `Favorit ${i}`, filter }))));

@@ -61,7 +61,7 @@ test('Benannte Filterfavoriten lassen sich aktualisieren und umbenennen; Begrenz
 });
 
 test('Feste CW-Favoriten behalten ihre Durchlassbreiten und unabhaengige Kopien', () => {
-    const presets = fixedAudioFilterFavorites(); assert.equal(presets.length, 6);
+    const presets = fixedAudioFilterFavorites(); assert.equal(presets.length, 14);
     const widths = [100, 250, 500];
     presets.slice(0, 3).forEach(({ filter }, index) => {
         const hp = filter.highpass.frequency, lp = filter.lowpass.frequency, sections = audioFilterSections(filter);
@@ -74,8 +74,41 @@ test('Feste CW-Favoriten behalten ihre Durchlassbreiten und unabhaengige Kopien'
     assert.deepEqual(fixedAudioFilterFavorites(), original);
 });
 
+test('Neue Daten- und Sprachfilter erhalten Nutztoene sowie Synchronisation und unterdruecken Signale ausserhalb', () => {
+    const cases = [
+        ['Wetterfax', [1475, 1500, 1900, 2300, 2325]],
+        ['NAVTEX / SITOR-B', [1565, 1615, 1700, 1785, 1835]],
+        ['SSTV', [1200, 1500, 1900, 2300]],
+        ['PSK31', [984, 1000, 1016]], ['PSK63', [968, 1000, 1032]],
+        ['FT8 / FT4', [200, 500, 1000, 2000, 3000, 3500]],
+        ['SSB Normal', [500, 1000, 1500, 2200]], ['SSB Schmal', [500, 1000, 1500]]
+    ];
+    for (const [prefix, tones] of cases) {
+        const preset = fixedAudioFilterFavorites().find(row => row.name.startsWith(prefix)), filter = preset.filter;
+        assert.equal(filter.bypass, false); assert.equal(filter.gain, 0); assert.deepEqual(filter.bands, []);
+        const sections = audioFilterSections(filter);
+        for (const hz of tones) assert.ok(filterResponseDb(sections, hz) > -1, `${prefix}: Nutzton ${hz} Hz`);
+        for (const hz of [filter.highpass.frequency / 2, filter.lowpass.frequency * 1.5]) {
+            assert.ok(filterResponseDb(sections, hz) < -24, `${prefix}: Stoerfrequenz ${hz} Hz`);
+        }
+        for (let hz = 20; hz <= 20000; hz *= 1.03) {
+            const db = filterResponseDb(sections, hz); assert.ok(Number.isFinite(db) && db < .01, `${prefix}: keine Anhebung`);
+        }
+        const input = Float32Array.from({ length: 48000 }, (_, i) => .1 * Math.sin(2 * Math.PI * tones[1] * i / 48000));
+        const [left, right] = new AudioFilterProcessor(48000, filter).process(input, new Float32Array(input.length));
+        assert.ok(left.every(value => Number.isFinite(value) && Math.abs(value) < .15));
+        assert.ok(right.every(value => value === 0));
+        const energy = values => values.slice(24000).reduce((sum, value) => sum + value * value, 0);
+        assert.ok(Math.abs(10 * Math.log10(energy(left) / energy(input)) - filterResponseDb(sections, tones[1])) < .03);
+        const backup = createBackup({ preferences: { audioFilter: filter, audioFilterFavorites: [preset] } });
+        const restored = parseBackup(JSON.stringify(backup), createBackup({}));
+        assert.deepEqual(restored.preferences.audioFilter, filter);
+        assert.deepEqual(restored.preferences.audioFilterFavorites[0], preset);
+    }
+});
+
 test('RTTY-Vorgaben enthalten zwei einstellbare Peaks, erhalten beide Toene und senken den Zwischenraum ab', () => {
-    fixedAudioFilterFavorites().slice(3).forEach(({ name, filter }, index) => {
+    fixedAudioFilterFavorites().filter(row => row.name.startsWith('RTTY')).forEach(({ name, filter }, index) => {
         const width = [50, 100, 150][index], sections = audioFilterSections(filter);
         assert.match(name, new RegExp(`2 × ${width} Hz`));
         assert.equal(filter.bypass, false); assert.equal(filter.bands.length, 2);
@@ -99,7 +132,7 @@ test('RTTY-Twin-Peaks wirken im Audioprozessor auf beide Kanaele wie in der Filt
     // Bei -96 dB den Einschwingvorgang der schmalen 50-Hz-Filter vor der Messung abwarten.
     const rate = 48000, length = rate * 2, rms = values => Math.sqrt(values.slice(rate).reduce((sum, value) => sum + value * value, 0) / rate);
     const tone = hz => Float32Array.from({ length }, (_, i) => .1 * Math.sin(2 * Math.PI * hz * i / rate));
-    for (const { filter } of fixedAudioFilterFavorites().slice(3)) {
+    for (const { filter } of fixedAudioFilterFavorites().filter(row => row.name.startsWith('RTTY'))) {
         const processor = new AudioFilterProcessor(rate, filter), left = tone(2125), right = tone(2295);
         const output = processor.process(left, right);
         for (const [channel, input] of [[0, left], [1, right]]) {
@@ -115,7 +148,7 @@ test('RTTY-Twin-Peaks wirken im Audioprozessor auf beide Kanaele wie in der Filt
 
 test('RTTY-Grundpegel bleibt auch beim schnellen Ziehen ueber den ganzen Bereich ohne Pegelspitzen', () => {
     const rate = 48000;
-    for (const { name, filter } of fixedAudioFilterFavorites().slice(3)) for (const [step, size] of [[1, 960], [6, 960], [30, 960], [30, 128]]) {
+    for (const { name, filter } of fixedAudioFilterFavorites().filter(row => row.name.startsWith('RTTY'))) for (const [step, size] of [[1, 960], [6, 960], [30, 960], [30, 128]]) {
         const processor = new AudioFilterProcessor(rate, filter); let sample = 0;
         const input = length => Float32Array.from({ length }, (_, i) => .05 * (
             Math.sin(2 * Math.PI * 2125 * (sample + i) / rate) + Math.sin(2 * Math.PI * 2295 * (sample + i) / rate)));

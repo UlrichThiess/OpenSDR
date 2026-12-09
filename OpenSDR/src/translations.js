@@ -1,5 +1,6 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Wetterfax", "Fax météo", "Fax meteo"], ["Schmal", "Étroit", "Stretto"],
     ["Tief", "Graves", "Bassi"], ["Hoch", "Aigus", "Alti"],
     ["T", "G", "B"], ["H", "A", "A"],
     ["Absoluter Filterpegel", "Niveau absolu du filtre", "Livello assoluto del filtro"],

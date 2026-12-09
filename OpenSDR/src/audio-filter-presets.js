@@ -48,6 +48,10 @@ export function audioFilterFavoriteDetails(row) {
 // RTTY: zwei getrennte Peaks fuer Mark/Space, Breite jeweils pro Ton.
 // https://icomuk.co.uk/files/icom/PDF/advancedManuals/IC-7300_Full_English%20v6.pdf
 export function fixedAudioFilterFavorites() {
+    const passband = (name, lower, upper, slope = 96) => ({ name: `${name} (${lower}–${upper} Hz)`,
+        filter: normalizeAudioFilter({ bypass: false, gain: 0,
+            highpass: { frequency: lower, slope, attenuation: 96 },
+            lowpass: { frequency: upper, slope, attenuation: 96 }, bands: [] }) });
     return [
         ...[100, 250, 500].map(width => ({ name: `CW 600 Hz (${width} Hz)`, filter: normalizeAudioFilter({ bypass: false,
             highpass: { frequency: 600 - width / 2, slope: verticalSlope },
@@ -56,7 +60,18 @@ export function fixedAudioFilterFavorites() {
             // Grundpegel -96 dB und je +96 dB ergeben 0 dB absoluten Pegel pro Tonfilter.
             // Bei 150 Hz verhindern steilere Flanken eine Ueberhoehung durch die beiden Peaks.
             bands: [2125, 2295].map((frequency, index) => ({ id: index + 1, type: 'filter', frequency, bandwidth,
-                slope: bandwidth === 150 ? 96 : 48, gain: 96 })) }) }))
+                slope: bandwidth === 150 ? 96 : 48, gain: 96 })) }) })),
+        // Durchgehende Datenbandpaesse: Nutztoene, Synchronisation und Seitenbaender erhalten.
+        // WEFAX: 1900 Hz Mitte, 800/850 Hz Hub; NAVTEX hier auf 1700 Hz Audiomitte abstimmen.
+        passband(t('Wetterfax'), 1200, 2600),
+        passband('NAVTEX / SITOR-B', 1400, 2000),
+        passband('SSTV', 1100, 2500),
+        // PSK auf 1000 Hz abstimmen; die schmalen Grenzen benoetigen steilere Flanken.
+        passband('PSK31', 950, 1050, verticalSlope),
+        passband('PSK63', 900, 1100, verticalSlope),
+        passband('FT8 / FT4', 100, 4000),
+        passband(`SSB ${t('Normal')}`, 300, 2700, 48),
+        passband(`SSB ${t('Schmal')}`, 300, 1800, 48)
     ];
 }
 
