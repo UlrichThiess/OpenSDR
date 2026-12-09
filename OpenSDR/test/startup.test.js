@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
 const script = html.match(/<script id="startup-script">([\s\S]*?)<\/script>/)[1];
 
 function startup(languages = ['de-DE']) {
-    const root = { dataset: { startup: 'loading' } }, frames = [], listeners = new Map();
+    const root = { dataset: { startup: 'loading' } }, frames = [], listeners = new Map(), listenerOptions = new Map();
     const shell = { attributes: new Set(['inert', 'aria-busy']), removeAttribute(name) { this.attributes.delete(name); } };
     const elements = Object.fromEntries(['overlay', 'message', 'spinner', 'reload'].map(name => ['startup-' + name, {
         hidden: name === 'reload', textContent: '', handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn; }
@@ -21,12 +21,12 @@ function startup(languages = ['de-DE']) {
     context.window = context;
     Object.assign(context, {
         requestAnimationFrame: callback => frames.push(callback),
-        addEventListener: (type, handler) => listeners.set(type, handler),
+        addEventListener: (type, handler, options) => { listeners.set(type, handler); listenerOptions.set(type, options); },
         removeEventListener: type => listeners.delete(type),
         location: { reload() { reloads++; } }
     });
     vm.runInContext(script, context);
-    return { root, shell, elements, frames, listeners, api: context.OpenSDRStartup,
+    return { root, shell, elements, frames, listeners, listenerOptions, api: context.OpenSDRStartup,
         mount() { mounted = true; context.OpenSDRStartup.mount(); },
         error(target) { listeners.get('error')?.({ target }); },
         frame() { frames.shift()?.(); },
@@ -49,9 +49,22 @@ test('Startanzeige verdeckt den Zwischenstand bis Bereitschaft und Layoutdurchla
     assert.equal(ui.root.dataset.startup, undefined);
     assert.equal(ui.elements['startup-overlay'].hidden, true);
     assert.equal(ui.shell.attributes.size, 0);
-    assert.equal(ui.listeners.size, 0);
+    assert.deepEqual([...ui.listeners.keys()], ['contextmenu']);
     ui.api.fail();
     assert.equal(ui.elements['startup-overlay'].hidden, true);
+});
+
+test('Browser-Kontextmenue ist vor und nach dem Laden gesperrt; eigene Handler bleiben erreichbar', () => {
+    const ui = startup();
+    assert.equal(ui.listenerOptions.get('contextmenu').capture, true);
+    for (const ready of [false, true]) {
+        if (ready) { ui.mount(); ui.api.ready(); ui.frame(); ui.frame(); }
+        const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; },
+            stopPropagation() { assert.fail('Eigene Menues muessen das Ereignis erhalten'); },
+            stopImmediatePropagation() { assert.fail('Eigene Menues muessen das Ereignis erhalten'); } };
+        ui.listeners.get('contextmenu')(event);
+        assert.equal(event.defaultPrevented, true);
+    }
 });
 
 test('Fehlende Startdateien erlauben Neuladen und verhindern spaetes Freigeben', () => {

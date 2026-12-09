@@ -1,5 +1,6 @@
 import { t, tr, locale } from './i18n.js';
-import { waterfallPalette, waterfallGradient, WaterfallClock } from './scope.js';
+import { WaterfallClock } from './scope.js';
+import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { wireVerticalScale, contrastFromDrag } from './gestures.js';
 import { initAudioSplit } from './audio-layout.js';
@@ -45,7 +46,8 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     const peakDuration = document.getElementById('audio-peak-hold');
     peakDuration.addEventListener('change', () => peaks.setPeakDuration(Number(peakDuration.value)));
     let generation = null, initialized = false;
-    colorBar.style.background = waterfallGradient;
+    const paletteInput = document.getElementById('audio-waterfall-palette');
+    wireWaterfallPalette(waterfall, colorBar, paletteInput, onChange);
     let audioLevelScale = null;
     const audioBounds = () => resolveLevelBounds(scaleState.audioMin, scaleState.audioMax, { min: Number(offsetInput.value) - 90, max: Number(offsetInput.value) });
     const updateAxes = () => {
@@ -173,11 +175,12 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             const rows = Math.min(waterfall.height, clock.rows(now, document.getElementById('audio-waterfall-speed').value, history.ratio));
             timeline.advance(rows, waterfall.height, utc);
             if (rows) {
+                const palette = waterfallScheme(paletteInput.value).palette;
                 const wc = history.ctx; wc.save(); wc.resetTransform();
                 wc.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
                 for (let x = 0; x < waterfall.width; x++) {
                     const level = levelFraction(pixelLevel(reading.spectrum, x, waterfall.width, waterfallRange), bounds, Number(contrastInput.value));
-                    wc.fillStyle = waterfallPalette[Math.round(level * 255)]; wc.fillRect(x, 0, 1, rows);
+                    wc.fillStyle = palette[Math.round(level * 255)]; wc.fillRect(x, 0, 1, rows);
                 }
                 wc.restore();
             }

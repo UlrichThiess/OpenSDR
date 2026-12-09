@@ -19,6 +19,8 @@
   <script id="startup-script">
     // Vor den grossen Datenpaketen aktiv; unabhaengig vom Anwendungsbundle.
     (() => {
+        // Nur das Browsermenue sperren; eigene Menues erhalten weiterhin das Ereignis.
+        window.addEventListener('contextmenu', event => event.preventDefault(), { capture: true });
         const texts = {
             de: ['OpenSDR wird geladen …', 'OpenSDR konnte nicht vollständig geladen werden.', 'Erneut laden'],
             en: ['Loading OpenSDR …', 'OpenSDR could not finish loading.', 'Reload'],
@@ -253,6 +255,8 @@
 
   <div id="favorite-sort-menu" class="plot-menu favorite-sort-menu" role="menu" aria-labelledby="favorite-sort-title" hidden>
     <div class="plot-menu-heading" role="presentation"><strong id="favorite-sort-title">Sortierung</strong><button id="favorite-sort-close" class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
+    <button type="button" role="menuitem" data-sort="band-frequency">Band/Frequenz</button>
+    <button type="button" role="menuitem" data-sort="band-name">Band/Name</button>
     <button type="button" role="menuitem" data-sort="frequency">Frequenz</button>
     <button type="button" role="menuitem" data-sort="name">Name</button>
   </div>
@@ -263,9 +267,11 @@
     <label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
     <label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
     <label>Geschwindigkeit <select id="waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
+    <label>Farben <select id="waterfall-palette" aria-label="Wasserfallfarben"><option value="classic">Standard</option><option value="gray">S/W</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
     <label>Glättung <select id="audio-averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
     <label class="peak-switch">Spitzenwerte <select id="audio-peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
     <label>Geschwindigkeit <select id="audio-waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
+    <label>Farben <select id="audio-waterfall-palette" aria-label="Wasserfallfarben"><option value="classic">Standard</option><option value="gray">S/W</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
   </div>
 
   <script defer src="./vendor/runtime.js"></script>

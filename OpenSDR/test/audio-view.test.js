@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initAudioView } from '../src/audio-view.js';
 import { waterfallPalette } from '../src/scope.js';
+import { waterfallScheme } from '../src/waterfall-colors.js';
 
 test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom beider Diagramme bleibt synchron', () => {
     class Context {
@@ -44,7 +45,7 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
     const ids = ['audio-plots', 'audio-splitter', 'audio-split', 'audio-meter', 'audio-meter-canvas', 'audio-spectrum', 'audio-waterfall',
         'audio-waterfall-time', 'audio-signal-axis', 'audio-level-offset', 'audio-contrast', 'audio-waterfall-gradient', 'audio-contrast-output',
         'audio-frequency-min', 'audio-frequency-max', 'audio-frequency', 'audio-peak-hold',
-        'audio-level-value', 'audio-meter-mode', 'audio-averaging', 'audio-waterfall-speed'];
+        'audio-level-value', 'audio-meter-mode', 'audio-averaging', 'audio-waterfall-speed', 'audio-waterfall-palette'];
     const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
     for (const [id, value] of Object.entries({ 'audio-split': 50, 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-frequency-min': 50,
         'audio-frequency-max': 20000, 'audio-peak-hold': 'off', 'audio-averaging': '0.3', 'audio-waterfall-speed': 'normal' })) elements[id].value = String(value);
@@ -97,5 +98,7 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         receiving = false; view.paint(11220); assert.equal(marker(), undefined);
         receiving = true; reading.peakDb = -60;
         view.paint(11230); assert.equal(marker(), position(-60));
+        elements['audio-waterfall-palette'].value = 'red';
+        view.paint(11330); assert.equal(history.colors.at(-1), waterfallScheme('red').palette[128]);
     } finally { Object.assign(globalThis, saved); }
 });

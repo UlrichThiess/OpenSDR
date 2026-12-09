@@ -1,6 +1,7 @@
 import { normalizeBandPlan } from './band-plans.js';
 import { normalizeDabChannels } from './dab-scan.js';
 import { normalizeTrafficFilter } from './traffic-filter.js';
+import { waterfallPaletteIds } from './waterfall-colors.js';
 export { readLocal, writeLocal } from './settings-storage.js';
 // Bestehende Speicherschluessel fuer die Umbenennung zu OpenSDR beibehalten.
 export const preferencesKey = 'websdr-preferences-v1';
@@ -17,6 +18,7 @@ export const controlDefaults = {
     'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50, 'rf-split': 30,
     'audio-frequency-min': 50, 'audio-frequency-max': 20000,
     'audio-averaging': '0.3', 'audio-peak-hold': 'off', 'audio-waterfall-speed': 'normal',
+    'waterfall-palette': 'classic', 'audio-waterfall-palette': 'classic',
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
     'station-search': '', 'station-band': 'all', 'station-now': true,
     'station-date': '', 'station-time': '',
@@ -65,6 +67,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls['audio-frequency-max'] = range(input['audio-frequency-max'], 70, 20000, 20000);
     controls['audio-averaging'] = choice(input['audio-averaging'], ['0.3', '1.2', '2.5'], '0.3');
     controls['audio-waterfall-speed'] = choice(input['audio-waterfall-speed'], ['fast', 'normal', 'slow'], 'normal');
+    for (const id of ['waterfall-palette', 'audio-waterfall-palette']) controls[id] = choice(input[id], waterfallPaletteIds, 'classic');
     for (const [id, min, max] of [['gain', 0, 49], ['ppm', -200, 200], ['volume', 0, 100], ['contrast', 50, 200], ['cw-tone', 300, 1200]]) controls[id] = range(input[id], min, max, controls[id]);
     controls.squelch = Number.isFinite(input.squelch) ? Math.max(0, Math.min(6, Math.round(input.squelch * 10) / 10)) : 0;
     for (const id of ['audio-meter-mode', 'rf-meter-mode']) controls[id] = choice(input[id], ['needle', 'bar'], 'bar');
@@ -91,7 +94,7 @@ export function normalizePreferences(value, now = new Date()) {
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         followNow, controls, muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),
-        favoriteSort: choice(config.favoriteSort, ['frequency', 'name', 'manual'], 'manual'),
+        favoriteSort: choice(config.favoriteSort, ['band-frequency', 'band-name', 'frequency', 'name', 'manual'], 'manual'),
         dabChannels: { usb: normalizeDabChannels(config.dabChannels?.usb), demo: normalizeDabChannels(config.dabChannels?.demo) },
         scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax), frequencyOffset },
         details: { filters: bool(details.filters, false), rdsMusic: bool(details.rdsMusic, false), rdsWeather: bool(details.rdsWeather, false), rdsTraffic: bool(details.rdsTraffic, false) }

@@ -1,17 +1,6 @@
 import { PeakHold } from './peak-hold.js';
 
-// Eigene Farbskala im Stil der ICOM-Bandanzeige, keine ICOM-Grafiken.
-const stops = [[0, 0, 0, 18], [.18, 0, 0, 68], [.4, 0, 40, 190], [.58, 0, 195, 255], [.72, 0, 240, 100], [.84, 255, 235, 0], [.94, 255, 100, 0], [1, 255, 20, 15]];
-export function waterfallColor(level) {
-    const value = Math.max(0, Math.min(1, level));
-    const end = stops.findIndex((s) => s[0] >= value);
-    const b = stops[Math.max(1, end)], a = stops[Math.max(1, end) - 1];
-    const t = (value - a[0]) / (b[0] - a[0]);
-    return a.slice(1).map((v, i) => Math.round(v + t * (b[i + 1] - v)));
-}
-export const waterfallPalette = Array.from({ length: 256 }, (_, i) => `rgb(${waterfallColor(i / 255).join(',')})`);
-
-export const waterfallGradient = `linear-gradient(to top, ${stops.map(([level, r, g, b]) => `rgb(${r}, ${g}, ${b}) ${level * 100}%`).join(', ')})`;
+export { waterfallColor, waterfallPalette, waterfallGradient } from './waterfall-colors.js';
 
 // Subpixel-Schritte sammeln, damit auch viele kleine Abstimmungen exakt mitwandern.
 export function waterfallShift(deltaHz, span, width, remainder = 0) {

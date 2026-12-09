@@ -40,7 +40,7 @@ function fixture(run, { grouped = false } = {}) {
     const previous = { document: globalThis.document, window: globalThis.window };
     globalThis.document = { body, createElement: () => new Element(), getElementById: () => add }; globalThis.window = window;
     const original = ['A', 'B', 'C'].map((name, i) => ({ name, hz: grouped ? [6000000, 9500000, 99500000][i] : 99500000 + i * 100000, mode: grouped && i < 2 ? 'AM' : 'WBFM' }));
-    let items = original, sorting = grouped ? 'frequency' : 'manual', writes = 0, selections = 0, edits = 0, editedIndex;
+    let items = original, sorting = grouped ? 'band-frequency' : 'manual', writes = 0, selections = 0, edits = 0, editedIndex;
     function fire(name, changes = {}, target = list) {
         let stopped = false;
         const event = { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0,
@@ -95,10 +95,12 @@ test('Bandtrenner bleiben Dekoration: Bearbeiten und Loeschen treffen den richti
         const second = list.children[2].children[0];
         fire('contextmenu', {}, second); assert.equal(editedIndex(), 1); assert.equal(document.activeElement, second);
         fire('keydown', { key: 'Delete' }, second);
-        assert.deepEqual(names(), ['A', 'C']); assert.equal(sorting(), 'frequency');
+        assert.deepEqual(names(), ['A', 'C']); assert.equal(sorting(), 'band-frequency');
         assert.equal(list.children.length, 3); assert.equal(document.activeElement.textContent, 'C');
         sort('name'); assert.equal(list.children.length, 2);
-        sort('frequency'); assert.equal(list.children.length, 3);
+        sort('frequency'); assert.equal(list.children.length, 2);
+        sort('band-name'); assert.equal(list.children.length, 3);
+        sort('band-frequency'); assert.equal(list.children.length, 3);
     }, { grouped: true });
 });
 
@@ -110,7 +112,7 @@ test('Ziehen ueber Bandgrenzen bleibt sofort wirksam; Abbruch stellt die Trennli
     }, { grouped: true });
     fixture(({ list, fire, begin, names, sorting }) => {
         begin(); fire('keydown', { key: 'Escape' });
-        assert.deepEqual(names(), ['A', 'B', 'C']); assert.equal(sorting(), 'frequency'); assert.equal(list.children.length, 5);
+        assert.deepEqual(names(), ['A', 'B', 'C']); assert.equal(sorting(), 'band-frequency'); assert.equal(list.children.length, 5);
         fire('keydown', { key: 'ArrowRight', altKey: true }, list.children[0].children[0]);
         assert.deepEqual(names(), ['B', 'A', 'C']); assert.equal(sorting(), 'manual'); assert.equal(list.children.length, 3);
     }, { grouped: true });

@@ -11,6 +11,9 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    'Band/Frequenz': 'Band/Frequency', 'Band/Name': 'Band/Name',
+    'Farben': 'Colors', 'Wasserfallfarben': 'Waterfall colors', 'Standard': 'Default',
+    'S/W': 'B/W', 'Rot': 'Red', 'Grün': 'Green', 'Blau': 'Blue', 'Feuer': 'Fire', 'Viridis': 'Viridis',
     'Sortierung': 'Sort by',
     'Signal': 'Signal',
     'Signalpegel': 'Signal level',

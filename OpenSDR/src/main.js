@@ -35,7 +35,8 @@ import { settingsStateKey, hasNewLocalSettings } from './settings-storage.js';
 import { initVersionCheck } from './version-view.js';
 import { WheelZoom, contrastFromDrag } from './gestures.js';
 import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
-import { ScopeLevels, WaterfallClock, waterfallShift, waterfallPalette, waterfallGradient, frequencyTicks, scopeBinIndex } from './scope.js';
+import { ScopeLevels, WaterfallClock, waterfallShift, frequencyTicks, scopeBinIndex } from './scope.js';
+import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { bandGroups, bandRange, bandName, matchingBands, bandSettings } from './bands.js';
 import { countries } from './band-plans.js';
@@ -414,10 +415,11 @@ function selectDabService(sid) {
     setRdsStatus(t('Warte auf DLS-Meldungen …'));
 }
 
+const favoriteBandPlan = () => matchingBands('all', '', $('itu-region').value, $('band-country').value);
 const renderPresets = initFavorites($('presets'), {
     getItems: () => state.custom,
     getSort: () => state.favoriteSort,
-    getBands: () => matchingBands('all', '', $('itu-region').value, $('band-country').value),
+    getBands: favoriteBandPlan,
     onChange: (items, reordered) => {
         state.custom = items; writeLocal('websdr-presets', items);
         if (reordered) { state.favoriteSort = 'manual'; persistPreferences(); }
@@ -431,9 +433,17 @@ const renderPresets = initFavorites($('presets'), {
 });
 initFavoriteSortMenu($('presets').closest('.presets-card'), $('favorite-sort-menu'), by => {
     state.favoriteSort = by;
-    state.custom = sortFavorites(state.custom, by);
+    state.custom = sortFavorites(state.custom, by, favoriteBandPlan());
     writeLocal('websdr-presets', state.custom); persistPreferences(); renderPresets();
 });
+
+function refreshFavoriteBands() {
+    if (state.favoriteSort.startsWith('band-')) {
+        state.custom = sortFavorites(state.custom, state.favoriteSort, favoriteBandPlan());
+        writeLocal('websdr-presets', state.custom);
+    }
+    renderPresets();
+}
 
 function openFavoriteDialog(index = null) {
     const editing = Number.isInteger(index);
@@ -663,11 +673,12 @@ function paintCharts(utc = Date.now()) {
     const rows = Math.min(waterfall.height, waterfallClock.rows(now, $('waterfall-speed').value, ratio));
     waterfallTimeline.advance(rows, waterfall.height, utc);
     if (!rows) return;
+    const palette = waterfallScheme($('waterfall-palette').value).palette;
     wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
     for (let x = 0; x < waterfall.width; x++) {
         const idx = scopeBinIndex(x, waterfall.width, n, rfZoom.waterfall.getFactor(), state.frequencyOffset);
         const level = Math.max(0, Math.min(1, (levels.raw[idx] - floor + 3) / waterfallRange));
-        wctx.fillStyle = waterfallPalette[Math.round(level * 255)];
+        wctx.fillStyle = palette[Math.round(level * 255)];
         wctx.fillRect(x, 0, 1, rows);
     }
     paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
@@ -922,7 +933,7 @@ function wireControls() {
             state.custom.push(preset);
             state.custom = state.custom.slice(-30);
         }
-        state.custom = sortFavorites(state.custom, state.favoriteSort);
+        state.custom = sortFavorites(state.custom, state.favoriteSort, favoriteBandPlan());
         favoriteDraft.index = state.custom.indexOf(preset);
         writeLocal('websdr-presets', state.custom);
     });
@@ -999,12 +1010,12 @@ function wireControls() {
     $('band-search').addEventListener('input', renderBands);
     $('itu-region').addEventListener('change', () => {
         if (countries[$('band-country').value] !== $('itu-region').value) $('band-country').value = 'region';
-        $('band-status').textContent = ''; renderBands(); renderPresets();
+        $('band-status').textContent = ''; renderBands(); refreshFavoriteBands();
     });
     $('band-country').addEventListener('change', () => {
         const region = countries[$('band-country').value];
         if (region) $('itu-region').value = region;
-        $('band-status').textContent = ''; renderBands(); renderPresets();
+        $('band-status').textContent = ''; renderBands(); refreshFavoriteBands();
     });
     wireChart($('spectrum'));
     wireChart($('waterfall'));
@@ -1175,7 +1186,7 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') persistPreferences();
     else if (state.playing) audioPlayer.resume().catch(error => showMessage(error.message, true));
 });
-$('waterfall-gradient').style.background = waterfallGradient;
+wireWaterfallPalette($('waterfall'), $('waterfall-gradient'), $('waterfall-palette'), persistPreferences);
 setAxes();
 const axisObserver = new ResizeObserver(setAxes);
 for (const id of ['spectrum', 'waterfall']) axisObserver.observe($(id));

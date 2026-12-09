@@ -16,10 +16,23 @@ export function normalizeFavorites(value) {
 }
 
 // Aufsteigend sortieren, bei gleichen Werten die bisherige Reihenfolge erhalten.
-export function sortFavorites(items, by) {
+export function sortFavorites(items, by, plan = bands) {
     const compareName = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }).compare;
-    if (by === 'frequency') return [...items].sort((a, b) => a.hz - b.hz || compareName(a.name, b.name));
-    if (by === 'name') return [...items].sort((a, b) => compareName(a.name, b.name) || a.hz - b.hz);
+    const frequency = (a, b) => a.hz - b.hz || compareName(a.name, b.name);
+    const name = (a, b) => compareName(a.name, b.name) || a.hz - b.hz;
+    if (by === 'frequency') return [...items].sort(frequency);
+    if (by === 'name') return [...items].sort(name);
+    if (by === 'band-frequency' || by === 'band-name') {
+        const groups = new Map();
+        for (const item of items) {
+            const id = favoriteBand(item, plan);
+            if (!groups.has(id)) groups.set(id, []);
+            groups.get(id).push(item);
+        }
+        const low = ([id, rows]) => plan.find(band => band.id === id)?.low ?? Math.min(...rows.map(item => item.hz));
+        return [...groups].sort((a, b) => low(a) - low(b) || compareName(a[0], b[0]))
+            .flatMap(([, rows]) => rows.sort(by === 'band-frequency' ? frequency : name));
+    }
     return [...items];
 }
 
@@ -62,7 +75,7 @@ export function initFavorites(list, { getItems, getSort = () => 'manual', getBan
         if (drag) finish(null, true);
         const nodes = [], plan = getBands(); let previousBand = null;
         getItems().forEach((preset, index) => {
-            if (getSort() === 'frequency') {
+            if (['band-frequency', 'band-name'].includes(getSort())) {
                 const band = favoriteBand(preset, plan);
                 if (index && band !== previousBand) {
                     const divider = document.createElement('span');

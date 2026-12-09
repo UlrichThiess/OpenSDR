@@ -35,13 +35,34 @@ test('Bandgruppen unterscheiden KW-Baender, UKW, DAB und Amateurfunk ohne Kanalt
 });
 
 test('Sortierart bleibt lokal und in JSON erhalten; alte Sicherungen behalten manuelle Reihenfolge', () => {
-    for (const favoriteSort of ['frequency', 'name', 'manual']) {
+    for (const favoriteSort of ['band-frequency', 'band-name', 'frequency', 'name', 'manual']) {
         const backup = createBackup({ preferences: { favoriteSort } });
         assert.equal(parseBackup(JSON.stringify(backup), createBackup({})).preferences.favoriteSort, favoriteSort);
         assert.equal(parseBackup('{"preferences":{"controls":{"volume":20}}}', backup).preferences.favoriteSort, favoriteSort);
     }
     assert.equal(createBackup({ preferences: { favoriteSort: 'invalid' } }).preferences.favoriteSort, 'manual');
     assert.equal(createBackup({}).preferences.favoriteSort, 'manual');
+});
+
+test('Vier Sortierarten unterscheiden globale Reihenfolge und zusammenhaengende Bandgruppen', () => {
+    const items = [
+        { name: 'Z-UKW', hz: 90000000, mode: 'WBFM' }, { name: 'A-UKW', hz: 100000000, mode: 'WBFM' },
+        { name: 'Z-DAB', hz: 225648000, mode: 'DAB', service: 1 }, { name: 'A-DAB', hz: 227360000, mode: 'DAB', service: 2 },
+        { name: 'Z-Air', hz: 226000000, mode: 'AM' }, { name: 'A-Air', hz: 228000000, mode: 'AM' }
+    ];
+    const expected = {
+        'band-frequency': ['Z-UKW', 'A-UKW', 'Z-DAB', 'A-DAB', 'Z-Air', 'A-Air'],
+        'band-name': ['A-UKW', 'Z-UKW', 'A-DAB', 'Z-DAB', 'A-Air', 'Z-Air'],
+        frequency: ['Z-UKW', 'A-UKW', 'Z-DAB', 'Z-Air', 'A-DAB', 'A-Air'],
+        name: ['A-Air', 'A-DAB', 'A-UKW', 'Z-Air', 'Z-DAB', 'Z-UKW']
+    };
+    const original = structuredClone(items);
+    for (const [by, names] of Object.entries(expected)) {
+        const sorted = sortFavorites(items, by, matchingBands('all'));
+        assert.deepEqual(sorted.map(item => item.name), names);
+        assert.ok(sorted.every(item => items.includes(item))); assert.deepEqual(items, original);
+        assert.deepEqual(sortFavorites([], by), []);
+    }
 });
 
 function fixture(run) {
@@ -65,28 +86,31 @@ function fixture(run) {
     }
     document = new Element(); const window = new Element(); window.innerWidth = 640; window.innerHeight = 480;
     const area = new Element('section'), list = new Element('div', 'preset-list'), favorite = new Element('button', 'preset');
-    const menu = new Element(); menu.id = 'favorite-sort-menu'; menu.hidden = true; menu.offsetWidth = 290; menu.offsetHeight = 132;
+    const menu = new Element(); menu.id = 'favorite-sort-menu'; menu.hidden = true; menu.offsetWidth = 290; menu.offsetHeight = 196;
     const heading = new Element('div', 'plot-menu-heading'), close = new Element('button', 'plot-menu-close'); heading.append(close);
     const frequency = new Element('button'), name = new Element('button'); frequency.dataset.sort = 'frequency'; name.dataset.sort = 'name';
-    menu.append(heading, frequency, name); list.append(favorite); area.append(list);
+    const bandFrequency = new Element('button'), bandName = new Element('button'); bandFrequency.dataset.sort = 'band-frequency'; bandName.dataset.sort = 'band-name';
+    menu.append(heading, bandFrequency, bandName, frequency, name); list.append(favorite); area.append(list);
     const previous = { document: globalThis.document, window: globalThis.window };
     Object.assign(globalThis, { document, window });
     try {
         const sorts = [];
         initFavoriteSortMenu(area, menu, value => sorts.push(value));
-        run({ area, list, favorite, menu, close, frequency, name, document, window, sorts,
+        run({ area, list, favorite, menu, close, bandFrequency, bandName, frequency, name, document, window, sorts,
             open: () => area.fire('contextmenu', { target: list, clientX: 630, clientY: 470 }) });
     } finally { Object.assign(globalThis, previous); }
 }
 
-test('Rechtsklick auf freie Flaeche zeigt nur die beiden Sortieraktionen und bleibt im Fenster', () => {
-    fixture(({ open, menu, frequency, name, document, sorts, list }) => {
+test('Rechtsklick auf freie Flaeche bietet vier Sortieraktionen und bleibt im Fenster', () => {
+    fixture(({ open, menu, bandFrequency, bandName, frequency, name, document, sorts, list }) => {
         const event = open(); assert.equal(event.prevented, true); assert.equal(event.stopped, true);
-        assert.equal(menu.hidden, false); assert.equal(menu.style.left, '342px'); assert.equal(menu.style.top, '340px');
-        assert.equal(document.activeElement, frequency);
+        assert.equal(menu.hidden, false); assert.equal(menu.style.left, '342px'); assert.equal(menu.style.top, '276px');
+        assert.equal(document.activeElement, bandFrequency);
         frequency.fire('click'); assert.deepEqual(sorts, ['frequency']); assert.equal(menu.hidden, true); assert.equal(document.activeElement, list);
         open(); name.fire('click'); assert.deepEqual(sorts, ['frequency', 'name']); assert.equal(menu.hidden, true);
         frequency.fire('click'); assert.equal(sorts.length, 2);
+        open(); bandFrequency.fire('click'); open(); bandName.fire('click');
+        assert.deepEqual(sorts, ['frequency', 'name', 'band-frequency', 'band-name']);
     });
 });
 
@@ -102,11 +126,12 @@ test('Favoriten-Rechtsklick bleibt Bearbeitung; Escape und Aussenklick sortieren
 });
 
 test('Sortiermenue ist per Tastatur bedienbar und schliesst bei Scrollen und Fensterwechsel', () => {
-    fixture(({ area, list, open, menu, frequency, name, document, window, sorts }) => {
+    fixture(({ area, list, open, menu, bandFrequency, bandName, frequency, name, document, window, sorts }) => {
         area.fire('keydown', { target: list, key: 'F10', shiftKey: true });
         assert.equal(menu.hidden, false); assert.equal(menu.style.left, '42px'); assert.equal(menu.style.top, '62px');
-        menu.fire('keydown', { key: 'ArrowDown' }); assert.equal(document.activeElement, name);
-        menu.fire('keydown', { key: 'Home' }); assert.equal(document.activeElement, frequency);
+        menu.fire('keydown', { key: 'ArrowDown' }); assert.equal(document.activeElement, bandName);
+        menu.fire('keydown', { key: 'ArrowDown' }); assert.equal(document.activeElement, frequency);
+        menu.fire('keydown', { key: 'Home' }); assert.equal(document.activeElement, bandFrequency);
         menu.fire('keydown', { key: 'End' }); assert.equal(document.activeElement, name);
         menu.fire('keydown', { key: 'Tab' }); assert.equal(menu.hidden, true); assert.equal(document.activeElement, list);
         for (const event of ['scroll', 'focusin']) { open(); document.fire(event, { target: list }); assert.equal(menu.hidden, true); }
