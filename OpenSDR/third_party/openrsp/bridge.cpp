@@ -107,8 +107,8 @@ int rsp_start(double rate, double hz, int selected, int antenna, int lna, int gr
     auto &rx = selected == 1 ? parameters.rxChannelA : parameters.rxChannelB;
     auto &tp = rx.tunerParams;
     tp.rfFreq.rfHz = hz;
-    // At 2.048 MS/s the 1.536 MHz hardware filter matches a DAB ensemble.
-    const int bw = rate <= 2048000 ? 1536 : rate <= 5000000 ? 5000 : rate <= 6000000 ? 6000 : rate <= 7000000 ? 7000 : 8000;
+    // Select the widest available anti-alias filter that fits within the sample rate.
+    const int bw = rate < 5000000 ? 1536 : rate < 6000000 ? 5000 : rate < 7000000 ? 6000 : rate < 8000000 ? 7000 : 8000;
     tp.bwType = static_cast<sdrplay_api_Bw_MHzT>(bw);
     tp.gain.LNAstate = static_cast<unsigned char>(lna);
     tp.gain.gRdB = gr;
