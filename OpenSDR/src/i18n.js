@@ -11,6 +11,7 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Tief": "Low", "Hoch": "High", "T": "L", "H": "H",
     "Absoluter Filterpegel": "Absolute filter level",
     "Als Favorit hinzufügen...": "Add to favorites...",
     "Rechtsklick: Sortierung · F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen / Entf: entfernen": "Right-click: sort · F2: edit · Drag: reorder · Drop outside / Delete: remove",

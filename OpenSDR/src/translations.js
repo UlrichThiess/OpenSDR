@@ -1,5 +1,7 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Tief", "Graves", "Bassi"], ["Hoch", "Aigus", "Alti"],
+    ["T", "G", "B"], ["H", "A", "A"],
     ["Absoluter Filterpegel", "Niveau absolu du filtre", "Livello assoluto del filtro"],
     ["Als Favorit hinzufügen...", "Ajouter aux favoris...", "Aggiungi ai preferiti..."],
     ["Rechtsklick: Sortierung · F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen / Entf: entfernen", "Clic droit : tri · F2 : modifier · Glisser : réorganiser · Déposer à l’extérieur / Suppr : supprimer", "Clic destro: ordina · F2: modifica · Trascina: riordina · Rilascia all’esterno / Canc: rimuovi"],

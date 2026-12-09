@@ -12,8 +12,13 @@ export function normalizeAudioFilter(value) {
     const storedGain = number(config.gain, 0, -Infinity, Infinity), gain = clampFilter(storedGain, minAudioFilterGain, maxAudioFilterGain);
     const edge = (source, frequency) => ({ frequency: number(source.frequency, frequency, 20, 20000),
         slope: source.slope === verticalSlope ? verticalSlope : number(source.slope, 0, 0, maxEdgeSlope),
-        attenuation: number(source.attenuation, 96, 0, 96), enabled: source.enabled !== false });
+        // Vorzeichenbehaftet: positive Werte senken ab, negative heben an.
+        // Die bisherigen Schluessel erhalten alte Favoriten und Sicherungen.
+        attenuation: number(source.attenuation, 96, -114, 114), enabled: source.enabled !== false });
     const highpass = edge(hp, 20), lowpass = edge(lp, 20000);
+    for (const shelf of [highpass, lowpass]) if (shelf.slope) {
+        shelf.attenuation = clampFilter(shelf.attenuation + gain - storedGain, gain - maxAudioFilterGain, 114);
+    }
     highpass.frequency = Math.min(highpass.frequency, 19999);
     lowpass.frequency = Math.max(highpass.frequency + 1, lowpass.frequency);
     const used = new Set();
@@ -87,14 +92,18 @@ function edgeSections(type, edge, rate) {
     const result = [], corner = Math.tan(Math.PI * Math.min(edge.frequency, rate * .49) / rate);
     for (const [size, weight] of levels) {
         if (!size || !weight) continue;
-        const pole = corner, zero = pole * 10 ** ((type === 'highpass' ? -1 : 1) * edge.attenuation / (40 * size));
+        const pole = corner, zero = pole * 10 ** ((type === 'highpass' ? -1 : 1) * Math.abs(edge.attenuation) / (40 * size));
         const steps = weight === 1 ? 1 : 8, span = Math.log(pole / zero) / steps;
         for (let i = 0; i < size; i++) {
             const q = 1 / (2 * Math.cos((2 * i + 1) * Math.PI / (4 * size)));
             for (let k = 0; k < steps; k++) {
                 const z = zero * Math.exp((k + .5 * (1 - weight)) * span);
                 const p = zero * Math.exp((k + .5 * (1 + weight)) * span);
-                result.push({ key: `${type}:${size}:${i}:${steps}:${k}`, coefficients: edgeCoefficients(type, p, z, q) });
+                const cut = edgeCoefficients(type, p, z, q);
+                // Invertieren spiegelt die Absenkung ohne die Grenzfrequenz zu verschieben.
+                const [b0, b1, b2, a1, a2] = cut;
+                const coefficients = edge.attenuation < 0 ? [1 / b0, a1 / b0, a2 / b0, b1 / b0, b2 / b0] : cut;
+                result.push({ key: `${type}:${size}:${i}:${steps}:${k}`, coefficients });
             }
         }
     }

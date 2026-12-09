@@ -7,12 +7,26 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     const $ = id => document.getElementById(`audio-filter-${id}`);
     const graph = $('graph'), canvas = $('canvas'), handles = $('handles'), menu = $('menu'), button = $('button'), toggle = $('toggle');
     const gainAxis = $('output'), gainValue = $('output-value'), gainField = $('output-gain'), scaleTicks = $('ticks');
-    const fields = Object.fromEntries(['selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled'].map(key => [key, $(key)]));
-    const nodes = new Map(), format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
-    let config = normalizeAudioFilter(initial), selected = 'highpass', drag = null, signature = '', menuPoint, menuAnchor;
+    const fields = Object.fromEntries(['selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled'].map(key => [key, $(key)]));
+    const nodes = new Map(), format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+    const roundedFilter = value => {
+        const filter = normalizeAudioFilter(value), base = filter.gain;
+        filter.gain = Math.round(filter.gain);
+        for (const row of [filter.highpass, filter.lowpass, ...filter.bands]) {
+            for (const key of ['frequency', 'bandwidth', 'slope']) {
+                if (Number.isFinite(row[key])) row[key] = Math.round(row[key]);
+            }
+            if (row.type) {
+                row.bandwidth = Math.max(1, row.bandwidth);
+                row.gain = Math.round(base + row.gain) - filter.gain;
+            } else row.attenuation = row.slope ? filter.gain - Math.round(base - row.attenuation) : Math.round(row.attenuation);
+        }
+        return normalizeAudioFilter(filter);
+    };
+    let config = roundedFilter(initial), selected = 'highpass', drag = null, signature = '', menuPoint, menuAnchor;
     const band = key => key === 'highpass' || key === 'lowpass' ? config[key] : config.bands.find(row => String(row.id) === key);
-    const rows = () => [{ key: 'highpass', label: 'HP', name: t('Hochpass'), type: 'highpass', value: config.highpass },
-        { key: 'lowpass', label: t('TP'), name: t('Tiefpass'), type: 'lowpass', value: config.lowpass },
+    const rows = () => [{ key: 'highpass', label: t('T'), name: t('Tief'), type: 'highpass', value: config.highpass },
+        { key: 'lowpass', label: t('H'), name: t('Hoch'), type: 'lowpass', value: config.lowpass },
         ...config.bands.map((row, index) => {
             const label = `${t('Filter')} ${index + 1}`;
             return { key: String(row.id), label: `F${index + 1}`, name: label, type: 'filter', value: row };
@@ -22,22 +36,30 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         const dbTop = maxAudioFilterGain, dbBottom = minAudioFilterGain;
         return { rect, width: rect.width, height: rect.height, plotHeight: rect.height - 20, dbTop, dbBottom, dbRange: dbTop - dbBottom };
     };
-    // Die letzten 24 dB der festen Skala bieten Platz fuer besonders steile HP/TP-Flanken.
-    const edgeDepth = (slope, bottom) => slope === verticalSlope ? -bottom : slope <= 72 ? slope
-        : 72 + (-bottom - 72) * (slope - 72) / (maxEdgeSlope - 72);
-    const edgeSlope = (depth, bottom) => depth >= -bottom ? verticalSlope : depth <= 72 ? Math.max(0, depth)
-        : 72 + (maxEdgeSlope - 72) * (depth - 72) / (-bottom - 72);
+    const level = value => config.gain + (value.type ? value.gain : value.slope ? -value.attenuation : 0);
+    const setLevel = (value, gain) => {
+        gain = Math.round(Math.min(maxAudioFilterGain, gain));
+        if (value.type) value.gain = gain - config.gain;
+        else {
+            value.attenuation = config.gain - Math.max(minAudioFilterGain, gain);
+            if (!value.slope) value.slope = 12;
+        }
+    };
+    const setSlope = (value, slope) => {
+        // Ein neutraler T/H-Griff bleibt beim Einstellen der Flanke neutral.
+        if (!value.type && !value.slope) value.attenuation = 0;
+        value.slope = slope;
+    };
     const slopeLabel = value => value === verticalSlope ? t('Senkrecht') : `${format.format(value)} dB/${t('Oktave')}`;
     const hzAt = (x, rect, bounds = getBounds()) => clamp(bounds.min * (bounds.max / bounds.min) ** clamp((x - rect.left) / Math.max(1, rect.width), 0, 1), 20, 20000);
     const visibleFrequency = node => {
         const rect = graph.getBoundingClientRect();
         return hzAt(rect.left + parseFloat(node.style.left), rect);
     };
-    const hundredth = value => Math.round(value * 100) / 100;
     const setFrequency = (key, value) => {
-        band(key).frequency = hundredth(clamp(value, key === 'lowpass' ? config.highpass.frequency + 1 : 20, key === 'highpass' ? config.lowpass.frequency - 1 : 20000));
+        band(key).frequency = Math.round(clamp(value, key === 'lowpass' ? config.highpass.frequency + 1 : 20, key === 'highpass' ? config.lowpass.frequency - 1 : 20000));
     };
-    const publish = () => { config = normalizeAudioFilter(config); onChange(config); paint(); };
+    const publish = () => { config = roundedFilter(config); onChange(config); paint(); };
     const activate = key => { const value = band(key); if (value.slope === verticalSlope || value.slope > 0) { config.bypass = false; value.enabled = true; } };
     const locateMenu = () => {
         if (menu.hidden || !menuAnchor) return;
@@ -54,14 +76,16 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         fields.frequency.value = value.frequency;
         fields.frequency.min = selected === 'lowpass' ? config.highpass.frequency + 1 : 20;
         fields.frequency.max = selected === 'highpass' ? config.lowpass.frequency - 1 : 20000;
-        for (const key of ['bandwidth', 'gain', 'slope', 'attenuation']) {
-            fields[key].closest('label').hidden = ['slope', 'bandwidth'].includes(key) ? false : key === 'attenuation' ? isBand : !isBand;
+        for (const key of ['bandwidth', 'gain', 'slope']) {
+            fields[key].closest('label').hidden = false;
             fields[key].value = value[key] ?? '';
         }
         fields.bandwidth.disabled = !isBand;
-        if (isBand) fields.gain.value = String(hundredth(config.gain + value.gain));
+        fields.gain.value = String(Math.round(level(value)));
+        fields.gain.min = isBand ? '' : String(minAudioFilterGain);
         fields.bandwidth.closest('label').classList[isBand ? 'remove' : 'add']('disabled');
         fields.slope.type = isBand ? 'number' : 'text';
+        fields.slope.max = isBand ? '96' : String(maxEdgeSlope);
         fields.slope.value = value.slope === verticalSlope ? t('Senkrecht') : String(value.slope);
         fields.slope.title = isBand ? '' : t('0 bis 768 dB/Okt. oder senkrecht (∞)');
         fields.enabled.checked = value.enabled;
@@ -144,20 +168,18 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             const id = `${row.key}:${part}`; wanted.add(id);
             let node = nodes.get(id);
             if (!node) { node = document.createElement('button'); node.type = 'button'; node.dataset.filterKey = row.key; node.dataset.filterPart = part; nodes.set(id, node); handles.append(node); }
-            node.className = `audio-filter-handle ${row.type}${row.value.type && row.value.gain < 0 ? ' cut' : ''}${part === 'center' ? '' : ' width-handle'}${config.bypass || !row.value.enabled || !row.value.slope || (row.value.type && !row.value.gain) ? ' inactive' : ''}${selected === row.key ? ' selected' : ''}`;
+            node.className = `audio-filter-handle ${row.type}${level(row.value) < config.gain ? ' cut' : ''}${part === 'center' ? '' : ' width-handle'}${config.bypass || !row.value.enabled || !row.value.slope || (row.value.type ? !row.value.gain : !row.value.attenuation) ? ' inactive' : ''}${selected === row.key ? ' selected' : ''}`;
             node.textContent = part === 'center' ? row.label : part === 'lower' ? '‹' : '›';
             const halfWidth = part === 'center' ? 13 : 7;
             node.style.left = `${clamp(xAt(frequency), halfWidth, Math.max(halfWidth, width - halfWidth))}px`;
-            node.style.top = `${row.value.type && part === 'center' ? clamp(yAt(db), 11, plotHeight - 10)
-                : yAt(-(row.value.type ? row.value.slope : edgeDepth(row.value.slope, dbBottom)))}px`;
-            const level = config.gain + row.value.gain;
-            const details = row.value.type ? ` · ${t('Bandbreite')}: ${format.format(row.value.bandwidth)} Hz · ${level > 0 ? '+' : ''}${format.format(level)} dB · ${format.format(row.value.slope)} dB/${t('Oktave')}` : ` · ${slopeLabel(row.value.slope)} · ${t('Dämpfung')}: ${format.format(row.value.attenuation)} dB`;
+            node.style.top = `${part === 'center' ? clamp(yAt(db), 11, plotHeight - 10) : yAt(-row.value.slope)}px`;
+            const gain = level(row.value);
+            const details = `${row.value.type ? ` · ${t('Bandbreite')}: ${format.format(row.value.bandwidth)} Hz` : ''} · ${gain > 0 ? '+' : ''}${format.format(gain)} dB · ${slopeLabel(row.value.slope)}`;
             node.title = `${row.name}: ${format.format(row.value.frequency)} Hz${details}${part !== 'center' ? ` · ${t('Ziehen: Bandbreite · hoch/runter: Flanke')}` : ''}`;
             node.setAttribute('aria-label', node.title); node.setAttribute('aria-pressed', String(selected === row.key));
         };
         for (const row of rows()) {
-            const db = row.value.type ? row.value.gain : 0;
-            handle(row, 'center', row.value.frequency, db + config.gain);
+            handle(row, 'center', row.value.frequency, level(row.value));
             if (selected === row.key && row.value.type) {
                 const edges = filterBandEdges(row.value.frequency, row.value.bandwidth);
                 handle(row, 'lower', edges.min, config.gain + row.value.gain / 2);
@@ -173,9 +195,13 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     // Intern bleiben Anhebung/Daempfung relativ gespeichert (alte Sicherungen).
     // Bei Aenderung des Grundpegels die absoluten Filterpegel erhalten.
     const setBaseGain = (gain, initial = config) => {
-        gain = clamp(gain, minAudioFilterGain, maxAudioFilterGain);
+        gain = clamp(Math.round(gain), minAudioFilterGain, maxAudioFilterGain);
         const delta = initial.gain - gain;
         config.bands = initial.bands.map(band => ({ ...band, gain: band.gain + delta }));
+        for (const key of ['highpass', 'lowpass']) {
+            const edge = initial[key];
+            config[key] = { ...edge, attenuation: edge.slope ? edge.attenuation - delta : edge.attenuation };
+        }
         config.gain = gain; config.bypass = false;
     };
     const move = (event, current = drag) => {
@@ -191,23 +217,23 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         if (current.part !== 'center') {
             if (dx) {
                 const edge = current.edge * (current.bounds.max / current.bounds.min) ** (dx / Math.max(1, current.rect.width));
-                value.bandwidth = Math.max(.01, hundredth(filterBandwidthAt(value.frequency, current.part === 'lower' ? Math.min(value.frequency - .001, edge) : Math.max(value.frequency + .001, edge))));
+                value.bandwidth = Math.max(1, Math.round(filterBandwidthAt(value.frequency, current.part === 'lower' ? Math.min(value.frequency - .001, edge) : Math.max(value.frequency + .001, edge))));
             } else value.bandwidth = current.bandwidth;
-            value.slope = hundredth(clamp(current.slope + dy * current.dbRange / Math.max(1, current.plotHeight), 0, 96));
+            value.slope = Math.round(clamp(current.slope + dy * current.dbRange / Math.max(1, current.plotHeight), 0, 96));
         } else {
             if (value.type) setFrequency(current.key, current.frequency * (current.bounds.max / current.bounds.min) ** (dx / Math.max(1, current.rect.width)));
             else {
-                // HP/TP koennen nach einem Zoom am Rand festgehalten werden.
-                // Horizontal vom sichtbaren Griff ausgehen, vertikal nur die Flanke aendern.
+                // T/H koennen nach einem Zoom am Rand festgehalten werden.
+                // Horizontal vom sichtbaren Griff ausgehen.
                 const x = clamp(current.handleX + dx, 13, Math.max(13, current.rect.width - 13));
                 setFrequency(current.key, dx ? hzAt(current.rect.left + x, current.rect, current.bounds) : current.frequency);
             }
-            if (value.type) {
-                const gain = current.gain - dy * current.dbRange / Math.max(1, current.plotHeight);
-                // Auf die sichtbare Nulllinie einrasten; horizontale Zuege und Alt bleiben exakt.
-                value.gain = snapGain(config.gain + gain, dy, event, current) === 0 ? 0 - config.gain : hundredth(gain);
+            if (dy || value.type) {
+                const gain = current.level - dy * current.dbRange / Math.max(1, current.plotHeight);
+                setLevel(value, snapGain(gain, dy, event, current));
+            } else {
+                value.attenuation = current.attenuation; value.slope = current.slope;
             }
-            else { const slope = edgeSlope(current.edgeDepth + dy * current.dbRange / Math.max(1, current.plotHeight), current.dbBottom); value.slope = slope === verticalSlope ? slope : hundredth(slope); }
         }
         activate(current.key); publish();
     };
@@ -251,7 +277,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         event.preventDefault(); close(); selected = node.dataset.filterKey; node.focus({ preventScroll: true }); paint();
         const value = band(selected), { rect, plotHeight, dbTop, dbBottom, dbRange } = metrics();
         drag = { id: event.pointerId, pointerType: event.pointerType, key: selected, part: node.dataset.filterPart,
-            x: event.clientX, y: event.clientY, handleX: parseFloat(node.style.left), frequency: value.frequency, gain: value.gain, slope: value.slope, edgeDepth: value.type ? null : edgeDepth(value.slope, dbBottom), bandwidth: value.bandwidth,
+            x: event.clientX, y: event.clientY, handleX: parseFloat(node.style.left), frequency: value.frequency, level: level(value), attenuation: value.attenuation, slope: value.slope, bandwidth: value.bandwidth,
             edge: value.type ? filterBandEdges(value.frequency, value.bandwidth)[node.dataset.filterPart === 'lower' ? 'min' : 'max'] : null, rect, plotHeight, dbTop, dbBottom, dbRange,
             bounds: getBounds(), initial: normalizeAudioFilter(config), moved: false };
         graph.setPointerCapture(event.pointerId); graph.classList.add('dragging');
@@ -268,22 +294,18 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         if (!node) return;
         const key = node.dataset.filterKey, value = band(key); selected = key;
         if (!value.type && ['Home', 'End'].includes(event.key)) {
-            event.preventDefault(); value.slope = event.key === 'Home' ? 0 : verticalSlope; activate(key); publish(); return;
+            event.preventDefault(); setLevel(value, event.key === 'Home' ? config.gain : minAudioFilterGain); activate(key); publish(); return;
         }
         if (event.key === 'Delete' && value.type) { event.preventDefault(); remove(); return; }
         if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
         event.preventDefault();
         const direction = ['ArrowRight', 'ArrowUp'].includes(event.key) ? 1 : -1;
         if (node.dataset.filterPart !== 'center' && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
-            value.slope = hundredth(clamp(value.slope - direction * .01, 0, 96));
+            value.slope = Math.round(clamp(value.slope - direction, 0, 96));
         } else if (node.dataset.filterPart !== 'center') {
-            value.bandwidth = hundredth(clamp(value.bandwidth + direction * .01, .01, 10000));
-        } else if (value.type && ['ArrowUp', 'ArrowDown'].includes(event.key)) value.gain = hundredth(value.gain + direction * .01);
-        else if (!value.type && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
-            const next = (value.slope === verticalSlope ? maxEdgeSlope : value.slope) - direction * .01;
-            value.slope = next > maxEdgeSlope ? verticalSlope : hundredth(Math.max(0, next));
-        }
-        else setFrequency(key, (value.type ? value.frequency : visibleFrequency(node)) + direction * .01);
+            value.bandwidth = Math.round(clamp(value.bandwidth + direction, 1, 10000));
+        } else if (['ArrowUp', 'ArrowDown'].includes(event.key)) setLevel(value, level(value) + direction);
+        else setFrequency(key, (value.type ? value.frequency : visibleFrequency(node)) + direction);
         activate(key); publish();
     });
     const remove = () => {
@@ -299,7 +321,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     $('add').addEventListener('click', () => {
         if (config.bands.length >= maxAudioFilters) return;
         let id = 1; while (config.bands.some(row => row.id === id)) id++;
-        const frequency = hundredth(menuPoint);
+        const frequency = Math.round(menuPoint);
         config.bands.push({ id, type: 'filter', frequency, bandwidth: 500, gain: 6 - config.gain, slope: 6, enabled: true });
         selected = String(id); config.bypass = false; publish(); refreshMenu(); fields.frequency.focus();
     });
@@ -308,18 +330,24 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         if (field.disabled) return;
         const value = band(selected), numeric = Number(String(field.value).replace(',', '.'));
         if (key === 'slope' && !value.type && ['∞', 'infinity', 'vertical', t('Senkrecht').toLowerCase()].includes(field.value.trim().toLowerCase())) {
-            value.slope = verticalSlope; activate(selected); publish(); refreshMenu(); return;
+            setSlope(value, verticalSlope); activate(selected); publish(); refreshMenu(); return;
         }
         if (key !== 'enabled' && (!field.value.trim() || !Number.isFinite(numeric))) { refreshMenu(); return; }
         if (key === 'enabled') { value.enabled = field.checked; if (field.checked) config.bypass = false; }
-        else { if (key === 'frequency') setFrequency(selected, numeric); else value[key] = key === 'gain' ? numeric - config.gain : numeric; activate(selected); }
+        else {
+            if (key === 'frequency') setFrequency(selected, numeric);
+            else if (key === 'gain') setLevel(value, numeric);
+            else if (key === 'slope') setSlope(value, Math.round(numeric));
+            else value[key] = Math.round(numeric);
+            activate(selected);
+        }
         publish(); refreshMenu();
     });
     fields.slope.addEventListener('keydown', event => {
         if (fields.slope.type !== 'text' || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
         event.preventDefault(); const value = band(selected);
-        const next = (value.slope === verticalSlope ? maxEdgeSlope : value.slope) + (event.key === 'ArrowUp' ? .01 : -.01);
-        value.slope = next > maxEdgeSlope ? verticalSlope : hundredth(Math.max(0, next));
+        const next = (value.slope === verticalSlope ? maxEdgeSlope : value.slope) + (event.key === 'ArrowUp' ? 1 : -1);
+        setSlope(value, next > maxEdgeSlope ? verticalSlope : Math.round(Math.max(0, next)));
         activate(selected); publish(); refreshMenu();
     });
     button.addEventListener('click', () => {
@@ -337,6 +365,6 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     paint();
     return { paint, close: () => close(true), snapshot: () => normalizeAudioFilter(config), restore(value) {
         if (drag) finish({ pointerId: drag.id }, true);
-        config = normalizeAudioFilter(value); selected = 'highpass'; publish(); refreshMenu(); close(true);
+        config = roundedFilter(value); selected = 'highpass'; publish(); refreshMenu(); close(true);
     } };
 }

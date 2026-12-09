@@ -10,6 +10,37 @@ const rms = (values, start = 48000) => Math.sqrt(values.slice(start).reduce((sum
 const measured = (filter, hz) => { const input = tone(hz); return 20 * Math.log10(rms(new AudioFilterProcessor(48000, filter).process(input)[0]) / rms(input)); };
 const near = (a, b, tolerance = .03) => assert.ok(Math.abs(a - b) < tolerance, `${a} / ${b}`);
 
+test('Tief/Hoch heben die richtige Frequenzseite an; Anhebung spiegelt Absenkung ohne Resonanz', () => {
+    for (const type of ['highpass', 'lowpass']) for (const slope of [12, 17, 48, 768, 'vertical']) {
+        const edge = { enabled: true, frequency: 1000, slope };
+        const cut = audioFilterSections({ ...config([]), [type]: { ...edge, attenuation: 12 } });
+        const value = { ...config([]), [type]: { ...edge, attenuation: -12 } };
+        const boost = audioFilterSections(value);
+        near(filterResponseDb(boost, type === 'highpass' ? 0 : 24000), 12, .001);
+        near(filterResponseDb(boost, type === 'highpass' ? 24000 : 0), 0, .001);
+        for (let hz = 20; hz < 24000; hz *= 1.1) {
+            const db = filterResponseDb(boost, hz);
+            assert.ok(db >= -.001 && db <= 12.001);
+            near(db, -filterResponseDb(cut, hz), .001);
+        }
+        const hz = type === 'highpass' ? 600 : 1500;
+        near(measured(value, hz), filterResponseDb(boost, hz), .04);
+    }
+});
+
+test('T/H-Anhebung bleibt bei extremem Grundpegel und steilen Flanken endlich und klingt ab', () => {
+    for (const type of ['highpass', 'lowpass']) for (const frequency of [20, 1000, 19999]) {
+        const value = { ...config([]), gain: -96, [type]: { enabled: true, frequency, slope: 'vertical', attenuation: -114 } };
+        const normalized = normalizeAudioFilter(value);
+        assert.deepEqual(normalizeAudioFilter(normalized), normalized);
+        const processor = new AudioFilterProcessor(48000, value), impulse = new Float32Array(96000);
+        impulse[0] = .01;
+        const [response] = processor.process(impulse);
+        assert.ok(response.every(sample => Number.isFinite(sample) && Math.abs(sample) < 1));
+        assert.ok(rms(processor.process(new Float32Array(96000))[0]) < 1e-6);
+    }
+});
+
 test('Ohne ist der verlustfreie Standard; ungueltige Werte bleiben begrenzt und IDs eindeutig', () => {
     const filter = new AudioFilterProcessor(), left = tone(1000, 100), right = tone(2000, 100);
     const output = filter.process(left, right); assert.strictEqual(output[0], left); assert.strictEqual(output[1], right);

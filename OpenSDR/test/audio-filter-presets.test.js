@@ -131,10 +131,10 @@ test('Favoritenhinweise zeigen Grundpegel und jeden Filter mit allen Werten und 
     const lines = audioFilterFavoriteDetails(row).split('\n');
     assert.equal(lines.length, 6); assert.equal(lines[0], 'Test');
     assert.match(lines[1], /Grundpegel: -96 dB.*Aktiv/);
-    assert.match(lines[2], /HP:.*250,25 Hz.*Senkrecht.*48,12 dB.*Aktiv/);
-    assert.match(lines[3], /TP:.*4.000,75 Hz.*24,36 dB\/Oktave.*96 dB.*Aus/);
-    assert.match(lines[4], /Filter 1 \(F1\):.*2.125,25 Hz.*50,75 Hz.*Pegel: 0 dB.*48,25 dB\/Oktave.*Aktiv/);
-    assert.match(lines[5], /Filter 2 \(F2\):.*Pegel: -2,34 dB.*Aus/);
+    assert.match(lines[2], /Tief:.*250 Hz.*Senkrecht.*-168 dB.*Aktiv/);
+    assert.match(lines[3], /Hoch:.*4.001 Hz.*24 dB\/Oktave.*-210 dB.*Aus/);
+    assert.match(lines[4], /Filter 1 \(F1\):.*2.125 Hz.*51 Hz.*Pegel: 0 dB.*48 dB\/Oktave.*Aktiv/);
+    assert.match(lines[5], /Filter 2 \(F2\):.*Pegel: -2 dB.*Aus/);
     const restored = parseBackup(JSON.stringify(createBackup({ preferences: { audioFilterFavorites: [row] } })), createBackup({}));
     assert.equal(audioFilterFavoriteDetails(restored.preferences.audioFilterFavorites[0]), lines.join('\n'));
 });
