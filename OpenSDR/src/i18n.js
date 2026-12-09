@@ -11,6 +11,10 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Gesamtpegel": "Overall gain",
+    "Gesamtpegel (dB)": "Overall gain (dB)",
+    "Ziehen: Gesamtpegel · ↑/↓: ändern · Doppelklick: 0 dB": "Drag: overall gain · ↑/↓: adjust · Double-click: 0 dB",
+
     "Dämpfung": "Attenuation",
     "Dämpfung (dB)": "Attenuation (dB)",
     "Punkte ziehen: Frequenz · HP/TP hoch/runter: Dämpfung · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite": "Drag points: frequency · HP/LP up/down: attenuation · Peak up/down: boost · Side handles: bandwidth",

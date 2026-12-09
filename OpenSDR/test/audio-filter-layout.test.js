@@ -9,13 +9,16 @@ function fixture(run) {
     withAxisDom(({ Element, window }) => {
         const area = new Element(), splitter = new Element(), input = new Element();
         area.style = {}; area.clientHeight = 500; input.value = '153';
+        let panelHeight = 744;
+        const panel = { getBoundingClientRect: () => ({ height: panelHeight }) };
+        area.closest = () => panel;
         splitter.classList.remove = () => {};
         document.getElementById = id => ({ 'audio-views': area, 'audio-filter-splitter': splitter, 'audio-filter-height': input })[id];
         const original = globalThis.ResizeObserver; let resize, writes = 0;
         globalThis.ResizeObserver = class { constructor(callback) { resize = callback; } observe() {} };
         try {
             initAudioFilterSplit(() => writes++);
-            run({ area, splitter, input, window, writes: () => writes, resize: height => { area.clientHeight = height; resize(); } });
+            run({ area, splitter, input, window, writes: () => writes, resize: height => { area.clientHeight = height; resize(); }, setPanelHeight: height => { panelHeight = height; resize(); } });
         } finally { if (original) globalThis.ResizeObserver = original; else delete globalThis.ResizeObserver; }
     });
 }
@@ -60,3 +63,17 @@ test('Filterhoehe begrenzt beide Bereiche und ueberlebt Sicherungen und Teilimpo
     assert.equal(restored.preferences.audioFilter.lowpass.attenuation, 36);
     assert.equal(parseBackup('{"preferences":{"controls":{"volume":20}}}', current).preferences.controls['audio-filter-height'], 260);
 });
+
+test('Minimales Audiofenster sperrt Filtertrenner trotz verfuegbarem Platz und erhaelt gespeicherte Hoehe', () => fixture(({ area, splitter, input, window, writes, setPanelHeight }) => {
+    input.value = '203'; setPanelHeight(580);
+    assert.equal(splitter.attributes['aria-disabled'], 'true'); assert.equal(splitter.tabIndex, -1);
+    assert.equal(area.style.gridTemplateRows, '288px 9px 203px');
+    splitter.fire('pointerdown', { clientY: 300 }); window.fire('pointermove', { clientY: 250 }); window.fire('pointerup', { clientY: 250 });
+    for (const key of ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home']) splitter.fire('keydown', { key });
+    splitter.fire('dblclick'); assert.equal(input.value, '203'); assert.equal(writes(), 0);
+    setPanelHeight(581); assert.equal(splitter.attributes['aria-disabled'], 'false'); assert.equal(splitter.tabIndex, 0);
+    splitter.fire('pointerdown', { clientY: 300 }); window.fire('pointermove', { clientY: 250 }); assert.equal(input.value, '253');
+    setPanelHeight(580); assert.equal(input.value, '203');
+    window.fire('pointerup', { clientY: 250 }); assert.equal(input.value, '203');
+    setPanelHeight(744); splitter.fire('keydown', { key: 'ArrowUp' }); assert.equal(input.value, '208');
+}));

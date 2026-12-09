@@ -20,7 +20,7 @@ export function normalizeAudioFilter(value) {
             bandwidth: number(row.bandwidth, row.type === 'notch' ? 100 : 500, 1, 10000),
             gain: number(row.gain, 6, 0, 18), enabled: row.enabled !== false };
     });
-    return { bypass: config.bypass !== false, highpass, lowpass, bands };
+    return { bypass: config.bypass !== false, gain: number(config.gain, 0, -60, 18), highpass, lowpass, bands };
 }
 
 // Die Breite ist in Hz definiert: -3 dB beim Notch, halbe Anhebung beim Peak.
@@ -78,6 +78,7 @@ export function audioFilterSections(value, rate = 48000) {
     }
     for (const band of config.bands) if (band.enabled) sections.push({ key: `${band.type}:${band.id}`,
         coefficients: coefficients(band.type, band.frequency, rate, null, band.bandwidth, band.gain) });
+    if (config.gain) sections.push({ key: 'output-gain', coefficients: [10 ** (config.gain / 20), 0, 0, 0, 0] });
     return sections;
 }
 

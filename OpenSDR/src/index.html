@@ -244,7 +244,7 @@
             <div id="audio-filter-graph" role="group" tabindex="0" aria-label="Filter" title="Punkte ziehen · Rechtsklick: Filter hinzufügen oder bearbeiten">
               <canvas id="audio-filter-canvas" aria-hidden="true"></canvas><div id="audio-filter-handles"></div>
             </div>
-            <div class="audio-filter-scale" aria-hidden="true"><span>+18</span><span>0</span><span>−96</span><span>dB</span></div>
+            <div id="audio-filter-output" class="audio-filter-scale" role="slider" tabindex="0" aria-label="Gesamtpegel" aria-orientation="vertical" aria-valuemin="-60" aria-valuemax="18" aria-valuenow="0" title="Ziehen: Gesamtpegel · ↑/↓: ändern · Doppelklick: 0 dB"><span aria-hidden="true">+18</span><span aria-hidden="true">0</span><span aria-hidden="true">−96</span><span aria-hidden="true">dB</span><output id="audio-filter-output-value" aria-hidden="true">0</output></div>
           </div>
         </div>
         </div>
@@ -278,6 +278,7 @@
     <div class="plot-menu-heading"><strong id="audio-filter-title">Filter</strong><button id="audio-filter-close" class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
     <button id="audio-filter-bypass" type="button" aria-pressed="true" title="Alle Audiofilter überbrücken; Einstellungen bleiben erhalten">Ohne</button>
     <button id="audio-filter-notch" type="button">Notch hinzufügen</button><button id="audio-filter-peak" type="button">Peak hinzufügen</button>
+    <label>Gesamtpegel (dB) <input id="audio-filter-output-gain" type="number" min="-60" max="18" step="0.5" /></label>
     <label>Filter <select id="audio-filter-selection"></select></label>
     <label>Frequenz (Hz) <input id="audio-filter-frequency" type="number" min="20" max="20000" step="1" /></label>
     <label>Bandbreite (Hz) <input id="audio-filter-bandwidth" type="number" min="1" max="10000" step="1" /></label>

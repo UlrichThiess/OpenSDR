@@ -32,9 +32,9 @@ function fixture(run, initial) {
             for (const callback of docListeners[name] ?? []) callback(event);
         }
     }
-    const elements = Object.fromEntries(['graph', 'canvas', 'handles', 'menu', 'button', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'bypass', 'notch', 'peak', 'remove', 'reset', 'limit', 'state', 'close'].map(key => [key, new Element()]));
+    const elements = Object.fromEntries(['output', 'output-value', 'output-gain', 'graph', 'canvas', 'handles', 'menu', 'button', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'bypass', 'notch', 'peak', 'remove', 'reset', 'limit', 'state', 'close'].map(key => [key, new Element()]));
     elements.graph.append(elements.canvas, elements.handles); elements.menu.hidden = true;
-    for (const key of ['selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'bypass', 'notch', 'peak', 'remove', 'reset', 'limit', 'close']) elements.menu.append(elements[key]);
+    for (const key of ['output-gain', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'bypass', 'notch', 'peak', 'remove', 'reset', 'limit', 'close']) elements.menu.append(elements[key]);
     const globals = { window: win, document: { getElementById: id => elements[id.replace('audio-filter-', '')], createElement: tag => new Element(tag), addEventListener(name, callback) { (docListeners[name] ??= []).push(callback); } } };
     const before = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
     for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
@@ -123,4 +123,30 @@ test('HP/TP vertikal regeln nur die Daempfung; 96-dB-Steigung und Zuruecksetzen 
     assert.equal(reset.bypass, true); assert.equal(reset.bands.length, 0);
     assert.equal(reset.highpass.frequency, 20); assert.equal(reset.lowpass.frequency, 20000); assert.equal(reset.lowpass.slope, 24);
     assert.equal(reset.lowpass.attenuation, 96);
+}, initial));
+
+test('Y-Achse verschiebt Gesamtpegel und Filtergriffe, behaelt einzelne Filterwerte und uebernimmt sofort', () => fixture(ui => {
+    const before = ui.view.snapshot(), top = parseFloat(ui.handle('2').style.top);
+    ui.output.fire('pointerdown'); ui.output.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 170 });
+    const value = ui.view.snapshot(); assert.equal(value.gain, -25.2); assert.equal(value.bypass, false);
+    assert.deepEqual(value.bands, before.bands); assert.deepEqual(value.highpass, before.highpass); assert.deepEqual(value.lowpass, before.lowpass);
+    assert.ok(parseFloat(ui.handle('2').style.top) > top); assert.equal(ui.output.attributes['aria-valuenow'], '-25.2');
+    ui.win.fire('pointercancel'); assert.equal(ui.view.snapshot().gain, -25.2);
+    ui.output.fire('contextmenu'); ui.change('output-gain', -18); assert.equal(ui.view.snapshot().gain, -18);
+    ui.change('output-gain', ''); assert.equal(ui.view.snapshot().gain, -18);
+    ui.bypass.fire('click'); assert.equal(ui.view.snapshot().gain, -18); assert.equal(ui.view.snapshot().bypass, true);
+    ui.bypass.fire('click'); assert.equal(ui.view.snapshot().gain, -18);
+    ui.reset.fire('click'); assert.equal(ui.view.snapshot().gain, 0); assert.equal(ui.view.snapshot().bypass, true);
+}, initial));
+
+test('Gesamtpegel unterstuetzt Abbruch, Tastatur und Doppelklick ohne Filterverluste', () => fixture(ui => {
+    const before = ui.view.snapshot();
+    for (const cancel of ['pointercancel', 'blur', 'Escape']) {
+        ui.output.fire('pointerdown'); ui.win.fire('pointermove', { clientY: 180 });
+        if (cancel === 'Escape') ui.output.fire('keydown', { key: 'Escape' }); else ui.win.fire(cancel);
+        assert.deepEqual(ui.view.snapshot(), before);
+    }
+    ui.output.fire('keydown', { key: 'ArrowDown' }); assert.equal(ui.view.snapshot().gain, -1);
+    ui.output.fire('keydown', { key: 'PageDown' }); assert.equal(ui.view.snapshot().gain, -6);
+    ui.output.fire('dblclick'); assert.equal(ui.view.snapshot().gain, 0); assert.deepEqual(ui.view.snapshot().bands, before.bands);
 }, initial));

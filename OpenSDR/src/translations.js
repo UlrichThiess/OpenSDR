@@ -1,5 +1,9 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Gesamtpegel", "Gain global", "Guadagno generale"],
+    ["Gesamtpegel (dB)", "Gain global (dB)", "Guadagno generale (dB)"],
+    ["Ziehen: Gesamtpegel · ↑/↓: ändern · Doppelklick: 0 dB", "Glisser : gain global · ↑/↓ : ajuster · Double-clic : 0 dB", "Trascina: guadagno generale · ↑/↓: modifica · Doppio clic: 0 dB"],
+
     ["Dämpfung", "Atténuation", "Attenuazione"],
     ["Dämpfung (dB)", "Atténuation (dB)", "Attenuazione (dB)"],
     ["Punkte ziehen: Frequenz · HP/TP hoch/runter: Dämpfung · Peak hoch/runter: Anhebung · seitliche Griffe: Bandbreite", "Déplacer les points : fréquence · HP/LP haut/bas : atténuation · Crête haut/bas : amplification · Poignées latérales : largeur", "Trascina i punti: frequenza · HP/LP su/giù: attenuazione · Picco su/giù: guadagno · Maniglie laterali: larghezza di banda"],

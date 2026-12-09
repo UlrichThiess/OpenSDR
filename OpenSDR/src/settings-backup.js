@@ -62,6 +62,7 @@ export function parseBackup(text, current, now = new Date()) {
     const savedLayout = fullLayout ? normalizeLayout(layout) : layout;
     // Alte vollstaendige Sicherungen hatten noch keine Audiofilter.
     if (fullLayout && !has(preferences, 'audioFilter')) mergedPreferences.audioFilter = undefined;
+    else if (fullLayout && !has(preferences.audioFilter, 'gain')) mergedPreferences.audioFilter.gain = 0;
     if (fullLayout) mergedPreferences.controls = { ...mergedPreferences.controls, ...migratePlotControls(controls) };
     const mergedLayout = { ...base.layout, ...layout, heights: { ...base.layout.heights, ...savedLayout.heights }, collapsed: { ...base.layout.collapsed, ...savedLayout.collapsed } };
     // Nur aufgefuehrte Fenster umsetzen; fehlende Fenster behalten ihre Spalte/Reihenfolge.

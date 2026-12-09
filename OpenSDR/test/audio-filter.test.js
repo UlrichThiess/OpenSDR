@@ -145,3 +145,31 @@ test('Sicherung erhaelt mehrere Filter, Bypass und beide Steigungen; Teilimporte
     const legacy = structuredClone(saved); delete legacy.preferences.audioFilter;
     assert.deepEqual(parseBackup(JSON.stringify(legacy), saved).preferences.audioFilter, normalizeAudioFilter());
 });
+
+test('Gesamtpegel wirkt auf beide Kanaele und die angezeigte Kurve, Ohne ueberbrueckt ihn', () => {
+    for (const gain of [-60, -18, 6, 18]) {
+        const value = { ...config([]), gain }, sections = audioFilterSections(value);
+        near(measured(value, 1000), gain);
+        for (const hz of [20, 1000, 10000, 20000]) near(filterResponseDb(sections, hz), gain);
+        const input = tone(1000), [left, right] = new AudioFilterProcessor(48000, value).process(input, Float32Array.from(input, v => -v));
+        near(rms(left), rms(right), 1e-8);
+        const bypass = new AudioFilterProcessor(48000, { ...value, bypass: true });
+        assert.strictEqual(bypass.process(input)[0], input); assert.equal(bypass.config.gain, gain);
+    }
+    assert.equal(normalizeAudioFilter({}).gain, 0); assert.equal(normalizeAudioFilter({ gain: NaN }).gain, 0);
+    assert.equal(normalizeAudioFilter({ gain: -100 }).gain, -60); assert.equal(normalizeAudioFilter({ gain: 100 }).gain, 18);
+});
+
+test('Zwei schmale Peaks heben RTTY-Toene ueber einen abgesenkten Grundpegel', () => {
+    const value = { ...config([{ id: 1, type: 'peak', frequency: 1000, bandwidth: 20, gain: 18 },
+        { id: 2, type: 'peak', frequency: 1170, bandwidth: 20, gain: 18 }]), gain: -18 };
+    for (const hz of [1000, 1170]) near(measured(value, hz), 0, .2);
+    near(measured(value, 3000), -18, .05);
+    const saved = createBackup({ preferences: { audioFilter: value } });
+    assert.deepEqual(parseBackup(JSON.stringify(saved), createBackup({})).preferences.audioFilter, value);
+    const partial = parseBackup('{"preferences":{"audioFilter":{"gain":-24}}}', saved).preferences.audioFilter;
+    assert.equal(partial.gain, -24); assert.deepEqual(partial.bands, value.bands);
+    assert.equal(parseBackup('{"preferences":{"controls":{"volume":20}}}', saved).preferences.audioFilter.gain, -18);
+    const legacy = structuredClone(saved); delete legacy.preferences.audioFilter.gain;
+    assert.equal(parseBackup(JSON.stringify(legacy), saved).preferences.audioFilter.gain, 0);
+});

@@ -8,6 +8,7 @@ const dbTop = 18, dbBottom = -108, dbRange = dbTop - dbBottom;
 export function initAudioFilterView({ initial, getBounds, onChange }) {
     const $ = id => document.getElementById(`audio-filter-${id}`);
     const graph = $('graph'), canvas = $('canvas'), handles = $('handles'), menu = $('menu'), button = $('button');
+    const gainAxis = $('output'), gainValue = $('output-value'), gainField = $('output-gain');
     const fields = Object.fromEntries(['selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled'].map(key => [key, $(key)]));
     const nodes = new Map(), format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     let config = normalizeAudioFilter(initial), selected = 'highpass', drag = null, signature = '', menuPoint, menuAnchor;
@@ -32,6 +33,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     };
     const refreshMenu = () => {
         $('bypass').setAttribute('aria-pressed', String(config.bypass));
+        gainField.value = String(config.gain);
         const options = rows();
         if (!band(selected)) selected = 'highpass';
         fields.selection.replaceChildren(...options.map(row => { const option = document.createElement('option'); option.value = row.key; option.textContent = row.name; return option; }));
@@ -68,6 +70,12 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         signature = next; canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
         const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         const yAt = db => clamp((dbTop - db) / dbRange * plotHeight, 0, plotHeight), xAt = hz => clamp(audioFrequencyPosition(hz, bounds) * width, 0, width);
+        const gainLabel = `${config.gain > 0 ? '+' : ''}${format.format(config.gain)} dB`;
+        gainValue.textContent = `${config.gain > 0 ? '+' : ''}${format.format(config.gain)}`;
+        gainValue.style.top = `${clamp(yAt(config.gain), 10, plotHeight - 10)}px`;
+        gainAxis.setAttribute('aria-valuenow', String(config.gain)); gainAxis.setAttribute('aria-valuetext', gainLabel);
+        gainAxis.dataset.bypass = String(config.bypass);
+        gainAxis.title = `${t('Gesamtpegel')}: ${gainLabel} · ${t('Ziehen: Gesamtpegel · ↑/↓: ändern · Doppelklick: 0 dB')}`;
         ctx.fillStyle = '#091521'; ctx.fillRect(0, 0, width, height); ctx.lineWidth = 1;
         for (const db of [0, -24, -48, -72, -96]) { ctx.strokeStyle = db === 0 ? '#46616e' : '#203341'; ctx.beginPath(); ctx.moveTo(0, yAt(db)); ctx.lineTo(width, yAt(db)); ctx.stroke(); }
         ctx.font = '9px sans-serif'; ctx.textBaseline = 'bottom';
@@ -104,11 +112,11 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         };
         for (const row of rows()) {
             const db = row.type === 'notch' ? -84 : row.type === 'peak' ? row.value.gain : -row.value.attenuation;
-            handle(row, 'center', row.value.frequency, db);
+            handle(row, 'center', row.value.frequency, db + config.gain);
             if (selected === row.key && row.value.type) {
                 const edges = filterBandEdges(row.value.frequency, row.value.bandwidth);
-                handle(row, 'lower', edges.min, row.type === 'notch' ? -3 : row.value.gain / 2);
-                handle(row, 'upper', edges.max, row.type === 'notch' ? -3 : row.value.gain / 2);
+                handle(row, 'lower', edges.min, config.gain + (row.type === 'notch' ? -3 : row.value.gain / 2));
+                handle(row, 'upper', edges.max, config.gain + (row.type === 'notch' ? -3 : row.value.gain / 2));
             }
         }
         for (const [id, node] of nodes) if (!wanted.has(id)) { node.remove(); nodes.delete(id); }
@@ -118,7 +126,13 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         if (current?.id !== event.pointerId || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
         const dx = event.clientX - current.x, dy = event.clientY - current.y;
         if (!dx && !dy && !current.moved) return;
-        current.moved = true; activate(current.key);
+        current.moved = true;
+        if (current.part === 'output') {
+            config.bypass = false;
+            config.gain = Math.round(clamp(current.gain - dy * dbRange / Math.max(1, current.plotHeight), -60, 18) * 10) / 10;
+            publish(); return;
+        }
+        activate(current.key);
         const value = band(current.key);
         if (current.part !== 'center') {
             const edge = hzAt(event.clientX, current.rect, current.bounds);
@@ -134,10 +148,35 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         if (drag?.id !== event.pointerId) return;
         const current = drag; drag = null;
         if (cancel) { if (current.moved) { config = current.initial; publish(); } } else move(event, current);
-        if (graph.hasPointerCapture(current.id)) graph.releasePointerCapture(current.id);
+        const capture = current.part === 'output' ? gainAxis : graph;
+        if (capture.hasPointerCapture(current.id)) capture.releasePointerCapture(current.id);
         graph.classList.remove('dragging');
     };
     wirePointerDrag({ getDrag: () => drag, move, finish });
+    gainAxis.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || drag) return;
+        event.preventDefault(); close(); gainAxis.focus({ preventScroll: true });
+        drag = { id: event.pointerId, pointerType: event.pointerType, part: 'output', x: event.clientX, y: event.clientY,
+            gain: config.gain, plotHeight: metrics().plotHeight, initial: normalizeAudioFilter(config), moved: false };
+        gainAxis.setPointerCapture(event.pointerId);
+    });
+    const setGain = value => { config.gain = clamp(value, -60, 18); config.bypass = false; publish(); };
+    gainField.addEventListener('change', () => {
+        if (gainField.value.trim() && Number.isFinite(Number(gainField.value))) setGain(Number(gainField.value));
+        refreshMenu();
+    });
+    const openGain = (x, y) => { open(x, y); gainField.focus({ preventScroll: true }); };
+    gainAxis.addEventListener('contextmenu', event => { event.preventDefault(); openGain(event.clientX, event.clientY); });
+    gainAxis.addEventListener('dblclick', () => { config.gain = 0; publish(); });
+    gainAxis.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && drag) { event.preventDefault(); finish({ pointerId: drag.id }, true); return; }
+        if (['ContextMenu', 'Enter', ' '].includes(event.key) || (event.shiftKey && event.key === 'F10')) {
+            event.preventDefault(); const rect = gainAxis.getBoundingClientRect(); openGain(rect.left, rect.top); return;
+        }
+        const steps = { ArrowUp: 1, ArrowDown: -1, PageUp: 5, PageDown: -5 };
+        if (!(event.key in steps) && event.key !== 'Home') return;
+        event.preventDefault(); setGain(event.key === 'Home' ? 0 : config.gain + steps[event.key] * (event.shiftKey ? .1 : 1));
+    });
     graph.addEventListener('pointerdown', event => {
         const node = event.target.closest('[data-filter-key]');
         if (!node || event.button !== 0 || drag) return;

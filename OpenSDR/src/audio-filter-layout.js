@@ -1,5 +1,6 @@
 import { tr } from './i18n.js';
 import { wirePointerDrag } from './pointer-drag.js';
+import { panelMinHeight } from './layout.js';
 
 export function audioFilterRows(height, preferred = 153) {
     const available = Math.max(0, height - 9), scale = Math.min(1, available / 325);
@@ -11,9 +12,11 @@ export function audioFilterRows(height, preferred = 153) {
 export function initAudioFilterSplit(onChange) {
     const area = document.getElementById('audio-views'), splitter = document.getElementById('audio-filter-splitter');
     const input = document.getElementById('audio-filter-height');
+    const panel = area.closest('.dock-panel');
     let drag = null;
     const render = () => {
-        const rows = audioFilterRows(area.clientHeight, Number(input.value)), adjustable = rows.max - rows.min > .5;
+        const rows = audioFilterRows(area.clientHeight, Number(input.value));
+        const adjustable = rows.max - rows.min > .5 && panel.getBoundingClientRect().height > panelMinHeight('audio') + .5;
         area.style.gridTemplateRows = `${rows.plots}px 9px ${rows.filter}px`;
         splitter.setAttribute('aria-disabled', String(!adjustable)); splitter.tabIndex = adjustable ? 0 : -1;
         splitter.setAttribute('aria-valuemin', String(Math.round(rows.min)));
@@ -49,18 +52,20 @@ export function initAudioFilterSplit(onChange) {
         splitter.setPointerCapture(event.pointerId); splitter.classList.add('adjusting');
     });
     wirePointerDrag({ getDrag: () => drag, move, finish });
-    splitter.addEventListener('dblclick', () => { input.value = '153'; render(); onChange(); });
+    const reset = () => { if (render().adjustable && input.value !== '153') { input.value = '153'; render(); onChange(); } };
+    splitter.addEventListener('dblclick', reset);
     splitter.addEventListener('keydown', event => {
         if (event.key === 'Escape' && drag) { event.preventDefault(); finish({ pointerId: drag.id }, true); return; }
         const steps = { ArrowUp: 5, ArrowDown: -5, PageUp: 30, PageDown: -30 };
         if (!(event.key in steps) && event.key !== 'Home') return;
         event.preventDefault();
-        if (event.key === 'Home') { input.value = '153'; render(); onChange(); }
+        if (event.key === 'Home') reset();
         else set(render().filter + steps[event.key]);
     });
-    new ResizeObserver(() => {
-        if (drag && area.clientHeight !== drag.height) finish({ pointerId: drag.id }, true);
+    const observer = new ResizeObserver(() => {
+        if (drag && (area.clientHeight !== drag.height || !render().adjustable)) finish({ pointerId: drag.id }, true);
         render();
-    }).observe(area);
+    });
+    observer.observe(area); observer.observe(panel);
     render();
 }
