@@ -7,7 +7,7 @@ const dbBottom = -108;
 
 export function initAudioFilterView({ initial, getBounds, onChange }) {
     const $ = id => document.getElementById(`audio-filter-${id}`);
-    const graph = $('graph'), canvas = $('canvas'), handles = $('handles'), menu = $('menu'), button = $('button');
+    const graph = $('graph'), canvas = $('canvas'), handles = $('handles'), menu = $('menu'), button = $('button'), toggle = $('toggle');
     const gainAxis = $('output'), gainValue = $('output-value'), gainField = $('output-gain'), scaleTicks = $('ticks');
     const fields = Object.fromEntries(['selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled'].map(key => [key, $(key)]));
     const nodes = new Map(), format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
@@ -39,7 +39,6 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         menu.style.top = `${clamp(menuAnchor.y, 8, Math.max(8, window.innerHeight - menu.offsetHeight - 8))}px`;
     };
     const refreshMenu = () => {
-        $('bypass').setAttribute('aria-pressed', String(config.bypass));
         gainField.value = String(config.gain);
         const options = rows();
         if (!band(selected)) selected = 'highpass';
@@ -67,9 +66,11 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         if (key) selected = key;
         menuPoint = hzAt(x, graph.getBoundingClientRect()); menuAnchor = { x, y };
         menu.hidden = false; button.setAttribute('aria-expanded', 'true'); refreshMenu(); paint();
-        (key ? fields.frequency : $('bypass')).focus({ preventScroll: true });
+        (key ? fields.frequency : $('notch')).focus({ preventScroll: true });
     };
     function paint() {
+        toggle.checked = !config.bypass;
+        $('state').textContent = config.bypass ? t('Aus') : t('Aktiv');
         const { width, height, plotHeight, dbTop, dbRange } = metrics(), bounds = getBounds();
         if (width <= 0 || plotHeight <= 0) return;
         const ratio = window.devicePixelRatio || 1, next = JSON.stringify([config, selected, bounds, width, height, ratio, dbTop]);
@@ -139,7 +140,6 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             }
         }
         for (const [id, node] of nodes) if (!wanted.has(id)) { node.remove(); nodes.delete(id); }
-        $('state').textContent = config.bypass ? t('Ohne') : t('Aktiv');
     }
     const move = (event, current = drag) => {
         if (current?.id !== event.pointerId || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
@@ -231,7 +231,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     const remove = () => { config.bands = config.bands.filter(row => String(row.id) !== selected); selected = 'highpass'; publish(); refreshMenu(); (menu.hidden ? nodes.get('highpass:center') : fields.selection).focus(); };
     $('remove').addEventListener('click', remove);
     $('reset').addEventListener('click', () => { config = normalizeAudioFilter(); selected = 'highpass'; publish(); refreshMenu(); });
-    $('bypass').addEventListener('click', () => { config.bypass = !config.bypass; publish(); refreshMenu(); });
+    toggle.addEventListener('change', () => { config.bypass = !toggle.checked; publish(); refreshMenu(); });
     for (const type of ['notch', 'peak']) $(type).addEventListener('click', () => {
         if (config.bands.length >= maxAudioFilters) return;
         let id = 1; while (config.bands.some(row => row.id === id)) id++;

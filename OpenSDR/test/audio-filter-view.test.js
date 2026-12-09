@@ -38,9 +38,9 @@ function fixture(run, initial) {
             for (const callback of docListeners[name] ?? []) callback(event);
         }
     }
-    const elements = Object.fromEntries(['ticks', 'output', 'output-value', 'output-gain', 'graph', 'canvas', 'handles', 'menu', 'button', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'bypass', 'notch', 'peak', 'remove', 'reset', 'limit', 'state', 'close'].map(key => [key, new Element()]));
+    const elements = Object.fromEntries(['ticks', 'output', 'output-value', 'output-gain', 'graph', 'canvas', 'handles', 'menu', 'button', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'toggle', 'notch', 'peak', 'remove', 'reset', 'limit', 'state', 'close'].map(key => [key, new Element()]));
     elements.graph.append(elements.canvas, elements.handles); elements.menu.hidden = true;
-    for (const key of ['output-gain', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'bypass', 'notch', 'peak', 'remove', 'reset', 'limit', 'close']) elements.menu.append(elements[key]);
+    for (const key of ['output-gain', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'attenuation', 'enabled', 'notch', 'peak', 'remove', 'reset', 'limit', 'close']) elements.menu.append(elements[key]);
     const globals = { window: win, document: { getElementById: id => elements[id.replace('audio-filter-', '')], createElement: tag => new Element(tag), addEventListener(name, callback) { (docListeners[name] ??= []).push(callback); } } };
     const before = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
     for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
@@ -49,20 +49,26 @@ function fixture(run, initial) {
         const view = initAudioFilterView({ initial, getBounds: () => bounds, onChange: value => writes.push(value) });
         const handle = (key, part = 'center') => elements.handles.children.find(node => node.dataset.filterKey === key && node.dataset.filterPart === part);
         run({ ...elements, win, view, writes, handle, lines, active: () => active, zoom: value => { bounds = value; view.paint(); },
+            setPower: value => { elements.toggle.checked = value; elements.toggle.fire('change'); },
             change: (key, value) => { elements[key].value = String(value); elements[key].fire('change'); } });
     } finally { for (const [key, descriptor] of Object.entries(before)) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }
 }
 const initial = { bypass: true, bands: [{ id: 1, type: 'notch', frequency: 1000, bandwidth: 100 }, { id: 2, type: 'peak', frequency: 3000, bandwidth: 500, gain: 6 }] };
 
-test('Rechtsklick fuegt mehrere Filter an der Frequenz hinzu; genaue Werte, Aktivierung und Ohne bleiben bedienbar', () => fixture(ui => {
+test('Rechtsklick fuegt mehrere Filter an der Frequenz hinzu; genaue Werte, Aktivierung und Ausschalten bleiben bedienbar', () => fixture(ui => {
     assert.equal(ui.handles.children.length, 2);
+    assert.equal(ui.toggle.checked, false); assert.equal(ui.state.textContent, 'Aus');
+    ui.setPower(true); assert.equal(ui.view.snapshot().bypass, false); assert.equal(ui.state.textContent, 'Aktiv');
+    assert.equal(ui.menu.hidden, true); ui.setPower(false); assert.equal(ui.menu.hidden, true);
     ui.graph.fire('contextmenu', { clientX: 300 }); ui.notch.fire('click'); ui.peak.fire('click'); ui.notch.fire('click');
+    assert.equal(ui.toggle.checked, true); assert.equal(ui.state.textContent, 'Aktiv');
     assert.equal(ui.view.snapshot().bands.length, 3); assert.ok(ui.view.snapshot().bands.every(row => row.frequency === 1000));
     ui.change('selection', 2); ui.change('gain', 99); ui.change('bandwidth', 321); ui.change('frequency', 3456);
     assert.equal(ui.view.snapshot().bands[1].gain, 99); assert.equal(ui.view.snapshot().bands[1].bandwidth, 321); assert.equal(ui.view.snapshot().bands[1].frequency, 3456);
     ui.enabled.checked = false; ui.enabled.fire('change'); assert.equal(ui.view.snapshot().bands[1].enabled, false);
-    ui.bypass.fire('click'); const bypass = ui.view.snapshot(); assert.equal(bypass.bypass, true); assert.equal(bypass.bands.length, 3);
-    ui.bypass.fire('click'); assert.equal(ui.view.snapshot().bypass, false); assert.deepEqual(ui.view.snapshot().bands, bypass.bands);
+    ui.setPower(!ui.toggle.checked); const bypass = ui.view.snapshot(); assert.equal(bypass.bypass, true); assert.equal(bypass.bands.length, 3);
+    assert.equal(ui.toggle.checked, false); assert.equal(ui.state.textContent, 'Aus');
+    ui.setPower(!ui.toggle.checked); assert.equal(ui.view.snapshot().bypass, false); assert.deepEqual(ui.view.snapshot().bands, bypass.bands);
     ui.change('frequency', ''); assert.equal(ui.view.snapshot().bands[1].frequency, 3456);
     ui.remove.fire('click'); assert.equal(ui.view.snapshot().bands.length, 2);
     ui.close.fire('click'); assert.equal(ui.menu.hidden, true);
@@ -218,9 +224,10 @@ test('Y-Achse verschiebt Gesamtpegel und Filtergriffe, behaelt einzelne Filterwe
     ui.win.fire('pointercancel'); assert.equal(ui.view.snapshot().gain, -25.2);
     ui.output.fire('contextmenu'); ui.change('output-gain', -18); assert.equal(ui.view.snapshot().gain, -18);
     ui.change('output-gain', ''); assert.equal(ui.view.snapshot().gain, -18);
-    ui.bypass.fire('click'); assert.equal(ui.view.snapshot().gain, -18); assert.equal(ui.view.snapshot().bypass, true);
-    ui.bypass.fire('click'); assert.equal(ui.view.snapshot().gain, -18);
+    ui.setPower(!ui.toggle.checked); assert.equal(ui.view.snapshot().gain, -18); assert.equal(ui.view.snapshot().bypass, true);
+    ui.setPower(!ui.toggle.checked); assert.equal(ui.view.snapshot().gain, -18);
     ui.reset.fire('click'); assert.equal(ui.view.snapshot().gain, 0); assert.equal(ui.view.snapshot().bypass, true);
+    assert.equal(ui.toggle.checked, false); assert.equal(ui.state.textContent, 'Aus');
 }, initial));
 
 test('Gesamtpegel unterstuetzt Abbruch, Tastatur und Doppelklick ohne Filterverluste', () => fixture(ui => {
