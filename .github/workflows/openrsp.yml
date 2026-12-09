@@ -1,0 +1,31 @@
+name: OpenRSP WebAssembly
+on:
+  push:
+    paths:
+      - 'OpenSDR/third_party/openrsp/**'
+      - 'OpenSDR/scripts/build-openrsp.py'
+      - '.github/workflows/openrsp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: emscripten-core/emsdk
+          ref: 3.1.74
+          path: .emsdk
+      - run: .emsdk/emsdk install 3.1.74 && .emsdk/emsdk activate 3.1.74
+      - run: sudo apt-get update && sudo apt-get install -y sdcc binutils
+      - run: source .emsdk/emsdk_env.sh && python3 OpenSDR/scripts/build-openrsp.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openrsp-browser
+          path: |
+            OpenSDR/third_party/openrsp/openrsp.js
+            OpenSDR/third_party/openrsp/openrsp.wasm
+            OpenSDR/third_party/openrsp/fw_rspduo.bin
+            OpenSDR/third_party/openrsp/SHA256SUMS
