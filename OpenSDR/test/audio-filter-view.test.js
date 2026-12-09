@@ -57,6 +57,115 @@ function fixture(run, initial) {
 }
 const initial = { bypass: true, bands: [{ id: 1, type: 'filter', frequency: 1000, bandwidth: 100, gain: -12 }, { id: 2, type: 'filter', frequency: 3000, bandwidth: 500, gain: 6 }] };
 
+test('Auswahl von T/H zeigt genau einen seitlichen Flankengriff; F-Filter behalten zwei Breitengriffe', () => fixture(ui => {
+    assert.ok(ui.handle('highpass', 'slope')); assert.equal(ui.handle('lowpass', 'slope'), undefined);
+    for (const key of ['lowpass', '1', 'highpass', '2']) {
+        ui.graph.fire('pointerdown', { target: ui.handle(key) }); ui.win.fire('pointerup');
+        const slope = ui.handles.children.filter(node => node.dataset.filterPart === 'slope');
+        const width = ui.handles.children.filter(node => ['lower', 'upper'].includes(node.dataset.filterPart));
+        if (['highpass', 'lowpass'].includes(key)) {
+            assert.equal(slope.length, 1); assert.equal(slope[0].dataset.filterKey, key); assert.equal(width.length, 0);
+            assert.equal(slope[0].textContent, '↕'); assert.match(slope[0].className, /slope-handle/);
+            assert.match(slope[0].title, /Flanke.*unten: steiler.*oben: flacher.*ganz unten: senkrecht/);
+            assert.equal(slope[0].attributes['aria-label'], slope[0].title);
+        } else { assert.equal(slope.length, 0); assert.equal(width.length, 2); }
+    }
+}, initial));
+
+test('T/H-Flankenzuege aendern nur die Steilheit in Ganzzahlen, auch bei Mouseup nach Capture-Verlust', () => {
+    for (const key of ['highpass', 'lowpass']) for (const release of ['pointerup', 'mouseup']) fixture(ui => {
+        ui.graph.fire('contextmenu', { target: ui.handle(key) }); ui.change('slope', 24); ui.change('gain', key === 'highpass' ? -12 : 12);
+        const before = ui.view.snapshot(), node = ui.handle(key, 'slope'), center = ui.handle(key);
+        const centerPosition = [center.style.left, center.style.top];
+        const y = 100 + parseFloat(node.style.top);
+        ui.graph.fire('pointerdown', { target: node, clientY: y });
+        ui.win.fire('pointermove', { clientX: 350, clientY: y + 10 });
+        assert.equal(ui.view.snapshot()[key].slope, 35);
+        ui.graph.fire('lostpointercapture'); ui.win.fire(release, { clientX: 450, clientY: y + 20 });
+        const after = ui.view.snapshot(); assert.equal(after[key].slope, 47);
+        assert.deepEqual(after, { ...before, [key]: { ...before[key], slope: 47 } });
+        assert.deepEqual([center.style.left, center.style.top], centerPosition);
+        ui.win.fire('pointercancel'); ui.win.fire('pointermove', { clientY: 500 }); assert.deepEqual(ui.view.snapshot(), after);
+        ui.graph.fire('pointerdown', { target: node }); ui.win.fire(release, { clientY: 140 });
+        assert.equal(ui.view.snapshot()[key].slope, 36);
+        ui.graph.fire('contextmenu', { target: node }); assert.equal(ui.slope.value, '36'); assert.equal(ui.active(), ui.slope);
+    }, initial);
+});
+
+test('T/H-Flankengriffe erreichen oben null und unten Senkrecht bei jeder Diagrammhoehe', () => {
+    for (const key of ['highpass', 'lowpass']) for (const height of [80, 120, 400]) fixture(ui => {
+        ui.graph.rect = { left: 100, top: 100, width: 400, height }; ui.view.paint();
+        ui.graph.fire('contextmenu', { target: ui.handle(key) }); ui.change('slope', 24); ui.change('gain', -12);
+        const before = ui.view.snapshot(), node = ui.handle(key, 'slope');
+        const startY = 100 + parseFloat(node.style.top), bottom = 100 + height - 20;
+        ui.graph.fire('pointerdown', { target: node, clientY: startY }); ui.win.fire('pointerup', { clientY: bottom });
+        assert.equal(ui.view.snapshot()[key].slope, 'vertical'); assert.equal(parseFloat(node.style.top), height - 20);
+        assert.equal(ui.view.snapshot()[key].frequency, before[key].frequency); assert.equal(ui.view.snapshot()[key].attenuation, 12);
+        assert.match(node.title, /Senkrecht/);
+        const saved = ui.view.snapshot(); ui.view.restore(JSON.parse(JSON.stringify(saved)));
+        ui.graph.fire('contextmenu', { target: ui.handle(key) }); assert.equal(ui.slope.value, 'Senkrecht');
+        const restored = ui.handle(key, 'slope');
+        ui.graph.fire('pointerdown', { target: restored, clientY: bottom }); ui.win.fire('pointermove', { clientY: bottom - 2 });
+        assert.ok(Number.isInteger(ui.view.snapshot()[key].slope)); assert.ok(ui.view.snapshot()[key].slope > 96);
+        ui.win.fire('pointerup', { clientY: 100 }); assert.equal(ui.view.snapshot()[key].slope, 0);
+        assert.equal(ui.view.snapshot()[key].attenuation, 12);
+    }, initial);
+});
+
+test('Abbruch und Zurueckziehen der T/H-Flanke erhalten Pegel, Aktivierung und alle anderen Filter', () => {
+    for (const key of ['highpass', 'lowpass']) fixture(ui => {
+        ui.graph.fire('contextmenu', { target: ui.handle(key) }); ui.change('slope', 24); ui.change('gain', 12);
+        ui.enabled.checked = false; ui.enabled.fire('change'); ui.setPower(false);
+        const before = ui.view.snapshot(), node = ui.handle(key, 'slope');
+        for (const cancel of ['Escape', 'pointercancel', 'blur']) {
+            ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointermove', { clientX: 450, clientY: 180 });
+            assert.notEqual(ui.view.snapshot()[key].slope, 24); assert.equal(ui.view.snapshot()[key].enabled, true);
+            if (cancel === 'Escape') ui.graph.fire('keydown', { key: 'Escape' }); else ui.win.fire(cancel);
+            assert.deepEqual(ui.view.snapshot(), before);
+        }
+        ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointermove', { clientY: 0 });
+        assert.equal(ui.view.snapshot()[key].slope, 0);
+        ui.win.fire('pointerup', { clientY: 160 });
+        assert.equal(ui.view.snapshot()[key].slope, 35); assert.equal(ui.view.snapshot()[key].attenuation, -12);
+        const moved = ui.view.snapshot();
+        ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointerup', { clientX: 500 });
+        assert.deepEqual(ui.view.snapshot(), moved);
+    }, initial);
+});
+
+test('T/H-Flankengriffe bleiben bei Zoom und kleinen Breiten seitlich erreichbar und aendern keine Frequenz', () => {
+    for (const key of ['highpass', 'lowpass']) fixture(ui => {
+        ui.graph.fire('contextmenu', { target: ui.handle(key) }); ui.change('frequency', key === 'highpass' ? 1000 : 3000); ui.change('gain', -12);
+        const frequency = ui.view.snapshot()[key].frequency;
+        for (const width of [80, 160, 400]) for (const bounds of [{ min: 20, max: 500 }, { min: 5000, max: 10000 }, { min: 500, max: 5000 }]) {
+            ui.graph.rect = { left: 100, top: 100, width, height: 120 }; ui.zoom(bounds);
+            const node = ui.handle(key, 'slope'), x = parseFloat(node.style.left), center = parseFloat(ui.handle(key).style.left);
+            assert.ok(x >= 7 && x <= width - 7); assert.ok(Math.abs(center - x) >= 24);
+            ui.graph.fire('pointerdown', { target: node }); ui.win.fire('pointerup', { clientX: 20, clientY: 160 });
+            assert.equal(ui.view.snapshot()[key].frequency, frequency);
+        }
+    }, initial);
+});
+
+test('Flankengriff-Tastatur steuert nur die Flanke; Rechtsklick und Enter fokussieren das Menuefeld', () => {
+    for (const key of ['highpass', 'lowpass']) fixture(ui => {
+        ui.graph.fire('contextmenu', { target: ui.handle(key) }); ui.change('slope', 24); ui.change('gain', 12);
+        const before = ui.view.snapshot(), node = ui.handle(key, 'slope');
+        ui.graph.fire('keydown', { target: node, key: 'ArrowDown' }); assert.equal(ui.view.snapshot()[key].slope, 25);
+        ui.graph.fire('keydown', { target: node, key: 'ArrowUp' }); assert.deepEqual(ui.view.snapshot(), before);
+        for (const direction of ['ArrowLeft', 'ArrowRight']) ui.graph.fire('keydown', { target: node, key: direction });
+        assert.deepEqual(ui.view.snapshot(), before);
+        ui.graph.fire('keydown', { target: node, key: 'End' }); assert.equal(ui.view.snapshot()[key].slope, 'vertical');
+        ui.graph.fire('keydown', { target: node, key: 'ArrowUp' }); assert.equal(ui.view.snapshot()[key].slope, 767);
+        ui.graph.fire('keydown', { target: node, key: 'ArrowDown' }); assert.equal(ui.view.snapshot()[key].slope, 768);
+        ui.graph.fire('keydown', { target: node, key: 'ArrowDown' }); assert.equal(ui.view.snapshot()[key].slope, 'vertical');
+        ui.graph.fire('keydown', { target: node, key: 'Home' }); assert.equal(ui.view.snapshot()[key].slope, 0);
+        assert.equal(ui.view.snapshot()[key].frequency, before[key].frequency); assert.equal(ui.view.snapshot()[key].attenuation, -12);
+        ui.graph.fire('keydown', { target: node, key: 'Enter' }); assert.equal(ui.menu.hidden, false); assert.equal(ui.active(), ui.slope);
+        ui.close.fire('click'); ui.graph.fire('contextmenu', { target: node }); assert.equal(ui.active(), ui.slope);
+    }, initial);
+});
+
 test('Geladene Dezimalwerte und alle Ziehbewegungen ergeben ganze Filterwerte', () => fixture(ui => {
     const check = () => {
         const filter = ui.view.snapshot(); assert.ok(Number.isInteger(filter.gain));
@@ -106,7 +215,7 @@ test('T/H behalten ihren absoluten Pegel bis -96 dB Grundpegel und hoechstens +1
 });
 
 test('Rechtsklick fuegt mehrere Filter an der Frequenz hinzu; genaue Werte, Aktivierung und Ausschalten bleiben bedienbar', () => fixture(ui => {
-    assert.equal(ui.handles.children.length, 2);
+    assert.equal(ui.handles.children.length, 3);
     assert.equal(ui.toggle.checked, false);
     ui.setPower(true); assert.equal(ui.view.snapshot().bypass, false);
     assert.equal(ui.menu.hidden, true); ui.setPower(false); assert.equal(ui.menu.hidden, true);

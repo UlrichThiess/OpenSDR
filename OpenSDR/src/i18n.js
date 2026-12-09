@@ -55,6 +55,7 @@ export const english = {
     "Oktave": "octave",
     "Bandbreite ziehen": "Drag bandwidth",
     "Ziehen: Bandbreite · hoch/runter: Flanke": "Drag: bandwidth · Up/down: slope",
+    "Ziehen: Flanke · unten: steiler · oben: flacher · ganz unten: senkrecht": "Drag: slope · Down: steeper · Up: gentler · Bottom: vertical",
     "Punkte ziehen · Rechtsklick: Filter hinzufügen oder bearbeiten": "Drag points · Right-click: add or edit filters",
     "Alle Audiofilter überbrücken; Einstellungen bleiben erhalten": "Bypass all audio filters; keep settings",
     "Filter hinzufügen": "Add filter",
