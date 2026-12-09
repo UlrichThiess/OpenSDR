@@ -1,4 +1,5 @@
 import { t, tr, locale } from './i18n.js';
+import { wirePointerDrag } from './pointer-drag.js';
 export function favoriteDetails(preset) {
     const number = new Intl.NumberFormat(locale);
     const mhz = new Intl.NumberFormat(locale, { minimumFractionDigits: 3, maximumFractionDigits: 6 });
@@ -72,8 +73,10 @@ export function initFavorites(list, { getItems, onChange, onSelect, onEdit, labe
     };
     const finish = (event, cancel = false) => {
         if (!drag || (event && drag.id !== event.pointerId)) return;
-        if (drag.active && event && !cancel) position(event);
         const ended = drag; drag = null;
+        // Die sichtbare Reihenfolge gilt beim Loslassen. Nur noch pruefen,
+        // ob der Eintrag ausserhalb des Fensters entfernt werden soll.
+        if (ended.active && event && !cancel) ended.outside = !contains(ended.panel.getBoundingClientRect(), event.clientX, event.clientY);
         if (list.hasPointerCapture(ended.id)) list.releasePointerCapture(ended.id);
         if (!ended.active) return;
         suppressClick = true;
@@ -89,11 +92,11 @@ export function initFavorites(list, { getItems, onChange, onSelect, onEdit, labe
         const button = event.target.closest('.preset');
         if (!button || event.button !== 0 || !event.isPrimary || drag) return;
         const wrapper = button.closest('.preset-wrapper'), rect = wrapper.getBoundingClientRect();
-        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top,
+        drag = { id: event.pointerId, pointerType: event.pointerType, x: event.clientX, y: event.clientY, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top,
             wrapper, panel: list.closest('.dock-panel'), items: [...getItems()], from: Number(wrapper.dataset.index), active: false, outside: false };
     });
     window.addEventListener('pointerdown', () => { suppressClick = false; }, true);
-    window.addEventListener('pointermove', (event) => {
+    const move = (event) => {
         if (drag?.id !== event.pointerId) return;
         if (!drag.active) {
             if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
@@ -109,11 +112,8 @@ export function initFavorites(list, { getItems, onChange, onSelect, onEdit, labe
             list.setPointerCapture(event.pointerId);
         }
         event.preventDefault(); position(event);
-    }, { passive: false });
-    window.addEventListener('pointerup', (event) => finish(event));
-    window.addEventListener('pointercancel', (event) => finish(event, true));
-    list.addEventListener('lostpointercapture', (event) => finish(event, true));
-    window.addEventListener('blur', () => finish(null, true));
+    };
+    wirePointerDrag({ getDrag: () => drag, move, finish });
     window.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && drag) { event.preventDefault(); finish(null, true); }
     });
