@@ -52,10 +52,11 @@ export function fixedAudioFilterFavorites() {
         ...[100, 250, 500].map(width => ({ name: `CW 600 Hz (${width} Hz)`, filter: normalizeAudioFilter({ bypass: false,
             highpass: { frequency: 600 - width / 2, slope: verticalSlope },
             lowpass: { frequency: 600 + width / 2, slope: verticalSlope }, bands: [] }) })),
-        ...[50, 100, 150].map(bandwidth => ({ name: `RTTY 170 Hz (2 × ${bandwidth} Hz)`, filter: normalizeAudioFilter({ bypass: false, gain: -18,
-            // Gesamtabsenkung und je +18 dB erhalten den Pegel beider Toene.
-            // 48 dB/Okt. trennen auch die breite Vorgabe zwischen den Toenen.
-            bands: [2125, 2295].map((frequency, index) => ({ id: index + 1, type: 'filter', frequency, bandwidth, slope: 48, gain: 18 })) }) }))
+        ...[50, 100, 150].map(bandwidth => ({ name: `RTTY 170 Hz (2 × ${bandwidth} Hz)`, filter: normalizeAudioFilter({ bypass: false, gain: -96,
+            // Grundpegel -96 dB und je +96 dB ergeben 0 dB absoluten Pegel pro Tonfilter.
+            // Bei 150 Hz verhindern steilere Flanken eine Ueberhoehung durch die beiden Peaks.
+            bands: [2125, 2295].map((frequency, index) => ({ id: index + 1, type: 'filter', frequency, bandwidth,
+                slope: bandwidth === 150 ? 96 : 48, gain: 96 })) }) }))
     ];
 }
 

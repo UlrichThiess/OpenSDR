@@ -692,8 +692,8 @@ test('RTTY-Favorit und Ziehen an der Y-Achse erhalten die Nutztoene auch waehren
     fixture(ui => {
         ui.view.restore(filter); play(48000);
         ui.output.fire('pointerdown', { clientY: 150 });
-        for (const gain of [-19, -24, -48, -96, -66, -30, 18, -96, 0, -18]) {
-            ui.win.fire('pointermove', { clientY: 150 + (-18 - gain) * 100 / 114 });
+        for (const gain of [-19, -24, -48, -96, -66, -30, 18, -96, 0, filter.gain]) {
+            ui.win.fire('pointermove', { clientY: 150 + (filter.gain - gain) * 100 / 114 });
             const [left, right] = play(960);
             assert.equal(ui.view.snapshot().gain, gain);
             assert.deepEqual(ui.view.snapshot().bands.map(band => band.gain + gain), [0, 0]);

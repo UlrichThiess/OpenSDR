@@ -82,11 +82,12 @@ test('RTTY-Vorgaben enthalten zwei einstellbare Peaks, erhalten beide Toene und 
         assert.deepEqual(filter.bands.map(band => band.frequency), [2125, 2295]);
         assert.ok(filter.bands.every(band => band.bandwidth === width && band.enabled && band.gain > 0));
         assert.notEqual(filter.bands[0].id, filter.bands[1].id);
-        assert.ok(filter.gain < 0);
+        assert.equal(filter.gain, -96);
+        assert.deepEqual(filter.bands.map(band => filter.gain + band.gain), [0, 0]);
         for (const hz of [2125, 2295]) assert.ok(Math.abs(filterResponseDb(sections, hz)) < .01, `Ton ${hz} Hz`);
-        assert.ok(filterResponseDb(sections, 2210) < -10, 'Zwei getrennte Durchlassbereiche');
-        for (const hz of [1000, 2000, 2420, 4000]) assert.ok(filterResponseDb(sections, hz) < -17.9, `Stoerfrequenz ${hz} Hz`);
-        for (let hz = 1900; hz <= 2500; hz++) assert.ok(filterResponseDb(sections, hz) < .02, 'Keine wesentliche Pegelanhebung durch Ueberlappung');
+        assert.ok(filterResponseDb(sections, 2210) < -30, 'Zwei getrennte Durchlassbereiche');
+        for (const hz of [1000, 2000, 2420, 4000]) assert.ok(filterResponseDb(sections, hz) < -90, `Stoerfrequenz ${hz} Hz`);
+        for (let hz = 1900; hz <= 2500; hz += .25) assert.ok(filterResponseDb(sections, hz) < .05, 'Hoechstens 0,05 dB Ueberhoehung durch Ueberlappung');
         const favorites = saveAudioFilterFavorite([], name, filter), backup = createBackup({ preferences: { audioFilter: filter, audioFilterFavorites: favorites } });
         const restored = parseBackup(JSON.stringify(backup), createBackup({}));
         assert.deepEqual(restored.preferences.audioFilter, filter);
@@ -95,7 +96,8 @@ test('RTTY-Vorgaben enthalten zwei einstellbare Peaks, erhalten beide Toene und 
 });
 
 test('RTTY-Twin-Peaks wirken im Audioprozessor auf beide Kanaele wie in der Filterkurve', () => {
-    const rate = 48000, length = rate, rms = values => Math.sqrt(values.slice(rate / 2).reduce((sum, value) => sum + value * value, 0) / (rate / 2));
+    // Bei -96 dB den Einschwingvorgang der schmalen 50-Hz-Filter vor der Messung abwarten.
+    const rate = 48000, length = rate * 2, rms = values => Math.sqrt(values.slice(rate).reduce((sum, value) => sum + value * value, 0) / rate);
     const tone = hz => Float32Array.from({ length }, (_, i) => .1 * Math.sin(2 * Math.PI * hz * i / rate));
     for (const { filter } of fixedAudioFilterFavorites().slice(3)) {
         const processor = new AudioFilterProcessor(rate, filter), left = tone(2125), right = tone(2295);
@@ -125,7 +127,7 @@ test('RTTY-Grundpegel bleibt auch beim schnellen Ziehen ueber den ganzen Bereich
             for (let gain = -96; gain <= 18; gain += step) targets.push(gain);
             targets.push(18);
         }
-        targets.push(-18);
+        targets.push(filter.gain);
         for (const gain of targets) {
             processor.set({ ...filter, gain, bands: filter.bands.map(band => ({ ...band, gain: -gain })) });
             const [left, right] = processor.process(input(size), new Float32Array(size)); sample += size;
@@ -134,9 +136,9 @@ test('RTTY-Grundpegel bleibt auch beim schnellen Ziehen ueber den ganzen Bereich
         }
         // Auch die letzte Einstellung einer Folge kuerzer als die Ueberblendung muss ankommen.
         processor.process(input(4096)); sample += 4096;
-        const signal = input(rate), actual = processor.process(signal)[0];
+        const signal = input(rate * 2), actual = processor.process(signal)[0];
         const expected = new AudioFilterProcessor(rate, filter).process(signal)[0];
-        for (let i = rate / 2; i < rate; i++) assert.ok(Math.abs(actual[i] - expected[i]) < 1e-5);
+        for (let i = rate; i < signal.length; i++) assert.ok(Math.abs(actual[i] - expected[i]) < 1e-5);
         const [tail] = processor.process(new Float32Array(rate * 2));
         assert.ok(tail.slice(rate).every(value => Number.isFinite(value) && Math.abs(value) < 1e-6));
     }
