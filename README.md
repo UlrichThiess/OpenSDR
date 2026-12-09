@@ -75,8 +75,10 @@ node --test ../.github/tests/deployment.test.mjs
 
 Der Build aktualisiert ausschließlich die Anwendung in `OpenSDR/` und erzeugt dort zusätzlich `dist/`. Die Projektwebseite im Hauptverzeichnis bleibt erhalten. GitHub prüft Tests, Build und die bereitgestellten Dateien bei jedem Push.
 
-Das aktuelle feste Release ist [2.2.5](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.5). Es enthält die hier beschriebene gemeinsame Installation von Webseite und Anwendung. Das Quellcode-ZIP ist bereits startfertig; ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Ein Pull kann unveröffentlichte Korrekturen enthalten; die Versionsnummer bleibt bis zum nächsten ausdrücklich beauftragten Release unverändert. [Release-Verfahren](OpenSDR/RELEASING.md).
+Das aktuelle feste Release ist [2.2.6](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.6). Es enthält die hier beschriebene gemeinsame Installation von Webseite und Anwendung. Das Quellcode-ZIP ist bereits startfertig; ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Ein Pull kann unveröffentlichte Korrekturen enthalten; die Versionsnummer bleibt bis zum nächsten ausdrücklich beauftragten Release unverändert. [Release-Verfahren](OpenSDR/RELEASING.md).
 
 [Lizenzen](LICENSE) · [Drittanbieter und Quellen](OpenSDR/THIRD_PARTY_NOTICES.md)
 
-Release **2.2.5** ergänzt **DLS und TPEG Unterstützung**: DAB-Radiotexte und DL+-Informationen erscheinen in **RDS / DLS**, unverschlüsselte TPEG2-TEC-Verkehrsmeldungen in **TMC / TPEG**. Der **AM Empfang in den unteren KW Bändern** wurde durch automatische DC-Korrektur und eine interne Abstimmverschiebung verbessert. [Alle Änderungen](OpenSDR/CHANGELOG.md).
+Release **2.2.6** ergänzt **grafische Audiofilter mit Filterfavoriten**: Tief/Hoch, bis zu 32 kombinierbare Filter, 14 feste Vorgaben und bis zu 30 eigene Favoriten. Stabile RTTY-Pegel, gespeicherte Audiohöhen und automatisch passende DAB- und RDS-Fenster verbessern die Bedienung. [Alle Änderungen](OpenSDR/CHANGELOG.md).
+
+**Mach aktiv mit:** OpenSDR soll das beste und umfangreichste Online-SDR-Programm werden. Code, Tests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io). Geplant sind weitere Decoder für CW, RTTY, SSTV und andere Betriebsarten sowie DMR für digitalen Sprechfunk, detailliertere Bandpläne für KW, Flugfunk, BOS und Marine/Binnenschifffahrt und Belegungs- und Sendereinblendungen im Spektrum. Diese Erweiterungen sind noch nicht Bestandteil von 2.2.6.
