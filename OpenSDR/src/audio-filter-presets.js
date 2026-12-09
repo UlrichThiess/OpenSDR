@@ -34,15 +34,18 @@ export function parseFilterPreset(text) {
 export const maxFilterFavorites = 30;
 
 // CW um 600 Hz; RTTY mit 2125/2295 Hz (170 Hz Shift).
-// Bandbreiten orientieren sich an ueblichen schmalen Empfaengerfiltern:
+// RTTY: zwei getrennte Peaks fuer Mark/Space, Breite jeweils pro Ton.
 // https://icomuk.co.uk/files/icom/PDF/advancedManuals/IC-7300_Full_English%20v6.pdf
 export function fixedAudioFilterFavorites() {
     return [
-        ...[100, 250, 500].map(width => ({ name: `CW 600 Hz (${width} Hz)`, center: 600, width })),
-        ...[250, 500, 1000].map(width => ({ name: `RTTY 170 Hz (${width} Hz)`, center: 2210, width }))
-    ].map(({ name, center, width }) => ({ name, filter: normalizeAudioFilter({ bypass: false,
-        highpass: { frequency: center - width / 2, slope: verticalSlope },
-        lowpass: { frequency: center + width / 2, slope: verticalSlope }, bands: [] }) }));
+        ...[100, 250, 500].map(width => ({ name: `CW 600 Hz (${width} Hz)`, filter: normalizeAudioFilter({ bypass: false,
+            highpass: { frequency: 600 - width / 2, slope: verticalSlope },
+            lowpass: { frequency: 600 + width / 2, slope: verticalSlope }, bands: [] }) })),
+        ...[50, 100, 150].map(bandwidth => ({ name: `RTTY 170 Hz (2 × ${bandwidth} Hz)`, filter: normalizeAudioFilter({ bypass: false, gain: -18,
+            // Gesamtabsenkung und je +18 dB erhalten den Pegel beider Toene.
+            // 48 dB/Okt. trennen auch die breite Vorgabe zwischen den Toenen.
+            bands: [2125, 2295].map((frequency, index) => ({ id: index + 1, type: 'filter', frequency, bandwidth, slope: 48, gain: 18 })) }) }))
+    ];
 }
 
 export function normalizeAudioFilterFavorites(value) {
