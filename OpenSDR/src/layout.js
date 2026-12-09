@@ -466,7 +466,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         applyWidths();
     };
     const observer = new ResizeObserver(fitHeight);
-    for (const element of [document.querySelector('.topbar'), document.querySelector('#message'), document.querySelector('footer')]) observer.observe(element);
+    for (const element of [document.querySelector('.topbar'), document.querySelector('footer')]) observer.observe(element);
     window.addEventListener('resize', fitHeight); fitHeight();
     for (const [side, splitter] of Object.entries(splitters)) {
         splitter.addEventListener('pointerdown', (event) => { if (event.button === 0) { splitter.setPointerCapture(event.pointerId); splitter.classList.add('resizing'); } });

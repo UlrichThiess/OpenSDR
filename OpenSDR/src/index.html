@@ -85,13 +85,16 @@
   <div id="copy-feedback" class="copy-feedback" role="status" aria-live="polite" hidden></div>
   <div class="app-shell" inert aria-busy="true">
     <header class="topbar">
-      <div class="brand-group">
-        <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
-        <div class="version-info" aria-live="polite">
-          <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/releases/tag/v__OPENSDR_VERSION__" target="_blank" rel="noopener noreferrer">v__OPENSDR_VERSION__</a>
-          <button id="version-check" type="button" title="Nach veröffentlichten Versionen suchen">Version prüfen</button>
-          <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
+      <div class="topbar-left">
+        <div class="brand-group">
+          <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
+          <div class="version-info" aria-live="polite">
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/releases/tag/v__OPENSDR_VERSION__" target="_blank" rel="noopener noreferrer">v__OPENSDR_VERSION__</a>
+            <button id="version-check" type="button" title="Nach veröffentlichten Versionen suchen">Version prüfen</button>
+            <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
+          </div>
         </div>
+        <div class="message" id="message" hidden><span id="message-text" role="status" aria-live="polite"></span><button id="message-close" type="button" aria-label="Meldung schließen" title="Meldung schließen">×</button></div>
       </div>
       <div class="topbar-right"><button id="ad-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten">Werbung Stumm</button><button id="audio-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Ton ausschalten">Stumm</button><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
@@ -109,7 +112,6 @@
     <main>
       <h1 class="sr-only">OpenSDR – Radioempfänger</h1>
 
-      <div class="message" id="message" hidden><span id="message-text" role="status" aria-live="polite"></span><button id="message-close" type="button" aria-label="Meldung schließen" title="Meldung schließen">×</button></div>
       <section class="tuning-card" aria-label="Abstimmung">
         <div class="frequency-block">
           <span class="section-label">EMPFANGSFREQUENZ · Hz</span>

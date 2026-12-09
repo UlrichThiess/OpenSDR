@@ -11,6 +11,7 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid #55dfce; outline-offset: 3px; }
 .app-shell { max-width: 1800px; margin: auto; padding: 0 16px; }
 .topbar { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #263244; }
+.topbar-left { display: flex; align-items: center; gap: 12px; flex: 1 1 360px; min-width: 0; }
 .brand { text-decoration: none; color: #edf6ff; display: inline-flex; align-items: center; gap: 10px; font: 700 24px system-ui, sans-serif; letter-spacing: -1.3px; }
 .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; background: #35d8c6; color: #0b1720; border-radius: 9px; font-size: 25px; }
 .brand-accent { color: #38dbc9; }
@@ -148,11 +149,12 @@ main { padding: 12px 0 20px; }
 .empty-stations { padding: 26px; text-align: center; color: #9eb4c5; font-size: 13px; }
 .stations-foot { margin: 10px 0 0; }
 .stations-foot a { text-decoration: none; }
-.message { display: flex; align-items: center; gap: 12px; color: #b9d1e0; margin-bottom: 10px; border: 1px solid #405669; border-radius: 7px; padding: 10px 13px; font-size: 12px; }
-.message[hidden] { display: none; }
-#message-text { flex: 1; }
-#message-close { border: 0; background: transparent; color: inherit; font-size: 24px; cursor: pointer; padding: 0 4px; }
-.message.error { color: #ffc2ca; border-color: #915267; background: #3a202e; }
+.message { position: relative; display: flex; align-items: center; justify-content: center; flex: 1 1 0; min-width: 0; height: 40px; padding: 0 22px; color: #b9d1e0; font-size: 12px; }
+/* Platz bleibt reserviert: Meldungen verschieben weder Kopfzeile noch Fenster. */
+.message[hidden] { display: flex; visibility: hidden; }
+#message-text { min-width: 0; max-height: 32px; line-height: 16px; text-align: center; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#message-close { position: absolute; right: 0; border: 0; background: transparent; color: inherit; font-size: 20px; line-height: 24px; cursor: pointer; padding: 0 4px; }
+.message.error { color: #ffc2ca; }
 footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; border-top: 1px solid #263244; padding: 12px 0 20px; color: #8da5b8; font-size: 10px; }
 footer a { color: #a7c7d0; text-decoration: none; }
 footer a:hover { text-decoration: underline; }
