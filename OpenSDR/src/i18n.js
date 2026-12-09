@@ -11,6 +11,9 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Als Favorit hinzufügen...": "Add to favorites...",
+    "Rechtsklick: Sortierung · F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen / Entf: entfernen": "Right-click: sort · F2: edit · Drag: reorder · Drop outside / Delete: remove",
+    "Fester Favorit · Rechtsklick: Sortierung": "Built-in favorite · Right-click: sort",
     "Maximal 30 Filterfavoriten.": "Up to 30 filter favorites.",
     "Ein Filterfavorit mit diesem Namen ist bereits vorhanden.": "A filter favorite with this name already exists.",
     "Filterfavorit sichern": "Save filter favorite",

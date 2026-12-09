@@ -1,5 +1,8 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Als Favorit hinzufügen...", "Ajouter aux favoris...", "Aggiungi ai preferiti..."],
+    ["Rechtsklick: Sortierung · F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen / Entf: entfernen", "Clic droit : tri · F2 : modifier · Glisser : réorganiser · Déposer à l’extérieur / Suppr : supprimer", "Clic destro: ordina · F2: modifica · Trascina: riordina · Rilascia all’esterno / Canc: rimuovi"],
+    ["Fester Favorit · Rechtsklick: Sortierung", "Favori prédéfini · Clic droit : tri", "Preferito predefinito · Clic destro: ordina"],
     ["Maximal 30 Filterfavoriten.", "30 filtres favoris au maximum.", "Fino a 30 filtri preferiti."],
     ["Ein Filterfavorit mit diesem Namen ist bereits vorhanden.", "Un filtre favori porte déjà ce nom.", "Esiste già un filtro preferito con questo nome."],
     ["Filterfavorit sichern", "Enregistrer un filtre favori", "Salva filtro preferito"],

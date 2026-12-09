@@ -11,7 +11,7 @@ import { MeterPeakHold, paintLevelMeter } from './audio-meter.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 function canvasContext(canvas, preserve = false, timeline = null) {
-    const width = canvas.clientWidth, height = canvas.clientHeight;
+    const { width, height } = canvas.getBoundingClientRect();
     if (!width || !height) return null;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
@@ -134,7 +134,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         for (let index = 0; index <= 3; index++) {
             const y = index / 3 * h; ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
         }
-        for (const tick of audioFrequencyTicks(frequencyRange, w).filter(tick => tick.label)) {
+        for (const tick of audioFrequencyTicks(frequencyRange, w)) {
             const x = tick.position * w;
             ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
         }

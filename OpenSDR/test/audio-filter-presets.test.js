@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createFilterPreset, parseFilterPreset, normalizeAudioFilterFavorites, saveAudioFilterFavorite, maxFilterPresetBytes } from '../src/audio-filter-presets.js';
-import { normalizeAudioFilter } from '../src/audio-filter.js';
+import { createFilterPreset, parseFilterPreset, normalizeAudioFilterFavorites, saveAudioFilterFavorite, maxFilterPresetBytes, fixedAudioFilterFavorites } from '../src/audio-filter-presets.js';
+import { normalizeAudioFilter, audioFilterSections, filterResponseDb } from '../src/audio-filter.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 
 const filter = normalizeAudioFilter({ bypass: false, gain: -18,
@@ -58,4 +58,30 @@ test('Benannte Filterfavoriten lassen sich aktualisieren und umbenennen; Begrenz
     assert.throws(() => saveAudioFilterFavorite(rows, 'Neu', filter), /30/);
     assert.equal(saveAudioFilterFavorite(rows, 'Filter 0', { ...filter, gain: -30 })[0].filter.gain, -30);
     assert.deepEqual(normalizeAudioFilterFavorites(null), []);
+});
+
+test('Feste CW- und RTTY-Favoriten haben die angegebenen Durchlassbreiten und erhalten beide RTTY-Toene', () => {
+    const presets = fixedAudioFilterFavorites(); assert.equal(presets.length, 6);
+    const widths = [100, 250, 500, 250, 500, 1000];
+    presets.forEach(({ filter }, index) => {
+        const center = index < 3 ? 600 : 2210, tones = index < 3 ? [600] : [2125, 2295];
+        const hp = filter.highpass.frequency, lp = filter.lowpass.frequency, sections = audioFilterSections(filter);
+        assert.equal(filter.bypass, false); assert.equal(filter.gain, 0); assert.equal(lp - hp, widths[index]); assert.equal((hp + lp) / 2, center);
+        for (const hz of tones) assert.ok(Math.abs(filterResponseDb(sections, hz)) < .1, `Durchlass bei ${hz} Hz`);
+        for (const hz of [hp, lp]) assert.ok(Math.abs(filterResponseDb(sections, hz) + 3.0103) < .02, `Bandgrenze bei ${hz} Hz`);
+        for (const hz of [hp - 100, lp + 100]) assert.ok(filterResponseDb(sections, hz) < -40, `Sperrbereich bei ${hz} Hz`);
+    });
+    const original = fixedAudioFilterFavorites(); presets[0].filter.highpass.frequency = 999;
+    assert.deepEqual(fixedAudioFilterFavorites(), original);
+});
+
+test('Filterfavoriten-Sortierung bleibt in Gesamtsicherungen und Teilimporten erhalten', () => {
+    for (const sort of ['name', 'manual']) {
+        const backup = createBackup({ preferences: { audioFilterFavoriteSort: sort, audioFilterFavorites: [{ name: 'Test', filter }] } });
+        assert.equal(parseBackup(JSON.stringify(backup), createBackup({})).preferences.audioFilterFavoriteSort, sort);
+        assert.equal(parseBackup('{"preferences":{"controls":{"volume":20}}}', backup).preferences.audioFilterFavoriteSort, sort);
+        const old = structuredClone(backup); delete old.preferences.audioFilterFavoriteSort;
+        assert.equal(parseBackup(JSON.stringify(old), backup).preferences.audioFilterFavoriteSort, 'manual');
+    }
+    assert.equal(createBackup({ preferences: { audioFilterFavoriteSort: 'invalid' } }).preferences.audioFilterFavoriteSort, 'manual');
 });

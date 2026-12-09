@@ -1,4 +1,4 @@
-export function initFavoriteSortMenu(area, menu, onSort) {
+export function initFavoriteSortMenu(area, menu, onSort, { includeItems = false } = {}) {
     const buttons = [...menu.querySelectorAll('[data-sort]')];
     const origin = area.querySelector('.preset-list');
     origin.tabIndex = 0;
@@ -11,7 +11,7 @@ export function initFavoriteSortMenu(area, menu, onSort) {
     menu.querySelector('.plot-menu-close').addEventListener('click', () => close(true));
     const open = (event, keyboard = false) => {
         // Rechtsklick auf einen Favoriten oeffnet weiterhin dessen Bearbeitung.
-        if (event.target.closest('.preset, button, a, input, select, textarea')) { close(); return; }
+        if (event.target.closest('.preset, button, a, input, select, textarea') && !(includeItems && event.target.closest('.preset'))) { close(); return; }
         event.preventDefault(); event.stopPropagation();
         menu.hidden = false;
         const rect = origin.getBoundingClientRect();

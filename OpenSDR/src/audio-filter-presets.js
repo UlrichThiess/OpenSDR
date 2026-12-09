@@ -33,6 +33,18 @@ export function parseFilterPreset(text) {
 
 export const maxFilterFavorites = 30;
 
+// CW um 600 Hz; RTTY mit 2125/2295 Hz (170 Hz Shift).
+// Bandbreiten orientieren sich an ueblichen schmalen Empfaengerfiltern:
+// https://icomuk.co.uk/files/icom/PDF/advancedManuals/IC-7300_Full_English%20v6.pdf
+export function fixedAudioFilterFavorites() {
+    return [
+        ...[100, 250, 500].map(width => ({ name: `CW 600 Hz (${width} Hz)`, center: 600, width })),
+        ...[250, 500, 1000].map(width => ({ name: `RTTY 170 Hz (${width} Hz)`, center: 2210, width }))
+    ].map(({ name, center, width }) => ({ name, filter: normalizeAudioFilter({ bypass: false,
+        highpass: { frequency: center - width / 2, slope: verticalSlope },
+        lowpass: { frequency: center + width / 2, slope: verticalSlope }, bands: [] }) }));
+}
+
 export function normalizeAudioFilterFavorites(value) {
     if (!Array.isArray(value)) return [];
     return value.filter(row => record(row) && typeof row.name === 'string' && row.name.trim() && record(row.filter))

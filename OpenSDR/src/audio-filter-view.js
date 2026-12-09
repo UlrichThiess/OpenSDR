@@ -54,9 +54,11 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         fields.frequency.min = selected === 'lowpass' ? config.highpass.frequency + 1 : 20;
         fields.frequency.max = selected === 'highpass' ? config.lowpass.frequency - 1 : 20000;
         for (const key of ['bandwidth', 'gain', 'slope', 'attenuation']) {
-            fields[key].closest('label').hidden = key === 'slope' ? false : key === 'attenuation' ? isBand : !isBand;
+            fields[key].closest('label').hidden = ['slope', 'bandwidth'].includes(key) ? false : key === 'attenuation' ? isBand : !isBand;
             fields[key].value = value[key] ?? '';
         }
+        fields.bandwidth.disabled = !isBand;
+        fields.bandwidth.closest('label').classList[isBand ? 'remove' : 'add']('disabled');
         fields.slope.type = isBand ? 'number' : 'text';
         fields.slope.value = value.slope === verticalSlope ? t('Senkrecht') : String(value.slope);
         fields.slope.title = isBand ? '' : t('0 bis 768 dB/Okt. oder senkrecht (∞)');
@@ -80,7 +82,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         toggle.checked = !config.bypass;
         const { width, height, plotHeight, dbTop, dbBottom, dbRange } = metrics(), bounds = getBounds();
         if (width <= 0 || plotHeight <= 0) return;
-        const ratio = window.devicePixelRatio || 1, next = JSON.stringify([config, selected, bounds, width, height, ratio, dbTop, dbBottom]);
+        const ratio = Math.min(window.devicePixelRatio || 1, 2), next = JSON.stringify([config, selected, bounds, width, height, ratio, dbTop, dbBottom]);
         if (signature === next) return;
         signature = next; canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
         const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -158,6 +160,10 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         }
         for (const [id, node] of nodes) if (!wanted.has(id)) { node.remove(); nodes.delete(id); }
     }
+    const snapGain = (gain, dy, event, current) => {
+        const tolerance = Math.min(2, 4 * current.dbRange / Math.max(1, current.plotHeight));
+        return dy && !event.altKey && Math.abs(gain) <= tolerance ? 0 : gain;
+    };
     const move = (event, current = drag) => {
         if (current?.id !== event.pointerId || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
         const dx = event.clientX - current.x, dy = event.clientY - current.y;
@@ -165,7 +171,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         current.moved = true;
         if (current.part === 'output') {
             config.bypass = false;
-            config.gain = Math.round(clamp(current.gain - dy * current.dbRange / Math.max(1, current.plotHeight), -60, 18) * 10) / 10;
+            config.gain = Math.round(snapGain(clamp(current.gain - dy * current.dbRange / Math.max(1, current.plotHeight), -60, 18), dy, event, current) * 10) / 10;
             publish(); return;
         }
         const value = band(current.key);
@@ -179,9 +185,8 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             setFrequency(current.key, current.frequency * (current.bounds.max / current.bounds.min) ** (dx / Math.max(1, current.rect.width)));
             if (value.type) {
                 const gain = current.gain - dy * current.dbRange / Math.max(1, current.plotHeight);
-                const snap = Math.min(1.5, 3 * current.dbRange / Math.max(1, current.plotHeight));
                 // Auf die sichtbare Nulllinie einrasten; horizontale Zuege und Alt bleiben exakt.
-                value.gain = dy && !event.altKey && Math.abs(config.gain + gain) <= snap ? 0 - config.gain : Math.round(gain * 10) / 10;
+                value.gain = snapGain(config.gain + gain, dy, event, current) === 0 ? 0 - config.gain : Math.round(gain * 10) / 10;
             }
             else value.slope = edgeSlope(current.edgeDepth + dy * current.dbRange / Math.max(1, current.plotHeight), current.dbBottom);
         }
@@ -275,6 +280,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     });
     fields.selection.addEventListener('change', () => { selected = fields.selection.value; refreshMenu(); paint(); });
     for (const [key, field] of Object.entries(fields)) if (key !== 'selection') field.addEventListener('change', () => {
+        if (field.disabled) return;
         const value = band(selected), numeric = Number(String(field.value).replace(',', '.'));
         if (key === 'slope' && !value.type && ['∞', 'infinity', 'vertical', t('Senkrecht').toLowerCase()].includes(field.value.trim().toLowerCase())) {
             value.slope = verticalSlope; activate(selected); publish(); refreshMenu(); return;

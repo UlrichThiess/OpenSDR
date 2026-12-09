@@ -19,7 +19,7 @@ export function normalizeFavorites(value) {
 export function sortFavorites(items, by, plan = bands) {
     const compareName = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }).compare;
     const frequency = (a, b) => a.hz - b.hz || compareName(a.name, b.name);
-    const name = (a, b) => compareName(a.name, b.name) || a.hz - b.hz;
+    const name = (a, b) => compareName(a.name, b.name) || (a.hz ?? 0) - (b.hz ?? 0);
     if (by === 'frequency') return [...items].sort(frequency);
     if (by === 'name') return [...items].sort(name);
     if (by === 'band-frequency' || by === 'band-name') {
@@ -64,7 +64,7 @@ export function favoriteInsertion(rectangles, x, y) {
 
 const contains = (rect, x, y) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 
-export function initFavorites(list, { getItems, getFrequency = () => null, getSort = () => 'manual', getBands = () => bands, onChange, onSelect, onEdit, label, details = favoriteDetails, isActive, onRender = () => {}, fallbackFocus = () => document.getElementById('save-preset') }) {
+export function initFavorites(list, { getItems, getFrequency = () => null, getSort = () => 'manual', getBands = () => bands, onChange, onSelect, onEdit, label, details = favoriteDetails, isActive, isMutable = () => true, contextEdit = true, onRender = () => {}, fallbackFocus = () => document.getElementById('save-preset') }) {
     let drag = null, suppressClick = false;
     const announcement = document.createElement('span');
     announcement.className = 'sr-only'; announcement.setAttribute('role', 'status');
@@ -99,8 +99,10 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
             button.className = 'preset'; button.type = 'button'; button.draggable = false;
             button.textContent = label(preset);
             button.title = details(preset);
-            button.setAttribute('aria-description', t('Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen'));
-            button.setAttribute('aria-haspopup', 'dialog');
+            button.setAttribute('aria-description', contextEdit
+                ? t('Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen')
+                : isMutable(preset) ? t('Rechtsklick: Sortierung · F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen / Entf: entfernen') : t('Fester Favorit · Rechtsklick: Sortierung'));
+            button.setAttribute('aria-haspopup', contextEdit ? 'dialog' : 'menu');
             wrapper.append(button);
             nodes.push(wrapper);
         });
@@ -148,6 +150,7 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
         const button = event.target.closest('.preset');
         if (!button || event.button !== 0 || !event.isPrimary || drag) return;
         const wrapper = button.closest('.preset-wrapper'), rect = wrapper.getBoundingClientRect();
+        if (!isMutable(getItems()[Number(wrapper.dataset.index)])) return;
         drag = { id: event.pointerId, pointerType: event.pointerType, x: event.clientX, y: event.clientY, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top,
             wrapper, panel: list.closest('.dock-panel'), items: [...getItems()], from: Number(wrapper.dataset.index), active: false, outside: false };
     });
@@ -185,9 +188,10 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
     });
     list.addEventListener('contextmenu', (event) => {
         const button = event.target.closest('.preset');
-        if (!button) return;
+        if (!button || !contextEdit) return;
         event.preventDefault();
         const index = Number(button.parentElement.dataset.index);
+        if (!isMutable(getItems()[index])) return;
         if (drag) finish(null, true);
         wrappers()[index]?.querySelector('.preset').focus({ preventScroll: true });
         onEdit(index);
@@ -195,6 +199,7 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
     list.addEventListener('keydown', (event) => {
         if (!event.target.matches('.preset') || drag) return;
         const from = Number(event.target.parentElement.dataset.index), items = getItems();
+        if (!isMutable(items[from])) return;
         if (event.key === 'F2') {
             event.preventDefault(); onEdit(from);
         } else if (event.key === 'Delete') {

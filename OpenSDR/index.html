@@ -278,6 +278,11 @@
     <button type="button" role="menuitem" data-sort="name">Name</button>
   </div>
 
+  <div id="audio-filter-sort-menu" class="plot-menu favorite-sort-menu" role="menu" aria-labelledby="audio-filter-sort-title" hidden>
+    <div class="plot-menu-heading" role="presentation"><strong id="audio-filter-sort-title">Sortierung</strong><button class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
+    <button type="button" role="menuitem" data-sort="name">Name</button>
+  </div>
+
   <dialog id="audio-filter-favorite-dialog" class="favorite-dialog" aria-labelledby="audio-filter-favorite-title">
     <form id="audio-filter-favorite-form" method="dialog">
       <h2 id="audio-filter-favorite-title">Filterfavorit sichern</h2>
@@ -300,9 +305,7 @@
     <hr />
     <button id="audio-filter-reset" type="button" title="Alle Filter auf Standardwerte zurücksetzen">Zurücksetzen</button>
     <hr />
-    <button id="audio-filter-load" type="button">Laden</button>
-    <button id="audio-filter-save" type="button">Sichern</button>
-    <input id="audio-filter-file" type="file" accept=".json,application/json" aria-label="Filtereinstellungen laden" hidden />
+    <button id="audio-filter-save" type="button">Als Favorit hinzufügen...</button>
     <small id="audio-filter-limit" hidden>Maximal 32 Filter.</small>
   </div>
 

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initAudioFilterView } from '../src/audio-filter-view.js';
 import { filterBandEdges } from '../src/audio-filter.js';
+import { audioFrequencyTicks } from '../src/audio-frequency.js';
 
 function fixture(run, initial) {
     let active;
@@ -362,3 +363,39 @@ test('Filter rastet leicht auf der sichtbaren Nulllinie ein; Alt und horizontale
     ui.graph.fire('pointerdown', { target: node }); ui.win.fire('mouseup', { clientY: 148 }); assert.equal(ui.view.snapshot().bands[0].gain, 18);
     ui.graph.fire('contextmenu', { target: node }); ui.change('gain', .2); assert.equal(ui.view.snapshot().bands[0].gain, .2);
 }, initial));
+
+test('Bandbreite bleibt sichtbar, ist nur fuer einzelne Filter bedienbar und verliert keine Werte', () => fixture(ui => {
+    for (const key of ['highpass', 'lowpass', '1', 'highpass', '2']) {
+        ui.graph.fire('contextmenu', { target: ui.handle(key) });
+        const edge = ['highpass', 'lowpass'].includes(key);
+        assert.equal(ui.bandwidth.closest('label').hidden, false); assert.equal(ui.bandwidth.disabled, edge);
+        if (edge) {
+            const before = ui.view.snapshot(); ui.change('bandwidth', 999); assert.deepEqual(ui.view.snapshot(), before);
+        } else assert.equal(Number(ui.bandwidth.value), key === '1' ? 100 : 500);
+    }
+}, initial));
+
+test('Staerkerer Snap gilt fuer Einzel- und Gesamtpegel, aus beiden Richtungen und beim sofortigen Loslassen', () => {
+    for (const release of ['pointerup', 'mouseup']) for (const sign of [-1, 1]) fixture(ui => {
+        const node = ui.handle('1'); ui.graph.fire('contextmenu', { target: node }); ui.change('gain', sign * 5.5);
+        ui.graph.fire('pointerdown', { target: node }); ui.win.fire(release, { clientY: 150 + sign * 3 });
+        assert.equal(ui.view.snapshot().bands[0].gain, 0); // 1.72 dB: ausserhalb der bisherigen 1.5 dB.
+        ui.change('output-gain', sign * 5.5);
+        ui.output.fire('pointerdown'); ui.output.fire('lostpointercapture'); ui.win.fire(release, { clientY: 150 + sign * 3 });
+        assert.equal(ui.view.snapshot().gain, 0);
+        ui.change('output-gain', sign * 5.5);
+        ui.output.fire('pointerdown'); ui.win.fire(release, { clientY: 150 + sign * 3, altKey: true });
+        assert.equal(ui.view.snapshot().gain, sign * 1.7);
+        ui.output.fire('pointerdown'); ui.win.fire(release, { clientX: 310 }); assert.equal(ui.view.snapshot().gain, sign * 1.7);
+        ui.change('output-gain', .25); assert.equal(ui.view.snapshot().gain, .25);
+    }, initial);
+});
+
+test('Filterraster zeichnet auch unbeschriftete Frequenzlinien in allen Zoomstufen', () => fixture(ui => {
+    for (const width of [400, 300.375, 619.75]) for (const bounds of [{ min: 50, max: 20000 }, { min: 150, max: 3000 }, { min: 2100, max: 2400 }]) {
+        ui.graph.rect = { left: 100, top: 100, width, height: 120 };
+        ui.zoom(bounds);
+        assert.deepEqual(ui.lines.filter(([a, b]) => a[0] === b[0] && a[1] === 0 && b[1] === 100).map(([a]) => a[0]),
+            audioFrequencyTicks(bounds, width).map(tick => tick.position * width));
+    }
+}));

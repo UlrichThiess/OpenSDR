@@ -99,6 +99,7 @@ export function normalizePreferences(value, now = new Date()) {
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),
         audioFilter: normalizeAudioFilter(config.audioFilter),
         audioFilterFavorites: normalizeAudioFilterFavorites(config.audioFilterFavorites),
+        audioFilterFavoriteSort: choice(config.audioFilterFavoriteSort, ['name', 'manual'], 'manual'),
         favoriteSort: choice(config.favoriteSort, ['band-frequency', 'band-name', 'frequency', 'name', 'manual'], 'manual'),
         dabChannels: { usb: normalizeDabChannels(config.dabChannels?.usb), demo: normalizeDabChannels(config.dabChannels?.demo) },
         scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax), frequencyOffset },

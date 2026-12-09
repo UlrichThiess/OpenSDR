@@ -67,6 +67,7 @@ export function parseBackup(text, current, now = new Date()) {
         && ['width', 'leftWidth', 'heights', 'collapsed', ...zones].every(key => has(layout, key));
     const savedLayout = fullLayout ? normalizeLayout(layout) : layout;
     if (fullLayout && !has(preferences, 'audioFilterFavorites')) mergedPreferences.audioFilterFavorites = [];
+    if (fullLayout && !has(preferences, 'audioFilterFavoriteSort')) mergedPreferences.audioFilterFavoriteSort = 'manual';
     // Alte vollstaendige Sicherungen hatten noch keine Audiofilter.
     if (fullLayout && !has(preferences, 'audioFilter')) mergedPreferences.audioFilter = undefined;
     else if (fullLayout && !has(preferences.audioFilter, 'gain')) mergedPreferences.audioFilter.gain = 0;

@@ -673,6 +673,8 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-filter-menu > button:hover { background: #284653; }
 .audio-filter-menu > button:disabled { opacity: .5; cursor: default; }
 .audio-filter-menu > label { font-size: 13px; }
+.audio-filter-menu > label.disabled { opacity: .4; }
+.audio-filter-menu input:disabled { cursor: default; }
 .audio-filter-menu input[type=number], .audio-filter-menu input[type=text], .audio-filter-menu select { flex: 0 0 128px; width: 128px; min-width: 0; padding: 5px; background: #17283c; color: #c6d9e7; border: 1px solid #3b5062; border-radius: 4px; font-size: 13px; }
 .audio-filter-menu > hr { margin: 10px 0; border: 0; border-top: 1px solid #405b6e; }
 .audio-filter-selection-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; font-size: 13px; }

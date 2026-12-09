@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { initAudioView } from '../src/audio-view.js';
 import { waterfallPalette } from '../src/scope.js';
 import { waterfallScheme } from '../src/waterfall-colors.js';
+import { audioFrequencyTicks } from '../src/audio-frequency.js';
 
 test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom beider Diagramme bleibt synchron', () => {
     class Context {
@@ -29,7 +30,7 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         querySelectorAll() { return []; }
         querySelector() { return this.ticks; }
         closest() { return { getBoundingClientRect: () => ({ height: 580 }) }; }
-        getBoundingClientRect() { return { top: 0, left: 0, width: 300, height: 100 }; }
+        getBoundingClientRect() { return { top: 0, left: 0, width: this.plotWidth ?? 300, height: 100 }; }
         getContext() { return this.context; }
         focus() {}
         setPointerCapture(id) { this.pointer = id; }
@@ -63,6 +64,12 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         const view = initAudioView(analysis, 'bar', () => {}, state, () => receiving);
         const history = elements['audio-waterfall'].context, trace = elements['audio-spectrum'].context;
         const y = () => trace.strokes.filter(stroke => stroke.color === '#d9f1f7').at(-1).path[0][1];
+        const checkGrid = time => {
+            trace.strokes = []; view.paint(time);
+            const vertical = trace.strokes.filter(({ color, path }) => color === '#24394b' && path.length === 2 && path[0][0] === path[1][0]);
+            const width = elements['audio-spectrum'].getBoundingClientRect().width;
+            assert.deepEqual(vertical.map(({ path }) => path[0][0]), audioFrequencyTicks(view.spectrum.bounds(), width).map(tick => tick.position * width));
+        };
         view.paint(1000); view.paint(1100);
         assert.equal(history.colors.at(-1), waterfallPalette[128]); assert.equal(y(), 50);
         const axis = elements['audio-signal-axis'];
@@ -100,5 +107,8 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         view.paint(11230); assert.equal(marker(), position(-60));
         elements['audio-waterfall-palette'].value = 'red';
         view.paint(11330); assert.equal(history.colors.at(-1), waterfallScheme('red').palette[128]);
+        for (const width of [300, 300.375, 619.75]) for (const zoom of [1, 2, 4, 8]) {
+            elements['audio-spectrum'].plotWidth = width; view.spectrum.setZoom(zoom); checkGrid(11400 + zoom * 100);
+        }
     } finally { Object.assign(globalThis, saved); }
 });
