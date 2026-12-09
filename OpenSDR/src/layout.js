@@ -239,8 +239,8 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         Object.values(zones).forEach((zone) => { zone.scrollTop = 0; });
     }
 
-    function animateReflow(change) {
-        const elements = Object.values(panels).filter((panel) => panel !== drag?.panel);
+    function animateReflow(change, moving = drag?.panel) {
+        const elements = Object.values(panels).filter((panel) => panel !== moving);
         elements.forEach((panel) => panel.getAnimations().forEach((animation) => animation.cancel()));
         const before = new Map(elements.map((panel) => [panel, panel.getBoundingClientRect()]));
         change(); updateZones();
@@ -334,6 +334,9 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         if (animationFrame !== null) cancelAnimationFrame(animationFrame);
         animationFrame = null;
         const current = drag;
+        // Vor DOM-/Fokuswechseln abschliessen: nachlaufende Ereignisse duerfen
+        // dieselbe Ablage weder erneut ausfuehren noch nachtraeglich abbrechen.
+        drag = null;
         if (current.active) {
             const { panel, placeholder } = current;
             // Genau den sichtbaren Rahmen uebernehmen, keine neue Zielsuche beim Ablegen.
@@ -343,11 +346,11 @@ export function initLayout({ onStorageError = () => {} } = {}) {
                 else { current.origin.insertBefore(panel, current.next); placeholder.remove(); }
                 panel.classList.remove('is-dragging');
                 panel.style.removeProperty('width'); panel.style.height = current.originalHeight; panel.style.removeProperty('transform');
-            });
+            }, panel);
             announcement.textContent = accepted ? `${current.name}: ${zoneNames[panel.parentElement.dataset.zone]}.` : t('Verschieben abgebrochen.');
             if (accepted) revealPanel(panel);
         }
-        drag = null; layout.classList.remove('dragging');
+        layout.classList.remove('dragging');
         Object.values(zones).forEach((zone) => zone.classList.remove('drop-target'));
         if (layout.hasPointerCapture(current.pointerId)) layout.releasePointerCapture(current.pointerId);
         if (current.active) current.grip.focus({ preventScroll: true });
@@ -394,7 +397,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         grip.addEventListener('pointerdown', (event) => {
             if (event.button !== 0 || drag) return;
             event.preventDefault(); grip.focus({ preventScroll: true });
-            drag = { panel, grip, name, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, active: false, valid: false };
+            drag = { panel, grip, name, pointerId: event.pointerId, pointerType: event.pointerType, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, active: false, valid: false };
             // Der Empfaenger der Zeigerereignisse wird beim Umhaengen nicht entfernt.
             layout.setPointerCapture(event.pointerId);
         });
@@ -420,23 +423,31 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         });
         panel.append(resize);
     }
-    layout.addEventListener('pointermove', (event) => {
-        if (!drag || event.pointerId !== drag.pointerId) return;
-        drag.x = event.clientX; drag.y = event.clientY;
-        if (!drag.active && Math.hypot(drag.x - drag.startX, drag.y - drag.startY) >= 5) { beginDrag(); animationFrame = requestAnimationFrame(tick); }
-        if (drag.active) preview();
-    });
-    layout.addEventListener('pointerup', (event) => {
-        if (!drag || event.pointerId !== drag.pointerId) return;
+    const releaseDrag = (event) => {
         // Der letzte sichtbare Rahmen gilt sofort. Kein Warten auf Reflow/Animation.
         const bounds = layout.getBoundingClientRect();
         const outside = event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < Math.max(0, bounds.top) || event.clientY > window.innerHeight;
         finishDrag(outside);
-    });
-    layout.addEventListener('pointercancel', (event) => { if (drag?.pointerId === event.pointerId) finishDrag(true); });
-    layout.addEventListener('lostpointercapture', (event) => {
-        if (event.target === layout && drag?.pointerId === event.pointerId && !layout.hasPointerCapture(event.pointerId)) finishDrag(true);
-    });
+    };
+    // Capture ist nur eine Hilfe fuer Ereignisse ausserhalb des Fensters.
+    // Ein Verlust davon bedeutet keinen Abbruch; die globalen Listener bleiben aktiv.
+    window.addEventListener('pointermove', (event) => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        if (drag.pointerType === 'mouse' && !(event.buttons & 1)) { releaseDrag(event); return; }
+        drag.x = event.clientX; drag.y = event.clientY;
+        if (!drag.active && Math.hypot(drag.x - drag.startX, drag.y - drag.startY) >= 5) { beginDrag(); animationFrame = requestAnimationFrame(tick); }
+        if (drag.active) preview();
+    }, true);
+    window.addEventListener('pointerup', (event) => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        releaseDrag(event);
+    }, true);
+    // Auch beim Loslassen einer Maustaste mit weiteren gedrueckten Tasten
+    // bzw. ohne zugehoeriges pointerup die sichtbare Position uebernehmen.
+    window.addEventListener('mouseup', (event) => {
+        if (drag?.pointerType === 'mouse' && event.button === 0) releaseDrag(event);
+    }, true);
+    window.addEventListener('pointercancel', (event) => { if (drag?.pointerId === event.pointerId) finishDrag(true); }, true);
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && drag) { event.preventDefault(); finishDrag(true); } });
     window.addEventListener('blur', () => finishDrag(true));
     main.querySelector('.workspace').remove();

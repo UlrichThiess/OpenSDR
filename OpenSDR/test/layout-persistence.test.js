@@ -32,6 +32,9 @@ class Element {
     setAttribute(name, value) { this.attributes[name] = value; }
     addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
     fire(name, event = {}) { for (const callback of this.listeners[name] ?? []) callback({ target: this, preventDefault() {}, ...event }); }
+    setPointerCapture(id) { this.pointerCapture = id; }
+    hasPointerCapture(id) { return this.pointerCapture === id; }
+    releasePointerCapture(id) { this.pointerCapture = null; this.fire('lostpointercapture', { pointerId: id }); }
     focus() {}
     getAnimations() { return []; }
     animate() {}
@@ -64,13 +67,16 @@ function fixture(storage, run) {
     make('topbar', root); const message = make('', root); message.id = 'message'; root.append(new Element('footer'));
     root.createElement = tag => new Element(tag); root.getElementById = id => root.querySelector('#' + id);
     const window = new Element(); Object.assign(window, { innerWidth: 1280, innerHeight: 900, scrollY: 0, matchMedia: () => ({ matches: true }) });
-    const globals = { document: root, window, localStorage: storage, ResizeObserver: class { observe() {} } };
+    // Kein Frame laeuft von selbst: sofortiges Ablegen darf darauf nicht warten.
+    const frames = new Map(); let frameId = 0;
+    const globals = { document: root, window, localStorage: storage, ResizeObserver: class { observe() {} },
+        requestAnimationFrame: callback => { frames.set(++frameId, callback); return frameId; }, cancelAnimationFrame: id => frames.delete(id) };
     const previous = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
     for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     try {
         let errors = 0; const layout = initLayout({ onStorageError: () => errors++ });
         const panels = Object.fromEntries(root.querySelectorAll('.dock-panel').map(panel => [panel.dataset.panel, panel]));
-        run({ layout, panels, window, root, errors: () => errors });
+        run({ layout, panels, window, root, frames, errors: () => errors });
     } finally { for (const [key, descriptor] of Object.entries(previous)) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }
 }
 
@@ -128,5 +134,103 @@ test('Gesperrter Speicher meldet Layoutfehler einmal; das aktuelle Layout bleibt
         assert.equal(errors(), 1);
         assert.equal(layout.snapshot().collapsed.rds, false);
         assert.equal(layout.snapshot().collapsed.dab, false);
+    });
+});
+
+function mouseDrag({ root, panels, window }, zone = 'main') {
+    const area = root.querySelector('.dock-layout');
+    const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
+    area.getBoundingClientRect = () => rect(10, 100, 1260, 700);
+    for (const [name, box] of Object.entries({ top: [10, 100, 1260, 0], left: [10, 100, 250, 700], main: [268, 100, 744, 700], side: [1020, 100, 250, 700], bottom: [10, 800, 1260, 0] })) {
+        root.querySelector('.dock-' + name).getBoundingClientRect = () => rect(...box);
+    }
+    const event = { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: 100, clientY: 400 };
+    // Globale Capture-Listener laufen vor den lokalen Layout-Listenern.
+    const fire = (type, changes = {}, target = area) => {
+        const next = { ...event, ...changes, target };
+        window.fire(type, next); target.fire(type, next);
+    };
+    panels.rds.querySelector('.panel-grip').fire('pointerdown', event);
+    const [clientX, clientY] = { top: [640, 110], main: [640, 400], side: [1100, 400], bottom: [640, 790] }[zone];
+    Object.assign(event, { clientX, clientY });
+    fire('pointermove');
+    assert.equal(root.querySelector('.dock-placeholder')?.parentElement.dataset.zone, zone);
+    return { area, fire, panel: panels.rds };
+}
+
+for (const zone of ['top', 'main', 'side', 'bottom']) {
+    test(`Maus legt ${zone} sofort ab und speichert ohne Timer oder Animationsframe`, () => {
+        const storage = memory();
+        fixture(storage, state => {
+            const { fire, area, panel } = mouseDrag(state, zone);
+            fire('pointerup', { buttons: 0 });
+            assert.equal(panel.parentElement.dataset.zone, zone);
+            assert.ok(readLocal(layoutKey, null, storage)[zone].includes('rds'));
+            assert.equal(state.frames.size, 0);
+            assert.equal(state.root.querySelector('.dock-placeholder'), null);
+            assert.equal(area.hasPointerCapture(1), false);
+            // Nachlaufende Ereignisse duerfen die erfolgreiche Ablage nicht aendern.
+            fire('mouseup', { buttons: 0 }); fire('pointercancel'); state.window.fire('blur');
+            assert.equal(panel.parentElement.dataset.zone, zone);
+        });
+    });
+}
+
+for (const release of ['pointerup', 'mouseup', 'pointermove']) {
+    test(`Verlorene Maus-Erfassung laesst die Vorschau stehen; ${release} uebernimmt sie sofort`, () => {
+        const storage = memory();
+        fixture(storage, state => {
+            const { area, fire, panel } = mouseDrag(state);
+            area.releasePointerCapture(1);
+            assert.ok(state.root.querySelector('.dock-placeholder'), 'Capture-Verlust ist kein Abbruch');
+            assert.equal(panel.classList.contains('is-dragging'), true);
+            // Nach dem Capture-Verlust kann das Ereignis auch ausserhalb des Layout-DOM eintreffen.
+            fire(release, { buttons: 0 }, state.root.querySelector('footer'));
+            assert.equal(panel.parentElement.dataset.zone, 'main');
+            assert.ok(readLocal(layoutKey, null, storage).main.includes('rds'));
+            assert.equal(state.frames.size, 0);
+        });
+    });
+}
+
+test('Weiterziehen nach Capture-Verlust aktualisiert weiterhin die sichtbare Zielposition', () => {
+    fixture(memory(), state => {
+        const { area, fire, panel } = mouseDrag(state);
+        area.releasePointerCapture(1);
+        fire('pointermove', { clientX: 1100, clientY: 400 }, state.root.querySelector('footer'));
+        assert.equal(state.root.querySelector('.dock-placeholder').parentElement.dataset.zone, 'side');
+        fire('pointerup', { buttons: 0, clientX: 1100, clientY: 400 });
+        assert.equal(panel.parentElement.dataset.zone, 'side');
+    });
+});
+
+for (const cancel of ['Escape', 'pointercancel', 'blur', 'outside']) {
+    test(`Echter Abbruch durch ${cancel} stellt weiterhin die Ausgangsposition her`, () => {
+        const storage = memory();
+        fixture(storage, state => {
+            const before = state.layout.snapshot();
+            const { area, fire } = mouseDrag(state);
+            area.releasePointerCapture(1);
+            if (cancel === 'Escape') state.root.fire('keydown', { key: 'Escape' });
+            else if (cancel === 'blur') state.window.fire('blur');
+            else if (cancel === 'outside') fire('pointerup', { buttons: 0, clientX: 0 });
+            else fire('pointercancel');
+            fire('mouseup', { buttons: 0 });
+            assert.deepEqual(state.layout.snapshot(), before);
+            assert.deepEqual(readLocal(layoutKey, null, storage), before);
+            assert.equal(state.frames.size, 0);
+            assert.equal(state.root.querySelector('.dock-placeholder'), null);
+        });
+    });
+}
+
+test('Andere Zeiger und Maustasten beenden einen laufenden Fensterzug nicht', () => {
+    fixture(memory(), state => {
+        const { fire, panel } = mouseDrag(state);
+        fire('pointerup', { pointerId: 2, buttons: 0 });
+        fire('mouseup', { button: 2 });
+        assert.equal(panel.classList.contains('is-dragging'), true);
+        fire('pointerup', { buttons: 0 });
+        assert.equal(panel.parentElement.dataset.zone, 'main');
     });
 });
