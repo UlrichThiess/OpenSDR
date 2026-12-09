@@ -8,6 +8,7 @@ import { initMessage } from './message.js';
 import { ReceiverAudio } from './receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
+import { initAudioFilterView } from './audio-filter-view.js';
 import { RfLevel, initRfMeter } from './rf-meter.js';
 import { initRfSplit } from './rf-layout.js';
 import { initPlotMenu } from './plot-menu.js';
@@ -48,7 +49,7 @@ let preferencesReady = false;
 const $ = (id) => document.getElementById(id);
 const showMessage = initMessage($('message'), $('message-text'));
 const showCopyFeedback = initCopyFeedback($('copy-feedback'));
-const audioPlayer = new MonitoredPlayer();
+const audioPlayer = new MonitoredPlayer(undefined, preferences.audioFilter);
 let manualMuted = preferences.muted;
 const adMute = new AdMute({ enabled: preferences.adMuteEnabled, onChange: renderMuteState });
 const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
@@ -157,7 +158,7 @@ async function searchDabChannels() {
 }
 
 function status(label, kind = '') {
-    if (kind !== 'connected') { audioPlayer.analysis.reset(); rfLevel.reset(); }
+    if (kind !== 'connected') { audioPlayer.analysis.reset(); audioPlayer.filter.reset(); rfLevel.reset(); }
     $('status-label').textContent = label;
     $('status-pill').className = `status-pill ${kind}`;
     $('source').disabled = kind === 'connected' || kind === 'busy';
@@ -1059,6 +1060,7 @@ function currentPreferences() {
     }
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
     return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
+        audioFilter: audioPlayer.filter.config,
         details: { filters: document.querySelector('.station-filter-details').open,
             rdsMusic: $('rds-music-details').open, rdsWeather: $('rds-weather-details').open, rdsTraffic: $('rds-traffic-details').open }
     });
@@ -1102,7 +1104,7 @@ function restorePreferences() {
 function loop(time) {
     // Beim Andocken haben Zeiger und Layout Vorrang vor den aufwendigen Canvas-Zeichnungen.
     if (time - state.lastRender > 70 && !document.querySelector('.dock-layout.dragging')) {
-        const utc = Date.now(); paintCharts(utc); audioView.paint(time, utc);
+        const utc = Date.now(); paintCharts(utc); audioView.paint(time, utc); audioFilterView.paint();
         rfMeter.paint(rfLevel.read(spec, { receiving: state.playing && !state.busy, frequency: state.hz,
             rate: Number($('sample-rate').value), bandwidth: Number($('bandwidth').value), mode: state.mode }, time), time);
         state.lastRender = time;
@@ -1155,6 +1157,8 @@ dabView.setChannels(foundDabChannels[$('source').value]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);
 const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy);
+const audioFilterView = initAudioFilterView({ initial: preferences.audioFilter, getBounds: audioView.waterfall.bounds,
+    onChange: value => { audioPlayer.setFilter(value); persistPreferences(); } });
 initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
 preferencesReady = true;

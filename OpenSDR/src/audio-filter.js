@@ -1,0 +1,123 @@
+export const maxAudioFilters = 32;
+export const clampFilter = (value, min, max) => Math.max(min, Math.min(max, value));
+const number = (value, fallback, min, max) => Number.isFinite(value) ? clampFilter(value, min, max) : fallback;
+const record = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+
+export function normalizeAudioFilter(value) {
+    const config = record(value), hp = record(config.highpass), lp = record(config.lowpass);
+    const edge = (source, frequency) => ({ frequency: number(source.frequency, frequency, 20, 20000),
+        slope: [12, 24, 48].includes(source.slope) ? source.slope : 24, enabled: source.enabled !== false });
+    const highpass = edge(hp, 20), lowpass = edge(lp, 20000);
+    highpass.frequency = Math.min(highpass.frequency, 19999);
+    lowpass.frequency = Math.max(highpass.frequency + 1, lowpass.frequency);
+    const used = new Set();
+    const bands = (Array.isArray(config.bands) ? config.bands : []).filter(row => row && ['notch', 'peak'].includes(row.type)).slice(0, maxAudioFilters).map(row => {
+        let id = Number.isSafeInteger(row.id) && row.id > 0 && row.id < 1000000 ? row.id : 1;
+        while (used.has(id)) id++; used.add(id);
+        return { id, type: row.type, frequency: number(row.frequency, 1000, 20, 20000),
+            bandwidth: number(row.bandwidth, row.type === 'notch' ? 100 : 500, 1, 10000),
+            gain: number(row.gain, 6, 0, 18), enabled: row.enabled !== false };
+    });
+    return { bypass: config.bypass !== false, highpass, lowpass, bands };
+}
+
+// Die Breite ist in Hz definiert: -3 dB beim Notch, halbe Anhebung beim Peak.
+export function filterBandEdges(frequency, bandwidth, rate = 48000) {
+    const delta = Math.PI * bandwidth / rate;
+    const center = Math.acos(clampFilter(Math.cos(2 * Math.PI * frequency / rate) * Math.cos(delta), -1, 1));
+    return { min: (center - delta) * rate / (2 * Math.PI), max: (center + delta) * rate / (2 * Math.PI) };
+}
+export function filterBandwidthAt(frequency, edge, rate = 48000) {
+    const angle = 2 * Math.PI * clampFilter(edge, 1, rate / 2 - 1) / rate;
+    return clampFilter(rate / Math.PI * Math.atan(Math.abs(Math.cos(angle) - Math.cos(2 * Math.PI * frequency / rate)) / Math.sin(angle)), 1, 10000);
+}
+
+// Eigene Biquad-Implementierung nach den mathematischen RBJ-Filtergleichungen:
+// https://www.w3.org/TR/audio-eq-cookbook/ ; Butterworth fuer beide Bandgrenzen.
+function coefficients(type, frequency, rate, q, bandwidth, gain = 0) {
+    const omega = 2 * Math.PI * Math.min(frequency, rate * .49) / rate, c = Math.cos(omega);
+    const alpha = bandwidth === undefined ? Math.sin(omega) / (2 * q) : Math.tan(Math.PI * Math.min(bandwidth, rate * .45) / rate);
+    let b0, b1, b2, a0 = 1 + alpha, a1 = -2 * c, a2 = 1 - alpha;
+    if (type === 'highpass') { b0 = b2 = (1 + c) / 2; b1 = -(1 + c); }
+    else if (type === 'lowpass') { b0 = b2 = (1 - c) / 2; b1 = 1 - c; }
+    else if (type === 'notch') { b0 = b2 = 1; b1 = -2 * c; }
+    else {
+        const a = 10 ** (gain / 40);
+        b0 = 1 + alpha * a; b1 = -2 * c; b2 = 1 - alpha * a;
+        a0 = 1 + alpha / a; a2 = 1 - alpha / a;
+    }
+    return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+}
+
+export function audioFilterSections(value, rate = 48000) {
+    const config = normalizeAudioFilter(value), sections = [];
+    if (config.bypass) return sections;
+    for (const type of ['highpass', 'lowpass']) {
+        const edge = config[type], order = edge.slope / 6;
+        if (!edge.enabled) continue;
+        for (let i = 0; i < order / 2; i++) {
+            const q = 1 / (2 * Math.cos((2 * i + 1) * Math.PI / (2 * order)));
+            sections.push({ key: `${type}:${i}`, coefficients: coefficients(type, edge.frequency, rate, q) });
+        }
+    }
+    for (const band of config.bands) if (band.enabled) sections.push({ key: `${band.type}:${band.id}`,
+        coefficients: coefficients(band.type, band.frequency, rate, null, band.bandwidth, band.gain) });
+    return sections;
+}
+
+export function filterResponseDb(sections, frequency, rate = 48000) {
+    const w = 2 * Math.PI * frequency / rate, c = Math.cos(w), s = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+    let db = 0;
+    for (const { coefficients: [b0, b1, b2, a1, a2] } of sections) {
+        const top = (b0 + b1 * c + b2 * c2) ** 2 + (b1 * s + b2 * s2) ** 2;
+        const bottom = (1 + a1 * c + a2 * c2) ** 2 + (a1 * s + a2 * s2) ** 2;
+        db += 10 * Math.log10(Math.max(1e-24, top) / Math.max(1e-24, bottom));
+    }
+    return db;
+}
+
+function chainFrom(sections, previous = []) {
+    const states = new Map(previous.map(stage => [stage.key, stage.state]));
+    return sections.map(stage => ({ ...stage, state: states.get(stage.key)?.slice() ?? new Float64Array(4) }));
+}
+function sample(chain, value, channel) {
+    let output = Number.isFinite(value) ? value : 0;
+    const offset = channel * 2;
+    for (const { coefficients: [b0, b1, b2, a1, a2], state } of chain) {
+        const result = b0 * output + state[offset];
+        state[offset] = b1 * output - a1 * result + state[offset + 1];
+        state[offset + 1] = b2 * output - a2 * result;
+        output = result;
+    }
+    return output;
+}
+
+export class AudioFilterProcessor {
+    constructor(rate = 48000, config) {
+        this.rate = rate; this.config = normalizeAudioFilter(config); this.signature = JSON.stringify(this.config);
+        this.fadeSamples = Math.round(rate * .015); this.reset();
+    }
+    set(value) {
+        const config = normalizeAudioFilter(value), signature = JSON.stringify(config);
+        if (signature === this.signature) return;
+        this.config = config; this.signature = signature;
+        this.previous = this.chain;
+        this.chain = chainFrom(audioFilterSections(config, this.rate), this.chain);
+        this.fade = this.fadeSamples;
+    }
+    reset() { this.chain = chainFrom(audioFilterSections(this.config, this.rate)); this.previous = null; this.fade = 0; }
+    process(left, right = left) {
+        if (!this.chain.length && !this.fade) return [left, right];
+        const length = Math.min(left.length, right.length), l = new Float32Array(length), r = new Float32Array(length);
+        for (let i = 0; i < length; i++) {
+            const wetL = sample(this.chain, left[i], 0), wetR = sample(this.chain, right[i], 1);
+            if (this.fade) {
+                const blend = 1 - this.fade / this.fadeSamples;
+                l[i] = sample(this.previous, left[i], 0) * (1 - blend) + wetL * blend;
+                r[i] = sample(this.previous, right[i], 1) * (1 - blend) + wetR * blend;
+                if (!--this.fade) this.previous = null;
+            } else { l[i] = wetL; r[i] = wetR; }
+        }
+        return [l, r];
+    }
+}

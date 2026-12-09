@@ -28,7 +28,7 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         setAttribute(name, value) { this.attributes[name] = value; }
         querySelectorAll() { return []; }
         querySelector() { return this.ticks; }
-        closest() { return { getBoundingClientRect: () => ({ height: 420 }) }; }
+        closest() { return { getBoundingClientRect: () => ({ height: 580 }) }; }
         getBoundingClientRect() { return { top: 0, left: 0, width: 300, height: 100 }; }
         getContext() { return this.context; }
         focus() {}

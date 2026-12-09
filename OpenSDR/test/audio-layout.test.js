@@ -15,7 +15,7 @@ function fixture(height, percentage, run) {
     }
     const area = new Element(), splitter = new Element(), input = new Element();
     area.clientHeight = height; input.value = percentage;
-    area.closest = () => ({ getBoundingClientRect: () => ({ height: area.clientHeight + 184 }) });
+    area.closest = () => ({ getBoundingClientRect: () => ({ height: area.clientHeight + 344 }) });
     const oldDocument = globalThis.document, oldObserver = globalThis.ResizeObserver;
     let resize, writes = 0;
     globalThis.document = { getElementById: id => ({ 'audio-plots': area, 'audio-splitter': splitter, 'audio-split': input })[id] };

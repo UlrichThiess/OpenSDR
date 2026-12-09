@@ -1,5 +1,6 @@
 import { FFT } from '@jtarrio/signals/dsp/fft.js';
 import { BufferedAudioPlayer } from './audio-player.js';
+import { AudioFilterProcessor } from './audio-filter.js';
 
 const db = (power) => power > 1e-12 ? 10 * Math.log10(power) : -120;
 
@@ -58,14 +59,18 @@ export class AudioAnalysis {
 
 // Oeffentliche Player-Schnittstelle; keine Aenderungen an der Fremdbibliothek.
 export class MonitoredPlayer {
-    constructor(player = new BufferedAudioPlayer()) { this.player = player; this.analysis = new AudioAnalysis(player.sampleRate); }
+    constructor(player = new BufferedAudioPlayer(), filter) {
+        this.player = player; this.analysis = new AudioAnalysis(player.sampleRate);
+        this.filter = new AudioFilterProcessor(player.sampleRate, filter);
+    }
     get sampleRate() { return this.player.sampleRate; }
-    start() { return this.player.start?.() ?? Promise.resolve(); }
+    start() { this.filter.reset(); return this.player.start?.() ?? Promise.resolve(); }
     resume() { return this.player.resume?.() ?? Promise.resolve(); }
-    reset() { this.player.reset?.(); this.analysis.reset(); }
-    stop() { this.analysis.reset(); return this.player.stop?.() ?? Promise.resolve(); }
-    setDigital(value) { this.player.setDigital?.(value); }
-    play(left, right) { this.analysis.push(left, right); this.player.play(left, right); }
+    reset() { this.player.reset?.(); this.analysis.reset(); this.filter.reset(); }
+    stop() { this.analysis.reset(); this.filter.reset(); return this.player.stop?.() ?? Promise.resolve(); }
+    setDigital(value) { if (this.digital !== value) { this.filter.reset(); this.digital = value; } this.player.setDigital?.(value); }
+    setFilter(value) { this.filter.set(value); }
+    play(left, right) { const [l, r] = this.filter.process(left, right); this.analysis.push(l, r); this.player.play(l, r); }
     setVolume(value) { this.player.setVolume(value); }
     getVolume() { return this.player.getVolume(); }
     setMuted(value) { this.player.setMuted(value); }

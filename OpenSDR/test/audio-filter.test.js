@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { AudioFilterProcessor, normalizeAudioFilter, audioFilterSections, filterResponseDb, filterBandEdges, filterBandwidthAt } from '../src/audio-filter.js';
+import { MonitoredPlayer } from '../src/audio-analysis.js';
+import { createBackup, parseBackup } from '../src/settings-backup.js';
+
+const config = bands => normalizeAudioFilter({ bypass: false, highpass: { enabled: false }, lowpass: { enabled: false }, bands });
+const tone = (hz, length = 96000, amplitude = .1) => Float32Array.from({ length }, (_, i) => amplitude * Math.sin(2 * Math.PI * hz * i / 48000));
+const rms = (values, start = 48000) => Math.sqrt(values.slice(start).reduce((sum, value) => sum + value * value, 0) / (values.length - start));
+const measured = (filter, hz) => { const input = tone(hz); return 20 * Math.log10(rms(new AudioFilterProcessor(48000, filter).process(input)[0]) / rms(input)); };
+const near = (a, b, tolerance = .03) => assert.ok(Math.abs(a - b) < tolerance, `${a} / ${b}`);
+
+test('Ohne ist der verlustfreie Standard; ungueltige Werte bleiben begrenzt und IDs eindeutig', () => {
+    const filter = new AudioFilterProcessor(), left = tone(1000, 100), right = tone(2000, 100);
+    const output = filter.process(left, right); assert.strictEqual(output[0], left); assert.strictEqual(output[1], right);
+    const value = normalizeAudioFilter({ bypass: false, highpass: { frequency: Infinity, slope: 30 }, lowpass: { frequency: -1 }, bands: [
+        { type: 'notch', id: Number.MAX_SAFE_INTEGER, frequency: NaN, bandwidth: -5 }, { type: 'peak', id: Number.MAX_SAFE_INTEGER, gain: 100 },
+        { type: 'invalid' }, null, { type: 'notch', id: 1 }] });
+    assert.equal(value.highpass.frequency, 20); assert.equal(value.highpass.slope, 24); assert.equal(value.lowpass.frequency, 21);
+    assert.equal(value.bands[0].bandwidth, 1); assert.equal(value.bands[1].gain, 18);
+    assert.equal(new Set(value.bands.map(row => row.id)).size, 3);
+    assert.equal(normalizeAudioFilter({ bands: Array.from({ length: 100 }, () => ({ type: 'notch' })) }).bands.length, 32);
+    assert.deepEqual(normalizeAudioFilter(value), value);
+});
+
+test('Notch unterdrueckt den Stoerton, Peak hebt an; beide Audiokanaele bleiben unabhaengig', () => {
+    const notch = config([{ id: 1, type: 'notch', frequency: 1000, bandwidth: 100 }]);
+    assert.ok(measured(notch, 1000) < -100); near(measured(notch, 4000), 0, .01);
+    const peak = config([{ id: 1, type: 'peak', frequency: 1000, bandwidth: 500, gain: 12 }]);
+    near(measured(peak, 1000), 12);
+    const left = tone(1000), right = tone(3000), copy = left.slice();
+    const [l, r] = new AudioFilterProcessor(48000, notch).process(left, right);
+    assert.ok(rms(l) < 1e-7); assert.ok(rms(r) > .069); assert.deepEqual(left, copy);
+    const [silent] = new AudioFilterProcessor(48000, peak).process(new Float32Array(right.length), right);
+    assert.ok(silent.every(value => value === 0));
+});
+
+test('Bandbreitengriffe entsprechen den echten -3-dB- bzw. halben Anhebungsgrenzen', () => {
+    for (const frequency of [40, 1000, 10000, 19000]) for (const bandwidth of [1, 100, 1000]) {
+        const edges = filterBandEdges(frequency, bandwidth);
+        near(edges.max - edges.min, bandwidth, 1e-8);
+        for (const edge of [edges.min, edges.max]) {
+            near(filterBandwidthAt(frequency, edge), bandwidth, .001);
+            for (const type of ['notch', 'peak']) {
+                const sections = audioFilterSections(config([{ id: 1, type, frequency, bandwidth, gain: 12 }]));
+                near(filterResponseDb(sections, edge), type === 'notch' ? -3.0103 : 6, .001);
+            }
+        }
+    }
+});
+
+test('Hoch- und Tiefpass liefern die gewaehlte Butterworth-Steigung ohne Resonanzueberhoehung', () => {
+    for (const type of ['highpass', 'lowpass']) for (const slope of [12, 24, 48]) {
+        const value = config([]); value[type] = { enabled: true, frequency: 1000, slope };
+        near(measured(value, 1000), -3.0103);
+        const distant = type === 'lowpass' ? 4000 : 250;
+        const attenuation = measured(value, distant);
+        assert.ok(attenuation < -slope * 1.95, `${type} ${slope}: ${attenuation}`);
+        const sections = audioFilterSections(value);
+        near(attenuation, filterResponseDb(sections, distant));
+        for (let hz = 20; hz < 20000; hz *= 1.05) assert.ok(filterResponseDb(sections, hz) <= .00001);
+    }
+});
+
+test('Mehrere Filter werden kombiniert; Blockgrenzen und Neustart veraendern den Klang nicht', () => {
+    const value = config([{ id: 1, type: 'notch', frequency: 1000, bandwidth: 100 }, { id: 2, type: 'notch', frequency: 2000, bandwidth: 50 }, { id: 3, type: 'peak', frequency: 3000, bandwidth: 200, gain: 9 }]);
+    const input = tone(3000), once = new AudioFilterProcessor(48000, value).process(input)[0], processor = new AudioFilterProcessor(48000, value);
+    const blocks = new Float32Array(input.length);
+    for (let offset = 0; offset < input.length; offset += 1024) blocks.set(processor.process(input.subarray(offset, offset + 1024))[0], offset);
+    assert.deepEqual(blocks, once);
+    near(20 * Math.log10(rms(once) / rms(input)), filterResponseDb(audioFilterSections(value), 3000));
+    processor.reset(); assert.ok(processor.process(new Float32Array(4000))[0].every(value => value === 0));
+    assert.deepEqual(processor.config, value);
+});
+
+test('Umschalten blendet ueber, umgeht danach unveraendert und aktiviert gespeicherte Filter erneut', () => {
+    const value = config([{ id: 1, type: 'peak', frequency: 1000, bandwidth: 100, gain: 12 }]);
+    const processor = new AudioFilterProcessor(), input = new Float32Array(2048).fill(.1);
+    processor.set(value); assert.equal(processor.process(input)[0][0], input[0]);
+    processor.set({ ...value, bypass: true }); processor.process(input);
+    assert.strictEqual(processor.process(input)[0], input);
+    processor.set(value); assert.equal(processor.config.bands.length, 1);
+    assert.ok(processor.process(input)[0].every(Number.isFinite));
+    for (const frequency of [20, 19999]) {
+        processor.set({ ...value, highpass: { frequency, slope: 48 }, lowpass: { frequency: frequency + 1, slope: 48 } });
+        assert.ok(processor.process(input)[0].every(Number.isFinite));
+    }
+});
+
+test('Analog- und Digitalausgang sowie Pegelmessung verwenden dieselben gefilterten Samples', () => {
+    let received;
+    const monitor = new MonitoredPlayer({ sampleRate: 48000, play: (l, r) => { received = [l, r]; } }, config([{ id: 1, type: 'notch', frequency: 1500, bandwidth: 200 }]));
+    for (const digital of [false, true]) {
+        monitor.setDigital(digital); monitor.play(tone(1500));
+        assert.ok(rms(received[0]) < 1e-7); assert.deepEqual(received[0], received[1]);
+        assert.ok(Math.max(...monitor.analysis.read().spectrum) < -100);
+        monitor.reset(); assert.equal(monitor.filter.config.bands.length, 1);
+    }
+});
+
+test('Sicherung erhaelt mehrere Filter, Bypass und beide Steigungen; Teilimporte erhalten fehlende Werte', () => {
+    const value = config([{ id: 1, type: 'notch', frequency: 200, bandwidth: 20 }, { id: 2, type: 'peak', frequency: 3000, bandwidth: 500, gain: 8, enabled: false }]);
+    value.highpass.slope = 48; value.lowpass.slope = 12;
+    const saved = createBackup({ preferences: { audioFilter: value } });
+    assert.deepEqual(parseBackup(JSON.stringify(saved), createBackup({})).preferences.audioFilter, value);
+    assert.deepEqual(parseBackup('{"preferences":{"controls":{"volume":20}}}', saved).preferences.audioFilter, value);
+    const partial = parseBackup('{"preferences":{"audioFilter":{"highpass":{"frequency":100},"bypass":true}}}', saved).preferences.audioFilter;
+    assert.equal(partial.highpass.frequency, 100); assert.equal(partial.highpass.slope, 48); assert.equal(partial.lowpass.slope, 12);
+    assert.deepEqual(partial.bands, value.bands); assert.equal(partial.bypass, true);
+    for (const bad of [{ bands: {} }, { highpass: [] }, []]) assert.throws(() => parseBackup(JSON.stringify({ preferences: { audioFilter: bad } }), saved));
+    const legacy = structuredClone(saved); delete legacy.preferences.audioFilter;
+    assert.deepEqual(parseBackup(JSON.stringify(legacy), saved).preferences.audioFilter, normalizeAudioFilter());
+});

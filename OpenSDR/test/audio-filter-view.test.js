@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initAudioFilterView } from '../src/audio-filter-view.js';
+import { filterBandEdges } from '../src/audio-filter.js';
+
+function fixture(run, initial) {
+    let active;
+    const listeners = {}, docListeners = {};
+    const eventFor = (name, value = {}) => ({ button: 0, buttons: ['pointerup', 'mouseup'].includes(name) ? 0 : 1,
+        pointerId: 7, pointerType: 'mouse', clientX: 300, clientY: 150, preventDefault() {}, ...value });
+    const win = { innerWidth: 1000, innerHeight: 800, devicePixelRatio: 2,
+        addEventListener(name, callback) { (listeners[name] ??= []).push(callback); },
+        fire(name, value) { for (const callback of listeners[name] ?? []) callback(eventFor(name, value)); } };
+    class Element {
+        constructor(tag = 'div') { this.tag = tag; this.listeners = {}; this.children = []; this.attributes = {}; this.style = {}; this.dataset = {}; this.value = ''; this.classList = { add() {}, remove() {} }; this.offsetWidth = 290; this.offsetHeight = 460; }
+        addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
+        setAttribute(name, value) { this.attributes[name] = value; }
+        append(...children) { for (const child of children) { this.children.push(child); child.parent = this; } }
+        replaceChildren(...children) { this.children = []; this.append(...children); }
+        remove() { this.parent.children = this.parent.children.filter(child => child !== this); }
+        contains(node) { return node === this || this.children.some(child => child.contains(node)); }
+        closest(selector) { return selector === 'label' ? (this.label ??= new Element('label')) : this.dataset.filterKey ? this : this.parent?.closest(selector); }
+        getBoundingClientRect() { return { left: 100, top: 100, width: 400, height: 120, bottom: 220 }; }
+        getContext() { return new Proxy({}, { get: () => () => {} }); }
+        focus() { active = this; }
+        setPointerCapture(id) { this.pointer = id; }
+        hasPointerCapture(id) { return this.pointer === id; }
+        releasePointerCapture() { this.pointer = null; this.fire('lostpointercapture'); }
+        fire(name, value = {}) {
+            const event = eventFor(name, { target: this, ...value }); win.fire(name, event);
+            for (const callback of this.listeners[name] ?? []) callback(event);
+            for (const callback of docListeners[name] ?? []) callback(event);
+        }
+    }
+    const elements = Object.fromEntries(['graph', 'canvas', 'handles', 'menu', 'button', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled', 'bypass', 'notch', 'peak', 'remove', 'limit', 'state', 'close'].map(key => [key, new Element()]));
+    elements.graph.append(elements.canvas, elements.handles); elements.menu.hidden = true;
+    for (const key of ['selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled', 'bypass', 'notch', 'peak', 'remove', 'limit', 'close']) elements.menu.append(elements[key]);
+    const globals = { window: win, document: { getElementById: id => elements[id.replace('audio-filter-', '')], createElement: tag => new Element(tag), addEventListener(name, callback) { (docListeners[name] ??= []).push(callback); } } };
+    const before = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+    for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+    try {
+        let bounds = { min: 100, max: 10000 }; const writes = [];
+        const view = initAudioFilterView({ initial, getBounds: () => bounds, onChange: value => writes.push(value) });
+        const handle = (key, part = 'center') => elements.handles.children.find(node => node.dataset.filterKey === key && node.dataset.filterPart === part);
+        run({ ...elements, win, view, writes, handle, active: () => active, zoom: value => { bounds = value; view.paint(); },
+            change: (key, value) => { elements[key].value = String(value); elements[key].fire('change'); } });
+    } finally { for (const [key, descriptor] of Object.entries(before)) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }
+}
+const initial = { bypass: true, bands: [{ id: 1, type: 'notch', frequency: 1000, bandwidth: 100 }, { id: 2, type: 'peak', frequency: 3000, bandwidth: 500, gain: 6 }] };
+
+test('Rechtsklick fuegt mehrere Filter an der Frequenz hinzu; genaue Werte, Aktivierung und Ohne bleiben bedienbar', () => fixture(ui => {
+    assert.equal(ui.handles.children.length, 2);
+    ui.graph.fire('contextmenu', { clientX: 300 }); ui.notch.fire('click'); ui.peak.fire('click'); ui.notch.fire('click');
+    assert.equal(ui.view.snapshot().bands.length, 3); assert.ok(ui.view.snapshot().bands.every(row => row.frequency === 1000));
+    ui.change('selection', 2); ui.change('gain', 99); ui.change('bandwidth', 321); ui.change('frequency', 3456);
+    assert.equal(ui.view.snapshot().bands[1].gain, 18); assert.equal(ui.view.snapshot().bands[1].bandwidth, 321); assert.equal(ui.view.snapshot().bands[1].frequency, 3456);
+    ui.enabled.checked = false; ui.enabled.fire('change'); assert.equal(ui.view.snapshot().bands[1].enabled, false);
+    ui.bypass.fire('click'); const bypass = ui.view.snapshot(); assert.equal(bypass.bypass, true); assert.equal(bypass.bands.length, 3);
+    ui.bypass.fire('click'); assert.equal(ui.view.snapshot().bypass, false); assert.deepEqual(ui.view.snapshot().bands, bypass.bands);
+    ui.change('frequency', ''); assert.equal(ui.view.snapshot().bands[1].frequency, 3456);
+    ui.remove.fire('click'); assert.equal(ui.view.snapshot().bands.length, 2);
+    ui.close.fire('click'); assert.equal(ui.menu.hidden, true);
+    ui.button.fire('click'); assert.equal(ui.menu.hidden, false);
+    ui.canvas.fire('focusin'); assert.equal(ui.menu.hidden, true);
+}));
+
+test('Sofortiges Loslassen und Mouseup uebernehmen auch nach Capture-Verlust; spaete Ereignisse setzen nichts zurueck', () => {
+    for (const release of ['pointerup', 'mouseup']) fixture(ui => {
+        const node = ui.handle('1'); ui.graph.fire('pointerdown', { target: node });
+        assert.equal(ui.view.snapshot().bypass, true); assert.equal(ui.writes.length, 0);
+        ui.graph.fire('lostpointercapture'); ui.win.fire(release, { clientX: 400 });
+        assert.equal(ui.view.snapshot().bands[0].frequency, 3162); assert.equal(ui.view.snapshot().bypass, false);
+        ui.graph.fire('lostpointercapture'); ui.win.fire('pointercancel'); ui.win.fire('pointermove', { clientX: 100 });
+        assert.equal(ui.view.snapshot().bands[0].frequency, 3162); assert.strictEqual(ui.handle('1'), node);
+    }, initial);
+});
+
+test('Abbruch stellt alle Werte einschliesslich Bypass wieder her; Peakbewegung regelt Frequenz und Anhebung', () => fixture(ui => {
+    const before = ui.view.snapshot();
+    for (const cancel of ['pointercancel', 'blur', 'Escape']) {
+        ui.graph.fire('pointerdown', { target: ui.handle('2') }); ui.win.fire('pointermove', { clientX: 320, clientY: 140 });
+        assert.ok(ui.view.snapshot().bands[1].gain > 6); assert.ok(ui.view.snapshot().bands[1].frequency > 3000);
+        if (cancel === 'Escape') ui.graph.fire('keydown', { key: 'Escape' }); else ui.win.fire(cancel);
+        assert.deepEqual(ui.view.snapshot(), before);
+    }
+}, initial));
+
+test('Breitengriffe veraendern nur die Bandbreite; die Darstellung folgt der gemeinsamen Audioachse', () => fixture(ui => {
+    ui.graph.fire('pointerdown', { target: ui.handle('1') }); ui.win.fire('pointerup');
+    const lower = ui.handle('1', 'lower'); assert.ok(lower);
+    const x = hz => 100 + Math.log(hz / 100) / Math.log(100) * 400;
+    ui.graph.fire('pointerdown', { target: lower, clientX: x(filterBandEdges(1000, 100).min) });
+    ui.win.fire('pointerup', { clientX: x(800) });
+    const value = ui.view.snapshot().bands[0]; assert.equal(value.frequency, 1000); assert.ok(value.bandwidth > 400);
+    const old = ui.handle('1').style.left; ui.zoom({ min: 500, max: 10000 });
+    assert.notEqual(ui.handle('1').style.left, old); assert.equal(ui.view.snapshot().bands[0].frequency, 1000);
+}, initial));
+
+test('Bandgrenzen koennen nicht kreuzen; Steigungen getrennt, Tastatur fein, Menue innerhalb des Fensters', () => fixture(ui => {
+    ui.graph.fire('contextmenu', { clientX: 999, clientY: 799, target: ui.handle('highpass') });
+    ui.change('frequency', 25000); assert.equal(ui.view.snapshot().highpass.frequency, 19999); ui.change('slope', 48);
+    ui.change('selection', 'lowpass'); ui.change('frequency', 1); ui.change('slope', 12);
+    assert.equal(ui.view.snapshot().lowpass.frequency, 20000); assert.equal(ui.view.snapshot().highpass.slope, 48); assert.equal(ui.view.snapshot().lowpass.slope, 12);
+    assert.ok(parseInt(ui.menu.style.left) <= 702); assert.ok(parseInt(ui.menu.style.top) <= 332);
+    ui.close.fire('click'); ui.graph.fire('keydown', { target: ui.handle('1'), key: 'ArrowRight', shiftKey: true });
+    assert.equal(ui.view.snapshot().bands[0].frequency, 1001);
+    ui.graph.fire('keydown', { target: ui.handle('2'), key: 'ArrowUp' }); assert.equal(ui.view.snapshot().bands[1].gain, 6.5);
+    ui.graph.fire('keydown', { target: ui.handle('2'), key: 'Delete' }); assert.equal(ui.view.snapshot().bands.length, 1);
+    assert.equal(ui.active(), ui.handle('highpass'));
+}, initial));

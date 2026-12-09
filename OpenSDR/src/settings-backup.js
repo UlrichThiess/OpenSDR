@@ -36,7 +36,7 @@ export function parseBackup(text, current, now = new Date()) {
     }
     const preferences = value.preferences ?? {};
     let layout = value.layout ?? {};
-    if (!['controls', 'scope', 'details', 'dabChannels', 'trafficFilter'].every(key => validObject(preferences, key))
+    if (!['controls', 'scope', 'details', 'dabChannels', 'trafficFilter', 'audioFilter'].every(key => validObject(preferences, key))
         || !['heights', 'collapsed'].every(key => validObject(layout, key))
         || !zones.every(zone => !has(layout, zone) || (Array.isArray(layout[zone]) && layout[zone].every(id => typeof id === 'string')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (has(preferences, 'version') && preferences.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));
@@ -44,6 +44,12 @@ export function parseBackup(text, current, now = new Date()) {
     const base = createBackup(current, now);
     const mergedPreferences = { ...base.preferences, ...preferences };
     for (const key of ['controls', 'scope', 'details', 'dabChannels', 'trafficFilter']) mergedPreferences[key] = { ...base.preferences[key], ...preferences[key] };
+    if (preferences.audioFilter) {
+        if (!['highpass', 'lowpass'].every(key => validObject(preferences.audioFilter, key))
+            || (has(preferences.audioFilter, 'bands') && !Array.isArray(preferences.audioFilter.bands))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
+        mergedPreferences.audioFilter = { ...base.preferences.audioFilter, ...preferences.audioFilter };
+        for (const edge of ['highpass', 'lowpass']) mergedPreferences.audioFilter[edge] = { ...base.preferences.audioFilter[edge], ...preferences.audioFilter[edge] };
+    }
     const controls = migrateDisplayControls(preferences.controls ?? {});
     mergedPreferences.controls = { ...base.preferences.controls, ...controls };
     if (has(controls, 'itu-region') && !has(controls, 'band-country') && countries[mergedPreferences.controls['band-country']] !== controls['itu-region']) mergedPreferences.controls['band-country'] = 'region';
@@ -54,6 +60,8 @@ export function parseBackup(text, current, now = new Date()) {
         && Number.isFinite(Date.parse(value.savedAt)) && has(value, 'preferences') && has(value, 'favorites')
         && ['width', 'leftWidth', 'heights', 'collapsed', ...zones].every(key => has(layout, key));
     const savedLayout = fullLayout ? normalizeLayout(layout) : layout;
+    // Alte vollstaendige Sicherungen hatten noch keine Audiofilter.
+    if (fullLayout && !has(preferences, 'audioFilter')) mergedPreferences.audioFilter = undefined;
     if (fullLayout) mergedPreferences.controls = { ...mergedPreferences.controls, ...migratePlotControls(controls) };
     const mergedLayout = { ...base.layout, ...layout, heights: { ...base.layout.heights, ...savedLayout.heights }, collapsed: { ...base.layout.collapsed, ...savedLayout.collapsed } };
     // Nur aufgefuehrte Fenster umsetzen; fehlende Fenster behalten ihre Spalte/Reihenfolge.

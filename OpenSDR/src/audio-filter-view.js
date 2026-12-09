@@ -1,0 +1,201 @@
+import { t, locale } from './i18n.js';
+import { normalizeAudioFilter, audioFilterSections, filterResponseDb, filterBandEdges, filterBandwidthAt, clampFilter as clamp, maxAudioFilters } from './audio-filter.js';
+import { audioFrequencyPosition, audioFrequencyTicks } from './audio-frequency.js';
+import { wirePointerDrag } from './pointer-drag.js';
+
+export function initAudioFilterView({ initial, getBounds, onChange }) {
+    const $ = id => document.getElementById(`audio-filter-${id}`);
+    const graph = $('graph'), canvas = $('canvas'), handles = $('handles'), menu = $('menu'), button = $('button');
+    const fields = Object.fromEntries(['selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled'].map(key => [key, $(key)]));
+    const nodes = new Map(), format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+    let config = normalizeAudioFilter(initial), selected = 'highpass', drag = null, signature = '', menuPoint, menuAnchor;
+    const band = key => key === 'highpass' || key === 'lowpass' ? config[key] : config.bands.find(row => String(row.id) === key);
+    const rows = () => [{ key: 'highpass', label: 'HP', name: t('Hochpass'), type: 'highpass', value: config.highpass },
+        { key: 'lowpass', label: 'LP', name: t('Tiefpass'), type: 'lowpass', value: config.lowpass },
+        ...config.bands.map(row => {
+            const label = `${row.type === 'notch' ? 'N' : 'P'}${config.bands.filter(other => other.type === row.type).indexOf(row) + 1}`;
+            return { key: String(row.id), label, name: `${row.type === 'notch' ? 'Notch' : 'Peak'} ${label.slice(1)}`, type: row.type, value: row };
+        })];
+    const metrics = () => { const rect = graph.getBoundingClientRect(); return { rect, width: rect.width, height: rect.height, plotHeight: rect.height - 20 }; };
+    const hzAt = (x, rect, bounds = getBounds()) => clamp(bounds.min * (bounds.max / bounds.min) ** clamp((x - rect.left) / Math.max(1, rect.width), 0, 1), 20, 20000);
+    const setFrequency = (key, value) => {
+        band(key).frequency = Math.round(clamp(value, key === 'lowpass' ? config.highpass.frequency + 1 : 20, key === 'highpass' ? config.lowpass.frequency - 1 : 20000));
+    };
+    const publish = () => { config = normalizeAudioFilter(config); onChange(config); paint(); };
+    const activate = key => { config.bypass = false; band(key).enabled = true; };
+    const locateMenu = () => {
+        if (menu.hidden || !menuAnchor) return;
+        menu.style.left = `${clamp(menuAnchor.x, 8, Math.max(8, window.innerWidth - menu.offsetWidth - 8))}px`;
+        menu.style.top = `${clamp(menuAnchor.y, 8, Math.max(8, window.innerHeight - menu.offsetHeight - 8))}px`;
+    };
+    const refreshMenu = () => {
+        $('bypass').setAttribute('aria-pressed', String(config.bypass));
+        const options = rows();
+        if (!band(selected)) selected = 'highpass';
+        fields.selection.replaceChildren(...options.map(row => { const option = document.createElement('option'); option.value = row.key; option.textContent = row.name; return option; }));
+        fields.selection.value = selected;
+        const value = band(selected), isBand = !!value.type;
+        fields.frequency.value = Math.round(value.frequency);
+        fields.frequency.min = selected === 'lowpass' ? config.highpass.frequency + 1 : 20;
+        fields.frequency.max = selected === 'highpass' ? config.lowpass.frequency - 1 : 20000;
+        for (const key of ['bandwidth', 'gain', 'slope']) {
+            fields[key].closest('label').hidden = key === 'slope' ? isBand : key === 'gain' ? value.type !== 'peak' : !isBand;
+            fields[key].value = value[key] ?? '';
+        }
+        fields.enabled.checked = value.enabled;
+        $('remove').hidden = !isBand;
+        for (const type of ['notch', 'peak']) $(type).disabled = config.bands.length >= maxAudioFilters;
+        $('limit').hidden = config.bands.length < maxAudioFilters;
+        locateMenu();
+    };
+    const close = (focus = false) => {
+        menu.hidden = true; button.setAttribute('aria-expanded', 'false');
+        if (focus) (nodes.get(`${selected}:center`) || button).focus({ preventScroll: true });
+    };
+    const open = (x, y, key) => {
+        if (key) selected = key;
+        menuPoint = hzAt(x, graph.getBoundingClientRect()); menuAnchor = { x, y };
+        menu.hidden = false; button.setAttribute('aria-expanded', 'true'); refreshMenu(); paint();
+        (key ? fields.frequency : $('bypass')).focus({ preventScroll: true });
+    };
+    function paint() {
+        const { width, height, plotHeight } = metrics(), bounds = getBounds();
+        if (width <= 0 || plotHeight <= 0) return;
+        const ratio = window.devicePixelRatio || 1, next = JSON.stringify([config, selected, bounds, width, height, ratio]);
+        if (signature === next) return;
+        signature = next; canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+        const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        const yAt = db => clamp((18 - db) / 78 * plotHeight, 0, plotHeight), xAt = hz => clamp(audioFrequencyPosition(hz, bounds) * width, 0, width);
+        ctx.fillStyle = '#091521'; ctx.fillRect(0, 0, width, height); ctx.lineWidth = 1;
+        for (const db of [0, -20, -40, -60]) { ctx.strokeStyle = db === 0 ? '#46616e' : '#203341'; ctx.beginPath(); ctx.moveTo(0, yAt(db)); ctx.lineTo(width, yAt(db)); ctx.stroke(); }
+        ctx.font = '9px sans-serif'; ctx.textBaseline = 'bottom';
+        for (const tick of audioFrequencyTicks(bounds, width)) {
+            const x = tick.position * width; ctx.strokeStyle = '#203341'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, plotHeight); ctx.stroke();
+            ctx.fillStyle = '#91aebe'; if (tick.label) ctx.fillText(tick.label, tick.labelX, height - 2);
+        }
+        const sections = audioFilterSections(config);
+        ctx.strokeStyle = config.bypass ? '#647886' : '#68e6cf'; ctx.lineWidth = 1.6; ctx.beginPath();
+        // Auch schmale Kerben zwischen zwei Pixeln mit ihrem exakten Zentrum zeichnen.
+        const samples = new Set([0, width]);
+        for (let x = 1; x < width; x++) samples.add(x);
+        for (const row of config.bands) {
+            const edges = filterBandEdges(row.frequency, row.bandwidth);
+            for (const hz of [row.frequency, edges.min, edges.max]) if (hz >= bounds.min && hz <= bounds.max) samples.add(xAt(hz));
+        }
+        for (const x of [...samples].sort((a, b) => a - b)) {
+            const frequency = bounds.min * (bounds.max / bounds.min) ** (x / width), y = yAt(filterResponseDb(sections, frequency));
+            if (!x) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        const wanted = new Set();
+        const handle = (row, part, frequency, db) => {
+            const id = `${row.key}:${part}`; wanted.add(id);
+            let node = nodes.get(id);
+            if (!node) { node = document.createElement('button'); node.type = 'button'; node.dataset.filterKey = row.key; node.dataset.filterPart = part; nodes.set(id, node); handles.append(node); }
+            node.className = `audio-filter-handle ${row.type}${part === 'center' ? '' : ' width-handle'}${config.bypass || !row.value.enabled ? ' inactive' : ''}${selected === row.key ? ' selected' : ''}`;
+            node.textContent = part === 'center' ? row.label : part === 'lower' ? '‹' : '›';
+            node.style.left = `${clamp(xAt(frequency), part === 'center' ? 13 : 7, Math.max(13, width - (part === 'center' ? 13 : 7)))}px`;
+            node.style.top = `${clamp(yAt(db), 11, plotHeight - 10)}px`;
+            const details = row.value.type ? ` · ${t('Bandbreite')}: ${format.format(row.value.bandwidth)} Hz${row.type === 'peak' ? ` · +${format.format(row.value.gain)} dB` : ''}` : ` · ${row.value.slope} dB/${t('Oktave')}`;
+            node.title = `${row.name}: ${format.format(row.value.frequency)} Hz${details}${part !== 'center' ? ` · ${t('Bandbreite ziehen')}` : ''}`;
+            node.setAttribute('aria-label', node.title); node.setAttribute('aria-pressed', String(selected === row.key));
+        };
+        for (const row of rows()) {
+            const db = row.type === 'notch' ? -48 : row.type === 'peak' ? row.value.gain : -3;
+            handle(row, 'center', row.value.frequency, db);
+            if (selected === row.key && row.value.type) {
+                const edges = filterBandEdges(row.value.frequency, row.value.bandwidth);
+                handle(row, 'lower', edges.min, row.type === 'notch' ? -3 : row.value.gain / 2);
+                handle(row, 'upper', edges.max, row.type === 'notch' ? -3 : row.value.gain / 2);
+            }
+        }
+        for (const [id, node] of nodes) if (!wanted.has(id)) { node.remove(); nodes.delete(id); }
+        $('state').textContent = config.bypass ? t('Ohne') : t('Aktiv');
+    }
+    const move = (event, current = drag) => {
+        if (current?.id !== event.pointerId || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
+        const dx = event.clientX - current.x, dy = event.clientY - current.y;
+        if (!dx && !dy && !current.moved) return;
+        current.moved = true; activate(current.key);
+        const value = band(current.key);
+        if (current.part !== 'center') {
+            const edge = hzAt(event.clientX, current.rect, current.bounds);
+            value.bandwidth = Math.round(filterBandwidthAt(value.frequency, current.part === 'lower' ? Math.min(value.frequency - .001, edge) : Math.max(value.frequency + .001, edge)));
+        } else {
+            setFrequency(current.key, current.frequency * (current.bounds.max / current.bounds.min) ** (dx / Math.max(1, current.rect.width)));
+            if (value.type === 'peak') value.gain = Math.round(clamp(current.gain - dy * 78 / Math.max(1, current.plotHeight), 0, 18) * 10) / 10;
+        }
+        publish();
+    };
+    const finish = (event, cancel = false) => {
+        if (drag?.id !== event.pointerId) return;
+        const current = drag; drag = null;
+        if (cancel) { if (current.moved) { config = current.initial; publish(); } } else move(event, current);
+        if (graph.hasPointerCapture(current.id)) graph.releasePointerCapture(current.id);
+        graph.classList.remove('dragging');
+    };
+    wirePointerDrag({ getDrag: () => drag, move, finish });
+    graph.addEventListener('pointerdown', event => {
+        const node = event.target.closest('[data-filter-key]');
+        if (!node || event.button !== 0 || drag) return;
+        event.preventDefault(); close(); selected = node.dataset.filterKey; node.focus({ preventScroll: true }); paint();
+        const value = band(selected), { rect, plotHeight } = metrics();
+        drag = { id: event.pointerId, pointerType: event.pointerType, key: selected, part: node.dataset.filterPart,
+            x: event.clientX, y: event.clientY, frequency: value.frequency, gain: value.gain, rect, plotHeight,
+            bounds: getBounds(), initial: normalizeAudioFilter(config), moved: false };
+        graph.setPointerCapture(event.pointerId); graph.classList.add('dragging');
+    });
+    graph.addEventListener('contextmenu', event => {
+        event.preventDefault(); const node = event.target.closest('[data-filter-key]'); open(event.clientX, event.clientY, node?.dataset.filterKey);
+    });
+    graph.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && drag) { event.preventDefault(); finish({ pointerId: drag.id }, true); return; }
+        const node = event.target.closest('[data-filter-key]');
+        if (['ContextMenu', 'Enter', ' '].includes(event.key) || (event.shiftKey && event.key === 'F10')) {
+            event.preventDefault(); const rect = (node || graph).getBoundingClientRect(); open(rect.left + rect.width / 2, rect.bottom, node?.dataset.filterKey); return;
+        }
+        if (!node) return;
+        const key = node.dataset.filterKey, value = band(key); selected = key;
+        if (event.key === 'Delete' && value.type) { event.preventDefault(); remove(); return; }
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault(); activate(key);
+        const direction = ['ArrowRight', 'ArrowUp'].includes(event.key) ? 1 : -1;
+        if (node.dataset.filterPart !== 'center' || (value.type === 'notch' && ['ArrowUp', 'ArrowDown'].includes(event.key))) {
+            value.bandwidth = clamp(value.bandwidth * (1 + direction * (event.shiftKey ? .01 : .05)), 1, 10000);
+        } else if (value.type === 'peak' && ['ArrowUp', 'ArrowDown'].includes(event.key)) value.gain = clamp(value.gain + direction * (event.shiftKey ? .1 : .5), 0, 18);
+        else setFrequency(key, value.frequency * (1 + direction * (event.shiftKey ? .001 : .01)));
+        publish();
+    });
+    const remove = () => { config.bands = config.bands.filter(row => String(row.id) !== selected); selected = 'highpass'; publish(); refreshMenu(); (menu.hidden ? nodes.get('highpass:center') : fields.selection).focus(); };
+    $('remove').addEventListener('click', remove);
+    $('bypass').addEventListener('click', () => { config.bypass = !config.bypass; publish(); refreshMenu(); });
+    for (const type of ['notch', 'peak']) $(type).addEventListener('click', () => {
+        if (config.bands.length >= maxAudioFilters) return;
+        let id = 1; while (config.bands.some(row => row.id === id)) id++;
+        const frequency = Math.round(menuPoint);
+        config.bands.push({ id, type, frequency, bandwidth: type === 'notch' ? 100 : 500, gain: 6, enabled: true });
+        selected = String(id); config.bypass = false; publish(); refreshMenu(); fields.frequency.focus();
+    });
+    fields.selection.addEventListener('change', () => { selected = fields.selection.value; refreshMenu(); paint(); });
+    for (const [key, field] of Object.entries(fields)) if (key !== 'selection') field.addEventListener('change', () => {
+        const value = band(selected), numeric = Number(field.value);
+        if (key !== 'enabled' && (!field.value.trim() || !Number.isFinite(numeric))) { refreshMenu(); return; }
+        if (key === 'enabled') { value.enabled = field.checked; if (field.checked) config.bypass = false; }
+        else { activate(selected); if (key === 'frequency') setFrequency(selected, numeric); else value[key] = numeric; }
+        publish(); refreshMenu();
+    });
+    button.addEventListener('click', () => {
+        if (!menu.hidden) { close(true); return; }
+        const rect = graph.getBoundingClientRect(); open(rect.left + rect.width / 2, rect.top);
+    });
+    $('close').addEventListener('click', () => close(true));
+    document.addEventListener('pointerdown', event => { if (!menu.hidden && !menu.contains(event.target) && !button.contains(event.target)) close(); });
+    document.addEventListener('focusin', event => { if (!menu.hidden && !menu.contains(event.target) && !button.contains(event.target)) close(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !menu.hidden) { event.preventDefault(); close(true); } });
+    window.addEventListener('blur', () => close());
+    window.addEventListener('resize', () => { locateMenu(); paint(); });
+    window.addEventListener('scroll', event => { if (!menu.contains(event.target)) close(); }, true);
+    paint();
+    return { paint, snapshot: () => normalizeAudioFilter(config) };
+}
