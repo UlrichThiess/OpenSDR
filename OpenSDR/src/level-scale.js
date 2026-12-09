@@ -1,4 +1,5 @@
 import { t, tr } from './i18n.js';
+import { wirePointerDrag } from './pointer-drag.js';
 
 export const levelLimits = { min: -360, max: 120, gap: 10 };
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -55,23 +56,21 @@ export function wireLevelScale(axis, { get, set, reset, capture = get, restore =
         if (event.button !== 0 || drag) return;
         const rect = axis.getBoundingClientRect(), part = levelScalePart(event.clientY - rect.top, rect.height);
         event.preventDefault(); handles[part].focus({ preventScroll: true });
-        drag = { id: event.pointerId, y: event.clientY, height: rect.height, bounds: get(), original: capture(), part, moved: false };
+        drag = { id: event.pointerId, pointerType: event.pointerType, y: event.clientY, height: rect.height, bounds: get(), original: capture(), part, moved: false };
         axis.setPointerCapture(event.pointerId); axis.dataset.activePart = part;
     });
-    const move = event => {
-        if (drag?.id !== event.pointerId || (event.clientY === drag.y && !drag.moved)) return;
-        drag.moved = true; set(dragLevelBounds(drag.bounds, drag.part, event.clientY - drag.y, drag.height)); refresh();
+    const move = (event, current = drag) => {
+        if (current?.id !== event.pointerId || (event.clientY === current.y && !current.moved)) return;
+        current.moved = true; set(dragLevelBounds(current.bounds, current.part, event.clientY - current.y, current.height)); refresh();
     };
     const finish = (event, cancel = false) => {
         if (drag?.id !== event.pointerId) return;
-        if (cancel) { if (drag.moved) restore(drag.original); } else move(event);
-        const id = drag.id; drag = null; delete axis.dataset.activePart; refresh();
+        const current = drag; drag = null;
+        if (cancel) { if (current.moved) restore(current.original); } else move(event, current);
+        const id = current.id; delete axis.dataset.activePart; refresh();
         if (axis.hasPointerCapture(id)) axis.releasePointerCapture(id);
     };
-    axis.addEventListener('pointermove', move);
-    axis.addEventListener('pointerup', event => finish(event));
-    axis.addEventListener('pointercancel', event => finish(event, true));
-    axis.addEventListener('lostpointercapture', event => finish(event, true));
+    wirePointerDrag({ getDrag: () => drag, move, finish });
     axis.addEventListener('dblclick', () => { reset(); refresh(); });
     axis.addEventListener('keydown', event => {
         if (event.key === 'Escape' && drag) { event.preventDefault(); finish({ pointerId: drag.id }, true); return; }

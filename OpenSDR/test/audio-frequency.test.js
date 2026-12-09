@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { withAxisDom } from './helpers/axis-dom.js';
 import { audioFrequencyBounds, audioFrequencyPart, dragAudioFrequency, adjustAudioFrequency, audioFrequencyPosition, audioHistoryCrop, audioFrequencyTicks, wireAudioFrequency, audioZoomLevel, zoomAudioFrequency } from '../src/audio-frequency.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
@@ -66,20 +67,7 @@ test('Audio-Frequenzbereich wird gespeichert, alte und teilweise Sicherungen ble
 });
 
 test('Beide Audioachsen bleiben synchron; Startzone und Abbruch bleiben stabil', () => {
-    class Element {
-        constructor() { this.listeners = {}; this.dataset = {}; this.attributes = {}; this.children = []; }
-        setAttribute(name, value) { this.attributes[name] = value; }
-        append(child) { this.children.push(child); }
-        addEventListener(name, callback) { this.listeners[name] = callback; }
-        getBoundingClientRect() { return { left: 100, width: 300 }; }
-        setPointerCapture(id) { this.pointer = id; }
-        hasPointerCapture(id) { return this.pointer === id; }
-        releasePointerCapture() { this.pointer = null; }
-        focus() {}
-        fire(name, event) { this.listeners[name]({ button: 0, pointerId: 1, preventDefault() {}, ...event }); }
-    }
-    const oldDocument = globalThis.document; globalThis.document = { createElement: () => new Element() };
-    try {
+    withAxisDom(({ Element }) => {
         const axes = [new Element(), new Element()]; let bounds = { min: 100, max: 10000 };
         wireAudioFrequency(axes, { get: () => bounds, set: value => { bounds = value; }, reset: () => { bounds = { min: 50, max: 20000 }; } });
         axes[0].fire('pointerdown', { clientX: 120 }); axes[0].fire('pointermove', { clientX: 350 });
@@ -90,5 +78,5 @@ test('Beide Audioachsen bleiben synchron; Startzone und Abbruch bleiben stabil',
         assert.equal(bounds.min, 100); assert.ok(bounds.max < 10000);
         assert.equal(axes[0].children[2].attributes['aria-valuenow'], String(bounds.max));
         axes[1].fire('keydown', { key: 'Home', target: axes[1].children[2] }); assert.deepEqual(bounds, { min: 50, max: 20000 });
-    } finally { if (oldDocument === undefined) delete globalThis.document; else globalThis.document = oldDocument; }
+    });
 });

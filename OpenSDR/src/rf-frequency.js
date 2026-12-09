@@ -1,4 +1,5 @@
 import { t, tr, locale } from './i18n.js';
+import { wirePointerDrag } from './pointer-drag.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -51,16 +52,17 @@ export function wireRfFrequency(axis, { get, set, limits, reset }) {
             handle.setAttribute('aria-valuetext', part === 'middle' ? tr`${number.format(bounds.min)} bis ${number.format(bounds.max)} Hz` : `${number.format(value)} Hz`);
         }
     };
-    const move = event => {
-        if (drag?.id !== event.pointerId || (event.clientX === drag.x && !drag.moved)) return;
-        drag.moved = true;
-        set(adjustRfFrequency(drag.bounds, drag.part, -(event.clientX - drag.x) / drag.width * (drag.bounds.max - drag.bounds.min), limits()));
+    const move = (event, current = drag) => {
+        if (current?.id !== event.pointerId || (event.clientX === current.x && !current.moved)) return;
+        current.moved = true;
+        set(adjustRfFrequency(current.bounds, current.part, -(event.clientX - current.x) / current.width * (current.bounds.max - current.bounds.min), limits()));
         refresh();
     };
     const finish = (event, cancel = false) => {
         if (drag?.id !== event.pointerId) return;
-        if (cancel) { if (drag.moved) set(drag.bounds); } else move(event);
-        const id = drag.id; drag = null; delete axis.dataset.activePart; refresh();
+        const current = drag; drag = null;
+        if (cancel) { if (current.moved) set(current.bounds); } else move(event, current);
+        const id = current.id; delete axis.dataset.activePart; refresh();
         if (axis.hasPointerCapture(id)) axis.releasePointerCapture(id);
     };
     axis.addEventListener('pointerdown', event => {
@@ -70,13 +72,10 @@ export function wireRfFrequency(axis, { get, set, limits, reset }) {
         const position = (event.clientX - rect.left) / rect.width;
         const part = position < 1 / 3 ? 'lower' : position >= 2 / 3 ? 'upper' : 'middle';
         event.preventDefault(); handles[part].focus({ preventScroll: true });
-        drag = { id: event.pointerId, x: event.clientX, width: rect.width, part, bounds: get(), moved: false };
+        drag = { id: event.pointerId, pointerType: event.pointerType, x: event.clientX, width: rect.width, part, bounds: get(), moved: false };
         axis.setPointerCapture(event.pointerId); axis.dataset.activePart = part;
     });
-    axis.addEventListener('pointermove', move);
-    axis.addEventListener('pointerup', event => finish(event));
-    axis.addEventListener('pointercancel', event => finish(event, true));
-    axis.addEventListener('lostpointercapture', event => finish(event, true));
+    wirePointerDrag({ getDrag: () => drag, move, finish });
     axis.addEventListener('dblclick', () => { reset(); refresh(); });
     axis.addEventListener('keydown', event => {
         if (event.key === 'Escape' && drag) { event.preventDefault(); finish({ pointerId: drag.id }, true); return; }

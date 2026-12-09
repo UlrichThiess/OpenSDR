@@ -1,4 +1,5 @@
 import { t, tr, locale } from './i18n.js';
+import { wirePointerDrag } from './pointer-drag.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export const audioFrequencyLimits = { min: 20, max: 20000, gap: 50 };
@@ -115,28 +116,26 @@ export function wireAudioFrequency(axes, { get, set, reset, ceiling = 20000 }) {
             handle.setAttribute('aria-valuetext', part === 'middle' ? tr`${number.format(bounds.min)} bis ${number.format(bounds.max)} Hz` : `${number.format(value)} Hz`);
         }
     };
-    const move = event => {
-        if (drag?.id !== event.pointerId || (event.clientX === drag.x && !drag.moved)) return;
-        drag.moved = true; set(dragAudioFrequency(drag.bounds, drag.part, event.clientX - drag.x, drag.width, ceiling)); refresh();
+    const move = (event, current = drag) => {
+        if (current?.id !== event.pointerId || (event.clientX === current.x && !current.moved)) return;
+        current.moved = true; set(dragAudioFrequency(current.bounds, current.part, event.clientX - current.x, current.width, ceiling)); refresh();
     };
     const finish = (event, cancel = false) => {
         if (drag?.id !== event.pointerId) return;
-        if (cancel) { if (drag.moved) set(drag.bounds); } else move(event);
-        const { axis, id } = drag; drag = null; delete axis.dataset.activePart; refresh();
+        const current = drag; drag = null;
+        if (cancel) { if (current.moved) set(current.bounds); } else move(event, current);
+        const { axis, id } = current; delete axis.dataset.activePart; refresh();
         if (axis.hasPointerCapture(id)) axis.releasePointerCapture(id);
     };
+    wirePointerDrag({ getDrag: () => drag, move, finish });
     for (const axis of axes) {
         axis.addEventListener('pointerdown', event => {
             if (event.button !== 0 || drag) return;
             const rect = axis.getBoundingClientRect(), part = audioFrequencyPart(event.clientX - rect.left, rect.width);
             event.preventDefault(); handles.get(axis)[part].focus({ preventScroll: true });
-            drag = { axis, id: event.pointerId, x: event.clientX, width: rect.width, part, bounds: get(), moved: false };
+            drag = { axis, id: event.pointerId, pointerType: event.pointerType, x: event.clientX, width: rect.width, part, bounds: get(), moved: false };
             axis.setPointerCapture(event.pointerId); axis.dataset.activePart = part;
         });
-        axis.addEventListener('pointermove', move);
-        axis.addEventListener('pointerup', event => finish(event));
-        axis.addEventListener('pointercancel', event => finish(event, true));
-        axis.addEventListener('lostpointercapture', event => finish(event, true));
         axis.addEventListener('dblclick', () => { reset(); refresh(); });
         axis.addEventListener('keydown', event => {
             if (event.key === 'Escape' && drag) { event.preventDefault(); finish({ pointerId: drag.id }, true); return; }

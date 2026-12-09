@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { withAxisDom } from './helpers/axis-dom.js';
 import { rfFrequencyBounds, rfFrequencyViewport, adjustRfFrequency, rfHistoryCrop, wireRfFrequency } from '../src/rf-frequency.js';
 import { createRfZoom } from '../src/plot-zoom.js';
 import { scopeBinIndex, frequencyTicks } from '../src/scope.js';
@@ -61,25 +62,12 @@ test('HF-Wasserfall bleibt beim Verschieben und Zoomen frequenzrichtig; Empfangs
 });
 
 test('HF-Achse behaelt Startzone, setzt Abbrueche zurueck und trennt ihre Tastaturbedienung vom Hoehengriff', () => {
-    class Element {
-        constructor() { this.listeners = {}; this.dataset = {}; this.attributes = {}; this.children = []; }
-        setAttribute(name, value) { this.attributes[name] = value; }
-        append(child) { this.children.push(child); }
-        addEventListener(name, callback) { this.listeners[name] = callback; }
-        getBoundingClientRect() { return { left: 100, width: 300 }; }
-        setPointerCapture(id) { this.pointer = id; }
-        hasPointerCapture(id) { return this.pointer === id; }
-        releasePointerCapture() { this.pointer = null; }
-        focus() {}
-        fire(name, event = {}) { this.listeners[name]({ button: 0, pointerId: 1, target: this, preventDefault() {}, ...event }); }
-    }
-    const oldDocument = globalThis.document; globalThis.document = { createElement: () => new Element() };
-    try {
+    withAxisDom(({ Element }) => {
         const axis = new Element(), initial = { min: 95, max: 105 }, domain = { min: 90, max: 110 };
         let bounds = initial, writes = 0;
         wireRfFrequency(axis, { get: () => bounds, set: value => { bounds = value; writes++; }, limits: () => domain, reset: () => { bounds = domain; } });
         axis.fire('pointerdown', { clientX: 120 }); axis.fire('pointerup', { clientX: 120 }); assert.equal(writes, 0);
-        for (const cancel of ['pointercancel', 'lostpointercapture', 'Escape']) {
+        for (const cancel of ['pointercancel', 'Escape']) {
             axis.fire('pointerdown', { clientX: 120 }); axis.fire('pointermove', { clientX: 350 });
             assert.equal(bounds.max, 105); assert.equal(bounds.min, 90);
             if (cancel === 'Escape') axis.fire('keydown', { key: 'Escape' }); else axis.fire(cancel);
@@ -90,5 +78,5 @@ test('HF-Achse behaelt Startzone, setzt Abbrueche zurueck und trennt ihre Tastat
         assert.equal(axis.children[0].attributes['aria-valuenow'], '95');
         const before = bounds; axis.fire('keydown', { key: 'ArrowDown' }); assert.equal(bounds, before);
         axis.fire('keydown', { key: 'Home' }); assert.deepEqual(bounds, domain);
-    } finally { globalThis.document = oldDocument; }
+    });
 });

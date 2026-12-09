@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { withAxisDom } from './helpers/axis-dom.js';
 import { resolveLevelBounds, levelScalePart, dragLevelBounds, adjustLevelBounds, wireLevelScale } from '../src/level-scale.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
@@ -34,21 +35,7 @@ test('Manuelle RF-/Audio-Grenzen und Automatik ueberstehen Teilimport und alte S
 });
 
 test('Ein Zug bleibt in seiner Startzone; Abbruch stellt vorherige Automatik wieder her', () => {
-    class Element {
-        constructor() { this.listeners = {}; this.dataset = {}; this.attributes = {}; this.children = []; this.classList = { add() {} }; }
-        setAttribute(name, value) { this.attributes[name] = value; }
-        append(child) { this.children.push(child); }
-        addEventListener(name, callback) { this.listeners[name] = callback; }
-        getBoundingClientRect() { return { top: 100, height: 300 }; }
-        setPointerCapture(id) { this.pointer = id; }
-        hasPointerCapture(id) { return this.pointer === id; }
-        releasePointerCapture() { this.pointer = null; }
-        focus() {}
-        fire(name, event) { this.listeners[name]({ button: 0, pointerId: 1, preventDefault() {}, ...event }); }
-    }
-    const originalDocument = globalThis.document;
-    globalThis.document = { createElement: () => new Element() };
-    try {
+    withAxisDom(({ Element }) => {
         const axis = new Element(); let stored = null;
         wireLevelScale(axis, { get: () => stored || { min: -90, max: 0 }, set: value => { stored = value; }, reset: () => { stored = null; }, capture: () => stored, restore: value => { stored = value; } });
         axis.fire('pointerdown', { clientY: 120 });
@@ -59,5 +46,5 @@ test('Ein Zug bleibt in seiner Startzone; Abbruch stellt vorherige Automatik wie
         axis.fire('pointerdown', { clientY: 390 }); axis.fire('pointerup', { clientY: 390 }); assert.equal(stored, null);
         axis.fire('keydown', { key: 'ArrowUp', target: axis.children[2] }); assert.deepEqual(stored, { min: -91, max: 0 });
         axis.fire('keydown', { key: 'Home', target: axis.children[2] }); assert.equal(stored, null);
-    } finally { if (originalDocument === undefined) delete globalThis.document; else globalThis.document = originalDocument; }
+    });
 });
