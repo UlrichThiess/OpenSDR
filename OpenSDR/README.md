@@ -2,7 +2,7 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
-**Release 2.2.5 · DAB/DAB+** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.5) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Branch `main` kann spätere, noch unveröffentlichte Änderungen enthalten; für einen reproduzierbaren Stand das Release verwenden.
+**Release 2.2.6 · DAB/DAB+** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.6) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Branch `main` kann spätere, noch unveröffentlichte Änderungen enthalten; für einen reproduzierbaren Stand das Release verwenden.
 
 OpenSDR hieß bisher WebSDR. Der neue Name gilt für die Anwendung und dieses Repository. Aktuell empfängt OpenSDR mit einem eigenen RTL-SDR-Stick am Rechner; die Anbindung entfernter WebSDR-Empfänger, SDRplay RSPduo und eine native Rust-Anwendung sind für später vorgesehen.
 
@@ -16,7 +16,10 @@ Beim Start erscheint ein Wartekringel, bis die lokalen Daten, Einstellungen, Fen
 
 Neue Versionsnummern und Releases gibt es **ausschließlich auf ausdrückliche Anweisung von Ulrich**. Version 2 steht für die Generation mit DAB/DAB+; die zweite und dritte Stelle kennzeichnen Weiterentwicklungen und Korrekturen. 3.0 ist für die nächste zusätzlich implementierte Betriebsart vorgesehen. Ein Commit oder Build erzeugt kein Release. [Release-Verfahren](RELEASING.md).
 
-**Neu in 2.2.5:** DLS und DL+-Informationen aus DAB erscheinen in **RDS / DLS**, unverschlüsselte TPEG2-TEC-Verkehrsmeldungen in **TMC / TPEG**. Automatische DC-Korrektur und eine interne Abstimmverschiebung verbessern den AM Empfang in den unteren KW Bändern; die eingestellte Empfangsfrequenz bleibt unverändert. [DAB und DLS](DAB.md) · [TPEG](TPEG.md).
+**Neu in 2.2.6:** Grafische Audiofilter mit Tief/Hoch, bis zu 32 einzelnen Filtern, frei einstellbaren Flanken und 14 festen Filtervorgaben sowie bis zu 30 eigenen Filterfavoriten. RTTY nutzt zwei getrennte Peaks und −96 dB Grundpegel. Audioachsen und Hoehentrenner sind direkt bedienbar; DAB und RDS passen ihre Fensterhoehe automatisch an den Inhalt an. [Alle Änderungen](CHANGELOG.md).
+
+**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für CW, RTTY, SSTV, Wetterfax, NAVTEX/SITOR-B, PSK und FT8/FT4 sowie DMR für digitalen Sprechfunk. Ausgebaut werden sollen Bandpläne für KW, Flugfunk, BOS und Marine/Binnenschifffahrt sowie Belegungs- und Sendereinblendungen im Spektrum. Diese Decoder und Einblendungen sind noch nicht Bestandteil dieses Releases. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
+
 
 ## Starten
 

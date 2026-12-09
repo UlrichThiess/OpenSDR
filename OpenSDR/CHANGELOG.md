@@ -1,17 +1,19 @@
 # Änderungen
 
-## Noch nicht als Release veröffentlicht
+## 2.2.6 — 9. Dezember 2026
 
-- **Filter löschen:** Nach dem Entfernen eines Filters mit Minus oder Entf wird der unmittelbar davor stehende Listeneintrag ausgewählt. Beim ersten einzelnen Filter ist dies der Tiefpass.
+- **Grafische Audiofilter:** Tief und Hoch sowie bis zu 32 kombinierbare einzelne Filter lassen sich direkt im Diagramm einstellen. Frequenz, Bandbreite, absoluter Pegel und Flanke verwenden Ganzzahlen. Dauerhafte Flankengriffe ergänzen die Bedienung; im Menü stehen genaue Werte sowie Schiebeschalter für den einzelnen Filter und alle Filter gemeinsam bereit.
+- **14 feste Filterfavoriten:** Drei CW-Breiten bei 600 Hz, drei RTTY-Doppelpeak-Filter bei 2125/2295 Hz, Wetterfax, NAVTEX/SITOR-B, SSTV, PSK31, PSK63, FT8/FT4 sowie SSB Normal und Schmal. Bis zu 30 eigene Favoriten lassen sich benennen, sortieren und zusammen mit allen Einstellungen sichern. Der Bereich „Filterfavoriten“ ist aufklappbar, startet zugeklappt und speichert seinen Zustand. Hinweise zeigen alle Filterparameter.
+- **RTTY und Pegel:** RTTY-Vorgaben starten bei −96 dB Grundpegel und 0 dB absolutem Pegel pro Tonfilter. Getrennte Durchlassbereiche vermeiden Überhöhungen. Grundpegel und Skala reichen von −96 bis +18 dB; absolute Filterpegel bleiben beim Verschieben erhalten. Vorbereitete Filterzustände und kurze Überblendungen verhindern künstliche Pegelspitzen beim schnellen Ziehen.
+- **Audioachsen und Höhen:** Gemeinsame Frequenzachsen für Spektrum, Wasserfall und Filter, standardmäßig ab 20 Hz. Höhen werden gespeichert. Beim Vergrößern des Filters schrumpft zuerst der Wasserfall; an dessen Mindesthöhe anschließend das Spektrum. Zurückziehen und Abbruch erhalten die ursprüngliche Aufteilung. Favoritenzeilen kommen zusätzlich zu den Zeichenflächen hinzu.
+- **DAB und RDS / DLS:** Automatische Fensterhöhe zeigt den gesamten aufgeklappten Inhalt; manuelle Höhengriffe entfallen. RDS-Unterbereiche vergrößern und verkleinern das Fenster entsprechend ihrem Zustand. Alte feste Höhen begrenzen diese Fenster nicht mehr.
+- **Filterbedienung korrigiert:** Das Frequenzfeld ist sichtbar. Löschen wählt den vorigen Listeneintrag. Nach Audiozoom übernehmen horizontal bewegte Tief-/Hoch-Griffe die Frequenz ihrer sichtbaren Position; vertikales Ziehen verändert den Pegel. Flankengriffe bleiben vor der X-Achse erreichbar.
+- **Abstimmung per Tastatur:** Ziffern ersetzen die fokussierte Stelle und wechseln weiter. F fokussiert die Frequenz aus jedem OpenSDR-Fenster, Pfeiltasten stimmen ab, Leertaste öffnet die freie MHz-Eingabe. Texteingaben und Dialoge behalten ihre Tastaturbedienung.
+- **Webseite und Mitarbeit:** Filter und Favoriten werden in vier Sprachen vorgestellt. Der Ausblick nennt KW-Decoder, DMR, detailliertere Bandpläne sowie Belegungs- und Sendereinblendungen. Kontakt für aktive Mitarbeit, Ideen und Wünsche: info@opensdr.io.
 
-- **Filtermenü:** Das Frequenzfeld ist wieder sichtbar und zeigt den Wert des gewählten Filters. X-Achse und Frequenzeingabe verwenden getrennte Element-IDs, damit Skalierung, Darstellung und Eingabe unabhängig funktionieren.
+Die angekündigten zusätzlichen Decoder und Spektrum-Einblendungen sind geplant und noch nicht Bestandteil von 2.2.6. Die Filtervorgaben sind Audiofilter, keine Decoder.
 
-- **Audiofenster:** Beim vertikalen Vergroessern waechst der Filterbereich; Spektrum und Wasserfall behalten ihre Hoehe. Ihre Trenner tauschen jeweils nur mit dem Filter Platz, bis dessen Mindesthoehe erreicht ist. Der jeweils andere Anzeigebereich bleibt unveraendert.
-- **Filterskala und Grundpegel:** Skala und Grundpegel sind fest auf −96 bis +18 dB begrenzt; absolute Einzelpegel auf höchstens +18 dB. Die Grenzen gelten beim Ziehen, per Tastatur, bei der Eingabe und beim Laden von Favoriten/Sicherungen; absolute Filterpegel bleiben innerhalb der Grenzen erhalten. Dadurch werden die überhöhten RTTY-Anhebungen bei extrem niedrigem Grundpegel vermieden.
-
-- **HP/TP nach Audiozoom:** Horizontal verschobene Griffe und Frequenz-Pfeiltasten gehen von ihrer sichtbaren X-Position aus. Vertikales Ziehen verändert weiterhin nur die Flanke; Escape stellt die vorherigen Werte wieder her.
-
-- **Abstimmung per Tastatur:** 0–9 ersetzt die fokussierte Frequenzziffer und wechselt zur nächsten Stelle. **F** fokussiert aus jedem OpenSDR-Fenster die zuletzt markierte Frequenzziffer, auch bei eingeklappter Abstimmung. Pfeiltasten stimmen ab und wechseln die Stelle. **Leertaste** öffnet anschließend die freie MHz-Eingabe; Enter übernimmt, Escape bricht ab. Texteingaben, modale Dialoge und Tastenkombinationen bleiben unbeeinflusst.
+Der Stand ist als Release **v2.2.6** freigegeben.
 
 ## 2.2.5 — 8. Dezember 2026
 
