@@ -94,7 +94,7 @@
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
         </div>
-        <div class="message" id="message" hidden><span id="message-text" role="status" aria-live="polite"></span><button id="message-close" type="button" aria-label="Meldung schließen" title="Meldung schließen">×</button></div>
+        <div class="message-slot"><div class="message" id="message" hidden><span id="message-text" role="status" aria-live="polite"></span></div></div>
       </div>
       <div class="topbar-right"><button id="ad-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten">Werbung Stumm</button><button id="audio-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Ton ausschalten">Stumm</button><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
@@ -252,13 +252,13 @@
   </dialog>
 
   <div id="favorite-sort-menu" class="plot-menu favorite-sort-menu" role="menu" aria-labelledby="favorite-sort-title" hidden>
-    <div class="plot-menu-heading" role="presentation"><strong id="favorite-sort-title">Sortierung</strong></div>
+    <div class="plot-menu-heading" role="presentation"><strong id="favorite-sort-title">Sortierung</strong><button id="favorite-sort-close" class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
     <button type="button" role="menuitem" data-sort="frequency">Frequenz</button>
     <button type="button" role="menuitem" data-sort="name">Name</button>
   </div>
 
   <div id="plot-menu" class="plot-menu" role="dialog" aria-labelledby="plot-menu-title" hidden>
-    <div class="plot-menu-heading"><strong id="plot-menu-title">Diagrammeinstellungen</strong><button id="plot-menu-close" type="button" title="Menü schließen" aria-label="Menü schließen">×</button></div>
+    <div class="plot-menu-heading"><strong id="plot-menu-title">Diagrammeinstellungen</strong><button id="plot-menu-close" class="plot-menu-close" type="button" title="Menü schließen" aria-label="Menü schließen">×</button></div>
     <label><span>Zoom</span><select id="plot-zoom" aria-label="Zoom"></select></label>
     <label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
     <label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>

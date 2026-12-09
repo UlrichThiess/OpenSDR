@@ -1,5 +1,6 @@
 import { t, tr, locale } from './i18n.js';
 import { wirePointerDrag } from './pointer-drag.js';
+import { bands } from './bands.js';
 export function favoriteDetails(preset) {
     const number = new Intl.NumberFormat(locale);
     const mhz = new Intl.NumberFormat(locale, { minimumFractionDigits: 3, maximumFractionDigits: 6 });
@@ -22,6 +23,17 @@ export function sortFavorites(items, by) {
     return [...items];
 }
 
+export function favoriteBand(preset, plan = bands) {
+    const matches = plan.filter(band => preset.hz >= band.low && preset.hz <= band.high);
+    // Bei ueberlappenden Bereichen hilft die Betriebsart, z.B. DAB und Flugfunk.
+    const match = matches.find(band => band.mode === preset.mode) ?? matches[0];
+    if (match) return match.id;
+    // Freie Bereiche nicht ueber dazwischenliegende bekannte Baender zusammenfassen.
+    const lower = Math.max(0, ...plan.filter(band => band.high < preset.hz).map(band => band.high));
+    const upper = Math.min(Infinity, ...plan.filter(band => band.low > preset.hz).map(band => band.low));
+    return `gap:${lower}:${upper}`;
+}
+
 // Zielindex bezieht sich auf die Liste ohne den gezogenen Eintrag.
 export function dropFavorite(items, from, to, { outside = false, cancel = false } = {}) {
     const result = [...items];
@@ -39,15 +51,26 @@ export function favoriteInsertion(rectangles, x, y) {
 
 const contains = (rect, x, y) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 
-export function initFavorites(list, { getItems, onChange, onSelect, onEdit, label }) {
+export function initFavorites(list, { getItems, getSort = () => 'manual', getBands = () => bands, onChange, onSelect, onEdit, label }) {
     let drag = null, suppressClick = false;
     const announcement = document.createElement('span');
     announcement.className = 'sr-only'; announcement.setAttribute('role', 'status');
     list.after(announcement);
+    const wrappers = () => [...list.children].filter(child => child.classList.contains('preset-wrapper'));
 
     const render = (focusIndex) => {
         if (drag) finish(null, true);
-        list.replaceChildren(...getItems().map((preset, index) => {
+        const nodes = [], plan = getBands(); let previousBand = null;
+        getItems().forEach((preset, index) => {
+            if (getSort() === 'frequency') {
+                const band = favoriteBand(preset, plan);
+                if (index && band !== previousBand) {
+                    const divider = document.createElement('span');
+                    divider.className = 'preset-band-divider'; divider.setAttribute('role', 'separator');
+                    nodes.push(divider);
+                }
+                previousBand = band;
+            }
             const wrapper = document.createElement('span');
             wrapper.className = 'preset-wrapper'; wrapper.dataset.index = index;
             const button = document.createElement('button');
@@ -57,15 +80,17 @@ export function initFavorites(list, { getItems, onChange, onSelect, onEdit, labe
             button.setAttribute('aria-description', t('Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen'));
             button.setAttribute('aria-haspopup', 'dialog');
             wrapper.append(button);
-            return wrapper;
-        }));
+            nodes.push(wrapper);
+        });
+        list.replaceChildren(...nodes);
         if (Number.isInteger(focusIndex)) {
             const index = Math.max(0, Math.min(getItems().length - 1, focusIndex));
-            (list.children[index]?.querySelector('.preset') ?? document.getElementById('save-preset')).focus({ preventScroll: true });
+            (wrappers()[index]?.querySelector('.preset') ?? document.getElementById('save-preset')).focus({ preventScroll: true });
         }
     };
     const commit = (items, focusIndex, message) => {
-        onChange(items); render(focusIndex); announcement.textContent = message;
+        const before = getItems(), reordered = items.length === before.length && items.some((item, index) => item !== before[index]);
+        onChange(items, reordered); render(focusIndex); announcement.textContent = message;
     };
     const position = (event) => {
         const { wrapper, ghost, panel } = drag;
@@ -75,7 +100,7 @@ export function initFavorites(list, { getItems, onChange, onSelect, onEdit, labe
         ghost.classList.toggle('removing', drag.outside);
         panel.classList.toggle('favorite-removing', drag.outside);
         if (drag.outside || contains(wrapper.getBoundingClientRect(), event.clientX, event.clientY)) return;
-        const others = [...list.children].filter((child) => child !== wrapper);
+        const others = wrappers().filter((child) => child !== wrapper);
         const index = favoriteInsertion(others.map((child) => child.getBoundingClientRect()), event.clientX, event.clientY);
         list.insertBefore(wrapper, others[index] ?? null);
     };
@@ -91,7 +116,7 @@ export function initFavorites(list, { getItems, onChange, onSelect, onEdit, labe
         ended.ghost.remove(); ended.wrapper.classList.remove('preset-placeholder');
         document.body.classList.remove('favorite-dragging');
         ended.panel.classList.remove('favorite-removing'); list.style.minHeight = '';
-        const to = [...list.children].indexOf(ended.wrapper);
+        const to = wrappers().indexOf(ended.wrapper);
         const items = dropFavorite(ended.items, ended.from, to, { outside: ended.outside, cancel });
         if (cancel) render(ended.from);
         else commit(items, ended.outside ? ended.from : to, ended.outside ? tr`${ended.items[ended.from].name} entfernt.` : t('Reihenfolge gespeichert.'));
@@ -116,6 +141,8 @@ export function initFavorites(list, { getItems, onChange, onSelect, onEdit, labe
             document.body.append(drag.ghost);
             document.body.classList.add('favorite-dragging');
             list.style.minHeight = `${list.getBoundingClientRect().height}px`;
+            // Beim freien Ziehen zaehlen nur Favoriten als Ziele; Abbruch stellt die Baender wieder her.
+            for (const child of [...list.children]) if (child.classList.contains('preset-band-divider')) child.remove();
             drag.wrapper.classList.add('preset-placeholder');
             list.setPointerCapture(event.pointerId);
         }
@@ -139,7 +166,7 @@ export function initFavorites(list, { getItems, onChange, onSelect, onEdit, labe
         event.preventDefault();
         const index = Number(button.parentElement.dataset.index);
         if (drag) finish(null, true);
-        list.children[index]?.querySelector('.preset').focus({ preventScroll: true });
+        wrappers()[index]?.querySelector('.preset').focus({ preventScroll: true });
         onEdit(index);
     });
     list.addEventListener('keydown', (event) => {

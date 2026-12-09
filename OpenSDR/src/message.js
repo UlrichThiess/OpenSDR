@@ -1,10 +1,9 @@
 // Copyright (c) 2026 Ulrich Thiess. MIT (siehe LICENSE-MIT.txt).
-export function initMessage(element, text, close, { setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+export function initMessage(element, text, { setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
     let timer = null;
     const hide = () => {
         clearTimer(timer); timer = null; element.hidden = true; text.textContent = ''; text.title = '';
     };
-    close.addEventListener('click', hide);
     return (message, error = false) => {
         if (!message) { hide(); return; }
         // Wiederholte identische Ereignisse verlaengern nicht staendig die Anzeige.

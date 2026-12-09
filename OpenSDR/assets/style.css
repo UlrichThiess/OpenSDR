@@ -115,6 +115,7 @@ main { padding: 12px 0 20px; }
 .presets-card h2 { font-size: 14px; }
 .preset-list { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; width: 100%; }
 .preset-wrapper { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; }
+.preset-band-divider { flex: 0 0 100%; height: 1px; margin: 3px 0; background: #34495b; }
 .preset-wrapper .preset { min-width: 0; overflow-wrap: anywhere; cursor: grab; touch-action: none; user-select: none; }
 .preset-placeholder { outline: 1px dashed #69e9d8; border-radius: 6px; background: #69e9d815; }
 .preset-placeholder > * { visibility: hidden; }
@@ -149,11 +150,11 @@ main { padding: 12px 0 20px; }
 .empty-stations { padding: 26px; text-align: center; color: #9eb4c5; font-size: 13px; }
 .stations-foot { margin: 10px 0 0; }
 .stations-foot a { text-decoration: none; }
-.message { position: relative; display: flex; align-items: center; justify-content: center; flex: 1 1 0; min-width: 0; height: 40px; padding: 0 22px; color: #b9d1e0; font-size: 12px; }
-/* Platz bleibt reserviert: Meldungen verschieben weder Kopfzeile noch Fenster. */
-.message[hidden] { display: flex; visibility: hidden; }
+.message-slot { position: relative; flex: 1 1 0; min-width: 0; height: 40px; }
+/* Meldung liegt ausserhalb des Textflusses und kann keine Bedienelemente verschieben. */
+.message { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; min-width: 0; color: #b9d1e0; font-size: 12px; }
+.message[hidden] { display: none; }
 #message-text { min-width: 0; max-height: 32px; line-height: 16px; text-align: center; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-#message-close { position: absolute; right: 0; border: 0; background: transparent; color: inherit; font-size: 20px; line-height: 24px; cursor: pointer; padding: 0 4px; }
 .message.error { color: #ffc2ca; }
 footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; border-top: 1px solid #263244; padding: 12px 0 20px; color: #8da5b8; font-size: 10px; }
 footer a { color: #a7c7d0; text-decoration: none; }
@@ -599,12 +600,12 @@ main { padding: 6px 0; min-width: 0; }
 .settings-menu[hidden] { display: none; }
 .plot-menu { position: fixed; z-index: 1100; width: 290px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; padding: 12px; background: #172637; color: #c6d9e7; border: 1px solid #405b6e; border-radius: 8px; box-shadow: 0 8px 24px #0008; }
 .plot-menu[hidden] { display: none; }
-.favorite-sort-menu { width: 180px; }
+.favorite-sort-menu { font-size: 13px; }
 .favorite-sort-menu > button { display: block; width: 100%; padding: 8px 10px; text-align: left; border: 0; border-radius: 4px; background: transparent; color: #dfedf5; font: inherit; }
 .favorite-sort-menu > button:hover, .favorite-sort-menu > button:focus-visible { background: #284653; color: #8df0dc; outline: none; }
 .plot-menu-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 13px; }
-#plot-menu-close { flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #c6d9e7; font-size: 24px; line-height: 1; cursor: pointer; }
-#plot-menu-close:hover { background: #284653; color: #fff; }
+.plot-menu-close { flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #c6d9e7; font-size: 24px; line-height: 1; cursor: pointer; }
+.plot-menu-close:hover { background: #284653; color: #fff; }
 canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .plot-menu > label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; font-size: 12px; }
 .plot-menu > label[hidden] { display: none; }

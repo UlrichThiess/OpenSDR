@@ -8,6 +8,7 @@ export function initFavoriteSortMenu(area, menu, onSort) {
         menu.hidden = true;
         if (restoreFocus) origin.focus({ preventScroll: true });
     };
+    menu.querySelector('.plot-menu-close').addEventListener('click', () => close(true));
     const open = (event, keyboard = false) => {
         // Rechtsklick auf einen Favoriten oeffnet weiterhin dessen Bearbeitung.
         if (event.target.closest('.preset, button, a, input, select, textarea')) { close(); return; }

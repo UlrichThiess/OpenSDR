@@ -45,7 +45,7 @@ const preferences = normalizePreferences(readLocal(preferencesKey));
 let preferencesReady = false;
 
 const $ = (id) => document.getElementById(id);
-const showMessage = initMessage($('message'), $('message-text'), $('message-close'));
+const showMessage = initMessage($('message'), $('message-text'));
 const showCopyFeedback = initCopyFeedback($('copy-feedback'));
 const audioPlayer = new MonitoredPlayer();
 let manualMuted = preferences.muted;
@@ -99,7 +99,7 @@ const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.reso
         }
     } else demodulator.receiveSamples(block);
 } }));
-const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
+const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), favoriteSort: preferences.favoriteSort, lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
 const spec = new Float32Array(spectrum.size);
 const scanSpectrum = new Float32Array(spectrum.size);
 const levels = new ScopeLevels(spectrum.size);
@@ -416,7 +416,12 @@ function selectDabService(sid) {
 
 const renderPresets = initFavorites($('presets'), {
     getItems: () => state.custom,
-    onChange: (items) => { state.custom = items; writeLocal('websdr-presets', items); },
+    getSort: () => state.favoriteSort,
+    getBands: () => matchingBands('all', '', $('itu-region').value, $('band-country').value),
+    onChange: (items, reordered) => {
+        state.custom = items; writeLocal('websdr-presets', items);
+        if (reordered) { state.favoriteSort = 'manual'; persistPreferences(); }
+    },
     onSelect: async (preset) => {
         changeMode(preset.mode || 'AM'); await tune(preset.hz);
         if (preset.mode === 'DAB' && Number.isInteger(preset.service)) selectDabService(preset.service);
@@ -425,8 +430,9 @@ const renderPresets = initFavorites($('presets'), {
     label: (preset) => `${preset.name} · ${formatMHz(preset.hz)}`
 });
 initFavoriteSortMenu($('presets').closest('.presets-card'), $('favorite-sort-menu'), by => {
+    state.favoriteSort = by;
     state.custom = sortFavorites(state.custom, by);
-    writeLocal('websdr-presets', state.custom); renderPresets();
+    writeLocal('websdr-presets', state.custom); persistPreferences(); renderPresets();
 });
 
 function openFavoriteDialog(index = null) {
@@ -916,6 +922,8 @@ function wireControls() {
             state.custom.push(preset);
             state.custom = state.custom.slice(-30);
         }
+        state.custom = sortFavorites(state.custom, state.favoriteSort);
+        favoriteDraft.index = state.custom.indexOf(preset);
         writeLocal('websdr-presets', state.custom);
     });
     favoriteDialog.addEventListener('close', () => {
@@ -991,12 +999,12 @@ function wireControls() {
     $('band-search').addEventListener('input', renderBands);
     $('itu-region').addEventListener('change', () => {
         if (countries[$('band-country').value] !== $('itu-region').value) $('band-country').value = 'region';
-        $('band-status').textContent = ''; renderBands();
+        $('band-status').textContent = ''; renderBands(); renderPresets();
     });
     $('band-country').addEventListener('change', () => {
         const region = countries[$('band-country').value];
         if (region) $('itu-region').value = region;
-        $('band-status').textContent = ''; renderBands();
+        $('band-status').textContent = ''; renderBands(); renderPresets();
     });
     wireChart($('spectrum'));
     wireChart($('waterfall'));
@@ -1039,7 +1047,7 @@ function currentPreferences() {
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
-    return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
+    return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
         details: { filters: document.querySelector('.station-filter-details').open,
             rdsMusic: $('rds-music-details').open, rdsWeather: $('rds-weather-details').open, rdsTraffic: $('rds-traffic-details').open }
     });
