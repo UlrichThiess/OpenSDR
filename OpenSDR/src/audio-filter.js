@@ -1,4 +1,6 @@
 export const maxAudioFilters = 32;
+export const maxEdgeSlope = 768;
+export const verticalSlope = 'vertical';
 export const clampFilter = (value, min, max) => Math.max(min, Math.min(max, value));
 const number = (value, fallback, min, max) => Number.isFinite(value) ? clampFilter(value, min, max) : fallback;
 const record = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -6,7 +8,7 @@ const record = value => value && typeof value === 'object' && !Array.isArray(val
 export function normalizeAudioFilter(value) {
     const config = record(value), hp = record(config.highpass), lp = record(config.lowpass);
     const edge = (source, frequency) => ({ frequency: number(source.frequency, frequency, 20, 20000),
-        slope: number(source.slope, 0, 0, 96),
+        slope: source.slope === verticalSlope ? verticalSlope : number(source.slope, 0, 0, maxEdgeSlope),
         attenuation: number(source.attenuation, 96, 0, 96), enabled: source.enabled !== false });
     const highpass = edge(hp, 20), lowpass = edge(lp, 20000);
     highpass.frequency = Math.min(highpass.frequency, 19999);
@@ -75,7 +77,7 @@ function edgeCoefficients(type, pole, zero, q) {
 // Pol-/Nullstellenpaare angenaehert. Alle Pole bleiben in der linken Halbebene;
 // keine phasenbedingten Ausloeschungen wie beim Mischen zweier Audioausgaenge.
 function edgeSections(type, edge, rate) {
-    const count = edge.slope / 12, lower = Math.floor(count), fraction = count - lower;
+    const count = (edge.slope === verticalSlope ? maxEdgeSlope : edge.slope) / 12, lower = Math.floor(count), fraction = count - lower;
     const levels = fraction ? [[lower, 1 - fraction], [lower + 1, fraction]] : [[lower, 1]];
     const result = [], corner = Math.tan(Math.PI * Math.min(edge.frequency, rate * .49) / rate);
     for (const [size, weight] of levels) {

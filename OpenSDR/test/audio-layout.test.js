@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initAudioSplit } from '../src/audio-layout.js';
+import { initAudioFilterSplit } from '../src/audio-filter-layout.js';
 import { withAxisDom } from './helpers/axis-dom.js';
 
 function fixture(height, percentage, run) {
@@ -61,5 +62,68 @@ test('Audio-Trenner wird beim Vergroessern sofort aktiv und behaelt Zuege trotz 
         window.fire('blur'); assert.equal(input.value, 60);
         splitter.fire('pointerdown', { clientY: 100 }); window.fire('pointermove', { clientY: 180 });
         setPanelHeight(580); assert.equal(input.value, 60);
+    });
+});
+
+function coupledFixture(height, preferred, percentage, run) {
+    withAxisDom(({ Element, window }) => {
+        const ids = ['audio-plots', 'audio-splitter', 'audio-split', 'audio-views', 'audio-filter-splitter', 'audio-filter-height'];
+        const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
+        const views = elements['audio-views'], plots = elements['audio-plots'];
+        for (const element of Object.values(elements)) { element.style = {}; element.classList.remove = () => {}; }
+        views.clientHeight = height; elements['audio-filter-height'].value = String(preferred); elements['audio-split'].value = percentage;
+        let panelHeight = height + 246;
+        const panel = { getBoundingClientRect: () => ({ height: panelHeight }) };
+        views.closest = plots.closest = () => panel;
+        Object.defineProperty(plots, 'clientHeight', { get: () => parseFloat(views.style.gridTemplateRows) || 0 });
+        document.getElementById = id => elements[id];
+        const old = globalThis.ResizeObserver, callbacks = []; let writes = 0;
+        globalThis.ResizeObserver = class { constructor(fn) { callbacks.push(fn); } observe() {} };
+        try {
+            const filters = initAudioFilterSplit(() => writes++);
+            initAudioSplit(() => writes++, filters);
+            const resize = next => { views.clientHeight = next; panelHeight = next + 246; callbacks.forEach(fn => fn()); };
+            run({ views, plots, splitter: elements['audio-splitter'], input: elements['audio-split'], filterInput: elements['audio-filter-height'],
+                window, resize, notify: () => callbacks.forEach(fn => fn()), writes: () => writes });
+        } finally { if (old) globalThis.ResizeObserver = old; else delete globalThis.ResizeObserver; }
+    });
+}
+
+test('Schon ein Pixel ueber Mindesthoehe erlaubt Spektrumvergroesserung auf Kosten des Filters', () => coupledFixture(334, 153, 50, ui => {
+    assert.equal(ui.splitter.attributes['aria-disabled'], 'true'); ui.resize(335);
+    assert.equal(ui.plots.clientHeight, 212); assert.equal(ui.splitter.attributes['aria-disabled'], 'false');
+    ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: 101 });
+    assert.equal(Number(ui.filterInput.value), 113); assert.equal(ui.plots.clientHeight, 213);
+    const [spectrum, , waterfall] = ui.plots.style.gridTemplateRows.split(' ').map(parseFloat);
+    assert.ok(Math.abs(spectrum - 85) < .01); assert.ok(waterfall >= 94); assert.ok(ui.writes() > 0);
+}));
+
+test('Spektrum nimmt zuerst Wasserfallhoehe, dann Filterhoehe und bleibt sofort am Ziel', () => {
+    for (const release of ['pointerup', 'mouseup']) coupledFixture(600, 153, 50, ui => {
+        const before = ui.plots.style.gridTemplateRows;
+        ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('pointermove', { clientY: 200 });
+        assert.equal(Number(ui.filterInput.value), 153);
+        ui.window.fire('pointermove', { clientY: 240 }); ui.notify();
+        assert.equal(Number(ui.filterInput.value), 121);
+        ui.splitter.releasePointerCapture(1); ui.window.fire(release, { clientY: 245 });
+        assert.equal(Number(ui.filterInput.value), 116);
+        const [spectrum, , waterfall] = ui.plots.style.gridTemplateRows.split(' ').map(parseFloat);
+        assert.ok(Math.abs(spectrum - 347) < .01); assert.ok(waterfall >= 94);
+        ui.window.fire('pointercancel'); assert.equal(Number(ui.filterInput.value), 116); assert.notEqual(ui.plots.style.gridTemplateRows, before);
+        ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: 500 });
+        assert.equal(Number(ui.filterInput.value), 113);
+    });
+});
+
+test('Zurueckziehen und Abbruch stellen auch die mitbewegte Filterhoehe wieder her', () => {
+    for (const cancel of ['Escape', 'pointercancel', 'blur', 'resize']) coupledFixture(600, 153, 50, ui => {
+        ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('pointermove', { clientY: 240 });
+        assert.equal(Number(ui.filterInput.value), 121);
+        ui.window.fire('pointermove', { clientY: 200 }); assert.equal(Number(ui.filterInput.value), 153);
+        ui.window.fire('pointermove', { clientY: 240 });
+        if (cancel === 'Escape') ui.splitter.fire('keydown', { key: 'Escape' });
+        else if (cancel === 'resize') ui.resize(334); else ui.window.fire(cancel);
+        assert.equal(Number(ui.filterInput.value), 153); assert.equal(Number(ui.input.value), 50);
+        ui.window.fire('mouseup', { clientY: 240 }); assert.equal(Number(ui.input.value), 50);
     });
 });

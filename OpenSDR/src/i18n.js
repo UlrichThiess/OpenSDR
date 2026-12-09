@@ -11,6 +11,16 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Filtereinstellungen geladen.": "Filter settings loaded.",
+    "Die Filtereinstellungen konnten nicht als Datei gesichert werden.": "The filter settings could not be saved to a file.",
+    "Die Filtereinstellungen wurden zum Herunterladen bereitgestellt.": "The filter settings are ready to download.",
+    "Die Filterdatei enthält ungültige Parameter.": "The filter file contains invalid parameters.",
+    "Diese Datei enthält keine Filtereinstellungen.": "This file contains no filter settings.",
+    "Filtereinstellungen laden": "Load filter settings",
+    "Sichern": "Save",
+    "Laden": "Load",
+    "0 bis 768 dB/Okt. oder senkrecht (∞)": "0 to 768 dB/oct. or vertical (∞)",
+    "Senkrecht": "Vertical",
     "Gesamtpegel": "Overall gain",
     "Gesamtpegel (dB)": "Overall gain (dB)",
     "Ziehen: Gesamtpegel · ↑/↓: ändern · Doppelklick: 0 dB": "Drag: overall gain · ↑/↓: adjust · Double-click: 0 dB",
@@ -42,7 +52,7 @@ export const english = {
     "Filter": "Filter",
     "Frequenz (Hz)": "Frequency (Hz)",
     "Bandbreite (Hz)": "Bandwidth (Hz)",
-    "Anhebung / Dämpfung (dB)": "Boost / attenuation (dB)",
+    "Pegel (dB)": "Level (dB)",
     "Positiv: Anhebung · Negativ: Dämpfung": "Positive: boost · Negative: attenuation",
     "Flankensteilheit": "Slope",
     "Flanke (dB/Okt.)": "Slope (dB/oct.)",

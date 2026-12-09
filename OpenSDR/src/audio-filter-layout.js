@@ -23,7 +23,7 @@ export function initAudioFilterSplit(onChange) {
         splitter.setAttribute('aria-valuemax', String(Math.round(rows.max)));
         splitter.setAttribute('aria-valuenow', String(Math.round(rows.filter)));
         splitter.setAttribute('aria-valuetext', tr`${Math.round(rows.filter)} Pixel Filterhöhe`);
-        return { ...rows, adjustable };
+        return { ...rows, adjustable, preferred: Number(input.value), height: area.clientHeight };
     };
     const set = value => {
         const rows = render();
@@ -68,4 +68,5 @@ export function initAudioFilterSplit(onChange) {
     });
     observer.observe(area); observer.observe(panel);
     render();
+    return { measure: render, setHeight(value) { input.value = String(value); return render(); } };
 }

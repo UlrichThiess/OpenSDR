@@ -53,7 +53,7 @@ test('Audio-Skalen und Spitzenwertdauer bleiben in Sicherungen und Teilimporten 
     for (const id of ['audio-level-offset', 'audio-contrast', 'peak-hold', 'audio-split']) assert.equal(partial.preferences.controls[id], preferences.controls[id]);
     const bounded = normalizePreferences({ controls: { 'audio-level-offset': -900, 'audio-contrast': 999, 'peak-hold': 'true', 'audio-split': 999 } });
     assert.equal(bounded.controls['audio-level-offset'], -120); assert.equal(bounded.controls['audio-contrast'], 200); assert.equal(bounded.controls['peak-hold'], 'off');
-    assert.equal(bounded.controls['audio-split'], 90);
+    assert.equal(bounded.controls['audio-split'], 100);
 });
 
 test('Spitzenwerte fallen linear in 10, 20 oder 30 Sekunden ab, unabhaengig von der Bildrate', () => {

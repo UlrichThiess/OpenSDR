@@ -9,6 +9,7 @@ import { ReceiverAudio } from './receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
 import { initAudioFilterView } from './audio-filter-view.js';
+import { initAudioFilterFiles } from './audio-filter-presets.js';
 import { initAudioFilterSplit } from './audio-filter-layout.js';
 import { RfLevel, initRfMeter } from './rf-meter.js';
 import { initRfSplit } from './rf-layout.js';
@@ -1148,7 +1149,7 @@ dabView = initDabView({
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
 const settingsRestored = restorePreferences();
-initAudioFilterSplit(persistPreferences);
+const audioFilterSplit = initAudioFilterSplit(persistPreferences);
 const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences);
 initRfSplit(persistPreferences);
 rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
@@ -1160,9 +1161,10 @@ rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
 dabView.setChannels(foundDabChannels[$('source').value]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);
-const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy);
+const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy, audioFilterSplit);
 const audioFilterView = initAudioFilterView({ initial: preferences.audioFilter, getBounds: audioView.waterfall.bounds,
     onChange: value => { audioPlayer.setFilter(value); persistPreferences(); } });
+initAudioFilterFiles({ snapshot: audioFilterView.snapshot, restore: audioFilterView.restore, close: audioFilterView.close, report: showMessage });
 initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
 preferencesReady = true;

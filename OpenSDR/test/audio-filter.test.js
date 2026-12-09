@@ -197,7 +197,7 @@ test('Steilheit null ist unabhaengig von Frequenz und Daempfung ein unveraendert
         assert.strictEqual(output[0], input); assert.strictEqual(output[1], input);
     }
     const value = normalizeAudioFilter({ highpass: { slope: -1 }, lowpass: { slope: 100 } });
-    assert.equal(value.highpass.slope, 0); assert.equal(value.lowpass.slope, 96);
+    assert.equal(value.highpass.slope, 0); assert.equal(value.lowpass.slope, 100);
     assert.equal(normalizeAudioFilter({ highpass: { slope: NaN } }).highpass.slope, 0);
 });
 
@@ -355,5 +355,25 @@ test('Gespeicherte Notches werden einmalig zu absenkenden Filtern mit erhaltener
         assert.deepEqual(normalizeAudioFilter(value), value);
         const restored = parseBackup(JSON.stringify({ preferences: { audioFilter: legacy } }), createBackup({})).preferences.audioFilter;
         assert.deepEqual(restored, value);
+    }
+});
+
+test('Sehr steile HP/TP und senkrechte Endstellung wirken im Audio und bleiben endlich', () => {
+    for (const type of ['highpass', 'lowpass']) for (const slope of [120, 384, 767.5, 'vertical']) {
+        const value = config([]); value[type] = { enabled: true, frequency: 1000, slope, attenuation: 96 };
+        const sections = audioFilterSections(value);
+        near(filterResponseDb(sections, 1000), -3.0103, .15);
+        const hz = type === 'highpass' ? 900 : 1100;
+        near(measured(value, hz), filterResponseDb(sections, hz), .15);
+        assert.ok(filterResponseDb(sections, hz) < -15);
+        for (const frequency of [20, 1000, 19999]) {
+            value[type].frequency = frequency;
+            const processor = new AudioFilterProcessor(48000, value), impulse = new Float32Array(48000); impulse[0] = 1;
+            const [left, right] = processor.process(impulse, new Float32Array(48000));
+            assert.ok(left.every(sample => Number.isFinite(sample) && Math.abs(sample) < 1.01));
+            assert.ok(right.every(sample => sample === 0));
+        }
+        const restored = parseBackup(JSON.stringify(createBackup({ preferences: { audioFilter: value } })), createBackup({}));
+        assert.equal(restored.preferences.audioFilter[type].slope, slope);
     }
 });

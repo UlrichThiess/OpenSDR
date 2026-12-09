@@ -27,8 +27,8 @@ function canvasContext(canvas, preserve = false, timeline = null) {
     return { ctx, width, height, ratio };
 }
 
-export function initAudioView(analysis, mode, onChange, scaleState, isReceiving = () => true) {
-    initAudioSplit(onChange);
+export function initAudioView(analysis, mode, onChange, scaleState, isReceiving = () => true, filterSplit) {
+    initAudioSplit(onChange, filterSplit);
     const button = document.getElementById('audio-meter');
     const meter = document.getElementById('audio-meter-canvas');
     const spectrum = document.getElementById('audio-spectrum');

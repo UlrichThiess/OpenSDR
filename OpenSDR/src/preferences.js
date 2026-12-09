@@ -62,7 +62,7 @@ export function normalizePreferences(value, now = new Date()) {
     for (const id of ['peak-hold', 'audio-peak-hold']) controls[id] = choice(input[id], ['10', '20', '30', 'Infinity', 'off'], input[id] === true ? 'Infinity' : 'off');
     controls['audio-level-offset'] = range(input['audio-level-offset'], -120, 120, 0);
     controls['audio-contrast'] = range(input['audio-contrast'], 50, 200, 100);
-    controls['audio-split'] = range(input['audio-split'], 10, 90, 50);
+    controls['audio-split'] = Number.isFinite(input['audio-split']) ? Math.max(0, Math.min(100, input['audio-split'])) : 50;
     controls['audio-filter-height'] = range(input['audio-filter-height'], 113, 2000, 153);
     controls['rf-split'] = range(input['rf-split'], 10, 90, 30);
     controls['audio-frequency-min'] = range(input['audio-frequency-min'], 20, 19950, 50);
