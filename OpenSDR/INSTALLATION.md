@@ -20,7 +20,7 @@ Das benötigt Python 3.9 oder neuer und öffnet die Webseite in Google Chrome un
 open -a "Google Chrome" "$HOME/OpenSDR/OpenSDR/index.html"
 ```
 
-Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal (ohne Stick)** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für echten Empfang einen kompatiblen RTL2832U-Stick anschließen, **USB-Stick** wählen und den Stick im Browser freigeben. SDRplay RSPduo wird noch nicht unterstützt.
+Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal (ohne Stick)** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für echten Empfang einen kompatiblen RTL2832U-Stick anschließen, **RTL-SDR** wählen und den Stick im Browser freigeben. Der Entwicklungsstand nach 2.2.6 ergänzt **SDRplay** für den RSPduo: [Einrichtung und Test](RSP.md). Für SDRplay die Anwendung unbedingt über HTTPS oder den lokalen Startserver öffnen; direktes Öffnen als `file://` genügt für Worker und Firmware nicht.
 
 ## Aktualisieren auf Mac und IIS
 
@@ -38,7 +38,7 @@ git -C C:\inetpub\opensdr.io pull --ff-only
 
 Anschließend die Anwendung neu laden. Beide Befehle aktualisieren Webseite und Programm gemeinsam. Ist die bisherige Installation durch manuelles Verschieben von Dateien verändert, zuerst die [einmalige Umstellung](../MIGRATION.md) durchführen. `.git` nicht in den Programmordner verschieben.
 
-Im IIS ist der physische Website-Pfad `C:\inetpub\opensdr.io`. Webseite: `https://opensdr.io/`; Programm: `https://opensdr.io/OpenSDR/index.html`. HTTPS-Bindung, Leserechte und die IIS-Funktionen für statische Dateien, Standarddokumente und Anforderungsfilterung einrichten. Die mitgelieferte `web.config` legt das Startdokument fest und schützt die Git-Verzeichnisse. [Ausführliche Einrichtung](../README.md#iis-cinetpubopensdrio).
+Im IIS ist der physische Website-Pfad `C:\inetpub\opensdr.io`. Webseite: `https://opensdr.io/`; Programm: `https://opensdr.io/OpenSDR/index.html`. HTTPS-Bindung, Leserechte und die IIS-Funktionen für statische Dateien, Standarddokumente und Anforderungsfilterung einrichten. Die mitgelieferte `web.config` legt das Startdokument fest, schützt die Git-Verzeichnisse und registriert `.wasm` sowie `.bin` für OpenRSP. [Ausführliche Einrichtung](../README.md#iis-cinetpubopensdrio).
 
 Für andere Webserver das vollständige Repository einschließlich Quellen und Lizenztexten bereitstellen und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Sie hat keine Serverkomponente und keine Datenbank. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
 

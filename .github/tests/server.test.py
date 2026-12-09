@@ -45,6 +45,17 @@ class Deployment(unittest.TestCase):
                 self.assertEqual(body, (ROOT / path).read_bytes())
                 self.assertIn(b'Cache-Control: no-store', header)
 
+    def test_rsp_laufzeit_und_firmware_mime_typen(self):
+        for name, mime in [('openrsp.wasm', 'application/wasm'), ('fw_rspduo.bin', 'application/octet-stream')]:
+            status, header, body = request('/OpenSDR/vendor/openrsp/' + name)
+            self.assertEqual(status, 200)
+            self.assertIn(('Content-type: ' + mime).encode(), header)
+            self.assertEqual(body, (ROOT / 'OpenSDR/vendor/openrsp' / name).read_bytes())
+        config = ET.parse(ROOT / 'web.config').getroot()
+        types = {item.get('fileExtension'): item.get('mimeType') for item in config.findall('./system.webServer/staticContent/mimeMap')}
+        self.assertEqual(types['.wasm'], 'application/wasm')
+        self.assertEqual(types['.bin'], 'application/octet-stream')
+
     def test_private_verzeichnisse_auch_fuer_head_gesperrt(self):
         for method in ['GET', 'HEAD']:
             for url in ['/.git/config', '/%2egit/config', '/.github/workflows/ci.yml', '/OpenSDR/node_modules/vite/package.json', '/../index.html', '/OpenSDR/assets/']:

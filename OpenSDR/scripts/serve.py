@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Handler(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm", ".bin": "application/octet-stream"}
+
     def end_headers(self):
         # Aenderungen sollen beim Neuladen sofort sichtbar sein.
         self.send_header('Cache-Control', 'no-store')

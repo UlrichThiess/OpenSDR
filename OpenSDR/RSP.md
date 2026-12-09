@@ -4,6 +4,8 @@ Experimentelle Unterstützung im Entwicklungsstand nach 2.2.6. Noch nicht mit ei
 
 ## Erster Test
 
+Die aktuelle Testfassung liegt auf `main`, nicht im unveränderten Release 2.2.6. Installation mit Git aktualisieren; auf dem Mac `zsh Start.command` verwenden. Auf IIS auch die aktualisierte `web.config` für WASM/Firmware übernehmen.
+
 1. RSPduo anschließen, Antenne an Tuner 1 (SMA). Andere SDR-Programme schließen.
 2. OpenSDR über HTTPS oder localhost in Chrome/Edge öffnen. Safari und Firefox bieten diese WebUSB-Schnittstelle nicht.
 3. Quelle **SDRplay**, dann **Gerät auswählen** und den RSPduo freigeben.
