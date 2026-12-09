@@ -148,17 +148,17 @@ int rsp_start(double rate, double hz, int selected, int antenna, int lna, int gr
 int rsp_process(int bytes) {
     if (!protocol || bytes <= 0 || bytes > int(sizeof input) || bytes % (32 * 1024)) return -1;
     unsigned output = 0;
-    for (int off = 0; off < bytes; off += 32 * 1024) {
+    for (int off = 0; off < bytes; off += 4 * 1024) {
         dsp::StreamProcessor::ExternalToggles toggles{};
-        for (int p = 0; p < 32; ++p) {
+        for (int p = 0; p < 4; ++p) {
             const auto h = dsp::parsePacketHeader(input + off + p * 1024);
             const auto t = protocol->onPacketToggles({bool(h.grToggle), bool(h.rfToggle), bool(h.fsToggle)});
             if (t.grConfirmedMask & tuner) { toggles.grConfirmed |= 1u << p; agc.gainConfirmed(); }
         }
         processor.setExternalToggles(&toggles);
         const auto fs = parameters.devParams.fsFreq.fsHz;
-        agc.blockStart(fs, processor.samplesPerPacket(), 32);
-        dsp::MemoryPacketSource source(input + off, 32);
+        agc.blockStart(fs, processor.samplesPerPacket(), 4);
+        dsp::MemoryPacketSource source(input + off, 4);
         dsp::BlockBuffers b{xi, xq, dsp::kMaxBlockSamples, dsp::kMaxBlockSamples};
         dsp::BlockInfo info;
         processor.processBlock(source, b, info, &hooks);
@@ -169,7 +169,7 @@ int rsp_process(int bytes) {
             outQ[output + i] = float(xq[i]) / 32768.0f;
         }
         output += info.numSamples;
-        agc.blockEnd(fs, processor.samplesPerPacket(), 32);
+        agc.blockEnd(fs, processor.samplesPerPacket(), 4);
     }
     processor.setExternalToggles(nullptr);
     return int(output);
