@@ -340,14 +340,16 @@ test('TMC-Status wechselt bei spaeter ECC in allen Sprachen zur empfangenen Kenn
     assert.equal(f.ecc.textContent, 'E0');
 });
 
-test('TMC-Hinweise zeigen nur die Zeit, RT+ behaelt die Quelle; Wiederholungen behalten Reihenfolge und Zeit', () => {
+test('TMC-Hinweise zeigen nur die Zeit, RDS den Nachrichtentyp; Wiederholungen behalten Reihenfolge und Zeit', () => {
     const f = viewFixture(); f.receive();
     assert.deepEqual(f.lists.tmc.children.map(x => x.textContent), ['A5 · Freiburg-Süd: Stau']);
     const before = f.lists.tmc.children.map(x => ({ ...x }));
     for (let i = 0; i < 10; i++) f.receive();
     assert.deepEqual(f.lists.tmc.children, before);
     assert.match(before[0].title, /^Zeit \d+$/);
-    assert.match(f.lists.traffic.children[0].title, /Quelle: RT\+/);
+    assert.match(f.lists.traffic.children[0].title, /^Zeit \d+\nTyp: Verkehr$/);
+    assert.match(f.lists.weather.children[0].title, /^Zeit \d+\nTyp: Wetter$/);
+    assert.match(f.lists.current.children[0].title, /^Zeit \d+\nTyp: Radiotext$/);
     assert.equal(f.lists.weather.children[0].textContent, 'Sonne');
     assert.equal(f.lists.current.children[0].textContent, 'Radiotext');
     f.receive({ ...baseMessage, event: 128 });

@@ -81,11 +81,13 @@ test('DLS nutzt Verlauf, Zaehler, Kopieren und Klassifikation ohne Textblitzen u
     assert.deepEqual(f.rows('current'), ['—']); assert.deepEqual(f.rows('music'), ['Title / Artist']);
     assert.equal(f.counts.rds.hidden, true); assert.equal(f.station.textContent, 'SENDER NAME LANG');
     f.lists.music.children[0].children[0].onclick({}); assert.deepEqual(f.copied, ['Title / Artist']);
-    assert.match(f.lists.music.children[0].title, /DL\+/);
+    assert.match(f.lists.music.children[0].title, /\nTyp: Titel \/ Interpret$/);
+    assert.doesNotMatch(f.lists.music.children[0].title, /Quelle:|DL\+/);
     f.history.receive({ dls: { sid: 1, text: 'Werbung beginnt', textComplete: true, rtPlusDetected: true,
         rtPlus: { classifiedTexts: ['Werbung beginnt'] } } });
     assert.deepEqual(f.rows('current'), ['Werbung beginnt']); assert.equal(f.counts.rds.textContent, '1');
-    assert.match(f.lists.current.children[0].title, /DLS/);
+    assert.match(f.lists.current.children[0].title, /\nTyp: Radiotext$/);
+    assert.doesNotMatch(f.lists.current.children[0].title, /Quelle:|DLS/);
     f.history.receive({ dls: { sid: 1, text: 'Werbung beginnt', textComplete: true, rtPlusDetected: true,
         rtPlus: { classifiedTexts: ['Werbung beginnt'] } } });
     assert.equal(f.received.filter(text => text === 'Werbung beginnt').length, 1);
