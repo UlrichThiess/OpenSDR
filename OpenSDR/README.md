@@ -4,7 +4,7 @@ Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/ope
 
 **Release 2.2.6 · DAB/DAB+** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.6) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Branch `main` kann spätere, noch unveröffentlichte Änderungen enthalten; für einen reproduzierbaren Stand das Release verwenden.
 
-OpenSDR hieß bisher WebSDR. Der neue Name gilt für die Anwendung und dieses Repository. Aktuell empfängt OpenSDR mit einem eigenen RTL-SDR-Stick am Rechner; die Anbindung entfernter WebSDR-Empfänger, SDRplay RSPduo und eine native Rust-Anwendung sind für später vorgesehen.
+OpenSDR hieß bisher WebSDR. Der neue Name gilt für die Anwendung und dieses Repository. Aktuell empfängt OpenSDR mit einem eigenen RTL-SDR-Stick am Rechner. Der aktuelle Entwicklungsstand enthält außerdem experimentelle direkte RSPduo-Unterstützung über WebUSB auf Basis von OpenRSP: [Einrichtung und Test](RSP.md). Entfernte WebSDR-Empfänger und eine native Rust-Anwendung sind für später vorgesehen.
 
 RTL-SDR-Empfänger mit deutscher, englischer, französischer und italienischer Oberfläche im Browser: Spektrum, Wasserfall, WFM/NFM/AM/USB/LSB/CW, experimentelles DAB/DAB+, öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen. Die Oberfläche ist eine eigene Implementierung; sie enthält keine Dateien von Richy Schley oder ICOM.
 

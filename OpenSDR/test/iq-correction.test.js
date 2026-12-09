@@ -100,3 +100,19 @@ test('Spektrum blendet umgebrochene Randfrequenzen aus und behaelt die Empfangsm
         if (offset < 0) assert.ok(values.subarray(1920, 2048).every(v => v === -Infinity));
     }
 });
+
+
+test('RSPduo-Moduswechsel zentriert DAB und stellt den AM-Offset danach wieder her', async () => {
+    let digital = false, hardware;
+    const source = new DcCorrectedSource({
+        setSampleRate: async rate => rate,
+        setCenterFrequency: async hz => { hardware = hz; return hz; },
+        setParameter: async () => assert.fail('Offsetwechsel ist kein Hardwareparameter')
+    }, rate => digital ? 0 : rate / 32);
+    await source.setSampleRate(2048000); await source.setCenterFrequency(178352000);
+    assert.equal(hardware,178416000);
+    digital = true; await source.setParameter('iq_offset_mode',true);
+    assert.equal(hardware,178352000); assert.equal(source.frequency,178352000);
+    digital = false; await source.setParameter('iq_offset_mode',false);
+    assert.equal(hardware,178416000);
+});

@@ -11,6 +11,26 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "SDR-Empfänger": "SDR receiver",
+    "SDR · lokal im Browser": "SDR · locally in your browser",
+    "Gerät auswählen": "Select device",
+    "RSPduo · kein Gerät ausgewählt": "RSPduo · no device selected",
+    "RSPduo · experimentell · ein Tuner zur Zeit": "RSPduo · experimental · one tuner at a time",
+    "Antenneneingang": "Antenna input",
+    "Hi-Z · bis 30 MHz": "Hi-Z · up to 30 MHz",
+    "LNA-Stufe": "LNA state",
+    "Höhere LNA-Stufe bedeutet weniger Verstärkung.": "A higher LNA state means less gain.",
+    "Automatische ZF-Verstärkung": "Automatic IF gain",
+    "ZF-Verstärkungsreduktion (dB)": "IF gain reduction (dB)",
+    "UKW-Sperrfilter": "FM notch filter",
+    "DAB-Sperrfilter": "DAB notch filter",
+    "MW-Sperrfilter · Tuner 1": "MW notch · Tuner 1",
+    "Bis 10 MS/s · Hardwarefilter bis 8 MHz": "Up to 10 MS/s · hardware filter up to 8 MHz",
+    "USB-Datenstrom ohne Paketlücken": "USB stream without missing packets",
+    "USB-Paketlücken: {0}": "Missing USB packets: {0}",
+    "Der Empfänger konnte nicht gestartet werden.": "Could not start the receiver.",
+    "Empfänger verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.": "Receiver connected. Reception and processing run locally in your browser.",
+
     "Wetterfax": "Weatherfax", "Schmal": "Narrow",
     "Tief": "Low", "Hoch": "High", "T": "L", "H": "H",
     "Absoluter Filterpegel": "Absolute filter level",

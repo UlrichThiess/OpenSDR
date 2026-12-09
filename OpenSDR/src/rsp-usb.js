@@ -1,0 +1,130 @@
+// Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
+export const RSP_FILTERS = [{ vendorId: 0x1df7, productId: 0x3020 }];
+export const RSP_RATES = ['1024000', '2048000', '2400000', '4000000', '6000000', '8000000', '10000000'];
+export const RTL_RATES = ['1024000', '2048000', '2400000'];
+export const isRspDuo = device => device.vendorId === 0x1df7 && device.productId === 0x3020;
+export const rspIdentity = device => ({ serialNumber: device.serialNumber || '', vendorId: device.vendorId, productId: device.productId });
+export const sameRsp = (device, identity) => isRspDuo(device) && (device.serialNumber || '') === identity.serialNumber;
+export function rspLnaMax(hz, tuner, antenna) {
+    return hz < 60000000 ? tuner === '1' && antenna === 'hiz' ? 4 : 6 : hz >= 1000000000 ? 8 : 9;
+}
+export function rspConfig(controls, hz) {
+    const tuner = Number(controls['rsp-tuner']) === 2 ? 2 : 1;
+    const antenna = tuner === 1 && controls['rsp-antenna'] === 'hiz' ? 1 : 0;
+    return { tuner, antenna, lna: Math.min(Number(controls['rsp-lna']) || 0, rspLnaMax(hz, String(tuner), antenna ? 'hiz' : 'sma')),
+        gr: Math.max(20, Math.min(59, Number(controls['rsp-gr']) || 40)), automatic: !!controls['rsp-agc'],
+        bias: tuner === 2 && !!controls['rsp-bias'], fmNotch: !!controls['rsp-fm-notch'],
+        dabNotch: !!controls['rsp-dab-notch'], amNotch: tuner === 1 && !!controls['rsp-am-notch'] };
+}
+export function deadline(promise, ms, message, cancel = () => {}) {
+    let timer;
+    const timeout = new Promise((_, reject) => { timer = setTimeout(() => { cancel(); reject(new Error(message)); }, ms); });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+export async function openRsp(device) {
+    if (!isRspDuo(device)) throw new Error('Nur RSPduo wird derzeit unterstützt.');
+    try {
+        await device.open();
+        if (!device.configuration) await device.selectConfiguration(1);
+        await device.claimInterface(0);
+    } catch (error) {
+        await device.close().catch(() => {});
+        throw new Error('RSPduo nicht verfügbar. SDRconnect/SDRuno und den SDRplay-Dienst beenden. Unter Windows WinUSB, unter Linux USB-Zugriffsrechte prüfen. ' + error.message);
+    }
+}
+export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fetch) {
+    const identity = rspIdentity(device);
+    await openRsp(device);
+    try {
+        // Der ROM-Loader hat bcdDevice 0x0200. Nur freie Firmware in RAM laden.
+        if (device.deviceVersionMajor !== 2 || device.deviceVersionMinor !== 0 || device.deviceVersionSubminor !== 0) return identity;
+        const abort = new AbortController();
+        const response = await deadline(fetcher(new URL('fw_rspduo.bin', base), { signal: abort.signal }), 10000, 'RSPduo-Firmwareabruf dauert zu lange.', () => abort.abort());
+        if (!response.ok) throw new Error('RSPduo-Firmware konnte nicht geladen werden.');
+        const firmware = new Uint8Array(await deadline(response.arrayBuffer(), 10000, 'RSPduo-Firmwareabruf dauert zu lange.', () => abort.abort()));
+        if (firmware.length < 1000 || firmware.length > 6144) throw new Error('Ungültige RSPduo-Firmware.');
+        const out = async (request, value, data = new Uint8Array()) => {
+            const result = await deadline(device.controlTransferOut({ requestType: 'vendor', recipient: 'device', request, value, index: 0 }, data), 5000, 'RSPduo-Firmwareübertragung dauert zu lange.', () => { device.close().catch(() => {}); });
+            if (result.status !== 'ok' || result.bytesWritten !== data.length) throw new Error('RSPduo-Firmwareübertragung fehlgeschlagen.');
+        };
+        for (let offset = 0; offset < firmware.length; offset += 4096) await out(0x44, offset, firmware.subarray(offset, offset + 4096));
+        await out(0x41, 0x8008);
+        // Beim CPU-Neustart bricht die USB-Verbindung erwartungsgemaess ab.
+        await out(0x40, 1).catch(() => {});
+    } finally { await device.close().catch(() => {}); }
+    const until = Date.now() + 15000;
+    while (Date.now() < until) {
+        const devices = (await usb.getDevices()).filter(d => sameRsp(d, identity) && d.deviceVersionMajor !== 2);
+        if (devices.length === 1) return rspIdentity(devices[0]);
+        await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    throw new Error('Firmware geladen. Bitte RSPduo erneut über „Gerät auswählen“ freigeben und den Empfang starten.');
+}
+
+// Auf 1024-Byte-Pakete ausrichten; die USB-Transfers koennen um 512 Bytes versetzt sein.
+export function packetAlignment(data) {
+    if (data.byteLength < 44 * 1024) throw new Error('RSPduo liefert zu kurze USB-Pakete.');
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    const valid = offset => {
+        const a = view.getUint32(40 * 1024 + offset, true), b = view.getUint32(41 * 1024 + offset, true), c = view.getUint32(42 * 1024 + offset, true);
+        const step = (b - a) >>> 0;
+        return [252, 336, 384, 504].includes(step) && step === ((c - b) >>> 0);
+    };
+    if (valid(0)) return 0;
+    if (valid(512)) return 512;
+    throw new Error('Ungültiger RSPduo-Datenstrom (Paketfolge).');
+}
+
+export class RspUsbTransport {
+    constructor(device, module) { this.device = device; this.module = module; this.queue = []; this.tail = new Uint8Array(); this.active = false; this.aligned = false; this.error = ''; }
+    async control(type, request, value, index, length, pointer) {
+        if (type === 1 && request === 11) { await this.device.selectAlternateInterface(index, value); return 0; }
+        const setup = { requestType: ['standard', 'class', 'vendor'][(type >> 5) & 3], recipient: ['device', 'interface', 'endpoint', 'other'][type & 31], request, value, index };
+        if (type & 128) {
+            const result = await this.device.controlTransferIn(setup, length);
+            if (result.status !== 'ok' || result.data?.byteLength !== length) throw new Error('USB-Steuerantwort unvollständig.');
+            this.module.HEAPU8.set(new Uint8Array(result.data.buffer, result.data.byteOffset, length), pointer);
+        } else {
+            const result = await this.device.controlTransferOut(setup, this.module.HEAPU8.slice(pointer, pointer + length));
+            if (result.status !== 'ok' || result.bytesWritten !== length) throw new Error('USB-Steuerbefehl fehlgeschlagen.');
+        }
+        return 0;
+    }
+    submit() {
+        const pending = this.device.transferIn(1, 384 * 1024);
+        // Ablehnungen sofort behandeln, auch bevor dieser Eintrag abgeholt wird.
+        pending.catch(() => {}); this.queue.push(pending);
+    }
+    async stream(operation) {
+        if (operation === 0) {
+            this.active = true; this.aligned = false; this.tail = new Uint8Array(); this.queue = [];
+            for (let i = 0; i < 4; i++) this.submit();
+        } else if (operation === 1) {
+            this.active = false;
+            const pending = this.queue.splice(0);
+            await deadline(Promise.allSettled(pending), 2500, 'RSPduo antwortet beim Stoppen nicht.', () => { this.device.close().catch(() => {}); });
+            this.tail = new Uint8Array();
+        } else if (operation === 3) await this.device.reset();
+        // Kein unbeschraenkter Flush-Leseauftrag: WebUSB hat keinen Transfer-Timeout.
+        // SET_INTERFACE 0 und die erste verworfene Datenlesung synchronisieren neu.
+        return 0;
+    }
+    async read() {
+        if (!this.active || !this.queue.length) throw new Error('RSPduo-Datenstrom beendet.');
+        const result = await deadline(this.queue.shift(), 4000, 'Keine RSPduo-Daten. USB-Verbindung und andere SDR-Programme prüfen.', () => { this.device.close().catch(() => {}); });
+        if (this.active) this.submit();
+        if (result.status !== 'ok' || !result.data?.byteLength) throw new Error('RSPduo-USB-Lesefehler.');
+        let bytes = new Uint8Array(result.data.buffer, result.data.byteOffset, result.data.byteLength);
+        if (!this.aligned) { bytes = bytes.subarray(packetAlignment(bytes)); this.aligned = true; }
+        const data = new Uint8Array(this.tail.length + bytes.length);
+        data.set(this.tail); data.set(bytes, this.tail.length);
+        const count = Math.floor(data.length / (32 * 1024)) * 32 * 1024;
+        this.tail = data.slice(count);
+        return data.subarray(0, count);
+    }
+    async first() {
+        const bytes = await this.read();
+        if (bytes.length < 1024) throw new Error('RSPduo-Startdaten fehlen.');
+        return new DataView(bytes.buffer, bytes.byteOffset).getUint16(bytes.length - 1024 + 4, true) >>> 13;
+    }
+}

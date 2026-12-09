@@ -21,6 +21,10 @@ await build({ ...common, build: {
     lib: { entry: at('src/main.js'), name: 'OpenSDRApp', formats: ['iife'], fileName: () => 'assets/app.js' },
     rollupOptions: { external: (id) => id.startsWith('@jtarrio/'), output: { globals: () => 'OpenSDRVendor', banner: '/*! OpenSDR - Copyright (c) 2026 Ulrich Thiess - GPL-3.0-or-later; MIT portions retained. See LICENSE and THIRD_PARTY_NOTICES.md. */' } }
 } });
+await build({ ...common, build: {
+    outDir: at('dist'), emptyOutDir: false,
+    lib: { entry: at('src/rsp-worker.js'), name: 'OpenSDRRspWorker', formats: ['iife'], fileName: () => 'assets/rsp-worker.js' }
+} });
 await mkdir(at('dist/assets'), { recursive: true });
 const tmc = JSON.parse(await read('public/tmc-de.json'));
 const locationFiles = (await readdir(at('public'))).filter(name => /^tmc-[a-z]{2}(?:-\d+)?\.json$/.test(name) && name !== 'tmc-de.json').sort();
@@ -54,7 +58,8 @@ const licenses = licensePage(await read('THIRD_PARTY_NOTICES.md'), await Promise
     ['OpenSDR: Verteilung und Quellen', 'LICENSE'], ['GNU GPL Version 3', 'LICENSE-GPL-3.0.txt'],
     ['OpenSDR: MIT-Bestandteile', 'LICENSE-MIT.txt'], ['Apache License 2.0', 'LICENSE-APACHE-2.0.txt'],
     ['FAAD2: Copyright und GNU GPL Version 2 oder neuer', 'third_party/offgrid-dab/faad2-COPYING.txt'],
-    ['redsea: MIT und ISC', 'third_party/tmc/LICENSE-redsea.txt']
+    ['redsea: MIT und ISC', 'third_party/tmc/LICENSE-redsea.txt'],
+    ['OpenRSP: GNU GPL Version 3 oder neuer', 'third_party/openrsp/COPYING']
 ].map(async ([name, file]) => [name, await read(file)])));
 await writeFile(at('dist/licenses.html'), licenses);
 await writeFile(at('licenses.html'), licenses);
@@ -69,10 +74,11 @@ await cp(at('third_party/offgrid-dab'), at('dist/vendor/dab/source'), { recursiv
 await cp(at('src/dab-worker.js'), at('dist/vendor/dab/worker-adapter.js'));
 for (const file of dabModules) await cp(at(`src/${file}`), at(`dist/vendor/dab/${file}`));
 await cp(at('third_party/tmc'), at('dist/third_party/tmc'), { recursive: true });
+await cp(at('third_party/openrsp'), at('dist/vendor/openrsp'), { recursive: true });
 // Corresponding Source auch im weitergebbaren dist-Paket beilegen.
 for (const dir of ['src', 'scripts', 'test', 'third_party', 'public']) await cp(at(dir), at(`dist/source/${dir}`), { recursive: true });
 for (const file of ['package.json', 'package-lock.json', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt']) await cp(at(file), at(`dist/source/${file}`));
-for (const file of ['README.md', 'CHANGELOG.md', 'RELEASING.md', 'LICENSE', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt', 'DAB.md', 'TMC.md', 'TPEG.md', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) { await cp(at(file), at(`dist/${file}`)); await cp(at(file), at(`dist/source/${file}`)); }
+for (const file of ['README.md', 'CHANGELOG.md', 'RELEASING.md', 'LICENSE', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt', 'DAB.md', 'RSP.md', 'TMC.md', 'TPEG.md', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) { await cp(at(file), at(`dist/${file}`)); await cp(at(file), at(`dist/source/${file}`)); }
 // Nur den Programmordner aktualisieren; ../index.html ist die Projektwebseite.
 for (const dir of ['assets', 'vendor']) { await rm(at(dir), { recursive: true, force: true }); await cp(at(`dist/${dir}`), at(dir), { recursive: true }); }
 await cp(at('dist/index.html'), at('index.html'));

@@ -44,3 +44,11 @@ Die Protokollumsetzung und Quantifier-Umrechnung wurden mit **redsea, Oona Räis
 - Die synthetischen Testdaten und der originale Testjingle stammen aus OFFgrid-SDR; ihre GPL-Hinweise bleiben erhalten. Es wurden keine Rundfunkaufnahmen übernommen.
 
 Alle Teile liegen lokal unter `vendor/dab/`; die bearbeitbaren Codec-Quellen unter `vendor/dab/source/`. Für die Weitergabe des fertigen Pakets enthält `dist/source/` zusätzlich den vollständigen OpenSDR-Quellcode mit Buildskripten. Den gesamten `dist`-Ordner einschließlich `source`, aller Bibliotheken und Lizenztexte weitergeben. Bei Bereitstellung im Netz die entsprechenden Quellen ebenfalls zugänglich machen. Lizenzhinweise und Quellcode-Link sind in der Oberfläche erreichbar. Keine Gewährleistung; maßgeblich sind die mitgelieferten Lizenztexte.
+
+## OpenRSP / RSPduo
+
+OpenRSP 3.15.2-49, Copyright (C) 2026 the OpenRSP authors, [openrsp.dev](https://openrsp.dev/), GPL-3.0-or-later. Originalarchiv: https://openrsp.dev/downloads/openrsp-3.15.2-49-src.tar.gz (SHA-256 `6f9dfd980cb545d54293f15db833e36c1ac6fa4d215e3224aeae13c759891024`). Die tatsächlich heruntergeladene Archivdatei wird unverändert als `third_party/openrsp/upstream.tar.gz` mitgeliefert; Lizenztext: `COPYING` daneben.
+
+`bridge.cpp` und `src/rsp-*.js` sind die eigene GPL-3.0-or-later-Anbindung. Der unveränderte native Protokoll-/DSP-Code wird mit Emscripten 3.1.74 zu `openrsp.js` / `openrsp.wasm` kompiliert. Die freie Firmware aus demselben Quellarchiv wird mit SDCC gebaut. Weder die proprietäre SDRplay-API noch Hersteller-Firmware werden verteilt. Build: `scripts/build-openrsp.py`, Workflow: `.github/workflows/openrsp.yml`. `SHA256SUMS` dokumentiert die erzeugten Dateien.
+
+`vendor/openrsp/` enthält Laufzeit, freie Firmware, Originalquellen, Adapter und Lizenz. Im vollständigen Webpaket stehen die Buildskripte und Anwendungsquellen zusätzlich unter `source/`. Bei Weitergabe alle entsprechenden Quellen und Lizenztexte beibehalten. Hinweise zum Teststatus und zur Hardwareeinrichtung: [RSP.md](RSP.md).

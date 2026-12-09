@@ -1,5 +1,13 @@
 # Änderungen
 
+## Nach 2.2.6 · Entwicklungsstand
+
+- Quelle „USB-Stick“ heißt „RTL-SDR“; „SDRplay“ ergänzt experimentellen direkten RSPduo-Empfang im Browser.
+- Auswahl des USB-Geräts und von Tuner 1/2, SMA/Hi-Z für Tuner 1, LNA, ZF-AGC/manuelle Verstärkungsreduktion, Notchfilter und Bias-Tee für Tuner 2.
+- Getrennt gespeicherte Abtastraten: RSPduo 1,024 bis 10 MS/s, analoge Filterbreite maximal 8 MHz. DAB verwendet 2,048 MS/s.
+- Freie OpenRSP-Firmware, WebAssembly-Kern, Quellen, Lizenz und reproduzierbarer Build liegen bei. Ein Tuner gleichzeitig; Hardwaretest steht aus. Anleitung: RSP.md.
+
+
 ## 2.2.6 — 9. Dezember 2026
 
 - **Grafische Audiofilter:** Tief und Hoch sowie bis zu 32 kombinierbare einzelne Filter lassen sich direkt im Diagramm einstellen. Frequenz, Bandbreite, absoluter Pegel und Flanke verwenden Ganzzahlen. Dauerhafte Flankengriffe ergänzen die Bedienung; im Menü stehen genaue Werte sowie Schiebeschalter für den einzelnen Filter und alle Filter gemeinsam bereit.

@@ -28,7 +28,8 @@ export class IqCorrection {
 }
 
 export class DcCorrectedSource {
-    constructor(source) {
+    constructor(source, getOffset = rate => rate / 32) {
+        this.getOffset = getOffset;
         this.source = source;
         this.rate = 1024000;
         this.frequency = null;
@@ -44,7 +45,7 @@ export class DcCorrectedSource {
     }
 
     async setCenterFrequency(frequency) {
-        let offset = this.rate / 32;
+        let offset = this.getOffset(this.rate);
         // Nicht ueber die obere Bandgrenze oder die Direct-Sampling-Grenze
         // der unterstuetzten R8xx-Tuner hinweg abstimmen.
         const upper = frequency < 28800000 ? 28800000 : 1766000000;
@@ -58,6 +59,10 @@ export class DcCorrectedSource {
     }
 
     async setParameter(name, value) {
+        if (name === 'iq_offset_mode') {
+            if (this.frequency !== null) await this.setCenterFrequency(this.frequency);
+            return value;
+        }
         const result = await this.source.setParameter(name, value);
         this.current = null;
         return result;

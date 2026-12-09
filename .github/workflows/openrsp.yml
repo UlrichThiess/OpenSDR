@@ -5,9 +5,10 @@ on:
       - 'OpenSDR/third_party/openrsp/**'
       - 'OpenSDR/scripts/build-openrsp.py'
       - '.github/workflows/openrsp.yml'
+      - 'OpenSDR/test/rsp-wasm.test.js'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -21,6 +22,10 @@ jobs:
       - run: .emsdk/emsdk install 3.1.74 && .emsdk/emsdk activate 3.1.74
       - run: sudo apt-get update && sudo apt-get install -y sdcc binutils
       - run: source .emsdk/emsdk_env.sh && python3 OpenSDR/scripts/build-openrsp.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test OpenSDR/test/rsp-wasm.test.js
       - uses: actions/upload-artifact@v4
         with:
           name: openrsp-browser
@@ -29,13 +34,3 @@ jobs:
             OpenSDR/third_party/openrsp/openrsp.wasm
             OpenSDR/third_party/openrsp/fw_rspduo.bin
             OpenSDR/third_party/openrsp/SHA256SUMS
-      - name: Save browser build on integration branch
-        if: github.ref == 'refs/heads/codex/rspduo-webusb'
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add OpenSDR/third_party/openrsp/openrsp.js OpenSDR/third_party/openrsp/openrsp.wasm OpenSDR/third_party/openrsp/fw_rspduo.bin OpenSDR/third_party/openrsp/SHA256SUMS
-          if ! git diff --cached --quiet; then
-            git commit -m "Build redistributable OpenRSP browser binaries"
-            git push origin HEAD:codex/rspduo-webusb
-          fi

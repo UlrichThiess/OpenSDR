@@ -1,0 +1,44 @@
+# RSPduo im Browser
+
+Experimentelle Unterstützung im Entwicklungsstand nach 2.2.6. Noch nicht mit einem echten RSPduo bestätigt. Die Schnittstelle verwendet die freie OpenRSP-Implementierung direkt über WebUSB, ohne Empfangsserver oder SDRplay-API.
+
+## Erster Test
+
+1. RSPduo anschließen, Antenne an Tuner 1 (SMA). Andere SDR-Programme schließen.
+2. OpenSDR über HTTPS oder localhost in Chrome/Edge öffnen. Safari und Firefox bieten diese WebUSB-Schnittstelle nicht.
+3. Quelle **SDRplay**, dann **Gerät auswählen** und den RSPduo freigeben.
+4. **Tuner 1**, **SMA**, **2,048 MS/s**, LNA-Stufe 3 und automatische ZF-Verstärkung wählen. Sperrfilter und Bias-Tee zunächst auslassen.
+5. Einen bekannten starken UKW-Sender einstellen, WFM wählen und starten. Unter Empfänger werden fehlende USB-Pakete angezeigt.
+6. Stoppen/Neustarten, Abstimmen, Tuner 2 mit passend angeschlossener Antenne und anschließend 4/6/8/10 MS/s testen. Bitte Fehlermeldung, Betriebssystem, Browser, Abtastrate und Paketlücken nennen.
+
+Beim ersten Start wird bei Bedarf die mitgelieferte freie Firmware in den flüchtigen RAM geladen. Sie ist nach Trennen der Stromversorgung wieder weg. Nach USB-Neuanmeldung kann der Browser eine erneute Geräteauswahl verlangen. Es wird kein EEPROM beschrieben.
+
+## Empfängereinstellungen
+
+| Einstellung | Verhalten |
+| --- | --- |
+| Tuner | Tuner 1 oder 2, jeweils einer aktiv; kein gleichzeitiger Dual-Tuner-Empfang |
+| Eingang | Tuner 1: SMA oder Hi-Z bis 30 MHz; Tuner 2: SMA |
+| LNA-Stufe | Frequenzabhängige Auswahl; höhere Stufe reduziert die Verstärkung |
+| ZF | Automatische Regelung oder manuell 20–59 dB Verstärkungsreduktion |
+| Sperrfilter | UKW und DAB; MW für Tuner 1 |
+| Bias-Tee | Nur Tuner 2; nach Neuladen standardmäßig aus |
+| Abtastrate | 1,024 / 2,048 / 2,4 / 4 / 6 / 8 / 10 MS/s |
+
+10 MS/s beschreibt den digitalen Frequenzbereich, nicht 10 MHz nutzbare analoge Bandbreite: Das Hardwarefilter reicht bis 8 MHz. Das automatisch gewählte Hardwarefilter beträgt bei 1,024–4 MS/s 1,536 MHz, bei 6 MS/s 6 MHz und bei 8/10 MS/s 8 MHz. Bei 1,024 MS/s erfolgt eine Dezimation aus 2,048 MS/s. DAB bleibt auf 2,048 MS/s mit 1,536-MHz-Hardwarefilter. Hohe Raten hängen von USB-Verbindung und Rechenleistung ab. Filtervorgaben sind weiterhin keine zusätzlichen Decoder.
+
+Geräteauswahl, Tuner, Eingang, Gain und Filter werden gespeichert; RTL-SDR und SDRplay behalten getrennte Abtastraten. USB-Berechtigungen erteilt weiterhin der Browser. Bias-Tee nur für dafür geeignete angeschlossene Geräte bewusst einschalten.
+
+## USB-Zugriff
+
+- **macOS:** Chrome/Edge, einschließlich Intel-Macs. Falls die Schnittstelle belegt ist, SDRconnect/SDRuno und einen laufenden SDRplay-Dienst beenden.
+- **Windows:** Für direkten WebUSB-Zugriff muss die RSPduo-Schnittstelle an WinUSB gebunden sein. Ein Treiberwechsel kann die Verwendung mit Herstellerprogrammen beeinflussen; die Anwendung ändert keine Treiber selbst.
+- **Linux:** USB-Zugriffsrechte für VID `1df7`, PID `3020`, beispielsweise über eine passende udev-Regel. Andere Programme dürfen die Schnittstelle nicht belegen.
+
+## Bauen und prüfen
+
+Für die Anwendung: Node.js 22 oder neuer, `npm ci`, `npm test`, `npm run build` im Ordner OpenSDR. Vorgebaute OpenRSP-Dateien liegen bei.
+
+Für einen neuen nativen Kern: Emscripten 3.1.74 aktivieren, Python 3 mit `tarfile`-Datenfilter und SDCC/binutils installieren, dann `python3 scripts/build-openrsp.py`. Das Skript prüft zuerst den Hash des Originalarchivs. Der Workflow `.github/workflows/openrsp.yml` beschreibt die Buildumgebung. Protokoll, DSP und freie Firmware stammen aus OpenRSP 3.15.2-49; siehe THIRD_PARTY_NOTICES.md.
+
+Die automatischen Tests verwenden simulierte USB-Geräte und synthetische IQ-Pakete. Sie ersetzen keinen Empfangstest am Gerät.

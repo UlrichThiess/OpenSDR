@@ -13,9 +13,9 @@ function metadata(entry) {
     return { source: 'TMC', id: entry.id, info: typeof entry.info === 'string' ? entry.info.slice(0, 1024) : '', ...(updateKey ? { updateKey } : {}) };
 }
 const validTime = value => Number.isFinite(value) && value >= 0 && value <= 8640000000000000;
-const dabKey = value => typeof value === 'string' && /^(usb|demo):dab:\d{6,10}:\d{1,10}$/.test(value);
+const dabKey = value => typeof value === 'string' && /^(usb|sdrplay|demo):dab:\d{6,10}:\d{1,10}$/.test(value);
 const stationName = (value, dab = false) => typeof value === 'string' && value.trim().length <= (dab ? 16 : 8) ? value.trim() : '';
-const frequencyKey = value => typeof value === 'string' && (/^(usb|demo):\d{6,10}$/.test(value) || dabKey(value));
+const frequencyKey = value => typeof value === 'string' && (/^(usb|sdrplay|demo):\d{6,10}$/.test(value) || dabKey(value));
 
 function normalizeMusic(value, limit = 64) {
     const music = [];

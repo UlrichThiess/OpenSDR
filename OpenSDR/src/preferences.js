@@ -1,3 +1,4 @@
+import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 import { normalizeBandPlan } from './band-plans.js';
 import { normalizeDabChannels } from './dab-scan.js';
 import { normalizeTrafficFilter } from './traffic-filter.js';
@@ -14,7 +15,9 @@ export const bandwidthOptions = {
     CW: [50, 100, 250, 500, 1000], DAB: [1536000]
 };
 export const controlDefaults = {
-    'dab-service': '', source: 'usb', agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
+    'dab-service': '', source: 'usb', 'rtl-sample-rate': '2048000', 'rsp-sample-rate': '2048000', 'rsp-device-serial': '',
+    'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'rsp-gr': 40, 'rsp-agc': true,
+    'rsp-bias': false, 'rsp-fm-notch': false, 'rsp-dab-notch': false, 'rsp-am-notch': false, agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
     averaging: '0.3', 'waterfall-speed': 'normal', 'audio-meter-mode': 'bar', 'rf-meter-mode': 'bar', zoom: 0, contrast: 100,
     'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50, 'rf-split': 30,
@@ -58,7 +61,7 @@ export function normalizePreferences(value, now = new Date()) {
     const config = object(value), input = migratePlotControls(object(config.controls)), details = object(config.details), scope = object(config.scope);
     const mode = choice(config.mode, Object.keys(bandwidthOptions), 'WBFM');
     const controls = { ...controlDefaults };
-    for (const id of ['agc', 'stereo', 'station-now', 'bias-tee']) controls[id] = bool(input[id], controls[id]);
+    for (const id of ['agc', 'stereo', 'station-now', 'bias-tee', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
     // Bisherigen Ein/Aus-Schalter auch aus alten JSON-Sicherungen uebernehmen.
     for (const id of ['peak-hold', 'audio-peak-hold']) controls[id] = choice(input[id], ['10', '20', '30', 'Infinity', 'off'], input[id] === true ? 'Infinity' : 'off');
     controls['audio-level-offset'] = range(input['audio-level-offset'], -120, 120, 0);
@@ -74,7 +77,16 @@ export function normalizePreferences(value, now = new Date()) {
     for (const [id, min, max] of [['gain', 0, 49], ['ppm', -200, 200], ['volume', 0, 100], ['contrast', 50, 200], ['cw-tone', 300, 1200]]) controls[id] = range(input[id], min, max, controls[id]);
     controls.squelch = Number.isFinite(input.squelch) ? Math.max(0, Math.min(6, Math.round(input.squelch * 10) / 10)) : 0;
     for (const id of ['audio-meter-mode', 'rf-meter-mode']) controls[id] = choice(input[id], ['needle', 'bar'], 'bar');
-    for (const [id, values] of [['source', ['usb', 'demo']], ['sample-rate', ['1024000', '2048000', '2400000']], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
+    for (const [id, values] of [['source', ['usb', 'sdrplay', 'demo']], ['sample-rate', input.source === 'sdrplay' ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
+    controls['rtl-sample-rate'] = choice(input['rtl-sample-rate'], RTL_RATES, input.source !== 'sdrplay' ? controls['sample-rate'] : '2048000');
+    controls['rsp-sample-rate'] = choice(input['rsp-sample-rate'], RSP_RATES, input.source === 'sdrplay' ? controls['sample-rate'] : '2048000');
+    controls['rsp-tuner'] = choice(input['rsp-tuner'], ['1', '2'], '1');
+    controls['rsp-antenna'] = choice(input['rsp-antenna'], ['sma', 'hiz'], 'sma');
+    controls['rsp-lna'] = String(range(Number(input['rsp-lna']), 0, 9, 3));
+    controls['rsp-gr'] = range(input['rsp-gr'], 20, 59, 40);
+    controls['rsp-device-serial'] = typeof input['rsp-device-serial'] === 'string' ? input['rsp-device-serial'].slice(0, 128) : '';
+    // Antennenspeisung nach Neuladen immer aus; nur bewusster Klick schaltet sie ein.
+    controls['rsp-bias'] = false;
     controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(5, input.zoom)) : controls.zoom;
     const frequencyLimit = .5 - .5 / 2 ** controls.zoom;
     const frequencyOffset = Number.isFinite(scope.frequencyOffset) ? Math.max(-frequencyLimit, Math.min(frequencyLimit, scope.frequencyOffset)) : 0;
@@ -101,7 +113,7 @@ export function normalizePreferences(value, now = new Date()) {
         audioFilterFavorites: normalizeAudioFilterFavorites(config.audioFilterFavorites),
         audioFilterFavoriteSort: choice(config.audioFilterFavoriteSort, ['name', 'manual'], 'manual'),
         favoriteSort: choice(config.favoriteSort, ['band-frequency', 'band-name', 'frequency', 'name', 'manual'], 'manual'),
-        dabChannels: { usb: normalizeDabChannels(config.dabChannels?.usb), demo: normalizeDabChannels(config.dabChannels?.demo) },
+        dabChannels: { usb: normalizeDabChannels(config.dabChannels?.usb), demo: normalizeDabChannels(config.dabChannels?.demo), sdrplay: normalizeDabChannels(config.dabChannels?.sdrplay) },
         scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax), frequencyOffset },
         details: { filters: bool(details.filters, false), audioFilterFavorites: bool(details.audioFilterFavorites, false),
             rdsMusic: bool(details.rdsMusic, false), rdsWeather: bool(details.rdsWeather, false), rdsTraffic: bool(details.rdsTraffic, false) }

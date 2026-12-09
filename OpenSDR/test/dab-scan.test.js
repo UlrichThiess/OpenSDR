@@ -83,12 +83,12 @@ test('DAB-Kanallisten bleiben getrennt nach Quelle lokal und in teilweisen JSON-
     const hz = dabChannels[2].hz;
     assert.deepEqual(normalizeDabChannels([hz, hz, -1, 99500000]), [hz]);
     assert.equal(normalizeDabChannels(undefined), null); assert.deepEqual(normalizeDabChannels([]), []);
-    const saved = createBackup({ preferences: { dabChannels: { usb: [hz], demo: [] } } });
+    const saved = createBackup({ preferences: { dabChannels: { usb: [hz], demo: [], sdrplay: null } } });
     const result = parseBackup('{"preferences":{"controls":{"volume":20}}}', saved);
-    assert.deepEqual(result.preferences.dabChannels, { usb: [hz], demo: [] });
+    assert.deepEqual(result.preferences.dabChannels, { usb: [hz], demo: [], sdrplay: null });
     const updated = parseBackup('{"preferences":{"dabChannels":{"demo":[178352000]}}}', saved);
-    assert.deepEqual(updated.preferences.dabChannels, { usb: [hz], demo: [hz] });
-    assert.deepEqual(createBackup({}).preferences.dabChannels, { usb: null, demo: null });
+    assert.deepEqual(updated.preferences.dabChannels, { usb: [hz], demo: [hz], sdrplay: null });
+    assert.deepEqual(createBackup({}).preferences.dabChannels, { usb: null, demo: null, sdrplay: null });
 });
 
 test('Favoritenhinweis zeigt die gespeicherten Werte, einschliesslich genauer Frequenz und DAB-ID', () => {

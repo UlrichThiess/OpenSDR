@@ -2,7 +2,7 @@
 
 [opensdr.io](https://opensdr.io) · [Anwendung und Funktionen](OpenSDR/README.md) · [Installation](OpenSDR/INSTALLATION.md) · [Änderungen](OpenSDR/CHANGELOG.md)
 
-OpenSDR empfängt mit einem eigenen RTL-SDR-Stick im Browser: Spektrum, Wasserfall, Audio, WFM/NFM/AM/USB/LSB/CW, RDS mit RT+, unverschlüsseltes TMC und DAB/DAB+. Webseite und Anwendung unterstützen Deutsch, Englisch, Französisch und Italienisch entsprechend der Browsersprache. Empfang und Dekodierung erfolgen lokal; es werden keine Hör- oder Dekodierdaten an einen Server gesendet. Weitere Betriebsarten und SDR-Empfänger sind geplant.
+OpenSDR empfängt mit einem eigenen RTL-SDR-Stick im Browser: Spektrum, Wasserfall, Audio, WFM/NFM/AM/USB/LSB/CW, RDS mit RT+, unverschlüsseltes TMC und DAB/DAB+. Webseite und Anwendung unterstützen Deutsch, Englisch, Französisch und Italienisch entsprechend der Browsersprache. Empfang und Dekodierung erfolgen lokal; es werden keine Hör- oder Dekodierdaten an einen Server gesendet. Im aktuellen Entwicklungsstand ist außerdem direkte, experimentelle SDRplay-RSPduo-Unterstützung über WebUSB enthalten: [Einrichtung und Test](OpenSDR/RSP.md). Weitere Betriebsarten und Empfänger sind geplant.
 
 ## Verzeichnisstruktur
 
