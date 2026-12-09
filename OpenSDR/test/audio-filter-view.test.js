@@ -73,6 +73,8 @@ test('Rechtsklick fuegt mehrere Filter an der Frequenz hinzu; genaue Werte, Akti
     ui.setPower(!ui.toggle.checked); assert.equal(ui.view.snapshot().bypass, false); assert.deepEqual(ui.view.snapshot().bands, bypass.bands);
     ui.change('frequency', ''); assert.equal(ui.view.snapshot().bands[1].frequency, 3456);
     ui.remove.fire('click'); assert.equal(ui.view.snapshot().bands.length, 2);
+    assert.equal(ui.selection.value, '1'); assert.equal(Number(ui.frequency.value), 1000);
+    assert.equal(ui.remove.disabled, false); assert.equal(ui.active(), ui.selection);
     ui.close.fire('click'); assert.equal(ui.menu.hidden, true);
     ui.button.fire('click'); assert.equal(ui.menu.hidden, false);
     ui.canvas.fire('focusin'); assert.equal(ui.menu.hidden, true);
@@ -120,7 +122,7 @@ test('Bandgrenzen koennen nicht kreuzen; Steigungen getrennt, Tastatur fein, Men
     assert.equal(ui.view.snapshot().bands[0].frequency, 1000.01);
     ui.graph.fire('keydown', { target: ui.handle('2'), key: 'ArrowUp' }); assert.equal(ui.view.snapshot().bands[1].gain, 6.01);
     ui.graph.fire('keydown', { target: ui.handle('2'), key: 'Delete' }); assert.equal(ui.view.snapshot().bands.length, 1);
-    assert.equal(ui.active(), ui.handle('highpass'));
+    assert.equal(ui.active(), ui.handle('1'));
 }, initial));
 
 test('HP/TP starten wirkungslos auf der Nulllinie und lassen sich stufenlos nach unten ziehen', () => {
@@ -284,9 +286,11 @@ test('Breiten-/Flankenzuege brechen vollstaendig ab; Minus entfernt nur Notch/Pe
     }
     ui.graph.fire('contextmenu', { target: ui.handle('1') }); ui.remove.fire('click');
     assert.equal(ui.view.snapshot().bands.length, 1); assert.equal(ui.view.snapshot().bands[0].id, 2);
+    assert.equal(ui.selection.value, 'lowpass');
     assert.equal(ui.remove.disabled, true); ui.remove.fire('click'); assert.equal(ui.view.snapshot().bands.length, 1);
     ui.change('selection', '2'); assert.equal(ui.remove.disabled, false); ui.remove.fire('click');
     assert.equal(ui.view.snapshot().bands.length, 0); assert.equal(ui.remove.disabled, true);
+    assert.equal(ui.selection.value, 'lowpass');
 }, initial));
 
 test('Filterzentrum wechselt sofort ueber die Nulllinie zwischen Daempfung und Anhebung', () => {

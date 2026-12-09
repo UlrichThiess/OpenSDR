@@ -286,7 +286,13 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         else setFrequency(key, (value.type ? value.frequency : visibleFrequency(node)) + direction * .01);
         activate(key); publish();
     });
-    const remove = () => { if (!band(selected)?.type) return; config.bands = config.bands.filter(row => String(row.id) !== selected); selected = 'highpass'; publish(); refreshMenu(); (menu.hidden ? nodes.get('highpass:center') : fields.selection).focus(); };
+    const remove = () => {
+        if (!band(selected)?.type) return;
+        const options = rows(), index = options.findIndex(row => row.key === selected);
+        config.bands = config.bands.filter(row => String(row.id) !== selected);
+        selected = options[index - 1].key;
+        publish(); refreshMenu(); (menu.hidden ? nodes.get(`${selected}:center`) : fields.selection).focus();
+    };
     $('remove').addEventListener('click', remove);
     $('reset').addEventListener('click', () => { config = normalizeAudioFilter(); selected = 'highpass'; publish(); refreshMenu(); });
     toggle.addEventListener('change', () => { config.bypass = !toggle.checked; publish(); refreshMenu(); });

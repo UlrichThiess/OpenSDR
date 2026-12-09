@@ -2,6 +2,8 @@
 
 ## Noch nicht als Release veröffentlicht
 
+- **Filter löschen:** Nach dem Entfernen eines Filters mit Minus oder Entf wird der unmittelbar davor stehende Listeneintrag ausgewählt. Beim ersten einzelnen Filter ist dies der Tiefpass.
+
 - **Filtermenü:** Das Frequenzfeld ist wieder sichtbar und zeigt den Wert des gewählten Filters. X-Achse und Frequenzeingabe verwenden getrennte Element-IDs, damit Skalierung, Darstellung und Eingabe unabhängig funktionieren.
 
 - **Audiofenster:** Beim vertikalen Vergroessern waechst der Filterbereich; Spektrum und Wasserfall behalten ihre Hoehe. Ihre Trenner tauschen jeweils nur mit dem Filter Platz, bis dessen Mindesthoehe erreicht ist. Der jeweils andere Anzeigebereich bleibt unveraendert.
