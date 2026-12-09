@@ -216,7 +216,7 @@
         <input id="audio-level-offset" type="hidden" value="0" /><input id="audio-contrast" type="hidden" value="100" />
         <input id="audio-split" type="hidden" value="50" />
         <input id="audio-frequency-min" type="hidden" value="20" /><input id="audio-frequency-max" type="hidden" value="20000" />
-        <input id="audio-filter-height" type="hidden" value="153" />
+        <input id="audio-filter-height" type="hidden" value="120" />
         <div id="audio-views" class="audio-views">
         <div id="audio-plots" class="audio-plots">
           <div class="audio-section" id="audio-spectrum-section">
@@ -239,12 +239,8 @@
         </div>
         <div id="audio-filter-splitter" class="plot-height-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-plots audio-filter-panel" aria-label="Höhe der Filteranzeige" title="Ziehen: Filterhöhe · ↑/↓: ändern · Doppelklick: zurücksetzen"></div>
         <div id="audio-filter-panel" class="audio-filter-panel">
-          <div class="audio-filter-heading">
-            <button id="audio-filter-button" type="button" class="audio-filter-menu-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="audio-filter-menu"><strong>Filter</strong></button>
-            <label class="switch" title="Alle Filter ein-/ausschalten"><input id="audio-filter-toggle" type="checkbox" role="switch" aria-label="Alle Filter ein-/ausschalten" /><span class="switch-track" aria-hidden="true"></span></label>
-          </div>
           <div class="audio-filter-chart">
-            <div id="audio-filter-graph" role="group" tabindex="0" aria-label="Filter" title="Punkte ziehen · Rechtsklick: Filter hinzufügen oder bearbeiten">
+            <div id="audio-filter-graph" role="group" tabindex="0" aria-label="Filter" aria-haspopup="dialog" aria-expanded="false" aria-controls="audio-filter-menu" title="Punkte ziehen · Rechtsklick: Filter hinzufügen oder bearbeiten">
               <canvas id="audio-filter-canvas" aria-hidden="true"></canvas><div id="audio-filter-handles"></div>
               <div id="audio-filter-frequency-axis" class="frequency-axis" role="group" aria-label="Audio-Frequenzskala" title="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 20 Hz–20 kHz"></div>
             </div>
@@ -293,7 +289,7 @@
   </dialog>
 
   <div id="audio-filter-menu" class="plot-menu audio-filter-menu" role="dialog" aria-labelledby="audio-filter-title" hidden>
-    <div class="plot-menu-heading"><strong id="audio-filter-title">Filter</strong><button id="audio-filter-close" class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
+    <div class="plot-menu-heading"><strong id="audio-filter-title">Filter</strong><label class="switch" title="Alle Filter ein-/ausschalten"><input id="audio-filter-toggle" type="checkbox" role="switch" aria-label="Alle Filter ein-/ausschalten" /><span class="switch-track" aria-hidden="true"></span></label><button id="audio-filter-close" class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
     <div class="audio-filter-selection-row">
       <label class="switch" title="Filter aktiv"><input id="audio-filter-enabled" type="checkbox" role="switch" aria-label="Filter aktiv" /><span class="switch-track" aria-hidden="true"></span></label>
       <div class="audio-filter-selection-controls"><button id="audio-filter-add" type="button" aria-label="Filter hinzufügen" title="Filter hinzufügen">+</button><select id="audio-filter-selection" aria-label="Filter"></select><button id="audio-filter-remove" type="button" aria-label="Filter entfernen" title="Filter entfernen" disabled>−</button></div>

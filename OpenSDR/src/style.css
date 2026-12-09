@@ -618,7 +618,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .settings-menu button:hover, .settings-menu button:focus-visible { background: #284653; color: #8df0dc; outline: none; }
 
 /* Demoduliertes Audio: umschaltbarer Pegel oberhalb des Frequenzspektrums. */
-.dock-panel[data-panel=audio] { height: 580px; min-height: 580px; }
+.dock-panel[data-panel=audio] { height: 547px; min-height: 547px; }
 .audio-card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding: 8px; gap: 7px; background: #101c29; }
 .audio-meter { width: 100%; flex: 0 0 auto; padding: 6px 6px 0; border: 1px solid #304658; border-radius: 6px; background: #0c1826; color: #b7cfdc; }
 .audio-meter:hover, .audio-meter:focus-visible { border-color: #64dcca; }
@@ -641,15 +641,13 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .plot-controls .peak-switch select { color: #ecc45c; }
 
 /* Eigener Trenner fuer das Hoehenverhaeltnis innerhalb des Audiofensters. */
-.audio-plots { display: grid; grid-template-rows: minmax(84px, 1fr) 34px minmax(94px, 1fr); flex: 1 1 auto; min-height: 212px; min-width: 0; }
+.audio-plots { display: grid; grid-template-rows: minmax(100px, 1fr) 34px minmax(100px, 1fr); flex: 1 1 auto; min-height: 234px; min-width: 0; }
 .audio-section { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 7px; }
 .audio-section .audio-chart { flex: 1 1 auto; min-height: 0; }
 
-.audio-views { display: grid; grid-template-rows: minmax(212px, 1fr) 9px 153px; flex: 1 1 auto; min-width: 0; min-height: 334px; }
-.audio-filter-panel { display: flex; flex-direction: column; min-width: 0; min-height: 113px; padding-top: 7px; }
-.audio-filter-heading { display: flex; flex: 0 0 26px; align-items: center; gap: 8px; width: 100%; height: 26px; padding: 0 2px 6px; color: #b9d1de; font-size: 11px; }
-.audio-filter-menu-button { display: flex; flex: 1 1 auto; align-items: center; justify-content: space-between; min-width: 0; height: 20px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.audio-filter-chart { display: grid; grid-template-columns: minmax(0, 1fr) 36px; flex: 1 1 auto; min-height: 80px; }
+.audio-views { display: grid; grid-template-rows: minmax(234px, 1fr) 9px 120px; flex: 1 1 auto; min-width: 0; min-height: 363px; }
+.audio-filter-panel { display: flex; flex-direction: column; min-width: 0; min-height: 120px; }
+.audio-filter-chart { display: grid; grid-template-columns: minmax(0, 1fr) 36px; flex: 1 1 auto; min-height: 120px; }
 #audio-filter-graph { position: relative; min-width: 0; touch-action: none; user-select: none; }
 #audio-filter-canvas, #audio-filter-handles { position: absolute; inset: 0; width: 100%; height: 100%; }
 #audio-filter-frequency-axis { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; }
@@ -665,7 +663,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-filter-handle.selected { z-index: 2; box-shadow: 0 0 0 1px #d4e4eb60; }
 .audio-filter-handle.width-handle, .audio-filter-handle.slope-handle { min-width: 13px; width: 13px; height: 21px; padding: 0; font-size: 17px; cursor: move; }
 .audio-filter-handle.slope-handle { cursor: ns-resize; }
-.audio-filter-handle:focus-visible, #audio-filter-graph:focus-visible, .audio-filter-menu-button:focus-visible { outline: 2px solid #68e6cf; outline-offset: 2px; }
+.audio-filter-handle:focus-visible, #audio-filter-graph:focus-visible { outline: 2px solid #68e6cf; outline-offset: 2px; }
 .audio-filter-scale { position: relative; color: #91aebe; font-size: 9px; line-height: 9px; }
 .audio-filter-scale[role=slider] { cursor: ns-resize; touch-action: none; user-select: none; }
 .audio-filter-scale:focus-visible { outline: 1px solid #68e6cf; outline-offset: -1px; }
@@ -675,6 +673,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #audio-filter-ticks span { position: absolute; left: 6px; transform: translateY(-50%); }
 .audio-filter-scale-unit { position: absolute; left: 6px; bottom: 1px; pointer-events: none; }
 .audio-filter-menu > button { display: block; width: 100%; padding: 7px 8px; border: 0; border-radius: 4px; background: transparent; color: #c6d9e7; font-size: 13px; text-align: left; cursor: pointer; }
+.audio-filter-menu .plot-menu-heading > strong { flex: 1; }
 .audio-filter-menu > button:hover { background: #284653; }
 .audio-filter-menu > button:disabled { opacity: .5; cursor: default; }
 .audio-filter-menu > label { font-size: 13px; }

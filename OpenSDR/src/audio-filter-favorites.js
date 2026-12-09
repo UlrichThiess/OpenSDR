@@ -38,7 +38,7 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
         getItems: visible, getSort: () => sort, label: row => row.name, details: audioFilterFavoriteDetails,
         isMutable: row => !fixed.includes(row), contextEdit: false,
         isActive: row => !!row && signature(row.filter) === signature(snapshotFilter()),
-        fallbackFocus: () => $('button'), onRender: grow,
+        fallbackFocus: () => $('graph'), onRender: grow,
         onChange: (rows, reordered) => {
             items = normalizeAudioFilterFavorites(rows.filter(row => !fixed.includes(row)));
             if (reordered) sort = 'manual';
@@ -58,7 +58,7 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
             render(); onChange(); dialog.close();
         } catch (error) { name.setCustomValidity(error.message); name.reportValidity(); }
     });
-    dialog.addEventListener('close', () => $('button').focus({ preventScroll: true }));
+    dialog.addEventListener('close', () => $('graph').focus({ preventScroll: true }));
     const observer = new ResizeObserver(grow); observer.observe(region);
     render();
     return { snapshot: () => normalizeAudioFilterFavorites(items), sort: () => sort, refreshActive: render.refreshActive };

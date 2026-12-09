@@ -144,8 +144,8 @@ test('Audioaufteilung behaelt das Verhaeltnis bei; kleine Fenster schuetzen die 
     assert.deepEqual(audioSplitRows(834, 35), { available: 800, spectrum: 280, waterfall: 520 });
     assert.deepEqual(audioSplitRows(1634, 35), { available: 1600, spectrum: 560, waterfall: 1040 });
     for (const preference of [10, 50, 90]) {
-        const small = audioSplitRows(212, preference);
-        assert.equal(small.spectrum, 84); assert.equal(small.waterfall, 94);
+        const small = audioSplitRows(234, preference);
+        assert.equal(small.spectrum, 100); assert.equal(small.waterfall, 100);
     }
     assert.deepEqual(audioSplitRows(0, 70), { available: 0, spectrum: 0, waterfall: 0 });
     assert.equal(audioSplitRows(834, NaN).spectrum, 400);

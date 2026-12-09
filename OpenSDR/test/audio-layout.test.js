@@ -11,14 +11,14 @@ function fixture(height, percentage, run) {
         const area = new Element(), splitter = new Element(), input = new Element();
         area.style = {}; splitter.classList.remove = () => {};
         area.clientHeight = height; input.value = percentage;
-        let panelHeight = height + 344;
+        let panelHeight = height + 311;
         const panel = { getBoundingClientRect: () => ({ height: panelHeight }) }; area.closest = () => panel;
         const oldObserver = globalThis.ResizeObserver; let resize, writes = 0;
         document.getElementById = id => ({ 'audio-plots': area, 'audio-splitter': splitter, 'audio-split': input })[id];
         globalThis.ResizeObserver = class { constructor(callback) { resize = callback; } observe() {} };
         try {
             initAudioSplit(() => writes++);
-            run({ area, splitter, input, window, resize: next => { area.clientHeight = next; panelHeight = next + 344; resize(); },
+            run({ area, splitter, input, window, resize: next => { area.clientHeight = next; panelHeight = next + 311; resize(); },
                 setPanelHeight: next => { panelHeight = next; resize(); }, writes: () => writes });
         } finally { if (oldObserver) globalThis.ResizeObserver = oldObserver; else delete globalThis.ResizeObserver; }
     });
@@ -54,8 +54,8 @@ test('Audio-Trenner bricht beim Verkleinern einen laufenden Zug ab und verhinder
 
 test('Audio-Trenner wird beim Vergroessern sofort aktiv und behaelt Zuege trotz Capture-Verlust', () => {
     for (const release of ['pointerup', 'mouseup', 'pointermove']) fixture(834, 50, ({ area, splitter, input, window, setPanelHeight }) => {
-        setPanelHeight(580); assert.equal(splitter.attributes['aria-disabled'], 'true');
-        setPanelHeight(581); assert.equal(splitter.attributes['aria-disabled'], 'false');
+        setPanelHeight(547); assert.equal(splitter.attributes['aria-disabled'], 'true');
+        setPanelHeight(548); assert.equal(splitter.attributes['aria-disabled'], 'false');
         splitter.fire('pointerdown', { clientY: 100 }); splitter.releasePointerCapture(1);
         window.fire(release, { clientY: 180, buttons: 0 });
         assert.equal(input.value, 60); assert.equal(area.style.gridTemplateRows, '480px 34px 320px');
@@ -63,7 +63,7 @@ test('Audio-Trenner wird beim Vergroessern sofort aktiv und behaelt Zuege trotz 
         splitter.fire('pointerdown', { clientY: 100 }); window.fire('pointermove', { clientY: 180 });
         window.fire('blur'); assert.equal(input.value, 60);
         splitter.fire('pointerdown', { clientY: 100 }); window.fire('pointermove', { clientY: 180 });
-        setPanelHeight(580); assert.equal(input.value, 60);
+        setPanelHeight(547); assert.equal(input.value, 60);
     });
 });
 
@@ -74,7 +74,7 @@ function coupledFixture(height, preferred, percentage, run, save = () => {}) {
         const views = elements['audio-views'], plots = elements['audio-plots'];
         for (const element of Object.values(elements)) { element.style = {}; element.classList.remove = () => {}; }
         views.clientHeight = height; elements['audio-filter-height'].value = String(preferred); elements['audio-split'].value = percentage;
-        let panelHeight = height + 246;
+        let panelHeight = height + 184;
         const panel = { getBoundingClientRect: () => ({ height: panelHeight }) };
         views.closest = plots.closest = () => panel;
         Object.defineProperty(plots, 'clientHeight', { get: () => parseFloat(views.style.gridTemplateRows) || 0 });
@@ -87,7 +87,7 @@ function coupledFixture(height, preferred, percentage, run, save = () => {}) {
             };
             const filters = initAudioFilterSplit(persist);
             initAudioSplit(persist, filters);
-            const resize = next => { views.clientHeight = next; panelHeight = next + 246; callbacks.forEach(fn => fn()); };
+            const resize = next => { views.clientHeight = next; panelHeight = next + 184; callbacks.forEach(fn => fn()); };
             run({ views, plots, filterSplitter: elements['audio-filter-splitter'], splitter: elements['audio-splitter'], input: elements['audio-split'], filterInput: elements['audio-filter-height'],
                 window, resize, notify: () => callbacks.forEach(fn => fn()), writes: () => writes });
         } finally { if (old) globalThis.ResizeObserver = old; else delete globalThis.ResizeObserver; }
@@ -112,13 +112,13 @@ test('Beide Audio-Hoehenregler speichern nach dem Loslassen und stellen die Posi
     });
 });
 
-test('Schon ein Pixel ueber Mindesthoehe erlaubt Spektrumvergroesserung auf Kosten des Filters', () => coupledFixture(334, 153, 50, ui => {
-    assert.equal(ui.splitter.attributes['aria-disabled'], 'true'); ui.resize(335);
-    assert.equal(ui.plots.clientHeight, 212); assert.equal(ui.splitter.attributes['aria-disabled'], 'false');
+test('Schon ein Pixel ueber Mindesthoehe erlaubt Spektrumvergroesserung auf Kosten des Filters', () => coupledFixture(363, 153, 50, ui => {
+    assert.equal(ui.splitter.attributes['aria-disabled'], 'true'); ui.resize(364);
+    assert.equal(ui.plots.clientHeight, 234); assert.equal(ui.splitter.attributes['aria-disabled'], 'false');
     ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: 101 });
-    assert.equal(Number(ui.filterInput.value), 113); assert.equal(ui.plots.clientHeight, 213);
+    assert.equal(Number(ui.filterInput.value), 120); assert.equal(ui.plots.clientHeight, 235);
     const [spectrum, , waterfall] = ui.plots.style.gridTemplateRows.split(' ').map(parseFloat);
-    assert.ok(Math.abs(spectrum - 85) < .01); assert.ok(waterfall >= 94); assert.ok(ui.writes() > 0);
+    assert.ok(Math.abs(spectrum - 101) < .01); assert.ok(waterfall >= 100); assert.ok(ui.writes() > 0);
 }));
 
 test('Spektrum tauscht sofort nur mit dem Filter Hoehe und stoppt an dessen Minimum', () => {
@@ -133,10 +133,10 @@ test('Spektrum tauscht sofort nur mit dem Filter Hoehe und stoppt an dessen Mini
         assert.ok(Math.abs(heights()[0] - before[0] - 145) < .001); assert.ok(Math.abs(heights()[2] - before[2]) < .001);
         ui.window.fire('pointercancel'); assert.equal(Number(ui.filterInput.value), 208);
         ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: 500 });
-        assert.equal(Number(ui.filterInput.value), 113);
+        assert.equal(Number(ui.filterInput.value), 120);
         assert.ok(Math.abs(heights()[2] - before[2]) < .001);
         ui.splitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: -500 });
-        assert.equal(heights()[0], 84); assert.ok(Math.abs(heights()[2] - before[2]) < .001);
+        assert.ok(Math.abs(heights()[0] - 100) < .001); assert.ok(Math.abs(heights()[2] - before[2]) < .001);
     });
 });
 
@@ -164,8 +164,8 @@ test('Trenner unter dem Wasserfall verteilt nur Wasserfall und Filter; Spektrum 
         assert.ok(Math.abs(heights()[2] - before[2] - 30) < .001);
         ui.window.fire('pointercancel'); assert.equal(heights()[0], before[0]);
         ui.filterSplitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: -500 });
-        assert.equal(heights()[0], before[0]); assert.ok(Math.abs(heights()[2] - 94) < .001);
-        ui.filterSplitter.fire('dblclick'); assert.equal(heights()[0], before[0]); assert.equal(Number(ui.filterInput.value), 153);
+        assert.equal(heights()[0], before[0]); assert.ok(Math.abs(heights()[2] - 100) < .001);
+        ui.filterSplitter.fire('dblclick'); assert.equal(heights()[0], before[0]); assert.equal(Number(ui.filterInput.value), 120);
     });
 });
 
@@ -196,9 +196,9 @@ test('Fensterhoehe geht vollstaendig an den Filter; beide Diagramme bleiben auch
         ui.filterSplitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: 150 });
         assert.equal(Number(ui.filterInput.value), 423);
         check(heights(), 750, 173);
-        ui.resize(334); assert.equal(Number(ui.filterInput.value), 113);
-        assert.equal(heights()[0], 84); assert.equal(heights()[2], 94);
-        check(heights(), 600, 379);
+        ui.resize(363); assert.equal(Number(ui.filterInput.value), 120);
+        assert.equal(heights()[0], 100); assert.equal(heights()[2], 100);
+        check(heights(), 600, 357);
     });
 });
 

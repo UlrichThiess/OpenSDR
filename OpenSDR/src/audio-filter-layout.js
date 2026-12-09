@@ -2,10 +2,11 @@ import { tr } from './i18n.js';
 import { wirePointerDrag } from './pointer-drag.js';
 import { panelMinHeight } from './layout.js';
 
-export function audioFilterRows(height, preferred = 153) {
-    const available = Math.max(0, height - 9), scale = Math.min(1, available / 325);
-    const min = 113 * scale, max = Math.max(min, Math.min(2000, available - 212 * scale));
-    const filter = Math.max(min, Math.min(max, Number.isFinite(preferred) ? preferred : 153));
+export function audioFilterRows(height, preferred = 120) {
+    // 100 Pixel Zeichenflaeche wie Spektrum/Wasserfall, dazu 20 Pixel Frequenzachse.
+    const available = Math.max(0, height - 9), scale = Math.min(1, available / 354);
+    const min = 120 * scale, max = Math.max(min, Math.min(2000, available - 234 * scale));
+    const filter = Math.max(min, Math.min(max, Number.isFinite(preferred) ? preferred : 120));
     return { plots: available - filter, filter, min, max };
 }
 
@@ -37,7 +38,7 @@ export function initAudioFilterSplit(onChange) {
     const set = (value, anchor = spectrum?.capture()) => {
         const rows = render();
         if (!rows.adjustable) return;
-        const maximum = anchor ? Math.min(rows.max, area.clientHeight - 9 - anchor.height - 34 - 94) : rows.max;
+        const maximum = anchor ? Math.min(rows.max, area.clientHeight - 9 - anchor.height - 34 - 100) : rows.max;
         const next = Math.round(Math.max(rows.min, Math.min(maximum, value)));
         if (next === Number(input.value)) return;
         input.value = String(next); render(); if (anchor) spectrum.apply(anchor.height); onChange();
@@ -68,7 +69,7 @@ export function initAudioFilterSplit(onChange) {
         splitter.setPointerCapture(event.pointerId); splitter.classList.add('adjusting');
     });
     wirePointerDrag({ getDrag: () => drag, move, finish });
-    const reset = () => set(153);
+    const reset = () => set(120);
     splitter.addEventListener('dblclick', reset);
     splitter.addEventListener('keydown', event => {
         if (event.key === 'Escape' && drag) { event.preventDefault(); finish({ pointerId: drag.id }, true); return; }

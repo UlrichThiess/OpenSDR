@@ -5,7 +5,7 @@ import { wirePointerDrag } from './pointer-drag.js';
 
 export function initAudioFilterView({ initial, getBounds, onChange }) {
     const $ = id => document.getElementById(`audio-filter-${id}`);
-    const graph = $('graph'), canvas = $('canvas'), handles = $('handles'), menu = $('menu'), button = $('button'), toggle = $('toggle');
+    const graph = $('graph'), canvas = $('canvas'), handles = $('handles'), menu = $('menu'), toggle = $('toggle');
     const gainAxis = $('output'), gainValue = $('output-value'), gainField = $('output-gain'), scaleTicks = $('ticks');
     const fields = Object.fromEntries(['selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled'].map(key => [key, $(key)]));
     const nodes = new Map(), format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
@@ -104,13 +104,13 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         locateMenu();
     };
     const close = (focus = false) => {
-        menu.hidden = true; button.setAttribute('aria-expanded', 'false');
-        if (focus) (nodes.get(`${selected}:center`) || button).focus({ preventScroll: true });
+        menu.hidden = true; graph.setAttribute('aria-expanded', 'false');
+        if (focus) (nodes.get(`${selected}:center`) || graph).focus({ preventScroll: true });
     };
     const open = (x, y, key) => {
         if (key) selected = key;
         menuPoint = hzAt(x, graph.getBoundingClientRect()); menuAnchor = { x, y };
-        menu.hidden = false; button.setAttribute('aria-expanded', 'true'); refreshMenu(); paint();
+        menu.hidden = false; graph.setAttribute('aria-expanded', 'true'); refreshMenu(); paint();
         (key ? fields.frequency : $('add')).focus({ preventScroll: true });
     };
     function paint() {
@@ -392,13 +392,9 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         setSlope(value, next > maxEdgeSlope ? verticalSlope : Math.round(Math.max(0, next)));
         activate(selected); publish(); refreshMenu();
     });
-    button.addEventListener('click', () => {
-        if (!menu.hidden) { close(true); return; }
-        const rect = graph.getBoundingClientRect(); open(rect.left + rect.width / 2, rect.top);
-    });
     $('close').addEventListener('click', () => close(true));
-    document.addEventListener('pointerdown', event => { if (!menu.hidden && !menu.contains(event.target) && !button.contains(event.target)) close(); });
-    document.addEventListener('focusin', event => { if (!menu.hidden && !menu.contains(event.target) && !button.contains(event.target)) close(); });
+    document.addEventListener('pointerdown', event => { if (!menu.hidden && !menu.contains(event.target)) close(); });
+    document.addEventListener('focusin', event => { if (!menu.hidden && !menu.contains(event.target)) close(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && !menu.hidden) { event.preventDefault(); close(true); } });
     window.addEventListener('blur', () => close());

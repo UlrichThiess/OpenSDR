@@ -6,7 +6,7 @@ import { fixedAudioFilterFavorites } from '../src/audio-filter-presets.js';
 
 const filter = normalizeAudioFilter({ bypass: false, gain: -18, highpass: { frequency: 300, slope: 'vertical' },
     bands: [{ id: 1, type: 'filter', frequency: 1000, gain: 18, bandwidth: 40 }] });
-async function fixture(run, initial = [], initialHeight = 580, initialSort = 'manual') {
+async function fixture(run, initial = [], initialHeight = 547, initialSort = 'manual') {
     class Element {
         constructor() {
             this.children = []; this.parentElement = null; this.className = ''; this.dataset = {}; this.style = {}; this.listeners = {}; this.value = ''; this.hidden = false;
@@ -33,7 +33,7 @@ async function fixture(run, initial = [], initialHeight = 580, initialSort = 'ma
         click() { this.clicked = true; return fire(this, 'click'); }
         getBoundingClientRect() { return { height: this === panel ? panelHeight : this === region ? this.hidden ? 0 : 8 + Math.ceil(list.children.length / columns) * 32 : 30 }; }
     }
-    const ids = ['presets', 'favorites', 'favorite-dialog', 'favorite-form', 'favorite-name', 'favorite-title', 'sort-menu', 'save', 'button'];
+    const ids = ['presets', 'favorites', 'favorite-dialog', 'favorite-form', 'favorite-name', 'favorite-title', 'sort-menu', 'save', 'graph'];
     const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
     const list = elements.presets, region = elements.favorites, panel = new Element(), win = new Element(), body = new Element();
     list.className = 'preset-list'; panel.className = 'dock-panel'; region.append(list); panel.append(region); body.append(panel);
@@ -41,7 +41,7 @@ async function fixture(run, initial = [], initialHeight = 580, initialSort = 'ma
     const sortMenu = elements['sort-menu'], sortName = new Element(), sortClose = new Element();
     sortMenu.hidden = true; sortMenu.offsetWidth = 290; sortMenu.offsetHeight = 100; sortName.dataset.sort = 'name'; sortClose.className = 'plot-menu-close'; sortMenu.append(sortClose, sortName);
     const before = { document: globalThis.document, window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
-    const callbacks = [], grows = [], reports = []; let columns = 2, minimum = 580, panelHeight = initialHeight, current = filter, writes = 0;
+    const callbacks = [], grows = [], reports = []; let columns = 2, minimum = 547, panelHeight = initialHeight, current = filter, writes = 0;
     globalThis.document = { body, createElement: () => new Element(), getElementById: id => elements[id.replace('audio-filter-', '')], addEventListener() {} };
     win.innerWidth = 1000; win.innerHeight = 800; globalThis.window = win; globalThis.ResizeObserver = class { constructor(fn) { callbacks.push(fn); } observe() {} };
     function fire(target, name, changes = {}) {
@@ -62,19 +62,20 @@ async function fixture(run, initial = [], initialHeight = 580, initialSort = 'ma
 test('Sichern legt anklickbare Filterfavoriten an, markiert passende gruen und vergroessert nur neue Zeilen', async () => fixture(async ui => {
     assert.equal(ui.favorites.hidden, false);
     await ui.save('RTTY'); assert.equal(ui.view.snapshot()[0].name, 'RTTY'); assert.deepEqual(ui.view.snapshot()[0].filter, filter);
-    assert.equal(ui.favorites.hidden, false); assert.deepEqual(ui.grows, [111, 32]); assert.equal(ui.height(), 723);
+    assert.equal(ui.favorites.hidden, false); assert.deepEqual(ui.grows, [111, 32]); assert.equal(ui.height(), 690);
     assert.equal(ui.button(0).classList.contains('active'), true);
     ui.change({ ...filter, gain: -30 }); assert.equal(ui.button(0).classList.contains('active'), false);
     await ui.save('Sprache'); assert.deepEqual(ui.grows, [111, 32]);
     await ui.save('Daten'); assert.deepEqual(ui.grows, [111, 32, 32]); ui.notify(); assert.deepEqual(ui.grows, [111, 32, 32]);
     await ui.fire(ui.button(0), 'click'); assert.deepEqual(ui.current(), filter); assert.equal(ui.button(0).classList.contains('active'), true);
     assert.equal(ui.writes(), 3); assert.equal(ui['favorite-dialog'].open, false);
+    assert.equal(document.activeElement, ui.graph);
 }));
 
 test('Wiederhergestellte Favoriten vergroessern ein bereits gespeichertes Audiofenster nicht erneut', async () => {
     const initial = [{ name: 'RTTY', filter }, { name: 'Sprache', filter }, { name: 'Daten', filter }];
     await fixture(async ui => { ui.notify(); assert.deepEqual(ui.grows, []); assert.equal(ui.height(), 755); assert.deepEqual(ui.view.snapshot(), initial); }, initial, 755);
-    await fixture(async ui => { assert.deepEqual(ui.grows, [175]); ui.notify(); assert.equal(ui.height(), 755); }, initial);
+    await fixture(async ui => { assert.deepEqual(ui.grows, [175]); ui.notify(); assert.equal(ui.height(), 722); }, initial);
 });
 
 test('Filterfavoriten lassen sich umbenennen, aktualisieren, per Tastatur sortieren und entfernen', async () => fixture(async ui => {
@@ -129,8 +130,8 @@ test('Namenssortierung gilt auch nach Neustart und fuer neu gespeicherte Favorit
 
 
 test('Auch viele oder umgebrochene Favoriten bestimmen die Mindesthoehe ohne Scrollkappung', async () => fixture(async ui => {
-    assert.equal(ui.names().length, 36); assert.equal(ui.minimum(), 580 + 15 + 18 * 32);
-    ui.columns(1); assert.equal(ui.minimum(), 580 + 15 + 36 * 32); assert.ok(ui.height() >= ui.minimum());
-    ui.columns(3); assert.equal(ui.minimum(), 580 + 15 + 12 * 32);
+    assert.equal(ui.names().length, 36); assert.equal(ui.minimum(), 547 + 15 + 18 * 32);
+    ui.columns(1); assert.equal(ui.minimum(), 547 + 15 + 36 * 32); assert.ok(ui.height() >= ui.minimum());
+    ui.columns(3); assert.equal(ui.minimum(), 547 + 15 + 12 * 32);
     assert.match(ui.button(0).title, /Grundpegel: -18 dB/); assert.match(ui.button(0).title, /Filter 1 \(F1\):/);
 }, Array.from({ length: 30 }, (_, i) => ({ name: `Favorit ${i}`, filter }))));

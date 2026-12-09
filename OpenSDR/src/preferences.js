@@ -18,7 +18,7 @@ export const controlDefaults = {
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
     averaging: '0.3', 'waterfall-speed': 'normal', 'audio-meter-mode': 'bar', 'rf-meter-mode': 'bar', zoom: 0, contrast: 100,
     'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50, 'rf-split': 30,
-    'audio-frequency-min': 20, 'audio-frequency-max': 20000, 'audio-filter-height': 153,
+    'audio-frequency-min': 20, 'audio-frequency-max': 20000, 'audio-filter-height': 120,
     'audio-averaging': '0.3', 'audio-peak-hold': 'off', 'audio-waterfall-speed': 'normal',
     'waterfall-palette': 'classic', 'audio-waterfall-palette': 'classic',
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
@@ -64,7 +64,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls['audio-level-offset'] = range(input['audio-level-offset'], -120, 120, 0);
     controls['audio-contrast'] = range(input['audio-contrast'], 50, 200, 100);
     controls['audio-split'] = Number.isFinite(input['audio-split']) ? Math.max(0, Math.min(100, input['audio-split'])) : 50;
-    controls['audio-filter-height'] = range(input['audio-filter-height'], 113, 2000, 153);
+    controls['audio-filter-height'] = range(input['audio-filter-height'], 120, 2000, 120);
     controls['rf-split'] = range(input['rf-split'], 10, 90, 30);
     controls['audio-frequency-min'] = range(input['audio-frequency-min'], 20, 19950, 20);
     controls['audio-frequency-max'] = range(input['audio-frequency-max'], 70, 20000, 20000);

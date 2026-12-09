@@ -42,9 +42,9 @@ function fixture(run, initial, save = () => {}) {
             for (const callback of docListeners[name] ?? []) callback(event);
         }
     }
-    const elements = Object.fromEntries(['ticks', 'output', 'output-value', 'output-gain', 'graph', 'canvas', 'handles', 'menu', 'button', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled', 'toggle', 'add', 'remove', 'reset', 'limit', 'close'].map(key => [key, new Element()]));
+    const elements = Object.fromEntries(['ticks', 'output', 'output-value', 'output-gain', 'graph', 'canvas', 'handles', 'menu', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled', 'toggle', 'add', 'remove', 'reset', 'limit', 'close'].map(key => [key, new Element()]));
     elements.graph.append(elements.canvas, elements.handles); elements.menu.hidden = true;
-    for (const key of ['output-gain', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled', 'add', 'remove', 'reset', 'limit', 'close']) elements.menu.append(elements[key]);
+    for (const key of ['toggle', 'output-gain', 'selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled', 'add', 'remove', 'reset', 'limit', 'close']) elements.menu.append(elements[key]);
     const globals = { window: win, document: { getElementById: id => elements[id.replace('audio-filter-', '')], createElement: tag => new Element(tag), addEventListener(name, callback) { (docListeners[name] ??= []).push(callback); } } };
     const before = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
     for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
@@ -303,8 +303,11 @@ test('Rechtsklick fuegt mehrere Filter an der Frequenz hinzu; genaue Werte, Akti
     assert.equal(ui.selection.value, '1'); assert.equal(Number(ui.frequency.value), 1000);
     assert.equal(ui.remove.disabled, false); assert.equal(ui.active(), ui.selection);
     ui.close.fire('click'); assert.equal(ui.menu.hidden, true);
-    ui.button.fire('click'); assert.equal(ui.menu.hidden, false);
+    ui.graph.fire('keydown', { key: 'Enter' }); assert.equal(ui.menu.hidden, false);
+    assert.equal(ui.graph.attributes['aria-expanded'], 'true');
+    ui.toggle.fire('pointerdown'); ui.toggle.fire('focusin'); assert.equal(ui.menu.hidden, false);
     ui.canvas.fire('focusin'); assert.equal(ui.menu.hidden, true);
+    assert.equal(ui.graph.attributes['aria-expanded'], 'false');
 }));
 
 test('Sofortiges Loslassen und Mouseup uebernehmen auch nach Capture-Verlust; spaete Ereignisse setzen nichts zurueck', () => {
