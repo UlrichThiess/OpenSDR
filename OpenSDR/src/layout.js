@@ -6,7 +6,7 @@ const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
 const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'rds', 'tmc', 'bands', 'receiver'], main: ['spectrum'], side: ['audio', 'stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true, stations: true, rds: true, tmc: true, dab: true } };
 const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Signal')], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Senderliste')] };
-const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets']);
+const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'rds']);
 export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 460, rds: 120, tmc: 180, dab: 300, audio: 547, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
 
 // Das gemeinsame Fenster uebernimmt den Platz des Spektrums, ersatzweise des Wasserfalls.

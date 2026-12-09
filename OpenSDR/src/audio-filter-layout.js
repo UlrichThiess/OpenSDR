@@ -38,10 +38,14 @@ export function initAudioFilterSplit(onChange) {
     const set = (value, anchor = spectrum?.capture()) => {
         const rows = render();
         if (!rows.adjustable) return;
-        const maximum = anchor ? Math.min(rows.max, area.clientHeight - 9 - anchor.height - 34 - 100) : rows.max;
-        const next = Math.round(Math.max(rows.min, Math.min(maximum, value)));
+        const next = Math.round(Math.max(rows.min, Math.min(rows.max, value)));
         if (next === Number(input.value)) return;
-        input.value = String(next); render(); if (anchor) spectrum.apply(anchor.height); onChange();
+        input.value = String(next);
+        const updated = render();
+        // Zuerst den Wasserfall verkleinern; ab 100 Pixeln gibt auch das Spektrum Hoehe ab.
+        // Der Anker bleibt fuer Zurueckziehen und Abbruch der urspruengliche Zustand.
+        if (anchor) spectrum.apply(Math.min(anchor.height, updated.plots - 34 - 100));
+        onChange();
     };
     const move = (event, current = drag) => {
         if (current?.id !== event.pointerId || !Number.isFinite(event.clientY) || (event.clientY === current.y && !current.moved)) return;

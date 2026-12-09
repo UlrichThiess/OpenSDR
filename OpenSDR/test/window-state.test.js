@@ -7,7 +7,7 @@ import { normalizePreferences, preferencesKey } from '../src/preferences.js';
 
 const now = new Date('2026-12-07T12:00:00Z');
 const ids = ['settings', 'presets', 'mode', 'receiver', 'bands', 'spectrum', 'rds', 'tmc', 'dab', 'audio', 'stations'];
-const variable = ['bands', 'spectrum', 'rds', 'tmc', 'dab', 'audio', 'stations'];
+const variable = ['bands', 'spectrum', 'tmc', 'audio', 'stations'];
 const flags = value => Object.fromEntries(ids.map(id => [id, value]));
 const memory = () => {
     const values = new Map();
@@ -57,8 +57,8 @@ test('Alte vollstaendige Sicherungen erkennen fehlende Zuklapp- und Hoehenwerte 
 
 test('Teilsicherungen aendern nur angegebene Fenster; false und null setzen gezielt zurueck', () => {
     const current = createBackup({ layout: { collapsed: flags(true), heights: Object.fromEntries(variable.map(id => [id, 700])), width: 420, leftWidth: 310 } }, now);
-    const loaded = parseBackup('{"layout":{"collapsed":{"rds":false},"heights":{"rds":null}}}', current, now);
-    const expected = structuredClone(current.layout); expected.collapsed.rds = false; expected.heights.rds = null;
+    const loaded = parseBackup('{"layout":{"collapsed":{"rds":false},"heights":{"tmc":null}}}', current, now);
+    const expected = structuredClone(current.layout); expected.collapsed.rds = false; expected.heights.tmc = null;
     assert.deepEqual(loaded.layout, expected);
     assert.deepEqual(parseBackup('{"layout":{"collapsed":{},"heights":{}}}', current, now).layout, current.layout);
 });

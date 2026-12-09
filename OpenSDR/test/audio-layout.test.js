@@ -154,7 +154,7 @@ test('Zurueckziehen und Abbruch stellen auch die mitbewegte Filterhoehe wieder h
     });
 });
 
-test('Trenner unter dem Wasserfall verteilt nur Wasserfall und Filter; Spektrum bleibt exakt gleich hoch', () => {
+test('Unterer Trenner verkleinert erst den Wasserfall, danach das Spektrum bis zu beiden Mindesthoehen', () => {
     for (const release of ['pointerup', 'mouseup']) coupledFixture(600, 153, 50, ui => {
         const heights = () => ui.plots.style.gridTemplateRows.split(' ').map(parseFloat);
         const before = heights();
@@ -164,16 +164,35 @@ test('Trenner unter dem Wasserfall verteilt nur Wasserfall und Filter; Spektrum 
         assert.ok(Math.abs(heights()[2] - before[2] - 30) < .001);
         ui.window.fire('pointercancel'); assert.equal(heights()[0], before[0]);
         ui.filterSplitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('mouseup', { clientY: -500 });
-        assert.equal(heights()[0], before[0]); assert.ok(Math.abs(heights()[2] - 100) < .001);
-        ui.filterSplitter.fire('dblclick'); assert.equal(heights()[0], before[0]); assert.equal(Number(ui.filterInput.value), 120);
+        assert.equal(heights()[0], 100); assert.ok(Math.abs(heights()[2] - 100) < .001);
+        assert.equal(Number(ui.filterInput.value), 357);
+        ui.filterSplitter.fire('dblclick'); assert.ok(Math.abs(heights()[0] - 100) < .001); assert.equal(Number(ui.filterInput.value), 120);
+    });
+});
+
+test('Unterer Trenner folgt beim Uebergang und Zurueckziehen der Maus ohne Sprung oder Hoehenverlust', () => {
+    for (const release of ['pointerup', 'mouseup', 'pointermove']) coupledFixture(600, 153, 50, ui => {
+        const heights = () => ui.plots.style.gridTemplateRows.split(' ').map(parseFloat);
+        const check = (filter, spectrum, waterfall) => {
+            assert.equal(Number(ui.filterInput.value), filter);
+            assert.ok(Math.abs(heights()[0] - spectrum) < .001); assert.ok(Math.abs(heights()[2] - waterfall) < .001);
+        };
+        ui.filterSplitter.fire('pointerdown', { clientY: 100 });
+        for (const [y, filter, spectrum, waterfall] of [[50, 203, 202, 152], [-2, 255, 202, 100], [-32, 285, 172, 100],
+            [-500, 357, 100, 100], [-32, 285, 172, 100], [-2, 255, 202, 100], [50, 203, 202, 152], [100, 153, 202, 202]]) {
+            ui.window.fire('pointermove', { clientY: y }); ui.notify(); check(filter, spectrum, waterfall);
+        }
+        ui.filterSplitter.releasePointerCapture(1);
+        ui.window.fire(release, { clientY: -32, buttons: 0 }); check(285, 172, 100);
+        ui.window.fire('pointercancel'); check(285, 172, 100);
     });
 });
 
 test('Abbruch am unteren Trenner stellt beide gespeicherten Hoehen und die Spektrumaufteilung wieder her', () => {
     for (const cancel of ['Escape', 'pointercancel', 'blur']) coupledFixture(600, 153, 35, ui => {
         const before = ui.plots.style.gridTemplateRows;
-        ui.filterSplitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('pointermove', { clientY: 130 }); ui.notify();
-        assert.equal(Number(ui.filterInput.value), 123); assert.notEqual(Number(ui.input.value), 35);
+        ui.filterSplitter.fire('pointerdown', { clientY: 100 }); ui.window.fire('pointermove', { clientY: -100 }); ui.notify();
+        assert.equal(Number(ui.filterInput.value), 353); assert.notEqual(Number(ui.input.value), 35);
         if (cancel === 'Escape') ui.filterSplitter.fire('keydown', { key: 'Escape' }); else ui.window.fire(cancel);
         assert.equal(Number(ui.filterInput.value), 153); assert.equal(Number(ui.input.value), 35); assert.equal(ui.plots.style.gridTemplateRows, before);
         ui.window.fire('mouseup', { clientY: 130 }); assert.equal(Number(ui.filterInput.value), 153);

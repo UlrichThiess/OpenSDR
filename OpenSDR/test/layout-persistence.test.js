@@ -119,12 +119,38 @@ test('Echte Fensterbedienung speichert alle Zustaende sofort und stellt sie beim
     });
 });
 
+test('DAB und RDS nutzen auch nach alten Hoehensicherungen automatische Groesse ohne Hoehengriffe', () => {
+    const storage = memory();
+    storage.setItem(layoutKey, JSON.stringify({ top: ['dab'], bottom: ['rds'], heights: { dab: 800, rds: 900 }, collapsed: { dab: false, rds: false } }));
+    fixture(storage, ({ layout, panels, window }) => {
+        for (const id of ['dab', 'rds']) {
+            const panel = panels[id];
+            assert.equal(panel.classList.contains('fixed-content'), true);
+            assert.equal(panel.querySelector('.panel-resize'), null);
+            assert.equal(panel.style.height, undefined); assert.equal(layout.snapshot().heights[id], undefined);
+            const toggle = panel.querySelector('.panel-toggle'); toggle.fire('click');
+            assert.equal(panel.querySelector('.panel-content').hidden, true);
+            toggle.fire('click'); assert.equal(panel.querySelector('.panel-content').hidden, false);
+            assert.equal(panel.style.height, undefined);
+        }
+        window.fire('pagehide');
+        assert.equal(readLocal(layoutKey, null, storage).heights.dab, undefined);
+        assert.equal(readLocal(layoutKey, null, storage).heights.rds, undefined);
+    });
+    fixture(storage, ({ layout, panels }) => {
+        for (const id of ['dab', 'rds']) {
+            assert.equal(panels[id].querySelector('.panel-resize'), null);
+            assert.equal(panels[id].style.height, undefined); assert.equal(layout.snapshot().collapsed[id], false);
+        }
+    });
+});
+
 test('Laden wird nicht vom alten Fensterzustand beim Neuladen ueberschrieben', () => {
     const storage = memory(); let expected;
     fixture(storage, ({ layout, panels, window }) => {
         for (const panel of Object.values(panels)) if (!panel.classList.contains('is-collapsed')) panel.querySelector('.panel-toggle').fire('click');
         const current = createBackup({ layout: layout.snapshot() });
-        const target = createBackup({ layout: { heights: { rds: 330 }, collapsed: { stations: true } } });
+        const target = createBackup({ layout: { heights: { tmc: 330 }, collapsed: { stations: true, tmc: false } } });
         const imported = parseBackup(JSON.stringify(target), current); expected = imported.layout;
         layout.setSavingEnabled(false); storeBackup(imported, storage); window.fire('pagehide');
         assert.deepEqual(readLocal(layoutKey, null, storage), expected);
@@ -132,7 +158,7 @@ test('Laden wird nicht vom alten Fensterzustand beim Neuladen ueberschrieben', (
     fixture(storage, ({ layout, panels }) => {
         assert.deepEqual(layout.snapshot(), expected);
         assert.equal(panels.rds.querySelector('.panel-content').hidden, false);
-        assert.equal(panels.rds.style.height, '330px');
+        assert.equal(panels.tmc.style.height, '330px');
     });
 });
 
