@@ -36,7 +36,7 @@ export class WaterfallClock {
 
 // Frequenzraster in runden Hz-Schritten mit fuenf Unterteilungen je Hauptschritt.
 // Die Beschriftung beruecksichtigt die Breite und bevorzugt die Empfangsfrequenz.
-export function frequencyTicks(center, span, width, locale = 'de-DE') {
+export function frequencyTicks(center, span, width, locale = 'de-DE', tuned = center) {
     if (![center, span, width].every(Number.isFinite) || span <= 0 || width <= 0) return [];
     const desired = span / Math.max(2, Math.floor(width / 64));
     const decade = 10 ** Math.floor(Math.log10(desired));
@@ -53,9 +53,11 @@ export function frequencyTicks(center, span, width, locale = 'de-DE') {
         if (existing) { existing.edge = true; existing.major = true; }
         else ticks.push({ hz, position, major: true, center: false, edge: true, label: '' });
     }
-    const selected = ticks.find((tick) => Math.abs(tick.hz - center) < minor * 1e-6);
-    if (selected) { selected.center = true; selected.major = true; }
-    else ticks.push({ hz: center, position: .5, major: true, center: true, label: '' });
+    if (tuned >= start && tuned <= end) {
+        const selected = ticks.find((tick) => Math.abs(tick.hz - tuned) < minor * 1e-6);
+        if (selected) { selected.center = true; selected.major = true; }
+        else ticks.push({ hz: tuned, position: (tuned - start) / span, major: true, center: true, label: '' });
+    }
     const occupied = [];
     const decimal = new Intl.NumberFormat(locale).formatToParts(1.1).find(part => part.type === 'decimal').value;
     for (const tick of [...ticks].sort((a, b) => Number(b.center) - Number(a.center) || Number(!!a.edge) - Number(!!b.edge) || a.hz - b.hz)) {
@@ -73,9 +75,9 @@ export function frequencyTicks(center, span, width, locale = 'de-DE') {
     return ticks.sort((a, b) => a.hz - b.hz);
 }
 
-export function scopeBinIndex(x, width, size, zoom) {
+export function scopeBinIndex(x, width, size, zoom, offset = 0) {
     const visible = size / zoom;
-    return Math.max(0, Math.min(size - 1, Math.floor((size - visible) / 2 + x / width * visible)));
+    return Math.max(0, Math.min(size - 1, Math.floor((size - visible) / 2 + offset * size + x / width * visible)));
 }
 
 export class ScopeLevels extends PeakHold {

@@ -141,12 +141,12 @@ test('Spitzenwerte starten ausgeschaltet und uebernehmen alle Zeitwerte und alte
 });
 
 test('Audioaufteilung behaelt das Verhaeltnis bei; kleine Fenster schuetzen die Mindesthoehen', () => {
-    assert.deepEqual(audioSplitRows(809, 35), { available: 800, spectrum: 280, waterfall: 520 });
-    assert.deepEqual(audioSplitRows(1609, 35), { available: 1600, spectrum: 560, waterfall: 1040 });
+    assert.deepEqual(audioSplitRows(834, 35), { available: 800, spectrum: 280, waterfall: 520 });
+    assert.deepEqual(audioSplitRows(1634, 35), { available: 1600, spectrum: 560, waterfall: 1040 });
     for (const preference of [10, 50, 90]) {
-        const small = audioSplitRows(227, preference);
-        assert.equal(small.spectrum, 104); assert.equal(small.waterfall, 114);
+        const small = audioSplitRows(212, preference);
+        assert.equal(small.spectrum, 84); assert.equal(small.waterfall, 94);
     }
     assert.deepEqual(audioSplitRows(0, 70), { available: 0, spectrum: 0, waterfall: 0 });
-    assert.equal(audioSplitRows(809, NaN).spectrum, 400);
+    assert.equal(audioSplitRows(834, NaN).spectrum, 400);
 });

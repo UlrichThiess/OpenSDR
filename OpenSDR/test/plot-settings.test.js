@@ -51,11 +51,11 @@ test('HF-Zoom koppelt beide Spannweiten und benachrichtigt nur bei einer Aenderu
     const state = { zoom: 1 }; let changes = 0;
     const plots = createRfZoom(state, () => changes++);
     plots.spectrum.setZoom(3);
-    assert.deepEqual(state, { zoom: 8 });
+    assert.deepEqual(state, { zoom: 8, frequencyOffset: 0 });
     assert.equal(2048000 / plots.spectrum.getFactor(), 256000);
     assert.equal(2048000 / plots.waterfall.getFactor(), 256000);
     plots.waterfall.setZoom(2); plots.spectrum.setZoom(2);
-    assert.deepEqual(state, { zoom: 4 });
+    assert.deepEqual(state, { zoom: 4, frequencyOffset: 0 });
     assert.equal(plots.spectrum.getZoom(), plots.waterfall.getZoom());
     assert.equal(changes, 2);
 });

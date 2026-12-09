@@ -39,12 +39,12 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
     const saved = { document: globalThis.document, window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
     const ids = ['audio-plots', 'audio-splitter', 'audio-split', 'audio-meter', 'audio-meter-canvas', 'audio-spectrum', 'audio-waterfall',
         'audio-waterfall-time', 'audio-signal-axis', 'audio-level-offset', 'audio-contrast', 'audio-waterfall-gradient', 'audio-contrast-output',
-        'audio-frequency-min', 'audio-frequency-max', 'audio-spectrum-frequency', 'audio-waterfall-frequency', 'audio-peak-hold',
+        'audio-frequency-min', 'audio-frequency-max', 'audio-frequency', 'audio-peak-hold',
         'audio-level-value', 'audio-meter-mode', 'audio-averaging', 'audio-waterfall-speed'];
     const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
     for (const [id, value] of Object.entries({ 'audio-split': 50, 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-frequency-min': 50,
         'audio-frequency-max': 20000, 'audio-peak-hold': 'off', 'audio-averaging': '0.3', 'audio-waterfall-speed': 'normal' })) elements[id].value = String(value);
-    for (const id of ['audio-spectrum-frequency', 'audio-waterfall-frequency']) elements[id].ticks = new Element();
+    for (const id of ['audio-frequency']) elements[id].ticks = new Element();
     elements['audio-plots'].clientHeight = 236;
     globalThis.document = { getElementById: id => elements[id], createElement: () => new Element() };
     globalThis.window = { devicePixelRatio: 1 };

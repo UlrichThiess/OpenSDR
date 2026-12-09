@@ -408,10 +408,10 @@ test('Pegelversatz und Bandfilter werden gespeichert; alte S/N-Einstellungen ign
     assert.equal(levelOffsetFromDrag(0, -1000, 100, 60), -120);
     const prefs = normalizePreferences({ scope: { levelOffset: -17, snrMax: 82 }, controls: { 'band-group': 'ham', 'band-search': '40 m' } });
     const restored = normalizePreferences(JSON.parse(JSON.stringify(prefs)));
-    assert.deepEqual(restored.scope, { levelOffset: -17, spectrumMin: null, spectrumMax: null, audioMin: null, audioMax: null });
+    assert.deepEqual(restored.scope, { levelOffset: -17, spectrumMin: null, spectrumMax: null, audioMin: null, audioMax: null, frequencyOffset: 0 });
     assert.equal(restored.controls['band-group'], 'ham');
     assert.equal(restored.controls['band-search'], '40 m');
-    assert.deepEqual(normalizePreferences({ scope: { levelOffset: NaN, snrMax: 999 } }).scope, { levelOffset: 0, spectrumMin: null, spectrumMax: null, audioMin: null, audioMax: null });
+    assert.deepEqual(normalizePreferences({ scope: { levelOffset: NaN, snrMax: 999 } }).scope, { levelOffset: 0, spectrumMin: null, spectrumMax: null, audioMin: null, audioMax: null, frequencyOffset: 0 });
 });
 
 test('Alle elf Fenster behalten Einklappzustand und variable Hoehen nach Migration', () => {

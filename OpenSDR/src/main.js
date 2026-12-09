@@ -11,6 +11,7 @@ import { initAudioView } from './audio-view.js';
 import { initRfSplit } from './rf-layout.js';
 import { initPlotMenu } from './plot-menu.js';
 import { createRfZoom } from './plot-zoom.js';
+import { rfFrequencyBounds, rfHistoryCrop, wireRfFrequency } from './rf-frequency.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
@@ -101,6 +102,7 @@ const levels = new ScopeLevels(spectrum.size);
 const smooth = levels.smooth;
 let lastSpectrumTime = 0;
 let rfLevelScale = null;
+let rfFrequencyScale = null;
 const waterfallClock = new WaterfallClock();
 const waterfallTimeline = new WaterfallTimeline();
 let historyRemainder = 0;
@@ -164,11 +166,20 @@ function formatMHz(hz) {
     return (hz / 1e6).toFixed(hz % 1000 ? 6 : 3).replace('.', language === 'en' ? '.' : ',');
 }
 
-const rfZoom = createRfZoom(state, () => {
-    clearWaterfall(); levels.resetPeaks();
+const rfZoom = createRfZoom(state, previous => {
+    const canvas = $('waterfall'), ctx = canvas.getContext('2d');
+    const oldBounds = rfFrequencyBounds(state.hz, Number($('sample-rate').value), previous.zoom, previous.frequencyOffset);
+    const crop = rfHistoryCrop(oldBounds, plotBounds(), canvas.width);
+    const copy = document.createElement('canvas'); copy.width = canvas.width; copy.height = canvas.height;
+    copy.getContext('2d').drawImage(canvas, 0, 0);
+    ctx.fillStyle = '#0c1724'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (crop) ctx.drawImage(copy, crop.sourceX, 0, crop.sourceWidth, copy.height, crop.targetX, 0, crop.targetWidth, canvas.height);
+    historyRemainder = 0;
     updateScopeControls(); setAxes(); persistPreferences();
 });
 function plotSpan(id = 'spectrum') { return Number($('sample-rate').value) / rfZoom[id].getFactor(); }
+function plotBounds() { return rfZoom.spectrum.bounds(state.hz, Number($('sample-rate').value)); }
+function plotCenter() { const bounds = plotBounds(); return (bounds.min + bounds.max) / 2; }
 function stepSize() { return state.step; }
 
 function clearCharts() {
@@ -187,13 +198,14 @@ function clearWaterfall() {
 }
 
 function setAxes() {
+    rfFrequencyScale?.refresh();
     const width = $('spectrum').clientWidth;
-    const signature = `${state.hz}/${plotSpan('spectrum')}/${width}`;
+    const signature = `${state.hz}/${plotCenter()}/${plotSpan('spectrum')}/${width}`;
     if (width <= 0 || axisSignature === signature) return;
     axisSignature = signature;
-    const ticks = frequencyTicks(state.hz, plotSpan('spectrum'), width, locale);
+    const ticks = frequencyTicks(plotCenter(), plotSpan('spectrum'), width, locale, state.hz);
     for (const id of ['spectrum', 'waterfall']) axisTicks.set(id, ticks);
-    $('rf-frequency').replaceChildren(...ticks.map((tick) => {
+    $('rf-frequency-ticks').replaceChildren(...ticks.map((tick) => {
         const marker = document.createElement('span');
         marker.className = `frequency-tick${tick.major ? ' major' : ''}${tick.center ? ' center' : ''}`;
         marker.style.left = `${tick.position * 100}%`;
@@ -577,8 +589,11 @@ function paintGrid(ctx, width, height) {
     }
     ctx.strokeStyle = '#24384a';
     for (let n = 1; n < 4; n++) { const y = n * height / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
-    ctx.strokeStyle = '#328479';
-    ctx.beginPath(); ctx.moveTo(width / 2, 0); ctx.lineTo(width / 2, height); ctx.stroke();
+    const tunedX = (state.hz - plotBounds().min) / plotSpan() * width;
+    if (tunedX >= 0 && tunedX <= width) {
+        ctx.strokeStyle = '#328479';
+        ctx.beginPath(); ctx.moveTo(tunedX, 0); ctx.lineTo(tunedX, height); ctx.stroke();
+    }
 }
 
 function paintCharts(utc = Date.now()) {
@@ -611,7 +626,7 @@ function paintCharts(utc = Date.now()) {
     const bounds = spectrumBounds(), displayRange = bounds.max - bounds.min;
     ctx.beginPath();
     for (let x = 0; x < chart.width; x++) {
-        const idx = scopeBinIndex(x, chart.width, n, state.zoom);
+        const idx = scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset);
         const level = Math.max(0, Math.min(1, (smooth[idx] - bounds.min) / displayRange));
         const y = (1 - level) * chart.height;
         if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -624,7 +639,7 @@ function paintCharts(utc = Date.now()) {
     if ($('peak-hold').value !== 'off') {
         ctx.beginPath();
         for (let x = 0; x < chart.width; x++) {
-            const idx = scopeBinIndex(x, chart.width, n, state.zoom);
+            const idx = scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset);
             const y = (1 - Math.max(0, Math.min(1, (levels.peaks[idx] - bounds.min) / displayRange))) * chart.height;
             if (!x) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
@@ -635,7 +650,7 @@ function paintCharts(utc = Date.now()) {
     if (!rows) return;
     wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
     for (let x = 0; x < waterfall.width; x++) {
-        const idx = scopeBinIndex(x, waterfall.width, n, rfZoom.waterfall.getFactor());
+        const idx = scopeBinIndex(x, waterfall.width, n, rfZoom.waterfall.getFactor(), state.frequencyOffset);
         const level = Math.max(0, Math.min(1, (levels.raw[idx] - floor + 3) / waterfallRange));
         wctx.fillStyle = waterfallPalette[Math.round(level * 255)];
         wctx.fillRect(x, 0, 1, rows);
@@ -669,7 +684,7 @@ function wireChart(canvas) {
     canvas.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 || drag) return;
         const rect = canvas.getBoundingClientRect();
-        drag = { startX: event.clientX, x: event.clientX, hz: state.hz, width: rect.width, left: rect.left, span: plotSpan(canvas.id), step: stepSize(), moved: false };
+        drag = { startX: event.clientX, x: event.clientX, hz: state.hz, center: plotCenter(), width: rect.width, left: rect.left, span: plotSpan(canvas.id), step: stepSize(), moved: false };
         canvas.setPointerCapture(event.pointerId); canvas.classList.add('panning');
         event.preventDefault();
     });
@@ -687,7 +702,7 @@ function wireChart(canvas) {
             drag.x = event.clientX;
             if (Math.abs(drag.x - drag.startX) >= 4) drag.moved = true;
             if (drag.moved) applyPan();
-            else tune(pointFrequency(drag.hz, (event.clientX - drag.left) / drag.width, drag.span, drag.step));
+            else tune(pointFrequency(drag.center, (event.clientX - drag.left) / drag.width, drag.span, drag.step));
         }
         drag = null; canvas.classList.remove('panning');
         if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
@@ -1015,7 +1030,7 @@ function currentPreferences() {
         controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
-    return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax },
+    return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
         details: { filters: document.querySelector('.station-filter-details').open,
             rdsMusic: $('rds-music-details').open, rdsWeather: $('rds-weather-details').open, rdsTraffic: $('rds-traffic-details').open }
     });
@@ -1096,6 +1111,12 @@ dabView = initDabView({
 });
 const settingsRestored = restorePreferences();
 initRfSplit(persistPreferences);
+rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
+    get: plotBounds,
+    set: bounds => rfZoom.spectrum.setBounds(bounds, state.hz, Number($('sample-rate').value)),
+    limits: () => rfFrequencyBounds(state.hz, Number($('sample-rate').value)),
+    reset: () => rfZoom.spectrum.setZoom(0)
+});
 dabView.setChannels(foundDabChannels[$('source').value]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);

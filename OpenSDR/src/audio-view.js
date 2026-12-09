@@ -161,11 +161,10 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             const x = tick.position * w;
             ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
         }
-        for (const [id, frequencies] of Object.entries(frequencyPlots)) {
-            const ticks = document.getElementById('audio-' + id + '-frequency').querySelector('.audio-ticks');
-            const axisPlot = canvasContext(ticks); if (!axisPlot) continue;
+        const axisPlot = canvasContext(document.getElementById('audio-frequency').querySelector('.audio-ticks'));
+        if (axisPlot) {
             const { ctx: a, width } = axisPlot;
-            for (const tick of audioFrequencyTicks(frequencies.bounds(), width)) {
+            for (const tick of audioFrequencyTicks(frequencyRange, width)) {
                 const x = tick.position * width;
                 a.strokeStyle = tick.label ? '#5c7d91' : '#2c4556'; a.beginPath(); a.moveTo(x, 0); a.lineTo(x, tick.label ? 4 : 2); a.stroke();
                 if (tick.label) { a.fillStyle = '#91aebe'; a.textAlign = 'left'; a.fillText(tick.label, tick.labelX, 15); }

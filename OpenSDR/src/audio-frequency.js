@@ -26,7 +26,7 @@ export function initAudioFrequencyPlots(onChange, ceiling = 20000) {
     const bounds = () => audioFrequencyBounds(Number(lower.value), Number(upper.value), ceiling);
     let axes;
     const set = range => { lower.value = range.min; upper.value = range.max; axes?.refresh(); onChange(); };
-    axes = wireAudioFrequency(['spectrum', 'waterfall'].map(id => document.getElementById('audio-' + id + '-frequency')), {
+    axes = wireAudioFrequency([document.getElementById('audio-frequency')], {
         get: bounds, set, reset: () => set({ min: 50, max: ceiling }), ceiling
     });
     const shared = { bounds, getZoom: () => audioZoomLevel(bounds(), ceiling), setZoom: level => set(zoomAudioFrequency(bounds(), level, ceiling)) };

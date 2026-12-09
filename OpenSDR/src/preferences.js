@@ -69,7 +69,9 @@ export function normalizePreferences(value, now = new Date()) {
     controls.squelch = Number.isFinite(input.squelch) ? Math.max(0, Math.min(6, Math.round(input.squelch * 10) / 10)) : 0;
     controls['audio-meter-mode'] = choice(input['audio-meter-mode'], ['needle', 'bar'], 'bar');
     for (const [id, values] of [['source', ['usb', 'demo']], ['sample-rate', ['1024000', '2048000', '2400000']], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
-    controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(5, Math.round(input.zoom * 2) / 2)) : controls.zoom;
+    controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(5, input.zoom)) : controls.zoom;
+    const frequencyLimit = .5 - .5 / 2 ** controls.zoom;
+    const frequencyOffset = Number.isFinite(scope.frequencyOffset) ? Math.max(-frequencyLimit, Math.min(frequencyLimit, scope.frequencyOffset)) : 0;
     controls['dab-service'] = /^\d{1,5}$/.test(input['dab-service']) && Number(input['dab-service']) <= 65535 ? String(input['dab-service']) : '';
     if (mode === 'DAB') { controls['sample-rate'] = '2048000'; controls['direct-sampling'] = 'off'; }
     controls.bandwidth = choice(input.bandwidth, bandwidthOptions[mode], null);
@@ -90,7 +92,7 @@ export function normalizePreferences(value, now = new Date()) {
         followNow, controls, muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),
         dabChannels: { usb: normalizeDabChannels(config.dabChannels?.usb), demo: normalizeDabChannels(config.dabChannels?.demo) },
-        scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax) },
+        scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax), frequencyOffset },
         details: { filters: bool(details.filters, false), rdsMusic: bool(details.rdsMusic, false), rdsWeather: bool(details.rdsWeather, false), rdsTraffic: bool(details.rdsTraffic, false) }
     };
 }

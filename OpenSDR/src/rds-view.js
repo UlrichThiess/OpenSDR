@@ -14,7 +14,6 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
         hourCycle: 'h23', timeZoneName: 'short'
     });
     const timestamp = formatTime || (value => formatter.format(value));
-    const messageTypes = { current: tr`Radiotext`, music: tr`Titel / Interpret`, weather: tr`Wetter`, traffic: tr`Verkehr` };
     const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
     const store = new RdsHistoryStore(storage);
     let records, preview = null, pi = '', name = '', frequency = null, song = null, token = 0, storageReported = false, stationId = null;
@@ -82,7 +81,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 const item = available.get(entry.time)?.shift() || list.ownerDocument.createElement('li');
                 itemTimes.set(item, entry.time);
                 item.className = entry.newest ? 'latest-message' : '';
-                item.title = entry.time === undefined ? '' : [timestamp(entry.time), messageTypes[field] ? tr`Typ: ${messageTypes[field]}` : ''].filter(Boolean).join('\n');
+                item.title = entry.time === undefined ? '' : timestamp(entry.time);
                 if (field === 'music' && entry.time !== undefined) {
                     let button = musicButtons.get(item);
                     if (!button) {

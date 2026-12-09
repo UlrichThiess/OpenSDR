@@ -3,10 +3,10 @@ import { panelMinHeight } from './layout.js';
 
 // Die gespeicherte Aufteilung bleibt beim Verkleinern erhalten; Mindesthoehen begrenzen nur die Ansicht.
 export function audioSplitRows(height, percentage) {
-    const available = Math.max(0, height - 9);
+    const available = Math.max(0, height - 34);
     const preferred = Number.isFinite(percentage) ? Math.max(10, Math.min(90, percentage)) : 50;
-    const minimumScale = Math.min(1, available / 218);
-    const spectrum = Math.max(104 * minimumScale, Math.min(available - 114 * minimumScale, available * preferred / 100));
+    const minimumScale = Math.min(1, available / 178);
+    const spectrum = Math.max(84 * minimumScale, Math.min(available - 94 * minimumScale, available * preferred / 100));
     return { available, spectrum, waterfall: available - spectrum };
 }
 
@@ -21,7 +21,7 @@ export function initAudioSplit(onChange) {
         const minimum = audioSplitRows(area.clientHeight, 10).spectrum;
         const maximum = audioSplitRows(area.clientHeight, 90).spectrum;
         const adjustable = maximum - minimum > .5 && panel.getBoundingClientRect().height > panelMinHeight('audio') + .5;
-        area.style.gridTemplateRows = `${rows.spectrum}px 9px ${rows.waterfall}px`;
+        area.style.gridTemplateRows = `${rows.spectrum}px 34px ${rows.waterfall}px`;
         const percent = rows.available ? Math.round(rows.spectrum / rows.available * 100) : Number(input.value);
         splitter.setAttribute('aria-disabled', String(!adjustable));
         splitter.tabIndex = adjustable ? 0 : -1;

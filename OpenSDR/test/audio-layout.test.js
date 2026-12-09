@@ -33,22 +33,22 @@ test('Audio-Trenner sperrt bei Mindesthoehe alle Eingaben und behaelt die gespei
         for (const key of ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home']) splitter.fire('keydown', { key });
         splitter.fire('dblclick');
         assert.equal(input.value, 70); assert.equal(writes(), 0); assert.equal(splitter.pointer, undefined);
-        resize(809);
+        resize(834);
         assert.equal(splitter.attributes['aria-disabled'], 'false'); assert.equal(splitter.tabIndex, 0);
-        assert.equal(area.style.gridTemplateRows, '560px 9px 240px');
+        assert.equal(area.style.gridTemplateRows, '560px 34px 240px');
         splitter.fire('keydown', { key: 'ArrowDown' }); assert.equal(input.value, 72);
         splitter.fire('dblclick'); assert.equal(input.value, 50);
     });
 });
 
 test('Audio-Trenner bricht beim Verkleinern einen laufenden Zug ab und verhindert Aenderungen durch blossen Klick', () => {
-    fixture(809, 70, ({ splitter, input, resize, writes }) => {
+    fixture(834, 70, ({ splitter, input, resize, writes }) => {
         splitter.fire('pointerdown', { clientY: 100 }); splitter.fire('pointerup', { clientY: 100 });
         assert.equal(writes(), 0);
         splitter.fire('pointerdown', { clientY: 100 }); splitter.fire('pointermove', { clientY: 180 });
         assert.equal(input.value, 80);
         resize(227); assert.equal(input.value, 70); assert.equal(splitter.pointer, null);
         splitter.fire('pointerup', { clientY: 200 }); assert.equal(input.value, 70);
-        resize(809); assert.equal(splitter.attributes['aria-valuenow'], '70');
+        resize(834); assert.equal(splitter.attributes['aria-valuenow'], '70');
     });
 });

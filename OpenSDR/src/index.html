@@ -129,9 +129,10 @@
               <div id="signal-axis" class="signal-axis y-axis" role="group" aria-label="Spektrum-Pegelskala" title="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span><span></span></div>
               <canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke rechts" tabindex="0"></canvas>
             </div>
-            <div id="rf-splitter" class="rf-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="rf-spectrum-section rf-waterfall-section" aria-label="Höhenverhältnis Spektrum und Wasserfall" aria-valuemin="10" aria-valuemax="90" aria-valuenow="30" title="Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 30:70">
-              <div id="rf-frequency" class="chart-tick-row" aria-label="Frequenzskala in MHz"></div>
+            <div class="plot-divider rf-divider">
+              <div id="rf-frequency" class="frequency-axis" role="group" aria-label="Frequenzskala in MHz" title="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: gesamter Empfangsbereich"><div id="rf-frequency-ticks" class="chart-tick-row" aria-hidden="true"></div></div>
               <output id="contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
+              <div id="rf-splitter" class="plot-height-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="rf-spectrum-section rf-waterfall-section" aria-label="Höhenverhältnis Spektrum und Wasserfall" aria-valuemin="10" aria-valuemax="90" aria-valuenow="30" title="Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 30:70"></div>
             </div>
             <div id="rf-waterfall-section" class="chart-wrap waterfall-chart frequency-chart">
               <div class="waterfall-legend"><span>stark</span><div id="waterfall-gradient" role="slider" tabindex="0" aria-label="Wasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" title="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div><span>schwach</span></div>
@@ -208,20 +209,20 @@
         <input id="audio-frequency-min" type="hidden" value="50" /><input id="audio-frequency-max" type="hidden" value="20000" />
         <div id="audio-plots" class="audio-plots">
           <div class="audio-section" id="audio-spectrum-section">
-        <div class="audio-spectrum-heading"><span>Spektrum</span><span>Hz · dBFS</span></div>
         <div class="audio-chart">
           <canvas id="audio-spectrum" role="img" aria-label="Audiospektrum"></canvas>
           <div id="audio-signal-axis" class="y-axis" role="group" aria-label="Audio-Pegelskala" title="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span></div>
-          <div id="audio-spectrum-frequency" class="audio-frequency-axis" role="group" aria-label="Audio-Frequenzskala" title="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 50 Hz–20 kHz"><canvas class="audio-ticks" aria-hidden="true"></canvas></div>
         </div>
           </div>
-          <div id="audio-splitter" class="audio-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-spectrum-section audio-waterfall-section" aria-label="Höhenverhältnis Spektrum und Wasserfall" aria-valuemin="10" aria-valuemax="90" aria-valuenow="50" title="Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 50:50"></div>
+          <div class="plot-divider audio-divider">
+            <div id="audio-frequency" class="frequency-axis" role="group" aria-label="Audio-Frequenzskala" title="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 50 Hz–20 kHz"><canvas class="audio-ticks" aria-hidden="true"></canvas></div>
+            <output id="audio-contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
+            <div id="audio-splitter" class="plot-height-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-spectrum-section audio-waterfall-section" aria-label="Höhenverhältnis Spektrum und Wasserfall" aria-valuemin="10" aria-valuemax="90" aria-valuenow="50" title="Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 50:50"></div>
+          </div>
           <div class="audio-section" id="audio-waterfall-section">
-        <div class="audio-spectrum-heading"><span>Wasserfall</span><span>Hz</span></div>
         <div class="audio-chart audio-waterfall-chart">
           <canvas id="audio-waterfall" role="img" aria-label="Audiowasserfall"></canvas><canvas id="audio-waterfall-time" class="waterfall-time" aria-hidden="true"></canvas>
           <div id="audio-waterfall-gradient" role="slider" tabindex="0" aria-label="Audiowasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" title="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div>
-          <div id="audio-waterfall-frequency" class="audio-frequency-axis" role="group" aria-label="Audio-Frequenzskala" title="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 50 Hz–20 kHz"><canvas class="audio-ticks" aria-hidden="true"></canvas></div><output id="audio-contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
         </div>
           </div>
         </div>

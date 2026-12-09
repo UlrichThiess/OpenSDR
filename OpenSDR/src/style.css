@@ -617,33 +617,24 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-meter:hover, .audio-meter:focus-visible { border-color: #64dcca; }
 .audio-meter.clipped { border-color: #ed7167; }
 .audio-meter.clipped output { color: #ff8f7e; }
-.audio-meter-heading, .audio-spectrum-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10px; }
+.audio-meter-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10px; }
 .audio-meter-heading output { color: #81e3d2; font: 11px ui-monospace, monospace; white-space: nowrap; }
 #audio-meter-canvas { display: block; width: 100%; height: 86px; }
-.audio-spectrum-heading { color: #b7cfdc; }
-.audio-spectrum-heading span:last-child { color: #829eaf; font: 9px ui-monospace, monospace; white-space: nowrap; }
 /* Beide Audiodiagramme haben dieselbe Breite und rechts bedienbare Skalen. */
-.audio-spectrum-heading { flex: 0 0 auto; }
-.audio-chart { display: grid; grid-template-columns: minmax(0, 1fr) 36px; grid-template-rows: minmax(0, 1fr) 20px; flex: 1 1 100px; min-height: 85px; }
+.audio-chart { display: grid; grid-template-columns: minmax(0, 1fr) 36px; grid-template-rows: minmax(0, 1fr); flex: 1 1 100px; min-height: 85px; }
 .audio-waterfall-chart { flex: 1.15 1 110px; min-height: 95px; }
 .audio-chart canvas { grid-column: 1; grid-row: 1; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; }
-.audio-chart .audio-ticks { grid-row: 2; }
 #audio-signal-axis { grid-column: 2; grid-row: 1; padding-left: 6px; color: #b9d1de; font-size: 9px; }
 #audio-waterfall-gradient { grid-column: 2; grid-row: 1; justify-self: center; width: 20px; margin: 0 0 2px; }
-.audio-chart .contrast-readout { grid-row: 2; font-size: 8px; }
 .waterfall-time { pointer-events: none; z-index: 1; }
 .frequency-chart #waterfall-time { width: 100%; height: 100%; min-width: 0; min-height: 0; }
 .plot-controls .peak-switch { display: inline-flex; gap: 5px; align-items: center; color: #ecc45c; cursor: pointer; }
 .plot-controls .peak-switch select { color: #ecc45c; }
 
 /* Eigener Trenner fuer das Hoehenverhaeltnis innerhalb des Audiofensters. */
-.audio-plots { display: grid; grid-template-rows: minmax(104px, 1fr) 9px minmax(114px, 1fr); flex: 1 1 auto; min-height: 227px; min-width: 0; }
+.audio-plots { display: grid; grid-template-rows: minmax(84px, 1fr) 34px minmax(94px, 1fr); flex: 1 1 auto; min-height: 212px; min-width: 0; }
 .audio-section { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 7px; }
 .audio-section .audio-chart { flex: 1 1 auto; min-height: 0; }
-.audio-splitter { position: relative; cursor: ns-resize; touch-action: none; user-select: none; border-radius: 3px; }
-.audio-splitter::after { content: ''; position: absolute; width: 38px; height: 3px; top: 3px; left: calc(50% - 19px); border-radius: 3px; background: #466276; }
-.audio-splitter:hover::after, .audio-splitter.adjusting::after, .audio-splitter:focus-visible::after { background: #69e9d8; }
-.audio-splitter:focus-visible { outline: 1px solid #69e9d8; outline-offset: -1px; }
 
 /* Drei direkte Griffbereiche auf beiden Spektrum-Pegelskalen. */
 .level-scale { position: relative; cursor: ns-resize; touch-action: none; user-select: none; }
@@ -655,19 +646,17 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .scale-zone:hover, .level-scale[data-active-part=upper] [data-scale-part=upper], .level-scale[data-active-part=middle] [data-scale-part=middle], .level-scale[data-active-part=lower] [data-scale-part=lower] { background: #69e9bd20; }
 .scale-zone:focus-visible { outline: 1px solid #69e9bd; outline-offset: -1px; }
 
-/* Beide Audio-X-Achsen steuern denselben Frequenzausschnitt. */
-.audio-frequency-axis { grid-column: 1; grid-row: 2; position: relative; min-width: 0; min-height: 0; cursor: ew-resize; touch-action: none; user-select: none; }
-.audio-frequency-axis .audio-ticks { pointer-events: none; }
+/* Eine gemeinsame X-Achse pro Spektrum/Wasserfall-Paar. */
+.frequency-axis { grid-column: 1; grid-row: 1; position: relative; min-width: 0; min-height: 0; cursor: ew-resize; touch-action: none; user-select: none; }
+.frequency-axis .audio-ticks { pointer-events: none; }
 .frequency-zone { position: absolute; top: 0; bottom: 0; width: calc(100% / 3); cursor: ew-resize; touch-action: none; border-radius: 2px; }
 .frequency-zone[data-frequency-part=lower] { left: 0; }
 .frequency-zone[data-frequency-part=middle] { left: calc(100% / 3); }
 .frequency-zone[data-frequency-part=upper] { right: 0; }
-.frequency-zone:hover, .audio-frequency-axis[data-active-part=lower] [data-frequency-part=lower], .audio-frequency-axis[data-active-part=middle] [data-frequency-part=middle], .audio-frequency-axis[data-active-part=upper] [data-frequency-part=upper] { background: #69e9bd20; }
+.frequency-zone:hover, .frequency-axis[data-active-part=lower] [data-frequency-part=lower], .frequency-axis[data-active-part=middle] [data-frequency-part=middle], .frequency-axis[data-active-part=upper] [data-frequency-part=upper] { background: #69e9bd20; }
 .frequency-zone:focus-visible { outline: 1px solid #69e9bd; outline-offset: -1px; }
 
 .settings-divider { height: 1px; margin: 5px 7px; background: #405b6e; }
-.audio-splitter[aria-disabled=true] { cursor: default; }
-.audio-splitter[aria-disabled=true]::after { background: #304658; opacity: .5; }
 
 /* DAB: empfangene Programme, selbe Andock- und Tastaturbedienung wie die anderen Fenster. */
 .dab-card { padding: 14px; font-size: 14px; }
@@ -704,13 +693,19 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .rf-card .waterfall-chart { grid-template-rows: minmax(0, 1fr); }
 .rf-card .waterfall-chart canvas, .rf-card .waterfall-legend { grid-row: 1; }
 .rf-card #spectrum, .rf-card #waterfall { height: 100%; min-height: 0; min-width: 0; }
-.rf-splitter { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--rf-gutter); min-width: 0; cursor: ns-resize; touch-action: none; user-select: none; background: #101b28; border-bottom: 4px solid #294454; }
-.rf-splitter::after { content: ""; position: absolute; bottom: -3px; left: calc((100% - var(--rf-gutter)) / 2 - 20px); width: 40px; height: 2px; border-radius: 2px; background: #7d9eae; pointer-events: none; }
-.rf-splitter:hover, .rf-splitter.adjusting { border-bottom-color: #4b938f; }
-.rf-splitter:focus-visible { outline: 2px solid #64ebd2; outline-offset: -2px; }
-.rf-splitter[aria-disabled="true"] { cursor: default; }
-.rf-splitter .chart-tick-row { grid-column: 1; min-width: 0; position: relative; display: block; padding: 0; overflow: hidden; font: 10px ui-monospace, monospace; }
-.rf-splitter .contrast-readout { grid-column: 2; grid-row: 1; align-self: center; padding: 0; pointer-events: none; }
 @container (max-width: 320px) {
     .rf-plots { --rf-gutter: 39px; margin-right: 5px; }
 }
+
+/* Horizontale Frequenzbedienung und vertikaler Hoehengriff sind getrennt. */
+.plot-divider { display: grid; grid-template-columns: minmax(0, 1fr) var(--plot-gutter, 36px); grid-template-rows: 25px 9px; min-width: 0; min-height: 0; background: #101b28; }
+.rf-divider { --plot-gutter: var(--rf-gutter); }
+.plot-divider .contrast-readout { grid-column: 2; grid-row: 1; padding: 0; pointer-events: none; }
+.plot-height-splitter { grid-column: 1 / -1; grid-row: 2; position: relative; cursor: ns-resize; touch-action: none; user-select: none; background: #142735; }
+.plot-height-splitter::after { content: ''; position: absolute; width: 40px; height: 3px; top: 3px; left: calc((100% - var(--plot-gutter, 36px)) / 2 - 20px); border-radius: 3px; background: #466276; pointer-events: none; }
+.plot-height-splitter:hover::after, .plot-height-splitter.adjusting::after, .plot-height-splitter:focus-visible::after { background: #69e9d8; }
+.plot-height-splitter:focus-visible { outline: 1px solid #69e9d8; outline-offset: -1px; }
+.plot-height-splitter[aria-disabled=true] { cursor: default; }
+.plot-height-splitter[aria-disabled=true]::after { background: #304658; opacity: .5; }
+.frequency-axis > .audio-ticks, .frequency-axis > .chart-tick-row { display: block; position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; padding: 0; pointer-events: none; }
+.frequency-axis > .chart-tick-row { overflow: hidden; font: 10px ui-monospace, monospace; }

@@ -11,6 +11,10 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    'Untere HF-Frequenz': 'Lower RF frequency',
+    'Obere HF-Frequenz': 'Upper RF frequency',
+    'HF-Frequenzbereich verschieben': 'Shift RF frequency range',
+    'Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: gesamter Empfangsbereich': 'Left: drag lower frequency · right: upper frequency · middle: both · double-click: full reception range',
     'Spektrum / Wasserfall': 'Spectrum / Waterfall',
     'Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 30:70': 'Drag to resize · ↑/↓: adjust · Double-click: 30:70',
 

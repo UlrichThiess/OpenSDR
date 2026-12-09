@@ -30,7 +30,7 @@ function fixture(run) {
     const fields = Object.values(plotMenuFields).flat();
     const inputs = ['audio-frequency-min', 'audio-frequency-max'];
     const elements = Object.fromEntries(['plot-menu', 'plot-zoom', 'plot-menu-title', 'plot-menu-close', ...fields, ...inputs,
-        'spectrum', 'waterfall', 'audio-spectrum', 'audio-waterfall', 'audio-spectrum-frequency', 'audio-waterfall-frequency'].map(id => [id, new Element()]));
+        'spectrum', 'waterfall', 'audio-spectrum', 'audio-waterfall', 'audio-frequency'].map(id => [id, new Element()]));
     const menu = elements['plot-menu']; menu.hidden = true; menu.offsetWidth = 290; menu.offsetHeight = 260;
     document.getElementById = id => elements[id]; document.createElement = () => new Element();
     document.append(menu);
@@ -106,9 +106,9 @@ test('HF-Zoom gilt in beiden Fenstern; Audiomenues enthalten keinen Zoom und gem
         }
         const restored = parseBackup(JSON.stringify(stored()), createBackup({}));
         assert.deepEqual(restored.preferences, snapshot().preferences);
-        elements['audio-waterfall-frequency'].fire('keydown', { key: 'ArrowRight', target: elements['audio-waterfall-frequency'].children[0] });
+        elements['audio-frequency'].fire('keydown', { key: 'ArrowRight', target: elements['audio-frequency'].children[0] });
         assert.ok(stored().preferences.controls['audio-frequency-min'] > 50);
-        assert.equal(elements['audio-spectrum-frequency'].children[0].attributes['aria-valuenow'], elements['audio-waterfall-frequency'].children[0].attributes['aria-valuenow']);
+        assert.equal(Number(elements['audio-frequency'].children[0].attributes['aria-valuenow']), stored().preferences.controls['audio-frequency-min']);
         open('audio-spectrum'); assert.equal(elements['plot-zoom'].parentElement.hidden, true);
         open('audio-waterfall'); assert.equal(elements['plot-zoom'].parentElement.hidden, true);
     });
