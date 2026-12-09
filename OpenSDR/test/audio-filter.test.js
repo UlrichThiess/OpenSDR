@@ -17,7 +17,7 @@ test('Ohne ist der verlustfreie Standard; ungueltige Werte bleiben begrenzt und 
         { type: 'notch', id: Number.MAX_SAFE_INTEGER, frequency: NaN, bandwidth: -5 }, { type: 'peak', id: Number.MAX_SAFE_INTEGER, gain: 100 },
         { type: 'invalid' }, null, { type: 'notch', id: 1 }] });
     assert.equal(value.highpass.frequency, 20); assert.equal(value.highpass.slope, 30); assert.equal(value.lowpass.frequency, 21);
-    assert.equal(value.bands[0].bandwidth, .001); assert.equal(value.bands[1].gain, 100);
+    assert.equal(value.bands[0].bandwidth, .001); assert.equal(value.bands[1].gain, 18);
     assert.equal(new Set(value.bands.map(row => row.id)).size, 3);
     assert.equal(normalizeAudioFilter({ bands: Array.from({ length: 100 }, () => ({ type: 'notch' })) }).bands.length, 32);
     assert.deepEqual(normalizeAudioFilter(value), value);
@@ -147,7 +147,7 @@ test('Sicherung erhaelt mehrere Filter, Bypass und beide Steigungen; Teilimporte
 });
 
 test('Gesamtpegel wirkt auf beide Kanaele und die angezeigte Kurve, Ohne ueberbrueckt ihn', () => {
-    for (const gain of [-144, -60, -18, 6, 48]) {
+    for (const gain of [-96, -60, -18, 6, 18]) {
         const value = { ...config([]), gain }, sections = audioFilterSections(value);
         near(measured(value, 1000), gain);
         for (const hz of [20, 1000, 10000, 20000]) near(filterResponseDb(sections, hz), gain);
@@ -157,7 +157,7 @@ test('Gesamtpegel wirkt auf beide Kanaele und die angezeigte Kurve, Ohne ueberbr
         assert.strictEqual(bypass.process(input)[0], input); assert.equal(bypass.config.gain, gain);
     }
     assert.equal(normalizeAudioFilter({}).gain, 0); assert.equal(normalizeAudioFilter({ gain: NaN }).gain, 0);
-    assert.equal(normalizeAudioFilter({ gain: -100 }).gain, -100); assert.equal(normalizeAudioFilter({ gain: 100 }).gain, 100);
+    assert.equal(normalizeAudioFilter({ gain: -100 }).gain, -96); assert.equal(normalizeAudioFilter({ gain: 100 }).gain, 18);
 });
 
 test('Zwei schmale Peaks heben RTTY-Toene ueber einen abgesenkten Grundpegel', () => {
@@ -177,7 +177,7 @@ test('Zwei schmale Peaks heben RTTY-Toene ueber einen abgesenkten Grundpegel', (
 
 test('Peaks ueber 18 dB wirken im Audiosignal und bleiben in Sicherungen erhalten', () => {
     for (const gain of [24, 48, 60]) {
-        const value = { ...config([{ id: 1, type: 'peak', frequency: 1000, bandwidth: 500, gain }]), gain: -gain };
+        const value = normalizeAudioFilter({ bypass: false, bands: [{ id: 1, type: 'peak', frequency: 1000, bandwidth: 500, gain }], gain: -gain });
         near(measured(value, 1000), 0);
         const sections = audioFilterSections(value);
         near(filterResponseDb(sections, 1000), 0);
@@ -312,7 +312,7 @@ test('Bandflanken aendern sich stetig an den Ordnungsgrenzen und beim Anpassen i
 });
 
 test('Ein Filter hebt an und senkt ab, null ist verlustfrei; Sicherungen behalten das Vorzeichen', () => {
-    for (const gain of [-60, -12, -.5, 0, .5, 12, 60]) {
+    for (const gain of [-60, -12, -.5, 0, .5, 12, 18]) {
         const value = config([{ id: 1, type: 'filter', frequency: 1500, bandwidth: 200, gain }]);
         assert.equal(value.bands[0].gain, gain);
         near(measured(value, 1500), gain);
@@ -323,13 +323,13 @@ test('Ein Filter hebt an und senkt ab, null ist verlustfrei; Sicherungen behalte
             const input = tone(1500, 2048); assert.strictEqual(new AudioFilterProcessor(48000, value).process(input)[0], input);
         }
     }
-    for (const gain of [-120, 120]) assert.equal(config([{ type: 'filter', gain }]).bands[0].gain, gain);
+    for (const gain of [-120, 120]) assert.equal(config([{ type: 'filter', gain }]).bands[0].gain, Math.min(18, gain));
 });
 
 test('Anhebung und Daempfung sind auch mit freien Flanken reziprok und wechseln ohne Kanalvermischung', () => {
     for (const slope of [.1, 3, 6, 12, 17.5, 48, 95.9, 96]) {
         const value = gain => config([{ id: 1, type: 'filter', frequency: 1500, bandwidth: 200, slope, gain }]);
-        const boost = audioFilterSections(value(24)), cut = audioFilterSections(value(-24));
+        const boost = audioFilterSections(value(18)), cut = audioFilterSections(value(-18));
         for (const hz of [20, 1000, 1400, 1500, 1600, 2000, 19000]) near(filterResponseDb(boost, hz) + filterResponseDb(cut, hz), 0, .001);
         const processor = new AudioFilterProcessor(48000, value(12));
         for (const gain of [1, 0, -1, -24, 0, 12]) {

@@ -1,5 +1,5 @@
 import { t, locale } from './i18n.js';
-import { normalizeAudioFilter, audioFilterSections, filterResponseDb, filterBandEdges, filterBandwidthAt, clampFilter as clamp, maxAudioFilters, maxEdgeSlope, verticalSlope } from './audio-filter.js';
+import { normalizeAudioFilter, audioFilterSections, filterResponseDb, filterBandEdges, filterBandwidthAt, clampFilter as clamp, maxAudioFilters, minAudioFilterGain, maxAudioFilterGain, maxEdgeSlope, verticalSlope } from './audio-filter.js';
 import { audioFrequencyPosition, audioFrequencyTicks, audioFrequencyFont } from './audio-frequency.js';
 import { wirePointerDrag } from './pointer-drag.js';
 
@@ -18,12 +18,8 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             return { key: String(row.id), label: `F${index + 1}`, name: label, type: 'filter', value: row };
         })];
     const metrics = () => {
-        const rect = graph.getBoundingClientRect(), sections = audioFilterSections({ ...config, bypass: false });
-        const levels = config.bands.flatMap(row => [config.gain + row.gain, filterResponseDb(sections, row.frequency)]);
-        const peak = Math.max(config.gain, ...levels);
-        // Den Massstab waehrend eines Zugs halten, damit die Griffe der Maus folgen.
-        const dbTop = drag?.dbTop ?? (peak <= 18 ? 18 : Math.ceil(peak / 24) * 24);
-        const dbBottom = -96;
+        const rect = graph.getBoundingClientRect();
+        const dbTop = maxAudioFilterGain, dbBottom = minAudioFilterGain;
         return { rect, width: rect.width, height: rect.height, plotHeight: rect.height - 20, dbTop, dbBottom, dbRange: dbTop - dbBottom };
     };
     // Die letzten 24 dB der festen Skala bieten Platz fuer besonders steile HP/TP-Flanken.
@@ -33,6 +29,10 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         : 72 + (maxEdgeSlope - 72) * (depth - 72) / (-bottom - 72);
     const slopeLabel = value => value === verticalSlope ? t('Senkrecht') : `${format.format(value)} dB/${t('Oktave')}`;
     const hzAt = (x, rect, bounds = getBounds()) => clamp(bounds.min * (bounds.max / bounds.min) ** clamp((x - rect.left) / Math.max(1, rect.width), 0, 1), 20, 20000);
+    const visibleFrequency = node => {
+        const rect = graph.getBoundingClientRect();
+        return hzAt(rect.left + parseFloat(node.style.left), rect);
+    };
     const hundredth = value => Math.round(value * 100) / 100;
     const setFrequency = (key, value) => {
         band(key).frequency = hundredth(clamp(value, key === 'lowpass' ? config.highpass.frequency + 1 : 20, key === 'highpass' ? config.lowpass.frequency - 1 : 20000));
@@ -106,7 +106,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         gainValue.textContent = `${config.gain > 0 ? '+' : ''}${format.format(config.gain)}`;
         gainValue.style.top = `${clamp(yAt(config.gain), 10, plotHeight - 10)}px`;
         gainAxis.setAttribute('aria-valuenow', String(config.gain)); gainAxis.setAttribute('aria-valuetext', gainLabel);
-        gainAxis.setAttribute('aria-valuemin', String(Math.min(dbBottom, config.gain))); gainAxis.setAttribute('aria-valuemax', String(Math.max(dbTop, config.gain)));
+        gainAxis.setAttribute('aria-valuemin', String(minAudioFilterGain)); gainAxis.setAttribute('aria-valuemax', String(maxAudioFilterGain));
         gainAxis.dataset.bypass = String(config.bypass);
         gainAxis.title = `${t('Grundpegel')}: ${gainLabel} · ${t('Ziehen: Grundpegel · ↑/↓: ändern · Doppelklick: 0 dB')}`;
         ctx.fillStyle = '#091521'; ctx.fillRect(0, 0, width, height); ctx.lineWidth = 1;
@@ -173,6 +173,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     // Intern bleiben Anhebung/Daempfung relativ gespeichert (alte Sicherungen).
     // Bei Aenderung des Grundpegels die absoluten Filterpegel erhalten.
     const setBaseGain = (gain, initial = config) => {
+        gain = clamp(gain, minAudioFilterGain, maxAudioFilterGain);
         const delta = initial.gain - gain;
         config.bands = initial.bands.map(band => ({ ...band, gain: band.gain + delta }));
         config.gain = gain; config.bypass = false;
@@ -194,7 +195,13 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             } else value.bandwidth = current.bandwidth;
             value.slope = hundredth(clamp(current.slope + dy * current.dbRange / Math.max(1, current.plotHeight), 0, 96));
         } else {
-            setFrequency(current.key, current.frequency * (current.bounds.max / current.bounds.min) ** (dx / Math.max(1, current.rect.width)));
+            if (value.type) setFrequency(current.key, current.frequency * (current.bounds.max / current.bounds.min) ** (dx / Math.max(1, current.rect.width)));
+            else {
+                // HP/TP koennen nach einem Zoom am Rand festgehalten werden.
+                // Horizontal vom sichtbaren Griff ausgehen, vertikal nur die Flanke aendern.
+                const x = clamp(current.handleX + dx, 13, Math.max(13, current.rect.width - 13));
+                setFrequency(current.key, dx ? hzAt(current.rect.left + x, current.rect, current.bounds) : current.frequency);
+            }
             if (value.type) {
                 const gain = current.gain - dy * current.dbRange / Math.max(1, current.plotHeight);
                 // Auf die sichtbare Nulllinie einrasten; horizontale Zuege und Alt bleiben exakt.
@@ -244,7 +251,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         event.preventDefault(); close(); selected = node.dataset.filterKey; node.focus({ preventScroll: true }); paint();
         const value = band(selected), { rect, plotHeight, dbTop, dbBottom, dbRange } = metrics();
         drag = { id: event.pointerId, pointerType: event.pointerType, key: selected, part: node.dataset.filterPart,
-            x: event.clientX, y: event.clientY, frequency: value.frequency, gain: value.gain, slope: value.slope, edgeDepth: value.type ? null : edgeDepth(value.slope, dbBottom), bandwidth: value.bandwidth,
+            x: event.clientX, y: event.clientY, handleX: parseFloat(node.style.left), frequency: value.frequency, gain: value.gain, slope: value.slope, edgeDepth: value.type ? null : edgeDepth(value.slope, dbBottom), bandwidth: value.bandwidth,
             edge: value.type ? filterBandEdges(value.frequency, value.bandwidth)[node.dataset.filterPart === 'lower' ? 'min' : 'max'] : null, rect, plotHeight, dbTop, dbBottom, dbRange,
             bounds: getBounds(), initial: normalizeAudioFilter(config), moved: false };
         graph.setPointerCapture(event.pointerId); graph.classList.add('dragging');
@@ -276,7 +283,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
             const next = (value.slope === verticalSlope ? maxEdgeSlope : value.slope) - direction * .01;
             value.slope = next > maxEdgeSlope ? verticalSlope : hundredth(Math.max(0, next));
         }
-        else setFrequency(key, value.frequency + direction * .01);
+        else setFrequency(key, (value.type ? value.frequency : visibleFrequency(node)) + direction * .01);
         activate(key); publish();
     });
     const remove = () => { if (!band(selected)?.type) return; config.bands = config.bands.filter(row => String(row.id) !== selected); selected = 'highpass'; publish(); refreshMenu(); (menu.hidden ? nodes.get('highpass:center') : fields.selection).focus(); };

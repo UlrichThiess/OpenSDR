@@ -130,11 +130,40 @@ test('Favoritenhinweise zeigen Grundpegel und jeden Filter mit allen Werten und 
             { id: 9, type: 'filter', frequency: 2295, bandwidth: 100, slope: 24, gain: 117.66, enabled: false }] }) };
     const lines = audioFilterFavoriteDetails(row).split('\n');
     assert.equal(lines.length, 6); assert.equal(lines[0], 'Test');
-    assert.match(lines[1], /Grundpegel: -120 dB.*Aktiv/);
+    assert.match(lines[1], /Grundpegel: -96 dB.*Aktiv/);
     assert.match(lines[2], /HP:.*250,25 Hz.*Senkrecht.*48,12 dB.*Aktiv/);
     assert.match(lines[3], /TP:.*4.000,75 Hz.*24,36 dB\/Oktave.*96 dB.*Aus/);
     assert.match(lines[4], /Filter 1 \(F1\):.*2.125,25 Hz.*50,75 Hz.*Pegel: 0 dB.*48,25 dB\/Oktave.*Aktiv/);
     assert.match(lines[5], /Filter 2 \(F2\):.*Pegel: -2,34 dB.*Aus/);
     const restored = parseBackup(JSON.stringify(createBackup({ preferences: { audioFilterFavorites: [row] } })), createBackup({}));
     assert.equal(audioFilterFavoriteDetails(restored.preferences.audioFilterFavorites[0]), lines.join('\n'));
+});
+
+test('Alte RTTY-Favoriten und Sicherungen begrenzen den Grundpegel und erhalten absolute Filterpegel', () => {
+    for (const { name, filter } of fixedAudioFilterFavorites().filter(row => row.name.startsWith('RTTY'))) {
+        for (const gain of [-150, -130, 48]) {
+            const old = { ...filter, gain, bands: filter.bands.map(band => ({ ...band, gain: -gain })) };
+            const expected = normalizeAudioFilter(old);
+            assert.equal(expected.gain, gain < 0 ? -96 : 18);
+            assert.deepEqual(expected.bands.map(band => band.gain + expected.gain), [0, 0]);
+            assert.deepEqual(normalizeAudioFilter(expected), expected);
+            const preset = { ...createFilterPreset(filter), filter: old };
+            assert.deepEqual(parseFilterPreset(JSON.stringify(preset)), expected);
+            assert.deepEqual(normalizeAudioFilterFavorites([{ name, filter: old }])[0].filter, expected);
+            const saved = createBackup({}); saved.preferences.audioFilter = old;
+            saved.preferences.audioFilterFavorites = [{ name, filter: old }];
+            const restored = parseBackup(JSON.stringify(saved), createBackup({}));
+            assert.deepEqual(restored.preferences.audioFilter, expected);
+            assert.deepEqual(restored.preferences.audioFilterFavorites[0].filter, expected);
+            if (gain > 0) continue;
+            const processor = new AudioFilterProcessor(48000, old);
+            const input = Float32Array.from({ length: 96000 }, (_, i) => .05 * (
+                Math.sin(2 * Math.PI * 2125 * i / 48000) + Math.sin(2 * Math.PI * 2295 * i / 48000)));
+            const [left, right] = processor.process(input, new Float32Array(input.length));
+            assert.ok(left.every(sample => Number.isFinite(sample) && Math.abs(sample) < .15));
+            assert.ok(right.every(sample => sample === 0));
+            const sections = audioFilterSections(expected);
+            for (const hz of [2125, 2295]) assert.ok(Math.abs(filterResponseDb(sections, hz)) < 1);
+        }
+    }
 });

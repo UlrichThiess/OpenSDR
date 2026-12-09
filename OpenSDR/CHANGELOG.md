@@ -3,7 +3,9 @@
 ## Noch nicht als Release veröffentlicht
 
 - **Audiofenster:** Beim vertikalen Vergroessern waechst der Filterbereich; Spektrum und Wasserfall behalten ihre Hoehe. Ihre Trenner tauschen jeweils nur mit dem Filter Platz, bis dessen Mindesthoehe erreicht ist. Der jeweils andere Anzeigebereich bleibt unveraendert.
-- **Filterskala:** Der untere Rand liegt fest bei −96 dB und wird auch bei niedrigeren Filter- oder Grundpegeln nicht erweitert.
+- **Filterskala und Grundpegel:** Skala und Grundpegel sind fest auf −96 bis +18 dB begrenzt; absolute Einzelpegel auf höchstens +18 dB. Die Grenzen gelten beim Ziehen, per Tastatur, bei der Eingabe und beim Laden von Favoriten/Sicherungen; absolute Filterpegel bleiben innerhalb der Grenzen erhalten. Dadurch werden die überhöhten RTTY-Anhebungen bei extrem niedrigem Grundpegel vermieden.
+
+- **HP/TP nach Audiozoom:** Horizontal verschobene Griffe und Frequenz-Pfeiltasten gehen von ihrer sichtbaren X-Position aus. Vertikales Ziehen verändert weiterhin nur die Flanke; Escape stellt die vorherigen Werte wieder her.
 
 - **Abstimmung per Tastatur:** 0–9 ersetzt die fokussierte Frequenzziffer und wechselt zur nächsten Stelle. **F** fokussiert aus jedem OpenSDR-Fenster die zuletzt markierte Frequenzziffer, auch bei eingeklappter Abstimmung. Pfeiltasten stimmen ab und wechseln die Stelle. **Leertaste** öffnet anschließend die freie MHz-Eingabe; Enter übernimmt, Escape bricht ab. Texteingaben, modale Dialoge und Tastenkombinationen bleiben unbeeinflusst.
 

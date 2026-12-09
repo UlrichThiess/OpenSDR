@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initAudioFilterView } from '../src/audio-filter-view.js';
 import { filterBandEdges, audioFilterSections, filterResponseDb } from '../src/audio-filter.js';
+import { fixedAudioFilterFavorites } from '../src/audio-filter-presets.js';
 import { audioFrequencyTicks } from '../src/audio-frequency.js';
 
 function fixture(run, initial) {
@@ -65,7 +66,7 @@ test('Rechtsklick fuegt mehrere Filter an der Frequenz hinzu; genaue Werte, Akti
     assert.equal(ui.toggle.checked, true);
     assert.equal(ui.view.snapshot().bands.length, 3); assert.ok(ui.view.snapshot().bands.every(row => row.frequency === 1000));
     ui.change('selection', 2); ui.change('gain', 99); ui.change('bandwidth', 321); ui.change('frequency', 3456);
-    assert.equal(ui.view.snapshot().bands[1].gain, 99); assert.equal(ui.view.snapshot().bands[1].bandwidth, 321); assert.equal(ui.view.snapshot().bands[1].frequency, 3456);
+    assert.equal(ui.view.snapshot().bands[1].gain, 18); assert.equal(ui.view.snapshot().bands[1].bandwidth, 321); assert.equal(ui.view.snapshot().bands[1].frequency, 3456);
     ui.enabled.checked = false; ui.enabled.fire('change'); assert.equal(ui.view.snapshot().bands[1].enabled, false);
     ui.setPower(!ui.toggle.checked); const bypass = ui.view.snapshot(); assert.equal(bypass.bypass, true); assert.equal(bypass.bands.length, 3);
     assert.equal(ui.toggle.checked, false);
@@ -181,7 +182,7 @@ test('Abbruch stellt HP/TP zurueck; horizontales Ziehen erhaelt die freie Steilh
     }, initial);
 });
 
-test('Y-Achse beschriftet jede Rasterlinie an deren Hoehe und passt sich grossen Peaks an', () => fixture(ui => {
+test('Y-Achse beschriftet jede Rasterlinie und bleibt auch bei grossen Peaks fest', () => fixture(ui => {
     const check = () => {
         const ticks = new Map(ui.ticks.children.map(tick => [Number(tick.dataset.db), parseFloat(tick.style.top)]));
         for (const db of [0, -24, -48, -72, -96]) assert.ok(ticks.has(db));
@@ -192,8 +193,8 @@ test('Y-Achse beschriftet jede Rasterlinie an deren Hoehe und passt sich grossen
     check(); assert.deepEqual(ui.ticks.children.map(tick => tick.textContent), ['+18', '0', '−24', '−48', '−72', '−96']);
     ui.graph.rect = { left: 100, top: 100, width: 400, height: 200, bottom: 300 }; ui.view.paint(); check();
     ui.graph.fire('contextmenu', { target: ui.handle('2') }); ui.change('gain', 60); check();
-    assert.equal(ui.ticks.children[0].textContent, '+72');
-    assert.ok(parseFloat(ui.handle('2').style.top) > 11);
+    assert.equal(ui.ticks.children[0].textContent, '+18');
+    assert.equal(parseFloat(ui.handle('2').style.top), 11);
     ui.graph.rect.height = 80; ui.view.paint();
     const positions = ui.ticks.children.map(tick => parseFloat(tick.style.top));
     for (let i = 1; i < positions.length; i++) assert.ok(positions[i] - positions[i - 1] >= 9);
@@ -201,21 +202,21 @@ test('Y-Achse beschriftet jede Rasterlinie an deren Hoehe und passt sich grossen
     for (const line of horizontal) assert.ok(positions.some(y => Math.abs(y - Math.max(5, line[0][1])) < .001));
 }, initial));
 
-test('Absolute Filterpegel sind ueber 18 dB frei, auch bei abgesenktem Grundpegel', () => fixture(ui => {
+test('Absolute Filterpegel sind auf 18 dB begrenzt, auch bei abgesenktem Grundpegel', () => fixture(ui => {
     const level = () => ui.view.snapshot().gain + ui.view.snapshot().bands[1].gain;
     ui.graph.fire('contextmenu', { target: ui.handle('2') }); ui.change('output-gain', -60); ui.change('gain', 18);
     assert.equal(level(), 18);
     ui.graph.fire('pointerdown', { target: ui.handle('2') }); ui.win.fire('pointermove', { clientY: 120 });
-    const moved = level(); assert.ok(moved > 18);
+    const moved = level(); assert.equal(moved, 18);
     ui.graph.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 100 });
-    const released = level(); assert.ok(released > moved); assert.equal(ui.view.snapshot().gain, -60);
+    const released = level(); assert.equal(released, moved); assert.equal(ui.view.snapshot().gain, -60);
     ui.win.fire('pointercancel'); assert.equal(level(), released);
-    ui.graph.fire('keydown', { target: ui.handle('2'), key: 'ArrowUp' }); assert.ok(Math.abs(level() - released - .01) < 1e-8);
-    ui.graph.fire('contextmenu', { target: ui.handle('2') }); ui.change('gain', 120); assert.equal(level(), 120);
+    ui.graph.fire('keydown', { target: ui.handle('2'), key: 'ArrowUp' }); assert.equal(level(), 18);
+    ui.graph.fire('contextmenu', { target: ui.handle('2') }); ui.change('gain', 120); assert.equal(level(), 18);
     ui.change('gain', -5.23); assert.ok(Math.abs(level() + 5.23) < 1e-8); assert.equal(Number(ui.gain.value), -5.23);
 }, initial));
 
-test('Grundpegel bewegt sich frei; absolute Filterpegel bleiben bei Maus, Menue und Neustart erhalten', () => fixture(ui => {
+test('Grundpegel bleibt in seinen Grenzen; absolute Filterpegel bleiben bei Maus, Menue und Neustart erhalten', () => fixture(ui => {
     const levels = () => ui.view.snapshot().bands.map(band => band.gain + ui.view.snapshot().gain);
     const before = ui.view.snapshot(), expected = levels(), top = ui.handle('2').style.top;
     ui.output.fire('pointerdown'); ui.output.fire('lostpointercapture'); ui.win.fire('mouseup', { clientY: 170 });
@@ -224,7 +225,7 @@ test('Grundpegel bewegt sich frei; absolute Filterpegel bleiben bei Maus, Menue 
     assert.equal(ui.output.attributes['aria-valuenow'], '-23');
     for (const gain of [-144, 48, -18, 0]) {
         ui.output.fire('contextmenu'); ui.change('output-gain', gain);
-        assert.equal(ui.view.snapshot().gain, gain); assert.deepEqual(levels(), expected);
+        assert.equal(ui.view.snapshot().gain, Math.max(-96, Math.min(18, gain))); assert.deepEqual(levels(), expected);
         const saved = ui.view.snapshot(); ui.view.restore(JSON.parse(JSON.stringify(saved))); assert.deepEqual(ui.view.snapshot(), saved);
     }
     ui.graph.fire('contextmenu', { target: ui.handle('2') }); ui.change('gain', 2.34);
@@ -438,3 +439,60 @@ test('Unterer Filterrand bleibt bei -96 dB, auch bei Grundpegel, tiefen Filtern,
         }
     }
 }, initial));
+
+test('RTTY-Grundpegel stoppt bei -96 und +18 dB mit Maus, Tastatur, Eingabe und Laden', () => {
+    for (const { filter } of fixedAudioFilterFavorites().filter(row => row.name.startsWith('RTTY'))) fixture(ui => {
+        const levels = () => ui.view.snapshot().bands.map(band => band.gain + ui.view.snapshot().gain);
+        const before = ui.view.snapshot();
+        ui.output.fire('pointerdown'); ui.win.fire('pointermove', { clientY: 1000 });
+        assert.equal(ui.view.snapshot().gain, -96); assert.deepEqual(levels(), [0, 0]);
+        ui.win.fire('pointermove', { clientY: 2000 });
+        assert.equal(ui.view.snapshot().gain, -96); assert.deepEqual(levels(), [0, 0]);
+        ui.win.fire('mouseup', { clientY: 2000 });
+        ui.output.fire('keydown', { key: 'ArrowDown' }); ui.output.fire('keydown', { key: 'PageDown' });
+        assert.equal(ui.view.snapshot().gain, -96); assert.deepEqual(levels(), [0, 0]);
+        ui.output.fire('keydown', { key: 'ArrowUp' }); assert.equal(ui.view.snapshot().gain, -95);
+        ui.output.fire('contextmenu'); ui.change('output-gain', -150);
+        assert.equal(ui.view.snapshot().gain, -96); assert.equal(Number(ui['output-gain'].value), -96);
+        ui.output.fire('pointerdown'); ui.win.fire('pointermove', { clientY: -1000 });
+        assert.equal(ui.view.snapshot().gain, 18); assert.deepEqual(levels(), [0, 0]);
+        ui.win.fire('mouseup', { clientY: -1000 });
+        for (const key of ['ArrowUp', 'PageUp']) ui.output.fire('keydown', { key });
+        assert.equal(ui.view.snapshot().gain, 18); assert.deepEqual(levels(), [0, 0]);
+        ui.output.fire('contextmenu'); ui.change('output-gain', 500);
+        assert.equal(ui.view.snapshot().gain, 18); assert.equal(Number(ui['output-gain'].value), 18);
+        assert.equal(ui.output.attributes['aria-valuemin'], '-96'); assert.equal(ui.output.attributes['aria-valuemax'], '18');
+        for (const gain of [-150, 100]) {
+            ui.view.restore({ ...before, gain, bands: before.bands.map(band => ({ ...band, gain: -gain })) });
+            assert.equal(ui.view.snapshot().gain, gain < 0 ? -96 : 18); assert.deepEqual(levels(), [0, 0]);
+        }
+        ui.output.fire('pointerdown'); ui.win.fire('pointermove', { clientY: 1000 });
+        ui.output.fire('keydown', { key: 'Escape' }); assert.equal(ui.view.snapshot().gain, 18);
+    }, filter);
+});
+
+test('HP/TP folgen nach dem Zoomen ihrer sichtbaren X-Position; vertikale Zuege und Abbruch erhalten Frequenzen', () => {
+    for (const key of ['highpass', 'lowpass']) for (const release of ['mouseup', 'pointerup']) fixture(ui => {
+        const bounds = { min: 1500, max: 3000 };
+        ui.zoom(bounds); const before = ui.view.snapshot(), node = ui.handle(key);
+        const startX = 100 + parseFloat(node.style.left), direction = key === 'highpass' ? 1 : -1;
+        const dx = direction * 80, targetX = startX + dx;
+        const expected = Math.round(bounds.min * (bounds.max / bounds.min) ** ((targetX - 100) / 400) * 100) / 100;
+        ui.graph.fire('pointerdown', { target: node, clientX: startX });
+        ui.win.fire(release, { clientX: startX, clientY: 170 });
+        assert.equal(ui.view.snapshot()[key].frequency, before[key].frequency);
+        const slope = ui.view.snapshot()[key].slope;
+        ui.graph.fire('pointerdown', { target: node, clientX: startX });
+        ui.win.fire('pointermove', { clientX: targetX });
+        assert.equal(ui.view.snapshot()[key].frequency, expected);
+        assert.ok(Math.abs(parseFloat(node.style.left) + 100 - targetX) < .01);
+        ui.graph.fire('lostpointercapture'); ui.win.fire(release, { clientX: targetX });
+        assert.equal(ui.view.snapshot()[key].frequency, expected); assert.equal(ui.view.snapshot()[key].slope, slope);
+        ui.view.restore(before);
+        ui.graph.fire('pointerdown', { target: node, clientX: startX }); ui.win.fire('pointermove', { clientX: targetX });
+        ui.graph.fire('keydown', { key: 'Escape' }); assert.deepEqual(ui.view.snapshot(), before);
+        const displayed = bounds.min * (bounds.max / bounds.min) ** ((startX - 100) / 400);
+        ui.graph.fire('keydown', { target: node, key: direction > 0 ? 'ArrowRight' : 'ArrowLeft' });
+        assert.equal(ui.view.snapshot()[key].frequency, Math.round((displayed + direction * .01) * 100) / 100);
+    }, initial);
+});

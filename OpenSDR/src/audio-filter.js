@@ -1,4 +1,6 @@
 export const maxAudioFilters = 32;
+export const minAudioFilterGain = -96;
+export const maxAudioFilterGain = 18;
 export const maxEdgeSlope = 768;
 export const verticalSlope = 'vertical';
 export const clampFilter = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -7,6 +9,7 @@ const record = value => value && typeof value === 'object' && !Array.isArray(val
 
 export function normalizeAudioFilter(value) {
     const config = record(value), hp = record(config.highpass), lp = record(config.lowpass);
+    const storedGain = number(config.gain, 0, -Infinity, Infinity), gain = clampFilter(storedGain, minAudioFilterGain, maxAudioFilterGain);
     const edge = (source, frequency) => ({ frequency: number(source.frequency, frequency, 20, 20000),
         slope: source.slope === verticalSlope ? verticalSlope : number(source.slope, 0, 0, maxEdgeSlope),
         attenuation: number(source.attenuation, 96, 0, 96), enabled: source.enabled !== false });
@@ -30,7 +33,9 @@ export function normalizeAudioFilter(value) {
             bandwidth: Math.max(.001, bandwidth), slope,
             gain: legacyNotch ? -96 : number(row.gain, 6, -Infinity, Infinity), enabled: row.enabled !== false };
     });
-    return { bypass: config.bypass !== false, gain: number(config.gain, 0, -Infinity, Infinity), highpass, lowpass, bands };
+    // Beim Laden alter Werte absolute Filterpegel erhalten, maximal +18 dB.
+    for (const band of bands) band.gain = Math.min(maxAudioFilterGain - gain, band.gain + (storedGain - gain));
+    return { bypass: config.bypass !== false, gain, highpass, lowpass, bands };
 }
 
 // Die Breite ist in Hz bei halber Anhebung bzw. Daempfung definiert.
