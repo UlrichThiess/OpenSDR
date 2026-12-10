@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { RspUsbTransport, openRsp, restartRspFirmware, sameRsp } from './rsp-usb.js';
 let module, device, usb, config, frequency, rate, running = false, chunks = [], available = 0, queue = Promise.resolve(), failure, recovered = false;
+let streamRecovered = false, stableSamples = 0;
 const call = (name, args = []) => module.ccall(name, 'number', args.map(() => 'number'), args, { async: true });
 const closeUsb = () => (usb ? usb.close() : device?.close())?.catch(() => {});
 const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
@@ -10,19 +11,25 @@ async function start(value) {
     if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
 }
 async function recover(value, error) {
-    if (!value || recovered || !usb.restartRequired) throw error;
-    recovered = true; running = false; chunks = []; available = 0;
+    const restartStream = running && usb.readTimedOut;
+    if (!value || (restartStream ? streamRecovered : recovered || !usb.restartRequired)) throw error;
+    if (restartStream) { streamRecovered = true; stableSamples = 0; }
+    else recovered = true;
+    running = false; chunks = []; available = 0;
     try {
         // Erst alle alten USB-Auftraege abbrechen und deren Freigabe abwarten.
         // Die native Bereinigung arbeitet danach nur noch gegen den gesperrten Transport.
         await usb.close();
         await call('rsp_stop');
-        device = await restartRspFirmware(device);
+        // Ein stillstehender Empfang braucht zunaechst nur eine neue USB-Sitzung
+        // samt vollstaendigem STOP/Flush/START, ohne Firmware-Neuanmeldung.
+        if (restartStream) await openRsp(device);
+        else device = await restartRspFirmware(device);
         usb = new RspUsbTransport(device, module); module.usb = usb;
         await start(value);
         running = true;
     } catch (restartError) {
-        throw new Error(`${error.message} Firmware-Neustart fehlgeschlagen: ${restartError.message || restartError}`);
+        throw new Error(`${error.message} ${restartStream ? 'Empfangsneustart' : 'Firmware-Neustart'} fehlgeschlagen: ${restartError.message || restartError}`);
     }
 }
 async function configure(value) {
@@ -32,7 +39,7 @@ async function configure(value) {
     chunks = []; available = 0; usb.error = '';
     // Der neue Versuch schliesst Steuerfehler beim Beenden des alten Tuners ein.
     // Reads, identische Einstellungen, Live-Abstimmung und recover() erneuern ihn nicht.
-    if (restart) recovered = false;
+    if (restart) { recovered = false; streamRecovered = false; stableSamples = 0; }
     try {
         if (restart) {
             // Erst vollstaendig freigeben, bevor die neue USB-Sitzung beginnt.
@@ -71,6 +78,11 @@ async function read(length) {
         Q.set(chunk.Q.subarray(chunk.offset, chunk.offset + count), offset);
         offset += count; chunk.offset += count; available -= count;
         if (chunk.offset === chunk.I.length) chunks.shift();
+    }
+    // Erst zehn Sekunden tatsaechlich gelieferter Samples geben einen neuen
+    // Versuch frei. Warten und Frequenzwechsel erlauben keine Neustartschleife.
+    if (streamRecovered && (stableSamples += length) >= rate * 10) {
+        streamRecovered = false; stableSamples = 0;
     }
     return { I, Q, frequency, data: { rspGaps: module._rsp_gaps() } };
 }

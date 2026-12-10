@@ -433,3 +433,108 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
     } finally { await source.close(); }
     assert.equal(pending.length, 0); assert.equal(closed, 5); assert.equal(opened, false);
 });
+
+async function timeoutReceiver({ failReopen = false, persistent = false } = {}) {
+    const m = await core(), next = fragments(), pending = [], starts = [], order = [];
+    let opened = false, closing = false, frozen = false, opens = 0, flags = 0;
+    const check = () => assert.equal(opened && !closing, true, 'Keine Befehle waehrend Close');
+    const device = { vendorId: 0x1df7, productId: 0x3020, serialNumber: 'stream-timeout', configuration: {},
+        get opened() { return opened; },
+        open: async () => {
+            assert.equal(closing, false); assert.equal(pending.length, 0);
+            if (++opens > 1 && failReopen) throw new Error('test reopen failed');
+            opened = true; order.push('open');
+        },
+        claimInterface: async () => check(), clearHalt: async () => check(),
+        selectAlternateInterface: async () => check(),
+        close: async () => {
+            assert.equal(closing, false); closing = true;
+            await new Promise(resolve => setTimeout(resolve, 5));
+            while (pending.length) pending.shift()(Object.assign(new Error('Read cancelled by close'), { name: 'AbortError' }));
+            if (!persistent) frozen = false;
+            opened = closing = false; order.push('closed');
+        },
+        controlTransferIn: async (_setup, length) => { check(); return { status: 'ok', data: new DataView(new ArrayBuffer(length)) }; },
+        controlTransferOut: async (setup, data) => {
+            check(); assert.notEqual(setup.request, 0x40, 'Kein Firmware-Neustart bei einem Lesestillstand');
+            if (setup.request === 0x41 && (setup.value & 31) === 9) {
+                const reg = (setup.value >>> 8) & 15;
+                if (reg === 2) flags ^= 2;
+                if (reg === 1) flags ^= 1;
+            }
+            return { status: 'ok', bytesWritten: data.length };
+        },
+        transferIn: (_endpoint, length) => {
+            check();
+            if (frozen && length !== 1024) return new Promise((_resolve, reject) => pending.push(reject));
+            const data = next(length);
+            // Nullsignal mit korrekten Paketen und RF-/Gain-Bestaetigungen.
+            for (let p = 0; p < length; p += 1024) data.setUint16(p + 4, flags << 13, true);
+            return Promise.resolve({ status: 'ok', data });
+        }
+    };
+    const ccall = m.ccall;
+    m.ccall = (...args) => { if (args[0] === 'rsp_start') starts.push([...args[3]]); return ccall(...args); };
+    const self = { createOpenRsp: async () => m };
+    const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
+    self.postMessage = data => worker.onmessage({ data });
+    const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
+    vm.runInNewContext(code, { self, navigator: { usb: { getDevices: async () => [device] } },
+        RspUsbTransport, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
+    const config = { tuner: 2, antenna: 0, lna: 3, gr: 40, automatic: true, bias: true, fmNotch: false, dabNotch: true, amNotch: false };
+    const source = new RspSource(() => config, worker);
+    await source.rpc('open', { identity: { serialNumber: 'stream-timeout' }, base: 'https://example.test/vendor/openrsp/' });
+    await source.setParameter('frequency_correction', 1.25);
+    await source.startReceiving();
+    return { source, starts, order, freeze: () => { frozen = true; }, stats: () => ({ opens, pending: pending.length, opened }) };
+}
+
+for (const phase of ['read', 'tune']) test('WASM setzt einen stillstehenden Empfang mit aktuellen Einstellungen fort: ' + phase, async () => {
+    const { source, starts, order, freeze, stats } = await timeoutReceiver();
+    try {
+        await Promise.all([97000000, 101500000, 88500000, 104500000, 97000000, 107900000, 99500000].map(hz => source.setCenterFrequency(hz)));
+        assert.equal(starts.length, 1, 'Frequenzwechsel und Nullsignal benoetigen keinen Neustart');
+        freeze();
+        if (phase === 'tune') await source.setCenterFrequency(101500000);
+        const blocks = await Promise.all([source.readSamples(2048000), source.readSamples(102400)]);
+        assert.equal(starts.length, 2);
+        assert.deepEqual(starts[1], [2048000, phase === 'tune' ? 101500000 : 99500000, 2, 0, 3, 40, 1, 1.25, 1, 0, 1, 0]);
+        assert.deepEqual(order, ['open', 'closed', 'open']);
+        assert.equal(stats().pending, 0);
+        for (const block of blocks) {
+            assert.equal(block.frequency, starts[1][1]); assert.ok(block.I.every(Number.isFinite));
+        }
+        // Erst nach zehn Sekunden ausgelieferten Samples darf ein neuer Stillstand
+        // nochmals heilen; erfolgreiche Kurzantworten reichen dafuer nicht.
+        for (let i = 0; i < 9; i++) await source.readSamples(2048000);
+        freeze();
+        assert.equal((await source.readSamples(2048000)).frequency, starts[1][1]);
+        assert.equal(starts.length, 3);
+    } finally { await source.close(); }
+    assert.equal(stats().pending, 0); assert.equal(stats().opened, false);
+});
+
+test('Ein sofort wiederholter Stillstand startet keine Wiederanlaufschleife', async () => {
+    const { source, starts, freeze, stats } = await timeoutReceiver();
+    try {
+        freeze(); await source.readSamples(2048000);
+        await source.setCenterFrequency(97000000);
+        freeze();
+        const results = await Promise.allSettled([source.readSamples(2048000), source.readSamples(102400)]);
+        for (const result of results) { assert.equal(result.status, 'rejected'); assert.match(result.reason.message, /USB-Zeitüberschreitung.*IN 1/); }
+        assert.equal(starts.length, 2); assert.equal(stats().opens, 2);
+    } finally { await source.close(); }
+});
+
+for (const reason of ['reopen', 'no-data']) test('Gescheiterter Wiederanlauf bewahrt den urspruenglichen Timeout: ' + reason, async () => {
+    const { source, starts, freeze, stats } = await timeoutReceiver({ failReopen: reason === 'reopen', persistent: reason === 'no-data' });
+    try {
+        freeze();
+        await assert.rejects(source.readSamples(2048000), reason === 'reopen'
+            ? /USB-Zeitüberschreitung.*Empfangsneustart fehlgeschlagen:.*test reopen failed/
+            : /USB-Zeitüberschreitung.*Empfangsneustart fehlgeschlagen:.*USB-Zeitüberschreitung/);
+        await assert.rejects(source.readSamples(102400), /USB-Zeitüberschreitung/);
+        assert.equal(stats().opens, 2); assert.equal(starts.length, reason === 'reopen' ? 1 : 2);
+    } finally { await source.close(); }
+    assert.equal(stats().pending, 0); assert.equal(stats().opened, false);
+});

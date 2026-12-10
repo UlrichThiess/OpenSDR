@@ -203,7 +203,7 @@ test('Haengende Flush-Synchronisierung beendet die Verbindung ohne neue Reads', 
     }), {});
     const failed = assert.rejects(usb.stream(2), /Flush kann den Endpunkt nicht synchronisieren/);
     t.mock.timers.tick(2500);
-    await failed; assert.equal(closed, 1);
+    await failed; assert.equal(closed, 1); assert.ok(!usb.readTimedOut);
 });
 test('Freie Firmware wird nur im ROM-Modus in RAM geladen und neu angemeldet',async()=>{
     const calls=[],firmware=new Uint8Array(5000).fill(17);
@@ -507,7 +507,7 @@ test('Ein haengender USB-Transfer bleibt zeitlich begrenzt und schliesst das Ger
     await usb.stream(0);
     const failed = assert.rejects(usb.read(), /USB-Zeitüberschreitung.*IN 1/);
     t.mock.timers.tick(4001);
-    await failed; assert.equal(closed, 1);
+    await failed; assert.equal(closed, 1); assert.equal(usb.readTimedOut, true);
 });
 test('Fortlaufende Fragmente setzen das gemeinsame Zeitlimit nicht zurueck', async t => {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
@@ -518,6 +518,7 @@ test('Fortlaufende Fragmente setzen das gemeinsame Zeitlimit nicht zurueck', asy
     await usb.stream(0);
     await assert.rejects(usb.read(), /Zeitüberschreitung.*kein vollständiger Datenblock/);
     assert.ok(reads <= 9);
+    assert.equal(usb.readTimedOut, true); assert.ok(usb.closing);
     await usb.stream(1);
 });
 
@@ -589,6 +590,7 @@ test('Abziehen, Abbruch, fehlende Freigabe und bereits geschlossene Geraete werd
         await usb.stream(0);
         await assert.rejects(usb.read(), new RegExp(name + ': device unavailable'));
         assert.equal(reads, 4, name);
+        assert.ok(!usb.readTimedOut, name + ' ist kein eigener Datenstrom-Timeout');
         await usb.stream(1);
     }
 });

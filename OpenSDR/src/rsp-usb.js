@@ -246,14 +246,22 @@ export class RspUsbTransport {
     }
     async read() {
         const until = Date.now() + 4000;
-        const cancel = () => { this.close().catch(() => {}); };
+        const cancel = () => {
+            // Nur unser eigenes Leselimit darf einen Empfangsneustart ausloesen.
+            // Vor close merken; dessen Abbruchfehler sind keine neue Ursache.
+            this.readTimedOut = this.active && !this.closing && this.device.opened !== false;
+            this.close().catch(() => {});
+        };
         const wait = (promise, message) => deadline(promise, Math.max(1, until - Date.now()), message, cancel);
         let empty = 0, overflows = 0, transferErrors = 0, firstTransferError;
         while (true) {
             if (!this.active || !this.queue.length) throw new Error('RSPduo-Datenstrom beendet.');
             const bytes = this.buffered();
             if (bytes) return bytes;
-            if (Date.now() >= until) throw new Error(`RSPduo-USB-Zeitüberschreitung: nur ${this.tail.length} Bytes, kein vollständiger Datenblock.`);
+            if (Date.now() >= until) {
+                const error = new Error(`RSPduo-USB-Zeitüberschreitung: nur ${this.tail.length} Bytes, kein vollständiger Datenblock.`);
+                cancel(); throw error;
+            }
             let result;
             try {
                 result = await wait(this.queue.shift(), `RSPduo-USB-Zeitüberschreitung (IN 1, ${this.tail.length} gepufferte Bytes). USB-Verbindung prüfen.`);
