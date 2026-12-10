@@ -434,9 +434,9 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
     assert.equal(pending.length, 0); assert.equal(closed, 5); assert.equal(opened, false);
 });
 
-async function timeoutReceiver({ failReopen = false, persistent = false } = {}) {
+async function timeoutReceiver({ failReopen = false, persistent = false, flushError = false, rebootFails = false } = {}) {
     const m = await core(), next = fragments(), pending = [], starts = [], order = [];
-    let opened = false, closing = false, frozen = false, opens = 0, flags = 0;
+    let opened = false, closing = false, frozen = false, opens = 0, flags = 0, rebooted = false, current;
     const check = () => assert.equal(opened && !closing, true, 'Keine Befehle waehrend Close');
     const device = { vendorId: 0x1df7, productId: 0x3020, serialNumber: 'stream-timeout', configuration: {},
         get opened() { return opened; },
@@ -456,7 +456,12 @@ async function timeoutReceiver({ failReopen = false, persistent = false } = {}) 
         },
         controlTransferIn: async (_setup, length) => { check(); return { status: 'ok', data: new DataView(new ArrayBuffer(length)) }; },
         controlTransferOut: async (setup, data) => {
-            check(); assert.notEqual(setup.request, 0x40, 'Kein Firmware-Neustart bei einem Lesestillstand');
+            check();
+            if (setup.request === 0x40) {
+                assert.equal(flushError, true, 'Firmware-Neustart nur nach gescheitertem USB-Wiederanlauf');
+                if (rebootFails) throw Object.assign(new Error('test firmware denied'), { name: 'SecurityError' });
+                rebooted = true; current = Object.create(device); order.push('reboot');
+            }
             if (setup.request === 0x41 && (setup.value & 31) === 9) {
                 const reg = (setup.value >>> 8) & 15;
                 if (reg === 2) flags ^= 2;
@@ -466,6 +471,7 @@ async function timeoutReceiver({ failReopen = false, persistent = false } = {}) 
         },
         transferIn: (_endpoint, length) => {
             check();
+            if (flushError && !rebooted && opens > 1 && length === 1024) return Promise.reject(Object.assign(new Error('test flush transfer failed'), { name: 'NetworkError' }));
             if (frozen && length !== 1024) return new Promise((_resolve, reject) => pending.push(reject));
             const data = next(length);
             // Nullsignal mit korrekten Paketen und RF-/Gain-Bestaetigungen.
@@ -473,14 +479,16 @@ async function timeoutReceiver({ failReopen = false, persistent = false } = {}) 
             return Promise.resolve({ status: 'ok', data });
         }
     };
+    current = device;
+    const usbApi = { getDevices: async () => [current] };
     const ccall = m.ccall;
     m.ccall = (...args) => { if (args[0] === 'rsp_start') starts.push([...args[3]]); return ccall(...args); };
     const self = { createOpenRsp: async () => m };
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
-    vm.runInNewContext(code, { self, navigator: { usb: { getDevices: async () => [device] } },
-        RspUsbTransport, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
+    vm.runInNewContext(code, { self, navigator: { usb: usbApi },
+        RspUsbTransport, openRsp, restartRspFirmware: d => restartRspFirmware(d, usbApi), sameRsp, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 2, antenna: 0, lna: 3, gr: 40, automatic: true, bias: true, fmNotch: false, dabNotch: true, amNotch: false };
     const source = new RspSource(() => config, worker);
     await source.rpc('open', { identity: { serialNumber: 'stream-timeout' }, base: 'https://example.test/vendor/openrsp/' });
@@ -535,6 +543,24 @@ for (const reason of ['reopen', 'no-data']) test('Gescheiterter Wiederanlauf bew
             : /USB-Zeitüberschreitung.*Empfangsneustart fehlgeschlagen:.*USB-Zeitüberschreitung/);
         await assert.rejects(source.readSamples(102400), /USB-Zeitüberschreitung/);
         assert.equal(stats().opens, 2); assert.equal(starts.length, reason === 'reopen' ? 1 : 2);
+    } finally { await source.close(); }
+    assert.equal(stats().pending, 0); assert.equal(stats().opened, false);
+});
+
+for (const rebootFails of [false, true]) test('Timeout und NetworkError beim STOP-Flush erlauben einen Firmware-Neustart: ' + !rebootFails, async () => {
+    const { source, starts, freeze, order, stats } = await timeoutReceiver({ flushError: true, rebootFails });
+    try {
+        freeze();
+        if (rebootFails) {
+            await assert.rejects(source.readSamples(2048000), /USB-Zeitüberschreitung.*Empfangsneustart fehlgeschlagen:.*test flush transfer failed.*Firmware-Neustart fehlgeschlagen: test firmware denied/);
+            await assert.rejects(source.readSamples(102400), /USB-Zeitüberschreitung/);
+            assert.equal(stats().opens, 3);
+        } else {
+            const block = await source.readSamples(2048000);
+            assert.equal(block.frequency, 99500000); assert.equal(block.I.length, 2048000);
+            assert.deepEqual(starts[2], starts[0], 'Alle Einstellungen bleiben auch nach Firmware-Neustart erhalten');
+            assert.equal(stats().opens, 4); assert.equal(order.filter(item => item === 'reboot').length, 1);
+        }
     } finally { await source.close(); }
     assert.equal(stats().pending, 0); assert.equal(stats().opened, false);
 });

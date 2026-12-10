@@ -309,9 +309,9 @@ test('Oeffnungsfehler schliesst USB, Timeout beendet den Vorgang',async()=>{
     assert.equal(closed,1);
     await assert.rejects(deadline(new Promise(()=>{}),10,'timeout',()=>cancelled++),/timeout/);assert.equal(cancelled,1);
 });
-test('RSP-Einstellungen behalten eigene Raten und schalten Bias-Tee nach Laden aus',()=>{
+test('RSP-Einstellungen behalten eigene Raten und Bias-Tee nach Laden',()=>{
     const p=normalizePreferences({controls:{source:'sdrplay','sample-rate':'10000000','rtl-sample-rate':'1024000','rsp-tuner':'2','rsp-antenna':'hiz','rsp-bias':true,'rsp-gr':55}}).controls;
-    assert.equal(p['sample-rate'],'10000000'); assert.equal(p['rsp-sample-rate'],'10000000');assert.equal(p['rtl-sample-rate'],'1024000');assert.equal(p['rsp-tuner'],'2');assert.equal(p['rsp-gr'],55);assert.equal(p['rsp-bias'],false);
+    assert.equal(p['sample-rate'],'10000000'); assert.equal(p['rsp-sample-rate'],'10000000');assert.equal(p['rtl-sample-rate'],'1024000');assert.equal(p['rsp-tuner'],'2');assert.equal(p['rsp-gr'],55);assert.equal(p['rsp-bias'],true);
     assert.equal(normalizePreferences({controls:{source:'usb','sample-rate':'10000000'}}).controls['sample-rate'],'2048000');
     assert.equal(normalizePreferences({controls:{source:'usb','sample-rate':'1024000'}}).controls['rtl-sample-rate'],'1024000');
 });

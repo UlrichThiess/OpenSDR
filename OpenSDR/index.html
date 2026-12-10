@@ -91,7 +91,7 @@
         <div class="brand-group">
           <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.6.10</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.6.11</a>
             <button id="version-check" type="button" title="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -190,13 +190,9 @@
       <section class="rds-card" aria-label="RDS / DLS">
         <span id="rds-station" class="panel-caption" hidden></span>
         <span id="rds-count" class="panel-count" title="Anzahl der Meldungen" hidden></span>
-        <p id="rds-status" role="status">Starte WFM-Empfang für eine RDS-Analyse.</p>
         <div class="rds-display">
           <div><small id="rds-name-label">SENDERNAME (PS)</small><strong id="rds-ps">—</strong></div>
-          <div class="rds-identifiers">
-            <div><small id="rds-id-label">PROGRAMM-ID (PI)</small><strong id="rds-pi">—</strong></div>
-            <div id="rds-ecc-field"><small>ECC</small><strong id="rds-ecc" title="ECC noch nicht empfangen. Warte auf RDS-Gruppe 1A des Senders.">—</strong></div>
-          </div>
+          <div><small id="rds-id-label">PROGRAMM-ID (PI)</small><strong id="rds-pi">—</strong></div>
           <div class="rds-text-block"><small>RADIOTEXT</small><ol id="rds-text" class="rds-text-history rds-current" aria-label="Radiotext-Verlauf" aria-live="polite" aria-atomic="true"><li>—</li></ol></div>
         </div>
         <div class="rds-categories">

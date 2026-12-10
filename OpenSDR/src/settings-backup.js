@@ -1,3 +1,4 @@
+import { updateReceiverProfile } from './receiver-profiles.js';
 import { t } from './i18n.js';
 import { normalizePreferences, preferencesKey, migratePlotControls, migrateDisplayControls } from './preferences.js';
 import { normalizeLayout, migrateRfLayout, layoutKey } from './layout.js';
@@ -36,9 +37,11 @@ export function parseBackup(text, current, now = new Date()) {
     }
     const preferences = value.preferences ?? {};
     let layout = value.layout ?? {};
-    if (!['controls', 'scope', 'details', 'dabChannels', 'trafficFilter', 'audioFilter'].every(key => validObject(preferences, key))
+    if (!['controls', 'scope', 'details', 'dabChannels', 'trafficFilter', 'audioFilter', 'receiverProfiles'].every(key => validObject(preferences, key))
         || !['heights', 'collapsed'].every(key => validObject(layout, key))
         || !zones.every(zone => !has(layout, zone) || (Array.isArray(layout[zone]) && layout[zone].every(id => typeof id === 'string')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
+    if (preferences.receiverProfiles && (!validObject(preferences.receiverProfiles, 'devices')
+        || Object.values(preferences.receiverProfiles.devices ?? {}).some(profile => !record(profile) || !validObject(profile, 'controls') || !validObject(profile, 'bandwidths')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (has(preferences, 'version') && preferences.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));
     layout = migrateRfLayout(layout);
     const base = createBackup(current, now);
@@ -65,6 +68,10 @@ export function parseBackup(text, current, now = new Date()) {
     const fullLayout = has(value, 'format') && value.version === 1 && typeof value.savedAt === 'string'
         && Number.isFinite(Date.parse(value.savedAt)) && has(value, 'preferences') && has(value, 'favorites')
         && ['width', 'leftWidth', 'heights', 'collapsed', ...zones].every(key => has(layout, key));
+    if (!has(preferences, 'receiverProfiles')) {
+        if (fullLayout) mergedPreferences.receiverProfiles = {};
+        else if (mergedPreferences.receiverProfiles.selected) updateReceiverProfile(mergedPreferences.receiverProfiles, mergedPreferences.receiverProfiles.selected, controls, mergedPreferences.mode);
+    }
     const savedLayout = fullLayout ? normalizeLayout(layout) : layout;
     if (fullLayout && !has(preferences, 'audioFilterFavorites')) mergedPreferences.audioFilterFavorites = [];
     if (fullLayout && !has(preferences, 'audioFilterFavoriteSort')) mergedPreferences.audioFilterFavoriteSort = 'manual';

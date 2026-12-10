@@ -477,7 +477,6 @@ main { padding: 6px 0; min-width: 0; }
 .panel-content > .rds-card { display: flex; flex-direction: column; align-items: stretch; flex: 0 0 auto; min-height: 0; gap: 8px; }
 .rds-card .rds-display { grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: auto auto; min-height: 0; flex: 0 0 auto; }
 .rds-display > div:nth-child(2) small { white-space: nowrap; }
-.rds-identifiers { display: flex; gap: 12px; align-items: flex-start; }
 .rds-text-block { grid-column: 1 / -1; display: flex; flex-direction: column; min-height: 0; }
 .rds-text-history { list-style: none; margin: 0; padding: 0 5px 0 0; flex: 1 1 auto; min-height: 20px; overflow: visible; }
 .rds-text-history li { white-space: normal; overflow-wrap: anywhere; font: 400 14px/1.45 system-ui, sans-serif; color: #a7bdca; padding: 6px 0; border-top: 1px solid #29394b; }
@@ -728,7 +727,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #dab-status { color: #95aabe; font-size: 14px; }
 #dab-ensemble { display: block; margin-top: 12px; }
 #tmc-status { color: #95aabe; font-size: 14px; }
-#traffic-filter[hidden], #rds-ecc-field[hidden] { display: none; }
+#traffic-filter[hidden] { display: none; }
 
 
 .dab-controls select, .dab-controls option, .dab-service { font-size: 14px; }

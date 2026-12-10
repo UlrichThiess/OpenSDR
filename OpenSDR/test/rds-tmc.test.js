@@ -258,15 +258,14 @@ function viewFixture(storage, tmcData = table) {
         children: [], ownerDocument: { createElement: element }, replaceChildren(...items) { this.children = items; }
     }]));
     let time = 1000;
-    const ecc = {};
-    const view = initRdsView(lists, { storage: { ...storage }, radioTextDelay: 0, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData, eccElement: ecc });
+    const view = initRdsView(lists, { storage: { ...storage }, radioTextDelay: 0, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData });
     view.beginFrequency(97000000);
     const receive = (message = baseMessage, extra = {}) => view.update({ stationName: 'TESTFM', pi: 'D301', textComplete: true, text: 'Radiotext',
         rtPlus: { traffic: 'RT+ Verkehr', weather: 'Sonne' }, tmc: { ...baseService, messages: message ? [message] : [] }, ...extra });
-    return { view, lists, storage, receive, ecc, sections, setTime: value => { time = value; } };
+    return { view, lists, storage, receive, sections, setTime: value => { time = value; } };
 }
 
-test('ECC durchlaeuft CRC-Bitpfad, Senderanzeige und spaete TMC-Anmeldung', () => {
+test('ECC durchlaeuft CRC-Bitpfad und spaete TMC-Anmeldung', () => {
     const f = viewFixture();
     let received;
     const decoder = new RdsDecoder(data => { received = data; f.view.update(data); });
@@ -280,8 +279,6 @@ test('ECC durchlaeuft CRC-Bitpfad, Senderanzeige und spaete TMC-Anmeldung', () =
     }
     group([0xd301, 0, 0, 0]);
     assert.equal(received.ecc, null);
-    assert.equal(f.ecc.textContent, '—');
-    assert.match(f.ecc.title, /noch nicht empfangen/);
     group([0xd301, 0x1000, 0x10e1, 0]); // Variante 1 ist keine ECC.
     group([0xd301, 0x1800, 0xd301, 0]); // 1B enthaelt nur die PI-Wiederholung.
     group([0xd301, 0x1000, 0x00e0, 0], 2);
@@ -290,8 +287,6 @@ test('ECC durchlaeuft CRC-Bitpfad, Senderanzeige und spaete TMC-Anmeldung', () =
     group([0xd301, 0x1000, 0x8fe0, 0]); // LA und PIN-Bits duerfen Variante 0 nicht verdecken.
     assert.equal(received.ecc, 224);
     assert.equal(received.tmc.detected, false);
-    assert.equal(f.ecc.textContent, 'E0');
-    assert.match(f.ecc.title, /empfangen in RDS-Gruppe 1A/);
     group([0xd301, 0x3010, 0x0064, 0xcd46]);
     group([0xd301, 0x3010, 0x40cd, 0xcd46]);
     group([0xd301, 0x8009, 101, 30748]);
@@ -299,11 +294,9 @@ test('ECC durchlaeuft CRC-Bitpfad, Senderanzeige und spaete TMC-Anmeldung', () =
     assert.match(f.lists.tmc.children[0].textContent, /^A861 · Rheinfelden:/);
     group([0xd302, 0, 0, 0]);
     assert.equal(received.ecc, null);
-    assert.equal(f.ecc.textContent, '—');
     group([0xd302, 0x1000, 0x00e0, 0]);
     decoder.reset(); f.view.beginFrequency(101000000);
     assert.equal(decoder.tmc.ecc, null);
-    assert.equal(f.ecc.textContent, '—');
 });
 
 test('Sender-ECC bleibt von einer abweichenden TMC-ECC getrennt', () => {
@@ -315,15 +308,13 @@ test('Sender-ECC bleibt von einer abweichenden TMC-ECC getrennt', () => {
     feed(0x3010, 0x40cd, 0xcd46);
     feed(0x3010, 0x80e0, 0xcd46);
     assert.equal(received.ecc, null);
-    assert.equal(f.ecc.textContent, '—');
     feed(0x1000, 0x00e1);
     assert.equal(received.ecc, 225);
     assert.equal(received.tmc.ecc, 224);
-    assert.equal(f.ecc.textContent, 'E1');
     // Abmeldung der TMC-ODA darf die Sender-ECC nicht loeschen.
     feed(0x3010, 0, 0x4bd7);
     assert.equal(received.tmc.detected, false);
-    assert.equal(f.ecc.textContent, 'E1');
+    assert.equal(received.ecc, 225);
 });
 
 test('TMC-Status wechselt bei spaeter ECC in allen Sprachen zur empfangenen Kennung', () => {
@@ -333,11 +324,6 @@ test('TMC-Status wechselt bei spaeter ECC in allen Sprachen zur empfangenen Kenn
         assert.match(status, /ECC E0/);
         assert.doesNotMatch(status, /\{0\}/);
     }
-    const f = viewFixture();
-    f.receive(null, { ecc: 224 });
-    f.view.setUpdatingEnabled(false);
-    f.receive(null, { ecc: 225 });
-    assert.equal(f.ecc.textContent, 'E0');
 });
 
 test('TMC- und RDS-Hinweise zeigen nur die Zeit; Wiederholungen behalten Reihenfolge und Zeit', () => {

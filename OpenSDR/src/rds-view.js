@@ -7,7 +7,7 @@ import { RdsTextBuffer } from './rds-text-buffer.js';
 import { matchesTrafficFilter } from './traffic-filter.js';
 import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
-export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, eccElement = null, stationElement = null, countElements = {}, tmcData = globalThis.OpenSDRTmcData, onTmcService = () => {}, onRadioText = () => {}, onReceptionReset = () => {}, onMusicCopy = () => {}, radioTextDelay = 3000, schedule = setTimeout, cancel = clearTimeout } = {}) {
+export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, stationElement = null, countElements = {}, tmcData = globalThis.OpenSDRTmcData, onTmcService = () => {}, onRadioText = () => {}, onReceptionReset = () => {}, onMusicCopy = () => {}, radioTextDelay = 3000, schedule = setTimeout, cancel = clearTimeout } = {}) {
     limit = Math.max(1, Math.min(10, limit));
     const formatter = new Intl.DateTimeFormat(locale, {
         year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -29,13 +29,6 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
         if (!saved && !storageReported) { storageReported = true; onStorageError(); }
     }
     storageResult(store.cleanup());
-    function renderEcc(ecc = null) {
-        if (!eccElement) return;
-        const received = Number.isInteger(ecc) && ecc > 0 && ecc <= 255;
-        eccElement.textContent = received ? ecc.toString(16).toUpperCase().padStart(2, '0') : '—';
-        eccElement.title = received ? tr`Erweiterte Länderkennung des Senders, empfangen in RDS-Gruppe 1A.`
-            : tr`ECC noch nicht empfangen. Warte auf RDS-Gruppe 1A des Senders.`;
-    }
     function render() {
         const visible = { ...(preview && !name ? mergeRdsRecords(preview.records, records, limit, stationId ? 128 : 64) : records) };
         if (dabMode) visible.tmc = tpegRows;
@@ -128,7 +121,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     function beginReception() {
         preview = store.atFrequency(frequency); pi = '';
         resetReceived(); onTmcService(dabMode ? tpegService : null);
-        renderEcc(); render();
+        render();
         for (const field of ['current', 'tmc']) {
             const panel = lists[field].closest?.('.panel-content');
             if (panel) panel.scrollTop = 0;
@@ -164,7 +157,6 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 if (country !== receivedCountry) { receivedCountry = country; tmcRevision++; }
                 onTmcService(data.tmc);
             }
-            renderEcc(data.ecc);
             let musicChanged = false;
             if (data.stationName && data.stationName !== name) {
                 records = mergeRdsRecords(store.get(data.stationName, stationId)?.records, records, limit, stationId ? 128 : 64);

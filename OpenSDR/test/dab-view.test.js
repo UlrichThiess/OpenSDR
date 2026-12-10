@@ -35,7 +35,7 @@ test('DAB-Kopfzeile folgt Programmliste und Auswahl und leert sich beim Kanalwec
 test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Band III', () => {
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const code = main.slice(main.indexOf('function receiverSource()'), main.indexOf('const radio ='))
-        + main.slice(main.indexOf('function changeMode('), main.indexOf('\nfunction setRdsStatus('));
+        + main.slice(main.indexOf('function changeMode('), main.indexOf('\nfunction clearRds('));
     for (const receiver of ['rtl', 'sdrplay']) for (const hz of [7100000, 99500000, 178352000, 220352000, 433500000]) {
         const fields = new Map();
         const $ = id => { if (!fields.has(id)) fields.set(id, { value: id === 'dab-service' ? '' : '0', replaceChildren() {} }); return fields.get(id); };
@@ -53,7 +53,7 @@ test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Ban
             tune: frequency => { tunings++; state.hz = frequency; }, setAxes: noop, showMessage: noop,
             getMode: mode => mode, modeParameters: () => ({ hasSquelch: () => false, hasBandwidth: () => false }),
             bandwidthOptions: { DAB: [1536000] }, Option: function () {}, locale: 'de-DE',
-            rds: { setEnabled: noop }, clearRds: noop, setRdsStatus: noop, t: text => text, persistPreferences: noop,
+            rds: { setEnabled: noop }, clearRds: noop, t: text => text, persistPreferences: noop,
             tpegStatus: () => '', tpegTraffic: { reset: noop }
         });
         assert.equal(state.hz, hz); assert.equal(resetHz, hz); assert.equal(tunings, 0);

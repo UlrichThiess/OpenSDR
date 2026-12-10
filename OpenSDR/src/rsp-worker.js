@@ -29,7 +29,11 @@ async function recover(value, error) {
         await start(value);
         running = true;
     } catch (restartError) {
-        throw new Error(`${error.message} ${restartStream ? 'Empfangsneustart' : 'Firmware-Neustart'} fehlgeschlagen: ${restartError.message || restartError}`);
+        const failure = new Error(`${error.message} ${restartStream ? 'Empfangsneustart' : 'Firmware-Neustart'} fehlgeschlagen: ${restartError.message || restartError}`);
+        // Scheitert die neue Sitzung selbst mit einem USB-Uebertragungsfehler,
+        // die vorhandene einmalige Firmware-Wiederherstellung anschliessen.
+        if (restartStream && !recovered && usb.restartRequired) return recover(value, failure);
+        throw failure;
     }
 }
 async function configure(value) {

@@ -1,4 +1,5 @@
 import { UsbReceiverProvider } from './usb-source.js';
+import { ReceiverProfiles } from './receiver-profiles.js';
 import { RspProvider } from './rsp-source.js';
 import { RSP_RATES, RTL_RATES, rspConfig, rspLnaMax } from './rsp-usb.js';
 import { t, tr, locale, language, translateDocument } from './i18n.js';
@@ -49,6 +50,7 @@ import { countries } from './band-plans.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
 const preferences = normalizePreferences(readLocal(preferencesKey));
+const receiverProfiles = new ReceiverProfiles(preferences.receiverProfiles, preferences.controls);
 let preferencesReady = false;
 
 const $ = (id) => document.getElementById(id);
@@ -65,7 +67,6 @@ const spectrum = new CorrectedSpectrum(4096);
 const rfLevel = new RfLevel();
 let trafficFilter;
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic'), tmc: $('tmc-traffic') }, {
-    eccElement: $('rds-ecc'),
     stationElement: $('rds-station'),
     countElements: { rds: $('rds-count'), tmc: $('tmc-count') },
     onRadioText: text => adMute.receive(text),
@@ -87,14 +88,13 @@ const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-mus
 const tpegTraffic = new TpegTraffic((rows, service) => radioTextHistory.setTpegTraffic(rows, service));
 const dlsHistory = new DlsHistory(radioTextHistory, (name, id) => {
     $('rds-ps').textContent = name || '—'; $('rds-pi').textContent = id;
-}, () => setRdsStatus(''));
+});
 trafficFilter = initTrafficFilter({ region: $('traffic-region') }, preferences.trafficFilter,
     (value, changed) => { radioTextHistory.setTrafficFilter(value); if (changed) persistPreferences(); });
 const rds = new RdsDecoder((data) => {
     $('rds-ps').textContent = data.ps || '—';
     $('rds-pi').textContent = data.pi || '—';
     radioTextHistory.update(data);
-    setRdsStatus(data.ps ? '' : t('RDS-Synchronisation gefunden · warte auf Sendername.'));
 });
 const rspProvider = new RspProvider(hz => rspConfig(Object.fromEntries(Object.keys(controlDefaults).filter(id => id.startsWith('rsp-')).map(id => [id, typeof controlDefaults[id] === 'boolean' ? $(id).checked : $(id).value])), hz), identity => {
     $('rsp-device-serial').value = identity.serialNumber;
@@ -272,12 +272,12 @@ async function tune(hz, station = null, { scan = false } = {}) {
     audioPlayer.reset();
     rds.reset();
     clearRds();
-    if (state.playing && state.mode === 'WBFM') setRdsStatus(t('Suche RDS-Signal bei 57 kHz …'));
     persistPreferences();
     await tuner.set(state.hz);
 }
 
 function changeMode(mode, bandwidth = null) {
+    const previousMode = state.mode;
     cancelDabSearch();
     if (state.mode !== mode) { levels.reset(); lastSpectrumTime = 0; }
     state.mode = mode;
@@ -300,6 +300,16 @@ function changeMode(mode, bandwidth = null) {
         dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
         setAxes();
     }
+    if (previousMode === 'DAB' && !digital && $('source').value === 'usb') {
+        const saved = receiverProfiles.current(mode);
+        $('sample-rate').value = $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
+        $('direct-sampling').value = saved?.['direct-sampling'] ?? 'off';
+        bandwidth ??= saved?.bandwidth;
+        radio.setSampleRate(Number($('sample-rate').value)).catch(error => showMessage(error.message, true));
+        const direct = $('direct-sampling').value;
+        radio.setDirectSamplingMethod(direct === 'q' ? DirectSampling.Q : direct === 'i' ? DirectSampling.I : DirectSampling.Off).catch(error => showMessage(error.message, true));
+        setAxes();
+    }
     if (receiverSource() === 'sdrplay') radio.setParameter('iq_offset_mode', digital).catch(error => showMessage(error.message, true));
     $('sample-rate').disabled = digital;
     $('direct-sampling').disabled = digital || receiverSource() === 'sdrplay';
@@ -318,20 +328,12 @@ function changeMode(mode, bandwidth = null) {
     rds.setEnabled(mode === 'WBFM');
     $('rds-name-label').textContent = digital ? t('SENDERNAME') : t('SENDERNAME (PS)');
     $('rds-id-label').textContent = digital ? 'SERVICE-ID' : t('PROGRAMM-ID (PI)');
-    $('rds-ecc-field').hidden = digital;
     $('traffic-filter').hidden = false;
     $('tmc-status').hidden = !digital;
     $('tmc-status').textContent = digital ? tpegStatus(null) : '';
     tpegTraffic.reset();
     clearRds();
-    setRdsStatus(mode === 'WBFM' ? (state.playing ? t('Suche RDS-Signal bei 57 kHz …') : t('Starte WFM-Empfang für eine RDS-Analyse.')) : digital ? t('Warte auf DLS-Meldungen …') : t('RDS / DLS steht bei WFM und DAB zur Verfügung.'));
     persistPreferences();
-}
-
-function setRdsStatus(message) {
-    const field = $('rds-status');
-    field.textContent = message;
-    field.hidden = !message;
 }
 
 function clearRds() {
@@ -354,14 +356,6 @@ function updateSquelch() {
     if (params.hasSquelch()) { params.setSquelch(value); demodulator.setMode(params.mode); }
 }
 
-function updateRdsDiagnostics() {
-    if (!state.playing || state.mode !== 'WBFM') return;
-    const data = rds.diagnostics();
-    if (!data.seconds) setRdsStatus(t('Warte auf IQ-Daten vom Empfänger.'));
-    else if (!data.groups && data.seconds > 5) setRdsStatus(t('Noch kein gültiges RDS. Sender exakt abstimmen und Signal/Verstärkung prüfen; nicht jeder Sender sendet RDS.'));
-    else if (data.age > 5) setRdsStatus(tr`RDS unterbrochen · letzte gültige Gruppe vor ${Math.floor(data.age)} s.`);
-}
-
 async function startReception(audioReady) {
     state.lastRadioError = null;
     clearCharts();
@@ -373,7 +367,6 @@ async function startReception(audioReady) {
     state.playing = true;
     dabView?.setMode(state.mode === 'DAB', true);
     status($('source').value === 'demo' ? t('Testsignal aktiv') : t('Empfang aktiv'), 'connected');
-    setRdsStatus(state.mode === 'WBFM' ? t('Suche RDS-Signal bei 57 kHz …') : state.mode === 'DAB' ? t('Warte auf DLS-Meldungen …') : t('RDS / DLS steht bei WFM und DAB zur Verfügung.'));
     showMessage($('source').value === 'demo' ? state.mode === 'DAB' ? t('Simuliertes DAB-Senderpaket auf Kanal 5C. Es wird kein Funksignal empfangen.') : t('Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.') : t('Empfänger verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.'));
 }
 
@@ -389,7 +382,6 @@ async function toggleReceiver() {
             state.playing = false;
             dabView?.setMode(state.mode === 'DAB', false);
             status(t('Nicht verbunden'));
-            setRdsStatus(state.mode === 'DAB' ? t('Empfang starten und DAB-Kanal wählen.') : t('Starte WFM-Empfang für eine RDS-Analyse.'));
             showMessage(t('Empfang gestoppt.'));
         } else {
             if ($('source').value !== 'demo' && (!window.isSecureContext || !navigator.usb)) throw new Error(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'));
@@ -410,15 +402,35 @@ async function toggleReceiver() {
 }
 
 async function applyUsbDevice(device) {
-    if (device !== usbProvider.device) { $('bias-tee').checked = false; $('rsp-bias').checked = false; }
+    const previous = currentReceiverControls();
     $('source').value = 'usb';
     $('usb-receiver').value = usbProvider.useDevice(device);
+    const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
+    // Optionen zuerst aufbauen, danach die Werte des ausgewaehlten Geraets setzen.
+    updateReceiverControls();
+    for (const [id, value] of Object.entries(saved)) {
+        if (value == null) continue;
+        if (typeof value === 'boolean') $(id).checked = value; else $(id).value = String(value);
+    }
     updateReceiverControls();
     $('sample-rate').value = state.mode === 'DAB' ? '2048000' : $(usbProvider.kind === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
     const direct = usbProvider.kind === 'sdrplay' || state.mode === 'DAB' ? 'off' : $('direct-sampling').value;
     await radio.setSampleRate(Number($('sample-rate').value));
     await radio.setDirectSamplingMethod(direct === 'q' ? DirectSampling.Q : direct === 'i' ? DirectSampling.I : DirectSampling.Off);
-    await radio.enableBiasTee($('bias-tee').checked);
+    await radio.enableBiasTee(usbProvider.kind === 'rtl' && $('bias-tee').checked);
+    await radio.setGain($('agc').checked ? null : Number($('gain').value));
+    await radio.setFrequencyCorrection(Number($('ppm').value));
+    await radio.setOptions({ buffersPerSecond: Number($('buffers-per-second').value) });
+    $('gain').disabled = $('agc').checked;
+    $('gain-value').textContent = $('agc').checked ? t('Automatisch') : `${$('gain').value} dB`;
+    $('gain-output').textContent = `${$('gain').value} dB`;
+    if (state.mode !== 'DAB') {
+        const params = modeParameters(demodulator.getMode());
+        if (params.hasBandwidth()) params.setBandwidth(Number($('bandwidth').value));
+        if (params.hasStereo()) params.setStereo($('stereo').checked);
+        demodulator.setMode(params.mode);
+    }
+    updateSquelch(); updateAudioOptions();
     setAxes(); rds.reset(); clearRds();
     dabView?.setChannels(foundDabChannels[receiverSource()]);
     persistPreferences();
@@ -492,7 +504,6 @@ function selectDabService(sid) {
     cancelDabSearch();
     $('dab-service').value = String(sid); audioPlayer.reset(); dab.select(sid); dabView?.selectionChanged(); renderStations(); persistPreferences();
     dlsHistory.select(state.hz, sid, receiverSource());
-    setRdsStatus(t('Warte auf DLS-Meldungen …'));
 }
 
 const favoriteBandPlan = () => matchingBands('all', '', $('itu-region').value, $('band-country').value);
@@ -1191,16 +1202,22 @@ function renderMuteState() {
         : t('Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten');
 }
 
-function currentPreferences() {
+function currentReceiverControls() {
     const controls = {};
-    for (const [id, defaultValue] of Object.entries(controlDefaults)) {
-        if (id === 'zoom') { controls.zoom = rfZoom.spectrum.getZoom(); continue; }
-        if (id === 'contrast') { controls.contrast = state.contrast; continue; }
+    for (const [id, fallback] of Object.entries(controlDefaults)) {
+        if (['zoom', 'contrast'].includes(id)) continue;
         const field = $(id);
-        controls[id] = typeof defaultValue === 'boolean' ? field.checked : typeof defaultValue === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
+        controls[id] = typeof fallback === 'boolean' ? field.checked : typeof fallback === 'number' || id === 'bandwidth' ? Number(field.value) : field.value;
     }
+    return controls;
+}
+
+function currentPreferences() {
+    const controls = currentReceiverControls();
+    controls.zoom = rfZoom.spectrum.getZoom(); controls.contrast = state.contrast;
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
     return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
+        receiverProfiles: receiverProfiles.snapshot(controls, state.mode),
         audioFilter: audioPlayer.filter.config, audioFilterFavorites: audioFilterFavorites?.snapshot() ?? preferences.audioFilterFavorites,
         audioFilterFavoriteSort: audioFilterFavorites?.sort() ?? preferences.audioFilterFavoriteSort,
         details: { filters: document.querySelector('.station-filter-details').open, audioFilterFavorites: $('audio-filter-favorites').open,
@@ -1374,7 +1391,6 @@ const updateClock = () => {
 };
 updateClock();
 setInterval(updateClock, 1000);
-setInterval(updateRdsDiagnostics, 1000);
 setInterval(() => {
     if (state.followNow) { const now = new Date().toISOString(); $('station-date').value = now.slice(0, 10); $('station-time').value = now.slice(11, 16); }
     if ($('station-now').checked) renderStations();

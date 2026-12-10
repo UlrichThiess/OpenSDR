@@ -1,3 +1,4 @@
+import { normalizeReceiverProfiles, receiverBandwidths } from './receiver-profiles.js';
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 import { normalizeBandPlan } from './band-plans.js';
 import { normalizeDabChannels } from './dab-scan.js';
@@ -8,12 +9,7 @@ import { normalizeAudioFilterFavorites } from './audio-filter-presets.js';
 export { readLocal, writeLocal } from './settings-storage.js';
 // Bestehende Speicherschluessel fuer die Umbenennung zu OpenSDR beibehalten.
 export const preferencesKey = 'websdr-preferences-v1';
-export const bandwidthOptions = {
-    WBFM: [150000], NBFM: [3000, 6000, 10000, 15000, 25000],
-    AM: [3000, 6000, 10000, 15000, 25000],
-    USB: [500, 1800, 2800, 3000, 6000], LSB: [500, 1800, 2800, 3000, 6000],
-    CW: [50, 100, 250, 500, 1000], DAB: [1536000]
-};
+export const bandwidthOptions = receiverBandwidths;
 export const controlDefaults = {
     'dab-service': '', source: 'usb', 'usb-receiver': 'rtl', 'rtl-sample-rate': '2048000', 'rsp-sample-rate': '2048000', 'rsp-device-serial': '',
     'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'rsp-gr': 40, 'rsp-agc': true,
@@ -61,7 +57,7 @@ export function normalizePreferences(value, now = new Date()) {
     const config = object(value), input = migratePlotControls(object(config.controls)), details = object(config.details), scope = object(config.scope);
     const mode = choice(config.mode, Object.keys(bandwidthOptions), 'WBFM');
     const controls = { ...controlDefaults };
-    for (const id of ['agc', 'stereo', 'station-now', 'bias-tee', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
+    for (const id of ['agc', 'stereo', 'station-now', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
     // Bisherigen Ein/Aus-Schalter auch aus alten JSON-Sicherungen uebernehmen.
     for (const id of ['peak-hold', 'audio-peak-hold']) controls[id] = choice(input[id], ['10', '20', '30', 'Infinity', 'off'], input[id] === true ? 'Infinity' : 'off');
     controls['audio-level-offset'] = range(input['audio-level-offset'], -120, 120, 0);
@@ -88,8 +84,6 @@ export function normalizePreferences(value, now = new Date()) {
     controls['rsp-lna'] = String(range(Number(input['rsp-lna']), 0, 9, 3));
     controls['rsp-gr'] = range(input['rsp-gr'], 20, 59, 40);
     controls['rsp-device-serial'] = typeof input['rsp-device-serial'] === 'string' ? input['rsp-device-serial'].slice(0, 128) : '';
-    // Antennenspeisung nach Neuladen immer aus; nur bewusster Klick schaltet sie ein.
-    controls['rsp-bias'] = false;
     controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(5, input.zoom)) : controls.zoom;
     const frequencyLimit = .5 - .5 / 2 ** controls.zoom;
     const frequencyOffset = Number.isFinite(scope.frequencyOffset) ? Math.max(-frequencyLimit, Math.min(frequencyLimit, scope.frequencyOffset)) : 0;
@@ -112,6 +106,7 @@ export function normalizePreferences(value, now = new Date()) {
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         followNow, controls, muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),
+        receiverProfiles: normalizeReceiverProfiles(config.receiverProfiles),
         audioFilter: normalizeAudioFilter(config.audioFilter),
         audioFilterFavorites: normalizeAudioFilterFavorites(config.audioFilterFavorites),
         audioFilterFavoriteSort: choice(config.audioFilterFavoriteSort, ['name', 'manual'], 'manual'),
