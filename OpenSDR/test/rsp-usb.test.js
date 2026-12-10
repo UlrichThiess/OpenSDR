@@ -5,7 +5,7 @@ import { normalizePreferences } from '../src/preferences.js';
 import { normalizeRdsHistory } from '../src/rds-history.js';
 import { RspSource } from '../src/rsp-source.js';
 const device = extra => ({ vendorId:0x1df7,productId:0x3020,serialNumber:'123',deviceVersionMajor:3,
-    open:async()=>{},claimInterface:async()=>{},close:async()=>{},configuration:{},...extra });
+    open:async()=>{},claimInterface:async()=>{},close:async()=>{},clearHalt:async()=>{},configuration:{},...extra });
 function raw(shift = 0, start = 0) {
     const bytes = new Uint8Array(384*1024), view = new DataView(bytes.buffer);
     for(let i=0;i<383;i++) view.setUint32(i*1024+shift,(start+i*336)>>>0,true);
@@ -148,6 +148,25 @@ test('Firmware-Timeout und Bereinigung warten auf denselben USB-Close', async t 
 });
 
 const transfer = bytes => ({ status: 'ok', data: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength) });
+test('Gescheiterte Start-Synchronisierung reicht keine USB-Leseauftraege ein', async () => {
+    const usb = new RspUsbTransport(device({
+        clearHalt: async () => { throw new Error('Endpoint reset failed'); },
+        transferIn: () => assert.fail('Kein Read vor erfolgreicher Synchronisierung')
+    }), {});
+    await assert.rejects(usb.stream(0), /Endpoint reset failed/);
+    assert.equal(usb.active, false); assert.equal(usb.queue.length, 0);
+});
+test('Erneuter Streamstart darf wartende USB-Auftraege nicht verlieren', async () => {
+    let syncs = 0;
+    const usb = new RspUsbTransport(device({
+        clearHalt: async () => { syncs++; }, transferIn: async () => transfer(raw())
+    }), {});
+    await usb.stream(0);
+    await assert.rejects(usb.stream(0), /vor dem Neustart nicht beendet/);
+    assert.equal(usb.queue.length, 4); assert.equal(syncs, 1);
+    await usb.stream(1); await usb.stream(0); assert.equal(syncs, 2);
+    await usb.stream(1);
+});
 test('USB-Start ueberspringt leere erfolgreiche Transfers mit leerem oder fehlendem Datenfeld', async () => {
     for (const empty of [transfer(new Uint8Array()), { status: 'ok', data: null }, { status: 'ok' }]) {
         const expected = raw(); let count = 0;
@@ -201,14 +220,14 @@ test('Blockierter Endpunkt wird einmal freigegeben, alte Auftraege enden vorher'
     const usb = new RspUsbTransport(device({ transferIn: async () => {
         calls++; order.push('read'); pending++;
         await Promise.resolve(); pending--;
-        return cleared ? transfer(raw()) : { status: 'stall', data: null };
+        return cleared > 1 ? transfer(raw()) : { status: 'stall', data: null };
     }, clearHalt: async (...args) => {
-        assert.deepEqual(args, ['in', 1]); assert.equal(pending, 0); assert.equal(calls, 4);
+        assert.deepEqual(args, ['in', 1]); assert.equal(pending, 0); assert.equal(calls, cleared ? 4 : 0);
         order.push('clear'); cleared++;
     } }), {});
     await usb.stream(0);
     assert.deepEqual(await usb.read(), raw());
-    assert.equal(cleared, 1); assert.deepEqual(order.slice(0, 5), ['read', 'read', 'read', 'read', 'clear']);
+    assert.equal(cleared, 2); assert.deepEqual(order.slice(0, 6), ['clear', 'read', 'read', 'read', 'read', 'clear']);
     assert.equal(usb.queue.length, 4); await usb.stream(1);
 });
 test('Dauerhaft leere oder blockierte Transfers enden mit konkreter Fehlermeldung', async () => {
@@ -217,7 +236,7 @@ test('Dauerhaft leere oder blockierte Transfers enden mit konkreter Fehlermeldun
         const usb = new RspUsbTransport(device({ transferIn: async () => { reads++; return status === 'ok' ? transfer(new Uint8Array()) : { status }; }, clearHalt: async () => { clears++; } }), {});
         await usb.stream(0);
         await assert.rejects(usb.read(), status === 'ok' ? /32 leere USB-Transfers/ : /bleibt blockiert.*stall/);
-        assert.ok(reads <= 35); assert.equal(clears, status === 'stall' ? 1 : 0);
+        assert.ok(reads <= 35); assert.equal(clears, status === 'stall' ? 2 : 1);
         await usb.stream(1);
     }
 });
@@ -226,7 +245,8 @@ test('USB-Ueberlauf, Abziehen und gescheiterte Freigabe bleiben unterscheidbar',
         const usb = new RspUsbTransport(device({ transferIn: async () => { if (result instanceof Error) throw result; return result; } }), {});
         await usb.stream(0); await assert.rejects(usb.read(), message); await usb.stream(1);
     }
-    const usb = new RspUsbTransport(device({ transferIn: async () => ({ status: 'stall' }), clearHalt: async () => { throw new Error('device gone'); } }), {});
+    let clears = 0;
+    const usb = new RspUsbTransport(device({ transferIn: async () => ({ status: 'stall' }), clearHalt: async () => { if (clears++) throw new Error('device gone'); } }), {});
     await usb.stream(0); await assert.rejects(usb.read(), /stall; Freigabe fehlgeschlagen: device gone/); await usb.stream(1);
 });
 test('Ein haengender USB-Transfer bleibt zeitlich begrenzt und schliesst das Geraet', async t => {
@@ -253,9 +273,10 @@ test('Fortlaufende Fragmente setzen das gemeinsame Zeitlimit nicht zurueck', asy
 test('USB-Ueberlauf verwirft Fehlerdaten und alten Rest vor erneuter Paketausrichtung', async () => {
     const before = raw(512), after = raw(512, 2000000);
     const replies = [transfer(before), { status: 'babble', data: new DataView(new Uint8Array(4096).fill(255).buffer) }, transfer(after)];
+    let clears = 0;
     const usb = new RspUsbTransport(device({
         transferIn: async () => replies.shift() || transfer(raw()),
-        clearHalt: () => assert.fail('Ein Ueberlauf ist kein Endpunkt-STALL')
+        clearHalt: async () => { assert.equal(clears++, 0, 'Nach dem Start keine STALL-Freigabe wegen Ueberlauf'); }
     }), {});
     await usb.stream(0);
     assert.deepEqual(await usb.read(), before.subarray(512, 512 + 352 * 1024));

@@ -17,7 +17,9 @@ Beim ersten Start wird bei Bedarf die mitgelieferte freie Firmware in den flüch
 
 ## Frequenzwechsel
 
-Beim Abstimmen bleibt die USB-Pipeline aktiv. Der OpenRSP-Kern aktualisiert die RF-Frequenz und bei Bedarf die LNA-Stufe, wartet auf die Bestätigung in den Paketköpfen und verwirft gepufferte Daten der alten Frequenz. Die Verarbeitung erfolgt nacheinander, auch bei schnellen Frequenzwechseln und mehreren wartenden Leseaufträgen. Änderungen von Tuner, Eingang oder Abtastrate initialisieren den Empfänger weiterhin neu.
+Beim Abstimmen bleibt die USB-Pipeline aktiv. Der OpenRSP-Kern aktualisiert die RF-Frequenz und bei Bedarf die LNA-Stufe, wartet auf die Bestätigung in den Paketköpfen und verwirft gepufferte Daten der alten Frequenz. Die Verarbeitung erfolgt nacheinander, auch bei schnellen Frequenzwechseln und mehreren wartenden Leseaufträgen.
+
+Änderungen von Tuner, Eingang oder Abtastrate initialisieren den Empfänger neu: alten Datenstrom beenden, USB-Verbindung vollständig schließen, dasselbe freigegebene Gerät erneut öffnen und erst dann die neue Konfiguration starten. Beim Tunerwechsel erscheint kein neuer Gerätedialog. Vor den neuen Leseaufträgen wird Bulk-Endpunkt IN 1 mit `clearHalt` auf Host und Gerät synchronisiert; das ist auch ohne vorherigen STALL möglich. Der im Protokoll vorgesehene Reset-Hinweis löst wie in OpenRSPs `ProtocolGlue` keinen USB-Busreset aus.
 
 Ein Fehler beim Abstimmen bleibt auch für nachfolgende Leseaufträge sichtbar. Die ursprüngliche USB-/Protokollmeldung wird nicht mehr durch „Ungültige RSPduo-Leseanforderung“ überschrieben. Nach einem Fehler Empfang neu starten; bei erneuter Störung bitte die genaue Meldung nennen.
 
@@ -59,4 +61,4 @@ Für die Anwendung: Node.js 22 oder neuer, `npm ci`, `npm test`, `npm run build`
 
 Für einen neuen nativen Kern: Emscripten 3.1.74 aktivieren, Python 3 mit `tarfile`-Datenfilter und SDCC/binutils installieren, dann `python3 scripts/build-openrsp.py`. Das Skript prüft zuerst den Hash des Originalarchivs. Der Workflow `.github/workflows/openrsp.yml` beschreibt die Buildumgebung. Protokoll, DSP und freie Firmware stammen aus OpenRSP 3.15.2-49; siehe THIRD_PARTY_NOTICES.md.
 
-Die automatischen Tests verwenden simulierte USB-Geräte und synthetische IQ-Pakete. Sie ersetzen keinen Empfangstest am Gerät.
+Die automatischen Tests verwenden simulierte USB-Geräte und synthetische IQ-Pakete. Der Tunerwechseltest durchläuft 1 → 2 → 1 → 2 → 1 mit dem echten WASM-Kern, verzögertem USB-Schließen, wartenden Leseaufträgen, einem erneut zu synchronisierenden Endpunkt und Überlaufserien. Sie ersetzen keinen Empfangstest am Gerät.

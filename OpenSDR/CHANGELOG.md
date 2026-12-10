@@ -2,6 +2,8 @@
 
 ## Nach 2.2.6 · Entwicklungsstand
 
+- **RSPduo-Neustart beim Tunerwechsel:** Vor der neuen Konfiguration wird die alte USB-Sitzung vollständig beendet und dasselbe freigegebene Gerät erneut geöffnet. Bulk-Endpunkt IN 1 wird vor den ersten Leseaufträgen synchronisiert. Der zusätzliche USB-Busreset entfällt entsprechend der OpenRSP-Referenz. Frequenzwechsel bleiben im laufenden Datenstrom. Tests prüfen wiederholtes Umschalten mit dem echten WASM-Kern, verzögertes Schließen, Endpunktsynchronisierung und Fehler beim erneuten Öffnen; die Bestätigung am echten RSPduo steht aus.
+
 - **RSPduo-Geräteauswahl und USB-Freigabe:** Jeder Klick auf „Empfang starten“ öffnet den Browserdialog direkt, auch bei gespeicherter Auswahl. Nach einem Timeout teilen sich Abbruch und Bereinigung denselben Schließvorgang; weitere Schnittstellenwechsel und Resets sind gesperrt. Die ursprüngliche USB-Meldung bleibt erhalten. Regressionstests reproduzieren den bisherigen `selectAlternateInterface`-Konflikt mit dem echten WASM-Kern und prüfen gleichzeitiges Schließen sowie Firmware-/Stopp-Timeouts.
 
 - **RSPduo-Tunerwechsel:** Vorübergehende USB-Bulk-Überläufe (`babble`) brechen den Empfang nicht mehr sofort ab. Entsprechend OpenRSP werden fehlerhafte Transfers verworfen und die Paketgrenzen erneut erkannt. Wiederholungen und Wartezeit bleiben begrenzt. Ein Regressionstest durchläuft Tuner 1 → 2 → 1 mit dem echten WASM-Kern, wartenden IQ-Leseaufträgen und simulierten Überlaufserien.

@@ -35,7 +35,7 @@ test('USB-Timeout beim WASM-Start wartet auf Close und bewahrt die erste Fehlerm
     };
     const device = {
         vendorId: 0x1df7, productId: 0x3020, serialNumber: 'timeout-test', configuration: {},
-        open: async () => {}, claimInterface: async () => {},
+        open: async () => {}, claimInterface: async () => {}, clearHalt: async () => {},
         selectAlternateInterface: async () => { check(); },
         controlTransferIn: async (_setup, length) => { check(); return { status: 'ok', data: new DataView(new ArrayBuffer(length)) }; },
         controlTransferOut: async (_setup, data) => { check(); return { status: 'ok', bytesWritten: data.length }; },
@@ -62,20 +62,25 @@ test('USB-Timeout beim WASM-Start wartet auf Close und bewahrt die erste Fehlerm
     } finally { await source.close(); }
     assert.equal(collisions, 0); assert.equal(closes, 1);
 });
-test('Echter WASM-Start und Neustart vertragen Nullpakete, Fragmente und einen USB-Stall', async () => {
-    for (const kind of ['empty', 'null', 'short', 'stall']) {
+test('Echter WASM-Start und Neustart vertragen Nullpakete, Fragmente, USB-Stall und FNADDR-Resetzweig', async () => {
+    for (const kind of ['empty', 'null', 'short', 'stall', 'fnaddr']) {
         const m = await core(), next = fragments();
         let reads = 0, cleared = 0;
         const device = {
             selectAlternateInterface: async () => {},
-            controlTransferIn: async (_setup, length) => ({ status: 'ok', data: new DataView(new ArrayBuffer(length)) }),
+            controlTransferIn: async (setup, length) => {
+                const data = new DataView(new ArrayBuffer(length));
+                if (kind === 'fnaddr' && setup.request === 0x48) data.setUint8(0, 2);
+                return { status: 'ok', data };
+            },
+            reset: () => assert.fail('Wie OpenRSP ProtocolGlue: kein Bus-Reset mitten in der Initialisierung'),
             controlTransferOut: async (_setup, data) => ({ status: 'ok', bytesWritten: data.length }),
             close: async () => {},
             clearHalt: async (direction, endpoint) => { assert.equal(direction, 'in'); assert.equal(endpoint, 1); cleared++; },
             transferIn: async () => {
                 const read = reads++;
                 if (kind === 'null' && read < 3) return { status: 'ok', data: null };
-                if (kind === 'stall' && !cleared) return { status: 'stall' };
+                if (kind === 'stall' && cleared === 1) return { status: 'stall' };
                 const length = kind === 'empty' && read < 3 ? 0
                     : kind === 'short' ? ([512, 8192, 32768, 32768][read] ?? 384 * 1024) : 384 * 1024;
                 return { status: 'ok', data: next(length) };
@@ -93,13 +98,14 @@ test('Echter WASM-Start und Neustart vertragen Nullpakete, Fragmente und einen U
             }
             await call('rsp_stop');
         }
-        assert.equal(cleared, kind === 'stall' ? 1 : 0);
+        assert.equal(cleared, kind === 'stall' ? 5 : 4);
     }
 });
 
-test('Tunerwechsel 1-2-1 mit echtem WASM und wartenden IQ-Auftraegen erholt sich von babble', async () => {
+test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftraege und babble', async () => {
     const m = await core(), next = fragments(), pending = [], starts = [];
     let running = false, currentTuner = 0, targetTuner = 1, burst = 0, overflows = 0, closed = 0;
+    let opened = false, claimed = false, closing = false, opens = 0, needsSync = false, syncs = 0;
     const response = () => {
         if (burst) {
             burst--; overflows++; next(burst ? 384 * 1024 : 512);
@@ -109,9 +115,19 @@ test('Tunerwechsel 1-2-1 mit echtem WASM und wartenden IQ-Auftraegen erholt sich
     };
     const device = {
         vendorId: 0x1df7, productId: 0x3020, serialNumber: 'switch-test', configuration: {},
-        open: async () => {}, claimInterface: async () => {}, close: async () => { closed++; },
-        selectAlternateInterface: async () => {
+        open: async () => { assert.equal(closing, false); assert.equal(opened, false); opened = true; opens++; },
+        claimInterface: async () => { assert.equal(opened, true); claimed = true; },
+        close: async () => {
+            assert.equal(closing, false); assert.equal(pending.length, 0); closing = true;
+            await new Promise(resolve => setTimeout(resolve, 10));
+            running = false; opened = false; claimed = false; closing = false; closed++;
+        },
+        selectAlternateInterface: async (_iface, alternate) => {
+            assert.equal(opened && claimed && !closing, true);
             assert.equal(pending.length, 0, 'Kein alter USB-Auftrag beim Wechsel des Alternate-Settings');
+            // SET_INTERFACE setzt den Host zurueck. Die Firmware behaelt bei
+            // nicht blockiertem EP1 ihren Toggle; CLEAR_FEATURE gleicht beide ab.
+            if (alternate === 3 && currentTuner) needsSync = true;
             running = false;
         },
         controlTransferIn: async (_setup, length) => ({ status: 'ok', data: new DataView(new ArrayBuffer(length)) }),
@@ -120,12 +136,15 @@ test('Tunerwechsel 1-2-1 mit echtem WASM und wartenden IQ-Auftraegen erholt sich
             if (setup.request === 0x43) {
                 if (currentTuner && currentTuner !== targetTuner) burst = 4;
                 currentTuner = targetTuner; running = true;
-                while (pending.length) pending.shift()(response());
+                if (!needsSync) while (pending.length) pending.shift()(response());
             }
             return { status: 'ok', bytesWritten: data.length };
         },
-        transferIn: () => running ? Promise.resolve(response()) : new Promise(resolve => pending.push(resolve)),
-        clearHalt: () => assert.fail('Kein STALL beim Tunerwechsel')
+        transferIn: () => running && !needsSync ? Promise.resolve(response()) : new Promise(resolve => pending.push(resolve)),
+        clearHalt: async (direction, endpoint) => {
+            assert.equal(opened && claimed && !closing, true); assert.equal(pending.length, 0);
+            assert.equal(direction, 'in'); assert.equal(endpoint, 1); needsSync = false; syncs++;
+        }
     };
     const ccall = m.ccall;
     m.ccall = (...args) => { if (args[0] === 'rsp_start') starts.push(args[3][2]); return ccall(...args); };
@@ -151,9 +170,10 @@ test('Tunerwechsel 1-2-1 mit echtem WASM und wartenden IQ-Auftraegen erholt sich
                 assert.equal(block.frequency, 99500000); assert.equal(block.I.length, 102400);
                 assert.ok(block.I.every(Number.isFinite));
             }
-            assert.equal(m.usb.error, ''); assert.equal(closed, 0);
+            assert.equal(m.usb.error, ''); assert.equal(closed, starts.length - 1);
+            assert.equal(opens, starts.length);
         }
-        assert.deepEqual(starts, [1, 2, 1, 2, 1]); assert.equal(overflows, 16);
+        assert.deepEqual(starts, [1, 2, 1, 2, 1]); assert.equal(overflows, 16); assert.equal(syncs, 10);
     } finally { await source.close(); }
-    assert.equal(pending.length, 0); assert.equal(closed, 1);
+    assert.equal(pending.length, 0); assert.equal(closed, 5); assert.equal(opened, false);
 });

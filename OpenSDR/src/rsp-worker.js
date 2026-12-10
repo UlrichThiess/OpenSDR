@@ -8,6 +8,14 @@ async function configure(value) {
     if (running && restartKeys.every(key => config[key] === value[key]) && config.hz === value.hz && config.lna === value.lna) return;
     const liveTune = running && restartKeys.every(key => config[key] === value[key]);
     chunks = []; available = 0; usb.error = '';
+    if (running && !liveTune) {
+        // Tuner/Rate/Eingang wechseln erst nach vollstaendiger USB-Freigabe.
+        // Damit werden keine alten Host-Leseauftraege in die neue Sitzung uebernommen.
+        running = false;
+        try { await call('rsp_stop'); } finally { await usb.close(); }
+        await openRsp(device);
+        usb = new RspUsbTransport(device, module); module.usb = usb;
+    }
     const result = liveTune
         ? await call('rsp_tune', [value.hz, value.lna])
         : await call('rsp_start', [value.rate, value.hz, value.tuner, value.antenna, value.lna, value.gr,

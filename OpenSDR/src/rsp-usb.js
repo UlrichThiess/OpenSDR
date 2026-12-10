@@ -117,6 +117,10 @@ export class RspUsbTransport {
         if (operation === 1 && this.closing) return 0;
         this.checkOpen();
         if (operation === 0) {
+            if (this.active || this.queue.length) throw new Error('RSPduo-Datenstrom wurde vor dem Neustart nicht beendet.');
+            // Host und Firmware auf DATA0 synchronisieren, bevor neue Reads starten.
+            // SET_INTERFACE allein setzt in der freien Firmware keinen unhalted EP1 zurueck.
+            await this.device.clearHalt('in', 1);
             this.active = true; this.aligned = false; this.tail = new Uint8Array(); this.queue = []; this.recoveries = 0;
             for (let i = 0; i < 4; i++) this.submit();
         } else if (operation === 1) {
@@ -124,7 +128,9 @@ export class RspUsbTransport {
             const pending = this.queue.splice(0);
             await deadline(Promise.allSettled(pending), 2500, 'RSPduo antwortet beim Stoppen nicht.', () => { this.close().catch(() => {}); });
             this.tail = new Uint8Array();
-        } else if (operation === 3) await this.device.reset();
+        }
+        // ResetDevice (3) ist auch in OpenRSPs ProtocolGlue ein No-op. Ein echter
+        // Bus-Reset hier kann die eben eingerichtete Bulk-Schnittstelle verlieren.
         // Kein unbeschraenkter Flush-Leseauftrag: WebUSB hat keinen Transfer-Timeout.
         // SET_INTERFACE 0 und die erste verworfene Datenlesung synchronisieren neu.
         return 0;
