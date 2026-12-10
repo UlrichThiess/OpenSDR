@@ -15,6 +15,7 @@ function metadata(entry) {
 const validTime = value => Number.isFinite(value) && value >= 0 && value <= 8640000000000000;
 const dabKey = value => typeof value === 'string' && /^(usb|sdrplay|demo):dab:\d{6,10}:\d{1,10}$/.test(value);
 const stationName = (value, dab = false) => typeof value === 'string' && value.trim().length <= (dab ? 16 : 8) ? value.trim() : '';
+export const historyStationName = station => stationName(station?.name, dabKey(station?.id));
 const frequencyKey = value => typeof value === 'string' && (/^(usb|sdrplay|demo):\d{6,10}$/.test(value) || dabKey(value));
 
 function normalizeMusic(value, limit = 64) {
@@ -34,7 +35,7 @@ export function normalizeRdsHistory(value) {
     const stations = new Map();
     if (value?.version === 1 && Array.isArray(value.stations)) for (const station of value.stations) {
         const id = dabKey(station?.id) ? station.id : null;
-        const name = stationName(station?.name, !!id);
+        const name = historyStationName(station);
         if (!name) continue;
         stations.set(id || name, { name, ...(id ? { id } : {}), pi: typeof station.pi === 'string' ? station.pi : '',
             frequencies: Array.isArray(station.frequencies) ? [...new Set(station.frequencies.filter(frequencyKey))] : [],

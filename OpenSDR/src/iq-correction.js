@@ -89,9 +89,20 @@ export class DcCorrectedSource {
 }
 
 export class CorrectedSpectrum extends Spectrum {
+    sampleVersion = 0;
+    sampleTime = 0;
+    sampleRate = 0;
+    setSampleRate(rate) {
+        super.setSampleRate(rate);
+        this.sampleRate = rate;
+    }
     receiveSamples(block) {
+        if (!block.I.length || !block.Q.length) return;
         this.offset = block.data?.iqOffset || 0;
         super.receiveSamples(block);
+        this.sampleVersion++;
+        // Nur tatsaechlich empfangene IQ-Zeit in Millisekunden fortschreiben.
+        if (this.sampleRate > 0) this.sampleTime += block.I.length / this.sampleRate * 1000;
     }
 
     getSpectrum(values) {

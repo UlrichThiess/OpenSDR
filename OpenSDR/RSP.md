@@ -17,6 +17,8 @@ Beim ersten Start wird bei Bedarf die mitgelieferte freie Firmware in den flüch
 
 ## Frequenzwechsel
 
+Während der Empfangspause beim Tunerwechsel bleiben Spektrum und Wasserfall auf dem letzten Datenstand stehen. Erst neue IQ-Daten setzen Glättung, Spitzenwerte und Wasserfall fort; die Pause wird nicht als zusätzliche Empfangszeit nachgeholt. Der bisherige Wasserfallverlauf bleibt erhalten.
+
 Beim Abstimmen bleibt die USB-Pipeline aktiv. Der OpenRSP-Kern aktualisiert die RF-Frequenz und bei Bedarf die LNA-Stufe, wartet auf die Bestätigung in den Paketköpfen und verwirft gepufferte Daten der alten Frequenz. Die Verarbeitung erfolgt nacheinander, auch bei schnellen Frequenzwechseln und mehreren wartenden Leseaufträgen.
 
 Änderungen von Tuner, Eingang oder Abtastrate initialisieren den Empfänger neu: alten Datenstrom beenden, USB-Verbindung vollständig schließen, dasselbe freigegebene Gerät erneut öffnen und erst dann die neue Konfiguration starten. Beim Tunerwechsel erscheint kein neuer Gerätedialog. Vor den neuen Leseaufträgen wird Bulk-Endpunkt IN 1 mit `clearHalt` auf Host und Gerät synchronisiert; das ist auch ohne vorherigen STALL möglich. Der im Protokoll vorgesehene Reset-Hinweis löst wie in OpenRSPs `ProtocolGlue` keinen USB-Busreset aus.

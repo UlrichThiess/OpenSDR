@@ -125,6 +125,7 @@ const scanSpectrum = new Float32Array(spectrum.size);
 const levels = new ScopeLevels(spectrum.size);
 const smooth = levels.smooth;
 let lastSpectrumTime = 0;
+let lastSpectrumVersion = 0;
 let rfLevelScale = null;
 let rfFrequencyScale = null;
 const waterfallClock = new WaterfallClock();
@@ -212,6 +213,7 @@ function clearCharts() {
     levels.reset();
     rfLevel.reset();
     lastSpectrumTime = 0;
+    lastSpectrumVersion = spectrum.sampleVersion;
     clearWaterfall();
 }
 
@@ -716,15 +718,23 @@ function paintCharts(utc = Date.now()) {
     const wctx = waterfall.getContext('2d');
     paintGrid(ctx, chart.width, chart.height);
     updateScopeAxes();
-    if (!state.playing) return;
-    spectrum.getSpectrum(spec);
-    // Vor den ersten IQ-Daten liefert das FFT noch keinen gueltigen Verlauf.
-    if (!spec.some((v) => Number.isFinite(v) && v !== spec[0])) return;
-    const n = spec.length;
-    const now = performance.now();
-    levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), state.mode === 'DAB', Number($('peak-hold').value));
+    const now = spectrum.sampleTime;
+    let fresh = false;
+    if (state.playing && spectrum.sampleVersion !== lastSpectrumVersion) {
+        lastSpectrumVersion = spectrum.sampleVersion;
+        spectrum.getSpectrum(spec);
+        // Vor den ersten IQ-Daten liefert das FFT noch keinen gueltigen Verlauf.
+        fresh = spec.some((v) => Number.isFinite(v) && v !== spec[0]);
+    }
+    // Bei Empfangspausen den letzten Verlauf neu zeichnen, aber weder Glaettung,
+    // Spitzenwerte noch Wasserfall mit demselben alten FFT fortschreiben.
+    if (fresh) {
+        levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), state.mode === 'DAB', Number($('peak-hold').value));
+        lastSpectrumTime = now;
+    }
     updateScopeAxes();
-    lastSpectrumTime = now;
+    if (!state.playing || !levels.initialized) return;
+    const n = spec.length;
     const { floor, range } = levels;
     const waterfallRange = range / (state.contrast / 100);
     const bounds = spectrumBounds(), displayRange = bounds.max - bounds.min;
@@ -749,6 +759,7 @@ function paintCharts(utc = Date.now()) {
         }
         ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = ratio; ctx.stroke();
     }
+    if (!fresh) return;
     const rows = Math.min(waterfall.height, waterfallClock.rows(now, $('waterfall-speed').value, ratio));
     waterfallTimeline.advance(rows, waterfall.height, utc);
     if (!rows) return;

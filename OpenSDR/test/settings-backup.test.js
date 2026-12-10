@@ -86,6 +86,29 @@ test('Defekte und unbekannte RDS-Verlaufsformate werden vor dem Speichern abgewi
     }
 });
 
+test('Gesicherte DAB-Sendernamen mit bis zu 16 Zeichen lassen sich samt Musikverlauf wieder laden', () => {
+    for (const source of ['usb', 'sdrplay', 'demo']) for (const length of [9, 16]) {
+        const id = `${source}:dab:178352000:54136`;
+        const saved = createBackup({ ...example(), rdsHistory: { version: 1, stations: [
+            ...example().rdsHistory.stations,
+            { id, name: 'DAB'.padEnd(length, 'X'), pi: 'D378', frequencies: [id], frequencyPis: { [id]: 'D378' },
+                records: { music: [{ title: 'T'.repeat(128), artist: 'Interpret', time: 1000 }] } }
+        ] } }, now);
+        const loaded = parseBackup(JSON.stringify(saved), createBackup({}, now), now);
+        assert.deepEqual(loaded, saved);
+        assert.equal(loaded.rdsHistory.stations[1].name.length, length);
+        assert.equal(loaded.rdsHistory.stations[1].records.music[0].title.length, 128);
+    }
+});
+
+test('Lange Sendernamen bleiben ohne gueltige DAB-Kennung oder oberhalb von 16 Zeichen ungueltig', () => {
+    for (const station of [
+        { name: '123456789' }, { name: '123456789', id: 'usb:dab:invalid' },
+        { name: '12345678901234567', id: 'usb:dab:178352000:54136' },
+        { name: '', id: 'usb:dab:178352000:54136' }
+    ]) assert.throws(() => parseBackup(JSON.stringify({ rdsHistory: { version: 1, stations: [station] } }), example(), now), /ungültige Parameter/);
+});
+
 test('Importierte Werte bleiben innerhalb der vorhandenen Einstellgrenzen', () => {
     const value = example(); value.preferences.controls.volume = 9999; value.layout.leftWidth = -30;
     value.layout.main.push('unknown', 'stations'); value.favorites.push({ name: 'invalid', hz: -1 });

@@ -101,6 +101,23 @@ test('Spektrum blendet umgebrochene Randfrequenzen aus und behaelt die Empfangsm
     }
 });
 
+test('Spektrum kennzeichnet nur neue IQ-Daten, unabhaengig von FFT-Abfragen und leeren Bloecken', () => {
+    const spectrum = new CorrectedSpectrum(4096), values = new Float32Array(4096);
+    const block = { I: new Float32Array(4096).fill(.4), Q: new Float32Array(4096), frequency: 97000000 };
+    spectrum.setSampleRate(40960);
+    assert.equal(spectrum.sampleVersion, 0);
+    spectrum.getSpectrum(values); assert.equal(spectrum.sampleVersion, 0);
+    spectrum.receiveSamples(block); assert.equal(spectrum.sampleVersion, 1);
+    assert.equal(spectrum.sampleTime, 100);
+    spectrum.getSpectrum(values); spectrum.getSpectrum(values);
+    spectrum.receiveSamples({ ...block, I: new Float32Array(), Q: new Float32Array() });
+    assert.equal(spectrum.sampleVersion, 1);
+    assert.equal(spectrum.sampleTime, 100);
+    spectrum.setSampleRate(81920);
+    spectrum.receiveSamples(block); assert.equal(spectrum.sampleVersion, 2);
+    assert.equal(spectrum.sampleTime, 150);
+});
+
 
 test('RSPduo-Moduswechsel zentriert DAB und stellt den AM-Offset danach wieder her', async () => {
     let digital = false, hardware;

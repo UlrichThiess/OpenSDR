@@ -3,7 +3,7 @@ import { normalizePreferences, preferencesKey, migratePlotControls, migrateDispl
 import { normalizeLayout, migrateRfLayout, layoutKey } from './layout.js';
 import { normalizeFavorites } from './favorites.js';
 import { countries } from './band-plans.js';
-import { normalizeRdsHistory, rdsHistoryKey, rdsFields } from './rds-history.js';
+import { normalizeRdsHistory, rdsHistoryKey, rdsFields, historyStationName } from './rds-history.js';
 import { storeLocalSettings } from './settings-storage.js';
 
 export const maxBackupBytes = 1024 * 1024;
@@ -28,7 +28,7 @@ export function parseBackup(text, current, now = new Date()) {
     if (!validObject(value, 'preferences') || !validObject(value, 'layout') || (has(value, 'favorites') && !Array.isArray(value.favorites))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (has(value, 'rdsHistory')) {
         if (!record(value.rdsHistory) || !Array.isArray(value.rdsHistory.stations)
-            || !value.rdsHistory.stations.every(station => record(station) && typeof station.name === 'string' && station.name.trim().length > 0 && station.name.trim().length <= 8
+            || !value.rdsHistory.stations.every(station => record(station) && historyStationName(station)
                 && validObject(station, 'records') && validObject(station, 'frequencyPis')
                 && (!has(station, 'frequencies') || Array.isArray(station.frequencies))
                 && rdsFields.every(field => !has(station.records ?? {}, field) || Array.isArray(station.records[field])))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
