@@ -34,11 +34,14 @@ test('DAB-Kopfzeile folgt Programmliste und Auswahl und leert sich beim Kanalwec
 
 test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Band III', () => {
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-    const code = main.slice(main.indexOf('function changeMode('), main.indexOf('\nfunction setRdsStatus('));
-    for (const hz of [7100000, 99500000, 178352000, 220352000, 433500000]) {
+    const code = main.slice(main.indexOf('function receiverSource()'), main.indexOf('const radio ='))
+        + main.slice(main.indexOf('function changeMode('), main.indexOf('\nfunction setRdsStatus('));
+    for (const receiver of ['rtl', 'sdrplay']) for (const hz of [7100000, 99500000, 178352000, 220352000, 433500000]) {
         const fields = new Map();
         const $ = id => { if (!fields.has(id)) fields.set(id, { value: id === 'dab-service' ? '' : '0', replaceChildren() {} }); return fields.get(id); };
+        $('source').value = 'usb'; $('usb-receiver').value = receiver;
         let resetHz, tunings = 0;
+        const parameters = [];
         const state = { hz, mode: 'AM', playing: true };
         const noop = () => {};
         runInNewContext(code + '\nchangeMode("DAB");', {
@@ -46,7 +49,7 @@ test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Ban
             document: { querySelectorAll: () => [] }, audioPlayer: { setDigital: noop, reset: noop },
             dab: { setEnabled: noop, reset: frequency => { resetHz = frequency; } }, dabView: { setMode: noop }, renderStations: noop,
             DAB_RATE: 2048000, DirectSampling: { Off: 0 },
-            radio: { setSampleRate: async () => {}, setDirectSamplingMethod: async () => {} },
+            radio: { setSampleRate: async () => {}, setDirectSamplingMethod: async () => {}, setParameter: async (...args) => { parameters.push(args); } },
             tune: frequency => { tunings++; state.hz = frequency; }, setAxes: noop, showMessage: noop,
             getMode: mode => mode, modeParameters: () => ({ hasSquelch: () => false, hasBandwidth: () => false }),
             bandwidthOptions: { DAB: [1536000] }, Option: function () {}, locale: 'de-DE',
@@ -55,5 +58,6 @@ test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Ban
         });
         assert.equal(state.hz, hz); assert.equal(resetHz, hz); assert.equal(tunings, 0);
         assert.equal($('sample-rate').value, '2048000'); assert.equal($('direct-sampling').value, 'off');
+        assert.deepEqual(parameters, receiver === 'sdrplay' ? [['iq_offset_mode', true]] : []);
     }
 });
