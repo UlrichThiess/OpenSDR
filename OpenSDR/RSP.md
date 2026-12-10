@@ -23,6 +23,8 @@ Ein Fehler beim Abstimmen bleibt auch für nachfolgende Leseaufträge sichtbar. 
 
 ## USB-Lesefehler
 
+Vorübergehende Bulk-Überläufe (`babble`), beispielsweise beim Wechsel zwischen Tuner 1 und 2, werden wie im OpenRSP-Transport behandelt: Der betroffene Transfer und ein unvollständiger alter Paketrest werden verworfen. Die folgenden Daten werden erneut auf Paketgrenzen ausgerichtet. Maximal vier Überläufe pro Lesevorgang werden überbrückt; ein anhaltender Fehler bleibt sichtbar. Ein Überlauf löst keine STALL-Freigabe aus.
+
 Einzelne erfolgreiche USB-Transfers ohne Nutzdaten werden übersprungen. Kurze Transfers werden vor der Paketausrichtung und DSP-Verarbeitung gesammelt. Ein blockierter Bulk-Endpunkt (`stall`) wird einmal pro Datenstrom freigegeben; nachfolgende Daten werden neu ausgerichtet. Maximal vier Sekunden pro Datenblock und höchstens 32 leere Transfers verhindern endloses Warten.
 
 Bleibt der Fehler bestehen, enthält die Meldung jetzt den USB-Status, Endpunkt und gegebenenfalls die Datenlänge oder den ursprünglichen Browserfehler. Bei einem dauerhaft blockierten oder leeren Datenstrom RSPduo kurz vom USB trennen, wieder anschließen und erneut auswählen. Ein Neustart des lokalen Webservers setzt den USB-Empfänger nicht zurück.

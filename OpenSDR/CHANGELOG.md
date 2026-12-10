@@ -2,6 +2,8 @@
 
 ## Nach 2.2.6 · Entwicklungsstand
 
+- **RSPduo-Tunerwechsel:** Vorübergehende USB-Bulk-Überläufe (`babble`) brechen den Empfang nicht mehr sofort ab. Entsprechend OpenRSP werden fehlerhafte Transfers verworfen und die Paketgrenzen erneut erkannt. Wiederholungen und Wartezeit bleiben begrenzt. Ein Regressionstest durchläuft Tuner 1 → 2 → 1 mit dem echten WASM-Kern, wartenden IQ-Leseaufträgen und simulierten Überlaufserien.
+
 - **RSPduo-USB-Start:** Einzelne leere Transfers führen nicht mehr zum sofortigen Abbruch; kurze Transfers werden vollständig zusammengesetzt. Ein blockierter Bulk-Endpunkt wird einmal freigegeben. Dauerhafte Fehler bleiben zeitlich begrenzt und zeigen USB-Status, Endpunkt und Datenlänge statt der pauschalen Meldung „RSPduo-USB-Lesefehler“. Regressionstests prüfen die USB-Verarbeitung und den vollständigen WASM-Start mit simulierten Problemfällen.
 
 - **RSPduo-Abstimmung:** Frequenzwechsel aktualisieren den laufenden Tuner ohne USB-Neustart. Die Bestätigung im Datenstrom wird abgewartet; alte IQ-Daten werden verworfen. Gleichbleibende Einstellungen lösen keine erneute Initialisierung aus. Ursprüngliche Abstimm-/USB-Fehler bleiben bei nachfolgenden Leseaufträgen erhalten. Automatische Tests decken beide Tuner, Bandwechsel, AGC, schnelle Wechsel und fehlende Bestätigungen ab; der Hardwaretest der Abstimmung steht aus.

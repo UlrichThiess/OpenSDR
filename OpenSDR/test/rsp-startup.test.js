@@ -4,7 +4,8 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { RspUsbTransport } from '../src/rsp-usb.js';
+import { RspUsbTransport, openRsp, sameRsp } from '../src/rsp-usb.js';
+import { RspSource } from '../src/rsp-source.js';
 
 const root = new URL('../third_party/openrsp/', import.meta.url);
 async function core() {
@@ -56,4 +57,65 @@ test('Echter WASM-Start und Neustart vertragen Nullpakete, Fragmente und einen U
         }
         assert.equal(cleared, kind === 'stall' ? 1 : 0);
     }
+});
+
+test('Tunerwechsel 1-2-1 mit echtem WASM und wartenden IQ-Auftraegen erholt sich von babble', async () => {
+    const m = await core(), next = fragments(), pending = [], starts = [];
+    let running = false, currentTuner = 0, targetTuner = 1, burst = 0, overflows = 0, closed = 0;
+    const response = () => {
+        if (burst) {
+            burst--; overflows++; next(burst ? 384 * 1024 : 512);
+            return { status: 'babble', data: null };
+        }
+        return { status: 'ok', data: next(384 * 1024) };
+    };
+    const device = {
+        vendorId: 0x1df7, productId: 0x3020, serialNumber: 'switch-test', configuration: {},
+        open: async () => {}, claimInterface: async () => {}, close: async () => { closed++; },
+        selectAlternateInterface: async () => {
+            assert.equal(pending.length, 0, 'Kein alter USB-Auftrag beim Wechsel des Alternate-Settings');
+            running = false;
+        },
+        controlTransferIn: async (_setup, length) => ({ status: 'ok', data: new DataView(new ArrayBuffer(length)) }),
+        controlTransferOut: async (setup, data) => {
+            if (setup.request === 0x45) running = false;
+            if (setup.request === 0x43) {
+                if (currentTuner && currentTuner !== targetTuner) burst = 4;
+                currentTuner = targetTuner; running = true;
+                while (pending.length) pending.shift()(response());
+            }
+            return { status: 'ok', bytesWritten: data.length };
+        },
+        transferIn: () => running ? Promise.resolve(response()) : new Promise(resolve => pending.push(resolve)),
+        clearHalt: () => assert.fail('Kein STALL beim Tunerwechsel')
+    };
+    const ccall = m.ccall;
+    m.ccall = (...args) => { if (args[0] === 'rsp_start') starts.push(args[3][2]); return ccall(...args); };
+    const self = { createOpenRsp: async () => m };
+    const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
+    self.postMessage = data => worker.onmessage({ data });
+    const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
+    vm.runInNewContext(code, { self, navigator: { usb: { getDevices: async () => [device] } },
+        RspUsbTransport, openRsp, sameRsp, importScripts: () => {}, URL, Float32Array });
+    const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true, bias: false, fmNotch: false, dabNotch: false, amNotch: false };
+    const source = new RspSource(() => config, worker);
+    try {
+        await source.rpc('open', { identity: { serialNumber: 'switch-test' }, base: 'https://example.test/vendor/openrsp/' });
+        await source.startReceiving();
+        for (const tuner of [2, 1, 2, 1]) {
+            const old1 = source.readSamples(102400), old2 = source.readSamples(102400);
+            config.tuner = targetTuner = tuner;
+            const change = source.setParameter('rsp_config', null);
+            const new1 = source.readSamples(102400), new2 = source.readSamples(102400);
+            const [a, b, , c, d] = await Promise.all([old1, old2, change, new1, new2]);
+            assert.equal(currentTuner, tuner);
+            for (const block of [a, b, c, d]) {
+                assert.equal(block.frequency, 99500000); assert.equal(block.I.length, 102400);
+                assert.ok(block.I.every(Number.isFinite));
+            }
+            assert.equal(m.usb.error, ''); assert.equal(closed, 0);
+        }
+        assert.deepEqual(starts, [1, 2, 1, 2, 1]); assert.equal(overflows, 16);
+    } finally { await source.close(); }
+    assert.equal(pending.length, 0); assert.equal(closed, 1);
 });

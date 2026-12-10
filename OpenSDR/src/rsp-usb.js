@@ -126,7 +126,7 @@ export class RspUsbTransport {
         const until = Date.now() + 4000;
         const cancel = () => { this.device.close().catch(() => {}); };
         const wait = (promise, message) => deadline(promise, Math.max(1, until - Date.now()), message, cancel);
-        let empty = 0;
+        let empty = 0, overflows = 0;
         while (true) {
             if (!this.active || !this.queue.length) throw new Error('RSPduo-Datenstrom beendet.');
             const bytes = this.buffered();
@@ -152,6 +152,13 @@ export class RspUsbTransport {
                 this.aligned = false; this.tail = new Uint8Array();
                 for (let i = 0; i < 4; i++) this.submit();
                 continue;
+            }
+            if (result.status === 'babble') {
+                // Wie OpenRSP bei kXferOverflow: defekte Daten verwerfen und den
+                // naechsten Bulk-Transfer neu ausrichten. Kein STALL/clearHalt.
+                if (++overflows > 4) throw new Error('RSPduo-USB-Lesefehler (IN 1, Status babble): wiederholter Datenüberlauf, keine stabile Paketfolge.');
+                this.aligned = false; this.tail = new Uint8Array();
+                this.submit(); continue;
             }
             if (result.status !== 'ok') throw new Error(`RSPduo-USB-Lesefehler (IN 1, Status ${result.status}, ${result.data?.byteLength ?? 0} Bytes).`);
             if (!result.data?.byteLength) {

@@ -200,3 +200,35 @@ test('Fortlaufende Fragmente setzen das gemeinsame Zeitlimit nicht zurueck', asy
     assert.ok(reads <= 9);
     await usb.stream(1);
 });
+
+test('USB-Ueberlauf verwirft Fehlerdaten und alten Rest vor erneuter Paketausrichtung', async () => {
+    const before = raw(512), after = raw(512, 2000000);
+    const replies = [transfer(before), { status: 'babble', data: new DataView(new Uint8Array(4096).fill(255).buffer) }, transfer(after)];
+    const usb = new RspUsbTransport(device({
+        transferIn: async () => replies.shift() || transfer(raw()),
+        clearHalt: () => assert.fail('Ein Ueberlauf ist kein Endpunkt-STALL')
+    }), {});
+    await usb.stream(0);
+    assert.deepEqual(await usb.read(), before.subarray(512, 512 + 352 * 1024));
+    assert.deepEqual(await usb.read(), after.subarray(512, 512 + 352 * 1024));
+    assert.equal(usb.queue.length, 4);
+    await usb.stream(1);
+});
+test('Ein kompletter USB-Ueberlaufburst beim Umschalten erholt sich auch mit kurzen Folgepaketen', async () => {
+    const bytes = raw(512);
+    const replies = [...Array.from({ length: 4 }, () => ({ status: 'babble', data: null })),
+        transfer(bytes.subarray(0, 16384)), transfer(bytes.subarray(16384))];
+    const usb = new RspUsbTransport(device({ transferIn: async () => replies.shift() || transfer(raw()) }), {});
+    await usb.stream(0);
+    assert.deepEqual(await usb.read(), bytes.subarray(512, 512 + 352 * 1024));
+    assert.equal(usb.queue.length, 4);
+    await usb.stream(1);
+});
+test('Dauerhafter USB-Ueberlauf beendet das Lesen nach begrenzten Wiederholungen', async () => {
+    let reads = 0;
+    const usb = new RspUsbTransport(device({ transferIn: async () => { reads++; return { status: 'babble' }; } }), {});
+    await usb.stream(0);
+    await assert.rejects(usb.read(), /Status babble.*wiederholter Datenüberlauf/);
+    assert.equal(reads, 8);
+    await usb.stream(1);
+});
