@@ -83,8 +83,8 @@ function edgeCoefficients(type, pole, zero, q) {
 }
 
 // Zwischen zwei Butterworth-Ordnungen im logarithmischen Frequenzgang blenden.
-// Gebrochene Potenzen der Shelves werden durch acht logarithmisch verteilte
-// Pol-/Nullstellenpaare angenaehert. Alle Pole bleiben in der linken Halbebene;
+// Gebrochene Potenzen der Shelves werden durch bis zu acht logarithmisch
+// verteilte Pol-/Nullstellenpaare angenaehert. Alle Pole bleiben in der linken Halbebene;
 // keine phasenbedingten Ausloeschungen wie beim Mischen zweier Audioausgaenge.
 function edgeSections(type, edge, rate) {
     const count = (edge.slope === verticalSlope ? maxEdgeSlope : edge.slope) / 12, lower = Math.floor(count), fraction = count - lower;
@@ -93,9 +93,17 @@ function edgeSections(type, edge, rate) {
     for (const [size, weight] of levels) {
         if (!size || !weight) continue;
         const pole = corner, zero = pole * 10 ** ((type === 'highpass' ? -1 : 1) * Math.abs(edge.attenuation) / (40 * size));
-        const steps = weight === 1 ? 1 : 8, span = Math.log(pole / zero) / steps;
+        const logSpan = Math.log(pole / zero);
         for (let i = 0; i < size; i++) {
             const q = 1 / (2 * Math.cos((2 * i + 1) * Math.PI / (4 * size)));
+            let steps = weight === 1 ? 1 : 8;
+            // Kleine Ordnungen behalten die Referenzteilung. Bei grossen
+            // Ordnungen brauchen Pole mit kleinem Q weniger Teilstufen.
+            if (weight !== 1 && count > 8) {
+                const resolution = 40 * q * Math.abs(logSpan) * Math.sqrt(weight * (1 - weight));
+                steps = clampFilter(Math.ceil(resolution), 1, 8);
+            }
+            const span = logSpan / steps;
             for (let k = 0; k < steps; k++) {
                 const z = zero * Math.exp((k + .5 * (1 - weight)) * span);
                 const p = zero * Math.exp((k + .5 * (1 + weight)) * span);
