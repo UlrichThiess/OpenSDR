@@ -18,7 +18,7 @@ export function rspConfig(controls, hz) {
 }
 export function deadline(promise, ms, message, cancel = () => {}) {
     let timer;
-    const timeout = new Promise((_, reject) => { timer = setTimeout(() => { cancel(); reject(new Error(message)); }, ms); });
+    const timeout = new Promise((_, reject) => { timer = setTimeout(() => { reject(new Error(message)); cancel(); }, ms); });
     return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 export async function openRsp(device) {
@@ -170,6 +170,43 @@ export class RspUsbTransport {
         // Ablehnungen sofort behandeln, auch bevor dieser Eintrag abgeholt wird.
         pending.catch(() => {}); this.queue.push(pending);
     }
+    async flush() {
+        if (this.active || this.queue.length) throw new Error('RSPduo-Datenstrom wurde vor dem Auslesen nicht beendet.');
+        this.tail = new Uint8Array(); this.aligned = false;
+        try {
+            // Wie OpenRSP StreamTransport::flush: hoechstens 32 Pakete mit je
+            // 100 ms lesen. STOP wird in der Firmware erst am Paketende wirksam;
+            // SET_INTERFACE alleine leert den FIFO nicht.
+            await deadline(this.device.clearHalt('in', 1), 2500, 'RSPduo-Flush kann den Endpunkt nicht synchronisieren.', () => { this.close().catch(() => {}); });
+            this.checkOpen();
+            for (let i = 0; i < 32; i++) {
+                const pending = this.device.transferIn(1, 1024);
+                let result, timedOut = false;
+                try { result = await deadline(pending, 100, 'Flush-Ende', () => { timedOut = true; }); }
+                catch (error) {
+                    if (!timedOut) throw error;
+                    // WebUSB hat keinen Transfer-Timeout. Alternate 0 entfernt
+                    // EP1 und bricht den wartenden Read ab. Erst danach Bulk (3)
+                    // wiederherstellen, damit kein alter Read den Neustart erreicht.
+                    const cancel = async () => {
+                        await this.device.selectAlternateInterface(0, 0);
+                        this.checkOpen();
+                        await Promise.allSettled([pending]);
+                        this.checkOpen();
+                        await this.device.selectAlternateInterface(0, 3);
+                    };
+                    await deadline(cancel(), 2500, 'RSPduo-Flush konnte nicht beendet werden.', () => { this.close().catch(() => {}); });
+                    return;
+                }
+                if (result.status !== 'ok') throw new Error(`USB-Status ${result.status}`);
+            }
+        } catch (error) {
+            if (error.name === 'NetworkError' && !this.closing && this.device.opened !== false) this.restartRequired = true;
+            this.error = `RSPduo-USB-Auslesen nach STOP (IN 1): ${error.name || 'Fehler'}: ${error.message || error}`;
+            await this.close();
+            throw new Error(this.error);
+        }
+    }
     async stream(operation) {
         // Nach Timeout keine neuen USB-Zustandswechsel aus der nativen Bereinigung.
         if (operation === 1 && this.closing) return 0;
@@ -186,11 +223,9 @@ export class RspUsbTransport {
             const pending = this.queue.splice(0);
             await deadline(Promise.allSettled(pending), 2500, 'RSPduo antwortet beim Stoppen nicht.', () => { this.close().catch(() => {}); });
             this.tail = new Uint8Array();
-        }
+        } else if (operation === 2) await this.flush();
         // ResetDevice (3) ist auch in OpenRSPs ProtocolGlue ein No-op. Ein echter
         // Bus-Reset hier kann die eben eingerichtete Bulk-Schnittstelle verlieren.
-        // Kein unbeschraenkter Flush-Leseauftrag: WebUSB hat keinen Transfer-Timeout.
-        // SET_INTERFACE 0 und die erste verworfene Datenlesung synchronisieren neu.
         return 0;
     }
     buffered() {

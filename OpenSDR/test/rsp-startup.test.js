@@ -25,6 +25,63 @@ function fragments() {
     };
 }
 
+test('WASM leert nach STOP den Firmware-FIFO vor wiederholtem Tunerstart', async () => {
+    const m = await core(), next = fragments();
+    let running = false, residue = 0, pending, flushing = false, aborts = 0, stops = 0, drains = 0;
+    const device = {
+        opened: true,
+        selectAlternateInterface: async (_iface, alternate) => {
+            if (alternate === 0) {
+                running = false;
+                if (pending) {
+                    const reject = pending; pending = null;
+                    await new Promise(resolve => setTimeout(resolve, 5));
+                    aborts++; reject(Object.assign(new Error('Endpoint removed'), { name: 'AbortError' }));
+                }
+            } else assert.equal(flushing, false, 'Der alte Flush muss vor Alternate 3 beendet sein');
+        },
+        clearHalt: async () => assert.equal(flushing, false),
+        controlTransferIn: async (_setup, length) => ({ status: 'ok', data: new DataView(new ArrayBuffer(length)) }),
+        controlTransferOut: async (setup, data) => {
+            assert.equal(flushing, false, 'Kein Steuerbefehl neben dem ausstehenden Flush');
+            if (setup.request === 0x45) {
+                // STOP wird erst am folgenden Paket wirksam. SET_INTERFACE allein
+                // deaktiviert den Stream, entfernt aber nicht dessen FIFO-Inhalt.
+                stops++; residue = 2; running = false;
+            }
+            if (setup.request === 0x43) {
+                assert.equal(residue, 0, 'START darf keine Daten des vorherigen Streams vorfinden');
+                running = true;
+            }
+            return { status: 'ok', bytesWritten: data.length };
+        },
+        transferIn: async (_endpoint, length) => {
+            if (length === 1024) {
+                assert.equal(running, false); assert.equal(flushing, false);
+                if (residue) { residue--; drains++; return { status: 'ok', data: next(length) }; }
+                flushing = true;
+                try { return await new Promise((_resolve, reject) => { pending = reject; }); }
+                finally { flushing = false; }
+            }
+            return { status: 'ok', data: next(length) };
+        },
+        close: async () => { if (pending) { const reject = pending; pending = null; reject(new Error('closed')); } }
+    };
+    m.usb = new RspUsbTransport(device, m);
+    const call = (name, args = []) => m.ccall(name, 'number', args.map(() => 'number'), args, { async: true });
+    try {
+        for (const tuner of [1, 2, 1, 2, 1, 2, 1]) {
+            assert.equal(await call('rsp_start', [2048000, 99500000, tuner, 0, 3, 40, 0, 0, 0, 0, 0, 0]), 0, m.usb.error);
+            assert.equal(m.usb.error, '');
+            const bytes = await m.usb.read(); m.HEAPU8.set(bytes, m._rsp_input());
+            assert.equal(await call('rsp_process', [bytes.length]), bytes.length / 1024 * 336);
+        }
+        await call('rsp_stop');
+        assert.equal(residue, 0); assert.equal(flushing, false);
+        assert.equal(drains, stops * 2); assert.equal(aborts, stops);
+    } finally { await m.usb.close(); }
+});
+
 for (const mode of ['start', 'read', 'tune', 'persistent', 'reboot-fails', 'lost-reply']) test('WASM startet die Firmware nach dauerhaftem USB-Fehler genau einmal neu: ' + mode, async () => {
     const m = await core(), next = fragments(), order = [];
     let broken = !['read', 'tune'].includes(mode), resets = 0, current, resetFinished = false, controlFailures = 0;
@@ -63,10 +120,11 @@ for (const mode of ['start', 'read', 'tune', 'persistent', 'reboot-fails', 'lost
                 }
                 return { status: 'ok', bytesWritten: data.length };
             },
-            transferIn: async () => {
+            transferIn: async (_endpoint, length) => {
                 assert.equal(opened && !closing, true);
+                if (length === 1024) return { status: 'ok', data: next(length) };
                 if (broken) throw Object.assign(new Error(resetFinished ? 'persistent transfer error' : 'original transfer error'), { name: 'NetworkError' });
-                return { status: 'ok', data: next(384 * 1024) };
+                return { status: 'ok', data: next(length) };
             }
         };
     };
@@ -139,10 +197,11 @@ test(`Tunerwechsel nach ${recoverFirst ? 'wiederhergestelltem' : 'normalem'} Sta
                 }
                 return { status: 'ok', bytesWritten: data.length };
             },
-            transferIn: async () => {
+            transferIn: async (_endpoint, length) => {
                 assert.equal(opened && !closing, true);
+                if (length === 1024) return { status: 'ok', data: next(length) };
                 if (broken) throw Object.assign(new Error('test tuner transfer failed'), { name: 'NetworkError' });
-                return { status: 'ok', data: next(384 * 1024) };
+                return { status: 'ok', data: next(length) };
             }
         };
         devices.push(device); return device;
@@ -224,7 +283,9 @@ test('USB-Timeout beim WASM-Start wartet auf Close und bewahrt die erste Fehlerm
         selectAlternateInterface: async () => { check(); },
         controlTransferIn: async (_setup, length) => { check(); return { status: 'ok', data: new DataView(new ArrayBuffer(length)) }; },
         controlTransferOut: async (_setup, data) => { check(); return { status: 'ok', bytesWritten: data.length }; },
-        transferIn: () => new Promise(resolve => pending.push(resolve)),
+        transferIn: (_endpoint, length) => length === 1024
+            ? Promise.resolve({ status: 'ok', data: new DataView(new ArrayBuffer(length)) })
+            : new Promise(resolve => pending.push(resolve)),
         close: async () => {
             check(); closing = true; closes++;
             await new Promise(resolve => setTimeout(resolve, 50));
@@ -263,11 +324,12 @@ test('Echter WASM-Start und Neustart vertragen Nullpakete, Fragmente, USB-Stall,
             controlTransferOut: async (_setup, data) => ({ status: 'ok', bytesWritten: data.length }),
             close: async () => {},
             clearHalt: async (direction, endpoint) => { assert.equal(direction, 'in'); assert.equal(endpoint, 1); cleared++; networkErrors = 4; },
-            transferIn: async () => {
+            transferIn: async (_endpoint, requested) => {
+                if (requested === 1024) return { status: 'ok', data: next(requested) };
                 const read = reads++;
                 if (kind === 'network' && networkErrors-- > 0) throw Object.assign(new Error('A transfer error has occurred.'), { name: 'NetworkError' });
                 if (kind === 'null' && read < 3) return { status: 'ok', data: null };
-                if (kind === 'stall' && cleared === 1) return { status: 'stall' };
+                if (kind === 'stall' && cleared === 2) return { status: 'stall' };
                 const length = kind === 'empty' && read < 3 ? 0
                     : kind === 'short' ? ([512, 8192, 32768, 32768][read] ?? 384 * 1024) : 384 * 1024;
                 return { status: 'ok', data: next(length) };
@@ -285,7 +347,8 @@ test('Echter WASM-Start und Neustart vertragen Nullpakete, Fragmente, USB-Stall,
             }
             await call('rsp_stop');
         }
-        assert.equal(cleared, kind === 'stall' ? 5 : 4);
+        // Zwei Starts: vier Streaming-Synchronisierungen und sechs Flushes.
+        assert.equal(cleared, kind === 'stall' ? 11 : 10);
     }
 });
 
@@ -327,7 +390,8 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
             }
             return { status: 'ok', bytesWritten: data.length };
         },
-        transferIn: () => running && !needsSync ? Promise.resolve(response()) : new Promise(resolve => pending.push(resolve)),
+        transferIn: (_endpoint, length) => length === 1024 ? Promise.resolve({ status: 'ok', data: next(length) })
+            : running && !needsSync ? Promise.resolve(response()) : new Promise(resolve => pending.push(resolve)),
         clearHalt: async (direction, endpoint) => {
             assert.equal(opened && claimed && !closing, true); assert.equal(pending.length, 0);
             assert.equal(direction, 'in'); assert.equal(endpoint, 1); needsSync = false; syncs++;
@@ -360,7 +424,8 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
             assert.equal(m.usb.error, ''); assert.equal(closed, starts.length - 1);
             assert.equal(opens, starts.length);
         }
-        assert.deepEqual(starts, [1, 2, 1, 2, 1]); assert.equal(overflows, 16); assert.equal(syncs, 10);
+        // Zehn Streaming-Synchronisierungen plus vierzehn Flushes vor dem letzten Stop.
+        assert.deepEqual(starts, [1, 2, 1, 2, 1]); assert.equal(overflows, 16); assert.equal(syncs, 24);
     } finally { await source.close(); }
     assert.equal(pending.length, 0); assert.equal(closed, 5); assert.equal(opened, false);
 });

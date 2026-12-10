@@ -75,6 +75,107 @@ test('Versetzte USB-Daten bleiben lueckenlos ueber Transfergrenzen erhalten',asy
     assert.equal(usb.queue.length,4);
     await usb.stream(1);assert.equal(usb.queue.length,0);assert.equal(usb.active,false);
 });
+test('STOP-Flush begrenzt auch dauerhaft eintreffende oder leere Pakete auf 32 Reads', async () => {
+    for (const length of [0, 1024]) {
+        let reads = 0;
+        const usb = new RspUsbTransport(device({
+            transferIn: async (endpoint, requested) => {
+                assert.equal(endpoint, 1); assert.equal(requested, 1024); reads++;
+                return { status: 'ok', data: new DataView(new ArrayBuffer(length)) };
+            },
+            selectAlternateInterface: () => assert.fail('Kein Abbruch ohne ausstehenden Transfer')
+        }), {});
+        usb.tail = new Uint8Array(512); usb.aligned = true;
+        await usb.stream(2);
+        assert.equal(reads, 32); assert.equal(usb.tail.length, 0); assert.equal(usb.aligned, false);
+        assert.equal(usb.queue.length, 0); assert.equal(usb.active, false);
+        await usb.stream(3); assert.equal(reads, 32, 'ResetDevice bleibt No-op');
+    }
+});
+test('STOP-Flush bricht einen leeren Endpunkt ab und wartet vor Wiederherstellung auf das Transferende', async () => {
+    let rejectRead, finishRead, reads = 0, pending = false;
+    const order = [];
+    const usb = new RspUsbTransport(device({
+        clearHalt: async () => { order.push('clear'); },
+        transferIn: () => {
+            reads++; pending = true;
+            return new Promise((_resolve, reject) => { rejectRead = reject; }).finally(() => {
+                return new Promise(resolve => { finishRead = () => { pending = false; order.push('settled'); resolve(); }; });
+            });
+        },
+        selectAlternateInterface: async (iface, alternate) => {
+            assert.equal(iface, 0); order.push(alternate);
+            if (alternate === 0) {
+                rejectRead(Object.assign(new Error('Endpoint removed'), { name: 'AbortError' }));
+                setTimeout(() => finishRead(), 10);
+            } else assert.equal(pending, false);
+        },
+        close: () => assert.fail('Normaler Flush-Leerlauf darf die Verbindung nicht schliessen')
+    }), {});
+    await usb.stream(2);
+    assert.deepEqual(order, ['clear', 0, 'settled', 3]); assert.equal(reads, 1);
+    assert.equal(pending, false); assert.equal(usb.error, '');
+});
+test('STOP-Flush darf keine aktive Lesepipeline uebernehmen', async () => {
+    const usb = new RspUsbTransport(device({ transferIn: async () => ({ status: 'ok', data: new DataView(raw().buffer) }) }), {});
+    await usb.stream(0);
+    await assert.rejects(usb.stream(2), /vor dem Auslesen nicht beendet/);
+    assert.equal(usb.active, true); assert.equal(usb.queue.length, 4);
+    await usb.stream(1);
+});
+test('Fehler beim Flush und beim Abbruch schliessen vor weiterer nativer Bereinigung', async () => {
+    for (const mode of ['read', 'cancel', 'restore']) {
+        let rejectRead, closed = 0;
+        const usb = new RspUsbTransport(device({ opened: true,
+            transferIn: async () => {
+                if (mode === 'read') throw Object.assign(new Error('flush read failed'), { name: 'NetworkError' });
+                return new Promise((_resolve, reject) => { rejectRead = reject; });
+            },
+            selectAlternateInterface: async (_iface, alternate) => {
+                if (mode === 'cancel' || alternate === 3) throw new Error('flush alternate failed');
+                rejectRead(Object.assign(new Error('Endpoint removed'), { name: 'AbortError' }));
+            },
+            close: async () => {
+                await new Promise(resolve => setTimeout(resolve, 5));
+                rejectRead?.(new Error('closed')); closed++;
+            }
+        }), {});
+        await assert.rejects(usb.stream(2), /RSPduo-USB-Auslesen nach STOP.*flush .*failed/);
+        assert.equal(closed, 1); assert.equal(!!usb.restartRequired, mode === 'read');
+        await assert.rejects(usb.stream(0), /RSPduo-USB-Auslesen nach STOP/);
+        await usb.stream(1); await usb.close(); assert.equal(closed, 1);
+    }
+});
+test('Haengender Flush-Abbruch endet begrenzt und stellt den Endpunkt nicht nachtraeglich wieder her', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let rejectRead, closed = 0;
+    const alternates = [];
+    const usb = new RspUsbTransport(device({
+        transferIn: () => new Promise((_resolve, reject) => { rejectRead = reject; }),
+        selectAlternateInterface: async (_iface, alternate) => { alternates.push(alternate); },
+        close: async () => { rejectRead(new Error('closed')); closed++; }
+    }), {});
+    const failed = assert.rejects(usb.stream(2), /Flush konnte nicht beendet werden/);
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    assert.equal(typeof rejectRead, 'function');
+    t.mock.timers.tick(100);
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    t.mock.timers.tick(2500);
+    await failed;
+    assert.equal(closed, 1); assert.deepEqual(alternates, [0]);
+});
+test('Haengende Flush-Synchronisierung beendet die Verbindung ohne neue Reads', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let finish, closed = 0;
+    const usb = new RspUsbTransport(device({
+        clearHalt: () => new Promise(resolve => { finish = resolve; }),
+        transferIn: () => assert.fail('Kein Read nach Synchronisierungs-Timeout'),
+        close: async () => { closed++; finish(); }
+    }), {});
+    const failed = assert.rejects(usb.stream(2), /Flush kann den Endpunkt nicht synchronisieren/);
+    t.mock.timers.tick(2500);
+    await failed; assert.equal(closed, 1);
+});
 test('Freie Firmware wird nur im ROM-Modus in RAM geladen und neu angemeldet',async()=>{
     const calls=[],firmware=new Uint8Array(5000).fill(17);
     const boot=device({deviceVersionMajor:2,deviceVersionMinor:0,deviceVersionSubminor:0,controlTransferOut:async(setup,data)=>{calls.push([setup.request,setup.value,data.length]);return {status:'ok',bytesWritten:data.length};}});

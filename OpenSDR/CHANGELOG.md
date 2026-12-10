@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.6.6 · Zwischenstand
+
+- **RSPduo: Restdaten nach Stop auslesen.** Der bislang leere Flush-Schritt liest nach dem STOP-Befehl wie der OpenRSP-Transport höchstens 32 Pakete mit jeweils 100 ms Wartezeit aus. Dadurch werden Restdaten vor dem nächsten Tunerstart abgeholt. Ein am leeren Endpunkt wartender WebUSB-Leseauftrag wird über Alternate 0 abgebrochen; erst nach seinem Ende wird Bulk-Alternate 3 wiederhergestellt. Synchronisierung und Abbruch sind zeitlich begrenzt, Fehler schließen die alte Sitzung vor weiteren Befehlen. Ein Regressionstest mit dem echten WASM-Kern scheitert vor der Korrektur an nachgebildeten FIFO-Restdaten und durchläuft danach sieben Starts mit abwechselnden Tunern. Weitere Tests prüfen Abbruchreihenfolge, fehlgeschlagenen Abbruch und begrenztes Auslesen. Die Bestätigung am Gerät steht aus.
+
 ## 2.2.6.5 · Zwischenstand
 
 - **RSPduo-Steuerfehler beim Tunerwechsel:** `NetworkError` in USB-Steuertransfers erreicht nun ebenfalls die einmalige Firmware-Wiederherstellung. Das umfasst Fehler beim Beenden des alten Tuners, beim Starten des neuen Tuners und beim Abstimmen. Nach einem solchen Steuerfehler werden keine weiteren Einzelbefehle auf die teilweise konfigurierte Sitzung geschrieben; die gewählten Einstellungen werden nach vollständiger Freigabe und Firmware-Neustart neu angewendet. Stoppfehler werden vor dem Ersetzen des USB-Transports geprüft und nicht mehr verworfen. Die Fehlermeldung enthält Richtung, Anforderung, Wert und Index des ersten gescheiterten Befehls. Berechtigungsfehler, Abziehen, Abbruch und Timeouts lösen keinen solchen Neustart aus. Regressionstests mit dem echten WASM-Kern reproduzieren die bislang unbehandelten Steuerfehler und prüfen wiederholte Tunerwechsel einschließlich 2 → 1; der Test am Gerät steht aus.
