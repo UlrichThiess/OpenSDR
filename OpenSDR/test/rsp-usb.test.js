@@ -97,6 +97,55 @@ test('Ein abgestuerzter Worker wird beendet und Close wartet nicht auf eine neue
     worker.onerror({message:'crash'});await rejected;await source.close();
     assert.equal(terminated,1);assert.equal(source.pending.size,0);
 });
+test('Gleichzeitiges Schliessen sendet nur einen Worker-Auftrag und sperrt neue Befehle', async () => {
+    const sent = []; let terminated = 0;
+    const worker = { postMessage: value => sent.push(value), terminate: () => terminated++ };
+    const source = new RspSource(() => ({}), worker);
+    const first = source.close(), second = source.close();
+    assert.equal(first, second); assert.equal(sent.length, 1); assert.equal(sent[0].type, 'close');
+    await assert.rejects(source.readSamples(1024), /beendet/);
+    worker.onmessage({ data: { id: sent[0].id, result: null } });
+    await Promise.all([first, second]); await source.close(); assert.equal(terminated, 1);
+});
+
+test('Timeout beim Stoppen sperrt USB-Befehle waehrend Close und bewahrt den Fehler', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let finish, closed = 0;
+    const usb = new RspUsbTransport(device({
+        transferIn: () => new Promise(() => {}),
+        selectAlternateInterface: () => assert.fail('Kein Zustandswechsel waehrend Close'),
+        reset: () => assert.fail('Kein Reset waehrend Close'),
+        close: () => { closed++; return new Promise(resolve => { finish = resolve; }); }
+    }), {});
+    await usb.stream(0);
+    const stopped = assert.rejects(usb.stream(1), /beim Stoppen/);
+    t.mock.timers.tick(2501); await stopped;
+    usb.error = 'RSPduo antwortet beim Stoppen nicht.';
+    usb.error = 'Fehler aus der Bereinigung';
+    assert.equal(usb.error, 'RSPduo antwortet beim Stoppen nicht.');
+    for (const operation of [0, 3]) await assert.rejects(usb.stream(operation), /beim Stoppen/);
+    await assert.rejects(usb.control(1, 11, 0, 0, 0, 0), /beim Stoppen/);
+    await usb.stream(1);
+    const first = usb.close(), second = usb.close();
+    assert.equal(first, second); assert.equal(closed, 1);
+    finish(); await Promise.all([first, second]); await usb.close(); assert.equal(closed, 1);
+});
+
+test('Firmware-Timeout und Bereinigung warten auf denselben USB-Close', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let transferStarted, finishClose, closed = 0, done = false;
+    const started = new Promise(resolve => { transferStarted = resolve; });
+    const boot = device({ deviceVersionMajor: 2, deviceVersionMinor: 0, deviceVersionSubminor: 0,
+        controlTransferOut: () => { transferStarted(); return new Promise(() => {}); },
+        close: () => { closed++; return new Promise(resolve => { finishClose = resolve; }); }
+    });
+    const preparing = prepareRsp(boot, 'https://example.test/', {}, async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(5000) }));
+    const failed = assert.rejects(preparing, /Firmwareübertragung dauert zu lange/).then(() => { done = true; });
+    await started; t.mock.timers.tick(5001);
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    assert.equal(closed, 1); assert.equal(done, false);
+    finishClose(); await failed; assert.equal(closed, 1);
+});
 
 const transfer = bytes => ({ status: 'ok', data: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength) });
 test('USB-Start ueberspringt leere erfolgreiche Transfers mit leerem oder fehlendem Datenfeld', async () => {

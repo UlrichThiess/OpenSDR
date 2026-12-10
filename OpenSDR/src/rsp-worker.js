@@ -2,6 +2,7 @@
 import { RspUsbTransport, openRsp, sameRsp } from './rsp-usb.js';
 let module, device, usb, config, frequency, rate, running = false, chunks = [], available = 0, queue = Promise.resolve(), failure;
 const call = (name, args = []) => module.ccall(name, 'number', args.map(() => 'number'), args, { async: true });
+const closeUsb = () => (usb ? usb.close() : device?.close())?.catch(() => {});
 const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
 async function configure(value) {
     if (running && restartKeys.every(key => config[key] === value[key]) && config.hz === value.hz && config.lna === value.lna) return;
@@ -50,7 +51,7 @@ async function handle(type, value) {
     else if (type === 'read') return read(value);
     else if (type === 'close') {
         running = false;
-        try { if (module) await call('rsp_stop'); } finally { await device?.close().catch(() => {}); }
+        try { if (module) await call('rsp_stop'); } finally { await closeUsb(); }
     } else throw new Error('Unbekannter RSPduo-Befehl.');
     return null;
 }
@@ -62,7 +63,7 @@ self.onmessage = ({ data: { id, type, value } }) => {
         } catch (error) {
             running = false;
             failure ||= error;
-            await device?.close().catch(() => {});
+            await closeUsb();
             self.postMessage({ id, error: failure.message || String(failure) });
         }
     });

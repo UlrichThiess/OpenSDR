@@ -30,12 +30,14 @@ test('Empfang starten oeffnet USB-Auswahl im Klick, bevor Radio-Warteschlange un
     assert.deepEqual(errors, []); assert.equal(state.playing, true); assert.equal(state.busy, false);
 });
 
-test('Gespeichertes freigegebenes RSPduo startet und startet erneut ohne Berechtigungsdialog', async () => {
+test('Jeder Start oeffnet auch bei gespeichertem RSPduo die Auswahl unmittelbar', async () => {
     const chosen = device('A'); let prompts = 0;
-    const provider = new RspProvider(() => ({}), () => {}, { getDevices: async () => [device('B'), chosen], requestDevice: () => { prompts++; assert.fail('Kein Dialog'); } });
+    const provider = new RspProvider(() => ({}), () => {}, { getDevices: async () => [device('B'), chosen], requestDevice: () => { prompts++; return Promise.resolve(chosen); } });
     provider.identity = { ...chosen }; await provider.restore();
-    for (let n = 0; n < 2; n++) { await provider.selectForStart(); assert.equal(await provider.getDevice(), chosen); }
-    assert.equal(prompts, 0);
+    for (let n = 0; n < 2; n++) {
+        const selected = provider.selectForStart(); assert.equal(prompts, n + 1);
+        await selected; assert.equal(await provider.getDevice(), chosen);
+    }
 });
 
 test('Fehlende gespeicherte Berechtigung und laufende Wiederherstellung verzoegern den Klickdialog nicht', async () => {
@@ -54,7 +56,7 @@ test('USB-Neuanmeldung nach Firmware verwendet das neue USBDevice ohne weiteren 
     const provider = new RspProvider(() => ({}), () => {}, { getDevices: async () => [current], requestDevice: async () => { prompts++; return boot; } });
     await provider.select(); current = ready;
     assert.equal(await provider.getDevice(), ready);
-    await provider.selectForStart(); assert.equal(await provider.getDevice(), ready); assert.equal(prompts, 1);
+    assert.equal(await provider.getDevice(), ready); assert.equal(prompts, 1);
 });
 
 test('Get ohne Freigabe und abgezogenes Geraet oeffnen niemals einen nachtraeglichen Dialog', async () => {

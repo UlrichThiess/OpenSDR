@@ -2,13 +2,15 @@
 
 ## Nach 2.2.6 · Entwicklungsstand
 
+- **RSPduo-Geräteauswahl und USB-Freigabe:** Jeder Klick auf „Empfang starten“ öffnet den Browserdialog direkt, auch bei gespeicherter Auswahl. Nach einem Timeout teilen sich Abbruch und Bereinigung denselben Schließvorgang; weitere Schnittstellenwechsel und Resets sind gesperrt. Die ursprüngliche USB-Meldung bleibt erhalten. Regressionstests reproduzieren den bisherigen `selectAlternateInterface`-Konflikt mit dem echten WASM-Kern und prüfen gleichzeitiges Schließen sowie Firmware-/Stopp-Timeouts.
+
 - **RSPduo-Tunerwechsel:** Vorübergehende USB-Bulk-Überläufe (`babble`) brechen den Empfang nicht mehr sofort ab. Entsprechend OpenRSP werden fehlerhafte Transfers verworfen und die Paketgrenzen erneut erkannt. Wiederholungen und Wartezeit bleiben begrenzt. Ein Regressionstest durchläuft Tuner 1 → 2 → 1 mit dem echten WASM-Kern, wartenden IQ-Leseaufträgen und simulierten Überlaufserien.
 
 - **RSPduo-USB-Start:** Einzelne leere Transfers führen nicht mehr zum sofortigen Abbruch; kurze Transfers werden vollständig zusammengesetzt. Ein blockierter Bulk-Endpunkt wird einmal freigegeben. Dauerhafte Fehler bleiben zeitlich begrenzt und zeigen USB-Status, Endpunkt und Datenlänge statt der pauschalen Meldung „RSPduo-USB-Lesefehler“. Regressionstests prüfen die USB-Verarbeitung und den vollständigen WASM-Start mit simulierten Problemfällen.
 
 - **RSPduo-Abstimmung:** Frequenzwechsel aktualisieren den laufenden Tuner ohne USB-Neustart. Die Bestätigung im Datenstrom wird abgewartet; alte IQ-Daten werden verworfen. Gleichbleibende Einstellungen lösen keine erneute Initialisierung aus. Ursprüngliche Abstimm-/USB-Fehler bleiben bei nachfolgenden Leseaufträgen erhalten. Automatische Tests decken beide Tuner, Bandwechsel, AGC, schnelle Wechsel und fehlende Bestätigungen ab; der Hardwaretest der Abstimmung steht aus.
 
-- **RSPduo-Verbindung korrigiert:** Die USB-Geräteauswahl startet direkt im Klick auf „Empfang starten“, vor asynchronen Radio- und Geräteabfragen. Bereits freigegebene Geräte werden wiederverwendet; ein entfernter Empfänger löst keinen verspäteten Browserdialog aus.
+- **RSPduo-Verbindung korrigiert:** Die USB-Geräteauswahl startet direkt im Klick auf „Empfang starten“, vor asynchronen Radio- und Geräteabfragen. Ein entfernter Empfänger löst keinen verspäteten Browserdialog aus.
 
 - Quelle „USB-Stick“ heißt „RTL-SDR“; „SDRplay“ ergänzt experimentellen direkten RSPduo-Empfang im Browser.
 - Auswahl des USB-Geräts und von Tuner 1/2, SMA/Hi-Z für Tuner 1, LNA, ZF-AGC/manuelle Verstärkungsreduktion, Notchfilter und Bias-Tee für Tuner 2.

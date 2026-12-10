@@ -24,6 +24,44 @@ function fragments() {
         return new DataView(data.buffer, offset, length);
     };
 }
+test('USB-Timeout beim WASM-Start wartet auf Close und bewahrt die erste Fehlermeldung', async () => {
+    const m = await core(), pending = [];
+    let closing = false, closed = false, closes = 0, collisions = 0;
+    const check = () => {
+        if (closing || closed) {
+            collisions++;
+            throw new Error("Failed to execute 'selectAlternateInterface' on 'USBDevice': An operation that changes the device state is in progress.");
+        }
+    };
+    const device = {
+        vendorId: 0x1df7, productId: 0x3020, serialNumber: 'timeout-test', configuration: {},
+        open: async () => {}, claimInterface: async () => {},
+        selectAlternateInterface: async () => { check(); },
+        controlTransferIn: async (_setup, length) => { check(); return { status: 'ok', data: new DataView(new ArrayBuffer(length)) }; },
+        controlTransferOut: async (_setup, data) => { check(); return { status: 'ok', bytesWritten: data.length }; },
+        transferIn: () => new Promise(resolve => pending.push(resolve)),
+        close: async () => {
+            check(); closing = true; closes++;
+            await new Promise(resolve => setTimeout(resolve, 50));
+            while (pending.length) pending.shift()({ status: 'ok', data: null });
+            closed = true; closing = false;
+        }
+    };
+    const self = { createOpenRsp: async () => m };
+    const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
+    self.postMessage = data => worker.onmessage({ data });
+    const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
+    vm.runInNewContext(code, { self, navigator: { usb: { getDevices: async () => [device] } },
+        RspUsbTransport, openRsp, sameRsp, importScripts: () => {}, URL, Float32Array });
+    const source = new RspSource(() => ({ tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true }), worker);
+    try {
+        await source.rpc('open', { identity: { serialNumber: 'timeout-test' }, base: 'https://example.test/vendor/openrsp/' });
+        await assert.rejects(source.startReceiving(), /USB-Zeitüberschreitung.*IN 1/);
+        assert.equal(closed, true, 'Worker meldet den Fehler erst nach abgeschlossener USB-Freigabe');
+        await assert.rejects(source.readSamples(1024), /USB-Zeitüberschreitung.*IN 1/);
+    } finally { await source.close(); }
+    assert.equal(collisions, 0); assert.equal(closes, 1);
+});
 test('Echter WASM-Start und Neustart vertragen Nullpakete, Fragmente und einen USB-Stall', async () => {
     for (const kind of ['empty', 'null', 'short', 'stall']) {
         const m = await core(), next = fragments();

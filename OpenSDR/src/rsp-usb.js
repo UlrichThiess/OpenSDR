@@ -34,6 +34,8 @@ export async function openRsp(device) {
 }
 export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fetch) {
     const identity = rspIdentity(device);
+    let closing;
+    const close = () => closing ||= device.close();
     await openRsp(device);
     try {
         // Der ROM-Loader hat bcdDevice 0x0200. Nur freie Firmware in RAM laden.
@@ -44,14 +46,14 @@ export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fe
         const firmware = new Uint8Array(await deadline(response.arrayBuffer(), 10000, 'RSPduo-Firmwareabruf dauert zu lange.', () => abort.abort()));
         if (firmware.length < 1000 || firmware.length > 6144) throw new Error('Ungültige RSPduo-Firmware.');
         const out = async (request, value, data = new Uint8Array()) => {
-            const result = await deadline(device.controlTransferOut({ requestType: 'vendor', recipient: 'device', request, value, index: 0 }, data), 5000, 'RSPduo-Firmwareübertragung dauert zu lange.', () => { device.close().catch(() => {}); });
+            const result = await deadline(device.controlTransferOut({ requestType: 'vendor', recipient: 'device', request, value, index: 0 }, data), 5000, 'RSPduo-Firmwareübertragung dauert zu lange.', () => { close().catch(() => {}); });
             if (result.status !== 'ok' || result.bytesWritten !== data.length) throw new Error('RSPduo-Firmwareübertragung fehlgeschlagen.');
         };
         for (let offset = 0; offset < firmware.length; offset += 4096) await out(0x44, offset, firmware.subarray(offset, offset + 4096));
         await out(0x41, 0x8008);
         // Beim CPU-Neustart bricht die USB-Verbindung erwartungsgemaess ab.
         await out(0x40, 1).catch(() => {});
-    } finally { await device.close().catch(() => {}); }
+    } finally { await close().catch(() => {}); }
     const until = Date.now() + 15000;
     while (Date.now() < until) {
         const devices = (await usb.getDevices()).filter(d => sameRsp(d, identity) && d.deviceVersionMajor !== 2);
@@ -77,7 +79,22 @@ export function packetAlignment(data) {
 
 export class RspUsbTransport {
     constructor(device, module) { this.device = device; this.module = module; this.queue = []; this.tail = new Uint8Array(); this.active = false; this.aligned = false; this.error = ''; this.recoveries = 0; }
+    // Der native Kern meldet auch Fehler der Bereinigung. Den Ausloeser behalten.
+    get error() { return this.firstError || ''; }
+    set error(value) { if (!value) this.firstError = ''; else this.firstError ||= value; }
+    close() {
+        if (!this.closing) {
+            this.active = false; this.queue = []; this.tail = new Uint8Array();
+            this.closing = this.device.close();
+            this.closing.catch(() => {});
+        }
+        return this.closing;
+    }
+    checkOpen() {
+        if (this.closing) throw new Error(this.error || 'RSPduo-Verbindung beendet.');
+    }
     async control(type, request, value, index, length, pointer) {
+        this.checkOpen();
         if (type === 1 && request === 11) { await this.device.selectAlternateInterface(index, value); return 0; }
         const setup = { requestType: ['standard', 'class', 'vendor'][(type >> 5) & 3], recipient: ['device', 'interface', 'endpoint', 'other'][type & 31], request, value, index };
         if (type & 128) {
@@ -96,13 +113,16 @@ export class RspUsbTransport {
         pending.catch(() => {}); this.queue.push(pending);
     }
     async stream(operation) {
+        // Nach Timeout keine neuen USB-Zustandswechsel aus der nativen Bereinigung.
+        if (operation === 1 && this.closing) return 0;
+        this.checkOpen();
         if (operation === 0) {
             this.active = true; this.aligned = false; this.tail = new Uint8Array(); this.queue = []; this.recoveries = 0;
             for (let i = 0; i < 4; i++) this.submit();
         } else if (operation === 1) {
             this.active = false;
             const pending = this.queue.splice(0);
-            await deadline(Promise.allSettled(pending), 2500, 'RSPduo antwortet beim Stoppen nicht.', () => { this.device.close().catch(() => {}); });
+            await deadline(Promise.allSettled(pending), 2500, 'RSPduo antwortet beim Stoppen nicht.', () => { this.close().catch(() => {}); });
             this.tail = new Uint8Array();
         } else if (operation === 3) await this.device.reset();
         // Kein unbeschraenkter Flush-Leseauftrag: WebUSB hat keinen Transfer-Timeout.
@@ -124,7 +144,7 @@ export class RspUsbTransport {
     }
     async read() {
         const until = Date.now() + 4000;
-        const cancel = () => { this.device.close().catch(() => {}); };
+        const cancel = () => { this.close().catch(() => {}); };
         const wait = (promise, message) => deadline(promise, Math.max(1, until - Date.now()), message, cancel);
         let empty = 0, overflows = 0;
         while (true) {

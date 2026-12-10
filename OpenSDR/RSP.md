@@ -8,7 +8,7 @@ Die aktuelle Testfassung liegt auf `main`, nicht im unveränderten Release 2.2.6
 
 1. RSPduo anschließen, Antenne an Tuner 1 (SMA). Andere SDR-Programme schließen.
 2. OpenSDR über HTTPS oder localhost in Chrome/Edge öffnen. Safari und Firefox bieten diese WebUSB-Schnittstelle nicht.
-3. Quelle **SDRplay**, dann **Gerät auswählen** und den RSPduo freigeben. Ohne vorherige Auswahl öffnet auch **Empfang starten** den Gerätedialog unmittelbar beim Klick. Ein bereits freigegebener, gespeicherter Empfänger wird ohne neuen Dialog verwendet.
+3. Quelle **SDRplay** wählen. **Empfang starten** öffnet den Gerätedialog unmittelbar beim Klick, auch bei gespeichertem Empfänger. RSPduo auswählen und freigeben. **Gerät auswählen** im Empfängerfenster öffnet denselben Dialog für eine separate Vorauswahl.
 4. **Tuner 1**, **SMA**, **2,048 MS/s**, LNA-Stufe 3 und automatische ZF-Verstärkung wählen. Sperrfilter und Bias-Tee zunächst auslassen.
 5. Einen bekannten starken UKW-Sender einstellen, WFM wählen und starten. Unter Empfänger werden fehlende USB-Pakete angezeigt.
 6. Stoppen/Neustarten, Abstimmen, Tuner 2 mit passend angeschlossener Antenne und anschließend 4/6/8/10 MS/s testen. Bitte Fehlermeldung, Betriebssystem, Browser, Abtastrate und Paketlücken nennen.
@@ -26,6 +26,8 @@ Ein Fehler beim Abstimmen bleibt auch für nachfolgende Leseaufträge sichtbar. 
 Vorübergehende Bulk-Überläufe (`babble`), beispielsweise beim Wechsel zwischen Tuner 1 und 2, werden wie im OpenRSP-Transport behandelt: Der betroffene Transfer und ein unvollständiger alter Paketrest werden verworfen. Die folgenden Daten werden erneut auf Paketgrenzen ausgerichtet. Maximal vier Überläufe pro Lesevorgang werden überbrückt; ein anhaltender Fehler bleibt sichtbar. Ein Überlauf löst keine STALL-Freigabe aus.
 
 Einzelne erfolgreiche USB-Transfers ohne Nutzdaten werden übersprungen. Kurze Transfers werden vor der Paketausrichtung und DSP-Verarbeitung gesammelt. Ein blockierter Bulk-Endpunkt (`stall`) wird einmal pro Datenstrom freigegeben; nachfolgende Daten werden neu ausgerichtet. Maximal vier Sekunden pro Datenblock und höchstens 32 leere Transfers verhindern endloses Warten.
+
+Nach einem Timeout wird das USB-Gerät genau einmal geschlossen. Die native Bereinigung startet dann keine weiteren Schnittstellenwechsel oder Resets; der Worker wartet auf die abgeschlossene Freigabe. Die ursprüngliche Fehlermeldung bleibt erhalten und wird nicht durch „An operation that changes the device state is in progress“ aus einem gleichzeitigen Schließvorgang ersetzt. Das gilt auch für Stoppen/Neustarten und Firmware-Timeouts. Ein ausbleibender Datenstrom wird dadurch nicht behoben, sondern mit seiner eigentlichen Ursache gemeldet.
 
 Bleibt der Fehler bestehen, enthält die Meldung jetzt den USB-Status, Endpunkt und gegebenenfalls die Datenlänge oder den ursprünglichen Browserfehler. Bei einem dauerhaft blockierten oder leeren Datenstrom RSPduo kurz vom USB trennen, wieder anschließen und erneut auswählen. Ein Neustart des lokalen Webservers setzt den USB-Empfänger nicht zurück.
 
