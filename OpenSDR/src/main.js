@@ -1281,7 +1281,7 @@ initSettingsMenu({
             setSettingsSavingEnabled(true);
             throw error;
         }
-        window.location.reload();
+        return reloadSettings();
     },
     report: showMessage
 });
@@ -1317,25 +1317,39 @@ preferencesReady = true;
 for (const event of ['input', 'change']) document.addEventListener(event, persistPreferences);
 document.querySelector('.station-filter-details').addEventListener('toggle', persistPreferences);
 for (const id of ['music', 'weather', 'traffic']) $('rds-' + id + '-details').addEventListener('toggle', persistPreferences);
-let pageShutdown = Promise.resolve();
-window.addEventListener('pagehide', () => {
-    persistPreferences();
+let pageShutdown = null, settingsReload = null;
+function shutdownReception() {
+    if (pageShutdown) return pageShutdown;
     cancelDabSearch();
     state.playing = false; state.busy = true;
     dab.setRunning(false);
-    // Sofort stummschalten und Worker schliessen, USB-Transfers anschliessend freigeben.
+    // Radio.stop wartet auf Leseauftraege, STOP/Flush und USB-Close im Worker.
     pageShutdown = Promise.allSettled([audioPlayer.stop(), radio.stop()]);
+    return pageShutdown;
+}
+function reloadSettings() {
+    setSettingsSavingEnabled(false);
+    // pagehide kann asynchrone USB-Bereinigung nicht zu Ende abwarten.
+    // Bei eigenen Neustarts erst vollstaendig freigeben, dann navigieren.
+    return settingsReload ||= shutdownReception().then(() => window.location.reload());
+}
+window.addEventListener('pagehide', () => {
+    persistPreferences();
+    shutdownReception();
 });
 window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
-    if (hasNewLocalSettings()) { setSettingsSavingEnabled(false); window.location.reload(); return; }
+    if (hasNewLocalSettings()) { reloadSettings(); return; }
     status(t('Verbindet …'), 'busy');
-    pageShutdown.finally(() => { state.busy = false; dabView?.setMode(state.mode === 'DAB', false); status(t('Nicht verbunden')); });
+    (pageShutdown || Promise.resolve()).finally(() => {
+        if (settingsReload) return;
+        pageShutdown = null;
+        state.busy = false; dabView?.setMode(state.mode === 'DAB', false); status(t('Nicht verbunden'));
+    });
 });
 window.addEventListener('storage', event => {
     if (event.key !== settingsStateKey || !hasNewLocalSettings()) return;
-    setSettingsSavingEnabled(false);
-    window.location.reload();
+    reloadSettings();
 });
 document.addEventListener('visibilitychange', () => {
     adMute.checkDeadline();
