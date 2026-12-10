@@ -152,7 +152,7 @@ export class RspUsbTransport {
         const until = Date.now() + 4000;
         const cancel = () => { this.close().catch(() => {}); };
         const wait = (promise, message) => deadline(promise, Math.max(1, until - Date.now()), message, cancel);
-        let empty = 0, overflows = 0;
+        let empty = 0, overflows = 0, transferErrors = 0, firstTransferError;
         while (true) {
             if (!this.active || !this.queue.length) throw new Error('RSPduo-Datenstrom beendet.');
             const bytes = this.buffered();
@@ -162,6 +162,15 @@ export class RspUsbTransport {
             try {
                 result = await wait(this.queue.shift(), `RSPduo-USB-Zeitüberschreitung (IN 1, ${this.tail.length} gepufferte Bytes). USB-Verbindung prüfen.`);
             } catch (error) {
+                // Chromium meldet TRANSFER_ERROR als NetworkError. OpenRSP reicht
+                // diesen Bulk-Auftrag erneut ein und richtet die Folgepakete neu aus.
+                // Abziehen, Abbruch, fehlende Freigabe und Timeouts nicht wiederholen.
+                if (error.name === 'NetworkError' && this.active && !this.closing && this.device.opened !== false) {
+                    firstTransferError ||= error;
+                    if (++transferErrors > 4) throw new Error(`RSPduo-USB-Lesen (IN 1): NetworkError: ${firstTransferError.message || firstTransferError} Wiederholter USB-Übertragungsfehler nach 4 Wiederholungen.`);
+                    this.aligned = false; this.tail = new Uint8Array();
+                    this.submit(); continue;
+                }
                 throw new Error(`RSPduo-USB-Lesen (IN 1): ${error.name || 'Fehler'}: ${error.message || error}`);
             }
             if (!this.active) throw new Error('RSPduo-Datenstrom beendet.');

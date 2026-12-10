@@ -302,3 +302,57 @@ test('Dauerhafter USB-Ueberlauf beendet das Lesen nach begrenzten Wiederholungen
     assert.equal(reads, 8);
     await usb.stream(1);
 });
+
+const networkError = message => Object.assign(new Error(message || "Failed to execute 'transferIn' on 'USBDevice': A transfer error has occurred."), { name: 'NetworkError' });
+test('NetworkError verwirft den Paketrest und richtet Daten nach vier fehlgeschlagenen Transfers neu aus', async () => {
+    const before = raw(512), after = raw(512, 2000000);
+    const replies = [transfer(before), ...Array.from({ length: 4 }, () => networkError()),
+        transfer(after.subarray(0, 16384)), transfer(after.subarray(16384))];
+    let clears = 0;
+    const usb = new RspUsbTransport(device({ opened: true,
+        transferIn: async () => { const result = replies.shift() || transfer(raw()); if (result instanceof Error) throw result; return result; },
+        clearHalt: async () => { assert.equal(clears++, 0, 'Kein Schnittstellenwechsel bei einem einzelnen Transferfehler'); }
+    }), {});
+    await usb.stream(0);
+    assert.deepEqual(await usb.read(), before.subarray(512, 512 + 352 * 1024));
+    assert.deepEqual(await usb.read(), after.subarray(512, 512 + 352 * 1024));
+    assert.equal(usb.queue.length, 4); assert.equal(usb.error, '');
+    await usb.stream(1);
+});
+test('Dauerhafter NetworkError endet nach vier Wiederholungen mit der urspruenglichen Meldung', async () => {
+    let reads = 0;
+    const usb = new RspUsbTransport(device({ opened: true,
+        transferIn: async () => { throw networkError(++reads === 1 ? 'original transfer error' : 'later transfer error'); }
+    }), {});
+    await usb.stream(0);
+    await assert.rejects(usb.read(), /IN 1.*NetworkError: original transfer error.*nach 4 Wiederholungen/);
+    assert.equal(reads, 8);
+    await usb.stream(1);
+});
+test('Abziehen, Abbruch, fehlende Freigabe und bereits geschlossene Geraete werden nicht wiederholt', async () => {
+    for (const [name, opened] of [['NotFoundError', true], ['AbortError', true], ['SecurityError', true], ['TimeoutError', true], ['NetworkError', false]]) {
+        let reads = 0;
+        const usb = new RspUsbTransport(device({ opened,
+            transferIn: async () => { reads++; throw Object.assign(new Error('device unavailable'), { name }); }
+        }), {});
+        await usb.stream(0);
+        await assert.rejects(usb.read(), new RegExp(name + ': device unavailable'));
+        assert.equal(reads, 4, name);
+        await usb.stream(1);
+    }
+});
+test('NetworkError plus haengender Folgeauftrag haelt das gemeinsame Zeitlimit ein', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    let fail, reads = 0, closed = 0;
+    const usb = new RspUsbTransport(device({ opened: true,
+        transferIn: () => ++reads === 1 ? new Promise((_, reject) => { fail = reject; }) : new Promise(() => {}),
+        close: async () => { closed++; }
+    }), {});
+    await usb.stream(0);
+    const failed = assert.rejects(usb.read(), /USB-Zeitüberschreitung.*IN 1/);
+    t.mock.timers.tick(3000); fail(networkError());
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    assert.equal(reads, 5);
+    t.mock.timers.tick(1001);
+    await failed; assert.equal(closed, 1);
+});

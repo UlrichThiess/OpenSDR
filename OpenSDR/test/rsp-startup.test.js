@@ -62,11 +62,12 @@ test('USB-Timeout beim WASM-Start wartet auf Close und bewahrt die erste Fehlerm
     } finally { await source.close(); }
     assert.equal(collisions, 0); assert.equal(closes, 1);
 });
-test('Echter WASM-Start und Neustart vertragen Nullpakete, Fragmente, USB-Stall und FNADDR-Resetzweig', async () => {
-    for (const kind of ['empty', 'null', 'short', 'stall', 'fnaddr']) {
+test('Echter WASM-Start und Neustart vertragen Nullpakete, Fragmente, USB-Stall, NetworkError und FNADDR-Resetzweig', async () => {
+    for (const kind of ['empty', 'null', 'short', 'stall', 'network', 'fnaddr']) {
         const m = await core(), next = fragments();
-        let reads = 0, cleared = 0;
+        let reads = 0, cleared = 0, networkErrors = 0;
         const device = {
+            opened: true,
             selectAlternateInterface: async () => {},
             controlTransferIn: async (setup, length) => {
                 const data = new DataView(new ArrayBuffer(length));
@@ -76,9 +77,10 @@ test('Echter WASM-Start und Neustart vertragen Nullpakete, Fragmente, USB-Stall 
             reset: () => assert.fail('Wie OpenRSP ProtocolGlue: kein Bus-Reset mitten in der Initialisierung'),
             controlTransferOut: async (_setup, data) => ({ status: 'ok', bytesWritten: data.length }),
             close: async () => {},
-            clearHalt: async (direction, endpoint) => { assert.equal(direction, 'in'); assert.equal(endpoint, 1); cleared++; },
+            clearHalt: async (direction, endpoint) => { assert.equal(direction, 'in'); assert.equal(endpoint, 1); cleared++; networkErrors = 4; },
             transferIn: async () => {
                 const read = reads++;
+                if (kind === 'network' && networkErrors-- > 0) throw Object.assign(new Error('A transfer error has occurred.'), { name: 'NetworkError' });
                 if (kind === 'null' && read < 3) return { status: 'ok', data: null };
                 if (kind === 'stall' && cleared === 1) return { status: 'stall' };
                 const length = kind === 'empty' && read < 3 ? 0

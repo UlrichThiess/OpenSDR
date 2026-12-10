@@ -25,6 +25,8 @@ Ein Fehler beim Abstimmen bleibt auch für nachfolgende Leseaufträge sichtbar. 
 
 ## USB-Lesefehler
 
+Die Browseranzeige **Gekoppelt** bedeutet, dass die USB-Freigabe gespeichert ist; sie bestätigt keinen laufenden Empfang. Ein `NetworkError` beim Lesen von IN 1 ist ein USB-Übertragungsfehler. Solche Bulk-Transfers werden wie in OpenRSP erneut eingereicht und die Folgedaten neu auf Paketgrenzen ausgerichtet. Alte Paketreste werden verworfen. Maximal vier Wiederholungen pro Lesevorgang und das gemeinsame Zeitlimit von vier Sekunden begrenzen die Wiederherstellung. Bei wiederholtem Fehler bleibt die ursprüngliche Browsermeldung sichtbar. Abziehen, Abbruch, fehlende Berechtigung und bereits geschlossene Verbindungen werden nicht auf diese Weise wiederholt.
+
 Vorübergehende Bulk-Überläufe (`babble`), beispielsweise beim Wechsel zwischen Tuner 1 und 2, werden wie im OpenRSP-Transport behandelt: Der betroffene Transfer und ein unvollständiger alter Paketrest werden verworfen. Die folgenden Daten werden erneut auf Paketgrenzen ausgerichtet. Maximal vier Überläufe pro Lesevorgang werden überbrückt; ein anhaltender Fehler bleibt sichtbar. Ein Überlauf löst keine STALL-Freigabe aus.
 
 Einzelne erfolgreiche USB-Transfers ohne Nutzdaten werden übersprungen. Kurze Transfers werden vor der Paketausrichtung und DSP-Verarbeitung gesammelt. Ein blockierter Bulk-Endpunkt (`stall`) wird einmal pro Datenstrom freigegeben; nachfolgende Daten werden neu ausgerichtet. Maximal vier Sekunden pro Datenblock und höchstens 32 leere Transfers verhindern endloses Warten.
