@@ -34,6 +34,36 @@ test('USB-Steuertransfers nutzen Alternate-Setting und pruefen Antwortlaengen',a
     await usb.control(0xc0,1,0,0,2,4);assert.deepEqual([...module.HEAPU8.slice(4,6)],[1,2]);
     await assert.rejects(usb.control(0xc0,1,0,0,3,4),/unvollständig/);
 });
+test('NetworkError bei USB-Steuerung bewahrt den Befehl und sperrt weitere Einzelbefehle bis zum Neustart', async () => {
+    for (const [type, request, value, index, length, direction] of [[0x40, 0x41, 0x1234, 0xabcd, 0, 'OUT'], [0xc0, 0x42, 0, 8, 4, 'IN'], [1, 11, 3, 0, 0, 'OUT']]) {
+        let calls = 0;
+        const fail = async () => { calls++; throw Object.assign(new Error('A transfer error has occurred.'), { name: 'NetworkError' }); };
+        const usb = new RspUsbTransport(device({ opened: true, controlTransferOut: fail, controlTransferIn: fail, selectAlternateInterface: fail }), { HEAPU8: new Uint8Array(32) });
+        await assert.rejects(usb.control(type, request, value, index, length, 0), error => {
+            assert.match(error.message, /RSPduo-USB-Steuerung.*NetworkError: A transfer error has occurred/);
+            assert.ok(error.message.includes(direction));
+            assert.ok(error.message.includes('0x' + request.toString(16).padStart(2, '0')));
+            assert.ok(error.message.includes('0x' + value.toString(16).padStart(4, '0')));
+            assert.ok(error.message.includes('0x' + index.toString(16).padStart(4, '0')));
+            return true;
+        });
+        assert.equal(usb.restartRequired, true);
+        const original = usb.error;
+        await assert.rejects(usb.control(0x40, 0x45, 0, 0, 0, 0), error => error.message === original);
+        assert.equal(calls, 1, 'Weder Wiederholung noch Bereinigung darf weiter auf den defekten Zustand schreiben');
+        await usb.close();
+    }
+});
+test('Andere Steuerfehler und abgezogene Geraete erlauben keinen automatischen Neustart', async () => {
+    for (const name of ['SecurityError', 'NotFoundError', 'AbortError', 'TimeoutError', 'InvalidStateError']) {
+        const usb = new RspUsbTransport(device({ controlTransferOut: async () => { throw Object.assign(new Error('control failed'), { name }); } }), { HEAPU8: new Uint8Array(1) });
+        await assert.rejects(usb.control(0x40, 0x41, 0, 0, 0, 0), error => error.message.includes(name));
+        assert.equal(!!usb.restartRequired, false);
+    }
+    const usb = new RspUsbTransport(device({ opened: false, controlTransferOut: async () => { throw Object.assign(new Error('device gone'), { name: 'NetworkError' }); } }), { HEAPU8: new Uint8Array(1) });
+    await assert.rejects(usb.control(0x40, 0x41, 0, 0, 0, 0), /device gone/);
+    assert.equal(!!usb.restartRequired, false);
+});
 test('Versetzte USB-Daten bleiben lueckenlos ueber Transfergrenzen erhalten',async()=>{
     const first=raw(512), second=new Uint8Array(384*1024).fill(22);
     let n=0;

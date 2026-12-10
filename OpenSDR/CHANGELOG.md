@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.6.5 · Zwischenstand
+
+- **RSPduo-Steuerfehler beim Tunerwechsel:** `NetworkError` in USB-Steuertransfers erreicht nun ebenfalls die einmalige Firmware-Wiederherstellung. Das umfasst Fehler beim Beenden des alten Tuners, beim Starten des neuen Tuners und beim Abstimmen. Nach einem solchen Steuerfehler werden keine weiteren Einzelbefehle auf die teilweise konfigurierte Sitzung geschrieben; die gewählten Einstellungen werden nach vollständiger Freigabe und Firmware-Neustart neu angewendet. Stoppfehler werden vor dem Ersetzen des USB-Transports geprüft und nicht mehr verworfen. Die Fehlermeldung enthält Richtung, Anforderung, Wert und Index des ersten gescheiterten Befehls. Berechtigungsfehler, Abziehen, Abbruch und Timeouts lösen keinen solchen Neustart aus. Regressionstests mit dem echten WASM-Kern reproduzieren die bislang unbehandelten Steuerfehler und prüfen wiederholte Tunerwechsel einschließlich 2 → 1; der Test am Gerät steht aus.
+
 ## 2.2.6.4 · Zwischenstand
 
 - **RSPduo-Tunerwechsel nach Wiederherstellung:** Der einmalige Firmware-Neustart war bisher nach seiner ersten Verwendung für die gesamte Verbindung gesperrt. Ein bewusster Wechsel von Tuner, Eingang, Abtastrate oder einer anderen Einstellung mit vollständiger Neuinitialisierung erhält jetzt einen eigenen Wiederherstellungsversuch. Erfolgreiche Lesevorgänge, identische Einstellungen und Frequenz-/LNA-Abstimmung heben die Sperre nicht auf; anhaltende Fehler derselben Konfiguration erzeugen keine Neustart-Schleife. Neue Regressionstests reproduzieren den Fehler vor der Korrektur mit dem echten WASM-Kern und simulierten USB-Geräten und prüfen 1 → 2 → 1 → 2 sowie einen Ratenwechsel, jeweils mit Fehlern beim Konfigurieren oder beim anschließenden Lesen. Die Bestätigung am Gerät steht aus.

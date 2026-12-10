@@ -28,24 +28,27 @@ async function recover(value, error) {
 async function configure(value) {
     if (running && restartKeys.every(key => config[key] === value[key]) && config.hz === value.hz && config.lna === value.lna) return;
     const liveTune = running && restartKeys.every(key => config[key] === value[key]);
+    const restart = running && !liveTune;
     chunks = []; available = 0; usb.error = '';
-    if (running && !liveTune) {
-        // Tuner/Rate/Eingang wechseln erst nach vollstaendiger USB-Freigabe.
-        // Damit werden keine alten Host-Leseauftraege in die neue Sitzung uebernommen.
-        running = false;
-        try { await call('rsp_stop'); } finally { await usb.close(); }
-        await openRsp(device);
-        usb = new RspUsbTransport(device, module); module.usb = usb;
-        // Ein bewusster Tuner-/Konfigurationswechsel beginnt einen neuen Versuch.
-        // Erfolgreiche Reads, Live-Abstimmung und recover() heben die Sperre nicht auf.
-        recovered = false;
-    }
-    if (liveTune) {
-        const result = await call('rsp_tune', [value.hz, value.lna]);
-        if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
-    } else {
-        try { await start(value); } catch (error) { await recover(value, error); }
-    }
+    // Der neue Versuch schliesst Steuerfehler beim Beenden des alten Tuners ein.
+    // Reads, identische Einstellungen, Live-Abstimmung und recover() erneuern ihn nicht.
+    if (restart) recovered = false;
+    try {
+        if (restart) {
+            // Erst vollstaendig freigeben, bevor die neue USB-Sitzung beginnt.
+            running = false;
+            try {
+                const result = await call('rsp_stop');
+                if (result || usb.error) throw new Error(usb.error || `RSPduo-Stoppfehler ${result}`);
+            } finally { await usb.close(); }
+            await openRsp(device);
+            usb = new RspUsbTransport(device, module); module.usb = usb;
+        }
+        if (liveTune) {
+            const result = await call('rsp_tune', [value.hz, value.lna]);
+            if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
+        } else await start(value);
+    } catch (error) { await recover(value, error); }
     config = value; frequency = value.hz; rate = value.rate; running = true;
 }
 async function read(length) {

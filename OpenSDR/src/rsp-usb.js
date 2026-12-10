@@ -140,20 +140,30 @@ export class RspUsbTransport {
     }
     checkOpen() {
         if (this.closing) throw new Error(this.error || 'RSPduo-Verbindung beendet.');
+        if (this.restartRequired && this.error) throw new Error(this.error);
     }
     async control(type, request, value, index, length, pointer) {
         this.checkOpen();
-        if (type === 1 && request === 11) { await this.device.selectAlternateInterface(index, value); return 0; }
-        const setup = { requestType: ['standard', 'class', 'vendor'][(type >> 5) & 3], recipient: ['device', 'interface', 'endpoint', 'other'][type & 31], request, value, index };
-        if (type & 128) {
-            const result = await this.device.controlTransferIn(setup, length);
-            if (result.status !== 'ok' || result.data?.byteLength !== length) throw new Error('USB-Steuerantwort unvollständig.');
-            this.module.HEAPU8.set(new Uint8Array(result.data.buffer, result.data.byteOffset, length), pointer);
-        } else {
-            const result = await this.device.controlTransferOut(setup, this.module.HEAPU8.slice(pointer, pointer + length));
-            if (result.status !== 'ok' || result.bytesWritten !== length) throw new Error('USB-Steuerbefehl fehlgeschlagen.');
+        try {
+            if (type === 1 && request === 11) { await this.device.selectAlternateInterface(index, value); return 0; }
+            const setup = { requestType: ['standard', 'class', 'vendor'][(type >> 5) & 3], recipient: ['device', 'interface', 'endpoint', 'other'][type & 31], request, value, index };
+            if (type & 128) {
+                const result = await this.device.controlTransferIn(setup, length);
+                if (result.status !== 'ok' || result.data?.byteLength !== length) throw new Error('USB-Steuerantwort unvollständig.');
+                this.module.HEAPU8.set(new Uint8Array(result.data.buffer, result.data.byteOffset, length), pointer);
+            } else {
+                const result = await this.device.controlTransferOut(setup, this.module.HEAPU8.slice(pointer, pointer + length));
+                if (result.status !== 'ok' || result.bytesWritten !== length) throw new Error('USB-Steuerbefehl fehlgeschlagen.');
+            }
+            return 0;
+        } catch (error) {
+            // Ein teilweise ausgefuehrter Steuerbefehl darf nicht einzeln erneut
+            // gesendet werden. Der Worker baut die gesamte Konfiguration neu auf.
+            if (error.name === 'NetworkError' && !this.closing && this.device.opened !== false) this.restartRequired = true;
+            const hex = (number, width) => '0x' + number.toString(16).padStart(width, '0');
+            this.error = `RSPduo-USB-Steuerung (${type & 128 ? 'IN' : 'OUT'} ${hex(request, 2)}, Wert ${hex(value, 4)}, Index ${hex(index, 4)}): ${error.name || 'Fehler'}: ${error.message || error}`;
+            throw new Error(this.error);
         }
-        return 0;
     }
     submit() {
         const pending = this.device.transferIn(1, 384 * 1024);

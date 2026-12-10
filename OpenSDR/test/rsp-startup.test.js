@@ -25,9 +25,9 @@ function fragments() {
     };
 }
 
-for (const mode of ['start', 'read', 'persistent', 'reboot-fails', 'lost-reply']) test('WASM startet die Firmware nach dauerhaftem USB-Fehler genau einmal neu: ' + mode, async () => {
+for (const mode of ['start', 'read', 'tune', 'persistent', 'reboot-fails', 'lost-reply']) test('WASM startet die Firmware nach dauerhaftem USB-Fehler genau einmal neu: ' + mode, async () => {
     const m = await core(), next = fragments(), order = [];
-    let broken = mode !== 'read', resets = 0, current, resetFinished = false;
+    let broken = !['read', 'tune'].includes(mode), resets = 0, current, resetFinished = false, controlFailures = 0;
     const makeDevice = (name, configuration = {}) => {
         let opened = false, closing = false;
         return { vendorId: 0x1df7, productId: 0x3020, serialNumber: 'recovery-test', deviceVersionMajor: 3,
@@ -45,7 +45,12 @@ for (const mode of ['start', 'read', 'persistent', 'reboot-fails', 'lost-reply']
             clearHalt: async () => { assert.equal(opened && !closing, true); },
             controlTransferIn: async (_setup, length) => ({ status: 'ok', data: new DataView(new ArrayBuffer(length)) }),
             controlTransferOut: async (setup, data) => {
-                if (setup.request === 0x41 && setup.value === 0x8008 && setup.index === 0) order.push('cpu-prepare');
+                const preparing = setup.request === 0x41 && setup.value === 0x8008 && setup.index === 0;
+                if (mode === 'tune' && broken && !preparing && setup.request !== 0x40) {
+                    controlFailures++;
+                    throw Object.assign(new Error('test tune control failed'), { name: 'NetworkError' });
+                }
+                if (preparing) order.push('cpu-prepare');
                 if (setup.request === 0x40) {
                     assert.equal(setup.value, 1); assert.equal(setup.index, 0); assert.equal(data.length, 0);
                     assert.equal(opened, true); assert.equal(closing, false); assert.equal(name, 'old');
@@ -86,10 +91,11 @@ for (const mode of ['start', 'read', 'persistent', 'reboot-fails', 'lost-reply']
         } else {
             await source.startReceiving();
             if (mode === 'read') broken = true;
+            if (mode === 'tune') { broken = true; await source.setCenterFrequency(101500000); }
             // Auch gepufferte Auftraege aus dem ersten Start muessen abgearbeitet werden.
             for (let i = 0; i < 10; i++) {
                 const block = await source.readSamples(102400);
-                assert.equal(block.frequency, 97000000); assert.equal(block.I.length, 102400);
+                assert.equal(block.frequency, mode === 'tune' ? 101500000 : 97000000); assert.equal(block.I.length, 102400);
                 assert.ok(block.I.every(Number.isFinite));
             }
             assert.equal(m.usb.error, ''); assert.equal(current, fresh);
@@ -97,14 +103,15 @@ for (const mode of ['start', 'read', 'persistent', 'reboot-fails', 'lost-reply']
             assert.ok(order.includes('new-config'));
         }
         assert.equal(resets, 1, 'Keine Reset-Schleife');
+        if (mode === 'tune') assert.equal(controlFailures, 1, 'Nach Steuerfehler keine weiteren Einzelbefehle senden');
     } finally { await source.close(); }
     assert.equal(old.opened, false); assert.equal(fresh.opened, false);
 });
 
-for (const phase of ['start', 'read']) for (const recoverFirst of [false, true])
+for (const phase of ['start', 'read', 'control-start', 'control-stop']) for (const recoverFirst of [false, true])
 test(`Tunerwechsel nach ${recoverFirst ? 'wiederhergestelltem' : 'normalem'} Start erholt neue USB-Fehler beim ${phase}`, async () => {
     const m = await core(), next = fragments(), devices = [], starts = [];
-    let current, broken = recoverFirst, reboots = 0, targetKey;
+    let current, broken = recoverFirst, controlBroken = false, stopFault = false, controlFailures = 0, reboots = 0, targetKey;
     const makeDevice = () => {
         let opened = false, closing = false, closes = 0;
         const device = { vendorId: 0x1df7, productId: 0x3020, serialNumber: 'tuner-recovery', deviceVersionMajor: 3,
@@ -121,9 +128,14 @@ test(`Tunerwechsel nach ${recoverFirst ? 'wiederhergestelltem' : 'normalem'} Sta
             controlTransferIn: async (_setup, length) => ({ status: 'ok', data: new DataView(new ArrayBuffer(length)) }),
             controlTransferOut: async (setup, data) => {
                 assert.equal(opened && !closing, true);
+                const preparing = setup.request === 0x41 && setup.value === 0x8008 && setup.index === 0;
+                if (controlBroken && !preparing && setup.request !== 0x40) {
+                    controlFailures++;
+                    throw Object.assign(new Error('test tuner control failed'), { name: 'NetworkError' });
+                }
                 if (setup.request === 0x40) {
                     assert.equal(setup.value, 1); assert.ok(closes > 0);
-                    reboots++; broken = false; current = makeDevice();
+                    reboots++; broken = false; controlBroken = false; current = makeDevice();
                 }
                 return { status: 'ok', bytesWritten: data.length };
             },
@@ -138,9 +150,13 @@ test(`Tunerwechsel nach ${recoverFirst ? 'wiederhergestelltem' : 'normalem'} Sta
     current = makeDevice();
     const ccall = m.ccall;
     m.ccall = (...args) => {
+        if (args[0] === 'rsp_stop' && stopFault) { stopFault = false; controlBroken = true; }
         if (args[0] === 'rsp_start') {
             const value = args[3], key = `${value[0]}:${value[2]}`;
-            if (targetKey !== undefined && key !== targetKey && phase === 'start') broken = true;
+            if (targetKey !== undefined && key !== targetKey) {
+                if (phase === 'start') broken = true;
+                if (phase === 'control-start') controlBroken = true;
+            }
             targetKey = key; starts.push([...value]);
         }
         return ccall(...args);
@@ -170,7 +186,7 @@ test(`Tunerwechsel nach ${recoverFirst ? 'wiederhergestelltem' : 'normalem'} Sta
         // Mehrere explizite Wechsel nach einem bereits verbrauchten Neustart.
         for (const [tuner, sampleRate] of [[2, 2048000], [1, 2048000], [2, 2048000], [2, 4000000]]) {
             const before = reboots, oldRead = source.readSamples(102400);
-            config.tuner = tuner;
+            config.tuner = tuner; stopFault = phase === 'control-stop';
             const change = sampleRate === source.rate ? source.setParameter('rsp_config', null) : source.setSampleRate(sampleRate);
             await Promise.all([oldRead, change]);
             if (phase === 'read') broken = true;
@@ -180,6 +196,7 @@ test(`Tunerwechsel nach ${recoverFirst ? 'wiederhergestelltem' : 'normalem'} Sta
             assert.deepEqual(applied, [sampleRate, 97000000, tuner, 0, 3, 40, 1, 0, 0, 1, 0, 0]);
             assert.equal(m.usb.error, '');
         }
+        if (phase.startsWith('control-')) assert.equal(controlFailures, 4, 'Pro Fehler nur den ausloesenden Steuerbefehl senden');
         // Erfolgreiche Reads und identische Reglerwerte duerfen die Sperre nicht loeschen.
         const before = reboots;
         await source.setParameter('rsp_config', null);
