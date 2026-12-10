@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RspUsbTransport, packetAlignment, rspConfig, rspLnaMax, prepareRsp, resetRsp, sameRsp, openRsp, deadline } from '../src/rsp-usb.js';
+import { RspUsbTransport, packetAlignment, rspConfig, rspLnaMax, prepareRsp, restartRspFirmware, sameRsp, openRsp, deadline } from '../src/rsp-usb.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { normalizeRdsHistory } from '../src/rds-history.js';
 import { RspSource } from '../src/rsp-source.js';
@@ -57,33 +57,91 @@ test('Bereits geladener RSP wird vor der Worker-Uebergabe nicht erneut geoeffnet
     assert.equal((await prepareRsp(ready, 'https://example.test/')).serialNumber, '123');
     await assert.rejects(prepareRsp(device({ productId: 0x2838 }), 'https://example.test/'), /Nur RSPduo/);
 });
-test('USB-Reset oeffnet anschliessend nur das eindeutig passende neu ermittelte Geraet', async () => {
+const rebootUsb = getDevices => ({ getDevices });
+const rebootDevice = extra => device({
+    reset: () => assert.fail('Kein wirkungsloser Bus-Reset'),
+    controlTransferOut: async () => ({ status: 'ok', bytesWritten: 0 }), ...extra
+});
+test('CPU-Neustart nutzt RAM-Sequenz und oeffnet nur das eindeutig neu angemeldete Geraet', async () => {
     const calls = [];
-    const old = device({ open: async () => calls.push('old-open'), claimInterface: async () => calls.push('old-claim'),
-        reset: async () => calls.push('reset'), close: async () => { await Promise.resolve(); calls.push('old-closed'); } });
+    const old = rebootDevice({ open: async () => calls.push('old-open'), claimInterface: async () => calls.push('old-claim'),
+        controlTransferOut: async (setup, data) => {
+            assert.equal(setup.requestType, 'vendor'); assert.equal(setup.recipient, 'device'); assert.equal(setup.index, 0);
+            assert.equal(data.length, 0); calls.push([setup.request, setup.value]); return { status: 'ok', bytesWritten: 0 };
+        }, close: async () => { await Promise.resolve(); calls.push('old-closed'); } });
     const fresh = device({ configuration: null, open: async () => calls.push('new-open'),
         selectConfiguration: async n => { assert.equal(n, 1); calls.push('new-config'); }, claimInterface: async () => calls.push('new-claim') });
     const other = device({ serialNumber: 'other', open: () => assert.fail('Kein anderes Geraet oeffnen') });
-    assert.equal(await resetRsp(old, { getDevices: async () => { calls.push('get-devices'); return [other, fresh]; } }), fresh);
-    assert.deepEqual(calls, ['old-open', 'old-claim', 'reset', 'old-closed', 'get-devices', 'new-open', 'new-config', 'new-claim']);
-    await assert.rejects(resetRsp(old, { getDevices: async () => [fresh, device()] }), /nicht eindeutig/);
-    await assert.rejects(resetRsp(old, { getDevices: async () => [device({ deviceVersionMajor: 2 })] }), /erneut Firmware/);
+    assert.equal(await restartRspFirmware(old, rebootUsb(async () => { calls.push('get-devices'); return [other, fresh]; })), fresh);
+    assert.deepEqual(calls, ['old-open', 'old-claim', [0x41, 0x8008], [0x40, 1], 'old-closed', 'get-devices', 'new-open', 'new-config', 'new-claim']);
+    await assert.rejects(restartRspFirmware(old, rebootUsb(async () => [fresh, device()])), /nicht eindeutig/);
+    await assert.rejects(restartRspFirmware(old, rebootUsb(async () => [device({ deviceVersionMajor: 2 })])), /erneut Firmware/);
 });
-test('USB-Reset-Timeout und Bereinigung warten auf denselben Close', async t => {
+test('CPU-Neustart wartet auf Abmeldung statt das noch sichtbare alte Handle wiederzuverwenden', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    let polls = 0, oldOpens = 0, done = false;
+    const old = rebootDevice({ open: async () => { oldOpens++; } }), fresh = device();
+    const usb = rebootUsb(async () => { polls++; return polls === 1 ? [old] : polls === 2 ? [] : [fresh]; });
+    const restarting = restartRspFirmware(old, usb).then(next => { done = true; return next; });
+    for (let i = 0; i < 30; i++) await Promise.resolve();
+    assert.equal(polls, 1); assert.equal(done, false);
+    t.mock.timers.tick(100);
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    assert.equal(polls, 2); assert.equal(done, false);
+    t.mock.timers.tick(100);
+    assert.equal(await restarting, fresh); assert.equal(oldOpens, 1);
+});
+test('Verlorene Reboot-Antwort ist nur mit erneuter Anmeldung erfolgreich', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const old = rebootDevice({ controlTransferOut: async setup => {
+        if (setup.request === 0x40) throw Object.assign(new Error('reboot transfer failed'), { name: 'NetworkError' });
+        return { status: 'ok', bytesWritten: 0 };
+    } });
+    const fresh = device();
+    assert.equal(await restartRspFirmware(old, rebootUsb(async () => [fresh])), fresh);
+    let polls = 0;
+    const usb = rebootUsb(async () => { polls++; return [old]; });
+    const failure = assert.rejects(restartRspFirmware(old, usb), /erneut freigegeben.*reboot transfer failed/);
+    for (let i = 0; i < 30; i++) await Promise.resolve();
+    assert.equal(polls, 1);
+    t.mock.timers.tick(8001); await failure;
+});
+test('Fehlende USB-Freigabe nach Reboot verlangt eine neue Auswahl und oeffnet kein anderes Geraet', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const old = rebootDevice();
+    const other = device({ serialNumber: 'other', open: () => assert.fail('Fremdes Geraet') });
+    let polls = 0;
+    const failure = assert.rejects(restartRspFirmware(old, rebootUsb(async () => { polls++; return [other]; })), /Empfang starten.*auswählen/);
+    for (let i = 0; i < 30; i++) await Promise.resolve();
+    assert.equal(polls, 1); t.mock.timers.tick(8001); await failure;
+});
+test('CPU-Neustart-Timeout und Bereinigung warten auf denselben Close', async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     let started, finish, closes = 0, done = false;
     const resetting = new Promise(resolve => { started = resolve; });
-    const old = device({ reset: () => { started(); return new Promise(() => {}); },
+    const old = rebootDevice({ controlTransferOut: () => { started(); return new Promise(() => {}); },
         close: () => { closes++; return new Promise(resolve => { finish = resolve; }); } });
-    const failure = assert.rejects(resetRsp(old, { getDevices: () => assert.fail('Kein Wiedereroeffnen nach Timeout') }), /USB-Reset dauert zu lange/).then(() => { done = true; });
+    const failure = assert.rejects(restartRspFirmware(old, rebootUsb(() => assert.fail('Kein Wiedereroeffnen nach Timeout'))), /Firmware-Neustart dauert zu lange/).then(() => { done = true; });
     await resetting; t.mock.timers.tick(4001);
     for (let i = 0; i < 10; i++) await Promise.resolve();
     assert.equal(closes, 1); assert.equal(done, false);
     finish(); await failure; assert.equal(closes, 1);
 });
-test('Fehler beim Schliessen nach Reset darf kein erneutes Claim ausloesen', async () => {
-    const old = device({ reset: async () => {}, close: async () => { throw new Error('test close failed'); } });
-    await assert.rejects(resetRsp(old, { getDevices: () => assert.fail('Kein neues Handle bei fehlgeschlagenem Close') }), /test close failed/);
+test('Abgelehnte CPU-Vorbereitung sendet keinen Reboot und bewahrt den Fehler', async () => {
+    for (const fail of ['stall', 'security', 'network']) {
+        let closed = 0, commands = 0;
+        const old = rebootDevice({ controlTransferOut: async setup => {
+            commands++; assert.equal(setup.request, 0x41);
+            if (fail === 'stall') return { status: 'stall', bytesWritten: 0 };
+            throw Object.assign(new Error('cpu prepare failed'), { name: fail === 'security' ? 'SecurityError' : 'NetworkError' });
+        }, close: async () => { closed++; } });
+        await assert.rejects(restartRspFirmware(old, rebootUsb(() => assert.fail('Keine erneute Suche nach Vorbereitungfehler'))), /vorbereitet|cpu prepare failed/);
+        assert.equal(commands, 1); assert.equal(closed, 1);
+    }
+});
+test('Fehler beim Schliessen nach CPU-Neustart darf kein erneutes Claim ausloesen', async () => {
+    const old = rebootDevice({ close: async () => { throw new Error('test close failed'); } });
+    await assert.rejects(restartRspFirmware(old, rebootUsb(() => assert.fail('Kein neues Handle bei fehlgeschlagenem Close'))), /test close failed/);
 });
 test('Oeffnungsfehler schliesst USB, Timeout beendet den Vorgang',async()=>{
     let closed=0,cancelled=0;

@@ -66,29 +66,49 @@ export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fe
     throw new Error('Firmware geladen. Bitte „Empfang starten“ erneut anklicken und RSPduo freigeben.');
 }
 
-export async function resetRsp(device, usb = navigator.usb) {
+export async function restartRspFirmware(device, usb = navigator.usb) {
     const identity = rspIdentity(device);
-    let closing;
-    const close = () => closing ||= device.close();
-    // Aufrufer hat alle alten Transfers durch vollstaendiges Close beendet.
+    let closing, restartError;
+    const close = () => closing ||= device.close().catch(error => {
+        // Der Firmware-Neustart entfernt das alte Handle absichtlich.
+        if (error.name !== 'NotFoundError') throw error;
+    });
+    // Alle alten Reads sind bereits geschlossen. Ein Bus-Reset startet die
+    // Firmware nicht neu (OpenRSP firmware/src/usb_isr.c). Stattdessen die
+    // CPU-Sequenz aus service/Firmware.cpp: Register 8, dann RAM-Neustart.
     await openRsp(device);
+    const out = (request, value) => deadline(device.controlTransferOut({
+        requestType: 'vendor', recipient: 'device', request, value, index: 0
+    }, new Uint8Array()), 4000, 'RSPduo-Firmware-Neustart dauert zu lange.', () => { close().catch(() => {}); });
     try {
-        await deadline(device.reset(), 4000, 'RSPduo-USB-Reset dauert zu lange.', () => { close().catch(() => {}); });
+        const hold = await out(0x41, 0x8008);
+        if (hold.status !== 'ok' || hold.bytesWritten !== 0) throw new Error('RSPduo-Firmware-Neustart konnte nicht vorbereitet werden.');
+        try {
+            const reboot = await out(0x40, 1);
+            if (reboot.status !== 'ok' || reboot.bytesWritten !== 0) throw new Error('RSPduo-Firmware-Neustart wurde abgelehnt.');
+        } catch (error) {
+            // Die CPU kann schon vor der USB-Antwort verschwinden. Nur eine
+            // beobachtete Ab-/Anmeldung darf diesen Uebertragungsfehler heilen.
+            if (!['NetworkError', 'NotFoundError'].includes(error.name)) throw error;
+            restartError = error;
+        }
     } finally { await close(); }
-    // Nach Reset keine alten Interface-/Endpoint-Objekte weiterverwenden.
-    const until = Date.now() + 3000;
+    const until = Date.now() + 8000;
     while (Date.now() < until) {
         const devices = (await usb.getDevices()).filter(d => sameRsp(d, identity));
-        if (devices.length > 1) throw new Error('RSPduo nach USB-Reset nicht eindeutig gefunden.');
-        if (devices.length === 1) {
+        if (devices.length > 1) throw new Error('RSPduo nach Firmware-Neustart nicht eindeutig gefunden.');
+        // Chromium behaelt USBDevice pro Anmeldung im Cache (USB::GetOrCreateDevice).
+        // Das alte Objekt darf auch bei noch sichtbarer USB-Freigabe nicht erneut starten.
+        if (devices.length === 1 && devices[0] !== device) {
             const next = devices[0];
-            if (next.deviceVersionMajor === 2) throw new Error('RSPduo benötigt nach USB-Reset erneut Firmware. Empfang erneut starten.');
+            if (next.deviceVersionMajor === 2) throw new Error('RSPduo benötigt nach Firmware-Neustart erneut Firmware. Empfang erneut starten.');
             await openRsp(next);
             return next;
         }
         await new Promise(resolve => setTimeout(resolve, 100));
     }
-    throw new Error('RSPduo nach USB-Reset nicht wiedergefunden. Empfang erneut starten.');
+    throw new Error('RSPduo nach Firmware-Neustart nicht erneut freigegeben. Bitte „Empfang starten“ anklicken und RSPduo auswählen.' +
+        (restartError ? ' ' + restartError.message : ''));
 }
 
 // Auf 1024-Byte-Pakete ausrichten; die USB-Transfers koennen um 512 Bytes versetzt sein.

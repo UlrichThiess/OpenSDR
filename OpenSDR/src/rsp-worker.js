@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
-import { RspUsbTransport, openRsp, resetRsp, sameRsp } from './rsp-usb.js';
+import { RspUsbTransport, openRsp, restartRspFirmware, sameRsp } from './rsp-usb.js';
 let module, device, usb, config, frequency, rate, running = false, chunks = [], available = 0, queue = Promise.resolve(), failure, recovered = false;
 const call = (name, args = []) => module.ccall(name, 'number', args.map(() => 'number'), args, { async: true });
 const closeUsb = () => (usb ? usb.close() : device?.close())?.catch(() => {});
@@ -17,12 +17,12 @@ async function recover(value, error) {
         // Die native Bereinigung arbeitet danach nur noch gegen den gesperrten Transport.
         await usb.close();
         await call('rsp_stop');
-        device = await resetRsp(device);
+        device = await restartRspFirmware(device);
         usb = new RspUsbTransport(device, module); module.usb = usb;
         await start(value);
         running = true;
     } catch (restartError) {
-        throw new Error(`${error.message} USB-Neustart fehlgeschlagen: ${restartError.message || restartError}`);
+        throw new Error(`${error.message} Firmware-Neustart fehlgeschlagen: ${restartError.message || restartError}`);
     }
 }
 async function configure(value) {

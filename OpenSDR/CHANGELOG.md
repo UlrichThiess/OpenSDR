@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.6.3 · Zwischenstand
+
+- **RSPduo-Wiederherstellung:** Der USB-Busreset aus 2.2.6.2 behebt den gemeldeten Fehler am Gerät nicht. Die Wiederherstellung startet nun einmal die Geräte-CPU mit der bereits geladenen RAM-Firmware neu (OpenRSP-Startsequenz), wartet auf eine neue USB-Anmeldung und übernimmt danach die bisherigen Empfangseinstellungen. Das alte USB-Handle wird nicht wiederverwendet. Falls Chrome die neue Anmeldung nicht freigibt, fordert die Meldung ausdrücklich einen erneuten Klick auf „Empfang starten“ an. Keine EEPROM-Schreibzugriffe. Tests mit dem echten WASM-Kern und simulierten USB-Geräten prüfen Start-/Lesefehler, verlorene Neustartantworten, verzögerte Anmeldung und begrenzte Fehlerbehandlung; der Empfangstest am Gerät steht aus.
+
 ## 2.2.6.2 · Zwischenstand
 
 - **RSPduo nach Gerätewechsel:** Bei dauerhaftem USB-Übertragungsfehler wird die alte USB-Sitzung vollständig geschlossen, der RSP einmal per USB zurückgesetzt, erneut über seine Gerätekennung ermittelt und mit den gewählten Einstellungen gestartet. Das gilt beim Start sowie beim Lesen; anhaltende Fehler führen zu keiner Reset-Schleife. Bereits geladene Firmware benötigt kein zusätzliches Öffnen/Schließen im Hauptthread mehr. Tests prüfen die Wiederherstellung mit dem echten WASM-Kern und simulierten USB-Fehlern; der Empfangstest am Gerät steht aus.
