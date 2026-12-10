@@ -1,6 +1,6 @@
 # RSPduo im Browser
 
-Experimentelle Unterstützung im Entwicklungsstand nach 2.2.6. Noch nicht mit einem echten RSPduo bestätigt. Die Schnittstelle verwendet die freie OpenRSP-Implementierung direkt über WebUSB, ohne Empfangsserver oder SDRplay-API.
+Experimentelle Unterstützung im Entwicklungsstand nach 2.2.6. Ein erster Signalempfang mit einem echten RSPduo unter macOS/Chrome wurde bestätigt; die weiteren Funktionen werden noch erprobt. Die Schnittstelle verwendet die freie OpenRSP-Implementierung direkt über WebUSB, ohne Empfangsserver oder SDRplay-API.
 
 ## Erster Test
 
@@ -14,6 +14,12 @@ Die aktuelle Testfassung liegt auf `main`, nicht im unveränderten Release 2.2.6
 6. Stoppen/Neustarten, Abstimmen, Tuner 2 mit passend angeschlossener Antenne und anschließend 4/6/8/10 MS/s testen. Bitte Fehlermeldung, Betriebssystem, Browser, Abtastrate und Paketlücken nennen.
 
 Beim ersten Start wird bei Bedarf die mitgelieferte freie Firmware in den flüchtigen RAM geladen. Sie ist nach Trennen der Stromversorgung wieder weg. Nach USB-Neuanmeldung kann der Browser eine erneute Geräteauswahl verlangen. Es wird kein EEPROM beschrieben.
+
+## Frequenzwechsel
+
+Beim Abstimmen bleibt die USB-Pipeline aktiv. Der OpenRSP-Kern aktualisiert die RF-Frequenz und bei Bedarf die LNA-Stufe, wartet auf die Bestätigung in den Paketköpfen und verwirft gepufferte Daten der alten Frequenz. Die Verarbeitung erfolgt nacheinander, auch bei schnellen Frequenzwechseln und mehreren wartenden Leseaufträgen. Änderungen von Tuner, Eingang oder Abtastrate initialisieren den Empfänger weiterhin neu.
+
+Ein Fehler beim Abstimmen bleibt auch für nachfolgende Leseaufträge sichtbar. Die ursprüngliche USB-/Protokollmeldung wird nicht mehr durch „Ungültige RSPduo-Leseanforderung“ überschrieben. Nach einem Fehler Empfang neu starten; bei erneuter Störung bitte die genaue Meldung nennen.
 
 ## Empfängereinstellungen
 

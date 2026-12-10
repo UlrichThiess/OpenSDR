@@ -2,12 +2,14 @@
 
 ## Nach 2.2.6 · Entwicklungsstand
 
+- **RSPduo-Abstimmung:** Frequenzwechsel aktualisieren den laufenden Tuner ohne USB-Neustart. Die Bestätigung im Datenstrom wird abgewartet; alte IQ-Daten werden verworfen. Gleichbleibende Einstellungen lösen keine erneute Initialisierung aus. Ursprüngliche Abstimm-/USB-Fehler bleiben bei nachfolgenden Leseaufträgen erhalten. Automatische Tests decken beide Tuner, Bandwechsel, AGC, schnelle Wechsel und fehlende Bestätigungen ab; der Hardwaretest der Abstimmung steht aus.
+
 - **RSPduo-Verbindung korrigiert:** Die USB-Geräteauswahl startet direkt im Klick auf „Empfang starten“, vor asynchronen Radio- und Geräteabfragen. Bereits freigegebene Geräte werden wiederverwendet; ein entfernter Empfänger löst keinen verspäteten Browserdialog aus.
 
 - Quelle „USB-Stick“ heißt „RTL-SDR“; „SDRplay“ ergänzt experimentellen direkten RSPduo-Empfang im Browser.
 - Auswahl des USB-Geräts und von Tuner 1/2, SMA/Hi-Z für Tuner 1, LNA, ZF-AGC/manuelle Verstärkungsreduktion, Notchfilter und Bias-Tee für Tuner 2.
 - Getrennt gespeicherte Abtastraten: RSPduo 1,024 bis 10 MS/s, analoge Filterbreite maximal 8 MHz. DAB verwendet 2,048 MS/s.
-- Freie OpenRSP-Firmware, WebAssembly-Kern, Quellen, Lizenz und reproduzierbarer Build liegen bei. Ein Tuner gleichzeitig; Hardwaretest steht aus. Anleitung: RSP.md.
+- Freie OpenRSP-Firmware, WebAssembly-Kern, Quellen, Lizenz und reproduzierbarer Build liegen bei. Ein Tuner gleichzeitig; erster Signalempfang auf macOS bestätigt, weitere Hardwaretests stehen aus. Anleitung: RSP.md.
 
 
 ## 2.2.6 — 9. Dezember 2026

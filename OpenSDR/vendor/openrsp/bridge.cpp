@@ -2,6 +2,7 @@
 // WebUSB adapter for the unmodified OpenRSP 3.15.2-49 protocol and DSP.
 #include <emscripten.h>
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <string>
 #include "core/device/DefaultParams.h"
@@ -25,6 +26,13 @@ EM_ASYNC_JS(int, usb_first, (), {
     try { return await Module.usb.first(); }
     catch (e) { Module.usb.error = e.message; return -1; }
 });
+EM_ASYNC_JS(int, usb_read, (unsigned char *data), {
+    try {
+        const bytes = await Module.usb.read();
+        Module.HEAPU8.set(bytes, data);
+        return bytes.length;
+    } catch (e) { Module.usb.error = e.message; return -1; }
+});
 EM_ASYNC_JS(void, usb_sleep, (int ms), { await new Promise(resolve => setTimeout(resolve, ms)); });
 
 namespace {
@@ -36,6 +44,7 @@ dsp::agc::PowerEstimator power;
 int tuner = 1;
 std::string error;
 unsigned gaps = 0;
+bool retuning = false, tuneFailed = false;
 alignas(16) std::uint8_t input[384 * 1024];
 alignas(16) std::int16_t xi[dsp::kMaxBlockSamples], xq[dsp::kMaxBlockSamples];
 alignas(16) float outI[384 * 504], outQ[384 * 504];
@@ -53,6 +62,27 @@ public:
         return 0;
     }
     void sleepMs(unsigned ms) override { usb_sleep(ms); }
+    void armed(rsp1b::Change change, bool, bool) override {
+        if (!retuning || tuneFailed || change != rsp1b::Change::Rf) return;
+        // Der native Dienst bestaetigt parallel aus seinem Lesethread. Im Browser
+        // hier lesen, bevor ein Bandwechsel seinen zweiten RF-Befehl ausfuehrt.
+        for (int block = 0; block < 64; ++block) {
+            const int bytes = usb_read(input);
+            if (bytes <= 0 || bytes > int(sizeof input) || bytes % 1024) break;
+            bool confirmed = false;
+            for (int off = 0; off < bytes; off += 1024) {
+                const auto h = dsp::parsePacketHeader(input + off);
+                const auto result = protocol->onPacketToggles({bool(h.grToggle), bool(h.rfToggle), bool(h.fsToggle)});
+                if (result.grConfirmedMask & tuner) agc.gainConfirmed();
+                confirmed |= (result.rfConfirmedMask & tuner) != 0;
+            }
+            // Auch den Block mit dem Umschaltpunkt verwerfen: keine alten Samples
+            // mit der neuen Frequenz an Spektrum und Demodulator weiterreichen.
+            if (confirmed) return;
+        }
+        tuneFailed = true;
+        ::error = "RSPduo-Frequenzwechsel wurde im Datenstrom nicht bestaetigt.";
+    }
     void error(const rsp1b::ErrorRecord &r) override { if (!r.logOnly) ::error = r.message; }
 } io;
 
@@ -142,6 +172,32 @@ int rsp_start(double rate, double hz, int selected, int antenna, int lna, int gr
     agc.setParams(ap); agc.channelInit();
     agc.control(dsp::agc::setPointMin(protocol->fsState().spp, 3, 1, 0));
     protocol->takeDspRequests();
+    return 0;
+}
+
+int rsp_tune(double hz, int lna) {
+    error.clear();
+    if (!protocol || !protocol->initialised()) { error = "RSPduo ist nicht gestartet."; return 2; }
+    auto &rx = tuner == 1 ? parameters.rxChannelA : parameters.rxChannelB;
+    const bool hiz = tuner == 1 && rx.rspDuoTunerParams.tuner1AmPortSel == sdrplay_api_RspDuo_AMPORT_1;
+    const int maxLna = hz < 60000000 ? (hiz ? 4 : 6) : hz >= 1000000000 ? 8 : 9;
+    if (!std::isfinite(hz) || hz < 1000 || hz > 2000000000 ||
+        (hiz && hz > 30000000) || lna < 0 || lna > maxLna) {
+        error = "Ungueltige RSPduo-Frequenz oder LNA-Stufe."; return 2;
+    }
+    std::uint32_t reason = sdrplay_api_Update_Tuner_Frf;
+    if (rx.tunerParams.gain.LNAstate != lna) reason |= sdrplay_api_Update_Tuner_Gr;
+    rx.tunerParams.rfFreq.rfHz = hz;
+    rx.tunerParams.gain.LNAstate = static_cast<unsigned char>(lna);
+    retuning = true; tuneFailed = false;
+    const int rc = protocol->update(tuner, reason, 0);
+    retuning = false;
+    if (rc || tuneFailed || !error.empty()) return rc ? rc : 1;
+    const auto requests = protocol->takeDspRequests();
+    processor.params().lnaState = lna;
+    if (requests.downConverterReinit) processor.configureDownConverter(protocol->fsState().fsMHz);
+    processor.dcOffsetIqControl(); processor.requestReset();
+    if (requests.agcForced || requests.agcUserRequest) agc.requestApply();
     return 0;
 }
 

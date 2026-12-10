@@ -1,17 +1,22 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { RspUsbTransport, openRsp, sameRsp } from './rsp-usb.js';
-let module, device, usb, config, frequency, rate, running = false, chunks = [], available = 0, queue = Promise.resolve();
+let module, device, usb, config, frequency, rate, running = false, chunks = [], available = 0, queue = Promise.resolve(), failure;
 const call = (name, args = []) => module.ccall(name, 'number', args.map(() => 'number'), args, { async: true });
+const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
 async function configure(value) {
-    config = value; frequency = value.hz; rate = value.rate;
+    if (running && restartKeys.every(key => config[key] === value[key]) && config.hz === value.hz && config.lna === value.lna) return;
+    const liveTune = running && restartKeys.every(key => config[key] === value[key]);
     chunks = []; available = 0; usb.error = '';
-    const result = await call('rsp_start', [rate, frequency, config.tuner, config.antenna, config.lna, config.gr,
-        +config.automatic, config.ppm, +config.bias, +config.fmNotch, +config.dabNotch, +config.amNotch]);
+    const result = liveTune
+        ? await call('rsp_tune', [value.hz, value.lna])
+        : await call('rsp_start', [value.rate, value.hz, value.tuner, value.antenna, value.lna, value.gr,
+            +value.automatic, value.ppm, +value.bias, +value.fmNotch, +value.dabNotch, +value.amNotch]);
     if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
-    running = true;
+    config = value; frequency = value.hz; rate = value.rate; running = true;
 }
 async function read(length) {
-    if (!running || !Number.isInteger(length) || length < 1 || length > rate) throw new Error('Ungültige RSPduo-Leseanforderung.');
+    if (!running) throw new Error('RSPduo-Empfang ist nicht gestartet.');
+    if (!Number.isInteger(length) || length < 1 || length > rate) throw new Error('Ungültige RSPduo-Leseanforderung.');
     while (available < length) {
         const raw = await usb.read();
         if (!raw.length) continue;
@@ -33,6 +38,7 @@ async function read(length) {
     return { I, Q, frequency, data: { rspGaps: module._rsp_gaps() } };
 }
 async function handle(type, value) {
+    if (failure && type !== 'close') throw failure;
     if (type === 'open') {
         const devices = (await navigator.usb.getDevices()).filter(d => sameRsp(d, value.identity));
         if (devices.length !== 1) throw new Error('RSPduo nicht eindeutig gefunden. Gerät erneut auswählen.');
@@ -55,8 +61,9 @@ self.onmessage = ({ data: { id, type, value } }) => {
             self.postMessage({ id, result }, result?.I ? [result.I.buffer, result.Q.buffer] : []);
         } catch (error) {
             running = false;
+            failure ||= error;
             await device?.close().catch(() => {});
-            self.postMessage({ id, error: error.message || String(error) });
+            self.postMessage({ id, error: failure.message || String(failure) });
         }
     });
 };
