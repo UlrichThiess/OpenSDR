@@ -1,9 +1,9 @@
 import { t, tr } from './i18n.js';
-import { APP_VERSION, RELEASES_URL, checkForUpdate } from './version.js';
+import { APP_VERSION, APP_VERSION_URL, checkForUpdate } from './version.js';
 
 export function initVersionCheck({ version, button, update, check = checkForUpdate }) {
     version.textContent = `v${APP_VERSION}`;
-    version.href = `${RELEASES_URL}/tag/v${APP_VERSION}`;
+    version.href = APP_VERSION_URL;
     let busy = false;
     const label = (text) => {
         button.textContent = text;

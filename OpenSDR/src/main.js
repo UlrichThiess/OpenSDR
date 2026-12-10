@@ -181,7 +181,7 @@ function status(label, kind = '') {
     $('status-pill').className = `status-pill ${kind}`;
     $('source').disabled = kind === 'connected' || kind === 'busy';
     $('usb-select-device').disabled = kind === 'busy';
-    $('usb-select-device').textContent = kind === 'connected' ? t('Gerät wechseln') : t('Gerät auswählen');
+    $('receiver-controls').hidden = !state.playing;
     $('connect-label').textContent = kind === 'connected' ? t('Empfang stoppen') : t('Empfang starten');
     $('connect').classList.toggle('active', kind === 'connected');
     $('connect').disabled = kind === 'busy';
@@ -423,7 +423,7 @@ async function applyUsbDevice(device) {
 }
 
 async function selectUsbReceiver() {
-    if (state.busy) return;
+    if (state.busy || !state.playing) return;
     if (!navigator.usb || !window.isSecureContext) return showMessage(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'), true);
     const wasPlaying = state.playing;
     let accepted = false;
@@ -949,6 +949,7 @@ function updateUsbDeviceLabel() {
 }
 
 function updateReceiverControls() {
+    $('receiver-controls').hidden = !state.playing;
     const rsp = receiverSource() === 'sdrplay', demo = $('source').value === 'demo';
     $('usb-device-row').hidden = demo;
     $('rsp-controls').hidden = !rsp;

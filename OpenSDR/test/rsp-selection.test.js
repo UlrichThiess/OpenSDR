@@ -35,9 +35,9 @@ test('USB-Neuanmeldung nach Firmware verwendet das neue USBDevice ohne weiteren 
 test('Get ohne Freigabe und abgezogenes Geraet oeffnen niemals einen nachtraeglichen Dialog', async () => {
     const chosen = device('A'); let connected = true, prompts = 0;
     const provider = new RspProvider(() => ({}), () => {}, { getDevices: async () => connected ? [chosen] : [], requestDevice: async () => { prompts++; return chosen; } });
-    await assert.rejects(provider.get(), /Gerät auswählen/); assert.equal(prompts, 0);
+    await assert.rejects(provider.get(), /Empfang starten/); assert.equal(prompts, 0);
     await provider.select(); connected = false;
-    await assert.rejects(provider.getDevice(), /Gerät auswählen/); assert.equal(prompts, 1); assert.equal(provider.device, null);
+    await assert.rejects(provider.getDevice(), /Empfang starten/); assert.equal(prompts, 1); assert.equal(provider.device, null);
     connected = true; await provider.selectForStart(); assert.equal(prompts, 2);
 });
 
@@ -54,6 +54,6 @@ test('Gespeicherte Seriennummer waehlt keinen anderen oder mehrdeutigen Empfaeng
     for (const devices of [[device('B')], [device('A'), device('A')]]) {
         const provider = new RspProvider(() => ({}), () => {}, { getDevices: async () => devices, requestDevice: () => assert.fail('Hintergrunddialog') });
         provider.identity = { ...device('A') }; await provider.restore(); assert.equal(provider.device, null);
-        await assert.rejects(provider.get(), /Gerät auswählen/);
+        await assert.rejects(provider.get(), /Empfang starten/);
     }
 });

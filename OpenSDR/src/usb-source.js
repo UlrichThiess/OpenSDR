@@ -29,7 +29,7 @@ export class UsbReceiverProvider {
         return kind;
     }
     async get() {
-        if (!this.device) throw new Error('Bitte zuerst ein USB-Gerät auswählen.');
+        if (!this.device) throw new Error('Bitte „Empfang starten“ anklicken und ein USB-Gerät auswählen.');
         // Hier niemals requestDevice aufrufen: Die Radio-Warteschlange hat keine Benutzeraktion.
         return this.kind === 'sdrplay' ? this.rsp.get() : this.createRtl(this.device);
     }

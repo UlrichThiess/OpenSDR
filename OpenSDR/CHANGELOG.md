@@ -1,6 +1,10 @@
 # Änderungen
 
-## Nach 2.2.6 · Entwicklungsstand
+## 2.2.6.1 · Zwischenstand
+
+- **Versionierung:** Zwischenstände erhöhen eine vierte Stelle; veröffentlichte Releases bleiben dreistellig. Die Update-Prüfung vergleicht beide Formen numerisch. Der Versionslink eines Zwischenstands führt zu `main`.
+- **Empfängerfenster:** Die Regler erscheinen erst nach erfolgreichem Empfangsstart und verschwinden nach Stop oder Verbindungsabbruch. Die separate Vorauswahl entfällt; bei laufendem USB-Empfang bleibt „Gerät wechseln“ verfügbar. Die RSPduo-Zeile „experimentell · ein Tuner zur Zeit“ entfällt; der Hinweis zur LNA-Verstärkung erscheint beim Überfahren der LNA-Einstellung.
+- **RSPduo-Übertragungsfehler:** Kurzzeitige `NetworkError`-Fehler beim USB-Lesen werden bis zu viermal wiederholt; Paketreste werden verworfen und die folgenden Daten neu ausgerichtet. Dauerhafte Fehler bleiben zeitlich begrenzt und sichtbar.
 
 - **Gemeinsame USB-Auswahl:** Die Quellen heißen „USB“ und „Testsignal“. „Empfang starten“ öffnet direkt im Klick einen Browserdialog für RTL-SDR und RSPduo. Das Empfängerfenster zeigt automatisch die passenden Regler und Abtastraten. „Gerät wechseln“ wechselt bei laufendem Empfang mit kurzer Unterbrechung; Abbrechen erhält den bisherigen Empfang. Tuner- und Einstellungsänderungen brauchen keine erneute Geräteauswahl. Vorhandene SDRplay-Einstellungen werden übernommen; getrennte Abtastraten und Senderverläufe bleiben erhalten.
 

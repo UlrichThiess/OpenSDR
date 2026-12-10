@@ -2,7 +2,9 @@
 
 ## Freigabe und Nummerierung
 
-**Versionsnummern ändern und Releases veröffentlichen ausschließlich auf ausdrückliche Anweisung von Ulrich.** Keine automatischen Releases bei Commits, Pull Requests, Builds oder Änderungen an Betriebsarten. Bestehende Release-Tags nicht auf andere Commits verschieben.
+**Zwischenstände verwenden vier Stellen (`X.Y.Z.N`); bei jedem abgeschlossenen Zwischenstand die vierte Stelle erhöhen.** Nach einem dreistelligen Release beginnt sie bei `1`, zum Beispiel `2.2.6.1`, danach `2.2.6.2`. Die Nummer steht in `package.json` und beiden Projektversionen in `package-lock.json`; der Build aktualisiert die Browserdateien. Die Projektwebseite behält die veröffentlichte Release-Version.
+
+**Releases ausschließlich auf ausdrückliche Anweisung von Ulrich erstellen und dreistellig (`X.Y.Z`) nummerieren.** Dabei entfällt die vierte Stelle. Keine automatischen Releases bei Commits, Pull Requests, Builds oder Änderungen an Betriebsarten. Bestehende Release-Tags nicht auf andere Commits verschieben.
 
 | Nummer | Bedeutung |
 | --- | --- |

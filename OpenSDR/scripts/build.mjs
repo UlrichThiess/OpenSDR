@@ -9,6 +9,8 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const at = (path) => resolve(root, path);
 const read = (path) => readFile(at(path), 'utf8');
 const { version } = JSON.parse(await read('package.json'));
+const versionUrl = version.split('.').length === 4 ? 'https://github.com/UlrichThiess/OpenSDR/tree/main'
+    : `https://github.com/UlrichThiess/OpenSDR/releases/tag/v${version}`;
 await rm(at('dist'), { recursive: true, force: true });
 const common = { configFile: false, root, publicDir: false, esbuild: { legalComments: 'inline' } };
 await build({ ...common, build: {
@@ -53,7 +55,7 @@ const data = { eibi: await read('public/eibi.csv'), fm: await read('public/fm-de
 await writeFile(at('dist/assets/stations.js'), `// EiBi / OnAir-channels. Bedingungen siehe THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRStations = ${JSON.stringify(data).replaceAll('<', '\\u003c')};\n`);
 await cp(at('src/logo.png'), at('dist/assets/logo.png'));
 await cp(at('src/style.css'), at('dist/assets/style.css'));
-await writeFile(at('dist/index.html'), (await read('src/index.html')).replaceAll('__OPENSDR_VERSION__', version));
+await writeFile(at('dist/index.html'), (await read('src/index.html')).replaceAll('__OPENSDR_VERSION__', version).replaceAll('__OPENSDR_VERSION_URL__', versionUrl));
 const licenses = licensePage(await read('THIRD_PARTY_NOTICES.md'), await Promise.all([
     ['OpenSDR: Verteilung und Quellen', 'LICENSE'], ['GNU GPL Version 3', 'LICENSE-GPL-3.0.txt'],
     ['OpenSDR: MIT-Bestandteile', 'LICENSE-MIT.txt'], ['Apache License 2.0', 'LICENSE-APACHE-2.0.txt'],

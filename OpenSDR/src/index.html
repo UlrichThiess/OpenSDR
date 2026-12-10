@@ -91,7 +91,7 @@
         <div class="brand-group">
           <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/releases/tag/v__OPENSDR_VERSION__" target="_blank" rel="noopener noreferrer">v__OPENSDR_VERSION__</a>
+            <a id="app-version" href="__OPENSDR_VERSION_URL__" target="_blank" rel="noopener noreferrer">v__OPENSDR_VERSION__</a>
             <button id="version-check" type="button" title="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -150,18 +150,16 @@
           </div>
         </section>
 
-        <aside class="controls-card" aria-label="Empfangseinstellungen"><div class="controls-title"><h2>Empfänger</h2></div>
+        <aside class="controls-card" id="receiver-controls" aria-label="Empfangseinstellungen" hidden><div class="controls-title"><h2>Empfänger</h2></div>
           <input id="usb-receiver" type="hidden" value="rtl" />
-          <div class="control-row" id="usb-device-row"><output id="usb-device">USB · kein Gerät ausgewählt</output><button id="usb-select-device" type="button" class="filter-reset">Gerät auswählen</button></div>
+          <div class="control-row" id="usb-device-row"><output id="usb-device">USB · kein Gerät ausgewählt</output><button id="usb-select-device" type="button" class="filter-reset">Gerät wechseln</button></div>
           <input id="rtl-sample-rate" type="hidden" value="2048000" />
           <input id="rsp-sample-rate" type="hidden" value="2048000" />
           <input id="rsp-device-serial" type="hidden" value="" />
           <div id="rsp-controls" hidden>
-            <small>RSPduo · experimentell · ein Tuner zur Zeit</small>
             <label class="select-control">Tuner<select id="rsp-tuner"><option value="1">Tuner 1</option><option value="2">Tuner 2</option></select></label>
             <label class="select-control">Antenneneingang<select id="rsp-antenna"><option value="sma">SMA · 50 Ω</option><option value="hiz">Hi-Z · bis 30 MHz</option></select></label>
-            <label class="select-control">LNA-Stufe<select id="rsp-lna"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></label>
-            <small>Höhere LNA-Stufe bedeutet weniger Verstärkung.</small>
+            <label class="select-control" title="Höhere LNA-Stufe bedeutet weniger Verstärkung.">LNA-Stufe<select id="rsp-lna"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></label>
             <div class="control-row"><label for="rsp-agc">Automatische ZF-Verstärkung</label><label class="switch"><input id="rsp-agc" type="checkbox" checked /><span class="switch-track"></span></label></div>
             <label class="number-control">ZF-Verstärkungsreduktion (dB)<input id="rsp-gr" type="number" min="20" max="59" step="1" value="40" /></label>
             <div class="control-row"><label for="rsp-fm-notch">UKW-Sperrfilter</label><label class="switch"><input id="rsp-fm-notch" type="checkbox" /><span class="switch-track"></span></label></div>

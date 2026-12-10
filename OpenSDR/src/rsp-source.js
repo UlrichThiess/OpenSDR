@@ -39,7 +39,7 @@ export class RspProvider {
         }
         this.device = null; this.selection = null;
         // Hier fehlt die Benutzeraktion. Niemals nachtraeglich einen Dialog oeffnen.
-        throw new Error('Bitte RSPduo über „Gerät auswählen“ erneut freigeben.');
+        throw new Error('Bitte „Empfang starten“ anklicken und RSPduo erneut freigeben.');
     }
     async get() {
         const device = await this.getDevice();

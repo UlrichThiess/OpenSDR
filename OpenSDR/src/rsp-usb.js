@@ -60,7 +60,7 @@ export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fe
         if (devices.length === 1) return rspIdentity(devices[0]);
         await new Promise(resolve => setTimeout(resolve, 200));
     }
-    throw new Error('Firmware geladen. Bitte RSPduo erneut über „Gerät auswählen“ freigeben und den Empfang starten.');
+    throw new Error('Firmware geladen. Bitte „Empfang starten“ erneut anklicken und RSPduo freigeben.');
 }
 
 // Auf 1024-Byte-Pakete ausrichten; die USB-Transfers koennen um 512 Bytes versetzt sein.

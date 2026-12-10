@@ -3,10 +3,12 @@ import packageInfo from '../package.json' with { type: 'json' };
 export const APP_VERSION = packageInfo.version;
 export const RELEASES_URL = 'https://github.com/UlrichThiess/OpenSDR/releases';
 export const RELEASE_API = 'https://api.github.com/repos/UlrichThiess/OpenSDR/releases/latest';
+export const APP_VERSION_URL = APP_VERSION.split('.').length === 4
+    ? 'https://github.com/UlrichThiess/OpenSDR/tree/main' : `${RELEASES_URL}/tag/v${APP_VERSION}`;
 
-// Nur regulaere Releases vergleichen, keine Entwicklungs- oder Vorabversionen.
+// Zwei-/dreistellige Releases und vierstellige Zwischenstaende numerisch vergleichen.
 export function versionParts(value) {
-    if (typeof value !== 'string' || !/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?$/.test(value)) return null;
+    if (typeof value !== 'string' || !/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.(0|[1-9]\d*)){0,2}$/.test(value)) return null;
     const parts = value.replace(/^v/, '').split('.').map(Number);
     if (!parts.every(Number.isSafeInteger)) return null;
     return parts.length === 2 ? [...parts, 0] : parts;
@@ -15,8 +17,8 @@ export function versionParts(value) {
 export function compareVersions(left, right) {
     const a = versionParts(left), b = versionParts(right);
     if (!a || !b) throw new Error('Invalid release version');
-    for (let index = 0; index < 3; index++) {
-        if (a[index] !== b[index]) return a[index] > b[index] ? 1 : -1;
+    for (let index = 0; index < 4; index++) {
+        if ((a[index] ?? 0) !== (b[index] ?? 0)) return (a[index] ?? 0) > (b[index] ?? 0) ? 1 : -1;
     }
     return 0;
 }
@@ -33,7 +35,7 @@ export async function checkForUpdate({ fetchImpl = globalThis.fetch, currentVers
         if (!response.ok) return { status: 'unavailable' };
         const release = await response.json();
         if (!release || release.draft !== false || release.prerelease !== false ||
-            !release.published_at || !versionParts(release.tag_name)) return { status: 'unavailable' };
+            !release.published_at || versionParts(release.tag_name)?.length !== 3) return { status: 'unavailable' };
         const order = compareVersions(release.tag_name, currentVersion);
         return {
             status: order > 0 ? 'available' : order === 0 ? 'current' : 'ahead',

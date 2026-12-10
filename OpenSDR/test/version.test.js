@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APP_VERSION, RELEASE_API, RELEASES_URL, compareVersions, versionParts, checkForUpdate } from '../src/version.js';
+import { APP_VERSION, APP_VERSION_URL, RELEASE_API, RELEASES_URL, compareVersions, versionParts, checkForUpdate } from '../src/version.js';
 import { initVersionCheck } from '../src/version-view.js';
 
 const release = (tag_name, extra = {}) => ({ tag_name, draft: false, prerelease: false, published_at: '2026-12-06T18:00:00Z', ...extra });
@@ -11,9 +11,21 @@ test('Release-Versionen werden numerisch verglichen, auch zweistellige und alte 
     assert.equal(compareVersions('2.1', 'v2.1.0'), 0);
     assert.equal(compareVersions('2.1.1', '2.1.0'), 1);
     assert.equal(compareVersions('2.9.9', '3.0.0'), -1);
-    for (const value of ['2.1.0-rc.1', '2.1.0+build', '2.01.0', 'latest', '2', null, '2.1.0/../../', '9007199254740992.1.0']) {
+    for (const value of ['2.1.0-rc.1', '2.1.0+build', '2.01.0', '2.1.0.01', '2.1.0.1.1', 'latest', '2', null, '2.1.0/../../', '9007199254740992.1.0']) {
         assert.equal(versionParts(value), null);
     }
+});
+
+test('Vierstellige Zwischenstaende werden numerisch verglichen und erkennen das naechste Release', async () => {
+    assert.deepEqual(versionParts('v2.2.6.1'), [2, 2, 6, 1]);
+    assert.equal(compareVersions('2.2.6.10', '2.2.6.9'), 1);
+    assert.equal(compareVersions('2.2.6.1', '2.2.6'), 1);
+    assert.equal(compareVersions('2.2.7', '2.2.6.99'), 1);
+    for (const [tag, status] of [['v2.2.6', 'ahead'], ['v2.2.7', 'available'], ['v3.0.0', 'available']]) {
+        assert.equal((await checkForUpdate({ currentVersion: '2.2.6.1', fetchImpl: async () => response(release(tag)) })).status, status);
+    }
+    assert.equal(APP_VERSION_URL, APP_VERSION.split('.').length === 4
+        ? 'https://github.com/UlrichThiess/OpenSDR/tree/main' : `${RELEASES_URL}/tag/v${APP_VERSION}`);
 });
 
 test('Nur ein neueres veroeffentlichtes Release liefert einen sicheren Update-Link', async () => {
@@ -34,7 +46,7 @@ test('Nur ein neueres veroeffentlichtes Release liefert einen sicheren Update-Li
 
 test('Entwuerfe, Vorabversionen und ungueltige Antworten sind keine Updates', async () => {
     for (const data of [null, {}, release('v3.0.0', { draft: true }), release('v3.0.0', { prerelease: true }),
-        release('v3.0.0-rc.1'), release('v3.0.0', { published_at: null }), release('https://untrusted.example/')]) {
+        release('v3.0.0-rc.1'), release('v3.0.0.1'), release('v3.0.0', { published_at: null }), release('https://untrusted.example/')]) {
         assert.deepEqual(await checkForUpdate({ fetchImpl: async () => response(data) }), { status: 'unavailable' });
     }
 });
@@ -71,7 +83,7 @@ test('Kopfzeile zeigt die lokale Version und erlaubt nach automatischer Pruefung
     let finish, calls = 0;
     const refresh = initVersionCheck({ version, button, update, check: () => { calls++; return new Promise(resolve => { finish = resolve; }); } });
     assert.equal(version.textContent, `v${APP_VERSION}`);
-    assert.equal(version.href, `${RELEASES_URL}/tag/v${APP_VERSION}`);
+    assert.equal(version.href, APP_VERSION_URL);
     assert.equal(button.disabled, true);
     assert.equal(button.hidden, false);
     await refresh();

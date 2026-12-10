@@ -13,12 +13,10 @@ export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(100000
 export const english = {
     "SDR-Empfänger": "SDR receiver",
     "SDR · lokal im Browser": "SDR · locally in your browser",
-    "Gerät auswählen": "Select device",
     "Gerät wechseln": "Change device",
     "USB · kein Gerät ausgewählt": "USB · no device selected",
     "Testsignal": "Test signal",
     "RSPduo · kein Gerät ausgewählt": "RSPduo · no device selected",
-    "RSPduo · experimentell · ein Tuner zur Zeit": "RSPduo · experimental · one tuner at a time",
     "Antenneneingang": "Antenna input",
     "Hi-Z · bis 30 MHz": "Hi-Z · up to 30 MHz",
     "LNA-Stufe": "LNA state",

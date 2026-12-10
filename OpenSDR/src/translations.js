@@ -2,12 +2,10 @@
 const rows = [
     ["SDR-Empfänger", "Récepteur SDR", "Ricevitore SDR"],
     ["SDR · lokal im Browser", "SDR · localement dans le navigateur", "SDR · localmente nel browser"],
-    ["Gerät auswählen", "Choisir un appareil", "Seleziona dispositivo"],
     ["Gerät wechseln", "Changer d’appareil", "Cambia dispositivo"],
     ["USB · kein Gerät ausgewählt", "USB · aucun appareil sélectionné", "USB · nessun dispositivo selezionato"],
     ["Testsignal", "Signal de test", "Segnale di prova"],
     ["RSPduo · kein Gerät ausgewählt", "RSPduo · aucun appareil sélectionné", "RSPduo · nessun dispositivo selezionato"],
-    ["RSPduo · experimentell · ein Tuner zur Zeit", "RSPduo · expérimental · un tuner à la fois", "RSPduo · sperimentale · un tuner alla volta"],
     ["Antenneneingang", "Entrée antenne", "Ingresso antenna"],
     ["Hi-Z · bis 30 MHz", "Hi-Z · jusqu’à 30 MHz", "Hi-Z · fino a 30 MHz"],
     ["LNA-Stufe", "Niveau LNA", "Livello LNA"],

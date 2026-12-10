@@ -13,11 +13,12 @@ const deferred = () => { let resolve, reject; const promise = new Promise((ok, n
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const section = (start, end) => main.slice(main.indexOf(start), main.indexOf(end, main.indexOf(start)));
 const uiCode = [section('function receiverSource()', 'const radio ='), section('async function startReception(', 'function loadPresets()'),
+    section('function status(', 'function formatMHz('),
     section('function updateUsbDeviceLabel()', 'function wireControls()'), section('function handleRadioEvent(', 'function setMuted(')].join('\n');
 
 function ui({ playing = false, demo = false } = {}) {
     const fields = {}, events = [], errors = [], picker = deferred(); let gesture = true, live = playing, audio = playing, failStart = false;
-    const $ = id => fields[id] ??= { value: '', checked: false, options: [], replaceChildren(...options) { this.options = options; } };
+    const $ = id => fields[id] ??= { value: '', checked: false, options: [], classList: { toggle() {} }, querySelector: () => ({}), replaceChildren(...options) { this.options = options; } };
     Object.assign($('source'), { value: demo ? 'demo' : 'usb' });
     for (const [id, value] of Object.entries({ 'usb-receiver': 'rtl', 'sample-rate': '1024000', 'rtl-sample-rate': '1024000', 'rsp-sample-rate': '8000000', 'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'direct-sampling': 'q' })) $(id).value = value;
     $('rsp-lna').options = Array.from({ length: 10 }, (_, n) => ({ value: String(n) }));
@@ -28,11 +29,11 @@ function ui({ playing = false, demo = false } = {}) {
     const context = vm.createContext({ $, state, usbProvider: provider, navigator: { usb }, window: { isSecureContext: true }, RSP_RATES, RTL_RATES, rspLnaMax, locale: 'de-DE',
         Option: function(text, value) { this.text = text; this.value = value; }, DirectSampling: { Off: 0, I: 1, Q: 2 }, t: x => x,
         tr: (strings, ...values) => strings.reduce((s, part, i) => s + (values[i-1] ?? '') + part),
-        status: () => {}, clearCharts: () => {}, clearRds: () => {}, setAxes: () => {}, persistPreferences: () => {}, cancelDabSearch: () => {},
+        rfLevel: { reset: () => {} }, clearCharts: () => {}, clearRds: () => {}, setAxes: () => {}, persistPreferences: () => {}, cancelDabSearch: () => {},
         foundDabChannels: { usb: [1], sdrplay: [2], demo: [3] }, dabView: { setChannels: c => events.push('channels:' + c), setMode: () => {} },
         rds: { reset: () => {} }, dab: { setRunning: () => {} }, dabScanner: { fail: () => {} }, updateDab: () => {}, setRdsStatus: () => {},
         showMessage: (message, error) => { if (error) errors.push(message); },
-        audioPlayer: { start: async () => { assert.ok(gesture, 'Audio im Klick freischalten'); audio = true; events.push('audio'); },
+        audioPlayer: { analysis: { reset: () => {} }, filter: { reset: () => {} }, start: async () => { assert.ok(gesture, 'Audio im Klick freischalten'); audio = true; events.push('audio'); },
             stop: async () => { audio = false; events.push('audio-stop'); }, reset: () => events.push('audio-reset') },
         radio: { setSampleRate: async rate => { assert.equal(live, false); events.push('rate:' + rate); },
             setDirectSamplingMethod: async direct => events.push('direct:' + direct), enableBiasTee: async value => events.push('bias:' + value),
@@ -40,6 +41,7 @@ function ui({ playing = false, demo = false } = {}) {
             isPlaying: () => live, stop: async () => { events.push('stop'); if (live) { live = false; context.handleRadioEvent({ detail: { type: 'stopped' } }); } } }
     });
     vm.runInContext(uiCode, context);
+    context.updateReceiverControls();
     return { $, context, state, provider, picker, events, errors, audio: () => audio, releaseGesture: () => { gesture = false; }, failStart: () => { failStart = true; } };
 }
 
@@ -65,18 +67,23 @@ test('RSPduo uebernimmt das ausgewaehlte USBDevice ohne zweiten Dialog', async (
 
 for (const device of [rtl, rsp]) test('Empfang starten erkennt ' + device.serialNumber + ' und setzt die passende Rate vor Radio.start', async () => {
     const f = ui(), starting = f.context.toggleReceiver();
+    assert.equal(f.$('receiver-controls').hidden, true, 'Leer bis der Empfang erfolgreich gestartet wurde');
     assert.deepEqual(f.events, ['picker', 'audio']); f.releaseGesture(); f.picker.resolve(device); await starting;
     assert.deepEqual(f.errors, []); assert.equal(f.state.playing, true); assert.equal(f.state.busy, false); assert.equal(f.audio(), true);
     assert.equal(f.$('usb-receiver').value, device === rsp ? 'sdrplay' : 'rtl');
+    assert.equal(f.$('receiver-controls').hidden, false);
     assert.equal(f.$('rsp-controls').hidden, device !== rsp); assert.equal(f.$('rtl-gain-controls').hidden, device === rsp);
     assert.ok(f.events.indexOf('rate:' + (device === rsp ? '8000000' : '1024000')) < f.events.indexOf('start'));
     assert.ok(f.events.includes('direct:' + (device === rsp ? 0 : 2))); assert.match(f.$('usb-device').textContent, new RegExp(device.serialNumber));
+    await f.context.toggleReceiver();
+    assert.equal(f.$('receiver-controls').hidden, true, 'Nach Stop wieder leer');
 });
 
 test('Testsignal startet ohne USB-Dialog und versteckt Geraeteregler', async () => {
     const f = ui({ demo: true }); f.context.updateReceiverControls(); await f.context.toggleReceiver();
     assert.equal(f.state.playing, true); assert.equal(f.events.includes('picker'), false); assert.equal(f.$('usb-device-row').hidden, true);
     assert.equal(f.$('rsp-controls').hidden, true); assert.equal(f.$('rtl-gain-controls').hidden, true); assert.deepEqual(f.errors, []);
+    assert.equal(f.$('receiver-controls').hidden, false);
 });
 
 test('Geraetewechsel stoppt die alte Quelle vor dem Start und erhaelt den AudioContext', async () => {
@@ -94,13 +101,28 @@ test('Abbruch beim Geraetewechsel erhaelt laufenden Empfaenger, Audio und Regler
     f.releaseGesture(); f.picker.reject(cancelled); await changing;
     assert.deepEqual(f.events, ['picker']); assert.deepEqual(f.errors, []); assert.equal(f.provider.device, rtl);
     assert.equal(f.state.playing, true); assert.equal(f.audio(), true); assert.equal(f.$('usb-receiver').value, 'rtl'); assert.equal(f.state.busy, false);
+    assert.equal(f.$('receiver-controls').hidden, false);
 });
 
 test('Abbruch beim Start beendet Audio ohne Fehlermeldung; Startfehler beendet auch nach Wechsel alles', async () => {
     const f = ui(), starting = f.context.toggleReceiver(); f.picker.reject(cancelled); await starting;
     assert.deepEqual(f.errors, []); assert.equal(f.state.playing, false); assert.equal(f.audio(), false);
+    assert.equal(f.$('receiver-controls').hidden, true);
     const g = ui({ playing: true }); g.failStart(); const changing = g.context.selectUsbReceiver(); g.picker.resolve(rsp); await changing;
     assert.equal(g.errors.length, 1); assert.match(g.errors[0], /device open failed/); assert.equal(g.state.playing, false); assert.equal(g.audio(), false); assert.equal(g.state.switchingUsb, false);
+    assert.equal(g.$('receiver-controls').hidden, true);
+});
+
+test('Gespeicherte Empfaengerregler bleiben vor Start leer; Verbindungsabbruch blendet sie erneut aus', async () => {
+    const f = ui();
+    await f.context.applyUsbDevice(rsp);
+    assert.equal(f.$('receiver-controls').hidden, true);
+    await f.context.selectUsbReceiver();
+    assert.equal(f.events.includes('picker'), false, 'Ohne Empfang nur ueber Empfang starten auswaehlen');
+    const g = ui({ playing: true });
+    assert.equal(g.$('receiver-controls').hidden, false);
+    g.context.handleRadioEvent({ detail: { type: 'stopped' } });
+    assert.equal(g.$('receiver-controls').hidden, true);
 });
 
 test('Rueckwechsel auf RTL nutzt dessen Rate und DAB bleibt bei 2,048 MS/s; Verlaeufe bleiben getrennt', async () => {
