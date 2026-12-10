@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { RspSource } from '../src/rsp-source.js';
-import { RspUsbTransport, openRsp, sameRsp } from '../src/rsp-usb.js';
+import { RspUsbTransport, openRsp, resetRsp, sameRsp } from '../src/rsp-usb.js';
 
 const workerCode = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
 async function receiver({ failReopen = false } = {}) {
@@ -41,7 +41,7 @@ async function receiver({ failReopen = false } = {}) {
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
     vm.runInNewContext(workerCode, { self, navigator: { usb: { getDevices: async () => [device] } },
-        RspUsbTransport, openRsp, sameRsp, importScripts: () => {}, URL, Float32Array });
+        RspUsbTransport, openRsp, resetRsp, sameRsp, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true, bias: false, fmNotch: false, dabNotch: false, amNotch: false };
     const source = new RspSource(() => config, worker);
     await source.rpc('open', { identity: { serialNumber: 'test' }, base: 'https://example.test/vendor/openrsp/' });

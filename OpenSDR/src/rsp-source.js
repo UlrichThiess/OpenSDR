@@ -69,7 +69,7 @@ export class RspSource {
         if (this.closed || this.closing) return Promise.reject(new Error('RSPduo-Verbindung beendet.'));
         const id = ++this.serial;
         return deadline(new Promise((resolve, reject) => { this.pending.set(id, { resolve, reject }); this.worker.postMessage({ id, type, value }); }),
-            20000, 'RSPduo-Zeitüberschreitung.', () => this.dispose(new Error('RSPduo antwortet nicht.')))
+            type === 'configure' || type === 'read' ? 30000 : 20000, 'RSPduo-Zeitüberschreitung.', () => this.dispose(new Error('RSPduo antwortet nicht.')))
             .finally(() => this.pending.delete(id));
     }
     async configure() {

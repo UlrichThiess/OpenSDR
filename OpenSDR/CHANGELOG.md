@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.6.2 · Zwischenstand
+
+- **RSPduo nach Gerätewechsel:** Bei dauerhaftem USB-Übertragungsfehler wird die alte USB-Sitzung vollständig geschlossen, der RSP einmal per USB zurückgesetzt, erneut über seine Gerätekennung ermittelt und mit den gewählten Einstellungen gestartet. Das gilt beim Start sowie beim Lesen; anhaltende Fehler führen zu keiner Reset-Schleife. Bereits geladene Firmware benötigt kein zusätzliches Öffnen/Schließen im Hauptthread mehr. Tests prüfen die Wiederherstellung mit dem echten WASM-Kern und simulierten USB-Fehlern; der Empfangstest am Gerät steht aus.
+
 ## 2.2.6.1 · Zwischenstand
 
 - **Versionierung:** Zwischenstände erhöhen eine vierte Stelle; veröffentlichte Releases bleiben dreistellig. Die Update-Prüfung vergleicht beide Formen numerisch. Der Versionslink eines Zwischenstands führt zu `main`.

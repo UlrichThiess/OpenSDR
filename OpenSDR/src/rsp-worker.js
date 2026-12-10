@@ -1,9 +1,30 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
-import { RspUsbTransport, openRsp, sameRsp } from './rsp-usb.js';
-let module, device, usb, config, frequency, rate, running = false, chunks = [], available = 0, queue = Promise.resolve(), failure;
+import { RspUsbTransport, openRsp, resetRsp, sameRsp } from './rsp-usb.js';
+let module, device, usb, config, frequency, rate, running = false, chunks = [], available = 0, queue = Promise.resolve(), failure, recovered = false;
 const call = (name, args = []) => module.ccall(name, 'number', args.map(() => 'number'), args, { async: true });
 const closeUsb = () => (usb ? usb.close() : device?.close())?.catch(() => {});
 const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
+async function start(value) {
+    const result = await call('rsp_start', [value.rate, value.hz, value.tuner, value.antenna, value.lna, value.gr,
+        +value.automatic, value.ppm, +value.bias, +value.fmNotch, +value.dabNotch, +value.amNotch]);
+    if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
+}
+async function recover(value, error) {
+    if (!value || recovered || !usb.restartRequired) throw error;
+    recovered = true; running = false; chunks = []; available = 0;
+    try {
+        // Erst alle alten USB-Auftraege abbrechen und deren Freigabe abwarten.
+        // Die native Bereinigung arbeitet danach nur noch gegen den gesperrten Transport.
+        await usb.close();
+        await call('rsp_stop');
+        device = await resetRsp(device);
+        usb = new RspUsbTransport(device, module); module.usb = usb;
+        await start(value);
+        running = true;
+    } catch (restartError) {
+        throw new Error(`${error.message} USB-Neustart fehlgeschlagen: ${restartError.message || restartError}`);
+    }
+}
 async function configure(value) {
     if (running && restartKeys.every(key => config[key] === value[key]) && config.hz === value.hz && config.lna === value.lna) return;
     const liveTune = running && restartKeys.every(key => config[key] === value[key]);
@@ -16,11 +37,12 @@ async function configure(value) {
         await openRsp(device);
         usb = new RspUsbTransport(device, module); module.usb = usb;
     }
-    const result = liveTune
-        ? await call('rsp_tune', [value.hz, value.lna])
-        : await call('rsp_start', [value.rate, value.hz, value.tuner, value.antenna, value.lna, value.gr,
-            +value.automatic, value.ppm, +value.bias, +value.fmNotch, +value.dabNotch, +value.amNotch]);
-    if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
+    if (liveTune) {
+        const result = await call('rsp_tune', [value.hz, value.lna]);
+        if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
+    } else {
+        try { await start(value); } catch (error) { await recover(value, error); }
+    }
     config = value; frequency = value.hz; rate = value.rate; running = true;
 }
 async function read(length) {
@@ -56,7 +78,10 @@ async function handle(type, value) {
         module = await self.createOpenRsp({ locateFile: name => new URL(name, value.base).href });
         usb = new RspUsbTransport(device, module); module.usb = usb;
     } else if (type === 'configure') await configure(value);
-    else if (type === 'read') return read(value);
+    else if (type === 'read') {
+        try { return await read(value); }
+        catch (error) { await recover(config, error); return read(value); }
+    }
     else if (type === 'close') {
         running = false;
         try { if (module) await call('rsp_stop'); } finally { await closeUsb(); }

@@ -33,13 +33,16 @@ export async function openRsp(device) {
     }
 }
 export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fetch) {
+    if (!isRspDuo(device)) throw new Error('Nur RSPduo wird derzeit unterstützt.');
     const identity = rspIdentity(device);
+    // Ein betriebsbereites Geraet ausschliesslich im Worker oeffnen. Das zusaetzliche
+    // Claim/Close im Hauptthread wird nur zum Laden der ROM-Firmware benoetigt.
+    if (device.deviceVersionMajor !== 2 || device.deviceVersionMinor !== 0 || device.deviceVersionSubminor !== 0) return identity;
     let closing;
     const close = () => closing ||= device.close();
     await openRsp(device);
     try {
         // Der ROM-Loader hat bcdDevice 0x0200. Nur freie Firmware in RAM laden.
-        if (device.deviceVersionMajor !== 2 || device.deviceVersionMinor !== 0 || device.deviceVersionSubminor !== 0) return identity;
         const abort = new AbortController();
         const response = await deadline(fetcher(new URL('fw_rspduo.bin', base), { signal: abort.signal }), 10000, 'RSPduo-Firmwareabruf dauert zu lange.', () => abort.abort());
         if (!response.ok) throw new Error('RSPduo-Firmware konnte nicht geladen werden.');
@@ -61,6 +64,31 @@ export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fe
         await new Promise(resolve => setTimeout(resolve, 200));
     }
     throw new Error('Firmware geladen. Bitte „Empfang starten“ erneut anklicken und RSPduo freigeben.');
+}
+
+export async function resetRsp(device, usb = navigator.usb) {
+    const identity = rspIdentity(device);
+    let closing;
+    const close = () => closing ||= device.close();
+    // Aufrufer hat alle alten Transfers durch vollstaendiges Close beendet.
+    await openRsp(device);
+    try {
+        await deadline(device.reset(), 4000, 'RSPduo-USB-Reset dauert zu lange.', () => { close().catch(() => {}); });
+    } finally { await close(); }
+    // Nach Reset keine alten Interface-/Endpoint-Objekte weiterverwenden.
+    const until = Date.now() + 3000;
+    while (Date.now() < until) {
+        const devices = (await usb.getDevices()).filter(d => sameRsp(d, identity));
+        if (devices.length > 1) throw new Error('RSPduo nach USB-Reset nicht eindeutig gefunden.');
+        if (devices.length === 1) {
+            const next = devices[0];
+            if (next.deviceVersionMajor === 2) throw new Error('RSPduo benötigt nach USB-Reset erneut Firmware. Empfang erneut starten.');
+            await openRsp(next);
+            return next;
+        }
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    throw new Error('RSPduo nach USB-Reset nicht wiedergefunden. Empfang erneut starten.');
 }
 
 // Auf 1024-Byte-Pakete ausrichten; die USB-Transfers koennen um 512 Bytes versetzt sein.
@@ -167,7 +195,10 @@ export class RspUsbTransport {
                 // Abziehen, Abbruch, fehlende Freigabe und Timeouts nicht wiederholen.
                 if (error.name === 'NetworkError' && this.active && !this.closing && this.device.opened !== false) {
                     firstTransferError ||= error;
-                    if (++transferErrors > 4) throw new Error(`RSPduo-USB-Lesen (IN 1): NetworkError: ${firstTransferError.message || firstTransferError} Wiederholter USB-Übertragungsfehler nach 4 Wiederholungen.`);
+                    if (++transferErrors > 4) {
+                        this.restartRequired = true;
+                        throw new Error(`RSPduo-USB-Lesen (IN 1): NetworkError: ${firstTransferError.message || firstTransferError} Wiederholter USB-Übertragungsfehler nach 4 Wiederholungen.`);
+                    }
                     this.aligned = false; this.tail = new Uint8Array();
                     this.submit(); continue;
                 }

@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { RspUsbTransport, openRsp, sameRsp } from '../src/rsp-usb.js';
+import { RspUsbTransport, openRsp, resetRsp, sameRsp } from '../src/rsp-usb.js';
 import { RspSource } from '../src/rsp-source.js';
 
 const root = new URL('../third_party/openrsp/', import.meta.url);
@@ -24,6 +24,76 @@ function fragments() {
         return new DataView(data.buffer, offset, length);
     };
 }
+
+for (const mode of ['start', 'read', 'persistent', 'reset-fails']) test('WASM erholt einen alten USB-Zustand genau einmal: ' + mode, async () => {
+    const m = await core(), next = fragments(), order = [];
+    let broken = mode !== 'read', resets = 0, current, resetFinished = false;
+    const makeDevice = (name, configuration = {}) => {
+        let opened = false, closing = false;
+        return { vendorId: 0x1df7, productId: 0x3020, serialNumber: 'recovery-test', deviceVersionMajor: 3,
+            configuration, get opened() { return opened; },
+            open: async () => { assert.equal(closing, false); assert.equal(opened, false); opened = true; order.push(name + '-open'); },
+            selectConfiguration: async () => { order.push(name + '-config'); },
+            claimInterface: async () => { assert.equal(opened, true); order.push(name + '-claim'); },
+            close: async () => {
+                assert.equal(closing, false); closing = true;
+                await new Promise(resolve => setTimeout(resolve, 10));
+                opened = false; closing = false; order.push(name + '-closed');
+            },
+            reset: async () => {
+                assert.equal(opened, true); assert.equal(closing, false); assert.equal(name, 'old');
+                assert.ok(order.includes('old-closed'), 'Alte USB-Sitzung vor Reset vollstaendig beendet');
+                resets++; order.push('reset');
+                if (mode === 'reset-fails') throw new Error('test reset rejected');
+                broken = mode === 'persistent'; resetFinished = true; current = fresh;
+            },
+            selectAlternateInterface: async () => { assert.equal(opened && !closing, true); },
+            clearHalt: async () => { assert.equal(opened && !closing, true); },
+            controlTransferIn: async (_setup, length) => ({ status: 'ok', data: new DataView(new ArrayBuffer(length)) }),
+            controlTransferOut: async (_setup, data) => ({ status: 'ok', bytesWritten: data.length }),
+            transferIn: async () => {
+                assert.equal(opened && !closing, true);
+                if (broken) throw Object.assign(new Error(resetFinished ? 'persistent transfer error' : 'original transfer error'), { name: 'NetworkError' });
+                return { status: 'ok', data: next(384 * 1024) };
+            }
+        };
+    };
+    const old = makeDevice('old'), fresh = makeDevice('new', null); current = old;
+    const usbApi = { getDevices: async () => [current] };
+    const self = { createOpenRsp: async () => m };
+    const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
+    self.postMessage = data => worker.onmessage({ data });
+    const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
+    vm.runInNewContext(code, { self, navigator: { usb: usbApi }, RspUsbTransport, openRsp, sameRsp,
+        resetRsp: d => resetRsp(d, usbApi), importScripts: () => {}, URL, Float32Array });
+    const config = { tuner: 2, antenna: 0, lna: 3, gr: 40, automatic: true };
+    const source = new RspSource(() => config, worker);
+    try {
+        await source.rpc('open', { identity: { serialNumber: 'recovery-test' }, base: 'https://example.test/vendor/openrsp/' });
+        await source.setSampleRate(4000000); await source.setCenterFrequency(97000000);
+        if (mode === 'persistent' || mode === 'reset-fails') {
+            await assert.rejects(source.startReceiving(), mode === 'persistent'
+                ? /original transfer error.*USB-Neustart fehlgeschlagen:.*persistent transfer error/
+                : /original transfer error.*USB-Neustart fehlgeschlagen: test reset rejected/);
+            await assert.rejects(source.readSamples(1024), /original transfer error/);
+        } else {
+            await source.startReceiving();
+            if (mode === 'read') broken = true;
+            // Auch gepufferte Auftraege aus dem ersten Start muessen abgearbeitet werden.
+            for (let i = 0; i < 10; i++) {
+                const block = await source.readSamples(102400);
+                assert.equal(block.frequency, 97000000); assert.equal(block.I.length, 102400);
+                assert.ok(block.I.every(Number.isFinite));
+            }
+            assert.equal(m.usb.error, ''); assert.equal(current, fresh);
+            assert.ok(order.indexOf('new-open') > order.lastIndexOf('old-closed'));
+            assert.ok(order.includes('new-config'));
+        }
+        assert.equal(resets, 1, 'Keine Reset-Schleife');
+    } finally { await source.close(); }
+    assert.equal(old.opened, false); assert.equal(fresh.opened, false);
+});
+
 test('USB-Timeout beim WASM-Start wartet auf Close und bewahrt die erste Fehlermeldung', async () => {
     const m = await core(), pending = [];
     let closing = false, closed = false, closes = 0, collisions = 0;
@@ -52,7 +122,7 @@ test('USB-Timeout beim WASM-Start wartet auf Close und bewahrt die erste Fehlerm
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
     vm.runInNewContext(code, { self, navigator: { usb: { getDevices: async () => [device] } },
-        RspUsbTransport, openRsp, sameRsp, importScripts: () => {}, URL, Float32Array });
+        RspUsbTransport, openRsp, resetRsp, sameRsp, importScripts: () => {}, URL, Float32Array });
     const source = new RspSource(() => ({ tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true }), worker);
     try {
         await source.rpc('open', { identity: { serialNumber: 'timeout-test' }, base: 'https://example.test/vendor/openrsp/' });
@@ -155,7 +225,7 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
     vm.runInNewContext(code, { self, navigator: { usb: { getDevices: async () => [device] } },
-        RspUsbTransport, openRsp, sameRsp, importScripts: () => {}, URL, Float32Array });
+        RspUsbTransport, openRsp, resetRsp, sameRsp, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true, bias: false, fmNotch: false, dabNotch: false, amNotch: false };
     const source = new RspSource(() => config, worker);
     try {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RspUsbTransport, packetAlignment, rspConfig, rspLnaMax, prepareRsp, sameRsp, openRsp, deadline } from '../src/rsp-usb.js';
+import { RspUsbTransport, packetAlignment, rspConfig, rspLnaMax, prepareRsp, resetRsp, sameRsp, openRsp, deadline } from '../src/rsp-usb.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { normalizeRdsHistory } from '../src/rds-history.js';
 import { RspSource } from '../src/rsp-source.js';
@@ -51,6 +51,39 @@ test('Freie Firmware wird nur im ROM-Modus in RAM geladen und neu angemeldet',as
     const identity=await prepareRsp(boot,'https://example.test/vendor/openrsp/',{getDevices:async()=>[device()]},async()=>({ok:true,arrayBuffer:async()=>firmware.buffer}));
     assert.equal(identity.serialNumber,'123');assert.deepEqual(calls,[[0x44,0,4096],[0x44,4096,904],[0x41,0x8008,0],[0x40,1,0]]);
     await prepareRsp(device(),'https://example.test/',{},()=>assert.fail('Keine Firmware bei bereits laufendem Geraet laden'));
+});
+test('Bereits geladener RSP wird vor der Worker-Uebergabe nicht erneut geoeffnet oder geschlossen', async () => {
+    const ready = device({ open: () => assert.fail('Kein doppeltes Open'), claimInterface: () => assert.fail('Kein doppeltes Claim'), close: () => assert.fail('Kein zusaetzliches Close') });
+    assert.equal((await prepareRsp(ready, 'https://example.test/')).serialNumber, '123');
+    await assert.rejects(prepareRsp(device({ productId: 0x2838 }), 'https://example.test/'), /Nur RSPduo/);
+});
+test('USB-Reset oeffnet anschliessend nur das eindeutig passende neu ermittelte Geraet', async () => {
+    const calls = [];
+    const old = device({ open: async () => calls.push('old-open'), claimInterface: async () => calls.push('old-claim'),
+        reset: async () => calls.push('reset'), close: async () => { await Promise.resolve(); calls.push('old-closed'); } });
+    const fresh = device({ configuration: null, open: async () => calls.push('new-open'),
+        selectConfiguration: async n => { assert.equal(n, 1); calls.push('new-config'); }, claimInterface: async () => calls.push('new-claim') });
+    const other = device({ serialNumber: 'other', open: () => assert.fail('Kein anderes Geraet oeffnen') });
+    assert.equal(await resetRsp(old, { getDevices: async () => { calls.push('get-devices'); return [other, fresh]; } }), fresh);
+    assert.deepEqual(calls, ['old-open', 'old-claim', 'reset', 'old-closed', 'get-devices', 'new-open', 'new-config', 'new-claim']);
+    await assert.rejects(resetRsp(old, { getDevices: async () => [fresh, device()] }), /nicht eindeutig/);
+    await assert.rejects(resetRsp(old, { getDevices: async () => [device({ deviceVersionMajor: 2 })] }), /erneut Firmware/);
+});
+test('USB-Reset-Timeout und Bereinigung warten auf denselben Close', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let started, finish, closes = 0, done = false;
+    const resetting = new Promise(resolve => { started = resolve; });
+    const old = device({ reset: () => { started(); return new Promise(() => {}); },
+        close: () => { closes++; return new Promise(resolve => { finish = resolve; }); } });
+    const failure = assert.rejects(resetRsp(old, { getDevices: () => assert.fail('Kein Wiedereroeffnen nach Timeout') }), /USB-Reset dauert zu lange/).then(() => { done = true; });
+    await resetting; t.mock.timers.tick(4001);
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    assert.equal(closes, 1); assert.equal(done, false);
+    finish(); await failure; assert.equal(closes, 1);
+});
+test('Fehler beim Schliessen nach Reset darf kein erneutes Claim ausloesen', async () => {
+    const old = device({ reset: async () => {}, close: async () => { throw new Error('test close failed'); } });
+    await assert.rejects(resetRsp(old, { getDevices: () => assert.fail('Kein neues Handle bei fehlgeschlagenem Close') }), /test close failed/);
 });
 test('Oeffnungsfehler schliesst USB, Timeout beendet den Vorgang',async()=>{
     let closed=0,cancelled=0;
