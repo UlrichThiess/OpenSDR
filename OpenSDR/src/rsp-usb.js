@@ -198,7 +198,10 @@ export class RspUsbTransport {
                     await deadline(cancel(), 2500, 'RSPduo-Flush konnte nicht beendet werden.', () => { this.close().catch(() => {}); });
                     return;
                 }
-                if (result.status !== 'ok') throw new Error(`USB-Status ${result.status}`);
+                // Beim Flush werden ausschliesslich alte Daten verworfen. Ein
+                // Ueberlauf (babble) ist wie im nativen OpenRSP-Flush kein Abbruch;
+                // auch solche Antworten zaehlen zur Grenze von 32 Leseauftraegen.
+                if (result.status !== 'ok' && result.status !== 'babble') throw new Error(`USB-Status ${result.status}`);
             }
         } catch (error) {
             if (error.name === 'NetworkError' && !this.closing && this.device.opened !== false) this.restartRequired = true;

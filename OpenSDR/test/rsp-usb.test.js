@@ -92,13 +92,42 @@ test('STOP-Flush begrenzt auch dauerhaft eintreffende oder leere Pakete auf 32 R
         await usb.stream(3); assert.equal(reads, 32, 'ResetDevice bleibt No-op');
     }
 });
-test('STOP-Flush bricht einen leeren Endpunkt ab und wartet vor Wiederherstellung auf das Transferende', async () => {
+test('STOP-Flush verwirft auch 32 babble-Antworten begrenzt, ohne die Sitzung zu schliessen', async () => {
+    let reads = 0, clears = 0;
+    const usb = new RspUsbTransport(device({
+        clearHalt: async () => { clears++; },
+        transferIn: async (endpoint, length) => {
+            assert.equal(endpoint, 1); assert.equal(length, 1024); reads++;
+            return { status: 'babble', data: null };
+        },
+        close: () => assert.fail('Verworfene Flush-Daten duerfen die Sitzung nicht schliessen'),
+        selectAlternateInterface: () => assert.fail('Kein ausstehender Read zum Abbrechen')
+    }), {});
+    usb.tail = new Uint8Array(512); usb.aligned = true;
+    await usb.stream(2);
+    assert.equal(reads, 32); assert.equal(clears, 1, 'Babble ist kein STALL');
+    assert.equal(usb.error, ''); assert.equal(!!usb.restartRequired, false);
+    assert.equal(usb.tail.length, 0); assert.equal(usb.aligned, false); assert.equal(usb.queue.length, 0);
+});
+test('STOP-Flush meldet andere USB-Statusfehler weiterhin', async () => {
+    for (const status of ['stall', 'unknown']) {
+        let reads = 0, closes = 0;
+        const usb = new RspUsbTransport(device({
+            transferIn: async () => { reads++; return { status }; },
+            close: async () => { closes++; }
+        }), {});
+        await assert.rejects(usb.stream(2), new RegExp('RSPduo-USB-Auslesen nach STOP.*USB-Status ' + status));
+        assert.equal(reads, 1); assert.equal(closes, 1);
+    }
+});
+for (const overflows of [0, 2]) test(`STOP-Flush beendet einen leeren Endpunkt nach ${overflows} Ueberlaeufen vor der Wiederherstellung`, async () => {
     let rejectRead, finishRead, reads = 0, pending = false;
     const order = [];
     const usb = new RspUsbTransport(device({
         clearHalt: async () => { order.push('clear'); },
         transferIn: () => {
-            reads++; pending = true;
+            if (++reads <= overflows) return Promise.resolve({ status: 'babble', data: null });
+            pending = true;
             return new Promise((_resolve, reject) => { rejectRead = reject; }).finally(() => {
                 return new Promise(resolve => { finishRead = () => { pending = false; order.push('settled'); resolve(); }; });
             });
@@ -113,7 +142,7 @@ test('STOP-Flush bricht einen leeren Endpunkt ab und wartet vor Wiederherstellun
         close: () => assert.fail('Normaler Flush-Leerlauf darf die Verbindung nicht schliessen')
     }), {});
     await usb.stream(2);
-    assert.deepEqual(order, ['clear', 0, 'settled', 3]); assert.equal(reads, 1);
+    assert.deepEqual(order, ['clear', 0, 'settled', 3]); assert.equal(reads, overflows + 1);
     assert.equal(pending, false); assert.equal(usb.error, '');
 });
 test('STOP-Flush darf keine aktive Lesepipeline uebernehmen', async () => {

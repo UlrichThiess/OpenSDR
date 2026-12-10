@@ -25,7 +25,7 @@ function fragments() {
     };
 }
 
-test('WASM leert nach STOP den Firmware-FIFO vor wiederholtem Tunerstart', async () => {
+for (const overflow of [false, true]) test(`WASM leert nach STOP den Firmware-FIFO vor wiederholtem Tunerstart (babble: ${overflow})`, async () => {
     const m = await core(), next = fragments();
     let running = false, residue = 0, pending, flushing = false, aborts = 0, stops = 0, drains = 0;
     const device = {
@@ -58,7 +58,11 @@ test('WASM leert nach STOP den Firmware-FIFO vor wiederholtem Tunerstart', async
         transferIn: async (_endpoint, length) => {
             if (length === 1024) {
                 assert.equal(running, false); assert.equal(flushing, false);
-                if (residue) { residue--; drains++; return { status: 'ok', data: next(length) }; }
+                if (residue) {
+                    residue--; drains++;
+                    if (overflow && residue === 1) return { status: 'babble', data: null };
+                    return { status: 'ok', data: next(length) };
+                }
                 flushing = true;
                 try { return await new Promise((_resolve, reject) => { pending = reject; }); }
                 finally { flushing = false; }
