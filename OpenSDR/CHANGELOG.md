@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.6.4 · Zwischenstand
+
+- **RSPduo-Tunerwechsel nach Wiederherstellung:** Der einmalige Firmware-Neustart war bisher nach seiner ersten Verwendung für die gesamte Verbindung gesperrt. Ein bewusster Wechsel von Tuner, Eingang, Abtastrate oder einer anderen Einstellung mit vollständiger Neuinitialisierung erhält jetzt einen eigenen Wiederherstellungsversuch. Erfolgreiche Lesevorgänge, identische Einstellungen und Frequenz-/LNA-Abstimmung heben die Sperre nicht auf; anhaltende Fehler derselben Konfiguration erzeugen keine Neustart-Schleife. Neue Regressionstests reproduzieren den Fehler vor der Korrektur mit dem echten WASM-Kern und simulierten USB-Geräten und prüfen 1 → 2 → 1 → 2 sowie einen Ratenwechsel, jeweils mit Fehlern beim Konfigurieren oder beim anschließenden Lesen. Die Bestätigung am Gerät steht aus.
+
 ## 2.2.6.3 · Zwischenstand
 
 - **RSPduo-Wiederherstellung:** Der USB-Busreset aus 2.2.6.2 behebt den gemeldeten Fehler am Gerät nicht. Die Wiederherstellung startet nun einmal die Geräte-CPU mit der bereits geladenen RAM-Firmware neu (OpenRSP-Startsequenz), wartet auf eine neue USB-Anmeldung und übernimmt danach die bisherigen Empfangseinstellungen. Das alte USB-Handle wird nicht wiederverwendet. Falls Chrome die neue Anmeldung nicht freigibt, fordert die Meldung ausdrücklich einen erneuten Klick auf „Empfang starten“ an. Keine EEPROM-Schreibzugriffe. Tests mit dem echten WASM-Kern und simulierten USB-Geräten prüfen Start-/Lesefehler, verlorene Neustartantworten, verzögerte Anmeldung und begrenzte Fehlerbehandlung; der Empfangstest am Gerät steht aus.

@@ -101,6 +101,97 @@ for (const mode of ['start', 'read', 'persistent', 'reboot-fails', 'lost-reply']
     assert.equal(old.opened, false); assert.equal(fresh.opened, false);
 });
 
+for (const phase of ['start', 'read']) for (const recoverFirst of [false, true])
+test(`Tunerwechsel nach ${recoverFirst ? 'wiederhergestelltem' : 'normalem'} Start erholt neue USB-Fehler beim ${phase}`, async () => {
+    const m = await core(), next = fragments(), devices = [], starts = [];
+    let current, broken = recoverFirst, reboots = 0, targetKey;
+    const makeDevice = () => {
+        let opened = false, closing = false, closes = 0;
+        const device = { vendorId: 0x1df7, productId: 0x3020, serialNumber: 'tuner-recovery', deviceVersionMajor: 3,
+            configuration: {}, get opened() { return opened; },
+            open: async () => { assert.equal(opened || closing, false); opened = true; },
+            claimInterface: async () => { assert.equal(opened && !closing, true); },
+            close: async () => {
+                assert.equal(closing, false); closing = true;
+                await new Promise(resolve => setTimeout(resolve, 5));
+                opened = false; closing = false; closes++;
+            },
+            selectAlternateInterface: async () => { assert.equal(opened && !closing, true); },
+            clearHalt: async () => { assert.equal(opened && !closing, true); },
+            controlTransferIn: async (_setup, length) => ({ status: 'ok', data: new DataView(new ArrayBuffer(length)) }),
+            controlTransferOut: async (setup, data) => {
+                assert.equal(opened && !closing, true);
+                if (setup.request === 0x40) {
+                    assert.equal(setup.value, 1); assert.ok(closes > 0);
+                    reboots++; broken = false; current = makeDevice();
+                }
+                return { status: 'ok', bytesWritten: data.length };
+            },
+            transferIn: async () => {
+                assert.equal(opened && !closing, true);
+                if (broken) throw Object.assign(new Error('test tuner transfer failed'), { name: 'NetworkError' });
+                return { status: 'ok', data: next(384 * 1024) };
+            }
+        };
+        devices.push(device); return device;
+    };
+    current = makeDevice();
+    const ccall = m.ccall;
+    m.ccall = (...args) => {
+        if (args[0] === 'rsp_start') {
+            const value = args[3], key = `${value[0]}:${value[2]}`;
+            if (targetKey !== undefined && key !== targetKey && phase === 'start') broken = true;
+            targetKey = key; starts.push([...value]);
+        }
+        return ccall(...args);
+    };
+    const usbApi = { getDevices: async () => [current] };
+    const self = { createOpenRsp: async () => m };
+    const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
+    self.postMessage = data => worker.onmessage({ data });
+    const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
+    vm.runInNewContext(code, { self, navigator: { usb: usbApi }, RspUsbTransport, openRsp, sameRsp,
+        restartRspFirmware: d => restartRspFirmware(d, usbApi), importScripts: () => {}, URL, Float32Array });
+    const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true,
+        bias: false, fmNotch: true, dabNotch: false, amNotch: false };
+    const source = new RspSource(() => config, worker);
+    const readBlocks = async () => {
+        for (let i = 0; i < 10; i++) {
+            const block = await source.readSamples(102400);
+            assert.equal(block.frequency, 97000000); assert.equal(block.I.length, 102400);
+            assert.ok(block.I.every(Number.isFinite)); assert.ok(block.Q.every(Number.isFinite));
+        }
+    };
+    try {
+        await source.rpc('open', { identity: { serialNumber: 'tuner-recovery' }, base: 'https://example.test/vendor/openrsp/' });
+        await source.setCenterFrequency(97000000);
+        await source.startReceiving(); await readBlocks();
+        assert.equal(reboots, Number(recoverFirst));
+        // Mehrere explizite Wechsel nach einem bereits verbrauchten Neustart.
+        for (const [tuner, sampleRate] of [[2, 2048000], [1, 2048000], [2, 2048000], [2, 4000000]]) {
+            const before = reboots, oldRead = source.readSamples(102400);
+            config.tuner = tuner;
+            const change = sampleRate === source.rate ? source.setParameter('rsp_config', null) : source.setSampleRate(sampleRate);
+            await Promise.all([oldRead, change]);
+            if (phase === 'read') broken = true;
+            await readBlocks();
+            assert.equal(reboots, before + 1, 'Ein eigener Wiederherstellungsversuch fuer die neue Konfiguration');
+            const applied = starts.at(-1);
+            assert.deepEqual(applied, [sampleRate, 97000000, tuner, 0, 3, 40, 1, 0, 0, 1, 0, 0]);
+            assert.equal(m.usb.error, '');
+        }
+        // Erfolgreiche Reads und identische Reglerwerte duerfen die Sperre nicht loeschen.
+        const before = reboots;
+        await source.setParameter('rsp_config', null);
+        await source.setSampleRate(source.rate);
+        broken = true;
+        await assert.rejects(readBlocks(), /test tuner transfer failed.*nach 4 Wiederholungen/);
+        await assert.rejects(source.setParameter('rsp_config', null), /test tuner transfer failed/);
+        assert.equal(reboots, before, 'Keine Neustart-Schleife innerhalb derselben Konfiguration');
+    } finally { await source.close(); }
+    assert.ok(devices.every(device => !device.opened));
+});
+
 test('USB-Timeout beim WASM-Start wartet auf Close und bewahrt die erste Fehlermeldung', async () => {
     const m = await core(), pending = [];
     let closing = false, closed = false, closes = 0, collisions = 0;

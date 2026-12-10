@@ -36,6 +36,9 @@ async function configure(value) {
         try { await call('rsp_stop'); } finally { await usb.close(); }
         await openRsp(device);
         usb = new RspUsbTransport(device, module); module.usb = usb;
+        // Ein bewusster Tuner-/Konfigurationswechsel beginnt einen neuen Versuch.
+        // Erfolgreiche Reads, Live-Abstimmung und recover() heben die Sperre nicht auf.
+        recovered = false;
     }
     if (liveTune) {
         const result = await call('rsp_tune', [value.hz, value.lna]);
