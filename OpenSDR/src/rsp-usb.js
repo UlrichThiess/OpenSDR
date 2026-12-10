@@ -76,7 +76,7 @@ export function packetAlignment(data) {
 }
 
 export class RspUsbTransport {
-    constructor(device, module) { this.device = device; this.module = module; this.queue = []; this.tail = new Uint8Array(); this.active = false; this.aligned = false; this.error = ''; }
+    constructor(device, module) { this.device = device; this.module = module; this.queue = []; this.tail = new Uint8Array(); this.active = false; this.aligned = false; this.error = ''; this.recoveries = 0; }
     async control(type, request, value, index, length, pointer) {
         if (type === 1 && request === 11) { await this.device.selectAlternateInterface(index, value); return 0; }
         const setup = { requestType: ['standard', 'class', 'vendor'][(type >> 5) & 3], recipient: ['device', 'interface', 'endpoint', 'other'][type & 31], request, value, index };
@@ -97,7 +97,7 @@ export class RspUsbTransport {
     }
     async stream(operation) {
         if (operation === 0) {
-            this.active = true; this.aligned = false; this.tail = new Uint8Array(); this.queue = [];
+            this.active = true; this.aligned = false; this.tail = new Uint8Array(); this.queue = []; this.recoveries = 0;
             for (let i = 0; i < 4; i++) this.submit();
         } else if (operation === 1) {
             this.active = false;
@@ -109,18 +109,61 @@ export class RspUsbTransport {
         // SET_INTERFACE 0 und die erste verworfene Datenlesung synchronisieren neu.
         return 0;
     }
+    buffered() {
+        if (!this.aligned) {
+            // Auch die Ausrichtung darf ueber mehrere kurze Transfers verteilt sein.
+            if (this.tail.length < 44 * 1024) return null;
+            this.tail = this.tail.subarray(packetAlignment(this.tail)); this.aligned = true;
+        }
+        // Der native Eingabepuffer fasst maximal einen 384-KiB-Transfer.
+        const count = Math.min(384 * 1024, Math.floor(this.tail.length / (32 * 1024)) * 32 * 1024);
+        if (!count) return null;
+        const bytes = this.tail.subarray(0, count);
+        this.tail = this.tail.slice(count);
+        return bytes;
+    }
     async read() {
-        if (!this.active || !this.queue.length) throw new Error('RSPduo-Datenstrom beendet.');
-        const result = await deadline(this.queue.shift(), 4000, 'Keine RSPduo-Daten. USB-Verbindung und andere SDR-Programme prüfen.', () => { this.device.close().catch(() => {}); });
-        if (this.active) this.submit();
-        if (result.status !== 'ok' || !result.data?.byteLength) throw new Error('RSPduo-USB-Lesefehler.');
-        let bytes = new Uint8Array(result.data.buffer, result.data.byteOffset, result.data.byteLength);
-        if (!this.aligned) { bytes = bytes.subarray(packetAlignment(bytes)); this.aligned = true; }
-        const data = new Uint8Array(this.tail.length + bytes.length);
-        data.set(this.tail); data.set(bytes, this.tail.length);
-        const count = Math.floor(data.length / (32 * 1024)) * 32 * 1024;
-        this.tail = data.slice(count);
-        return data.subarray(0, count);
+        const until = Date.now() + 4000;
+        const cancel = () => { this.device.close().catch(() => {}); };
+        const wait = (promise, message) => deadline(promise, Math.max(1, until - Date.now()), message, cancel);
+        let empty = 0;
+        while (true) {
+            if (!this.active || !this.queue.length) throw new Error('RSPduo-Datenstrom beendet.');
+            const bytes = this.buffered();
+            if (bytes) return bytes;
+            if (Date.now() >= until) throw new Error(`RSPduo-USB-Zeitüberschreitung: nur ${this.tail.length} Bytes, kein vollständiger Datenblock.`);
+            let result;
+            try {
+                result = await wait(this.queue.shift(), `RSPduo-USB-Zeitüberschreitung (IN 1, ${this.tail.length} gepufferte Bytes). USB-Verbindung prüfen.`);
+            } catch (error) {
+                throw new Error(`RSPduo-USB-Lesen (IN 1): ${error.name || 'Fehler'}: ${error.message || error}`);
+            }
+            if (!this.active) throw new Error('RSPduo-Datenstrom beendet.');
+            if (result.status === 'stall') {
+                if (this.recoveries++) throw new Error('RSPduo-USB-Endpunkt IN 1 bleibt blockiert (Status stall). RSPduo abziehen und erneut verbinden.');
+                // Keine neuen Leseauftraege vor CLEAR_FEATURE(ENDPOINT_HALT).
+                // Bereits eingereichte Transfers erst beenden, dann neu ausrichten.
+                try {
+                    await wait(Promise.all(this.queue.splice(0)), 'RSPduo-USB-Endpunkt IN 1 blockiert (stall); wartende Transfers enden nicht.');
+                    await wait(this.device.clearHalt('in', 1), 'RSPduo-USB-Endpunkt IN 1 kann nicht freigegeben werden (stall).');
+                } catch (error) {
+                    throw new Error(`RSPduo-USB-Endpunkt IN 1: stall; Freigabe fehlgeschlagen: ${error.message || error}`);
+                }
+                this.aligned = false; this.tail = new Uint8Array();
+                for (let i = 0; i < 4; i++) this.submit();
+                continue;
+            }
+            if (result.status !== 'ok') throw new Error(`RSPduo-USB-Lesefehler (IN 1, Status ${result.status}, ${result.data?.byteLength ?? 0} Bytes).`);
+            if (!result.data?.byteLength) {
+                // Bei erfolgreichen Nullpaketen darf das Datenfeld auch null sein.
+                if (++empty >= 32) throw new Error('RSPduo liefert keine Nutzdaten (IN 1, Status ok, 32 leere USB-Transfers). RSPduo abziehen und erneut verbinden.');
+                this.submit(); continue;
+            }
+            const incoming = new Uint8Array(result.data.buffer, result.data.byteOffset, result.data.byteLength);
+            const data = new Uint8Array(this.tail.length + incoming.length);
+            data.set(this.tail); data.set(incoming, this.tail.length); this.tail = data;
+            this.submit();
+        }
     }
     async first() {
         const bytes = await this.read();

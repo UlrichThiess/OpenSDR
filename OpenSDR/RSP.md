@@ -21,6 +21,12 @@ Beim Abstimmen bleibt die USB-Pipeline aktiv. Der OpenRSP-Kern aktualisiert die 
 
 Ein Fehler beim Abstimmen bleibt auch für nachfolgende Leseaufträge sichtbar. Die ursprüngliche USB-/Protokollmeldung wird nicht mehr durch „Ungültige RSPduo-Leseanforderung“ überschrieben. Nach einem Fehler Empfang neu starten; bei erneuter Störung bitte die genaue Meldung nennen.
 
+## USB-Lesefehler
+
+Einzelne erfolgreiche USB-Transfers ohne Nutzdaten werden übersprungen. Kurze Transfers werden vor der Paketausrichtung und DSP-Verarbeitung gesammelt. Ein blockierter Bulk-Endpunkt (`stall`) wird einmal pro Datenstrom freigegeben; nachfolgende Daten werden neu ausgerichtet. Maximal vier Sekunden pro Datenblock und höchstens 32 leere Transfers verhindern endloses Warten.
+
+Bleibt der Fehler bestehen, enthält die Meldung jetzt den USB-Status, Endpunkt und gegebenenfalls die Datenlänge oder den ursprünglichen Browserfehler. Bei einem dauerhaft blockierten oder leeren Datenstrom RSPduo kurz vom USB trennen, wieder anschließen und erneut auswählen. Ein Neustart des lokalen Webservers setzt den USB-Empfänger nicht zurück.
+
 ## Empfängereinstellungen
 
 | Einstellung | Verhalten |

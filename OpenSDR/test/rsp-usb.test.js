@@ -97,3 +97,106 @@ test('Ein abgestuerzter Worker wird beendet und Close wartet nicht auf eine neue
     worker.onerror({message:'crash'});await rejected;await source.close();
     assert.equal(terminated,1);assert.equal(source.pending.size,0);
 });
+
+const transfer = bytes => ({ status: 'ok', data: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength) });
+test('USB-Start ueberspringt leere erfolgreiche Transfers mit leerem oder fehlendem Datenfeld', async () => {
+    for (const empty of [transfer(new Uint8Array()), { status: 'ok', data: null }, { status: 'ok' }]) {
+        const expected = raw(); let count = 0;
+        const usb = new RspUsbTransport(device({ transferIn: async () => count++ < 3 ? empty : transfer(expected) }), {});
+        await usb.stream(0);
+        assert.deepEqual(await usb.read(), expected);
+        assert.equal(usb.queue.length, 4);
+        await usb.stream(1);
+    }
+});
+test('Kurze Transfers werden vor Ausrichtung und DSP-Blockbildung verlustfrei zusammengesetzt', async () => {
+    for (const shift of [0, 512]) {
+        const expected = raw(shift);
+        const sizes = [512, 2048, 32000, 512, 8192, 1024, 4096, 65536];
+        let offset = 0, index = 0;
+        const usb = new RspUsbTransport(device({ transferIn: async () => {
+            const end = Math.min(expected.length, offset + (sizes[index++] || 65536));
+            const part = expected.subarray(offset, end); offset = end; return transfer(part);
+        } }), {});
+        await usb.stream(0);
+        const length = Math.floor((expected.length - shift) / 32768) * 32768;
+        const joined = new Uint8Array(length); let used = 0;
+        while (used < length) {
+            const part = await usb.read();
+            assert.ok(part.length > 0 && part.length % 32768 === 0 && part.length <= 384 * 1024);
+            joined.set(part, used); used += part.length;
+        }
+        assert.deepEqual(joined, expected.subarray(shift, shift + length));
+        await usb.stream(1);
+    }
+});
+test('Kurzer Starttransfer plus voller Transfer ueberschreitet den nativen Puffer nicht', async () => {
+    const expected = new Uint8Array(768 * 1024), view = new DataView(expected.buffer);
+    for (let p = 0; p < 768; p++) view.setUint32(p * 1024, p * 336, true);
+    let offset = 0, count = 0;
+    const usb = new RspUsbTransport(device({ transferIn: async () => {
+        const end = Math.min(expected.length, offset + (count++ === 0 ? 43 * 1024 : 384 * 1024));
+        const result = transfer(expected.subarray(offset, end)); offset = end; return result;
+    } }), {});
+    await usb.stream(0);
+    const parts = []; let length = 0;
+    while (length < expected.length) {
+        const part = await usb.read(); assert.ok(part.length <= 384 * 1024);
+        parts.push(part); length += part.length;
+    }
+    assert.deepEqual(Buffer.concat(parts), Buffer.from(expected));
+    await usb.stream(1);
+});
+test('Blockierter Endpunkt wird einmal freigegeben, alte Auftraege enden vorher', async () => {
+    let cleared = 0, pending = 0, calls = 0; const order = [];
+    const usb = new RspUsbTransport(device({ transferIn: async () => {
+        calls++; order.push('read'); pending++;
+        await Promise.resolve(); pending--;
+        return cleared ? transfer(raw()) : { status: 'stall', data: null };
+    }, clearHalt: async (...args) => {
+        assert.deepEqual(args, ['in', 1]); assert.equal(pending, 0); assert.equal(calls, 4);
+        order.push('clear'); cleared++;
+    } }), {});
+    await usb.stream(0);
+    assert.deepEqual(await usb.read(), raw());
+    assert.equal(cleared, 1); assert.deepEqual(order.slice(0, 5), ['read', 'read', 'read', 'read', 'clear']);
+    assert.equal(usb.queue.length, 4); await usb.stream(1);
+});
+test('Dauerhaft leere oder blockierte Transfers enden mit konkreter Fehlermeldung', async () => {
+    for (const status of ['ok', 'stall']) {
+        let reads = 0, clears = 0;
+        const usb = new RspUsbTransport(device({ transferIn: async () => { reads++; return status === 'ok' ? transfer(new Uint8Array()) : { status }; }, clearHalt: async () => { clears++; } }), {});
+        await usb.stream(0);
+        await assert.rejects(usb.read(), status === 'ok' ? /32 leere USB-Transfers/ : /bleibt blockiert.*stall/);
+        assert.ok(reads <= 35); assert.equal(clears, status === 'stall' ? 1 : 0);
+        await usb.stream(1);
+    }
+});
+test('USB-Ueberlauf, Abziehen und gescheiterte Freigabe bleiben unterscheidbar', async () => {
+    for (const [result, message] of [[{ status: 'babble' }, /Status babble/], [new Error('Device disconnected'), /Device disconnected/]]) {
+        const usb = new RspUsbTransport(device({ transferIn: async () => { if (result instanceof Error) throw result; return result; } }), {});
+        await usb.stream(0); await assert.rejects(usb.read(), message); await usb.stream(1);
+    }
+    const usb = new RspUsbTransport(device({ transferIn: async () => ({ status: 'stall' }), clearHalt: async () => { throw new Error('device gone'); } }), {});
+    await usb.stream(0); await assert.rejects(usb.read(), /stall; Freigabe fehlgeschlagen: device gone/); await usb.stream(1);
+});
+test('Ein haengender USB-Transfer bleibt zeitlich begrenzt und schliesst das Geraet', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    let closed = 0;
+    const usb = new RspUsbTransport(device({ transferIn: () => new Promise(() => {}), close: async () => { closed++; } }), {});
+    await usb.stream(0);
+    const failed = assert.rejects(usb.read(), /USB-Zeitüberschreitung.*IN 1/);
+    t.mock.timers.tick(4001);
+    await failed; assert.equal(closed, 1);
+});
+test('Fortlaufende Fragmente setzen das gemeinsame Zeitlimit nicht zurueck', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    let reads = 0;
+    const usb = new RspUsbTransport(device({ transferIn: async () => {
+        reads++; t.mock.timers.tick(900); return transfer(new Uint8Array(512));
+    } }), {});
+    await usb.stream(0);
+    await assert.rejects(usb.read(), /Zeitüberschreitung.*kein vollständiger Datenblock/);
+    assert.ok(reads <= 9);
+    await usb.stream(1);
+});
