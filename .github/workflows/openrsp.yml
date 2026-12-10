@@ -8,7 +8,7 @@ on:
       - 'OpenSDR/test/rsp-wasm.test.js'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -34,3 +34,11 @@ jobs:
             OpenSDR/third_party/openrsp/openrsp.wasm
             OpenSDR/third_party/openrsp/fw_rspduo.bin
             OpenSDR/third_party/openrsp/SHA256SUMS
+      - name: Save tested browser core on integration branch
+        if: github.ref == 'refs/heads/codex/rspduo-webusb'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add OpenSDR/third_party/openrsp/openrsp.js OpenSDR/third_party/openrsp/openrsp.wasm OpenSDR/third_party/openrsp/fw_rspduo.bin OpenSDR/third_party/openrsp/SHA256SUMS
+          git diff --cached --quiet || git commit -m "Build tested RSPduo live tuning core"
+          git push origin HEAD:codex/rspduo-webusb

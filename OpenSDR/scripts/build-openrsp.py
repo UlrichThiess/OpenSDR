@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='opensdr-rsp-') as tmp:
              'dsp/UserDecimator.cpp', 'dsp/DspTables.cpp', 'dsp/Kernels.cpp', 'dsp/StageTimes.cpp',
              'dsp/agc/Agc.cpp', 'dsp/agc/PowerEstimation.cpp',
              'dsp/simd/KernelsSse2.cpp', 'dsp/simd/KernelsAvx2.cpp', 'dsp/simd/KernelsAvx512.cpp', 'dsp/simd/KernelsNeon.cpp']
-    exports = ['rsp_start', 'rsp_stop', 'rsp_process', 'rsp_input', 'rsp_i', 'rsp_q', 'rsp_error', 'rsp_alignment', 'rsp_gaps']
+    exports = ['rsp_start', 'rsp_tune', 'rsp_stop', 'rsp_process', 'rsp_input', 'rsp_i', 'rsp_q', 'rsp_error', 'rsp_alignment', 'rsp_gaps']
     subprocess.run(['em++', '-O2', '-std=c++17', '-ffp-contract=off', '-fno-exceptions',
                     '-I' + str(source / 'src'), '-I' + str(source / 'include'), str(vendor / 'bridge.cpp'),
                     *[str(source / 'src/core' / f) for f in files],

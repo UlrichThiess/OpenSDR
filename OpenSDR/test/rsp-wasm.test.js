@@ -13,14 +13,27 @@ async function core() {
         setTimeout, clearTimeout, TextDecoder, TextEncoder, performance, WebAssembly };
     vm.runInNewContext(read('openrsp.js').toString(), context);
     const module = await context.createOpenRsp({ wasmBinary: read('openrsp.wasm') });
-    const controls = [];
+    const controls = [], streams = [];
+    let flags = 0, previousFlags = 0, lag = 0, sample = 0, reads = 0;
     module.usb = { error: '', control: async (type, request, value, index, length, pointer) => {
         controls.push({ type, request, value, index });
+        if (type === 0x40 && request === 0x41 && (value & 31) === 9) {
+            const reg = (value >>> 8) & 15;
+            if (reg === 2) { previousFlags = flags; flags ^= 2; lag = 4; }
+            if (reg === 1) flags ^= 1;
+        }
         if (type & 128) module.HEAPU8.fill(0, pointer, pointer + length);
         return 0;
-    }, stream: async () => 0, first: async () => 0 };
+    }, stream: async op => { streams.push(op); return 0; }, first: async () => flags,
+    read: async () => {
+        reads++;
+        const bytes = packets(336, sample), view = new DataView(bytes.buffer);
+        sample += 384 * 336;
+        for (let p = 0; p < 384; p++) view.setUint16(p * 1024 + 4, (lag > 0 ? previousFlags : flags) << 13, true);
+        lag--; return bytes;
+    } };
     const call = (name, args = []) => module.ccall(name, 'number', args.map(() => 'number'), args, { async: true });
-    return { module, controls, call };
+    return { module, controls, streams, call, readCount: () => reads };
 }
 function packets(spp, start = 0, lost = 0) {
     const data = new Uint8Array(384 * 1024), view = new DataView(data.buffer);
@@ -92,5 +105,54 @@ test('WASM-Regelung und Tuner-1-Hi-Z starten mit gueltigen Einstellungen', async
         assert.equal(await call('rsp_process',[384*1024]),384*336);
     }
     assert.equal(m.usb.error,'');assert.equal(m._rsp_gaps(),0);
+    await call('rsp_stop');
+});
+
+
+test('WASM stimmt beide Tuner im laufenden Datenstrom ab, auch ueber Bandgrenzen mit AGC', async () => {
+    for (const tuner of [1, 2]) for (const automatic of [0, 1]) {
+        const { module: m, controls, streams, call, readCount } = await core();
+        assert.equal(await call('rsp_start', [2048000, 99500000, tuner, 0, 3, 40, automatic, 0, 0, 0, 0, 0]), 0);
+        const streamCount = streams.length;
+        controls.length = 0;
+        for (const hz of [97000000, 101500000, 7100000, 144300000, 433500000, 1296000000, 99500000]) {
+            const before = readCount();
+            assert.equal(await call('rsp_tune', [hz, 3]), 0, `${tuner}/${automatic}/${hz}: ${m.UTF8ToString(m._rsp_error())}`);
+            assert.ok(readCount() >= before + 5, 'Gepufferte Daten vor dem RF-Toggle werden verworfen');
+            const bytes = await m.usb.read();
+            m.HEAPU8.set(bytes, m._rsp_input());
+            assert.equal(await call('rsp_process', [bytes.length]), 384 * 336);
+            assert.equal(m._rsp_gaps(), 0, 'Verworfene Abstimm-Daten sind keine USB-Paketluecken');
+        }
+        assert.equal(streams.length, streamCount, 'USB-Pipeline bleibt aktiv');
+        assert.ok(!controls.some(c => c.request === 0x43 || c.request === 0x45 || c.type === 1), 'Kein Start/Stop/SET_INTERFACE beim Abstimmen');
+        assert.equal(m.usb.error, '');
+        await call('rsp_stop');
+    }
+});
+test('WASM wartet auf RF-Bestaetigung und meldet ausbleibende oder defekte USB-Daten', async () => {
+    for (const broken of [false, true]) {
+        const { module: m, call } = await core();
+        assert.equal(await call('rsp_start', [2048000, 99500000, 1, 0, 3, 40, 0, 0, 0, 0, 0, 0]), 0);
+        for (let i = 0; i < 4; i++) await m.usb.read();
+        const old = await m.usb.read();
+        let reads = 0;
+        m.usb.read = async () => { reads++; if (broken) throw new Error('USB test disconnect'); return old; };
+        assert.notEqual(await call('rsp_tune', [97000000, 3]), 0);
+        if (broken) assert.equal(m.usb.error, 'USB test disconnect');
+        else { assert.match(m.UTF8ToString(m._rsp_error()), /nicht bestaetigt/); assert.equal(reads, 64); }
+        await call('rsp_stop');
+    }
+});
+test('WASM prueft Abstimmgrenzen und LNA bevor der laufende Empfaenger geaendert wird', async () => {
+    const { module: m, controls, call } = await core();
+    assert.notEqual(await call('rsp_tune', [7100000, 3]), 0);
+    assert.equal(await call('rsp_start', [2048000, 7100000, 1, 1, 3, 40, 1, 0, 0, 0, 0, 0]), 0);
+    controls.length = 0;
+    for (const [hz, lna] of [[NaN, 3], [Infinity, 3], [0, 3], [31000000, 3], [7100000, 5]]) {
+        assert.notEqual(await call('rsp_tune', [hz, lna]), 0);
+        assert.equal(controls.length, 0);
+    }
+    assert.equal(await call('rsp_tune', [14100000, 4]), 0, m.UTF8ToString(m._rsp_error()));
     await call('rsp_stop');
 });
