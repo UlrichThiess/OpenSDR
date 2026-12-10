@@ -2,17 +2,47 @@
 import { RSP_FILTERS, RSP_RATES, isRspDuo, sameRsp, rspIdentity, prepareRsp, deadline } from './rsp-usb.js';
 
 export class RspProvider {
-    constructor(getConfig, onDevice = () => {}) { this.getConfig = getConfig; this.onDevice = onDevice; this.identity = null; }
-    async select() {
-        const device = await navigator.usb.requestDevice({ filters: RSP_FILTERS });
-        if (!isRspDuo(device)) throw new Error('Nur RSPduo wird derzeit unterstützt.');
-        this.identity = rspIdentity(device); this.onDevice(this.identity); return device;
+    constructor(getConfig, onDevice = () => {}, usb = globalThis.navigator?.usb) {
+        this.getConfig = getConfig; this.onDevice = onDevice; this.usb = usb;
+        this.identity = null; this.device = null; this.selection = null;
+    }
+    select() {
+        // requestDevice unmittelbar im Klick-Handler aufrufen, vor jeder Warteschlange.
+        this.selection = this.usb.requestDevice({ filters: RSP_FILTERS }).then(device => {
+            if (!isRspDuo(device)) throw new Error('Nur RSPduo wird derzeit unterstützt.');
+            this.device = device; this.identity = rspIdentity(device); this.onDevice(this.identity);
+            return device;
+        });
+        // Radio.start kann noch auf andere Befehle warten; Ablehnung sofort behandeln.
+        this.selection.catch(() => {});
+        return this.selection;
+    }
+    selectForStart() {
+        if (!this.device) return this.select();
+        this.selection = Promise.resolve(this.device);
+        return this.selection;
+    }
+    async restore() {
+        if (!this.identity || !this.usb) return;
+        const identity = this.identity;
+        const known = (await this.usb.getDevices()).filter(device => sameRsp(device, identity));
+        // Eine inzwischen angeklickte Auswahl hat Vorrang vor der Wiederherstellung.
+        if (!this.selection && this.identity === identity && known.length === 1) this.device = known[0];
+    }
+    async getDevice() {
+        const selected = this.selection ? await this.selection : this.device;
+        if (selected) {
+            const known = (await this.usb.getDevices()).filter(device => sameRsp(device, rspIdentity(selected)));
+            if (known.length === 1) { this.device = known[0]; return this.device; }
+        }
+        this.device = null; this.selection = null;
+        // Hier fehlt die Benutzeraktion. Niemals nachtraeglich einen Dialog oeffnen.
+        throw new Error('Bitte RSPduo über „Gerät auswählen“ erneut freigeben.');
     }
     async get() {
-        const known = this.identity ? (await navigator.usb.getDevices()).filter(d => sameRsp(d, this.identity)) : [];
-        const device = known.length === 1 ? known[0] : await this.select();
+        const device = await this.getDevice();
         const base = new URL('vendor/openrsp/', document.baseURI).href;
-        this.identity = await prepareRsp(device, base); this.onDevice(this.identity);
+        this.identity = await prepareRsp(device, base, this.usb); this.onDevice(this.identity);
         const source = new RspSource(this.getConfig, new Worker(new URL('assets/rsp-worker.js', document.baseURI)));
         try { await source.rpc('open', { identity: this.identity, base }); return source; }
         catch (error) { await source.close().catch(() => {}); throw error; }

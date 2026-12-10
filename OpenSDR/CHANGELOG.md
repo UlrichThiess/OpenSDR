@@ -2,6 +2,8 @@
 
 ## Nach 2.2.6 · Entwicklungsstand
 
+- **RSPduo-Verbindung korrigiert:** Die USB-Geräteauswahl startet direkt im Klick auf „Empfang starten“, vor asynchronen Radio- und Geräteabfragen. Bereits freigegebene Geräte werden wiederverwendet; ein entfernter Empfänger löst keinen verspäteten Browserdialog aus.
+
 - Quelle „USB-Stick“ heißt „RTL-SDR“; „SDRplay“ ergänzt experimentellen direkten RSPduo-Empfang im Browser.
 - Auswahl des USB-Geräts und von Tuner 1/2, SMA/Hi-Z für Tuner 1, LNA, ZF-AGC/manuelle Verstärkungsreduktion, Notchfilter und Bias-Tee für Tuner 2.
 - Getrennt gespeicherte Abtastraten: RSPduo 1,024 bis 10 MS/s, analoge Filterbreite maximal 8 MHz. DAB verwendet 2,048 MS/s.

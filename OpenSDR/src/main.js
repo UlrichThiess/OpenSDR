@@ -102,6 +102,7 @@ const rspProvider = new RspProvider(hz => rspConfig(Object.fromEntries(Object.ke
     persistPreferences();
 });
 if (preferences.controls['rsp-device-serial']) rspProvider.identity = { vendorId: 0x1df7, productId: 0x3020, serialNumber: preferences.controls['rsp-device-serial'] };
+const rspRestored = rspProvider.restore().catch(() => {});
 
 const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource(() => state.mode)) : $('source').value === 'sdrplay' ? rspProvider.get().then(source => new DcCorrectedSource(source, rate => state.mode === 'DAB' ? 0 : rate / 32)) : rtlProvider.get().then(source => new DcCorrectedSource(source)) }, CompositeReceiver.of(spectrum, rds, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => {
     rfLevel.receiveSamples(block);
@@ -373,10 +374,11 @@ async function toggleReceiver() {
             showMessage(t('Empfang gestoppt.'));
         } else {
             if ($('source').value !== 'demo' && (!window.isSecureContext || !navigator.usb)) throw new Error(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'));
+            if ($('source').value === 'sdrplay') rspProvider.selectForStart();
             state.lastRadioError = null;
             clearCharts();
             rds.reset(); clearRds();
-            // WebUSB muss aus der Benutzeraktion heraus gestartet werden.
+            // Die USB-Auswahl ist bereits im Klick gestartet; der Radiostart darf warten.
             const starting = radio.start();
             // AudioContext direkt aus der Benutzeraktion freischalten, bevor der DAB-Worker antwortet.
             const audioReady = audioPlayer.start();
@@ -1288,4 +1290,4 @@ if (!window.isSecureContext || !navigator.usb) showMessage(t('Für USB-Empfang C
 
 // Erst nach Wiederherstellung und Layout die fertig vorbereitete Oberflaeche zeigen.
 // Die unabhaengige Versionsabfrage blockiert den Empfangsstart nicht.
-Promise.all([settingsRestored, stationsLoaded]).then(() => window.OpenSDRStartup.ready(), () => window.OpenSDRStartup.fail());
+Promise.all([settingsRestored, stationsLoaded, rspRestored]).then(() => window.OpenSDRStartup.ready(), () => window.OpenSDRStartup.fail());
