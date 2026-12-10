@@ -1,35 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
 import { RspProvider } from '../src/rsp-source.js';
 const device = serialNumber => ({ vendorId: 0x1df7, productId: 0x3020, serialNumber });
 const deferred = () => { let resolve, reject; const promise = new Promise((ok, no) => { resolve = ok; reject = no; }); return { promise, resolve, reject }; };
-const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-const toggle = main.slice(main.indexOf('async function toggleReceiver()'), main.indexOf('function loadPresets()'));
-
-test('Empfang starten oeffnet USB-Auswahl im Klick, bevor Radio-Warteschlange und Audio asynchron fortfahren', async () => {
-    let gesture = true, prompts = 0, playing = false, audioGesture = false;
-    const chosen = device('A'), picker = deferred(), queue = deferred(), events = [];
-    const usb = { requestDevice: () => { assert.equal(gesture, true); prompts++; events.push('picker'); return picker.promise; },
-        getDevices: async () => [chosen] };
-    const rspProvider = new RspProvider(() => ({}), () => {}, usb);
-    const state = { busy: false, playing: false, mode: 'WBFM' }, errors = [];
-    const context = vm.createContext({ state, rspProvider, navigator: { usb }, window: { isSecureContext: true },
-        $: () => ({ value: 'sdrplay' }), t: x => x, tr: (strings, ...values) => strings.reduce((s, part, i) => s + (values[i-1] ?? '') + part),
-        status: () => {}, clearCharts: () => {}, clearRds: () => {}, rds: { reset: () => {} },
-        radio: { start: async () => { events.push('radio'); await queue.promise; assert.equal(await rspProvider.getDevice(), chosen); playing = true; },
-            isPlaying: () => playing, stop: async () => { playing = false; } },
-        audioPlayer: { start: async () => { audioGesture = gesture; events.push('audio'); }, stop: async () => {} },
-        dab: { setRunning: () => {} }, dabView: null, setRdsStatus: () => {}, showMessage: (message, error) => { if (error) errors.push(message); }
-    });
-    vm.runInContext(toggle, context);
-    const starting = context.toggleReceiver();
-    assert.equal(prompts, 1); assert.equal(audioGesture, true); assert.deepEqual(events, ['picker', 'radio', 'audio']);
-    gesture = false; picker.resolve(chosen); queue.resolve(); await starting;
-    assert.deepEqual(errors, []); assert.equal(state.playing, true); assert.equal(state.busy, false);
-});
-
 test('Jeder Start oeffnet auch bei gespeichertem RSPduo die Auswahl unmittelbar', async () => {
     const chosen = device('A'); let prompts = 0;
     const provider = new RspProvider(() => ({}), () => {}, { getDevices: async () => [device('B'), chosen], requestDevice: () => { prompts++; return Promise.resolve(chosen); } });

@@ -9,8 +9,7 @@ export class RspProvider {
     select() {
         // requestDevice unmittelbar im Klick-Handler aufrufen, vor jeder Warteschlange.
         this.selection = this.usb.requestDevice({ filters: RSP_FILTERS }).then(device => {
-            if (!isRspDuo(device)) throw new Error('Nur RSPduo wird derzeit unterstützt.');
-            this.device = device; this.identity = rspIdentity(device); this.onDevice(this.identity);
+            this.useDevice(device);
             return device;
         });
         // Radio.start kann noch auf andere Befehle warten; Ablehnung sofort behandeln.
@@ -19,6 +18,11 @@ export class RspProvider {
     }
     selectForStart() {
         return this.select();
+    }
+    useDevice(device) {
+        if (!isRspDuo(device)) throw new Error('Nur RSPduo wird derzeit unterstützt.');
+        this.device = device; this.identity = rspIdentity(device);
+        this.selection = Promise.resolve(device); this.onDevice(this.identity);
     }
     async restore() {
         if (!this.identity || !this.usb) return;

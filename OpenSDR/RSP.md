@@ -8,7 +8,7 @@ Die aktuelle Testfassung liegt auf `main`, nicht im unveränderten Release 2.2.6
 
 1. RSPduo anschließen, Antenne an Tuner 1 (SMA). Andere SDR-Programme schließen.
 2. OpenSDR über HTTPS oder localhost in Chrome/Edge öffnen. Safari und Firefox bieten diese WebUSB-Schnittstelle nicht.
-3. Quelle **SDRplay** wählen. **Empfang starten** öffnet den Gerätedialog unmittelbar beim Klick, auch bei gespeichertem Empfänger. RSPduo auswählen und freigeben. **Gerät auswählen** im Empfängerfenster öffnet denselben Dialog für eine separate Vorauswahl.
+3. Quelle **USB** wählen. **Empfang starten** öffnet unmittelbar die gemeinsame Browserauswahl für RTL-SDR und RSPduo. RSPduo auswählen und freigeben; das Empfängerfenster zeigt automatisch dessen Einstellungen. Während des Empfangs öffnet **Gerät wechseln** denselben Dialog. Nach der Auswahl wird der alte Empfänger beendet und der neue gestartet; Abbrechen lässt den bisherigen Empfang unverändert. **Gerät auswählen** erlaubt vor dem Empfang eine Vorauswahl. Die zweite Quelle **Testsignal** benötigt kein USB-Gerät.
 4. **Tuner 1**, **SMA**, **2,048 MS/s**, LNA-Stufe 3 und automatische ZF-Verstärkung wählen. Sperrfilter und Bias-Tee zunächst auslassen.
 5. Einen bekannten starken UKW-Sender einstellen, WFM wählen und starten. Unter Empfänger werden fehlende USB-Pakete angezeigt.
 6. Stoppen/Neustarten, Abstimmen, Tuner 2 mit passend angeschlossener Antenne und anschließend 4/6/8/10 MS/s testen. Bitte Fehlermeldung, Betriebssystem, Browser, Abtastrate und Paketlücken nennen.

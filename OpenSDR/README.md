@@ -31,9 +31,9 @@ open -a "Google Chrome" OpenSDR/index.html
 
 **Die Anwendung liegt in `OpenSDR/index.html`, die Projektwebseite in `index.html` im Repository-Hauptverzeichnis.** Im Programmordner liegen `assets/` und `vendor/` daneben. [Gemeinsame Installation und Aktualisierung auf Mac und IIS](../README.md). Die Bibliotheken, Senderlisten und Schriftarten brauchen keine externen Downloads. Kein npm für die Benutzung nötig. [Kurze Installationsanleitung](INSTALLATION.md).
 
-Ohne Stick **Testsignal (ohne Stick)** wählen und **Empfang starten** drücken: auf 99,5 MHz wird ein künstliches FM-Signal mit 440-Hz-Ton und RDS **TESTFM / PI 1234** erzeugt. Die echten Demodulatoren und der RDS-Decoder verarbeiten diese Testdaten.
+Ohne Stick **Testsignal** wählen und **Empfang starten** drücken: auf 99,5 MHz wird ein künstliches FM-Signal mit 440-Hz-Ton und RDS **TESTFM / PI 1234** erzeugt. Die echten Demodulatoren und der RDS-Decoder verarbeiten diese Testdaten.
 
-Für USB einen kompatiblen RTL2832U-Stick verwenden. Falls der Browser USB beim Datei-Aufruf sperrt: `zsh Start.command` (Python 3.9+) im Repository-Hauptverzeichnis öffnet die Projektwebseite samt Anwendung lokal. SDRplay RSPduo wird nicht unterstützt. Ein Test mit echter Hardware steht noch aus.
+Im Entwicklungsstand stehen als Quellen **USB** und **Testsignal** zur Wahl. **Empfang starten** öffnet die gemeinsame Browserauswahl für RTL-SDR und RSPduo; die Empfängereinstellungen passen sich dem gewählten Gerät an. **Gerät wechseln** erlaubt den Wechsel während des Empfangs. Einstellungen einschließlich RSPduo-Tuner lassen sich ohne erneute Geräteauswahl ändern; der Datenstrom kann kurz unterbrochen werden. RSPduo bleibt experimentell, siehe [Einrichtung und Test](RSP.md). Für den lokalen Start `zsh Start.command` (Python 3.9+) im Repository-Hauptverzeichnis verwenden.
 
 Der eigene **Stumm**-Button neben **Einstellungen** schaltet nur den Ton ab. Empfang und Audioanzeigen laufen weiter, die Lautstärke bleibt erhalten. Der Zustand wird gespeichert.
 

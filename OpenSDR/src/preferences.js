@@ -15,7 +15,7 @@ export const bandwidthOptions = {
     CW: [50, 100, 250, 500, 1000], DAB: [1536000]
 };
 export const controlDefaults = {
-    'dab-service': '', source: 'usb', 'rtl-sample-rate': '2048000', 'rsp-sample-rate': '2048000', 'rsp-device-serial': '',
+    'dab-service': '', source: 'usb', 'usb-receiver': 'rtl', 'rtl-sample-rate': '2048000', 'rsp-sample-rate': '2048000', 'rsp-device-serial': '',
     'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'rsp-gr': 40, 'rsp-agc': true,
     'rsp-bias': false, 'rsp-fm-notch': false, 'rsp-dab-notch': false, 'rsp-am-notch': false, agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
@@ -77,9 +77,12 @@ export function normalizePreferences(value, now = new Date()) {
     for (const [id, min, max] of [['gain', 0, 49], ['ppm', -200, 200], ['volume', 0, 100], ['contrast', 50, 200], ['cw-tone', 300, 1200]]) controls[id] = range(input[id], min, max, controls[id]);
     controls.squelch = Number.isFinite(input.squelch) ? Math.max(0, Math.min(6, Math.round(input.squelch * 10) / 10)) : 0;
     for (const id of ['audio-meter-mode', 'rf-meter-mode']) controls[id] = choice(input[id], ['needle', 'bar'], 'bar');
-    for (const [id, values] of [['source', ['usb', 'sdrplay', 'demo']], ['sample-rate', input.source === 'sdrplay' ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
-    controls['rtl-sample-rate'] = choice(input['rtl-sample-rate'], RTL_RATES, input.source !== 'sdrplay' ? controls['sample-rate'] : '2048000');
-    controls['rsp-sample-rate'] = choice(input['rsp-sample-rate'], RSP_RATES, input.source === 'sdrplay' ? controls['sample-rate'] : '2048000');
+    controls.source = input.source === 'demo' ? 'demo' : 'usb';
+    controls['usb-receiver'] = choice(input['usb-receiver'], ['rtl', 'sdrplay'], input.source === 'sdrplay' ? 'sdrplay' : 'rtl');
+    const rsp = controls['usb-receiver'] === 'sdrplay';
+    for (const [id, values] of [['sample-rate', rsp ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
+    controls['rtl-sample-rate'] = choice(input['rtl-sample-rate'], RTL_RATES, !rsp ? controls['sample-rate'] : '2048000');
+    controls['rsp-sample-rate'] = choice(input['rsp-sample-rate'], RSP_RATES, rsp ? controls['sample-rate'] : '2048000');
     controls['rsp-tuner'] = choice(input['rsp-tuner'], ['1', '2'], '1');
     controls['rsp-antenna'] = choice(input['rsp-antenna'], ['sma', 'hiz'], 'sma');
     controls['rsp-lna'] = String(range(Number(input['rsp-lna']), 0, 9, 3));

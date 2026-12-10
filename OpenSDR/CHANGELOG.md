@@ -2,6 +2,8 @@
 
 ## Nach 2.2.6 · Entwicklungsstand
 
+- **Gemeinsame USB-Auswahl:** Die Quellen heißen „USB“ und „Testsignal“. „Empfang starten“ öffnet direkt im Klick einen Browserdialog für RTL-SDR und RSPduo. Das Empfängerfenster zeigt automatisch die passenden Regler und Abtastraten. „Gerät wechseln“ wechselt bei laufendem Empfang mit kurzer Unterbrechung; Abbrechen erhält den bisherigen Empfang. Tuner- und Einstellungsänderungen brauchen keine erneute Geräteauswahl. Vorhandene SDRplay-Einstellungen werden übernommen; getrennte Abtastraten und Senderverläufe bleiben erhalten.
+
 - **RSPduo-Neustart beim Tunerwechsel:** Vor der neuen Konfiguration wird die alte USB-Sitzung vollständig beendet und dasselbe freigegebene Gerät erneut geöffnet. Bulk-Endpunkt IN 1 wird vor den ersten Leseaufträgen synchronisiert. Der zusätzliche USB-Busreset entfällt entsprechend der OpenRSP-Referenz. Frequenzwechsel bleiben im laufenden Datenstrom. Tests prüfen wiederholtes Umschalten mit dem echten WASM-Kern, verzögertes Schließen, Endpunktsynchronisierung und Fehler beim erneuten Öffnen; die Bestätigung am echten RSPduo steht aus.
 
 - **RSPduo-Geräteauswahl und USB-Freigabe:** Jeder Klick auf „Empfang starten“ öffnet den Browserdialog direkt, auch bei gespeicherter Auswahl. Nach einem Timeout teilen sich Abbruch und Bereinigung denselben Schließvorgang; weitere Schnittstellenwechsel und Resets sind gesperrt. Die ursprüngliche USB-Meldung bleibt erhalten. Regressionstests reproduzieren den bisherigen `selectAlternateInterface`-Konflikt mit dem echten WASM-Kern und prüfen gleichzeitiges Schließen sowie Firmware-/Stopp-Timeouts.
@@ -14,7 +16,7 @@
 
 - **RSPduo-Verbindung korrigiert:** Die USB-Geräteauswahl startet direkt im Klick auf „Empfang starten“, vor asynchronen Radio- und Geräteabfragen. Ein entfernter Empfänger löst keinen verspäteten Browserdialog aus.
 
-- Quelle „USB-Stick“ heißt „RTL-SDR“; „SDRplay“ ergänzt experimentellen direkten RSPduo-Empfang im Browser.
+- Experimenteller direkter RSPduo-Empfang im Browser ergänzt RTL-SDR. Beide Empfänger werden über die gemeinsame Quelle „USB“ ausgewählt.
 - Auswahl des USB-Geräts und von Tuner 1/2, SMA/Hi-Z für Tuner 1, LNA, ZF-AGC/manuelle Verstärkungsreduktion, Notchfilter und Bias-Tee für Tuner 2.
 - Getrennt gespeicherte Abtastraten: RSPduo 1,024 bis 10 MS/s, analoge Filterbreite maximal 8 MHz. DAB verwendet 2,048 MS/s.
 - Freie OpenRSP-Firmware, WebAssembly-Kern, Quellen, Lizenz und reproduzierbarer Build liegen bei. Ein Tuner gleichzeitig; erster Signalempfang auf macOS bestätigt, weitere Hardwaretests stehen aus. Anleitung: RSP.md.
