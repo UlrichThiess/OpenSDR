@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { initDabView } from '../src/dab-view.js';
 import { element } from './helpers/element.js';
 
-test('DAB-Kopfzeile folgt Programmliste und Auswahl und leert sich beim Kanalwechsel', t => {
+test('DAB-Zaehler und Senderauswahl folgen der Programmliste und leeren sich beim Kanalwechsel', t => {
     const oldDocument = globalThis.document, oldOption = globalThis.Option;
     t.after(() => { globalThis.document = oldDocument; globalThis.Option = oldOption; });
     const make = () => ({ ...element(), addEventListener() {}, append(...children) { this.children.push(...children); } });
@@ -15,21 +15,20 @@ test('DAB-Kopfzeile folgt Programmliste und Auswahl und leert sich beim Kanalwec
     globalThis.Option = function (text, value) { this.textContent = text; this.value = value; };
     let selected = 2;
     const view = initDabView({ onChannel() {}, onSearch() {}, getSelected: () => selected, onSelect: sid => { selected = sid; view.selectionChanged(); } });
-    assert.equal($('dab-count').hidden, true); assert.equal($('dab-station').hidden, true);
+    assert.equal($('dab-count').hidden, true);
     view.setMode(true, true);
     view.update({ stations: [{ sid: 1, label: 'Sender A', format: 'DAB+', start: 0 }, { sid: 2, label: ' Sender B ', format: 'DAB', start: 36 }] });
     assert.equal($('dab-count').textContent, '2'); assert.equal($('dab-count').hidden, false);
-    assert.equal($('dab-station').textContent, 'Sender B'); assert.equal($('dab-station').title, 'Sender B');
+    assert.equal(view.selectedName().trim(), 'Sender B');
     selected = 1; view.selectionChanged();
-    assert.equal($('dab-station').textContent, 'Sender A');
+    assert.equal(view.selectedName(), 'Sender A');
     view.update({ stations: [{ sid: 1, label: 'Sender A neu', format: 'DAB+', start: 0 }] });
-    assert.equal($('dab-count').textContent, '1'); assert.equal($('dab-station').textContent, 'Sender A neu');
+    assert.equal($('dab-count').textContent, '1'); assert.equal(view.selectedName(), 'Sender A neu');
     view.setFrequency(99500000);
     assert.equal($('dab-channel').value, '');
     view.update({ reset: true });
     assert.equal($('dab-count').hidden, true); assert.equal($('dab-count').textContent, '');
-    assert.equal($('dab-station').hidden, true); assert.equal($('dab-station').textContent, '');
-    assert.equal($('dab-station').title, '');
+    assert.equal(view.selectedName(), '');
 });
 
 test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Band III', () => {

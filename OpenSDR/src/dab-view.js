@@ -38,10 +38,6 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
     $('dab-channel').addEventListener('change', () => { if ($('dab-channel').value) onChannel(Number($('dab-channel').value)); });
     $('dab-search').addEventListener('click', onSearch);
     function renderHeader() {
-        const name = stations.find(station => station.sid === getSelected())?.label?.trim() || '';
-        $('dab-station').textContent = name;
-        $('dab-station').title = name;
-        $('dab-station').hidden = !name;
         $('dab-count').textContent = stations.length ? String(stations.length) : '';
         $('dab-count').hidden = !stations.length;
     }

@@ -12,10 +12,13 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .app-shell { max-width: 1800px; margin: auto; padding: 0 16px; }
 .topbar { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #263244; }
 .topbar-left { display: flex; align-items: center; gap: 12px; flex: 1 1 360px; min-width: 0; }
-.brand { text-decoration: none; color: #edf6ff; display: inline-flex; align-items: center; gap: 10px; font: 700 24px system-ui, sans-serif; letter-spacing: -1.3px; }
+.brand, .header-station { font: 700 24px system-ui, sans-serif; }
+.brand { text-decoration: none; color: #edf6ff; display: inline-flex; align-items: center; gap: 10px; letter-spacing: -1.3px; }
 .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; background: #35d8c6; color: #0b1720; border-radius: 9px; font-size: 25px; }
 .brand-accent { color: #38dbc9; }
-.brand-group { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.brand-group { display: flex; align-items: center; flex: 1 1 auto; gap: 12px; min-width: 0; }
+.brand, .version-info { flex: none; }
+.header-station { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d7e8f1; }
 .version-info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 11px; line-height: 1.4; }
 .version-info a { text-decoration: none; }
 .version-info a:hover { text-decoration: underline; }
