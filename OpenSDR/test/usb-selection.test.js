@@ -37,7 +37,7 @@ function ui({ playing = false, demo = false } = {}) {
     const banner = { hidden: true, classList: { contains: name => classes.has(name), toggle: (name, value) => value ? classes.add(name) : classes.delete(name) } };
     const dialog = new EventTarget(), close = new EventTarget(), errorText = { textContent: '' };
     dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; };
-    const reportError = initErrorDialog({ dialog, close, text: errorText, copy: new EventTarget(), feedback: {}, writeClipboard: async () => {} });
+    const reportError = initErrorDialog({ dialog, close, text: errorText, writeClipboard: async () => {} });
     const display = initMessage(banner, message, { reportError, setTimer: () => 1, clearTimer() {} });
     const showMessage = Object.assign((text, error) => { if (error) errors.push(text); display(text, error); }, {
         hold(text) { errors.push(text); display.hold(text); }, release: display.release

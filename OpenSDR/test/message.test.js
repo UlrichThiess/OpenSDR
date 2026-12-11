@@ -8,10 +8,10 @@ function fixture(writeClipboard = async () => {}) {
     const element = { hidden: true }, text = { textContent: '' };
     const dialog = new EventTarget(); dialog.open = false;
     dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; };
-    const close = new EventTarget(), copy = new EventTarget(), errorText = { textContent: '' }, feedback = { textContent: '' };
-    const reportError = initErrorDialog({ dialog, text: errorText, close, copy, feedback, writeClipboard });
+    const close = new EventTarget(), errorText = { textContent: '' };
+    const reportError = initErrorDialog({ dialog, text: errorText, close, writeClipboard });
     const show = initMessage(element, text, { reportError, setTimer: (fn, ms) => { timers.set(++id, { fn, ms }); return id; }, clearTimer: key => timers.delete(key) });
-    return { element, text, timers, show, dialog, close, copy, errorText, feedback };
+    return { element, text, timers, show, dialog, close, errorText };
 }
 const click = element => element.dispatchEvent(new Event('click'));
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -45,10 +45,10 @@ test('Mehrere Fehler bleiben lesbar und kopierbar; doppelte Ereignisse werden zu
     assert.equal(copied.length, 2);
 });
 
-test('Gesperrte Zwischenablage bietet erneutes Kopieren per Klick und blockiert das X nicht', async () => {
+test('Gesperrte Zwischenablage wird bei Klick im Fenster erneut versucht, ohne Zusatzmeldungen', async () => {
     let allowed = false; const copied = [], f = fixture(async value => { if (!allowed) throw new Error('NotAllowedError'); copied.push(value); });
     f.show('USB-Fehler', true); await settle();
-    assert.match(f.feedback.textContent, /Kopieren/); assert.equal(f.dialog.open, true);
-    allowed = true; click(f.copy); await settle(); assert.deepEqual(copied, ['USB-Fehler']); assert.equal(f.feedback.textContent, 'Fehlertext kopiert.');
+    assert.equal(f.errorText.textContent, 'USB-Fehler'); assert.equal(f.dialog.open, true);
+    allowed = true; click(f.dialog); await settle(); assert.deepEqual(copied, ['USB-Fehler']);
     allowed = false; f.show('Neuer Fehler', true); await settle(); click(f.close); await settle(); assert.equal(f.dialog.open, false);
 });

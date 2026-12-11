@@ -434,9 +434,9 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
     assert.equal(pending.length, 0); assert.equal(closed, 5); assert.equal(opened, false);
 });
 
-async function timeoutReceiver({ failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false } = {}) {
+async function timeoutReceiver({ failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false, initialFlushError = false } = {}) {
     const m = await core(), next = fragments(), pending = [], starts = [], order = [];
-    let opened = false, closing = false, frozen = false, opens = 0, flags = 0, rebooted = false, current;
+    let opened = false, closing = false, frozen = false, opens = 0, flags = 0, flushBroken = initialFlushError, current;
     const check = () => assert.equal(opened && !closing, true, 'Keine Befehle waehrend Close');
     const device = { vendorId: 0x1df7, productId: 0x3020, serialNumber: 'stream-timeout', configuration: {},
         get opened() { return opened; },
@@ -460,7 +460,7 @@ async function timeoutReceiver({ failReopen = false, persistent = false, flushEr
             if (setup.request === 0x40) {
                 assert.ok(flushError || starts.length >= 2, 'Firmware-Neustart erst nach Empfangsneustart');
                 if (rebootFails) throw Object.assign(new Error('test firmware denied'), { name: 'SecurityError' });
-                rebooted = true; current = Object.create(device); order.push('reboot');
+                flushBroken = false; current = Object.create(device); order.push('reboot');
             }
             if (setup.request === 0x41 && (setup.value & 31) === 9) {
                 const reg = (setup.value >>> 8) & 15;
@@ -471,7 +471,7 @@ async function timeoutReceiver({ failReopen = false, persistent = false, flushEr
         },
         transferIn: (_endpoint, length) => {
             check();
-            if (flushError && !rebooted && opens > 1 && length === 1024) return Promise.reject(Object.assign(new Error('test flush transfer failed'), { name: 'NetworkError' }));
+            if (flushBroken && length === 1024) return Promise.reject(Object.assign(new Error('test flush transfer failed'), { name: 'NetworkError' }));
             if (frozen && length !== 1024) return new Promise((_resolve, reject) => pending.push(reject));
             const data = next(length);
             // Nullsignal mit korrekten Paketen und RF-/Gain-Bestaetigungen.
@@ -499,7 +499,7 @@ async function timeoutReceiver({ failReopen = false, persistent = false, flushEr
     await source.rpc('open', { identity: { serialNumber: 'stream-timeout' }, base: 'https://example.test/vendor/openrsp/' });
     await source.setParameter('frequency_correction', 1.25);
     await source.startReceiving();
-    return { source, starts, order, buffered: () => m.usb.buffer, freeze: () => { frozen = true; }, stats: () => ({ opens, pending: pending.length, opened }) };
+    return { source, starts, order, buffered: () => m.usb.buffer, freeze: () => { frozen = true; flushBroken = flushError; }, stats: () => ({ opens, pending: pending.length, opened }) };
 }
 
 for (const phase of ['read', 'tune']) test('WASM setzt einen stillstehenden Empfang mit aktuellen Einstellungen fort: ' + phase, async () => {
@@ -527,7 +527,7 @@ for (const phase of ['read', 'tune']) test('WASM setzt einen stillstehenden Empf
     assert.equal(stats().pending, 0); assert.equal(stats().opened, false);
 });
 
-test('Ein sofort wiederholter Stillstand erlaubt einmal Firmware-Recovery, danach endet der Empfang', async () => {
+test('Weitere Stillstaende vor zehn Sekunden stabilem Empfang enden ohne Neustartschleife', async () => {
     const { source, starts, freeze, stats } = await timeoutReceiver();
     try {
         freeze(); await source.readSamples(2048000);
@@ -535,6 +535,7 @@ test('Ein sofort wiederholter Stillstand erlaubt einmal Firmware-Recovery, danac
         freeze();
         await source.readSamples(2048000);
         assert.equal(starts.length, 3); assert.equal(stats().opens, 4);
+        for (let i = 0; i < 8; i++) await source.readSamples(2048000);
         freeze();
         const results = await Promise.allSettled([source.readSamples(2048000), source.readSamples(102400)]);
         for (const result of results) { assert.equal(result.status, 'rejected'); assert.match(result.reason.message, /USB-Zeitüberschreitung.*IN 1/); }
@@ -597,4 +598,21 @@ test('Echter WASM-Kern verarbeitet nach pausierter Oberflaeche aktuelle Pakete s
         assert.ok(block.data.rspGaps > 0);
         assert.equal(starts.length, 1, 'Kein USB-Neustart wegen pausierter Oberflaeche');
     } finally { await source.close(); }
+});
+
+for (const initialFlushError of [false, true]) test('Stabiler Empfang gibt Firmware-Recovery nach frueherem Neustart wieder frei: ' + initialFlushError, async () => {
+    const { source, starts, freeze, order, stats } = await timeoutReceiver({ flushError: true, initialFlushError });
+    try {
+        if (!initialFlushError) { freeze(); await source.readSamples(2048000); }
+        assert.equal(order.filter(item => item === 'reboot').length, 1);
+        for (let i = 0; i < (initialFlushError ? 10 : 9); i++) await source.readSamples(2048000);
+        // Zweiter, spaeterer Ausfall: Timeout, danach NetworkError beim STOP-Flush.
+        freeze();
+        const block = await source.readSamples(2048000);
+        assert.equal(block.frequency, 99500000); assert.equal(block.I.length, 2048000);
+        assert.ok(block.I.every(Number.isFinite)); assert.ok(block.Q.every(Number.isFinite));
+        assert.equal(order.filter(item => item === 'reboot').length, 2);
+        assert.deepEqual(starts.at(-1), starts[0]);
+    } finally { await source.close(); }
+    assert.equal(stats().pending, 0); assert.equal(stats().opened, false);
 });

@@ -56,7 +56,7 @@ const receiverProfiles = new ReceiverProfiles(preferences.receiverProfiles, pref
 let preferencesReady = false;
 
 const $ = (id) => document.getElementById(id);
-const reportError = initErrorDialog({ dialog: $('error-dialog'), text: $('error-text'), close: $('error-close'), copy: $('error-copy'), feedback: $('error-copy-feedback') });
+const reportError = initErrorDialog({ dialog: $('error-dialog'), text: $('error-text'), close: $('error-close') });
 const showMessage = initMessage($('message'), $('message-text'), { reportError });
 const showCopyFeedback = initCopyFeedback($('copy-feedback'));
 let audioFilterFavorites;

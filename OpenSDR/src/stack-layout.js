@@ -35,7 +35,7 @@ export function moveStackSplit(rows, minima, index, delta, maxima = []) {
 }
 
 export function initStackLayout({ area, splitters, minima, maxima = [], gaps, read, write, paint, reset, onChange }) {
-    let rows = null, height = 0, drag = null;
+    let rows = null, height = 0, drag = null, docking = false;
     const available = () => Math.max(0, area.clientHeight - gaps);
     const draw = () => {
         if (!rows) return;
@@ -54,8 +54,8 @@ export function initStackLayout({ area, splitters, minima, maxima = [], gaps, re
         if (changed) { write(rows); onChange(); }
     };
     const render = () => {
-        // Eingeklappte oder voruebergehend ausgeblendete Fenster nicht speichern.
-        if (area.clientHeight <= 0) return;
+        // Dock-Vorschauen duerfen die echte Aufteilung weder verkleinern noch speichern.
+        if (docking || area.clientHeight <= 0) return;
         const nextHeight = available();
         if (!rows) { rows = fitStack(read(nextHeight), nextHeight, minima, maxima); height = nextHeight; }
         else if (height !== nextHeight) {
@@ -99,6 +99,11 @@ export function initStackLayout({ area, splitters, minima, maxima = [], gaps, re
     });
     // Ein abgebrochener aeusserer Zug stellt auch die innere Aufteilung wieder her.
     const panel = area.closest?.('.dock-panel');
+    panel?.addEventListener('paneldockstart', () => {
+        if (drag) finish({ pointerId: drag.id }, true);
+        render(); docking = true;
+    });
+    panel?.addEventListener('paneldockend', () => { docking = false; render(); });
     let outerRows = null;
     panel?.addEventListener('panelresizestart', () => { render(); outerRows = rows && [...rows]; });
     panel?.addEventListener('panelresizeend', () => { outerRows = null; });

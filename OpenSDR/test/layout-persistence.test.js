@@ -36,6 +36,7 @@ class Element {
         for (const callback of this.listeners[name] ?? []) callback(current);
         if (current.bubbles !== false) this.parentElement?.fire(name, current);
     }
+    dispatchEvent(event) { this.fire(event.type, { bubbles: event.bubbles }); return true; }
     closest(selector) {
         const tags = selector.split(',').map(tag => tag.trim());
         for (let node = this; node; node = node.parentElement) if (tags.includes(node.tagName)) return node;
@@ -172,7 +173,7 @@ test('Gesperrter Speicher meldet Layoutfehler einmal; das aktuelle Layout bleibt
     });
 });
 
-function mouseDrag({ root, panels, window }, zone = 'main') {
+function mouseDrag({ root, panels, window }, zone = 'main', panelId = 'rds') {
     const area = root.querySelector('.dock-layout');
     const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
     area.getBoundingClientRect = () => rect(10, 100, 1260, 700);
@@ -185,12 +186,12 @@ function mouseDrag({ root, panels, window }, zone = 'main') {
         const next = { ...event, ...changes, target };
         window.fire(type, next); target.fire(type, next);
     };
-    panels.rds.querySelector('.panel-grip').fire('pointerdown', event);
+    panels[panelId].querySelector('.panel-grip').fire('pointerdown', event);
     const [clientX, clientY] = { top: [640, 110], main: [640, 400], side: [1100, 400], bottom: [640, 790] }[zone];
     Object.assign(event, { clientX, clientY });
     fire('pointermove');
     assert.equal(root.querySelector('.dock-placeholder')?.parentElement.dataset.zone, zone);
-    return { area, fire, panel: panels.rds };
+    return { area, fire, panel: panels[panelId] };
 }
 
 for (const zone of ['top', 'main', 'side', 'bottom']) {
@@ -338,6 +339,27 @@ test('Fensterhoehe endet bei globalem Loslassen ohne Capture; Escape und Blur br
             window.fire('pointermove', { pointerId: 8, clientY: 200, buttons: 1 });
             if (cancel === 'Escape') resize.fire('keydown', { key: cancel }); else window.fire(cancel);
             assert.equal(layout.snapshot().heights.spectrum, original + 80);
+        }
+    });
+});
+
+test('Wiederholtes Ziehen behaelt die volle Fensterhoehe und friert alle inneren Bereiche bis zur Ablage ein', () => {
+    fixture(memory(), state => {
+        const events = [];
+        for (const [id, panel] of Object.entries(state.panels)) for (const name of ['paneldockstart', 'paneldockend']) {
+            panel.addEventListener(name, () => events.push([id, name, state.root.querySelector('.dock-layout').classList.contains('dragging')]));
+        }
+        const panel = state.panels.spectrum; panel.style.height = '700px';
+        for (const zone of ['side', 'main', 'side', 'main']) {
+            events.length = 0;
+            const { fire } = mouseDrag(state, zone, 'spectrum');
+            assert.equal(panel.style.height, '700px');
+            assert.equal(events.length, Object.keys(state.panels).length);
+            assert.ok(events.every(([, name, dragging]) => name === 'paneldockstart' && !dragging));
+            fire('pointerup', { buttons: 0 });
+            assert.equal(panel.style.height, '700px'); assert.equal(panel.parentElement.dataset.zone, zone);
+            assert.equal(events.filter(([, name]) => name === 'paneldockend').length, Object.keys(state.panels).length);
+            assert.ok(events.every(([, , dragging]) => !dragging));
         }
     });
 });

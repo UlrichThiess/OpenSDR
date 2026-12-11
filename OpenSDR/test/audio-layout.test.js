@@ -84,6 +84,17 @@ for (const kind of ['audio', 'rf']) {
         ui.resize(height + 300); assert.equal(ui.controller.rows()[0], 165); assert.equal(ui.controller.rows().at(-1), 500);
         upper.fire('dblclick'); assert.equal(ui.controller.rows()[0], 110);
     }));
+    test(`${kind}: Dock-Vorschauen erhalten alle Bereichshoehen ohne Speichern, nur die Ablage passt an`, () => fixture(kind, ui => {
+        for (let attempt = 0; attempt < 8; attempt++) {
+            ui.panel.fire('paneldockstart');
+            for (const temporary of [height - 150, 100, height + 200, 200]) ui.resize(temporary);
+            assert.deepEqual(ui.controller.rows(), initial); assert.equal(ui.writes(), 0);
+            ui.resize(height); ui.panel.fire('paneldockend');
+            assert.deepEqual(ui.controller.rows(), initial); assert.equal(ui.writes(), 0);
+        }
+        ui.panel.fire('paneldockstart'); ui.resize(height - 50); ui.panel.fire('paneldockend');
+        assert.deepEqual(ui.controller.rows(), [...initial.slice(0, -1), 150]); assert.equal(ui.writes(), 1);
+    }));
     test(`${kind}: Aeusserer Abbruch stellt neben Fensterhoehe die gesamte Aufteilung wieder her`, () => fixture(kind, ui => {
         ui.panel.fire('panelresizestart'); ui.resize(height - 200);
         ui.area.clientHeight = height; ui.panel.fire('panelresizecancel'); assert.deepEqual(ui.controller.rows(), initial);

@@ -1,8 +1,7 @@
 import { copyText } from './clipboard.js';
-import { t } from './i18n.js';
 
 // Nur das X schliesst Fehlermeldungen; Hinweise und Empfangsneustarts tun es nicht.
-export function initErrorDialog({ dialog, text, close, copy, feedback, writeClipboard = copyText }) {
+export function initErrorDialog({ dialog, text, close, writeClipboard = copyText }) {
     let messages = [], copied = '', copying = false, requested = '';
     const copyError = async () => {
         requested = text.textContent;
@@ -14,25 +13,22 @@ export function initErrorDialog({ dialog, text, close, copy, feedback, writeClip
                 try {
                     await writeClipboard(value);
                     copied = value;
-                    if (text.textContent === value) feedback.textContent = t('Fehlertext kopiert.');
-                } catch {
-                    if (text.textContent === value) feedback.textContent = t('Automatisches Kopieren nicht möglich. Bitte „Kopieren“ anklicken.');
-                }
+                } catch { /* Beim naechsten Klick im Fehlerfenster erneut versuchen. */ }
                 if (requested === value) break;
             } while (true);
         } finally { copying = false; }
     };
     dialog.addEventListener('cancel', event => event.preventDefault());
-    copy.addEventListener('click', copyError);
+    dialog.addEventListener('click', () => { if (copied !== text.textContent) void copyError(); });
     close.addEventListener('click', () => {
         if (copied !== text.textContent) void copyError();
         dialog.close();
     });
     return message => {
         if (!message) return;
-        if (!dialog.open) { messages = []; copied = ''; feedback.textContent = ''; }
+        if (!dialog.open) { messages = []; copied = ''; }
         if (messages.includes(message)) return;
-        messages.push(message); text.textContent = messages.join('\n\n'); feedback.textContent = '';
+        messages.push(message); text.textContent = messages.join('\n\n');
         if (!dialog.open) dialog.showModal();
         void copyError();
     };

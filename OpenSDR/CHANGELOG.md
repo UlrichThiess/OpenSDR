@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6.22 · Zwischenstand
+
+- **RSPduo-Wiederherstellung:** Nach zehn Sekunden erfolgreich gelieferter Samples werden sowohl Empfangs- als auch Firmware-Wiederherstellung wieder freigegeben. Ein früherer Firmware-Neustart sperrt damit spätere Fehler nicht mehr dauerhaft. Jeder Wiederherstellungsversuch beginnt die Stabilitätsfrist neu; schnelle Folgefehler bleiben begrenzt. Tests mit dem echten WASM-Kern stellen die gemeldete Folge aus USB-Timeout und NetworkError beim STOP-Flush nach.
+- **Fenster verschieben:** Das gezogene Fenster behält seine volle Höhe. Innere Bereiche sämtlicher Fenster bleiben während der Dock-Vorschau unverändert und werden erst nach dem Ablegen angepasst; Zwischenhöhen werden nicht gespeichert.
+- **Fehlerfenster:** Kopieren-Button und Kopierhinweis entfernt. Der Fehlertext wird weiterhin automatisch kopiert. Bei zunächst blockierter Zwischenablage wird der Versuch beim Klick in das Fenster oder auf X still wiederholt. Nur X schließt das Fenster.
+
 ## 2.2.6.21 · Zwischenstand
 
 - **Spektrumfarben:** Linie und Füllfläche verwenden einen vertikalen, zur Pegelhöhe passenden Verlauf aus der Wasserfallpalette. Frequenzspalten werden nicht mehr durchgehend mit ihrer Spitzenfarbe gefüllt; monochrome Farben bleiben einfarbig.

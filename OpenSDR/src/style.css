@@ -164,9 +164,6 @@ main { padding: 12px 0 20px; }
 .error-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .error-dialog h2 { margin: 0; font-size: 18px; }
 .error-dialog pre { margin: 18px 0; max-height: 55dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; color: #ffc2ca; font: 13px/1.6 system-ui, sans-serif; }
-.error-copy-row { display: flex; align-items: center; gap: 12px; }
-.error-copy-row button { padding: 7px 12px; color: #d7e8f1; background: #203243; border: 1px solid #426377; border-radius: 5px; }
-#error-copy-feedback { color: #a7bdcd; font-size: 12px; }
 footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; border-top: 1px solid #263244; padding: 12px 0 20px; color: #8da5b8; font-size: 10px; }
 footer a { color: #a7c7d0; text-decoration: none; }
 footer a:hover { text-decoration: underline; }
@@ -420,7 +417,7 @@ main { padding: 6px 0; min-width: 0; }
 .saved-frequencies { margin-top: 12px; color: #afc8d6; font-size: 10px; }
 .saved-frequencies > summary { cursor: pointer; }
 .dock-placeholder { flex: 0 0 var(--preview-height, 160px); min-height: 90px; border: 2px dashed #5eebd8; border-radius: 8px; background: #1b564247; box-shadow: inset 0 0 0 3px #0e223080; color: #b6ffed; display: grid; place-items: center; font-size: 12px; font-weight: 600; text-align: center; }
-.dock-panel.is-dragging { position: fixed; top: 0; left: 0; z-index: 100; margin: 0; min-height: 0 !important; max-height: 360px; pointer-events: none; opacity: .8; box-shadow: 0 12px 32px #0009; border-color: #69e9d8; resize: none; will-change: transform; }
+.dock-panel.is-dragging { position: fixed; top: 0; left: 0; z-index: 100; margin: 0; min-height: 0 !important; max-height: none; pointer-events: none; opacity: .8; box-shadow: 0 12px 32px #0009; border-color: #69e9d8; resize: none; will-change: transform; }
 .dock-panel.is-dragging .panel-grip { cursor: grabbing; }
 .dock-layout.dragging { cursor: grabbing; user-select: none; }
 .dock-zone.drop-target { outline: none; }

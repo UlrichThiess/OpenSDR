@@ -18,7 +18,8 @@ async function recover(value, error) {
     const restartStream = running && usb.readTimedOut && !streamRecovered;
     const firmwareRequired = usb.restartRequired || (usb.readTimedOut && streamRecovered);
     if (!value || (!restartStream && (recovered || !firmwareRequired))) throw error;
-    if (restartStream) { streamRecovered = true; stableSamples = 0; }
+    stableSamples = 0;
+    if (restartStream) streamRecovered = true;
     else recovered = true;
     const failedUsb = usb;
     running = false; chunks = []; available = 0;
@@ -48,7 +49,7 @@ async function configure(value) {
     const restart = running && !liveTune;
     chunks = []; available = 0; stream?.clear(); usb.error = '';
     // Der neue Versuch schliesst Steuerfehler beim Beenden des alten Tuners ein.
-    // Reads, identische Einstellungen, Live-Abstimmung und recover() erneuern ihn nicht.
+    // Einzelne Reads, identische Einstellungen, Live-Abstimmung und recover() erneuern ihn nicht.
     if (restart) { recovered = false; streamRecovered = false; stableSamples = 0; }
     try {
         if (restart) {
@@ -90,10 +91,11 @@ async function read(length) {
         offset += count; chunk.offset += count; available -= count;
         if (chunk.offset === chunk.I.length) chunks.shift();
     }
-    // Erst zehn Sekunden tatsaechlich gelieferter Samples geben einen neuen
-    // Versuch frei. Warten und Frequenzwechsel erlauben keine Neustartschleife.
-    if (streamRecovered && (stableSamples += length) >= rate * 10) {
-        streamRecovered = false; stableSamples = 0;
+    // Erst zehn Sekunden tatsaechlich gelieferter Samples geben neue
+    // Stream- und Firmware-Versuche frei. Warten und Frequenzwechsel allein
+    // erlauben keine Neustartschleife. Jeder neue Ausfall beginnt die Frist neu.
+    if ((streamRecovered || recovered) && (stableSamples += length) >= rate * 10) {
+        streamRecovered = false; recovered = false; stableSamples = 0;
     }
     return { I, Q, frequency, data: { rspGaps: module._rsp_gaps() } };
 }

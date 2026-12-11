@@ -259,6 +259,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
 
     function beginDrag() {
         const { panel, name } = drag;
+        Object.values(panels).forEach(item => item.dispatchEvent?.(new Event('paneldockstart')));
         const rect = panel.getBoundingClientRect();
         const placeholder = document.createElement('div'); placeholder.className = 'dock-placeholder';
         placeholder.dataset.placeholder = panel.dataset.panel;
@@ -270,7 +271,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         drag.offsetX = Math.min(drag.startX - rect.left, rect.width - 20); drag.offsetY = drag.startY - rect.top;
         panel.before(placeholder);
         panel.classList.add('is-dragging');
-        panel.style.width = `${rect.width}px`; panel.style.height = `${Math.min(rect.height, 360)}px`;
+        panel.style.width = `${rect.width}px`; panel.style.height = `${rect.height}px`;
         // Das gezogene Fenster bleibt sichtbar, wenn seine Quellspalte zuklappt.
         layout.append(panel);
         layout.classList.add('dragging');
@@ -352,6 +353,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
             if (accepted) revealPanel(panel);
         }
         layout.classList.remove('dragging');
+        if (current.active) Object.values(panels).forEach(item => item.dispatchEvent?.(new Event('paneldockend')));
         Object.values(zones).forEach((zone) => zone.classList.remove('drop-target'));
         if (layout.hasPointerCapture(current.pointerId)) layout.releasePointerCapture(current.pointerId);
         if (current.active) current.grip.focus({ preventScroll: true });
