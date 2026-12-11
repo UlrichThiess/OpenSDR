@@ -609,8 +609,8 @@ main { padding: 6px 0; min-width: 0; }
 canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .plot-menu > label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; font-size: 12px; }
 .plot-menu > label[hidden] { display: none; }
-.plot-menu select { width: 140px; min-width: 0; background: #17283c; color: #c6d9e7; border: 1px solid #3b5062; border-radius: 4px; padding: 5px; }
-.plot-menu select:focus-visible { outline: 2px solid #64ebd2; outline-offset: 2px; }
+.plot-menu select, .plot-menu input[type=number] { width: 140px; min-width: 0; background: #17283c; color: #c6d9e7; border: 1px solid #3b5062; border-radius: 4px; padding: 5px; }
+.plot-menu select:focus-visible, .plot-menu input[type=number]:focus-visible { outline: 2px solid #64ebd2; outline-offset: 2px; }
 .plot-menu .peak-switch, .plot-menu .peak-switch select { color: #ecc45c; }
 .plot-menu > small { display: block; margin-top: 12px; color: #91aebe; font-size: 11px; line-height: 1.4; }
 .settings-menu button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 4px; background: transparent; color: #dfedf5; font-size: 13px; text-align: left; }
@@ -784,9 +784,13 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .settings-menu .settings-switch:checked::before { transform: translateX(14px); background: #fff; }
 .settings-menu .settings-switch:focus-visible { outline: 2px solid #68e6cf; outline-offset: 3px; }
 .spectrum-3d .signal-axis, .spectrum-3d #audio-signal-axis { height: 54%; align-self: end; }
-.spectrum-perspective { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 6px; color: #a7bfce; font-size: 10px; }
+.spectrum-perspective { grid-column: 1; grid-row: 1; min-width: 0; padding: 0 13px; }
 .spectrum-perspective[hidden] { display: none; }
-.spectrum-perspective input { flex: 1; width: 100%; min-width: 0; height: 18px; margin: 0; accent-color: #42d7c5; cursor: ew-resize; }
+.spectrum-perspective-track { position: relative; height: 22px; --perspective-position: 50%; }
+.spectrum-perspective-track::before { content: ''; position: absolute; top: 50%; left: 0; right: 0; border-top: 1px solid #466276; }
+.spectrum-perspective-handle { position: absolute; top: 50%; left: var(--perspective-position); transform: translate(-50%, -50%); width: 25px; height: 21px; padding: 0 3px; border: 1px solid #7b8b99; border-radius: 4px; background: #10232e; color: #a7bfce; font-size: 14px; line-height: 19px; cursor: ew-resize; touch-action: none; }
+.spectrum-perspective-handle:focus-visible { outline: 2px solid #68e6cf; outline-offset: 1px; }
+.plot-menu input[type=number]:disabled { opacity: .45; cursor: default; }
 .audio-chart.spectrum-3d { grid-template-rows: 22px minmax(0, 1fr); }
 .audio-chart.spectrum-3d canvas, .audio-chart.spectrum-3d #audio-signal-axis { grid-row: 2; }
 

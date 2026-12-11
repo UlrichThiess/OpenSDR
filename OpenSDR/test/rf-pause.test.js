@@ -22,7 +22,7 @@ function display() {
         waterfall: { width: 4, height: 100, getContext: () => wctx },
         'waterfall-time': { width: 4, height: 100 },
         averaging: { value: '0.3' }, 'peak-hold': { value: '10' }, 'waterfall-speed': { value: 'normal' },
-        'waterfall-palette': { value: 'classic' }, 'spectrum-palette': { value: 'gray' }, 'spectrum-view': { value: '2d' }, 'spectrum-perspective': { value: '0' }, 'sample-rate': { value: '2048000' }
+        'waterfall-palette': { value: 'classic' }, 'spectrum-palette': { value: 'gray' }, 'spectrum-view': { value: '2d' }, 'spectrum-angle': { value: '0' }, 'sample-rate': { value: '2048000' }
     };
     const levels = new ScopeLevels(4), clock = new WaterfallClock(), timeline = new WaterfallTimeline();
     const spectrum = { sampleVersion: 0, sampleTime: 0, getSpectrum: out => { fftReads++; out.set(values); } };

@@ -48,7 +48,7 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
     }
     const saved = { document: globalThis.document, window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
     const ids = ['audio-plots', 'audio-splitter', 'audio-split', 'audio-meter', 'audio-meter-canvas', 'audio-spectrum', 'audio-waterfall',
-        'audio-spectrum-view', 'audio-spectrum-perspective', 'audio-waterfall-time', 'audio-signal-axis', 'audio-level-offset', 'audio-contrast', 'audio-waterfall-gradient', 'audio-contrast-output',
+        'audio-spectrum-view', 'audio-spectrum-angle', 'audio-waterfall-time', 'audio-signal-axis', 'audio-level-offset', 'audio-contrast', 'audio-waterfall-gradient', 'audio-contrast-output',
         'audio-frequency-min', 'audio-frequency-max', 'audio-frequency', 'audio-filter-frequency-axis', 'audio-filter-frequency', 'audio-peak-hold',
         'audio-level-value', 'audio-meter-mode', 'audio-averaging', 'audio-waterfall-speed', 'audio-waterfall-palette', 'audio-spectrum-palette'];
     const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
@@ -57,8 +57,8 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         'audio-frequency-max': 20000, 'audio-peak-hold': 'off', 'audio-averaging': '0.3', 'audio-waterfall-speed': 'normal', 'audio-spectrum-palette': 'gray' })) elements[id].value = String(value);
     for (const id of ['audio-frequency']) elements[id].ticks = new Element();
     elements['audio-spectrum'].parentElement = new Element();
-    elements['audio-spectrum-perspective'].parentElement = new Element();
-    elements['audio-spectrum-perspective'].value = '0';
+    elements['audio-spectrum-angle'].parentElement = new Element();
+    elements['audio-spectrum-angle'].value = '0';
     elements['audio-plots'].clientHeight = 236;
     globalThis.document = { getElementById: id => elements[id], createElement: () => new Element() };
     const globalListeners = {};

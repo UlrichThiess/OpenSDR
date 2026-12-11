@@ -316,7 +316,7 @@ const rows = [
     ["OpenSDR Startseite", "Accueil OpenSDR", "Pagina iniziale OpenSDR"],
     ["RTL-SDR · lokal im Browser", "RTL-SDR · local dans le navigateur", "RTL-SDR · locale nel browser"],
     ["Quelle", "Source", "Sorgente"], ["Laufband", "Bandeau défilant", "Notiziario scorrevole"],
-    ["Fluchtpunkt", "Point de fuite", "Punto di fuga"],
+    ["Fluchtpunkt (°)", "Point de fuite (°)", "Punto di fuga (°)"],
     ["Fluchtpunkt des Signalspektrums", "Point de fuite du spectre du signal", "Punto di fuga dello spettro del segnale"],
     ["Fluchtpunkt des Audiospektrums", "Point de fuite du spectre audio", "Punto di fuga dello spettro audio"],
     ["Fluchtpunkt verschieben · Doppelklick: Mitte", "Déplacer le point de fuite · Double-clic : centre", "Sposta il punto di fuga · Doppio clic: centro"],

@@ -35,33 +35,42 @@ test('Perspektive haelt Frequenzachse und Pegelhoehe vorne fest und rueckt Histo
 test('Fluchtpunkt verschiebt nur die Tiefe; Ursprung, vordere Frequenzpositionen und Pegelhoehe bleiben fest', () => {
     for (const width of [240, 1200]) for (const height of [100, 400]) {
         const front = spectrum3DPlane(width, height, 0), center = spectrum3DPlane(width, height, 1);
-        for (const perspective of [-100, -50, 0, 50, 100]) {
+        for (const perspective of [-45, -25, 0, 25, 45]) {
             assert.deepEqual(spectrum3DPlane(width, height, 0, perspective), front);
             const back = spectrum3DPlane(width, height, 1, perspective);
             assert.equal(back.width, center.width); assert.equal(back.height, center.height); assert.equal(back.bottom, center.bottom);
-            assert.ok(Math.abs(back.left - center.left - width * .18 * perspective / 100) < 1e-8);
+            assert.ok(Math.abs(back.left - center.left - width * .18 * Math.tan(perspective * Math.PI / 180)) < 1e-8);
             for (const frequency of [.25, .75]) {
                 const start = frequency * width, end = back.left + frequency * back.width;
                 const intersection = start + (end - start) / .18;
-                assert.ok(Math.abs(intersection - width * (.5 + perspective / 100)) < 1e-8, 'Frequenzlinien laufen zum gewaehlten Fluchtpunkt');
+                assert.ok(Math.abs(intersection - width * (.5 + Math.tan(perspective * Math.PI / 180))) < 1e-8, 'Frequenzlinien laufen zum gewaehlten Fluchtpunkt');
             }
         }
         assert.deepEqual(spectrum3DPlane(width, height, 1, NaN), center);
-        assert.deepEqual(spectrum3DPlane(width, height, 1, 200), spectrum3DPlane(width, height, 1, 100));
+        assert.deepEqual(spectrum3DPlane(width, height, 1, 200), spectrum3DPlane(width, height, 1, 45));
     }
 });
 
 test('Fluchtpunkte werden fuer Signal und Audio getrennt gespeichert und sicher begrenzt', () => {
-    const controls = normalizePreferences({ controls: { 'spectrum-perspective': -73, 'audio-spectrum-perspective': 42 } }).controls;
-    assert.equal(controls['spectrum-perspective'], -73); assert.equal(controls['audio-spectrum-perspective'], 42);
+    const controls = normalizePreferences({ controls: { 'spectrum-angle': -33, 'audio-spectrum-angle': 42 } }).controls;
+    assert.equal(controls['spectrum-angle'], -33); assert.equal(controls['audio-spectrum-angle'], 42);
     const roundtrip = normalizePreferences(JSON.parse(JSON.stringify({ controls }))).controls;
-    assert.equal(roundtrip['spectrum-perspective'], -73); assert.equal(roundtrip['audio-spectrum-perspective'], 42);
-    for (const id of ['spectrum-perspective', 'audio-spectrum-perspective']) {
+    assert.equal(roundtrip['spectrum-angle'], -33); assert.equal(roundtrip['audio-spectrum-angle'], 42);
+    for (const id of ['spectrum-angle', 'audio-spectrum-angle']) {
         assert.equal(normalizePreferences({}).controls[id], 0);
         assert.equal(normalizePreferences({ controls: { [id]: 'oops' } }).controls[id], 0);
-        assert.equal(normalizePreferences({ controls: { [id]: -200 } }).controls[id], -100);
-        assert.equal(normalizePreferences({ controls: { [id]: 200 } }).controls[id], 100);
+        assert.equal(normalizePreferences({ controls: { [id]: -200 } }).controls[id], -45);
+        assert.equal(normalizePreferences({ controls: { [id]: 200 } }).controls[id], 45);
     }
+});
+
+test('Bisherige prozentuale Fluchtpunkte werden einmalig in Grad umgerechnet', () => {
+    const migrated = normalizePreferences({ controls: { 'spectrum-perspective': -73, 'audio-spectrum-perspective': 42 } }).controls;
+    assert.equal(migrated['spectrum-angle'], -36); assert.equal(migrated['audio-spectrum-angle'], 23);
+    assert.equal(migrated['spectrum-perspective'], undefined);
+    const explicit = normalizePreferences({ controls: { 'spectrum-perspective': 100, 'spectrum-angle': -20 } });
+    assert.equal(explicit.controls['spectrum-angle'], -20);
+    assert.deepEqual(normalizePreferences({ controls: migrated }).controls, migrated);
 });
 
 test('3D zeichnet endliche Koordinaten und behaelt einzelne starke FFT-Bins beim Verdichten', () => {

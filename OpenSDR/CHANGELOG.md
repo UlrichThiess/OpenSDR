@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.6.32 · Zwischenstand
+
+- **3D-Fluchtpunkt:** Kleiner verschiebbarer Griff auf einer dünnen Linie statt beschriftetem Schieberegler. Winkelfeld von −45° bis +45° direkt nach der Ansichtsauswahl in beiden Spektrummenüs, in 2D deaktiviert. Griff und Menü bleiben synchron, Doppelklick zentriert; gespeicherte Fluchtpunkte werden übernommen.
+- **Performance-Diagnose:** `OpenSDRPerformance.start(10)` misst auf Anforderung zehn Sekunden lang Zeichenrate, Abstände und Laufzeiten für Signal/Wasserfall, Audioanzeige/FFT, Filter, Pegel und synchrone IQ-Verarbeitung. Unterstützte Browser liefern zusätzlich lange Hauptthread-Tasks und lange Browser-Frames. Ergebnis als Tabelle und JSON in der Konsole; Diagnose endet automatisch und bleibt ansonsten ausgeschaltet.
+
 ## 2.2.6.31 · Zwischenstand
 
 - **Einstellungen:** Zusätzlicher Trennstrich zwischen Quelle und Laufband.

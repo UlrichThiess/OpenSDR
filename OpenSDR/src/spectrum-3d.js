@@ -4,7 +4,8 @@ import { spectrum3DStroke } from './spectrum-style.js';
 export const spectrum3DHeight = .54;
 export function spectrum3DPlane(width, height, depth, perspective = 0) {
     const scale = 1 - .18 * depth;
-    const vanishingPoint = .5 + (Number.isFinite(perspective) ? Math.max(-100, Math.min(100, perspective)) : 0) / 100;
+    const angle = Number.isFinite(perspective) ? Math.max(-45, Math.min(45, perspective)) : 0;
+    const vanishingPoint = .5 + Math.tan(angle * Math.PI / 180);
     // Nur entfernte Ebenen zum Fluchtpunkt verschieben; die Vorderkante bleibt fest.
     return { left: scale === 1 ? 0 : width * (1 - scale) * vanishingPoint, width: width * scale,
         bottom: height * (1 - .54 * depth), height: height * spectrum3DHeight * scale };

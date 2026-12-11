@@ -173,3 +173,21 @@ Gesamtanwendung mit DAB/DAB+: GPL-3.0-or-later. Bisheriger eigener Code weiterhi
 Unverschlüsselte **TPEG2-TEC-Verkehrsmeldungen** werden aus DAB-Paketdiensten im Fenster **TMC / TPEG** angezeigt, mit Regionsfilter, Zähler, Wiederholungserkennung sowie sofortiger Aufhebung und Ablaufkontrolle. [Unterstützte Formate und Grenzen](TPEG.md).
 
 Betriebsart mit lokaler MP2-/AAC-Dekodierung und DAB-Programmliste im DAB-Fenster sowie in der Senderliste. DAB liegt im Standard direkt unter Betriebsart, RDS darunter. DAB, RDS und Senderliste sind zunächst eingeklappt. **Suchen** prüft alle DAB-Kanäle mit **500 ms Zeitbudget pro Kanal einschließlich Abstimmen**. DAB-Synchronisation genügt als Treffer; die Programmliste wird beim anschließenden Empfang geladen. Leere und schwache Kanäle werden ohne verlängerte Wartezeit übersprungen. Test ohne Stick: Quelle Testsignal, Betriebsart DAB, Kanal 5C; OFFgrid Plus oder OFFgrid Classic wählen. [Anleitung und Grenzen](DAB.md).
+
+## Performance in der Browserkonsole prüfen
+
+Während des Empfangs in der Konsole eingeben:
+
+```js
+OpenSDRPerformance.start(10)
+```
+
+OpenSDR zehn Sekunden sichtbar lassen. Danach erscheinen Zeichenrate (Ziel: 30/s), mittlere, Median-, P95- und maximale Zeiten sowie lange Hauptthread-Tasks/Browser-Frames, sofern unterstützt. Einmal in 2D und einmal in 3D mit gleichen Einstellungen messen. Eingeklappte oder durch angedockte Entwicklertools verkleinerte Diagramme verändern die Last; für den Vergleich dieselbe Fenstergröße verwenden.
+
+Das letzte Ergebnis lässt sich in der Chrome-Konsole kopieren:
+
+```js
+copy(JSON.stringify(OpenSDRPerformance.last, null, 2))
+```
+
+`OpenSDRPerformance.stop()` beendet eine Messung vorzeitig. Messungen laufen nur auf Anforderung, maximal 60 Sekunden. Die Zeiten betreffen JavaScript und Canvas-Aufrufe auf dem Hauptthread; sie sind keine CPU-Prozentwerte und messen weder GPU-Zeit noch USB-Worker oder Audio-Worklet separat. Lange Tasks/Frames können Zeichen- und IQ-Zeiten enthalten und dürfen nicht dazuaddiert werden. Hintergrundzeit und Einstellungen vor/nach der Messung stehen im Bericht; die Daten bleiben lokal.

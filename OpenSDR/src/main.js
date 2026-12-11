@@ -20,6 +20,9 @@ import { initAudioFilterSplit } from './audio-filter-layout.js';
 import { RfLevel, initRfMeter } from './rf-meter.js';
 import { initRfSplit } from './rf-layout.js';
 import { initPlotMenu } from './plot-menu.js';
+import { initSpectrumPerspective } from './spectrum-perspective.js';
+import { PerformanceDiagnostics } from './performance-diagnostics.js';
+import { APP_VERSION } from './version.js';
 import { createRfZoom } from './plot-zoom.js';
 import { rfFrequencyBounds, rfHistoryCrop, wireRfFrequency } from './rf-frequency.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
@@ -114,7 +117,17 @@ function receiverSource() {
     return $('source').value === 'demo' ? 'demo' : $('usb-receiver').value === 'sdrplay' ? 'sdrplay' : 'usb';
 }
 
-const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource(() => state.mode)) : usbProvider.get().then(source => new DcCorrectedSource(source, rate => receiverSource() === 'sdrplay' && state.mode === 'DAB' ? 0 : rate / 32)) }, CompositeReceiver.of(spectrum, rds, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => {
+const performanceDiagnostics = new PerformanceDiagnostics({ context: () => ({
+    version: APP_VERSION, browser: navigator.userAgent, logicalCpus: navigator.hardwareConcurrency,
+    pixelRatio: window.devicePixelRatio, viewport: [window.innerWidth, window.innerHeight],
+    source: receiverSource(), mode: state.mode, receiving: state.playing, sampleRate: Number($('sample-rate').value),
+    signalView: $('spectrum-view').value, audioView: $('audio-spectrum-view').value,
+    signalFft: spectrum.size, audioFft: audioPlayer.analysis.size,
+    signalCanvas: [$('spectrum').width, $('spectrum').height], audioCanvas: [$('audio-spectrum').width, $('audio-spectrum').height]
+}) });
+window.OpenSDRPerformance = Object.freeze({ start: seconds => performanceDiagnostics.start(seconds), stop: () => performanceDiagnostics.stop(),
+    get last() { return performanceDiagnostics.last; } });
+const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource(() => state.mode)) : usbProvider.get().then(source => new DcCorrectedSource(source, rate => receiverSource() === 'sdrplay' && state.mode === 'DAB' ? 0 : rate / 32)) }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, rds, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => {
     rfLevel.receiveSamples(block);
     if (Number.isFinite(block.data?.rspGaps)) {
         const message = block.data.rspGaps ? tr`USB-Paketlücken: ${block.data.rspGaps}` : t('USB-Datenstrom ohne Paketlücken');
@@ -127,7 +140,7 @@ const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.reso
             dabScanner.observeSpectrum(scanSpectrum, block.frequency, block.I.length / DAB_RATE);
         }
     } else demodulator.receiveSamples(block);
-} }));
+} })));
 const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), favoriteSort: preferences.favoriteSort, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
 let spec = new Float32Array(spectrum.size);
 let scanSpectrum = new Float32Array(spectrum.size);
@@ -773,7 +786,7 @@ function paintCharts(utc = Date.now()) {
         spectrumHistory.sync(`${state.hz}/${$('sample-rate').value}/${n}`);
         if (levels.initialized && (fresh || !spectrumHistory.length)) spectrumHistory.push(smooth, now);
         spectrumHistory.paint(ctx, { width: chart.width, height: chart.height, bounds,
-            perspective: Number($('spectrum-perspective').value),
+            perspective: Number($('spectrum-angle').value),
             colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, palette: $('spectrum-palette').value,
             zoom: state.zoom, offset: state.frequencyOffset, ticks: axisTicks.get('spectrum') || [],
             tuned: (state.hz - plotBounds().min) / plotSpan(), ratio,
@@ -1279,10 +1292,19 @@ function restorePreferences() {
 const displayClock = new DisplayClock();
 function loop(time) {
     // Beim Andocken haben Zeiger und Layout Vorrang vor den aufwendigen Canvas-Zeichnungen.
-    if (!document.hidden && !document.querySelector('.dock-layout.dragging') && displayClock.ready(time)) {
-        const utc = Date.now(); paintCharts(utc); audioView.paint(time, utc); audioFilterView.paint();
+    const drawing = !document.hidden && !document.querySelector('.dock-layout.dragging') && displayClock.ready(time);
+    const measuring = performanceDiagnostics.active;
+    if (measuring) performanceDiagnostics.frame(time, drawing);
+    if (drawing) {
+        const utc = Date.now(); paintCharts(utc);
+        if (measuring) performanceDiagnostics.mark('Signal + Wasserfall');
+        audioView.paint(time, utc);
+        if (measuring) performanceDiagnostics.mark('Audioanzeige + FFT');
+        audioFilterView.paint();
+        if (measuring) performanceDiagnostics.mark('Filteranzeige');
         rfMeter.paint(rfLevel.read(spec, { receiving: state.playing && !state.busy, frequency: state.hz,
             rate: Number($('sample-rate').value), bandwidth: Number($('bandwidth').value), mode: state.mode }, time), time);
+        if (measuring) { performanceDiagnostics.mark('Signalpegel'); performanceDiagnostics.endFrame(); }
     }
     requestAnimationFrame(loop);
 }
@@ -1345,9 +1367,9 @@ $('spectrum-resolution').addEventListener('change', changeSpectrumResolution);
 const updateSpectrumView = () => {
     const threeD = $('spectrum-view').value === '3d';
     $('rf-spectrum-section').classList.toggle('spectrum-3d', threeD);
-    $('spectrum-perspective').parentElement.hidden = !threeD;
 };
-$('spectrum-perspective').addEventListener('dblclick', () => { $('spectrum-perspective').value = '0'; persistPreferences(); });
+for (const prefix of ['', 'audio-']) initSpectrumPerspective({ field: $(prefix + 'spectrum-angle'), handle: $(prefix + 'spectrum-perspective'),
+    view: $(prefix + 'spectrum-view'), onChange: persistPreferences });
 $('spectrum-view').addEventListener('change', () => { spectrumHistory.reset(); updateSpectrumView(); });
 updateSpectrumView();
 $('audio-spectrum-resolution').addEventListener('change', () => audioPlayer.analysis.setSize(Number($('audio-spectrum-resolution').value)));
@@ -1390,6 +1412,7 @@ window.addEventListener('storage', event => {
     reloadSettings();
 });
 document.addEventListener('visibilitychange', () => {
+    performanceDiagnostics.visibilityChanged(document.hidden);
     adMute.checkDeadline();
     if (document.visibilityState === 'hidden') persistPreferences();
     else if (state.playing) audioPlayer.resume().catch(error => showMessage(error.message, true));
