@@ -15,8 +15,12 @@ export function fitStack(rows, available, minima, maxima = []) {
     return result;
 }
 
-export function stackSplitterEnabled(rows, minima, index) {
-    return rows[index] > minima[index] + .5 || rows[index + 1] > minima[index + 1] + .5;
+export function stackSplitterEnabled(rows, minima, index, maxima = []) {
+    const canGrowAbove = rows[index] < (maxima[index] ?? Infinity) - .5
+        && rows.some((value, i) => i > index && value > minima[i] + .5);
+    const canGrowBelow = rows[index + 1] < (maxima[index + 1] ?? Infinity) - .5
+        && rows.some((value, i) => i <= index && value > minima[i] + .5);
+    return canGrowAbove || canGrowBelow;
 }
 
 // Ein Zug vergroessert nur eine Zeile. Nachbarn geben von nah nach fern Platz ab.
@@ -37,7 +41,7 @@ export function initStackLayout({ area, splitters, minima, maxima = [], gaps, re
         if (!rows) return;
         paint(rows);
         splitters.forEach((element, index) => {
-            const enabled = stackSplitterEnabled(rows, minima, index);
+            const enabled = stackSplitterEnabled(rows, minima, index, maxima);
             element.setAttribute('aria-disabled', String(!enabled)); element.tabIndex = enabled ? 0 : -1;
             element.setAttribute('aria-valuemin', String(sum(minima.slice(0, index + 1))));
             element.setAttribute('aria-valuemax', String(Math.min(sum(rows.slice(0, index).map((_, i) => maxima[i] ?? Infinity)) + (maxima[index] ?? Infinity), Math.max(0, sum(rows) - sum(minima.slice(index + 1))))));
@@ -75,13 +79,13 @@ export function initStackLayout({ area, splitters, minima, maxima = [], gaps, re
     splitters.forEach((element, index) => {
         element.addEventListener('pointerdown', event => {
             if (event.button !== 0 || drag) return;
-            render(); if (!rows || !stackSplitterEnabled(rows, minima, index)) return;
+            render(); if (!rows || !stackSplitterEnabled(rows, minima, index, maxima)) return;
             event.preventDefault(); element.focus({ preventScroll: true });
             drag = { id: event.pointerId, pointerType: event.pointerType, index, y: event.clientY, rows: [...rows] };
             element.setPointerCapture(event.pointerId); element.classList.add('adjusting');
         });
         const restoreDefault = () => {
-            render(); if (rows && stackSplitterEnabled(rows, minima, index)) save(moveStackSplit(rows, minima, index, reset(index, rows, height), maxima));
+            render(); if (rows && stackSplitterEnabled(rows, minima, index, maxima)) save(moveStackSplit(rows, minima, index, reset(index, rows, height), maxima));
         };
         element.addEventListener('dblclick', restoreDefault);
         element.addEventListener('keydown', event => {
@@ -90,7 +94,7 @@ export function initStackLayout({ area, splitters, minima, maxima = [], gaps, re
             if (!(event.key in steps) && event.key !== 'Home') return;
             event.preventDefault(); render();
             if (event.key === 'Home') restoreDefault();
-            else if (rows && stackSplitterEnabled(rows, minima, index)) save(moveStackSplit(rows, minima, index, steps[event.key], maxima));
+            else if (rows && stackSplitterEnabled(rows, minima, index, maxima)) save(moveStackSplit(rows, minima, index, steps[event.key], maxima));
         });
     });
     // Ein abgebrochener aeusserer Zug stellt auch die innere Aufteilung wieder her.

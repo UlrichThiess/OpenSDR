@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.6.20 · Zwischenstand
+
+- **Spektrumfarben:** Mehrfarbige Linien verwenden die aktuellen Intensitäten des Wasserfalls bei weiterhin geglätteter Kurvenhöhe. Nur dunkle Regenbogenfarben werden aufgehellt; starke Signale behalten ihre satten Farben.
+- **Pegelanzeigen:** Wieder durchgehende Farbbalken. Teilstriche ragen weiter über Balken und Zeigerbogen hinaus; die Farbbänder werden mit der Anzeigenhöhe dicker.
+- **Höhentrenner:** Auch entfernte Bereiche können Höhe abgeben. Wird der unterste Bereich aufgezogen, werden alle dafür nutzbaren Trenner wieder aktiv.
+- **Fehlerfenster:** Fehler erscheinen in einem eigenen Fenster, bleiben bis zum Schließen über X sichtbar und werden automatisch kopiert. Mehrere unterschiedliche Fehler bleiben gemeinsam lesbar. Escape, Klick daneben und Empfangsneustart schließen das Fenster nicht. Bei gesperrtem automatischem Zwischenablagezugriff kann „Kopieren“ verwendet werden.
+
 ## 2.2.6.19 · Zwischenstand
 
 - **Farbauswahl:** „S/W“ heißt „Weiß“, die bisherige Palette „Standard“ heißt „Regenbogen“. Die Regenbogenlinie ist im Spektrum deutlich heller; Wasserfallfarben und bestehende Farbauswahlen bleiben erhalten.

@@ -1,5 +1,9 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Fehlermeldung", "Message d’erreur", "Messaggio di errore"],
+    ["Kopieren", "Copier", "Copia"],
+    ["Fehlertext kopiert.", "Texte de l’erreur copié.", "Testo dell’errore copiato."],
+    ["Automatisches Kopieren nicht möglich. Bitte „Kopieren“ anklicken.", "Copie automatique impossible. Veuillez cliquer sur « Copier ».", "Copia automatica non disponibile. Fai clic su « Copia »."],
     ["Sehr schnell", "Très rapide", "Molto veloce"],
     ["Spektrumfarben", "Couleurs du spectre", "Colori dello spettro"],
     ["Auflösung", "Résolution", "Risoluzione"],

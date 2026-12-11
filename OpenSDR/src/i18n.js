@@ -11,6 +11,10 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Fehlermeldung": "Error message",
+    "Kopieren": "Copy",
+    "Fehlertext kopiert.": "Error text copied.",
+    "Automatisches Kopieren nicht möglich. Bitte „Kopieren“ anklicken.": "Automatic copying is unavailable. Please click “Copy”.",
     "Sehr schnell": "Very fast",
     "Spektrumfarben": "Spectrum colors",
     "Auflösung": "Resolution",

@@ -156,6 +156,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             for (let i = 0; i < smooth.length; i++) peaks.updatePeak(i, Math.max(reading.spectrum[i], smooth[i]), elapsed);
             initialized = true;
             paintSpectrumTrace(ctx, { width: w, height: h, bounds, levelAt: x => pixelLevel(smooth, x, w),
+                colorLevelAt: x => pixelLevel(reading.spectrum, x, w),
                 palette: document.getElementById('audio-spectrum-palette').value, contrast: Number(contrastInput.value) });
             if (peaks.peakSeconds) {
                 ctx.beginPath();

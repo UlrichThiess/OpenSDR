@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { UsbReceiverProvider, USB_FILTERS } from '../src/usb-source.js';
 import { initMessage } from '../src/message.js';
+import { initErrorDialog } from '../src/error-dialog.js';
 import { RspProvider } from '../src/rsp-source.js';
 import { RSP_RATES, RTL_RATES, rspLnaMax } from '../src/rsp-usb.js';
 import { ReceiverProfiles } from '../src/receiver-profiles.js';
@@ -34,7 +35,10 @@ function ui({ playing = false, demo = false } = {}) {
     const state = { playing, busy: false, mode: 'WBFM', hz: 99500000 };
     const message = { textContent: '' }, classes = new Set();
     const banner = { hidden: true, classList: { contains: name => classes.has(name), toggle: (name, value) => value ? classes.add(name) : classes.delete(name) } };
-    const display = initMessage(banner, message, { setTimer: () => 1, clearTimer() {} });
+    const dialog = new EventTarget(), close = new EventTarget(), errorText = { textContent: '' };
+    dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; };
+    const reportError = initErrorDialog({ dialog, close, text: errorText, copy: new EventTarget(), feedback: {}, writeClipboard: async () => {} });
+    const display = initMessage(banner, message, { reportError, setTimer: () => 1, clearTimer() {} });
     const showMessage = Object.assign((text, error) => { if (error) errors.push(text); display(text, error); }, {
         hold(text) { errors.push(text); display.hold(text); }, release: display.release
     });
@@ -56,7 +60,7 @@ function ui({ playing = false, demo = false } = {}) {
     });
     vm.runInContext(uiCode, context);
     context.updateReceiverControls();
-    return { $, context, state, provider, picker, events, errors, audio: () => audio, releaseGesture: () => { gesture = false; }, message, failStart: (value = true) => { failStart = value; } };
+    return { $, context, state, provider, picker, events, errors, audio: () => audio, releaseGesture: () => { gesture = false; }, message, dialog, close, errorText, failStart: (value = true) => { failStart = value; } };
 }
 
 test('USB-Dialog enthaelt beide RTL-IDs und RSPduo, Auswahl oeffnet noch kein Geraet', async () => {
@@ -180,22 +184,25 @@ test('Geraetewechsel wendet gespeicherte Regler und Hardwareparameter vor dem St
     assert.equal(f.$('rsp-fm-notch').checked, true); assert.ok(f.events.includes('bias:false'));
 });
 
-test('Empfangsfehler bleibt nach Stop und fehlgeschlagenem Start bis zum erfolgreichen Neustart stehen', async () => {
+test('Empfangsfehler bleibt nach Stop, Startfehler und erfolgreichem Neustart bis zum X sichtbar', async () => {
     const f = ui({ playing: true });
     f.context.handleRadioEvent({ detail: { type: 'error', exception: new Error('USB timeout') } });
     await f.context.radio.stop();
     f.context.showMessage(''); f.context.showMessage('Einstellungen gespeichert');
-    assert.match(f.message.textContent, /USB timeout/);
+    assert.match(f.errorText.textContent, /USB timeout/);
     f.failStart(); const failed = f.context.toggleReceiver(); f.picker.resolve(rtl); await failed;
-    assert.match(f.message.textContent, /Verbindung fehlgeschlagen.*device open failed/);
-    f.context.showMessage(''); assert.match(f.message.textContent, /device open failed/);
+    assert.match(f.errorText.textContent, /Verbindung fehlgeschlagen.*device open failed/);
+    f.context.showMessage(''); assert.match(f.errorText.textContent, /device open failed/);
     f.failStart(false); await f.context.toggleReceiver();
     assert.equal(f.state.playing, true); assert.match(f.message.textContent, /Empfänger verbunden/);
+    assert.equal(f.dialog.open, true); assert.match(f.errorText.textContent, /USB timeout/); assert.match(f.errorText.textContent, /device open failed/);
+    f.close.dispatchEvent(new Event('click')); assert.equal(f.dialog.open, false);
 });
 
-test('Fehler im Geraetedialog haelt keine Meldung fest, solange der alte Empfang weiterlaeuft', async () => {
+test('Fehler im Geraetedialog bleibt separat sichtbar, waehrend alter Empfang und Hinweise weiterlaufen', async () => {
     const f = ui({ playing: true }), choosing = f.context.selectUsbReceiver();
     f.picker.reject(new Error('picker unavailable')); await choosing;
-    assert.equal(f.state.playing, true); assert.match(f.message.textContent, /picker unavailable/);
+    assert.equal(f.state.playing, true); assert.match(f.errorText.textContent, /picker unavailable/);
     f.context.showMessage('Weiterer Hinweis'); assert.equal(f.message.textContent, 'Weiterer Hinweis');
+    assert.equal(f.dialog.open, true); assert.match(f.errorText.textContent, /picker unavailable/);
 });

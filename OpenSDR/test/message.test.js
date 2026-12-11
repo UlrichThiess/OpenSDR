@@ -1,14 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initMessage } from '../src/message.js';
+import { initErrorDialog } from '../src/error-dialog.js';
 
-function fixture() {
-    const classes = new Set(), timers = new Map(); let id = 0;
-    const element = { hidden: true, classList: { contains: name => classes.has(name), toggle: (name, value) => value ? classes.add(name) : classes.delete(name) } };
-    const text = { textContent: '' };
-    const show = initMessage(element, text, { setTimer: (fn, ms) => { timers.set(++id, { fn, ms }); return id; }, clearTimer: key => timers.delete(key) });
-    return { element, text, timers, show };
+function fixture(writeClipboard = async () => {}) {
+    const timers = new Map(); let id = 0;
+    const element = { hidden: true }, text = { textContent: '' };
+    const dialog = new EventTarget(); dialog.open = false;
+    dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; };
+    const close = new EventTarget(), copy = new EventTarget(), errorText = { textContent: '' }, feedback = { textContent: '' };
+    const reportError = initErrorDialog({ dialog, text: errorText, close, copy, feedback, writeClipboard });
+    const show = initMessage(element, text, { reportError, setTimer: (fn, ms) => { timers.set(++id, { fn, ms }); return id; }, clearTimer: key => timers.delete(key) });
+    return { element, text, timers, show, dialog, close, copy, errorText, feedback };
 }
+const click = element => element.dispatchEvent(new Event('click'));
+const settle = () => new Promise(resolve => setImmediate(resolve));
 
 test('Hinweise verschwinden automatisch; identische Meldungen verlaengern ihre Anzeige nicht', () => {
     const f = fixture(); f.show('Hinweis');
@@ -17,20 +23,32 @@ test('Hinweise verschwinden automatisch; identische Meldungen verlaengern ihre A
     timer.fn(); assert.equal(f.element.hidden, true); assert.equal(f.text.textContent, '');
 });
 
-test('Fehler haben mehr Lesezeit; neue Meldungen ersetzen alte Timer und blenden automatisch aus', () => {
-    const f = fixture(); f.show('Hinweis'); f.show('Fehler', true);
-    assert.equal(f.timers.size, 1); assert.equal([...f.timers.values()][0].ms, 12000); assert.equal(f.text.textContent, 'Fehler');
-    assert.equal(f.text.title, 'Fehler');
-    [...f.timers.values()][0].fn(); assert.equal(f.element.hidden, true); assert.equal(f.timers.size, 0); assert.equal(f.text.title, '');
-    f.show('Neuer Hinweis'); assert.equal(f.element.hidden, false); f.show(''); assert.equal(f.element.hidden, true);
+test('Fehler bleiben im eigenen Fenster, werden kopiert und lassen sich nur mit X schliessen', async () => {
+    const copied = [], f = fixture(async value => copied.push(value));
+    f.show('Hinweis'); f.show.hold('Empfangsfehler'); await settle();
+    assert.equal(f.timers.size, 0); assert.equal(f.element.hidden, true); assert.equal(f.dialog.open, true);
+    assert.deepEqual(copied, ['Empfangsfehler']);
+    const cancel = new Event('cancel', { cancelable: true }); f.dialog.dispatchEvent(cancel);
+    assert.equal(cancel.defaultPrevented, true); assert.equal(f.dialog.open, true);
+    f.show(''); f.show.release(); f.show('Empfang aktiv');
+    [...f.timers.values()][0].fn(); assert.equal(f.dialog.open, true); assert.equal(f.errorText.textContent, 'Empfangsfehler');
+    click(f.close); assert.equal(f.dialog.open, false);
+    f.show('Neuer Fehler', true); await settle(); assert.equal(f.errorText.textContent, 'Neuer Fehler');
+    assert.equal(f.dialog.open, true); assert.equal(copied.at(-1), 'Neuer Fehler');
 });
 
-test('Beendeter Empfang haelt den letzten Fehler bis zum erfolgreichen Neustart', () => {
-    const f = fixture(); f.show.hold('Empfangsfehler');
-    assert.equal(f.timers.size, 0);
-    f.show('Nicht verbunden'); f.show(''); f.show('Speichern fehlgeschlagen', true);
-    assert.equal(f.text.textContent, 'Empfangsfehler'); assert.equal(f.element.hidden, false);
-    f.show.hold('Erneute Verbindung fehlgeschlagen'); assert.equal(f.text.textContent, 'Erneute Verbindung fehlgeschlagen');
-    f.show.release(); f.show('Empfang aktiv');
-    assert.equal(f.text.textContent, 'Empfang aktiv'); assert.equal(f.timers.size, 1);
+test('Mehrere Fehler bleiben lesbar und kopierbar; doppelte Ereignisse werden zusammengefasst', async () => {
+    let release; const copied = [], f = fixture(value => { copied.push(value); return copied.length === 1 ? new Promise(resolve => { release = resolve; }) : Promise.resolve(); });
+    f.show('Fehler eins', true); f.show.hold('Fehler eins'); f.show('Fehler zwei', true);
+    assert.equal(f.errorText.textContent, 'Fehler eins\n\nFehler zwei');
+    release(); await settle(); assert.equal(copied.at(-1), f.errorText.textContent);
+    assert.equal(copied.length, 2);
+});
+
+test('Gesperrte Zwischenablage bietet erneutes Kopieren per Klick und blockiert das X nicht', async () => {
+    let allowed = false; const copied = [], f = fixture(async value => { if (!allowed) throw new Error('NotAllowedError'); copied.push(value); });
+    f.show('USB-Fehler', true); await settle();
+    assert.match(f.feedback.textContent, /Kopieren/); assert.equal(f.dialog.open, true);
+    allowed = true; click(f.copy); await settle(); assert.deepEqual(copied, ['USB-Fehler']); assert.equal(f.feedback.textContent, 'Fehlertext kopiert.');
+    allowed = false; f.show('Neuer Fehler', true); await settle(); click(f.close); await settle(); assert.equal(f.dialog.open, false);
 });

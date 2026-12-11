@@ -46,6 +46,12 @@ for (const kind of ['audio', 'rf']) {
         }
         for (const splitter of ui.splitters) assert.equal(splitter.attributes['aria-disabled'], 'true');
         ui.resize(height); assert.deepEqual(ui.controller.rows(), [...minima.slice(0, -1), total - minima.slice(0, -1).reduce((a, b) => a + b)]);
+        for (const splitter of ui.splitters) assert.equal(splitter.attributes['aria-disabled'], 'false');
+        for (const [index, splitter] of ui.splitters.entries()) {
+            const previous = ui.controller.rows(); splitter.fire('keydown', { key: 'ArrowDown' });
+            assert.equal(ui.controller.rows()[index], previous[index] + 5);
+            assert.equal(ui.controller.rows().at(-1), previous.at(-1) - 5);
+        }
         const before = ui.controller.rows(); ui.resize(0); assert.deepEqual(ui.controller.rows(), before); ui.resize(height);
     }));
     for (let index = 0; index < minima.length - 1; index++) for (const release of ['pointerup', 'mouseup', 'pointermove']) {
@@ -107,7 +113,9 @@ test('Stapel erhaelt Summe sowie Mindest- und Pegelhoechsthoehen bei beliebigen 
             next.forEach((value, i) => assert.ok(value >= minima[i])); assert.ok(next[0] <= 220);
         }
     }
-    assert.equal(stackSplitterEnabled([72, 100, 500], [72, 100, 120], 0), false);
+    assert.equal(stackSplitterEnabled([72, 100, 120], [72, 100, 120], 0), false);
+    assert.equal(stackSplitterEnabled([72, 100, 500], [72, 100, 120], 0, [72]), false);
+    assert.equal(stackSplitterEnabled([72, 100, 500], [72, 100, 120], 0), true);
 });
 
 test('Alte und ungueltige Pegelhoehen werden beim Laden auf 72 bis 220 Pixel begrenzt', () => {

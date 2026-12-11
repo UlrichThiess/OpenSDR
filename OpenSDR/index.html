@@ -91,7 +91,7 @@
         <div class="brand-group">
           <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.6.19</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.6.20</a>
             <button id="version-check" type="button" title="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -280,6 +280,12 @@
     </main>
     <footer><span>OpenSDR · Eigenständige Oberfläche mit <a href="https://github.com/jtarrio/webrtlsdr" target="_blank" rel="noopener">Web RTL-SDR</a> und <a href="https://github.com/jtarrio/signals" target="_blank" rel="noopener">Signals</a></span><span><a href="https://opensdr.io" target="_blank" rel="noopener">opensdr.io</a> · <a href="./licenses.html" target="_blank" rel="noopener">Lizenzen · GPLv3+</a> · <a href="https://github.com/UlrichThiess/opensdr" target="_blank" rel="noopener">Quellcode</a></span></footer>
   </div>
+  <dialog id="error-dialog" class="error-dialog" aria-labelledby="error-title" aria-describedby="error-text" closedby="none">
+    <header><h2 id="error-title">Fehlermeldung</h2><button id="error-close" type="button" class="icon-button" aria-label="Meldung schließen" title="Meldung schließen" autofocus>×</button></header>
+    <pre id="error-text"></pre>
+    <div class="error-copy-row"><button id="error-copy" type="button">Kopieren</button><span id="error-copy-feedback" role="status" aria-live="polite"></span></div>
+  </dialog>
+
   <dialog id="favorite-dialog" class="favorite-dialog" aria-labelledby="favorite-dialog-title">
     <form method="dialog">
       <h2 id="favorite-dialog-title">Favorit speichern</h2>

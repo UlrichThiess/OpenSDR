@@ -9,6 +9,7 @@ import { DabReceiver, DAB_RATE, nearestDabChannel } from './dab.js';
 import { initDabView } from './dab-view.js';
 import { DabScanner } from './dab-scan.js';
 import { initMessage } from './message.js';
+import { initErrorDialog } from './error-dialog.js';
 import { ReceiverAudio } from './receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
@@ -55,7 +56,8 @@ const receiverProfiles = new ReceiverProfiles(preferences.receiverProfiles, pref
 let preferencesReady = false;
 
 const $ = (id) => document.getElementById(id);
-const showMessage = initMessage($('message'), $('message-text'));
+const reportError = initErrorDialog({ dialog: $('error-dialog'), text: $('error-text'), close: $('error-close'), copy: $('error-copy'), feedback: $('error-copy-feedback') });
+const showMessage = initMessage($('message'), $('message-text'), { reportError });
 const showCopyFeedback = initCopyFeedback($('copy-feedback'));
 let audioFilterFavorites;
 const audioPlayer = new MonitoredPlayer(undefined, preferences.audioFilter);
@@ -757,6 +759,7 @@ function paintCharts(utc = Date.now()) {
     const bounds = spectrumBounds(), displayRange = bounds.max - bounds.min;
     paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
         levelAt: x => smooth[scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset)],
+        colorLevelAt: x => levels.raw[scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset)],
         palette: $('spectrum-palette').value, colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, lineWidth: .75 * ratio });
     if ($('peak-hold').value !== 'off') {
         ctx.beginPath();

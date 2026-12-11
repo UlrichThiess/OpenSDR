@@ -42,10 +42,10 @@ test('Balken und Zeiger zeichnen den gehaltenen Peak getrennt vom aktuellen Pege
         ctx.lines = [];
         paintLevelMeter({ ctx, width: 300, height: 86 }, { mode: 'needle', displayed: -40, peakDb: -10, active: true, minimum });
         const line = ctx.lines.find(line => line.color === '#fff');
-        const { cx, cy, radius, angle } = needleGeometry(300, 86, minimum);
-        assert.deepEqual(line.path, [[cx + Math.cos(angle(-10)) * (radius - 9), cy + Math.sin(angle(-10)) * (radius - 9)],
-            [cx + Math.cos(angle(-10)) * (radius + 9), cy + Math.sin(angle(-10)) * (radius + 9)]]);
-        assert.ok(Math.abs(Math.hypot(line.path[1][0] - line.path[0][0], line.path[1][1] - line.path[0][1]) - 18) < 1e-10);
+        const { cx, cy, peakInnerRadius, peakOuterRadius, angle } = needleGeometry(300, 86, minimum);
+        assert.deepEqual(line.path, [[cx + Math.cos(angle(-10)) * peakInnerRadius, cy + Math.sin(angle(-10)) * peakInnerRadius],
+            [cx + Math.cos(angle(-10)) * peakOuterRadius, cy + Math.sin(angle(-10)) * peakOuterRadius]]);
+        assert.ok(Math.abs(Math.hypot(line.path[1][0] - line.path[0][0], line.path[1][1] - line.path[0][1]) - (peakOuterRadius - peakInnerRadius)) < 1e-10);
     }
     ctx.lines = [];
     paintLevelMeter({ ctx, width: 300, height: 86 }, { mode: 'needle', displayed: -40, peakDb: -10, active: false });
@@ -68,32 +68,39 @@ test('Neuer Sender, Filter oder Empfangsstart bekommt eine eigene HF-Peak-Genera
     assert.notEqual(level.read(spectrum, config, 7).generation, returned);
 });
 
-test('Pegelbalken hat einzelne Bloecke und kraeftige Teilstriche bis zur Grundlinie', () => {
+test('Durchgehender Pegelbalken waechst mit der Hoehe; Teilstriche ragen ueber das Band', () => {
     const rectangles = [], lines = [], colors = [], labels = [];
     const ctx = { fillRect(x, y, w, h) { rectangles.push({ x, y, w, h, color: this.fillStyle }); },
         createLinearGradient: () => ({ addColorStop(at, color) { colors.push({ at, color }); } }),
         fillText(text) { labels.push(text); }, beginPath() { this.path = []; }, moveTo(x, y) { this.path.push([x, y]); },
         lineTo(x, y) { this.path.push([x, y]); }, stroke() { lines.push({ color: this.strokeStyle, width: this.lineWidth, path: this.path }); } };
     paintLevelMeter({ ctx, width: 300, height: 190 }, { mode: 'bar', displayed: -30, peakDb: -10, active: true });
-    const blocks = rectangles.filter(r => r.color !== '#fff');
-    assert.equal(blocks.length, 60); assert.equal(blocks.filter(r => r.color !== '#203449').length, 30);
-    for (let i = 1; i < blocks.length; i++) assert.ok(blocks[i].x > blocks[i - 1].x + blocks[i - 1].w, 'Sichtbare Luecken zwischen Bloecken');
+    const bands = rectangles.filter(r => r.color !== '#fff');
+    assert.equal(bands.length, 2); assert.equal(bands[0].w, 282); assert.equal(bands[1].w, 141);
+    assert.equal(bands[0].x, bands[1].x); assert.equal(bands[0].h, bands[1].h); assert.ok(bands[0].h > 28);
     assert.ok(lines.some(l => l.color === '#eef4ff'));
     const baseline = lines.find(l => l.color === '#ffffff').path[0][1];
     const ticks = lines.filter(l => ['#e78196', '#b0c5d6'].includes(l.color));
     assert.equal(ticks.length, 31);
     for (const line of ticks) {
         assert.ok(line.width >= 1.5); assert.equal(line.path[0][0], line.path[1][0]);
-        assert.ok(line.path[0][1] < baseline); assert.equal(line.path[1][1], baseline);
+        assert.ok(line.path[0][1] < bands[0].y - 3); assert.equal(line.path[1][1], baseline);
     }
     assert.ok(colors.some(c => c.at === 1 && c.color === '#e44f66'));
     assert.deepEqual(labels, ['-60', '-50', '-40', '-30', '-20', '-10', '0']);
-    for (const [active, displayed, expected] of [[false, 0, 0], [true, -60, 0], [true, 0, 60]]) {
+    for (const [active, displayed, expected] of [[false, 0, 0], [true, -60, 0], [true, 0, 1]]) {
         rectangles.length = 0;
         paintLevelMeter({ ctx, width: 180, height: 80 }, { mode: 'bar', active, displayed });
         assert.equal(rectangles.filter(r => r.color !== '#203449').length, expected);
         assert.ok(rectangles.every(r => r.w > 0 && r.x >= 9 && r.x + r.w <= 171));
     }
+    const heights = [];
+    for (const height of [50, 86, 196]) {
+        rectangles.length = 0;
+        paintLevelMeter({ ctx, width: 300, height }, { mode: 'bar', active: true, displayed: -30 });
+        heights.push(rectangles[0].h);
+    }
+    assert.ok(heights[0] < heights[1] && heights[2] > 2 * heights[1]);
 });
 
 test('Weisse Grundlinie liegt unter dem Farbband; der Zeiger reicht ueber Teilstriche und Band hinaus', () => {
@@ -103,13 +110,15 @@ test('Weisse Grundlinie liegt unter dem Farbband; der Zeiger reicht ueber Teilst
     for (const [width, height] of [[180, 50], [230, 190], [800, 190]]) {
         ctx.arcs = []; ctx.lines = [];
         paintLevelMeter({ ctx, width, height }, { mode: 'needle', displayed: -30, active: true });
-        const { cx, cy, radius, angle } = needleGeometry(width, height);
-        assert.equal(ctx.arcs.find(a => a.color === '#ffffff').radius, radius - 4);
+        const { cx, cy, radius, angle, baselineRadius, needleRadius, majorRadius, bandWidth } = needleGeometry(width, height);
+        assert.equal(ctx.arcs.find(a => a.color === '#ffffff').radius, baselineRadius);
         assert.ok(ctx.arcs.filter(a => a.color !== '#ffffff').every(a => a.radius === radius));
         const needle = ctx.lines.find(line => line.color === '#eef4ff').path;
-        assert.ok(Math.abs(Math.hypot(needle[1][0] - cx, needle[1][1] - cy) - radius - 19) < 1e-8);
+        assert.ok(Math.abs(Math.hypot(needle[1][0] - cx, needle[1][1] - cy) - needleRadius) < 1e-8);
+        assert.ok(majorRadius > radius + bandWidth / 2 + 7);
+        assert.ok(needleRadius > majorRadius);
         for (const db of [-60, 0]) {
-            const x = cx + Math.cos(angle(db)) * (radius + 19);
+            const x = cx + Math.cos(angle(db)) * needleRadius;
             assert.ok(x >= 0 && x <= width, 'Zeigerspitze bleibt auch am Skalenende sichtbar');
         }
     }
@@ -117,5 +126,6 @@ test('Weisse Grundlinie liegt unter dem Farbband; der Zeiger reicht ueber Teilst
     paintLevelMeter({ ctx, width: 300, height: 100 }, { mode: 'bar', displayed: -30, active: true });
     const baseline = ctx.lines.find(line => line.color === '#ffffff').path;
     const needle = ctx.lines.find(line => line.color === '#eef4ff').path;
-    assert.equal(baseline[0][1], 57); assert.ok(needle[0][1] > 57 && needle[1][1] < 43);
+    assert.ok(baseline[0][1] > 57); assert.ok(needle[0][1] > baseline[0][1] && needle[1][1] < 35);
+    assert.ok(needleGeometry(600, 196).bandWidth > 2 * needleGeometry(600, 86).bandWidth);
 });
