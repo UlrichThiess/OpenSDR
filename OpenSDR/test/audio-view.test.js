@@ -15,7 +15,7 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         lineTo(x, y) { this.path.push([x, y]); }
         stroke() { this.strokes.push({ color: this.strokeStyle, path: this.path }); }
         createLinearGradient() { return { addColorStop() {} }; }
-        save() {} restore() {} resetTransform() {} setTransform() {} drawImage() {}
+        translate() {} save() {} restore() {} resetTransform() {} setTransform() {} drawImage() {}
         fillText() {} closePath() {} fill() {} arc() {}
     }
     class Element {
@@ -44,14 +44,15 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
     }
     const saved = { document: globalThis.document, window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
     const ids = ['audio-plots', 'audio-splitter', 'audio-split', 'audio-meter', 'audio-meter-canvas', 'audio-spectrum', 'audio-waterfall',
-        'audio-waterfall-time', 'audio-signal-axis', 'audio-level-offset', 'audio-contrast', 'audio-waterfall-gradient', 'audio-contrast-output',
+        'audio-spectrum-view', 'audio-waterfall-time', 'audio-signal-axis', 'audio-level-offset', 'audio-contrast', 'audio-waterfall-gradient', 'audio-contrast-output',
         'audio-frequency-min', 'audio-frequency-max', 'audio-frequency', 'audio-filter-frequency-axis', 'audio-filter-frequency', 'audio-peak-hold',
         'audio-level-value', 'audio-meter-mode', 'audio-averaging', 'audio-waterfall-speed', 'audio-waterfall-palette', 'audio-spectrum-palette'];
     const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
     elements['audio-filter-frequency'].value = '2125.25';
-    for (const [id, value] of Object.entries({ 'audio-split': 50, 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-frequency-min': 50,
+    for (const [id, value] of Object.entries({ 'audio-spectrum-view': '2d', 'audio-split': 50, 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-frequency-min': 50,
         'audio-frequency-max': 20000, 'audio-peak-hold': 'off', 'audio-averaging': '0.3', 'audio-waterfall-speed': 'normal', 'audio-spectrum-palette': 'gray' })) elements[id].value = String(value);
     for (const id of ['audio-frequency']) elements[id].ticks = new Element();
+    elements['audio-spectrum'].parentElement = new Element();
     elements['audio-plots'].clientHeight = 236;
     globalThis.document = { getElementById: id => elements[id], createElement: () => new Element() };
     const globalListeners = {};
@@ -118,5 +119,25 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         for (const width of [300, 300.375, 619.75]) for (const zoom of [1, 2, 4, 8]) {
             elements['audio-spectrum'].plotWidth = width; view.spectrum.setZoom(zoom); checkGrid(11400 + zoom * 100);
         }
+        const selector = elements['audio-spectrum-view']; selector.value = '3d'; selector.fire('change');
+        const profiles = () => trace.strokes.filter(row => row.path.length > 10 && row.color !== '#ecc45c');
+        trace.strokes = []; analysis.updatedAt = 13000; view.paint(13000);
+        assert.equal(profiles().length, 1);
+        trace.strokes = []; view.paint(13200); assert.equal(profiles().length, 1, 'Keine neue Zeile ohne neue Audiodaten');
+        trace.strokes = []; analysis.updatedAt = 13300; view.paint(13300); assert.equal(profiles().length, 2);
+        receiving = false; analysis.generation++; trace.strokes = []; view.paint(14000);
+        assert.equal(profiles().length, 2, 'Stop haelt die 3D-Historie trotz Analyse-Reset');
+        receiving = true; analysis.updatedAt = 15000; trace.strokes = []; view.paint(15000);
+        assert.equal(profiles().length, 1, 'Neustart beginnt neue Historie');
+        const color = elements['audio-waterfall-gradient'];
+        color.fire('pointerdown', { clientY: 70 }); color.fire('pointermove', { clientY: 50 });
+        const contrast = elements['audio-contrast'].value;
+        color.fire('lostpointercapture', { clientY: 50 });
+        assert.equal(elements['audio-contrast'].value, contrast);
+        color.fire('mouseup', { clientY: 50 }); assert.equal(elements['audio-contrast'].value, contrast);
+        color.fire('pointermove', { clientY: 80 }); assert.equal(elements['audio-contrast'].value, contrast);
+        color.fire('pointerdown', { clientY: 70 }); color.fire('pointermove', { clientY: 60 });
+        color.fire('keydown', { key: 'Escape' }); assert.equal(elements['audio-contrast'].value, contrast);
+
     } finally { Object.assign(globalThis, saved); }
 });

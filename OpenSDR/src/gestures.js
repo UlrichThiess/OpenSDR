@@ -1,3 +1,5 @@
+import { wirePointerDrag } from './pointer-drag.js';
+
 // Rad-/Trackpad-Ereignisse sammeln statt jeden Impuls als Zoomstufe auszuwerten.
 export class WheelZoom {
     constructor() { this.amount = 0; this.direction = 0; this.lastEvent = -Infinity; this.lastStep = -Infinity; }
@@ -30,23 +32,21 @@ export function wireVerticalScale(element, { get, set, fromDrag, home, end = hom
     element.addEventListener('pointerdown', event => {
         if (event.button !== 0 || drag) return;
         event.preventDefault(); element.focus();
-        drag = { id: event.pointerId, y: event.clientY, value: get(), height: element.getBoundingClientRect().height };
+        drag = { id: event.pointerId, pointerType: event.pointerType, y: event.clientY, value: get(), height: element.getBoundingClientRect().height };
         element.setPointerCapture(event.pointerId); element.classList.add('adjusting');
     });
-    element.addEventListener('pointermove', event => {
-        if (drag?.id === event.pointerId) set(fromDrag(drag.value, event.clientY - drag.y, drag.height));
-    });
+    const move = event => set(fromDrag(drag.value, event.clientY - drag.y, drag.height));
     const finish = (event, cancel = false) => {
         if (drag?.id !== event.pointerId) return;
-        set(cancel ? drag.value : fromDrag(drag.value, event.clientY - drag.y, drag.height));
-        drag = null; element.classList.remove('adjusting');
+        const previous = drag; drag = null;
+        set(cancel ? previous.value : fromDrag(previous.value, event.clientY - previous.y, previous.height));
+        element.classList.remove('adjusting');
         if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
     };
-    element.addEventListener('pointerup', event => finish(event));
-    element.addEventListener('pointercancel', event => finish(event, true));
-    element.addEventListener('lostpointercapture', event => finish(event, true));
+    wirePointerDrag({ getDrag: () => drag, move, finish });
     element.addEventListener('dblclick', () => set(reset));
     element.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && drag) { event.preventDefault(); finish({ pointerId: drag.id }, true); return; }
         const steps = { ArrowUp: step, ArrowDown: -step, PageUp: step * 5, PageDown: -step * 5 };
         if (!(event.key in steps) && !['Home', 'End'].includes(event.key)) return;
         event.preventDefault(); set(event.key === 'Home' ? home : event.key === 'End' ? end : get() + steps[event.key] * direction);

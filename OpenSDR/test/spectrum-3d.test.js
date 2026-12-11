@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SpectrumHistory3D, spectrum3DPlane, spectrum3DHeight } from '../src/spectrum-3d.js';
+import { waterfallScheme } from '../src/waterfall-colors.js';
 import { normalizePreferences } from '../src/preferences.js';
 
 test('3D-Ringpuffer begrenzt Speicher und Zeitaufloesung und kopiert statt Live-Daten festzuhalten', () => {
@@ -48,7 +49,14 @@ test('3D zeichnet endliche Koordinaten und behaelt einzelne starke FFT-Bins beim
         assert.ok(trace.flat().every(Number.isFinite)); assert.ok(trace.length <= 513);
         assert.ok(Math.abs(peak[0] - 500) < 3); assert.equal(peak[1], 400 * (1 - spectrum3DHeight));
         assert.equal(gradients.at(-1).bottom, 400); assert.equal(gradients.at(-1).stops.length, 32);
+        assert.equal(gradients.at(-1).stops[0][1], waterfallScheme('classic').palette[0], 'Rauschen nutzt dunkle Wasserfallfarbe');
     }
+    history.paint(ctx, { width: 1000, height: 400, bounds: { min: -100, max: 0 }, palette: 'classic', tuned: -1,
+        binAt: position => 1 * (16384 ** position) });
+    const audioPeak = lines.at(-1).reduce((best, point) => point[1] < best[1] ? point : best);
+    assert.ok(Math.abs(audioPeak[0] - Math.log(8193) / Math.log(16384) * 1000) < 3, 'Audio folgt logarithmischer Frequenzachse');
+    assert.equal(normalizePreferences({ controls: { 'audio-spectrum-view': '3d' } }).controls['audio-spectrum-view'], '3d');
+    assert.equal(normalizePreferences({ controls: { 'audio-spectrum-view': 'oops' } }).controls['audio-spectrum-view'], '2d');
     for (const value of [undefined, 'invalid', '2D', null]) assert.equal(normalizePreferences({ controls: { 'spectrum-view': value } }).controls['spectrum-view'], '2d');
     assert.equal(normalizePreferences({ controls: { 'spectrum-view': '3d' } }).controls['spectrum-view'], '3d');
 });

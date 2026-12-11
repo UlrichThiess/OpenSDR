@@ -7,7 +7,7 @@ import { RdsTextBuffer } from './rds-text-buffer.js';
 import { matchesTrafficFilter } from './traffic-filter.js';
 import { RdsHistoryStore, rdsFields, emptyRdsRecords, musicText, addRadioText, addMusic, mergeRdsRecords } from './rds-history.js';
 
-export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, stationElement = null, countElements = {}, tmcData = globalThis.OpenSDRTmcData, onTmcService = () => {}, onRadioText = () => {}, onReceptionReset = () => {}, onMusicCopy = () => {}, radioTextDelay = 3000, schedule = setTimeout, cancel = clearTimeout } = {}) {
+export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = null, storage, onStorageError = () => {}, stationElement = null, countElements = {}, tmcData = globalThis.OpenSDRTmcData, onTmcService = () => {}, onRadioText = () => {}, onNews = () => {}, onReceptionReset = () => {}, onMusicCopy = () => {}, radioTextDelay = 3000, schedule = setTimeout, cancel = clearTimeout } = {}) {
     limit = Math.max(1, Math.min(10, limit));
     const formatter = new Intl.DateTimeFormat(locale, {
         year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -23,7 +23,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
     let tmcUpdates = newTmcUpdates();
     let filter = { country: '', region: 'all' };
     const rendered = new Map(), itemTimes = new WeakMap(), musicButtons = new WeakMap();
-    const radioTexts = new RdsTextBuffer({ now, limit, delay: radioTextDelay, schedule, cancel, onText: onRadioText,
+    const radioTexts = new RdsTextBuffer({ now, limit, delay: radioTextDelay, schedule, cancel, onText: text => { onRadioText(text); onNews(dabMode ? 'DLS' : 'RDS', text); },
         onChange: rows => { if (updatingEnabled) { records.current = rows; render(); } } });
     function storageResult(saved) {
         if (!saved && !storageReported) { storageReported = true; onStorageError(); }
@@ -134,8 +134,10 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
         beginDab,
         setTpegTraffic(rows, service) {
             if (!updatingEnabled) return;
+            const previous = new Set(tpegRows.map(row => row.text));
             tpegRows = rows; tpegService = service;
             if (!dabMode) return;
+            for (const row of [...rows].reverse()) if (!previous.has(row.text)) onNews('TPEG', row.text);
             receivedCountry = tmcCountry(service, tmcData); onTmcService(service);
             tmcRevision++; render();
         },
@@ -181,7 +183,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 if (!entry.cancelled && !tmcUpdates.accept(entry, time)) continue;
                 const changed = entry.cancelled ? removeCancelledTmc(records, [entry])
                     : addRadioText(records, 'tmc', entry.text, time, Infinity, entry);
-                if (changed) tmcRevision++;
+                if (changed) { tmcRevision++; onNews('TMC', entry.text); }
             }
             if (musicChanged && name) storageResult(store.save(name, pi, frequency, records, stationId));
             render();

@@ -64,7 +64,7 @@ export function initRfMeter(mode, onChange) {
         }
         const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
         ctx.font = '10px ui-monospace, monospace'; ctx.lineWidth = 1;
-        paintLevelMeter({ ctx, width, height }, { mode: type.value, displayed, active: reading.active, peakDb, minimum: -120 });
+        paintLevelMeter({ ctx, width, height }, { mode: type.value, displayed, active: reading.active, peakDb, minimum: -120, tickScale: 1.25 });
     }
     button.addEventListener('click', () => { type.value = type.value === 'needle' ? 'bar' : 'needle'; updateButton(); onChange(); paint(); });
     updateButton();

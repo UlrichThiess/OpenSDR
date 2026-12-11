@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.6.25 · Zwischenstand
+
+- **Kopfzeile:** Neue RDS/DLS- und TMC/TPEG-Meldungen laufen in einem grünen Rahmen von rechts nach links. Wiederholungen und gespeicherte Historie werden nicht erneut eingereiht; Senderwechsel leeren die Laufschrift.
+- **Spektren:** Ansicht steht zuerst im Kontextmenü. Auch das Audiospektrum bietet eine gespeicherte 2D/3D-Auswahl mit logarithmischer Frequenzachse und eingefrorener Historie bei Empfangspausen. Regenbogen-3D verwendet dunkle Wasserfallfarben für das Rauschen.
+- **Pegelanzeigen:** Kein grüner Rahmen beim Darüberfahren; Signal-Skalenstriche sind etwas kräftiger.
+- **Wasserfall-Farbskalen:** Beide Skalen verwenden globale Ziehbehandlung. Verlorener Mausfang setzt den Wert nicht mehr zurück; Loslassen übernimmt, Escape oder echter Abbruch verwirft den Zug.
+
 ## 2.2.6.24 · Zwischenstand
 
 - **Kopfzeile:** USB/Testsignal als ersten Punkt ins Einstellungsmenü verschoben, gefolgt von einer Trennlinie. Hardware-Slogan und Verbindungsstatus aus dem Kopf entfernt; Empfang starten/stoppen bleibt erhalten. Die Quellenauswahl bleibt während des Empfangs gesperrt.

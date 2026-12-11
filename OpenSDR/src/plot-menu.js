@@ -2,7 +2,7 @@ import { t, locale } from './i18n.js';
 
 export const plotMenuFields = {
     spectrum: ['spectrum-view', 'averaging', 'peak-hold', 'spectrum-palette', 'spectrum-resolution'], waterfall: ['waterfall-speed', 'waterfall-palette'],
-    'audio-spectrum': ['audio-averaging', 'audio-peak-hold', 'audio-spectrum-palette', 'audio-spectrum-resolution'], 'audio-waterfall': ['audio-waterfall-speed', 'audio-waterfall-palette']
+    'audio-spectrum': ['audio-spectrum-view', 'audio-averaging', 'audio-peak-hold', 'audio-spectrum-palette', 'audio-spectrum-resolution'], 'audio-waterfall': ['audio-waterfall-speed', 'audio-waterfall-palette']
 };
 
 export function initPlotMenu(plots) {
@@ -40,7 +40,7 @@ export function initPlotMenu(plots) {
         const y = keyboard || (!event.clientX && !event.clientY) ? rect.top + 12 : event.clientY;
         menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8))}px`;
         menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8))}px`;
-        (zoom.parentElement.hidden ? document.getElementById(plotMenuFields[id][0]) : zoom).focus({ preventScroll: true });
+        (zoom.parentElement.hidden || id === 'spectrum' ? document.getElementById(plotMenuFields[id][0]) : zoom).focus({ preventScroll: true });
     };
     for (const id of Object.keys(plotMenuFields)) {
         const canvas = document.getElementById(id);

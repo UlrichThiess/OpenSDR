@@ -36,7 +36,7 @@ export function needleGeometry(width, height, minimum = -60, maximum = 0) {
 }
 
 // Durchgehender Farbbalken bzw. Zeigerbogen mit durchgehender Grundlinie.
-export function paintLevelMeter({ ctx, width: w, height: h }, { mode, displayed, active, peakDb, minimum = -60, maximum = 0 }) {
+export function paintLevelMeter({ ctx, width: w, height: h }, { mode, displayed, active, peakDb, minimum = -60, maximum = 0, tickScale = 1 }) {
     const fraction = db => Math.max(0, Math.min(1, (db - minimum) / (maximum - minimum)));
     const redFrom = minimum + (maximum - minimum) * .8;
     const step = (maximum - minimum) / (w < 260 ? 3 : 6);
@@ -54,7 +54,7 @@ export function paintLevelMeter({ ctx, width: w, height: h }, { mode, displayed,
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(left, baseline); ctx.lineTo(left + span, baseline); ctx.stroke();
         for (let i = 0; i <= 30; i++) {
-            const x = left + span * i / 30; ctx.strokeStyle = i >= 24 ? '#e78196' : '#b0c5d6'; ctx.lineWidth = i % 5 === 0 ? 2 : 1.5;
+            const x = left + span * i / 30; ctx.strokeStyle = i >= 24 ? '#e78196' : '#b0c5d6'; ctx.lineWidth = (i % 5 === 0 ? 2 : 1.5) * tickScale;
             ctx.beginPath(); ctx.moveTo(x, y - (i % 5 === 0 ? major : minor)); ctx.lineTo(x, baseline); ctx.stroke();
         }
         for (const db of ticks) {
@@ -74,7 +74,7 @@ export function paintLevelMeter({ ctx, width: w, height: h }, { mode, displayed,
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.arc(cx, cy, baselineRadius, angle(minimum), angle(maximum)); ctx.stroke();
         const tickLine = (db, outerRadius) => {
-            const a = angle(db); ctx.strokeStyle = db > redFrom ? '#e78196' : '#b0c5d6'; ctx.lineWidth = 1;
+            const a = angle(db); ctx.strokeStyle = db > redFrom ? '#e78196' : '#b0c5d6'; ctx.lineWidth = tickScale;
             ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * baselineRadius, cy + Math.sin(a) * baselineRadius);
             ctx.lineTo(cx + Math.cos(a) * outerRadius, cy + Math.sin(a) * outerRadius); ctx.stroke();
         };

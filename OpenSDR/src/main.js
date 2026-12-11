@@ -8,6 +8,7 @@ import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
 import { DabReceiver, DAB_RATE, nearestDabChannel } from './dab.js';
 import { initDabView } from './dab-view.js';
 import { DabScanner } from './dab-scan.js';
+import { initNewsTicker } from './news-ticker.js';
 import { initMessage } from './message.js';
 import { initErrorDialog } from './error-dialog.js';
 import { ReceiverAudio } from './receiver.js';
@@ -43,7 +44,7 @@ import { initLayout } from './layout.js';
 import { initSettingsMenu, storeBackup } from './settings-backup.js';
 import { settingsStateKey, hasNewLocalSettings } from './settings-storage.js';
 import { initVersionCheck } from './version-view.js';
-import { WheelZoom, contrastFromDrag } from './gestures.js';
+import { WheelZoom, contrastFromDrag, wireVerticalScale } from './gestures.js';
 import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
 import { ScopeLevels, WaterfallClock, waterfallShift, frequencyTicks, scopeBinIndex } from './scope.js';
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
@@ -71,11 +72,13 @@ const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new CorrectedSpectrum(Number(preferences.controls['spectrum-resolution']));
 const rfLevel = new RfLevel();
 let trafficFilter;
+const newsTicker = initNewsTicker($('news-ticker'));
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic'), tmc: $('tmc-traffic') }, {
     stationElement: $('station-name'),
     countElements: { rds: $('rds-count'), tmc: $('tmc-count') },
     onRadioText: text => adMute.receive(text),
-    onReceptionReset: () => adMute.reset(),
+    onReceptionReset: () => { adMute.reset(); newsTicker.reset(); },
+    onNews: (source, text) => newsTicker.add(source, text),
     onMusicCopy: (text, event) => {
         // Klickposition vor dem asynchronen Zugriff sichern; bei Tastatur
         // den Hinweis neben dem fokussierten Titel anzeigen.
@@ -1143,33 +1146,7 @@ function wireControls() {
         });
     }
     const band = $('waterfall-gradient');
-    let contrastDrag = null;
-    band.addEventListener('pointerdown', (event) => {
-        if (event.button !== 0 || contrastDrag) return;
-        event.preventDefault(); band.focus();
-        contrastDrag = { pointerId: event.pointerId, y: event.clientY, value: state.contrast, height: band.getBoundingClientRect().height };
-        band.setPointerCapture(event.pointerId); band.classList.add('adjusting');
-    });
-    band.addEventListener('pointermove', (event) => {
-        if (contrastDrag?.pointerId === event.pointerId) setContrast(contrastFromDrag(contrastDrag.value, event.clientY - contrastDrag.y, contrastDrag.height));
-    });
-    const endContrast = (event, cancel = false) => {
-        if (contrastDrag?.pointerId !== event.pointerId) return;
-        if (cancel) setContrast(contrastDrag.value);
-        else setContrast(contrastFromDrag(contrastDrag.value, event.clientY - contrastDrag.y, contrastDrag.height));
-        contrastDrag = null; band.classList.remove('adjusting');
-        if (band.hasPointerCapture(event.pointerId)) band.releasePointerCapture(event.pointerId);
-    };
-    band.addEventListener('pointerup', (event) => endContrast(event));
-    band.addEventListener('pointercancel', (event) => endContrast(event, true));
-    band.addEventListener('lostpointercapture', (event) => endContrast(event, true));
-    band.addEventListener('dblclick', () => setContrast(100));
-    band.addEventListener('keydown', (event) => {
-        const steps = { ArrowUp: 5, ArrowDown: -5, PageUp: 10, PageDown: -10 };
-        if (!(event.key in steps) && !['Home', 'End'].includes(event.key)) return;
-        event.preventDefault();
-        setContrast(event.key === 'Home' ? 50 : event.key === 'End' ? 200 : state.contrast + steps[event.key]);
-    });
+    wireVerticalScale(band, { get: () => state.contrast, set: setContrast, fromDrag: contrastFromDrag, home: 50, end: 200, reset: 100, step: 5 });
     rfLevelScale = wireLevelScale($('signal-axis'), {
         get: spectrumBounds,
         set: bounds => { state.spectrumMin = bounds.min; state.spectrumMax = bounds.max; updateScopeAxes(); persistPreferences(); },

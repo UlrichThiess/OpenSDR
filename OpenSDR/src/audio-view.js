@@ -1,4 +1,5 @@
 import { t, tr, locale } from './i18n.js';
+import { SpectrumHistory3D } from './spectrum-3d.js';
 import { paintSpectrumTrace } from './spectrum-style.js';
 import { WaterfallClock } from './scope.js';
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
@@ -31,6 +32,12 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     const button = document.getElementById('audio-meter');
     const meter = document.getElementById('audio-meter-canvas');
     const spectrum = document.getElementById('audio-spectrum');
+    const viewInput = document.getElementById('audio-spectrum-view');
+    const spectrumHistory = new SpectrumHistory3D();
+    let lastSpectrumAt = null;
+    const updateView = () => spectrum.parentElement.classList.toggle('spectrum-3d', viewInput.value === '3d');
+    viewInput.addEventListener('change', () => { spectrumHistory.reset(); lastSpectrumAt = null; updateView(); });
+    updateView();
     const waterfall = document.getElementById('audio-waterfall');
     const timeCanvas = document.getElementById('audio-waterfall-time');
     const axis = document.getElementById('audio-signal-axis');
@@ -82,13 +89,14 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     function paint(now = performance.now(), utc = Date.now()) {
         if (smooth.length !== analysis.size / 2) {
             smooth = new Float32Array(analysis.size / 2); peaks = new PeakHold(smooth.length); initialized = false;
+            spectrumHistory.reset(); lastSpectrumAt = null;
         }
         const reading = analysis.read(now);
         // Bereits waehrend des asynchronen Stopps einfrieren: spaete Audiobloecke
         // duerfen nach einem Analyse-Reset keine neue Wasserfallhistorie beginnen.
         const active = isReceiving() && reading.active;
         if (active && generation !== analysis.generation) {
-            meterPeak.reset();
+            meterPeak.reset(); spectrumHistory.reset(); lastSpectrumAt = null;
             generation = analysis.generation; initialized = false; peaks.resetPeaks(); clock.reset(); timeline.reset(); drawnFrequencyBounds = drawnLevelBounds = null;
             const ctx = waterfall.getContext('2d'); ctx.save(); ctx.resetTransform(); ctx.clearRect(0, 0, waterfall.width, waterfall.height); ctx.restore();
         }
@@ -125,7 +133,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             return level;
         };
         const { ctx, width: w, height: h } = plot;
-        const bounds = audioBounds();
+        const bounds = audioBounds(), threeD = viewInput.value === '3d';
         if (drawnLevelBounds && (drawnLevelBounds.min !== bounds.min || drawnLevelBounds.max !== bounds.max)) {
             // Alte Farben gehoeren zum alten Pegelbereich und duerfen nicht irrefuehren.
             const wc = history.ctx; wc.save(); wc.resetTransform(); wc.clearRect(0, 0, waterfall.width, waterfall.height); wc.restore();
@@ -155,9 +163,12 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             peaks.setPeakDuration(Number(peakDuration.value));
             for (let i = 0; i < smooth.length; i++) peaks.updatePeak(i, Math.max(reading.spectrum[i], smooth[i]), elapsed);
             initialized = true;
-            paintSpectrumTrace(ctx, { width: w, height: h, bounds, levelAt: x => pixelLevel(smooth, x, w),
+            if (threeD && lastSpectrumAt !== analysis.updatedAt) {
+                spectrumHistory.push(smooth, now); lastSpectrumAt = analysis.updatedAt;
+            }
+            if (!threeD) paintSpectrumTrace(ctx, { width: w, height: h, bounds, levelAt: x => pixelLevel(smooth, x, w),
                 palette: document.getElementById('audio-spectrum-palette').value, contrast: Number(contrastInput.value) });
-            if (peaks.peakSeconds) {
+            if (!threeD && peaks.peakSeconds) {
                 ctx.beginPath();
                 for (let x = 0; x <= Math.floor(w); x++) {
                     const y = yAt(pixelLevel(peaks.peaks, x, w));
@@ -181,6 +192,11 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
                 wc.restore();
             }
         } else { clock.reset(); timeline.last = null; spectrum.setAttribute('aria-label', t('Audiospektrum')); }
+        if (threeD) spectrumHistory.paint(ctx, { width: w, height: h, bounds, colorBounds: bounds,
+            palette: document.getElementById('audio-spectrum-palette').value, contrast: Number(contrastInput.value),
+            binAt: position => frequencyAt(position, 1, frequencyRange) * analysis.size / analysis.sampleRate,
+            ticks: audioFrequencyTicks(frequencyRange, w).map(tick => ({ ...tick, major: !!tick.label })),
+            tuned: -1, peaks: peaks.peakSeconds ? peaks.peaks : null });
         if (timeCanvas.width !== waterfall.width || timeCanvas.height !== waterfall.height) { timeCanvas.width = waterfall.width; timeCanvas.height = waterfall.height; }
         paintWaterfallTimeline(timeCanvas, timeline, history.ratio);
     }

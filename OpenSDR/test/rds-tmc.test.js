@@ -249,7 +249,7 @@ test('RDS-Bitpfad gibt nur CRC-gueltige TMC-Gruppen weiter und reset verwirft de
     d.reset(); assert.equal(d.tmc.read().detected, false);
 });
 
-function viewFixture(storage, tmcData = table) {
+function viewFixture(storage, tmcData = table, options = {}) {
     const values = new Map();
     storage ||= { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
     const sections = Object.fromEntries(['music', 'weather', 'traffic'].map(field => [field, { hidden: true, open: false }]));
@@ -258,7 +258,7 @@ function viewFixture(storage, tmcData = table) {
         children: [], ownerDocument: { createElement: element }, replaceChildren(...items) { this.children = items; }
     }]));
     let time = 1000;
-    const view = initRdsView(lists, { storage: { ...storage }, radioTextDelay: 0, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData });
+    const view = initRdsView(lists, { storage: { ...storage }, radioTextDelay: 0, now: () => time++, formatTime: value => `Zeit ${value}`, tmcData, ...options });
     view.beginFrequency(97000000);
     const receive = (message = baseMessage, extra = {}) => view.update({ stationName: 'TESTFM', pi: 'D301', textComplete: true, text: 'Radiotext',
         rtPlus: { traffic: 'RT+ Verkehr', weather: 'Sonne' }, tmc: { ...baseService, messages: message ? [message] : [] }, ...extra });
@@ -762,4 +762,26 @@ test('Leere RT+-Bereiche sind verborgen; TMC und Regionalfilter veraendern sie n
     assert.equal(f.sections.music.open, true);
     f.receive(null, { pi: 'D302', stationName: '', rtPlus: null });
     assert.deepEqual(hidden(), [true, true, true]);
+});
+
+
+test('Kopfzeile bekommt neue RDS/DLS- und Verkehrsmeldungen, keine Wiederholungen oder gespeicherte Historie', () => {
+    const news = [];
+    const f = viewFixture(null, table, { onNews: (source, text) => news.push([source, text]) });
+    assert.deepEqual(news, []);
+    f.receive(); assert.deepEqual(news.map(row => row[0]), ['RDS', 'TMC']);
+    assert.equal(news[0][1], 'Radiotext'); assert.ok(news[1][1].includes('A'));
+    f.receive(); assert.equal(news.length, 2);
+    f.view.beginFrequency(97000000); assert.equal(news.length, 2, 'Gespeicherte Eintraege laufen nicht erneut durch');
+    f.view.beginDab(200000000, 123);
+    f.view.update({ stationName: 'DAB', pi: '123', textComplete: true, text: 'Neue DLS-Nachricht' });
+    assert.deepEqual(news.at(-1), ['DLS', 'Neue DLS-Nachricht']);
+    const rows = [{ text: 'A5: Stau', time: 100, source: 'TPEG' }];
+    f.view.setTpegTraffic(rows, null); assert.deepEqual(news.at(-1), ['TPEG', 'A5: Stau']);
+    const length = news.length;
+    f.view.setTpegTraffic([...rows], null); f.view.setTpegTraffic([], null);
+    assert.equal(news.length, length, 'Wiederholung und Ablauf erzeugen keine neue Nachricht');
+    f.view.setUpdatingEnabled(false);
+    f.view.update({ pi: '123', textComplete: true, text: 'Nach Import ignorieren' });
+    f.view.setTpegTraffic([{ text: 'A8: Stau', time: 101 }], null); assert.equal(news.length, length);
 });

@@ -23,7 +23,7 @@ export class SpectrumHistory3D {
         row.set(values); this.length = Math.min(this.capacity, this.length + 1); this.time = time;
     }
     row(age) { return this.rows[(this.head - age + this.capacity) % this.capacity]; }
-    paint(ctx, { width, height, bounds, colorBounds, palette, zoom = 1, offset = 0, ticks = [], tuned = .5, peaks, ratio = 1 }) {
+    paint(ctx, { width, height, bounds, colorBounds, palette, zoom = 1, offset = 0, ticks = [], tuned = .5, peaks, ratio = 1, contrast = 100, binAt = null }) {
         ctx.fillStyle = '#09121d'; ctx.fillRect(0, 0, width, height);
         const back = spectrum3DPlane(width, height, 1);
         ctx.lineWidth = ratio * .6;
@@ -43,8 +43,8 @@ export class SpectrumHistory3D {
             ctx.beginPath();
             const visible = values.length / zoom, start = (values.length - visible) / 2 + offset * values.length;
             for (let x = 0; x <= columns; x++) {
-                const first = Math.max(0, Math.min(values.length - 1, Math.floor(start + x / columns * visible)));
-                const end = Math.max(first + 1, Math.min(values.length, Math.ceil(start + (x + 1) / columns * visible)));
+                const first = Math.max(0, Math.min(values.length - 1, Math.floor(binAt ? binAt(x / columns) : start + x / columns * visible)));
+                const end = Math.max(first + 1, Math.min(values.length, Math.ceil(binAt ? binAt((x + 1) / columns) : start + (x + 1) / columns * visible)));
                 let db = bounds.min;
                 // Schmale Traeger auch bei breiten FFTs nicht zwischen Zeichenpunkten verlieren.
                 for (let bin = first; bin < end; bin++) if (Number.isFinite(values[bin])) db = Math.max(db, values[bin]);
@@ -56,7 +56,7 @@ export class SpectrumHistory3D {
         for (let age = this.length - 1; age >= 0; age--) {
             const depth = age / (this.capacity - 1), plane = spectrum3DPlane(width, height, depth);
             ctx.save(); ctx.translate(0, plane.bottom - plane.height);
-            const color = spectrumStroke(ctx, plane.height, palette, bounds, colorBounds, 100, 32);
+            const color = spectrumStroke(ctx, plane.height, palette, bounds, colorBounds, contrast, 32, false);
             const local = { ...plane, bottom: plane.height };
             trace(this.row(age), local);
             ctx.lineTo(plane.left + plane.width, plane.height); ctx.lineTo(plane.left, plane.height); ctx.closePath();

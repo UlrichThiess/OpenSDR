@@ -16,7 +16,7 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .brand { text-decoration: none; color: #edf6ff; display: inline-flex; align-items: center; gap: 10px; letter-spacing: -1.3px; }
 .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; background: #35d8c6; color: #0b1720; border-radius: 9px; font-size: 25px; }
 .brand-accent { color: #38dbc9; }
-.brand-group { display: flex; align-items: center; flex: 1 1 auto; gap: 12px; min-width: 0; }
+.brand-group { display: flex; align-items: center; flex: 0 1 auto; gap: 12px; min-width: 0; }
 .brand, .version-info { flex: none; }
 .header-station { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d7e8f1; }
 .version-info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 11px; line-height: 1.4; }
@@ -150,7 +150,7 @@ main { padding: 12px 0 20px; }
 .empty-stations { padding: 26px; text-align: center; color: #9eb4c5; font-size: 13px; }
 .stations-foot { margin: 10px 0 0; }
 .stations-foot a { text-decoration: none; }
-.message-slot { position: relative; flex: 1 1 0; min-width: 0; height: 40px; }
+.message-slot { position: relative; flex: 1 1 180px; min-width: 0; height: 40px; }
 /* Meldung liegt ausserhalb des Textflusses und kann keine Bedienelemente verschieben. */
 .message { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; min-width: 0; color: #b9d1e0; font-size: 12px; }
 .message[hidden] { display: none; }
@@ -620,7 +620,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .dock-panel[data-panel=audio] { height: 590px; min-height: 514px; }
 .audio-card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding: 8px; gap: 7px; background: #101c29; }
 .audio-meter { display: flex; flex-direction: column; min-height: 0; overflow: hidden; width: 100%; flex: 0 0 auto; padding: 6px 6px 0; border: 1px solid #304658; border-radius: 6px; background: #0c1826; color: #b7cfdc; }
-.audio-meter:hover, .audio-meter:focus-visible { border-color: #64dcca; }
+.audio-meter:focus-visible { border-color: #64dcca; }
 .audio-meter.clipped { border-color: #ed7167; }
 .audio-meter.clipped output { color: #ff8f7e; }
 .audio-meter-heading { width: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 10px; }
@@ -778,4 +778,9 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 
 .settings-menu .source-select { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 7px; color: #dfedf5; font-size: 13px; }
 .settings-menu .source-select select { width: 120px; min-width: 0; font-size: 13px; }
-.spectrum-3d .signal-axis { height: 54%; align-self: end; }
+.spectrum-3d .signal-axis, .spectrum-3d #audio-signal-axis { height: 54%; align-self: end; }
+
+.news-ticker { position: absolute; inset: 3px 0; overflow: hidden; border: 1px solid #45c79b; border-radius: 6px; background: #0c1c21; color: #b6f0d7; font: 14px/32px system-ui, sans-serif; }
+.news-ticker[hidden] { display: none; }
+.news-ticker span { display: inline-block; white-space: nowrap; will-change: transform; }
+.message-slot:has(.message:not([hidden])) .news-ticker { visibility: hidden; }
