@@ -9,8 +9,9 @@ test('3D-Ringpuffer begrenzt Speicher und Zeitaufloesung und kopiert statt Live-
     const history = new SpectrumHistory3D(), values = new Float32Array(16384).fill(-80);
     history.sync('frequency/rate/size'); history.push(values, 0); values[0] = -20;
     assert.equal(history.row(0)[0], -80);
-    for (let time = 1; time < 100; time++) history.push(values, time);
+    for (let time = 1; time < 50; time++) history.push(values, time);
     assert.equal(history.length, 1);
+    history.push(values, 50); assert.equal(history.length, 2, '3D nimmt bis zu 20 neue Profile je Sekunde an');
     for (let time = 100; time <= 20000; time += 100) { values[0] = -time; history.push(values, time); }
     assert.equal(history.length, 48); assert.equal(history.rows.length, 48);
     assert.equal(history.row(0)[0], -20000); assert.equal(history.row(47)[0], -15300);

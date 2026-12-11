@@ -778,6 +778,11 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 
 .settings-menu .source-select { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 7px; color: #dfedf5; font-size: 13px; }
 .settings-menu .source-select select { width: 120px; min-width: 0; font-size: 13px; }
+.settings-menu .settings-switch { appearance: none; flex: none; width: 36px; height: 22px; margin: 0; padding: 3px; border: 1px solid #53697c; border-radius: 12px; background: #223548; cursor: pointer; }
+.settings-menu .settings-switch::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: #dbe8f0; }
+.settings-menu .settings-switch:checked { background: #247f6a; border-color: #45c79b; }
+.settings-menu .settings-switch:checked::before { transform: translateX(14px); background: #fff; }
+.settings-menu .settings-switch:focus-visible { outline: 2px solid #68e6cf; outline-offset: 3px; }
 .spectrum-3d .signal-axis, .spectrum-3d #audio-signal-axis { height: 54%; align-self: end; }
 
 .topbar-right .button { height: var(--header-control-height); }

@@ -315,6 +315,7 @@ const rows = [
     ["OpenSDR – Radioempfänger", "OpenSDR – Récepteur radio", "OpenSDR – Ricevitore radio"],
     ["OpenSDR Startseite", "Accueil OpenSDR", "Pagina iniziale OpenSDR"],
     ["RTL-SDR · lokal im Browser", "RTL-SDR · local dans le navigateur", "RTL-SDR · locale nel browser"],
+    ["Quelle", "Source", "Sorgente"], ["Laufband", "Bandeau défilant", "Notiziario scorrevole"],
     ["Signalquelle", "Source du signal", "Sorgente del segnale"], ["USB-Stick", "Récepteur USB", "Ricevitore USB"],
     ["Testsignal (ohne Stick)", "Signal de test (sans récepteur)", "Segnale di prova (senza ricevitore)"],
     ["Uhrzeiten", "Horloges", "Orologi"], ["00:00:00 Lokal", "00:00:00 Locale", "00:00:00 Locale"], ["Lokal", "Locale", "Locale"],

@@ -10,12 +10,16 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         constructor() { this.colors = []; this.fills = []; this.strokes = []; this.rectangles = []; }
         clearRect() { this.fills = []; this.colors = []; this.rectangles = []; }
         fillRect(x) { this.colors.push(this.fillStyle); this.rectangles.push({ color: this.fillStyle, x }); }
+        createImageData(width, height) { return { width, height, data: new Uint8ClampedArray(width * height * 4) }; }
+        putImageData(image, _dx, _dy, _sx, _sy, width) {
+            for (let x = 0; x < (width ?? image.width); x++) this.colors.push(`rgb(${Array.from(image.data.slice(x * 4, x * 4 + 3)).join(',')})`);
+        }
         beginPath() { this.path = []; }
         moveTo(x, y) { this.path.push([x, y]); }
         lineTo(x, y) { this.path.push([x, y]); }
         stroke() { this.strokes.push({ color: this.strokeStyle, path: this.path }); }
         createLinearGradient() { return { addColorStop() {} }; }
-        translate() {} save() {} restore() {} resetTransform() {} setTransform() {} drawImage() {}
+        translate() {} save() {} restore() {} resetTransform() {} setTransform() {} drawImage(source, _sx, _sy, _sw, sh, _dx, dy) { if (sh === 1 && dy === 0) this.colors.push(...source.context.colors.slice(-source.width)); }
         fillText() {} closePath() {} fill() { this.fills.push({ color: this.fillStyle, path: this.path }); } arc() {}
     }
     class Element {

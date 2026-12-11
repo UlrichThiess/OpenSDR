@@ -6,6 +6,7 @@ import { paintSpectrumTrace } from '../src/spectrum-style.js';
 import { ScopeLevels, WaterfallClock, scopeBinIndex } from '../src/scope.js';
 import { WaterfallTimeline } from '../src/waterfall-time.js';
 import { SpectrumHistory3D } from '../src/spectrum-3d.js';
+import { WaterfallRow } from '../src/waterfall-row.js';
 
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const paint = main.slice(main.indexOf('function paintCharts('), main.indexOf('\nfunction shiftHistory('));
@@ -14,7 +15,8 @@ function display() {
     let now = 1000, fftReads = 0, scrolls = 0, rows = 0, lines = [], values = [-70, -45, -90, -55];
     const ctx = { beginPath: () => { lines = []; }, moveTo: (x, y) => lines.push([x, y]), lineTo: (x, y) => lines.push([x, y]),
         closePath() {}, fill() {}, stroke() {}, fillRect() {}, save() {}, restore() {}, translate() {}, createLinearGradient: () => ({ addColorStop() {} }) };
-    const wctx = { drawImage: (...args) => { scrolls++; rows += args[6]; }, fillRect() {} };
+    const wctx = { drawImage: (...args) => { if (args[6] > 0) { scrolls++; rows += args[6]; } }, fillRect() {},
+        createImageData: (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }), putImageData() {} };
     const elements = {
         spectrum: { width: 4, height: 100, getContext: () => ctx },
         waterfall: { width: 4, height: 100, getContext: () => wctx },
@@ -29,11 +31,11 @@ function display() {
     const spectrumHistory = new SpectrumHistory3D();
     const context = vm.createContext({ $, state, spectrum, spec: new Float32Array(4), levels, smooth: levels.smooth,
         lastSpectrumVersion: 0, lastSpectrumTime: 0, performance: { now: () => now }, window: { devicePixelRatio: 1 },
-        waterfallClock: clock, waterfallTimeline: timeline, resizeCanvas() {}, paintWaterfallTimeline() {},
+        waterfallClock: clock, waterfallRow: new WaterfallRow(() => ({ getContext: () => wctx })), waterfallTimeline: timeline, resizeCanvas() {}, paintWaterfallTimeline() {},
         setAxes() {}, paintGrid() {}, updateScopeAxes() {}, spectrumBounds: () => ({ min: -120, max: 0 }),
         rfZoom: { waterfall: { getFactor: () => 1 } }, scopeBinIndex, paintSpectrumTrace, spectrumHistory,
         axisTicks: new Map(), plotBounds: () => ({ min: state.hz - 1024000 }), plotSpan: () => 2048000,
-        waterfallScheme: () => ({ palette: new Array(256).fill('#fff') }) });
+        waterfallScheme: () => ({ rgb: new Array(256).fill([255, 255, 255]) }) });
     function $(id) { return elements[id]; }
     vm.runInContext(paint, context);
     return { levels, clock, timeline, state, elements, spectrumHistory,

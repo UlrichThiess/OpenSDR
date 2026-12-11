@@ -6,6 +6,14 @@ import { normalizeLayout, layoutKey } from '../src/layout.js';
 import { rdsHistoryKey } from '../src/rds-history.js';
 
 const now = new Date('2026-12-05T13:00:00Z');
+
+test('Laufband ist standardmaessig an, Aus wird gesichert und zurueckgeladen', () => {
+    assert.equal(normalizePreferences(null).controls['news-ticker-enabled'], true);
+    assert.equal(normalizePreferences({ controls: { 'news-ticker-enabled': 'false' } }).controls['news-ticker-enabled'], true);
+    const backup = createBackup({ preferences: { controls: { 'news-ticker-enabled': false } } }, now);
+    assert.equal(parseBackup(JSON.stringify(backup), createBackup({}), now).preferences.controls['news-ticker-enabled'], false);
+    assert.equal(createBackup({}).preferences.controls['news-ticker-enabled'], true);
+});
 const example = () => createBackup({
     preferences: normalizePreferences({ hz: 7105000, mode: 'LSB', step: 100, followNow: false, muted: true, adMuteEnabled: true,
         controls: { 'station-date': '2026-12-04', 'station-time': '20:15', 'band-country': 'CH', 'waterfall-speed': 'slow', 'cw-tone': 800, volume: 21, 'bias-tee': true },

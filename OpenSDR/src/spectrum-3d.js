@@ -8,19 +8,23 @@ export function spectrum3DPlane(width, height, depth) {
         bottom: height * (1 - .54 * depth), height: height * spectrum3DHeight * scale };
 }
 
-// Begrenzter Ringpuffer: maximal 48 FFTs und zehn neue Zeilen pro Empfangssekunde.
+// Begrenzter Ringpuffer: maximal 48 FFTs und zwanzig neue Zeilen pro Empfangssekunde.
 // Nur die Anzeige liest diese Kopien; USB und Audio bleiben davon unabhaengig.
 export class SpectrumHistory3D {
     constructor(capacity = 48) { this.capacity = capacity; this.reset(); }
-    reset() { this.rows = new Array(this.capacity); this.length = 0; this.head = -1; this.time = null; this.key = null; }
+    reset() {
+        this.rows = new Array(this.capacity); this.length = 0; this.head = -1; this.time = null; this.key = null;
+        this.ranges = null; this.profiles = new WeakMap();
+    }
     sync(key) { if (key !== this.key) { this.reset(); this.key = key; } }
     push(values, time) {
-        if (this.time !== null && time >= this.time && time - this.time < 100) return;
+        if (this.time !== null && time >= this.time && time - this.time < 50) return;
         if (this.time !== null && time < this.time) { const key = this.key; this.reset(); this.key = key; }
         this.head = (this.head + 1) % this.capacity;
         let row = this.rows[this.head];
         if (!row || row.length !== values.length) row = this.rows[this.head] = new Float32Array(values.length);
-        row.set(values); this.length = Math.min(this.capacity, this.length + 1); this.time = time;
+        row.set(values); this.profiles.delete(row);
+        this.length = Math.min(this.capacity, this.length + 1); this.time = time;
     }
     row(age) { return this.rows[(this.head - age + this.capacity) % this.capacity]; }
     paint(ctx, { width, height, bounds, colorBounds, palette, zoom = 1, offset = 0, ticks = [], tuned = .5, peaks, ratio = 1, contrast = 100, binAt = null }) {
@@ -40,18 +44,36 @@ export class SpectrumHistory3D {
         }
         // Von hinten nach vorne: gefuellte Profile verdecken weiter entfernte Daten.
         const columns = Math.max(2, Math.min(512, Math.round(width / ratio)));
+        const size = this.length ? this.row(0).length : 0;
+        let changed = !this.ranges || this.ranges.length !== (columns + 1) * 2;
+        if (changed) this.ranges = new Uint32Array((columns + 1) * 2);
+        const visible = size / zoom, start = (size - visible) / 2 + offset * size;
+        for (let x = 0; x <= columns; x++) {
+            const first = Math.max(0, Math.min(size - 1, Math.floor(binAt ? binAt(x / columns) : start + x / columns * visible)));
+            const end = Math.max(first + 1, Math.min(size, Math.ceil(binAt ? binAt((x + 1) / columns) : start + (x + 1) / columns * visible)));
+            if (this.ranges[x * 2] !== first || this.ranges[x * 2 + 1] !== end) changed = true;
+            this.ranges[x * 2] = first; this.ranges[x * 2 + 1] = end;
+        }
+        if (changed) this.profiles = new WeakMap();
+        const profile = (values, cache = true) => {
+            let points = cache && this.profiles.get(values);
+            if (points) return points;
+            points = new Float32Array(columns + 1);
+            for (let x = 0; x <= columns; x++) {
+                let db = -Infinity;
+                // Schmale Traeger auch bei breiten FFTs nicht zwischen Zeichenpunkten verlieren.
+                for (let bin = this.ranges[x * 2]; bin < this.ranges[x * 2 + 1]; bin++) if (Number.isFinite(values[bin])) db = Math.max(db, values[bin]);
+                points[x] = db;
+            }
+            if (cache) this.profiles.set(values, points);
+            return points;
+        };
         const trace = (values, plane, skipBaseline = false) => {
             ctx.beginPath();
             let previousY = plane.bottom, segments = 0;
-            const visible = values.length / zoom, start = (values.length - visible) / 2 + offset * values.length;
             for (let x = 0; x <= columns; x++) {
-                const first = Math.max(0, Math.min(values.length - 1, Math.floor(binAt ? binAt(x / columns) : start + x / columns * visible)));
-                const end = Math.max(first + 1, Math.min(values.length, Math.ceil(binAt ? binAt((x + 1) / columns) : start + (x + 1) / columns * visible)));
-                let db = bounds.min;
-                // Schmale Traeger auch bei breiten FFTs nicht zwischen Zeichenpunkten verlieren.
-                for (let bin = first; bin < end; bin++) if (Number.isFinite(values[bin])) db = Math.max(db, values[bin]);
                 const px = plane.left + x / columns * plane.width;
-                const py = plane.bottom - levelFraction(db, bounds) * plane.height;
+                const py = plane.bottom - levelFraction(values[x], bounds) * plane.height;
                 // Nur flache Abschnitte auf der Nulllinie auslassen; Flanken bleiben vollstaendig.
                 if (!x || (skipBaseline && py === plane.bottom && previousY === plane.bottom)) ctx.moveTo(px, py);
                 else { ctx.lineTo(px, py); segments++; }
@@ -64,19 +86,20 @@ export class SpectrumHistory3D {
             ctx.save(); ctx.translate(0, plane.bottom - plane.height);
             const color = spectrum3DStroke(ctx, plane.height, palette, bounds, colorBounds, contrast);
             const local = { ...plane, bottom: plane.height };
-            trace(this.row(age), local);
+            const points = profile(this.row(age));
+            trace(points, local);
             ctx.lineTo(plane.left + plane.width, plane.height); ctx.lineTo(plane.left, plane.height); ctx.closePath();
             ctx.fillStyle = color; ctx.fill();
             // Saettigung vorne erhalten; entfernte Ebenen nur leicht abdunkeln.
             ctx.fillStyle = `rgba(6,15,27,${depth * .12})`; ctx.fill();
-            if (trace(this.row(age), local, true)) {
+            if (trace(points, local, true)) {
                 ctx.strokeStyle = spectrum3DStroke(ctx, plane.height, palette, bounds, colorBounds, contrast, true);
                 ctx.lineWidth = ratio * .6; ctx.stroke();
             }
             ctx.restore();
         }
         if (peaks && this.length) {
-            if (trace(peaks, spectrum3DPlane(width, height, 0), true)) {
+            if (trace(profile(peaks, false), spectrum3DPlane(width, height, 0), true)) {
                 ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = ratio; ctx.stroke();
             }
         }

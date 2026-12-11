@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initNewsTicker } from '../src/news-ticker.js';
 
-function fixture(t) {
+function fixture(t, enabled = true) {
     const saved = { window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
     t.after(() => Object.assign(globalThis, saved));
     const animations = [], nodes = []; let resized, reduced = false;
@@ -18,7 +18,7 @@ function fixture(t) {
         } } };
     globalThis.window = { matchMedia: () => ({ matches: reduced }) };
     globalThis.ResizeObserver = class { constructor(callback) { resized = callback; } observe() {} };
-    const ticker = initNewsTicker(element), active = () => animations.at(-1), coordinate = frame => Number(frame.transform.match(/[-\d.]+/)[0]);
+    const ticker = initNewsTicker(element, enabled), active = () => animations.at(-1), coordinate = frame => Number(frame.transform.match(/[-\d.]+/)[0]);
     const x = () => coordinate(active().frames[0]) + (coordinate(active().frames[1]) - coordinate(active().frames[0])) * active().progress;
     return { ticker, element, viewport, animations, nodes, active, x,
         finish() { active().progress = 1; active().onfinish(); }, resize: () => resized(),
@@ -76,4 +76,23 @@ test('Reduzierte Bewegung behaelt ruhende Texte und die volle Lesezeit trotz neu
     assert.deepEqual(first.frames, [{ transform: 'translateX(0px)' }, { transform: 'translateX(0px)' }]); assert.equal(first.options.duration, 10000);
     f.finish(); assert.equal(f.nodes[0].textContent, 'Zweite Nachricht'); assert.equal(f.nodes[0].style.marginLeft, '0px');
     f.finish(); assert.equal(f.element.hidden, true);
+});
+
+test('Ausschalten entfernt Rahmen, laufende Texte und Animation sofort; Einschalten zeigt nur neue Meldungen', t => {
+    const f = fixture(t);
+    f.ticker.add('RDS', 'Laufend'); f.ticker.add('TMC', 'Wartend'); const stale = f.active();
+    f.ticker.setEnabled(false);
+    assert.equal(stale.cancelled, true); assert.equal(f.element.hidden, true); assert.equal(f.nodes.length, 0); assert.equal(f.element.title, '');
+    const count = f.animations.length;
+    f.ticker.add('DLS', 'Ausgeblendet'); f.resize(); stale.onfinish(); f.ticker.reset();
+    assert.equal(f.animations.length, count); assert.equal(f.element.hidden, true);
+    f.ticker.setEnabled(true);
+    for (const text of ['Laufend', 'Wartend', 'Ausgeblendet']) f.ticker.add('TPEG', text);
+    assert.equal(f.element.hidden, true); assert.equal(f.animations.length, count);
+    f.ticker.add('RDS', 'Neue Meldung'); assert.equal(f.element.hidden, false); assert.equal(f.nodes[0].textContent, 'Neue Meldung');
+});
+
+test('Gespeichertes Aus verhindert schon die erste Animation', t => {
+    const f = fixture(t, false); f.ticker.add('RDS', 'Erste Meldung'); f.resize();
+    assert.equal(f.element.hidden, true); assert.equal(f.animations.length, 0);
 });

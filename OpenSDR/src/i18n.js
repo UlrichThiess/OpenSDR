@@ -321,7 +321,7 @@ export const english = {
     '8 m · BOS': '8 m · Emergency services', '4 m · BOS': '4 m · Emergency services', '70 cm · BOS': '70 cm · Emergency services',
     'OpenSDR – RTL-SDR-Radio im Browser mit DAB/DAB+, RDS/RT+, TMC, Spektrum und Wasserfall.': 'OpenSDR – RTL-SDR radio in your browser with DAB/DAB+, RDS/RT+, TMC, spectrum and waterfall.',
     'OpenSDR · RTL-Empfänger': 'OpenSDR · RTL receiver', 'OpenSDR – Radioempfänger': 'OpenSDR – Radio receiver', 'OpenSDR Startseite': 'OpenSDR home',
-    'RTL-SDR · lokal im Browser': 'RTL-SDR · locally in your browser', 'Signalquelle': 'Signal source', 'USB-Stick': 'USB receiver', 'Testsignal (ohne Stick)': 'Test signal (no receiver)',
+    'RTL-SDR · lokal im Browser': 'RTL-SDR · locally in your browser', 'Quelle': 'Source', 'Laufband': 'News ticker', 'Signalquelle': 'Signal source', 'USB-Stick': 'USB receiver', 'Testsignal (ohne Stick)': 'Test signal (no receiver)',
     'Uhrzeiten': 'Clocks', '00:00:00 Lokal': '00:00:00 Local', 'Lokal': 'Local', 'Nicht verbunden': 'Disconnected', 'Empfang starten': 'Start reception', 'Empfang stoppen': 'Stop reception',
     'Abstimmung': 'Tuning', 'EMPFANGSFREQUENZ · Hz': 'RECEIVE FREQUENCY · Hz', 'Frequenzziffern': 'Frequency digits',
     'F: Abstimmung fokussieren · Leertaste, Rechtsklick oder F2: Frequenz direkt eingeben': 'F: focus tuning · Space, right-click or F2: enter frequency directly', 'Frequenz in MHz': 'Frequency in MHz',

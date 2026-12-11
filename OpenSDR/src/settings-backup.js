@@ -101,7 +101,7 @@ export function initSettingsMenu({ snapshot, restore, resetLayout, report }) {
     const menu = document.getElementById('settings-menu');
     const wrapper = button.parentElement;
     const input = document.getElementById('settings-file');
-    const items = () => [...menu.querySelectorAll('select, button')].filter(item => !item.disabled);
+    const items = () => [...menu.querySelectorAll('select, input, button')].filter(item => !item.disabled);
     let loading = false;
     const close = (focus = false) => {
         menu.hidden = true; button.setAttribute('aria-expanded', 'false');

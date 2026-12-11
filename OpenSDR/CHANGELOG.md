@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.6.30 · Zwischenstand
+
+- **Laufband:** Gespeicherter Ein/Aus-Schalter direkt unter „Quelle“ im Einstellungsmenü. Ausschalten entfernt Rahmen, Texte und Animation sofort; ausgeschaltete Meldungen werden später nicht gesammelt nachgereicht. „Signalquelle“ heißt jetzt „Quelle“.
+- **Darstellung:** Gleichmäßiger Zeichentakt mit bis zu 30 Bildern/s statt bisher etwa 12. Der 3D-Verlauf verarbeitet bis zu 20 neue Profile/s und verwendet bereits verdichtete FFT-Profile wieder, einschließlich korrekter Aktualisierung bei Zoom, Größen- und Frequenzänderungen. Wasserfallzeilen werden über einen kleinen wiederverwendbaren Bildpuffer übertragen; Pegelsortierung verwendet einen festen numerischen Puffer. Farben, Konturen und Grundlinien-Ausnahme bleiben erhalten.
+
 ## 2.2.6.29 · Zwischenstand
 
 - **3D-Spektrum:** Konturlinien pro Abtastung wiederhergestellt. Nur waagerechte Abschnitte auf der Grundlinie entfallen; Flanken, Signalspitzen, Farbflächen und Raster bleiben erhalten. Gilt für Signal- und Audiospektrum.

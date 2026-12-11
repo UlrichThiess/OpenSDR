@@ -2,6 +2,16 @@ import { PeakHold } from './peak-hold.js';
 
 export { waterfallColor, waterfallPalette, waterfallGradient } from './waterfall-colors.js';
 
+// Gleichmaessig zur Browseranimation zeichnen, ohne nach Pausen Bilder nachzuholen.
+export class DisplayClock {
+    constructor(rate = 30) { this.interval = 1000 / rate; this.next = 0; }
+    ready(now) {
+        if (now + .5 < this.next) return false;
+        this.next = now - this.next < this.interval ? this.next + this.interval : now + this.interval;
+        return true;
+    }
+}
+
 // Subpixel-Schritte sammeln, damit auch viele kleine Abstimmungen exakt mitwandern.
 export function waterfallShift(deltaHz, span, width, remainder = 0) {
     if (!(span > 0) || !(width > 0) || Math.abs(deltaHz) >= span) return { clear: true, pixels: 0, remainder: 0 };
@@ -70,7 +80,7 @@ export function scopeBinIndex(x, width, size, zoom, offset = 0) {
 }
 
 export class ScopeLevels extends PeakHold {
-    constructor(size) { super(size); this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.reset(); }
+    constructor(size) { super(size); this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.sorted = new Float32Array(size); this.reset(); }
     reset() { this.initialized = false; this.floor = -100; this.range = 60; this.resetPeaks(); }
     update(spectrum, seconds, averaging = .3, wideband = false, peakSeconds = 0) {
         const n = spectrum.length;
@@ -85,7 +95,7 @@ export class ScopeLevels extends PeakHold {
             this.smooth[i] = this.initialized ? this.smooth[i] + alpha * (this.raw[i] - this.smooth[i]) : this.raw[i];
             this.updatePeak(i, Math.max(this.raw[i], this.smooth[i]), elapsed);
         }
-        const sorted = Array.from(this.raw).sort((a, b) => a - b);
+        const sorted = this.sorted; sorted.set(this.raw); sorted.sort();
         // DAB belegt rund 75 % des FFT-Bandes. Das 30-%-Quantil waere schon Signal.
         const floor = sorted[Math.floor(n * (wideband ? .08 : .3))];
         const range = Math.max(43, sorted[Math.floor(n * .999)] - floor + 10);

@@ -2,6 +2,7 @@ import { t, tr, locale } from './i18n.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
 import { paintSpectrumTrace } from './spectrum-style.js';
 import { WaterfallClock } from './scope.js';
+import { WaterfallRow } from './waterfall-row.js';
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { wireVerticalScale, contrastFromDrag } from './gestures.js';
@@ -47,6 +48,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     const frequencyPlots = initAudioFrequencyPlots(onChange, Math.min(20000, analysis.sampleRate / 2));
     let drawnFrequencyBounds = null, drawnLevelBounds = null;
     const clock = new WaterfallClock(), timeline = new WaterfallTimeline();
+    const waterfallRow = new WaterfallRow();
     let smooth = new Float32Array(analysis.size / 2);
     let peaks = new PeakHold(smooth.length);
     const peakDuration = document.getElementById('audio-peak-hold');
@@ -182,13 +184,13 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             const rows = Math.min(waterfall.height, clock.rows(now, document.getElementById('audio-waterfall-speed').value, history.ratio));
             timeline.advance(rows, waterfall.height, utc);
             if (rows) {
-                const palette = waterfallScheme(paletteInput.value).palette;
+                const palette = waterfallScheme(paletteInput.value).rgb;
                 const wc = history.ctx; wc.save(); wc.resetTransform();
                 wc.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
-                for (let x = 0; x < waterfall.width; x++) {
+                waterfallRow.paint(wc, waterfall.width, rows, palette, x => {
                     const level = levelFraction(pixelLevel(reading.spectrum, x, waterfall.width, waterfallRange), bounds, Number(contrastInput.value));
-                    wc.fillStyle = palette[Math.round(level * 255)]; wc.fillRect(x, 0, 1, rows);
-                }
+                    return Math.round(level * 255);
+                });
                 wc.restore();
             }
         } else { clock.reset(); timeline.last = null; spectrum.setAttribute('aria-label', t('Audiospektrum')); }

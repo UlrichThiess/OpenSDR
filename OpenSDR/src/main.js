@@ -23,6 +23,7 @@ import { initPlotMenu } from './plot-menu.js';
 import { createRfZoom } from './plot-zoom.js';
 import { rfFrequencyBounds, rfHistoryCrop, wireRfFrequency } from './rf-frequency.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
+import { WaterfallRow } from './waterfall-row.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
 import { paintSpectrumTrace } from './spectrum-style.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
@@ -46,7 +47,7 @@ import { settingsStateKey, hasNewLocalSettings } from './settings-storage.js';
 import { initVersionCheck } from './version-view.js';
 import { WheelZoom, contrastFromDrag, wireVerticalScale } from './gestures.js';
 import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
-import { ScopeLevels, WaterfallClock, waterfallShift, frequencyTicks, scopeBinIndex } from './scope.js';
+import { DisplayClock, ScopeLevels, WaterfallClock, waterfallShift, frequencyTicks, scopeBinIndex } from './scope.js';
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { bandGroups, bandRange, bandName, matchingBands, bandSettings } from './bands.js';
@@ -72,7 +73,7 @@ const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new CorrectedSpectrum(Number(preferences.controls['spectrum-resolution']));
 const rfLevel = new RfLevel();
 let trafficFilter;
-const newsTicker = initNewsTicker($('news-ticker'));
+const newsTicker = initNewsTicker($('news-ticker'), preferences.controls['news-ticker-enabled']);
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic'), tmc: $('tmc-traffic') }, {
     stationElement: $('station-name'),
     countElements: { rds: $('rds-count'), tmc: $('tmc-count') },
@@ -127,7 +128,7 @@ const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.reso
         }
     } else demodulator.receiveSamples(block);
 } }));
-const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), favoriteSort: preferences.favoriteSort, lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
+const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), favoriteSort: preferences.favoriteSort, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
 let spec = new Float32Array(spectrum.size);
 let scanSpectrum = new Float32Array(spectrum.size);
 let levels = new ScopeLevels(spectrum.size);
@@ -138,10 +139,12 @@ let lastSpectrumVersion = 0;
 let rfLevelScale = null;
 let rfFrequencyScale = null;
 const waterfallClock = new WaterfallClock();
+const waterfallRow = new WaterfallRow();
 const waterfallTimeline = new WaterfallTimeline();
 let historyRemainder = 0;
 const axisTicks = new Map();
 let axisSignature = '';
+let levelAxisSignature = '';
 let renderDigits = () => {};
 let favoriteDraft = null;
 let visibleBands = [];
@@ -235,11 +238,11 @@ function clearWaterfall() {
 }
 
 function setAxes() {
-    rfFrequencyScale?.refresh();
     const width = $('spectrum').clientWidth;
     const signature = `${state.hz}/${plotCenter()}/${plotSpan('spectrum')}/${width}`;
     if (width <= 0 || axisSignature === signature) return;
     axisSignature = signature;
+    rfFrequencyScale?.refresh();
     const ticks = frequencyTicks(plotCenter(), plotSpan('spectrum'), width, locale, state.hz);
     for (const id of ['spectrum', 'waterfall']) axisTicks.set(id, ticks);
     $('rf-frequency-ticks').replaceChildren(...ticks.map((tick) => {
@@ -746,7 +749,6 @@ function paintCharts(utc = Date.now()) {
     const wctx = waterfall.getContext('2d');
     const threeD = $('spectrum-view').value === '3d';
     if (!threeD) paintGrid(ctx, chart.width, chart.height);
-    updateScopeAxes();
     const now = spectrum.sampleTime;
     let fresh = false;
     if (state.playing && spectrum.sampleVersion !== lastSpectrumVersion) {
@@ -791,14 +793,13 @@ function paintCharts(utc = Date.now()) {
     const rows = Math.min(waterfall.height, waterfallClock.rows(now, $('waterfall-speed').value, ratio));
     waterfallTimeline.advance(rows, waterfall.height, utc);
     if (!rows) return;
-    const palette = waterfallScheme($('waterfall-palette').value).palette;
+    const palette = waterfallScheme($('waterfall-palette').value).rgb;
     wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
-    for (let x = 0; x < waterfall.width; x++) {
+    waterfallRow.paint(wctx, waterfall.width, rows, palette, x => {
         const idx = scopeBinIndex(x, waterfall.width, n, rfZoom.waterfall.getFactor(), state.frequencyOffset);
         const level = Math.max(0, Math.min(1, (levels.raw[idx] - floor + 3) / waterfallRange));
-        wctx.fillStyle = palette[Math.round(level * 255)];
-        wctx.fillRect(x, 0, 1, rows);
-    }
+        return Math.round(level * 255);
+    });
     paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
 }
 
@@ -878,6 +879,9 @@ function spectrumBounds() {
 
 function updateScopeAxes() {
     const bounds = spectrumBounds();
+    const signature = `${bounds.min}/${bounds.max}`;
+    if (signature === levelAxisSignature) return;
+    levelAxisSignature = signature;
     document.querySelectorAll('.signal-axis > span').forEach((label, index) => {
         label.textContent = Math.round(bounds.max - (bounds.max - bounds.min) * index / 4);
     });
@@ -1036,6 +1040,7 @@ function wireControls() {
     $('peak-hold').addEventListener('change', () => { levels.setPeakDuration(Number($('peak-hold').value)); });
     renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; persistPreferences(); }, state.step);
     $('connect').addEventListener('click', toggleReceiver);
+    $('news-ticker-enabled').addEventListener('change', () => newsTicker.setEnabled($('news-ticker-enabled').checked));
     $('source').addEventListener('change', async () => {
         showMessage('');
         updateReceiverControls();
@@ -1270,13 +1275,13 @@ function restorePreferences() {
     ]).catch((error) => showMessage(tr`Einstellungen konnten nicht angewendet werden: ${error.message}`, true)).finally(() => status(t('Nicht verbunden')));
 }
 
+const displayClock = new DisplayClock();
 function loop(time) {
     // Beim Andocken haben Zeiger und Layout Vorrang vor den aufwendigen Canvas-Zeichnungen.
-    if (time - state.lastRender > 70 && !document.querySelector('.dock-layout.dragging')) {
+    if (!document.hidden && !document.querySelector('.dock-layout.dragging') && displayClock.ready(time)) {
         const utc = Date.now(); paintCharts(utc); audioView.paint(time, utc); audioFilterView.paint();
         rfMeter.paint(rfLevel.read(spec, { receiving: state.playing && !state.busy, frequency: state.hz,
             rate: Number($('sample-rate').value), bandwidth: Number($('bandwidth').value), mode: state.mode }, time), time);
-        state.lastRender = time;
     }
     requestAnimationFrame(loop);
 }

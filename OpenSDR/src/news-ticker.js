@@ -1,5 +1,5 @@
 // Eine gemeinsame Animation haelt Abstand und Geschwindigkeit aller Meldungen konstant.
-export function initNewsTicker(element) {
+export function initNewsTicker(element, enabled = true) {
     const viewport = element.querySelector('.news-ticker-viewport'), track = element.querySelector('.news-ticker-track');
     const entries = [], seen = new Set(), gap = 96, speed = 55;
     let animation = null, start = 0, end = 0, reduced = false;
@@ -49,9 +49,18 @@ export function initNewsTicker(element) {
     };
     new ResizeObserver(() => { if (animation && !reduced) run(position()); }).observe(viewport);
     return {
+        setEnabled(value) {
+            enabled = Boolean(value);
+            if (!enabled) {
+                for (const entry of entries) seen.add(entry.message);
+                hide();
+            }
+        },
         add(_source, value) {
             const message = typeof value === 'string' ? value.normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim() : '';
             if (!message || seen.has(message) || entries.some(entry => entry.message === message)) return;
+            // Ausgeschaltete Meldungen nicht spaeter gesammelt nachreichen.
+            if (!enabled) { seen.add(message); return; }
             let x = position();
             if (animation && !reduced) { remember(x); stop(); x = discardExited(x); }
             element.hidden = false;
