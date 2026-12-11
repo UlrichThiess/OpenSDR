@@ -784,5 +784,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .news-ticker { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 10px; overflow: hidden; border: 1px solid #45c79b; border-radius: 6px; background: #0c1c21; color: #b6f0d7; font: 14px/1.4 system-ui, sans-serif; }
 .news-ticker[hidden] { display: none; }
 .news-ticker-viewport { width: 100%; overflow: hidden; }
-.news-ticker span { display: inline-block; white-space: nowrap; will-change: transform; }
+.news-ticker-track { display: flex; width: max-content; will-change: transform; }
+.news-ticker-track > span { flex: none; white-space: nowrap; }
+.news-ticker-track.is-static > span:not(:first-child) { display: none; }
 .message-slot:has(.message:not([hidden])) .news-ticker { visibility: hidden; }

@@ -85,4 +85,5 @@ test('3D-Raster zeichnet keine aeusseren Frequenzlinien', () => {
         ticks: [{ position: 0 }, { position: .5 }, { position: 1 }] });
     const frequency = lines.filter(line => line[0][1] === 100 && line[1][1] < 100);
     assert.equal(frequency.length, 1); assert.equal(frequency[0][0][0], 50);
+    assert.equal(lines.length, 1, 'Keine horizontalen Rasterlinien in der 3D-Ansicht');
 });

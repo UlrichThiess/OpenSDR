@@ -2,36 +2,78 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initNewsTicker } from '../src/news-ticker.js';
 
-test('Neue Nachrichten laufen von rechts nach links, Wiederholungen und leere Texte bleiben aus', () => {
+function fixture(t) {
     const saved = { window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
-    const animations = []; let resized;
-    const text = { textContent: '', getBoundingClientRect: () => ({ width: 400 }), animate(frames, options) {
-        const animation = { frames, options, cancel() { this.cancelled = true; }, effect: { getComputedTiming: () => ({ progress: .5 }) } };
+    t.after(() => Object.assign(globalThis, saved));
+    const animations = [], nodes = []; let resized, reduced = false;
+    const track = { classList: { toggle() {} }, append(node) { nodes.push(node); }, replaceChildren() { nodes.length = 0; }, animate(frames, options) {
+        const animation = { frames, options, progress: 0, cancel() { this.cancelled = true; }, effect: { getComputedTiming: () => ({ progress: animation.progress }) } };
         animations.push(animation); return animation;
     } };
-    const viewport = { clientWidth: 280 };
-    const element = { clientWidth: 302, hidden: true, querySelector: selector => selector === 'span' ? text : viewport };
-    globalThis.window = { matchMedia: () => ({ matches: false }) };
+    const viewport = { clientWidth: 1000 };
+    const element = { hidden: true, querySelector: selector => selector === '.news-ticker-viewport' ? viewport : track,
+        ownerDocument: { createElement: () => {
+            const node = { textContent: '', style: {}, getBoundingClientRect: () => ({ width: node.textContent.length * 10 }), remove() { nodes.splice(nodes.indexOf(node), 1); } };
+            return node;
+        } } };
+    globalThis.window = { matchMedia: () => ({ matches: reduced }) };
     globalThis.ResizeObserver = class { constructor(callback) { resized = callback; } observe() {} };
-    try {
-        const ticker = initNewsTicker(element);
-        ticker.add('RDS', ' '); assert.equal(animations.length, 0);
-        ticker.add('RDS', 'Hallo'); assert.equal(text.textContent, 'Hallo'); assert.equal(element.hidden, false);
-        assert.deepEqual(animations[0].frames, [{ transform: 'translateX(280px)' }, { transform: 'translateX(-400px)' }]);
-        ticker.add('RDS', 'Hallo'); ticker.add('TMC', 'A5: Stau'); assert.equal(animations.length, 1);
-        animations.at(-1).onfinish(); assert.equal(text.textContent, 'A5: Stau');
-        resized(); assert.equal(animations.at(-1).frames[0].transform, 'translateX(-60px)');
-        resized(); assert.equal(animations.at(-1).frames[0].transform, 'translateX(-230px)');
-        ticker.reset(); assert.equal(element.hidden, true); assert.equal(text.textContent, '');
-        const length = animations.length; animations.at(-1).onfinish(); assert.equal(animations.length, length);
-        ticker.add('DLS', 'Hallo'); assert.equal(animations.length, length, 'Senderwechsel und Quellenwechsel wiederholen keine angezeigte Nachricht');
-        for (let i = 0; i < 140; i++) { ticker.add('TMC', `Meldung ${i}`); animations.at(-1).onfinish(); }
-        const after = animations.length; ticker.add('RDS', 'Hallo'); assert.equal(animations.length, after, 'Auch nach mehr als 128 Meldungen keine Wiederholung');
-        ticker.add('RDS', 'Hallo  Welt'); animations.at(-1).onfinish();
-        const count = animations.length; ticker.add('DLS', ' Hallo\nWelt '); assert.equal(animations.length, count);
-        assert.equal(element.hidden, true);
-        window.matchMedia = () => ({ matches: true }); ticker.add('DLS', '<b>Text bleibt Text</b>');
-        assert.equal(text.textContent, '<b>Text bleibt Text</b>');
-        assert.ok(animations.at(-1).frames.every(frame => frame.transform === 'none'));
-    } finally { Object.assign(globalThis, saved); }
+    const ticker = initNewsTicker(element), active = () => animations.at(-1), coordinate = frame => Number(frame.transform.match(/[-\d.]+/)[0]);
+    const x = () => coordinate(active().frames[0]) + (coordinate(active().frames[1]) - coordinate(active().frames[0])) * active().progress;
+    return { ticker, element, viewport, animations, nodes, active, x,
+        finish() { active().progress = 1; active().onfinish(); }, resize: () => resized(),
+        at(left) { const a = active(); a.progress = (left - coordinate(a.frames[0])) / (coordinate(a.frames[1]) - coordinate(a.frames[0])); },
+        reduced() { reduced = true; }
+    };
+}
+
+test('Anstehende Meldungen folgen mit 96 Pixeln Abstand, waehrend die vorige noch sichtbar ist', t => {
+    const f = fixture(t), first = 'A'.repeat(40), second = 'B'.repeat(30);
+    f.ticker.add('RDS', first); const before = f.active();
+    f.ticker.add('TMC', second);
+    assert.equal(before.cancelled, true); assert.equal(f.nodes.length, 2);
+    assert.equal(f.nodes[0].textContent, first); assert.equal(f.nodes[1].style.marginLeft, '96px');
+    assert.deepEqual(f.active().frames, [{ transform: 'translateX(1000px)' }, { transform: 'translateX(-796px)' }]);
+    assert.equal(f.active().options.duration, 1796 / 55 * 1000);
+    f.at(200);
+    const secondLeft = f.x() + 400 + 96;
+    assert.ok(secondLeft < f.viewport.clientWidth && f.x() + 400 > 0, 'Beide Nachrichten laufen gleichzeitig im Sichtbereich');
+    f.ticker.add('DLS', 'C'.repeat(20)); assert.ok(Math.abs(f.x() - 200) < 1e-8, 'Anhaengen bewegt den laufenden Text nicht');
+    assert.equal(f.nodes[2].style.marginLeft, '96px');
+    f.viewport.clientWidth = 700; f.resize(); assert.ok(Math.abs(f.x() - 200) < 1e-8, 'Fenstergroesse startet den Lauf nicht neu');
+});
+
+test('Spaet eintreffende Texte beginnen rechts; verschwundene Texte werden ohne Sprung entfernt', t => {
+    const f = fixture(t);
+    f.ticker.add('RDS', 'A'.repeat(40)); f.at(100); f.ticker.add('TMC', 'B'.repeat(30));
+    assert.ok(Math.abs(parseFloat(f.nodes[1].style.marginLeft) - 500) < 1e-8, 'Neue Meldung erscheint nicht mitten im Rahmen');
+    f.at(-450); const secondBefore = f.x() + 400 + 500;
+    f.ticker.add('DLS', 'C'.repeat(20));
+    assert.equal(f.nodes.length, 2); assert.equal(f.nodes[0].textContent, 'B'.repeat(30));
+    assert.ok(Math.abs(f.x() - secondBefore) < 1e-8); assert.equal(f.nodes[0].style.marginLeft, '0px');
+    f.finish(); assert.equal(f.nodes.length, 0); assert.equal(f.element.hidden, true);
+});
+
+test('Wiederholungsschutz gilt fuer laufende, wartende und erledigte Texte sowie Senderwechsel', t => {
+    const f = fixture(t);
+    f.ticker.add('RDS', ' '); assert.equal(f.animations.length, 0);
+    f.ticker.add('RDS', 'Hallo Welt'); f.ticker.add('TMC', 'Wartend');
+    const count = f.animations.length;
+    f.ticker.add('DLS', ' Hallo\nWelt '); f.ticker.add('TPEG', 'Wartend'); assert.equal(f.animations.length, count);
+    f.at(950); const stale = f.active(); f.ticker.reset();
+    assert.equal(f.element.hidden, true); stale.onfinish(); assert.equal(f.nodes.length, 0);
+    f.ticker.add('DLS', 'Hallo Welt'); assert.equal(f.animations.length, count, 'Bereits sichtbarer Text wird nicht wiederholt');
+    f.ticker.add('TMC', 'Wartend'); assert.equal(f.nodes.length, 1, 'Noch nicht sichtbare Meldung darf spaeter empfangen werden'); f.finish();
+    for (let i = 0; i < 140; i++) { f.ticker.add('TMC', `Meldung ${i}`); f.finish(); }
+    const after = f.animations.length; f.ticker.add('RDS', 'Hallo Welt'); f.ticker.add('TMC', 'Wartend'); assert.equal(f.animations.length, after);
+    f.ticker.add('DLS', '<b>Text bleibt Text</b>'); assert.equal(f.nodes[0].textContent, '<b>Text bleibt Text</b>');
+});
+
+test('Reduzierte Bewegung behaelt ruhende Texte und die volle Lesezeit trotz neuer Meldungen', t => {
+    const f = fixture(t); f.reduced();
+    f.ticker.add('RDS', 'Erste Nachricht'); const first = f.active();
+    f.ticker.add('TMC', 'Zweite Nachricht'); assert.equal(f.active(), first);
+    assert.deepEqual(first.frames, [{ transform: 'translateX(0px)' }, { transform: 'translateX(0px)' }]); assert.equal(first.options.duration, 10000);
+    f.finish(); assert.equal(f.nodes[0].textContent, 'Zweite Nachricht'); assert.equal(f.nodes[0].style.marginLeft, '0px');
+    f.finish(); assert.equal(f.element.hidden, true);
 });

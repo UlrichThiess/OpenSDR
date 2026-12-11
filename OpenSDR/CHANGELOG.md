@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.6.27 · Zwischenstand
+
+- **Laufschrift:** Anstehende Meldungen folgen mit 96 Pixeln Abstand in einem fortlaufenden Nachrichtenstrom. Mehrere Texte können gleichzeitig sichtbar sein; neue Texte werden ohne Neustart oder Sprung angehängt. Verschwundene Texte werden entfernt, Wiederholungsschutz und Innenabstand bleiben erhalten.
+- **3D-Spektrum:** Horizontale Rasterlinien entfernt, auch im Audiospektrum.
+
 ## 2.2.6.26 · Zwischenstand
 
 - **Laufschrift:** Empfangene Texte erscheinen ohne Quellenkürzel und nur einmal bis zum Neuladen, auch nach Senderwechseln und über RDS/DLS/TMC/TPEG hinweg. Der Rahmen ist gleich hoch wie die Kopfzeilen-Buttons; links und rechts bleibt Abstand zum ein- und auslaufenden Text.

@@ -33,11 +33,6 @@ export class SpectrumHistory3D {
             ctx.beginPath(); ctx.moveTo(tick.position * width, height);
             ctx.lineTo(back.left + tick.position * back.width, back.bottom); ctx.stroke();
         }
-        for (let depth = 0; depth <= 1; depth += .2) {
-            const plane = spectrum3DPlane(width, height, depth);
-            ctx.strokeStyle = '#263d51'; ctx.beginPath(); ctx.moveTo(plane.left, plane.bottom);
-            ctx.lineTo(plane.left + plane.width, plane.bottom); ctx.stroke();
-        }
         // Von hinten nach vorne: gefuellte Profile verdecken weiter entfernte Daten.
         const columns = Math.max(2, Math.min(512, Math.round(width / ratio)));
         const trace = (values, plane) => {

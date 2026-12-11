@@ -1,43 +1,73 @@
-// Nur neue Empfangsmeldungen, keine gespeicherte Historie oder Statushinweise.
+// Eine gemeinsame Animation haelt Abstand und Geschwindigkeit aller Meldungen konstant.
 export function initNewsTicker(element) {
-    const viewport = element.querySelector('.news-ticker-viewport'), text = element.querySelector('span'), queue = [], seen = new Set();
-    let animation = null, current = '', startProgress = 0;
-    const run = (progress = 0) => {
-        animation?.cancel(); animation = null;
-        if (!current) current = queue.shift() || '';
-        element.hidden = !current;
-        if (!current) { text.textContent = ''; return; }
-        seen.add(current);
-        text.textContent = current; element.title = current;
-        startProgress = progress;
-        const width = viewport.clientWidth, length = text.getBoundingClientRect().width;
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const from = width - (width + length) * progress;
-        animation = text.animate(reduced ? [{ transform: 'none' }, { transform: 'none' }]
-            : [{ transform: `translateX(${from}px)` }, { transform: `translateX(${-length}px)` }],
-        { duration: reduced ? 10000 : Math.max(1000, (width + length) / 55 * 1000 * (1 - progress)), easing: 'linear', fill: 'forwards' });
-        const active = animation;
-        animation.onfinish = () => { if (animation === active) { current = ''; run(); } };
+    const viewport = element.querySelector('.news-ticker-viewport'), track = element.querySelector('.news-ticker-track');
+    const entries = [], seen = new Set(), gap = 96, speed = 55;
+    let animation = null, start = 0, end = 0, reduced = false;
+    const position = () => animation ? start + (end - start) * (animation.effect.getComputedTiming().progress || 0) : start;
+    const stop = () => { animation?.cancel(); animation = null; };
+    const hide = () => { stop(); entries.length = 0; track.replaceChildren(); element.hidden = true; element.title = ''; };
+    const remember = x => {
+        if (reduced) { if (entries.length) seen.add(entries[0].message); return; }
+        for (const entry of entries) {
+            x += entry.gap;
+            if (x < viewport.clientWidth) seen.add(entry.message);
+            x += entry.width;
+        }
     };
-    new ResizeObserver(() => {
-        if (!animation) return;
-        // Bei Groessenaenderungen die laufende Meldung nicht wieder vorne beginnen.
-        const progress = animation.effect.getComputedTiming().progress || 0;
-        run(startProgress + (1 - startProgress) * progress);
-    }).observe(viewport);
+    const discardExited = x => {
+        while (entries.length && x + entries[0].width <= 0) {
+            const first = entries.shift(); seen.add(first.message); first.node.remove();
+            x += first.width;
+            if (entries.length) { x += entries[0].gap; entries[0].gap = 0; entries[0].node.style.marginLeft = '0px'; }
+        }
+        return x;
+    };
+    const run = x => {
+        stop();
+        if (!entries.length) { hide(); return; }
+        element.hidden = false;
+        reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        track.classList.toggle('is-static', reduced);
+        for (const entry of entries) entry.width = entry.node.getBoundingClientRect().width;
+        if (!reduced) { remember(x); x = discardExited(x); }
+        if (!entries.length) { hide(); return; }
+        element.title = entries.map(entry => entry.message).join('\n');
+        start = reduced ? 0 : x;
+        end = reduced ? 0 : -entries.reduce((sum, entry) => sum + entry.gap + entry.width, 0);
+        if (reduced) seen.add(entries[0].message);
+        animation = track.animate([{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }],
+            { duration: reduced ? 10000 : Math.max(1, (start - end) / speed * 1000), easing: 'linear', fill: 'forwards' });
+        const active = animation;
+        animation.onfinish = () => {
+            if (animation !== active) return;
+            if (reduced) {
+                entries.shift().node.remove();
+                if (entries.length) { entries[0].gap = 0; entries[0].node.style.marginLeft = '0px'; }
+                run(0);
+            } else { for (const entry of entries) seen.add(entry.message); hide(); }
+        };
+    };
+    new ResizeObserver(() => { if (animation && !reduced) run(position()); }).observe(viewport);
     return {
         add(_source, value) {
             const message = typeof value === 'string' ? value.normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim() : '';
-            if (!message) return;
-            if (seen.has(message) || queue.includes(message)) return;
-            queue.push(message);
-            if (queue.length > 8) queue.shift();
-            if (!current) run();
+            if (!message || seen.has(message) || entries.some(entry => entry.message === message)) return;
+            let x = position();
+            if (animation && !reduced) { remember(x); stop(); x = discardExited(x); }
+            element.hidden = false;
+            if (!entries.length) x = viewport.clientWidth;
+            const length = entries.reduce((sum, entry) => sum + entry.gap + entry.width, 0);
+            const spacing = entries.length ? Math.max(gap, viewport.clientWidth - x - length) : 0;
+            const node = element.ownerDocument.createElement('span'); node.textContent = message;
+            node.style.marginLeft = `${spacing}px`; track.append(node);
+            entries.push({ message, node, gap: spacing, width: 0 });
+            // Bei reduzierter Bewegung die bereits laufende Lesezeit nicht neu starten.
+            if (!animation || !reduced) run(x);
         },
         reset() {
-            animation?.cancel(); animation = null; current = '';
+            remember(position());
             // Wiederholungsschutz gilt bis zum Neuladen, auch nach Senderwechseln.
-            queue.length = 0; text.textContent = ''; element.title = ''; element.hidden = true;
+            hide();
         }
     };
 }
