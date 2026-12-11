@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.6.29 · Zwischenstand
+
+- **3D-Spektrum:** Konturlinien pro Abtastung wiederhergestellt. Nur waagerechte Abschnitte auf der Grundlinie entfallen; Flanken, Signalspitzen, Farbflächen und Raster bleiben erhalten. Gilt für Signal- und Audiospektrum.
+
 ## 2.2.6.28 · Zwischenstand
 
 - **3D-Spektrum:** Die zusätzlichen Konturlinien jeder einzelnen Abtastung entfernt. Farbflächen, Raster und optional aktivierte Spitzenwerte bleiben erhalten. Gilt für Signal- und Audiospektrum. Die fortlaufende Laufschrift aus 2.2.6.27 ist enthalten.

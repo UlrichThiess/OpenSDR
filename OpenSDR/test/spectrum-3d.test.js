@@ -68,10 +68,12 @@ test('3D-Regenbogen zeigt blaues Rauschen und unverfaelschte Signalspitzen', () 
     const ctx = { createLinearGradient: () => ({ stops: [], addColorStop(at, color) { this.stops.push({ at, color }); } }) };
     const bounds = { min: 0, max: 1 }, original = structuredClone(waterfallScheme('classic'));
     const surface = spectrum3DStroke(ctx, 200, 'classic', bounds).stops;
+    const contour = spectrum3DStroke(ctx, 200, 'classic', bounds, bounds, 100, true).stops;
     for (let i = 0; i < surface.length; i++) {
         const { at, color } = surface[i], rgb = color.match(/\d+/g).map(Number);
         if (at < .18) { assert.equal(rgb[0], 0); assert.ok(rgb[2] >= 90 && rgb[2] < 180); }
-        if (at >= .72) { assert.equal(color, original.palette[Math.round(at * 255)]); }
+        if (at < .18) assert.ok(contour[i].color.match(/\d+/g).map(Number)[0] > rgb[0], 'Helle Konturen heben sich vom blauen Rauschen ab');
+        if (at >= .72) { assert.equal(color, original.palette[Math.round(at * 255)]); assert.equal(contour[i].color, color); }
     }
     assert.deepEqual(waterfallScheme('classic'), original);
 });
@@ -87,7 +89,7 @@ test('3D-Raster zeichnet keine aeusseren Frequenzlinien', () => {
 });
 
 
-test('Einzelne Abtastungen fuegen Flaechen hinzu, aber keine Konturlinien; Spitzenwerte bleiben optional', () => {
+test('Jede Abtastung zeichnet wieder ihre Kontur oberhalb der Grundlinie; Spitzenwerte bleiben optional', () => {
     let strokes = 0, fills = 0;
     const ctx = { fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, save() {}, restore() {}, translate() {},
         stroke() { strokes++; }, fill() { fills++; }, createLinearGradient: () => ({ addColorStop() {} }) };
@@ -96,6 +98,33 @@ test('Einzelne Abtastungen fuegen Flaechen hinzu, aber keine Konturlinien; Spitz
     history.paint(ctx, options); const grid = strokes; assert.ok(grid > 0);
     for (let i = 0; i < 48; i++) history.push(values, i * 100);
     strokes = 0; history.paint(ctx, options);
-    assert.equal(strokes, grid, '48 Abtastungen erzeugen keine zusaetzlichen Linien'); assert.equal(fills, 96);
-    strokes = 0; history.paint(ctx, { ...options, peaks: values }); assert.equal(strokes, grid + 1, 'Bewusst aktivierte Spitzenwerte bleiben sichtbar');
+    assert.equal(strokes, grid + 48, 'Jede Abtastung erhaelt ihre Signalkontur'); assert.equal(fills, 96);
+    strokes = 0; history.paint(ctx, { ...options, peaks: values }); assert.equal(strokes, grid + 49, 'Bewusst aktivierte Spitzenwerte bleiben sichtbar');
+    history.reset(); values.fill(-100);
+    for (let i = 0; i < 48; i++) history.push(values, i * 100);
+    strokes = 0; fills = 0; history.paint(ctx, { ...options, peaks: values });
+    assert.equal(strokes, grid, 'Abtastungen auf der Grundlinie erzeugen keine zusaetzlichen Linien'); assert.equal(fills, 96);
+});
+
+test('Konturen unterbrechen nur die Grundlinie und erhalten Flanken, getrennte Signale und den oberen Grenzwert', () => {
+    for (const bounds of [{ min: -100, max: 0 }, { min: -60, max: 40 }]) for (const ratio of [1, 2]) {
+        const history = new SpectrumHistory3D();
+        history.push(new Float32Array([NaN, bounds.min, bounds.min, bounds.max, bounds.min + 30,
+            bounds.min, bounds.min - 20, bounds.min, bounds.min + 60, bounds.min, bounds.min, NaN]), 0);
+        const contours = [], fills = [], stack = []; let path, point, dy = 0;
+        const ctx = { fillRect() {}, closePath() {}, beginPath() { path = []; point = null; },
+            moveTo(x, y) { point = [x, y + dy]; }, lineTo(x, y) { const next = [x, y + dy]; path.push([point, next]); point = next; },
+            save() { stack.push(dy); }, restore() { dy = stack.pop(); }, translate(_x, y) { dy += y; },
+            stroke() { if (typeof this.strokeStyle === 'object') contours.push(path); },
+            fill() { if (typeof this.fillStyle === 'object') fills.push(path.slice()); },
+            createLinearGradient: () => ({ addColorStop() {} }) };
+        history.paint(ctx, { width: 12 * ratio, height: 100 * ratio, bounds, palette: 'classic', tuned: -1, ratio });
+        assert.equal(contours.length, 1);
+        assert.deepEqual(contours[0].map(([a, b]) => [a[0] / ratio, b[0] / ratio]), [[2, 3], [3, 4], [4, 5], [7, 8], [8, 9]],
+            'Keine Verbindung ueber den flachen Zwischenraum und keine gekuerzten Flanken');
+        assert.ok(contours[0].every(([a, b]) => a[1] < 100 * ratio || b[1] < 100 * ratio));
+        assert.equal(Math.min(...contours[0].flat().map(point => point[1])), 100 * ratio * (1 - spectrum3DHeight),
+            'Auch Signalspitzen bei 0 dBFS bleiben sichtbar');
+        assert.ok(fills[0].some(([a, b]) => a[1] === 100 * ratio && b[1] === 100 * ratio), 'Die Flaeche bleibt geschlossen');
+    }
 });

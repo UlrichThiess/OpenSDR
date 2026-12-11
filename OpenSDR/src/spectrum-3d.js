@@ -40,8 +40,9 @@ export class SpectrumHistory3D {
         }
         // Von hinten nach vorne: gefuellte Profile verdecken weiter entfernte Daten.
         const columns = Math.max(2, Math.min(512, Math.round(width / ratio)));
-        const trace = (values, plane) => {
+        const trace = (values, plane, skipBaseline = false) => {
             ctx.beginPath();
+            let previousY = plane.bottom, segments = 0;
             const visible = values.length / zoom, start = (values.length - visible) / 2 + offset * values.length;
             for (let x = 0; x <= columns; x++) {
                 const first = Math.max(0, Math.min(values.length - 1, Math.floor(binAt ? binAt(x / columns) : start + x / columns * visible)));
@@ -51,8 +52,12 @@ export class SpectrumHistory3D {
                 for (let bin = first; bin < end; bin++) if (Number.isFinite(values[bin])) db = Math.max(db, values[bin]);
                 const px = plane.left + x / columns * plane.width;
                 const py = plane.bottom - levelFraction(db, bounds) * plane.height;
-                if (!x) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                // Nur flache Abschnitte auf der Nulllinie auslassen; Flanken bleiben vollstaendig.
+                if (!x || (skipBaseline && py === plane.bottom && previousY === plane.bottom)) ctx.moveTo(px, py);
+                else { ctx.lineTo(px, py); segments++; }
+                previousY = py;
             }
+            return segments;
         };
         for (let age = this.length - 1; age >= 0; age--) {
             const depth = age / (this.capacity - 1), plane = spectrum3DPlane(width, height, depth);
@@ -64,12 +69,16 @@ export class SpectrumHistory3D {
             ctx.fillStyle = color; ctx.fill();
             // Saettigung vorne erhalten; entfernte Ebenen nur leicht abdunkeln.
             ctx.fillStyle = `rgba(6,15,27,${depth * .12})`; ctx.fill();
-            // Keine zusaetzliche Konturlinie fuer jede einzelne Abtastung.
+            if (trace(this.row(age), local, true)) {
+                ctx.strokeStyle = spectrum3DStroke(ctx, plane.height, palette, bounds, colorBounds, contrast, true);
+                ctx.lineWidth = ratio * .6; ctx.stroke();
+            }
             ctx.restore();
         }
         if (peaks && this.length) {
-            trace(peaks, spectrum3DPlane(width, height, 0));
-            ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = ratio; ctx.stroke();
+            if (trace(peaks, spectrum3DPlane(width, height, 0), true)) {
+                ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = ratio; ctx.stroke();
+            }
         }
         if (tuned >= 0 && tuned <= 1) {
             ctx.strokeStyle = '#5cddc6'; ctx.lineWidth = ratio;
