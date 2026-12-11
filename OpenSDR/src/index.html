@@ -103,6 +103,7 @@
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
         <div id="settings-menu" class="settings-menu" role="dialog" aria-labelledby="settings-button" hidden>
           <label class="source-select"><span>Quelle</span><select id="source" aria-label="Quelle"><option value="usb">USB</option><option value="demo">Testsignal</option></select></label>
+          <div class="settings-divider" role="separator"></div>
           <label class="source-select"><span>Laufband</span><input id="news-ticker-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <div class="settings-divider" role="separator"></div>
           <button id="settings-load" type="button">Laden…</button>
@@ -141,6 +142,7 @@
           <input id="rf-split" type="hidden" value="30" />
           <div id="rf-plots" class="rf-plots">
             <div id="rf-spectrum-section" class="chart-wrap spectrum-chart frequency-chart">
+              <label class="spectrum-perspective" hidden><span>Fluchtpunkt</span><input id="spectrum-perspective" type="range" min="-100" max="100" step="1" value="0" aria-label="Fluchtpunkt des Signalspektrums" title="Fluchtpunkt verschieben · Doppelklick: Mitte" /></label>
               <span class="axis-name signal-axis-name" title="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span>
               <div id="signal-axis" class="signal-axis y-axis" role="group" aria-label="Spektrum-Pegelskala" title="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span><span></span></div>
               <canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke rechts" tabindex="0"></canvas>
@@ -246,6 +248,7 @@
         <div id="audio-plots" class="audio-plots">
           <div class="audio-section" id="audio-spectrum-section">
         <div class="audio-chart">
+          <label class="spectrum-perspective" hidden><span>Fluchtpunkt</span><input id="audio-spectrum-perspective" type="range" min="-100" max="100" step="1" value="0" aria-label="Fluchtpunkt des Audiospektrums" title="Fluchtpunkt verschieben · Doppelklick: Mitte" /></label>
           <canvas id="audio-spectrum" role="img" aria-label="Audiospektrum"></canvas>
           <div id="audio-signal-axis" class="y-axis" role="group" aria-label="Audio-Pegelskala" title="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span></div>
         </div>

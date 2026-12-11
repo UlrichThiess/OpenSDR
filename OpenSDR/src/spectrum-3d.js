@@ -2,9 +2,11 @@ import { levelFraction } from './level-scale.js';
 import { spectrum3DStroke } from './spectrum-style.js';
 
 export const spectrum3DHeight = .54;
-export function spectrum3DPlane(width, height, depth) {
+export function spectrum3DPlane(width, height, depth, perspective = 0) {
     const scale = 1 - .18 * depth;
-    return { left: width * (1 - scale) / 2, width: width * scale,
+    const vanishingPoint = .5 + (Number.isFinite(perspective) ? Math.max(-100, Math.min(100, perspective)) : 0) / 100;
+    // Nur entfernte Ebenen zum Fluchtpunkt verschieben; die Vorderkante bleibt fest.
+    return { left: scale === 1 ? 0 : width * (1 - scale) * vanishingPoint, width: width * scale,
         bottom: height * (1 - .54 * depth), height: height * spectrum3DHeight * scale };
 }
 
@@ -27,9 +29,9 @@ export class SpectrumHistory3D {
         this.length = Math.min(this.capacity, this.length + 1); this.time = time;
     }
     row(age) { return this.rows[(this.head - age + this.capacity) % this.capacity]; }
-    paint(ctx, { width, height, bounds, colorBounds, palette, zoom = 1, offset = 0, ticks = [], tuned = .5, peaks, ratio = 1, contrast = 100, binAt = null }) {
+    paint(ctx, { width, height, bounds, colorBounds, palette, zoom = 1, offset = 0, ticks = [], tuned = .5, peaks, ratio = 1, contrast = 100, binAt = null, perspective = 0 }) {
         ctx.fillStyle = '#09121d'; ctx.fillRect(0, 0, width, height);
-        const back = spectrum3DPlane(width, height, 1);
+        const back = spectrum3DPlane(width, height, 1, perspective);
         ctx.lineWidth = ratio * .6;
         for (const tick of ticks) {
             if (tick.position <= 0 || tick.position >= 1) continue;
@@ -38,7 +40,7 @@ export class SpectrumHistory3D {
             ctx.lineTo(back.left + tick.position * back.width, back.bottom); ctx.stroke();
         }
         for (let depth = 0; depth <= 1; depth += .2) {
-            const plane = spectrum3DPlane(width, height, depth);
+            const plane = spectrum3DPlane(width, height, depth, perspective);
             ctx.strokeStyle = '#263d51'; ctx.beginPath(); ctx.moveTo(plane.left, plane.bottom);
             ctx.lineTo(plane.left + plane.width, plane.bottom); ctx.stroke();
         }
@@ -82,7 +84,7 @@ export class SpectrumHistory3D {
             return segments;
         };
         for (let age = this.length - 1; age >= 0; age--) {
-            const depth = age / (this.capacity - 1), plane = spectrum3DPlane(width, height, depth);
+            const depth = age / (this.capacity - 1), plane = spectrum3DPlane(width, height, depth, perspective);
             ctx.save(); ctx.translate(0, plane.bottom - plane.height);
             const color = spectrum3DStroke(ctx, plane.height, palette, bounds, colorBounds, contrast);
             const local = { ...plane, bottom: plane.height };
@@ -99,7 +101,7 @@ export class SpectrumHistory3D {
             ctx.restore();
         }
         if (peaks && this.length) {
-            if (trace(profile(peaks, false), spectrum3DPlane(width, height, 0), true)) {
+            if (trace(profile(peaks, false), spectrum3DPlane(width, height, 0, perspective), true)) {
                 ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = ratio; ctx.stroke();
             }
         }

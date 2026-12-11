@@ -784,6 +784,11 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .settings-menu .settings-switch:checked::before { transform: translateX(14px); background: #fff; }
 .settings-menu .settings-switch:focus-visible { outline: 2px solid #68e6cf; outline-offset: 3px; }
 .spectrum-3d .signal-axis, .spectrum-3d #audio-signal-axis { height: 54%; align-self: end; }
+.spectrum-perspective { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 6px; color: #a7bfce; font-size: 10px; }
+.spectrum-perspective[hidden] { display: none; }
+.spectrum-perspective input { flex: 1; width: 100%; min-width: 0; height: 18px; margin: 0; accent-color: #42d7c5; cursor: ew-resize; }
+.audio-chart.spectrum-3d { grid-template-rows: 22px minmax(0, 1fr); }
+.audio-chart.spectrum-3d canvas, .audio-chart.spectrum-3d #audio-signal-axis { grid-row: 2; }
 
 .topbar-right .button { height: var(--header-control-height); }
 .news-ticker { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 10px; overflow: hidden; border: 1px solid #45c79b; border-radius: 6px; background: #0c1c21; color: #b6f0d7; font: 14px/1.4 system-ui, sans-serif; }

@@ -64,7 +64,7 @@ test('3D-Profilcache bleibt korrekt nach Ringpufferumlauf, Zoom, Verschieben, Pe
         const fresh = new SpectrumHistory3D(3);
         for (let age = history.length - 1; age >= 0; age--) fresh.push(history.row(age), (history.length - 1 - age) * 50);
         for (const change of [{}, { zoom: 2, offset: .1 }, { width: 40 }, { bounds: { min: -70, max: 10 } },
-            { binAt: p => 64 ** p }, { binAt: p => 8 * 8 ** p }, { peaks: values }]) {
+            { binAt: p => 64 ** p }, { binAt: p => 8 * 8 ** p }, { peaks: values }, { perspective: -100 }, { perspective: 100 }]) {
             const setup = { ...options, ...change };
             const expected = render(fresh, setup);
             assert.deepEqual(render(history, setup), expected);

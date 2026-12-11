@@ -23,6 +23,7 @@ export const controlDefaults = {
     'audio-averaging': '0.3', 'audio-peak-hold': 'off', 'audio-waterfall-speed': 'normal',
     'waterfall-palette': 'classic', 'audio-waterfall-palette': 'classic',
     'spectrum-view': '2d', 'audio-spectrum-view': '2d', 'spectrum-palette': 'gray', 'audio-spectrum-palette': 'gray', 'spectrum-resolution': '1024', 'audio-spectrum-resolution': '1024',
+    'spectrum-perspective': 0, 'audio-spectrum-perspective': 0,
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
     'station-search': '', 'station-band': 'all', 'station-now': true,
     'station-date': '', 'station-time': '',
@@ -77,6 +78,7 @@ export function normalizePreferences(value, now = new Date()) {
     for (const id of ['spectrum-palette', 'audio-spectrum-palette']) controls[id] = choice(input[id], waterfallPaletteIds, 'gray');
     for (const id of ['spectrum-resolution', 'audio-spectrum-resolution']) controls[id] = choice(input[id], spectrumSizes, controls[id]);
     for (const id of ['spectrum-view', 'audio-spectrum-view']) controls[id] = choice(input[id], ['2d', '3d'], '2d');
+    for (const id of ['spectrum-perspective', 'audio-spectrum-perspective']) controls[id] = range(input[id], -100, 100, 0);
     for (const [id, min, max] of [['gain', 0, 49], ['ppm', -200, 200], ['volume', 0, 100], ['contrast', 50, 200], ['cw-tone', 300, 1200]]) controls[id] = range(input[id], min, max, controls[id]);
     controls.squelch = Number.isFinite(input.squelch) ? Math.max(0, Math.min(6, Math.round(input.squelch * 10) / 10)) : 0;
     for (const id of ['audio-meter-mode', 'rf-meter-mode']) controls[id] = choice(input[id], ['needle', 'bar'], 'bar');

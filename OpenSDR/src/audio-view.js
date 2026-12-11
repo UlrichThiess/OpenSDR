@@ -34,9 +34,15 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     const meter = document.getElementById('audio-meter-canvas');
     const spectrum = document.getElementById('audio-spectrum');
     const viewInput = document.getElementById('audio-spectrum-view');
+    const perspectiveInput = document.getElementById('audio-spectrum-perspective');
     const spectrumHistory = new SpectrumHistory3D();
     let lastSpectrumAt = null;
-    const updateView = () => spectrum.parentElement.classList.toggle('spectrum-3d', viewInput.value === '3d');
+    const updateView = () => {
+        const threeD = viewInput.value === '3d';
+        spectrum.parentElement.classList.toggle('spectrum-3d', threeD);
+        perspectiveInput.parentElement.hidden = !threeD;
+    };
+    perspectiveInput.addEventListener('dblclick', () => { perspectiveInput.value = '0'; onChange(); });
     viewInput.addEventListener('change', () => { spectrumHistory.reset(); lastSpectrumAt = null; updateView(); });
     updateView();
     const waterfall = document.getElementById('audio-waterfall');
@@ -195,6 +201,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             }
         } else { clock.reset(); timeline.last = null; spectrum.setAttribute('aria-label', t('Audiospektrum')); }
         if (threeD) spectrumHistory.paint(ctx, { width: w, height: h, bounds, colorBounds: bounds,
+            perspective: Number(perspectiveInput.value),
             palette: document.getElementById('audio-spectrum-palette').value, contrast: Number(contrastInput.value),
             binAt: position => frequencyAt(position, 1, frequencyRange) * analysis.size / analysis.sampleRate,
             ticks: audioFrequencyTicks(frequencyRange, w).map(tick => ({ ...tick, major: !!tick.label })),

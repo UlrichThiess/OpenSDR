@@ -32,6 +32,38 @@ test('Perspektive haelt Frequenzachse und Pegelhoehe vorne fest und rueckt Histo
     assert.equal(back.left + back.width / 2, 500);
 });
 
+test('Fluchtpunkt verschiebt nur die Tiefe; Ursprung, vordere Frequenzpositionen und Pegelhoehe bleiben fest', () => {
+    for (const width of [240, 1200]) for (const height of [100, 400]) {
+        const front = spectrum3DPlane(width, height, 0), center = spectrum3DPlane(width, height, 1);
+        for (const perspective of [-100, -50, 0, 50, 100]) {
+            assert.deepEqual(spectrum3DPlane(width, height, 0, perspective), front);
+            const back = spectrum3DPlane(width, height, 1, perspective);
+            assert.equal(back.width, center.width); assert.equal(back.height, center.height); assert.equal(back.bottom, center.bottom);
+            assert.ok(Math.abs(back.left - center.left - width * .18 * perspective / 100) < 1e-8);
+            for (const frequency of [.25, .75]) {
+                const start = frequency * width, end = back.left + frequency * back.width;
+                const intersection = start + (end - start) / .18;
+                assert.ok(Math.abs(intersection - width * (.5 + perspective / 100)) < 1e-8, 'Frequenzlinien laufen zum gewaehlten Fluchtpunkt');
+            }
+        }
+        assert.deepEqual(spectrum3DPlane(width, height, 1, NaN), center);
+        assert.deepEqual(spectrum3DPlane(width, height, 1, 200), spectrum3DPlane(width, height, 1, 100));
+    }
+});
+
+test('Fluchtpunkte werden fuer Signal und Audio getrennt gespeichert und sicher begrenzt', () => {
+    const controls = normalizePreferences({ controls: { 'spectrum-perspective': -73, 'audio-spectrum-perspective': 42 } }).controls;
+    assert.equal(controls['spectrum-perspective'], -73); assert.equal(controls['audio-spectrum-perspective'], 42);
+    const roundtrip = normalizePreferences(JSON.parse(JSON.stringify({ controls }))).controls;
+    assert.equal(roundtrip['spectrum-perspective'], -73); assert.equal(roundtrip['audio-spectrum-perspective'], 42);
+    for (const id of ['spectrum-perspective', 'audio-spectrum-perspective']) {
+        assert.equal(normalizePreferences({}).controls[id], 0);
+        assert.equal(normalizePreferences({ controls: { [id]: 'oops' } }).controls[id], 0);
+        assert.equal(normalizePreferences({ controls: { [id]: -200 } }).controls[id], -100);
+        assert.equal(normalizePreferences({ controls: { [id]: 200 } }).controls[id], 100);
+    }
+});
+
 test('3D zeichnet endliche Koordinaten und behaelt einzelne starke FFT-Bins beim Verdichten', () => {
     const history = new SpectrumHistory3D(), values = new Float32Array(16384).fill(-100);
     values[8193] = 0; history.push(values, 0);

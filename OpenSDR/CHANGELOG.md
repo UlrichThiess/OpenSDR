@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.6.31 · Zwischenstand
+
+- **Einstellungen:** Zusätzlicher Trennstrich zwischen Quelle und Laufband.
+- **3D-Spektrum:** Schieber für den horizontalen Fluchtpunkt oberhalb von Signal- und Audiospektrum. Die vordere Frequenzachse, der Ursprung und die aktuelle Kurve bleiben fest; nur die Tiefe verschiebt sich. Getrennte gespeicherte Einstellungen, nur in 3D sichtbar, Doppelklick stellt die Mitte wieder her.
+
 ## 2.2.6.30 · Zwischenstand
 
 - **Laufband:** Gespeicherter Ein/Aus-Schalter direkt unter „Quelle“ im Einstellungsmenü. Ausschalten entfernt Rahmen, Texte und Animation sofort; ausgeschaltete Meldungen werden später nicht gesammelt nachgereicht. „Signalquelle“ heißt jetzt „Quelle“.

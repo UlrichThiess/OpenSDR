@@ -773,6 +773,7 @@ function paintCharts(utc = Date.now()) {
         spectrumHistory.sync(`${state.hz}/${$('sample-rate').value}/${n}`);
         if (levels.initialized && (fresh || !spectrumHistory.length)) spectrumHistory.push(smooth, now);
         spectrumHistory.paint(ctx, { width: chart.width, height: chart.height, bounds,
+            perspective: Number($('spectrum-perspective').value),
             colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, palette: $('spectrum-palette').value,
             zoom: state.zoom, offset: state.frequencyOffset, ticks: axisTicks.get('spectrum') || [],
             tuned: (state.hz - plotBounds().min) / plotSpan(), ratio,
@@ -1342,8 +1343,11 @@ initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall
 wireControls();
 $('spectrum-resolution').addEventListener('change', changeSpectrumResolution);
 const updateSpectrumView = () => {
-    $('rf-spectrum-section').classList.toggle('spectrum-3d', $('spectrum-view').value === '3d');
+    const threeD = $('spectrum-view').value === '3d';
+    $('rf-spectrum-section').classList.toggle('spectrum-3d', threeD);
+    $('spectrum-perspective').parentElement.hidden = !threeD;
 };
+$('spectrum-perspective').addEventListener('dblclick', () => { $('spectrum-perspective').value = '0'; persistPreferences(); });
 $('spectrum-view').addEventListener('change', () => { spectrumHistory.reset(); updateSpectrumView(); });
 updateSpectrumView();
 $('audio-spectrum-resolution').addEventListener('change', () => audioPlayer.analysis.setSize(Number($('audio-spectrum-resolution').value)));
