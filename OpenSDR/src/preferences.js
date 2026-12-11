@@ -3,6 +3,7 @@ import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 import { normalizeBandPlan } from './band-plans.js';
 import { normalizeDabChannels } from './dab-scan.js';
 import { normalizeTrafficFilter } from './traffic-filter.js';
+import { spectrumSizes } from './spectrum-style.js';
 import { waterfallPaletteIds } from './waterfall-colors.js';
 import { normalizeAudioFilter } from './audio-filter.js';
 import { normalizeAudioFilterFavorites } from './audio-filter-presets.js';
@@ -20,6 +21,7 @@ export const controlDefaults = {
     'audio-frequency-min': 20, 'audio-frequency-max': 20000, 'audio-filter-height': 120,
     'audio-averaging': '0.3', 'audio-peak-hold': 'off', 'audio-waterfall-speed': 'normal',
     'waterfall-palette': 'classic', 'audio-waterfall-palette': 'classic',
+    'spectrum-palette': 'gray', 'audio-spectrum-palette': 'gray', 'spectrum-resolution': '4096', 'audio-spectrum-resolution': '2048',
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
     'station-search': '', 'station-band': 'all', 'station-now': true,
     'station-date': '', 'station-time': '',
@@ -68,16 +70,18 @@ export function normalizePreferences(value, now = new Date()) {
     for (const id of ['rf-meter-height', 'audio-meter-height']) controls[id] = range(input[id], 72, 220, 110);
     controls['audio-frequency-min'] = range(input['audio-frequency-min'], 20, 19950, 20);
     controls['audio-frequency-max'] = range(input['audio-frequency-max'], 70, 20000, 20000);
-    controls['audio-averaging'] = choice(input['audio-averaging'], ['0.3', '1.2', '2.5'], '0.3');
+    controls['audio-averaging'] = choice(input['audio-averaging'], ['0.05', '0.3', '1.2', '2.5'], '0.3');
     controls['audio-waterfall-speed'] = choice(input['audio-waterfall-speed'], ['fast', 'normal', 'slow'], 'normal');
     for (const id of ['waterfall-palette', 'audio-waterfall-palette']) controls[id] = choice(input[id], waterfallPaletteIds, 'classic');
+    for (const id of ['spectrum-palette', 'audio-spectrum-palette']) controls[id] = choice(input[id], waterfallPaletteIds, 'gray');
+    for (const id of ['spectrum-resolution', 'audio-spectrum-resolution']) controls[id] = choice(input[id], spectrumSizes, controls[id]);
     for (const [id, min, max] of [['gain', 0, 49], ['ppm', -200, 200], ['volume', 0, 100], ['contrast', 50, 200], ['cw-tone', 300, 1200]]) controls[id] = range(input[id], min, max, controls[id]);
     controls.squelch = Number.isFinite(input.squelch) ? Math.max(0, Math.min(6, Math.round(input.squelch * 10) / 10)) : 0;
     for (const id of ['audio-meter-mode', 'rf-meter-mode']) controls[id] = choice(input[id], ['needle', 'bar'], 'bar');
     controls.source = input.source === 'demo' ? 'demo' : 'usb';
     controls['usb-receiver'] = choice(input['usb-receiver'], ['rtl', 'sdrplay'], input.source === 'sdrplay' ? 'sdrplay' : 'rtl');
     const rsp = controls['usb-receiver'] === 'sdrplay';
-    for (const [id, values] of [['sample-rate', rsp ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
+    for (const [id, values] of [['sample-rate', rsp ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.05', '0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
     controls['rtl-sample-rate'] = choice(input['rtl-sample-rate'], RTL_RATES, !rsp ? controls['sample-rate'] : '2048000');
     controls['rsp-sample-rate'] = choice(input['rsp-sample-rate'], RSP_RATES, rsp ? controls['sample-rate'] : '2048000');
     controls['rsp-tuner'] = choice(input['rsp-tuner'], ['1', '2'], '1');

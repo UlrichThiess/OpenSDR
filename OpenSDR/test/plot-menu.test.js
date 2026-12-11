@@ -44,7 +44,7 @@ function fixture(run) {
     Object.assign(globalThis, { document, window, Option: class extends Element { constructor(text, value) { super(); this.textContent = text; this.value = value; } } });
     const state = { zoom: 4 };
     let writes = 0;
-    for (const id of fields) elements[id].value = id.endsWith('averaging') ? '0.3' : id.endsWith('speed') ? 'normal' : id.endsWith('palette') ? 'classic' : 'off';
+    for (const id of fields) elements[id].value = id.endsWith('averaging') ? '0.3' : id.endsWith('speed') ? 'normal' : id.endsWith('palette') ? 'classic' : id.endsWith('resolution') ? '4096' : 'off';
     const snapshot = () => createBackup({ preferences: { controls: {
         zoom: Math.log2(state.zoom),
         ...Object.fromEntries(inputs.map(id => [id, Number(elements[id].value)])),
@@ -99,7 +99,7 @@ test('HF-Zoom gilt in beiden Fenstern; Audiomenues enthalten keinen Zoom und gem
             open(id);
             for (const field of fields) {
                 const before = snapshot().preferences.controls;
-                const value = field.endsWith('speed') ? 'slow' : field.endsWith('averaging') ? '2.5' : field.endsWith('palette') ? 'fire' : 'Infinity';
+                const value = field.endsWith('speed') ? 'slow' : field.endsWith('averaging') ? '2.5' : field.endsWith('palette') ? 'fire' : field.endsWith('resolution') ? '16384' : 'Infinity';
                 elements[field].value = value; elements[field].fire('change');
                 assert.deepEqual(stored().preferences.controls, { ...before, [field]: value });
             }

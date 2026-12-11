@@ -8,6 +8,12 @@ const db = (power) => power > 1e-12 ? 10 * Math.log10(power) : -120;
 export class AudioAnalysis {
     constructor(sampleRate = 48000, size = 2048) {
         this.sampleRate = sampleRate;
+        this.setSize(size);
+        this.reset();
+    }
+    setSize(size) {
+        if (size === this.size) return;
+        const previous = { left: this.left, right: this.right, size: this.size, position: this.position, count: this.count || 0 };
         this.fft = FFT.ofLength(size); this.size = this.fft.length;
         this.left = new Float32Array(this.size); this.right = new Float32Array(this.size);
         this.input = new Float32Array(this.size);
@@ -15,7 +21,14 @@ export class AudioAnalysis {
         this.spectrum = new Float32Array(this.size / 2);
         this.window = Float32Array.from({ length: this.size }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / (this.size - 1)));
         this.scale = (2 / (this.window.reduce((sum, value) => sum + value, 0) / this.size)) ** 2;
-        this.reset();
+        // Neueste PCM-Samples erhalten; Pegelmessung und Audioausgabe nicht zuruecksetzen.
+        this.count = Math.min(previous.count, this.size); this.position = 0;
+        for (let i = 0; i < this.count; i++) {
+            const old = (previous.position + previous.size - this.count + i) % previous.size;
+            this.left[this.size - this.count + i] = previous.left[old];
+            this.right[this.size - this.count + i] = previous.right[old];
+        }
+        this.spectrum.fill(-120); this.dirty = this.count > 0;
     }
     reset() {
         this.generation = (this.generation || 0) + 1;

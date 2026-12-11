@@ -13,8 +13,10 @@ export class DabSpectrumProbe {
         // Die ersten USB-Bloecke nach dem Tuning nicht bewerten.
         if (this.elapsed < .15 + 1e-9) return null;
         if (spectrum.length < 512 || spectrum.some(value => Number.isNaN(value) || value === Infinity)) return null;
-        this.power ??= new Float64Array(spectrum.length);
-        if (this.power.length !== spectrum.length) return null;
+        if (this.power?.length !== spectrum.length) {
+            // Aufloesungswechsel im Diagramm darf einen laufenden Suchlauf nicht blockieren.
+            this.power = new Float64Array(spectrum.length); this.frames = 0; this.measured = 0;
+        }
         for (let i = 0; i < spectrum.length; i++) this.power[i] += 10 ** (spectrum[i] / 10);
         this.frames++; this.measured += seconds;
         if (this.frames < 3 || this.measured + 1e-9 < .15) return null;

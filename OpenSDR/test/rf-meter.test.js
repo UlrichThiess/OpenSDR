@@ -92,7 +92,7 @@ test('HF-Anzeige zeichnet Balken und Zeiger, merkt Klicks und leert sich beim St
         meter.paint({ active: false, rmsDb: -Infinity, generation: 2 }, 1220);
         assert.equal(marker(), undefined);
         elements['rf-meter'].listeners.click();
-        assert.equal(elements['rf-meter-mode'].value, 'needle'); assert.equal(writes, 1); assert.equal(context.arcs, 4);
+        assert.equal(elements['rf-meter-mode'].value, 'needle'); assert.equal(writes, 1); assert.equal(context.arcs, 3);
         meter.paint({ active: false, rmsDb: -Infinity }, 200);
         assert.equal(elements['rf-level-value'].textContent, '−∞ dBFS');
     } finally { Object.assign(globalThis, previous); }

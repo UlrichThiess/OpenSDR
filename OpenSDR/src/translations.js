@@ -1,5 +1,11 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Sehr schnell", "Très rapide", "Molto veloce"],
+    ["Spektrumfarben", "Couleurs du spectre", "Colori dello spettro"],
+    ["Auflösung", "Résolution", "Risoluzione"],
+    ["Spektrumauflösung", "Résolution du spectre", "Risoluzione dello spettro"],
+    ["FFT-Punkte: Mehr Punkte zeigen feinere Frequenzdetails und benötigen mehr Rechenleistung.", "Points FFT : plus de points montrent des détails de fréquence plus fins et nécessitent plus de puissance de calcul.", "Punti FFT: più punti mostrano dettagli di frequenza più precisi e richiedono più potenza di calcolo."],
+
     ["Audiopegelhöhe", "Hauteur du niveau audio", "Altezza del livello audio"],
     ["Audiopegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard", "Glisser la hauteur du niveau audio · ↑/↓ : modifier · Double-clic : défaut", "Trascina altezza del livello audio · ↑/↓: modifica · Doppio clic: predefinita"],
 

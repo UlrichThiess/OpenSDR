@@ -79,3 +79,27 @@ test('Balken ist durchgehend, mit blauer Skala, rotem Ende und getrenntem aktuel
     assert.ok(colors.some(c => c.at === 1 && c.color === '#e44f66'));
     assert.deepEqual(labels, ['-60', '-50', '-40', '-30', '-20', '-10', '0']);
 });
+
+test('Weisse Grundlinie liegt unter dem Farbband; der Zeiger reicht ueber Teilstriche und Band hinaus', () => {
+    const ctx = { arcs: [], lines: [], beginPath() { this.path = []; }, moveTo(x, y) { this.path.push([x, y]); }, lineTo(x, y) { this.path.push([x, y]); },
+        arc(cx, cy, radius) { this.arcs.push({ cx, cy, radius, color: this.strokeStyle }); },
+        stroke() { this.lines.push({ path: this.path, color: this.strokeStyle }); }, fillText() {}, fillRect() {}, createLinearGradient: () => ({ addColorStop() {} }) };
+    for (const [width, height] of [[180, 50], [230, 190], [800, 190]]) {
+        ctx.arcs = []; ctx.lines = [];
+        paintLevelMeter({ ctx, width, height }, { mode: 'needle', displayed: -30, active: true });
+        const { cx, cy, radius, angle } = needleGeometry(width, height);
+        assert.equal(ctx.arcs.find(a => a.color === '#ffffff').radius, radius - 4);
+        assert.ok(ctx.arcs.filter(a => a.color !== '#ffffff').every(a => a.radius === radius));
+        const needle = ctx.lines.find(line => line.color === '#eef4ff').path;
+        assert.ok(Math.abs(Math.hypot(needle[1][0] - cx, needle[1][1] - cy) - radius - 19) < 1e-8);
+        for (const db of [-60, 0]) {
+            const x = cx + Math.cos(angle(db)) * (radius + 19);
+            assert.ok(x >= 0 && x <= width, 'Zeigerspitze bleibt auch am Skalenende sichtbar');
+        }
+    }
+    ctx.lines = [];
+    paintLevelMeter({ ctx, width: 300, height: 100 }, { mode: 'bar', displayed: -30, active: true });
+    const baseline = ctx.lines.find(line => line.color === '#ffffff').path;
+    const needle = ctx.lines.find(line => line.color === '#eef4ff').path;
+    assert.equal(baseline[0][1], 57); assert.ok(needle[0][1] > 57 && needle[1][1] < 43);
+});

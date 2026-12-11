@@ -22,6 +22,7 @@ import { createRfZoom } from './plot-zoom.js';
 import { rfFrequencyBounds, rfHistoryCrop, wireRfFrequency } from './rf-frequency.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
+import { paintSpectrumTrace } from './spectrum-style.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
@@ -58,12 +59,13 @@ const showMessage = initMessage($('message'), $('message-text'));
 const showCopyFeedback = initCopyFeedback($('copy-feedback'));
 let audioFilterFavorites;
 const audioPlayer = new MonitoredPlayer(undefined, preferences.audioFilter);
+audioPlayer.analysis.setSize(Number(preferences.controls['audio-spectrum-resolution']));
 let manualMuted = preferences.muted;
 const adMute = new AdMute({ enabled: preferences.adMuteEnabled, onChange: renderMuteState });
 const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
 let dabView = null;
 const dab = new DabReceiver(audioPlayer, updateDab);
-const spectrum = new CorrectedSpectrum(4096);
+const spectrum = new CorrectedSpectrum(Number(preferences.controls['spectrum-resolution']));
 const rfLevel = new RfLevel();
 let trafficFilter;
 const radioTextHistory = initRdsView({ current: $('rds-text'), music: $('rds-music'), weather: $('rds-weather'), traffic: $('rds-traffic'), tmc: $('tmc-traffic') }, {
@@ -120,10 +122,10 @@ const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.reso
     } else demodulator.receiveSamples(block);
 } }));
 const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), favoriteSort: preferences.favoriteSort, lastRender: 0, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
-const spec = new Float32Array(spectrum.size);
-const scanSpectrum = new Float32Array(spectrum.size);
-const levels = new ScopeLevels(spectrum.size);
-const smooth = levels.smooth;
+let spec = new Float32Array(spectrum.size);
+let scanSpectrum = new Float32Array(spectrum.size);
+let levels = new ScopeLevels(spectrum.size);
+let smooth = levels.smooth;
 let lastSpectrumTime = 0;
 let lastSpectrumVersion = 0;
 let rfLevelScale = null;
@@ -753,18 +755,9 @@ function paintCharts(utc = Date.now()) {
     const { floor, range } = levels;
     const waterfallRange = range / (state.contrast / 100);
     const bounds = spectrumBounds(), displayRange = bounds.max - bounds.min;
-    ctx.beginPath();
-    for (let x = 0; x < chart.width; x++) {
-        const idx = scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset);
-        const level = Math.max(0, Math.min(1, (smooth[idx] - bounds.min) / displayRange));
-        const y = (1 - level) * chart.height;
-        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.lineTo(chart.width, chart.height); ctx.lineTo(0, chart.height); ctx.closePath();
-    const gradient = ctx.createLinearGradient(0, 0, 0, chart.height);
-    gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100');
-    ctx.fillStyle = gradient; ctx.fill();
-    ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 2; ctx.stroke();
+    paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
+        levelAt: x => smooth[scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset)],
+        palette: $('spectrum-palette').value, colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, lineWidth: .75 * ratio });
     if ($('peak-hold').value !== 'off') {
         ctx.beginPath();
         for (let x = 0; x < chart.width; x++) {
@@ -787,6 +780,16 @@ function paintCharts(utc = Date.now()) {
         wctx.fillRect(x, 0, 1, rows);
     }
     paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
+}
+
+// Nur die FFT-Anzeige umstellen; USB, Demodulation und Wasserfallhistorie laufen weiter.
+function changeSpectrumResolution() {
+    const size = Number($('spectrum-resolution').value);
+    if (size === spectrum.size) return;
+    spectrum.size = size;
+    spec = new Float32Array(spectrum.size); scanSpectrum = new Float32Array(spectrum.size);
+    levels = new ScopeLevels(spectrum.size); smooth = levels.smooth;
+    lastSpectrumTime = 0; lastSpectrumVersion = -1;
 }
 
 function shiftHistory(deltaHz) {
@@ -1338,6 +1341,8 @@ audioFilterFavorites = initAudioFilterFavorites({ initial: preferences.audioFilt
     onChange: persistPreferences, onGrow: extra => layout.growPanel('audio', extra), onMinimum: height => layout.setPanelMinimum('audio', height) });
 initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
+$('spectrum-resolution').addEventListener('change', changeSpectrumResolution);
+$('audio-spectrum-resolution').addEventListener('change', () => audioPlayer.analysis.setSize(Number($('audio-spectrum-resolution').value)));
 preferencesReady = true;
 for (const event of ['input', 'change']) document.addEventListener(event, persistPreferences);
 document.querySelector('.station-filter-details').addEventListener('toggle', persistPreferences);

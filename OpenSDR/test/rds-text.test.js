@@ -78,9 +78,11 @@ test('RDS-Decoder meldet vollstaendige Texte und leert den Text bei anderem PI',
 test('Zeigerskala nutzt schmale und breite Fenster; Skala, Zeigerende und Beschriftung bleiben sichtbar', () => {
     for (const width of [160, 240, 320, 600, 1200, 1700]) {
         const { cx, cy, radius, angle } = needleGeometry(width, 86);
-        assert.ok(cy > 86, 'Drehpunkt liegt unter dem sichtbaren Ausschnitt');
-        const left = cx + Math.cos(angle(-60)) * radius, right = cx + Math.cos(angle(0)) * radius;
-        assert.ok(right - left > width * .8, `Skala nutzt die Breite ${width}`);
+        if (width >= 240) assert.ok(cy > 86, 'Bei breiten Anzeigen liegt der Drehpunkt unter dem Ausschnitt');
+        // Der laengere Zeiger braucht Platz jenseits des Farbbandes.
+        const left = cx + Math.cos(angle(-60)) * (radius + 19), right = cx + Math.cos(angle(0)) * (radius + 19);
+        assert.ok(left >= 0 && right <= width);
+        assert.ok(right - left > width * .8, `Skala samt Zeiger nutzt die Breite ${width}`);
         for (const db of [-60, -40, -20, -10, 0]) {
             const x = cx + Math.cos(angle(db)) * (radius + 13), y = cy + Math.sin(angle(db)) * (radius + 13) + 3;
             assert.ok(x > 0 && x < width && y >= 9 && y <= 86, `Beschriftung ${db} bei ${width}: ${x}, ${y}`);

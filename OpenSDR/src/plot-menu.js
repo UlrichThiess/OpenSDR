@@ -1,8 +1,8 @@
 import { t, locale } from './i18n.js';
 
 export const plotMenuFields = {
-    spectrum: ['averaging', 'peak-hold'], waterfall: ['waterfall-speed', 'waterfall-palette'],
-    'audio-spectrum': ['audio-averaging', 'audio-peak-hold'], 'audio-waterfall': ['audio-waterfall-speed', 'audio-waterfall-palette']
+    spectrum: ['averaging', 'peak-hold', 'spectrum-palette', 'spectrum-resolution'], waterfall: ['waterfall-speed', 'waterfall-palette'],
+    'audio-spectrum': ['audio-averaging', 'audio-peak-hold', 'audio-spectrum-palette', 'audio-spectrum-resolution'], 'audio-waterfall': ['audio-waterfall-speed', 'audio-waterfall-palette']
 };
 
 export function initPlotMenu(plots) {

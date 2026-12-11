@@ -11,6 +11,12 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Sehr schnell": "Very fast",
+    "Spektrumfarben": "Spectrum colors",
+    "Auflösung": "Resolution",
+    "Spektrumauflösung": "Spectrum resolution",
+    "FFT-Punkte: Mehr Punkte zeigen feinere Frequenzdetails und benötigen mehr Rechenleistung.": "FFT points: More points show finer frequency details and require more processing power.",
+
     "Audiopegelhöhe": "Audio meter height",
     "Audiopegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard": "Drag audio meter height · ↑/↓: adjust · Double-click: default",
 

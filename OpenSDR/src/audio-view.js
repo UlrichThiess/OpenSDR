@@ -1,4 +1,5 @@
 import { t, tr, locale } from './i18n.js';
+import { paintSpectrumTrace } from './spectrum-style.js';
 import { WaterfallClock } from './scope.js';
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
@@ -39,8 +40,8 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     const frequencyPlots = initAudioFrequencyPlots(onChange, Math.min(20000, analysis.sampleRate / 2));
     let drawnFrequencyBounds = null, drawnLevelBounds = null;
     const clock = new WaterfallClock(), timeline = new WaterfallTimeline();
-    const smooth = new Float32Array(analysis.size / 2);
-    const peaks = new PeakHold(smooth.length);
+    let smooth = new Float32Array(analysis.size / 2);
+    let peaks = new PeakHold(smooth.length);
     const peakDuration = document.getElementById('audio-peak-hold');
     peakDuration.addEventListener('change', () => peaks.setPeakDuration(Number(peakDuration.value)));
     let generation = null, initialized = false;
@@ -79,6 +80,9 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     const meterPeak = new MeterPeakHold();
     let displayed = -60, last = 0;
     function paint(now = performance.now(), utc = Date.now()) {
+        if (smooth.length !== analysis.size / 2) {
+            smooth = new Float32Array(analysis.size / 2); peaks = new PeakHold(smooth.length); initialized = false;
+        }
         const reading = analysis.read(now);
         // Bereits waehrend des asynchronen Stopps einfrieren: spaete Audiobloecke
         // duerfen nach einem Analyse-Reset keine neue Wasserfallhistorie beginnen.
@@ -151,14 +155,8 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             peaks.setPeakDuration(Number(peakDuration.value));
             for (let i = 0; i < smooth.length; i++) peaks.updatePeak(i, Math.max(reading.spectrum[i], smooth[i]), elapsed);
             initialized = true;
-            ctx.beginPath();
-            for (let x = 0; x <= Math.floor(w); x++) {
-                const y = yAt(pixelLevel(smooth, x, w));
-                if (!x) ctx.moveTo(0, y); else ctx.lineTo(x, y);
-            }
-            ctx.strokeStyle = '#d9f1f7'; ctx.lineWidth = 1.5; ctx.stroke();
-            ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
-            const gradient = ctx.createLinearGradient(0, 0, 0, h); gradient.addColorStop(0, '#a2d9ed60'); gradient.addColorStop(1, '#193f7100'); ctx.fillStyle = gradient; ctx.fill();
+            paintSpectrumTrace(ctx, { width: w, height: h, bounds, levelAt: x => pixelLevel(smooth, x, w),
+                palette: document.getElementById('audio-spectrum-palette').value, contrast: Number(contrastInput.value) });
             if (peaks.peakSeconds) {
                 ctx.beginPath();
                 for (let x = 0; x <= Math.floor(w); x++) {

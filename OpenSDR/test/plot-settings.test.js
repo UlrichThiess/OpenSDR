@@ -5,7 +5,8 @@ import { createBackup, parseBackup, storeBackup } from '../src/settings-backup.j
 import { createRfZoom } from '../src/plot-zoom.js';
 
 const independent = {
-    zoom: 1, averaging: '2.5', 'audio-averaging': '1.2',
+    zoom: 1, averaging: '0.05', 'audio-averaging': '0.05',
+    'spectrum-palette': 'fire', 'audio-spectrum-palette': 'red', 'spectrum-resolution': '16384', 'audio-spectrum-resolution': '8192',
     'peak-hold': '10', 'audio-peak-hold': 'Infinity', 'waterfall-speed': 'fast', 'audio-waterfall-speed': 'slow',
     'audio-frequency-min': 100, 'audio-frequency-max': 10000
 };

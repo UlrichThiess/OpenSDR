@@ -87,3 +87,9 @@ test('Balken ist neuer Standard, explizit gespeicherte Zeigerwahl bleibt erhalte
     assert.equal(normalizePreferences({ controls: { averaging: 'invalid' } }).controls.averaging, '0.3');
     assert.equal(normalizePreferences({ controls: { averaging: '1.2' } }).controls.averaging, '1.2');
 });
+
+test('FFT-Aufloesungswechsel waehrend der Vorpruefung startet die Mittelung neu und liefert weiterhin ein Ergebnis', () => {
+    const probe = new DabSpectrumProbe();
+    for (let i = 0; i < 4; i++) assert.equal(probe.observe(new Float32Array(4096).fill(-90), .05), null);
+    assert.equal(observe(new Float32Array(16384).fill(-90), probe), 'empty');
+});

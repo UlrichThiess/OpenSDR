@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6.18 · Zwischenstand
+
+- **Spektrum:** Eigene Farbauswahl für Funk- und Audiospektrum mit den sieben Wasserfallpaletten. S/W, Rot, Grün und Blau bleiben einfarbig; Standard, Feuer und Viridis folgen der Intensität. Die Signallinie ist dünner und hat keinen Rahmen an den Füllflächenrändern.
+- **Glättung und Auflösung:** Neue Stufe „Sehr schnell“ mit 50 ms. FFT-Auflösung im jeweiligen Spektrummenü von 1.024 bis 16.384 Punkten einstellbar. Bestehende Standardauflösungen bleiben erhalten. Wechsel während des Empfangs erhält USB-Verbindung, Audioausgabe und Wasserfallhistorie; auch die DAB-Spektralvorprüfung verträgt Größenwechsel. Einstellungen werden gesichert.
+- **Pegelanzeigen:** Weiße Grundlinie unter dem Farbband; der Zeiger reicht über Band und Skala hinaus und bleibt auch an den Skalenenden sichtbar.
+
 ## 2.2.6.17 · Zwischenstand
 
 - **Pegel in dBFS:** Signal- und Audiopegel verwenden dBFS. S-Wert, dBm-Korrektur und Kalibrierkennzeichnung entfallen; ältere Sicherungen bleiben lesbar.

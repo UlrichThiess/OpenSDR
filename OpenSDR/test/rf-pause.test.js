@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
+import { paintSpectrumTrace } from '../src/spectrum-style.js';
 import { ScopeLevels, WaterfallClock, scopeBinIndex } from '../src/scope.js';
 import { WaterfallTimeline } from '../src/waterfall-time.js';
 
@@ -18,7 +19,7 @@ function display() {
         waterfall: { width: 4, height: 100, getContext: () => wctx },
         'waterfall-time': { width: 4, height: 100 },
         averaging: { value: '0.3' }, 'peak-hold': { value: '10' }, 'waterfall-speed': { value: 'normal' },
-        'waterfall-palette': { value: 'classic' }
+        'waterfall-palette': { value: 'classic' }, 'spectrum-palette': { value: 'gray' }
     };
     const levels = new ScopeLevels(4), clock = new WaterfallClock(), timeline = new WaterfallTimeline();
     const spectrum = { sampleVersion: 0, sampleTime: 0, getSpectrum: out => { fftReads++; out.set(values); } };
@@ -27,7 +28,7 @@ function display() {
         lastSpectrumVersion: 0, lastSpectrumTime: 0, performance: { now: () => now }, window: { devicePixelRatio: 1 },
         waterfallClock: clock, waterfallTimeline: timeline, resizeCanvas() {}, paintWaterfallTimeline() {},
         setAxes() {}, paintGrid() {}, updateScopeAxes() {}, spectrumBounds: () => ({ min: -120, max: 0 }),
-        rfZoom: { waterfall: { getFactor: () => 1 } }, scopeBinIndex,
+        rfZoom: { waterfall: { getFactor: () => 1 } }, scopeBinIndex, paintSpectrumTrace,
         waterfallScheme: () => ({ palette: new Array(256).fill('#fff') }) });
     function $(id) { return elements[id]; }
     vm.runInContext(paint, context);
