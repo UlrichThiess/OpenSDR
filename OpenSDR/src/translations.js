@@ -1,13 +1,10 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
-    ["Unkalibriert", "Non étalonné", "Non calibrato"],
-    ["dBm-Korrektur", "Correction dBm", "Correzione dBm"],
-    ["dBm kalibriert", "dBm étalonné", "dBm calibrati"],
+    ["Audiopegelhöhe", "Hauteur du niveau audio", "Altezza del livello audio"],
+    ["Audiopegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard", "Glisser la hauteur du niveau audio · ↑/↓ : modifier · Double-clic : défaut", "Trascina altezza del livello audio · ↑/↓: modifica · Doppio clic: predefinita"],
+
     ["Signalpegelhöhe", "Hauteur du niveau du signal", "Altezza del livello del segnale"],
     ["Signalpegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard", "Glisser la hauteur du niveau du signal · ↑/↓ : modifier · Double-clic : défaut", "Trascina altezza del livello del segnale · ↑/↓: modifica · Doppio clic: predefinita"],
-    ["Signalpegel innerhalb der Filterbreite in dBm", "Niveau du signal dans la bande du filtre en dBm", "Livello del segnale nella banda del filtro in dBm"],
-    ["dBm = dBFS + Korrektur. Kalibrierung gilt nur bei unveränderter Verstärkung.", "dBm = dBFS + correction. Étalonnage valable uniquement à gain inchangé.", "dBm = dBFS + correzione. Calibrazione valida solo con guadagno invariato."],
-    ["Nur nach Abgleich mit einem bekannten Signal bei ausgeschalteter AGC markieren. Bei geänderter Verstärkung oder Empfangsfrequenz erneut prüfen.", "Cocher seulement après étalonnage avec un signal connu et CAG désactivée. Revérifier après changement de gain ou de fréquence.", "Selezionare solo dopo la calibrazione con un segnale noto e AGC disattivato. Ricontrollare dopo modifiche al guadagno o alla frequenza."],
 
     ["SDR-Empfänger", "Récepteur SDR", "Ricevitore SDR"],
     ["SDR · lokal im Browser", "SDR · localement dans le navigateur", "SDR · localmente nel browser"],

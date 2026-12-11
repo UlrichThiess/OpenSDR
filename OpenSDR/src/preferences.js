@@ -16,7 +16,7 @@ export const controlDefaults = {
     'rsp-bias': false, 'rsp-fm-notch': false, 'rsp-dab-notch': false, 'rsp-am-notch': false, agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
     averaging: '0.3', 'waterfall-speed': 'normal', 'audio-meter-mode': 'bar', 'rf-meter-mode': 'bar', zoom: 0, contrast: 100,
-    'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50, 'rf-split': 30, 'rf-meter-height': 110, 'rf-dbm-offset': 0, 'rf-dbm-calibrated': false,
+    'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50, 'rf-split': 30, 'rf-meter-height': 110, 'audio-meter-height': 110,
     'audio-frequency-min': 20, 'audio-frequency-max': 20000, 'audio-filter-height': 120,
     'audio-averaging': '0.3', 'audio-peak-hold': 'off', 'audio-waterfall-speed': 'normal',
     'waterfall-palette': 'classic', 'audio-waterfall-palette': 'classic',
@@ -57,7 +57,7 @@ export function normalizePreferences(value, now = new Date()) {
     const config = object(value), input = migratePlotControls(object(config.controls)), details = object(config.details), scope = object(config.scope);
     const mode = choice(config.mode, Object.keys(bandwidthOptions), 'WBFM');
     const controls = { ...controlDefaults };
-    for (const id of ['agc', 'stereo', 'station-now', 'rf-dbm-calibrated', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
+    for (const id of ['agc', 'stereo', 'station-now', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
     // Bisherigen Ein/Aus-Schalter auch aus alten JSON-Sicherungen uebernehmen.
     for (const id of ['peak-hold', 'audio-peak-hold']) controls[id] = choice(input[id], ['10', '20', '30', 'Infinity', 'off'], input[id] === true ? 'Infinity' : 'off');
     controls['audio-level-offset'] = range(input['audio-level-offset'], -120, 120, 0);
@@ -65,8 +65,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls['audio-split'] = Number.isFinite(input['audio-split']) ? Math.max(0, Math.min(100, input['audio-split'])) : 50;
     controls['audio-filter-height'] = range(input['audio-filter-height'], 120, 2000, 120);
     controls['rf-split'] = Number.isFinite(input['rf-split']) ? Math.max(0, Math.min(100, input['rf-split'])) : 30;
-    controls['rf-meter-height'] = range(input['rf-meter-height'], 72, 2000, 110);
-    controls['rf-dbm-offset'] = Number.isFinite(input['rf-dbm-offset']) ? Math.max(-200, Math.min(200, Math.round(input['rf-dbm-offset'] * 10) / 10)) : 0;
+    for (const id of ['rf-meter-height', 'audio-meter-height']) controls[id] = range(input[id], 72, 220, 110);
     controls['audio-frequency-min'] = range(input['audio-frequency-min'], 20, 19950, 20);
     controls['audio-frequency-max'] = range(input['audio-frequency-max'], 70, 20000, 20000);
     controls['audio-averaging'] = choice(input['audio-averaging'], ['0.3', '1.2', '2.5'], '0.3');

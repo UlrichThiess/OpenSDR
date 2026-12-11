@@ -67,3 +67,15 @@ test('Neuer Sender, Filter oder Empfangsstart bekommt eine eigene HF-Peak-Genera
     level.reset(); level.receiveSamples(block, 6);
     assert.notEqual(level.read(spectrum, config, 7).generation, returned);
 });
+
+test('Balken ist durchgehend, mit blauer Skala, rotem Ende und getrenntem aktuellem Zeiger', () => {
+    const rectangles = [], lines = [], colors = [], labels = [];
+    const ctx = { fillRect(x, y, w, h) { rectangles.push({ x, y, w, h, color: this.fillStyle }); },
+        createLinearGradient: () => ({ addColorStop(at, color) { colors.push({ at, color }); } }),
+        fillText(text) { labels.push(text); }, beginPath() {}, moveTo() {}, lineTo() {}, stroke() { lines.push(this.strokeStyle); } };
+    paintLevelMeter({ ctx, width: 300, height: 190 }, { mode: 'bar', displayed: -30, peakDb: -10, active: true });
+    assert.equal(rectangles.length, 3); // Hintergrund, durchgehender Pegel, Peak.
+    assert.equal(rectangles[1].w, 141); assert.ok(lines.includes('#eef4ff'));
+    assert.ok(colors.some(c => c.at === 1 && c.color === '#e44f66'));
+    assert.deepEqual(labels, ['-60', '-50', '-40', '-30', '-20', '-10', '0']);
+});

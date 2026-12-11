@@ -11,14 +11,11 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
-    "Unkalibriert": "Uncalibrated",
-    "dBm-Korrektur": "dBm correction",
-    "dBm kalibriert": "dBm calibrated",
+    "Audiopegelhöhe": "Audio meter height",
+    "Audiopegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard": "Drag audio meter height · ↑/↓: adjust · Double-click: default",
+
     "Signalpegelhöhe": "Signal meter height",
     "Signalpegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard": "Drag signal meter height · ↑/↓: adjust · Double-click: default",
-    "Signalpegel innerhalb der Filterbreite in dBm": "Signal level within the filter bandwidth in dBm",
-    "dBm = dBFS + Korrektur. Kalibrierung gilt nur bei unveränderter Verstärkung.": "dBm = dBFS + correction. Calibration is valid only at unchanged gain.",
-    "Nur nach Abgleich mit einem bekannten Signal bei ausgeschalteter AGC markieren. Bei geänderter Verstärkung oder Empfangsfrequenz erneut prüfen.": "Select only after calibrating against a known signal with AGC off. Recheck after gain or frequency changes.",
 
     "SDR-Empfänger": "SDR receiver",
     "SDR · lokal im Browser": "SDR · locally in your browser",

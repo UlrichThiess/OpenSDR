@@ -619,20 +619,19 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .settings-menu button:hover, .settings-menu button:focus-visible { background: #284653; color: #8df0dc; outline: none; }
 
 /* Demoduliertes Audio: umschaltbarer Pegel oberhalb des Frequenzspektrums. */
-.dock-panel[data-panel=audio] { height: 547px; min-height: 547px; }
+.dock-panel[data-panel=audio] { height: 590px; min-height: 514px; }
 .audio-card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding: 8px; gap: 7px; background: #101c29; }
-.audio-meter { width: 100%; flex: 0 0 auto; padding: 6px 6px 0; border: 1px solid #304658; border-radius: 6px; background: #0c1826; color: #b7cfdc; }
+.audio-meter { display: flex; flex-direction: column; min-height: 0; overflow: hidden; width: 100%; flex: 0 0 auto; padding: 6px 6px 0; border: 1px solid #304658; border-radius: 6px; background: #0c1826; color: #b7cfdc; }
 .audio-meter:hover, .audio-meter:focus-visible { border-color: #64dcca; }
 .audio-meter.clipped { border-color: #ed7167; }
 .audio-meter.clipped output { color: #ff8f7e; }
-.audio-meter-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10px; }
+.audio-meter-heading { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10px; }
 .audio-meter-heading output { color: #81e3d2; font: 11px ui-monospace, monospace; white-space: nowrap; }
-#audio-meter-canvas, #rf-meter-canvas { display: block; width: 100%; height: 86px; }
-.rf-card .rf-meter { display: flex; flex-direction: column; min-height: 0; width: auto; margin: 0 12px 0 8px; overflow: hidden; }
-.rf-meter .audio-meter-heading { width: 100%; }
-.rf-card #rf-meter-canvas { flex: 1 1 0; min-height: 0; height: 0; }
-#rf-calibration-status { color: #d3b96d; font-size: 10px; }
-.rf-calibration-control { display: flex; gap: 6px; align-items: center; margin: 8px 0 16px; font-size: 12px; }
+#audio-meter-canvas, #rf-meter-canvas { display: block; width: 100%; flex: 1 1 0; min-height: 0; height: 0; }
+.rf-card .rf-meter { width: auto; margin: 0 12px 0 8px; }
+.audio-stack { display: grid; grid-template-rows: 110px 9px minmax(363px, 1fr); flex: 1 1 0; min-width: 0; min-height: 444px; }
+.audio-meter-splitter { grid-row: 2; }
+.audio-stack > .audio-views { grid-row: 3; }
 .rf-views { display: grid; grid-template-rows: 110px 9px minmax(254px, 1fr); flex: 1 1 0; min-height: 335px; min-width: 0; margin-top: 8px; }
 .rf-meter-splitter { grid-row: 2; margin-right: 12px; }
 .rf-views > .rf-plots { grid-row: 3; }

@@ -82,17 +82,11 @@ test('Profilimport begrenzt Parameter und ignoriert ungueltige Geraetekennungen'
     assert.equal(receiverKey({ ...rtl, serialNumber: '' }, 'rtl'), receiverKey({ ...rtl, serialNumber: undefined }, 'rtl'));
 });
 
-test('dBm-Korrektur und Kalibrierkennzeichnung gehoeren zum physischen Empfaenger und zur Sicherung', () => {
-    const profiles = new ReceiverProfiles({}, base);
-    let controls = { ...base, ...profiles.select(rtl, 'rtl', base, 'WBFM'), source: 'usb', 'rf-dbm-offset': -53.7, 'rf-dbm-calibrated': true };
-    controls = { ...controls, ...profiles.select(rsp, 'sdrplay', controls, 'WBFM') };
-    assert.equal(controls['rf-dbm-offset'], 0); assert.equal(controls['rf-dbm-calibrated'], false);
-    controls['rf-dbm-offset'] = -72.3;
-    const backup = createBackup({ preferences: { controls, receiverProfiles: profiles.snapshot(controls, 'WBFM') } });
-    const saved = parseBackup(JSON.stringify(backup), createBackup({})).preferences;
-    const restored = new ReceiverProfiles(saved.receiverProfiles, saved.controls);
-    const selected = restored.select(rtl, 'rtl', saved.controls, 'WBFM');
-    assert.equal(selected['rf-dbm-offset'], -53.7); assert.equal(selected['rf-dbm-calibrated'], true);
-    assert.equal(restored.select(rsp, 'sdrplay', { ...saved.controls, ...selected }, 'WBFM')['rf-dbm-offset'], -72.3);
-    assert.equal(normalizePreferences({ controls: { 'rf-dbm-offset': Infinity } }).controls['rf-dbm-offset'], 0);
+test('Alte dBm-Korrekturen werden beim Laden ignoriert, andere Einstellungen bleiben erhalten', () => {
+    const key = receiverKey(rsp, 'sdrplay'), old = { 'rf-dbm-offset': -53.7, 'rf-dbm-calibrated': true, ppm: 23 };
+    const backup = parseBackup(JSON.stringify({ preferences: { controls: old,
+        receiverProfiles: { selected: key, devices: { [key]: { controls: old } } } } }), createBackup({}));
+    for (const controls of [backup.preferences.controls, backup.preferences.receiverProfiles.devices[key].controls]) {
+        assert.equal(controls['rf-dbm-offset'], undefined); assert.equal(controls['rf-dbm-calibrated'], undefined); assert.equal(controls.ppm, 23);
+    }
 });

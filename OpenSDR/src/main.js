@@ -278,7 +278,6 @@ async function tune(hz, station = null, { scan = false } = {}) {
 
 function changeMode(mode, bandwidth = null) {
     const previousMode = state.mode;
-    if ((previousMode === 'DAB') !== (mode === 'DAB')) $('rf-dbm-calibrated').checked = false;
     cancelDabSearch();
     if (state.mode !== mode) { levels.reset(); lastSpectrumTime = 0; }
     state.mode = mode;
@@ -997,26 +996,11 @@ function updateReceiverControls() {
     for (const option of $('rsp-lna').options) option.disabled = Number(option.value) > maximum;
     if (Number($('rsp-lna').value) > maximum) {
         $('rsp-lna').value = String(maximum);
-        if (rsp) $('rf-dbm-calibrated').checked = false;
     }
     updateUsbDeviceLabel();
-    updateRfCalibrationControls();
-}
-
-function updateRfCalibrationControls() {
-    const automatic = $(receiverSource() === 'sdrplay' ? 'rsp-agc' : 'agc').checked;
-    $('rf-dbm-calibrated').disabled = automatic || $('source').value === 'demo';
-    if (automatic) $('rf-dbm-calibrated').checked = false;
 }
 
 function wireControls() {
-    for (const id of ['gain', 'agc', 'sample-rate', 'direct-sampling', 'rsp-tuner', 'rsp-antenna', 'rsp-lna', 'rsp-gr', 'rsp-agc', 'rf-dbm-offset']) {
-        $(id).addEventListener('change', () => { $('rf-dbm-calibrated').checked = false; updateRfCalibrationControls(); persistPreferences(); });
-    }
-    $('rf-dbm-offset').addEventListener('change', () => {
-        $('rf-dbm-offset').value = normalizePreferences({ controls: { 'rf-dbm-offset': Number($('rf-dbm-offset').value) } }).controls['rf-dbm-offset'];
-        persistPreferences();
-    });
     $('usb-select-device').addEventListener('click', selectUsbReceiver);
     for (const id of ['rsp-tuner', 'rsp-antenna', 'rsp-lna', 'rsp-gr', 'rsp-agc', 'rsp-bias', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) {
         $(id).addEventListener('change', async () => {
@@ -1334,10 +1318,7 @@ dabView = initDabView({
 });
 const settingsRestored = restorePreferences();
 initAudioFilterSplit(persistPreferences);
-const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences, () => ({
-    offset: Math.max(-200, Math.min(200, Number($('rf-dbm-offset').value) || 0)), calibrated: $('source').value === 'usb' && $('rf-dbm-calibrated').checked
-        && !$(receiverSource() === 'sdrplay' ? 'rsp-agc' : 'agc').checked, frequency: state.hz
-}));
+const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences);
 initRfSplit(persistPreferences);
 rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
     get: plotBounds,

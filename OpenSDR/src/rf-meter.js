@@ -35,44 +35,26 @@ export class RfLevel {
     }
 }
 
-// IARU-R1 S-Skala: 6 dB je Stufe, S9 = -73 dBm unter 30 MHz, sonst -93 dBm.
-// https://vienna.iaru-r1.org/wp-content/uploads/2019/01/VHF_Handbook_V8.02a.pdf
-export function signalScale(frequency) {
-    const s9 = frequency < 30e6 ? -73 : -93;
-    return { s9, minimum: s9 - 54, maximum: s9 + 60 };
-}
-export function sValue(dbm, frequency) {
-    if (!Number.isFinite(dbm)) return 'S0';
-    const { s9 } = signalScale(frequency);
-    return dbm > s9 ? `S9 +${Math.round(dbm - s9)}` : `S${Math.max(0, Math.min(9, Math.round(9 + (dbm - s9) / 6)))}`;
-}
-
-export function initRfMeter(mode, onChange, calibration = () => ({ offset: 0, calibrated: false, frequency: 99.5e6 })) {
+export function initRfMeter(mode, onChange) {
     const button = document.getElementById('rf-meter'), canvas = document.getElementById('rf-meter-canvas');
     const type = document.getElementById('rf-meter-mode'), value = document.getElementById('rf-level-value');
-    const s = document.getElementById('rf-s-value'), status = document.getElementById('rf-calibration-status');
     type.value = mode === 'needle' ? 'needle' : 'bar';
     const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const peak = new MeterPeakHold();
-    let displayed = -147, last = null, generation, reading = { active: false, rmsDb: -Infinity };
+    let displayed = -120, last = null, generation, reading = { active: false, rmsDb: -Infinity };
     const updateButton = () => {
         const hint = type.value === 'needle' ? t('Pegelanzeige: Zeiger. Klicken für Balken.') : t('Pegelanzeige: Balken. Klicken für Zeiger.');
-        button.title = `${t('Signalpegel innerhalb der Filterbreite in dBm')} · ${t('dBm = dBFS + Korrektur. Kalibrierung gilt nur bei unveränderter Verstärkung.')} · ${hint}`;
+        button.title = `${t('Signalpegel innerhalb der Filterbreite in dBFS')} · ${hint}`;
         button.setAttribute('aria-label', `${t('Pegel')} · ${hint}`);
     };
     function paint(next = reading, now = performance.now()) {
         reading = next;
-        const { offset, calibrated, frequency } = calibration();
-        const { minimum, maximum, s9 } = signalScale(frequency);
-        const currentGeneration = `${reading.generation}/${offset}/${s9}`;
-        if (generation !== currentGeneration) { generation = currentGeneration; peak.reset(); displayed = minimum; }
-        const dbm = reading.rmsDb + offset, peakDb = peak.update(reading.peakDb + offset, now, reading.active);
-        const target = reading.active ? Math.max(minimum, Math.min(maximum, dbm)) : minimum;
+        if (generation !== reading.generation) { generation = reading.generation; peak.reset(); displayed = -120; }
+        const peakDb = peak.update(reading.peakDb, now, reading.active);
+        const target = reading.active ? Math.max(-120, Math.min(0, reading.rmsDb)) : -120;
         const dt = last === null ? .1 : Math.max(0, Math.min(.25, (now - last) / 1000)); last = now;
-        displayed = reading.active ? displayed + (target - displayed) * (1 - Math.exp(-dt / .1)) : minimum;
-        value.textContent = reading.active && Number.isFinite(dbm) ? `${calibrated ? '' : '≈ '}${number.format(dbm)} dBm` : '−∞ dBm';
-        s.textContent = sValue(reading.active ? dbm : -Infinity, frequency);
-        status.textContent = calibrated ? '' : t('Unkalibriert');
+        displayed = reading.active ? displayed + (target - displayed) * (1 - Math.exp(-dt / .1)) : -120;
+        value.textContent = reading.active && Number.isFinite(reading.rmsDb) ? `${number.format(reading.rmsDb)} dBFS` : '−∞ dBFS';
         button.classList.toggle('clipped', !!reading.clipped);
         const width = canvas.clientWidth, height = canvas.clientHeight;
         if (!width || !height) return;
@@ -82,13 +64,7 @@ export function initRfMeter(mode, onChange, calibration = () => ({ offset: 0, ca
         }
         const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
         ctx.font = '10px ui-monospace, monospace'; ctx.lineWidth = 1;
-        const units = width < 230 ? [1, 5, 9] : [1, 3, 5, 7, 9];
-        const scaleTicks = [...units.map(unit => ({ db: s9 - (9 - unit) * 6, label: String(unit) })),
-            ...(width < 230 ? [40, 60] : [20, 40, 60]).map(db => ({ db: s9 + db, label: `+${db}` }))];
-        const innerTicks = [];
-        for (let db = Math.ceil(minimum / 20) * 20; db < maximum; db += width < 230 ? 40 : 20) innerTicks.push(db);
-        paintLevelMeter({ ctx, width, height }, { mode: type.value, displayed, active: reading.active, peakDb,
-            minimum, maximum, scaleTicks, innerTicks, redFrom: s9 });
+        paintLevelMeter({ ctx, width, height }, { mode: type.value, displayed, active: reading.active, peakDb, minimum: -120 });
     }
     button.addEventListener('click', () => { type.value = type.value === 'needle' ? 'bar' : 'needle'; updateButton(); onChange(); paint(); });
     updateButton();

@@ -10,19 +10,22 @@ export function audioFilterRows(height, preferred = 120) {
 
 export function initAudioFilterSplit(onChange) {
     const get = id => document.getElementById(id);
-    const area = get('audio-views'), plots = get('audio-plots'), split = get('audio-split'), filter = get('audio-filter-height');
+    const area = get('audio-stack'), views = get('audio-views'), plots = get('audio-plots');
+    const split = get('audio-split'), filter = get('audio-filter-height'), meter = get('audio-meter-height');
     return initStackLayout({
-        area, splitters: [get('audio-splitter'), get('audio-filter-splitter')], minima: [100, 100, 120], gaps: 43,
+        area, splitters: [get('audio-meter-splitter'), get('audio-splitter'), get('audio-filter-splitter')],
+        minima: [72, 100, 100, 120], maxima: [220], gaps: 52,
         read(total) {
-            const height = Number(filter.value), rest = Math.max(0, total - height);
-            return [rest * Number(split.value) / 100, rest * (1 - Number(split.value) / 100), height];
+            const level = Number(meter.value), height = Number(filter.value), rest = Math.max(0, total - height - level);
+            return [level, rest * Number(split.value) / 100, rest * (1 - Number(split.value) / 100), height];
         },
-        write(rows) { split.value = rows[0] / (rows[0] + rows[1]) * 100; filter.value = rows[2]; },
+        write(rows) { meter.value = rows[0]; split.value = rows[1] / (rows[1] + rows[2]) * 100; filter.value = rows[3]; },
         paint(rows) {
-            area.style.gridTemplateRows = `${rows[0] + rows[1] + 34}px 9px ${rows[2]}px`;
-            plots.style.gridTemplateRows = `${rows[0]}px 34px ${rows[1]}px`;
+            area.style.gridTemplateRows = `${rows[0]}px 9px ${rows[1] + rows[2] + rows[3] + 43}px`;
+            views.style.gridTemplateRows = `${rows[1] + rows[2] + 34}px 9px ${rows[3]}px`;
+            plots.style.gridTemplateRows = `${rows[1]}px 34px ${rows[2]}px`;
         },
-        reset: (index, rows) => index === 0 ? (rows[0] + rows[1]) / 2 - rows[0] : rows[2] - 120,
+        reset: (index, rows) => index === 0 ? 110 - rows[0] : index === 1 ? (rows[1] + rows[2]) / 2 - rows[1] : rows[3] - 120,
         onChange
     });
 }

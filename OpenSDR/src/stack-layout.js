@@ -3,10 +3,10 @@ import { wirePointerDrag } from './pointer-drag.js';
 const sum = rows => rows.reduce((a, b) => a + b, 0);
 
 // Beim Aendern der Fensterhoehe unten beginnen. Wachstum gehoert nur der letzten Zeile.
-export function fitStack(rows, available, minima) {
+export function fitStack(rows, available, minima, maxima = []) {
     const total = Math.max(0, available), minimum = sum(minima);
     if (total < minimum) return minima.map(value => value * total / minimum);
-    const result = rows.map((value, i) => Math.max(minima[i], Number.isFinite(value) ? value : minima[i]));
+    const result = rows.map((value, i) => Math.min(maxima[i] ?? Infinity, Math.max(minima[i], Number.isFinite(value) ? value : minima[i])));
     let excess = sum(result) - total;
     if (excess < 0) result[result.length - 1] -= excess;
     else for (let i = result.length - 1; i >= 0; i--) {
@@ -20,9 +20,9 @@ export function stackSplitterEnabled(rows, minima, index) {
 }
 
 // Ein Zug vergroessert nur eine Zeile. Nachbarn geben von nah nach fern Platz ab.
-export function moveStackSplit(rows, minima, index, delta) {
+export function moveStackSplit(rows, minima, index, delta, maxima = []) {
     const result = [...rows], growing = delta >= 0 ? index : index + 1;
-    let remaining = Math.abs(delta);
+    let remaining = Math.min(Math.abs(delta), Math.max(0, (maxima[growing] ?? Infinity) - result[growing]));
     for (let i = delta >= 0 ? index + 1 : index; i >= 0 && i < rows.length; i += delta >= 0 ? 1 : -1) {
         const take = Math.min(remaining, Math.max(0, result[i] - minima[i]));
         result[i] -= take; result[growing] += take; remaining -= take;
@@ -30,7 +30,7 @@ export function moveStackSplit(rows, minima, index, delta) {
     return result;
 }
 
-export function initStackLayout({ area, splitters, minima, gaps, read, write, paint, reset, onChange }) {
+export function initStackLayout({ area, splitters, minima, maxima = [], gaps, read, write, paint, reset, onChange }) {
     let rows = null, height = 0, drag = null;
     const available = () => Math.max(0, area.clientHeight - gaps);
     const draw = () => {
@@ -40,7 +40,7 @@ export function initStackLayout({ area, splitters, minima, gaps, read, write, pa
             const enabled = stackSplitterEnabled(rows, minima, index);
             element.setAttribute('aria-disabled', String(!enabled)); element.tabIndex = enabled ? 0 : -1;
             element.setAttribute('aria-valuemin', String(sum(minima.slice(0, index + 1))));
-            element.setAttribute('aria-valuemax', String(Math.max(0, sum(rows) - sum(minima.slice(index + 1)))));
+            element.setAttribute('aria-valuemax', String(Math.min(sum(rows.slice(0, index).map((_, i) => maxima[i] ?? Infinity)) + (maxima[index] ?? Infinity), Math.max(0, sum(rows) - sum(minima.slice(index + 1))))));
             element.setAttribute('aria-valuenow', String(Math.round(sum(rows.slice(0, index + 1)))));
         });
     };
@@ -53,16 +53,16 @@ export function initStackLayout({ area, splitters, minima, gaps, read, write, pa
         // Eingeklappte oder voruebergehend ausgeblendete Fenster nicht speichern.
         if (area.clientHeight <= 0) return;
         const nextHeight = available();
-        if (!rows) { rows = fitStack(read(nextHeight), nextHeight, minima); height = nextHeight; }
+        if (!rows) { rows = fitStack(read(nextHeight), nextHeight, minima, maxima); height = nextHeight; }
         else if (height !== nextHeight) {
             if (drag) finish({ pointerId: drag.id }, true);
-            height = nextHeight; save(fitStack(rows, height, minima));
+            height = nextHeight; save(fitStack(rows, height, minima, maxima));
         }
         draw();
     };
     const move = (event, current = drag) => {
         if (current?.id !== event.pointerId || !Number.isFinite(event.clientY)) return;
-        save(moveStackSplit(current.rows, minima, current.index, event.clientY - current.y));
+        save(moveStackSplit(current.rows, minima, current.index, event.clientY - current.y, maxima));
     };
     const finish = (event, cancel = false) => {
         if (drag?.id !== event.pointerId) return;
@@ -81,7 +81,7 @@ export function initStackLayout({ area, splitters, minima, gaps, read, write, pa
             element.setPointerCapture(event.pointerId); element.classList.add('adjusting');
         });
         const restoreDefault = () => {
-            render(); if (rows && stackSplitterEnabled(rows, minima, index)) save(moveStackSplit(rows, minima, index, reset(index, rows, height)));
+            render(); if (rows && stackSplitterEnabled(rows, minima, index)) save(moveStackSplit(rows, minima, index, reset(index, rows, height), maxima));
         };
         element.addEventListener('dblclick', restoreDefault);
         element.addEventListener('keydown', event => {
@@ -90,7 +90,7 @@ export function initStackLayout({ area, splitters, minima, gaps, read, write, pa
             if (!(event.key in steps) && event.key !== 'Home') return;
             event.preventDefault(); render();
             if (event.key === 'Home') restoreDefault();
-            else if (rows && stackSplitterEnabled(rows, minima, index)) save(moveStackSplit(rows, minima, index, steps[event.key]));
+            else if (rows && stackSplitterEnabled(rows, minima, index)) save(moveStackSplit(rows, minima, index, steps[event.key], maxima));
         });
     });
     // Ein abgebrochener aeusserer Zug stellt auch die innere Aufteilung wieder her.
@@ -99,7 +99,7 @@ export function initStackLayout({ area, splitters, minima, gaps, read, write, pa
     panel?.addEventListener('panelresizestart', () => { render(); outerRows = rows && [...rows]; });
     panel?.addEventListener('panelresizeend', () => { outerRows = null; });
     panel?.addEventListener('panelresizecancel', () => {
-        if (outerRows && area.clientHeight > 0) { height = available(); save(fitStack(outerRows, height, minima)); }
+        if (outerRows && area.clientHeight > 0) { height = available(); save(fitStack(outerRows, height, minima, maxima)); }
         outerRows = null;
     });
     new ResizeObserver(render).observe(area);

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6.17 · Zwischenstand
+
+- **Pegel in dBFS:** Signal- und Audiopegel verwenden dBFS. S-Wert, dBm-Korrektur und Kalibrierkennzeichnung entfallen; ältere Sicherungen bleiben lesbar.
+- **Beide Pegel höhenverstellbar:** Auch der Audiopegel erhält einen eigenen Trenner mit der neuen Mausbehandlung. Die Standardhöhe beträgt 110 Pixel, der Bereich 72 bis 220 Pixel. Die Obergrenze gilt auch per Tastatur und für geladene Einstellungen. Beim Verkleinern des Audiofensters schrumpft der Pegel zuletzt; die Gesamthöhe bleibt beim inneren Ziehen gleich.
+- **Darstellung:** Balken und Zeiger nutzen ein feines blaues Farbband mit rotem Endbereich, Teilstrichen und heller Pegelmarkierung. Die weiße Spitzenwertmarkierung bleibt erhalten.
+
 ## 2.2.6.16 · Zwischenstand
 
 - **Fehlermeldungen:** Der letzte Empfangs- oder Verbindungsfehler bleibt bei beendetem Empfang stehen, bis der Empfang erfolgreich neu gestartet wurde.
