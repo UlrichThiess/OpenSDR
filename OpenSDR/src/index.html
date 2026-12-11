@@ -127,10 +127,13 @@
 
       <div class="workspace">
         <section class="scope-card spectrum-card rf-card" aria-label="Signal">
+          <div id="rf-views" class="rf-views">
           <button id="rf-meter" type="button" class="audio-meter rf-meter">
-            <span class="audio-meter-heading"><span>Pegel</span><output id="rf-level-value" aria-live="off">−∞ dBFS</output></span>
+            <span class="audio-meter-heading"><output id="rf-s-value">S0</output><span id="rf-calibration-status">Unkalibriert</span><output id="rf-level-value" aria-live="off">−∞ dBm</output></span>
             <canvas id="rf-meter-canvas" aria-hidden="true"></canvas>
           </button>
+          <div id="rf-meter-splitter" class="plot-height-splitter rf-meter-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="rf-meter rf-spectrum-section" aria-label="Signalpegelhöhe" title="Signalpegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard"></div>
+          <input id="rf-meter-height" type="hidden" value="110" />
           <input id="rf-meter-mode" type="hidden" value="bar" />
           <input id="rf-split" type="hidden" value="30" />
           <div id="rf-plots" class="rf-plots">
@@ -148,6 +151,7 @@
               <div class="waterfall-legend"><div id="waterfall-gradient" role="slider" tabindex="0" aria-label="Wasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" title="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div></div>
               <canvas id="waterfall" aria-label="Wasserfalldiagramm" tabindex="0"></canvas><canvas id="waterfall-time" class="waterfall-time" aria-hidden="true"></canvas>
             </div>
+          </div>
           </div>
         </section>
 
@@ -171,7 +175,9 @@
             <small id="rsp-diagnostics" role="status"></small>
             <div class="control-divider"></div>
           </div>
-<div id="rtl-gain-controls"><div class="control-row"><div><label for="gain">HF-Verstärkung</label><small id="gain-value">Automatisch</small></div><label class="switch"><input id="agc" type="checkbox" checked /><span class="switch-track"></span><span class="sr-only">Automatische HF-Verstärkung</span></label></div><div class="control-stack"><div class="range-heading"><span>Manuelle Verstärkung</span><output id="gain-output">25 dB</output></div><input id="gain" type="range" min="0" max="49" value="25" disabled /></div></div><div class="control-divider"></div><label class="select-control">Filterbreite<select id="bandwidth"><option value="3000">3 kHz</option><option value="6000">6 kHz</option><option value="10000">10 kHz</option><option value="15000">15 kHz</option><option value="25000">25 kHz</option><option value="150000" selected>150 kHz (WFM)</option></select></label><label class="select-control">Abtastrate<select id="sample-rate"><option value="1024000">1,024 MS/s</option><option value="2048000" selected>2,048 MS/s</option><option value="2400000">2,4 MS/s</option></select></label><label class="select-control" id="rtl-direct-row">Kurzwelle / Direct Sampling<select id="direct-sampling"><option value="off" selected>Aus</option><option value="q">Q-Kanal</option><option value="i">I-Kanal</option></select></label><div class="control-divider"></div><label class="number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label><div class="control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div><div class="control-divider"></div>
+<div id="rtl-gain-controls"><div class="control-row"><div><label for="gain">HF-Verstärkung</label><small id="gain-value">Automatisch</small></div><label class="switch"><input id="agc" type="checkbox" checked /><span class="switch-track"></span><span class="sr-only">Automatische HF-Verstärkung</span></label></div><div class="control-stack"><div class="range-heading"><span>Manuelle Verstärkung</span><output id="gain-output">25 dB</output></div><input id="gain" type="range" min="0" max="49" value="25" disabled /></div></div><div class="control-divider"></div><label class="select-control">Filterbreite<select id="bandwidth"><option value="3000">3 kHz</option><option value="6000">6 kHz</option><option value="10000">10 kHz</option><option value="15000">15 kHz</option><option value="25000">25 kHz</option><option value="150000" selected>150 kHz (WFM)</option></select></label><label class="select-control">Abtastrate<select id="sample-rate"><option value="1024000">1,024 MS/s</option><option value="2048000" selected>2,048 MS/s</option><option value="2400000">2,4 MS/s</option></select></label><label class="select-control" id="rtl-direct-row">Kurzwelle / Direct Sampling<select id="direct-sampling"><option value="off" selected>Aus</option><option value="q">Q-Kanal</option><option value="i">I-Kanal</option></select></label><div class="control-divider"></div><label class="number-control">dBm-Korrektur <span>dB</span><input id="rf-dbm-offset" type="number" min="-200" max="200" step="0.1" value="0" /></label>
+<label class="rf-calibration-control" title="Nur nach Abgleich mit einem bekannten Signal bei ausgeschalteter AGC markieren. Bei geänderter Verstärkung oder Empfangsfrequenz erneut prüfen."><input id="rf-dbm-calibrated" type="checkbox" /> dBm kalibriert</label>
+<label class="number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label><div class="control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div><div class="control-divider"></div>
           <div class="control-row" id="rtl-bias-row"><div><label for="bias-tee">Bias-Tee</label><small>Antennenspeisung, falls vom Stick unterstützt</small></div><label class="switch"><input id="bias-tee" type="checkbox" /><span class="switch-track"></span></label></div>
           <div class="control-stack"><div class="range-heading"><label for="squelch">Rauschsperre</label><output id="squelch-output">Aus</output></div><input id="squelch" type="range" min="0" max="6" step="0.1" value="0" title="NFM, AM und SSB · 0: aus" /></div>
           <label class="select-control">UKW-Deemphasis<select id="deemphasis"><option value="50">50 µs</option><option value="75">75 µs</option></select></label>

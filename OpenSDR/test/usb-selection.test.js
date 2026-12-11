@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { UsbReceiverProvider, USB_FILTERS } from '../src/usb-source.js';
+import { initMessage } from '../src/message.js';
 import { RspProvider } from '../src/rsp-source.js';
 import { RSP_RATES, RTL_RATES, rspLnaMax } from '../src/rsp-usb.js';
 import { ReceiverProfiles } from '../src/receiver-profiles.js';
@@ -31,6 +32,12 @@ function ui({ playing = false, demo = false } = {}) {
     const receiverProfiles = new ReceiverProfiles({}, legacy);
     if (playing) receiverProfiles.select(rtl, 'rtl', legacy, 'WBFM');
     const state = { playing, busy: false, mode: 'WBFM', hz: 99500000 };
+    const message = { textContent: '' }, classes = new Set();
+    const banner = { hidden: true, classList: { contains: name => classes.has(name), toggle: (name, value) => value ? classes.add(name) : classes.delete(name) } };
+    const display = initMessage(banner, message, { setTimer: () => 1, clearTimer() {} });
+    const showMessage = Object.assign((text, error) => { if (error) errors.push(text); display(text, error); }, {
+        hold(text) { errors.push(text); display.hold(text); }, release: display.release
+    });
     const context = vm.createContext({ $, state, controlDefaults, receiverProfiles, usbProvider: provider, navigator: { usb }, window: { isSecureContext: true }, RSP_RATES, RTL_RATES, rspLnaMax, locale: 'de-DE',
         Option: function(text, value) { this.text = text; this.value = value; }, DirectSampling: { Off: 0, I: 1, Q: 2 }, t: x => x,
         tr: (strings, ...values) => strings.reduce((s, part, i) => s + (values[i-1] ?? '') + part),
@@ -39,7 +46,7 @@ function ui({ playing = false, demo = false } = {}) {
         rfLevel: { reset: () => {} }, clearCharts: () => {}, clearRds: () => {}, setAxes: () => {}, persistPreferences: () => {}, cancelDabSearch: () => {},
         foundDabChannels: { usb: [1], sdrplay: [2], demo: [3] }, dabView: { setChannels: c => events.push('channels:' + c), setMode: () => {} },
         rds: { reset: () => {} }, dab: { setRunning: () => {} }, dabScanner: { fail: () => {} }, updateDab: () => {}, 
-        showMessage: (message, error) => { if (error) errors.push(message); },
+        showMessage,
         audioPlayer: { analysis: { reset: () => {} }, filter: { reset: () => {} }, start: async () => { assert.ok(gesture, 'Audio im Klick freischalten'); audio = true; events.push('audio'); },
             stop: async () => { audio = false; events.push('audio-stop'); }, reset: () => events.push('audio-reset') },
         radio: { setGain: async gain => events.push('gain:' + gain), setFrequencyCorrection: async ppm => events.push('ppm:' + ppm), setOptions: async value => events.push('buffers:' + value.buffersPerSecond), setSampleRate: async rate => { assert.equal(live, false); events.push('rate:' + rate); },
@@ -49,7 +56,7 @@ function ui({ playing = false, demo = false } = {}) {
     });
     vm.runInContext(uiCode, context);
     context.updateReceiverControls();
-    return { $, context, state, provider, picker, events, errors, audio: () => audio, releaseGesture: () => { gesture = false; }, failStart: () => { failStart = true; } };
+    return { $, context, state, provider, picker, events, errors, audio: () => audio, releaseGesture: () => { gesture = false; }, message, failStart: (value = true) => { failStart = value; } };
 }
 
 test('USB-Dialog enthaelt beide RTL-IDs und RSPduo, Auswahl oeffnet noch kein Geraet', async () => {
@@ -171,4 +178,24 @@ test('Geraetewechsel wendet gespeicherte Regler und Hardwareparameter vor dem St
     assert.equal(f.$('ppm').value, '-9'); assert.equal(f.$('rsp-lna').value, '5'); assert.equal(f.$('rsp-gr').value, '52');
     assert.equal(f.$('rsp-tuner').value, '2'); assert.equal(f.$('rsp-agc').checked, false); assert.equal(f.$('rsp-bias').checked, true);
     assert.equal(f.$('rsp-fm-notch').checked, true); assert.ok(f.events.includes('bias:false'));
+});
+
+test('Empfangsfehler bleibt nach Stop und fehlgeschlagenem Start bis zum erfolgreichen Neustart stehen', async () => {
+    const f = ui({ playing: true });
+    f.context.handleRadioEvent({ detail: { type: 'error', exception: new Error('USB timeout') } });
+    await f.context.radio.stop();
+    f.context.showMessage(''); f.context.showMessage('Einstellungen gespeichert');
+    assert.match(f.message.textContent, /USB timeout/);
+    f.failStart(); const failed = f.context.toggleReceiver(); f.picker.resolve(rtl); await failed;
+    assert.match(f.message.textContent, /Verbindung fehlgeschlagen.*device open failed/);
+    f.context.showMessage(''); assert.match(f.message.textContent, /device open failed/);
+    f.failStart(false); await f.context.toggleReceiver();
+    assert.equal(f.state.playing, true); assert.match(f.message.textContent, /Empfänger verbunden/);
+});
+
+test('Fehler im Geraetedialog haelt keine Meldung fest, solange der alte Empfang weiterlaeuft', async () => {
+    const f = ui({ playing: true }), choosing = f.context.selectUsbReceiver();
+    f.picker.reject(new Error('picker unavailable')); await choosing;
+    assert.equal(f.state.playing, true); assert.match(f.message.textContent, /picker unavailable/);
+    f.context.showMessage('Weiterer Hinweis'); assert.equal(f.message.textContent, 'Weiterer Hinweis');
 });

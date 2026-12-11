@@ -460,7 +460,7 @@ main { padding: 6px 0; min-width: 0; }
 .panel-content > * { border: 0; border-radius: 0; margin: 0; min-width: 0; }
 .panel-resize { flex: 0 0 9px; cursor: ns-resize; touch-action: none; position: relative; background: #101b29; }
 .panel-resize::after { content: ''; position: absolute; width: 38px; height: 3px; border-radius: 3px; background: #466276; top: 3px; left: calc(50% - 19px); }
-.panel-resize:hover::after, .panel-resize:focus-visible::after { background: #69e9d8; }
+.panel-resize:hover::after, .panel-resize.adjusting::after, .panel-resize:focus-visible::after { background: #69e9d8; }
 .panel-resize:focus-visible { outline: 1px solid #69e9d8; outline-offset: -1px; }
 .dock-panel.is-dragging .panel-resize { visibility: hidden; }
 .dock-left > .dock-panel[data-panel=settings] { flex: 0 0 auto; }
@@ -469,7 +469,7 @@ main { padding: 6px 0; min-width: 0; }
 
 .dock-panel[data-panel=tmc] { height: 280px; min-height: 180px; }
 .dock-panel[data-panel=stations] { height: 360px; min-height: 180px !important; }
-.dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 620px; min-height: 460px; }
+.dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 620px; min-height: 397px; }
 .panel-content > .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }
 .panel-content > .presets-card { padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .panel-content > .presets-card h2 { display: none; }
@@ -628,7 +628,14 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-meter-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10px; }
 .audio-meter-heading output { color: #81e3d2; font: 11px ui-monospace, monospace; white-space: nowrap; }
 #audio-meter-canvas, #rf-meter-canvas { display: block; width: 100%; height: 86px; }
-.rf-card .rf-meter { width: auto; margin: 8px 12px 7px 8px; }
+.rf-card .rf-meter { display: flex; flex-direction: column; min-height: 0; width: auto; margin: 0 12px 0 8px; overflow: hidden; }
+.rf-meter .audio-meter-heading { width: 100%; }
+.rf-card #rf-meter-canvas { flex: 1 1 0; min-height: 0; height: 0; }
+#rf-calibration-status { color: #d3b96d; font-size: 10px; }
+.rf-calibration-control { display: flex; gap: 6px; align-items: center; margin: 8px 0 16px; font-size: 12px; }
+.rf-views { display: grid; grid-template-rows: 110px 9px minmax(254px, 1fr); flex: 1 1 0; min-height: 335px; min-width: 0; margin-top: 8px; }
+.rf-meter-splitter { grid-row: 2; margin-right: 12px; }
+.rf-views > .rf-plots { grid-row: 3; }
 .rf-card #rf-meter-canvas { cursor: pointer; }
 /* Beide Audiodiagramme haben dieselbe Breite und rechts bedienbare Skalen. */
 .audio-chart { display: grid; grid-template-columns: minmax(0, 1fr) 36px; grid-template-rows: minmax(0, 1fr); flex: 1 1 100px; min-height: 85px; }

@@ -1,4 +1,5 @@
 import { t, tr } from './i18n.js';
+import { wirePointerDrag } from './pointer-drag.js';
 import { readLocal, writeLocal } from './preferences.js';
 
 export const layoutKey = 'websdr-layout-v3';
@@ -7,7 +8,7 @@ const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1')
 const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'rds', 'tmc', 'bands', 'receiver'], main: ['spectrum'], side: ['audio', 'stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true, stations: true, rds: true, tmc: true, dab: true } };
 const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Signal')], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Senderliste')] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'rds']);
-export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 460, rds: 120, tmc: 180, dab: 300, audio: 547, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
+export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 397, rds: 120, tmc: 180, dab: 300, audio: 547, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
 
 // Das gemeinsame Fenster uebernimmt den Platz des Spektrums, ersatzweise des Wasserfalls.
 // Die Migration entfernt den alten Schluessel und ist damit wiederholbar ohne Hoehenzuwachs.
@@ -413,15 +414,29 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         resize.setAttribute('aria-label', tr`${name}: Fensterhöhe`); resize.setAttribute('aria-valuemin', String(panelMinHeight(id))); resize.setAttribute('aria-valuemax', '2000');
         resize.title = t('Fensterhöhe ziehen · Pfeiltasten: Höhe ändern · Pos1: Standard');
         let sizing = null;
-        resize.addEventListener('pointerdown', (event) => {
-            if (event.button !== 0) return;
-            event.preventDefault(); sizing = { y: event.clientY, height: panel.getBoundingClientRect().height };
-            resize.setPointerCapture(event.pointerId);
+        resize.addEventListener('pointerdown', event => {
+            if (event.button !== 0 || sizing) return;
+            event.preventDefault(); resize.focus({ preventScroll: true });
+            sizing = { id: event.pointerId, pointerType: event.pointerType, y: event.clientY,
+                height: panel.getBoundingClientRect().height, original: heights[id] ?? null };
+            panel.dispatchEvent?.(new Event('panelresizestart'));
+            resize.setPointerCapture(event.pointerId); resize.classList.add('adjusting');
         });
-        resize.addEventListener('pointermove', (event) => { if (sizing) setPanelHeight(id, sizing.height + event.clientY - sizing.y); });
-        const endSize = () => { sizing = null; };
-        resize.addEventListener('pointerup', endSize); resize.addEventListener('pointercancel', endSize); resize.addEventListener('lostpointercapture', endSize);
-        resize.addEventListener('keydown', (event) => {
+        const moveSize = (event, current = sizing) => {
+            if (current?.id !== event.pointerId || !Number.isFinite(event.clientY) || (!current.moved && event.clientY === current.y)) return;
+            current.moved = true; setPanelHeight(id, current.height + event.clientY - current.y);
+        };
+        const endSize = (event, cancel = false) => {
+            if (sizing?.id !== event.pointerId) return;
+            const current = sizing; sizing = null;
+            if (cancel) setPanelHeight(id, current.original); else moveSize(event, current);
+            panel.dispatchEvent?.(new Event(cancel ? 'panelresizecancel' : 'panelresizeend'));
+            resize.classList.remove('adjusting');
+            if (resize.hasPointerCapture(current.id)) resize.releasePointerCapture(current.id);
+        };
+        wirePointerDrag({ getDrag: () => sizing, move: moveSize, finish: endSize });
+        resize.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && sizing) { event.preventDefault(); endSize({ pointerId: sizing.id }, true); return; }
             if (!['ArrowUp', 'ArrowDown', 'Home'].includes(event.key)) return;
             event.preventDefault(); setPanelHeight(id, event.key === 'Home' ? null : panel.offsetHeight + (event.key === 'ArrowDown' ? 20 : -20));
         });

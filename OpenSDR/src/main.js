@@ -278,6 +278,7 @@ async function tune(hz, station = null, { scan = false } = {}) {
 
 function changeMode(mode, bandwidth = null) {
     const previousMode = state.mode;
+    if ((previousMode === 'DAB') !== (mode === 'DAB')) $('rf-dbm-calibrated').checked = false;
     cancelDabSearch();
     if (state.mode !== mode) { levels.reset(); lastSpectrumTime = 0; }
     state.mode = mode;
@@ -365,6 +366,7 @@ async function startReception(audioReady) {
     await Promise.all([starting, audioReady]);
     if (!radio.isPlaying()) throw state.lastRadioError || new Error(t('Der Empfänger konnte nicht gestartet werden.'));
     state.playing = true;
+    showMessage.release();
     dabView?.setMode(state.mode === 'DAB', true);
     status($('source').value === 'demo' ? t('Testsignal aktiv') : t('Empfang aktiv'), 'connected');
     showMessage($('source').value === 'demo' ? state.mode === 'DAB' ? t('Simuliertes DAB-Senderpaket auf Kanal 5C. Es wird kein Funksignal empfangen.') : t('Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.') : t('Empfänger verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.'));
@@ -397,7 +399,7 @@ async function toggleReceiver() {
         dab.setRunning(false);
         state.playing = false;
         status(t('Nicht verbunden'));
-        if (error.name !== 'NotFoundError') showMessage(tr`Verbindung fehlgeschlagen: ${error.message || error}`, true);
+        if (error.name !== 'NotFoundError') showMessage.hold(tr`Verbindung fehlgeschlagen: ${error.message || error}`);
     } finally { state.busy = false; }
 }
 
@@ -461,7 +463,10 @@ async function selectUsbReceiver() {
             state.playing = false; dab.setRunning(false);
             dabView?.setMode(state.mode === 'DAB', false);
         }
-        if (error.name !== 'NotFoundError') showMessage(tr`Verbindung fehlgeschlagen: ${error.message || error}`, true);
+        if (error.name !== 'NotFoundError') {
+            const message = tr`Verbindung fehlgeschlagen: ${error.message || error}`;
+            if (state.playing) showMessage(message, true); else showMessage.hold(message);
+        }
     } finally {
         state.switchingUsb = false;
         state.busy = false;
@@ -990,11 +995,28 @@ function updateReceiverControls() {
     $('rsp-gr').disabled = $('rsp-agc').checked;
     const maximum = rspLnaMax(state.hz, tuner, tuner === '1' ? $('rsp-antenna').value : 'sma');
     for (const option of $('rsp-lna').options) option.disabled = Number(option.value) > maximum;
-    if (Number($('rsp-lna').value) > maximum) $('rsp-lna').value = String(maximum);
+    if (Number($('rsp-lna').value) > maximum) {
+        $('rsp-lna').value = String(maximum);
+        if (rsp) $('rf-dbm-calibrated').checked = false;
+    }
     updateUsbDeviceLabel();
+    updateRfCalibrationControls();
+}
+
+function updateRfCalibrationControls() {
+    const automatic = $(receiverSource() === 'sdrplay' ? 'rsp-agc' : 'agc').checked;
+    $('rf-dbm-calibrated').disabled = automatic || $('source').value === 'demo';
+    if (automatic) $('rf-dbm-calibrated').checked = false;
 }
 
 function wireControls() {
+    for (const id of ['gain', 'agc', 'sample-rate', 'direct-sampling', 'rsp-tuner', 'rsp-antenna', 'rsp-lna', 'rsp-gr', 'rsp-agc', 'rf-dbm-offset']) {
+        $(id).addEventListener('change', () => { $('rf-dbm-calibrated').checked = false; updateRfCalibrationControls(); persistPreferences(); });
+    }
+    $('rf-dbm-offset').addEventListener('change', () => {
+        $('rf-dbm-offset').value = normalizePreferences({ controls: { 'rf-dbm-offset': Number($('rf-dbm-offset').value) } }).controls['rf-dbm-offset'];
+        persistPreferences();
+    });
     $('usb-select-device').addEventListener('click', selectUsbReceiver);
     for (const id of ['rsp-tuner', 'rsp-antenna', 'rsp-lna', 'rsp-gr', 'rsp-agc', 'rsp-bias', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) {
         $(id).addEventListener('change', async () => {
@@ -1173,10 +1195,12 @@ function handleRadioEvent(event) {
         state.lastRadioError = event.detail.exception || new Error(t('USB-Verbindung unterbrochen'));
         dabScanner.fail(state.lastRadioError);
         if (!radio.isPlaying()) { state.playing = false; status(t('Verbindung verloren')); }
-        showMessage(tr`Empfangsfehler: ${state.lastRadioError.cause?.message || state.lastRadioError.message}`, true);
+        const message = tr`Empfangsfehler: ${state.lastRadioError.cause?.message || state.lastRadioError.message}`;
+        if (radio.isPlaying()) showMessage(message, true); else showMessage.hold(message);
     }
     if (event.detail.type === 'stopped') {
         cancelDabSearch(); state.playing = false;
+        if (state.lastRadioError) showMessage.hold(tr`Empfangsfehler: ${state.lastRadioError.cause?.message || state.lastRadioError.message}`);
         // Beim Geraetewechsel den bereits freigeschalteten AudioContext behalten.
         if (state.switchingUsb) audioPlayer.reset(); else audioPlayer.stop().catch(() => {});
         dab.setRunning(false); updateDab({ reset: true }); dabView?.setMode(state.mode === 'DAB', false);
@@ -1309,8 +1333,11 @@ dabView = initDabView({
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
 const settingsRestored = restorePreferences();
-const audioFilterSplit = initAudioFilterSplit(persistPreferences);
-const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences);
+initAudioFilterSplit(persistPreferences);
+const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences, () => ({
+    offset: Math.max(-200, Math.min(200, Number($('rf-dbm-offset').value) || 0)), calibrated: $('source').value === 'usb' && $('rf-dbm-calibrated').checked
+        && !$(receiverSource() === 'sdrplay' ? 'rsp-agc' : 'agc').checked, frequency: state.hz
+}));
 initRfSplit(persistPreferences);
 rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
     get: plotBounds,
@@ -1321,7 +1348,7 @@ rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
 dabView.setChannels(foundDabChannels[receiverSource()]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);
-const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy, audioFilterSplit);
+const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy);
 const audioFilterView = initAudioFilterView({ initial: preferences.audioFilter, getBounds: audioView.waterfall.bounds,
     onChange: value => { audioPlayer.setFilter(value); audioFilterFavorites?.refreshActive(); persistPreferences(); } });
 audioPlayer.setFilter(audioFilterView.snapshot());

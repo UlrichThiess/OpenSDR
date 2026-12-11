@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.6.16 · Zwischenstand
+
+- **Fehlermeldungen:** Der letzte Empfangs- oder Verbindungsfehler bleibt bei beendetem Empfang stehen, bis der Empfang erfolgreich neu gestartet wurde.
+- **Pegelanzeigen:** Zeigerbögen passen sich Breite und Höhe an. Der Signalpegel zeigt links den S-Wert, rechts dBm; Korrekturwert und Kalibrierkennzeichnung werden je physischem Empfänger gespeichert. Ohne bestätigte Kalibrierung bzw. bei AGC erscheinen „Unkalibriert“ und ein Näherungszeichen. Änderungen an Verstärkung, Eingang oder Abtastrate heben die Bestätigung auf. Audio bleibt in dBFS.
+- **Höhenaufteilung:** Ein zusätzlicher Trenner stellt die Signalpegelhöhe ein. Beim Verkleinern der Signal- und Audiofenster schrumpfen die drei variablen Bereiche von unten nach oben bis zur jeweiligen Mindesthöhe. Inneres Ziehen verteilt bei gleichbleibender Gesamthöhe um; nur der aufgezogene Bereich wächst, benachbarte Bereiche geben von nah nach fern Höhe ab. Trenner zwischen zwei minimalgroßen Bereichen sind gesperrt.
+- **Mausbedienung:** Auch Signaltrenner und äußere Fensterhöhen verwenden globale Zeigerereignisse. Verlorene Maus-Erfassung unterbricht einen Zug nicht mehr; Loslassen übernimmt sofort, Escape und echter Abbruch setzen zurück.
+
 ## 2.2.6.6 · Zwischenstand
 
 - **RSPduo: Restdaten nach Stop auslesen.** Der bislang leere Flush-Schritt liest nach dem STOP-Befehl wie der OpenRSP-Transport höchstens 32 Pakete mit jeweils 100 ms Wartezeit aus. Dadurch werden Restdaten vor dem nächsten Tunerstart abgeholt. Ein am leeren Endpunkt wartender WebUSB-Leseauftrag wird über Alternate 0 abgebrochen; erst nach seinem Ende wird Bulk-Alternate 3 wiederhergestellt. Synchronisierung und Abbruch sind zeitlich begrenzt, Fehler schließen die alte Sitzung vor weiteren Befehlen. Ein Regressionstest mit dem echten WASM-Kern scheitert vor der Korrektur an nachgebildeten FIFO-Restdaten und durchläuft danach sieben Starts mit abwechselnden Tunern. Weitere Tests prüfen Abbruchreihenfolge, fehlgeschlagenen Abbruch und begrenztes Auslesen. Die Bestätigung am Gerät steht aus.

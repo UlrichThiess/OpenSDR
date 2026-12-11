@@ -88,3 +88,11 @@ test('Zeigerskala nutzt schmale und breite Fenster; Skala, Zeigerende und Beschr
         assert.ok(Math.abs((angle(-60) + angle(0)) / 2 + Math.PI / 2) < 1e-10);
     }
 });
+
+test('Zeigergeometrie nutzt zusaetzliche Hoehe und verschiebt den Drehpunkt', () => {
+    const shallow = needleGeometry(600, 86), tall = needleGeometry(600, 220);
+    assert.ok(tall.cy < shallow.cy);
+    const edge = g => g.cy + Math.sin(g.angle(0)) * g.radius;
+    assert.ok(edge(tall) > edge(shallow) + 100);
+    assert.ok(Math.abs((tall.cy - tall.radius) - (shallow.cy - shallow.radius)) < 1e-8);
+});

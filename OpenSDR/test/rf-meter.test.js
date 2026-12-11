@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
-import { channelLevel, RfLevel, initRfMeter } from '../src/rf-meter.js';
+import { channelLevel, RfLevel, initRfMeter, signalScale, sValue } from '../src/rf-meter.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 
@@ -70,17 +70,19 @@ test('HF-Anzeige zeichnet Balken und Zeiger, merkt Klicks und leert sich beim St
     const element = () => ({ value: '', listeners: {}, attributes: {}, clientWidth: 300, clientHeight: 86,
         classList: { toggle() {} }, getContext: () => context, setAttribute(name, value) { this.attributes[name] = value; },
         addEventListener(name, callback) { this.listeners[name] = callback; } });
-    const elements = Object.fromEntries(['rf-meter', 'rf-meter-canvas', 'rf-meter-mode', 'rf-level-value'].map(id => [id, element()]));
+    const elements = Object.fromEntries(['rf-meter', 'rf-meter-canvas', 'rf-meter-mode', 'rf-level-value', 'rf-s-value', 'rf-calibration-status'].map(id => [id, element()]));
     const previous = { document: globalThis.document, window: globalThis.window };
     globalThis.document = { getElementById: id => elements[id] }; globalThis.window = { devicePixelRatio: 2 };
     try {
-        let writes = 0; const meter = initRfMeter('bar', () => writes++);
+        let writes = 0; const calibration = { offset: -50, calibrated: false, frequency: 99.5e6 };
+        const meter = initRfMeter('bar', () => writes++, () => calibration);
         meter.paint({ active: true, rmsDb: -40, peakDb: -40 }, 100);
-        assert.match(elements['rf-level-value'].textContent, /40,0 dBFS/);
-        assert.deepEqual(context.labels, ['-120', '-90', '-60', '-30', '0']);
+        assert.match(elements['rf-level-value'].textContent, /≈ -90,0 dBm/);
+        assert.equal(elements['rf-calibration-status'].textContent, 'Unkalibriert');
+        assert.equal(elements['rf-s-value'].textContent, 'S9 +3');
         assert.equal(elements['rf-meter-canvas'].width, 600);
         const marker = () => context.rectangles.find(rect => rect.color === '#fff')?.x;
-        const position = db => 8 + 282 * (db + 120) / 120;
+        const position = db => 8 + 282 * Math.max(0, Math.min(1, (db - 50 + 147) / 114));
         meter.paint({ active: true, rmsDb: -20, peakDb: -20, generation: 1 }, 200);
         assert.equal(marker(), position(-20));
         meter.paint({ active: true, rmsDb: -60, peakDb: -60, generation: 1 }, 1199);
@@ -91,9 +93,22 @@ test('HF-Anzeige zeichnet Balken und Zeiger, merkt Klicks und leert sich beim St
         assert.equal(marker(), position(-80));
         meter.paint({ active: false, rmsDb: -Infinity, generation: 2 }, 1220);
         assert.equal(marker(), undefined);
+        calibration.calibrated = true; meter.paint({ active: true, rmsDb: -50, peakDb: -50 }, 1230);
+        assert.equal(elements['rf-calibration-status'].textContent, '');
+        assert.equal(elements['rf-level-value'].textContent, '-100,0 dBm');
         elements['rf-meter'].listeners.click();
         assert.equal(elements['rf-meter-mode'].value, 'needle'); assert.equal(writes, 1); assert.equal(context.arcs, 3);
         meter.paint({ active: false, rmsDb: -Infinity }, 200);
-        assert.equal(elements['rf-level-value'].textContent, '−∞ dBFS');
+        assert.equal(elements['rf-level-value'].textContent, '−∞ dBm');
     } finally { Object.assign(globalThis, previous); }
+});
+
+test('S-Skala unterscheidet HF/VHF; sechs dB pro S-Stufe und dB ueber S9', () => {
+    for (const [frequency, s9] of [[7.1e6, -73], [29.9e6, -73], [30e6, -93], [99.5e6, -93]]) {
+        assert.equal(signalScale(frequency).s9, s9);
+        assert.equal(sValue(s9, frequency), 'S9');
+        assert.equal(sValue(s9 - 30, frequency), 'S4');
+        assert.equal(sValue(s9 + 20, frequency), 'S9 +20');
+        assert.equal(sValue(-Infinity, frequency), 'S0');
+    }
 });

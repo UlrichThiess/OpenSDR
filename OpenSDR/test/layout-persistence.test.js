@@ -305,12 +305,12 @@ test('Zuklappen der Filterfavoriten gibt Fensterhoehe frei und speichert die kle
 
 test('Audio-Mindesthoehe schuetzt alle Favoriten beim Verkleinern, Zuklappen und Wiederherstellen', () => {
     const storage = memory();
-    fixture(storage, ({ layout, panels }) => {
+    fixture(storage, ({ layout, panels, window }) => {
         const panel = panels.audio, resize = panel.querySelector('.panel-resize');
         layout.setPanelMinimum('audio', 800);
         assert.equal(panel.style.minHeight, '800px'); assert.equal(resize.attributes['aria-valuemin'], '800');
         resize.fire('pointerdown', { button: 0, pointerId: 7, clientY: 100 });
-        resize.fire('pointermove', { pointerId: 7, clientY: -1000 }); resize.fire('pointerup', { pointerId: 7 });
+        window.fire('pointermove', { pointerId: 7, clientY: -1000, buttons: 1 }); window.fire('pointerup', { pointerId: 7 });
         assert.equal(layout.snapshot().heights.audio, 800);
         resize.fire('keydown', { key: 'ArrowUp' }); assert.equal(layout.snapshot().heights.audio, 800);
         panel.querySelector('.panel-toggle').fire('click'); panel.querySelector('.panel-toggle').fire('click');
@@ -322,5 +322,22 @@ test('Audio-Mindesthoehe schuetzt alle Favoriten beim Verkleinern, Zuklappen und
         layout.setPanelMinimum('audio', 700); assert.equal(panels.audio.style.height, '780px');
         layout.setPanelMinimum('audio', 2100); assert.equal(panels.audio.style.height, '2100px');
         assert.equal(panels.audio.querySelector('.panel-resize').attributes['aria-valuemax'], '2100');
+    });
+});
+
+test('Fensterhoehe endet bei globalem Loslassen ohne Capture; Escape und Blur brechen ab', () => {
+    for (const release of ['pointerup', 'mouseup', 'pointermove']) fixture(memory(), ({ layout, panels, window }) => {
+        const resize = panels.spectrum.querySelector('.panel-resize');
+        resize.fire('keydown', { key: 'ArrowDown' }); const original = layout.snapshot().heights.spectrum;
+        resize.fire('pointerdown', { button: 0, pointerId: 7, pointerType: 'mouse', clientY: 100 }); resize.releasePointerCapture(7);
+        window.fire(release, { button: 0, pointerId: 7, clientY: 180, buttons: 0 });
+        assert.equal(layout.snapshot().heights.spectrum, original + 80);
+        window.fire('pointercancel', { pointerId: 7 }); assert.equal(layout.snapshot().heights.spectrum, original + 80);
+        for (const cancel of ['Escape', 'blur']) {
+            resize.fire('pointerdown', { button: 0, pointerId: 8, pointerType: 'mouse', clientY: 100 });
+            window.fire('pointermove', { pointerId: 8, clientY: 200, buttons: 1 });
+            if (cancel === 'Escape') resize.fire('keydown', { key: cancel }); else window.fire(cancel);
+            assert.equal(layout.snapshot().heights.spectrum, original + 80);
+        }
     });
 });

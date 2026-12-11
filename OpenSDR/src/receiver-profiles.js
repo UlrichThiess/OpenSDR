@@ -7,7 +7,7 @@ export const receiverBandwidths = {
     USB: [500, 1800, 2800, 3000, 6000], LSB: [500, 1800, 2800, 3000, 6000],
     CW: [50, 100, 250, 500, 1000], DAB: [1536000]
 };
-const shared = { 'sample-rate': '2048000', ppm: 0, stereo: false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20' };
+const shared = { 'rf-dbm-offset': 0, 'rf-dbm-calibrated': false, 'sample-rate': '2048000', ppm: 0, stereo: false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20' };
 const defaults = {
     rtl: { ...shared, agc: true, gain: 25, 'direct-sampling': 'off', 'bias-tee': false },
     sdrplay: { ...shared, 'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'rsp-gr': 40, 'rsp-agc': true,
@@ -22,7 +22,7 @@ export function receiverKey(device, kind) {
 function normalizeControls(value, kind) {
     const input = object(value), controls = { ...defaults[kind] };
     for (const [id, fallback] of Object.entries(controls)) if (typeof fallback === 'boolean' && typeof input[id] === 'boolean') controls[id] = input[id];
-    for (const [id, min, max, factor = 1] of [['ppm', -200, 200], ['gain', 0, 49], ['rsp-gr', 20, 59], ['cw-tone', 300, 1200], ['squelch', 0, 6, 10]]) {
+    for (const [id, min, max, factor = 1] of [['rf-dbm-offset', -200, 200, 10], ['ppm', -200, 200], ['gain', 0, 49], ['rsp-gr', 20, 59], ['cw-tone', 300, 1200], ['squelch', 0, 6, 10]]) {
         if (Object.hasOwn(controls, id) && Number.isFinite(input[id])) controls[id] = Math.max(min, Math.min(max, Math.round(input[id] * factor) / factor));
     }
     for (const [id, values] of [['sample-rate', kind === 'sdrplay' ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'i', 'q']],

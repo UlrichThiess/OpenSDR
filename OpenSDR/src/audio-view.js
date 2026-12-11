@@ -3,7 +3,6 @@ import { WaterfallClock } from './scope.js';
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { wireVerticalScale, contrastFromDrag } from './gestures.js';
-import { initAudioSplit } from './audio-layout.js';
 import { resolveLevelBounds, wireLevelScale, levelFraction } from './level-scale.js';
 import { audioFrequencyTicks, audioFrequencyFont, audioHistoryCrop, initAudioFrequencyPlots } from './audio-frequency.js';
 import { PeakHold } from './peak-hold.js';
@@ -27,8 +26,7 @@ function canvasContext(canvas, preserve = false, timeline = null) {
     return { ctx, width, height, ratio };
 }
 
-export function initAudioView(analysis, mode, onChange, scaleState, isReceiving = () => true, filterSplit) {
-    initAudioSplit(onChange, filterSplit);
+export function initAudioView(analysis, mode, onChange, scaleState, isReceiving = () => true) {
     const button = document.getElementById('audio-meter');
     const meter = document.getElementById('audio-meter-canvas');
     const spectrum = document.getElementById('audio-spectrum');
