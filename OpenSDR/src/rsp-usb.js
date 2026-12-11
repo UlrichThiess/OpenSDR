@@ -224,6 +224,9 @@ export class RspUsbTransport {
         } else if (operation === 1) {
             this.active = false;
             const pending = this.queue.splice(0);
+            // Die Pumpe kann bereits einen Auftrag aus der Queue entnommen haben.
+            // Auch dieser muss vor Flush und Interface-Wechsel beendet sein.
+            if (this.reading) pending.push(this.reading);
             await deadline(Promise.allSettled(pending), 2500, 'RSPduo antwortet beim Stoppen nicht.', () => { this.close().catch(() => {}); });
             this.tail = new Uint8Array();
         } else if (operation === 2) await this.flush();
@@ -244,7 +247,14 @@ export class RspUsbTransport {
         this.tail = this.tail.slice(count);
         return bytes;
     }
-    async read() {
+    read() { return this.buffer ? this.buffer.read() : this.readRaw(); }
+    readRaw() {
+        if (this.reading) return Promise.reject(new Error('RSPduo: gleichzeitige USB-Leseaufträge sind nicht erlaubt.'));
+        const pending = this.readNext().finally(() => { if (this.reading === pending) this.reading = null; });
+        this.reading = pending;
+        return pending;
+    }
+    async readNext() {
         const until = Date.now() + 4000;
         const cancel = () => {
             // Nur unser eigenes Leselimit darf einen Empfangsneustart ausloesen.
@@ -318,5 +328,54 @@ export class RspUsbTransport {
         const bytes = await this.read();
         if (bytes.length < 1024) throw new Error('RSPduo-Startdaten fehlen.');
         return new DataView(bytes.buffer, bytes.byteOffset).getUint16(bytes.length - 1024 + 4, true) >>> 13;
+    }
+}
+
+// USB auch dann weiter auslesen, wenn die Oberflaeche gerade Filter berechnet.
+// Acht ganze Rohbloecke begrenzen den Rueckstau auf maximal 3 MiB Nutzdaten.
+export class RspStreamBuffer {
+    constructor(usb) {
+        this.usb = usb; this.blocks = []; this.waiters = new Set();
+        this.active = true; this.generation = 0; this.droppedBytes = 0;
+        // Auch native RF-/Gain-Bestaetigungen nutzen denselben geordneten Strom.
+        // Nur die Pumpe darf direkt auf die USB-Warteschlange zugreifen.
+        usb.buffer = this;
+        this.done = this.pump();
+    }
+    wake() { for (const resolve of this.waiters) resolve(); this.waiters.clear(); }
+    clear() { this.blocks = []; this.generation++; }
+    stop() {
+        this.active = false; this.clear(); this.wake();
+        if (this.usb.buffer === this) this.usb.buffer = null;
+        return this.done;
+    }
+    async pump() {
+        let burst = 0;
+        try {
+            while (this.active) {
+                const generation = this.generation;
+                const bytes = await this.usb.readRaw();
+                if (!this.active) break;
+                if (generation === this.generation && bytes.length) {
+                    // Vollstaendige Pakete verwerfen; der native Samplezaehler
+                    // erkennt die Luecke. Keine immer laenger werdende Verzoegerung.
+                    if (this.blocks.length === 8) this.droppedBytes += this.blocks.shift().length;
+                    this.blocks.push(bytes); this.wake();
+                }
+                // Auch bei bereits fertigen Transfers Steuerbefehle zulassen.
+                if (++burst === 4) {
+                    burst = 0;
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                }
+            }
+        } catch (error) {
+            if (this.active) this.error = error;
+        } finally { this.wake(); }
+    }
+    async read() {
+        while (this.active && !this.error && !this.blocks.length) await new Promise(resolve => this.waiters.add(resolve));
+        if (this.error) throw this.error;
+        if (!this.active) throw new Error('RSPduo-Datenstrom beendet.');
+        return this.blocks.shift();
     }
 }

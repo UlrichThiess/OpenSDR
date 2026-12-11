@@ -1,9 +1,13 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
-import { RspUsbTransport, openRsp, restartRspFirmware, sameRsp } from './rsp-usb.js';
+import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp } from './rsp-usb.js';
 let module, device, usb, config, frequency, rate, running = false, chunks = [], available = 0, queue = Promise.resolve(), failure, recovered = false;
-let streamRecovered = false, stableSamples = 0;
+let streamRecovered = false, stableSamples = 0, stream;
 const call = (name, args = []) => module.ccall(name, 'number', args.map(() => 'number'), args, { async: true });
-const closeUsb = () => (usb ? usb.close() : device?.close())?.catch(() => {});
+async function closeUsb() {
+    const stopped = stream?.stop();
+    await (usb ? usb.close() : device?.close())?.catch(() => {});
+    await stopped; stream = null;
+}
 const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
 async function start(value) {
     const result = await call('rsp_start', [value.rate, value.hz, value.tuner, value.antenna, value.lna, value.gr,
@@ -11,15 +15,17 @@ async function start(value) {
     if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
 }
 async function recover(value, error) {
-    const restartStream = running && usb.readTimedOut;
-    if (!value || (restartStream ? streamRecovered : recovered || !usb.restartRequired)) throw error;
+    const restartStream = running && usb.readTimedOut && !streamRecovered;
+    const firmwareRequired = usb.restartRequired || (usb.readTimedOut && streamRecovered);
+    if (!value || (!restartStream && (recovered || !firmwareRequired))) throw error;
     if (restartStream) { streamRecovered = true; stableSamples = 0; }
     else recovered = true;
+    const failedUsb = usb;
     running = false; chunks = []; available = 0;
     try {
         // Erst alle alten USB-Auftraege abbrechen und deren Freigabe abwarten.
         // Die native Bereinigung arbeitet danach nur noch gegen den gesperrten Transport.
-        await usb.close();
+        await closeUsb();
         await call('rsp_stop');
         // Ein stillstehender Empfang braucht zunaechst nur eine neue USB-Sitzung
         // samt vollstaendigem STOP/Flush/START, ohne Firmware-Neuanmeldung.
@@ -27,12 +33,12 @@ async function recover(value, error) {
         else device = await restartRspFirmware(device);
         usb = new RspUsbTransport(device, module); module.usb = usb;
         await start(value);
-        running = true;
+        running = true; stream = new RspStreamBuffer(usb);
     } catch (restartError) {
         const failure = new Error(`${error.message} ${restartStream ? 'Empfangsneustart' : 'Firmware-Neustart'} fehlgeschlagen: ${restartError.message || restartError}`);
-        // Scheitert die neue Sitzung selbst mit einem USB-Uebertragungsfehler,
+        // Bei Uebertragungsfehler oder erneutem Stillstand nach Wiederanlauf
         // die vorhandene einmalige Firmware-Wiederherstellung anschliessen.
-        if (restartStream && !recovered && usb.restartRequired) return recover(value, failure);
+        if (restartStream && usb !== failedUsb && !recovered && (usb.restartRequired || usb.readTimedOut)) return recover(value, failure);
         throw failure;
     }
 }
@@ -40,18 +46,18 @@ async function configure(value) {
     if (running && restartKeys.every(key => config[key] === value[key]) && config.hz === value.hz && config.lna === value.lna) return;
     const liveTune = running && restartKeys.every(key => config[key] === value[key]);
     const restart = running && !liveTune;
-    chunks = []; available = 0; usb.error = '';
+    chunks = []; available = 0; stream?.clear(); usb.error = '';
     // Der neue Versuch schliesst Steuerfehler beim Beenden des alten Tuners ein.
     // Reads, identische Einstellungen, Live-Abstimmung und recover() erneuern ihn nicht.
     if (restart) { recovered = false; streamRecovered = false; stableSamples = 0; }
     try {
         if (restart) {
             // Erst vollstaendig freigeben, bevor die neue USB-Sitzung beginnt.
-            running = false;
+            running = false; stream?.stop();
             try {
                 const result = await call('rsp_stop');
                 if (result || usb.error) throw new Error(usb.error || `RSPduo-Stoppfehler ${result}`);
-            } finally { await usb.close(); }
+            } finally { await closeUsb(); }
             await openRsp(device);
             usb = new RspUsbTransport(device, module); module.usb = usb;
         }
@@ -61,12 +67,13 @@ async function configure(value) {
         } else await start(value);
     } catch (error) { await recover(value, error); }
     config = value; frequency = value.hz; rate = value.rate; running = true;
+    if (stream) stream.clear(); else stream = new RspStreamBuffer(usb);
 }
 async function read(length) {
     if (!running) throw new Error('RSPduo-Empfang ist nicht gestartet.');
     if (!Number.isInteger(length) || length < 1 || length > rate) throw new Error('Ungültige RSPduo-Leseanforderung.');
     while (available < length) {
-        const raw = await usb.read();
+        const raw = await stream.read();
         if (!raw.length) continue;
         module.HEAPU8.set(raw, module._rsp_input());
         const count = await call('rsp_process', [raw.length]);
@@ -101,11 +108,18 @@ async function handle(type, value) {
         usb = new RspUsbTransport(device, module); module.usb = usb;
     } else if (type === 'configure') await configure(value);
     else if (type === 'read') {
-        try { return await read(value); }
-        catch (error) { await recover(config, error); return read(value); }
+        let previousError;
+        for (let attempt = 0; ; attempt++) {
+            try { return await read(value); }
+            catch (error) {
+                const reason = previousError ? new Error(`${previousError.message} Empfang nach Neustart fehlgeschlagen: ${error.message}`) : error;
+                if (attempt >= 2) throw reason;
+                await recover(config, reason); previousError = reason;
+            }
+        }
     }
     else if (type === 'close') {
-        running = false;
+        running = false; stream?.stop();
         try { if (module) await call('rsp_stop'); } finally { await closeUsb(); }
     } else throw new Error('Unbekannter RSPduo-Befehl.');
     return null;

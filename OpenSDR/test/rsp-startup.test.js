@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { RspUsbTransport, openRsp, restartRspFirmware, sameRsp } from '../src/rsp-usb.js';
+import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp } from '../src/rsp-usb.js';
 import { RspSource } from '../src/rsp-source.js';
 
 const root = new URL('../third_party/openrsp/', import.meta.url);
@@ -138,7 +138,7 @@ for (const mode of ['start', 'read', 'tune', 'persistent', 'reboot-fails', 'lost
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
-    vm.runInNewContext(code, { self, navigator: { usb: usbApi }, RspUsbTransport, openRsp, sameRsp,
+    vm.runInNewContext(code, { self, navigator: { usb: usbApi }, RspUsbTransport, RspStreamBuffer, openRsp, sameRsp,
         restartRspFirmware: d => restartRspFirmware(d, usbApi), importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 2, antenna: 0, lna: 3, gr: 40, automatic: true };
     const source = new RspSource(() => config, worker);
@@ -229,7 +229,7 @@ test(`Tunerwechsel nach ${recoverFirst ? 'wiederhergestelltem' : 'normalem'} Sta
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
-    vm.runInNewContext(code, { self, navigator: { usb: usbApi }, RspUsbTransport, openRsp, sameRsp,
+    vm.runInNewContext(code, { self, navigator: { usb: usbApi }, RspUsbTransport, RspStreamBuffer, openRsp, sameRsp,
         restartRspFirmware: d => restartRspFirmware(d, usbApi), importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true,
         bias: false, fmNotch: true, dabNotch: false, amNotch: false };
@@ -302,7 +302,7 @@ test('USB-Timeout beim WASM-Start wartet auf Close und bewahrt die erste Fehlerm
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
     vm.runInNewContext(code, { self, navigator: { usb: { getDevices: async () => [device] } },
-        RspUsbTransport, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
+        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
     const source = new RspSource(() => ({ tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true }), worker);
     try {
         await source.rpc('open', { identity: { serialNumber: 'timeout-test' }, base: 'https://example.test/vendor/openrsp/' });
@@ -408,7 +408,7 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
     vm.runInNewContext(code, { self, navigator: { usb: { getDevices: async () => [device] } },
-        RspUsbTransport, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
+        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true, bias: false, fmNotch: false, dabNotch: false, amNotch: false };
     const source = new RspSource(() => config, worker);
     try {
@@ -434,7 +434,7 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
     assert.equal(pending.length, 0); assert.equal(closed, 5); assert.equal(opened, false);
 });
 
-async function timeoutReceiver({ failReopen = false, persistent = false, flushError = false, rebootFails = false } = {}) {
+async function timeoutReceiver({ failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false } = {}) {
     const m = await core(), next = fragments(), pending = [], starts = [], order = [];
     let opened = false, closing = false, frozen = false, opens = 0, flags = 0, rebooted = false, current;
     const check = () => assert.equal(opened && !closing, true, 'Keine Befehle waehrend Close');
@@ -458,7 +458,7 @@ async function timeoutReceiver({ failReopen = false, persistent = false, flushEr
         controlTransferOut: async (setup, data) => {
             check();
             if (setup.request === 0x40) {
-                assert.equal(flushError, true, 'Firmware-Neustart nur nach gescheitertem USB-Wiederanlauf');
+                assert.ok(flushError || starts.length >= 2, 'Firmware-Neustart erst nach Empfangsneustart');
                 if (rebootFails) throw Object.assign(new Error('test firmware denied'), { name: 'SecurityError' });
                 rebooted = true; current = Object.create(device); order.push('reboot');
             }
@@ -482,19 +482,24 @@ async function timeoutReceiver({ failReopen = false, persistent = false, flushEr
     current = device;
     const usbApi = { getDevices: async () => [current] };
     const ccall = m.ccall;
-    m.ccall = (...args) => { if (args[0] === 'rsp_start') starts.push([...args[3]]); return ccall(...args); };
+    m.ccall = async (...args) => {
+        if (args[0] === 'rsp_start') starts.push([...args[3]]);
+        const result = await ccall(...args);
+        if (stopsAfterRestart && args[0] === 'rsp_start' && starts.length === 2) frozen = true;
+        return result;
+    };
     const self = { createOpenRsp: async () => m };
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
     vm.runInNewContext(code, { self, navigator: { usb: usbApi },
-        RspUsbTransport, openRsp, restartRspFirmware: d => restartRspFirmware(d, usbApi), sameRsp, importScripts: () => {}, URL, Float32Array });
+        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware: d => restartRspFirmware(d, usbApi), sameRsp, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 2, antenna: 0, lna: 3, gr: 40, automatic: true, bias: true, fmNotch: false, dabNotch: true, amNotch: false };
     const source = new RspSource(() => config, worker);
     await source.rpc('open', { identity: { serialNumber: 'stream-timeout' }, base: 'https://example.test/vendor/openrsp/' });
     await source.setParameter('frequency_correction', 1.25);
     await source.startReceiving();
-    return { source, starts, order, freeze: () => { frozen = true; }, stats: () => ({ opens, pending: pending.length, opened }) };
+    return { source, starts, order, buffered: () => m.usb.buffer, freeze: () => { frozen = true; }, stats: () => ({ opens, pending: pending.length, opened }) };
 }
 
 for (const phase of ['read', 'tune']) test('WASM setzt einen stillstehenden Empfang mit aktuellen Einstellungen fort: ' + phase, async () => {
@@ -522,15 +527,18 @@ for (const phase of ['read', 'tune']) test('WASM setzt einen stillstehenden Empf
     assert.equal(stats().pending, 0); assert.equal(stats().opened, false);
 });
 
-test('Ein sofort wiederholter Stillstand startet keine Wiederanlaufschleife', async () => {
+test('Ein sofort wiederholter Stillstand erlaubt einmal Firmware-Recovery, danach endet der Empfang', async () => {
     const { source, starts, freeze, stats } = await timeoutReceiver();
     try {
         freeze(); await source.readSamples(2048000);
         await source.setCenterFrequency(97000000);
         freeze();
+        await source.readSamples(2048000);
+        assert.equal(starts.length, 3); assert.equal(stats().opens, 4);
+        freeze();
         const results = await Promise.allSettled([source.readSamples(2048000), source.readSamples(102400)]);
         for (const result of results) { assert.equal(result.status, 'rejected'); assert.match(result.reason.message, /USB-Zeitüberschreitung.*IN 1/); }
-        assert.equal(starts.length, 2); assert.equal(stats().opens, 2);
+        assert.equal(starts.length, 3); assert.equal(stats().opens, 4);
     } finally { await source.close(); }
 });
 
@@ -542,7 +550,7 @@ for (const reason of ['reopen', 'no-data']) test('Gescheiterter Wiederanlauf bew
             ? /USB-Zeitüberschreitung.*Empfangsneustart fehlgeschlagen:.*test reopen failed/
             : /USB-Zeitüberschreitung.*Empfangsneustart fehlgeschlagen:.*USB-Zeitüberschreitung/);
         await assert.rejects(source.readSamples(102400), /USB-Zeitüberschreitung/);
-        assert.equal(stats().opens, 2); assert.equal(starts.length, reason === 'reopen' ? 1 : 2);
+        assert.equal(stats().opens, reason === 'reopen' ? 2 : 4); assert.equal(starts.length, reason === 'reopen' ? 1 : 3);
     } finally { await source.close(); }
     assert.equal(stats().pending, 0); assert.equal(stats().opened, false);
 });
@@ -563,4 +571,30 @@ for (const rebootFails of [false, true]) test('Timeout und NetworkError beim STO
         }
     } finally { await source.close(); }
     assert.equal(stats().pending, 0); assert.equal(stats().opened, false);
+});
+
+test('Stillstand erst nach erfolgreichem Empfangsneustart erreicht ebenfalls die begrenzte Firmware-Recovery', async () => {
+    const { source, starts, freeze, order, stats } = await timeoutReceiver({ stopsAfterRestart: true });
+    try {
+        freeze();
+        const block = await source.readSamples(2048000);
+        assert.equal(block.I.length, 2048000); assert.equal(block.frequency, 99500000);
+        assert.equal(starts.length, 3); assert.deepEqual(starts[2], starts[0]);
+        assert.equal(order.filter(item => item === 'reboot').length, 1);
+    } finally { await source.close(); }
+    assert.equal(stats().pending, 0); assert.equal(stats().opened, false);
+});
+
+test('Echter WASM-Kern verarbeitet nach pausierter Oberflaeche aktuelle Pakete samt erkannter Luecke', async () => {
+    const { source, starts, buffered } = await timeoutReceiver();
+    try {
+        await source.readSamples(102400);
+        for (let i = 0; !buffered().droppedBytes && i < 100; i++) await new Promise(resolve => setTimeout(resolve, 5));
+        assert.ok(buffered().droppedBytes > 0, 'Der USB-Worker liest waehrend der Pause weiter');
+        assert.ok(buffered().blocks.length <= 8);
+        const block = await source.readSamples(2048000);
+        assert.equal(block.I.length, 2048000); assert.ok(block.I.every(Number.isFinite));
+        assert.ok(block.data.rspGaps > 0);
+        assert.equal(starts.length, 1, 'Kein USB-Neustart wegen pausierter Oberflaeche');
+    } finally { await source.close(); }
 });

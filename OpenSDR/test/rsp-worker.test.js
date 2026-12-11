@@ -3,16 +3,18 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { RspSource } from '../src/rsp-source.js';
-import { RspUsbTransport, openRsp, restartRspFirmware, sameRsp } from '../src/rsp-usb.js';
+import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp } from '../src/rsp-usb.js';
 
 const workerCode = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
 async function receiver({ failReopen = false } = {}) {
     const calls = [];
+    let transfers = 0;
     let frequency, active = 0, concurrent = 0, stopped = 0, closed = 0, counter = 0, tuneError = '', opens = 0;
     const device = { vendorId: 0x1df7, productId: 0x3020, serialNumber: 'test', configuration: {},
         open: async () => { if (++opens > 1 && failReopen) throw new Error('USB reopen failed'); },
         claimInterface: async () => {}, close: async () => { closed++; }, clearHalt: async () => {},
         transferIn: async () => {
+            transfers++;
             const bytes = new Uint8Array(384 * 1024), view = new DataView(bytes.buffer);
             for (let p = 0; p < 384; p++) { view.setUint32(p * 1024, counter >>> 0, true); counter += 336; }
             return { status: 'ok', data: view };
@@ -41,12 +43,12 @@ async function receiver({ failReopen = false } = {}) {
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
     vm.runInNewContext(workerCode, { self, navigator: { usb: { getDevices: async () => [device] } },
-        RspUsbTransport, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
+        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true, bias: false, fmNotch: false, dabNotch: false, amNotch: false };
     const source = new RspSource(() => config, worker);
     await source.rpc('open', { identity: { serialNumber: 'test' }, base: 'https://example.test/vendor/openrsp/' });
     await source.startReceiving();
-    return { source, calls, config, failTune: value => { tuneError = value; }, stats: () => ({ concurrent, stopped, closed }) };
+    return { source, calls, config, transfers: () => transfers, failTune: value => { tuneError = value; }, stats: () => ({ concurrent, stopped, closed }) };
 }
 
 test('Worker serialisiert zwei laufende Leseauftraege und schnelle Frequenzwechsel ohne USB-Neustart', async () => {
@@ -108,4 +110,17 @@ test('Fehler beim erneuten USB-Oeffnen beendet auch wartende Leseauftraege einde
     }
     assert.equal(calls.filter(call => call[0] === 'rsp_start').length, 1, 'Kein nativer Neustart nach gescheiterter USB-Oeffnung');
     await source.close();
+});
+
+// Die Oberflaeche fordert waehrend einer teuren Filteraenderung keine Samples an.
+test('USB-Worker fuellt Leseauftraege ohne weitere Nachrichten der Oberflaeche nach', async () => {
+    const { source, transfers, calls } = await receiver();
+    try {
+        const initial = transfers();
+        await new Promise(resolve => setTimeout(resolve, 30));
+        assert.ok(transfers() > initial + 4, 'Vier USB-Auftraege duerfen nicht die gesamte Pause ueberbruecken muessen');
+        assert.equal(calls.filter(call => call[0] === 'rsp_process').length, 0, 'Vorlauf puffert Rohdaten ohne parallele native DSP-Aufrufe');
+        const block = await source.readSamples(102400);
+        assert.equal(block.frequency, 99500000); assert.equal(block.I.length, 102400);
+    } finally { await source.close(); }
 });
