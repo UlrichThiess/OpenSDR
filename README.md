@@ -13,6 +13,7 @@ OpenSDR empfängt mit einem eigenen RTL-SDR-Stick im Browser: Spektrum, Wasserfa
 | `OpenSDR/assets/`, `OpenSDR/vendor/` | Programmdateien und Bibliotheken |
 | `OpenSDR/src/`, `OpenSDR/scripts/`, `OpenSDR/test/` | Quellen, Build und Tests |
 | `Start.command` | Lokaler Start der Webseite samt Anwendung auf dem Mac |
+| `Update.command` | Lokalen Server beenden, Git aktualisieren und neu starten |
 | `web.config` | IIS: Startseite, keine Verzeichnisauflistung, Schutz der Git-Verzeichnisse |
 | `.git/` | Lokale Git-Verwaltung im Hauptverzeichnis; nicht in `OpenSDR/` verschieben |
 
@@ -35,6 +36,14 @@ Aktualisieren, anschließend im Browser neu laden:
 ```sh
 git -C "$HOME/OpenSDR" pull --ff-only
 ```
+
+Server beenden, aktualisieren und neu starten mit einem Befehl:
+
+```sh
+zsh "$HOME/OpenSDR/Update.command"
+```
+
+Das Skript beendet den OpenSDR-Server auf Port 4173 und startet nach erfolgreichem Git-Update `Start.command`. Bei einem fehlgeschlagenen Update bricht es ab. Nach dem Start die Anwendung mit **⌘⇧R** neu laden.
 
 **Bereits manuell verschobene Dateien oder eine eigene Webseite im alten Checkout?** Zuerst die [einmalige Umstellung](MIGRATION.md) durchführen. Ein normaler Pull darf lokale Änderungen nicht überschreiben.
 

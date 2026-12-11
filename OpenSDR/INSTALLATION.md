@@ -30,6 +30,14 @@ Auf dem Mac:
 git -C "$HOME/OpenSDR" pull --ff-only
 ```
 
+Zum Beenden des bisherigen Servers, Aktualisieren und erneuten Starten:
+
+```sh
+zsh "$HOME/OpenSDR/Update.command"
+```
+
+Das Skript liegt im Repository-Hauptverzeichnis. Es startet `Start.command` nur nach erfolgreichem Update und beendet keine fremden Programme auf Port 4173. Danach die Anwendung mit **⌘⇧R** neu laden.
+
 Auf dem IIS-Webserver in PowerShell:
 
 ```powershell
