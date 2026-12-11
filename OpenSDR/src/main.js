@@ -789,7 +789,7 @@ function paintCharts(utc = Date.now()) {
             perspective: Number($('spectrum-angle').value),
             colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, palette: $('spectrum-palette').value,
             zoom: state.zoom, offset: state.frequencyOffset, ticks: axisTicks.get('spectrum') || [],
-            tuned: (state.hz - plotBounds().min) / plotSpan(), ratio,
+            ratio,
             peaks: $('peak-hold').value !== 'off' ? levels.peaks : null });
     } else paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
         levelAt: x => smooth[scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset)],

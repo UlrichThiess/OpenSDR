@@ -788,7 +788,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .spectrum-perspective[hidden] { display: none; }
 .spectrum-perspective-track { position: relative; height: 22px; --perspective-position: 50%; }
 .spectrum-perspective-track::before { content: ''; position: absolute; top: 50%; left: 0; right: 0; border-top: 1px solid #466276; }
-.spectrum-perspective-handle { position: absolute; top: 50%; left: var(--perspective-position); transform: translate(-50%, -50%); width: 25px; height: 21px; padding: 0 3px; border: 1px solid #7b8b99; border-radius: 4px; background: #10232e; color: #a7bfce; font-size: 14px; line-height: 19px; cursor: ew-resize; touch-action: none; }
+.spectrum-perspective-handle { position: absolute; top: 50%; left: var(--perspective-position); transform: translate(-50%, -50%); width: 25px; height: 13px; padding: 0 3px; border: 1px solid #7b8b99; border-radius: 4px; background: #10232e; color: #a7bfce; font-size: 12px; line-height: 11px; cursor: ew-resize; touch-action: none; }
 .spectrum-perspective-handle:focus-visible { outline: 2px solid #68e6cf; outline-offset: 1px; }
 .plot-menu input[type=number]:disabled { opacity: .45; cursor: default; }
 .audio-chart.spectrum-3d { grid-template-rows: 22px minmax(0, 1fr); }

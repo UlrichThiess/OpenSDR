@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.6.33 · Zwischenstand
+
+- **3D-Spektrum:** Die Abstimmfrequenz bleibt als normale Rasterlinie hinter den Spektrumsflächen; die zusätzliche hervorgehobene Linie im Vordergrund entfällt.
+- **Fluchtpunktgriff:** Höhe auf 13 Pixel reduziert, entsprechend der Breite des vertikalen Verschiebegriffs im Audiofilter.
+
 ## 2.2.6.32 · Zwischenstand
 
 - **3D-Fluchtpunkt:** Kleiner verschiebbarer Griff auf einer dünnen Linie statt beschriftetem Schieberegler. Winkelfeld von −45° bis +45° direkt nach der Ansichtsauswahl in beiden Spektrummenüs, in 2D deaktiviert. Griff und Menü bleiben synchron, Doppelklick zentriert; gespeicherte Fluchtpunkte werden übernommen.

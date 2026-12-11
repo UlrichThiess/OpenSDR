@@ -30,7 +30,7 @@ export class SpectrumHistory3D {
         this.length = Math.min(this.capacity, this.length + 1); this.time = time;
     }
     row(age) { return this.rows[(this.head - age + this.capacity) % this.capacity]; }
-    paint(ctx, { width, height, bounds, colorBounds, palette, zoom = 1, offset = 0, ticks = [], tuned = .5, peaks, ratio = 1, contrast = 100, binAt = null, perspective = 0 }) {
+    paint(ctx, { width, height, bounds, colorBounds, palette, zoom = 1, offset = 0, ticks = [], peaks, ratio = 1, contrast = 100, binAt = null, perspective = 0 }) {
         ctx.fillStyle = '#09121d'; ctx.fillRect(0, 0, width, height);
         const back = spectrum3DPlane(width, height, 1, perspective);
         ctx.lineWidth = ratio * .6;
@@ -105,10 +105,6 @@ export class SpectrumHistory3D {
             if (trace(profile(peaks, false), spectrum3DPlane(width, height, 0, perspective), true)) {
                 ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = ratio; ctx.stroke();
             }
-        }
-        if (tuned >= 0 && tuned <= 1) {
-            ctx.strokeStyle = '#5cddc6'; ctx.lineWidth = ratio;
-            ctx.beginPath(); ctx.moveTo(tuned * width, height); ctx.lineTo(tuned * width, height * (1 - spectrum3DHeight)); ctx.stroke();
         }
     }
 }

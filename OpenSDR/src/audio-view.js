@@ -203,7 +203,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             palette: document.getElementById('audio-spectrum-palette').value, contrast: Number(contrastInput.value),
             binAt: position => frequencyAt(position, 1, frequencyRange) * analysis.size / analysis.sampleRate,
             ticks: audioFrequencyTicks(frequencyRange, w).map(tick => ({ ...tick, major: !!tick.label })),
-            tuned: -1, peaks: peaks.peakSeconds ? peaks.peaks : null });
+            peaks: peaks.peakSeconds ? peaks.peaks : null });
         if (timeCanvas.width !== waterfall.width || timeCanvas.height !== waterfall.height) { timeCanvas.width = waterfall.width; timeCanvas.height = waterfall.height; }
         paintWaterfallTimeline(timeCanvas, timeline, history.ratio);
     }
