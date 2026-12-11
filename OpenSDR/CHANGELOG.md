@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.6.23 · Zwischenstand
+
+- **DAB-Favoriten:** Solange der Sender noch unbekannt ist, werden die Favoriten des eingestellten DAB-Kanals markiert. Sobald der Sendername bekannt ist, wird die Markierung auf das ausgewählte Programm beschränkt: bevorzugt anhand der gespeicherten Programm-ID, bei älteren Favoriten anhand des Namens. Sendererkennung und Senderwechsel aktualisieren die Markierung sofort; eigene Favoritennamen mit Programm-ID bleiben zugeordnet.
+
 ## 2.2.6.22 · Zwischenstand
 
 - **RSPduo-Wiederherstellung:** Nach zehn Sekunden erfolgreich gelieferter Samples werden sowohl Empfangs- als auch Firmware-Wiederherstellung wieder freigegeben. Ein früherer Firmware-Neustart sperrt damit spätere Fehler nicht mehr dauerhaft. Jeder Wiederherstellungsversuch beginnt die Stabilitätsfrist neu; schnelle Folgefehler bleiben begrenzt. Tests mit dem echten WASM-Kern stellen die gemeldete Folge aus USB-Timeout und NetworkError beim STOP-Flush nach.

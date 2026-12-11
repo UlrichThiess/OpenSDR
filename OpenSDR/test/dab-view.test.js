@@ -52,7 +52,7 @@ test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Ban
             tune: frequency => { tunings++; state.hz = frequency; }, setAxes: noop, showMessage: noop,
             getMode: mode => mode, modeParameters: () => ({ hasSquelch: () => false, hasBandwidth: () => false }),
             bandwidthOptions: { DAB: [1536000] }, Option: function () {}, locale: 'de-DE',
-            rds: { setEnabled: noop }, clearRds: noop, t: text => text, persistPreferences: noop,
+            rds: { setEnabled: noop }, clearRds: noop, renderPresets: { refreshActive: noop }, t: text => text, persistPreferences: noop,
             tpegStatus: () => '', tpegTraffic: { reset: noop }
         });
         assert.equal(state.hz, hz); assert.equal(resetHz, hz); assert.equal(tunings, 0);

@@ -36,7 +36,7 @@ import { copyText } from './clipboard.js';
 import { initCopyFeedback } from './copy-feedback.js';
 import { initTrafficFilter } from './traffic-filter.js';
 import { DemoSource } from './demo.js';
-import { initFavorites, normalizeFavorites, sortFavorites } from './favorites.js';
+import { initFavorites, normalizeFavorites, sortFavorites, isFavoriteActive } from './favorites.js';
 import { initFavoriteSortMenu } from './favorite-sort-menu.js';
 import { initLayout } from './layout.js';
 import { initSettingsMenu, storeBackup } from './settings-backup.js';
@@ -337,6 +337,7 @@ function changeMode(mode, bandwidth = null) {
     $('tmc-status').textContent = digital ? tpegStatus(null) : '';
     tpegTraffic.reset();
     clearRds();
+    renderPresets.refreshActive();
     persistPreferences();
 }
 
@@ -494,6 +495,7 @@ function updateDab(data) {
         state.dabStations = dabStationRows(data.stations, state.hz, state.dabEnsemble, channel.hz === state.hz ? channel.name : ''); changed = true;
     }
     dabView?.update(data);
+    if (data.reset || data.stations) renderPresets.refreshActive();
     if (state.mode === 'DAB') {
         if (data.reset) {
             tpegTraffic.reset(); $('tmc-status').textContent = tpegStatus(null); $('tmc-status').hidden = false;
@@ -511,6 +513,7 @@ function updateDab(data) {
 function selectDabService(sid) {
     cancelDabSearch();
     $('dab-service').value = String(sid); audioPlayer.reset(); dab.select(sid); dabView?.selectionChanged(); renderStations(); persistPreferences();
+    renderPresets.refreshActive();
     dlsHistory.select(state.hz, sid, receiverSource());
 }
 
@@ -518,6 +521,8 @@ const favoriteBandPlan = () => matchingBands('all', '', $('itu-region').value, $
 const renderPresets = initFavorites($('presets'), {
     getItems: () => state.custom,
     getFrequency: () => state.hz,
+    isActive: preset => isFavoriteActive(preset, { hz: state.hz, mode: state.mode,
+        service: $('dab-service').value === '' ? null : Number($('dab-service').value), name: dabView?.selectedName() || '' }),
     getSort: () => state.favoriteSort,
     getBands: favoriteBandPlan,
     onChange: (items, reordered) => {
