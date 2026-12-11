@@ -11,14 +11,14 @@ const brightRainbow = waterfallScheme('classic').rgb.map((rgb, index) => {
 });
 
 // Die Farbe folgt der Pegelhoehe: unten schwach, oben stark wie im Wasserfall.
-export function spectrumStroke(ctx, height, palette, bounds, colorBounds = bounds, contrast = 100) {
+export function spectrumStroke(ctx, height, palette, bounds, colorBounds = bounds, contrast = 100, steps = 256) {
     const scheme = waterfallScheme(palette);
     if (monochrome.has(palette)) return scheme.palette[255];
     const colors = palette === 'classic' ? brightRainbow : scheme.palette;
     const gradient = ctx.createLinearGradient(0, height, 0, 0);
-    for (let i = 0; i < 256; i++) {
-        const db = bounds.min + i / 255 * (bounds.max - bounds.min);
-        gradient.addColorStop(i / 255, colors[Math.round(levelFraction(db, colorBounds, contrast) * 255)]);
+    for (let i = 0; i < steps; i++) {
+        const position = i / (steps - 1), db = bounds.min + position * (bounds.max - bounds.min);
+        gradient.addColorStop(position, colors[Math.round(levelFraction(db, colorBounds, contrast) * 255)]);
     }
     return gradient;
 }

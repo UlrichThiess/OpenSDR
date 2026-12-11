@@ -101,29 +101,29 @@ export function initSettingsMenu({ snapshot, restore, resetLayout, report }) {
     const menu = document.getElementById('settings-menu');
     const wrapper = button.parentElement;
     const input = document.getElementById('settings-file');
-    const items = [...menu.querySelectorAll('[role=menuitem]')];
+    const items = () => [...menu.querySelectorAll('select, button')].filter(item => !item.disabled);
     let loading = false;
     const close = (focus = false) => {
         menu.hidden = true; button.setAttribute('aria-expanded', 'false');
         if (focus) button.focus();
     };
     const open = (index = 0) => {
-        menu.hidden = false; button.setAttribute('aria-expanded', 'true'); items[index].focus();
+        menu.hidden = false; button.setAttribute('aria-expanded', 'true'); items().at(index)?.focus();
     };
     button.addEventListener('click', () => { if (menu.hidden) open(); else close(true); });
     button.addEventListener('keydown', (event) => {
         if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
-        event.preventDefault(); open(event.key === 'ArrowUp' ? items.length - 1 : 0);
+        event.preventDefault(); open(event.key === 'ArrowUp' ? -1 : 0);
     });
     wrapper.addEventListener('keydown', (event) => {
         if (menu.hidden) return;
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
-        else if (event.key === 'Tab') close();
-        else if (event.target !== button && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        // Pfeiltasten im nativen Dropdown aendern die Quelle; Tab folgt den Feldern.
+        else if (event.target !== button && event.target.tagName !== 'SELECT' && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
             event.preventDefault();
-            const index = items.indexOf(document.activeElement);
-            const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-            items[next].focus();
+            const enabled = items(), index = enabled.indexOf(document.activeElement);
+            const next = event.key === 'Home' ? 0 : event.key === 'End' ? enabled.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + enabled.length) % enabled.length;
+            enabled[next]?.focus();
         }
     });
     document.addEventListener('pointerdown', (event) => { if (!wrapper.contains(event.target)) close(); });

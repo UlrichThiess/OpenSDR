@@ -24,6 +24,7 @@ import { rfFrequencyBounds, rfHistoryCrop, wireRfFrequency } from './rf-frequenc
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
 import { paintSpectrumTrace } from './spectrum-style.js';
+import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
@@ -127,6 +128,7 @@ const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy
 let spec = new Float32Array(spectrum.size);
 let scanSpectrum = new Float32Array(spectrum.size);
 let levels = new ScopeLevels(spectrum.size);
+const spectrumHistory = new SpectrumHistory3D();
 let smooth = levels.smooth;
 let lastSpectrumTime = 0;
 let lastSpectrumVersion = 0;
@@ -182,8 +184,6 @@ async function searchDabChannels() {
 
 function status(label, kind = '') {
     if (kind !== 'connected') { audioPlayer.analysis.reset(); audioPlayer.filter.reset(); rfLevel.reset(); }
-    $('status-label').textContent = label;
-    $('status-pill').className = `status-pill ${kind}`;
     $('source').disabled = kind === 'connected' || kind === 'busy';
     $('usb-select-device').disabled = kind === 'busy';
     $('receiver-controls').hidden = !state.playing;
@@ -214,6 +214,7 @@ function plotCenter() { const bounds = plotBounds(); return (bounds.min + bounds
 function stepSize() { return state.step; }
 
 function clearCharts() {
+    spectrumHistory.reset();
     levels.reset();
     rfLevel.reset();
     lastSpectrumTime = 0;
@@ -740,7 +741,8 @@ function paintCharts(utc = Date.now()) {
     setAxes();
     const ctx = chart.getContext('2d');
     const wctx = waterfall.getContext('2d');
-    paintGrid(ctx, chart.width, chart.height);
+    const threeD = $('spectrum-view').value === '3d';
+    if (!threeD) paintGrid(ctx, chart.width, chart.height);
     updateScopeAxes();
     const now = spectrum.sampleTime;
     let fresh = false;
@@ -757,15 +759,23 @@ function paintCharts(utc = Date.now()) {
         lastSpectrumTime = now;
     }
     updateScopeAxes();
-    if (!state.playing || !levels.initialized) return;
+    if ((!state.playing || !levels.initialized) && !threeD) return;
     const n = spec.length;
     const { floor, range } = levels;
     const waterfallRange = range / (state.contrast / 100);
     const bounds = spectrumBounds(), displayRange = bounds.max - bounds.min;
-    paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
+    if (threeD) {
+        spectrumHistory.sync(`${state.hz}/${$('sample-rate').value}/${n}`);
+        if (levels.initialized && (fresh || !spectrumHistory.length)) spectrumHistory.push(smooth, now);
+        spectrumHistory.paint(ctx, { width: chart.width, height: chart.height, bounds,
+            colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, palette: $('spectrum-palette').value,
+            zoom: state.zoom, offset: state.frequencyOffset, ticks: axisTicks.get('spectrum') || [],
+            tuned: (state.hz - plotBounds().min) / plotSpan(), ratio,
+            peaks: $('peak-hold').value !== 'off' ? levels.peaks : null });
+    } else paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
         levelAt: x => smooth[scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset)],
         palette: $('spectrum-palette').value, colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, lineWidth: .75 * ratio });
-    if ($('peak-hold').value !== 'off') {
+    if (!threeD && $('peak-hold').value !== 'off') {
         ctx.beginPath();
         for (let x = 0; x < chart.width; x++) {
             const idx = scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset);
@@ -1349,6 +1359,11 @@ audioFilterFavorites = initAudioFilterFavorites({ initial: preferences.audioFilt
 initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
 $('spectrum-resolution').addEventListener('change', changeSpectrumResolution);
+const updateSpectrumView = () => {
+    $('rf-spectrum-section').classList.toggle('spectrum-3d', $('spectrum-view').value === '3d');
+};
+$('spectrum-view').addEventListener('change', () => { spectrumHistory.reset(); updateSpectrumView(); });
+updateSpectrumView();
 $('audio-spectrum-resolution').addEventListener('change', () => audioPlayer.analysis.setSize(Number($('audio-spectrum-resolution').value)));
 preferencesReady = true;
 for (const event of ['input', 'change']) document.addEventListener(event, persistPreferences);

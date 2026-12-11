@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SpectrumHistory3D, spectrum3DPlane, spectrum3DHeight } from '../src/spectrum-3d.js';
+import { normalizePreferences } from '../src/preferences.js';
+
+test('3D-Ringpuffer begrenzt Speicher und Zeitaufloesung und kopiert statt Live-Daten festzuhalten', () => {
+    const history = new SpectrumHistory3D(), values = new Float32Array(16384).fill(-80);
+    history.sync('frequency/rate/size'); history.push(values, 0); values[0] = -20;
+    assert.equal(history.row(0)[0], -80);
+    for (let time = 1; time < 100; time++) history.push(values, time);
+    assert.equal(history.length, 1);
+    for (let time = 100; time <= 20000; time += 100) { values[0] = -time; history.push(values, time); }
+    assert.equal(history.length, 48); assert.equal(history.rows.length, 48);
+    assert.equal(history.row(0)[0], -20000); assert.equal(history.row(47)[0], -15300);
+    assert.equal(history.rows.reduce((sum, row) => sum + row.byteLength, 0), 3 * 1024 * 1024);
+    const buffers = new Set(history.rows); history.push(values, 20100);
+    assert.ok(history.rows.every(row => buffers.has(row)), 'Vorhandene Puffer werden wiederverwendet');
+    history.sync('frequency/rate/size'); assert.equal(history.length, 48);
+    history.sync('other/rate/size'); assert.equal(history.length, 0);
+    history.push(values, 30000); history.push(values, 10); assert.equal(history.length, 1);
+});
+
+test('Perspektive haelt Frequenzachse und Pegelhoehe vorne fest und rueckt Historie nach hinten', () => {
+    const front = spectrum3DPlane(1000, 400, 0), back = spectrum3DPlane(1000, 400, 1);
+    assert.equal(front.left, 0); assert.equal(front.width, 1000); assert.equal(front.bottom, 400);
+    assert.equal(front.height, 400 * spectrum3DHeight);
+    assert.ok(back.width < front.width); assert.ok(back.bottom < front.bottom);
+    assert.ok(back.bottom - back.height >= 0);
+    assert.equal(back.left + back.width / 2, 500);
+});
+
+test('3D zeichnet endliche Koordinaten und behaelt einzelne starke FFT-Bins beim Verdichten', () => {
+    const history = new SpectrumHistory3D(), values = new Float32Array(16384).fill(-100);
+    values[8193] = 0; history.push(values, 0);
+    const lines = [], gradients = [], stack = [];
+    let path, dy = 0;
+    const ctx = { fillRect() {}, fill() {}, closePath() {},
+        save() { stack.push(dy); }, restore() { dy = stack.pop(); }, translate(_x, y) { dy += y; },
+        beginPath() { path = []; }, moveTo(x, y) { path.push([x, y + dy]); }, lineTo(x, y) { path.push([x, y + dy]); },
+        stroke() { lines.push(path.slice()); }, createLinearGradient(_x, y, _x2, y2) {
+            const gradient = { bottom: y + dy, top: y2 + dy, stops: [], addColorStop(at, color) { this.stops.push([at, color]); } };
+            gradients.push(gradient); return gradient;
+        }
+    };
+    for (const zoom of [1, 16]) {
+        history.paint(ctx, { width: 1000, height: 400, bounds: { min: -100, max: 0 }, colorBounds: { min: -90, max: -10 }, palette: 'classic', zoom, tuned: -1 });
+        const trace = lines.at(-1), peak = trace.reduce((best, point) => point[1] < best[1] ? point : best);
+        assert.ok(trace.flat().every(Number.isFinite)); assert.ok(trace.length <= 513);
+        assert.ok(Math.abs(peak[0] - 500) < 3); assert.equal(peak[1], 400 * (1 - spectrum3DHeight));
+        assert.equal(gradients.at(-1).bottom, 400); assert.equal(gradients.at(-1).stops.length, 32);
+    }
+    for (const value of [undefined, 'invalid', '2D', null]) assert.equal(normalizePreferences({ controls: { 'spectrum-view': value } }).controls['spectrum-view'], '2d');
+    assert.equal(normalizePreferences({ controls: { 'spectrum-view': '3d' } }).controls['spectrum-view'], '3d');
+});

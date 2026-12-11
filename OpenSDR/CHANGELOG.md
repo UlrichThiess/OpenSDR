@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.6.24 · Zwischenstand
+
+- **Kopfzeile:** USB/Testsignal als ersten Punkt ins Einstellungsmenü verschoben, gefolgt von einer Trennlinie. Hardware-Slogan und Verbindungsstatus aus dem Kopf entfernt; Empfang starten/stoppen bleibt erhalten. Die Quellenauswahl bleibt während des Empfangs gesperrt.
+- **3D-Spektrum:** Neue Auswahl 2D/3D im Kontextmenü des Frequenzspektrums. Die perspektivische Historie zeigt bis zu 48 echte Spektren, mit höchstens zehn neuen Ebenen je Empfangssekunde. Zoom, Pegelgrenzen, Farbwahl und Spitzenwerte bleiben nutzbar; bei Empfangspausen werden keine künstlichen Daten angehängt. 2D bleibt Standard. Die Ansicht wird in Einstellungen und Sicherungen gespeichert.
+
 ## 2.2.6.23 · Zwischenstand
 
 - **DAB-Favoriten:** Solange der Sender noch unbekannt ist, werden die Favoriten des eingestellten DAB-Kanals markiert. Sobald der Sendername bekannt ist, wird die Markierung auf das ausgewählte Programm beschränkt: bevorzugt anhand der gespeicherten Programm-ID, bei älteren Favoriten anhand des Namens. Sendererkennung und Senderwechsel aktualisieren die Markierung sofort; eigene Favoritennamen mit Programm-ID bleiben zugeordnet.

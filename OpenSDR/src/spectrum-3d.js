@@ -1,0 +1,78 @@
+import { levelFraction } from './level-scale.js';
+import { spectrumStroke } from './spectrum-style.js';
+
+export const spectrum3DHeight = .54;
+export function spectrum3DPlane(width, height, depth) {
+    const scale = 1 - .18 * depth;
+    return { left: width * (1 - scale) / 2, width: width * scale,
+        bottom: height * (1 - .54 * depth), height: height * spectrum3DHeight * scale };
+}
+
+// Begrenzter Ringpuffer: maximal 48 FFTs und zehn neue Zeilen pro Empfangssekunde.
+// Nur die Anzeige liest diese Kopien; USB und Audio bleiben davon unabhaengig.
+export class SpectrumHistory3D {
+    constructor(capacity = 48) { this.capacity = capacity; this.reset(); }
+    reset() { this.rows = new Array(this.capacity); this.length = 0; this.head = -1; this.time = null; this.key = null; }
+    sync(key) { if (key !== this.key) { this.reset(); this.key = key; } }
+    push(values, time) {
+        if (this.time !== null && time >= this.time && time - this.time < 100) return;
+        if (this.time !== null && time < this.time) { const key = this.key; this.reset(); this.key = key; }
+        this.head = (this.head + 1) % this.capacity;
+        let row = this.rows[this.head];
+        if (!row || row.length !== values.length) row = this.rows[this.head] = new Float32Array(values.length);
+        row.set(values); this.length = Math.min(this.capacity, this.length + 1); this.time = time;
+    }
+    row(age) { return this.rows[(this.head - age + this.capacity) % this.capacity]; }
+    paint(ctx, { width, height, bounds, colorBounds, palette, zoom = 1, offset = 0, ticks = [], tuned = .5, peaks, ratio = 1 }) {
+        ctx.fillStyle = '#09121d'; ctx.fillRect(0, 0, width, height);
+        const back = spectrum3DPlane(width, height, 1);
+        ctx.lineWidth = ratio * .6;
+        for (const tick of ticks) {
+            ctx.strokeStyle = tick.major ? '#31465a' : '#1c2d3e';
+            ctx.beginPath(); ctx.moveTo(tick.position * width, height);
+            ctx.lineTo(back.left + tick.position * back.width, back.bottom); ctx.stroke();
+        }
+        for (let depth = 0; depth <= 1; depth += .2) {
+            const plane = spectrum3DPlane(width, height, depth);
+            ctx.strokeStyle = '#263d51'; ctx.beginPath(); ctx.moveTo(plane.left, plane.bottom);
+            ctx.lineTo(plane.left + plane.width, plane.bottom); ctx.stroke();
+        }
+        // Von hinten nach vorne: gefuellte Profile verdecken weiter entfernte Daten.
+        const columns = Math.max(2, Math.min(512, Math.round(width / ratio)));
+        const trace = (values, plane) => {
+            ctx.beginPath();
+            const visible = values.length / zoom, start = (values.length - visible) / 2 + offset * values.length;
+            for (let x = 0; x <= columns; x++) {
+                const first = Math.max(0, Math.min(values.length - 1, Math.floor(start + x / columns * visible)));
+                const end = Math.max(first + 1, Math.min(values.length, Math.ceil(start + (x + 1) / columns * visible)));
+                let db = bounds.min;
+                // Schmale Traeger auch bei breiten FFTs nicht zwischen Zeichenpunkten verlieren.
+                for (let bin = first; bin < end; bin++) if (Number.isFinite(values[bin])) db = Math.max(db, values[bin]);
+                const px = plane.left + x / columns * plane.width;
+                const py = plane.bottom - levelFraction(db, bounds) * plane.height;
+                if (!x) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+        };
+        for (let age = this.length - 1; age >= 0; age--) {
+            const depth = age / (this.capacity - 1), plane = spectrum3DPlane(width, height, depth);
+            ctx.save(); ctx.translate(0, plane.bottom - plane.height);
+            const color = spectrumStroke(ctx, plane.height, palette, bounds, colorBounds, 100, 32);
+            const local = { ...plane, bottom: plane.height };
+            trace(this.row(age), local);
+            ctx.lineTo(plane.left + plane.width, plane.height); ctx.lineTo(plane.left, plane.height); ctx.closePath();
+            ctx.fillStyle = color; ctx.fill();
+            // Leichte Schattierung macht die einzelnen Zeitebenen sichtbar.
+            ctx.fillStyle = `rgba(6,15,27,${.35 + depth * .25})`; ctx.fill();
+            trace(this.row(age), local);
+            ctx.strokeStyle = color; ctx.lineWidth = (age ? .45 : .9) * ratio; ctx.stroke(); ctx.restore();
+        }
+        if (peaks && this.length) {
+            trace(peaks, spectrum3DPlane(width, height, 0));
+            ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = ratio; ctx.stroke();
+        }
+        if (tuned >= 0 && tuned <= 1) {
+            ctx.strokeStyle = '#5cddc6'; ctx.lineWidth = ratio;
+            ctx.beginPath(); ctx.moveTo(tuned * width, height); ctx.lineTo(tuned * width, height * (1 - spectrum3DHeight)); ctx.stroke();
+        }
+    }
+}

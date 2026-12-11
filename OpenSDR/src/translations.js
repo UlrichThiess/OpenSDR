@@ -1,5 +1,7 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Ansicht", "Vue", "Vista"],
+    ["Spektrumansicht", "Vue du spectre", "Vista dello spettro"],
     ["Fehlermeldung", "Message d’erreur", "Messaggio di errore"],
     ["Sehr schnell", "Très rapide", "Molto veloce"],
     ["Spektrumfarben", "Couleurs du spectre", "Colori dello spettro"],

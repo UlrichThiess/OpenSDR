@@ -7,18 +7,19 @@ import { rdsHistoryKey } from '../src/rds-history.js';
 
 async function fixture(run) {
     class Element {
-        constructor() { this.listeners = {}; this.attributes = {}; }
+        constructor() { this.listeners = {}; this.attributes = {}; this.tagName = 'BUTTON'; }
         addEventListener(name, callback) { this.listeners[name] = callback; }
         setAttribute(name, value) { this.attributes[name] = value; }
-        focus() {}
+        focus() { document.activeElement = this; }
         contains() { return true; }
         click() { return this.listeners.click?.(); }
     }
-    const ids = ['settings-button', 'settings-menu', 'settings-file', 'settings-save', 'settings-load', 'settings-reset-layout', 'settings-reset-all'];
+    const ids = ['settings-button', 'settings-menu', 'settings-file', 'settings-save', 'settings-load', 'settings-reset-layout', 'settings-reset-all', 'source'];
     const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
     elements['settings-button'].parentElement = new Element();
     elements['settings-menu'].hidden = true;
-    elements['settings-menu'].querySelectorAll = () => ids.slice(3).map(id => elements[id]);
+    elements.source.tagName = 'SELECT';
+    elements['settings-menu'].querySelectorAll = () => ['source', 'settings-load', 'settings-save', 'settings-reset-layout', 'settings-reset-all'].map(id => elements[id]);
     const oldDocument = globalThis.document, oldWindow = globalThis.window;
     globalThis.document = { getElementById: id => elements[id], addEventListener() {} };
     let confirmation = false;
@@ -44,6 +45,26 @@ test('Einstellungsmenue trennt Layout-Reset und bestaetigten vollstaendigen Rese
         assert.deepEqual(readLocal(rdsHistoryKey, null, storage), { version: 1, stations: [] });
         assert.equal(data.get('foreign-app'), 'keep'); assert.equal(elements['settings-menu'].hidden, true);
         assert.equal(elements['settings-button'].disabled, false);
+    });
+});
+
+test('Quellenauswahl steht zuerst, behaelt native Pfeiltasten und wird bei Empfang uebersprungen', async () => {
+    await fixture(async ({ elements }) => {
+        initSettingsMenu({ snapshot: () => ({}), resetLayout() {}, restore() {}, report() {} });
+        const button = elements['settings-button'], menu = elements['settings-menu'], wrapper = button.parentElement;
+        const key = (target, key) => {
+            const event = { target, key, preventDefault() { this.prevented = true; }, stopPropagation() {} };
+            wrapper.listeners.keydown(event); return event;
+        };
+        button.click(); assert.equal(document.activeElement, elements.source);
+        assert.equal(key(elements.source, 'ArrowDown').prevented, undefined);
+        assert.equal(document.activeElement, elements.source);
+        key(elements.source, 'Tab'); assert.equal(menu.hidden, false);
+        key(elements.source, 'Escape'); assert.equal(menu.hidden, true); assert.equal(document.activeElement, button);
+        elements.source.disabled = true;
+        button.click(); assert.equal(document.activeElement, elements['settings-load']);
+        key(elements['settings-load'], 'ArrowUp'); assert.equal(document.activeElement, elements['settings-reset-all']);
+        key(elements['settings-reset-all'], 'Home'); assert.equal(document.activeElement, elements['settings-load']);
     });
 });
 
