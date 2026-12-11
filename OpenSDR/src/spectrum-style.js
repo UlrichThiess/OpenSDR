@@ -17,10 +17,17 @@ const surfaceRainbow = waterfallScheme('classic').rgb.map((rgb, index) => {
     return [rgb[0], rgb[1], Math.min(255, Math.round(rgb[2] + blueLift))];
 });
 const surfaceColors = surfaceRainbow.map(rgb => `rgb(${rgb.join(',')})`);
-const contourColors = surfaceRainbow.map((rgb, index) => {
+const contourRainbow = surfaceRainbow.map((rgb, index) => {
     const light = .24 * Math.max(0, 1 - index / 255 / .72);
-    return `rgb(${rgb.map(value => Math.round(value + (255 - value) * light)).join(',')})`;
+    return rgb.map(value => Math.round(value + (255 - value) * light));
 });
+const contourColors = contourRainbow.map(rgb => `rgb(${rgb.join(',')})`);
+
+export function spectrum3DPalette(palette, contour = false) {
+    const scheme = waterfallScheme(palette);
+    if (monochrome.has(palette)) return new Array(256).fill(scheme.rgb[255]);
+    return palette === 'classic' ? contour ? contourRainbow : surfaceRainbow : scheme.rgb;
+}
 
 function spectrumGradient(ctx, height, bounds, colorBounds, contrast, steps, colors) {
     const gradient = ctx.createLinearGradient(0, height, 0, 0);

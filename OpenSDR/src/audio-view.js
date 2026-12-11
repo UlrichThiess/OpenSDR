@@ -220,5 +220,5 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         paintWaterfallTimeline(timeCanvas, timeline, history.ratio);
         for (const cursor of cursors) cursor.refresh();
     }
-    return { paint, ...frequencyPlots };
+    return { paint, get renderer() { return spectrumHistory.renderer; }, ...frequencyPlots };
 }

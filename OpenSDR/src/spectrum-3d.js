@@ -1,5 +1,6 @@
 import { levelFraction } from './level-scale.js';
 import { spectrum3DStroke } from './spectrum-style.js';
+import { Spectrum3DRenderer } from './spectrum-3d-renderer.js';
 
 export const spectrum3DHeight = .54;
 export function spectrum3DPlane(width, height, depth, perspective = 0) {
@@ -14,10 +15,11 @@ export function spectrum3DPlane(width, height, depth, perspective = 0) {
 // Begrenzter Ringpuffer: maximal 48 FFTs und zwanzig neue Zeilen pro Empfangssekunde.
 // Nur die Anzeige liest diese Kopien; USB und Audio bleiben davon unabhaengig.
 export class SpectrumHistory3D {
-    constructor(capacity = 48) { this.capacity = capacity; this.reset(); }
+    constructor(capacity = 48) { this.capacity = capacity; this.renderer = 'canvas2d'; this.reset(); }
     reset() {
+        this.gpu?.reset();
         this.rows = new Array(this.capacity); this.length = 0; this.head = -1; this.time = null; this.key = null;
-        this.ranges = null; this.profiles = new WeakMap();
+        this.ranges = null; this.profiles = new WeakMap(); this.paintedProfiles = [];
     }
     sync(key) { if (key !== this.key) { this.reset(); this.key = key; } }
     push(values, time) {
@@ -33,10 +35,10 @@ export class SpectrumHistory3D {
     pick(x, y) {
         if (!this.lastPaint) return { position: x, db: null };
         const { width, height, bounds, perspective } = this.lastPaint;
-        for (let age = 0; age < this.length; age++) {
+        for (let age = 0; age < this.paintedProfiles.length; age++) {
             const plane = spectrum3DPlane(width, height, age / (this.capacity - 1), perspective);
             const position = (x * width - plane.left) / plane.width;
-            const values = this.profiles.get(this.row(age));
+            const values = this.paintedProfiles[age];
             if (!values || position < 0 || position > 1) continue;
             const bin = position * (values.length - 1), left = Math.floor(bin), part = bin - left;
             const db = values[left] * (1 - part) + values[Math.min(values.length - 1, left + 1)] * part;
@@ -73,7 +75,7 @@ export class SpectrumHistory3D {
             if (this.ranges[x * 2] !== first || this.ranges[x * 2 + 1] !== end) changed = true;
             this.ranges[x * 2] = first; this.ranges[x * 2 + 1] = end;
         }
-        if (changed) this.profiles = new WeakMap();
+        if (changed) { this.profiles = new WeakMap(); this.gpu?.reset(); }
         const profile = (values, cache = true) => {
             let points = cache && this.profiles.get(values);
             if (points) return points;
@@ -100,7 +102,16 @@ export class SpectrumHistory3D {
             }
             return segments;
         };
-        for (let age = this.length - 1; age >= 0; age--) {
+        let accelerated = false;
+        if (this.length && ctx.drawImage && ctx.getTransform) {
+            this.gpu ??= new Spectrum3DRenderer();
+            const profiles = Array.from({ length: this.length }, (_, age) => profile(this.row(age)));
+            const planes = profiles.map((_, age) => { const depth = age / (this.capacity - 1); return { ...spectrum3DPlane(1, 1, depth, perspective), depth }; });
+            accelerated = this.gpu.paint(ctx, { width, height, profiles, planes, bounds, colorBounds, palette, contrast, ratio });
+        }
+        this.renderer = accelerated ? 'webgl' : 'canvas2d';
+        this.paintedProfiles = accelerated ? this.gpu.image.profiles : Array.from({ length: this.length }, (_, age) => profile(this.row(age)));
+        if (!accelerated) for (let age = this.length - 1; age >= 0; age--) {
             const depth = age / (this.capacity - 1), plane = spectrum3DPlane(width, height, depth, perspective);
             ctx.save(); ctx.translate(0, plane.bottom - plane.height);
             const color = spectrum3DStroke(ctx, plane.height, palette, bounds, colorBounds, contrast);

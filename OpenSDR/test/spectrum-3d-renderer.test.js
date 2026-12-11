@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Spectrum3DRenderer } from '../src/spectrum-3d-renderer.js';
+import { spectrum3DTexture } from '../src/spectrum-3d-gpu.js';
+import { spectrum3DStroke } from '../src/spectrum-style.js';
+import { waterfallPaletteIds } from '../src/waterfall-colors.js';
+
+function fixture() {
+    const sent = [], timers = new Map(), drawn = []; let serial = 0;
+    const worker = { postMessage(data, transfers) { sent.push({ data, transfers }); }, terminate() { this.terminated = true; } };
+    const renderer = new Spectrum3DRenderer({ makeWorker: () => worker, supported: () => true,
+        schedule(callback) { timers.set(++serial, callback); return serial; }, cancel: id => timers.delete(id) });
+    const ctx = { getTransform: () => ({ a: 1, b: 0, c: 0, d: 1 }), drawImage: (...args) => drawn.push(args) };
+    const options = { width: 100, height: 50, profiles: [new Float32Array([-90, -10, -70])],
+        planes: [{ left: 0, width: 1, bottom: 1, height: .54, depth: 0 }], bounds: { min: -100, max: 0 }, palette: 'classic' };
+    const reply = (id = sent.at(-1).data.id) => {
+        const bitmap = { closed: false, close() { this.closed = true; } };
+        worker.onmessage({ data: { id, bitmap } }); return bitmap;
+    };
+    return { renderer, worker, ctx, options, sent, timers, drawn, reply };
+}
+
+test('GPU-Farbstuetzstellen entsprechen allen bisherigen Canvas-Paletten und Kontrastwerten', () => {
+    const ctx = { createLinearGradient: () => ({ stops: [], addColorStop(at, color) { this.stops.push(color); } }) };
+    for (const palette of waterfallPaletteIds) for (const contrast of [50, 100, 180]) {
+        const bounds = { min: -100, max: 0 }, colorBounds = { min: -90, max: -15 };
+        const pixels = spectrum3DTexture(palette, bounds, colorBounds, contrast);
+        for (let row = 0; row < 2; row++) {
+            const old = spectrum3DStroke(ctx, 100, palette, bounds, colorBounds, contrast, !!row);
+            const colors = typeof old === 'string' ? new Array(32).fill(old) : old.stops;
+            for (let i = 0; i < 32; i++) assert.deepEqual(Array.from(pixels.slice((row * 32 + i) * 3, (row * 32 + i + 1) * 3)), colors[i].match(/\d+/g).map(Number));
+        }
+    }
+});
+
+test('Grafikpipeline begrenzt sich auf einen Auftrag und behaelt Originalprofile fuer die Messanzeige', () => {
+    const f = fixture(), { renderer: r, ctx, options } = f;
+    assert.equal(r.paint(ctx, options), false); assert.equal(f.sent.length, 1);
+    assert.notStrictEqual(f.sent[0].data.options.profiles[0], options.profiles[0]);
+    assert.deepEqual(f.sent[0].data.options.profiles[0], options.profiles[0]);
+    assert.strictEqual(f.sent[0].transfers[0], f.sent[0].data.options.profiles[0].buffer);
+    const newest = { ...options, profiles: [new Float32Array([-40, -20, -50])] };
+    for (let i = 0; i < 10; i++) r.paint(ctx, newest);
+    assert.equal(f.sent.length, 1, 'Langsame Grafik legt keine Bildwarteschlange an');
+    const first = f.reply(); assert.equal(f.timers.size, 0);
+    assert.equal(r.paint(ctx, newest), true); assert.equal(f.sent.length, 2);
+    assert.strictEqual(f.drawn.at(-1)[0], first);
+    const next = f.reply(); assert.equal(first.closed, true); r.paint(ctx, newest);
+    assert.strictEqual(f.drawn.at(-1)[0], next); assert.equal(f.sent.length, 2, 'Unveraenderte Anzeige verwendet fertiges Bild wieder');
+});
+
+test('Zoom-Reset verwirft fertige und spaete Bilder; Skalenaenderungen blenden alte Bilder nicht ein', () => {
+    const f = fixture(), { renderer: r, ctx, options } = f;
+    r.paint(ctx, options); const oldId = f.sent[0].data.id;
+    r.reset(); assert.equal(f.reply(oldId).closed, true); assert.equal(r.image, null);
+    r.paint(ctx, options); const first = f.reply(); assert.equal(r.paint(ctx, options), true);
+    const changed = { ...options, width: 300, bounds: { min: -80, max: 10 } };
+    assert.equal(r.paint(ctx, changed), false); assert.equal(f.sent.length, 3);
+    f.reply(); assert.equal(first.closed, true); assert.equal(r.paint(ctx, changed), true);
+    r.reset(); assert.equal(r.image, null);
+});
+
+test('Grafikfehler, verlorene Nachrichten und ausbleibende Antworten fallen auf Canvas zurueck', () => {
+    for (const failure of ['unavailable', 'error', 'messageerror', 'timeout']) {
+        const f = fixture(); f.renderer.paint(f.ctx, f.options);
+        if (failure === 'unavailable') f.worker.onmessage({ data: { id: f.sent[0].data.id, unavailable: true } });
+        else if (failure === 'timeout') [...f.timers.values()][0]();
+        else f.worker['on' + failure]({ message: 'Testfehler' });
+        assert.equal(f.renderer.paint(f.ctx, f.options), false); assert.equal(f.worker.terminated, true);
+        assert.equal(f.renderer.pending, null); assert.equal(f.timers.size, 0);
+        assert.equal(f.reply().closed, true, 'Spaetes Bitmap wird freigegeben');
+    }
+    const renderer = new Spectrum3DRenderer({ supported: () => false, makeWorker: () => assert.fail() });
+    assert.equal(renderer.paint({}, {}), false);
+});
+
+test('HiDPI-Groesse folgt der Canvas-Transformation, ohne Frequenzkoordinaten zu veraendern', () => {
+    const f = fixture(); f.ctx.getTransform = () => ({ a: 2, b: 0, c: 0, d: 2 });
+    f.renderer.paint(f.ctx, f.options); const { width, height, lineWidth, planes } = f.sent[0].data.options;
+    assert.equal(width, 200); assert.equal(height, 100); assert.equal(lineWidth, 1.2); assert.deepEqual(planes, f.options.planes);
+    f.reply(); f.renderer.paint(f.ctx, f.options); assert.deepEqual(f.drawn[0].slice(1), [0, 0, 100, 50]);
+});
+
+test('Asynchrone Bilder behalten ihre eigenen Profilpegel bis zur naechsten fertigen Zeichnung', () => {
+    const f = fixture(); f.renderer.paint(f.ctx, f.options); f.reply();
+    const displayed = f.renderer.image.profiles[0];
+    const next = new Float32Array([-20, -5, -30]);
+    f.renderer.paint(f.ctx, { ...f.options, profiles: [next] });
+    assert.strictEqual(f.renderer.image.profiles[0], displayed);
+    assert.deepEqual(Array.from(displayed), [-90, -10, -70]);
+    f.reply(); assert.strictEqual(f.renderer.image.profiles[0], next);
+});
+
+test('Laufende Rauschbodenanpassung laesst fertige GPU-Bilder sichtbar und aktualisiert ihre Farben', () => {
+    const f = fixture();
+    const frame = level => ({ ...f.options, colorBounds: { min: level, max: level + 80 } });
+    f.renderer.paint(f.ctx, frame(-90)); const first = f.reply();
+    assert.equal(f.renderer.paint(f.ctx, frame(-90.01)), true);
+    assert.strictEqual(f.drawn.at(-1)[0], first);
+    assert.equal(f.sent.length, 2);
+    for (let i = 2; i < 10; i++) assert.equal(f.renderer.paint(f.ctx, frame(-90 - i / 100)), true);
+    assert.equal(f.sent.length, 2, 'Neue Farbwerte sammeln keine Auftraege an');
+    const next = f.reply();
+    assert.equal(f.renderer.paint(f.ctx, frame(-90.1)), true);
+    assert.strictEqual(f.drawn.at(-1)[0], next);
+    assert.equal(f.sent.at(-1).data.options.colorBounds.min, -90.1);
+    assert.equal(f.renderer.paint(f.ctx, { ...frame(-90.1), palette: 'gray' }), false);
+});

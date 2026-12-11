@@ -32,6 +32,10 @@ await build({ ...common, build: {
     lib: { entry: at('src/analog-worker.js'), name: 'OpenSDRAnalogWorker', formats: ['iife'], fileName: () => 'assets/analog-worker.js' },
     rollupOptions: { output: { banner: '/*! OpenSDR analog DSP worker. GPL-3.0-or-later; Signals 0.10.3, Apache-2.0. See THIRD_PARTY_NOTICES.md. */' } }
 } });
+await build({ ...common, build: {
+    outDir: at('dist'), emptyOutDir: false,
+    lib: { entry: at('src/spectrum-3d-worker.js'), name: 'OpenSDRSpectrumWorker', formats: ['iife'], fileName: () => 'assets/spectrum-3d-worker.js' }
+} });
 await mkdir(at('dist/assets'), { recursive: true });
 const tmc = JSON.parse(await read('public/tmc-de.json'));
 const locationFiles = (await readdir(at('public'))).filter(name => /^tmc-[a-z]{2}(?:-\d+)?\.json$/.test(name) && name !== 'tmc-de.json').sort();

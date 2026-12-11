@@ -164,3 +164,10 @@ test('Browserpruefung erkennt WebUSB und sperrt keine Geraete auf', () => {
     assert.equal(detect({ ...env, AudioContext: undefined }), 'unsupported');
     assert.equal(detect({ ...env, document: { permissionsPolicy: { allowsFeature: () => false } } }), 'blocked');
 });
+
+test('Gebauter Grafik-Worker startet ohne DOM und meldet fehlendes WebGL fuer den Canvas-Rueckfall', () => {
+    const messages = [], context = vm.createContext({ self: { postMessage: value => messages.push(value) } });
+    vm.runInContext(readFileSync(new URL('OpenSDR/assets/spectrum-3d-worker.js', root), 'utf8'), context);
+    context.self.onmessage({ data: { id: 1, options: { width: 100, height: 50, profiles: [], planes: [], bounds: { min: -100, max: 0 }, palette: 'classic' } } });
+    assert.equal(messages.length, 1); assert.equal(messages[0].id, 1); assert.equal(messages[0].unavailable, true);
+});

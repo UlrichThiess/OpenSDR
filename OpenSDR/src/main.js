@@ -127,6 +127,8 @@ const performanceDiagnostics = new PerformanceDiagnostics({ context: () => ({
     pixelRatio: window.devicePixelRatio, viewport: [window.innerWidth, window.innerHeight],
     source: receiverSource(), mode: state.mode, receiving: state.playing, sampleRate: Number($('sample-rate').value),
     signalView: $('spectrum-view').value, audioView: $('audio-spectrum-view').value,
+    signalRenderer: $('spectrum-view').value === '3d' ? spectrumHistory.renderer : 'canvas2d',
+    audioRenderer: $('audio-spectrum-view').value === '3d' ? audioView.renderer : 'canvas2d',
     signalFft: spectrum.size, audioFft: audioPlayer.analysis.size, analogProcessing: 'worker', analogPending: demodulator.pending.size,
     signalCanvas: [$('spectrum').width, $('spectrum').height], audioCanvas: [$('audio-spectrum').width, $('audio-spectrum').height]
 }) });

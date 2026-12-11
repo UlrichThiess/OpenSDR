@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6.36 · Zwischenstand
+
+- **3D-Zeichnung:** Signal- und Audiospektrum zeichnen ihre Flächen und Konturen mit WebGL in getrennten Grafik-Workern. Der Hauptthread übernimmt fertige Bilder; pro Anzeige bleibt höchstens ein Zeichenauftrag offen. FFT-Auflösung, Historientiefe, Farben, Fluchtpunkt und Spitzenwerte bleiben erhalten.
+- **Robustheit:** Ohne WebGL oder bei einem Grafikfehler wird automatisch die bisherige Canvas-Zeichnung verwendet. Veraltete Bilder werden nach Frequenz-, Zoom- oder Größenänderungen verworfen und Bildspeicher wird freigegeben. Messwerte beziehen sich auf das tatsächlich angezeigte 3D-Profil.
+- **Performance-Diagnose:** `signalRenderer` und `audioRenderer` zeigen an, ob die jeweilige Ansicht über `webgl` oder `canvas2d` zeichnet.
+
 ## 2.2.6.35 · Zwischenstand
 
 - **Spektrum und Wasserfall:** Fadenkreuz und Browser-Tooltip mit dem Hinweis auf die Diagrammeinstellungen entfernt. Das kleine Messwertefenster mit Frequenz, dBFS und Wasserfallzeit bleibt erhalten. Normaler Mauszeiger beim Darüberfahren; die Verschiebehand erscheint im Signalbereich bei gedrückter linker Maustaste.
