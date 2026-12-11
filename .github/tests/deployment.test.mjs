@@ -16,6 +16,24 @@ function browserRuntime() {
     return context.OpenSDRVendor;
 }
 
+test('Ausgelieferter Analog-Worker demoduliert ohne DOM und transferiert beide Audiokanaele', () => {
+    const messages = [], transfers = [];
+    const self = { postMessage: (message, buffers) => { messages.push(message); transfers.push(buffers); } };
+    const context = vm.createContext({ self, atob, Event, EventTarget, CustomEvent, performance, structuredClone });
+    vm.runInContext(readFileSync(new URL('OpenSDR/assets/analog-worker.js', root), 'utf8'), context);
+    const config = { rate: 2048000, outputRate: 48000, mode: { scheme: 'WBFM', stereo: false },
+        controls: { deemphasis: '50', 'cw-tone': 600 }, rdsEnabled: true, reset: 0, audioGeneration: 0, filter: { bypass: true } };
+    for (let id = 1; id <= 3; id++) {
+        self.onmessage({ data: { id, config, measure: true, block: { I: new Float32Array(102400).fill(.5), Q: new Float32Array(102400), frequency: 99500000 } } });
+        const data = messages.at(-1);
+        assert.equal(data.error, undefined); assert.equal(data.id, id);
+        assert.equal(data.result.left.length, 2400); assert.equal(data.result.right.length, 2400);
+        assert.ok(data.result.left.every(Number.isFinite));
+        assert.equal(transfers.at(-1).length, 2);
+        assert.strictEqual(transfers.at(-1)[0], data.result.left.buffer); assert.strictEqual(transfers.at(-1)[1], data.result.right.buffer);
+    }
+});
+
 test('Ausgelieferter DAB-Worker erkennt TPEG und dekodiert geschuetzte TEC-Pakete', () => {
     const context = { window: {} }, messages = [];
     vm.runInNewContext(readFileSync(new URL('OpenSDR/vendor/dab/runtime.js', root), 'utf8'), context);

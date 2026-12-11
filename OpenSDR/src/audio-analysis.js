@@ -75,15 +75,17 @@ export class MonitoredPlayer {
     constructor(player = new BufferedAudioPlayer(), filter) {
         this.player = player; this.analysis = new AudioAnalysis(player.sampleRate);
         this.filter = new AudioFilterProcessor(player.sampleRate, filter);
+        this.generation = 0;
     }
     get sampleRate() { return this.player.sampleRate; }
-    start() { this.filter.reset(); return this.player.start?.() ?? Promise.resolve(); }
+    start() { this.generation++; this.filter.reset(); return this.player.start?.() ?? Promise.resolve(); }
     resume() { return this.player.resume?.() ?? Promise.resolve(); }
-    reset() { this.player.reset?.(); this.analysis.reset(); this.filter.reset(); }
-    stop() { this.analysis.reset(); this.filter.reset(); return this.player.stop?.() ?? Promise.resolve(); }
-    setDigital(value) { if (this.digital !== value) { this.filter.reset(); this.digital = value; } this.player.setDigital?.(value); }
+    reset() { this.generation++; this.player.reset?.(); this.analysis.reset(); this.filter.reset(); }
+    stop() { this.generation++; this.analysis.reset(); this.filter.reset(); return this.player.stop?.() ?? Promise.resolve(); }
+    setDigital(value) { if (this.digital !== value) { this.generation++; this.filter.reset(); this.digital = value; } this.player.setDigital?.(value); }
     setFilter(value) { this.filter.set(value); }
-    play(left, right) { const [l, r] = this.filter.process(left, right); this.analysis.push(l, r); this.player.play(l, r); }
+    play(left, right) { this.playProcessed(...this.filter.process(left, right)); }
+    playProcessed(left, right) { this.analysis.push(left, right); this.player.play(left, right); }
     setVolume(value) { this.player.setVolume(value); }
     getVolume() { return this.player.getVolume(); }
     setMuted(value) { this.player.setMuted(value); }

@@ -7,6 +7,7 @@ import { ScopeLevels, WaterfallClock, scopeBinIndex } from '../src/scope.js';
 import { WaterfallTimeline } from '../src/waterfall-time.js';
 import { SpectrumHistory3D } from '../src/spectrum-3d.js';
 import { WaterfallRow } from '../src/waterfall-row.js';
+import { WaterfallSamples } from '../src/plot-cursor.js';
 
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const paint = main.slice(main.indexOf('function paintCharts('), main.indexOf('\nfunction shiftHistory('));
@@ -31,7 +32,7 @@ function display() {
     const spectrumHistory = new SpectrumHistory3D();
     const context = vm.createContext({ $, state, spectrum, spec: new Float32Array(4), levels, smooth: levels.smooth,
         lastSpectrumVersion: 0, lastSpectrumTime: 0, performance: { now: () => now }, window: { devicePixelRatio: 1 },
-        waterfallClock: clock, waterfallRow: new WaterfallRow(() => ({ getContext: () => wctx })), waterfallTimeline: timeline, resizeCanvas() {}, paintWaterfallTimeline() {},
+        waterfallClock: clock, waterfallRow: new WaterfallRow(() => ({ getContext: () => wctx })), waterfallTimeline: timeline, waterfallSamples: new WaterfallSamples(), resizeCanvas() {}, paintWaterfallTimeline() {},
         setAxes() {}, paintGrid() {}, updateScopeAxes() {}, spectrumBounds: () => ({ min: -120, max: 0 }),
         rfZoom: { waterfall: { getFactor: () => 1 } }, scopeBinIndex, paintSpectrumTrace, spectrumHistory,
         axisTicks: new Map(), plotBounds: () => ({ min: state.hz - 1024000 }), plotSpan: () => 2048000,

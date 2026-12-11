@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.6.34 · Zwischenstand
+
+- **Fadenkreuz:** Signal- und Audiospektrum sowie beide Wasserfälle zeigen Frequenz und dBFS an der Mausposition; Wasserfälle zusätzlich die gespeicherte Zeilenzeit in UTC. Historische Pegel bleiben beim Vergrößern und Verschieben zugeordnet, auch die 3D-Perspektive wird berücksichtigt. Die Verschiebehand erscheint nur bei gedrückter linker Maustaste im Signalbereich.
+- **Empfangsverarbeitung:** RDS, analoge Audio-Demodulation und Audiofilter in einen eigenen Worker ausgelagert, damit Spektrum, Wasserfall und Bedienung während der Verarbeitung weiterlaufen können. Die bisherigen Decoder und Filter bleiben erhalten.
+- **Datenfluss:** Höchstens zwei IQ-Blöcke gleichzeitig in Verarbeitung; der nächste Leseauftrag folgt erst nach der DSP-Antwort. Senderwechsel, Betriebsartwechsel und Audiostopp verwerfen überholte Ergebnisse. Fehler und ausbleibende Worker-Antworten werden an die Empfangssteuerung weitergegeben.
+- **Performance-Diagnose:** Separate Zeiten für Worker-Verarbeitung, Versand, Antwort und Audio-/RDS-Ausgabe auf dem Hauptthread. Die vorhandenen Konsolenbefehle bleiben gleich.
+
 ## 2.2.6.33 · Zwischenstand
 
 - **3D-Spektrum:** Die Abstimmfrequenz bleibt als normale Rasterlinie hinter den Spektrumsflächen; die zusätzliche hervorgehobene Linie im Vordergrund entfällt.

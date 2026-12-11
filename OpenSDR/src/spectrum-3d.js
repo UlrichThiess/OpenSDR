@@ -30,7 +30,23 @@ export class SpectrumHistory3D {
         this.length = Math.min(this.capacity, this.length + 1); this.time = time;
     }
     row(age) { return this.rows[(this.head - age + this.capacity) % this.capacity]; }
+    pick(x, y) {
+        if (!this.lastPaint) return { position: x, db: null };
+        const { width, height, bounds, perspective } = this.lastPaint;
+        for (let age = 0; age < this.length; age++) {
+            const plane = spectrum3DPlane(width, height, age / (this.capacity - 1), perspective);
+            const position = (x * width - plane.left) / plane.width;
+            const values = this.profiles.get(this.row(age));
+            if (!values || position < 0 || position > 1) continue;
+            const bin = position * (values.length - 1), left = Math.floor(bin), part = bin - left;
+            const db = values[left] * (1 - part) + values[Math.min(values.length - 1, left + 1)] * part;
+            const top = plane.bottom - levelFraction(db, bounds) * plane.height;
+            if (y * height >= top - 1 && y * height <= plane.bottom + 1) return { position, db };
+        }
+        return { position: x, db: null };
+    }
     paint(ctx, { width, height, bounds, colorBounds, palette, zoom = 1, offset = 0, ticks = [], peaks, ratio = 1, contrast = 100, binAt = null, perspective = 0 }) {
+        this.lastPaint = { width, height, bounds, perspective };
         ctx.fillStyle = '#09121d'; ctx.fillRect(0, 0, width, height);
         const back = spectrum3DPlane(width, height, 1, perspective);
         ctx.lineWidth = ratio * .6;

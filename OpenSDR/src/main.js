@@ -11,7 +11,7 @@ import { DabScanner } from './dab-scan.js';
 import { initNewsTicker } from './news-ticker.js';
 import { initMessage } from './message.js';
 import { initErrorDialog } from './error-dialog.js';
-import { ReceiverAudio } from './receiver.js';
+import { AnalogReceiver, AnalogProcessingSource } from './analog-receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
 import { initAudioFilterView } from './audio-filter-view.js';
@@ -27,13 +27,14 @@ import { createRfZoom } from './plot-zoom.js';
 import { rfFrequencyBounds, rfHistoryCrop, wireRfFrequency } from './rf-frequency.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { WaterfallRow } from './waterfall-row.js';
+import { WaterfallSamples, initPlotCursor } from './plot-cursor.js';
+import { wirePointerDrag } from './pointer-drag.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
 import { paintSpectrumTrace } from './spectrum-style.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
-import { RdsDecoder } from './rds.js';
 import { initRdsView } from './rds-view.js';
 import { DlsHistory } from './dls.js';
 import { TpegTraffic, tpegStatus } from './tpeg-traffic.js';
@@ -70,7 +71,10 @@ const audioPlayer = new MonitoredPlayer(undefined, preferences.audioFilter);
 audioPlayer.analysis.setSize(Number(preferences.controls['audio-spectrum-resolution']));
 let manualMuted = preferences.muted;
 const adMute = new AdMute({ enabled: preferences.adMuteEnabled, onChange: renderMuteState });
-const demodulator = new ReceiverAudio(preferences.controls, audioPlayer);
+const demodulator = new AnalogReceiver(preferences.controls, audioPlayer, {
+    accepts: block => state.mode !== 'DAB' && block.frequency === state.hz,
+    diagnostics: () => performanceDiagnostics
+});
 let dabView = null;
 const dab = new DabReceiver(audioPlayer, updateDab);
 const spectrum = new CorrectedSpectrum(Number(preferences.controls['spectrum-resolution']));
@@ -103,11 +107,12 @@ const dlsHistory = new DlsHistory(radioTextHistory, (name, id) => {
 });
 trafficFilter = initTrafficFilter({ region: $('traffic-region') }, preferences.trafficFilter,
     (value, changed) => { radioTextHistory.setTrafficFilter(value); if (changed) persistPreferences(); });
-const rds = new RdsDecoder((data) => {
+const rds = demodulator.rds;
+rds.onData = (data) => {
     $('rds-ps').textContent = data.ps || '—';
     $('rds-pi').textContent = data.pi || '—';
     radioTextHistory.update(data);
-});
+};
 const rspProvider = new RspProvider(hz => rspConfig(Object.fromEntries(Object.keys(controlDefaults).filter(id => id.startsWith('rsp-')).map(id => [id, typeof controlDefaults[id] === 'boolean' ? $(id).checked : $(id).value])), hz), identity => {
     $('rsp-device-serial').value = identity.serialNumber;
     updateUsbDeviceLabel();
@@ -122,12 +127,16 @@ const performanceDiagnostics = new PerformanceDiagnostics({ context: () => ({
     pixelRatio: window.devicePixelRatio, viewport: [window.innerWidth, window.innerHeight],
     source: receiverSource(), mode: state.mode, receiving: state.playing, sampleRate: Number($('sample-rate').value),
     signalView: $('spectrum-view').value, audioView: $('audio-spectrum-view').value,
-    signalFft: spectrum.size, audioFft: audioPlayer.analysis.size,
+    signalFft: spectrum.size, audioFft: audioPlayer.analysis.size, analogProcessing: 'worker', analogPending: demodulator.pending.size,
     signalCanvas: [$('spectrum').width, $('spectrum').height], audioCanvas: [$('audio-spectrum').width, $('audio-spectrum').height]
 }) });
 window.OpenSDRPerformance = Object.freeze({ start: seconds => performanceDiagnostics.start(seconds), stop: () => performanceDiagnostics.stop(),
     get last() { return performanceDiagnostics.last; } });
-const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.resolve(new DemoSource(() => state.mode)) : usbProvider.get().then(source => new DcCorrectedSource(source, rate => receiverSource() === 'sdrplay' && state.mode === 'DAB' ? 0 : rate / 32)) }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, rds, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => {
+const radio = new Radio({ get: async () => {
+    const source = $('source').value === 'demo' ? new DemoSource(() => state.mode)
+        : new DcCorrectedSource(await usbProvider.get(), rate => receiverSource() === 'sdrplay' && state.mode === 'DAB' ? 0 : rate / 32);
+    return new AnalogProcessingSource(source, demodulator);
+} }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => {
     rfLevel.receiveSamples(block);
     if (Number.isFinite(block.data?.rspGaps)) {
         const message = block.data.rspGaps ? tr`USB-Paketlücken: ${block.data.rspGaps}` : t('USB-Datenstrom ohne Paketlücken');
@@ -139,7 +148,7 @@ const radio = new Radio({ get: () => $('source').value === 'demo' ? Promise.reso
             spectrum.getSpectrum(scanSpectrum);
             dabScanner.observeSpectrum(scanSpectrum, block.frequency, block.I.length / DAB_RATE);
         }
-    } else demodulator.receiveSamples(block);
+    }
 } })));
 const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), favoriteSort: preferences.favoriteSort, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
 let spec = new Float32Array(spectrum.size);
@@ -154,6 +163,7 @@ let rfFrequencyScale = null;
 const waterfallClock = new WaterfallClock();
 const waterfallRow = new WaterfallRow();
 const waterfallTimeline = new WaterfallTimeline();
+const waterfallSamples = new WaterfallSamples();
 let historyRemainder = 0;
 const axisTicks = new Map();
 let axisSignature = '';
@@ -224,6 +234,7 @@ const rfZoom = createRfZoom(state, previous => {
     copy.getContext('2d').drawImage(canvas, 0, 0);
     ctx.fillStyle = '#0c1724'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (crop) ctx.drawImage(copy, crop.sourceX, 0, crop.sourceWidth, copy.height, crop.targetX, 0, crop.targetWidth, canvas.height);
+    waterfallSamples.remap(crop);
     historyRemainder = 0;
     updateScopeControls(); setAxes(); persistPreferences();
 });
@@ -244,6 +255,7 @@ function clearCharts() {
 function clearWaterfall() {
     waterfallClock.reset(); historyRemainder = 0;
     waterfallTimeline.reset();
+    waterfallSamples.reset();
     const canvas = $('waterfall');
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#0c1724';
@@ -722,7 +734,7 @@ function resizeCanvas(canvas, preserve = false) {
         const oldWidth = canvas.width, oldHeight = canvas.height;
         canvas.width = width; canvas.height = height;
         if (copy) { canvas.getContext('2d').drawImage(copy, 0, 0, width, height); historyRemainder *= width / oldWidth; }
-        if (preserve) waterfallTimeline.resize(oldHeight, height);
+        if (preserve) { waterfallTimeline.resize(oldHeight, height); waterfallSamples.resize(oldWidth, oldHeight, width, height); }
     }
 }
 
@@ -809,9 +821,10 @@ function paintCharts(utc = Date.now()) {
     if (!rows) return;
     const palette = waterfallScheme($('waterfall-palette').value).rgb;
     wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
+    const samples = waterfallSamples.push(rows, waterfall.width, waterfall.height, utc,
+        x => levels.raw[scopeBinIndex(x, waterfall.width, n, rfZoom.waterfall.getFactor(), state.frequencyOffset)]);
     waterfallRow.paint(wctx, waterfall.width, rows, palette, x => {
-        const idx = scopeBinIndex(x, waterfall.width, n, rfZoom.waterfall.getFactor(), state.frequencyOffset);
-        const level = Math.max(0, Math.min(1, (levels.raw[idx] - floor + 3) / waterfallRange));
+        const level = Math.max(0, Math.min(1, (samples[x] - floor + 3) / waterfallRange));
         return Math.round(level * 255);
     });
     paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
@@ -835,6 +848,7 @@ function shiftHistory(deltaHz) {
     if (result.clear) { clearCharts(); return; }
     const shift = result.pixels; historyRemainder = result.remainder;
     if (shift) ctx.drawImage(canvas, shift, 0);
+    waterfallSamples.shift(shift, canvas.width);
     ctx.fillStyle = '#0c1724';
     if (shift > 0) ctx.fillRect(0, 0, shift, canvas.height);
     if (shift < 0) ctx.fillRect(canvas.width + shift, 0, -shift, canvas.height);
@@ -853,18 +867,17 @@ function wireChart(canvas) {
     canvas.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 || drag) return;
         const rect = canvas.getBoundingClientRect();
-        drag = { startX: event.clientX, x: event.clientX, hz: state.hz, center: plotCenter(), width: rect.width, left: rect.left, span: plotSpan(canvas.id), step: stepSize(), moved: false };
+        drag = { id: event.pointerId, pointerType: event.pointerType, startX: event.clientX, x: event.clientX, hz: state.hz, center: plotCenter(), width: rect.width, left: rect.left, span: plotSpan(canvas.id), step: stepSize(), moved: false };
         canvas.setPointerCapture(event.pointerId); canvas.classList.add('panning');
         event.preventDefault();
     });
-    canvas.addEventListener('pointermove', (event) => {
-        if (!drag) return;
+    const move = event => {
         drag.x = event.clientX;
         if (Math.abs(drag.x - drag.startX) >= 4) drag.moved = true;
         if (drag.moved && frame === null) frame = requestAnimationFrame(applyPan);
-    });
+    };
     const finish = (event, cancel = false) => {
-        if (!drag) return;
+        if (drag?.id !== event.pointerId) return;
         if (frame !== null) cancelAnimationFrame(frame);
         frame = null;
         if (!cancel) {
@@ -876,10 +889,9 @@ function wireChart(canvas) {
         drag = null; canvas.classList.remove('panning');
         if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     };
-    canvas.addEventListener('pointerup', (event) => finish(event));
-    canvas.addEventListener('pointercancel', (event) => finish(event, true));
-    canvas.addEventListener('lostpointercapture', (event) => finish(event, true));
+    wirePointerDrag({ getDrag: () => drag, move, finish });
     canvas.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && drag) { event.preventDefault(); finish({ pointerId: drag.id }, true); return; }
         if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
             event.preventDefault(); tune(state.hz + (event.key === 'ArrowRight' ? 1 : -1) * stepSize());
         }
@@ -1297,6 +1309,7 @@ function loop(time) {
     if (measuring) performanceDiagnostics.frame(time, drawing);
     if (drawing) {
         const utc = Date.now(); paintCharts(utc);
+        for (const cursor of rfCursors) cursor.refresh();
         if (measuring) performanceDiagnostics.mark('Signal + Wasserfall');
         audioView.paint(time, utc);
         if (measuring) performanceDiagnostics.mark('Audioanzeige + FFT');
@@ -1363,6 +1376,12 @@ audioFilterFavorites = initAudioFilterFavorites({ initial: preferences.audioFilt
     onChange: persistPreferences, onGrow: extra => layout.growPanel('audio', extra), onMinimum: height => layout.setPanelMinimum('audio', height) });
 initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
+const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', read: (x, y) => {
+    const bounds = plotBounds(), frequency = position => bounds.min + position * (bounds.max - bounds.min);
+    if (id === 'waterfall') return { frequency: frequency(x), ...waterfallSamples.read(x * $(id).width, y * $(id).height) };
+    if ($('spectrum-view').value === '3d') { const point = spectrumHistory.pick(x, y); return { frequency: frequency(point.position), db: point.db }; }
+    const level = spectrumBounds(); return { frequency: frequency(x), db: level.max - y * (level.max - level.min) };
+} }));
 $('spectrum-resolution').addEventListener('change', changeSpectrumResolution);
 const updateSpectrumView = () => {
     const threeD = $('spectrum-view').value === '3d';

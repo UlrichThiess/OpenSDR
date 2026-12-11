@@ -3,6 +3,7 @@ import { SpectrumHistory3D } from './spectrum-3d.js';
 import { paintSpectrumTrace } from './spectrum-style.js';
 import { WaterfallClock } from './scope.js';
 import { WaterfallRow } from './waterfall-row.js';
+import { WaterfallSamples, initPlotCursor } from './plot-cursor.js';
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { wireVerticalScale, contrastFromDrag } from './gestures.js';
@@ -12,16 +13,17 @@ import { PeakHold } from './peak-hold.js';
 import { MeterPeakHold, paintLevelMeter } from './audio-meter.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-function canvasContext(canvas, preserve = false, timeline = null) {
+function canvasContext(canvas, preserve = false, timeline = null, samples = null) {
     const { width, height } = canvas.getBoundingClientRect();
     if (!width || !height) return null;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
-        const copy = preserve ? document.createElement('canvas') : null, oldHeight = canvas.height;
+        const copy = preserve ? document.createElement('canvas') : null, oldHeight = canvas.height, oldWidth = canvas.width;
         if (copy) { copy.width = canvas.width; copy.height = canvas.height; copy.getContext('2d').drawImage(canvas, 0, 0); }
         canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
         if (copy) canvas.getContext('2d').drawImage(copy, 0, 0, canvas.width, canvas.height);
         timeline?.resize(oldHeight, canvas.height);
+        samples?.resize(oldWidth, oldHeight, canvas.width, canvas.height);
     }
     const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     if (!preserve) ctx.clearRect(0, 0, width, height);
@@ -53,6 +55,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     let drawnFrequencyBounds = null, drawnLevelBounds = null;
     const clock = new WaterfallClock(), timeline = new WaterfallTimeline();
     const waterfallRow = new WaterfallRow();
+    const waterfallSamples = new WaterfallSamples();
     let smooth = new Float32Array(analysis.size / 2);
     let peaks = new PeakHold(smooth.length);
     const peakDuration = document.getElementById('audio-peak-hold');
@@ -62,6 +65,12 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     wireWaterfallPalette(waterfall, colorBar, paletteInput, onChange);
     let audioLevelScale = null;
     const audioBounds = () => resolveLevelBounds(scaleState.audioMin, scaleState.audioMax, { min: Number(offsetInput.value) - 90, max: Number(offsetInput.value) });
+    const cursors = [spectrum, waterfall].map(canvas => initPlotCursor(canvas, { waterfall: canvas === waterfall, read: (x, y) => {
+        const range = frequencyPlots.spectrum.bounds(), frequency = position => range.min * (range.max / range.min) ** position;
+        if (canvas === waterfall) return { frequency: frequency(x), ...waterfallSamples.read(x * waterfall.width, y * waterfall.height) };
+        if (viewInput.value === '3d') { const point = spectrumHistory.pick(x, y); return { frequency: frequency(point.position), db: point.db }; }
+        const bounds = audioBounds(); return { frequency: frequency(x), db: bounds.max - y * (bounds.max - bounds.min) };
+    } }));
     const updateAxes = () => {
         const bounds = audioBounds(), contrast = Number(contrastInput.value);
         axis.querySelectorAll(':scope > span').forEach((label, index) => { label.textContent = Math.round(bounds.max - (bounds.max - bounds.min) * index / 3); });
@@ -103,7 +112,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         const active = isReceiving() && reading.active;
         if (active && generation !== analysis.generation) {
             meterPeak.reset(); spectrumHistory.reset(); lastSpectrumAt = null;
-            generation = analysis.generation; initialized = false; peaks.resetPeaks(); clock.reset(); timeline.reset(); drawnFrequencyBounds = drawnLevelBounds = null;
+            generation = analysis.generation; initialized = false; peaks.resetPeaks(); clock.reset(); timeline.reset(); waterfallSamples.reset(); drawnFrequencyBounds = drawnLevelBounds = null;
             const ctx = waterfall.getContext('2d'); ctx.save(); ctx.resetTransform(); ctx.clearRect(0, 0, waterfall.width, waterfall.height); ctx.restore();
         }
         const target = active ? clamp(reading.rmsDb, -60, 0) : -60;
@@ -116,7 +125,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         const gauge = canvasContext(meter);
         if (gauge) paintLevelMeter(gauge, { mode: type.value, displayed, active, peakDb });
         const plot = canvasContext(spectrum);
-        const history = canvasContext(waterfall, true, timeline);
+        const history = canvasContext(waterfall, true, timeline, waterfallSamples);
         if (!plot || !history) { clock.reset(); timeline.last = null; return; }
         const frequencyRange = frequencyPlots.spectrum.bounds(), { min: minimum, max: maximum } = frequencyRange;
         const waterfallRange = frequencyPlots.waterfall.bounds();
@@ -127,6 +136,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             wc.save(); wc.resetTransform(); wc.clearRect(0, 0, waterfall.width, waterfall.height);
             wc.fillStyle = '#000012'; wc.fillRect(0, 0, waterfall.width, waterfall.height);
             if (crop) wc.drawImage(copy, crop.sourceX, 0, crop.sourceWidth, copy.height, crop.targetX, 0, crop.targetWidth, waterfall.height);
+            waterfallSamples.remap(crop);
             wc.restore();
         }
         drawnFrequencyBounds = waterfallRange;
@@ -143,7 +153,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         if (drawnLevelBounds && (drawnLevelBounds.min !== bounds.min || drawnLevelBounds.max !== bounds.max)) {
             // Alte Farben gehoeren zum alten Pegelbereich und duerfen nicht irrefuehren.
             const wc = history.ctx; wc.save(); wc.resetTransform(); wc.clearRect(0, 0, waterfall.width, waterfall.height); wc.restore();
-            clock.reset(); timeline.reset();
+            clock.reset(); timeline.reset(); waterfallSamples.reset();
         }
         drawnLevelBounds = bounds;
         const yAt = db => (1 - levelFraction(db, bounds)) * h;
@@ -191,8 +201,10 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
                 const palette = waterfallScheme(paletteInput.value).rgb;
                 const wc = history.ctx; wc.save(); wc.resetTransform();
                 wc.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
+                const samples = waterfallSamples.push(rows, waterfall.width, waterfall.height, utc,
+                    x => pixelLevel(reading.spectrum, x, waterfall.width, waterfallRange));
                 waterfallRow.paint(wc, waterfall.width, rows, palette, x => {
-                    const level = levelFraction(pixelLevel(reading.spectrum, x, waterfall.width, waterfallRange), bounds, Number(contrastInput.value));
+                    const level = levelFraction(samples[x], bounds, Number(contrastInput.value));
                     return Math.round(level * 255);
                 });
                 wc.restore();
@@ -206,6 +218,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             peaks: peaks.peakSeconds ? peaks.peaks : null });
         if (timeCanvas.width !== waterfall.width || timeCanvas.height !== waterfall.height) { timeCanvas.width = waterfall.width; timeCanvas.height = waterfall.height; }
         paintWaterfallTimeline(timeCanvas, timeline, history.ratio);
+        for (const cursor of cursors) cursor.refresh();
     }
     return { paint, ...frequencyPlots };
 }

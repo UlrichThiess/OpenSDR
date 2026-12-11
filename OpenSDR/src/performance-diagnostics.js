@@ -92,7 +92,7 @@ export class PerformanceDiagnostics {
             format: 'opensdr-performance', timestamp: new Date().toISOString(), durationMs: round(duration), backgroundMs: round(background),
             frames: this.frames, drawFps: visible ? round(this.frames * 1000 / visible) : 0, targetFps: 30,
             supportedObservers: this.supported.slice(), settingsStart: this.startedSettings, settingsEnd: this.context(), timings,
-            note: 'Zeiten fuer JavaScript/Canvas-Aufrufe auf dem Hauptthread. Keine GPU-Zeit oder separate USB-Worker-/Audio-Worklet-Zeit. Lange Tasks/Frames koennen Zeichnen und IQ-Verarbeitung enthalten; Zeiten nicht addieren.'
+            note: 'Hauptthread- und DSP-Worker-Zeiten getrennt betrachten. Worker-Antwortzeit enthaelt Warteschlange und Nachrichtenlaufzeit, keine reine CPU-Zeit. Keine GPU-Zeit oder separate USB-Worker-Zeit. Lange Tasks/Frames und Teilmessungen koennen sich ueberlappen; Zeiten nicht addieren.'
         };
         this.timings.clear();
         this.logger.log(`OpenSDR Performance: ${this.last.drawFps} Zeichnungen/s (Ziel 30), ${round(duration / 1000)} s Messzeit, ${round(background / 1000)} s im Hintergrund.`);

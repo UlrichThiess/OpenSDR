@@ -323,8 +323,15 @@ main { padding: 6px 0; min-width: 0; }
 .scope-card .chart-wrap { display: grid; grid-template-rows: minmax(70px, 1fr) auto; flex: 1; min-height: 95px; }
 .scope-card .plot-controls { flex: none; padding: 7px 12px; }
 .scope-card .visual-footer { flex: none; padding: 6px 12px; font-size: 9px; gap: 6px; }
-.scope-card canvas { display: block; cursor: grab; touch-action: none; user-select: none; }
+.scope-card canvas { display: block; cursor: crosshair; touch-action: none; user-select: none; }
 .scope-card canvas.panning { cursor: grabbing; }
+#audio-spectrum, #audio-waterfall { cursor: crosshair; }
+.plot-cursor { position: fixed; z-index: 20; pointer-events: none; overflow: hidden; }
+.plot-cursor[hidden] { display: none; }
+.plot-cursor-vertical, .plot-cursor-horizontal { position: absolute; background: #e0f9f2b8; box-shadow: 0 0 1px #000; }
+.plot-cursor-vertical { top: 0; bottom: 0; width: 1px; }
+.plot-cursor-horizontal { left: 0; right: 0; height: 1px; }
+.plot-cursor-info { position: absolute; padding: 5px 7px; border: 1px solid #599c91; border-radius: 4px; background: #0b1c28ed; color: #e1f4ef; font: 11px/1.5 ui-monospace, monospace; white-space: pre; }
 .chart-tick-row { pointer-events: none; font-variant-numeric: tabular-nums; }
 .frequency-digits { display: flex; align-items: center; width: 100%; max-width: 430px; margin: 4px 0 6px; gap: 4px; }
 .frequency-digit { position: relative; min-width: 0; flex: 1; max-width: 38px; height: 66px; padding: 0; border: 1px solid #2c4556; border-radius: 5px; background: #0d1b28; color: #d7eff2; font: 500 clamp(20px, 4cqw, 38px)/1 ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; cursor: pointer; }
