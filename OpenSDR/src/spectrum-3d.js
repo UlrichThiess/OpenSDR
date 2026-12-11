@@ -33,6 +33,11 @@ export class SpectrumHistory3D {
             ctx.beginPath(); ctx.moveTo(tick.position * width, height);
             ctx.lineTo(back.left + tick.position * back.width, back.bottom); ctx.stroke();
         }
+        for (let depth = 0; depth <= 1; depth += .2) {
+            const plane = spectrum3DPlane(width, height, depth);
+            ctx.strokeStyle = '#263d51'; ctx.beginPath(); ctx.moveTo(plane.left, plane.bottom);
+            ctx.lineTo(plane.left + plane.width, plane.bottom); ctx.stroke();
+        }
         // Von hinten nach vorne: gefuellte Profile verdecken weiter entfernte Daten.
         const columns = Math.max(2, Math.min(512, Math.round(width / ratio)));
         const trace = (values, plane) => {
@@ -59,9 +64,8 @@ export class SpectrumHistory3D {
             ctx.fillStyle = color; ctx.fill();
             // Saettigung vorne erhalten; entfernte Ebenen nur leicht abdunkeln.
             ctx.fillStyle = `rgba(6,15,27,${depth * .12})`; ctx.fill();
-            trace(this.row(age), local);
-            ctx.strokeStyle = spectrum3DStroke(ctx, plane.height, palette, bounds, colorBounds, contrast, true);
-            ctx.lineWidth = (age ? .65 : .95) * ratio; ctx.stroke(); ctx.restore();
+            // Keine zusaetzliche Konturlinie fuer jede einzelne Abtastung.
+            ctx.restore();
         }
         if (peaks && this.length) {
             trace(peaks, spectrum3DPlane(width, height, 0));

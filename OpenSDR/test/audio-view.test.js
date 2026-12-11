@@ -7,8 +7,8 @@ import { audioFrequencyTicks } from '../src/audio-frequency.js';
 
 test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom beider Diagramme bleibt synchron', () => {
     class Context {
-        constructor() { this.colors = []; this.strokes = []; this.rectangles = []; }
-        clearRect() { this.colors = []; this.rectangles = []; }
+        constructor() { this.colors = []; this.fills = []; this.strokes = []; this.rectangles = []; }
+        clearRect() { this.fills = []; this.colors = []; this.rectangles = []; }
         fillRect(x) { this.colors.push(this.fillStyle); this.rectangles.push({ color: this.fillStyle, x }); }
         beginPath() { this.path = []; }
         moveTo(x, y) { this.path.push([x, y]); }
@@ -16,7 +16,7 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         stroke() { this.strokes.push({ color: this.strokeStyle, path: this.path }); }
         createLinearGradient() { return { addColorStop() {} }; }
         translate() {} save() {} restore() {} resetTransform() {} setTransform() {} drawImage() {}
-        fillText() {} closePath() {} fill() {} arc() {}
+        fillText() {} closePath() {} fill() { this.fills.push({ color: this.fillStyle, path: this.path }); } arc() {}
     }
     class Element {
         constructor() {
@@ -120,7 +120,7 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
             elements['audio-spectrum'].plotWidth = width; view.spectrum.setZoom(zoom); checkGrid(11400 + zoom * 100);
         }
         const selector = elements['audio-spectrum-view']; selector.value = '3d'; selector.fire('change');
-        const profiles = () => trace.strokes.filter(row => row.path.length > 10 && row.color !== '#ecc45c');
+        const profiles = () => trace.fills.filter(row => row.path.length > 10 && typeof row.color === 'string' && !row.color.startsWith('rgba('));
         trace.strokes = []; analysis.updatedAt = 13000; view.paint(13000);
         assert.equal(profiles().length, 1);
         trace.strokes = []; view.paint(13200); assert.equal(profiles().length, 1, 'Keine neue Zeile ohne neue Audiodaten');

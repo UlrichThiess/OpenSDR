@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.6.28 · Zwischenstand
+
+- **3D-Spektrum:** Die zusätzlichen Konturlinien jeder einzelnen Abtastung entfernt. Farbflächen, Raster und optional aktivierte Spitzenwerte bleiben erhalten. Gilt für Signal- und Audiospektrum. Die fortlaufende Laufschrift aus 2.2.6.27 ist enthalten.
+
 ## 2.2.6.27 · Zwischenstand
 
 - **Laufschrift:** Anstehende Meldungen folgen mit 96 Pixeln Abstand in einem fortlaufenden Nachrichtenstrom. Mehrere Texte können gleichzeitig sichtbar sein; neue Texte werden ohne Neustart oder Sprung angehängt. Verschwundene Texte werden entfernt, Wiederholungsschutz und Innenabstand bleiben erhalten.
