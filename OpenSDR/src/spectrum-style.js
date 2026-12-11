@@ -10,17 +10,40 @@ const brightRainbow = waterfallScheme('classic').rgb.map((rgb, index) => {
     return `rgb(${rgb.map(value => Math.round(value * gain * (1 - white) + 255 * white)).join(',')})`;
 });
 
-// Die Farbe folgt der Pegelhoehe: unten schwach, oben stark wie im Wasserfall.
-export function spectrumStroke(ctx, height, palette, bounds, colorBounds = bounds, contrast = 100, steps = 256, brighten = true) {
-    const scheme = waterfallScheme(palette);
-    if (monochrome.has(palette)) return scheme.palette[255];
-    const colors = palette === 'classic' && brighten ? brightRainbow : scheme.palette;
+// In 3D bleiben tiefe Pegel blau, waehrend duenne Konturen die Zeitebenen trennen.
+// Keine weisse Aufhellung ganzer Flaechen und keine Abdunklung der Signalspitzen.
+const surfaceRainbow = waterfallScheme('classic').rgb.map((rgb, index) => {
+    const level = index / 255, blueLift = 72 * Math.max(0, 1 - level / .58);
+    return [rgb[0], rgb[1], Math.min(255, Math.round(rgb[2] + blueLift))];
+});
+const surfaceColors = surfaceRainbow.map(rgb => `rgb(${rgb.join(',')})`);
+const contourColors = surfaceRainbow.map((rgb, index) => {
+    const light = .24 * Math.max(0, 1 - index / 255 / .72);
+    return `rgb(${rgb.map(value => Math.round(value + (255 - value) * light)).join(',')})`;
+});
+
+function spectrumGradient(ctx, height, bounds, colorBounds, contrast, steps, colors) {
     const gradient = ctx.createLinearGradient(0, height, 0, 0);
     for (let i = 0; i < steps; i++) {
         const position = i / (steps - 1), db = bounds.min + position * (bounds.max - bounds.min);
         gradient.addColorStop(position, colors[Math.round(levelFraction(db, colorBounds, contrast) * 255)]);
     }
     return gradient;
+}
+
+export function spectrum3DStroke(ctx, height, palette, bounds, colorBounds = bounds, contrast = 100, contour = false) {
+    const scheme = waterfallScheme(palette);
+    if (monochrome.has(palette)) return scheme.palette[255];
+    const colors = palette === 'classic' ? contour ? contourColors : surfaceColors : scheme.palette;
+    return spectrumGradient(ctx, height, bounds, colorBounds, contrast, 32, colors);
+}
+
+// Die Farbe folgt der Pegelhoehe: unten schwach, oben stark wie im Wasserfall.
+export function spectrumStroke(ctx, height, palette, bounds, colorBounds = bounds, contrast = 100, steps = 256, brighten = true) {
+    const scheme = waterfallScheme(palette);
+    if (monochrome.has(palette)) return scheme.palette[255];
+    const colors = palette === 'classic' && brighten ? brightRainbow : scheme.palette;
+    return spectrumGradient(ctx, height, bounds, colorBounds, contrast, steps, colors);
 }
 
 export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palette, colorBounds = bounds, contrast, lineWidth = .75 }) {

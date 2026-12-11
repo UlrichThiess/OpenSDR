@@ -1,5 +1,5 @@
 import { levelFraction } from './level-scale.js';
-import { spectrumStroke } from './spectrum-style.js';
+import { spectrum3DStroke } from './spectrum-style.js';
 
 export const spectrum3DHeight = .54;
 export function spectrum3DPlane(width, height, depth) {
@@ -28,6 +28,7 @@ export class SpectrumHistory3D {
         const back = spectrum3DPlane(width, height, 1);
         ctx.lineWidth = ratio * .6;
         for (const tick of ticks) {
+            if (tick.position <= 0 || tick.position >= 1) continue;
             ctx.strokeStyle = tick.major ? '#31465a' : '#1c2d3e';
             ctx.beginPath(); ctx.moveTo(tick.position * width, height);
             ctx.lineTo(back.left + tick.position * back.width, back.bottom); ctx.stroke();
@@ -56,15 +57,16 @@ export class SpectrumHistory3D {
         for (let age = this.length - 1; age >= 0; age--) {
             const depth = age / (this.capacity - 1), plane = spectrum3DPlane(width, height, depth);
             ctx.save(); ctx.translate(0, plane.bottom - plane.height);
-            const color = spectrumStroke(ctx, plane.height, palette, bounds, colorBounds, contrast, 32, false);
+            const color = spectrum3DStroke(ctx, plane.height, palette, bounds, colorBounds, contrast);
             const local = { ...plane, bottom: plane.height };
             trace(this.row(age), local);
             ctx.lineTo(plane.left + plane.width, plane.height); ctx.lineTo(plane.left, plane.height); ctx.closePath();
             ctx.fillStyle = color; ctx.fill();
-            // Leichte Schattierung macht die einzelnen Zeitebenen sichtbar.
-            ctx.fillStyle = `rgba(6,15,27,${.35 + depth * .25})`; ctx.fill();
+            // Saettigung vorne erhalten; entfernte Ebenen nur leicht abdunkeln.
+            ctx.fillStyle = `rgba(6,15,27,${depth * .12})`; ctx.fill();
             trace(this.row(age), local);
-            ctx.strokeStyle = color; ctx.lineWidth = (age ? .45 : .9) * ratio; ctx.stroke(); ctx.restore();
+            ctx.strokeStyle = spectrum3DStroke(ctx, plane.height, palette, bounds, colorBounds, contrast, true);
+            ctx.lineWidth = (age ? .65 : .95) * ratio; ctx.stroke(); ctx.restore();
         }
         if (peaks && this.length) {
             trace(peaks, spectrum3DPlane(width, height, 0));

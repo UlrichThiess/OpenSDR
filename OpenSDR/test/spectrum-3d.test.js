@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SpectrumHistory3D, spectrum3DPlane, spectrum3DHeight } from '../src/spectrum-3d.js';
+import { spectrum3DStroke } from '../src/spectrum-style.js';
 import { waterfallScheme } from '../src/waterfall-colors.js';
 import { normalizePreferences } from '../src/preferences.js';
 
@@ -49,7 +50,9 @@ test('3D zeichnet endliche Koordinaten und behaelt einzelne starke FFT-Bins beim
         assert.ok(trace.flat().every(Number.isFinite)); assert.ok(trace.length <= 513);
         assert.ok(Math.abs(peak[0] - 500) < 3); assert.equal(peak[1], 400 * (1 - spectrum3DHeight));
         assert.equal(gradients.at(-1).bottom, 400); assert.equal(gradients.at(-1).stops.length, 32);
-        assert.equal(gradients.at(-1).stops[0][1], waterfallScheme('classic').palette[0], 'Rauschen nutzt dunkle Wasserfallfarbe');
+        const fill = gradients.at(-2), contour = gradients.at(-1);
+        assert.equal(fill.stops.at(-1)[1], waterfallScheme('classic').palette[255], 'Signalspitzen bleiben voll gesaettigt');
+        assert.notEqual(fill.stops[0][1], contour.stops[0][1], 'Konturlinien heben sich vom blauen Rauschen ab');
     }
     history.paint(ctx, { width: 1000, height: 400, bounds: { min: -100, max: 0 }, palette: 'classic', tuned: -1,
         binAt: position => 1 * (16384 ** position) });
@@ -59,4 +62,27 @@ test('3D zeichnet endliche Koordinaten und behaelt einzelne starke FFT-Bins beim
     assert.equal(normalizePreferences({ controls: { 'audio-spectrum-view': 'oops' } }).controls['audio-spectrum-view'], '2d');
     for (const value of [undefined, 'invalid', '2D', null]) assert.equal(normalizePreferences({ controls: { 'spectrum-view': value } }).controls['spectrum-view'], '2d');
     assert.equal(normalizePreferences({ controls: { 'spectrum-view': '3d' } }).controls['spectrum-view'], '3d');
+});
+
+
+test('3D-Regenbogen zeigt blaues Rauschen, hellere Konturen und unverfaelschte Signalspitzen', () => {
+    const ctx = { createLinearGradient: () => ({ stops: [], addColorStop(at, color) { this.stops.push({ at, color }); } }) };
+    const bounds = { min: 0, max: 1 }, original = structuredClone(waterfallScheme('classic'));
+    const surface = spectrum3DStroke(ctx, 200, 'classic', bounds).stops;
+    const contour = spectrum3DStroke(ctx, 200, 'classic', bounds, bounds, 100, true).stops;
+    for (let i = 0; i < surface.length; i++) {
+        const { at, color } = surface[i], rgb = color.match(/\d+/g).map(Number);
+        if (at < .18) { assert.equal(rgb[0], 0); assert.ok(rgb[2] >= 90 && rgb[2] < 180); assert.notEqual(color, contour[i].color); }
+        if (at >= .72) { assert.equal(color, original.palette[Math.round(at * 255)]); assert.equal(color, contour[i].color); }
+    }
+    assert.deepEqual(waterfallScheme('classic'), original);
+});
+
+test('3D-Raster zeichnet keine aeusseren Frequenzlinien', () => {
+    const lines = []; let path;
+    const ctx = { fillRect() {}, beginPath() { path = []; }, moveTo(x, y) { path.push([x, y]); }, lineTo(x, y) { path.push([x, y]); }, stroke() { lines.push(path); } };
+    new SpectrumHistory3D().paint(ctx, { width: 100, height: 100, bounds: { min: -100, max: 0 }, palette: 'classic', tuned: -1,
+        ticks: [{ position: 0 }, { position: .5 }, { position: 1 }] });
+    const frequency = lines.filter(line => line[0][1] === 100 && line[1][1] < 100);
+    assert.equal(frequency.length, 1); assert.equal(frequency[0][0][0], 50);
 });

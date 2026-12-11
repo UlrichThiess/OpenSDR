@@ -377,7 +377,6 @@ async function startReception(audioReady) {
     showMessage.release();
     dabView?.setMode(state.mode === 'DAB', true);
     status($('source').value === 'demo' ? t('Testsignal aktiv') : t('Empfang aktiv'), 'connected');
-    showMessage($('source').value === 'demo' ? state.mode === 'DAB' ? t('Simuliertes DAB-Senderpaket auf Kanal 5C. Es wird kein Funksignal empfangen.') : t('Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.') : t('Empfänger verbunden. Empfang und Verarbeitung laufen lokal in deinem Browser.'));
 }
 
 async function toggleReceiver() {
@@ -392,7 +391,7 @@ async function toggleReceiver() {
             state.playing = false;
             dabView?.setMode(state.mode === 'DAB', false);
             status(t('Nicht verbunden'));
-            showMessage(t('Empfang gestoppt.'));
+            showMessage('');
         } else {
             if ($('source').value !== 'demo' && (!window.isSecureContext || !navigator.usb)) throw new Error(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'));
             const selection = $('source').value === 'usb' ? usbProvider.requestDevice() : null;
@@ -717,6 +716,7 @@ function paintGrid(ctx, width, height) {
     ctx.strokeStyle = '#24384a';
     ctx.lineWidth = 1;
     for (const tick of axisTicks.get('spectrum') || []) {
+        if (tick.position <= 0 || tick.position >= 1) continue;
         ctx.strokeStyle = tick.major ? '#2b4254' : '#182b3c';
         const x = tick.position * width;
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();

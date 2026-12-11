@@ -1,15 +1,16 @@
 // Nur neue Empfangsmeldungen, keine gespeicherte Historie oder Statushinweise.
 export function initNewsTicker(element) {
-    const text = element.querySelector('span'), queue = [], seen = new Set();
+    const viewport = element.querySelector('.news-ticker-viewport'), text = element.querySelector('span'), queue = [], seen = new Set();
     let animation = null, current = '', startProgress = 0;
     const run = (progress = 0) => {
         animation?.cancel(); animation = null;
         if (!current) current = queue.shift() || '';
         element.hidden = !current;
         if (!current) { text.textContent = ''; return; }
+        seen.add(current);
         text.textContent = current; element.title = current;
         startProgress = progress;
-        const width = element.clientWidth, length = text.getBoundingClientRect().width;
+        const width = viewport.clientWidth, length = text.getBoundingClientRect().width;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const from = width - (width + length) * progress;
         animation = text.animate(reduced ? [{ transform: 'none' }, { transform: 'none' }]
@@ -23,22 +24,20 @@ export function initNewsTicker(element) {
         // Bei Groessenaenderungen die laufende Meldung nicht wieder vorne beginnen.
         const progress = animation.effect.getComputedTiming().progress || 0;
         run(startProgress + (1 - startProgress) * progress);
-    }).observe(element);
+    }).observe(viewport);
     return {
-        add(source, value) {
-            const message = typeof value === 'string' ? value.trim() : '';
+        add(_source, value) {
+            const message = typeof value === 'string' ? value.normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim() : '';
             if (!message) return;
-            const item = `${source} · ${message}`;
-            if (seen.has(item)) return;
-            seen.add(item);
-            if (seen.size > 128) seen.delete(seen.values().next().value);
-            queue.push(item);
+            if (seen.has(message) || queue.includes(message)) return;
+            queue.push(message);
             if (queue.length > 8) queue.shift();
             if (!current) run();
         },
         reset() {
             animation?.cancel(); animation = null; current = '';
-            queue.length = 0; seen.clear(); text.textContent = ''; element.title = ''; element.hidden = true;
+            // Wiederholungsschutz gilt bis zum Neuladen, auch nach Senderwechseln.
+            queue.length = 0; text.textContent = ''; element.title = ''; element.hidden = true;
         }
     };
 }

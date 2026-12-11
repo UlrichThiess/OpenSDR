@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6.26 · Zwischenstand
+
+- **Laufschrift:** Empfangene Texte erscheinen ohne Quellenkürzel und nur einmal bis zum Neuladen, auch nach Senderwechseln und über RDS/DLS/TMC/TPEG hinweg. Der Rahmen ist gleich hoch wie die Kopfzeilen-Buttons; links und rechts bleibt Abstand zum ein- und auslaufenden Text.
+- **Empfang:** Routinemeldungen beim Starten und Stoppen entfallen. Fehler und hilfreiche Rückmeldungen bleiben erhalten.
+- **Spektrum:** Äußere Frequenz-Rasterlinien entfallen in 2D und 3D. Die 3D-Regenbogenfläche zeigt blaues Rauschen mit helleren Konturen und kräftigere Signalspitzen; entfernte Ebenen werden nur leicht abgedunkelt.
+
 ## 2.2.6.25 · Zwischenstand
 
 - **Kopfzeile:** Neue RDS/DLS- und TMC/TPEG-Meldungen laufen in einem grünen Rahmen von rechts nach links. Wiederholungen und gespeicherte Historie werden nicht erneut eingereiht; Senderwechsel leeren die Laufschrift.

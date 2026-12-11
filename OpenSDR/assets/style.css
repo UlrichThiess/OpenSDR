@@ -10,7 +10,7 @@ h2 { font: 600 17px system-ui, sans-serif; letter-spacing: -.025em; }
 button, input, select { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid #55dfce; outline-offset: 3px; }
 .app-shell { max-width: 1800px; margin: auto; padding: 0 16px; }
-.topbar { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #263244; }
+.topbar { --header-control-height: 38px; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #263244; }
 .topbar-left { display: flex; align-items: center; gap: 12px; flex: 1 1 360px; min-width: 0; }
 .brand, .header-station { font: 700 24px system-ui, sans-serif; }
 .brand { text-decoration: none; color: #edf6ff; display: inline-flex; align-items: center; gap: 10px; letter-spacing: -1.3px; }
@@ -150,7 +150,7 @@ main { padding: 12px 0 20px; }
 .empty-stations { padding: 26px; text-align: center; color: #9eb4c5; font-size: 13px; }
 .stations-foot { margin: 10px 0 0; }
 .stations-foot a { text-decoration: none; }
-.message-slot { position: relative; flex: 1 1 180px; min-width: 0; height: 40px; }
+.message-slot { position: relative; flex: 1 1 180px; min-width: 0; height: var(--header-control-height); }
 /* Meldung liegt ausserhalb des Textflusses und kann keine Bedienelemente verschieben. */
 .message { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; min-width: 0; color: #b9d1e0; font-size: 12px; }
 .message[hidden] { display: none; }
@@ -780,7 +780,9 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .settings-menu .source-select select { width: 120px; min-width: 0; font-size: 13px; }
 .spectrum-3d .signal-axis, .spectrum-3d #audio-signal-axis { height: 54%; align-self: end; }
 
-.news-ticker { position: absolute; inset: 3px 0; overflow: hidden; border: 1px solid #45c79b; border-radius: 6px; background: #0c1c21; color: #b6f0d7; font: 14px/32px system-ui, sans-serif; }
+.topbar-right .button { height: var(--header-control-height); }
+.news-ticker { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 10px; overflow: hidden; border: 1px solid #45c79b; border-radius: 6px; background: #0c1c21; color: #b6f0d7; font: 14px/1.4 system-ui, sans-serif; }
 .news-ticker[hidden] { display: none; }
+.news-ticker-viewport { width: 100%; overflow: hidden; }
 .news-ticker span { display: inline-block; white-space: nowrap; will-change: transform; }
 .message-slot:has(.message:not([hidden])) .news-ticker { visibility: hidden; }

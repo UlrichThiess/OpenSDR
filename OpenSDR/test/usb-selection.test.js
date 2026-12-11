@@ -194,7 +194,7 @@ test('Empfangsfehler bleibt nach Stop, Startfehler und erfolgreichem Neustart bi
     assert.match(f.errorText.textContent, /Verbindung fehlgeschlagen.*device open failed/);
     f.context.showMessage(''); assert.match(f.errorText.textContent, /device open failed/);
     f.failStart(false); await f.context.toggleReceiver();
-    assert.equal(f.state.playing, true); assert.match(f.message.textContent, /Empfänger verbunden/);
+    assert.equal(f.state.playing, true); assert.equal(f.message.textContent, '');
     assert.equal(f.dialog.open, true); assert.match(f.errorText.textContent, /USB timeout/); assert.match(f.errorText.textContent, /device open failed/);
     f.close.dispatchEvent(new Event('click')); assert.equal(f.dialog.open, false);
 });

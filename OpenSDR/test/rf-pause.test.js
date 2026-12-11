@@ -106,3 +106,13 @@ test('Wasserfall behaelt seine Geschwindigkeit auch bei weniger USB-Bloecken als
         assert.ok(Math.abs(ui.stats().rows + ui.clock.remainder - 140) < 1e-8, `${buffers} USB-Bloecke/s: weiterhin 20 Pixel/s`);
     }
 });
+
+
+test('2D-Raster laesst aeussere Frequenzlinien aus und behaelt Abstimmungsmarkierung', () => {
+    const grid = main.slice(main.indexOf('function paintGrid('), main.indexOf('function paintCharts('));
+    const lines = []; let path;
+    const ctx = { fillRect() {}, beginPath() { path = []; }, moveTo(x, y) { path.push([x, y]); }, lineTo(x, y) { path.push([x, y]); }, stroke() { lines.push(path); } };
+    const context = vm.createContext({ axisTicks: new Map([['spectrum', [{ position: 0 }, { position: .25 }, { position: 1 }]]]), state: { hz: 50 }, plotBounds: () => ({ min: 0 }), plotSpan: () => 100 });
+    vm.runInContext(grid, context); context.paintGrid(ctx, 100, 100);
+    assert.deepEqual(lines.filter(line => line[0][0] === line[1][0]).map(line => line[0][0]), [25, 50]);
+});
