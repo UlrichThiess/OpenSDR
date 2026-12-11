@@ -101,7 +101,7 @@ const rows = [
 
     ['Band/Frequenz', 'Bande/Fréquence', 'Banda/Frequenza'], ['Band/Name', 'Bande/Nom', 'Banda/Nome'],
     ['Farben', 'Couleurs', 'Colori'], ['Wasserfallfarben', 'Couleurs de la cascade', 'Colori della cascata'], ['Standard', 'Par défaut', 'Predefinito'],
-    ['S/W', 'N/B', 'B/N'], ['Rot', 'Rouge', 'Rosso'], ['Grün', 'Vert', 'Verde'], ['Blau', 'Bleu', 'Blu'], ['Feuer', 'Feu', 'Fuoco'], ['Viridis', 'Viridis', 'Viridis'],
+    ['Weiß', 'Blanc', 'Bianco'], ['Regenbogen', 'Arc-en-ciel', 'Arcobaleno'], ['Rot', 'Rouge', 'Rosso'], ['Grün', 'Vert', 'Verde'], ['Blau', 'Bleu', 'Blu'], ['Feuer', 'Feu', 'Fuoco'], ['Viridis', 'Viridis', 'Viridis'],
     ['Sortierung', 'Trier par', 'Ordina per'],
     ['Signal', 'Signal', 'Segnale'],
     ['Signalpegel', 'Niveau du signal', 'Livello del segnale'],

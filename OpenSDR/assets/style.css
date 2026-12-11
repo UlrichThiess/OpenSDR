@@ -625,7 +625,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-meter:hover, .audio-meter:focus-visible { border-color: #64dcca; }
 .audio-meter.clipped { border-color: #ed7167; }
 .audio-meter.clipped output { color: #ff8f7e; }
-.audio-meter-heading { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10px; }
+.audio-meter-heading { width: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 10px; }
 .audio-meter-heading output { color: #81e3d2; font: 11px ui-monospace, monospace; white-space: nowrap; }
 #audio-meter-canvas, #rf-meter-canvas { display: block; width: 100%; flex: 1 1 0; min-height: 0; height: 0; }
 .rf-card .rf-meter { width: auto; margin: 0 12px 0 8px; }

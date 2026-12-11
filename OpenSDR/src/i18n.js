@@ -111,7 +111,7 @@ export const english = {
 
     'Band/Frequenz': 'Band/Frequency', 'Band/Name': 'Band/Name',
     'Farben': 'Colors', 'Wasserfallfarben': 'Waterfall colors', 'Standard': 'Default',
-    'S/W': 'B/W', 'Rot': 'Red', 'Grün': 'Green', 'Blau': 'Blue', 'Feuer': 'Fire', 'Viridis': 'Viridis',
+    'Weiß': 'White', 'Regenbogen': 'Rainbow', 'Rot': 'Red', 'Grün': 'Green', 'Blau': 'Blue', 'Feuer': 'Fire', 'Viridis': 'Viridis',
     'Sortierung': 'Sort by',
     'Signal': 'Signal',
     'Signalpegel': 'Signal level',

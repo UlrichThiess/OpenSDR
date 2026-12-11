@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6.19 · Zwischenstand
+
+- **Farbauswahl:** „S/W“ heißt „Weiß“, die bisherige Palette „Standard“ heißt „Regenbogen“. Die Regenbogenlinie ist im Spektrum deutlich heller; Wasserfallfarben und bestehende Farbauswahlen bleiben erhalten.
+- **Standardauflösung:** Funk- und Audiospektrum starten nach dem Zurücksetzen mit 1.024 FFT-Punkten. Gespeicherte Auflösungen bleiben erhalten.
+- **Pegelanzeigen:** Sichtbare Beschriftung „Pegel“ entfernt, dBFS-Wert bleibt rechts. Die Balkenanzeige zeigt wieder einzelne Blöcke; vertikale Teilstriche sind kräftiger und mit der weißen Grundlinie verbunden.
+
 ## 2.2.6.18 · Zwischenstand
 
 - **Spektrum:** Eigene Farbauswahl für Funk- und Audiospektrum mit den sieben Wasserfallpaletten. S/W, Rot, Grün und Blau bleiben einfarbig; Standard, Feuer und Viridis folgen der Intensität. Die Signallinie ist dünner und hat keinen Rahmen an den Füllflächenrändern.

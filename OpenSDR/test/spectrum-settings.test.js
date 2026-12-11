@@ -29,7 +29,7 @@ test('Einfarbige Spektren behalten ihre Farbe unabhaengig von Pegel, Achse und K
 });
 
 test('Mehrfarbige Spektren ordnen jeden Pegel wie der Wasserfall zu, auch bei anderer Y-Achse', () => {
-    for (const id of ['classic', 'fire', 'viridis']) for (const contrast of [50, 100, 200]) {
+    for (const id of ['fire', 'viridis']) for (const contrast of [50, 100, 200]) {
         const ctx = context(), bounds = { min: -120, max: -20 }, colors = { min: -100, max: -30 };
         const gradient = spectrumStroke(ctx, 200, id, bounds, colors, contrast);
         assert.deepEqual(gradient.axis, [0, 200, 0, 0]);
@@ -108,6 +108,27 @@ test('Sehr schnelle Glaettung reagiert flotter, bleibt geglaettet und ungueltige
     veryFast.update(new Float32Array(16).fill(-40), .05, .05);
     assert.ok(veryFast.smooth[0] > fast.smooth[0]); assert.ok(veryFast.smooth[0] < -40);
     const preferences = normalizePreferences({ controls: { 'spectrum-resolution': '1025', 'audio-spectrum-resolution': 'Infinity', 'spectrum-palette': 'invalid' } });
-    assert.equal(preferences.controls['spectrum-resolution'], '4096'); assert.equal(preferences.controls['audio-spectrum-resolution'], '2048');
+    assert.equal(preferences.controls['spectrum-resolution'], '1024'); assert.equal(preferences.controls['audio-spectrum-resolution'], '1024');
     assert.equal(preferences.controls['spectrum-palette'], 'gray');
+});
+
+
+test('Regenbogenlinie ist auch bei schwachen Pegeln hell; Wasserfallfarben bleiben erhalten', () => {
+    const before = structuredClone(waterfallScheme('classic'));
+    const palette = spectrumStroke(context(), 200, 'classic', { min: 0, max: 255 }).stops.map(stop => stop.color);
+    for (let i = 0; i < 256; i++) {
+        const rgb = palette[i].match(/\d+/g).map(Number), original = before.rgb[i];
+        assert.ok(rgb.every((value, channel) => value >= original[channel]));
+        assert.ok(rgb.every(value => value >= 89)); assert.equal(Math.max(...rgb), 255);
+        assert.equal(rgb.indexOf(Math.max(...rgb)), original.indexOf(Math.max(...original)));
+    }
+    for (const contrast of [50, 100, 200]) {
+        const bounds = { min: -120, max: -20 }, colors = { min: -100, max: -30 };
+        const gradient = spectrumStroke(context(), 200, 'classic', bounds, colors, contrast);
+        for (const { at, color } of gradient.stops) {
+            const level = levelFraction(bounds.min + at * (bounds.max - bounds.min), colors, contrast);
+            assert.equal(color, palette[Math.round(level * 255)]);
+        }
+    }
+    assert.deepEqual(waterfallScheme('classic'), before);
 });

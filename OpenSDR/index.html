@@ -91,7 +91,7 @@
         <div class="brand-group">
           <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.6.18</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.6.19</a>
             <button id="version-check" type="button" title="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -129,7 +129,7 @@
         <section class="scope-card spectrum-card rf-card" aria-label="Signal">
           <div id="rf-views" class="rf-views">
           <button id="rf-meter" type="button" class="audio-meter rf-meter">
-            <span class="audio-meter-heading"><span>Pegel</span><output id="rf-level-value" aria-live="off">−∞ dBFS</output></span>
+            <span class="audio-meter-heading"><output id="rf-level-value" aria-live="off">−∞ dBFS</output></span>
             <canvas id="rf-meter-canvas" aria-hidden="true"></canvas>
           </button>
           <div id="rf-meter-splitter" class="plot-height-splitter rf-meter-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="rf-meter rf-spectrum-section" aria-label="Signalpegelhöhe" title="Signalpegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard"></div>
@@ -229,7 +229,7 @@
       <section class="audio-card" aria-label="Audio">
         <div id="audio-stack" class="audio-stack">
         <button id="audio-meter" type="button" class="audio-meter">
-          <span class="audio-meter-heading"><span>Pegel</span><output id="audio-level-value" aria-live="off">−∞ dBFS</output></span>
+          <span class="audio-meter-heading"><output id="audio-level-value" aria-live="off">−∞ dBFS</output></span>
           <canvas id="audio-meter-canvas" aria-hidden="true"></canvas>
         </button>
         <div id="audio-meter-splitter" class="plot-height-splitter audio-meter-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-meter audio-spectrum-section" aria-label="Audiopegelhöhe" title="Audiopegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard"></div>
@@ -335,16 +335,16 @@
     <label><span>Zoom</span><select id="plot-zoom" aria-label="Zoom"></select></label>
     <label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.05">Sehr schnell</option><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
     <label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
-    <label>Farben <select id="spectrum-palette" aria-label="Spektrumfarben"><option value="classic">Standard</option><option value="gray" selected>S/W</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
-    <label>Auflösung <select id="spectrum-resolution" aria-label="Spektrumauflösung" title="FFT-Punkte: Mehr Punkte zeigen feinere Frequenzdetails und benötigen mehr Rechenleistung."><option value="1024">1024</option><option value="2048">2048</option><option value="4096" selected>4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
+    <label>Farben <select id="spectrum-palette" aria-label="Spektrumfarben"><option value="classic">Regenbogen</option><option value="gray" selected>Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
+    <label>Auflösung <select id="spectrum-resolution" aria-label="Spektrumauflösung" title="FFT-Punkte: Mehr Punkte zeigen feinere Frequenzdetails und benötigen mehr Rechenleistung."><option value="1024" selected>1024</option><option value="2048">2048</option><option value="4096">4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
     <label>Geschwindigkeit <select id="waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
-    <label>Farben <select id="waterfall-palette" aria-label="Wasserfallfarben"><option value="classic">Standard</option><option value="gray">S/W</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
+    <label>Farben <select id="waterfall-palette" aria-label="Wasserfallfarben"><option value="classic">Regenbogen</option><option value="gray">Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
     <label>Glättung <select id="audio-averaging" aria-label="Spektrumglättung"><option value="0.05">Sehr schnell</option><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
     <label class="peak-switch">Spitzenwerte <select id="audio-peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
-    <label>Farben <select id="audio-spectrum-palette" aria-label="Spektrumfarben"><option value="classic">Standard</option><option value="gray" selected>S/W</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
-    <label>Auflösung <select id="audio-spectrum-resolution" aria-label="Spektrumauflösung" title="FFT-Punkte: Mehr Punkte zeigen feinere Frequenzdetails und benötigen mehr Rechenleistung."><option value="1024">1024</option><option value="2048" selected>2048</option><option value="4096">4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
+    <label>Farben <select id="audio-spectrum-palette" aria-label="Spektrumfarben"><option value="classic">Regenbogen</option><option value="gray" selected>Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
+    <label>Auflösung <select id="audio-spectrum-resolution" aria-label="Spektrumauflösung" title="FFT-Punkte: Mehr Punkte zeigen feinere Frequenzdetails und benötigen mehr Rechenleistung."><option value="1024" selected>1024</option><option value="2048">2048</option><option value="4096">4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
     <label>Geschwindigkeit <select id="audio-waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
-    <label>Farben <select id="audio-waterfall-palette" aria-label="Wasserfallfarben"><option value="classic">Standard</option><option value="gray">S/W</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
+    <label>Farben <select id="audio-waterfall-palette" aria-label="Wasserfallfarben"><option value="classic">Regenbogen</option><option value="gray">Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
   </div>
 
   <script defer src="./vendor/runtime.js"></script>

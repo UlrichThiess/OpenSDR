@@ -24,7 +24,7 @@ export function needleGeometry(width, height, minimum = -60, maximum = 0) {
     };
 }
 
-// Durchgehendes Farbband mit feinen Teilstrichen wie bei einem analogen Messinstrument.
+// Segmentierter Balken bzw. Zeigerbogen mit durchgehender Grundlinie.
 export function paintLevelMeter({ ctx, width: w, height: h }, { mode, displayed, active, peakDb, minimum = -60, maximum = 0 }) {
     const fraction = db => Math.max(0, Math.min(1, (db - minimum) / (maximum - minimum)));
     const redFrom = minimum + (maximum - minimum) * .8;
@@ -35,13 +35,17 @@ export function paintLevelMeter({ ctx, width: w, height: h }, { mode, displayed,
         const gradient = ctx.createLinearGradient(left, 0, w - 9, 0);
         gradient.addColorStop(0, '#397aaf'); gradient.addColorStop(.65, '#83c9e8');
         gradient.addColorStop(.8, '#b8d2de'); gradient.addColorStop(.81, '#b96074'); gradient.addColorStop(1, '#e44f66');
-        ctx.fillStyle = '#203449'; ctx.fillRect(left, y, span, 14);
-        ctx.fillStyle = gradient; ctx.fillRect(left, y, span * fraction(displayed), 14);
+        const blocks = 60, pitch = span / blocks, gap = Math.min(2, pitch * .3);
+        const lit = active ? Math.floor(fraction(displayed) * blocks) : 0;
+        for (let i = 0; i < blocks; i++) {
+            ctx.fillStyle = i < lit ? gradient : '#203449';
+            ctx.fillRect(left + i * pitch + gap / 2, y, Math.max(0, pitch - gap), 14);
+        }
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(left, y + 14); ctx.lineTo(left + span, y + 14); ctx.stroke();
         for (let i = 0; i <= 30; i++) {
-            const x = left + span * i / 30; ctx.strokeStyle = i >= 24 ? '#e78196' : '#b0c5d6'; ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(x, y - (i % 5 === 0 ? 5 : 2)); ctx.lineTo(x, y + 3); ctx.stroke();
+            const x = left + span * i / 30; ctx.strokeStyle = i >= 24 ? '#e78196' : '#b0c5d6'; ctx.lineWidth = i % 5 === 0 ? 2 : 1.5;
+            ctx.beginPath(); ctx.moveTo(x, y - (i % 5 === 0 ? 5 : 2)); ctx.lineTo(x, y + 14); ctx.stroke();
         }
         for (const db of ticks) {
             ctx.fillStyle = db > redFrom ? '#e78196' : '#b7cbd7'; ctx.textAlign = db === minimum ? 'left' : db === maximum ? 'right' : 'center';

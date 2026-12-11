@@ -21,7 +21,7 @@ export const controlDefaults = {
     'audio-frequency-min': 20, 'audio-frequency-max': 20000, 'audio-filter-height': 120,
     'audio-averaging': '0.3', 'audio-peak-hold': 'off', 'audio-waterfall-speed': 'normal',
     'waterfall-palette': 'classic', 'audio-waterfall-palette': 'classic',
-    'spectrum-palette': 'gray', 'audio-spectrum-palette': 'gray', 'spectrum-resolution': '4096', 'audio-spectrum-resolution': '2048',
+    'spectrum-palette': 'gray', 'audio-spectrum-palette': 'gray', 'spectrum-resolution': '1024', 'audio-spectrum-resolution': '1024',
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
     'station-search': '', 'station-band': 'all', 'station-now': true,
     'station-date': '', 'station-time': '',

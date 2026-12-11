@@ -68,16 +68,32 @@ test('Neuer Sender, Filter oder Empfangsstart bekommt eine eigene HF-Peak-Genera
     assert.notEqual(level.read(spectrum, config, 7).generation, returned);
 });
 
-test('Balken ist durchgehend, mit blauer Skala, rotem Ende und getrenntem aktuellem Zeiger', () => {
+test('Pegelbalken hat einzelne Bloecke und kraeftige Teilstriche bis zur Grundlinie', () => {
     const rectangles = [], lines = [], colors = [], labels = [];
     const ctx = { fillRect(x, y, w, h) { rectangles.push({ x, y, w, h, color: this.fillStyle }); },
         createLinearGradient: () => ({ addColorStop(at, color) { colors.push({ at, color }); } }),
-        fillText(text) { labels.push(text); }, beginPath() {}, moveTo() {}, lineTo() {}, stroke() { lines.push(this.strokeStyle); } };
+        fillText(text) { labels.push(text); }, beginPath() { this.path = []; }, moveTo(x, y) { this.path.push([x, y]); },
+        lineTo(x, y) { this.path.push([x, y]); }, stroke() { lines.push({ color: this.strokeStyle, width: this.lineWidth, path: this.path }); } };
     paintLevelMeter({ ctx, width: 300, height: 190 }, { mode: 'bar', displayed: -30, peakDb: -10, active: true });
-    assert.equal(rectangles.length, 3); // Hintergrund, durchgehender Pegel, Peak.
-    assert.equal(rectangles[1].w, 141); assert.ok(lines.includes('#eef4ff'));
+    const blocks = rectangles.filter(r => r.color !== '#fff');
+    assert.equal(blocks.length, 60); assert.equal(blocks.filter(r => r.color !== '#203449').length, 30);
+    for (let i = 1; i < blocks.length; i++) assert.ok(blocks[i].x > blocks[i - 1].x + blocks[i - 1].w, 'Sichtbare Luecken zwischen Bloecken');
+    assert.ok(lines.some(l => l.color === '#eef4ff'));
+    const baseline = lines.find(l => l.color === '#ffffff').path[0][1];
+    const ticks = lines.filter(l => ['#e78196', '#b0c5d6'].includes(l.color));
+    assert.equal(ticks.length, 31);
+    for (const line of ticks) {
+        assert.ok(line.width >= 1.5); assert.equal(line.path[0][0], line.path[1][0]);
+        assert.ok(line.path[0][1] < baseline); assert.equal(line.path[1][1], baseline);
+    }
     assert.ok(colors.some(c => c.at === 1 && c.color === '#e44f66'));
     assert.deepEqual(labels, ['-60', '-50', '-40', '-30', '-20', '-10', '0']);
+    for (const [active, displayed, expected] of [[false, 0, 0], [true, -60, 0], [true, 0, 60]]) {
+        rectangles.length = 0;
+        paintLevelMeter({ ctx, width: 180, height: 80 }, { mode: 'bar', active, displayed });
+        assert.equal(rectangles.filter(r => r.color !== '#203449').length, expected);
+        assert.ok(rectangles.every(r => r.w > 0 && r.x >= 9 && r.x + r.w <= 171));
+    }
 });
 
 test('Weisse Grundlinie liegt unter dem Farbband; der Zeiger reicht ueber Teilstriche und Band hinaus', () => {
