@@ -15,7 +15,7 @@ const cancelled = Object.assign(new Error('cancelled'), { name: 'NotFoundError' 
 const deferred = () => { let resolve, reject; const promise = new Promise((ok, no) => { resolve = ok; reject = no; }); return { promise, resolve, reject }; };
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const section = (start, end) => main.slice(main.indexOf(start), main.indexOf(end, main.indexOf(start)));
-const uiCode = [section('function receiverSource()', 'const radio ='), section('function currentReceiverControls()', 'function currentPreferences()'), section('async function startReception(', 'function loadPresets()'),
+const uiCode = [section('function receiverSource()', '\n}') + '\n}', section('function currentReceiverControls()', 'function currentPreferences()'), section('async function startReception(', 'function loadPresets()'),
     section('function status(', 'function formatMHz('),
     section('function updateUsbDeviceLabel()', 'function wireControls()'), section('function handleRadioEvent(', 'function setMuted(')].join('\n');
 

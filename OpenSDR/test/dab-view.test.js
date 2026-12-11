@@ -33,7 +33,8 @@ test('DAB-Zaehler und Senderauswahl folgen der Programmliste und leeren sich bei
 
 test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Band III', () => {
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-    const code = main.slice(main.indexOf('function receiverSource()'), main.indexOf('const radio ='))
+    const sourceStart = main.indexOf('function receiverSource()');
+    const code = main.slice(sourceStart, main.indexOf('\n}', sourceStart) + 2)
         + main.slice(main.indexOf('function changeMode('), main.indexOf('\nfunction clearRds('));
     for (const receiver of ['rtl', 'sdrplay']) for (const hz of [7100000, 99500000, 178352000, 220352000, 433500000]) {
         const fields = new Map();
