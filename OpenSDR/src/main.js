@@ -759,7 +759,6 @@ function paintCharts(utc = Date.now()) {
     const bounds = spectrumBounds(), displayRange = bounds.max - bounds.min;
     paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
         levelAt: x => smooth[scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset)],
-        colorLevelAt: x => levels.raw[scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset)],
         palette: $('spectrum-palette').value, colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, lineWidth: .75 * ratio });
     if ($('peak-hold').value !== 'off') {
         ctx.beginPath();

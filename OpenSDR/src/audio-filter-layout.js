@@ -14,7 +14,7 @@ export function initAudioFilterSplit(onChange) {
     const split = get('audio-split'), filter = get('audio-filter-height'), meter = get('audio-meter-height');
     return initStackLayout({
         area, splitters: [get('audio-meter-splitter'), get('audio-splitter'), get('audio-filter-splitter')],
-        minima: [72, 100, 100, 120], maxima: [220], gaps: 52,
+        minima: [72, 100, 100, 120], maxima: [165], gaps: 52,
         read(total) {
             const level = Number(meter.value), height = Number(filter.value), rest = Math.max(0, total - height - level);
             return [level, rest * Number(split.value) / 100, rest * (1 - Number(split.value) / 100), height];

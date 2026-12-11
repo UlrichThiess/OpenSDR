@@ -74,7 +74,7 @@ test('Durchgehender Pegelbalken waechst mit der Hoehe; Teilstriche ragen ueber d
         createLinearGradient: () => ({ addColorStop(at, color) { colors.push({ at, color }); } }),
         fillText(text) { labels.push(text); }, beginPath() { this.path = []; }, moveTo(x, y) { this.path.push([x, y]); },
         lineTo(x, y) { this.path.push([x, y]); }, stroke() { lines.push({ color: this.strokeStyle, width: this.lineWidth, path: this.path }); } };
-    paintLevelMeter({ ctx, width: 300, height: 190 }, { mode: 'bar', displayed: -30, peakDb: -10, active: true });
+    paintLevelMeter({ ctx, width: 300, height: 141 }, { mode: 'bar', displayed: -30, peakDb: -10, active: true });
     const bands = rectangles.filter(r => r.color !== '#fff');
     assert.equal(bands.length, 2); assert.equal(bands[0].w, 282); assert.equal(bands[1].w, 141);
     assert.equal(bands[0].x, bands[1].x); assert.equal(bands[0].h, bands[1].h); assert.ok(bands[0].h > 28);
@@ -95,19 +95,21 @@ test('Durchgehender Pegelbalken waechst mit der Hoehe; Teilstriche ragen ueber d
         assert.ok(rectangles.every(r => r.w > 0 && r.x >= 9 && r.x + r.w <= 171));
     }
     const heights = [];
-    for (const height of [50, 86, 196]) {
+    for (const height of [48, 86, 141]) {
         rectangles.length = 0;
         paintLevelMeter({ ctx, width: 300, height }, { mode: 'bar', active: true, displayed: -30 });
         heights.push(rectangles[0].h);
     }
-    assert.ok(heights[0] < heights[1] && heights[2] > 2 * heights[1]);
+    assert.ok(heights[0] >= 14);
+    assert.ok(heights[0] < heights[1] && heights[1] < heights[2]);
+    assert.ok(heights[2] > 2 * heights[0]);
 });
 
 test('Weisse Grundlinie liegt unter dem Farbband; der Zeiger reicht ueber Teilstriche und Band hinaus', () => {
     const ctx = { arcs: [], lines: [], beginPath() { this.path = []; }, moveTo(x, y) { this.path.push([x, y]); }, lineTo(x, y) { this.path.push([x, y]); },
         arc(cx, cy, radius) { this.arcs.push({ cx, cy, radius, color: this.strokeStyle }); },
         stroke() { this.lines.push({ path: this.path, color: this.strokeStyle }); }, fillText() {}, fillRect() {}, createLinearGradient: () => ({ addColorStop() {} }) };
-    for (const [width, height] of [[180, 50], [230, 190], [800, 190]]) {
+    for (const [width, height] of [[180, 48], [230, 141], [800, 141]]) {
         ctx.arcs = []; ctx.lines = [];
         paintLevelMeter({ ctx, width, height }, { mode: 'needle', displayed: -30, active: true });
         const { cx, cy, radius, angle, baselineRadius, needleRadius, majorRadius, bandWidth } = needleGeometry(width, height);
@@ -127,5 +129,6 @@ test('Weisse Grundlinie liegt unter dem Farbband; der Zeiger reicht ueber Teilst
     const baseline = ctx.lines.find(line => line.color === '#ffffff').path;
     const needle = ctx.lines.find(line => line.color === '#eef4ff').path;
     assert.ok(baseline[0][1] > 57); assert.ok(needle[0][1] > baseline[0][1] && needle[1][1] < 35);
-    assert.ok(needleGeometry(600, 196).bandWidth > 2 * needleGeometry(600, 86).bandWidth);
+    assert.ok(needleGeometry(600, 48).bandWidth >= 7);
+    assert.ok(needleGeometry(600, 141).bandWidth > 2 * needleGeometry(600, 48).bandWidth);
 });

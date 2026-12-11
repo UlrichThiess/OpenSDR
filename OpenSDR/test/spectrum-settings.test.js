@@ -17,13 +17,13 @@ const context = () => ({ gradients: [], lines: [], globalAlpha: 1,
     },
     beginPath() { this.path = []; }, moveTo(x, y) { this.path.push([x, y]); }, lineTo(x, y) { this.path.push([x, y]); },
     stroke() { this.lines.push({ path: this.path.slice(), color: this.strokeStyle, width: this.lineWidth }); },
-    closePath() {}, fill() { this.fillAlpha = this.globalAlpha; }
+    closePath() {}, fill() { this.fillAlpha = this.globalAlpha; this.fillColor = this.fillStyle; }
 });
 
 test('Einfarbige Spektren behalten ihre Farbe unabhaengig von Pegel, Achse und Kontrast', () => {
     const ctx = context();
     for (const id of ['gray', 'red', 'green', 'blue']) for (const min of [-120, -40]) for (const contrast of [50, 100, 200]) {
-        assert.equal(spectrumStroke(ctx, 200, id, x => min + x, { min: -90, max: -10 }, contrast), waterfallScheme(id).palette[255]);
+        assert.equal(spectrumStroke(ctx, 200, id, { min, max: 0 }, { min: -90, max: -10 }, contrast), waterfallScheme(id).palette[255]);
     }
     assert.equal(ctx.gradients.length, 0);
 });
@@ -31,8 +31,8 @@ test('Einfarbige Spektren behalten ihre Farbe unabhaengig von Pegel, Achse und K
 test('Mehrfarbige Spektren ordnen jeden Pegel wie der Wasserfall zu, auch bei anderer Y-Achse', () => {
     for (const id of ['fire', 'viridis']) for (const contrast of [50, 100, 200]) {
         const ctx = context(), bounds = { min: -120, max: -20 }, colors = { min: -100, max: -30 };
-        const gradient = spectrumStroke(ctx, 256, id, x => bounds.min + x / 255 * (bounds.max - bounds.min), colors, contrast);
-        assert.deepEqual(gradient.axis, [0, 0, 255, 0]);
+        const gradient = spectrumStroke(ctx, 200, id, bounds, colors, contrast);
+        assert.deepEqual(gradient.axis, [0, 200, 0, 0]);
         for (const { at, color } of gradient.stops) {
             const level = levelFraction(bounds.min + at * (bounds.max - bounds.min), colors, contrast);
             assert.equal(color, waterfallScheme(id).palette[Math.round(level * 255)]);
@@ -115,7 +115,7 @@ test('Sehr schnelle Glaettung reagiert flotter, bleibt geglaettet und ungueltige
 
 test('Regenbogenlinie hellt nur dunkle Farben auf; starke Signale behalten die satten Wasserfallfarben', () => {
     const before = structuredClone(waterfallScheme('classic'));
-    const palette = spectrumStroke(context(), 256, 'classic', x => x, { min: 0, max: 255 }).stops.map(stop => stop.color);
+    const palette = spectrumStroke(context(), 200, 'classic', { min: 0, max: 255 }).stops.map(stop => stop.color);
     for (let i = 0; i < 256; i++) {
         const rgb = palette[i].match(/\d+/g).map(Number), original = before.rgb[i];
         assert.ok(rgb.every((value, channel) => value >= original[channel]));
@@ -125,10 +125,15 @@ test('Regenbogenlinie hellt nur dunkle Farben auf; starke Signale behalten die s
     assert.deepEqual(waterfallScheme('classic'), before);
 });
 
-test('Geglaettete Kurve nutzt aktuelle Wasserfallintensitaet fuer ihre Farbe', () => {
-    const ctx = context(), raw = [-100, -20, 0], smooth = [-90, -70, -50];
-    paintSpectrumTrace(ctx, { width: 3, height: 100, bounds: { min: -100, max: 0 }, palette: 'fire',
-        levelAt: x => smooth[x], colorLevelAt: x => raw[x] });
+test('Linie und Fuellflaeche verwenden denselben vertikalen Farbverlauf unabhaengig von Frequenz und Glaettung', () => {
+    const ctx = context(), smooth = [-90, -70, -50];
+    paintSpectrumTrace(ctx, { width: 3, height: 100, bounds: { min: -100, max: 0 }, palette: 'fire', levelAt: x => smooth[x] });
     assert.deepEqual(ctx.lines[0].path.map(([x, y]) => [x, Math.round(y)]), [[0, 90], [1, 70], [2, 50]]);
-    assert.deepEqual(ctx.gradients[0].stops.map(s => s.color), raw.map(db => waterfallScheme('fire').palette[Math.round((db + 100) / 100 * 255)]));
+    assert.deepEqual(ctx.gradients[0].axis, [0, 100, 0, 0]);
+    assert.strictEqual(ctx.lines[0].color, ctx.fillColor);
+    assert.equal(ctx.gradients[0].stops[0].color, waterfallScheme('fire').palette[0]);
+    assert.equal(ctx.gradients[0].stops[255].color, waterfallScheme('fire').palette[255]);
+    paintSpectrumTrace(ctx, { width: 40, height: 100, bounds: { min: -100, max: 0 }, palette: 'fire', levelAt: x => x % 2 ? -20 : -95 });
+    assert.deepEqual(ctx.gradients[1].axis, ctx.gradients[0].axis);
+    assert.deepEqual(ctx.gradients[1].stops, ctx.gradients[0].stops);
 });

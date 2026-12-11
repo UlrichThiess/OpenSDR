@@ -13,7 +13,8 @@ export class MeterPeakHold {
 }
 
 function scaleMetrics(height) {
-    const scale = Math.max(.65, height / 86);
+    // Auch zusammengeschoben bleibt das Farbband gut sichtbar; mehr Hoehe verbreitert es.
+    const scale = Math.max(1, height / 60);
     return { scale, minor: 4 + Math.max(0, scale - 1), major: 8 + 2 * Math.max(0, scale - 1) };
 }
 

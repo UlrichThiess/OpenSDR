@@ -10,21 +10,21 @@ const brightRainbow = waterfallScheme('classic').rgb.map((rgb, index) => {
     return `rgb(${rgb.map(value => Math.round(value * gain * (1 - white) + 255 * white)).join(',')})`;
 });
 
-// Farbe folgt den aktuellen Messwerten wie im Wasserfall, unabhaengig von der Kurvenglaettung.
-export function spectrumStroke(ctx, width, palette, levelAt, colorBounds, contrast = 100) {
+// Die Farbe folgt der Pegelhoehe: unten schwach, oben stark wie im Wasserfall.
+export function spectrumStroke(ctx, height, palette, bounds, colorBounds = bounds, contrast = 100) {
     const scheme = waterfallScheme(palette);
     if (monochrome.has(palette)) return scheme.palette[255];
     const colors = palette === 'classic' ? brightRainbow : scheme.palette;
-    const last = Math.max(1, Math.ceil(width) - 1);
-    const gradient = ctx.createLinearGradient(0, 0, last, 0);
-    for (let x = 0; x <= last; x++) {
-        gradient.addColorStop(x / last, colors[Math.round(levelFraction(levelAt(x), colorBounds, contrast) * 255)]);
+    const gradient = ctx.createLinearGradient(0, height, 0, 0);
+    for (let i = 0; i < 256; i++) {
+        const db = bounds.min + i / 255 * (bounds.max - bounds.min);
+        gradient.addColorStop(i / 255, colors[Math.round(levelFraction(db, colorBounds, contrast) * 255)]);
     }
     return gradient;
 }
 
-export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palette, colorLevelAt = levelAt, colorBounds = bounds, contrast, lineWidth = .75 }) {
-    const stroke = spectrumStroke(ctx, width, palette, colorLevelAt, colorBounds, contrast);
+export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palette, colorBounds = bounds, contrast, lineWidth = .75 }) {
+    const stroke = spectrumStroke(ctx, height, palette, bounds, colorBounds, contrast);
     ctx.beginPath();
     for (let x = 0; x < Math.ceil(width); x++) {
         const y = (1 - levelFraction(levelAt(x), bounds)) * height;

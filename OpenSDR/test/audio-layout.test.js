@@ -14,9 +14,9 @@ function fixture(kind, run, saved) {
             ...(audio ? ['audio-stack', 'audio-filter-height', 'audio-filter-splitter'] : [])];
         const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
         for (const element of Object.values(elements)) { element.style = {}; element.classList.remove = () => {}; }
-        const area = elements[audio ? 'audio-stack' : 'rf-views'], panel = new Element(); area.clientHeight = audio ? 852 : 643;
+        const area = elements[audio ? 'audio-stack' : 'rf-views'], panel = new Element(); area.clientHeight = audio ? 762 : 553;
         area.closest = () => panel;
-        elements[`${prefix}-split`].value = 50; elements[`${prefix}-meter-height`].value = 200;
+        elements[`${prefix}-split`].value = 50; elements[`${prefix}-meter-height`].value = 110;
         if (audio) elements['audio-filter-height'].value = 200;
         if (saved) for (const [id, value] of Object.entries(saved)) if (elements[id]) elements[id].value = value;
         document.getElementById = id => elements[id];
@@ -35,7 +35,7 @@ function fixture(kind, run, saved) {
 
 for (const kind of ['audio', 'rf']) {
     const minima = kind === 'audio' ? [72, 100, 100, 120] : [72, 120, 100];
-    const gaps = kind === 'audio' ? 52 : 43, initial = minima.map(() => 200), total = initial.length * 200, height = total + gaps;
+    const gaps = kind === 'audio' ? 52 : 43, initial = minima.map((_, i) => i === 0 ? 110 : 200), total = initial.reduce((a, b) => a + b), height = total + gaps;
     test(`${kind}: Fenster schrumpft vom letzten Bereich bis zum Pegel, Wachstum nur unten`, () => fixture(kind, ui => {
         assert.deepEqual(ui.controller.rows(), initial);
         let remaining = total;
@@ -73,15 +73,15 @@ for (const kind of ['audio', 'rf']) {
         assert.deepEqual(ui.controller.rows(), initial);
         ui.window.fire('pointerup', { clientY: -1000 }); assert.deepEqual(ui.controller.rows(), initial);
     }));
-    test(`${kind}: Pegelhoehe bleibt bei Maus, Tastatur und Fensterwachstum auf 220 begrenzt`, () => fixture(kind, ui => {
+    test(`${kind}: Pegelhoehe bleibt bei Maus, Tastatur und Fensterwachstum auf 165 begrenzt`, () => fixture(kind, ui => {
         const upper = ui.splitters[0];
         upper.fire('pointerdown', { clientY: 100 }); ui.window.fire('pointerup', { clientY: 100 }); assert.equal(ui.writes(), 0);
         upper.fire('pointerdown', { clientY: 100 }); ui.window.fire('pointermove', { clientY: 10000 });
-        assert.deepEqual(ui.controller.rows(), [220, 180, ...initial.slice(2)]);
-        assert.equal(upper.attributes['aria-valuemax'], '220');
+        assert.deepEqual(ui.controller.rows(), [165, 145, ...initial.slice(2)]);
+        assert.equal(upper.attributes['aria-valuemax'], '165');
         ui.window.fire('pointermove', { clientY: 100 }); ui.window.fire('pointerup', { clientY: 100 }); assert.deepEqual(ui.controller.rows(), initial);
-        upper.fire('keydown', { key: 'PageDown' }); upper.fire('keydown', { key: 'PageDown' }); assert.equal(ui.controller.rows()[0], 220);
-        ui.resize(height + 300); assert.equal(ui.controller.rows()[0], 220); assert.equal(ui.controller.rows().at(-1), 500);
+        upper.fire('keydown', { key: 'PageDown' }); upper.fire('keydown', { key: 'PageDown' }); assert.equal(ui.controller.rows()[0], 165);
+        ui.resize(height + 300); assert.equal(ui.controller.rows()[0], 165); assert.equal(ui.controller.rows().at(-1), 500);
         upper.fire('dblclick'); assert.equal(ui.controller.rows()[0], 110);
     }));
     test(`${kind}: Aeusserer Abbruch stellt neben Fensterhoehe die gesamte Aufteilung wieder her`, () => fixture(kind, ui => {
@@ -107,10 +107,10 @@ for (const kind of ['audio', 'rf']) {
 test('Stapel erhaelt Summe sowie Mindest- und Pegelhoechsthoehen bei beliebigen Zuegen', () => {
     for (const minima of [[72, 120, 100], [72, 100, 100, 120]]) {
         for (let total = 400; total <= 2000; total += 17) for (const delta of [-3000, -30, 0, 43, 3000]) for (let index = 0; index < minima.length - 1; index++) {
-            const rows = fitStack(minima.map(() => 300), total, minima, [220]);
-            const next = moveStackSplit(rows, minima, index, delta, [220]);
+            const rows = fitStack(minima.map(() => 300), total, minima, [165]);
+            const next = moveStackSplit(rows, minima, index, delta, [165]);
             assert.ok(Math.abs(next.reduce((a, b) => a + b) - total) < 1e-8);
-            next.forEach((value, i) => assert.ok(value >= minima[i])); assert.ok(next[0] <= 220);
+            next.forEach((value, i) => assert.ok(value >= minima[i])); assert.ok(next[0] <= 165);
         }
     }
     assert.equal(stackSplitterEnabled([72, 100, 120], [72, 100, 120], 0), false);
@@ -118,11 +118,11 @@ test('Stapel erhaelt Summe sowie Mindest- und Pegelhoechsthoehen bei beliebigen 
     assert.equal(stackSplitterEnabled([72, 100, 500], [72, 100, 120], 0), true);
 });
 
-test('Alte und ungueltige Pegelhoehen werden beim Laden auf 72 bis 220 Pixel begrenzt', () => {
+test('Alte und ungueltige Pegelhoehen werden beim Laden auf 72 bis 165 Pixel begrenzt', () => {
     for (const id of ['audio-meter-height', 'rf-meter-height']) {
         assert.equal(normalizePreferences({}).controls[id], 110);
-        assert.equal(normalizePreferences({ controls: { [id]: 2000 } }).controls[id], 220);
+        assert.equal(normalizePreferences({ controls: { [id]: 2000 } }).controls[id], 165);
         assert.equal(normalizePreferences({ controls: { [id]: 0 } }).controls[id], 72);
-        fixture(id.startsWith('audio') ? 'audio' : 'rf', ui => assert.equal(ui.controller.rows()[0], 220), { [id]: 2000 });
+        fixture(id.startsWith('audio') ? 'audio' : 'rf', ui => assert.equal(ui.controller.rows()[0], 165), { [id]: 2000 });
     }
 });

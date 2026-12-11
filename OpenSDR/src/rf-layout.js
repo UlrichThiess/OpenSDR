@@ -13,7 +13,7 @@ export function initRfSplit(onChange) {
     const get = id => document.getElementById(id);
     const area = get('rf-views'), plots = get('rf-plots'), split = get('rf-split'), meter = get('rf-meter-height');
     return initStackLayout({
-        area, splitters: [get('rf-meter-splitter'), get('rf-splitter')], minima: [72, 120, 100], maxima: [220], gaps: 43,
+        area, splitters: [get('rf-meter-splitter'), get('rf-splitter')], minima: [72, 120, 100], maxima: [165], gaps: 43,
         read(total) {
             const height = Number(meter.value), rest = Math.max(0, total - height);
             return [height, rest * Number(split.value) / 100, rest * (1 - Number(split.value) / 100)];

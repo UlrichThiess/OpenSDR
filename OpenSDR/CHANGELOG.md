@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6.21 · Zwischenstand
+
+- **Spektrumfarben:** Linie und Füllfläche verwenden einen vertikalen, zur Pegelhöhe passenden Verlauf aus der Wasserfallpalette. Frequenzspalten werden nicht mehr durchgehend mit ihrer Spitzenfarbe gefüllt; monochrome Farben bleiben einfarbig.
+- **Pegelanzeigen:** Dickere Farbbänder schon bei Mindesthöhe. Balken und Zeigerbogen werden mit der Höhe des jeweiligen Bereichs weiter dicker.
+- **Höhengrenze:** Signal- und Audiopegel lassen sich auf höchstens 165 Pixel vergrößern, das 1,5-Fache der Standardhöhe von 110 Pixeln. Größere gespeicherte Höhen werden beim Laden entsprechend begrenzt.
+
 ## 2.2.6.20 · Zwischenstand
 
 - **Spektrumfarben:** Mehrfarbige Linien verwenden die aktuellen Intensitäten des Wasserfalls bei weiterhin geglätteter Kurvenhöhe. Nur dunkle Regenbogenfarben werden aufgehellt; starke Signale behalten ihre satten Farben.
