@@ -68,7 +68,7 @@ export function cursorText({ frequency, db, utc }, { waterfall = false, rf = fal
 }
 
 export function initPlotCursor(canvas, { read, waterfall = false, rf = false }) {
-    let point = null, dragging = false, overlay = null, vertical, horizontal, tip;
+    let point = null, dragging = false, overlay = null, tip;
     const hide = () => { if (overlay) overlay.hidden = true; };
     function refresh() {
         if (!point || dragging) { hide(); return; }
@@ -76,15 +76,12 @@ export function initPlotCursor(canvas, { read, waterfall = false, rf = false }) 
         if (!(rect.width > 0 && rect.height > 0) || x < 0 || y < 0 || x >= rect.width || y >= rect.height) { hide(); return; }
         if (!overlay) {
             overlay = document.createElement('div'); overlay.className = 'plot-cursor'; overlay.setAttribute('aria-hidden', 'true');
-            vertical = document.createElement('span'); vertical.className = 'plot-cursor-vertical';
-            horizontal = document.createElement('span'); horizontal.className = 'plot-cursor-horizontal';
             tip = document.createElement('div'); tip.className = 'plot-cursor-info';
-            overlay.append(vertical, horizontal, tip); document.body.append(overlay);
+            overlay.append(tip); document.body.append(overlay);
         }
         const data = read(x / rect.width, y / rect.height);
         tip.textContent = cursorText(data, { waterfall, rf }); overlay.hidden = false;
         Object.assign(overlay.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
-        vertical.style.left = `${x}px`; horizontal.style.top = `${y}px`;
         const width = tip.offsetWidth, height = tip.offsetHeight;
         tip.style.left = `${clamp(x + 14 + width <= rect.width ? x + 14 : x - width - 14, 2, Math.max(2, rect.width - width - 2))}px`;
         tip.style.top = `${clamp(y + 14 + height <= rect.height ? y + 14 : y - height - 14, 2, Math.max(2, rect.height - height - 2))}px`;

@@ -50,7 +50,7 @@ test('3D-Abfrage beruecksichtigt Vordergrund, Perspektive und unverfaelschte Pro
     assert.equal(history.pick(.1, .1).db, null);
 });
 
-test('Fadenkreuz folgt dem Zeiger; nur Signalziehen versteckt es und Loslassen stellt es wieder her', () => {
+test('Messwertefenster folgt dem Zeiger; nur Signalziehen versteckt es und Loslassen stellt es wieder her', () => {
     const saved = { window: globalThis.window, document: globalThis.document };
     class Element {
         constructor() { this.listeners = {}; this.style = {}; this.children = []; this.offsetWidth = 110; this.offsetHeight = 48; }
@@ -67,8 +67,8 @@ test('Fadenkreuz folgt dem Zeiger; nur Signalziehen versteckt es und Loslassen s
             const canvas = new Element(); let db = -50;
             const cursor = initPlotCursor(canvas, { rf, read: (x, y) => ({ frequency: x * 1000, db: db + y }) });
             assert.equal(body.children.length, rf ? 0 : 1, 'Kein Overlay oder Layoutzugriff ohne Zeiger');
-            canvas.fire('pointermove'); const overlay = body.children.at(-1), tip = overlay.children[2];
-            assert.equal(overlay.hidden, false); assert.equal(overlay.children[0].style.left, '150px');
+            canvas.fire('pointermove'); const overlay = body.children.at(-1), tip = overlay.children[0];
+            assert.equal(overlay.hidden, false); assert.equal(overlay.children.length, 1);
             assert.match(tip.textContent, /-49,5 dBFS/); db = -40; cursor.refresh(); assert.match(tip.textContent, /-39,5 dBFS/);
             canvas.fire('pointerdown', { buttons: 1 }); assert.equal(overlay.hidden, rf);
             window.fire('pointerup'); assert.equal(overlay.hidden, false);

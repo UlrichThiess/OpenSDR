@@ -63,7 +63,7 @@ main { padding: 12px 0 20px; }
 .workspace { display: grid; grid-template-columns: 252px minmax(0, 1fr); grid-template-areas: 'controls visual' 'controls rds'; gap: 10px 12px; align-items: stretch; }
 .visual-card { grid-area: visual; overflow: hidden; }
 .chart-wrap { position: relative; margin: 0 12px; border: 1px solid #2c3c4e; border-radius: 6px; overflow: hidden; background: #0c1724; }
-.chart-wrap canvas { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; }
+.chart-wrap canvas { display: block; width: 100%; touch-action: pan-y; cursor: default; }
 #spectrum { height: clamp(150px, 23vh, 240px); }
 #waterfall { height: clamp(150px, 25vh, 260px); border-top: 1px solid #34485a; }
 .chart-tick-row { display: flex; justify-content: space-between; color: #a2b9cb; padding: 5px 9px; border-top: 1px solid #293849; font: 11px system-ui, monospace; font-variant-numeric: tabular-nums; }
@@ -323,14 +323,11 @@ main { padding: 6px 0; min-width: 0; }
 .scope-card .chart-wrap { display: grid; grid-template-rows: minmax(70px, 1fr) auto; flex: 1; min-height: 95px; }
 .scope-card .plot-controls { flex: none; padding: 7px 12px; }
 .scope-card .visual-footer { flex: none; padding: 6px 12px; font-size: 9px; gap: 6px; }
-.scope-card canvas { display: block; cursor: crosshair; touch-action: none; user-select: none; }
+.scope-card canvas { display: block; cursor: default; touch-action: none; user-select: none; }
 .scope-card canvas.panning { cursor: grabbing; }
-#audio-spectrum, #audio-waterfall { cursor: crosshair; }
+#audio-spectrum, #audio-waterfall { cursor: default; }
 .plot-cursor { position: fixed; z-index: 20; pointer-events: none; overflow: hidden; }
 .plot-cursor[hidden] { display: none; }
-.plot-cursor-vertical, .plot-cursor-horizontal { position: absolute; background: #e0f9f2b8; box-shadow: 0 0 1px #000; }
-.plot-cursor-vertical { top: 0; bottom: 0; width: 1px; }
-.plot-cursor-horizontal { left: 0; right: 0; height: 1px; }
 .plot-cursor-info { position: absolute; padding: 5px 7px; border: 1px solid #599c91; border-radius: 4px; background: #0b1c28ed; color: #e1f4ef; font: 11px/1.5 ui-monospace, monospace; white-space: pre; }
 .chart-tick-row { pointer-events: none; font-variant-numeric: tabular-nums; }
 .frequency-digits { display: flex; align-items: center; width: 100%; max-width: 430px; margin: 4px 0 6px; gap: 4px; }

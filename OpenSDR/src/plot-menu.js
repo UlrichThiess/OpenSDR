@@ -48,7 +48,6 @@ export function initPlotMenu(plots) {
         canvas.tabIndex = 0;
         canvas.setAttribute('aria-haspopup', 'dialog');
         canvas.setAttribute('aria-controls', 'plot-menu');
-        canvas.title = t('Rechtsklick oder Umschalt+F10: Diagrammeinstellungen');
         area.addEventListener('contextmenu', event => open(event, id, canvas));
         area.addEventListener('keydown', event => {
             if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) open(event, id, canvas, true);

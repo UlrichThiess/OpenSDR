@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.6.35 · Zwischenstand
+
+- **Spektrum und Wasserfall:** Fadenkreuz und Browser-Tooltip mit dem Hinweis auf die Diagrammeinstellungen entfernt. Das kleine Messwertefenster mit Frequenz, dBFS und Wasserfallzeit bleibt erhalten. Normaler Mauszeiger beim Darüberfahren; die Verschiebehand erscheint im Signalbereich bei gedrückter linker Maustaste.
+
 ## 2.2.6.34 · Zwischenstand
 
 - **Fadenkreuz:** Signal- und Audiospektrum sowie beide Wasserfälle zeigen Frequenz und dBFS an der Mausposition; Wasserfälle zusätzlich die gespeicherte Zeilenzeit in UTC. Historische Pegel bleiben beim Vergrößern und Verschieben zugeordnet, auch die 3D-Perspektive wird berücksichtigt. Die Verschiebehand erscheint nur bei gedrückter linker Maustaste im Signalbereich.
