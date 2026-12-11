@@ -156,7 +156,7 @@ const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy
 let spec = new Float32Array(spectrum.size);
 let scanSpectrum = new Float32Array(spectrum.size);
 let levels = new ScopeLevels(spectrum.size);
-const spectrumHistory = new SpectrumHistory3D();
+const spectrumHistory = new SpectrumHistory3D(48, { diagnostics: () => performanceDiagnostics, label: 'Signal-3D' });
 let smooth = levels.smooth;
 let lastSpectrumTime = 0;
 let lastSpectrumVersion = 0;
@@ -1369,7 +1369,7 @@ rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
 dabView.setChannels(foundDabChannels[receiverSource()]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);
-const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy);
+const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy, () => performanceDiagnostics);
 const audioFilterView = initAudioFilterView({ initial: preferences.audioFilter, getBounds: audioView.waterfall.bounds,
     onChange: value => { audioPlayer.setFilter(value); audioFilterFavorites?.refreshActive(); persistPreferences(); } });
 audioPlayer.setFilter(audioFilterView.snapshot());

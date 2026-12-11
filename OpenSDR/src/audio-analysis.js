@@ -17,7 +17,7 @@ export class AudioAnalysis {
         this.fft = FFT.ofLength(size); this.size = this.fft.length;
         this.left = new Float32Array(this.size); this.right = new Float32Array(this.size);
         this.input = new Float32Array(this.size);
-        this.power = new Float64Array(this.size / 2);
+        this.inputRight = new Float32Array(this.size);
         this.spectrum = new Float32Array(this.size / 2);
         this.window = Float32Array.from({ length: this.size }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / (this.size - 1)));
         this.scale = (2 / (this.window.reduce((sum, value) => sum + value, 0) / this.size)) ** 2;
@@ -56,14 +56,22 @@ export class AudioAnalysis {
         const active = this.count > 0 && now - this.updatedAt < 500;
         if (!active) return { active: false, rmsDb: -Infinity, peakDb: -Infinity, clipped: false, spectrum: this.spectrum };
         if (this.dirty) {
-            this.power.fill(0);
-            for (const channel of [this.left, this.right]) {
-                const mean = channel.reduce((sum, value) => sum + value, 0) / this.size;
-                for (let i = 0; i < this.size; i++) this.input[i] = (channel[(this.position + i) % this.size] - mean) * this.window[i];
-                const [real, imag] = this.fft.transform(this.input);
-                for (let i = 0; i < this.power.length; i++) this.power[i] += (real[i] ** 2 + imag[i] ** 2) * this.scale / 2;
+            let leftMean = 0, rightMean = 0;
+            for (let i = 0; i < this.size; i++) { leftMean += this.left[i]; rightMean += this.right[i]; }
+            leftMean /= this.size; rightMean /= this.size;
+            for (let i = 0; i < this.size; i++) {
+                const source = (this.position + i) % this.size;
+                this.input[i] = (this.left[source] - leftMean) * this.window[i];
+                this.inputRight[i] = (this.right[source] - rightMean) * this.window[i];
             }
-            for (let i = 0; i < this.spectrum.length; i++) this.spectrum[i] = db(this.power[i]);
+            // Zwei reelle Kanaele in einer komplexen FFT: Die Summe der Leistungen
+            // bei +f und -f ergibt denselben Stereomittelwert wie zwei einzelne FFTs.
+            // Gegenphase bleibt erhalten; die Audiosamples werden nicht gemischt.
+            const [real, imag] = this.fft.transform(this.input, this.inputRight);
+            for (let i = 0; i < this.spectrum.length; i++) {
+                const mirror = i ? this.size - i : 0;
+                this.spectrum[i] = db((real[i] ** 2 + imag[i] ** 2 + real[mirror] ** 2 + imag[mirror] ** 2) * this.scale / 4);
+            }
             this.dirty = false;
         }
         return { active: true, rmsDb: db(this.energy), peakDb: db(this.peak ** 2), clipped: now < this.clipUntil, spectrum: this.spectrum };

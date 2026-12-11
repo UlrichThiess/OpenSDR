@@ -12,24 +12,29 @@ export function spectrum3DPlane(width, height, depth, perspective = 0) {
         bottom: height * (1 - .54 * depth), height: height * spectrum3DHeight * scale };
 }
 
-// Begrenzter Ringpuffer: maximal 48 FFTs und zwanzig neue Zeilen pro Empfangssekunde.
+// Begrenzter Ringpuffer: maximal 48 FFTs, Takt fuer zwanzig neue Zeilen pro Sekunde.
 // Nur die Anzeige liest diese Kopien; USB und Audio bleiben davon unabhaengig.
 export class SpectrumHistory3D {
-    constructor(capacity = 48) { this.capacity = capacity; this.renderer = 'canvas2d'; this.reset(); }
+    constructor(capacity = 48, graphics = {}) { this.capacity = capacity; this.graphics = graphics; this.renderer = 'canvas2d'; this.reset(); }
     reset() {
         this.gpu?.reset();
-        this.rows = new Array(this.capacity); this.length = 0; this.head = -1; this.time = null; this.key = null;
+        this.rows = new Array(this.capacity); this.length = 0; this.head = -1; this.time = null; this.nextTime = null; this.key = null;
         this.ranges = null; this.profiles = new WeakMap(); this.paintedProfiles = [];
     }
     sync(key) { if (key !== this.key) { this.reset(); this.key = key; } }
     push(values, time) {
-        if (this.time !== null && time >= this.time && time - this.time < 50) return;
+        if (time === this.time) return false;
+        if (this.time !== null && time >= this.time && time + .5 < this.nextTime) return false;
         if (this.time !== null && time < this.time) { const key = this.key; this.reset(); this.key = key; }
+        // 30-Hz-Zeichentakte liegen abwechselnd vor und nach dem 50-ms-Termin.
+        // Kleine Verspaetungen nicht addieren; nach Pausen nichts nachholen.
+        this.nextTime = this.nextTime !== null && time - this.nextTime < 50.5 ? this.nextTime + 50 : time + 50;
         this.head = (this.head + 1) % this.capacity;
         let row = this.rows[this.head];
         if (!row || row.length !== values.length) row = this.rows[this.head] = new Float32Array(values.length);
         row.set(values); this.profiles.delete(row);
         this.length = Math.min(this.capacity, this.length + 1); this.time = time;
+        return true;
     }
     row(age) { return this.rows[(this.head - age + this.capacity) % this.capacity]; }
     pick(x, y) {
@@ -104,7 +109,7 @@ export class SpectrumHistory3D {
         };
         let accelerated = false;
         if (this.length && ctx.drawImage && ctx.getTransform) {
-            this.gpu ??= new Spectrum3DRenderer();
+            this.gpu ??= new Spectrum3DRenderer(this.graphics);
             const profiles = Array.from({ length: this.length }, (_, age) => profile(this.row(age)));
             const planes = profiles.map((_, age) => { const depth = age / (this.capacity - 1); return { ...spectrum3DPlane(1, 1, depth, perspective), depth }; });
             accelerated = this.gpu.paint(ctx, { width, height, profiles, planes, bounds, colorBounds, palette, contrast, ratio });

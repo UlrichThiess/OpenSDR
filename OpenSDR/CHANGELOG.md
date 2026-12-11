@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.6.37 · Zwischenstand
+
+- **Audioanzeige:** Beide Stereokanäle gemeinsam in einer komplexen FFT auswerten. Kanalgewichtung, Gegenphase, DC-Abzug und Auflösung bleiben erhalten. Frequenzraster und Achsenbeschriftung werden bei unveränderten Einstellungen wiederverwendet; das verdeckte 2D-Raster entfällt in 3D.
+- **3D-Taktung:** Kleine Verspätungen nicht mehr aufaddieren. Die Historie folgt ihrem 20-Hz-Takt auch bei 30 Zeichenläufen pro Sekunde, ohne nach Pausen alte Bilder nachzuholen.
+- **3D-Datenübertragung:** Nur neue Historienzeilen an die Grafik-Worker kopieren. Unveränderte Profile bleiben in einem begrenzten Worker-Cache; Zoom, Größenwechsel und Neustart erhalten weiterhin korrekte Messwerte.
+- **Performance-Diagnose:** `graphics` zählt unterschiedliche tatsächlich angezeigte 3D-Bilder getrennt von `drawFps`. Antwortzeit und Laufzeit der Grafikaufträge werden während der Messung ergänzt.
+
 ## 2.2.6.36 · Zwischenstand
 
 - **3D-Zeichnung:** Signal- und Audiospektrum zeichnen ihre Flächen und Konturen mit WebGL in getrennten Grafik-Workern. Der Hauptthread übernimmt fertige Bilder; pro Anzeige bleibt höchstens ein Zeichenauftrag offen. FFT-Auflösung, Historientiefe, Farben, Fluchtpunkt und Spitzenwerte bleiben erhalten.

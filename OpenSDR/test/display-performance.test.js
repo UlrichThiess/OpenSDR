@@ -15,6 +15,26 @@ test('Anzeige erreicht gleichmaessig 30 Bilder/s und holt nach Pausen keine Bild
     }
 });
 
+test('3D-Historie behaelt ihren 20-Hz-Takt trotz 30-Hz-Zeichnung und schwankender Ankunftszeit', () => {
+    for (const phase of [0, 1, 16, 30]) {
+        const history = new SpectrumHistory3D(256), values = new Float32Array(2);
+        let lastBlock = -1, accepted = 0;
+        for (let frame = 0; frame < 300; frame++) {
+            const time = frame * 1000 / 30 + phase + .2 * Math.sin(frame);
+            const block = Math.floor(time / 50);
+            if (block === lastBlock) continue;
+            lastBlock = block; values.fill(block);
+            if (history.push(values, time)) accepted++;
+            assert.equal(history.push(values, time), false, 'Dieselbe Abtastung nie doppelt anfuegen');
+        }
+        assert.ok(accepted >= 195 && accepted <= 201, `${phase} ms Phase: ${accepted} Zeilen statt etwa 200`);
+        assert.equal(history.push(values, 60000), true);
+        assert.equal(history.push(values, 60001), false);
+        assert.equal(history.push(values, 60050), true);
+        assert.equal(history.push(values, 0), true); assert.equal(history.length, 1, 'Rueckwaertiger Zeitwechsel beginnt neu');
+    }
+});
+
 test('Wasserfallstreifen bewahren alle Farben und skalieren genau die neuen Zeilen', () => {
     let writes = 0, allocations = 0, last;
     const stripContext = {

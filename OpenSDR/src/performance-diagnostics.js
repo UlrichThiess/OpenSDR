@@ -16,7 +16,8 @@ export class PerformanceDiagnostics {
     start(seconds = 10) {
         if (this.active) this.stop();
         const duration = Number.isFinite(seconds) ? Math.max(1, Math.min(60, seconds)) : 10;
-        this.timings = new Map(); this.frames = 0; this.rafAt = this.drawAt = this.iqAt = null;
+        this.timings = new Map(); this.graphics = new Map(); this.session = (this.session || 0) + 1;
+        this.frames = 0; this.rafAt = this.drawAt = this.iqAt = null;
         this.backgroundMs = 0; this.startedAt = this.now(); this.hiddenAt = this.hidden() ? this.startedAt : null;
         this.startedSettings = this.context(); this.active = true; this.supported = [];
         for (const type of ['longtask', 'long-animation-frame']) {
@@ -34,6 +35,12 @@ export class PerformanceDiagnostics {
         if (!row) { row = { values: [], count: 0, total: 0, max: 0 }; this.timings.set(name, row); }
         row.count++; row.total += duration; row.max = Math.max(row.max, duration);
         if (row.values.length < 20000) row.values.push(duration);
+    }
+    present(name, image) {
+        if (!this.active || this.hidden()) return;
+        let row = this.graphics.get(name);
+        if (!row) { row = { frames: 0, image: null }; this.graphics.set(name, row); }
+        if (row.image !== image) { row.frames++; row.image = image; }
     }
     entries(entries) {
         for (const entry of entries) {
@@ -88,13 +95,15 @@ export class PerformanceDiagnostics {
         const visible = Math.max(0, duration - background);
         this.active = false;
         const timings = Object.fromEntries([...this.timings].map(([name, row]) => [name, timingSummary(row.values, row.count, row.total, row.max)]));
+        const graphics = Object.fromEntries([...this.graphics].map(([name, row]) => [name, { frames: row.frames, fps: visible ? round(row.frames * 1000 / visible) : 0 }]));
         this.last = {
             format: 'opensdr-performance', timestamp: new Date().toISOString(), durationMs: round(duration), backgroundMs: round(background),
             frames: this.frames, drawFps: visible ? round(this.frames * 1000 / visible) : 0, targetFps: 30,
-            supportedObservers: this.supported.slice(), settingsStart: this.startedSettings, settingsEnd: this.context(), timings,
-            note: 'Hauptthread- und DSP-Worker-Zeiten getrennt betrachten. Worker-Antwortzeit enthaelt Warteschlange und Nachrichtenlaufzeit, keine reine CPU-Zeit. Keine GPU-Zeit oder separate USB-Worker-Zeit. Lange Tasks/Frames und Teilmessungen koennen sich ueberlappen; Zeiten nicht addieren.'
+            supportedObservers: this.supported.slice(), settingsStart: this.startedSettings, settingsEnd: this.context(), timings, graphics,
+            note: 'drawFps zaehlt Zeichenlaeufe; graphics zaehlt unterschiedliche angezeigte 3D-Bilder (Historie Zieltakt 20 neue Zeilen/s). Hauptthread, DSP- und Grafik-Worker getrennt betrachten. Worker-Antwortzeit enthaelt Warteschlange und Nachrichtenlaufzeit. Grafikauftrag misst JavaScript/WebGL-Aufrufe und Bilduebergabe im Worker, keine isolierte GPU-Zeit. Keine separate USB-Worker-Zeit. Lange Tasks/Frames und Teilmessungen koennen sich ueberlappen; Zeiten nicht addieren.'
         };
         this.timings.clear();
+        this.graphics.clear();
         this.logger.log(`OpenSDR Performance: ${this.last.drawFps} Zeichnungen/s (Ziel 30), ${round(duration / 1000)} s Messzeit, ${round(background / 1000)} s im Hintergrund.`);
         this.logger.table(timings);
         this.logger.log(JSON.stringify(this.last, null, 2));

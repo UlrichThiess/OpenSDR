@@ -7,7 +7,7 @@ import { audioFrequencyTicks } from '../src/audio-frequency.js';
 
 test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom beider Diagramme bleibt synchron', () => {
     class Context {
-        constructor() { this.colors = []; this.fills = []; this.strokes = []; this.rectangles = []; }
+        constructor() { this.colors = []; this.fills = []; this.strokes = []; this.rectangles = []; this.textPaints = 0; }
         clearRect() { this.fills = []; this.colors = []; this.rectangles = []; }
         fillRect(x) { this.colors.push(this.fillStyle); this.rectangles.push({ color: this.fillStyle, x }); }
         createImageData(width, height) { return { width, height, data: new Uint8ClampedArray(width * height * 4) }; }
@@ -20,7 +20,7 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         stroke() { this.strokes.push({ color: this.strokeStyle, path: this.path }); }
         createLinearGradient() { return { addColorStop() {} }; }
         translate() {} save() {} restore() {} resetTransform() {} setTransform() {} drawImage(source, _sx, _sy, _sw, sh, _dx, dy) { if (sh === 1 && dy === 0) this.colors.push(...source.context.colors.slice(-source.width)); }
-        fillText() {} closePath() {} fill() { this.fills.push({ color: this.fillStyle, path: this.path }); } arc() {}
+        fillText() { this.textPaints++; } closePath() {} fill() { this.fills.push({ color: this.fillStyle, path: this.path }); } arc() {}
     }
     class Element {
         constructor() {
@@ -78,7 +78,10 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
             const width = elements['audio-spectrum'].getBoundingClientRect().width;
             assert.deepEqual(vertical.map(({ path }) => path[0][0]), audioFrequencyTicks(view.spectrum.bounds(), width).map(tick => tick.position * width));
         };
-        view.paint(1000); view.paint(1100);
+        view.paint(1000);
+        const frequencyAxis = elements['audio-frequency'].ticks;
+        let labels = frequencyAxis.context.textPaints;
+        view.paint(1100); assert.equal(frequencyAxis.context.textPaints, labels, 'Statische Achse bleibt stehen');
         assert.equal(history.colors.at(-1), waterfallPalette[128]); assert.equal(y(), 50);
         const axis = elements['audio-signal-axis'];
         axis.fire('pointerdown', { clientY: 90 }); axis.fire('pointermove', { clientY: 123.333 }); axis.fire('pointerup', { clientY: 123.333 });
@@ -89,6 +92,12 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         view.waterfall.setZoom(2); assert.equal(view.spectrum.getZoom(), view.waterfall.getZoom());
         assert.deepEqual(view.spectrum.bounds(), view.waterfall.bounds());
         axis.fire('keydown', { key: 'Home' }); view.paint(1400); view.paint(1500);
+        assert.ok(frequencyAxis.context.textPaints > labels, 'Zoom zeichnet neue Beschriftung');
+        labels = frequencyAxis.context.textPaints; frequencyAxis.plotWidth = 500;
+        view.paint(1501); assert.ok(frequencyAxis.context.textPaints > labels, 'Breite aktualisiert Achse');
+        labels = frequencyAxis.context.textPaints; globalThis.window.devicePixelRatio = 2;
+        view.paint(1502); assert.ok(frequencyAxis.context.textPaints > labels, 'Pixeldichte aktualisiert Achse');
+        globalThis.window.devicePixelRatio = 1; frequencyAxis.plotWidth = 300; view.paint(1503);
         assert.equal(history.colors.at(-1), waterfallPalette[128]); assert.equal(y(), 50);
         // Stop beginnt vor Abschluss der asynchronen Audiouebertragung.
         const frozen = [...history.colors]; receiving = false;

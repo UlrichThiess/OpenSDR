@@ -36,9 +36,10 @@ test('GPU-Farbstuetzstellen entsprechen allen bisherigen Canvas-Paletten und Kon
 test('Grafikpipeline begrenzt sich auf einen Auftrag und behaelt Originalprofile fuer die Messanzeige', () => {
     const f = fixture(), { renderer: r, ctx, options } = f;
     assert.equal(r.paint(ctx, options), false); assert.equal(f.sent.length, 1);
-    assert.notStrictEqual(f.sent[0].data.options.profiles[0], options.profiles[0]);
-    assert.deepEqual(f.sent[0].data.options.profiles[0], options.profiles[0]);
-    assert.strictEqual(f.sent[0].transfers[0], f.sent[0].data.options.profiles[0].buffer);
+    const copied = f.sent[0].data.options.profileData.updates[0].values;
+    assert.notStrictEqual(copied, options.profiles[0]);
+    assert.deepEqual(copied, options.profiles[0]);
+    assert.strictEqual(f.sent[0].transfers[0], copied.buffer);
     const newest = { ...options, profiles: [new Float32Array([-40, -20, -50])] };
     for (let i = 0; i < 10; i++) r.paint(ctx, newest);
     assert.equal(f.sent.length, 1, 'Langsame Grafik legt keine Bildwarteschlange an');
@@ -105,4 +106,19 @@ test('Laufende Rauschbodenanpassung laesst fertige GPU-Bilder sichtbar und aktua
     assert.strictEqual(f.drawn.at(-1)[0], next);
     assert.equal(f.sent.at(-1).data.options.colorBounds.min, -90.1);
     assert.equal(f.renderer.paint(f.ctx, { ...frame(-90.1), palette: 'gray' }), false);
+});
+
+test('Grafikzeiten gehoeren nur zur ausloesenden Messung; ausgegebene Bilder werden gemeldet', () => {
+    const f = fixture(), records = [], presented = [];
+    const d = { active: true, session: 1, record: (...args) => records.push(args), present: (...args) => presented.push(args) };
+    let time = 10;
+    f.renderer.diagnostics = () => d; f.renderer.now = () => time; f.renderer.label = 'Signal-3D';
+    f.renderer.paint(f.ctx, f.options); assert.equal(f.sent[0].data.measure, true);
+    time = 25; f.worker.onmessage({ data: { id: f.sent[0].data.id, bitmap: { close() {} }, renderMs: 4 } });
+    assert.deepEqual(records, [['Signal-3D Antwortzeit', 15], ['Signal-3D Grafikauftrag', 4]]);
+    f.renderer.paint(f.ctx, f.options); assert.strictEqual(presented[0][1], f.renderer.image);
+    const next = { ...f.options, profiles: [new Float32Array([-50, -20, -40])] };
+    f.renderer.paint(f.ctx, next); d.session = 2; f.reply(); assert.equal(records.length, 2);
+    d.active = false; f.renderer.reset(); f.renderer.paint(f.ctx, next);
+    assert.equal(f.sent.at(-1).data.measure, false);
 });

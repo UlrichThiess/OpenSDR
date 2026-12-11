@@ -31,13 +31,13 @@ function canvasContext(canvas, preserve = false, timeline = null, samples = null
     return { ctx, width, height, ratio };
 }
 
-export function initAudioView(analysis, mode, onChange, scaleState, isReceiving = () => true) {
+export function initAudioView(analysis, mode, onChange, scaleState, isReceiving = () => true, diagnostics = () => null) {
     const button = document.getElementById('audio-meter');
     const meter = document.getElementById('audio-meter-canvas');
     const spectrum = document.getElementById('audio-spectrum');
     const viewInput = document.getElementById('audio-spectrum-view');
     const perspectiveInput = document.getElementById('audio-spectrum-angle');
-    const spectrumHistory = new SpectrumHistory3D();
+    const spectrumHistory = new SpectrumHistory3D(48, { diagnostics, label: 'Audio-3D' });
     let lastSpectrumAt = null;
     const updateView = () => {
         const threeD = viewInput.value === '3d';
@@ -53,6 +53,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     const colorBar = document.getElementById('audio-waterfall-gradient');
     const frequencyPlots = initAudioFrequencyPlots(onChange, Math.min(20000, analysis.sampleRate / 2));
     let drawnFrequencyBounds = null, drawnLevelBounds = null;
+    let tickSignature = null, axisSignature = null, ticks = [];
     const clock = new WaterfallClock(), timeline = new WaterfallTimeline();
     const waterfallRow = new WaterfallRow();
     const waterfallSamples = new WaterfallSamples();
@@ -157,20 +158,32 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         }
         drawnLevelBounds = bounds;
         const yAt = db => (1 - levelFraction(db, bounds)) * h;
-        for (let index = 0; index <= 3; index++) {
-            const y = index / 3 * h; ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        const tickKey = `${frequencyRange.min}/${frequencyRange.max}/${w}`;
+        if (tickSignature !== tickKey) {
+            ticks = audioFrequencyTicks(frequencyRange, w).map(tick => ({ ...tick, major: !!tick.label }));
+            tickSignature = tickKey;
         }
-        for (const tick of audioFrequencyTicks(frequencyRange, w)) {
-            const x = tick.position * w;
-            ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        // Das 3D-Raster ersetzt dieses Raster vollstaendig.
+        if (!threeD) {
+            for (let index = 0; index <= 3; index++) {
+                const y = index / 3 * h; ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+            for (const tick of ticks) {
+                const x = tick.position * w;
+                ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
         }
-        const axisPlot = canvasContext(document.getElementById('audio-frequency').querySelector('.audio-ticks'));
+        const axisPlot = canvasContext(document.getElementById('audio-frequency').querySelector('.audio-ticks'), true);
         if (axisPlot) {
-            const { ctx: a, width } = axisPlot;
-            for (const tick of audioFrequencyTicks(frequencyRange, width)) {
-                const x = tick.position * width;
-                a.strokeStyle = tick.label ? '#5c7d91' : '#2c4556'; a.beginPath(); a.moveTo(x, 0); a.lineTo(x, tick.label ? 4 : 2); a.stroke();
-                if (tick.label) { a.fillStyle = '#91aebe'; a.textAlign = 'left'; a.fillText(tick.label, tick.labelX, 15); }
+            const { ctx: a, width, height, ratio } = axisPlot;
+            const key = `${frequencyRange.min}/${frequencyRange.max}/${width}/${height}/${ratio}`;
+            if (axisSignature !== key) {
+                axisSignature = key; a.clearRect(0, 0, width, height);
+                for (const tick of width === w ? ticks : audioFrequencyTicks(frequencyRange, width)) {
+                    const x = tick.position * width;
+                    a.strokeStyle = tick.label ? '#5c7d91' : '#2c4556'; a.beginPath(); a.moveTo(x, 0); a.lineTo(x, tick.label ? 4 : 2); a.stroke();
+                    if (tick.label) { a.fillStyle = '#91aebe'; a.textAlign = 'left'; a.fillText(tick.label, tick.labelX, 15); }
+                }
             }
         }
         if (active) {
@@ -214,7 +227,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             perspective: Number(perspectiveInput.value),
             palette: document.getElementById('audio-spectrum-palette').value, contrast: Number(contrastInput.value),
             binAt: position => frequencyAt(position, 1, frequencyRange) * analysis.size / analysis.sampleRate,
-            ticks: audioFrequencyTicks(frequencyRange, w).map(tick => ({ ...tick, major: !!tick.label })),
+            ticks,
             peaks: peaks.peakSeconds ? peaks.peaks : null });
         if (timeCanvas.width !== waterfall.width || timeCanvas.height !== waterfall.height) { timeCanvas.width = waterfall.width; timeCanvas.height = waterfall.height; }
         paintWaterfallTimeline(timeCanvas, timeline, history.ratio);

@@ -1,14 +1,19 @@
+import { SpectrumProfileTransfer } from './spectrum-profile-transfer.js';
+
 // Nur fertige Bilder kommen auf den Hauptthread. Langsame Grafiktreiber duerfen
 // weder USB noch Audio aufhalten; maximal ein Bildauftrag bleibt ausstehend.
 export class Spectrum3DRenderer {
     constructor({ makeWorker = () => new Worker(new URL('assets/spectrum-3d-worker.js', document.baseURI)),
         supported = () => typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined',
-        schedule = (callback, delay) => setTimeout(callback, delay), cancel = timer => clearTimeout(timer) } = {}) {
-        Object.assign(this, { makeWorker, supported, schedule, cancel });
+        schedule = (callback, delay) => setTimeout(callback, delay), cancel = timer => clearTimeout(timer),
+        diagnostics = () => null, label = '3D', now = () => performance.now() } = {}) {
+        Object.assign(this, { makeWorker, supported, schedule, cancel, diagnostics, label, now });
+        this.transfer = new SpectrumProfileTransfer();
         this.serial = 0; this.epoch = 0; this.pending = null; this.worker = null; this.image = null; this.failed = false;
     }
     reset() {
         this.epoch++; this.image?.bitmap.close(); this.image = null; this.lastProfiles = null; this.lastKey = null;
+        this.transfer.reset();
     }
     fail(error) {
         this.error = error?.message || error || "Grafik-Worker fehlgeschlagen";
@@ -26,6 +31,11 @@ export class Spectrum3DRenderer {
             this.pending = null; this.cancel(request.timer);
             if (data.unavailable || !data.bitmap) { this.fail(data.error); return; }
             if (request.epoch !== this.epoch) { data.bitmap.close(); return; }
+            const measurement = request.measurement;
+            if (measurement?.diagnostics.active && measurement.session === measurement.diagnostics.session) {
+                measurement.diagnostics.record(`${this.label} Antwortzeit`, this.now() - measurement.started);
+                measurement.diagnostics.record(`${this.label} Grafikauftrag`, data.renderMs);
+            }
             this.image?.bitmap.close(); this.image = { bitmap: data.bitmap, key: request.key, profiles: request.profiles };
         };
         worker.onerror = worker.onmessageerror = event => { if (worker === this.worker) this.fail(event.message); };
@@ -46,15 +56,18 @@ export class Spectrum3DRenderer {
             const frameKey = JSON.stringify([key, colorBounds.min, colorBounds.max]);
             const changed = frameKey !== this.lastKey || profiles.length !== this.lastProfiles?.length || profiles.some((profile, i) => profile !== this.lastProfiles[i]);
             if (!this.pending && changed) {
-                const id = ++this.serial, copies = profiles.map(profile => profile.slice());
+                const id = ++this.serial, profileData = this.transfer.encode(profiles);
                 const timer = this.schedule(() => this.fail(), 15000);
-                this.pending = { id, key, epoch: this.epoch, timer, profiles: profiles.slice() };
+                const diagnostics = this.diagnostics();
+                const measurement = diagnostics?.active ? { diagnostics, session: diagnostics.session, started: this.now() } : null;
+                this.pending = { id, key, epoch: this.epoch, timer, profiles: profiles.slice(), measurement };
                 this.lastKey = frameKey; this.lastProfiles = profiles.slice();
-                worker.postMessage({ id, options: { width, height, lineWidth, bounds, colorBounds, palette, contrast, planes, profiles: copies } }, copies.map(profile => profile.buffer));
+                worker.postMessage({ id, measure: !!measurement, options: { width, height, lineWidth, bounds, colorBounds, palette, contrast, planes, profileData } }, profileData.updates.map(row => row.values.buffer));
             }
             // Nach Zoom, Groessenaenderung oder anderer Farbskala keine alten Achsen zeigen.
             if (!this.image || this.image.key !== key) return false;
             ctx.drawImage(this.image.bitmap, 0, 0, options.width, options.height);
+            this.diagnostics()?.present(this.label, this.image);
             return true;
         } catch (error) { this.fail(error); return false; }
     }

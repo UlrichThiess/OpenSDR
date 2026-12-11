@@ -67,3 +67,17 @@ test('Browser-Beobachter filtern alte Ereignisse, leeren ausstehende Eintraege u
     assert.ok(instances.every(o => o.closed && o.options.buffered === false));
     assert.deepEqual(result.supportedObservers, Observer.supportedEntryTypes);
 });
+
+test('Grafikrate zaehlt nur unterschiedliche sichtbare Bilder und beginnt pro Messung neu', () => {
+    const f = fixture(), d = f.diagnostics, a = {}, b = {}, c = {};
+    d.present('Signal-3D', a); d.start(1); const session = d.session;
+    d.present('Signal-3D', a); d.present('Signal-3D', a); d.present('Signal-3D', b);
+    d.present('Audio-3D', a);
+    f.at(200); f.hide(true); d.present('Signal-3D', c);
+    f.at(700); f.hide(false); f.at(1100);
+    let report = d.stop();
+    assert.deepEqual(report.graphics, { 'Signal-3D': { frames: 2, fps: 4 }, 'Audio-3D': { frames: 1, fps: 2 } });
+    assert.equal(d.graphics.size, 0, 'Keine Bildreferenzen nach Messende behalten');
+    d.start(1); assert.notEqual(d.session, session); d.present('Signal-3D', b); f.at(2100);
+    report = d.stop(); assert.deepEqual(report.graphics, { 'Signal-3D': { frames: 1, fps: 1 } });
+});
