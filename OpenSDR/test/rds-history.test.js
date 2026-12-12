@@ -13,7 +13,7 @@ function memoryStorage(initial) {
 }
 function fixture(storage = memoryStorage()) {
     storage = { ...storage }; // Jede Testansicht entspricht einer neu geladenen Seite.
-    const panel = { scrollTop: 0 }, lists = {}, station = {};
+    const panel = { scrollTop: 0 }, lists = {}, station = { dataset: {} };
     for (const field of ['current', 'music', 'weather', 'traffic', 'tmc']) lists[field] = {
         children: [], closest: () => panel,
         ownerDocument: { createElement: element },
@@ -31,10 +31,10 @@ test('RDS zeigt zehn Meldungen je Bereich; nur Musiktitel bleiben nach Senderwec
     for (let i = 0; i < 13; i++) f.receive('RADIO A', '1234', `Text ${i}`, { itemId: i, running: true, title: `Titel ${i}`, artist: `Artist ${i}`, weather: `Wetter ${i}`, traffic: `Verkehr ${i}` });
     for (const field of ['current', 'music', 'weather', 'traffic']) assert.equal(f.lists[field].children.length, 10);
     assert.deepEqual(f.entries('current'), Array.from({ length: 10 }, (_, i) => `Text ${12 - i}`));
-    const titles = f.entries('music'), time = f.lists.music.children[0].title;
+    const titles = f.entries('music'), time = f.lists.music.children[0].dataset.help;
     f.view.beginFrequency(101000000); f.receive('RADIO B', '5678', 'Text B', { weather: 'Wetter B' });
     assert.equal(f.view.beginFrequency(97000000), 'RADIO A');
-    assert.deepEqual(f.entries('music'), titles); assert.equal(f.lists.music.children[0].title, time);
+    assert.deepEqual(f.entries('music'), titles); assert.equal(f.lists.music.children[0].dataset.help, time);
     for (const field of ['current', 'weather', 'traffic', 'tmc']) assert.deepEqual(f.entries(field), ['—']);
     const stations = JSON.parse(f.storage.getItem(rdsHistoryKey)).stations;
     for (const station of stations) assert.deepEqual(Object.keys(station.records), ['music']);
@@ -45,18 +45,18 @@ test('Neustart laedt Sendername, Frequenzen, Meldungen und unveraenderte Empfang
     const storage = memoryStorage(), first = fixture(storage);
     first.view.beginFrequency(97000000);
     first.receive('RADIO A', '1234', 'Radiotext', { itemId: 7, running: true, title: 'Song', artist: 'Band', weather: 'Sonne' });
-    const expectedTime = first.lists.music.children[0].title;
+    const expectedTime = first.lists.music.children[0].dataset.help;
     const next = fixture(storage);
     assert.equal(next.view.beginFrequency(97000000), 'RADIO A');
     assert.ok(next.station.hidden, 'Gespeicherte Namen erscheinen erst nach erneutem Empfang in der Kopfzeile');
     assert.equal(next.station.textContent, '');
     assert.deepEqual(next.entries('music'), ['Song / Band']);
-    assert.equal(next.lists.music.children[0].title, expectedTime);
+    assert.equal(next.lists.music.children[0].dataset.help, expectedTime);
     next.receive('RADIO A', '1234', 'Radiotext', { itemId: 1, running: true, title: 'Song' });
     assert.deepEqual(next.entries('music'), ['Song / Band'], 'Teilweiser Wiederempfang erzeugt keinen doppelten Eintrag');
     next.receive('RADIO A', '1234', 'Radiotext', { itemId: 1, running: true, artist: 'Band' });
     assert.deepEqual(next.entries('music'), ['Song / Band']);
-    assert.equal(next.lists.music.children[0].title, expectedTime);
+    assert.equal(next.lists.music.children[0].dataset.help, expectedTime);
     next.receive('RADIO A', '1234', 'Radiotext', { itemId: 2, running: true, title: 'Neu' });
     assert.equal(next.entries('music')[0], 'Neu / —');
     next.receive('RADIO A', '1234', 'Radiotext', { itemId: 2, running: true, artist: 'Andere Band' });
@@ -66,12 +66,12 @@ test('Neustart laedt Sendername, Frequenzen, Meldungen und unveraenderte Empfang
 test('JSON-Sicherungen uebertragen nur Musik samt Zeiten; spaetere Titel ergaenzen den Import', () => {
     const first = fixture(); first.view.beginFrequency(97000000);
     first.receive('RADIO A', '1234', 'Radiotext', { itemId: 1, running: true, title: 'Song', artist: 'Band', weather: 'Sonne', traffic: 'Stau' });
-    const expected = first.lists.music.children.map(({ textContent, title }) => ({ textContent, title }));
+    const expected = first.lists.music.children.map(({ textContent, dataset }) => ({ textContent, help: dataset.help }));
     const backup = createBackup({ rdsHistory: first.view.snapshot() });
     assert.deepEqual(Object.keys(backup.rdsHistory.stations[0].records), ['music']);
     const storage = memoryStorage(); storeBackup(parseBackup(JSON.stringify(backup), createBackup({})), storage);
     const next = fixture(storage); next.view.beginFrequency(97000000);
-    assert.deepEqual(next.lists.music.children.map(({ textContent, title }) => ({ textContent, title })), expected);
+    assert.deepEqual(next.lists.music.children.map(({ textContent, dataset }) => ({ textContent, help: dataset.help })), expected);
     for (const field of ['current', 'weather', 'traffic', 'tmc']) assert.deepEqual(next.entries(field), ['—']);
     const snapshot = next.view.snapshot(); snapshot.stations[0].records.music[0].title = 'Outside';
     next.view.beginFrequency(97000000); assert.deepEqual(next.entries('music'), ['Song / Band']);
@@ -97,8 +97,8 @@ test('Laden und vollstaendiges Zuruecksetzen bleiben vor RDS-Daten bis zum Neula
         const restarted = fixture(running.storage);
         restarted.view.beginFrequency(imported.preferences.hz, imported.preferences.controls.source);
         for (const field of ['current', 'music', 'weather', 'traffic', 'tmc']) {
-            assert.deepEqual(restarted.lists[field].children.map(({ textContent, title }) => ({ textContent, title })),
-                imported === backup && field === 'music' ? saved.lists[field].children.map(({ textContent, title }) => ({ textContent, title })) : [{ textContent: '—', title: '' }]);
+            assert.deepEqual(restarted.lists[field].children.map(({ textContent, dataset }) => ({ textContent, help: dataset.help })),
+                imported === backup && field === 'music' ? saved.lists[field].children.map(({ textContent, dataset }) => ({ textContent, help: dataset.help })) : [{ textContent: '—', help: '' }]);
         }
     }
 });
@@ -176,16 +176,16 @@ test('Vorgeladene Meldungen wandern auch bei gleichem PI nicht zu einem neu erka
 test('Wiederholungen behalten die Zeit, schreiben nicht erneut und bewegen das Gesamtfenster nicht', () => {
     const f = fixture(); f.view.beginFrequency(97000000);
     f.receive('RADIO A', '1234', 'Text', { weather: 'Sonne' });
-    const time = f.lists.weather.children[0].title, writes = f.storage.writes;
+    const time = f.lists.weather.children[0].dataset.help, writes = f.storage.writes;
     f.panel.scrollTop = 123;
     f.receive('RADIO A', '1234', 'Text', { weather: 'Sonne' });
     assert.equal(f.storage.writes, writes);
-    assert.equal(f.lists.weather.children[0].title, time);
+    assert.equal(f.lists.weather.children[0].dataset.help, time);
     f.receive('RADIO A', '1234', 'Neu', { weather: 'Regen' });
     assert.equal(f.panel.scrollTop, 123);
     assert.equal(f.storage.writes, writes, 'Neue Radiotexte und Wetter loesen keine Speicherung aus');
     assert.deepEqual(f.entries('weather'), ['Regen', 'Sonne']);
-    assert.equal(f.lists.weather.children[1].title, time);
+    assert.equal(f.lists.weather.children[1].dataset.help, time);
 });
 
 test('Erneut gesendete Radiotexte, Wetter, Verkehr und Musiktitel ersetzen den alten Eintrag', () => {
@@ -272,7 +272,7 @@ test('RDS bestaetigt den Sendernamen erst nach zwei vollstaendigen gleichen PS-Z
     assert.ok(f.station.hidden);
     cycle('RADIO A', 0x1234, [3, 1, 0, 2]);
     assert.equal(data.stationName, 'RADIO A');
-    assert.equal(f.station.textContent, 'RADIO A'); assert.equal(f.station.title, 'RADIO A'); assert.ok(!f.station.hidden);
+    assert.equal(f.station.textContent, 'RADIO A'); assert.equal(f.station.dataset.help, 'RADIO A'); assert.ok(!f.station.hidden);
     cycle('Lauftext'); cycle('Lauftext');
     assert.equal(data.stationName, 'RADIO A', 'Lauftext im PS benennt den Speicher nicht laufend um');
     assert.equal(f.station.textContent, 'RADIO A');

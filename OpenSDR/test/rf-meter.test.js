@@ -67,7 +67,7 @@ test('HF-Anzeige zeichnet Balken und Zeiger, merkt Klicks und leert sich beim St
         fillRect(x) { this.rectangles.push({ color: this.fillStyle, x }); },
         createLinearGradient() { return { addColorStop() {} }; }, fillText(text) { this.labels.push(text); },
         beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, arc() { this.arcs++; } };
-    const element = () => ({ value: '', listeners: {}, attributes: {}, clientWidth: 300, clientHeight: 86,
+    const element = () => ({ value: '', dataset: {}, listeners: {}, attributes: {}, clientWidth: 300, clientHeight: 86,
         classList: { toggle() {} }, getContext: () => context, setAttribute(name, value) { this.attributes[name] = value; },
         addEventListener(name, callback) { this.listeners[name] = callback; } });
     const elements = Object.fromEntries(['rf-meter', 'rf-meter-canvas', 'rf-meter-mode', 'rf-level-value'].map(id => [id, element()]));

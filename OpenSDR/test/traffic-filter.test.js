@@ -78,11 +78,11 @@ function storage() {
 }
 function lists() {
     return Object.fromEntries(['current', 'music', 'weather', 'traffic', 'tmc'].map(key => [key, {
-        children: [], ownerDocument: { createElement: () => ({}) }, replaceChildren(...rows) { this.children = rows; }
+        children: [], ownerDocument: { createElement: () => ({ dataset: {} }) }, replaceChildren(...rows) { this.children = rows; }
     }]));
 }
 const control = () => ({ value: '', disabled: false, children: [], listeners: {},
-    ownerDocument: { createElement: () => ({}) }, replaceChildren(...children) { this.children = children; },
+    ownerDocument: { createElement: () => ({ dataset: {} }) }, replaceChildren(...children) { this.children = children; },
     addEventListener(event, fn) { this.listeners[event] = fn; } });
 
 test('Regionsauswahl folgt TMC-Land und spaeter ECC; INTER-ROAD wechselt das Empfangsland nicht', () => {

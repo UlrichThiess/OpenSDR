@@ -18,13 +18,25 @@ for (const [name, entries, start, end] of [
 });
 
 class Element {
-    constructor() { this.listeners = {}; this.attributes = {}; this.children = []; this.style = {}; this.dataset = {}; this.offsetWidth = 300; this.offsetHeight = 120; }
+    constructor(kind = '') { this.kind = kind; this.isConnected = true; this.listeners = {}; this.attributes = {}; this.children = []; this.style = {}; this.dataset = {}; this.offsetWidth = 300; this.offsetHeight = 120; }
     addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
     setAttribute(name, value) { this.attributes[name] = value; }
     getAttribute(name) { return this.attributes[name] ?? null; }
     removeAttribute(name) { delete this.attributes[name]; }
-    contains(target) { return target === this || this.children.includes(target); }
-    append(...children) { this.children.push(...children); }
+    contains(target) { return target === this || this.children.some(child => child.contains(target)); }
+    append(...children) {
+        for (const child of children) {
+            if (child.parentElement) child.parentElement.children = child.parentElement.children.filter(item => item !== child);
+            child.parentElement = this; this.children.push(child);
+        }
+    }
+    closest(selector) {
+        if ((selector === '[data-help]' && this.dataset.help !== undefined) ||
+            (selector === 'dialog[open]' && this.kind === 'dialog') ||
+            (selector === 'label' && this.kind === 'label') ||
+            (selector.includes('.control-row') && this.kind === 'row')) return this;
+        return this.parentElement?.closest(selector) || null;
+    }
     getClientRects() { return this.hidden ? [] : [this.getBoundingClientRect()]; }
     getBoundingClientRect() { return { left: 10, top: 20, right: 28, bottom: 38 }; }
     fire(name, data = {}) {
@@ -41,19 +53,19 @@ function fixture(enabled = true) {
     window.clearTimeout = id => timers.delete(id);
     const tick = ms => { now += ms; for (const [id, timer] of timers) if (timer.time <= now) { timers.delete(id); timer.fn(); } };
     const document = new Element(); document.defaultView = window; document.body = new Element(); document.querySelector = () => null; document.createElement = () => new Element();
-    const setting = new Element(), control = new Element(); control.value = '7'; control.disabled = true; control.closest = () => setting;
+    const setting = new Element('row'), label = new Element('label'), control = new Element(); control.value = '7'; control.disabled = true;
+    setting.append(label); label.append(control); document.body.append(setting);
     control.setAttribute('aria-describedby', 'existing-description');
-    const menuItem = new Element(); menuItem.closest = () => null;
+    const menuItem = new Element();
     const root = { ownerDocument: document, querySelector: selector => selector === '#ppm' ? control : null };
     const menu = { querySelector: selector => selector === '#ad-mute' ? menuItem : null };
     const help = initReceiverHelp(root, menu, { enabled });
-    const popup = document.body.children[0];
-    const hover = (target = setting, name = 'pointerenter', data = {}) => {
+    const popup = document.body.children.at(-1);
+    const hover = (target = setting, name = 'pointerover', data = {}) => {
         const event = { target, clientX: 760, clientY: 480, pointerType: 'mouse', buttons: 0, ...data };
-        target.fire(name, event);
-        if (name === 'pointermove') window.fire(name, event);
+        document.fire(name, event);
     };
-    return { window, document, setting, control, menuItem, popup, tick, hover, help };
+    return { window, document, setting, label, control, menuItem, popup, tick, hover, help };
 }
 
 test('Ruhender Zeiger oeffnet ohne Icon, Klick oder Ueberschrift, auch bei deaktiviertem Feld', () => {
@@ -61,13 +73,13 @@ test('Ruhender Zeiger oeffnet ohne Icon, Klick oder Ueberschrift, auch bei deakt
     hover(); tick(399); assert.equal(popup.hidden, true);
     tick(1); assert.equal(popup.hidden, false);
     assert.equal(popup.textContent, receiverHelp.find(row => row.id === 'ppm').text.de);
-    assert.equal(setting.children.length, 0); assert.equal(control.value, '7');
+    assert.equal(setting.children.length, 1); assert.equal(control.value, '7');
     assert.equal(control.attributes['aria-describedby'], 'existing-description ' + popup.id);
     assert.equal(popup.style.left, '492px'); assert.equal(popup.style.top, '372px');
 });
 
 test('Geoeffnete Hilfe folgt innerhalb des Feldes; nur Verlassen oder Scrollen schliesst', () => {
-    const { window, setting, control, popup, tick, hover } = fixture();
+    const { window, document, setting, control, popup, tick, hover } = fixture();
     hover(); tick(300); hover(setting, 'pointermove', { clientX: 400, clientY: 200 }); tick(100);
     assert.equal(popup.hidden, true);
     tick(300); assert.equal(popup.hidden, false);
@@ -79,16 +91,16 @@ test('Geoeffnete Hilfe folgt innerhalb des Feldes; nur Verlassen oder Scrollen s
     const child = new Element(); setting.append(child);
     hover(setting, 'pointermove', { target: child, clientX: 415, clientY: 222 });
     assert.equal(popup.hidden, false); assert.equal(popup.style.left, '429px');
-    setting.fire('pointerleave'); tick(1000); assert.equal(popup.hidden, true);
+    document.fire('pointerout', { target: setting, relatedTarget: null }); tick(1000); assert.equal(popup.hidden, true);
     assert.equal(control.attributes['aria-describedby'], 'existing-description');
     hover(); window.fire('scroll'); tick(1000); assert.equal(popup.hidden, true);
-    hover(); tick(400); window.fire('pointermove', { target: null, clientX: 1, clientY: 2 }); assert.equal(popup.hidden, true);
+    hover(); tick(400); document.fire('pointermove', { target: null, clientX: 1, clientY: 2 }); assert.equal(popup.hidden, true);
 });
 
 test('Ausschalten schliesst sofort und verhindert Maus-, Tastatur- und ausstehende Hilfe', () => {
-    const { document, setting, popup, tick, hover, help } = fixture(false);
+    const { document, setting, control, popup, tick, hover, help } = fixture(false);
     hover(); tick(500); assert.equal(popup.hidden, true);
-    document.fire('keydown', { key: 'Tab' }); setting.fire('focusin'); assert.equal(popup.hidden, true);
+    document.fire('keydown', { key: 'Tab' }); document.fire('focusin', { target: control }); assert.equal(popup.hidden, true);
     help.setEnabled(true); hover(); tick(400); assert.equal(popup.hidden, false);
     help.setEnabled(false); assert.equal(popup.hidden, true);
     help.setEnabled(true); hover(); help.setEnabled(false); tick(500); assert.equal(popup.hidden, true);
@@ -96,16 +108,16 @@ test('Ausschalten schliesst sofort und verhindert Maus-, Tastatur- und ausstehen
 });
 
 test('Keine Hilfe beim Ziehen, Beruehren oder Klicken; verborgene Menuepunkte erscheinen nicht verspaetet', () => {
-    const { document, setting, menuItem, popup, tick, hover } = fixture();
-    hover(setting, 'pointerenter', { buttons: 1 }); tick(500); assert.equal(popup.hidden, true);
-    hover(setting, 'pointerenter', { pointerType: 'touch' }); tick(500); assert.equal(popup.hidden, true);
-    hover(); document.fire('pointerdown'); setting.fire('focusin'); tick(500); assert.equal(popup.hidden, true);
+    const { document, setting, control, menuItem, popup, tick, hover } = fixture();
+    hover(setting, 'pointerover', { buttons: 1 }); tick(500); assert.equal(popup.hidden, true);
+    hover(setting, 'pointerover', { pointerType: 'touch' }); tick(500); assert.equal(popup.hidden, true);
+    hover(); document.fire('pointerdown'); document.fire('focusin', { target: control }); tick(500); assert.equal(popup.hidden, true);
     hover(menuItem); menuItem.hidden = true; tick(500); assert.equal(popup.hidden, true);
 });
 
 test('Einstellungsmenue verwendet dasselbe Fenster und erhaelt den aktuellen Stummschaltzeitpunkt', () => {
-    const { setting, control, menuItem, popup, tick, hover } = fixture();
-    hover(); tick(400); setting.fire('pointerleave');
+    const { document, setting, label, control, menuItem, popup, tick, hover } = fixture();
+    hover(); tick(400); document.fire('pointerout', { target: setting, relatedTarget: null });
     menuItem.dataset.helpDetail = 'Werbung stumm bis 11:30';
     hover(menuItem); tick(400);
     assert.equal(popup.textContent, settingsHelp.find(row => row.id === 'ad-mute').text.de + '\n\nWerbung stumm bis 11:30');
@@ -114,12 +126,12 @@ test('Einstellungsmenue verwendet dasselbe Fenster und erhaelt den aktuellen Stu
 });
 
 test('Tastaturfokus zeigt ebenfalls Hilfe; Escape und Fokusverlust schliessen', () => {
-    const { document, setting, popup, tick, hover } = fixture();
-    document.fire('keydown', { key: 'Tab' }); setting.fire('focusin');
+    const { document, setting, control, popup, tick, hover } = fixture();
+    document.fire('keydown', { key: 'Tab' }); document.fire('focusin', { target: control });
     assert.equal(popup.hidden, false); assert.equal(popup.style.left, '42px');
     document.fire('keydown', { key: 'Escape' }); assert.equal(popup.hidden, true);
     hover(); document.fire('keydown', { key: 'Escape' }); tick(1000); assert.equal(popup.hidden, true);
-    setting.fire('focusin'); setting.fire('focusout'); assert.equal(popup.hidden, true);
+    document.fire('focusin', { target: control }); document.fire('focusout', { target: control }); assert.equal(popup.hidden, true);
 });
 
 test('Betriebsarten erklaeren die tatsaechlich angebotenen Filterbandbreiten', () => {
@@ -134,9 +146,43 @@ test('Betriebsarten erklaeren die tatsaechlich angebotenen Filterbandbreiten', (
 });
 
 test('Bandwahl, TMC-Region und Kopfbuttons haben mehrsprachige Erklaerungen', () => {
-    assert.deepEqual(interfaceHelp.map(entry => entry.id).sort(), ['traffic-region', 'itu-region', 'band-country', 'band-group', 'band-search', 'audio-mute', 'settings-button'].sort());
+    assert.deepEqual(interfaceHelp.map(entry => entry.id).sort(), ['news-ticker', 'traffic-region', 'itu-region', 'band-country', 'band-group', 'band-search', 'audio-mute', 'settings-button'].sort());
     for (const entry of interfaceHelp) {
         assert.ok(html.includes('id="' + entry.id + '"'));
         for (const language of ['de', 'en', 'fr', 'it']) assert.ok(entry.text[language]?.length > 30, entry.id + ':' + language);
     }
+});
+
+
+test('Die gesamte Empfaengerzeile einschliesslich innerem Schalter nutzt dieselbe Hilfe', () => {
+    const { document, setting, label, control, popup, tick, hover } = fixture();
+    assert.equal(label.dataset.help, undefined); assert.equal(control.dataset.help, undefined);
+    hover(setting); tick(400); assert.equal(popup.hidden, false);
+    document.fire('pointerout', { target: setting, relatedTarget: control });
+    hover(control, 'pointerover', { clientX: 300, clientY: 100 });
+    assert.equal(popup.hidden, false); assert.equal(popup.style.left, '314px');
+});
+
+test('Spaeter erzeugte Hinweise, geaenderte Texte und globale Abschaltung funktionieren ohne neue Registrierung', () => {
+    const { document, popup, tick, hover, help } = fixture();
+    const dynamic = new Element(); dynamic.dataset.help = 'Filter F1: 600 Hz'; document.body.append(dynamic);
+    hover(dynamic); tick(400); assert.equal(popup.textContent, dynamic.dataset.help);
+    dynamic.dataset.help = 'Filter F1: 700 Hz'; hover(dynamic, 'pointermove');
+    assert.equal(popup.textContent, dynamic.dataset.help);
+    help.setEnabled(false); hover(dynamic); tick(500); assert.equal(popup.hidden, true);
+    help.setEnabled(true); hover(dynamic); dynamic.isConnected = false; tick(500); assert.equal(popup.hidden, true);
+});
+
+test('Hilfe in einem modalen Dialog bleibt sichtbar und schliesst mit dem Dialog', () => {
+    const { document, popup, tick, hover } = fixture();
+    const dialog = new Element('dialog'), field = new Element(); field.dataset.help = 'Erklaerung';
+    dialog.append(field); document.body.append(dialog);
+    hover(field); tick(400); assert.equal(popup.parentElement, dialog); assert.equal(popup.hidden, false);
+    document.fire('close', { target: dialog }); assert.equal(popup.hidden, true);
+});
+
+test('Keine nativen HTML-Hinweise und keine dauerhaften USB-Diagnosetexte', () => {
+    assert.doesNotMatch(html, /\stitle=/);
+    assert.doesNotMatch(html, /rsp-diagnostics|Bis 10 MS\/s/);
+    assert.match(receiverHelp.find(entry => entry.id === 'sample-rate').text.de, /bis 10 MS\/s.*bis 8 MHz/);
 });

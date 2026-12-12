@@ -5,7 +5,7 @@ import { initSpectrumPerspective } from '../src/spectrum-perspective.js';
 function fixture(run) {
     const saved = globalThis.window;
     class Element {
-        constructor() { this.listeners = {}; this.attributes = {}; this.style = { setProperty: (key, value) => { this.style[key] = value; } }; }
+        constructor() { this.dataset = {}; this.listeners = {}; this.attributes = {}; this.style = { setProperty: (key, value) => { this.style[key] = value; } }; }
         addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
         setAttribute(name, value) { this.attributes[name] = value; }
         getBoundingClientRect() { return { width: 900 }; }

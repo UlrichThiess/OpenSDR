@@ -77,8 +77,12 @@ async function read(length) {
         const raw = await stream.read();
         if (!raw.length) continue;
         module.HEAPU8.set(raw, module._rsp_input());
+        const gapsBefore = module._rsp_gaps();
         const count = await call('rsp_process', [raw.length]);
         if (count < 0 || usb.error) throw new Error(usb.error || 'RSPduo-Paketverarbeitung fehlgeschlagen.');
+        const gaps = module._rsp_gaps();
+        if (gaps > gapsBefore) console.warn(`[OpenSDR] RSPduo-USB-Paketlücken: +${gaps - gapsBefore} (gesamt ${gaps}).`,
+            { frequencyHz: frequency, sampleRate: rate, tuner: config.tuner });
         const I = module.HEAPF32.slice(module._rsp_i() / 4, module._rsp_i() / 4 + count);
         const Q = module.HEAPF32.slice(module._rsp_q() / 4, module._rsp_q() / 4 + count);
         chunks.push({ I, Q, offset: 0 }); available += count;

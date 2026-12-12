@@ -161,5 +161,5 @@ test('Auch viele oder umgebrochene Favoriten bestimmen die Mindesthoehe ohne Scr
     assert.equal(ui.names().length, count); assert.equal(ui.minimum(), 514 + summaryExtra + Math.ceil(count / 2) * 32);
     ui.columns(1); assert.equal(ui.minimum(), 514 + summaryExtra + count * 32); assert.ok(ui.height() >= ui.minimum());
     ui.columns(3); assert.equal(ui.minimum(), 514 + summaryExtra + Math.ceil(count / 3) * 32);
-    assert.match(ui.button(0).title, /Grundpegel: -18 dB/); assert.match(ui.button(0).title, /Filter 1 \(F1\):/);
+    assert.match(ui.button(0).dataset.help, /Grundpegel: -18 dB/); assert.match(ui.button(0).dataset.help, /Filter 1 \(F1\):/);
 }, Array.from({ length: 30 }, (_, i) => ({ name: `Favorit ${i}`, filter })), 514, 'manual', true));

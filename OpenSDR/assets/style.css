@@ -504,6 +504,7 @@ main { padding: 6px 0; min-width: 0; }
 .tmc-card { padding: 11px 14px; }
 .rds-categories details, .audio-filter-favorites { border-top: 1px solid #29394b; }
 .rds-categories summary, .audio-filter-favorites > summary { cursor: pointer; padding: 6px 0; color: #c4d5e0; font-size: 12px; font-weight: 600; }
+.audio-filter-favorites > summary:focus-visible { outline: none; box-shadow: none; }
 .rds-categories .rds-text-history { padding: 3px 6px 8px; min-height: 20px; }
 .traffic-filter { display: grid; grid-template-columns: minmax(0, 1fr); padding: 3px 6px 8px; }
 .traffic-filter label { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; }

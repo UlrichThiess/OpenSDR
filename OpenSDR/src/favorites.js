@@ -111,7 +111,7 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
             const button = document.createElement('button');
             button.className = 'preset'; button.type = 'button'; button.draggable = false;
             button.textContent = label(preset);
-            button.title = details(preset);
+            button.dataset.help = details(preset);
             button.setAttribute('aria-description', contextEdit
                 ? t('Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen')
                 : isMutable(preset) ? t('Rechtsklick: Sortierung · F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen / Entf: entfernen') : t('Fester Favorit · Rechtsklick: Sortierung'));

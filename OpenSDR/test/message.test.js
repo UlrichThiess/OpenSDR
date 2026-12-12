@@ -5,7 +5,7 @@ import { initErrorDialog } from '../src/error-dialog.js';
 
 function fixture(writeClipboard = async () => {}) {
     const timers = new Map(); let id = 0;
-    const element = { hidden: true }, text = { textContent: '' };
+    const element = { hidden: true }, text = { textContent: '', dataset: {} };
     const dialog = new EventTarget(); dialog.open = false;
     dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; };
     const close = new EventTarget(), errorText = { textContent: '' };

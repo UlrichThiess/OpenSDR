@@ -96,7 +96,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         fields.slope.type = isBand ? 'number' : 'text';
         fields.slope.max = isBand ? '96' : String(maxEdgeSlope);
         fields.slope.value = value.slope === verticalSlope ? t('Senkrecht') : String(value.slope);
-        fields.slope.title = isBand ? '' : t('0 bis 768 dB/Okt. oder senkrecht (∞)');
+        fields.slope.dataset.help = isBand ? '' : t('0 bis 768 dB/Okt. oder senkrecht (∞)');
         fields.enabled.checked = value.enabled;
         $('remove').disabled = !isBand;
         $('add').disabled = config.bands.length >= maxAudioFilters;
@@ -141,7 +141,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         gainAxis.setAttribute('aria-valuenow', String(config.gain)); gainAxis.setAttribute('aria-valuetext', gainLabel);
         gainAxis.setAttribute('aria-valuemin', String(minAudioFilterGain)); gainAxis.setAttribute('aria-valuemax', String(maxAudioFilterGain));
         gainAxis.dataset.bypass = String(config.bypass);
-        gainAxis.title = `${t('Grundpegel')}: ${gainLabel} · ${t('Ziehen: Grundpegel · ↑/↓: ändern · Doppelklick: 0 dB')}`;
+        gainAxis.dataset.help = `${t('Grundpegel')}: ${gainLabel} · ${t('Ziehen: Grundpegel · ↑/↓: ändern · Doppelklick: 0 dB')}`;
         ctx.fillStyle = '#091521'; ctx.fillRect(0, 0, width, height); ctx.lineWidth = 1;
         for (const db of ticks) { ctx.strokeStyle = db === 0 ? '#46616e' : '#203341'; ctx.beginPath(); ctx.moveTo(0, yAt(db)); ctx.lineTo(width, yAt(db)); ctx.stroke(); }
         ctx.font = audioFrequencyFont; ctx.textBaseline = 'bottom';
@@ -200,8 +200,8 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
                 ? slopePositions[row.key].y : yAt(-row.value.slope)}px`;
             const gain = level(row.value);
             const details = `${row.value.type ? ` · ${t('Bandbreite')}: ${format.format(row.value.bandwidth)} Hz` : ''} · ${gain > 0 ? '+' : ''}${format.format(gain)} dB · ${slopeLabel(row.value.slope)}`;
-            node.title = `${row.name}: ${format.format(row.value.frequency)} Hz${details}${part === 'slope' ? ` · ${t('Ziehen: Flanke · unten: steiler · oben: flacher · ganz unten: senkrecht')}` : part !== 'center' ? ` · ${t('Ziehen: Bandbreite · hoch/runter: Flanke')}` : ''}`;
-            node.setAttribute('aria-label', node.title); node.setAttribute('aria-pressed', String(selected === row.key));
+            node.dataset.help = `${row.name}: ${format.format(row.value.frequency)} Hz${details}${part === 'slope' ? ` · ${t('Ziehen: Flanke · unten: steiler · oben: flacher · ganz unten: senkrecht')}` : part !== 'center' ? ` · ${t('Ziehen: Bandbreite · hoch/runter: Flanke')}` : ''}`;
+            node.setAttribute('aria-label', node.dataset.help); node.setAttribute('aria-pressed', String(selected === row.key));
         };
         for (const row of rows()) {
             handle(row, 'center', row.value.frequency, level(row.value));

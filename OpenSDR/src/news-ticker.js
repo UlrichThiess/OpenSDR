@@ -5,7 +5,7 @@ export function initNewsTicker(element, enabled = true) {
     let animation = null, start = 0, end = 0, reduced = false;
     const position = () => animation ? start + (end - start) * (animation.effect.getComputedTiming().progress || 0) : start;
     const stop = () => { animation?.cancel(); animation = null; };
-    const hide = () => { stop(); entries.length = 0; track.replaceChildren(); element.hidden = !enabled; element.title = ''; };
+    const hide = () => { stop(); entries.length = 0; track.replaceChildren(); element.hidden = !enabled; };
     const remember = x => {
         if (reduced) { if (entries.length) seen.add(entries[0].message); return; }
         for (const entry of entries) {
@@ -31,7 +31,6 @@ export function initNewsTicker(element, enabled = true) {
         for (const entry of entries) entry.width = entry.node.getBoundingClientRect().width;
         if (!reduced) { remember(x); x = discardExited(x); }
         if (!entries.length) { hide(); return; }
-        element.title = entries.map(entry => entry.message).join('\n');
         start = reduced ? 0 : x;
         end = reduced ? 0 : -entries.reduce((sum, entry) => sum + entry.gap + entry.width, 0);
         if (reduced) seen.add(entries[0].message);

@@ -7,7 +7,8 @@ import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp 
 
 const workerCode = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
 async function receiver({ failReopen = false } = {}) {
-    const calls = [];
+    const calls = [], warnings = [];
+    let gaps = 0, nextGaps = 0;
     let transfers = 0;
     let frequency, active = 0, concurrent = 0, stopped = 0, closed = 0, counter = 0, tuneError = '', opens = 0;
     const device = { vendorId: 0x1df7, productId: 0x3020, serialNumber: 'test', configuration: {},
@@ -20,18 +21,19 @@ async function receiver({ failReopen = false } = {}) {
             return { status: 'ok', data: view };
         } };
     const module = { HEAPU8: new Uint8Array(384 * 1024), HEAPF32: new Float32Array(512 * 1024),
-        _rsp_input: () => 0, _rsp_i: () => 0, _rsp_q: () => 1024 * 1024, _rsp_gaps: () => 0,
+        _rsp_input: () => 0, _rsp_i: () => 0, _rsp_q: () => 1024 * 1024, _rsp_gaps: () => gaps,
         _rsp_error: () => 0, UTF8ToString: () => tuneError,
         ccall: async (name, _returnType, _types, args) => {
             calls.push([name, ...args]); active++; concurrent = Math.max(concurrent, active);
             try {
                 await Promise.resolve();
                 if (name === 'rsp_start') {
-                    frequency = args[1]; await module.usb.stream(0);
+                    gaps = 0; frequency = args[1]; await module.usb.stream(0);
                 } else if (name === 'rsp_tune') {
                     if (tuneError) return 1;
                     frequency = args[0];
                 } else if (name === 'rsp_process') {
+                    gaps += nextGaps; nextGaps = 0;
                     module.HEAPF32.fill(frequency, 0, 131072);
                     module.HEAPF32.fill(frequency, 262144, 262144 + 131072);
                     return 131072;
@@ -42,13 +44,13 @@ async function receiver({ failReopen = false } = {}) {
     const self = { createOpenRsp: async () => module };
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
-    vm.runInNewContext(workerCode, { self, navigator: { usb: { getDevices: async () => [device] } },
+    vm.runInNewContext(workerCode, { self, console: { warn: (...args) => warnings.push(args) }, navigator: { usb: { getDevices: async () => [device] } },
         RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true, bias: false, fmNotch: false, dabNotch: false, amNotch: false };
     const source = new RspSource(() => config, worker);
     await source.rpc('open', { identity: { serialNumber: 'test' }, base: 'https://example.test/vendor/openrsp/' });
     await source.startReceiving();
-    return { source, calls, config, transfers: () => transfers, failTune: value => { tuneError = value; }, stats: () => ({ concurrent, stopped, closed }) };
+    return { source, calls, config, warnings, losePackets: count => { nextGaps = count; }, transfers: () => transfers, failTune: value => { tuneError = value; }, stats: () => ({ concurrent, stopped, closed }) };
 }
 
 test('Worker serialisiert zwei laufende Leseauftraege und schnelle Frequenzwechsel ohne USB-Neustart', async () => {
@@ -126,5 +128,23 @@ test('USB-Worker fuellt Leseauftraege ohne weitere Nachrichten der Oberflaeche n
         assert.equal(calls.filter(call => call[0] === 'rsp_process').length, 0, 'Vorlauf puffert Rohdaten ohne parallele native DSP-Aufrufe');
         const block = await source.readSamples(102400);
         assert.equal(block.frequency, 99500000); assert.equal(block.I.length, 102400);
+    } finally { await source.close(); }
+});
+
+
+test('USB-Paketluecken werden einmal pro neuem Verlust geloggt, auch nach Empfangsneustart', async () => {
+    const { source, config, warnings, losePackets } = await receiver();
+    try {
+        await source.readSamples(131072); assert.equal(warnings.length, 0);
+        losePackets(2); await source.readSamples(131072);
+        assert.equal(warnings.length, 1); assert.match(warnings[0][0], /Paketlücken: \+2 \(gesamt 2\)/);
+        assert.equal(warnings[0][1].frequencyHz, 99500000); assert.equal(warnings[0][1].tuner, 1);
+        await source.readSamples(131072); assert.equal(warnings.length, 1);
+        losePackets(1); await source.readSamples(131072);
+        assert.equal(warnings.length, 2); assert.match(warnings[1][0], /\+1 \(gesamt 3\)/);
+        config.tuner = 2; await source.setParameter('rsp_config', null);
+        losePackets(1); await source.readSamples(131072);
+        assert.equal(warnings.length, 3); assert.match(warnings[2][0], /\+1 \(gesamt 1\)/);
+        assert.equal(warnings[2][1].tuner, 2);
     } finally { await source.close(); }
 });

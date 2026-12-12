@@ -18,7 +18,18 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
     const popup = document.createElement('div'); popup.id = 'receiver-help-popup';
     popup.className = 'receiver-help-popup'; popup.setAttribute('role', 'tooltip'); popup.hidden = true;
     document.body.append(popup);
-    let active = null, hovered = null, point = null, timer = null, description = null, keyboard = false;
+    const controls = new WeakMap();
+    for (const [container, entries] of [[root, receiverHelp], [settingsRoot, settingsHelp], [applicationRoot, [...interfaceHelp, ...modeHelp]]]) for (const entry of entries) {
+        const control = container?.querySelector(entry.selector || '#' + entry.id);
+        if (!control) continue;
+        // Ganze Empfaengerzeile vor dem inneren Schalter-Label bevorzugen.
+        const setting = control.closest('.control-row, .control-stack, .select-control, .number-control') || control.closest('label') || control;
+        const label = control.closest('label');
+        if (label && label !== setting) delete label.dataset.help;
+        if (control !== setting) delete control.dataset.help;
+        setting.dataset.help = explanationText(entry); controls.set(setting, control);
+    }
+    let active = null, hovered = null, pending = null, point = null, timer = null, description = null, keyboard = false;
     let width = 0, height = 0;
     const hide = () => {
         window.clearTimeout(timer); timer = null; popup.hidden = true;
@@ -26,50 +37,62 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
             if (description === null) active.removeAttribute('aria-describedby');
             else active.setAttribute('aria-describedby', description);
         }
-        active = hovered = point = null;
+        active = hovered = pending = point = null;
     };
     const position = () => {
         popup.style.left = `${Math.max(8, Math.min(point.x + 14, window.innerWidth - width - 8))}px`;
         popup.style.top = `${Math.max(8, Math.min(point.y + 16, window.innerHeight - height - 8))}px`;
     };
-    window.addEventListener('pointermove', event => {
-        if (point && !hovered?.contains(event.target)) hide();
-    }, { passive: true });
-    for (const event of ['blur', 'scroll', 'resize', 'pointercancel']) window.addEventListener(event, hide, true);
+    const content = (setting, control) => setting.dataset.help + (control.dataset.helpDetail ? '\n\n' + control.dataset.helpDetail : '');
+    const refresh = setting => {
+        const text = content(setting, active);
+        if (popup.textContent !== text) {
+            popup.textContent = text; width = popup.offsetWidth; height = popup.offsetHeight;
+        }
+        position();
+    };
+    const show = () => {
+        timer = null;
+        if (!enabled || !pending || !point || !pending.isConnected || !pending.getClientRects().length) { hide(); return; }
+        active = controls.get(pending) || pending;
+        description = active.getAttribute('aria-describedby');
+        // Auch Hinweise in modalen Dialogen muessen in deren oberster Ebene liegen.
+        const host = pending.closest('dialog[open]') || document.body;
+        if (popup.parentElement !== host) host.append(popup);
+        popup.textContent = content(pending, active); popup.hidden = false;
+        active.setAttribute('aria-describedby', [description, popup.id].filter(Boolean).join(' '));
+        width = popup.offsetWidth; height = popup.offsetHeight; refresh(pending);
+    };
+    const find = target => {
+        let setting = target?.closest?.('[data-help]');
+        while (setting && !setting.dataset.help) setting = setting.parentElement?.closest?.('[data-help]');
+        return setting || null;
+    };
+    const hover = event => {
+        if (event.pointerType === 'touch') return;
+        const setting = find(event.target);
+        if (!enabled || event.buttons || !setting) { hide(); return; }
+        if (active && pending === setting) {
+            hovered = setting; point = { x: event.clientX, y: event.clientY }; refresh(setting); return;
+        }
+        if (pending === setting && point?.x === event.clientX && point?.y === event.clientY) return;
+        hide(); hovered = pending = setting; point = { x: event.clientX, y: event.clientY };
+        timer = window.setTimeout(show, 400);
+    };
+    // Delegation erfasst auch spaeter erzeugte Favoriten, Sender und Filterpunkte.
+    document.addEventListener('pointerover', hover, { passive: true, capture: true });
+    document.addEventListener('pointermove', hover, { passive: true, capture: true });
+    document.addEventListener('pointerout', event => { if (hovered && !hovered.contains(event.relatedTarget)) hide(); }, true);
     document.addEventListener('pointerdown', () => { keyboard = false; hide(); }, true);
     document.addEventListener('keydown', () => { keyboard = true; hide(); }, true);
-    for (const [container, entries] of [[root, receiverHelp], [settingsRoot, settingsHelp], [applicationRoot, [...interfaceHelp, ...modeHelp]]]) for (const entry of entries) {
-        const control = container?.querySelector(entry.selector || '#' + entry.id);
-        if (!control) continue;
-        const setting = control.closest('.select-control, .number-control, .control-stack, .control-row, label') || control;
-        // Keine nativen Hilfstexte zusaetzlich zum eigenen Fenster anzeigen.
-        setting.removeAttribute('title'); control.removeAttribute('title');
-        const show = () => {
-            timer = null;
-            if (!enabled || !point || !setting.getClientRects().length) return;
-            active = control; description = control.getAttribute('aria-describedby');
-            popup.textContent = explanationText(entry) + (control.dataset.helpDetail ? '\n\n' + control.dataset.helpDetail : '');
-            popup.hidden = false; control.setAttribute('aria-describedby', [description, popup.id].filter(Boolean).join(' '));
-            width = popup.offsetWidth; height = popup.offsetHeight; position();
-        };
-        const hover = event => {
-            if (!enabled || event.pointerType === 'touch' || event.buttons) return;
-            if (point?.x === event.clientX && point?.y === event.clientY) return;
-            if (active === control) {
-                hovered = setting; point = { x: event.clientX, y: event.clientY }; position(); return;
-            }
-            hide(); hovered = setting; point = { x: event.clientX, y: event.clientY };
-            // Nach kurzem Verweilen oeffnen, danach innerhalb des Feldes mitwandern.
-            timer = window.setTimeout(show, 400);
-        };
-        setting.addEventListener('pointerenter', hover);
-        setting.addEventListener('pointermove', hover, { passive: true });
-        setting.addEventListener('pointerleave', hide);
-        setting.addEventListener('focusin', () => {
-            if (!enabled || !keyboard) return;
-            hide(); const rect = control.getBoundingClientRect(); point = { x: rect.right, y: rect.bottom }; show();
-        });
-        setting.addEventListener('focusout', hide);
-    }
+    document.addEventListener('focusin', event => {
+        if (!enabled || !keyboard) return;
+        const setting = find(event.target); hide();
+        if (!setting) return;
+        pending = setting; const rect = event.target.getBoundingClientRect(); point = { x: rect.right, y: rect.bottom }; show();
+    }, true);
+    document.addEventListener('focusout', hide, true);
+    document.addEventListener('close', hide, true);
+    for (const event of ['blur', 'scroll', 'resize', 'pointercancel']) window.addEventListener(event, hide, true);
     return { hide, setEnabled(value) { enabled = Boolean(value); if (!enabled) hide(); } };
 }

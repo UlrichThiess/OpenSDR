@@ -11,7 +11,7 @@ export function initSpectrumPerspective({ field, handle, view, onChange }) {
         track.style.setProperty('--perspective-position', `${(angle + 45) / 90 * 100}%`);
         handle.setAttribute('aria-valuenow', String(angle));
         handle.setAttribute('aria-valuetext', `${angle}°`);
-        handle.title = `${angle}° · ${t('Fluchtpunkt verschieben · Doppelklick: Mitte')}`;
+        handle.dataset.help = `${angle}° · ${t('Fluchtpunkt verschieben · Doppelklick: Mitte')}`;
     };
     const set = value => { field.value = String(spectrumAngle(value)); refresh(); };
     const move = event => {

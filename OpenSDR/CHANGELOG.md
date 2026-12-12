@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6.45 · Zwischenstand
+
+- **Einheitliche Erklärungsfenster:** Die gesamte Empfänger-Einstellungszeile reagiert auf die Maus. Bisherige native Hinweise an Filtern, Favoriten, Sendern, Achsen und weiteren Bedienelementen verwenden dieselbe abschaltbare, mitwandernde Hilfe. Auch nachträglich erzeugte Elemente und modale Dialoge werden unterstützt.
+- **Laufband und Empfänger:** Das Laufband erklärt seine Funktion statt alle Meldungen als Hinweis aufzulisten. RSPduo-Grenzen von 10 MS/s und 8 MHz Hardwarefilter stehen in der Hilfe zur Abtastrate. Dauerhafte USB-Statustexte entfallen; neue Paketlücken werden mit Anzahl und Empfangseinstellungen einmalig in der Browserkonsole protokolliert.
+- **Filterfavoriten:** Kein grüner Fokusrahmen mehr um die Titelzeile.
+
 ## 2.2.6.44 · Zwischenstand
 
 - **Erklärungsfenster:** Geöffnete Hilfe bleibt innerhalb der zugehörigen Einstellung sichtbar und folgt dem Mauszeiger. Globaler, gespeicherter Ein/Aus-Schalter direkt über Laufband; auch Sicherung, Wiederherstellung und Standardwerte berücksichtigen ihn.

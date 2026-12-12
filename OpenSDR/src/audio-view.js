@@ -96,7 +96,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     const levelFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
     const updateButton = () => {
         const label = type.value === 'needle' ? t('Pegelanzeige: Zeiger. Klicken für Balken.') : t('Pegelanzeige: Balken. Klicken für Zeiger.');
-        button.title = label; button.setAttribute('aria-label', label);
+        button.dataset.help = label; button.setAttribute('aria-label', label);
     };
     updateButton();
     button.addEventListener('click', () => { type.value = type.value === 'needle' ? 'bar' : 'needle'; updateButton(); onChange(); paint(); });

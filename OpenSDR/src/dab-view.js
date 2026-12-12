@@ -26,7 +26,7 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
     function updateHints() {
         for (const station of stations) {
             const button = buttons.get(station.sid);
-            if (button) button.title = stationHint(station);
+            if (button) button.dataset.help = stationHint(station);
         }
     }
     function renderChannels() {
@@ -48,7 +48,7 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
         buttons.clear();
         $('dab-services').replaceChildren(...stations.map(station => {
             const button = document.createElement('button'); button.type = 'button'; button.className = 'dab-service';
-            button.title = stationHint(station);
+            button.dataset.help = stationHint(station);
             buttons.set(station.sid, button);
             button.setAttribute('aria-pressed', String(station.sid === selected));
             button.disabled = !!scanning || !['DAB', 'DAB+'].includes(station.format) || station.start === undefined;

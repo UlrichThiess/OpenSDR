@@ -437,8 +437,8 @@ export function translateDocument(root = document) {
         const key = node.textContent.trim();
         if (Object.hasOwn(english, key)) node.textContent = node.textContent.replace(key, t(key));
     }
-    for (const element of root.querySelectorAll('[title],[aria-label],[placeholder],[alt],meta[name=description]')) {
-        for (const attribute of ['title', 'aria-label', 'placeholder', 'alt', 'content']) {
+    for (const element of root.querySelectorAll('[data-help],[aria-label],[placeholder],[alt],meta[name=description]')) {
+        for (const attribute of ['data-help', 'aria-label', 'placeholder', 'alt', 'content']) {
             const value = element.getAttribute(attribute);
             if (value && Object.hasOwn(english, value)) element.setAttribute(attribute, t(value));
         }

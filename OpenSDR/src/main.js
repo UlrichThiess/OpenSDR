@@ -150,10 +150,6 @@ const radio = new Radio({ get: async () => {
     return new AnalogProcessingSource(source, demodulator);
 } }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => {
     rfLevel.receiveSamples(block);
-    if (Number.isFinite(block.data?.rspGaps)) {
-        const message = block.data.rspGaps ? tr`USB-Paketlücken: ${block.data.rspGaps}` : t('USB-Datenstrom ohne Paketlücken');
-        if ($('rsp-diagnostics').textContent !== message) $('rsp-diagnostics').textContent = message;
-    }
     if (state.mode === 'DAB') {
         dab.receiveSamples(block);
         if (dabScanner.needsSpectrum(block.frequency)) {
@@ -643,7 +639,7 @@ function stationElement(row) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'station-row';
-    button.title = tr`${row.station} auf ${row.fm ? `${(row.khz / 1000).toFixed(1)} MHz` : `${row.khz} kHz`} abstimmen`;
+    button.dataset.help = tr`${row.station} auf ${row.fm ? `${(row.khz / 1000).toFixed(1)} MHz` : `${row.khz} kHz`} abstimmen`;
     for (const [className, value] of [
         ['station-frequency', row.fm ? `${(row.khz / 1000).toFixed(1).replace('.', language === 'en' ? '.' : ',')} MHz` : `${row.khz} kHz`], ['station-name', row.station],
         ['station-detail', [row.language, row.target].filter(Boolean).join(' · ') || '—'],
@@ -1462,7 +1458,7 @@ const updateClock = () => {
     const now = new Date();
     $('utc-clock').textContent = `${now.toISOString().slice(11, 19)} UTC`;
     $('local-clock').textContent = `${now.toLocaleTimeString(locale, { hour12: false })} ${t('Lokal')}`;
-    $('local-clock').title = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    $('local-clock').dataset.help = Intl.DateTimeFormat().resolvedOptions().timeZone;
     for (const id of ['utc-clock', 'local-clock']) $(id).dateTime = now.toISOString();
 };
 updateClock();

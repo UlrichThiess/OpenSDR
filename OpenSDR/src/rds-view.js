@@ -34,7 +34,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
         if (dabMode) visible.tmc = tpegRows;
         if (stationElement) {
             stationElement.hidden = !name;
-            if (stationElement.textContent !== name) stationElement.textContent = stationElement.title = name;
+            if (stationElement.textContent !== name) stationElement.textContent = stationElement.dataset.help = name;
         }
         renderCount('rds', visible.current.length + visible.weather.length + visible.traffic.length);
         for (const field of rdsFields) {
@@ -74,7 +74,7 @@ export function initRdsView(lists, { now = Date.now, limit = 10, formatTime = nu
                 const item = available.get(entry.time)?.shift() || list.ownerDocument.createElement('li');
                 itemTimes.set(item, entry.time);
                 item.className = entry.newest ? 'latest-message' : '';
-                item.title = entry.time === undefined ? '' : timestamp(entry.time);
+                item.dataset.help = entry.time === undefined ? '' : timestamp(entry.time);
                 if (field === 'music' && entry.time !== undefined) {
                     let button = musicButtons.get(item);
                     if (!button) {

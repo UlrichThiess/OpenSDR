@@ -133,8 +133,8 @@ test('Beide T/H-Flankengriffe bleiben sichtbar, auch bei Auswahl der F-Filter un
         if (['highpass', 'lowpass'].includes(key)) {
             assert.equal(slope.length, 2); assert.equal(width.length, 0);
             assert.equal(slope[0].textContent, '↕'); assert.match(slope[0].className, /slope-handle/);
-            assert.match(slope[0].title, /Flanke.*unten: steiler.*oben: flacher.*ganz unten: senkrecht/);
-            assert.equal(slope[0].attributes['aria-label'], slope[0].title);
+            assert.match(slope[0].dataset.help, /Flanke.*unten: steiler.*oben: flacher.*ganz unten: senkrecht/);
+            assert.equal(slope[0].attributes['aria-label'], slope[0].dataset.help);
         } else { assert.equal(slope.length, 2); assert.equal(width.length, 2); }
         assert.deepEqual(slope, original);
         ui.setPower(false); assert.ok(original.every(node => ui.handles.children.includes(node)));
@@ -171,7 +171,7 @@ test('T/H-Flankengriffe erreichen oben null und unten Senkrecht bei jeder Diagra
         ui.graph.fire('pointerdown', { target: node, clientY: startY }); ui.win.fire('pointerup', { clientY: bottom });
         assert.equal(ui.view.snapshot()[key].slope, 'vertical'); assert.equal(parseFloat(node.style.top), height - 30.5);
         assert.equal(ui.view.snapshot()[key].frequency, before[key].frequency); assert.equal(ui.view.snapshot()[key].attenuation, 12);
-        assert.match(node.title, /Senkrecht/);
+        assert.match(node.dataset.help, /Senkrecht/);
         const saved = ui.view.snapshot(); ui.view.restore(JSON.parse(JSON.stringify(saved)));
         ui.graph.fire('contextmenu', { target: ui.handle(key) }); assert.equal(ui.slope.value, 'Senkrecht');
         const restored = ui.handle(key, 'slope');
@@ -580,7 +580,7 @@ test('T/H behalten senkrechte Flanken beim Ziehen und Laden; Menue schaltet in g
         ui.graph.fire('pointerdown', { target: ui.handle(key) });
         ui.win.fire('mouseup', { clientX: key === 'highpass' ? 350 : 250, clientY: 120 });
         assert.equal(ui.view.snapshot()[key].slope, 'vertical'); assert.ok(ui.view.snapshot()[key].attenuation < 0);
-        assert.match(ui.handle(key).title, /Senkrecht/);
+        assert.match(ui.handle(key).dataset.help, /Senkrecht/);
         ui.reset.fire('click'); ui.view.restore(saved); assert.deepEqual(ui.view.snapshot(), saved);
         ui.graph.fire('contextmenu', { target: ui.handle(key) }); assert.equal(ui.slope.value, 'Senkrecht');
         ui.change('slope', '117,5'); assert.equal(ui.view.snapshot()[key].slope, 118);

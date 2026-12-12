@@ -33,7 +33,7 @@ function ui({ playing = false, demo = false } = {}) {
     const receiverProfiles = new ReceiverProfiles({}, legacy);
     if (playing) receiverProfiles.select(rtl, 'rtl', legacy, 'WBFM');
     const state = { playing, busy: false, mode: 'WBFM', hz: 99500000 };
-    const message = { textContent: '' }, classes = new Set();
+    const message = { textContent: '', dataset: {} }, classes = new Set();
     const banner = { hidden: true, classList: { contains: name => classes.has(name), toggle: (name, value) => value ? classes.add(name) : classes.delete(name) } };
     const dialog = new EventTarget(), close = new EventTarget(), errorText = { textContent: '' };
     dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; };

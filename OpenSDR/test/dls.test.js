@@ -59,7 +59,7 @@ function historyFixture() {
     const lists = Object.fromEntries(['current', 'music', 'weather', 'traffic', 'tmc'].map(field => [field, {
         children: [], ownerDocument: { createElement: element }, replaceChildren(...children) { this.children = children; }
     }]));
-    const counts = { rds: {}, tmc: {} }, station = {}, received = [], copied = [];
+    const counts = { rds: {}, tmc: {} }, station = { dataset: {} }, received = [], copied = [];
     let time = 1000, timer;
     const view = initRdsView(lists, { storage, now: () => time, stationElement: station, countElements: counts,
         onRadioText: text => received.push(text), onMusicCopy: text => copied.push(text),
@@ -81,13 +81,13 @@ test('DLS nutzt Verlauf, Zaehler, Kopieren und Klassifikation ohne Textblitzen u
     assert.deepEqual(f.rows('current'), ['—']); assert.deepEqual(f.rows('music'), ['Title / Artist']);
     assert.equal(f.counts.rds.hidden, true); assert.equal(f.station.textContent, 'SENDER NAME LANG');
     f.lists.music.children[0].children[0].onclick({}); assert.deepEqual(f.copied, ['Title / Artist']);
-    assert.ok(f.lists.music.children[0].title);
-    assert.doesNotMatch(f.lists.music.children[0].title, /Quelle:|Typ:|DL\+/);
+    assert.ok(f.lists.music.children[0].dataset.help);
+    assert.doesNotMatch(f.lists.music.children[0].dataset.help, /Quelle:|Typ:|DL\+/);
     f.history.receive({ dls: { sid: 1, text: 'Werbung beginnt', textComplete: true, rtPlusDetected: true,
         rtPlus: { classifiedTexts: ['Werbung beginnt'] } } });
     assert.deepEqual(f.rows('current'), ['Werbung beginnt']); assert.equal(f.counts.rds.textContent, '1');
-    assert.ok(f.lists.current.children[0].title);
-    assert.doesNotMatch(f.lists.current.children[0].title, /Quelle:|Typ:|DLS/);
+    assert.ok(f.lists.current.children[0].dataset.help);
+    assert.doesNotMatch(f.lists.current.children[0].dataset.help, /Quelle:|Typ:|DLS/);
     f.history.receive({ dls: { sid: 1, text: 'Werbung beginnt', textComplete: true, rtPlusDetected: true,
         rtPlus: { classifiedTexts: ['Werbung beginnt'] } } });
     assert.equal(f.received.filter(text => text === 'Werbung beginnt').length, 1);

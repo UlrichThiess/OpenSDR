@@ -134,10 +134,10 @@ export const receiverHelp = [
         "id": "sample-rate",
         "label": "Abtastrate",
         "text": {
-            "de": "Bestimmt, wie viel HF-Spektrum der Empfänger gleichzeitig liefert. Höhere Werte zeigen einen breiteren Frequenzbereich und benötigen mehr USB-Daten und Rechenleistung. DAB verwendet 2,048 MS/s.",
-            "en": "Determines how much RF spectrum the receiver supplies at once. Higher values show a wider range and require more USB data and processing. DAB uses 2.048 MS/s.",
-            "fr": "Détermine la largeur du spectre HF fourni simultanément. Une valeur plus élevée élargit la plage et demande plus de données USB et de calcul. Le DAB utilise 2,048 Méch/s.",
-            "it": "Determina quanto spettro RF fornisce il ricevitore contemporaneamente. Valori maggiori mostrano una gamma più ampia e richiedono più dati USB e calcoli. Il DAB usa 2,048 MS/s."
+            "de": "Bestimmt, wie viel HF-Spektrum der Empfänger gleichzeitig liefert. Höhere Werte zeigen einen breiteren Frequenzbereich und benötigen mehr USB-Daten und Rechenleistung. DAB verwendet 2,048 MS/s. Der RSPduo unterstützt bis 10 MS/s und Hardwarefilter bis 8 MHz.",
+            "en": "Determines how much RF spectrum the receiver supplies at once. Higher values show a wider range and require more USB data and processing. DAB uses 2.048 MS/s. The RSPduo supports up to 10 MS/s and hardware filters up to 8 MHz.",
+            "fr": "Détermine la largeur du spectre HF fourni simultanément. Une valeur plus élevée élargit la plage et demande plus de données USB et de calcul. Le DAB utilise 2,048 Méch/s. Le RSPduo prend en charge jusqu’à 10 Méch/s et des filtres matériels jusqu’à 8 MHz.",
+            "it": "Determina quanto spettro RF fornisce il ricevitore contemporaneamente. Valori maggiori mostrano una gamma più ampia e richiedono più dati USB e calcoli. Il DAB usa 2,048 MS/s. Il RSPduo supporta fino a 10 MS/s e filtri hardware fino a 8 MHz."
         }
     },
     {
@@ -374,6 +374,15 @@ export const modeHelp = [
 ];
 
 export const interfaceHelp = [
+    {
+        id: 'news-ticker',
+        text: {
+            de: 'Hier laufen neue RDS-/DLS- und TMC-/TPEG-Meldungen von rechts nach links. Bereits angezeigte Meldungen werden nicht wiederholt. Unter Einstellungen kannst du das Laufband einschließlich Rahmen ausblenden.',
+            en: 'New RDS/DLS and TMC/TPEG messages scroll here from right to left. Messages already shown are not repeated. In Settings you can hide the ticker and its frame.',
+            fr: 'Les nouveaux messages RDS/DLS et TMC/TPEG défilent ici de droite à gauche. Les messages déjà affichés ne sont pas répétés. Les réglages permettent de masquer le bandeau et son cadre.',
+            it: 'Qui i nuovi messaggi RDS/DLS e TMC/TPEG scorrono da destra a sinistra. I messaggi già mostrati non vengono ripetuti. Nelle impostazioni puoi nascondere il notiziario e il bordo.'
+        }
+    },
     {
         id: 'traffic-region',
         text: {

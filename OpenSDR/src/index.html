@@ -92,7 +92,7 @@
           <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
           <div class="version-info" aria-live="polite">
             <a id="app-version" href="__OPENSDR_VERSION_URL__" target="_blank" rel="noopener noreferrer">v__OPENSDR_VERSION__</a>
-            <button id="version-check" type="button" title="Nach veröffentlichten Versionen suchen">Version prüfen</button>
+            <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
           <span id="station-name" class="header-station" aria-live="polite" hidden></span>
@@ -124,11 +124,11 @@
       <section class="tuning-card" aria-label="Abstimmung">
         <div class="frequency-block">
           <span class="section-label">EMPFANGSFREQUENZ · Hz</span>
-          <div class="frequency-digits" id="frequency-digits" role="group" aria-label="Frequenzziffern" title="F: Abstimmung fokussieren · Leertaste, Rechtsklick oder F2: Frequenz direkt eingeben" aria-keyshortcuts="F Space F2"></div>
-          <label id="frequency-editor" class="frequency-field frequency-editor" hidden><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" autocomplete="off" spellcheck="false" title="MHz eingeben · Enter: übernehmen · Escape: abbrechen" /><span>MHz</span></label>
+          <div class="frequency-digits" id="frequency-digits" role="group" aria-label="Frequenzziffern" data-help="F: Abstimmung fokussieren · Leertaste, Rechtsklick oder F2: Frequenz direkt eingeben" aria-keyshortcuts="F Space F2"></div>
+          <label id="frequency-editor" class="frequency-field frequency-editor" hidden><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" autocomplete="off" spellcheck="false" data-help="MHz eingeben · Enter: übernehmen · Escape: abbrechen" /><span>MHz</span></label>
           <p class="frequency-match" id="frequency-match"></p>
         </div>
-        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" title="DAB und DAB+">DAB</button></div></div>
+        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button></div></div>
       </section>
 
       <div class="workspace">
@@ -138,24 +138,24 @@
             <span class="audio-meter-heading"><output id="rf-level-value" aria-live="off">−∞ dBFS</output></span>
             <canvas id="rf-meter-canvas" aria-hidden="true"></canvas>
           </button>
-          <div id="rf-meter-splitter" class="plot-height-splitter rf-meter-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="rf-meter rf-spectrum-section" aria-label="Signalpegelhöhe" title="Signalpegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard"></div>
+          <div id="rf-meter-splitter" class="plot-height-splitter rf-meter-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="rf-meter rf-spectrum-section" aria-label="Signalpegelhöhe" data-help="Signalpegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard"></div>
           <input id="rf-meter-height" type="hidden" value="110" />
           <input id="rf-meter-mode" type="hidden" value="bar" />
           <input id="rf-split" type="hidden" value="30" />
           <div id="rf-plots" class="rf-plots">
             <div id="rf-spectrum-section" class="chart-wrap spectrum-chart frequency-chart">
               <div class="spectrum-perspective" hidden><div class="spectrum-perspective-track"><button id="spectrum-perspective" class="spectrum-perspective-handle" type="button" role="slider" aria-label="Fluchtpunkt des Signalspektrums" aria-valuemin="-45" aria-valuemax="45" aria-valuenow="0" aria-valuetext="0°">↔</button></div></div>
-              <span class="axis-name signal-axis-name" title="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span>
-              <div id="signal-axis" class="signal-axis y-axis" role="group" aria-label="Spektrum-Pegelskala" title="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span><span></span></div>
+              <span class="axis-name signal-axis-name" data-help="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span>
+              <div id="signal-axis" class="signal-axis y-axis" role="group" aria-label="Spektrum-Pegelskala" data-help="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span><span></span></div>
               <canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke rechts" tabindex="0"></canvas>
             </div>
             <div class="plot-divider rf-divider">
-              <div id="rf-frequency" class="frequency-axis" role="group" aria-label="Frequenzskala in MHz" title="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: gesamter Empfangsbereich"><div id="rf-frequency-ticks" class="chart-tick-row" aria-hidden="true"></div></div>
+              <div id="rf-frequency" class="frequency-axis" role="group" aria-label="Frequenzskala in MHz" data-help="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: gesamter Empfangsbereich"><div id="rf-frequency-ticks" class="chart-tick-row" aria-hidden="true"></div></div>
               <output id="contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
-              <div id="rf-splitter" class="plot-height-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="rf-spectrum-section rf-waterfall-section" aria-label="Höhenverhältnis Spektrum und Wasserfall" aria-valuemin="10" aria-valuemax="90" aria-valuenow="30" title="Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 30:70"></div>
+              <div id="rf-splitter" class="plot-height-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="rf-spectrum-section rf-waterfall-section" aria-label="Höhenverhältnis Spektrum und Wasserfall" aria-valuemin="10" aria-valuemax="90" aria-valuenow="30" data-help="Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 30:70"></div>
             </div>
             <div id="rf-waterfall-section" class="chart-wrap waterfall-chart frequency-chart">
-              <div class="waterfall-legend"><div id="waterfall-gradient" role="slider" tabindex="0" aria-label="Wasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" title="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div></div>
+              <div class="waterfall-legend"><div id="waterfall-gradient" role="slider" tabindex="0" aria-label="Wasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" data-help="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div></div>
               <canvas id="waterfall" aria-label="Wasserfalldiagramm" tabindex="0"></canvas><canvas id="waterfall-time" class="waterfall-time" aria-hidden="true"></canvas>
             </div>
           </div>
@@ -171,26 +171,24 @@
           <div id="rsp-controls" hidden>
             <label class="select-control">Tuner<select id="rsp-tuner"><option value="1">Tuner 1</option><option value="2">Tuner 2</option></select></label>
             <label class="select-control">Antenneneingang<select id="rsp-antenna"><option value="sma">SMA · 50 Ω</option><option value="hiz">Hi-Z · bis 30 MHz</option></select></label>
-            <label class="select-control" title="Höhere LNA-Stufe bedeutet weniger Verstärkung.">LNA-Stufe<select id="rsp-lna"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></label>
+            <label class="select-control" data-help="Höhere LNA-Stufe bedeutet weniger Verstärkung.">LNA-Stufe<select id="rsp-lna"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></label>
             <div class="control-row"><label for="rsp-agc">Automatische ZF-Verstärkung</label><label class="switch"><input id="rsp-agc" type="checkbox" checked /><span class="switch-track"></span></label></div>
             <label class="number-control">ZF-Verstärkungsreduktion (dB)<input id="rsp-gr" type="number" min="20" max="59" step="1" value="40" /></label>
             <div class="control-row"><label for="rsp-fm-notch">UKW-Sperrfilter</label><label class="switch"><input id="rsp-fm-notch" type="checkbox" /><span class="switch-track"></span></label></div>
             <div class="control-row"><label for="rsp-dab-notch">DAB-Sperrfilter</label><label class="switch"><input id="rsp-dab-notch" type="checkbox" /><span class="switch-track"></span></label></div>
             <div class="control-row"><label for="rsp-am-notch">MW-Sperrfilter · Tuner 1</label><label class="switch"><input id="rsp-am-notch" type="checkbox" /><span class="switch-track"></span></label></div>
             <div class="control-row"><label for="rsp-bias">Bias-Tee · Tuner 2</label><label class="switch"><input id="rsp-bias" type="checkbox" /><span class="switch-track"></span></label></div>
-            <small>Bis 10 MS/s · Hardwarefilter bis 8 MHz</small>
-            <small id="rsp-diagnostics" role="status"></small>
             <div class="control-divider"></div>
           </div>
 <div id="rtl-gain-controls"><div class="control-row"><div><label for="gain">HF-Verstärkung</label><small id="gain-value">Automatisch</small></div><label class="switch"><input id="agc" type="checkbox" checked /><span class="switch-track"></span><span class="sr-only">Automatische HF-Verstärkung</span></label></div><div class="control-stack"><div class="range-heading"><span>Manuelle Verstärkung</span><output id="gain-output">25 dB</output></div><input id="gain" type="range" min="0" max="49" value="25" disabled /></div></div><div class="control-divider"></div><label class="select-control">Filterbreite<select id="bandwidth"><option value="3000">3 kHz</option><option value="6000">6 kHz</option><option value="10000">10 kHz</option><option value="15000">15 kHz</option><option value="25000">25 kHz</option><option value="150000" selected>150 kHz (WFM)</option></select></label><label class="select-control">Abtastrate<select id="sample-rate"><option value="1024000">1,024 MS/s</option><option value="2048000" selected>2,048 MS/s</option><option value="2400000">2,4 MS/s</option></select></label><label class="select-control" id="rtl-direct-row">Kurzwelle / Direct Sampling<select id="direct-sampling"><option value="off" selected>Aus</option><option value="q">Q-Kanal</option><option value="i">I-Kanal</option></select></label><div class="control-divider"></div><label class="number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label><div class="control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div><div class="control-divider"></div>
           <div class="control-row" id="rtl-bias-row"><div><label for="bias-tee">Bias-Tee</label><small>Antennenspeisung, falls vom Stick unterstützt</small></div><label class="switch"><input id="bias-tee" type="checkbox" /><span class="switch-track"></span></label></div>
-          <div class="control-stack"><div class="range-heading"><label for="squelch">Rauschsperre</label><output id="squelch-output">Aus</output></div><input id="squelch" type="range" min="0" max="6" step="0.1" value="0" title="NFM, AM und SSB · 0: aus" /></div>
+          <div class="control-stack"><div class="range-heading"><label for="squelch">Rauschsperre</label><output id="squelch-output">Aus</output></div><input id="squelch" type="range" min="0" max="6" step="0.1" value="0" data-help="NFM, AM und SSB · 0: aus" /></div>
           <label class="select-control">UKW-Deemphasis<select id="deemphasis"><option value="50">50 µs</option><option value="75">75 µs</option></select></label>
           <label class="number-control">CW-Tonhöhe <span>Hz</span><input id="cw-tone" type="number" min="300" max="1200" step="50" value="600" /></label>
           <label class="select-control">Puffer / Latenz<select id="buffers-per-second"><option value="10">Groß · ca. 100 ms / Block</option><option value="20" selected>Normal · ca. 50 ms / Block</option><option value="40">Klein · ca. 25 ms / Block</option></select></label>
           <div class="control-divider"></div><div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div></aside>
       <section class="dab-card" aria-label="DAB / DAB+">
-        <span id="dab-count" class="panel-count" title="DAB-Programme" hidden></span>
+        <span id="dab-count" class="panel-count" data-help="DAB-Programme" hidden></span>
         <div class="dab-controls"><label for="dab-channel">Kanal</label><select id="dab-channel"><option value="">—</option></select><button id="dab-search" type="button">Suchen</button></div>
         <p id="dab-scan-status" role="status" hidden></p>
         <input id="dab-service" type="hidden" value="" />
@@ -199,7 +197,7 @@
         <div id="dab-services" class="dab-services" role="group" aria-label="DAB-Programme"></div>
       </section>
       <section class="rds-card" aria-label="RDS / DLS">
-        <span id="rds-count" class="panel-count" title="Anzahl der Meldungen" hidden></span>
+        <span id="rds-count" class="panel-count" data-help="Anzahl der Meldungen" hidden></span>
         <div class="rds-display">
           <div><small id="rds-name-label">SENDERNAME (PS)</small><strong id="rds-ps">—</strong></div>
           <div><small id="rds-id-label">PROGRAMM-ID (PI)</small><strong id="rds-pi">—</strong></div>
@@ -214,7 +212,7 @@
         </div>
       </section>
       <section class="tmc-card" aria-label="TMC / TPEG">
-        <span id="tmc-count" class="panel-count" title="Anzahl der Meldungen" hidden></span>
+        <span id="tmc-count" class="panel-count" data-help="Anzahl der Meldungen" hidden></span>
         <p id="tmc-status" hidden></p>
         <div id="traffic-filter" class="traffic-filter">
           <label><span>Regionen</span><select id="traffic-region" aria-label="Region der Verkehrsmeldung"></select></label>
@@ -231,7 +229,7 @@
         <p id="band-status" class="band-status" role="status"></p>
       </section>
 
-      <section class="presets-card" aria-label="Favoriten"><div><h2>Favoriten</h2></div><div class="preset-list" id="presets"></div><button class="panel-action" id="save-preset" type="button" aria-label="Aktuelle Frequenz als Favorit speichern" title="Aktuelle Frequenz als Favorit speichern">+</button></section>
+      <section class="presets-card" aria-label="Favoriten"><div><h2>Favoriten</h2></div><div class="preset-list" id="presets"></div><button class="panel-action" id="save-preset" type="button" aria-label="Aktuelle Frequenz als Favorit speichern" data-help="Aktuelle Frequenz als Favorit speichern">+</button></section>
 
       <section class="audio-card" aria-label="Audio">
         <div id="audio-stack" class="audio-stack">
@@ -239,7 +237,7 @@
           <span class="audio-meter-heading"><output id="audio-level-value" aria-live="off">−∞ dBFS</output></span>
           <canvas id="audio-meter-canvas" aria-hidden="true"></canvas>
         </button>
-        <div id="audio-meter-splitter" class="plot-height-splitter audio-meter-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-meter audio-spectrum-section" aria-label="Audiopegelhöhe" title="Audiopegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard"></div>
+        <div id="audio-meter-splitter" class="plot-height-splitter audio-meter-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-meter audio-spectrum-section" aria-label="Audiopegelhöhe" data-help="Audiopegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard"></div>
         <input id="audio-meter-height" type="hidden" value="110" />
         <input id="audio-meter-mode" type="hidden" value="bar" />
         <input id="audio-level-offset" type="hidden" value="0" /><input id="audio-contrast" type="hidden" value="100" />
@@ -252,29 +250,29 @@
         <div class="audio-chart">
           <div class="spectrum-perspective" hidden><div class="spectrum-perspective-track"><button id="audio-spectrum-perspective" class="spectrum-perspective-handle" type="button" role="slider" aria-label="Fluchtpunkt des Audiospektrums" aria-valuemin="-45" aria-valuemax="45" aria-valuenow="0" aria-valuetext="0°">↔</button></div></div>
           <canvas id="audio-spectrum" role="img" aria-label="Audiospektrum"></canvas>
-          <div id="audio-signal-axis" class="y-axis" role="group" aria-label="Audio-Pegelskala" title="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span></div>
+          <div id="audio-signal-axis" class="y-axis" role="group" aria-label="Audio-Pegelskala" data-help="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span></div>
         </div>
           </div>
           <div class="plot-divider audio-divider">
-            <div id="audio-frequency" class="frequency-axis" role="group" aria-label="Audio-Frequenzskala" title="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 20 Hz–20 kHz"><canvas class="audio-ticks" aria-hidden="true"></canvas></div>
+            <div id="audio-frequency" class="frequency-axis" role="group" aria-label="Audio-Frequenzskala" data-help="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 20 Hz–20 kHz"><canvas class="audio-ticks" aria-hidden="true"></canvas></div>
             <output id="audio-contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
-            <div id="audio-splitter" class="plot-height-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-spectrum-section audio-waterfall-section" aria-label="Höhenverhältnis Spektrum und Wasserfall" aria-valuemin="10" aria-valuemax="90" aria-valuenow="50" title="Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 50:50"></div>
+            <div id="audio-splitter" class="plot-height-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-spectrum-section audio-waterfall-section" aria-label="Höhenverhältnis Spektrum und Wasserfall" aria-valuemin="10" aria-valuemax="90" aria-valuenow="50" data-help="Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 50:50"></div>
           </div>
           <div class="audio-section" id="audio-waterfall-section">
         <div class="audio-chart audio-waterfall-chart">
           <canvas id="audio-waterfall" role="img" aria-label="Audiowasserfall"></canvas><canvas id="audio-waterfall-time" class="waterfall-time" aria-hidden="true"></canvas>
-          <div id="audio-waterfall-gradient" role="slider" tabindex="0" aria-label="Audiowasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" title="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div>
+          <div id="audio-waterfall-gradient" role="slider" tabindex="0" aria-label="Audiowasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" data-help="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div>
         </div>
           </div>
         </div>
-        <div id="audio-filter-splitter" class="plot-height-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-plots audio-filter-panel" aria-label="Höhe der Filteranzeige" title="Ziehen: Filterhöhe · ↑/↓: ändern · Doppelklick: zurücksetzen"></div>
+        <div id="audio-filter-splitter" class="plot-height-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="audio-plots audio-filter-panel" aria-label="Höhe der Filteranzeige" data-help="Ziehen: Filterhöhe · ↑/↓: ändern · Doppelklick: zurücksetzen"></div>
         <div id="audio-filter-panel" class="audio-filter-panel">
           <div class="audio-filter-chart">
-            <div id="audio-filter-graph" role="group" tabindex="0" aria-label="Filter" aria-haspopup="dialog" aria-expanded="false" aria-controls="audio-filter-menu" title="Punkte ziehen · Rechtsklick: Filter hinzufügen oder bearbeiten">
+            <div id="audio-filter-graph" role="group" tabindex="0" aria-label="Filter" aria-haspopup="dialog" aria-expanded="false" aria-controls="audio-filter-menu" data-help="Punkte ziehen · Rechtsklick: Filter hinzufügen oder bearbeiten">
               <canvas id="audio-filter-canvas" aria-hidden="true"></canvas><div id="audio-filter-handles"></div>
-              <div id="audio-filter-frequency-axis" class="frequency-axis" role="group" aria-label="Audio-Frequenzskala" title="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 20 Hz–20 kHz"></div>
+              <div id="audio-filter-frequency-axis" class="frequency-axis" role="group" aria-label="Audio-Frequenzskala" data-help="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: 20 Hz–20 kHz"></div>
             </div>
-            <div id="audio-filter-output" class="audio-filter-scale" role="slider" tabindex="0" aria-label="Grundpegel" aria-orientation="vertical" aria-valuemin="-96" aria-valuemax="18" aria-valuenow="0" title="Ziehen: Grundpegel · ↑/↓: ändern · Doppelklick: 0 dB"><div id="audio-filter-ticks" aria-hidden="true"></div><span class="audio-filter-scale-unit" aria-hidden="true">dB</span><output id="audio-filter-output-value" aria-hidden="true">0</output></div>
+            <div id="audio-filter-output" class="audio-filter-scale" role="slider" tabindex="0" aria-label="Grundpegel" aria-orientation="vertical" aria-valuemin="-96" aria-valuemax="18" aria-valuenow="0" data-help="Ziehen: Grundpegel · ↑/↓: ändern · Doppelklick: 0 dB"><div id="audio-filter-ticks" aria-hidden="true"></div><span class="audio-filter-scale-unit" aria-hidden="true">dB</span><output id="audio-filter-output-value" aria-hidden="true">0</output></div>
           </div>
         </div>
         </div>
@@ -282,19 +280,19 @@
         <details id="audio-filter-favorites" class="audio-filter-favorites"><summary>Filterfavoriten</summary><div id="audio-filter-presets" class="preset-list" role="group" aria-label="Filterfavoriten"></div></details>
       </section>
 
-      <section class="stations-card" aria-label="Senderverzeichnis"><div class="stations-head"><div><span class="section-label" id="station-kind">ÖFFENTLICHE DATENBANKEN · EIBI / ONAIR</span><h2 id="station-heading">Sender finden</h2><p id="station-description">Kurzwellen-Sendepläne und deutsche UKW-Beobachtungen</p></div><label class="search-field"><span class="sr-only">Sender oder Frequenz suchen</span><input id="station-search" type="search" placeholder="Sender, Ort, MHz / kHz suchen" /></label><details class="station-filter-details"><summary>Filter · Band und UTC</summary><div class="stations-filter"><label class="time-field">Band<select id="station-band"><option value="all">Alle</option><option value="sw">EiBi · KW</option><option value="fm">UKW · DE</option></select></label><label class="check-field"><input id="station-now" type="checkbox" checked /> EiBi-Zeitplan beachten</label><label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label><label class="time-field">Zeit (UTC)<input id="station-time" type="time" /></label><button id="station-use-frequency" type="button" class="filter-reset">Empfangsfrequenz suchen</button><button id="station-reset-time" type="button" class="filter-reset" title="Aktuelle UTC-Zeit verwenden">Jetzt</button></div></details></div><div class="station-summary"><span id="station-count">Lade Senderliste …</span><span id="station-source"></span></div><div class="station-list" id="stations"><div class="empty-stations">Die EiBi-Datenbank wird geladen.</div></div><div class="stations-foot"><span>Quelle: <a href="https://www.eibispace.de/" target="_blank" rel="noopener">EiBi · Eike Bierwirth</a> · <a href="https://github.com/adswill/OnAir-channels" target="_blank" rel="noopener">OnAir-channels · CC0</a></span><span>UKW-Daten sind örtliche Beobachtungen ohne Zeitplan; Empfang abhängig vom Standort.</span></div></section>
+      <section class="stations-card" aria-label="Senderverzeichnis"><div class="stations-head"><div><span class="section-label" id="station-kind">ÖFFENTLICHE DATENBANKEN · EIBI / ONAIR</span><h2 id="station-heading">Sender finden</h2><p id="station-description">Kurzwellen-Sendepläne und deutsche UKW-Beobachtungen</p></div><label class="search-field"><span class="sr-only">Sender oder Frequenz suchen</span><input id="station-search" type="search" placeholder="Sender, Ort, MHz / kHz suchen" /></label><details class="station-filter-details"><summary>Filter · Band und UTC</summary><div class="stations-filter"><label class="time-field">Band<select id="station-band"><option value="all">Alle</option><option value="sw">EiBi · KW</option><option value="fm">UKW · DE</option></select></label><label class="check-field"><input id="station-now" type="checkbox" checked /> EiBi-Zeitplan beachten</label><label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label><label class="time-field">Zeit (UTC)<input id="station-time" type="time" /></label><button id="station-use-frequency" type="button" class="filter-reset">Empfangsfrequenz suchen</button><button id="station-reset-time" type="button" class="filter-reset" data-help="Aktuelle UTC-Zeit verwenden">Jetzt</button></div></details></div><div class="station-summary"><span id="station-count">Lade Senderliste …</span><span id="station-source"></span></div><div class="station-list" id="stations"><div class="empty-stations">Die EiBi-Datenbank wird geladen.</div></div><div class="stations-foot"><span>Quelle: <a href="https://www.eibispace.de/" target="_blank" rel="noopener">EiBi · Eike Bierwirth</a> · <a href="https://github.com/adswill/OnAir-channels" target="_blank" rel="noopener">OnAir-channels · CC0</a></span><span>UKW-Daten sind örtliche Beobachtungen ohne Zeitplan; Empfang abhängig vom Standort.</span></div></section>
 
 
     </main>
     <footer><span>OpenSDR · Eigenständige Oberfläche mit <a href="https://github.com/jtarrio/webrtlsdr" target="_blank" rel="noopener">Web RTL-SDR</a> und <a href="https://github.com/jtarrio/signals" target="_blank" rel="noopener">Signals</a></span><span><a href="https://opensdr.io" target="_blank" rel="noopener">opensdr.io</a> · <a href="./licenses.html" target="_blank" rel="noopener">Lizenzen · GPLv3+</a> · <a href="https://github.com/UlrichThiess/opensdr" target="_blank" rel="noopener">Quellcode</a></span></footer>
   </div>
   <dialog id="error-dialog" class="error-dialog" aria-labelledby="error-title" aria-describedby="error-text" closedby="none">
-    <header><h2 id="error-title">Fehlermeldung</h2><button id="error-close" type="button" class="icon-button" aria-label="Meldung schließen" title="Meldung schließen" autofocus>×</button></header>
+    <header><h2 id="error-title">Fehlermeldung</h2><button id="error-close" type="button" class="icon-button" aria-label="Meldung schließen" data-help="Meldung schließen" autofocus>×</button></header>
     <pre id="error-text"></pre>
   </dialog>
 
   <dialog id="graphics-warning" class="error-dialog graphics-warning" aria-labelledby="graphics-warning-title" aria-describedby="graphics-warning-text" closedby="none">
-    <header><h2 id="graphics-warning-title">Grafikbeschleunigung</h2><button id="graphics-warning-close" type="button" class="icon-button" aria-label="Meldung schließen" title="Meldung schließen">×</button></header>
+    <header><h2 id="graphics-warning-title">Grafikbeschleunigung</h2><button id="graphics-warning-close" type="button" class="icon-button" aria-label="Meldung schließen" data-help="Meldung schließen">×</button></header>
     <pre id="graphics-warning-text"></pre>
     <div class="graphics-warning-actions"><button id="graphics-warning-ok" type="button" class="button button-primary" autofocus>OK</button></div>
   </dialog>
@@ -310,7 +308,7 @@
   </dialog>
 
   <div id="favorite-sort-menu" class="plot-menu favorite-sort-menu" role="menu" aria-labelledby="favorite-sort-title" hidden>
-    <div class="plot-menu-heading" role="presentation"><strong id="favorite-sort-title">Sortierung</strong><button id="favorite-sort-close" class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
+    <div class="plot-menu-heading" role="presentation"><strong id="favorite-sort-title">Sortierung</strong><button id="favorite-sort-close" class="plot-menu-close" type="button" aria-label="Menü schließen" data-help="Menü schließen">×</button></div>
     <button type="button" role="menuitem" data-sort="band-frequency">Band/Frequenz</button>
     <button type="button" role="menuitem" data-sort="band-name">Band/Name</button>
     <button type="button" role="menuitem" data-sort="frequency">Frequenz</button>
@@ -318,7 +316,7 @@
   </div>
 
   <div id="audio-filter-sort-menu" class="plot-menu favorite-sort-menu" role="menu" aria-labelledby="audio-filter-sort-title" hidden>
-    <div class="plot-menu-heading" role="presentation"><strong id="audio-filter-sort-title">Sortierung</strong><button class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
+    <div class="plot-menu-heading" role="presentation"><strong id="audio-filter-sort-title">Sortierung</strong><button class="plot-menu-close" type="button" aria-label="Menü schließen" data-help="Menü schließen">×</button></div>
     <button type="button" role="menuitem" data-sort="name">Name</button>
   </div>
 
@@ -331,41 +329,41 @@
   </dialog>
 
   <div id="audio-filter-menu" class="plot-menu audio-filter-menu" role="dialog" aria-labelledby="audio-filter-title" hidden>
-    <div class="plot-menu-heading"><strong id="audio-filter-title">Filter</strong><label class="switch" title="Alle Filter ein-/ausschalten"><input id="audio-filter-toggle" type="checkbox" role="switch" aria-label="Alle Filter ein-/ausschalten" /><span class="switch-track" aria-hidden="true"></span></label><button id="audio-filter-close" class="plot-menu-close" type="button" aria-label="Menü schließen" title="Menü schließen">×</button></div>
+    <div class="plot-menu-heading"><strong id="audio-filter-title">Filter</strong><label class="switch" data-help="Alle Filter ein-/ausschalten"><input id="audio-filter-toggle" type="checkbox" role="switch" aria-label="Alle Filter ein-/ausschalten" /><span class="switch-track" aria-hidden="true"></span></label><button id="audio-filter-close" class="plot-menu-close" type="button" aria-label="Menü schließen" data-help="Menü schließen">×</button></div>
     <div class="audio-filter-selection-row">
-      <label class="switch" title="Filter aktiv"><input id="audio-filter-enabled" type="checkbox" role="switch" aria-label="Filter aktiv" /><span class="switch-track" aria-hidden="true"></span></label>
-      <div class="audio-filter-selection-controls"><button id="audio-filter-add" type="button" aria-label="Filter hinzufügen" title="Filter hinzufügen">+</button><select id="audio-filter-selection" aria-label="Filter"></select><button id="audio-filter-remove" type="button" aria-label="Filter entfernen" title="Filter entfernen" disabled>−</button></div>
+      <label class="switch" data-help="Filter aktiv"><input id="audio-filter-enabled" type="checkbox" role="switch" aria-label="Filter aktiv" /><span class="switch-track" aria-hidden="true"></span></label>
+      <div class="audio-filter-selection-controls"><button id="audio-filter-add" type="button" aria-label="Filter hinzufügen" data-help="Filter hinzufügen">+</button><select id="audio-filter-selection" aria-label="Filter"></select><button id="audio-filter-remove" type="button" aria-label="Filter entfernen" data-help="Filter entfernen" disabled>−</button></div>
     </div>
     <label>Frequenz (Hz) <input id="audio-filter-frequency" type="number" min="20" max="20000" step="1" /></label>
     <label>Bandbreite (Hz) <input id="audio-filter-bandwidth" type="number" min="1" max="10000" step="1" /></label>
-    <label>Pegel (dB) <input id="audio-filter-gain" type="number" max="18" step="1" title="Absoluter Filterpegel" /></label>
+    <label>Pegel (dB) <input id="audio-filter-gain" type="number" max="18" step="1" data-help="Absoluter Filterpegel" /></label>
     <label>Flanke (dB/Okt.) <input id="audio-filter-slope" type="text" inputmode="numeric" min="0" max="96" step="1" /></label>
     <hr />
     <label>Grundpegel (dB) <input id="audio-filter-output-gain" type="number" min="-96" max="18" step="1" /></label>
     <hr />
-    <button id="audio-filter-reset" type="button" title="Alle Filter auf Standardwerte zurücksetzen">Zurücksetzen</button>
+    <button id="audio-filter-reset" type="button" data-help="Alle Filter auf Standardwerte zurücksetzen">Zurücksetzen</button>
     <hr />
     <button id="audio-filter-save" type="button">Als Favorit hinzufügen...</button>
     <small id="audio-filter-limit" hidden>Maximal 32 Filter.</small>
   </div>
 
   <div id="plot-menu" class="plot-menu" role="dialog" aria-labelledby="plot-menu-title" hidden>
-    <div class="plot-menu-heading"><strong id="plot-menu-title">Diagrammeinstellungen</strong><button id="plot-menu-close" class="plot-menu-close" type="button" title="Menü schließen" aria-label="Menü schließen">×</button></div>
+    <div class="plot-menu-heading"><strong id="plot-menu-title">Diagrammeinstellungen</strong><button id="plot-menu-close" class="plot-menu-close" type="button" data-help="Menü schließen" aria-label="Menü schließen">×</button></div>
     <label>Ansicht <select id="spectrum-view" aria-label="Spektrumansicht"><option value="2d" selected>2D</option><option value="3d">3D</option></select></label>
     <label>Fluchtpunkt (°) <input id="spectrum-angle" type="number" min="-45" max="45" step="1" value="0" aria-label="Fluchtpunkt des Signalspektrums" disabled /></label>
     <label>Ansicht <select id="audio-spectrum-view" aria-label="Spektrumansicht"><option value="2d" selected>2D</option><option value="3d">3D</option></select></label>
     <label>Fluchtpunkt (°) <input id="audio-spectrum-angle" type="number" min="-45" max="45" step="1" value="0" aria-label="Fluchtpunkt des Audiospektrums" disabled /></label>
     <label><span>Zoom</span><select id="plot-zoom" aria-label="Zoom"></select></label>
     <label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.05">Sehr schnell</option><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
-    <label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
+    <label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" data-help="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" data-help="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
     <label>Farben <select id="spectrum-palette" aria-label="Spektrumfarben"><option value="classic">Regenbogen</option><option value="gray" selected>Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
-    <label>Auflösung <select id="spectrum-resolution" aria-label="Spektrumauflösung" title="FFT-Punkte: Mehr Punkte zeigen feinere Frequenzdetails und benötigen mehr Rechenleistung."><option value="1024" selected>1024</option><option value="2048">2048</option><option value="4096">4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
+    <label>Auflösung <select id="spectrum-resolution" aria-label="Spektrumauflösung" data-help="FFT-Punkte: Mehr Punkte zeigen feinere Frequenzdetails und benötigen mehr Rechenleistung."><option value="1024" selected>1024</option><option value="2048">2048</option><option value="4096">4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
     <label>Geschwindigkeit <select id="waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
     <label>Farben <select id="waterfall-palette" aria-label="Wasserfallfarben"><option value="classic">Regenbogen</option><option value="gray">Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
     <label>Glättung <select id="audio-averaging" aria-label="Spektrumglättung"><option value="0.05">Sehr schnell</option><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
-    <label class="peak-switch">Spitzenwerte <select id="audio-peak-hold" aria-label="Abklingzeit der Spitzenwerte" title="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" title="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
+    <label class="peak-switch">Spitzenwerte <select id="audio-peak-hold" aria-label="Abklingzeit der Spitzenwerte" data-help="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" data-help="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
     <label>Farben <select id="audio-spectrum-palette" aria-label="Spektrumfarben"><option value="classic">Regenbogen</option><option value="gray" selected>Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
-    <label>Auflösung <select id="audio-spectrum-resolution" aria-label="Spektrumauflösung" title="FFT-Punkte: Mehr Punkte zeigen feinere Frequenzdetails und benötigen mehr Rechenleistung."><option value="1024" selected>1024</option><option value="2048">2048</option><option value="4096">4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
+    <label>Auflösung <select id="audio-spectrum-resolution" aria-label="Spektrumauflösung" data-help="FFT-Punkte: Mehr Punkte zeigen feinere Frequenzdetails und benötigen mehr Rechenleistung."><option value="1024" selected>1024</option><option value="2048">2048</option><option value="4096">4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
     <label>Geschwindigkeit <select id="audio-waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
     <label>Farben <select id="audio-waterfall-palette" aria-label="Wasserfallfarben"><option value="classic">Regenbogen</option><option value="gray">Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
   </div>

@@ -152,7 +152,7 @@ test('TPEG erneuert die Ablaufzeit gleicher Versionen ohne neue Zeile oder Hervo
         for (const [id, timer] of [...timers]) if (timer.at <= clock) { timers.delete(id); timer.callback(); }
     };
     feed({ expires: 3 });
-    const first = lists.tmc.children[0], title = first.title;
+    const first = lists.tmc.children[0], title = first.dataset.help;
     clock = 1500; feed({ id: 43, location: 200, expires: 20 });
     assert.equal(lists.tmc.children[1].className, 'latest-message');
     const initialEmissions = emissions;
@@ -160,7 +160,7 @@ test('TPEG erneuert die Ablaufzeit gleicher Versionen ohne neue Zeile oder Hervo
     assert.equal([...timers.values()][0].at, 6000, 'Verlaengerung gleicher Version verschiebt den Ablauf');
     assert.equal(emissions, initialEmissions, 'Reine Verlaengerung zeichnet die Liste nicht neu');
     advanceTo(3000);
-    assert.equal(count.textContent, '2'); assert.equal(lists.tmc.children[0], first); assert.equal(first.title, title);
+    assert.equal(count.textContent, '2'); assert.equal(lists.tmc.children[0], first); assert.equal(first.dataset.help, title);
     assert.equal(lists.tmc.children[1].className, 'latest-message');
     feed({ expires: 6 }); feed({ expires: 3 }); feed({ version: 0, expires: 30 });
     assert.equal([...timers.values()][0].at, 6000, 'Wiederholung und alte Version aendern die Frist nicht');
@@ -168,7 +168,7 @@ test('TPEG erneuert die Ablaufzeit gleicher Versionen ohne neue Zeile oder Hervo
     advanceTo(6000); assert.equal(count.textContent, '1');
     // Nach einer Empfangsluecke darf eine erneuerte, nur abgelaufene Meldung zurueckkehren.
     clock = 7000; feed({ expires: 10 });
-    assert.equal(count.textContent, '2'); assert.equal(lists.tmc.children[0].title, title);
+    assert.equal(count.textContent, '2'); assert.equal(lists.tmc.children[0].dataset.help, title);
     assert.equal(lists.tmc.children[1].className, 'latest-message');
     feed({ expires: 20, effect: 7 });
     assert.equal([...timers.values()][0].at, 10000, 'Geaenderter Inhalt ohne neue Version wird verworfen');

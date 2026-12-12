@@ -31,6 +31,7 @@ test('Anstehende Meldungen folgen mit 96 Pixeln Abstand, waehrend die vorige noc
     const f = fixture(t), first = 'A'.repeat(40), second = 'B'.repeat(30);
     f.ticker.add('RDS', first); const before = f.active();
     f.ticker.add('TMC', second);
+    assert.equal(f.element.title, undefined, 'Keine native Nachrichtenliste als Tooltip');
     assert.equal(before.cancelled, true); assert.equal(f.nodes.length, 2);
     assert.equal(f.nodes[0].textContent, first); assert.equal(f.nodes[1].style.marginLeft, '96px');
     assert.deepEqual(f.active().frames, [{ transform: 'translateX(1000px)' }, { transform: 'translateX(-796px)' }]);
@@ -82,7 +83,7 @@ test('Ausschalten entfernt Rahmen, laufende Texte und Animation sofort; Einschal
     const f = fixture(t);
     f.ticker.add('RDS', 'Laufend'); f.ticker.add('TMC', 'Wartend'); const stale = f.active();
     f.ticker.setEnabled(false);
-    assert.equal(stale.cancelled, true); assert.equal(f.element.hidden, true); assert.equal(f.nodes.length, 0); assert.equal(f.element.title, '');
+    assert.equal(stale.cancelled, true); assert.equal(f.element.hidden, true); assert.equal(f.nodes.length, 0); assert.equal(f.element.title, undefined);
     const count = f.animations.length;
     f.ticker.add('DLS', 'Ausgeblendet'); f.resize(); stale.onfinish(); f.ticker.reset();
     assert.equal(f.animations.length, count); assert.equal(f.element.hidden, true);

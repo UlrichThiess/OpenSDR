@@ -44,7 +44,7 @@ export function initRfMeter(mode, onChange) {
     let displayed = -120, last = null, generation, reading = { active: false, rmsDb: -Infinity };
     const updateButton = () => {
         const hint = type.value === 'needle' ? t('Pegelanzeige: Zeiger. Klicken für Balken.') : t('Pegelanzeige: Balken. Klicken für Zeiger.');
-        button.title = `${t('Signalpegel innerhalb der Filterbreite in dBFS')} · ${hint}`;
+        button.dataset.help = `${t('Signalpegel innerhalb der Filterbreite in dBFS')} · ${hint}`;
         button.setAttribute('aria-label', `${t('Pegel')} · ${hint}`);
     };
     function paint(next = reading, now = performance.now()) {

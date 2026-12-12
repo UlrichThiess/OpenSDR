@@ -204,12 +204,12 @@ test('Anzeige behaelt aktuellen Text oben und sortiert nur explizite RT+-Kategor
     assert.equal(lists.current.children[0].textContent, 'Wetter: Sonne');
     assert.equal(lists.weather.children[0].textContent, '—', 'Keine Textheuristik');
     update('Sonne und Stau', { weather: 'Sonne', traffic: 'Stau' });
-    const time = lists.weather.children[0].title;
+    const time = lists.weather.children[0].dataset.help;
     update('Nachrichten', null);
     update('Nachrichten', { weather: 'Sonne' });
     assert.equal(lists.current.children.length, 2);
     assert.equal(lists.current.children[0].textContent, 'Nachrichten');
-    assert.equal(lists.weather.children[0].title, time);
+    assert.equal(lists.weather.children[0].dataset.help, time);
     update('Regen', { weather: 'Regen' }); update('Wolken', { weather: 'Wolken' });
     assert.deepEqual(lists.weather.children.map(item => item.textContent), ['Wolken', 'Regen']);
     assert.equal(lists.traffic.children[0].textContent, 'Stau');
@@ -220,10 +220,10 @@ test('Anzeige behaelt aktuellen Text oben und sortiert nur explizite RT+-Kategor
 test('Musikverlauf ergaenzt dasselbe Stueck, trennt neue Titel/Interpreten und leert bei Senderwechsel', () => {
     const { lists, update, view } = viewFixture();
     update('A', { itemId: 1, running: true, title: 'Titel A' });
-    const first = lists.music.children[0], timestamp = first.title;
+    const first = lists.music.children[0], timestamp = first.dataset.help;
     update('A', { itemId: 1, running: true, artist: 'Interpret A' });
     assert.equal(lists.music.children.length, 1);
-    assert.equal(first.title, timestamp);
+    assert.equal(first.dataset.help, timestamp);
     assert.equal(first.textContent, 'Titel A / Interpret A');
     update('B', { itemId: 2, running: true, artist: 'Interpret B' });
     assert.equal(lists.music.children[0].textContent, '— / Interpret B');
@@ -235,7 +235,7 @@ test('Musikverlauf ergaenzt dasselbe Stueck, trennt neue Titel/Interpreten und l
     update('', null, { pi: '5678', textComplete: false });
     for (const list of Object.values(lists)) assert.deepEqual(list.children.map(item => item.textContent), ['—']);
     view.clear();
-    for (const list of Object.values(lists)) assert.equal(list.children[0].title, '');
+    for (const list of Object.values(lists)) assert.equal(list.children[0].dataset.help, '');
 });
 
 test('Spaete RT+-Musikkennung entfernt genau den zugehoerigen Radiotext auch nach Textwechsel', () => {

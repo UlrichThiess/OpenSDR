@@ -61,7 +61,7 @@ export function initDigits(container, getHz, onChange, onStep, step = 10000) {
     for (let exponent = 9; exponent >= 0; exponent--) {
         const digit = document.createElement('button');
         digit.type = 'button'; digit.className = 'frequency-digit'; digit.dataset.exponent = exponent;
-        digit.title = tr`${stepLabel(10 ** exponent)}: zuerst wählen; danach oben +1, unten −1; 0–9: Ziffer ersetzen; Pfeiltasten zum Abstimmen`;
+        digit.dataset.help = tr`${stepLabel(10 ** exponent)}: zuerst wählen; danach oben +1, unten −1; 0–9: Ziffer ersetzen; Pfeiltasten zum Abstimmen`;
         digit.innerHTML = '<span class="digit-value"></span>';
         digit.addEventListener('click', (event) => {
             // Fokus kommt beim Mausklick vor click: erst hier die Stelle waehlen.

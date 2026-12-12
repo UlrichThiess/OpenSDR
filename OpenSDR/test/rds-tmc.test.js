@@ -332,10 +332,10 @@ test('TMC- und RDS-Hinweise zeigen nur die Zeit; Wiederholungen behalten Reihenf
     const before = f.lists.tmc.children.map(x => ({ ...x }));
     for (let i = 0; i < 10; i++) f.receive();
     assert.deepEqual(f.lists.tmc.children, before);
-    assert.match(before[0].title, /^Zeit \d+$/);
-    assert.match(f.lists.traffic.children[0].title, /^Zeit \d+$/);
-    assert.match(f.lists.weather.children[0].title, /^Zeit \d+$/);
-    assert.match(f.lists.current.children[0].title, /^Zeit \d+$/);
+    assert.match(before[0].dataset.help, /^Zeit \d+$/);
+    assert.match(f.lists.traffic.children[0].dataset.help, /^Zeit \d+$/);
+    assert.match(f.lists.weather.children[0].dataset.help, /^Zeit \d+$/);
+    assert.match(f.lists.current.children[0].dataset.help, /^Zeit \d+$/);
     assert.equal(f.lists.weather.children[0].textContent, 'Sonne');
     assert.equal(f.lists.current.children[0].textContent, 'Radiotext');
     f.receive({ ...baseMessage, event: 128 });

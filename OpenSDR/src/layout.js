@@ -383,7 +383,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
             bar.classList.add('has-caption'); bar.append(controls, caption);
         }
         const count = content.querySelector('.panel-count');
-        if (count) { count.removeAttribute('title'); bar.append(count); }
+        if (count) { count.removeAttribute('data-help'); bar.append(count); }
         // Tastaturalternative ohne zusaetzliche Positionsanzeigen im Fenstertitel.
         grip.addEventListener('keydown', (event) => {
             if (!event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
@@ -418,7 +418,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         const resize = document.createElement('div'); resize.className = 'panel-resize'; resize.tabIndex = 0;
         resize.setAttribute('role', 'separator'); resize.setAttribute('aria-orientation', 'horizontal');
         resize.setAttribute('aria-label', tr`${name}: Fensterhöhe`); resize.setAttribute('aria-valuemin', String(panelMinHeight(id))); resize.setAttribute('aria-valuemax', '2000');
-        resize.title = t('Fensterhöhe ziehen · Pfeiltasten: Höhe ändern · Pos1: Standard');
+        resize.dataset.help = t('Fensterhöhe ziehen · Pfeiltasten: Höhe ändern · Pos1: Standard');
         let sizing = null;
         resize.addEventListener('pointerdown', event => {
             if (event.button !== 0 || sizing) return;
