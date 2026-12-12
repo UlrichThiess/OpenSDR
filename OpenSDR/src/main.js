@@ -1,3 +1,7 @@
+import { KiwiClient, KIWI_SPAN, KIWI_MODES } from './kiwi-client.js';
+import { initKiwiPicker } from './kiwi-picker.js';
+import { normalizeKiwiReceivers, fetchKiwi, kiwiStatus } from './kiwi-directory.js';
+import { kt } from './kiwi-i18n.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
 import { wireMuteShortcut } from './ui-shortcuts.js';
 import { initReceiverHelp } from './receiver-help.js';
@@ -124,7 +128,16 @@ const rspProvider = new RspProvider(hz => rspConfig(Object.fromEntries(Object.ke
     updateUsbDeviceLabel();
 });
 const usbProvider = new UsbReceiverProvider(rspProvider);
+let kiwi = null;
+let kiwiStartAbort = null;
+let kiwiReceivers = preferences.kiwiReceivers;
+let selectedSource = preferences.controls.source;
+let kiwiPicker;
+const isKiwi = () => $('source').value.startsWith('kiwi:');
+const selectedKiwi = () => kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value);
+
 function receiverSource() {
+    if (isKiwi()) return 'kiwi';
     return $('source').value === 'demo' ? 'demo' : $('usb-receiver').value === 'sdrplay' ? 'sdrplay' : 'usb';
 }
 
@@ -215,7 +228,7 @@ async function searchDabChannels() {
             if (state.playing && state.mode === 'DAB' && state.hz === target && target === origin.hz && origin.service !== '') selectDabService(Number(origin.service));
         }
     } finally {
-        scanFinishing = false; dabView.setScanning(null); dabView.setChannels(foundDabChannels[receiverSource()]);
+        scanFinishing = false; dabView.setScanning(null); dabView.setChannels(foundDabChannels[receiverSource()] || []);
         renderStations(); persistPreferences();
     }
     if (result.status === 'error') showMessage(tr`DAB-Suche fehlgeschlagen: ${result.error.message}`, true);
@@ -225,7 +238,8 @@ async function searchDabChannels() {
 
 function status(label, kind = '') {
     if (kind !== 'connected') { audioPlayer.analysis.reset(); audioPlayer.filter.reset(); rfLevel.reset(); }
-    $('source').disabled = kind === 'connected' || kind === 'busy';
+    $('source').disabled = kind === 'busy';
+    $('kiwi-remove').disabled = kind === 'busy';
     $('usb-select-device').disabled = kind === 'busy';
     $('receiver-controls').hidden = !state.playing;
     $('connect-label').textContent = kind === 'connected' ? t('Empfang stoppen') : t('Empfang starten');
@@ -296,6 +310,9 @@ function setAxes() {
 }
 
 async function tune(hz, station = null, { scan = false } = {}) {
+    if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(100000, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
+        showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
+    }
     if (!Number.isFinite(hz) || hz < 100000 || hz > 1766000000) {
         showMessage(t('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.'), true);
         $('frequency').value = formatMHz(state.hz);
@@ -321,10 +338,11 @@ async function tune(hz, station = null, { scan = false } = {}) {
     rds.reset();
     clearRds();
     persistPreferences();
-    await tuner.set(state.hz);
+    if (isKiwi()) kiwi?.configure(); else await tuner.set(state.hz);
 }
 
 function changeMode(mode, bandwidth = null) {
+    if (isKiwi() && !KIWI_MODES.includes(mode)) { showMessage(kt('mode'), true); return; }
     const previousMode = state.mode;
     cancelDabSearch();
     if (state.mode !== mode) { levels.reset(); lastSpectrumTime = 0; }
@@ -335,7 +353,7 @@ function changeMode(mode, bandwidth = null) {
         button.setAttribute('aria-pressed', String(active));
     });
     const digital = mode === 'DAB';
-    audioPlayer.setDigital(digital);
+    audioPlayer.setDigital(digital || isKiwi());
     audioPlayer.reset();
     dab.setEnabled(digital);
     dabView?.setMode(digital, state.playing);
@@ -359,7 +377,7 @@ function changeMode(mode, bandwidth = null) {
         setAxes();
     }
     if (receiverSource() === 'sdrplay') radio.setParameter('iq_offset_mode', digital).catch(error => showMessage(error.message, true));
-    $('sample-rate').disabled = digital;
+    $('sample-rate').disabled = digital || isKiwi();
     $('direct-sampling').disabled = digital || receiverSource() === 'sdrplay';
     const params = modeParameters(getMode(digital ? 'WBFM' : mode));
     if (mode === 'WBFM') params.setStereo($('stereo').checked);
@@ -367,12 +385,14 @@ function changeMode(mode, bandwidth = null) {
     if (params.hasBandwidth() && bandwidthOptions[mode].includes(bandwidth)) params.setBandwidth(bandwidth);
     if (!digital) demodulator.setMode(params.mode);
     $('stereo').disabled = mode !== 'WBFM';
-    $('squelch').disabled = digital || !params.hasSquelch();
+    $('squelch').disabled = digital || isKiwi() || !params.hasSquelch();
     $('deemphasis').disabled = mode !== 'WBFM';
     $('cw-tone').disabled = mode !== 'CW';
     $('bandwidth').disabled = digital || !params.hasBandwidth();
-    $('bandwidth').replaceChildren(...bandwidthOptions[mode].map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
-    $('bandwidth').value = String(digital ? 1536000 : params.getBandwidth());
+    $('bandwidth').replaceChildren(...bandwidthOptions[mode].filter(hz => !isKiwi() || hz <= 10000).map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
+    $('bandwidth').value = String(digital ? 1536000 : isKiwi() ? Math.min(10000, params.getBandwidth()) : params.getBandwidth());
+    if (!$('bandwidth').value) $('bandwidth').selectedIndex = 0;
+    kiwi?.configure();
     rds.setEnabled(mode === 'WBFM');
     $('rds-name-label').textContent = digital ? t('SENDERNAME') : t('SENDERNAME (PS)');
     $('rds-id-label').textContent = digital ? 'SERVICE-ID' : t('PROGRAMM-ID (PI)');
@@ -395,6 +415,7 @@ function clearRds() {
 }
 
 function updateAudioOptions() {
+    kiwi?.configure();
     demodulator.configureAudio({ deemphasis: $('deemphasis').value, 'cw-tone': $('cw-tone').value });
 }
 
@@ -406,6 +427,7 @@ function updateSquelch() {
 }
 
 async function startReception(audioReady) {
+    if (isKiwi()) return startKiwi(audioReady);
     state.lastRadioError = null;
     clearCharts();
     rds.reset(); clearRds();
@@ -427,13 +449,14 @@ async function toggleReceiver() {
         if (state.playing) {
             cancelDabSearch();
             dab.setRunning(false);
+            kiwi?.close(); kiwi = null;
             await Promise.all([audioPlayer.stop(), radio.stop()]);
             state.playing = false;
             dabView?.setMode(state.mode === 'DAB', false);
             status(t('Nicht verbunden'));
             showMessage('');
         } else {
-            if ($('source').value !== 'demo' && (!window.isSecureContext || !navigator.usb)) throw new Error(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'));
+            if ($('source').value === 'usb' && (!window.isSecureContext || !navigator.usb)) throw new Error(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'));
             const selection = $('source').value === 'usb' ? usbProvider.requestDevice() : null;
             // Auch Audio vor dem ersten await aus dem Klick freischalten.
             const audioReady = audioPlayer.start();
@@ -442,6 +465,7 @@ async function toggleReceiver() {
             await startReception(audioReady);
         }
     } catch (error) {
+        kiwi?.close(); kiwi = null;
         await Promise.allSettled([audioPlayer.stop(), radio.stop()]);
         dab.setRunning(false);
         state.playing = false;
@@ -452,7 +476,7 @@ async function toggleReceiver() {
 
 async function applyUsbDevice(device) {
     const previous = currentReceiverControls();
-    $('source').value = 'usb';
+    $('source').value = 'usb'; selectedSource = 'usb';
     $('usb-receiver').value = usbProvider.useDevice(device);
     const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
     // Optionen zuerst aufbauen, danach die Werte des ausgewaehlten Geraets setzen.
@@ -517,6 +541,104 @@ async function selectUsbReceiver() {
     } finally {
         state.switchingUsb = false;
         state.busy = false;
+        status(state.playing ? t('Empfang aktiv') : t('Nicht verbunden'), state.playing ? 'connected' : '');
+    }
+}
+
+
+async function addKiwiSource(row) {
+    if (state.busy) return;
+    const receiver = normalizeKiwiReceivers([row])[0];
+    if (!receiver) return showMessage(kt('invalid'), true);
+    if (kiwiReceivers.length >= 100 && !kiwiReceivers.some(item => item.url === receiver.url)) return showMessage(kt('limit'), true);
+    kiwiReceivers = normalizeKiwiReceivers([receiver, ...kiwiReceivers]);
+    renderKiwiSources();
+    return switchSource('kiwi:' + receiver.url, { start: true });
+}
+
+async function removeKiwiSource() {
+    const row = selectedKiwi();
+    if (!row || state.busy) return;
+    await switchSource('usb');
+    kiwiReceivers = kiwiReceivers.filter(item => item.url !== row.url);
+    renderKiwiSources(); persistPreferences();
+}
+
+function renderKiwiSources() {
+    const current = selectedSource;
+    for (const option of [...$('source').options]) if (option.value.startsWith('kiwi:')) option.remove();
+    for (const row of kiwiReceivers) $('source').add(new Option('KiwiSDR · ' + row.name, 'kiwi:' + row.url));
+    $('source').value = current;
+    if (!$('source').value) $('source').value = selectedSource = 'usb';
+    $('kiwi-remove').setAttribute('aria-label', kt('remove'));
+    $('kiwi-remove').title = kt('remove');
+}
+
+async function startKiwi(audioReady) {
+    kiwiStartAbort?.abort();
+    const controller = kiwiStartAbort = new AbortController();
+    const row = selectedKiwi();
+    if (!row) throw new Error(kt('invalid'));
+    try {
+        await audioReady;
+        const statusData = kiwiStatus(await fetchKiwi('status', { url: row.url }, AbortSignal.any([controller.signal, AbortSignal.timeout(12000)])));
+        controller.signal.throwIfAborted();
+        if (statusData.status !== 'available') throw new Error(statusData.status);
+        clearCharts(); rds.reset(); clearRds();
+        audioPlayer.setDigital(true);
+        kiwi = new KiwiClient({ url: row.url, player: audioPlayer,
+            tuning: () => ({ hz: state.hz, mode: state.mode, bandwidth: Number($('bandwidth').value), cw: Number($('cw-tone').value) }),
+            onError: error => {
+                state.playing = false; audioPlayer.stop().catch(() => {});
+                status(t('Verbindung verloren')); showMessage.hold(kt(error.message));
+                consoleDiagnostics.error('kiwi-connection', error.message, { url: row.url });
+            }, onWarning: code => { showMessage(kt(code), true); console.warn('[OpenSDR:KiwiSDR]', code); }
+        });
+        await kiwi.start();
+        if (kiwi.closed) throw new Error('disconnected');
+        state.playing = true; showMessage.release(); updateReceiverControls();
+        status(t('Empfang aktiv'), 'connected');
+    } catch (error) {
+        kiwi?.close(); kiwi = null;
+        consoleDiagnostics.error('kiwi-connect', error.message || String(error), { url: row.url });
+        throw new Error(kt(error.message));
+    }
+}
+
+async function switchSource(value, { start = false } = {}) {
+    if (state.busy) return;
+    // Audio im ausloesenden Klick freischalten, noch vor Netzwerk-/USB-Wartezeiten.
+    const audioReady = start ? audioPlayer.start() : Promise.resolve(); audioReady.catch(() => {});
+    state.busy = true; state.switchingUsb = true;
+    status(t('Verbindet …'), 'busy');
+    try {
+        cancelDabSearch(); dab.setRunning(false); kiwiStartAbort?.abort(); kiwi?.close(); kiwi = null;
+        await radio.stop(); state.playing = false;
+        if (start) audioPlayer.reset(); else await audioPlayer.stop();
+        $('source').value = value;
+        if (!$('source').value) $('source').value = 'usb';
+        selectedSource = $('source').value;
+        updateReceiverControls();
+        if (isKiwi()) {
+            if (!KIWI_MODES.includes(state.mode)) changeMode('AM', 6000);
+            else changeMode(state.mode, Number($('bandwidth').value));
+            const range = selectedKiwi().bands;
+            if (state.hz < Math.max(100000, range[0]) || state.hz > range[1]) await tune(Math.max(100000, range[0], Math.min(7100000, range[1])));
+        } else {
+            $('sample-rate').value = value === 'demo' ? '1024000' : state.mode === 'DAB' ? '2048000' : $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
+            await radio.setSampleRate(Number($('sample-rate').value));
+            if (value === 'demo') { changeMode('WBFM'); await tune(99500000); }
+            else { changeMode(state.mode, Number($('bandwidth').value)); await tuner.set(state.hz); }
+        }
+        dabView.setChannels(foundDabChannels[receiverSource()] || []);
+        clearCharts(); rds.reset(); clearRds(); setAxes(); persistPreferences();
+        if (start) await startReception(audioReady); else status(t('Nicht verbunden'));
+    } catch (error) {
+        kiwi?.close(); kiwi = null;
+        await Promise.allSettled([audioPlayer.stop(), radio.stop()]);
+        state.playing = false; status(t('Nicht verbunden')); showMessage.hold(error.message || String(error));
+    } finally {
+        state.busy = false; state.switchingUsb = false; updateReceiverControls(); persistPreferences();
         status(state.playing ? t('Empfang aktiv') : t('Nicht verbunden'), state.playing ? 'connected' : '');
     }
 }
@@ -786,11 +908,12 @@ function paintCharts(utc = Date.now()) {
     const wctx = waterfall.getContext('2d');
     const threeD = $('spectrum-view').value === '3d';
     if (!threeD) paintGrid(ctx, chart.width, chart.height);
-    const now = spectrum.sampleTime;
+    const activeSpectrum = isKiwi() ? kiwi : spectrum;
+    const now = activeSpectrum?.sampleTime || 0;
     let fresh = false;
-    if (state.playing && spectrum.sampleVersion !== lastSpectrumVersion) {
-        lastSpectrumVersion = spectrum.sampleVersion;
-        spectrum.getSpectrum(spec);
+    if (state.playing && activeSpectrum && activeSpectrum.sampleVersion !== lastSpectrumVersion) {
+        lastSpectrumVersion = activeSpectrum.sampleVersion;
+        activeSpectrum.getSpectrum(spec);
         // Vor den ersten IQ-Daten liefert das FFT noch keinen gueltigen Verlauf.
         fresh = spec.some((v) => Number.isFinite(v) && v !== spec[0]);
     }
@@ -1040,15 +1163,24 @@ function updateUsbDeviceLabel() {
 }
 
 function updateReceiverControls() {
+    const remote = isKiwi();
+    $('kiwi-remove').hidden = !remote;
+    $('kiwi-receiver-info').hidden = !remote;
+    $('kiwi-receiver-info').textContent = selectedKiwi()?.name || '';
+    $('kiwi-receiver-info').dataset.help = kt('help');
+    $('spectrum-resolution').disabled = remote;
+    for (const button of document.querySelectorAll('.mode')) button.disabled = remote && !KIWI_MODES.includes(button.dataset.mode);
+    $('dab-search').disabled = remote;
+    for (const id of ['sample-rate', 'ppm', 'stereo', 'deemphasis', 'squelch', 'buffers-per-second']) $(id).closest('label.select-control, label.number-control, .control-row, .control-stack')?.classList.toggle('kiwi-unavailable', remote);
     $('receiver-controls').hidden = !state.playing;
     const rsp = receiverSource() === 'sdrplay', demo = $('source').value === 'demo';
-    $('usb-device-row').hidden = demo;
-    $('rsp-controls').hidden = !rsp;
-    for (const id of ['rtl-gain-controls', 'rtl-direct-row', 'rtl-bias-row']) $(id).hidden = rsp || demo;
-    const rate = $('sample-rate').value, rates = rsp ? RSP_RATES : RTL_RATES;
+    $('usb-device-row').hidden = demo || remote;
+    $('rsp-controls').hidden = !rsp || remote;
+    for (const id of ['rtl-gain-controls', 'rtl-direct-row', 'rtl-bias-row']) $(id).hidden = rsp || demo || remote;
+    const rate = $('sample-rate').value, rates = remote ? [String(KIWI_SPAN)] : rsp ? RSP_RATES : RTL_RATES;
     $('sample-rate').replaceChildren(...rates.map(value => new Option(new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(Number(value) / 1e6) + ' MS/s', value)));
-    $('sample-rate').value = state.mode === 'DAB' ? '2048000' : rates.includes(rate) ? rate : '2048000';
-    $('sample-rate').disabled = state.mode === 'DAB';
+    $('sample-rate').value = remote ? String(KIWI_SPAN) : state.mode === 'DAB' ? '2048000' : rates.includes(rate) ? rate : '2048000';
+    $('sample-rate').disabled = remote || state.mode === 'DAB';
     $('direct-sampling').disabled = rsp || state.mode === 'DAB';
     const tuner = $('rsp-tuner').value;
     $('rsp-antenna').disabled = tuner !== '1';
@@ -1079,25 +1211,13 @@ function wireControls() {
     renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; persistPreferences(); }, state.step);
     $('connect').addEventListener('click', toggleReceiver);
     $('news-ticker-enabled').addEventListener('change', () => newsTicker.setEnabled($('news-ticker-enabled').checked));
-    $('source').addEventListener('change', async () => {
-        showMessage('');
-        updateReceiverControls();
-        if ($('source').value !== 'demo') {
-            $('sample-rate').value = state.mode === 'DAB' ? '2048000' : $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
-            await radio.setSampleRate(Number($('sample-rate').value)); setAxes();
-        }
-        dabView.setChannels(foundDabChannels[receiverSource()]);
-        if ($('source').value === 'demo' && state.mode === 'DAB') {
-            await tune(178352000);
-        } else if ($('source').value === 'demo') {
-            $('sample-rate').value = '1024000';
-            const rateChanged = radio.setSampleRate(1024000);
-            changeMode('WBFM');
-            await Promise.all([rateChanged, tune(99500000)]);
-        }
-        rds.reset(); clearRds();
-        status(t('Nicht verbunden'));
+    $('source').addEventListener('change', () => {
+        const value = $('source').value;
+        $('source').value = selectedSource;
+        if (value === 'kiwi-picker') { kiwiPicker.open(); return; }
+        switchSource(value, { start: value.startsWith('kiwi:') });
     });
+    $('kiwi-remove').addEventListener('click', removeKiwiSource);
     wireFrequencyEditor();
     document.querySelectorAll('.mode').forEach((button) => button.addEventListener('click', () => changeMode(button.dataset.mode)));
     $('agc').addEventListener('change', async () => {
@@ -1107,7 +1227,7 @@ function wireControls() {
     });
     $('gain').addEventListener('input', () => { $('gain-output').textContent = `${$('gain').value} dB`; $('gain-value').textContent = `${$('gain').value} dB`; });
     $('gain').addEventListener('change', async () => { try { await radio.setGain(Number($('gain').value)); } catch (e) { showMessage(e.message, true); } });
-    $('bandwidth').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setBandwidth(Number($('bandwidth').value)); demodulator.setMode(params.mode); });
+    $('bandwidth').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setBandwidth(Number($('bandwidth').value)); demodulator.setMode(params.mode); kiwi?.configure(); });
     $('stereo').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setStereo($('stereo').checked); demodulator.setMode(params.mode); });
     $('volume').addEventListener('input', () => { demodulator.setVolume(Number($('volume').value) / 100); $('volume-output').textContent = `${$('volume').value} %`; });
     $('audio-mute').addEventListener('click', () => { setMuted(!audioPlayer.getMuted()); persistPreferences(); });
@@ -1265,7 +1385,8 @@ function currentPreferences() {
     controls.zoom = rfZoom.spectrum.getZoom(); controls.contrast = state.contrast;
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
     return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
-        receiverProfiles: receiverProfiles.snapshot(controls, state.mode),
+        kiwiReceivers,
+        receiverProfiles: isKiwi() ? receiverProfiles.value : receiverProfiles.snapshot(controls, state.mode),
         audioFilter: audioPlayer.filter.config, audioFilterFavorites: audioFilterFavorites?.snapshot() ?? preferences.audioFilterFavorites,
         audioFilterFavoriteSort: audioFilterFavorites?.sort() ?? preferences.audioFilterFavoriteSort,
         details: { filters: document.querySelector('.station-filter-details').open, audioFilterFavorites: $('audio-filter-favorites').open,
@@ -1286,7 +1407,7 @@ function restorePreferences() {
         if (typeof value === 'boolean') $(id).checked = value; else $(id).value = String(value);
     }
     updateReceiverControls();
-    changeMode(preferences.mode, preferences.controls.bandwidth);
+    changeMode(isKiwi() && !KIWI_MODES.includes(preferences.mode) ? 'AM' : preferences.mode, preferences.controls.bandwidth);
     updateSquelch();
     $('frequency').value = formatMHz(state.hz);
     $('gain').disabled = $('agc').checked;
@@ -1327,7 +1448,7 @@ function loop(time) {
         if (measuring) performanceDiagnostics.mark('Audioanzeige + FFT');
         audioFilterView.paint();
         if (measuring) performanceDiagnostics.mark('Filteranzeige');
-        rfMeter.paint(rfLevel.read(spec, { receiving: state.playing && !state.busy, frequency: state.hz,
+        rfMeter.paint(isKiwi() ? (kiwi?.meter() || { active: false, rmsDb: -Infinity, peakDb: -Infinity, unit: 'dBm' }) : rfLevel.read(spec, { receiving: state.playing && !state.busy, frequency: state.hz,
             rate: Number($('sample-rate').value), bandwidth: Number($('bandwidth').value), mode: state.mode }, time), time);
         if (measuring) { performanceDiagnostics.mark('Signalpegel'); performanceDiagnostics.endFrame(); }
     }
@@ -1366,6 +1487,8 @@ dabView = initDabView({
     onSearch: searchDabChannels,
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
+renderKiwiSources();
+kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, onAdd: addKiwiSource });
 const settingsRestored = restorePreferences();
 initAudioFilterSplit(persistPreferences);
 const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences);
@@ -1376,7 +1499,7 @@ rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
     limits: () => rfFrequencyBounds(state.hz, Number($('sample-rate').value)),
     reset: () => rfZoom.spectrum.setZoom(0)
 });
-dabView.setChannels(foundDabChannels[receiverSource()]);
+dabView.setChannels(foundDabChannels[receiverSource()] || []);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);
 const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy, () => performanceDiagnostics, graphicsWarnings.update);
@@ -1417,6 +1540,7 @@ function shutdownReception() {
     state.playing = false; state.busy = true;
     dab.setRunning(false);
     // Radio.stop wartet auf Leseauftraege, STOP/Flush und USB-Close im Worker.
+    kiwiStartAbort?.abort(); kiwi?.close(); kiwi = null; kiwiPicker?.close();
     pageShutdown = Promise.allSettled([audioPlayer.stop(), radio.stop()]);
     return pageShutdown;
 }

@@ -34,7 +34,7 @@ function page(t, { holdAudio = false, holdReads = false } = {}) {
     if (!holdAudio) audio.resolve();
     if (!holdReads) reads.resolve();
     const state = { playing: true, busy: false, mode: 'WBFM', custom: [] };
-    const context = vm.createContext({ state, preferencesReady: true, settingsStateKey,
+    const context = vm.createContext({ kiwi: null, kiwiStartAbort: null, kiwiPicker: null, state, preferencesReady: true, settingsStateKey,
         currentPreferences: () => old.preferences,
         layout: { setSavingEnabled: value => events.push('layout-saving:' + value), snapshot: () => ({}), reset() {} },
         radioTextHistory: { setUpdatingEnabled: value => events.push('history-saving:' + value), snapshot: () => ({}) },

@@ -7,11 +7,18 @@ from urllib.parse import unquote, urlsplit
 import argparse
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import kiwi_relay
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class Handler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm", ".bin": "application/octet-stream"}
+
+    def do_GET(self):
+        if not kiwi_relay.handle(self):
+            super().do_GET()
 
     def end_headers(self):
         # Aenderungen sollen beim Neuladen sofort sichtbar sein.

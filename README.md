@@ -91,3 +91,7 @@ Das aktuelle feste Release ist [2.2.7](https://github.com/UlrichThiess/OpenSDR/r
 Release **2.2.7** ergänzt **3D-Signal- und Audiospektrum**, schnellere Signalverarbeitung, experimentelle **SDRplay-RSPduo-Unterstützung**, kontextbezogene Hilfe und ein Laufband für Radiotext und Verkehr. [Messwerte](OpenSDR/PERFORMANCE.md) · [Alle Änderungen](OpenSDR/CHANGELOG.md).
 
 **Mach aktiv mit:** OpenSDR soll das beste und umfangreichste Online-SDR-Programm werden. Code, Tests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io). Geplant sind weitere Decoder für CW, RTTY, SSTV und andere Betriebsarten sowie DMR für digitalen Sprechfunk, detailliertere Bandpläne für KW, Flugfunk, BOS und Marine/Binnenschifffahrt und Belegungs- und Sendereinblendungen im Spektrum. Diese Erweiterungen sind noch nicht Bestandteil von 2.2.6.
+
+## KiwiSDR-Fernempfänger
+
+Ab Zwischenstand 2.2.7.2: **Einstellungen → Quelle → KiwiSDR …**. Geprüfte Verbindungen mit **+** speichern und starten, die ausgewählte Verbindung mit **−** entfernen. Der lokale Startserver enthält das benötigte Relay. Auf HTTPS/IIS muss `/api/kiwi/` an diesen Dienst weitergeleitet werden. [Einrichtung und Funktionsumfang](docs/kiwisdr.md).

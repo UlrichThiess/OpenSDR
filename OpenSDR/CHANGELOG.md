@@ -1,5 +1,14 @@
 # Änderungen
 
+## 2.2.7.2 – KiwiSDR
+
+- Öffentliche KiwiSDR-Empfänger unter Einstellungen → Quelle mit Suche, Statusprüfung und manueller Adresse.
+- Plus speichert eine Verbindung und startet den Empfang; Minus entfernt die ausgewählte Verbindung. Quellen bleiben auch in Einstellungssicherungen erhalten.
+- AM, USB, LSB, CW und NFM mit Audio, 2D-/3D-Spektrum und Wasserfall; Statusabfragen belegen keine Empfangsplätze.
+- Vermittlungsdienst im lokalen Python-Server für öffentliche HTTP-Empfänger; Einrichtung für HTTPS/IIS in `../docs/kiwisdr.md`.
+- Betreiberfreigaben, Verbindungsabbrüche und belegte Kanäle werden berücksichtigt.
+
+
 ## 2.2.7.1 · Zwischenstand
 
 - **Webseite:** Vollständige Aufnahme des 3D-Spektrums aus Release 2.2.7 ersetzt den abgeschnittenen Screenshot; Bildformat und Abmessungen stimmen mit der Aufnahme überein.

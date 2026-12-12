@@ -1,3 +1,5 @@
+import { KIWI_MODES, KIWI_SPAN } from '../src/kiwi-client.js';
+import { normalizeKiwiReceivers, kiwiStatus } from '../src/kiwi-directory.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -21,7 +23,7 @@ const uiCode = [section('function receiverSource()', '\n}') + '\n}', section('fu
 
 function ui({ playing = false, demo = false } = {}) {
     const fields = {}, events = [], errors = [], picker = deferred(); let gesture = true, live = playing, audio = playing, failStart = false;
-    const $ = id => fields[id] ??= { value: '', checked: false, options: [], classList: { toggle() {} }, querySelector: () => ({}), replaceChildren(...options) { this.options = options; } };
+    const $ = id => fields[id] ??= { value: '', checked: false, options: [], dataset: {}, setAttribute() {}, add(option) { option.remove = () => { this.options = this.options.filter(item => item !== option); }; this.options.push(option); }, closest() { return { classList: { toggle() {} } }; }, classList: { toggle() {} }, querySelector: () => ({}), replaceChildren(...options) { this.options = options; } };
     for (const [id, value] of Object.entries(controlDefaults)) { if (typeof value === 'boolean') $(id).checked = value; else $(id).value = String(value ?? '150000'); }
     Object.assign($('source'), { value: demo ? 'demo' : 'usb' });
     for (const [id, value] of Object.entries({ 'usb-receiver': 'rtl', 'sample-rate': '1024000', 'rtl-sample-rate': '1024000', 'rsp-sample-rate': '8000000', 'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'direct-sampling': 'q' })) $(id).value = value;
@@ -42,7 +44,11 @@ function ui({ playing = false, demo = false } = {}) {
     const showMessage = Object.assign((text, error) => { if (error) errors.push(text); display(text, error); }, {
         hold(text) { errors.push(text); display.hold(text); }, release: display.release
     });
-    const context = vm.createContext({ $, state, controlDefaults, receiverProfiles, usbProvider: provider, navigator: { usb }, window: { isSecureContext: true }, RSP_RATES, RTL_RATES, rspLnaMax, locale: 'de-DE',
+    const context = vm.createContext({ $, state, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
+        fetchKiwi: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
+        KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },
+        consoleDiagnostics: { error: (code, message) => events.push('error:' + code + ':' + message) },
+        changeMode: mode => { state.mode = mode; }, tune: async hz => { state.hz = hz; }, tuner: { set: async () => {} }, selectedSource: demo ? 'demo' : 'usb', kt: x => x, document: { querySelectorAll: () => [] }, controlDefaults, receiverProfiles, usbProvider: provider, navigator: { usb }, window: { isSecureContext: true }, RSP_RATES, RTL_RATES, rspLnaMax, locale: 'de-DE',
         Option: function(text, value) { this.text = text; this.value = value; }, DirectSampling: { Off: 0, I: 1, Q: 2 }, t: x => x,
         tr: (strings, ...values) => strings.reduce((s, part, i) => s + (values[i-1] ?? '') + part),
         demodulator: { getMode: () => 'WBFM', setMode() {} }, modeParameters: () => ({ hasBandwidth: () => true, hasStereo: () => true, setBandwidth() {}, setStereo() {} }),
@@ -51,7 +57,7 @@ function ui({ playing = false, demo = false } = {}) {
         foundDabChannels: { usb: [1], sdrplay: [2], demo: [3] }, dabView: { setChannels: c => events.push('channels:' + c), setMode: () => {} },
         rds: { reset: () => {} }, dab: { setRunning: () => {} }, dabScanner: { fail: () => {} }, updateDab: () => {}, 
         showMessage,
-        audioPlayer: { analysis: { reset: () => {} }, filter: { reset: () => {} }, start: async () => { assert.ok(gesture, 'Audio im Klick freischalten'); audio = true; events.push('audio'); },
+        audioPlayer: { setDigital() {}, analysis: { reset: () => {} }, filter: { reset: () => {} }, start: async () => { assert.ok(gesture, 'Audio im Klick freischalten'); audio = true; events.push('audio'); },
             stop: async () => { audio = false; events.push('audio-stop'); }, reset: () => events.push('audio-reset') },
         radio: { setGain: async gain => events.push('gain:' + gain), setFrequencyCorrection: async ppm => events.push('ppm:' + ppm), setOptions: async value => events.push('buffers:' + value.buffersPerSecond), setSampleRate: async rate => { assert.equal(live, false); events.push('rate:' + rate); },
             setDirectSamplingMethod: async direct => events.push('direct:' + direct), enableBiasTee: async value => events.push('bias:' + value),
@@ -157,10 +163,10 @@ test('Alte SDRplay-Auswahl wird zu USB migriert, Raten und Empfaengertyp ueberst
     assert.equal(normalizePreferences({ controls: { source: 'usb' } }).controls['usb-receiver'], 'rtl');
 });
 
-test('Quellenauswahl bietet nur USB und Testsignal, Geraeteauswahl ist unabhaengig vom Empfaengertyp', () => {
+test('Quellenauswahl bietet USB, Testsignal und KiwiSDR, Geraeteauswahl ist unabhaengig vom Empfaengertyp', () => {
     const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
     const select = html.match(/<select id="source"[^>]*>([\s\S]*?)<\/select>/)[1];
-    assert.deepEqual([...select.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)<\/option>/g)].map(m => [m[1], m[2]]), [['usb', 'USB'], ['demo', 'Testsignal']]);
+    assert.deepEqual([...select.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)<\/option>/g)].map(m => [m[1], m[2]]), [['usb', 'USB'], ['demo', 'Testsignal'], ['kiwi-picker', 'KiwiSDR …']]);
     assert.match(html, /id="usb-select-device"/); assert.doesNotMatch(html, /id="rsp-select-device"/);
 });
 
@@ -205,4 +211,31 @@ test('Fehler im Geraetedialog bleibt separat sichtbar, waehrend alter Empfang un
     assert.equal(f.state.playing, true); assert.match(f.errorText.textContent, /picker unavailable/);
     f.context.showMessage('Weiterer Hinweis'); assert.equal(f.message.textContent, 'Weiterer Hinweis');
     assert.equal(f.dialog.open, true); assert.match(f.errorText.textContent, /picker unavailable/);
+});
+
+
+test('Kiwi-Plus wechselt von USB, speichert ohne Duplikate und startet nach der Statuspruefung', async () => {
+    const f = ui({ playing: true }), row = { url: 'http://receiver.example/', name: 'Kiwi test', loc: '', bands: [0, 30000000] };
+    const start = f.context.addKiwiSource(row); f.releaseGesture(); await start;
+    assert.equal(f.$('source').value, 'kiwi:' + row.url);
+    assert.equal(f.state.mode, 'AM'); assert.equal(f.state.hz, 7100000); assert.equal(f.$('sample-rate').value, String(KIWI_SPAN));
+    assert.equal(f.state.playing, true); assert.equal(f.$('kiwi-remove').hidden, false); assert.equal(f.audio(), true);
+    assert.ok(f.events.indexOf('audio') < f.events.indexOf('stop'));
+    assert.ok(f.events.indexOf('stop') < f.events.indexOf('kiwi-start'));
+    assert.equal(f.context.kiwiReceivers.length, 1);
+    // Der Quellenwechsel selbst legt keinen zweiten gespeicherten Eintrag an.
+    assert.equal(f.$('source').options.filter(option => option.value === 'kiwi:' + row.url).length, 1);
+    await f.context.removeKiwiSource();
+    assert.equal(f.context.kiwiReceivers.length, 0); assert.equal(f.$('source').value, 'usb');
+    assert.equal(f.state.playing, false); assert.equal(f.audio(), false); assert.ok(f.events.includes('kiwi-close'));
+    assert.equal(f.$('sample-rate').value, '1024000');
+});
+
+test('Kiwi-Startfehler behaelt gespeicherte Quelle und beendet Audio; kein Stream bei belegtem Empfaenger', async () => {
+    const f = ui(), row = { url: 'http://receiver.example/', name: 'Kiwi test', loc: '', bands: [0, 30000000] };
+    f.context.fetchKiwi = async () => ({ status: 'active', users: 4, users_max: 4, ext_api: 4 });
+    await f.context.addKiwiSource(row);
+    assert.equal(f.context.kiwiReceivers.length, 1); assert.equal(f.$('source').value, 'kiwi:' + row.url);
+    assert.equal(f.state.playing, false); assert.equal(f.audio(), false); assert.equal(f.state.busy, false);
+    assert.ok(!f.events.includes('kiwi-start')); assert.ok(f.errors.some(error => error.includes('busy')));
 });

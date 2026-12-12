@@ -120,7 +120,7 @@
       <div class="topbar-right"><button id="audio-mute" aria-keyshortcuts="M" class="button button-quiet mute-button" type="button" aria-pressed="false">Stumm</button><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
         <div id="settings-menu" class="settings-menu" role="dialog" aria-labelledby="settings-button" hidden>
-          <label class="source-select"><span>Quelle</span><select id="source" aria-label="Quelle"><option value="usb">USB</option><option value="demo">Testsignal</option></select></label>
+          <label class="source-select"><span>Quelle</span><select id="source" aria-label="Quelle"><option value="usb">USB</option><option value="demo">Testsignal</option><option value="kiwi-picker">KiwiSDR …</option></select><button id="kiwi-remove" type="button" class="kiwi-remove" hidden>−</button></label>
           <div class="settings-divider" role="separator"></div>
           <label class="source-select"><span>Erklärungsfenster</span><input id="help-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Laufband</span><input id="news-ticker-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
@@ -183,6 +183,7 @@
         <aside class="controls-card" id="receiver-controls" aria-label="Empfangseinstellungen" hidden><div class="controls-title"><h2>Empfänger</h2></div>
           <input id="usb-receiver" type="hidden" value="rtl" />
           <div class="control-row" id="usb-device-row"><output id="usb-device">USB · kein Gerät ausgewählt</output><button id="usb-select-device" type="button" class="filter-reset">Gerät wechseln</button></div>
+          <output id="kiwi-receiver-info" hidden></output>
           <input id="rtl-sample-rate" type="hidden" value="2048000" />
           <input id="rsp-sample-rate" type="hidden" value="2048000" />
           <input id="rsp-device-serial" type="hidden" value="" />

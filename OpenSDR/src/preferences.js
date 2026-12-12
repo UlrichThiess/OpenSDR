@@ -1,3 +1,4 @@
+import { normalizeKiwiReceivers } from './kiwi-directory.js';
 import { normalizeReceiverProfiles, receiverBandwidths } from './receiver-profiles.js';
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 import { normalizeBandPlan } from './band-plans.js';
@@ -87,7 +88,8 @@ export function normalizePreferences(value, now = new Date()) {
     for (const [id, min, max] of [['gain', 0, 49], ['ppm', -200, 200], ['volume', 0, 100], ['contrast', 50, 200], ['cw-tone', 300, 1200]]) controls[id] = range(input[id], min, max, controls[id]);
     controls.squelch = Number.isFinite(input.squelch) ? Math.max(0, Math.min(6, Math.round(input.squelch * 10) / 10)) : 0;
     for (const id of ['audio-meter-mode', 'rf-meter-mode']) controls[id] = choice(input[id], ['needle', 'bar'], 'bar');
-    controls.source = input.source === 'demo' ? 'demo' : 'usb';
+    const kiwiReceivers = normalizeKiwiReceivers(config.kiwiReceivers);
+    controls.source = kiwiReceivers.some(row => 'kiwi:' + row.url === input.source) ? input.source : input.source === 'demo' ? 'demo' : 'usb';
     controls['usb-receiver'] = choice(input['usb-receiver'], ['rtl', 'sdrplay'], input.source === 'sdrplay' ? 'sdrplay' : 'rtl');
     const rsp = controls['usb-receiver'] === 'sdrplay';
     for (const [id, values] of [['sample-rate', rsp ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.05', '0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
@@ -118,7 +120,7 @@ export function normalizePreferences(value, now = new Date()) {
     return {
         version: 1, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
-        followNow, controls, muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),
+        followNow, controls, kiwiReceivers, muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),
         receiverProfiles: normalizeReceiverProfiles(config.receiverProfiles),
         audioFilter: normalizeAudioFilter(config.audioFilter),

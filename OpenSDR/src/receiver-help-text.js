@@ -233,6 +233,12 @@ export const receiverHelp = [
 ];
 
 export const settingsHelp = [
+    { id: 'kiwi-remove', text: {
+        de: 'Entfernt die im Quelle-Menü ausgewählte KiwiSDR-Verbindung. Ein laufender Empfang wird zuvor beendet und der Platz am Fernempfänger freigegeben.',
+        en: 'Removes the KiwiSDR connection selected in the source menu. Any running reception is stopped first and its remote reception slot is released.',
+        fr: 'Supprime la connexion KiwiSDR sélectionnée dans le menu source. La réception en cours est arrêtée et la place distante est libérée.',
+        it: 'Rimuove la connessione KiwiSDR selezionata nel menu sorgente. La ricezione viene prima arrestata e il posto remoto viene liberato.'
+    } },
     {
         id: 'help-enabled',
         text: {
@@ -245,10 +251,10 @@ export const settingsHelp = [
     {
         id: 'source',
         text: {
-            de: 'USB verwendet einen angeschlossenen RTL-SDR oder SDRplay-Empfänger. Testsignal erzeugt Empfangsdaten ohne Gerät. Die Quelle lässt sich bei gestopptem Empfang wechseln.',
-            en: 'USB uses a connected RTL-SDR or SDRplay receiver. Test signal generates reception data without a device. The source can be changed while reception is stopped.',
-            fr: 'USB utilise un récepteur RTL-SDR ou SDRplay connecté. Le signal de test génère des données sans appareil. La source peut être changée lorsque la réception est arrêtée.',
-            it: 'USB usa un ricevitore RTL-SDR o SDRplay collegato. Il segnale di prova genera dati senza un dispositivo. La sorgente può essere cambiata quando la ricezione è arrestata.'
+            de: 'USB verwendet einen angeschlossenen RTL-SDR oder SDRplay-Empfänger. Testsignal erzeugt Empfangsdaten ohne Gerät. KiwiSDR öffnet eine Liste öffentlicher Fernempfänger. Plus speichert eine geprüfte Verbindung und startet den Empfang; Minus entfernt die ausgewählte Verbindung. Ein Quellenwechsel beendet den bisherigen Empfang.',
+            en: 'USB uses a connected RTL-SDR or SDRplay receiver. Test signal generates reception data without a device. KiwiSDR opens a list of public remote receivers. Plus saves a checked connection and starts reception; minus removes the selected connection. Changing source stops the previous reception.',
+            fr: 'USB utilise un récepteur RTL-SDR ou SDRplay connecté. Le signal de test génère des données sans appareil. KiwiSDR ouvre une liste de récepteurs distants publics. Plus enregistre une connexion vérifiée et démarre la réception ; moins supprime la connexion sélectionnée. Le changement de source arrête la réception précédente.',
+            it: 'USB usa un ricevitore RTL-SDR o SDRplay collegato. Il segnale di prova genera dati senza un dispositivo. KiwiSDR apre un elenco di ricevitori remoti pubblici. Più salva una connessione verificata e avvia la ricezione; meno elimina la connessione selezionata. Il cambio di sorgente arresta la ricezione precedente.'
         }
     },
     {
@@ -374,6 +380,13 @@ export const modeHelp = [
 ];
 
 export const interfaceHelp = [
+    { id: 'kiwi-receiver-info', text: {
+        de: 'KiwiSDR liefert Audio, Spektrum und Wasserfall aus dem Internet. Die Auflösung stammt vom entfernten Gerät. Der Betreiber erhält Frequenz, Betriebsart und die IP-Adresse des Vermittlungsdienstes. Stoppen gibt den Empfangsplatz frei.',
+        en: 'KiwiSDR delivers audio, spectrum and waterfall over the internet. Resolution depends on the remote device. The operator receives frequency, mode and the relay IP address. Stopping releases the reception slot.',
+        fr: 'KiwiSDR fournit audio, spectre et cascade via Internet. La résolution dépend du récepteur distant. L’opérateur reçoit fréquence, mode et adresse IP du relais. L’arrêt libère la place.',
+        it: 'KiwiSDR fornisce audio, spettro e cascata tramite Internet. La risoluzione dipende dal dispositivo remoto. Il gestore riceve frequenza, modalità e IP del relay. L’arresto libera il posto.'
+    } },
+
     {
         id: 'news-ticker',
         text: {

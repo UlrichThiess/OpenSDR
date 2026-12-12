@@ -1,0 +1,55 @@
+// Oeffentliche Metadaten; niemals HTML oder JavaScript aus Verzeichnissen ausfuehren.
+export function kiwiUrl(value) {
+    if (typeof value !== 'string' || value.length > 1000) throw new Error('URL');
+    const url = new URL(value.includes('://') ? value.trim() : 'http://' + value.trim());
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || !url.hostname) throw new Error('URL');
+    if (/[%\\\s]/.test(url.pathname) || url.pathname.includes('..')) throw new Error('URL');
+    url.search = ''; url.hash = ''; url.pathname = url.pathname.replace(/\/+$/, '') + '/';
+    return url.href;
+}
+
+export function normalizeKiwiReceivers(rows, limit = 100) {
+    const seen = new Set(), result = [];
+    for (const row of Array.isArray(rows) ? rows : []) {
+        try {
+            const url = kiwiUrl(row?.url);
+            if (seen.has(url)) continue;
+            seen.add(url);
+            const text = value => String(value || '').replace(/[\x00-\x1f<>]/g, '').slice(0, 180);
+            const bands = typeof row.bands === 'string' ? row.bands.split(/[-,\s]+/).map(Number) : row.bands;
+            result.push({ url, name: text(row.name) || new URL(url).host, loc: text(row.loc),
+                bands: Array.isArray(bands) && bands.length >= 2 && bands.every(Number.isFinite) && bands[0] >= 0 && bands[1] > bands[0]
+                    ? bands.slice(0, 2) : [0, 30000000] });
+            if (result.length >= limit) break;
+        } catch { /* Einzelne ungueltige Eintraege aus fremden Listen verwerfen. */ }
+    }
+    return result;
+}
+
+export function kiwiStatus(data) {
+    const number = key => data[key] !== undefined && data[key] !== '' && Number.isFinite(Number(data[key])) ? Number(data[key]) : null;
+    const users = number('users'), max = number('users_max'), api = number('ext_api');
+    const free = users !== null && max !== null ? Math.max(0, max - users) : null;
+    let status = 'unknown';
+    if (String(data.status).toLowerCase() === 'offline' || data.offline === 'yes') status = 'offline';
+    else if (api === 0) status = 'forbidden';
+    else if (data.auth === 'password' || String(data.password) === '1') status = 'password';
+    else if (String(data.status).toLowerCase() === 'private') status = 'private';
+    else if (free === 0) status = 'busy';
+    else if (String(data.status).toLowerCase() === 'active' && api > 0 && free > 0) status = 'available';
+    return { status, free, max, api, checkedAt: Date.now() };
+}
+
+export const kiwiApi = (route, params = {}) => {
+    const url = new URL('/api/kiwi/' + route, globalThis.document?.baseURI || globalThis.location?.href || 'http://localhost/');
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+    return url;
+};
+
+export async function fetchKiwi(route, params, signal) {
+    const response = await fetch(kiwiApi(route, params), { signal, credentials: 'same-origin' });
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+        throw new Error([404, 405].includes(response.status) || response.ok ? 'relay' : 'unreachable');
+    }
+    return response.json();
+}

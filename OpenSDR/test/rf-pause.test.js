@@ -30,7 +30,7 @@ function display() {
     const state = { playing: true, zoom: 1, frequencyOffset: 0, contrast: 100, mode: 'WBFM' };
     state.hz = 99500000;
     const spectrumHistory = new SpectrumHistory3D();
-    const context = vm.createContext({ $, state, spectrum, spec: new Float32Array(4), levels, smooth: levels.smooth,
+    const context = vm.createContext({ $, state, isKiwi: () => false, kiwi: null, spectrum, spec: new Float32Array(4), levels, smooth: levels.smooth,
         lastSpectrumVersion: 0, lastSpectrumTime: 0, performance: { now: () => now }, window: { devicePixelRatio: 1 },
         waterfallClock: clock, waterfallRow: new WaterfallRow(() => ({ getContext: () => wctx })), waterfallTimeline: timeline, waterfallSamples: new WaterfallSamples(), resizeCanvas() {}, paintWaterfallTimeline() {},
         setAxes() {}, paintGrid() {}, updateScopeAxes() {}, spectrumBounds: () => ({ min: -120, max: 0 }),

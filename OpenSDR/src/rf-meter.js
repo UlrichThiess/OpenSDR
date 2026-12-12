@@ -44,17 +44,19 @@ export function initRfMeter(mode, onChange) {
     let displayed = -120, last = null, generation, reading = { active: false, rmsDb: -Infinity };
     const updateButton = () => {
         const hint = type.value === 'needle' ? t('Pegelanzeige: Zeiger. Klicken für Balken.') : t('Pegelanzeige: Balken. Klicken für Zeiger.');
-        button.dataset.help = `${t('Signalpegel innerhalb der Filterbreite in dBFS')} · ${hint}`;
+        button.dataset.help = `${reading.unit === 'dBm' ? 'KiwiSDR · dBm' : t('Signalpegel innerhalb der Filterbreite in dBFS')} · ${hint}`;
         button.setAttribute('aria-label', `${t('Pegel')} · ${hint}`);
     };
     function paint(next = reading, now = performance.now()) {
+        const unitChanged = reading.unit !== next.unit;
         reading = next;
+        if (unitChanged) updateButton();
         if (generation !== reading.generation) { generation = reading.generation; peak.reset(); displayed = -120; }
         const peakDb = peak.update(reading.peakDb, now, reading.active);
         const target = reading.active ? Math.max(-120, Math.min(0, reading.rmsDb)) : -120;
         const dt = last === null ? .1 : Math.max(0, Math.min(.25, (now - last) / 1000)); last = now;
         displayed = reading.active ? displayed + (target - displayed) * (1 - Math.exp(-dt / .1)) : -120;
-        value.textContent = reading.active && Number.isFinite(reading.rmsDb) ? `${number.format(reading.rmsDb)} dBFS` : '−∞ dBFS';
+        value.textContent = reading.active && Number.isFinite(reading.rmsDb) ? `${number.format(reading.rmsDb)} ${reading.unit || 'dBFS'}` : `−∞ ${reading.unit || 'dBFS'}`;
         button.classList.toggle('clipped', !!reading.clipped);
         const width = canvas.clientWidth, height = canvas.clientHeight;
         if (!width || !height) return;

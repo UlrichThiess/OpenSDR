@@ -800,3 +800,29 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 
 .receiver-help-popup { position: fixed; z-index: 1200; max-width: min(360px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 12px 14px; border: 1px solid #618d99; border-radius: 7px; color: #dcecf2; background: #132431; box-shadow: 0 8px 26px #0008; font: 13px/1.5 system-ui, sans-serif; white-space: pre-wrap; pointer-events: none; }
 .receiver-help-popup[hidden] { display: none; }
+
+.kiwi-unavailable { display: none !important; }
+.kiwi-remove { margin-left: 5px; padding: 3px 8px; font-size: 19px; color: #e2ebf1; background: #23384a; border: 1px solid #617282; border-radius: 5px; }
+.source-select select { max-width: 290px; text-overflow: ellipsis; }
+#kiwi-receiver-info { display: block; padding: 8px 0; overflow-wrap: anywhere; color: #c9dce8; }
+#kiwi-receiver-info[hidden] { display: none; }
+.kiwi-dialog { width: min(940px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 1px solid #526b80; border-radius: 10px; color: #d7e8f1; background: #172231; box-shadow: 0 16px 60px #0009; }
+.kiwi-dialog::backdrop { background: #030a13b8; }
+.kiwi-heading, .kiwi-tools, .kiwi-manual, .kiwi-pages { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+.kiwi-heading { justify-content: space-between; }
+.kiwi-heading h2 { margin: 0; font-size: 19px; }
+.kiwi-dialog button, .kiwi-dialog input { color: #d7e8f1; background: #213449; border: 1px solid #526b80; border-radius: 5px; padding: 8px 10px; }
+.kiwi-dialog button { cursor: pointer; }
+.kiwi-dialog button:disabled { opacity: .4; cursor: default; }
+.kiwi-dialog :focus-visible { outline: 2px solid #91b5d5; outline-offset: 2px; }
+.kiwi-dialog input[type=search], .kiwi-manual input { flex: 1; min-width: 120px; }
+.kiwi-tools label { display: flex; align-items: center; white-space: nowrap; gap: 6px; }
+.kiwi-notice, .kiwi-footnote { font-size: 12px; line-height: 1.5; color: #aebfce; }
+.kiwi-table-scroll { max-height: 48dvh; overflow: auto; }
+.kiwi-dialog table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.kiwi-dialog th { position: sticky; top: 0; background: #213449; text-align: left; }
+.kiwi-dialog th, .kiwi-dialog td { padding: 8px; border-bottom: 1px solid #33475b; }
+.kiwi-dialog td:first-child { white-space: pre-line; max-width: 320px; overflow-wrap: anywhere; }
+.kiwi-dialog td button { font-size: 20px; padding: 2px 10px; }
+.kiwi-pages { justify-content: center; margin-top: 12px; }
+@media (max-width: 640px) { .kiwi-tools { flex-wrap: wrap; } .kiwi-dialog { padding: 12px; } .kiwi-table-scroll { max-height: 42dvh; } }
