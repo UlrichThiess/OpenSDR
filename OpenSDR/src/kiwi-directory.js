@@ -1,3 +1,5 @@
+import kiwiSnapshot from './kiwi-directory-snapshot.js';
+
 // Oeffentliche Metadaten; niemals HTML oder JavaScript aus Verzeichnissen ausfuehren.
 export function kiwiUrl(value) {
     if (typeof value !== 'string' || value.length > 1000) throw new Error('URL');
@@ -69,12 +71,16 @@ export function parseKiwiDirectory(data) {
 
 // Bei jedem Oeffnen abrufen; der normale HTTP-Cache respektiert das Abruflimit
 // des Mirrors (max-age=1800). Kein Cache-Buster und keine fremden Proxy-Dienste.
-export async function loadKiwiDirectory({ signal, onUpdate = () => {}, request = fetch, storage } = {}) {
+export async function loadKiwiDirectory({ signal, onUpdate = () => {}, request = fetch, storage, fallback = kiwiSnapshot } = {}) {
     try { storage ??= globalThis.localStorage; } catch { /* Speicherung kann gesperrt sein. */ }
     const key = 'opensdr-kiwi-directory-v1';
     let cached, current, results = [];
     try { cached = parseKiwiDirectory(JSON.parse(storage?.getItem(key) || 'null')); } catch { /* Erster Aufruf. */ }
-    if (cached) onUpdate({ ...cached, stale: true, cached: true });
+    let previous = cached ? { ...cached, stale: true, cached: true } : null;
+    if (!previous && fallback) {
+        try { previous = { ...parseKiwiDirectory(fallback), stale: true, bundled: true, date: fallback.fetched_at }; } catch { /* Keine gueltige Startliste. */ }
+    }
+    if (previous && !signal?.aborted) onUpdate(previous);
     const tasks = [
         [kiwiDirectories[0].url, { credentials: 'omit', mode: 'cors' }],
         [kiwiApi('directory'), { credentials: 'same-origin' }]
@@ -100,5 +106,5 @@ export async function loadKiwiDirectory({ signal, onUpdate = () => {}, request =
         }
     }));
     signal?.throwIfAborted();
-    return current || (cached ? { ...cached, stale: true, cached: true } : { receivers: [], unavailable: true });
+    return current || { ...(previous || { receivers: [] }), unavailable: true };
 }

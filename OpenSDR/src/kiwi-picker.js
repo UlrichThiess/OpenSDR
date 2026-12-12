@@ -88,7 +88,7 @@ export function initKiwiPicker({ saved, onAdd, report }) {
             if (!dialog.open || signal.aborted || run !== loadGeneration) return;
             rows = normalizeKiwiReceivers([...saved(), ...data.receivers], 4000);
             rows.sort((a, b) => a.name.localeCompare(b.name));
-            $('.kiwi-loading').textContent = (data.stale ? kt('stale') + ' ' : '') + rows.length + ' ' + kt('receivers');
+            $('.kiwi-loading').textContent = (data.bundled ? kt('snapshot') + ' ' + new Date(data.date).toLocaleDateString() + '. ' : data.stale ? kt('stale') + ' ' : '') + rows.length + ' ' + kt('receivers');
             render(); checkVisible();
         };
         try {
@@ -96,7 +96,7 @@ export function initKiwiPicker({ saved, onAdd, report }) {
             if (!dialog.open || signal.aborted || run !== loadGeneration) return;
             if (data.unavailable) {
                 rows = normalizeKiwiReceivers([...saved(), ...rows], 4000);
-                $('.kiwi-loading').textContent = kt('directory'); render(); checkVisible();
+                $('.kiwi-loading').textContent += ' ' + kt('directory'); render(); checkVisible();
             }
         } catch (error) { if (!signal.aborted) { $('.kiwi-loading').textContent = kt('directory'); console.warn('[OpenSDR:KiwiSDR]', error); } }
     }

@@ -1,6 +1,6 @@
 # KiwiSDR in OpenSDR
 
-Ab Zwischenstand 2.2.7.4 steht unter **Einstellungen → Quelle → KiwiSDR** eine Empfängerauswahl bereit.
+Ab Zwischenstand 2.2.7.5 steht unter **Einstellungen → Quelle → KiwiSDR** eine Empfängerauswahl bereit.
 
 - Suche nach Name oder Standort; je Seite werden 20 Empfänger angezeigt und mit höchstens drei gleichzeitigen `/status`-Anfragen geprüft. Dafür werden keine Empfangskanäle geöffnet.
 - **Nur verfügbare** blendet ungeprüfte oder nicht verfügbare Einträge auf der aktuellen Seite aus. Die Seitenanzeige zählt weiterhin alle Suchtreffer.
@@ -10,7 +10,7 @@ Ab Zwischenstand 2.2.7.4 steht unter **Einstellungen → Quelle → KiwiSDR** ei
 
 Bei jedem Öffnen und bei **Erneut prüfen** wird die Empfängerliste geladen. Die Hauptquelle ist [AetherSDRs öffentliches KiwiSDR-Verzeichnis](https://cdn.aethersdr.com/kiwi.json), ein stündlich aktualisierter Spiegel der offiziellen KiwiSDR-Liste. HTTPS und CORS ermöglichen den direkten Abruf auch auf einer statischen Website ohne Relay. Der Browser respektiert den vom Anbieter vorgegebenen HTTP-Cache (30 Minuten). Die Quellen sind im Dialog verlinkt.
 
-Parallel wird das lokale Relay-Verzeichnis abgefragt. Es nutzt denselben HTTPS-Mirror und bei Ausfall [Linkfanels Verzeichnis](http://rx.linkfanel.net/kiwisdr_com.js). Die geschützte offizielle Webseite wird nicht abgefragt. Empfänger werden nach URL zusammengeführt; ungültige oder vom Mirror markierte Einträge werden verworfen. Die schnellste erfolgreiche Antwort erscheint sofort. Der Relay-Cache wird höchstens stündlich erneuert. Bei Ausfall bleibt die letzte erfolgreich geladene Liste mit einem Cache-Hinweis sichtbar. Empfangsstatus wird nicht aus Verzeichnisdaten oder dem Cache übernommen, sondern separat geprüft.
+Parallel wird das lokale Relay-Verzeichnis abgefragt. Es nutzt denselben HTTPS-Mirror und bei Ausfall [Linkfanels Verzeichnis](http://rx.linkfanel.net/kiwisdr_com.js). Die geschützte offizielle Webseite wird nicht abgefragt. Empfänger werden nach URL zusammengeführt; ungültige oder vom Mirror markierte Einträge werden verworfen. Die schnellste erfolgreiche Antwort erscheint sofort. Der Relay-Cache wird höchstens stündlich erneuert. Bei Ausfall bleibt die letzte erfolgreich geladene Liste mit einem Cache-Hinweis sichtbar. Bereits beim ersten Öffnen steht außerdem eine mitgelieferte Startliste aus diesem Verzeichnis bereit (Stand 12. Dezember 2026). Sie ist ausdrücklich datiert und enthält nur Namen, Standorte, URLs und Frequenzbereiche, keine Verfügbarkeitsangaben. Empfangsstatus wird nicht aus Verzeichnisdaten oder dem Cache übernommen, sondern separat geprüft.
 
 Ohne Relay bleibt die Liste sichtbar. Die Statusspalte zeigt dann **Prüfung nicht möglich**, und Plus bleibt deaktiviert. Für die Verbindungsprüfung und den Empfang öffentlicher HTTP-KiwiSDRs ist weiterhin der unten beschriebene Vermittlungsdienst erforderlich.
 

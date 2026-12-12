@@ -1,6 +1,7 @@
 import { language } from './i18n.js';
 
 const messages = {
+    snapshot: ['Mitgelieferte Startliste vom', 'Bundled directory dated', 'Liste fournie du', 'Elenco incluso del'],
     sources: ['Verzeichnisse', 'Directories', 'Annuaires', 'Elenchi'],
     receivers: ['Empfänger', 'receivers', 'récepteurs', 'ricevitori'],
     loading: ['Öffentliche KiwiSDR-Verzeichnisse werden geladen …', 'Loading public KiwiSDR directories …', 'Chargement des annuaires KiwiSDR publics …', 'Caricamento degli elenchi KiwiSDR pubblici …'],
