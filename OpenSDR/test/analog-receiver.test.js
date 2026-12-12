@@ -140,7 +140,7 @@ test('DSP-Teilzeiten lassen sich waehrend laufendem Empfang zuschalten, Audio bl
         assert.deepEqual(actual.messages, expected.messages);
         if (!measure) { assert.equal(actual.timings, null); continue; }
         for (const name of ['RDS Kanalfilter Worker', 'RDS FM + Mischer Worker', 'RDS Basisbandfilter Worker',
-            'RDS Bit-/Gruppendecoder Worker', 'Audiofilter Worker', 'Audio-Kopie Worker', 'Demodulation Worker']) {
+            'RDS Bit-/Gruppendecoder Worker', 'TMC Worker', 'Audiofilter Worker', 'Audio-Kopie Worker', 'Demodulation Worker']) {
             assert.ok(Number.isFinite(actual.timings[name]) && actual.timings[name] >= 0, name);
         }
         const total = actual.timings['Audiofilter Worker'] + actual.timings['Audio-Kopie Worker'] + actual.timings['Demodulation Worker'];

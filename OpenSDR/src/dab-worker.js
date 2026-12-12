@@ -1,6 +1,7 @@
 // OpenSDR integration, Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 // Dieser Adapter wird hinter den unveraenderten OFFgrid-Decoder gesetzt.
 // Datendienste besitzen eigene Interleaver und laufen unabhaengig vom Audio-SId.
+let dabTimings = null, dabMeasurement, dabStarted = 0;
 const originalDabFigs = DabRx.prototype.figs;
 DabRx.prototype.figs = function (bytes) {
     originalDabFigs.call(this, bytes);
@@ -82,6 +83,21 @@ DabPad.prototype.dlSubfield = function (start, bytes) {
     this.dls.receive(start, bytes);
     if (revision !== this.dls.revision) { this.label = this.dls.label.trim(); this.changed = true; }
 };
+// Teilzeiten nur waehrend einer angeforderten Messung erfassen.
+function timeDabMethod(prototype, method, label) {
+    const original = prototype[method];
+    prototype[method] = function (...args) {
+        if (!dabTimings) return original.apply(this, args);
+        const start = performance.now();
+        try { return original.apply(this, args); }
+        finally { dabTimings[label] += performance.now() - start; }
+    };
+}
+timeDabMethod(DabPad.prototype, 'dlSubfield', 'DLS Worker');
+timeDabMethod(DabRx.prototype, 'tpegPrepare', 'TPEG Kanalsuche Worker');
+timeDabMethod(DabRx.prototype, 'tpegDecode', 'TPEG Kanaldecoder Worker');
+timeDabMethod(DabRx.prototype, 'tpegSnapshot', 'TPEG Meldungen Worker');
+timeDabMethod(DabRx.prototype, 'push', 'DAB OFDM + Kanaldecoder Worker');
 const decodeMessage = self.onmessage;
 const sendMessage = self.postMessage.bind(self);
 let generation = 0, lastDls = null, lastDlsRevision = -1;
@@ -92,11 +108,22 @@ self.postMessage = (data, transfers = []) => {
         data = { ...data, dls: { sid: data.sel.sid, ...dls.snapshot() } };
         lastDls = dls; lastDlsRevision = dls.revision;
     }
+    if (data.quality && dabTimings) {
+        dabTimings['DAB Codec + Nachbereitung Worker'] = Math.max(0, data.workMs - dabTimings['DAB OFDM + Kanaldecoder Worker']);
+        dabTimings['DAB Verarbeitung Worker'] = performance.now() - dabStarted;
+        data = { ...data, measurement: dabMeasurement, timings: { ...dabTimings } };
+    }
     sendMessage({ ...data, generation }, transfers);
 };
 let demo = null, demoPosition = 0, demoPhase = 0;
 self.onmessage = async ({ data }) => {
     generation = data.generation ?? generation;
+    dabMeasurement = data.re && Number.isSafeInteger(data.measurement) ? data.measurement : undefined;
+    dabTimings = dabMeasurement === undefined ? null : {
+        'DLS Worker': 0, 'TPEG Kanalsuche Worker': 0, 'TPEG Kanaldecoder Worker': 0, 'TPEG Meldungen Worker': 0,
+        'DAB OFDM + Kanaldecoder Worker': 0
+    };
+    dabStarted = dabTimings ? performance.now() : 0;
     try {
         if (data.init) {
             await decodeMessage({ data: { faad: data.init.faadwasm } });
@@ -125,5 +152,5 @@ self.onmessage = async ({ data }) => {
         }
     } catch (error) {
         self.postMessage({ error: String(error.message || error), fatal: true });
-    }
+    } finally { dabTimings = null; dabMeasurement = undefined; }
 };

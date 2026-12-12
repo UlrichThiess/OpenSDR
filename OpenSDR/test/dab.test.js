@@ -56,6 +56,27 @@ test('Worker: alte Frequenz/Generation und Audio nach Stop werden verworfen; IQ 
     rx.setRunning(true); assert.equal(workers.length, 2);
 });
 
+test('DAB-Diagnose ordnet Antworten zu und verwirft Messwerte nach Session-/Senderwechsel', () => {
+    const records = [], samples = [], counts = [], diagnostic = { active: true, session: 1,
+        record: (...v) => records.push(v), sample: (...v) => samples.push(v), count: (...v) => counts.push(v) };
+    const worker = { sent: [], postMessage(data) { this.sent.push(data); }, terminate() {} };
+    const rx = new DabReceiver({ sampleRate: 48000, play() {} }, () => {}, () => worker, codecs, () => diagnostic);
+    rx.reset(178352000); rx.setEnabled(true); rx.setRunning(true); worker.onmessage({ data: { ready: true } });
+    const block = { frequency: 178352000, I: new Float32Array(2), Q: new Float32Array(2) };
+    const reply = () => worker.onmessage({ data: { generation: rx.generation, measurement: worker.sent.at(-1).measurement,
+        quality: { lost: 0 }, workMs: 8, timings: { 'DLS Worker': .2, 'TPEG Kanaldecoder Worker': 1.5 },
+        sel: { unitsBad: 0 }, pcm: Float32Array.of(.1, -.1), rate: 48000 } });
+    rx.receiveSamples(block); reply();
+    assert.deepEqual(records.find(([name]) => name === 'TPEG Kanaldecoder Worker'), ['TPEG Kanaldecoder Worker', 1.5]);
+    assert.equal(rx.pending, 0); assert.equal(rx.measurements.size, 0);
+    assert.ok(records.some(([name]) => name === 'DAB Audioaufbereitung Hauptthread'));
+    assert.deepEqual(counts, [['DAB-Audioeinheiten fehlerhaft', 0]]);
+    rx.receiveSamples(block); const count = records.length; diagnostic.session++; reply(); assert.equal(records.length, count);
+    rx.receiveSamples(block); rx.reset(); assert.equal(rx.measurements.size, 0);
+    diagnostic.active = false; rx.receiveSamples(block); assert.equal(worker.sent.at(-1).measurement, undefined);
+    const previous = records.length; reply(); assert.equal(records.length, previous); rx.close();
+});
+
 test('DAB und DAB+: synthetisches OFDM-IQ durch FIC, MSC, Fehlerschutz und echte WASM-Audiodecoder', async () => {
     const messages = [], self = { postMessage: data => messages.push(data) };
     new Function('self', composeDabSource(source, ['dls.js', 'tpeg.js', 'dab-packets.js'].map(file => read(`src/${file}`)), read('src/dab-worker.js')))(self);
@@ -80,10 +101,17 @@ test('DAB und DAB+: synthetisches OFDM-IQ durch FIC, MSC, Fehlerschutz und echte
             for (let offset = 0; offset < iq.re.length; offset += 65003) {
                 const re = iq.re.subarray(offset, offset + 65003), im = iq.im.subarray(offset, offset + 65003);
                 correction.process(re, im);
-                await self.onmessage({ data: { re, im, generation: sid } });
+                const measurement = frame % 2 ? frame + 1 : undefined;
+                await self.onmessage({ data: { re, im, generation: sid, measurement } });
                 for (const data of messages.splice(0)) {
                     assert.ok(!data.error, data.error);
-                    if (data.quality) fibs = data.quality.fibsOk;
+                    if (data.quality) {
+                        fibs = data.quality.fibsOk;
+                        assert.equal(data.measurement, measurement);
+                        if (measurement === undefined) assert.equal(data.timings, undefined);
+                        else for (const label of ['DLS Worker', 'TPEG Kanaldecoder Worker', 'DAB OFDM + Kanaldecoder Worker', 'DAB Verarbeitung Worker'])
+                            assert.ok(Number.isFinite(data.timings[label]) && data.timings[label] >= 0, label);
+                    }
                     if (data.pcm?.length) {
                         assert.equal(data.rate, rate); assert.equal(data.sel.format, format); assert.equal(data.sel.sid, sid);
                         assert.equal(data.generation, sid); units += data.sel.units;

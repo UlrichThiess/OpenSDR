@@ -56,7 +56,8 @@ export class DabPcm {
 }
 
 export class DabReceiver {
-    constructor(player, onUpdate, makeWorker = createDabWorker, codecs = globalThis.OpenSDRDab?.codecs) {
+    constructor(player, onUpdate, makeWorker = createDabWorker, codecs = globalThis.OpenSDRDab?.codecs, diagnostics = () => null) {
+        this.diagnostics = diagnostics; this.measurements = new Map(); this.serial = 0;
         this.player = player; this.onUpdate = onUpdate; this.makeWorker = makeWorker; this.codecs = codecs;
         this.pcm = new DabPcm(player.sampleRate); this.rate = DAB_RATE;
         this.worker = null; this.generation = 0; this.running = false; this.enabled = false;
@@ -77,19 +78,33 @@ export class DabReceiver {
                 if (data.ready) { this.ready = true; this.reset(); return; }
                 if (data.generation !== this.generation) return;
                 if (data.quality) this.pending = Math.max(0, this.pending - 1);
+                const request = this.measurements.get(data.measurement);
+                this.measurements.delete(data.measurement);
+                const diagnostics = this.diagnostics(), measure = !!(request && diagnostics?.active && request.session === diagnostics.session);
+                if (measure) {
+                    diagnostics.record('DAB Worker-Antwortzeit', performance.now() - request.start);
+                    diagnostics.record('DAB Kernverarbeitung Worker', data.workMs);
+                    for (const [name, time] of Object.entries(data.timings || {})) diagnostics.record(name, time);
+                    diagnostics.sample('DAB-Synchronisationsverluste gesamt', data.quality?.lost, 'Verluste');
+                    diagnostics.count('DAB-Audioeinheiten fehlerhaft', data.sel?.unitsBad || 0);
+                }
+                const audioAt = measure ? performance.now() : 0;
                 if (data.pcm?.length) {
                     const audio = this.pcm.convert(data.pcm, data.rate);
                     if (audio.left.length) this.player.play(audio.left, audio.right);
                 }
+                const displayAt = measure ? performance.now() : 0;
+                if (measure) diagnostics.record('DAB Audioaufbereitung Hauptthread', displayAt - audioAt);
                 this.onUpdate(data);
+                if (measure) diagnostics.record('DAB Anzeige Hauptthread', performance.now() - displayAt);
             };
             worker.postMessage({ init: this.codecs });
         } catch (error) { this.fail(error.message); }
     }
     fail(error) { this.close(); this.failed = true; this.onUpdate({ error }); }
-    close() { this.worker?.terminate(); this.worker = null; this.ready = false; this.pending = 0; this.generation++; this.pcm.reset(); }
+    close() { this.worker?.terminate(); this.worker = null; this.ready = false; this.pending = 0; this.measurements.clear(); this.generation++; this.pcm.reset(); }
     reset(frequency = this.frequency, selected = this.selected) {
-        this.frequency = frequency; this.selected = selected; this.generation++; this.pending = 0; this.pcm.reset(); this.failed = false;
+        this.frequency = frequency; this.selected = selected; this.generation++; this.pending = 0; this.measurements.clear(); this.pcm.reset(); this.failed = false;
         if (this.worker && this.ready) {
             this.worker.postMessage({ reset: true, generation: this.generation });
             if (selected !== null) this.worker.postMessage({ select: selected, generation: this.generation });
@@ -97,15 +112,22 @@ export class DabReceiver {
         this.onUpdate({ reset: true });
     }
     select(sid) {
-        this.selected = sid; this.generation++; this.pending = 0; this.pcm.reset();
+        this.selected = sid; this.generation++; this.pending = 0; this.measurements.clear(); this.pcm.reset();
         if (this.worker && this.ready) this.worker.postMessage({ select: sid, generation: this.generation });
     }
     receiveSamples(block) {
         if (!this.enabled || !this.running || !this.ready || this.rate !== DAB_RATE || block.frequency !== this.frequency) return;
         // Keine unbegrenzte Warteschlange: langsame Rechner muessen neu synchronisieren.
         if (this.pending * block.I.length > DAB_RATE) { this.fail('DAB decoder overload'); return; }
+        const diagnostics = this.diagnostics(), measure = !!diagnostics?.active, start = measure ? performance.now() : 0;
         const re = block.I.slice(), im = block.Q.slice(); this.pending++;
-        this.worker.postMessage({ re, im, generation: this.generation }, [re.buffer, im.buffer]);
+        const measurement = measure ? ++this.serial : undefined;
+        if (measure) this.measurements.set(measurement, { start, session: diagnostics.session });
+        this.worker.postMessage({ re, im, generation: this.generation, measurement }, [re.buffer, im.buffer]);
+        if (measure) {
+            diagnostics.record('DAB Versand Hauptthread', performance.now() - start);
+            diagnostics.sample('DAB-Auftraege offen', this.pending, 'Bloecke');
+        }
     }
 }
 

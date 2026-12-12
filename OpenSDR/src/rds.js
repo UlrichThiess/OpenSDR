@@ -67,6 +67,7 @@ export class RdsDecoder {
 
     receiveSamples(block, timings = null) {
         if (!this.enabled) return;
+        this.measureTmc = !!timings; this.tmcMs = 0;
         const start = timings ? performance.now() : 0;
         const [I, Q] = this.channel.resample(block.I, block.Q);
         const channelAt = timings ? performance.now() : 0;
@@ -102,7 +103,9 @@ export class RdsDecoder {
             timings['RDS FM + Mischer Worker'] = mixedAt - channelAt;
             timings['RDS Basisbandfilter Worker'] = basebandAt - mixedAt;
             timings['RDS Bit-/Gruppendecoder Worker'] = performance.now() - basebandAt;
+            timings['TMC Worker'] = this.tmcMs;
         }
+        this.measureTmc = false;
     }
 
     diagnostics() {
@@ -186,8 +189,11 @@ export class RdsDecoder {
             this.radioText.receive(b, c, d);
         }
         this.radioTextPlus.receive(b, c, d);
+        const tmcAt = this.measureTmc ? performance.now() : 0;
         this.tmc.receive(a, b, c, d);
+        const tmc = this.tmc.read();
+        if (this.measureTmc) this.tmcMs += performance.now() - tmcAt;
         // Sender-ECC aus 1A getrennt von einer eigenen TMC-Laenderkennung ausgeben.
-        this.onData({ pi: this.pi, ecc: this.tmc.ecc, ps: this.ps.join('').trim(), stationName: this.stationName, ...this.radioText.read(), rtPlusDetected: this.radioTextPlus.group !== null, rtPlus: this.radioTextPlus.read(), tmc: this.tmc.read(), groups: this.groups });
+        this.onData({ pi: this.pi, ecc: this.tmc.ecc, ps: this.ps.join('').trim(), stationName: this.stationName, ...this.radioText.read(), rtPlusDetected: this.radioTextPlus.group !== null, rtPlus: this.radioTextPlus.read(), tmc, groups: this.groups });
     }
 }

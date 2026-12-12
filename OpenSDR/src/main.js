@@ -76,7 +76,7 @@ const demodulator = new AnalogReceiver(preferences.controls, audioPlayer, {
     diagnostics: () => performanceDiagnostics
 });
 let dabView = null;
-const dab = new DabReceiver(audioPlayer, updateDab);
+const dab = new DabReceiver(audioPlayer, updateDab, undefined, undefined, () => performanceDiagnostics);
 const spectrum = new CorrectedSpectrum(Number(preferences.controls['spectrum-resolution']));
 const rfLevel = new RfLevel();
 let trafficFilter;
@@ -129,7 +129,7 @@ const performanceDiagnostics = new PerformanceDiagnostics({ context: () => ({
     signalView: $('spectrum-view').value, audioView: $('audio-spectrum-view').value,
     signalRenderer: $('spectrum-view').value === '3d' ? spectrumHistory.renderer : 'canvas2d',
     audioRenderer: $('audio-spectrum-view').value === '3d' ? audioView.renderer : 'canvas2d',
-    signalFft: spectrum.size, audioFft: audioPlayer.analysis.size, analogProcessing: 'worker', analogPending: demodulator.pending.size,
+    signalFft: spectrum.size, audioFft: audioPlayer.analysis.size, analogProcessing: 'worker', analogPending: demodulator.pending.size, dabPending: dab.pending,
     audio: { state: audioPlayer.player.context?.state ?? 'closed', sampleRate: audioPlayer.player.context?.sampleRate ?? null,
         baseLatencyMs: Number.isFinite(audioPlayer.player.context?.baseLatency) ? audioPlayer.player.context.baseLatency * 1000 : null,
         outputLatencyMs: Number.isFinite(audioPlayer.player.context?.outputLatency) ? audioPlayer.player.context.outputLatency * 1000 : null,

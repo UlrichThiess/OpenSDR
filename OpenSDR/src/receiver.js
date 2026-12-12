@@ -2,8 +2,8 @@ import { Demodulator } from '@jtarrio/signals/demod/demodulator.js';
 
 // Nur oeffentliche Signals-Methoden verwenden; der Audioausgang bleibt erhalten.
 export class ReceiverAudio extends Demodulator {
-    constructor(controls, player) {
-        const options = { WBFM: { deemphasizerTc: 50 }, CW: { toneFrequency: 600 } };
+    constructor(controls, player, { useFftFilter = true } = {}) {
+        const options = { WBFM: { deemphasizerTc: 50, useFftFilter }, CW: { toneFrequency: 600 } };
         super({ modeOptions: options, player });
         this.audioOptions = options;
         this.inputRate = 1024000;

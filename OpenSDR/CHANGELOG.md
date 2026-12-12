@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6.39 · Zwischenstand
+
+- **UKW-Demodulation:** Vorhandenen FFT-Kanalfilter der Signals-Bibliothek verwenden, mit unverändertem Filterkern. Vergleichstests prüfen FM-Multiplex, Mono/Stereo, Pegel und 50/75-µs-Deemphasis; zusätzliche feste Verzögerung rund 1,08 ms. Ein reproduzierbarer Benchmark vergleicht den bisherigen und neuen Rechenweg.
+- **RDS/TMC:** Separate TMC-Teilzeit im Performance-Bericht. Der bereits mit SIMD arbeitende RDS-Kanalfilter bleibt nach Vergleich mit langsameren Alternativen erhalten.
+- **DAB/DLS/TPEG:** Eigene Messwerte für Worker, OFDM/Kanaldecoder, Codec/Nachbereitung, DLS und TPEG sowie Audioaufbereitung und Anzeige auf dem Hauptthread. Warteschlange, Synchronisationsverluste und Audiofehler werden mitgemessen. Veraltete Antworten nach Messungs-/Senderwechsel fließen nicht in neue Messungen ein.
+
 ## 2.2.6.38 · Zwischenstand
 
 - **RDS:** Wiederverwendbare Mischpuffer sparen Speicherzuweisungen je IQ-Block. Basisbandsamples und dekodierte Meldungen werden gegen den bisherigen Rechenweg geprüft; Audiofilter und Wiedergabetaktung bleiben unverändert.
