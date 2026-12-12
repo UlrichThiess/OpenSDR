@@ -87,9 +87,10 @@ for (const file of dabModules) await cp(at(`src/${file}`), at(`dist/vendor/dab/$
 await cp(at('third_party/tmc'), at('dist/third_party/tmc'), { recursive: true });
 await cp(at('third_party/openrsp'), at('dist/vendor/openrsp'), { recursive: true });
 // Corresponding Source auch im weitergebbaren dist-Paket beilegen.
-for (const dir of ['src', 'scripts', 'test', 'third_party', 'public']) await cp(at(dir), at(`dist/source/${dir}`), { recursive: true });
+for (const dir of ['src', 'scripts', 'test', 'third_party', 'public', 'benchmarks']) await cp(at(dir), at(`dist/source/${dir}`), { recursive: true });
+await cp(at('benchmarks'), at('dist/benchmarks'), { recursive: true });
 for (const file of ['package.json', 'package-lock.json', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt']) await cp(at(file), at(`dist/source/${file}`));
-for (const file of ['README.md', 'CHANGELOG.md', 'RELEASING.md', 'LICENSE', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt', 'DAB.md', 'RSP.md', 'TMC.md', 'TPEG.md', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md']) { await cp(at(file), at(`dist/${file}`)); await cp(at(file), at(`dist/source/${file}`)); }
+for (const file of ['README.md', 'CHANGELOG.md', 'RELEASING.md', 'LICENSE', 'LICENSE-MIT.txt', 'LICENSE-GPL-3.0.txt', 'DAB.md', 'RSP.md', 'TMC.md', 'TPEG.md', 'LICENSE-APACHE-2.0.txt', 'THIRD_PARTY_NOTICES.md', 'INSTALLATION.md', 'BANDPLAN.md', 'PERFORMANCE.md']) { await cp(at(file), at(`dist/${file}`)); await cp(at(file), at(`dist/source/${file}`)); }
 // Nur den Programmordner aktualisieren; ../index.html ist die Projektwebseite.
 for (const dir of ['assets', 'vendor']) { await rm(at(dir), { recursive: true, force: true }); await cp(at(`dist/${dir}`), at(dir), { recursive: true }); }
 await cp(at('dist/index.html'), at('index.html'));

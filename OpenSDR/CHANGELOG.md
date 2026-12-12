@@ -1,5 +1,28 @@
 # Änderungen
 
+## 2.2.7 — 12. Dezember 2026
+
+OpenSDR 2.2.7 ergänzt 3D-Spektren, schnellere Verarbeitung, SDRplay-RSPduo-Unterstützung und ein durchgängiges Hilfesystem.
+
+- **3D-Signal- und Audiospektrum:** Räumlicher Verlauf von Frequenz, Pegel und Zeit; umschaltbar zwischen 2D und 3D. Einstellbarer Fluchtpunkt, sieben Farbpaletten, Glättung und FFT-Auflösungen von 1.024 bis 16.384 Punkten. Messwerte erscheinen an der Mausposition. Empfangspausen erhalten die Historie.
+- **Geschwindigkeitsverbesserungen:** Bis zu **80 % weniger Rechenzeit bei steilen Audiofiltern** gegenüber 2.2.6; bei UKW-Demodulation rund **15 % weniger bei Mono** und **13 % bei Stereo** im lokalen Vergleich. Die Zeichenzielrate steigt von etwa 12 auf bis zu 30 Läufe/s (**150 % mehr**), die 3D-Historie auf bis zu 20 neue Profile/s. DSP- und WebGL-Worker, eine gemeinsame Stereo-FFT und wiederverwendbare Puffer entlasten die Oberfläche. Die Angaben betreffen konkrete Rechenwege bzw. Zielraten, nicht die Gesamt-CPU-Last. [Messwerte, Rohdaten und Verfahren](PERFORMANCE.md).
+- **SDRplay RSPduo:** Experimenteller direkter Empfang über WebUSB und OpenRSP zusätzlich zu RTL-SDR. Gemeinsame USB-Geräteauswahl beim Empfangsstart, automatisch passende Empfängerregler und Gerätewechsel während des Empfangs. Tuner 1/2, SMA/Hi-Z, LNA, ZF-AGC/manuelle Verstärkungsreduktion, Sperrfilter und Bias-Tee; bis zu 10 MS/s, Hardwarefilter bis 8 MHz. Ein Tuner gleichzeitig; andere SDRplay-Modelle sind noch nicht unterstützt. [Einrichtung und Grenzen](RSP.md).
+- **USB-Stabilität:** Geordnetes Stoppen und Auslesen von Restdaten beim Tunerwechsel, begrenzte Wiederholungen und automatische Wiederherstellung bei geeigneten Transferfehlern. Paketlücken und Pufferprobleme stehen mit Empfangseinstellungen in der Browserkonsole.
+- **Hilfesystem:** Einheitliche Erklärungsfenster für Empfänger, Betriebsarten, Filter, Favoriten, Sender und Einstellungen. Die Hilfe folgt dem Mauszeiger, berücksichtigt deaktivierte Felder und Tastaturbedienung und ist global abschaltbar. Neutrale Texte ohne direkte Anrede in Deutsch, Englisch, Französisch und Italienisch.
+- **Laufband:** Neue RDS-, DLS-, TMC- und TPEG-Texte laufen in der Kopfzeile durch; identische Texte erscheinen pro Seitenaufruf nur einmal. Geschwindigkeit und fortlaufende Anzeige bleiben bei neu eintreffenden Meldungen erhalten. Globaler, gespeicherter Ein/Aus-Schalter.
+- **Bedienung und Pegel:** Überarbeitete dBFS-Anzeigen, gespeicherte Höhenaufteilung, zuverlässigeres Ziehen von Fenstern, Achsen und Trennern. Fokussierte Bedienelemente erhalten keine grünen Rahmen. Leertaste über Fenstertiteln klappt auf/zu, M schaltet stumm.
+- **Fehler und Diagnose:** Eigenes Fehlerfenster mit Kopierfunktion, zusätzliche Konsolenmeldungen für Empfang, Audio, Decoder, Grafik und unbehandelte JavaScript-Fehler. Wiederholungen werden begrenzt zusammengefasst. Optionale Performance-Messungen bleiben lokal; DAB-Diagnosezähler bleiben beim Programmwechsel erhalten.
+- **Webseite:** Vorstellung der Neuerungen und nachvollziehbare Leistungsangaben in vier Sprachen. Original-Screenshot des 3D-Spektrums mit ausdrücklich gekennzeichnetem FM-Testsignal.
+
+RSPduo und DAB/DAB+ bleiben experimentell. Ein erster echter RSPduo-Empfang ist bestätigt; Tests mit simulierten USB-Fehlern ersetzen keine vollständige Prüfung aller Geräte, Einstellungen und Betriebssysteme. USB benötigt Chrome/Edge mit HTTPS oder localhost. Die zusätzlichen CW-/RTTY-/Bilddecoder und entfernten WebSDR-Empfänger bleiben geplant.
+
+Der Stand ist als Release **v2.2.7** freigegeben.
+
+## 2.2.6.48 · Zwischenstand
+
+- **Fokusdarstellung:** Auch die gewählte Frequenzziffer bleibt ohne grünen Rahmen oder Unterstreichung; die freie Eingabe nutzt einen neutralen Rand.
+- **Fehlerdiagnose:** Unbehandelte JavaScript-Fehler, Promise-Ablehnungen und spätere Dateiladefehler werden mit verfügbaren Fehlerdetails protokolliert.
+
 ## 2.2.6.47 · Zwischenstand
 
 - **Fokusdarstellung:** Fokusrahmen und grüne Fokuslinien an Schaltern, Eingaben, Pegeln, Achsen, Filtergriffen und Höhentrennern entfernt.

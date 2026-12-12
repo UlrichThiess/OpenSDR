@@ -2,7 +2,7 @@
 
 [opensdr.io](https://opensdr.io) · [Anwendung und Funktionen](OpenSDR/README.md) · [Installation](OpenSDR/INSTALLATION.md) · [Änderungen](OpenSDR/CHANGELOG.md)
 
-OpenSDR empfängt mit einem eigenen RTL-SDR-Stick im Browser: Spektrum, Wasserfall, Audio, WFM/NFM/AM/USB/LSB/CW, RDS mit RT+, unverschlüsseltes TMC und DAB/DAB+. Webseite und Anwendung unterstützen Deutsch, Englisch, Französisch und Italienisch entsprechend der Browsersprache. Empfang und Dekodierung erfolgen lokal; es werden keine Hör- oder Dekodierdaten an einen Server gesendet. Im aktuellen Entwicklungsstand ist außerdem direkte, experimentelle SDRplay-RSPduo-Unterstützung über WebUSB enthalten: [Einrichtung und Test](OpenSDR/RSP.md). Weitere Betriebsarten und Empfänger sind geplant.
+OpenSDR empfängt mit einem eigenen RTL-SDR-Stick im Browser: Spektrum, Wasserfall, Audio, WFM/NFM/AM/USB/LSB/CW, RDS mit RT+, unverschlüsseltes TMC und DAB/DAB+. Webseite und Anwendung unterstützen Deutsch, Englisch, Französisch und Italienisch entsprechend der Browsersprache. Empfang und Dekodierung erfolgen lokal; es werden keine Hör- oder Dekodierdaten an einen Server gesendet. Release 2.2.7 enthält direkte, experimentelle SDRplay-RSPduo-Unterstützung über WebUSB enthalten: [Einrichtung und Test](OpenSDR/RSP.md). Weitere Betriebsarten und Empfänger sind geplant.
 
 ## Verzeichnisstruktur
 
@@ -84,10 +84,10 @@ node --test ../.github/tests/deployment.test.mjs
 
 Der Build aktualisiert ausschließlich die Anwendung in `OpenSDR/` und erzeugt dort zusätzlich `dist/`. Die Projektwebseite im Hauptverzeichnis bleibt erhalten. GitHub prüft Tests, Build und die bereitgestellten Dateien bei jedem Push.
 
-Das aktuelle feste Release ist [2.2.6](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.6). Es enthält die hier beschriebene gemeinsame Installation von Webseite und Anwendung. Das Quellcode-ZIP ist bereits startfertig; ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Ein Pull kann unveröffentlichte Korrekturen enthalten; die Versionsnummer bleibt bis zum nächsten ausdrücklich beauftragten Release unverändert. [Release-Verfahren](OpenSDR/RELEASING.md).
+Das aktuelle feste Release ist [2.2.7](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.7). Es enthält die hier beschriebene gemeinsame Installation von Webseite und Anwendung. Das Quellcode-ZIP ist bereits startfertig; ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Ein Pull kann unveröffentlichte Korrekturen enthalten; die Versionsnummer bleibt bis zum nächsten ausdrücklich beauftragten Release unverändert. [Release-Verfahren](OpenSDR/RELEASING.md).
 
 [Lizenzen](LICENSE) · [Drittanbieter und Quellen](OpenSDR/THIRD_PARTY_NOTICES.md)
 
-Release **2.2.6** ergänzt **grafische Audiofilter mit Filterfavoriten**: Tief/Hoch, bis zu 32 kombinierbare Filter, 14 feste Vorgaben und bis zu 30 eigene Favoriten. Stabile RTTY-Pegel, gespeicherte Audiohöhen und automatisch passende DAB- und RDS-Fenster verbessern die Bedienung. [Alle Änderungen](OpenSDR/CHANGELOG.md).
+Release **2.2.7** ergänzt **3D-Signal- und Audiospektrum**, schnellere Signalverarbeitung, experimentelle **SDRplay-RSPduo-Unterstützung**, kontextbezogene Hilfe und ein Laufband für Radiotext und Verkehr. [Messwerte](OpenSDR/PERFORMANCE.md) · [Alle Änderungen](OpenSDR/CHANGELOG.md).
 
 **Mach aktiv mit:** OpenSDR soll das beste und umfangreichste Online-SDR-Programm werden. Code, Tests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io). Geplant sind weitere Decoder für CW, RTTY, SSTV und andere Betriebsarten sowie DMR für digitalen Sprechfunk, detailliertere Bandpläne für KW, Flugfunk, BOS und Marine/Binnenschifffahrt und Belegungs- und Sendereinblendungen im Spektrum. Diese Erweiterungen sind noch nicht Bestandteil von 2.2.6.

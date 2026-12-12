@@ -30,7 +30,17 @@
         const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
         const language = languages.map(value => String(value).toLowerCase().split(/[-_]/)[0]).find(value => texts[value]) || 'en';
         const text = texts[language], root = document.documentElement;
-        let state = 'loading', finishing = false;
+        let state = 'loading', finishing = false, diagnostics;
+        const logError = (message, cause) => {
+            const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
+            const details = { version: '__OPENSDR_VERSION__', error, stack: error?.stack,
+                file: cause?.filename, line: cause?.lineno, column: cause?.colno,
+                resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
+            try {
+                if (diagnostics) diagnostics.error('browser', message, details);
+                else console.error('[OpenSDR ' + new Date().toISOString() + '] ' + message, details);
+            } catch { /* Die Fehlerausgabe darf den Startzustand nicht beeinflussen. */ }
+        };
         const render = () => {
             const message = document.getElementById('startup-message');
             if (!message) return;
@@ -41,15 +51,23 @@
         };
         const fail = cause => {
             if (state !== 'loading') return;
-            console.error('[OpenSDR ' + new Date().toISOString() + '] ' + text[1], { version: '__OPENSDR_VERSION__', error: cause?.error || cause?.reason || cause?.message, resource: cause?.target?.src || cause?.target?.href });
+            logError(text[1], cause);
             state = 'error'; root.dataset.startup = state; render();
         };
         const onError = event => {
-            if (event.target === window || event.target?.tagName === 'SCRIPT' || event.target?.rel === 'stylesheet') fail(event);
+            const critical = event.target === window || event.target?.tagName === 'SCRIPT' || event.target?.rel === 'stylesheet';
+            if (state === 'loading' && critical) { fail(event); return; }
+            logError(event.target === window ? 'Unbehandelter JavaScript-Fehler: ' + (event.message || event.error?.message || 'Unbekannter Fehler')
+                : 'Datei konnte nicht geladen werden.', event);
+        };
+        const onRejection = event => {
+            if (state === 'loading') { fail(event); return; }
+            logError('Unbehandelter asynchroner Fehler: ' + (event?.reason?.message || String(event?.reason)), event);
         };
         window.addEventListener('error', onError, true);
-        window.addEventListener('unhandledrejection', fail);
+        window.addEventListener('unhandledrejection', onRejection);
         window.OpenSDRStartup = {
+            setDiagnostics(log) { diagnostics = log; },
             mount() {
                 document.getElementById('startup-reload').addEventListener('click', () => window.location.reload());
                 render();
@@ -66,8 +84,7 @@
                     shell.removeAttribute('inert'); shell.removeAttribute('aria-busy');
                     delete root.dataset.startup;
                     document.getElementById('startup-overlay').hidden = true;
-                    window.removeEventListener('error', onError, true);
-                    window.removeEventListener('unhandledrejection', fail);
+                    // Fehlererfassung bleibt auch nach dem Start aktiv.
                 }));
             }
         };

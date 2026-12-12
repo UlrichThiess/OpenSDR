@@ -20,7 +20,7 @@ Das benötigt Python 3.9 oder neuer und öffnet die Webseite in Google Chrome un
 open -a "Google Chrome" "$HOME/OpenSDR/OpenSDR/index.html"
 ```
 
-Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal (ohne Stick)** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für echten Empfang einen kompatiblen RTL2832U-Stick anschließen, **RTL-SDR** wählen und den Stick im Browser freigeben. Der Entwicklungsstand nach 2.2.6 ergänzt **SDRplay** für den RSPduo: [Einrichtung und Test](RSP.md). Für SDRplay die Anwendung unbedingt über HTTPS oder den lokalen Startserver öffnen; direktes Öffnen als `file://` genügt für Worker und Firmware nicht.
+Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für echten Empfang einen kompatiblen RTL2832U-Stick anschließen, die Quelle **USB** wählen und **Empfang starten** drücken und den Stick im Browser freigeben. Release 2.2.7 unterstützt zusätzlich den **SDRplay RSPduo** (experimentell): [Einrichtung und Test](RSP.md). Für SDRplay die Anwendung unbedingt über HTTPS oder den lokalen Startserver öffnen; direktes Öffnen als `file://` genügt für Worker und Firmware nicht.
 
 ## Aktualisieren auf Mac und IIS
 
@@ -50,9 +50,9 @@ Im IIS ist der physische Website-Pfad `C:\inetpub\opensdr.io`. Webseite: `https:
 
 Für andere Webserver das vollständige Repository einschließlich Quellen und Lizenztexten bereitstellen und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Sie hat keine Serverkomponente und keine Datenbank. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
 
-## Feste Version 2.2.6 installieren
+## Feste Version 2.2.7 installieren
 
-Das [Release 2.2.6](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.6) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
+Das [Release 2.2.7](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.7) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
 
 1. Unter **Assets → Source code (zip)** herunterladen und vollständig entpacken.
 2. Im entpackten Hauptverzeichnis `index.html` in Chrome/Edge öffnen und den Startbutton verwenden oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 OpenSDR/scripts/serve.py --root .`, danach `http://127.0.0.1:4173/` öffnen. Die Anwendung lässt sich auch direkt über `OpenSDR/index.html` öffnen.
@@ -60,7 +60,7 @@ Das [Release 2.2.6](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.6)
 Alternativ einen getrennten Checkout der festen Version anlegen:
 
 ```sh
-git clone --branch v2.2.6 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.2.6
+git clone --branch v2.2.7 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.2.7
 ```
 
 Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Neue Releases werden nur auf ausdrückliche Anweisung erstellt; `main` kann bereits Korrekturen bei gleicher Versionsnummer enthalten. Vor einer Umstellung unter **Einstellungen → Sichern…** sichern. Bei einem Wechsel der Browseradresse die Sicherung unter **Laden…** importieren.

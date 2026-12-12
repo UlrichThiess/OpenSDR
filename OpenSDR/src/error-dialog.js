@@ -15,7 +15,7 @@ export function initErrorDialog({ dialog, text, close, writeClipboard = copyText
                     await writeClipboard(value);
                     copied = value;
                 } catch (error) {
-                    log.warn('error-clipboard', 'Fehlertext konnte nicht in die Zwischenablage kopiert werden.', { error: error.message || String(error) });
+                    log.error('error-clipboard', 'Fehlertext konnte nicht in die Zwischenablage kopiert werden.', { error: error.message || String(error), stack: error.stack });
                     // Beim naechsten Klick im Fehlerfenster erneut versuchen.
                 }
                 if (requested === value) break;

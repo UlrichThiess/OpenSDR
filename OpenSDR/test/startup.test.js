@@ -37,7 +37,7 @@ function startup(languages = ['de-DE']) {
         location: { reload() { reloads++; } }
     });
     vm.runInContext(script, context);
-    return { errors, root, shell, elements, frames, listeners, listenerOptions, api: context.OpenSDRStartup,
+    return { errors, root, shell, elements, frames, listeners, listenerOptions, api: context.OpenSDRStartup, window: vm.runInContext('window', context),
         mount() { mounted = true; context.OpenSDRStartup.mount(); },
         error(target) { listeners.get('error')?.({ target }); },
         frame() { frames.shift()?.(); },
@@ -60,9 +60,49 @@ test('Startanzeige verdeckt den Zwischenstand bis Bereitschaft und Layoutdurchla
     assert.equal(ui.root.dataset.startup, undefined);
     assert.equal(ui.elements['startup-overlay'].hidden, true);
     assert.equal(ui.shell.attributes.size, 0);
-    assert.deepEqual([...ui.listeners.keys()], ['contextmenu']);
+    assert.deepEqual([...ui.listeners.keys()], ['contextmenu', 'error', 'unhandledrejection']);
     ui.api.fail();
     assert.equal(ui.elements['startup-overlay'].hidden, true);
+});
+
+test('Laufzeitfehler bleiben nach dem Laden mit Stack und Quellposition sichtbar', () => {
+    const ui = startup(), entries = [];
+    ui.api.setDiagnostics({ error: (...args) => entries.push(args) });
+    ui.mount(); ui.api.ready(); ui.frame(); ui.frame();
+    const error = new Error('Zeichnen fehlgeschlagen');
+    const event = { target: ui.window, error, message: error.message, filename: 'app.js', lineno: 12, colno: 4,
+        preventDefault() { assert.fail('Die native Fehlerausgabe darf nicht unterdrueckt werden'); } };
+    ui.listeners.get('error')(event);
+    assert.equal(entries.length, 1);
+    assert.match(entries[0][1], /Unbehandelter JavaScript-Fehler: Zeichnen fehlgeschlagen/);
+    assert.equal(entries[0][2].error, error); assert.equal(entries[0][2].stack, error.stack);
+    assert.equal(entries[0][2].file, 'app.js'); assert.equal(entries[0][2].line, 12); assert.equal(entries[0][2].column, 4);
+    assert.equal(ui.errors.length, 0);
+    assert.equal(ui.root.dataset.startup, undefined); assert.equal(ui.elements['startup-overlay'].hidden, true);
+});
+
+test('Asynchrone Fehler mit und ohne Error-Objekt sowie spaete Dateifehler werden protokolliert', () => {
+    const ui = startup(); ui.mount(); ui.api.ready(); ui.frame(); ui.frame();
+    for (const reason of [new Error('Audio unterbrochen'), 'USB-Fehler', null, { code: 123 }]) {
+        ui.listeners.get('unhandledrejection')({ reason });
+        assert.match(ui.errors.at(-1)[0], /Unbehandelter asynchroner Fehler/);
+        // Auch nicht standardisierte Ablehnungsgruende bleiben untersuchbar.
+        if (reason !== null) assert.equal(ui.errors.at(-1)[1].error, reason);
+    }
+    ui.error({ tagName: 'SCRIPT', src: 'worker.js' });
+    assert.match(ui.errors.at(-1)[0], /Datei konnte nicht geladen werden/);
+    assert.equal(ui.errors.at(-1)[1].resource, 'worker.js');
+    assert.equal(ui.elements['startup-overlay'].hidden, true);
+});
+
+test('Weitere Fehler nach gescheitertem Start und defekte Konsole blockieren die Fehleranzeige nicht', () => {
+    const ui = startup(); ui.mount(); ui.error({ tagName: 'SCRIPT', src: 'vendor.js' });
+    ui.error({ tagName: 'SCRIPT', src: 'app.js' });
+    assert.equal(ui.errors.length, 2); assert.equal(ui.errors[1][1].resource, 'app.js');
+    const broken = startup(); broken.mount();
+    broken.api.setDiagnostics({ error() { throw new Error('Konsole gesperrt'); } });
+    assert.doesNotThrow(() => broken.error({ tagName: 'SCRIPT' }));
+    assert.equal(broken.root.dataset.startup, 'error'); assert.equal(broken.elements['startup-reload'].hidden, false);
 });
 
 test('Browser-Kontextmenue ist vor und nach dem Laden gesperrt; eigene Handler bleiben erreichbar', () => {

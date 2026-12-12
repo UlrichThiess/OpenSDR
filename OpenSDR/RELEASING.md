@@ -18,6 +18,7 @@
 | 2.2.4 | Bestätigter Sendername in der RDS-Kopfzeile und TMC-Zähler für alle angezeigten Meldungen |
 | 2.2.5 | DLS und TPEG Unterstützung sowie verbesserter AM Empfang in den unteren KW Bändern |
 | 2.2.6 | Grafische Audiofilter, Filterfavoriten und verbesserte Audio-/Fensterbedienung |
+| 2.2.7 | 3D-Spektren, schnellere Verarbeitung, SDRplay RSPduo und kontextbezogene Hilfe |
 | 3.0.0 | Nächste zusätzlich implementierte Betriebsart, nur nach Freigabe |
 
 Dies ist die Projektkonvention für Betriebsarten und Entwicklungsstände, keine Zusage über API-Kompatibilität. `main` kann unveröffentlichte Änderungen enthalten. Ein reproduzierbarer öffentlicher Stand wird durch den Release-Tag bezeichnet.

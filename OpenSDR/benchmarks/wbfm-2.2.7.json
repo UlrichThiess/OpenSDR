@@ -1,0 +1,30 @@
+{
+  "environment": {
+    "date": "2026-12-12",
+    "platform": "macOS 26.7.3, x64",
+    "node": "v24.22.3",
+    "scope": "Lokale Laufzeitvergleiche einzelner Rechenwege; keine Messung der gesamten Anwendung."
+  },
+  "node": "v24.22.3",
+  "rate": 2048000,
+  "result": [
+    {
+      "stereo": false,
+      "blockMs": 50,
+      "oldMedianMs": 11.744,
+      "fftMedianMs": 9.937,
+      "oldP95Ms": 17.051,
+      "fftP95Ms": 18.15,
+      "savedPercent": 15.4
+    },
+    {
+      "stereo": true,
+      "blockMs": 50,
+      "oldMedianMs": 17.042,
+      "fftMedianMs": 14.846,
+      "oldP95Ms": 25.252,
+      "fftP95Ms": 21.574,
+      "savedPercent": 12.9
+    }
+  ]
+}

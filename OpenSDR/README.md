@@ -2,9 +2,9 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
-**Release 2.2.6 · DAB/DAB+** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.6) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Branch `main` kann spätere, noch unveröffentlichte Änderungen enthalten; für einen reproduzierbaren Stand das Release verwenden.
+**Release 2.2.7 · 3D, SDRplay RSPduo und Hilfesystem** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.7) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Branch `main` kann spätere, noch unveröffentlichte Änderungen enthalten; für einen reproduzierbaren Stand das Release verwenden.
 
-OpenSDR hieß bisher WebSDR. Der neue Name gilt für die Anwendung und dieses Repository. Aktuell empfängt OpenSDR mit einem eigenen RTL-SDR-Stick am Rechner. Der aktuelle Entwicklungsstand enthält außerdem experimentelle direkte RSPduo-Unterstützung über WebUSB auf Basis von OpenRSP: [Einrichtung und Test](RSP.md). Entfernte WebSDR-Empfänger und eine native Rust-Anwendung sind für später vorgesehen.
+OpenSDR hieß bisher WebSDR. Der neue Name gilt für die Anwendung und dieses Repository. Aktuell empfängt OpenSDR mit einem eigenen RTL-SDR-Stick am Rechner. Release 2.2.7 enthält außerdem experimentelle direkte RSPduo-Unterstützung über WebUSB auf Basis von OpenRSP: [Einrichtung und Test](RSP.md). Entfernte WebSDR-Empfänger und eine native Rust-Anwendung sind für später vorgesehen.
 
 RTL-SDR-Empfänger mit deutscher, englischer, französischer und italienischer Oberfläche im Browser: Spektrum, Wasserfall, WFM/NFM/AM/USB/LSB/CW, experimentelles DAB/DAB+, öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen. Die Oberfläche ist eine eigene Implementierung; sie enthält keine Dateien von Richy Schley oder ICOM.
 
@@ -16,7 +16,7 @@ Beim Start erscheint ein Wartekringel, bis die lokalen Daten, Einstellungen, Fen
 
 Neue Versionsnummern und Releases gibt es **ausschließlich auf ausdrückliche Anweisung von Ulrich**. Version 2 steht für die Generation mit DAB/DAB+; die zweite und dritte Stelle kennzeichnen Weiterentwicklungen und Korrekturen. 3.0 ist für die nächste zusätzlich implementierte Betriebsart vorgesehen. Ein Commit oder Build erzeugt kein Release. [Release-Verfahren](RELEASING.md).
 
-**Neu in 2.2.6:** Grafische Audiofilter mit Tief/Hoch, bis zu 32 einzelnen Filtern, frei einstellbaren Flanken und 14 festen Filtervorgaben sowie bis zu 30 eigenen Filterfavoriten. RTTY nutzt zwei getrennte Peaks und −96 dB Grundpegel. Audioachsen und Hoehentrenner sind direkt bedienbar; DAB und RDS passen ihre Fensterhoehe automatisch an den Inhalt an. [Alle Änderungen](CHANGELOG.md).
+**Neu in 2.2.7:** 3D-Signal- und Audiospektrum mit einstellbarer Perspektive, optimierte Signalverarbeitung, experimentelle SDRplay-RSPduo-Unterstützung, kontextbezogene Hilfe in vier Sprachen und ein gemeinsames Laufband für Radiotext und Verkehr. [Messwerte](PERFORMANCE.md) · [Alle Änderungen](CHANGELOG.md).
 
 **Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für CW, RTTY, SSTV, Wetterfax, NAVTEX/SITOR-B, PSK und FT8/FT4 sowie DMR für digitalen Sprechfunk. Ausgebaut werden sollen Bandpläne für KW, Flugfunk, BOS und Marine/Binnenschifffahrt sowie Belegungs- und Sendereinblendungen im Spektrum. Diese Decoder und Einblendungen sind noch nicht Bestandteil dieses Releases. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
 
@@ -33,7 +33,7 @@ open -a "Google Chrome" OpenSDR/index.html
 
 Ohne Stick **Testsignal** wählen und **Empfang starten** drücken: auf 99,5 MHz wird ein künstliches FM-Signal mit 440-Hz-Ton und RDS **TESTFM / PI 1234** erzeugt. Die echten Demodulatoren und der RDS-Decoder verarbeiten diese Testdaten.
 
-Im Entwicklungsstand stehen als Quellen **USB** und **Testsignal** zur Wahl. **Empfang starten** öffnet die gemeinsame Browserauswahl für RTL-SDR und RSPduo; die Empfängereinstellungen passen sich dem gewählten Gerät an. **Gerät wechseln** erlaubt den Wechsel während des Empfangs. Einstellungen einschließlich RSPduo-Tuner lassen sich ohne erneute Geräteauswahl ändern; der Datenstrom kann kurz unterbrochen werden. RSPduo bleibt experimentell, siehe [Einrichtung und Test](RSP.md). Für den lokalen Start `zsh Start.command` (Python 3.9+) im Repository-Hauptverzeichnis verwenden.
+Als Quellen stehen **USB** und **Testsignal** zur Wahl. **Empfang starten** öffnet die gemeinsame Browserauswahl für RTL-SDR und RSPduo; die Empfängereinstellungen passen sich dem gewählten Gerät an. **Gerät wechseln** erlaubt den Wechsel während des Empfangs. Einstellungen einschließlich RSPduo-Tuner lassen sich ohne erneute Geräteauswahl ändern; der Datenstrom kann kurz unterbrochen werden. RSPduo bleibt experimentell, siehe [Einrichtung und Test](RSP.md). Für den lokalen Start `zsh Start.command` (Python 3.9+) im Repository-Hauptverzeichnis verwenden.
 
 Der eigene **Stumm**-Button neben **Einstellungen** schaltet nur den Ton ab. Empfang und Audioanzeigen laufen weiter, die Lautstärke bleibt erhalten. Der Zustand wird gespeichert.
 
@@ -181,11 +181,13 @@ Betriebsart mit lokaler MP2-/AAC-Dekodierung und DAB-Programmliste im DAB-Fenste
 - **Werbung Stumm** steht als Schalter unmittelbar unter **Laufband** im Einstellungsmenü. Die Einstellung und Sicherungen bleiben erhalten. Bei eingeschaltetem Laufband bleibt der grüne Rahmen auch ohne Nachricht sichtbar.
 - Spektren und Wasserfälle verwenden einen Kreuzcursor. Das Messfenster zeigt Frequenz, dBFS und im Wasserfall zuletzt die Uhrzeit. Die 3D-Pegelskala reicht wie in 2D über die volle Diagrammhöhe.
 
+Ab 2.2.6.48 erzeugt Maus- und Tastaturfokus grundsätzlich keinen zusätzlichen Rahmen. Auch die gewählte Frequenzziffer hat keinen grünen Rahmen und keine grüne Unterstreichung; Text- und Hintergrundfarbe kennzeichnen weiterhin die gewählte Stelle. Die freie Frequenzeingabe verwendet einen neutralen Feldrand.
+
 ## Ereignisdiagnose in der Browserkonsole
 
 Ab 2.2.6.47 protokolliert OpenSDR relevante Störungen automatisch unter **F12 → Konsole**. Einträge beginnen mit **[OpenSDR Zeitstempel]**; der Zeitstempel verwendet UTC. Die Konsole sollte Info-, Warn- und Fehlermeldungen anzeigen.
 
-- **Fehler:** Angezeigte Fehlermeldungen, Start-/Dateiladefehler, Kopierfehler und Workerfehler.
+- **Fehler:** Angezeigte Fehlermeldungen, Start-/Dateiladefehler, Kopierfehler und Workerfehler. Ab 2.2.6.48 werden auch nach dem Start unbehandelte JavaScript-Fehler und Promise-Ablehnungen sowie später fehlgeschlagene Dateiladevorgänge erfasst. Soweit verfügbar stehen Fehlerobjekt, Stacktrace, Datei, Zeile und Spalte im Eintrag.
 - **USB und Audio:** Transferstörungen, Paketlücken, verworfene Rohdaten, Wiederherstellungsversuche und deren Ergebnis; knappe oder leere Audiopuffer, verworfener Audiorückstau und Browser-Unterbrechungen der Audioausgabe.
 - **Decoder:** Drei aufeinanderfolgende Verarbeitungsblöcke über ihrem Zeitbudget; RDS-Ausfall nach vorherigem Empfang (mehr als fünf Sekunden ohne gültige Gruppe), DAB-Synchronisationsverlust und Wiederfang, fehlerhafte Audioeinheiten, DLS-Prüfsummen und TPEG-Daten. Verschlüsselte/nicht unterstützte Dienste sowie fehlende eindeutige TMC-Ortstabellen werden nur bei Statusänderung gemeldet.
 - **Grafik:** Einschränkung oder Ausfall der Beschleunigung, Canvas-Rückfall und Wiederherstellung.

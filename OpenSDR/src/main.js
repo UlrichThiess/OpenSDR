@@ -62,6 +62,7 @@ import { bandGroups, bandRange, bandName, matchingBands, bandSettings } from './
 import { countries } from './band-plans.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
+window.OpenSDRStartup?.setDiagnostics(consoleDiagnostics);
 const preferences = normalizePreferences(readLocal(preferencesKey));
 const receiverProfiles = new ReceiverProfiles(preferences.receiverProfiles, preferences.controls);
 let preferencesReady = false;
@@ -1226,7 +1227,8 @@ function handleRadioEvent(event) {
         cancelDabSearch(); state.playing = false;
         if (state.lastRadioError) showMessage.hold(tr`Empfangsfehler: ${state.lastRadioError.cause?.message || state.lastRadioError.message}`);
         // Beim Geraetewechsel den bereits freigeschalteten AudioContext behalten.
-        if (state.switchingUsb) audioPlayer.reset(); else audioPlayer.stop().catch(() => {});
+        if (state.switchingUsb) audioPlayer.reset(); else audioPlayer.stop().catch(error =>
+            consoleDiagnostics.error('audio-stop', 'Audioausgabe konnte nicht beendet werden.', { error: error.message || String(error), stack: error.stack }));
         dab.setRunning(false); updateDab({ reset: true }); dabView?.setMode(state.mode === 'DAB', false);
         if (state.switchingUsb) status(t('Verbindet …'), 'busy'); else status(t('Nicht verbunden'));
     }

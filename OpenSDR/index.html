@@ -30,7 +30,17 @@
         const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
         const language = languages.map(value => String(value).toLowerCase().split(/[-_]/)[0]).find(value => texts[value]) || 'en';
         const text = texts[language], root = document.documentElement;
-        let state = 'loading', finishing = false;
+        let state = 'loading', finishing = false, diagnostics;
+        const logError = (message, cause) => {
+            const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
+            const details = { version: '2.2.7', error, stack: error?.stack,
+                file: cause?.filename, line: cause?.lineno, column: cause?.colno,
+                resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
+            try {
+                if (diagnostics) diagnostics.error('browser', message, details);
+                else console.error('[OpenSDR ' + new Date().toISOString() + '] ' + message, details);
+            } catch { /* Die Fehlerausgabe darf den Startzustand nicht beeinflussen. */ }
+        };
         const render = () => {
             const message = document.getElementById('startup-message');
             if (!message) return;
@@ -41,15 +51,23 @@
         };
         const fail = cause => {
             if (state !== 'loading') return;
-            console.error('[OpenSDR ' + new Date().toISOString() + '] ' + text[1], { version: '2.2.6.47', error: cause?.error || cause?.reason || cause?.message, resource: cause?.target?.src || cause?.target?.href });
+            logError(text[1], cause);
             state = 'error'; root.dataset.startup = state; render();
         };
         const onError = event => {
-            if (event.target === window || event.target?.tagName === 'SCRIPT' || event.target?.rel === 'stylesheet') fail(event);
+            const critical = event.target === window || event.target?.tagName === 'SCRIPT' || event.target?.rel === 'stylesheet';
+            if (state === 'loading' && critical) { fail(event); return; }
+            logError(event.target === window ? 'Unbehandelter JavaScript-Fehler: ' + (event.message || event.error?.message || 'Unbekannter Fehler')
+                : 'Datei konnte nicht geladen werden.', event);
+        };
+        const onRejection = event => {
+            if (state === 'loading') { fail(event); return; }
+            logError('Unbehandelter asynchroner Fehler: ' + (event?.reason?.message || String(event?.reason)), event);
         };
         window.addEventListener('error', onError, true);
-        window.addEventListener('unhandledrejection', fail);
+        window.addEventListener('unhandledrejection', onRejection);
         window.OpenSDRStartup = {
+            setDiagnostics(log) { diagnostics = log; },
             mount() {
                 document.getElementById('startup-reload').addEventListener('click', () => window.location.reload());
                 render();
@@ -66,8 +84,7 @@
                     shell.removeAttribute('inert'); shell.removeAttribute('aria-busy');
                     delete root.dataset.startup;
                     document.getElementById('startup-overlay').hidden = true;
-                    window.removeEventListener('error', onError, true);
-                    window.removeEventListener('unhandledrejection', fail);
+                    // Fehlererfassung bleibt auch nach dem Start aktiv.
                 }));
             }
         };
@@ -92,7 +109,7 @@
         <div class="brand-group">
           <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.6.47</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.7" target="_blank" rel="noopener noreferrer">v2.2.7</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
