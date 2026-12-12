@@ -1,4 +1,4 @@
-import { kiwiApi } from './kiwi-directory.js';
+import { kiwiApi, fetchKiwi, logKiwiFailure } from './kiwi-directory.js';
 
 export const KIWI_SPAN = 96000;
 export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'NBFM'];
@@ -49,8 +49,8 @@ export class KiwiResampler {
 }
 
 export class KiwiClient {
-    constructor({ url, player, tuning, onError, onWarning = () => {}, makeSocket = url => new WebSocket(url) }) {
-        Object.assign(this, { url, player, tuning, onError, onWarning, makeSocket });
+    constructor({ url, player, tuning, onError, onWarning = () => {}, makeSocket = url => new WebSocket(url), diagnose = fetchKiwi }) {
+        Object.assign(this, { url, player, tuning, onError, onWarning, makeSocket, diagnose });
         this.session = Date.now() + Math.floor(Math.random() * 1000); this.sockets = []; this.closed = false;
         this.sampleVersion = 0; this.sampleTime = 0; this.maxFrequency = 30000000; this.calibration = 0;
         this.lastAudio = 0; this.db = -Infinity; this.sequence = null; this.frequencyOffset = 0;
@@ -92,8 +92,14 @@ export class KiwiClient {
     }
     socketFailed(stream) {
         if (this.closed) return;
+        if (stream === 'W/F' && this.warned) return;
+        // HTTP-Fehler der Gegenstelle koennen erst nach dem fehlgeschlagenen
+        // Upgrade abgefragt werden. Empfang sofort freigeben, Diagnose begrenzen.
+        this.diagnose('error', { url: this.url, session: this.session, stream }, AbortSignal.timeout(2000))
+            .then(data => { if (data.error) logKiwiFailure(this.url, 'WebSocket ' + stream + ': ' + data.error); })
+            .catch(() => { /* Alter/fehlender Relay: allgemeine Meldung bleibt. */ });
         if (stream === 'SND') this.fail(new Error('disconnected'));
-        else if (!this.warned) { this.warned = true; this.onWarning('waterfall'); }
+        else { this.warned = true; logKiwiFailure(this.url, 'WebSocket W/F unterbrochen'); this.onWarning('waterfall'); }
     }
     receive(stream, socket, message) {
         if (!message) return;
@@ -147,6 +153,7 @@ export class KiwiClient {
         return { active, rmsDb: this.db, peakDb: this.db, clipped: false, unit: 'dBm', generation: this.session }; }
     fail(error) {
         if (this.closed) return;
+        logKiwiFailure(this.url, error.message, { stream: 'SND' });
         const reject = this.rejectStart; this.rejectStart = null; this.close();
         if (reject) reject(error); else this.onError(error);
     }

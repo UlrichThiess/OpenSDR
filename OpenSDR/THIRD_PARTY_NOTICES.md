@@ -52,3 +52,9 @@ OpenRSP 3.15.2-49, Copyright (C) 2026 the OpenRSP authors, [openrsp.dev](https:/
 `bridge.cpp` und `src/rsp-*.js` sind die eigene GPL-3.0-or-later-Anbindung. Der unveränderte native Protokoll-/DSP-Code wird mit Emscripten 3.1.74 zu `openrsp.js` / `openrsp.wasm` kompiliert. Die freie Firmware aus demselben Quellarchiv wird mit SDCC gebaut. Weder die proprietäre SDRplay-API noch Hersteller-Firmware werden verteilt. Build: `scripts/build-openrsp.py`, Workflow: `.github/workflows/openrsp.yml`. `SHA256SUMS` dokumentiert die erzeugten Dateien.
 
 `vendor/openrsp/` enthält Laufzeit, freie Firmware, Originalquellen, Adapter und Lizenz. Im vollständigen Webpaket stehen die Buildskripte und Anwendungsquellen zusätzlich unter `source/`. Bei Weitergabe alle entsprechenden Quellen und Lizenztexte beibehalten. Hinweise zum Teststatus und zur Hardwareeinrichtung: [RSP.md](RSP.md).
+
+## Natural Earth – KiwiSDR-Kontinentauswahl
+
+`src/kiwi-continent-regions.js` basiert auf Natural Earth 1:110m `geography_regions_polys` (Kontinente, Inseln, Inselgruppen und Landengen). Quelle: https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_geography_regions_polys.geojson (Abruf 12. Dezember 2026). Public Domain: https://www.naturalearthdata.com/about/terms-of-use/.
+
+Die Grenzen sind mit 0,15 Grad Toleranz vereinfacht und auf drei Nachkommastellen gerundet; kleine Teilflächen verwenden ihren Begrenzungsrahmen. Die Einordnung ist eine ungefähre geografische Vorauswahl, keine Grenzkarte. Nicht eindeutig zugeordnete Standorte bleiben unter „Standort unbekannt“ verfügbar. Erzeugung: `python3 scripts/update-kiwi-continents.py [lokale-GeoJSON-Datei]`. Es erfolgt keine externe Geokodierung der Empfänger.

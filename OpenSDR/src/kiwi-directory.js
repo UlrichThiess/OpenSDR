@@ -1,4 +1,5 @@
 import kiwiSnapshot from './kiwi-directory-snapshot.js';
+import { kiwiGps, kiwiContinent } from './kiwi-continents.js';
 
 // Oeffentliche Metadaten; niemals HTML oder JavaScript aus Verzeichnissen ausfuehren.
 export function kiwiUrl(value) {
@@ -16,6 +17,13 @@ export function kiwiEndpoint(value) {
         + (url.pathname === '/' ? '' : url.pathname);
 }
 
+export function logKiwiFailure(url, reason, details = {}) {
+    const address = new URL(kiwiUrl(url));
+    const port = Number(address.port || (address.protocol === 'https:' ? 443 : 80));
+    console.warn('[OpenSDR:KiwiSDR] ' + address.protocol + '//' + kiwiEndpoint(url) + ' — ' + reason,
+        { url: address.href, host: address.hostname, port, ...details });
+}
+
 export function normalizeKiwiReceivers(rows, limit = 100) {
     const seen = new Set(), result = [];
     for (const row of Array.isArray(rows) ? rows : []) {
@@ -25,7 +33,9 @@ export function normalizeKiwiReceivers(rows, limit = 100) {
             seen.add(url);
             const text = value => String(value || '').replace(/[\x00-\x1f<>]/g, '').slice(0, 180);
             const bands = typeof row.bands === 'string' ? row.bands.split(/[-,\s]+/).map(Number) : row.bands;
+            const gps = kiwiGps(row.gps);
             result.push({ url, name: text(row.name) || new URL(url).host, loc: text(row.loc),
+                ...(gps ? { gps, continent: kiwiContinent(gps) } : {}),
                 bands: Array.isArray(bands) && bands.length >= 2 && bands.every(Number.isFinite) && bands[0] >= 0 && bands[1] > bands[0]
                     ? bands.slice(0, 2) : [0, 30000000] });
             if (result.length >= limit) break;
@@ -61,7 +71,11 @@ export async function fetchKiwi(route, params, signal) {
     if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
         // 502 meldet einen Fehler der entfernten Gegenstelle. Ein fehlender oder
         // ueberlasteter Vermittlungsdienst darf keine Empfaenger ausblenden.
-        throw new Error(response.status === 502 ? 'unreachable' : 'relay');
+        const error = new Error(response.status === 502 ? 'unreachable' : 'relay');
+        if (response.status === 502) {
+            try { error.detail = (await response.json()).error; } catch { /* Alter Relay ohne JSON-Fehler. */ }
+        }
+        throw error;
     }
     return response.json();
 }
@@ -83,7 +97,7 @@ export function parseKiwiDirectory(data) {
 // des Mirrors (max-age=1800). Kein Cache-Buster und keine fremden Proxy-Dienste.
 export async function loadKiwiDirectory({ signal, onUpdate = () => {}, request = fetch, storage, fallback = kiwiSnapshot } = {}) {
     try { storage ??= globalThis.localStorage; } catch { /* Speicherung kann gesperrt sein. */ }
-    const key = 'opensdr-kiwi-directory-v1';
+    const key = 'opensdr-kiwi-directory-v2';
     let cached, current, results = [];
     try { cached = parseKiwiDirectory(JSON.parse(storage?.getItem(key) || 'null')); } catch { /* Erster Aufruf. */ }
     let previous = cached ? { ...cached, stale: true, cached: true } : null;

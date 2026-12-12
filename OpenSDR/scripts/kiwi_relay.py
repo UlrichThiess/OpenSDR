@@ -14,10 +14,11 @@ import threading
 import time
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-USER_AGENT = 'OpenSDR/2.2.7.6 KiwiSDR relay'
+USER_AGENT = 'OpenSDR/2.2.7.7 KiwiSDR relay'
 DIRECTORIES = ('https://cdn.aethersdr.com/kiwi.json', 'http://rx.linkfanel.net/kiwisdr_com.js')
 MAX_BYTES = 4 * 1024 * 1024
 _cache = {}
+_stream_errors = {}
 _lock = threading.Lock()
 _directory_lock = threading.Lock()
 _requests = threading.BoundedSemaphore(12)
@@ -40,11 +41,11 @@ def public_target(value):
     return url, port, addresses[0]
 
 
-def connect_public(value):
+def connect_public(value, timeout=8):
     url, port, address = public_target(value)
     sock = socket.socket(address[0], address[1], address[2])
     try:
-        sock.settimeout(8)
+        sock.settimeout(timeout)
         sock.connect(address[4])
         if url.scheme == 'https':
             sock = ssl.create_default_context().wrap_socket(sock, server_hostname=url.hostname)
@@ -176,6 +177,57 @@ def allowed_origin(handler, websocket=False):
     return origin.rstrip('/') in configured or origin in ('http://' + host, 'https://' + host)
 
 
+def open_websocket(url, session, stream, key):
+    # Auch Kiwi-Proxyserver leiten zu einem zweiten Host weiter. Jede neue
+    # Adresse erneut pruefen und an die gepruefte oeffentliche IP binden.
+    current = url.rstrip('/') + '/' + session + '/' + stream
+    visited = set()
+    deadline = time.monotonic() + 12
+    accept = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
+    for attempt in range(4):
+        if current in visited:
+            raise ValueError('websocket_redirect_loop')
+        visited.add(current)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('websocket_timeout')
+        target, upstream = connect_public(current, timeout=min(8, remaining))
+        try:
+            request = (f'GET {target.path} HTTP/1.1\r\nHost: {target.netloc}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                       f'Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\nUser-Agent: {USER_AGENT}\r\n\r\n')
+            upstream.sendall(request.encode('ascii'))
+            header = bytearray()
+            while not header.endswith(b'\r\n\r\n') and len(header) < 16384:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError('websocket_timeout')
+                upstream.settimeout(min(8, remaining))
+                part = upstream.recv(1)
+                if not part:
+                    break
+                header.extend(part)
+            if not header.endswith(b'\r\n\r\n'):
+                raise ValueError('upstream_websocket_header')
+            lines = header.decode('latin1').split('\r\n')
+            fields = dict((line.split(':', 1)[0].lower(), line.split(':', 1)[1].strip()) for line in lines[1:] if ':' in line)
+            status = re.match(r'^HTTP/1\.[01] (\d{3})\b', lines[0])
+            code = int(status[1]) if status else 0
+            if code in (301, 302, 307, 308):
+                if attempt == 3 or not fields.get('location'):
+                    raise ValueError('websocket_redirect_limit')
+                current = urljoin(current, fields['location'])
+                upstream.close()
+                continue
+            if code != 101:
+                raise ValueError('upstream_websocket_http_' + str(code))
+            if fields.get('sec-websocket-accept') != accept:
+                raise ValueError('upstream_websocket_accept')
+            return upstream, accept
+        except Exception:
+            upstream.close()
+            raise
+
+
 def websocket(handler, url, session, stream):
     if not re.fullmatch(r'\d{10,16}', session) or stream not in ('SND', 'W/F'):
         raise ValueError('invalid_stream')
@@ -192,23 +244,8 @@ def websocket(handler, url, session, stream):
     # letzten freien Platz belegen. API-Freigabe gilt trotzdem fuer beide.
     if not permitted(data) and not (stream == 'W/F' and data.get('status') == 'active' and int(data.get('ext_api', '0')) > 0):
         raise ValueError('receiver_not_available')
-    target, upstream = connect_public(url)
+    upstream, accept = open_websocket(url, session, stream, key)
     try:
-        path = target.path.rstrip('/') + '/' + session + '/' + stream
-        request = (f'GET {path} HTTP/1.1\r\nHost: {target.netloc}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
-                   f'Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\nUser-Agent: {USER_AGENT}\r\n\r\n')
-        upstream.sendall(request.encode('ascii'))
-        header = bytearray()
-        while not header.endswith(b'\r\n\r\n') and len(header) < 16384:
-            part = upstream.recv(1)
-            if not part:
-                break
-            header.extend(part)
-        lines = header.decode('latin1').split('\r\n')
-        fields = dict((line.split(':', 1)[0].lower(), line.split(':', 1)[1].strip()) for line in lines[1:] if ':' in line)
-        accept = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
-        if not re.match(r'^HTTP/1\.[01] 101\b', lines[0]) or fields.get('sec-websocket-accept') != accept:
-            raise ValueError('upstream_websocket_rejected')
         handler.protocol_version = 'HTTP/1.1'
         handler.kiwi_upgraded = True
         handler.send_response(101)
@@ -248,6 +285,44 @@ def websocket(handler, url, session, stream):
         upstream.close()
 
 
+def error_code(error):
+    if isinstance(error, TimeoutError):
+        return 'upstream_timeout'
+    if isinstance(error, socket.gaierror):
+        return 'upstream_dns'
+    if isinstance(error, ssl.SSLError):
+        return 'upstream_tls'
+    if isinstance(error, ValueError):
+        return str(error)[:120]
+    return 'upstream_network'
+
+
+def stream_error(url, session, stream, error=None):
+    # Nur kurzlebige Diagnosecodes, keine Audiodaten. Die Browser-WebSocket-API
+    # selbst liefert den HTTP-Ablehnungsgrund nicht an die Anwendung.
+    with _lock:
+        now = time.monotonic()
+        for key, (date, _) in list(_stream_errors.items()):
+            if now - date > 30:
+                del _stream_errors[key]
+        key = (url, session, stream)
+        if error is not None:
+            if len(_stream_errors) >= 128:
+                del _stream_errors[next(iter(_stream_errors))]
+            _stream_errors[key] = (now, error_code(error))
+        return {'error': _stream_errors.get(key, (0, None))[1]}
+
+
+def send_json(handler, result, status=200):
+    body = json.dumps(result, ensure_ascii=False).encode('utf-8')
+    handler.send_response(status)
+    handler.send_header('Content-Type', 'application/json; charset=utf-8')
+    handler.send_header('Content-Length', str(len(body)))
+    handler.send_header('Cache-Control', 'no-store')
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
 def handle(handler):
     parsed = urlsplit(handler.path)
     if not parsed.path.startswith('/api/kiwi/'):
@@ -267,22 +342,21 @@ def handle(handler):
             result = directory()
         elif parsed.path == '/api/kiwi/status':
             result = receiver_status(get('url'))
+        elif parsed.path == '/api/kiwi/error':
+            result = stream_error(get('url'), get('session'), get('stream'))
         elif stream:
             websocket(handler, get('url'), get('session'), get('stream'))
             return True
         else:
             handler.send_error(404)
             return True
-        body = json.dumps(result, ensure_ascii=False).encode('utf-8')
-        handler.send_response(200)
-        handler.send_header('Content-Type', 'application/json; charset=utf-8')
-        handler.send_header('Content-Length', str(len(body)))
-        handler.end_headers()
-        handler.wfile.write(body)
+        send_json(handler, result)
     except (OSError, ValueError, http.client.HTTPException) as error:
         handler.log_error('KiwiSDR: %s', str(error))
         if not getattr(handler, 'kiwi_upgraded', False):
-            handler.send_error(502, 'KiwiSDR unavailable')
+            if stream:
+                stream_error(get('url'), get('session'), get('stream'), error)
+            send_json(handler, {'error': error_code(error)}, 502)
     finally:
         slots.release()
     return True

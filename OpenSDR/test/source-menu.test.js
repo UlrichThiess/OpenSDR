@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initSourceMenu } from '../src/source-menu.js';
+import { initSourceMenu, kiwiShortName } from '../src/source-menu.js';
 class Element {
     constructor(doc, tag = 'div') { this.ownerDocument = doc; this.tag = tag; this.children = []; this.attributes = {}; this.dataset = {}; this.listeners = {}; }
     append(...items) { for (const item of items) { item.parentElement = this; this.children.push(item); } }
@@ -31,11 +31,19 @@ test('Jede gespeicherte Zeile startet ihre eigene Quelle und entfernt nur ihre U
     const f = fixture(); f.source('kiwi:http://one.example/');
     assert.equal(f.list.children[0].children[0].attributes['aria-pressed'], 'true');
     const [select, remove] = f.list.children[1].children;
-    assert.equal(select.textContent, '<img onerror=alert(1)>'); assert.equal(select.children.length, 0);
+    assert.equal(select.textContent, '<img one'); assert.equal(select.children.length, 0);
+    assert.equal(select.title, '<img onerror=alert(1)>\nhttp://two.example/');
     select.fire('click'); remove.fire('click');
     assert.deepEqual(f.selected, [['kiwi:http://two.example/', { start: true }]]); assert.deepEqual(f.removed, ['http://two.example/']);
     f.menu.setBusy(true); select.fire('click'); remove.fire('click'); assert.equal(f.selected.length, 1); assert.equal(f.removed.length, 1);
     assert.equal(f.button.disabled, true); assert.equal(remove.disabled, true);
+});
+
+test('Gespeicherte Anzeigenamen haben hoechstens acht Zeichen ohne zerteilte Umlaute oder Emojis', () => {
+    assert.equal(kiwiShortName('   Freiburg  '), 'Freiburg');
+    assert.equal(kiwiShortName('DL1ABC KiwiSDR'), 'DL1ABC K');
+    assert.equal(kiwiShortName(' 🇩🇪ÄÖÜ-1234567'), '🇩🇪ÄÖÜ-123');
+    assert.equal(kiwiShortName('ABC'), 'ABC');
 });
 test('Tastatur oeffnet, navigiert und schliesst Quellenmenue; Fokus bleibt erhalten', () => {
     const f = fixture(); f.root.fire('keydown', { key: 'ArrowDown' }); assert.equal(f.doc.activeElement, f.choices.children[0]);

@@ -55,7 +55,7 @@ test('Schliessen verhindert spaete Aktualisierung und Cache-Schreiben', async ()
     const loading = loadKiwiDirectory({ fallback: null, signal: controller.signal, storage: cache, request: () => slow.promise, onUpdate: data => updates.push(data) });
     controller.abort(); slow.resolve(json(payload()));
     await assert.rejects(loading, { name: 'AbortError' });
-    assert.deepEqual(updates, []); assert.equal(cache.getItem('opensdr-kiwi-directory-v1'), undefined);
+    assert.deepEqual(updates, []); assert.equal(cache.getItem('opensdr-kiwi-directory-v2'), undefined);
 });
 
 

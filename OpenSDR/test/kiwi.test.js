@@ -108,3 +108,18 @@ test('Abbruch und belegte Empfaenger hinterlassen weder Sockets noch Startverspr
         await assert.rejects(start, cancel ? /cancelled/ : /busy/); assert.equal(socket.closed, true);
     }
 });
+
+test('Fehlgeschlagener WebSocket gibt sofort frei und protokolliert Relay-Ursache mit URL und Port', async t => {
+    const warnings = [], diagnoses = [];
+    t.mock.method(console, 'warn', (...args) => warnings.push(args));
+    let socket;
+    const client = new KiwiClient({ url: 'http://22200.proxy.kiwisdr.com/', player: {}, tuning: () => ({}),
+        makeSocket: () => (socket = { close() { this.closed = true; } }),
+        diagnose: async (route, params) => { diagnoses.push([route, params]); return { error: 'upstream_websocket_http_404' }; }
+    });
+    const start = client.start(); socket.onerror();
+    await assert.rejects(start, /disconnected/); assert.equal(socket.closed, true);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(diagnoses.length, 1); assert.equal(diagnoses[0][1].stream, 'SND');
+    assert.ok(warnings.some(([message]) => message.includes('http://22200.proxy.kiwisdr.com:80') && message.includes('upstream_websocket_http_404')));
+});

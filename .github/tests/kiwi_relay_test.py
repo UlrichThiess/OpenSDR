@@ -17,7 +17,7 @@ ACTIVE = {'status': 'active', 'users': '0', 'users_max': '4', 'ext_api': '2'}
 
 class Relay(unittest.TestCase):
     def setUp(self):
-        relay._cache.clear()
+        relay._cache.clear(); relay._stream_errors.clear()
 
     def test_public_dns_is_pinned_and_private_or_mixed_answers_are_rejected(self):
         def answer(address):
@@ -121,7 +121,7 @@ class Relay(unittest.TestCase):
             def end_headers(self): pass
 
         upstream, handler = Socket(), Handler()
-        with patch.object(relay, 'receiver_status', return_value=ACTIVE), patch.object(relay, 'connect_public', return_value=(urlsplit('http://receiver.example/'), upstream)):
+        with patch.object(relay, 'receiver_status', return_value=ACTIVE), patch.object(relay, 'connect_public', side_effect=lambda value, **kw: (urlsplit(value), upstream)):
             relay.websocket(handler, 'http://receiver.example/', '1700000000000', 'SND')
         self.assertEqual(handler.status, 101)
         self.assertEqual(bytes(handler.connection.sent), frame)
@@ -155,10 +155,67 @@ class Relay(unittest.TestCase):
         class QuietHandler(serve.Handler):
             def log_message(self, *args): pass
         browser = Browser()
-        with patch.object(relay, 'receiver_status', return_value=ACTIVE), patch.object(relay, 'connect_public', return_value=(urlsplit('http://receiver.example/'), Upstream())):
+        with patch.object(relay, 'receiver_status', return_value=ACTIVE), patch.object(relay, 'connect_public', side_effect=lambda value, **kw: (urlsplit(value), Upstream())):
             QuietHandler(browser, ('127.0.0.1', 12345), None)
         self.assertTrue(bytes(browser.output).startswith(b'HTTP/1.1 101 '), bytes(browser.output))
         self.assertIn(('Sec-WebSocket-Accept: ' + accept).encode(), browser.output)
+
+    def test_websocket_follows_port_and_host_redirects_with_same_session_and_stream(self):
+        key = base64.b64encode(b'0123456789abcdef').decode()
+        accept = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
+        class Socket:
+            def __init__(self, response):
+                self.input = io.BytesIO(response.encode()); self.sent = bytearray(); self.closed = False
+            def recv(self, size): return self.input.read(size)
+            def sendall(self, value): self.sent.extend(value)
+            def settimeout(self, value): pass
+            def close(self): self.closed = True
+        for stream in ('SND', 'W/F'):
+            path = '/1700000000000/' + stream
+            first = Socket('HTTP/1.1 307 Temporary Redirect\r\nLocation: http://proxy.example:8073' + path + '\r\n\r\n')
+            second = Socket('HTTP/1.1 308 Permanent Redirect\r\nLocation: http://secondary.example:8073' + path + '\r\n\r\n')
+            last = Socket('HTTP/1.1 101 Switching Protocols\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n')
+            sockets = iter((first, second, last)); urls = []
+            def connect(value, **kwargs):
+                urls.append(value); return urlsplit(value), next(sockets)
+            with patch.object(relay, 'connect_public', side_effect=connect):
+                upstream, received_accept = relay.open_websocket('http://proxy.example/', '1700000000000', stream, key)
+            self.assertEqual(received_accept, accept)
+            self.assertEqual(urls, ['http://proxy.example' + path, 'http://proxy.example:8073' + path, 'http://secondary.example:8073' + path])
+            self.assertTrue(first.closed and second.closed); self.assertFalse(last.closed)
+            self.assertIn(('GET ' + path + ' HTTP/1.1\r\nHost: secondary.example:8073').encode(), last.sent)
+            upstream.close()
+
+    def test_websocket_redirect_rechecks_dns_and_rejects_private_targets(self):
+        key = base64.b64encode(b'0123456789abcdef').decode()
+        class Socket:
+            def __init__(self):
+                self.input = io.BytesIO(b'HTTP/1.1 307 Redirect\r\nLocation: http://private.example/1700000000000/SND\r\n\r\n')
+                self.closed = False
+            def connect(self, address): pass
+            def sendall(self, value): pass
+            def recv(self, size): return self.input.read(size)
+            def settimeout(self, value): pass
+            def close(self): self.closed = True
+        upstream = Socket()
+        def dns(host, port, **kwargs):
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('127.0.0.1' if host == 'private.example' else '8.8.8.8', port))]
+        with patch.object(relay.socket, 'getaddrinfo', side_effect=dns) as lookup, patch.object(relay.socket, 'socket', return_value=upstream) as connect:
+            with self.assertRaisesRegex(ValueError, 'private_address'):
+                relay.open_websocket('http://public.example/', '1700000000000', 'SND', key)
+            self.assertEqual(lookup.call_count, 2); connect.assert_called_once()
+        self.assertTrue(upstream.closed)
+
+    def test_stream_error_details_are_bounded_expire_and_do_not_mix_receivers(self):
+        self.assertEqual(relay.stream_error('one', '123', 'SND'), {'error': None})
+        self.assertEqual(relay.stream_error('one', '123', 'SND', ValueError('upstream_websocket_http_404')), {'error': 'upstream_websocket_http_404'})
+        self.assertEqual(relay.stream_error('two', '123', 'SND'), {'error': None})
+        self.assertEqual(relay.stream_error('one', '123', 'W/F'), {'error': None})
+        for i in range(150): relay.stream_error(str(i), '123', 'SND', TimeoutError())
+        self.assertEqual(len(relay._stream_errors), 128)
+        with patch.object(relay.time, 'monotonic', return_value=relay.time.monotonic() + 31):
+            self.assertEqual(relay.stream_error('149', '123', 'SND'), {'error': None})
+        self.assertEqual(len(relay._stream_errors), 0)
 
 
 if __name__ == '__main__':

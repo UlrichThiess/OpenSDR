@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initKiwiPicker } from '../src/kiwi-picker.js';
+import { loadKiwiDirectory } from '../src/kiwi-directory.js';
 class Element {
     constructor() { this.children = []; this.nodes = {}; this.listeners = {}; this.value = ''; this.checked = false; this.attributes = {}; }
     append(...items) { this.children.push(...items); }
@@ -18,14 +19,16 @@ class Element {
 const json = data => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
 const rows = [{ url: 'http://receiver.example', name: 'Test receiver', bands: [0, 30000000] }];
 const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(resolve => setImmediate(resolve)); };
-function setup(t, request) {
+function setup(t, request, { all = true, continent = 'unknown', saved = [] } = {}) {
     const original = { document: globalThis.document, fetch: globalThis.fetch };
     const document = { body: new Element(), baseURI: 'https://app.example/', createElement: () => new Element() };
     globalThis.document = document; globalThis.fetch = request;
     t.after(() => { globalThis.document = original.document; globalThis.fetch = original.fetch; });
     const added = [];
-    const picker = initKiwiPicker({ saved: () => [], onAdd: row => added.push(row), report: () => {} });
-    return { picker, added, dialog: document.body.children[0] };
+    const picker = initKiwiPicker({ saved: () => saved, onAdd: row => added.push(row), report: () => {},
+        loadDirectory: options => loadKiwiDirectory({ ...options, fallback: null, storage: null }) });
+    const dialog = document.body.children[0]; dialog.querySelector('.kiwi-all').checked = all;
+    return { picker, added, dialog, open() { picker.open(); dialog.querySelector('.kiwi-continent').value = continent; dialog.querySelector('.kiwi-continent').fire('change'); } };
 }
 test('Oeffnen laedt direktes Verzeichnis ohne Relay; Liste bleibt sichtbar und Plus gesperrt', async t => {
     let loads = 0;
@@ -33,18 +36,18 @@ test('Oeffnen laedt direktes Verzeichnis ohne Relay; Liste bleibt sichtbar und P
         if (String(url).startsWith('https://cdn.aethersdr.com/')) { loads++; return json({ schema: 1, receivers: rows }); }
         return new Response('Not found', { status: 404 });
     });
-    f.picker.open(); await settle();
+    f.open(); await settle();
     const first = f.dialog.querySelector('tbody').children[0];
     assert.equal(first.children[0].textContent, 'Test receiver');
     assert.equal(first.children[5].children[0].disabled, true);
     assert.match(first.children[4].textContent, /Prüfung nicht möglich/);
-    f.picker.close(); f.picker.open(); await settle(); assert.equal(loads, 2);
+    f.picker.close(); f.open(); await settle(); assert.equal(loads, 2);
     f.dialog.querySelector('.kiwi-refresh').fire('click'); await settle(); assert.equal(loads, 3);
     f.picker.close();
 });
 test('Plus erst nach erfolgreicher Statuspruefung; Hinzufuegen schliesst Auswahl und uebergibt Empfaenger', async t => {
     const f = setup(t, async url => String(url).includes('/status?') ? json({ status: 'active', users: 0, users_max: 4, ext_api: 2 }) : json({ schema: 1, receivers: rows }));
-    f.picker.open(); await settle();
+    f.open(); await settle();
     const plus = f.dialog.querySelector('tbody').children[0].children[5].children[0];
     assert.equal(plus.disabled, false); plus.fire('click');
     assert.equal(f.dialog.open, false); assert.equal(f.added[0].url, 'http://receiver.example/');
@@ -53,7 +56,7 @@ test('Schliessen waehrend Verzeichnisabruf verhindert spaete UI- und Statusanfra
     let resolve, statuses = 0;
     const deferred = new Promise(r => { resolve = r; });
     const f = setup(t, async url => { if (String(url).includes('/status?')) statuses++; return deferred.then(() => json({ schema: 1, receivers: rows })); });
-    f.picker.open(); f.picker.close(); resolve(); await settle();
+    f.open(); f.picker.close(); resolve(); await settle();
     assert.equal(f.dialog.open, false); assert.ok(statuses <= 3, 'Nur die vor dem Schliessen gestarteten Pruefungen'); assert.equal(f.picker.checking, false);
 });
 
@@ -71,7 +74,7 @@ test('Adresse und Port werden sichtbar ausgegeben; Nur fehlgeschlagene/offline E
         if (receiver.includes('failed.example')) return new Response('unreachable', { status: 502 });
         return json({ status: 'active', users: receiver.includes('receiver.example') ? 4 : 0, users_max: 4, ext_api: receiver.includes('forbidden.example') ? 0 : 4, offline: receiver.includes('offline.example') });
     });
-    f.picker.open(); await settle();
+    f.open(); await settle();
     const visible = f.dialog.querySelector('tbody').children;
     assert.deepEqual(visible.map(row => row.children[0].textContent), ['A reachable', 'B busy', 'E forbidden']);
     assert.equal(visible[0].children[1].textContent, '192.0.2.10:8073');
@@ -100,7 +103,7 @@ test('Nachrueckende Empfaenger werden automatisch geprueft; Neu laden holt entfe
         const index = Number(/test-(\d+)/.exec(receiver)?.[1]); seen.add(index);
         return !recovered && index < 23 ? new Response('unreachable', { status: 502 }) : json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
     });
-    f.picker.open();
+    f.open();
     for (let i = 0; i < 5; i++) await settle();
     assert.ok(seen.has(24), 'Auch Eintrag hinter der ersten Seite wird nach dem Nachruecken geprueft');
     assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 1 · 2');
@@ -121,8 +124,66 @@ for (const failure of ['network', 'overload']) test('Relay-Ausfall entfernt kein
         if (failure === 'network') throw new TypeError('Failed to fetch');
         return new Response('Service unavailable', { status: 503 });
     });
-    f.picker.open(); await settle();
+    f.open(); await settle();
     assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, 'Test receiver');
     assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 1 · 1');
     assert.equal(f.picker.checking, false); f.picker.close();
+});
+
+test('Erst Kontinent auswaehlen, dann Verzeichnis laden und ausschliesslich passende Empfaenger pruefen', async t => {
+    const requests = [], checked = [];
+    const list = [{ url: 'http://eu.example/', name: 'Europe', gps: [48, 8] },
+        { url: 'http://sa.example/', name: 'South America', gps: [-27.3, -58.55] },
+        { url: 'http://unknown.example/', name: 'Unknown' }];
+    const f = setup(t, async value => {
+        requests.push(String(value)); const receiver = new URL(value).searchParams.get('url');
+        if (!receiver) return json({ schema: 1, receivers: list });
+        checked.push(receiver); return json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
+    }, { all: false, continent: 'EU', saved: [{ url: 'http://eu.example/', name: 'Saved without GPS' }] });
+    f.picker.open(); await settle(); assert.equal(requests.length, 0);
+    assert.equal(f.dialog.querySelector('.kiwi-table-scroll').hidden, true);
+    const select = f.dialog.querySelector('.kiwi-continent'); select.value = 'EU'; select.fire('change'); await settle();
+    assert.deepEqual([...new Set(checked)], ['http://eu.example/']);
+    assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, 'Europe');
+    checked.length = 0; select.value = 'SA'; select.fire('change'); await settle();
+    assert.deepEqual([...new Set(checked)], ['http://sa.example/']);
+    assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, 'South America');
+    f.picker.close();
+});
+
+test('Kurzauswahl zeigt 20 verfuegbare Empfaenger; weitere nur auf Klick, Filter gilt vor der Seiteneinteilung', async t => {
+    const list = Array.from({ length: 100 }, (_, i) => ({ url: 'http://receiver-' + i + '.example/', name: String(i).padStart(3, '0') }));
+    const checked = [];
+    const f = setup(t, async value => {
+        const receiver = new URL(value).searchParams.get('url');
+        if (!receiver) return json({ schema: 1, receivers: list });
+        const index = Number(/receiver-(\d+)/.exec(receiver)[1]); checked.push(index);
+        return json({ status: 'active', users: index < 12 ? 4 : 0, users_max: 4, ext_api: 4 });
+    }, { all: false });
+    f.open(); for (let i = 0; i < 8; i++) await settle();
+    assert.equal(f.dialog.querySelector('tbody').children.length, 20);
+    assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, '012');
+    assert.ok(checked.length < 60); assert.equal(f.dialog.querySelector('.kiwi-pages').hidden, true);
+    f.dialog.querySelector('.kiwi-more').fire('click'); for (let i = 0; i < 8; i++) await settle();
+    assert.equal(f.dialog.querySelector('tbody').children.length, 40);
+    f.dialog.querySelector('.kiwi-all').checked = true; f.dialog.querySelector('.kiwi-all').fire('change'); await settle();
+    assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, '000');
+    assert.equal(f.dialog.querySelector('.kiwi-pages').hidden, false); f.picker.close();
+});
+
+test('Suchrunde prueft hoechstens 60 Adressen; Fehlerkonsole nennt URL, Standardport und Ursache', async t => {
+    const warnings = []; t.mock.method(console, 'warn', (...args) => warnings.push(args));
+    let requests = 0;
+    const list = Array.from({ length: 150 }, (_, i) => ({ url: 'http://missing-' + i + '.example/', name: String(i).padStart(3, '0') }));
+    const f = setup(t, async value => {
+        if (!new URL(value).searchParams.has('url')) return json({ schema: 1, receivers: list });
+        requests++;
+        return new Response(JSON.stringify({ error: 'upstream_dns' }), { status: 502, headers: { 'content-type': 'application/json' } });
+    }, { all: false });
+    f.open(); for (let i = 0; i < 20; i++) await settle();
+    assert.equal(requests, 60); assert.equal(f.picker.checking, false);
+    assert.equal(f.dialog.querySelector('.kiwi-more').disabled, false);
+    assert.ok(warnings.some(([message, details]) => message.includes('http://missing-0.example:80') && details.port === 80 && details.reason === 'upstream_dns'));
+    f.dialog.querySelector('.kiwi-more').fire('click'); for (let i = 0; i < 20; i++) await settle();
+    assert.equal(requests, 120); f.picker.close();
 });

@@ -817,6 +817,10 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .kiwi-dialog :focus-visible { outline: 2px solid #91b5d5; outline-offset: 2px; }
 .kiwi-dialog input[type=search], .kiwi-manual input { flex: 1; min-width: 120px; }
 .kiwi-tools label { display: flex; align-items: center; white-space: nowrap; gap: 6px; }
+.kiwi-region { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.kiwi-region select { min-width: 240px; max-width: 100%; }
+.kiwi-more { display: block; margin: 12px auto; }
+.kiwi-dialog [hidden] { display: none !important; }
 .kiwi-notice, .kiwi-footnote { font-size: 12px; line-height: 1.5; color: #aebfce; }
 .kiwi-table-scroll { max-height: 48dvh; overflow: auto; }
 .kiwi-dialog table { width: 100%; border-collapse: collapse; font-size: 12px; }

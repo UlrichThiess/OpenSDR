@@ -1,6 +1,14 @@
 import { t } from './i18n.js';
 import { kt } from './kiwi-i18n.js';
 
+export function kiwiShortName(name) {
+    const text = String(name).trim();
+    const characters = typeof Intl.Segmenter === 'function'
+        ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text), item => item.segment)
+        : Array.from(text);
+    return characters.slice(0, 8).join('');
+}
+
 export function initSourceMenu({ root, list, source, saved, onSelect, onRemove, onBrowse }) {
     const doc = root.ownerDocument;
     const button = root.querySelector('button'), choices = root.querySelector('[role="menu"]');
@@ -35,7 +43,8 @@ export function initSourceMenu({ root, list, source, saved, onSelect, onRemove, 
         list.replaceChildren(...saved().map(row => {
             const wrapper = doc.createElement('div'); wrapper.className = 'kiwi-source-row';
             const select = doc.createElement('button'); select.type = 'button'; select.className = 'kiwi-source-name';
-            select.textContent = row.name; select.title = row.url; select.dataset.help = kt('savedHelp');
+            select.textContent = kiwiShortName(row.name); select.title = row.name + '\n' + row.url; select.dataset.help = kt('savedHelp');
+            select.setAttribute('aria-label', row.name);
             select.setAttribute('aria-pressed', String(source() === 'kiwi:' + row.url));
             select.addEventListener('click', () => { if (!busy) onSelect('kiwi:' + row.url, { start: true }); });
             const remove = doc.createElement('button'); remove.type = 'button'; remove.className = 'kiwi-remove'; remove.textContent = '−';
