@@ -39,12 +39,13 @@
             const reload = document.getElementById('startup-reload');
             reload.textContent = text[2]; reload.hidden = state !== 'error';
         };
-        const fail = () => {
+        const fail = cause => {
             if (state !== 'loading') return;
+            console.error('[OpenSDR ' + new Date().toISOString() + '] ' + text[1], { version: '__OPENSDR_VERSION__', error: cause?.error || cause?.reason || cause?.message, resource: cause?.target?.src || cause?.target?.href });
             state = 'error'; root.dataset.startup = state; render();
         };
         const onError = event => {
-            if (event.target === window || event.target?.tagName === 'SCRIPT' || event.target?.rel === 'stylesheet') fail();
+            if (event.target === window || event.target?.tagName === 'SCRIPT' || event.target?.rel === 'stylesheet') fail(event);
         };
         window.addEventListener('error', onError, true);
         window.addEventListener('unhandledrejection', fail);

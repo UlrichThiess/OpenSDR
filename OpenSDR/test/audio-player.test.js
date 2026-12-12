@@ -103,3 +103,18 @@ test('Audio: regelmaessiger Empfang mit variablen Bloecken bleibt ueber Minuten 
     }
     assert.ok(elapsed > 400);
 });
+
+
+test('Konsolendiagnose ignoriert normalen Start und Stop, meldet aber Pufferfehler und Browser-Unterbrechungen', async () => {
+    const entries = [], log = Object.fromEntries(['info', 'warn'].map(level => [level, (key, message, details) => entries.push({ level, key, message, details })]));
+    const ac = context(), player = new BufferedAudioPlayer(() => ac, () => null, log);
+    await player.start(); player.play(samples(.05)); assert.equal(entries.length, 0);
+    ac.currentTime = .5; player.play(samples(.05));
+    assert.equal(entries.length, 1); assert.equal(entries[0].message, 'Audio-Puffer leer'); assert.ok(entries[0].details.aheadMs < 0);
+    player.reset(); player.play(samples(.05)); assert.equal(entries.length, 1, 'Geplanter Pufferneustart ist keine Stoerung');
+    ac.state = 'suspended'; ac.onstatechange();
+    assert.equal(entries.at(-1).key, 'audio-context');
+    await player.resume(); assert.equal(entries.at(-1).key, 'audio-resumed');
+    const count = entries.length; await player.stop(); await player.start(); player.play(samples(.05));
+    assert.equal(entries.length, count); await player.stop();
+});

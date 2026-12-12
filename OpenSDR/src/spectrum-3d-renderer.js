@@ -1,3 +1,4 @@
+import { consoleDiagnostics } from './console-diagnostics.js';
 import { SpectrumProfileTransfer } from './spectrum-profile-transfer.js';
 
 // Nur fertige Bilder kommen auf den Hauptthread. Langsame Grafiktreiber duerfen
@@ -6,8 +7,8 @@ export class Spectrum3DRenderer {
     constructor({ makeWorker = () => new Worker(new URL('assets/spectrum-3d-worker.js', document.baseURI)),
         supported = () => typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined',
         schedule = (callback, delay) => setTimeout(callback, delay), cancel = timer => clearTimeout(timer),
-        diagnostics = () => null, label = '3D', now = () => performance.now(), onCapability = () => {} } = {}) {
-        Object.assign(this, { makeWorker, supported, schedule, cancel, diagnostics, label, now, onCapability });
+        diagnostics = () => null, label = '3D', now = () => performance.now(), onCapability = () => {}, log = consoleDiagnostics } = {}) {
+        Object.assign(this, { makeWorker, supported, schedule, cancel, diagnostics, label, now, onCapability, log });
         this.transfer = new SpectrumProfileTransfer();
         this.serial = 0; this.epoch = 0; this.pending = null; this.worker = null; this.image = null; this.failed = false;
     }
@@ -21,6 +22,7 @@ export class Spectrum3DRenderer {
     }
     fail(error, capability = { ...this.capability, status: 'failed' }) {
         this.error = error?.message || error || "Grafik-Worker fehlgeschlagen";
+        if (capability.status === 'failed') this.log.error('graphics-worker-' + this.label, String(this.error), { display: this.label, stack: error?.stack });
         this.worker?.terminate(); this.worker = null;
         if (this.pending) this.cancel(this.pending.timer);
         this.pending = null; this.failed = true; this.reset();

@@ -11,3 +11,7 @@ Releases nur auf ausdrückliche Anweisung erstellen und ausschließlich dreistel
 # UI-Texte
 
 Erklärungs- und Hinweistexte neutral und ohne direkte Anrede formulieren. Kein „du“, „dir“, „dein“ oder Wechsel zur Sie-Anrede. Beispiel: „In den Einstellungen kann das Laufband deaktiviert werden.“ Dies gilt sinngemäß auch für Übersetzungen.
+
+# Fokusdarstellung
+
+Keine grünen Fokusrahmen oder grünen Fokuslinien an Bedienelementen einführen.

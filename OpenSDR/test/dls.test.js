@@ -27,7 +27,9 @@ test('DLS prueft CRC und setzt DL+-Tags erst auf das vollstaendige zugehoerige L
     const tags = [5, 1, 0, 4, 4, 8, 5]; // IR=1, zwei Tags: Titel und Interpret.
     d.receive(true, group(0x72, 0x86, tags)); assert.equal(d.snapshot().rtPlusDetected, false); // Falsches Link-Bit.
     const damaged = group(0x72, 6, tags); damaged[damaged.length - 1] ^= 1;
+    assert.equal(d.crcErrors, 0);
     d.receive(true, damaged); assert.equal(d.snapshot().rtPlusDetected, false);
+    assert.equal(d.crcErrors, 1);
     d.receive(true, group(0x72, 6, tags));
     assert.equal(d.snapshot().rtPlus.title, 'Title'); assert.equal(d.snapshot().rtPlus.artist, 'Artist');
     assert.deepEqual(d.snapshot().rtPlus.musicTexts, ['Title / Artist']);

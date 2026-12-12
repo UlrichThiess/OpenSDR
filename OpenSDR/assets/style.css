@@ -8,7 +8,7 @@ a { color: #62daca; }
 h1, h2, p { margin: 0; }
 h2 { font: 600 17px system-ui, sans-serif; letter-spacing: -.025em; }
 button, input, select { -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 2px solid #55dfce; outline-offset: 3px; }
+:focus-visible { outline: none; }
 .app-shell { max-width: 1800px; margin: auto; padding: 0 16px; }
 .topbar { --header-control-height: 38px; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #263244; }
 .topbar-left { display: flex; align-items: center; gap: 12px; flex: 1 1 360px; min-width: 0; }
@@ -47,7 +47,6 @@ main { padding: 12px 0 20px; }
 .freq-step:hover { border-color: #45dcca; color: #45dcca; }
 .frequency-field { display: flex; align-items: baseline; gap: 9px; }
 .frequency-field input { font: 600 34px system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.045em; width: 210px; background: transparent; color: #f5fbff; border: 0; border-bottom: 1px solid transparent; outline: none; padding: 0; }
-.frequency-field input:focus { border-bottom-color: #4cdcc8; }
 .frequency-field span { font: 500 14px system-ui, sans-serif; color: #96acbd; }
 .step-hint { color: #8ca3b8; margin-top: 3px; display: flex; align-items: center; gap: 8px; font-size: 11px; }
 .step-hint select { border: 0; background: transparent; color: #c3d5e0; cursor: pointer; }
@@ -89,7 +88,6 @@ main { padding: 12px 0 20px; }
 .switch input:checked + .switch-track { background: #38c9b8; }
 .switch input:checked + .switch-track:after { background: #092723; transform: translateX(14px); }
 .switch input:disabled + .switch-track { opacity: .4; }
-.switch input:focus-visible + .switch-track { outline: 2px solid white; outline-offset: 3px; }
 .control-stack { margin: 11px 0; }
 .range-heading { display: flex; justify-content: space-between; margin-bottom: 6px; }
 .range-heading output { color: #60dfce; }
@@ -338,7 +336,6 @@ main { padding: 6px 0; min-width: 0; }
 .frequency-digit::after { content: ''; position: absolute; top: 50%; left: 0; right: 0; border-top: 1px solid #4d819526; pointer-events: none; }
 .frequency-digit.selected { border-color: #54decd; color: #69f2dd; background: #133238; box-shadow: inset 0 -2px #54decd; }
 .frequency-digit:hover { background: #20404c; }
-.frequency-digit:focus-visible { outline: 2px solid #d5faff; outline-offset: 2px; }
 .digit-plus, .digit-minus { position: absolute; left: 0; width: 100%; font: 11px/12px system-ui, sans-serif; color: #95bdc6; pointer-events: none; }
 .digit-plus { top: 2px; }
 .digit-minus { bottom: 2px; }
@@ -467,8 +464,7 @@ main { padding: 6px 0; min-width: 0; }
 .panel-content > * { border: 0; border-radius: 0; margin: 0; min-width: 0; }
 .panel-resize { flex: 0 0 9px; cursor: ns-resize; touch-action: none; position: relative; background: #101b29; }
 .panel-resize::after { content: ''; position: absolute; width: 38px; height: 3px; border-radius: 3px; background: #466276; top: 3px; left: calc(50% - 19px); }
-.panel-resize:hover::after, .panel-resize.adjusting::after, .panel-resize:focus-visible::after { background: #69e9d8; }
-.panel-resize:focus-visible { outline: 1px solid #69e9d8; outline-offset: -1px; }
+.panel-resize:hover::after, .panel-resize.adjusting::after { background: #69e9d8; }
 .dock-panel.is-dragging .panel-resize { visibility: hidden; }
 .dock-left > .dock-panel[data-panel=settings] { flex: 0 0 auto; }
 
@@ -495,7 +491,6 @@ main { padding: 6px 0; min-width: 0; }
 #rds-music li { border-top: 0; padding: 0; line-height: normal; }
 #rds-music .music-copy { display: block; width: 100%; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
 #rds-music .music-copy:hover { text-decoration: underline; text-underline-offset: .15em; }
-#rds-music .music-copy:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .copy-feedback { position: fixed; z-index: 1200; pointer-events: none; max-width: calc(100vw - 16px); padding: 6px 9px; border: 1px solid #405b6e; border-radius: 6px; background: #172637; color: #bcefe7; font: 400 12px/1.35 system-ui, sans-serif; box-shadow: 0 4px 14px #0006; }
 .copy-feedback.error { border-color: #b36666; color: #ffd0c9; }
 .rds-current { min-height: 20px; overflow: visible; }
@@ -562,7 +557,6 @@ main { padding: 6px 0; min-width: 0; }
 /* Skalen lassen sich wie das Wasserfall-Farbband direkt bedienen. */
 .y-axis[role=slider] { cursor: ns-resize; touch-action: none; user-select: none; border-radius: 3px; }
 .y-axis[role=slider]:hover, .y-axis.adjusting { background: #69e9bd15; }
-.y-axis[role=slider]:focus-visible { outline: 1px solid #69e9bd; outline-offset: -1px; }
 .dock-panel[data-panel=bands] { height: 310px; min-height: 200px; }
 .bands-card { padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0; }
 .bands-card > select, .bands-card > input { width: 100%; min-width: 0; }
@@ -620,7 +614,6 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .plot-menu > label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; font-size: 12px; }
 .plot-menu > label[hidden] { display: none; }
 .plot-menu select, .plot-menu input[type=number] { width: 140px; min-width: 0; background: #17283c; color: #c6d9e7; border: 1px solid #3b5062; border-radius: 4px; padding: 5px; }
-.plot-menu select:focus-visible, .plot-menu input[type=number]:focus-visible { outline: 2px solid #64ebd2; outline-offset: 2px; }
 .plot-menu .peak-switch, .plot-menu .peak-switch select { color: #ecc45c; }
 .plot-menu > small { display: block; margin-top: 12px; color: #91aebe; font-size: 11px; line-height: 1.4; }
 .settings-menu button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 4px; background: transparent; color: #dfedf5; font-size: 13px; text-align: left; }
@@ -630,7 +623,6 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .dock-panel[data-panel=audio] { height: 590px; min-height: 514px; }
 .audio-card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding: 8px; gap: 7px; background: #101c29; }
 .audio-meter { display: flex; flex-direction: column; min-height: 0; overflow: hidden; width: 100%; flex: 0 0 auto; padding: 6px 6px 0; border: 1px solid #304658; border-radius: 6px; background: #0c1826; color: #b7cfdc; }
-.audio-meter:focus-visible { border-color: #64dcca; }
 .audio-meter.clipped { border-color: #ed7167; }
 .audio-meter.clipped output { color: #ff8f7e; }
 .audio-meter-heading { width: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 10px; }
@@ -678,10 +670,8 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-filter-handle.selected { z-index: 2; box-shadow: 0 0 0 1px #d4e4eb60; }
 .audio-filter-handle.width-handle, .audio-filter-handle.slope-handle { min-width: 13px; width: 13px; height: 21px; padding: 0; font-size: 17px; cursor: move; }
 .audio-filter-handle.slope-handle { cursor: ns-resize; }
-.audio-filter-handle:focus-visible, #audio-filter-graph:focus-visible { outline: 2px solid #68e6cf; outline-offset: 2px; }
 .audio-filter-scale { position: relative; color: #91aebe; font-size: 9px; line-height: 9px; }
 .audio-filter-scale[role=slider] { cursor: ns-resize; touch-action: none; user-select: none; }
-.audio-filter-scale:focus-visible { outline: 1px solid #68e6cf; outline-offset: -1px; }
 #audio-filter-output-value { position: absolute; z-index: 1; left: 1px; right: 1px; height: 19px; transform: translateY(-50%); border: 1px solid #43d5c7; border-radius: 4px; background: #19333e; color: #68e6cf; font: 9px/17px ui-monospace, monospace; text-align: center; pointer-events: none; }
 .audio-filter-scale[data-bypass=true] #audio-filter-output-value { color: #91aebe; border-color: #506675; }
 #audio-filter-ticks { pointer-events: none; }
@@ -702,7 +692,6 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #audio-filter-add, #audio-filter-remove { flex: 0 0 26px; width: 26px; height: 27px; padding: 0; border: 1px solid #3b5062; border-radius: 4px; background: #17283c; color: #c6d9e7; font-size: 18px; line-height: 1; cursor: pointer; }
 #audio-filter-add:hover:not(:disabled), #audio-filter-remove:hover:not(:disabled) { background: #284653; color: #fff; }
 #audio-filter-add:disabled, #audio-filter-remove:disabled { opacity: .35; cursor: default; }
-#audio-filter-add:focus-visible, #audio-filter-remove:focus-visible { outline: 2px solid #64ebd2; outline-offset: 2px; }
 .audio-filter-menu > [hidden] { display: none; }
 .audio-filter-favorites { flex: 0 0 auto; overflow: visible; }
 
@@ -714,7 +703,6 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .scale-zone[data-scale-part=middle] { top: calc(100% / 3); }
 .scale-zone[data-scale-part=lower] { bottom: 0; }
 .scale-zone:hover, .level-scale[data-active-part=upper] [data-scale-part=upper], .level-scale[data-active-part=middle] [data-scale-part=middle], .level-scale[data-active-part=lower] [data-scale-part=lower] { background: #69e9bd20; }
-.scale-zone:focus-visible { outline: 1px solid #69e9bd; outline-offset: -1px; }
 
 /* Eine gemeinsame X-Achse pro Spektrum/Wasserfall-Paar. */
 .frequency-axis { grid-column: 1; grid-row: 1; position: relative; min-width: 0; min-height: 0; cursor: ew-resize; touch-action: none; user-select: none; }
@@ -724,7 +712,6 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .frequency-zone[data-frequency-part=middle] { left: calc(100% / 3); }
 .frequency-zone[data-frequency-part=upper] { right: 0; }
 .frequency-zone:hover, .frequency-axis[data-active-part=lower] [data-frequency-part=lower], .frequency-axis[data-active-part=middle] [data-frequency-part=middle], .frequency-axis[data-active-part=upper] [data-frequency-part=upper] { background: #69e9bd20; }
-.frequency-zone:focus-visible { outline: 1px solid #69e9bd; outline-offset: -1px; }
 
 .settings-divider { height: 1px; margin: 5px 7px; background: #405b6e; }
 
@@ -773,8 +760,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .plot-divider .contrast-readout { grid-column: 2; grid-row: 1; padding: 0; pointer-events: none; }
 .plot-height-splitter { grid-column: 1 / -1; grid-row: 2; position: relative; cursor: ns-resize; touch-action: none; user-select: none; background: #142735; }
 .plot-height-splitter::after { content: ''; position: absolute; width: 40px; height: 3px; top: 3px; left: calc((100% - var(--plot-gutter, 36px)) / 2 - 20px); border-radius: 3px; background: #466276; pointer-events: none; }
-.plot-height-splitter:hover::after, .plot-height-splitter.adjusting::after, .plot-height-splitter:focus-visible::after { background: #69e9d8; }
-.plot-height-splitter:focus-visible { outline: 1px solid #69e9d8; outline-offset: -1px; }
+.plot-height-splitter:hover::after, .plot-height-splitter.adjusting::after { background: #69e9d8; }
 .plot-height-splitter[aria-disabled=true] { cursor: default; }
 .plot-height-splitter[aria-disabled=true]::after { background: #304658; opacity: .5; }
 .frequency-axis > .audio-ticks, .frequency-axis > .chart-tick-row { display: block; position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; padding: 0; pointer-events: none; }
@@ -792,14 +778,12 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .settings-menu .settings-switch::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: #dbe8f0; }
 .settings-menu .settings-switch:checked { background: #247f6a; border-color: #45c79b; }
 .settings-menu .settings-switch:checked::before { transform: translateX(14px); background: #fff; }
-.settings-menu .settings-switch:focus-visible { outline: 2px solid #68e6cf; outline-offset: 3px; }
 .spectrum-3d .signal-axis, .spectrum-3d #audio-signal-axis { height: 100%; }
 .spectrum-perspective { grid-column: 1; grid-row: 1; min-width: 0; padding: 0 13px; }
 .spectrum-perspective[hidden] { display: none; }
 .spectrum-perspective-track { position: relative; height: 22px; --perspective-position: 50%; }
 .spectrum-perspective-track::before { content: ''; position: absolute; top: 50%; left: 0; right: 0; border-top: 1px solid #466276; }
 .spectrum-perspective-handle { position: absolute; top: 50%; left: var(--perspective-position); transform: translate(-50%, -50%); width: 25px; height: 13px; padding: 0 3px; border: 1px solid #7b8b99; border-radius: 4px; background: #10232e; color: #a7bfce; font-size: 12px; line-height: 11px; cursor: ew-resize; touch-action: none; }
-.spectrum-perspective-handle:focus-visible { outline: 2px solid #68e6cf; outline-offset: 1px; }
 .plot-menu input[type=number]:disabled { opacity: .45; cursor: default; }
 .audio-chart.spectrum-3d { grid-template-rows: 22px minmax(0, 1fr); }
 .audio-chart.spectrum-3d canvas, .audio-chart.spectrum-3d #audio-signal-axis { grid-row: 2; }

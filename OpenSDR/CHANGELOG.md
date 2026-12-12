@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.6.47 · Zwischenstand
+
+- **Fokusdarstellung:** Fokusrahmen und grüne Fokuslinien an Schaltern, Eingaben, Pegeln, Achsen, Filtergriffen und Höhentrennern entfernt.
+- **Browserkonsole:** Fehlerfenster, Kopierfehler, Ladefehler und Workerfehler werden protokolliert. Ereignisse erhalten Zeitstempel und verfügbare Empfangsdaten. Die erste Meldung erscheint sofort, identische Wiederholungen werden in Fünf-Sekunden-Abständen zusammengefasst; der Speicherbedarf bleibt begrenzt.
+- **Empfangsdiagnose:** USB-Transferstörungen, volle Rohpuffer, Paketlücken und automatische Wiederherstellung; Audio-Leerstand, knappe Puffer und Rückstau; wiederholt überschrittene DSP-Blockdauer, RDS-/DAB-Synchronisationsverluste und Wiederfang. DLS-Prüfsummenfehler, TPEG-Datenfehler, nicht unterstützte oder verschlüsselte Dienste und fehlende eindeutige TMC-Ortstabellen werden sichtbar. Grafikwechsel und Versionsprüfungsprobleme werden ebenfalls protokolliert.
+- **Normalbetrieb:** Erstes Pufferfüllen, regulärer Empfangsstopp und geplante Decoder-Neustarts erzeugen keine Störungsmeldung. Detaillierte Performance-Messungen bleiben separat anforderbar.
+
 ## 2.2.6.46 · Zwischenstand
 
 - **Neutrale Formulierungen:** Erklärungsfenster ohne direkte Anrede; entsprechende Übersetzungen sowie Grafik- und Kurzwellenhinweise angepasst. Die Schreibweise ist für künftige UI-Texte im Projekt festgehalten.

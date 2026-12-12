@@ -2,7 +2,7 @@
 // DLS/DL+: ETSI EN 300 401 und TS 102 980 V2.1.2, Abschnitte 6 und 7.
 export class DlsDecoder {
     constructor(crc, decodeText) {
-        this.crc = crc; this.decodeText = decodeText;
+        this.crc = crc; this.crcErrors = 0; this.decodeText = decodeText;
         this.segments = new Map(); this.commands = new Map();
         this.toggle = -1; this.commandKey = ''; this.charset = 0;
         this.label = ''; this.complete = false; this.plusDetected = false;
@@ -21,7 +21,7 @@ export class DlsDecoder {
         const length = command ? (type === 1 ? 0 : (second & 15) + 1) : type + 1;
         if (this.group.length < length + 4) return;
         const group = Uint8Array.from(this.group.slice(0, length + 4)); this.group = null;
-        if (this.crc(group, length + 2) !== ((group[length + 2] << 8) | group[length + 3])) return;
+        if (this.crc(group, length + 2) !== ((group[length + 2] << 8) | group[length + 3])) { this.crcErrors++; return; }
         const body = group.slice(2, length + 2);
         if (command && type === 1) {
             this.label = ''; this.complete = false; this.plus = null; this.segments.clear(); this.commands.clear(); this.revision++;

@@ -23,7 +23,8 @@ function startup(languages = ['de-DE']) {
         hidden: name === 'reload', textContent: '', handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn; }
     }]));
     let mounted = false, reloads = 0;
-    const context = vm.createContext({ navigator: { languages }, document: {
+    const errors = [];
+    const context = vm.createContext({ console: { error: (...args) => errors.push(args) }, navigator: { languages }, document: {
         documentElement: root,
         getElementById: id => mounted ? elements[id] : null,
         querySelector: () => shell
@@ -36,7 +37,7 @@ function startup(languages = ['de-DE']) {
         location: { reload() { reloads++; } }
     });
     vm.runInContext(script, context);
-    return { root, shell, elements, frames, listeners, listenerOptions, api: context.OpenSDRStartup,
+    return { errors, root, shell, elements, frames, listeners, listenerOptions, api: context.OpenSDRStartup,
         mount() { mounted = true; context.OpenSDRStartup.mount(); },
         error(target) { listeners.get('error')?.({ target }); },
         frame() { frames.shift()?.(); },
@@ -82,6 +83,7 @@ test('Fehlende Startdateien erlauben Neuladen und verhindern spaetes Freigeben',
         const ui = startup();
         ui.error(target); // Auch ein CSS-Fehler vor dem Body bleibt sichtbar.
         ui.mount(); ui.api.ready();
+        assert.equal(ui.errors.length, 1); assert.match(ui.errors[0][0], /OpenSDR konnte nicht vollständig geladen werden/);
         assert.equal(ui.root.dataset.startup, 'error');
         assert.equal(ui.elements['startup-spinner'].hidden, true);
         assert.equal(ui.elements['startup-reload'].hidden, false);

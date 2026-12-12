@@ -39,12 +39,13 @@
             const reload = document.getElementById('startup-reload');
             reload.textContent = text[2]; reload.hidden = state !== 'error';
         };
-        const fail = () => {
+        const fail = cause => {
             if (state !== 'loading') return;
+            console.error('[OpenSDR ' + new Date().toISOString() + '] ' + text[1], { version: '2.2.6.47', error: cause?.error || cause?.reason || cause?.message, resource: cause?.target?.src || cause?.target?.href });
             state = 'error'; root.dataset.startup = state; render();
         };
         const onError = event => {
-            if (event.target === window || event.target?.tagName === 'SCRIPT' || event.target?.rel === 'stylesheet') fail();
+            if (event.target === window || event.target?.tagName === 'SCRIPT' || event.target?.rel === 'stylesheet') fail(event);
         };
         window.addEventListener('error', onError, true);
         window.addEventListener('unhandledrejection', fail);
@@ -91,7 +92,7 @@
         <div class="brand-group">
           <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.6.46</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.6.47</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>

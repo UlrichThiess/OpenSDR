@@ -1,3 +1,4 @@
+import { consoleDiagnostics } from './console-diagnostics.js';
 import { t } from './i18n.js';
 
 const messages = {
@@ -8,7 +9,7 @@ const messages = {
     failed: 'Die beschleunigte 3D-Darstellung ist ausgefallen. Die Anzeige verwendet Canvas.',
 };
 
-export function initGraphicsWarning({ dialog, text, close, ok }) {
+export function initGraphicsWarning({ dialog, text, close, ok, log = consoleDiagnostics }) {
     const states = {}, seen = new Set();
     let visible = [];
     dialog.addEventListener('cancel', event => event.preventDefault());
@@ -16,7 +17,12 @@ export function initGraphicsWarning({ dialog, text, close, ok }) {
     return {
         update(capability, label) {
             if (!capability?.status) return;
+            const previous = states[label];
             states[label] = { ...capability };
+            if (previous?.status !== capability.status) {
+                if (messages[capability.status]) log.warn('graphics-' + label, t(messages[capability.status]), { display: label, ...capability });
+                else if (previous && messages[previous.status]) log.info('graphics-recovered-' + label, 'Grafikdarstellung wieder verfügbar.', { display: label, ...capability });
+            }
             const message = messages[capability.status];
             if (!message || seen.has(capability.status)) return;
             seen.add(capability.status);

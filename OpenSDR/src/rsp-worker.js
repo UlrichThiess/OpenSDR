@@ -1,7 +1,9 @@
+import { consoleDiagnostics } from './console-diagnostics.js';
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp } from './rsp-usb.js';
 let module, device, usb, config, frequency, rate, running = false, chunks = [], available = 0, queue = Promise.resolve(), failure, recovered = false;
 let streamRecovered = false, stableSamples = 0, stream;
+consoleDiagnostics.context = () => ({ source: 'sdrplay', frequencyHz: frequency, sampleRate: rate, tuner: config?.tuner });
 const call = (name, args = []) => module.ccall(name, 'number', args.map(() => 'number'), args, { async: true });
 async function closeUsb() {
     const stopped = stream?.stop();
@@ -18,6 +20,7 @@ async function recover(value, error) {
     const restartStream = running && usb.readTimedOut && !streamRecovered;
     const firmwareRequired = usb.restartRequired || (usb.readTimedOut && streamRecovered);
     if (!value || (!restartStream && (recovered || !firmwareRequired))) throw error;
+    consoleDiagnostics.warn('usb-recovery', 'Automatische USB-Wiederherstellung gestartet.', { recovery: restartStream ? 'stream' : 'firmware', error: error.message });
     stableSamples = 0;
     if (restartStream) streamRecovered = true;
     else recovered = true;
@@ -35,7 +38,9 @@ async function recover(value, error) {
         usb = new RspUsbTransport(device, module); module.usb = usb;
         await start(value);
         running = true; stream = new RspStreamBuffer(usb);
+        consoleDiagnostics.info('usb-recovery-complete', 'Automatische USB-Wiederherstellung abgeschlossen.', { recovery: restartStream ? 'stream' : 'firmware' });
     } catch (restartError) {
+        consoleDiagnostics.error('usb-recovery-failed', 'Automatische USB-Wiederherstellung fehlgeschlagen.', { recovery: restartStream ? 'stream' : 'firmware', error: restartError.message, stack: restartError.stack });
         const failure = new Error(`${error.message} ${restartStream ? 'Empfangsneustart' : 'Firmware-Neustart'} fehlgeschlagen: ${restartError.message || restartError}`);
         // Bei Uebertragungsfehler oder erneutem Stillstand nach Wiederanlauf
         // die vorhandene einmalige Firmware-Wiederherstellung anschliessen.
@@ -81,8 +86,7 @@ async function read(length) {
         const count = await call('rsp_process', [raw.length]);
         if (count < 0 || usb.error) throw new Error(usb.error || 'RSPduo-Paketverarbeitung fehlgeschlagen.');
         const gaps = module._rsp_gaps();
-        if (gaps > gapsBefore) console.warn(`[OpenSDR] RSPduo-USB-Paketlücken: +${gaps - gapsBefore} (gesamt ${gaps}).`,
-            { frequencyHz: frequency, sampleRate: rate, tuner: config.tuner });
+        if (gaps > gapsBefore) consoleDiagnostics.warn('usb-gaps', 'RSPduo-USB-Paketlücken erkannt.', { added: gaps - gapsBefore, total: gaps });
         const I = module.HEAPF32.slice(module._rsp_i() / 4, module._rsp_i() / 4 + count);
         const Q = module.HEAPF32.slice(module._rsp_q() / 4, module._rsp_q() / 4 + count);
         chunks.push({ I, Q, offset: 0 }); available += count;
@@ -126,6 +130,7 @@ async function handle(type, value) {
         }
     }
     else if (type === 'close') {
+        consoleDiagnostics.flush();
         running = false; stream?.stop();
         try { if (module) await call('rsp_stop'); } finally { await closeUsb(); }
     } else throw new Error('Unbekannter RSPduo-Befehl.');
@@ -137,6 +142,7 @@ self.onmessage = ({ data: { id, type, value } }) => {
             const result = await handle(type, value);
             self.postMessage({ id, result }, result?.I ? [result.I.buffer, result.Q.buffer] : []);
         } catch (error) {
+            consoleDiagnostics.error('usb-command', error.message || String(error), { operation: type, stack: error.stack });
             running = false;
             failure ||= error;
             await closeUsb();

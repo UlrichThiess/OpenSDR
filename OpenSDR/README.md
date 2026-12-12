@@ -181,6 +181,17 @@ Betriebsart mit lokaler MP2-/AAC-Dekodierung und DAB-Programmliste im DAB-Fenste
 - **Werbung Stumm** steht als Schalter unmittelbar unter **Laufband** im Einstellungsmenü. Die Einstellung und Sicherungen bleiben erhalten. Bei eingeschaltetem Laufband bleibt der grüne Rahmen auch ohne Nachricht sichtbar.
 - Spektren und Wasserfälle verwenden einen Kreuzcursor. Das Messfenster zeigt Frequenz, dBFS und im Wasserfall zuletzt die Uhrzeit. Die 3D-Pegelskala reicht wie in 2D über die volle Diagrammhöhe.
 
+## Ereignisdiagnose in der Browserkonsole
+
+Ab 2.2.6.47 protokolliert OpenSDR relevante Störungen automatisch unter **F12 → Konsole**. Einträge beginnen mit **[OpenSDR Zeitstempel]**; der Zeitstempel verwendet UTC. Die Konsole sollte Info-, Warn- und Fehlermeldungen anzeigen.
+
+- **Fehler:** Angezeigte Fehlermeldungen, Start-/Dateiladefehler, Kopierfehler und Workerfehler.
+- **USB und Audio:** Transferstörungen, Paketlücken, verworfene Rohdaten, Wiederherstellungsversuche und deren Ergebnis; knappe oder leere Audiopuffer, verworfener Audiorückstau und Browser-Unterbrechungen der Audioausgabe.
+- **Decoder:** Drei aufeinanderfolgende Verarbeitungsblöcke über ihrem Zeitbudget; RDS-Ausfall nach vorherigem Empfang (mehr als fünf Sekunden ohne gültige Gruppe), DAB-Synchronisationsverlust und Wiederfang, fehlerhafte Audioeinheiten, DLS-Prüfsummen und TPEG-Daten. Verschlüsselte/nicht unterstützte Dienste sowie fehlende eindeutige TMC-Ortstabellen werden nur bei Statusänderung gemeldet.
+- **Grafik:** Einschränkung oder Ausfall der Beschleunigung, Canvas-Rückfall und Wiederherstellung.
+
+Die erste Meldung erscheint sofort. Weitere identische Ereignisse werden nach fünf Sekunden mit **occurrences** zusammengefasst; dieser Wert zählt die Ereignisse dieses Eintrags. Empfangsdaten und Messwerte gehören zum letzten Ereignis der Zusammenfassung. Verfügbare Felder nennen Version, Quelle, Frequenz in Hz, Betriebsart, Abtastrate, Tuner und konkrete Fehlerwerte. Datenverluste enthalten zusätzliche Gesamtzähler. Die Meldungen bleiben lokal im Browser.
+
 ## Performance in der Browserkonsole prüfen
 
 Während des Empfangs in der Konsole eingeben:

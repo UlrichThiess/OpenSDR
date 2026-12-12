@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { RspSource } from '../src/rsp-source.js';
 import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp } from '../src/rsp-usb.js';
 
-const workerCode = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/m, '');
+const workerCode = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
 async function receiver({ failReopen = false } = {}) {
     const calls = [], warnings = [];
     let gaps = 0, nextGaps = 0;
@@ -41,10 +41,12 @@ async function receiver({ failReopen = false } = {}) {
                 return 0;
             } finally { active--; }
         } };
+    const consoleDiagnostics = { context: () => ({}), info() {}, error() {}, flush() {},
+        warn: (_key, message, details) => warnings.push([message, { ...consoleDiagnostics.context(), ...details }]) };
     const self = { createOpenRsp: async () => module };
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
-    vm.runInNewContext(workerCode, { self, console: { warn: (...args) => warnings.push(args) }, navigator: { usb: { getDevices: async () => [device] } },
+    vm.runInNewContext(workerCode, { self, consoleDiagnostics, console: { warn: (...args) => warnings.push(args) }, navigator: { usb: { getDevices: async () => [device] } },
         RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true, bias: false, fmNotch: false, dabNotch: false, amNotch: false };
     const source = new RspSource(() => config, worker);
@@ -137,14 +139,14 @@ test('USB-Paketluecken werden einmal pro neuem Verlust geloggt, auch nach Empfan
     try {
         await source.readSamples(131072); assert.equal(warnings.length, 0);
         losePackets(2); await source.readSamples(131072);
-        assert.equal(warnings.length, 1); assert.match(warnings[0][0], /Paketlücken: \+2 \(gesamt 2\)/);
+        assert.equal(warnings.length, 1); assert.equal(warnings[0][1].added, 2); assert.equal(warnings[0][1].total, 2);
         assert.equal(warnings[0][1].frequencyHz, 99500000); assert.equal(warnings[0][1].tuner, 1);
         await source.readSamples(131072); assert.equal(warnings.length, 1);
         losePackets(1); await source.readSamples(131072);
-        assert.equal(warnings.length, 2); assert.match(warnings[1][0], /\+1 \(gesamt 3\)/);
+        assert.equal(warnings.length, 2); assert.equal(warnings[1][1].added, 1); assert.equal(warnings[1][1].total, 3);
         config.tuner = 2; await source.setParameter('rsp_config', null);
         losePackets(1); await source.readSamples(131072);
-        assert.equal(warnings.length, 3); assert.match(warnings[2][0], /\+1 \(gesamt 1\)/);
+        assert.equal(warnings.length, 3); assert.equal(warnings[2][1].added, 1); assert.equal(warnings[2][1].total, 1);
         assert.equal(warnings[2][1].tuner, 2);
     } finally { await source.close(); }
 });

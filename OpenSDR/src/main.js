@@ -1,3 +1,4 @@
+import { consoleDiagnostics } from './console-diagnostics.js';
 import { wireMuteShortcut } from './ui-shortcuts.js';
 import { initReceiverHelp } from './receiver-help.js';
 import { UsbReceiverProvider } from './usb-source.js';
@@ -159,6 +160,8 @@ const radio = new Radio({ get: async () => {
     }
 } })));
 const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), favoriteSort: preferences.favoriteSort, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
+consoleDiagnostics.context = () => ({ version: APP_VERSION, source: receiverSource(), mode: state.mode, frequencyHz: state.hz, sampleRate: Number($('sample-rate').value), receiving: state.playing });
+window.addEventListener('pagehide', () => consoleDiagnostics.flush());
 let spec = new Float32Array(spectrum.size);
 let scanSpectrum = new Float32Array(spectrum.size);
 let levels = new ScopeLevels(spectrum.size);

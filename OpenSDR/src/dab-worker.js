@@ -1,7 +1,7 @@
 // OpenSDR integration, Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 // Dieser Adapter wird hinter den unveraenderten OFFgrid-Decoder gesetzt.
 // Datendienste besitzen eigene Interleaver und laufen unabhaengig vom Audio-SId.
-let dabTimings = null, dabMeasurement, dabStarted = 0;
+let dabTimings = null, dabMeasurement, dabStarted = 0, dabBlockMs = 0;
 const originalDabFigs = DabRx.prototype.figs;
 DabRx.prototype.figs = function (bytes) {
     originalDabFigs.call(this, bytes);
@@ -69,6 +69,7 @@ DabRx.prototype.tpegSnapshot = function () {
         encrypted: channels.some(c => c.ca) || decoders.some(d => d.encrypted),
         unsupported: channels.some(c => c.fec > 1) || decoders.some(d => d.unsupported.size),
         supported: decoders.some(d => [...d.services.values()].some(s => [...s.components.values()].some(c => c.aid === 5 && !c.encrypted))),
+        errors: decoders.reduce((n, d) => n + d.errors, 0),
         frames: decoders.reduce((n, d) => n + d.frames, 0), messages: (this.tpegMessages || []).splice(0) };
 };
 // DL+-Kommandos im PAD vor der Textanzeige auswerten. Der Originaldecoder
@@ -102,7 +103,8 @@ const decodeMessage = self.onmessage;
 const sendMessage = self.postMessage.bind(self);
 let generation = 0, lastDls = null, lastDlsRevision = -1;
 self.postMessage = (data, transfers = []) => {
-    if (data.quality) data = { ...data, tpeg: dabRx.tpegSnapshot() };
+    if (data.quality) data = { ...data, tpeg: dabRx.tpegSnapshot(), blockDurationMs: dabBlockMs,
+        decoderDiagnostics: { dlsCrcErrors: dabRx?.sel?.pad?.dls?.crcErrors || 0 } };
     const dls = data.sel && dabRx?.sel?.pad?.dls;
     if (dls && (dls !== lastDls || dls.revision !== lastDlsRevision)) {
         data = { ...data, dls: { sid: data.sel.sid, ...dls.snapshot() } };
@@ -118,6 +120,7 @@ self.postMessage = (data, transfers = []) => {
 let demo = null, demoPosition = 0, demoPhase = 0;
 self.onmessage = async ({ data }) => {
     generation = data.generation ?? generation;
+    dabBlockMs = data.re ? data.re.length / 2048000 * 1000 : 0;
     dabMeasurement = data.re && Number.isSafeInteger(data.measurement) ? data.measurement : undefined;
     dabTimings = dabMeasurement === undefined ? null : {
         'DLS Worker': 0, 'TPEG Kanalsuche Worker': 0, 'TPEG Kanaldecoder Worker': 0, 'TPEG Meldungen Worker': 0,

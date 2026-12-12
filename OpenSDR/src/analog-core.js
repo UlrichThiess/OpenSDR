@@ -5,7 +5,7 @@ import { AudioFilterProcessor } from './audio-filter.js';
 // Dieselben Decoder und Filter wie bisher, ohne DOM oder AudioContext.
 export class AnalogCore {
     process({ block, config, measure = false }) {
-        const now = () => performance.now(), start = measure ? now() : 0;
+        const now = () => performance.now(), start = now();
         this.measuring = measure; this.filterMs = 0; this.copyMs = 0;
         const reset = JSON.stringify([config.rate, config.outputRate, config.reset, config.audioGeneration]);
         if (reset !== this.resetKey) {
@@ -38,8 +38,8 @@ export class AnalogCore {
         this.rds.receiveSamples(block, rdsTimings);
         const decoded = measure ? now() : 0;
         this.audio.receiveSamples(block);
-        const finished = measure ? now() : 0;
-        return { ...this.pcm, messages: this.messages, stationName: this.rds.stationName, diagnostics: this.rds.diagnostics(),
+        const finished = now();
+        return { ...this.pcm, workMs: finished - start, messages: this.messages, stationName: this.rds.stationName, diagnostics: this.rds.diagnostics(),
             timings: measure ? { 'Konfiguration Worker': configured - start, 'RDS Worker': decoded - configured,
                 ...rdsTimings, 'Audiofilter Worker': this.filterMs, 'Audio-Kopie Worker': this.copyMs,
                 'Demodulation Worker': Math.max(0, finished - decoded - this.filterMs - this.copyMs),

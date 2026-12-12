@@ -1,3 +1,5 @@
+import { consoleDiagnostics } from './console-diagnostics.js';
+import { ReceptionDiagnostics } from './reception-diagnostics.js';
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 export const DAB_RATE = 2048000;
 // Band-III-Kanaele (MHz), einschliesslich der in Deutschland verwendeten N-Kanaele.
@@ -56,8 +58,8 @@ export class DabPcm {
 }
 
 export class DabReceiver {
-    constructor(player, onUpdate, makeWorker = createDabWorker, codecs = globalThis.OpenSDRDab?.codecs, diagnostics = () => null) {
-        this.diagnostics = diagnostics; this.measurements = new Map(); this.serial = 0;
+    constructor(player, onUpdate, makeWorker = createDabWorker, codecs = globalThis.OpenSDRDab?.codecs, diagnostics = () => null, log = consoleDiagnostics) {
+        this.diagnostics = diagnostics; this.log = log; this.health = new ReceptionDiagnostics(log); this.measurements = new Map(); this.serial = 0;
         this.player = player; this.onUpdate = onUpdate; this.makeWorker = makeWorker; this.codecs = codecs;
         this.pcm = new DabPcm(player.sampleRate); this.rate = DAB_RATE;
         this.worker = null; this.generation = 0; this.running = false; this.enabled = false;
@@ -71,7 +73,7 @@ export class DabReceiver {
         if (this.worker || this.failed) return;
         try {
             const worker = this.worker = this.makeWorker();
-            worker.onerror = event => this.fail(event.message);
+            worker.onerror = worker.onmessageerror = event => { if (worker === this.worker) this.fail(event.message || 'Ungültige DAB-Worker-Antwort.'); };
             worker.onmessage = ({ data }) => {
                 if (worker !== this.worker) return;
                 if (data.error) { this.fail(data.error); return; }
@@ -88,6 +90,7 @@ export class DabReceiver {
                     diagnostics.sample('DAB-Synchronisationsverluste gesamt', data.quality?.lost, 'Verluste');
                     diagnostics.count('DAB-Audioeinheiten fehlerhaft', data.sel?.unitsBad || 0);
                 }
+                this.health.dab(data, { frequencyHz: this.frequency, serviceId: this.selected });
                 const audioAt = measure ? performance.now() : 0;
                 if (data.pcm?.length) {
                     const audio = this.pcm.convert(data.pcm, data.rate);
@@ -101,9 +104,10 @@ export class DabReceiver {
             worker.postMessage({ init: this.codecs });
         } catch (error) { this.fail(error.message); }
     }
-    fail(error) { this.close(); this.failed = true; this.onUpdate({ error }); }
-    close() { this.worker?.terminate(); this.worker = null; this.ready = false; this.pending = 0; this.measurements.clear(); this.generation++; this.pcm.reset(); }
+    fail(error) { this.log.error('dab-worker', String(error), { frequencyHz: this.frequency, serviceId: this.selected, pendingBlocks: this.pending }); this.close(); this.failed = true; this.onUpdate({ error }); }
+    close() { this.health.reset(); this.worker?.terminate(); this.worker = null; this.ready = false; this.pending = 0; this.measurements.clear(); this.generation++; this.pcm.reset(); }
     reset(frequency = this.frequency, selected = this.selected) {
+        this.health.reset();
         this.frequency = frequency; this.selected = selected; this.generation++; this.pending = 0; this.measurements.clear(); this.pcm.reset(); this.failed = false;
         if (this.worker && this.ready) {
             this.worker.postMessage({ reset: true, generation: this.generation });
@@ -112,6 +116,7 @@ export class DabReceiver {
         this.onUpdate({ reset: true });
     }
     select(sid) {
+        this.health.reset();
         this.selected = sid; this.generation++; this.pending = 0; this.measurements.clear(); this.pcm.reset();
         if (this.worker && this.ready) this.worker.postMessage({ select: sid, generation: this.generation });
     }
@@ -121,6 +126,7 @@ export class DabReceiver {
         if (this.pending * block.I.length > DAB_RATE) { this.fail('DAB decoder overload'); return; }
         const diagnostics = this.diagnostics(), measure = !!diagnostics?.active, start = measure ? performance.now() : 0;
         const re = block.I.slice(), im = block.Q.slice(); this.pending++;
+        if (this.pending * block.I.length > DAB_RATE / 2) this.log.warn('dab-backlog', 'DAB-Verarbeitung staut sich.', { queuedMs: this.pending * block.I.length / DAB_RATE * 1000, pendingBlocks: this.pending });
         const measurement = measure ? ++this.serial : undefined;
         if (measure) this.measurements.set(measurement, { start, session: diagnostics.session });
         this.worker.postMessage({ re, im, generation: this.generation, measurement }, [re.buffer, im.buffer]);

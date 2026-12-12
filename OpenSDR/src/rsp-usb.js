@@ -1,3 +1,4 @@
+import { consoleDiagnostics } from './console-diagnostics.js';
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 export const RSP_FILTERS = [{ vendorId: 0x1df7, productId: 0x3020 }];
 export const RSP_RATES = ['1024000', '2048000', '2400000', '4000000', '6000000', '8000000', '10000000'];
@@ -126,7 +127,7 @@ export function packetAlignment(data) {
 }
 
 export class RspUsbTransport {
-    constructor(device, module) { this.device = device; this.module = module; this.queue = []; this.tail = new Uint8Array(); this.active = false; this.aligned = false; this.error = ''; this.recoveries = 0; }
+    constructor(device, module, log = consoleDiagnostics) { this.log = log; this.device = device; this.module = module; this.queue = []; this.tail = new Uint8Array(); this.active = false; this.aligned = false; this.error = ''; this.recoveries = 0; }
     // Der native Kern meldet auch Fehler der Bereinigung. Den Ausloeser behalten.
     get error() { return this.firstError || ''; }
     set error(value) { if (!value) this.firstError = ''; else this.firstError ||= value; }
@@ -267,7 +268,10 @@ export class RspUsbTransport {
         while (true) {
             if (!this.active || !this.queue.length) throw new Error('RSPduo-Datenstrom beendet.');
             const bytes = this.buffered();
-            if (bytes) return bytes;
+            if (bytes) {
+                if (transferErrors || overflows) this.log.info('usb-transfer-recovered', 'USB-Datenstrom nach Transferstörung wieder lesbar.', { transferErrors, overflows });
+                return bytes;
+            }
             if (Date.now() >= until) {
                 const error = new Error(`RSPduo-USB-Zeitüberschreitung: nur ${this.tail.length} Bytes, kein vollständiger Datenblock.`);
                 cancel(); throw error;
@@ -285,6 +289,7 @@ export class RspUsbTransport {
                         this.restartRequired = true;
                         throw new Error(`RSPduo-USB-Lesen (IN 1): NetworkError: ${firstTransferError.message || firstTransferError} Wiederholter USB-Übertragungsfehler nach 4 Wiederholungen.`);
                     }
+                    this.log.warn('usb-transfer', 'USB-Übertragungsfehler; Leseauftrag wird wiederholt.', { attempt: transferErrors, error: String(error.message || error) });
                     this.aligned = false; this.tail = new Uint8Array();
                     this.submit(); continue;
                 }
@@ -292,12 +297,14 @@ export class RspUsbTransport {
             }
             if (!this.active) throw new Error('RSPduo-Datenstrom beendet.');
             if (result.status === 'stall') {
+                this.log.warn('usb-stall', 'USB-Endpunkt blockiert; Freigabe wird versucht.', { endpoint: 1 });
                 if (this.recoveries++) throw new Error('RSPduo-USB-Endpunkt IN 1 bleibt blockiert (Status stall). RSPduo abziehen und erneut verbinden.');
                 // Keine neuen Leseauftraege vor CLEAR_FEATURE(ENDPOINT_HALT).
                 // Bereits eingereichte Transfers erst beenden, dann neu ausrichten.
                 try {
                     await wait(Promise.all(this.queue.splice(0)), 'RSPduo-USB-Endpunkt IN 1 blockiert (stall); wartende Transfers enden nicht.');
                     await wait(this.device.clearHalt('in', 1), 'RSPduo-USB-Endpunkt IN 1 kann nicht freigegeben werden (stall).');
+                    this.log.info('usb-stall-cleared', 'USB-Endpunkt wieder freigegeben.', { endpoint: 1 });
                 } catch (error) {
                     throw new Error(`RSPduo-USB-Endpunkt IN 1: stall; Freigabe fehlgeschlagen: ${error.message || error}`);
                 }
@@ -306,6 +313,7 @@ export class RspUsbTransport {
                 continue;
             }
             if (result.status === 'babble') {
+                this.log.warn('usb-babble', 'USB-Datenüberlauf; beschädigter Transfer wird verworfen.', { endpoint: 1 });
                 // Wie OpenRSP bei kXferOverflow: defekte Daten verwerfen und den
                 // naechsten Bulk-Transfer neu ausrichten. Kein STALL/clearHalt.
                 if (++overflows > 4) throw new Error('RSPduo-USB-Lesefehler (IN 1, Status babble): wiederholter Datenüberlauf, keine stabile Paketfolge.');
@@ -359,7 +367,10 @@ export class RspStreamBuffer {
                 if (generation === this.generation && bytes.length) {
                     // Vollstaendige Pakete verwerfen; der native Samplezaehler
                     // erkennt die Luecke. Keine immer laenger werdende Verzoegerung.
-                    if (this.blocks.length === 8) this.droppedBytes += this.blocks.shift().length;
+                    if (this.blocks.length === 8) {
+                        const dropped = this.blocks.shift().length; this.droppedBytes += dropped;
+                        (this.usb.log || consoleDiagnostics).warn('usb-buffer-full', 'USB-Rohpuffer voll; ältester Datenblock verworfen.', { droppedBytes: dropped, totalDroppedBytes: this.droppedBytes, bufferedBlocks: 8 });
+                    }
                     this.blocks.push(bytes); this.wake();
                 }
                 // Auch bei bereits fertigen Transfers Steuerbefehle zulassen.

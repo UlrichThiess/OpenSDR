@@ -1,4 +1,5 @@
-export function initCopyFeedback(element) {
+import { consoleDiagnostics } from './console-diagnostics.js';
+export function initCopyFeedback(element, log = consoleDiagnostics) {
     let timer;
     const position = (x, y) => {
         const width = element.offsetWidth, height = element.offsetHeight;
@@ -16,6 +17,7 @@ export function initCopyFeedback(element) {
     };
     return (message, point, error = false) => {
         hide();
+        if (error) log.error('copy', message);
         element.textContent = message;
         element.classList.toggle('error', error);
         element.hidden = false;

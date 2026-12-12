@@ -107,6 +107,9 @@ test('DAB und DAB+: synthetisches OFDM-IQ durch FIC, MSC, Fehlerschutz und echte
                     assert.ok(!data.error, data.error);
                     if (data.quality) {
                         fibs = data.quality.fibsOk;
+                        assert.equal(data.blockDurationMs, re.length / 2048000 * 1000);
+                        assert.ok(Number.isInteger(data.decoderDiagnostics.dlsCrcErrors));
+                        assert.ok(Number.isInteger(data.tpeg.errors));
                         assert.equal(data.measurement, measurement);
                         if (measurement === undefined) assert.equal(data.timings, undefined);
                         else for (const label of ['DLS Worker', 'TPEG Kanaldecoder Worker', 'DAB OFDM + Kanaldecoder Worker', 'DAB Verarbeitung Worker'])

@@ -1,9 +1,10 @@
+import { consoleDiagnostics } from './console-diagnostics.js';
 // Copyright (c) 2026 Ulrich Thiess. MIT (siehe LICENSE-MIT.txt).
 // Jeder neue Block beginnt am ENDE des vorherigen, auch bei wechselnder Laenge.
 // Die Fremdbibliotheken bleiben unveraendert.
 export class BufferedAudioPlayer {
-    constructor(createContext = () => new AudioContext({ sampleRate: 48000, latencyHint: 'playback' }), diagnostics = () => null) {
-        this.diagnostics = diagnostics;
+    constructor(createContext = () => new AudioContext({ sampleRate: 48000, latencyHint: 'playback' }), diagnostics = () => null, log = consoleDiagnostics) {
+        this.diagnostics = diagnostics; this.log = log;
         this.createContext = createContext; this.sampleRate = 48000;
         this.context = null; this.output = null; this.sources = new Set();
         this.volume = 0; this.muted = false; this.active = false; this.nextAt = null;
@@ -23,7 +24,13 @@ export class BufferedAudioPlayer {
             this.output.connect(this.context.destination);
             this.context.onstatechange = () => {
                 // Nach Unterbrechungen niemals alte Audio-Bloecke nachspielen.
-                if (this.context?.state !== 'running') this.reset();
+                const state = this.context?.state;
+                if (this.active && state !== 'running') {
+                    this.interrupted = true; this.log.warn('audio-context', 'Audioausgabe vom Browser unterbrochen.', { state });
+                } else if (this.active && this.interrupted) {
+                    this.interrupted = false; this.log.info('audio-resumed', 'Audioausgabe wieder aktiv.');
+                }
+                if (state !== 'running') this.reset();
             };
         }
         return this.resume();
@@ -42,6 +49,9 @@ export class BufferedAudioPlayer {
         const diagnostics = this.diagnostics();
         const reason = this.nextAt === null ? 'Audio-Pufferstarts' : this.nextAt < now ? 'Audio-Puffer leer'
             : this.nextAt < now + .005 ? 'Audio-Puffer knapp' : this.nextAt + duration > now + this.maxBuffer ? 'Audio-Rueckstau verworfen' : null;
+        if (reason && reason !== 'Audio-Pufferstarts') {
+            this.log.warn('audio-buffer', reason, { aheadMs: Math.round((this.nextAt - now) * 1000), blockMs: Math.round(duration * 1000), sampleRate: this.sampleRate });
+        }
         if (diagnostics?.active) {
             for (const name of ['Audio-Pufferstarts', 'Audio-Puffer leer', 'Audio-Puffer knapp', 'Audio-Rueckstau verworfen']) diagnostics.count(name, name === reason ? 1 : 0);
             if (this.nextAt !== null) diagnostics.sample('Audio-Vorlauf vor Block', (this.nextAt - now) * 1000, 'ms');
@@ -85,7 +95,7 @@ export class BufferedAudioPlayer {
         this.sources.clear(); this.nextAt = null;
     }
     stop() {
-        this.active = false; this.reset();
+        this.active = false; this.interrupted = false; this.reset();
         const context = this.context;
         this.context = null;
         this.output?.disconnect(); this.output = null;

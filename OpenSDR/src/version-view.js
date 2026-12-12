@@ -1,7 +1,8 @@
+import { consoleDiagnostics } from './console-diagnostics.js';
 import { t, tr } from './i18n.js';
 import { APP_VERSION, APP_VERSION_URL, checkForUpdate } from './version.js';
 
-export function initVersionCheck({ version, button, update, check = checkForUpdate }) {
+export function initVersionCheck({ version, button, update, check = checkForUpdate, log = consoleDiagnostics }) {
     version.textContent = `v${APP_VERSION}`;
     version.href = APP_VERSION_URL;
     let busy = false;
@@ -17,6 +18,7 @@ export function initVersionCheck({ version, button, update, check = checkForUpda
         label(t('Prüfe …'));
         try {
             const result = await check();
+            if (result.status === 'unavailable') log.warn('version-check', 'Versionsprüfung nicht möglich.');
             button.hidden = result.status === 'available';
             update.hidden = result.status !== 'available';
             if (result.status === 'available') {
@@ -28,7 +30,8 @@ export function initVersionCheck({ version, button, update, check = checkForUpda
                 unreleased: t('Noch kein Release'), unavailable: t('Prüfung nicht möglich')
             };
             label(labels[result.status] || labels.unavailable);
-        } catch {
+        } catch (error) {
+            log.error('version-check', 'Versionsprüfung fehlgeschlagen.', { error: error.message || String(error), stack: error.stack });
             label(t('Prüfung nicht möglich'));
         } finally {
             busy = false;

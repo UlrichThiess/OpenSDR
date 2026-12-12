@@ -1,16 +1,19 @@
+import { consoleDiagnostics } from './console-diagnostics.js';
+import { ReceptionDiagnostics } from './reception-diagnostics.js';
 import { getMode } from '@jtarrio/signals/demod/modes.js';
 
 export class AnalogReceiver {
     constructor(controls, player, { makeWorker = () => new Worker(new URL('assets/analog-worker.js', document.baseURI)),
-        accepts = () => true, diagnostics = () => null, timeout = 10000 } = {}) {
-        Object.assign(this, { player, makeWorker, accepts, diagnostics, timeout });
+        accepts = () => true, diagnostics = () => null, timeout = 10000, log = consoleDiagnostics } = {}) {
+        Object.assign(this, { player, makeWorker, accepts, diagnostics, timeout, log });
+        this.health = new ReceptionDiagnostics(log);
         this.mode = getMode('WBFM'); this.rate = 1024000; this.epoch = 0; this.reset = 0;
         this.serial = 0; this.pending = new Map(); this.worker = null; this.failure = null;
         this.configureAudio(controls);
         this.rds = {
             enabled: true, stationName: '', onData: () => {},
             setEnabled: enabled => { if (this.rds.enabled !== enabled) { this.rds.enabled = enabled; this.rds.reset(); } },
-            reset: () => { this.epoch++; this.reset++; this.rds.stationName = ''; }
+            reset: () => { this.health.reset(); this.epoch++; this.reset++; this.rds.stationName = ''; }
         };
     }
     setSampleRate(rate) { if (rate !== this.rate) { this.rate = rate; this.rds.reset(); } }
@@ -36,12 +39,13 @@ export class AnalogReceiver {
         return worker;
     }
     fail(error) {
+        this.log.error('analog-worker', error.message || String(error), { pendingBlocks: this.pending.size, stack: error.stack });
         this.failure = error; this.worker?.terminate(); this.worker = null;
         for (const request of this.pending.values()) { clearTimeout(request.timer); request.reject(error); }
         this.pending.clear();
     }
     close() {
-        this.epoch++; this.worker?.terminate(); this.worker = null; this.failure = null;
+        this.health.reset(); this.epoch++; this.worker?.terminate(); this.worker = null; this.failure = null;
         // Normales Beenden darf keinen nachtraeglichen Empfangsfehler erzeugen.
         for (const request of this.pending.values()) { clearTimeout(request.timer); request.resolve(null); }
         this.pending.clear();
@@ -75,6 +79,9 @@ export class AnalogReceiver {
             for (const [name, duration] of Object.entries(result?.timings || {})) diagnostics.record(name, duration);
         }
         if (!result || worker !== this.worker || epoch !== this.epoch || audioGeneration !== (this.player.generation || 0) || !this.accepts(block)) return;
+        this.health.processing(result.workMs, block.I.length / this.rate * 1000, { decoder: this.mode.scheme });
+        this.health.rds(result.diagnostics, this.rds.enabled && this.mode.scheme === 'WBFM');
+        for (const data of result.messages) if (data.tmc) this.health.tmc(data.tmc);
         const outputAt = measuredReply ? performance.now() : 0;
         this.rds.stationName = result.stationName;
         this.player.playProcessed(result.left, result.right);

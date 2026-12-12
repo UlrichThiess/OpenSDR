@@ -1,7 +1,8 @@
+import { consoleDiagnostics } from './console-diagnostics.js';
 import { copyText } from './clipboard.js';
 
 // Nur das X schliesst Fehlermeldungen; Hinweise und Empfangsneustarts tun es nicht.
-export function initErrorDialog({ dialog, text, close, writeClipboard = copyText }) {
+export function initErrorDialog({ dialog, text, close, writeClipboard = copyText, log = consoleDiagnostics }) {
     let messages = [], copied = '', copying = false, requested = '';
     const copyError = async () => {
         requested = text.textContent;
@@ -13,7 +14,10 @@ export function initErrorDialog({ dialog, text, close, writeClipboard = copyText
                 try {
                     await writeClipboard(value);
                     copied = value;
-                } catch { /* Beim naechsten Klick im Fehlerfenster erneut versuchen. */ }
+                } catch (error) {
+                    log.warn('error-clipboard', 'Fehlertext konnte nicht in die Zwischenablage kopiert werden.', { error: error.message || String(error) });
+                    // Beim naechsten Klick im Fehlerfenster erneut versuchen.
+                }
                 if (requested === value) break;
             } while (true);
         } finally { copying = false; }
@@ -26,6 +30,7 @@ export function initErrorDialog({ dialog, text, close, writeClipboard = copyText
     });
     return message => {
         if (!message) return;
+        log.error('dialog', String(message));
         if (!dialog.open) { messages = []; copied = ''; }
         if (messages.includes(message)) return;
         messages.push(message); text.textContent = messages.join('\n\n');
