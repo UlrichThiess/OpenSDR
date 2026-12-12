@@ -116,7 +116,7 @@ export class DabReceiver {
         this.onUpdate({ reset: true });
     }
     select(sid) {
-        this.health.reset();
+        this.health.resetDabService();
         this.selected = sid; this.generation++; this.pending = 0; this.measurements.clear(); this.pcm.reset();
         if (this.worker && this.ready) this.worker.postMessage({ select: sid, generation: this.generation });
     }

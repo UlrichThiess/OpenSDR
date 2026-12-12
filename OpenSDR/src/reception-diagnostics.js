@@ -10,6 +10,10 @@ export class ReceptionDiagnostics {
         this.slow = 0; this.overloaded = false; this.rdsSeen = false; this.rdsLost = false;
         this.dabLocked = false; this.dabSeen = false; this.counters = {}; this.services = {};
     }
+    resetDabService() {
+        // Programmwechsel behaelt die Kanaldiagnose und unabhaengige TPEG-Dienste.
+        delete this.counters['dls-crc']; delete this.counters['dab-audio'];
+    }
     processing(ms, budgetMs, details = {}) {
         if (!(Number.isFinite(ms) && budgetMs > 0)) return;
         if (ms > budgetMs) {

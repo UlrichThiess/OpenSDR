@@ -56,6 +56,20 @@ test('Worker: alte Frequenz/Generation und Audio nach Stop werden verworfen; IQ 
     rx.setRunning(true); assert.equal(workers.length, 2);
 });
 
+test('DAB-Programmwechsel meldet alte Kanalfehler nicht erneut und zaehlt neue DLS-Fehler', () => {
+    const entries = [], log = { warn: (key, message, details) => entries.push({ key, details }), info() {}, error() {} };
+    const worker = { postMessage() {}, terminate() {} };
+    const rx = new DabReceiver({ sampleRate: 48000, play() {} }, () => {}, () => worker, codecs, () => null, log);
+    rx.reset(178352000); rx.setEnabled(true); rx.setRunning(true); worker.onmessage({ data: { ready: true } });
+    const reply = (lost, crc) => worker.onmessage({ data: { generation: rx.generation,
+        quality: { locked: true, lost }, decoderDiagnostics: { dlsCrcErrors: crc }, tpeg: { errors: 2 } } });
+    reply(1, 3); assert.equal(entries.length, 3);
+    rx.select(123); reply(1, 0); assert.equal(entries.length, 3);
+    reply(1, 1); assert.equal(entries.at(-1).key, 'dls-crc'); assert.equal(entries.at(-1).details.added, 1);
+    reply(2, 1); assert.equal(entries.at(-1).key, 'dab-sync-losses'); assert.equal(entries.at(-1).details.added, 1);
+    rx.close();
+});
+
 test('DAB-Diagnose ordnet Antworten zu und verwirft Messwerte nach Session-/Senderwechsel', () => {
     const records = [], samples = [], counts = [], diagnostic = { active: true, session: 1,
         record: (...v) => records.push(v), sample: (...v) => samples.push(v), count: (...v) => counts.push(v) };
