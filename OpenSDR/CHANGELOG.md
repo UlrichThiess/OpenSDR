@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.7.1 · Zwischenstand
+
+- **Webseite:** Vollständige Aufnahme des 3D-Spektrums aus Release 2.2.7 ersetzt den abgeschnittenen Screenshot; Bildformat und Abmessungen stimmen mit der Aufnahme überein.
+
 ## 2.2.7 — 12. Dezember 2026
 
 OpenSDR 2.2.7 ergänzt 3D-Spektren, schnellere Verarbeitung, SDRplay-RSPduo-Unterstützung und ein durchgängiges Hilfesystem.
