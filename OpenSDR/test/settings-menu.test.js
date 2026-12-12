@@ -14,14 +14,15 @@ async function fixture(run) {
         contains() { return true; }
         click() { return this.listeners.click?.(); }
     }
-    const ids = ['settings-button', 'settings-menu', 'settings-file', 'settings-save', 'settings-load', 'settings-reset-layout', 'settings-reset-all', 'source', 'news-ticker-enabled', 'ad-mute'];
+    const ids = ['settings-button', 'settings-menu', 'settings-file', 'settings-save', 'settings-load', 'settings-reset-layout', 'settings-reset-all', 'source', 'help-enabled', 'news-ticker-enabled', 'ad-mute'];
     const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
     elements['settings-button'].parentElement = new Element();
     elements['settings-menu'].hidden = true;
     elements.source.tagName = 'SELECT';
+    elements['help-enabled'].tagName = 'INPUT';
     elements['news-ticker-enabled'].tagName = 'INPUT';
     elements['ad-mute'].tagName = 'INPUT';
-    elements['settings-menu'].querySelectorAll = () => ['source', 'news-ticker-enabled', 'ad-mute', 'settings-load', 'settings-save', 'settings-reset-layout', 'settings-reset-all'].map(id => elements[id]);
+    elements['settings-menu'].querySelectorAll = () => ['source', 'help-enabled', 'news-ticker-enabled', 'ad-mute', 'settings-load', 'settings-save', 'settings-reset-layout', 'settings-reset-all'].map(id => elements[id]);
     const oldDocument = globalThis.document, oldWindow = globalThis.window;
     globalThis.document = { getElementById: id => elements[id], addEventListener() {} };
     let confirmation = false;
@@ -64,13 +65,15 @@ test('Quellenauswahl steht zuerst, behaelt native Pfeiltasten und wird bei Empfa
         key(elements.source, 'Tab'); assert.equal(menu.hidden, false);
         key(elements.source, 'Escape'); assert.equal(menu.hidden, true); assert.equal(document.activeElement, button);
         elements.source.disabled = true;
-        button.click(); assert.equal(document.activeElement, elements['news-ticker-enabled']);
+        button.click(); assert.equal(document.activeElement, elements['help-enabled']);
+        key(elements['help-enabled'], 'ArrowDown'); assert.equal(document.activeElement, elements['news-ticker-enabled']);
         key(elements['news-ticker-enabled'], 'ArrowDown'); assert.equal(document.activeElement, elements['ad-mute']);
         key(elements['ad-mute'], 'ArrowDown'); assert.equal(document.activeElement, elements['settings-load']);
         key(elements['settings-load'], 'ArrowUp'); assert.equal(document.activeElement, elements['ad-mute']);
         key(elements['ad-mute'], 'ArrowUp'); assert.equal(document.activeElement, elements['news-ticker-enabled']);
-        key(elements['news-ticker-enabled'], 'ArrowUp'); assert.equal(document.activeElement, elements['settings-reset-all']);
-        key(elements['settings-reset-all'], 'Home'); assert.equal(document.activeElement, elements['news-ticker-enabled']);
+        key(elements['news-ticker-enabled'], 'ArrowUp'); assert.equal(document.activeElement, elements['help-enabled']);
+        key(elements['help-enabled'], 'ArrowUp'); assert.equal(document.activeElement, elements['settings-reset-all']);
+        key(elements['settings-reset-all'], 'Home'); assert.equal(document.activeElement, elements['help-enabled']);
     });
 });
 

@@ -14,6 +14,13 @@ test('Laufband ist standardmaessig an, Aus wird gesichert und zurueckgeladen', (
     assert.equal(parseBackup(JSON.stringify(backup), createBackup({}), now).preferences.controls['news-ticker-enabled'], false);
     assert.equal(createBackup({}).preferences.controls['news-ticker-enabled'], true);
 });
+test('Erklaerungsfenster sind standardmaessig an und werden samt Aus-Zustand gesichert', () => {
+    assert.equal(normalizePreferences(null).controls['help-enabled'], true);
+    assert.equal(normalizePreferences({ controls: { 'help-enabled': 'false' } }).controls['help-enabled'], true);
+    const backup = createBackup({ preferences: { controls: { 'help-enabled': false } } }, now);
+    assert.equal(parseBackup(JSON.stringify(backup), createBackup({}), now).preferences.controls['help-enabled'], false);
+    assert.equal(createBackup({}).preferences.controls['help-enabled'], true);
+});
 const example = () => createBackup({
     preferences: normalizePreferences({ hz: 7105000, mode: 'LSB', step: 100, followNow: false, muted: true, adMuteEnabled: true,
         controls: { 'station-date': '2026-12-04', 'station-time': '20:15', 'band-country': 'CH', 'waterfall-speed': 'slow', 'cw-tone': 800, volume: 21, 'bias-tee': true },

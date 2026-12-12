@@ -1,5 +1,6 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Erklärungsfenster", "Explications", "Spiegazioni"],
     ["Tuner", "Tuner", "Tuner"],
     ["Bias-Tee", "Bias-Tee", "Bias-Tee"],
     ["Bias-Tee · Tuner 2", "Bias-Tee · Tuner 2", "Bias-Tee · Tuner 2"],

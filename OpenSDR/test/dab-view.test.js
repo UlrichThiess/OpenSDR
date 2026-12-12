@@ -16,6 +16,8 @@ test('DAB-Zaehler und Senderauswahl folgen der Programmliste und leeren sich bei
     let selected = 2;
     const view = initDabView({ onChannel() {}, onSearch() {}, getSelected: () => selected, onSelect: sid => { selected = sid; view.selectionChanged(); } });
     assert.equal($('dab-count').hidden, true);
+    view.setMode(false, false);
+    assert.equal($('dab-status').textContent, ''); assert.equal($('dab-status').hidden, true);
     view.setMode(true, true);
     view.update({ stations: [{ sid: 1, label: 'Sender A', format: 'DAB+', start: 0 }, { sid: 2, label: ' Sender B ', format: 'DAB', start: 36 }] });
     assert.equal($('dab-count').textContent, '2'); assert.equal($('dab-count').hidden, false);

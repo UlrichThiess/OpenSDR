@@ -1243,7 +1243,6 @@ function renderMuteState() {
     const muted = manualMuted || adMute.active;
     audioPlayer.setMuted(muted);
     $('audio-mute').setAttribute('aria-pressed', String(audioPlayer.getMuted()));
-    $('audio-mute').title = muted ? t('Ton einschalten') : t('Ton ausschalten');
     $('ad-mute').checked = adMute.enabled;
     $('ad-mute').dataset.helpDetail = adMute.active
         ? tr`Werbung stumm bis ${new Date(adMute.until).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`
@@ -1388,7 +1387,8 @@ audioFilterFavorites = initAudioFilterFavorites({ initial: preferences.audioFilt
     onChange: persistPreferences, onGrow: extra => layout.growPanel('audio', extra), onMinimum: height => layout.setPanelMinimum('audio', height) });
 initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
-initReceiverHelp($('receiver-controls'), $('settings-menu'));
+const explanations = initReceiverHelp($('receiver-controls'), $('settings-menu'), { enabled: preferences.controls['help-enabled'] });
+$('help-enabled').addEventListener('change', () => explanations.setEnabled($('help-enabled').checked));
 const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', read: (x, y) => {
     const bounds = plotBounds(), frequency = position => bounds.min + position * (bounds.max - bounds.min);
     if (id === 'waterfall') return { frequency: frequency(x), ...waterfallSamples.read(x * $(id).width, y * $(id).height) };

@@ -11,6 +11,7 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Erklärungsfenster": "Explanations",
     "Tuner": "Tuner",
     "Bias-Tee": "Bias-Tee",
     "Bias-Tee · Tuner 2": "Bias-Tee · Tuner 2",

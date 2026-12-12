@@ -392,6 +392,7 @@ main { padding: 6px 0; min-width: 0; }
 .panel-bar { gap: 3px; padding: 4px; }
 .panel-bar select { max-width: 66px; padding: 4px 2px; }
 .panel-bar button { padding: 4px; }
+.panel-bar:focus-visible, .panel-bar :focus-visible { outline: none; box-shadow: none; }
 .scope-card .plot-controls { padding: 5px 10px; }
 .scope-card .visual-footer { padding: 4px 10px; }
 .scope-card .chart-wrap { min-height: 76px; grid-template-rows: minmax(52px, 1fr) auto; }

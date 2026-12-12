@@ -91,7 +91,7 @@
         <div class="brand-group">
           <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.6.43</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.6.44</a>
             <button id="version-check" type="button" title="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -99,11 +99,12 @@
         </div>
         <div class="message-slot"><div id="news-ticker" class="news-ticker" role="status" aria-live="polite" hidden><div class="news-ticker-viewport"><div class="news-ticker-track"></div></div></div><div class="message" id="message" hidden><span id="message-text" role="status" aria-live="polite"></span></div></div>
       </div>
-      <div class="topbar-right"><button id="audio-mute" aria-keyshortcuts="M" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Ton ausschalten">Stumm</button><div class="settings-dropdown">
+      <div class="topbar-right"><button id="audio-mute" aria-keyshortcuts="M" class="button button-quiet mute-button" type="button" aria-pressed="false">Stumm</button><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
         <div id="settings-menu" class="settings-menu" role="dialog" aria-labelledby="settings-button" hidden>
           <label class="source-select"><span>Quelle</span><select id="source" aria-label="Quelle"><option value="usb">USB</option><option value="demo">Testsignal</option></select></label>
           <div class="settings-divider" role="separator"></div>
+          <label class="source-select"><span>Erklärungsfenster</span><input id="help-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Laufband</span><input id="news-ticker-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Werbung Stumm</span><input id="ad-mute" class="settings-switch" type="checkbox" role="switch" /></label>
           <div class="settings-divider" role="separator"></div>
@@ -193,7 +194,7 @@
         <div class="dab-controls"><label for="dab-channel">Kanal</label><select id="dab-channel"><option value="">—</option></select><button id="dab-search" type="button">Suchen</button></div>
         <p id="dab-scan-status" role="status" hidden></p>
         <input id="dab-service" type="hidden" value="" />
-        <p id="dab-status" role="status">Betriebsart DAB/DAB+ wählen.</p>
+        <p id="dab-status" role="status" hidden></p>
         <strong id="dab-ensemble"></strong>
         <div id="dab-services" class="dab-services" role="group" aria-label="DAB-Programme"></div>
       </section>

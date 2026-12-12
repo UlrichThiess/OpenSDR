@@ -234,6 +234,15 @@ export const receiverHelp = [
 
 export const settingsHelp = [
     {
+        id: 'help-enabled',
+        text: {
+            de: 'Schaltet die Erklärungsfenster ein oder aus. Bei Ja erscheint nach kurzem Verweilen eine Erklärung. Sie folgt dem Mauszeiger innerhalb der Einstellung und verschwindet beim Verlassen.',
+            en: 'Enables or disables explanation popups. When enabled, an explanation appears after a short hover, follows the pointer within the setting and closes when you leave it.',
+            fr: 'Active ou désactive les explications. Après un court survol, le texte suit le pointeur dans le réglage et disparaît lorsque tu le quittes.',
+            it: 'Attiva o disattiva le spiegazioni. Dopo una breve sosta, il testo segue il puntatore nell’impostazione e scompare quando la lasci.'
+        }
+    },
+    {
         id: 'source',
         text: {
             de: 'USB verwendet einen angeschlossenen RTL-SDR oder SDRplay-Empfänger. Testsignal erzeugt Empfangsdaten ohne Gerät. Die Quelle lässt sich bei gestopptem Empfang wechseln.',
@@ -294,6 +303,138 @@ export const settingsHelp = [
             en: 'After confirmation, resets all settings and layout to defaults and deletes favorites and RDS histories. Save a backup first if you want to keep this data.',
             fr: 'Après confirmation, rétablit tous les réglages et la disposition par défaut et supprime les favoris et les historiques RDS. Crée d’abord une sauvegarde pour conserver ces données.',
             it: 'Dopo la conferma, ripristina tutte le impostazioni e la disposizione predefinite ed elimina i preferiti e le cronologie RDS. Crea prima un backup se vuoi conservare questi dati.'
+        }
+    }
+];
+
+export const modeHelp = [
+    {
+        mode: 'WBFM', selector: '.mode[data-mode="WBFM"]',
+        text: {
+            de: 'Breitband-FM für UKW-Rundfunk, wahlweise in Stereo und mit RDS. Die Empfangsfilterbandbreite ist fest auf {bandwidth} eingestellt.',
+            en: 'Wideband FM for broadcast radio, with optional stereo and RDS. The receive filter bandwidth is fixed at {bandwidth}.',
+            fr: 'FM large bande pour la radiodiffusion, avec stéréo et RDS en option. La largeur du filtre de réception est fixée à {bandwidth}.',
+            it: 'FM a banda larga per la radiodiffusione, con stereo e RDS opzionali. La larghezza del filtro di ricezione è fissa a {bandwidth}.'
+        }
+    },
+    {
+        mode: 'NBFM', selector: '.mode[data-mode="NBFM"]',
+        text: {
+            de: 'Schmalband-FM für analogen Sprechfunk. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar. Ein schmalerer Filter verringert Rauschen und Nachbarkanäle, kann aber die Sprache verzerren.',
+            en: 'Narrowband FM for analogue voice radio. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel. A narrower filter reduces noise and adjacent channels but may distort speech.',
+            fr: 'FM étroite pour les communications vocales analogiques. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur. Un filtre étroit réduit le bruit mais peut déformer la voix.',
+            it: 'FM stretta per comunicazioni vocali analogiche. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore. Un filtro stretto riduce il rumore ma può distorcere la voce.'
+        }
+    },
+    {
+        mode: 'AM', selector: '.mode[data-mode="AM"]',
+        text: {
+            de: 'Amplitudenmodulation für Lang-, Mittel- und Kurzwellenrundfunk sowie analogen Flugfunk. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar. Schmaler hilft bei Störungen, breiter erhält mehr Höhen im Ton.',
+            en: 'Amplitude modulation for longwave, mediumwave and shortwave broadcasts and analogue airband voice. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel. Narrower reduces interference; wider preserves more treble.',
+            fr: 'Modulation d’amplitude pour la radiodiffusion GO, PO et OC et la voix aéronautique analogique. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur. Étroit réduit les interférences ; large conserve davantage d’aigus.',
+            it: 'Modulazione di ampiezza per onde lunghe, medie e corte e voce aeronautica analogica. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore. Un filtro stretto riduce le interferenze; uno largo conserva più acuti.'
+        }
+    },
+    {
+        mode: 'USB', selector: '.mode[data-mode="USB"]',
+        text: {
+            de: 'Oberes Seitenband für SSB-Sprechfunk und passende Datensignale. Gemeint ist die Modulationsart, nicht der USB-Anschluss. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar.',
+            en: 'Upper sideband for SSB voice and compatible data signals. This means the modulation mode, not a USB port. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel.',
+            fr: 'Bande latérale supérieure pour la voix BLU et les signaux de données compatibles. Il s’agit du mode de modulation, pas du port USB. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur.',
+            it: 'Banda laterale superiore per voce SSB e segnali dati compatibili. Indica il modo di modulazione, non la porta USB. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore.'
+        }
+    },
+    {
+        mode: 'LSB', selector: '.mode[data-mode="LSB"]',
+        text: {
+            de: 'Unteres Seitenband für SSB-Sprechfunk und passende Datensignale. Die Gegenstation muss dieselbe Seitenbandlage verwenden. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar.',
+            en: 'Lower sideband for SSB voice and compatible data signals. Use the same sideband as the transmitting station. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel.',
+            fr: 'Bande latérale inférieure pour la voix BLU et les données compatibles. Utilise la même bande latérale que la station émettrice. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur.',
+            it: 'Banda laterale inferiore per voce SSB e segnali dati compatibili. Usa la stessa banda laterale della stazione trasmittente. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore.'
+        }
+    },
+    {
+        mode: 'CW', selector: '.mode[data-mode="CW"]',
+        text: {
+            de: 'Morseempfang: Ein getasteter Träger wird als Ton hörbar. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar. Schmale Filter helfen bei schwachen Signalen; die gewünschte Tonlage stellst du unter CW-Tonhöhe ein.',
+            en: 'Morse reception: a keyed carrier becomes an audible tone. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel. Narrow filters help with weak signals; set the tone pitch with CW pitch.',
+            fr: 'Réception Morse : une porteuse manipulée devient un son audible. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur. Les filtres étroits aident avec les signaux faibles ; règle la hauteur avec Tonalité CW.',
+            it: 'Ricezione Morse: una portante manipolata diventa un tono udibile. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore. I filtri stretti aiutano con segnali deboli; regola il tono con Frequenza CW.'
+        }
+    },
+    {
+        mode: 'DAB', selector: '.mode[data-mode="DAB"]',
+        text: {
+            de: 'Digitalradio DAB und DAB+. Ein Kanal enthält mehrere Programme; wähle Kanal und Sender im DAB-Fenster. Feste Kanalbandbreite: {bandwidth}, Abtastrate: 2,048 MS/s. DLS und verfügbare TPEG-Verkehrsmeldungen werden mit ausgewertet.',
+            en: 'DAB and DAB+ digital radio. A channel carries several programmes; select a channel and station in the DAB panel. Fixed channel bandwidth: {bandwidth}, sample rate: 2.048 MS/s. DLS and available TPEG traffic messages are also decoded.',
+            fr: 'Radio numérique DAB et DAB+. Un canal contient plusieurs programmes ; choisis le canal et la station dans le panneau DAB. Largeur de canal fixe : {bandwidth}, échantillonnage : 2,048 Méch/s. Les textes DLS et les informations trafic TPEG disponibles sont aussi décodés.',
+            it: 'Radio digitale DAB e DAB+. Un canale contiene più programmi; scegli canale e stazione nel pannello DAB. Larghezza del canale fissa: {bandwidth}, campionamento: 2,048 MS/s. Vengono decodificati anche DLS e i messaggi di traffico TPEG disponibili.'
+        }
+    }
+];
+
+export const interfaceHelp = [
+    {
+        id: 'traffic-region',
+        text: {
+            de: 'Filtert Verkehrsmeldungen nach einer Region im erkannten Empfangsland. Alle Regionen zeigt sämtliche Meldungen. Ausländische Meldungen und Meldungen ohne zuordenbare Region bleiben sichtbar. Die Auswahl wird je Land gespeichert.',
+            en: 'Filters traffic messages by region in the detected reception country. All regions shows every message. Foreign messages and messages without a known region remain visible. The selection is saved per country.',
+            fr: 'Filtre les informations trafic par région du pays de réception reconnu. Toutes les régions affiche tous les messages. Les messages étrangers ou sans région identifiable restent visibles. Le choix est mémorisé par pays.',
+            it: 'Filtra i messaggi di traffico per regione del paese di ricezione rilevato. Tutte le regioni mostra ogni messaggio. Quelli esteri o senza regione identificabile restano visibili. La scelta viene salvata per paese.'
+        }
+    },
+    {
+        id: 'itu-region',
+        text: {
+            de: 'Wählt den regionalen Bandplan: Region 1 für Europa und Afrika, Region 2 für Amerika, Region 3 für weite Teile Asiens und den Pazifikraum. Die Auswahl beeinflusst die angezeigten Frequenzbänder; nationale Besonderheiten ergänzt die Länderwahl.',
+            en: 'Selects the regional band plan: Region 1 for Europe and Africa, Region 2 for the Americas, Region 3 for much of Asia and the Pacific. This controls the displayed frequency bands; country selection adds national details.',
+            fr: 'Choisit le plan de bandes régional : région 1 pour l’Europe et l’Afrique, région 2 pour les Amériques, région 3 pour une grande partie de l’Asie et le Pacifique. Le pays ajoute les particularités nationales aux bandes affichées.',
+            it: 'Seleziona il piano di banda regionale: regione 1 per Europa e Africa, regione 2 per le Americhe, regione 3 per gran parte dell’Asia e il Pacifico. La scelta del paese aggiunge le particolarità nazionali alle bande mostrate.'
+        }
+    },
+    {
+        id: 'band-country',
+        text: {
+            de: 'Ergänzt die Bandwahl um die hinterlegten Besonderheiten des gewählten Landes und stellt dessen ITU-Region ein. Regionaler Bandplan verwendet nur die ausgewählte ITU-Region.',
+            en: 'Adds the stored national details for the selected country and selects its ITU region. Regional band plan uses only the selected ITU region.',
+            fr: 'Ajoute les particularités enregistrées du pays choisi et sélectionne sa région UIT. Plan régional utilise uniquement la région UIT sélectionnée.',
+            it: 'Aggiunge le particolarità memorizzate del paese scelto e seleziona la sua regione ITU. Piano regionale usa soltanto la regione ITU selezionata.'
+        }
+    },
+    {
+        id: 'band-group',
+        text: {
+            de: 'Begrenzt die Bandliste auf eine Nutzungsart, zum Beispiel Amateurfunk, Rundfunk oder Flugfunk. Alle Bänder zeigt sämtliche zum gewählten Bandplan passenden Einträge.',
+            en: 'Limits the band list to a category such as amateur radio, broadcasting or airband. All bands shows every entry matching the selected band plan.',
+            fr: 'Limite la liste à un usage, par exemple radioamateur, radiodiffusion ou aviation. Toutes les bandes affiche les entrées correspondant au plan sélectionné.',
+            it: 'Limita l’elenco a un uso, ad esempio radioamatori, radiodiffusione o aviazione. Tutte le bande mostra le voci del piano selezionato.'
+        }
+    },
+    {
+        id: 'band-search',
+        text: {
+            de: 'Durchsucht die Bandliste nach Namen und Beschreibungen. Region, Land und Bandgruppe begrenzen die Ergebnisse weiterhin. Leere das Feld, um wieder alle passenden Bänder zu sehen.',
+            en: 'Searches the band list by name and description. Region, country and category still limit the results. Clear the field to see all matching bands again.',
+            fr: 'Recherche les noms et descriptions dans la liste des bandes. Région, pays et catégorie limitent toujours les résultats. Vide le champ pour revoir toutes les bandes correspondantes.',
+            it: 'Cerca nomi e descrizioni nell’elenco delle bande. Regione, paese e categoria continuano a limitare i risultati. Svuota il campo per vedere di nuovo tutte le bande corrispondenti.'
+        }
+    },
+    {
+        id: 'audio-mute',
+        text: {
+            de: 'Schaltet die Tonwiedergabe aus oder wieder ein. Empfang, Spektrum und Meldungsdekodierung laufen weiter; die eingestellte Lautstärke bleibt erhalten. Tastenkürzel: M. Hebt auch eine laufende Werbestummschaltung auf.',
+            en: 'Mutes or restores audio playback. Reception, spectrum and message decoding continue; the volume setting is retained. Shortcut: M. Also releases an active advertising mute.',
+            fr: 'Coupe ou rétablit le son. Réception, spectre et décodage des messages continuent ; le volume réglé est conservé. Raccourci : M. Interrompt aussi une coupure publicitaire en cours.',
+            it: 'Disattiva o riattiva l’audio. Ricezione, spettro e decodifica dei messaggi continuano; il volume impostato resta invariato. Scorciatoia: M. Annulla anche una pausa audio pubblicitaria attiva.'
+        }
+    },
+    {
+        id: 'settings-button',
+        text: {
+            de: 'Öffnet das Einstellungsmenü für Quelle, Erklärungsfenster, Laufband und Werbung Stumm. Hier kannst du Einstellungen sichern oder laden sowie das Layout oder alle Einstellungen zurücksetzen.',
+            en: 'Opens settings for the source, explanations, news ticker and advertising mute. You can also save or load settings and reset the layout or all settings.',
+            fr: 'Ouvre les réglages de source, explications, bandeau et coupure publicitaire. Tu peux aussi sauvegarder ou charger les réglages et réinitialiser la disposition ou tous les réglages.',
+            it: 'Apre le impostazioni di sorgente, spiegazioni, notiziario e audio pubblicitario. Puoi anche salvare o caricare le impostazioni e ripristinare la disposizione o tutte le impostazioni.'
         }
     }
 ];

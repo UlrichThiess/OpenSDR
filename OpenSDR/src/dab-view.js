@@ -63,7 +63,7 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
         audioInfo.clear(); buttons.clear();
         renderHeader();
         $('dab-ensemble').textContent = '';
-        setStatus(!enabled ? t('Betriebsart DAB/DAB+ wählen.') : running ? t('Suche DAB-Signal …') : t('Empfang starten und DAB-Kanal wählen.'));
+        setStatus(!enabled ? '' : running ? t('Suche DAB-Signal …') : t('Empfang starten und DAB-Kanal wählen.'));
     }
     renderHeader();
     return {

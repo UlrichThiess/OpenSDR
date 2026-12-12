@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6.44 · Zwischenstand
+
+- **Erklärungsfenster:** Geöffnete Hilfe bleibt innerhalb der zugehörigen Einstellung sichtbar und folgt dem Mauszeiger. Globaler, gespeicherter Ein/Aus-Schalter direkt über Laufband; auch Sicherung, Wiederherstellung und Standardwerte berücksichtigen ihn.
+- **Weitere Erklärungen:** Alle sieben Betriebsartbuttons erläutern Zweck und tatsächlich verfügbare Filterbandbreiten. TMC-Region, ITU-Region, Land, Bandgruppe, Bandsuche, Stumm und Einstellungen erhalten ebenfalls Hilfe in allen vier Sprachen.
+- **Aufgeräumte Anzeige:** DAB-Moduswahlhinweis entfernt; Fenstertitelelemente zeigen keine grünen Fokusrahmen mehr.
+
 ## 2.2.6.43 · Zwischenstand
 
 - **Erklärungen ohne Klick:** Info-Symbole entfernt. Kurzes Verweilen auf einer Empfängereinstellung öffnet den Erklärungstext ohne Überschrift am Mauszeiger; Bewegung schließt ihn, nach erneutem Verweilen erscheint er wieder. Auch deaktivierte Felder und die Tastaturbedienung werden unterstützt.
