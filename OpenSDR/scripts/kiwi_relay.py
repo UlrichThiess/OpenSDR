@@ -13,7 +13,7 @@ import threading
 import time
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-USER_AGENT = 'OpenSDR/2.2.7.2 KiwiSDR relay'
+USER_AGENT = 'OpenSDR/2.2.7.3 KiwiSDR relay'
 DIRECTORIES = ('http://rx.linkfanel.net/kiwisdr_com.js', 'http://rx.kiwisdr.com/')
 MAX_BYTES = 4 * 1024 * 1024
 _cache = {}
@@ -193,6 +193,7 @@ def websocket(handler, url, session, stream):
         accept = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
         if not re.match(r'^HTTP/1\.[01] 101\b', lines[0]) or fields.get('sec-websocket-accept') != accept:
             raise ValueError('upstream_websocket_rejected')
+        handler.protocol_version = 'HTTP/1.1'
         handler.kiwi_upgraded = True
         handler.send_response(101)
         handler.send_header('Upgrade', 'websocket')

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.7.3 – KiwiSDR-WebSocket-Handshake
+
+- Der Vermittlungsdienst bestätigt WebSocket-Upgrades ausdrücklich mit HTTP/1.1. Der vollständige HTTP-Handshake wird zusätzlich ohne Netzwerkzugriff geprüft.
+
+
 ## 2.2.7.2 – KiwiSDR
 
 - Öffentliche KiwiSDR-Empfänger unter Einstellungen → Quelle mit Suche, Statusprüfung und manueller Adresse.

@@ -120,5 +120,36 @@ class Relay(unittest.TestCase):
         self.assertTrue(upstream.closed)
 
 
+    def test_real_handler_sends_http_1_1_upgrade(self):
+        import serve
+        key = base64.b64encode(b'0123456789abcdef').decode()
+        accept = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
+        class Browser:
+            def __init__(self):
+                self.input = io.BytesIO((
+                    'GET /api/kiwi/stream?url=http%3A%2F%2Freceiver.example%2F&session=1700000000000&stream=SND HTTP/1.1\r\n'
+                    'Host: localhost:4173\r\nOrigin: http://localhost:4173\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                    'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ' + key + '\r\n\r\n').encode())
+                self.output = bytearray()
+            def makefile(self, *args): return self.input
+            def sendall(self, value): self.output.extend(value)
+            def recv(self, size): return b''
+            def settimeout(self, value): pass
+        class Upstream:
+            def __init__(self):
+                self.input = io.BytesIO(('HTTP/1.1 101 Switching Protocols\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n').encode())
+            def sendall(self, value): pass
+            def recv(self, size): return self.input.read(size)
+            def settimeout(self, value): pass
+            def close(self): pass
+        class QuietHandler(serve.Handler):
+            def log_message(self, *args): pass
+        browser = Browser()
+        with patch.object(relay, 'receiver_status', return_value=ACTIVE), patch.object(relay, 'connect_public', return_value=(urlsplit('http://receiver.example/'), Upstream())):
+            QuietHandler(browser, ('127.0.0.1', 12345), None)
+        self.assertTrue(bytes(browser.output).startswith(b'HTTP/1.1 101 '), bytes(browser.output))
+        self.assertIn(('Sec-WebSocket-Accept: ' + accept).encode(), browser.output)
+
+
 if __name__ == '__main__':
     unittest.main()
