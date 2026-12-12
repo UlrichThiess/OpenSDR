@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.6.43 · Zwischenstand
+
+- **Erklärungen ohne Klick:** Info-Symbole entfernt. Kurzes Verweilen auf einer Empfängereinstellung öffnet den Erklärungstext ohne Überschrift am Mauszeiger; Bewegung schließt ihn, nach erneutem Verweilen erscheint er wieder. Auch deaktivierte Felder und die Tastaturbedienung werden unterstützt.
+- **Hilfe im Einstellungsmenü:** Quelle, Laufband, Werbung Stumm, Laden, Sichern sowie beide Zurücksetzen-Befehle erhalten dieselbe Hilfe in allen vier Sprachen. Beim Klicken, Ziehen und Scrollen bleibt die Bedienung frei; die aktuelle Werbestumm-Zeit bleibt in der Erklärung erhalten.
+
 ## 2.2.6.42 · Zwischenstand
 
 - **Maus und Tastatur:** Kreuzcursor in Signal-/Audiospektrum und Wasserfall; beim Signalziehen weiterhin eine greifende Hand. Fenstertitel zeigen beim linken Drücken sofort die greifende Hand und keine Bedienhinweise mehr. Leertaste über einem Titel klappt das Fenster auf/zu, M schaltet Stumm; Texteingaben und modale Dialoge bleiben ausgenommen.

@@ -811,9 +811,5 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .news-ticker-track.is-static > span:not(:first-child) { display: none; }
 .message-slot:has(.message:not([hidden])) .news-ticker-track { visibility: hidden; }
 
-.receiver-help-row { position: relative; padding-right: 26px; }
-.receiver-help-row:has(> [hidden]) { display: none; }
-.receiver-help-button { position: absolute; top: 2px; right: 0; width: 18px; height: 18px; padding: 0; border: 1px solid #618d99; border-radius: 50%; color: #b6e4e6; background: #152b37; font: 600 12px/16px system-ui, sans-serif; }
-.receiver-help-button:focus-visible { outline: 2px solid #68e6cf; outline-offset: 3px; }
 .receiver-help-popup { position: fixed; z-index: 1200; max-width: min(360px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 12px 14px; border: 1px solid #618d99; border-radius: 7px; color: #dcecf2; background: #132431; box-shadow: 0 8px 26px #0008; font: 13px/1.5 system-ui, sans-serif; white-space: pre-wrap; pointer-events: none; }
 .receiver-help-popup[hidden] { display: none; }

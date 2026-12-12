@@ -1245,9 +1245,9 @@ function renderMuteState() {
     $('audio-mute').setAttribute('aria-pressed', String(audioPlayer.getMuted()));
     $('audio-mute').title = muted ? t('Ton einschalten') : t('Ton ausschalten');
     $('ad-mute').checked = adMute.enabled;
-    $('ad-mute').title = adMute.active
+    $('ad-mute').dataset.helpDetail = adMute.active
         ? tr`Werbung stumm bis ${new Date(adMute.until).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`
-        : t('Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten');
+        : '';
 }
 
 function currentReceiverControls() {
@@ -1388,7 +1388,7 @@ audioFilterFavorites = initAudioFilterFavorites({ initial: preferences.audioFilt
     onChange: persistPreferences, onGrow: extra => layout.growPanel('audio', extra), onMinimum: height => layout.setPanelMinimum('audio', height) });
 initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
-initReceiverHelp($('receiver-controls'));
+initReceiverHelp($('receiver-controls'), $('settings-menu'));
 const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', read: (x, y) => {
     const bounds = plotBounds(), frequency = position => bounds.min + position * (bounds.max - bounds.min);
     if (id === 'waterfall') return { frequency: frequency(x), ...waterfallSamples.read(x * $(id).width, y * $(id).height) };

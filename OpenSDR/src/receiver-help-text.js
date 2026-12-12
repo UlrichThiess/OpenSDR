@@ -231,3 +231,69 @@ export const receiverHelp = [
         }
     }
 ];
+
+export const settingsHelp = [
+    {
+        id: 'source',
+        text: {
+            de: 'USB verwendet einen angeschlossenen RTL-SDR oder SDRplay-Empfänger. Testsignal erzeugt Empfangsdaten ohne Gerät. Die Quelle lässt sich bei gestopptem Empfang wechseln.',
+            en: 'USB uses a connected RTL-SDR or SDRplay receiver. Test signal generates reception data without a device. Stop reception before changing the source.',
+            fr: 'USB utilise un récepteur RTL-SDR ou SDRplay connecté. Le signal de test génère des données sans appareil. Arrête la réception avant de changer de source.',
+            it: 'USB usa un ricevitore RTL-SDR o SDRplay collegato. Il segnale di prova genera dati senza un dispositivo. Arresta la ricezione prima di cambiare sorgente.'
+        }
+    },
+    {
+        id: 'news-ticker-enabled',
+        text: {
+            de: 'Zeigt neue RDS-/DLS- und TMC-/TPEG-Meldungen als Lauftext im Kopf an. Bei Ja bleibt der grüne Rahmen auch ohne Meldung sichtbar; bei Nein werden Rahmen und Lauftext ausgeblendet.',
+            en: 'Shows new RDS/DLS and TMC/TPEG messages as scrolling text in the header. When enabled, the green frame remains visible without a message. Disabling hides both frame and text.',
+            fr: 'Affiche les nouveaux messages RDS/DLS et TMC/TPEG en texte défilant dans l’en-tête. Le cadre vert reste visible même sans message. Désactiver masque le cadre et le texte.',
+            it: 'Mostra i nuovi messaggi RDS/DLS e TMC/TPEG come testo scorrevole nell’intestazione. Il bordo verde resta visibile anche senza messaggi. Disattivando, bordo e testo scompaiono.'
+        }
+    },
+    {
+        id: 'ad-mute',
+        text: {
+            de: 'Schaltet den Ton stumm, sobald eine RDS-/DLS-Meldung das Wort „Werbung“ enthält. Der Ton kehrt zur nächsten vollen oder halben Stunde zurück. Mit M oder Stumm kannst du ihn vorher wieder einschalten.',
+            en: 'Mutes audio when an RDS/DLS message contains the German word “Werbung”. Audio returns at the next full or half hour. Press M or Mute to restore it sooner.',
+            fr: 'Coupe le son lorsqu’un message RDS/DLS contient le mot allemand « Werbung ». Le son revient à la prochaine heure ou demi-heure. Appuie sur M ou Muet pour le rétablir avant.',
+            it: 'Disattiva l’audio quando un messaggio RDS/DLS contiene la parola tedesca «Werbung». L’audio torna alla prossima ora o mezz’ora. Premi M o Muto per riattivarlo prima.'
+        }
+    },
+    {
+        id: 'settings-load',
+        text: {
+            de: 'Lädt eine gespeicherte OpenSDR-Sicherung aus einer JSON-Datei. Die enthaltenen Einstellungen, das Layout, Favoriten und RDS-Verläufe ersetzen die entsprechenden aktuellen Daten.',
+            en: 'Loads an OpenSDR backup from a JSON file. Included settings, layout, favorites and RDS histories replace the corresponding current data.',
+            fr: 'Charge une sauvegarde OpenSDR depuis un fichier JSON. Les réglages, la disposition, les favoris et les historiques RDS inclus remplacent les données actuelles correspondantes.',
+            it: 'Carica un backup OpenSDR da un file JSON. Le impostazioni, la disposizione, i preferiti e le cronologie RDS inclusi sostituiscono i dati attuali corrispondenti.'
+        }
+    },
+    {
+        id: 'settings-save',
+        text: {
+            de: 'Speichert die aktuellen Einstellungen einschließlich Empfängerprofilen, Layout, Favoriten und RDS-Verläufen als JSON-Datei zum Herunterladen. Du kannst sie später mit Laden wiederherstellen.',
+            en: 'Downloads current settings, including receiver profiles, layout, favorites and RDS histories, as a JSON file. Use Load to restore them later.',
+            fr: 'Télécharge un fichier JSON contenant les réglages actuels, les profils de récepteur, la disposition, les favoris et les historiques RDS. Utilise Charger pour les restaurer.',
+            it: 'Scarica un file JSON con le impostazioni attuali, i profili dei ricevitori, la disposizione, i preferiti e le cronologie RDS. Usa Carica per ripristinarli.'
+        }
+    },
+    {
+        id: 'settings-reset-layout',
+        text: {
+            de: 'Setzt Anordnung, Größen und Klappzustände der Fenster auf die Standardansicht zurück. Empfangseinstellungen, Favoriten und gespeicherte Meldungen bleiben erhalten.',
+            en: 'Restores the default window arrangement, sizes and collapsed states. Receiver settings, favorites and saved messages are retained.',
+            fr: 'Rétablit la disposition, les tailles et les états repliés des fenêtres par défaut. Les réglages de réception, les favoris et les messages enregistrés sont conservés.',
+            it: 'Ripristina disposizione, dimensioni e stati di apertura predefiniti delle finestre. Le impostazioni di ricezione, i preferiti e i messaggi salvati vengono conservati.'
+        }
+    },
+    {
+        id: 'settings-reset-all',
+        text: {
+            de: 'Setzt nach Bestätigung alle Einstellungen und das Layout auf Standardwerte zurück und löscht Favoriten sowie RDS-Verläufe. Erstelle vorher eine Sicherung, wenn du diese Daten behalten möchtest.',
+            en: 'After confirmation, resets all settings and layout to defaults and deletes favorites and RDS histories. Save a backup first if you want to keep this data.',
+            fr: 'Après confirmation, rétablit tous les réglages et la disposition par défaut et supprime les favoris et les historiques RDS. Crée d’abord une sauvegarde pour conserver ces données.',
+            it: 'Dopo la conferma, ripristina tutte le impostazioni e la disposizione predefinite ed elimina i preferiti e le cronologie RDS. Crea prima un backup se vuoi conservare questi dati.'
+        }
+    }
+];
