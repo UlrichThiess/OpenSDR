@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6.38 · Zwischenstand
+
+- **RDS:** Wiederverwendbare Mischpuffer sparen Speicherzuweisungen je IQ-Block. Basisbandsamples und dekodierte Meldungen werden gegen den bisherigen Rechenweg geprüft; Audiofilter und Wiedergabetaktung bleiben unverändert.
+- **Performance-Diagnose:** RDS-Verarbeitung, Demodulation, Audiofilter und PCM-Kopie einzeln messen. Dazu kommen IQ-Wartezeit, offene DSP-Aufträge, Audiopuffer, Blockpegel und getrennte Zähler für Start, knappen/leeren Puffer, Rückstau und Pegel ab 0 dBFS.
+- **RSP-Diagnose:** Rohpufferfüllung, IQ-Restpuffer, verworfene Bytes und Paketlücken im Messbericht. Audioeinstellungen und Browserlatenzen erleichtern Vergleiche. Messungen bleiben auf Anforderung begrenzt.
+
 ## 2.2.6.37 · Zwischenstand
 
 - **Audioanzeige:** Beide Stereokanäle gemeinsam in einer komplexen FFT auswerten. Kanalgewichtung, Gegenphase, DC-Abzug und Auflösung bleiben erhalten. Frequenzraster und Achsenbeschriftung werden bei unveränderten Einstellungen wiederverwendet; das verdeckte 2D-Raster entfällt in 3D.

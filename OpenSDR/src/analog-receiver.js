@@ -51,7 +51,7 @@ export class AnalogReceiver {
         if (this.pending.size >= 2) throw new Error('Audio-/RDS-Verarbeitung: Zu viele ausstehende IQ-Blöcke.');
         const worker = this.open(), epoch = this.epoch, audioGeneration = this.player.generation || 0;
         const diagnostics = this.diagnostics(), measure = !!diagnostics?.active;
-        const measurement = diagnostics?.startedAt;
+        const measurement = diagnostics?.session;
         const start = measure ? performance.now() : 0;
         const id = ++this.serial, I = block.I.slice(), Q = block.Q.slice();
         const resultPromise = new Promise((resolve, reject) => {
@@ -64,9 +64,12 @@ export class AnalogReceiver {
                 }, [I.buffer, Q.buffer]);
             } catch (error) { this.fail(error); }
         });
-        if (measure) diagnostics.record('Worker-Versand Hauptthread', performance.now() - start);
+        if (measure) {
+            diagnostics.record('Worker-Versand Hauptthread', performance.now() - start);
+            diagnostics.sample?.('DSP-Auftraege offen', this.pending.size, 'Bloecke');
+        }
         const result = await resultPromise;
-        const measuredReply = measure && diagnostics.active && diagnostics.startedAt === measurement;
+        const measuredReply = measure && diagnostics.active && diagnostics.session === measurement;
         if (measuredReply) {
             diagnostics.record('Worker-Antwortzeit', performance.now() - start);
             for (const [name, duration] of Object.entries(result?.timings || {})) diagnostics.record(name, duration);
@@ -89,7 +92,18 @@ export class AnalogProcessingSource {
     setParameter(name, value) { return this.source.setParameter(name, value); }
     startReceiving() { return this.source.startReceiving(); }
     async readSamples(length) {
+        const diagnostics = this.receiver.diagnostics?.(), measure = !!diagnostics?.active;
+        const session = diagnostics?.session, start = measure ? performance.now() : 0;
         const block = await this.source.readSamples(length);
+        if (!this.closed && measure && diagnostics.active && diagnostics.session === session) {
+            diagnostics.record('IQ-Daten warten', performance.now() - start);
+            diagnostics.sample('IQ-Blockdauer', block.I.length / this.receiver.rate * 1000, 'ms');
+            const data = block.data || {};
+            diagnostics.sample('RSP-Rohpuffer', data.rspBufferedBlocks, 'Bloecke');
+            diagnostics.sample('RSP-IQ-Restpuffer', data.rspBufferedSamples / this.receiver.rate * 1000, 'ms');
+            diagnostics.sample('RSP-Verworfene Bytes gesamt', data.rspDroppedBytes, 'Bytes');
+            diagnostics.sample('RSP-Paketluecken gesamt', data.rspGaps, 'Luecken');
+        }
         if (!this.closed) await this.receiver.process(block);
         return block;
     }

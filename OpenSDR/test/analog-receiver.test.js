@@ -113,6 +113,41 @@ test('Worker-Diagnose trennt Laufzeit, Antwortzeit und Hauptthread-Ausgabe und b
     assert.equal(rows.length, count); f.receiver.close();
 });
 
+test('IQ-Wartezeit und RSP-Puffer gehoeren nur zum aktuellen Messfenster', async () => {
+    let deliver;
+    const rows = [], metrics = [], d = { active: true, session: 1, record: (...v) => rows.push(v), sample: (...v) => metrics.push(v) };
+    const block = { ...input(), data: { rspGaps: 2, rspBufferedBlocks: 3, rspBufferedSamples: 1024, rspDroppedBytes: 1234 } };
+    const source = new AnalogProcessingSource({ readSamples: () => new Promise(resolve => { deliver = resolve; }) },
+        { diagnostics: () => d, rate: 1024000, process: async () => {} });
+    const first = source.readSamples(3); deliver(block); assert.strictEqual(await first, block);
+    assert.equal(rows[0][0], 'IQ-Daten warten');
+    assert.deepEqual(metrics.find(([n]) => n === 'RSP-IQ-Restpuffer'), ['RSP-IQ-Restpuffer', 1, 'ms']);
+    assert.deepEqual(metrics.find(([n]) => n === 'RSP-Verworfene Bytes gesamt'), ['RSP-Verworfene Bytes gesamt', 1234, 'Bytes']);
+    const old = source.readSamples(3); d.session++; deliver(block); await old;
+    assert.equal(rows.length, 1);
+    d.active = false; const inactive = source.readSamples(3); deliver(block); await inactive; assert.equal(rows.length, 1);
+});
+
+test('DSP-Teilzeiten lassen sich waehrend laufendem Empfang zuschalten, Audio bleibt identisch', () => {
+    const core = new AnalogCore(), reference = new AnalogCore();
+    const config = { rate: 2048000, outputRate: 48000, mode: { scheme: 'WBFM', stereo: true }, controls,
+        rdsEnabled: true, reset: 0, audioGeneration: 0, filter: { bypass: false, gain: -3 } };
+    let n = 0;
+    for (const block of radioFixture(config.rate, .15)) {
+        const measure = ++n % 2 === 0;
+        const expected = reference.process({ block, config }), actual = core.process({ block, config, measure });
+        assert.deepEqual(actual.left, expected.left); assert.deepEqual(actual.right, expected.right);
+        assert.deepEqual(actual.messages, expected.messages);
+        if (!measure) { assert.equal(actual.timings, null); continue; }
+        for (const name of ['RDS Kanalfilter Worker', 'RDS FM + Mischer Worker', 'RDS Basisbandfilter Worker',
+            'RDS Bit-/Gruppendecoder Worker', 'Audiofilter Worker', 'Audio-Kopie Worker', 'Demodulation Worker']) {
+            assert.ok(Number.isFinite(actual.timings[name]) && actual.timings[name] >= 0, name);
+        }
+        const total = actual.timings['Audiofilter Worker'] + actual.timings['Audio-Kopie Worker'] + actual.timings['Demodulation Worker'];
+        assert.ok(Math.abs(total - actual.timings['Demodulation + Audiofilter Worker']) < .001);
+    }
+});
+
 test('Worker-DSP liefert bei unregelmaessigen Bloecken dieselben Audio-Samples und RDS-Gruppen wie bisher', () => {
     const rate = 2048000, outputRate = 48000, mode = { scheme: 'WBFM', stereo: true };
     const config = { rate, outputRate, mode, controls, rdsEnabled: true, reset: 0, audioGeneration: 0,

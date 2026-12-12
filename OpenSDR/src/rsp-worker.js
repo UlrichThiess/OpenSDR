@@ -97,7 +97,8 @@ async function read(length) {
     if ((streamRecovered || recovered) && (stableSamples += length) >= rate * 10) {
         streamRecovered = false; recovered = false; stableSamples = 0;
     }
-    return { I, Q, frequency, data: { rspGaps: module._rsp_gaps() } };
+    return { I, Q, frequency, data: { rspGaps: module._rsp_gaps(), rspBufferedBlocks: stream.blocks.length,
+        rspBufferedSamples: available, rspDroppedBytes: stream.droppedBytes } };
 }
 async function handle(type, value) {
     if (failure && type !== 'close') throw failure;

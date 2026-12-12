@@ -62,6 +62,10 @@ test('Worker serialisiert zwei laufende Leseauftraege und schnelle Frequenzwechs
         assert.deepEqual(blocks.map(b => b.frequency), [99500000, 99500000, 97000000, 101500000]);
         for (const block of blocks) {
             assert.equal(block.I.length, 102400);
+            assert.ok(Number.isInteger(block.data.rspBufferedBlocks));
+            assert.ok(block.data.rspBufferedBlocks >= 0 && block.data.rspBufferedBlocks <= 8);
+            assert.ok(block.data.rspBufferedSamples >= 0);
+            assert.ok(block.data.rspDroppedBytes >= 0);
             assert.ok(block.I.every(value => value === block.frequency), 'Keine alten gepufferten Samples unter neuer Frequenz');
         }
         assert.equal(calls.filter(c => c[0] === 'rsp_start').length, 1);

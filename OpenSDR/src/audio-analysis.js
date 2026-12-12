@@ -6,7 +6,8 @@ const db = (power) => power > 1e-12 ? 10 * Math.log10(power) : -120;
 
 // Analyse des Stereo-Audios nach Demodulation/Rauschsperre, vor dem Lautstaerkeregler.
 export class AudioAnalysis {
-    constructor(sampleRate = 48000, size = 2048) {
+    constructor(sampleRate = 48000, size = 2048, diagnostics = () => null) {
+        this.diagnostics = diagnostics;
         this.sampleRate = sampleRate;
         this.setSize(size);
         this.reset();
@@ -47,6 +48,12 @@ export class AudioAnalysis {
             this.position = (this.position + 1) % this.size;
         }
         energy /= length;
+        const diagnostics = this.diagnostics();
+        if (diagnostics?.active) {
+            diagnostics.sample('Audio-Block RMS', db(energy), 'dBFS');
+            diagnostics.sample('Audio-Blockspitze', db(peak ** 2), 'dBFS');
+            diagnostics.count('Audio-Bloecke ab 0 dBFS', peak >= 1 ? 1 : 0);
+        }
         const alpha = 1 - Math.exp(-length / this.sampleRate / (energy > this.energy ? .04 : .35));
         this.energy += (energy - this.energy) * alpha; this.peak = peak;
         if (peak >= 1) this.clipUntil = now + 750;
@@ -80,8 +87,9 @@ export class AudioAnalysis {
 
 // Oeffentliche Player-Schnittstelle; keine Aenderungen an der Fremdbibliothek.
 export class MonitoredPlayer {
-    constructor(player = new BufferedAudioPlayer(), filter) {
-        this.player = player; this.analysis = new AudioAnalysis(player.sampleRate);
+    constructor(player, filter, diagnostics = () => null) {
+        player ??= new BufferedAudioPlayer(undefined, diagnostics);
+        this.player = player; this.analysis = new AudioAnalysis(player.sampleRate, 2048, diagnostics);
         this.filter = new AudioFilterProcessor(player.sampleRate, filter);
         this.generation = 0;
     }

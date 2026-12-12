@@ -45,6 +45,7 @@ export class RdsDecoder {
         this.channel = getIqResampler(this.sampleRate, this.mixedRate, { lowPassFrequency: Math.min(110000, this.mixedRate * .44), taps: 32 });
         this.baseband = getIqResampler(this.mixedRate, 19000, { lowPassFrequency: 2600, taps: 32 });
         this.mixerPhase = 0;
+        this.mixedI = this.mixedQ = null;
         this.previousI = null;
         this.previousQ = null;
         this.samplesI = new Float32Array(16);
@@ -64,12 +65,19 @@ export class RdsDecoder {
         this.validBlocks = 0;
     }
 
-    receiveSamples(block) {
+    receiveSamples(block, timings = null) {
         if (!this.enabled) return;
+        const start = timings ? performance.now() : 0;
         const [I, Q] = this.channel.resample(block.I, block.Q);
+        const channelAt = timings ? performance.now() : 0;
         this.inputSamples += block.I.length;
         const increment = 2 * Math.PI * 57000 / this.mixedRate;
-        const mixedI = new Float32Array(I.length), mixedQ = new Float32Array(I.length);
+        // Arbeitspuffer wiederverwenden; der Resampler verarbeitet sie synchron.
+        if (!this.mixedI || this.mixedI.length < I.length) {
+            this.mixedI = new Float32Array(I.length); this.mixedQ = new Float32Array(I.length);
+        }
+        const mixedI = this.mixedI.subarray(0, I.length), mixedQ = this.mixedQ.subarray(0, I.length);
+        if (this.previousI === null && I.length) { mixedI[0] = 0; mixedQ[0] = 0; }
         for (let n = 0; n < I.length; n++) {
             const i = I[n];
             const q = Q[n];
@@ -85,8 +93,16 @@ export class RdsDecoder {
             this.mixerPhase += increment;
             if (this.mixerPhase > 2 * Math.PI) this.mixerPhase -= 2 * Math.PI;
         }
+        const mixedAt = timings ? performance.now() : 0;
         const [baseI, baseQ] = this.baseband.resample(mixedI, mixedQ);
+        const basebandAt = timings ? performance.now() : 0;
         for (let n = 0; n < baseI.length; n++) this.pushBaseband(baseI[n], baseQ[n]);
+        if (timings) {
+            timings['RDS Kanalfilter Worker'] = channelAt - start;
+            timings['RDS FM + Mischer Worker'] = mixedAt - channelAt;
+            timings['RDS Basisbandfilter Worker'] = basebandAt - mixedAt;
+            timings['RDS Bit-/Gruppendecoder Worker'] = performance.now() - basebandAt;
+        }
     }
 
     diagnostics() {

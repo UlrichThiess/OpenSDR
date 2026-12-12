@@ -15,6 +15,21 @@ function steady(left, right = left) {
 }
 const maximum = values => values.indexOf(Math.max(...values));
 
+test('Audio-Diagnose misst beide Kanaele vor Lautstaerke, ohne PCM oder Analyse zu veraendern', () => {
+    const metrics = [], counts = [], diagnostic = { active: true,
+        sample: (...args) => metrics.push(args), count: (...args) => counts.push(args) };
+    const analysis = new AudioAnalysis(48000, 2048, () => diagnostic), reference = new AudioAnalysis();
+    const left = Float32Array.of(.25, -.25), right = Float32Array.of(1.25, -1.25);
+    const original = [left.slice(), right.slice()];
+    analysis.push(left, right, 100); reference.push(left, right, 100);
+    assert.deepEqual(analysis.read(100), reference.read(100));
+    assert.deepEqual([left, right], original);
+    assert.ok(Math.abs(metrics.find(([n]) => n === 'Audio-Blockspitze')[1] - 20 * Math.log10(1.25)) < 1e-8);
+    assert.ok(Math.abs(metrics.find(([n]) => n === 'Audio-Block RMS')[1] - 10 * Math.log10((.25 ** 2 + 1.25 ** 2) / 2)) < 1e-8);
+    assert.deepEqual(counts, [['Audio-Bloecke ab 0 dBFS', 1]]);
+    diagnostic.active = false; analysis.push(left, right, 110); assert.equal(metrics.length, 2);
+});
+
 test('Audio-RMS und FFT haben bekannte dBFS-Werte und die richtige Tonfrequenz', () => {
     const { analysis, reading } = steady(tone(.5));
     assert.ok(Math.abs(reading.rmsDb - (-9.0309)) < .02, String(reading.rmsDb));

@@ -14,6 +14,29 @@ function context() {
 }
 const samples = seconds => new Float32Array(Math.round(seconds * 48000)).fill(.1);
 
+test('Audio-Diagnose unterscheidet Start, knappen Puffer, Leerstand und Rueckstau ohne Aenderung der Ausgabe', async () => {
+    const counts = {}, metrics = [], diagnostics = { active: true,
+        count: (name, value) => { counts[name] = (counts[name] || 0) + value; },
+        sample: (...args) => metrics.push(args) };
+    const ac = context(), reference = context();
+    const player = new BufferedAudioPlayer(() => ac, () => diagnostics), old = new BufferedAudioPlayer(() => reference);
+    await player.start(); await old.start();
+    for (const time of [0, .168, .5, ...Array(20).fill(.5)]) {
+        ac.currentTime = reference.currentTime = time;
+        const block = samples(.05); player.play(block); old.play(block);
+        assert.equal(ac.nodes.at(-1).at, reference.nodes.at(-1).at);
+        assert.deepEqual(ac.nodes.at(-1).buffer.data, reference.nodes.at(-1).buffer.data);
+        assert.equal(player.nextAt, old.nextAt);
+    }
+    assert.equal(counts['Audio-Pufferstarts'], 1);
+    assert.equal(counts['Audio-Puffer knapp'], 1);
+    assert.equal(counts['Audio-Puffer leer'], 1);
+    assert.ok(counts['Audio-Rueckstau verworfen'] > 0);
+    assert.ok(metrics.some(([name, value]) => name === 'Audio-Vorlauf vor Block' && value < 0));
+    const previous = metrics.length; diagnostics.active = false; player.play(samples(.05)); assert.equal(metrics.length, previous);
+    await player.stop(); await old.stop();
+});
+
 test('Audio: variable DAB-Blocklaengen schliessen ohne Luecke oder Ueberlappung aneinander an', async () => {
     const ac = context(), player = new BufferedAudioPlayer(() => ac); player.setDigital(true); await player.start();
     let end = .3;

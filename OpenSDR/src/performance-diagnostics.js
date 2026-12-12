@@ -16,7 +16,7 @@ export class PerformanceDiagnostics {
     start(seconds = 10) {
         if (this.active) this.stop();
         const duration = Number.isFinite(seconds) ? Math.max(1, Math.min(60, seconds)) : 10;
-        this.timings = new Map(); this.graphics = new Map(); this.session = (this.session || 0) + 1;
+        this.timings = new Map(); this.graphics = new Map(); this.metrics = new Map(); this.counters = new Map(); this.session = (this.session || 0) + 1;
         this.frames = 0; this.rafAt = this.drawAt = this.iqAt = null;
         this.backgroundMs = 0; this.startedAt = this.now(); this.hiddenAt = this.hidden() ? this.startedAt : null;
         this.startedSettings = this.context(); this.active = true; this.supported = [];
@@ -41,6 +41,21 @@ export class PerformanceDiagnostics {
         let row = this.graphics.get(name);
         if (!row) { row = { frames: 0, image: null }; this.graphics.set(name, row); }
         if (row.image !== image) { row.frames++; row.image = image; }
+    }
+    sample(name, value, unit) {
+        if (!this.active || !Number.isFinite(value)) return;
+        let row = this.metrics.get(name);
+        if (!row) {
+            row = { unit, values: [], count: 0, total: 0, min: value, max: value, first: value, last: value };
+            this.metrics.set(name, row);
+        }
+        if (row.unit !== unit) return;
+        row.count++; row.total += value; row.min = Math.min(row.min, value); row.max = Math.max(row.max, value); row.last = value;
+        if (row.values.length < 20000) row.values.push(value);
+    }
+    count(name, amount = 1) {
+        if (!this.active || !Number.isSafeInteger(amount) || amount < 0) return;
+        this.counters.set(name, (this.counters.get(name) || 0) + amount);
     }
     entries(entries) {
         for (const entry of entries) {
@@ -96,14 +111,21 @@ export class PerformanceDiagnostics {
         this.active = false;
         const timings = Object.fromEntries([...this.timings].map(([name, row]) => [name, timingSummary(row.values, row.count, row.total, row.max)]));
         const graphics = Object.fromEntries([...this.graphics].map(([name, row]) => [name, { frames: row.frames, fps: visible ? round(row.frames * 1000 / visible) : 0 }]));
+        const metrics = Object.fromEntries([...this.metrics].map(([name, row]) => {
+            const summary = timingSummary(row.values, row.count, row.total, row.max);
+            return [name, { unit: row.unit, count: row.count, samples: row.values.length, min: round(row.min), max: round(row.max),
+                mean: summary.meanMs, median: summary.medianMs, p95: summary.p95Ms, first: round(row.first), last: round(row.last) }];
+        }));
         this.last = {
             format: 'opensdr-performance', timestamp: new Date().toISOString(), durationMs: round(duration), backgroundMs: round(background),
             frames: this.frames, drawFps: visible ? round(this.frames * 1000 / visible) : 0, targetFps: 30,
             supportedObservers: this.supported.slice(), settingsStart: this.startedSettings, settingsEnd: this.context(), timings, graphics,
+            metrics, counters: Object.fromEntries(this.counters),
             note: 'drawFps zaehlt Zeichenlaeufe; graphics zaehlt unterschiedliche angezeigte 3D-Bilder (Historie Zieltakt 20 neue Zeilen/s). Hauptthread, DSP- und Grafik-Worker getrennt betrachten. Worker-Antwortzeit enthaelt Warteschlange und Nachrichtenlaufzeit. Grafikauftrag misst JavaScript/WebGL-Aufrufe und Bilduebergabe im Worker, keine isolierte GPU-Zeit. Keine separate USB-Worker-Zeit. Lange Tasks/Frames und Teilmessungen koennen sich ueberlappen; Zeiten nicht addieren.'
         };
         this.timings.clear();
         this.graphics.clear();
+        this.metrics.clear(); this.counters.clear();
         this.logger.log(`OpenSDR Performance: ${this.last.drawFps} Zeichnungen/s (Ziel 30), ${round(duration / 1000)} s Messzeit, ${round(background / 1000)} s im Hintergrund.`);
         this.logger.table(timings);
         this.logger.log(JSON.stringify(this.last, null, 2));

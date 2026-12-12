@@ -12,6 +12,22 @@ function fixture(Observer) {
         hide(value) { hidden = value; diagnostics.visibilityChanged(value); }, settings: value => { settings = value; } };
 }
 
+test('Messwerte behalten Einheiten, negative Pegel, Extremwerte und Zaehler pro Messung', () => {
+    const f = fixture(), d = f.diagnostics;
+    d.sample('Pegel', -20, 'dBFS'); d.count('Luecken'); d.start(1);
+    for (const value of [-80, -40, -20, -10]) d.sample('Pegel', value, 'dBFS');
+    d.sample('Pegel', NaN, 'dBFS'); d.sample('Pegel', 100, 'ms');
+    for (let i = 0; i < 25000; i++) d.sample('Queue', i, 'Bloecke');
+    d.count('Luecken', 0); d.count('Starts'); d.count('Starts', 2); d.count('Starts', -1);
+    f.at(1100); const report = d.stop();
+    assert.deepEqual(report.metrics.Pegel, { unit: 'dBFS', count: 4, samples: 4, min: -80, max: -10, mean: -37.5, median: -40, p95: -10, first: -80, last: -10 });
+    assert.equal(report.metrics.Queue.samples, 20000); assert.equal(report.metrics.Queue.max, 24999);
+    assert.deepEqual(report.counters, { Luecken: 0, Starts: 3 });
+    d.sample('Pegel', 100, 'dBFS'); d.count('Luecken'); assert.equal(d.last.counters.Luecken, 0);
+    assert.equal(d.metrics.size, 0); assert.equal(d.counters.size, 0);
+    d.start(1); f.at(2100); assert.deepEqual(d.stop().metrics, {});
+});
+
 test('Diagnose ist standardmaessig aus und begrenzt Messzeit, Speicher und Messfenster', () => {
     const f = fixture(), d = f.diagnostics;
     assert.equal(d.active, false); d.frame(100, true); d.record('test', 10); assert.equal(d.stop(), null);

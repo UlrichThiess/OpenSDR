@@ -67,7 +67,7 @@ const reportError = initErrorDialog({ dialog: $('error-dialog'), text: $('error-
 const showMessage = initMessage($('message'), $('message-text'), { reportError });
 const showCopyFeedback = initCopyFeedback($('copy-feedback'));
 let audioFilterFavorites;
-const audioPlayer = new MonitoredPlayer(undefined, preferences.audioFilter);
+const audioPlayer = new MonitoredPlayer(undefined, preferences.audioFilter, () => performanceDiagnostics);
 audioPlayer.analysis.setSize(Number(preferences.controls['audio-spectrum-resolution']));
 let manualMuted = preferences.muted;
 const adMute = new AdMute({ enabled: preferences.adMuteEnabled, onChange: renderMuteState });
@@ -130,6 +130,11 @@ const performanceDiagnostics = new PerformanceDiagnostics({ context: () => ({
     signalRenderer: $('spectrum-view').value === '3d' ? spectrumHistory.renderer : 'canvas2d',
     audioRenderer: $('audio-spectrum-view').value === '3d' ? audioView.renderer : 'canvas2d',
     signalFft: spectrum.size, audioFft: audioPlayer.analysis.size, analogProcessing: 'worker', analogPending: demodulator.pending.size,
+    audio: { state: audioPlayer.player.context?.state ?? 'closed', sampleRate: audioPlayer.player.context?.sampleRate ?? null,
+        baseLatencyMs: Number.isFinite(audioPlayer.player.context?.baseLatency) ? audioPlayer.player.context.baseLatency * 1000 : null,
+        outputLatencyMs: Number.isFinite(audioPlayer.player.context?.outputLatency) ? audioPlayer.player.context.outputLatency * 1000 : null,
+        targetBufferMs: audioPlayer.player.targetBuffer * 1000, volume: audioPlayer.getVolume(), muted: audioPlayer.getMuted(),
+        mode: demodulator.getMode(), controls: { ...demodulator.controls }, filter: structuredClone(audioPlayer.filter.config) },
     signalCanvas: [$('spectrum').width, $('spectrum').height], audioCanvas: [$('audio-spectrum').width, $('audio-spectrum').height]
 }) });
 window.OpenSDRPerformance = Object.freeze({ start: seconds => performanceDiagnostics.start(seconds), stop: () => performanceDiagnostics.stop(),

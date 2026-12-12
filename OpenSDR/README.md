@@ -190,4 +190,14 @@ Das letzte Ergebnis lässt sich in der Chrome-Konsole kopieren:
 copy(JSON.stringify(OpenSDRPerformance.last, null, 2))
 ```
 
+Für sporadische Störungen eignet sich `OpenSDRPerformance.start(30)`. Zusätzliche Messungen:
+
+- `timings`: RDS-Kanalfilter, FM/Mischer, Basisbandfilter und Bit-/Gruppendecoder sowie Demodulation, Audiofilter und PCM-Kopie getrennt. „IQ-Daten warten“ misst die Zeit einer Leseanforderung einschließlich Quellenwarteschlange, nicht die reine USB-Übertragung.
+- `metrics`: Audiovorlauf vor/nach jedem Block, Blockdauer, Audio-RMS und Spitzenpegel sowie offene DSP-Aufträge. Audiopegel gelten nach den Filtern und vor Lautstärke/Stummschaltung; −120 dBFS ist die Messuntergrenze.
+- `counters`: Audiopufferstarts, leerer Puffer, knapper Puffer unter 5 ms, wegen Rückstau verworfene Audiopuffer und Audioblöcke ab 0 dBFS. Starts sind keine Unterläufe; ein Pegel ab 0 dBFS ist ein Übersteuerungsrisiko vor dem Lautstärkeregler, kein Nachweis hörbarer Verzerrung.
+- Beim RSP zusätzlich Rohpufferfüllung, verbliebene dekodierte IQ-Samples, verworfene Rohdatenbytes und Paketlücken. Die letzten beiden Werte sind Gesamtzähler: `first` und `last` vergleichen. Empfangsneustarts können sie zurücksetzen; Verwerfen beim Abstimmen wird nicht als Pufferüberlauf gezählt.
+- `settingsStart.audio` und `settingsEnd.audio`: Betriebsart, Filter, Lautstärke, Pufferziel und vom Browser gemeldete Ausgabelatenzen. Diese Latenzen sind keine Messung der gesamten Verzögerung von Antenne bis Lautsprecher.
+
+Messwerte und Zähler werden nur während der angeforderten Messung gesammelt. Fehlende Messwerte bedeuten nicht null; für USB-Diagnosen muss ein echter Empfänger aktiv sein.
+
 `OpenSDRPerformance.stop()` beendet eine Messung vorzeitig. Messungen laufen nur auf Anforderung, maximal 60 Sekunden. RDS, analoge Demodulation und Audiofilter laufen in einem eigenen Worker. Die 3D-Flächen und Konturen werden mit WebGL in separaten Grafik-Workern gezeichnet; ohne WebGL bleibt Canvas 2D aktiv. `signalRenderer` und `audioRenderer` zeigen den tatsächlich verwendeten Zeichenweg. `drawFps` zählt Zeichenläufe; `graphics` zählt unterschiedliche angezeigte 3D-Bilder. Der Zieltakt der Historie beträgt 20 neue Zeilen pro Sekunde. Die zusätzlichen Grafikzeiten trennen Antwortzeit von den JavaScript-/WebGL-Aufrufen einschließlich Bildübergabe im Grafik-Worker; sie sind keine isolierte GPU-Messung. Der Bericht trennt die DSP-Rechenzeit vom Versand, der Audioausgabe und dem Zeichnen auf dem Hauptthread. Die Worker-Antwortzeit enthält außerdem Warte- und Nachrichtenlaufzeit. Das sind keine CPU-Prozentwerte; GPU- und USB-Worker-Zeit werden nicht separat gemessen. Lange Tasks/Frames und Teilmessungen können sich überlappen und dürfen nicht dazuaddiert werden. Hintergrundzeit und Einstellungen vor/nach der Messung stehen im Bericht; die Daten bleiben lokal.

@@ -2,7 +2,8 @@
 // Jeder neue Block beginnt am ENDE des vorherigen, auch bei wechselnder Laenge.
 // Die Fremdbibliotheken bleiben unveraendert.
 export class BufferedAudioPlayer {
-    constructor(createContext = () => new AudioContext({ sampleRate: 48000, latencyHint: 'playback' })) {
+    constructor(createContext = () => new AudioContext({ sampleRate: 48000, latencyHint: 'playback' }), diagnostics = () => null) {
+        this.diagnostics = diagnostics;
         this.createContext = createContext; this.sampleRate = 48000;
         this.context = null; this.output = null; this.sources = new Set();
         this.volume = 0; this.muted = false; this.active = false; this.nextAt = null;
@@ -37,6 +38,14 @@ export class BufferedAudioPlayer {
         const length = Math.min(left.length, right.length);
         if (!length) return;
         const now = context.currentTime, duration = length / this.sampleRate;
+        const diagnostics = this.diagnostics();
+        const reason = this.nextAt === null ? 'Audio-Pufferstarts' : this.nextAt < now ? 'Audio-Puffer leer'
+            : this.nextAt < now + .005 ? 'Audio-Puffer knapp' : this.nextAt + duration > now + this.maxBuffer ? 'Audio-Rueckstau verworfen' : null;
+        if (diagnostics?.active) {
+            for (const name of ['Audio-Pufferstarts', 'Audio-Puffer leer', 'Audio-Puffer knapp', 'Audio-Rueckstau verworfen']) diagnostics.count(name, name === reason ? 1 : 0);
+            if (this.nextAt !== null) diagnostics.sample('Audio-Vorlauf vor Block', (this.nextAt - now) * 1000, 'ms');
+            diagnostics.sample('Audio-Blockdauer', duration * 1000, 'ms');
+        }
         if (this.nextAt === null || this.nextAt < now + .005 || this.nextAt + duration > now + this.maxBuffer) {
             this.reset(); this.nextAt = now + this.targetBuffer;
         }
@@ -49,6 +58,7 @@ export class BufferedAudioPlayer {
         this.sources.add(source);
         source.start(this.nextAt);
         this.nextAt += duration;
+        if (diagnostics?.active) diagnostics.sample('Audio-Vorlauf nach Block', (this.nextAt - now) * 1000, 'ms');
     }
     reset() {
         for (const source of this.sources) {
