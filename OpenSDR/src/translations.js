@@ -1,5 +1,12 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Grafikbeschleunigung", "Accélération graphique", "Accelerazione grafica"],
+    ["Die 3D-Anzeige läuft mit Software-Rendering statt mit Grafikbeschleunigung.", "L’affichage 3D utilise un rendu logiciel au lieu de l’accélération graphique.", "La visualizzazione 3D usa il rendering software invece dell’accelerazione grafica."],
+    ["WebGL ist nicht verfügbar. Die 3D-Anzeige verwendet die Canvas-Darstellung.", "WebGL n’est pas disponible. L’affichage 3D utilise le rendu Canvas.", "WebGL non è disponibile. La visualizzazione 3D usa il rendering Canvas."],
+    ["Der Browser meldet eingeschränkte Grafikleistung für die 3D-Anzeige.", "Le navigateur signale des performances graphiques limitées pour l’affichage 3D.", "Il browser segnala prestazioni grafiche limitate per la visualizzazione 3D."],
+    ["Dieser Browser unterstützt die ausgelagerte 3D-Darstellung nicht. Die Anzeige verwendet Canvas.", "Ce navigateur ne prend pas en charge le rendu 3D dans un worker. L’affichage utilise Canvas.", "Questo browser non supporta il rendering 3D in un worker. La visualizzazione usa Canvas."],
+    ["Die beschleunigte 3D-Darstellung ist ausgefallen. Die Anzeige verwendet Canvas.", "Le rendu 3D accéléré a échoué. L’affichage utilise Canvas.", "Il rendering 3D accelerato non funziona. La visualizzazione usa Canvas."],
+    ["Prüfe die Grafikbeschleunigung in den Browsereinstellungen und starte den Browser neu. Alternativ kannst du die Spektren auf 2D stellen.", "Vérifie l’accélération graphique dans les paramètres du navigateur et redémarre-le. Tu peux aussi passer les spectres en 2D.", "Controlla l’accelerazione grafica nelle impostazioni del browser e riavvialo. In alternativa, passa gli spettri a 2D."],
     ["Ansicht", "Vue", "Vista"],
     ["Spektrumansicht", "Vue du spectre", "Vista dello spettro"],
     ["Fehlermeldung", "Message d’erreur", "Messaggio di errore"],

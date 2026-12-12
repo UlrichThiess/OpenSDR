@@ -11,6 +11,13 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Grafikbeschleunigung": "Graphics acceleration",
+    "Die 3D-Anzeige läuft mit Software-Rendering statt mit Grafikbeschleunigung.": "The 3D display uses software rendering instead of graphics acceleration.",
+    "WebGL ist nicht verfügbar. Die 3D-Anzeige verwendet die Canvas-Darstellung.": "WebGL is unavailable. The 3D display uses Canvas rendering.",
+    "Der Browser meldet eingeschränkte Grafikleistung für die 3D-Anzeige.": "The browser reports limited graphics performance for the 3D display.",
+    "Dieser Browser unterstützt die ausgelagerte 3D-Darstellung nicht. Die Anzeige verwendet Canvas.": "This browser does not support 3D rendering in a worker. The display uses Canvas.",
+    "Die beschleunigte 3D-Darstellung ist ausgefallen. Die Anzeige verwendet Canvas.": "Accelerated 3D rendering has failed. The display uses Canvas.",
+    "Prüfe die Grafikbeschleunigung in den Browsereinstellungen und starte den Browser neu. Alternativ kannst du die Spektren auf 2D stellen.": "Check graphics acceleration in the browser settings and restart the browser. Alternatively, switch the spectra to 2D.",
     "Ansicht": "View",
     "Spektrumansicht": "Spectrum view",
     "Fehlermeldung": "Error message",

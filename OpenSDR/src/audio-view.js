@@ -31,13 +31,13 @@ function canvasContext(canvas, preserve = false, timeline = null, samples = null
     return { ctx, width, height, ratio };
 }
 
-export function initAudioView(analysis, mode, onChange, scaleState, isReceiving = () => true, diagnostics = () => null) {
+export function initAudioView(analysis, mode, onChange, scaleState, isReceiving = () => true, diagnostics = () => null, onCapability = () => {}) {
     const button = document.getElementById('audio-meter');
     const meter = document.getElementById('audio-meter-canvas');
     const spectrum = document.getElementById('audio-spectrum');
     const viewInput = document.getElementById('audio-spectrum-view');
     const perspectiveInput = document.getElementById('audio-spectrum-angle');
-    const spectrumHistory = new SpectrumHistory3D(48, { diagnostics, label: 'Audio-3D' });
+    const spectrumHistory = new SpectrumHistory3D(48, { diagnostics, label: 'Audio-3D', onCapability });
     let lastSpectrumAt = null;
     const updateView = () => {
         const threeD = viewInput.value === '3d';

@@ -1,5 +1,6 @@
 import { spectrum3DPalette } from './spectrum-style.js';
 import { levelFraction } from './level-scale.js';
+import { createSpectrumContext } from './graphics-capability.js';
 
 const vertexSource = `
 attribute vec2 point;
@@ -45,14 +46,14 @@ export class Spectrum3DGpu {
         if (this.failed || this.lost) return false;
         if (this.gl) return true;
         this.canvas ??= this.makeCanvas();
-        if (!this.canvas) { this.failed = true; return false; }
+        if (!this.canvas) { this.capability = { status: 'unavailable' }; this.failed = true; return false; }
         if (!this.listening) {
             this.canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); this.lost = true; this.lastKey = null; });
             this.canvas.addEventListener('webglcontextrestored', () => { this.gl = null; this.lost = false; this.failed = false; this.lastKey = null; });
             this.listening = true;
         }
-        const gl = this.canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true,
-            depth: false, stencil: false, preserveDrawingBuffer: true });
+        const { gl, capability } = createSpectrumContext(this.canvas);
+        this.capability = capability;
         if (!gl) { this.error = 'WebGL-Kontext nicht verfuegbar'; this.failed = true; return false; }
         const compile = (type, source) => {
             const shader = gl.createShader(type); gl.shaderSource(shader, source); gl.compileShader(shader);

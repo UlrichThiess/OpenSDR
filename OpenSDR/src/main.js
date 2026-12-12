@@ -11,6 +11,7 @@ import { DabScanner } from './dab-scan.js';
 import { initNewsTicker } from './news-ticker.js';
 import { initMessage } from './message.js';
 import { initErrorDialog } from './error-dialog.js';
+import { initGraphicsWarning } from './graphics-warning.js';
 import { AnalogReceiver, AnalogProcessingSource } from './analog-receiver.js';
 import { MonitoredPlayer } from './audio-analysis.js';
 import { initAudioView } from './audio-view.js';
@@ -64,6 +65,7 @@ let preferencesReady = false;
 
 const $ = (id) => document.getElementById(id);
 const reportError = initErrorDialog({ dialog: $('error-dialog'), text: $('error-text'), close: $('error-close') });
+const graphicsWarnings = initGraphicsWarning({ dialog: $('graphics-warning'), text: $('graphics-warning-text'), close: $('graphics-warning-close'), ok: $('graphics-warning-ok') });
 const showMessage = initMessage($('message'), $('message-text'), { reportError });
 const showCopyFeedback = initCopyFeedback($('copy-feedback'));
 let audioFilterFavorites;
@@ -129,6 +131,7 @@ const performanceDiagnostics = new PerformanceDiagnostics({ context: () => ({
     signalView: $('spectrum-view').value, audioView: $('audio-spectrum-view').value,
     signalRenderer: $('spectrum-view').value === '3d' ? spectrumHistory.renderer : 'canvas2d',
     audioRenderer: $('audio-spectrum-view').value === '3d' ? audioView.renderer : 'canvas2d',
+    graphicsCapabilities: graphicsWarnings.snapshot(),
     signalFft: spectrum.size, audioFft: audioPlayer.analysis.size, analogProcessing: 'worker', analogPending: demodulator.pending.size, dabPending: dab.pending,
     audio: { state: audioPlayer.player.context?.state ?? 'closed', sampleRate: audioPlayer.player.context?.sampleRate ?? null,
         baseLatencyMs: Number.isFinite(audioPlayer.player.context?.baseLatency) ? audioPlayer.player.context.baseLatency * 1000 : null,
@@ -161,7 +164,7 @@ const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy
 let spec = new Float32Array(spectrum.size);
 let scanSpectrum = new Float32Array(spectrum.size);
 let levels = new ScopeLevels(spectrum.size);
-const spectrumHistory = new SpectrumHistory3D(48, { diagnostics: () => performanceDiagnostics, label: 'Signal-3D' });
+const spectrumHistory = new SpectrumHistory3D(48, { diagnostics: () => performanceDiagnostics, label: 'Signal-3D', onCapability: graphicsWarnings.update });
 let smooth = levels.smooth;
 let lastSpectrumTime = 0;
 let lastSpectrumVersion = 0;
@@ -1374,7 +1377,7 @@ rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
 dabView.setChannels(foundDabChannels[receiverSource()]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);
-const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy, () => performanceDiagnostics);
+const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy, () => performanceDiagnostics, graphicsWarnings.update);
 const audioFilterView = initAudioFilterView({ initial: preferences.audioFilter, getBounds: audioView.waterfall.bounds,
     onChange: value => { audioPlayer.setFilter(value); audioFilterFavorites?.refreshActive(); persistPreferences(); } });
 audioPlayer.setFilter(audioFilterView.snapshot());

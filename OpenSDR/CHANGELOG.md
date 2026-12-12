@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.6.41 · Zwischenstand
+
+- **Grafikwarnung:** Beim Verwenden der 3D-Anzeige fehlendes WebGL, bekannte Software-Renderer, gemeldete Leistungseinschränkungen sowie fehlende Worker-Unterstützung und Grafikfehler unterscheiden. Ein eigenes Fenster im Stil der Fehlermeldung lässt sich mit **OK** oder **X** schließen; derselbe Grund erscheint pro Seitenaufruf nur einmal, auch bei zwei Spektren.
+- **Diagnose:** `graphicsCapabilities` enthält den Status und, soweit vom Browser freigegeben, den Renderer beider 3D-Anzeigen. Verdeckte Treiberinformationen werden nicht als fehlende Hardwarebeschleunigung gewertet. Die Prüfung verwendet den tatsächlichen Grafikkontext und erzeugt keine zusätzlichen Testkontexte.
+
 ## 2.2.6.40 · Zwischenstand
 
 - **Audioanzeige:** Audioanalyse in 20-ms-Abschnitten passend zur Wiedergabe statt beim Eintreffen kompletter Decoderblöcke. DAB-Blöcke von 120 ms liefern dadurch mehrere echte Spektren; Audio-3D kann seinen Zieltakt von 20 neuen Profilen pro Sekunde erreichen. Pegel, 2D-Spektrum und Wasserfall verwenden dieselbe Analyse.

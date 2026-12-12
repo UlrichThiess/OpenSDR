@@ -122,3 +122,25 @@ test('Grafikzeiten gehoeren nur zur ausloesenden Messung; ausgegebene Bilder wer
     d.active = false; f.renderer.reset(); f.renderer.paint(f.ctx, next);
     assert.equal(f.sent.at(-1).data.measure, false);
 });
+
+test('Grafikstatus erreicht die Anzeige einmal pro Aenderung, auch nach einem Zoom waehrend des Auftrags', () => {
+    const f = fixture(), reports = [], capability = { status: 'software', renderer: 'SwiftShader' };
+    f.renderer.onCapability = (...args) => reports.push(args); f.renderer.label = 'Signal-3D';
+    const reply = (id = f.sent.at(-1).data.id) => f.worker.onmessage({ data: { id, capability, bitmap: { close() {} } } });
+    f.renderer.paint(f.ctx, f.options); reply(999); assert.equal(reports.length, 0);
+    f.renderer.reset(); reply(); assert.deepEqual(reports, [[capability, 'Signal-3D']]);
+    f.renderer.paint(f.ctx, f.options); reply(); assert.equal(reports.length, 1);
+    f.worker.onerror({ message: 'Testfehler' });
+    assert.deepEqual(reports.at(-1), [{ ...capability, status: 'failed' }, 'Signal-3D']);
+    reply(); assert.equal(reports.length, 2, 'Veraltete Worker-Antworten aendern keine Diagnose');
+});
+
+test('Fehlendes WebGL und fehlende Worker-Funktionen bleiben unterscheidbar', () => {
+    const f = fixture(), reports = []; f.renderer.onCapability = state => reports.push(state);
+    f.renderer.paint(f.ctx, f.options);
+    f.worker.onmessage({ data: { id: f.sent[0].data.id, unavailable: true, capability: { status: 'unavailable' } } });
+    assert.deepEqual(reports, [{ status: 'unavailable' }]); assert.equal(f.renderer.paint(f.ctx, f.options), false);
+    const renderer = new Spectrum3DRenderer({ supported: () => false, makeWorker: () => assert.fail(), onCapability: state => reports.push(state) });
+    for (let i = 0; i < 10; i++) assert.equal(renderer.paint({}, {}), false);
+    assert.deepEqual(reports, [{ status: 'unavailable' }, { status: 'unsupported' }]);
+});
