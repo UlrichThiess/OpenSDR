@@ -22,7 +22,7 @@ export function initGraphicsWarning({ dialog, text, close, ok }) {
             seen.add(capability.status);
             if (!dialog.open) visible = [];
             visible.push(t(message));
-            text.textContent = visible.join('\n\n') + '\n\n' + t('Prüfe die Grafikbeschleunigung in den Browsereinstellungen und starte den Browser neu. Alternativ kannst du die Spektren auf 2D stellen.');
+            text.textContent = visible.join('\n\n') + '\n\n' + t('Die Grafikbeschleunigung lässt sich in den Browsereinstellungen prüfen. Änderungen erfordern einen Browserneustart. Alternativ können die Spektren auf 2D umgestellt werden.');
             if (!dialog.open) dialog.showModal();
         },
         snapshot: () => Object.fromEntries(Object.entries(states).map(([label, state]) => [label, { ...state }])),

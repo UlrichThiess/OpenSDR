@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.6.46 · Zwischenstand
+
+- **Neutrale Formulierungen:** Erklärungsfenster ohne direkte Anrede; entsprechende Übersetzungen sowie Grafik- und Kurzwellenhinweise angepasst. Die Schreibweise ist für künftige UI-Texte im Projekt festgehalten.
+
 ## 2.2.6.45 · Zwischenstand
 
 - **Einheitliche Erklärungsfenster:** Die gesamte Empfänger-Einstellungszeile reagiert auf die Maus. Bisherige native Hinweise an Filtern, Favoriten, Sendern, Achsen und weiteren Bedienelementen verwenden dieselbe abschaltbare, mitwandernde Hilfe. Auch nachträglich erzeugte Elemente und modale Dialoge werden unterstützt.

@@ -653,7 +653,7 @@ function stationElement(row) {
     }
     button.addEventListener('click', async () => {
         if (row.khz < 29000 && $('direct-sampling').value === 'off') {
-            showMessage(t('Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern dein Stick einen HF-Eingang hat.'), true);
+            showMessage(t('Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern der Stick einen HF-Eingang hat.'), true);
         }
         changeMode(row.fm ? 'WBFM' : row.language === '-CW' ? 'CW' : row.language === '-USB' ? 'USB' : row.language === '-LSB' ? 'LSB' : 'AM');
         await tune(row.khz * 1000, row);

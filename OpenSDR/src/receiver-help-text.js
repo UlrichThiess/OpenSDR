@@ -14,10 +14,10 @@ export const receiverHelp = [
         "id": "rsp-tuner",
         "label": "Tuner",
         "text": {
-            "de": "Wählt Tuner 1 oder Tuner 2 des RSPduo. OpenSDR nutzt jeweils einen Tuner. Schließe die Antenne an dessen Eingang an.",
-            "en": "Selects RSPduo tuner 1 or 2. OpenSDR uses one tuner at a time. Connect the antenna to that tuner.",
-            "fr": "Choisit le tuner 1 ou 2 du RSPduo. OpenSDR utilise un seul tuner à la fois. Branche l’antenne à son entrée.",
-            "it": "Seleziona il tuner 1 o 2 del RSPduo. OpenSDR usa un tuner alla volta. Collega l’antenna al relativo ingresso."
+            "de": "Wählt Tuner 1 oder Tuner 2 des RSPduo. OpenSDR nutzt jeweils einen Tuner. Die Antenne muss am Eingang des gewählten Tuners angeschlossen sein.",
+            "en": "Selects RSPduo tuner 1 or 2. OpenSDR uses one tuner at a time. The antenna must be connected to the selected tuner.",
+            "fr": "Choisit le tuner 1 ou 2 du RSPduo. OpenSDR utilise un seul tuner à la fois. L’antenne doit être raccordée à l’entrée du tuner sélectionné.",
+            "it": "Seleziona il tuner 1 o 2 del RSPduo. OpenSDR usa un tuner alla volta. L’antenna deve essere collegata all’ingresso del tuner selezionato."
         }
     },
     {
@@ -44,10 +44,10 @@ export const receiverHelp = [
         "id": "rsp-agc",
         "label": "Automatische ZF-Verstärkung",
         "text": {
-            "de": "Regelt die Verstärkung der Zwischenfrequenz automatisch. Bei Nein kannst du die ZF-Verstärkungsreduktion selbst einstellen.",
-            "en": "Automatically controls intermediate-frequency gain. When off, you can set IF gain reduction manually.",
-            "fr": "Règle automatiquement le gain de fréquence intermédiaire. Si désactivé, tu peux régler la réduction du gain FI manuellement.",
-            "it": "Regola automaticamente il guadagno a frequenza intermedia. Se disattivato, puoi impostare manualmente la riduzione del guadagno FI."
+            "de": "Regelt die Verstärkung der Zwischenfrequenz automatisch. Bei Nein lässt sich die ZF-Verstärkungsreduktion manuell einstellen.",
+            "en": "Automatically controls intermediate-frequency gain. When off, IF gain reduction can be set manually.",
+            "fr": "Règle automatiquement le gain de fréquence intermédiaire. Si désactivé, la réduction du gain FI peut être réglée manuellement.",
+            "it": "Regola automaticamente il guadagno a frequenza intermedia. Se disattivato, la riduzione del guadagno FI è regolabile manualmente."
         }
     },
     {
@@ -67,7 +67,7 @@ export const receiverHelp = [
             "de": "Dämpft starke UKW-Rundfunksignale vor der Verarbeitung. Das kann Übersteuerung beim Empfang anderer Bänder verringern. Zum Hören von UKW-Radio ausgeschaltet lassen.",
             "en": "Attenuates strong FM broadcast signals before processing. This can reduce overload when receiving other bands. Leave it off when listening to FM radio.",
             "fr": "Atténue les signaux forts de radiodiffusion FM avant le traitement. Peut réduire la saturation sur d’autres bandes. Laisser désactivé pour écouter la radio FM.",
-            "it": "Attenua i segnali forti della radio FM prima dell’elaborazione. Può ridurre la saturazione sulle altre bande. Lascialo disattivato per ascoltare la radio FM."
+            "it": "Attenua i segnali forti della radio FM prima dell’elaborazione. Può ridurre la saturazione sulle altre bande. Lasciare disattivato per ascoltare la radio FM."
         }
     },
     {
@@ -77,7 +77,7 @@ export const receiverHelp = [
             "de": "Dämpft starke DAB-Signale, die den Empfang anderer Bänder stören können. Zum DAB-Empfang ausgeschaltet lassen.",
             "en": "Attenuates strong DAB signals that may interfere with other bands. Leave it off for DAB reception.",
             "fr": "Atténue les signaux DAB forts pouvant perturber les autres bandes. Laisser désactivé pour recevoir le DAB.",
-            "it": "Attenua i segnali DAB forti che possono disturbare le altre bande. Lascialo disattivato per ricevere il DAB."
+            "it": "Attenua i segnali DAB forti che possono disturbare le altre bande. Lasciare disattivato per ricevere il DAB."
         }
     },
     {
@@ -87,7 +87,7 @@ export const receiverHelp = [
             "de": "Dämpft starke Mittelwellensender beim Empfang anderer Frequenzbereiche. In OpenSDR für Tuner 1 verfügbar. Für gewünschten Mittelwellenempfang ausgeschaltet lassen.",
             "en": "Attenuates strong medium-wave stations when receiving other frequency ranges. Available for tuner 1 in OpenSDR. Leave it off to receive medium wave.",
             "fr": "Atténue les stations fortes en ondes moyennes lors de la réception d’autres plages. Disponible pour le tuner 1 dans OpenSDR. Désactiver pour recevoir les ondes moyennes.",
-            "it": "Attenua le stazioni forti in onde medie quando ricevi altre gamme. Disponibile per il tuner 1 in OpenSDR. Disattivalo per ricevere le onde medie."
+            "it": "Attenua le stazioni forti in onde medie durante la ricezione di altre gamme. Disponibile per il tuner 1 in OpenSDR. Disattivare per ricevere le onde medie."
         }
     },
     {
@@ -97,17 +97,17 @@ export const receiverHelp = [
             "de": "Speist Gleichspannung über den Antennenanschluss von Tuner 2 ein, etwa für eine aktive Antenne oder einen Vorverstärker. Nur einschalten, wenn das angeschlossene Gerät dafür geeignet ist.",
             "en": "Supplies DC through the tuner 2 antenna connector, for an active antenna or preamplifier. Enable only if the connected equipment supports this supply.",
             "fr": "Fournit une tension continue par l’entrée d’antenne du tuner 2, pour une antenne active ou un préamplificateur. Activer uniquement si le matériel raccordé accepte cette alimentation.",
-            "it": "Fornisce corrente continua tramite il connettore d’antenna del tuner 2, per un’antenna attiva o un preamplificatore. Attiva solo se il dispositivo collegato supporta questa alimentazione."
+            "it": "Fornisce corrente continua tramite il connettore d’antenna del tuner 2, per un’antenna attiva o un preamplificatore. Attivare solo se il dispositivo collegato supporta questa alimentazione."
         }
     },
     {
         "id": "agc",
         "label": "Automatische HF-Verstärkung",
         "text": {
-            "de": "Lässt den Empfänger seine HF-Verstärkung automatisch regeln. Bei Nein kannst du die manuelle Verstärkung einstellen.",
-            "en": "Lets the receiver control RF gain automatically. When off, you can set manual gain.",
-            "fr": "Laisse le récepteur régler automatiquement le gain HF. Si désactivé, tu peux régler le gain manuellement.",
-            "it": "Lascia che il ricevitore regoli automaticamente il guadagno RF. Se disattivato, puoi impostare il guadagno manualmente."
+            "de": "Lässt den Empfänger seine HF-Verstärkung automatisch regeln. Bei Nein lässt sich die Verstärkung manuell einstellen.",
+            "en": "Lets the receiver control RF gain automatically. When off, gain can be set manually.",
+            "fr": "Laisse le récepteur régler automatiquement le gain HF. Si désactivé, le gain peut être réglé manuellement.",
+            "it": "Lascia che il ricevitore regoli automaticamente il guadagno RF. Se disattivato, il guadagno è regolabile manualmente."
         }
     },
     {
@@ -117,7 +117,7 @@ export const receiverHelp = [
             "de": "Verstärkt das Eingangssignal bei ausgeschalteter Automatik. Zu viel Verstärkung kann Übersteuerung und zusätzliche Störsignale verursachen; bei starken Sendern den Wert reduzieren.",
             "en": "Amplifies the input signal when automatic gain is off. Excessive gain can cause overload and spurious signals; reduce it for strong stations.",
             "fr": "Amplifie le signal d’entrée lorsque le gain automatique est désactivé. Un gain excessif peut provoquer saturation et signaux parasites ; le réduire pour les stations fortes.",
-            "it": "Amplifica il segnale in ingresso con il guadagno automatico disattivato. Un guadagno eccessivo può causare saturazione e segnali spuri; riducilo per stazioni forti."
+            "it": "Amplifica il segnale in ingresso con il guadagno automatico disattivato. Un guadagno eccessivo può causare saturazione e segnali spuri; ridurre il guadagno per stazioni forti."
         }
     },
     {
@@ -147,7 +147,7 @@ export const receiverHelp = [
             "de": "Für RTL-SDR-Geräte mit direkter Kurzwellenabtastung. I oder Q muss zur Beschaltung des Sticks passen. Bei Geräten mit normalem Tunerempfang, etwa einem RTL-SDR mit Aufwärtsmischer, ausgeschaltet lassen.",
             "en": "For RTL-SDR devices with direct shortwave sampling. I or Q must match the hardware wiring. Leave off for normal tuner reception, including an RTL-SDR with an upconverter.",
             "fr": "Pour les RTL-SDR avec échantillonnage direct des ondes courtes. I ou Q doit correspondre au câblage. Laisser désactivé avec une réception par tuner, notamment avec un convertisseur élévateur.",
-            "it": "Per RTL-SDR con campionamento diretto delle onde corte. I o Q deve corrispondere al cablaggio. Lascia disattivato per la ricezione con tuner, incluso un RTL-SDR con convertitore verso l’alto."
+            "it": "Per RTL-SDR con campionamento diretto delle onde corte. I o Q deve corrispondere al cablaggio. Lasciare disattivato per la ricezione con tuner, incluso un RTL-SDR con convertitore verso l’alto."
         }
     },
     {
@@ -157,7 +157,7 @@ export const receiverHelp = [
             "de": "Gleicht den Frequenzfehler des Empfängeroszillators aus. An einem Sender mit bekannter Frequenz so einstellen, dass seine tatsächliche Frequenz und die Anzeige übereinstimmen.",
             "en": "Compensates receiver oscillator frequency error. Adjust using a station of known frequency until its actual frequency matches the display.",
             "fr": "Compense l’erreur de fréquence de l’oscillateur du récepteur. Régler sur une station de fréquence connue jusqu’à ce que sa fréquence réelle corresponde à l’affichage.",
-            "it": "Compensa l’errore di frequenza dell’oscillatore del ricevitore. Regola su una stazione di frequenza nota finché la frequenza reale coincide con quella visualizzata."
+            "it": "Compensa l’errore di frequenza dell’oscillatore del ricevitore. Regolare su una stazione di frequenza nota finché la frequenza reale coincide con quella visualizzata."
         }
     },
     {
@@ -177,7 +177,7 @@ export const receiverHelp = [
             "de": "Speist Gleichspannung über den Antennenanschluss ein, sofern der Stick das unterstützt. Nur für dafür geeignete aktive Antennen oder Vorverstärker einschalten.",
             "en": "Supplies DC through the antenna connector if the stick supports it. Enable only for compatible active antennas or preamplifiers.",
             "fr": "Fournit une tension continue par l’entrée d’antenne si la clé le permet. Activer uniquement pour des antennes actives ou préamplificateurs compatibles.",
-            "it": "Fornisce corrente continua tramite il connettore d’antenna se la chiavetta lo supporta. Attiva solo per antenne attive o preamplificatori compatibili."
+            "it": "Fornisce corrente continua tramite il connettore d’antenna se la chiavetta lo supporta. Attivare solo per antenne attive o preamplificatori compatibili."
         }
     },
     {
@@ -237,18 +237,18 @@ export const settingsHelp = [
         id: 'help-enabled',
         text: {
             de: 'Schaltet die Erklärungsfenster ein oder aus. Bei Ja erscheint nach kurzem Verweilen eine Erklärung. Sie folgt dem Mauszeiger innerhalb der Einstellung und verschwindet beim Verlassen.',
-            en: 'Enables or disables explanation popups. When enabled, an explanation appears after a short hover, follows the pointer within the setting and closes when you leave it.',
-            fr: 'Active ou désactive les explications. Après un court survol, le texte suit le pointeur dans le réglage et disparaît lorsque tu le quittes.',
-            it: 'Attiva o disattiva le spiegazioni. Dopo una breve sosta, il testo segue il puntatore nell’impostazione e scompare quando la lasci.'
+            en: 'Enables or disables explanation popups. When enabled, an explanation appears after a short hover, follows the pointer within the setting and closes when the pointer leaves the setting.',
+            fr: 'Active ou désactive les explications. Après un court survol, le texte suit le pointeur dans le réglage et disparaît lorsque le pointeur quitte le réglage.',
+            it: 'Attiva o disattiva le spiegazioni. Dopo una breve sosta, il testo segue il puntatore nell’impostazione e scompare quando il puntatore lascia l’impostazione.'
         }
     },
     {
         id: 'source',
         text: {
             de: 'USB verwendet einen angeschlossenen RTL-SDR oder SDRplay-Empfänger. Testsignal erzeugt Empfangsdaten ohne Gerät. Die Quelle lässt sich bei gestopptem Empfang wechseln.',
-            en: 'USB uses a connected RTL-SDR or SDRplay receiver. Test signal generates reception data without a device. Stop reception before changing the source.',
-            fr: 'USB utilise un récepteur RTL-SDR ou SDRplay connecté. Le signal de test génère des données sans appareil. Arrête la réception avant de changer de source.',
-            it: 'USB usa un ricevitore RTL-SDR o SDRplay collegato. Il segnale di prova genera dati senza un dispositivo. Arresta la ricezione prima di cambiare sorgente.'
+            en: 'USB uses a connected RTL-SDR or SDRplay receiver. Test signal generates reception data without a device. The source can be changed while reception is stopped.',
+            fr: 'USB utilise un récepteur RTL-SDR ou SDRplay connecté. Le signal de test génère des données sans appareil. La source peut être changée lorsque la réception est arrêtée.',
+            it: 'USB usa un ricevitore RTL-SDR o SDRplay collegato. Il segnale di prova genera dati senza un dispositivo. La sorgente può essere cambiata quando la ricezione è arrestata.'
         }
     },
     {
@@ -263,10 +263,10 @@ export const settingsHelp = [
     {
         id: 'ad-mute',
         text: {
-            de: 'Schaltet den Ton stumm, sobald eine RDS-/DLS-Meldung das Wort „Werbung“ enthält. Der Ton kehrt zur nächsten vollen oder halben Stunde zurück. Mit M oder Stumm kannst du ihn vorher wieder einschalten.',
-            en: 'Mutes audio when an RDS/DLS message contains the German word “Werbung”. Audio returns at the next full or half hour. Press M or Mute to restore it sooner.',
-            fr: 'Coupe le son lorsqu’un message RDS/DLS contient le mot allemand « Werbung ». Le son revient à la prochaine heure ou demi-heure. Appuie sur M ou Muet pour le rétablir avant.',
-            it: 'Disattiva l’audio quando un messaggio RDS/DLS contiene la parola tedesca «Werbung». L’audio torna alla prossima ora o mezz’ora. Premi M o Muto per riattivarlo prima.'
+            de: 'Schaltet den Ton stumm, sobald eine RDS-/DLS-Meldung das Wort „Werbung“ enthält. Der Ton kehrt zur nächsten vollen oder halben Stunde zurück. Mit M oder Stumm lässt sich der Ton vorzeitig wieder einschalten.',
+            en: 'Mutes audio when an RDS/DLS message contains the German word “Werbung”. Audio returns at the next full or half hour. M or Mute restores audio sooner.',
+            fr: 'Coupe le son lorsqu’un message RDS/DLS contient le mot allemand « Werbung ». Le son revient à la prochaine heure ou demi-heure. M ou Muet permet de rétablir le son plus tôt.',
+            it: 'Disattiva l’audio quando un messaggio RDS/DLS contiene la parola tedesca «Werbung». L’audio torna alla prossima ora o mezz’ora. M o Muto consente di riattivare l’audio prima.'
         }
     },
     {
@@ -281,10 +281,10 @@ export const settingsHelp = [
     {
         id: 'settings-save',
         text: {
-            de: 'Speichert die aktuellen Einstellungen einschließlich Empfängerprofilen, Layout, Favoriten und RDS-Verläufen als JSON-Datei zum Herunterladen. Du kannst sie später mit Laden wiederherstellen.',
-            en: 'Downloads current settings, including receiver profiles, layout, favorites and RDS histories, as a JSON file. Use Load to restore them later.',
-            fr: 'Télécharge un fichier JSON contenant les réglages actuels, les profils de récepteur, la disposition, les favoris et les historiques RDS. Utilise Charger pour les restaurer.',
-            it: 'Scarica un file JSON con le impostazioni attuali, i profili dei ricevitori, la disposizione, i preferiti e le cronologie RDS. Usa Carica per ripristinarli.'
+            de: 'Speichert die aktuellen Einstellungen einschließlich Empfängerprofilen, Layout, Favoriten und RDS-Verläufen als JSON-Datei zum Herunterladen. Die Sicherung lässt sich später mit Laden wiederherstellen.',
+            en: 'Downloads current settings, including receiver profiles, layout, favorites and RDS histories, as a JSON file. Load restores the backup later.',
+            fr: 'Télécharge un fichier JSON contenant les réglages actuels, les profils de récepteur, la disposition, les favoris et les historiques RDS. Charger permet de les restaurer.',
+            it: 'Scarica un file JSON con le impostazioni attuali, i profili dei ricevitori, la disposizione, i preferiti e le cronologie RDS. Carica consente di ripristinarli.'
         }
     },
     {
@@ -299,10 +299,10 @@ export const settingsHelp = [
     {
         id: 'settings-reset-all',
         text: {
-            de: 'Setzt nach Bestätigung alle Einstellungen und das Layout auf Standardwerte zurück und löscht Favoriten sowie RDS-Verläufe. Erstelle vorher eine Sicherung, wenn du diese Daten behalten möchtest.',
-            en: 'After confirmation, resets all settings and layout to defaults and deletes favorites and RDS histories. Save a backup first if you want to keep this data.',
-            fr: 'Après confirmation, rétablit tous les réglages et la disposition par défaut et supprime les favoris et les historiques RDS. Crée d’abord une sauvegarde pour conserver ces données.',
-            it: 'Dopo la conferma, ripristina tutte le impostazioni e la disposizione predefinite ed elimina i preferiti e le cronologie RDS. Crea prima un backup se vuoi conservare questi dati.'
+            de: 'Setzt nach Bestätigung alle Einstellungen und das Layout auf Standardwerte zurück und löscht Favoriten sowie RDS-Verläufe. Eine vorher erstellte Sicherung ermöglicht die spätere Wiederherstellung dieser Daten.',
+            en: 'After confirmation, resets all settings and layout to defaults and deletes favorites and RDS histories. A backup saved beforehand allows this data to be restored later.',
+            fr: 'Après confirmation, rétablit tous les réglages et la disposition par défaut et supprime les favoris et les historiques RDS. Une sauvegarde préalable permet de restaurer ces données ultérieurement.',
+            it: 'Dopo la conferma, ripristina tutte le impostazioni e la disposizione predefinite ed elimina i preferiti e le cronologie RDS. Un backup creato in precedenza consente di ripristinare questi dati in seguito.'
         }
     }
 ];
@@ -348,27 +348,27 @@ export const modeHelp = [
         mode: 'LSB', selector: '.mode[data-mode="LSB"]',
         text: {
             de: 'Unteres Seitenband für SSB-Sprechfunk und passende Datensignale. Die Gegenstation muss dieselbe Seitenbandlage verwenden. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar.',
-            en: 'Lower sideband for SSB voice and compatible data signals. Use the same sideband as the transmitting station. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel.',
-            fr: 'Bande latérale inférieure pour la voix BLU et les données compatibles. Utilise la même bande latérale que la station émettrice. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur.',
-            it: 'Banda laterale inferiore per voce SSB e segnali dati compatibili. Usa la stessa banda laterale della stazione trasmittente. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore.'
+            en: 'Lower sideband for SSB voice and compatible data signals. The sideband must match the transmitting station. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel.',
+            fr: 'Bande latérale inférieure pour la voix BLU et les données compatibles. La bande latérale doit correspondre à celle de la station émettrice. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur.',
+            it: 'Banda laterale inferiore per voce SSB e segnali dati compatibili. La banda laterale deve corrispondere a quella della stazione trasmittente. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore.'
         }
     },
     {
         mode: 'CW', selector: '.mode[data-mode="CW"]',
         text: {
-            de: 'Morseempfang: Ein getasteter Träger wird als Ton hörbar. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar. Schmale Filter helfen bei schwachen Signalen; die gewünschte Tonlage stellst du unter CW-Tonhöhe ein.',
-            en: 'Morse reception: a keyed carrier becomes an audible tone. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel. Narrow filters help with weak signals; set the tone pitch with CW pitch.',
-            fr: 'Réception Morse : une porteuse manipulée devient un son audible. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur. Les filtres étroits aident avec les signaux faibles ; règle la hauteur avec Tonalité CW.',
-            it: 'Ricezione Morse: una portante manipolata diventa un tono udibile. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore. I filtri stretti aiutano con segnali deboli; regola il tono con Frequenza CW.'
+            de: 'Morseempfang: Ein getasteter Träger wird als Ton hörbar. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar. Schmale Filter helfen bei schwachen Signalen; die gewünschte Tonlage lässt sich unter CW-Tonhöhe einstellen.',
+            en: 'Morse reception: a keyed carrier becomes an audible tone. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel. Narrow filters help with weak signals; the tone pitch is adjustable with CW pitch.',
+            fr: 'Réception Morse : une porteuse manipulée devient un son audible. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur. Les filtres étroits aident avec les signaux faibles ; la hauteur est réglable avec Tonalité CW.',
+            it: 'Ricezione Morse: una portante manipolata diventa un tono udibile. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore. I filtri stretti aiutano con segnali deboli; il tono è regolabile con Frequenza CW.'
         }
     },
     {
         mode: 'DAB', selector: '.mode[data-mode="DAB"]',
         text: {
-            de: 'Digitalradio DAB und DAB+. Ein Kanal enthält mehrere Programme; wähle Kanal und Sender im DAB-Fenster. Feste Kanalbandbreite: {bandwidth}, Abtastrate: 2,048 MS/s. DLS und verfügbare TPEG-Verkehrsmeldungen werden mit ausgewertet.',
-            en: 'DAB and DAB+ digital radio. A channel carries several programmes; select a channel and station in the DAB panel. Fixed channel bandwidth: {bandwidth}, sample rate: 2.048 MS/s. DLS and available TPEG traffic messages are also decoded.',
-            fr: 'Radio numérique DAB et DAB+. Un canal contient plusieurs programmes ; choisis le canal et la station dans le panneau DAB. Largeur de canal fixe : {bandwidth}, échantillonnage : 2,048 Méch/s. Les textes DLS et les informations trafic TPEG disponibles sont aussi décodés.',
-            it: 'Radio digitale DAB e DAB+. Un canale contiene più programmi; scegli canale e stazione nel pannello DAB. Larghezza del canale fissa: {bandwidth}, campionamento: 2,048 MS/s. Vengono decodificati anche DLS e i messaggi di traffico TPEG disponibili.'
+            de: 'Digitalradio DAB und DAB+. Ein Kanal enthält mehrere Programme; Kanal und Sender sind im DAB-Fenster wählbar. Feste Kanalbandbreite: {bandwidth}, Abtastrate: 2,048 MS/s. DLS und verfügbare TPEG-Verkehrsmeldungen werden mit ausgewertet.',
+            en: 'DAB and DAB+ digital radio. A channel carries several programmes; channel and station selection is available in the DAB panel. Fixed channel bandwidth: {bandwidth}, sample rate: 2.048 MS/s. DLS and available TPEG traffic messages are also decoded.',
+            fr: 'Radio numérique DAB et DAB+. Un canal contient plusieurs programmes ; le canal et la station sont sélectionnables dans le panneau DAB. Largeur de canal fixe : {bandwidth}, échantillonnage : 2,048 Méch/s. Les textes DLS et les informations trafic TPEG disponibles sont aussi décodés.',
+            it: 'Radio digitale DAB e DAB+. Un canale contiene più programmi; canale e stazione sono selezionabili nel pannello DAB. Larghezza del canale fissa: {bandwidth}, campionamento: 2,048 MS/s. Vengono decodificati anche DLS e i messaggi di traffico TPEG disponibili.'
         }
     }
 ];
@@ -377,10 +377,10 @@ export const interfaceHelp = [
     {
         id: 'news-ticker',
         text: {
-            de: 'Hier laufen neue RDS-/DLS- und TMC-/TPEG-Meldungen von rechts nach links. Bereits angezeigte Meldungen werden nicht wiederholt. Unter Einstellungen kannst du das Laufband einschließlich Rahmen ausblenden.',
-            en: 'New RDS/DLS and TMC/TPEG messages scroll here from right to left. Messages already shown are not repeated. In Settings you can hide the ticker and its frame.',
-            fr: 'Les nouveaux messages RDS/DLS et TMC/TPEG défilent ici de droite à gauche. Les messages déjà affichés ne sont pas répétés. Les réglages permettent de masquer le bandeau et son cadre.',
-            it: 'Qui i nuovi messaggi RDS/DLS e TMC/TPEG scorrono da destra a sinistra. I messaggi già mostrati non vengono ripetuti. Nelle impostazioni puoi nascondere il notiziario e il bordo.'
+            de: 'Hier laufen neue RDS-/DLS- und TMC-/TPEG-Meldungen von rechts nach links. Bereits angezeigte Meldungen werden nicht wiederholt. In den Einstellungen kann das Laufband deaktiviert werden. Dabei wird auch der Rahmen ausgeblendet.',
+            en: 'New RDS/DLS and TMC/TPEG messages scroll here from right to left. Messages already shown are not repeated. The ticker can be disabled in Settings. This also hides its frame.',
+            fr: 'Les nouveaux messages RDS/DLS et TMC/TPEG défilent ici de droite à gauche. Les messages déjà affichés ne sont pas répétés. Le bandeau peut être désactivé dans les réglages. Son cadre est également masqué.',
+            it: 'Qui i nuovi messaggi RDS/DLS e TMC/TPEG scorrono da destra a sinistra. I messaggi già mostrati non vengono ripetuti. Il notiziario può essere disattivato nelle impostazioni. Anche il bordo viene nascosto.'
         }
     },
     {
@@ -422,10 +422,10 @@ export const interfaceHelp = [
     {
         id: 'band-search',
         text: {
-            de: 'Durchsucht die Bandliste nach Namen und Beschreibungen. Region, Land und Bandgruppe begrenzen die Ergebnisse weiterhin. Leere das Feld, um wieder alle passenden Bänder zu sehen.',
-            en: 'Searches the band list by name and description. Region, country and category still limit the results. Clear the field to see all matching bands again.',
-            fr: 'Recherche les noms et descriptions dans la liste des bandes. Région, pays et catégorie limitent toujours les résultats. Vide le champ pour revoir toutes les bandes correspondantes.',
-            it: 'Cerca nomi e descrizioni nell’elenco delle bande. Regione, paese e categoria continuano a limitare i risultati. Svuota il campo per vedere di nuovo tutte le bande corrispondenti.'
+            de: 'Durchsucht die Bandliste nach Namen und Beschreibungen. Region, Land und Bandgruppe begrenzen die Ergebnisse weiterhin. Ein leeres Suchfeld zeigt wieder alle passenden Bänder.',
+            en: 'Searches the band list by name and description. Region, country and category still limit the results. An empty search field shows all matching bands again.',
+            fr: 'Recherche les noms et descriptions dans la liste des bandes. Région, pays et catégorie limitent toujours les résultats. Un champ de recherche vide affiche à nouveau toutes les bandes correspondantes.',
+            it: 'Cerca nomi e descrizioni nell’elenco delle bande. Regione, paese e categoria continuano a limitare i risultati. Un campo di ricerca vuoto mostra di nuovo tutte le bande corrispondenti.'
         }
     },
     {
@@ -440,10 +440,10 @@ export const interfaceHelp = [
     {
         id: 'settings-button',
         text: {
-            de: 'Öffnet das Einstellungsmenü für Quelle, Erklärungsfenster, Laufband und Werbung Stumm. Hier kannst du Einstellungen sichern oder laden sowie das Layout oder alle Einstellungen zurücksetzen.',
-            en: 'Opens settings for the source, explanations, news ticker and advertising mute. You can also save or load settings and reset the layout or all settings.',
-            fr: 'Ouvre les réglages de source, explications, bandeau et coupure publicitaire. Tu peux aussi sauvegarder ou charger les réglages et réinitialiser la disposition ou tous les réglages.',
-            it: 'Apre le impostazioni di sorgente, spiegazioni, notiziario e audio pubblicitario. Puoi anche salvare o caricare le impostazioni e ripristinare la disposizione o tutte le impostazioni.'
+            de: 'Öffnet das Einstellungsmenü für Quelle, Erklärungsfenster, Laufband und Werbung Stumm. Hier lassen sich Einstellungen sichern oder laden sowie das Layout oder alle Einstellungen zurücksetzen.',
+            en: 'Opens settings for the source, explanations, news ticker and advertising mute. Settings can also be saved or loaded, and the layout or all settings can be reset.',
+            fr: 'Ouvre les réglages de source, explications, bandeau et coupure publicitaire. Les réglages peuvent aussi être sauvegardés ou chargés, et la disposition ou tous les réglages peuvent être réinitialisés.',
+            it: 'Apre le impostazioni di sorgente, spiegazioni, notiziario e audio pubblicitario. Le impostazioni possono anche essere salvate o caricate, e la disposizione o tutte le impostazioni possono essere ripristinate.'
         }
     }
 ];
