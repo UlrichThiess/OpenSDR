@@ -67,3 +67,11 @@ test('Erster Start bei DNS-Ausfall bleibt mit datierter realer Startliste gefuel
     assert.equal(updates[0].receivers.length, result.receivers.length);
     assert.ok(result.receivers.every(row => !('status' in row) && !('users' in row)));
 });
+
+test('Verbindungsadresse zeigt explizite Ports, Standardports, IPv6 und Proxy-Pfade', async () => {
+    const { kiwiEndpoint } = await import('../src/kiwi-directory.js');
+    assert.equal(kiwiEndpoint('http://192.0.2.10:8073/'), '192.0.2.10:8073');
+    assert.equal(kiwiEndpoint('http://receiver.example/'), 'receiver.example:80');
+    assert.equal(kiwiEndpoint('https://receiver.example/proxy/'), 'receiver.example:443/proxy/');
+    assert.equal(kiwiEndpoint('http://[2001:db8::1]:8073/'), '[2001:db8::1]:8073');
+});

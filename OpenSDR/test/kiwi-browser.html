@@ -16,8 +16,10 @@
         } });
         const rows = [
             { name: 'Testempfänger A (simuliert)', url: 'http://available.example/', loc: 'Teststandort A', bands: [0, 30000000] },
-            { name: 'Testempfänger B (simuliert)', url: 'http://second.example/', loc: 'Teststandort B', bands: [0, 30000000] },
+            { name: 'Testempfänger B (simuliert)', url: 'http://192.0.2.10:8073/', loc: 'Teststandort B', bands: [0, 30000000] },
             { name: 'Testempfänger belegt', url: 'http://busy.example/', loc: 'Simulation', bands: [0, 30000000] },
+            { name: 'Testempfänger nicht erreichbar', url: 'http://unreachable.example/', loc: 'Simulation', bands: [0, 30000000] },
+            { name: 'Testempfänger offline', url: 'http://offline.example/', loc: 'Simulation', bands: [0, 30000000] },
             { name: 'Testempfänger API gesperrt', url: 'http://forbidden.example/', loc: 'Simulation', bands: [0, 30000000] }
         ];
         const network = window.fetch;
@@ -26,8 +28,9 @@
             if (url.hostname === 'cdn.aethersdr.com') return Promise.resolve(new Response(JSON.stringify({ schema: 1, receivers: rows }), { headers: { 'content-type': 'application/json' } }));
             if (!url.pathname.startsWith('/api/kiwi/')) return network(input, options);
             const receiver = url.searchParams.get('url');
+            if (receiver?.includes('unreachable')) return Promise.resolve(new Response('unreachable', { status: 502 }));
             const data = url.pathname.endsWith('/directory') ? { receivers: rows, source: 'Simulation', fetchedAt: Date.now() / 1000 }
-                : { status: 'active', users: receiver?.includes('busy') ? 4 : 0, users_max: 4, ext_api: receiver?.includes('forbidden') ? 0 : 4 };
+                : { status: receiver?.includes('offline') ? 'offline' : 'active', users: receiver?.includes('busy') ? 4 : 0, users_max: 4, ext_api: receiver?.includes('forbidden') ? 0 : 4 };
             return Promise.resolve(new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } }));
         };
         window.WebSocket = class {

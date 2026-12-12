@@ -8,7 +8,7 @@ class Element {
     get firstChild() { return this.children[0]; }
     setAttribute(key, value) { this.attributes[key] = value; }
     querySelector(selector) { return this.nodes[selector] ??= new Element(); }
-    querySelectorAll(selector) { return selector === 'th' ? Array.from({ length: 5 }, (_, i) => this.querySelector('th' + i)) : []; }
+    querySelectorAll(selector) { return selector === 'th' ? Array.from({ length: 6 }, (_, i) => this.querySelector('th' + i)) : []; }
     addEventListener(key, callback) { (this.listeners[key] ??= []).push(callback); }
     fire(key) { for (const fn of this.listeners[key] || []) fn({ preventDefault() {} }); }
     focus() {}
@@ -36,8 +36,8 @@ test('Oeffnen laedt direktes Verzeichnis ohne Relay; Liste bleibt sichtbar und P
     f.picker.open(); await settle();
     const first = f.dialog.querySelector('tbody').children[0];
     assert.equal(first.children[0].textContent, 'Test receiver');
-    assert.equal(first.children[4].children[0].disabled, true);
-    assert.match(first.children[3].textContent, /Prüfung nicht möglich/);
+    assert.equal(first.children[5].children[0].disabled, true);
+    assert.match(first.children[4].textContent, /Prüfung nicht möglich/);
     f.picker.close(); f.picker.open(); await settle(); assert.equal(loads, 2);
     f.dialog.querySelector('.kiwi-refresh').fire('click'); await settle(); assert.equal(loads, 3);
     f.picker.close();
@@ -45,7 +45,7 @@ test('Oeffnen laedt direktes Verzeichnis ohne Relay; Liste bleibt sichtbar und P
 test('Plus erst nach erfolgreicher Statuspruefung; Hinzufuegen schliesst Auswahl und uebergibt Empfaenger', async t => {
     const f = setup(t, async url => String(url).includes('/status?') ? json({ status: 'active', users: 0, users_max: 4, ext_api: 2 }) : json({ schema: 1, receivers: rows }));
     f.picker.open(); await settle();
-    const plus = f.dialog.querySelector('tbody').children[0].children[4].children[0];
+    const plus = f.dialog.querySelector('tbody').children[0].children[5].children[0];
     assert.equal(plus.disabled, false); plus.fire('click');
     assert.equal(f.dialog.open, false); assert.equal(f.added[0].url, 'http://receiver.example/');
 });
@@ -55,4 +55,74 @@ test('Schliessen waehrend Verzeichnisabruf verhindert spaete UI- und Statusanfra
     const f = setup(t, async url => { if (String(url).includes('/status?')) statuses++; return deferred.then(() => json({ schema: 1, receivers: rows })); });
     f.picker.open(); f.picker.close(); resolve(); await settle();
     assert.equal(f.dialog.open, false); assert.ok(statuses <= 3, 'Nur die vor dem Schliessen gestarteten Pruefungen'); assert.equal(f.picker.checking, false);
+});
+
+test('Adresse und Port werden sichtbar ausgegeben; Nur fehlgeschlagene/offline Eintraege verschwinden', async t => {
+    const list = [
+        { url: 'http://192.0.2.10:8073', name: 'A reachable' },
+        { url: 'https://receiver.example/', name: 'B busy' },
+        { url: 'http://offline.example/', name: 'C offline' },
+        { url: 'http://failed.example/', name: 'D failed' },
+        { url: 'http://forbidden.example/', name: 'E forbidden' }
+    ];
+    const f = setup(t, async value => {
+        const url = new URL(value), receiver = url.searchParams.get('url');
+        if (!receiver) return json({ schema: 1, receivers: list });
+        if (receiver.includes('failed.example')) return new Response('unreachable', { status: 502 });
+        return json({ status: 'active', users: receiver.includes('receiver.example') ? 4 : 0, users_max: 4, ext_api: receiver.includes('forbidden.example') ? 0 : 4, offline: receiver.includes('offline.example') });
+    });
+    f.picker.open(); await settle();
+    const visible = f.dialog.querySelector('tbody').children;
+    assert.deepEqual(visible.map(row => row.children[0].textContent), ['A reachable', 'B busy', 'E forbidden']);
+    assert.equal(visible[0].children[1].textContent, '192.0.2.10:8073');
+    assert.equal(visible[1].children[1].textContent, 'receiver.example:443');
+    assert.equal(visible[0].children[5].children[0].disabled, false);
+    assert.equal(visible[1].children[5].children[0].disabled, true);
+    assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 1 · 3');
+    assert.equal(f.dialog.querySelector('.kiwi-loading').textContent, '3 Empfänger');
+    f.picker.close();
+});
+
+test('Nachrueckende Empfaenger werden automatisch geprueft; Neu laden holt entfernte zurueck', async t => {
+    let recovered = false, inFlight = 0, maximum = 0;
+    const list = Array.from({ length: 25 }, (_, i) => ({ url: 'http://test-' + i + '.example/', name: String(i).padStart(2, '0') }));
+    const seen = new Set();
+    const f = setup(t, async (value, options) => {
+        const url = new URL(value), receiver = url.searchParams.get('url');
+        if (!receiver) return json({ schema: 1, receivers: list });
+        inFlight++; maximum = Math.max(maximum, inFlight);
+        let active = true;
+        const release = () => { if (active) { inFlight--; active = false; } };
+        options.signal.addEventListener('abort', release, { once: true });
+        await new Promise(resolve => setImmediate(resolve)); release();
+        options.signal.removeEventListener('abort', release);
+        options.signal.throwIfAborted();
+        const index = Number(/test-(\d+)/.exec(receiver)?.[1]); seen.add(index);
+        return !recovered && index < 23 ? new Response('unreachable', { status: 502 }) : json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
+    });
+    f.picker.open();
+    for (let i = 0; i < 5; i++) await settle();
+    assert.ok(seen.has(24), 'Auch Eintrag hinter der ersten Seite wird nach dem Nachruecken geprueft');
+    assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 1 · 2');
+    assert.equal(f.dialog.querySelector('tbody').children.length, 2);
+    maximum = 0; recovered = true;
+    f.dialog.querySelector('.kiwi-refresh').fire('click');
+    for (let i = 0; i < 5; i++) await settle();
+    assert.equal(f.dialog.querySelector('.kiwi-refresh').textContent, '↻ Neu laden');
+    assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 2 · 25');
+    assert.equal(f.dialog.querySelector('tbody').children.length, 20);
+    assert.ok(maximum <= 3, 'Hoechstens drei parallele Statusanfragen');
+    f.picker.close();
+});
+
+for (const failure of ['network', 'overload']) test('Relay-Ausfall entfernt keine Empfaenger: ' + failure, async t => {
+    const f = setup(t, async value => {
+        if (!new URL(value).searchParams.has('url')) return json({ schema: 1, receivers: rows });
+        if (failure === 'network') throw new TypeError('Failed to fetch');
+        return new Response('Service unavailable', { status: 503 });
+    });
+    f.picker.open(); await settle();
+    assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, 'Test receiver');
+    assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 1 · 1');
+    assert.equal(f.picker.checking, false); f.picker.close();
 });

@@ -10,6 +10,12 @@ export function kiwiUrl(value) {
     return url.href;
 }
 
+export function kiwiEndpoint(value) {
+    const url = new URL(kiwiUrl(value));
+    return url.hostname + ':' + (url.port || (url.protocol === 'https:' ? '443' : '80'))
+        + (url.pathname === '/' ? '' : url.pathname);
+}
+
 export function normalizeKiwiReceivers(rows, limit = 100) {
     const seen = new Set(), result = [];
     for (const row of Array.isArray(rows) ? rows : []) {
@@ -33,7 +39,7 @@ export function kiwiStatus(data) {
     const users = number('users'), max = number('users_max'), api = number('ext_api');
     const free = users !== null && max !== null ? Math.max(0, max - users) : null;
     let status = 'unknown';
-    if (String(data.status).toLowerCase() === 'offline' || data.offline === 'yes') status = 'offline';
+    if (String(data.status).toLowerCase() === 'offline' || [true, 'yes', 'true', '1', 1].includes(data.offline)) status = 'offline';
     else if (api === 0) status = 'forbidden';
     else if (data.auth === 'password' || String(data.password) === '1') status = 'password';
     else if (String(data.status).toLowerCase() === 'private') status = 'private';
@@ -49,9 +55,13 @@ export const kiwiApi = (route, params = {}) => {
 };
 
 export async function fetchKiwi(route, params, signal) {
-    const response = await fetch(kiwiApi(route, params), { signal, credentials: 'same-origin' });
+    let response;
+    try { response = await fetch(kiwiApi(route, params), { signal, credentials: 'same-origin' }); }
+    catch (error) { if (signal?.aborted) throw error; throw new Error('relay'); }
     if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
-        throw new Error([404, 405].includes(response.status) || response.ok ? 'relay' : 'unreachable');
+        // 502 meldet einen Fehler der entfernten Gegenstelle. Ein fehlender oder
+        // ueberlasteter Vermittlungsdienst darf keine Empfaenger ausblenden.
+        throw new Error(response.status === 502 ? 'unreachable' : 'relay');
     }
     return response.json();
 }

@@ -806,7 +806,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .source-select select { max-width: 290px; text-overflow: ellipsis; }
 #kiwi-receiver-info { display: block; padding: 8px 0; overflow-wrap: anywhere; color: #c9dce8; }
 #kiwi-receiver-info[hidden] { display: none; }
-.kiwi-dialog { width: min(940px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 1px solid #526b80; border-radius: 10px; color: #d7e8f1; background: #172231; box-shadow: 0 16px 60px #0009; }
+.kiwi-dialog { width: min(1100px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 1px solid #526b80; border-radius: 10px; color: #d7e8f1; background: #172231; box-shadow: 0 16px 60px #0009; }
 .kiwi-dialog::backdrop { background: #030a13b8; }
 .kiwi-heading, .kiwi-tools, .kiwi-manual, .kiwi-pages { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
 .kiwi-heading { justify-content: space-between; }
@@ -840,3 +840,5 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .settings-menu .kiwi-remove { flex: 0 0 30px; width: 30px; padding: 3px; text-align: center; font-size: 19px; }
 .kiwi-directory-sources, .kiwi-loading { margin: 8px 0; color: #b7cbd8; font-size: 12px; }
 .kiwi-directory-sources a { color: #a4d5ef; }
+
+.kiwi-dialog td:nth-child(2) { min-width: 150px; max-width: 250px; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
