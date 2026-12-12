@@ -174,6 +174,13 @@ Unverschlüsselte **TPEG2-TEC-Verkehrsmeldungen** werden aus DAB-Paketdiensten i
 
 Betriebsart mit lokaler MP2-/AAC-Dekodierung und DAB-Programmliste im DAB-Fenster sowie in der Senderliste. DAB liegt im Standard direkt unter Betriebsart, RDS darunter. DAB, RDS und Senderliste sind zunächst eingeklappt. **Suchen** prüft alle DAB-Kanäle mit **500 ms Zeitbudget pro Kanal einschließlich Abstimmen**. DAB-Synchronisation genügt als Treffer; die Programmliste wird beim anschließenden Empfang geladen. Leere und schwache Kanäle werden ohne verlängerte Wartezeit übersprungen. Test ohne Stick: Quelle Testsignal, Betriebsart DAB, Kanal 5C; OFFgrid Plus oder OFFgrid Classic wählen. [Anleitung und Grenzen](DAB.md).
 
+## Bedienung ab 2.2.6.42
+
+- Über einem Fenstertitel klappt die **Leertaste** den Bereich auf oder zu. Beim linken Drücken erscheint sofort die greifende Hand. **M** schaltet den Ton stumm bzw. wieder ein, auch wenn der Lautstärkeregler fokussiert ist; Texteingaben, Auswahlfelder und modale Dialoge bleiben ausgenommen.
+- Das kleine **i** neben jeder Empfängereinstellung öffnet per Klick eine Erklärung am Mauszeiger. Die nächste Mausbewegung schließt sie; per Tastatur funktionieren Enter und Escape ebenfalls.
+- **Werbung Stumm** steht als Schalter unmittelbar unter **Laufband** im Einstellungsmenü. Die Einstellung und Sicherungen bleiben erhalten. Bei eingeschaltetem Laufband bleibt der grüne Rahmen auch ohne Nachricht sichtbar.
+- Spektren und Wasserfälle verwenden einen Kreuzcursor. Das Messfenster zeigt Frequenz, dBFS und im Wasserfall zuletzt die Uhrzeit. Die 3D-Pegelskala reicht wie in 2D über die volle Diagrammhöhe.
+
 ## Performance in der Browserkonsole prüfen
 
 Während des Empfangs in der Konsole eingeben:

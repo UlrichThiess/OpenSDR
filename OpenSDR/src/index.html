@@ -99,12 +99,13 @@
         </div>
         <div class="message-slot"><div id="news-ticker" class="news-ticker" role="status" aria-live="polite" hidden><div class="news-ticker-viewport"><div class="news-ticker-track"></div></div></div><div class="message" id="message" hidden><span id="message-text" role="status" aria-live="polite"></span></div></div>
       </div>
-      <div class="topbar-right"><button id="ad-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten">Werbung Stumm</button><button id="audio-mute" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Ton ausschalten">Stumm</button><div class="settings-dropdown">
+      <div class="topbar-right"><button id="audio-mute" aria-keyshortcuts="M" class="button button-quiet mute-button" type="button" aria-pressed="false" title="Ton ausschalten">Stumm</button><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
         <div id="settings-menu" class="settings-menu" role="dialog" aria-labelledby="settings-button" hidden>
           <label class="source-select"><span>Quelle</span><select id="source" aria-label="Quelle"><option value="usb">USB</option><option value="demo">Testsignal</option></select></label>
           <div class="settings-divider" role="separator"></div>
           <label class="source-select"><span>Laufband</span><input id="news-ticker-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
+          <label class="source-select"><span>Werbung Stumm</span><input id="ad-mute" class="settings-switch" type="checkbox" role="switch" title="Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten" /></label>
           <div class="settings-divider" role="separator"></div>
           <button id="settings-load" type="button">Laden…</button>
           <button id="settings-save" type="button">Sichern…</button>

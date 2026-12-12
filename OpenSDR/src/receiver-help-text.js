@@ -1,0 +1,233 @@
+// Erklaerungen fuer alle sichtbaren Einstellungen beider USB-Empfaenger.
+export const receiverHelp = [
+    {
+        "id": "usb-select-device",
+        "label": "Gerät wechseln",
+        "text": {
+            "de": "Öffnet die USB-Geräteauswahl. Beim Wechsel werden die gespeicherten Einstellungen des gewählten Empfängers geladen.",
+            "en": "Opens USB device selection. Switching loads the saved settings for the selected receiver.",
+            "fr": "Ouvre le choix du périphérique USB. Le changement charge les réglages enregistrés du récepteur choisi.",
+            "it": "Apre la selezione del dispositivo USB. Il cambio carica le impostazioni salvate del ricevitore scelto."
+        }
+    },
+    {
+        "id": "rsp-tuner",
+        "label": "Tuner",
+        "text": {
+            "de": "Wählt Tuner 1 oder Tuner 2 des RSPduo. OpenSDR nutzt jeweils einen Tuner. Schließe die Antenne an dessen Eingang an.",
+            "en": "Selects RSPduo tuner 1 or 2. OpenSDR uses one tuner at a time. Connect the antenna to that tuner.",
+            "fr": "Choisit le tuner 1 ou 2 du RSPduo. OpenSDR utilise un seul tuner à la fois. Branche l’antenne à son entrée.",
+            "it": "Seleziona il tuner 1 o 2 del RSPduo. OpenSDR usa un tuner alla volta. Collega l’antenna al relativo ingresso."
+        }
+    },
+    {
+        "id": "rsp-antenna",
+        "label": "Antenneneingang",
+        "text": {
+            "de": "SMA ist der 50-Ohm-Antenneneingang. Hi-Z ist der hochohmige Eingang an Tuner 1 für Frequenzen bis 30 MHz. Tuner 2 verwendet SMA.",
+            "en": "SMA is the 50-ohm antenna input. Hi-Z is the high-impedance input on tuner 1 for frequencies up to 30 MHz. Tuner 2 uses SMA.",
+            "fr": "SMA est l’entrée d’antenne de 50 ohms. Hi-Z est l’entrée à haute impédance du tuner 1 jusqu’à 30 MHz. Le tuner 2 utilise SMA.",
+            "it": "SMA è l’ingresso d’antenna da 50 ohm. Hi-Z è l’ingresso ad alta impedenza del tuner 1 fino a 30 MHz. Il tuner 2 usa SMA."
+        }
+    },
+    {
+        "id": "rsp-lna",
+        "label": "LNA-Stufe",
+        "text": {
+            "de": "Regelt die HF-Vorverstärkung. Eine höhere Stufe bedeutet weniger Verstärkung und mehr Reserve bei starken Signalen. Die verfügbaren Stufen hängen von der Frequenz ab.",
+            "en": "Controls RF preamplification. A higher setting means less gain and more headroom for strong signals. Available settings depend on frequency.",
+            "fr": "Règle la préamplification HF. Un niveau plus élevé réduit le gain et augmente la marge pour les signaux forts. Les niveaux disponibles dépendent de la fréquence.",
+            "it": "Regola la preamplificazione RF. Un valore maggiore riduce il guadagno e aumenta il margine per segnali forti. I livelli disponibili dipendono dalla frequenza."
+        }
+    },
+    {
+        "id": "rsp-agc",
+        "label": "Automatische ZF-Verstärkung",
+        "text": {
+            "de": "Regelt die Verstärkung der Zwischenfrequenz automatisch. Bei Nein kannst du die ZF-Verstärkungsreduktion selbst einstellen.",
+            "en": "Automatically controls intermediate-frequency gain. When off, you can set IF gain reduction manually.",
+            "fr": "Règle automatiquement le gain de fréquence intermédiaire. Si désactivé, tu peux régler la réduction du gain FI manuellement.",
+            "it": "Regola automaticamente il guadagno a frequenza intermedia. Se disattivato, puoi impostare manualmente la riduzione del guadagno FI."
+        }
+    },
+    {
+        "id": "rsp-gr",
+        "label": "ZF-Verstärkungsreduktion (dB)",
+        "text": {
+            "de": "Manuelle Verringerung der ZF-Verstärkung in dB. Ein höherer Wert bedeutet weniger Verstärkung. Der Wert ist nur bei ausgeschalteter automatischer ZF-Verstärkung einstellbar.",
+            "en": "Manual IF gain reduction in dB. A higher value means less gain. Available only when automatic IF gain is off.",
+            "fr": "Réduction manuelle du gain FI en dB. Une valeur plus élevée réduit le gain. Disponible uniquement si le gain FI automatique est désactivé.",
+            "it": "Riduzione manuale del guadagno FI in dB. Un valore maggiore riduce il guadagno. Disponibile solo con il guadagno FI automatico disattivato."
+        }
+    },
+    {
+        "id": "rsp-fm-notch",
+        "label": "UKW-Sperrfilter",
+        "text": {
+            "de": "Dämpft starke UKW-Rundfunksignale vor der Verarbeitung. Das kann Übersteuerung beim Empfang anderer Bänder verringern. Zum Hören von UKW-Radio ausgeschaltet lassen.",
+            "en": "Attenuates strong FM broadcast signals before processing. This can reduce overload when receiving other bands. Leave it off when listening to FM radio.",
+            "fr": "Atténue les signaux forts de radiodiffusion FM avant le traitement. Peut réduire la saturation sur d’autres bandes. Laisser désactivé pour écouter la radio FM.",
+            "it": "Attenua i segnali forti della radio FM prima dell’elaborazione. Può ridurre la saturazione sulle altre bande. Lascialo disattivato per ascoltare la radio FM."
+        }
+    },
+    {
+        "id": "rsp-dab-notch",
+        "label": "DAB-Sperrfilter",
+        "text": {
+            "de": "Dämpft starke DAB-Signale, die den Empfang anderer Bänder stören können. Zum DAB-Empfang ausgeschaltet lassen.",
+            "en": "Attenuates strong DAB signals that may interfere with other bands. Leave it off for DAB reception.",
+            "fr": "Atténue les signaux DAB forts pouvant perturber les autres bandes. Laisser désactivé pour recevoir le DAB.",
+            "it": "Attenua i segnali DAB forti che possono disturbare le altre bande. Lascialo disattivato per ricevere il DAB."
+        }
+    },
+    {
+        "id": "rsp-am-notch",
+        "label": "MW-Sperrfilter · Tuner 1",
+        "text": {
+            "de": "Dämpft starke Mittelwellensender beim Empfang anderer Frequenzbereiche. In OpenSDR für Tuner 1 verfügbar. Für gewünschten Mittelwellenempfang ausgeschaltet lassen.",
+            "en": "Attenuates strong medium-wave stations when receiving other frequency ranges. Available for tuner 1 in OpenSDR. Leave it off to receive medium wave.",
+            "fr": "Atténue les stations fortes en ondes moyennes lors de la réception d’autres plages. Disponible pour le tuner 1 dans OpenSDR. Désactiver pour recevoir les ondes moyennes.",
+            "it": "Attenua le stazioni forti in onde medie quando ricevi altre gamme. Disponibile per il tuner 1 in OpenSDR. Disattivalo per ricevere le onde medie."
+        }
+    },
+    {
+        "id": "rsp-bias",
+        "label": "Bias-Tee · Tuner 2",
+        "text": {
+            "de": "Speist Gleichspannung über den Antennenanschluss von Tuner 2 ein, etwa für eine aktive Antenne oder einen Vorverstärker. Nur einschalten, wenn das angeschlossene Gerät dafür geeignet ist.",
+            "en": "Supplies DC through the tuner 2 antenna connector, for an active antenna or preamplifier. Enable only if the connected equipment supports this supply.",
+            "fr": "Fournit une tension continue par l’entrée d’antenne du tuner 2, pour une antenne active ou un préamplificateur. Activer uniquement si le matériel raccordé accepte cette alimentation.",
+            "it": "Fornisce corrente continua tramite il connettore d’antenna del tuner 2, per un’antenna attiva o un preamplificatore. Attiva solo se il dispositivo collegato supporta questa alimentazione."
+        }
+    },
+    {
+        "id": "agc",
+        "label": "Automatische HF-Verstärkung",
+        "text": {
+            "de": "Lässt den Empfänger seine HF-Verstärkung automatisch regeln. Bei Nein kannst du die manuelle Verstärkung einstellen.",
+            "en": "Lets the receiver control RF gain automatically. When off, you can set manual gain.",
+            "fr": "Laisse le récepteur régler automatiquement le gain HF. Si désactivé, tu peux régler le gain manuellement.",
+            "it": "Lascia che il ricevitore regoli automaticamente il guadagno RF. Se disattivato, puoi impostare il guadagno manualmente."
+        }
+    },
+    {
+        "id": "gain",
+        "label": "Manuelle Verstärkung",
+        "text": {
+            "de": "Verstärkt das Eingangssignal bei ausgeschalteter Automatik. Zu viel Verstärkung kann Übersteuerung und zusätzliche Störsignale verursachen; bei starken Sendern den Wert reduzieren.",
+            "en": "Amplifies the input signal when automatic gain is off. Excessive gain can cause overload and spurious signals; reduce it for strong stations.",
+            "fr": "Amplifie le signal d’entrée lorsque le gain automatique est désactivé. Un gain excessif peut provoquer saturation et signaux parasites ; le réduire pour les stations fortes.",
+            "it": "Amplifica il segnale in ingresso con il guadagno automatico disattivato. Un guadagno eccessivo può causare saturazione e segnali spuri; riducilo per stazioni forti."
+        }
+    },
+    {
+        "id": "bandwidth",
+        "label": "Filterbreite",
+        "text": {
+            "de": "Bestimmt die Breite des Empfangsfilters um den abgestimmten Sender. Schmaler unterdrückt mehr Nachbarkanäle und Rauschen, kann aber Nutzsignal abschneiden. Bei WFM und DAB ist die Breite fest vorgegeben.",
+            "en": "Sets the receive filter width around the tuned station. Narrower filters reject more adjacent signals and noise but may cut the wanted signal. WFM and DAB use a fixed width.",
+            "fr": "Définit la largeur du filtre autour de la station reçue. Un filtre étroit réduit le bruit et les canaux voisins, mais peut couper le signal utile. Largeur fixe en WFM et DAB.",
+            "it": "Imposta la larghezza del filtro attorno alla stazione sintonizzata. Filtri stretti riducono rumore e canali adiacenti, ma possono tagliare il segnale utile. WFM e DAB usano una larghezza fissa."
+        }
+    },
+    {
+        "id": "sample-rate",
+        "label": "Abtastrate",
+        "text": {
+            "de": "Bestimmt, wie viel HF-Spektrum der Empfänger gleichzeitig liefert. Höhere Werte zeigen einen breiteren Frequenzbereich und benötigen mehr USB-Daten und Rechenleistung. DAB verwendet 2,048 MS/s.",
+            "en": "Determines how much RF spectrum the receiver supplies at once. Higher values show a wider range and require more USB data and processing. DAB uses 2.048 MS/s.",
+            "fr": "Détermine la largeur du spectre HF fourni simultanément. Une valeur plus élevée élargit la plage et demande plus de données USB et de calcul. Le DAB utilise 2,048 Méch/s.",
+            "it": "Determina quanto spettro RF fornisce il ricevitore contemporaneamente. Valori maggiori mostrano una gamma più ampia e richiedono più dati USB e calcoli. Il DAB usa 2,048 MS/s."
+        }
+    },
+    {
+        "id": "direct-sampling",
+        "label": "Kurzwelle / Direct Sampling",
+        "text": {
+            "de": "Für RTL-SDR-Geräte mit direkter Kurzwellenabtastung. I oder Q muss zur Beschaltung des Sticks passen. Bei Geräten mit normalem Tunerempfang, etwa einem RTL-SDR mit Aufwärtsmischer, ausgeschaltet lassen.",
+            "en": "For RTL-SDR devices with direct shortwave sampling. I or Q must match the hardware wiring. Leave off for normal tuner reception, including an RTL-SDR with an upconverter.",
+            "fr": "Pour les RTL-SDR avec échantillonnage direct des ondes courtes. I ou Q doit correspondre au câblage. Laisser désactivé avec une réception par tuner, notamment avec un convertisseur élévateur.",
+            "it": "Per RTL-SDR con campionamento diretto delle onde corte. I o Q deve corrispondere al cablaggio. Lascia disattivato per la ricezione con tuner, incluso un RTL-SDR con convertitore verso l’alto."
+        }
+    },
+    {
+        "id": "ppm",
+        "label": "Frequenzkorrektur",
+        "text": {
+            "de": "Gleicht den Frequenzfehler des Empfängeroszillators aus. An einem Sender mit bekannter Frequenz so einstellen, dass seine tatsächliche Frequenz und die Anzeige übereinstimmen.",
+            "en": "Compensates receiver oscillator frequency error. Adjust using a station of known frequency until its actual frequency matches the display.",
+            "fr": "Compense l’erreur de fréquence de l’oscillateur du récepteur. Régler sur une station de fréquence connue jusqu’à ce que sa fréquence réelle corresponde à l’affichage.",
+            "it": "Compensa l’errore di frequenza dell’oscillatore del ricevitore. Regola su una stazione di frequenza nota finché la frequenza reale coincide con quella visualizzata."
+        }
+    },
+    {
+        "id": "stereo",
+        "label": "UKW-Stereo",
+        "text": {
+            "de": "Aktiviert die Stereoauswertung bei WFM. Schwache UKW-Signale können in Mono ruhiger klingen. In anderen Betriebsarten ist diese Einstellung ohne Wirkung.",
+            "en": "Enables stereo decoding in WFM. Weak FM signals may sound quieter in mono. This setting has no effect in other modes.",
+            "fr": "Active le décodage stéréo en WFM. Les signaux FM faibles peuvent être moins bruyants en mono. Aucun effet dans les autres modes.",
+            "it": "Attiva la decodifica stereo in WFM. I segnali FM deboli possono avere meno rumore in mono. Nessun effet negli altri modi."
+        }
+    },
+    {
+        "id": "bias-tee",
+        "label": "Bias-Tee",
+        "text": {
+            "de": "Speist Gleichspannung über den Antennenanschluss ein, sofern der Stick das unterstützt. Nur für dafür geeignete aktive Antennen oder Vorverstärker einschalten.",
+            "en": "Supplies DC through the antenna connector if the stick supports it. Enable only for compatible active antennas or preamplifiers.",
+            "fr": "Fournit une tension continue par l’entrée d’antenne si la clé le permet. Activer uniquement pour des antennes actives ou préamplificateurs compatibles.",
+            "it": "Fornisce corrente continua tramite il connettore d’antenna se la chiavetta lo supporta. Attiva solo per antenne attive o preamplificatori compatibili."
+        }
+    },
+    {
+        "id": "squelch",
+        "label": "Rauschsperre",
+        "text": {
+            "de": "Blendet Audio bei zu schwachem Signal aus. 0 schaltet die Rauschsperre ab; höhere Werte verlangen ein stärkeres Signal. Nur in den dafür unterstützten Betriebsarten aktiv.",
+            "en": "Mutes audio when the signal is too weak. 0 disables squelch; higher values require a stronger signal. Active only in supported modes.",
+            "fr": "Coupe le son lorsque le signal est trop faible. 0 désactive le silencieux ; une valeur plus élevée exige un signal plus fort. Actif uniquement dans les modes compatibles.",
+            "it": "Silenzia l’audio se il segnale è troppo debole. 0 disattiva lo squelch; valori maggiori richiedono un segnale più forte. Attivo solo nei modi supportati."
+        }
+    },
+    {
+        "id": "deemphasis",
+        "label": "UKW-Deemphasis",
+        "text": {
+            "de": "Gleicht die senderseitige Höhenanhebung beim UKW-Rundfunk aus. Üblich sind 50 µs in Europa und 75 µs in Nordamerika. Ein falscher Wert verändert die Höhenwiedergabe.",
+            "en": "Compensates FM broadcast pre-emphasis. Typical values are 50 µs in Europe and 75 µs in North America. An incorrect value changes treble reproduction.",
+            "fr": "Compense la préaccentuation des aigus en radiodiffusion FM. Valeurs usuelles : 50 µs en Europe et 75 µs en Amérique du Nord. Une valeur incorrecte modifie les aigus.",
+            "it": "Compensa la preenfasi degli acuti nella radio FM. Valori usuali: 50 µs in Europa e 75 µs in Nord America. Un valore errato modifica la resa degli acuti."
+        }
+    },
+    {
+        "id": "cw-tone",
+        "label": "CW-Tonhöhe",
+        "text": {
+            "de": "Bestimmt die hörbare Tonhöhe eines auf die Empfangsfrequenz abgestimmten CW-Signals. Wirkt nur im CW-Modus.",
+            "en": "Sets the audible pitch of a CW signal tuned to the receive frequency. Applies only in CW mode.",
+            "fr": "Définit la hauteur audible d’un signal CW accordé sur la fréquence de réception. Uniquement en mode CW.",
+            "it": "Imposta l’altezza udibile di un segnale CW sintonizzato sulla frequenza di ricezione. Solo nel modo CW."
+        }
+    },
+    {
+        "id": "buffers-per-second",
+        "label": "Puffer / Latenz",
+        "text": {
+            "de": "Bestimmt die Länge der eingelesenen Datenblöcke. Kleine Blöcke können schneller verarbeitet werden, erzeugen aber mehr Aufrufe. Die angegebene Blockdauer ist nicht die gesamte Audioverzögerung.",
+            "en": "Sets the duration of input data blocks. Small blocks can be processed sooner but require more calls. The stated block duration is not the total audio delay.",
+            "fr": "Définit la durée des blocs de données reçus. Les petits blocs peuvent être traités plus tôt, mais demandent davantage d’appels. Cette durée n’est pas le retard audio total.",
+            "it": "Imposta la durata dei blocchi di dati ricevuti. Blocchi piccoli possono essere elaborati prima ma richiedono più chiamate. La durata del blocco non è il ritardo audio totale."
+        }
+    },
+    {
+        "id": "volume",
+        "label": "Lautstärke",
+        "text": {
+            "de": "Regelt die Audioausgabe. Die Verstärkung des Empfängers und die gemessenen Signalpegel ändern sich dadurch nicht. M schaltet den Ton stumm oder wieder ein.",
+            "en": "Controls audio output volume without changing receiver gain or measured signal levels. M toggles mute.",
+            "fr": "Règle le volume audio sans modifier le gain du récepteur ni les niveaux mesurés. M active ou désactive le mode muet.",
+            "it": "Regola il volume audio senza modificare il guadagno del ricevitore o i livelli misurati. M attiva o disattiva l’audio."
+        }
+    }
+];

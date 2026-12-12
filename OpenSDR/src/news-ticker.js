@@ -5,7 +5,7 @@ export function initNewsTicker(element, enabled = true) {
     let animation = null, start = 0, end = 0, reduced = false;
     const position = () => animation ? start + (end - start) * (animation.effect.getComputedTiming().progress || 0) : start;
     const stop = () => { animation?.cancel(); animation = null; };
-    const hide = () => { stop(); entries.length = 0; track.replaceChildren(); element.hidden = true; element.title = ''; };
+    const hide = () => { stop(); entries.length = 0; track.replaceChildren(); element.hidden = !enabled; element.title = ''; };
     const remember = x => {
         if (reduced) { if (entries.length) seen.add(entries[0].message); return; }
         for (const entry of entries) {
@@ -48,9 +48,11 @@ export function initNewsTicker(element, enabled = true) {
         };
     };
     new ResizeObserver(() => { if (animation && !reduced) run(position()); }).observe(viewport);
+    element.hidden = !enabled;
     return {
         setEnabled(value) {
             enabled = Boolean(value);
+            element.hidden = !enabled;
             if (!enabled) {
                 for (const entry of entries) seen.add(entry.message);
                 hide();

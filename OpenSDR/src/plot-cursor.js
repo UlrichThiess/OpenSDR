@@ -63,7 +63,7 @@ export function cursorText({ frequency, db, utc }, { waterfall = false, rf = fal
     const { format, frequencyFormat } = formats.get(key);
     const lines = [`${frequencyFormat.format(rf ? frequency / 1e6 : frequency)} ${rf ? 'MHz' : 'Hz'}`,
         `${Number.isFinite(db) ? format.format(db) : '—'} dBFS`];
-    if (waterfall) lines.unshift(Number.isFinite(utc) ? new Date(utc).toISOString().slice(11, 23) + ' UTC' : '— UTC');
+    if (waterfall) lines.push(Number.isFinite(utc) ? new Date(utc).toISOString().slice(11, 23) + ' UTC' : '— UTC');
     return lines.join('\n');
 }
 

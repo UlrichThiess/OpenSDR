@@ -35,8 +35,8 @@ test('Wasserfalldaten bleiben auf die sichtbaren Zeilen begrenzt und verwenden P
 test('Messfenster zeigt Zeit nur im Wasserfall und kennzeichnet fehlende Messwerte', () => {
     const point = { frequency: 99500000, db: -53.25, utc: Date.UTC(2026, 11, 11, 17, 0, 1, 250) };
     assert.equal(cursorText(point, { rf: true, language: 'de-DE' }), '99,500000 MHz\n-53,3 dBFS');
-    assert.equal(cursorText(point, { rf: true, waterfall: true, language: 'de-DE' }), '17:00:01.250 UTC\n99,500000 MHz\n-53,3 dBFS');
-    assert.equal(cursorText({ frequency: 440, db: null, utc: null }, { waterfall: true, language: 'en-US' }), '— UTC\n440.0 Hz\n— dBFS');
+    assert.equal(cursorText(point, { rf: true, waterfall: true, language: 'de-DE' }), '99,500000 MHz\n-53,3 dBFS\n17:00:01.250 UTC');
+    assert.equal(cursorText({ frequency: 440, db: null, utc: null }, { waterfall: true, language: 'en-US' }), '440.0 Hz\n— dBFS\n— UTC');
 });
 
 test('3D-Abfrage beruecksichtigt Vordergrund, Perspektive und unverfaelschte Profilpegel', () => {

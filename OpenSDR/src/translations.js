@@ -1,5 +1,9 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Tuner", "Tuner", "Tuner"],
+    ["Bias-Tee", "Bias-Tee", "Bias-Tee"],
+    ["Bias-Tee · Tuner 2", "Bias-Tee · Tuner 2", "Bias-Tee · Tuner 2"],
+    ["Erklärung", "Explication", "Spiegazione"],
     ["Grafikbeschleunigung", "Accélération graphique", "Accelerazione grafica"],
     ["Die 3D-Anzeige läuft mit Software-Rendering statt mit Grafikbeschleunigung.", "L’affichage 3D utilise un rendu logiciel au lieu de l’accélération graphique.", "La visualizzazione 3D usa il rendering software invece dell’accelerazione grafica."],
     ["WebGL ist nicht verfügbar. Die 3D-Anzeige verwendet die Canvas-Darstellung.", "WebGL n’est pas disponible. L’affichage 3D utilise le rendu Canvas.", "WebGL non è disponibile. La visualizzazione 3D usa il rendering Canvas."],

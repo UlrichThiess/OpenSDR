@@ -2,14 +2,15 @@ import { levelFraction } from './level-scale.js';
 import { spectrum3DStroke } from './spectrum-style.js';
 import { Spectrum3DRenderer } from './spectrum-3d-renderer.js';
 
-export const spectrum3DHeight = .54;
+export const spectrum3DHeight = 1;
 export function spectrum3DPlane(width, height, depth, perspective = 0) {
     const scale = 1 - .18 * depth;
     const angle = Number.isFinite(perspective) ? Math.max(-45, Math.min(45, perspective)) : 0;
     const vanishingPoint = .5 + Math.tan(angle * Math.PI / 180);
+    // Vorderkante nutzt die volle dB-Skala; entfernte Ebenen bleiben unter der Oberkante.
     // Nur entfernte Ebenen zum Fluchtpunkt verschieben; die Vorderkante bleibt fest.
     return { left: scale === 1 ? 0 : width * (1 - scale) * vanishingPoint, width: width * scale,
-        bottom: height * (1 - .54 * depth), height: height * spectrum3DHeight * scale };
+        bottom: height * (1 - .54 * depth), height: height * spectrum3DHeight * (1 - .54 * depth) };
 }
 
 // Begrenzter Ringpuffer: maximal 48 FFTs, Takt fuer zwanzig neue Zeilen pro Sekunde.

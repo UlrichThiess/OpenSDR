@@ -37,7 +37,6 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .button-icon { margin-right: 8px; font-size: 11px; }
 .button-quiet { border: 1px solid #3c5264; background: #223344; color: #54d9c8; white-space: nowrap; }
 .mute-button[aria-pressed=true] { border-color: #ffd181; background: #4a3825; color: #ffd181; }
-.mute-button.ad-mute-active { border-color: #ff9a8d; background: #512d2d; color: #ffd0c9; }
 main { padding: 12px 0 20px; }
 .section-label { display: block; color: #60d9ce; font-size: 10px; font-weight: 700; letter-spacing: .13em; }
 .tuning-card, .visual-card, .controls-card, .presets-card, .stations-card, .rds-card { border: 1px solid #29394b; border-radius: 10px; background: linear-gradient(145deg, #172231, #111b29); }
@@ -327,9 +326,9 @@ main { padding: 6px 0; min-width: 0; }
 .scope-card .chart-wrap { display: grid; grid-template-rows: minmax(70px, 1fr) auto; flex: 1; min-height: 95px; }
 .scope-card .plot-controls { flex: none; padding: 7px 12px; }
 .scope-card .visual-footer { flex: none; padding: 6px 12px; font-size: 9px; gap: 6px; }
-.scope-card canvas { display: block; cursor: default; touch-action: none; user-select: none; }
+.scope-card canvas { display: block; cursor: crosshair; touch-action: none; user-select: none; }
 .scope-card canvas.panning { cursor: grabbing; }
-#audio-spectrum, #audio-waterfall { cursor: default; }
+#audio-spectrum, #audio-waterfall { cursor: crosshair; }
 .plot-cursor { position: fixed; z-index: 20; pointer-events: none; overflow: hidden; }
 .plot-cursor[hidden] { display: none; }
 .plot-cursor-info { position: absolute; padding: 5px 7px; border: 1px solid #599c91; border-radius: 4px; background: #0b1c28ed; color: #e1f4ef; font: 11px/1.5 ui-monospace, monospace; white-space: pre; }
@@ -422,6 +421,7 @@ main { padding: 6px 0; min-width: 0; }
 .dock-panel.is-dragging { position: fixed; top: 0; left: 0; z-index: 100; margin: 0; min-height: 0 !important; max-height: none; pointer-events: none; opacity: .8; box-shadow: 0 12px 32px #0009; border-color: #69e9d8; resize: none; will-change: transform; }
 .dock-panel.is-dragging .panel-grip { cursor: grabbing; }
 .dock-layout.dragging { cursor: grabbing; user-select: none; }
+.dock-layout.panel-grabbing, .dock-layout.panel-grabbing * { cursor: grabbing !important; }
 .dock-zone.drop-target { outline: none; }
 .dock-layout.dragging .dock-zone.is-empty { outline: 1px dashed #527b85; outline-offset: -2px; }
 @container (max-width: 270px) {
@@ -791,7 +791,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .settings-menu .settings-switch:checked { background: #247f6a; border-color: #45c79b; }
 .settings-menu .settings-switch:checked::before { transform: translateX(14px); background: #fff; }
 .settings-menu .settings-switch:focus-visible { outline: 2px solid #68e6cf; outline-offset: 3px; }
-.spectrum-3d .signal-axis, .spectrum-3d #audio-signal-axis { height: 54%; align-self: end; }
+.spectrum-3d .signal-axis, .spectrum-3d #audio-signal-axis { height: 100%; }
 .spectrum-perspective { grid-column: 1; grid-row: 1; min-width: 0; padding: 0 13px; }
 .spectrum-perspective[hidden] { display: none; }
 .spectrum-perspective-track { position: relative; height: 22px; --perspective-position: 50%; }
@@ -809,4 +809,11 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .news-ticker-track { display: flex; width: max-content; will-change: transform; }
 .news-ticker-track > span { flex: none; white-space: nowrap; }
 .news-ticker-track.is-static > span:not(:first-child) { display: none; }
-.message-slot:has(.message:not([hidden])) .news-ticker { visibility: hidden; }
+.message-slot:has(.message:not([hidden])) .news-ticker-track { visibility: hidden; }
+
+.receiver-help-row { position: relative; padding-right: 26px; }
+.receiver-help-row:has(> [hidden]) { display: none; }
+.receiver-help-button { position: absolute; top: 2px; right: 0; width: 18px; height: 18px; padding: 0; border: 1px solid #618d99; border-radius: 50%; color: #b6e4e6; background: #152b37; font: 600 12px/16px system-ui, sans-serif; }
+.receiver-help-button:focus-visible { outline: 2px solid #68e6cf; outline-offset: 3px; }
+.receiver-help-popup { position: fixed; z-index: 1200; max-width: min(360px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 12px 14px; border: 1px solid #618d99; border-radius: 7px; color: #dcecf2; background: #132431; box-shadow: 0 8px 26px #0008; font: 13px/1.5 system-ui, sans-serif; white-space: pre-wrap; pointer-events: none; }
+.receiver-help-popup[hidden] { display: none; }

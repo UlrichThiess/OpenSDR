@@ -1,3 +1,5 @@
+import { wireMuteShortcut } from './ui-shortcuts.js';
+import { initReceiverHelp } from './receiver-help.js';
 import { UsbReceiverProvider } from './usb-source.js';
 import { ReceiverProfiles } from './receiver-profiles.js';
 import { RspProvider } from './rsp-source.js';
@@ -1109,7 +1111,8 @@ function wireControls() {
     $('stereo').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setStereo($('stereo').checked); demodulator.setMode(params.mode); });
     $('volume').addEventListener('input', () => { demodulator.setVolume(Number($('volume').value) / 100); $('volume-output').textContent = `${$('volume').value} %`; });
     $('audio-mute').addEventListener('click', () => { setMuted(!audioPlayer.getMuted()); persistPreferences(); });
-    $('ad-mute').addEventListener('click', () => { adMute.setEnabled(!adMute.enabled); persistPreferences(); });
+    wireMuteShortcut($('audio-mute'));
+    $('ad-mute').addEventListener('change', () => { adMute.setEnabled($('ad-mute').checked); persistPreferences(); });
     $('sample-rate').addEventListener('change', async () => { $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value = $('sample-rate').value; setAxes(); clearCharts(); clearRds(); try { await radio.setSampleRate(Number($('sample-rate').value)); } catch (e) { showMessage(e.message, true); } });
     $('direct-sampling').addEventListener('change', async () => {
         const selected = $('direct-sampling').value;
@@ -1241,8 +1244,7 @@ function renderMuteState() {
     audioPlayer.setMuted(muted);
     $('audio-mute').setAttribute('aria-pressed', String(audioPlayer.getMuted()));
     $('audio-mute').title = muted ? t('Ton einschalten') : t('Ton ausschalten');
-    $('ad-mute').setAttribute('aria-pressed', String(adMute.enabled));
-    $('ad-mute').classList.toggle('ad-mute-active', adMute.active);
+    $('ad-mute').checked = adMute.enabled;
     $('ad-mute').title = adMute.active
         ? tr`Werbung stumm bis ${new Date(adMute.until).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`
         : t('Bei RDS-/DLS-Meldungen mit „Werbung“ bis zur nächsten vollen oder halben Stunde stummschalten');
@@ -1386,6 +1388,7 @@ audioFilterFavorites = initAudioFilterFavorites({ initial: preferences.audioFilt
     onChange: persistPreferences, onGrow: extra => layout.growPanel('audio', extra), onMinimum: height => layout.setPanelMinimum('audio', height) });
 initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
+initReceiverHelp($('receiver-controls'));
 const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', read: (x, y) => {
     const bounds = plotBounds(), frequency = position => bounds.min + position * (bounds.max - bounds.min);
     if (id === 'waterfall') return { frequency: frequency(x), ...waterfallSamples.read(x * $(id).width, y * $(id).height) };

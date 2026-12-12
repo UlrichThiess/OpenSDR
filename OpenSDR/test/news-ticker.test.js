@@ -51,7 +51,7 @@ test('Spaet eintreffende Texte beginnen rechts; verschwundene Texte werden ohne 
     f.ticker.add('DLS', 'C'.repeat(20));
     assert.equal(f.nodes.length, 2); assert.equal(f.nodes[0].textContent, 'B'.repeat(30));
     assert.ok(Math.abs(f.x() - secondBefore) < 1e-8); assert.equal(f.nodes[0].style.marginLeft, '0px');
-    f.finish(); assert.equal(f.nodes.length, 0); assert.equal(f.element.hidden, true);
+    f.finish(); assert.equal(f.nodes.length, 0); assert.equal(f.element.hidden, false);
 });
 
 test('Wiederholungsschutz gilt fuer laufende, wartende und erledigte Texte sowie Senderwechsel', t => {
@@ -61,7 +61,7 @@ test('Wiederholungsschutz gilt fuer laufende, wartende und erledigte Texte sowie
     const count = f.animations.length;
     f.ticker.add('DLS', ' Hallo\nWelt '); f.ticker.add('TPEG', 'Wartend'); assert.equal(f.animations.length, count);
     f.at(950); const stale = f.active(); f.ticker.reset();
-    assert.equal(f.element.hidden, true); stale.onfinish(); assert.equal(f.nodes.length, 0);
+    assert.equal(f.element.hidden, false); stale.onfinish(); assert.equal(f.nodes.length, 0);
     f.ticker.add('DLS', 'Hallo Welt'); assert.equal(f.animations.length, count, 'Bereits sichtbarer Text wird nicht wiederholt');
     f.ticker.add('TMC', 'Wartend'); assert.equal(f.nodes.length, 1, 'Noch nicht sichtbare Meldung darf spaeter empfangen werden'); f.finish();
     for (let i = 0; i < 140; i++) { f.ticker.add('TMC', `Meldung ${i}`); f.finish(); }
@@ -75,7 +75,7 @@ test('Reduzierte Bewegung behaelt ruhende Texte und die volle Lesezeit trotz neu
     f.ticker.add('TMC', 'Zweite Nachricht'); assert.equal(f.active(), first);
     assert.deepEqual(first.frames, [{ transform: 'translateX(0px)' }, { transform: 'translateX(0px)' }]); assert.equal(first.options.duration, 10000);
     f.finish(); assert.equal(f.nodes[0].textContent, 'Zweite Nachricht'); assert.equal(f.nodes[0].style.marginLeft, '0px');
-    f.finish(); assert.equal(f.element.hidden, true);
+    f.finish(); assert.equal(f.element.hidden, false);
 });
 
 test('Ausschalten entfernt Rahmen, laufende Texte und Animation sofort; Einschalten zeigt nur neue Meldungen', t => {
@@ -88,11 +88,19 @@ test('Ausschalten entfernt Rahmen, laufende Texte und Animation sofort; Einschal
     assert.equal(f.animations.length, count); assert.equal(f.element.hidden, true);
     f.ticker.setEnabled(true);
     for (const text of ['Laufend', 'Wartend', 'Ausgeblendet']) f.ticker.add('TPEG', text);
-    assert.equal(f.element.hidden, true); assert.equal(f.animations.length, count);
+    assert.equal(f.element.hidden, false); assert.equal(f.animations.length, count);
     f.ticker.add('RDS', 'Neue Meldung'); assert.equal(f.element.hidden, false); assert.equal(f.nodes[0].textContent, 'Neue Meldung');
 });
 
 test('Gespeichertes Aus verhindert schon die erste Animation', t => {
     const f = fixture(t, false); f.ticker.add('RDS', 'Erste Meldung'); f.resize();
     assert.equal(f.element.hidden, true); assert.equal(f.animations.length, 0);
+});
+
+test('Aktivierter Rahmen bleibt ohne Meldung, nach Ende und nach Senderwechsel sichtbar', t => {
+    const f = fixture(t);
+    assert.equal(f.element.hidden, false); assert.equal(f.animations.length, 0);
+    f.ticker.reset(); assert.equal(f.element.hidden, false);
+    f.ticker.setEnabled(false); assert.equal(f.element.hidden, true);
+    f.ticker.setEnabled(true); assert.equal(f.element.hidden, false); assert.equal(f.animations.length, 0);
 });

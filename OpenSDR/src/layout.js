@@ -1,4 +1,5 @@
 import { t, tr } from './i18n.js';
+import { wirePanelTitle } from './ui-shortcuts.js';
 import { wirePointerDrag } from './pointer-drag.js';
 import { readLocal, writeLocal } from './preferences.js';
 
@@ -352,7 +353,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
             announcement.textContent = accepted ? `${current.name}: ${zoneNames[panel.parentElement.dataset.zone]}.` : t('Verschieben abgebrochen.');
             if (accepted) revealPanel(panel);
         }
-        layout.classList.remove('dragging');
+        layout.classList.remove('dragging', 'panel-grabbing');
         if (current.active) Object.values(panels).forEach(item => item.dispatchEvent?.(new Event('paneldockend')));
         Object.values(zones).forEach((zone) => zone.classList.remove('drop-target'));
         if (layout.hasPointerCapture(current.pointerId)) layout.releasePointerCapture(current.pointerId);
@@ -366,11 +367,13 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         panel.classList.toggle('fixed-content', fixedPanels.has(id));
         const bar = document.createElement('div'); bar.className = 'panel-bar';
         const grip = document.createElement('button'); grip.type = 'button'; grip.draggable = false; grip.className = 'panel-grip';
-        grip.textContent = name; grip.title = tr`${name} ziehen · Alt + Pfeiltasten: verschieben · Alt + Pos1/Ende: oben/unten`; grip.setAttribute('aria-label', tr`${name} verschieben`);
+        grip.textContent = name; grip.setAttribute('aria-label', tr`${name} verschieben`);
         bar.append(grip);
         const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'panel-toggle';
         toggle.setAttribute('aria-controls', `panel-content-${id}`);
-        toggle.addEventListener('click', () => { setCollapsed(id, !collapsed[id]); save(); });
+        const togglePanel = () => { setCollapsed(id, !collapsed[id]); save(); };
+        toggle.addEventListener('click', togglePanel);
+        wirePanelTitle(bar, togglePanel, () => !!drag);
         bar.prepend(toggle);
         if (id === 'presets') bar.append(document.getElementById('save-preset'));
         const caption = content.querySelector('.panel-caption');
@@ -380,7 +383,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
             bar.classList.add('has-caption'); bar.append(controls, caption);
         }
         const count = content.querySelector('.panel-count');
-        if (count) bar.append(count);
+        if (count) { count.removeAttribute('title'); bar.append(count); }
         // Tastaturalternative ohne zusaetzliche Positionsanzeigen im Fenstertitel.
         grip.addEventListener('keydown', (event) => {
             if (!event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
@@ -404,6 +407,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
             const control = event.target.closest('button, input, select, textarea, a');
             if (control && control !== grip) return;
             event.preventDefault(); grip.focus({ preventScroll: true });
+            layout.classList.add('panel-grabbing');
             drag = { panel, grip, name, pointerId: event.pointerId, pointerType: event.pointerType, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, active: false, valid: false };
             // Der Empfaenger der Zeigerereignisse wird beim Umhaengen nicht entfernt.
             layout.setPointerCapture(event.pointerId);

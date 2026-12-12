@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.6.42 · Zwischenstand
+
+- **Maus und Tastatur:** Kreuzcursor in Signal-/Audiospektrum und Wasserfall; beim Signalziehen weiterhin eine greifende Hand. Fenstertitel zeigen beim linken Drücken sofort die greifende Hand und keine Bedienhinweise mehr. Leertaste über einem Titel klappt das Fenster auf/zu, M schaltet Stumm; Texteingaben und modale Dialoge bleiben ausgenommen.
+- **Messfenster und 3D:** Zeitangabe im Wasserfall steht nach Frequenz und dBFS. Die 3D-Pegelskala nutzt die volle Höhe; Projektion und Messwertabfrage bleiben dazu passend, entfernte Spitzen bleiben innerhalb der Anzeige.
+- **Empfängerhilfe:** Alle 23 sichtbaren Bedienelemente für RTL-SDR und RSPduo erhalten ein Info-Icon. Klick öffnet den Erklärungstext neben dem Mauszeiger; Mausbewegung schließt ihn. Die Texte stehen in Deutsch, Englisch, Französisch und Italienisch bereit.
+- **Einstellungen:** Werbung Stumm als Ja/Nein-Schalter direkt unter Laufband. Der aktivierte grüne Laufbandrahmen bleibt auch ohne Meldung sichtbar; Animation und Geschwindigkeit bleiben unverändert.
+
 ## 2.2.6.41 · Zwischenstand
 
 - **Grafikwarnung:** Beim Verwenden der 3D-Anzeige fehlendes WebGL, bekannte Software-Renderer, gemeldete Leistungseinschränkungen sowie fehlende Worker-Unterstützung und Grafikfehler unterscheiden. Ein eigenes Fenster im Stil der Fehlermeldung lässt sich mit **OK** oder **X** schließen; derselbe Grund erscheint pro Seitenaufruf nur einmal, auch bei zwei Spektren.

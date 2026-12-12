@@ -11,6 +11,10 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Tuner": "Tuner",
+    "Bias-Tee": "Bias-Tee",
+    "Bias-Tee · Tuner 2": "Bias-Tee · Tuner 2",
+    "Erklärung": "Explanation",
     "Grafikbeschleunigung": "Graphics acceleration",
     "Die 3D-Anzeige läuft mit Software-Rendering statt mit Grafikbeschleunigung.": "The 3D display uses software rendering instead of graphics acceleration.",
     "WebGL ist nicht verfügbar. Die 3D-Anzeige verwendet die Canvas-Darstellung.": "WebGL is unavailable. The 3D display uses Canvas rendering.",

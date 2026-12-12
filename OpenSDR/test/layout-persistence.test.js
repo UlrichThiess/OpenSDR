@@ -12,7 +12,7 @@ class Element {
         this.classList = {
             contains: name => this.className.split(' ').includes(name),
             toggle: (name, value) => { const classes = new Set(this.className.split(' ').filter(Boolean)); const add = value ?? !classes.has(name); if (add) classes.add(name); else classes.delete(name); this.className = [...classes].join(' '); return add; },
-            add: name => this.classList.toggle(name, true), remove: name => this.classList.toggle(name, false)
+            add: name => this.classList.toggle(name, true), remove: (...names) => names.forEach(name => this.classList.toggle(name, false))
         };
     }
     append(...nodes) { for (const node of nodes) { node.remove(); node.parentElement = this; this.children.push(node); } }
@@ -361,5 +361,24 @@ test('Wiederholtes Ziehen behaelt die volle Fensterhoehe und friert alle inneren
             assert.equal(events.filter(([, name]) => name === 'paneldockend').length, Object.keys(state.panels).length);
             assert.ok(events.every(([, , dragging]) => !dragging));
         }
+    });
+});
+
+test('Leertaste ueber Titeln speichert den Klappzustand; Greifcursor gilt schon vor der Ziehschwelle', () => {
+    const storage = memory();
+    fixture(storage, ({ panels, root, window }) => {
+        const panel = panels.audio, bar = panel.querySelector('.panel-bar'), grip = panel.querySelector('.panel-grip');
+        assert.equal(grip.title, undefined);
+        bar.fire('pointerenter', { pointerType: 'mouse', bubbles: false });
+        root.fire('keydown', { key: ' ' });
+        assert.equal(readLocal(layoutKey, null, storage).collapsed.audio, true);
+        root.fire('keydown', { key: ' ' });
+        assert.equal(readLocal(layoutKey, null, storage).collapsed.audio, false);
+        const layout = root.querySelector('.dock-layout');
+        bar.fire('pointerdown', { target: grip, button: 0, pointerType: 'mouse', pointerId: 7, clientX: 100, clientY: 100 });
+        assert.equal(layout.classList.contains('panel-grabbing'), true);
+        assert.equal(panel.classList.contains('is-dragging'), false);
+        window.fire('pointerup', { button: 0, pointerType: 'mouse', pointerId: 7, clientX: 100, clientY: 100 });
+        assert.equal(layout.classList.contains('panel-grabbing'), false);
     });
 });

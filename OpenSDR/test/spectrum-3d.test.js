@@ -170,3 +170,15 @@ test('Konturen unterbrechen nur die Grundlinie und erhalten Flanken, getrennte S
         assert.ok(fills[0].some(([a, b]) => a[1] === 100 * ratio && b[1] === 100 * ratio), 'Die Flaeche bleibt geschlossen');
     }
 });
+
+test('Die vordere 3D-Pegelskala nutzt dieselbe volle Hoehe wie 2D; entfernte Spitzen bleiben im Bild', () => {
+    for (const height of [80, 232, 600]) {
+        const front = spectrum3DPlane(1000, height, 0);
+        assert.equal(front.bottom, height); assert.equal(front.height, height);
+        for (const level of [0, .25, .5, .75, 1]) assert.equal(front.bottom - front.height * level, height * (1 - level));
+        for (const depth of [0, .25, .5, .75, 1]) {
+            const plane = spectrum3DPlane(1000, height, depth);
+            assert.ok(plane.bottom <= height); assert.ok(plane.bottom - plane.height >= 0);
+        }
+    }
+});
