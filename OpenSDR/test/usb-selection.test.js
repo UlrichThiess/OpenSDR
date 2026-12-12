@@ -44,7 +44,7 @@ function ui({ playing = false, demo = false } = {}) {
     const showMessage = Object.assign((text, error) => { if (error) errors.push(text); display(text, error); }, {
         hold(text) { errors.push(text); display.hold(text); }, release: display.release
     });
-    const context = vm.createContext({ $, state, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
+    const context = vm.createContext({ $, state, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
         fetchKiwi: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
         KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },
         consoleDiagnostics: { error: (code, message) => events.push('error:' + code + ':' + message) },
@@ -165,8 +165,10 @@ test('Alte SDRplay-Auswahl wird zu USB migriert, Raten und Empfaengertyp ueberst
 
 test('Quellenauswahl bietet USB, Testsignal und KiwiSDR, Geraeteauswahl ist unabhaengig vom Empfaengertyp', () => {
     const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
-    const select = html.match(/<select id="source"[^>]*>([\s\S]*?)<\/select>/)[1];
-    assert.deepEqual([...select.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)<\/option>/g)].map(m => [m[1], m[2]]), [['usb', 'USB'], ['demo', 'Testsignal'], ['kiwi-picker', 'KiwiSDR …']]);
+    const menu = readFileSync(new URL('../src/source-menu.js', import.meta.url), 'utf8');
+    assert.match(menu, /\[\['usb', 'USB'\], \['kiwi-picker', 'KiwiSDR'\], \['demo', t\('Testsignal'\)\]\]/);
+    assert.match(html, /id="source" type="hidden"/);
+    assert.match(html, /id="kiwi-sources"/);
     assert.match(html, /id="usb-select-device"/); assert.doesNotMatch(html, /id="rsp-select-device"/);
 });
 
@@ -219,12 +221,12 @@ test('Kiwi-Plus wechselt von USB, speichert ohne Duplikate und startet nach der 
     const start = f.context.addKiwiSource(row); f.releaseGesture(); await start;
     assert.equal(f.$('source').value, 'kiwi:' + row.url);
     assert.equal(f.state.mode, 'AM'); assert.equal(f.state.hz, 7100000); assert.equal(f.$('sample-rate').value, String(KIWI_SPAN));
-    assert.equal(f.state.playing, true); assert.equal(f.$('kiwi-remove').hidden, false); assert.equal(f.audio(), true);
+    assert.equal(f.state.playing, true); assert.equal(f.audio(), true);
     assert.ok(f.events.indexOf('audio') < f.events.indexOf('stop'));
     assert.ok(f.events.indexOf('stop') < f.events.indexOf('kiwi-start'));
     assert.equal(f.context.kiwiReceivers.length, 1);
     // Der Quellenwechsel selbst legt keinen zweiten gespeicherten Eintrag an.
-    assert.equal(f.$('source').options.filter(option => option.value === 'kiwi:' + row.url).length, 1);
+    assert.equal(f.context.kiwiReceivers.filter(item => item.url === row.url).length, 1);
     await f.context.removeKiwiSource();
     assert.equal(f.context.kiwiReceivers.length, 0); assert.equal(f.$('source').value, 'usb');
     assert.equal(f.state.playing, false); assert.equal(f.audio(), false); assert.ok(f.events.includes('kiwi-close'));
@@ -238,4 +240,18 @@ test('Kiwi-Startfehler behaelt gespeicherte Quelle und beendet Audio; kein Strea
     assert.equal(f.context.kiwiReceivers.length, 1); assert.equal(f.$('source').value, 'kiwi:' + row.url);
     assert.equal(f.state.playing, false); assert.equal(f.audio(), false); assert.equal(f.state.busy, false);
     assert.ok(!f.events.includes('kiwi-start')); assert.ok(f.errors.some(error => error.includes('busy')));
+});
+
+
+test('Minus an inaktiver Kiwi-Verbindung unterbricht weder USB noch aktiven Kiwi-Empfang', async () => {
+    const f = ui({ playing: true });
+    f.context.kiwiReceivers = [{ url: 'http://one.example/' }, { url: 'http://two.example/' }];
+    await f.context.removeKiwiSource('http://one.example/');
+    assert.equal(f.state.playing, true); assert.equal(f.$('source').value, 'usb');
+    assert.equal(f.context.kiwiReceivers.length, 1); assert.ok(!f.events.includes('stop'));
+    f.$('source').value = 'kiwi:http://two.example/';
+    f.context.kiwiReceivers.push({ url: 'http://three.example/' });
+    await f.context.removeKiwiSource('http://three.example/');
+    assert.equal(f.state.playing, true); assert.equal(f.$('source').value, 'kiwi:http://two.example/');
+    assert.ok(!f.events.includes('stop'));
 });

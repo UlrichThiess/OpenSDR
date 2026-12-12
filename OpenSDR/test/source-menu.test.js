@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initSourceMenu } from '../src/source-menu.js';
+class Element {
+    constructor(doc, tag = 'div') { this.ownerDocument = doc; this.tag = tag; this.children = []; this.attributes = {}; this.dataset = {}; this.listeners = {}; }
+    append(...items) { for (const item of items) { item.parentElement = this; this.children.push(item); } }
+    replaceChildren(...items) { this.children = []; this.append(...items); }
+    setAttribute(key, value) { this.attributes[key] = value; }
+    addEventListener(key, callback) { (this.listeners[key] ??= []).push(callback); }
+    fire(key, event = {}) { for (const fn of this.listeners[key] || []) fn({ preventDefault() {}, stopPropagation() {}, ...event }); }
+    focus() { this.ownerDocument.activeElement = this; }
+    contains(target) { return this === target || this.children.some(child => child.contains(target)); }
+    querySelectorAll(selector) { return this.children.flatMap(child => [...(selector === 'button' && child.tag === 'button' ? [child] : []), ...child.querySelectorAll(selector)]); }
+}
+function fixture() {
+    const doc = new Element(); doc.createElement = tag => new Element(doc, tag);
+    const root = new Element(doc), button = doc.createElement('button'), choices = new Element(doc), list = new Element(doc);
+    choices.hidden = true; root.append(button, choices); root.querySelector = query => query === 'button' ? button : choices;
+    let source = 'usb', saved = [{ name: 'First', url: 'http://one.example/' }, { name: '<img onerror=alert(1)>', url: 'http://two.example/' }];
+    const selected = [], removed = []; let opened = 0;
+    const menu = initSourceMenu({ root, list, source: () => source, saved: () => saved, onSelect: (...args) => selected.push(args), onRemove: url => removed.push(url), onBrowse: () => opened++ });
+    return { doc, root, button, choices, list, selected, removed, menu, opened: () => opened, source: value => { source = value; menu.render(); } };
+}
+test('Quellenmenue hat genau USB/KiwiSDR/Testsignal; Kiwi-Auswahl kann wiederholt geoeffnet werden', () => {
+    const f = fixture(); assert.deepEqual(f.choices.children.map(child => child.textContent), ['USB', 'KiwiSDR', 'Testsignal']);
+    for (let i = 0; i < 2; i++) { f.button.fire('click'); assert.equal(f.choices.hidden, false); f.choices.children[1].fire('click'); assert.equal(f.choices.hidden, true); }
+    assert.equal(f.opened(), 2); assert.equal(f.list.children.length, 2);
+    f.choices.children[2].fire('click'); assert.deepEqual(f.selected, [['demo']]);
+});
+test('Jede gespeicherte Zeile startet ihre eigene Quelle und entfernt nur ihre URL; Namen bleiben Text', () => {
+    const f = fixture(); f.source('kiwi:http://one.example/');
+    assert.equal(f.list.children[0].children[0].attributes['aria-pressed'], 'true');
+    const [select, remove] = f.list.children[1].children;
+    assert.equal(select.textContent, '<img onerror=alert(1)>'); assert.equal(select.children.length, 0);
+    select.fire('click'); remove.fire('click');
+    assert.deepEqual(f.selected, [['kiwi:http://two.example/', { start: true }]]); assert.deepEqual(f.removed, ['http://two.example/']);
+    f.menu.setBusy(true); select.fire('click'); remove.fire('click'); assert.equal(f.selected.length, 1); assert.equal(f.removed.length, 1);
+    assert.equal(f.button.disabled, true); assert.equal(remove.disabled, true);
+});
+test('Tastatur oeffnet, navigiert und schliesst Quellenmenue; Fokus bleibt erhalten', () => {
+    const f = fixture(); f.root.fire('keydown', { key: 'ArrowDown' }); assert.equal(f.doc.activeElement, f.choices.children[0]);
+    f.root.fire('keydown', { key: 'End' }); assert.equal(f.doc.activeElement, f.choices.children[2]);
+    f.root.fire('keydown', { key: 'Escape' }); assert.equal(f.choices.hidden, true); assert.equal(f.doc.activeElement, f.button);
+});

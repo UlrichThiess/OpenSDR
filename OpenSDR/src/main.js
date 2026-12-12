@@ -1,4 +1,5 @@
 import { KiwiClient, KIWI_SPAN, KIWI_MODES } from './kiwi-client.js';
+import { initSourceMenu } from './source-menu.js';
 import { initKiwiPicker } from './kiwi-picker.js';
 import { normalizeKiwiReceivers, fetchKiwi, kiwiStatus } from './kiwi-directory.js';
 import { kt } from './kiwi-i18n.js';
@@ -131,8 +132,8 @@ const usbProvider = new UsbReceiverProvider(rspProvider);
 let kiwi = null;
 let kiwiStartAbort = null;
 let kiwiReceivers = preferences.kiwiReceivers;
-let selectedSource = preferences.controls.source;
 let kiwiPicker;
+let sourceMenu;
 const isKiwi = () => $('source').value.startsWith('kiwi:');
 const selectedKiwi = () => kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value);
 
@@ -239,7 +240,7 @@ async function searchDabChannels() {
 function status(label, kind = '') {
     if (kind !== 'connected') { audioPlayer.analysis.reset(); audioPlayer.filter.reset(); rfLevel.reset(); }
     $('source').disabled = kind === 'busy';
-    $('kiwi-remove').disabled = kind === 'busy';
+    sourceMenu?.setBusy(kind === 'busy');
     $('usb-select-device').disabled = kind === 'busy';
     $('receiver-controls').hidden = !state.playing;
     $('connect-label').textContent = kind === 'connected' ? t('Empfang stoppen') : t('Empfang starten');
@@ -476,7 +477,7 @@ async function toggleReceiver() {
 
 async function applyUsbDevice(device) {
     const previous = currentReceiverControls();
-    $('source').value = 'usb'; selectedSource = 'usb';
+    $('source').value = 'usb';
     $('usb-receiver').value = usbProvider.useDevice(device);
     const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
     // Optionen zuerst aufbauen, danach die Werte des ausgewaehlten Geraets setzen.
@@ -556,22 +557,15 @@ async function addKiwiSource(row) {
     return switchSource('kiwi:' + receiver.url, { start: true });
 }
 
-async function removeKiwiSource() {
-    const row = selectedKiwi();
-    if (!row || state.busy) return;
-    await switchSource('usb');
-    kiwiReceivers = kiwiReceivers.filter(item => item.url !== row.url);
+async function removeKiwiSource(url = selectedKiwi()?.url) {
+    if (state.busy || !kiwiReceivers.some(row => row.url === url)) return;
+    if ($('source').value === 'kiwi:' + url) await switchSource('usb');
+    kiwiReceivers = kiwiReceivers.filter(item => item.url !== url);
     renderKiwiSources(); persistPreferences();
 }
 
 function renderKiwiSources() {
-    const current = selectedSource;
-    for (const option of [...$('source').options]) if (option.value.startsWith('kiwi:')) option.remove();
-    for (const row of kiwiReceivers) $('source').add(new Option('KiwiSDR · ' + row.name, 'kiwi:' + row.url));
-    $('source').value = current;
-    if (!$('source').value) $('source').value = selectedSource = 'usb';
-    $('kiwi-remove').setAttribute('aria-label', kt('remove'));
-    $('kiwi-remove').title = kt('remove');
+    sourceMenu?.render();
 }
 
 async function startKiwi(audioReady) {
@@ -616,8 +610,7 @@ async function switchSource(value, { start = false } = {}) {
         await radio.stop(); state.playing = false;
         if (start) audioPlayer.reset(); else await audioPlayer.stop();
         $('source').value = value;
-        if (!$('source').value) $('source').value = 'usb';
-        selectedSource = $('source').value;
+        if (!['usb', 'demo'].includes(value) && !kiwiReceivers.some(row => value === 'kiwi:' + row.url)) $('source').value = 'usb';
         updateReceiverControls();
         if (isKiwi()) {
             if (!KIWI_MODES.includes(state.mode)) changeMode('AM', 6000);
@@ -1164,7 +1157,7 @@ function updateUsbDeviceLabel() {
 
 function updateReceiverControls() {
     const remote = isKiwi();
-    $('kiwi-remove').hidden = !remote;
+    sourceMenu?.render();
     $('kiwi-receiver-info').hidden = !remote;
     $('kiwi-receiver-info').textContent = selectedKiwi()?.name || '';
     $('kiwi-receiver-info').dataset.help = kt('help');
@@ -1211,13 +1204,6 @@ function wireControls() {
     renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; persistPreferences(); }, state.step);
     $('connect').addEventListener('click', toggleReceiver);
     $('news-ticker-enabled').addEventListener('change', () => newsTicker.setEnabled($('news-ticker-enabled').checked));
-    $('source').addEventListener('change', () => {
-        const value = $('source').value;
-        $('source').value = selectedSource;
-        if (value === 'kiwi-picker') { kiwiPicker.open(); return; }
-        switchSource(value, { start: value.startsWith('kiwi:') });
-    });
-    $('kiwi-remove').addEventListener('click', removeKiwiSource);
     wireFrequencyEditor();
     document.querySelectorAll('.mode').forEach((button) => button.addEventListener('click', () => changeMode(button.dataset.mode)));
     $('agc').addEventListener('change', async () => {
@@ -1487,7 +1473,8 @@ dabView = initDabView({
     onSearch: searchDabChannels,
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
-renderKiwiSources();
+sourceMenu = initSourceMenu({ root: $('source-menu'), list: $('kiwi-sources'), source: () => $('source').value,
+    saved: () => kiwiReceivers, onSelect: switchSource, onRemove: removeKiwiSource, onBrowse: () => kiwiPicker.open() });
 kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, onAdd: addKiwiSource });
 const settingsRestored = restorePreferences();
 initAudioFilterSplit(persistPreferences);

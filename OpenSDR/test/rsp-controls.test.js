@@ -11,7 +11,7 @@ function ui() {
     $('source').value='usb';$('usb-receiver').value='sdrplay';$('sample-rate').value='10000000';$('rsp-tuner').value='1';$('rsp-antenna').value='sma';$('rsp-lna').value='9';$('rsp-agc').checked=true;
     $('rsp-lna').options=Array.from({length:10},(_,i)=>({value:String(i)}));
     const state={mode:'WBFM',hz:99500000};
-    const context=vm.createContext({$,state,isKiwi:()=>false,selectedKiwi:()=>null,kt:x=>x,document:{querySelectorAll:()=>[]},receiverSource:()=>$('source').value==='demo'?'demo':$('usb-receiver').value==='sdrplay'?'sdrplay':'usb',updateUsbDeviceLabel:()=>{},RSP_RATES,RTL_RATES,rspLnaMax,locale:'de-DE',t:x=>x,Option:function(text,value){this.text=text;this.value=value;}});
+    const context=vm.createContext({sourceMenu:null,$,state,isKiwi:()=>false,selectedKiwi:()=>null,kt:x=>x,document:{querySelectorAll:()=>[]},receiverSource:()=>$('source').value==='demo'?'demo':$('usb-receiver').value==='sdrplay'?'sdrplay':'usb',updateUsbDeviceLabel:()=>{},RSP_RATES,RTL_RATES,rspLnaMax,locale:'de-DE',t:x=>x,Option:function(text,value){this.text=text;this.value=value;}});
     vm.runInContext(code,context);
     return {$,state,update:()=>context.updateReceiverControls()};
 }

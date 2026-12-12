@@ -1,6 +1,12 @@
 import { language } from './i18n.js';
 
 const messages = {
+    sources: ['Verzeichnisse', 'Directories', 'Annuaires', 'Elenchi'],
+    receivers: ['Empfänger', 'receivers', 'récepteurs', 'ricevitori'],
+    loading: ['Öffentliche KiwiSDR-Verzeichnisse werden geladen …', 'Loading public KiwiSDR directories …', 'Chargement des annuaires KiwiSDR publics …', 'Caricamento degli elenchi KiwiSDR pubblici …'],
+    relayStatus: ['Prüfung nicht möglich', 'Check unavailable', 'Vérification indisponible', 'Verifica non disponibile'],
+    savedHelp: ['Wählt diese gespeicherte KiwiSDR-Verbindung und startet den Empfang. Ein bisheriger Empfang wird beendet.', 'Selects this saved KiwiSDR connection and starts reception. Previous reception is stopped.', 'Sélectionne cette connexion KiwiSDR et démarre la réception. La réception précédente est arrêtée.', 'Seleziona questa connessione KiwiSDR e avvia la ricezione. La ricezione precedente viene arrestata.'],
+    removeHelp: ['Entfernt diese gespeicherte Verbindung. Nur wenn sie gerade ausgewählt ist, wird der Empfang beendet.', 'Removes this saved connection. Reception stops only if this connection is currently selected.', 'Supprime cette connexion enregistrée. La réception est arrêtée uniquement si cette connexion est sélectionnée.', 'Rimuove questa connessione salvata. La ricezione si arresta solo se questa connessione è selezionata.'],
     title: ['KiwiSDR auswählen', 'Select KiwiSDR', 'Choisir un KiwiSDR', 'Selezione KiwiSDR'],
     search: ['Name oder Standort suchen', 'Search name or location', 'Rechercher un nom ou un lieu', 'Ricerca per nome o località'],
     availableOnly: ['Nur verfügbare', 'Available only', 'Disponibles uniquement', 'Solo disponibili'],
@@ -22,12 +28,12 @@ const messages = {
     unreachable: ['Nicht erreichbar', 'Unreachable', 'Inaccessible', 'Non raggiungibile'],
     added: ['Gespeichert', 'Saved', 'Enregistré', 'Salvato'],
     add: ['Verbindung hinzufügen und Empfang starten', 'Add connection and start reception', 'Ajouter la connexion et démarrer la réception', 'Aggiungi connessione e avvia ricezione'],
-    remove: ['Ausgewählte KiwiSDR-Verbindung entfernen', 'Remove selected KiwiSDR connection', 'Supprimer la connexion KiwiSDR sélectionnée', 'Rimuovi la connessione KiwiSDR selezionata'],
+    remove: ['KiwiSDR-Verbindung entfernen', 'Remove KiwiSDR connection', 'Supprimer la connexion KiwiSDR', 'Rimuovi la connessione KiwiSDR'],
     close: ['Schließen', 'Close', 'Fermer', 'Chiudi'],
     empty: ['Keine passenden Verbindungen.', 'No matching connections.', 'Aucune connexion correspondante.', 'Nessuna connessione corrispondente.'],
     checking: ['Die angezeigten Empfänger werden geprüft, ohne Empfangsplätze zu belegen.', 'Visible receivers are checked without occupying reception slots.', 'Vérification des récepteurs affichés sans occuper de place.', 'Verifica dei ricevitori visibili senza occupare posti.'],
     moment: ['Verfügbarkeit ist eine Momentaufnahme. Der Verbindungsaufbau kann trotzdem abgelehnt werden.', 'Availability is a snapshot. A connection may still be refused.', 'La disponibilité est instantanée. Une connexion peut néanmoins être refusée.', 'La disponibilità è momentanea. La connessione può comunque essere rifiutata.'],
-    relay: ['KiwiSDR-Vermittlungsdienst nicht erreichbar. Lokal: Start.command starten. Auf der Webseite: /api/kiwi/ auf dem Server einrichten (docs/kiwisdr.md).', 'KiwiSDR relay unavailable. Locally: run Start.command. Website: configure /api/kiwi/ on the server (docs/kiwisdr.md).', 'Relais KiwiSDR inaccessible. En local : lancer Start.command. Site web : configurer /api/kiwi/ sur le serveur (docs/kiwisdr.md).', 'Relay KiwiSDR non raggiungibile. In locale: avviare Start.command. Sito web: configurare /api/kiwi/ sul server (docs/kiwisdr.md).'],
+    relay: ['Die Empfängerliste ist verfügbar. Für Verbindungsprüfung und Empfang fehlt der KiwiSDR-Vermittlungsdienst.', 'The receiver list is available. Connection checks and reception require the KiwiSDR relay.', 'La liste est disponible. La vérification et la réception nécessitent le relais KiwiSDR.', 'L’elenco è disponibile. Verifica e ricezione richiedono il relay KiwiSDR.'],
     directory: ['Verzeichnis derzeit nicht erreichbar. Eine eigene Adresse kann geprüft werden.', 'Directory currently unavailable. A custom address can be checked.', 'Annuaire indisponible. Une adresse personnalisée peut être vérifiée.', 'Elenco non disponibile. È possibile verificare un indirizzo personalizzato.'],
     stale: ['Zwischengespeichertes Verzeichnis; Status wird neu geprüft.', 'Cached directory; status is checked again.', 'Annuaire en cache ; nouvelle vérification du statut.', 'Elenco nella cache; nuova verifica dello stato.'],
     limit: ['Maximal 100 KiwiSDR-Verbindungen können gespeichert werden.', 'Up to 100 KiwiSDR connections can be saved.', 'Un maximum de 100 connexions KiwiSDR peut être enregistré.', 'È possibile salvare fino a 100 connessioni KiwiSDR.'],

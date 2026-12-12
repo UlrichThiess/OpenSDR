@@ -53,3 +53,52 @@ export async function fetchKiwi(route, params, signal) {
     }
     return response.json();
 }
+
+export const kiwiDirectories = [
+    { name: 'AetherSDR / KiwiSDR', url: 'https://cdn.aethersdr.com/kiwi.json' },
+    { name: 'Linkfanel', url: 'http://rx.linkfanel.net/kiwisdr_com.js' }
+];
+
+export function parseKiwiDirectory(data) {
+    if (data?.schema !== undefined && data.schema !== 1) throw new Error('directory');
+    const receivers = normalizeKiwiReceivers((Array.isArray(data) ? data : data?.receivers)?.filter(row => !row?.flagged), 4000);
+    if (!receivers.length) throw new Error('directory');
+    const date = Date.parse(data?.fetched_at);
+    return { receivers, stale: Boolean(data?.stale) || (Number.isFinite(date) && Date.now() - date > 21600000) };
+}
+
+// Bei jedem Oeffnen abrufen; der normale HTTP-Cache respektiert das Abruflimit
+// des Mirrors (max-age=1800). Kein Cache-Buster und keine fremden Proxy-Dienste.
+export async function loadKiwiDirectory({ signal, onUpdate = () => {}, request = fetch, storage } = {}) {
+    try { storage ??= globalThis.localStorage; } catch { /* Speicherung kann gesperrt sein. */ }
+    const key = 'opensdr-kiwi-directory-v1';
+    let cached, current, results = [];
+    try { cached = parseKiwiDirectory(JSON.parse(storage?.getItem(key) || 'null')); } catch { /* Erster Aufruf. */ }
+    if (cached) onUpdate({ ...cached, stale: true, cached: true });
+    const tasks = [
+        [kiwiDirectories[0].url, { credentials: 'omit', mode: 'cors' }],
+        [kiwiApi('directory'), { credentials: 'same-origin' }]
+    ];
+    await Promise.allSettled(tasks.map(async ([url, options]) => {
+        try {
+            const response = await request(url, { ...options, signal: AbortSignal.any([signal || new AbortController().signal, AbortSignal.timeout(20000)]) });
+            if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw new Error('directory');
+            const data = await response.text();
+            if (data.length > 4 * 1024 * 1024) throw new Error('directory');
+            const parsed = parseKiwiDirectory(JSON.parse(data));
+            if (signal?.aborted) return;
+            results.push(parsed);
+            // Frische Antworten zuerst; eine spaete alte Relay-Liste ersetzt sie nicht.
+            results.sort((a, b) => Number(a.stale) - Number(b.stale));
+            current = { receivers: normalizeKiwiReceivers(results.flatMap(result => result.receivers), 4000), stale: results.every(result => result.stale) };
+            if (!current.stale) {
+                try { storage?.setItem(key, JSON.stringify(current)); } catch { /* Die aktuelle Liste bleibt im Speicher. */ }
+            }
+            onUpdate(current);
+        } catch (error) {
+            if (!signal?.aborted) console.warn('[OpenSDR:KiwiSDR] Verzeichnis nicht erreichbar:', String(url), error.message);
+        }
+    }));
+    signal?.throwIfAborted();
+    return current || (cached ? { ...cached, stale: true, cached: true } : { receivers: [], unavailable: true });
+}

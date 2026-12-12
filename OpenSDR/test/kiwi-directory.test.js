@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadKiwiDirectory, parseKiwiDirectory } from '../src/kiwi-directory.js';
+const receiver = { url: 'http://receiver.example:8073', name: 'Kiwi test', loc: 'Test site', bands: [0, 30000000] };
+const payload = (rows = [receiver]) => ({ schema: 1, fetched_at: new Date().toISOString(), receivers: rows });
+const json = data => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
+const storage = () => { const map = new Map(); return { getItem: key => map.get(key), setItem: (key, value) => map.set(key, value) }; };
+const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
+
+test('Oeffentliches Mirror-Format: Version, Flag, URLs, Duplikate und Alter', () => {
+    const data = parseKiwiDirectory(payload([receiver, receiver, { ...receiver, url: 'http://flagged.example', flagged: true }, { url: 'javascript:alert(1)' }]));
+    assert.equal(data.receivers.length, 1); assert.equal(data.receivers[0].url, receiver.url + '/');
+    assert.equal(data.stale, false);
+    assert.equal(parseKiwiDirectory({ ...payload(), fetched_at: '2020-01-01T00:00:00Z' }).stale, true);
+    for (const data of [{ schema: 2, receivers: [receiver] }, { receivers: [] }, {}, { receivers: 'invalid' }]) assert.throws(() => parseKiwiDirectory(data));
+});
+
+test('Statische Website ohne Relay laedt direkt per HTTPS; erneuter Aufruf fragt Quellen wieder ab', async () => {
+    const calls = [], updates = [], cache = storage();
+    const request = async (url, options) => {
+        calls.push([String(url), options]);
+        if (String(url).startsWith('https://cdn.aethersdr.com/')) return json(payload());
+        return new Response('<html>Not found</html>', { status: 404 });
+    };
+    for (let i = 0; i < 2; i++) {
+        const result = await loadKiwiDirectory({ request, storage: cache, onUpdate: data => updates.push(data) });
+        assert.equal(result.receivers.length, 1); assert.equal(result.stale, false);
+    }
+    assert.equal(calls.length, 4); assert.equal(calls[0][1].credentials, 'omit');
+    assert.equal(calls[0][1].cache, undefined, 'Mirror-Cache respektieren');
+    assert.ok(updates.some(data => data.cached && data.stale));
+});
+
+test('Schneller Mirror wird angezeigt waehrend Relay noch wartet; spaete alte Liste ersetzt keine frischen Namen', async () => {
+    const slow = deferred(), updates = [];
+    const loading = loadKiwiDirectory({ storage: storage(), request: async url => String(url).startsWith('https:') ? json(payload()) : slow.promise,
+        onUpdate: data => updates.push(data) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(updates.length, 1); assert.equal(updates[0].receivers[0].name, receiver.name);
+    slow.resolve(json({ stale: true, receivers: [{ ...receiver, name: 'Old name' }, { ...receiver, url: 'http://another.example' }] }));
+    const result = await loading;
+    assert.equal(result.receivers.length, 2); assert.equal(result.receivers[0].name, receiver.name); assert.equal(result.stale, false);
+});
+
+test('Ausfall beider Quellen erhaelt gespeicherte Liste, erzeugt aber keine Verfuegbarkeit', async () => {
+    const cache = storage();
+    await loadKiwiDirectory({ storage: cache, request: async () => json(payload()) });
+    const result = await loadKiwiDirectory({ storage: cache, request: async () => { throw new Error('offline'); } });
+    assert.equal(result.receivers.length, 1); assert.equal(result.stale, true); assert.equal(result.cached, true);
+    assert.equal(result.receivers[0].status, undefined);
+});
+
+test('Schliessen verhindert spaete Aktualisierung und Cache-Schreiben', async () => {
+    const controller = new AbortController(), slow = deferred(), cache = storage(), updates = [];
+    const loading = loadKiwiDirectory({ signal: controller.signal, storage: cache, request: () => slow.promise, onUpdate: data => updates.push(data) });
+    controller.abort(); slow.resolve(json(payload()));
+    await assert.rejects(loading, { name: 'AbortError' });
+    assert.deepEqual(updates, []); assert.equal(cache.getItem('opensdr-kiwi-directory-v1'), undefined);
+});

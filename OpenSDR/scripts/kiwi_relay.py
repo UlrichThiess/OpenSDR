@@ -1,5 +1,6 @@
 """KiwiSDR-Verzeichnis, Status und WebSocket-Relay (nur Python-Standardbibliothek)."""
 import base64
+from datetime import datetime
 import hashlib
 import html
 import http.client
@@ -13,8 +14,8 @@ import threading
 import time
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-USER_AGENT = 'OpenSDR/2.2.7.3 KiwiSDR relay'
-DIRECTORIES = ('http://rx.linkfanel.net/kiwisdr_com.js', 'http://rx.kiwisdr.com/')
+USER_AGENT = 'OpenSDR/2.2.7.4 KiwiSDR relay'
+DIRECTORIES = ('https://cdn.aethersdr.com/kiwi.json', 'http://rx.linkfanel.net/kiwisdr_com.js')
 MAX_BYTES = 4 * 1024 * 1024
 _cache = {}
 _lock = threading.Lock()
@@ -75,6 +76,15 @@ def fetch_public(value, limit=MAX_BYTES, redirects=3):
 
 
 def parse_directory(text):
+    # HTTPS-Mirror: versioniertes JSON-Objekt mit Empfaengerliste.
+    if text.lstrip().startswith('{'):
+        data = json.loads(text)
+        if data.get('schema') != 1 or not isinstance(data.get('receivers'), list):
+            raise ValueError('directory_format')
+        rows = [row for row in data['receivers'] if isinstance(row, dict) and row.get('url') and not row.get('flagged')]
+        if not rows:
+            raise ValueError('directory_format')
+        return rows[:4000]
     # Linkfanel liefert eine JS-Zuweisung mit JSON-Nutzdaten. Kein eval.
     start = text.find('[')
     if start >= 0:
@@ -112,8 +122,14 @@ def directory():
             return cached
         for source in DIRECTORIES:
             try:
-                rows = parse_directory(fetch_public(source))
-                result = {'receivers': rows, 'source': source, 'fetchedAt': time.time(), 'stale': False}
+                text = fetch_public(source)
+                rows = parse_directory(text)
+                stale = False
+                if text.lstrip().startswith('{'):
+                    date = json.loads(text).get('fetched_at')
+                    if date:
+                        stale = time.time() - datetime.fromisoformat(date.replace('Z', '+00:00')).timestamp() > 21600
+                result = {'receivers': rows, 'source': source, 'fetchedAt': time.time(), 'stale': stale}
                 _cache['directory'] = result
                 return result
             except (OSError, ValueError, http.client.HTTPException):

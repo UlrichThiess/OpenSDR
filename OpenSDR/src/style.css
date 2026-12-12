@@ -826,3 +826,17 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .kiwi-dialog td button { font-size: 20px; padding: 2px 10px; }
 .kiwi-pages { justify-content: center; margin-top: 12px; }
 @media (max-width: 640px) { .kiwi-tools { flex-wrap: wrap; } .kiwi-dialog { padding: 12px; } .kiwi-table-scroll { max-height: 42dvh; } }
+
+/* Quellenarten und gespeicherte Fernempfaenger getrennt bedienen. */
+.source-menu { position: relative; min-width: 120px; }
+.settings-menu #source-button { width: 100%; padding: 6px 8px; border: 1px solid #53697c; border-radius: 6px; background: #1b2b3b; }
+.source-choices { position: absolute; z-index: 20; right: 0; top: 100%; min-width: 140px; padding: 4px; background: #152331; border: 1px solid #53697c; border-radius: 6px; box-shadow: 0 8px 20px #0008; }
+.source-choices[hidden] { display: none; }
+.settings-menu .source-choices button { width: 100%; }
+.kiwi-sources { max-height: min(220px, 30vh); overflow-y: auto; }
+.kiwi-source-row { display: flex; align-items: center; gap: 5px; padding: 2px 7px 2px 16px; }
+.settings-menu .kiwi-source-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-menu .kiwi-source-name[aria-pressed=true] { color: #85dec0; background: #1e3c3a; }
+.settings-menu .kiwi-remove { flex: 0 0 30px; width: 30px; padding: 3px; text-align: center; font-size: 19px; }
+.kiwi-directory-sources, .kiwi-loading { margin: 8px 0; color: #b7cbd8; font-size: 12px; }
+.kiwi-directory-sources a { color: #a4d5ef; }

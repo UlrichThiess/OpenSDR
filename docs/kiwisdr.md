@@ -1,14 +1,18 @@
 # KiwiSDR in OpenSDR
 
-Ab Zwischenstand 2.2.7.2 steht unter **Einstellungen → Quelle → KiwiSDR …** eine Empfängerauswahl bereit.
+Ab Zwischenstand 2.2.7.4 steht unter **Einstellungen → Quelle → KiwiSDR** eine Empfängerauswahl bereit.
 
 - Suche nach Name oder Standort; je Seite werden 20 Empfänger angezeigt und mit höchstens drei gleichzeitigen `/status`-Anfragen geprüft. Dafür werden keine Empfangskanäle geöffnet.
 - **Nur verfügbare** blendet ungeprüfte oder nicht verfügbare Einträge auf der aktuellen Seite aus. Die Seitenanzeige zählt weiterhin alle Suchtreffer.
-- **+** speichert eine verfügbare Verbindung, wählt sie als Quelle und startet den Empfang. Die gespeicherten Quellen erscheinen im Quelle-Menü. **−** neben dem Menü entfernt die ausgewählte KiwiSDR-Verbindung und beendet gegebenenfalls ihren Empfang.
+- **+** speichert eine verfügbare Verbindung, wählt sie als Quelle und startet den Empfang. Das Quelle-Menü enthält ausschließlich **USB, KiwiSDR, Testsignal**. Gespeicherte KiwiSDRs erscheinen als eigene Zeilen direkt unter Quelle. Ein Klick auf den Namen startet den Empfang. Jeder Eintrag besitzt einen **−**-Button. Das Entfernen eines inaktiven Eintrags unterbricht den laufenden Empfang nicht.
 - **Eigene KiwiSDR-Adresse** ermöglicht das Prüfen einer öffentlich erreichbaren Adresse. Private Netzadressen werden vom öffentlichen Relay nicht angesprochen.
 - Die Empfangsliste bleibt nach Neustart erhalten und ist Teil der Einstellungssicherung. Ein Verbindungsfehler löscht keine gespeicherte Quelle. Keine automatische Wiederverbindung nach Abbruch oder Seitenneuladen.
 
-Die Liste stammt aus [Linkfanels öffentlichem Verzeichnis](http://rx.linkfanel.net/kiwisdr_com.js). Als Ausweichquelle wird die öffentlich lesbare Metadatenliste auf [rx.kiwisdr.com](http://rx.kiwisdr.com/) versucht. Eine Zugriffssperre oder CAPTCHA wird nicht umgangen. Der Relay-Cache wird höchstens einmal pro Stunde erneuert; bei Ausfall bleibt die letzte Liste mit einem Hinweis sichtbar. Ohne verfügbare Liste können weiterhin eigene Adressen geprüft werden.
+Bei jedem Öffnen und bei **Erneut prüfen** wird die Empfängerliste geladen. Die Hauptquelle ist [AetherSDRs öffentliches KiwiSDR-Verzeichnis](https://cdn.aethersdr.com/kiwi.json), ein stündlich aktualisierter Spiegel der offiziellen KiwiSDR-Liste. HTTPS und CORS ermöglichen den direkten Abruf auch auf einer statischen Website ohne Relay. Der Browser respektiert den vom Anbieter vorgegebenen HTTP-Cache (30 Minuten). Die Quellen sind im Dialog verlinkt.
+
+Parallel wird das lokale Relay-Verzeichnis abgefragt. Es nutzt denselben HTTPS-Mirror und bei Ausfall [Linkfanels Verzeichnis](http://rx.linkfanel.net/kiwisdr_com.js). Die geschützte offizielle Webseite wird nicht abgefragt. Empfänger werden nach URL zusammengeführt; ungültige oder vom Mirror markierte Einträge werden verworfen. Die schnellste erfolgreiche Antwort erscheint sofort. Der Relay-Cache wird höchstens stündlich erneuert. Bei Ausfall bleibt die letzte erfolgreich geladene Liste mit einem Cache-Hinweis sichtbar. Empfangsstatus wird nicht aus Verzeichnisdaten oder dem Cache übernommen, sondern separat geprüft.
+
+Ohne Relay bleibt die Liste sichtbar. Die Statusspalte zeigt dann **Prüfung nicht möglich**, und Plus bleibt deaktiviert. Für die Verbindungsprüfung und den Empfang öffentlicher HTTP-KiwiSDRs ist weiterhin der unten beschriebene Vermittlungsdienst erforderlich.
 
 Die Statusprüfung berücksichtigt `status`, `offline`, `auth`, `users`, `users_max` und `ext_api`. Nur ein aktiver Empfänger mit freiem Platz und ausdrücklich erlaubter externer API erhält ein Plus. Unbekannte API-Freigaben werden nicht als Freigabe behandelt. Ein freier Platz ist keine Reservierung: API-Plätze, Zeitlimits und andere Benutzer können den anschließenden Verbindungsaufbau verhindern. Die endgültige Entscheidung liegt beim KiwiSDR.
 
@@ -30,7 +34,7 @@ Danach `http://127.0.0.1:4173/OpenSDR/` öffnen. Das Relay und die Oberfläche m
 
 ## Bereitstellung auf opensdr.io / IIS
 
-Die bisherige statische Website reicht für öffentliche HTTP-KiwiSDRs nicht aus: Browser blockieren unverschlüsselte WebSockets einer HTTPS-Seite; Status- und Verzeichnisabfragen sind außerdem meist nicht für fremde Browser-Ursprünge freigegeben.
+Die bisherige statische Website reicht für öffentliche HTTP-KiwiSDRs nicht aus: Browser blockieren unverschlüsselte WebSockets einer HTTPS-Seite; Statusabfragen sind außerdem meist nicht für fremde Browser-Ursprünge freigegeben. Der neue HTTPS-Verzeichnisspiegel ist hiervon unabhängig.
 
 1. Python 3.9 oder neuer installieren und das vollständige Projekt bereitstellen.
 2. `python OpenSDR/scripts/serve.py 4173 --root .` aus dem Projektordner als dauerhaft beaufsichtigten Prozess/Dienst starten. Der Dienst bindet ausschließlich `127.0.0.1`.
@@ -39,7 +43,7 @@ Die bisherige statische Website reicht für öffentliche HTTP-KiwiSDRs nicht aus
 5. Für den Python-Dienst `OPENSDR_KIWI_ORIGINS=https://opensdr.io,https://www.opensdr.io` setzen. Diese explizite Origin-Freigabe ist erforderlich, wenn IIS den Host-Header beim Proxyaufruf auf localhost ändert. Keine Wildcard verwenden.
 6. Den Vermittlungsdienst nur über die HTTPS-Website veröffentlichen; Port 4173 bleibt von außen geschlossen. Proxy-Timeout mindestens 120 Sekunden. Verbindungslimits und Bandbreite am Reverseproxy passend zur Serverkapazität begrenzen.
 
-Die normale statische Bereitstellung und lokale USB-Empfänger bleiben auch ohne Relay nutzbar. Bei fehlendem Relay zeigt der KiwiSDR-Dialog einen konkreten Einrichtungshinweis.
+Die normale statische Bereitstellung und lokale USB-Empfänger bleiben auch ohne Relay nutzbar. Bei fehlendem Relay zeigt der KiwiSDR-Dialog einen Hinweis zur fehlenden Verbindungsprüfung.
 
 ## Transport und Grenzen
 

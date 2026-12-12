@@ -120,7 +120,10 @@
       <div class="topbar-right"><button id="audio-mute" aria-keyshortcuts="M" class="button button-quiet mute-button" type="button" aria-pressed="false">Stumm</button><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
         <div id="settings-menu" class="settings-menu" role="dialog" aria-labelledby="settings-button" hidden>
-          <label class="source-select"><span>Quelle</span><select id="source" aria-label="Quelle"><option value="usb">USB</option><option value="demo">Testsignal</option><option value="kiwi-picker">KiwiSDR …</option></select><button id="kiwi-remove" type="button" class="kiwi-remove" hidden>−</button></label>
+          <div class="source-select"><span>Quelle</span><input id="source" type="hidden" value="usb" />
+            <div id="source-menu" class="source-menu"><button id="source-button" type="button" aria-label="Quelle" aria-haspopup="menu" aria-expanded="false">USB ▾</button><div class="source-choices" role="menu" hidden></div></div>
+          </div>
+          <div id="kiwi-sources" class="kiwi-sources"></div>
           <div class="settings-divider" role="separator"></div>
           <label class="source-select"><span>Erklärungsfenster</span><input id="help-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Laufband</span><input id="news-ticker-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>

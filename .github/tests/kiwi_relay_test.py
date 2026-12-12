@@ -47,6 +47,16 @@ class Relay(unittest.TestCase):
         rows = relay.parse_directory('<!-- name=Example -->\n<!-- url=http://example.com/ -->\n<!-- loc=A &amp; B -->')
         self.assertEqual(rows[0]['loc'], 'A & B')
 
+    def test_mirror_object_schema_and_linkfanel_fallback(self):
+        self.assertEqual(relay.parse_directory('{"schema":1,"receivers":[{"url":"http://example.com/"},{"url":"http://flagged.example/","flagged":true}]}'), [{'url': 'http://example.com/'}])
+        for data in ('{"schema":2,"receivers":[{"url":"http://example.com/"}]}', '{"schema":1,"receivers":[]}'):
+            with self.assertRaises(ValueError):
+                relay.parse_directory(data)
+        with patch.object(relay, 'fetch_public', side_effect=[OSError('mirror offline'), 'var receivers=[{"url":"http://example.com/"}];']) as fetch:
+            data = relay.directory()
+            self.assertEqual(data['source'], 'http://rx.linkfanel.net/kiwisdr_com.js')
+            self.assertEqual(fetch.call_count, 2)
+
     def test_directory_cache_and_stale_fallback(self):
         with patch.object(relay, 'fetch_public', return_value='[{"name":"Example", "url":"http://example.com/"}]') as fetch:
             first = relay.directory()
