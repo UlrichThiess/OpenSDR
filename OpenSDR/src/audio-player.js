@@ -8,6 +8,7 @@ export class BufferedAudioPlayer {
         this.context = null; this.output = null; this.sources = new Set();
         this.volume = 0; this.muted = false; this.active = false; this.nextAt = null;
         this.targetBuffer = .12; this.maxBuffer = .8;
+        this.generation = 0;
     }
     setDigital(digital) {
         const target = digital ? .3 : .12;
@@ -56,11 +57,26 @@ export class BufferedAudioPlayer {
         source.connect(this.output);
         source.onended = () => { this.sources.delete(source); source.disconnect(); };
         this.sources.add(source);
-        source.start(this.nextAt);
+        const startAt = this.nextAt;
+        source.start(startAt);
         this.nextAt += duration;
         if (diagnostics?.active) diagnostics.sample('Audio-Vorlauf nach Block', (this.nextAt - now) * 1000, 'ms');
+        return { startAt, endAt: this.nextAt, generation: this.generation };
+    }
+    playbackState(now = performance.now()) {
+        const context = this.context, running = !!(this.active && context?.state === 'running');
+        if (!running) return { running, generation: this.generation, time: 0 };
+        // Ausgabeposition auf dieselbe Uhr wie requestAnimationFrame beziehen.
+        // Ohne Hardware-Zeitstempel bleibt die gemeldete Latenz eine Naeherung.
+        let time = context.currentTime - (context.baseLatency || 0) - (context.outputLatency || 0);
+        const stamp = context.getOutputTimestamp?.();
+        if (stamp && stamp.performanceTime > 0 && Number.isFinite(stamp.contextTime)) {
+            time = stamp.contextTime + (now - stamp.performanceTime) / 1000;
+        }
+        return { running, generation: this.generation, time: Math.max(0, Math.min(context.currentTime, time)) };
     }
     reset() {
+        this.generation++;
         for (const source of this.sources) {
             source.onended = null;
             try { source.stop(); } catch { /* Bereits beendeter Block. */ }

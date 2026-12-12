@@ -72,11 +72,11 @@ test('Audiomonitor reicht Samples unveraendert weiter und misst auch bei Lautsta
     assert.ok(Math.abs(maximum(reading.spectrum) * 48000 / 2048 - 600) < 24);
 });
 
-test('Stummschalten laesst Audioanalyse und gewaehlte Lautstaerke unveraendert', () => {
+test('Stummschalten behaelt Lautstaerke; ohne Wiedergabe zeigt die Analyse keine Zukunftsdaten', () => {
     const player = new MonitoredPlayer();
     player.setVolume(.55); player.setMuted(true); player.play(tone(.4));
     assert.equal(player.getMuted(), true); assert.equal(player.getVolume(), .55);
-    assert.ok(player.analysis.read().rmsDb > -30);
+    assert.equal(player.analysis.read().active, false);
     player.setMuted(false); assert.equal(player.getMuted(), false);
 });
 

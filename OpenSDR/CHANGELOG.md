@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6.40 · Zwischenstand
+
+- **Audioanzeige:** Audioanalyse in 20-ms-Abschnitten passend zur Wiedergabe statt beim Eintreffen kompletter Decoderblöcke. DAB-Blöcke von 120 ms liefern dadurch mehrere echte Spektren; Audio-3D kann seinen Zieltakt von 20 neuen Profilen pro Sekunde erreichen. Pegel, 2D-Spektrum und Wasserfall verwenden dieselbe Analyse.
+- **Wiedergabe:** Startzeiten und PCM des Audiostroms bleiben unverändert. Die Anzeige folgt dem Hardware-Ausgabezeitstempel, ersatzweise der Audiouhr mit gemeldeter Latenz. Stop, Unterlauf und Betriebsartwechsel verwerfen alte Analysedaten; die Warteschlange bleibt auch bei Hintergrundtabs begrenzt.
+- **Diagnose:** `Audioanalyse-Abstand zur Wiedergabe` misst die Zeit zwischen dem zuletzt analysierten Sample und der aktuellen Ausgabeposition. Bestehende Audio-Block-/Clipping-Messungen zählen weiterhin die vollständigen Decoderblöcke.
+
 ## 2.2.6.39 · Zwischenstand
 
 - **UKW-Demodulation:** Vorhandenen FFT-Kanalfilter der Signals-Bibliothek verwenden, mit unverändertem Filterkern. Vergleichstests prüfen FM-Multiplex, Mono/Stereo, Pegel und 50/75-µs-Deemphasis; zusätzliche feste Verzögerung rund 1,08 ms. Ein reproduzierbarer Benchmark vergleicht den bisherigen und neuen Rechenweg.
