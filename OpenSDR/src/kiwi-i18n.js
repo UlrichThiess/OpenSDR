@@ -1,6 +1,17 @@
 import { language } from './i18n.js';
 
 const messages = {
+    country: ['Land', 'Country', 'Pays', 'Paese'],
+    all: ['Alle', 'All', 'Tous', 'Tutti'],
+    addName: ['KiwiSDR hinzufügen', 'Add KiwiSDR', 'Ajouter un KiwiSDR', 'Aggiungi KiwiSDR'],
+    rename: ['KiwiSDR umbenennen', 'Rename KiwiSDR', 'Renommer le KiwiSDR', 'Rinomina KiwiSDR'],
+    shortName: ['Name (max. 8 Zeichen)', 'Name (max. 8 characters)', 'Nom (8 caractères max.)', 'Nome (max. 8 caratteri)'],
+    nameRequired: ['Ein Name ist erforderlich.', 'A name is required.', 'Un nom est requis.', 'È richiesto un nome.'],
+    nameLength: ['Der Name darf höchstens 8 Zeichen haben.', 'The name may contain up to 8 characters.', 'Le nom peut contenir 8 caractères maximum.', 'Il nome può contenere al massimo 8 caratteri.'],
+    renameHelp: ['Rechtsklick öffnet das Fenster zum Umbenennen.', 'Right-click opens the rename dialog.', 'Un clic droit ouvre la fenêtre de renommage.', 'Il clic destro apre la finestra per rinominare.'],
+    usbHelp: ['USB verwendet einen angeschlossenen RTL-SDR oder SDRplay-Empfänger. Beim Empfangsstart kann das Gerät ausgewählt werden.', 'USB uses a connected RTL-SDR or SDRplay receiver. The device can be selected when starting reception.', 'USB utilise un récepteur RTL-SDR ou SDRplay connecté. Le périphérique peut être choisi au démarrage de la réception.', 'USB usa un ricevitore RTL-SDR o SDRplay collegato. Il dispositivo può essere scelto all’avvio della ricezione.'],
+    browseHelp: ['Öffnet die KiwiSDR-Auswahl mit Kontinent und Land. Plus öffnet die Namenseingabe; nach dem Speichern startet der Empfang.', 'Opens the KiwiSDR selection by continent and country. Plus opens the name dialog; saving starts reception.', 'Ouvre la sélection KiwiSDR par continent et pays. Plus ouvre la saisie du nom ; l’enregistrement démarre la réception.', 'Apre la selezione KiwiSDR per continente e paese. Più apre la finestra del nome; il salvataggio avvia la ricezione.'],
+    demoHelp: ['Testsignal erzeugt Empfangsdaten ohne angeschlossenes Gerät. Es eignet sich zum Ausprobieren der Anzeigen und Einstellungen.', 'Test signal generates reception data without a connected device, for trying the displays and settings.', 'Le signal de test génère des données sans périphérique connecté, pour essayer les affichages et les réglages.', 'Il segnale di prova genera dati senza un dispositivo collegato, per provare le visualizzazioni e le impostazioni.'],
     snapshot: ['Mitgelieferte Startliste vom', 'Bundled directory dated', 'Liste fournie du', 'Elenco incluso del'],
     sources: ['Verzeichnisse', 'Directories', 'Annuaires', 'Elenchi'],
     receivers: ['Empfänger', 'receivers', 'récepteurs', 'ricevitori'],
@@ -24,10 +35,8 @@ const messages = {
     search: ['Name, Standort, Host/IP oder Port suchen', 'Search name, location, host/IP or port', 'Rechercher un nom, lieu, hôte/IP ou port', 'Ricerca per nome, località, host/IP o porta'],
     availableOnly: ['Nur verfügbare', 'Available only', 'Disponibles uniquement', 'Solo disponibili'],
     allReceivers: ['Alle anzeigen', 'Show all', 'Tout afficher', 'Mostra tutti'],
-    more: ['Weitere 20 suchen', 'Find 20 more', 'Chercher 20 de plus', 'Cerca altri 20'],
     checked: ['geprüft', 'checked', 'vérifiés', 'verificati'],
     inDirectory: ['im Verzeichnis', 'in directory', 'dans l’annuaire', 'nell’elenco'],
-    batchLimit: ['Diese Suchrunde ist beendet. „Weitere 20 suchen“ setzt die Prüfung fort; die Standortsuche grenzt die Auswahl ein.', 'This search round is complete. “Find 20 more” continues checking; searching by location narrows the selection.', 'Cette recherche est terminée. « Chercher 20 de plus » continue la vérification ; une recherche par lieu réduit la sélection.', 'Questa ricerca è terminata. “Cerca altri 20” continua la verifica; la ricerca per località restringe la selezione.'],
     refresh: ['Neu laden', 'Reload', 'Recharger', 'Ricarica'],
     endpoint: ['Host/IP · Port', 'Host/IP · Port', 'Hôte/IP · Port', 'Host/IP · Porta'],
     reloadHelp: ['Lädt die Verzeichnisse neu und prüft alle angezeigten Verbindungen erneut. Ausgeblendete Empfänger werden erneut berücksichtigt.', 'Reloads directories and rechecks visible connections, including previously hidden receivers.', 'Recharge les annuaires et vérifie les connexions affichées, y compris les récepteurs précédemment masqués.', 'Ricarica gli elenchi e verifica le connessioni visualizzate, inclusi i ricevitori nascosti in precedenza.'],
@@ -51,8 +60,7 @@ const messages = {
     remove: ['KiwiSDR-Verbindung entfernen', 'Remove KiwiSDR connection', 'Supprimer la connexion KiwiSDR', 'Rimuovi la connessione KiwiSDR'],
     close: ['Schließen', 'Close', 'Fermer', 'Chiudi'],
     empty: ['Keine passenden Verbindungen.', 'No matching connections.', 'Aucune connexion correspondante.', 'Nessuna connessione corrispondente.'],
-    checking: ['Die angezeigten Empfänger werden geprüft, ohne Empfangsplätze zu belegen.', 'Visible receivers are checked without occupying reception slots.', 'Vérification des récepteurs affichés sans occuper de place.', 'Verifica dei ricevitori visibili senza occupare posti.'],
-    moment: ['Verfügbarkeit ist eine Momentaufnahme. Der Verbindungsaufbau kann trotzdem abgelehnt werden.', 'Availability is a snapshot. A connection may still be refused.', 'La disponibilité est instantanée. Une connexion peut néanmoins être refusée.', 'La disponibilità è momentanea. La connessione può comunque essere rifiutata.'],
+    checking: ['Alle Empfänger der Auswahl werden geprüft, ohne Empfangsplätze zu belegen.', 'All receivers in the selection are checked without occupying reception slots.', 'Vérification des récepteurs sélectionnés sans occuper de place.', 'Verifica dei ricevitori selezionati senza occupare posti.'],
     relay: ['Die Empfängerliste ist verfügbar. Für Verbindungsprüfung und Empfang fehlt der KiwiSDR-Vermittlungsdienst.', 'The receiver list is available. Connection checks and reception require the KiwiSDR relay.', 'La liste est disponible. La vérification et la réception nécessitent le relais KiwiSDR.', 'L’elenco è disponibile. Verifica e ricezione richiedono il relay KiwiSDR.'],
     directory: ['Verzeichnis derzeit nicht erreichbar. Eine eigene Adresse kann geprüft werden.', 'Directory currently unavailable. A custom address can be checked.', 'Annuaire indisponible. Une adresse personnalisée peut être vérifiée.', 'Elenco non disponibile. È possibile verificare un indirizzo personalizzato.'],
     stale: ['Zwischengespeichertes Verzeichnis; Status wird neu geprüft.', 'Cached directory; status is checked again.', 'Annuaire en cache ; nouvelle vérification du statut.', 'Elenco nella cache; nuova verifica dello stato.'],
@@ -66,6 +74,5 @@ const messages = {
     frequency: ['Frequenz außerhalb des KiwiSDR-Empfangsbereichs.', 'Frequency outside the KiwiSDR range.', 'Fréquence hors de la plage du KiwiSDR.', 'Frequenza fuori dalla gamma del KiwiSDR.'],
     waterfall: ['KiwiSDR liefert keinen Wasserfall. Audioempfang läuft weiter.', 'KiwiSDR waterfall unavailable. Audio reception continues.', 'Cascade KiwiSDR indisponible. La réception audio continue.', 'Cascata KiwiSDR non disponibile. La ricezione audio continua.'],
     help: ['KiwiSDR: öffentlicher Fernempfänger. Audio, 2D-/3D-Spektrum und Wasserfall werden über das Internet empfangen. Die Auflösung stammt vom entfernten Gerät. Empfangsplatz und Netzwerkverbindung werden beim Stoppen freigegeben.', 'KiwiSDR: public remote receiver. Audio, 2D/3D spectrum and waterfall arrive over the internet. Resolution depends on the remote device. Stopping releases the receiver slot and network connection.', 'KiwiSDR : récepteur distant public. Audio, spectre 2D/3D et cascade reçus par Internet. La résolution dépend du récepteur distant. L’arrêt libère la place et la connexion.', 'KiwiSDR: ricevitore remoto pubblico. Audio, spettro 2D/3D e cascata ricevuti via Internet. La risoluzione dipende dal dispositivo remoto. L’arresto libera il posto e la connessione.'],
-    privacy: ['Der KiwiSDR-Betreiber erhält Frequenz und Betriebsart sowie die IP-Adresse des Vermittlungsdienstes.', 'The KiwiSDR operator receives frequency, mode and the relay IP address.', 'L’opérateur KiwiSDR reçoit la fréquence, le mode et l’adresse IP du relais.', 'Il gestore KiwiSDR riceve frequenza, modalità e indirizzo IP del relay.']
 };
 export const kt = key => messages[key]?.[['de', 'en', 'fr', 'it'].indexOf(language)] || key;

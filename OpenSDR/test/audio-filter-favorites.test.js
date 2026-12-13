@@ -136,14 +136,19 @@ test('Feste Favoriten bleiben erhalten und ihre geladenen Kurven lassen sich als
     assert.deepEqual(fixedAudioFilterFavorites(), fixed);
 }, [], 514, 'manual', true));
 
-test('Rechtsklick auf Filterfavoriten und Freiflaeche bietet Namenssortierung; F2 bearbeitet den richtigen Eintrag', async () => fixture(async ui => {
+test('Rechtsklick bearbeitet Filterfavoriten; Freiflaeche bietet Namenssortierung und F2 bearbeitet richtigen Eintrag', async () => fixture(async ui => {
     await ui.save('Zeta'); await ui.save('Alpha');
-    await ui.fire(ui.button(0), 'contextmenu'); assert.equal(ui.sortMenu.hidden, false); assert.equal(ui['favorite-dialog'].open, false);
+    const filters = ui.view.snapshot().map(row => row.filter);
+    await ui.fire(ui.button(0), 'contextmenu'); assert.equal(ui.sortMenu.hidden, true); assert.equal(ui['favorite-dialog'].open, true);
+    assert.equal(ui['favorite-name'].value, 'Zeta');
+    ui['favorite-name'].value = 'Zed'; await ui.fire(ui['favorite-form'], 'submit', { submitter: { value: 'save' } });
+    assert.deepEqual(ui.view.snapshot().map(row => row.filter), filters);
+    await ui.fire(ui.favorites, 'contextmenu');
     await ui.fire(ui.sortName, 'click'); assert.equal(ui.sortMenu.hidden, true); assert.equal(ui.view.sort(), 'name');
-    assert.equal(ui.names()[0], 'Alpha'); assert.equal(ui.names().at(-1), 'Zeta');
+    assert.equal(ui.names()[0], 'Alpha'); assert.equal(ui.names().at(-1), 'Zed');
     await ui.fire(ui.fixed(0), 'keydown', { key: 'F2' }); assert.equal(ui['favorite-name'].value, 'Alpha');
     ui['favorite-name'].value = 'Beta'; await ui.fire(ui['favorite-form'], 'submit', { submitter: { value: 'save' } });
-    assert.equal(ui.names()[0], 'Beta'); assert.deepEqual(ui.view.snapshot().map(row => row.name), ['Zeta', 'Beta']);
+    assert.equal(ui.names()[0], 'Beta'); assert.deepEqual(ui.view.snapshot().map(row => row.name), ['Zed', 'Beta']);
     await ui.fire(ui.favorites, 'contextmenu'); assert.equal(ui.sortMenu.hidden, false);
     await ui.fire(ui.sortMenu, 'keydown', { key: 'Escape' }); assert.equal(ui.sortMenu.hidden, true);
     await ui.fire(ui.fixed(0), 'keydown', { key: 'Delete' }); assert.equal(ui.view.snapshot().length, 1); assert.equal(ui.names().length, fixedCount + 1);

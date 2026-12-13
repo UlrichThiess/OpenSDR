@@ -40,6 +40,7 @@ export function parseBackup(text, current, now = new Date()) {
     if (!['controls', 'scope', 'details', 'dabChannels', 'trafficFilter', 'audioFilter', 'receiverProfiles'].every(key => validObject(preferences, key))
         || !['heights', 'collapsed'].every(key => validObject(layout, key))
         || !zones.every(zone => !has(layout, zone) || (Array.isArray(layout[zone]) && layout[zone].every(id => typeof id === 'string')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
+    if (has(preferences, 'kiwiSelection') && preferences.kiwiSelection !== null && !record(preferences.kiwiSelection)) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (preferences.receiverProfiles && (!validObject(preferences.receiverProfiles, 'devices')
         || Object.values(preferences.receiverProfiles.devices ?? {}).some(profile => !record(profile) || !validObject(profile, 'controls') || !validObject(profile, 'bandwidths')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (has(preferences, 'version') && preferences.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));

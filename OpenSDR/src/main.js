@@ -1,3 +1,4 @@
+import { initKiwiNameDialog } from './kiwi-name-dialog.js';
 import { KiwiClient, KIWI_SPAN, KIWI_MODES } from './kiwi-client.js';
 import { initSourceMenu } from './source-menu.js';
 import { initKiwiPicker } from './kiwi-picker.js';
@@ -552,9 +553,22 @@ async function addKiwiSource(row) {
     const receiver = normalizeKiwiReceivers([row])[0];
     if (!receiver) return showMessage(kt('invalid'), true);
     if (kiwiReceivers.length >= 100 && !kiwiReceivers.some(item => item.url === receiver.url)) return showMessage(kt('limit'), true);
+    const name = await kiwiNameDialog.open(receiver.name);
+    if (name === null || state.busy) return;
+    receiver.name = name;
     kiwiReceivers = normalizeKiwiReceivers([receiver, ...kiwiReceivers]);
     renderKiwiSources();
     return switchSource('kiwi:' + receiver.url, { start: true });
+}
+
+async function renameKiwiSource(url) {
+    const receiver = kiwiReceivers.find(row => row.url === url);
+    if (!receiver || state.busy) return;
+    const name = await kiwiNameDialog.open(receiver.name, true);
+    if (name === null || !kiwiReceivers.includes(receiver)) return;
+    receiver.name = name;
+    renderKiwiSources(); persistPreferences();
+    if (selectedKiwi() === receiver) $('kiwi-receiver-info').textContent = receiver.name;
 }
 
 async function removeKiwiSource(url = selectedKiwi()?.url) {
@@ -1371,7 +1385,7 @@ function currentPreferences() {
     controls.zoom = rfZoom.spectrum.getZoom(); controls.contrast = state.contrast;
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
     return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
-        kiwiReceivers,
+        kiwiReceivers, kiwiSelection: kiwiPicker?.selection() ?? preferences.kiwiSelection,
         receiverProfiles: isKiwi() ? receiverProfiles.value : receiverProfiles.snapshot(controls, state.mode),
         audioFilter: audioPlayer.filter.config, audioFilterFavorites: audioFilterFavorites?.snapshot() ?? preferences.audioFilterFavorites,
         audioFilterFavoriteSort: audioFilterFavorites?.sort() ?? preferences.audioFilterFavoriteSort,
@@ -1473,9 +1487,10 @@ dabView = initDabView({
     onSearch: searchDabChannels,
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
+const kiwiNameDialog = initKiwiNameDialog();
 sourceMenu = initSourceMenu({ root: $('source-menu'), list: $('kiwi-sources'), source: () => $('source').value,
-    saved: () => kiwiReceivers, onSelect: switchSource, onRemove: removeKiwiSource, onBrowse: () => kiwiPicker.open() });
-kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, onAdd: addKiwiSource });
+    saved: () => kiwiReceivers, onSelect: switchSource, onRemove: removeKiwiSource, onRename: renameKiwiSource, onBrowse: () => kiwiPicker.open() });
+kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, onAdd: addKiwiSource, initialSelection: preferences.kiwiSelection, onSelectionChange: persistPreferences });
 const settingsRestored = restorePreferences();
 initAudioFilterSplit(persistPreferences);
 const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences);

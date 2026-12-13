@@ -1,3 +1,4 @@
+import { normalizeKiwiSelection } from './kiwi-countries.js';
 import { normalizeKiwiReceivers } from './kiwi-directory.js';
 import { normalizeReceiverProfiles, receiverBandwidths } from './receiver-profiles.js';
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
@@ -120,7 +121,7 @@ export function normalizePreferences(value, now = new Date()) {
     return {
         version: 1, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
-        followNow, controls, kiwiReceivers, muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),
+        followNow, controls, kiwiReceivers, kiwiSelection: normalizeKiwiSelection(config.kiwiSelection), muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),
         receiverProfiles: normalizeReceiverProfiles(config.receiverProfiles),
         audioFilter: normalizeAudioFilter(config.audioFilter),

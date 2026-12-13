@@ -45,6 +45,7 @@ function ui({ playing = false, demo = false } = {}) {
         hold(text) { errors.push(text); display.hold(text); }, release: display.release
     });
     const context = vm.createContext({ $, state, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
+        kiwiNameDialog: { open: async name => name.slice(0, 8) },
         fetchKiwi: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
         KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },
         consoleDiagnostics: { error: (code, message) => events.push('error:' + code + ':' + message) },
@@ -166,7 +167,7 @@ test('Alte SDRplay-Auswahl wird zu USB migriert, Raten und Empfaengertyp ueberst
 test('Quellenauswahl bietet USB, Testsignal und KiwiSDR, Geraeteauswahl ist unabhaengig vom Empfaengertyp', () => {
     const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
     const menu = readFileSync(new URL('../src/source-menu.js', import.meta.url), 'utf8');
-    assert.match(menu, /\[\['usb', 'USB'\], \['kiwi-picker', 'KiwiSDR'\], \['demo', t\('Testsignal'\)\]\]/);
+    assert.match(menu, /\[\['usb', 'USB'\], \['kiwi-picker', 'KiwiSDR\.\.\.'\], \['demo', t\('Testsignal'\)\]\]/);
     assert.match(html, /id="source" type="hidden"/);
     assert.match(html, /id="kiwi-sources"/);
     assert.match(html, /id="usb-select-device"/); assert.doesNotMatch(html, /id="rsp-select-device"/);
@@ -218,7 +219,7 @@ test('Fehler im Geraetedialog bleibt separat sichtbar, waehrend alter Empfang un
 
 test('Kiwi-Plus wechselt von USB, speichert ohne Duplikate und startet nach der Statuspruefung', async () => {
     const f = ui({ playing: true }), row = { url: 'http://receiver.example/', name: 'Kiwi test', loc: '', bands: [0, 30000000] };
-    const start = f.context.addKiwiSource(row); f.releaseGesture(); await start;
+    await f.context.addKiwiSource(row); f.releaseGesture();
     assert.equal(f.$('source').value, 'kiwi:' + row.url);
     assert.equal(f.state.mode, 'AM'); assert.equal(f.state.hz, 7100000); assert.equal(f.$('sample-rate').value, String(KIWI_SPAN));
     assert.equal(f.state.playing, true); assert.equal(f.audio(), true);
@@ -254,4 +255,29 @@ test('Minus an inaktiver Kiwi-Verbindung unterbricht weder USB noch aktiven Kiwi
     await f.context.removeKiwiSource('http://three.example/');
     assert.equal(f.state.playing, true); assert.equal(f.$('source').value, 'kiwi:http://two.example/');
     assert.ok(!f.events.includes('stop'));
+});
+
+
+test('Kiwi-Namensdialog wartet vor Speichern/Empfang und Abbruch behaelt laufenden USB-Empfang', async () => {
+    const f = ui({ playing: true }), name = deferred(), row = { url: 'http://receiver.example/', name: 'Kiwi test' };
+    f.context.kiwiNameDialog.open = () => name.promise;
+    const adding = f.context.addKiwiSource(row);
+    assert.equal(f.context.kiwiReceivers.length, 0); assert.equal(f.$('source').value, 'usb');
+    assert.equal(f.state.playing, true); assert.deepEqual(f.events, []);
+    name.resolve(null); await adding;
+    assert.equal(f.context.kiwiReceivers.length, 0); assert.equal(f.state.playing, true); assert.deepEqual(f.events, []);
+});
+
+test('Kiwi-Namen speichern und umbenennen ohne laufende Verbindung oder Parameter zu veraendern', async () => {
+    const f = ui({ playing: true }), row = { url: 'http://receiver.example/', name: 'Kiwi test' };
+    f.context.kiwiNameDialog.open = async () => 'Freiburg';
+    await f.context.addKiwiSource(row);
+    assert.equal(f.context.kiwiReceivers[0].name, 'Freiburg');
+    const connection = f.context.kiwi, mode = f.state.mode, hz = f.state.hz;
+    f.events.length = 0;
+    f.context.kiwiNameDialog.open = async () => 'Neu';
+    await f.context.renameKiwiSource(row.url);
+    assert.equal(f.context.kiwiReceivers[0].name, 'Neu'); assert.equal(f.$('kiwi-receiver-info').textContent, 'Neu');
+    assert.equal(f.context.kiwi, connection); assert.equal(f.state.playing, true); assert.deepEqual(f.events, []);
+    assert.equal(f.state.mode, mode); assert.equal(f.state.hz, hz);
 });

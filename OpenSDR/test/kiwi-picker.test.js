@@ -19,16 +19,16 @@ class Element {
 const json = data => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
 const rows = [{ url: 'http://receiver.example', name: 'Test receiver', bands: [0, 30000000] }];
 const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(resolve => setImmediate(resolve)); };
-function setup(t, request, { all = true, continent = 'unknown', saved = [] } = {}) {
+function setup(t, request, { all = true, continent = 'unknown', saved = [], initialSelection, languages = [] } = {}) {
     const original = { document: globalThis.document, fetch: globalThis.fetch };
     const document = { body: new Element(), baseURI: 'https://app.example/', createElement: () => new Element() };
     globalThis.document = document; globalThis.fetch = request;
     t.after(() => { globalThis.document = original.document; globalThis.fetch = original.fetch; });
-    const added = [];
-    const picker = initKiwiPicker({ saved: () => saved, onAdd: row => added.push(row), report: () => {},
+    const added = [], selections = [];
+    const picker = initKiwiPicker({ saved: () => saved, initialSelection, languages, onSelectionChange: value => selections.push(value), onAdd: row => added.push(row), report: () => {},
         loadDirectory: options => loadKiwiDirectory({ ...options, fallback: null, storage: null }) });
     const dialog = document.body.children[0]; dialog.querySelector('.kiwi-all').checked = all;
-    return { picker, added, dialog, open() { picker.open(); dialog.querySelector('.kiwi-continent').value = continent; dialog.querySelector('.kiwi-continent').fire('change'); } };
+    return { picker, added, selections, dialog, open() { picker.open(); if (dialog.querySelector('.kiwi-continent').value !== continent) { dialog.querySelector('.kiwi-continent').value = continent; dialog.querySelector('.kiwi-continent').fire('change'); } } };
 }
 test('Oeffnen laedt direktes Verzeichnis ohne Relay; Liste bleibt sichtbar und Plus gesperrt', async t => {
     let loads = 0;
@@ -82,7 +82,7 @@ test('Adresse und Port werden sichtbar ausgegeben; Nur fehlgeschlagene/offline E
     assert.equal(visible[0].children[5].children[0].disabled, false);
     assert.equal(visible[1].children[5].children[0].disabled, true);
     assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 1 · 3');
-    assert.equal(f.dialog.querySelector('.kiwi-loading').textContent, '3 Empfänger');
+    assert.equal(f.dialog.querySelector('.kiwi-count').textContent, '1 Verfügbar · 5 geprüft · 5 in dieser Auswahl');
     f.picker.close();
 });
 
@@ -151,7 +151,7 @@ test('Erst Kontinent auswaehlen, dann Verzeichnis laden und ausschliesslich pass
     f.picker.close();
 });
 
-test('Kurzauswahl zeigt 20 verfuegbare Empfaenger; weitere nur auf Klick, Filter gilt vor der Seiteneinteilung', async t => {
+test('Alle Empfaenger werden ohne weiteren Klick geprueft; verfuegbare Liste bleibt seitenweise bedienbar', async t => {
     const list = Array.from({ length: 100 }, (_, i) => ({ url: 'http://receiver-' + i + '.example/', name: String(i).padStart(3, '0') }));
     const checked = [];
     const f = setup(t, async value => {
@@ -163,15 +163,16 @@ test('Kurzauswahl zeigt 20 verfuegbare Empfaenger; weitere nur auf Klick, Filter
     f.open(); for (let i = 0; i < 8; i++) await settle();
     assert.equal(f.dialog.querySelector('tbody').children.length, 20);
     assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, '012');
-    assert.ok(checked.length < 60); assert.equal(f.dialog.querySelector('.kiwi-pages').hidden, true);
-    f.dialog.querySelector('.kiwi-more').fire('click'); for (let i = 0; i < 8; i++) await settle();
-    assert.equal(f.dialog.querySelector('tbody').children.length, 40);
+    assert.equal(new Set(checked).size, 100); assert.equal(f.dialog.querySelector('.kiwi-pages').hidden, false);
+    assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 5 · 88');
+    f.dialog.querySelector('.kiwi-next').fire('click');
+    assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, '032');
     f.dialog.querySelector('.kiwi-all').checked = true; f.dialog.querySelector('.kiwi-all').fire('change'); await settle();
     assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, '000');
     assert.equal(f.dialog.querySelector('.kiwi-pages').hidden, false); f.picker.close();
 });
 
-test('Suchrunde prueft hoechstens 60 Adressen; Fehlerkonsole nennt URL, Standardport und Ursache', async t => {
+test('Auch ueber 60 nicht erreichbare Empfaenger werden vollstaendig geprueft und mit URL, Port und Ursache protokolliert', async t => {
     const warnings = []; t.mock.method(console, 'warn', (...args) => warnings.push(args));
     let requests = 0;
     const list = Array.from({ length: 150 }, (_, i) => ({ url: 'http://missing-' + i + '.example/', name: String(i).padStart(3, '0') }));
@@ -181,9 +182,46 @@ test('Suchrunde prueft hoechstens 60 Adressen; Fehlerkonsole nennt URL, Standard
         return new Response(JSON.stringify({ error: 'upstream_dns' }), { status: 502, headers: { 'content-type': 'application/json' } });
     }, { all: false });
     f.open(); for (let i = 0; i < 20; i++) await settle();
-    assert.equal(requests, 60); assert.equal(f.picker.checking, false);
-    assert.equal(f.dialog.querySelector('.kiwi-more').disabled, false);
+    assert.equal(requests, 150); assert.equal(f.picker.checking, false);
     assert.ok(warnings.some(([message, details]) => message.includes('http://missing-0.example:80') && details.port === 80 && details.reason === 'upstream_dns'));
-    f.dialog.querySelector('.kiwi-more').fire('click'); for (let i = 0; i < 20; i++) await settle();
-    assert.equal(requests, 120); f.picker.close();
+    f.picker.close();
+});
+
+
+test('Browserregion belegt Kontinent und Land vor; Auswahl bleibt ueber Schliessen und Oeffnen erhalten', async t => {
+    const checked = [], list = [
+        { url: 'http://de.example/', name: 'Germany', gps: [48, 8] },
+        { url: 'http://fr.example/', name: 'France', gps: [48.86, 2.35] },
+        { url: 'http://us.example/', name: 'USA', gps: [40.7, -74] }
+    ];
+    const f = setup(t, async value => {
+        const receiver = new URL(value).searchParams.get('url');
+        if (!receiver) return json({ schema: 1, receivers: list });
+        checked.push(receiver); return json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
+    }, { languages: ['de-DE'] });
+    f.picker.open(); await settle();
+    assert.deepEqual(f.picker.selection(), { continent: 'EU', country: 'DE' });
+    assert.deepEqual(checked, ['http://de.example/']);
+    assert.equal(f.dialog.querySelector('.kiwi-country').children[0].textContent, 'Alle');
+    const country = f.dialog.querySelector('.kiwi-country'); country.value = 'FR'; country.fire('change'); await settle();
+    assert.deepEqual(checked, ['http://de.example/', 'http://fr.example/']);
+    assert.deepEqual(f.selections.at(-1), { continent: 'EU', country: 'FR' });
+    f.picker.close(); f.picker.open(); await settle();
+    assert.equal(country.value, 'FR'); assert.equal(checked.at(-1), 'http://fr.example/');
+    country.value = ''; country.fire('change'); await settle();
+    assert.equal(f.dialog.querySelector('tbody').children.length, 2);
+    assert.ok(!checked.includes('http://us.example/')); f.picker.close();
+});
+
+test('Gespeichertes Alle ueberschreibt Browserland; Schliessen bricht laufende Statuspruefungen ab', async t => {
+    const signals = [];
+    const f = setup(t, async (value, options) => {
+        if (!new URL(value).searchParams.has('url')) return json({ schema: 1, receivers: Array.from({ length: 10 }, (_, i) => ({ url: `http://rx-${i}.example/`, gps: [48, 8] })) });
+        signals.push(options.signal);
+        return new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(options.signal.reason), { once: true }));
+    }, { initialSelection: { continent: 'EU', country: '' }, languages: ['en-US'] });
+    f.picker.open(); await settle();
+    assert.deepEqual(f.picker.selection(), { continent: 'EU', country: '' });
+    assert.equal(signals.length, 3); f.picker.close(); await settle();
+    assert.ok(signals.every(signal => signal.aborted)); assert.equal(signals.length, 3); assert.equal(f.picker.checking, false);
 });

@@ -39,7 +39,7 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
     };
     const render = initFavorites(list, {
         getItems: visible, getSort: () => sort, label: row => row.name, details: audioFilterFavoriteDetails,
-        isMutable: row => !fixed.includes(row), contextEdit: false,
+        isMutable: row => !fixed.includes(row), contextEdit: true,
         isActive: row => !!row && signature(row.filter) === signature(snapshotFilter()),
         fallbackFocus: () => $('graph'), onRender: grow,
         onChange: (rows, reordered) => {
@@ -49,7 +49,7 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
         },
         onSelect: row => { restoreFilter(row.filter); render.refreshActive(); }, onEdit: open
     });
-    initFavoriteSortMenu(region, $('sort-menu'), by => { sort = by; render(); onChange(); }, { includeItems: true });
+    initFavoriteSortMenu(region, $('sort-menu'), by => { sort = by; render(); onChange(); });
     region.addEventListener('toggle', () => { grow(); onChange(); });
     $('save').addEventListener('click', () => open());
     name.addEventListener('input', () => name.setCustomValidity(''));

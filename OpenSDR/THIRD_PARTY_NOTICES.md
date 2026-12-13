@@ -58,3 +58,9 @@ OpenRSP 3.15.2-49, Copyright (C) 2026 the OpenRSP authors, [openrsp.dev](https:/
 `src/kiwi-continent-regions.js` basiert auf Natural Earth 1:110m `geography_regions_polys` (Kontinente, Inseln, Inselgruppen und Landengen). Quelle: https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_geography_regions_polys.geojson (Abruf 12. Dezember 2026). Public Domain: https://www.naturalearthdata.com/about/terms-of-use/.
 
 Die Grenzen sind mit 0,15 Grad Toleranz vereinfacht und auf drei Nachkommastellen gerundet; kleine Teilflächen verwenden ihren Begrenzungsrahmen. Die Einordnung ist eine ungefähre geografische Vorauswahl, keine Grenzkarte. Nicht eindeutig zugeordnete Standorte bleiben unter „Standort unbekannt“ verfügbar. Erzeugung: `python3 scripts/update-kiwi-continents.py [lokale-GeoJSON-Datei]`. Es erfolgt keine externe Geokodierung der Empfänger.
+
+## Natural Earth – KiwiSDR-Landauswahl
+
+`src/kiwi-country-regions.js` basiert auf Natural Earth 1:50m `admin_0_countries` (Public Domain). Quelle: https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson (Abruf 12. Dezember 2026). Bedingungen: https://www.naturalearthdata.com/about/terms-of-use/.
+
+Die Grenzen werden mit 0,02 Grad Toleranz vereinfacht und auf drei Nachkommastellen gerundet. Inseln und Polygonlöcher bleiben erhalten. Die Einordnung dient der geografischen Empfängersuche; sie ist keine Grenzkarte. Nicht zuordenbare Standorte bleiben auswählbar. Erzeugung: `python3 scripts/update-kiwi-countries.py [lokale-GeoJSON-Datei]`. Empfängerkoordinaten werden lokal ausgewertet; die Browserregion liefert nur die erstmalige Vorauswahl.

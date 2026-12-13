@@ -9,14 +9,15 @@ export function kiwiShortName(name) {
     return characters.slice(0, 8).join('');
 }
 
-export function initSourceMenu({ root, list, source, saved, onSelect, onRemove, onBrowse }) {
+export function initSourceMenu({ root, list, source, saved, onSelect, onRemove, onBrowse, onRename = () => {} }) {
     const doc = root.ownerDocument;
     const button = root.querySelector('button'), choices = root.querySelector('[role="menu"]');
     let busy = false;
     const close = () => { choices.hidden = true; button.setAttribute('aria-expanded', 'false'); };
-    const options = [['usb', 'USB'], ['kiwi-picker', 'KiwiSDR'], ['demo', t('Testsignal')]];
+    const options = [['usb', 'USB'], ['kiwi-picker', 'KiwiSDR...'], ['demo', t('Testsignal')]];
     for (const [value, label] of options) {
         const item = doc.createElement('button'); item.type = 'button'; item.textContent = label;
+        item.dataset.help = kt(value === 'usb' ? 'usbHelp' : value === 'demo' ? 'demoHelp' : 'browseHelp');
         item.dataset.source = value; item.setAttribute('role', 'menuitem');
         item.addEventListener('click', () => {
             if (busy) return;
@@ -39,14 +40,17 @@ export function initSourceMenu({ root, list, source, saved, onSelect, onRemove, 
     root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) close(); });
     doc.addEventListener('pointerdown', event => { if (!root.contains(event.target)) close(); });
     function render() {
-        button.textContent = source().startsWith('kiwi:') ? 'KiwiSDR ▾' : (source() === 'demo' ? t('Testsignal') : 'USB') + ' ▾';
+        button.textContent = source().startsWith('kiwi:') ? 'KiwiSDR...' : source() === 'demo' ? t('Testsignal') : 'USB';
         list.replaceChildren(...saved().map(row => {
             const wrapper = doc.createElement('div'); wrapper.className = 'kiwi-source-row';
             const select = doc.createElement('button'); select.type = 'button'; select.className = 'kiwi-source-name';
-            select.textContent = kiwiShortName(row.name); select.title = row.name + '\n' + row.url; select.dataset.help = kt('savedHelp');
+            select.textContent = kiwiShortName(row.name); select.title = row.name + '\n' + row.url; select.dataset.help = row.name + '\n' + row.url + '\n\n' + kt('savedHelp') + ' ' + kt('renameHelp');
             select.setAttribute('aria-label', row.name);
             select.setAttribute('aria-pressed', String(source() === 'kiwi:' + row.url));
             select.addEventListener('click', () => { if (!busy) onSelect('kiwi:' + row.url, { start: true }); });
+            select.setAttribute('aria-haspopup', 'dialog');
+            select.addEventListener('contextmenu', event => { event.preventDefault(); event.stopPropagation(); if (!busy) onRename(row.url); });
+            select.addEventListener('keydown', event => { if (event.key === 'F2') { event.preventDefault(); event.stopPropagation(); if (!busy) onRename(row.url); } });
             const remove = doc.createElement('button'); remove.type = 'button'; remove.className = 'kiwi-remove'; remove.textContent = '−';
             remove.setAttribute('aria-label', kt('remove') + ': ' + row.name); remove.dataset.help = kt('removeHelp');
             remove.addEventListener('click', () => { if (!busy) onRemove(row.url); });

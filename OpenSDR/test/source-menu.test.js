@@ -17,12 +17,12 @@ function fixture() {
     const root = new Element(doc), button = doc.createElement('button'), choices = new Element(doc), list = new Element(doc);
     choices.hidden = true; root.append(button, choices); root.querySelector = query => query === 'button' ? button : choices;
     let source = 'usb', saved = [{ name: 'First', url: 'http://one.example/' }, { name: '<img onerror=alert(1)>', url: 'http://two.example/' }];
-    const selected = [], removed = []; let opened = 0;
-    const menu = initSourceMenu({ root, list, source: () => source, saved: () => saved, onSelect: (...args) => selected.push(args), onRemove: url => removed.push(url), onBrowse: () => opened++ });
-    return { doc, root, button, choices, list, selected, removed, menu, opened: () => opened, source: value => { source = value; menu.render(); } };
+    const selected = [], removed = [], renamed = []; let opened = 0;
+    const menu = initSourceMenu({ root, list, source: () => source, saved: () => saved, onSelect: (...args) => selected.push(args), onRemove: url => removed.push(url), onRename: url => renamed.push(url), onBrowse: () => opened++ });
+    return { doc, root, button, choices, list, selected, removed, renamed, menu, opened: () => opened, source: value => { source = value; menu.render(); } };
 }
 test('Quellenmenue hat genau USB/KiwiSDR/Testsignal; Kiwi-Auswahl kann wiederholt geoeffnet werden', () => {
-    const f = fixture(); assert.deepEqual(f.choices.children.map(child => child.textContent), ['USB', 'KiwiSDR', 'Testsignal']);
+    const f = fixture(); assert.deepEqual(f.choices.children.map(child => child.textContent), ['USB', 'KiwiSDR...', 'Testsignal']);
     for (let i = 0; i < 2; i++) { f.button.fire('click'); assert.equal(f.choices.hidden, false); f.choices.children[1].fire('click'); assert.equal(f.choices.hidden, true); }
     assert.equal(f.opened(), 2); assert.equal(f.list.children.length, 2);
     f.choices.children[2].fire('click'); assert.deepEqual(f.selected, [['demo']]);
@@ -49,4 +49,15 @@ test('Tastatur oeffnet, navigiert und schliesst Quellenmenue; Fokus bleibt erhal
     const f = fixture(); f.root.fire('keydown', { key: 'ArrowDown' }); assert.equal(f.doc.activeElement, f.choices.children[0]);
     f.root.fire('keydown', { key: 'End' }); assert.equal(f.doc.activeElement, f.choices.children[2]);
     f.root.fire('keydown', { key: 'Escape' }); assert.equal(f.choices.hidden, true); assert.equal(f.doc.activeElement, f.button);
+});
+
+
+test('Jede Quelle hat eine eigene Erklaerung; Rechtsklick und F2 benennen ohne Empfangswechsel um', () => {
+    const f = fixture();
+    assert.equal(new Set(f.choices.children.map(row => row.dataset.help)).size, 3);
+    const button = f.list.children[0].children[0];
+    assert.ok(button.dataset.help.includes('http://one.example/'));
+    button.fire('contextmenu'); button.fire('keydown', { key: 'F2' });
+    assert.deepEqual(f.renamed, ['http://one.example/', 'http://one.example/']); assert.deepEqual(f.selected, []);
+    f.menu.setBusy(true); button.fire('contextmenu'); assert.equal(f.renamed.length, 2);
 });

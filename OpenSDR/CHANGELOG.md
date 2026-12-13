@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.2.7.8 – KiwiSDR-Auswahl und Namen
+
+- Kontinent und Land (mit „Alle“) werden gespeichert und in Einstellungssicherungen übernommen. Ohne gespeicherte Auswahl wird die Browserregion verwendet.
+- Alle Empfänger der geografischen Auswahl werden bei geöffnetem Suchfenster geprüft. Schließen oder Regionswechsel bricht ausstehende Prüfungen ab; höchstens drei Anfragen laufen parallel.
+- Kompakte Eingabefelder, Statuszähler rechts neben Kontinent/Land und Verzeichnislinks am unteren Fensterrand. Hinweistext und „Weitere 20 suchen“ entfallen.
+- „KiwiSDR...“ und eigene Erklärungen im Quellenmenü; Auswahlpfeil rechts. Beim Hinzufügen erscheint ein Namensdialog mit höchstens acht Zeichen.
+- Rechtsklick auf gespeicherte KiwiSDR-Verbindungen oder Filterfavoriten öffnet den Namensdialog. Laufender Empfang und Filterwerte bleiben beim Umbenennen erhalten.
+
 ## 2.2.7.3 – KiwiSDR-WebSocket-Handshake
 
 - Der Vermittlungsdienst bestätigt WebSocket-Upgrades ausdrücklich mit HTTP/1.1. Der vollständige HTTP-Handshake wird zusätzlich ohne Netzwerkzugriff geprüft.
