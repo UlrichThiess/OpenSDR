@@ -14,7 +14,8 @@ import threading
 import time
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-USER_AGENT = 'OpenSDR/2.2.7.9 KiwiSDR relay'
+USER_AGENT = 'OpenSDR/2.2.7.10 KiwiSDR relay'
+DNS_FIELDS = ('resolvedHost', 'resolvedPort', 'resolvedIps', 'blockedIps')
 DIRECTORIES = ('https://cdn.aethersdr.com/kiwi.json', 'http://rx.linkfanel.net/kiwisdr_com.js')
 MAX_BYTES = 4 * 1024 * 1024
 _cache = {}
@@ -25,7 +26,15 @@ _requests = threading.BoundedSemaphore(12)
 _streams = threading.BoundedSemaphore(32)
 
 
-def public_target(value):
+def with_diagnostics(error, diagnostics):
+    if diagnostics:
+        error.kiwi_diagnostics = dict(diagnostics)
+    return error
+
+
+def public_target(value, diagnostics=None):
+    diagnostics = {} if diagnostics is None else diagnostics
+    diagnostics.clear()
     if not isinstance(value, str) or len(value) > 1000 or re.search(r'[\x00-\x20\\]', value):
         raise ValueError('invalid_url')
     url = urlsplit(value)
@@ -34,39 +43,48 @@ def public_target(value):
     if '%' in url.path or '..' in url.path or not re.fullmatch(r'[/A-Za-z0-9._~-]*', url.path):
         raise ValueError('invalid_url')
     port = url.port or (443 if url.scheme == 'https' else 80)
+    diagnostics.update(resolvedHost=url.hostname, resolvedPort=port, resolvedIps=[], blockedIps=[])
     addresses = socket.getaddrinfo(url.hostname, port, type=socket.SOCK_STREAM)
+    ips = list(dict.fromkeys(row[4][0] for row in addresses))
+    blocked = [ip for ip in ips if not ipaddress.ip_address(ip).is_global or ipaddress.ip_address(ip).is_multicast]
+    diagnostics.update(resolvedIps=ips, blockedIps=blocked)
     # Alle Antworten kontrollieren; danach direkt zur geprueften IP verbinden.
-    if not addresses or any((not ipaddress.ip_address(row[4][0]).is_global or ipaddress.ip_address(row[4][0]).is_multicast) for row in addresses):
-        raise ValueError('private_address')
+    if not addresses or blocked:
+        raise with_diagnostics(ValueError('private_address'), diagnostics)
     return url, port, addresses[0]
 
 
-def connect_public(value, timeout=8):
-    url, port, address = public_target(value)
-    sock = socket.socket(address[0], address[1], address[2])
+def connect_public(value, timeout=8, diagnostics=None):
+    diagnostics = {} if diagnostics is None else diagnostics
+    sock = None
     try:
+        url, port, address = public_target(value, diagnostics)
+        sock = socket.socket(address[0], address[1], address[2])
         sock.settimeout(timeout)
         sock.connect(address[4])
         if url.scheme == 'https':
             sock = ssl.create_default_context().wrap_socket(sock, server_hostname=url.hostname)
         return url, sock
-    except Exception:
-        sock.close()
+    except Exception as error:
+        with_diagnostics(error, diagnostics)
+        if sock is not None:
+            sock.close()
         raise
 
 
-def fetch_public(value, limit=MAX_BYTES, redirects=5):
+def fetch_public(value, limit=MAX_BYTES, redirects=5, diagnostics=None):
+    diagnostics = {} if diagnostics is None else diagnostics
     current, visited = value, set()
     deadline = time.monotonic() + 8
     for attempt in range(redirects + 1):
         if current in visited:
-            raise ValueError('upstream_redirect_loop')
+            raise with_diagnostics(ValueError('upstream_redirect_loop'), diagnostics)
         visited.add(current)
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise TimeoutError('upstream_timeout')
+            raise with_diagnostics(TimeoutError('upstream_timeout'), diagnostics)
         # Auch jeder Weiterleitungsschritt wird auf oeffentliche IPs geprueft.
-        url, sock = connect_public(current, timeout=remaining)
+        url, sock = connect_public(current, timeout=remaining, diagnostics=diagnostics)
         response = None
         try:
             path = url.path or '/'
@@ -97,6 +115,8 @@ def fetch_public(value, limit=MAX_BYTES, redirects=5):
                     return body.decode('utf-8', errors='replace')
                 body.extend(chunk)
             raise ValueError('response_too_large')
+        except (OSError, ValueError, http.client.HTTPException) as error:
+            raise with_diagnostics(error, diagnostics)
         finally:
             if response is not None:
                 response.close()
@@ -174,11 +194,16 @@ def receiver_status(url):
         cached = _cache.get(key)
         if cached and time.monotonic() - cached[0] < 15:
             return cached[1]
-    text = fetch_public(url.rstrip('/') + '/status', 32768)
+    diagnostics = {}
+    text = fetch_public(url.rstrip('/') + '/status', 32768, diagnostics=diagnostics)
     result = dict(line.split('=', 1) for line in text.splitlines() if '=' in line)
     result = {key.strip(): value.strip() for key, value in result.items()}
     if 'status' not in result or 'users_max' not in result:
-        raise ValueError('not_kiwisdr')
+        raise with_diagnostics(ValueError('not_kiwisdr'), diagnostics)
+    # DNS-Metadaten stammen ausschliesslich aus der eigenen Aufloesung.
+    for field in DNS_FIELDS:
+        result.pop(field, None)
+    result.update(diagnostics)
     with _lock:
         if len(_cache) > 5000:
             for old in list(_cache):
@@ -209,16 +234,17 @@ def open_websocket(url, session, stream, key):
     # Adresse erneut pruefen und an die gepruefte oeffentliche IP binden.
     current = url.rstrip('/') + '/' + session + '/' + stream
     visited = set()
+    diagnostics = {}
     deadline = time.monotonic() + 12
     accept = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
     for attempt in range(6):
         if current in visited:
-            raise ValueError('websocket_redirect_loop')
+            raise with_diagnostics(ValueError('websocket_redirect_loop'), diagnostics)
         visited.add(current)
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise TimeoutError('websocket_timeout')
-        target, upstream = connect_public(current, timeout=min(8, remaining))
+            raise with_diagnostics(TimeoutError('websocket_timeout'), diagnostics)
+        target, upstream = connect_public(current, timeout=min(8, remaining), diagnostics=diagnostics)
         try:
             request = (f'GET {target.path} HTTP/1.1\r\nHost: {target.netloc}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
                        f'Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\nUser-Agent: {USER_AGENT}\r\n\r\n')
@@ -252,7 +278,8 @@ def open_websocket(url, session, stream, key):
             if fields.get('sec-websocket-accept') != accept:
                 raise ValueError('upstream_websocket_accept')
             return upstream, accept
-        except Exception:
+        except Exception as error:
+            with_diagnostics(error, diagnostics)
             upstream.close()
             raise
 
@@ -315,7 +342,7 @@ def websocket(handler, url, session, stream):
     # W/F teilt denselben Empfangskanal mit SND; dieser kann inzwischen den
     # letzten freien Platz belegen. API-Freigabe gilt trotzdem fuer beide.
     if not permitted(data) and not (stream == 'W/F' and data.get('status') == 'active' and int(data.get('ext_api', '0')) > 0):
-        raise ValueError('receiver_not_available')
+        raise with_diagnostics(ValueError('receiver_not_available'), {key: data[key] for key in DNS_FIELDS if key in data})
     upstream, accept = open_websocket(url, session, stream, key)
     try:
         handler.protocol_version = 'HTTP/1.1'
@@ -384,8 +411,12 @@ def error_code(error):
     return 'upstream_network'
 
 
+def error_payload(error):
+    return {'error': error_code(error), **getattr(error, 'kiwi_diagnostics', {})}
+
+
 def stream_error(url, session, stream, error=None):
-    # Nur kurzlebige Diagnosecodes, keine Audiodaten. Die Browser-WebSocket-API
+    # Nur kurzlebige Fehler- und DNS-Diagnosen, keine Audiodaten. Die Browser-WebSocket-API
     # selbst liefert den HTTP-Ablehnungsgrund nicht an die Anwendung.
     with _lock:
         now = time.monotonic()
@@ -396,8 +427,8 @@ def stream_error(url, session, stream, error=None):
         if error is not None:
             if len(_stream_errors) >= 128:
                 del _stream_errors[next(iter(_stream_errors))]
-            _stream_errors[key] = (now, error_code(error))
-        return {'error': _stream_errors.get(key, (0, None))[1]}
+            _stream_errors[key] = (now, error_payload(error))
+        return _stream_errors.get(key, (0, {'error': None}))[1]
 
 
 def send_json(handler, result, status=200):
@@ -443,7 +474,7 @@ def handle(handler):
         if not getattr(handler, 'kiwi_upgraded', False):
             if stream:
                 stream_error(get('url'), get('session'), get('stream'), error)
-            send_json(handler, {'error': error_code(error)}, 502)
+            send_json(handler, error_payload(error), 502)
     finally:
         slots.release()
     return True

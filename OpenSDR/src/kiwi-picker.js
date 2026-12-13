@@ -1,4 +1,4 @@
-import { fetchKiwi, kiwiUrl, kiwiEndpoint, logKiwiFailure, loadKiwiDirectory, kiwiDirectories, normalizeKiwiReceivers, kiwiStatus } from './kiwi-directory.js';
+import { fetchKiwi, kiwiUrl, kiwiEndpoint, kiwiDiagnostics, logKiwiFailure, loadKiwiDirectory, kiwiDirectories, normalizeKiwiReceivers, kiwiStatus } from './kiwi-directory.js';
 import { kt } from './kiwi-i18n.js';
 import { kiwiContinents } from './kiwi-continents.js';
 import { kiwiCountry, browserKiwiSelection, normalizeKiwiSelection } from './kiwi-countries.js';
@@ -162,9 +162,9 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
                 attempted.add(row.url); checks.set(row.url, { status: 'pending' }); render();
                 let result;
                 try { result = kiwiStatus(await fetchKiwi('status', { url: row.url }, AbortSignal.any([signal, AbortSignal.timeout(10000)]))); }
-                catch (error) { if (signal.aborted) return; result = { status: 'unreachable', checkedAt: Date.now(), reason: error.detail || error.message }; if (error.message === 'relay') { relayMissing = true; message = kt('relay'); result.status = 'relayStatus'; } }
+                catch (error) { if (signal.aborted) return; result = { status: 'unreachable', checkedAt: Date.now(), reason: error.detail || error.message, ...error.diagnostics }; if (error.message === 'relay') { relayMissing = true; message = kt('relay'); result.status = 'relayStatus'; } }
                 if (run !== generation) return;
-                if (['unreachable', 'offline'].includes(result.status)) logKiwiFailure(row.url, kt(result.status), { reason: result.reason || result.status });
+                if (['unreachable', 'offline'].includes(result.status)) logKiwiFailure(row.url, kt(result.status), { reason: result.reason || result.status, ...kiwiDiagnostics(result) });
                 checks.set(row.url, result); render();
             }
         }));

@@ -20,8 +20,20 @@ export function kiwiEndpoint(value) {
 export function logKiwiFailure(url, reason, details = {}) {
     const address = new URL(kiwiUrl(url));
     const port = Number(address.port || (address.protocol === 'https:' ? 443 : 80));
-    console.warn('[OpenSDR:KiwiSDR] ' + address.protocol + '//' + kiwiEndpoint(url) + ' — ' + reason,
+    const ips = kiwiDiagnostics(details).resolvedIps || [];
+    console.warn('[OpenSDR:KiwiSDR] ' + address.protocol + '//' + kiwiEndpoint(url) + ' — ' + reason + (ips.length ? ' · IP: ' + ips.join(', ') : ''),
         { url: address.href, host: address.hostname, port, ...details });
+}
+
+export function kiwiDiagnostics(data = {}) {
+    const details = {};
+    if (!data || typeof data !== 'object') return details;
+    for (const key of ['resolvedIps', 'blockedIps']) {
+        if (Array.isArray(data[key])) details[key] = [...new Set(data[key].filter(ip => typeof ip === 'string').map(ip => ip.slice(0, 100)))];
+    }
+    if (typeof data.resolvedHost === 'string') details.resolvedHost = data.resolvedHost.slice(0, 255);
+    if (Number.isInteger(data.resolvedPort) && data.resolvedPort > 0 && data.resolvedPort <= 65535) details.resolvedPort = data.resolvedPort;
+    return details;
 }
 
 export function normalizeKiwiReceivers(rows, limit = 100) {
@@ -55,7 +67,7 @@ export function kiwiStatus(data) {
     else if (String(data.status).toLowerCase() === 'private') status = 'private';
     else if (free === 0) status = 'busy';
     else if (String(data.status).toLowerCase() === 'active' && api > 0 && free > 0) status = 'available';
-    return { status, free, max, api, checkedAt: Date.now() };
+    return { status, free, max, api, checkedAt: Date.now(), ...kiwiDiagnostics(data) };
 }
 
 export const kiwiApi = (route, params = {}) => {
@@ -73,7 +85,10 @@ export async function fetchKiwi(route, params, signal) {
         // ueberlasteter Vermittlungsdienst darf keine Empfaenger ausblenden.
         const error = new Error(response.status === 502 ? 'unreachable' : 'relay');
         if (response.status === 502) {
-            try { error.detail = (await response.json()).error; } catch { /* Alter Relay ohne JSON-Fehler. */ }
+            try {
+                const data = await response.json();
+                error.detail = data.error; error.diagnostics = kiwiDiagnostics(data);
+            } catch { /* Alter Relay ohne JSON-Fehler. */ }
         }
         throw error;
     }

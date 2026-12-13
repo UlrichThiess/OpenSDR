@@ -169,18 +169,26 @@ test('Alle Empfaenger werden ohne weiteren Klick geprueft und in einer durchgehe
     assert.equal(f.dialog.querySelector('tbody').children.length, 100); f.picker.close();
 });
 
-test('Auch ueber 60 nicht erreichbare Empfaenger werden vollstaendig geprueft und mit URL, Port und Ursache protokolliert', async t => {
+test('Alle nicht erreichbaren Empfaenger mit URL, Port, Ursache und vorhandenen DNS-Adressen protokollieren', async t => {
     const warnings = []; t.mock.method(console, 'warn', (...args) => warnings.push(args));
     let requests = 0;
     const list = Array.from({ length: 150 }, (_, i) => ({ url: 'http://missing-' + i + '.example/', name: String(i).padStart(3, '0') }));
     const f = setup(t, async value => {
         if (!new URL(value).searchParams.has('url')) return json({ schema: 1, receivers: list });
         requests++;
-        return new Response(JSON.stringify({ error: 'upstream_dns' }), { status: 502, headers: { 'content-type': 'application/json' } });
+        const data = new URL(value).searchParams.get('url').includes('missing-0.')
+            ? { error: 'private_address', resolvedHost: 'redirected.example', resolvedPort: 8074, resolvedIps: ['8.8.8.8', '100.64.3.4', 'fd00::4'], blockedIps: ['100.64.3.4', 'fd00::4'] }
+            : { error: 'upstream_dns' };
+        return new Response(JSON.stringify(data), { status: 502, headers: { 'content-type': 'application/json' } });
     }, { all: false });
     f.open(); for (let i = 0; i < 20; i++) await settle();
     assert.equal(requests, 150); assert.equal(f.picker.checking, false);
-    assert.ok(warnings.some(([message, details]) => message.includes('http://missing-0.example:80') && details.port === 80 && details.reason === 'upstream_dns'));
+    const [message, details] = warnings.find(([message]) => message.includes('http://missing-0.example:80'));
+    assert.ok(message.includes('IP: 8.8.8.8, 100.64.3.4, fd00::4'));
+    assert.equal(details.reason, 'private_address'); assert.equal(details.host, 'missing-0.example'); assert.equal(details.port, 80);
+    assert.equal(details.resolvedHost, 'redirected.example'); assert.equal(details.resolvedPort, 8074);
+    assert.deepEqual(details.blockedIps, ['100.64.3.4', 'fd00::4']);
+    assert.ok(warnings.some(([message, details]) => message.includes('http://missing-1.example:80') && details.reason === 'upstream_dns' && !details.resolvedIps));
     f.picker.close();
 });
 

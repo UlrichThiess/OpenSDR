@@ -1,4 +1,4 @@
-import { kiwiApi, fetchKiwi, logKiwiFailure } from './kiwi-directory.js';
+import { kiwiApi, fetchKiwi, kiwiDiagnostics, logKiwiFailure } from './kiwi-directory.js';
 
 export const KIWI_SPAN = 96000;
 export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'NBFM'];
@@ -96,7 +96,7 @@ export class KiwiClient {
         // HTTP-Fehler der Gegenstelle koennen erst nach dem fehlgeschlagenen
         // Upgrade abgefragt werden. Empfang sofort freigeben, Diagnose begrenzen.
         this.diagnose('error', { url: this.url, session: this.session, stream }, AbortSignal.timeout(2000))
-            .then(data => { if (data.error) logKiwiFailure(this.url, 'WebSocket ' + stream + ': ' + data.error); })
+            .then(data => { if (data.error) logKiwiFailure(this.url, 'WebSocket ' + stream + ': ' + data.error, { stream, reason: data.error, ...kiwiDiagnostics(data) }); })
             .catch(() => { /* Alter/fehlender Relay: allgemeine Meldung bleibt. */ });
         if (stream === 'SND') this.fail(new Error('disconnected'));
         else { this.warned = true; logKiwiFailure(this.url, 'WebSocket W/F unterbrochen'); this.onWarning('waterfall'); }

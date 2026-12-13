@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import io
+import json
 from pathlib import Path
 import socket
 import sys
@@ -73,7 +74,71 @@ class Relay(unittest.TestCase):
         with patch.object(relay, 'fetch_public', return_value='status=active\nusers=1\nusers_max=4\next_api=2\n') as fetch:
             self.assertTrue(relay.permitted(relay.receiver_status('http://receiver.example/')))
             relay.receiver_status('http://receiver.example/')
-            fetch.assert_called_once_with('http://receiver.example/status', 32768)
+            fetch.assert_called_once_with('http://receiver.example/status', 32768, diagnostics={})
+
+    def test_blocked_dns_answers_reach_http_json_and_stream_diagnosis_without_connecting(self):
+        addresses = [(socket.AF_INET, socket.SOCK_STREAM, 6, '', (ip, 8073)) for ip in ('8.8.8.8', '8.8.8.8', '100.64.3.4')]
+        addresses.append((socket.AF_INET6, socket.SOCK_STREAM, 6, '', ('fd00::4', 8073, 0, 0)))
+        class Handler:
+            headers = {'Host': 'localhost:4173'}
+            path = '/api/kiwi/status?url=http%3A%2F%2Freceiver.example%3A8073%2F'
+            wfile = io.BytesIO()
+            def send_response(self, value): self.status = value
+            def send_header(self, key, value): pass
+            def end_headers(self): pass
+            def log_error(self, *args): pass
+        handler = Handler()
+        with patch.object(relay.socket, 'getaddrinfo', return_value=addresses) as dns, patch.object(relay.socket, 'socket') as connect:
+            self.assertTrue(relay.handle(handler))
+            dns.assert_called_once(); connect.assert_not_called()
+            with self.assertRaises(ValueError) as caught: relay.connect_public('http://receiver.example:8073/')
+        data = json.loads(handler.wfile.getvalue())
+        self.assertEqual(handler.status, 502)
+        self.assertEqual(data, {'error': 'private_address', 'resolvedHost': 'receiver.example', 'resolvedPort': 8073,
+                                'resolvedIps': ['8.8.8.8', '100.64.3.4', 'fd00::4'], 'blockedIps': ['100.64.3.4', 'fd00::4']})
+        self.assertEqual(relay.stream_error('receiver', '123', 'SND', caught.exception), data)
+        self.assertEqual(relay.stream_error('receiver', '123', 'SND'), data)
+        self.assertEqual(relay.stream_error('other', '123', 'SND'), {'error': None})
+
+    def test_timeout_keeps_resolved_ips_but_next_dns_failure_has_no_stale_ips(self):
+        addresses = [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('8.8.8.8', 80))]
+        details = {}
+        with patch.object(relay.socket, 'getaddrinfo', return_value=addresses) as dns, patch.object(relay.socket, 'socket') as create:
+            create.return_value.connect.side_effect = TimeoutError()
+            with self.assertRaises(TimeoutError) as caught: relay.connect_public('http://receiver.example/', diagnostics=details)
+            self.assertEqual(relay.error_payload(caught.exception)['resolvedIps'], ['8.8.8.8'])
+            self.assertEqual(relay.error_payload(caught.exception)['error'], 'upstream_timeout')
+            dns.assert_called_once(); create.return_value.close.assert_called_once()
+        with patch.object(relay.socket, 'getaddrinfo', side_effect=socket.gaierror()):
+            with self.assertRaises(socket.gaierror) as caught: relay.connect_public('http://missing.example/', diagnostics=details)
+        self.assertEqual(relay.error_payload(caught.exception), {'error': 'upstream_dns', 'resolvedHost': 'missing.example',
+                          'resolvedPort': 80, 'resolvedIps': [], 'blockedIps': []})
+
+    def test_redirect_diagnoses_actual_target_and_status_cannot_forge_dns_metadata(self):
+        class Socket:
+            def __init__(self, response): self.input = io.BytesIO(response); self.closed = False
+            def makefile(self, *args): return self.input
+            def connect(self, address): pass
+            def sendall(self, value): pass
+            def settimeout(self, value): pass
+            def close(self): self.closed = True
+        def dns(host, port, **kwargs):
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('100.64.3.4' if host == 'blocked.example' else '8.8.8.8', port))]
+        first = Socket(b'HTTP/1.1 307 Redirect\r\nLocation: http://blocked.example:8074/status\r\n\r\n')
+        with patch.object(relay.socket, 'getaddrinfo', side_effect=dns), patch.object(relay.socket, 'socket', return_value=first) as create:
+            with self.assertRaises(ValueError) as caught: relay.fetch_public('http://proxy.example/status')
+            create.assert_called_once()
+        self.assertEqual(relay.error_payload(caught.exception), {'error': 'private_address', 'resolvedHost': 'blocked.example',
+                          'resolvedPort': 8074, 'resolvedIps': ['100.64.3.4'], 'blockedIps': ['100.64.3.4']})
+        self.assertTrue(first.closed)
+        body = b'status=offline\nusers_max=4\nresolvedHost=forged\nresolvedIps=forged\nblockedIps=forged\n'
+        sock = Socket(b'HTTP/1.1 200 OK\r\nContent-Length: ' + str(len(body)).encode() + b'\r\n\r\n' + body)
+        with patch.object(relay.socket, 'getaddrinfo', side_effect=dns) as lookup, patch.object(relay.socket, 'socket', return_value=sock):
+            data = relay.receiver_status('http://receiver.example:8073/')
+            self.assertIs(relay.receiver_status('http://receiver.example:8073/'), data)
+            lookup.assert_called_once()
+        self.assertEqual(data['resolvedHost'], 'receiver.example'); self.assertEqual(data['resolvedPort'], 8073)
+        self.assertEqual(data['resolvedIps'], ['8.8.8.8']); self.assertEqual(data['blockedIps'], [])
 
     def test_status_follows_long_proxy_chain_and_closes_previous_sockets(self):
         class Socket:

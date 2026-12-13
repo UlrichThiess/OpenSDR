@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.7.10 – KiwiSDR-DNS-Diagnose
+
+- Fehlermeldungen in der Browserkonsole zeigen zusätzlich alle aufgelösten IPv4-/IPv6-Adressen. Die Details enthalten den aufgelösten Host, den Zielport und die konkret gesperrten IP-Adressen.
+- DNS-Diagnosen bleiben bei Verbindungsfehlern, Weiterleitungen und fehlgeschlagenen WebSocket-Upgrades erhalten. Es erfolgt keine zusätzliche DNS-Abfrage; private Ziele bleiben gesperrt.
+
 ## 2.2.7.9 – Durchgehende KiwiSDR-Liste und Verbindungsdiagnose
 
 - KiwiSDR-Auswahl ohne Seitenbegrenzung. Name/Standort, Host/Port, Frequenzbereich, freie Plätze und Status sind jeweils auf- und absteigend sortierbar. Bestehende Tabellenzeilen bleiben bei Statusänderungen erhalten.

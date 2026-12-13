@@ -25,6 +25,7 @@ test('Kiwi URLs, Deduplizierung, untrusted Namen und Frequenzgrenzen', () => {
 test('Verfuegbarkeit setzt ausdrueckliche API-Freigabe voraus und unterscheidet Fehler', () => {
     const base = { status: 'active', users: '1', users_max: '4', ext_api: '2' };
     assert.deepEqual(kiwiStatus(base).status, 'available'); assert.equal(kiwiStatus(base).free, 3);
+    assert.deepEqual(kiwiStatus({ ...base, status: 'offline', resolvedIps: ['8.8.8.8', '2001:4860:4860::8888'] }).resolvedIps, ['8.8.8.8', '2001:4860:4860::8888']);
     for (const [extra, expected] of [[{ ext_api: 0 }, 'forbidden'], [{ ext_api: undefined }, 'unknown'], [{ ext_api: '' }, 'unknown'],
         [{ users: 4 }, 'busy'], [{ status: 'offline' }, 'offline'], [{ offline: 'yes' }, 'offline'], [{ auth: 'password' }, 'password'],
         [{ status: 'private' }, 'private'], [{ users: undefined }, 'unknown']]) assert.equal(kiwiStatus({ ...base, ...extra }).status, expected);
@@ -115,11 +116,14 @@ test('Fehlgeschlagener WebSocket gibt sofort frei und protokolliert Relay-Ursach
     let socket;
     const client = new KiwiClient({ url: 'http://22200.proxy.kiwisdr.com/', player: {}, tuning: () => ({}),
         makeSocket: () => (socket = { close() { this.closed = true; } }),
-        diagnose: async (route, params) => { diagnoses.push([route, params]); return { error: 'upstream_websocket_http_404' }; }
+        diagnose: async (route, params) => { diagnoses.push([route, params]); return { error: 'upstream_websocket_http_404', resolvedHost: 'proxy2.example', resolvedPort: 8073, resolvedIps: ['8.8.8.8'], blockedIps: [] }; }
     });
     const start = client.start(); socket.onerror();
     await assert.rejects(start, /disconnected/); assert.equal(socket.closed, true);
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(diagnoses.length, 1); assert.equal(diagnoses[0][1].stream, 'SND');
     assert.ok(warnings.some(([message]) => message.includes('http://22200.proxy.kiwisdr.com:80') && message.includes('upstream_websocket_http_404')));
+    const [message, details] = warnings.find(([message]) => message.includes('upstream_websocket_http_404'));
+    assert.ok(message.includes('IP: 8.8.8.8')); assert.deepEqual(details.resolvedIps, ['8.8.8.8']);
+    assert.equal(details.resolvedHost, 'proxy2.example'); assert.equal(details.resolvedPort, 8073); assert.equal(details.stream, 'SND');
 });
