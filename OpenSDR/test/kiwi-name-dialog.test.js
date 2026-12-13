@@ -16,15 +16,15 @@ class Element {
     showModal() { this.open = true; }
     close() { this.open = false; this.fire('close'); }
 }
-test('Namensdialog: Vorbelegung, Acht-Zeichen-Grenze, Umbenennen und Abbruch', async t => {
+test('Namensdialog: Vorbelegung, Zwanzig-Zeichen-Grenze, Umbenennen und Abbruch', async t => {
     const dialog = new Element();
     const previous = globalThis.document;
     globalThis.document = { body: new Element(), createElement: () => dialog };
     t.after(() => { if (previous === undefined) delete globalThis.document; else globalThis.document = previous; });
     const view = initKiwiNameDialog(), name = dialog.querySelector('input'), form = dialog.querySelector('form');
-    const pending = view.open('Testempfaenger'); assert.equal(name.value, 'Testempf');
-    name.value = '123456789'; form.fire('submit', { submitter: { value: 'save' } });
-    assert.equal(dialog.open, true); assert.match(name.validity, /8 Zeichen/);
+    const pending = view.open('Testempfaenger'); assert.equal(name.value, 'Testempfaenger');
+    name.value = '123456789012345678901'; form.fire('submit', { submitter: { value: 'save' } });
+    assert.equal(dialog.open, true); assert.match(name.validity, /20 Zeichen/);
     name.value = '   '; form.fire('submit', { submitter: { value: 'save' } }); assert.match(name.validity, /erforderlich/);
     name.value = '🇩🇪Test'; form.fire('submit', { submitter: { value: 'save' } }); assert.equal(await pending, '🇩🇪Test');
     const renamed = view.open('🇩🇪Test', true); assert.equal(dialog.querySelector('h2').textContent, 'KiwiSDR umbenennen');

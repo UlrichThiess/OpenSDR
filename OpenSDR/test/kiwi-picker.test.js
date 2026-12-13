@@ -4,9 +4,12 @@ import { initKiwiPicker } from '../src/kiwi-picker.js';
 import { loadKiwiDirectory } from '../src/kiwi-directory.js';
 class Element {
     constructor() { this.children = []; this.nodes = {}; this.listeners = {}; this.value = ''; this.checked = false; this.attributes = {}; }
-    append(...items) { this.children.push(...items); }
-    replaceChildren(...items) { this.children = items; }
-    get firstChild() { return this.children[0]; }
+    append(...items) { for (const item of items) { if (typeof item === 'object') { item.remove(); item.parentElement = this; } this.children.push(item); } }
+    replaceChildren(...items) { for (const item of [...this.children]) if (typeof item === 'object') item.remove(); this.children = []; this.append(...items); }
+    insertBefore(item, before) { item.remove(); item.parentElement = this; const i = before ? this.children.indexOf(before) : this.children.length; this.children.splice(i, 0, item); }
+    remove() { if (this.parentElement) { const list = this.parentElement.children; list.splice(list.indexOf(this), 1); this.parentElement = null; } }
+    get firstChild() { return this.children[0] || null; }
+    get nextSibling() { const list = this.parentElement?.children; return list?.[list.indexOf(this) + 1] || null; }
     setAttribute(key, value) { this.attributes[key] = value; }
     querySelector(selector) { return this.nodes[selector] ??= new Element(); }
     querySelectorAll(selector) { return selector === 'th' ? Array.from({ length: 6 }, (_, i) => this.querySelector('th' + i)) : []; }
@@ -81,7 +84,6 @@ test('Adresse und Port werden sichtbar ausgegeben; Nur fehlgeschlagene/offline E
     assert.equal(visible[1].children[1].textContent, 'receiver.example:443');
     assert.equal(visible[0].children[5].children[0].disabled, false);
     assert.equal(visible[1].children[5].children[0].disabled, true);
-    assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 1 · 3');
     assert.equal(f.dialog.querySelector('.kiwi-count').textContent, '1 Verfügbar · 5 geprüft · 5 in dieser Auswahl');
     f.picker.close();
 });
@@ -106,14 +108,12 @@ test('Nachrueckende Empfaenger werden automatisch geprueft; Neu laden holt entfe
     f.open();
     for (let i = 0; i < 5; i++) await settle();
     assert.ok(seen.has(24), 'Auch Eintrag hinter der ersten Seite wird nach dem Nachruecken geprueft');
-    assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 1 · 2');
     assert.equal(f.dialog.querySelector('tbody').children.length, 2);
     maximum = 0; recovered = true;
     f.dialog.querySelector('.kiwi-refresh').fire('click');
     for (let i = 0; i < 5; i++) await settle();
     assert.equal(f.dialog.querySelector('.kiwi-refresh').textContent, '↻ Neu laden');
-    assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 2 · 25');
-    assert.equal(f.dialog.querySelector('tbody').children.length, 20);
+    assert.equal(f.dialog.querySelector('tbody').children.length, 25);
     assert.ok(maximum <= 3, 'Hoechstens drei parallele Statusanfragen');
     f.picker.close();
 });
@@ -126,7 +126,6 @@ for (const failure of ['network', 'overload']) test('Relay-Ausfall entfernt kein
     });
     f.open(); await settle();
     assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, 'Test receiver');
-    assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 1 · 1');
     assert.equal(f.picker.checking, false); f.picker.close();
 });
 
@@ -151,7 +150,7 @@ test('Erst Kontinent auswaehlen, dann Verzeichnis laden und ausschliesslich pass
     f.picker.close();
 });
 
-test('Alle Empfaenger werden ohne weiteren Klick geprueft; verfuegbare Liste bleibt seitenweise bedienbar', async t => {
+test('Alle Empfaenger werden ohne weiteren Klick geprueft und in einer durchgehenden Liste angezeigt', async t => {
     const list = Array.from({ length: 100 }, (_, i) => ({ url: 'http://receiver-' + i + '.example/', name: String(i).padStart(3, '0') }));
     const checked = [];
     const f = setup(t, async value => {
@@ -161,15 +160,13 @@ test('Alle Empfaenger werden ohne weiteren Klick geprueft; verfuegbare Liste ble
         return json({ status: 'active', users: index < 12 ? 4 : 0, users_max: 4, ext_api: 4 });
     }, { all: false });
     f.open(); for (let i = 0; i < 8; i++) await settle();
-    assert.equal(f.dialog.querySelector('tbody').children.length, 20);
+    assert.equal(f.dialog.querySelector('tbody').children.length, 88);
     assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, '012');
-    assert.equal(new Set(checked).size, 100); assert.equal(f.dialog.querySelector('.kiwi-pages').hidden, false);
-    assert.equal(f.dialog.querySelector('.kiwi-pages output').textContent, '1 / 5 · 88');
-    f.dialog.querySelector('.kiwi-next').fire('click');
-    assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, '032');
+    assert.equal(new Set(checked).size, 100);
+    assert.equal(f.dialog.querySelector('tbody').children.at(-1).children[0].textContent, '099');
     f.dialog.querySelector('.kiwi-all').checked = true; f.dialog.querySelector('.kiwi-all').fire('change'); await settle();
     assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, '000');
-    assert.equal(f.dialog.querySelector('.kiwi-pages').hidden, false); f.picker.close();
+    assert.equal(f.dialog.querySelector('tbody').children.length, 100); f.picker.close();
 });
 
 test('Auch ueber 60 nicht erreichbare Empfaenger werden vollstaendig geprueft und mit URL, Port und Ursache protokolliert', async t => {
@@ -224,4 +221,33 @@ test('Gespeichertes Alle ueberschreibt Browserland; Schliessen bricht laufende S
     assert.deepEqual(f.picker.selection(), { continent: 'EU', country: '' });
     assert.equal(signals.length, 3); f.picker.close(); await settle();
     assert.ok(signals.every(signal => signal.aborted)); assert.equal(signals.length, 3); assert.equal(f.picker.checking, false);
+});
+
+
+test('Jede Datenspalte sortiert auf- und absteigend; Zeilen werden beim Umsortieren wiederverwendet', async t => {
+    const list = [
+        { url: 'http://receiver10.example/', name: 'Zulu', bands: [2000000, 10000000] },
+        { url: 'http://receiver2.example/', name: 'Alpha', bands: [1000000, 30000000] },
+        { url: 'http://receiver1.example/', name: 'Mitte', bands: [1000000, 20000000] }
+    ];
+    const f = setup(t, async value => {
+        const receiver = new URL(value).searchParams.get('url');
+        if (!receiver) return json({ schema: 1, receivers: list });
+        return json({ status: 'active', users: receiver.includes('receiver10.') ? 4 : receiver.includes('receiver2.') ? 1 : 0,
+            users_max: 4, ext_api: receiver.includes('receiver1.') ? 0 : 4 });
+    });
+    f.open(); await settle();
+    const body = f.dialog.querySelector('tbody'), original = new Set(body.children);
+    const names = () => body.children.map(row => row.children[0].textContent);
+    const sort = index => f.dialog.querySelector('th' + index).firstChild.fire('click');
+    assert.deepEqual(names(), ['Alpha', 'Mitte', 'Zulu']);
+    sort(0); assert.deepEqual(names(), ['Zulu', 'Mitte', 'Alpha']);
+    sort(0); assert.deepEqual(names(), ['Alpha', 'Mitte', 'Zulu']);
+    for (const [index, ascending] of [[1, ['Mitte', 'Alpha', 'Zulu']], [2, ['Mitte', 'Alpha', 'Zulu']],
+        [3, ['Zulu', 'Alpha', 'Mitte']], [4, ['Zulu', 'Mitte', 'Alpha']]]) {
+        sort(index); assert.deepEqual(names(), ascending); assert.equal(f.dialog.querySelector('th' + index).attributes['aria-sort'], 'ascending');
+        sort(index); assert.deepEqual(names(), ascending.toReversed()); assert.equal(f.dialog.querySelector('th' + index).attributes['aria-sort'], 'descending');
+    }
+    assert.ok(body.children.every(row => original.has(row)), 'Status/Sortierung ersetzt keine Zeilenelemente');
+    f.picker.close();
 });

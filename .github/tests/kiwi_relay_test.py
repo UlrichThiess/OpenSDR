@@ -5,6 +5,7 @@ import io
 from pathlib import Path
 import socket
 import sys
+import threading
 import unittest
 from unittest.mock import patch
 from urllib.parse import urlsplit
@@ -74,6 +75,84 @@ class Relay(unittest.TestCase):
             relay.receiver_status('http://receiver.example/')
             fetch.assert_called_once_with('http://receiver.example/status', 32768)
 
+    def test_status_follows_long_proxy_chain_and_closes_previous_sockets(self):
+        class Socket:
+            def __init__(self, response):
+                self.input = io.BytesIO(response); self.sent = bytearray(); self.closed = False
+            def makefile(self, *args): return self.input
+            def sendall(self, value): self.sent.extend(value)
+            def settimeout(self, value): pass
+            def close(self): self.closed = True
+        urls = ['http://proxy.example/status', 'http://proxy.example:8073/status',
+                'http://proxy2.example/status', 'http://proxy2.example:8073/status', 'http://receiver.example/status']
+        responses = [Socket(('HTTP/1.1 307 Temporary Redirect\r\nLocation: ' + url + '\r\n\r\n').encode()) for url in urls[1:]]
+        responses.append(Socket(b'HTTP/1.1 200 OK\r\nContent-Length: 22\r\n\r\nstatus=active\nusers=0\n'))
+        used = []
+        def connect(url, **kwargs):
+            if used: self.assertTrue(used[-1].closed)
+            self.assertEqual(url, urls[len(used)])
+            sock = responses[len(used)]; used.append(sock); return urlsplit(url), sock
+        with patch.object(relay, 'connect_public', side_effect=connect):
+            self.assertEqual(relay.fetch_public(urls[0]), 'status=active\nusers=0\n')
+        self.assertTrue(all(sock.closed for sock in responses))
+        self.assertIn(b'Host: proxy2.example:8073', responses[3].sent)
+
+    def test_status_redirect_diagnoses_loop_limit_missing_location_and_missing_kiwi(self):
+        class Socket:
+            def __init__(self, headers): self.input = io.BytesIO(('HTTP/1.1 307 Redirect\r\n' + headers + '\r\n').encode()); self.closed = False
+            def makefile(self, *args): return self.input
+            def sendall(self, value): pass
+            def close(self): self.closed = True
+        for headers, code in [('Location: /status\r\n', 'upstream_redirect_loop'), ('', 'upstream_redirect_missing_location'),
+                              ('X-Kiwi: not_found\r\nLocation: /status/?kiwi_not_found\r\n', 'receiver_not_found'),
+                              ('Location: /status/?kiwi_not_found\r\n', 'receiver_not_found')]:
+            with self.subTest(code=code):
+                sock = Socket(headers)
+                with patch.object(relay, 'connect_public', return_value=(urlsplit('http://proxy.example/status'), sock)) as connect:
+                    with self.assertRaisesRegex(ValueError, code): relay.fetch_public('http://proxy.example/status')
+                    connect.assert_called_once()
+                self.assertTrue(sock.closed)
+        sock = Socket('Location: /other\r\n')
+        with patch.object(relay, 'connect_public', return_value=(urlsplit('http://proxy.example/status'), sock)):
+            with self.assertRaisesRegex(ValueError, 'upstream_redirect_limit'): relay.fetch_public('http://proxy.example/status', redirects=0)
+
+    def test_status_redirect_keeps_private_address_protection_and_response_limit(self):
+        class Socket:
+            def __init__(self, response): self.input = io.BytesIO(response); self.closed = False
+            def makefile(self, *args): return self.input
+            def sendall(self, value): pass
+            def settimeout(self, value): pass
+            def close(self): self.closed = True
+        redirect = Socket(b'HTTP/1.1 307 Redirect\r\nLocation: http://private.example/status\r\n\r\n')
+        with patch.object(relay, 'connect_public', side_effect=[(urlsplit('http://public.example/status'), redirect), ValueError('private_address')]) as connect:
+            with self.assertRaisesRegex(ValueError, 'private_address'): relay.fetch_public('http://public.example/status')
+            self.assertEqual(connect.call_args.args[0], 'http://private.example/status')
+        self.assertTrue(redirect.closed)
+        response = Socket(b'HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n12345')
+        with patch.object(relay, 'connect_public', return_value=(urlsplit('http://public.example/status'), response)):
+            with self.assertRaisesRegex(ValueError, 'response_too_large'): relay.fetch_public('http://public.example/status', limit=4)
+        self.assertTrue(response.closed)
+
+    def test_frame_guard_preserves_payloads_and_fragmented_headers_but_ends_at_close(self):
+        for masked in (False, True):
+            mask = b'abcd' if masked else b''
+            flag = 128 if masked else 0
+            normal = bytes([0x82, flag | 4]) + mask + b'\x88\x00OK'
+            medium = bytes([0x82, flag | 126]) + (300).to_bytes(2, 'big') + mask + b'x' * 300
+            large = bytes([0x82, flag | 127]) + (70000).to_bytes(8, 'big') + mask + b'y' * 70000
+            control = bytes([0x89, flag]) + mask
+            close = bytes([0x88, flag | 2]) + mask + b'\x03\xe8'
+            expected = normal + medium + large + control + close
+            data = expected + normal
+            for step in (1, 2, 7, 65536):
+                with self.subTest(masked=masked, step=step):
+                    guard = relay.WebSocketFrameGuard()
+                    result = b''.join(guard.feed(data[i:i + step]) for i in range(0, len(data), step))
+                    self.assertEqual(result, expected); self.assertTrue(guard.closed); self.assertTrue(guard.trailing)
+            guard = relay.WebSocketFrameGuard()
+            self.assertEqual(guard.feed(bytes([0x88, flag]) + mask + normal), bytes([0x88, flag]) + mask)
+            self.assertTrue(guard.closed)
+
     def test_policy_rejects_unknown_disabled_password_offline_and_full(self):
         self.assertTrue(relay.permitted(ACTIVE))
         for changed in ({'ext_api': ''}, {'ext_api': '0'}, {'status': 'offline'}, {'offline': 'yes'}, {'status': 'private'}, {'auth': 'password'}, {'users': '4'}):
@@ -129,6 +208,41 @@ class Relay(unittest.TestCase):
         self.assertIn(b'User-Agent: OpenSDR/', upstream.sent)
         self.assertTrue(upstream.closed)
 
+
+    def test_close_handshake_keeps_both_directions_but_discards_late_data(self):
+        close = b'\x88\x02\x03\xe8'
+        masked_close = b'\x88\x82abcd' + bytes([3 ^ 97, 232 ^ 98])
+        ready = threading.Event()
+        class Upstream:
+            sent = bytearray()
+            def recv(self, size): return b'\x82\x04SND!' + close + b'\x82\x04late'
+            def sendall(self, value): self.sent.extend(value)
+            def settimeout(self, value): pass
+            def close(self): self.closed = True
+        class Downstream:
+            sent = bytearray()
+            def recv(self, size):
+                if not ready.wait(1): raise socket.timeout()
+                return masked_close + b'\x82\x00'
+            def sendall(self, value): self.sent.extend(value); ready.set()
+            def settimeout(self, value): pass
+        class Handler:
+            headers = {'Upgrade': 'websocket', 'Sec-WebSocket-Version': '13',
+                       'Sec-WebSocket-Key': base64.b64encode(b'0123456789abcdef').decode()}
+            wfile = io.BytesIO()
+            connection = Downstream()
+            errors = []
+            def send_response(self, value): self.status = value
+            def send_header(self, key, value): pass
+            def end_headers(self): pass
+            def log_error(self, *args): self.errors.append(args)
+        upstream, handler = Upstream(), Handler()
+        with patch.object(relay, 'receiver_status', return_value=ACTIVE), patch.object(relay, 'open_websocket', return_value=(upstream, 'accept')):
+            relay.websocket(handler, 'http://receiver.example/', '1700000000000', 'SND')
+        self.assertEqual(bytes(handler.connection.sent), b'\x82\x04SND!' + close)
+        self.assertEqual(bytes(upstream.sent), masked_close)
+        self.assertTrue(upstream.closed)
+        self.assertEqual(len(handler.errors), 2)
 
     def test_real_handler_sends_http_1_1_upgrade(self):
         import serve

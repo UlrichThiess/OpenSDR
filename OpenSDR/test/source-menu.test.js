@@ -31,7 +31,7 @@ test('Jede gespeicherte Zeile startet ihre eigene Quelle und entfernt nur ihre U
     const f = fixture(); f.source('kiwi:http://one.example/');
     assert.equal(f.list.children[0].children[0].attributes['aria-pressed'], 'true');
     const [select, remove] = f.list.children[1].children;
-    assert.equal(select.textContent, '<img one'); assert.equal(select.children.length, 0);
+    assert.equal(select.textContent, '<img onerror=alert(1'); assert.equal(select.children.length, 0);
     assert.equal(select.title, '<img onerror=alert(1)>\nhttp://two.example/');
     select.fire('click'); remove.fire('click');
     assert.deepEqual(f.selected, [['kiwi:http://two.example/', { start: true }]]); assert.deepEqual(f.removed, ['http://two.example/']);
@@ -39,11 +39,13 @@ test('Jede gespeicherte Zeile startet ihre eigene Quelle und entfernt nur ihre U
     assert.equal(f.button.disabled, true); assert.equal(remove.disabled, true);
 });
 
-test('Gespeicherte Anzeigenamen haben hoechstens acht Zeichen ohne zerteilte Umlaute oder Emojis', () => {
+test('Gespeicherte Anzeigenamen haben hoechstens zwanzig Zeichen ohne zerteilte Umlaute oder Emojis', () => {
     assert.equal(kiwiShortName('   Freiburg  '), 'Freiburg');
-    assert.equal(kiwiShortName('DL1ABC KiwiSDR'), 'DL1ABC K');
-    assert.equal(kiwiShortName(' 🇩🇪ÄÖÜ-1234567'), '🇩🇪ÄÖÜ-123');
+    assert.equal(kiwiShortName('DL1ABC KiwiSDR'), 'DL1ABC KiwiSDR');
+    assert.equal(kiwiShortName(' 🇩🇪ÄÖÜ-1234567'), '🇩🇪ÄÖÜ-1234567');
     assert.equal(kiwiShortName('ABC'), 'ABC');
+    assert.equal(kiwiShortName('123456789012345678901'), '12345678901234567890');
+    assert.equal(kiwiShortName('🇩🇪' + 'a'.repeat(20)), '🇩🇪' + 'a'.repeat(19));
 });
 test('Tastatur oeffnet, navigiert und schliesst Quellenmenue; Fokus bleibt erhalten', () => {
     const f = fixture(); f.root.fire('keydown', { key: 'ArrowDown' }); assert.equal(f.doc.activeElement, f.choices.children[0]);

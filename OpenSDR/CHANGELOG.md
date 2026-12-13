@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.7.9 – Durchgehende KiwiSDR-Liste und Verbindungsdiagnose
+
+- KiwiSDR-Auswahl ohne Seitenbegrenzung. Name/Standort, Host/Port, Frequenzbereich, freie Plätze und Status sind jeweils auf- und absteigend sortierbar. Bestehende Tabellenzeilen bleiben bei Statusänderungen erhalten.
+- Gespeicherte KiwiSDR-Namen und Namensdialoge unterstützen 20 Zeichen. Das Einstellungsmenü bleibt bei Größenänderungen und längeren Namen innerhalb des sichtbaren Browserfensters.
+- HTTP- und WebSocket-Verbindungen folgen bis zu fünf geprüften Weiterleitungen. Fehlende Kiwi-Proxyziele, Schleifen und fehlende Weiterleitungsadressen erhalten eindeutige Diagnosecodes. Private IP-Adressen bleiben gesperrt.
+- Das WebSocket-Relay erkennt Schließrahmen auch über Paketgrenzen und leitet danach keine weiteren Frames derselben Gegenstelle weiter.
+
 ## 2.2.7.8 – KiwiSDR-Auswahl und Namen
 
 - Kontinent und Land (mit „Alle“) werden gespeichert und in Einstellungssicherungen übernommen. Ohne gespeicherte Auswahl wird die Browserregion verwendet.

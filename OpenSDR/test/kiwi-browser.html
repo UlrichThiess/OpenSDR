@@ -21,7 +21,7 @@
             { name: 'Testempfänger nicht erreichbar', url: 'http://unreachable.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] },
             { name: 'Testempfänger offline', url: 'http://offline.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] },
             { name: 'Testempfänger API gesperrt', url: 'http://forbidden.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] }
-        ];
+        ].concat(Array.from({ length: 40 }, (_, i) => ({ name: 'Liste ' + String(i + 1).padStart(2, '0') + ' (simuliert)', url: 'http://list-' + i + '.example/', loc: 'Teststandort', gps: [48, 8], bands: [i * 100000, 30000000] })));
         const network = window.fetch;
         window.fetch = (input, options) => {
             const url = new URL(input, document.baseURI);

@@ -7,9 +7,10 @@ import { rdsHistoryKey } from '../src/rds-history.js';
 
 async function fixture(run) {
     class Element {
-        constructor() { this.listeners = {}; this.attributes = {}; this.tagName = 'BUTTON'; }
+        constructor() { this.listeners = {}; this.attributes = {}; this.tagName = 'BUTTON'; this.style = {}; }
         addEventListener(name, callback) { this.listeners[name] = callback; }
         setAttribute(name, value) { this.attributes[name] = value; }
+        getBoundingClientRect() { return { left: 740, bottom: 60, width: 280, height: 420 }; }
         focus() { document.activeElement = this; }
         contains() { return true; }
         click() { return this.listeners.click?.(); }
@@ -26,7 +27,7 @@ async function fixture(run) {
     const oldDocument = globalThis.document, oldWindow = globalThis.window;
     globalThis.document = { getElementById: id => elements[id], addEventListener() {} };
     let confirmation = false;
-    globalThis.window = { addEventListener() {}, confirm: () => confirmation };
+    globalThis.window = { innerWidth: 1024, innerHeight: 768, addEventListener() {}, confirm: () => confirmation };
     try { await run({ elements, confirm: value => { confirmation = value; } }); }
     finally { globalThis.document = oldDocument; globalThis.window = oldWindow; }
 }

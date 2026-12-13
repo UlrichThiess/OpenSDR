@@ -45,7 +45,7 @@ function ui({ playing = false, demo = false } = {}) {
         hold(text) { errors.push(text); display.hold(text); }, release: display.release
     });
     const context = vm.createContext({ $, state, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
-        kiwiNameDialog: { open: async name => name.slice(0, 8) },
+        kiwiNameDialog: { open: async name => name.slice(0, 20) },
         fetchKiwi: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
         KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },
         consoleDiagnostics: { error: (code, message) => events.push('error:' + code + ':' + message) },

@@ -6,7 +6,7 @@ export function kiwiShortName(name) {
     const characters = typeof Intl.Segmenter === 'function'
         ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text), item => item.segment)
         : Array.from(text);
-    return characters.slice(0, 8).join('');
+    return characters.slice(0, 20).join('');
 }
 
 export function initSourceMenu({ root, list, source, saved, onSelect, onRemove, onBrowse, onRename = () => {} }) {

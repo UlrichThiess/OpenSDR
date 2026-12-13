@@ -1,13 +1,16 @@
 import { language } from './i18n.js';
 
 const messages = {
+    status: ['Status', 'Status', 'Statut', 'Stato'],
+    sortAscending: ['Aufsteigend sortieren', 'Sort ascending', 'Trier par ordre croissant', 'Ordina in modo crescente'],
+    sortDescending: ['Absteigend sortieren', 'Sort descending', 'Trier par ordre décroissant', 'Ordina in modo decrescente'],
     country: ['Land', 'Country', 'Pays', 'Paese'],
     all: ['Alle', 'All', 'Tous', 'Tutti'],
     addName: ['KiwiSDR hinzufügen', 'Add KiwiSDR', 'Ajouter un KiwiSDR', 'Aggiungi KiwiSDR'],
     rename: ['KiwiSDR umbenennen', 'Rename KiwiSDR', 'Renommer le KiwiSDR', 'Rinomina KiwiSDR'],
-    shortName: ['Name (max. 8 Zeichen)', 'Name (max. 8 characters)', 'Nom (8 caractères max.)', 'Nome (max. 8 caratteri)'],
+    shortName: ['Name (max. 20 Zeichen)', 'Name (max. 20 characters)', 'Nom (20 caractères max.)', 'Nome (max. 20 caratteri)'],
     nameRequired: ['Ein Name ist erforderlich.', 'A name is required.', 'Un nom est requis.', 'È richiesto un nome.'],
-    nameLength: ['Der Name darf höchstens 8 Zeichen haben.', 'The name may contain up to 8 characters.', 'Le nom peut contenir 8 caractères maximum.', 'Il nome può contenere al massimo 8 caratteri.'],
+    nameLength: ['Der Name darf höchstens 20 Zeichen haben.', 'The name may contain up to 20 characters.', 'Le nom peut contenir 20 caractères maximum.', 'Il nome può contenere al massimo 20 caratteri.'],
     renameHelp: ['Rechtsklick öffnet das Fenster zum Umbenennen.', 'Right-click opens the rename dialog.', 'Un clic droit ouvre la fenêtre de renommage.', 'Il clic destro apre la finestra per rinominare.'],
     usbHelp: ['USB verwendet einen angeschlossenen RTL-SDR oder SDRplay-Empfänger. Beim Empfangsstart kann das Gerät ausgewählt werden.', 'USB uses a connected RTL-SDR or SDRplay receiver. The device can be selected when starting reception.', 'USB utilise un récepteur RTL-SDR ou SDRplay connecté. Le périphérique peut être choisi au démarrage de la réception.', 'USB usa un ricevitore RTL-SDR o SDRplay collegato. Il dispositivo può essere scelto all’avvio della ricezione.'],
     browseHelp: ['Öffnet die KiwiSDR-Auswahl mit Kontinent und Land. Plus öffnet die Namenseingabe; nach dem Speichern startet der Empfang.', 'Opens the KiwiSDR selection by continent and country. Plus opens the name dialog; saving starts reception.', 'Ouvre la sélection KiwiSDR par continent et pays. Plus ouvre la saisie du nom ; l’enregistrement démarre la réception.', 'Apre la selezione KiwiSDR per continente e paese. Più apre la finestra del nome; il salvataggio avvia la ricezione.'],

@@ -1,3 +1,4 @@
+import { fitSettingsMenu } from './menu-position.js';
 import { updateReceiverProfile } from './receiver-profiles.js';
 import { t } from './i18n.js';
 import { normalizePreferences, preferencesKey, migratePlotControls, migrateDisplayControls } from './preferences.js';
@@ -103,13 +104,14 @@ export function initSettingsMenu({ snapshot, restore, resetLayout, report }) {
     const wrapper = button.parentElement;
     const input = document.getElementById('settings-file');
     const items = () => [...menu.querySelectorAll('select, input, button')].filter(item => !item.disabled && item.type !== 'hidden' && !item.closest?.('[hidden]'));
+    const position = fitSettingsMenu(button, menu);
     let loading = false;
     const close = (focus = false) => {
         menu.hidden = true; button.setAttribute('aria-expanded', 'false');
         if (focus) button.focus();
     };
     const open = (index = 0) => {
-        menu.hidden = false; button.setAttribute('aria-expanded', 'true'); items().at(index)?.focus();
+        menu.hidden = false; position(); button.setAttribute('aria-expanded', 'true'); items().at(index)?.focus();
     };
     button.addEventListener('click', () => { if (menu.hidden) open(); else close(true); });
     button.addEventListener('keydown', (event) => {

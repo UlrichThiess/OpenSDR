@@ -14,7 +14,7 @@ import threading
 import time
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-USER_AGENT = 'OpenSDR/2.2.7.8 KiwiSDR relay'
+USER_AGENT = 'OpenSDR/2.2.7.9 KiwiSDR relay'
 DIRECTORIES = ('https://cdn.aethersdr.com/kiwi.json', 'http://rx.linkfanel.net/kiwisdr_com.js')
 MAX_BYTES = 4 * 1024 * 1024
 _cache = {}
@@ -55,25 +55,52 @@ def connect_public(value, timeout=8):
         raise
 
 
-def fetch_public(value, limit=MAX_BYTES, redirects=3):
-    url, sock = connect_public(value)
-    try:
-        path = url.path or '/'
-        sock.sendall(('GET ' + path + ' HTTP/1.1\r\nHost: ' + url.netloc + '\r\nUser-Agent: ' + USER_AGENT
-                      + '\r\nAccept: */*\r\nConnection: close\r\n\r\n').encode('ascii'))
-        response = http.client.HTTPResponse(sock)
-        response.begin()
-        if response.status in (301, 302, 307, 308) and redirects:
-            target = urljoin(value, response.getheader('Location', ''))
-            return fetch_public(target, limit, redirects - 1)
-        if response.status != 200:
-            raise ValueError('upstream_http_' + str(response.status))
-        body = response.read(limit + 1)
-        if len(body) > limit:
+def fetch_public(value, limit=MAX_BYTES, redirects=5):
+    current, visited = value, set()
+    deadline = time.monotonic() + 8
+    for attempt in range(redirects + 1):
+        if current in visited:
+            raise ValueError('upstream_redirect_loop')
+        visited.add(current)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('upstream_timeout')
+        # Auch jeder Weiterleitungsschritt wird auf oeffentliche IPs geprueft.
+        url, sock = connect_public(current, timeout=remaining)
+        response = None
+        try:
+            path = url.path or '/'
+            sock.sendall(('GET ' + path + ' HTTP/1.1\r\nHost: ' + url.netloc + '\r\nUser-Agent: ' + USER_AGENT
+                          + '\r\nAccept: */*\r\nConnection: close\r\n\r\n').encode('ascii'))
+            response = http.client.HTTPResponse(sock)
+            response.begin()
+            if response.status in (301, 302, 303, 307, 308):
+                location = response.getheader('Location', '').strip()
+                if response.getheader('X-Kiwi', '').lower() == 'not_found' or 'kiwi_not_found' in parse_qs(urlsplit(location).query, keep_blank_values=True):
+                    raise ValueError('receiver_not_found')
+                if not location:
+                    raise ValueError('upstream_redirect_missing_location')
+                if attempt == redirects:
+                    raise ValueError('upstream_redirect_limit')
+                current = urljoin(current, location)
+                continue
+            if response.status != 200:
+                raise ValueError('upstream_http_' + str(response.status))
+            body = bytearray()
+            while len(body) <= limit:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError('upstream_timeout')
+                sock.settimeout(remaining)
+                chunk = response.read1(min(65536, limit + 1 - len(body)))
+                if not chunk:
+                    return body.decode('utf-8', errors='replace')
+                body.extend(chunk)
             raise ValueError('response_too_large')
-        return body.decode('utf-8', errors='replace')
-    finally:
-        sock.close()
+        finally:
+            if response is not None:
+                response.close()
+            sock.close()
 
 
 def parse_directory(text):
@@ -184,7 +211,7 @@ def open_websocket(url, session, stream, key):
     visited = set()
     deadline = time.monotonic() + 12
     accept = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
-    for attempt in range(4):
+    for attempt in range(6):
         if current in visited:
             raise ValueError('websocket_redirect_loop')
         visited.add(current)
@@ -213,7 +240,9 @@ def open_websocket(url, session, stream, key):
             status = re.match(r'^HTTP/1\.[01] (\d{3})\b', lines[0])
             code = int(status[1]) if status else 0
             if code in (301, 302, 307, 308):
-                if attempt == 3 or not fields.get('location'):
+                if fields.get('x-kiwi', '').lower() == 'not_found' or 'kiwi_not_found' in parse_qs(urlsplit(fields.get('location', '')).query, keep_blank_values=True):
+                    raise ValueError('receiver_not_found')
+                if attempt == 5 or not fields.get('location'):
                     raise ValueError('websocket_redirect_limit')
                 current = urljoin(current, fields['location'])
                 upstream.close()
@@ -226,6 +255,49 @@ def open_websocket(url, session, stream, key):
         except Exception:
             upstream.close()
             raise
+
+
+class WebSocketFrameGuard:
+    """Frames unveraendert bis einschliesslich Close durchlassen (RFC 6455)."""
+    def __init__(self):
+        self.header = bytearray()
+        self.header_size = 2
+        self.payload_left = 0
+        self.close_frame = False
+        self.closed = False
+        self.trailing = False
+
+    def feed(self, chunk):
+        output, position = bytearray(), 0
+        while position < len(chunk) and not self.closed:
+            if self.payload_left:
+                size = min(self.payload_left, len(chunk) - position)
+                output.extend(chunk[position:position + size])
+                position += size
+                self.payload_left -= size
+                if not self.payload_left and self.close_frame:
+                    self.closed = True
+                continue
+            size = min(self.header_size - len(self.header), len(chunk) - position)
+            self.header.extend(chunk[position:position + size])
+            position += size
+            if len(self.header) < self.header_size:
+                continue
+            if self.header_size == 2:
+                length = self.header[1] & 127
+                self.header_size = 2 + (2 if length == 126 else 8 if length == 127 else 0) + (4 if self.header[1] & 128 else 0)
+                if len(self.header) < self.header_size:
+                    continue
+            length = self.header[1] & 127
+            self.payload_left = int.from_bytes(self.header[2:4 if length == 126 else 10], 'big') if length >= 126 else length
+            self.close_frame = self.header[0] & 15 == 8
+            output.extend(self.header)
+            self.header.clear()
+            self.header_size = 2
+            if not self.payload_left and self.close_frame:
+                self.closed = True
+        self.trailing = self.trailing or position < len(chunk)
+        return bytes(output)
 
 
 def websocket(handler, url, session, stream):
@@ -258,29 +330,44 @@ def websocket(handler, url, session, stream):
         downstream = handler.connection
         stop = threading.Event()
         last_data = [time.monotonic()]
+        closing = [None]
         for sock in (upstream, downstream):
             sock.settimeout(2)
 
         def copy(source, destination):
+            frames = WebSocketFrameGuard()
             try:
                 while not stop.is_set() and time.monotonic() - last_data[0] < 60:
+                    if closing[0] is not None and time.monotonic() - closing[0] >= 3:
+                        break
                     try:
                         payload = source.recv(65536)
                     except socket.timeout:
                         continue
                     if not payload:
                         break
-                    destination.sendall(payload)
+                    data = frames.feed(payload)
+                    if data:
+                        destination.sendall(data)
                     last_data[0] = time.monotonic()
+                    if frames.closed:
+                        if frames.trailing:
+                            handler.log_error('KiwiSDR: frames_after_close (%s)', stream)
+                        if closing[0] is None:
+                            closing[0] = time.monotonic()
+                        break
             except OSError:
                 pass
             finally:
-                stop.set()
+                # Die Gegenrichtung darf den Close-Handshake noch beantworten.
+                if not frames.closed:
+                    stop.set()
 
         writer = threading.Thread(target=copy, args=(downstream, upstream), daemon=True)
         writer.start()
         copy(upstream, downstream)
         writer.join(3)
+        stop.set()
     finally:
         upstream.close()
 
