@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.7.15 – KiwiSDR-Darstellung und Fußzeile
+
+- Die KiwiSDR-Auswahl verwendet wieder die vorherige Größenbegrenzung statt der gesamten Browserhöhe. Der Listenbereich ist auf 48 % der Browserhöhe begrenzt, auf schmalen Bildschirmen auf 42 %.
+- Die Laufzeit wird bis 100 ms grün und ab 1.000 ms rot dargestellt, dazwischen mit fließendem Übergang über Gelb. Fehlende Messwerte bleiben neutral.
+- Der Einleitungstext mit den Links zu Web RTL-SDR und Signals entfällt aus der Programmfußzeile.
+
 ## 2.2.7.14 – KiwiSDR-Laufzeiten und Quellenbenennung
 
 - Neue numerisch sortierbare Spalte „Laufzeit“ in Millisekunden. Gemessen wird die Statusabfrage vom Relay zum Empfänger; der Statuscache erhält die letzte Messung. Fehlende Messwerte stehen in beiden Sortierrichtungen am Ende.

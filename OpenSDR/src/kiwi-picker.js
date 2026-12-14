@@ -153,6 +153,9 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
             result?.free == null ? '—' : `${result.free} / ${result.max}`, kt(result?.status || 'unchecked'),
             result?.latencyMs == null ? '—' : Math.round(result.latencyMs).toLocaleString(language) + ' ms'];
         values.forEach((value, i) => { if (entry.cells[i].textContent !== value) entry.cells[i].textContent = value; });
+        // Bis 100 ms gruen, ab 1000 ms rot; dazwischen stetig ueber Gelb.
+        const latencyHue = 120 * (1 - Math.min(1, Math.max(0, ((result?.latencyMs ?? 100) - 100) / 900)));
+        entry.cells[5].setAttribute('style', result?.latencyMs == null ? '' : `color: hsl(${latencyHue}, 75%, 70%)`);
         entry.cells[0].title = row.url;
         const exists = saved().some(item => item.url === row.url);
         entry.add.disabled = exists || result?.status !== 'available'; entry.add.title = kt(exists ? 'added' : 'add');

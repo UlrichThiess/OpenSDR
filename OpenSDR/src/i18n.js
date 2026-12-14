@@ -371,7 +371,7 @@ export const english = {
     'EiBi-Zeitplan beachten': 'Use EiBi schedule', 'Tag (UTC)': 'Date (UTC)', 'Zeit (UTC)': 'Time (UTC)', 'Empfangsfrequenz suchen': 'Search tuned frequency',
     'Aktuelle UTC-Zeit verwenden': 'Use current UTC time', 'Jetzt': 'Now', 'Lade Senderliste …': 'Loading stations …', 'Die EiBi-Datenbank wird geladen.': 'Loading the EiBi database.',
     'Quelle:': 'Source:', 'UKW-Daten sind örtliche Beobachtungen ohne Zeitplan; Empfang abhängig vom Standort.': 'FM data consists of local observations without schedules; reception depends on location.',
-    'OpenSDR · Eigenständige Oberfläche mit': 'OpenSDR · Independent interface using', 'und': 'and', 'Empfang erfolgt lokal im Browser · Kein SDR-Server': 'Reception runs locally in the browser · No SDR server',
+    'und': 'and', 'Empfang erfolgt lokal im Browser · Kein SDR-Server': 'Reception runs locally in the browser · No SDR server',
     '1,024 MS/s': '1.024 MS/s', '2,048 MS/s': '2.048 MS/s', '2,4 MS/s': '2.4 MS/s',
     'RDS-Synchronisation gefunden · warte auf Sendername.': 'RDS synchronised · waiting for station name.',
     'Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.': 'Enter a frequency between 0.1 and 1766 MHz.', 'Suche RDS-Signal bei 57 kHz …': 'Searching for the 57 kHz RDS signal …',

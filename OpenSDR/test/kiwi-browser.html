@@ -30,8 +30,10 @@
             if (!url.pathname.startsWith('/api/kiwi/')) return network(input, options);
             const receiver = url.searchParams.get('url');
             if (receiver?.includes('unreachable')) return Promise.resolve(new Response(JSON.stringify({ error: 'upstream_dns' }), { headers: { 'content-type': 'application/json' } }));
+            const latencyMs = receiver?.includes('list-1.') ? 550 : receiver?.includes('list-2.') ? 1500 : receiver?.includes('list-3.') ? null
+                : receiver?.includes('available') ? 9 : receiver?.includes('192.0.2.10') ? 125 : 48;
             const data = url.pathname.endsWith('/directory') ? { receivers: rows, source: 'Simulation', fetchedAt: Date.now() / 1000 }
-                : { status: receiver?.includes('offline') ? 'offline' : 'active', users: receiver?.includes('busy') ? 4 : 0, users_max: 4, latencyMs: receiver?.includes('available') ? 9 : receiver?.includes('192.0.2.10') ? 125 : 48, ext_api: receiver?.includes('forbidden') ? 0 : 4 };
+                : { status: receiver?.includes('offline') ? 'offline' : 'active', users: receiver?.includes('busy') ? 4 : 0, users_max: 4, latencyMs, ext_api: receiver?.includes('forbidden') ? 0 : 4 };
             return Promise.resolve(new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } }));
         };
         window.WebSocket = class {

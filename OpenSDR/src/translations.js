@@ -403,7 +403,7 @@ const rows = [
     ["Lade Senderliste …", "Chargement des stations …", "Caricamento emittenti …"], ["Die EiBi-Datenbank wird geladen.", "Chargement de la base EiBi.", "Caricamento della banca dati EiBi."],
     ["Quelle:", "Source :", "Fonte:"],
     ["UKW-Daten sind örtliche Beobachtungen ohne Zeitplan; Empfang abhängig vom Standort.", "Les données FM sont des observations locales sans horaires ; la réception dépend du lieu.", "I dati FM sono rilevamenti locali senza orari; la ricezione dipende dalla posizione."],
-    ["OpenSDR · Eigenständige Oberfläche mit", "OpenSDR · Interface indépendante avec", "OpenSDR · Interfaccia indipendente con"], ["und", "et", "e"],
+    ["und", "et", "e"],
     ["Empfang erfolgt lokal im Browser · Kein SDR-Server", "Réception locale dans le navigateur · Sans serveur SDR", "Ricezione locale nel browser · Nessun server SDR"],
     ["1,024 MS/s", "1,024 MS/s", "1,024 MS/s"], ["2,048 MS/s", "2,048 MS/s", "2,048 MS/s"], ["2,4 MS/s", "2,4 MS/s", "2,4 MS/s"],
     ["RDS-Synchronisation gefunden · warte auf Sendername.", "RDS synchronisé · attente du nom de la station.", "RDS sincronizzato · in attesa del nome dell’emittente."],
