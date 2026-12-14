@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { initKiwiPicker } from '../src/kiwi-picker.js';
 import { loadKiwiDirectory } from '../src/kiwi-directory.js';
 class Element {
-    constructor() { this.children = []; this.nodes = {}; this.listeners = {}; this.value = ''; this.checked = false; this.attributes = {}; }
+    constructor() { this.children = []; this.nodes = {}; this.listeners = {}; this.value = ''; this.checked = false; this.attributes = {}; this.dataset = {}; }
     append(...items) { for (const item of items) { if (typeof item === 'object') { item.remove(); item.parentElement = this; } this.children.push(item); } }
     replaceChildren(...items) { for (const item of [...this.children]) if (typeof item === 'object') item.remove(); this.children = []; this.append(...items); }
     insertBefore(item, before) { item.remove(); item.parentElement = this; const i = before ? this.children.indexOf(before) : this.children.length; this.children.splice(i, 0, item); }
@@ -14,7 +14,8 @@ class Element {
     querySelector(selector) { return this.nodes[selector] ??= new Element(); }
     querySelectorAll(selector) { return selector === 'th' ? Array.from({ length: 7 }, (_, i) => this.querySelector('th' + i)) : []; }
     addEventListener(key, callback) { (this.listeners[key] ??= []).push(callback); }
-    fire(key) { for (const fn of this.listeners[key] || []) fn({ preventDefault() {} }); }
+    removeEventListener(key, callback) { this.listeners[key] = (this.listeners[key] || []).filter(fn => fn !== callback); }
+    fire(key, event = {}) { for (const fn of this.listeners[key] || []) fn({ preventDefault() {}, ...event }); }
     focus() {}
     showModal() { this.open = true; }
     close() { this.open = false; this.fire('close'); }
@@ -24,7 +25,7 @@ const rows = [{ url: 'http://receiver.example', name: 'Test receiver', bands: [0
 const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(resolve => setImmediate(resolve)); };
 function setup(t, request, { all = true, continent = 'unknown', saved = [], initialSelection, languages = [], secure = false, direct = false } = {}) {
     const original = { document: globalThis.document, fetch: globalThis.fetch };
-    const document = { body: new Element(), baseURI: secure ? 'https://app.example/' : 'file:///OpenSDR-Kiwi.html', createElement: () => new Element() };
+    const document = Object.assign(new Element(), { body: new Element(), baseURI: secure ? 'https://app.example/' : 'file:///OpenSDR-Kiwi.html', createElement: () => new Element() });
     globalThis.document = document; globalThis.fetch = request;
     t.after(() => { globalThis.document = original.document; globalThis.fetch = original.fetch; });
     const added = [], selections = [];
@@ -38,7 +39,7 @@ function setup(t, request, { all = true, continent = 'unknown', saved = [], init
         },
         loadDirectory: options => loadKiwiDirectory({ ...options, fallback: null, storage: null }) });
     const dialog = document.body.children[0]; if (all !== null) dialog.querySelector('.kiwi-available').checked = !all;
-    return { picker, added, selections, dialog, open() { picker.open(); if (dialog.querySelector('.kiwi-continent').value !== continent) { dialog.querySelector('.kiwi-continent').value = continent; dialog.querySelector('.kiwi-continent').fire('change'); } } };
+    return { picker, added, selections, dialog, help: document.body.children[1], open() { picker.open(); if (dialog.querySelector('.kiwi-continent').value !== continent) { dialog.querySelector('.kiwi-continent').value = continent; dialog.querySelector('.kiwi-continent').fire('change'); } } };
 }
 const getReceiver = value => new URL(value).pathname.endsWith('/status') ? new URL('.', value).href : null;
 test('HTTPS prueft HTTP direkt und aktiviert Plus nach Freigabe, auch nach zuvor blockierter Anfrage', async t => {
@@ -52,19 +53,33 @@ test('HTTPS prueft HTTP direkt und aktiviert Plus nach Freigabe, auch nach zuvor
         return new Response('status=active\nusers=1\nusers_max=4\next_api=1');
     }, { secure: true, direct: true, all: null });
     f.open(); await settle();
+    assert.equal(f.dialog.querySelector('.kiwi-available').checked, true);
+    const warning = f.dialog.querySelector('.kiwi-access');
+    assert.equal(warning.hidden, false); assert.equal(warning.dataset.level, 'possible');
+    assert.match(warning.textContent, /HTTP-Zugriff prüfen/);
+    warning.fire('click'); assert.equal(f.help.open, true); assert.equal(f.dialog.open, true);
+    assert.match(f.help.querySelector('.kiwi-access-reason').textContent, /CORS/);
+    assert.match(f.help.querySelector('.kiwi-step-site').textContent, /app.example/);
+    assert.match(f.help.querySelector('.kiwi-step-permission').textContent, /Unsichere Inhalte/);
+    assert.match(f.help.querySelector('.kiwi-step-reload').textContent, /neu laden/);
+    f.help.close();
+    const available = f.dialog.querySelector('.kiwi-available'); available.checked = false; available.fire('change'); await settle();
     const first = f.dialog.querySelector('tbody').children[0];
-    const [add, link] = first.children[6].children;
+    const [add] = first.children[6].children;
     assert.equal(first.children[0].textContent, 'Test receiver');
-    assert.equal(link.href, 'http://receiver.example/');
-    assert.equal(link.rel, 'noopener noreferrer');
+    assert.equal(first.children[6].children.length, 1);
     assert.equal(add.disabled, true); assert.equal(add.hidden, true);
     assert.match(first.children[4].textContent, /HTTP-Status nicht abrufbar/);
-    assert.equal(f.dialog.querySelector('.kiwi-local').hidden, false);
+    assert.equal(f.dialog.querySelector('.kiwi-download').hidden, false);
     assert.match(f.dialog.querySelector('.kiwi-count').textContent, /0 Verfügbar · 1 geprüft/);
     blocked = false;
     f.dialog.querySelector('.kiwi-refresh').fire('click'); await settle();
     assert.equal(f.dialog.querySelector('tbody').children[0], first);
     assert.equal(first.children[3].textContent, '3 / 4');
+    assert.equal(warning.hidden, true);
+    for (const el of [f.dialog.querySelector('.kiwi-refresh'), f.dialog.querySelector('th5').firstChild, first.children[0], add]) {
+        assert.equal(el.title, undefined); assert.ok(el.dataset.help);
+    }
     assert.equal(first.children[4].textContent, 'Verfügbar');
     assert.equal(add.disabled, false); assert.equal(add.hidden, false);
     assert.deepEqual(checks, Array(2).fill(['http://receiver.example/status', 'cors', 'omit']));
@@ -101,7 +116,7 @@ test('Schliessen waehrend Verzeichnisabruf verhindert spaete UI- und Statusanfra
     const deferred = new Promise(r => { resolve = r; });
     const f = setup(t, async url => { if (String(url).endsWith('/status')) statuses++; return deferred.then(() => json({ schema: 1, receivers: rows })); });
     f.open(); f.picker.close(); resolve(); await settle();
-    assert.equal(f.dialog.open, false); assert.ok(statuses <= 3, 'Nur die vor dem Schliessen gestarteten Pruefungen'); assert.equal(f.picker.checking, false);
+    assert.equal(f.dialog.open, false); assert.ok(statuses === 0, 'Nur die vor dem Schliessen gestarteten Pruefungen'); assert.equal(f.picker.checking, false);
 });
 
 test('Adresse und Port werden sichtbar ausgegeben; Nur fehlgeschlagene/offline Eintraege verschwinden', async t => {
@@ -155,7 +170,7 @@ test('Nachrueckende Empfaenger werden automatisch geprueft; Neu laden holt entfe
     for (let i = 0; i < 5; i++) await settle();
     assert.equal(f.dialog.querySelector('.kiwi-refresh').textContent, '↻ Neu laden');
     assert.equal(f.dialog.querySelector('tbody').children.length, 25);
-    assert.ok(maximum <= 3, 'Hoechstens drei parallele Statusanfragen');
+    assert.equal(maximum, 12, 'Zwoelf parallele Abfragen auch bei mehr als zwoelf Empfaengern');
     f.picker.close();
 });
 
@@ -389,11 +404,11 @@ test('Ortswechsel bricht laufende Pruefungen ab und verwirft spaete Ergebnisse d
         if (receiver.includes('new.')) return result();
         return new Promise(resolve => pending.push({ signal: options.signal, resolve: () => resolve(result()) }));
     }, { initialSelection: { continent: 'EU', country: 'DE', place: 'Berlin' } });
-    f.picker.open(); await settle(); assert.equal(pending.length, 3);
+    f.picker.open(); await settle(); assert.equal(pending.length, 4);
     const place = f.dialog.querySelector('.kiwi-place'); place.value = 'freiburg'; place.fire('change'); await settle();
     assert.ok(pending.every(item => item.signal.aborted));
     pending.forEach(item => item.resolve()); await settle();
-    assert.equal(pending.length, 3); assert.equal(f.picker.checking, false);
+    assert.equal(pending.length, 4); assert.equal(f.picker.checking, false);
     assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, 'Freiburg\nFreiburg');
     assert.match(f.dialog.querySelector('.kiwi-count').textContent, /^1 Verfügbar · 1 geprüft · 1 /);
     f.picker.close();
@@ -408,8 +423,8 @@ test('Gespeichertes Alle ueberschreibt Browserland; Schliessen bricht laufende S
     }, { initialSelection: { continent: 'EU', country: '', place: '' }, languages: ['en-US'] });
     f.picker.open(); await settle();
     assert.deepEqual(f.picker.selection(), { continent: 'EU', country: '', place: '' });
-    assert.equal(signals.length, 3); f.picker.close(); await settle();
-    assert.ok(signals.every(signal => signal.aborted)); assert.equal(signals.length, 3); assert.equal(f.picker.checking, false);
+    assert.equal(signals.length, 10); f.picker.close(); await settle();
+    assert.ok(signals.every(signal => signal.aborted)); assert.equal(signals.length, 10); assert.equal(f.picker.checking, false);
 });
 
 
@@ -464,5 +479,73 @@ test('Jede Datenspalte sortiert auf- und absteigend; Zeilen werden beim Umsortie
         sort(index); assert.deepEqual(names(), ascending.toReversed()); assert.equal(f.dialog.querySelector('th' + index).attributes['aria-sort'], 'descending');
     }
     assert.ok(body.children.every(row => original.has(row)), 'Status/Sortierung ersetzt keine Zeilenelemente');
+    f.picker.close();
+});
+
+test('Einzelne Fehler trotz lesbarem HTTP-Status und fehlende API-Freigabe melden keine Browsersperre', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const list = Array.from({ length: 5 }, (_, i) => ({ url: 'http://rx-' + i + '.example/' }));
+    const f = setup(t, async url => {
+        if (!getReceiver(url)) return json({ receivers: list });
+        if (String(url).includes('rx-4')) return new Response('status=active\nusers=0\nusers_max=4\next_api=0');
+        throw new TypeError('Failed to fetch');
+    }, { secure: true, direct: true });
+    f.open(); await settle();
+    assert.equal(f.dialog.querySelector('.kiwi-access').hidden, true);
+    f.picker.close();
+});
+
+test('Nur eine durchgesetzte CSP fuer einen geprueften Empfaenger zeigt eine rote Warnung', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const f = setup(t, async url => {
+        if (!getReceiver(url)) return json({ receivers: rows });
+        throw new TypeError('Failed to fetch');
+    }, { secure: true, direct: true });
+    f.open(); await settle();
+    const warn = f.dialog.querySelector('.kiwi-access');
+    const event = { effectiveDirective: 'connect-src', blockedURI: rows[0].url, disposition: 'enforce' };
+    document.fire('securitypolicyviolation', { ...event, disposition: 'report' });
+    document.fire('securitypolicyviolation', { ...event, blockedURI: 'http://unrelated.example/' });
+    assert.equal(warn.dataset.level, 'possible');
+    document.fire('securitypolicyviolation', event);
+    assert.equal(warn.dataset.level, 'blocked');
+    warn.fire('click'); assert.match(f.help.querySelector('.kiwi-access-reason').textContent, /CSP/);
+    assert.equal(f.help.querySelector('section').hidden, true);
+    f.picker.close(); assert.equal(f.help.open, false);
+    assert.equal(document.listeners.securitypolicyviolation.length, 0);
+});
+
+test('SecurityError und gesperrte WebSockets unterscheiden sich von einem blossen Verbindungsfehler', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const f = setup(t, async url => {
+        if (!getReceiver(url)) return json({ receivers: rows });
+        throw new DOMException('Denied', 'SecurityError');
+    }, { secure: true, direct: true });
+    f.open(); await settle();
+    const warning = f.dialog.querySelector('.kiwi-access');
+    assert.equal(warning.hidden, false); assert.equal(warning.dataset.level, 'blocked');
+    assert.match(f.help.querySelector('.kiwi-access-reason').textContent, /Sicherheitsgründen/);
+    f.picker.close(); f.picker.setSocketBlocked(true);
+    f.open(); await settle();
+    assert.match(f.help.querySelector('.kiwi-access-reason').textContent, /WebSocket/);
+    f.picker.close();
+});
+
+test('Drei Sekunden fuer Listen, zehn fuer manuelle Pruefung, Zeitablauf ist keine Browsersperre', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const limits = [];
+    t.mock.method(AbortSignal, 'timeout', limit => {
+        limits.push(limit);
+        return limit === 3000 ? AbortSignal.abort(new DOMException('Time', 'TimeoutError')) : new AbortController().signal;
+    });
+    const f = setup(t, async url => {
+        if (!getReceiver(url)) return json({ receivers: rows });
+        return new Response('status=active\nusers=0\nusers_max=4\next_api=1');
+    }, { secure: true, direct: true });
+    f.open(); await settle();
+    assert.ok(limits.includes(3000)); assert.equal(f.dialog.querySelector('.kiwi-access').hidden, true);
+    f.dialog.querySelector('.kiwi-manual input').value = 'http://receiver.example/';
+    f.dialog.querySelector('.kiwi-manual').fire('submit'); await settle();
+    assert.ok(limits.includes(10000)); assert.equal(f.dialog.querySelector('tbody').children[0].children[4].textContent, 'Verfügbar');
     f.picker.close();
 });

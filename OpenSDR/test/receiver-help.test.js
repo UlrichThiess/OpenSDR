@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { receiverHelp, settingsHelp, interfaceHelp, modeHelp } from '../src/receiver-help-text.js';
 import { initReceiverHelp, explanationText } from '../src/receiver-help.js';
 
@@ -185,4 +185,15 @@ test('Keine nativen HTML-Hinweise und keine dauerhaften USB-Diagnosetexte', () =
     assert.doesNotMatch(html, /\stitle=/);
     assert.doesNotMatch(html, /rsp-diagnostics|Bis 10 MS\/s/);
     assert.match(receiverHelp.find(entry => entry.id === 'sample-rate').text.de, /bis 10 MS\/s.*bis 8 MHz/);
+});
+
+test('Dynamisch erzeugte Bedienelemente verwenden keine nativen title-Hinweise', () => {
+    const dir = new URL('../src/', import.meta.url);
+    for (const file of readdirSync(dir).filter(name => name.endsWith('.js'))) {
+        const source = readFileSync(new URL(file, dir), 'utf8');
+        assert.doesNotMatch(source, /(?:setAttribute\(\s*['"]title['"]|<[^<>\n]*\stitle=)/, file);
+        // RDS speichert Musiktitel als Nutzdaten.
+        const code = source.replace(/\b(?:song|latest)\.title\s*=(?!=)/g, '');
+        assert.doesNotMatch(code, /\.title\s*=(?!=)/, file);
+    }
 });

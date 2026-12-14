@@ -46,7 +46,7 @@ function ui({ playing = false, demo = false } = {}) {
         hold(text) { errors.push(text); display.hold(text); }, release: display.release
     });
     const context = vm.createContext({ $, state, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
-        kiwiSourceName, kiwiNameDialog: { open: async name => name.slice(0, 20) },
+        kiwiPicker: { setSocketBlocked(value) { events.push('blocked:' + value); } }, kiwiSourceName, kiwiNameDialog: { open: async name => name.slice(0, 20) },
         fetchKiwiStatus: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
         KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },
         consoleDiagnostics: { error: (code, message) => events.push('error:' + code + ':' + message) },
@@ -282,4 +282,15 @@ test('Kiwi-Namen speichern und umbenennen ohne laufende Verbindung oder Paramete
     assert.equal(f.context.kiwiReceivers[0].name, 'Neu'); assert.equal(f.$('kiwi-receiver-info').textContent, 'Neu');
     assert.equal(f.context.kiwi, connection); assert.equal(f.state.playing, true); assert.deepEqual(f.events, []);
     assert.equal(f.state.mode, mode); assert.equal(f.state.hz, hz);
+});
+
+test('Blockierter WebSocket meldet die Sperre an das Auswahlfenster, Empfang hebt sie auf', async () => {
+    const f = ui({ playing: true }), row = { url: 'http://receiver.example/', name: 'Kiwi test', loc: 'Berlin Deutschland', gps: [52.5, 13.4], bands: [0, 30000000] };
+    const Client = f.context.KiwiClient;
+    f.context.KiwiClient = class extends Client { async start() { throw new Error('socketBlocked'); } };
+    await f.context.addKiwiSource(row);
+    assert.ok(f.events.includes('blocked:true'));
+    f.context.KiwiClient = Client;
+    await f.context.switchSource('kiwi:' + row.url, { start: true });
+    assert.ok(f.events.includes('blocked:false'));
 });

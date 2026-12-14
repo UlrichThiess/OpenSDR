@@ -605,10 +605,12 @@ async function startKiwi(audioReady) {
         });
         await kiwi.start();
         if (kiwi.closed) throw new Error('disconnected');
+        kiwiPicker?.setSocketBlocked(false);
         state.playing = true; showMessage.release(); updateReceiverControls();
         status(t('Empfang aktiv'), 'connected');
     } catch (error) {
         kiwi?.close(); kiwi = null;
+        if (error.message === 'socketBlocked') kiwiPicker?.setSocketBlocked(true);
         consoleDiagnostics.error('kiwi-connect', error.message || String(error), { url: row.url });
         throw new Error(kt(error.message));
     }

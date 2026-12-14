@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.8.3 – Schnellere KiwiSDR-Auswahl und einheitliche Erklärungen
+
+- Die kompakte Auswahl aus 2.2.8 zeigt wieder standardmäßig verfügbare Empfänger. Der Browser prüft direkt bis zu zwölf Empfänger gleichzeitig. Eine Listenanfrage wartet höchstens drei Sekunden, eine manuelle Prüfung bis zu zehn Sekunden. Die Anzeige bündelt Änderungen.
+- Bei Zugriffsproblemen öffnet ein farbiger Button in der Kopfzeile eine Anleitung. Gelb bedeutet, dass der HTTP-Status nicht lesbar ist. Rot kennzeichnet eine gemeldete Sicherheitssperre. Der Download der lokalen HTML-Datei steht unten im Auswahlfenster.
+- Die letzten nativen Kurzinfos sind durch abschaltbare Erklärungsfenster ersetzt. Gespeicherte Quellen zeigen nur eine Erklärung.
+
 ## 2.2.8.2 – HTTP-KiwiSDR auf der HTTPS-Webseite
 
 - OpenSDR überlässt die Entscheidung über HTTP und unverschlüsselte WebSockets dem Browser. Das gilt für die Liste, eigene Adressen und gespeicherte Empfänger. Ein freier Platz und die Freigabe für externe Programme bleiben Voraussetzung.

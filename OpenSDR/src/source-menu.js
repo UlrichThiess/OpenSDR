@@ -59,7 +59,7 @@ export function initSourceMenu({ root, list, source, saved, onSelect, onRemove, 
         list.replaceChildren(...saved().map(row => {
             const wrapper = doc.createElement('div'); wrapper.className = 'kiwi-source-row';
             const select = doc.createElement('button'); select.type = 'button'; select.className = 'kiwi-source-name';
-            select.textContent = kiwiShortName(row.name); select.title = row.name + '\n' + row.url; select.dataset.help = row.name + '\n' + row.url + '\n\n' + kt('savedHelp') + ' ' + kt('renameHelp');
+            select.textContent = kiwiShortName(row.name); select.dataset.help = row.name + '\n' + row.url + '\n\n' + kt('savedHelp') + ' ' + kt('renameHelp');
             select.setAttribute('aria-label', row.name);
             select.setAttribute('aria-pressed', String(source() === 'kiwi:' + row.url));
             select.addEventListener('click', () => { if (!busy) onSelect('kiwi:' + row.url, { start: true }); });

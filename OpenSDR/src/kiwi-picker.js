@@ -6,12 +6,58 @@ import { kiwiCountry, kiwiPlace, kiwiPlaceLabel, browserKiwiSelection, normalize
 import { language } from './i18n.js';
 
 const maxReceivers = 4000;
+const parallelChecks = 12, listTimeout = 3000, manualTimeout = 10000;
+
+// Eine fehlgeschlagene HTTP-Anfrage kann auch CORS, DNS oder einen
+// abgeschalteten Empfaenger bedeuten. Nur eindeutige Signale sind rot.
+function accessWarning(scope, checks, blockedOrigins, blockedSocket) {
+    if (blockedSocket) return 'socketBlocked';
+    const failed = new Set();
+    let readable = false;
+    for (const { url } of scope) {
+        const result = checks.get(url);
+        if (!result) continue;
+        if (blockedOrigins.size && blockedOrigins.has(new URL(url).origin)) return 'policyBlocked';
+        if (result.blocked) return 'accessBlocked';
+        if (!url.startsWith('http:')) continue;
+        if (result.status === 'httpCheck') failed.add(new URL(url).hostname);
+        if (result.readable) readable = true;
+    }
+    if (readable || !failed.size) return '';
+    const http = scope.filter(row => row.url.startsWith('http:'));
+    return failed.size >= 3 || http.every(row => checks.get(row.url)?.status === 'httpCheck') ? 'accessPossible' : '';
+}
+
+function createAccessDialog() {
+    const help = document.createElement('dialog');
+    help.className = 'kiwi-access-dialog'; help.id = 'kiwi-access-dialog';
+    help.setAttribute('aria-labelledby', 'kiwi-access-title');
+    help.innerHTML = `<form method="dialog" class="kiwi-heading"><h2 id="kiwi-access-title"></h2>
+        <button type="submit" autofocus>×</button></form>
+        <p class="kiwi-access-reason"></p><p class="kiwi-access-protocol"></p>
+        <section><h3></h3><ol><li class="kiwi-step-site"></li><li class="kiwi-step-permission"></li><li class="kiwi-step-reload"></li></ol>
+        <p class="kiwi-access-risk"></p></section><p class="kiwi-access-alternative"></p>`;
+    const field = selector => help.querySelector(selector);
+    field('button').setAttribute('aria-label', kt('close'));
+    field('h2').textContent = kt('accessTitle');
+    field('.kiwi-access-protocol').textContent = kt('accessProtocol');
+    field('h3').textContent = kt('accessChrome');
+    field('.kiwi-step-site').textContent = kt('accessSite').replace('{host}', new URL(document.baseURI).host);
+    field('.kiwi-step-permission').textContent = kt('accessPermission');
+    field('.kiwi-step-reload').textContent = kt('accessReload');
+    field('.kiwi-access-risk').textContent = kt('accessRisk');
+    field('.kiwi-access-alternative').textContent = kt('accessAlternative');
+    document.body.append(help);
+    return help;
+}
 
 export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiDirectory, initialSelection, onSelectionChange = () => {}, languages, checkStatus = fetchKiwiStatus }) {
     const secure = secureKiwiPage();
     const dialog = document.createElement('dialog'); dialog.className = 'kiwi-dialog'; dialog.id = 'kiwi-dialog';
     // Nur statisches Markup; Verzeichnisdaten werden ausschliesslich als Text gesetzt.
-    dialog.innerHTML = `<form method="dialog" class="kiwi-heading"><h2></h2><button value="close" type="submit">×</button></form>
+    dialog.innerHTML = `<form method="dialog" class="kiwi-heading"><h2></h2>
+            <button type="button" class="kiwi-access" aria-haspopup="dialog" aria-controls="kiwi-access-dialog" hidden></button>
+            <button value="close" type="submit">×</button></form>
         <div class="kiwi-region"><label class="kiwi-continent-label"><span></span><select class="kiwi-continent"></select></label>
             <label class="kiwi-country-label"><span></span><select class="kiwi-country"></select></label>
             <label class="kiwi-place-label"><span></span><select class="kiwi-place"></select></label>
@@ -19,18 +65,17 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         <div class="kiwi-tools"><input type="search" class="kiwi-search"><label><span></span><input type="checkbox" role="switch" class="kiwi-available settings-switch" checked></label><button type="button" class="kiwi-refresh"></button></div>
         <form class="kiwi-manual"><input type="url" required placeholder="http://kiwisdr.example:8073/"><button type="submit"></button></form>
         <div class="kiwi-results">
-            <div class="kiwi-local" hidden><span></span><button type="button"></button></div>
             <p class="kiwi-loading" role="status"></p>
             <p class="kiwi-notice" role="status" aria-live="polite"></p>
             <div class="kiwi-table-scroll"><table><thead><tr><th></th><th></th><th></th><th></th><th>Status</th><th></th><th></th></tr></thead><tbody></tbody></table></div>
         </div>
-        <p class="kiwi-directory-sources"></p>`;
+        <div class="kiwi-footer"><p class="kiwi-directory-sources"></p><button class="kiwi-download" type="button" hidden></button></div>`;
     const $ = selector => dialog.querySelector(selector);
     const countText = (available, checked, total) => `${available} ${kt('available')} · ${checked} ${kt('checked')} · ${total} ${kt('inRegion')}`;
     // Den Umbruch der Regionszeile schon vor dem ersten Ergebnis festlegen.
     $('.kiwi-count-space').setAttribute('data-size', countText(maxReceivers, maxReceivers, maxReceivers));
     $('h2').textContent = kt('title'); dialog.setAttribute('aria-label', kt('title'));
-    $('.kiwi-heading button').setAttribute('aria-label', kt('close'));
+    $('.kiwi-heading [value=close]').setAttribute('aria-label', kt('close'));
     $('.kiwi-continent-label span').textContent = kt('continent');
     $('.kiwi-country-label span').textContent = kt('country'); $('.kiwi-country').setAttribute('aria-label', kt('country')); $('.kiwi-continent').setAttribute('aria-label', kt('continent'));
     $('.kiwi-place-label span').textContent = kt('place'); $('.kiwi-place').setAttribute('aria-label', kt('place'));
@@ -39,9 +84,9 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         option.textContent = kt(code ? 'continent_' + code : 'chooseContinent'); $('.kiwi-continent').append(option);
     }
     $('.kiwi-search').placeholder = kt('search'); $('.kiwi-search').setAttribute('aria-label', kt('search'));
-    $('.kiwi-tools span').textContent = kt('available'); $('.kiwi-available').checked = !secure;
-    $('.kiwi-local span').textContent = kt('localInfo');
-    const download = $('.kiwi-local button');
+    $('.kiwi-tools span').textContent = kt('available'); $('.kiwi-available').checked = true;
+    const download = $('.kiwi-download');
+    download.hidden = !secure;
     download.textContent = kt('download');
     download.addEventListener('click', async () => {
         download.disabled = true; download.textContent = kt('preparing');
@@ -50,14 +95,14 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         finally { download.disabled = false; }
     });
     $('.kiwi-refresh').textContent = '↻ ' + kt('refresh');
-    $('.kiwi-refresh').setAttribute('aria-label', kt('refresh')); $('.kiwi-refresh').title = kt('reloadHelp');
+    $('.kiwi-refresh').setAttribute('aria-label', kt('refresh')); $('.kiwi-refresh').dataset.help = kt('reloadHelp');
     $('.kiwi-manual input').setAttribute('aria-label', kt('manual')); $('.kiwi-manual button').textContent = kt('check');
     const sortKeys = ['name', 'endpoint', 'range', 'slots', 'status', 'latency'];
     const headers = [...dialog.querySelectorAll('th')].slice(0, sortKeys.length);
     for (const [i, header] of headers.entries()) {
         header.setAttribute('scope', 'col');
         const button = document.createElement('button'); button.type = 'button';
-        if (sortKeys[i] === 'latency') button.title = kt('latencyHelp');
+        if (sortKeys[i] === 'latency') button.dataset.help = kt('latencyHelp');
         button.addEventListener('click', () => {
             direction = sortKey === i ? -direction : 1; sortKey = i;
             $('.kiwi-table-scroll').scrollTop = 0; render();
@@ -71,6 +116,19 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         $('.kiwi-directory-sources').append(link);
     }
     document.body.append(dialog);
+    const warning = $('.kiwi-access'), help = createAccessDialog();
+    const blockedOrigins = new Set();
+    let blockedSocket = false;
+    warning.addEventListener('click', () => {
+        if (!warning.hidden && !help.open) help.showModal();
+    });
+    function policyViolation(event) {
+        if (!dialog.open || event.disposition !== 'enforce' || event.effectiveDirective !== 'connect-src') return;
+        let origin;
+        try { origin = new URL(event.blockedURI).origin; } catch { return; }
+        if (!rows.some(row => checks.has(row.url) && new URL(row.url).origin === origin)) return;
+        blockedOrigins.add(origin); render();
+    }
     let rows = [], generation = 0, loadGeneration = 0, abort, directoryAbort, running = false, searchTimer, directoryInfo = '';
     const checks = new Map(), rendered = new Map();
     const collator = new Intl.Collator(language, { numeric: true, sensitivity: 'base' });
@@ -159,7 +217,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         }
         return direction * value || collator.compare(a.url, b.url);
     }
-    function receiverRow(row) {
+    function receiverRow(row, savedUrls) {
         let entry = rendered.get(row.url);
         if (!entry) {
             const tr = document.createElement('tr'), cells = Array.from({ length: 6 }, () => document.createElement('td'));
@@ -167,17 +225,11 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
             entry = { tr, cells, add, row }; rendered.set(row.url, entry);
             add.addEventListener('click', () => { dialog.close(); Promise.resolve(onAdd(entry.row)).catch(error => report(error.message || String(error), true)); });
             td.append(add);
-            if (secure && row.url.startsWith('http:')) {
-                const link = document.createElement('a');
-                link.href = row.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
-                link.textContent = '↗'; link.title = kt('external');
-                link.setAttribute('aria-label', link.title + ': ' + row.name);
-                td.append(link);
-            }
             tr.append(...cells, td);
         }
-        entry.row = row;
-        const result = checks.get(row.url);
+        const result = checks.get(row.url), exists = savedUrls.has(row.url);
+        if (entry.row === row && entry.result === result && entry.exists === exists) return entry.tr;
+        entry.row = row; entry.result = result; entry.exists = exists;
         const values = [row.name + (row.loc ? '\n' + row.loc : ''), kiwiEndpoint(row.url), `${(row.bands[0] / 1e6).toFixed(2)}–${(row.bands[1] / 1e6).toFixed(2)} MHz`,
             result?.free == null ? '—' : `${result.free} / ${result.max}`, kt(statusKey(row)),
             result?.latencyMs == null ? '—' : Math.round(result.latencyMs).toLocaleString(language) + ' ms'];
@@ -185,20 +237,28 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         // Bis 100 ms gruen, ab 1000 ms rot; dazwischen stetig ueber Gelb.
         const latencyHue = 120 * (1 - Math.min(1, Math.max(0, ((result?.latencyMs ?? 100) - 100) / 900)));
         entry.cells[5].setAttribute('style', result?.latencyMs == null ? '' : `color: hsl(${latencyHue}, 75%, 70%)`);
-        entry.cells[0].title = row.url;
-        const exists = saved().some(item => item.url === row.url);
+        entry.cells[0].dataset.help = row.url;
         entry.add.hidden = result?.status === 'httpCheck';
-        entry.add.disabled = exists || result?.status !== 'available'; entry.add.title = kt(exists ? 'added' : 'add');
-        entry.add.setAttribute('aria-label', entry.add.title + ': ' + row.name);
+        entry.add.disabled = exists || result?.status !== 'available'; entry.add.dataset.help = kt(exists ? 'added' : 'add');
+        entry.add.setAttribute('aria-label', entry.add.dataset.help + ': ' + row.name);
         return entry.tr;
     }
     const emptyRow = document.createElement('tr'), emptyCell = document.createElement('td'); emptyCell.colSpan = 7; emptyRow.append(emptyCell);
     function render() {
         places();
-        $('.kiwi-local').hidden = !secure || !selectedRegion();
         for (const selector of ['.kiwi-tools', '.kiwi-table-scroll']) $(selector).hidden = !selectedRegion();
         $('.kiwi-loading').textContent = !selectedRegion() ? kt('chooseContinent') : directoryInfo === null ? kt('loading') : directoryInfo;
         const scope = rows.filter(inRegion);
+        const reason = accessWarning(scope, checks, blockedOrigins, blockedSocket);
+        warning.hidden = !reason;
+        if (reason) {
+            const possible = reason === 'accessPossible';
+            warning.dataset.level = possible ? 'possible' : 'blocked';
+            warning.textContent = '⚠ ' + kt(possible ? 'checkAccess' : 'blockedAccess');
+            help.querySelector('.kiwi-access-reason').textContent = kt(reason);
+            help.querySelector('section').hidden = reason === 'policyBlocked' || !secure;
+            help.querySelector('.kiwi-access-protocol').hidden = reason === 'policyBlocked' || !secure;
+        }
         $('.kiwi-count').textContent = selectedRegion() ? countText(scope.filter(row => checks.get(row.url)?.status === 'available').length,
             scope.filter(row => checks.get(row.url)?.checkedAt).length, scope.length) : '';
         headers.forEach((header, i) => {
@@ -208,7 +268,8 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         });
         const visible = pool().sort(compare);
         emptyCell.textContent = kt(running ? 'pending' : 'empty');
-        const nodes = visible.length ? visible.map(receiverRow) : [emptyRow], body = $('tbody');
+        const savedUrls = new Set(saved().map(item => item.url));
+        const nodes = visible.length ? visible.map(row => receiverRow(row, savedUrls)) : [emptyRow], body = $('tbody');
         // Bestehende Zeilen behalten Fokus und Scrollposition; Statusaenderungen
         // bauen keine hunderte Empfaenger umfassende Tabelle erneut auf.
         let cursor = body.firstChild;
@@ -220,42 +281,62 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         const urls = new Set(rows.map(row => row.url));
         for (const url of rendered.keys()) if (!urls.has(url)) rendered.delete(url);
     }
+    let renderTimer;
     function stopChecks() {
         generation++; abort?.abort(); running = false;
+        clearTimeout(renderTimer); renderTimer = null;
         for (const [url, result] of checks) if (result.status === 'pending') checks.delete(url);
+    }
+    function scheduleRender() {
+        if (renderTimer != null) return;
+        // Auch bei vielen schnellen Antworten die Liste nur gebuendelt aktualisieren.
+        renderTimer = setTimeout(() => { renderTimer = null; render(); }, 100);
     }
     async function checkAll() {
         if (!dialog.open || !selectedRegion() || running) return;
         abort = new AbortController(); const signal = abort.signal, run = ++generation;
-        const attempted = new Set();
-        const next = () => rows.find(row => inRegion(row) && !attempted.has(row.url) && !checks.get(row.url)?.checkedAt);
+        const timeout = selectedRegion() === 'manual' ? manualTimeout : listTimeout;
+        let queue, source, selectedPlace, index;
+        // Ein frisches Verzeichnis kann waehrend der Pruefung die Startliste
+        // ersetzen. Bereits laufende und gepruefte Adressen nicht erneut einreihen.
+        const next = () => {
+            if (source !== rows || selectedPlace !== place) {
+                source = rows; selectedPlace = place;
+                queue = rows.filter(row => inRegion(row) && !checks.has(row.url)); index = 0;
+            }
+            return queue[index++];
+        };
         running = true; note(kt('checking'));
-        // Alle Empfaenger der geografischen Auswahl pruefen; Sortierung und Textsuche
-        // beeinflussen nur die Anzeige. Schliessen/Regionswechsel bricht sofort ab.
-        await Promise.all(Array.from({ length: 3 }, async () => {
+        await Promise.all(Array.from({ length: parallelChecks }, async () => {
             while (!signal.aborted) {
                 const row = next(); if (!row) break;
-                attempted.add(row.url); checks.set(row.url, { status: 'pending' }); render();
+                checks.set(row.url, { status: 'pending' }); scheduleRender();
                 let result;
-                try { result = kiwiStatus(await checkStatus(row.url, AbortSignal.any([signal, AbortSignal.timeout(10000)]))); }
-                catch (error) {
+                try {
+                    const reply = await checkStatus(row.url, AbortSignal.any([signal, AbortSignal.timeout(timeout)]));
+                    result = { ...kiwiStatus(reply), readable: true };
+                } catch (error) {
                     if (signal.aborted) return;
+                    const cause = error.cause || error;
                     result = { status: error.message === 'httpCheck' ? 'httpCheck' : 'unreachable',
-                        checkedAt: Date.now(), reason: error.cause?.message || error.message };
+                        blocked: cause.name === 'SecurityError', checkedAt: Date.now(), reason: cause.message };
                 }
                 if (run !== generation) return;
                 if (['unreachable', 'offline', 'httpCheck'].includes(result.status)) logKiwiFailure(row.url, kt(result.status), { reason: result.reason || result.status });
-                checks.set(row.url, result); render();
+                checks.set(row.url, result); scheduleRender();
             }
         }));
-        if (run === generation) {
-            running = false; render(); note('');
-        }
+        if (run !== generation) return;
+        clearTimeout(renderTimer); renderTimer = null;
+        running = false; render(); note('');
+        // Wenn ein gespeicherter Ort keine Treffer hat, faellt die Anzeige
+        // auf alle Orte zurueck. Auch diese Empfaenger noch pruefen.
+        if (rows.some(row => inRegion(row) && !checks.has(row.url))) checkAll();
     }
     async function load() {
         directoryAbort?.abort(); directoryAbort = new AbortController();
         const signal = directoryAbort.signal, run = ++loadGeneration;
-        stopChecks(); checks.clear();
+        stopChecks(); checks.clear(); blockedOrigins.clear();
         if (!selectedRegion()) { running = false; render(); note(''); return; }
         if (selectedRegion() === 'manual') { directoryInfo = ''; render(); checkAll(); return; }
         directoryInfo = null; $('.kiwi-loading').textContent = kt('loading'); render();
@@ -284,7 +365,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     $('.kiwi-place').addEventListener('change', () => { place = placeNames.get($('.kiwi-place').value) || ''; remember(); stopChecks(); render(); checkAll(); });
     $('.kiwi-search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { render(); }, 250); });
     $('.kiwi-available').addEventListener('change', () => { render(); checkAll(); });
-    $('.kiwi-refresh').addEventListener('click', load);
+    $('.kiwi-refresh').addEventListener('click', () => { blockedSocket = false; load(); });
     $('.kiwi-manual').addEventListener('submit', event => {
         event.preventDefault();
         try {
@@ -292,14 +373,28 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
             if (!normalizeKiwiReceivers([{ url }]).length) throw new Error('invalid');
             if (secure && url.startsWith('http:')) $('.kiwi-available').checked = false;
             directoryAbort?.abort(); loadGeneration++;
-            checks.delete(url);
+            checks.delete(url); blockedOrigins.delete(new URL(url).origin);
             manualRows.set(url, { url, name: new URL(url).host });
             rows = normalizeKiwiReceivers([manualRows.get(url), ...rows], maxReceivers).map(row => ({ ...row, country: kiwiCountry(row.gps) }));
             stopChecks(); country = ''; place = ''; $('.kiwi-continent').value = 'manual'; countries(); remember(); directoryInfo = '';
             $('.kiwi-search').value = url; render(); checkAll();
         } catch { note(kt('invalid')); }
     });
-    dialog.addEventListener('close', () => { generation++; loadGeneration++; abort?.abort(); directoryAbort?.abort(); clearTimeout(searchTimer); running = false; });
+    dialog.addEventListener('close', () => {
+        stopChecks(); loadGeneration++; directoryAbort?.abort(); clearTimeout(searchTimer);
+        document.removeEventListener('securitypolicyviolation', policyViolation);
+        if (help.open) help.close();
+    });
     countries();
-    return { selection, open() { if (dialog.open) return; dialog.showModal(); remember(); $('.kiwi-continent').focus(); load(); }, close() { dialog.close(); }, get checking() { return running; } };
+    return {
+        selection,
+        open() {
+            if (dialog.open) return;
+            document.addEventListener('securitypolicyviolation', policyViolation);
+            dialog.showModal(); remember(); $('.kiwi-continent').focus(); load();
+        },
+        close() { dialog.close(); },
+        setSocketBlocked(value) { blockedSocket = value; if (dialog.open) render(); },
+        get checking() { return running; }
+    };
 }
