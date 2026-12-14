@@ -4,20 +4,28 @@ import { kiwiContinents } from './kiwi-continents.js';
 import { kiwiCountry, kiwiPlace, kiwiPlaceLabel, browserKiwiSelection, normalizeKiwiSelection } from './kiwi-countries.js';
 import { language } from './i18n.js';
 
+const maxReceivers = 4000;
+
 export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiDirectory, initialSelection, onSelectionChange = () => {}, languages }) {
     const dialog = document.createElement('dialog'); dialog.className = 'kiwi-dialog'; dialog.id = 'kiwi-dialog';
     // Nur statisches Markup; Verzeichnisdaten werden ausschliesslich als Text gesetzt.
     dialog.innerHTML = `<form method="dialog" class="kiwi-heading"><h2></h2><button value="close" type="submit">×</button></form>
         <div class="kiwi-region"><label class="kiwi-continent-label"><span></span><select class="kiwi-continent"></select></label>
             <label class="kiwi-country-label"><span></span><select class="kiwi-country"></select></label>
-            <label class="kiwi-place-label"><span></span><select class="kiwi-place"></select></label><output class="kiwi-count" aria-live="polite"></output></div>
+            <label class="kiwi-place-label"><span></span><select class="kiwi-place"></select></label>
+            <span class="kiwi-count-space"><output class="kiwi-count" aria-live="polite"></output></span></div>
         <div class="kiwi-tools"><input type="search" class="kiwi-search"><label><span></span><input type="checkbox" role="switch" class="kiwi-available settings-switch" checked></label><button type="button" class="kiwi-refresh"></button></div>
         <form class="kiwi-manual"><input type="url" required placeholder="http://kiwisdr.example:8073/"><button type="submit"></button></form>
-        <p class="kiwi-loading" role="status"></p>
-        <p class="kiwi-notice" role="status" aria-live="polite"></p>
-        <div class="kiwi-table-scroll"><table><thead><tr><th></th><th></th><th></th><th></th><th>Status</th><th></th><th></th></tr></thead><tbody></tbody></table></div>
+        <div class="kiwi-results">
+            <p class="kiwi-loading" role="status"></p>
+            <p class="kiwi-notice" role="status" aria-live="polite"></p>
+            <div class="kiwi-table-scroll"><table><thead><tr><th></th><th></th><th></th><th></th><th>Status</th><th></th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
         <p class="kiwi-directory-sources"></p>`;
     const $ = selector => dialog.querySelector(selector);
+    const countText = (available, checked, total) => `${available} ${kt('available')} · ${checked} ${kt('checked')} · ${total} ${kt('inRegion')}`;
+    // Den Umbruch der Regionszeile schon vor dem ersten Ergebnis festlegen.
+    $('.kiwi-count-space').setAttribute('data-size', countText(maxReceivers, maxReceivers, maxReceivers));
     $('h2').textContent = kt('title'); dialog.setAttribute('aria-label', kt('title'));
     $('.kiwi-heading button').setAttribute('aria-label', kt('close'));
     $('.kiwi-continent-label span').textContent = kt('continent');
@@ -169,8 +177,8 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         for (const selector of ['.kiwi-tools', '.kiwi-table-scroll']) $(selector).hidden = !selectedRegion();
         $('.kiwi-loading').textContent = !selectedRegion() ? kt('chooseContinent') : directoryInfo === null ? kt('loading') : directoryInfo;
         const scope = rows.filter(inRegion);
-        $('.kiwi-count').textContent = selectedRegion() ? scope.filter(row => checks.get(row.url)?.status === 'available').length + ' ' + kt('available') + ' · '
-            + scope.filter(row => checks.get(row.url)?.checkedAt).length + ' ' + kt('checked') + ' · ' + scope.length + ' ' + kt('inRegion') : '';
+        $('.kiwi-count').textContent = selectedRegion() ? countText(scope.filter(row => checks.get(row.url)?.status === 'available').length,
+            scope.filter(row => checks.get(row.url)?.checkedAt).length, scope.length) : '';
         headers.forEach((header, i) => {
             header.setAttribute('aria-sort', i === sortKey ? direction === 1 ? 'ascending' : 'descending' : 'none');
             header.firstChild.textContent = kt(sortKeys[i]) + (i === sortKey ? direction === 1 ? ' ▲' : ' ▼' : ' ↕');
@@ -231,7 +239,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
             if (!dialog.open || signal.aborted || run !== loadGeneration) return;
             // Frische Standortdaten ergaenzen auch vor der Kontinentauswahl
             // gespeicherte Quellen, deren alte Metadaten noch kein GPS hatten.
-            rows = normalizeKiwiReceivers([...data.receivers, ...saved(), ...manualRows.values()], 4000).map(row => ({ ...row, country: kiwiCountry(row.gps) }));
+            rows = normalizeKiwiReceivers([...data.receivers, ...saved(), ...manualRows.values()], maxReceivers).map(row => ({ ...row, country: kiwiCountry(row.gps) }));
             countries();
             rows.sort((a, b) => a.name.localeCompare(b.name));
             directoryInfo = data.bundled ? kt('snapshot') + ' ' + new Date(data.date).toLocaleDateString() + '. ' : data.stale ? kt('stale') + ' ' : '';
@@ -241,7 +249,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
             const data = await loadDirectory({ signal, onUpdate: update });
             if (!dialog.open || signal.aborted || run !== loadGeneration) return;
             if (data.unavailable) {
-                rows = normalizeKiwiReceivers([...rows, ...saved()], 4000).map(row => ({ ...row, country: kiwiCountry(row.gps) }));
+                rows = normalizeKiwiReceivers([...rows, ...saved()], maxReceivers).map(row => ({ ...row, country: kiwiCountry(row.gps) }));
                 countries();
                 directoryInfo = (directoryInfo || '') + kt('directory') + ' '; render(); checkAll();
             }
@@ -260,7 +268,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
             directoryAbort?.abort(); loadGeneration++;
             checks.delete(url);
             manualRows.set(url, { url, name: new URL(url).host });
-            rows = normalizeKiwiReceivers([manualRows.get(url), ...rows], 4000).map(row => ({ ...row, country: kiwiCountry(row.gps) }));
+            rows = normalizeKiwiReceivers([manualRows.get(url), ...rows], maxReceivers).map(row => ({ ...row, country: kiwiCountry(row.gps) }));
             stopChecks(); country = ''; place = ''; $('.kiwi-continent').value = 'manual'; countries(); remember(); directoryInfo = ''; relayMissing = false;
             $('.kiwi-search').value = url; message = ''; render(); checkAll();
         } catch { note(kt('invalid')); }

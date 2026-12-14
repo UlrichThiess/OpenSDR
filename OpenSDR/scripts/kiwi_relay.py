@@ -14,7 +14,7 @@ import threading
 import time
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-USER_AGENT = 'OpenSDR/2.2.7.15 KiwiSDR relay'
+USER_AGENT = 'OpenSDR/2.2.7.16 KiwiSDR relay'
 DNS_FIELDS = ('resolvedHost', 'resolvedPort', 'resolvedIps', 'blockedIps')
 DIRECTORIES = ('https://cdn.aethersdr.com/kiwi.json', 'http://rx.linkfanel.net/kiwisdr_com.js')
 MAX_BYTES = 4 * 1024 * 1024

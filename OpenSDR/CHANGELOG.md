@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.7.16 – Feste KiwiSDR-Fenstergröße beim Öffnen
+
+- Das KiwiSDR-Fenster öffnet sofort in seiner kompakten Maximalhöhe und behält diese beim Laden, Filtern und Prüfen der Verbindungen. Die Liste nutzt den verfügbaren Innenraum und scrollt; die Verzeichnislinks bleiben unten.
+
 ## 2.2.7.15 – KiwiSDR-Darstellung und Fußzeile
 
 - Die KiwiSDR-Auswahl verwendet wieder die vorherige Größenbegrenzung statt der gesamten Browserhöhe. Der Listenbereich ist auf 48 % der Browserhöhe begrenzt, auf schmalen Bildschirmen auf 42 %.
