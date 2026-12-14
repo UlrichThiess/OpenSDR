@@ -818,9 +818,9 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .kiwi-dialog input[type=search], .kiwi-manual input { flex: 1; min-width: 120px; }
 .kiwi-tools label { font-size: 14px; display: flex; align-items: center; white-space: nowrap; gap: 6px; }
 .kiwi-region { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
-.kiwi-region label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.kiwi-region label { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; max-width: 100%; }
 .kiwi-count { margin-left: auto; text-align: right; color: #b7cbd8; font-size: 12px; }
-.kiwi-region select { width: 185px; max-width: 100%; }
+.kiwi-region select { width: 185px; min-width: 0; max-width: 100%; }
 .kiwi-dialog [hidden] { display: none !important; }
 .kiwi-notice { font-size: 12px; line-height: 1.5; color: #aebfce; }
 .kiwi-notice:empty, .kiwi-loading:empty { display: none; }

@@ -36,10 +36,15 @@ export function kiwiCountry(value) {
     return result;
 }
 
+export function kiwiPlace(value) {
+    return typeof value === 'string' ? value.normalize('NFC').replace(/[\x00-\x1f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180) : '';
+}
+
 export function normalizeKiwiSelection(value) {
     if (!value || ![...kiwiContinents, 'manual'].includes(value.continent)) return null;
     return { continent: value.continent, country: value.continent === 'manual' ? ''
-        : Object.hasOwn(countryContinents, value.country) || value.country === 'unknown' ? value.country : '' };
+        : Object.hasOwn(countryContinents, value.country) || value.country === 'unknown' ? value.country : '',
+        place: value.continent === 'manual' ? '' : kiwiPlace(value.place) };
 }
 
 export function browserKiwiSelection(languages = globalThis.navigator?.languages || [globalThis.navigator?.language]) {
@@ -50,5 +55,5 @@ export function browserKiwiSelection(languages = globalThis.navigator?.languages
     // Ausdrueckliche Region vor wahrscheinlicher Region einer reinen Sprache.
     const country = locales.find(locale => Object.hasOwn(countryContinents, locale.region))?.region
         || locales.map(locale => locale.maximize().region).find(code => Object.hasOwn(countryContinents, code));
-    return country ? { continent: countryContinents[country], country } : { continent: '', country: '' };
+    return country ? { continent: countryContinents[country], country, place: '' } : { continent: '', country: '', place: '' };
 }

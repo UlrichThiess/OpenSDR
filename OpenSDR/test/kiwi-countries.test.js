@@ -14,23 +14,27 @@ test('Laender aus Koordinaten: Grenzen, Inseln, Uebersee und Enklaven', () => {
 });
 
 test('Browserregion hat Vorrang vor abgeleiteter Sprachregion; gespeicherte Auswahl bleibt unabhaengig', () => {
-    assert.deepEqual(browserKiwiSelection(['de-DE']), { continent: 'EU', country: 'DE' });
-    assert.deepEqual(browserKiwiSelection(['de', 'en-AU']), { continent: 'OC', country: 'AU' });
-    assert.deepEqual(browserKiwiSelection(['fr-CA']), { continent: 'NA', country: 'CA' });
-    assert.deepEqual(browserKiwiSelection(['de']), { continent: 'EU', country: 'DE' });
-    assert.deepEqual(browserKiwiSelection(['!!']), { continent: '', country: '' });
+    assert.deepEqual(browserKiwiSelection(['de-DE']), { continent: 'EU', country: 'DE', place: '' });
+    assert.deepEqual(browserKiwiSelection(['de', 'en-AU']), { continent: 'OC', country: 'AU', place: '' });
+    assert.deepEqual(browserKiwiSelection(['fr-CA']), { continent: 'NA', country: 'CA', place: '' });
+    assert.deepEqual(browserKiwiSelection(['de']), { continent: 'EU', country: 'DE', place: '' });
+    assert.deepEqual(browserKiwiSelection(['!!']), { continent: '', country: '', place: '' });
     assert.equal(normalizeKiwiSelection(undefined), null);
-    assert.deepEqual(normalizeKiwiSelection({ continent: 'EU', country: '' }), { continent: 'EU', country: '' });
+    assert.deepEqual(normalizeKiwiSelection({ continent: 'EU', country: '', place: '' }), { continent: 'EU', country: '', place: '' });
     assert.equal(normalizeKiwiSelection({ continent: 'invalid' }), null);
 });
 
-test('Kontinent und Land sind Bestandteil der lokalen Einstellungen und JSON-Sicherung', () => {
-    const kiwiSelection = { continent: 'EU', country: 'FR' };
+test('Kontinent, Land und Ort bleiben in Einstellungen und JSON-Sicherung erhalten; alte Sicherungen erhalten Alle', () => {
+    const kiwiSelection = { continent: 'EU', country: 'FR', place: 'Paris, France' };
     const original = createBackup({ preferences: { kiwiSelection } });
     const restored = parseBackup(JSON.stringify(original), createBackup({}));
     assert.deepEqual(restored.preferences.kiwiSelection, kiwiSelection);
-    assert.deepEqual(normalizePreferences({ kiwiSelection: { continent: 'EU', country: '' } }).kiwiSelection, { continent: 'EU', country: '' });
+    assert.deepEqual(normalizePreferences({ kiwiSelection: { continent: 'EU', country: '', place: '' } }).kiwiSelection, { continent: 'EU', country: '', place: '' });
     assert.equal(normalizePreferences({}).kiwiSelection, null);
+    assert.deepEqual(normalizeKiwiSelection({ continent: 'EU', country: 'DE' }), { continent: 'EU', country: 'DE', place: '' });
+    assert.equal(normalizeKiwiSelection({ ...kiwiSelection, place: ['Paris'] }).place, '');
+    assert.equal(normalizeKiwiSelection({ ...kiwiSelection, place: '  Paris,\n France  ' }).place, 'Paris, France');
+    assert.deepEqual(normalizeKiwiSelection({ ...kiwiSelection, continent: 'manual' }), { continent: 'manual', country: '', place: '' });
     assert.equal(parseBackup(JSON.stringify(createBackup({})), original).preferences.kiwiSelection, null);
     assert.throws(() => parseBackup('{"preferences":{"kiwiSelection":[]}}', original));
 });

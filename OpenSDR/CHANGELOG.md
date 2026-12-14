@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.7.11 – Ortsauswahl für KiwiSDR
+
+- Zusätzlich zu Kontinent und Land filtert „Ort“ nach den Standortangaben der geladenen Verbindungen. Gleiche Angaben werden unabhängig von Groß-/Kleinschreibung und mehrfachen Leerzeichen zusammengefasst und alphabetisch sortiert. „Alle“ zeigt auch Empfänger ohne Ortsangabe.
+- Die Ortsauswahl wird mit den Einstellungen gespeichert und gesichert. Beim Länder- oder Kontinentwechsel wird sie zurückgesetzt; ein Ortswechsel bricht ausstehende Prüfungen ab und prüft die neue Auswahl.
+
 ## 2.2.7.10 – KiwiSDR-DNS-Diagnose
 
 - Fehlermeldungen in der Browserkonsole zeigen zusätzlich alle aufgelösten IPv4-/IPv6-Adressen. Die Details enthalten den aufgelösten Host, den Zielport und die konkret gesperrten IP-Adressen.

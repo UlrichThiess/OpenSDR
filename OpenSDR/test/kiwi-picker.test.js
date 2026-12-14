@@ -205,17 +205,78 @@ test('Browserregion belegt Kontinent und Land vor; Auswahl bleibt ueber Schliess
         checked.push(receiver); return json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
     }, { languages: ['de-DE'] });
     f.picker.open(); await settle();
-    assert.deepEqual(f.picker.selection(), { continent: 'EU', country: 'DE' });
+    assert.deepEqual(f.picker.selection(), { continent: 'EU', country: 'DE', place: '' });
     assert.deepEqual(checked, ['http://de.example/']);
     assert.equal(f.dialog.querySelector('.kiwi-country').children[0].textContent, 'Alle');
     const country = f.dialog.querySelector('.kiwi-country'); country.value = 'FR'; country.fire('change'); await settle();
     assert.deepEqual(checked, ['http://de.example/', 'http://fr.example/']);
-    assert.deepEqual(f.selections.at(-1), { continent: 'EU', country: 'FR' });
+    assert.deepEqual(f.selections.at(-1), { continent: 'EU', country: 'FR', place: '' });
     f.picker.close(); f.picker.open(); await settle();
     assert.equal(country.value, 'FR'); assert.equal(checked.at(-1), 'http://fr.example/');
     country.value = ''; country.fire('change'); await settle();
     assert.equal(f.dialog.querySelector('tbody').children.length, 2);
     assert.ok(!checked.includes('http://us.example/')); f.picker.close();
+});
+
+test('Ortsauswahl aus Verbindungen gruppiert Standorte, filtert Pruefung und Liste und bleibt gespeichert', async t => {
+    const checked = [], list = [
+        { url: 'http://freiburg1.example/', name: 'Freiburg 1', loc: 'Freiburg im Breisgau', gps: [48, 8] },
+        { url: 'http://freiburg2.example/', name: 'Freiburg 2', loc: '  freiburg   im breisgau ', gps: [48, 8] },
+        { url: 'http://berlin.example/', name: 'Berlin', loc: 'Berlin', gps: [52.5, 13.4] },
+        { url: 'http://missing-place.example/', name: 'Ohne Ort', gps: [48, 8] },
+        { url: 'http://paris.example/', name: 'Paris', loc: 'Paris, France', gps: [48.86, 2.35] },
+        { url: 'http://ny.example/', name: 'NY', loc: 'New York', gps: [40.7, -74] }
+    ];
+    const f = setup(t, async value => {
+        const receiver = new URL(value).searchParams.get('url');
+        if (!receiver) return json({ schema: 1, receivers: list });
+        checked.push(receiver); return json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
+    }, { initialSelection: { continent: 'EU', country: 'DE', place: 'Freiburg im Breisgau' } });
+    const place = f.dialog.querySelector('.kiwi-place'), country = f.dialog.querySelector('.kiwi-country'), continent = f.dialog.querySelector('.kiwi-continent');
+    const options = () => place.children.map(option => option.textContent);
+    const select = async (control, value) => { control.value = value; control.fire('change'); await settle(); };
+    f.picker.open(); await settle();
+    assert.deepEqual(options(), ['Alle', 'Berlin', 'Freiburg im Breisgau']);
+    assert.deepEqual(checked.sort(), ['http://freiburg1.example/', 'http://freiburg2.example/']);
+    assert.equal(f.dialog.querySelector('tbody').children.length, 2);
+    assert.match(f.dialog.querySelector('.kiwi-count').textContent, /^2 Verfügbar · 2 geprüft · 2 /);
+    await select(place, 'berlin');
+    assert.equal(f.dialog.querySelector('tbody').children.length, 1);
+    assert.equal(f.selections.at(-1).place, 'Berlin');
+    f.picker.close(); f.picker.open(); await settle();
+    assert.equal(place.value, 'berlin'); assert.equal(checked.at(-1), 'http://berlin.example/');
+    await select(place, '');
+    assert.equal(f.dialog.querySelector('tbody').children.length, 4, 'Alle schliesst Empfaenger ohne Standorttext ein');
+    await select(country, 'FR');
+    assert.equal(f.picker.selection().place, ''); assert.deepEqual(options(), ['Alle', 'Paris, France']);
+    await select(place, 'paris, france');
+    await select(continent, 'NA');
+    assert.deepEqual(f.picker.selection(), { continent: 'NA', country: '', place: '' });
+    assert.deepEqual(options(), ['Alle', 'New York']);
+    await select(continent, 'manual');
+    assert.equal(place.disabled, true); assert.equal(place.value, ''); f.picker.close();
+});
+
+test('Ortswechsel bricht laufende Pruefungen ab und verwirft spaete Ergebnisse des alten Orts', async t => {
+    const pending = [], list = [
+        ...Array.from({ length: 4 }, (_, i) => ({ url: `http://old-${i}.example/`, loc: 'Berlin', gps: [52.5, 13.4] })),
+        { url: 'http://new.example/', name: 'Freiburg', loc: 'Freiburg', gps: [48, 8] }
+    ];
+    const f = setup(t, async (value, options) => {
+        const receiver = new URL(value).searchParams.get('url');
+        if (!receiver) return json({ schema: 1, receivers: list });
+        const result = () => json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
+        if (receiver.includes('new.')) return result();
+        return new Promise(resolve => pending.push({ signal: options.signal, resolve: () => resolve(result()) }));
+    }, { initialSelection: { continent: 'EU', country: 'DE', place: 'Berlin' } });
+    f.picker.open(); await settle(); assert.equal(pending.length, 3);
+    const place = f.dialog.querySelector('.kiwi-place'); place.value = 'freiburg'; place.fire('change'); await settle();
+    assert.ok(pending.every(item => item.signal.aborted));
+    pending.forEach(item => item.resolve()); await settle();
+    assert.equal(pending.length, 3); assert.equal(f.picker.checking, false);
+    assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, 'Freiburg\nFreiburg');
+    assert.match(f.dialog.querySelector('.kiwi-count').textContent, /^1 Verfügbar · 1 geprüft · 1 /);
+    f.picker.close();
 });
 
 test('Gespeichertes Alle ueberschreibt Browserland; Schliessen bricht laufende Statuspruefungen ab', async t => {
@@ -224,9 +285,9 @@ test('Gespeichertes Alle ueberschreibt Browserland; Schliessen bricht laufende S
         if (!new URL(value).searchParams.has('url')) return json({ schema: 1, receivers: Array.from({ length: 10 }, (_, i) => ({ url: `http://rx-${i}.example/`, gps: [48, 8] })) });
         signals.push(options.signal);
         return new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(options.signal.reason), { once: true }));
-    }, { initialSelection: { continent: 'EU', country: '' }, languages: ['en-US'] });
+    }, { initialSelection: { continent: 'EU', country: '', place: '' }, languages: ['en-US'] });
     f.picker.open(); await settle();
-    assert.deepEqual(f.picker.selection(), { continent: 'EU', country: '' });
+    assert.deepEqual(f.picker.selection(), { continent: 'EU', country: '', place: '' });
     assert.equal(signals.length, 3); f.picker.close(); await settle();
     assert.ok(signals.every(signal => signal.aborted)); assert.equal(signals.length, 3); assert.equal(f.picker.checking, false);
 });
