@@ -610,7 +610,7 @@ async function startKiwi(audioReady) {
     } catch (error) {
         kiwi?.close(); kiwi = null;
         consoleDiagnostics.error('kiwi-connect', error.message || String(error), { url: row.url });
-        throw new Error(kt(error.message === 'httpOnly' ? 'httpSaved' : error.message));
+        throw new Error(kt(error.message));
     }
 }
 

@@ -83,16 +83,18 @@ test('Direkte Textabfrage ohne Cookies oder Referer, eigene Zeitmessung und gepr
     assert.ok(reply.latencyMs >= 0 && reply.latencyMs < 123456); assert.equal(reply.resolvedIps, undefined);
 });
 
-test('Direkter HTTP-Empfang aus lokaler Datei und HTTPS-Sperre ohne Server-Fallback', async t => {
+test('Direkte HTTP-Statusabfrage aus Datei und HTTPS-Seite ohne Server-Fallback', async t => {
     const previous = globalThis.document; t.after(() => { globalThis.document = previous; });
     globalThis.document = { baseURI: 'file:///local/OpenSDR-Kiwi.html' };
     const calls = [];
     const get = async url => { calls.push(url.href); return new Response(rawStatus); };
     assert.equal((await fetchKiwiStatus(receiver.url, undefined, get)).connectionUrl, receiver.url + '/');
     globalThis.document.baseURI = 'https://www.opensdr.io/OpenSDR/index.html';
-    await assert.rejects(fetchKiwiStatus(receiver.url, undefined, get), /httpOnly/);
+    assert.equal((await fetchKiwiStatus(receiver.url, undefined, get)).connectionUrl, receiver.url + '/');
+    await assert.rejects(fetchKiwiStatus(receiver.url, undefined, async () => { throw new TypeError('Failed to fetch'); }), /httpCheck/);
+    await assert.rejects(fetchKiwiStatus(receiver.url, undefined, async () => new Response('offline', { status: 503 })), /unreachable/);
     await fetchKiwiStatus('https://secure.example/', undefined, get);
-    assert.deepEqual(calls, ['http://receiver.example:8073/status', 'https://secure.example/status']);
+    assert.deepEqual(calls, ['http://receiver.example:8073/status', 'http://receiver.example:8073/status', 'https://secure.example/status']);
 });
 
 test('Keine lokalen Adressen, unsicheren Weiterleitungen, fremden Seiten oder uebergrossen Antworten', async () => {

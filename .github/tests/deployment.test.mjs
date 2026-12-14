@@ -128,7 +128,9 @@ test('Webseite, Programm und Lizenzseite finden ihre lokalen Dateien', () => {
             assert.ok(statSync(fileURLToPath(target)).isFile(), `${path}: ${href}`);
         }
     }
-    assert.match(app, /src="\.\/assets\/app\.js"/);
+    const { version } = JSON.parse(readFileSync(new URL('OpenSDR/package.json', root), 'utf8'));
+    assert.ok(app.includes(`src="./assets/app.js?v=${version}"`));
+    assert.ok(app.includes(`href="./assets/style.css?v=${version}"`));
     assert.ok(!website.includes('src="./assets/app.js"'));
 });
 
@@ -203,7 +205,7 @@ test('Die lokale KiwiSDR-Datei enthaelt die ausgelieferten Skripte und Worker by
     assert.equal(matches.length, original.length);
     for (const [i, match] of matches.entries()) {
         const bytes = Buffer.from(match[1], 'base64');
-        assert.ok(bytes.equals(read(original[i][1])));
+        assert.ok(bytes.equals(read(original[i][1].split('?')[0])));
         new vm.Script(bytes.toString('utf8'));
     }
     const workers = [...page.matchAll(/<script type="application\/octet-stream" id="([^"]+)">([^<]+)<\/script>/g)];

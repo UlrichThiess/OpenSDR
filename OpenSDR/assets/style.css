@@ -831,6 +831,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .kiwi-local:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; color: #c2d7e6; font-size: 13px; line-height: 1.4; }
 .kiwi-local span { flex: 1 1 280px; }
 .kiwi-local button { color: #c4edff; border-color: #678ba7; }
+.kiwi-dialog td:last-child { white-space: nowrap; }
 .kiwi-dialog td a { display: inline-block; padding: 2px 9px; color: #a4d5ef; font-size: 18px; text-decoration: none; }
 .kiwi-dialog td a:hover, .kiwi-local button:hover { background: #294560; }
 .kiwi-notice { font-size: 12px; line-height: 1.5; color: #aebfce; }

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.8.2 – HTTP-KiwiSDR auf der HTTPS-Webseite
+
+- OpenSDR überlässt die Entscheidung über HTTP und unverschlüsselte WebSockets dem Browser. Das gilt für die Liste, eigene Adressen und gespeicherte Empfänger. Ein freier Platz und die Freigabe für externe Programme bleiben Voraussetzung.
+- Scheitert der HTTP-Abruf ohne Antwort, bleibt der Link zur Originalseite in der ungefilterten Liste sichtbar. Die lokale HTML-Datei steht weiterhin zur Verfügung.
+- Die Startdatei ruft Programmcode und Stylesheet mit der Versionsnummer ab, damit ein Update die passenden Dateien lädt.
+
 ## 2.2.8.1 – KiwiSDR direkt aus dem Browser
 
 - Der Browser fragt den Status direkt beim KiwiSDR ab und öffnet die beiden WebSockets für Audio und Wasserfall. Die Laufzeit wird am eigenen Anschluss gemessen. OpenSDR benötigt dafür keinen Vermittlungsdienst.

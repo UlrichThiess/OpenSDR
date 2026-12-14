@@ -44,7 +44,6 @@ export function secureKiwiPage() {
 export function kiwiTarget(value) {
     const target = new URL(kiwiUrl(value));
     if (!publicReceiver(target)) throw new Error('invalid');
-    if (secureKiwiPage() && target.protocol === 'http:') throw new Error('httpOnly');
     return target;
 }
 
@@ -88,9 +87,12 @@ export function kiwiStatus(data) {
 export async function fetchKiwiStatus(value, signal, request = fetch) {
     const endpoint = new URL('status', kiwiTarget(value));
     const start = performance.now();
+    let response;
     try {
         signal?.throwIfAborted();
-        const response = await request(endpoint, { mode: 'cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal });
+        // Browserfreigaben gelten pro Website. Auch bei HTTPS entscheidet
+        // der Browser ueber den HTTP-Zugriff auf den Empfaenger.
+        response = await request(endpoint, { mode: 'cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal });
         // WebSockets folgen keinen HTTP-Weiterleitungen. Die vom Browser
         // bestaetigte Zieladresse der Statusabfrage liefert den Basis-Pfad.
         const final = new URL(response.url || endpoint);
@@ -118,6 +120,11 @@ export async function fetchKiwiStatus(value, signal, request = fetch) {
         return data;
     } catch (error) {
         if (signal?.aborted) throw error;
+        // Fetch unterscheidet hier nicht zwischen Mixed Content, CORS und
+        // Netzfehlern. Ohne Antwort bleibt der Link zur Originalseite erhalten.
+        if (!response && secureKiwiPage() && endpoint.protocol === 'http:') {
+            throw new Error('httpCheck', { cause: error });
+        }
         throw new Error('unreachable', { cause: error });
     }
 }

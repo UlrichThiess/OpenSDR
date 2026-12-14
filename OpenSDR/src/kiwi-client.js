@@ -81,7 +81,13 @@ export class KiwiClient {
     open(stream) {
         const url = new URL(this.session + '/' + stream, kiwiTarget(this.url));
         url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-        const socket = this.makeSocket(url.href); this.sockets.push(socket); socket.binaryType = 'arraybuffer';
+        let socket;
+        try { socket = this.makeSocket(url.href); }
+        catch (error) {
+            if (error.name === 'SecurityError') throw new Error('socketBlocked', { cause: error });
+            throw error;
+        }
+        this.sockets.push(socket); socket.binaryType = 'arraybuffer';
         socket.onopen = () => this.send(socket, 'SET auth t=kiwi p=');
         socket.onmessage = event => {
             if (this.closed || !(event.data instanceof ArrayBuffer)) return;

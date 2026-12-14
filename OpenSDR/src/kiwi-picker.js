@@ -85,7 +85,6 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     const selection = () => ({ continent: selectedRegion(), country, place });
     const remember = () => onSelectionChange(selection());
     const shortlist = () => $('.kiwi-available').checked;
-    const external = row => secure && row.url.startsWith('http:');
     const selectedRegion = () => $('.kiwi-continent').value;
     const inContinent = row => selectedRegion() === 'manual' ? manualRows.has(row.url)
         : selectedRegion() && (row.continent || 'unknown') === selectedRegion();
@@ -103,7 +102,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         if (place && !placeNames.has(placeKey(place))) {
             // Gespeicherten Ort bis zum Ende seiner Pruefung erhalten. Danach
             // auf Alle zurueckfallen, wenn kein passender Empfaenger uebrig ist.
-            const pending = !dialog.open || directoryInfo === null || scope.some(row => placeKey(row.loc) === placeKey(place) && !external(row) && !checks.get(row.url)?.checkedAt);
+            const pending = !dialog.open || directoryInfo === null || scope.some(row => placeKey(row.loc) === placeKey(place) && !checks.get(row.url)?.checkedAt);
             if (pending) { pendingPlace = placeKey(place); placeNames.set(pendingPlace, place); }
             else { place = ''; remember(); }
         }
@@ -140,7 +139,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     const candidates = () => rows.filter(row => inRegion(row) && reachable(row) && match(row));
     const available = () => candidates().filter(row => checks.get(row.url)?.status === 'available');
     const pool = () => shortlist() ? available() : candidates();
-    const statusKey = row => external(row) ? 'httpOnly' : checks.get(row.url)?.status || 'unchecked';
+    const statusKey = row => checks.get(row.url)?.status || 'unchecked';
     function compare(a, b) {
         let value = 0;
         if (sortKey === 0) value = collator.compare(a.name, b.name) || collator.compare(a.loc, b.loc);
@@ -167,13 +166,14 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
             const td = document.createElement('td'), add = document.createElement('button'); add.type = 'button'; add.textContent = '+';
             entry = { tr, cells, add, row }; rendered.set(row.url, entry);
             add.addEventListener('click', () => { dialog.close(); Promise.resolve(onAdd(entry.row)).catch(error => report(error.message || String(error), true)); });
-            if (external(row)) {
+            td.append(add);
+            if (secure && row.url.startsWith('http:')) {
                 const link = document.createElement('a');
                 link.href = row.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
                 link.textContent = '↗'; link.title = kt('external');
                 link.setAttribute('aria-label', link.title + ': ' + row.name);
                 td.append(link);
-            } else td.append(add);
+            }
             tr.append(...cells, td);
         }
         entry.row = row;
@@ -187,6 +187,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         entry.cells[5].setAttribute('style', result?.latencyMs == null ? '' : `color: hsl(${latencyHue}, 75%, 70%)`);
         entry.cells[0].title = row.url;
         const exists = saved().some(item => item.url === row.url);
+        entry.add.hidden = result?.status === 'httpCheck';
         entry.add.disabled = exists || result?.status !== 'available'; entry.add.title = kt(exists ? 'added' : 'add');
         entry.add.setAttribute('aria-label', entry.add.title + ': ' + row.name);
         return entry.tr;
@@ -227,7 +228,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         if (!dialog.open || !selectedRegion() || running) return;
         abort = new AbortController(); const signal = abort.signal, run = ++generation;
         const attempted = new Set();
-        const next = () => rows.find(row => inRegion(row) && !attempted.has(row.url) && !external(row) && !checks.get(row.url)?.checkedAt);
+        const next = () => rows.find(row => inRegion(row) && !attempted.has(row.url) && !checks.get(row.url)?.checkedAt);
         running = true; note(kt('checking'));
         // Alle Empfaenger der geografischen Auswahl pruefen; Sortierung und Textsuche
         // beeinflussen nur die Anzeige. Schliessen/Regionswechsel bricht sofort ab.
@@ -239,10 +240,11 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
                 try { result = kiwiStatus(await checkStatus(row.url, AbortSignal.any([signal, AbortSignal.timeout(10000)]))); }
                 catch (error) {
                     if (signal.aborted) return;
-                    result = { status: 'unreachable', checkedAt: Date.now(), reason: error.cause?.message || error.message };
+                    result = { status: error.message === 'httpCheck' ? 'httpCheck' : 'unreachable',
+                        checkedAt: Date.now(), reason: error.cause?.message || error.message };
                 }
                 if (run !== generation) return;
-                if (['unreachable', 'offline'].includes(result.status)) logKiwiFailure(row.url, kt(result.status), { reason: result.reason || result.status });
+                if (['unreachable', 'offline', 'httpCheck'].includes(result.status)) logKiwiFailure(row.url, kt(result.status), { reason: result.reason || result.status });
                 checks.set(row.url, result); render();
             }
         }));
@@ -288,7 +290,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         try {
             const url = kiwiUrl($('.kiwi-manual input').value);
             if (!normalizeKiwiReceivers([{ url }]).length) throw new Error('invalid');
-            if (external({ url })) $('.kiwi-available').checked = false;
+            if (secure && url.startsWith('http:')) $('.kiwi-available').checked = false;
             directoryAbort?.abort(); loadGeneration++;
             checks.delete(url);
             manualRows.set(url, { url, name: new URL(url).host });

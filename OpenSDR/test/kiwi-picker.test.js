@@ -22,14 +22,14 @@ class Element {
 const json = data => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
 const rows = [{ url: 'http://receiver.example', name: 'Test receiver', bands: [0, 30000000] }];
 const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(resolve => setImmediate(resolve)); };
-function setup(t, request, { all = true, continent = 'unknown', saved = [], initialSelection, languages = [], secure = false } = {}) {
+function setup(t, request, { all = true, continent = 'unknown', saved = [], initialSelection, languages = [], secure = false, direct = false } = {}) {
     const original = { document: globalThis.document, fetch: globalThis.fetch };
     const document = { body: new Element(), baseURI: secure ? 'https://app.example/' : 'file:///OpenSDR-Kiwi.html', createElement: () => new Element() };
     globalThis.document = document; globalThis.fetch = request;
     t.after(() => { globalThis.document = original.document; globalThis.fetch = original.fetch; });
     const added = [], selections = [];
     const picker = initKiwiPicker({ saved: () => saved, initialSelection, languages, onSelectionChange: value => selections.push(value), onAdd: row => added.push(row), report: () => {},
-        checkStatus: async (url, signal) => {
+        checkStatus: direct ? undefined : async (url, signal) => {
             const response = await request(new URL('status', url), { signal });
             if (!response.ok) throw new Error('HTTP ' + response.status);
             const data = await response.json();
@@ -41,24 +41,54 @@ function setup(t, request, { all = true, continent = 'unknown', saved = [], init
     return { picker, added, selections, dialog, open() { picker.open(); if (dialog.querySelector('.kiwi-continent').value !== continent) { dialog.querySelector('.kiwi-continent').value = continent; dialog.querySelector('.kiwi-continent').fire('change'); } } };
 }
 const getReceiver = value => new URL(value).pathname.endsWith('/status') ? new URL('.', value).href : null;
-test('HTTPS bietet fuer HTTP einen externen Link und die lokale Kopie ohne Statusabfrage an', async t => {
-    let loads = 0;
-    const f = setup(t, async url => {
-        if (String(url).startsWith('https://cdn.aethersdr.com/')) { loads++; return json({ schema: 1, receivers: rows }); }
-        throw new Error('Unerwartete Anfrage');
-    }, { secure: true });
+test('HTTPS prueft HTTP direkt und aktiviert Plus nach Freigabe, auch nach zuvor blockierter Anfrage', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const checks = [];
+    let blocked = true;
+    const f = setup(t, async (url, options) => {
+        if (String(url).startsWith('https://cdn.aethersdr.com/')) return json({ schema: 1, receivers: rows });
+        checks.push([String(url), options.mode, options.credentials]);
+        if (blocked) throw new TypeError('Failed to fetch');
+        return new Response('status=active\nusers=1\nusers_max=4\next_api=1');
+    }, { secure: true, direct: true, all: null });
     f.open(); await settle();
     const first = f.dialog.querySelector('tbody').children[0];
+    const [add, link] = first.children[6].children;
     assert.equal(first.children[0].textContent, 'Test receiver');
-    assert.equal(first.children[6].children[0].href, 'http://receiver.example/');
-    assert.equal(first.children[6].children[0].rel, 'noopener noreferrer');
-    assert.match(first.children[4].textContent, /HTTP/);
+    assert.equal(link.href, 'http://receiver.example/');
+    assert.equal(link.rel, 'noopener noreferrer');
+    assert.equal(add.disabled, true); assert.equal(add.hidden, true);
+    assert.match(first.children[4].textContent, /HTTP-Status nicht abrufbar/);
     assert.equal(f.dialog.querySelector('.kiwi-local').hidden, false);
-    assert.match(f.dialog.querySelector('.kiwi-count').textContent, /0 geprüft/);
-    f.picker.close(); f.open(); await settle(); assert.equal(loads, 2);
-    f.dialog.querySelector('.kiwi-refresh').fire('click'); await settle(); assert.equal(loads, 3);
+    assert.match(f.dialog.querySelector('.kiwi-count').textContent, /0 Verfügbar · 1 geprüft/);
+    blocked = false;
+    f.dialog.querySelector('.kiwi-refresh').fire('click'); await settle();
+    assert.equal(f.dialog.querySelector('tbody').children[0], first);
+    assert.equal(first.children[3].textContent, '3 / 4');
+    assert.equal(first.children[4].textContent, 'Verfügbar');
+    assert.equal(add.disabled, false); assert.equal(add.hidden, false);
+    assert.deepEqual(checks, Array(2).fill(['http://receiver.example/status', 'cors', 'omit']));
+    add.fire('click'); assert.equal(f.added[0].url, 'http://receiver.example/'); assert.equal(f.dialog.open, false);
+    f.open(); await settle(); assert.equal(checks.length, 3);
     f.picker.close();
 });
+
+test('HTTPS prueft manuelle HTTP-Adresse und verweigert Plus bei gesperrter API', async t => {
+    const calls = [];
+    const f = setup(t, async url => {
+        calls.push(String(url));
+        return new Response('status=active\nusers=0\nusers_max=4\next_api=0');
+    }, { secure: true, direct: true, continent: 'manual' });
+    f.open(); await settle();
+    f.dialog.querySelector('.kiwi-manual input').value = 'http://test.example:8073/radio/';
+    f.dialog.querySelector('.kiwi-manual').fire('submit'); await settle();
+    const first = f.dialog.querySelector('tbody').children[0];
+    assert.deepEqual(calls, ['http://test.example:8073/radio/status']);
+    assert.equal(first.children[4].textContent, 'Externe Anwendungen gesperrt');
+    assert.equal(first.children[6].children[0].disabled, true);
+    f.picker.close();
+});
+
 test('Plus erst nach erfolgreicher Statuspruefung; Hinzufuegen schliesst Auswahl und uebergibt Empfaenger', async t => {
     const f = setup(t, async url => String(url).endsWith('/status') ? json({ status: 'active', users: 0, users_max: 4, ext_api: 2 }) : json({ schema: 1, receivers: rows }));
     f.open(); await settle();
@@ -143,7 +173,7 @@ for (const failure of ['network', 'overload']) test('Fehler eines HTTPS-Empfaeng
         return new Response('Service unavailable', { status: 503 });
     }, { secure: true, all: false });
     f.open(); await settle();
-    assert.deepEqual(calls, ['https://bad.example/', 'https://ok.example/']);
+    assert.deepEqual(calls, ['https://bad.example/', 'https://ok.example/', 'http://receiver.example/']);
     const body = f.dialog.querySelector('tbody').children;
     assert.equal(body.length, 1); assert.equal(body[0].children[0].textContent, 'B');
     assert.equal(body[0].children[6].children[0].disabled, false);

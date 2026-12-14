@@ -24,7 +24,7 @@ Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken s
 
 ## KiwiSDR ohne eigene Hardware
 
-Ab **2.2.8.1** genügt ein Browser. Unter **Einstellungen → Quelle → KiwiSDR…** einen Empfänger mit **+** speichern und starten. Die HTTPS-Webseite unterstützt Empfänger mit HTTPS, lesbarem Status und sicheren WebSockets. Für HTTP-Empfänger **OpenSDR-Kiwi.html herunterladen** wählen und die heruntergeladene Datei in Chrome öffnen. Alternativ die entpackte Anwendung `OpenSDR/index.html` lokal öffnen. Der optionale lokale Webserver liefert nur Dateien aus.
+Ab **2.2.8.1** genügt ein Browser. Unter **Einstellungen → Quelle → KiwiSDR…** einen Empfänger mit **+** speichern und starten. Seit **2.2.8.2** werden auch HTTP-Empfänger direkt geprüft. Die Website-Berechtigungen des Browsers gelten für die Statusabfrage und die WebSockets. Für die lokale Variante **OpenSDR-Kiwi.html herunterladen** wählen und die heruntergeladene Datei in Chrome öffnen. Alternativ die entpackte Anwendung `OpenSDR/index.html` lokal öffnen. Der optionale lokale Webserver liefert nur Dateien aus.
 
 Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Es ist keine zusätzliche Software auf dem IIS erforderlich. [Verbindungsarten und Datenschutz](../docs/kiwisdr.md).
 

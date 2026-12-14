@@ -84,7 +84,9 @@ test('Kiwi-Abstimmung unterstuetzt schmalbandige Betriebsarten und begrenzt Filt
     assert.throws(() => kiwiTuning(7100000, 'DAB', 1536000));
 });
 
-test('Verbindung wartet auf PCM, startet Wasserfall und gibt beide Sockets frei', async () => {
+test('HTTPS-Seite oeffnet direkte WS-Kanaele fuer PCM und Wasserfall und gibt beide wieder frei', async t => {
+    const previous = globalThis.document; t.after(() => { globalThis.document = previous; });
+    globalThis.document = { baseURI: 'https://www.opensdr.io/OpenSDR/index.html' };
     const sockets = [], played = [], errors = [];
     const client = new KiwiClient({ url: receiver.url, player: { sampleRate: 48000, play: l => played.push(l), reset() {} },
         tuning: () => ({ hz: 7100000, mode: 'AM', bandwidth: 6000 }), onError: e => errors.push(e),
@@ -145,4 +147,11 @@ test('Blockierter WebSocket hinterlaesst keine Timer, bei fehlendem Wasserfall s
     socket.onmessage({ data: audio() }); await start;
     assert.deepEqual(warnings, ['waterfall']); assert.equal(client.closed, false);
     client.close();
+});
+
+test('WebSocket-Sperre des Browsers wird gemeldet und der Empfang vollstaendig beendet', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const client = new KiwiClient({ url: receiver.url, makeSocket: () => { throw new DOMException('Denied', 'SecurityError'); } });
+    await assert.rejects(client.start(), /socketBlocked/);
+    assert.ok(client.closed); assert.equal(client.sockets.length, 0);
 });
