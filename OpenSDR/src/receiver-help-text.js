@@ -375,10 +375,10 @@ export const modeHelp = [
 
 export const interfaceHelp = [
     { id: 'kiwi-receiver-info', text: {
-        de: 'KiwiSDR liefert Audio, Spektrum und Wasserfall aus dem Internet. Die Auflösung stammt vom entfernten Gerät. Der Betreiber erhält Frequenz, Betriebsart und die IP-Adresse des Vermittlungsdienstes. Stoppen gibt den Empfangsplatz frei.',
-        en: 'KiwiSDR delivers audio, spectrum and waterfall over the internet. Resolution depends on the remote device. The operator receives frequency, mode and the relay IP address. Stopping releases the reception slot.',
-        fr: 'KiwiSDR fournit audio, spectre et cascade via Internet. La résolution dépend du récepteur distant. L’opérateur reçoit fréquence, mode et adresse IP du relais. L’arrêt libère la place.',
-        it: 'KiwiSDR fornisce audio, spettro e cascata tramite Internet. La risoluzione dipende dal dispositivo remoto. Il gestore riceve frequenza, modalità e IP del relay. L’arresto libera il posto.'
+        de: 'KiwiSDR liefert Audio, Spektrum und Wasserfall aus dem Internet. Die Auflösung stammt vom entfernten Gerät. Der Betreiber erhält Frequenz, Betriebsart und die öffentliche IP-Adresse des Anschlusses. Stoppen gibt den Empfangsplatz frei.',
+        en: 'KiwiSDR delivers audio, spectrum and waterfall over the internet. Resolution depends on the remote device. The operator receives frequency, mode and the public IP address of the connection. Stopping releases the reception slot.',
+        fr: 'KiwiSDR fournit audio, spectre et cascade via Internet. La résolution dépend du récepteur distant. L’opérateur reçoit fréquence, mode et adresse IP publique de la connexion. L’arrêt libère la place.',
+        it: 'KiwiSDR fornisce audio, spettro e cascata tramite Internet. La risoluzione dipende dal dispositivo remoto. Il gestore riceve frequenza, modalità e IP pubblico della connessione. L’arresto libera il posto.'
     } },
 
     {

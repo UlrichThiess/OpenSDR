@@ -15,31 +15,29 @@
             removeItem: key => storage.removeItem('kiwi-browser-test:' + key)
         } });
         const rows = [
-            { name: 'Testempfänger A (simuliert)', url: 'http://available.example/', loc: 'Teststandort A Germany', gps: [48, 8], bands: [0, 30000000] },
-            { name: 'Testempfänger B (simuliert)', url: 'http://192.0.2.10:8073/', loc: 'Teststandort A Deutschland', gps: [48, 8], bands: [0, 30000000] },
-            { name: 'Nur Land (simuliert)', url: 'http://country-only.example/', loc: 'Germany', gps: [48, 8], bands: [0, 30000000] },
-            { name: 'Testempfänger belegt', url: 'http://busy.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] },
-            { name: 'Testempfänger nicht erreichbar', url: 'http://unreachable.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] },
-            { name: 'Testempfänger offline', url: 'http://offline.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] },
-            { name: 'Testempfänger API gesperrt', url: 'http://forbidden.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] }
-        ].concat(Array.from({ length: 40 }, (_, i) => ({ name: 'Liste ' + String(i + 1).padStart(2, '0') + ' (simuliert)', url: 'http://list-' + i + '.example/', loc: 'Teststandort', gps: [48, 8], bands: [i * 100000, 30000000] })));
+            { name: 'Testempfänger A (simuliert)', url: 'https://available.example/', loc: 'Teststandort A Germany', gps: [48, 8], bands: [0, 30000000] },
+            { name: 'Testempfänger B (simuliert)', url: 'https://192.0.2.10:8073/', loc: 'Teststandort A Deutschland', gps: [48, 8], bands: [0, 30000000] },
+            { name: 'Nur Land (simuliert)', url: 'https://country-only.example/', loc: 'Germany', gps: [48, 8], bands: [0, 30000000] },
+            { name: 'Testempfänger belegt', url: 'https://busy.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] },
+            { name: 'Testempfänger nicht erreichbar', url: 'https://unreachable.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] },
+            { name: 'Testempfänger offline', url: 'https://offline.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] },
+            { name: 'Testempfänger API gesperrt', url: 'https://forbidden.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] }
+        ].concat(Array.from({ length: 40 }, (_, i) => ({ name: 'Liste ' + String(i + 1).padStart(2, '0') + ' (simuliert)', url: 'https://list-' + i + '.example/', loc: 'Teststandort', gps: [48, 8], bands: [i * 100000, 30000000] })));
         const network = window.fetch;
         window.fetch = (input, options) => {
             const url = new URL(input, document.baseURI);
             if (url.hostname === 'cdn.aethersdr.com') return Promise.resolve(new Response(JSON.stringify({ schema: 1, receivers: rows }), { headers: { 'content-type': 'application/json' } }));
-            if (!url.pathname.startsWith('/api/kiwi/')) return network(input, options);
-            const receiver = url.searchParams.get('url');
-            if (receiver?.includes('unreachable')) return Promise.resolve(new Response(JSON.stringify({ error: 'upstream_dns' }), { headers: { 'content-type': 'application/json' } }));
-            const latencyMs = receiver?.includes('list-1.') ? 550 : receiver?.includes('list-2.') ? 1500 : receiver?.includes('list-3.') ? null
-                : receiver?.includes('available') ? 9 : receiver?.includes('192.0.2.10') ? 125 : 48;
-            const data = url.pathname.endsWith('/directory') ? { receivers: rows, source: 'Simulation', fetchedAt: Date.now() / 1000 }
-                : { status: receiver?.includes('offline') ? 'offline' : 'active', users: receiver?.includes('busy') ? 4 : 0, users_max: 4, latencyMs, ext_api: receiver?.includes('forbidden') ? 0 : 4 };
-            return Promise.resolve(new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } }));
+            if (!url.pathname.endsWith('/status')) return network(input, options);
+            if (url.hostname.includes('unreachable')) return Promise.reject(new TypeError('Failed to fetch'));
+            const latency = url.hostname.startsWith('list-1.') ? 550 : url.hostname.startsWith('list-2.') ? 1500 : 35;
+            const data = ['status=' + (url.hostname.includes('offline') ? 'offline' : 'active'),
+                'users=' + (url.hostname.includes('busy') ? 4 : 0), 'users_max=4', 'ext_api=' + (url.hostname.includes('forbidden') ? 0 : 4)];
+            return new Promise(resolve => setTimeout(() => resolve(new Response(data.join('\n'))), latency));
         };
         window.WebSocket = class {
             constructor(url) {
                 this.url = url; this.readyState = 0; this.sequence = 0; this.center = 7100000; this.zoom = 8; this.sample = 0;
-                this.stream = new URL(url).searchParams.get('stream');
+                this.stream = new URL(url).pathname.endsWith('/SND') ? 'SND' : 'W/F';
                 setTimeout(() => { if (this.readyState === 3) return; this.readyState = 1; this.onopen?.(); }, 20);
             }
             emit(data) { if (this.readyState === 1) this.onmessage?.({ data }); }

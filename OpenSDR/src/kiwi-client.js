@@ -1,4 +1,4 @@
-import { kiwiApi, fetchKiwi, kiwiDiagnostics, logKiwiFailure } from './kiwi-directory.js';
+import { kiwiTarget, logKiwiFailure } from './kiwi-directory.js';
 
 export const KIWI_SPAN = 96000;
 export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'NBFM'];
@@ -49,8 +49,8 @@ export class KiwiResampler {
 }
 
 export class KiwiClient {
-    constructor({ url, player, tuning, onError, onWarning = () => {}, makeSocket = url => new WebSocket(url), diagnose = fetchKiwi }) {
-        Object.assign(this, { url, player, tuning, onError, onWarning, makeSocket, diagnose });
+    constructor({ url, player, tuning, onError, onWarning = () => {}, makeSocket = url => new WebSocket(url) }) {
+        Object.assign(this, { url, player, tuning, onError, onWarning, makeSocket });
         this.session = Date.now() + Math.floor(Math.random() * 1000); this.sockets = []; this.closed = false;
         this.sampleVersion = 0; this.sampleTime = 0; this.maxFrequency = 30000000; this.calibration = 0;
         this.lastAudio = 0; this.db = -Infinity; this.sequence = null; this.frequencyOffset = 0;
@@ -70,7 +70,8 @@ export class KiwiClient {
             this.rejectStart = reject;
             this.deadline = setTimeout(() => this.fail(new Error('timeout')), 15000);
             this.resolveStart = () => { clearTimeout(this.deadline); this.rejectStart = null; resolve(); };
-            this.sound = this.open('SND');
+            try { this.sound = this.open('SND'); }
+            catch (error) { this.fail(error); return; }
             this.keepalive = setInterval(() => {
                 for (const socket of this.sockets) this.send(socket, 'SET keepalive');
                 if (this.started && Date.now() - this.lastAudio > 15000) this.fail(new Error('timeout'));
@@ -78,7 +79,7 @@ export class KiwiClient {
         });
     }
     open(stream) {
-        const url = kiwiApi('stream', { url: this.url, session: this.session, stream });
+        const url = new URL(this.session + '/' + stream, kiwiTarget(this.url));
         url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
         const socket = this.makeSocket(url.href); this.sockets.push(socket); socket.binaryType = 'arraybuffer';
         socket.onopen = () => this.send(socket, 'SET auth t=kiwi p=');
@@ -93,11 +94,6 @@ export class KiwiClient {
     socketFailed(stream) {
         if (this.closed) return;
         if (stream === 'W/F' && this.warned) return;
-        // HTTP-Fehler der Gegenstelle koennen erst nach dem fehlgeschlagenen
-        // Upgrade abgefragt werden. Empfang sofort freigeben, Diagnose begrenzen.
-        this.diagnose('error', { url: this.url, session: this.session, stream }, AbortSignal.timeout(2000))
-            .then(data => { if (data.error) logKiwiFailure(this.url, 'WebSocket ' + stream + ': ' + data.error, { stream, reason: data.error, ...kiwiDiagnostics(data) }); })
-            .catch(() => { /* Alter/fehlender Relay: allgemeine Meldung bleibt. */ });
         if (stream === 'SND') this.fail(new Error('disconnected'));
         else { this.warned = true; logKiwiFailure(this.url, 'WebSocket W/F unterbrochen'); this.onWarning('waterfall'); }
     }
@@ -132,7 +128,10 @@ export class KiwiClient {
             }
             this.sequence = message.sequence; this.lastAudio = Date.now(); this.db = message.db;
             const audio = this.resampler.process(message.samples); this.player.play(audio, audio);
-            if (!this.started) { this.started = true; this.resolveStart(); this.waterfall = this.open('W/F'); }
+            if (!this.started) {
+                this.started = true; this.resolveStart();
+                try { this.waterfall = this.open('W/F'); } catch { this.socketFailed('W/F'); }
+            }
         } else if (message.tag === 'W/F') {
             this.frame = message; this.sampleVersion++; this.sampleTime = performance.now();
         }

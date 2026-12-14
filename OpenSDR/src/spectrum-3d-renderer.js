@@ -1,10 +1,11 @@
+import { appWorker } from './app-worker.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
 import { SpectrumProfileTransfer } from './spectrum-profile-transfer.js';
 
 // Nur fertige Bilder kommen auf den Hauptthread. Langsame Grafiktreiber duerfen
 // weder USB noch Audio aufhalten; maximal ein Bildauftrag bleibt ausstehend.
 export class Spectrum3DRenderer {
-    constructor({ makeWorker = () => new Worker(new URL('assets/spectrum-3d-worker.js', document.baseURI)),
+    constructor({ makeWorker = () => appWorker('spectrum-3d-worker.js'),
         supported = () => typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined',
         schedule = (callback, delay) => setTimeout(callback, delay), cancel = timer => clearTimeout(timer),
         diagnostics = () => null, label = '3D', now = () => performance.now(), onCapability = () => {}, log = consoleDiagnostics } = {}) {

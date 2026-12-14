@@ -20,11 +20,11 @@ Zwischenstände sind vierstellig nummeriert. Dreistellige Releases gibt es **aus
 
 ## KiwiSDR
 
-Unter **Einstellungen → Quelle → KiwiSDR…** die Liste nach Kontinent, Land oder Ort filtern oder eine öffentliche Adresse prüfen. **Verfügbar** zeigt nur erreichbare Empfänger mit freiem Platz und Freigabe für externe Programme. Die Laufzeit misst die Dauer der Statusabfrage vom Vermittlungsdienst zum Empfänger. Die Prüfung belegt keinen Empfangsplatz.
+Unter **Einstellungen → Quelle → KiwiSDR…** die Liste nach Kontinent, Land oder Ort filtern oder eine öffentliche Adresse prüfen. **Verfügbar** zeigt nur erreichbare Empfänger mit freiem Platz und Freigabe für externe Programme. Die Laufzeit misst die Dauer der Statusabfrage vom Browser zum Empfänger. Die Prüfung belegt keinen Empfangsplatz.
 
 Mit **+** eine Verbindung benennen und speichern. Damit startet der Empfang. Ein Klick auf den gespeicherten Namen verbindet erneut, ein Rechtsklick erlaubt das Umbenennen. **−** entfernt den Eintrag. Gespeicherte Quellen sind in der Einstellungssicherung enthalten.
 
-KiwiSDR unterstützt AM, USB, LSB, CW und NFM. Frequenz und Betriebsart werden über einen Vermittlungsdienst übertragen. Der KiwiSDR liefert das demodulierte Audio und bei Verfügbarkeit die Daten für Spektrum und Wasserfall. Die Audiofilter arbeiten im Browser. Der lokale Python-Server enthält den Vermittlungsdienst. Bei HTTPS-Hosting ist eine [separate Einrichtung](../docs/kiwisdr.md) nötig.
+KiwiSDR unterstützt AM, USB, LSB, CW und NFM. Seit **2.2.8.1** verbindet sich der Browser direkt mit dem Empfänger. Auf der HTTPS-Webseite sind dafür HTTPS und WSS erforderlich. Für HTTP-Empfänger die Datei **OpenSDR-Kiwi.html** in der Auswahl herunterladen und lokal in Chrome öffnen. Der Pfeil ↗ führt zur Originalseite des Empfängers. [Direktverbindung und Datenschutz](../docs/kiwisdr.md).
 
 **Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für CW, RTTY, SSTV, Wetterfax, NAVTEX/SITOR-B, PSK und FT8/FT4 sowie DMR für digitalen Sprechfunk. Ausgebaut werden sollen Bandpläne für KW, Flugfunk, BOS und Marine/Binnenschifffahrt sowie Belegungs- und Sendereinblendungen im Spektrum. Diese Decoder und Einblendungen sind noch nicht Bestandteil dieses Releases. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
 

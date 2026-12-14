@@ -2,7 +2,7 @@
 
 [opensdr.io](https://opensdr.io) · [Anwendung und Funktionen](OpenSDR/README.md) · [Installation](OpenSDR/INSTALLATION.md) · [Änderungen](OpenSDR/CHANGELOG.md)
 
-OpenSDR ist ein Radio für den Browser. Neben RTL-SDR und dem experimentell unterstützten [SDRplay RSPduo](OpenSDR/RSP.md) stehen [öffentliche KiwiSDR-Empfänger](docs/kiwisdr.md) zur Verfügung. Beim USB-Empfang bleiben Hör- und Dekodierdaten auf dem Rechner. Bei KiwiSDR übermittelt ein Vermittlungsdienst Frequenz und Betriebsart an den entfernten Empfänger und leitet Audio und Spektrum an den Browser weiter. Die Oberfläche unterstützt Deutsch, Englisch, Französisch und Italienisch.
+OpenSDR ist ein Radio für den Browser. Neben RTL-SDR und dem experimentell unterstützten [SDRplay RSPduo](OpenSDR/RSP.md) stehen [öffentliche KiwiSDR-Empfänger](docs/kiwisdr.md) zur Verfügung. Beim USB-Empfang bleiben Hör- und Dekodierdaten auf dem Rechner. Bei KiwiSDR verbindet sich der Browser direkt mit dem Empfänger. Frequenz, Betriebsart, Audio und Wasserfall laufen ausschließlich über diese Verbindung. Die Oberfläche unterstützt Deutsch, Englisch, Französisch und Italienisch.
 
 ## Verzeichnisstruktur
 
@@ -29,7 +29,7 @@ cd "$HOME/OpenSDR"
 zsh Start.command
 ```
 
-Python 3.9 oder neuer und Google Chrome werden benötigt. Die Webseite öffnet sich unter `http://127.0.0.1:4173/`, die Anwendung unter `http://127.0.0.1:4173/OpenSDR/index.html`. Das Terminal während der Nutzung offen lassen. Für KiwiSDR muss der lokale Server laufen. Für das Testsignal lässt sich die Anwendung auch direkt öffnen.
+Python 3.9 oder neuer und Google Chrome werden benötigt. Die Webseite öffnet sich unter `http://127.0.0.1:4173/`, die Anwendung unter `http://127.0.0.1:4173/OpenSDR/index.html`. Das Terminal während der Nutzung offen lassen. OpenSDR-Kiwi.html aus der KiwiSDR-Auswahl läuft lokal im Browser ohne Server. Auch das entpackte OpenSDR/index.html kann für KiwiSDR direkt geöffnet werden.
 
 Aktualisieren, anschließend im Browser neu laden:
 
@@ -68,7 +68,7 @@ Aktualisieren, anschließend die Anwendung im Browser neu laden:
 git -C C:\inetpub\opensdr.io pull --ff-only
 ```
 
-Eine bestehende Installation vor der ersten Umstellung [sichern und neu klonen](MIGRATION.md). Individuelle IIS-Einstellungen prüfen, bevor eine vorhandene `web.config` ersetzt wird. Ein Programm-Build oder IIS-Neustart ist bei normalen Dateiaktualisierungen nicht nötig. Für lokalen USB-Empfang wird der Empfänger am Rechner mit dem Browser angeschlossen. Für KiwiSDR ist zusätzlich der [Vermittlungsdienst mit WebSocket-Weiterleitung](docs/kiwisdr.md#bereitstellung-auf-opensdrio--iis) erforderlich.
+Eine bestehende Installation vor der ersten Umstellung [sichern und neu klonen](MIGRATION.md). Individuelle IIS-Einstellungen prüfen, bevor eine vorhandene `web.config` ersetzt wird. Ein Programm-Build oder IIS-Neustart ist bei normalen Dateiaktualisierungen nicht nötig. Für lokalen USB-Empfang wird der Empfänger am Rechner mit dem Browser angeschlossen. Statisches Hosting genügt auch für [KiwiSDR](docs/kiwisdr.md).
 
 ## Entwicklung und Versionen
 
@@ -94,6 +94,6 @@ Release **2.2.8** ergänzt den **KiwiSDR-Fernempfang** und den Audiofilter **SSB
 
 ## KiwiSDR-Fernempfänger
 
-Unter **Einstellungen → Quelle → KiwiSDR …** einen Standort wählen. Die Liste zeigt Frequenzbereich, freie Plätze und die farbig markierte Laufzeit der Statusabfrage. Mit **+** einen Empfänger benennen und speichern. Danach startet der Empfang. Ein Klick auf eine gespeicherte Quelle verbindet erneut. AM, USB, LSB, CW und NFM stehen mit Audiofiltern sowie 2D-/3D-Spektrum und Wasserfall zur Verfügung. Der lokale Startserver enthält das benötigte Relay. Auf HTTPS/IIS muss `/api/kiwi/` an diesen Dienst weitergeleitet werden. [Einrichtung und Funktionsumfang](docs/kiwisdr.md).
+Unter **Einstellungen → Quelle → KiwiSDR …** einen Standort wählen. Die Liste zeigt Frequenzbereich, freie Plätze und die farbig markierte Laufzeit der Statusabfrage. Mit **+** einen Empfänger benennen und speichern. Danach startet der Empfang. Ein Klick auf eine gespeicherte Quelle verbindet erneut. AM, USB, LSB, CW und NFM stehen mit Audiofiltern sowie 2D-/3D-Spektrum und Wasserfall zur Verfügung. Ab **2.2.8.1** laufen Status und Empfang im Browser. HTTPS-Empfänger sind auf der Webseite nutzbar. Für HTTP-Empfänger in der Auswahl **OpenSDR-Kiwi.html** herunterladen und lokal in Chrome öffnen oder mit ↗ zur Originalseite wechseln. Die feste Version 2.2.8 verwendet noch den früheren Vermittlungsdienst. [Einrichtung und Funktionsumfang](docs/kiwisdr.md).
 
 ![KiwiSDR-Auswahl mit freien Plätzen und Laufzeiten](screenshots/kiwisdr.jpg)

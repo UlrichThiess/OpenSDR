@@ -2,7 +2,7 @@ import { initKiwiNameDialog } from './kiwi-name-dialog.js';
 import { KiwiClient, KIWI_SPAN, KIWI_MODES } from './kiwi-client.js';
 import { initSourceMenu, kiwiSourceName } from './source-menu.js';
 import { initKiwiPicker } from './kiwi-picker.js';
-import { normalizeKiwiReceivers, fetchKiwi, kiwiStatus } from './kiwi-directory.js';
+import { normalizeKiwiReceivers, fetchKiwiStatus, kiwiStatus } from './kiwi-directory.js';
 import { kt } from './kiwi-i18n.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
 import { wireMuteShortcut } from './ui-shortcuts.js';
@@ -589,12 +589,13 @@ async function startKiwi(audioReady) {
     if (!row) throw new Error(kt('invalid'));
     try {
         await audioReady;
-        const statusData = kiwiStatus(await fetchKiwi('status', { url: row.url }, AbortSignal.any([controller.signal, AbortSignal.timeout(12000)])));
+        const reply = await fetchKiwiStatus(row.url, AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]));
+        const statusData = kiwiStatus(reply);
         controller.signal.throwIfAborted();
         if (statusData.status !== 'available') throw new Error(statusData.status);
         clearCharts(); rds.reset(); clearRds();
         audioPlayer.setDigital(true);
-        kiwi = new KiwiClient({ url: row.url, player: audioPlayer,
+        kiwi = new KiwiClient({ url: reply.connectionUrl, player: audioPlayer,
             tuning: () => ({ hz: state.hz, mode: state.mode, bandwidth: Number($('bandwidth').value), cw: Number($('cw-tone').value) }),
             onError: error => {
                 state.playing = false; audioPlayer.stop().catch(() => {});
@@ -609,7 +610,7 @@ async function startKiwi(audioReady) {
     } catch (error) {
         kiwi?.close(); kiwi = null;
         consoleDiagnostics.error('kiwi-connect', error.message || String(error), { url: row.url });
-        throw new Error(kt(error.message));
+        throw new Error(kt(error.message === 'httpOnly' ? 'httpSaved' : error.message));
     }
 }
 
@@ -1602,4 +1603,9 @@ if (!window.isSecureContext || !navigator.usb) showMessage(t('Für USB-Empfang C
 
 // Erst nach Wiederherstellung und Layout die fertig vorbereitete Oberflaeche zeigen.
 // Die unabhaengige Versionsabfrage blockiert den Empfangsstart nicht.
-Promise.all([settingsRestored, stationsLoaded]).then(() => window.OpenSDRStartup.ready(), () => window.OpenSDRStartup.fail());
+Promise.all([settingsRestored, stationsLoaded]).then(() => {
+    window.OpenSDRStartup.ready();
+    if (location.hash === '#kiwisdr' || document.documentElement.hasAttribute('data-kiwi-local')) {
+        requestAnimationFrame(() => requestAnimationFrame(() => kiwiPicker.open()));
+    }
+}, () => window.OpenSDRStartup.fail());

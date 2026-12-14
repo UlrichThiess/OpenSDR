@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.8.1 – KiwiSDR direkt aus dem Browser
+
+- Der Browser fragt den Status direkt beim KiwiSDR ab und öffnet die beiden WebSockets für Audio und Wasserfall. Die Laufzeit wird am eigenen Anschluss gemessen. OpenSDR benötigt dafür keinen Vermittlungsdienst.
+- Auf der HTTPS-Webseite lassen sich HTTPS-Empfänger mit sicheren WebSockets direkt nutzen. Für unverschlüsselte HTTP-Empfänger gibt es eine lokale HTML-Datei zum Herunterladen und einen Link zur jeweiligen Originaloberfläche. Browser und Empfänger müssen die Direktverbindung zulassen.
+- Die Auswahl, die Hinweise zum Datenschutz und die Webseite erklären die beiden Zugangswege auf Deutsch, Englisch, Französisch und Italienisch.
+
 ## 2.2.8 — 14. Dezember 2026
 
 - **KiwiSDR** ermöglicht Kurzwellenempfang über öffentliche Empfänger im Internet. Unter **Einstellungen → Quelle → KiwiSDR…** nach Kontinent, Land und Ort filtern oder eine eigene Adresse prüfen. Die sortierbare Liste zeigt freie Plätze, Frequenzbereiche, Verfügbarkeit und farbige Laufzeiten der Statusabfragen. Die Prüfung belegt keine Empfangsplätze.

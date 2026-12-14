@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadKiwiDirectory, parseKiwiDirectory } from '../src/kiwi-directory.js';
+import { loadKiwiDirectory, parseKiwiDirectory, fetchKiwiStatus, kiwiTarget, kiwiStatus } from '../src/kiwi-directory.js';
 const receiver = { url: 'http://receiver.example:8073', name: 'Kiwi test', loc: 'Test site', bands: [0, 30000000] };
 const payload = (rows = [receiver]) => ({ schema: 1, fetched_at: new Date().toISOString(), receivers: rows });
 const json = data => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
@@ -26,23 +26,12 @@ test('Statische Website ohne Relay laedt direkt per HTTPS; erneuter Aufruf fragt
         const result = await loadKiwiDirectory({ fallback: null, request, storage: cache, onUpdate: data => updates.push(data) });
         assert.equal(result.receivers.length, 1); assert.equal(result.stale, false);
     }
-    assert.equal(calls.length, 4); assert.equal(calls[0][1].credentials, 'omit');
+    assert.equal(calls.length, 2); assert.ok(calls.every(([url]) => url === 'https://cdn.aethersdr.com/kiwi.json')); assert.equal(calls[0][1].credentials, 'omit');
     assert.equal(calls[0][1].cache, undefined, 'Mirror-Cache respektieren');
     assert.ok(updates.some(data => data.cached && data.stale));
 });
 
-test('Schneller Mirror wird angezeigt waehrend Relay noch wartet; spaete alte Liste ersetzt keine frischen Namen', async () => {
-    const slow = deferred(), updates = [];
-    const loading = loadKiwiDirectory({ fallback: null, storage: storage(), request: async url => String(url).startsWith('https:') ? json(payload()) : slow.promise,
-        onUpdate: data => updates.push(data) });
-    await new Promise(resolve => setImmediate(resolve));
-    assert.equal(updates.length, 1); assert.equal(updates[0].receivers[0].name, receiver.name);
-    slow.resolve(json({ stale: true, receivers: [{ ...receiver, name: 'Old name' }, { ...receiver, url: 'http://another.example' }] }));
-    const result = await loading;
-    assert.equal(result.receivers.length, 2); assert.equal(result.receivers[0].name, receiver.name); assert.equal(result.stale, false);
-});
-
-test('Ausfall beider Quellen erhaelt gespeicherte Liste, erzeugt aber keine Verfuegbarkeit', async () => {
+test('Ausfall des Mirrors erhaelt gespeicherte Liste, erzeugt aber keine Verfuegbarkeit', async () => {
     const cache = storage();
     await loadKiwiDirectory({ fallback: null, storage: cache, request: async () => json(payload()) });
     const result = await loadKiwiDirectory({ fallback: null, storage: cache, request: async () => { throw new Error('offline'); } });
@@ -74,4 +63,51 @@ test('Verbindungsadresse zeigt explizite Ports, Standardports, IPv6 und Proxy-Pf
     assert.equal(kiwiEndpoint('http://receiver.example/'), 'receiver.example:80');
     assert.equal(kiwiEndpoint('https://receiver.example/proxy/'), 'receiver.example:443/proxy/');
     assert.equal(kiwiEndpoint('http://[2001:db8::1]:8073/'), '[2001:db8::1]:8073');
+});
+
+const rawStatus = 'status=active\r\nusers=1\r\nusers_max=4\next_api=2\nlatencyMs=123456\nconnectionUrl=https://fake.example/\nresolvedIps=1.2.3.4';
+test('Direkte Textabfrage ohne Cookies oder Referer, eigene Zeitmessung und gepruefter WebSocket-Pfad', async () => {
+    const requests = [];
+    const reply = await fetchKiwiStatus('https://kiwi.example:8443/path/', undefined, async (url, opts) => {
+        requests.push([url.href, opts]);
+        const response = new Response(rawStatus);
+        Object.defineProperty(response, 'url', { value: 'https://rx.example:4443/base/status' });
+        return response;
+    });
+    const [[url, options]] = requests;
+    assert.equal(requests.length, 1); assert.equal(url, 'https://kiwi.example:8443/path/status');
+    assert.equal(options.credentials, 'omit'); assert.equal(options.mode, 'cors');
+    assert.equal(options.referrerPolicy, 'no-referrer'); assert.equal(options.cache, 'no-store');
+    assert.equal(reply.connectionUrl, 'https://rx.example:4443/base/');
+    assert.equal(kiwiStatus(reply).free, 3); assert.equal(kiwiStatus(reply).status, 'available');
+    assert.ok(reply.latencyMs >= 0 && reply.latencyMs < 123456); assert.equal(reply.resolvedIps, undefined);
+});
+
+test('Direkter HTTP-Empfang aus lokaler Datei und HTTPS-Sperre ohne Server-Fallback', async t => {
+    const previous = globalThis.document; t.after(() => { globalThis.document = previous; });
+    globalThis.document = { baseURI: 'file:///local/OpenSDR-Kiwi.html' };
+    const calls = [];
+    const get = async url => { calls.push(url.href); return new Response(rawStatus); };
+    assert.equal((await fetchKiwiStatus(receiver.url, undefined, get)).connectionUrl, receiver.url + '/');
+    globalThis.document.baseURI = 'https://www.opensdr.io/OpenSDR/index.html';
+    await assert.rejects(fetchKiwiStatus(receiver.url, undefined, get), /httpOnly/);
+    await fetchKiwiStatus('https://secure.example/', undefined, get);
+    assert.deepEqual(calls, ['http://receiver.example:8073/status', 'https://secure.example/status']);
+});
+
+test('Keine lokalen Adressen, unsicheren Weiterleitungen, fremden Seiten oder uebergrossen Antworten', async () => {
+    for (const host of ['127.1', '0x7f000001', '192.168.10.2', 'localhost', 'device.local', '169.254.169.254', '[::1]', '[::ffff:7f00:1]', 'www.opensdr.io']) {
+        assert.throws(() => kiwiTarget('http://' + host), /invalid/);
+    }
+    for (const target of ['http://rx.example/status', 'https://127.0.0.1/status', 'https://rx.example/index.html']) {
+        const response = new Response(rawStatus);
+        Object.defineProperty(response, 'url', { value: target });
+        await assert.rejects(fetchKiwiStatus('https://rx.example', undefined, async () => response), /unreachable/);
+    }
+    for (const text of ['<html>404</html>', rawStatus + 'a'.repeat(32768)]) {
+        await assert.rejects(fetchKiwiStatus(receiver.url, undefined, async () => new Response(text)), /unreachable/);
+    }
+    const controller = new AbortController();
+    controller.abort();
+    await assert.rejects(fetchKiwiStatus(receiver.url, controller.signal, () => assert.fail()), { name: 'AbortError' });
 });

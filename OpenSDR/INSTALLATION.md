@@ -24,9 +24,9 @@ Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken s
 
 ## KiwiSDR ohne eigene Hardware
 
-Den lokalen Server mit `zsh Start.command` auf dem Mac oder `py -3 OpenSDR/scripts/serve.py --root .` unter Windows im Repository-Hauptverzeichnis starten. Die Anwendung unter `http://127.0.0.1:4173/OpenSDR/` öffnen. Unter **Einstellungen → Quelle → KiwiSDR…** die Region wählen und einen verfügbaren Empfänger mit **+** speichern. Nach dem Speichern startet der Empfang. Der Audiofilter **SSB Weit (200–3000 Hz)** steht unter **Audio → Filterfavoriten** bereit.
+Ab **2.2.8.1** genügt ein Browser. Unter **Einstellungen → Quelle → KiwiSDR…** einen Empfänger mit **+** speichern und starten. Die HTTPS-Webseite unterstützt Empfänger mit HTTPS, lesbarem Status und sicheren WebSockets. Für HTTP-Empfänger **OpenSDR-Kiwi.html herunterladen** wählen und die heruntergeladene Datei in Chrome öffnen. Alternativ die entpackte Anwendung `OpenSDR/index.html` lokal öffnen. Der optionale lokale Webserver liefert nur Dateien aus.
 
-Der lokale Startserver enthält das Relay für Statusabfragen und Empfang. Nach einem Update den Dienst neu starten. Direktes Öffnen der HTML-Datei und rein statisches Hosting reichen für KiwiSDR nicht aus. Auf IIS muss `/api/kiwi/` einschließlich WebSocket-Upgrades an den Dienst weitergeleitet werden. [Konfiguration und Grenzen](../docs/kiwisdr.md#bereitstellung-auf-opensdrio--iis).
+Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Es ist keine zusätzliche Software auf dem IIS erforderlich. [Verbindungsarten und Datenschutz](../docs/kiwisdr.md).
 
 ## Aktualisieren auf Mac und IIS
 
@@ -54,7 +54,7 @@ Anschließend die Anwendung neu laden. Beide Befehle aktualisieren Webseite und 
 
 Im IIS ist der physische Website-Pfad `C:\inetpub\opensdr.io`. Webseite: `https://opensdr.io/`; Programm: `https://opensdr.io/OpenSDR/index.html`. HTTPS-Bindung, Leserechte und die IIS-Funktionen für statische Dateien, Standarddokumente und Anforderungsfilterung einrichten. Die mitgelieferte `web.config` legt das Startdokument fest, schützt die Git-Verzeichnisse und registriert `.wasm` sowie `.bin` für OpenRSP. [Ausführliche Einrichtung](../README.md#iis-cinetpubopensdrio).
 
-Für andere Webserver das vollständige Repository einschließlich Quellen und Lizenztexten bereitstellen und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Für USB und Testsignal genügt statisches Hosting. KiwiSDR benötigt das Relay. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
+Für andere Webserver das vollständige Repository einschließlich Quellen und Lizenztexten bereitstellen und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Statisches Hosting genügt für USB, Testsignal und KiwiSDR. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
 
 ## Feste Version 2.2.8 installieren
 

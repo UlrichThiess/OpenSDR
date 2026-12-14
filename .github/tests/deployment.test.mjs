@@ -188,3 +188,32 @@ test('Gebauter Grafik-Worker startet ohne DOM und meldet fehlendes WebGL fuer de
         assert.equal(messages[0].capability.status, status);
     }
 });
+
+test('Die lokale KiwiSDR-Datei enthaelt die ausgelieferten Skripte und Worker bytegenau', async () => {
+    const { portableKiwiPage } = await import('../../OpenSDR/src/kiwi-download.js');
+    const read = path => readFileSync(new URL('OpenSDR/' + path, root));
+    const page = await portableKiwiPage(read);
+    assert.ok(page.includes('data-kiwi-local'));
+    assert.ok(!page.includes('/api/kiwi/'));
+    assert.ok(!page.includes('src="./'));
+    assert.ok(!page.includes('href="./'));
+    const matches = [...page.matchAll(/<script defer src="data:text\/javascript;charset=utf-8;base64,([^"]+)"><\/script>/g)];
+    const original = [...app.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)];
+    assert.equal(matches.length, 5);
+    assert.equal(matches.length, original.length);
+    for (const [i, match] of matches.entries()) {
+        const bytes = Buffer.from(match[1], 'base64');
+        assert.ok(bytes.equals(read(original[i][1])));
+        new vm.Script(bytes.toString('utf8'));
+    }
+    const workers = [...page.matchAll(/<script type="application\/octet-stream" id="([^"]+)">([^<]+)<\/script>/g)];
+    assert.equal(workers.length, 2);
+    for (const [, name, data] of workers) assert.ok(Buffer.from(data, 'base64').equals(read('assets/' + name)));
+    assert.ok(website.includes('href="./OpenSDR/index.html#kiwisdr"'));
+    const context = vm.createContext({ window: {} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
+    for (const copy of Object.values(context.window.OpenSDRCopy)) {
+        assert.match(copy.kiwiDirect, /OpenSDR-Kiwi\.html/);
+        assert.doesNotMatch(copy.privacyText, /Vermittlungsdienst|relay|relais/i);
+    }
+});

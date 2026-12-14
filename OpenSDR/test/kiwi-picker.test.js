@@ -22,34 +22,45 @@ class Element {
 const json = data => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
 const rows = [{ url: 'http://receiver.example', name: 'Test receiver', bands: [0, 30000000] }];
 const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(resolve => setImmediate(resolve)); };
-function setup(t, request, { all = true, continent = 'unknown', saved = [], initialSelection, languages = [] } = {}) {
+function setup(t, request, { all = true, continent = 'unknown', saved = [], initialSelection, languages = [], secure = false } = {}) {
     const original = { document: globalThis.document, fetch: globalThis.fetch };
-    const document = { body: new Element(), baseURI: 'https://app.example/', createElement: () => new Element() };
+    const document = { body: new Element(), baseURI: secure ? 'https://app.example/' : 'file:///OpenSDR-Kiwi.html', createElement: () => new Element() };
     globalThis.document = document; globalThis.fetch = request;
     t.after(() => { globalThis.document = original.document; globalThis.fetch = original.fetch; });
     const added = [], selections = [];
     const picker = initKiwiPicker({ saved: () => saved, initialSelection, languages, onSelectionChange: value => selections.push(value), onAdd: row => added.push(row), report: () => {},
+        checkStatus: async (url, signal) => {
+            const response = await request(new URL('status', url), { signal });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const data = await response.json();
+            if (data.error) throw new Error(data.error);
+            return data;
+        },
         loadDirectory: options => loadKiwiDirectory({ ...options, fallback: null, storage: null }) });
     const dialog = document.body.children[0]; if (all !== null) dialog.querySelector('.kiwi-available').checked = !all;
     return { picker, added, selections, dialog, open() { picker.open(); if (dialog.querySelector('.kiwi-continent').value !== continent) { dialog.querySelector('.kiwi-continent').value = continent; dialog.querySelector('.kiwi-continent').fire('change'); } } };
 }
-test('Oeffnen laedt direktes Verzeichnis ohne Relay; Liste bleibt sichtbar und Plus gesperrt', async t => {
+const getReceiver = value => new URL(value).pathname.endsWith('/status') ? new URL('.', value).href : null;
+test('HTTPS bietet fuer HTTP einen externen Link und die lokale Kopie ohne Statusabfrage an', async t => {
     let loads = 0;
     const f = setup(t, async url => {
         if (String(url).startsWith('https://cdn.aethersdr.com/')) { loads++; return json({ schema: 1, receivers: rows }); }
-        return new Response('Not found', { status: 404 });
-    });
+        throw new Error('Unerwartete Anfrage');
+    }, { secure: true });
     f.open(); await settle();
     const first = f.dialog.querySelector('tbody').children[0];
     assert.equal(first.children[0].textContent, 'Test receiver');
-    assert.equal(first.children[6].children[0].disabled, true);
-    assert.match(first.children[4].textContent, /Prüfung nicht möglich/);
+    assert.equal(first.children[6].children[0].href, 'http://receiver.example/');
+    assert.equal(first.children[6].children[0].rel, 'noopener noreferrer');
+    assert.match(first.children[4].textContent, /HTTP/);
+    assert.equal(f.dialog.querySelector('.kiwi-local').hidden, false);
+    assert.match(f.dialog.querySelector('.kiwi-count').textContent, /0 geprüft/);
     f.picker.close(); f.open(); await settle(); assert.equal(loads, 2);
     f.dialog.querySelector('.kiwi-refresh').fire('click'); await settle(); assert.equal(loads, 3);
     f.picker.close();
 });
 test('Plus erst nach erfolgreicher Statuspruefung; Hinzufuegen schliesst Auswahl und uebergibt Empfaenger', async t => {
-    const f = setup(t, async url => String(url).includes('/status?') ? json({ status: 'active', users: 0, users_max: 4, ext_api: 2 }) : json({ schema: 1, receivers: rows }));
+    const f = setup(t, async url => String(url).endsWith('/status') ? json({ status: 'active', users: 0, users_max: 4, ext_api: 2 }) : json({ schema: 1, receivers: rows }));
     f.open(); await settle();
     const plus = f.dialog.querySelector('tbody').children[0].children[6].children[0];
     assert.equal(plus.disabled, false); plus.fire('click');
@@ -58,7 +69,7 @@ test('Plus erst nach erfolgreicher Statuspruefung; Hinzufuegen schliesst Auswahl
 test('Schliessen waehrend Verzeichnisabruf verhindert spaete UI- und Statusanfragen', async t => {
     let resolve, statuses = 0;
     const deferred = new Promise(r => { resolve = r; });
-    const f = setup(t, async url => { if (String(url).includes('/status?')) statuses++; return deferred.then(() => json({ schema: 1, receivers: rows })); });
+    const f = setup(t, async url => { if (String(url).endsWith('/status')) statuses++; return deferred.then(() => json({ schema: 1, receivers: rows })); });
     f.open(); f.picker.close(); resolve(); await settle();
     assert.equal(f.dialog.open, false); assert.ok(statuses <= 3, 'Nur die vor dem Schliessen gestarteten Pruefungen'); assert.equal(f.picker.checking, false);
 });
@@ -72,7 +83,7 @@ test('Adresse und Port werden sichtbar ausgegeben; Nur fehlgeschlagene/offline E
         { url: 'http://forbidden.example/', name: 'E forbidden' }
     ];
     const f = setup(t, async value => {
-        const url = new URL(value), receiver = url.searchParams.get('url');
+        const url = new URL(value), receiver = getReceiver(url);
         if (!receiver) return json({ schema: 1, receivers: list });
         if (receiver.includes('failed.example')) return new Response('unreachable', { status: 502 });
         return json({ status: 'active', users: receiver.includes('receiver.example') ? 4 : 0, users_max: 4, ext_api: receiver.includes('forbidden.example') ? 0 : 4, offline: receiver.includes('offline.example') });
@@ -93,7 +104,7 @@ test('Nachrueckende Empfaenger werden automatisch geprueft; Neu laden holt entfe
     const list = Array.from({ length: 25 }, (_, i) => ({ url: 'http://test-' + i + '.example/', name: String(i).padStart(2, '0') }));
     const seen = new Set();
     const f = setup(t, async (value, options) => {
-        const url = new URL(value), receiver = url.searchParams.get('url');
+        const url = new URL(value), receiver = getReceiver(url);
         if (!receiver) return json({ schema: 1, receivers: list });
         inFlight++; maximum = Math.max(maximum, inFlight);
         let active = true;
@@ -118,14 +129,24 @@ test('Nachrueckende Empfaenger werden automatisch geprueft; Neu laden holt entfe
     f.picker.close();
 });
 
-for (const failure of ['network', 'overload']) test('Relay-Ausfall entfernt keine Empfaenger: ' + failure, async t => {
+for (const failure of ['network', 'overload']) test('Fehler eines HTTPS-Empfaengers verhindert keine weiteren Direktpruefungen: ' + failure, async t => {
+    t.mock.method(console, 'warn', () => {});
+    const calls = [];
     const f = setup(t, async value => {
-        if (!new URL(value).searchParams.has('url')) return json({ schema: 1, receivers: rows });
+        const receiver = getReceiver(value);
+        if (!receiver) return json({ schema: 1, receivers: [
+            ...rows, { url: 'https://bad.example/', name: 'A' }, { url: 'https://ok.example/', name: 'B' }
+        ] });
+        calls.push(receiver);
+        if (receiver === 'https://ok.example/') return json({ status: 'active', users: 0, users_max: 4, ext_api: 2 });
         if (failure === 'network') throw new TypeError('Failed to fetch');
         return new Response('Service unavailable', { status: 503 });
-    });
+    }, { secure: true, all: false });
     f.open(); await settle();
-    assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, 'Test receiver');
+    assert.deepEqual(calls, ['https://bad.example/', 'https://ok.example/']);
+    const body = f.dialog.querySelector('tbody').children;
+    assert.equal(body.length, 1); assert.equal(body[0].children[0].textContent, 'B');
+    assert.equal(body[0].children[6].children[0].disabled, false);
     assert.equal(f.picker.checking, false); f.picker.close();
 });
 
@@ -135,7 +156,7 @@ test('Erst Kontinent auswaehlen, dann Verzeichnis laden und ausschliesslich pass
         { url: 'http://sa.example/', name: 'South America', gps: [-27.3, -58.55] },
         { url: 'http://unknown.example/', name: 'Unknown' }];
     const f = setup(t, async value => {
-        requests.push(String(value)); const receiver = new URL(value).searchParams.get('url');
+        requests.push(String(value)); const receiver = getReceiver(value);
         if (!receiver) return json({ schema: 1, receivers: list });
         checked.push(receiver); return json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
     }, { all: false, continent: 'EU', saved: [{ url: 'http://eu.example/', name: 'Saved without GPS' }] });
@@ -154,7 +175,7 @@ test('Alle Empfaenger werden ohne weiteren Klick geprueft und in einer durchgehe
     const list = Array.from({ length: 100 }, (_, i) => ({ url: 'http://receiver-' + i + '.example/', name: String(i).padStart(3, '0') }));
     const checked = [];
     const f = setup(t, async value => {
-        const receiver = new URL(value).searchParams.get('url');
+        const receiver = getReceiver(value);
         if (!receiver) return json({ schema: 1, receivers: list });
         const index = Number(/receiver-(\d+)/.exec(receiver)[1]); checked.push(index);
         return json({ status: 'active', users: index < 12 ? 4 : 0, users_max: 4, ext_api: 4 });
@@ -169,26 +190,21 @@ test('Alle Empfaenger werden ohne weiteren Klick geprueft und in einer durchgehe
     assert.equal(f.dialog.querySelector('tbody').children.length, 100); f.picker.close();
 });
 
-test('Alle nicht erreichbaren Empfaenger mit URL, Port, Ursache und vorhandenen DNS-Adressen protokollieren', async t => {
+test('Direkte Browserfehler mit URL, Port und Ursache protokollieren', async t => {
     const warnings = []; t.mock.method(console, 'warn', (...args) => warnings.push(args));
     let requests = 0;
     const list = Array.from({ length: 150 }, (_, i) => ({ url: 'http://missing-' + i + '.example/', name: String(i).padStart(3, '0') }));
     const f = setup(t, async value => {
-        if (!new URL(value).searchParams.has('url')) return json({ schema: 1, receivers: list });
+        if (!getReceiver(value)) return json({ schema: 1, receivers: list });
         requests++;
-        const data = new URL(value).searchParams.get('url').includes('missing-0.')
-            ? { error: 'private_address', resolvedHost: 'redirected.example', resolvedPort: 8074, resolvedIps: ['8.8.8.8', '100.64.3.4', 'fd00::4'], blockedIps: ['100.64.3.4', 'fd00::4'] }
-            : { error: 'upstream_dns' };
-        return json(data);
+        throw new TypeError('Failed to fetch');
     }, { all: false });
     f.open(); for (let i = 0; i < 20; i++) await settle();
     assert.equal(warnings.length, 150); assert.equal(requests, 150); assert.equal(f.picker.checking, false);
     const [message, details] = warnings.find(([message]) => message.includes('http://missing-0.example:80'));
-    assert.ok(message.includes('IP: 8.8.8.8, 100.64.3.4, fd00::4'));
-    assert.equal(details.reason, 'private_address'); assert.equal(details.host, 'missing-0.example'); assert.equal(details.port, 80);
-    assert.equal(details.resolvedHost, 'redirected.example'); assert.equal(details.resolvedPort, 8074);
-    assert.deepEqual(details.blockedIps, ['100.64.3.4', 'fd00::4']);
-    assert.ok(warnings.some(([message, details]) => message.includes('http://missing-1.example:80') && details.reason === 'upstream_dns' && !details.resolvedIps));
+    assert.ok(message.includes('http://missing-0.example:80'));
+    assert.equal(details.reason, 'Failed to fetch'); assert.equal(details.host, 'missing-0.example'); assert.equal(details.port, 80);
+    assert.equal(details.resolvedIps, undefined);
     f.picker.close();
 });
 
@@ -201,7 +217,7 @@ test('Verfuegbar ist standardmaessig aktiv und filtert auch die Ortsauswahl; Ums
         { url: 'http://gone.example/', loc: 'Bonn Germany', gps: [50.7, 7.1] }
     ];
     const f = setup(t, async value => {
-        const receiver = new URL(value).searchParams.get('url');
+        const receiver = getReceiver(value);
         if (!receiver) return json({ schema: 1, receivers: list });
         if (receiver.includes('gone.')) return json({ error: 'upstream_timeout' });
         return json({ status: 'active', users: receiver.includes('busy.') ? 4 : 0, users_max: 4, ext_api: 2 });
@@ -224,7 +240,7 @@ test('Verfuegbar ist standardmaessig aktiv und filtert auch die Ortsauswahl; Ums
 test('Gespeicherter Ort bleibt waehrend Pruefung erhalten; ohne verfuegbaren Empfaenger werden weitere Orte geprueft', async t => {
     let resolve;
     const f = setup(t, async value => {
-        const receiver = new URL(value).searchParams.get('url');
+        const receiver = getReceiver(value);
         if (!receiver) return json({ schema: 1, receivers: [
             { url: 'http://busy.example/', loc: 'Berlin Germany', gps: [52.5, 13.4] },
             { url: 'http://free.example/', loc: 'Hamburg Germany', gps: [53.5, 10] }
@@ -248,7 +264,7 @@ test('Browserregion belegt Kontinent und Land vor; Auswahl bleibt ueber Schliess
         { url: 'http://us.example/', name: 'USA', gps: [40.7, -74] }
     ];
     const f = setup(t, async value => {
-        const receiver = new URL(value).searchParams.get('url');
+        const receiver = getReceiver(value);
         if (!receiver) return json({ schema: 1, receivers: list });
         checked.push(receiver); return json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
     }, { languages: ['de-DE'] });
@@ -276,7 +292,7 @@ test('Ortsauswahl aus Verbindungen gruppiert Standorte, filtert Pruefung und Lis
         { url: 'http://ny.example/', name: 'NY', loc: 'New York', gps: [40.7, -74] }
     ];
     const f = setup(t, async value => {
-        const receiver = new URL(value).searchParams.get('url');
+        const receiver = getReceiver(value);
         if (!receiver) return json({ schema: 1, receivers: list });
         checked.push(receiver); return json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
     }, { initialSelection: { continent: 'EU', country: 'DE', place: 'Freiburg im Breisgau' } });
@@ -313,7 +329,7 @@ test('Gekuerzte Ortsnamen gruppieren Schreibweisen; gespeicherte Originalnamen f
         { url: 'http://other.example/', name: 'D', loc: 'Hamburg, Germany', gps: [53.5, 10] }
     ];
     const f = setup(t, async value => {
-        const receiver = new URL(value).searchParams.get('url');
+        const receiver = getReceiver(value);
         if (!receiver) return json({ schema: 1, receivers: list });
         checked.push(receiver); return json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
     }, { initialSelection: { continent: 'EU', country: 'DE', place: 'Berlin, Germany' } });
@@ -337,7 +353,7 @@ test('Ortswechsel bricht laufende Pruefungen ab und verwirft spaete Ergebnisse d
         { url: 'http://new.example/', name: 'Freiburg', loc: 'Freiburg', gps: [48, 8] }
     ];
     const f = setup(t, async (value, options) => {
-        const receiver = new URL(value).searchParams.get('url');
+        const receiver = getReceiver(value);
         if (!receiver) return json({ schema: 1, receivers: list });
         const result = () => json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
         if (receiver.includes('new.')) return result();
@@ -356,7 +372,7 @@ test('Ortswechsel bricht laufende Pruefungen ab und verwirft spaete Ergebnisse d
 test('Gespeichertes Alle ueberschreibt Browserland; Schliessen bricht laufende Statuspruefungen ab', async t => {
     const signals = [];
     const f = setup(t, async (value, options) => {
-        if (!new URL(value).searchParams.has('url')) return json({ schema: 1, receivers: Array.from({ length: 10 }, (_, i) => ({ url: `http://rx-${i}.example/`, gps: [48, 8] })) });
+        if (!getReceiver(value)) return json({ schema: 1, receivers: Array.from({ length: 10 }, (_, i) => ({ url: `http://rx-${i}.example/`, gps: [48, 8] })) });
         signals.push(options.signal);
         return new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(options.signal.reason), { once: true }));
     }, { initialSelection: { continent: 'EU', country: '', place: '' }, languages: ['en-US'] });
@@ -374,7 +390,7 @@ test('Reine Laender entfallen nur aus der Ortsauswahl; fehlende Laufzeiten bleib
         { url: 'http://old.example/', name: 'Old relay', loc: 'Deutschland', gps: [52.5, 13.4] }
     ];
     const f = setup(t, async value => {
-        const receiver = new URL(value).searchParams.get('url');
+        const receiver = getReceiver(value);
         if (!receiver) return json({ schema: 1, receivers: list });
         return json({ status: 'active', users: 0, users_max: 4, ext_api: 2,
             latencyMs: receiver.includes('slow.') ? 100 : receiver.includes('fast.') ? 9 : undefined });
@@ -399,7 +415,7 @@ test('Jede Datenspalte sortiert auf- und absteigend; Zeilen werden beim Umsortie
         { url: 'http://receiver1.example/', name: 'Mitte', bands: [1000000, 20000000] }
     ];
     const f = setup(t, async value => {
-        const receiver = new URL(value).searchParams.get('url');
+        const receiver = getReceiver(value);
         if (!receiver) return json({ schema: 1, receivers: list });
         return json({ status: 'active', users: receiver.includes('receiver10.') ? 4 : receiver.includes('receiver2.') ? 1 : 0,
             users_max: 4, latencyMs: receiver.includes('receiver10.') ? 100 : receiver.includes('receiver2.') ? 9 : 50, ext_api: receiver.includes('receiver1.') ? 0 : 4 });

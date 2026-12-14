@@ -1,4 +1,5 @@
-import { fetchKiwi, kiwiUrl, kiwiEndpoint, kiwiDiagnostics, logKiwiFailure, loadKiwiDirectory, kiwiDirectories, normalizeKiwiReceivers, kiwiStatus } from './kiwi-directory.js';
+import { downloadKiwiPage } from './kiwi-download.js';
+import { fetchKiwiStatus, secureKiwiPage, kiwiUrl, kiwiEndpoint, logKiwiFailure, loadKiwiDirectory, kiwiDirectories, normalizeKiwiReceivers, kiwiStatus } from './kiwi-directory.js';
 import { kt } from './kiwi-i18n.js';
 import { kiwiContinents } from './kiwi-continents.js';
 import { kiwiCountry, kiwiPlace, kiwiPlaceLabel, browserKiwiSelection, normalizeKiwiSelection } from './kiwi-countries.js';
@@ -6,7 +7,8 @@ import { language } from './i18n.js';
 
 const maxReceivers = 4000;
 
-export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiDirectory, initialSelection, onSelectionChange = () => {}, languages }) {
+export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiDirectory, initialSelection, onSelectionChange = () => {}, languages, checkStatus = fetchKiwiStatus }) {
+    const secure = secureKiwiPage();
     const dialog = document.createElement('dialog'); dialog.className = 'kiwi-dialog'; dialog.id = 'kiwi-dialog';
     // Nur statisches Markup; Verzeichnisdaten werden ausschliesslich als Text gesetzt.
     dialog.innerHTML = `<form method="dialog" class="kiwi-heading"><h2></h2><button value="close" type="submit">×</button></form>
@@ -17,6 +19,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         <div class="kiwi-tools"><input type="search" class="kiwi-search"><label><span></span><input type="checkbox" role="switch" class="kiwi-available settings-switch" checked></label><button type="button" class="kiwi-refresh"></button></div>
         <form class="kiwi-manual"><input type="url" required placeholder="http://kiwisdr.example:8073/"><button type="submit"></button></form>
         <div class="kiwi-results">
+            <div class="kiwi-local" hidden><span></span><button type="button"></button></div>
             <p class="kiwi-loading" role="status"></p>
             <p class="kiwi-notice" role="status" aria-live="polite"></p>
             <div class="kiwi-table-scroll"><table><thead><tr><th></th><th></th><th></th><th></th><th>Status</th><th></th><th></th></tr></thead><tbody></tbody></table></div>
@@ -36,7 +39,16 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         option.textContent = kt(code ? 'continent_' + code : 'chooseContinent'); $('.kiwi-continent').append(option);
     }
     $('.kiwi-search').placeholder = kt('search'); $('.kiwi-search').setAttribute('aria-label', kt('search'));
-    $('.kiwi-tools span').textContent = kt('available'); $('.kiwi-available').checked = true;
+    $('.kiwi-tools span').textContent = kt('available'); $('.kiwi-available').checked = !secure;
+    $('.kiwi-local span').textContent = kt('localInfo');
+    const download = $('.kiwi-local button');
+    download.textContent = kt('download');
+    download.addEventListener('click', async () => {
+        download.disabled = true; download.textContent = kt('preparing');
+        try { await downloadKiwiPage(); download.textContent = kt('openFile'); }
+        catch (error) { console.warn('[OpenSDR:KiwiSDR]', error); download.textContent = kt('retryDownload'); }
+        finally { download.disabled = false; }
+    });
     $('.kiwi-refresh').textContent = '↻ ' + kt('refresh');
     $('.kiwi-refresh').setAttribute('aria-label', kt('refresh')); $('.kiwi-refresh').title = kt('reloadHelp');
     $('.kiwi-manual input').setAttribute('aria-label', kt('manual')); $('.kiwi-manual button').textContent = kt('check');
@@ -59,7 +71,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         $('.kiwi-directory-sources').append(link);
     }
     document.body.append(dialog);
-    let rows = [], generation = 0, loadGeneration = 0, abort, directoryAbort, running = false, message = '', searchTimer, relayMissing = false, directoryInfo = '';
+    let rows = [], generation = 0, loadGeneration = 0, abort, directoryAbort, running = false, searchTimer, directoryInfo = '';
     const checks = new Map(), rendered = new Map();
     const collator = new Intl.Collator(language, { numeric: true, sensitivity: 'base' });
     let sortKey = 0, direction = 1;
@@ -72,7 +84,8 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     const names = new Intl.DisplayNames([language], { type: 'region' });
     const selection = () => ({ continent: selectedRegion(), country, place });
     const remember = () => onSelectionChange(selection());
-    const shortlist = () => $('.kiwi-available').checked && !relayMissing;
+    const shortlist = () => $('.kiwi-available').checked;
+    const external = row => secure && row.url.startsWith('http:');
     const selectedRegion = () => $('.kiwi-continent').value;
     const inContinent = row => selectedRegion() === 'manual' ? manualRows.has(row.url)
         : selectedRegion() && (row.continent || 'unknown') === selectedRegion();
@@ -90,7 +103,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         if (place && !placeNames.has(placeKey(place))) {
             // Gespeicherten Ort bis zum Ende seiner Pruefung erhalten. Danach
             // auf Alle zurueckfallen, wenn kein passender Empfaenger uebrig ist.
-            const pending = !dialog.open || directoryInfo === null || scope.some(row => placeKey(row.loc) === placeKey(place) && !checks.get(row.url)?.checkedAt);
+            const pending = !dialog.open || directoryInfo === null || scope.some(row => placeKey(row.loc) === placeKey(place) && !external(row) && !checks.get(row.url)?.checkedAt);
             if (pending) { pendingPlace = placeKey(place); placeNames.set(pendingPlace, place); }
             else { place = ''; remember(); }
         }
@@ -127,6 +140,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     const candidates = () => rows.filter(row => inRegion(row) && reachable(row) && match(row));
     const available = () => candidates().filter(row => checks.get(row.url)?.status === 'available');
     const pool = () => shortlist() ? available() : candidates();
+    const statusKey = row => external(row) ? 'httpOnly' : checks.get(row.url)?.status || 'unchecked';
     function compare(a, b) {
         let value = 0;
         if (sortKey === 0) value = collator.compare(a.name, b.name) || collator.compare(a.loc, b.loc);
@@ -138,7 +152,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
             if ((first?.free == null) !== (second?.free == null)) return first?.free == null ? 1 : -1;
             value = (first?.free ?? 0) - (second?.free ?? 0) || (first?.max ?? 0) - (second?.max ?? 0);
         }
-        if (sortKey === 4) value = collator.compare(kt(checks.get(a.url)?.status || 'unchecked'), kt(checks.get(b.url)?.status || 'unchecked'));
+        if (sortKey === 4) value = collator.compare(kt(statusKey(a)), kt(statusKey(b)));
         if (sortKey === 5) {
             const first = checks.get(a.url)?.latencyMs, second = checks.get(b.url)?.latencyMs;
             if ((first == null) !== (second == null)) return first == null ? 1 : -1;
@@ -153,12 +167,19 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
             const td = document.createElement('td'), add = document.createElement('button'); add.type = 'button'; add.textContent = '+';
             entry = { tr, cells, add, row }; rendered.set(row.url, entry);
             add.addEventListener('click', () => { dialog.close(); Promise.resolve(onAdd(entry.row)).catch(error => report(error.message || String(error), true)); });
-            td.append(add); tr.append(...cells, td);
+            if (external(row)) {
+                const link = document.createElement('a');
+                link.href = row.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+                link.textContent = '↗'; link.title = kt('external');
+                link.setAttribute('aria-label', link.title + ': ' + row.name);
+                td.append(link);
+            } else td.append(add);
+            tr.append(...cells, td);
         }
         entry.row = row;
         const result = checks.get(row.url);
         const values = [row.name + (row.loc ? '\n' + row.loc : ''), kiwiEndpoint(row.url), `${(row.bands[0] / 1e6).toFixed(2)}–${(row.bands[1] / 1e6).toFixed(2)} MHz`,
-            result?.free == null ? '—' : `${result.free} / ${result.max}`, kt(result?.status || 'unchecked'),
+            result?.free == null ? '—' : `${result.free} / ${result.max}`, kt(statusKey(row)),
             result?.latencyMs == null ? '—' : Math.round(result.latencyMs).toLocaleString(language) + ' ms'];
         values.forEach((value, i) => { if (entry.cells[i].textContent !== value) entry.cells[i].textContent = value; });
         // Bis 100 ms gruen, ab 1000 ms rot; dazwischen stetig ueber Gelb.
@@ -173,7 +194,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     const emptyRow = document.createElement('tr'), emptyCell = document.createElement('td'); emptyCell.colSpan = 7; emptyRow.append(emptyCell);
     function render() {
         places();
-        $('.kiwi-available').disabled = relayMissing;
+        $('.kiwi-local').hidden = !secure || !selectedRegion();
         for (const selector of ['.kiwi-tools', '.kiwi-table-scroll']) $(selector).hidden = !selectedRegion();
         $('.kiwi-loading').textContent = !selectedRegion() ? kt('chooseContinent') : directoryInfo === null ? kt('loading') : directoryInfo;
         const scope = rows.filter(inRegion);
@@ -204,34 +225,35 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     }
     async function checkAll() {
         if (!dialog.open || !selectedRegion() || running) return;
-        if (relayMissing) { render(); note(kt('relay')); return; }
         abort = new AbortController(); const signal = abort.signal, run = ++generation;
         const attempted = new Set();
-        const next = () => rows.find(row => inRegion(row) && !attempted.has(row.url) && !checks.get(row.url)?.checkedAt);
-        running = true; note(message || kt('checking'));
+        const next = () => rows.find(row => inRegion(row) && !attempted.has(row.url) && !external(row) && !checks.get(row.url)?.checkedAt);
+        running = true; note(kt('checking'));
         // Alle Empfaenger der geografischen Auswahl pruefen; Sortierung und Textsuche
         // beeinflussen nur die Anzeige. Schliessen/Regionswechsel bricht sofort ab.
         await Promise.all(Array.from({ length: 3 }, async () => {
-            while (!signal.aborted && !relayMissing) {
+            while (!signal.aborted) {
                 const row = next(); if (!row) break;
                 attempted.add(row.url); checks.set(row.url, { status: 'pending' }); render();
                 let result;
-                try { result = kiwiStatus(await fetchKiwi('status', { url: row.url }, AbortSignal.any([signal, AbortSignal.timeout(10000)]))); }
-                catch (error) { if (signal.aborted) return; result = { status: 'unreachable', checkedAt: Date.now(), reason: error.detail || error.message, ...error.diagnostics }; if (error.message === 'relay') { relayMissing = true; message = kt('relay'); result.status = 'relayStatus'; } }
+                try { result = kiwiStatus(await checkStatus(row.url, AbortSignal.any([signal, AbortSignal.timeout(10000)]))); }
+                catch (error) {
+                    if (signal.aborted) return;
+                    result = { status: 'unreachable', checkedAt: Date.now(), reason: error.cause?.message || error.message };
+                }
                 if (run !== generation) return;
-                if (['unreachable', 'offline'].includes(result.status)) logKiwiFailure(row.url, kt(result.status), { reason: result.reason || result.status, ...kiwiDiagnostics(result) });
+                if (['unreachable', 'offline'].includes(result.status)) logKiwiFailure(row.url, kt(result.status), { reason: result.reason || result.status });
                 checks.set(row.url, result); render();
             }
         }));
         if (run === generation) {
-            if (relayMissing) for (const row of rows.filter(inRegion)) checks.set(row.url, { status: 'relayStatus' });
-            running = false; render(); note(message);
+            running = false; render(); note('');
         }
     }
     async function load() {
         directoryAbort?.abort(); directoryAbort = new AbortController();
         const signal = directoryAbort.signal, run = ++loadGeneration;
-        stopChecks(); checks.clear(); relayMissing = false; message = '';
+        stopChecks(); checks.clear();
         if (!selectedRegion()) { running = false; render(); note(''); return; }
         if (selectedRegion() === 'manual') { directoryInfo = ''; render(); checkAll(); return; }
         directoryInfo = null; $('.kiwi-loading').textContent = kt('loading'); render();
@@ -265,12 +287,14 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         event.preventDefault();
         try {
             const url = kiwiUrl($('.kiwi-manual input').value);
+            if (!normalizeKiwiReceivers([{ url }]).length) throw new Error('invalid');
+            if (external({ url })) $('.kiwi-available').checked = false;
             directoryAbort?.abort(); loadGeneration++;
             checks.delete(url);
             manualRows.set(url, { url, name: new URL(url).host });
             rows = normalizeKiwiReceivers([manualRows.get(url), ...rows], maxReceivers).map(row => ({ ...row, country: kiwiCountry(row.gps) }));
-            stopChecks(); country = ''; place = ''; $('.kiwi-continent').value = 'manual'; countries(); remember(); directoryInfo = ''; relayMissing = false;
-            $('.kiwi-search').value = url; message = ''; render(); checkAll();
+            stopChecks(); country = ''; place = ''; $('.kiwi-continent').value = 'manual'; countries(); remember(); directoryInfo = '';
+            $('.kiwi-search').value = url; render(); checkAll();
         } catch { note(kt('invalid')); }
     });
     dialog.addEventListener('close', () => { generation++; loadGeneration++; abort?.abort(); directoryAbort?.abort(); clearTimeout(searchTimer); running = false; });

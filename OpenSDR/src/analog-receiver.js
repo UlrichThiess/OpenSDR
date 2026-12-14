@@ -1,9 +1,10 @@
+import { appWorker } from './app-worker.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
 import { ReceptionDiagnostics } from './reception-diagnostics.js';
 import { getMode } from '@jtarrio/signals/demod/modes.js';
 
 export class AnalogReceiver {
-    constructor(controls, player, { makeWorker = () => new Worker(new URL('assets/analog-worker.js', document.baseURI)),
+    constructor(controls, player, { makeWorker = () => appWorker('analog-worker.js'),
         accepts = () => true, diagnostics = () => null, timeout = 10000, log = consoleDiagnostics } = {}) {
         Object.assign(this, { player, makeWorker, accepts, diagnostics, timeout, log });
         this.health = new ReceptionDiagnostics(log);

@@ -47,7 +47,7 @@ function ui({ playing = false, demo = false } = {}) {
     });
     const context = vm.createContext({ $, state, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
         kiwiSourceName, kiwiNameDialog: { open: async name => name.slice(0, 20) },
-        fetchKiwi: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
+        fetchKiwiStatus: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
         KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },
         consoleDiagnostics: { error: (code, message) => events.push('error:' + code + ':' + message) },
         changeMode: mode => { state.mode = mode; }, tune: async hz => { state.hz = hz; }, tuner: { set: async () => {} }, selectedSource: demo ? 'demo' : 'usb', kt: x => x, document: { querySelectorAll: () => [] }, controlDefaults, receiverProfiles, usbProvider: provider, navigator: { usb }, window: { isSecureContext: true }, RSP_RATES, RTL_RATES, rspLnaMax, locale: 'de-DE',
@@ -238,7 +238,7 @@ test('Kiwi-Plus wechselt von USB, speichert ohne Duplikate und startet nach der 
 
 test('Kiwi-Startfehler behaelt gespeicherte Quelle und beendet Audio; kein Stream bei belegtem Empfaenger', async () => {
     const f = ui(), row = { url: 'http://receiver.example/', name: 'Kiwi test', loc: '', bands: [0, 30000000] };
-    f.context.fetchKiwi = async () => ({ status: 'active', users: 4, users_max: 4, ext_api: 4 });
+    f.context.fetchKiwiStatus = async () => ({ status: 'active', users: 4, users_max: 4, ext_api: 4 });
     await f.context.addKiwiSource(row);
     assert.equal(f.context.kiwiReceivers.length, 1); assert.equal(f.$('source').value, 'kiwi:' + row.url);
     assert.equal(f.state.playing, false); assert.equal(f.audio(), false); assert.equal(f.state.busy, false);

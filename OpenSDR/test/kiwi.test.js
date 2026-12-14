@@ -25,7 +25,6 @@ test('Kiwi URLs, Deduplizierung, untrusted Namen und Frequenzgrenzen', () => {
 test('Verfuegbarkeit setzt ausdrueckliche API-Freigabe voraus und unterscheidet Fehler', () => {
     const base = { status: 'active', users: '1', users_max: '4', ext_api: '2' };
     assert.deepEqual(kiwiStatus(base).status, 'available'); assert.equal(kiwiStatus(base).free, 3);
-    assert.deepEqual(kiwiStatus({ ...base, status: 'offline', resolvedIps: ['8.8.8.8', '2001:4860:4860::8888'] }).resolvedIps, ['8.8.8.8', '2001:4860:4860::8888']);
     for (const [extra, expected] of [[{ ext_api: 0 }, 'forbidden'], [{ ext_api: undefined }, 'unknown'], [{ ext_api: '' }, 'unknown'],
         [{ users: 4 }, 'busy'], [{ status: 'offline' }, 'offline'], [{ offline: 'yes' }, 'offline'], [{ auth: 'password' }, 'password'],
         [{ status: 'private' }, 'private'], [{ users: undefined }, 'unknown']]) assert.equal(kiwiStatus({ ...base, ...extra }).status, expected);
@@ -41,7 +40,7 @@ test('Gespeicherte Quellen ueberleben Normalisierung und JSON-Sicherung', () => 
     assert.equal(restored.preferences.controls.source, 'kiwi:' + receiver.url);
     assert.equal(normalizePreferences({ controls: { source: 'kiwi:missing' } }).controls.source, 'usb');
 });
-test('Laufzeit akzeptiert nur gueltige nichtnegative Messwerte und bleibt bei alten Relays leer', () => {
+test('Laufzeit akzeptiert nur gueltige nichtnegative Messwerte und bleibt ohne Messung leer', () => {
     for (const value of [undefined, null, '', false, -1, Infinity, 'NaN']) assert.equal(kiwiStatus({ latencyMs: value }).latencyMs, null);
     assert.equal(kiwiStatus({ latencyMs: 125.4 }).latencyMs, 125.4);
     assert.equal(kiwiStatus({ latencyMs: 0 }).latencyMs, 0);
@@ -99,7 +98,7 @@ test('Verbindung wartet auf PCM, startet Wasserfall und gibt beide Sockets frei'
     assert.ok(sockets[0].sent.includes('SET compression=0'));
     sockets[0].onmessage({ data: audio() }); await starting;
     assert.equal(played.length, 1); assert.equal(sockets.length, 2);
-    const urls = sockets.map(s => new URL(s.url)); assert.equal(urls[0].searchParams.get('session'), urls[1].searchParams.get('session'));
+    assert.deepEqual(sockets.map(s => s.url), ['ws://receiver.example:8073/' + client.session + '/SND', 'ws://receiver.example:8073/' + client.session + '/W/F']);
     sockets[1].onopen(); sockets[1].onmessage({ data: msg('bandwidth=30000000 wf_setup') });
     assert.ok(sockets[1].sent.includes('SET wf_comp=0'));
     sockets[0].onclose(); assert.equal(errors.length, 1); assert.ok(sockets.every(s => s.closed));
@@ -115,20 +114,35 @@ test('Abbruch und belegte Empfaenger hinterlassen weder Sockets noch Startverspr
     }
 });
 
-test('Fehlgeschlagener WebSocket gibt sofort frei und protokolliert Relay-Ursache mit URL und Port', async t => {
-    const warnings = [], diagnoses = [];
+test('WSS verwendet den Pfad des KiwiSDR, Fehler loesen keine weiteren Netzabfragen aus', async t => {
+    const warnings = [], requests = [];
     t.mock.method(console, 'warn', (...args) => warnings.push(args));
+    t.mock.method(globalThis, 'fetch', async url => { requests.push(url); });
     let socket;
-    const client = new KiwiClient({ url: 'http://22200.proxy.kiwisdr.com/', player: {}, tuning: () => ({}),
-        makeSocket: () => (socket = { close() { this.closed = true; } }),
-        diagnose: async (route, params) => { diagnoses.push([route, params]); return { error: 'upstream_websocket_http_404', resolvedHost: 'proxy2.example', resolvedPort: 8073, resolvedIps: ['8.8.8.8'], blockedIps: [] }; }
-    });
-    const start = client.start(); socket.onerror();
-    await assert.rejects(start, /disconnected/); assert.equal(socket.closed, true);
-    await new Promise(resolve => setImmediate(resolve));
-    assert.equal(diagnoses.length, 1); assert.equal(diagnoses[0][1].stream, 'SND');
-    assert.ok(warnings.some(([message]) => message.includes('http://22200.proxy.kiwisdr.com:80') && message.includes('upstream_websocket_http_404')));
-    const [message, details] = warnings.find(([message]) => message.includes('upstream_websocket_http_404'));
-    assert.ok(message.includes('IP: 8.8.8.8')); assert.deepEqual(details.resolvedIps, ['8.8.8.8']);
-    assert.equal(details.resolvedHost, 'proxy2.example'); assert.equal(details.resolvedPort, 8073); assert.equal(details.stream, 'SND');
+    const client = new KiwiClient({ url: 'https://kiwi.example:444/radio/', player: {}, tuning: () => ({}),
+        makeSocket: url => (socket = { url, close() { this.closed = true; } }) });
+    const start = client.start();
+    assert.equal(socket.url, 'wss://kiwi.example:444/radio/' + client.session + '/SND');
+    socket.onerror(); await assert.rejects(start, /disconnected/);
+    assert.equal(socket.closed, true); assert.deepEqual(requests, []);
+    assert.ok(warnings.some(([message]) => message.includes('https://kiwi.example:444/radio/')));
+});
+
+test('Blockierter WebSocket hinterlaesst keine Timer, bei fehlendem Wasserfall spielt Audio weiter', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const blocked = new KiwiClient({ url: receiver.url, makeSocket: () => { throw new Error('blocked'); } });
+    await assert.rejects(blocked.start(), /blocked/); assert.ok(blocked.closed);
+    let socket;
+    const warnings = [];
+    const client = new KiwiClient({ url: receiver.url, player: { sampleRate: 48000, play() {} }, onWarning: code => warnings.push(code),
+        tuning: () => ({ hz: 7100000, mode: 'AM', bandwidth: 6000 }),
+        makeSocket: () => {
+            if (socket) throw new Error('blocked');
+            return socket = { readyState: 1, send() {}, close() {} };
+        } });
+    const start = client.start();
+    socket.onmessage({ data: msg('sample_rate=12000') });
+    socket.onmessage({ data: audio() }); await start;
+    assert.deepEqual(warnings, ['waterfall']); assert.equal(client.closed, false);
+    client.close();
 });
