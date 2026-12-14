@@ -248,13 +248,39 @@ test('Ortsauswahl aus Verbindungen gruppiert Standorte, filtert Pruefung und Lis
     await select(place, '');
     assert.equal(f.dialog.querySelector('tbody').children.length, 4, 'Alle schliesst Empfaenger ohne Standorttext ein');
     await select(country, 'FR');
-    assert.equal(f.picker.selection().place, ''); assert.deepEqual(options(), ['Alle', 'Paris, France']);
-    await select(place, 'paris, france');
+    assert.equal(f.picker.selection().place, ''); assert.deepEqual(options(), ['Alle', 'Paris']);
+    await select(place, 'paris');
     await select(continent, 'NA');
     assert.deepEqual(f.picker.selection(), { continent: 'NA', country: '', place: '' });
     assert.deepEqual(options(), ['Alle', 'New York']);
     await select(continent, 'manual');
     assert.equal(place.disabled, true); assert.equal(place.value, ''); f.picker.close();
+});
+
+test('Gekuerzte Ortsnamen gruppieren Schreibweisen; gespeicherte Originalnamen filtern weiterhin richtig', async t => {
+    const checked = [], list = [
+        { url: 'http://first.example/', name: 'A', loc: 'Berlin, Germany', gps: [52.5, 13.4] },
+        { url: 'http://second.example/', name: 'B', loc: 'Berlin, Deutschland', gps: [52.5, 13.4] },
+        { url: 'http://third.example/', name: 'C', loc: 'Berlin', gps: [52.5, 13.4] },
+        { url: 'http://other.example/', name: 'D', loc: 'Hamburg, Germany', gps: [53.5, 10] }
+    ];
+    const f = setup(t, async value => {
+        const receiver = new URL(value).searchParams.get('url');
+        if (!receiver) return json({ schema: 1, receivers: list });
+        checked.push(receiver); return json({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
+    }, { initialSelection: { continent: 'EU', country: 'DE', place: 'Berlin, Germany' } });
+    f.picker.open(); await settle();
+    const place = f.dialog.querySelector('.kiwi-place'), country = f.dialog.querySelector('.kiwi-country');
+    assert.deepEqual(place.children.map(option => option.textContent), ['Alle', 'Berlin', 'Hamburg']);
+    assert.equal(place.value, 'berlin'); assert.equal(checked.length, 3);
+    assert.equal(f.picker.selection().place, 'Berlin, Germany');
+    assert.equal(f.dialog.querySelector('tbody').children.length, 3);
+    place.value = 'hamburg'; place.fire('change'); await settle();
+    assert.equal(f.picker.selection().place, 'Hamburg, Germany');
+    f.picker.close(); f.picker.open(); await settle(); assert.equal(place.value, 'hamburg');
+    country.value = ''; country.fire('change'); await settle();
+    assert.deepEqual(place.children.map(option => option.textContent), ['Alle', 'Berlin', 'Berlin, Deutschland', 'Berlin, Germany', 'Hamburg, Germany']);
+    f.picker.close();
 });
 
 test('Ortswechsel bricht laufende Pruefungen ab und verwirft spaete Ergebnisse des alten Orts', async t => {

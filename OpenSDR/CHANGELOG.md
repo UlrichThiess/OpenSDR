@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.7.12 – Kürzere Ortsnamen bei ausgewähltem Land
+
+- In der Ortsauswahl entfällt ein eindeutig abgetrennter, passender Länderzusatz, beispielsweise „Berlin, Germany“ → „Berlin“. Unterstützt werden die Ländernamen aller angebotenen Länder in Deutsch, Englisch, Französisch und Italienisch sowie die wahrscheinliche Landessprache und verbreitete Kurzformen.
+- Bei „Land: Alle“ bleiben Länderzusätze sichtbar. Eigenständige Orts-/Regionsnamen und unklare Angaben werden beibehalten. Gleich benannte Orte werden nach der Kürzung zusammengefasst; gespeicherte Originalangaben filtern weiterhin korrekt.
+
 ## 2.2.7.11 – Ortsauswahl für KiwiSDR
 
 - Zusätzlich zu Kontinent und Land filtert „Ort“ nach den Standortangaben der geladenen Verbindungen. Gleiche Angaben werden unabhängig von Groß-/Kleinschreibung und mehrfachen Leerzeichen zusammengefasst und alphabetisch sortiert. „Alle“ zeigt auch Empfänger ohne Ortsangabe.

@@ -40,6 +40,43 @@ export function kiwiPlace(value) {
     return typeof value === 'string' ? value.normalize('NFC').replace(/[\x00-\x1f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180) : '';
 }
 
+const placeCountries = new Map();
+const countryAliases = {
+    US: ['USA', 'United States of America'], GB: ['UK', 'Great Britain'],
+    CZ: ['Czech Republic', 'Czech'], KR: ['Republic of Korea'],
+    SK: ['Slovak Republic'], BA: ['Bosnia and Herzegovina'],
+    TZ: ['United Republic of Tanzania'], VN: ['Viet Nam']
+};
+const countryNameKey = value => value.normalize('NFKD').toLowerCase().replace(/[\p{M}\p{S}]/gu, '').trim().replace(/^the\s+/, '').replace(/[\p{P}\s]/gu, '');
+
+export function kiwiPlaceLabel(value, country) {
+    const original = kiwiPlace(value);
+    if (!Object.hasOwn(countryContinents, country)) return original;
+    if (!placeCountries.has(country)) {
+        const aliases = [country, ...(countryAliases[country] || [])];
+        const locales = new Set(['en', 'de', 'fr', 'it', new Intl.Locale('und-' + country).maximize().language]);
+        for (const locale of locales) for (const style of ['long', 'short']) {
+            aliases.push(new Intl.DisplayNames([locale], { type: 'region', style }).of(country));
+        }
+        placeCountries.set(country, new Set(aliases.map(countryNameKey)));
+    }
+    const aliases = placeCountries.get(country);
+    let label = original, changed;
+    do {
+        changed = false;
+        // Nur klar abgetrennte Laenderzusaetze entfernen. "South Australia"
+        // oder "New Germany" sind eigenstaendige Orts-/Regionsnamen.
+        for (const separator of label.matchAll(/[,;|/]|\s[-–—]\s|\(/gu)) {
+            const before = label.slice(0, separator.index).trim();
+            const suffix = label.slice(separator.index + separator[0].length);
+            if (before && aliases.has(countryNameKey(suffix))) {
+                label = before; changed = true; break;
+            }
+        }
+    } while (changed);
+    return label;
+}
+
 export function normalizeKiwiSelection(value) {
     if (!value || ![...kiwiContinents, 'manual'].includes(value.continent)) return null;
     return { continent: value.continent, country: value.continent === 'manual' ? ''

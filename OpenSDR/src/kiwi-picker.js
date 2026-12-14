@@ -1,7 +1,7 @@
 import { fetchKiwi, kiwiUrl, kiwiEndpoint, kiwiDiagnostics, logKiwiFailure, loadKiwiDirectory, kiwiDirectories, normalizeKiwiReceivers, kiwiStatus } from './kiwi-directory.js';
 import { kt } from './kiwi-i18n.js';
 import { kiwiContinents } from './kiwi-continents.js';
-import { kiwiCountry, kiwiPlace, browserKiwiSelection, normalizeKiwiSelection } from './kiwi-countries.js';
+import { kiwiCountry, kiwiPlace, kiwiPlaceLabel, browserKiwiSelection, normalizeKiwiSelection } from './kiwi-countries.js';
 import { language } from './i18n.js';
 
 export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiDirectory, initialSelection, onSelectionChange = () => {}, languages }) {
@@ -58,7 +58,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     $('.kiwi-continent').value = initial.continent;
     let country = initial.country, place = initial.place;
     let placeNames = new Map();
-    const placeKey = value => kiwiPlace(value).toLowerCase();
+    const placeKey = value => kiwiPlaceLabel(value, country).toLowerCase();
     const names = new Intl.DisplayNames([language], { type: 'region' });
     const selection = () => ({ continent: selectedRegion(), country, place });
     const remember = () => onSelectionChange(selection());
@@ -76,7 +76,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         }
         // Gespeicherte Auswahl auch waehrend eines Verzeichnisabrufs erhalten.
         if (place && !placeNames.has(placeKey(place))) placeNames.set(placeKey(place), place);
-        const options = [...placeNames].sort((a, b) => collator.compare(a[1], b[1]));
+        const options = [...placeNames].map(([key, label]) => [key, kiwiPlaceLabel(label, country)]).sort((a, b) => collator.compare(a[1], b[1]));
         $('.kiwi-place').replaceChildren(...[['', kt('all')], ...options].map(([key, label]) => {
             const option = document.createElement('option'); option.value = key; option.textContent = label; return option;
         }));

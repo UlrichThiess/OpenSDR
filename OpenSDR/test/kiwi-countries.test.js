@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { kiwiCountry, browserKiwiSelection, normalizeKiwiSelection } from '../src/kiwi-countries.js';
+import { kiwiCountry, kiwiPlaceLabel, browserKiwiSelection, normalizeKiwiSelection } from '../src/kiwi-countries.js';
+import { countryContinents } from '../src/kiwi-country-regions.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 
@@ -11,6 +12,36 @@ test('Laender aus Koordinaten: Grenzen, Inseln, Uebersee und Enklaven', () => {
         [[-29.31, 27.48], 'LS'], [[4.9, -52.32], 'FR'], [[64.15, -21.94], 'IS'], [[-41.29, 174.78], 'NZ']
     ]) assert.equal(kiwiCountry(gps), code, String(gps));
     assert.equal(kiwiCountry(null), 'unknown'); assert.equal(kiwiCountry([0, -140]), 'unknown');
+});
+
+test('Ortsanzeige entfernt eindeutige Laenderzusaetze und erhaelt eigenstaendige Orts-/Regionsnamen', () => {
+    for (const [country, original, label] of [
+        ['DE', 'Berlin, Germany', 'Berlin'], ['DE', 'FREITAL, GERMANY', 'FREITAL'],
+        ['DE', 'Hamburg, Drage, 🇩🇪 Germany 🇩🇪', 'Hamburg, Drage'], ['DE', 'Berlin (Deutschland)', 'Berlin'],
+        ['DE', 'Berlin, Allemagne', 'Berlin'], ['DE', 'Berlin, Germania', 'Berlin'], ['DE', 'Berlin, Germany (DE)', 'Berlin'],
+        ['FR', 'Lille, France', 'Lille'], ['GB', 'London, United Kingdom.', 'London'], ['GB', 'London, UK', 'London'],
+        ['US', 'Brownsville, Texas, USA', 'Brownsville, Texas'], ['US', 'Boston, U.S.A.', 'Boston'],
+        ['US', 'Boston, United States of America', 'Boston'], ['NZ', 'Masterton, New Zealand', 'Masterton'],
+        ['NL', 'Rotterdam, The Netherlands.', 'Rotterdam'], ['NL', 'Rotterdam, 🇳🇱 The Netherlands 🇳🇱', 'Rotterdam'], ['NL', 'Delfzijl, Nederland', 'Delfzijl'],
+        ['ES', 'Alcudia Mallorca, España', 'Alcudia Mallorca'], ['BR', 'Palhoça, Santa Catarina, Brasil', 'Palhoça, Santa Catarina'],
+        ['CZ', 'Sedlcany, Czech Republic', 'Sedlcany'], ['KR', 'Daejeon, Republic of KOREA', 'Daejeon'],
+        ['CH', 'Kefikon / Switzerland', 'Kefikon'], ['BE', 'Evergem - Belgium', 'Evergem'],
+        ['IS', 'Orlygshofn; Iceland', 'Orlygshofn'], ['AT', 'Lower Austria / Austria', 'Lower Austria'],
+        ['ZA', 'Gqeberha, South Africa', 'Gqeberha'], ['AU', 'Tasmania, Australia', 'Tasmania'],
+        ['AU', 'Near Tarlee, South Australia', 'Near Tarlee, South Australia'], ['AU', 'Western Australia', 'Western Australia'],
+        ['DE', 'New Germany', 'New Germany'], ['DE', 'Germany', 'Germany'], ['DE', 'Berlin, Germany Antenna', 'Berlin, Germany Antenna'],
+        ['DE', 'Paris, France', 'Paris, France'], ['', 'Berlin, Germany', 'Berlin, Germany'], ['unknown', 'Berlin, Germany', 'Berlin, Germany'],
+        ['DE', '', ''], ['DE', null, '']
+    ]) assert.equal(kiwiPlaceLabel(original, country), label, country + ': ' + original);
+});
+
+test('Ortsanzeige unterstuetzt die Standard-Laendernamen aller angebotenen Laender in allen Oberflaechensprachen', () => {
+    for (const locale of ['de', 'en', 'fr', 'it']) {
+        const names = new Intl.DisplayNames([locale], { type: 'region' });
+        for (const country of Object.keys(countryContinents)) {
+            assert.equal(kiwiPlaceLabel('Testort, ' + names.of(country), country), 'Testort', locale + ': ' + country);
+        }
+    }
 });
 
 test('Browserregion hat Vorrang vor abgeleiteter Sprachregion; gespeicherte Auswahl bleibt unabhaengig', () => {
