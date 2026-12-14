@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.7.13 – Ortsnamen und Verfügbarkeitsfilter
+
+- Länderzusätze in der Ortsauswahl werden auch nach einem Leerzeichen entfernt, beispielsweise „Berlin Germany“ → „Berlin“.
+- Der standardmäßig aktive Schalter „Verfügbar“ ersetzt „Alle anzeigen“ und filtert auch die Ortsauswahl. Orte ohne verfügbare Empfänger entfallen; eine dadurch ungültige Ortsauswahl wird auf „Alle“ zurückgesetzt. Gespeicherte Orte bleiben während ihrer Prüfung erhalten.
+- Nicht erreichbare Empfänger werden als Ergebnis der Statusabfrage mit HTTP 200 gemeldet. Die Browserkonsole enthält dafür nur die Diagnosewarnung mit URL, Port und aufgelösten IP-Adressen; die zusätzliche rote HTTP-502-Meldung entfällt. Alte Relay-Antworten bleiben kompatibel.
+
 ## 2.2.7.12 – Kürzere Ortsnamen bei ausgewähltem Land
 
 - In der Ortsauswahl entfällt ein eindeutig abgetrennter, passender Länderzusatz, beispielsweise „Berlin, Germany“ → „Berlin“. Unterstützt werden die Ländernamen aller angebotenen Länder in Deutsch, Englisch, Französisch und Italienisch sowie die wahrscheinliche Landessprache und verbreitete Kurzformen.

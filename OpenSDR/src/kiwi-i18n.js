@@ -38,7 +38,6 @@ const messages = {
     inRegion: ['in dieser Auswahl', 'in this selection', 'dans cette sélection', 'in questa selezione'],
     search: ['Name, Standort, Host/IP oder Port suchen', 'Search name, location, host/IP or port', 'Rechercher un nom, lieu, hôte/IP ou port', 'Ricerca per nome, località, host/IP o porta'],
     availableOnly: ['Nur verfügbare', 'Available only', 'Disponibles uniquement', 'Solo disponibili'],
-    allReceivers: ['Alle anzeigen', 'Show all', 'Tout afficher', 'Mostra tutti'],
     checked: ['geprüft', 'checked', 'vérifiés', 'verificati'],
     inDirectory: ['im Verzeichnis', 'in directory', 'dans l’annuaire', 'nell’elenco'],
     refresh: ['Neu laden', 'Reload', 'Recharger', 'Ricarica'],

@@ -11,7 +11,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         <div class="kiwi-region"><label class="kiwi-continent-label"><span></span><select class="kiwi-continent"></select></label>
             <label class="kiwi-country-label"><span></span><select class="kiwi-country"></select></label>
             <label class="kiwi-place-label"><span></span><select class="kiwi-place"></select></label><output class="kiwi-count" aria-live="polite"></output></div>
-        <div class="kiwi-tools"><input type="search" class="kiwi-search"><label><input type="checkbox" class="kiwi-all"> <span></span></label><button type="button" class="kiwi-refresh"></button></div>
+        <div class="kiwi-tools"><input type="search" class="kiwi-search"><label><span></span><input type="checkbox" role="switch" class="kiwi-available settings-switch" checked></label><button type="button" class="kiwi-refresh"></button></div>
         <form class="kiwi-manual"><input type="url" required placeholder="http://kiwisdr.example:8073/"><button type="submit"></button></form>
         <p class="kiwi-loading" role="status"></p>
         <p class="kiwi-notice" role="status" aria-live="polite"></p>
@@ -28,7 +28,8 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         option.textContent = kt(code ? 'continent_' + code : 'chooseContinent'); $('.kiwi-continent').append(option);
     }
     $('.kiwi-search').placeholder = kt('search'); $('.kiwi-search').setAttribute('aria-label', kt('search'));
-    $('.kiwi-tools span').textContent = kt('allReceivers'); $('.kiwi-refresh').textContent = '↻ ' + kt('refresh');
+    $('.kiwi-tools span').textContent = kt('available'); $('.kiwi-available').checked = true;
+    $('.kiwi-refresh').textContent = '↻ ' + kt('refresh');
     $('.kiwi-refresh').setAttribute('aria-label', kt('refresh')); $('.kiwi-refresh').title = kt('reloadHelp');
     $('.kiwi-manual input').setAttribute('aria-label', kt('manual')); $('.kiwi-manual button').textContent = kt('check');
     const sortKeys = ['name', 'endpoint', 'range', 'slots', 'status'];
@@ -57,12 +58,12 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     const initial = normalizeKiwiSelection(initialSelection) || browserKiwiSelection(languages);
     $('.kiwi-continent').value = initial.continent;
     let country = initial.country, place = initial.place;
-    let placeNames = new Map();
+    let placeNames = new Map(), placeOptions = '';
     const placeKey = value => kiwiPlaceLabel(value, country).toLowerCase();
     const names = new Intl.DisplayNames([language], { type: 'region' });
     const selection = () => ({ continent: selectedRegion(), country, place });
     const remember = () => onSelectionChange(selection());
-    const shortlist = () => !$('.kiwi-all').checked && !relayMissing;
+    const shortlist = () => $('.kiwi-available').checked && !relayMissing;
     const selectedRegion = () => $('.kiwi-continent').value;
     const inContinent = row => selectedRegion() === 'manual' ? manualRows.has(row.url)
         : selectedRegion() && (row.continent || 'unknown') === selectedRegion();
@@ -70,16 +71,28 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     const inRegion = row => inCountry(row) && (!place || placeKey(row.loc) === placeKey(place));
     function places() {
         placeNames = new Map();
-        for (const row of rows.filter(inCountry)) {
+        const scope = rows.filter(inCountry);
+        for (const row of scope.filter(row => shortlist() ? checks.get(row.url)?.status === 'available' : reachable(row))) {
             const label = kiwiPlace(row.loc), key = placeKey(label);
             if (key && !placeNames.has(key)) placeNames.set(key, label);
         }
-        // Gespeicherte Auswahl auch waehrend eines Verzeichnisabrufs erhalten.
-        if (place && !placeNames.has(placeKey(place))) placeNames.set(placeKey(place), place);
+        let pendingPlace = '';
+        if (place && !placeNames.has(placeKey(place))) {
+            // Gespeicherten Ort bis zum Ende seiner Pruefung erhalten. Danach
+            // auf Alle zurueckfallen, wenn kein passender Empfaenger uebrig ist.
+            const pending = !dialog.open || directoryInfo === null || scope.some(row => placeKey(row.loc) === placeKey(place) && !checks.get(row.url)?.checkedAt);
+            if (pending) { pendingPlace = placeKey(place); placeNames.set(pendingPlace, place); }
+            else { place = ''; remember(); }
+        }
         const options = [...placeNames].map(([key, label]) => [key, kiwiPlaceLabel(label, country)]).sort((a, b) => collator.compare(a[1], b[1]));
-        $('.kiwi-place').replaceChildren(...[['', kt('all')], ...options].map(([key, label]) => {
-            const option = document.createElement('option'); option.value = key; option.textContent = label; return option;
-        }));
+        const signature = JSON.stringify([options, pendingPlace]);
+        if (signature !== placeOptions) {
+            placeOptions = signature;
+            $('.kiwi-place').replaceChildren(...[['', kt('all')], ...options].map(([key, label]) => {
+                const option = document.createElement('option'); option.value = key; option.textContent = label;
+                option.disabled = !!key && key === pendingPlace; return option;
+            }));
+        }
         $('.kiwi-place').value = placeKey(place);
         $('.kiwi-place').disabled = !selectedRegion() || selectedRegion() === 'manual' || !placeNames.size;
     }
@@ -140,6 +153,8 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     }
     const emptyRow = document.createElement('tr'), emptyCell = document.createElement('td'); emptyCell.colSpan = 6; emptyRow.append(emptyCell);
     function render() {
+        places();
+        $('.kiwi-available').disabled = relayMissing;
         for (const selector of ['.kiwi-tools', '.kiwi-table-scroll']) $(selector).hidden = !selectedRegion();
         $('.kiwi-loading').textContent = !selectedRegion() ? kt('chooseContinent') : directoryInfo === null ? kt('loading') : directoryInfo;
         const scope = rows.filter(inRegion);
@@ -225,7 +240,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     $('.kiwi-country').addEventListener('change', () => { country = $('.kiwi-country').value; place = ''; places(); remember(); stopChecks(); render(); checkAll(); });
     $('.kiwi-place').addEventListener('change', () => { place = placeNames.get($('.kiwi-place').value) || ''; remember(); stopChecks(); render(); checkAll(); });
     $('.kiwi-search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { render(); }, 250); });
-    $('.kiwi-all').addEventListener('change', () => { render(); });
+    $('.kiwi-available').addEventListener('change', () => { render(); checkAll(); });
     $('.kiwi-refresh').addEventListener('click', load);
     $('.kiwi-manual').addEventListener('submit', event => {
         event.preventDefault();

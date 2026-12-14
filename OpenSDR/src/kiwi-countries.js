@@ -64,9 +64,8 @@ export function kiwiPlaceLabel(value, country) {
     let label = original, changed;
     do {
         changed = false;
-        // Nur klar abgetrennte Laenderzusaetze entfernen. "South Australia"
-        // oder "New Germany" sind eigenstaendige Orts-/Regionsnamen.
-        for (const separator of label.matchAll(/[,;|/]|\s[-–—]\s|\(/gu)) {
+        // Auch Leerzeichen trennen Laenderzusaetze; nie innerhalb eines Wortes kuerzen.
+        for (const separator of label.matchAll(/[,;|/]|\s[-–—]\s|\(|\s+/gu)) {
             const before = label.slice(0, separator.index).trim();
             const suffix = label.slice(separator.index + separator[0].length);
             if (before && aliases.has(countryNameKey(suffix))) {

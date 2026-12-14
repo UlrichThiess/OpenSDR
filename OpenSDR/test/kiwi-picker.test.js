@@ -30,7 +30,7 @@ function setup(t, request, { all = true, continent = 'unknown', saved = [], init
     const added = [], selections = [];
     const picker = initKiwiPicker({ saved: () => saved, initialSelection, languages, onSelectionChange: value => selections.push(value), onAdd: row => added.push(row), report: () => {},
         loadDirectory: options => loadKiwiDirectory({ ...options, fallback: null, storage: null }) });
-    const dialog = document.body.children[0]; dialog.querySelector('.kiwi-all').checked = all;
+    const dialog = document.body.children[0]; if (all !== null) dialog.querySelector('.kiwi-available').checked = !all;
     return { picker, added, selections, dialog, open() { picker.open(); if (dialog.querySelector('.kiwi-continent').value !== continent) { dialog.querySelector('.kiwi-continent').value = continent; dialog.querySelector('.kiwi-continent').fire('change'); } } };
 }
 test('Oeffnen laedt direktes Verzeichnis ohne Relay; Liste bleibt sichtbar und Plus gesperrt', async t => {
@@ -164,7 +164,7 @@ test('Alle Empfaenger werden ohne weiteren Klick geprueft und in einer durchgehe
     assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, '012');
     assert.equal(new Set(checked).size, 100);
     assert.equal(f.dialog.querySelector('tbody').children.at(-1).children[0].textContent, '099');
-    f.dialog.querySelector('.kiwi-all').checked = true; f.dialog.querySelector('.kiwi-all').fire('change'); await settle();
+    f.dialog.querySelector('.kiwi-available').checked = false; f.dialog.querySelector('.kiwi-available').fire('change'); await settle();
     assert.equal(f.dialog.querySelector('tbody').children[0].children[0].textContent, '000');
     assert.equal(f.dialog.querySelector('tbody').children.length, 100); f.picker.close();
 });
@@ -179,10 +179,10 @@ test('Alle nicht erreichbaren Empfaenger mit URL, Port, Ursache und vorhandenen 
         const data = new URL(value).searchParams.get('url').includes('missing-0.')
             ? { error: 'private_address', resolvedHost: 'redirected.example', resolvedPort: 8074, resolvedIps: ['8.8.8.8', '100.64.3.4', 'fd00::4'], blockedIps: ['100.64.3.4', 'fd00::4'] }
             : { error: 'upstream_dns' };
-        return new Response(JSON.stringify(data), { status: 502, headers: { 'content-type': 'application/json' } });
+        return json(data);
     }, { all: false });
     f.open(); for (let i = 0; i < 20; i++) await settle();
-    assert.equal(requests, 150); assert.equal(f.picker.checking, false);
+    assert.equal(warnings.length, 150); assert.equal(requests, 150); assert.equal(f.picker.checking, false);
     const [message, details] = warnings.find(([message]) => message.includes('http://missing-0.example:80'));
     assert.ok(message.includes('IP: 8.8.8.8, 100.64.3.4, fd00::4'));
     assert.equal(details.reason, 'private_address'); assert.equal(details.host, 'missing-0.example'); assert.equal(details.port, 80);
@@ -192,6 +192,54 @@ test('Alle nicht erreichbaren Empfaenger mit URL, Port, Ursache und vorhandenen 
     f.picker.close();
 });
 
+
+test('Verfuegbar ist standardmaessig aktiv und filtert auch die Ortsauswahl; Umschalten setzt ausgeblendeten Ort zurueck', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const list = [
+        { url: 'http://free.example/', loc: 'Berlin Germany', gps: [52.5, 13.4] },
+        { url: 'http://busy.example/', loc: 'Hamburg Germany', gps: [53.5, 10] },
+        { url: 'http://gone.example/', loc: 'Bonn Germany', gps: [50.7, 7.1] }
+    ];
+    const f = setup(t, async value => {
+        const receiver = new URL(value).searchParams.get('url');
+        if (!receiver) return json({ schema: 1, receivers: list });
+        if (receiver.includes('gone.')) return json({ error: 'upstream_timeout' });
+        return json({ status: 'active', users: receiver.includes('busy.') ? 4 : 0, users_max: 4, ext_api: 2 });
+    }, { all: null, initialSelection: { continent: 'EU', country: 'DE', place: '' } });
+    const control = f.dialog.querySelector('.kiwi-available'), place = f.dialog.querySelector('.kiwi-place');
+    assert.equal(control.checked, true);
+    f.picker.open(); await settle();
+    assert.deepEqual(place.children.map(option => option.textContent), ['Alle', 'Berlin']);
+    assert.equal(f.dialog.querySelector('tbody').children.length, 1);
+    control.checked = false; control.fire('change'); await settle();
+    assert.deepEqual(place.children.map(option => option.textContent), ['Alle', 'Berlin', 'Hamburg']);
+    place.value = 'hamburg'; place.fire('change'); await settle();
+    assert.equal(f.picker.selection().place, 'Hamburg Germany');
+    control.checked = true; control.fire('change'); await settle();
+    assert.equal(place.value, ''); assert.equal(f.selections.at(-1).place, '');
+    assert.deepEqual(place.children.map(option => option.textContent), ['Alle', 'Berlin']);
+    assert.equal(f.dialog.querySelector('tbody').children.length, 1); f.picker.close();
+});
+
+test('Gespeicherter Ort bleibt waehrend Pruefung erhalten; ohne verfuegbaren Empfaenger werden weitere Orte geprueft', async t => {
+    let resolve;
+    const f = setup(t, async value => {
+        const receiver = new URL(value).searchParams.get('url');
+        if (!receiver) return json({ schema: 1, receivers: [
+            { url: 'http://busy.example/', loc: 'Berlin Germany', gps: [52.5, 13.4] },
+            { url: 'http://free.example/', loc: 'Hamburg Germany', gps: [53.5, 10] }
+        ] });
+        if (receiver.includes('busy.')) await new Promise(r => { resolve = r; });
+        return json({ status: 'active', users: receiver.includes('busy.') ? 4 : 0, users_max: 4, ext_api: 2 });
+    }, { all: null, initialSelection: { continent: 'EU', country: 'DE', place: 'Berlin Germany' } });
+    f.picker.open(); await settle();
+    const place = f.dialog.querySelector('.kiwi-place');
+    assert.equal(place.value, 'berlin'); assert.equal(place.children[1].disabled, true);
+    resolve(); await settle();
+    assert.equal(f.picker.selection().place, '');
+    assert.deepEqual(place.children.map(option => option.textContent), ['Alle', 'Hamburg']);
+    assert.equal(f.dialog.querySelector('tbody').children.length, 1); f.picker.close();
+});
 
 test('Browserregion belegt Kontinent und Land vor; Auswahl bleibt ueber Schliessen und Oeffnen erhalten', async t => {
     const checked = [], list = [

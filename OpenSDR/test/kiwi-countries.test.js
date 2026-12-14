@@ -14,9 +14,9 @@ test('Laender aus Koordinaten: Grenzen, Inseln, Uebersee und Enklaven', () => {
     assert.equal(kiwiCountry(null), 'unknown'); assert.equal(kiwiCountry([0, -140]), 'unknown');
 });
 
-test('Ortsanzeige entfernt eindeutige Laenderzusaetze und erhaelt eigenstaendige Orts-/Regionsnamen', () => {
+test('Ortsanzeige entfernt passende Laenderzusaetze auch nach Leerzeichen', () => {
     for (const [country, original, label] of [
-        ['DE', 'Berlin, Germany', 'Berlin'], ['DE', 'FREITAL, GERMANY', 'FREITAL'],
+        ['DE', 'Berlin, Germany', 'Berlin'], ['DE', 'Berlin Germany', 'Berlin'], ['DE', 'Berlin Deutschland', 'Berlin'], ['DE', 'BerlinGermany', 'BerlinGermany'], ['US', 'Boston United States of America', 'Boston'], ['NZ', 'Masterton New Zealand', 'Masterton'], ['DE', 'FREITAL, GERMANY', 'FREITAL'],
         ['DE', 'Hamburg, Drage, 🇩🇪 Germany 🇩🇪', 'Hamburg, Drage'], ['DE', 'Berlin (Deutschland)', 'Berlin'],
         ['DE', 'Berlin, Allemagne', 'Berlin'], ['DE', 'Berlin, Germania', 'Berlin'], ['DE', 'Berlin, Germany (DE)', 'Berlin'],
         ['FR', 'Lille, France', 'Lille'], ['GB', 'London, United Kingdom.', 'London'], ['GB', 'London, UK', 'London'],
@@ -26,10 +26,10 @@ test('Ortsanzeige entfernt eindeutige Laenderzusaetze und erhaelt eigenstaendige
         ['ES', 'Alcudia Mallorca, España', 'Alcudia Mallorca'], ['BR', 'Palhoça, Santa Catarina, Brasil', 'Palhoça, Santa Catarina'],
         ['CZ', 'Sedlcany, Czech Republic', 'Sedlcany'], ['KR', 'Daejeon, Republic of KOREA', 'Daejeon'],
         ['CH', 'Kefikon / Switzerland', 'Kefikon'], ['BE', 'Evergem - Belgium', 'Evergem'],
-        ['IS', 'Orlygshofn; Iceland', 'Orlygshofn'], ['AT', 'Lower Austria / Austria', 'Lower Austria'],
+        ['IS', 'Orlygshofn; Iceland', 'Orlygshofn'], ['AT', 'Lower Austria / Austria', 'Lower'],
         ['ZA', 'Gqeberha, South Africa', 'Gqeberha'], ['AU', 'Tasmania, Australia', 'Tasmania'],
-        ['AU', 'Near Tarlee, South Australia', 'Near Tarlee, South Australia'], ['AU', 'Western Australia', 'Western Australia'],
-        ['DE', 'New Germany', 'New Germany'], ['DE', 'Germany', 'Germany'], ['DE', 'Berlin, Germany Antenna', 'Berlin, Germany Antenna'],
+        ['AU', 'Near Tarlee, South Australia', 'Near Tarlee, South'], ['AU', 'Western Australia', 'Western'],
+        ['DE', 'New Germany', 'New'], ['DE', 'Germany', 'Germany'], ['DE', 'Berlin, Germany Antenna', 'Berlin, Germany Antenna'],
         ['DE', 'Paris, France', 'Paris, France'], ['', 'Berlin, Germany', 'Berlin, Germany'], ['unknown', 'Berlin, Germany', 'Berlin, Germany'],
         ['DE', '', ''], ['DE', null, '']
     ]) assert.equal(kiwiPlaceLabel(original, country), label, country + ': ' + original);
@@ -39,7 +39,7 @@ test('Ortsanzeige unterstuetzt die Standard-Laendernamen aller angebotenen Laend
     for (const locale of ['de', 'en', 'fr', 'it']) {
         const names = new Intl.DisplayNames([locale], { type: 'region' });
         for (const country of Object.keys(countryContinents)) {
-            assert.equal(kiwiPlaceLabel('Testort, ' + names.of(country), country), 'Testort', locale + ': ' + country);
+            for (const separator of [', ', ' ']) assert.equal(kiwiPlaceLabel('Testort' + separator + names.of(country), country), 'Testort', locale + ': ' + country);
         }
     }
 });

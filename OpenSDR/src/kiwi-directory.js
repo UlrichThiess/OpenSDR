@@ -92,7 +92,14 @@ export async function fetchKiwi(route, params, signal) {
         }
         throw error;
     }
-    return response.json();
+    const data = await response.json();
+    // Eine erfolgreiche Statusabfrage kann einen nicht erreichbaren Empfaenger
+    // melden. Die Warnung mit Diagnose ersetzt dann den roten HTTP-Netzwerkfehler.
+    if (route === 'status' && data?.error) {
+        const error = new Error('unreachable');
+        error.detail = data.error; error.diagnostics = kiwiDiagnostics(data); throw error;
+    }
+    return data;
 }
 
 export const kiwiDirectories = [

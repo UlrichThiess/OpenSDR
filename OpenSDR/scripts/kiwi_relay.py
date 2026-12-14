@@ -14,7 +14,7 @@ import threading
 import time
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-USER_AGENT = 'OpenSDR/2.2.7.12 KiwiSDR relay'
+USER_AGENT = 'OpenSDR/2.2.7.13 KiwiSDR relay'
 DNS_FIELDS = ('resolvedHost', 'resolvedPort', 'resolvedIps', 'blockedIps')
 DIRECTORIES = ('https://cdn.aethersdr.com/kiwi.json', 'http://rx.linkfanel.net/kiwisdr_com.js')
 MAX_BYTES = 4 * 1024 * 1024
@@ -474,7 +474,9 @@ def handle(handler):
         if not getattr(handler, 'kiwi_upgraded', False):
             if stream:
                 stream_error(get('url'), get('session'), get('stream'), error)
-            send_json(handler, error_payload(error), 502)
+            # Nichterreichbarkeit ist ein Ergebnis der Statuspruefung. HTTP 200
+            # vermeidet eine zweite Browsermeldung neben der Diagnosewarnung.
+            send_json(handler, error_payload(error), 200 if parsed.path == '/api/kiwi/status' else 502)
     finally:
         slots.release()
     return True

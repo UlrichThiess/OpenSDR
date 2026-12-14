@@ -93,7 +93,7 @@ class Relay(unittest.TestCase):
             dns.assert_called_once(); connect.assert_not_called()
             with self.assertRaises(ValueError) as caught: relay.connect_public('http://receiver.example:8073/')
         data = json.loads(handler.wfile.getvalue())
-        self.assertEqual(handler.status, 502)
+        self.assertEqual(handler.status, 200)
         self.assertEqual(data, {'error': 'private_address', 'resolvedHost': 'receiver.example', 'resolvedPort': 8073,
                                 'resolvedIps': ['8.8.8.8', '100.64.3.4', 'fd00::4'], 'blockedIps': ['100.64.3.4', 'fd00::4']})
         self.assertEqual(relay.stream_error('receiver', '123', 'SND', caught.exception), data)
