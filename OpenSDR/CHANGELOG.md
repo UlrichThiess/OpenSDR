@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.2.8 — 14. Dezember 2026
+
+- **KiwiSDR** ermöglicht Kurzwellenempfang über öffentliche Empfänger im Internet. Unter **Einstellungen → Quelle → KiwiSDR…** nach Kontinent, Land und Ort filtern oder eine eigene Adresse prüfen. Die sortierbare Liste zeigt freie Plätze, Frequenzbereiche, Verfügbarkeit und farbige Laufzeiten der Statusabfragen. Die Prüfung belegt keine Empfangsplätze.
+- **Gespeicherte Quellen** lassen sich mit **+** benennen und starten, per Klick wieder verbinden, per Rechtsklick umbenennen und mit **−** entfernen. Die Einstellungssicherung enthält die Verbindungen und die Regionsauswahl.
+- **Empfang** in AM, USB, LSB, CW und NFM mit Audiofiltern und, sofern verfügbar, Wasserfall und 2D-/3D-Spektrum. Frequenz und Betriebsart gelangen über das Relay zum ausgewählten KiwiSDR. Der lokale Startserver enthält das Relay. Für HTTPS/IIS ist eine [Weiterleitung einschließlich WebSockets](../docs/kiwisdr.md) erforderlich.
+- **SSB Weit** ergänzt die Filterfavoriten um einen Durchlassbereich von 200–3000 Hz bei 48 dB/Oktave. Insgesamt stehen 15 feste Vorgaben zur Verfügung. Der Audiofilter lässt Betriebsart und Empfangsbandbreite unverändert.
+- **Projektwebseite** mit KiwiSDR-Anleitung und Originalaufnahme der Empfängerauswahl in der deutschen Oberfläche. Alle Beschreibungen stehen in vier Sprachen bereit.
+
 ## 2.2.7.16 – Feste KiwiSDR-Fenstergröße beim Öffnen
 
 - Das KiwiSDR-Fenster öffnet sofort in seiner kompakten Maximalhöhe und behält diese beim Laden, Filtern und Prüfen der Verbindungen. Die Liste nutzt den verfügbaren Innenraum und scrollt; die Verzeichnislinks bleiben unten.

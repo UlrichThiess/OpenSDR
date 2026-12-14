@@ -1,6 +1,8 @@
 # KiwiSDR in OpenSDR
 
-Ab Zwischenstand 2.2.7.16 steht unter **Einstellungen → Quelle → KiwiSDR** eine Empfängerauswahl bereit.
+Seit OpenSDR 2.2.8 stehen unter **Einstellungen → Quelle → KiwiSDR…** öffentliche Empfänger zur Auswahl. Die Statusprüfung und der Empfang erfordern den [lokalen Startserver](#lokal-starten) oder einen [eingerichteten Vermittlungsdienst](#bereitstellung-auf-opensdrio--iis).
+
+![KiwiSDR-Auswahl mit freien Plätzen und farbigen Laufzeiten](../screenshots/kiwisdr.jpg)
 
 - **Kontinent** und optional **Land** begrenzen die Auswahl. Beide Einstellungen werden gespeichert; ohne gespeicherte Auswahl wird die Browserregion verwendet. Die Zuordnung erfolgt lokal anhand veröffentlichter GPS-Koordinaten und vereinfachter Natural-Earth-Regionen, unabhängig von Proxy-Adresse oder Domain. **Standort unbekannt** enthält Einträge ohne eindeutige Zuordnung.
 - **Ort** wird aus den Standorttexten der Verbindungen des gewählten Kontinents und Landes gebildet. Gleiche Angaben werden ohne Beachtung von Groß-/Kleinschreibung und mehrfachen Leerzeichen zusammengefasst und alphabetisch sortiert. Es erfolgt keine zusätzliche Geocodierung. Bei ausgewähltem Land entfallen in der Ortsauswahl passende Länderzusätze auch nach einem einfachen Leerzeichen (z. B. „Berlin Germany“ → „Berlin“). Ländernamen in den Oberflächensprachen und Landessprachen einschließlich zusätzlicher Sprachvarianten sowie gängige Kurzformen werden erkannt. Reine Ländernamen wie „Germany“ oder „Deutschland“ entfallen aus der Ortsauswahl; die zugehörigen Empfänger bleiben unter **Alle** sichtbar. Bei **Land: Alle** bleiben die Länderzusätze sichtbar. Originalangaben bleiben für die Speicherung erhalten; Orte mit gleicher gekürzter Anzeige werden zusammengefasst. **Alle** umfasst auch Verbindungen ohne Ortsangabe. Die Auswahl wird gespeichert und in Einstellungssicherungen übernommen. Beim Länder- oder Kontinentwechsel wird sie auf **Alle** zurückgesetzt.

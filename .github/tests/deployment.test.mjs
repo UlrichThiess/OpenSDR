@@ -141,13 +141,27 @@ test('Browsersprache und Texte sind fuer DE, EN, FR und IT vorhanden', () => {
     const context = vm.createContext({ window: {} });
     vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
     const { OpenSDRCopy: copy, OpenSDRLanguage: language } = context.window;
-    const keys = [...website.matchAll(/data-i18n(?:-aria)?="([^"]+)"/g)].map(match => match[1]);
+    const keys = [...website.matchAll(/data-i18n(?:-aria|-alt)?="([^"]+)"/g)].map(match => match[1]);
     for (const code of ['de', 'en', 'fr', 'it']) {
         assert.equal(language([`${code}-CH`]), code);
         for (const key of keys) assert.equal(typeof copy[code][key], 'string', `${code}: ${key}`);
     }
     assert.equal(language(['es', 'fr-CH', 'de']), 'fr');
     assert.equal(language(['es']), 'en');
+});
+
+test('KiwiSDR und SSB Weit sind auf der Projektseite in allen vier Sprachen verfuegbar', () => {
+    const context = vm.createContext({ window: {} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
+    const card = website.split('<article ').find(part => part.split('</article>')[0].includes('data-i18n="remoteTitle"'));
+    assert.match(card, /^class="source-card current"><span class="status-pill" data-i18n="available"/);
+    assert.match(website, /src="\.\/screenshots\/kiwisdr\.jpg"[^>]*data-i18n-alt="kiwiAlt"/);
+    for (const [language, text] of Object.entries(context.window.OpenSDRCopy)) {
+        for (const key of ['heroDescription', 'kiwiAlt', 'kiwiPath', 'remoteText', 'faq5A']) {
+            assert.match(text[key], /KiwiSDR/, `${language}: ${key}`);
+        }
+        assert.match(text.filterFavoritesText, /200–3000 Hz/);
+    }
 });
 
 test('Browserpruefung erkennt WebUSB und sperrt keine Geraete auf', () => {

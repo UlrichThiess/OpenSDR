@@ -87,12 +87,18 @@ test('Auf- und Zuklappen erhaelt die Diagrammhoehe ohne doppeltes Wachstum durch
 
 test('Sichern legt anklickbare Filterfavoriten an, markiert passende gruen und vergroessert nur neue Zeilen', async () => fixture(async ui => {
     assert.equal(ui.favorites.hidden, false);
+    // In der letzten Zeile kann je nach Anzahl der Vorgaben ein Platz frei sein.
+    const expectedGrowth = count => {
+        const newRows = Math.ceil((fixedCount + count) / 2) - Math.ceil(fixedCount / 2);
+        return [initialExtra, ...Array(newRows).fill(32)];
+    };
     await ui.save('RTTY'); assert.equal(ui.view.snapshot()[0].name, 'RTTY'); assert.deepEqual(ui.view.snapshot()[0].filter, filter);
-    assert.equal(ui.favorites.hidden, false); assert.deepEqual(ui.grows, [initialExtra, 32]); assert.equal(ui.height(), 514 + initialExtra + 32);
+    assert.equal(ui.favorites.hidden, false); assert.deepEqual(ui.grows, expectedGrowth(1));
+    assert.equal(ui.height(), 514 + summaryExtra + Math.ceil((fixedCount + 1) / 2) * 32);
     assert.equal(ui.button(0).classList.contains('active'), true);
     ui.change({ ...filter, gain: -30 }); assert.equal(ui.button(0).classList.contains('active'), false);
-    await ui.save('Sprache'); assert.deepEqual(ui.grows, [initialExtra, 32]);
-    await ui.save('Daten'); assert.deepEqual(ui.grows, [initialExtra, 32, 32]); ui.notify(); assert.deepEqual(ui.grows, [initialExtra, 32, 32]);
+    await ui.save('Sprache'); assert.deepEqual(ui.grows, expectedGrowth(2));
+    await ui.save('Daten'); assert.deepEqual(ui.grows, expectedGrowth(3)); ui.notify(); assert.deepEqual(ui.grows, expectedGrowth(3));
     await ui.fire(ui.button(0), 'click'); assert.deepEqual(ui.current(), filter); assert.equal(ui.button(0).classList.contains('active'), true);
     assert.equal(ui.writes(), 3); assert.equal(ui['favorite-dialog'].open, false);
     assert.equal(document.activeElement, ui.graph);

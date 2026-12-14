@@ -61,7 +61,7 @@ test('Benannte Filterfavoriten lassen sich aktualisieren und umbenennen; Begrenz
 });
 
 test('Feste CW-Favoriten behalten ihre Durchlassbreiten und unabhaengige Kopien', () => {
-    const presets = fixedAudioFilterFavorites(); assert.equal(presets.length, 14);
+    const presets = fixedAudioFilterFavorites(); assert.equal(presets.length, 15);
     const widths = [100, 250, 500];
     presets.slice(0, 3).forEach(({ filter }, index) => {
         const hp = filter.highpass.frequency, lp = filter.lowpass.frequency, sections = audioFilterSections(filter);
@@ -74,6 +74,16 @@ test('Feste CW-Favoriten behalten ihre Durchlassbreiten und unabhaengige Kopien'
     assert.deepEqual(fixedAudioFilterFavorites(), original);
 });
 
+test('SSB Weit hat die Grenzfrequenzen 200 und 3000 Hz bei 48 dB pro Oktave', () => {
+    const { filter } = fixedAudioFilterFavorites().find(row => row.name === 'SSB Weit (200–3000 Hz)');
+    const sections = audioFilterSections(filter);
+    for (const [edge, hz] of [[filter.highpass, 200], [filter.lowpass, 3000]]) {
+        assert.equal(edge.frequency, hz);
+        assert.equal(edge.slope, 48);
+        assert.ok(Math.abs(filterResponseDb(sections, hz) + 3.0103) < .02);
+    }
+});
+
 test('Neue Daten- und Sprachfilter erhalten Nutztoene sowie Synchronisation und unterdruecken Signale ausserhalb', () => {
     const cases = [
         ['Wetterfax', [1475, 1500, 1900, 2300, 2325]],
@@ -81,7 +91,8 @@ test('Neue Daten- und Sprachfilter erhalten Nutztoene sowie Synchronisation und 
         ['SSTV', [1200, 1500, 1900, 2300]],
         ['PSK31', [984, 1000, 1016]], ['PSK63', [968, 1000, 1032]],
         ['FT8 / FT4', [200, 500, 1000, 2000, 3000, 3500]],
-        ['SSB Normal', [500, 1000, 1500, 2200]], ['SSB Schmal', [500, 1000, 1500]]
+        ['SSB Normal', [500, 1000, 1500, 2200]], ['SSB Schmal', [500, 1000, 1500]],
+        ['SSB Weit', [250, 500, 1000, 1800, 2500]]
     ];
     for (const [prefix, tones] of cases) {
         const preset = fixedAudioFilterFavorites().find(row => row.name.startsWith(prefix)), filter = preset.filter;

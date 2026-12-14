@@ -20,7 +20,13 @@ Das benötigt Python 3.9 oder neuer und öffnet die Webseite in Google Chrome un
 open -a "Google Chrome" "$HOME/OpenSDR/OpenSDR/index.html"
 ```
 
-Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für echten Empfang einen kompatiblen RTL2832U-Stick anschließen, die Quelle **USB** wählen und **Empfang starten** drücken und den Stick im Browser freigeben. Release 2.2.7 unterstützt zusätzlich den **SDRplay RSPduo** (experimentell): [Einrichtung und Test](RSP.md). Für SDRplay die Anwendung unbedingt über HTTPS oder den lokalen Startserver öffnen; direktes Öffnen als `file://` genügt für Worker und Firmware nicht.
+Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für lokalen USB-Empfang einen kompatiblen RTL2832U-Stick anschließen, die Quelle **USB** wählen und **Empfang starten** drücken und den Stick im Browser freigeben. Release 2.2.8 unterstützt zusätzlich den **SDRplay RSPduo** (experimentell): [Einrichtung und Test](RSP.md). Für SDRplay die Anwendung unbedingt über HTTPS oder den lokalen Startserver öffnen; direktes Öffnen als `file://` genügt für Worker und Firmware nicht.
+
+## KiwiSDR ohne eigene Hardware
+
+Den lokalen Server mit `zsh Start.command` auf dem Mac oder `py -3 OpenSDR/scripts/serve.py --root .` unter Windows im Repository-Hauptverzeichnis starten. Die Anwendung unter `http://127.0.0.1:4173/OpenSDR/` öffnen. Unter **Einstellungen → Quelle → KiwiSDR…** die Region wählen und einen verfügbaren Empfänger mit **+** speichern. Nach dem Speichern startet der Empfang. Der Audiofilter **SSB Weit (200–3000 Hz)** steht unter **Audio → Filterfavoriten** bereit.
+
+Der lokale Startserver enthält das Relay für Statusabfragen und Empfang. Nach einem Update den Dienst neu starten. Direktes Öffnen der HTML-Datei und rein statisches Hosting reichen für KiwiSDR nicht aus. Auf IIS muss `/api/kiwi/` einschließlich WebSocket-Upgrades an den Dienst weitergeleitet werden. [Konfiguration und Grenzen](../docs/kiwisdr.md#bereitstellung-auf-opensdrio--iis).
 
 ## Aktualisieren auf Mac und IIS
 
@@ -48,11 +54,11 @@ Anschließend die Anwendung neu laden. Beide Befehle aktualisieren Webseite und 
 
 Im IIS ist der physische Website-Pfad `C:\inetpub\opensdr.io`. Webseite: `https://opensdr.io/`; Programm: `https://opensdr.io/OpenSDR/index.html`. HTTPS-Bindung, Leserechte und die IIS-Funktionen für statische Dateien, Standarddokumente und Anforderungsfilterung einrichten. Die mitgelieferte `web.config` legt das Startdokument fest, schützt die Git-Verzeichnisse und registriert `.wasm` sowie `.bin` für OpenRSP. [Ausführliche Einrichtung](../README.md#iis-cinetpubopensdrio).
 
-Für andere Webserver das vollständige Repository einschließlich Quellen und Lizenztexten bereitstellen und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Sie hat keine Serverkomponente und keine Datenbank. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
+Für andere Webserver das vollständige Repository einschließlich Quellen und Lizenztexten bereitstellen und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Für USB und Testsignal genügt statisches Hosting. KiwiSDR benötigt das Relay. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
 
-## Feste Version 2.2.7 installieren
+## Feste Version 2.2.8 installieren
 
-Das [Release 2.2.7](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.7) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
+Das [Release 2.2.8](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.8) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
 
 1. Unter **Assets → Source code (zip)** herunterladen und vollständig entpacken.
 2. Im entpackten Hauptverzeichnis `index.html` in Chrome/Edge öffnen und den Startbutton verwenden oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 OpenSDR/scripts/serve.py --root .`, danach `http://127.0.0.1:4173/` öffnen. Die Anwendung lässt sich auch direkt über `OpenSDR/index.html` öffnen.
@@ -60,10 +66,10 @@ Das [Release 2.2.7](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.7)
 Alternativ einen getrennten Checkout der festen Version anlegen:
 
 ```sh
-git clone --branch v2.2.7 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.2.7
+git clone --branch v2.2.8 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.2.8
 ```
 
-Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Neue Releases werden nur auf ausdrückliche Anweisung erstellt; `main` kann bereits Korrekturen bei gleicher Versionsnummer enthalten. Vor einer Umstellung unter **Einstellungen → Sichern…** sichern. Bei einem Wechsel der Browseradresse die Sicherung unter **Laden…** importieren.
+Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Neue Releases werden nur auf ausdrückliche Anweisung erstellt; `main` kann bereits neuere Zwischenstände enthalten. Vor einer Umstellung unter **Einstellungen → Sichern…** sichern. Bei einem Wechsel der Browseradresse die Sicherung unter **Laden…** importieren.
 
 ## Bedienung
 

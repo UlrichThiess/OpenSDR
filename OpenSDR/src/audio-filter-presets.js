@@ -71,7 +71,8 @@ export function fixedAudioFilterFavorites() {
         passband('PSK63', 900, 1100, verticalSlope),
         passband('FT8 / FT4', 100, 4000),
         passband(`SSB ${t('Normal')}`, 300, 2700, 48),
-        passband(`SSB ${t('Schmal')}`, 300, 1800, 48)
+        passband(`SSB ${t('Schmal')}`, 300, 1800, 48),
+        passband(`SSB ${t('Weit')}`, 200, 3000, 48)
     ];
 }
 

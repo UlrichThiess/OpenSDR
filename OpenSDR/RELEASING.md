@@ -19,6 +19,7 @@
 | 2.2.5 | DLS und TPEG Unterstützung sowie verbesserter AM Empfang in den unteren KW Bändern |
 | 2.2.6 | Grafische Audiofilter, Filterfavoriten und verbesserte Audio-/Fensterbedienung |
 | 2.2.7 | 3D-Spektren, schnellere Verarbeitung, SDRplay RSPduo und kontextbezogene Hilfe |
+| 2.2.8 | KiwiSDR-Fernempfang und Audiofilter SSB Weit (200–3000 Hz) |
 | 3.0.0 | Nächste zusätzlich implementierte Betriebsart, nur nach Freigabe |
 
 Dies ist die Projektkonvention für Betriebsarten und Entwicklungsstände, keine Zusage über API-Kompatibilität. `main` kann unveröffentlichte Änderungen enthalten. Ein reproduzierbarer öffentlicher Stand wird durch den Release-Tag bezeichnet.

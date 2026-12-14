@@ -59,7 +59,7 @@ export const english = {
     "Der Empfänger konnte nicht gestartet werden.": "Could not start the receiver.",
     "Empfänger verbunden. Empfang und Verarbeitung laufen lokal im Browser.": "Receiver connected. Reception and processing run locally in the browser.",
 
-    "Wetterfax": "Weatherfax", "Schmal": "Narrow",
+    "Wetterfax": "Weatherfax", "Schmal": "Narrow", "Weit": "Wide",
     "Tief": "Low", "Hoch": "High", "T": "L", "H": "H",
     "Absoluter Filterpegel": "Absolute filter level",
     "Als Favorit hinzufügen...": "Add to favorites...",

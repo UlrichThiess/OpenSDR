@@ -48,7 +48,7 @@ const rows = [
     ["Der Empfänger konnte nicht gestartet werden.", "Impossible de démarrer le récepteur.", "Impossibile avviare il ricevitore."],
     ["Empfänger verbunden. Empfang und Verarbeitung laufen lokal im Browser.", "Récepteur connecté. La réception et le traitement restent locaux dans le navigateur.", "Ricevitore connesso. Ricezione ed elaborazione avvengono localmente nel browser."],
 
-    ["Wetterfax", "Fax météo", "Fax meteo"], ["Schmal", "Étroit", "Stretto"],
+    ["Wetterfax", "Fax météo", "Fax meteo"], ["Schmal", "Étroit", "Stretto"], ["Weit", "Large", "Ampio"],
     ["Tief", "Graves", "Bassi"], ["Hoch", "Aigus", "Alti"],
     ["T", "G", "B"], ["H", "A", "A"],
     ["Absoluter Filterpegel", "Niveau absolu du filtre", "Livello assoluto del filtro"],

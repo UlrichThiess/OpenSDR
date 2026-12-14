@@ -1,6 +1,6 @@
 {
   "name": "opensdr",
-  "version": "2.2.7.16",
+  "version": "2.2.8",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,7 +21,7 @@
   "engines": {
     "node": ">=22"
   },
-  "description": "OpenSDR: local RTL-SDR and SDRplay RSPduo radio with 3D spectra, audio filters, DAB/DAB+, RDS/DLS, TMC/TPEG and contextual help in the browser.",
+  "description": "OpenSDR: KiwiSDR, RTL-SDR and SDRplay RSPduo radio with 3D spectra, audio filters, DAB/DAB+, RDS/DLS, TMC/TPEG and contextual help in the browser.",
   "homepage": "https://opensdr.io",
   "repository": {
     "type": "git",
