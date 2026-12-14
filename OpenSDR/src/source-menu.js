@@ -1,12 +1,27 @@
 import { t } from './i18n.js';
 import { kt } from './kiwi-i18n.js';
+import { kiwiCountry, kiwiPlaceLabel } from './kiwi-countries.js';
 
-export function kiwiShortName(name) {
+export function kiwiShortName(name, limit = 20) {
     const text = String(name).trim();
     const characters = typeof Intl.Segmenter === 'function'
         ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text), item => item.segment)
         : Array.from(text);
-    return characters.slice(0, 20).join('');
+    return characters.slice(0, limit).join('');
+}
+
+export function kiwiSourceName(receiver, saved = []) {
+    const country = kiwiCountry(receiver.gps);
+    const code = country === 'unknown' ? '??' : country;
+    const place = kiwiPlaceLabel(receiver.loc, country) || new URL(receiver.url).hostname;
+    const base = code + ' ' + place;
+    const used = new Set(saved.map(row => kiwiShortName(row.name).normalize('NFC').toLowerCase()));
+    let name = kiwiShortName(base), number = 1;
+    while (used.has(name.normalize('NFC').toLowerCase())) {
+        const suffix = ' ' + ++number;
+        name = kiwiShortName(base, 20 - suffix.length).trimEnd() + suffix;
+    }
+    return name;
 }
 
 export function initSourceMenu({ root, list, source, saved, onSelect, onRemove, onBrowse, onRename = () => {} }) {
@@ -53,7 +68,13 @@ export function initSourceMenu({ root, list, source, saved, onSelect, onRemove, 
             select.addEventListener('keydown', event => { if (event.key === 'F2') { event.preventDefault(); event.stopPropagation(); if (!busy) onRename(row.url); } });
             const remove = doc.createElement('button'); remove.type = 'button'; remove.className = 'kiwi-remove'; remove.textContent = '−';
             remove.setAttribute('aria-label', kt('remove') + ': ' + row.name); remove.dataset.help = kt('removeHelp');
-            remove.addEventListener('click', () => { if (!busy) onRemove(row.url); });
+            remove.addEventListener('click', () => {
+                if (busy) return;
+                // Fokus vor dem Entfernen auf ein dauerhaftes Element im Einstellungsmenue legen.
+                // Auch beim Stoppen der aktiven Quelle bleibt dieser Anker bedienbar.
+                (doc.getElementById?.('settings-button') || button).focus({ preventScroll: true });
+                onRemove(row.url);
+            });
             wrapper.append(select, remove); return wrapper;
         }));
         setBusy(busy);

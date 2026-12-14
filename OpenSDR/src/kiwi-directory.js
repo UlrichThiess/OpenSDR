@@ -67,7 +67,8 @@ export function kiwiStatus(data) {
     else if (String(data.status).toLowerCase() === 'private') status = 'private';
     else if (free === 0) status = 'busy';
     else if (String(data.status).toLowerCase() === 'active' && api > 0 && free > 0) status = 'available';
-    return { status, free, max, api, checkedAt: Date.now(), ...kiwiDiagnostics(data) };
+    const latency = data.latencyMs == null || typeof data.latencyMs === 'boolean' ? null : number('latencyMs');
+    return { status, free, max, api, latencyMs: latency !== null && latency >= 0 ? latency : null, checkedAt: Date.now(), ...kiwiDiagnostics(data) };
 }
 
 export const kiwiApi = (route, params = {}) => {

@@ -43,24 +43,33 @@ export function kiwiPlace(value) {
 const placeCountries = new Map();
 const countryAliases = {
     US: ['USA', 'United States of America'], GB: ['UK', 'Great Britain'],
-    CZ: ['Czech Republic', 'Czech'], KR: ['Republic of Korea'],
-    SK: ['Slovak Republic'], BA: ['Bosnia and Herzegovina'],
+    CZ: ['Czech Republic', 'Czech', 'Česká republika'], KR: ['Republic of Korea'],
+    SK: ['Slovak Republic', 'Slovenská republika'], BA: ['Bosnia and Herzegovina'],
     TZ: ['United Republic of Tanzania'], VN: ['Viet Nam']
 };
 const countryNameKey = value => value.normalize('NFKD').toLowerCase().replace(/[\p{M}\p{S}]/gu, '').trim().replace(/^the\s+/, '').replace(/[\p{P}\s]/gu, '');
+const placeLanguages = new Set(['en', 'de', 'fr', 'it', 'nb', 'nn', 'rm', 'ca', 'eu', 'gl', 'cy', 'ga', 'lb', 'bs', 'hr', 'sr', 'sq', 'sw', 'af', 'ta', 'zh-Hant',
+    ...Object.keys(countryContinents).map(country => new Intl.Locale('und-' + country).maximize().language)]);
+const placeDisplays = [...placeLanguages].flatMap(locale => ['long', 'short'].map(style => new Intl.DisplayNames([locale], { type: 'region', style })));
+let allCountryNames;
+
+function placeCountryNames(country) {
+    if (!placeCountries.has(country)) {
+        const aliases = [country, ...(countryAliases[country] || []), ...placeDisplays.map(display => display.of(country))];
+        placeCountries.set(country, new Set(aliases.map(countryNameKey)));
+    }
+    return placeCountries.get(country);
+}
 
 export function kiwiPlaceLabel(value, country) {
     const original = kiwiPlace(value);
-    if (!Object.hasOwn(countryContinents, country)) return original;
-    if (!placeCountries.has(country)) {
-        const aliases = [country, ...(countryAliases[country] || [])];
-        const locales = new Set(['en', 'de', 'fr', 'it', new Intl.Locale('und-' + country).maximize().language]);
-        for (const locale of locales) for (const style of ['long', 'short']) {
-            aliases.push(new Intl.DisplayNames([locale], { type: 'region', style }).of(country));
-        }
-        placeCountries.set(country, new Set(aliases.map(countryNameKey)));
+    if (!original) return '';
+    if (!Object.hasOwn(countryContinents, country)) {
+        // Auch bei Land Alle oder fehlenden Koordinaten sind reine Laendernamen keine Orte.
+        allCountryNames ||= new Set(Object.keys(countryContinents).flatMap(code => [...placeCountryNames(code)]));
+        return allCountryNames.has(countryNameKey(original)) ? '' : original;
     }
-    const aliases = placeCountries.get(country);
+    const aliases = placeCountryNames(country);
     let label = original, changed;
     do {
         changed = false;
@@ -73,7 +82,7 @@ export function kiwiPlaceLabel(value, country) {
             }
         }
     } while (changed);
-    return label;
+    return aliases.has(countryNameKey(label)) ? '' : label;
 }
 
 export function normalizeKiwiSelection(value) {

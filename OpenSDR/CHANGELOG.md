@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.2.7.14 – KiwiSDR-Laufzeiten und Quellenbenennung
+
+- Neue numerisch sortierbare Spalte „Laufzeit“ in Millisekunden. Gemessen wird die Statusabfrage vom Relay zum Empfänger; der Statuscache erhält die letzte Messung. Fehlende Messwerte stehen in beiden Sortierrichtungen am Ende.
+- Neue Quellen erhalten als Namensvorschlag ISO-Ländercode und bereinigten Ort, bei Namensgleichheit eine laufende Nummer ab 2. Die Grenze von 20 sichtbaren Zeichen bleibt inklusive Nummer erhalten; der Name kann im Dialog geändert werden. Ohne bekannte Region wird „??“, ohne Ort der Hostname verwendet.
+- Beim Löschen einer gespeicherten KiwiSDR-Quelle bleibt das Einstellungsmenü offen, auch wenn dabei der aktive Empfang beendet wird.
+- Weitere landessprachliche Ländernamen werden aus Ortsangaben entfernt. Reine Ländernamen entfallen aus der Ortsauswahl, auch bei „Land: Alle“; die Empfänger bleiben vorhanden.
+- Das KiwiSDR-Fenster nutzt stets die maximale Browserhöhe mit kleinem Rand. Die Liste füllt den verbleibenden Platz und scrollt innerhalb des Fensters.
+
 ## 2.2.7.13 – Ortsnamen und Verfügbarkeitsfilter
 
 - Länderzusätze in der Ortsauswahl werden auch nach einem Leerzeichen entfernt, beispielsweise „Berlin Germany“ → „Berlin“.

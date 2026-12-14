@@ -1,6 +1,8 @@
 import { language } from './i18n.js';
 
 const messages = {
+    latency: ['Laufzeit', 'Latency', 'Latence', 'Latenza'],
+    latencyHelp: ['Dauer der Statusabfrage vom Vermittlungsdienst zum KiwiSDR. Bei zwischengespeichertem Status wird die letzte gemessene Zeit angezeigt.', 'Duration of the status request from the relay to the KiwiSDR. Cached status retains the last measured time.', 'Durée de la requête de statut du relais au KiwiSDR. Le statut en cache conserve la dernière durée mesurée.', 'Durata della richiesta di stato dal relay al KiwiSDR. Lo stato in cache conserva l’ultimo tempo misurato.'],
     status: ['Status', 'Status', 'Statut', 'Stato'],
     sortAscending: ['Aufsteigend sortieren', 'Sort ascending', 'Trier par ordre croissant', 'Ordina in modo crescente'],
     sortDescending: ['Absteigend sortieren', 'Sort descending', 'Trier par ordre décroissant', 'Ordina in modo decrescente'],

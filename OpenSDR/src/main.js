@@ -1,6 +1,6 @@
 import { initKiwiNameDialog } from './kiwi-name-dialog.js';
 import { KiwiClient, KIWI_SPAN, KIWI_MODES } from './kiwi-client.js';
-import { initSourceMenu } from './source-menu.js';
+import { initSourceMenu, kiwiSourceName } from './source-menu.js';
 import { initKiwiPicker } from './kiwi-picker.js';
 import { normalizeKiwiReceivers, fetchKiwi, kiwiStatus } from './kiwi-directory.js';
 import { kt } from './kiwi-i18n.js';
@@ -553,7 +553,7 @@ async function addKiwiSource(row) {
     const receiver = normalizeKiwiReceivers([row])[0];
     if (!receiver) return showMessage(kt('invalid'), true);
     if (kiwiReceivers.length >= 100 && !kiwiReceivers.some(item => item.url === receiver.url)) return showMessage(kt('limit'), true);
-    const name = await kiwiNameDialog.open(receiver.name);
+    const name = await kiwiNameDialog.open(kiwiSourceName(receiver, kiwiReceivers));
     if (name === null || state.busy) return;
     receiver.name = name;
     kiwiReceivers = normalizeKiwiReceivers([receiver, ...kiwiReceivers]);

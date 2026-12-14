@@ -16,7 +16,8 @@
         } });
         const rows = [
             { name: 'Testempfänger A (simuliert)', url: 'http://available.example/', loc: 'Teststandort A Germany', gps: [48, 8], bands: [0, 30000000] },
-            { name: 'Testempfänger B (simuliert)', url: 'http://192.0.2.10:8073/', loc: 'Teststandort B Deutschland', gps: [48, 8], bands: [0, 30000000] },
+            { name: 'Testempfänger B (simuliert)', url: 'http://192.0.2.10:8073/', loc: 'Teststandort A Deutschland', gps: [48, 8], bands: [0, 30000000] },
+            { name: 'Nur Land (simuliert)', url: 'http://country-only.example/', loc: 'Germany', gps: [48, 8], bands: [0, 30000000] },
             { name: 'Testempfänger belegt', url: 'http://busy.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] },
             { name: 'Testempfänger nicht erreichbar', url: 'http://unreachable.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] },
             { name: 'Testempfänger offline', url: 'http://offline.example/', loc: 'Simulation', gps: [48, 8], bands: [0, 30000000] },
@@ -30,7 +31,7 @@
             const receiver = url.searchParams.get('url');
             if (receiver?.includes('unreachable')) return Promise.resolve(new Response(JSON.stringify({ error: 'upstream_dns' }), { headers: { 'content-type': 'application/json' } }));
             const data = url.pathname.endsWith('/directory') ? { receivers: rows, source: 'Simulation', fetchedAt: Date.now() / 1000 }
-                : { status: receiver?.includes('offline') ? 'offline' : 'active', users: receiver?.includes('busy') ? 4 : 0, users_max: 4, ext_api: receiver?.includes('forbidden') ? 0 : 4 };
+                : { status: receiver?.includes('offline') ? 'offline' : 'active', users: receiver?.includes('busy') ? 4 : 0, users_max: 4, latencyMs: receiver?.includes('available') ? 9 : receiver?.includes('192.0.2.10') ? 125 : 48, ext_api: receiver?.includes('forbidden') ? 0 : 4 };
             return Promise.resolve(new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } }));
         };
         window.WebSocket = class {

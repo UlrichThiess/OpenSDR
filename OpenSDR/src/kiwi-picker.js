@@ -15,7 +15,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         <form class="kiwi-manual"><input type="url" required placeholder="http://kiwisdr.example:8073/"><button type="submit"></button></form>
         <p class="kiwi-loading" role="status"></p>
         <p class="kiwi-notice" role="status" aria-live="polite"></p>
-        <div class="kiwi-table-scroll"><table><thead><tr><th></th><th></th><th></th><th></th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
+        <div class="kiwi-table-scroll"><table><thead><tr><th></th><th></th><th></th><th></th><th>Status</th><th></th><th></th></tr></thead><tbody></tbody></table></div>
         <p class="kiwi-directory-sources"></p>`;
     const $ = selector => dialog.querySelector(selector);
     $('h2').textContent = kt('title'); dialog.setAttribute('aria-label', kt('title'));
@@ -32,11 +32,12 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     $('.kiwi-refresh').textContent = '↻ ' + kt('refresh');
     $('.kiwi-refresh').setAttribute('aria-label', kt('refresh')); $('.kiwi-refresh').title = kt('reloadHelp');
     $('.kiwi-manual input').setAttribute('aria-label', kt('manual')); $('.kiwi-manual button').textContent = kt('check');
-    const sortKeys = ['name', 'endpoint', 'range', 'slots', 'status'];
+    const sortKeys = ['name', 'endpoint', 'range', 'slots', 'status', 'latency'];
     const headers = [...dialog.querySelectorAll('th')].slice(0, sortKeys.length);
     for (const [i, header] of headers.entries()) {
         header.setAttribute('scope', 'col');
         const button = document.createElement('button'); button.type = 'button';
+        if (sortKeys[i] === 'latency') button.title = kt('latencyHelp');
         button.addEventListener('click', () => {
             direction = sortKey === i ? -direction : 1; sortKey = i;
             $('.kiwi-table-scroll').scrollTop = 0; render();
@@ -77,6 +78,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
             if (key && !placeNames.has(key)) placeNames.set(key, label);
         }
         let pendingPlace = '';
+        if (place && !placeKey(place)) { place = ''; if (dialog.open) remember(); }
         if (place && !placeNames.has(placeKey(place))) {
             // Gespeicherten Ort bis zum Ende seiner Pruefung erhalten. Danach
             // auf Alle zurueckfallen, wenn kein passender Empfaenger uebrig ist.
@@ -129,12 +131,17 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
             value = (first?.free ?? 0) - (second?.free ?? 0) || (first?.max ?? 0) - (second?.max ?? 0);
         }
         if (sortKey === 4) value = collator.compare(kt(checks.get(a.url)?.status || 'unchecked'), kt(checks.get(b.url)?.status || 'unchecked'));
+        if (sortKey === 5) {
+            const first = checks.get(a.url)?.latencyMs, second = checks.get(b.url)?.latencyMs;
+            if ((first == null) !== (second == null)) return first == null ? 1 : -1;
+            value = (first ?? 0) - (second ?? 0);
+        }
         return direction * value || collator.compare(a.url, b.url);
     }
     function receiverRow(row) {
         let entry = rendered.get(row.url);
         if (!entry) {
-            const tr = document.createElement('tr'), cells = Array.from({ length: 5 }, () => document.createElement('td'));
+            const tr = document.createElement('tr'), cells = Array.from({ length: 6 }, () => document.createElement('td'));
             const td = document.createElement('td'), add = document.createElement('button'); add.type = 'button'; add.textContent = '+';
             entry = { tr, cells, add, row }; rendered.set(row.url, entry);
             add.addEventListener('click', () => { dialog.close(); Promise.resolve(onAdd(entry.row)).catch(error => report(error.message || String(error), true)); });
@@ -143,7 +150,8 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         entry.row = row;
         const result = checks.get(row.url);
         const values = [row.name + (row.loc ? '\n' + row.loc : ''), kiwiEndpoint(row.url), `${(row.bands[0] / 1e6).toFixed(2)}–${(row.bands[1] / 1e6).toFixed(2)} MHz`,
-            result?.free == null ? '—' : `${result.free} / ${result.max}`, kt(result?.status || 'unchecked')];
+            result?.free == null ? '—' : `${result.free} / ${result.max}`, kt(result?.status || 'unchecked'),
+            result?.latencyMs == null ? '—' : Math.round(result.latencyMs).toLocaleString(language) + ' ms'];
         values.forEach((value, i) => { if (entry.cells[i].textContent !== value) entry.cells[i].textContent = value; });
         entry.cells[0].title = row.url;
         const exists = saved().some(item => item.url === row.url);
@@ -151,7 +159,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
         entry.add.setAttribute('aria-label', entry.add.title + ': ' + row.name);
         return entry.tr;
     }
-    const emptyRow = document.createElement('tr'), emptyCell = document.createElement('td'); emptyCell.colSpan = 6; emptyRow.append(emptyCell);
+    const emptyRow = document.createElement('tr'), emptyCell = document.createElement('td'); emptyCell.colSpan = 7; emptyRow.append(emptyCell);
     function render() {
         places();
         $('.kiwi-available').disabled = relayMissing;

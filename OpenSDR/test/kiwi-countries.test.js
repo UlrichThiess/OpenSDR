@@ -29,7 +29,7 @@ test('Ortsanzeige entfernt passende Laenderzusaetze auch nach Leerzeichen', () =
         ['IS', 'Orlygshofn; Iceland', 'Orlygshofn'], ['AT', 'Lower Austria / Austria', 'Lower'],
         ['ZA', 'Gqeberha, South Africa', 'Gqeberha'], ['AU', 'Tasmania, Australia', 'Tasmania'],
         ['AU', 'Near Tarlee, South Australia', 'Near Tarlee, South'], ['AU', 'Western Australia', 'Western'],
-        ['DE', 'New Germany', 'New'], ['DE', 'Germany', 'Germany'], ['DE', 'Berlin, Germany Antenna', 'Berlin, Germany Antenna'],
+        ['DE', 'New Germany', 'New'], ['DE', 'Germany', ''], ['DE', 'Berlin, Germany Antenna', 'Berlin, Germany Antenna'],
         ['DE', 'Paris, France', 'Paris, France'], ['', 'Berlin, Germany', 'Berlin, Germany'], ['unknown', 'Berlin, Germany', 'Berlin, Germany'],
         ['DE', '', ''], ['DE', null, '']
     ]) assert.equal(kiwiPlaceLabel(original, country), label, country + ': ' + original);
@@ -42,6 +42,15 @@ test('Ortsanzeige unterstuetzt die Standard-Laendernamen aller angebotenen Laend
             for (const separator of [', ', ' ']) assert.equal(kiwiPlaceLabel('Testort' + separator + names.of(country), country), 'Testort', locale + ': ' + country);
         }
     }
+});
+test('Landessprachliche Zusaetze und reine Laenderangaben werden bereinigt, auch ohne Laenderfilter', () => {
+    for (const [country, name] of [['DE', 'Deutschland'], ['CZ', 'Česká republika'], ['SK', 'Slovenská republika'],
+        ['NO', 'Noreg'], ['FI', 'Suomi'], ['CH', 'Svizra'], ['BE', 'België'], ['HU', 'Magyarország'], ['JP', '日本']]) {
+        assert.equal(kiwiPlaceLabel('Testort ' + name, country), 'Testort');
+        for (const filter of [country, '', 'unknown']) assert.equal(kiwiPlaceLabel(name, filter), '', name + ': ' + filter);
+    }
+    assert.equal(kiwiPlaceLabel('Germany', ''), '');
+    assert.equal(kiwiPlaceLabel('Germany, Deutschland', 'DE'), '');
 });
 
 test('Browserregion hat Vorrang vor abgeleiteter Sprachregion; gespeicherte Auswahl bleibt unabhaengig', () => {

@@ -41,6 +41,11 @@ test('Gespeicherte Quellen ueberleben Normalisierung und JSON-Sicherung', () => 
     assert.equal(restored.preferences.controls.source, 'kiwi:' + receiver.url);
     assert.equal(normalizePreferences({ controls: { source: 'kiwi:missing' } }).controls.source, 'usb');
 });
+test('Laufzeit akzeptiert nur gueltige nichtnegative Messwerte und bleibt bei alten Relays leer', () => {
+    for (const value of [undefined, null, '', false, -1, Infinity, 'NaN']) assert.equal(kiwiStatus({ latencyMs: value }).latencyMs, null);
+    assert.equal(kiwiStatus({ latencyMs: 125.4 }).latencyMs, 125.4);
+    assert.equal(kiwiStatus({ latencyMs: 0 }).latencyMs, 0);
+});
 
 test('SND-Protokoll: Little-/Big-Endian, Sequenz und S-Meter', () => {
     for (const little of [false, true]) {

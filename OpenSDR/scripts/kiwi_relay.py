@@ -14,7 +14,7 @@ import threading
 import time
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-USER_AGENT = 'OpenSDR/2.2.7.13 KiwiSDR relay'
+USER_AGENT = 'OpenSDR/2.2.7.14 KiwiSDR relay'
 DNS_FIELDS = ('resolvedHost', 'resolvedPort', 'resolvedIps', 'blockedIps')
 DIRECTORIES = ('https://cdn.aethersdr.com/kiwi.json', 'http://rx.linkfanel.net/kiwisdr_com.js')
 MAX_BYTES = 4 * 1024 * 1024
@@ -195,7 +195,9 @@ def receiver_status(url):
         if cached and time.monotonic() - cached[0] < 15:
             return cached[1]
     diagnostics = {}
+    started = time.perf_counter()
     text = fetch_public(url.rstrip('/') + '/status', 32768, diagnostics=diagnostics)
+    latency_ms = round((time.perf_counter() - started) * 1000, 1)
     result = dict(line.split('=', 1) for line in text.splitlines() if '=' in line)
     result = {key.strip(): value.strip() for key, value in result.items()}
     if 'status' not in result or 'users_max' not in result:
@@ -204,6 +206,7 @@ def receiver_status(url):
     for field in DNS_FIELDS:
         result.pop(field, None)
     result.update(diagnostics)
+    result['latencyMs'] = latency_ms
     with _lock:
         if len(_cache) > 5000:
             for old in list(_cache):

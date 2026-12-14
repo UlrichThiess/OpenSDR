@@ -71,9 +71,12 @@ class Relay(unittest.TestCase):
             self.assertEqual(stale['receivers'], first['receivers'])
 
     def test_status_uses_no_websocket_and_caches_shortly(self):
-        with patch.object(relay, 'fetch_public', return_value='status=active\nusers=1\nusers_max=4\next_api=2\n') as fetch:
-            self.assertTrue(relay.permitted(relay.receiver_status('http://receiver.example/')))
-            relay.receiver_status('http://receiver.example/')
+        with patch.object(relay, 'fetch_public', return_value='status=active\nusers=1\nusers_max=4\next_api=2\nlatencyMs=9999\n') as fetch, patch.object(relay.time, 'perf_counter', side_effect=[10, 10.1234]) as clock:
+            result = relay.receiver_status('http://receiver.example/')
+            self.assertTrue(relay.permitted(result))
+            self.assertEqual(result['latencyMs'], 123.4)
+            self.assertIs(relay.receiver_status('http://receiver.example/'), result)
+            self.assertEqual(clock.call_count, 2)
             fetch.assert_called_once_with('http://receiver.example/status', 32768, diagnostics={})
 
     def test_blocked_dns_answers_reach_http_json_and_stream_diagnosis_without_connecting(self):

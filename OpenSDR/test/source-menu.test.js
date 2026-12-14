@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initSourceMenu, kiwiShortName } from '../src/source-menu.js';
+import { initSourceMenu, kiwiShortName, kiwiSourceName } from '../src/source-menu.js';
 class Element {
     constructor(doc, tag = 'div') { this.ownerDocument = doc; this.tag = tag; this.children = []; this.attributes = {}; this.dataset = {}; this.listeners = {}; }
     append(...items) { for (const item of items) { item.parentElement = this; this.children.push(item); } }
@@ -46,6 +46,23 @@ test('Gespeicherte Anzeigenamen haben hoechstens zwanzig Zeichen ohne zerteilte 
     assert.equal(kiwiShortName('ABC'), 'ABC');
     assert.equal(kiwiShortName('123456789012345678901'), '12345678901234567890');
     assert.equal(kiwiShortName('🇩🇪' + 'a'.repeat(20)), '🇩🇪' + 'a'.repeat(19));
+});
+test('Namensvorschlag nutzt ISO-Land und bereinigten Ort; Duplikate erhalten eine Nummer innerhalb von zwanzig Zeichen', () => {
+    const receiver = { gps: [52.5, 13.4], loc: 'Berlin Deutschland', url: 'http://example.com/' };
+    assert.equal(kiwiSourceName(receiver), 'DE Berlin');
+    assert.equal(kiwiSourceName(receiver, [{ name: 'de berlin' }, { name: 'DE Berlin 2' }]), 'DE Berlin 3');
+    const long = { ...receiver, loc: 'Bad Soden-Salmünster Germany' };
+    const first = kiwiSourceName(long), second = kiwiSourceName(long, [{ name: first }]);
+    assert.equal(first.length, 20); assert.equal(second.length, 20); assert.match(second, / 2$/);
+    assert.equal(kiwiSourceName({ ...receiver, loc: 'Germany' }), 'DE example.com');
+    assert.equal(kiwiSourceName({ ...receiver, gps: null, loc: '' }), '?? example.com');
+});
+test('Loeschen verlagert den Fokus vor dem Umbau auf den stabilen Einstellungsbutton', () => {
+    const f = fixture(), settings = f.doc.createElement('button');
+    f.doc.getElementById = id => id === 'settings-button' ? settings : null;
+    const remove = f.list.children[0].children[1]; remove.focus(); remove.fire('click');
+    assert.equal(f.doc.activeElement, settings);
+    f.menu.setBusy(true); f.menu.render(); assert.equal(f.doc.activeElement, settings);
 });
 test('Tastatur oeffnet, navigiert und schliesst Quellenmenue; Fokus bleibt erhalten', () => {
     const f = fixture(); f.root.fire('keydown', { key: 'ArrowDown' }); assert.equal(f.doc.activeElement, f.choices.children[0]);

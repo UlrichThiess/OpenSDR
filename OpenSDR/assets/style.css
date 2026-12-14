@@ -806,7 +806,9 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .source-select select { max-width: 290px; text-overflow: ellipsis; }
 #kiwi-receiver-info { display: block; padding: 8px 0; overflow-wrap: anywhere; color: #c9dce8; }
 #kiwi-receiver-info[hidden] { display: none; }
-.kiwi-dialog { width: min(1100px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 1px solid #526b80; border-radius: 10px; color: #d7e8f1; background: #172231; box-shadow: 0 16px 60px #0009; }
+.kiwi-dialog { height: calc(100dvh - 24px); width: min(1100px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 1px solid #526b80; border-radius: 10px; color: #d7e8f1; background: #172231; box-shadow: 0 16px 60px #0009; }
+.kiwi-dialog[open] { display: flex; flex-direction: column; }
+.kiwi-dialog > :not(.kiwi-table-scroll) { flex-shrink: 0; }
 .kiwi-dialog::backdrop { background: #030a13b8; }
 .kiwi-heading, .kiwi-tools, .kiwi-manual { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
 .kiwi-heading { justify-content: space-between; }
@@ -824,7 +826,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .kiwi-dialog [hidden] { display: none !important; }
 .kiwi-notice { font-size: 12px; line-height: 1.5; color: #aebfce; }
 .kiwi-notice:empty, .kiwi-loading:empty { display: none; }
-.kiwi-table-scroll { max-height: 48dvh; overflow: auto; }
+.kiwi-table-scroll { flex: 1; min-height: 0; overflow: auto; }
 .kiwi-dialog table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .kiwi-dialog th { position: sticky; top: 0; z-index: 1; background: #213449; text-align: left; }
 .kiwi-dialog th button { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; text-align: left; color: inherit; background: transparent; font: inherit; white-space: nowrap; }
@@ -832,7 +834,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .kiwi-dialog th, .kiwi-dialog td { padding: 8px; border-bottom: 1px solid #33475b; }
 .kiwi-dialog td:first-child { white-space: pre-line; max-width: 320px; overflow-wrap: anywhere; }
 .kiwi-dialog td button { font-size: 20px; padding: 2px 10px; }
-@media (max-width: 640px) { .kiwi-tools { flex-wrap: wrap; } .kiwi-dialog { padding: 12px; } .kiwi-table-scroll { max-height: 42dvh; } }
+@media (max-width: 640px) { .kiwi-tools { flex-wrap: wrap; } .kiwi-dialog { padding: 12px; } }
 
 /* Quellenarten und gespeicherte Fernempfaenger getrennt bedienen. */
 .source-menu { position: relative; min-width: 120px; }
