@@ -1,5 +1,6 @@
 import { KIWI_MODES, KIWI_SPAN } from '../src/kiwi-client.js';
 import { normalizeKiwiReceivers, kiwiStatus } from '../src/kiwi-directory.js';
+import { kiwiSourceName } from '../src/source-menu.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -45,7 +46,7 @@ function ui({ playing = false, demo = false } = {}) {
         hold(text) { errors.push(text); display.hold(text); }, release: display.release
     });
     const context = vm.createContext({ $, state, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
-        kiwiNameDialog: { open: async name => name.slice(0, 20) },
+        kiwiSourceName, kiwiNameDialog: { open: async name => name.slice(0, 20) },
         fetchKiwi: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
         KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },
         consoleDiagnostics: { error: (code, message) => events.push('error:' + code + ':' + message) },
@@ -218,7 +219,7 @@ test('Fehler im Geraetedialog bleibt separat sichtbar, waehrend alter Empfang un
 
 
 test('Kiwi-Plus wechselt von USB, speichert ohne Duplikate und startet nach der Statuspruefung', async () => {
-    const f = ui({ playing: true }), row = { url: 'http://receiver.example/', name: 'Kiwi test', loc: '', bands: [0, 30000000] };
+    const f = ui({ playing: true }), row = { url: 'http://receiver.example/', name: 'Kiwi test', loc: 'Berlin Deutschland', gps: [52.5, 13.4], bands: [0, 30000000] };
     await f.context.addKiwiSource(row); f.releaseGesture();
     assert.equal(f.$('source').value, 'kiwi:' + row.url);
     assert.equal(f.state.mode, 'AM'); assert.equal(f.state.hz, 7100000); assert.equal(f.$('sample-rate').value, String(KIWI_SPAN));
@@ -226,6 +227,7 @@ test('Kiwi-Plus wechselt von USB, speichert ohne Duplikate und startet nach der 
     assert.ok(f.events.indexOf('audio') < f.events.indexOf('stop'));
     assert.ok(f.events.indexOf('stop') < f.events.indexOf('kiwi-start'));
     assert.equal(f.context.kiwiReceivers.length, 1);
+    assert.equal(f.context.kiwiReceivers[0].name, 'DE Berlin');
     // Der Quellenwechsel selbst legt keinen zweiten gespeicherten Eintrag an.
     assert.equal(f.context.kiwiReceivers.filter(item => item.url === row.url).length, 1);
     await f.context.removeKiwiSource();
