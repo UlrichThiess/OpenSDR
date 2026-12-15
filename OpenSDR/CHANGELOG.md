@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.9.6 – Senderbeschriftungen und HF-Zoom
+
+- Bei nicht gewählten Sendern hebt die Maus Name, Verbindungslinie und Rahmen gemeinsam hervor. Auch die Senderliste reagiert auf den Mauszeiger.
+- Die Radioskala vergleicht mehrere Anordnungen der Namen und bevorzugt die Reihenfolge mit möglichst wenigen verdeckten Verbindungslinien.
+- Das 2D-Spektrum und der Signal-Wasserfall behalten die Pegel über die gesamte empfangene Bandbreite. Nach dem Herauszoomen sind die zuvor ausgeblendeten Frequenzen sofort wieder sichtbar, auch bei gestopptem Empfang. Schmale Träger bleiben beim Verkleinern der Darstellung erkennbar.
+
 ## 2.2.9.5 – Senderliste und Radioskala
 
 - Gleich hohe Signal- und Bandrahmen, gestaffelte Namen und Kanalnummern. Über einem Namen oder Rahmen zeigt das Erklärungsfenster die Zielfrequenz und die zugehörige Betriebsart.

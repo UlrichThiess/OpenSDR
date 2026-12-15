@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { paintSpectrumTrace } from '../src/spectrum-style.js';
-import { ScopeLevels, WaterfallClock, scopeBinIndex } from '../src/scope.js';
+import { ScopeLevels, WaterfallClock } from '../src/scope.js';
 import { WaterfallTimeline } from '../src/waterfall-time.js';
 import { SpectrumHistory3D } from '../src/spectrum-3d.js';
 import { WaterfallRow } from '../src/waterfall-row.js';
-import { WaterfallSamples } from '../src/plot-cursor.js';
+import { RfWaterfall, peakAtPixel } from '../src/rf-waterfall.js';
+import { rfFrequencyBounds } from '../src/rf-frequency.js';
 
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const paint = main.slice(main.indexOf('function paintCharts('), main.indexOf('\nfunction shiftHistory('));
@@ -30,16 +31,17 @@ function display() {
     const state = { playing: true, zoom: 1, frequencyOffset: 0, contrast: 100, mode: 'WBFM' };
     state.hz = 99500000;
     const spectrumHistory = new SpectrumHistory3D();
+    const palette = new Array(256).fill([255, 255, 255]);
     const context = vm.createContext({ $, state, isKiwi: () => false, kiwi: null, spectrum, spec: new Float32Array(4), levels, smooth: levels.smooth,
         lastSpectrumVersion: 0, lastSpectrumTime: 0, performance: { now: () => now }, window: { devicePixelRatio: 1 },
-        waterfallClock: clock, waterfallRow: new WaterfallRow(() => ({ getContext: () => wctx })), waterfallTimeline: timeline, waterfallSamples: new WaterfallSamples(), resizeCanvas() {}, paintWaterfallTimeline() {},
+        waterfallClock: clock, waterfallRow: new WaterfallRow(() => ({ getContext: () => wctx })), waterfallTimeline: timeline, waterfallSamples: new RfWaterfall(), resizeCanvas() {}, paintWaterfallTimeline() {},
         setAxes() {}, paintGrid() {}, updateScopeAxes() {}, spectrumBounds: () => ({ min: -120, max: 0 }),
-        rfZoom: { waterfall: { getFactor: () => 1 } }, scopeBinIndex, paintSpectrumTrace, spectrumHistory,
-        axisTicks: new Map(), plotBounds: () => ({ min: state.hz - 1024000 }), plotSpan: () => 2048000,
-        waterfallScheme: () => ({ rgb: new Array(256).fill([255, 255, 255]) }) });
+        peakAtPixel, paintSpectrumTrace, spectrumHistory,
+        axisTicks: new Map(), plotBounds: () => rfFrequencyBounds(state.hz, 2048000, state.zoom, state.frequencyOffset), plotSpan: () => 2048000,
+        waterfallScheme: () => ({ rgb: palette }) });
     function $(id) { return elements[id]; }
     vm.runInContext(paint, context);
-    return { levels, clock, timeline, state, elements, spectrumHistory,
+    return { levels, clock, timeline, state, elements, spectrumHistory, history: context.waterfallSamples,
         frame(time, next, elapsed = 100) {
             now = time;
             if (next) { values = next; spectrum.sampleVersion++; spectrum.sampleTime += elapsed; }
@@ -118,4 +120,69 @@ test('2D-Raster laesst aeussere Frequenzlinien aus und behaelt Abstimmungsmarkie
     const context = vm.createContext({ axisTicks: new Map([['spectrum', [{ position: 0 }, { position: .25 }, { position: 1 }]]]), state: { hz: 50 }, plotBounds: () => ({ min: 0 }), plotSpan: () => 100 });
     vm.runInContext(grid, context); context.paintGrid(ctx, 100, 100);
     assert.deepEqual(lines.filter(line => line[0][0] === line[1][0]).map(line => line[0][0]), [25, 50]);
+});
+
+test('2D und Wasserfall zeigen auch nach Stopp die beim Zoom ausgeblendeten Messwerte wieder', () => {
+    const ui = display();
+    ui.state.zoom = 2; ui.state.frequencyOffset = -.25;
+    ui.frame(1000, [-70, -45, -90, -55]);
+    ui.frame(1100, [-70, -45, -90, -55]);
+    const seen = ui.stats();
+    assert.deepEqual(ui.history.read(0, 0), { db: -90, utc: 1700000001100 });
+    ui.state.playing = false;
+    ui.state.frequencyOffset = .25; ui.frame(1200);
+    assert.deepEqual(ui.history.read(0, 0), { db: -70, utc: 1700000001100 });
+    assert.notDeepEqual(ui.stats().lines, seen.lines);
+    ui.state.zoom = 1; ui.state.frequencyOffset = 0; ui.frame(1300);
+    const full = ui.stats();
+    assert.deepEqual([0,1,2,3].map(x => ui.history.read(x, 0).db), [-90,-55,-70,-45]);
+    for (let i = 0; i < 10; i++) {
+        ui.state.zoom = 32; ui.frame(1500 + i * 20);
+        ui.state.zoom = 1; ui.frame(1510 + i * 20);
+    }
+    assert.deepEqual(ui.stats(), full);
+    assert.equal(full.fftReads, seen.fftReads);
+    assert.equal(full.scrolls, seen.scrolls);
+    assert.deepEqual(ui.history.read(3, 0), { db: -45, utc: 1700000001100 });
+});
+
+test('HF-Historie behaelt FFT, Farben und Zeit bei Zoom, neuer Mitte, anderer Breite und FFT-Groesse', () => {
+    const history = new RfWaterfall(), palette = Array.from({ length: 256 }, (_, i) => [i, i, i]);
+    let data;
+    const ctx = { createImageData: (width,height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
+        putImageData(image) { data = image.data; } };
+    const source = Float32Array.of(-98, -20, -86, -84, -56, -45, -60, -10);
+    history.viewport(ctx, 4, 6, { min: 99, max: 101 }, palette);
+    history.push(2, source, 1000, 100, 8, -100, 255);
+    source.fill(0);
+    history.push(1, Float32Array.of(-64,-60,-56,-50), 2000, 101, 8, -100, 255);
+    history.viewport(ctx, 8, 12, { min: 96, max: 104 }, palette);
+    assert.equal(history.read(0, 0).db, null, 'Kein erfundener Pegel ausserhalb der tatsaechlich empfangenen Zeile');
+    assert.equal(history.read(1, 0).db, -64);
+    assert.deepEqual(history.read(7, 5), { db: -10, utc: 1000 });
+    assert.deepEqual(Array.from({ length: 8 }, (_, i) => data[(16+i)*4]), [2,80,14,16,44,55,40,90]);
+    history.viewport(ctx, 4, 12, { min: 96, max: 104 }, palette);
+    assert.deepEqual([0,1,2,3].map(x => history.read(x, 2).db), [-20,-84,-45,-10]);
+    assert.deepEqual([0,1,2,3].map(x => data[(8+x)*4]), [80,16,55,90]);
+    history.viewport(ctx, 4, 12, { min: 110, max: 118 }, palette);
+    assert.equal(history.read(0, 2).db, null);
+    history.viewport(ctx, 4, 12, { min: 96, max: 104 }, palette);
+    assert.equal(history.read(0, 2).db, -20);
+    const arrays = new Set();
+    for (let i = 0; i < 100; i++) {
+        history.push(1, source, i, 100, 8, -100, 255);
+        arrays.add(history.lines[0].values);
+    }
+    assert.equal(history.lines.length, 12);
+    assert.ok(arrays.size <= 12);
+    history.reset();
+    assert.deepEqual(history.read(0, 0), { db: null, utc: null });
+});
+
+test('Schmale Traeger gehen weder im 2D-Spektrum noch im Wasserfall zwischen Pixeln verloren', () => {
+    const values = new Float32Array(16384).fill(-100);
+    values[15] = -20; values[16383] = -10;
+    assert.equal(peakAtPixel(values, 0, 0, 16), -20);
+    assert.equal(peakAtPixel(values, 1, 0, 16), -100);
+    assert.equal(peakAtPixel(values, 1023, 0, 16), -10);
 });

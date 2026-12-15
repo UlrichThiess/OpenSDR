@@ -72,6 +72,7 @@ function wrapNames(item, rows, measure) {
     while (count < lines.length && item.level + count < rows.length) {
         const row = rows[item.level + count];
         if (row.some(r => item.start < r.stop + 4 && item.stop > r.start - 4)) break;
+        if (rows.slice(item.level + count + 1).some(higher => higher.some(r => r.x >= item.x1 - 1 && r.x <= item.x2 + 1))) break;
         row.push(item);
         count++;
     }
@@ -82,6 +83,66 @@ function wrapNames(item, rows, measure) {
         if (i < count - 1) line.text += ',';
         else if (count < lines.length) line.text = abbreviate(line.text + ', …', room, measure);
     }
+}
+
+// Ein hoeherer Verbinder darf moeglichst keinen tieferen Schriftzug schneiden.
+// Beide Leserichtungen testen. Nur vollstaendige Anordnungen vergleichen,
+// damit kein bereits sichtbarer Name zugunsten einer kuerzeren Linie entfaellt.
+function routeLabels(rows) {
+    if (!rows[1]?.length) return;
+    // Unabhaengige Gruppen koennen gleichzeitig nach links und rechts zeigen.
+    const labels = rows.flat().sort((a, b) => a.start - b.start);
+    let first = 0, right = -Infinity;
+    for (let i = 0; i < labels.length; i++) {
+        if (labels[i].start > right + 4) {
+            if (i - first > 1) routeGroup(labels.slice(first, i), rows.length, labels[first].start, right);
+            first = i;
+        }
+        right = Math.max(right, labels[i].stop);
+    }
+    if (labels.length - first > 1) routeGroup(labels.slice(first), rows.length, labels[first].start, right);
+    for (const row of rows) row.length = 0;
+    for (const item of labels) rows[item.level].push(item);
+}
+
+function routeGroup(labels, levels, left, right) {
+    const crosses = (a, b) => a.level > b.level && a.x >= b.start - 1 && a.x <= b.stop + 1;
+    let best = 0, layout;
+    for (const a of labels) for (const b of labels) if (crosses(a, b)) best++;
+    if (!best) return;
+    labels.sort((a, b) => a.x - b.x);
+    for (const direction of [1, -1]) {
+        const placed = [];
+        let total = 0;
+        for (const item of direction > 0 ? labels.slice().reverse() : labels) {
+            const { x, offset } = item, size = item.x2 - item.x1;
+            const gap = offset === 5 ? 2 : 4;
+            const neighbors = placed.filter(b => b.stop + gap >= x - size - offset && b.start - gap <= x + size + offset);
+            let choice, cost = Infinity;
+            for (let level = 0; level < levels && cost; level++) {
+                for (const dir of [direction, -direction]) {
+                    const end = x + dir * offset, x1 = dir > 0 ? end : end - size, x2 = x1 + size;
+                    if (x1 < left || x2 > right) continue;
+                    const start = Math.min(x, x1), stop = Math.max(x, x2);
+                    const candidate = { x, level, dir, end, x1, x2, start, stop };
+                    let count = 0;
+                    for (const b of neighbors) {
+                        if (level === b.level && start < b.stop + gap && stop > b.start - gap) { count = Infinity; break; }
+                        if (crosses(candidate, b) || crosses(b, candidate)) count++;
+                    }
+                    if (count < cost) { choice = candidate; cost = count; }
+                    if (!cost) break;
+                }
+            }
+            total += cost;
+            if (total >= best) break;
+            placed.push({ ...choice, item });
+        }
+        if (total < best) { best = total; layout = placed; }
+        if (!best) break;
+    }
+    if (!layout) return;
+    for (const { item, ...position } of layout) Object.assign(item, position);
 }
 
 // Nur die Grenzen in Hz bestimmen die Rahmenzeile. Ein eigener Durchlauf
@@ -147,11 +208,12 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
             if (entry.text) break;
         }
     }
+    for (const lane of rows) routeLabels(lane);
     for (const item of result) wrapNames(item, rows[item.lane], measure);
     let offset = 0;
     const offsets = rows.map(row => {
         const start = offset;
-        offset += rowHeight + Math.max(0, row.filter(r => r.length).length - 1) * textStep;
+        offset += rowHeight + Math.max(0, row.findLastIndex(r => r.length)) * textStep;
         return start;
     });
     for (const entry of result) entry.frameOffset = offsets[entry.lane];
@@ -219,7 +281,7 @@ function bandSegments(bands) {
     return result;
 }
 
-export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font = '500 11px system-ui, sans-serif') {
+export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font = '500 11px system-ui, sans-serif', hovered = null, cache = {}) {
     const hits = [];
     ctx.clearRect(0, 0, width, height);
     const bands = bandSegments(plan.bands.filter(b => visible(b, bounds)));
@@ -230,7 +292,7 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
     const lanes = clamp(Math.floor((bottom + 4) / rowHeight), 0, 3);
     ctx.font = font;
     const measure = text => ctx.measureText(text).width;
-    const labels = dialLabels(entries, bounds, tuned, width, lanes, measure, bottom);
+    const labels = cache.labels ??= dialLabels(entries, bounds, tuned, width, lanes, measure, bottom);
     const top = labels.reduce((y, item) => Math.min(y, bottom - item.frameOffset - rowHeight - ((item.level || 0) + (item.lines?.length || 1) - 1) * textStep),
         modes.length ? modeY : bandY);
     const glass = ctx.createLinearGradient(0, top - 8, 0, height);
@@ -244,12 +306,13 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
     for (const label of labels) {
         const { left, right, x, dir, end, active, text, target } = label;
         const frameTop = bottom - label.frameOffset - frameHeight - 2;
-        const color = active ? tunedColor : gold;
-        drawFrame(ctx, left, right, frameTop, color);
-        hits.push({ left, right, top: frameTop, bottom: frameTop + frameHeight, text: targetInfo(label.details, target), target });
+        const highlight = !active && hovered === label.hz;
+        const color = active ? tunedColor : highlight ? '#4ed9c9' : gold;
+        drawFrame(ctx, left, right, frameTop, color, highlight ? '#153b42cc' : null);
+        hits.push({ left, right, hover: active ? null : label.hz, top: frameTop, bottom: frameTop + frameHeight, text: targetInfo(label.details, target), target });
         if (!text) continue;
         const lineY = label.lineY = frameTop - 12 - label.level * textStep;
-        ctx.strokeStyle = active ? tunedColor : label.level ? '#ffdb9199' : gold; ctx.lineWidth = 1;
+        ctx.strokeStyle = active || highlight ? color : label.level ? '#ffdb9199' : gold; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(x, frameTop);
         if (label.level) ctx.lineTo(x, lineY + 12);
         ctx.lineTo(x + dir * label.offset * .45, lineY);
@@ -259,19 +322,20 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
     for (const item of labels) {
         if (!item.text) continue;
         const { active, x1, details } = item;
+        const highlight = !active && hovered === item.hz;
         const lines = item.lines || [item];
         for (const [index, { text, parts }] of lines.entries()) {
             const lineY = item.lineY - (lines.length - 1 - index) * textStep;
             const x2 = item.lines ? x1 + measure(text) : item.x2;
-            ctx.fillStyle = '#07131ee6';
+            ctx.fillStyle = highlight ? '#153b42' : '#07131ee6';
             ctx.fillRect(x1 - 1, lineY - 7, x2 - x1 + 2, 14);
-            ctx.fillStyle = active ? tunedColor : paper;
+            ctx.fillStyle = active ? tunedColor : highlight ? '#50e0cb' : paper;
             ctx.fillText(text, x1, lineY);
             let start = x1, prefix = '';
             for (let i = 0; i < parts.length && start < x2; i++) {
                 prefix += parts[i].name + ', ';
                 const stop = i === parts.length - 1 || !text.startsWith(prefix) ? x2 : x1 + measure(prefix);
-                hits.push({ left: start, right: stop, top: lineY - 7, bottom: lineY + 7, text: targetInfo(details, parts[i].target), target: parts[i].target });
+                hits.push({ left: start, right: stop, hover: active ? null : item.hz, top: lineY - 7, bottom: lineY + 7, text: targetInfo(details, parts[i].target), target: parts[i].target });
                 start = stop;
             }
         }
@@ -300,6 +364,7 @@ export function loadGermanData() {
 
 export function initRadioDial({ canvas, waterfall, toggle, search, read, load = loadGermanData }) {
     let source, index, profile, plan, data, loading = false, failed = false;
+    let hovered = null, paintedHover = null, cache = {};
     let hits = [], frame = 0, signature, width, height, plotHeight;
     function refresh() {
         if (search.hidden === toggle.checked) search.hidden = !toggle.checked;
@@ -307,6 +372,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
             if (frame) cancelAnimationFrame(frame);
             if (canvas.hidden && !frame && !signature) return;
             waterfall.classList?.remove('dial-target');
+            hovered = paintedHover = null; cache = {};
             frame = 0; canvas.hidden = true; hits = []; canvas.width = 0;
             data = source = index = plan = profile = signature = null;
             failed = false;
@@ -336,16 +402,18 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         const now = new Date(), ratio = Math.min(window.devicePixelRatio || 1, 3);
         const key = [bounds.min, bounds.max, hz, width, height, plotHeight, ratio, profile, Math.floor(now.getTime() / 60000),
             demo, live?.name, live?.mode, live?.width, search.value, JSON.stringify(favorites)].join('/');
-        if (signature === key && source === stations) return;
+        if (signature !== key || source !== stations) cache = {};
+        else if (hovered === paintedHover) return;
+        paintedHover = hovered;
         if (source !== stations) { source = stations; index = stationIndex(stations); }
         signature = key;
         const w = Math.round(width * ratio), h = Math.round(height * ratio);
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         const ctx = canvas.getContext('2d');
         ctx.setTransform(w / width, 0, 0, h / height, 0, 0);
-        const entries = dialEntries({ ...state, ...bounds, plan, index, data, query: search.value, now });
+        const entries = cache.entries ??= dialEntries({ ...state, ...bounds, plan, index, data, query: search.value, now });
         const font = typeof getComputedStyle === 'function' ? getComputedStyle(canvas).font : undefined;
-        hits = paintDial(ctx, width, height, bounds, plan, entries, hz, font);
+        hits = paintDial(ctx, width, height, bounds, plan, entries, hz, font, hovered, cache);
     }
     toggle.addEventListener('change', refresh);
     search.addEventListener('input', refresh);
@@ -355,12 +423,20 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         const px = x * width, py = height - (1 - y) * plotHeight;
         return hits.find(h => px >= h.left && px <= h.right && py >= h.top && py <= h.bottom);
     }
+    function hover(item) {
+        const next = item?.hover ?? null;
+        waterfall.classList?.toggle('dial-target', !!item?.target);
+        if (hovered === next) return;
+        hovered = next;
+        refresh();
+    }
     return {
         refresh,
+        leave: () => hover(null),
         target: (x, y) => hit(x, y)?.target,
         detail(x, y) {
             const item = hit(x, y);
-            waterfall.classList?.toggle('dial-target', !!item?.target);
+            hover(item);
             return item?.text;
         }
     };

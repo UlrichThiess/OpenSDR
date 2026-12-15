@@ -384,3 +384,43 @@ test('Lange Gleichwellenlisten nutzen freie Zeilen, die Klickziele folgen den Na
     assert.deepEqual(hits.slice(1).map(h => h.target.mode), favorites.map(f => f.mode));
     for (const hit of hits) assert.ok(hit.text.endsWith('3,550 MHz · ' + hit.target.mode));
 });
+
+test('Radio Exterior und WJHR lassen die Verbinder an beiden Raendern sichtbar', () => {
+    for (const dir of [1, -1]) {
+        const entries = [36, 72, 134, 231].map((x, i) => ({
+            hz: dir === 1 ? x : 600 - x, width: 16, rank: 3,
+            name: ['Radio Exterior España', 'Radio Exterior España', 'WJHR Milton, FL (USB)', 'CNR1'][i]
+        }));
+        const labels = dialLabels(entries, { min: 0, max: 600 }, entries[0].hz, 600, 3, measure, 162);
+        assert.equal(labels.length, 4);
+        for (const label of labels) {
+            assert.ok(label.text);
+            assert.equal(label.lane, 0);
+            for (const other of labels) {
+                if (other.level < label.level) assert.ok(label.x < other.start || label.x > other.stop,
+                    label.name + ' durch ' + other.name);
+            }
+        }
+    }
+});
+
+test('Hover faerbt Namen, Linie und Rahmen, laesst das aktive Signal und alle Treffer unveraendert', () => {
+    const bounds = { min: 27000000, max: 27050000 }, tuned = 27005000;
+    const entries = list(bounds.min, bounds.max), cache = {};
+    const names = new Map(), colors = [], ctx = { ...context,
+        fillText(text) { names.set(text, this.fillStyle); }, stroke() { colors.push(this.strokeStyle); } };
+    function paint(hover) {
+        colors.length = 0;
+        return paintDial(ctx, 800, 184, bounds, plan, entries, tuned, undefined, hover, cache);
+    }
+    const before = paint(null);
+    const targets = before.filter(h => h.hover === 27015000);
+    assert.equal(targets.length, 2);
+    assert.equal(before.find(h => h.target?.hz === tuned).hover, null);
+    assert.deepEqual(paint(targets[0].hover), before);
+    assert.equal(names.get('CB 5'), '#50e0cb');
+    assert.equal(names.get('CB 4'), '#78ffe1');
+    assert.equal(colors.filter(c => c === '#4ed9c9').length, 2);
+    paint(null);
+    assert.equal(names.get('CB 5'), '#fff1cb');
+});

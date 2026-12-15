@@ -68,9 +68,13 @@ export function cursorText({ frequency, db, utc, detail }, { waterfall = false, 
     return lines.join('\n');
 }
 
-export function initPlotCursor(canvas, { read, waterfall = false, rf = false }) {
+export function initPlotCursor(canvas, { read, onLeave, waterfall = false, rf = false }) {
     let point = null, dragging = false, overlay = null, tip;
-    const hide = () => { if (overlay) overlay.hidden = true; };
+    const hide = () => {
+        if (!overlay || overlay.hidden) return;
+        overlay.hidden = true;
+        onLeave?.();
+    };
     function refresh() {
         if (!point || dragging) { hide(); return; }
         const rect = canvas.getBoundingClientRect(), x = point.x - rect.left, y = point.y - rect.top;

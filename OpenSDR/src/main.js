@@ -37,10 +37,11 @@ import { initSpectrumPerspective } from './spectrum-perspective.js';
 import { PerformanceDiagnostics } from './performance-diagnostics.js';
 import { APP_VERSION } from './version.js';
 import { createRfZoom } from './plot-zoom.js';
-import { rfFrequencyBounds, rfHistoryCrop, wireRfFrequency } from './rf-frequency.js';
+import { rfFrequencyBounds, wireRfFrequency } from './rf-frequency.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { WaterfallRow } from './waterfall-row.js';
-import { WaterfallSamples, initPlotCursor } from './plot-cursor.js';
+import { RfWaterfall, peakAtPixel } from './rf-waterfall.js';
+import { initPlotCursor } from './plot-cursor.js';
 import { wirePointerDrag } from './pointer-drag.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
 import { paintSpectrumTrace } from './spectrum-style.js';
@@ -64,7 +65,7 @@ import { settingsStateKey, hasNewLocalSettings } from './settings-storage.js';
 import { initVersionCheck } from './version-view.js';
 import { WheelZoom, contrastFromDrag, wireVerticalScale } from './gestures.js';
 import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
-import { DisplayClock, ScopeLevels, WaterfallClock, waterfallShift, frequencyTicks, scopeBinIndex } from './scope.js';
+import { DisplayClock, ScopeLevels, WaterfallClock, frequencyTicks } from './scope.js';
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { bandGroups, bandRange, bandName, matchingBands, bandSettings } from './bands.js';
@@ -193,8 +194,7 @@ let rfFrequencyScale = null, radioDial;
 const waterfallClock = new WaterfallClock();
 const waterfallRow = new WaterfallRow();
 const waterfallTimeline = new WaterfallTimeline();
-const waterfallSamples = new WaterfallSamples();
-let historyRemainder = 0;
+const waterfallSamples = new RfWaterfall();
 const axisTicks = new Map();
 let axisSignature = '';
 let levelAxisSignature = '';
@@ -257,16 +257,8 @@ function formatMHz(hz) {
     return (hz / 1e6).toFixed(hz % 1000 ? 6 : 3).replace('.', language === 'en' ? '.' : ',');
 }
 
-const rfZoom = createRfZoom(state, previous => {
-    const canvas = $('waterfall'), ctx = canvas.getContext('2d');
-    const oldBounds = rfFrequencyBounds(state.hz, Number($('sample-rate').value), previous.zoom, previous.frequencyOffset);
-    const crop = rfHistoryCrop(oldBounds, plotBounds(), canvas.width);
-    const copy = document.createElement('canvas'); copy.width = canvas.width; copy.height = canvas.height;
-    copy.getContext('2d').drawImage(canvas, 0, 0);
-    ctx.fillStyle = '#0c1724'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (crop) ctx.drawImage(copy, crop.sourceX, 0, crop.sourceWidth, copy.height, crop.targetX, 0, crop.targetWidth, canvas.height);
-    waterfallSamples.remap(crop);
-    historyRemainder = 0;
+const rfZoom = createRfZoom(state, () => {
+    // Zoom und Verschiebung aendern nur die Sicht auf die gespeicherten Messwerte.
     updateScopeControls(); setAxes(); persistPreferences();
 });
 function plotSpan(id = 'spectrum') { return Number($('sample-rate').value) / rfZoom[id].getFactor(); }
@@ -284,7 +276,7 @@ function clearCharts() {
 }
 
 function clearWaterfall() {
-    waterfallClock.reset(); historyRemainder = 0;
+    waterfallClock.reset();
     waterfallTimeline.reset();
     waterfallSamples.reset();
     const canvas = $('waterfall');
@@ -929,12 +921,9 @@ function resizeCanvas(canvas, preserve = false) {
     const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
     const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
     if (canvas.width !== width || canvas.height !== height) {
-        const copy = preserve ? document.createElement('canvas') : null;
-        if (copy) { copy.width = canvas.width; copy.height = canvas.height; copy.getContext('2d').drawImage(canvas, 0, 0); }
-        const oldWidth = canvas.width, oldHeight = canvas.height;
+        const oldHeight = canvas.height;
         canvas.width = width; canvas.height = height;
-        if (copy) { canvas.getContext('2d').drawImage(copy, 0, 0, width, height); historyRemainder *= width / oldWidth; }
-        if (preserve) { waterfallTimeline.resize(oldHeight, height); waterfallSamples.resize(oldWidth, oldHeight, width, height); }
+        if (preserve) waterfallTimeline.resize(oldHeight, height);
     }
 }
 
@@ -972,6 +961,9 @@ function paintCharts(utc = Date.now()) {
     setAxes();
     const ctx = chart.getContext('2d');
     const wctx = waterfall.getContext('2d');
+    const palette = waterfallScheme($('waterfall-palette').value).rgb;
+    const view = plotBounds(), rate = Number($('sample-rate').value);
+    waterfallSamples.viewport(wctx, waterfall.width, waterfall.height, view, palette);
     const threeD = $('spectrum-view').value === '3d';
     if (!threeD) paintGrid(ctx, chart.width, chart.height);
     const activeSpectrum = isKiwi() ? kiwi : spectrum;
@@ -990,8 +982,10 @@ function paintCharts(utc = Date.now()) {
         lastSpectrumTime = now;
     }
     updateScopeAxes();
-    if ((!state.playing || !levels.initialized) && !threeD) return;
+    if (!levels.initialized && !threeD) return;
     const n = spec.length;
+    const startBin = (view.min - (state.hz - rate / 2)) * (n / rate);
+    const step = (view.max - view.min) * (n / rate) / chart.width;
     const { floor, range } = levels;
     const waterfallRange = range / (state.contrast / 100);
     const bounds = spectrumBounds(), displayRange = bounds.max - bounds.min;
@@ -1005,13 +999,13 @@ function paintCharts(utc = Date.now()) {
             ratio,
             peaks: $('peak-hold').value !== 'off' ? levels.peaks : null });
     } else paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
-        levelAt: x => smooth[scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset)],
+        levelAt: x => peakAtPixel(smooth, x, startBin, step),
         palette: $('spectrum-palette').value, colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, lineWidth: .75 * ratio });
     if (!threeD && $('peak-hold').value !== 'off') {
         ctx.beginPath();
         for (let x = 0; x < chart.width; x++) {
-            const idx = scopeBinIndex(x, chart.width, n, state.zoom, state.frequencyOffset);
-            const y = (1 - Math.max(0, Math.min(1, (levels.peaks[idx] - bounds.min) / displayRange))) * chart.height;
+            const peak = peakAtPixel(levels.peaks, x, startBin, step);
+            const y = (1 - Math.max(0, Math.min(1, (peak - bounds.min) / displayRange))) * chart.height;
             if (!x) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = ratio; ctx.stroke();
@@ -1020,14 +1014,9 @@ function paintCharts(utc = Date.now()) {
     const rows = Math.min(waterfall.height, waterfallClock.rows(now, $('waterfall-speed').value, ratio));
     waterfallTimeline.advance(rows, waterfall.height, utc);
     if (!rows) return;
-    const palette = waterfallScheme($('waterfall-palette').value).rgb;
-    wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
-    const samples = waterfallSamples.push(rows, waterfall.width, waterfall.height, utc,
-        x => levels.raw[scopeBinIndex(x, waterfall.width, n, rfZoom.waterfall.getFactor(), state.frequencyOffset)]);
-    waterfallRow.paint(wctx, waterfall.width, rows, palette, x => {
-        const level = Math.max(0, Math.min(1, (samples[x] - floor + 3) / waterfallRange));
-        return Math.round(level * 255);
-    });
+    if (rows < waterfall.height) wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
+    const indexAt = waterfallSamples.push(rows, levels.raw, utc, state.hz, rate, floor - 3, waterfallRange);
+    waterfallRow.paint(wctx, waterfall.width, rows, palette, indexAt);
     paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
 }
 
@@ -1043,16 +1032,9 @@ function changeSpectrumResolution() {
 
 function shiftHistory(deltaHz) {
     if (!deltaHz) return;
-    const canvas = $('waterfall');
-    const ctx = canvas.getContext('2d');
-    const result = waterfallShift(deltaHz, plotSpan('waterfall'), canvas.width, historyRemainder);
-    if (result.clear) { clearCharts(); return; }
-    const shift = result.pixels; historyRemainder = result.remainder;
-    if (shift) ctx.drawImage(canvas, shift, 0);
-    waterfallSamples.shift(shift, canvas.width);
-    ctx.fillStyle = '#0c1724';
-    if (shift > 0) ctx.fillRect(0, 0, shift, canvas.height);
-    if (shift < 0) ctx.fillRect(canvas.width + shift, 0, -shift, canvas.height);
+    // Die alten Zeilen haben einen eigenen Frequenzbezug. Erst bei einem
+    // Sprung aus dem gesamten Empfangsband ist kein gemeinsamer Bereich mehr da.
+    if (Math.abs(deltaHz) >= Number($('sample-rate').value)) { clearCharts(); return; }
     levels.reset(); lastSpectrumTime = 0;
 }
 
@@ -1592,7 +1574,7 @@ radioDial = initRadioDial({
     canvas: $('radio-dial'), waterfall: $('waterfall'), toggle: $('radio-dial-enabled'), search: $('radio-dial-search'),
     read: () => ({ ...radioData(), bounds: plotBounds() })
 });
-const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', read: (x, y) => {
+const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', onLeave: id === 'waterfall' ? radioDial.leave : undefined, read: (x, y) => {
     const bounds = plotBounds(), frequency = position => bounds.min + position * (bounds.max - bounds.min);
     if (id === 'waterfall') return { frequency: frequency(x), detail: radioDial.detail(x, y), ...waterfallSamples.read(x * $(id).width, y * $(id).height) };
     if ($('spectrum-view').value === '3d') { const point = spectrumHistory.pick(x, y); return { frequency: frequency(point.position), db: point.db }; }
