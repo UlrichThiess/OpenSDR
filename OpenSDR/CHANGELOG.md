@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.8.5 – Projektlinks in der Kopfzeile
+
+- Über dem Schriftzug **OpenSDR** öffnet sich ein feststehendes Fenster mit den bisherigen Links aus der Fußzeile. Die Links sind auch per Klick, Tastatur und Touch erreichbar.
+- Das Logo öffnet die Startseite der aktuellen Domain im selben Tab. Die bisherige Fußzeile entfällt und gibt mehr Platz für die Empfangsfenster frei.
+
 ## 2.2.8.4 – KiwiSDR mit bevorzugter Spektrumsanzeige
 
 - OpenSDR fordert zuerst einen Kanal mit Wasserfall an. Fehlt dieser, kann der Ton trotzdem starten.

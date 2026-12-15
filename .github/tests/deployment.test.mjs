@@ -123,6 +123,11 @@ test('Webseite, Programm und Lizenzseite finden ihre lokalen Dateien', () => {
         const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, tag => tag.slice(0, tag.indexOf('>') + 1));
         for (const [, href] of markup.matchAll(/\b(?:src|href)="([^"]+)"/g)) {
             if (/^(?:[a-z][a-z\d+.-]*:|#|\/\/)/i.test(href)) continue;
+            if (path === 'OpenSDR/index.html' && href === '/') {
+                assert.match(markup, /<a id="brand-home" href="\/"/);
+                assert.equal(markup.match(/(?:src|href)="\/"/g).length, 1);
+                continue;
+            }
             assert.ok(!href.startsWith('/'), `${path}: ${href} muss relativ bleiben`);
             const target = new URL(href, new URL(path, root));
             assert.ok(statSync(fileURLToPath(target)).isFile(), `${path}: ${href}`);
@@ -196,6 +201,8 @@ test('Die lokale KiwiSDR-Datei enthaelt die ausgelieferten Skripte und Worker by
     const read = path => readFileSync(new URL('OpenSDR/' + path, root));
     const page = await portableKiwiPage(read);
     assert.ok(page.includes('data-kiwi-local'));
+    assert.ok(page.includes('id="brand-home" href="https://www.opensdr.io/"'));
+    assert.ok(page.includes('href="https://www.opensdr.io/OpenSDR/licenses.html"'));
     assert.ok(!page.includes('/api/kiwi/'));
     assert.ok(!page.includes('src="./'));
     assert.ok(!page.includes('href="./'));

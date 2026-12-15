@@ -74,7 +74,7 @@ function fixture(storage, run) {
     const tuning = make('tuning-card'); make('frequency-block', tuning); make('mode-block', tuning);
     for (const cls of ['controls-card', 'presets-card', 'bands-card', 'spectrum-card', 'rds-card', 'tmc-card', 'dab-card', 'audio-card', 'stations-card']) make(cls);
     const preset = make(''); preset.id = 'save-preset';
-    make('topbar', root); const message = make('', root); message.id = 'message'; root.append(new Element('footer'));
+    make('topbar', root); const message = make('', root); message.id = 'message';
     root.createElement = tag => new Element(tag); root.getElementById = id => root.querySelector('#' + id);
     const window = new Element(); Object.assign(window, { innerWidth: 1280, innerHeight: 900, scrollY: 0, matchMedia: () => ({ matches: true }) });
     // Kein Frame laeuft von selbst: sofortiges Ablegen darf darauf nicht warten.
@@ -221,7 +221,7 @@ for (const release of ['pointerup', 'mouseup', 'pointermove']) {
             assert.ok(state.root.querySelector('.dock-placeholder'), 'Capture-Verlust ist kein Abbruch');
             assert.equal(panel.classList.contains('is-dragging'), true);
             // Nach dem Capture-Verlust kann das Ereignis auch ausserhalb des Layout-DOM eintreffen.
-            fire(release, { buttons: 0 }, state.root.querySelector('footer'));
+            fire(release, { buttons: 0 }, state.root.querySelector('.topbar'));
             assert.equal(panel.parentElement.dataset.zone, 'main');
             assert.ok(readLocal(layoutKey, null, storage).main.includes('rds'));
             assert.equal(state.frames.size, 0);
@@ -233,7 +233,7 @@ test('Weiterziehen nach Capture-Verlust aktualisiert weiterhin die sichtbare Zie
     fixture(memory(), state => {
         const { area, fire, panel } = mouseDrag(state);
         area.releasePointerCapture(1);
-        fire('pointermove', { clientX: 1100, clientY: 400 }, state.root.querySelector('footer'));
+        fire('pointermove', { clientX: 1100, clientY: 400 }, state.root.querySelector('.topbar'));
         assert.equal(state.root.querySelector('.dock-placeholder').parentElement.dataset.zone, 'side');
         fire('pointerup', { buttons: 0, clientX: 1100, clientY: 400 });
         assert.equal(panel.parentElement.dataset.zone, 'side');

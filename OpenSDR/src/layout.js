@@ -482,12 +482,11 @@ export function initLayout({ onStorageError = () => {} } = {}) {
     restore(config);
     const fitHeight = () => {
         const top = layout.getBoundingClientRect().top + window.scrollY;
-        const footer = document.querySelector('footer').getBoundingClientRect().height;
-        layout.style.setProperty('--work-height', `${Math.max(390, window.innerHeight - top - footer - 8)}px`);
+        layout.style.setProperty('--work-height', `${Math.max(390, window.innerHeight - top - 8)}px`);
         applyWidths();
     };
     const observer = new ResizeObserver(fitHeight);
-    for (const element of [document.querySelector('.topbar'), document.querySelector('footer')]) observer.observe(element);
+    observer.observe(document.querySelector('.topbar'));
     window.addEventListener('resize', fitHeight); fitHeight();
     for (const [side, splitter] of Object.entries(splitters)) {
         splitter.addEventListener('pointerdown', (event) => { if (event.button === 0) { splitter.setPointerCapture(event.pointerId); splitter.classList.add('resizing'); } });

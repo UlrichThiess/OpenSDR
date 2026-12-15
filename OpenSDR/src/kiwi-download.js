@@ -20,7 +20,7 @@ export async function portableKiwiPage(read) {
         if (!html.includes(pattern)) throw new Error('Invalid OpenSDR file: ' + pattern);
         html = html.replaceAll(pattern, () => value);
     };
-    replace('href="./index.html"', 'href=""');
+    replace('href="/"', 'href="https://www.opensdr.io/"');
     replace('href="./licenses.html"', 'href="https://www.opensdr.io/OpenSDR/licenses.html"');
     replace('./assets/logo.png', 'data:image/png;base64,' + encode('assets/logo.png'));
     replace('./assets/style.css', 'data:text/css;charset=utf-8;base64,' + encode('assets/style.css'));

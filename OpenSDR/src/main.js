@@ -6,6 +6,7 @@ import { normalizeKiwiReceivers, fetchKiwiStatus, kiwiStatus } from './kiwi-dire
 import { kt } from './kiwi-i18n.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
 import { wireMuteShortcut } from './ui-shortcuts.js';
+import { initBrandLinks } from './brand-links.js';
 import { initReceiverHelp } from './receiver-help.js';
 import { UsbReceiverProvider } from './usb-source.js';
 import { ReceiverProfiles } from './receiver-profiles.js';
@@ -1464,6 +1465,7 @@ function loop(time) {
 }
 
 translateDocument();
+initBrandLinks();
 initVersionCheck({ version: $('app-version'), button: $('version-check'), update: $('version-update') });
 const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
 $('band-country').append(...Object.keys(countries).sort((a, b) => countryNames.of(a).localeCompare(countryNames.of(b), locale)).map((code) => new Option(countryNames.of(code), code)));
