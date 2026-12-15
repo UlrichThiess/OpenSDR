@@ -230,9 +230,9 @@ test('Die lokale KiwiSDR-Datei enthaelt die ausgelieferten Skripte und Worker by
         assert.ok(bytes.equals(read(original[i][1].split('?')[0])));
         new vm.Script(bytes.toString('utf8'));
     }
-    const workers = [...page.matchAll(/<script type="application\/octet-stream" id="([^"]+)">([^<]+)<\/script>/g)];
-    assert.equal(workers.length, 2);
-    for (const [, name, data] of workers) assert.ok(Buffer.from(data, 'base64').equals(read('assets/' + name)));
+    const embedded = [...page.matchAll(/<script type="application\/octet-stream" id="([^"]+)">([^<]+)<\/script>/g)];
+    assert.deepEqual(embedded.map(([, name]) => name), ['radio-dial-de.js', 'analog-worker.js', 'spectrum-3d-worker.js']);
+    for (const [, name, data] of embedded) assert.ok(Buffer.from(data, 'base64').equals(read('assets/' + name)));
     assert.ok(website.includes('href="./OpenSDR/index.html#kiwisdr"'));
     const context = vm.createContext({ window: {} });
     vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);

@@ -58,16 +58,53 @@ export function dabStationRows(stations, hz, ensemble = '', channel = '') {
         format: row.format, channel, target: ensemble, country: '', language: '' }));
 }
 
-export function stationMatches(row, query) {
-    const text = query.trim().toLocaleLowerCase();
-    if (!text) return true;
-    const frequency = /^(\d+(?:[.,]\d+)?)\s*(mhz|khz)?$/.exec(text);
+const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss');
+const searchText = new WeakMap();
+
+export function stationMatcher(query) {
+    const text = fold(query.trim());
+    if (!text) return () => true;
+    const frequency = /^(\d+(?:[.,]\d+)?)\s*(mhz|khz|hz)?$/.exec(text);
     if (frequency) {
         const value = Number(frequency[1].replace(',', '.'));
-        const khz = value * (frequency[2] === 'mhz' || (!frequency[2] && value >= 30 && value <= (row.dab ? 240 : 200)) ? 1000 : 1);
-        return Math.abs(row.khz - khz) < 0.6;
+        const unit = frequency[2];
+        return row => {
+            const mhz = unit === 'mhz' || (!unit && (row.local ? row.khz >= 10000 && value <= 1766 : value >= 30 && value <= (row.dab ? 240 : 200)));
+            const khz = value * (mhz ? 1000 : unit === 'hz' ? .001 : 1);
+            return Math.abs(row.khz - khz) < 0.6 || (!unit && row.channel && Number(row.channel) === value);
+        };
     }
-    return `${row.station} ${row.country} ${row.language} ${row.target} ${row.channel || ''} ${row.format || ''}`.toLocaleLowerCase().includes(text);
+    const terms = text.replace(/(\d),(\d)/g, '$1.$2').split(/\s+/);
+    return row => {
+        if (!searchText.has(row)) searchText.set(row, fold([row.station, row.country, row.language, row.target,
+            row.channel, row.format, row.alias, row.mode].filter(Boolean).join(' ')));
+        const haystack = searchText.get(row);
+        return terms.every(term => /^(cb|dab|bos|\d+)$/.test(term)
+            ? (' ' + haystack + ' ').includes(' ' + term + ' ') : haystack.includes(term));
+    };
+}
+
+export function stationMatches(row, query) {
+    return !!stationMatcher(query)(row);
+}
+
+// Nur identische UKW-Programme am selben Ort und auf derselben Frequenz zusammenfassen.
+export function mergeStations(sources, local) {
+    const key = row => [Math.round(row.khz * 1000), fold(row.station.trim()), fold(row.city.trim())].join('/');
+    const known = new Set(sources.filter(row => row.fm).map(key));
+    return sources.concat(local.filter(row => !row.fm || !known.has(key(row))));
+}
+
+export function matchingStations(rows, { band = 'all', query = '', currentOnly = true, date = new Date(), hz }) {
+    const matches = stationMatcher(query);
+    const result = rows.filter(row => {
+        const kind = row.band || (row.fm ? 'fm' : 'sw');
+        if (band !== 'all' && kind !== band) return false;
+        if (currentOnly && !row.local && !row.fm && !isOnAir(row, date)) return false;
+        return matches(row);
+    });
+    if (query) return result.sort((a, b) => a.khz - b.khz);
+    return result.sort((a, b) => Math.abs(a.khz - hz / 1000) - Math.abs(b.khz - hz / 1000));
 }
 
 function scheduledDay(days, utcDay) {
@@ -97,6 +134,7 @@ function scheduledDay(days, utcDay) {
 }
 
 export function stationMode(row) {
+    if (row.local) return row.mode;
     if (row.fm) return 'WBFM';
     return ['-CW', '-USB', '-LSB'].includes(row.language) ? row.language.slice(1) : 'AM';
 }

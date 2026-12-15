@@ -20,6 +20,7 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         stroke() { this.strokes.push({ color: this.strokeStyle, path: this.path }); }
         createLinearGradient() { return { addColorStop() {} }; }
         translate() {} save() {} restore() {} resetTransform() {} setTransform() {} drawImage(source, _sx, _sy, _sw, sh, _dx, dy) { if (sh === 1 && dy === 0) this.colors.push(...source.context.colors.slice(-source.width)); }
+        measureText(text) { return { width: text.length * 6 }; }
         fillText() { this.textPaints++; } closePath() {} fill() { this.fills.push({ color: this.fillStyle, path: this.path }); } arc() {}
     }
     class Element {

@@ -31,24 +31,19 @@ export function dialPlan(region, country) {
         const { id, group, low, high } = band;
         let name = bandName(band);
         if (group === 'ham') name += ' · ' + t('Amateurfunk');
-        if (group === 'sw') name = name.split(' · ')[0] + ' · ' + t('Rundfunk');
+        if (group === 'sw') name += ' · ' + t('Rundfunk');
         if (group === 'air' && id !== 'adsb') name = t('Flugfunk') + ' · ' + name;
         if (id.startsWith('bos-') && !name.includes('BOS')) name = 'BOS · ' + name;
         if (id === 'fm') name = t('UKW-Radio');
-        // Bei analogem BOS-Funk nur die tatsaechlichen Kanalbloecke markieren.
-        if (group === 'bos' && /^bos-[0-9]+$/.test(id)) {
-            for (const [first, last, start, step] of bos) {
-                if (start < low || start > high) continue;
-                bands.push({ ...band, name, low: start - step / 2, high: start + (last - first + .5) * step });
-            }
-        } else bands.push({ ...band, name });
+        // Bandgrenzen aus der Bandwahl, einzelne Kanalrahmen nur innerhalb der Kanalbloecke.
+        bands.push({ ...band, name });
         if (group !== 'ham') continue;
         const sections = region === '1' ? modesR1[band.segment ? id.replace(/-\d+$/, '') : id] || [] : [];
         const edges = new Set([low, high]);
         const windows = ft8.map(khz => khz * 1000).filter(hz => hz >= low && hz + 3000 <= high);
         for (const hz of windows) {
             edges.add(hz); edges.add(hz + 3000);
-            markers.push({ hz: hz + 1500, width: 3000, name: 'FT8', detail: 'FT8 · USB', rank: 6 });
+            markers.push({ hz: hz + 1500, width: 3000, name: 'FT8', detail: 'FT8', rank: 6 });
         }
         for (let i = 0; i < sections.length; i += 2) {
             const hz = sections[i] * 1000;
@@ -216,4 +211,30 @@ export function dialEntries({ min, max, hz: tuned, country, plan, index = [], da
         return { ...choices[0], choices, width: Math.max(...choices.map(c => c.width)),
             details: [...new Set(choices.flatMap(c => c.details))] };
     });
+}
+
+// Die Senderliste nutzt dieselben Traeger, Betriebsarten und Ortsnamen wie die Skala.
+// Fuer das Verzeichnis gelten weder der sichtbare Ausschnitt noch der Skalenfilter.
+export function localStationRows({ region, country, data, dab, favorites, demo, live, hz }) {
+    const plan = dialPlan(region, country);
+    const groups = dialEntries({ min: 0, max: Infinity, country, plan, data, dab, favorites, demo, live, hz });
+    const rows = [];
+    for (const group of groups) {
+        for (const { name, details, target } of group.choices) {
+            for (const detail of details) {
+                const air = target.mode === 'AM' && target.hz >= 118000000 && target.hz < 137000000;
+                const marine = target.hz >= 156000000 && target.hz <= 162050000;
+                const fm = target.mode === 'WBFM';
+                const band = air ? 'air' : marine ? 'marine' : fm ? 'fm' : target.mode === 'DAB' ? 'dab' : 'local';
+                const station = fm || air ? name : detail;
+                const place = detail.startsWith(station + ' · ') ? detail.slice(station.length + 3) : '';
+                const channel = air ? detail.match(/(\d{3}\.\d{3})$/)?.[1] : '';
+                rows.push({ local: true, band, fm, station, target: place, city: place,
+                    khz: target.hz / 1000, mode: target.mode, service: target.service,
+                    country: country === 'DE' && (air || marine || fm || /^BOS |^DAB |^DVB-T2 |^CB /.test(name)) ? 'DE' : '',
+                    language: '', alias: name, channel });
+            }
+        }
+    }
+    return rows;
 }

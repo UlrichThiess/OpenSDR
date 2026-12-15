@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.9.5 – Senderliste und Radioskala
+
+- Gleich hohe Signal- und Bandrahmen, gestaffelte Namen und Kanalnummern. Über einem Namen oder Rahmen zeigt das Erklärungsfenster die Zielfrequenz und die zugehörige Betriebsart.
+- Bandwahl und Skala verwenden dieselben Bandgrenzen, einschließlich der BOS-Bereiche und des gesamten DAB-Kanalrasters bis 13F.
+- Die Senderliste ergänzt EiBi und OnAir um lokale Sender, Flugplätze, Schleusen, Kanalraster und Favoriten. Die Suche funktioniert bei ausgeschalteter Skala. Beim Scrollen folgen weitere Treffer.
+
 ## 2.2.9.4 – CB, DVB-T2 und gemeinsame Signalrahmen
 
 - CB-Kanäle 1–80 und DVB-T2-Kanäle 21–48 ergänzen das deutsche Profil. Bei DVB-T2 stellt ein Klick die Kanalmitte ein.

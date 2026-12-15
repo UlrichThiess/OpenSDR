@@ -274,6 +274,7 @@ main { padding: 6px 0; min-width: 0; }
 .stations-filter input:not([type=checkbox]), .stations-filter select { width: 100%; min-width: 0; }
 .time-field { flex-wrap: wrap; }
 .station-row { grid-template-columns: 90px minmax(0, 1.5fr) minmax(0, 1fr) 110px 30px; gap: 8px; }
+.station-row.station-compact .station-time { grid-column: 4; }
 .station-row > * { min-width: 0; overflow-wrap: anywhere; }
 .station-row .station-name { white-space: normal; }
 .stations-foot { line-height: 1.5; }
@@ -291,7 +292,7 @@ main { padding: 6px 0; min-width: 0; }
     .station-row { grid-template-columns: 80px minmax(0, 1fr); gap: 3px 8px; }
     .station-row .station-detail, .station-row .station-time, .station-row .station-country { display: block; font-size: 10px; }
     .station-row .station-detail { grid-column: 2; }
-    .station-row .station-time { grid-column: 2; }
+    .station-row .station-time, .station-row.station-compact .station-time { grid-column: 2; }
     .station-row .station-country { display: none; }
 }
 @media (max-width: 900px) {
@@ -772,7 +773,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #rf-spectrum-section:has(#kiwi-spectrum-status:not([hidden])) #spectrum { opacity: .35; }
 .rf-card .waterfall-chart { grid-template-rows: minmax(0, 1fr); }
 #waterfall.dial-target:not(.panning) { cursor: pointer; }
-#radio-dial { width: 100%; height: min(100%, 184px); align-self: end; min-width: 0; min-height: 0; z-index: 2; pointer-events: none; }
+#radio-dial { width: 100%; height: min(100%, 220px); align-self: end; min-width: 0; min-height: 0; z-index: 2; pointer-events: none; }
 #radio-dial[hidden], #radio-dial-search[hidden] { display: none; }
 .rf-card .waterfall-chart canvas, .rf-card .waterfall-legend { grid-row: 1; }
 .rf-card #spectrum, .rf-card #waterfall { height: 100%; min-height: 0; min-width: 0; }

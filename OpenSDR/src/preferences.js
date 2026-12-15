@@ -93,7 +93,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls.source = kiwiReceivers.some(row => 'kiwi:' + row.url === input.source) ? input.source : input.source === 'demo' ? 'demo' : 'usb';
     controls['usb-receiver'] = choice(input['usb-receiver'], ['rtl', 'sdrplay'], input.source === 'sdrplay' ? 'sdrplay' : 'rtl');
     const rsp = controls['usb-receiver'] === 'sdrplay';
-    for (const [id, values] of [['sample-rate', rsp ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.05', '0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm']]]) controls[id] = choice(input[id], values, controls[id]);
+    for (const [id, values] of [['sample-rate', rsp ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.05', '0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm', 'air', 'marine', 'dab', 'local']]]) controls[id] = choice(input[id], values, controls[id]);
     controls['rtl-sample-rate'] = choice(input['rtl-sample-rate'], RTL_RATES, !rsp ? controls['sample-rate'] : '2048000');
     controls['rsp-sample-rate'] = choice(input['rsp-sample-rate'], RSP_RATES, rsp ? controls['sample-rate'] : '2048000');
     controls['rsp-tuner'] = choice(input['rsp-tuner'], ['1', '2'], '1');

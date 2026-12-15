@@ -1,5 +1,8 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Weitere Kanäle", "Autres canaux", "Altri canali"], ["Betriebsart unverändert", "Mode inchangé", "Modo invariato"],
+    ["Sender, Kanäle und Sendepläne", "Stations, canaux et horaires", "Emittenti, canali e orari"],
+    ["EiBi zur gewählten UTC-Zeit", "EiBi à l’heure UTC choisie", "EiBi all’ora UTC selezionata"], ["1 Eintrag", "1 entrée", "1 voce"], ["{0} Einträge", "{0} entrées", "{0} voci"],
     ["Erklärungsfenster", "Explications", "Spiegazioni"],
     ["Tuner", "Tuner", "Tuner"],
     ["Bias-Tee", "Bias-Tee", "Bias-Tee"],

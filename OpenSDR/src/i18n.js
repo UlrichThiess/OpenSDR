@@ -11,6 +11,9 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    'Weitere Kanäle': 'Other channels', 'Betriebsart unverändert': 'Mode unchanged',
+    'Sender, Kanäle und Sendepläne': 'Stations, channels and schedules',
+    'EiBi zur gewählten UTC-Zeit': 'EiBi at selected UTC time', '1 Eintrag': '1 entry', '{0} Einträge': '{0} entries',
     "Erklärungsfenster": "Explanations",
     "Tuner": "Tuner",
     "Bias-Tee": "Bias-Tee",

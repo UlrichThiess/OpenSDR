@@ -15,7 +15,8 @@ import { RSP_RATES, RTL_RATES, rspConfig, rspLnaMax } from './rsp-usb.js';
 import { t, tr, locale, language, translateDocument } from './i18n.js';
 import { Radio } from '@jtarrio/webrtlsdr/radio.js';
 import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
-import { initRadioDial } from './radio-dial.js';
+import { initRadioDial, loadGermanData, dialMode } from './radio-dial.js';
+import { localStationRows } from './radio-dial-data.js';
 import { DabReceiver, DAB_RATE, nearestDabChannel, dabChannels } from './dab.js';
 import { initDabView } from './dab-view.js';
 import { DabScanner } from './dab-scan.js';
@@ -46,7 +47,7 @@ import { paintSpectrumTrace } from './spectrum-style.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
-import { formatTime, isOnAir, stationMode, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
+import { formatTime, isOnAir, stationMode, parseEibi, parseFm, stationMatches, dabStationRows, matchingStations, mergeStations } from './stations.js';
 import { initRdsView } from './rds-view.js';
 import { DlsHistory } from './dls.js';
 import { TpegTraffic, tpegStatus } from './tpeg-traffic.js';
@@ -719,6 +720,7 @@ const renderPresets = initFavorites($('presets'), {
     getBands: favoriteBandPlan,
     onChange: (items, reordered) => {
         state.custom = items; writeLocal('websdr-presets', items);
+        renderStations(); radioDial?.refresh();
         if (reordered) { state.favoriteSort = 'manual'; persistPreferences(); }
     },
     onSelect: tunePreset,
@@ -767,7 +769,7 @@ function matchFrequency() {
     const khz = state.hz / 1000;
     if (state.selectedStation) {
         const row = state.selectedStation;
-        $('frequency-match').textContent = tr`Ausgewählt: ${row.station}${row.fm ? tr` · ${row.city} (UKW-Beobachtung)` : ' · EiBi'}`;
+        $('frequency-match').textContent = tr`Ausgewählt: ${row.station}${row.local ? ' · ' + dialMode(row.mode) : row.fm ? tr` · ${row.city} (UKW-Beobachtung)` : ' · EiBi'}`;
         return;
     }
     const entries = state.stations.filter((row) => !row.fm && Math.abs(row.khz - khz) < 0.6 && isOnAir(row, selectedDate()));
@@ -788,69 +790,108 @@ function dabStationElement(row) {
 function stationElement(row) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'station-row';
-    button.dataset.help = tr`${row.station} auf ${row.fm ? `${(row.khz / 1000).toFixed(1)} MHz` : `${row.khz} kHz`} abstimmen`;
+    button.className = row.local && !row.target ? 'station-row station-compact' : 'station-row';
+    const frequency = row.local ? formatMHz(Math.round(row.khz * 1000)) + ' MHz'
+        : row.fm ? (row.khz / 1000).toFixed(1).replace('.', language === 'en' ? '.' : ',') + ' MHz' : row.khz + ' kHz';
+    button.dataset.help = tr`${row.station} auf ${frequency} abstimmen`;
     for (const [className, value] of [
-        ['station-frequency', row.fm ? `${(row.khz / 1000).toFixed(1).replace('.', language === 'en' ? '.' : ',')} MHz` : `${row.khz} kHz`], ['station-name', row.station],
+        ['station-frequency', frequency], ['station-name', row.station],
         ['station-detail', [row.language, row.target].filter(Boolean).join(' · ') || '—'],
-        ['station-time', row.fm ? t('Zeitplan unbekannt') : `${formatTime(row.start)}–${formatTime(row.end)} UTC`],
+        ['station-time', row.local ? dialMode(row.mode) : row.fm ? t('Zeitplan unbekannt') : `${formatTime(row.start)}–${formatTime(row.end)} UTC`],
         ['station-country', row.country]
     ]) {
+        if (row.local && className === 'station-detail' && value === '—') continue;
         const span = document.createElement(className === 'station-frequency' ? 'strong' : 'span');
         span.className = className;
         span.textContent = value;
         button.append(span);
     }
     button.addEventListener('click', async () => {
-        if (row.khz < 29000 && $('direct-sampling').value === 'off') {
+        if (!row.local && row.khz < 29000 && $('direct-sampling').value === 'off') {
             showMessage(t('Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern der Stick einen HF-Eingang hat.'), true);
         }
-        changeMode(stationMode(row));
-        await tune(row.khz * 1000, row);
+        await tunePreset({ hz: Math.round(row.khz * 1000), mode: stationMode(row), service: row.service, station: row });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     return button;
 }
 
-function renderStations() {
-    const query = $('station-search').value.trim().toLocaleLowerCase();
-    const digital = state.mode === 'DAB';
-    document.querySelector('.station-filter-details').hidden = digital;
-    document.querySelector('.stations-foot').hidden = digital;
-    $('station-heading').textContent = digital ? t('DAB-Programme') : t('Sender finden');
-    $('station-kind').textContent = digital ? t('LIVE · DAB / DAB+') : t('ÖFFENTLICHE DATENBANKEN · EIBI / ONAIR');
-    $('station-description').textContent = digital ? t('Programme des empfangenen Senderpakets') : t('Kurzwellen-Sendepläne und deutsche UKW-Beobachtungen');
-    if (digital) {
-        const rows = state.dabStations.filter(row => stationMatches(row, query));
-        $('station-count').textContent = tr`${rows.length} DAB-Programme`;
-        $('station-source').textContent = state.dabEnsemble || t('Warte auf DAB-Senderpaket …');
-        $('stations').replaceChildren(...rows.map(dabStationElement));
-        if (!rows.length) {
-            const empty = document.createElement('div'); empty.className = 'empty-stations';
-            empty.textContent = state.dabStations.length ? t('Keine passenden Sendungen gefunden.') : t('Kanal wählen und DAB-Empfang starten.'); $('stations').append(empty);
-        }
-        return;
+// Skala und Senderliste teilen sich ein lokales Datenpaket, auch bei abgeschalteter Skala.
+let directoryData, directoryRequest, directoryCache;
+function radioData() {
+    const name = state.playing && (state.mode === 'WBFM' ? rds.stationName : state.mode === 'DAB' ? state.dabEnsemble : '');
+    return {
+        hz: state.hz, stations: state.stations, favorites: state.custom,
+        region: $('itu-region').value, country: $('band-country').value, dab: dabChannels,
+        demo: $('source').value === 'demo' && state.mode !== 'DAB',
+        live: name ? { name, mode: state.mode, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
+    };
+}
+
+function stationDirectory() {
+    const input = radioData();
+    if (input.country === 'DE' && !directoryRequest) {
+        directoryRequest = loadGermanData().then(data => {
+            directoryData = data;
+            renderStations();
+        }).catch(error => {
+            console.warn('[OpenSDR] Senderliste DE', error);
+            directoryRequest = null;
+        });
     }
-    $('station-source').textContent = state.stationSource;
-    const date = selectedDate();
-    const currentOnly = $('station-now').checked;
-    const rows = state.stations.filter((row) => {
-        if ($('station-band').value === 'fm' && !row.fm) return false;
-        if ($('station-band').value === 'sw' && row.fm) return false;
-        if (currentOnly && !row.fm && !isOnAir(row, date)) return false;
-        return stationMatches(row, query);
-    });
-    if (query) rows.sort((a, b) => a.khz - b.khz);
-    else rows.sort((a, b) => Math.abs(a.khz - state.hz / 1000) - Math.abs(b.khz - state.hz / 1000));
-    const band = $('station-band').value;
-    const note = band === 'fm' ? t('UKW-Beobachtungen ohne Zeitplan') : currentOnly ? tr`EiBi zur gewählten UTC-Zeit${band === 'all' ? t(' · UKW ohne Zeitplan') : ''}` : t('Alle Sendezeiten');
-    $('station-count').textContent = tr`${rows.length.toLocaleString(locale)} Einträge · ${note}${rows.length > 80 ? t(' · erste 80 angezeigt') : ''}`;
+    lastLiveStation = input.live?.name;
+    const key = JSON.stringify([input.region, input.country, input.favorites, input.demo, input.live, input.live && input.hz]);
+    if (directoryCache?.key !== key || directoryCache.sources !== input.stations || directoryCache.data !== directoryData) {
+        const rows = mergeStations(input.stations, localStationRows({ ...input, data: directoryData }));
+        directoryCache = { key, sources: input.stations, data: directoryData, rows };
+    }
+    return directoryCache.rows;
+}
+
+let stationResults = [], shownStations = 0, lastStationSearch, lastLiveStation;
+function appendStations() {
     const list = $('stations');
-    list.replaceChildren(...rows.slice(0, 80).map(stationElement));
+    const page = stationResults.slice(shownStations, shownStations + 80);
+    shownStations += page.length;
+    list.append(...page.map(row => row.dab ? dabStationElement(row) : stationElement(row)));
+}
+
+function renderStations() {
+    if ($('panel-content-stations')?.hidden) return;
+    const query = $('station-search').value.trim();
+    const band = $('station-band').value;
+    const digital = state.mode === 'DAB';
+    const liveOnly = digital && !query && band === 'all';
+    document.querySelector('.stations-foot').hidden = liveOnly;
+    $('station-heading').textContent = liveOnly ? t('DAB-Programme') : t('Sender finden');
+    $('station-kind').textContent = liveOnly ? t('LIVE · DAB / DAB+') : 'OpenSDR · EiBi · OnAir';
+    $('station-description').textContent = liveOnly ? t('Programme des empfangenen Senderpakets') : t('Sender, Kanäle und Sendepläne');
+    const live = digital && ['all', 'dab'].includes(band) ? state.dabStations.filter(row => stationMatches(row, query)) : [];
+    const currentOnly = $('station-now').checked;
+    const rows = liveOnly ? live : live.concat(matchingStations(stationDirectory(), {
+        query, band, currentOnly, date: selectedDate(), hz: state.hz
+    }));
+    $('station-source').textContent = liveOnly ? state.dabEnsemble || t('Warte auf DAB-Senderpaket …') : state.stationSource;
+    const note = ['all', 'sw'].includes(band)
+        ? currentOnly ? t('EiBi zur gewählten UTC-Zeit') : t('Alle Sendezeiten')
+        : $('station-band').selectedOptions[0].textContent;
+    const countLabel = rows.length === 1 ? t('1 Eintrag') : tr`${rows.length.toLocaleString(locale)} Einträge`;
+    $('station-count').textContent = liveOnly ? tr`${rows.length} DAB-Programme` : countLabel + ' · ' + note;
+    const list = $('stations');
+    const key = JSON.stringify([query, band, currentOnly, digital]);
+    const keep = key === lastStationSearch;
+    const previous = keep ? list.scrollTop : 0;
+    const count = keep ? shownStations : 80;
+    lastStationSearch = key;
+    stationResults = rows;
+    shownStations = 0;
+    list.replaceChildren();
+    do { appendStations(); } while (shownStations < Math.min(rows.length, count));
+    list.scrollTop = previous;
     if (!rows.length) {
         const empty = document.createElement('div');
         empty.className = 'empty-stations';
-        empty.textContent = state.stations.length ? t('Keine passenden Sendungen gefunden.') : t('Senderliste nicht verfügbar.');
+        empty.textContent = liveOnly ? t('Kanal wählen und DAB-Empfang starten.') : t('Keine passenden Sendungen gefunden.');
         list.append(empty);
     }
     matchFrequency();
@@ -876,7 +917,8 @@ async function loadStations() {
         state.stationSource = tr`EiBi ${season} · OnAir UKW · lokale Kopien`;
         renderStations();
     } catch (error) {
-        $('station-count').textContent = t('EiBi-Daten konnten nicht geladen werden.');
+        state.stationSource = t('EiBi-Daten konnten nicht geladen werden.');
+        renderStations();
         showMessage(tr`Senderliste: ${error.message}`, true);
     }
 }
@@ -1301,9 +1343,14 @@ function wireControls() {
     favoriteDialog.addEventListener('close', () => {
         const index = favoriteDraft?.index;
         favoriteDraft = null;
-        renderPresets(index);
+        renderPresets(index); renderStations(); radioDial.refresh();
         if (!Number.isInteger(index)) $('save-preset').focus({ preventScroll: true });
     });
+    const list = $('stations');
+    list.addEventListener('scroll', () => {
+        if (shownStations < stationResults.length && list.scrollTop + list.clientHeight >= list.scrollHeight - 120) appendStations();
+    });
+    new MutationObserver(renderStations).observe($('panel-content-stations'), { attributes: true, attributeFilter: ['hidden'] });
     $('station-search').addEventListener('input', renderStations);
     $('station-band').addEventListener('change', renderStations);
     $('station-now').addEventListener('change', renderStations);
@@ -1314,7 +1361,7 @@ function wireControls() {
     $('station-reset-time').addEventListener('click', () => { state.followNow = true; const now = new Date().toISOString(); $('station-date').value = now.slice(0, 10); $('station-time').value = now.slice(11, 16); renderStations(); persistPreferences(); });
     $('station-use-frequency').addEventListener('click', () => {
         $('station-search').value = state.mode === 'WBFM' ? `${state.hz / 1e6} MHz` : `${state.hz / 1000} kHz`;
-        $('station-band').value = state.mode === 'WBFM' ? 'fm' : 'sw';
+        $('station-band').value = 'all';
         renderStations();
         $('station-search').scrollIntoView({ behavior: 'smooth', block: 'center' });
         persistPreferences();
@@ -1345,12 +1392,12 @@ function wireControls() {
     $('band-search').addEventListener('input', renderBands);
     $('itu-region').addEventListener('change', () => {
         if (countries[$('band-country').value] !== $('itu-region').value) $('band-country').value = 'region';
-        $('band-status').textContent = ''; renderBands(); refreshFavoriteBands(); radioDial.refresh();
+        $('band-status').textContent = ''; renderBands(); refreshFavoriteBands(); radioDial.refresh(); renderStations();
     });
     $('band-country').addEventListener('change', () => {
         const region = countries[$('band-country').value];
         if (region) $('itu-region').value = region;
-        $('band-status').textContent = ''; renderBands(); refreshFavoriteBands(); radioDial.refresh();
+        $('band-status').textContent = ''; renderBands(); refreshFavoriteBands(); radioDial.refresh(); renderStations();
     });
     wireChart($('spectrum'));
     wireChart($('waterfall'));
@@ -1543,15 +1590,7 @@ const explanations = initReceiverHelp($('receiver-controls'), $('settings-menu')
 $('help-enabled').addEventListener('change', () => explanations.setEnabled($('help-enabled').checked));
 radioDial = initRadioDial({
     canvas: $('radio-dial'), waterfall: $('waterfall'), toggle: $('radio-dial-enabled'), search: $('radio-dial-search'),
-    read: () => {
-        const name = state.playing && (state.mode === 'WBFM' ? rds.stationName : state.mode === 'DAB' ? state.dabEnsemble : '');
-        return {
-            bounds: plotBounds(), hz: state.hz, stations: state.stations, favorites: state.custom,
-            region: $('itu-region').value, country: $('band-country').value, dab: dabChannels,
-            demo: $('source').value === 'demo' && state.mode !== 'DAB',
-            live: name ? { name, mode: state.mode, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
-        };
-    }
+    read: () => ({ ...radioData(), bounds: plotBounds() })
 });
 const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', read: (x, y) => {
     const bounds = plotBounds(), frequency = position => bounds.min + position * (bounds.max - bounds.min);
@@ -1624,6 +1663,7 @@ const stationsLoaded = loadStations().then(() => radioDial.refresh());
 requestAnimationFrame(loop);
 const updateClock = () => {
     if ($('radio-dial-enabled').checked) radioDial.refresh();
+    if (!$('panel-content-stations').hidden && state.mode !== 'DAB' && lastLiveStation !== radioData().live?.name) renderStations();
     adMute.checkDeadline();
     const now = new Date();
     $('utc-clock').textContent = `${now.toISOString().slice(11, 19)} UTC`;

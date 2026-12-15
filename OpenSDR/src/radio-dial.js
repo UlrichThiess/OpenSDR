@@ -1,5 +1,5 @@
 import { dialEntries, dialPlan, stationIndex } from './radio-dial-data.js';
-import { locale } from './i18n.js';
+import { locale, t } from './i18n.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const visible = (band, bounds) => band.low < bounds.max && band.high > bounds.min;
@@ -27,7 +27,15 @@ function abbreviate(text, room, measure) {
     return shortened.trimEnd() + '…';
 }
 
-const frameHeight = 18, rowHeight = 41;
+const frameHeight = 18, rowHeight = 41, textStep = 16;
+
+export function dialMode(mode) {
+    return mode === 'NBFM' ? 'NFM' : mode === 'WBFM' ? 'WFM' : mode || t('Betriebsart unverändert');
+}
+
+function targetInfo(details, target) {
+    return [...details, mhz(target.hz) + ' · ' + dialMode(target.mode)].join('\n');
+}
 
 // Gleichwellen bekommen einen Rahmen. Bei unterschiedlichen Zielen kann auch
 // direkt auf den betreffenden Namen geklickt werden.
@@ -44,11 +52,43 @@ function captions(entry) {
     return parts;
 }
 
+// Lange Namenslisten nach dem Verteilen der Nachbarkanaele an Kommas umbrechen.
+// Fuer jede Zeile bleiben die Einzelziele der enthaltenen Namen erhalten.
+function wrapNames(item, rows, measure) {
+    if (!item.text.endsWith('…') || item.parts.length < 2) return;
+    const room = item.x2 - item.x1;
+    const lines = [];
+    for (const part of item.parts) {
+        const last = lines.at(-1);
+        if (!last || measure(last.text + ', ' + part.name + ',') > room) {
+            if (measure(part.name + ',') > room) return;
+            lines.push({ text: part.name, parts: [part] });
+        } else {
+            last.text += ', ' + part.name;
+            last.parts.push(part);
+        }
+    }
+    let count = 1;
+    while (count < lines.length && item.level + count < rows.length) {
+        const row = rows[item.level + count];
+        if (row.some(r => item.start < r.stop + 4 && item.stop > r.start - 4)) break;
+        row.push(item);
+        count++;
+    }
+    if (count < 2) return;
+    item.lines = lines.slice(0, count);
+    for (let i = 0; i < count; i++) {
+        const line = item.lines[i];
+        if (i < count - 1) line.text += ',';
+        else if (count < lines.length) line.text = abbreviate(line.text + ', …', room, measure);
+    }
+}
+
 // Nur die Grenzen in Hz bestimmen die Rahmenzeile. Ein eigener Durchlauf
 // platziert die Texte, ohne dabei Rahmen zu verschieben oder zu entfernen.
-export function dialLabels(entries, bounds, tuned, width, lanes, measure) {
+export function dialLabels(entries, bounds, tuned, width, lanes, measure, available = lanes * rowHeight) {
     if (!lanes) return [];
-    const rows = Array.from({ length: lanes }, () => []);
+
     const order = entries.map(entry => {
         const distance = Math.abs(entry.hz - tuned);
         const low = entry.hz - entry.width / 2, high = entry.hz + entry.width / 2;
@@ -57,40 +97,64 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure) {
             active: tuned >= low && tuned < high, parts: captions(entry), text: '' };
     }).filter(e => e.right > e.left);
     const priority = (a, b) => b.active - a.active || b.rank - a.rank || a.distance - b.distance || a.hz - b.hz;
-    const ends = rows.map(() => -Infinity);
-    const result = [];
+    const ends = Array(lanes).fill(-Infinity);
+    const result = [], previous = [];
     for (const entry of order.sort((a, b) => a.low - b.low || priority(a, b))) {
         const lane = ends.findIndex(end => end <= entry.low);
         if (lane < 0) continue;
         ends[lane] = entry.high;
         entry.lane = lane;
+        const neighbor = previous[lane];
+        entry.spacing = neighbor ? entry.x - neighbor.x : Infinity;
+        if (neighbor) neighbor.spacing = Math.min(neighbor.spacing, entry.spacing);
+        previous[lane] = entry;
         result.push(entry);
     }
+    // Nur wirklich benoetigte Rahmenzeilen reservieren. Den Rest fuer Namen verwenden.
+    const used = ends.filter(end => end > -Infinity).length;
+    if (!used) return [];
+    const extra = Math.max(0, Math.floor((available - used * rowHeight) / textStep));
+    const rows = Array.from({ length: used }, (_, lane) =>
+        Array.from({ length: 1 + Math.floor(extra / used) + Number(lane < extra % used) }, () => []));
     for (const entry of result.sort(priority)) {
         const { x, lane, parts } = entry;
-        const row = rows[lane];
         const full = parts.map(p => p.name).join(', ');
         const number = /^(?:BOS |CB |K)(\d+)$/.exec(full)?.[1];
         const room = Math.min(340, Math.max(x, width - x) - 22);
         const texts = [abbreviate(full, room, measure)];
-        if (number) texts.push(number);
+        if (number) {
+            if (entry.spacing * rows[lane].length < measure(full) + 22) texts.unshift(number);
+            else texts.push(number);
+        }
         if (parts.length > 1) texts.push(abbreviate(full, Math.min(130, room), measure));
         for (const text of texts) {
             if (!text) continue;
             const size = Math.ceil(measure(text));
-            const offset = text === number ? 9 : 18;
-            for (const dir of x > width * .78 ? [-1, 1] : [1, -1]) {
-                const end = x + dir * offset, x1 = dir > 0 ? end : end - size, x2 = x1 + size;
-                if (x1 < 2 || x2 > width - 2) continue;
-                const start = Math.min(x, x1), stop = Math.max(x, x2);
-                if (row.some(r => start < r.stop + 4 && stop > r.start - 4)) continue;
-                Object.assign(entry, { dir, text, x1, x2, end, start, stop, offset });
-                row.push(entry);
-                break;
+            const offset = text === number ? 5 : 18;
+            const gap = text === number ? 2 : 4;
+            for (const [level, row] of rows[lane].entries()) {
+                for (const dir of x + offset + size > width - 2 ? [-1, 1] : [1, -1]) {
+                    const end = x + dir * offset, x1 = dir > 0 ? end : end - size, x2 = x1 + size;
+                    if (x1 < 2 || x2 > width - 2) continue;
+                    const start = Math.min(x, x1), stop = Math.max(x, x2);
+                    if (row.some(r => start < r.stop + gap && stop > r.start - gap)) continue;
+                    Object.assign(entry, { level, dir, text, x1, x2, end, start, stop, offset });
+                    row.push(entry);
+                    break;
+                }
+                if (entry.text) break;
             }
             if (entry.text) break;
         }
     }
+    for (const item of result) wrapNames(item, rows[item.lane], measure);
+    let offset = 0;
+    const offsets = rows.map(row => {
+        const start = offset;
+        offset += rowHeight + Math.max(0, row.filter(r => r.length).length - 1) * textStep;
+        return start;
+    });
+    for (const entry of result) entry.frameOffset = offsets[entry.lane];
     return result;
 }
 
@@ -101,6 +165,16 @@ function box(ctx, x, y, w, h, radius, color, fill) {
     ctx.lineWidth = 1; ctx.strokeStyle = color; ctx.stroke();
 }
 
+// Beide Rahmenarten verwenden dieselbe Kontur und dieselben Pixelgrenzen.
+function drawFrame(ctx, left, right, y, color, fill, h = frameHeight) {
+    const w = right - left;
+    if (w < 2) {
+        ctx.fillStyle = color; ctx.fillRect(left, y, w, h);
+    } else {
+        box(ctx, left + .5, y + .5, w - 1, h - 1, 3, color, fill);
+    }
+}
+
 function drawStrip(ctx, bands, bounds, width, y, mode, hits) {
     ctx.textAlign = 'center';
     const h = mode ? 15 : frameHeight, measure = s => ctx.measureText(s).width;
@@ -109,12 +183,11 @@ function drawStrip(ctx, bands, bounds, width, y, mode, hits) {
         const w = right - left, middle = (left + right) / 2;
         const ft8 = band.name === 'FT8';
         const color = ft8 ? tunedColor : mode ? '#a4e7e0' : gold;
-        if (w < 3) {
-            ctx.fillStyle = color; ctx.fillRect(left, y, Math.max(1, w), h);
-        } else {
-            box(ctx, left + .5, y + .5, w - 1, h - 1, 3, mode ? '#498989' : '#b69962', ft8 ? '#12534e' : mode ? '#102e39ef' : '#302a20e8');
+        drawFrame(ctx, left, right, y, mode ? '#498989' : '#b69962', ft8 ? '#12534e' : mode ? '#102e39ef' : '#302a20e8', h);
+        if (w >= 3) {
             const short = band.name.split(' · ')[0];
             const alternatives = [band.name];
+            if (band.compact && band.name.includes(', ')) alternatives.push(band.compact);
             if (band.group === 'ham') alternatives.push(short + ' · HAM');
             if (band.group === 'sw') alternatives.push(short + ' · AM');
             if (mode && band.name.includes(' / ')) alternatives.push(band.name.split(' / ')[0]);
@@ -137,9 +210,11 @@ function bandSegments(bands) {
     const result = [];
     for (let i = 1; i < edges.length; i++) {
         const low = edges[i - 1], high = edges[i];
-        const active = bands.filter(b => b.low <= low && b.high >= high);
+        const active = bands.filter(b => b.low <= low && b.high >= high)
+            .sort((a, b) => (a.high - a.low) - (b.high - b.low));
         if (active.length) result.push({ low, high, group: active[0].group, name: active.map(b => b.name).join(', '),
-            info: active.map(b => b.name + '\n' + mhz(b.low) + ' – ' + mhz(b.high)).join('\n') });
+            compact: active.map(b => b.name.split(' · ')[0]).join(', '),
+            info: active.map(b => b.name + (b.group === 'bos' && b.note ? ' · ' + t(b.note) : '') + '\n' + mhz(b.low) + ' – ' + mhz(b.high)).join('\n') });
     }
     return result;
 }
@@ -155,9 +230,9 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
     const lanes = clamp(Math.floor((bottom + 4) / rowHeight), 0, 3);
     ctx.font = font;
     const measure = text => ctx.measureText(text).width;
-    const labels = dialLabels(entries, bounds, tuned, width, lanes, measure);
-    const used = labels.reduce((count, label) => Math.max(count, label.lane + 1), 0);
-    const top = used ? bottom - used * rowHeight : modes.length ? modeY : bandY;
+    const labels = dialLabels(entries, bounds, tuned, width, lanes, measure, bottom);
+    const top = labels.reduce((y, item) => Math.min(y, bottom - item.frameOffset - rowHeight - ((item.level || 0) + (item.lines?.length || 1) - 1) * textStep),
+        modes.length ? modeY : bandY);
     const glass = ctx.createLinearGradient(0, top - 8, 0, height);
     glass.addColorStop(0, '#05101c00'); glass.addColorStop(.15, '#07131e94'); glass.addColorStop(1, '#06101ba8');
     ctx.fillStyle = glass; ctx.fillRect(0, top - 8, width, height - top + 8);
@@ -167,46 +242,58 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
 
     ctx.textAlign = 'left';
     for (const label of labels) {
-        const { left, right, x, x1, x2, dir, lane, end, active, details, text, target, parts } = label;
-        const frameTop = bottom - lane * rowHeight - frameHeight - 2;
-        const lineY = frameTop - 12, color = active ? tunedColor : gold;
-        const tip = details.join('\n');
-        const w = right - left;
-        // Auch schmale Kanaele behalten ihre reale Breite, ohne kuenstliche Ueberlappung.
-        if (w >= 2) box(ctx, left + .5, frameTop + .5, w - 1, frameHeight - 1, 3, color);
-        else { ctx.fillStyle = color; ctx.fillRect(left, frameTop, w * .7, frameHeight); }
-        hits.push({ left, right, top: frameTop, bottom: frameTop + frameHeight, text: tip, target });
+        const { left, right, x, dir, end, active, text, target } = label;
+        const frameTop = bottom - label.frameOffset - frameHeight - 2;
+        const color = active ? tunedColor : gold;
+        drawFrame(ctx, left, right, frameTop, color);
+        hits.push({ left, right, top: frameTop, bottom: frameTop + frameHeight, text: targetInfo(label.details, target), target });
         if (!text) continue;
-        ctx.shadowBlur = 3; ctx.shadowColor = '#000';
-        ctx.strokeStyle = color; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(x, frameTop); ctx.lineTo(x + dir * label.offset * .45, lineY);
+        const lineY = label.lineY = frameTop - 12 - label.level * textStep;
+        ctx.strokeStyle = active ? tunedColor : label.level ? '#ffdb9199' : gold; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, frameTop);
+        if (label.level) ctx.lineTo(x, lineY + 12);
+        ctx.lineTo(x + dir * label.offset * .45, lineY);
         ctx.lineTo(end - 2 * dir, lineY); ctx.stroke();
-        ctx.fillStyle = active ? tunedColor : paper;
-        ctx.fillText(text, x1, lineY);
-        ctx.shadowBlur = 0;
-        let start = x1, prefix = '';
-        for (let i = 0; i < parts.length && start < x2; i++) {
-            prefix += parts[i].name + ', ';
-            const stop = i === parts.length - 1 || !text.startsWith(prefix) ? x2 : x1 + measure(prefix);
-            hits.push({ left: start, right: stop, top: lineY - 7, bottom: lineY + 7, text: tip, target: parts[i].target });
-            start = stop;
+    }
+    // Namen zum Schluss zeichnen, damit keine Verbindungslinie die Schrift verdeckt.
+    for (const item of labels) {
+        if (!item.text) continue;
+        const { active, x1, details } = item;
+        const lines = item.lines || [item];
+        for (const [index, { text, parts }] of lines.entries()) {
+            const lineY = item.lineY - (lines.length - 1 - index) * textStep;
+            const x2 = item.lines ? x1 + measure(text) : item.x2;
+            ctx.fillStyle = '#07131ee6';
+            ctx.fillRect(x1 - 1, lineY - 7, x2 - x1 + 2, 14);
+            ctx.fillStyle = active ? tunedColor : paper;
+            ctx.fillText(text, x1, lineY);
+            let start = x1, prefix = '';
+            for (let i = 0; i < parts.length && start < x2; i++) {
+                prefix += parts[i].name + ', ';
+                const stop = i === parts.length - 1 || !text.startsWith(prefix) ? x2 : x1 + measure(prefix);
+                hits.push({ left: start, right: stop, top: lineY - 7, bottom: lineY + 7, text: targetInfo(details, parts[i].target), target: parts[i].target });
+                start = stop;
+            }
         }
     }
     return hits;
 }
 
 // Auch eine lokal entpackte index.html kann das Datenpaket ohne fetch(file:) laden.
-function loadGermanData() {
-    return new Promise((resolve, reject) => {
+let germanData;
+export function loadGermanData() {
+    return germanData ??= new Promise((resolve, reject) => {
         const script = document.createElement('script');
         const version = document.getElementById('app-version').textContent;
-        script.src = './assets/radio-dial-de.js?v=' + encodeURIComponent(version);
+        const embedded = document.getElementById('radio-dial-de.js');
+        script.src = embedded ? 'data:text/javascript;charset=utf-8;base64,' + embedded.textContent
+            : './assets/radio-dial-de.js?v=' + encodeURIComponent(version);
         script.onload = () => {
             const data = window.OpenSDRDialDE;
             delete window.OpenSDRDialDE; script.remove();
             if (data) resolve(data); else reject(new Error('radio-dial-de.js'));
         };
-        script.onerror = () => { script.remove(); reject(new Error(script.src)); };
+        script.onerror = () => { germanData = null; script.remove(); reject(new Error(script.src)); };
         document.head.append(script);
     });
 }
