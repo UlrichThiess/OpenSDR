@@ -22,7 +22,7 @@ Zwischenstände sind vierstellig nummeriert. Dreistellige Releases gibt es **aus
 
 Unter **Einstellungen → Quelle → KiwiSDR…** die Liste nach Kontinent, Land oder Ort filtern oder eine öffentliche Adresse prüfen. **Verfügbar** zeigt nur erreichbare Empfänger mit freiem Platz und Freigabe für externe Programme. Die Laufzeit misst die Dauer der Statusabfrage vom Browser zum Empfänger. Die Prüfung belegt keinen Empfangsplatz.
 
-Mit **+** eine Verbindung benennen und speichern. Damit startet der Empfang. Ein Klick auf den gespeicherten Namen verbindet erneut, ein Rechtsklick erlaubt das Umbenennen. **−** entfernt den Eintrag. Gespeicherte Quellen sind in der Einstellungssicherung enthalten.
+Mit **+** eine Verbindung benennen und speichern. Damit startet der Empfang. In den Einstellungen stehen die gespeicherten KiwiSDR alphabetisch nach Anzeigename. Ein Klick auf den gespeicherten Namen verbindet erneut, ein Rechtsklick erlaubt das Umbenennen. **−** entfernt den Eintrag. Gespeicherte Quellen sind in der Einstellungssicherung enthalten.
 
 KiwiSDR unterstützt AM, USB, LSB, CW und NFM. Seit **2.2.8.1** verbindet sich der Browser direkt mit dem Empfänger. Ab **2.2.8.2** prüft OpenSDR auch auf der HTTPS-Webseite unverschlüsselte HTTP-Empfänger. Der Browser entscheidet über HTTP und WS. Bei blockierten Verbindungen lässt sich die Datei **OpenSDR-Kiwi.html** in der Auswahl herunterladen und lokal in Chrome öffnen. In der Kopfzeile öffnet **HTTP-Zugriff prüfen** (gelb) oder **Zugriff blockiert** (rot) eine Anleitung. [Direktverbindung und Datenschutz](../docs/kiwisdr.md).
 

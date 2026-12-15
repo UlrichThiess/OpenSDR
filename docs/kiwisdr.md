@@ -18,7 +18,7 @@ Ab **OpenSDR 2.2.8.1** verbindet sich der Browser direkt mit dem gewählten Kiwi
    | Mac | ⌘ + T | ⌘ + V | Return |
    | Windows | Strg + T | Strg + V | Enter |
 
-   Falls das Kopieren fehlschlägt, im OpenSDR-Tab über das Reglersymbol links neben der Adresse die **Website-Einstellungen** öffnen. Unter **Unsichere Inhalte** die Option **Zulassen** wählen, zu OpenSDR zurückkehren, die Seite neu laden und die KiwiSDR-Auswahl erneut öffnen. Die Ausnahme lässt sich an derselben Stelle zurücknehmen. HTTPS-Empfänger mit WSS brauchen keine solche Ausnahme.
+   Falls das Kopieren fehlschlägt, im OpenSDR-Tab über das Reglersymbol links neben der Adresse die **Website-Einstellungen** öffnen. Unter **Unsichere Inhalte** die Option **Zulassen** wählen und zu OpenSDR zurückkehren. In Schritt 4 auf **Webseite neu laden** klicken. Der laufende Empfang endet. Die KiwiSDR-Auswahl öffnet sich automatisch und prüft die gewählte Region oder die zuletzt geprüfte eigene Adresse erneut. Die Ausnahme lässt sich an derselben Stelle zurücknehmen. HTTPS-Empfänger mit WSS brauchen keine solche Ausnahme.
 
 4. Eine lokal entpackte `OpenSDR/index.html` oder die über `Start.command` geladene Anwendung nutzt ebenfalls direkte Verbindungen. Der lokale Webserver liefert nur statische Dateien. Die vollständige Webversion ist für USB-Geräte einschließlich RSPduo vorgesehen.
 

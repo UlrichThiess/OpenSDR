@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.8.8 – KiwiSDR-Auswahl neu laden und gespeicherte Empfänger sortieren
+
+- Der Button **Webseite neu laden** beendet den laufenden Empfang und lädt OpenSDR im selben Tab neu. Die KiwiSDR-Auswahl öffnet sich anschließend automatisch und prüft die gewählte Region oder die zuletzt geprüfte eigene Adresse erneut.
+- Unter **Einstellungen** stehen gespeicherte KiwiSDR alphabetisch nach Anzeigename. Nummerierte Einträge folgen der Zahlenfolge, etwa Berlin 2 vor Berlin 10.
+
 ## 2.2.8.7 – Erklärung zum HTTP-Zugriff auf KiwiSDR
 
 - Das Erklärungsfenster beschreibt die mögliche Browsersperre kürzer und nennt die aktuelle Domain für die Ausnahme. Die Anleitung für Mac und Windows bleibt erhalten.

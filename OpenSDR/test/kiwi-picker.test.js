@@ -23,14 +23,15 @@ class Element {
 const json = data => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
 const rows = [{ url: 'http://receiver.example', name: 'Test receiver', bands: [0, 30000000] }];
 const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(resolve => setImmediate(resolve)); };
-function setup(t, request, { all = true, continent = 'unknown', saved = [], initialSelection, languages = [], secure = false, direct = false, href } = {}) {
-    const original = { document: globalThis.document, fetch: globalThis.fetch };
+const originalGlobals = { document: globalThis.document, fetch: globalThis.fetch };
+function setup(t, request, { all = true, continent = 'unknown', saved = [], initialSelection, languages = [], secure = false, direct = false, href, history, onReload } = {}) {
     const document = Object.assign(new Element(), { body: new Element(), baseURI: secure ? 'https://app.example/' : 'file:///OpenSDR-Kiwi.html', createElement: () => new Element() });
     if (href) document.location = new URL(href);
+    document.defaultView = { history };
     globalThis.document = document; globalThis.fetch = request;
-    t.after(() => { globalThis.document = original.document; globalThis.fetch = original.fetch; });
+    t.after(() => { Object.assign(globalThis, originalGlobals); });
     const added = [], selections = [];
-    const picker = initKiwiPicker({ saved: () => saved, initialSelection, languages, onSelectionChange: value => selections.push(value), onAdd: row => added.push(row), report: () => {},
+    const picker = initKiwiPicker({ saved: () => saved, initialSelection, languages, onReload, onSelectionChange: value => selections.push(value), onAdd: row => added.push(row), report: () => {},
         checkStatus: direct ? undefined : async (url, signal) => {
             const response = await request(new URL('status', url), { signal });
             if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -69,7 +70,7 @@ test('HTTPS prueft HTTP direkt und aktiviert Plus nach Freigabe, auch nach zuvor
         'Ohne Ausnahme können nur Empfänger mit verschlüsseltem HTTPS verwendet werden.');
     assert.match(f.help.querySelector('.kiwi-step-site').textContent, /app.example/);
     assert.match(f.help.querySelector('.kiwi-step-permission').textContent, /Unsichere Inhalte/);
-    assert.match(f.help.querySelector('.kiwi-step-reload').textContent, /neu laden/);
+    assert.equal(f.help.querySelector('.kiwi-step-reload').textContent, 'Webseite neu laden');
     f.help.close();
     const available = f.dialog.querySelector('.kiwi-available'); available.checked = false; available.fire('change'); await settle();
     const first = f.dialog.querySelector('tbody').children[0];
@@ -152,6 +153,60 @@ test('Die lokale KiwiSDR-Datei bietet bei einer Sperre keine Chrome-Ausnahme an'
     assert.equal(f.help.open, true);
     assert.equal(f.help.querySelector('section').hidden, true);
     f.picker.close();
+});
+
+test('Webseite neu laden oeffnet die Auswahl einmalig mit der letzten Region und veraendert die URL nicht', async t => {
+    let reloads = 0;
+    const history = { state: { existing: 42 }, replaceState(value, title, url) {
+        assert.equal(url, undefined); this.state = value;
+    } };
+    const options = { secure: true, history, all: null, onReload: () => { reloads++; } };
+    const request = async () => json({ receivers: [] });
+    const f = setup(t, request, { ...options, continent: 'EU', initialSelection: { continent: 'EU', country: 'DE' } });
+    f.open(); await settle();
+    f.dialog.querySelector('.kiwi-refresh').fire('click'); await settle();
+    assert.equal(reloads, 0);
+    f.picker.setSocketBlocked(true);
+    f.dialog.querySelector('.kiwi-access').fire('click');
+    assert.match(f.help.innerHTML, /<button type="button" class="kiwi-step-reload">/);
+    const reload = f.help.querySelector('.kiwi-step-reload');
+    reload.fire('click'); reload.fire('click');
+    assert.equal(reloads, 1);
+    f.picker.close();
+    const g = setup(t, request, options);
+    assert.equal(g.picker.reopenAfterReload, true);
+    assert.deepEqual(g.picker.selection(), { continent: 'EU', country: 'DE', place: '' });
+    assert.deepEqual(history.state, { existing: 42 });
+    assert.equal(setup(t, request, options).picker.reopenAfterReload, false);
+});
+
+test('Neuladen prueft die letzte bestaetigte eigene Adresse erneut, ohne Eingabeentwurf oder URL-Parameter', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const history = { state: null, replaceState(value) { this.state = value; } };
+    const options = { secure: true, direct: true, all: null, continent: 'manual', history, onReload: () => {} };
+    const calls = [];
+    const request = async url => {
+        calls.push(String(url));
+        if (calls.length === 1) throw new TypeError('Failed to fetch');
+        return new Response('status=active\nusers=0\nusers_max=4\next_api=1');
+    };
+    const f = setup(t, request, { ...options, initialSelection: { continent: 'manual' } });
+    f.open();
+    f.dialog.querySelector('.kiwi-manual input').value = 'http://test.example:8073/radio/?test=1';
+    f.dialog.querySelector('.kiwi-manual').fire('submit'); await settle();
+    f.dialog.querySelector('.kiwi-manual input').value = 'http://draft.example/';
+    f.dialog.querySelector('.kiwi-access').fire('click');
+    f.help.querySelector('.kiwi-step-reload').fire('click');
+    f.picker.close();
+    const g = setup(t, request, options);
+    assert.equal(g.picker.reopenAfterReload, true);
+    g.picker.open(); await settle();
+    assert.equal(g.dialog.querySelector('.kiwi-manual input').value, 'http://test.example:8073/radio/');
+    assert.equal(g.dialog.querySelector('.kiwi-available').checked, false);
+    assert.deepEqual(calls, Array(2).fill('http://test.example:8073/radio/status'));
+    assert.equal(g.dialog.querySelector('.kiwi-access').hidden, true);
+    assert.equal(history.state, null);
+    g.picker.close();
 });
 
 test('HTTPS prueft manuelle HTTP-Adresse und verweigert Plus bei gesperrter API', async t => {

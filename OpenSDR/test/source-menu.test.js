@@ -19,7 +19,7 @@ function fixture() {
     let source = 'usb', saved = [{ name: 'First', url: 'http://one.example/' }, { name: '<img onerror=alert(1)>', url: 'http://two.example/' }];
     const selected = [], removed = [], renamed = []; let opened = 0;
     const menu = initSourceMenu({ root, list, source: () => source, saved: () => saved, onSelect: (...args) => selected.push(args), onRemove: url => removed.push(url), onRename: url => renamed.push(url), onBrowse: () => opened++ });
-    return { doc, root, button, choices, list, selected, removed, renamed, menu, opened: () => opened, source: value => { source = value; menu.render(); } };
+    return { doc, root, button, choices, list, saved, selected, removed, renamed, menu, opened: () => opened, source: value => { source = value; menu.render(); } };
 }
 test('Quellenmenue hat genau USB/KiwiSDR/Testsignal; Kiwi-Auswahl kann wiederholt geoeffnet werden', () => {
     const f = fixture(); assert.deepEqual(f.choices.children.map(child => child.textContent), ['USB', 'KiwiSDR...', 'Testsignal']);
@@ -27,10 +27,33 @@ test('Quellenmenue hat genau USB/KiwiSDR/Testsignal; Kiwi-Auswahl kann wiederhol
     assert.equal(f.opened(), 2); assert.equal(f.list.children.length, 2);
     f.choices.children[2].fire('click'); assert.deepEqual(f.selected, [['demo']]);
 });
+test('Gespeicherte KiwiSDR stehen auch nach Hinzufuegen und Umbenennen in natuerlicher Namensreihenfolge', () => {
+    const f = fixture();
+    const names = () => f.list.children.map(row => row.children[0].textContent);
+    f.saved.splice(0, f.saved.length,
+        { name: 'DE Berlin 10', url: 'http://ten.example/' },
+        { name: 'at Wien', url: 'http://vienna.example/' },
+        { name: 'DE Berlin 2', url: 'http://two.example/' },
+        { name: 'DE Aachen', url: 'http://aachen.example/' });
+    f.source('kiwi:http://ten.example/');
+    assert.deepEqual(names(), ['at Wien', 'DE Aachen', 'DE Berlin 2', 'DE Berlin 10']);
+    assert.equal(f.saved[0].name, 'DE Berlin 10');
+    assert.equal(f.list.children[3].children[0].attributes['aria-pressed'], 'true');
+    f.saved[0].name = 'CH Basel';
+    f.saved.push({ name: 'DE Berlin', url: 'http://one.example/' });
+    f.menu.render();
+    assert.deepEqual(names(), ['at Wien', 'CH Basel', 'DE Aachen', 'DE Berlin', 'DE Berlin 2']);
+    const [active, remove] = f.list.children[1].children;
+    assert.equal(active.attributes['aria-pressed'], 'true');
+    active.fire('contextmenu'); remove.fire('click');
+    assert.deepEqual(f.renamed, ['http://ten.example/']);
+    assert.deepEqual(f.removed, ['http://ten.example/']);
+});
 test('Jede gespeicherte Zeile startet ihre eigene Quelle und entfernt nur ihre URL; Namen bleiben Text', () => {
     const f = fixture(); f.source('kiwi:http://one.example/');
-    assert.equal(f.list.children[0].children[0].attributes['aria-pressed'], 'true');
-    const [select, remove] = f.list.children[1].children;
+    const first = f.list.children.find(row => row.children[0].textContent === 'First');
+    assert.equal(first.children[0].attributes['aria-pressed'], 'true');
+    const [select, remove] = f.list.children.find(row => row !== first).children;
     assert.equal(select.textContent, '<img onerror=alert(1'); assert.equal(select.children.length, 0);
     assert.equal(select.title, undefined);
     assert.ok(select.dataset.help.startsWith('<img onerror=alert(1)>\nhttp://two.example/'));
@@ -75,7 +98,7 @@ test('Tastatur oeffnet, navigiert und schliesst Quellenmenue; Fokus bleibt erhal
 test('Jede Quelle hat eine eigene Erklaerung; Rechtsklick und F2 benennen ohne Empfangswechsel um', () => {
     const f = fixture();
     assert.equal(new Set(f.choices.children.map(row => row.dataset.help)).size, 3);
-    const button = f.list.children[0].children[0];
+    const button = f.list.children.find(row => row.children[0].textContent === 'First').children[0];
     assert.ok(button.dataset.help.includes('http://one.example/'));
     button.fire('contextmenu'); button.fire('keydown', { key: 'F2' });
     assert.deepEqual(f.renamed, ['http://one.example/', 'http://one.example/']); assert.deepEqual(f.selected, []);

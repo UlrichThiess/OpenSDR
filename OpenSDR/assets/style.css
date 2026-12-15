@@ -857,8 +857,8 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .kiwi-access-dialog h3 { font-size: 15px; margin: 18px 0 6px; }
 .kiwi-access-dialog ol { margin: 0; padding-left: 22px; }
 .kiwi-access-dialog li + li { margin-top: 6px; }
-.kiwi-access-dialog .kiwi-copy-settings { background: #205279; border-color: #5899c8; color: #fff; font-weight: 600; max-width: 100%; }
-.kiwi-access-dialog .kiwi-copy-settings:hover { background: #296893; }
+.kiwi-access-dialog :is(.kiwi-copy-settings, .kiwi-step-reload) { background: #205279; border-color: #5899c8; color: #fff; font-weight: 600; max-width: 100%; }
+.kiwi-access-dialog :is(.kiwi-copy-settings, .kiwi-step-reload):hover { background: #296893; }
 .kiwi-copy-status { color: #a4d5ef; font-size: 13px; }
 .kiwi-shortcuts { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 4px 0; color: #b7daf3; }
 .kiwi-shortcuts strong { color: #edf6ff; }

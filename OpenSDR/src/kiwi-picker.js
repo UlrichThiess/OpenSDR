@@ -42,7 +42,8 @@ function createAccessDialog() {
                 <div class="kiwi-shortcuts"><strong>Mac</strong><span class="kiwi-keys-mac"></span>
                     <strong>Windows</strong><span class="kiwi-keys-win"></span></div></li>
             <li class="kiwi-step-site" hidden></li>
-            <li class="kiwi-step-permission"></li><li class="kiwi-step-reload"></li></ol>
+            <li class="kiwi-step-permission"></li>
+            <li><button type="button" class="kiwi-step-reload"></button></li></ol>
         <p class="kiwi-access-risk"></p></section><p class="kiwi-access-alternative"></p>`;
     const field = selector => help.querySelector(selector);
     // Nur die Herkunft der geoeffneten App, ohne Pfad, Suchparameter oder Empfaengeradresse.
@@ -81,7 +82,8 @@ function createAccessDialog() {
     return help;
 }
 
-export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiDirectory, initialSelection, onSelectionChange = () => {}, languages, checkStatus = fetchKiwiStatus }) {
+export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiDirectory, initialSelection, onSelectionChange = () => {},
+    onReload = () => window.location.reload(), languages, checkStatus = fetchKiwiStatus }) {
     const secure = secureKiwiPage();
     const dialog = document.createElement('dialog'); dialog.className = 'kiwi-dialog'; dialog.id = 'kiwi-dialog';
     // Nur statisches Markup; Verzeichnisdaten werden ausschliesslich als Text gesetzt.
@@ -164,7 +166,25 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     const collator = new Intl.Collator(language, { numeric: true, sensitivity: 'base' });
     let sortKey = 0, direction = 1;
     const manualRows = new Map();
-    const initial = normalizeKiwiSelection(initialSelection) || browserKiwiSelection(languages);
+    // Einmalig zum selben Fenster zurueckkehren, ohne URL oder Verlauf zu erweitern.
+    const history = document.defaultView?.history;
+    const resume = history?.state?.openSDRKiwiReload;
+    if (resume) {
+        try { history.replaceState(resume.previous, ''); }
+        catch (error) { console.warn('[OpenSDR:KiwiSDR]', error); }
+    }
+    const initial = normalizeKiwiSelection(resume?.selection) || normalizeKiwiSelection(initialSelection) || browserKiwiSelection(languages);
+    let lastManualUrl = '';
+    if (initial.continent === 'manual' && resume?.manualUrl) {
+        const [row] = normalizeKiwiReceivers([{ url: resume.manualUrl }]);
+        if (row) {
+            lastManualUrl = row.url;
+            manualRows.set(row.url, row);
+            rows = [{ ...row, country: kiwiCountry(row.gps) }];
+            $('.kiwi-manual input').value = row.url;
+        }
+    }
+    if (resume) $('.kiwi-available').checked = resume.available !== false;
     $('.kiwi-continent').value = initial.continent;
     let country = initial.country, place = initial.place;
     let placeNames = new Map(), placeOptions = '';
@@ -174,6 +194,18 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     const remember = () => onSelectionChange(selection());
     const shortlist = () => $('.kiwi-available').checked;
     const selectedRegion = () => $('.kiwi-continent').value;
+    const reload = help.querySelector('.kiwi-step-reload');
+    reload.addEventListener('click', () => {
+        if (reload.disabled) return;
+        reload.disabled = true;
+        try {
+            history.replaceState({ openSDRKiwiReload: {
+                previous: history.state, selection: selection(), available: shortlist(),
+                manualUrl: selectedRegion() === 'manual' ? lastManualUrl : ''
+            } }, '');
+        } catch (error) { console.warn('[OpenSDR:KiwiSDR]', error); }
+        onReload();
+    });
     const inContinent = row => selectedRegion() === 'manual' ? manualRows.has(row.url)
         : selectedRegion() && (row.continent || 'unknown') === selectedRegion();
     const inCountry = row => inContinent(row) && (!country || row.country === country);
@@ -404,6 +436,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
             if (secure && url.startsWith('http:')) $('.kiwi-available').checked = false;
             directoryAbort?.abort(); loadGeneration++;
             checks.delete(url); blockedOrigins.delete(new URL(url).origin);
+            lastManualUrl = url;
             manualRows.set(url, { url, name: new URL(url).host });
             rows = normalizeKiwiReceivers([manualRows.get(url), ...rows], maxReceivers).map(row => ({ ...row, country: kiwiCountry(row.gps) }));
             stopChecks(); country = ''; place = ''; $('.kiwi-continent').value = 'manual'; countries(); remember(); directoryInfo = '';
@@ -418,6 +451,7 @@ export function initKiwiPicker({ saved, onAdd, report, loadDirectory = loadKiwiD
     countries();
     return {
         selection,
+        reopenAfterReload: Boolean(resume),
         open() {
             if (dialog.open) return;
             document.addEventListener('securitypolicyviolation', policyViolation);

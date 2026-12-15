@@ -1500,7 +1500,9 @@ dabView = initDabView({
 const kiwiNameDialog = initKiwiNameDialog();
 sourceMenu = initSourceMenu({ root: $('source-menu'), list: $('kiwi-sources'), source: () => $('source').value,
     saved: () => kiwiReceivers, onSelect: switchSource, onRemove: removeKiwiSource, onRename: renameKiwiSource, onBrowse: () => kiwiPicker.open() });
-kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, onAdd: addKiwiSource, initialSelection: preferences.kiwiSelection, onSelectionChange: persistPreferences });
+kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, onAdd: addKiwiSource,
+    initialSelection: preferences.kiwiSelection, onSelectionChange: persistPreferences,
+    onReload: () => { persistPreferences(); return reloadSettings(); } });
 const settingsRestored = restorePreferences();
 initAudioFilterSplit(persistPreferences);
 const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences);
@@ -1614,7 +1616,7 @@ if (!window.isSecureContext || !navigator.usb) showMessage(t('Für USB-Empfang C
 // Die unabhaengige Versionsabfrage blockiert den Empfangsstart nicht.
 Promise.all([settingsRestored, stationsLoaded]).then(() => {
     window.OpenSDRStartup.ready();
-    if (location.hash === '#kiwisdr' || document.documentElement.hasAttribute('data-kiwi-local')) {
+    if (kiwiPicker.reopenAfterReload || location.hash === '#kiwisdr' || document.documentElement.hasAttribute('data-kiwi-local')) {
         requestAnimationFrame(() => requestAnimationFrame(() => kiwiPicker.open()));
     }
 }, () => window.OpenSDRStartup.fail());

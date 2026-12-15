@@ -1,4 +1,4 @@
-import { t } from './i18n.js';
+import { language, t } from './i18n.js';
 import { kt } from './kiwi-i18n.js';
 import { kiwiCountry, kiwiPlaceLabel } from './kiwi-countries.js';
 
@@ -26,6 +26,7 @@ export function kiwiSourceName(receiver, saved = []) {
 
 export function initSourceMenu({ root, list, source, saved, onSelect, onRemove, onBrowse, onRename = () => {} }) {
     const doc = root.ownerDocument;
+    const byName = new Intl.Collator(language, { numeric: true, sensitivity: 'base' });
     const button = root.querySelector('button'), choices = root.querySelector('[role="menu"]');
     let busy = false;
     const close = () => { choices.hidden = true; button.setAttribute('aria-expanded', 'false'); };
@@ -56,7 +57,8 @@ export function initSourceMenu({ root, list, source, saved, onSelect, onRemove, 
     doc.addEventListener('pointerdown', event => { if (!root.contains(event.target)) close(); });
     function render() {
         button.textContent = source().startsWith('kiwi:') ? 'KiwiSDR...' : source() === 'demo' ? t('Testsignal') : 'USB';
-        list.replaceChildren(...saved().map(row => {
+        const sorted = [...saved()].sort((a, b) => byName.compare(a.name.trim(), b.name.trim()) || byName.compare(a.url, b.url));
+        list.replaceChildren(...sorted.map(row => {
             const wrapper = doc.createElement('div'); wrapper.className = 'kiwi-source-row';
             const select = doc.createElement('button'); select.type = 'button'; select.className = 'kiwi-source-name';
             select.textContent = kiwiShortName(row.name); select.dataset.help = row.name + '\n' + row.url + '\n\n' + kt('savedHelp') + ' ' + kt('renameHelp');
