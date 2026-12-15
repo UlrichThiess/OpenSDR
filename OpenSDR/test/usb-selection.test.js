@@ -294,3 +294,19 @@ test('Blockierter WebSocket meldet die Sperre an das Auswahlfenster, Empfang heb
     await f.context.switchSource('kiwi:' + row.url, { start: true });
     assert.ok(f.events.includes('blocked:false'));
 });
+
+test('Spektrumhinweis erscheint im Signalbereich und verschwindet ohne Fehlermeldung oder Audio-Stopp', async () => {
+    const f = ui(), row = { url: 'http://receiver.example/', name: 'Kiwi test', loc: '', bands: [0, 30000000] };
+    let report;
+    f.context.KiwiClient = class extends f.context.KiwiClient {
+        constructor({ onSpectrumStatus }) { super(); report = onSpectrumStatus; }
+    };
+    await f.context.addKiwiSource(row);
+    const notice = f.$('kiwi-spectrum-status');
+    for (const code of ['spectrumRetry', 'spectrumMissing', '']) {
+        report(code); assert.equal(notice.textContent, code); assert.equal(notice.hidden, !code);
+        assert.equal(f.state.playing, true); assert.equal(f.audio(), true); assert.deepEqual(f.errors, []);
+    }
+    const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
+    assert.match(html, /<canvas id="spectrum"[^>]+><\/canvas>\s*<div id="kiwi-spectrum-status" role="status"[^>]*hidden>/);
+});

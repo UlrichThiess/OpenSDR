@@ -276,7 +276,7 @@ function clearCharts() {
     levels.reset();
     rfLevel.reset();
     lastSpectrumTime = 0;
-    lastSpectrumVersion = spectrum.sampleVersion;
+    lastSpectrumVersion = isKiwi() ? 0 : spectrum.sampleVersion;
     clearWaterfall();
 }
 
@@ -601,7 +601,12 @@ async function startKiwi(audioReady) {
                 state.playing = false; audioPlayer.stop().catch(() => {});
                 status(t('Verbindung verloren')); showMessage.hold(kt(error.message));
                 consoleDiagnostics.error('kiwi-connection', error.message, { url: row.url });
-            }, onWarning: code => { showMessage(kt(code), true); console.warn('[OpenSDR:KiwiSDR]', code); }
+            },
+            onSpectrumStatus: code => {
+                const notice = $('kiwi-spectrum-status');
+                notice.textContent = code ? kt(code) : '';
+                notice.hidden = !code;
+            }
         });
         await kiwi.start();
         if (kiwi.closed) throw new Error('disconnected');

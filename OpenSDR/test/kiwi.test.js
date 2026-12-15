@@ -84,69 +84,160 @@ test('Kiwi-Abstimmung unterstuetzt schmalbandige Betriebsarten und begrenzt Filt
     assert.throws(() => kiwiTuning(7100000, 'DAB', 1536000));
 });
 
-test('HTTPS-Seite oeffnet direkte WS-Kanaele fuer PCM und Wasserfall und gibt beide wieder frei', async t => {
-    const previous = globalThis.document; t.after(() => { globalThis.document = previous; });
-    globalThis.document = { baseURI: 'https://www.opensdr.io/OpenSDR/index.html' };
-    const sockets = [], played = [], errors = [];
-    const client = new KiwiClient({ url: receiver.url, player: { sampleRate: 48000, play: l => played.push(l), reset() {} },
-        tuning: () => ({ hz: 7100000, mode: 'AM', bandwidth: 6000 }), onError: e => errors.push(e),
+function row(hz = 7100000) {
+    const bytes = new Uint8Array(1040), view = new DataView(bytes.buffer);
+    bytes.set(new TextEncoder().encode('W/F '));
+    view.setUint32(4, Math.round((hz - 30000000 / 512) * (1024 * 2 ** 14) / 30000000), true);
+    view.setUint32(8, 8, true);
+    bytes.fill(155, 16); bytes[16 + 512] = 220;
+    return bytes.buffer;
+}
+
+function connection(t, { url = receiver.url, denied = false } = {}) {
+    t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 100000 });
+    t.mock.method(console, 'warn', () => {});
+    const sockets = [], played = [], errors = [], notices = [];
+    const tuning = { hz: 7100000, mode: 'AM', bandwidth: 6000 };
+    const client = new KiwiClient({ url, tuning: () => tuning,
+        player: { sampleRate: 48000, play: l => played.push(l), reset: () => assert.fail('Ton unterbrochen') },
+        onError: e => errors.push(e.message), onSpectrumStatus: value => notices.push(value),
         makeSocket: url => {
-            const socket = { url, readyState: 1, sent: [], send(v) { this.sent.push(v); }, close() { this.closed = true; } };
+            if (denied && url.endsWith('/W/F')) throw new DOMException('Denied', 'SecurityError');
+            const socket = { url, readyState: 1, sent: [], send(v) { this.sent.push(v); },
+                close() { this.readyState = 3; }, push(data) { this.onmessage({ data }); },
+                setup(config = 'wf_chans=2 wf_share=1') {
+                    this.onopen(); this.push(msg('badp=0 bandwidth=30000000')); this.push(msg('rx_chan=5'));
+                    this.push(msg(config + ' wf_setup'));
+                }
+            };
             sockets.push(socket); return socket;
         } });
-    const starting = client.start(); let ready = false; starting.then(() => { ready = true; });
-    sockets[0].onopen(); sockets[0].onmessage({ data: msg('badp=0 audio_rate=12000 sample_rate=12000') });
-    await Promise.resolve(); assert.equal(ready, false);
-    assert.ok(sockets[0].sent.includes('SET compression=0'));
-    sockets[0].onmessage({ data: audio() }); await starting;
-    assert.equal(played.length, 1); assert.equal(sockets.length, 2);
-    assert.deepEqual(sockets.map(s => s.url), ['ws://receiver.example:8073/' + client.session + '/SND', 'ws://receiver.example:8073/' + client.session + '/W/F']);
-    sockets[1].onopen(); sockets[1].onmessage({ data: msg('bandwidth=30000000 wf_setup') });
-    assert.ok(sockets[1].sent.includes('SET wf_comp=0'));
-    sockets[0].onclose(); assert.equal(errors.length, 1); assert.ok(sockets.every(s => s.closed));
-});
-
-test('Abbruch und belegte Empfaenger hinterlassen weder Sockets noch Startversprechen', async () => {
-    for (const cancel of [true, false]) {
-        let socket;
-        const client = new KiwiClient({ url: receiver.url, player: {}, tuning: () => ({}), makeSocket: () => (socket = { readyState: 1, send() {}, close() { this.closed = true; } }) });
-        const start = client.start();
-        if (cancel) client.close(); else socket.onmessage({ data: msg('too_busy=4') });
-        await assert.rejects(start, cancel ? /cancelled/ : /busy/); assert.equal(socket.closed, true);
+    t.after(() => client.close());
+    const starting = client.start();
+    async function play() {
+        const snd = sockets.find(s => s.url.endsWith('/SND'));
+        assert.ok(snd); snd.onopen(); snd.push(msg('badp=0 audio_rate=12000 sample_rate=12000'));
+        snd.push(audio()); await starting; return snd;
     }
+    return { client, sockets, notices, played, errors, starting, play, tuning, tick: ms => t.mock.timers.tick(ms) };
+}
+
+test('HTTPS reserviert W/F vor SND mit derselben Sitzung, startet erst mit PCM und gibt beide Kanaele frei', async t => {
+    const previous = globalThis.document; t.after(() => { globalThis.document = previous; });
+    globalThis.document = { baseURI: 'https://www.opensdr.io/OpenSDR/index.html' };
+    const f = connection(t), wf = f.sockets[0];
+    const base = 'ws://receiver.example:8073/' + f.client.session;
+    assert.deepEqual(f.sockets.map(s => s.url), [base + '/W/F']);
+    wf.setup(); wf.push(row());
+    assert.deepEqual(f.sockets.map(s => s.url), [base + '/W/F', base + '/SND']);
+    assert.ok(wf.sent.includes('SET wf_comp=0'));
+    assert.equal(wf.sent.filter(s => s.startsWith('SET zoom=')).length, 1);
+    assert.ok(!f.client.started);
+    const snd = await f.play();
+    assert.equal(f.played.length, 1);
+    assert.ok(snd.sent.includes('SET compression=0'));
+    const output = new Float32Array(1024);
+    f.client.getSpectrum(output);
+    assert.ok(output.some(Number.isFinite), 'Erstes Spektrum bleibt beim Audiostart erhalten');
+    snd.onclose();
+    assert.deepEqual(f.errors, ['disconnected']); assert.ok(f.sockets.every(s => s.readyState === 3));
+    f.tick(30000); assert.equal(f.sockets.length, 2);
 });
 
-test('WSS verwendet den Pfad des KiwiSDR, Fehler loesen keine weiteren Netzabfragen aus', async t => {
-    const warnings = [], requests = [];
-    t.mock.method(console, 'warn', (...args) => warnings.push(args));
+test('Bei ausbleibendem W/F-Aufbau beginnt nach 5 s Audio, danach folgt ein einzelner neuer Versuch', async t => {
+    const f = connection(t), wf = f.sockets[0];
+    f.tick(4999); assert.equal(f.sockets.length, 1);
+    f.tick(1); assert.equal(wf.readyState, 3);
+    const snd = await f.play();
+    assert.deepEqual(f.notices, ['spectrumRetry']);
+    f.tick(5000); assert.equal(f.sockets.length, 3);
+    f.tick(5000); assert.equal(f.notices.at(-1), 'spectrumMissing');
+    snd.push(audio(2)); f.tick(6000); snd.push(audio(3));
+    assert.equal(f.sockets.length, 3); assert.equal(f.played.length, 3); assert.deepEqual(f.errors, []);
+});
+
+test('Fehlende Daten bei offenem Kanal starten nur den Wasserfall neu; spaetes Bild beendet den Hinweis', async t => {
+    const f = connection(t), wf = f.sockets[0];
+    wf.setup();
+    const snd = await f.play();
+    f.tick(4999); assert.deepEqual(f.notices, []);
+    f.tick(1); assert.deepEqual(f.notices, ['spectrumRetry']);
+    assert.equal(wf.sent.filter(v => v === 'SET wf_speed=3').length, 2);
+    assert.ok(wf.sent.includes('SET wf_speed=0'));
+    assert.equal(wf.readyState, 1);
+    f.tick(3000); wf.push(row()); snd.push(audio(2));
+    assert.deepEqual(f.notices, ['spectrumRetry', '']); assert.equal(f.client.sampleVersion, 1);
+    f.tick(4999); wf.push(row(14500000)); assert.equal(f.client.sampleVersion, 1);
+    f.tick(1); assert.equal(f.notices.at(-1), 'spectrumRetry');
+    snd.push(audio(3)); f.tick(5000);
+    assert.equal(f.notices.at(-1), 'spectrumMissing');
+    assert.equal(f.sockets.length, 2); assert.equal(snd.sent.filter(v => v.startsWith('SET mod=')).length, 1);
+    assert.equal(f.played.length, 3); assert.deepEqual(f.errors, []);
+    wf.push(row()); assert.equal(f.notices.at(-1), '');
+});
+
+test('W/F-Abbruch baut nur diesen Socket neu auf, verwirft alte Ereignisse und nutzt die aktuelle Frequenz', async t => {
+    const f = connection(t), wf = f.sockets[0];
+    wf.setup(); const snd = await f.play(); wf.push(row());
+    const oldClose = wf.onclose, oldMessage = wf.onmessage;
+    wf.onerror(); oldClose();
+    f.tick(4999); assert.equal(f.sockets.length, 2);
+    f.tuning.hz = 14074000; f.client.configure();
+    snd.push(audio(2)); f.tick(1);
+    const replacement = f.sockets[2]; assert.equal(replacement.url, wf.url);
+    replacement.setup(); oldMessage({ data: row(f.tuning.hz) }); oldClose();
+    assert.equal(f.client.sampleVersion, 1); assert.equal(f.notices.at(-1), 'spectrumRetry');
+    assert.ok(replacement.sent.includes('SET zoom=8 cf=14074'));
+    replacement.push(row(f.tuning.hz)); snd.push(audio(3));
+    assert.equal(f.client.sampleVersion, 2); assert.equal(f.notices.at(-1), '');
+    assert.equal(f.played.length, 3); assert.equal(snd.readyState, 1);
+    assert.deepEqual(f.errors, []); assert.equal(f.sockets.length, 3);
+    replacement.onclose(); f.client.close(); f.tick(30000);
+    assert.equal(f.sockets.length, 3); assert.equal(f.notices.at(-1), '');
+});
+
+test('Abgelehnter Wiederaufbau laeuft nicht endlos und beeinflusst den Ton nicht', async t => {
+    const f = connection(t); f.sockets[0].setup(); const snd = await f.play();
+    f.sockets[0].onclose(); f.tick(5000); f.sockets[2].onclose();
+    assert.equal(f.notices.at(-1), 'spectrumMissing');
+    for (let i = 2; i < 10; i++) { snd.push(audio(i)); f.tick(5000); }
+    assert.equal(f.played.length, 9); assert.equal(f.sockets.length, 3);
+    assert.equal(f.client.sockets.length, 1); assert.deepEqual(f.errors, []);
+});
+
+for (const mode of ['busy', 'no_wf', 'audio_only', 'security']) test('Audio bleibt ohne Spektrum nutzbar: ' + mode, async t => {
+    const f = connection(t, { denied: mode === 'security' });
+    if (mode === 'busy') f.sockets[0].push(msg('too_busy=8'));
+    if (mode === 'no_wf') f.sockets[0].setup('wf_chans=0');
+    if (mode === 'audio_only') f.sockets[0].setup('wf_chans=2 wf_share=0');
+    const snd = await f.play(); f.tick(11000); snd.push(audio(2));
+    assert.deepEqual(f.notices, ['spectrumMissing']); assert.equal(f.played.length, 2);
+    assert.equal(f.sockets.length, mode === 'security' ? 1 : 2);
+    assert.deepEqual(f.errors, []); assert.equal(f.client.closed, false);
+    f.client.close(); assert.equal(f.notices.at(-1), '');
+});
+
+for (const reason of ['cancelled', 'busy', 'password']) test('Abbruch oder Ablehnung laesst keine Sockets offen: ' + reason, async t => {
+    const f = connection(t);
+    if (reason === 'cancelled') f.client.close();
+    if (reason === 'busy') { f.sockets[0].push(msg('too_busy=4')); f.sockets[1].push(msg('too_busy=4')); }
+    if (reason === 'password') f.sockets[0].push(msg('badp=1'));
+    await assert.rejects(f.starting, { message: reason });
+    f.tick(30000);
+    assert.equal(f.sockets.length, reason === 'busy' ? 2 : 1);
+    assert.ok(f.sockets.every(s => s.readyState === 3));
+});
+
+test('WSS verwendet den Pfad des KiwiSDR, Audiofehler loesen keine weiteren Netzabfragen aus', async t => {
+    const requests = [];
     t.mock.method(globalThis, 'fetch', async url => { requests.push(url); });
-    let socket;
-    const client = new KiwiClient({ url: 'https://kiwi.example:444/radio/', player: {}, tuning: () => ({}),
-        makeSocket: url => (socket = { url, close() { this.closed = true; } }) });
-    const start = client.start();
-    assert.equal(socket.url, 'wss://kiwi.example:444/radio/' + client.session + '/SND');
-    socket.onerror(); await assert.rejects(start, /disconnected/);
-    assert.equal(socket.closed, true); assert.deepEqual(requests, []);
-    assert.ok(warnings.some(([message]) => message.includes('https://kiwi.example:444/radio/')));
-});
-
-test('Blockierter WebSocket hinterlaesst keine Timer, bei fehlendem Wasserfall spielt Audio weiter', async t => {
-    t.mock.method(console, 'warn', () => {});
-    const blocked = new KiwiClient({ url: receiver.url, makeSocket: () => { throw new Error('blocked'); } });
-    await assert.rejects(blocked.start(), /blocked/); assert.ok(blocked.closed);
-    let socket;
-    const warnings = [];
-    const client = new KiwiClient({ url: receiver.url, player: { sampleRate: 48000, play() {} }, onWarning: code => warnings.push(code),
-        tuning: () => ({ hz: 7100000, mode: 'AM', bandwidth: 6000 }),
-        makeSocket: () => {
-            if (socket) throw new Error('blocked');
-            return socket = { readyState: 1, send() {}, close() {} };
-        } });
-    const start = client.start();
-    socket.onmessage({ data: msg('sample_rate=12000') });
-    socket.onmessage({ data: audio() }); await start;
-    assert.deepEqual(warnings, ['waterfall']); assert.equal(client.closed, false);
-    client.close();
+    const f = connection(t, { url: 'https://kiwi.example:444/radio/' });
+    const base = 'wss://kiwi.example:444/radio/' + f.client.session;
+    f.sockets[0].setup();
+    assert.deepEqual(f.sockets.map(s => s.url), [base + '/W/F', base + '/SND']);
+    f.sockets[1].onerror(); await assert.rejects(f.starting, /disconnected/);
+    f.tick(30000); assert.equal(f.sockets.length, 2); assert.deepEqual(requests, []);
+    assert.ok(f.sockets.every(s => s.readyState === 3));
 });
 
 test('WebSocket-Sperre des Browsers wird gemeldet und der Empfang vollstaendig beendet', async t => {
@@ -154,4 +245,35 @@ test('WebSocket-Sperre des Browsers wird gemeldet und der Empfang vollstaendig b
     const client = new KiwiClient({ url: receiver.url, makeSocket: () => { throw new DOMException('Denied', 'SecurityError'); } });
     await assert.rejects(client.start(), /socketBlocked/);
     assert.ok(client.closed); assert.equal(client.sockets.length, 0);
+});
+
+test('Spaete Antwort beim Wiederverbinden darf die offene Verbindung nicht mit dem Ton beenden', async t => {
+    const f = connection(t); f.sockets[0].setup(); const snd = await f.play();
+    f.sockets[0].onclose(); f.tick(5000);
+    const replacement = f.sockets[2]; replacement.onopen();
+    f.tick(5000); assert.equal(replacement.readyState, 1);
+    assert.equal(f.notices.at(-1), 'spectrumMissing');
+    replacement.push(msg('wf_setup')); replacement.push(row()); snd.push(audio(2));
+    assert.equal(f.notices.at(-1), ''); assert.equal(f.played.length, 2);
+    assert.equal(f.client.sampleVersion, 1); assert.equal(f.sockets.length, 3);
+});
+
+test('Nur brauchbare Zeilen setzen die Frist zurueck, jedes neue Bild verschiebt sie um fuenf Sekunden', async t => {
+    const f = connection(t), wf = f.sockets[0];
+    wf.setup(); const snd = await f.play();
+    for (let i = 2; i < 6; i++) { f.tick(4000); snd.push(audio(i)); wf.push(row()); }
+    assert.equal(f.client.sampleVersion, 4); assert.deepEqual(f.notices, []);
+    f.tick(4200);
+    const flat = row(); new Uint8Array(flat).fill(150, 16); wf.push(flat);
+    wf.push(row().slice(0, 100)); wf.push(msg('wf_fps=10'));
+    f.tick(800);
+    assert.equal(f.client.sampleVersion, 4); assert.deepEqual(f.notices, ['spectrumRetry']);
+    assert.equal(f.played.length, 5);
+});
+
+test('Kein Wiederaufbau bei einem ausdruecklich deaktivierten Wasserfall', async t => {
+    const f = connection(t); f.sockets[0].setup('wf_chans=0'); const snd = await f.play();
+    f.sockets[0].onclose(); f.tick(10000); snd.push(audio(2));
+    assert.equal(f.sockets.length, 2); assert.equal(f.played.length, 2);
+    assert.deepEqual(f.notices, ['spectrumMissing']);
 });

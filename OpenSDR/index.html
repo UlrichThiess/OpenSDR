@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.2.8.3', error, stack: error?.stack,
+            const details = { version: '2.2.8.4', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.2.8.3" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.2.8.4" />
 
 </head>
 <body>
@@ -109,7 +109,7 @@
         <div class="brand-group">
           <a class="brand" href="./index.html" aria-label="OpenSDR Startseite"><img class="brand-mark" src="./assets/logo.png" alt="" width="40" height="40" /><span>Open<span class="brand-accent">SDR</span></span></a>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.8.3</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.8.4</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -169,6 +169,7 @@
               <span class="axis-name signal-axis-name" data-help="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span>
               <div id="signal-axis" class="signal-axis y-axis" role="group" aria-label="Spektrum-Pegelskala" data-help="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span><span></span></div>
               <canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke rechts" tabindex="0"></canvas>
+              <div id="kiwi-spectrum-status" role="status" aria-live="polite" hidden></div>
             </div>
             <div class="plot-divider rf-divider">
               <div id="rf-frequency" class="frequency-axis" role="group" aria-label="Frequenzskala in MHz" data-help="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: gesamter Empfangsbereich"><div id="rf-frequency-ticks" class="chart-tick-row" aria-hidden="true"></div></div>
@@ -394,6 +395,6 @@
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.2.8.3"></script>
+  <script defer src="./assets/app.js?v=2.2.8.4"></script>
 </body>
 </html>

@@ -40,7 +40,11 @@ Die Statusprüfung berücksichtigt `status`, `offline`, `auth`, `users`, `users_
 
 Unterstützt: AM, USB, LSB, CW und NFM, bis 10 kHz Filterbreite. Audiofilter, Lautstärke und Stummschaltung von OpenSDR bleiben nutzbar. DAB und UKW-Stereo sowie lokale USB-Geräteeinstellungen werden für KiwiSDR nicht angeboten.
 
-KiwiSDR demoduliert das Audio und liefert unkomprimiertes PCM. OpenSDR passt die Abtastrate fortlaufend an und übernimmt Filterung und Wiedergabe. Ein zweiter WebSocket mit derselben Sitzungskennung liefert den Wasserfall für die 2D-/3D-Darstellung. Die dargestellte RF-Spanne beträgt 96 kHz; die tatsächliche Frequenzauflösung hängt vom entfernten Wasserfall ab. Eine höhere lokale FFT-Einstellung kann diese Auflösung nicht verbessern und ist deshalb deaktiviert. Ohne verfügbaren Wasserfall läuft der Audioempfang mit einem Hinweis weiter. Der Signalpegel wird in dBm nach Angaben des KiwiSDR angezeigt, lokale USB-Quellen weiterhin in dBFS.
+Ab 2.2.8.4 fordert OpenSDR zuerst den Wasserfall über `W/F` an. So kann der KiwiSDR einen Empfangskanal mit Spektrum zuweisen. Nach der Bestätigung startet der Audiokanal `SND` mit derselben Sitzungskennung. Ist kein Wasserfall frei oder bleibt die Bestätigung fünf Sekunden aus, versucht OpenSDR den Audioempfang trotzdem. Ein freier Audioplatz garantiert kein Spektrum.
+
+Fehlen fünf Sekunden lang verwertbare Spektrumsdaten, erscheint ein Hinweis im Frequenzspektrum. Bei einer offenen Verbindung fordert OpenSDR den Datenstrom erneut an. Ein Schließen dieser Verbindung könnte auch den Ton beenden. Ist die Verbindung abgebrochen, versucht OpenSDR bei laufendem Ton einmal, den Wasserfall in derselben Sitzung neu zu verbinden. Meldet der Empfänger ausdrücklich einen reinen Audiokanal, entfällt der Versuch. Sobald wieder passende Daten eintreffen, verschwindet der Hinweis. Empfangsstopp und Quellenwechsel beenden alle ausstehenden Versuche.
+
+KiwiSDR demoduliert das Audio und liefert unkomprimiertes PCM. OpenSDR passt die Abtastrate fortlaufend an und übernimmt Filterung und Wiedergabe. Die dargestellte HF-Spanne beträgt 96 kHz. Die Frequenzauflösung hängt vom entfernten Wasserfall ab. Die lokale FFT-Einstellung ist deshalb deaktiviert. Der Signalpegel wird in dBm nach Angaben des KiwiSDR angezeigt, lokale USB-Quellen weiterhin in dBFS.
 
 ## Verbindung und Datenschutz
 

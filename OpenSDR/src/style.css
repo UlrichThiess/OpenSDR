@@ -748,6 +748,12 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .rf-plots { --rf-gutter: 44px; display: grid; grid-template-rows: minmax(0, 3fr) 34px minmax(0, 7fr); flex: 1 1 0; min-height: 0; min-width: 0; margin-right: 12px; }
 .rf-card .frequency-chart { margin: 0; border: 0; border-radius: 0; min-height: 0; min-width: 0; grid-template-columns: minmax(0, 1fr) var(--rf-gutter); }
 .rf-card .spectrum-chart { grid-template-rows: 22px minmax(0, 1fr); }
+#kiwi-spectrum-status {
+    grid-area: 2 / 1; place-self: center; z-index: 2; pointer-events: none;
+    max-width: calc(100% - 16px); padding: 6px 12px; border: 1px solid #aa8044; border-radius: 6px;
+    background: #19212cf5; color: #ffcf82; font-size: 13px; font-weight: 600; text-align: center;
+}
+#rf-spectrum-section:has(#kiwi-spectrum-status:not([hidden])) #spectrum { opacity: .35; }
 .rf-card .waterfall-chart { grid-template-rows: minmax(0, 1fr); }
 .rf-card .waterfall-chart canvas, .rf-card .waterfall-legend { grid-row: 1; }
 .rf-card #spectrum, .rf-card #waterfall { height: 100%; min-height: 0; min-width: 0; }

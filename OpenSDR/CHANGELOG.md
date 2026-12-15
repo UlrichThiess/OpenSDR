@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.8.4 – KiwiSDR mit bevorzugter Spektrumsanzeige
+
+- OpenSDR fordert zuerst einen Kanal mit Wasserfall an. Fehlt dieser, kann der Ton trotzdem starten.
+- Nach fünf Sekunden ohne passende Spektrumsdaten fordert OpenSDR den Wasserfall erneut an. Bei einem Verbindungsabbruch versucht es einmal, den Wasserfall in derselben Sitzung wieder zu verbinden.
+- Eine Meldung im Frequenzspektrum zeigt den erneuten Versuch oder das fehlende Spektrum an. Sobald wieder Daten eintreffen, verschwindet die Meldung.
+
 ## 2.2.8.3 – Schnellere KiwiSDR-Auswahl und einheitliche Erklärungen
 
 - Die kompakte Auswahl aus 2.2.8 zeigt wieder standardmäßig verfügbare Empfänger. Der Browser prüft direkt bis zu zwölf Empfänger gleichzeitig. Eine Listenanfrage wartet höchstens drei Sekunden, eine manuelle Prüfung bis zu zehn Sekunden. Die Anzeige bündelt Änderungen.
