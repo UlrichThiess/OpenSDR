@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.8.7 – Erklärung zum HTTP-Zugriff auf KiwiSDR
+
+- Das Erklärungsfenster beschreibt die mögliche Browsersperre kürzer und nennt die aktuelle Domain für die Ausnahme. Die Anleitung für Mac und Windows bleibt erhalten.
+
 ## 2.2.8.6 – Chrome-Einstellungen für KiwiSDR
 
 - Bei einer möglichen Browsersperre kopiert ein Button die Adresse der Chrome-Einstellungen für die aktuell geöffnete OpenSDR-Website. Die Anleitung zeigt die Tastenkürzel für Mac und Windows.

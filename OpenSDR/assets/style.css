@@ -862,8 +862,9 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .kiwi-copy-status { color: #a4d5ef; font-size: 13px; }
 .kiwi-shortcuts { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 4px 0; color: #b7daf3; }
 .kiwi-shortcuts strong { color: #edf6ff; }
-.kiwi-access-reason { font-weight: 600; }
-.kiwi-access-risk { color: #ffce75; }
+.kiwi-access-reason { font-weight: 700; }
+.kiwi-access-protocol { margin-top: 10px; }
+.kiwi-access-risk { margin-top: 14px; color: #ffce75; }
 .kiwi-access-alternative { margin-bottom: 0; }
 @media (max-width: 520px) {
     .kiwi-heading { flex-wrap: wrap; gap: 8px; }

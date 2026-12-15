@@ -59,7 +59,14 @@ test('HTTPS prueft HTTP direkt und aktiviert Plus nach Freigabe, auch nach zuvor
     assert.equal(warning.hidden, false); assert.equal(warning.dataset.level, 'possible');
     assert.match(warning.textContent, /HTTP-Zugriff prüfen/);
     warning.fire('click'); assert.equal(f.help.open, true); assert.equal(f.dialog.open, true);
-    assert.match(f.help.querySelector('.kiwi-access-reason').textContent, /CORS/);
+    assert.equal(f.help.querySelector('.kiwi-access-reason').textContent,
+        'Es ist kein HTTP-Status lesbar. Vermutlich sperrt der Browser gemischte bzw. unsichere Inhalte.');
+    assert.equal(f.help.querySelector('.kiwi-access-protocol').textContent,
+        'OpenSDR läuft verschlüsselt über HTTPS. Viele KiwiSDR sind nur per unverschlüsseltem HTTP zu erreichen. Browser können diese unverschlüsselten Verbindungen als „gemischte Inhalte“ sperren.');
+    assert.equal(f.help.querySelector('h3').textContent, 'Browser-Ausnahme für app.example');
+    assert.equal(f.help.querySelector('.kiwi-access-risk').textContent, 'Die Ausnahme gilt für diese URL/Website.');
+    assert.equal(f.help.querySelector('.kiwi-access-alternative').textContent,
+        'Ohne Ausnahme können nur Empfänger mit verschlüsseltem HTTPS verwendet werden.');
     assert.match(f.help.querySelector('.kiwi-step-site').textContent, /app.example/);
     assert.match(f.help.querySelector('.kiwi-step-permission').textContent, /Unsichere Inhalte/);
     assert.match(f.help.querySelector('.kiwi-step-reload').textContent, /neu laden/);
