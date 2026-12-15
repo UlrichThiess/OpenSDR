@@ -254,10 +254,10 @@ export const settingsHelp = [
     {
         id: 'radio-dial-enabled',
         text: {
-            de: 'Zeigt mögliche Sender, Betriebsarten und Bänder im Signal-Wasserfall. Ein Klick auf Rahmen oder Namen stellt Frequenz und Betriebsart ein. Ziehen verschiebt den Ausschnitt. +N zählt weitere Belegungen derselben Frequenz. Unter Bandwahl lassen sich Land und Ort wählen.',
-            en: 'Shows possible stations, modes and bands on the RF waterfall. Click a frame or name to tune the frequency and mode. Drag to pan. +N counts additional entries on the same frequency. Country and location filters are under Bands.',
-            fr: 'Affiche les stations possibles, les modes et les bandes sur la cascade RF. Un clic sur le cadre ou le nom règle la fréquence et le mode. Le glissement déplace la vue. +N indique les autres entrées sur la même fréquence. Le pays et le lieu se règlent dans Bandes.',
-            it: 'Mostra stazioni possibili, modi e bande nella cascata RF. Un clic sulla cornice o sul nome imposta frequenza e modo. Il trascinamento sposta la vista. +N indica altre voci sulla stessa frequenza. Paese e località si scelgono in Bande.'
+            de: 'Zeigt mögliche Sender, Betriebsarten und Bänder im Signal-Wasserfall. Ein Klick auf Rahmen oder Namen stellt Frequenz und Betriebsart ein. Ziehen verschiebt den Ausschnitt. Namen auf derselben Frequenz stehen im gemeinsamen Rahmenhinweis untereinander. Bei DVB-T2 wird nur die Kanalmitte eingestellt. Unter Bandwahl lassen sich Land und Ort wählen.',
+            en: 'Shows possible stations, modes and bands on the RF waterfall. Click a frame or name to tune the frequency and mode. Drag to pan. Stations on one frequency share a frame and appear on separate lines in the tooltip. DVB-T2 tunes the channel centre only. Country and location filters are under Bands.',
+            fr: 'Affiche les stations possibles, les modes et les bandes sur la cascade RF. Un clic sur le cadre ou le nom règle la fréquence et le mode. Le glissement déplace la vue. Les stations sur la même fréquence partagent un cadre et figurent sur des lignes distinctes dans l’infobulle. Pour le DVB-T2, seule la fréquence centrale est réglée. Le pays et le lieu se règlent dans Bandes.',
+            it: 'Mostra stazioni possibili, modi e bande nella cascata RF. Un clic sulla cornice o sul nome imposta frequenza e modo. Il trascinamento sposta la vista. Le stazioni sulla stessa frequenza condividono una cornice e appaiono su righe separate nella descrizione. Per DVB-T2 si imposta solo la frequenza centrale. Paese e località si scelgono in Bande.'
         }
     },
     {

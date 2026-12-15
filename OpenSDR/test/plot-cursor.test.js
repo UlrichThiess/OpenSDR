@@ -78,3 +78,8 @@ test('Messwertefenster folgt dem Zeiger; nur Signalziehen versteckt es und Losla
         }
     } finally { Object.assign(globalThis, saved); }
 });
+
+test('Ein Hinweis zur Belegung ersetzt die Messwerte vollstaendig', () => {
+    const detail = 'Kanal 04 · Bahnitz\nKanal 04 · Iffezheim';
+    assert.equal(cursorText({ detail, frequency: 160800000, db: -80, utc: 123000 }, { rf: true, waterfall: true }), detail);
+});

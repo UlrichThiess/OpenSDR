@@ -55,6 +55,7 @@ export class WaterfallSamples {
 
 const formats = new Map();
 export function cursorText({ frequency, db, utc, detail }, { waterfall = false, rf = false, language = locale } = {}) {
+    if (detail) return detail;
     const key = `${language}/${rf}`;
     if (!formats.has(key)) formats.set(key, {
         format: new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
@@ -64,7 +65,6 @@ export function cursorText({ frequency, db, utc, detail }, { waterfall = false, 
     const lines = [`${frequencyFormat.format(rf ? frequency / 1e6 : frequency)} ${rf ? 'MHz' : 'Hz'}`,
         `${Number.isFinite(db) ? format.format(db) : '—'} dBFS`];
     if (waterfall) lines.push(Number.isFinite(utc) ? new Date(utc).toISOString().slice(11, 23) + ' UTC' : '— UTC');
-    if (detail) lines.push('', detail);
     return lines.join('\n');
 }
 
@@ -83,9 +83,12 @@ export function initPlotCursor(canvas, { read, waterfall = false, rf = false }) 
         const data = read(x / rect.width, y / rect.height);
         tip.textContent = cursorText(data, { waterfall, rf }); overlay.hidden = false;
         Object.assign(overlay.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+        // Lange Senderlisten duerfen ueber den oberen Rand des Wasserfalls hinausreichen.
+        overlay.style.overflow = data.detail ? 'visible' : 'hidden';
         const width = tip.offsetWidth, height = tip.offsetHeight;
+        const minTop = data.detail ? 2 - rect.top : 2;
         tip.style.left = `${clamp(x + 14 + width <= rect.width ? x + 14 : x - width - 14, 2, Math.max(2, rect.width - width - 2))}px`;
-        tip.style.top = `${clamp(y + 14 + height <= rect.height ? y + 14 : y - height - 14, 2, Math.max(2, rect.height - height - 2))}px`;
+        tip.style.top = `${clamp(y + 14 + height <= rect.height ? y + 14 : y - height - 14, minTop, Math.max(minTop, rect.height - height - 2))}px`;
     }
     const move = event => {
         if (event.pointerType === 'touch') return;

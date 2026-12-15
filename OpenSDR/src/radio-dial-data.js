@@ -48,7 +48,7 @@ export function dialPlan(region, country) {
         const windows = ft8.map(khz => khz * 1000).filter(hz => hz >= low && hz + 3000 <= high);
         for (const hz of windows) {
             edges.add(hz); edges.add(hz + 3000);
-            markers.push({ hz: hz + 1500, width: 3000, name: 'FT8', detail: 'FT8 · USB ' + hz / 1000 + ' kHz', rank: 6 });
+            markers.push({ hz: hz + 1500, width: 3000, name: 'FT8', detail: 'FT8 · USB', rank: 6 });
         }
         for (let i = 0; i < sections.length; i += 2) {
             const hz = sections[i] * 1000;
@@ -88,22 +88,33 @@ const bos = [
     [690, 799, 443600000, 12500], [690, 799, 448600000, 12500]
 ];
 
+// CB-Kanalmitten in kHz. Luecken und die Reihenfolge 24, 25, 23 sind beabsichtigt.
+const cb40 = [
+    26965, 26975, 26985, 27005, 27015, 27025, 27035, 27055, 27065, 27075,
+    27085, 27105, 27115, 27125, 27135, 27155, 27165, 27175, 27185, 27205,
+    27215, 27225, 27255, 27235, 27245, 27265, 27275, 27285, 27295, 27305,
+    27315, 27325, 27335, 27345, 27355, 27365, 27375, 27385, 27395, 27405
+];
+
+const channelName = (type, number) => [type, t('Kanal'), number].filter(Boolean).join(' ');
+
 export function marineChannels(add, locks = {}) {
     // Schiff und Land bei Duplex getrennt, Simplex nur einmal.
     for (let i = 1; i <= 57; i++) {
         const ch = i % 2 ? 60 + (i - 1) / 2 : i / 2;
         const hz = 156000000 + i * 25000;
         const duplex = ch <= 5 || ch === 7 || (ch >= 18 && ch <= 28) || (ch >= 60 && ch <= 66) || (ch >= 78 && ch <= 86);
-        const tag = 'K' + String(ch).padStart(2, '0');
+        const number = String(ch).padStart(2, '0'), tag = 'K' + number;
+        const description = channelName('', number);
         const suffix = ch === 70 ? ' · DSC' : '';
         const names = locks[ch] || [];
         for (const f of duplex ? [hz, hz + 4600000] : [hz]) {
             if (names.length) {
                 for (const name of names) {
                     const place = /schleuse|hebewerk/i.test(name) ? name : t('Schleuse') + ' ' + name;
-                    add(f, 14000, tag + ' · ' + name, 4, tag + ' · ' + (f > hz ? t('Landfunkstelle') : t('Schiff')) + ' · ' + place);
+                    add(f, 14000, tag + ' · ' + name, 4, description + ' · ' + (f > hz ? t('Landfunkstelle') : t('Schiff')) + ' · ' + place);
                 }
-            } else add(f, 14000, tag + suffix, ch === 16 || ch === 70 ? 4 : 1);
+            } else add(f, 14000, tag + suffix, ch === 16 || ch === 70 ? 4 : 1, description + suffix);
         }
     }
     add(161975000, 20000, 'AIS 1', 5);
@@ -130,7 +141,8 @@ export function dialEntries({ min, max, hz: tuned, country, plan, index = [], da
     favorites = [], live = '', demo = false, dab = [] }) {
     const groups = new Map(), terms = fold(query).trim().split(/\s+/).filter(Boolean);
     function add(hz, width, name, rank = 1, detail = name, mode = 'NBFM', tuneHz = hz, service, station) {
-        if (hz < min || hz > max || !name) return;
+        // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
+        if (mode === null ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
         if (terms.length) {
             const search = fold(name + ' ' + detail);
             if (!terms.every(term => search.includes(term))) return;
@@ -159,7 +171,21 @@ export function dialEntries({ min, max, hz: tuned, country, plan, index = [], da
             }
         }
     }
+    if (min <= 27405000 && max >= 26565000) {
+        const count = country === 'DE' ? 80 : 40;
+        for (let ch = 1; ch <= count; ch++) {
+            const hz = (ch <= 40 ? cb40[ch - 1] : 26565 + (ch - 41) * 10) * 1000;
+            add(hz, 10000, 'CB ' + ch, 4, channelName('CB', ch));
+        }
+    }
     if (country === 'DE') {
+        // DVB-T/T2 hat keinen Demodulator in OpenSDR. Klick stimmt nur die Kanalmitte ab.
+        if (min < 694000000 && max > 470000000) {
+            for (let ch = 21; ch <= 48; ch++) {
+                const hz = (474 + (ch - 21) * 8) * 1000000;
+                add(hz, 8000000, 'DVB-T2 ' + ch, 4, channelName('DVB-T2', ch), null);
+            }
+        }
         if (min <= 108000000 && max >= 87500000) {
             for (const [freq, label] of data?.fm || []) add(freq * 100000, 150000, label.split(' · ')[0], 3, label, 'WBFM');
         }
@@ -169,15 +195,17 @@ export function dialEntries({ min, max, hz: tuned, country, plan, index = [], da
                 if (f === null || f < min || f > max) continue;
                 const name = code + ' ' + type;
                 add(f, channel % 25 ? 7000 : 12000, name, type === 'TWR' ? 5 : 3,
-                    name + ' · ' + place + ' · ' + (channel / 1000).toFixed(3), 'AM');
+                    name + ' · ' + place + ' · ' + channelName('', (channel / 1000).toFixed(3)), 'AM');
             }
         }
         for (const [first, last, start, step] of bos) {
             const from = Math.max(0, Math.ceil((min - start) / step));
-            for (let i = from; i <= last - first && start + i * step <= max; i++)
-                add(start + i * step, step * .7, 'BOS ' + String(first + i).padStart(2, '0'));
+            for (let i = from; i <= last - first && start + i * step <= max; i++) {
+                const number = String(first + i).padStart(2, '0');
+                add(start + i * step, step * .7, 'BOS ' + number, 1, channelName('BOS', number));
+            }
         }
-        for (const channel of dab) add(channel.hz, 1536000, 'DAB ' + channel.name, 2, undefined, 'DAB');
+        for (const channel of dab) add(channel.hz, 1536000, 'DAB ' + channel.name, 2, channelName('DAB', channel.name), 'DAB');
     }
     if (max >= 156000000 && min <= 162050000) marineChannels(add, country === 'DE' ? data?.locks : undefined);
     for (const row of favorites) add(row.hz, row.mode === 'WBFM' ? 150000 : row.mode === 'DAB' ? 1536000 : 9000, row.name, 7, undefined, row.mode || 'AM', row.hz, row.service);
@@ -185,6 +213,7 @@ export function dialEntries({ min, max, hz: tuned, country, plan, index = [], da
     if (live) add(tuned, live.width, live.name, 9, undefined, live.mode || 'WBFM');
     return [...groups.values()].map(choices => {
         choices.sort((a, b) => b.rank - a.rank);
-        return { ...choices[0], choices, details: choices.flatMap(c => c.details) };
+        return { ...choices[0], choices, width: Math.max(...choices.map(c => c.width)),
+            details: [...new Set(choices.flatMap(c => c.details))] };
     });
 }

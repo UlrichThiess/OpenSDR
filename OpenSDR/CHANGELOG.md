@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.9.4 – CB, DVB-T2 und gemeinsame Signalrahmen
+
+- CB-Kanäle 1–80 und DVB-T2-Kanäle 21–48 ergänzen das deutsche Profil. Bei DVB-T2 stellt ein Klick die Kanalmitte ein.
+- Band, Betriebsart und Leerzeile behalten feste Plätze. Nur überlappende Frequenzbereiche werden gestapelt. Auch bei dichtem Kanalraster bleiben die einzelnen Rahmen anklickbar.
+- Sender auf derselben Frequenz teilen sich einen Rahmen. Ihre Namen stehen auf der Skala durch Kommas getrennt und im Erklärungsfenster untereinander. Dort steht „Kanal“ ausgeschrieben. Die üblichen Messwerte bleiben außerhalb der Rahmen und Namen sichtbar.
+
 ## 2.2.9.3 – Direkt über die Radioskala abstimmen
 
 - Ein Klick auf Signalrahmen oder Sendernamen stellt die genaue Frequenz und Betriebsart ein. Bei FT8 wählt OpenSDR die USB-Abstimmfrequenz. Ziehen verschiebt weiterhin den Ausschnitt.

@@ -1,5 +1,5 @@
 import { dialEntries, dialPlan, stationIndex } from './radio-dial-data.js';
-import { locale, t } from './i18n.js';
+import { locale } from './i18n.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const visible = (band, bounds) => band.low < bounds.max && band.high > bounds.min;
@@ -29,59 +29,66 @@ function abbreviate(text, room, measure) {
 
 const frameHeight = 18, rowHeight = 41;
 
-// Jede Zeile hat eine eigene Beschriftung mit Zuleitung ueber den Signalrahmen.
-// Bei identischer Frequenz bleiben die einzelnen Abstimmziele getrennt.
+// Gleichwellen bekommen einen Rahmen. Bei unterschiedlichen Zielen kann auch
+// direkt auf den betreffenden Namen geklickt werden.
+function captions(entry) {
+    const choices = entry.choices || [entry];
+    const names = new Set();
+    const parts = [];
+    for (const choice of choices) {
+        if (names.has(choice.name)) continue;
+        names.add(choice.name);
+        const name = parts.length && /^K\d\d · /.test(choice.name) ? choice.name.slice(6) : choice.name;
+        parts.push({ name, target: choice.target });
+    }
+    return parts;
+}
+
+// Nur die Grenzen in Hz bestimmen die Rahmenzeile. Ein eigener Durchlauf
+// platziert die Texte, ohne dabei Rahmen zu verschieben oder zu entfernen.
 export function dialLabels(entries, bounds, tuned, width, lanes, measure) {
     if (!lanes) return [];
-    const rows = Array.from({ length: lanes }, () => []), result = [];
-    const scale = width / (bounds.max - bounds.min);
+    const rows = Array.from({ length: lanes }, () => []);
     const order = entries.map(entry => {
         const distance = Math.abs(entry.hz - tuned);
-        return { entry, distance, active: distance <= entry.width / 2 };
-    }).sort((a, b) => b.active - a.active || b.entry.rank - a.entry.rank || a.distance - b.distance || a.entry.hz - b.entry.hz);
-    for (const { entry, distance } of order) {
-        const x = (entry.hz - bounds.min) * scale;
-        const choices = entry.choices || [entry];
-        const shown = [];
-        for (const choice of choices.slice(0, lanes)) {
-            const half = Math.max(3, choice.width * scale / 2);
-            const left = Math.max(0, x - half), right = Math.min(width, x + half);
-            const room = Math.min(165, width * .44);
-            const remaining = choices.length - shown.length - 1;
-            const suffix = remaining ? ' +' + remaining : '';
-            const text = abbreviate(choice.name, room - measure(suffix), measure);
-            if (!text) break;
-            const size = Math.ceil(measure(text + suffix));
-            let placed = false;
-            for (let lane = 0; lane < lanes && !placed; lane++) {
-                if (rows[lane].some(r => left < r.right + 2 && right > r.left - 2)) continue;
-                for (const dir of x > width * .78 ? [-1, 1] : [1, -1]) {
-                    const end = x + dir * 18, x1 = dir > 0 ? end : end - size, x2 = x1 + size;
-                    if (x1 < 3 || x2 > width - 3) continue;
-                    const start = Math.min(x, x1), stop = Math.max(x, x2);
-                    if (rows[lane].some(r => start < r.stop + 8 && stop > r.start - 8)) continue;
-                    const label = { ...choice, active: distance <= choice.width / 2, x, left, right,
-                        dir, lane, text, x1, x2, end, start, stop };
-                    rows[lane].push(label);
-                    shown.push(label);
-                    placed = true;
-                    break;
-                }
+        const low = entry.hz - entry.width / 2, high = entry.hz + entry.width / 2;
+        const { left, right } = dialSpan(low, high, bounds, width);
+        return { ...entry, low, high, left, right, x: (left + right) / 2, distance,
+            active: tuned >= low && tuned < high, parts: captions(entry), text: '' };
+    }).filter(e => e.right > e.left);
+    const priority = (a, b) => b.active - a.active || b.rank - a.rank || a.distance - b.distance || a.hz - b.hz;
+    const ends = rows.map(() => -Infinity);
+    const result = [];
+    for (const entry of order.sort((a, b) => a.low - b.low || priority(a, b))) {
+        const lane = ends.findIndex(end => end <= entry.low);
+        if (lane < 0) continue;
+        ends[lane] = entry.high;
+        entry.lane = lane;
+        result.push(entry);
+    }
+    for (const entry of result.sort(priority)) {
+        const { x, lane, parts } = entry;
+        const row = rows[lane];
+        const full = parts.map(p => p.name).join(', ');
+        const number = /^(?:BOS |CB |K)(\d+)$/.exec(full)?.[1];
+        const room = Math.min(340, Math.max(x, width - x) - 22);
+        const texts = [abbreviate(full, room, measure)];
+        if (number) texts.push(number);
+        if (parts.length > 1) texts.push(abbreviate(full, Math.min(130, room), measure));
+        for (const text of texts) {
+            if (!text) continue;
+            const size = Math.ceil(measure(text));
+            const offset = text === number ? 9 : 18;
+            for (const dir of x > width * .78 ? [-1, 1] : [1, -1]) {
+                const end = x + dir * offset, x1 = dir > 0 ? end : end - size, x2 = x1 + size;
+                if (x1 < 2 || x2 > width - 2) continue;
+                const start = Math.min(x, x1), stop = Math.max(x, x2);
+                if (row.some(r => start < r.stop + 4 && stop > r.start - 4)) continue;
+                Object.assign(entry, { dir, text, x1, x2, end, start, stop, offset });
+                row.push(entry);
+                break;
             }
-            if (!placed) break;
-        }
-        if (!shown.length) continue;
-        // Nur nicht mehr darstellbare Belegungen am letzten sichtbaren Namen zaehlen.
-        const last = shown.at(-1), hidden = choices.slice(shown.length);
-        if (hidden.length) {
-            last.text += ' +' + hidden.length;
-            last.details = last.details.concat(hidden.flatMap(c => c.details));
-        }
-        for (const label of shown) {
-            const size = Math.ceil(measure(label.text));
-            label.x1 = label.dir > 0 ? label.end : label.end - size;
-            label.x2 = label.x1 + size;
-            result.push(label);
+            if (entry.text) break;
         }
     }
     return result;
@@ -120,56 +127,70 @@ function drawStrip(ctx, bands, bounds, width, y, mode, hits) {
                 if (after) ctx.fillText('›', right - 9, y + 8);
             }
         }
-        hits.push({ left, right, top: y, bottom: y + h, text: band.name + '\n' + mhz(band.low) + ' – ' + mhz(band.high) });
+        hits.push({ left, right, top: y, bottom: y + h, text: band.info || band.name + '\n' + mhz(band.low) + ' – ' + mhz(band.high) });
     }
 }
 
-export function paintDial(ctx, width, height, bounds, plan, entries, tuned, plotHeight = height, font = '500 11px system-ui, sans-serif') {
+// Bei parallelen Bandzuweisungen bleibt die Betriebsartenzeile frei.
+function bandSegments(bands) {
+    const edges = [...new Set(bands.flatMap(b => [b.low, b.high]))].sort((a, b) => a - b);
+    const result = [];
+    for (let i = 1; i < edges.length; i++) {
+        const low = edges[i - 1], high = edges[i];
+        const active = bands.filter(b => b.low <= low && b.high >= high);
+        if (active.length) result.push({ low, high, group: active[0].group, name: active.map(b => b.name).join(', '),
+            info: active.map(b => b.name + '\n' + mhz(b.low) + ' – ' + mhz(b.high)).join('\n') });
+    }
+    return result;
+}
+
+export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font = '500 11px system-ui, sans-serif') {
     const hits = [];
     ctx.clearRect(0, 0, width, height);
-    const bands = plan.bands.filter(b => visible(b, bounds));
+    const bands = bandSegments(plan.bands.filter(b => visible(b, bounds)));
     const modes = plan.modes.filter(b => visible(b, bounds));
     if (!bands.length && !entries.length) return hits;
-    // Bei ueberlappenden Zuweisungen (z.B. 70 cm / LPD) eine zweite Zeile reservieren.
-    const primary = [], secondary = [];
-    for (const band of bands.sort((a, b) => (a.group === 'air' && a.id === 'air-uhf') - (b.group === 'air' && b.id === 'air-uhf'))) {
-        const row = primary.some(b => visible(b, { min: band.low, max: band.high })) ? secondary : primary;
-        if (!row.some(b => visible(b, { min: band.low, max: band.high }))) row.push(band);
-    }
-    let y = height - 3;
-    const stripHeight = (primary.length ? 20 : 0) + (modes.length ? 17 : 0) + (secondary.length && height >= 85 ? 20 : 0);
-    const lanes = clamp(Math.floor((y - stripHeight) / rowHeight), 0, 3);
+    // Von unten immer Band, Betriebsart, Leerzeile und dann die Belegungen.
+    const bandY = height - 23, modeY = bandY - 17, bottom = modeY - frameHeight;
+    const lanes = clamp(Math.floor((bottom + 4) / rowHeight), 0, 3);
     ctx.font = font;
-    const labels = dialLabels(entries, bounds, tuned, width, lanes, text => ctx.measureText(text).width);
+    const measure = text => ctx.measureText(text).width;
+    const labels = dialLabels(entries, bounds, tuned, width, lanes, measure);
     const used = labels.reduce((count, label) => Math.max(count, label.lane + 1), 0);
-    const top = y - stripHeight - used * rowHeight;
+    const top = used ? bottom - used * rowHeight : modes.length ? modeY : bandY;
     const glass = ctx.createLinearGradient(0, top - 8, 0, height);
     glass.addColorStop(0, '#05101c00'); glass.addColorStop(.15, '#07131e94'); glass.addColorStop(1, '#06101ba8');
     ctx.fillStyle = glass; ctx.fillRect(0, top - 8, width, height - top + 8);
     ctx.textBaseline = 'middle';
-    if (primary.length) drawStrip(ctx, primary, bounds, width, y -= 20, false, hits);
-    if (secondary.length && height >= 85) drawStrip(ctx, secondary, bounds, width, y -= 20, false, hits);
-    if (modes.length) drawStrip(ctx, modes, bounds, width, y -= 17, true, hits);
+    drawStrip(ctx, bands, bounds, width, bandY, false, hits);
+    drawStrip(ctx, modes, bounds, width, modeY, true, hits);
 
     ctx.textAlign = 'left';
-    const limit = clamp(Math.floor((plotHeight - 20) / 17) - 4, 1, 5);
     for (const label of labels) {
-        const { left, right, x, x1, x2, dir, lane, end, active, details, text } = label;
-        const frameTop = y - lane * rowHeight - frameHeight - 2;
+        const { left, right, x, x1, x2, dir, lane, end, active, details, text, target, parts } = label;
+        const frameTop = bottom - lane * rowHeight - frameHeight - 2;
         const lineY = frameTop - 12, color = active ? tunedColor : gold;
-        // Das Signalfenster bleibt transparent, auch bei hoher Wasserfallhelligkeit.
+        const tip = details.join('\n');
+        const w = right - left;
+        // Auch schmale Kanaele behalten ihre reale Breite, ohne kuenstliche Ueberlappung.
+        if (w >= 2) box(ctx, left + .5, frameTop + .5, w - 1, frameHeight - 1, 3, color);
+        else { ctx.fillStyle = color; ctx.fillRect(left, frameTop, w * .7, frameHeight); }
+        hits.push({ left, right, top: frameTop, bottom: frameTop + frameHeight, text: tip, target });
+        if (!text) continue;
         ctx.shadowBlur = 3; ctx.shadowColor = '#000';
-        box(ctx, left + .5, frameTop + .5, right - left - 1, frameHeight - 1, 3, color);
-        ctx.beginPath(); ctx.moveTo(x, frameTop); ctx.lineTo(end - 10 * dir, lineY);
-        ctx.lineTo(end - 3 * dir, lineY); ctx.stroke();
+        ctx.strokeStyle = color; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, frameTop); ctx.lineTo(x + dir * label.offset * .45, lineY);
+        ctx.lineTo(end - 2 * dir, lineY); ctx.stroke();
         ctx.fillStyle = active ? tunedColor : paper;
         ctx.fillText(text, x1, lineY);
         ctx.shadowBlur = 0;
-        const target = label.target;
-        const mode = { WBFM: 'WFM', NBFM: 'NFM' }[target?.mode] || target?.mode;
-        const tip = [t('Radioskala') + ' · ' + mhz(target?.hz ?? label.hz) + (mode ? ' · ' + mode : ''), ...details.slice(0, limit)].join('\n') + (details.length > limit ? '  +' + (details.length - limit) : '');
-        hits.push({ left, right, top: frameTop, bottom: frameTop + frameHeight, text: tip, target });
-        hits.push({ left: x1, right: x2, top: lineY - 7, bottom: lineY + 7, text: tip, target });
+        let start = x1, prefix = '';
+        for (let i = 0; i < parts.length && start < x2; i++) {
+            prefix += parts[i].name + ', ';
+            const stop = i === parts.length - 1 || !text.startsWith(prefix) ? x2 : x1 + measure(prefix);
+            hits.push({ left: start, right: stop, top: lineY - 7, bottom: lineY + 7, text: tip, target: parts[i].target });
+            start = stop;
+        }
     }
     return hits;
 }
@@ -237,7 +258,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         ctx.setTransform(w / width, 0, 0, h / height, 0, 0);
         const entries = dialEntries({ ...state, ...bounds, plan, index, data, query: search.value, now });
         const font = typeof getComputedStyle === 'function' ? getComputedStyle(canvas).font : undefined;
-        hits = paintDial(ctx, width, height, bounds, plan, entries, hz, plotHeight, font);
+        hits = paintDial(ctx, width, height, bounds, plan, entries, hz, font);
     }
     toggle.addEventListener('change', refresh);
     search.addEventListener('input', refresh);

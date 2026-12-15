@@ -63,8 +63,8 @@ test('Deutsche Flugfunkdaten verorten 8,33-kHz-Kanaele am Traeger und behalten d
 test('Binnenfunk trennt Duplexseiten und gruppiert Schleusen pro Kanal, AIS bleibt eigenstaendig', () => {
     assert.ok(Object.values(data.locks).flat().length >= 205);
     const query = 'Schleuse Iffezheim';
-    assert.match(at(156200000, { query })[0].details[0], /K04 · Schiff · Schleuse Iffezheim/);
-    assert.match(at(160800000, { query })[0].details[0], /K04 · Landfunkstelle · Schleuse Iffezheim/);
+    assert.match(at(156200000, { query })[0].details[0], /Kanal 04 · Schiff · Schleuse Iffezheim/);
+    assert.match(at(160800000, { query })[0].details[0], /Kanal 04 · Landfunkstelle · Schleuse Iffezheim/);
     assert.ok(at(160800000)[0].details.length >= 2);
     assert.equal(at(160800000, { country: 'CH' })[0].name, 'K04');
     assert.equal(at(161975000)[0].name, 'AIS 1');
@@ -101,16 +101,17 @@ test('UKW-Ortsfilter, Testsignal, eigene Favoriten und dekodierter Name auf ders
 test('Dichte Kanalbelegung laesst die abgestimmte Station und vermeidet Kollisionen', () => {
     const min = 118900000, max = 120900000, entries = list(min, max);
     const labels = dialLabels(entries, { min, max }, 119900000, 700, 3, measure);
-    assert.ok(labels.length > 3 && labels.length < entries.length);
+    assert.equal(labels.length, entries.length);
+    assert.ok(labels.filter(l => l.text).length > 3);
     assert.equal(labels[0].name, 'EDDF TWR');
     assert.ok(labels[0].active);
     for (const a of labels) {
-        assert.ok(a.x1 >= 0 && a.x2 <= 700);
+        if (a.text) assert.ok(a.x1 >= 0 && a.x2 <= 700);
         for (const b of labels) {
             if (a === b) continue;
             if (a.lane !== b.lane) continue;
             assert.ok(a.right <= b.left || a.left >= b.right);
-            assert.ok(a.stop <= b.start || b.stop <= a.start);
+            if (a.text && b.text) assert.ok(a.stop <= b.start || b.stop <= a.start);
         }
     }
 });
@@ -125,8 +126,8 @@ const context = {
 test('Senderrahmen, Betriebsart und Band stehen auf getrennten Ebenen', () => {
     const bounds = { min: 3540000, max: 3600000 };
     const hits = paintDial(context, 800, 116, bounds, plan, list(bounds.min, bounds.max), 3573000);
-    const marker = hits.find(h => h.text.includes('USB 3573'));
-    const mode = hits.find(h => h.text.startsWith('FT8'));
+    const marker = hits.find(h => h.target && h.text === 'FT8 · USB');
+    const mode = hits.find(h => !h.target && h.text.startsWith('FT8'));
     const band = hits.find(h => h.text.startsWith('80 m'));
     const caption = hits.find(h => h !== marker && h.target === marker.target);
     assert.ok(caption.bottom < marker.top && marker.bottom < mode.top && mode.bottom < band.top);
@@ -174,7 +175,7 @@ test('Ortsdaten werden erst bei Bedarf geladen, beim Ausschalten wird die Zeiche
     assert.match(dial.detail(.5, .96), /80 m/);
     assert.equal(dial.detail(.5, .50), undefined);
     assert.equal(dial.target(.5, .96), undefined);
-    assert.equal(dial.target(.25, 1 - 51 / 300).hz, 3573000);
+    assert.equal(dial.target(.25, 1 - 69 / 300).hz, 3573000);
     state.bounds = { min: 118900000, max: 120900000 }; state.hz = 119900000;
     dial.refresh(); dial.refresh(); assert.equal(callbacks.length, 1); callbacks.shift()();
     await Promise.resolve(); callbacks.shift()();
@@ -189,7 +190,7 @@ test('Ueberlappende UKW-Rahmen haben getrennte Zeilen und treffen beide exakten 
     const bounds = { min: 99000000, max: 100000000 };
     const favorites = [99500000, 99600000].map((hz, i) => ({ hz, name: 'FM ' + i, mode: 'WBFM' }));
     const rows = list(bounds.min, bounds.max, { favorites, data: null });
-    const hits = paintDial(context, 800, 116, bounds, plan, rows, favorites[0].hz);
+    const hits = paintDial(context, 800, 184, bounds, plan, rows, favorites[0].hz);
     const frames = hits.filter(h => h.target && h.bottom - h.top === 18);
     assert.equal(frames.length, 2);
     const [a, b] = frames;
@@ -199,15 +200,20 @@ test('Ueberlappende UKW-Rahmen haben getrennte Zeilen und treffen beide exakten 
     assert.ok(frames.every(f => f.target.mode === 'WBFM'));
 });
 
-test('Zwei Betriebsarten auf einer Frequenz sind einzeln waehlbar, kleine Ansichten zaehlen weitere Eintraege', () => {
+test('Ein gemeinsamer Rahmen auf einer Frequenz, beide Betriebsarten per Namen waehlbar', () => {
     const bounds = { min: 3500000, max: 3600000 }, hz = 3550000;
     const favorites = ['CW', 'LSB'].map(mode => ({ hz, name: 'Test ' + mode, mode }));
     const rows = at(hz, { favorites });
     const labels = dialLabels(rows, bounds, hz, 800, 2, measure);
-    assert.deepEqual(labels.map(r => [r.lane, r.target.mode, r.text]), [[0, 'CW', 'Test CW'], [1, 'LSB', 'Test LSB']]);
-    assert.equal(dialLabels(rows, bounds, hz, 800, 1, measure)[0].text, 'Test CW +1');
+    assert.equal(labels.length, 1);
+    assert.equal(labels[0].text, 'Test CW, Test LSB');
+    assert.equal(dialLabels(rows, bounds, hz, 800, 1, measure)[0].text, labels[0].text);
+    const hits = paintDial(context, 800, 184, bounds, plan, rows, hz).filter(h => h.target);
+    assert.equal(hits.filter(h => h.bottom - h.top === 18).length, 1);
+    assert.deepEqual(hits.slice(1).map(h => h.target.mode), ['CW', 'LSB']);
+    assert.equal(hits[0].text, 'Test CW\nTest LSB');
     const locks = dialLabels(at(160800000), { min: 160700000, max: 160900000 }, 160800000, 700, 2, measure);
-    assert.deepEqual(locks.map(r => r.name), ['K04 · Bahnitz', 'K04 · Iffezheim']);
+    assert.deepEqual(locks.map(r => r.text), ['K04 · Bahnitz, Iffezheim']);
 });
 
 test('Abstimmziel enthaelt Modus, genaue Traegerfrequenz und gespeicherten DAB-Dienst', () => {
@@ -226,4 +232,75 @@ test('Abstimmziel enthaelt Modus, genaue Traegerfrequenz und gespeicherten DAB-D
         assert.equal(target.mode, mode);
         assert.equal(target.station, station);
     }
+});
+
+test('CB hat 80 deutsche und 40 internationale Kanalmitten mit Luecken und korrekter Nummerierung', () => {
+    const rows = list(26560000, 27410000);
+    assert.equal(rows.length, 80);
+    assert.equal(new Set(rows.map(r => r.hz)).size, 80);
+    assert.equal(list(26560000, 27410000, { country: 'CH' }).length, 40);
+    for (const [channel, khz] of [[41,26565], [80,26955], [1,26965], [4,27005], [23,27255], [24,27235], [25,27245], [40,27405]]) {
+        const [row] = at(khz * 1000);
+        assert.equal(row.name, 'CB ' + channel);
+        assert.equal(row.target.mode, 'NBFM');
+        assert.equal(row.details[0], 'CB Kanal ' + channel);
+    }
+    assert.deepEqual(at(26995000), []);
+    const bounds = { min: 26560000, max: 27410000 };
+    const markers = dialLabels(rows, bounds, 27185000, 400, 3, measure);
+    assert.equal(markers.length, 80);
+    assert.ok(markers.every(m => m.lane === 0));
+});
+
+test('DVB-T2 zeigt auch Teilbereiche, stimmt auf die Mitte ab und behaelt den Demodulator bei', () => {
+    const rows = list(470000000, 694000000);
+    assert.equal(rows.length, 28);
+    assert.equal(rows[0].target.hz, 474000000);
+    assert.equal(rows.at(-1).target.hz, 690000000);
+    assert.ok(rows.every(r => r.width === 8000000 && r.target.mode === null));
+    const bounds = { min: 477000000, max: 479000000 };
+    const parts = list(bounds.min, bounds.max);
+    assert.deepEqual(parts.map(p => p.details[0]), ['DVB-T2 Kanal 21', 'DVB-T2 Kanal 22']);
+    const labels = dialLabels(parts, bounds, 477500000, 600, 3, measure);
+    assert.deepEqual(labels.map(l => [l.left, l.right, l.lane]), [[0, 300, 0], [300, 600, 0]]);
+    assert.equal(list(471000000, 472000000)[0].target.hz, 474000000);
+    assert.equal(list(470000000, 694000000, { country: 'US' }).length, 0);
+});
+
+test('BOS 2 m behaelt alle 92 Rahmen in einer Zeile, auch wenn lange Texte nicht passen', () => {
+    const bounds = { min: 167550000, max: 169390000 };
+    const rows = list(bounds.min, bounds.max);
+    const labels = dialLabels(rows, bounds, 167560000, 480, 3, measure);
+    assert.equal(labels.length, 92);
+    assert.ok(labels.every(r => r.lane === 0));
+    const hits = paintDial(context, 480, 184, bounds, plan, rows, 167560000);
+    const frames = hits.filter(h => h.target && h.bottom - h.top === 18);
+    assert.equal(frames.length, 92);
+    assert.equal(new Set(frames.map(f => f.top)).size, 1);
+    assert.equal(frames[0].text, 'BOS Kanal 01');
+    assert.ok(frames.every((f, i) => f.target.hz === 167560000 + i * 20000));
+});
+
+test('Band, Betriebsart und Leerzeile sind auch bei leerem Bandplan fest reserviert', () => {
+    const bounds = { min: 3500000, max: 3600000 }, hz = 3574500;
+    const entries = at(hz);
+    const hits = paintDial(context, 800, 184, bounds, plan, entries, hz);
+    const frame = hits.find(h => h.target);
+    const mode = hits.find(h => !h.target && h.text.startsWith('FT8'));
+    assert.ok(mode.top - frame.bottom >= 18);
+    for (const bands of [[], plan.bands]) {
+        const other = paintDial(context, 800, 184, bounds, { bands, modes: [] }, entries, hz);
+        assert.equal(other.find(h => h.target).top, frame.top);
+    }
+});
+
+test('Schleusen erscheinen einzeln im Hinweis, ohne allgemeinen Messblock oder Namenslimit', () => {
+    const hz = 161500000, bounds = { min: hz - 10000, max: hz + 10000 };
+    const [entry] = at(hz);
+    assert.ok(entry.details.length > 5);
+    const hits = paintDial(context, 780, 184, bounds, plan, [entry], hz);
+    const tip = hits.find(h => h.target).text;
+    assert.deepEqual(tip.split('\n'), entry.details);
+    assert.doesNotMatch(tip, /Radioskala|dBFS|MHz|UTC/);
+    assert.ok(entry.details.every(d => d.startsWith('Kanal 18')));
 });
