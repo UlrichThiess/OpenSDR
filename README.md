@@ -2,7 +2,23 @@
 
 [opensdr.io](https://opensdr.io) · [Anwendung und Funktionen](OpenSDR/README.md) · [Installation](OpenSDR/INSTALLATION.md) · [Änderungen](OpenSDR/CHANGELOG.md)
 
-OpenSDR ist ein Radio für den Browser. Neben RTL-SDR und dem experimentell unterstützten [SDRplay RSPduo](OpenSDR/RSP.md) stehen [öffentliche KiwiSDR-Empfänger](docs/kiwisdr.md) zur Verfügung. Beim USB-Empfang bleiben Hör- und Dekodierdaten auf dem Rechner. Bei KiwiSDR verbindet sich der Browser direkt mit dem Empfänger. Frequenz, Betriebsart, Audio und Wasserfall laufen ausschließlich über diese Verbindung. Die Oberfläche unterstützt Deutsch, Englisch, Französisch und Italienisch.
+OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und experimentell den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch und Italienisch verfügbar.
+
+## [OpenSDR 2.2.9](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.9) · KiwiSDR direkt im Browser
+
+Der Browser prüft die Verfügbarkeit und empfängt Ton und Spektrum direkt vom ausgewählten KiwiSDR. Die Website benötigt nur statische Dateien. Der Vermittlungsdienst aus Version 2.2.8 entfällt.
+
+1. [KiwiSDR-Auswahl öffnen](https://opensdr.io/OpenSDR/index.html#kiwisdr) oder in der Anwendung **Einstellungen → Quelle → KiwiSDR…** wählen.
+2. Land und bei Bedarf Ort wählen. **Verfügbar** zeigt Empfänger mit freiem Platz und Freigabe für externe Programme. Die Farbe der Laufzeit zeigt, wie schnell der Empfänger auf die Statusabfrage antwortet.
+3. Mit **+** einen Empfänger benennen und speichern. Der Empfang startet. Ein Klick auf den gespeicherten Namen unter **Einstellungen** verbindet erneut.
+
+![KiwiSDR-Auswahl mit freien Plätzen und farbigen Laufzeiten](screenshots/kiwisdr.jpg)
+
+KiwiSDR unterstützt AM, USB, LSB, CW und NFM sowie die lokalen Audiofilter. Ein freier Audiokanal garantiert kein Spektrum. Bei ausbleibenden Daten fordert OpenSDR den Wasserfall erneut an.
+
+**Bei Zugriffsproblemen** öffnet der gelbe oder rote Button in der Auswahl die Anleitung. HTTPS-Empfänger mit sicheren WebSockets benötigen keine Ausnahme für unsichere Inhalte. Alternativ lässt sich **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und lokal in Chrome öffnen. HTTP bleibt unverschlüsselt.
+
+[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.2.9.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
 
 ## Verzeichnisstruktur
 
@@ -84,16 +100,8 @@ node --test ../.github/tests/deployment.test.mjs
 
 Der Build aktualisiert ausschließlich die Anwendung in `OpenSDR/` und erzeugt dort zusätzlich `dist/`. Die Projektwebseite im Hauptverzeichnis bleibt erhalten. GitHub prüft Tests, Build und die bereitgestellten Dateien bei jedem Push.
 
-Das aktuelle feste Release ist [2.2.8](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.8). Es enthält die hier beschriebene gemeinsame Installation von Webseite und Anwendung. Das Quellcode-ZIP ist bereits startfertig; ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Ein Pull kann neuere, vierstellig nummerierte Zwischenstände enthalten. [Release-Verfahren](OpenSDR/RELEASING.md).
+Das Release 2.2.9 enthält die Webseite und die startfertige Anwendung. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Ein Pull kann neuere, vierstellig nummerierte Zwischenstände enthalten. [Release-Verfahren](OpenSDR/RELEASING.md).
 
 [Lizenzen](LICENSE) · [Drittanbieter und Quellen](OpenSDR/THIRD_PARTY_NOTICES.md)
 
-Release **2.2.8** ergänzt den **KiwiSDR-Fernempfang** und den Audiofilter **SSB Weit (200–3000 Hz)**. [Alle Änderungen](OpenSDR/CHANGELOG.md).
-
-**Mach aktiv mit:** OpenSDR soll das beste und umfangreichste Online-SDR-Programm werden. Code, Tests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io). Geplant sind weitere Decoder für CW, RTTY, SSTV und andere Betriebsarten sowie DMR für digitalen Sprechfunk, detailliertere Bandpläne für KW, Flugfunk, BOS und Marine/Binnenschifffahrt und Belegungs- und Sendereinblendungen im Spektrum. Diese Erweiterungen sind noch nicht Bestandteil von 2.2.8.
-
-## KiwiSDR-Fernempfänger
-
-Unter **Einstellungen → Quelle → KiwiSDR …** einen Standort wählen. Die Liste zeigt Frequenzbereich, freie Plätze und die farbig markierte Laufzeit der Statusabfrage. Mit **+** einen Empfänger benennen und speichern. Danach startet der Empfang. Ein Klick auf eine gespeicherte Quelle verbindet erneut. AM, USB, LSB, CW und NFM stehen mit Audiofiltern sowie 2D-/3D-Spektrum und Wasserfall zur Verfügung. Ab **2.2.8.1** laufen Status und Empfang im Browser. Ab **2.2.8.2** fragt die Webseite auch HTTP-Empfänger direkt ab, sofern der Browser dies erlaubt. Alternativ in der Auswahl **OpenSDR-Kiwi.html** herunterladen und lokal in Chrome öffnen. Die farbige Schaltfläche in der Kopfzeile erklärt mögliche und bestätigte Zugriffssperren. Die feste Version 2.2.8 verwendet noch den früheren Vermittlungsdienst. [Einrichtung und Funktionsumfang](docs/kiwisdr.md).
-
-![KiwiSDR-Auswahl mit freien Plätzen und Laufzeiten](screenshots/kiwisdr.jpg)
+**Mach aktiv mit:** OpenSDR soll das beste und umfangreichste Online-SDR-Programm werden. Code, Tests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io). Geplant sind weitere Decoder für CW, RTTY, SSTV und andere Betriebsarten sowie DMR für digitalen Sprechfunk, detailliertere Bandpläne für KW, Flugfunk, BOS und Marine/Binnenschifffahrt und Belegungs- und Sendereinblendungen im Spektrum. Diese Erweiterungen sind noch nicht Bestandteil von 2.2.9.

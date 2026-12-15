@@ -1,28 +1,46 @@
 # KiwiSDR in OpenSDR
 
-Ab **OpenSDR 2.2.8.1** verbindet sich der Browser direkt mit dem gewählten KiwiSDR. Auf dem Webserver genügen statische Dateien. Das [Release 2.2.8](https://github.com/UlrichThiess/OpenSDR/tree/v2.2.8) enthält noch die frühere Lösung mit einem Vermittlungsdienst.
+[OpenSDR 2.2.9](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.9) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
 
 ## Empfang starten
 
-1. **Einstellungen → Quelle → KiwiSDR…** öffnen und das gewünschte Land wählen.
-2. **HTTPS-Empfänger** lassen sich direkt auf der HTTPS-Webseite prüfen und mit **+** speichern. Dafür müssen die Statusabfrage per CORS und die Audioverbindung per WSS möglich sein.
-3. **HTTP-Empfänger** werden seit 2.2.8.2 ebenfalls direkt geprüft. Der Browser entscheidet, ob HTTP und WS von einer HTTPS-Seite aus zulässig sind. Maßgeblich ist die Adresse der geöffneten OpenSDR-Seite einschließlich eines abweichenden Ports. Die Chrome-Ausnahme für „Unsichere Inhalte“ betrifft die gesamte Website. Die Verbindung zum HTTP-Empfänger bleibt unverschlüsselt.
+1. [KiwiSDR-Auswahl öffnen](https://opensdr.io/OpenSDR/index.html#kiwisdr) oder **Einstellungen → Quelle → KiwiSDR…** wählen.
+2. Kontinent, Land und bei Bedarf Ort auswählen. **Verfügbar** zeigt Empfänger mit freiem Platz und Freigabe für externe Programme. Ein Klick auf **Laufzeit** sortiert nach der Antwortzeit der Statusabfrage.
+3. Mit **+** einen Empfänger auswählen, den vorgeschlagenen Namen prüfen und speichern. Der Empfang startet. Für eine spätere Verbindung unter **Einstellungen** auf den gespeicherten Namen klicken.
 
-   **Alternative ohne Änderung der Website-Berechtigungen** — In der Auswahl **OpenSDR-Kiwi.html herunterladen** anklicken und die gespeicherte Datei in Chrome öffnen. Sie enthält die Bedienoberfläche und den KiwiSDR-Client, startet mit der Empfängerauswahl und benötigt weder Python noch eine Browsererweiterung. Die Verbindung bleibt unverschlüsselt.
-   Ab 2.2.8.3 öffnet der farbige Button in der Kopfzeile die Erklärung zur aktuellen Auswahl. **HTTP-Zugriff prüfen** (gelb) erscheint bei ausbleibenden HTTP-Antworten ohne lesbaren HTTP-Status. Auch Netzfehler oder eine fehlende CORS-Freigabe sind möglich. Eine gemeldete Sicherheitssperre, etwa beim WebSocket-Aufbau, führt zu **Zugriff blockiert** (rot). Eine durchgesetzte Sicherheitsrichtlinie der Webseite (CSP) erfordert eine Änderung durch den Betreiber.
+## HTTPS und HTTP
 
-   In der Erklärung **Adresse der Website-Einstellungen kopieren** anklicken. In Chrome einen neuen Tab öffnen, die Adresse einfügen und bestätigen.
+**HTTPS** mit sicheren WebSockets (WSS) funktioniert ohne Ausnahme für unsichere Inhalte. Der Empfänger muss die Statusabfrage durch die Webseite erlauben (CORS) und eine Verbindung zum Audiokanal zulassen.
+
+**HTTP** und unverschlüsselte WebSockets (WS) können auf einer HTTPS-Seite als gemischte Inhalte blockiert sein. In der Kopfzeile der Auswahl öffnet die farbige Schaltfläche die passende Erklärung.
+
+- **Gelb · HTTP-Zugriff prüfen** bedeutet, dass der Browser keinen lesbaren HTTP-Status geliefert hat. Auch ein Netzfehler oder eine fehlende CORS-Freigabe kann die Ursache sein.
+- **Rot · Zugriff blockiert** kennzeichnet eine gemeldete Sicherheitssperre. Eine Sperre durch die Sicherheitsrichtlinie der Website (CSP) kann nur der Betreiber aufheben.
+
+### Lokale Alternative für KiwiSDR
+
+In der Auswahl **OpenSDR-Kiwi.html herunterladen** anklicken und die gespeicherte Datei in Chrome öffnen. Die Datei enthält die Bedienoberfläche und den KiwiSDR-Client. Sie startet mit der Empfängerauswahl und benötigt weder Python noch eine Browsererweiterung. HTTP bleibt unverschlüsselt.
+
+Die Datei enthält keine persönlichen Einstellungen. Der Browser speichert lokale Einstellungen getrennt von der Website. Ein Export und Import ist möglich. Bei einem Update die Datei erneut herunterladen. Für USB-Geräte einschließlich RSPduo steht die vollständige Anwendung zur Verfügung.
+
+### Optionale Website-Ausnahme in Chrome
+
+Die Ausnahme gilt für die gesamte geöffnete OpenSDR-Website einschließlich eines abweichenden Ports. Sie erlaubt dort auch andere unsichere Inhalte. Die Verbindung zum HTTP-Empfänger bleibt unverschlüsselt.
+
+1. In der Erklärung **Adresse der Website-Einstellungen kopieren** anklicken.
+2. In Chrome einen neuen Tab öffnen, die Adresse in die Adresszeile einfügen und bestätigen.
 
    | System | Neuer Tab | Einfügen | Bestätigen |
    | --- | --- | --- | --- |
    | Mac | ⌘ + T | ⌘ + V | Return |
    | Windows | Strg + T | Strg + V | Enter |
 
-   Falls das Kopieren fehlschlägt, im OpenSDR-Tab über das Reglersymbol links neben der Adresse die **Website-Einstellungen** öffnen. Unter **Unsichere Inhalte** die Option **Zulassen** wählen und zu OpenSDR zurückkehren. In Schritt 4 auf **Webseite neu laden** klicken. Der laufende Empfang endet. Die KiwiSDR-Auswahl öffnet sich automatisch und prüft die gewählte Region oder die zuletzt geprüfte eigene Adresse erneut. Die Ausnahme lässt sich an derselben Stelle zurücknehmen. HTTPS-Empfänger mit WSS brauchen keine solche Ausnahme.
+   Falls das Kopieren fehlschlägt, im OpenSDR-Tab über das Reglersymbol links neben der Adresse die **Website-Einstellungen** öffnen.
 
-4. Eine lokal entpackte `OpenSDR/index.html` oder die über `Start.command` geladene Anwendung nutzt ebenfalls direkte Verbindungen. Der lokale Webserver liefert nur statische Dateien. Die vollständige Webversion ist für USB-Geräte einschließlich RSPduo vorgesehen.
+3. Unter **Unsichere Inhalte** die Option **Zulassen** wählen und zu OpenSDR zurückkehren. Die Ausnahme lässt sich an derselben Stelle zurücknehmen.
+4. **Webseite neu laden** anklicken. Der laufende Empfang endet. Die KiwiSDR-Auswahl öffnet sich automatisch und prüft die gewählte Region oder die zuletzt geprüfte eigene Adresse erneut.
 
-Die heruntergeladene Datei enthält keine persönlichen Einstellungen. Der Browser speichert lokale Einstellungen getrennt von der Webseite. Ein Export und Import der Einstellungen ist möglich. Bei einem Update die HTML-Datei erneut herunterladen. Ein Internetzugang ist für den Empfang erforderlich.
+## Empfänger auswählen und speichern
 
 ![KiwiSDR-Auswahl mit freien Plätzen und farbigen Laufzeiten](../screenshots/kiwisdr.jpg)
 
@@ -33,9 +51,9 @@ Die heruntergeladene Datei enthält keine persönlichen Einstellungen. Der Brows
 - **Host/IP · Port** zeigt die Verbindungsadresse einschließlich Port (auch Standardport 80/443) und gegebenenfalls Proxy-Pfad. Bei einem Hostnamen wird dieser angezeigt; es findet keine zusätzliche DNS-Auflösung für die Anzeige statt.
 - Nicht erreichbare und offline gemeldete Empfänger verschwinden nach der Prüfung aus der Auswahlliste; nachrückende Einträge werden automatisch geprüft. Gespeicherte Quellen bleiben erhalten. Bei ausgeschaltetem **Verfügbar** bleiben belegte oder für externe Anwendungen gesperrte Empfänger mit ihrem Status sichtbar. **Neu laden** lädt das Verzeichnis neu, verwirft alle Prüfergebnisse und berücksichtigt zuvor ausgeblendete Empfänger erneut. Bei blockiertem Browserzugriff ist keine Statusprüfung möglich. Bleibt die HTTP-Antwort auf einer HTTPS-Seite aus, bleibt der Eintrag mit dem Hinweis **HTTP-Status nicht abrufbar** sichtbar, wenn **Verfügbar** ausgeschaltet ist. Browserregeln, fehlende CORS-Freigaben und Netzfehler lassen sich dabei nicht immer unterscheiden. **Neu laden** prüft erneut.
 - **Verfügbar** ist standardmäßig eingeschaltet und zeigt nur bestätigte, verfügbare Empfänger sowie deren Orte. Ausgeschaltet erscheinen zusätzlich erreichbare Empfänger ohne freien oder freigegebenen API-Platz und deren Orte. Ist der ausgewählte Ort nach einer Prüfung oder beim Einschalten nicht mehr enthalten, wird **Alle** gewählt. Während einer noch laufenden Prüfung bleibt ein gespeicherter Ort vorübergehend als deaktivierter Eintrag erhalten. Ohne geografische Auswahl erfolgen keine Verzeichnisabrufe oder Statusprüfungen. **Eigene Adresse** ermöglicht die manuelle Prüfung.
-- **+** öffnet einen Namensdialog mit dem Vorschlag aus zweistelligem ISO-Ländercode und bereinigtem Ort, beispielsweise **DE Berlin**. Bereits vorhandene Namen erhalten eine Nummer ab 2 (**DE Berlin 2**); die gesamte Länge bleibt bei höchstens 20 sichtbaren Zeichen. Bei unbekanntem Land wird **??**, bei fehlendem Ort der Hostname verwendet. Der Vorschlag bleibt änderbar. Speichern sichert die verfügbare Verbindung, wählt sie als Quelle und startet den Empfang. Das Quelle-Menü enthält ausschließlich **USB, KiwiSDR..., Testsignal**. Gespeicherte KiwiSDRs erscheinen als eigene Zeilen direkt unter Quelle. Der Name im Einstellungsmenü ist auf 20 sichtbare Zeichen begrenzt; der vollständige Name und die Adresse bleiben als Tooltip erhalten. Ein Klick auf den Namen startet den Empfang. Jeder Eintrag besitzt einen **−**-Button. Das Entfernen eines inaktiven Eintrags unterbricht den laufenden Empfang nicht. Das Einstellungsmenü bleibt beim Entfernen offen, auch bei einer aktiven Quelle. Rechtsklick auf einen gespeicherten KiwiSDR öffnet den Dialog zum Umbenennen.
+- **+** öffnet einen Namensdialog mit dem Vorschlag aus zweistelligem ISO-Ländercode und bereinigtem Ort, beispielsweise **DE Berlin**. Bereits vorhandene Namen erhalten eine Nummer ab 2 (**DE Berlin 2**); die gesamte Länge bleibt bei höchstens 20 sichtbaren Zeichen. Bei unbekanntem Land wird **??**, bei fehlendem Ort der Hostname verwendet. Der Vorschlag bleibt änderbar. Speichern sichert die verfügbare Verbindung, wählt sie als Quelle und startet den Empfang. Das Quelle-Menü enthält ausschließlich **USB, KiwiSDR..., Testsignal**. Gespeicherte KiwiSDR stehen direkt unter **Quelle**, alphabetisch nach Anzeigename und mit aufsteigenden Nummern (etwa **DE Berlin 2** vor **DE Berlin 10**). Der Name im Einstellungsmenü ist auf 20 sichtbare Zeichen begrenzt; der vollständige Name und die Adresse bleiben im abschaltbaren Erklärungsfenster erhalten. Ein Klick auf den Namen startet den Empfang. Jeder Eintrag besitzt einen **−**-Button. Das Entfernen eines inaktiven Eintrags unterbricht den laufenden Empfang nicht. Das Einstellungsmenü bleibt beim Entfernen offen, auch bei einer aktiven Quelle. Rechtsklick auf einen gespeicherten KiwiSDR öffnet den Dialog zum Umbenennen.
 - **Eigene KiwiSDR-Adresse** ermöglicht das Prüfen einer öffentlich erreichbaren Adresse. Lokale Hostnamen und private IP-Literale sind ausgeschlossen.
-- Die Empfangsliste bleibt nach Neustart erhalten und ist Teil der Einstellungssicherung. Ein Verbindungsfehler löscht keine gespeicherte Quelle. Keine automatische Wiederverbindung nach Abbruch oder Seitenneuladen.
+- Die Empfangsliste bleibt nach Neustart erhalten und ist Teil der Einstellungssicherung. Ein Verbindungsfehler löscht keine gespeicherte Quelle. Nach einem Seitenneuladen startet der Audioempfang erst nach erneuter Auswahl des Empfängers.
 
 Nach der Kontinentauswahl und bei **Neu laden** wird die Empfängerliste geladen. Die Hauptquelle ist [AetherSDRs öffentliches KiwiSDR-Verzeichnis](https://cdn.aethersdr.com/kiwi.json), ein stündlich aktualisierter Spiegel der offiziellen KiwiSDR-Liste. HTTPS und CORS ermöglichen den direkten Abruf auch auf einer statischen Website ohne Relay. Der Browser respektiert den vom Anbieter vorgegebenen HTTP-Cache (30 Minuten). Die Quellen sind im Dialog verlinkt.
 
@@ -47,7 +65,7 @@ Die Statusprüfung berücksichtigt `status`, `offline`, `auth`, `users`, `users_
 
 Unterstützt: AM, USB, LSB, CW und NFM, bis 10 kHz Filterbreite. Audiofilter, Lautstärke und Stummschaltung von OpenSDR bleiben nutzbar. DAB und UKW-Stereo sowie lokale USB-Geräteeinstellungen werden für KiwiSDR nicht angeboten.
 
-Ab 2.2.8.4 fordert OpenSDR zuerst den Wasserfall über `W/F` an. So kann der KiwiSDR einen Empfangskanal mit Spektrum zuweisen. Nach der Bestätigung startet der Audiokanal `SND` mit derselben Sitzungskennung. Ist kein Wasserfall frei oder bleibt die Bestätigung fünf Sekunden aus, versucht OpenSDR den Audioempfang trotzdem. Ein freier Audioplatz garantiert kein Spektrum.
+OpenSDR fordert zuerst den Wasserfall über `W/F` an. So kann der KiwiSDR einen Empfangskanal mit Spektrum zuweisen. Nach der Bestätigung startet der Audiokanal `SND` mit derselben Sitzungskennung. Ist kein Wasserfall frei oder bleibt die Bestätigung fünf Sekunden aus, versucht OpenSDR den Audioempfang trotzdem. Ein freier Audioplatz garantiert kein Spektrum.
 
 Fehlen fünf Sekunden lang verwertbare Spektrumsdaten, erscheint ein Hinweis im Frequenzspektrum. Bei einer offenen Verbindung fordert OpenSDR den Datenstrom erneut an. Ein Schließen dieser Verbindung könnte auch den Ton beenden. Ist die Verbindung abgebrochen, versucht OpenSDR bei laufendem Ton einmal, den Wasserfall in derselben Sitzung neu zu verbinden. Meldet der Empfänger ausdrücklich einen reinen Audiokanal, entfällt der Versuch. Sobald wieder passende Daten eintreffen, verschwindet der Hinweis. Empfangsstopp und Quellenwechsel beenden alle ausstehenden Versuche.
 

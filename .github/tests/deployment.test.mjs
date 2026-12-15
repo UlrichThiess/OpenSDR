@@ -157,6 +157,21 @@ test('Browsersprache und Texte sind fuer DE, EN, FR und IT vorhanden', () => {
     assert.equal(language(['es']), 'en');
 });
 
+test('Alle Sprachen und Versionslinks verweisen auf das aktuelle dreistellige Release', () => {
+    const { version } = JSON.parse(readFileSync(new URL('OpenSDR/package.json', root), 'utf8'));
+    const release = version.split('.').slice(0, 3).join('.');
+    const context = vm.createContext({ window: {} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
+    for (const [language, copy] of Object.entries(context.window.OpenSDRCopy)) {
+        for (const key of ['description', 'download', 'releaseNotes', 'releaseEyebrow']) {
+            assert.ok(copy[key].includes(release), language + ' ' + key);
+        }
+    }
+    const links = [...website.matchAll(/href="https:\/\/github\.com\/UlrichThiess\/OpenSDR\/(releases\/tag|blob)\/v([\d.]+)/g)];
+    assert.ok(links.some(link => link[1] === 'releases/tag'));
+    for (const link of links) assert.equal(link[2], release);
+});
+
 test('KiwiSDR und SSB Weit sind auf der Projektseite in allen vier Sprachen verfuegbar', () => {
     const context = vm.createContext({ window: {} });
     vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);

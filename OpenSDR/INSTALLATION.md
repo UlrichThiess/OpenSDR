@@ -20,13 +20,19 @@ Das benötigt Python 3.9 oder neuer und öffnet die Webseite in Google Chrome un
 open -a "Google Chrome" "$HOME/OpenSDR/OpenSDR/index.html"
 ```
 
-Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für lokalen USB-Empfang einen kompatiblen RTL2832U-Stick anschließen, die Quelle **USB** wählen und **Empfang starten** drücken und den Stick im Browser freigeben. Release 2.2.8 unterstützt zusätzlich den **SDRplay RSPduo** (experimentell): [Einrichtung und Test](RSP.md). Für SDRplay die Anwendung unbedingt über HTTPS oder den lokalen Startserver öffnen; direktes Öffnen als `file://` genügt für Worker und Firmware nicht.
+Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für lokalen USB-Empfang einen kompatiblen RTL2832U-Stick anschließen, die Quelle **USB** wählen und **Empfang starten** drücken und den Stick im Browser freigeben. Release 2.2.9 unterstützt zusätzlich den **SDRplay RSPduo** (experimentell): [Einrichtung und Test](RSP.md). Für SDRplay die Anwendung unbedingt über HTTPS oder den lokalen Startserver öffnen; direktes Öffnen als `file://` genügt für Worker und Firmware nicht.
 
 ## KiwiSDR ohne eigene Hardware
 
-Ab **2.2.8.1** genügt ein Browser. Unter **Einstellungen → Quelle → KiwiSDR…** einen Empfänger mit **+** speichern und starten. Seit **2.2.8.2** werden auch HTTP-Empfänger direkt geprüft. Die Website-Berechtigungen des Browsers gelten für die Statusabfrage und die WebSockets. Für die lokale Variante **OpenSDR-Kiwi.html herunterladen** wählen und die heruntergeladene Datei in Chrome öffnen. Alternativ die entpackte Anwendung `OpenSDR/index.html` lokal öffnen. Der optionale lokale Webserver liefert nur Dateien aus.
+OpenSDR 2.2.9 benötigt für KiwiSDR nur einen Browser und eine Internetverbindung. Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Für die Webseite genügt statisches Hosting, auch auf IIS. Ein Vermittlungsdienst entfällt.
 
-Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Es ist keine zusätzliche Software auf dem IIS erforderlich. [Verbindungsarten und Datenschutz](../docs/kiwisdr.md).
+1. **Einstellungen → Quelle → KiwiSDR…** öffnen und das Land wählen.
+2. Bei einem verfügbaren Empfänger auf **+** klicken, den Namen prüfen und speichern. Der Empfang startet sofort.
+3. Für eine erneute Verbindung den gespeicherten Namen unter **Einstellungen** wählen.
+
+**HTTPS** mit sicheren WebSockets benötigt keine Ausnahme für unsichere Inhalte. Bei Problemen mit **HTTP** öffnet die farbige Schaltfläche in der Kopfzeile die Anleitung für Chrome auf Mac und Windows. Nach einer Änderung der Berechtigung startet **Webseite neu laden** die Prüfung der bisherigen Auswahl erneut und beendet den laufenden Empfang.
+
+Alternativ in der Auswahl **OpenSDR-Kiwi.html** herunterladen und lokal mit Chrome öffnen. Diese Datei enthält die KiwiSDR-Oberfläche und benötigt keinen lokalen Webserver. HTTP bleibt unverschlüsselt. Für ein Update die Datei erneut herunterladen. [Verbindungsarten und Datenschutz](../docs/kiwisdr.md).
 
 ## Aktualisieren auf Mac und IIS
 
@@ -56,9 +62,9 @@ Im IIS ist der physische Website-Pfad `C:\inetpub\opensdr.io`. Webseite: `https:
 
 Für andere Webserver das vollständige Repository einschließlich Quellen und Lizenztexten bereitstellen und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Statisches Hosting genügt für USB, Testsignal und KiwiSDR. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
 
-## Feste Version 2.2.8 installieren
+## Feste Version 2.2.9 installieren
 
-Das [Release 2.2.8](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.8) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
+Das [Release 2.2.9](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.9) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
 
 1. Unter **Assets → Source code (zip)** herunterladen und vollständig entpacken.
 2. Im entpackten Hauptverzeichnis `index.html` in Chrome/Edge öffnen und den Startbutton verwenden oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 OpenSDR/scripts/serve.py --root .`, danach `http://127.0.0.1:4173/` öffnen. Die Anwendung lässt sich auch direkt über `OpenSDR/index.html` öffnen.
@@ -66,7 +72,7 @@ Das [Release 2.2.8](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.8)
 Alternativ einen getrennten Checkout der festen Version anlegen:
 
 ```sh
-git clone --branch v2.2.8 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.2.8
+git clone --branch v2.2.9 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.2.9
 ```
 
 Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Neue Releases werden nur auf ausdrückliche Anweisung erstellt; `main` kann bereits neuere Zwischenstände enthalten. Vor einer Umstellung unter **Einstellungen → Sichern…** sichern. Bei einem Wechsel der Browseradresse die Sicherung unter **Laden…** importieren.

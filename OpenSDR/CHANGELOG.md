@@ -1,5 +1,23 @@
 # Änderungen
 
+## 2.2.9 — 15. Dezember 2026
+
+### KiwiSDR direkt im Browser
+
+- Der Browser fragt den Status direkt beim KiwiSDR ab und empfängt Audio und Wasserfall über WebSockets. Der Vermittlungsdienst aus 2.2.8 entfällt. Statisches Hosting genügt.
+- Die Auswahl prüft bis zu zwölf Empfänger gleichzeitig, je Listeneintrag höchstens drei Sekunden. Für eine eigene Adresse gelten zehn Sekunden. Die Prüfung belegt keinen Empfangsplatz.
+- **HTTP-Zugriff prüfen** (gelb) weist auf einen nicht lesbaren Status hin. **Zugriff blockiert** (rot) kennzeichnet eine gemeldete Sperre. Die Anleitung für Chrome auf Mac und Windows bietet die Adresse der Website-Einstellungen zum Kopieren an. **Webseite neu laden** prüft anschließend dieselbe Auswahl erneut.
+- Alternativ lässt sich **OpenSDR-Kiwi.html** direkt in der Auswahl herunterladen und lokal in Chrome öffnen. Der Empfang erfordert Internetzugang. HTTP bleibt unverschlüsselt.
+- OpenSDR bevorzugt Kanäle mit Wasserfall. Nach fünf Sekunden ohne Spektrumsdaten fordert es den Datenstrom erneut an. Bricht die Wasserfallverbindung bei laufendem Ton ab, versucht OpenSDR einmal, sie wiederherzustellen. Reine Audiokanäle bleiben nutzbar.
+
+### Bedienung
+
+- Gespeicherte KiwiSDR sind unter **Einstellungen** nach Anzeigename sortiert. Nummern folgen der Zahlenfolge, etwa **DE Berlin 2** vor **DE Berlin 10**.
+- Die Projektlinks stehen in einem festen Fenster am Schriftzug **OpenSDR** in der Kopfzeile. Das Logo öffnet die Startseite der aktuellen Domain.
+- Abschaltbare Erklärungsfenster ersetzen die übrigen Kurzinfos. Die Projektwebseite erklärt den direkten Empfang auf Deutsch, Englisch, Französisch und Italienisch.
+
+[KiwiSDR einrichten](../docs/kiwisdr.md) · [Installation](INSTALLATION.md)
+
 ## 2.2.8.8 – KiwiSDR-Auswahl neu laden und gespeicherte Empfänger sortieren
 
 - Der Button **Webseite neu laden** beendet den laufenden Empfang und lädt OpenSDR im selben Tab neu. Die KiwiSDR-Auswahl öffnet sich anschließend automatisch und prüft die gewählte Region oder die zuletzt geprüfte eigene Adresse erneut.

@@ -2,11 +2,11 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
-**Release 2.2.8 · KiwiSDR und SSB Weit** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.8) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Branch `main` kann spätere, noch unveröffentlichte Änderungen enthalten; für einen reproduzierbaren Stand das Release verwenden.
+**Release 2.2.9 · KiwiSDR direkt im Browser** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.9) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Branch `main` kann spätere, noch unveröffentlichte Änderungen enthalten; für einen reproduzierbaren Stand das Release verwenden.
 
 OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) (experimentell) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
-RTL-SDR-Empfänger mit deutscher, englischer, französischer und italienischer Oberfläche im Browser: Spektrum, Wasserfall, WFM/NFM/AM/USB/LSB/CW, experimentelles DAB/DAB+, öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen. Die Oberfläche ist eine eigene Implementierung; sie enthält keine Dateien von Richy Schley oder ICOM.
+Die Oberfläche unterstützt Deutsch, Englisch, Französisch und Italienisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW, experimentelles DAB/DAB+, öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
 
 ## Version und Updates
 
@@ -16,7 +16,7 @@ Beim Start erscheint ein Wartekringel, bis die lokalen Daten, Einstellungen, Fen
 
 Zwischenstände sind vierstellig nummeriert. Dreistellige Releases gibt es **ausschließlich auf ausdrückliche Anweisung von Ulrich**. Version 2 steht für die Generation mit DAB/DAB+; die zweite und dritte Stelle kennzeichnen Weiterentwicklungen und Korrekturen. 3.0 ist für die nächste zusätzlich implementierte Betriebsart vorgesehen. Ein Commit oder Build erzeugt kein Release. [Release-Verfahren](RELEASING.md).
 
-**Neu in 2.2.8** sind öffentliche KiwiSDR-Empfänger und der Audiofilter **SSB Weit (200–3000 Hz)** unter **Audio → Filterfavoriten**. [Alle Änderungen](CHANGELOG.md).
+**Neu in 2.2.9** ist der direkte KiwiSDR-Empfang im Browser ohne Vermittlungsdienst. Die Auswahl prüft bis zu zwölf Empfänger gleichzeitig. Eine Browserhilfe erklärt mögliche Zugriffssperren. [Alle Änderungen](CHANGELOG.md).
 
 ## KiwiSDR
 
@@ -24,7 +24,9 @@ Unter **Einstellungen → Quelle → KiwiSDR…** die Liste nach Kontinent, Land
 
 Mit **+** eine Verbindung benennen und speichern. Damit startet der Empfang. In den Einstellungen stehen die gespeicherten KiwiSDR alphabetisch nach Anzeigename. Ein Klick auf den gespeicherten Namen verbindet erneut, ein Rechtsklick erlaubt das Umbenennen. **−** entfernt den Eintrag. Gespeicherte Quellen sind in der Einstellungssicherung enthalten.
 
-KiwiSDR unterstützt AM, USB, LSB, CW und NFM. Seit **2.2.8.1** verbindet sich der Browser direkt mit dem Empfänger. Ab **2.2.8.2** prüft OpenSDR auch auf der HTTPS-Webseite unverschlüsselte HTTP-Empfänger. Der Browser entscheidet über HTTP und WS. Bei blockierten Verbindungen lässt sich die Datei **OpenSDR-Kiwi.html** in der Auswahl herunterladen und lokal in Chrome öffnen. In der Kopfzeile öffnet **HTTP-Zugriff prüfen** (gelb) oder **Zugriff blockiert** (rot) eine Anleitung. [Direktverbindung und Datenschutz](../docs/kiwisdr.md).
+KiwiSDR unterstützt AM, USB, LSB, CW und NFM. Unter **Audio → Filterfavoriten** steht unter anderem **SSB Weit (200–3000 Hz)** zur Verfügung. OpenSDR bevorzugt einen Kanal mit Wasserfall und fordert nach fünf Sekunden ohne Spektrumsdaten den Datenstrom erneut an. Reine Audiokanäle bleiben nutzbar.
+
+Die Statusabfrage und die WebSockets für Audio und Wasserfall laufen direkt zwischen Browser und KiwiSDR. Bei HTTP öffnet **HTTP-Zugriff prüfen** (gelb) oder **Zugriff blockiert** (rot) eine Anleitung. Alternativ **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und in Chrome öffnen. HTTP bleibt unverschlüsselt. [Direktverbindung und Datenschutz](../docs/kiwisdr.md).
 
 **Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für CW, RTTY, SSTV, Wetterfax, NAVTEX/SITOR-B, PSK und FT8/FT4 sowie DMR für digitalen Sprechfunk. Ausgebaut werden sollen Bandpläne für KW, Flugfunk, BOS und Marine/Binnenschifffahrt sowie Belegungs- und Sendereinblendungen im Spektrum. Diese Decoder und Einblendungen sind noch nicht Bestandteil dieses Releases. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
 
@@ -144,7 +146,7 @@ Zusätzlich zu Verstärkung, Abtastrate, Direct Sampling, Frequenzkorrektur und 
 
 ### English quick start
 
-Clone the repository and open `OpenSDR/index.html` in Chrome or Edge. The root `index.html` is the project website. Keep the application and its `assets/` and `vendor/` subdirectories together; no build or npm is needed. The interface follows your browser's preferred German, English, French or Italian language. Select **Test signal (no receiver)** and **Start reception** to try the application without hardware. For persistent settings or if USB is blocked on file URLs, run `zsh Start.command` on macOS (Python 3.9+) and use `http://127.0.0.1:4173/`. Update with `git pull --ff-only` and reload.
+Clone the repository and open `OpenSDR/index.html` in Chrome or Edge. The root `index.html` is the project website. Keep the application and its `assets/` and `vendor/` subdirectories together; no build or npm is needed. The interface follows your browser's preferred German, English, French or Italian language. For live shortwave without your own antenna, open **Settings → Source → KiwiSDR…**, choose a location and save an available receiver with **+**. The browser connects directly to the receiver. Select **Test signal (no receiver)** and **Start reception** to try the application without hardware. For persistent settings or if USB is blocked on file URLs, run `zsh Start.command` on macOS (Python 3.9+) and use `http://127.0.0.1:4173/`. Update with `git pull --ff-only` and reload.
 
 ## Aufbau und Entwicklung
 
