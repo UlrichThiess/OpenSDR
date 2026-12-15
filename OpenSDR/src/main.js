@@ -46,7 +46,7 @@ import { paintSpectrumTrace } from './spectrum-style.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
-import { formatTime, isOnAir, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
+import { formatTime, isOnAir, stationMode, parseEibi, parseFm, stationMatches, dabStationRows } from './stations.js';
 import { initRdsView } from './rds-view.js';
 import { DlsHistory } from './dls.js';
 import { TpegTraffic, tpegStatus } from './tpeg-traffic.js';
@@ -314,7 +314,7 @@ function setAxes() {
     }));
 }
 
-async function tune(hz, station = null, { scan = false } = {}) {
+async function tune(hz, station = null, { scan = false, mode } = {}) {
     if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(100000, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
         showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
     }
@@ -322,6 +322,10 @@ async function tune(hz, station = null, { scan = false } = {}) {
         showMessage(t('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.'), true);
         $('frequency').value = formatMHz(state.hz);
         return;
+    }
+    if (mode && mode !== state.mode) {
+        changeMode(mode);
+        if (state.mode !== mode) return;
     }
     if (!scan) cancelDabSearch();
     const previous = state.hz;
@@ -700,6 +704,11 @@ function selectDabService(sid) {
     dlsHistory.select(state.hz, sid, receiverSource());
 }
 
+async function tunePreset({ hz, mode = 'AM', service, station }) {
+    await tune(hz, station, { mode });
+    if (mode === 'DAB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) selectDabService(service);
+}
+
 const favoriteBandPlan = () => matchingBands('all', '', $('itu-region').value, $('band-country').value);
 const renderPresets = initFavorites($('presets'), {
     getItems: () => state.custom,
@@ -712,10 +721,7 @@ const renderPresets = initFavorites($('presets'), {
         state.custom = items; writeLocal('websdr-presets', items);
         if (reordered) { state.favoriteSort = 'manual'; persistPreferences(); }
     },
-    onSelect: async (preset) => {
-        changeMode(preset.mode || 'AM'); await tune(preset.hz);
-        if (preset.mode === 'DAB' && Number.isInteger(preset.service)) selectDabService(preset.service);
-    },
+    onSelect: tunePreset,
     onEdit: (index) => openFavoriteDialog(index),
     label: (preset) => `${preset.name} · ${formatMHz(preset.hz)}`
 });
@@ -799,7 +805,7 @@ function stationElement(row) {
         if (row.khz < 29000 && $('direct-sampling').value === 'off') {
             showMessage(t('Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern der Stick einen HF-Eingang hat.'), true);
         }
-        changeMode(row.fm ? 'WBFM' : row.language === '-CW' ? 'CW' : row.language === '-USB' ? 'USB' : row.language === '-LSB' ? 'LSB' : 'AM');
+        changeMode(stationMode(row));
         await tune(row.khz * 1000, row);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
@@ -1021,6 +1027,10 @@ function wireChart(canvas) {
         if (event.button !== 0 || drag) return;
         const rect = canvas.getBoundingClientRect();
         drag = { id: event.pointerId, pointerType: event.pointerType, startX: event.clientX, x: event.clientX, hz: state.hz, center: plotCenter(), width: rect.width, left: rect.left, span: plotSpan(canvas.id), step: stepSize(), moved: false };
+        if (canvas.id === 'waterfall') {
+            drag.startY = event.clientY;
+            drag.target = radioDial.target((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+        }
         canvas.setPointerCapture(event.pointerId); canvas.classList.add('panning');
         event.preventDefault();
     });
@@ -1037,7 +1047,9 @@ function wireChart(canvas) {
             drag.x = event.clientX;
             if (Math.abs(drag.x - drag.startX) >= 4) drag.moved = true;
             if (drag.moved) applyPan();
-            else tune(pointFrequency(drag.center, (event.clientX - drag.left) / drag.width, drag.span, drag.step));
+            else if (drag.target) {
+                if (Math.abs(event.clientY - drag.startY) < 4) tunePreset(drag.target);
+            } else tune(pointFrequency(drag.center, (event.clientX - drag.left) / drag.width, drag.span, drag.step));
         }
         drag = null; canvas.classList.remove('panning');
         if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
@@ -1537,7 +1549,7 @@ radioDial = initRadioDial({
             bounds: plotBounds(), hz: state.hz, stations: state.stations, favorites: state.custom,
             region: $('itu-region').value, country: $('band-country').value, dab: dabChannels,
             demo: $('source').value === 'demo' && state.mode !== 'DAB',
-            live: name ? { name, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
+            live: name ? { name, mode: state.mode, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
         };
     }
 });

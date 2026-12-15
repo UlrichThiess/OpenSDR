@@ -27,47 +27,61 @@ function abbreviate(text, room, measure) {
     return shortened.trimEnd() + '…';
 }
 
-// An der Hoehe der oberen Beschriftung darf die laengere Linie
-// weder den Text noch die kurze Zuleitung der anderen Station schneiden.
-function crosses(longer, shorter) {
-    const y = 12 + shorter.lane * 17;
-    const atRow = longer.x + longer.dir * (8 + longer.lane * 5) * y / (12 + longer.lane * 17);
-    return longer.x < shorter.x ? atRow >= shorter.start - 4 : atRow <= shorter.stop + 4;
-}
+const frameHeight = 18, rowHeight = 41;
 
-// Eine Beschriftung belegt einschliesslich Zuleitung genau eine Zeile.
-// Kanalmitten und das abgestimmte Signal haben bei Platzmangel Vorrang.
+// Jede Zeile hat eine eigene Beschriftung mit Zuleitung ueber den Signalrahmen.
+// Bei identischer Frequenz bleiben die einzelnen Abstimmziele getrennt.
 export function dialLabels(entries, bounds, tuned, width, lanes, measure) {
+    if (!lanes) return [];
     const rows = Array.from({ length: lanes }, () => []), result = [];
     const scale = width / (bounds.max - bounds.min);
     const order = entries.map(entry => {
         const distance = Math.abs(entry.hz - tuned);
-        const active = distance <= entry.width / 2;
-        return { ...entry, active, distance, x: (entry.hz - bounds.min) * scale };
-    }).sort((a, b) => b.active - a.active || b.rank - a.rank || a.distance - b.distance || a.hz - b.hz);
-    for (const entry of order) {
-        const { x, details, name } = entry;
-        const frameWidth = Math.max(5, entry.width * scale);
-        const left = Math.max(1, x - frameWidth / 2), right = Math.min(width - 1, x + frameWidth / 2);
-        if (result.some(other => left < other.right + 2 && right > other.left - 2)) continue;
-        const extra = details.length > 1 ? ' +' + (details.length - 1) : '';
-        const short = abbreviate(name, Math.min(150, width * .44) - measure(extra), measure);
-        if (!short) continue;
-        const text = short + extra, size = Math.ceil(measure(text));
-        let placed = false;
-        for (let lane = 0; lane < lanes && !placed; lane++) {
-            for (const dir of x > width * .78 ? [-1, 1] : [1, -1]) {
-                const end = x + dir * (18 + lane * 5), x1 = dir > 0 ? end : end - size, x2 = x1 + size;
-                if (x1 < 3 || x2 > width - 3) continue;
-                const start = Math.min(x, x1), stop = Math.max(x, x2);
-                if (rows[lane].some(r => start < r.stop + 9 && stop > r.start - 9)) continue;
-                const label = { ...entry, left, right, dir, lane, text, x1, x2, end, start, stop };
-                if (result.some(r => r.lane < lane ? crosses(label, r) : r.lane > lane && crosses(r, label))) continue;
-                rows[lane].push(label);
-                result.push(label);
-                placed = true;
-                break;
+        return { entry, distance, active: distance <= entry.width / 2 };
+    }).sort((a, b) => b.active - a.active || b.entry.rank - a.entry.rank || a.distance - b.distance || a.entry.hz - b.entry.hz);
+    for (const { entry, distance } of order) {
+        const x = (entry.hz - bounds.min) * scale;
+        const choices = entry.choices || [entry];
+        const shown = [];
+        for (const choice of choices.slice(0, lanes)) {
+            const half = Math.max(3, choice.width * scale / 2);
+            const left = Math.max(0, x - half), right = Math.min(width, x + half);
+            const room = Math.min(165, width * .44);
+            const remaining = choices.length - shown.length - 1;
+            const suffix = remaining ? ' +' + remaining : '';
+            const text = abbreviate(choice.name, room - measure(suffix), measure);
+            if (!text) break;
+            const size = Math.ceil(measure(text + suffix));
+            let placed = false;
+            for (let lane = 0; lane < lanes && !placed; lane++) {
+                if (rows[lane].some(r => left < r.right + 2 && right > r.left - 2)) continue;
+                for (const dir of x > width * .78 ? [-1, 1] : [1, -1]) {
+                    const end = x + dir * 18, x1 = dir > 0 ? end : end - size, x2 = x1 + size;
+                    if (x1 < 3 || x2 > width - 3) continue;
+                    const start = Math.min(x, x1), stop = Math.max(x, x2);
+                    if (rows[lane].some(r => start < r.stop + 8 && stop > r.start - 8)) continue;
+                    const label = { ...choice, active: distance <= choice.width / 2, x, left, right,
+                        dir, lane, text, x1, x2, end, start, stop };
+                    rows[lane].push(label);
+                    shown.push(label);
+                    placed = true;
+                    break;
+                }
             }
+            if (!placed) break;
+        }
+        if (!shown.length) continue;
+        // Nur nicht mehr darstellbare Belegungen am letzten sichtbaren Namen zaehlen.
+        const last = shown.at(-1), hidden = choices.slice(shown.length);
+        if (hidden.length) {
+            last.text += ' +' + hidden.length;
+            last.details = last.details.concat(hidden.flatMap(c => c.details));
+        }
+        for (const label of shown) {
+            const size = Math.ceil(measure(label.text));
+            label.x1 = label.dir > 0 ? label.end : label.end - size;
+            label.x2 = label.x1 + size;
+            result.push(label);
         }
     }
     return result;
@@ -81,9 +95,8 @@ function box(ctx, x, y, w, h, radius, color, fill) {
 }
 
 function drawStrip(ctx, bands, bounds, width, y, mode, hits) {
-    ctx.font = mode ? '600 10px system-ui' : '600 11px system-ui';
     ctx.textAlign = 'center';
-    const h = mode ? 15 : 18, measure = s => ctx.measureText(s).width;
+    const h = mode ? 15 : frameHeight, measure = s => ctx.measureText(s).width;
     for (const band of bands) {
         const { left, right, before, after } = dialSpan(band.low, band.high, bounds, width);
         const w = right - left, middle = (left + right) / 2;
@@ -111,7 +124,7 @@ function drawStrip(ctx, bands, bounds, width, y, mode, hits) {
     }
 }
 
-export function paintDial(ctx, width, height, bounds, plan, entries, tuned, plotHeight = height) {
+export function paintDial(ctx, width, height, bounds, plan, entries, tuned, plotHeight = height, font = '500 11px system-ui, sans-serif') {
     const hits = [];
     ctx.clearRect(0, 0, width, height);
     const bands = plan.bands.filter(b => visible(b, bounds));
@@ -125,33 +138,38 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, plot
     }
     let y = height - 3;
     const stripHeight = (primary.length ? 20 : 0) + (modes.length ? 17 : 0) + (secondary.length && height >= 85 ? 20 : 0);
-    const lanes = clamp(Math.floor((y - stripHeight - 15) / 17), 0, 3);
-    const top = Math.max(1, y - stripHeight - (entries.length && lanes ? 15 + lanes * 17 : 0));
+    const lanes = clamp(Math.floor((y - stripHeight) / rowHeight), 0, 3);
+    ctx.font = font;
+    const labels = dialLabels(entries, bounds, tuned, width, lanes, text => ctx.measureText(text).width);
+    const used = labels.reduce((count, label) => Math.max(count, label.lane + 1), 0);
+    const top = y - stripHeight - used * rowHeight;
     const glass = ctx.createLinearGradient(0, top - 8, 0, height);
-    glass.addColorStop(0, '#05101c00'); glass.addColorStop(.38, '#07131edb'); glass.addColorStop(1, '#06101bee');
+    glass.addColorStop(0, '#05101c00'); glass.addColorStop(.15, '#07131e94'); glass.addColorStop(1, '#06101ba8');
     ctx.fillStyle = glass; ctx.fillRect(0, top - 8, width, height - top + 8);
     ctx.textBaseline = 'middle';
     if (primary.length) drawStrip(ctx, primary, bounds, width, y -= 20, false, hits);
     if (secondary.length && height >= 85) drawStrip(ctx, secondary, bounds, width, y -= 20, false, hits);
     if (modes.length) drawStrip(ctx, modes, bounds, width, y -= 17, true, hits);
 
-    ctx.font = '600 11px system-ui'; ctx.textAlign = 'left';
-    const labels = dialLabels(entries, bounds, tuned, width, lanes, text => ctx.measureText(text).width);
+    ctx.textAlign = 'left';
     const limit = clamp(Math.floor((plotHeight - 20) / 17) - 4, 1, 5);
     for (const label of labels) {
         const { left, right, x, x1, x2, dir, lane, end, active, details, text } = label;
-        const lineY = top + 21 + lane * 17, color = active ? tunedColor : gold;
+        const frameTop = y - lane * rowHeight - frameHeight - 2;
+        const lineY = frameTop - 12, color = active ? tunedColor : gold;
         // Das Signalfenster bleibt transparent, auch bei hoher Wasserfallhelligkeit.
         ctx.shadowBlur = 3; ctx.shadowColor = '#000';
-        box(ctx, left, top, right - left, 9, 3, color);
-        ctx.beginPath(); ctx.moveTo(x, top + 9); ctx.lineTo(end - 10 * dir, lineY);
+        box(ctx, left + .5, frameTop + .5, right - left - 1, frameHeight - 1, 3, color);
+        ctx.beginPath(); ctx.moveTo(x, frameTop); ctx.lineTo(end - 10 * dir, lineY);
         ctx.lineTo(end - 3 * dir, lineY); ctx.stroke();
         ctx.fillStyle = active ? tunedColor : paper;
         ctx.fillText(text, x1, lineY);
         ctx.shadowBlur = 0;
-        const tip = [t('Radioskala') + ' · ' + mhz(label.hz), ...details.slice(0, limit)].join('\n') + (details.length > limit ? '  +' + (details.length - limit) : '');
-        hits.push({ left, right, top: top - 2, bottom: top + 10, text: tip });
-        hits.push({ left: x1, right: x2, top: lineY - 7, bottom: lineY + 7, text: tip });
+        const target = label.target;
+        const mode = { WBFM: 'WFM', NBFM: 'NFM' }[target?.mode] || target?.mode;
+        const tip = [t('Radioskala') + ' · ' + mhz(target?.hz ?? label.hz) + (mode ? ' · ' + mode : ''), ...details.slice(0, limit)].join('\n') + (details.length > limit ? '  +' + (details.length - limit) : '');
+        hits.push({ left, right, top: frameTop, bottom: frameTop + frameHeight, text: tip, target });
+        hits.push({ left: x1, right: x2, top: lineY - 7, bottom: lineY + 7, text: tip, target });
     }
     return hits;
 }
@@ -180,6 +198,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         if (!toggle.checked) {
             if (frame) cancelAnimationFrame(frame);
             if (canvas.hidden && !frame && !signature) return;
+            waterfall.classList?.remove('dial-target');
             frame = 0; canvas.hidden = true; hits = []; canvas.width = 0;
             data = source = index = plan = profile = signature = null;
             failed = false;
@@ -208,7 +227,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         }
         const now = new Date(), ratio = Math.min(window.devicePixelRatio || 1, 3);
         const key = [bounds.min, bounds.max, hz, width, height, plotHeight, ratio, profile, Math.floor(now.getTime() / 60000),
-            demo, live?.name, live?.width, search.value, JSON.stringify(favorites)].join('/');
+            demo, live?.name, live?.mode, live?.width, search.value, JSON.stringify(favorites)].join('/');
         if (signature === key && source === stations) return;
         if (source !== stations) { source = stations; index = stationIndex(stations); }
         signature = key;
@@ -217,17 +236,24 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         const ctx = canvas.getContext('2d');
         ctx.setTransform(w / width, 0, 0, h / height, 0, 0);
         const entries = dialEntries({ ...state, ...bounds, plan, index, data, query: search.value, now });
-        hits = paintDial(ctx, width, height, bounds, plan, entries, hz, plotHeight);
+        const font = typeof getComputedStyle === 'function' ? getComputedStyle(canvas).font : undefined;
+        hits = paintDial(ctx, width, height, bounds, plan, entries, hz, plotHeight, font);
     }
     toggle.addEventListener('change', refresh);
     search.addEventListener('input', refresh);
     new ResizeObserver(refresh).observe(waterfall);
     refresh();
+    function hit(x, y) {
+        const px = x * width, py = height - (1 - y) * plotHeight;
+        return hits.find(h => px >= h.left && px <= h.right && py >= h.top && py <= h.bottom);
+    }
     return {
         refresh,
+        target: (x, y) => hit(x, y)?.target,
         detail(x, y) {
-            const px = x * width, py = height - (1 - y) * plotHeight;
-            return hits.find(h => px >= h.left && px <= h.right && py >= h.top && py <= h.bottom)?.text;
+            const item = hit(x, y);
+            waterfall.classList?.toggle('dial-target', !!item?.target);
+            return item?.text;
         }
     };
 }

@@ -108,8 +108,9 @@ test('Dichte Kanalbelegung laesst die abgestimmte Station und vermeidet Kollisio
         assert.ok(a.x1 >= 0 && a.x2 <= 700);
         for (const b of labels) {
             if (a === b) continue;
+            if (a.lane !== b.lane) continue;
             assert.ok(a.right <= b.left || a.left >= b.right);
-            if (a.lane === b.lane) assert.ok(a.stop <= b.start || b.stop <= a.start);
+            assert.ok(a.stop <= b.start || b.stop <= a.start);
         }
     }
 });
@@ -127,7 +128,11 @@ test('Senderrahmen, Betriebsart und Band stehen auf getrennten Ebenen', () => {
     const marker = hits.find(h => h.text.includes('USB 3573'));
     const mode = hits.find(h => h.text.startsWith('FT8'));
     const band = hits.find(h => h.text.startsWith('80 m'));
-    assert.ok(marker.bottom < mode.top && mode.bottom < band.top);
+    const caption = hits.find(h => h !== marker && h.target === marker.target);
+    assert.ok(caption.bottom < marker.top && marker.bottom < mode.top && mode.bottom < band.top);
+    assert.equal(marker.bottom - marker.top, band.bottom - band.top);
+    assert.equal(marker.target.hz, 3573000);
+    assert.equal(marker.target.mode, 'USB');
     assert.ok(Math.abs(mode.right - mode.left - 40) < 1e-8);
     assert.equal(band.right - band.left, 800);
     assert.deepEqual(paintDial(context, 320, 100, bounds, { bands: [], modes: [] }, [], 3573000), []);
@@ -168,6 +173,8 @@ test('Ortsdaten werden erst bei Bedarf geladen, beim Ausschalten wird die Zeiche
     assert.equal(canvas.height, 232);
     assert.match(dial.detail(.5, .96), /80 m/);
     assert.equal(dial.detail(.5, .50), undefined);
+    assert.equal(dial.target(.5, .96), undefined);
+    assert.equal(dial.target(.25, 1 - 51 / 300).hz, 3573000);
     state.bounds = { min: 118900000, max: 120900000 }; state.hz = 119900000;
     dial.refresh(); dial.refresh(); assert.equal(callbacks.length, 1); callbacks.shift()();
     await Promise.resolve(); callbacks.shift()();
@@ -176,4 +183,47 @@ test('Ortsdaten werden erst bei Bedarf geladen, beim Ausschalten wird die Zeiche
     toggle.checked = false; dial.refresh();
     assert.ok(search.hidden && canvas.hidden && canvas.width === 0);
     assert.equal(dial.detail(.5, .96), undefined);
+});
+
+test('Ueberlappende UKW-Rahmen haben getrennte Zeilen und treffen beide exakten Frequenzen', () => {
+    const bounds = { min: 99000000, max: 100000000 };
+    const favorites = [99500000, 99600000].map((hz, i) => ({ hz, name: 'FM ' + i, mode: 'WBFM' }));
+    const rows = list(bounds.min, bounds.max, { favorites, data: null });
+    const hits = paintDial(context, 800, 116, bounds, plan, rows, favorites[0].hz);
+    const frames = hits.filter(h => h.target && h.bottom - h.top === 18);
+    assert.equal(frames.length, 2);
+    const [a, b] = frames;
+    assert.ok(a.right > b.left && b.right > a.left);
+    assert.ok(a.bottom <= b.top || b.bottom <= a.top);
+    assert.deepEqual(frames.map(f => f.target.hz), favorites.map(f => f.hz));
+    assert.ok(frames.every(f => f.target.mode === 'WBFM'));
+});
+
+test('Zwei Betriebsarten auf einer Frequenz sind einzeln waehlbar, kleine Ansichten zaehlen weitere Eintraege', () => {
+    const bounds = { min: 3500000, max: 3600000 }, hz = 3550000;
+    const favorites = ['CW', 'LSB'].map(mode => ({ hz, name: 'Test ' + mode, mode }));
+    const rows = at(hz, { favorites });
+    const labels = dialLabels(rows, bounds, hz, 800, 2, measure);
+    assert.deepEqual(labels.map(r => [r.lane, r.target.mode, r.text]), [[0, 'CW', 'Test CW'], [1, 'LSB', 'Test LSB']]);
+    assert.equal(dialLabels(rows, bounds, hz, 800, 1, measure)[0].text, 'Test CW +1');
+    const locks = dialLabels(at(160800000), { min: 160700000, max: 160900000 }, 160800000, 700, 2, measure);
+    assert.deepEqual(locks.map(r => r.name), ['K04 · Bahnitz', 'K04 · Iffezheim']);
+});
+
+test('Abstimmziel enthaelt Modus, genaue Traegerfrequenz und gespeicherten DAB-Dienst', () => {
+    const air = at(119900000, { query: 'EDDF' })[0].target;
+    assert.equal(air.hz, 119900000);
+    assert.equal(air.mode, 'AM');
+    assert.equal(at(160800000)[0].target.mode, 'NBFM');
+    assert.equal(at(74215000)[0].target.mode, 'NBFM');
+    const hz = 178352000;
+    const dab = at(hz, { favorites: [{ hz, name: 'Test', service: 123, mode: 'DAB' }] })[0].target;
+    assert.equal(dab.mode, 'DAB');
+    assert.equal(dab.service, 123);
+    for (const [language, mode] of [['-CW', 'CW'], ['-USB', 'USB'], ['-LSB', 'LSB'], ['D', 'AM']]) {
+        const station = { khz: 6000, station: 'Radio', language, start: 0, end: 1440, days: '' };
+        const target = at(6000000, { index: [station] })[0].target;
+        assert.equal(target.mode, mode);
+        assert.equal(target.station, station);
+    }
 });

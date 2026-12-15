@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.9.3 – Direkt über die Radioskala abstimmen
+
+- Ein Klick auf Signalrahmen oder Sendernamen stellt die genaue Frequenz und Betriebsart ein. Bei FT8 wählt OpenSDR die USB-Abstimmfrequenz. Ziehen verschiebt weiterhin den Ausschnitt.
+- Die Beschriftungen stehen über den Rahmen und verwenden die Schriftgröße der Favoriten. Die Signalrahmen sind so hoch wie die Bandbeschreibung. Überlappende Belegungen stehen je nach Platz in bis zu drei Zeilen übereinander.
+
 ## 2.2.9.2 – Radioskala im Signal-Wasserfall
 
 - Unter **Einstellungen → Radioskala** lässt sich die mitlaufende Skala ein- und ausblenden. Die Einstellung und der eigene Suchtext unter **Bandwahl** bleiben gespeichert.

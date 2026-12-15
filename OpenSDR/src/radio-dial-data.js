@@ -1,6 +1,6 @@
 import { matchingBands, bandName } from './bands.js';
 import { normalizeBandPlan } from './band-plans.js';
-import { isOnAir } from './stations.js';
+import { isOnAir, stationMode } from './stations.js';
 import { t } from './i18n.js';
 
 // Empfangsorientierung in kHz, keine exklusiven Zuweisungen. Quellen in BANDPLAN.md.
@@ -129,35 +129,39 @@ const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''
 export function dialEntries({ min, max, hz: tuned, country, plan, index = [], data, query = '', now = new Date(),
     favorites = [], live = '', demo = false, dab = [] }) {
     const groups = new Map(), terms = fold(query).trim().split(/\s+/).filter(Boolean);
-    function add(hz, width, name, rank = 1, detail = name) {
+    function add(hz, width, name, rank = 1, detail = name, mode = 'NBFM', tuneHz = hz, service, station) {
         if (hz < min || hz > max || !name) return;
         if (terms.length) {
             const search = fold(name + ' ' + detail);
             if (!terms.every(term => search.includes(term))) return;
         }
-        let item = groups.get(hz);
+        // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
+        const group = groups.get(hz) || [];
+        const target = { hz: tuneHz, mode, service, station };
+        const item = group.find(r => r.name === name && r.target.mode === mode && r.target.service === service && r.target.hz === tuneHz);
         if (!item) {
-            item = { hz, width, name, rank, details: new Set() };
-            groups.set(hz, item);
+            group.push({ hz, width, name, rank, target, details: [detail] });
+            groups.set(hz, group);
+        } else {
+            if (!item.details.includes(detail)) item.details.push(detail);
+            if (rank > item.rank) Object.assign(item, { rank, width, target });
         }
-        if (rank > item.rank) {
-            Object.assign(item, { name, rank, width, details: new Set([detail, ...item.details]) });
-        } else item.details.add(detail);
     }
-    for (const row of plan.markers) add(row.hz, row.width, row.name, row.rank, row.detail);
+    // FT8 wird am unteren Rand des USB-Fensters abgestimmt.
+    for (const row of plan.markers) add(row.hz, row.width, row.name, row.rank, row.detail, 'USB', row.hz - row.width / 2);
     if (min <= 30000000 || (country === 'DE' && min <= 108000000 && max >= 87500000)) {
         for (let i = lowerBound(index, min / 1000); i < index.length && index[i].khz <= max / 1000; i++) {
             const row = index[i], hz = Math.round(row.khz * 1000);
             if (row.fm) {
-                if (country === 'DE') add(hz, 150000, row.station, 2, row.station + ' · ' + row.city);
+                if (country === 'DE') add(hz, 150000, row.station, 2, row.station + ' · ' + row.city, stationMode(row), hz, undefined, row);
             } else if (hz <= 30000000 && isOnAir(row, now)) {
-                add(hz, 9000, row.station, 3, [row.station, row.country, row.language].filter(Boolean).join(' · '));
+                add(hz, 9000, row.station, 3, [row.station, row.country, row.language].filter(Boolean).join(' · '), stationMode(row), hz, undefined, row);
             }
         }
     }
     if (country === 'DE') {
         if (min <= 108000000 && max >= 87500000) {
-            for (const [freq, label] of data?.fm || []) add(freq * 100000, 150000, label.split(' · ')[0], 3, label);
+            for (const [freq, label] of data?.fm || []) add(freq * 100000, 150000, label.split(' · ')[0], 3, label, 'WBFM');
         }
         if (min < 137000000 && max >= 118000000) {
             for (const [channel, code, place, type] of data?.air || []) {
@@ -165,7 +169,7 @@ export function dialEntries({ min, max, hz: tuned, country, plan, index = [], da
                 if (f === null || f < min || f > max) continue;
                 const name = code + ' ' + type;
                 add(f, channel % 25 ? 7000 : 12000, name, type === 'TWR' ? 5 : 3,
-                    name + ' · ' + place + ' · ' + (channel / 1000).toFixed(3));
+                    name + ' · ' + place + ' · ' + (channel / 1000).toFixed(3), 'AM');
             }
         }
         for (const [first, last, start, step] of bos) {
@@ -173,11 +177,14 @@ export function dialEntries({ min, max, hz: tuned, country, plan, index = [], da
             for (let i = from; i <= last - first && start + i * step <= max; i++)
                 add(start + i * step, step * .7, 'BOS ' + String(first + i).padStart(2, '0'));
         }
-        for (const channel of dab) add(channel.hz, 1536000, 'DAB ' + channel.name, 2);
+        for (const channel of dab) add(channel.hz, 1536000, 'DAB ' + channel.name, 2, undefined, 'DAB');
     }
     if (max >= 156000000 && min <= 162050000) marineChannels(add, country === 'DE' ? data?.locks : undefined);
-    for (const row of favorites) add(row.hz, row.mode === 'WBFM' ? 150000 : row.mode === 'DAB' ? 1536000 : 9000, row.name, 7);
-    if (demo) add(99500000, 150000, 'TESTFM', 8);
-    if (live) add(tuned, live.width, live.name, 9);
-    return [...groups.values()].map(item => ({ ...item, details: [...item.details] }));
+    for (const row of favorites) add(row.hz, row.mode === 'WBFM' ? 150000 : row.mode === 'DAB' ? 1536000 : 9000, row.name, 7, undefined, row.mode || 'AM', row.hz, row.service);
+    if (demo) add(99500000, 150000, 'TESTFM', 8, undefined, 'WBFM');
+    if (live) add(tuned, live.width, live.name, 9, undefined, live.mode || 'WBFM');
+    return [...groups.values()].map(choices => {
+        choices.sort((a, b) => b.rank - a.rank);
+        return { ...choices[0], choices, details: choices.flatMap(c => c.details) };
+    });
 }

@@ -96,6 +96,11 @@ function scheduledDay(days, utcDay) {
     return active.has(utcDay);
 }
 
+export function stationMode(row) {
+    if (row.fm) return 'WBFM';
+    return ['-CW', '-USB', '-LSB'].includes(row.language) ? row.language.slice(1) : 'AM';
+}
+
 export function isOnAir(row, date) {
     const minute = date.getUTCHours() * 60 + date.getUTCMinutes();
     const day = date.getUTCDay();

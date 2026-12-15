@@ -254,10 +254,10 @@ export const settingsHelp = [
     {
         id: 'radio-dial-enabled',
         text: {
-            de: 'Zeigt Bänder, Betriebsarten und mögliche Sender unten im Signal-Wasserfall. Unter Bandwahl lassen sich Land und Ortsfilter wählen. +N zählt weitere Einträge derselben Frequenz. Die Skala zeigt Plandaten, auch ohne Empfang.',
-            en: 'Shows bands, modes and possible stations at the bottom of the RF waterfall. Country and location filters are under Bands. +N counts other entries on the same frequency. The dial shows listings even without reception.',
-            fr: 'Affiche les bandes, les modes et les stations possibles en bas de la cascade RF. Le pays et le filtre local se règlent dans Bandes. +N indique les autres entrées sur la même fréquence. Les données restent visibles même sans réception.',
-            it: 'Mostra bande, modi e possibili stazioni in fondo alla cascata RF. Paese e filtro locale si scelgono in Bande. +N indica altre voci sulla stessa frequenza. I dati sono visibili anche senza ricezione.'
+            de: 'Zeigt mögliche Sender, Betriebsarten und Bänder im Signal-Wasserfall. Ein Klick auf Rahmen oder Namen stellt Frequenz und Betriebsart ein. Ziehen verschiebt den Ausschnitt. +N zählt weitere Belegungen derselben Frequenz. Unter Bandwahl lassen sich Land und Ort wählen.',
+            en: 'Shows possible stations, modes and bands on the RF waterfall. Click a frame or name to tune the frequency and mode. Drag to pan. +N counts additional entries on the same frequency. Country and location filters are under Bands.',
+            fr: 'Affiche les stations possibles, les modes et les bandes sur la cascade RF. Un clic sur le cadre ou le nom règle la fréquence et le mode. Le glissement déplace la vue. +N indique les autres entrées sur la même fréquence. Le pays et le lieu se règlent dans Bandes.',
+            it: 'Mostra stazioni possibili, modi e bande nella cascata RF. Un clic sulla cornice o sul nome imposta frequenza e modo. Il trascinamento sposta la vista. +N indica altre voci sulla stessa frequenza. Paese e località si scelgono in Bande.'
         }
     },
     {
