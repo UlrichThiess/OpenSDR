@@ -14,7 +14,7 @@ export { readLocal, writeLocal } from './settings-storage.js';
 export const preferencesKey = 'websdr-preferences-v1';
 export const bandwidthOptions = receiverBandwidths;
 export const controlDefaults = {
-    'help-enabled': true, 'news-ticker-enabled': true,
+    'help-enabled': true, 'news-ticker-enabled': true, 'radio-dial-enabled': true, 'radio-dial-search': '',
     'dab-service': '', source: 'usb', 'usb-receiver': 'rtl', 'rtl-sample-rate': '2048000', 'rsp-sample-rate': '2048000', 'rsp-device-serial': '',
     'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'rsp-gr': 40, 'rsp-agc': true,
     'rsp-bias': false, 'rsp-fm-notch': false, 'rsp-dab-notch': false, 'rsp-am-notch': false, agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
@@ -68,7 +68,7 @@ export function normalizePreferences(value, now = new Date()) {
     const config = object(value), input = migratePlotControls(object(config.controls)), details = object(config.details), scope = object(config.scope);
     const mode = choice(config.mode, Object.keys(bandwidthOptions), 'WBFM');
     const controls = { ...controlDefaults };
-    for (const id of ['help-enabled', 'news-ticker-enabled', 'agc', 'stereo', 'station-now', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
+    for (const id of ['help-enabled', 'news-ticker-enabled', 'radio-dial-enabled', 'agc', 'stereo', 'station-now', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
     // Bisherigen Ein/Aus-Schalter auch aus alten JSON-Sicherungen uebernehmen.
     for (const id of ['peak-hold', 'audio-peak-hold']) controls[id] = choice(input[id], ['10', '20', '30', 'Infinity', 'off'], input[id] === true ? 'Infinity' : 'off');
     controls['audio-level-offset'] = range(input['audio-level-offset'], -120, 120, 0);
@@ -108,6 +108,7 @@ export function normalizePreferences(value, now = new Date()) {
     if (mode === 'DAB') { controls['sample-rate'] = '2048000'; controls['direct-sampling'] = 'off'; }
     controls.bandwidth = choice(input.bandwidth, bandwidthOptions[mode], null);
     controls['station-search'] = typeof input['station-search'] === 'string' ? input['station-search'].slice(0, 500) : '';
+    controls['radio-dial-search'] = typeof input['radio-dial-search'] === 'string' ? input['radio-dial-search'].slice(0, 64) : '';
     controls['band-search'] = typeof input['band-search'] === 'string' ? input['band-search'].slice(0, 100) : '';
     controls['band-group'] = choice(input['band-group'], ['all', 'ham', 'sw', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility'], 'all');
     const plan = normalizeBandPlan(input['itu-region'], input['band-country']);

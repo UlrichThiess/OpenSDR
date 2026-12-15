@@ -252,6 +252,15 @@ export const settingsHelp = [
         }
     },
     {
+        id: 'radio-dial-enabled',
+        text: {
+            de: 'Zeigt Bänder, Betriebsarten und mögliche Sender unten im Signal-Wasserfall. Unter Bandwahl lassen sich Land und Ortsfilter wählen. +N zählt weitere Einträge derselben Frequenz. Die Skala zeigt Plandaten, auch ohne Empfang.',
+            en: 'Shows bands, modes and possible stations at the bottom of the RF waterfall. Country and location filters are under Bands. +N counts other entries on the same frequency. The dial shows listings even without reception.',
+            fr: 'Affiche les bandes, les modes et les stations possibles en bas de la cascade RF. Le pays et le filtre local se règlent dans Bandes. +N indique les autres entrées sur la même fréquence. Les données restent visibles même sans réception.',
+            it: 'Mostra bande, modi e possibili stazioni in fondo alla cascata RF. Paese e filtro locale si scelgono in Bande. +N indica altre voci sulla stessa frequenza. I dati sono visibili anche senza ricezione.'
+        }
+    },
+    {
         id: 'news-ticker-enabled',
         text: {
             de: 'Zeigt neue RDS-/DLS- und TMC-/TPEG-Meldungen als Lauftext im Kopf an. Bei Ja bleibt der grüne Rahmen auch ohne Meldung sichtbar; bei Nein werden Rahmen und Lauftext ausgeblendet.',
@@ -424,6 +433,15 @@ export const interfaceHelp = [
             en: 'Limits the band list to a category such as amateur radio, broadcasting or airband. All bands shows every entry matching the selected band plan.',
             fr: 'Limite la liste à un usage, par exemple radioamateur, radiodiffusion ou aviation. Toutes les bandes affiche les entrées correspondant au plan sélectionné.',
             it: 'Limita l’elenco a un uso, ad esempio radioamatori, radiodiffusione o aviazione. Tutte le bande mostra le voci del piano selezionato.'
+        }
+    },
+    {
+        id: 'radio-dial-search',
+        text: {
+            de: 'Filtert nur die Beschriftungen der Radioskala nach Ort, Sender, Flugplatzkennung oder Kanal. Beispiele sind Berlin, EDDF oder Iffezheim. Ein leeres Feld zeigt wieder alle passenden Einträge.',
+            en: 'Filters radio dial labels by place, station, airport code or channel. Examples include Berlin, EDDF and Iffezheim. An empty field restores all matching entries.',
+            fr: 'Filtre les noms du cadran par lieu, station, code d’aérodrome ou canal, par exemple Berlin, EDDF ou Iffezheim. Un champ vide rétablit toutes les entrées.',
+            it: 'Filtra le etichette della scala per località, stazione, codice aeroportuale o canale, ad esempio Berlino, EDDF o Iffezheim. Un campo vuoto ripristina tutte le voci.'
         }
     },
     {

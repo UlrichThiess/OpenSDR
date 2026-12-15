@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.2.9.1', error, stack: error?.stack,
+            const details = { version: '2.2.9.2', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.2.9.1" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.2.9.2" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.9.1</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.9.2</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -138,6 +138,7 @@
           <div id="kiwi-sources" class="kiwi-sources"></div>
           <div class="settings-divider" role="separator"></div>
           <label class="source-select"><span>Erklärungsfenster</span><input id="help-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
+          <label class="source-select"><span>Radioskala</span><input id="radio-dial-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Laufband</span><input id="news-ticker-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Werbung Stumm</span><input id="ad-mute" class="settings-switch" type="checkbox" role="switch" /></label>
           <div class="settings-divider" role="separator"></div>
@@ -191,6 +192,7 @@
             <div id="rf-waterfall-section" class="chart-wrap waterfall-chart frequency-chart">
               <div class="waterfall-legend"><div id="waterfall-gradient" role="slider" tabindex="0" aria-label="Wasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" data-help="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div></div>
               <canvas id="waterfall" aria-label="Wasserfalldiagramm" tabindex="0"></canvas><canvas id="waterfall-time" class="waterfall-time" aria-hidden="true"></canvas>
+              <canvas id="radio-dial" aria-label="Radioskala" role="img" hidden></canvas>
             </div>
           </div>
           </div>
@@ -260,6 +262,7 @@
         <div class="band-location"><label>ITU-Region<select id="itu-region"><option value="1">Region 1 · Europa/Afrika</option><option value="2">Region 2 · Amerika</option><option value="3">Region 3 · Asien/Pazifik</option></select></label><label>Land<select id="band-country"><option value="region">Regionaler Bandplan</option></select></label></div>
         <label class="sr-only" for="band-group">Bandgruppe</label><select id="band-group"><option value="all">Alle Bänder</option><option value="ham">HAM · Amateurfunk</option><option value="sw">KW-Rundfunk</option><option value="broadcast">Rundfunk · LW/MW/UKW/Digital</option><option value="bos">BOS</option><option value="air">Flugfunk</option><option value="marine">See- und Binnenfunk</option><option value="personal">CB · Freenet · PMR</option><option value="utility">Daten · Satelliten · SRD</option></select>
         <input id="band-search" type="search" placeholder="Band suchen …" aria-label="Band suchen" />
+        <input id="radio-dial-search" type="search" maxlength="64" placeholder="Skala: Ort, Sender, ICAO …" aria-label="Radioskala filtern" />
         <div id="band-list" class="band-list"></div>
         <p id="band-status" class="band-status" role="status"></p>
       </section>
@@ -406,6 +409,6 @@
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.2.9.1"></script>
+  <script defer src="./assets/app.js?v=2.2.9.2"></script>
 </body>
 </html>

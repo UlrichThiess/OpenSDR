@@ -15,7 +15,8 @@ import { RSP_RATES, RTL_RATES, rspConfig, rspLnaMax } from './rsp-usb.js';
 import { t, tr, locale, language, translateDocument } from './i18n.js';
 import { Radio } from '@jtarrio/webrtlsdr/radio.js';
 import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
-import { DabReceiver, DAB_RATE, nearestDabChannel } from './dab.js';
+import { initRadioDial } from './radio-dial.js';
+import { DabReceiver, DAB_RATE, nearestDabChannel, dabChannels } from './dab.js';
 import { initDabView } from './dab-view.js';
 import { DabScanner } from './dab-scan.js';
 import { initNewsTicker } from './news-ticker.js';
@@ -187,7 +188,7 @@ let smooth = levels.smooth;
 let lastSpectrumTime = 0;
 let lastSpectrumVersion = 0;
 let rfLevelScale = null;
-let rfFrequencyScale = null;
+let rfFrequencyScale = null, radioDial;
 const waterfallClock = new WaterfallClock();
 const waterfallRow = new WaterfallRow();
 const waterfallTimeline = new WaterfallTimeline();
@@ -297,6 +298,7 @@ function setAxes() {
     if (width <= 0 || axisSignature === signature) return;
     axisSignature = signature;
     rfFrequencyScale?.refresh();
+    radioDial?.refresh();
     const ticks = frequencyTicks(plotCenter(), plotSpan('spectrum'), width, locale, state.hz);
     for (const id of ['spectrum', 'waterfall']) axisTicks.set(id, ticks);
     $('rf-frequency-ticks').replaceChildren(...ticks.map((tick) => {
@@ -1331,12 +1333,12 @@ function wireControls() {
     $('band-search').addEventListener('input', renderBands);
     $('itu-region').addEventListener('change', () => {
         if (countries[$('band-country').value] !== $('itu-region').value) $('band-country').value = 'region';
-        $('band-status').textContent = ''; renderBands(); refreshFavoriteBands();
+        $('band-status').textContent = ''; renderBands(); refreshFavoriteBands(); radioDial.refresh();
     });
     $('band-country').addEventListener('change', () => {
         const region = countries[$('band-country').value];
         if (region) $('itu-region').value = region;
-        $('band-status').textContent = ''; renderBands(); refreshFavoriteBands();
+        $('band-status').textContent = ''; renderBands(); refreshFavoriteBands(); radioDial.refresh();
     });
     wireChart($('spectrum'));
     wireChart($('waterfall'));
@@ -1527,9 +1529,21 @@ initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall
 wireControls();
 const explanations = initReceiverHelp($('receiver-controls'), $('settings-menu'), { enabled: preferences.controls['help-enabled'] });
 $('help-enabled').addEventListener('change', () => explanations.setEnabled($('help-enabled').checked));
+radioDial = initRadioDial({
+    canvas: $('radio-dial'), waterfall: $('waterfall'), toggle: $('radio-dial-enabled'), search: $('radio-dial-search'),
+    read: () => {
+        const name = state.playing && (state.mode === 'WBFM' ? rds.stationName : state.mode === 'DAB' ? state.dabEnsemble : '');
+        return {
+            bounds: plotBounds(), hz: state.hz, stations: state.stations, favorites: state.custom,
+            region: $('itu-region').value, country: $('band-country').value, dab: dabChannels,
+            demo: $('source').value === 'demo' && state.mode !== 'DAB',
+            live: name ? { name, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
+        };
+    }
+});
 const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', read: (x, y) => {
     const bounds = plotBounds(), frequency = position => bounds.min + position * (bounds.max - bounds.min);
-    if (id === 'waterfall') return { frequency: frequency(x), ...waterfallSamples.read(x * $(id).width, y * $(id).height) };
+    if (id === 'waterfall') return { frequency: frequency(x), detail: radioDial.detail(x, y), ...waterfallSamples.read(x * $(id).width, y * $(id).height) };
     if ($('spectrum-view').value === '3d') { const point = spectrumHistory.pick(x, y); return { frequency: frequency(point.position), db: point.db }; }
     const level = spectrumBounds(); return { frequency: frequency(x), db: level.max - y * (level.max - level.min) };
 } }));
@@ -1594,9 +1608,10 @@ const axisObserver = new ResizeObserver(setAxes);
 for (const id of ['spectrum', 'waterfall']) axisObserver.observe($(id));
 renderPresets();
 renderBands();
-const stationsLoaded = loadStations();
+const stationsLoaded = loadStations().then(() => radioDial.refresh());
 requestAnimationFrame(loop);
 const updateClock = () => {
+    if ($('radio-dial-enabled').checked) radioDial.refresh();
     adMute.checkDeadline();
     const now = new Date();
     $('utc-clock').textContent = `${now.toISOString().slice(11, 19)} UTC`;

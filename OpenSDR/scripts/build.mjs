@@ -62,6 +62,8 @@ if (locationFiles.length) {
 await writeFile(at('dist/assets/tmc.js'), `/*! TMC location tables and BASt ECL 4.01. Converted for OpenSDR; sources, versions and licenses: THIRD_PARTY_NOTICES.md. */\nwindow.OpenSDRTmcData = ${JSON.stringify(tmc).replaceAll('<', '\\u003c')};\n`);
 const data = { eibi: await read('public/eibi.csv'), fm: await read('public/fm-de.csv'), season: JSON.parse(await read('public/eibi-meta.json')).season };
 await writeFile(at('dist/assets/stations.js'), `// EiBi / OnAir-channels. Bedingungen siehe THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRStations = ${JSON.stringify(data).replaceAll('<', '\\u003c')};\n`);
+const dialDE = JSON.parse(await read('public/radio-dial-de.json'));
+await writeFile(at('dist/assets/radio-dial-de.js'), `// OpenSDR · Quellen und Stand in BANDPLAN.md\nwindow.OpenSDRDialDE = ${JSON.stringify(dialDE).replaceAll('<', '\\u003c')};\n`);
 await cp(at('src/logo.png'), at('dist/assets/logo.png'));
 await cp(at('src/style.css'), at('dist/assets/style.css'));
 await writeFile(at('dist/index.html'), (await read('src/index.html')).replaceAll('__OPENSDR_VERSION__', version).replaceAll('__OPENSDR_VERSION_URL__', versionUrl));

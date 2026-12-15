@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.9.2 – Radioskala im Signal-Wasserfall
+
+- Unter **Einstellungen → Radioskala** lässt sich die mitlaufende Skala ein- und ausblenden. Die Einstellung und der eigene Suchtext unter **Bandwahl** bleiben gespeichert.
+- Goldene Rahmen markieren mögliche Sender und Kanäle. Bandgrenzen und ausgewählte Betriebsarten wie CW, SSB und FT8 folgen der Frequenzachse. Favoriten und empfangene RDS- oder DAB-Namen haben Vorrang.
+- Das deutsche Zusatzpaket enthält UKW-Sender, Flugplätze und Schleusen. Die Skala berücksichtigt außerdem UTC-Sendezeiten, BOS-Kanalblöcke und See- und Binnenfunk. [Abdeckung und Quellen](BANDPLAN.md)
+
 ## 2.2.9.1 – Filterfavoriten ein- und ausschalten
 
 - Über festen Filterfavoriten erscheint der normale Mauszeiger. Die Greifhand kennzeichnet selbst angelegte, verschiebbare Favoriten.

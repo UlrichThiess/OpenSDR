@@ -1,0 +1,183 @@
+import { matchingBands, bandName } from './bands.js';
+import { normalizeBandPlan } from './band-plans.js';
+import { isOnAir } from './stations.js';
+import { t } from './i18n.js';
+
+// Empfangsorientierung in kHz, keine exklusiven Zuweisungen. Quellen in BANDPLAN.md.
+// Jede Grenze eroeffnet einen Abschnitt bis zur naechsten Grenze.
+const modesR1 = {
+    'ham-160': [1810, 'CW', 1838, 'DIG', 1843, 'SSB', 2000],
+    'ham-80': [3500, 'CW', 3570, 'DIG', 3600, 'SSB', 3800],
+    'ham-60': [5351.5, 'CW', 5354, 'USB', 5366, 'DIG', 5366.5],
+    'ham-40': [7000, 'CW', 7040, 'DIG', 7060, 'SSB', 7200],
+    'ham-30': [10100, 'CW', 10130, 'DIG', 10150],
+    'ham-20': [14000, 'CW', 14070, 'DIG', 14099, 'IBP', 14101, 'DIG', 14112, 'SSB', 14350],
+    'ham-17': [18068, 'CW', 18095, 'DIG', 18109, 'IBP', 18111, 'DIG', 18120, 'SSB', 18168],
+    'ham-15': [21000, 'CW', 21070, 'DIG', 21149, 'IBP', 21151, 'SSB', 21450],
+    'ham-12': [24890, 'CW', 24915, 'DIG', 24929, 'IBP', 24931, 'DIG', 24940, 'SSB', 24990],
+    'ham-10': [28000, 'CW', 28070, 'DIG', 28190, 'IBP', 28300, 'DIG', 28320, 'SSB', 29000,
+        'AM', 29100, 'FM', 29200, 'DIG', 29300, 'SAT', 29510, '', 29520, 'FM', 29700],
+    'ham-6': [50000, 'CW', 50100, 'SSB', 50300, 'DIG', 50500, '', 50700, 'FM / DV', 50900, '', 51200, 'FM / DV', 51600],
+    'ham-2': [144035, 'CW', 144150, 'SSB / CW', 144400, 'BCN', 144490, '', 145000, 'FM', 145800, 'SAT', 146000],
+    'ham-70cm': [432000, 'CW', 432100, 'SSB / CW', 432400, 'BCN', 432490, '', 433394, 'FM', 433581,
+        '', 433625, 'DIG', 433775, '', 435000, 'SAT / ATV', 438000, '', 438650, 'FM', 439425]
+};
+const ft8 = [1840, 3573, 5357, 7074, 10136, 14074, 18100, 21074, 24915, 28074, 50313, 144174, 432174];
+
+export function dialPlan(region, country) {
+    ({ region, country } = normalizeBandPlan(region, country));
+    const bands = [], modes = [], markers = [];
+    for (const band of matchingBands('all', '', region, country)) {
+        const { id, group, low, high } = band;
+        let name = bandName(band);
+        if (group === 'ham') name += ' · ' + t('Amateurfunk');
+        if (group === 'sw') name = name.split(' · ')[0] + ' · ' + t('Rundfunk');
+        if (group === 'air' && id !== 'adsb') name = t('Flugfunk') + ' · ' + name;
+        if (id.startsWith('bos-') && !name.includes('BOS')) name = 'BOS · ' + name;
+        if (id === 'fm') name = t('UKW-Radio');
+        // Bei analogem BOS-Funk nur die tatsaechlichen Kanalbloecke markieren.
+        if (group === 'bos' && /^bos-[0-9]+$/.test(id)) {
+            for (const [first, last, start, step] of bos) {
+                if (start < low || start > high) continue;
+                bands.push({ ...band, name, low: start - step / 2, high: start + (last - first + .5) * step });
+            }
+        } else bands.push({ ...band, name });
+        if (group !== 'ham') continue;
+        const sections = region === '1' ? modesR1[band.segment ? id.replace(/-\d+$/, '') : id] || [] : [];
+        const edges = new Set([low, high]);
+        const windows = ft8.map(khz => khz * 1000).filter(hz => hz >= low && hz + 3000 <= high);
+        for (const hz of windows) {
+            edges.add(hz); edges.add(hz + 3000);
+            markers.push({ hz: hz + 1500, width: 3000, name: 'FT8', detail: 'FT8 · USB ' + hz / 1000 + ' kHz', rank: 6 });
+        }
+        for (let i = 0; i < sections.length; i += 2) {
+            const hz = sections[i] * 1000;
+            if (hz > low && hz < high) edges.add(hz);
+        }
+        const sorted = [...edges].sort((a, b) => a - b);
+        for (let i = 1; i < sorted.length; i++) {
+            const start = sorted[i - 1], end = sorted[i];
+            let label = '';
+            for (let j = 0; j + 2 < sections.length; j += 2) {
+                if (start >= sections[j] * 1000 && start < sections[j + 2] * 1000) label = sections[j + 1];
+            }
+            if (windows.some(hz => start >= hz && start < hz + 3000)) label = 'FT8';
+            if (label) modes.push({ low: start, high: end, name: label });
+        }
+    }
+    return { bands, modes, markers };
+}
+
+// Ein 8,33-kHz-Kanal ist keine Traegerfrequenz. Kanalnummer in kHz, Ergebnis in Hz.
+export function airCarrier(channel) {
+    const offset = channel % 25;
+    if (offset === 0) return channel * 1000;
+    if (![5, 10, 15].includes(offset)) return null;
+    return (channel - offset) * 1000 + Math.round((offset / 5 - 1) * 25000 / 3);
+}
+
+// Analoge BOS-Kanalmitten, ohne Annahmen zu Belegung oder Organisation.
+const bos = [
+    // erster Kanal, letzter Kanal, erste Mittenfrequenz und Raster in Hz
+    [801, 809, 34360000, 20000], [801, 809, 38460000, 20000], [821, 827, 38860000, 20000],
+    [831, 832, 34960000, 20000], [831, 870, 39060000, 20000],
+    [844, 866, 35220000, 20000], [871, 873, 35760000, 20000],
+    [347, 375, 74215000, 20000], [397, 510, 75215000, 20000], [347, 509, 84015000, 20000],
+    [101, 125, 165210000, 20000], [101, 125, 169810000, 20000],
+    [1, 92, 167560000, 20000], [1, 92, 172160000, 20000],
+    [690, 799, 443600000, 12500], [690, 799, 448600000, 12500]
+];
+
+export function marineChannels(add, locks = {}) {
+    // Schiff und Land bei Duplex getrennt, Simplex nur einmal.
+    for (let i = 1; i <= 57; i++) {
+        const ch = i % 2 ? 60 + (i - 1) / 2 : i / 2;
+        const hz = 156000000 + i * 25000;
+        const duplex = ch <= 5 || ch === 7 || (ch >= 18 && ch <= 28) || (ch >= 60 && ch <= 66) || (ch >= 78 && ch <= 86);
+        const tag = 'K' + String(ch).padStart(2, '0');
+        const suffix = ch === 70 ? ' · DSC' : '';
+        const names = locks[ch] || [];
+        for (const f of duplex ? [hz, hz + 4600000] : [hz]) {
+            if (names.length) {
+                for (const name of names) {
+                    const place = /schleuse|hebewerk/i.test(name) ? name : t('Schleuse') + ' ' + name;
+                    add(f, 14000, tag + ' · ' + name, 4, tag + ' · ' + (f > hz ? t('Landfunkstelle') : t('Schiff')) + ' · ' + place);
+                }
+            } else add(f, 14000, tag + suffix, ch === 16 || ch === 70 ? 4 : 1);
+        }
+    }
+    add(161975000, 20000, 'AIS 1', 5);
+    add(162025000, 20000, 'AIS 2', 5);
+}
+
+export function stationIndex(rows) {
+    // Nur Verweise sortieren. Die Reihenfolge der Senderliste bleibt unveraendert.
+    return rows.filter(r => !r.fm || (r.station !== 'Programm unbekannt' && /[\p{L}\d]/u.test(r.station)))
+        .sort((a, b) => a.khz - b.khz);
+}
+
+function lowerBound(entries, khz) {
+    let a = 0, b = entries.length;
+    while (a < b) {
+        const mid = (a + b) >>> 1;
+        if (entries[mid].khz < khz) a = mid + 1; else b = mid;
+    }
+    return a;
+}
+
+const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss');
+export function dialEntries({ min, max, hz: tuned, country, plan, index = [], data, query = '', now = new Date(),
+    favorites = [], live = '', demo = false, dab = [] }) {
+    const groups = new Map(), terms = fold(query).trim().split(/\s+/).filter(Boolean);
+    function add(hz, width, name, rank = 1, detail = name) {
+        if (hz < min || hz > max || !name) return;
+        if (terms.length) {
+            const search = fold(name + ' ' + detail);
+            if (!terms.every(term => search.includes(term))) return;
+        }
+        let item = groups.get(hz);
+        if (!item) {
+            item = { hz, width, name, rank, details: new Set() };
+            groups.set(hz, item);
+        }
+        if (rank > item.rank) {
+            Object.assign(item, { name, rank, width, details: new Set([detail, ...item.details]) });
+        } else item.details.add(detail);
+    }
+    for (const row of plan.markers) add(row.hz, row.width, row.name, row.rank, row.detail);
+    if (min <= 30000000 || (country === 'DE' && min <= 108000000 && max >= 87500000)) {
+        for (let i = lowerBound(index, min / 1000); i < index.length && index[i].khz <= max / 1000; i++) {
+            const row = index[i], hz = Math.round(row.khz * 1000);
+            if (row.fm) {
+                if (country === 'DE') add(hz, 150000, row.station, 2, row.station + ' · ' + row.city);
+            } else if (hz <= 30000000 && isOnAir(row, now)) {
+                add(hz, 9000, row.station, 3, [row.station, row.country, row.language].filter(Boolean).join(' · '));
+            }
+        }
+    }
+    if (country === 'DE') {
+        if (min <= 108000000 && max >= 87500000) {
+            for (const [freq, label] of data?.fm || []) add(freq * 100000, 150000, label.split(' · ')[0], 3, label);
+        }
+        if (min < 137000000 && max >= 118000000) {
+            for (const [channel, code, place, type] of data?.air || []) {
+                const f = airCarrier(channel);
+                if (f === null || f < min || f > max) continue;
+                const name = code + ' ' + type;
+                add(f, channel % 25 ? 7000 : 12000, name, type === 'TWR' ? 5 : 3,
+                    name + ' · ' + place + ' · ' + (channel / 1000).toFixed(3));
+            }
+        }
+        for (const [first, last, start, step] of bos) {
+            const from = Math.max(0, Math.ceil((min - start) / step));
+            for (let i = from; i <= last - first && start + i * step <= max; i++)
+                add(start + i * step, step * .7, 'BOS ' + String(first + i).padStart(2, '0'));
+        }
+        for (const channel of dab) add(channel.hz, 1536000, 'DAB ' + channel.name, 2);
+    }
+    if (max >= 156000000 && min <= 162050000) marineChannels(add, country === 'DE' ? data?.locks : undefined);
+    for (const row of favorites) add(row.hz, row.mode === 'WBFM' ? 150000 : row.mode === 'DAB' ? 1536000 : 9000, row.name, 7);
+    if (demo) add(99500000, 150000, 'TESTFM', 8);
+    if (live) add(tuned, live.width, live.name, 9);
+    return [...groups.values()].map(item => ({ ...item, details: [...item.details] }));
+}

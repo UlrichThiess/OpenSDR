@@ -54,7 +54,7 @@ export class WaterfallSamples {
 }
 
 const formats = new Map();
-export function cursorText({ frequency, db, utc }, { waterfall = false, rf = false, language = locale } = {}) {
+export function cursorText({ frequency, db, utc, detail }, { waterfall = false, rf = false, language = locale } = {}) {
     const key = `${language}/${rf}`;
     if (!formats.has(key)) formats.set(key, {
         format: new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
@@ -64,6 +64,7 @@ export function cursorText({ frequency, db, utc }, { waterfall = false, rf = fal
     const lines = [`${frequencyFormat.format(rf ? frequency / 1e6 : frequency)} ${rf ? 'MHz' : 'Hz'}`,
         `${Number.isFinite(db) ? format.format(db) : '—'} dBFS`];
     if (waterfall) lines.push(Number.isFinite(utc) ? new Date(utc).toISOString().slice(11, 23) + ' UTC' : '— UTC');
+    if (detail) lines.push('', detail);
     return lines.join('\n');
 }
 

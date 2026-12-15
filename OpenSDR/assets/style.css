@@ -345,7 +345,7 @@ main { padding: 6px 0; min-width: 0; }
 #audio-spectrum, #audio-waterfall { cursor: crosshair; }
 .plot-cursor { position: fixed; z-index: 20; pointer-events: none; overflow: hidden; }
 .plot-cursor[hidden] { display: none; }
-.plot-cursor-info { position: absolute; padding: 5px 7px; border: 1px solid #599c91; border-radius: 4px; background: #0b1c28ed; color: #e1f4ef; font: 11px/1.5 ui-monospace, monospace; white-space: pre; }
+.plot-cursor-info { position: absolute; width: max-content; max-width: calc(100% - 4px); overflow-wrap: anywhere; padding: 5px 7px; border: 1px solid #599c91; border-radius: 4px; background: #0b1c28ed; color: #e1f4ef; font: 11px/1.5 ui-monospace, monospace; white-space: pre-wrap; }
 .chart-tick-row { pointer-events: none; font-variant-numeric: tabular-nums; }
 .frequency-digits { display: flex; align-items: center; width: 100%; max-width: 430px; margin: 4px 0 6px; gap: 4px; }
 .frequency-digit { position: relative; min-width: 0; flex: 1; max-width: 38px; height: 66px; padding: 0; border: 1px solid #2c4556; border-radius: 5px; background: #0d1b28; color: #d7eff2; font: 500 clamp(20px, 4cqw, 38px)/1 ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; cursor: pointer; }
@@ -574,7 +574,7 @@ main { padding: 6px 0; min-width: 0; }
 .y-axis[role=slider] { cursor: ns-resize; touch-action: none; user-select: none; border-radius: 3px; }
 .y-axis[role=slider]:hover, .y-axis.adjusting { background: #69e9bd15; }
 .dock-panel[data-panel=bands] { height: 310px; min-height: 200px; }
-.bands-card { padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0; }
+.bands-card { overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0; }
 .bands-card > select, .bands-card > input { width: 100%; min-width: 0; }
 .band-location { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 0 0 auto; }
 .band-location label { display: flex; flex-direction: column; min-width: 0; gap: 4px; color: #a0b7c8; font-size: 11px; }
@@ -602,7 +602,7 @@ main { padding: 6px 0; min-width: 0; }
 .frequency-editor input { flex: 1 1 auto; min-width: 0; width: 100%; font: 600 23px ui-monospace, monospace; color: #e4f3f6; background: #0c1724; border: 1px solid #405b6e; border-radius: 4px; padding: 6px; }
 .frequency-editor input[aria-invalid=true] { border-color: #ff8585; }
 .frequency-editor > span { flex: 0 0 auto; color: #a3bccb; }
-#band-group, #band-group option, #band-search, #itu-region, #itu-region option, #band-country, #band-country option { font-size: 14px; }
+#band-group, #band-group option, #band-search, #radio-dial-search, #itu-region, #itu-region option, #band-country, #band-country option { font-size: 14px; }
 
 .favorite-dialog { width: min(360px, calc(100vw - 32px)); padding: 22px; color: #d7e8f1; background: #172231; border: 1px solid #426377; border-radius: 10px; box-shadow: 0 16px 60px #0009; }
 .favorite-dialog::backdrop { background: #030a13b8; }
@@ -770,6 +770,8 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 }
 #rf-spectrum-section:has(#kiwi-spectrum-status:not([hidden])) #spectrum { opacity: .35; }
 .rf-card .waterfall-chart { grid-template-rows: minmax(0, 1fr); }
+#radio-dial { width: 100%; height: min(100%, 116px); align-self: end; min-width: 0; min-height: 0; z-index: 2; pointer-events: none; }
+#radio-dial[hidden], #radio-dial-search[hidden] { display: none; }
 .rf-card .waterfall-chart canvas, .rf-card .waterfall-legend { grid-row: 1; }
 .rf-card #spectrum, .rf-card #waterfall { height: 100%; min-height: 0; min-width: 0; }
 @container (max-width: 320px) {
