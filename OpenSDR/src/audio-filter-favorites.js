@@ -14,6 +14,7 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
     let editing = null, draft, previousHeight = 0, initialized = false, previousOpen = region.open;
     const visible = () => sortFavorites([...fixed, ...items], sort);
     const signature = value => JSON.stringify(normalizeAudioFilter(value));
+    const isActive = row => !!row && signature({ ...row.filter, bypass: false }) === signature(snapshotFilter());
     const grow = () => {
         if (panel.classList.contains('is-collapsed')) return;
         const height = region.getBoundingClientRect().height + 7;
@@ -40,14 +41,18 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
     const render = initFavorites(list, {
         getItems: visible, getSort: () => sort, label: row => row.name, details: audioFilterFavoriteDetails,
         isMutable: row => !fixed.includes(row), contextEdit: true,
-        isActive: row => !!row && signature(row.filter) === signature(snapshotFilter()),
+        isActive,
         fallbackFocus: () => $('graph'), onRender: grow,
         onChange: (rows, reordered) => {
             items = normalizeAudioFilterFavorites(rows.filter(row => !fixed.includes(row)));
             if (reordered) sort = 'manual';
             onChange();
         },
-        onSelect: row => { restoreFilter(row.filter); render.refreshActive(); }, onEdit: open
+        onSelect: row => {
+            restoreFilter({ ...row.filter, bypass: isActive(row) });
+            render.refreshActive();
+        },
+        onEdit: open
     });
     initFavoriteSortMenu(region, $('sort-menu'), by => { sort = by; render(); onChange(); });
     region.addEventListener('toggle', () => { grow(); onChange(); });

@@ -112,10 +112,14 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
             button.className = 'preset'; button.type = 'button'; button.draggable = false;
             button.textContent = label(preset);
             button.dataset.help = details(preset);
-            button.setAttribute('aria-description', contextEdit
-                ? t('Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen')
-                : isMutable(preset) ? t('Rechtsklick: Sortierung · F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen / Entf: entfernen') : t('Fester Favorit · Rechtsklick: Sortierung'));
-            button.setAttribute('aria-haspopup', contextEdit ? 'dialog' : 'menu');
+            const mutable = isMutable(preset);
+            if (!mutable) button.classList.add('preset-fixed');
+            if (mutable || !contextEdit) {
+                button.setAttribute('aria-description', contextEdit
+                    ? t('Rechtsklick / F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen: entfernen · Alt + Pfeiltasten: sortieren · Entf: entfernen')
+                    : mutable ? t('Rechtsklick: Sortierung · F2: bearbeiten · Ziehen: sortieren · außerhalb ablegen / Entf: entfernen') : t('Fester Favorit · Rechtsklick: Sortierung'));
+                button.setAttribute('aria-haspopup', contextEdit ? 'dialog' : 'menu');
+            }
             wrapper.append(button);
             nodes.push(wrapper);
         });

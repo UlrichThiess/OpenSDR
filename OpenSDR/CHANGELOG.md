@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.9.1 – Filterfavoriten ein- und ausschalten
+
+- Über festen Filterfavoriten erscheint der normale Mauszeiger. Die Greifhand kennzeichnet selbst angelegte, verschiebbare Favoriten.
+- Ein erneuter Klick auf einen aktiven Filterfavoriten schaltet den Audiofilter aus. Die Kurve bleibt erhalten. Der nächste Klick aktiviert den Filter wieder.
+
 ## 2.2.9 — 15. Dezember 2026
 
 ### KiwiSDR direkt im Browser

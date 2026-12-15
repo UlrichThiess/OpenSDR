@@ -131,6 +131,7 @@ main { padding: 12px 0 20px; }
 .preset-wrapper { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; }
 .preset-band-divider { flex: 0 0 100%; height: 1px; margin: 3px 0; background: #34495b; }
 .preset-wrapper .preset { min-width: 0; overflow-wrap: anywhere; cursor: grab; touch-action: none; user-select: none; }
+.preset-wrapper .preset-fixed { cursor: default; }
 .preset-placeholder { outline: 1px dashed #69e9d8; border-radius: 6px; background: #69e9d815; }
 .preset-placeholder > * { visibility: hidden; }
 .preset-ghost { position: fixed; z-index: 10000; pointer-events: none; margin: 0; background: #172231; border-radius: 6px; box-shadow: 0 6px 24px #0009; outline: 1px solid #69e9d8; }

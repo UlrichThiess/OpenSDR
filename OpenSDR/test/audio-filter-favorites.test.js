@@ -126,6 +126,47 @@ test('Dialogabbruch und leere Namen veraendern keine Filterfavoriten', async () 
     await ui.fire(ui['favorite-form'], 'submit', { submitter: { value: 'cancel' } }); assert.equal(ui['favorite-dialog'].open, false); assert.equal(ui.writes(), 0);
 }, [], 514, 'manual', true));
 
+test('Ein zweiter Klick schaltet feste und eigene Filter aus, ein dritter wieder ein', async () => fixture(async ui => {
+    const saved = ui.view.snapshot();
+    const fixed = fixedAudioFilterFavorites();
+    for (const [button, preset] of [[ui.fixed(0), fixed[0]], [ui.button(0), saved[0]], [ui.fixed(fixedCount - 1), fixed.at(-1)]]) {
+        for (const active of [true, false, true]) {
+            await button.click();
+            assert.deepEqual(ui.current(), { ...preset.filter, bypass: !active });
+            assert.equal(button.classList.contains('active'), active);
+            assert.equal(button['aria-current'], String(active));
+        }
+    }
+    assert.deepEqual(ui.view.snapshot(), saved);
+    assert.deepEqual(fixedAudioFilterFavorites(), fixed);
+}, [{ name: 'Eigener Filter', filter }], 514, 'manual', true));
+
+test('Ein ausgeschaltet gespeicherter Filter ist erst nach der Auswahl aktiv', async () => fixture(async ui => {
+    const saved = ui.view.snapshot();
+    ui.change(saved[0].filter);
+    assert.equal(ui.button(0).classList.contains('active'), false);
+    await ui.button(0).click();
+    assert.deepEqual(ui.current(), filter);
+    assert.equal(ui.button(0).classList.contains('active'), true);
+    await ui.button(0).click();
+    assert.deepEqual(ui.current(), saved[0].filter);
+    assert.equal(ui.button(0).classList.contains('active'), false);
+    assert.deepEqual(ui.view.snapshot(), saved);
+}, [{ name: 'Pause', filter: { ...filter, bypass: true } }], 514, 'manual', true));
+
+test('Nur feste Vorgaben haben den Pfeil, auch nach Sortierung nach Namen', async () => fixture(async ui => {
+    const check = () => ui.names().forEach((name, index) => {
+        const button = ui.fixed(index);
+        assert.equal(button.classList.contains('preset-fixed'), name !== 'Alpha');
+        assert.equal(button['aria-haspopup'], name === 'Alpha' ? 'dialog' : undefined);
+    });
+    check();
+    await ui.fire(ui.favorites, 'contextmenu');
+    await ui.sortName.click();
+    assert.equal(ui.names()[0], 'Alpha');
+    check();
+}, [{ name: 'Alpha', filter }], 514, 'manual', true));
+
 test('Feste Favoriten bleiben erhalten und ihre geladenen Kurven lassen sich als eigene Kopie sichern', async () => fixture(async ui => {
     const fixed = fixedAudioFilterFavorites(); assert.deepEqual(ui.names(), fixed.map(row => row.name));
     for (let index = 0; index < fixed.length; index++) {
