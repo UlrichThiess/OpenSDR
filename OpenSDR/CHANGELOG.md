@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.8.6 – Chrome-Einstellungen für KiwiSDR
+
+- Bei einer möglichen Browsersperre kopiert ein Button die Adresse der Chrome-Einstellungen für die aktuell geöffnete OpenSDR-Website. Die Anleitung zeigt die Tastenkürzel für Mac und Windows.
+- Falls das Kopieren fehlschlägt, zeigt die Anleitung den Weg über das Reglersymbol neben der Adresse.
+
 ## 2.2.8.5 – Projektlinks in der Kopfzeile
 
 - Über dem Schriftzug **OpenSDR** öffnet sich ein feststehendes Fenster mit den bisherigen Links aus der Fußzeile. Die Links sind auch per Klick, Tastatur und Touch erreichbar.

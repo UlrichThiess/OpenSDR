@@ -23,9 +23,10 @@ class Element {
 const json = data => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
 const rows = [{ url: 'http://receiver.example', name: 'Test receiver', bands: [0, 30000000] }];
 const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(resolve => setImmediate(resolve)); };
-function setup(t, request, { all = true, continent = 'unknown', saved = [], initialSelection, languages = [], secure = false, direct = false } = {}) {
+function setup(t, request, { all = true, continent = 'unknown', saved = [], initialSelection, languages = [], secure = false, direct = false, href } = {}) {
     const original = { document: globalThis.document, fetch: globalThis.fetch };
     const document = Object.assign(new Element(), { body: new Element(), baseURI: secure ? 'https://app.example/' : 'file:///OpenSDR-Kiwi.html', createElement: () => new Element() });
+    if (href) document.location = new URL(href);
     globalThis.document = document; globalThis.fetch = request;
     t.after(() => { globalThis.document = original.document; globalThis.fetch = original.fetch; });
     const added = [], selections = [];
@@ -85,6 +86,64 @@ test('HTTPS prueft HTTP direkt und aktiviert Plus nach Freigabe, auch nach zuvor
     assert.deepEqual(checks, Array(2).fill(['http://receiver.example/status', 'cors', 'omit']));
     add.fire('click'); assert.equal(f.added[0].url, 'http://receiver.example/'); assert.equal(f.dialog.open, false);
     f.open(); await settle(); assert.equal(checks.length, 3);
+    f.picker.close();
+});
+
+test('Chrome-Einstellungen verwenden die aktuelle OpenSDR-Adresse mit Port und ohne Pfad oder Empfangsdaten', async t => {
+    const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    let denied = false;
+    const copied = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        async writeText(text) {
+            if (denied) throw new DOMException('Denied', 'NotAllowedError');
+            copied.push(text);
+        }
+    } });
+    t.after(() => {
+        if (previous) Object.defineProperty(navigator, 'clipboard', previous);
+        else delete navigator.clipboard;
+    });
+    const f = setup(t, async () => json({ receivers: [] }), {
+        secure: true, href: 'https://radio.example:8443/OpenSDR/index.html?rx=123#kiwisdr'
+    });
+    f.picker.setSocketBlocked(true);
+    f.open(); await settle();
+    const warning = f.dialog.querySelector('.kiwi-access');
+    warning.fire('click');
+    const field = selector => f.help.querySelector(selector);
+    const copy = field('.kiwi-copy-settings'), status = field('.kiwi-copy-status');
+    assert.equal(field('section').hidden, false);
+    assert.match(field('h3').textContent, /radio\.example:8443/);
+    assert.match(copy.textContent, /Adresse der Website-Einstellungen kopieren/);
+    assert.match(field('.kiwi-keys-mac').textContent, /⌘ \+ T → ⌘ \+ V → Return/);
+    assert.match(field('.kiwi-keys-win').textContent, /Strg \+ T → Strg \+ V → Enter/);
+    assert.deepEqual(copied, []);
+    copy.fire('click'); await settle();
+    assert.deepEqual(copied, ['chrome://settings/content/siteDetails?site=https%3A%2F%2Fradio.example%3A8443']);
+    assert.equal(status.textContent, 'Kopiert');
+    assert.equal(f.help.open, true); assert.equal(f.dialog.open, true);
+    f.help.close(); warning.fire('click');
+    assert.equal(status.textContent, '');
+    denied = true; copy.fire('click'); await settle();
+    assert.match(status.textContent, /nicht möglich/);
+    assert.equal(field('.kiwi-step-tab').hidden, true);
+    assert.equal(field('.kiwi-step-site').hidden, false);
+    assert.match(field('.kiwi-step-site').textContent, /Reglersymbol/);
+    assert.equal(copy.disabled, false);
+    denied = false; copy.fire('click'); await settle();
+    assert.equal(field('.kiwi-step-tab').hidden, false);
+    assert.equal(field('.kiwi-step-site').hidden, true);
+    assert.equal(status.textContent, 'Kopiert');
+    f.picker.close();
+});
+
+test('Die lokale KiwiSDR-Datei bietet bei einer Sperre keine Chrome-Ausnahme an', async t => {
+    const f = setup(t, async () => json({ receivers: [] }));
+    f.picker.setSocketBlocked(true);
+    f.open(); await settle();
+    f.dialog.querySelector('.kiwi-access').fire('click');
+    assert.equal(f.help.open, true);
+    assert.equal(f.help.querySelector('section').hidden, true);
     f.picker.close();
 });
 

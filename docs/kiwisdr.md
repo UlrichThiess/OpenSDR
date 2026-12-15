@@ -6,12 +6,19 @@ Ab **OpenSDR 2.2.8.1** verbindet sich der Browser direkt mit dem gewählten Kiwi
 
 1. **Einstellungen → Quelle → KiwiSDR…** öffnen und das gewünschte Land wählen.
 2. **HTTPS-Empfänger** lassen sich direkt auf der HTTPS-Webseite prüfen und mit **+** speichern. Dafür müssen die Statusabfrage per CORS und die Audioverbindung per WSS möglich sein.
-3. **HTTP-Empfänger** werden seit 2.2.8.2 ebenfalls direkt geprüft. Der Browser entscheidet, ob HTTP und WS von einer HTTPS-Seite aus zulässig sind. Entscheidend ist die Website-Berechtigung der geöffneten Domain, bei OpenSDR also `www.opensdr.io`. Nach einer Änderung die Webseite neu laden und die KiwiSDR-Auswahl öffnen. Die Chrome-Ausnahme für „Unsichere Inhalte“ betrifft die gesamte Website. Die Verbindung zum HTTP-Empfänger bleibt unverschlüsselt.
+3. **HTTP-Empfänger** werden seit 2.2.8.2 ebenfalls direkt geprüft. Der Browser entscheidet, ob HTTP und WS von einer HTTPS-Seite aus zulässig sind. Maßgeblich ist die Adresse der geöffneten OpenSDR-Seite einschließlich eines abweichenden Ports. Die Chrome-Ausnahme für „Unsichere Inhalte“ betrifft die gesamte Website. Die Verbindung zum HTTP-Empfänger bleibt unverschlüsselt.
 
    **Alternative ohne Änderung der Website-Berechtigungen** — In der Auswahl **OpenSDR-Kiwi.html herunterladen** anklicken und die gespeicherte Datei in Chrome öffnen. Sie enthält die Bedienoberfläche und den KiwiSDR-Client, startet mit der Empfängerauswahl und benötigt weder Python noch eine Browsererweiterung. Die Verbindung bleibt unverschlüsselt.
    Ab 2.2.8.3 öffnet der farbige Button in der Kopfzeile die Erklärung zur aktuellen Auswahl. **HTTP-Zugriff prüfen** (gelb) erscheint bei ausbleibenden HTTP-Antworten ohne lesbaren HTTP-Status. Auch Netzfehler oder eine fehlende CORS-Freigabe sind möglich. Eine gemeldete Sicherheitssperre, etwa beim WebSocket-Aufbau, führt zu **Zugriff blockiert** (rot). Eine durchgesetzte Sicherheitsrichtlinie der Webseite (CSP) erfordert eine Änderung durch den Betreiber.
 
-   In Chrome am Computer die Reglerschaltfläche links neben der Adresse öffnen, dann **Website-Einstellungen → Unsichere Inhalte → Zulassen** auswählen. Anschließend die Seite neu laden. Die Ausnahme kann auf demselben Weg zurückgenommen werden. HTTPS-Empfänger mit WSS brauchen keine solche Ausnahme.
+   In der Erklärung **Adresse der Website-Einstellungen kopieren** anklicken. In Chrome einen neuen Tab öffnen, die Adresse einfügen und bestätigen.
+
+   | System | Neuer Tab | Einfügen | Bestätigen |
+   | --- | --- | --- | --- |
+   | Mac | ⌘ + T | ⌘ + V | Return |
+   | Windows | Strg + T | Strg + V | Enter |
+
+   Falls das Kopieren fehlschlägt, im OpenSDR-Tab über das Reglersymbol links neben der Adresse die **Website-Einstellungen** öffnen. Unter **Unsichere Inhalte** die Option **Zulassen** wählen, zu OpenSDR zurückkehren, die Seite neu laden und die KiwiSDR-Auswahl erneut öffnen. Die Ausnahme lässt sich an derselben Stelle zurücknehmen. HTTPS-Empfänger mit WSS brauchen keine solche Ausnahme.
 
 4. Eine lokal entpackte `OpenSDR/index.html` oder die über `Start.command` geladene Anwendung nutzt ebenfalls direkte Verbindungen. Der lokale Webserver liefert nur statische Dateien. Die vollständige Webversion ist für USB-Geräte einschließlich RSPduo vorgesehen.
 

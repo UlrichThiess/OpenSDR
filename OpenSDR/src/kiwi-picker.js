@@ -1,4 +1,5 @@
 import { downloadKiwiPage } from './kiwi-download.js';
+import { copyText } from './clipboard.js';
 import { fetchKiwiStatus, secureKiwiPage, kiwiUrl, kiwiEndpoint, logKiwiFailure, loadKiwiDirectory, kiwiDirectories, normalizeKiwiReceivers, kiwiStatus } from './kiwi-directory.js';
 import { kt } from './kiwi-i18n.js';
 import { kiwiContinents } from './kiwi-continents.js';
@@ -35,18 +36,47 @@ function createAccessDialog() {
     help.innerHTML = `<form method="dialog" class="kiwi-heading"><h2 id="kiwi-access-title"></h2>
         <button type="submit" autofocus>×</button></form>
         <p class="kiwi-access-reason"></p><p class="kiwi-access-protocol"></p>
-        <section><h3></h3><ol><li class="kiwi-step-site"></li><li class="kiwi-step-permission"></li><li class="kiwi-step-reload"></li></ol>
+        <section><h3></h3><ol>
+            <li><button type="button" class="kiwi-copy-settings"></button> <span class="kiwi-copy-status" role="status"></span></li>
+            <li class="kiwi-step-tab"><span class="kiwi-tab-instructions"></span>
+                <div class="kiwi-shortcuts"><strong>Mac</strong><span class="kiwi-keys-mac"></span>
+                    <strong>Windows</strong><span class="kiwi-keys-win"></span></div></li>
+            <li class="kiwi-step-site" hidden></li>
+            <li class="kiwi-step-permission"></li><li class="kiwi-step-reload"></li></ol>
         <p class="kiwi-access-risk"></p></section><p class="kiwi-access-alternative"></p>`;
     const field = selector => help.querySelector(selector);
+    // Nur die Herkunft der geoeffneten App, ohne Pfad, Suchparameter oder Empfaengeradresse.
+    const site = new URL(document.location?.href || document.baseURI);
+    const settings = 'chrome://settings/content/siteDetails?site=' + encodeURIComponent(site.origin);
+    const copy = field('.kiwi-copy-settings'), status = field('.kiwi-copy-status');
     field('button').setAttribute('aria-label', kt('close'));
     field('h2').textContent = kt('accessTitle');
     field('.kiwi-access-protocol').textContent = kt('accessProtocol');
-    field('h3').textContent = kt('accessChrome');
-    field('.kiwi-step-site').textContent = kt('accessSite').replace('{host}', new URL(document.baseURI).host);
+    field('h3').textContent = kt('accessChrome').replace('{host}', site.host);
+    copy.textContent = kt('copySettings');
+    field('.kiwi-tab-instructions').textContent = kt('accessNewTab');
+    field('.kiwi-keys-mac').textContent = kt('accessMac');
+    field('.kiwi-keys-win').textContent = kt('accessWindows');
+    field('.kiwi-step-site').textContent = kt('accessSite').replace('{host}', site.host);
     field('.kiwi-step-permission').textContent = kt('accessPermission');
     field('.kiwi-step-reload').textContent = kt('accessReload');
     field('.kiwi-access-risk').textContent = kt('accessRisk');
     field('.kiwi-access-alternative').textContent = kt('accessAlternative');
+    function showCopyResult(result) {
+        status.textContent = result ? kt(result) : '';
+        field('.kiwi-step-tab').hidden = result === 'copyFailed';
+        field('.kiwi-step-site').hidden = result !== 'copyFailed';
+    }
+    copy.addEventListener('click', async () => {
+        copy.disabled = true;
+        try {
+            await copyText(settings);
+            if (help.open) showCopyResult('settingsCopied');
+        } catch {
+            if (help.open) showCopyResult('copyFailed');
+        } finally { copy.disabled = false; }
+    });
+    help.addEventListener('close', () => showCopyResult(''));
     document.body.append(help);
     return help;
 }
