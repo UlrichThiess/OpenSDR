@@ -165,7 +165,7 @@
           <label id="frequency-editor" class="frequency-field frequency-editor" hidden><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" autocomplete="off" spellcheck="false" data-help="MHz eingeben · Enter: übernehmen · Escape: abbrechen" /><span>MHz</span></label>
           <p class="frequency-match" id="frequency-match"></p>
         </div>
-        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button></div></div>
+        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button><button class="mode" type="button" data-mode="DVB" aria-pressed="false">DVB</button></div></div>
       </section>
 
       <div class="workspace">
@@ -235,6 +235,20 @@
         <p id="dab-status" role="status" hidden></p>
         <strong id="dab-ensemble"></strong>
         <div id="dab-services" class="dab-services" role="group" aria-label="DAB-Programme"></div>
+      </section>
+      <section class="dvb-card" aria-label="DVB-T">
+        <span id="dvb-count" class="panel-count" hidden></span>
+        <div class="dab-controls"><label for="dvb-channel">Kanal</label><select id="dvb-channel"></select><button id="dvb-search" type="button">Suchen</button></div>
+        <input id="dvb-service" type="hidden" value="" />
+        <p id="dvb-progress" role="status" hidden></p>
+        <p id="dvb-status" role="status">DVB-T · RSPduo mit 8 MS/s oder Testsignal</p>
+        <div id="dvb-quality"></div>
+        <div id="dvb-services" class="dab-services" role="group" aria-label="DVB-T"></div>
+      </section>
+      <section class="video-card" aria-label="DVB · Video">
+        <strong id="dvb-video-title" class="panel-caption"></strong>
+        <canvas id="dvb-video" width="320" height="180" aria-label="DVB · Video" data-help="Doppelklick für Vollbild"></canvas>
+        <div id="dvb-video-info"></div>
       </section>
       <section class="rds-card" aria-label="RDS / DLS">
         <span id="rds-count" class="panel-count" data-help="Anzahl der Meldungen" hidden></span>
@@ -342,7 +356,7 @@
       <h2 id="favorite-dialog-title">Favorit speichern</h2>
       <label for="favorite-name">Name</label><input id="favorite-name" name="name" type="text" maxlength="32" required autofocus autocomplete="off" />
       <label for="favorite-frequency">Frequenz (MHz)</label><input id="favorite-frequency" name="frequency" type="text" inputmode="decimal" required autocomplete="off" spellcheck="false" />
-      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="DAB">DAB/DAB+</option></select>
+      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="DAB">DAB/DAB+</option><option value="DVB">DVB-T</option></select>
       <div class="favorite-actions"><button class="button button-primary" type="submit" value="save">Speichern</button><button class="button button-quiet" type="submit" value="cancel" formnovalidate>Abbrechen</button></div>
     </form>
   </dialog>

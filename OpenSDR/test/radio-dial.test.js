@@ -268,15 +268,15 @@ test('CB hat 80 deutsche und 40 internationale Kanalmitten mit Luecken und korre
     assert.ok(markers.every(m => m.lane === 0));
 });
 
-test('DVB-T2 zeigt auch Teilbereiche, stimmt auf die Mitte ab und behaelt den Demodulator bei', () => {
+test('DVB zeigt auch Teilbereiche und aktiviert den Decoder auf der Kanalmitte', () => {
     const rows = list(470000000, 694000000);
     assert.equal(rows.length, 28);
     assert.equal(rows[0].target.hz, 474000000);
     assert.equal(rows.at(-1).target.hz, 690000000);
-    assert.ok(rows.every(r => r.width === 8000000 && r.target.mode === null));
+    assert.ok(rows.every(r => r.width === 8000000 && r.target.mode === 'DVB'));
     const bounds = { min: 477000000, max: 479000000 };
     const parts = list(bounds.min, bounds.max);
-    assert.deepEqual(parts.map(p => p.details[0]), ['DVB-T2 Kanal 21', 'DVB-T2 Kanal 22']);
+    assert.deepEqual(parts.map(p => p.details[0]), ['DVB-T / T2 Kanal 21', 'DVB-T / T2 Kanal 22']);
     const labels = dialLabels(parts, bounds, 477500000, 600, 3, measure);
     assert.deepEqual(labels.map(l => [l.left, l.right, l.lane]), [[0, 300, 0], [300, 600, 0]]);
     assert.equal(list(471000000, 472000000)[0].target.hz, 474000000);
@@ -371,8 +371,8 @@ test('Senderliste findet alle Flugplaetze und Schleusen lokal mit dem Abstimmzie
 
 test('Senderliste ohne Internetquellen zeigt lokale UKW-Namen, alle Kanalraster und FT8', () => {
     assert.equal(search('CB Kanal').length, 80);
-    assert.equal(search('DVB-T2').length, 28);
-    assert.equal(stationMode(search('474')[0]), null);
+    assert.equal(search('DVB-T / T2').length, 28);
+    assert.equal(stationMode(search('474')[0]), 'DVB');
     assert.equal(search('DAB Kanal').filter(row => row.station.startsWith('DAB Kanal ')).length, dabChannels.length);
     assert.equal(search('FT8').find(r => r.khz === 3573).mode, 'USB');
     const [row] = search('Inforadio Berlin', 'fm');
@@ -452,7 +452,7 @@ test('Europaeische Ortsdaten und Kanalraster sind in Skala und Senderliste nach 
         const profile = { country, ...rows };
         const items = localStationRows({ country, region: '1', data: profile, dab: dabChannels });
         assert.ok(items.some(r => r.alias === 'DAB 5C'));
-        assert.ok(items.some(r => r.alias === 'DVB-T2 21'));
+        assert.ok(items.some(r => r.alias === 'DVB-T / T2 21'));
         assert.ok(!items.some(r => r.alias.startsWith('BOS ')));
         assert.ok(rows.air.every(([khz]) => airCarrier(khz) >= 118000000 && airCarrier(khz) < 137000000), country);
         assert.ok(rows.fm.every(([f]) => f >= 875 && f <= 1080), country);
@@ -510,7 +510,7 @@ test('UKW-Orte beiderseits des Rheins und beobachtete Digitalprogramme sind such
     const input = { areas: locatorCountries('JN37SV'), data: [data, { country: 'FR', ...fr }] };
     assert.ok(at(102600000, { ...input, query: 'Alsace Mulhouse' }).length);
     assert.ok(at(94700000, { ...input, query: 'baden.fm Freiburg' }).length);
-    assert.ok(search('Das Erste HD').some(row => row.mode === null && row.khz === 506000));
+    assert.ok(search('Das Erste HD').some(row => row.mode === 'DVB' && row.khz === 506000));
     assert.ok(search('Schwarzwaldradio').some(row => row.mode === 'DAB' && row.khz === 178352));
 });
 

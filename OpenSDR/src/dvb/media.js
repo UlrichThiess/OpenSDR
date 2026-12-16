@@ -1,0 +1,134 @@
+// Decoder fuer unverschluesselte Programme. MPEG-2 lokal, AVC/HEVC und AAC ueber WebCodecs.
+import videoWasm from './video-wasm.js';
+
+const binary = data => Uint8Array.from(atob(data), c => c.charCodeAt(0));
+let videoModule;
+export class Mpeg2 {
+    constructor() {
+        videoModule ??= new WebAssembly.Module(binary(videoWasm));
+        const core = this.core = new WebAssembly.Instance(videoModule, { wasi_snapshot_preview1: {
+            random_get(p,n) { crypto.getRandomValues(new Uint8Array(core.memory.buffer,p,n)); return 0; }
+        } }).exports;
+        core._initialize();
+        this.input = core.init();
+    }
+    feed(data, output) {
+        const { core, input } = this;
+        if (!input || data.length > 4194304) throw Error('MPEG-2');
+        new Uint8Array(core.memory.buffer,input,data.length).set(data);
+        for (let n = 0; n < 64; n++) {
+            const ptr = core.feed(n ? 0 : data.length);
+            if (!ptr) return;
+            if (ptr < 0) throw Error('MPEG-2');
+            const buffer = core.memory.buffer;
+            const [y,u,v,w,h,width,height,pw,ph] = new Uint32Array(buffer,ptr,9);
+            if (!w || !h || w > 1920 || h > 1152 || width > w || height > h) throw Error('MPEG-2');
+            const size = w*h, pixels = new Uint8Array(size*1.5);
+            pixels.set(new Uint8Array(buffer,y,size));
+            pixels.set(new Uint8Array(buffer,u,size/4),size);
+            pixels.set(new Uint8Array(buffer,v,size/4),size+size/4);
+            const dw = ph && pw ? Math.round(width*pw/ph) : width;
+            output(pixels,{ format:'I420', codedWidth:w, codedHeight:h, visibleRect:{ x:0,y:0,width,height },
+                displayWidth: dw > 0 && dw <= 4096 ? dw : width, displayHeight:height });
+        }
+        throw Error('MPEG-2');
+    }
+}
+
+export async function mp2Module(encoded) {
+    const raw = new Blob([binary(encoded)]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return WebAssembly.compile(await new Response(raw).arrayBuffer());
+}
+
+export class Media {
+    constructor(send, mp2) { this.send = send; this.mp2 = mp2; this.tail = new Uint8Array(0); }
+    close() {
+        this.closed = true;
+        for (const decoder of [this.video,this.audio]) if (decoder && decoder.state !== 'closed') decoder.close();
+    }
+    fail(codec) {
+        if (this.closed || this.failed === codec) return;
+        this.failed = codec; this.send({ unsupported: codec });
+    }
+    picture(frame) {
+        if (this.closed) { frame.close(); return; }
+        this.send({ frame }, [frame]);
+    }
+    push(codec, bytes, pts) {
+        if (this.closed || this.failed === codec) return;
+        const timestamp = pts == null ? (this.lastTime || 0)+40000 : Math.round(pts*100/9);
+        try {
+            if (codec === 'MP2' || codec === 'AAC') return this.sound(codec, bytes, timestamp);
+            this.lastTime = timestamp;
+            if (codec === 'MPEG-2') {
+                this.mpeg ??= new Mpeg2();
+                this.mpeg.feed(bytes,(pixels,options) => this.picture(new VideoFrame(pixels,{ ...options,timestamp })));
+                return;
+            }
+            const avc = codec === 'H.264';
+            let key = false;
+            for (let i = 3; i < bytes.length; i++) {
+                if (bytes[i-3] || bytes[i-2] || bytes[i-1] !== 1) continue;
+                const type = avc ? bytes[i]&31 : (bytes[i]>>1)&63;
+                if (avc ? type === 5 : type >= 16 && type <= 21) key = true;
+                if (avc && type === 7 && i+3 < bytes.length) this.profile = 'avc1.' + [...bytes.subarray(i+1,i+4)].map(b => b.toString(16).padStart(2,'0')).join('');
+            }
+            if (!this.video) {
+                if (!key) return;
+                this.video = new VideoDecoder({ output: frame => this.picture(frame), error: () => this.fail(codec) });
+                this.video.configure({ codec: avc ? this.profile || 'avc1.4d4028' : 'hev1.1.6.L120.B0', optimizeForLatency:true });
+            }
+            if (this.video.decodeQueueSize > 24) { this.video.close(); this.video = null; return; }
+            this.video.decode(new EncodedVideoChunk({ type:key ? 'key' : 'delta', timestamp, data:bytes }));
+        } catch { this.fail(codec); }
+    }
+    sound(codec, bytes, timestamp) {
+        const b = new Uint8Array(this.tail.length+bytes.length);
+        b.set(this.tail); b.set(bytes,this.tail.length);
+        let i = 0;
+        while (i+7 <= b.length) {
+            if (b[i] !== 255 || (b[i+1]&224) !== 224) { i++; continue; }
+            const mp2 = codec === 'MP2';
+            const rate = mp2 ? [44100,48000,32000][(b[i+2]>>2)&3] : [96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000][(b[i+2]>>2)&15];
+            const kbps = [0,32,48,56,64,80,96,112,128,160,192,224,256,320,384][b[i+2]>>4];
+            const len = mp2 ? Math.floor(144000*kbps/rate) + ((b[i+2]>>1)&1) : ((b[i+3]&3)<<11)+(b[i+4]<<3)+(b[i+5]>>5);
+            if (!rate || !(len >= 7) || (mp2 && ((b[i+1]&30)!==28 || len>4096))) { i++; continue; }
+            if (i+len > b.length) break;
+            const frame = b.subarray(i,i+len);
+            if (mp2 && this.mp2) {
+                if (!this.mp) {
+                    const imports = {};
+                    for (const item of WebAssembly.Module.imports(this.mp2)) (imports[item.module] ??= {})[item.name] = () => 0;
+                    const x = this.mp = new WebAssembly.Instance(this.mp2,imports).exports;
+                    x.mp2_open(); this.fb = x.malloc(4096); this.ob = x.malloc(1152*8);
+                }
+                const x = this.mp;
+                new Uint8Array(x.memory.buffer,this.fb,len).set(frame);
+                const count = x.mp2_decode(this.fb,len,this.ob);
+                if (count > 0 && count <= 1152) {
+                    const pcm = new Float32Array(x.memory.buffer,this.ob,count*2).slice();
+                    this.send({ pcm,rate:x.mp2_rate() },[pcm.buffer]);
+                }
+            } else if (!mp2) {
+                if (!this.audio) {
+                    this.audio = new AudioDecoder({ error: () => this.fail(codec), output: data => {
+                        try {
+                            if (this.closed) return;
+                            const n = data.numberOfFrames, pcm = new Float32Array(n*2), tmp = new Float32Array(n);
+                            for (let ch = 0; ch < 2; ch++) {
+                                data.copyTo(tmp,{ planeIndex:Math.min(data.numberOfChannels-1,ch), format:'f32-planar' });
+                                for (let j = 0; j < n; j++) pcm[2*j+ch] = tmp[j];
+                            }
+                            this.send({ pcm,rate:data.sampleRate }, [pcm.buffer]);
+                        } finally { data.close(); }
+                    } });
+                    this.audio.configure({ codec:'mp4a.40.2', sampleRate:rate, numberOfChannels:((b[i+2]&1)<<2)+(b[i+3]>>6) });
+                }
+                if (this.audio.decodeQueueSize < 48) this.audio.decode(new EncodedAudioChunk({type:'key',timestamp,data:frame}));
+                timestamp += Math.round(1024e6/rate);
+            }
+            i += len;
+        }
+        this.tail = b.slice(i);
+    }
+}

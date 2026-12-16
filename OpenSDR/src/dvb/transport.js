@@ -1,0 +1,166 @@
+// ISO/IEC 13818-1 und EN 300 468. Keine Wiedergabe verschluesselter Dienste.
+const be16 = (b, i) => (b[i] << 8) | b[i+1];
+const length12 = (b, i) => be16(b,i) & 4095;
+const pid13 = (b, i) => be16(b,i) & 8191;
+const videoTypes = new Map([[2,'MPEG-2'],[27,'H.264'],[36,'HEVC']]);
+const audioTypes = new Map([[3,'MP2'],[4,'MP2'],[15,'AAC']]);
+
+export function validCrc(bytes) {
+    let v = -1;
+    for (const byte of bytes) {
+        v ^= byte << 24;
+        for (let j = 0; j < 8; j++) v = (v << 1) ^ (v < 0 ? 0x04c11db7 : 0);
+    }
+    return v === 0;
+}
+
+function text(bytes) {
+    const utf = bytes[0] === 21;
+    const skip = bytes[0] === 16 ? 3 : bytes[0] < 32 ? 1 : 0;
+    return new TextDecoder(utf ? 'utf-8' : 'windows-1252').decode(bytes.subarray(skip)).replace(/[\x00-\x1f]/g,'').trim();
+}
+
+function descriptors(b, offset, end, each) {
+    while (offset+2 <= end) {
+        const tag = b[offset++], n = b[offset++];
+        if (offset+n > end) return;
+        each(tag, b.subarray(offset,offset+n)); offset += n;
+    }
+}
+
+export class Transport {
+    constructor(update, payload, preferred = null) {
+        this.update = update; this.payload = payload;
+        this.services = new Map(); this.names = new Map(); this.sections = new Map();
+        this.pes = new Map(); this.cc = new Map(); this.preferred = preferred;
+        this.selected = null; this.published = ''; this.patVersion = -1;
+    }
+    select(id) {
+        this.preferred = id;
+        this.publish();
+    }
+    publish() {
+        const rows = [...this.services.values()].filter(r => r.ready).map(r => ({
+            ...r, label: this.names.get(r.id) || 'TV ' + r.id
+        }));
+        const playable = rows.filter(r => r.video && !r.locked);
+        const row = playable.find(r => r.id === this.preferred) || playable.find(r => r.id === this.selected?.id) || playable[0];
+        if (row?.videoPid !== this.selected?.videoPid || row?.audioPid !== this.selected?.audioPid) this.pes.clear();
+        this.selected = row;
+        const key = JSON.stringify([rows, row?.id]);
+        if (this.published !== key) { this.published = key; this.update(rows, row?.id ?? null); }
+    }
+    table(pid, b) {
+        const end = b.length - 4;
+        if (end < 8 || !(b[5] & 1) || !validCrc(b)) return;
+        if (pid === 0 && b[0] === 0) {
+            const version = be16(b,3)*32 + ((b[5]>>1)&31);
+            if (version !== this.patVersion) {
+                this.services.clear(); this.patVersion = version;
+                this.sections.clear(); this.cc.clear(); this.pes.clear();
+            }
+            for (let i = 8; i+4 <= end; i+=4) {
+                const id = be16(b,i), pmt = pid13(b,i+2);
+                if (id && !this.services.has(pmt)) this.services.set(pmt,{ id, pmt });
+            }
+        } else if (pid === 17 && b[0] === 0x42) {
+            for (let i = 11; i+5 <= end;) {
+                const id = be16(b,i), next = i+5+length12(b,i+3);
+                if (next > end) break;
+                descriptors(b, i+5, next, (tag, d) => {
+                    if (tag !== 0x48 || d.length < 3) return;
+                    const j = 2+d[1], n = d[j];
+                    if (j+n < d.length) this.names.set(id,text(d.subarray(j+1,j+1+n)));
+                });
+                i = next;
+            }
+        } else if (b[0] === 2 && end >= 12 && this.services.get(pid)?.id === be16(b,3)) {
+            const row = { id: be16(b,3), pmt: pid, ready: true, locked: false };
+            const mark = tag => { if (tag === 9) row.locked = true; };
+            let i = 12+length12(b,10);
+            if (i > end) return;
+            descriptors(b,12,i,mark);
+            while (i+5 <= end) {
+                const type = b[i], stream = pid13(b,i+1), next = i+5+length12(b,i+3);
+                if (next > end) return;
+                if (!row.video && videoTypes.has(type)) {
+                    row.videoPid = stream; row.video = videoTypes.get(type);
+                    descriptors(b,i+5,next,mark);
+                } else if (!row.audio && audioTypes.has(type)) {
+                    row.audioPid = stream; row.audio = audioTypes.get(type);
+                    descriptors(b,i+5,next,mark);
+                }
+                i = next;
+            }
+            this.services.set(pid,row);
+        } else return;
+        this.publish();
+    }
+    sectionsIn(pid, bytes, start) {
+        let part = this.sections.get(pid);
+        if (!start && !part) return;
+        let i = 0;
+        if (start) {
+            const at = 1+bytes[0];
+            if (at > bytes.length) { this.sections.delete(pid); return; }
+            if (part && at > 1) this.sectionsIn(pid,bytes.subarray(1,at),false);
+            part = null; i = at;
+        }
+        while (i < bytes.length) {
+            if (!part && bytes[i] === 255) break;
+            part ??= { buf: new Uint8Array(4096), pos: 0, need: 3 };
+            const n = Math.min(part.need-part.pos,bytes.length-i);
+            part.buf.set(bytes.subarray(i,i+n),part.pos); part.pos += n; i += n;
+            if (part.pos === 3) {
+                part.need = 3+length12(part.buf,1);
+                if (part.need < 12 || part.need > 4096) { part = null; break; }
+            }
+            if (part.pos === part.need) {
+                this.table(pid,part.buf.subarray(0,part.pos)); part = null;
+                if (!start) break;
+            }
+        }
+        if (part) this.sections.set(pid,part); else this.sections.delete(pid);
+    }
+    finish(pid) {
+        const item = this.pes.get(pid);
+        this.pes.delete(pid);
+        if (!item || item.size < 9 || (item.need && item.size < item.need)) return;
+        const b = item.bytes.subarray(0,item.need || item.size);
+        if (b[0] || b[1] || b[2] !== 1 || 9+b[8] >= b.length) return;
+        const pts = b[7] & 128 && b[8] >= 5 ?
+            (b[9]&14)*536870912 + b[10]*4194304 + (b[11]>>1)*32768 + b[12]*128 + (b[13]>>1) : null;
+        this.payload(item.codec,b.subarray(9+b[8]),pts);
+    }
+    push(b) {
+        if (b.length !== 188 || b[0] !== 71 || !(b[3]&16)) return;
+        const pid = pid13(b,1), row = this.selected;
+        const psi = pid === 0 || pid === 17 || this.services.has(pid);
+        if (!psi && pid !== row?.videoPid && pid !== row?.audioPid) return;
+        const cc = b[3]&15, last = this.cc.get(pid);
+        const start = !!(b[1]&64), at = b[3]&32 ? 5+b[4] : 4;
+        const bad = b[1]&128 || b[3]&192 || at >= 188;
+        if (!bad && cc === last) return;
+        if (bad || (last !== undefined && cc !== ((last+1)&15))) {
+            this.sections.delete(pid); this.pes.delete(pid);
+        }
+        this.cc.set(pid,cc);
+        if (bad) return;
+        const payload = b.subarray(at);
+        if (psi) return this.sectionsIn(pid,payload,start);
+        if (start) {
+            this.finish(pid);
+            this.pes.set(pid,{ bytes: new Uint8Array(8192), size: 0, need: 0, codec: pid === row.videoPid ? row.video : row.audio });
+        }
+        const item = this.pes.get(pid);
+        if (!item) return;
+        if (item.size+payload.length > item.bytes.length) {
+            if (item.bytes.length >= 4194304) { this.pes.delete(pid); return; }
+            const next = new Uint8Array(item.bytes.length*2);
+            next.set(item.bytes); item.bytes = next;
+        }
+        item.bytes.set(payload,item.size); item.size += payload.length;
+        if (item.size >= 6 && !item.need && be16(item.bytes,4)) item.need = 6+be16(item.bytes,4);
+        if (item.need && item.size >= item.need) this.finish(pid);
+    }
+}

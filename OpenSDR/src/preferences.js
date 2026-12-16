@@ -4,6 +4,7 @@ import { normalizeReceiverProfiles, receiverBandwidths } from './receiver-profil
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 import { normalizeLocator } from './locator.js';
 import { normalizeBandPlan } from './band-plans.js';
+import { savedChannels } from './dvb/channels.js';
 import { normalizeDabChannels } from './dab-scan.js';
 import { normalizeTrafficFilter } from './traffic-filter.js';
 import { spectrumSizes } from './spectrum-style.js';
@@ -16,7 +17,7 @@ export const preferencesKey = 'websdr-preferences-v1';
 export const bandwidthOptions = receiverBandwidths;
 export const controlDefaults = {
     'help-enabled': true, 'news-ticker-enabled': true, 'radio-dial-enabled': true, 'radio-dial-search': '',
-    'dab-service': '', source: 'usb', 'usb-receiver': 'rtl', 'rtl-sample-rate': '2048000', 'rsp-sample-rate': '2048000', 'rsp-device-serial': '',
+    'dvb-service': '', 'dab-service': '', source: 'usb', 'usb-receiver': 'rtl', 'rtl-sample-rate': '2048000', 'rsp-sample-rate': '2048000', 'rsp-device-serial': '',
     'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'rsp-gr': 40, 'rsp-agc': true,
     'rsp-bias': false, 'rsp-fm-notch': false, 'rsp-dab-notch': false, 'rsp-am-notch': false, agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
@@ -106,6 +107,8 @@ export function normalizePreferences(value, now = new Date()) {
     const frequencyLimit = .5 - .5 / 2 ** controls.zoom;
     const frequencyOffset = Number.isFinite(scope.frequencyOffset) ? Math.max(-frequencyLimit, Math.min(frequencyLimit, scope.frequencyOffset)) : 0;
     controls['dab-service'] = /^\d{1,5}$/.test(input['dab-service']) && Number(input['dab-service']) <= 65535 ? String(input['dab-service']) : '';
+    controls['dvb-service'] = /^\d{1,5}$/.test(input['dvb-service']) && Number(input['dvb-service']) <= 65535 ? String(input['dvb-service']) : '';
+    if (mode === 'DVB' && rsp) { controls['sample-rate'] = '8000000'; controls['direct-sampling'] = 'off'; }
     if (mode === 'DAB') { controls['sample-rate'] = '2048000'; controls['direct-sampling'] = 'off'; }
     controls.bandwidth = choice(input.bandwidth, bandwidthOptions[mode], null);
     controls['station-search'] = typeof input['station-search'] === 'string' ? input['station-search'].slice(0, 500) : '';
@@ -133,6 +136,7 @@ export function normalizePreferences(value, now = new Date()) {
         audioFilterFavorites: normalizeAudioFilterFavorites(config.audioFilterFavorites),
         audioFilterFavoriteSort: choice(config.audioFilterFavoriteSort, ['name', 'manual'], 'manual'),
         favoriteSort: choice(config.favoriteSort, ['band-frequency', 'band-name', 'frequency', 'name', 'manual'], 'manual'),
+        dvbChannels: savedChannels(config.dvbChannels),
         dabChannels: { usb: normalizeDabChannels(config.dabChannels?.usb), demo: normalizeDabChannels(config.dabChannels?.demo), sdrplay: normalizeDabChannels(config.dabChannels?.sdrplay) },
         scope: { levelOffset: range(scope.levelOffset, -120, 120, 0), spectrumMin: bound(scope.spectrumMin), spectrumMax: bound(scope.spectrumMax), audioMin: bound(scope.audioMin), audioMax: bound(scope.audioMax), frequencyOffset },
         details: { filters: bool(details.filters, false), audioFilterFavorites: bool(details.audioFilterFavorites, false),

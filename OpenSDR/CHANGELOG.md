@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.10.2 – Experimenteller DVB-T-Empfang
+
+- Die neue Betriebsart **DVB** (Taste **V**) öffnet unter DAB die Programmwahl und ein eigenes Videofenster. Ein Doppelklick auf das Bild schaltet das Vollbild um.
+- Die Kanalsuche prüft die UHF-Kanäle 21–48. Die Senderliste zeigt erkannte TV-Programme, Favoriten speichern die Programm-ID.
+- Der lokale Decoder verarbeitet DVB-T der ersten Generation mit 8 MHz Kanalbreite. Für den RSPduo stellt OpenSDR 8 MS/s ein. DVB-T2 HD und verschlüsselte Programme werden nicht unterstützt.
+- Die Quelle **Testsignal** enthält auf Kanal 21 zwei Programme zum Prüfen der Anzeige ohne Empfangsgerät.
+
 ## 2.2.10.1 – Lesbarkeit der Radioskala
 
 - Band und Bandbelegung haben wieder einen deckenden Hintergrund. Die Senderrahmen bleiben transparent.

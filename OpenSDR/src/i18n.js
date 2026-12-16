@@ -12,6 +12,14 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-PT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Alle Kanäle": "All channels",
+    "Doppelklick für Vollbild": "Double-click for full screen",
+    "Verschlüsselt": "Encrypted",
+    "DVB-T-Decoder angehalten": "DVB-T decoder stopped",
+    "Kein freies TV-Programm": "No free-to-air TV programme",
+    "Codec nicht verfügbar": "Codec unavailable",
+    "Suche DVB-T-Signal …": "Searching for a DVB-T signal …",
+    "DVB-T · RSPduo mit 8 MS/s oder Testsignal": "DVB-T · RSPduo at 8 MS/s or test signal",
     "Die FFT-Auflösung folgt dem Zoom. Eine manuelle Auswahl bleibt bis zur nächsten Zoomänderung erhalten.": "FFT resolution follows the zoom. A manual selection is kept until the zoom changes.",
     'Weitere Kanäle': 'Other channels', 'Betriebsart unverändert': 'Mode unchanged',
     'Sender, Kanäle und Sendepläne': 'Stations, channels and schedules',

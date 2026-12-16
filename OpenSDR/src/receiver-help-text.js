@@ -255,10 +255,10 @@ export const settingsHelp = [
     {
         id: 'radio-dial-enabled',
         text: {
-            de: 'Zeigt mögliche Sender, Betriebsarten und Bänder im Signal-Wasserfall. Ein Klick auf Rahmen oder Namen stellt Frequenz und Betriebsart ein. Ziehen verschiebt den Ausschnitt. Bei Platzmangel stehen die Namen in mehreren Zeilen. Das Erklärungsfenster zeigt darunter Zielfrequenz und Betriebsart. Die Senderliste enthält auch die örtlichen Einträge. Bei DVB-T2 wird nur die Kanalmitte eingestellt. Unter Bandwahl lassen sich Land und Ort wählen.',
-            en: 'Shows possible stations, modes and bands on the RF waterfall. Click a frame or name to tune the frequency and mode. Drag to pan. Labels stack when space is limited. The tooltip shows the target frequency and mode below the names. The station list includes local entries. DVB-T2 tunes the channel centre only. Country and location filters are under Bands.',
-            fr: 'Affiche les stations possibles, les modes et les bandes sur la cascade RF. Un clic sur le cadre ou le nom règle la fréquence et le mode. Le glissement déplace la vue. Les noms occupent plusieurs lignes si nécessaire. L’infobulle indique la fréquence cible et le mode sous les noms. La liste inclut les stations locales. Pour le DVB-T2, seule la fréquence centrale est réglée. Le pays et le lieu se règlent dans Bandes.',
-            it: 'Mostra stazioni possibili, modi e bande nella cascata RF. Un clic sulla cornice o sul nome imposta frequenza e modo. Il trascinamento sposta la vista. Se necessario i nomi occupano più righe. Sotto i nomi sono indicati la frequenza di destinazione e il modo. L’elenco include le stazioni locali. Per DVB-T2 si imposta solo la frequenza centrale. Paese e località si scelgono in Bande.'
+            de: 'Zeigt mögliche Sender, Betriebsarten und Bänder im Signal-Wasserfall. Ein Klick auf Rahmen oder Namen stellt Frequenz und Betriebsart ein. Ziehen verschiebt den Ausschnitt. Bei Platzmangel stehen die Namen in mehreren Zeilen. Das Erklärungsfenster zeigt darunter Zielfrequenz und Betriebsart. Die Senderliste enthält auch die örtlichen Einträge. TV-Kanäle aktivieren DVB-T. DVB-T2 wird nicht dekodiert. Unter Bandwahl lassen sich Land und Ort wählen.',
+            en: 'Shows possible stations, modes and bands on the RF waterfall. Click a frame or name to tune the frequency and mode. Drag to pan. Labels stack when space is limited. The tooltip shows the target frequency and mode below the names. The station list includes local entries. TV channels select DVB-T. DVB-T2 decoding is unavailable. Country and location filters are under Bands.',
+            fr: 'Affiche les stations possibles, les modes et les bandes sur la cascade RF. Un clic sur le cadre ou le nom règle la fréquence et le mode. Le glissement déplace la vue. Les noms occupent plusieurs lignes si nécessaire. L’infobulle indique la fréquence cible et le mode sous les noms. La liste inclut les stations locales. Les canaux TV activent le DVB-T. Le DVB-T2 n’est pas décodé. Le pays et le lieu se règlent dans Bandes.',
+            it: 'Mostra stazioni possibili, modi e bande nella cascata RF. Un clic sulla cornice o sul nome imposta frequenza e modo. Il trascinamento sposta la vista. Se necessario i nomi occupano più righe. Sotto i nomi sono indicati la frequenza di destinazione e il modo. L’elenco include le stazioni locali. I canali TV attivano DVB-T. DVB-T2 non viene decodificato. Paese e località si scelgono in Bande.'
         }
     },
     {
@@ -336,6 +336,7 @@ export const settingsHelp = [
 ];
 
 export const modeHelp = [
+    { mode: 'DVB', selector: '.mode[data-mode="DVB"]', text: {"de": "Terrestrisches Fernsehen der ersten Generation. Im DVB-T-Fenster Kanal und Programm wählen. RSPduo mit 8 MS/s, Kanalbreite {bandwidth}. Das Testsignal zeigt zwei Programme auf Kanal 21. Kein DVB-T2 HD.", "en": "First-generation terrestrial television. Choose a channel and programme in the DVB-T panel. RSPduo at 8 MS/s, bandwidth {bandwidth}. Two test programmes on channel 21. No DVB-T2 HD.", "fr": "Télévision terrestre de première génération. Canal et programme dans le panneau DVB-T. RSPduo à 8 Méch/s, largeur {bandwidth}. Deux tests sur le canal 21. Pas de DVB-T2 HD.", "it": "TV terrestre di prima generazione. Canale e programma nel pannello DVB-T. RSPduo a 8 MS/s, banda {bandwidth}. Due test sul canale 21. DVB-T2 HD non supportato."} },
     {
         mode: 'WBFM', selector: '.mode[data-mode="WBFM"]',
         text: {

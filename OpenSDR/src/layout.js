@@ -6,10 +6,10 @@ import { readLocal, writeLocal } from './preferences.js';
 export const layoutKey = 'websdr-layout-v3';
 const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
-const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'rds', 'tmc', 'bands', 'receiver'], main: ['spectrum'], side: ['audio', 'stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true, stations: true, rds: true, tmc: true, dab: true } };
-const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Signal')], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Senderliste')] };
-const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'rds']);
-export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 397, rds: 120, tmc: 180, dab: 300, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
+const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'video', 'rds', 'tmc', 'bands', 'receiver'], main: ['spectrum'], side: ['audio', 'stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
+const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Signal')], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Senderliste')] };
+const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'dvb', 'rds']);
+export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 397, rds: 120, tmc: 180, dab: 300, video: 150, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
 
 // Das gemeinsame Fenster uebernimmt den Platz des Spektrums, ersatzweise des Wasserfalls.
 // Die Migration entfernt den alten Schluessel und ist damit wiederholbar ohne Hoehenzuwachs.
@@ -52,7 +52,7 @@ export function normalizeLayout(value) {
     // bedeutet beim Laden einer Teilsicherung, den bisherigen Zustand zu behalten.
     for (const id of Object.keys(definitions)) {
         if (!fixedPanels.has(id)) result.heights[id] = Number.isFinite(config.heights?.[id]) ? Math.max(panelMinHeight(id), Math.min(2000, config.heights[id])) : null;
-        result.collapsed[id] = id === 'tmc' ? config.collapsed?.[id] !== false : config.collapsed?.[id] === true;
+        result.collapsed[id] = ['tmc', 'dvb', 'video'].includes(id) ? config.collapsed?.[id] !== false : config.collapsed?.[id] === true;
     }
     for (const zone of Object.keys(zoneNames)) {
         result[zone] = (Array.isArray(config[zone]) ? config[zone] : []).filter((id) => {
@@ -65,7 +65,7 @@ export function normalizeLayout(value) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes('stations')) || 'side';
         result[zone].splice(Math.max(0, result[zone].indexOf('stations')), 0, 'audio'); used.add('audio');
     }
-    for (const zone of Object.keys(zoneNames)) for (const id of initial[zone]) if (!['dab', 'rds', 'tmc'].includes(id) && !used.has(id)) result[zone].push(id);
+    for (const zone of Object.keys(zoneNames)) for (const id of initial[zone]) if (!['dab', 'dvb', 'video', 'rds', 'tmc'].includes(id) && !used.has(id)) result[zone].push(id);
     if (!used.has('dab')) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes('mode')) || 'left';
         result[zone].splice(result[zone].indexOf('mode') + 1, 0, 'dab');
@@ -77,6 +77,10 @@ export function normalizeLayout(value) {
     if (!used.has('tmc')) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes('rds')) || 'left';
         result[zone].splice(result[zone].indexOf('rds') + 1, 0, 'tmc');
+    }
+    for (const [id, after] of [['dvb','dab'], ['video','dvb']]) if (!used.has(id)) {
+        const zone = Object.keys(zoneNames).find(zone => result[zone].includes(after));
+        result[zone].splice(result[zone].indexOf(after)+1, 0, id);
     }
     return result;
 }
@@ -512,7 +516,10 @@ export function initLayout({ onStorageError = () => {} } = {}) {
     });
     for (const panel of Object.values(panels)) sizeObserver.observe(panel);
     window.addEventListener('pagehide', save);
-    return { snapshot, setPanelMinimum(id, height) {
+    return { snapshot, showPanel(id, reveal = false) {
+        if (collapsed[id]) { setCollapsed(id, false); save(); }
+        if (reveal) panels[id].scrollIntoView?.({ block:'nearest', inline:'nearest' });
+    }, setPanelMinimum(id, height) {
         const panel = panels[id]; if (!panel || !Number.isFinite(height)) return;
         const minimum = Math.max(panelMinHeight(id), Math.ceil(height));
         panel.dataset.minimumHeight = String(minimum); panel.style.minHeight = `${minimum}px`;

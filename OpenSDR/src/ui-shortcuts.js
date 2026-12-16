@@ -7,7 +7,7 @@ export function shortcutBlocked(event, document) {
         || !!document.querySelector('dialog[open]');
 }
 
-export const modeKeys = { WBFM: 'W', USB: 'U', LSB: 'L', AM: 'A', NBFM: 'N', CW: 'C', DAB: 'D' };
+export const modeKeys = { WBFM: 'W', USB: 'U', LSB: 'L', AM: 'A', NBFM: 'N', CW: 'C', DAB: 'D', DVB: 'V' };
 
 export function wireModeShortcuts(buttons, document = globalThis.document) {
     const byKey = new Map();

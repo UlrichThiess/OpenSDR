@@ -18,6 +18,8 @@ import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
 import { initRadioDial, loadCountryData, dialMode } from './radio-dial.js';
 import { localStationRows } from './radio-dial-data.js';
 import { DabReceiver, DAB_RATE, nearestDabChannel, dabChannels } from './dab.js';
+import { initDvb } from './dvb/view.js';
+import { DVB_RATE, channels as dvbChannels } from './dvb/channels.js';
 import { initDabView } from './dab-view.js';
 import { DabScanner } from './dab-scan.js';
 import { initNewsTicker } from './news-ticker.js';
@@ -113,10 +115,10 @@ audioPlayer.analysis.setSize(Number(preferences.controls['audio-spectrum-resolut
 let manualMuted = preferences.muted;
 const adMute = new AdMute({ enabled: preferences.adMuteEnabled, onChange: renderMuteState });
 const demodulator = new AnalogReceiver(preferences.controls, audioPlayer, {
-    accepts: block => state.mode !== 'DAB' && block.frequency === state.hz,
+    accepts: block => state.mode !== 'DVB' && state.mode !== 'DAB' && block.frequency === state.hz,
     diagnostics: () => performanceDiagnostics
 });
-let dabView = null;
+let dabView = null, dvb = null;
 const dab = new DabReceiver(audioPlayer, updateDab, undefined, undefined, () => performanceDiagnostics);
 const spectrum = new CorrectedSpectrum(Number(preferences.controls['spectrum-resolution']));
 const rfLevel = new RfLevel();
@@ -192,10 +194,11 @@ window.OpenSDRPerformance = Object.freeze({ start: seconds => performanceDiagnos
     get last() { return performanceDiagnostics.last; } });
 const radio = new Radio({ get: async () => {
     const source = $('source').value === 'demo' ? new DemoSource(() => state.mode)
-        : new DcCorrectedSource(await usbProvider.get(), rate => receiverSource() === 'sdrplay' && state.mode === 'DAB' ? 0 : rate / 32);
+        : new DcCorrectedSource(await usbProvider.get(), rate => receiverSource() === 'sdrplay' && (state.mode === 'DAB' || state.mode === 'DVB') ? 0 : rate / 32);
     return new AnalogProcessingSource(source, demodulator);
-} }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); }, receiveSamples: block => {
+} }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); dvb?.setSampleRate(rate); }, receiveSamples: block => {
     rfLevel.receiveSamples(block);
+    if (state.mode === 'DVB') dvb?.receiveSamples(block);
     if (state.mode === 'DAB') {
         dab.receiveSamples(block);
         if (dabScanner.needsSpectrum(block.frequency)) {
@@ -336,7 +339,7 @@ function setAxes() {
     }));
 }
 
-async function tune(hz, station = null, { scan = false, mode } = {}) {
+async function tune(hz, station = null, { scan = false, dvbScan = false, mode } = {}) {
     if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(100000, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
         showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
     }
@@ -356,6 +359,7 @@ async function tune(hz, station = null, { scan = false, mode } = {}) {
     renderPresets.refreshActive();
     state.selectedStation = station;
     dabView?.setFrequency(state.hz);
+    dvb?.setFrequency(state.hz, dvbScan);
     $('frequency').value = formatMHz(state.hz);
     renderDigits();
     setAxes();
@@ -383,13 +387,21 @@ function changeMode(mode, bandwidth = null) {
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', String(active));
     });
-    const digital = mode === 'DAB';
+    const tv = mode === 'DVB', digital = mode === 'DAB' || tv;
     audioPlayer.setDigital(digital || isKiwi());
     audioPlayer.reset();
-    dab.setEnabled(digital);
-    dabView?.setMode(digital, state.playing);
+    dab.setEnabled(mode === 'DAB');
+    dabView?.setMode(mode === 'DAB', state.playing);
+    if (tv || previousMode === 'DVB') dvb.setMode(tv, state.hz, preferencesReady);
     renderStations();
-    if (digital) {
+    if (tv) {
+        const rate = receiverSource() === 'sdrplay' ? DVB_RATE : receiverSource() === 'demo' ? 1024000 : Number($('rtl-sample-rate').value);
+        $('sample-rate').value = String(rate);
+        $('direct-sampling').value = 'off';
+        radio.setSampleRate(rate).catch(error => showMessage(error.message, true));
+        radio.setDirectSamplingMethod(DirectSampling.Off).catch(error => showMessage(error.message, true));
+        setAxes();
+    } else if (digital) {
         $('sample-rate').value = String(DAB_RATE);
         $('direct-sampling').value = 'off';
         radio.setSampleRate(DAB_RATE).catch(error => showMessage(error.message, true));
@@ -397,7 +409,7 @@ function changeMode(mode, bandwidth = null) {
         dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
         setAxes();
     }
-    if (previousMode === 'DAB' && !digital && $('source').value === 'usb') {
+    if ((previousMode === 'DAB' || previousMode === 'DVB') && !digital && $('source').value === 'usb') {
         const saved = receiverProfiles.current(mode);
         $('sample-rate').value = $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
         $('direct-sampling').value = saved?.['direct-sampling'] ?? 'off';
@@ -421,15 +433,15 @@ function changeMode(mode, bandwidth = null) {
     $('cw-tone').disabled = mode !== 'CW';
     $('bandwidth').disabled = digital || !params.hasBandwidth();
     $('bandwidth').replaceChildren(...bandwidthOptions[mode].filter(hz => !isKiwi() || hz <= 10000).map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
-    $('bandwidth').value = String(digital ? 1536000 : isKiwi() ? Math.min(10000, params.getBandwidth()) : params.getBandwidth());
+    $('bandwidth').value = String(tv ? DVB_RATE : digital ? 1536000 : isKiwi() ? Math.min(10000, params.getBandwidth()) : params.getBandwidth());
     if (!$('bandwidth').value) $('bandwidth').selectedIndex = 0;
     kiwi?.configure();
     rds.setEnabled(mode === 'WBFM');
     $('rds-name-label').textContent = digital ? t('SENDERNAME') : t('SENDERNAME (PS)');
     $('rds-id-label').textContent = digital ? 'SERVICE-ID' : t('PROGRAMM-ID (PI)');
     $('traffic-filter').hidden = false;
-    $('tmc-status').hidden = !digital;
-    $('tmc-status').textContent = digital ? tpegStatus(null) : '';
+    $('tmc-status').hidden = mode !== 'DAB';
+    $('tmc-status').textContent = mode === 'DAB' ? tpegStatus(null) : '';
     tpegTraffic.reset();
     clearRds();
     renderPresets.refreshActive();
@@ -468,6 +480,7 @@ async function startReception(audioReady) {
     if (!radio.isPlaying()) throw state.lastRadioError || new Error(t('Der Empfänger konnte nicht gestartet werden.'));
     state.playing = true;
     showMessage.release();
+    dvb?.setRunning(true);
     dabView?.setMode(state.mode === 'DAB', true);
     status($('source').value === 'demo' ? t('Testsignal aktiv') : t('Empfang aktiv'), 'connected');
 }
@@ -479,7 +492,7 @@ async function toggleReceiver() {
     try {
         if (state.playing) {
             cancelDabSearch();
-            dab.setRunning(false);
+            dab.setRunning(false); dvb?.setRunning(false);
             kiwi?.close(); kiwi = null;
             await Promise.all([audioPlayer.stop(), radio.stop()]);
             state.playing = false;
@@ -498,7 +511,7 @@ async function toggleReceiver() {
     } catch (error) {
         kiwi?.close(); kiwi = null;
         await Promise.allSettled([audioPlayer.stop(), radio.stop()]);
-        dab.setRunning(false);
+        dab.setRunning(false); dvb?.setRunning(false);
         state.playing = false;
         status(t('Nicht verbunden'));
         if (error.name !== 'NotFoundError') showMessage.hold(tr`Verbindung fehlgeschlagen: ${error.message || error}`);
@@ -517,8 +530,8 @@ async function applyUsbDevice(device) {
         if (typeof value === 'boolean') $(id).checked = value; else $(id).value = String(value);
     }
     updateReceiverControls();
-    $('sample-rate').value = state.mode === 'DAB' ? '2048000' : $(usbProvider.kind === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
-    const direct = usbProvider.kind === 'sdrplay' || state.mode === 'DAB' ? 'off' : $('direct-sampling').value;
+    $('sample-rate').value = state.mode === 'DVB' && usbProvider.kind === 'sdrplay' ? String(DVB_RATE) : state.mode === 'DAB' ? '2048000' : $(usbProvider.kind === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
+    const direct = usbProvider.kind === 'sdrplay' || state.mode === 'DVB' || state.mode === 'DAB' ? 'off' : $('direct-sampling').value;
     await radio.setSampleRate(Number($('sample-rate').value));
     await radio.setDirectSamplingMethod(direct === 'q' ? DirectSampling.Q : direct === 'i' ? DirectSampling.I : DirectSampling.Off);
     await radio.enableBiasTee(usbProvider.kind === 'rtl' && $('bias-tee').checked);
@@ -528,7 +541,7 @@ async function applyUsbDevice(device) {
     $('gain').disabled = $('agc').checked;
     $('gain-value').textContent = $('agc').checked ? t('Automatisch') : `${$('gain').value} dB`;
     $('gain-output').textContent = `${$('gain').value} dB`;
-    if (state.mode !== 'DAB') {
+    if (state.mode !== 'DAB' && state.mode !== 'DVB') {
         const params = modeParameters(demodulator.getMode());
         if (params.hasBandwidth()) params.setBandwidth(Number($('bandwidth').value));
         if (params.hasStereo()) params.setStereo($('stereo').checked);
@@ -552,7 +565,7 @@ async function selectUsbReceiver() {
         accepted = true;
         state.switchingUsb = true;
         status(t('Verbindet …'), 'busy');
-        cancelDabSearch(); dab.setRunning(false);
+        cancelDabSearch(); dab.setRunning(false); dvb?.setRunning(false);
         if (wasPlaying) await radio.stop();
         state.playing = false;
         await applyUsbDevice(device);
@@ -562,7 +575,7 @@ async function selectUsbReceiver() {
     } catch (error) {
         if (accepted) {
             await Promise.allSettled([audioPlayer.stop(), radio.stop()]);
-            state.playing = false; dab.setRunning(false);
+            state.playing = false; dab.setRunning(false); dvb?.setRunning(false);
             dabView?.setMode(state.mode === 'DAB', false);
         }
         if (error.name !== 'NotFoundError') {
@@ -657,7 +670,7 @@ async function switchSource(value, { start = false } = {}) {
     state.busy = true; state.switchingUsb = true;
     status(t('Verbindet …'), 'busy');
     try {
-        cancelDabSearch(); dab.setRunning(false); kiwiStartAbort?.abort(); kiwi?.close(); kiwi = null;
+        cancelDabSearch(); dab.setRunning(false); dvb?.setRunning(false); kiwiStartAbort?.abort(); kiwi?.close(); kiwi = null;
         await radio.stop(); state.playing = false;
         if (start) audioPlayer.reset(); else await audioPlayer.stop();
         $('source').value = value;
@@ -669,11 +682,13 @@ async function switchSource(value, { start = false } = {}) {
             const range = selectedKiwi().bands;
             if (state.hz < Math.max(100000, range[0]) || state.hz > range[1]) await tune(Math.max(100000, range[0], Math.min(7100000, range[1])));
         } else {
-            $('sample-rate').value = value === 'demo' ? '1024000' : state.mode === 'DAB' ? '2048000' : $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
+            $('sample-rate').value = value === 'demo' ? '1024000' : state.mode === 'DVB' && receiverSource() === 'sdrplay' ? String(DVB_RATE) : state.mode === 'DAB' ? '2048000' : $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
             await radio.setSampleRate(Number($('sample-rate').value));
-            if (value === 'demo') { changeMode('WBFM'); await tune(99500000); }
+            if (value === 'demo' && state.mode === 'DVB') { changeMode('DVB'); await tune(dvbChannels[0].hz); }
+            else if (value === 'demo') { changeMode('WBFM'); await tune(99500000); }
             else { changeMode(state.mode, Number($('bandwidth').value)); await tuner.set(state.hz); }
         }
+        dvb.choices();
         dabView.setChannels(foundDabChannels[receiverSource()] || []);
         clearCharts(); rds.reset(); clearRds(); setAxes(); persistPreferences();
         if (start) await startReception(audioReady); else status(t('Nicht verbunden'));
@@ -728,6 +743,7 @@ function selectDabService(sid) {
 
 async function tunePreset({ hz, mode = 'AM', service, station }) {
     await tune(hz, station, { mode });
+    if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
     if (mode === 'DAB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) selectDabService(service);
 }
 
@@ -736,7 +752,7 @@ const renderPresets = initFavorites($('presets'), {
     getItems: () => state.custom,
     getFrequency: () => state.hz,
     isActive: preset => isFavoriteActive(preset, { hz: state.hz, mode: state.mode,
-        service: $('dab-service').value === '' ? null : Number($('dab-service').value), name: dabView?.selectedName() || '' }),
+        service: state.mode === 'DVB' ? dvb?.station()?.id : $('dab-service').value === '' ? null : Number($('dab-service').value), name: state.mode === 'DVB' ? dvb?.station()?.label : dabView?.selectedName() || '' }),
     getSort: () => state.favoriteSort,
     getBands: favoriteBandPlan,
     onChange: (items, reordered) => {
@@ -764,8 +780,8 @@ function refreshFavoriteBands() {
 
 function openFavoriteDialog(index = null) {
     const editing = Number.isInteger(index);
-    const receivedName = state.mode === 'DAB' ? dabView?.selectedName() || '' : state.mode === 'WBFM' ? rds.stationName : '';
-    const preset = editing ? state.custom[index] : { name: receivedName, hz: state.hz, mode: state.mode, service: state.mode === 'DAB' && $('dab-service').value !== '' ? Number($('dab-service').value) : null };
+    const receivedName = state.mode === 'DVB' ? dvb.station()?.label || '' : state.mode === 'DAB' ? dabView?.selectedName() || '' : state.mode === 'WBFM' ? rds.stationName : '';
+    const preset = editing ? state.custom[index] : { name: receivedName, hz: state.hz, mode: state.mode, service: state.mode === 'DVB' ? dvb.station()?.id : state.mode === 'DAB' && $('dab-service').value !== '' ? Number($('dab-service').value) : null };
     if (!preset) return;
     favoriteDraft = { original: editing ? preset : null, index, preset };
     $('favorite-dialog-title').textContent = editing ? t('Favorit bearbeiten') : t('Favorit speichern');
@@ -797,14 +813,18 @@ function matchFrequency() {
     $('frequency-match').textContent = entries.length ? `EiBi: ${entries.slice(0, 2).map((row) => row.station).join(' · ')}${entries.length > 2 ? ` (+${entries.length - 2})` : ''}` : '';
 }
 
-function dabStationElement(row) {
+function digitalStationElement(row) {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'station-row dab-station-row';
-    button.setAttribute('aria-pressed', String(row.service === Number($('dab-service').value) && $('dab-service').value !== ''));
-    button.disabled = dabScanner.active;
+    const selected = row.dvb ? dvb.station()?.id : $('dab-service').value === '' ? null : Number($('dab-service').value);
+    button.setAttribute('aria-pressed', String(row.service === selected));
+    button.disabled = row.dvb ? row.locked : dabScanner.active;
     for (const [className, text] of [['station-frequency', `${row.channel} · ${formatMHz(row.khz * 1000)} MHz`], ['station-name', row.station], ['station-detail', row.target]]) {
         const span = document.createElement('span'); span.className = className; span.textContent = text; button.append(span);
     }
-    button.addEventListener('click', () => selectDabService(row.service));
+    button.addEventListener('click', () => {
+        if (row.dvb) { dvb.select(row.service); layout.showPanel('video', true); }
+        else selectDabService(row.service);
+    });
     return button;
 }
 
@@ -846,7 +866,7 @@ function radioData() {
     return {
         hz: state.hz, stations: state.stations, favorites: state.custom, range: stationRange, coverage,
         region: $('itu-region').value, country: bandCountry(), areas, dab: dabChannels,
-        demo: $('source').value === 'demo' && state.mode !== 'DAB',
+        demo: $('source').value === 'demo' && !['DAB','DVB'].includes(state.mode),
         live: name ? { name, mode: state.mode, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
     };
 }
@@ -881,32 +901,39 @@ function appendStations() {
     const list = $('stations');
     const page = stationResults.slice(shownStations, shownStations + 80);
     shownStations += page.length;
-    list.append(...page.map(row => row.dab ? dabStationElement(row) : stationElement(row)));
+    list.append(...page.map(row => row.dab || row.dvb ? digitalStationElement(row) : stationElement(row)));
 }
 
 function renderStations() {
     if ($('panel-content-stations')?.hidden) return;
     const query = $('station-search').value.trim();
     const band = $('station-band').value;
-    const digital = state.mode === 'DAB';
+    const tv = state.mode === 'DVB' && dvb?.services().some(r => r.video);
+    const digital = state.mode === 'DAB' || tv;
     const liveOnly = digital && !query && band === 'all';
     document.querySelector('.stations-foot').hidden = liveOnly;
-    $('station-heading').textContent = liveOnly ? t('DAB-Programme') : t('Sender finden');
-    $('station-kind').textContent = liveOnly ? t('LIVE · DAB / DAB+') : 'OpenSDR · EiBi · OnAir';
+    $('station-heading').textContent = liveOnly ? tv ? 'DVB-T' : t('DAB-Programme') : t('Sender finden');
+    $('station-kind').textContent = liveOnly ? tv ? 'DVB-T · '+formatMHz(state.hz)+' MHz' : t('LIVE · DAB / DAB+') : 'OpenSDR · EiBi · OnAir';
     $('station-description').textContent = liveOnly ? t('Programme des empfangenen Senderpakets') : t('Sender, Kanäle und Sendepläne');
-    const live = digital && ['all', 'dab'].includes(band) ? state.dabStations.filter(row => stationMatches(row, query)) : [];
+    const channel = tv && dvbChannels.find(c => c.hz === state.hz)?.number;
+    const services = tv ? dvb.services().filter(r => r.video).map(r => ({
+        local:true, dvb:true, mode:'DVB', khz:state.hz/1000, channel:channel || 'DVB-T',
+        service:r.id, station:r.label, locked:r.locked,
+        target:[r.video, r.audio, r.locked && t('Verschlüsselt')].filter(Boolean).join(' · ')
+    })) : state.dabStations;
+    const live = digital && ['all', tv ? 'local' : 'dab'].includes(band) ? services.filter(row => stationMatches(row, query)) : [];
     const currentOnly = $('station-now').checked;
     const rows = liveOnly ? live : live.concat(matchingStations(stationDirectory(), {
         query, band, currentOnly, date: selectedDate(), hz: state.hz
     }));
-    $('station-source').textContent = liveOnly ? state.dabEnsemble || t('Warte auf DAB-Senderpaket …') : state.stationSource;
+    $('station-source').textContent = liveOnly ? tv ? dvb.station()?.label || t('Kein freies TV-Programm') : state.dabEnsemble || t('Warte auf DAB-Senderpaket …') : state.stationSource;
     const note = ['all', 'sw'].includes(band)
         ? currentOnly ? t('EiBi zur gewählten UTC-Zeit') : t('Alle Sendezeiten')
         : $('station-band').selectedOptions[0].textContent;
     const countLabel = rows.length === 1 ? t('1 Eintrag') : tr`${rows.length.toLocaleString(locale)} Einträge`;
-    $('station-count').textContent = liveOnly ? tr`${rows.length} DAB-Programme` : countLabel + ' · ' + note;
+    $('station-count').textContent = liveOnly ? tv ? countLabel : tr`${rows.length} DAB-Programme` : countLabel + ' · ' + note;
     const list = $('stations');
-    const key = JSON.stringify([query, band, currentOnly, digital]);
+    const key = JSON.stringify([query, band, currentOnly, state.mode]);
     const keep = key === lastStationSearch;
     const previous = keep ? list.scrollTop : 0;
     const count = keep ? shownStations : 80;
@@ -1025,7 +1052,7 @@ function paintCharts(utc = Date.now()) {
             levels.rate = receivedRate;
             lastSpectrumTime = 0;
         }
-        levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), state.mode === 'DAB', Number($('peak-hold').value));
+        levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), ['DAB','DVB'].includes(state.mode), Number($('peak-hold').value));
         lastSpectrumTime = now;
     }
     updateScopeAxes();
@@ -1278,6 +1305,8 @@ function updateReceiverControls() {
     $('spectrum-resolution').disabled = remote;
     for (const button of document.querySelectorAll('.mode')) button.disabled = remote && !KIWI_MODES.includes(button.dataset.mode);
     $('dab-search').disabled = remote;
+    $('dvb-search').disabled = remote;
+    if (remote) $('dvb-channel').disabled = true;
     for (const id of ['sample-rate', 'ppm', 'stereo', 'deemphasis', 'squelch', 'buffers-per-second']) $(id).closest('label.select-control, label.number-control, .control-row, .control-stack')?.classList.toggle('kiwi-unavailable', remote);
     $('receiver-controls').hidden = !state.playing;
     const rsp = receiverSource() === 'sdrplay', demo = $('source').value === 'demo';
@@ -1286,9 +1315,9 @@ function updateReceiverControls() {
     for (const id of ['rtl-gain-controls', 'rtl-direct-row', 'rtl-bias-row']) $(id).hidden = rsp || demo || remote;
     const rate = $('sample-rate').value, rates = remote ? [String(KIWI_SPAN)] : rsp ? RSP_RATES : RTL_RATES;
     $('sample-rate').replaceChildren(...rates.map(value => new Option(new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(Number(value) / 1e6) + ' MS/s', value)));
-    $('sample-rate').value = remote ? String(KIWI_SPAN) : state.mode === 'DAB' ? '2048000' : rates.includes(rate) ? rate : '2048000';
-    $('sample-rate').disabled = remote || state.mode === 'DAB';
-    $('direct-sampling').disabled = rsp || state.mode === 'DAB';
+    $('sample-rate').value = remote ? String(KIWI_SPAN) : rsp && state.mode === 'DVB' ? String(DVB_RATE) : state.mode === 'DAB' ? '2048000' : rates.includes(rate) ? rate : '2048000';
+    $('sample-rate').disabled = remote || state.mode === 'DVB' || state.mode === 'DAB';
+    $('direct-sampling').disabled = rsp || state.mode === 'DVB' || state.mode === 'DAB';
     const tuner = $('rsp-tuner').value;
     $('rsp-antenna').disabled = tuner !== '1';
     if (tuner !== '1') $('rsp-antenna').value = 'sma';
@@ -1320,7 +1349,10 @@ function wireControls() {
     $('news-ticker-enabled').addEventListener('change', () => newsTicker.setEnabled($('news-ticker-enabled').checked));
     wireFrequencyEditor();
     const modeButtons = document.querySelectorAll('.mode');
-    modeButtons.forEach(button => button.addEventListener('click', () => changeMode(button.dataset.mode)));
+    modeButtons.forEach(button => button.addEventListener('click', () => {
+        changeMode(button.dataset.mode);
+        if (button.dataset.mode === 'DVB' && state.mode === 'DVB' && (receiverSource() === 'demo' || state.hz < 470e6 || state.hz >= 694e6)) tune(dvbChannels[0].hz);
+    }));
     wireModeShortcuts(modeButtons);
     $('agc').addEventListener('change', async () => {
         $('gain').disabled = $('agc').checked;
@@ -1369,7 +1401,7 @@ function wireControls() {
             event.preventDefault(); $('favorite-frequency').setCustomValidity(t('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.')); $('favorite-frequency').reportValidity(); return;
         }
         const preset = { name: name.slice(0, 32), hz: Math.round(hz), mode: $('favorite-mode').value };
-        if (preset.mode === 'DAB' && preset.hz === favoriteDraft.preset.hz && Number.isInteger(favoriteDraft.preset.service)) preset.service = favoriteDraft.preset.service;
+        if ((preset.mode === 'DAB' || preset.mode === 'DVB') && preset.mode === favoriteDraft.preset.mode && preset.hz === favoriteDraft.preset.hz && Number.isInteger(favoriteDraft.preset.service)) preset.service = favoriteDraft.preset.service;
         if (favoriteDraft.original) {
             const index = state.custom.indexOf(favoriteDraft.original);
             if (index < 0) { event.preventDefault(); return; }
@@ -1470,7 +1502,7 @@ function handleRadioEvent(event) {
         // Beim Geraetewechsel den bereits freigeschalteten AudioContext behalten.
         if (state.switchingUsb) audioPlayer.reset(); else audioPlayer.stop().catch(error =>
             consoleDiagnostics.error('audio-stop', 'Audioausgabe konnte nicht beendet werden.', { error: error.message || String(error), stack: error.stack }));
-        dab.setRunning(false); updateDab({ reset: true }); dabView?.setMode(state.mode === 'DAB', false);
+        dab.setRunning(false); dvb?.setRunning(false); updateDab({ reset: true }); dabView?.setMode(state.mode === 'DAB', false);
         if (state.switchingUsb) status(t('Verbindet …'), 'busy'); else status(t('Nicht verbunden'));
     }
 }
@@ -1505,7 +1537,8 @@ function currentPreferences() {
     const controls = currentReceiverControls();
     controls.zoom = rfZoom.spectrum.getZoom(); controls.contrast = state.contrast;
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
-    return normalizePreferences({ hz: scanOrigin?.hz ?? state.hz, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
+    if (dvb?.origin()) controls['dvb-service'] = String(dvb.savedService() ?? '');
+    return normalizePreferences({ hz: scanOrigin?.hz ?? dvb?.origin() ?? state.hz, dvbChannels:dvb?.found ?? preferences.dvbChannels, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
         kiwiReceivers, kiwiSelection: kiwiPicker?.selection() ?? preferences.kiwiSelection,
         receiverProfiles: isKiwi() ? receiverProfiles.value : receiverProfiles.snapshot(controls, state.mode),
         audioFilter: audioPlayer.filter.config, audioFilterFavorites: audioFilterFavorites?.snapshot() ?? preferences.audioFilterFavorites,
@@ -1611,6 +1644,11 @@ dabView = initDabView({
     onSearch: searchDabChannels,
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
+dvb = initDvb({
+    player:audioPlayer, layout, source:receiverSource, found:preferences.dvbChannels,
+    tune:hz => tune(hz, null, { dvbScan:true }), start:toggleReceiver, activate:() => changeMode('DVB'),
+    persist:persistPreferences, refresh:() => { renderPresets.refreshActive(); renderStations(); }
+});
 const kiwiNameDialog = initKiwiNameDialog();
 sourceMenu = initSourceMenu({ root: $('source-menu'), list: $('kiwi-sources'), source: () => $('source').value,
     saved: () => kiwiReceivers, onSelect: switchSource, onRemove: removeKiwiSource, onRename: renameKiwiSource, onBrowse: () => kiwiPicker.open() });
@@ -1618,6 +1656,8 @@ kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, o
     initialSelection: preferences.kiwiSelection, onSelectionChange: persistPreferences,
     onReload: () => { persistPreferences(); return reloadSettings(); } });
 const settingsRestored = restorePreferences();
+dvb.setFrequency(state.hz, false);
+dvb.choices();
 initAudioFilterSplit(persistPreferences);
 const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences);
 initRfSplit(persistPreferences);
@@ -1670,7 +1710,7 @@ function shutdownReception() {
     if (pageShutdown) return pageShutdown;
     cancelDabSearch();
     state.playing = false; state.busy = true;
-    dab.setRunning(false);
+    dab.setRunning(false); dvb?.setRunning(false);
     // Radio.stop wartet auf Leseauftraege, STOP/Flush und USB-Close im Worker.
     kiwiStartAbort?.abort(); kiwi?.close(); kiwi = null; kiwiPicker?.close();
     pageShutdown = Promise.allSettled([audioPlayer.stop(), radio.stop()]);

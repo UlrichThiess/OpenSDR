@@ -1,5 +1,13 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Alle Kanäle", "Tous les canaux", "Tutti i canali"],
+    ["Doppelklick für Vollbild", "Double-clic pour le plein écran", "Doppio clic per lo schermo intero"],
+    ["Verschlüsselt", "Chiffré", "Criptato"],
+    ["DVB-T-Decoder angehalten", "Décodeur DVB-T arrêté", "Decoder DVB-T arrestato"],
+    ["Kein freies TV-Programm", "Aucune chaîne TV en clair", "Nessun canale TV in chiaro"],
+    ["Codec nicht verfügbar", "Codec indisponible", "Codec non disponibile"],
+    ["Suche DVB-T-Signal …", "Recherche du signal DVB-T …", "Ricerca del segnale DVB-T …"],
+    ["DVB-T · RSPduo mit 8 MS/s oder Testsignal", "DVB-T · RSPduo à 8 Méch/s ou signal de test", "DVB-T · RSPduo a 8 MS/s o segnale di prova"],
     ["Die FFT-Auflösung folgt dem Zoom. Eine manuelle Auswahl bleibt bis zur nächsten Zoomänderung erhalten.", "La résolution FFT suit le zoom. Le réglage manuel reste actif jusqu’au prochain changement de zoom.", "La risoluzione FFT segue lo zoom. La scelta manuale rimane attiva fino alla modifica dello zoom."],
     ["Weitere Kanäle", "Autres canaux", "Altri canali"], ["Betriebsart unverändert", "Mode inchangé", "Modo invariato"],
     ["Sender, Kanäle und Sendepläne", "Stations, canaux et horaires", "Emittenti, canali e orari"],

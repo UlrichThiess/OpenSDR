@@ -5,7 +5,7 @@ export const receiverBandwidths = {
     WBFM: [150000], NBFM: [3000, 6000, 10000, 15000, 25000],
     AM: [3000, 6000, 10000, 15000, 25000],
     USB: [500, 1800, 2800, 3000, 6000], LSB: [500, 1800, 2800, 3000, 6000],
-    CW: [50, 100, 250, 500, 1000], DAB: [1536000]
+    CW: [50, 100, 250, 500, 1000], DAB: [1536000], DVB: [8000000]
 };
 const shared = { 'sample-rate': '2048000', ppm: 0, stereo: false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20' };
 const defaults = {
@@ -48,7 +48,7 @@ export function updateReceiverProfile(profiles, key, controls, mode) {
     const kind = kindOf(key); if (!kind) return;
     const previous = profiles.devices[key] || { controls: defaults[kind], bandwidths: {} };
     const next = { ...previous.controls, ...controls };
-    if (mode === 'DAB') {
+    if (mode === 'DAB' || mode === 'DVB') {
         next['sample-rate'] = controls[rateField(kind)] ?? previous.controls['sample-rate'];
         next['direct-sampling'] = previous.controls['direct-sampling'];
     } else next['sample-rate'] = controls['sample-rate'] ?? controls[rateField(kind)] ?? previous.controls['sample-rate'];

@@ -737,19 +737,19 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .settings-divider { height: 1px; margin: 5px 7px; background: #405b6e; }
 
 /* DAB: empfangene Programme, selbe Andock- und Tastaturbedienung wie die anderen Fenster. */
-.dab-card { padding: 14px; font-size: 14px; }
-.dab-card p { margin: 8px 0; }
+.dab-card, .dvb-card { padding: 14px; font-size: 14px; }
+.dab-card p, .dvb-card p { margin: 8px 0; }
 .dab-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .dab-controls label { grid-column: 1 / -1; }
 .dab-controls select { width: 100%; min-width: 0; font-size: 14px; padding: 7px 4px; border: 1px solid #37485c; border-radius: 6px; background: #1a2939; color: #dbe9f0; }
-#dab-search { font-size: 14px; padding: 7px 8px; border: 1px solid #487e83; border-radius: 6px; background: #235a5c; color: #eafffb; cursor: pointer; }
-#dab-search:disabled { opacity: .5; cursor: default; }
-#dab-scan-status { font-size: 14px; color: #71e1d3; }
+#dab-search, #dvb-search { font-size: 14px; padding: 7px 8px; border: 1px solid #487e83; border-radius: 6px; background: #235a5c; color: #eafffb; cursor: pointer; }
+#dab-search:disabled, #dvb-search:disabled { opacity: .5; cursor: default; }
+#dab-scan-status, #dvb-progress { font-size: 14px; color: #71e1d3; }
 .dab-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 12px 0; }
 .dab-service { display: flex; justify-content: space-between; gap: 10px; text-align: left; padding: 10px; border: 1px solid #37465b; border-radius: 6px; background: #1d2b3c; color: #c2d4e2; }
 .dab-service[aria-pressed="true"] { background: #235a5c; border-color: #43d5c7; color: #eafffb; }
 .dab-service:disabled { opacity: .5; }
-#dab-status { color: #95aabe; font-size: 14px; }
+#dab-status, #dvb-status, #dvb-quality, #dvb-video-info { color: #95aabe; font-size: 14px; }
 #dab-ensemble { display: block; margin-top: 12px; }
 #tmc-status { color: #95aabe; font-size: 14px; }
 #traffic-filter[hidden] { display: none; }
@@ -911,3 +911,14 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .kiwi-directory-sources a { color: #a4d5ef; }
 
 .kiwi-dialog td:nth-child(2) { min-width: 150px; max-width: 250px; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+
+/* DVB-T: Programmtasten wie DAB, Bild mit unverzerrtem Seitenverhaeltnis. */
+#dvb-services:not(:empty) { grid-template-columns: repeat(auto-fit,minmax(min(88px,100%),1fr)); margin-bottom: 0; }
+#dvb-services .dab-service { justify-content:center; min-width:0; padding:7px 4px; }
+#dvb-services span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+[data-panel=video] .panel-bar.has-caption { grid-template-columns: max-content minmax(0,1fr); }
+[data-panel=video] .panel-caption { text-align:right; }
+#panel-content-video > .video-card { flex:1 1 0; min-height:0; display:flex; flex-direction:column; padding:6px; }
+#dvb-video { display:block; width:100%; min-height:0; object-fit:contain; flex:1 1 auto; background:#03070a; border-radius:4px; }
+#dvb-video:fullscreen { height:100%; border-radius:0; }
+#dvb-video-info:not(:empty) { padding:6px 0 0; text-align:center; font-size:12px; flex:none; }

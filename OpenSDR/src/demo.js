@@ -42,6 +42,8 @@ export class DemoSource {
         if (this.getMode() === 'DAB') return this.dabDemo.read(length, this.frequency);
         const I = new Float32Array(length);
         const Q = new Float32Array(length);
+        // Die TV-Demo verwendet einen MPEG-TS, kein kuenstliches HF-Spektrum.
+        if (this.getMode() === 'DVB') return { I, Q, frequency:this.frequency };
         const offset = 99500000 - this.frequency;
         const amplitude = Math.abs(offset) < this.rate * .45 ? .7 : 0;
         const tau = 2 * Math.PI;

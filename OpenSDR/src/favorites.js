@@ -12,13 +12,13 @@ export function favoriteDetails(preset) {
 export function normalizeFavorites(value) {
     if (!Array.isArray(value)) return [];
     return value.filter((row) => row && Number.isFinite(row.hz) && row.hz >= 100000 && row.hz <= 1766000000 && typeof row.name === 'string' && row.name.trim())
-        .slice(0, 30).map((row) => ({ name: row.name.trim().slice(0, 32), hz: Math.round(row.hz), mode: ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'DAB'].includes(row.mode) ? row.mode : 'AM', ...(row.mode === 'DAB' && Number.isInteger(row.service) && row.service >= 0 && row.service <= 65535 ? { service: row.service } : {}) }));
+        .slice(0, 30).map((row) => ({ name: row.name.trim().slice(0, 32), hz: Math.round(row.hz), mode: ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'DAB', 'DVB'].includes(row.mode) ? row.mode : 'AM', ...(['DAB','DVB'].includes(row.mode) && Number.isInteger(row.service) && row.service >= 0 && row.service <= 65535 ? { service: row.service } : {}) }));
 }
 
 export function isFavoriteActive(preset, { hz, mode, service = null, name = '' }) {
     if (!preset || preset.hz !== hz) return false;
-    if (mode !== 'DAB') return preset.mode !== 'DAB';
-    if (preset.mode !== 'DAB') return false;
+    if (!['DAB','DVB'].includes(mode)) return !['DAB','DVB'].includes(preset.mode);
+    if (preset.mode !== mode) return false;
     const normalizeName = value => String(value ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase(locale);
     const station = normalizeName(name);
     // Bis zur Sendererkennung gilt der Kanal. Danach hat die Programm-ID

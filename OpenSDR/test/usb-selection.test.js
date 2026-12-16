@@ -45,7 +45,7 @@ function ui({ playing = false, demo = false } = {}) {
     const showMessage = Object.assign((text, error) => { if (error) errors.push(text); display(text, error); }, {
         hold(text) { errors.push(text); display.hold(text); }, release: display.release
     });
-    const context = vm.createContext({ $, state, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
+    const context = vm.createContext({ $, state, DVB_RATE: 8000000, dvb: { setRunning() {}, choices() {} }, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
         kiwiPicker: { setSocketBlocked(value) { events.push('blocked:' + value); } }, kiwiSourceName, kiwiNameDialog: { open: async name => name.slice(0, 20) },
         fetchKiwiStatus: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
         KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },
@@ -156,6 +156,17 @@ test('Rueckwechsel auf RTL nutzt dessen Rate und DAB bleibt bei 2,048 MS/s; Verl
     await f.context.applyUsbDevice(rtl); assert.equal(f.$('sample-rate').value, '1024000'); assert.equal(f.context.receiverSource(), 'usb');
     f.state.mode = 'DAB'; await f.context.applyUsbDevice(rsp); assert.equal(f.$('sample-rate').value, '2048000'); assert.equal(f.context.receiverSource(), 'sdrplay');
     assert.equal(f.$('rsp-sample-rate').value, '8000000'); assert.equal(f.$('rtl-sample-rate').value, '1024000');
+});
+
+test('DVB schaltet den RSPduo auf 8 MS/s und behaelt die analoge Rate', async () => {
+    const f = ui();
+    await f.context.applyUsbDevice(rsp);
+    f.$('rsp-sample-rate').value = f.$('sample-rate').value = '4000000';
+    f.state.mode = 'DVB';
+    await f.context.applyUsbDevice(rsp);
+    assert.equal(f.$('sample-rate').value,'8000000');
+    assert.equal(f.$('sample-rate').disabled,true);
+    assert.equal(f.$('rsp-sample-rate').value,'4000000');
 });
 
 test('Alte SDRplay-Auswahl wird zu USB migriert, Raten und Empfaengertyp ueberstehen Speicherung', () => {

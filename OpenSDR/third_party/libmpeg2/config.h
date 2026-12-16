@@ -1,0 +1,2 @@
+#define HAVE_STDINT_H 1
+#define ATTRIBUTE_ALIGNED_MAX 16

@@ -73,6 +73,7 @@ await writeFile(at('dist/index.html'), (await read('src/index.html')).replaceAll
 const licenses = licensePage(await read('THIRD_PARTY_NOTICES.md'), await Promise.all([
     ['OpenSDR: Verteilung und Quellen', 'LICENSE'], ['GNU GPL Version 3', 'LICENSE-GPL-3.0.txt'],
     ['OpenSDR: MIT-Bestandteile', 'LICENSE-MIT.txt'], ['Apache License 2.0', 'LICENSE-APACHE-2.0.txt'],
+    ['libmpeg2 0.5.1 (GPL-2.0-or-later)', 'third_party/libmpeg2/COPYING'],
     ['FAAD2: Copyright und GNU GPL Version 2 oder neuer', 'third_party/offgrid-dab/faad2-COPYING.txt'],
     ['redsea: MIT und ISC', 'third_party/tmc/LICENSE-redsea.txt'],
     ['OpenRSP: GNU GPL Version 3 oder neuer', 'third_party/openrsp/COPYING']

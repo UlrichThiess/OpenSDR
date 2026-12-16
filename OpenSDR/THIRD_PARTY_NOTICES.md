@@ -2,10 +2,11 @@
 
 Die Gesamtanwendung mit DAB/DAB+ wird unter GPL-3.0-or-later verteilt (LICENSE und LICENSE-GPL-3.0.txt). Der frühere MIT-Code behält seine eigenen Rechte. Die neuen DLS-/TPEG-Decoder und die DAB-Paket-/Build-Integration sind eigener GPL-3.0-or-later-Code. Technische Referenzen und der Herkunftshinweis zum SNI-Testvektor stehen in TPEG.md. Der Build ergänzt am unverändert gespeicherten OFFgrid-Quelltext die in `scripts/dab-source.mjs` dokumentierten TPEG-Integrationspunkte; die vollständigen Anpassungen werden mitgeliefert.
 
-Eigene, von DAB unabhängige OpenSDR-Bestandteile: Copyright (c) 2026 Ulrich Thiess, MIT-Lizenz in `LICENSE-MIT.txt`. Die DAB-Anbindung (`src/dab*.js`) steht unter GPL-3.0-or-later. Die nachfolgend genannten fremden Bestandteile behalten ihre eigenen Lizenzen.
+Eigene, von DAB unabhängige OpenSDR-Bestandteile: Copyright (c) 2026 Ulrich Thiess, MIT-Lizenz in `LICENSE-MIT.txt`. Der DVB-T-Decoder unter src/dvb/ steht unter GPL-3.0-or-later. Das Testsignal besteht aus mit FFmpeg erzeugten Farbtafeln und einem Sinuston (scripts/dvb-demo.sh). Für MP2 wird der vorhandene DAB-Audiodecoder verwendet. Die DAB-Anbindung (`src/dab*.js`) steht unter GPL-3.0-or-later. Die nachfolgend genannten fremden Bestandteile behalten ihre eigenen Lizenzen.
 
 | Bestandteil | Herkunft und Version | Bedingungen |
 | --- | --- | --- |
+| libmpeg2 | [mpeg2dec 0.5.1](https://deb.debian.org/debian/pool/main/m/mpeg2dec/mpeg2dec_0.5.1.orig.tar.gz), Michel Lespinasse und Mitwirkende | GPL-2.0-or-later. Unveränderte portable Decoderquellen, Buildkonfiguration und Lizenz in third_party/libmpeg2/. WebAssembly über scripts/dvb-wasm.sh. |
 | Web RTL-SDR | Jacobo Tarrío, [`@jtarrio/webrtlsdr` 3.0.7](https://github.com/jtarrio/webrtlsdr) | Apache License 2.0; vollständiger Text in `LICENSE-APACHE-2.0.txt`. In `vendor/runtime.js` enthalten; vollständiges installiertes npm-Paket unverändert unter `vendor/` mitgeliefert. |
 | Signals | Jacobo Tarrío, [`@jtarrio/signals` 0.10.3](https://github.com/jtarrio/signals) | Apache License 2.0; vollständiger Text in `LICENSE-APACHE-2.0.txt`. In `vendor/runtime.js` enthalten; vollständiges installiertes npm-Paket unverändert unter `vendor/` mitgeliefert. |
 | UKW-Beobachtungen | [`adswill/OnAir-channels`, `fm/DE.csv`](https://github.com/adswill/OnAir-channels), im Projekt `public/fm-de.csv` | Channel-Daten unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/legalcode). Keine Dateien aus `cities/` oder `countries.csv` übernommen. Nicht mit dem GPL-lizenzierten OnAir-Programm verwechseln. |

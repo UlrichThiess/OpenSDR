@@ -46,12 +46,12 @@ test('Leertaste folgt dem ueberfahrenen Fenstertitel, ohne Wiederholung oder Akt
 
 test('Betriebsarten per Buchstabe beachten Dialoge, Eingaben, Modifikatoren und gesperrte Modi', () => {
     const f = fixture(), clicks = [];
-    const modes = ['WBFM', 'USB', 'LSB', 'AM', 'NBFM', 'CW', 'DAB'];
+    const modes = ['WBFM', 'USB', 'LSB', 'AM', 'NBFM', 'CW', 'DAB', 'DVB'];
     const buttons = modes.map(mode => ({ dataset: { mode }, setAttribute(k,v) { this[k] = v; },
         getAttribute(k) { return this[k]; }, click: () => clicks.push(mode) }));
     wireModeShortcuts(buttons, f.document);
-    assert.equal(buttons.map(b => b['aria-keyshortcuts']).join(''), 'WULANCD');
-    for (const key of 'wuLaNCd') assert.ok(f.document.fire('keydown', { key }).defaultPrevented);
+    assert.equal(buttons.map(b => b['aria-keyshortcuts']).join(''), 'WULANCDV');
+    for (const key of 'wuLaNCdv') assert.ok(f.document.fire('keydown', { key }).defaultPrevented);
     assert.deepEqual(clicks, modes);
     for (const extra of [{ repeat: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }, { isComposing: true },
         { defaultPrevented: true }, { target: { isContentEditable: true } },
