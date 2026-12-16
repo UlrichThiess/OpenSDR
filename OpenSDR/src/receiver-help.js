@@ -1,10 +1,12 @@
 import { language, locale } from './i18n.js';
 import { receiverHelp, settingsHelp, interfaceHelp, modeHelp } from './receiver-help-text.js';
+import { modeKeys } from './ui-shortcuts.js';
 import { receiverBandwidths } from './receiver-profiles.js';
 
 export function explanationText(entry) {
     let text = entry.text[language] || entry.text.en;
     if (entry.mode) {
+        text += '  [' + modeKeys[entry.mode] + ']';
         const values = receiverBandwidths[entry.mode], min = values[0], max = values.at(-1);
         const divisor = max >= 1e6 ? 1e6 : max > 1000 ? 1000 : 1;
         const format = value => new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(value / divisor);

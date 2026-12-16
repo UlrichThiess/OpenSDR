@@ -30,7 +30,7 @@ export const controlDefaults = {
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
     'station-search': '', 'station-band': 'all', 'station-now': true,
     'station-date': '', 'station-time': '',
-    'band-locator': '', 'band-group': 'all', 'band-search': '', 'itu-region': '1', 'band-country': 'DE'
+    'band-locator': '', 'band-radius': '', 'band-group': 'all', 'band-search': '', 'itu-region': '1', 'band-country': 'DE'
 };
 const object = (value) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 const range = (value, min, max, fallback) => Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
@@ -113,6 +113,8 @@ export function normalizePreferences(value, now = new Date()) {
     controls['band-search'] = typeof input['band-search'] === 'string' ? input['band-search'].slice(0, 100) : '';
     controls['band-group'] = choice(input['band-group'], ['all', 'ham', 'sw', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility'], 'all');
     controls['band-locator'] = normalizeLocator(input['band-locator']);
+    const km = Number(input['band-radius']);
+    controls['band-radius'] = Number.isFinite(km) && km > 0 ? String(km) : '';
     const plan = normalizeBandPlan(input['itu-region'], input['band-country']);
     controls['itu-region'] = plan.region; controls['band-country'] = input['band-country'] === 'auto' ? 'auto' : plan.country;
     const followNow = bool(config.followNow, true);

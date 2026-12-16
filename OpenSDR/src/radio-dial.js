@@ -225,20 +225,23 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
     return result;
 }
 
-function box(ctx, x, y, w, h, radius, color, fill) {
+function box(ctx, x, y, w, h, radius, color) {
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, Math.min(radius, w / 2, h / 2));
-    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    // Nur die Skalenebene ausstanzen. Der Wasserfall darunter bleibt unveraendert.
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = '#000'; ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
     ctx.lineWidth = 1; ctx.strokeStyle = color; ctx.stroke();
 }
 
 // Beide Rahmenarten verwenden dieselbe Kontur und dieselben Pixelgrenzen.
-function drawFrame(ctx, left, right, y, color, fill, h = frameHeight) {
+function drawFrame(ctx, left, right, y, color, h = frameHeight) {
     const w = right - left;
     if (w < 2) {
         ctx.fillStyle = color; ctx.fillRect(left, y, w, h);
     } else {
-        box(ctx, left + .5, y + .5, w - 1, h - 1, 3, color, fill);
+        box(ctx, left + .5, y + .5, w - 1, h - 1, 3, color);
     }
 }
 
@@ -250,7 +253,7 @@ function drawStrip(ctx, bands, bounds, width, y, mode, hits) {
         const w = right - left, middle = (left + right) / 2;
         const ft8 = band.name === 'FT8';
         const color = ft8 ? tunedColor : mode ? '#a4e7e0' : gold;
-        drawFrame(ctx, left, right, y, mode ? '#498989' : '#b69962', ft8 ? '#12534e' : mode ? '#102e39ef' : '#302a20e8', h);
+        drawFrame(ctx, left, right, y, ft8 ? tunedColor : mode ? '#498989' : '#b69962', h);
         if (w >= 3) {
             const short = band.name.split(' · ')[0];
             const alternatives = [band.name];
@@ -298,6 +301,11 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
     ctx.font = font;
     const measure = text => ctx.measureText(text).width;
     const labels = cache.labels ??= dialLabels(entries, bounds, tuned, width, lanes, measure, bottom);
+    const top = labels.reduce((y, item) => Math.min(y, bottom - item.frameOffset - rowHeight -
+        ((item.level || 0) + (item.lines?.length || 1) - 1) * textStep), modes.length ? modeY : bandY);
+    const glass = ctx.createLinearGradient(0, top - 8, 0, height);
+    glass.addColorStop(0, '#05101c00'); glass.addColorStop(.15, '#07131e94'); glass.addColorStop(1, '#06101ba8');
+    ctx.fillStyle = glass; ctx.fillRect(0, top - 8, width, height - top + 8);
     ctx.textBaseline = 'middle';
     drawStrip(ctx, bands, bounds, width, bandY, false, hits);
     drawStrip(ctx, modes, bounds, width, modeY, true, hits);
@@ -308,7 +316,7 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
         const frameTop = bottom - label.frameOffset - frameHeight - 2;
         const highlight = !active && hovered === label.hz;
         const color = active ? tunedColor : highlight ? '#4ed9c9' : gold;
-        drawFrame(ctx, left, right, frameTop, color, highlight ? '#153b42cc' : null);
+        drawFrame(ctx, left, right, frameTop, color);
         hits.push({ left, right, hover: active ? null : label.hz, top: frameTop, bottom: frameTop + frameHeight, text: targetInfo(label.details, target), target });
         if (!text) continue;
         const lineY = label.lineY = frameTop - 12 - label.level * textStep;
@@ -402,16 +410,17 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         canvas.hidden = false;
         width = waterfall.clientWidth; plotHeight = waterfall.clientHeight; height = canvas.clientHeight;
         if (!width || !height || !(bounds.max > bounds.min)) { signature = null; hits = []; return; }
-        const areaKey = state.areas?.join(',') || country;
-        if (profile !== region + areaKey) {
-            profile = region + areaKey; plan = dialPlan(region, country);
+        const areaKey = (state.coverage || state.areas)?.join(',') || country;
+        const planKey = [region, country, state.areas, areaKey].join('/');
+        if (profile !== planKey) {
+            profile = planKey; plan = dialPlan(region, country);
             data = loading = null; failed = false;
         }
         if (needsCountryData(country, bounds) && !data && !failed && !loading) {
             const request = loading = load(areaKey);
             request.then(result => {
                 const current = read();
-                if (loading === request && toggle.checked && (current.areas?.join(',') || current.country) === areaKey) {
+                if (loading === request && toggle.checked && ((current.coverage || current.areas)?.join(',') || current.country) === areaKey) {
                     data = result; signature = null; refresh();
                 }
             }).catch(error => {
@@ -420,7 +429,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
             }).finally(() => { if (loading === request) loading = null; });
         }
         const now = new Date(), ratio = Math.min(window.devicePixelRatio || 1, 3);
-        const key = [bounds.min, bounds.max, hz, width, height, plotHeight, ratio, profile, Math.floor(now.getTime() / 60000),
+        const key = [bounds.min, bounds.max, hz, width, height, plotHeight, ratio, profile, state.range?.lat, state.range?.lon, state.range?.km, Math.floor(now.getTime() / 60000),
             demo, live?.name, live?.mode, live?.width, search.value, JSON.stringify(favorites)].join('/');
         if (signature !== key || source !== stations) cache = {};
         else if (hovered === paintedHover) return;

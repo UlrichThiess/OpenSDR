@@ -8,7 +8,7 @@ import { countries, europe, browserBandCountry } from '../src/band-plans.js';
 import { matchingStations, mergeStations, stationMode } from '../src/stations.js';
 import { dabChannels } from '../src/dab.js';
 import { normalizePreferences } from '../src/preferences.js';
-import { locatorBounds, locatorCountries, normalizeLocator } from '../src/locator.js';
+import { distanceKm, locatorBounds, locatorCountries, locatorRange, normalizeLocator } from '../src/locator.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 
 const data = JSON.parse(readFileSync(new URL('../public/radio-dial-de.json', import.meta.url)));
@@ -123,7 +123,7 @@ test('Dichte Kanalbelegung laesst die abgestimmte Station und vermeidet Kollisio
 });
 
 const context = {
-    createLinearGradient: () => assert.fail('Kein Schleier ueber dem Wasserfall'),
+    createLinearGradient: () => ({ addColorStop() {} }),
     measureText: text => ({ width: measure(text) }),
     setTransform() {}, clearRect() {}, fillRect() {}, fillText() {}, beginPath() {}, roundRect() {},
     fill() {}, stroke() {}, moveTo() {}, lineTo() {}
@@ -512,4 +512,84 @@ test('UKW-Orte beiderseits des Rheins und beobachtete Digitalprogramme sind such
     assert.ok(at(94700000, { ...input, query: 'baden.fm Freiburg' }).length);
     assert.ok(search('Das Erste HD').some(row => row.mode === null && row.khz === 506000));
     assert.ok(search('Schwarzwaldradio').some(row => row.mode === 'DAB' && row.khz === 178352));
+});
+
+test('Skala schattiert nur ausserhalb der Rahmen, auch beim Ueberfahren', () => {
+    const bounds = { min: 3540000, max: 3600000 };
+    const gradient = { addColorStop() {} }, operations = [];
+    const ctx = { ...context, createLinearGradient: () => gradient,
+        fillRect(x, y, w, h) { if (this.fillStyle === gradient) operations.push(['glass', w, y + h]); },
+        fill() { operations.push(this.globalCompositeOperation); },
+        stroke() { assert.equal(this.globalCompositeOperation, 'source-over'); } };
+    const hits = paintDial(ctx, 800, 116, bounds, plan, list(bounds.min, bounds.max), 3550000, undefined, 3574500);
+    assert.deepEqual(operations.shift(), ['glass', 800, 116]);
+    assert.ok(operations.length >= 3);
+    assert.equal(operations.length, hits.filter(h => h.bottom - h.top >= 15 && h.right - h.left >= 2).length);
+    assert.ok(operations.every(op => op === 'destination-out'));
+});
+
+test('Blauen 97 MHz hat einen kurzen Namen samt Ort, auch mit RDS, Beobachtung und Favorit', () => {
+    const hz = 97000000;
+    const live = { name: ' sWr 3 ', width: 150000, mode: 'WBFM' };
+    const observation = { fm: true, khz: 97000, station: 'SWR3 Baden. die Pfalz und Rhein-Neckar', city: 'Blauen', country: 'DE' };
+    const input = { hz, live, index: [observation], favorites: [{ name: 'SWR3', mode: 'WBFM', hz }] };
+    const [item] = at(hz, input);
+    assert.equal(item.name, 'SWR3');
+    assert.deepEqual(item.details.filter(s => /swr ?3/i.test(s)), ['SWR3 · Blauen']);
+    const rows = localStationRows({ ...input, region: '1', country: 'DE', data });
+    const merged = mergeStations([observation], rows);
+    assert.deepEqual(merged.filter(r => r.khz === 97000 && /swr ?3/i.test(r.station)).map(r => [r.station, r.city]), [['SWR3', 'Blauen']]);
+    const both = at(88400000, { query: 'Freiburg' })[0];
+    assert.ok(both.details.some(text => text.includes('uniFM')) && both.details.some(text => text.includes('PH 88.4')));
+});
+
+test('Live-Namen erzeugen keinen Zusatztreffer, gleichnamige Standorte und andere Programme bleiben erhalten', () => {
+    const hz = 97000000;
+    const data = { fm: [[970,'SWR3 Regional · A'], [970,'SWR3 · A'], [970,'SWR3 · B'], [970,'SWR1 · A']] };
+    const [item] = at(hz, { hz, data, live: { name: 'SWR3', mode: 'WBFM', width: 150000 } });
+    assert.deepEqual(item.details, ['SWR3 · A', 'SWR3 · B', 'SWR1 · A']);
+    const dab = { dab: [[178352, 'DR Deutschland', ['Dlf', 'Deutschlandfunk Kultur']]] };
+    assert.deepEqual(at(178352000, { hz: 178352000, data: dab, live: { name: 'DR DEUTSCHLAND', mode: 'DAB' } })[0].details,
+        ['DR Deutschland', 'Dlf · DR Deutschland', 'Deutschlandfunk Kultur · DR Deutschland']);
+});
+
+test('Umkreis ab Feldmitte trifft Blauen, Flugplatz Freiburg und grenzueberschreitend Mulhouse', () => {
+    const fr = JSON.parse(readFileSync(new URL('../public/radio-dial-eu.json', import.meta.url))).FR;
+    const input = km => {
+        const range = locatorRange('JN37TV', km);
+        return { country: 'DE', areas: ['DE'], coverage: range?.nearby, range, region: '1', data: [data, { country: 'FR', ...fr }] };
+    };
+    assert.deepEqual(locatorCountries('JN37TV'), ['DE']);
+    assert.ok(input(30).range.nearby.includes('FR'));
+    assert.equal(locatorRange('bad', 30), null);
+    assert.equal(locatorRange('JN37TV', 0), null);
+    const d = distanceKm(input(30).range, 47.7775, 7.70139);
+    assert.ok(d > 14 && d < 14.5);
+    assert.equal(at(97000000, { ...input(14), query: 'Blauen' }).length, 0);
+    assert.deepEqual(at(97000000, { ...input(15), query: 'Blauen' })[0].details, ['SWR3 · Blauen · 14 km']);
+    assert.equal(at(102600000, { ...input(27), query: 'Mulhouse' }).length, 0);
+    assert.match(at(102600000, { ...input(28), query: 'Mulhouse' })[0].details[0], /Mulhouse · 28 km/);
+    assert.equal(at(118250000, { ...input(20), query: 'EDTF' }).length, 0);
+    const rows = localStationRows(input(30));
+    assert.ok(rows.some(r => r.station === 'EDTF INFO' && r.city.includes('21 km') && r.channel === '118.255'));
+    assert.ok(rows.some(r => r.station === 'Ici Alsace' && r.country === 'FR' && r.city.includes('28 km')));
+    assert.ok(rows.every(r => !r.fm && r.band !== 'air' || r.city.includes(' km')));
+    assert.equal(at(102600000, { ...input(30), coverage: ['DE'], query: 'Mulhouse' }).length, 0);
+    assert.ok(rows.some(r => r.station === 'CB Kanal 80'));
+});
+
+test('Aktiver Radius sperrt UKW- und Flugfunkzeilen ohne Standort, selbst bei gleichnamiger Quelle', () => {
+    const hz = 99500000;
+    const input = { hz, country: 'DE', region: '1', range: locatorRange('JN37TV', 100),
+        index: [{ fm: true, khz: 99500, station: 'OnAir', city: 'Beobachtung' }],
+        live: { name: 'RDS', mode: 'WBFM', width: 150000 }, favorites: [{ name: 'Test', hz, mode: 'WBFM' }],
+        data: { fm: [[995, 'Radio Beispiel · Ort']], air: [[118005,'TEST','Ort','TWR']] } };
+    assert.deepEqual(at(hz, input), []);
+    assert.deepEqual(at(118000000, input), []);
+    assert.ok(at(hz, { ...input, range: null })[0].details.includes('Radio Beispiel · Ort'));
+    assert.ok(localStationRows(input).every(r => !r.fm && r.band !== 'air'));
+    const controls = { 'band-radius': '30', 'band-locator': 'JN37TV', 'band-country': 'auto' };
+    const saved = parseBackup(JSON.stringify(createBackup({ preferences: { controls } })), createBackup({}));
+    assert.equal(saved.preferences.controls['band-radius'], '30');
+    assert.equal(normalizePreferences({ controls: { 'band-radius': '-5' } }).controls['band-radius'], '');
 });

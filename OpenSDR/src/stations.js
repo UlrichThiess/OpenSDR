@@ -88,11 +88,34 @@ export function stationMatches(row, query) {
     return !!stationMatcher(query)(row);
 }
 
-// Nur identische UKW-Programme am selben Ort und auf derselben Frequenz zusammenfassen.
+// RDS-Programmnamen haben oft andere Leerzeichen oder nur eine Kurzform.
+// Keine allgemeinen Praefixtreffer: z.B. Deutschlandfunk Kultur bleibt separat.
+export function programKey(value) {
+    const name = fold(value).trim().replace(/\s+/g, ' ');
+    if (/^(deutschlandfunk( \(dlf\))?|dlf)$/.test(name)) return 'dlf';
+    const regional = /^(swr ?[1-4]|bayern 1|sr 3)(?:\s|$)/.exec(name);
+    return (regional?.[1] || name).replace(/[\s._-]/g, '');
+}
+
+export function fmKey(hz, country, name, place) {
+    return [hz, country || 'DE', programKey(name), fold(place).replace(/[\s().-]/g, '')].join('/');
+}
+
 export function mergeStations(sources, local) {
-    const key = row => [Math.round(row.khz * 1000), fold(row.station.trim()), fold(row.city.trim())].join('/');
-    const known = new Set(sources.filter(row => row.fm).map(key));
-    return sources.concat(local.filter(row => !row.fm || !known.has(key(row))));
+    const rows = [], known = new Map(), programs = new Set();
+    for (const row of sources.concat(local)) {
+        if (!row.fm) { rows.push(row); continue; }
+        const hz = Math.round(row.khz * 1000);
+        const key = fmKey(hz, row.country, row.station, row.city);
+        if (row.city) programs.add(hz + '/' + programKey(row.station));
+        const i = known.get(key);
+        if (i === undefined) {
+            known.set(key, rows.length);
+            rows.push(row);
+        } else if (row.station.length < rows[i].station.length) rows[i] = row;
+    }
+    // Ein Ortsdatensatz enthaelt bereits den Namen aus dem Live-Signal.
+    return rows.filter(row => !row.fm || row.city || !programs.has(Math.round(row.khz * 1000) + '/' + programKey(row.station)));
 }
 
 export function matchingStations(rows, { band = 'all', query = '', currentOnly = true, date = new Date(), hz }) {

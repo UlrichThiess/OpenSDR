@@ -5,7 +5,7 @@ import { initKiwiPicker } from './kiwi-picker.js';
 import { normalizeKiwiReceivers, fetchKiwiStatus, kiwiStatus } from './kiwi-directory.js';
 import { kt } from './kiwi-i18n.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
-import { wireMuteShortcut } from './ui-shortcuts.js';
+import { wireMuteShortcut, wireModeShortcuts } from './ui-shortcuts.js';
 import { initBrandLinks } from './brand-links.js';
 import { initReceiverHelp } from './receiver-help.js';
 import { UsbReceiverProvider } from './usb-source.js';
@@ -69,7 +69,7 @@ import { DisplayClock, ScopeLevels, WaterfallClock, frequencyTicks } from './sco
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { bandGroups, bandRange, bandName, matchingBands, bandSettings } from './bands.js';
-import { locatorCountries, normalizeLocator } from './locator.js';
+import { locatorCountries, locatorRange, normalizeLocator } from './locator.js';
 import { countries, europe, browserCountry } from './band-plans.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
@@ -80,7 +80,7 @@ if (storedPreferences?.controls?.['band-country'] === 'DE' && !storedPreferences
     storedPreferences.controls['band-country'] = 'auto';
 }
 const preferences = normalizePreferences(storedPreferences ?? { controls: { 'band-country': 'auto' } });
-let automaticCountries = [browserCountry];
+let automaticCountries = [browserCountry], stationRange = null;
 const dialCountries = () => $('band-country').value === 'auto' ? automaticCountries : [$('band-country').value];
 // Deutschland hat zusaetzliche Kanalraster. Die Ortsdaten kommen aus allen Treffern.
 const bandCountry = () => dialCountries().includes('DE') ? 'DE' : dialCountries()[0];
@@ -91,6 +91,8 @@ function updateLocator(editing = false) {
     const invalid = !!field.value.trim() && !matches.length;
     field.setAttribute('aria-invalid', String(invalid));
     automaticCountries = matches.length ? matches : [browserCountry];
+    $('band-radius').disabled = !matches.length;
+    stationRange = matches.length ? locatorRange(code, $('band-radius').value) : null;
     $('locator-countries').textContent = invalid ? '?' : matches.join(' · ');
     const labels = automaticCountries.map(c => c === 'region' ? t('Regionaler Bandplan') : countryNames.of(c));
     $('band-country').options[0].text = t('Automatisch') + ' · ' + labels.join(', ');
@@ -839,9 +841,11 @@ function stationElement(row) {
 let directoryData, directoryCountry, directoryCache;
 function radioData() {
     const name = state.playing && (state.mode === 'WBFM' ? rds.stationName : state.mode === 'DAB' ? state.dabEnsemble : '');
+    const areas = dialCountries();
+    const coverage = stationRange && $('band-country').value === 'auto' ? [...new Set([...areas, ...stationRange.nearby])] : areas;
     return {
-        hz: state.hz, stations: state.stations, favorites: state.custom,
-        region: $('itu-region').value, country: bandCountry(), areas: dialCountries(), dab: dabChannels,
+        hz: state.hz, stations: state.stations, favorites: state.custom, range: stationRange, coverage,
+        region: $('itu-region').value, country: bandCountry(), areas, dab: dabChannels,
         demo: $('source').value === 'demo' && state.mode !== 'DAB',
         live: name ? { name, mode: state.mode, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
     };
@@ -849,7 +853,7 @@ function radioData() {
 
 function stationDirectory() {
     const input = radioData();
-    const areaKey = input.areas.join(',');
+    const areaKey = input.coverage.join(',');
     if (directoryCountry !== areaKey) {
         directoryCountry = areaKey;
         directoryData = null;
@@ -863,9 +867,9 @@ function stationDirectory() {
         });
     }
     lastLiveStation = input.live?.name;
-    const key = JSON.stringify([input.region, areaKey, input.favorites, input.demo, input.live, input.live && input.hz]);
+    const key = JSON.stringify([input.region, input.areas, areaKey, input.range, input.favorites, input.demo, input.live, input.live && input.hz]);
     if (directoryCache?.key !== key || directoryCache.sources !== input.stations || directoryCache.data !== directoryData) {
-        const sources = input.stations.filter(row => !row.fm || input.areas.includes(row.country || 'DE'));
+        const sources = input.stations.filter(row => !row.fm || (!input.range && input.areas.includes(row.country || 'DE')));
         const rows = mergeStations(sources, localStationRows({ ...input, data: directoryData }));
         directoryCache = { key, sources: input.stations, data: directoryData, rows };
     }
@@ -1315,7 +1319,9 @@ function wireControls() {
     $('connect').addEventListener('click', toggleReceiver);
     $('news-ticker-enabled').addEventListener('change', () => newsTicker.setEnabled($('news-ticker-enabled').checked));
     wireFrequencyEditor();
-    document.querySelectorAll('.mode').forEach((button) => button.addEventListener('click', () => changeMode(button.dataset.mode)));
+    const modeButtons = document.querySelectorAll('.mode');
+    modeButtons.forEach(button => button.addEventListener('click', () => changeMode(button.dataset.mode)));
+    wireModeShortcuts(modeButtons);
     $('agc').addEventListener('change', async () => {
         $('gain').disabled = $('agc').checked;
         $('gain-value').textContent = $('agc').checked ? t('Automatisch') : `${$('gain').value} dB`;
@@ -1434,6 +1440,10 @@ function wireControls() {
     $('band-locator').addEventListener('input', () => {
         updateLocator(true);
         $('band-status').textContent = ''; renderBands(); refreshFavoriteBands(); radioDial.refresh(); renderStations();
+    });
+    $('band-radius').addEventListener('input', () => {
+        stationRange = locatorRange($('band-locator').value, $('band-radius').value);
+        radioDial.refresh(); renderStations();
     });
     $('band-country').addEventListener('change', () => {
         const region = countries[bandCountry()];

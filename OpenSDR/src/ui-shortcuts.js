@@ -7,6 +7,24 @@ export function shortcutBlocked(event, document) {
         || !!document.querySelector('dialog[open]');
 }
 
+export const modeKeys = { WBFM: 'W', USB: 'U', LSB: 'L', AM: 'A', NBFM: 'N', CW: 'C', DAB: 'D' };
+
+export function wireModeShortcuts(buttons, document = globalThis.document) {
+    const byKey = new Map();
+    for (const button of buttons) {
+        const key = modeKeys[button.dataset.mode];
+        if (!key) continue;
+        button.setAttribute('aria-keyshortcuts', key);
+        byKey.set(key, button);
+    }
+    document.addEventListener('keydown', event => {
+        const button = byKey.get(event.key?.toUpperCase());
+        if (!button || button.disabled || shortcutBlocked(event, document)) return;
+        event.preventDefault();
+        if (!event.repeat && button.getAttribute('aria-pressed') !== 'true') button.click();
+    });
+}
+
 export function wireMuteShortcut(button, document = globalThis.document) {
     document.addEventListener('keydown', event => {
         if (!['m', 'M'].includes(event.key) || shortcutBlocked(event, document)) return;

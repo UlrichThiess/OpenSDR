@@ -60,7 +60,33 @@ function decode(ring) {
 
 export function locatorCountries(value, polygons = borders) {
     const box = locatorBounds(value);
-    if (!box) return [];
+    return box ? countriesInBox(box, polygons) : [];
+}
+
+const rad = Math.PI / 180, earthKm = 6371.0088;
+
+export function locatorRange(value, radius) {
+    const bounds = locatorBounds(value);
+    const km = Number(radius);
+    if (!bounds || !Number.isFinite(km) || km <= 0) return null;
+    const [west, south, east, north] = bounds;
+    const lat = (south + north) / 2, lon = (west + east) / 2;
+    // Das umschliessende Rechteck waehlt nur die Datenpakete aus. Die genaue
+    // Entfernung wird fuer jeden Standort auf der Kugel berechnet.
+    const dy = km / earthKm / rad;
+    const dx = Math.abs(lat) + dy >= 90 ? 180 : Math.asin(Math.sin(dy * rad) / Math.cos(lat * rad)) / rad;
+    const nearby = countriesInBox([lon - dx, lat - dy, lon + dx, lat + dy], borders);
+    return { lat, lon, km, nearby };
+}
+
+export function distanceKm(center, latitude, longitude) {
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return Infinity;
+    const a = Math.sin((latitude - center.lat) * rad / 2) ** 2 + Math.cos(center.lat * rad) * Math.cos(latitude * rad)
+        * Math.sin((longitude - center.lon) * rad / 2) ** 2;
+    return 2 * earthKm * Math.asin(Math.sqrt(Math.min(1, a)));
+}
+
+function countriesInBox(box, polygons) {
     const [west, south, east, north] = box;
     const x = (west + east) / 2, y = (south + north) / 2;
     const matches = new Set();

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.9.9 – Umkreissuche und Betriebsarten per Tastatur
+
+- W, U, L, A, N, C und D wählen WFM, USB, LSB, AM, NFM, CW und DAB.
+- Die Radioskala dunkelt den Hintergrund ab. Die Innenseiten der Rahmen bleiben transparent.
+- Senderliste und Skala fassen bekannte Kurz- und Langnamen desselben Programms am selben Standort und auf derselben Frequenz zusammen. Empfangene Namen erscheinen nur einmal.
+- Unter dem Locator begrenzt ein optionaler Radius in Kilometern die UKW- und Flugfunkeinträge auf bekannte Standorte. Die automatische Länderwahl berücksichtigt dabei auch Nachbarländer.
+
 ## 2.2.9.8 – Locator und europäische Senderlisten
 
 - Einstellungen → Locator wählt in der automatischen Länderwahl alle Länder im Maidenhead-Feld. Ein leeres Feld verwendet die Browsersprache. Senderliste und Radioskala nutzen dieselben Ortsdaten.

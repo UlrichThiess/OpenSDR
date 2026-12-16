@@ -122,7 +122,7 @@ export function initSettingsMenu({ snapshot, restore, resetLayout, report }) {
         if (menu.hidden) return;
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
         // Pfeiltasten im nativen Dropdown aendern die Quelle; Tab folgt den Feldern.
-        else if (event.target !== button && event.target.tagName !== 'SELECT' && event.target.type !== 'text' && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        else if (event.target !== button && event.target.tagName !== 'SELECT' && !['text', 'number'].includes(event.target.type) && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
             event.preventDefault();
             const enabled = items(), index = enabled.indexOf(document.activeElement);
             const next = event.key === 'Home' ? 0 : event.key === 'End' ? enabled.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + enabled.length) % enabled.length;

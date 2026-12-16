@@ -289,6 +289,15 @@ export const settingsHelp = [
         }
     },
     {
+        id: 'band-radius',
+        text: {
+            de: 'Luftlinie ab der Mitte des Locatorfelds. Bei aktivem Umkreis zeigen Radioskala und Senderliste nur UKW-Sender und Flugplätze mit bekannten Koordinaten innerhalb des Umkreises. Bei automatischer Länderwahl gilt der Umkreis auch über Landesgrenzen hinweg. Ein leeres Feld oder 0 schaltet den Filter aus.',
+            en: 'Distance from the centre of the locator square. A positive radius limits the dial and list to FM transmitters and airfields with known coordinates within range. Automatic country selection includes sites across borders. Zero or an empty field disables the filter.',
+            fr: 'Distance à vol d’oiseau depuis le centre du locator. Un rayon positif limite le cadran et la liste aux émetteurs FM et aérodromes dont les coordonnées sont connues dans ce rayon. La sélection automatique inclut les pays voisins. Zéro ou un champ vide désactive le filtre.',
+            it: 'Distanza in linea d’aria dal centro del locator. Con un raggio positivo, scala ed elenco mostrano solo trasmettitori FM e aeroporti con coordinate note entro il raggio. La scelta automatica include i paesi vicini. Zero o il campo vuoto disattiva il filtro.'
+        }
+    },
+    {
         id: 'settings-load',
         text: {
             de: 'Lädt eine gespeicherte OpenSDR-Sicherung aus einer JSON-Datei. Die enthaltenen Einstellungen, das Layout, Favoriten und RDS-Verläufe ersetzen die entsprechenden aktuellen Daten.',

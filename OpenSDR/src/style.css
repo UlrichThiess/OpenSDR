@@ -803,7 +803,8 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #rsp-select-device { flex-shrink: 0; }
 
 .settings-menu .source-select { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 7px; color: #dfedf5; font-size: 13px; }
-#band-locator { width: 11ch; min-width: 0; background: #1b2b3b; border: 1px solid #394d60; border-radius: 5px; color: #dfedf5; text-transform: uppercase; padding: 4px; font: 13px ui-monospace, monospace; }
+#band-radius:disabled { opacity: .5; }
+#band-locator, #band-radius { width: 11ch; min-width: 0; background: #1b2b3b; border: 1px solid #394d60; border-radius: 5px; color: #dfedf5; text-transform: uppercase; padding: 4px; font: 13px ui-monospace, monospace; }
 #band-locator[aria-invalid="true"] { border-color: #ef9262; }
 #locator-countries { color: #b7d4e5; font-size: 11px; }
 .settings-menu .source-select select { width: 120px; min-width: 0; font-size: 13px; }

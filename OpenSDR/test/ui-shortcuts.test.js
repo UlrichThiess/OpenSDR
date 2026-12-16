@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { wireMuteShortcut, wirePanelTitle } from '../src/ui-shortcuts.js';
+import { wireMuteShortcut, wirePanelTitle, wireModeShortcuts } from '../src/ui-shortcuts.js';
 class Target {
     constructor() { this.listeners = {}; }
     addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
@@ -42,4 +42,25 @@ test('Leertaste folgt dem ueberfahrenen Fenstertitel, ohne Wiederholung oder Akt
     b.fire('pointerenter', { pointerType: 'touch' }); f.document.fire('keydown', { key: ' ' }); assert.equal(cb, 1);
     a.fire('pointerenter', { pointerType: 'mouse' }); f.modal(true);
     f.document.fire('keydown', { key: ' ' }); assert.equal(ca, 1);
+});
+
+test('Betriebsarten per Buchstabe beachten Dialoge, Eingaben, Modifikatoren und gesperrte Modi', () => {
+    const f = fixture(), clicks = [];
+    const modes = ['WBFM', 'USB', 'LSB', 'AM', 'NBFM', 'CW', 'DAB'];
+    const buttons = modes.map(mode => ({ dataset: { mode }, setAttribute(k,v) { this[k] = v; },
+        getAttribute(k) { return this[k]; }, click: () => clicks.push(mode) }));
+    wireModeShortcuts(buttons, f.document);
+    assert.equal(buttons.map(b => b['aria-keyshortcuts']).join(''), 'WULANCD');
+    for (const key of 'wuLaNCd') assert.ok(f.document.fire('keydown', { key }).defaultPrevented);
+    assert.deepEqual(clicks, modes);
+    for (const extra of [{ repeat: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }, { isComposing: true },
+        { defaultPrevented: true }, { target: { isContentEditable: true } },
+        ...['text','number','select-one'].map(type => ({ target: { closest: () => ({ type }) } }))]) {
+        f.document.fire('keydown', { key: 'a', ...extra });
+    }
+    buttons[6].disabled = true;
+    buttons[0]['aria-pressed'] = 'true';
+    for (const key of 'dwf') f.document.fire('keydown', { key });
+    f.modal(true); f.document.fire('keydown', { key: 'l' });
+    assert.deepEqual(clicks, modes);
 });
