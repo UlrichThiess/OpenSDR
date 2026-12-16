@@ -280,6 +280,15 @@ export const settingsHelp = [
         }
     },
     {
+        id: 'band-locator',
+        text: {
+            de: 'Maidenhead-Locator mit 4, 6 oder 8 Zeichen, zum Beispiel JN37SV. Die Radioskala und die Senderliste zeigen alle Länder im Feld. Ohne Locator gilt die Browsersprache. Ein manuell gewähltes Land hat Vorrang. Die Auswertung erfolgt lokal.',
+            en: 'A Maidenhead locator has 4, 6 or 8 characters, e.g. JN37SV. The dial and station list include all countries in the square. A blank field uses the browser language. A manual country selection takes priority. Processing is local.',
+            fr: 'Le locator Maidenhead comprend 4, 6 ou 8 caractères, par exemple JN37SV. Le cadran et la liste incluent tous les pays de la case. Un champ vide utilise la langue du navigateur. Le pays choisi manuellement est prioritaire. Le calcul est local.',
+            it: 'Il locator Maidenhead ha 4, 6 o 8 caratteri, ad esempio JN37SV. Scala ed elenco includono tutti i paesi del riquadro. Con il campo vuoto vale la lingua del browser. La scelta manuale del paese ha la precedenza. Il calcolo è locale.'
+        }
+    },
+    {
         id: 'settings-load',
         text: {
             de: 'Lädt eine gespeicherte OpenSDR-Sicherung aus einer JSON-Datei. Die enthaltenen Einstellungen, das Layout, Favoriten und RDS-Verläufe ersetzen die entsprechenden aktuellen Daten.',
@@ -421,10 +430,10 @@ export const interfaceHelp = [
     {
         id: 'band-country',
         text: {
-            de: 'Automatisch verwendet die Region der Browsersprache. Ein anderes Land ändert Radioskala, Senderliste und ITU-Region.',
-            en: 'Automatic uses the browser language region. Selecting another country changes the dial, station list and ITU region.',
-            fr: 'Le mode automatique utilise la région de la langue du navigateur. Le pays choisi détermine le cadran, la liste des stations et la région UIT.',
-            it: 'La modalità automatica usa la regione della lingua del browser. Il paese scelto determina la scala, l’elenco delle stazioni e la regione ITU.'
+            de: 'Automatisch verwendet den Locator oder bei leerem Feld die Browsersprache. Ein anderes Land ändert Radioskala, Senderliste und ITU-Region.',
+            en: 'Automatic uses the locator or, if blank, the browser language region. Selecting another country changes the dial, station list and ITU region.',
+            fr: 'Le mode automatique utilise le locator ou, à défaut, la région de la langue du navigateur. Le pays choisi détermine le cadran, la liste des stations et la région UIT.',
+            it: 'La modalità automatica usa il locator o, se vuoto, la regione della lingua del browser. Il paese scelto determina la scala, l’elenco delle stazioni e la regione ITU.'
         }
     },
     {

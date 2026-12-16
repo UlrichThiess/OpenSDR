@@ -69,7 +69,7 @@ export function cursorText({ frequency, db, utc, detail }, { waterfall = false, 
 }
 
 export function initPlotCursor(canvas, { read, onLeave, waterfall = false, rf = false }) {
-    let point = null, dragging = false, overlay = null, tip;
+    let point = null, dragging = false, overlay = null, tip, names, previousText;
     const hide = () => {
         if (!overlay || overlay.hidden) return;
         overlay.hidden = true;
@@ -85,7 +85,19 @@ export function initPlotCursor(canvas, { read, onLeave, waterfall = false, rf = 
             overlay.append(tip); document.body.append(overlay);
         }
         const data = read(x / rect.width, y / rect.height);
-        tip.textContent = cursorText(data, { waterfall, rf }); overlay.hidden = false;
+        const text = cursorText(data, { waterfall, rf });
+        if (previousText !== text) {
+            previousText = text;
+            const split = data.detail ? text.lastIndexOf('\n\n') : -1;
+            names = null;
+            if (split > 0) {
+                names = document.createElement('div');
+                names.className = 'dial-names';
+                names.textContent = text.slice(0, split);
+                tip.replaceChildren(names, text.slice(split + 2));
+            } else tip.textContent = text;
+        }
+        overlay.hidden = false;
         Object.assign(overlay.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
         // Lange Senderlisten duerfen ueber den oberen Rand des Wasserfalls hinausreichen.
         overlay.style.overflow = data.detail ? 'visible' : 'hidden';
@@ -100,10 +112,18 @@ export function initPlotCursor(canvas, { read, onLeave, waterfall = false, rf = 
         dragging = rf && !!(event.buttons & 1); refresh();
     };
     canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerenter', move);
+    if (rf && waterfall) canvas.addEventListener('wheel', event => {
+        if (!point || overlay?.hidden || !names || names.scrollHeight <= names.clientHeight || event.ctrlKey) return;
+        event.preventDefault(); event.stopImmediatePropagation();
+        names.scrollTop += event.deltaY * (event.deltaMode === 1 ? 17 : event.deltaMode === 2 ? names.clientHeight : 1);
+    }, { capture: true, passive: false });
     canvas.addEventListener('pointerdown', move);
     canvas.addEventListener('pointerleave', () => { point = null; hide(); });
     canvas.addEventListener('contextmenu', () => { point = null; hide(); });
     window.addEventListener('pointerup', event => { if (point) { dragging = false; point = { x: event.clientX, y: event.clientY }; refresh(); } });
-    for (const event of ['blur', 'scroll', 'pointercancel']) window.addEventListener(event, () => { point = null; dragging = false; hide(); }, true);
+    for (const event of ['blur', 'scroll', 'pointercancel']) window.addEventListener(event, e => {
+        if (names && e?.target === names) return;
+        point = null; dragging = false; hide();
+    }, true);
     return { refresh };
 }

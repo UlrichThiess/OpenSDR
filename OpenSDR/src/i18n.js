@@ -366,6 +366,7 @@ export const english = {
     'Bandwahl': 'Bands', 'Bandgruppe': 'Band group', 'Alle Bänder': 'All bands', 'HAM · Amateurfunk': 'HAM · Amateur radio', 'KW-Rundfunk': 'Shortwave broadcast',
     'Rundfunk · LW/MW/UKW/Digital': 'Broadcast · LW/MW/FM/Digital', 'Rundfunk': 'Broadcast', 'BOS': 'Emergency services', 'Flugfunk': 'Airband',
     'See- und Binnenfunk': 'Marine and inland waterways', 'CB · Freenet · PMR': 'Personal radio · CB/PMR', 'Daten · Satelliten · SRD': 'Data · Satellites · SRD',
+    'Locator': 'Locator',
     'Radioskala': 'Radio dial', 'Radioskala filtern': 'Filter radio dial', 'Skala: Ort, Sender, ICAO …': 'Dial: place, station, ICAO …',
     'Amateurfunk': 'Amateur radio', 'UKW-Radio': 'FM radio', 'Landfunkstelle': 'Shore', 'Schiff': 'Ship', 'Schleuse': 'Lock',
     'Band suchen …': 'Search bands …', 'Band suchen': 'Search bands', 'ITU-Region': 'ITU region', 'Land': 'Country', 'Regionaler Bandplan': 'Regional band plan',

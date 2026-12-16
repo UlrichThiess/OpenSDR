@@ -64,9 +64,9 @@ const data = { eibi: await read('public/eibi.csv'), fm: await read('public/fm-de
 await writeFile(at('dist/assets/stations.js'), `// EiBi / OnAir-channels. Bedingungen siehe THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRStations = ${JSON.stringify(data).replaceAll('<', '\\u003c')};\n`);
 const europe = JSON.parse(await read('public/radio-dial-eu.json'));
 const dialEU = Object.fromEntries(Object.entries(europe).map(([code, rows]) => [code, JSON.stringify(rows)]));
-await writeFile(at('dist/assets/radio-dial-eu.js'), 'window.OpenSDRDialEU = ' + JSON.stringify(dialEU).replaceAll('<', '\\u003c') + ';\n');
+await writeFile(at('dist/assets/radio-dial-eu.js'), '// UKW: Wikipedia contributors, CC BY-SA 4.0. Quellen: THIRD_PARTY_NOTICES.md und BANDPLAN.md\nwindow.OpenSDRDialEU = ' + JSON.stringify(dialEU).replaceAll('<', '\\u003c') + ';\n');
 const dialDE = JSON.parse(await read('public/radio-dial-de.json'));
-await writeFile(at('dist/assets/radio-dial-de.js'), `// OpenSDR · Quellen und Stand in BANDPLAN.md\nwindow.OpenSDRDialDE = ${JSON.stringify(dialDE).replaceAll('<', '\\u003c')};\n`);
+await writeFile(at('dist/assets/radio-dial-de.js'), `// UKW: Wikipedia contributors, CC BY-SA 4.0. Quellen: THIRD_PARTY_NOTICES.md und BANDPLAN.md\nwindow.OpenSDRDialDE = ${JSON.stringify(dialDE).replaceAll('<', '\\u003c')};\n`);
 await cp(at('src/logo.png'), at('dist/assets/logo.png'));
 await cp(at('src/style.css'), at('dist/assets/style.css'));
 await writeFile(at('dist/index.html'), (await read('src/index.html')).replaceAll('__OPENSDR_VERSION__', version).replaceAll('__OPENSDR_VERSION_URL__', versionUrl));

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.9.8 – Locator und europäische Senderlisten
+
+- Einstellungen → Locator wählt in der automatischen Länderwahl alle Länder im Maidenhead-Feld. Ein leeres Feld verwendet die Browsersprache. Senderliste und Radioskala nutzen dieselben Ortsdaten.
+- Die Skala erhält die Helligkeit des Wasserfalls. Ein Rechtsklick auf Sender oder Rahmen bleibt ohne Wirkung, daneben öffnet er das Menü mit Zoom und Auflösung.
+- Bereits aufgeführte Sendernamen werden durch Favoriten nicht wiederholt. Die Zielfrequenz steht mit Abstand unter der bei Bedarf scrollbaren Liste.
+- Weitere UKW- und Flugfunkdaten sowie beobachtete DAB- und DVB-Programmnamen ergänzen die Kanalraster. Die Abdeckung variiert je Land und Dienst. Details stehen in [BANDPLAN.md](BANDPLAN.md).
+
 ## 2.2.9.7 – HF-Auflösung, europäische Radioskala und Sprachen
 
 - Beim Zoomen passen sich die FFT-Punkte im Signalspektrum an. Bei 1×, 2×, 4×, 8×, 16× und 32× sind es 1024, 2048, 4096, 4096, 8192 und 16384. Manuelle Einstellungen gelten bis zur nächsten Zoomänderung.

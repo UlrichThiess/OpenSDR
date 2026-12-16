@@ -1,7 +1,7 @@
 import { t, locale } from './i18n.js';
 
 export const plotMenuFields = {
-    spectrum: ['spectrum-view', 'spectrum-angle', 'averaging', 'peak-hold', 'spectrum-palette', 'spectrum-resolution'], waterfall: ['waterfall-speed', 'waterfall-palette'],
+    spectrum: ['spectrum-view', 'spectrum-angle', 'averaging', 'peak-hold', 'spectrum-palette', 'spectrum-resolution'], waterfall: ['waterfall-speed', 'waterfall-palette', 'spectrum-resolution'],
     'audio-spectrum': ['audio-spectrum-view', 'audio-spectrum-angle', 'audio-averaging', 'audio-peak-hold', 'audio-spectrum-palette', 'audio-spectrum-resolution'], 'audio-waterfall': ['audio-waterfall-speed', 'audio-waterfall-palette']
 };
 
@@ -32,7 +32,7 @@ export function initPlotMenu(plots) {
         origin = event.target.tabIndex >= 0 ? event.target : canvas;
         title.textContent = names[id];
         zoom.parentElement.hidden = id.startsWith('audio-');
-        for (const field of Object.values(plotMenuFields).flat()) document.getElementById(field).parentElement.hidden = !plotMenuFields[id].includes(field);
+        for (const field of new Set(Object.values(plotMenuFields).flat())) document.getElementById(field).parentElement.hidden = !plotMenuFields[id].includes(field);
         refresh();
         menu.hidden = false;
         const rect = canvas.getBoundingClientRect();

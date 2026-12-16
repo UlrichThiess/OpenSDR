@@ -69,7 +69,8 @@ import { DisplayClock, ScopeLevels, WaterfallClock, frequencyTicks } from './sco
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { bandGroups, bandRange, bandName, matchingBands, bandSettings } from './bands.js';
-import { countries, europe, browserCountry, resolvedCountry } from './band-plans.js';
+import { locatorCountries, normalizeLocator } from './locator.js';
+import { countries, europe, browserCountry } from './band-plans.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
 window.OpenSDRStartup?.setDiagnostics(consoleDiagnostics);
@@ -79,7 +80,23 @@ if (storedPreferences?.controls?.['band-country'] === 'DE' && !storedPreferences
     storedPreferences.controls['band-country'] = 'auto';
 }
 const preferences = normalizePreferences(storedPreferences ?? { controls: { 'band-country': 'auto' } });
-const bandCountry = () => resolvedCountry($('band-country').value);
+let automaticCountries = [browserCountry];
+const dialCountries = () => $('band-country').value === 'auto' ? automaticCountries : [$('band-country').value];
+// Deutschland hat zusaetzliche Kanalraster. Die Ortsdaten kommen aus allen Treffern.
+const bandCountry = () => dialCountries().includes('DE') ? 'DE' : dialCountries()[0];
+function updateLocator(editing = false) {
+    const field = $('band-locator');
+    const code = normalizeLocator(field.value);
+    const matches = locatorCountries(code);
+    const invalid = !!field.value.trim() && !matches.length;
+    field.setAttribute('aria-invalid', String(invalid));
+    automaticCountries = matches.length ? matches : [browserCountry];
+    $('locator-countries').textContent = invalid ? '?' : matches.join(' · ');
+    const labels = automaticCountries.map(c => c === 'region' ? t('Regionaler Bandplan') : countryNames.of(c));
+    $('band-country').options[0].text = t('Automatisch') + ' · ' + labels.join(', ');
+    if (editing) $('band-country').value = 'auto';
+    if ($('band-country').value === 'auto') $('itu-region').value = countries[bandCountry()] || '1';
+}
 const receiverProfiles = new ReceiverProfiles(preferences.receiverProfiles, preferences.controls);
 let preferencesReady = false;
 
@@ -824,7 +841,7 @@ function radioData() {
     const name = state.playing && (state.mode === 'WBFM' ? rds.stationName : state.mode === 'DAB' ? state.dabEnsemble : '');
     return {
         hz: state.hz, stations: state.stations, favorites: state.custom,
-        region: $('itu-region').value, country: bandCountry(), dab: dabChannels,
+        region: $('itu-region').value, country: bandCountry(), areas: dialCountries(), dab: dabChannels,
         demo: $('source').value === 'demo' && state.mode !== 'DAB',
         live: name ? { name, mode: state.mode, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
     };
@@ -832,22 +849,23 @@ function radioData() {
 
 function stationDirectory() {
     const input = radioData();
-    if (directoryCountry !== input.country) {
-        directoryCountry = input.country;
+    const areaKey = input.areas.join(',');
+    if (directoryCountry !== areaKey) {
+        directoryCountry = areaKey;
         directoryData = null;
-        if (europe.includes(input.country)) loadCountryData(input.country).then(data => {
-            if (directoryCountry !== input.country) return;
+        if (europe.includes(input.country)) loadCountryData(areaKey).then(data => {
+            if (directoryCountry !== areaKey) return;
             directoryData = data;
             renderStations();
         }).catch(error => {
             console.warn('[OpenSDR] Senderliste', input.country, error);
-            if (directoryCountry === input.country) directoryCountry = null;
+            if (directoryCountry === areaKey) directoryCountry = null;
         });
     }
     lastLiveStation = input.live?.name;
-    const key = JSON.stringify([input.region, input.country, input.favorites, input.demo, input.live, input.live && input.hz]);
+    const key = JSON.stringify([input.region, areaKey, input.favorites, input.demo, input.live, input.live && input.hz]);
     if (directoryCache?.key !== key || directoryCache.sources !== input.stations || directoryCache.data !== directoryData) {
-        const sources = input.country === 'DE' ? input.stations : input.stations.filter(row => !row.fm || row.country === input.country);
+        const sources = input.stations.filter(row => !row.fm || input.areas.includes(row.country || 'DE'));
         const rows = mergeStations(sources, localStationRows({ ...input, data: directoryData }));
         directoryCache = { key, sources: input.stations, data: directoryData, rows };
     }
@@ -1084,6 +1102,7 @@ function wireChart(canvas) {
         if (canvas.id === 'waterfall') {
             drag.startY = event.clientY;
             drag.target = radioDial.target((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+            if (drag.target && event.ctrlKey) { drag = null; return; }
         }
         canvas.setPointerCapture(event.pointerId); canvas.classList.add('panning');
         event.preventDefault();
@@ -1412,6 +1431,10 @@ function wireControls() {
         if (countries[bandCountry()] !== $('itu-region').value) $('band-country').value = 'region';
         $('band-status').textContent = ''; renderBands(); refreshFavoriteBands(); radioDial.refresh(); renderStations();
     });
+    $('band-locator').addEventListener('input', () => {
+        updateLocator(true);
+        $('band-status').textContent = ''; renderBands(); refreshFavoriteBands(); radioDial.refresh(); renderStations();
+    });
     $('band-country').addEventListener('change', () => {
         const region = countries[bandCountry()];
         if (region) $('itu-region').value = region;
@@ -1494,6 +1517,7 @@ function restorePreferences() {
         if (['bandwidth', 'zoom', 'contrast'].includes(id)) continue;
         if (typeof value === 'boolean') $(id).checked = value; else $(id).value = String(value);
     }
+    updateLocator();
     updateReceiverControls();
     changeMode(isKiwi() && !KIWI_MODES.includes(preferences.mode) ? 'AM' : preferences.mode, preferences.controls.bandwidth);
     updateSquelch();
@@ -1547,8 +1571,7 @@ translateDocument();
 initBrandLinks();
 initVersionCheck({ version: $('app-version'), button: $('version-check'), update: $('version-update') });
 const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
-const autoRegion = browserCountry === 'region' ? t('Regionaler Bandplan') : countryNames.of(browserCountry);
-$('band-country').prepend(new Option(t('Automatisch') + ' · ' + autoRegion, 'auto'));
+$('band-country').prepend(new Option(t('Automatisch'), 'auto'));
 $('band-country').append(...Object.keys(countries).sort((a, b) => countryNames.of(a).localeCompare(countryNames.of(b), locale)).map((code) => new Option(countryNames.of(code), code)));
 const layout = initLayout({ onStorageError: () => showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true) });
 function setSettingsSavingEnabled(enabled) {

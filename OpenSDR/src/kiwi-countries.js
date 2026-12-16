@@ -2,7 +2,7 @@ import regions, { countryContinents } from './kiwi-country-regions.js';
 import { kiwiContinents, kiwiGps } from './kiwi-continents.js';
 
 const cache = new Map();
-function contains(x, y, ring) {
+export function contains(x, y, ring) {
     let inside = false;
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         const [ax, ay] = ring[i], [bx, by] = ring[j];

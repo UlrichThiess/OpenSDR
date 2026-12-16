@@ -132,9 +132,10 @@ function lowerBound(entries, khz) {
 }
 
 const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss');
-export function dialEntries({ min, max, hz: tuned, country, plan, index = [], data, query = '', now = new Date(),
+export function dialEntries({ min, max, hz: tuned, country, areas = [country], plan, index = [], data, query = '', now = new Date(),
     favorites = [], live = '', demo = false, dab = [] }) {
     const groups = new Map(), terms = fold(query).trim().split(/\s+/).filter(Boolean);
+    let origin = country;
     function add(hz, width, name, rank = 1, detail = name, mode = 'NBFM', tuneHz = hz, service, station) {
         // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
         if (mode === null ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
@@ -145,13 +146,22 @@ export function dialEntries({ min, max, hz: tuned, country, plan, index = [], da
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
         const group = groups.get(hz) || [];
         const target = { hz: tuneHz, mode, service, station };
-        const item = group.find(r => r.name === name && r.target.mode === mode && r.target.service === service && r.target.hz === tuneHz);
+        const item = group.find(r => r.name === name && r.origin === origin && r.target.mode === mode && r.target.service === service && r.target.hz === tuneHz);
         if (!item) {
-            group.push({ hz, width, name, rank, target, details: [detail] });
+            group.push({ hz, width, name, rank, target, origin, details: [detail] });
             groups.set(hz, group);
         } else {
             if (!item.details.includes(detail)) item.details.push(detail);
             if (rank > item.rank) Object.assign(item, { rank, width, target });
+        }
+    }
+    function multiplex(rows, width, mode) {
+        for (const [khz, network, services = []] of rows || []) {
+            const hz = khz * 1000;
+            if (hz + width / 2 <= min || hz - width / 2 >= max) continue;
+            add(hz, width, network, 1, network, mode);
+            // Beobachtete Namen sind keine DAB-Service-IDs des aktuellen Empfangs.
+            for (const name of services) add(hz, width, name, 0, name + ' · ' + network, mode);
         }
     }
     // FT8 wird am unteren Rand des USB-Fensters abgestimmt.
@@ -175,7 +185,8 @@ export function dialEntries({ min, max, hz: tuned, country, plan, index = [], da
     }
     if (europe.includes(country)) {
         // Ortsdaten muessen zum aktiven Land gehoeren, auch waehrend eines Wechsels.
-        if ((data?.country || 'DE') !== country) data = null;
+        const profiles = (Array.isArray(data) ? data : data ? [data] : []).filter(row => areas.includes(row.country || 'DE'));
+        data = profiles.find(row => (row.country || 'DE') === 'DE');
         // DVB-T/T2 hat keinen Demodulator in OpenSDR. Klick stimmt nur die Kanalmitte ab.
         if (min < 694000000 && max > 470000000) {
             for (let ch = 21; ch <= 48; ch++) {
@@ -183,18 +194,24 @@ export function dialEntries({ min, max, hz: tuned, country, plan, index = [], da
                 add(hz, 8000000, 'DVB-T2 ' + ch, 4, channelName('DVB-T2', ch), null);
             }
         }
-        if (min <= 108000000 && max >= 87500000) {
-            for (const [freq, label] of data?.fm || []) add(freq * 100000, 150000, label.split(' · ')[0], 3, label, 'WBFM');
-        }
-        if (min < 137000000 && max >= 118000000) {
-            for (const [channel, code, place, type] of data?.air || []) {
-                const f = airCarrier(channel);
-                if (f === null || f < min || f > max) continue;
-                const name = code + ' ' + type;
-                add(f, channel % 25 ? 7000 : 12000, name, type === 'TWR' ? 5 : 3,
-                    name + ' · ' + place + ' · ' + channelName('', (channel / 1000).toFixed(3)), 'AM');
+        for (const profile of profiles) {
+            origin = profile.country || 'DE';
+            if (min <= 108000000 && max >= 87500000) {
+                for (const [freq, label] of profile.fm || []) add(freq * 100000, 150000, label.split(' · ')[0], 3, label, 'WBFM');
             }
+            if (min < 137000000 && max >= 118000000) {
+                for (const [channel, code, place, type] of profile.air || []) {
+                    const f = airCarrier(channel);
+                    if (f === null || f < min || f > max) continue;
+                    const name = code + ' ' + type;
+                    add(f, channel % 25 ? 7000 : 12000, name, type === 'TWR' ? 5 : 3,
+                        name + ' · ' + place + ' · ' + channelName('', (channel / 1000).toFixed(3)), 'AM');
+                }
+            }
+            if (min <= 240000000 && max >= 174000000) multiplex(profile.dab, 1536000, 'DAB');
+            if (min < 694000000 && max > 470000000) multiplex(profile.tv, 8000000, null);
         }
+        origin = country;
         for (const channel of dab) add(channel.hz, 1536000, 'DAB ' + channel.name, 2, channelName('DAB', channel.name), 'DAB');
     }
     if (country === 'DE') {
@@ -207,9 +224,16 @@ export function dialEntries({ min, max, hz: tuned, country, plan, index = [], da
         }
     }
     if (max >= 156000000 && min <= 162050000) marineChannels(add, country === 'DE' ? data?.locks : undefined);
-    for (const row of favorites) add(row.hz, row.mode === 'WBFM' ? 150000 : row.mode === 'DAB' ? 1536000 : 9000, row.name, 7, undefined, row.mode || 'AM', row.hz, row.service);
     if (demo) add(99500000, 150000, 'TESTFM', 8, undefined, 'WBFM');
     if (live) add(tuned, live.width, live.name, 9, undefined, live.mode || 'WBFM');
+    // Nur an derselben Frequenz und nur vollstaendige Sendernamen vergleichen.
+    const nameKey = value => fold(value).trim().replace(/\s+/g, ' ');
+    for (const row of favorites) {
+        const name = nameKey(row.name);
+        if (groups.get(row.hz)?.some(c => c.rank !== 7 && (nameKey(c.name) === name ||
+            c.details.some(d => nameKey(d) === name || nameKey(d.split(' · ')[0]) === name)))) continue;
+        add(row.hz, row.mode === 'WBFM' ? 150000 : row.mode === 'DAB' ? 1536000 : 9000, row.name, 7, undefined, row.mode || 'AM', row.hz, row.service);
+    }
     return [...groups.values()].map(choices => {
         choices.sort((a, b) => b.rank - a.rank);
         return { ...choices[0], choices, width: Math.max(...choices.map(c => c.width)),
@@ -219,23 +243,23 @@ export function dialEntries({ min, max, hz: tuned, country, plan, index = [], da
 
 // Die Senderliste nutzt dieselben Traeger, Betriebsarten und Ortsnamen wie die Skala.
 // Fuer das Verzeichnis gelten weder der sichtbare Ausschnitt noch der Skalenfilter.
-export function localStationRows({ region, country, data, dab, favorites, demo, live, hz }) {
+export function localStationRows({ region, country, areas, data, dab, favorites, demo, live, hz }) {
     const plan = dialPlan(region, country);
-    const groups = dialEntries({ min: 0, max: Infinity, country, plan, data, dab, favorites, demo, live, hz });
+    const groups = dialEntries({ min: 0, max: Infinity, country, areas, plan, data, dab, favorites, demo, live, hz });
     const rows = [];
     for (const group of groups) {
-        for (const { name, details, target } of group.choices) {
+        for (const { name, details, target, origin } of group.choices) {
             for (const detail of details) {
                 const air = target.mode === 'AM' && target.hz >= 118000000 && target.hz < 137000000;
                 const marine = target.hz >= 156000000 && target.hz <= 162050000;
                 const fm = target.mode === 'WBFM';
                 const band = air ? 'air' : marine ? 'marine' : fm ? 'fm' : target.mode === 'DAB' ? 'dab' : 'local';
-                const station = fm || air ? name : detail;
+                const station = fm || air || (target.mode === 'DAB' || target.mode === null) && detail.startsWith(name + ' · ') ? name : detail;
                 const place = detail.startsWith(station + ' · ') ? detail.slice(station.length + 3) : '';
                 const channel = air ? detail.match(/(\d{3}\.\d{3})$/)?.[1] : '';
                 rows.push({ local: true, band, fm, station, target: place, city: place,
                     khz: target.hz / 1000, mode: target.mode, service: target.service,
-                    country: europe.includes(country) && (air || marine || fm || /^BOS |^DAB |^DVB-T2 |^CB /.test(name)) ? country : '',
+                    country: europe.includes(country) && (air || marine || fm || target.mode === 'DAB' || target.mode === null || /^BOS |^CB /.test(name)) ? origin : '',
                     language: '', alias: name, channel });
             }
         }

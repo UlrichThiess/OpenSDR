@@ -10,7 +10,7 @@ Eigene, von DAB unabhängige OpenSDR-Bestandteile: Copyright (c) 2026 Ulrich Thi
 | Signals | Jacobo Tarrío, [`@jtarrio/signals` 0.10.3](https://github.com/jtarrio/signals) | Apache License 2.0; vollständiger Text in `LICENSE-APACHE-2.0.txt`. In `vendor/runtime.js` enthalten; vollständiges installiertes npm-Paket unverändert unter `vendor/` mitgeliefert. |
 | UKW-Beobachtungen | [`adswill/OnAir-channels`, `fm/DE.csv`](https://github.com/adswill/OnAir-channels), im Projekt `public/fm-de.csv` | Channel-Daten unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/legalcode). Keine Dateien aus `cities/` oder `countries.csv` übernommen. Nicht mit dem GPL-lizenzierten OnAir-Programm verwechseln. |
 | Kurzwellen-Sendeplan | [EiBi, Eike Bierwirth](https://www.eibispace.de/), B26 (Winter 2026/27), im Projekt `public/eibi.csv` | Eigenständige Datenquelle; ihre [Nutzungsbedingungen und Kürzel](https://www.eibispace.de/dx/README.TXT) gelten zusätzlich. Übernommen aus dem [öffentlichen Spiegel von SkyWave](https://github.com/cdburgess75/SkyWave/tree/data). Nicht unter MIT oder CC0 gestellt. |
-| Flugplätze und Frequenzen der Radioskala | [OurAirports](https://ourairports.com/data/), Auszug Deutschland aus `airports.csv` und `airport-frequencies.csv`, Dezember 2026 | Public Domain laut Anbieter. Aufbereitung für OpenSDR, ohne Gewähr für Vollständigkeit und Aktualität. |
+| Flugplätze und Frequenzen der Radioskala | [OurAirports](https://ourairports.com/data/), Auszug Europa aus `airports.csv` und `airport-frequencies.csv`, Dezember 2026 | Public Domain laut Anbieter. Aufbereitung für OpenSDR, ohne Gewähr für Vollständigkeit und Aktualität. |
 | Radioskala und Kanalangaben | Eigene Zusammenstellung aus öffentlichen Frequenz- und Standortangaben, darunter WSV, Bundesnetzagentur, Rundfunkanstalten, IARU und DARC | Stand und Einzelnachweise in [BANDPLAN.md](https://github.com/UlrichThiess/OpenSDR/blob/main/OpenSDR/BANDPLAN.md). |
 
 Die Startseite `index.html` lädt ausschließlich lokale Dateien aus `assets/` und `vendor/`. Das separate `vendor/runtime.js` enthält die beiden Bibliotheken. Die vollständigen installierten npm-Pakete liegen unverändert unter `vendor/webrtlsdr-3.0.7/` und `vendor/signals-0.10.3/`, einschließlich aller mitgelieferten Distributionsdateien, Typdefinitionen und Lizenzhinweise. Die zusätzliche Typabhängigkeit `@types/w3c-web-usb` 1.0.14 ist unter `vendor/types-w3c-web-usb-1.0.14/` samt MIT-Lizenz enthalten; sie wird nicht im Browser ausgeführt. Die Programmlogik der Bibliotheken wurde nicht verändert; das Zusammenstellen und Minifizieren des Laufzeit-Bundles ist unser Build-Schritt. Bei Weitergabe alle Lizenzdateien (insbesondere `LICENSE-GPL-3.0.txt`, `LICENSE-MIT.txt`, `LICENSE-APACHE-2.0.txt`), diesen Hinweis und die vollständigen entsprechenden Quellen mitliefern; siehe den DAB-Abschnitt unten. Es werden nur lokale Systemschriftarten verwendet. Die eigene Farbskala orientiert sich am ICOM-Anzeigestil, ohne ICOM-Code oder Grafiken zu übernehmen.
@@ -66,3 +66,42 @@ Die Grenzen sind mit 0,15 Grad Toleranz vereinfacht und auf drei Nachkommastelle
 `src/kiwi-country-regions.js` basiert auf Natural Earth 1:50m `admin_0_countries` (Public Domain). Quelle: https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson (Abruf 12. Dezember 2026). Bedingungen: https://www.naturalearthdata.com/about/terms-of-use/.
 
 Die Grenzen werden mit 0,02 Grad Toleranz vereinfacht und auf drei Nachkommastellen gerundet. Inseln und Polygonlöcher bleiben erhalten. Die Einordnung dient der geografischen Empfängersuche; sie ist keine Grenzkarte. Nicht zuordenbare Standorte bleiben auswählbar. Erzeugung: `python3 scripts/update-kiwi-countries.py [lokale-GeoJSON-Datei]`. Empfängerkoordinaten werden lokal ausgewertet; die Browserregion liefert nur die erstmalige Vorauswahl.
+
+## Maidenhead-Locator
+
+Die europäischen Ländergrenzen in `src/locator-europe.js` beruhen auf [Natural Earth 1:10m Admin 0 Countries](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_admin_0_countries.geojson), Public Domain. Verarbeitung mit `python3 scripts/locator-europe.py ne_10m_admin_0_countries.geojson` und Shapely. Die Polygone sind vereinfacht und auf 0,0001 Grad gerundet. Außerhalb Europas werden die vorhandenen Natural-Earth-Länderpolygone der KiwiSDR-Auswahl mitgenutzt.
+
+## UKW-Tabellen
+
+Die folgenden Auszüge der Wikipedia-Autorinnen und -Autoren wurden für die UKW-Listen am 16. Dezember 2026 ausgewählt, gekürzt, nach Ländern gruppiert und auf einheitliche Frequenz-, Programm- und Ortsfelder umgerechnet. Die verlinkten Artikelversionen führen zur Versionsgeschichte und den Mitwirkenden. Für die aus Wikipedia bearbeiteten Daten gilt [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Die UKW-Zusammenstellung in den beiden separaten Datenpaketen steht unter derselben Lizenz, soweit entsprechende Rechte bestehen. Weitere Quellen und Einschränkungen stehen in [BANDPLAN.md](BANDPLAN.md).
+
+- [Liste der UKW-Hörfunksender in Deutschland](https://de.wikipedia.org/w/index.php?oldid=272904121)
+- [Liste der UKW-Hörfunksender in Österreich](https://de.wikipedia.org/w/index.php?oldid=267357061)
+- [Liste der UKW-Radiosender in der Schweiz](https://de.wikipedia.org/w/index.php?oldid=272548603)
+- [Liste der UKW-Hörfunksender in Luxemburg](https://de.wikipedia.org/w/index.php?oldid=272355284)
+- [List of radio stations in the United Kingdom](https://en.wikipedia.org/w/index.php?oldid=1390607124)
+- [Histoire de la radio à Paris](https://fr.wikipedia.org/w/index.php?oldid=240698052)
+- [Émetteur de Mulhouse](https://fr.wikipedia.org/w/index.php?oldid=240964415)
+- [Émetteur du mont Pilat](https://fr.wikipedia.org/w/index.php?oldid=241853469)
+- [List of radio stations in Greece](https://en.wikipedia.org/w/index.php?oldid=1389834247)
+- [List of radio stations in Cyprus](https://en.wikipedia.org/w/index.php?oldid=1391018237)
+- [List of radio stations in Croatia](https://en.wikipedia.org/w/index.php?oldid=1391089254)
+- [List of radio stations in Georgia (country)](https://en.wikipedia.org/w/index.php?oldid=1348832941)
+- [List of radio stations in Bosnia and Herzegovina](https://en.wikipedia.org/w/index.php?oldid=1390289974)
+- [List of radio stations in Montenegro](https://en.wikipedia.org/w/index.php?oldid=1312957843)
+- [List of radio stations in North Macedonia](https://en.wikipedia.org/w/index.php?oldid=1372898411)
+- [List of radio stations in Serbia](https://en.wikipedia.org/w/index.php?oldid=1355358053)
+- [List of radio stations in Malta](https://en.wikipedia.org/w/index.php?oldid=1335786937)
+- [List of radio stations in Turkey](https://en.wikipedia.org/w/index.php?oldid=1384681073)
+- [List of radio stations in Kosovo](https://en.wikipedia.org/w/index.php?oldid=1384948196)
+- [List of radio stations in Ukraine](https://en.wikipedia.org/w/index.php?oldid=1385940945)
+- [List of radio stations in Belarus](https://en.wikipedia.org/w/index.php?oldid=1370775240)
+- [List of radio stations in Asia](https://en.wikipedia.org/w/index.php?oldid=1383669170)
+- [List of radio stations in Finland](https://en.wikipedia.org/w/index.php?oldid=1366985520)
+- [List of radio stations in Sweden](https://en.wikipedia.org/w/index.php?oldid=1366986520)
+- [List of radio stations in the Republic of Ireland](https://en.wikipedia.org/w/index.php?oldid=1386577875)
+- [List of radio stations in Estonia](https://en.wikipedia.org/w/index.php?oldid=1389413763)
+- [List of radio stations in Latvia](https://en.wikipedia.org/w/index.php?oldid=1366656312)
+- [List of radio stations in Lithuania](https://en.wikipedia.org/w/index.php?oldid=1372397945)
+
+Die zusätzlichen DAB- und DVB-Beobachtungen entstammen den Kanaldateien in [OnAir-channels](https://github.com/adswill/OnAir-channels) unter CC0 1.0. Die Flugplatzdaten von OurAirports sind Public Domain.

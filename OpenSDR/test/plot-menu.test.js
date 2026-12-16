@@ -82,6 +82,7 @@ test('HF-Zoom gilt in beiden Fenstern; Audiomenues enthalten keinen Zoom und gem
     fixture(({ elements, open, snapshot, stored }) => {
         for (const [id, level] of [['spectrum', '3'], ['waterfall', '1']]) {
             open(id);
+            assert.equal(elements['spectrum-resolution'].parentElement.hidden, false);
             const before = snapshot().preferences.controls;
             elements['plot-zoom'].value = level; elements['plot-zoom'].fire('change');
             assert.deepEqual(stored().preferences.controls, { ...before, zoom: Number(level) });

@@ -9,7 +9,7 @@ const mhz = hz => frequency.format(hz / 1e6) + ' MHz';
 const gold = '#ffdb91', paper = '#fff1cb', tunedColor = '#78ffe1';
 
 export function needsCountryData(country, bounds) {
-    return europe.includes(country) && [[87500000, 108000000], [118000000, 137000000], [156000000, 162050000]]
+    return europe.includes(country) && [[87500000, 108000000], [118000000, 137000000], [156000000, 162050000], [174000000, 240000000], [470000000, 694000000]]
         .some(([low, high]) => bounds.min <= high && bounds.max >= low);
 }
 
@@ -23,9 +23,13 @@ export function dialSpan(low, high, { min, max }, width) {
 function abbreviate(text, room, measure) {
     if (measure(text) <= room) return text;
     if (room < measure('AA…')) return '';
-    let shortened = text;
-    while (shortened && measure(shortened + '…') > room) shortened = shortened.slice(0, -1);
-    return shortened.trimEnd() + '…';
+    let low = 0, high = text.length;
+    while (low < high) {
+        const mid = Math.ceil((low + high) / 2);
+        if (measure(text.slice(0, mid) + '…') <= room) low = mid;
+        else high = mid - 1;
+    }
+    return text.slice(0, low).trimEnd() + '…';
 }
 
 const frameHeight = 18, rowHeight = 41, textStep = 16;
@@ -35,7 +39,7 @@ export function dialMode(mode) {
 }
 
 function targetInfo(details, target) {
-    return [...details, mhz(target.hz) + ' · ' + dialMode(target.mode)].join('\n');
+    return [...details, '', mhz(target.hz) + ' · ' + dialMode(target.mode)].join('\n');
 }
 
 // Gleichwellen bekommen einen Rahmen. Bei unterschiedlichen Zielen kann auch
@@ -294,11 +298,6 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
     ctx.font = font;
     const measure = text => ctx.measureText(text).width;
     const labels = cache.labels ??= dialLabels(entries, bounds, tuned, width, lanes, measure, bottom);
-    const top = labels.reduce((y, item) => Math.min(y, bottom - item.frameOffset - rowHeight - ((item.level || 0) + (item.lines?.length || 1) - 1) * textStep),
-        modes.length ? modeY : bandY);
-    const glass = ctx.createLinearGradient(0, top - 8, 0, height);
-    glass.addColorStop(0, '#05101c00'); glass.addColorStop(.15, '#07131e94'); glass.addColorStop(1, '#06101ba8');
-    ctx.fillStyle = glass; ctx.fillRect(0, top - 8, width, height - top + 8);
     ctx.textBaseline = 'middle';
     drawStrip(ctx, bands, bounds, width, bandY, false, hits);
     drawStrip(ctx, modes, bounds, width, modeY, true, hits);
@@ -345,13 +344,20 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
 }
 
 // Auch eine lokal entpackte index.html kann das Datenpaket ohne fetch(file:) laden.
-// Die Europa-Datei enthaelt JSON je Land. Nur das aktive Profil wird entpackt.
+// Nur die fuer die aktuelle Locatorflaeche benoetigten Profile entpacken.
 const packages = new Map();
 let currentCountry, currentData;
-export function loadCountryData(country) {
-    if (!europe.includes(country)) return Promise.resolve(null);
-    if (country === currentCountry) return currentData;
-    currentCountry = country;
+export function loadCountryData(key) {
+    if (key === currentCountry) return currentData;
+    currentCountry = key;
+    const codes = key.split(',').filter(code => europe.includes(code));
+    currentData = Promise.all(codes.map(loadProfile))
+        .then(rows => rows.length > 1 ? rows : rows[0] || null)
+        .catch(error => { if (key === currentCountry) currentCountry = null; throw error; });
+    return currentData;
+}
+
+function loadProfile(country) {
     const id = country === 'DE' ? 'DE' : 'EU';
     const name = 'radio-dial-' + id.toLowerCase() + '.js';
     if (!packages.has(id)) packages.set(id, new Promise((resolve, reject) => {
@@ -368,9 +374,7 @@ export function loadCountryData(country) {
         script.onerror = () => { script.remove(); reject(new Error(name)); };
         document.head.append(script);
     }).catch(error => { packages.delete(id); throw error; }));
-    currentData = packages.get(id).then(data => id === 'DE' ? data : { country, ...JSON.parse(data[country]) })
-        .catch(error => { if (country === currentCountry) currentCountry = null; throw error; });
-    return currentData;
+    return packages.get(id).then(data => id === 'DE' ? data : { country, ...JSON.parse(data[country]) });
 }
 
 export function initRadioDial({ canvas, waterfall, toggle, search, read, load = loadCountryData }) {
@@ -385,7 +389,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
             waterfall.classList?.remove('dial-target');
             hovered = paintedHover = null; cache = {};
             frame = 0; canvas.hidden = true; hits = []; canvas.width = 0;
-            data = source = index = plan = profile = signature = null;
+            loading = data = source = index = plan = profile = signature = null;
             failed = false;
             return;
         }
@@ -398,14 +402,16 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         canvas.hidden = false;
         width = waterfall.clientWidth; plotHeight = waterfall.clientHeight; height = canvas.clientHeight;
         if (!width || !height || !(bounds.max > bounds.min)) { signature = null; hits = []; return; }
-        if (profile !== region + country) {
-            profile = region + country; plan = dialPlan(region, country);
+        const areaKey = state.areas?.join(',') || country;
+        if (profile !== region + areaKey) {
+            profile = region + areaKey; plan = dialPlan(region, country);
             data = loading = null; failed = false;
         }
         if (needsCountryData(country, bounds) && !data && !failed && !loading) {
-            const request = loading = load(country);
+            const request = loading = load(areaKey);
             request.then(result => {
-                if (loading === request && toggle.checked && read().country === country) {
+                const current = read();
+                if (loading === request && toggle.checked && (current.areas?.join(',') || current.country) === areaKey) {
                     data = result; signature = null; refresh();
                 }
             }).catch(error => {
@@ -429,6 +435,13 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         const font = typeof getComputedStyle === 'function' ? getComputedStyle(canvas).font : undefined;
         hits = paintDial(ctx, width, height, bounds, plan, entries, hz, font, hovered, cache);
     }
+    waterfall.addEventListener?.('contextmenu', event => {
+        if (!hits.length) return;
+        const rect = waterfall.getBoundingClientRect();
+        if (!hit((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height)?.target) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    });
     toggle.addEventListener('change', refresh);
     search.addEventListener('input', refresh);
     new ResizeObserver(refresh).observe(waterfall);

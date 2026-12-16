@@ -349,6 +349,7 @@ main { padding: 6px 0; min-width: 0; }
 #audio-spectrum, #audio-waterfall { cursor: crosshair; }
 .plot-cursor { position: fixed; z-index: 20; pointer-events: none; overflow: hidden; }
 .plot-cursor[hidden] { display: none; }
+.dial-names { max-height: 60vh; max-height: min(60vh, 21lh); overflow-y: auto; margin-bottom: .65em; scrollbar-width: thin; }
 .plot-cursor-info { position: absolute; width: max-content; max-width: calc(100% - 4px); overflow-wrap: anywhere; padding: 5px 7px; border: 1px solid #599c91; border-radius: 4px; background: #0b1c28ed; color: #e1f4ef; font: 11px/1.5 ui-monospace, monospace; white-space: pre-wrap; }
 .chart-tick-row { pointer-events: none; font-variant-numeric: tabular-nums; }
 .frequency-digits { display: flex; align-items: center; width: 100%; max-width: 430px; margin: 4px 0 6px; gap: 4px; }
@@ -802,6 +803,9 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #rsp-select-device { flex-shrink: 0; }
 
 .settings-menu .source-select { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 7px; color: #dfedf5; font-size: 13px; }
+#band-locator { width: 11ch; min-width: 0; background: #1b2b3b; border: 1px solid #394d60; border-radius: 5px; color: #dfedf5; text-transform: uppercase; padding: 4px; font: 13px ui-monospace, monospace; }
+#band-locator[aria-invalid="true"] { border-color: #ef9262; }
+#locator-countries { color: #b7d4e5; font-size: 11px; }
 .settings-menu .source-select select { width: 120px; min-width: 0; font-size: 13px; }
 :is(.settings-menu, .kiwi-tools) .settings-switch { appearance: none; flex: none; width: 36px; height: 22px; margin: 0; padding: 3px; border: 1px solid #53697c; border-radius: 12px; background: #223548; cursor: pointer; }
 :is(.settings-menu, .kiwi-tools) .settings-switch::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: #dbe8f0; }

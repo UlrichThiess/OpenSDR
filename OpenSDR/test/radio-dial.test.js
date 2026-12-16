@@ -8,6 +8,7 @@ import { countries, europe, browserBandCountry } from '../src/band-plans.js';
 import { matchingStations, mergeStations, stationMode } from '../src/stations.js';
 import { dabChannels } from '../src/dab.js';
 import { normalizePreferences } from '../src/preferences.js';
+import { locatorBounds, locatorCountries, normalizeLocator } from '../src/locator.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 
 const data = JSON.parse(readFileSync(new URL('../public/radio-dial-de.json', import.meta.url)));
@@ -122,7 +123,7 @@ test('Dichte Kanalbelegung laesst die abgestimmte Station und vermeidet Kollisio
 });
 
 const context = {
-    createLinearGradient: () => ({ addColorStop() {} }),
+    createLinearGradient: () => assert.fail('Kein Schleier ueber dem Wasserfall'),
     measureText: text => ({ width: measure(text) }),
     setTransform() {}, clearRect() {}, fillRect() {}, fillText() {}, beginPath() {}, roundRect() {},
     fill() {}, stroke() {}, moveTo() {}, lineTo() {}
@@ -131,7 +132,7 @@ const context = {
 test('Senderrahmen, Betriebsart und Band stehen auf getrennten Ebenen', () => {
     const bounds = { min: 3540000, max: 3600000 };
     const hits = paintDial(context, 800, 116, bounds, plan, list(bounds.min, bounds.max), 3573000);
-    const marker = hits.find(h => h.target && h.text === 'FT8\n3,573 MHz · USB');
+    const marker = hits.find(h => h.target && h.text === 'FT8\n\n3,573 MHz · USB');
     const mode = hits.find(h => !h.target && h.text.startsWith('FT8'));
     const band = hits.find(h => h.text.startsWith('80 m'));
     const caption = hits.find(h => h !== marker && h.target === marker.target);
@@ -171,7 +172,10 @@ test('Ortsdaten werden erst bei Bedarf geladen, beim Ausschalten wird die Zeiche
     const search = { hidden: false, value: '', addEventListener() {} };
     const state = { bounds: { min: 3500000, max: 3800000 }, hz: 3573000, region: '1', country: 'DE', stations: [] };
     let loads = 0;
-    const dial = initRadioDial({ canvas, waterfall: { clientWidth: 800, clientHeight: 300 }, toggle, search,
+    const events = {};
+    const waterfall = { clientWidth: 800, clientHeight: 300, addEventListener(type, cb) { events[type] = cb; },
+        getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 300 }) };
+    const dial = initRadioDial({ canvas, waterfall, toggle, search,
         read: () => state, load: async () => { loads++; return data; } });
     assert.equal(callbacks.length, 0);
     toggle.checked = true; dial.refresh(); callbacks.shift()();
@@ -181,6 +185,12 @@ test('Ortsdaten werden erst bei Bedarf geladen, beim Ausschalten wird die Zeiche
     assert.equal(dial.detail(.5, .50), undefined);
     assert.equal(dial.target(.5, .96), undefined);
     assert.equal(dial.target(.25, 1 - 69 / 300).hz, 3573000);
+    let blocked = 0;
+    const right = { clientX: 210, clientY: 251, preventDefault() { blocked++; }, stopImmediatePropagation() { blocked++; } };
+    events.contextmenu(right);
+    assert.equal(blocked, 2);
+    events.contextmenu({ ...right, clientY: 40 });
+    assert.equal(blocked, 2);
     state.bounds = { min: 118900000, max: 120900000 }; state.hz = 119900000;
     dial.refresh(); dial.refresh(); assert.equal(callbacks.length, 1); callbacks.shift()();
     await Promise.resolve(); callbacks.shift()();
@@ -216,7 +226,7 @@ test('Ein gemeinsamer Rahmen auf einer Frequenz, beide Betriebsarten per Namen w
     const hits = paintDial(context, 800, 184, bounds, plan, rows, hz).filter(h => h.target);
     assert.equal(hits.filter(h => h.bottom - h.top === 18).length, 1);
     assert.deepEqual(hits.slice(1).map(h => h.target.mode), ['CW', 'LSB']);
-    assert.equal(hits[0].text, 'Test CW\nTest LSB\n3,550 MHz · CW');
+    assert.equal(hits[0].text, 'Test CW\nTest LSB\n\n3,550 MHz · CW');
     assert.match(hits[2].text, /3,550 MHz · LSB$/);
     const locks = dialLabels(at(160800000), { min: 160700000, max: 160900000 }, 160800000, 700, 2, measure);
     assert.deepEqual(locks.map(r => r.text), ['K04 · Bahnitz, Iffezheim']);
@@ -283,7 +293,7 @@ test('BOS 2 m behaelt alle 92 Rahmen in einer Zeile, auch wenn lange Texte nicht
     const frames = hits.filter(h => h.target && h.bottom - h.top === 18);
     assert.equal(frames.length, 92);
     assert.equal(new Set(frames.map(f => f.top)).size, 1);
-    assert.equal(frames[0].text, 'BOS Kanal 01\n167,560 MHz · NFM');
+    assert.equal(frames[0].text, 'BOS Kanal 01\n\n167,560 MHz · NFM');
     assert.ok(frames.every((f, i) => f.target.hz === 167560000 + i * 20000));
 });
 
@@ -306,7 +316,7 @@ test('Schleusen erscheinen einzeln im Hinweis, ohne allgemeinen Messblock oder N
     assert.ok(entry.details.length > 5);
     const hits = paintDial(context, 780, 184, bounds, plan, [entry], hz);
     const tip = hits.find(h => h.target).text;
-    assert.deepEqual(tip.split('\n'), [...entry.details, '161,500 MHz · NFM']);
+    assert.deepEqual(tip.split('\n'), [...entry.details, '', '161,500 MHz · NFM']);
     assert.doesNotMatch(tip, /Radioskala|dBFS|UTC/);
     assert.ok(entry.details.every(d => d.startsWith('Kanal 18')));
 });
@@ -363,7 +373,7 @@ test('Senderliste ohne Internetquellen zeigt lokale UKW-Namen, alle Kanalraster 
     assert.equal(search('CB Kanal').length, 80);
     assert.equal(search('DVB-T2').length, 28);
     assert.equal(stationMode(search('474')[0]), null);
-    assert.equal(search('DAB Kanal').length, dabChannels.length);
+    assert.equal(search('DAB Kanal').filter(row => row.station.startsWith('DAB Kanal ')).length, dabChannels.length);
     assert.equal(search('FT8').find(r => r.khz === 3573).mode, 'USB');
     const [row] = search('Inforadio Berlin', 'fm');
     assert.equal(row.khz, 93100);
@@ -452,4 +462,54 @@ test('Europaeische Ortsdaten und Kanalraster sind in Skala und Senderliste nach 
             assert.ok(items.every(r => !r.country || r.country === 'AT'));
         }
     }
+});
+
+test('Locatorgrenzen erfassen alle Laender des Feldes und enthaltene Enklaven', () => {
+    assert.equal(normalizeLocator(' jn37Sv '), 'JN37SV');
+    assert.deepEqual(locatorBounds('JN37'), [6, 47, 8, 48]);
+    for (const invalid of ['JN3', 'SS50', 'JN37YA', 'JN37SV0', 'JN37SV5X', null]) assert.equal(locatorBounds(invalid), null);
+    assert.deepEqual(locatorCountries('JN37SV'), ['DE', 'FR']);
+    assert.deepEqual(locatorCountries('JN37TV'), ['DE']);
+    assert.deepEqual(locatorCountries('JN37SV09'), ['FR']);
+    assert.deepEqual(locatorCountries('JN37'), ['CH', 'DE', 'FR']);
+    assert.deepEqual(locatorCountries('JN47'), ['AT', 'CH', 'DE', 'LI']);
+    assert.deepEqual(locatorCountries('JN61FV'), ['IT', 'VA']);
+    assert.deepEqual(locatorCountries('JO62QM'), ['DE']);
+    const inner = [[6.2,47.1],[6.3,47.1],[6.3,47.2],[6.2,47.2]];
+    const outer = [[0,0],[10,0],[10,50],[0,50]];
+    const strip = [[0,47.8],[10,47.8],[10,47.9],[0,47.9]];
+    const hole = [[5,46],[9,46],[9,49],[5,49]];
+    const box = [0,0,10,50];
+    assert.deepEqual(locatorCountries('JN37', [['FR',box,[inner]],['DE',box,[strip]],['IT',box,[outer,hole]]]), ['DE','FR']);
+});
+
+test('Locator bleibt in der Sicherung erhalten, fehlerhafte Eingaben nicht', () => {
+    const preferences = normalizePreferences({ controls: { 'band-country': 'auto', 'band-locator': 'jn37sv' } });
+    assert.equal(parseBackup(JSON.stringify(createBackup({ preferences })), createBackup({})).preferences.controls['band-locator'], 'JN37SV');
+    assert.equal(normalizePreferences({ controls: { 'band-locator': 'DE99Z99' } }).controls['band-locator'], '');
+});
+
+test('Grenzfeld kombiniert Senderlisten und laesst fremde sowie doppelte Favoritennamen weg', () => {
+    const hz = 99500000;
+    const input = { region: '1', country: 'DE', areas: ['DE','FR'], data: [
+        { fm: [[995, 'Radio Eins · Freiburg']] }, { country: 'FR', fm: [[995, 'France Bleu · Colmar']] },
+        { country: 'CH', fm: [[995, 'Drei · Bern']] }
+    ], favorites: [' radio  EINS ', 'France BLEU', 'Eins', 'Mein Sender'].map(name => ({ name, hz, mode: 'AM' })) };
+    const [entry] = at(hz, input);
+    assert.deepEqual(entry.details, ['Eins', 'Mein Sender', 'Radio Eins · Freiburg', 'France Bleu · Colmar']);
+    assert.equal(entry.choices.length, 4);
+    const rows = localStationRows(input).filter(row => row.fm);
+    assert.deepEqual(rows.map(row => row.country), ['DE', 'FR']);
+    assert.deepEqual(at(hz, { ...input, areas: ['DE'], favorites: [] })[0].details, ['Radio Eins · Freiburg']);
+    const live = { name: 'RDS', width: 150000, mode: 'WBFM' };
+    assert.equal(at(hz, { hz, live, data: null, favorites: [{ name: 'Rds', hz, mode: 'WBFM' }] })[0].choices.length, 1);
+});
+
+test('UKW-Orte beiderseits des Rheins und beobachtete Digitalprogramme sind suchbar', () => {
+    const fr = JSON.parse(readFileSync(new URL('../public/radio-dial-eu.json', import.meta.url))).FR;
+    const input = { areas: locatorCountries('JN37SV'), data: [data, { country: 'FR', ...fr }] };
+    assert.ok(at(102600000, { ...input, query: 'Alsace Mulhouse' }).length);
+    assert.ok(at(94700000, { ...input, query: 'baden.fm Freiburg' }).length);
+    assert.ok(search('Das Erste HD').some(row => row.mode === null && row.khz === 506000));
+    assert.ok(search('Schwarzwaldradio').some(row => row.mode === 'DAB' && row.khz === 178352));
 });
