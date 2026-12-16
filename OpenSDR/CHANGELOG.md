@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.2.10 – Interaktive Radioskala und Umkreissuche
+
+- Unter **Einstellungen → Radioskala** lassen sich Sender, Kanäle, Betriebsarten und Bandgrenzen direkt im Signal-Wasserfall anzeigen. Ein Klick auf den Namen oder Rahmen stellt Frequenz und Betriebsart ein. Die Einträge zeigen mögliche Belegungen, auch für CB, Amateurfunk, DAB, DVB-T2, Flugfunk und Schifffahrt. DVB-T2 wird nicht dekodiert.
+- Die europäischen Senderlisten berücksichtigen bei automatischer Länderwahl den Maidenhead-Locator oder die Browsersprache. Ein Umkreis begrenzt UKW und Flugfunk in Skala und Senderliste auf bekannte Standorte. Die Abdeckung variiert regional.
+- Beim Zoomen passt sich die FFT-Auflösung von 1024 bis 16384 Punkten an. Sie bleibt manuell wählbar. Bei einem Wechsel der Abtastrate bleibt der Verlauf von Spektrum und Wasserfall erhalten.
+- Die Tasten W, U, L, A, N, C und D wählen WFM, USB, LSB, AM, NFM, CW und DAB. Ein erneuter Klick auf einen aktiven Filterfavoriten schaltet ihn aus.
+- Programm und Webseite sind zusätzlich auf Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
+
 ## 2.2.9.9 – Umkreissuche und Betriebsarten per Tastatur
 
 - W, U, L, A, N, C und D wählen WFM, USB, LSB, AM, NFM, CW und DAB.

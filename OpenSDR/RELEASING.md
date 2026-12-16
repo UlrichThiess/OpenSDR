@@ -21,6 +21,7 @@
 | 2.2.7 | 3D-Spektren, schnellere Verarbeitung, SDRplay RSPduo und kontextbezogene Hilfe |
 | 2.2.8 | KiwiSDR-Fernempfang und Audiofilter SSB Weit (200–3000 Hz) |
 | 2.2.9 | KiwiSDR direkt im Browser, schnelle Verfügbarkeitsprüfung, Browserhilfe und automatische Wiederherstellung des Wasserfalls |
+| 2.2.10 | Interaktive Radioskala, europäische Senderlisten, Locator und Umkreissuche |
 | 3.0.0 | Nächste zusätzlich implementierte Betriebsart, nur nach Freigabe |
 
 Dies ist die Projektkonvention für Betriebsarten und Entwicklungsstände, keine Zusage über API-Kompatibilität. `main` kann unveröffentlichte Änderungen enthalten. Ein reproduzierbarer öffentlicher Stand wird durch den Release-Tag bezeichnet.
@@ -28,7 +29,7 @@ Dies ist die Projektkonvention für Betriebsarten und Entwicklungsstände, keine
 ## Ablauf nach ausdrücklichem Auftrag
 
 1. Im Programmordner `OpenSDR/` arbeiten. Versionsnummer in `package.json` sowie den beiden Projektversionen in `package-lock.json` setzen. `package.json` ist die Quelle für die Versionsanzeige; der Build übernimmt sie in HTML und JavaScript.
-2. `CHANGELOG.md`, README und Installationshinweise für den konkreten Stand aktualisieren, einschließlich bekannter Grenzen. In der Projektwebseite `../index.html` die Versionsangaben und Release-/Downloadlinks in allen vier Sprachen aktualisieren.
+2. `CHANGELOG.md`, README und Installationshinweise für den konkreten Stand aktualisieren, einschließlich bekannter Grenzen. In der Projektwebseite `../index.html` die Versionsangaben und Release-/Downloadlinks in allen acht Sprachen aktualisieren.
 3. Mit Node.js 22 oder neuer `npm ci`, `npm test` und `npm run build` ausführen; danach `node --test ../.github/tests/deployment.test.mjs` ausführen; fertige Dateien, Lizenztexte und Änderungen prüfen. Die Projektwebseite darf vom Build nicht überschrieben werden.
 4. Quellen und generierte Browserdateien committen, zu GitHub übertragen und den erfolgreichen CI-Lauf prüfen.
 5. Tag `vX.Y.Z` am geprüften Commit anlegen und ein reguläres GitHub-Release mit passenden Hinweisen veröffentlichen. Das automatisch angebotene Quellcode-ZIP enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Es ist direkt benutzbar. Ältere Tags bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.

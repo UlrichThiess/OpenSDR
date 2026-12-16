@@ -2,7 +2,7 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
-**Release 2.2.9 · KiwiSDR direkt im Browser** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.9) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Branch `main` kann spätere, noch unveröffentlichte Änderungen enthalten; für einen reproduzierbaren Stand das Release verwenden.
+**Release 2.2.10 · Interaktive Radioskala** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.10) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Branch `main` kann spätere, noch unveröffentlichte Änderungen enthalten; für einen reproduzierbaren Stand das Release verwenden.
 
 OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) (experimentell) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
@@ -16,7 +16,11 @@ Beim Start erscheint ein Wartekringel, bis die lokalen Daten, Einstellungen, Fen
 
 Zwischenstände sind vierstellig nummeriert. Dreistellige Releases gibt es **ausschließlich auf ausdrückliche Anweisung von Ulrich**. Version 2 steht für die Generation mit DAB/DAB+; die zweite und dritte Stelle kennzeichnen Weiterentwicklungen und Korrekturen. 3.0 ist für die nächste zusätzlich implementierte Betriebsart vorgesehen. Ein Commit oder Build erzeugt kein Release. [Release-Verfahren](RELEASING.md).
 
-**Neu in 2.2.9** ist der direkte KiwiSDR-Empfang im Browser ohne Vermittlungsdienst. Die Auswahl prüft bis zu zwölf Empfänger gleichzeitig. Eine Browserhilfe erklärt mögliche Zugriffssperren. [Alle Änderungen](CHANGELOG.md).
+**Neu in 2.2.10** ist die [Radioskala im Signal-Wasserfall](BANDPLAN.md#radioskala-im-signal-wasserfall). Unter **Einstellungen → Radioskala** einschalten und auf einen Sendernamen oder Signalrahmen klicken. OpenSDR übernimmt Frequenz und Betriebsart. Die Skala zeigt mögliche Belegungen. Ein passender Eintrag allein bestätigt keinen Empfang.
+
+Unter **Einstellungen** lassen sich ein Maidenhead-Locator mit vier, sechs oder acht Zeichen und ein Umkreis in Kilometern eintragen. Bei aktivem Umkreis zeigen Skala und Senderliste für UKW und Flugfunk nur bekannte Standorte innerhalb des Radius um die Feldmitte. Null oder ein leeres Feld hebt die Begrenzung auf.
+
+**KiwiSDR** läuft direkt im Browser ohne Vermittlungsdienst. Die Auswahl prüft bis zu zwölf Empfänger gleichzeitig. Eine Browserhilfe erklärt mögliche Zugriffssperren. [Alle Änderungen](CHANGELOG.md).
 
 ## KiwiSDR
 
@@ -28,7 +32,7 @@ KiwiSDR unterstützt AM, USB, LSB, CW und NFM. Unter **Audio → Filterfavoriten
 
 Die Statusabfrage und die WebSockets für Audio und Wasserfall laufen direkt zwischen Browser und KiwiSDR. Bei HTTP öffnet **HTTP-Zugriff prüfen** (gelb) oder **Zugriff blockiert** (rot) eine Anleitung. Alternativ **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und in Chrome öffnen. HTTP bleibt unverschlüsselt. [Direktverbindung und Datenschutz](../docs/kiwisdr.md).
 
-**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für CW, RTTY, SSTV, Wetterfax, NAVTEX/SITOR-B, PSK und FT8/FT4 sowie DMR für digitalen Sprechfunk. Ausgebaut werden sollen Bandpläne für KW, Flugfunk, BOS und Marine/Binnenschifffahrt sowie Belegungs- und Sendereinblendungen im Spektrum. Diese Decoder und Einblendungen sind noch nicht Bestandteil dieses Releases. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
+**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für CW, RTTY, SSTV, Wetterfax, NAVTEX/SITOR-B, PSK und FT8/FT4 sowie DMR für digitalen Sprechfunk. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
 
 
 ## Starten

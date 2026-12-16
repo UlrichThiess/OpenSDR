@@ -241,3 +241,32 @@ test('Die lokale KiwiSDR-Datei enthaelt die ausgelieferten Skripte und Worker by
         assert.doesNotMatch(copy.privacyText, /Vermittlungsdienst|relay|relais/i);
     }
 });
+
+test('Die Radioskala ist in allen Sprachen Teil des Releases und im UKW-Beispiel bedienbar', () => {
+    const context = vm.createContext({ window: {} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
+    assert.ok(website.includes('href="#radioskala"'));
+    const dial = website.split('id="radioskala">')[1].split('</section>')[0];
+    assert.ok(dial.includes('data-i18n="releaseEyebrow"'));
+    assert.equal((dial.match(/aria-pressed="true"/g) || []).length, 1);
+    for (const copy of Object.values(context.window.OpenSDRCopy)) {
+        assert.match(copy.dialRegion, /Maidenhead/);
+        assert.match(copy.dialReception, /RDS.*DAB/);
+        assert.match(copy.dialBands, /CW.*SSB.*FT8/);
+    }
+    const dialButtons = [...dial.matchAll(/data-mhz="([\d.]+)" data-site="([^"]+)"[^>]*><span>([^<]+)/g)]
+        .map(([, mhz, site, textContent]) => ({
+            dataset: { mhz, site }, textContent, setAttribute(key, value) { this[key] = value; },
+        }));
+    const outputs = { 'dial-frequency': {}, 'dial-site': {} };
+    const source = scripts.find(script => script.includes('function selectStation'));
+    const selectStation = vm.runInNewContext('(' + source.slice(source.indexOf('function selectStation'), source.indexOf('    for (const button of dialButtons) button.addEventListener')) + ')', {
+        dialButtons, language: 'de', document: { getElementById: id => outputs[id] },
+    });
+    assert.equal(dialButtons.length, 3);
+    selectStation(dialButtons[0]);
+    selectStation(dialButtons[1]);
+    assert.deepEqual(dialButtons.map(button => button['aria-pressed']), ['false', 'true', 'false']);
+    assert.equal(outputs['dial-frequency'].textContent, '97,500 MHz · WFM');
+    assert.equal(outputs['dial-site'].textContent, 'Radio Regenbogen · Freiburg-Littenweiler');
+});
