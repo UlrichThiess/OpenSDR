@@ -225,23 +225,23 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
     return result;
 }
 
-function box(ctx, x, y, w, h, radius, color) {
+function box(ctx, x, y, w, h, radius, color, fill) {
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, Math.min(radius, w / 2, h / 2));
-    // Nur die Skalenebene ausstanzen. Der Wasserfall darunter bleibt unveraendert.
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = '#000'; ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
+    // Nur Signalrahmen geben den Blick auf den ungedimmten Wasserfall frei.
+    if (!fill) ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = fill || '#000'; ctx.fill();
+    if (!fill) ctx.globalCompositeOperation = 'source-over';
     ctx.lineWidth = 1; ctx.strokeStyle = color; ctx.stroke();
 }
 
 // Beide Rahmenarten verwenden dieselbe Kontur und dieselben Pixelgrenzen.
-function drawFrame(ctx, left, right, y, color, h = frameHeight) {
+function drawFrame(ctx, left, right, y, color, fill = null, h = frameHeight) {
     const w = right - left;
     if (w < 2) {
         ctx.fillStyle = color; ctx.fillRect(left, y, w, h);
     } else {
-        box(ctx, left + .5, y + .5, w - 1, h - 1, 3, color);
+        box(ctx, left + .5, y + .5, w - 1, h - 1, 3, color, fill);
     }
 }
 
@@ -253,7 +253,8 @@ function drawStrip(ctx, bands, bounds, width, y, mode, hits) {
         const w = right - left, middle = (left + right) / 2;
         const ft8 = band.name === 'FT8';
         const color = ft8 ? tunedColor : mode ? '#a4e7e0' : gold;
-        drawFrame(ctx, left, right, y, ft8 ? tunedColor : mode ? '#498989' : '#b69962', h);
+        const fill = ft8 ? '#12534e' : mode ? '#102e39' : '#302a20';
+        drawFrame(ctx, left, right, y, ft8 ? tunedColor : mode ? '#498989' : '#b69962', fill, h);
         if (w >= 3) {
             const short = band.name.split(' · ')[0];
             const alternatives = [band.name];

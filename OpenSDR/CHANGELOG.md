@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.10.1 – Lesbarkeit der Radioskala
+
+- Band und Bandbelegung haben wieder einen deckenden Hintergrund. Die Senderrahmen bleiben transparent.
+
 ## 2.2.10 – Interaktive Radioskala und Umkreissuche
 
 - Unter **Einstellungen → Radioskala** lassen sich Sender, Kanäle, Betriebsarten und Bandgrenzen direkt im Signal-Wasserfall anzeigen. Ein Klick auf den Namen oder Rahmen stellt Frequenz und Betriebsart ein. Die Einträge zeigen mögliche Belegungen, auch für CB, Amateurfunk, DAB, DVB-T2, Flugfunk und Schifffahrt. DVB-T2 wird nicht dekodiert.

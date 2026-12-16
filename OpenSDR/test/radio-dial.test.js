@@ -514,18 +514,28 @@ test('UKW-Orte beiderseits des Rheins und beobachtete Digitalprogramme sind such
     assert.ok(search('Schwarzwaldradio').some(row => row.mode === 'DAB' && row.khz === 178352));
 });
 
-test('Skala schattiert nur ausserhalb der Rahmen, auch beim Ueberfahren', () => {
+test('Band und Betriebsarten bleiben deckend, nur Senderrahmen sind transparent, auch beim Ueberfahren', () => {
     const bounds = { min: 3540000, max: 3600000 };
     const gradient = { addColorStop() {} }, operations = [];
-    const ctx = { ...context, createLinearGradient: () => gradient,
+    const ctx = { ...context, globalCompositeOperation: 'source-over', createLinearGradient: () => gradient,
         fillRect(x, y, w, h) { if (this.fillStyle === gradient) operations.push(['glass', w, y + h]); },
-        fill() { operations.push(this.globalCompositeOperation); },
+        fill() { operations.push([this.globalCompositeOperation, this.fillStyle]); },
         stroke() { assert.equal(this.globalCompositeOperation, 'source-over'); } };
     const hits = paintDial(ctx, 800, 116, bounds, plan, list(bounds.min, bounds.max), 3550000, undefined, 3574500);
     assert.deepEqual(operations.shift(), ['glass', 800, 116]);
-    assert.ok(operations.length >= 3);
-    assert.equal(operations.length, hits.filter(h => h.bottom - h.top >= 15 && h.right - h.left >= 2).length);
-    assert.ok(operations.every(op => op === 'destination-out'));
+    const frames = hits.filter(h => h.bottom - h.top >= 15 && h.right - h.left >= 2);
+    assert.equal(operations.length, frames.length);
+    assert.ok(frames.some(h => h.target));
+    assert.ok(frames.some(h => !h.target && h.text.includes('FT8')));
+    for (const [i, frame] of frames.entries()) {
+        const [operation, fill] = operations[i];
+        if (frame.target) {
+            assert.equal(operation, 'destination-out');
+        } else {
+            assert.equal(operation, 'source-over');
+            assert.match(fill, /^#[0-9a-f]{6}$/i);
+        }
+    }
 });
 
 test('Blauen 97 MHz hat einen kurzen Namen samt Ort, auch mit RDS, Beobachtung und Favorit', () => {
