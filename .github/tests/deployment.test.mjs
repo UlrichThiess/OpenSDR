@@ -144,17 +144,17 @@ test('Die eingebetteten Website-Skripte sind gueltiges JavaScript', () => {
     scripts.forEach(script => new vm.Script(script));
 });
 
-test('Browsersprache und Texte sind fuer DE, EN, FR und IT vorhanden', () => {
+test('Browsersprache und Texte sind in acht Sprachen vorhanden', () => {
     const context = vm.createContext({ window: {} });
     vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
     const { OpenSDRCopy: copy, OpenSDRLanguage: language } = context.window;
     const keys = [...website.matchAll(/data-i18n(?:-aria|-alt)?="([^"]+)"/g)].map(match => match[1]);
-    for (const code of ['de', 'en', 'fr', 'it']) {
+    for (const code of ['de', 'en', 'fr', 'it', 'es', 'nl', 'pl', 'pt']) {
         assert.equal(language([`${code}-CH`]), code);
         for (const key of keys) assert.equal(typeof copy[code][key], 'string', `${code}: ${key}`);
     }
-    assert.equal(language(['es', 'fr-CH', 'de']), 'fr');
-    assert.equal(language(['es']), 'en');
+    assert.equal(language(['es', 'fr-CH', 'de']), 'es');
+    assert.equal(language(['ja']), 'en');
 });
 
 test('Alle Sprachen und Versionslinks verweisen auf das aktuelle dreistellige Release', () => {
@@ -172,7 +172,7 @@ test('Alle Sprachen und Versionslinks verweisen auf das aktuelle dreistellige Re
     for (const link of links) assert.equal(link[2], release);
 });
 
-test('KiwiSDR und SSB Weit sind auf der Projektseite in allen vier Sprachen verfuegbar', () => {
+test('KiwiSDR und SSB Weit sind auf der Projektseite in allen acht Sprachen verfuegbar', () => {
     const context = vm.createContext({ window: {} });
     vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
     const card = website.split('<article ').find(part => part.split('</article>')[0].includes('data-i18n="remoteTitle"'));
@@ -231,7 +231,7 @@ test('Die lokale KiwiSDR-Datei enthaelt die ausgelieferten Skripte und Worker by
         new vm.Script(bytes.toString('utf8'));
     }
     const embedded = [...page.matchAll(/<script type="application\/octet-stream" id="([^"]+)">([^<]+)<\/script>/g)];
-    assert.deepEqual(embedded.map(([, name]) => name), ['radio-dial-de.js', 'analog-worker.js', 'spectrum-3d-worker.js']);
+    assert.deepEqual(embedded.map(([, name]) => name), ['radio-dial-de.js', 'radio-dial-eu.js', 'analog-worker.js', 'spectrum-3d-worker.js']);
     for (const [, name, data] of embedded) assert.ok(Buffer.from(data, 'base64').equals(read('assets/' + name)));
     assert.ok(website.includes('href="./OpenSDR/index.html#kiwisdr"'));
     const context = vm.createContext({ window: {} });

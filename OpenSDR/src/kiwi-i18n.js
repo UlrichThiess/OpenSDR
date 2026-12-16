@@ -1,3 +1,4 @@
+import { extraLanguages, kiwiTexts } from './translations-eu.js';
 import { language } from './i18n.js';
 
 const messages = {
@@ -104,4 +105,6 @@ const messages = {
     spectrumMissing: ['Für diesen KiwiSDR-Kanal ist kein Spektrum verfügbar.', 'No spectrum is available on this KiwiSDR channel.', 'Aucun spectre disponible sur ce canal KiwiSDR.', 'Spettro non disponibile su questo canale KiwiSDR.'],
     help: ['KiwiSDR: öffentlicher Fernempfänger. Audio, 2D-/3D-Spektrum und Wasserfall werden über das Internet empfangen. Die Auflösung stammt vom entfernten Gerät. Empfangsplatz und Netzwerkverbindung werden beim Stoppen freigegeben.', 'KiwiSDR: public remote receiver. Audio, 2D/3D spectrum and waterfall arrive over the internet. Resolution depends on the remote device. Stopping releases the receiver slot and network connection.', 'KiwiSDR : récepteur distant public. Audio, spectre 2D/3D et cascade reçus par Internet. La résolution dépend du récepteur distant. L’arrêt libère la place et la connexion.', 'KiwiSDR: ricevitore remoto pubblico. Audio, spettro 2D/3D e cascata ricevuti via Internet. La risoluzione dipende dal dispositivo remoto. L’arresto libera il posto e la connessione.'],
 };
-export const kt = key => messages[key]?.[['de', 'en', 'fr', 'it'].indexOf(language)] || key;
+export function kt(key, code = language) {
+    return kiwiTexts[key]?.[extraLanguages.indexOf(code)] ?? messages[key]?.[['de', 'en', 'fr', 'it'].indexOf(code)] ?? key;
+}

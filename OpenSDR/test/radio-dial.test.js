@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { airCarrier, dialEntries, dialPlan, localStationRows, stationIndex } from '../src/radio-dial-data.js';
-import { dialLabels, dialSpan, initRadioDial, needsGermanData, paintDial } from '../src/radio-dial.js';
+import { dialLabels, dialSpan, initRadioDial, needsCountryData, paintDial } from '../src/radio-dial.js';
 import { matchingBands } from '../src/bands.js';
-import { countries } from '../src/band-plans.js';
+import { countries, europe, browserBandCountry } from '../src/band-plans.js';
 import { matchingStations, mergeStations, stationMode } from '../src/stations.js';
 import { dabChannels } from '../src/dab.js';
 import { normalizePreferences } from '../src/preferences.js';
@@ -154,8 +154,8 @@ test('Schalter und Suchtext ueberleben Export und Import, alte Konfigurationen z
 });
 
 test('Ortsdaten werden erst bei Bedarf geladen, beim Ausschalten wird die Zeichenflaeche freigegeben', async t => {
-    assert.equal(needsGermanData('DE', { min: 3500000, max: 3800000 }), false);
-    assert.equal(needsGermanData('CH', { min: 98000000, max: 100000000 }), false);
+    assert.equal(needsCountryData('DE', { min: 3500000, max: 3800000 }), false);
+    assert.equal(needsCountryData('CH', { min: 98000000, max: 100000000 }), true);
     const callbacks = [];
     const env = {
         requestAnimationFrame: fn => callbacks.push(fn), window: { devicePixelRatio: 2 },
@@ -423,4 +423,33 @@ test('Hover faerbt Namen, Linie und Rahmen, laesst das aktive Signal und alle Tr
     assert.equal(colors.filter(c => c === '#4ed9c9').length, 2);
     paint(null);
     assert.equal(names.get('CB 5'), '#fff1cb');
+});
+
+test('Europaeische Browserregion und Sprachvarianten waehlen das passende Profil', () => {
+    for (const [tag, cc] of Object.entries({ 'de-CH':'CH', 'de_AT':'AT', 'fr-BE':'BE', 'sv-FI':'FI', 'nl':'NL',
+        'pl-PL':'PL', 'pt':'PT', 'en':'GB', 'en-IE':'IE', 'da-DK':'DK', 'uk':'UA', 'sr-Latn-RS':'RS', 'en-US':'US' })) {
+        assert.equal(browserBandCountry([tag, 'de-DE']), cc);
+    }
+    assert.equal(browserBandCountry(['invalid#','fr-CH']), 'CH');
+    assert.equal(browserBandCountry(['ja-JP']), 'region');
+    assert.equal(normalizePreferences({ controls: { 'band-country': 'auto' } }).controls['band-country'], 'auto');
+});
+
+test('Europaeische Ortsdaten und Kanalraster sind in Skala und Senderliste nach Land getrennt', () => {
+    const profiles = JSON.parse(readFileSync(new URL('../public/radio-dial-eu.json', import.meta.url)));
+    assert.deepEqual(Object.keys(profiles).sort(), europe.filter(c => c !== 'DE').sort());
+    for (const [country, rows] of Object.entries(profiles)) {
+        const profile = { country, ...rows };
+        const items = localStationRows({ country, region: '1', data: profile, dab: dabChannels });
+        assert.ok(items.some(r => r.alias === 'DAB 5C'));
+        assert.ok(items.some(r => r.alias === 'DVB-T2 21'));
+        assert.ok(!items.some(r => r.alias.startsWith('BOS ')));
+        assert.ok(rows.air.every(([khz]) => airCarrier(khz) >= 118000000 && airCarrier(khz) < 137000000), country);
+        assert.ok(rows.fm.every(([f]) => f >= 875 && f <= 1080), country);
+        if (country === 'AT') {
+            assert.ok(items.some(r => r.khz === 89900 && r.station === 'Radio Wien' && r.mode === 'WBFM'));
+            assert.ok(items.some(r => r.alias === 'LOWW TWR' && r.mode === 'AM'));
+            assert.ok(items.every(r => !r.country || r.country === 'AT'));
+        }
+    }
 });

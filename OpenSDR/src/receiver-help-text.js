@@ -1,4 +1,5 @@
 // Erklaerungen fuer alle sichtbaren Einstellungen beider USB-Empfaenger.
+import { extraLanguages, helpTexts } from './translations-eu.js';
 export const receiverHelp = [
     {
         "id": "usb-select-device",
@@ -420,10 +421,10 @@ export const interfaceHelp = [
     {
         id: 'band-country',
         text: {
-            de: 'Ergänzt die Bandwahl um die hinterlegten Besonderheiten des gewählten Landes und stellt dessen ITU-Region ein. Regionaler Bandplan verwendet nur die ausgewählte ITU-Region.',
-            en: 'Adds the stored national details for the selected country and selects its ITU region. Regional band plan uses only the selected ITU region.',
-            fr: 'Ajoute les particularités enregistrées du pays choisi et sélectionne sa région UIT. Plan régional utilise uniquement la région UIT sélectionnée.',
-            it: 'Aggiunge le particolarità memorizzate del paese scelto e seleziona la sua regione ITU. Piano regionale usa soltanto la regione ITU selezionata.'
+            de: 'Automatisch verwendet die Region der Browsersprache. Ein anderes Land ändert Radioskala, Senderliste und ITU-Region.',
+            en: 'Automatic uses the browser language region. Selecting another country changes the dial, station list and ITU region.',
+            fr: 'Le mode automatique utilise la région de la langue du navigateur. Le pays choisi détermine le cadran, la liste des stations et la région UIT.',
+            it: 'La modalità automatica usa la regione della lingua del browser. Il paese scelto determina la scala, l’elenco delle stazioni e la regione ITU.'
         }
     },
     {
@@ -472,3 +473,8 @@ export const interfaceHelp = [
         }
     }
 ];
+
+for (const entry of [...receiverHelp, ...settingsHelp, ...modeHelp, ...interfaceHelp]) {
+    const row = helpTexts[entry.id || entry.selector];
+    for (const [index, code] of extraLanguages.entries()) entry.text[code] = row[index];
+}

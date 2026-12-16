@@ -1,16 +1,18 @@
+import { extraLanguages, appTexts } from './translations-eu.js';
 import { french, italian } from './translations.js';
 // Die erste unterstuetzte Browsersprache gilt. Andere Sprachen fallen auf Englisch zurueck.
 export function browserLanguage(languages = []) {
     for (const language of languages) {
         const base = String(language).toLowerCase().split(/[-_]/)[0];
-        if (['de', 'en', 'fr', 'it'].includes(base)) return base;
+        if (['de', 'en', 'fr', 'it', ...extraLanguages].includes(base)) return base;
     }
     return 'en';
 }
 export const language = browserLanguage(typeof window === 'undefined' ? ['de'] : navigator.languages?.length ? navigator.languages : [navigator.language]);
-export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[language];
+export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-PT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Die FFT-Auflösung folgt dem Zoom. Eine manuelle Auswahl bleibt bis zur nächsten Zoomänderung erhalten.": "FFT resolution follows the zoom. A manual selection is kept until the zoom changes.",
     'Weitere Kanäle': 'Other channels', 'Betriebsart unverändert': 'Mode unchanged',
     'Sender, Kanäle und Sendepläne': 'Stations, channels and schedules',
     'EiBi zur gewählten UTC-Zeit': 'EiBi at selected UTC time', '1 Eintrag': '1 entry', '{0} Einträge': '{0} entries',
@@ -426,6 +428,9 @@ export const english = {
     '{0}-Ziffer: {1}': '{0} digit: {1}', 'Empfangsfrequenz {0} Hz': 'Receive frequency {0} Hz'
 };
 export const dictionaries = { en: english, fr: french, it: italian };
+for (const [index, code] of extraLanguages.entries()) {
+    dictionaries[code] = Object.fromEntries(Object.entries(appTexts).map(([key, row]) => [key, row[index]]));
+}
 export function translate(key, values = [], selectedLanguage = language) {
     const text = selectedLanguage === 'de' ? key : (dictionaries[selectedLanguage]?.[key] ?? english[key] ?? key);
     return text.replace(/\{(\d+)\}/g, (match, index) => String(values[index] ?? match));

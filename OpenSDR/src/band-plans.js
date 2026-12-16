@@ -1,7 +1,24 @@
 // Eigene Empfangsbereichsdaten aus den in BANDPLAN.md verlinkten Primaerquellen.
 // Nationale Sonderbereiche werden nicht auf andere Laender uebertragen.
-export const countries = Object.freeze({ DE: '1', AT: '1', CH: '1', FR: '1', NL: '1', GB: '1', US: '2', CA: '2', AU: '3', NZ: '3' });
+// Einschliesslich transkontinentaler Staaten und Gebiete mit eigener Sprachregion.
+export const europe = 'AD AL AM AT AX AZ BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GE GG GI GR HR HU IE IM IS IT JE KZ LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM TR UA VA XK'.split(' ');
+export const countries = Object.freeze({ ...Object.fromEntries(europe.map(code => [code, '1'])), US: '2', CA: '2', AU: '3', NZ: '3' });
+
+export function browserBandCountry(languages = []) {
+    for (const tag of languages) {
+        try {
+            const locale = new Intl.Locale(String(tag).replaceAll('_', '-'));
+            const country = locale.region || ({ en: 'GB', pt: 'PT', ca: 'ES', eu: 'ES', gl: 'ES' })[locale.language] || locale.maximize().region;
+            if (Object.hasOwn(countries, country)) return country;
+        } catch { /* Nicht normgerechte Eintraege ueberspringen. */ }
+    }
+    return 'region';
+}
+export const browserCountry = typeof window === 'undefined' ? 'DE' :
+    browserBandCountry(navigator.languages?.length ? navigator.languages : [navigator.language]);
+export const resolvedCountry = code => code === 'auto' ? browserCountry : code;
 export function normalizeBandPlan(region = '1', country = 'DE') {
+    country = resolvedCountry(country);
     if (Object.hasOwn(countries, country)) return { region: countries[country], country };
     return { region: ['1', '2', '3'].includes(region) ? region : '1', country: 'region' };
 }
@@ -28,7 +45,8 @@ export function bandsForPlan(bands, region = '1', country = 'DE') {
     const changes = { ...regional[region], ...national[country] };
     const result = [];
     for (const original of bands) {
-        if ((original.group === 'bos' || ['freenet', 'dab', 'tv'].includes(original.id)) && country !== 'DE') continue;
+        if ((original.group === 'bos' || original.id === 'freenet') && country !== 'DE') continue;
+        if (['dab', 'tv'].includes(original.id) && !europe.includes(country)) continue;
         if (['pmr', 'lpd', 'srd-433', 'srd-868'].includes(original.id) && region !== '1') continue;
         let band = { ...original };
         if (band.id === 'ham-4' && country !== 'DE') band.note = 'Landesabhängige Teilbereiche';

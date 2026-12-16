@@ -1,5 +1,6 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Die FFT-Auflösung folgt dem Zoom. Eine manuelle Auswahl bleibt bis zur nächsten Zoomänderung erhalten.", "La résolution FFT suit le zoom. Le réglage manuel reste actif jusqu’au prochain changement de zoom.", "La risoluzione FFT segue lo zoom. La scelta manuale rimane attiva fino alla modifica dello zoom."],
     ["Weitere Kanäle", "Autres canaux", "Altri canali"], ["Betriebsart unverändert", "Mode inchangé", "Modo invariato"],
     ["Sender, Kanäle und Sendepläne", "Stations, canaux et horaires", "Emittenti, canali e orari"],
     ["EiBi zur gewählten UTC-Zeit", "EiBi à l’heure UTC choisie", "EiBi all’ora UTC selezionata"], ["1 Eintrag", "1 entrée", "1 voce"], ["{0} Einträge", "{0} entrées", "{0} voci"],

@@ -36,12 +36,12 @@ function display() {
         lastSpectrumVersion: 0, lastSpectrumTime: 0, performance: { now: () => now }, window: { devicePixelRatio: 1 },
         waterfallClock: clock, waterfallRow: new WaterfallRow(() => ({ getContext: () => wctx })), waterfallTimeline: timeline, waterfallSamples: new RfWaterfall(), resizeCanvas() {}, paintWaterfallTimeline() {},
         setAxes() {}, paintGrid() {}, updateScopeAxes() {}, spectrumBounds: () => ({ min: -120, max: 0 }),
-        peakAtPixel, paintSpectrumTrace, spectrumHistory,
-        axisTicks: new Map(), plotBounds: () => rfFrequencyBounds(state.hz, 2048000, state.zoom, state.frequencyOffset), plotSpan: () => 2048000,
+        ScopeLevels, peakAtPixel, paintSpectrumTrace, spectrumHistory,
+        axisTicks: new Map(), plotBounds: () => rfFrequencyBounds(state.hz, Number(elements['sample-rate'].value), state.zoom, state.frequencyOffset), plotSpan: () => 2048000,
         waterfallScheme: () => ({ rgb: palette }) });
     function $(id) { return elements[id]; }
     vm.runInContext(paint, context);
-    return { levels, clock, timeline, state, elements, spectrumHistory, history: context.waterfallSamples,
+    return { context, levels, clock, timeline, state, elements, spectrumHistory, history: context.waterfallSamples,
         frame(time, next, elapsed = 100) {
             now = time;
             if (next) { values = next; spectrum.sampleVersion++; spectrum.sampleTime += elapsed; }
@@ -185,4 +185,57 @@ test('Schmale Traeger gehen weder im 2D-Spektrum noch im Wasserfall zwischen Pix
     assert.equal(peakAtPixel(values, 0, 0, 16), -20);
     assert.equal(peakAtPixel(values, 1, 0, 16), -100);
     assert.equal(peakAtPixel(values, 1023, 0, 16), -10);
+});
+
+test('Abtastrate wechselt bei laufendem Empfang ohne Loeschen der HF-Historie', () => {
+    const ui = display();
+    ui.elements['spectrum-view'].value = '3d';
+    ui.frame(1000, [-70, -45, -90, -55]);
+    ui.frame(1100, [-70, -45, -90, -55]);
+    const old = ui.history.read(0, 0), first = ui.spectrumHistory.row(0);
+    ui.elements['sample-rate'].value = '4096000';
+    ui.frame(1150);
+    assert.equal(ui.history.read(0, 0).db, null);
+    assert.equal(ui.history.read(1, 0).utc, old.utc);
+    assert.equal(ui.spectrumHistory.length, 2);
+    assert.equal(ui.spectrumHistory.paintedProfiles[0][0], -Infinity);
+    ui.frame(1200, [-80, -60, -55, -65]);
+    assert.equal(ui.spectrumHistory.row(1), first);
+    assert.equal(ui.history.read(0, 0).db, -55);
+    ui.elements['sample-rate'].value = '2048000';
+    ui.frame(1250);
+    assert.deepEqual(ui.history.read(0, 2), old);
+    assert.equal(ui.spectrumHistory.length, 3);
+    const start = main.indexOf("$('sample-rate').addEventListener('change'");
+    const handler = main.slice(start, main.indexOf('\n    });', start));
+    assert.match(handler, /radio.setSampleRate/);
+    assert.doesNotMatch(handler, /clearCharts|clearWaterfall/);
+});
+
+test('FFT-Wechsel in Empfangspause erhaelt das letzte Spektrum bis zur ersten neuen Messung', () => {
+    const ui = display();
+    ui.frame(1000, [-75, -47, -91, -55]);
+    ui.frame(1100, [-75, -47, -91, -55]);
+    const before = ui.stats();
+    ui.state.playing = false;
+    ui.elements['spectrum-resolution'] = { value: '8' };
+    ui.context.changeSpectrumResolution();
+    ui.frame(1150);
+    assert.deepEqual(ui.stats(), before);
+    ui.state.playing = true;
+    ui.frame(1200, [-72,-85,-75,-98,-87,-78,-99,-56]);
+    assert.equal(ui.context.smooth.length, 8);
+    assert.equal(ui.history.lines[0].values.length, 8);
+    assert.equal(ui.history.lines[1].values.length, 4);
+});
+
+test('Ein verspaeteter schmaler FFT-Block erzeugt keine roten Streifen am neuen Rand', () => {
+    const waterfall = new RfWaterfall();
+    waterfall.viewport({}, 4, 8, { min: 0, max: 4000 }, []);
+    const indexAt = waterfall.push(1, new Float32Array([-70,-60]), 1000, 2000, 2000, -100, 50);
+    assert.deepEqual([0,1,2,3].map(indexAt), [null,153,204,null]);
+    const context = { createImageData: () => ({ data: new Uint8ClampedArray(16) }), putImageData() {} };
+    const row = new WaterfallRow(() => ({ getContext: () => context }));
+    row.paint({ drawImage() {} }, 4, 1, new Array(256).fill([255,0,0]), indexAt);
+    assert.deepEqual([...row.image.data], [12,23,36,255,255,0,0,255,255,0,0,255,12,23,36,255]);
 });

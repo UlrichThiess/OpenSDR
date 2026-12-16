@@ -15,7 +15,7 @@ import { RSP_RATES, RTL_RATES, rspConfig, rspLnaMax } from './rsp-usb.js';
 import { t, tr, locale, language, translateDocument } from './i18n.js';
 import { Radio } from '@jtarrio/webrtlsdr/radio.js';
 import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
-import { initRadioDial, loadGermanData, dialMode } from './radio-dial.js';
+import { initRadioDial, loadCountryData, dialMode } from './radio-dial.js';
 import { localStationRows } from './radio-dial-data.js';
 import { DabReceiver, DAB_RATE, nearestDabChannel, dabChannels } from './dab.js';
 import { initDabView } from './dab-view.js';
@@ -36,7 +36,7 @@ import { initPlotMenu } from './plot-menu.js';
 import { initSpectrumPerspective } from './spectrum-perspective.js';
 import { PerformanceDiagnostics } from './performance-diagnostics.js';
 import { APP_VERSION } from './version.js';
-import { createRfZoom } from './plot-zoom.js';
+import { createRfZoom, resolutionForZoom } from './plot-zoom.js';
 import { rfFrequencyBounds, wireRfFrequency } from './rf-frequency.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { WaterfallRow } from './waterfall-row.js';
@@ -69,11 +69,17 @@ import { DisplayClock, ScopeLevels, WaterfallClock, frequencyTicks } from './sco
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { bandGroups, bandRange, bandName, matchingBands, bandSettings } from './bands.js';
-import { countries } from './band-plans.js';
+import { countries, europe, browserCountry, resolvedCountry } from './band-plans.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
 window.OpenSDRStartup?.setDiagnostics(consoleDiagnostics);
-const preferences = normalizePreferences(readLocal(preferencesKey));
+const storedPreferences = readLocal(preferencesKey);
+// Aeltere Versionen haben auch ohne explizite Wahl immer DE gespeichert.
+if (storedPreferences?.controls?.['band-country'] === 'DE' && !storedPreferences.bandSelection) {
+    storedPreferences.controls['band-country'] = 'auto';
+}
+const preferences = normalizePreferences(storedPreferences ?? { controls: { 'band-country': 'auto' } });
+const bandCountry = () => resolvedCountry($('band-country').value);
 const receiverProfiles = new ReceiverProfiles(preferences.receiverProfiles, preferences.controls);
 let preferencesReady = false;
 
@@ -257,8 +263,12 @@ function formatMHz(hz) {
     return (hz / 1e6).toFixed(hz % 1000 ? 6 : 3).replace('.', language === 'en' ? '.' : ',');
 }
 
-const rfZoom = createRfZoom(state, () => {
-    // Zoom und Verschiebung aendern nur die Sicht auf die gespeicherten Messwerte.
+const rfZoom = createRfZoom(state, previous => {
+    // Beim reinen Verschieben auch bei Rundungsfehlern die manuelle FFT behalten.
+    if (!isKiwi() && Math.abs(state.zoom - previous.zoom) > 1e-8) {
+        $('spectrum-resolution').value = String(resolutionForZoom(state.zoom));
+        changeSpectrumResolution();
+    }
     updateScopeControls(); setAxes(); persistPreferences();
 });
 function plotSpan(id = 'spectrum') { return Number($('sample-rate').value) / rfZoom[id].getFactor(); }
@@ -702,7 +712,7 @@ async function tunePreset({ hz, mode = 'AM', service, station }) {
     if (mode === 'DAB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) selectDabService(service);
 }
 
-const favoriteBandPlan = () => matchingBands('all', '', $('itu-region').value, $('band-country').value);
+const favoriteBandPlan = () => matchingBands('all', '', $('itu-region').value, bandCountry());
 const renderPresets = initFavorites($('presets'), {
     getItems: () => state.custom,
     getFrequency: () => state.hz,
@@ -809,12 +819,12 @@ function stationElement(row) {
 }
 
 // Skala und Senderliste teilen sich ein lokales Datenpaket, auch bei abgeschalteter Skala.
-let directoryData, directoryRequest, directoryCache;
+let directoryData, directoryCountry, directoryCache;
 function radioData() {
     const name = state.playing && (state.mode === 'WBFM' ? rds.stationName : state.mode === 'DAB' ? state.dabEnsemble : '');
     return {
         hz: state.hz, stations: state.stations, favorites: state.custom,
-        region: $('itu-region').value, country: $('band-country').value, dab: dabChannels,
+        region: $('itu-region').value, country: bandCountry(), dab: dabChannels,
         demo: $('source').value === 'demo' && state.mode !== 'DAB',
         live: name ? { name, mode: state.mode, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
     };
@@ -822,19 +832,23 @@ function radioData() {
 
 function stationDirectory() {
     const input = radioData();
-    if (input.country === 'DE' && !directoryRequest) {
-        directoryRequest = loadGermanData().then(data => {
+    if (directoryCountry !== input.country) {
+        directoryCountry = input.country;
+        directoryData = null;
+        if (europe.includes(input.country)) loadCountryData(input.country).then(data => {
+            if (directoryCountry !== input.country) return;
             directoryData = data;
             renderStations();
         }).catch(error => {
-            console.warn('[OpenSDR] Senderliste DE', error);
-            directoryRequest = null;
+            console.warn('[OpenSDR] Senderliste', input.country, error);
+            if (directoryCountry === input.country) directoryCountry = null;
         });
     }
     lastLiveStation = input.live?.name;
     const key = JSON.stringify([input.region, input.country, input.favorites, input.demo, input.live, input.live && input.hz]);
     if (directoryCache?.key !== key || directoryCache.sources !== input.stations || directoryCache.data !== directoryData) {
-        const rows = mergeStations(input.stations, localStationRows({ ...input, data: directoryData }));
+        const sources = input.country === 'DE' ? input.stations : input.stations.filter(row => !row.fm || row.country === input.country);
+        const rows = mergeStations(sources, localStationRows({ ...input, data: directoryData }));
         directoryCache = { key, sources: input.stations, data: directoryData, rows };
     }
     return directoryCache.rows;
@@ -978,24 +992,35 @@ function paintCharts(utc = Date.now()) {
     // Bei Empfangspausen den letzten Verlauf neu zeichnen, aber weder Glaettung,
     // Spitzenwerte noch Wasserfall mit demselben alten FFT fortschreiben.
     if (fresh) {
+        // Erst mit dem ersten neuen Block den Frequenzbezug wechseln.
+        const receivedRate = activeSpectrum.frameRate || rate;
+        if (levels.smooth.length !== spec.length) {
+            levels = new ScopeLevels(spec.length);
+            smooth = levels.smooth;
+        }
+        if (levels.rate !== receivedRate) {
+            levels.reset();
+            levels.rate = receivedRate;
+            lastSpectrumTime = 0;
+        }
         levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), state.mode === 'DAB', Number($('peak-hold').value));
         lastSpectrumTime = now;
     }
     updateScopeAxes();
     if (!levels.initialized && !threeD) return;
-    const n = spec.length;
-    const startBin = (view.min - (state.hz - rate / 2)) * (n / rate);
-    const step = (view.max - view.min) * (n / rate) / chart.width;
+    const n = smooth.length, measured = levels.rate || rate;
+    const startBin = (view.min - (state.hz - measured / 2)) * (n / measured);
+    const step = (view.max - view.min) * (n / measured) / chart.width;
     const { floor, range } = levels;
     const waterfallRange = range / (state.contrast / 100);
     const bounds = spectrumBounds(), displayRange = bounds.max - bounds.min;
     if (threeD) {
-        spectrumHistory.sync(`${state.hz}/${$('sample-rate').value}/${n}`);
-        if (levels.initialized && (fresh || !spectrumHistory.length)) spectrumHistory.push(smooth, now);
+        spectrumHistory.sync(state.hz);
+        if (levels.initialized && (fresh || !spectrumHistory.length)) spectrumHistory.push(smooth, now, measured);
         spectrumHistory.paint(ctx, { width: chart.width, height: chart.height, bounds,
             perspective: Number($('spectrum-angle').value),
             colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, palette: $('spectrum-palette').value,
-            zoom: state.zoom, offset: state.frequencyOffset, ticks: axisTicks.get('spectrum') || [],
+            rate, peakRate: measured, zoom: state.zoom, offset: state.frequencyOffset, ticks: axisTicks.get('spectrum') || [],
             ratio,
             peaks: $('peak-hold').value !== 'off' ? levels.peaks : null });
     } else paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
@@ -1005,6 +1030,7 @@ function paintCharts(utc = Date.now()) {
         ctx.beginPath();
         for (let x = 0; x < chart.width; x++) {
             const peak = peakAtPixel(levels.peaks, x, startBin, step);
+            if (peak === null) continue;
             const y = (1 - Math.max(0, Math.min(1, (peak - bounds.min) / displayRange))) * chart.height;
             if (!x) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
@@ -1015,7 +1041,7 @@ function paintCharts(utc = Date.now()) {
     waterfallTimeline.advance(rows, waterfall.height, utc);
     if (!rows) return;
     if (rows < waterfall.height) wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
-    const indexAt = waterfallSamples.push(rows, levels.raw, utc, state.hz, rate, floor - 3, waterfallRange);
+    const indexAt = waterfallSamples.push(rows, levels.raw, utc, state.hz, measured, floor - 3, waterfallRange);
     waterfallRow.paint(wctx, waterfall.width, rows, palette, indexAt);
     paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
 }
@@ -1026,8 +1052,12 @@ function changeSpectrumResolution() {
     if (size === spectrum.size) return;
     spectrum.size = size;
     spec = new Float32Array(spectrum.size); scanSpectrum = new Float32Array(spectrum.size);
-    levels = new ScopeLevels(spectrum.size); smooth = levels.smooth;
-    lastSpectrumTime = 0; lastSpectrumVersion = -1;
+    // Bei gestopptem Empfang bleibt die letzte vollstaendige Messung zoombar.
+    if (!levels.initialized) {
+        levels = new ScopeLevels(spectrum.size);
+        smooth = levels.smooth;
+    }
+    lastSpectrumTime = 0;
 }
 
 function shiftHistory(deltaHz) {
@@ -1113,7 +1143,7 @@ function highlightBands() {
 
 function renderBands() {
     const list = $('band-list');
-    const rows = matchingBands($('band-group').value, $('band-search').value, $('itu-region').value, $('band-country').value);
+    const rows = matchingBands($('band-group').value, $('band-search').value, $('itu-region').value, bandCountry());
     visibleBands = rows;
     list.replaceChildren();
     let previous = '';
@@ -1280,7 +1310,13 @@ function wireControls() {
     $('audio-mute').addEventListener('click', () => { setMuted(!audioPlayer.getMuted()); persistPreferences(); });
     wireMuteShortcut($('audio-mute'));
     $('ad-mute').addEventListener('change', () => { adMute.setEnabled($('ad-mute').checked); persistPreferences(); });
-    $('sample-rate').addEventListener('change', async () => { $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value = $('sample-rate').value; setAxes(); clearCharts(); clearRds(); try { await radio.setSampleRate(Number($('sample-rate').value)); } catch (e) { showMessage(e.message, true); } });
+    $('sample-rate').addEventListener('change', async () => {
+        $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value = $('sample-rate').value;
+        setAxes();
+        clearRds();
+        try { await radio.setSampleRate(Number($('sample-rate').value)); }
+        catch (error) { showMessage(error.message, true); }
+    });
     $('direct-sampling').addEventListener('change', async () => {
         const selected = $('direct-sampling').value;
         try { await radio.setDirectSamplingMethod(selected === 'q' ? DirectSampling.Q : selected === 'i' ? DirectSampling.I : DirectSampling.Off); }
@@ -1373,11 +1409,11 @@ function wireControls() {
     $('band-group').addEventListener('change', renderBands);
     $('band-search').addEventListener('input', renderBands);
     $('itu-region').addEventListener('change', () => {
-        if (countries[$('band-country').value] !== $('itu-region').value) $('band-country').value = 'region';
+        if (countries[bandCountry()] !== $('itu-region').value) $('band-country').value = 'region';
         $('band-status').textContent = ''; renderBands(); refreshFavoriteBands(); radioDial.refresh(); renderStations();
     });
     $('band-country').addEventListener('change', () => {
-        const region = countries[$('band-country').value];
+        const region = countries[bandCountry()];
         if (region) $('itu-region').value = region;
         $('band-status').textContent = ''; renderBands(); refreshFavoriteBands(); radioDial.refresh(); renderStations();
     });
@@ -1511,6 +1547,8 @@ translateDocument();
 initBrandLinks();
 initVersionCheck({ version: $('app-version'), button: $('version-check'), update: $('version-update') });
 const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
+const autoRegion = browserCountry === 'region' ? t('Regionaler Bandplan') : countryNames.of(browserCountry);
+$('band-country').prepend(new Option(t('Automatisch') + ' · ' + autoRegion, 'auto'));
 $('band-country').append(...Object.keys(countries).sort((a, b) => countryNames.of(a).localeCompare(countryNames.of(b), locale)).map((code) => new Option(countryNames.of(code), code)));
 const layout = initLayout({ onStorageError: () => showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true) });
 function setSettingsSavingEnabled(enabled) {

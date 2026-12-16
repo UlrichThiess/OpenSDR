@@ -82,5 +82,6 @@ export class RfWaterfall {
 }
 
 function colorIndex(line, db) {
+    if (db === null) return null;
     return Math.max(0, Math.min(255, Math.round((db - line.floor) * 255 / line.range)));
 }

@@ -20,10 +20,10 @@ export class SpectrumHistory3D {
     reset() {
         this.gpu?.reset();
         this.rows = new Array(this.capacity); this.length = 0; this.head = -1; this.time = null; this.nextTime = null; this.key = null;
-        this.ranges = null; this.profiles = new WeakMap(); this.paintedProfiles = [];
+        this.rates = new WeakMap(); this.ranges = null; this.profiles = new WeakMap(); this.paintedProfiles = [];
     }
     sync(key) { if (key !== this.key) { this.reset(); this.key = key; } }
-    push(values, time) {
+    push(values, time, rate = 0) {
         if (time === this.time) return false;
         if (this.time !== null && time >= this.time && time + .5 < this.nextTime) return false;
         if (this.time !== null && time < this.time) { const key = this.key; this.reset(); this.key = key; }
@@ -33,7 +33,7 @@ export class SpectrumHistory3D {
         this.head = (this.head + 1) % this.capacity;
         let row = this.rows[this.head];
         if (!row || row.length !== values.length) row = this.rows[this.head] = new Float32Array(values.length);
-        row.set(values); this.profiles.delete(row);
+        row.set(values); this.rates.set(row, rate); this.profiles.delete(row);
         this.length = Math.min(this.capacity, this.length + 1); this.time = time;
         return true;
     }
@@ -53,7 +53,7 @@ export class SpectrumHistory3D {
         }
         return { position: x, db: null };
     }
-    paint(ctx, { width, height, bounds, colorBounds, palette, zoom = 1, offset = 0, ticks = [], peaks, ratio = 1, contrast = 100, binAt = null, perspective = 0 }) {
+    paint(ctx, { width, height, bounds, colorBounds, palette, zoom = 1, offset = 0, ticks = [], peaks, ratio = 1, contrast = 100, binAt = null, rate = 0, peakRate = rate, perspective = 0 }) {
         this.lastPaint = { width, height, bounds, perspective };
         ctx.fillStyle = '#09121d'; ctx.fillRect(0, 0, width, height);
         const back = spectrum3DPlane(width, height, 1, perspective);
@@ -81,15 +81,24 @@ export class SpectrumHistory3D {
             if (this.ranges[x * 2] !== first || this.ranges[x * 2 + 1] !== end) changed = true;
             this.ranges[x * 2] = first; this.ranges[x * 2 + 1] = end;
         }
+        // HF-Zeilen behalten ihre urspruengliche Abtastrate und FFT-Laenge.
+        const view = rate ? [rate, zoom, offset, size, columns].join('/') : '';
+        if (view !== this.view) { this.view = view; changed = true; }
         if (changed) { this.profiles = new WeakMap(); this.gpu?.reset(); }
         const profile = (values, cache = true) => {
             let points = cache && this.profiles.get(values);
             if (points) return points;
             points = new Float32Array(columns + 1);
+            const sourceRate = cache ? this.rates.get(values) : peakRate;
+            const mixed = rate && sourceRate && (sourceRate !== rate || values.length !== size);
+            const span = mixed ? values.length * rate / sourceRate / zoom : 0;
+            const base = (values.length - span) / 2 + offset * span * zoom;
             for (let x = 0; x <= columns; x++) {
                 let db = -Infinity;
                 // Schmale Traeger auch bei breiten FFTs nicht zwischen Zeichenpunkten verlieren.
-                for (let bin = this.ranges[x * 2]; bin < this.ranges[x * 2 + 1]; bin++) if (Number.isFinite(values[bin])) db = Math.max(db, values[bin]);
+                const low = mixed ? Math.max(0, Math.floor(base + x / columns * span)) : this.ranges[x * 2];
+                const high = mixed ? Math.min(values.length, Math.ceil(base + (x + 1) / columns * span)) : this.ranges[x * 2 + 1];
+                for (let bin = low; bin < high; bin++) if (Number.isFinite(values[bin])) db = Math.max(db, values[bin]);
                 points[x] = db;
             }
             if (cache) this.profiles.set(values, points);

@@ -1,4 +1,5 @@
 import { dialEntries, dialPlan, stationIndex } from './radio-dial-data.js';
+import { europe } from './band-plans.js';
 import { locale, t } from './i18n.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -7,8 +8,8 @@ const frequency = new Intl.NumberFormat(locale, { minimumFractionDigits: 3, maxi
 const mhz = hz => frequency.format(hz / 1e6) + ' MHz';
 const gold = '#ffdb91', paper = '#fff1cb', tunedColor = '#78ffe1';
 
-export function needsGermanData(country, bounds) {
-    return country === 'DE' && [[87500000, 108000000], [118000000, 137000000], [156000000, 162050000]]
+export function needsCountryData(country, bounds) {
+    return europe.includes(country) && [[87500000, 108000000], [118000000, 137000000], [156000000, 162050000]]
         .some(([low, high]) => bounds.min <= high && bounds.max >= low);
 }
 
@@ -344,26 +345,36 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
 }
 
 // Auch eine lokal entpackte index.html kann das Datenpaket ohne fetch(file:) laden.
-let germanData;
-export function loadGermanData() {
-    return germanData ??= new Promise((resolve, reject) => {
+// Die Europa-Datei enthaelt JSON je Land. Nur das aktive Profil wird entpackt.
+const packages = new Map();
+let currentCountry, currentData;
+export function loadCountryData(country) {
+    if (!europe.includes(country)) return Promise.resolve(null);
+    if (country === currentCountry) return currentData;
+    currentCountry = country;
+    const id = country === 'DE' ? 'DE' : 'EU';
+    const name = 'radio-dial-' + id.toLowerCase() + '.js';
+    if (!packages.has(id)) packages.set(id, new Promise((resolve, reject) => {
         const script = document.createElement('script');
         const version = document.getElementById('app-version').textContent;
-        const embedded = document.getElementById('radio-dial-de.js');
+        const embedded = document.getElementById(name);
         script.src = embedded ? 'data:text/javascript;charset=utf-8;base64,' + embedded.textContent
-            : './assets/radio-dial-de.js?v=' + encodeURIComponent(version);
+            : './assets/' + name + '?v=' + encodeURIComponent(version);
         script.onload = () => {
-            const data = window.OpenSDRDialDE;
-            delete window.OpenSDRDialDE; script.remove();
-            if (data) resolve(data); else reject(new Error('radio-dial-de.js'));
+            const data = window['OpenSDRDial' + id];
+            delete window['OpenSDRDial' + id]; script.remove();
+            if (data) resolve(data); else reject(new Error(name));
         };
-        script.onerror = () => { germanData = null; script.remove(); reject(new Error(script.src)); };
+        script.onerror = () => { script.remove(); reject(new Error(name)); };
         document.head.append(script);
-    });
+    }).catch(error => { packages.delete(id); throw error; }));
+    currentData = packages.get(id).then(data => id === 'DE' ? data : { country, ...JSON.parse(data[country]) })
+        .catch(error => { if (country === currentCountry) currentCountry = null; throw error; });
+    return currentData;
 }
 
-export function initRadioDial({ canvas, waterfall, toggle, search, read, load = loadGermanData }) {
-    let source, index, profile, plan, data, loading = false, failed = false;
+export function initRadioDial({ canvas, waterfall, toggle, search, read, load = loadCountryData }) {
+    let source, index, profile, plan, data, loading, failed = false;
     let hovered = null, paintedHover = null, cache = {};
     let hits = [], frame = 0, signature, width, height, plotHeight;
     function refresh() {
@@ -389,15 +400,18 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         if (!width || !height || !(bounds.max > bounds.min)) { signature = null; hits = []; return; }
         if (profile !== region + country) {
             profile = region + country; plan = dialPlan(region, country);
-            if (country !== 'DE') data = null;
+            data = loading = null; failed = false;
         }
-        if (needsGermanData(country, bounds) && !data && !failed && !loading) {
-            loading = true;
-            load().then(result => {
-                if (toggle.checked && read().country === 'DE') { data = result; signature = null; refresh(); }
+        if (needsCountryData(country, bounds) && !data && !failed && !loading) {
+            const request = loading = load(country);
+            request.then(result => {
+                if (loading === request && toggle.checked && read().country === country) {
+                    data = result; signature = null; refresh();
+                }
             }).catch(error => {
-                failed = true; console.warn('[OpenSDR] Radioskala DE', error);
-            }).finally(() => { loading = false; });
+                if (loading === request) failed = true;
+                console.warn('[OpenSDR] Radioskala', country, error);
+            }).finally(() => { if (loading === request) loading = null; });
         }
         const now = new Date(), ratio = Math.min(window.devicePixelRatio || 1, 3);
         const key = [bounds.min, bounds.max, hz, width, height, plotHeight, ratio, profile, Math.floor(now.getTime() / 60000),

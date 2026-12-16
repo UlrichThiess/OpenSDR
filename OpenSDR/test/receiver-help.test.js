@@ -10,11 +10,11 @@ const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
 for (const [name, entries, start, end] of [
     ['Empfaenger', receiverHelp, '<aside class="controls-card"', '</aside>'],
     ['Einstellungsmenue', settingsHelp, '<div id="settings-menu"', '<input id="settings-file"']
-]) test(name + ': jedes Bedienelement hat eine Erklaerung in allen vier Sprachen', () => {
+]) test(name + ': jedes Bedienelement hat eine Erklaerung in allen acht Sprachen', () => {
     const controls = html.slice(html.indexOf(start), html.indexOf(end, html.indexOf(start)));
     const ids = [...controls.matchAll(/<(?:input|select|button)\b[^>]*>/g)].filter(([tag]) => !tag.includes('type="hidden"')).map(([tag]) => /id="([^"]+)"/.exec(tag)[1]);
     assert.deepEqual(entries.map(row => row.id).sort(), ids.sort());
-    for (const row of entries) for (const language of ['de', 'en', 'fr', 'it']) assert.ok(row.text[language]?.length > 30, row.id + ':' + language);
+    for (const row of entries) for (const language of ['de', 'en', 'fr', 'it', 'es', 'nl', 'pl', 'pt']) assert.ok(row.text[language]?.length > 30, row.id + ':' + language);
 });
 
 class Element {
@@ -141,7 +141,7 @@ test('Betriebsarten erklaeren die tatsaechlich angebotenen Filterbandbreiten', (
         assert.ok(html.includes('data-mode="' + entry.mode + '"'));
         assert.ok(explanationText(entry).includes(expected[entry.mode]), entry.mode);
         assert.ok(!explanationText(entry).includes('{bandwidth}'));
-        for (const language of ['de', 'en', 'fr', 'it']) assert.ok(entry.text[language].includes('{bandwidth}'));
+        for (const language of ['de', 'en', 'fr', 'it', 'es', 'nl', 'pl', 'pt']) assert.ok(entry.text[language].includes('{bandwidth}'));
     }
 });
 
@@ -149,7 +149,7 @@ test('Bandwahl, TMC-Region und Kopfbuttons haben mehrsprachige Erklaerungen', ()
     assert.deepEqual(interfaceHelp.map(entry => entry.id).sort(), ['kiwi-receiver-info', 'news-ticker', 'traffic-region', 'itu-region', 'band-country', 'band-group', 'band-search', 'radio-dial-search', 'audio-mute', 'settings-button'].sort());
     for (const entry of interfaceHelp) {
         assert.ok(html.includes('id="' + entry.id + '"'));
-        for (const language of ['de', 'en', 'fr', 'it']) assert.ok(entry.text[language]?.length > 30, entry.id + ':' + language);
+        for (const language of ['de', 'en', 'fr', 'it', 'es', 'nl', 'pl', 'pt']) assert.ok(entry.text[language]?.length > 30, entry.id + ':' + language);
     }
 });
 

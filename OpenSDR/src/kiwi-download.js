@@ -10,7 +10,7 @@ function base64(bytes) {
 }
 
 export async function portableKiwiPage(read) {
-    const paths = ['index.html', 'assets/logo.png', 'assets/style.css', 'assets/radio-dial-de.js', ...scripts, ...workers.map(name => 'assets/' + name)];
+    const paths = ['index.html', 'assets/logo.png', 'assets/style.css', 'assets/radio-dial-de.js', 'assets/radio-dial-eu.js', ...scripts, ...workers.map(name => 'assets/' + name)];
     const files = new Map(await Promise.all(paths.map(async path => [path, await read(path)])));
     const encode = path => base64(files.get(path));
     // Die lokale Datei bettet den Inhalt direkt ein, ohne Cache-Parameter.
@@ -26,7 +26,8 @@ export async function portableKiwiPage(read) {
     replace('./assets/style.css', 'data:text/css;charset=utf-8;base64,' + encode('assets/style.css'));
     const embedded = workers.map(name => '<script type="application/octet-stream" id="' + name + '">' +
         encode('assets/' + name) + '</script>').join('\n');
-    const dial = '<script type="application/octet-stream" id="radio-dial-de.js">' + encode('assets/radio-dial-de.js') + '</script>';
+    const dial = ['radio-dial-de.js', 'radio-dial-eu.js'].map(name =>
+        '<script type="application/octet-stream" id="' + name + '">' + encode('assets/' + name) + '</script>').join('');
     replace('</head>', dial + embedded + '\n</head>');
     for (const path of scripts) replace('src="./' + path + '"', 'src="data:text/javascript;charset=utf-8;base64,' + encode(path) + '"');
     replace('<html lang="de"', '<html data-kiwi-local lang="de"');

@@ -8,6 +8,7 @@ import { levelFraction } from '../src/level-scale.js';
 import { ScopeLevels } from '../src/scope.js';
 import { CorrectedSpectrum } from '../src/iq-correction.js';
 import { AudioAnalysis, MonitoredPlayer } from '../src/audio-analysis.js';
+import { createRfZoom, resolutionForZoom } from '../src/plot-zoom.js';
 import { normalizePreferences } from '../src/preferences.js';
 
 const context = () => ({ gradients: [], lines: [], globalAlpha: 1,
@@ -136,4 +137,27 @@ test('Linie und Fuellflaeche verwenden denselben vertikalen Farbverlauf unabhaen
     paintSpectrumTrace(ctx, { width: 40, height: 100, bounds: { min: -100, max: 0 }, palette: 'fire', levelAt: x => x % 2 ? -20 : -95 });
     assert.deepEqual(ctx.gradients[1].axis, ctx.gradients[0].axis);
     assert.deepEqual(ctx.gradients[1].stops, ctx.gradients[0].stops);
+});
+
+test('Nur ein echter HF-Zoomwechsel ersetzt die manuelle Aufloesung, auch ueber die Wasserfallachse', () => {
+    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const code = main.slice(main.indexOf('const rfZoom ='), main.indexOf('function plotSpan'));
+    const field = { value: '8192' }, state = { zoom: 1 };
+    let remote = false;
+    const { spectrum, waterfall } = vm.runInNewContext(code + 'rfZoom', { state, createRfZoom, resolutionForZoom,
+        $: () => field, isKiwi: () => remote, updateScopeControls() {}, setAxes() {}, persistPreferences() {}, changeSpectrumResolution() {} });
+    spectrum.setZoom(0);
+    assert.equal(field.value, '8192');
+    for (const [level, size] of [[1,2048],[2,4096],[3,4096],[4,8192],[5,16384],[0,1024]]) {
+        waterfall.setZoom(level);
+        assert.equal(Number(field.value), size);
+        field.value = '16384';
+    }
+    spectrum.setZoom(3);
+    field.value = '1024';
+    waterfall.setBounds({ min: 0, max: 125 }, 500, 1000);
+    assert.equal(field.value, '1024');
+    remote = true;
+    spectrum.setZoom(5);
+    assert.equal(field.value, '1024');
 });

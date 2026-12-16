@@ -56,13 +56,18 @@ export function spectrumStroke(ctx, height, palette, bounds, colorBounds = bound
 export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palette, colorBounds = bounds, contrast, lineWidth = .75 }) {
     const stroke = spectrumStroke(ctx, height, palette, bounds, colorBounds, contrast);
     ctx.beginPath();
+    let left = -1, right = 0;
     for (let x = 0; x < Math.ceil(width); x++) {
-        const y = (1 - levelFraction(levelAt(x), bounds)) * height;
-        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        const level = levelAt(x);
+        if (level === null) continue;
+        const y = (1 - levelFraction(level, bounds)) * height;
+        if (left < 0) { left = x; ctx.moveTo(x, y); } else ctx.lineTo(x, y);
+        right = x + 1;
     }
+    if (left < 0) return;
     ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke();
     // Nur die offene Signallinie zeichnen; der Flaechenrand bekommt keinen Rahmen.
-    ctx.lineTo(width, height); ctx.lineTo(0, height); ctx.closePath();
+    ctx.lineTo(right, height); ctx.lineTo(left, height); ctx.closePath();
     const alpha = ctx.globalAlpha ?? 1;
     ctx.globalAlpha = alpha * .14; ctx.fillStyle = stroke; ctx.fill(); ctx.globalAlpha = alpha;
 }

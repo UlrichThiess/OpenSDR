@@ -112,7 +112,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls['band-search'] = typeof input['band-search'] === 'string' ? input['band-search'].slice(0, 100) : '';
     controls['band-group'] = choice(input['band-group'], ['all', 'ham', 'sw', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility'], 'all');
     const plan = normalizeBandPlan(input['itu-region'], input['band-country']);
-    controls['itu-region'] = plan.region; controls['band-country'] = plan.country;
+    controls['itu-region'] = plan.region; controls['band-country'] = input['band-country'] === 'auto' ? 'auto' : plan.country;
     const followNow = bool(config.followNow, true);
     const iso = now.toISOString();
     const date = input['station-date'];
@@ -120,7 +120,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls['station-date'] = !followNow && validDate ? date : iso.slice(0, 10);
     controls['station-time'] = !followNow && typeof input['station-time'] === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(input['station-time']) ? input['station-time'] : iso.slice(11, 16);
     return {
-        version: 1, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
+        version: 1, bandSelection: true, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         followNow, controls, kiwiReceivers, kiwiSelection: normalizeKiwiSelection(config.kiwiSelection), muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),

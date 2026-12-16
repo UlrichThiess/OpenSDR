@@ -98,6 +98,7 @@ export class CorrectedSpectrum extends Spectrum {
     }
     receiveSamples(block) {
         if (!block.I.length || !block.Q.length) return;
+        this.frameRate = this.sampleRate;
         this.offset = block.data?.iqOffset || 0;
         super.receiveSamples(block);
         this.sampleVersion++;

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.9.7 – HF-Auflösung, europäische Radioskala und Sprachen
+
+- Beim Zoomen passen sich die FFT-Punkte im Signalspektrum an. Bei 1×, 2×, 4×, 8×, 16× und 32× sind es 1024, 2048, 4096, 4096, 8192 und 16384. Manuelle Einstellungen gelten bis zur nächsten Zoomänderung.
+- Beim Wechsel der Abtastrate bleiben Spektrum und Wasserfall frequenzrichtig sichtbar. Neue Randbereiche füllen sich erst mit neuen Messwerten.
+- Die Radioskala und die Senderliste verwenden die Browserregion oder ein manuell gewähltes Land. 57 weitere europäische Länder und Gebiete ergänzen das deutsche Skalenpaket.
+- Spanisch, Niederländisch, Polnisch und Portugiesisch ergänzen die bisherigen vier Sprachen in Anwendung und Projektwebseite.
+
 ## 2.2.9.6 – Senderbeschriftungen und HF-Zoom
 
 - Bei nicht gewählten Sendern hebt die Maus Name, Verbindungslinie und Rahmen gemeinsam hervor. Auch die Senderliste reagiert auf den Mauszeiger.

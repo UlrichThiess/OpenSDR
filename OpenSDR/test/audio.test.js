@@ -89,10 +89,10 @@ test('Audiofenster wird vor der vorhandenen Senderliste ergaenzt und Anzeigeart 
     assert.equal(normalizePreferences({ controls: { 'audio-meter-mode': 'invalid' } }).controls['audio-meter-mode'], 'bar');
 });
 
-test('Franzoesisch und Italienisch folgen der Browserreihenfolge und uebersetzen alle Schluessel', () => {
+test('Die Uebersetzungen folgen der Browserreihenfolge und uebersetzen alle Schluessel', () => {
     assert.equal(browserLanguage(['it-CH', 'de']), 'it'); assert.equal(browserLanguage(['fr-CA', 'en']), 'fr');
-    assert.equal(browserLanguage(['es-ES', 'it-IT', 'de-DE']), 'it'); assert.equal(browserLanguage(['en', 'fr']), 'en');
-    for (const language of ['fr', 'it']) {
+    assert.equal(browserLanguage(['es-ES', 'it-IT', 'de-DE']), 'es'); assert.equal(browserLanguage(['en', 'fr']), 'en');
+    for (const language of ['fr', 'it', 'es', 'nl', 'pl', 'pt']) {
         assert.deepEqual(Object.keys(dictionaries[language]).sort(), Object.keys(english).sort());
         for (const key of Object.keys(english)) {
             assert.ok(dictionaries[language][key].length);
