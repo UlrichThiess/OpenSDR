@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { DvbPlayback } from '../src/dvb/playback.js';
 import { DabPcm } from '../src/dab.js';
 import { t, tr, locale } from '../src/i18n.js';
 import { channels, DVB_RATE } from '../src/dvb/channels.js';
@@ -29,7 +30,7 @@ function fixture(origin=474e6,kind='sdrplay') {
         channels, DVB_RATE:4, setTimeout, clearTimeout, console
     });
     const init = runInNewContext(source('view').replace('export function','function')+'\ninitDvb',{
-        channels, DVB_RATE, DvbDiagnostic, performance, DabPcm, locale, t, tr, console:{ warn() {}, error() {} },
+        channels, DVB_RATE, DvbDiagnostic, performance, DvbPlayback, DabPcm, locale, t, tr, console:{ warn() {}, error() {} },
         document:{ getElementById:$, createElement:make },
         Option:function(text,value) { this.text=text; this.value=String(value); },
         DiagnosticWorker:class extends Worker { constructor(){ super(); recordings.push(this); } },
@@ -212,16 +213,16 @@ test('DVB-Diagnose nur bei Live-Empfang, Abbruch bei Stopp, Kanalwechsel, andere
     assert.equal(button.disabled,false);
 });
 
-test('DVB zeigt bei rein verschluesseltem Multiplex den Grund und sperrt die Programmtasten',()=>{
+test('DVB zeigt die Verschluesselung an den Tasten ohne zusaetzliche Statuszeile',()=>{
+    const html = readFileSync(new URL('../src/index.html',import.meta.url),'utf8');
+    assert.doesNotMatch(html,/dvb-status|dvb-quality|DVB-T \/ T2 · RSPduo mit 8 MS\/s/);
     const {$,decoders}=fixture();
     const row={id:1,label:'TV',locked:true,video:'HEVC'};
     decoders[0].send({rows:[row],id:null});
-    assert.equal($('dvb-status').textContent,'Alle Programme sind verschlüsselt');
     const button=$('dvb-services').children[0];
     assert.equal(button.disabled,true);
     assert.equal(button.textContent,'🔒 TV');
     decoders[0].send({rows:[row,{...row,id:2,locked:false}],id:2});
-    assert.equal($('dvb-status').hidden,true);
     assert.equal($('dvb-services').children[1].disabled,false);
 });
 

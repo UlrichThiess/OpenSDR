@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.10.13 – DVB-Bild und Ton
+
+- Die Hinweiszeile und die technischen Empfangsdaten unter der Kanalauswahl entfallen. Die Diagnose-ZIP enthält weiterhin die Empfangsparameter und Fehlerzähler.
+- Die DVB-Bildausgabe folgt den Zeitstempeln der hörbaren Audioblöcke. Der Decoder puffert vorauseilende H.264- und HEVC-Daten komprimiert. Bei verspäteter Anzeige werden überholte Bilder übersprungen.
+
 ## 2.2.10.12 – Umkreissuche bei Locatorfeldern ohne Landfläche
 
 - Gültige Maidenhead-Locatoren über Wasser erlauben die Umkreissuche in Radioskala und Senderliste. Bei JN22AA und 150 km werden im Automatikbetrieb Standorte in Spanien und Frankreich berücksichtigt.

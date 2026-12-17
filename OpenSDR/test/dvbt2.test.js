@@ -140,13 +140,14 @@ test('Normal- und HE-Modus setzen TS-Pakete ueber BBFRAME-Grenzen zusammen und v
 
 test('Geteilte LOAS/LATM-Rahmen werden mit FAAD2 als 48-kHz-Stereo wiedergegeben',async()=>{
     let samples=0,peak=0;
-    const media=new Media(({pcm,rate,unsupported})=>{
+    const media=new Media(({pcm,rate,unsupported,timestamp})=>{
+        assert.ok(Math.abs(timestamp-1e6-samples*1e6/rate)<2);
         assert.equal(unsupported,undefined);
         assert.equal(rate,48000);
         peak=Math.max(peak,...pcm); samples+=pcm.length/2;
     },null,await mp2Module(codecs.faadwasm));
     const data=fixture('dvbt2-aac.latm');
-    for (let i=0; i<data.length; i+=31) media.push('AAC-LATM',data.subarray(i,i+31),null);
+    for (let i=0; i<data.length; i+=31) media.push('AAC-LATM',data.subarray(i,i+31),i ? null : 90000);
     media.close();
     assert.ok(peak>.02 && samples>=8192);
 });
@@ -244,11 +245,12 @@ for (const [codec,tag,file] of [['E-AC-3',0x7a,'dvbt2.eac3'],['AC-3',0x6a,'dvbt2
         const pcm=[];
         const m=new Media(frame=>pcm.push(frame));
         const bytes=fixture(file);
-        m.push(codec,bytes.subarray(0,19),0);
+        m.push(codec,bytes.subarray(0,19),90000);
         await m.audioReady;
         m.push(codec,bytes.subarray(19),null);
         m.close();
         assert.equal(pcm.length,1);
+        assert.equal(pcm[0].timestamp,1000000);
         assert.equal(pcm[0].rate,48000);
         assert.equal(pcm[0].pcm.length,2*1536*2);
         assert.ok(Math.max(...pcm[0].pcm)>.02);

@@ -156,12 +156,14 @@ export class MonitoredPlayer {
     stop() { this.generation++; this.analysis.reset(); this.filter.reset(); return this.player.stop?.() ?? Promise.resolve(); }
     setDigital(value) { if (this.digital !== value) { this.generation++; this.analysis.reset(); this.filter.reset(); this.digital = value; } this.player.setDigital?.(value); }
     setFilter(value) { this.filter.set(value); }
-    play(left, right) { this.playProcessed(...this.filter.process(left, right)); }
+    playbackState(now) { return this.player.playbackState?.(now); }
+    play(left, right) { return this.playProcessed(...this.filter.process(left, right)); }
     playProcessed(left, right = left) {
         const timing = this.player.play(left, right);
         if (this.analysis.playback) {
             if (timing) this.analysis.schedule(left, right, timing);
         } else this.analysis.push(left, right);
+        return timing;
     }
     setVolume(value) { this.player.setVolume(value); }
     getVolume() { return this.player.getVolume(); }

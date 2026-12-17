@@ -8,6 +8,7 @@ import { Media, mp2Module } from './media.js';
 import demo from './demo.js';
 
 const send = (data, transfers = []) => self.postMessage(data,transfers);
+let stream = 0, demoTicks = 0;
 let table, media, fec, preferred, mp2, faad, selected, multiplex;
 function counters() {
     const t2 = fec instanceof T2Fec;
@@ -18,7 +19,7 @@ function counters() {
 function interrupt() {
     table.discontinuity();
     media?.close();
-    media = selected ? new Media(send, mp2, faad) : null;
+    media = selected ? new Media(send, mp2, faad, ++stream) : null;
 }
 function clear() {
     media?.close(); media = null; selected = null;
@@ -28,10 +29,10 @@ function clear() {
         const key = row ? [id,row.videoPid,row.video,row.audioPid,row.audio].join('/') : null;
         if (key !== selected) {
             media?.close(); selected = key;
-            media = row ? new Media(send, mp2, faad) : null;
+            media = row ? new Media(send, mp2, faad, ++stream) : null;
         }
         send({ rows,id });
-    },(codec,data,pts) => media?.push(codec,data,pts),preferred);
+    },(codec,data,pts) => media?.push(codec,data,pts == null ? null : pts + demoTicks),preferred);
 }
 
 function demoLoop() {
@@ -43,13 +44,17 @@ function demoLoop() {
             table.push(bytes.subarray(at,at+188)); at += 188;
             if (at === bytes.length) {
                 for (const pid of table.pes.keys()) table.finish(pid);
-                table.cc.clear(); at = 0;
+                table.cc.clear(); at = 0; demoTicks += 90000;
             }
         }
     },10000*188/bytes.length);
 }
 
 self.onmessage = async ({ data }) => {
+    if ('presented' in data) {
+        if (data.presented === media?.stream) media.presented();
+        return;
+    }
     if ('select' in data) { preferred = data.select; table?.select(preferred); return; }
     preferred = data.preferred;
     try { mp2 = await mp2Module(data.mp2); } catch { send({ unsupported:'MP2' }); }

@@ -203,13 +203,13 @@ Das Testsignal auf **Kanal 21 (474 MHz)** enthält Farbbalken mit Prüfton (MPEG
 
 Für den Empfang mit Antenne stellt OpenSDR den RSPduo auf 8 MS/s bei 8 MHz Kanalbreite ein. RTL-SDR und KiwiSDR liefern dafür zu wenig Bandbreite. Die Betriebsart **DVB** erkennt DVB-T und DVB-T2 automatisch. Die Einträge der Radioskala allein belegen keinen Empfang.
 
-**Diagnose aufzeichnen** startet bei laufendem RSPduo-Empfang außerhalb des Suchlaufs eine Aufnahme, auch bei **TS 0**. Nach zwei Sekunden I/Q-Daten startet der Browser den lokalen ZIP-Download (ca. 128 MB). Es erfolgt kein Upload. **Abbrechen**, Kanalwechsel oder Empfangsstopp verwerfen die Aufnahme.
+**Diagnose aufzeichnen** startet bei laufendem RSPduo-Empfang außerhalb des Suchlaufs eine Aufnahme, auch ohne empfangene Transportpakete. Nach zwei Sekunden I/Q-Daten startet der Browser den lokalen ZIP-Download (ca. 128 MB). Es erfolgt kein Upload. **Abbrechen**, Kanalwechsel oder Empfangsstopp verwerfen die Aufnahme.
 
 - `recording.cf32` enthält 16 Millionen I/Q-Paare vor der Gleichanteilkorrektur, abwechselnd I und Q als Float32 in Little-Endian-Reihenfolge.
 - `decoder.json` enthält Version, Aufnahmezeit, Frequenz, Empfangseinstellungen, erkannte Signalparameter und Programme.
 - `statistics.json` enthält USB-Zähler und Empfangsneustarts mit Sampleposition, Rückstau, verworfene Samples, Synchronisationsverluste, TS-Pakete und Fehler pro Decoderstufe. Bei `decoderComplete: false` fehlt die abschließende Rückmeldung des Decoders. Die I/Q-Daten sind vollständig.
 
-Das Fenster zeigt nach der Synchronisation den erkannten Standard, die FFT-Größe, die Modulation, die Coderate und das Schutzintervall (GI). Bei DVB-T2 kommen Pilotmuster (PP) und Datenstrom (PLP) hinzu. Sind mehrere unterstützte Datenströme vorhanden, erscheint eine PLP-Auswahl. **TS** zählt rekonstruierte Transportpakete. **BB ×** zählt verworfene Basisbandrahmen bei DVB-T2, **RS ×** fehlerhafte Reed-Solomon-Blöcke bei DVB-T.
+Bei mehreren unterstützten Datenströmen erscheint eine PLP-Auswahl. Signalparameter und Fehlerzähler enthält die Diagnose-ZIP. Die Bildausgabe richtet sich nach den Zeitstempeln von Bild und Ton und der aktuellen Position der Audioausgabe. Programme ohne Ton verwenden die Zeitstempel der Videobilder.
 
 - [DVB-T](https://www.etsi.org/deliver/etsi_en/300700_300799/300744/01.06.02_60/en_300744v010602p.pdf) unterstützt nicht hierarchische Übertragungen mit nativer 2K- oder 8K-Verschachtelung, QPSK, 16-QAM und 64-QAM.
 - [DVB-T2](https://www.etsi.org/deliver/etsi_en/302700_302799/302755/01.04.01_60/en_302755v010401p.pdf) unterstützt T2-Base SISO mit 8K, 16K und 32K, normalen und erweiterten Trägern, QPSK bis 256-QAM, Rotation und kurzen oder normalen Fehlerkorrekturblöcken. Ein einzelner RF-Kanal und eine innerhalb eines T2-Rahmens verschachtelte TS-Daten-PLP werden ausgewertet. MISO, T2-Lite, mehrere RF-Kanäle, gemeinsame PLPs und zeitliche Verschachtelung über mehrere T2-Rahmen werden nicht unterstützt.

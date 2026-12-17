@@ -78,7 +78,8 @@ test('Fehlerhafte Programmzuordnung wird verworfen, danach sind beide TV-Program
 test('DVB-Testsignal liefert farbige MPEG-2-Bilder und dekodierten MP2-Ton', async () => {
     const codecs = JSON.parse(readFileSync(new URL('../third_party/offgrid-dab/codecs.json',import.meta.url)));
     let samples=0, frames=0, peak=0;
-    const audio = new Media(({pcm,rate})=>{
+    const audio = new Media(({pcm,rate,timestamp})=>{
+        assert.ok(Math.abs(timestamp - (128698/90000 + samples/48000)*1e6) < 1);
         assert.equal(rate,48000);
         peak = Math.max(peak,...pcm);
         samples += pcm.length/2;

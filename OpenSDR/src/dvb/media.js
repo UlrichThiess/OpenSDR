@@ -44,9 +44,15 @@ export async function mp2Module(encoded) {
 }
 
 export class Media {
-    constructor(send, mp2, faad) { this.faad = faad; this.send = send; this.mp2 = mp2; this.tail = new Uint8Array(0); }
+    constructor(send, mp2, faad, stream) {
+        this.faad = faad; this.send = send; this.mp2 = mp2; this.tail = new Uint8Array(0);
+        this.stream = stream;
+        this.queue = [];
+        this.outstanding = 0;
+    }
     close() {
         this.closed = true;
+        this.queue.length = 0;
         this.ac3?.free();
         this.pendingAudio=null;
         for (const decoder of [this.video,this.audio]) if (decoder && decoder.state !== 'closed') decoder.close();
@@ -57,21 +63,42 @@ export class Media {
     }
     picture(frame) {
         if (this.closed) { frame.close(); return; }
-        this.send({ frame }, [frame]);
+        if (this.video && this.stream != null) {
+            this.outstanding++;
+            this.send({ frame, stream:this.stream }, [frame]);
+        } else this.send({ frame }, [frame]);
+    }
+    presented() {
+        if (this.outstanding) this.outstanding--;
+        this.drain();
+    }
+    drain() {
+        // Video kommt oft eine Sekunde vor dem Ton. Den Vorlauf komprimiert
+        // puffern, damit nur wenige Hardware-Bildpuffer gleichzeitig belegt sind.
+        if (this.closed || !this.video) return;
+        try {
+            while (this.queue.length && this.outstanding < 6 && (this.video.decodeQueueSize ?? 0) < 8) {
+                this.video.decode(this.queue.shift());
+            }
+        } catch {
+            this.queue.length = 0;
+            if (this.video.state !== 'closed') this.video.close();
+            this.video = null;
+        }
     }
     push(codec, bytes, pts) {
         if (this.closed || this.failed?.has(codec)) return;
-        const timestamp = pts == null ? (this.lastTime || 0)+40000 : Math.round(pts*100/9);
+        const time = pts == null ? null : Math.round(pts*100/9);
         try {
             if (codec === 'E-AC-3' || codec === 'AC-3') {
-                if (this.ac3) return this.dolby(bytes);
+                if (this.ac3) return this.dolby(bytes,time);
                 // Nur bei Bedarf initialisieren und die ersten PES aufbewahren.
                 if (!this.pendingAudio) {
                     this.pendingAudio=[];
                     this.audioReady=createAc3().then(decoder=>{
                         if (this.closed) { decoder.free(); return; }
                         this.ac3=decoder;
-                        for (const packet of this.pendingAudio) this.dolby(packet);
+                        for (const packet of this.pendingAudio) this.dolby(packet.bytes,packet.time);
                         this.pendingAudio=null;
                     }).catch(error=>{
                         this.pendingAudio=null;
@@ -81,27 +108,39 @@ export class Media {
                         }
                     });
                 }
-                if (this.pendingAudio.length<16) this.pendingAudio.push(bytes);
+                if (this.pendingAudio.length<16) this.pendingAudio.push({bytes,time});
                 return;
             }
             if (codec === 'AAC-LATM') {
-                this.latm ??= new Latm(this.faad, this.send, (asc,frame) => {
+                this.latm ??= new Latm(this.faad, ({pcm,rate}) => {
+                    this.send({pcm,rate,timestamp:Math.round(this.latmTime)},[pcm.buffer]);
+                    this.latmTime += pcm.length*5e5/rate;
+                }, (asc,frame) => {
                     const index=((asc[0]&7)<<1) | (asc[1]>>7), rate=aacRates[index];
                     const key=asc.join(',');
                     if (this.audio && this.asc!==key) { this.audio.close(); this.audio=null; }
                     this.asc=key;
-                    this.aac(codec,frame,this.latmTime,{codec:'mp4a.40.'+(asc[0]>>3),sampleRate:rate,
+                    this.aac(codec,frame,Math.round(this.latmTime),{codec:'mp4a.40.'+(asc[0]>>3),sampleRate:rate,
                         numberOfChannels:(asc[1]>>3)&15,description:asc});
-                    this.latmTime+=Math.round(1024e6/rate);
+                    this.latmTime+=1024e6/rate;
                 });
-                this.latmTime=timestamp;
+                this.latmTime=time ?? this.latmTime ?? 0;
                 return this.latm.push(bytes);
             }
-            if (codec === 'MP2' || codec === 'AAC') return this.sound(codec, bytes, timestamp);
+            if (codec === 'MP2' || codec === 'AAC') return this.sound(codec, bytes, time);
+            const timestamp = time ?? (this.lastTime || 0)+40000;
             this.lastTime = timestamp;
             if (codec === 'MPEG-2') {
                 this.mpeg ??= new Mpeg2();
-                this.mpeg.feed(bytes,(pixels,options) => this.picture(new VideoFrame(pixels,{ ...options,timestamp })));
+                // libmpeg2 gibt ein Bild erst mit spaeteren PES-Daten aus.
+                this.mpegTimes ??= [];
+                this.mpegTimes.push(timestamp);
+                if (this.mpegTimes.length > 8) this.mpegTimes.shift();
+                this.mpegTimes.sort((a,b) => a-b);
+                this.mpeg.feed(bytes,(pixels,options) => {
+                    const at = this.mpegTimes.shift() ?? timestamp;
+                    this.picture(new VideoFrame(pixels,{ ...options,timestamp:at }));
+                });
                 return;
             }
             const avc = codec === 'H.264';
@@ -126,22 +165,29 @@ export class Media {
                     },
                     error: error => {
                         if (this.closed || this.video!==decoder) return;
-                        this.video=null;
+                        this.video=null; this.queue.length=0;
                         // Nach beschaedigten Bildern beim naechsten Schluesselbild
                         // wieder einsetzen. Einen fehlenden Codec sofort melden.
                         this.videoErrors=(this.videoErrors || 0)+1;
                         if (error?.name==='NotSupportedError' || this.videoErrors>=3) this.fail(codec);
                     }
                 });
+                decoder.ondequeue = () => { if (this.video === decoder) this.drain(); };
                 this.video.configure({ codec: this.profile || (avc ? 'avc1.4d4028' : 'hev1.1.6.L123.B0'), optimizeForLatency:true });
             }
-            if (this.video.decodeQueueSize > 24) { this.video.close(); this.video = null; return; }
-            this.video.decode(new EncodedVideoChunk({ type:key ? 'key' : 'delta', timestamp, data:bytes }));
+            if (this.queue.length >= 128) {
+                this.queue.length = 0;
+                this.video.close(); this.video = null;
+                return;
+            }
+            this.queue.push(new EncodedVideoChunk({ type:key ? 'key' : 'delta', timestamp, data:bytes }));
+            this.drain();
         } catch { this.fail(codec); }
     }
-    dolby(bytes) {
+    dolby(bytes,time) {
+        const timestamp = time ?? this.dolbyTime;
         const {channelData:channels,sampleRate:rate}=this.ac3.decode(bytes);
-        if (!channels.length) return;
+        if (!channels.length || !channels[0].length) { this.dolbyTime=timestamp; return; }
         const [left,right=left]=channels, n=left.length, pcm=new Float32Array(2*n);
         // WAV-Kanalreihenfolge. Bei 5.1 den Center mit den Dialogen
         // und die Surroundkanaele zumischen, den LFE auslassen.
@@ -153,7 +199,8 @@ export class Media {
             pcm[2*i]=(left[i]+c+(rear ? channels[rear][i]*Math.SQRT1_2 : 0))*gain;
             pcm[2*i+1]=(right[i]+c+(rear ? channels[rear+1][i]*Math.SQRT1_2 : 0))*gain;
         }
-        this.send({pcm,rate},[pcm.buffer]);
+        this.send({pcm,rate,timestamp},[pcm.buffer]);
+        if (timestamp != null) this.dolbyTime = timestamp + n*1e6/rate;
     }
     aac(codec,frame,timestamp,config) {
         if (!this.audio) {
@@ -165,14 +212,16 @@ export class Media {
                         data.copyTo(tmp,{ planeIndex:Math.min(data.numberOfChannels-1,ch), format:'f32-planar' });
                         for (let j = 0; j < n; j++) pcm[2*j+ch] = tmp[j];
                     }
-                    this.send({ pcm,rate:data.sampleRate }, [pcm.buffer]);
+                    this.send({ pcm,rate:data.sampleRate,timestamp:data.timestamp }, [pcm.buffer]);
                 } finally { data.close(); }
             } });
             this.audio.configure(config);
         }
         if (this.audio.decodeQueueSize < 48) this.audio.decode(new EncodedAudioChunk({type:'key',timestamp,data:frame}));
     }
-    sound(codec, bytes, timestamp) {
+    sound(codec, bytes, time) {
+        let timestamp = this.tail.length ? this.soundTime : time ?? this.soundTime;
+        timestamp ??= 0;
         const b = new Uint8Array(this.tail.length+bytes.length);
         b.set(this.tail); b.set(bytes,this.tail.length);
         let i = 0;
@@ -184,6 +233,7 @@ export class Media {
             const len = mp2 ? Math.floor(144000*kbps/rate) + ((b[i+2]>>1)&1) : ((b[i+3]&3)<<11)+(b[i+4]<<3)+(b[i+5]>>5);
             if (!rate || !(len >= 7) || (mp2 && ((b[i+1]&30)!==28 || len>4096))) { i++; continue; }
             if (i+len > b.length) break;
+            if (time != null && i >= this.tail.length) { timestamp = time; time = null; }
             const frame = b.subarray(i,i+len);
             if (mp2 && this.mp2) {
                 if (!this.mp) {
@@ -197,14 +247,16 @@ export class Media {
                 const count = x.mp2_decode(this.fb,len,this.ob);
                 if (count > 0 && count <= 1152) {
                     const pcm = new Float32Array(x.memory.buffer,this.ob,count*2).slice();
-                    this.send({ pcm,rate:x.mp2_rate() },[pcm.buffer]);
+                    this.send({ pcm,rate:x.mp2_rate(),timestamp:Math.round(timestamp) },[pcm.buffer]);
                 }
+                timestamp += 1152e6/rate;
             } else if (!mp2) {
-                this.aac(codec,frame,timestamp,{ codec:'mp4a.40.2', sampleRate:rate, numberOfChannels:((b[i+2]&1)<<2)+(b[i+3]>>6) });
-                timestamp += Math.round(1024e6/rate);
+                this.aac(codec,frame,Math.round(timestamp),{ codec:'mp4a.40.2', sampleRate:rate, numberOfChannels:((b[i+2]&1)<<2)+(b[i+3]>>6) });
+                timestamp += 1024e6/rate;
             }
             i += len;
         }
+        this.soundTime = timestamp;
         this.tail = b.slice(i);
     }
 }

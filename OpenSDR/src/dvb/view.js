@@ -4,6 +4,7 @@ import { DvbDiagnostic } from './diagnostic.js';
 import RfWorker from './rf-worker.js?worker&inline';
 import DecoderWorker from './decoder-worker.js?worker&inline';
 import { t, tr, locale } from '../i18n.js';
+import { DvbPlayback } from './playback.js';
 import { DabPcm } from '../dab.js';
 import { channels, DVB_RATE } from './channels.js';
 
@@ -17,8 +18,11 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
     let channelKey, dropped = false;
     const byService = new Map(), detected = new Map();
     const preferredPlp = new Map();
-    let unsupported = '', epoch = null, timers = new Map(), statsAt = 0;
-    const message = s => { $('dvb-status').textContent = s; $('dvb-status').hidden = !s; };
+    let unsupported = '';
+    const playback = new DvbPlayback(player, draw, (frame, stream) => {
+        frame.close();
+        if (stream != null) decoder?.postMessage({ presented:stream });
+    });
     const station = () => rows.find(r => r.id === selected);
     const service = () => $('dvb-service').value === '' ? null : Number($('dvb-service').value);
     const preview = () => source() === 'demo';
@@ -86,31 +90,18 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         search.textContent = t(scan ? 'Abbrechen' : 'Suchen');
     }
     function clearVideo() {
-        for (const [timer,frame] of timers) { clearTimeout(timer); frame.close(); }
-        timers.clear(); epoch = null;
+        playback.reset();
         ctx.clearRect(0,0,canvas.width,canvas.height);
         $('dvb-video-title').textContent = '';
         $('dvb-video-info').textContent = '';
     }
-    function picture(frame) {
-        if (scan || timers.size > 24) { frame.close(); return; }
-        if (unsupported && unsupported.endsWith(' · '+station()?.video)) {
-            unsupported = '';
-            if (lock) message('');
-        }
-        const now = performance.now(), at = frame.timestamp / 1000;
-        if (epoch === null || epoch+at < now-200 || epoch+at > now+800) epoch = now+280-at;
-        const timer = setTimeout(() => {
-            timers.delete(timer);
-            try {
-                const w = frame.displayWidth, h = frame.displayHeight;
-                if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-                ctx.drawImage(frame,0,0,w,h);
-                const info = [w+' × '+h,station()?.video,station()?.audio].filter(Boolean).join(' · ');
-                if ($('dvb-video-info').textContent !== info) $('dvb-video-info').textContent = info;
-            } finally { frame.close(); }
-        },Math.max(0,epoch+at-now));
-        timers.set(timer,frame);
+    function draw(frame) {
+        if (unsupported.endsWith(' · '+station()?.video)) unsupported = '';
+        const w = frame.displayWidth, h = frame.displayHeight;
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        ctx.drawImage(frame,0,0,w,h);
+        const info = [w+' × '+h,station()?.video,station()?.audio].filter(Boolean).join(' · ');
+        if ($('dvb-video-info').textContent !== info) $('dvb-video-info').textContent = info;
     }
     function programs(next,id) {
         if (selected !== id) { unsupported = ''; clearVideo(); pcm.reset(); if (active) player.reset(); }
@@ -151,7 +142,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         recordButton();
         pending = silentSamples = lastCount = lastErrors = 0; previousLoss = undefined; dropped = false; lock = null;
         $('dvb-plp-row').hidden = true;
-        clearVideo(); programs([],null); $('dvb-quality').textContent = '';
+        clearVideo(); programs([],null);
     }
     function fail(error) {
         console.error('DVB',error);
@@ -160,44 +151,39 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             scan.finish?.(null);
             return;
         }
-        close(); message(t('DVB-Decoder angehalten'));
+        close(); console.error(t('DVB-Decoder angehalten'));
     }
     function handle({ data }) {
         diagnostic?.observe(data);
-        if (data.frame) picture(data.frame);
+        if (data.frame) {
+            if (scan) data.frame.close();
+            else playback.video(data.frame, data.stream);
+        }
         if (data.pcm && !scan) {
             const {left,right} = pcm.convert(data.pcm,data.rate);
-            if (left.length) player.play(left,right);
+            if (left.length) playback.audio(data.timestamp, player.play(left,right));
         }
         if (data.rows) {
             programs(data.rows,data.id);
-            if (data.rows.length) {
-                if (scan) scan.finish?.('demo');
-                else if (data.rows.every(row=>row.locked)) message(t('Alle Programme sind verschlüsselt'));
-                else message(unsupported || (data.id === null ? t('Kein freies TV-Programm') : preview() ? t('Testsignal') : ''));
-            }
+            if (scan && data.rows.length) scan.finish?.('demo');
         }
         if (data.unsupported && !scan) {
             unsupported = t('Codec nicht verfügbar') + ' · ' + data.unsupported;
-            message(unsupported);
+            console.warn(unsupported);
         }
         if ('lock' in data) {
             lock = data.lock;
-            lastCount = lastErrors = silentSamples = statsAt = 0;
-            if (!scan) message(!lock ? t('Suche DVB-T oder DVB-T2 …') :
-                rows.length && rows.every(row=>row.locked) ? t('Alle Programme sind verschlüsselt') : unsupported);
+            lastCount = lastErrors = silentSamples = 0;
             $('dvb-plp-row').hidden = !lock?.plps || lock.plps.length < 2;
             if (lock?.plps) {
                 plp.replaceChildren(...lock.plps.map(id => new Option(String(id),id)));
                 plp.value = String(lock.plp);
                 plp.disabled = !!scan;
             }
-            if (!lock) $('dvb-quality').textContent = '';
         }
         if (data.consumed) {
             pending -= data.consumed;
             lastErrors = data.errors;
-            const now = performance.now();
             // Nur verarbeitete Signalzeit zaehlen. Wartezeit auf die FEC
             // ist kein Signalverlust und darf die Worker nicht beenden.
             if (lock && data.packets === lastCount) silentSamples += data.consumed;
@@ -207,20 +193,11 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
                 rf.postMessage({ resync:true });
                 silentSamples = 0;
             }
-            if (lock && (!statsAt || now-statsAt > 400)) {
-                const info = [lock.standard,lock.fft/1024+'K'+(lock.ext?' ext':''),lock.qam,lock.rate,'GI '+lock.guard];
-                if (lock.pp) info.push('PP'+lock.pp,'PLP '+lock.plp);
-                info.push('TS '+data.packets,(lock.pp?'BB':'RS')+' × '+data.errors);
-                $('dvb-quality').textContent = info.join(' · ');
-                statsAt = now;
-            }
         }
     }
     function reset() {
         close(); choices();
-        if (!active || !running) { message(t('DVB-T / T2 · RSPduo mit 8 MS/s oder Testsignal')); return; }
-        if (!preview() && source() !== 'sdrplay') { message(t('DVB-T / T2 · RSPduo mit 8 MS/s oder Testsignal')); return; }
-        message(scan ? '' : t('Suche DVB-T oder DVB-T2 …'));
+        if (!active || !running || (!preview() && source() !== 'sdrplay')) return;
         if (preview() && hz !== channels[0].hz) return;
         try {
             if (scan && !preview()) {
@@ -308,7 +285,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         }
         const target = results.has(run.origin) ? run.origin : found[run.source][0] ?? run.origin;
         restore(run,target);
-        if (!results.size && active) message(t('Keine Kanäle gefunden'));
+        if (!results.size && active) console.info(t('Keine Kanäle gefunden'));
         persist();
     }
     plp.addEventListener('change',() => {
