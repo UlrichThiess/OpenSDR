@@ -1,5 +1,6 @@
 // OpenSDR, GPL-3.0-or-later.
 import DiagnosticWorker from './diagnostic-worker.js?worker&inline';
+import { DvbHistory } from './history.js';
 import { DvbDiagnostic } from './diagnostic.js';
 import RfWorker from './rf-worker.js?worker&inline';
 import DecoderWorker from './decoder-worker.js?worker&inline';
@@ -18,10 +19,15 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
     let channelKey, dropped = false;
     const byService = new Map(), showAll = new Set();
     let unsupported = '';
+    const saveHistory = $('dvb-history');
+    const history = new DvbHistory(() => ({
+        source:source(), frequencyHz:hz, standard:lock?.standard, plp:lock?.plp,
+        service:selected, name:station()?.label, video:station()?.video, audio:station()?.audio, hidden:!!document.hidden
+    }), now => playback.sample(now),globalThis);
     const playback = new DvbPlayback(player, draw, (frame, stream) => {
         frame.close();
         if (stream != null) decoder?.postMessage({ presented:stream });
-    });
+    },history);
     const station = () => rows.find(r => r.id === selected);
     const service = () => $('dvb-service').value === '' ? null : Number($('dvb-service').value);
     const preview = () => source() === 'demo';
@@ -36,16 +42,28 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         recordingStatus.hidden = !text;
         recordingStatus.textContent = text;
     }
+    function download(name,blob) {
+        const link = document.createElement('a');
+        link.download = name;
+        const url = link.href = URL.createObjectURL(blob);
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+        link.click();
+    }
+    saveHistory.addEventListener('click',() => {
+        if (!history.rows.length) return;
+        try {
+            const report = history.report(version);
+            const stamp = report.endUtc.replace(/[:.]/g,'-');
+            const blob = new Blob([JSON.stringify(report,null,2)],{ type:'application/json' });
+            download('OpenSDR-DVB-'+report.seconds.at(-1).context.frequencyHz+'Hz-60s-'+stamp+'.json',blob);
+        } catch (e) { console.error('DVB history',e); recordingMessage(t('Aufzeichnung fehlgeschlagen')); }
+    });
     function finishDiagnostic(blob,failed,metadata) {
         diagnostic = null;
         recordButton();
         if (blob) {
             try {
-                const link = document.createElement('a');
-                link.download = 'OpenSDR-DVB-'+metadata.frequencyHz+'Hz-'+metadata.startedUtc.replace(/[:.]/g,'-')+'.zip';
-                const url = link.href = URL.createObjectURL(blob);
-                setTimeout(()=>URL.revokeObjectURL(url),60000);
-                link.click();
+                download('OpenSDR-DVB-'+metadata.frequencyHz+'Hz-'+metadata.startedUtc.replace(/[:.]/g,'-')+'.zip',blob);
                 recordingMessage(t('ZIP-Download gestartet'));
                 return;
             } catch (e) { console.error('DVB ZIP',e); failed = true; }
@@ -105,6 +123,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         if (canvas.dataset.help !== info) canvas.dataset.help = info;
     }
     function programs(next,id) {
+        if (selected !== id) history.event('service',{ id, name:next.find(r=>r.id===id)?.label });
         if (selected !== id) { unsupported = ''; clearVideo(); pcm.reset(); if (active) player.reset(); }
         rows = next; selected = id;
         $('dvb-count').hidden = !next.length;
@@ -138,6 +157,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         persist();
     }
     function close() {
+        history.stop();
         diagnostic?.stop();
         rf?.terminate(); decoder?.terminate(); rf = decoder = null;
         recordButton();
@@ -156,6 +176,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
     }
     function handle({ data }) {
         diagnostic?.observe(data);
+        history.decoder(data);
         if (data.frame) {
             if (scan) data.frame.close();
             else playback.video(data.frame, data.stream);
@@ -213,6 +234,10 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
                 return;
             }
             const worker = decoder = new DecoderWorker();
+            if (!scan) {
+                history.start();
+                saveHistory.disabled = false;
+            }
             worker.onmessage = event => { if (worker === decoder) handle(event); else event.data.frame?.close(); };
             worker.onerror = worker.onmessageerror = e => { if (worker === decoder) fail(e); };
             const init = { preferred:service(), mp2:globalThis.OpenSDRDab.codecs.mp2wasm,
@@ -335,6 +360,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             if (!rf || block.frequency !== hz || rate !== DVB_RATE) return;
             const {rspGapOffsets=[],rspGaps,rspDroppedBytes,rspRestarts}=block.data || {};
             const loss = {rspGaps,rspDroppedBytes,rspRestarts};
+            history.input(block.data || {},previousLoss,pending,rate);
             // Bei Rueckstau den Speicher begrenzen. Erst nach abgearbeiteter
             // Warteschlange mit neuer Synchronisation fortsetzen.
             const limit = scan ? DVB_RATE / 2 : 1.5*DVB_RATE;
@@ -346,6 +372,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             }
             if (discard) {
                 if (end) diagnostic.endInput();
+                history.count('discardedSamples',block.I.length);
                 if (!dropped) console.warn('DVB backlog', hz, pending);
                 dropped = true;
                 return;
@@ -367,7 +394,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
                 const im = whole ? block.Q : block.Q.slice(start,stop);
                 pending += re.length;
                 const breaks = rspGapOffsets.filter(p=>p.at>=start && p.at<stop).map(p=>p.at-start);
-                rf.postMessage({ re,im,discontinuity:gap,breaks },[re.buffer,im.buffer]);
+                rf.postMessage({ re,im,discontinuity:gap,breaks,sentAt:performance.timeOrigin+performance.now() },[re.buffer,im.buffer]);
             };
             send(0,end || block.I.length,discontinuity);
             if (end) {

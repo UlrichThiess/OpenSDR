@@ -103,3 +103,68 @@ test('HEVC puffert eine Sekunde komprimiert und dekodiert nach Freigabe weiter',
     assert.equal(frames.length, 50);
     media.close();
 });
+
+test('3sat: gueltige Tonuhr bleibt bei mehr als drei Sekunden Vorlauf massgeblich',t=>{
+    const {display,video,tick,drawn}=setup(t);
+    const audio=32890873933;
+    const frame=32893653056;
+    display.audio(audio,{generation:1,startAt:.3,endAt:.46});
+    video(frame);
+    tick(0);
+    assert.deepEqual(drawn,[]);
+    for (let i=1;i<=17;i++) {
+        const startAt=.3+i*.16;
+        display.audio(audio+i*160000,{generation:1,startAt,endAt:startAt+.16});
+        tick(startAt*1000);
+    }
+    assert.deepEqual(drawn,[]);
+    tick(3080);
+    assert.deepEqual(drawn,[frame]);
+});
+
+test('HEVC behaelt zwei Sekunden Vorlauf ueber eine Signalluecke und wartet danach auf ein Schluesselbild',t=>{
+    const output=[];
+    globalThis.VideoDecoder=class {
+        constructor({output}) { this.output=output; }
+        configure() {}
+        decode(chunk) { this.output({timestamp:chunk.timestamp}); }
+        close() {}
+    };
+    globalThis.EncodedVideoChunk=class {
+        constructor(chunk) { Object.assign(this,chunk); this.byteLength=chunk.data.length; }
+    };
+    t.after(()=>{delete globalThis.VideoDecoder; delete globalThis.EncodedVideoChunk;});
+    const media=new Media(({frame})=>output.push(frame.timestamp),null,null,1);
+    const add=(i,key=false)=>media.push('HEVC',Uint8Array.of(0,0,1,key?38:2,1),i*1800);
+    for(let i=0;i<142;i++) add(i,i%48===0);
+    assert.equal(media.queue.length,136);
+    media.discontinuity();
+    add(142); add(143); add(144,true);
+    for(let i=0;i<143;i++) media.presented();
+    assert.deepEqual(output,[...Array.from({length:142},(_,i)=>20000*i),2880000]);
+    const stats=media.statistics();
+    assert.equal(stats.metrics.compressedBytes,0);
+    assert.equal(stats.counts.waitingKeyDiscarded,2);
+    assert.equal(stats.counts.compressedOverflows,0);
+    // Bei dauerndem Rueckstau nur ab einem vollstaendigen GOP weiterfahren.
+    for(let i=145;i<425;i++) add(i,i%48===0);
+    assert.equal(media.statistics().counts.compressedOverflows,1);
+    assert.equal(media.queue[0].type,'key');
+    assert.equal(media.queue[0].timestamp,384*20000);
+    media.close();
+});
+
+test('DVB-Messung trennt Bildausgabe, Rueckstand, veraltete und ueberholte Frames',t=>{
+    const {display,video,tick}=setup(t);
+    const values={}, counts={};
+    display.history={count(k){counts[k]=(counts[k]||0)+1;},measure(k,v){values[k]=v;}};
+    display.audio(1000000,{generation:1,startAt:0,endAt:1});
+    video(1000000);video(1020000);video(1100000);
+    tick(25);
+    display.sample(25);
+    assert.equal(values.audioBufferMs,975);
+    assert.equal(values.avOffsetMs,-5);
+    assert.equal(values.nextVideoMs,75);
+    tick(340);
+    assert.deepEqual(counts,{discarded:2,superseded:1,drawn:1,late:1});
+});

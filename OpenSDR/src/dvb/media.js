@@ -43,16 +43,75 @@ export async function mp2Module(encoded) {
     return WebAssembly.compile(await new Response(raw).arrayBuffer());
 }
 
+// 3sat liefert bei 50 Hz etwa 100 Bilder vor dem zugehoerigen Ton.
+// Reserve fuer Tonpuffer, unregelmaessige TI-Bloecke und Schluesselbilder.
+// Komprimierte Daten begrenzen, unabhaengig von Hardware-Bildpuffern.
+const maxChunks = 256, maxBytes = 24 * 1024 * 1024;
+const maxPictures = 6, maxRequests = 8;
+
 export class Media {
     constructor(send, mp2, faad, stream) {
         this.faad = faad; this.send = send; this.mp2 = mp2; this.tail = new Uint8Array(0);
         this.stream = stream;
         this.queue = [];
-        this.outstanding = 0;
+        this.inFlight = new Map();
+        this.outstanding = this.queueBytes = 0;
+        this.metricsStart = performance.now();
+        this.busyMs = this.dropped = this.skipped = this.overflows = this.failures = this.submitted = 0;
+        this.peakRequests = this.peakChunks = 0;
+    }
+    discontinuity() {
+        // Intakte Bilder vor der Luecke weiter abspielen. Danach erst an
+        // einem unabhaengig dekodierbaren Bild wieder einsetzen.
+        this.needKey = true;
+        this.tail = new Uint8Array(0);
+        this.latm = this.mp = this.mpeg = this.mpegTimes = null;
+        this.soundTime = this.dolbyTime = this.lastTime = null;
+        this.ac3?.free(); this.ac3 = null;
+        if (this.pendingAudio) this.pendingAudio.length = 0;
+        if (this.audio && this.audio.state !== 'closed') this.audio.close();
+        this.audio = this.asc = null;
+    }
+    activity(now = performance.now()) {
+        const requests = this.video?.decodeQueueSize || 0;
+        if (this.busySince != null) this.busyMs += now - this.busySince;
+        this.busySince = requests ? now : null;
+        this.peakRequests = Math.max(this.peakRequests, requests);
+    }
+    statistics() {
+        const now = performance.now();
+        this.activity(now);
+        const metrics = {
+            compressedFrames:this.queue.length, compressedBytes:this.queueBytes, peakCompressedFrames:this.peakChunks,
+            decoderQueue:this.video?.decodeQueueSize || 0, peakDecoderQueue:this.peakRequests,
+            decoderBusyPct:100*this.busyMs/Math.max(.001,now-this.metricsStart),
+            outstandingFrames:this.outstanding, waitingForKey:this.needKey ? 1 : 0
+        };
+        const counts = { submitted:this.submitted, compressedDiscarded:this.dropped, waitingKeyDiscarded:this.skipped,
+            decoderErrors:this.failures, compressedOverflows:this.overflows };
+        this.metricsStart = now;
+        this.peakRequests = this.video?.decodeQueueSize || 0;
+        this.peakChunks = this.queue.length;
+        this.busyMs = this.dropped = this.skipped = this.overflows = this.failures = this.submitted = 0;
+        return { metrics, counts };
+    }
+    discard(n) {
+        this.dropped += n;
+        for (const chunk of this.queue.splice(0,n)) this.queueBytes -= chunk.byteLength || 0;
+    }
+    videoFailure() {
+        this.failures++;
+        this.inFlight.clear();
+        this.discard(this.queue.length);
+        if (this.video && this.video.state !== 'closed') this.video.close();
+        this.video = null;
+        this.activity();
+        this.needKey = true;
     }
     close() {
         this.closed = true;
-        this.queue.length = 0;
+        this.queue.length = this.queueBytes = 0;
+        this.inFlight.clear();
         this.ac3?.free();
         this.pendingAudio=null;
         for (const decoder of [this.video,this.audio]) if (decoder && decoder.state !== 'closed') decoder.close();
@@ -65,7 +124,10 @@ export class Media {
         if (this.closed) { frame.close(); return; }
         if (this.video && this.stream != null) {
             this.outstanding++;
-            this.send({ frame, stream:this.stream }, [frame]);
+            const started = this.inFlight.get(frame.timestamp);
+            this.inFlight.delete(frame.timestamp);
+            this.send({ frame, stream:this.stream,
+                decodeLatencyMs:started == null ? undefined : performance.now()-started }, [frame]);
         } else this.send({ frame }, [frame]);
     }
     presented() {
@@ -73,17 +135,23 @@ export class Media {
         this.drain();
     }
     drain() {
-        // Video kommt oft eine Sekunde vor dem Ton. Den Vorlauf komprimiert
+        // Video kommt oft Sekunden vor dem Ton. Den Vorlauf komprimiert
         // puffern, damit nur wenige Hardware-Bildpuffer gleichzeitig belegt sind.
         if (this.closed || !this.video) return;
         try {
-            while (this.queue.length && this.outstanding < 6 && (this.video.decodeQueueSize ?? 0) < 8) {
-                this.video.decode(this.queue.shift());
+            while (this.queue.length && this.outstanding < maxPictures && (this.video.decodeQueueSize ?? 0) < maxRequests) {
+                const chunk = this.queue.shift();
+                this.queueBytes -= chunk.byteLength || 0;
+                // Einige Decoder unterdruecken Bilder ohne Rueckmeldung.
+                // Nur die letzten Einreichungszeiten halten, keine Bilddaten.
+                if (this.inFlight.size >= 64) this.inFlight.delete(this.inFlight.keys().next().value);
+                this.inFlight.set(chunk.timestamp,performance.now());
+                this.video.decode(chunk);
+                this.submitted++;
+                this.activity();
             }
         } catch {
-            this.queue.length = 0;
-            if (this.video.state !== 'closed') this.video.close();
-            this.video = null;
+            this.videoFailure();
         }
     }
     push(codec, bytes, pts) {
@@ -155,8 +223,9 @@ export class Media {
                 }
                 if (avc && type === 7 && i+3 < bytes.length) this.profile = 'avc1.' + [...bytes.subarray(i+1,i+4)].map(b => b.toString(16).padStart(2,'0')).join('');
             }
+            if ((!this.video || this.needKey) && !key) { this.needKey=true; this.skipped++; return; }
+            this.needKey = false;
             if (!this.video) {
-                if (!key) return;
                 const decoder = this.video = new VideoDecoder({
                     output: frame => {
                         if (this.video!==decoder) { frame.close(); return; }
@@ -165,22 +234,31 @@ export class Media {
                     },
                     error: error => {
                         if (this.closed || this.video!==decoder) return;
-                        this.video=null; this.queue.length=0;
+                        this.videoFailure();
                         // Nach beschaedigten Bildern beim naechsten Schluesselbild
                         // wieder einsetzen. Einen fehlenden Codec sofort melden.
                         this.videoErrors=(this.videoErrors || 0)+1;
                         if (error?.name==='NotSupportedError' || this.videoErrors>=3) this.fail(codec);
                     }
                 });
-                decoder.ondequeue = () => { if (this.video === decoder) this.drain(); };
+                decoder.ondequeue = () => { if (this.video === decoder) { this.activity(); this.drain(); } };
                 this.video.configure({ codec: this.profile || (avc ? 'avc1.4d4028' : 'hev1.1.6.L123.B0'), optimizeForLatency:true });
             }
-            if (this.queue.length >= 128) {
-                this.queue.length = 0;
-                this.video.close(); this.video = null;
-                return;
+            const chunk = new EncodedVideoChunk({ type:key ? 'key' : 'delta', timestamp, data:bytes });
+            this.queue.push(chunk);
+            this.queueBytes += chunk.byteLength || 0;
+            if (this.queue.length > maxChunks || this.queueBytes > maxBytes) {
+                // Bei Ueberlast den juengsten vollstaendigen GOP-Anfang behalten.
+                this.overflows++;
+                const restart = this.queue.findLastIndex(c => c.type === 'key');
+                if (restart <= 0) {
+                    this.discard(this.queue.length);
+                    this.needKey = true;
+                    return;
+                }
+                this.discard(restart);
             }
-            this.queue.push(new EncodedVideoChunk({ type:key ? 'key' : 'delta', timestamp, data:bytes }));
+            this.peakChunks = Math.max(this.peakChunks,this.queue.length);
             this.drain();
         } catch { this.fail(codec); }
     }

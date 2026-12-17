@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { DvbHistory } from '../src/dvb/history.js';
 import { DvbPlayback } from '../src/dvb/playback.js';
 import { DabPcm } from '../src/dab.js';
 import { t, tr, locale } from '../src/i18n.js';
@@ -13,7 +14,7 @@ import { element } from './helpers/element.js';
 const source = name => readFileSync(new URL('../src/dvb/'+name+'.js',import.meta.url),'utf8').replace(/^import .*$/gm,'');
 
 function fixture(origin=474e6,kind='sdrplay',found={}) {
-    const recordings = [], fields = new Map(), timers = new Set(), tuned = [], workers = [], decoders = [];
+    const downloads = [], recordings = [], fields = new Map(), timers = new Set(), tuned = [], workers = [], decoders = [];
     const make = () => Object.assign(element(), {
         value:'', addEventListener(type,fn) { this[type]=fn; },
         add(item) { this.children.push(item); }, append(item) { this.children.push(item); },
@@ -30,14 +31,15 @@ function fixture(origin=474e6,kind='sdrplay',found={}) {
         channels, DVB_RATE:4, setTimeout, clearTimeout, console
     });
     const init = runInNewContext(source('view').replace('export function','function')+'\ninitDvb',{
-        channels, DVB_RATE, DvbDiagnostic, performance, DvbPlayback, DabPcm, locale, t, tr, console:{ warn() {}, error() {} },
-        document:{ getElementById:$, createElement:make },
+        channels, DVB_RATE, DvbDiagnostic, performance, DvbHistory, DvbPlayback, DabPcm, locale, t, tr, console:{ warn() {}, error() {} },
+        document:{ getElementById:$, createElement:tag=>tag==='a' ? {click() { downloads.push(this); }} : make() },
+        Blob, URL:{ createObjectURL(blob) { return blob; }, revokeObjectURL() {} },
         Option:function(text,value) { this.text=text; this.value=String(value); },
         DiagnosticWorker:class extends Worker { constructor(){ super(); recordings.push(this); } },
         RfWorker:class extends Worker { constructor(){ super(); workers.push(this); } },
         DecoderWorker:class extends Worker { constructor(){ super(); decoders.push(this); } },
         OpenSDRDab:{codecs:{}}, MessageChannel:class { port1={}; port2={}; },
-        setTimeout(fn,ms) { assert.ok(ms<=2000); timers.add(fn); return fn; },
+        setTimeout(fn,ms) { if (ms===60000) return; assert.ok(ms<=2000); timers.add(fn); return fn; },
         clearTimeout(fn) { timers.delete(fn); }
     });
     const view=init({ version:'test', receiver:()=>({model:'RSPduo'}), player:{sampleRate:48000,reset(){}}, source:()=>kind, found,
@@ -51,7 +53,7 @@ function fixture(origin=474e6,kind='sdrplay',found={}) {
     view.setMode(true,origin,false);
     view.setSampleRate(DVB_RATE);
     view.setRunning(true);
-    return {view,$,timers,tuned,workers,decoders,recordings,search:()=>$('dvb-search').click()};
+    return {view,$,timers,tuned,workers,decoders,recordings,downloads,search:()=>$('dvb-search').click()};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
@@ -273,8 +275,8 @@ test('DVB-Worker behaelt die Auswahl bei Lockverlust und verwirft sie bei einem 
         constructor(config,packet) { this.packet=packet; }
         accept(b) { this.packet(b); }
     }
-    class Media { close() {} push() {} }
-    runInNewContext(source('decoder-worker'),{self,DVB_RATE,T2Fec,T2Queue,Transport,Media,mp2Module:async()=>null});
+    class Media { close() {} push() {} discontinuity() {} }
+    runInNewContext(source('decoder-worker'),{self,performance,DVB_RATE,T2Fec,T2Queue,Transport,Media,mp2Module:async()=>null});
     await self.onmessage({data:{port,preferred:2}});
     const push=data=>port.onmessage({data});
     const lock={standard:'DVB-T2',network:1,system:2,plp:0,config:{}};
@@ -357,7 +359,7 @@ test('DVB-Pruefton ohne Pausen, Pegelspruenge oder Pufferneustarts bei unregelma
             if (codec === 'MPEG-2') assert.equal(Math.round(pts*100/9), firstPts + frames++ * 40000);
         }
     }
-    runInNewContext(source('decoder-worker'), { self, Transport, DemoPlayback, Media:Video, demo, mp2Module, atob });
+    runInNewContext(source('decoder-worker'), { self, performance, Transport, DemoPlayback, Media:Video, demo, mp2Module, atob });
     await self.onmessage({data:{ demo:true, mp2:codecs.mp2wasm }});
     const step = delay => {
         now = timer.at + delay;
@@ -420,4 +422,31 @@ test('DVB-Suchtreffer, Standard und PLP bleiben nach Alle Kanaele und Neustart v
     assert.match(after.$('dvb-channel').children[1].text,/DVB-T2$/);
     assert.equal(after.$('dvb-channel').children.length,3);
     assert.deepEqual(normalizePreferences({dvbChannels:{sdrplay:[hz],standards:{[hz]:'x'},plp:{[hz]:256}}}).dvbChannels,{sdrplay:[hz]});
+});
+
+test('60-s-Diagnose exportiert ohne Rohdaten und bleibt nach Empfangsstopp verfuegbar',async()=>{
+    const {view,$,decoders,recordings,downloads}=fixture(570e6);
+    const button=$('dvb-history');
+    assert.equal(button.disabled,false);
+    const I=new Float32Array(400384);
+    view.receiveSamples({frequency:570e6,I,Q:I,data:{rspGaps:1,rspGapOffsets:[{at:512,missing:336}]}});
+    decoders[0].send({lock:{standard:'DVB-T2',plp:0}});
+    decoders[0].send({rows:[{id:2004,label:'3sat HD',video:'HEVC',audio:'E-AC-3'}],id:2004});
+    decoders[0].send({consumed:I.length,counters:{packets:72},rf:{rfWaitMs:1.75,rfWorkMs:6}});
+    button.click();
+    assert.equal(view.captureRaw({frequency:570e6,rate:DVB_RATE}),false);
+    assert.equal(recordings.length,0);
+    view.setRunning(false);
+    button.click();
+    assert.equal(downloads.length,2);
+    for (const file of downloads) {
+        assert.match(file.download,/570000000Hz-60s-.*\.json$/);
+        const text=await file.href.text(), report=JSON.parse(text);
+        assert.doesNotMatch(text,/rawIq|recording.cf32|"pcm"|meanI|meanQ/);
+        const row=report.seconds[0];
+        assert.equal(row.counts.usbGaps,1);
+        assert.equal(row.counts.packets,72);
+        assert.equal(row.metrics.rfWaitMs.max,1.75);
+        assert.ok(row.events.some(e=>e.type==='service' && e.name==='3sat HD'));
+    }
 });

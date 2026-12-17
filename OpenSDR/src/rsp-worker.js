@@ -170,10 +170,15 @@ async function handle(type, value) {
     } else throw new Error('Unbekannter RSPduo-Befehl.');
     return null;
 }
-self.onmessage = ({ data: { id, type, value } }) => {
+self.onmessage = ({ data: { id, type, value, sentAt } }) => {
     queue = queue.then(async () => {
         try {
+            const started = sentAt && Date.now();
             const result = await handle(type, value);
+            if (started && result?.data) {
+                const end = Date.now();
+                Object.assign(result.data, { rspWaitMs:Math.max(0,started-sentAt), rspReadMs:end-started, rspSentAt:end });
+            }
             self.postMessage({ id, result }, result?.I ? [result.I.buffer, result.Q.buffer] : []);
         } catch (error) {
             consoleDiagnostics.error('usb-command', error.message || String(error), { operation: type, stack: error.stack });

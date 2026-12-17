@@ -2,7 +2,8 @@
 // Nur die FEC der unabhaengigen TI-Bloecke darf parallel laufen.
 // BBFRAMEs, Signalwechsel, Diagnosen und Empfangsquittungen bleiben geordnet.
 export class T2Queue {
-    constructor(create, count, deliver, maxSamples=Infinity) {
+    constructor(create, count, deliver, maxSamples=Infinity, timing) {
+        this.timing=timing;
         this.create=create;
         this.limit=count;
         this.deliver=deliver;
@@ -20,6 +21,7 @@ export class T2Queue {
         const item={ block, config:this.config };
         if (block.group && item.config && this.limit) {
             item.waiting=true;
+            if (this.timing) item.queued=performance.now();
             if (this.slots.length<this.limit && this.slots.every(s=>s.busy)) {
                 try { this.slots.push({worker:this.create()}); }
                 catch (error) { this.fallback(error); }
@@ -43,7 +45,16 @@ export class T2Queue {
             item.active=slot.busy=true;
             const { worker }=slot, { group }=item.block;
             worker.onmessage=({data})=>{
-                item.block={frames:data};
+                item.block={frames:data.frames ?? data};
+                if (this.timing && data.frames) {
+                    const prefix='fec'+(this.slots.indexOf(slot)+1);
+                    const received=performance.now();
+                    this.timing(prefix+'QueueMs',item.posted-item.queued);
+                    this.timing(prefix+'WaitMs',data.wait);
+                    this.timing(prefix+'WorkMs',data.work);
+                    this.timing(prefix+'ReturnMs',Math.max(0,performance.timeOrigin+received-data.sentAt));
+                    item.ready=received;
+                }
                 item.active=slot.busy=false;
                 this.pump();
             };
@@ -58,14 +69,16 @@ export class T2Queue {
                 this.pump();
             };
             try {
-                worker.postMessage({config:item.config,group},[group.data.buffer,group.weight.buffer]);
+                item.posted=performance.now();
+                worker.postMessage({config:item.config,group,posted:performance.timeOrigin+item.posted},[group.data.buffer,group.weight.buffer]);
             } catch (error) {
                 this.fallback(error);
                 item.active=slot.busy=false;
             }
         }
         while (this.queue.length && !this.queue[0].active && !this.queue[0].waiting) {
-            const {block}=this.queue.shift();
+            const {block,ready}=this.queue.shift();
+            if (ready != null) this.timing('fecOrderWaitMs',performance.now()-ready);
             this.pending-=block.consumed || 0;
             this.deliver(block);
         }

@@ -2,6 +2,8 @@
 export const extraLanguages = ["es","nl","pl","pt"];
 export const appTexts = {
     "Diagnose aufzeichnen": ["Grabar diagnóstico", "Diagnose opnemen", "Zapisz diagnostykę", "Gravar diagnóstico"],
+    "60-s-Diagnose speichern": ["Guardar diagnóstico de 60 s", "Diagnose van 60 s opslaan", "Zapisz diagnostykę z 60 s", "Guardar diagnóstico de 60 s"],
+    "Speichert die letzten 60 Sekunden als JSON ohne I/Q-Rohdaten.": ["Guarda los últimos 60 segundos en JSON sin datos I/Q brutos.", "Slaat de laatste 60 seconden op als JSON zonder ruwe I/Q-gegevens.", "Zapisuje ostatnie 60 sekund jako JSON bez surowych danych I/Q.", "Guarda os últimos 60 segundos em JSON sem dados I/Q brutos."],
     "ZIP wird erstellt …": ["Creando ZIP …", "ZIP maken …", "Tworzenie ZIP …", "A criar ZIP …"],
     "ZIP-Download gestartet": ["Descarga ZIP iniciada", "ZIP-download gestart", "Rozpoczęto pobieranie ZIP", "Transferência do ZIP iniciada"],
     "Aufzeichnung fehlgeschlagen": ["Error de grabación", "Opname mislukt", "Błąd nagrywania", "Falha na gravação"],

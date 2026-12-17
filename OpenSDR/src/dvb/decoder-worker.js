@@ -8,7 +8,10 @@ import { Media, mp2Module } from './media.js';
 import demo from './demo.js';
 import { DemoPlayback } from './demo-playback.js';
 
-const send = (data, transfers = []) => self.postMessage(data,transfers);
+function send(data, transfers = []) {
+    if (data.pcm || data.frame) data.sentAt = performance.timeOrigin+performance.now();
+    self.postMessage(data,transfers);
+}
 let stream = 0, loop;
 let table, media, fec, preferred, mp2, faad, selected, multiplex;
 function counters() {
@@ -19,8 +22,8 @@ function counters() {
 }
 function interrupt() {
     table.discontinuity();
-    media?.close();
-    media = selected ? new Media(send, mp2, faad, ++stream) : null;
+    // Kein Programmwechsel: bereits empfangene Bilder bis zur Luecke abspielen.
+    media?.discontinuity();
 }
 function clear() {
     media?.close(); media = null; selected = null;
@@ -68,16 +71,21 @@ self.onmessage = async ({ data }) => {
     }
     clear();
     if (data.demo) { demoLoop(); return; }
-    let recording = false;
+    let times = {};
+    const timing = (name,value) => (times[name] ??= []).push(value);
+    // Auch bei stehendem RF-Worker den Zustand des Videodecoders melden.
+    self.setInterval?.(() => {
+        send({ status:media?.statistics() || {}, times, sentAt:performance.timeOrigin+performance.now() });
+        times = {};
+    },200);
     const count=Math.max(0,Math.min(4,(self.navigator?.hardwareConcurrency || 4)-2));
     const queue=new T2Queue(()=>new T2Worker(), count, block=>{
         if (block.checkpoint) {
-            recording = block.checkpoint > 0;
             send({ checkpoint:block.checkpoint, counters:counters() });
             return;
         }
         if ('lock' in block) {
-            const previous = recording ? counters() : undefined;
+            const previous = counters();
             if (!block.lock) {
                 fec = null;
                 interrupt();
@@ -95,8 +103,9 @@ self.onmessage = async ({ data }) => {
         if (block.skipped) {
             fec.skipped=(fec.skipped || 0)+block.skipped;
             fec.position=0;
-            table.discontinuity();
+            interrupt();
         }
+        const started = performance.now();
         if (block.frames) for (const bb of block.frames) fec.accept(bb);
         if (block.group) fec?.receive(block.group);
         if ('rate' in block) {
@@ -104,8 +113,18 @@ self.onmessage = async ({ data }) => {
             fec = new Fec(block.rate,p => table.push(p));
         }
         if (block.soft) fec?.push(block.soft);
-        if (block.consumed) send({ consumed:block.consumed, packets:fec?.good || 0, errors:(fec?.errors || 0)+(fec?.skipped || 0),
-            counters:recording ? counters() : undefined });
-    },DVB_RATE);
-    data.port.onmessage = ({data:block})=>queue.push(block);
+        if (block.frames || block.group || block.soft) timing('decoderWorkMs',performance.now()-started);
+        if (block.consumed) {
+            if (block.arrived != null) timing('decoderOrderWaitMs',performance.now()-block.arrived);
+            send({ consumed:block.consumed, packets:fec?.good || 0, errors:(fec?.errors || 0)+(fec?.skipped || 0),
+                counters:counters(), rf:block.rf, sentAt:performance.timeOrigin+performance.now() });
+        }
+    },DVB_RATE,timing);
+    data.port.onmessage = ({data:block})=>{
+        if (block.sentAt) {
+            block.arrived = performance.now();
+            timing('decoderWaitMs',Math.max(0,performance.timeOrigin+block.arrived-block.sentAt));
+        }
+        queue.push(block);
+    };
 };

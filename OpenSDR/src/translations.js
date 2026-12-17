@@ -1,6 +1,8 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
     ["Diagnose aufzeichnen", "Enregistrer le diagnostic", "Registra diagnostica"],
+    ["60-s-Diagnose speichern", "Enregistrer le diagnostic de 60 s", "Salva diagnostica degli ultimi 60 s"],
+    ["Speichert die letzten 60 Sekunden als JSON ohne I/Q-Rohdaten.", "Enregistre les 60 dernières secondes en JSON sans données I/Q brutes.", "Salva gli ultimi 60 secondi in JSON senza dati I/Q grezzi."],
     ["ZIP wird erstellt …", "Création du ZIP …", "Creazione ZIP …"],
     ["ZIP-Download gestartet", "Téléchargement du ZIP lancé", "Download ZIP avviato"],
     ["Aufzeichnung fehlgeschlagen", "Échec de l’enregistrement", "Registrazione non riuscita"],

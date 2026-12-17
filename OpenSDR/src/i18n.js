@@ -13,6 +13,8 @@ export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT', es: 
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
     "Diagnose aufzeichnen": "Record diagnostics",
+    "60-s-Diagnose speichern": "Save 60 s diagnostics",
+    "Speichert die letzten 60 Sekunden als JSON ohne I/Q-Rohdaten.": "Saves the last 60 seconds as JSON without raw I/Q data.",
     "ZIP wird erstellt …": "Creating ZIP …",
     "ZIP-Download gestartet": "ZIP download started",
     "Aufzeichnung fehlgeschlagen": "Recording failed",

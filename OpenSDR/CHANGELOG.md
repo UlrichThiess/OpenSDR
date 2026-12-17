@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.10.21 – Laufende DVB-Diagnose und Bildsynchronisation
+
+- „60-s-Diagnose speichern“ exportiert den bisherigen Empfangsverlauf mit Bild-, Ton-, Worker- und USB-Messwerten als JSON. Der Verlauf bleibt bis zum nächsten Empfang nach einem Stopp abrufbar. „Diagnose aufzeichnen“ erstellt weiterhin die separate I/Q-ZIP.
+- Bei kurzen Unterbrechungen bleiben bereits gepufferte Bilder erhalten. Der Decoder setzt nach der Lücke am nächsten Schlüsselbild ein. Die Bildausgabe berücksichtigt den längeren Zeitvorlauf von HEVC gegenüber der Tonspur.
+
 ## 2.2.10.20 – DVB-T2 auf Kanal 33 und gespeicherte Suchläufe
 
 - Der Decoder verwendet bei 16K, PP2 und Schutzintervall 19/128 das dichtere P2-Pilotraster zur Entzerrung bei Mehrwegeempfang. HbbTV-Internetangebote mit gemeinsamem Hinweisbild und ohne Tonspur sind als solche gekennzeichnet.

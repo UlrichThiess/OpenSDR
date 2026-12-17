@@ -14,6 +14,7 @@ self.onmessage = ({ data }) => {
     }
     if (data.checkpoint) { port.postMessage(data); return; }
     if (data.resync) { rx.lost(); return; }
+    const startMs = data.sentAt && performance.now();
     if (data.discontinuity) rx.lost();
     let start=0;
     for (const at of data.breaks || []) {
@@ -22,5 +23,11 @@ self.onmessage = ({ data }) => {
         start=at;
     }
     rx.push(data.re.subarray(start),data.im.subarray(start));
-    port.postMessage({ consumed:data.re.length });
+    const reply = { consumed:data.re.length };
+    if (data.sentAt) {
+        const end = performance.now();
+        reply.rf = { rfWaitMs:Math.max(0,performance.timeOrigin+startMs-data.sentAt), rfWorkMs:end-startMs };
+        reply.sentAt = performance.timeOrigin+end;
+    }
+    port.postMessage(reply);
 };
