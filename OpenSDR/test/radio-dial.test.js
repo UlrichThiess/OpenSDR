@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { airCarrier, dialEntries, dialPlan, localStationRows, stationIndex } from '../src/radio-dial-data.js';
 import { dialLabels, dialSpan, initRadioDial, needsCountryData, paintDial } from '../src/radio-dial.js';
 import { matchingBands } from '../src/bands.js';
@@ -561,6 +562,63 @@ test('Live-Namen erzeugen keinen Zusatztreffer, gleichnamige Standorte und ander
     const dab = { dab: [[178352, 'DR Deutschland', ['Dlf', 'Deutschlandfunk Kultur']]] };
     assert.deepEqual(at(178352000, { hz: 178352000, data: dab, live: { name: 'DR DEUTSCHLAND', mode: 'DAB' } })[0].details,
         ['DR Deutschland', 'Dlf · DR Deutschland', 'Deutschlandfunk Kultur · DR Deutschland']);
+});
+
+function locatorControls() {
+    const field = { value: '', setAttribute(key, value) { this[key] = value; } };
+    const radius = { value: '150' }, country = { value: 'auto', options: [{}] }, output = {};
+    const controls = { 'band-locator': field, 'band-radius': radius, 'locator-countries': output,
+        'band-country': country, 'itu-region': { value: '1' }, source: { value: 'usb' } };
+    const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const setup = source.slice(source.indexOf('let automaticCountries'), source.indexOf('const receiverProfiles ='));
+    const radio = source.slice(source.indexOf('function radioData()'), source.indexOf('function stationDirectory()'));
+    const api = runInNewContext(setup + radio + '({ updateLocator, radioData })', {
+        $: id => controls[id], normalizeLocator, locatorCountries, locatorRange, countries, browserCountry: 'DE',
+        countryNames: new Intl.DisplayNames(['de'], { type: 'region' }), t: text => text, state: {}, dabChannels
+    });
+    return { field, radius, country, output, ...api };
+}
+
+test('JN22AA erlaubt einen Umkreis ohne Land im Feld und beachtet die manuelle Länderwahl', () => {
+    const { field, radius, country, output, updateLocator, radioData } = locatorControls();
+    assert.deepEqual(locatorCountries('JN22AA'), []);
+    field.value = 'jn22aa';
+    updateLocator(true);
+    assert.equal(field['aria-invalid'], 'false');
+    assert.equal(radius.disabled, false);
+    assert.equal(output.textContent, '');
+    const input = radioData();
+    assert.equal(input.country, 'DE');
+    assert.equal(input.range.km, 150);
+    assert.deepEqual(input.range.nearby, ['ES', 'FR']);
+    const eu = JSON.parse(readFileSync(new URL('../public/radio-dial-eu.json', import.meta.url)));
+    const data = input.range.nearby.map(country => ({ country, ...eu[country] }));
+    const sites = () => localStationRows({ ...radioData(), data }).filter(row => row.band === 'air');
+    const rows = sites();
+    assert.ok(rows.some(row => row.country === 'ES' && row.city.includes('Girona')));
+    assert.ok(rows.some(row => row.country === 'FR' && row.city.includes('Perpignan')));
+    country.value = 'FR';
+    updateLocator();
+    assert.deepEqual([...radioData().coverage], ['FR']);
+    assert.ok(sites().every(row => row.country === 'FR'));
+});
+
+test('Nur ein gültiger Locator aktiviert den Radius, auch nach Korrektur oder Löschung', () => {
+    const { field, radius, output, updateLocator, radioData } = locatorControls();
+    for (const [value, invalid] of [['JN22AA', false], ['JN22AZ', true], ['', false]]) {
+        field.value = value;
+        updateLocator(true);
+        assert.equal(field['aria-invalid'], String(invalid));
+        assert.equal(output.textContent, invalid ? '?' : '');
+        assert.equal(radius.disabled, value !== 'JN22AA');
+        assert.equal(radioData().range === null, radius.disabled);
+    }
+    field.value = 'JN37SV';
+    radius.value = '0';
+    updateLocator(true);
+    assert.equal(output.textContent, 'DE · FR');
+    assert.equal(radius.disabled, false);
+    assert.equal(radioData().range, null);
 });
 
 test('Umkreis ab Feldmitte trifft Blauen, Flugplatz Freiburg und grenzueberschreitend Mulhouse', () => {

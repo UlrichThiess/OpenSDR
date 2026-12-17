@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.10.12 – Umkreissuche bei Locatorfeldern ohne Landfläche
+
+- Gültige Maidenhead-Locatoren über Wasser erlauben die Umkreissuche in Radioskala und Senderliste. Bei JN22AA und 150 km werden im Automatikbetrieb Standorte in Spanien und Frankreich berücksichtigt.
+
 ## 2.2.10.11 – Empfangslücken und Empfängerfenster
 
 - Die Beschriftungen für Tuner, Antenneneingang, LNA-Stufe, Filterbreite, Abtastrate, Rauschsperre, UKW-Deemphasis, Puffer / Latenz und Lautstärke stehen links neben dem jeweiligen Bedienelement.

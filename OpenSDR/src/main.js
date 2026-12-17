@@ -90,11 +90,13 @@ function updateLocator(editing = false) {
     const field = $('band-locator');
     const code = normalizeLocator(field.value);
     const matches = locatorCountries(code);
-    const invalid = !!field.value.trim() && !matches.length;
+    // Auch ein Feld ohne Landflaeche hat einen gueltigen Mittelpunkt.
+    const invalid = !!field.value.trim() && !code;
     field.setAttribute('aria-invalid', String(invalid));
     automaticCountries = matches.length ? matches : [browserCountry];
-    $('band-radius').disabled = !matches.length;
-    stationRange = matches.length ? locatorRange(code, $('band-radius').value) : null;
+    const radius = $('band-radius');
+    radius.disabled = !code;
+    stationRange = locatorRange(code, radius.value);
     $('locator-countries').textContent = invalid ? '?' : matches.join(' · ');
     const labels = automaticCountries.map(c => c === 'region' ? t('Regionaler Bandplan') : countryNames.of(c));
     $('band-country').options[0].text = t('Automatisch') + ' · ' + labels.join(', ');
