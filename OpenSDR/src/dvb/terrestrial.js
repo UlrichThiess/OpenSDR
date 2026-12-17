@@ -9,12 +9,19 @@ export class DvbReceiver {
         this.reset();
     }
     reset() {
+        // Nach kurzer Unterbrechung zuerst den bekannten T2-Datenstrom
+        // suchen. Nach 300 ms wieder beide Standards pruefen.
+        this.preferT2=this.standard==='DVB-T2' ? 2400000 : 0;
         this.standard=null;
-        this.t2=new Terrestrial2(group=>this.send({group},[group.data.buffer,group.weight.buffer]),lock=>{
+        this.t2 ??= new Terrestrial2(group=>this.send({group},[group.data.buffer,group.weight.buffer]),lock=>{
             if (lock) {
                 this.standard='DVB-T2';
                 this.send({lock});
-            } else this.lost();
+            } else {
+                // Die neue P1-Suche kann noch Daten im selben Puffer finden.
+                this.send({lock:null});
+                this.reset();
+            }
         },this.preferred);
         this.t=new Terrestrial(rate=>{
             this.send({rate});
@@ -28,10 +35,13 @@ export class DvbReceiver {
     }
     lost() {
         if (this.standard) this.send({lock:null});
+        this.t2.discontinuity();
         this.reset();
     }
     push(re,im) {
         if (this.standard!=='DVB-T') this.t2.push(re,im);
-        if (this.standard!=='DVB-T2') this.t.push(re,im);
+        if (this.standard==='DVB-T2') return;
+        this.preferT2=Math.max(0,this.preferT2-re.length);
+        if (!this.preferT2) this.t.push(re,im);
     }
 }

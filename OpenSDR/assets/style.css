@@ -118,6 +118,22 @@ main { padding: 12px 0 20px; }
 .number-control span { color: #96adbe; font-size: 10px; margin-left: auto; }
 .number-control input { width: 54px; text-align: right; border: 1px solid #37485c; background: #1a2939; color: #dbe9f0; border-radius: 6px; padding: 5px; }
 .volume-control { margin-bottom: 0; }
+
+/* Gemeinsame linke Spalte fuer die Beschriftungen im Empfaenger. */
+#receiver-controls { --receiver-label: min(112px, 42%); }
+#receiver-controls .select-control:not(#rtl-direct-row),
+#receiver-controls > .control-stack {
+    display: grid;
+    grid-template-columns: var(--receiver-label) minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+    overflow-wrap: anywhere;
+}
+#receiver-controls .select-control:not(#rtl-direct-row) select { margin-top: 0; min-width: 0; }
+#receiver-controls > .control-stack { grid-template-columns: var(--receiver-label) minmax(0, 1fr) 3rem; }
+#receiver-controls > .control-stack .range-heading { display: contents; }
+#receiver-controls > .control-stack input { grid-area: 1 / 2; margin: 0; }
+#receiver-controls > .control-stack output { grid-area: 1 / 3; text-align: right; white-space: nowrap; }
 .rds-card { grid-area: rds; padding: 11px 14px; display: flex; align-items: center; gap: 16px; }
 
 .rds-card p { color: #9bb0c2; font-size: 10px; margin-top: 5px; line-height: 1.4; }

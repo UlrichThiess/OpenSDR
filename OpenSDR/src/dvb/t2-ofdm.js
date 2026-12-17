@@ -264,7 +264,7 @@ function parameters(I,Q,at) {
 
 function timing(I,Q,at,{u,g,angle},margin) {
     const ca=Math.cos(angle),sa=Math.sin(angle);
-    let s=0,best=-Infinity,delta=0,x=0,y=0,ax=0,ay=0;
+    let s=0,best=-Infinity,delta=0,x=0,y=0,ax=0,ay=0,power=0,bestPower=0;
     for (let i=-margin; i<g+margin; i++) {
         const k=at+i,j=k+u;
         let a=I[k]*I[j]+Q[k]*Q[j],b=I[k]*Q[j]-Q[k]*I[j];
@@ -274,9 +274,12 @@ function timing(I,Q,at,{u,g,angle},margin) {
             energy-=I[k-g]**2+Q[k-g]**2+I[j-g]**2+Q[j-g]**2;
         }
         x+=a; y+=b; s+=4*(a*ca+b*sa)-energy;
-        if (i>=g-margin-1 && s>best) { best=s; delta=i-g+1; ax=x; ay=y; }
+        power+=energy;
+        if (i>=g-margin-1 && s>best) { best=s; delta=i-g+1; ax=x; ay=y; bestPower=power; }
     }
-    return { delta,angle:angle+Math.atan2(ay*ca-ax*sa,ax*ca+ay*sa) };
+    // Normierte Korrelation zwischen Schutzintervall und Symbolende.
+    const weak=bestPower<1e-16 || 4*(ax*ax+ay*ay)<.04*bestPower*bestPower;
+    return { delta,angle:angle+Math.atan2(ay*ca-ax*sa,ax*ca+ay*sa),weak };
 }
 
 // Verarbeitet die PLP in der Reihenfolge ihrer Zellen, auch wenn sie in
@@ -322,8 +325,12 @@ export class Terrestrial2 {
     constructor(emit,status=()=>{},preferred=null) {
         this.emit=emit; this.status=status; this.preferred=preferred;
         this.I=new Float32Array(196608); this.Q=new Float32Array(this.I.length);
-        this.size=0; this.next=0; this.lock=null; this.frame=null;
-        this.maps=new Map(); this.missing=0;
+        this.maps=new Map();
+        this.discontinuity();
+    }
+    discontinuity() {
+        // FFT, Pilotpositionen und Permutationen sind vom Datenstrom unabhaengig.
+        this.size=0; this.next=0; this.lock=null; this.frame=null; this.missing=0;
     }
     start(at) {
         const {I,Q}=this, c=parameters(I,Q,at);
@@ -388,6 +395,15 @@ export class Terrestrial2 {
             // Das FFT-Fenster endet zwei Werte vor dem nominellen Symbolende.
             const h=this.next+u+g>size ? {delta:0,angle:c.angle} :
                 timing(I,Q,this.next,c,last?0:Math.min(8,this.next));
+            // Bei zwei unkorrelierten Praefixen in Folge nicht bis zum
+            // alten Rahmenende weiterrechnen. Sonst geht das naechste P1
+            // nach einem Sprung der Abtastposition ebenfalls verloren.
+            if (h.weak && f.weak) {
+                this.next=Math.max(0,this.next-u-g-16);
+                this.frame=null; this.lock=null; this.status(null);
+                continue;
+            }
+            f.weak=h.weak;
             this.next+=h.delta;
             c.angle+=(f.reference ? .1 : .45)*(h.angle-c.angle);
             const symbol=f.symbol+this.pilots.length;
@@ -400,7 +416,8 @@ export class Terrestrial2 {
             this.next+=u+g; f.symbol++;
             if (last) { this.frame=null; this.next-=64; }
         }
-        const consumed=Math.max(0,this.next-16);
+        const keep=this.frame?.weak ? this.frame.c.u+this.frame.c.g : 0;
+        const consumed=Math.max(0,this.next-16-keep);
         if (consumed) {
             I.copyWithin(0,consumed,size); Q.copyWithin(0,consumed,size);
             this.size-=consumed; this.next-=consumed;

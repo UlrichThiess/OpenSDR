@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.11 – Empfangslücken und Empfängerfenster
+
+- Die Beschriftungen für Tuner, Antenneneingang, LNA-Stufe, Filterbreite, Abtastrate, Rauschsperre, UKW-Deemphasis, Puffer / Latenz und Lautstärke stehen links neben dem jeweiligen Bedienelement.
+- Der RSPduo hält bei 8 MS/s acht USB-Leseaufträge offen und kopiert die dekodierten Werte direkt in den Ausgabepuffer. Paketlücken werden dem betroffenen Abschnitt im I/Q-Strom zugeordnet.
+- DVB-T2 erkennt Zeitsprünge auch anhand des Schutzintervalls und sucht sofort wieder den nächsten Rahmen. Die FFT nutzt die Symmetrie ihrer letzten Stufe. Die Entflechtung bei unrotierter 64-QAM benötigt keinen Zwischenpuffer mehr.
+
 ## 2.2.10.10 – Kanalwahl und DVB-Empfang
 
 - In DAB und DVB steht „Kanal“ direkt links neben der Auswahl.

@@ -1,7 +1,8 @@
 import { consoleDiagnostics } from './console-diagnostics.js';
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp } from './rsp-usb.js';
-let module, device, usb, config, frequency, rate, running = false, chunks = [], available = 0, queue = Promise.resolve(), failure, recovered = false;
+let module, device, usb, config, frequency, rate, running = false, offset = 0, available = 0, queue = Promise.resolve(), failure, recovered = false;
+let lastSample, breaks = [], deliveredGaps = 0;
 let streamRecovered = false, stableSamples = 0, stream, restarts = 0;
 consoleDiagnostics.context = () => ({ source: 'sdrplay', frequencyHz: frequency, sampleRate: rate, tuner: config?.tuner });
 const call = (name, args = []) => module.ccall(name, 'number', args.map(() => 'number'), args, { async: true });
@@ -12,6 +13,9 @@ async function closeUsb() {
 }
 const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
 async function start(value) {
+    // Bei 8 MS/s reichen vier Bulk-Auftraege nur fuer rund 65 ms.
+    usb.transferDepth = value.rate === 8000000 ? 8 : 4;
+    deliveredGaps = 0;
     const result = await call('rsp_start', [value.rate, value.hz, value.tuner, value.antenna, value.lna, value.gr,
         +value.automatic, value.ppm, +value.bias, +value.fmNotch, +value.dabNotch, +value.amNotch]);
     if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
@@ -25,7 +29,7 @@ async function recover(value, error) {
     if (restartStream) streamRecovered = true;
     else recovered = true;
     const failedUsb = usb;
-    running = false; chunks = []; available = 0;
+    running = false; offset = available = 0; breaks = []; lastSample = undefined;
     try {
         // Erst alle alten USB-Auftraege abbrechen und deren Freigabe abwarten.
         // Die native Bereinigung arbeitet danach nur noch gegen den gesperrten Transport.
@@ -53,7 +57,7 @@ async function configure(value) {
     if (running && restartKeys.every(key => config[key] === value[key]) && config.hz === value.hz && config.lna === value.lna) return;
     const liveTune = running && restartKeys.every(key => config[key] === value[key]);
     const restart = running && !liveTune;
-    chunks = []; available = 0; stream?.clear(); usb.error = '';
+    offset = available = 0; breaks = []; lastSample = undefined; stream?.clear(); usb.error = '';
     // Der neue Versuch schliesst Steuerfehler beim Beenden des alten Tuners ein.
     // Einzelne Reads, identische Einstellungen, Live-Abstimmung und recover() erneuern ihn nicht.
     if (restart) { recovered = false; streamRecovered = false; stableSamples = 0; }
@@ -76,29 +80,57 @@ async function configure(value) {
     config = value; frequency = value.hz; rate = value.rate; running = true;
     if (stream) stream.clear(); else stream = new RspStreamBuffer(usb);
 }
+// Bei 8 MS/s liefert OpenRSP 336 I/Q-Paare pro 1024-Byte-Paket ohne
+// Dezimation. Nur bei einem Zaehlerfehler alle Paketkoepfe pruefen.
+function packetBreaks(raw, count, added) {
+    const header = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+    const found = [];
+    if (added > 0) {
+        for (let p = 0; p < raw.length; p += 1024) {
+            const current = header.getUint32(p, true);
+            if (lastSample !== undefined && current !== ((lastSample + 336) >>> 0)) {
+                const missing = (current - lastSample - 336) >>> 0;
+                found.push({ at: p / 1024 * 336, missing: missing < 0x80000000 ? missing : null });
+            }
+            lastSample = current;
+        }
+        // Bei widerspruechlichen Metadaten die gesamte Lieferung als
+        // unterbrochen markieren, keine erfundene Position weitergeben.
+        if (found.length !== added || count !== raw.length / 1024 * 336) return [{ at: 0, missing: null, count: added }];
+    } else lastSample = header.getUint32(raw.length - 1024, true);
+    return found;
+}
 async function read(length) {
     if (!running) throw new Error('RSPduo-Empfang ist nicht gestartet.');
     if (!Number.isInteger(length) || length < 1 || length > rate) throw new Error('Ungültige RSPduo-Leseanforderung.');
-    while (available < length) {
-        const raw = await stream.read();
-        if (!raw.length) continue;
-        module.HEAPU8.set(raw, module._rsp_input());
-        const gapsBefore = module._rsp_gaps();
-        const count = await call('rsp_process', [raw.length]);
-        if (count < 0 || usb.error) throw new Error(usb.error || 'RSPduo-Paketverarbeitung fehlgeschlagen.');
-        const gaps = module._rsp_gaps();
-        if (gaps > gapsBefore) consoleDiagnostics.warn('usb-gaps', 'RSPduo-USB-Paketlücken erkannt.', { added: gaps - gapsBefore, total: gaps });
-        const I = module.HEAPF32.slice(module._rsp_i() / 4, module._rsp_i() / 4 + count);
-        const Q = module.HEAPF32.slice(module._rsp_q() / 4, module._rsp_q() / 4 + count);
-        chunks.push({ I, Q, offset: 0 }); available += count;
-    }
-    const I = new Float32Array(length), Q = new Float32Array(length);
-    for (let offset = 0; offset < length;) {
-        const chunk = chunks[0], count = Math.min(length - offset, chunk.I.length - chunk.offset);
-        I.set(chunk.I.subarray(chunk.offset, chunk.offset + count), offset);
-        Q.set(chunk.Q.subarray(chunk.offset, chunk.offset + count), offset);
-        offset += count; chunk.offset += count; available -= count;
-        if (chunk.offset === chunk.I.length) chunks.shift();
+    const I = new Float32Array(length), Q = new Float32Array(length), gapsInBlock = [];
+    let written = 0;
+    while (written < length) {
+        if (!available) {
+            const raw = await stream.read();
+            if (!raw.length) continue;
+            module.HEAPU8.set(raw, module._rsp_input());
+            const gapsBefore = module._rsp_gaps();
+            const count = await call('rsp_process', [raw.length]);
+            if (count < 0 || usb.error) throw new Error(usb.error || 'RSPduo-Paketverarbeitung fehlgeschlagen.');
+            const gaps = module._rsp_gaps();
+            if (gaps > gapsBefore) consoleDiagnostics.warn('usb-gaps', 'RSPduo-USB-Paketlücken erkannt.', { added: gaps - gapsBefore, total: gaps });
+            if (rate === 8000000) breaks = packetBreaks(raw, count, gaps - gapsBefore);
+            offset = 0;
+            available = count;
+        }
+        // Bis zum naechsten rsp_process bleiben die Ausgaben im WASM-Speicher.
+        // Direkt ins Ziel kopieren, auch wenn ein Rest fuer den Folgeauftrag bleibt.
+        const n = Math.min(available, length - written);
+        while (breaks.length && breaks[0].at < offset + n) {
+            const gap = breaks.shift();
+            deliveredGaps += gap.count || 1;
+            gapsInBlock.push({ at: written + gap.at - offset, missing: gap.missing, estimated: !!gap.count });
+        }
+        const i = module._rsp_i() / 4 + offset, q = module._rsp_q() / 4 + offset;
+        I.set(module.HEAPF32.subarray(i, i + n), written);
+        Q.set(module.HEAPF32.subarray(q, q + n), written);
+        written += n; offset += n; available -= n;
     }
     // Erst zehn Sekunden tatsaechlich gelieferter Samples geben neue
     // Stream- und Firmware-Versuche frei. Warten und Frequenzwechsel allein
@@ -106,7 +138,8 @@ async function read(length) {
     if ((streamRecovered || recovered) && (stableSamples += length) >= rate * 10) {
         streamRecovered = false; recovered = false; stableSamples = 0;
     }
-    return { I, Q, frequency, data: { rspRestarts: restarts, rspGaps: module._rsp_gaps(), rspBufferedBlocks: stream.blocks.length,
+    return { I, Q, frequency, data: { rspRestarts: restarts, rspGaps: rate === 8000000 ? deliveredGaps : module._rsp_gaps(),
+        rspGapOffsets: gapsInBlock, rspBufferedBlocks: stream.blocks.length,
         rspBufferedSamples: available, rspDroppedBytes: stream.droppedBytes } };
 }
 async function handle(type, value) {

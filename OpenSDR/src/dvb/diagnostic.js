@@ -17,7 +17,7 @@ export class DvbDiagnostic {
         this.decoder = { version, frequencyHz:hz, channel:channels.find(c=>c.hz===hz)?.number ?? null,
             receiver, preferredPlp:preferredPlp ?? null, sampleRateHz:DVB_RATE, samples, durationSeconds:samples/DVB_RATE,
             format:'CF32 little-endian, interleaved I,Q, no header, before DC correction', initial:state() };
-        this.stats = { decoderComplete:false, discardedSamples:0, maxPendingSamples:0, usb:[], segments:[],
+        this.stats = { decoderComplete:false, discardedSamples:0, maxPendingSamples:0, usb:[], usbGaps:[], segments:[],
             lockLosses:0, videoFrames:0, audioBlocks:0, unsupported:[] };
         this.count = 0;
         worker.onmessage = ({ data }) => this.stop(data);
@@ -34,6 +34,9 @@ export class DvbDiagnostic {
             this.rf.postMessage({ checkpoint:this.id });
         }
         const { rspGaps:gaps, rspDroppedBytes:droppedBytes, rspRestarts:restarts } = data;
+        for (const {at,missing,estimated} of data.rspGapOffsets || []) {
+            if (at<count) this.stats.usbGaps.push({ sample:this.count+at, missingSamples:missing, estimated:!!estimated });
+        }
         const last = this.stats.usb.at(-1);
         if (!last || gaps!==last.gaps || droppedBytes!==last.droppedBytes || restarts!==last.restarts)
             this.stats.usb.push({ sample:this.count, gaps, droppedBytes, restarts });

@@ -165,7 +165,7 @@ test('DVB-Diagnose bei TS 0 erfasst USB-Luecken und trennt den letzten Block an 
     decoder.send({checkpoint:id,counters:{packets:0,fecFailures:251,bbHeaderErrors:0}});
     decoder.send({lock:null,counters:{packets:0,fecFailures:255,bbHeaderErrors:1}});
     decoder.send({lock,counters:{packets:0,fecFailures:0,bbHeaderErrors:0}});
-    view.receiveSamples({...block,data:{rspGaps:2,rspDroppedBytes:100}});
+    view.receiveSamples({...block,data:{rspGaps:3,rspDroppedBytes:100,rspGapOffsets:[{at:2,missing:336},{at:3,missing:672}]}});
     assert.deepEqual(rf.messages.slice(1).map(m=>m.checkpoint ?? m.re.length),[id,5,3,-id,2]);
     assert.deepEqual(Array.from(rf.messages.at(-1).re),[4,5]);
     assert.equal(rf.messages.at(-2).checkpoint,-id);
@@ -180,6 +180,10 @@ test('DVB-Diagnose bei TS 0 erfasst USB-Luecken und trennt den letzten Block an 
     assert.equal(statistics.totals.fecFailures,11);
     assert.equal(statistics.totals.bbHeaderErrors,1);
     assert.equal(statistics.usb[1].sample,5);
+    assert.deepEqual(Array.from(statistics.usbGaps,g=>[g.sample,g.missingSamples]),[[7,336]]);
+    assert.equal(rf.messages[3].discontinuity,false);
+    assert.deepEqual(Array.from(rf.messages[3].breaks),[2]);
+    assert.deepEqual(Array.from(rf.messages[5].breaks),[0]);
     assert.equal(statistics.lockLosses,1);
     button.click();
     assert.equal(recordings[0].closed,true);
@@ -283,4 +287,16 @@ test('DVB-Worker behaelt die Auswahl bei Lockverlust und verwirft sie bei einem 
     assert.equal(messages.some(m=>m.rows),false);
     push({lock:{...lock,system:3}});
     assert.equal(messages.find(m=>m.rows).rows.length,0);
+});
+
+test('DVB trennt den USB-Block direkt an den gemeldeten Paketgrenzen',()=>{
+    const seen=[], self={}, port={postMessage:m=>seen.push(m.consumed)};
+    class Receiver {
+        push(re,im) { seen.push([...re,...im]); }
+        lost() { seen.push('gap'); }
+    }
+    runInNewContext(source('rf-worker'),{self,DvbReceiver:Receiver});
+    self.onmessage({data:{port}});
+    self.onmessage({data:{re:Float32Array.of(1,2,3,4),im:Float32Array.of(5,6,7,8),breaks:[1,3]}});
+    assert.deepEqual(seen,[[1,5],'gap',[2,3,6,7],'gap',[4,8],4]);
 });

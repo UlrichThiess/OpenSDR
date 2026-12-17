@@ -5,7 +5,7 @@
 #define API __attribute__((visibility("default")))
 #define N 7168
 static float in[2*N], out[2*N], re[N], im[N], factors[2*N];
-static float wr[N], wi[N], sr[6][N], si[6][N];
+static float wr[N], wi[N], sr[6][N/7], si[6][N/7];
 static uint16_t rev[N];
 static unsigned size;
 
@@ -29,7 +29,7 @@ API void init(unsigned n) {
             wi[h+j]=factors[n+k];
         }
     }
-    for (unsigned k=0; k<n; k++) {
+    for (unsigned k=0; k<m; k++) {
         for (unsigned l=1; l<7; l++) {
             unsigned p=(k*l)%n;
             sr[l-1][k]=factors[p];
@@ -69,16 +69,41 @@ API void transform(double c, double s) {
             }
         }
     }
-    for (unsigned k=0; k<n; k+=4) {
-        unsigned i=k&(m-1), pos=k<n/2 ? k+n/2 : k-n/2;
-        f4 x=LOAD(re,i), y=LOAD(im,i);
+    // Fuer jede Gruppe von sieben Ausgaengen die Eingangswerte nur
+    // einmal drehen. Die Frequenzen q und 7-q teilen sich den Kosinus,
+    // der Sinus wechselt das Vorzeichen.
+    for (unsigned i=0; i<m; i+=4) {
+        f4 x[7], y[7];
+        x[0]=LOAD(re,i); y[0]=LOAD(im,i);
         #pragma clang loop unroll(full)
-        for (unsigned j=0; j<6; j++) {
-            i+=m;
-            f4 u=LOAD(re,i), v=LOAD(im,i), r=LOAD(sr[j],k), t=LOAD(si[j],k);
-            x+=u*r-v*t; y+=u*t+v*r;
+        for (unsigned j=1; j<=6; j++) {
+            f4 u=LOAD(re,i+j*m), v=LOAD(im,i+j*m);
+            f4 r=LOAD(sr[j-1],i), t=LOAD(si[j-1],i);
+            x[j]=u*r-v*t; y[j]=u*t+v*r;
         }
-        STORE(out,pos,x); STORE(out,n+pos,y);
+        f4 a=x[0], b=y[0];
+        #pragma clang loop unroll(full)
+        for (unsigned j=1; j<=3; j++) {
+            a+=x[j]+x[7-j]; b+=y[j]+y[7-j];
+        }
+        STORE(out,n/2+i,a); STORE(out,n+n/2+i,b);
+        #pragma clang loop unroll(full)
+        for (unsigned q=1; q<=3; q++) {
+            f4 r=x[0], t=y[0], u={0}, v={0};
+            #pragma clang loop unroll(full)
+            for (unsigned j=1; j<=3; j++) {
+                unsigned k=((q*j)%7)*m;
+                r+=(x[j]+x[7-j])*factors[k];
+                t+=(y[j]+y[7-j])*factors[k];
+                u+=(x[j]-x[7-j])*factors[n+k];
+                v+=(y[j]-y[7-j])*factors[n+k];
+            }
+            unsigned p=i+q*m, h=i+(7-q)*m;
+            p=p<n/2 ? p+n/2 : p-n/2;
+            h=h<n/2 ? h+n/2 : h-n/2;
+            STORE(out,p,r-v); STORE(out,n+p,t+u);
+            STORE(out,h,r+v); STORE(out,n+h,t-u);
+        }
     }
 }
 

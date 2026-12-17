@@ -149,7 +149,7 @@ export function packetAlignment(data) {
 }
 
 export class RspUsbTransport {
-    constructor(device, module, log = consoleDiagnostics) { this.log = log; this.device = device; this.module = module; this.queue = []; this.tail = new Uint8Array(); this.active = false; this.aligned = false; this.error = ''; this.recoveries = 0; }
+    constructor(device, module, log = consoleDiagnostics) { this.log = log; this.device = device; this.module = module; this.queue = []; this.transferDepth = 4; this.tail = new Uint8Array(); this.active = false; this.aligned = false; this.error = ''; this.recoveries = 0; }
     // Der native Kern meldet auch Fehler der Bereinigung. Den Ausloeser behalten.
     get error() { return this.firstError || ''; }
     set error(value) { if (!value) this.firstError = ''; else this.firstError ||= value; }
@@ -243,7 +243,7 @@ export class RspUsbTransport {
             // SET_INTERFACE allein setzt in der freien Firmware keinen unhalted EP1 zurueck.
             await this.device.clearHalt('in', 1);
             this.active = true; this.aligned = false; this.tail = new Uint8Array(); this.queue = []; this.recoveries = 0;
-            for (let i = 0; i < 4; i++) this.submit();
+            for (let i = 0; i < this.transferDepth; i++) this.submit();
         } else if (operation === 1) {
             this.active = false;
             const pending = this.queue.splice(0);
@@ -331,7 +331,7 @@ export class RspUsbTransport {
                     throw new Error(`RSPduo-USB-Endpunkt IN 1: stall; Freigabe fehlgeschlagen: ${error.message || error}`);
                 }
                 this.aligned = false; this.tail = new Uint8Array();
-                for (let i = 0; i < 4; i++) this.submit();
+                for (let i = 0; i < this.transferDepth; i++) this.submit();
                 continue;
             }
             if (result.status === 'babble') {
@@ -349,9 +349,13 @@ export class RspUsbTransport {
                 this.submit(); continue;
             }
             const incoming = new Uint8Array(result.data.buffer, result.data.byteOffset, result.data.byteLength);
-            const data = new Uint8Array(this.tail.length + incoming.length);
-            data.set(this.tail); data.set(incoming, this.tail.length); this.tail = data;
             this.submit();
+            // Der Browser liefert je Transfer einen eigenen Puffer.
+            if (!this.tail.length) this.tail = incoming;
+            else {
+                const data = new Uint8Array(this.tail.length + incoming.length);
+                data.set(this.tail); data.set(incoming, this.tail.length); this.tail = data;
+            }
         }
     }
     async first() {

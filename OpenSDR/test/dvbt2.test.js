@@ -6,7 +6,7 @@ import { DvbReceiver } from '../src/dvb/terrestrial.js';
 import { T2Transform, layout, Terrestrial2 } from '../src/dvb/t2-ofdm.js';
 import { preamble, signalling } from '../src/dvb/t2-signalling.js';
 import { Baseband, T2Fec } from '../src/dvb/t2-baseband.js';
-import { Bch, Ldpc, rates } from '../src/dvb/t2-fec.js';
+import { Bch, Ldpc, PlpDecoder, rates } from '../src/dvb/t2-fec.js';
 import { Transport } from '../src/dvb/transport.js';
 import { Media, mp2Module, Mpeg2 } from '../src/dvb/media.js';
 import demo from '../src/dvb/demo.js';
@@ -296,4 +296,54 @@ test('HEVC setzt nach einem defekten Bild am naechsten Schluesselbild wieder ein
     decoders[1].options.error({name:'NotSupportedError'});
     assert.deepEqual(messages.at(-1),{unsupported:'HEVC'});
     media.close();
+});
+
+test('T2 findet nach einem Zeitsprung das naechste P1 noch vor dem alten Rahmenende',()=>{
+    const bytes=fixture('dvbt2-32k.iq8'), prefix=1483, cut=1792+2*30464;
+    const I=new Float32Array(prefix+cut+bytes.length/2+2500), Q=I.slice();
+    for (let i=0;i<cut+bytes.length/2;i++) {
+        const k=i<cut ? i : i-cut;
+        I[prefix+i]=bytes.readInt8(k*2)/32;
+        Q[prefix+i]=bytes.readInt8(k*2+1)/32;
+    }
+    let fec, packets=0;
+    const locks=[];
+    const rx=new DvbReceiver(block=>{
+        if ('lock' in block) {
+            locks.push(block.lock?.standard || null);
+            fec=block.lock ? new T2Fec(block.lock.config,()=>packets++) : null;
+        }
+        if (block.group) fec.receive(block.group);
+    });
+    for (let i=0;i<I.length;i+=13753) rx.push(I.subarray(i,i+13753),Q.subarray(i,i+13753));
+    assert.deepEqual(locks,['DVB-T2',null,'DVB-T2']);
+    assert.equal(packets,228);
+    assert.equal(fec.errors,0);
+    const fft=rx.t2.transform;
+    rx.lost();
+    assert.equal(rx.t2.transform,fft);
+    assert.equal(rx.t2.size,0);
+});
+
+test('Direkte 64-QAM-Entflechtung liefert fuer beide Blocklaengen identische Softbits',()=>{
+    for (const short of [true,false]) {
+        const decoder=new PlpDecoder({mod:2,cod:2,short,rotation:false});
+        const blocks=5, size=decoder.cells.length, rows=size/5;
+        const data=Float32Array.from({length:2*size*blocks},(_,i)=>Math.sin(i*.27)*1.3);
+        const weight=Float32Array.from({length:size*blocks},(_,i)=>1+Math.cos(i*.11));
+        const values=new Float32Array(data.length), power=new Float32Array(weight.length);
+        for (let j=0;j<rows;j++) for (let b=0;b<blocks;b++) for (let k=0;k<5;k++) {
+            const p=(j*blocks+b)*5+k, dest=b*size+k*rows+j;
+            values[dest*2]=data[p*2]; values[dest*2+1]=data[p*2+1];
+            power[dest]=weight[p];
+        }
+        const reference=[];
+        decoder.recover=()=>decoder.llr.slice();
+        decoder.decode(values,blocks,false,v=>reference.push(v),power);
+        decoder.decode(data,blocks,true,v=>{
+            const expected=reference.shift();
+            assert.equal(v.findIndex((value,i)=>value!==expected[i]),-1);
+        },weight);
+        assert.equal(reference.length,0);
+    }
 });

@@ -270,12 +270,10 @@ export class PlpDecoder {
             for (let j=0; j<weight.length; j++) energy+=weight[j];
             scale=5/Math.cbrt(energy/weight.length+1e-18);
         }
-        // In der Sendereihenfolge liegen je fuenf Zellen eines Blocks
-        // nebeneinander. Erst zeilenweise lesen, dann lokal permutieren.
+        // Fuenf benachbarte Zellen des TI-Blocks ohne Zwischenpuffer
+        // direkt in die richtige Bitreihenfolge einsortieren.
         const packed=interleaved && weight && !rotation && width===6;
-        if (packed) {
-            this.triplets ??= new Float32Array(length*3);
-        }
+        if (packed) this.inverse ??= permutation(length,undefined,true);
         let seq=0;
         for (let b=0; b<blocks; b++) {
             let shift;
@@ -292,7 +290,7 @@ export class PlpDecoder {
             const at = i => {
                 let k=cells[i]+shift;
                 if (k>=length) k-=length;
-                return interleaved ? (k%rows)*cols+5*b+Math.floor(k/rows) : k;
+                return interleaved ? (k%rows)*cols+5*b+Math.floor(k/rows) : b*length+k;
             };
             let pos=at(0);
             for (let i=0; i<length; i++) {
@@ -309,21 +307,15 @@ export class PlpDecoder {
         }
     }
     qam64(data,weight,scale,shift,rows,cols,block) {
-        const {triplets,cells,c,map,llr}=this, length=cells.length;
+        const {inverse,c,map,llr}=this, length=inverse.length;
         for (let j=0,p=5*block; j<rows; j++,p+=cols) {
             for (let k=0; k<5; k++) {
-                const at=3*(j+k*rows);
-                triplets[at]=data[2*(p+k)];
-                triplets[at+1]=data[2*(p+k)+1];
-                triplets[at+2]=weight[p+k];
+                const cell=j+k*rows-shift;
+                const at=6*inverse[cell<0 ? cell+length : cell];
+                const x=Math.min(7,Math.max(-7,data[2*(p+k)]*c));
+                const y=Math.min(7,Math.max(-7,data[2*(p+k)+1]*c));
+                demap(llr,map,at,6,x,y,Math.min(20,scale*Math.cbrt(weight[p+k])));
             }
-        }
-        for (let i=0; i<length; i++) {
-            let k=cells[i]+shift;
-            if (k>=length) k-=length;
-            const x=Math.min(7,Math.max(-7,triplets[3*k]*c));
-            const y=Math.min(7,Math.max(-7,triplets[3*k+1]*c));
-            demap(llr,map,i*6,6,x,y,Math.min(20,scale*Math.cbrt(triplets[3*k+2])));
         }
     }
     recover() {

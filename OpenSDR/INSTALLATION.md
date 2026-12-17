@@ -224,6 +224,8 @@ Das Fenster zeigt nach der Synchronisation den erkannten Standard, die FFT-Grö�
 
 Ein Schloss kennzeichnet verschlüsselte Programme. Wenn alle erkannten Programme verschlüsselt sind, ist auf diesem Kanal keine Wiedergabe möglich. Für den Bild- und Tontest eignet sich ein Kanal mit frei empfangbaren Programmen.
 
+Bei 8 MS/s sind acht USB-Leseaufträge gleichzeitig aktiv. Die Diagnose speichert unter `usbGaps` den Beginn jeder erkannten Lücke im aufgezeichneten I/Q-Strom und die Zahl der fehlenden Abtastwerte laut Paketzähler. Bei `estimated: true` ist nur der Beginn der betroffenen USB-Lieferung bekannt. Ein unbekannter Verlustumfang erscheint als `null`.
+
 Bei kurzen Empfangslücken bleiben die DVB-Programmtasten und die Auswahl erhalten. Nach zwei Sekunden ausgewerteter Signalzeit ohne Transportpakete startet die Synchronisation erneut. Bei anhaltendem Rückstau überspringt die Fehlerkorrektur vollständige Gruppen von Basisbandrahmen. Die Diagnose zählt diese Rahmen getrennt unter `skippedBbFrames`. Die Obergrenze für den gesamten Rückstau im Livebetrieb beträgt etwa 1,5 Sekunden. Verworfene I/Q-Werte stehen unter `discardedSamples`.
 
 Die Verarbeitung erfolgt lokal. Bei DVB-T2 übernehmen bis zu vier zusätzliche Worker die Fehlerkorrektur. Die Tests verwenden synthetische I/Q-Daten. RSPduo-Aufnahmen wurden offline bis zur Programmliste und bei unverschlüsselten Programmen mit E-AC-3 bis zur Stereoausgabe geprüft. Echtzeitbetrieb am RSPduo und HEVC-Ausgabe im Browser sind noch ungeprüft.

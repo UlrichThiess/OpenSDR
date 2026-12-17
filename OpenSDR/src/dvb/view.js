@@ -356,7 +356,8 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         },
         receiveSamples(block) {
             if (!rf || block.frequency !== hz || rate !== DVB_RATE) return;
-            const loss = [block.data?.rspGaps,block.data?.rspDroppedBytes,block.data?.rspRestarts].join('/');
+            const {rspGapOffsets=[],rspGaps,rspDroppedBytes,rspRestarts}=block.data || {};
+            const loss = {rspGaps,rspDroppedBytes,rspRestarts};
             // Bei Rueckstau den Speicher begrenzen. Erst nach abgearbeiteter
             // Warteschlange mit neuer Synchronisation fortsetzen.
             const limit = scan ? DVB_RATE / 2 : 1.5*DVB_RATE;
@@ -372,7 +373,13 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
                 dropped = true;
                 return;
             }
-            const discontinuity = dropped || (previousLoss !== undefined && loss !== previousLoss);
+            // Nur ohne genauere Position am Blockanfang neu synchronisieren.
+            // Der Rohpuffer meldet verworfene Bytes schon vor der Ausgabe
+            // des betroffenen Pakets. Bei vorhandenen Paketmarken darauf warten.
+            const changed = previousLoss && (rspRestarts!==previousLoss.rspRestarts ||
+                (!rspGapOffsets.length && rspGaps!==previousLoss.rspGaps) ||
+                (!block.data?.rspGapOffsets && rspDroppedBytes!==previousLoss.rspDroppedBytes));
+            const discontinuity = dropped || !!changed;
             dropped = false;
             previousLoss = loss;
             const send = (start,stop,gap) => {
@@ -382,7 +389,8 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
                 const re = whole ? block.I : block.I.slice(start,stop);
                 const im = whole ? block.Q : block.Q.slice(start,stop);
                 pending += re.length;
-                rf.postMessage({ re,im,discontinuity:gap },[re.buffer,im.buffer]);
+                const breaks = rspGapOffsets.filter(p=>p.at>=start && p.at<stop).map(p=>p.at-start);
+                rf.postMessage({ re,im,discontinuity:gap,breaks },[re.buffer,im.buffer]);
             };
             send(0,end || block.I.length,discontinuity);
             if (end) {

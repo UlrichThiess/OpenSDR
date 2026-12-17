@@ -15,6 +15,12 @@ self.onmessage = ({ data }) => {
     if (data.checkpoint) { port.postMessage(data); return; }
     if (data.resync) { rx.lost(); return; }
     if (data.discontinuity) rx.lost();
-    rx.push(data.re,data.im);
+    let start=0;
+    for (const at of data.breaks || []) {
+        if (at>start) rx.push(data.re.subarray(start,at),data.im.subarray(start,at));
+        if (at || !data.discontinuity) rx.lost();
+        start=at;
+    }
+    rx.push(data.re.subarray(start),data.im.subarray(start));
     port.postMessage({ consumed:data.re.length });
 };
