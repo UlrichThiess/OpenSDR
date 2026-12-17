@@ -529,5 +529,15 @@ settingsHelp.push(
         pl: 'Łączy RC-28 bezpośrednio z przeglądarką przez WebHID. Połączenie pozostaje aktywne po zmianie źródła.',
         pt: 'Liga o RC-28 diretamente ao navegador através de WebHID. A ligação mantém-se ao mudar de fonte.'
     } },
+    { id: 'rc28-sensitivity', text: {
+        de: 'Je niedriger die Empfindlichkeit, desto weiter muss das Rad für einen Frequenzschritt gedreht werden. Die markierte Schrittweite bleibt gleich.',
+        en: 'Lower sensitivity requires more rotation for one frequency step. The selected step size stays the same.',
+        fr: 'Une sensibilité plus faible demande une rotation plus ample pour avancer d’un pas. Le pas sélectionné reste inchangé.',
+        it: 'Una sensibilità più bassa richiede una rotazione maggiore per ogni passo. Il passo selezionato rimane invariato.',
+        es: 'Con menor sensibilidad se necesita un giro mayor para avanzar un paso. El tamaño del paso seleccionado se mantiene.',
+        nl: 'Bij een lagere gevoeligheid is meer draaiing nodig voor één frequentiestap. De gekozen stapgrootte blijft gelijk.',
+        pl: 'Niższa czułość wymaga większego obrotu pokrętła na każdy krok częstotliwości. Wybrany krok pozostaje bez zmian.',
+        pt: 'Uma sensibilidade mais baixa exige uma rotação maior por passo de frequência. O passo selecionado mantém-se.'
+    } },
     ...['rc28-f1', 'rc28-f2', 'rc28-ptt'].map(id => ({ id, text: rc28KeyHelp }))
 );

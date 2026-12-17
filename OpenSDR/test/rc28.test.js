@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate as next } from 'node:timers/promises';
-import { Rc28, rc28Settings, decodeReport } from '../src/rc28.js';
+import { Rc28, rc28Settings, decodeReport, sensitivityDivisors } from '../src/rc28.js';
 import { dialQueue, dialTarget, initRc28 } from '../src/rc28-controls.js';
 
 class Target extends EventTarget {
@@ -154,7 +154,7 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
         click() { this.emit('click'); }
         setAttribute(name, value) { this[name] = value; }
     }
-    const ids = ['rc28-toggle','rc28-status','rc28-connect','rc28-panel','rc28-f1','rc28-f2','rc28-ptt','audio-mute','volume'];
+    const ids = ['rc28-toggle','rc28-status','rc28-connect','rc28-sensitivity','rc28-sensitivity-label','rc28-panel','rc28-f1','rc28-f2','rc28-ptt','audio-mute','volume'];
     const ui = Object.fromEntries(ids.map(id => [id, new Control()]));
     const globals = { document: globalThis.document, Option: globalThis.Option };
     t.after(() => Object.assign(globalThis, globals));
@@ -166,12 +166,29 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     ui['rc28-panel'].hidden = true;
     ui['audio-mute'].addEventListener('click', () => clicks++);
     ui.volume.value = '60';
-    const dial = initRc28({ settings, hid, muted: false, save: () => saves++, step: n => delta += n, report: assert.fail });
+    const tuned = [];
+    const dial = initRc28({ settings, hid, muted: false, save: () => saves++, step: n => delta += n, report: assert.fail,
+        read: () => ({ hz: 7100123, step: 10, source: 'usb' }), tune: hz => tuned.push(hz) });
     ui['rc28-toggle'].click();
     assert.equal(ui['rc28-panel'].hidden, false);
     ui['rc28-connect'].click();
     await next();
     assert.equal(ui['rc28-status'].textContent, 'Verbunden');
+    assert.equal(ui['rc28-connect'].hidden, true);
+    assert.equal(ui['rc28-connect'].textContent, 'Verbinden …');
+    const sensitivity = ui['rc28-sensitivity'];
+    assert.equal(sensitivity.value, 'medium');
+    assert.deepEqual(sensitivity.options.map(option => option.text), ['Sehr niedrig', 'Niedrig', 'Mittel', 'Hoch']);
+    device.input(1, 1);
+    sensitivity.value = 'low';
+    sensitivity.emit('change');
+    assert.equal(settings.sensitivity, 'low');
+    device.input(3, 1);
+    await new Promise(resolve => setTimeout(resolve, 50));
+    assert.deepEqual(tuned, [], 'Kein Restimpuls der alten Stufe');
+    device.input(1, 1);
+    await new Promise(resolve => setTimeout(resolve, 50));
+    assert.deepEqual(tuned, [7100133]);
     device.input(0, 0, 5);
     assert.equal(delta, -1);
     device.input(0, 0, 6);
@@ -181,6 +198,57 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     assert.equal(settings.f2, 'louder');
     device.input(0, 0, 3);
     assert.equal(ui.volume.value, 65);
-    assert.equal(saves, 2);
+    assert.equal(saves, 3);
     await dial.close();
+    assert.equal(ui['rc28-connect'].hidden, false);
+});
+
+test('RC-28 halbiert die Empfindlichkeit beim Update und verwirft ungueltige Werte', () => {
+    for (const sensitivity of [undefined, 'unknown', 0, 'toString', null]) {
+        const saved = rc28Settings({ enabled: true, f1: 'up', sensitivity });
+        assert.equal(saved.sensitivity, 'medium');
+        assert.equal(saved.enabled, true);
+        assert.equal(saved.f1, 'up');
+    }
+});
+
+test('Vier Empfindlichkeiten zaehlen Teilimpulse in beiden Richtungen und erhalten die Beschleunigung', () => {
+    for (const [level, pulses] of [['veryLow', 8], ['low', 4], ['medium', 2], ['high', 1]]) {
+        const divisor = sensitivityDivisors[rc28Settings({ sensitivity: level }).sensitivity];
+        const state = { hz: 7100123, step: 10, source: 'usb' };
+        let run;
+        const queue = dialQueue({ read: () => state, tune: hz => { state.hz = hz; },
+            schedule: fn => { run = fn; }, cancel: () => { run = null; } });
+        for (let i = 1; i < pulses; i++) queue.turn(1, divisor);
+        assert.equal(run, undefined);
+        queue.turn(1, divisor);
+        run();
+        assert.equal(state.hz, 7100133);
+        queue.turn(-pulses, divisor);
+        run();
+        assert.equal(state.hz, 7100123);
+        queue.turn(decodeReport(report(12, 1)).steps, divisor);
+        run();
+        assert.equal(state.hz, 7100123 + 480 / pulses);
+        queue.turn(-1);
+        run();
+        assert.equal(state.hz, 7100113 + 480 / pulses);
+    }
+});
+
+test('Richtungswechsel gleicht Teilimpulse aus, Quellen- und Schrittwechsel verwerfen Reste', () => {
+    const state = { hz: 7100123, step: 10, source: 'usb' };
+    let run;
+    const queue = dialQueue({ read: () => state, tune: hz => { state.hz = hz; }, schedule: fn => { run = fn; } });
+    queue.turn(3, 4);
+    queue.turn(-3, 4);
+    queue.turn(-2, 4);
+    state.step = 100;
+    queue.turn(-2, 4);
+    state.source = 'demo';
+    queue.turn(-2, 4);
+    assert.equal(run, undefined);
+    queue.turn(-2, 4);
+    run();
+    assert.equal(state.hz, 7100023);
 });

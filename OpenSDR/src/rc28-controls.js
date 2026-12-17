@@ -1,10 +1,14 @@
-import { Rc28, keys, actions } from './rc28.js';
+import { Rc28, keys, actions, sensitivityDivisors } from './rc28.js';
 import { t, language } from './i18n.js';
 import { MIN_HZ, MAX_HZ } from './frequency.js';
 
 const labels = {
     connect: ['Verbinden …', 'Connect …', 'Connecter …', 'Connetti …', 'Conectar …', 'Verbinden …', 'Połącz …', 'Ligar …'],
-    disconnect: ['Trennen', 'Disconnect', 'Déconnecter', 'Disconnetti', 'Desconectar', 'Verbinding verbreken', 'Rozłącz', 'Desligar'],
+    sensitivity: ['Empfindlichkeit', 'Sensitivity', 'Sensibilité', 'Sensibilità', 'Sensibilidad', 'Gevoeligheid', 'Czułość', 'Sensibilidade'],
+    veryLow: ['Sehr niedrig', 'Very low', 'Très faible', 'Molto bassa', 'Muy baja', 'Zeer laag', 'Bardzo niska', 'Muito baixa'],
+    low: ['Niedrig', 'Low', 'Faible', 'Bassa', 'Baja', 'Laag', 'Niska', 'Baixa'],
+    medium: ['Mittel', 'Medium', 'Moyenne', 'Media', 'Media', 'Gemiddeld', 'Średnia', 'Média'],
+    high: ['Hoch', 'High', 'Élevée', 'Alta', 'Alta', 'Hoog', 'Wysoka', 'Alta'],
     connected: ['Verbunden', 'Connected', 'Connecté', 'Connesso', 'Conectado', 'Verbonden', 'Połączono', 'Ligado'],
     unavailable: ['WebHID nicht verfügbar', 'WebHID unavailable', 'WebHID indisponible', 'WebHID non disponibile', 'WebHID no disponible', 'WebHID niet beschikbaar', 'WebHID niedostępne', 'WebHID indisponível'],
     step: ['Schrittweite', 'Step size', 'Pas', 'Passo', 'Paso', 'Stapgrootte', 'Krok', 'Passo'],
@@ -20,15 +24,27 @@ export function dialTarget(hz, offset, bands) {
 
 // Schnelle Reports buendeln. Die Schrittweite gilt zum Zeitpunkt des Impulses.
 export function dialQueue({ read, tune, schedule = setTimeout, cancel = clearTimeout }) {
-    let pending = null, timer;
+    let pending = null, timer, remainder = 0, lastStep, lastSource;
     function clear() {
         if (pending) cancel(timer);
         pending = null;
+        remainder = 0;
     }
-    function turn(steps) {
+    function turn(steps, divisor = 1) {
         const { hz, step, source, busy, bands } = read();
         if (busy) return clear();
         if (pending && (pending.hz !== hz || pending.source !== source)) clear();
+        // Teilbewegungen ueber mehrere Reports erhalten. Gegenlaeufige
+        // Impulse heben sich auf. Tasten bewegen immer einen ganzen Schritt.
+        if (lastStep !== step || lastSource !== source) remainder = 0;
+        lastStep = step;
+        lastSource = source;
+        if (divisor > 1) {
+            remainder += steps;
+            steps = Math.trunc(remainder / divisor);
+            remainder %= divisor;
+            if (!steps) return;
+        }
         if (!pending) {
             pending = { source, hz, target: hz };
             timer = schedule(() => {
@@ -70,11 +86,11 @@ export function initRc28({ settings, read, tune, step, save, report, muted, hid 
         status.textContent = !hid ? text('unavailable') : dial.busy ? t('Verbindet …') : active ? text('connected') : t('Nicht verbunden');
         status.classList.toggle('connected', active);
         connect.disabled = !hid || dial.busy;
-        connect.textContent = active ? text('disconnect') : text('connect');
+        connect.hidden = active;
         if (enabled !== settings.enabled) { enabled = settings.enabled; save(); }
     }
     const dial = new Rc28({
-        hid, settings, turn: queue.turn, action, change,
+        hid, settings, turn: steps => queue.turn(steps, sensitivityDivisors[settings.sensitivity]), action, change,
         error: (error, part) => report('Icom RC-28' + (part ? ' ' + part : '') + ' · ' + error.message, true)
     });
     toggle.addEventListener('click', () => {
@@ -91,7 +107,17 @@ export function initRc28({ settings, read, tune, step, save, report, muted, hid 
             save();
         });
     }
-    connect.addEventListener('click', () => dial.device ? dial.close() : dial.connect());
+    const sensitivity = el('sensitivity');
+    el('sensitivity-label').textContent = text('sensitivity');
+    for (const level of Object.keys(sensitivityDivisors)) sensitivity.add(new Option(text(level), level));
+    sensitivity.value = settings.sensitivity;
+    sensitivity.addEventListener('change', () => {
+        queue.clear();
+        settings.sensitivity = sensitivity.value;
+        save();
+    });
+    connect.textContent = text('connect');
+    connect.addEventListener('click', () => dial.connect());
     change();
     dial.updateLeds(muted);
     dial.restore();

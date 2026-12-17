@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.2.10.18', error, stack: error?.stack,
+            const details = { version: '2.2.10.19', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.2.10.18" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.2.10.19" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.10.18</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.10.19</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -140,6 +140,7 @@
           <button type="button" id="rc28-toggle" aria-expanded="false" aria-controls="rc28-panel">Icom RC-28 <span id="rc28-status" aria-live="polite"></span></button>
           <div id="rc28-panel" hidden>
             <button type="button" id="rc28-connect"></button>
+            <label class="source-select"><span id="rc28-sensitivity-label"></span><select id="rc28-sensitivity"></select></label>
             <label class="source-select"><span>F1</span><select id="rc28-f1"></select></label>
             <label class="source-select"><span>F2</span><select id="rc28-f2"></select></label>
             <label class="source-select"><span>PTT</span><select id="rc28-ptt"></select></label>
@@ -434,6 +435,6 @@
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.2.10.18"></script>
+  <script defer src="./assets/app.js?v=2.2.10.19"></script>
 </body>
 </html>

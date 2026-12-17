@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.10.19 – Empfindlichkeit des Icom RC-28
+
+- Unter Einstellungen → Icom RC-28 stehen vier Empfindlichkeitsstufen zur Wahl. Die Voreinstellung Mittel halbiert die bisherige Drehgeschwindigkeit der Abstimmung. Hoch entspricht der bisherigen Empfindlichkeit.
+- Bei bestehender Verbindung entfällt die Schaltfläche „Trennen“. Die automatische Wiederverbindung bleibt aktiv.
+
 ## 2.2.10.18 – RSPduo nach USB-Reset
 
 - Beim Lese-Timeout prüft OpenSDR den Abschluss alter USB-Aufträge. Nach einem USB- oder Firmware-Neustart erhält die Schnittstelle bei vorübergehenden Zugriffsfehlern mehrere kurze Wiederholungsversuche. Die Konsole protokolliert den Verlauf.

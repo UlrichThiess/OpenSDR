@@ -181,7 +181,7 @@ test('Speicherfehler hinterlaesst keine teilweise geladene Sicherung', () => {
 
 test('RC-28-Belegung bleibt bei Sicherung und Teilimport erhalten', () => {
     const input = example();
-    const settings = { enabled: true, f1: 'quieter', f2: 'louder', ptt: 'off' };
+    const settings = { enabled: true, f1: 'quieter', f2: 'louder', ptt: 'off', sensitivity: 'low' };
     input.preferences.rc28 = settings;
     const saved = createBackup(input, now);
     assert.deepEqual(parseBackup(JSON.stringify(saved), example(), now).preferences.rc28, settings);
