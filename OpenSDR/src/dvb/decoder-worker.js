@@ -18,7 +18,7 @@ function counters() {
     const t2 = fec instanceof T2Fec;
     return { packets:fec?.good || 0, rsErrors:t2 ? 0 : fec?.errors || 0,
         skippedBbFrames:t2 ? fec.skipped || 0 : 0, bbFrames:t2 ? fec.blocks : 0, fecFailures:t2 ? fec.fecFailures : 0,
-        bbHeaderErrors:t2 ? fec.errors-fec.fecFailures : 0 };
+        bbHeaderErrors:t2 ? fec.errors-fec.fecFailures : 0, ...(t2 ? fec.stats : {}) };
 }
 function interrupt() {
     table.discontinuity();
@@ -106,8 +106,16 @@ self.onmessage = async ({ data }) => {
             interrupt();
         }
         const started = performance.now();
-        if (block.frames) for (const bb of block.frames) fec.accept(bb);
+        if (block.frames) {
+            if (block.stats) fec.record(block.stats);
+            for (const bb of block.frames) fec.accept(bb);
+        }
         if (block.group) fec?.receive(block.group);
+        const stats=block.stats || (block.group && fec?.decoder?.stats);
+        if (stats && (stats.fecUncorrectable || stats.fecWorkerLost || stats.fecExtended || stats.fecBudgetExhausted)) {
+            send({ fecGroup:{ firstBlock:fec.blocks-(block.frames?.length ?? block.group.blocks), ...stats },
+                sentAt:performance.timeOrigin+performance.now() });
+        }
         if ('rate' in block) {
             if (fec) interrupt();
             fec = new Fec(block.rate,p => table.push(p));

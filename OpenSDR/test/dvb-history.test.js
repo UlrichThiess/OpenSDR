@@ -55,3 +55,20 @@ test('DVB-Verlauf erfasst 60 Sekunden, Lastspitzen, einzelne Worker und zeitlich
     assert.equal(h.report('test').seconds.length,1);
     h.stop();
 });
+
+test('DVB-Verlauf trennt erfolgreiche Nachkorrektur, Restfehler und Worker-Verlust nach Lockwechsel',()=>{
+    const h=new DvbHistory(()=>({frequencyHz:570e6}),()=>{},{});
+    h.start();
+    h.decoder({fecGroup:{firstBlock:0,fecExtendedRecovered:2,fecUncorrectable:1}});
+    h.decoder({counters:{fecExtendedRecovered:2,fecUncorrectable:1,ldpcIterations:180}});
+    h.decoder({lock:null,counters:{fecExtendedRecovered:2,fecUncorrectable:1,ldpcIterations:190}});
+    h.decoder({lock:{plp:0},counters:{}});
+    h.decoder({counters:{fecWorkerLost:45,ldpcIterations:12}});
+    h.stop();
+    const row=h.report('test').seconds[0];
+    assert.equal(row.counts.fecExtendedRecovered,2);
+    assert.equal(row.counts.fecUncorrectable,1);
+    assert.equal(row.counts.fecWorkerLost,45);
+    assert.equal(row.counts.ldpcIterations,202);
+    assert.equal(row.events.find(e=>e.type==='fecGroup').firstBlock,0);
+});

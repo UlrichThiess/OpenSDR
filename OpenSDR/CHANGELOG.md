@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.23 – DVB-T2-Fehlerkorrektur
+
+- Die BCH-Fehlersuche verwendet das Berlekamp-Spurverfahren. Die äußere Fehlerkorrektur prüft bereits ab dem vierten LDPC-Durchlauf auf reparierbare Restfehler.
+- Bei schwierigen Blöcken folgen bis zu vier zusätzliche LDPC-Durchläufe. Bei zeitverschachteltem 64-QAM ohne Rotation kann der Decoder die Träger neu gewichten und erneut prüfen. Ein festes Zusatzbudget begrenzt die Arbeit bei schlechtem Empfang.
+- Die Diagnose unterscheidet erfolgreiche Nachkorrekturen, erfolglose Versuche, ausgeschöpftes Zusatzbudget und ausgefallene Worker.
+
 ## 2.2.10.22 – Bild nach einem Videodecoderfehler
 
 - Nach einem vorübergehenden HEVC- oder H.264-Decoderfehler nutzt OpenSDR das erste noch gepufferte Schlüsselbild und die nachfolgenden Bilder. Die Tonwiedergabe bleibt erhalten.

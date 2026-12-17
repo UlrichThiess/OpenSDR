@@ -46,6 +46,7 @@ export class T2Queue {
             const { worker }=slot, { group }=item.block;
             worker.onmessage=({data})=>{
                 item.block={frames:data.frames ?? data};
+                if (data.stats) item.block.stats=data.stats;
                 if (this.timing && data.frames) {
                     const prefix='fec'+(this.slots.indexOf(slot)+1);
                     const received=performance.now();
@@ -64,7 +65,7 @@ export class T2Queue {
                 this.fallback(event.message);
                 // Bei einem fehlgeschlagenen Transfer fehlen alle BBFRAMEs
                 // dieser Gruppe. Den naechsten TS-Anfang neu synchronisieren.
-                item.block={frames:Array(group.blocks).fill(null)};
+                item.block={frames:Array(group.blocks).fill(null),stats:{fecWorkerLost:group.blocks}};
                 item.active=slot.busy=false;
                 this.pump();
             };

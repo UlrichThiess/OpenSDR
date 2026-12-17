@@ -108,6 +108,7 @@ export class DvbHistory {
         const now = performance.now();
         const sent = data.sentAt ? Math.min(now,data.sentAt-performance.timeOrigin) : now;
         if (data.sentAt) this.measure('decoderToMainMs',now-sent);
+        if (data.fecGroup) this.event('fecGroup',data.fecGroup,sent);
         if (data.videoError) this.event('videoError',data.videoError,sent);
         if (data.transportGap) {
             this.count(data.transportGap.track+'PacketErrors',1,sent);

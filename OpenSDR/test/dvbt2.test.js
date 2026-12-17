@@ -382,3 +382,78 @@ test('HbbTV-Portal ohne eigene Tonspur bleibt sichtbar, regulaeres Fernsehen ble
     assert.equal(ts.selected.id,3);
     assert.ok(!ts.selected.internet);
 });
+
+test('BCH findet alle Fehlergewichte, auch an beiden Enden verkuerzter Bloecke',()=>{
+    let seed=903;
+    for (const [short,t,n] of [[true,12,900],[false,10,5400],[false,12,4860]]) {
+        const bch=new Bch(short,t);
+        for (let count=1;count<=t+1;count++) {
+            const bytes=new Uint8Array(n), positions=new Set([count===1 ? 0 : n*8-1]);
+            if (count>1) positions.add(0);
+            while (positions.size<count) {
+                seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+                positions.add(seed%(n*8));
+            }
+            for (const i of positions) bytes[i>>3]^=128>>(i&7);
+            assert.equal(bch.correct(bytes),count<=t);
+            assert.equal(bch.corrected,count<=t ? count : 0);
+            if (count<=t) assert.ok(!bytes.some(Boolean));
+        }
+    }
+});
+
+test('DVB-T2 16K: Zusatzrunden retten verrauschte Bloecke bitgenau',()=>{
+    const {I,Q}=signal(0,.47);
+    let fec,n=0;
+    const rx=new DvbReceiver(block=>{
+        if (block.lock) fec=new T2Fec(block.lock.config,packet=>{
+            assert.ok(original.subarray(n*188,(n+1)*188).equals(packet));
+            n++;
+        });
+        if (block.group) fec.receive(block.group);
+    });
+    rx.push(I,Q);
+    assert.equal(n,150);
+    assert.ok(fec.stats.fecExtendedRecovered>0);
+    assert.equal(fec.stats.fecUncorrectable,0);
+    assert.equal(fec.errors,0);
+});
+
+test('64-QAM: Neue Gewichtung rettet den Block, schlechtes Signal bleibt zeitlich begrenzt',()=>{
+    const decoder=new PlpDecoder({short:false,mod:2,cod:1,rotation:false});
+    const n=decoder.cells.length;
+    // Das Nullcodewort belegt bei 64-QAM auf beiden Achsen den Wert +7.
+    const data=new Float32Array(2*n).fill(7/decoder.c), weight=new Float32Array(n).fill(1);
+    let expected;
+    decoder.decode(data,1,true,bb=>expected=bb,weight);
+    assert.ok(expected);
+    let seed=5;
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296-.5);
+    for (let i=0;i<n;i++) {
+        const power=weight[i]=random()+.5<.28 ? .04 : 1;
+        const amplitude=.9/Math.sqrt(power)*Math.sqrt(12);
+        data[2*i]=(7+random()*amplitude)/decoder.c;
+        data[2*i+1]=(7+random()*amplitude)/decoder.c;
+    }
+    decoder.decode(data,1,true,bb=>assert.deepEqual(bb,expected),weight);
+    assert.equal(decoder.stats.fecReweightedRecovered,1);
+    assert.ok(decoder.stats.ldpcIterations<=28);
+    const blocks=8, noise=Float32Array.from({length:2*n*blocks},random);
+    decoder.decode(noise,blocks,true,bb=>assert.equal(bb,null),new Float32Array(n*blocks).fill(1));
+    assert.equal(decoder.stats.fecUncorrectable,blocks);
+    assert.ok(decoder.stats.fecBudgetExhausted>0);
+    assert.ok(decoder.stats.ldpcIterations<=blocks*10+18);
+});
+
+test('DVB-T2 trennt Worker-Ausfall und erfolglose Fehlerkorrektur',()=>{
+    const worker={postMessage(){},terminate(){}}, result=[];
+    const queue=new T2Queue(()=>worker,1,item=>result.push(item));
+    const group=()=>({group:{blocks:2,data:new Float32Array(4),weight:new Float32Array(2)}});
+    queue.push({lock:{config:{id:0}}});
+    queue.push(group());
+    worker.onmessage({data:{frames:[null,null],stats:{fecUncorrectable:2}}});
+    queue.push(group());
+    worker.onerror({message:'Test'});
+    assert.deepEqual(result[1].stats,{fecUncorrectable:2});
+    assert.deepEqual(result[2].stats,{fecWorkerLost:2});
+});

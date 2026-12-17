@@ -52,8 +52,11 @@ export class Baseband {
 export class T2Fec extends Baseband {
     constructor(config,packet) {
         super(packet);
-        this.blocks=0; this.fecFailures=0;
+        this.blocks=0; this.fecFailures=0; this.stats={};
         this.config=config;
+    }
+    record(stats) {
+        for (const [key,n] of Object.entries(stats)) this.stats[key]=(this.stats[key] || 0)+n;
     }
     accept(bb) {
         this.blocks++;
@@ -65,5 +68,6 @@ export class T2Fec extends Baseband {
         // Der Hauptdecoder braucht die LDPC-Tabellen nur im lokalen Betrieb.
         this.decoder ??= new PlpDecoder(this.config);
         this.decoder.decode(data,blocks,interleaved,bb=>this.accept(bb),weight);
+        this.record(this.decoder.stats);
     }
 }

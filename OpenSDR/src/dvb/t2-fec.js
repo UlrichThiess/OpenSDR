@@ -95,6 +95,7 @@ export class Bch {
         return !reg.some(Boolean);
     }
     correct(bytes) {
+        this.corrected=0;
         if (this.valid(bytes)) return true;
         const {exp,log,period,t,reg,bits} = this;
         const mul = (a,b) => a && b ? exp[log[a]+log[b]] : 0;
@@ -117,13 +118,27 @@ export class Bch {
             if (2*l <= i) { l=i+1-l; scale=d; old=before; gap=1; } else gap++;
         }
         if (!l || l>t) return false;
-        // Bei unkorrektierbaren Bloecken kostet eine vollstaendige Suche
-        // bis zu 54000 Positionen. Nur Polynome mit l verschiedenen Wurzeln
-        // im Koerper teilen X^(period+1)-X. Vorab durch Quadrieren pruefen.
+        const errors=this.locations(locator.subarray(0,l+1),bytes.length*8);
+        if (!errors) return false;
+        for (const k of errors) bytes[k>>3] ^= 128>>(k&7);
+        if (!this.valid(bytes)) return false;
+        this.corrected=errors.length;
+        return true;
+    }
+    // Berlekamp-Spurverfahren: Die Fehlerpositionen aus den Nullstellen
+    // bestimmen, statt jede Bitposition des Blocks einzeln zu pruefen.
+    locations(locator,n) {
+        const {exp,log,period,bits}=this, l=locator.length-1, m=Math.log2(period+1);
+        const mul=(a,b)=>a && b ? exp[log[a]+log[b]] : 0;
+        const errors=[];
+        const factors=[locator];
         if (l>1) {
-            const rem=new Uint16Array(2*l), inverse=exp[period-log[locator[l]]];
+            // X, X^2, X^4, ... modulo Fehlerortpolynom vorberechnen.
+            const powers=new Uint16Array(m*l), rem=new Uint16Array(2*l);
+            const inverse=exp[period-log[locator[l]]];
             rem[1]=1;
-            for (let power=1; power<=period; power*=2) {
+            for (let i=0; i<m; i++) {
+                powers.set(rem.subarray(0,l),i*l);
                 for (let j=l-1; j>=0; j--) {
                     rem[2*j]=mul(rem[j],rem[j]);
                     rem[2*j+1]=0;
@@ -133,17 +148,54 @@ export class Bch {
                     for (let h=0; h<l; h++) rem[j-l+h]^=mul(factor,locator[h]);
                 }
             }
-            for (let j=0; j<l; j++) if (rem[j]!==Number(j===1)) return false;
+            // Nur Polynome mit l verschiedenen Wurzeln teilen X^(2^m)-X.
+            for (let j=0; j<l; j++) if (rem[j]!==Number(j===1)) return null;
+            const trace=new Uint16Array(l);
+            for (let i=0; i<m && factors.length<l; i++) {
+                // Tr(alpha^i X) ist an jeder Wurzel entweder 0 oder 1.
+                trace.fill(0);
+                let a=exp[i];
+                for (let j=0; j<m; j++) {
+                    for (let h=0; h<l; h++) trace[h]^=mul(a,powers[j*l+h]);
+                    a=mul(a,a);
+                }
+                for (let j=factors.length-1; j>=0; j--) {
+                    const f=factors[j];
+                    if (f.length===2) continue;
+                    const left=gcd(f,trace);
+                    if (left.length<=1 || left.length===f.length) continue;
+                    factors[j]=left;
+                    trace[0]^=1;
+                    factors.push(gcd(f,trace));
+                    trace[0]^=1;
+                }
+            }
         }
-        const errors = [];
-        for (let k=0; k<bytes.length*8 && errors.length<l; k++) {
-            let v=locator[l];
-            for (let j=l-1; j>=0; j--) v=(v ? exp[log[v]+period-k-bits] : 0)^locator[j];
-            if (!v) errors.push(bytes.length*8-1-k);
+        if (factors.length!==l) return null;
+        for (const f of factors) {
+            if (f.length!==2 || !f[0]) return null;
+            // Die Divisionsreste enthalten die zusaetzliche Verschiebung um bits.
+            const k=(log[f[1]]-log[f[0]]-bits+2*period)%period;
+            if (k>=n) return null;
+            errors.push(n-1-k);
         }
-        if (errors.length !== l) return false;
-        for (const k of errors) bytes[k>>3] ^= 128>>(k&7);
-        return this.valid(bytes);
+        return errors;
+
+        function gcd(f,g) {
+            let x=f.slice(), y=g.slice(), dx=x.length-1, dy=y.length-1;
+            while (true) {
+                while (dy>=0 && !y[dy]) dy--;
+                if (dy<0) return x.subarray(0,dx+1);
+                const inv=exp[period-log[y[dy]]];
+                for (let i=dx; i>=dy; i--) {
+                    const factor=mul(x[i],inv);
+                    for (let j=0; j<dy; j++) x[i-dy+j]^=mul(factor,y[j]);
+                }
+                const tmp=x; x=y; y=tmp;
+                const end=Math.min(dx,dy-1);
+                dx=dy; dy=end;
+            }
+        }
     }
 }
 
@@ -240,6 +292,8 @@ export function demap(llr, map, at, width, x, y, reliability=1) {
     }
 }
 
+const regularSteps=10, extraSteps=4, maxSteps=regularSteps+extraSteps;
+
 export class PlpDecoder {
     constructor({ mod, cod, short, rotation }) {
         const key=(short?'S':'N')+rates[cod].replace('/','');
@@ -264,17 +318,25 @@ export class PlpDecoder {
         // vergroessert. Die Kanalenergie relativ zum TI-Block gewichten.
         // Die Kubikwurzel begrenzt den Einfluss verrauschter Pilotschaetzungen.
         const limit=(1<<(width/2))-1;
-        let scale=0;
+        // Je TI-Block ein festes Zusatzbudget. Bei Totalausfall darf die
+        // Fehlerkorrektur den folgenden Empfang nicht dauerhaft aufstauen.
+        this.extra=Math.max(extraSteps+maxSteps,blocks*2);
+        this.stats={ldpcIterations:0,bchCorrected:0,bchCorrectedBits:0,
+            fecExtended:0,fecExtendedRecovered:0,fecReweighted:0,fecReweightedRecovered:0,
+            fecBudgetExhausted:0,fecUncorrectable:0};
+        let scale=0, alternate=0;
         if (weight) {
             let energy=0;
             for (let j=0; j<weight.length; j++) energy+=weight[j];
-            scale=5/Math.cbrt(energy/weight.length+1e-18);
+            const mean=energy/weight.length+1e-18;
+            scale=5/Math.cbrt(mean);
+            alternate=5/Math.sqrt(mean);
         }
         // Fuenf benachbarte Zellen des TI-Blocks ohne Zwischenpuffer
         // direkt in die richtige Bitreihenfolge einsortieren.
         const packed=interleaved && weight && !rotation && width===6;
         if (packed) this.inverse ??= permutation(length,undefined,true);
-        let seq=0;
+        let seq=0, stronger=false;
         for (let b=0; b<blocks; b++) {
             let shift;
             do {
@@ -283,8 +345,22 @@ export class PlpDecoder {
                 seq++;
             } while (shift>=length);
             if (packed) {
-                this.qam64(data,weight,scale,shift,rows,cols,b);
-                emit(this.recover());
+                this.qam64(data,weight,stronger ? alternate : scale,shift,rows,cols,b,stronger);
+                let result=this.recover();
+                // Bei tiefen Einbruechen einzelne schwache Traeger staerker
+                // abwerten und LDPC mit neuen Zuverlaessigkeiten neu starten.
+                // Ein erfolgreicher Wechsel gilt nur fuer diesen TI-Block.
+                if (!result && this.extra>=maxSteps) {
+                    this.stats.fecReweighted++;
+                    this.qam64(data,weight,stronger ? scale : alternate,shift,rows,cols,b,!stronger);
+                    result=this.recover(true);
+                    if (result) {
+                        this.stats.fecReweightedRecovered++;
+                        stronger=!stronger;
+                    }
+                } else if (!result) this.stats.fecBudgetExhausted++;
+                if (!result) this.stats.fecUncorrectable++;
+                emit(result);
                 continue;
             }
             const at = i => {
@@ -303,10 +379,15 @@ export class PlpDecoder {
                     Math.min(limit,Math.max(-limit,d)),reliability);
                 pos=next;
             }
-            emit(this.recover());
+            const result=this.recover();
+            if (!result) {
+                this.stats.fecUncorrectable++;
+                if (this.limited) this.stats.fecBudgetExhausted++;
+            }
+            emit(result);
         }
     }
-    qam64(data,weight,scale,shift,rows,cols,block) {
+    qam64(data,weight,scale,shift,rows,cols,block,stronger=false) {
         const {inverse,c,map,llr}=this, length=inverse.length;
         for (let j=0,p=5*block; j<rows; j++,p+=cols) {
             for (let k=0; k<5; k++) {
@@ -314,18 +395,32 @@ export class PlpDecoder {
                 const at=6*inverse[cell<0 ? cell+length : cell];
                 const x=Math.min(7,Math.max(-7,data[2*(p+k)]*c));
                 const y=Math.min(7,Math.max(-7,data[2*(p+k)+1]*c));
-                demap(llr,map,at,6,x,y,Math.min(20,scale*Math.cbrt(weight[p+k])));
+                demap(llr,map,at,6,x,y,Math.min(20,scale*(stronger ? Math.sqrt(weight[p+k]) : Math.cbrt(weight[p+k]))));
             }
         }
     }
-    recover() {
-        const { bch,ldpc,bytes,llr }=this;
-        // Bei einzelnen Restfehlern nach acht Durchlaeufen die BCH-Korrektur
-        // beibehalten. Nur bei Misserfolg zwei weitere LDPC-Schritte zulassen.
-        for (let iteration=0; iteration<=10; iteration++) {
-            if (iteration) ldpc.step(llr,iteration===1,bytes);
-            else hardBytes(llr,bytes);
-            if (iteration===8 || iteration===10 ? bch.correct(bytes) : bch.valid(bytes)) {
+    recover(retry=false) {
+        const { bch,ldpc,bytes,llr,stats }=this;
+        // Ab der vierten Runde auch die aeussere BCH-Korrektur nutzen.
+        // Ein Block wird nur mit geprueftem BCH-Rest freigegeben.
+        this.limited=false;
+        for (let iteration=retry ? 1 : 0; iteration<=maxSteps; iteration++) {
+            if (!retry && iteration===regularSteps+1) {
+                if (this.extra<extraSteps) { this.limited=true; return null; }
+                stats.fecExtended++;
+            }
+            if (iteration) {
+                if (retry || iteration>regularSteps) this.extra--;
+                ldpc.step(llr,iteration===1,bytes);
+                stats.ldpcIterations++;
+            } else hardBytes(llr,bytes);
+            const check=iteration>=4 && !(iteration%2);
+            if (check ? bch.correct(bytes) : bch.valid(bytes)) {
+                if (check && bch.corrected) {
+                    stats.bchCorrected++;
+                    stats.bchCorrectedBits+=bch.corrected;
+                }
+                if (!retry && iteration>regularSteps) stats.fecExtendedRecovered++;
                 const out=bytes.slice(0,bytes.length-bch.bits/8);
                 for (let i=0; i<out.length; i++) out[i]^=scrambler[i];
                 return out;
