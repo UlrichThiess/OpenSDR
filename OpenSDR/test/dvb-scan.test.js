@@ -35,7 +35,6 @@ function fixture(origin=474e6,kind='sdrplay') {
         setTimeout(fn,ms) { assert.ok(ms<=2000); timers.add(fn); return fn; },
         clearTimeout(fn) { timers.delete(fn); }
     });
-    $('dvb-standard').value='auto';
     const view=init({ player:{sampleRate:48000,reset(){}}, source:()=>kind, found:{},
         persist(){}, refresh(){}, tune:async hz=>{
             tuned.push(hz);
@@ -116,10 +115,6 @@ test('USB-Luecken lassen die geoeffnete Kanalauswahl und Worker bestehen',()=>{
         assert.equal($('dvb-channel').value,'474000000');
     }
     assert.equal(workers.length,1);
-    $('dvb-standard').value='DVB-T2';
-    $('dvb-standard').change();
-    assert.equal(workers.at(-1).messages[0].standard,'DVB-T2');
-    assert.equal($('dvb-channel').children,options);
 });
 
 test('DVB-Testsignal startet die Wiedergabe auch auf demselben Kanal erneut',async()=>{
@@ -132,7 +127,7 @@ test('DVB-Testsignal startet die Wiedergabe auch auf demselben Kanal erneut',asy
     assert.equal(decoders.at(-1).messages[0].demo,true);
 });
 
-test('Suchworker erkennt das DVB-T2-I/Q-Signal automatisch und gezielt, aber nicht als DVB-T',()=>{
+test('Suchworker erkennt das DVB-T2-I/Q-Signal automatisch trotz alter manueller Standardwahl',()=>{
     const bytes=readFileSync(new URL('./fixtures/dvbt2-16k.iq8',import.meta.url));
     const re=new Float32Array(3400+bytes.length/2), im=re.slice();
     for (let k=0;k<bytes.length/2;k++) {
@@ -145,7 +140,7 @@ test('Suchworker erkennt das DVB-T2-I/Q-Signal automatisch und gezielt, aber nic
         self.onmessage({data:{scan:true,standard}});
         self.onmessage({data:{re,im,discontinuity:true}});
         assert.equal(messages.pop().consumed,re.length);
-        assert.deepEqual(messages.map(m=>m.detected),standard==='DVB-T'?[]:['DVB-T2']);
-        assert.equal(normalizePreferences({controls:{'dvb-standard':standard}}).controls['dvb-standard'],standard);
+        assert.deepEqual(messages.map(m=>m.detected),['DVB-T2']);
+        assert.equal(normalizePreferences({controls:{'dvb-standard':standard}}).controls['dvb-standard'],undefined);
     }
 });

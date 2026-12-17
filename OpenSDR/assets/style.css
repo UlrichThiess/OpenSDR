@@ -915,8 +915,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 /* DVB-T/T2: Programmtasten wie DAB, Bild mit unverzerrtem Seitenverhaeltnis. */
 #dvb-plp-row[hidden] { display:none; }
 #dvb-plp-row { grid-template-columns:auto 1fr; margin-top:8px; }
-.dvb-standard-row { grid-template-columns:auto 1fr; margin-bottom:8px; }
-.dvb-standard-row label, #dvb-plp-row label { grid-column:auto; }
+#dvb-plp-row label { grid-column:auto; }
 #dvb-quality:not(:empty) { margin-top:8px; line-height:1.45; }
 #dvb-services:not(:empty) { grid-template-columns: repeat(auto-fit,minmax(min(88px,100%),1fr)); margin-bottom: 0; }
 #dvb-services .dab-service { justify-content:center; min-width:0; padding:7px 4px; }

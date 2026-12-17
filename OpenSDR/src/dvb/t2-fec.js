@@ -146,15 +146,28 @@ export class Ldpc {
         this.index=Uint32Array.from({length:n},(_,i)=>i<k ? base(Math.floor(i/360))+i%360 :
             base(table.length+(i-k)%q)+Math.floor((i-k)/q));
     }
-    step(llr,first) {
+    step(llr,first,bytes=null) {
         const {index,llr:values,k}=this;
         if (first) {
             this.messages.fill(0);
-            for (let i=0; i<llr.length; i++) values[index[i]]=Math.max(-12000,Math.min(12000,Math.round(64*llr[i])));
+            // Nutzdaten direkt als Int16 quantisieren. Bei L1 wie bisher runden.
+            if (bytes) {
+                for (let i=0; i<llr.length; i++) values[index[i]]=Math.max(-12000,Math.min(12000,64*llr[i]))|0;
+            } else {
+                for (let i=0; i<llr.length; i++) values[index[i]]=Math.max(-12000,Math.min(12000,Math.round(64*llr[i])));
+            }
         }
         values[this.frozen]=16000;
         this.core.step(this.end);
-        for (let i=0; i<k; i++) llr[i]=values[index[i]];
+        if (bytes) {
+            // Im Nutzdatenpfad nur die Vorzeichen fuer die BCH-Pruefung lesen.
+            // Die naechste Iteration arbeitet direkt im WASM-Speicher weiter.
+            for (let i=0; i<bytes.length; i++) {
+                const p=index[8*i];
+                bytes[i]=(values[p]>>>8&128)|(values[p+1]>>>9&64)|(values[p+2]>>>10&32)|(values[p+3]>>>11&16)|
+                    (values[p+4]>>>12&8)|(values[p+5]>>>13&4)|(values[p+6]>>>14&2)|(values[p+7]>>>15&1);
+            }
+        } else for (let i=0; i<k; i++) llr[i]=values[index[i]];
     }
 }
 
@@ -220,7 +233,8 @@ export class PlpDecoder {
                 seq++;
             } while (shift>=length);
             const at = i => {
-                const k=(cells[i]+shift)%length;
+                let k=cells[i]+shift;
+                if (k>=length) k-=length;
                 return interleaved ? (k%rows)*cols+5*b+Math.floor(k/rows) : k;
             };
             let pos=at(0);
@@ -236,8 +250,8 @@ export class PlpDecoder {
     recover() {
         const { bch,ldpc,bytes,llr }=this;
         for (let iteration=0; iteration<=8; iteration++) {
-            if (iteration) ldpc.step(llr,iteration===1);
-            hardBytes(llr,bytes);
+            if (iteration) ldpc.step(llr,iteration===1,bytes);
+            else hardBytes(llr,bytes);
             if (bch.valid(bytes) || ((iteration===8) && bch.correct(bytes))) {
                 const out=bytes.slice(0,bytes.length-bch.bits/8);
                 for (let i=0; i<out.length; i++) out[i]^=scrambler[i];

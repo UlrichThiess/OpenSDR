@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.2.10.5', error, stack: error?.stack,
+            const details = { version: '2.2.10.6', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.2.10.5" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.2.10.6" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.10.5</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.10.6</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -238,7 +238,6 @@
       </section>
       <section class="dvb-card" aria-label="DVB-T / T2">
         <span id="dvb-count" class="panel-count" hidden></span>
-        <div class="dab-controls dvb-standard-row"><label for="dvb-standard">DVB-T / T2</label><select id="dvb-standard"><option value="auto">Automatisch</option><option>DVB-T</option><option>DVB-T2</option></select></div>
         <div class="dab-controls"><label for="dvb-channel">Kanal</label><select id="dvb-channel"></select><button id="dvb-search" type="button">Suchen</button></div>
         <div id="dvb-plp-row" class="dab-controls" hidden><label for="dvb-plp">PLP</label><select id="dvb-plp"></select></div>
         <input id="dvb-service" type="hidden" value="" />
@@ -428,6 +427,6 @@
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.2.10.5"></script>
+  <script defer src="./assets/app.js?v=2.2.10.6"></script>
 </body>
 </html>

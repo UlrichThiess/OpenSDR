@@ -9,7 +9,7 @@ self.onmessage = ({ data }) => {
         const send=data.scan
             ? block=>{ if (block.lock) self.postMessage({ detected:block.lock.standard }); }
             : (block,transfers=[])=>port.postMessage(block,transfers);
-        rx=new DvbReceiver(send,data.plp,data.standard);
+        rx=new DvbReceiver(send,data.plp);
         return;
     }
     if (data.discontinuity) rx.lost();

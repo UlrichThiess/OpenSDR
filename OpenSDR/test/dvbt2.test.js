@@ -149,3 +149,49 @@ test('Geteilte LOAS/LATM-Rahmen werden mit FAAD2 als 48-kHz-Stereo wiedergegeben
     media.close();
     assert.ok(peak>.02 && samples>=8192);
 });
+
+// Separat erzeugter kurzer 32K-Rahmen mit acht normalen FEC-Bloecken,
+// rotierter 64-QAM und zyklisch wiederholtem OpenSDR-Teststrom.
+for (const [delay,echo,noise] of [[0,0,.08],[820,.45,.025],[1584,.30,.03]]) {
+    test('DVB-T2 32K ext PP4 2/3: Bild und Ton mit '+delay+' Samples Echoverzoegerung',async()=>{
+        const bytes=fixture('dvbt2-32k.iq8'), prefix=1483;
+        const I=new Float32Array(prefix+bytes.length/2+2500), Q=I.slice();
+        let seed=5;
+        const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296-.5)*Math.sqrt(12)*noise;
+        const sample=i=>(bytes.readInt8(i)+(i>=2*delay ? echo*bytes.readInt8(i-2*delay) : 0))/32;
+        for (let k=0; k<bytes.length/2; k++) {
+            const a=k*2*Math.PI*500/8e6, x=sample(2*k), y=sample(2*k+1);
+            I[k+prefix]=x*Math.cos(a)-y*Math.sin(a)+random();
+            Q[k+prefix]=x*Math.sin(a)+y*Math.cos(a)+random();
+        }
+        let fec, pictures=0, samples=0, peak=0, packets=0;
+        const video=new Mpeg2();
+        const audio=new Media(({pcm,rate,unsupported})=>{
+            assert.equal(unsupported,undefined);
+            assert.equal(rate,48000);
+            peak=Math.max(peak,...pcm);
+            samples+=pcm.length/2;
+        },await mp2Module(codecs.mp2wasm));
+        const ts=new Transport(()=>{},(codec,data,pts)=>{
+            if (codec==='MPEG-2') video.feed(data,()=>pictures++);
+            if (codec==='MP2') audio.push(codec,data,pts);
+        });
+        const rx=new DvbReceiver(block=>{
+            if (block.lock) {
+                const {standard,fft,ext,pp,guard,rate,qam,config}=block.lock;
+                assert.deepEqual([standard,fft,ext,pp,guard,rate,qam],['DVB-T2',32768,true,4,'1/16','2/3','64-QAM']);
+                fec=new T2Fec(config,p=>{
+                    const at=(packets++*188)%original.length;
+                    assert.ok(original.subarray(at,at+188).equals(p));
+                    ts.push(p);
+                });
+            } else if (block.group) fec.receive(block.group);
+            else assert.fail('Unerwarteter Signalwechsel');
+        });
+        for (let i=0; i<I.length; i+=13753) rx.push(I.subarray(i,i+13753),Q.subarray(i,i+13753));
+        audio.close();
+        assert.equal(packets,228);
+        assert.equal(fec.errors,0);
+        assert.ok(pictures>=20 && samples>=32000 && peak>.01,JSON.stringify({pictures,samples,peak}));
+    });
+}

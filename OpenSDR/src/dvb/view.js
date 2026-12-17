@@ -11,7 +11,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
     const picker = $('dvb-channel'), search = $('dvb-search'), list = $('dvb-services');
     let active = false, running = false, hz = 0, rate = 0, selected = null, rows = [], lock = null;
     let rf, decoder, scan, pending = 0, previousLoss, lastPacket = 0, lastCount = 0;
-    const plp = $('dvb-plp'), standard = $('dvb-standard');
+    const plp = $('dvb-plp');
     let channelKey, dropped = false;
     const detected = new Map();
     const preferredPlp = new Map();
@@ -35,7 +35,6 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         }
         const value = options.some(c => c.hz === hz) ? String(hz) : '';
         if (picker.value !== value) picker.value = value;
-        standard.disabled = !!scan || preview() || source() === 'kiwi';
         plp.disabled = !!scan;
         const disabled = !!scan || source() === 'kiwi';
         if (picker.disabled !== disabled) picker.disabled = disabled;
@@ -124,7 +123,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         if ('lock' in data) {
             lock = data.lock;
             lastCount = lastPacket = statsAt = 0;
-            if (!scan) message(lock ? '' : searchMessage());
+            if (!scan) message(lock ? '' : t('Suche DVB-T oder DVB-T2 …'));
             $('dvb-plp-row').hidden = !lock?.plps || lock.plps.length < 2;
             if (lock?.plps) {
                 plp.replaceChildren(...lock.plps.map(id => new Option(String(id),id)));
@@ -147,14 +146,11 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
             }
         }
     }
-    function searchMessage() {
-        return standard.value === 'auto' || preview() ? t('Suche DVB-T oder DVB-T2 …') : standard.value + ' …';
-    }
     function reset() {
         close(); choices();
         if (!active || !running) { message(t('DVB-T / T2 · RSPduo mit 8 MS/s oder Testsignal')); return; }
         if (!preview() && source() !== 'sdrplay') { message(t('DVB-T / T2 · RSPduo mit 8 MS/s oder Testsignal')); return; }
-        message(scan ? '' : searchMessage());
+        message(scan ? '' : t('Suche DVB-T oder DVB-T2 …'));
         if (preview() && hz !== channels[0].hz) return;
         try {
             if (scan && !preview()) {
@@ -165,7 +161,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
                     if (data.detected) run.finish?.(data.detected);
                 };
                 worker.onerror = worker.onmessageerror = e => { if (worker === rf) fail(e); };
-                worker.postMessage({ scan:true, standard:standard.value });
+                worker.postMessage({ scan:true });
                 return;
             }
             const worker = decoder = new DecoderWorker();
@@ -179,7 +175,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
             rf.onerror = rf.onmessageerror = worker.onerror;
             rf.onmessage = worker.onmessage;
             worker.postMessage({ ...init, port:port2 },[port2]);
-            rf.postMessage({ port:port1, plp:preferredPlp.get(hz), standard:standard.value },[port1]);
+            rf.postMessage({ port:port1, plp:preferredPlp.get(hz) },[port1]);
         } catch (e) { fail(e); }
     }
     function cancel() {
@@ -244,13 +240,6 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         if (!results.size && active) message(t('Keine Kanäle gefunden'));
         persist();
     }
-    standard.addEventListener('change',() => {
-        if (scan || preview()) return;
-        delete found.sdrplay;
-        detected.clear();
-        reset();
-        persist();
-    });
     plp.addEventListener('change',() => {
         if (!lock?.plps?.includes(Number(plp.value)) || scan) return;
         preferredPlp.set(hz,Number(plp.value));

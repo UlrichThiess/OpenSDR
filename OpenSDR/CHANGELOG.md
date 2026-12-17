@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.6 – Automatischer DVB-Empfang und DVB-T2 bei Mehrwegeempfang
+
+- DVB-T und DVB-T2 werden bei Suche und Empfang immer automatisch erkannt. Die manuelle Auswahl entfällt, auch bei älteren gespeicherten Einstellungen.
+- Bei 32K, PP4 und Schutzintervall 1/16 nutzt der Decoder bei Bedarf die dichter verteilten P2-Piloten zur Entzerrung von Echos. Die LDPC-Fehlerkorrektur verarbeitet Nutzdaten schneller.
+- Neue Tests prüfen den Weg vom synthetischen 32K-Signal mit 64-QAM und Coderate 2/3 bis zu Bild und Ton, auch mit verzögertem Zweitsignal.
+
 ## 2.2.10.5 – DVB-Kanalsuche und Standardwahl
 
 - Im DVB-Fenster stehen **Automatisch**, **DVB-T** und **DVB-T2** zur Wahl. Die Einstellung gilt für Suchlauf und Empfang und wird gespeichert.
