@@ -7,6 +7,10 @@ import { withAxisDom } from './helpers/axis-dom.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 import { normalizePreferences } from '../src/preferences.js';
 
+function audioOrRfAfterShrink(initial, kind) {
+    return kind === 'audio' ? [...initial.slice(0, -1), 150] : [110, 170, 180];
+}
+
 function fixture(kind, run, saved) {
     withAxisDom(({ Element, window }) => {
         const audio = kind === 'audio', prefix = audio ? 'audio' : 'rf';
@@ -34,7 +38,7 @@ function fixture(kind, run, saved) {
 }
 
 for (const kind of ['audio', 'rf']) {
-    const minima = kind === 'audio' ? [72, 100, 100, 120] : [72, 120, 100];
+    const minima = kind === 'audio' ? [72, 100, 100, 120] : [72, 120, 180];
     const gaps = kind === 'audio' ? 52 : 43, initial = minima.map((_, i) => i === 0 ? 110 : 200), total = initial.reduce((a, b) => a + b), height = total + gaps;
     test(`${kind}: Fenster schrumpft vom letzten Bereich bis zum Pegel, Wachstum nur unten`, () => fixture(kind, ui => {
         assert.deepEqual(ui.controller.rows(), initial);
@@ -93,7 +97,7 @@ for (const kind of ['audio', 'rf']) {
             assert.deepEqual(ui.controller.rows(), initial); assert.equal(ui.writes(), 0);
         }
         ui.panel.fire('paneldockstart'); ui.resize(height - 50); ui.panel.fire('paneldockend');
-        assert.deepEqual(ui.controller.rows(), [...initial.slice(0, -1), 150]); assert.equal(ui.writes(), 1);
+        assert.deepEqual(ui.controller.rows(), audioOrRfAfterShrink(initial, kind)); assert.equal(ui.writes(), 1);
     }));
     test(`${kind}: Aeusserer Abbruch stellt neben Fensterhoehe die gesamte Aufteilung wieder her`, () => fixture(kind, ui => {
         ui.panel.fire('panelresizestart'); ui.resize(height - 200);
@@ -105,7 +109,7 @@ for (const kind of ['audio', 'rf']) {
         let saved, expected;
         fixture(kind, ui => {
             ui.splitters.at(-1).fire('pointerdown', { clientY: 100 }); ui.window.fire('pointermove', { clientY: -100 });
-            ui.resize(height - 50); assert.deepEqual(ui.controller.rows(), [...initial.slice(0, -1), 150]);
+            ui.resize(height - 50); assert.deepEqual(ui.controller.rows(), audioOrRfAfterShrink(initial, kind));
             ui.window.fire('pointerup', { clientY: -100 }); ui.resize(height);
             ui.splitters[0].fire('keydown', { key: 'ArrowUp' });
             saved = parseBackup(JSON.stringify(createBackup({ preferences: { controls: ui.controls() } })), createBackup({})).preferences.controls;
@@ -116,7 +120,7 @@ for (const kind of ['audio', 'rf']) {
 }
 
 test('Stapel erhaelt Summe sowie Mindest- und Pegelhoechsthoehen bei beliebigen Zuegen', () => {
-    for (const minima of [[72, 120, 100], [72, 100, 100, 120]]) {
+    for (const minima of [[72, 120, 180], [72, 100, 100, 120]]) {
         for (let total = 400; total <= 2000; total += 17) for (const delta of [-3000, -30, 0, 43, 3000]) for (let index = 0; index < minima.length - 1; index++) {
             const rows = fitStack(minima.map(() => 300), total, minima, [165]);
             const next = moveStackSplit(rows, minima, index, delta, [165]);
@@ -137,3 +141,20 @@ test('Alte und ungueltige Pegelhoehen werden beim Laden auf 72 bis 165 Pixel beg
         fixture(id.startsWith('audio') ? 'audio' : 'rf', ui => assert.equal(ui.controller.rows()[0], 165), { [id]: 2000 });
     }
 });
+
+test('Signal-Reset setzt die Aufteilung bei gleicher Fensterhoehe erneut auf 1:2', () => fixture('rf', ui => {
+    ui.resize(753);
+    ui.splitters[1].fire('keydown', { key: 'PageDown' });
+    ui.controller.reset();
+    const [meter,spectrum,waterfall] = ui.controller.rows();
+    assert.equal(meter, 110);
+    assert.ok(Math.abs(spectrum - 200) < 1e-8);
+    assert.ok(Math.abs(waterfall - 400) < 1e-8);
+    assert.equal(ui.controls()['rf-split'], 100 / 3);
+    ui.splitters[1].fire('keydown', { key: 'PageUp' });
+    ui.splitters[1].fire('dblclick');
+    assert.deepEqual(ui.controller.rows(), [110,200,400]);
+    ui.resize(415);
+    ui.controller.reset();
+    assert.deepEqual(ui.controller.rows(), [72,120,180]);
+}));

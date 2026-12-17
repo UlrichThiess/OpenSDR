@@ -22,7 +22,7 @@ export const controlDefaults = {
     'rsp-bias': false, 'rsp-fm-notch': false, 'rsp-dab-notch': false, 'rsp-am-notch': false, agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
     averaging: '0.3', 'waterfall-speed': 'normal', 'audio-meter-mode': 'bar', 'rf-meter-mode': 'bar', zoom: 0, contrast: 100,
-    'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50, 'rf-split': 30, 'rf-meter-height': 110, 'audio-meter-height': 110,
+    'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50, 'rf-split': 100 / 3, 'rf-meter-height': 110, 'audio-meter-height': 110,
     'audio-frequency-min': 20, 'audio-frequency-max': 20000, 'audio-filter-height': 120,
     'audio-averaging': '0.3', 'audio-peak-hold': 'off', 'audio-waterfall-speed': 'normal',
     'waterfall-palette': 'classic', 'audio-waterfall-palette': 'classic',
@@ -77,7 +77,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls['audio-contrast'] = range(input['audio-contrast'], 50, 200, 100);
     controls['audio-split'] = Number.isFinite(input['audio-split']) ? Math.max(0, Math.min(100, input['audio-split'])) : 50;
     controls['audio-filter-height'] = range(input['audio-filter-height'], 120, 2000, 120);
-    controls['rf-split'] = Number.isFinite(input['rf-split']) ? Math.max(0, Math.min(100, input['rf-split'])) : 30;
+    controls['rf-split'] = Number.isFinite(input['rf-split']) ? Math.max(0, Math.min(100, input['rf-split'])) : controlDefaults['rf-split'];
     for (const id of ['rf-meter-height', 'audio-meter-height']) controls[id] = range(input[id], 72, 165, 110);
     controls['audio-frequency-min'] = range(input['audio-frequency-min'], 20, 19950, 20);
     controls['audio-frequency-max'] = range(input['audio-frequency-max'], 70, 20000, 20000);
@@ -108,7 +108,7 @@ export function normalizePreferences(value, now = new Date()) {
     const frequencyOffset = Number.isFinite(scope.frequencyOffset) ? Math.max(-frequencyLimit, Math.min(frequencyLimit, scope.frequencyOffset)) : 0;
     controls['dab-service'] = /^\d{1,5}$/.test(input['dab-service']) && Number(input['dab-service']) <= 65535 ? String(input['dab-service']) : '';
     controls['dvb-service'] = /^\d{1,5}$/.test(input['dvb-service']) && Number(input['dvb-service']) <= 65535 ? String(input['dvb-service']) : '';
-    if (mode === 'DVB' && rsp) { controls['sample-rate'] = '8000000'; controls['direct-sampling'] = 'off'; }
+    if (mode === 'DVB' && (rsp || controls.source === 'demo')) { controls['sample-rate'] = '8000000'; controls['direct-sampling'] = 'off'; }
     if (mode === 'DAB') { controls['sample-rate'] = '2048000'; controls['direct-sampling'] = 'off'; }
     controls.bandwidth = choice(input.bandwidth, bandwidthOptions[mode], null);
     controls['station-search'] = typeof input['station-search'] === 'string' ? input['station-search'].slice(0, 500) : '';

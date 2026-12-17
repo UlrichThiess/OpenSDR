@@ -17,7 +17,7 @@ function fixture(origin=474e6,kind='sdrplay') {
     const make = () => Object.assign(element(), {
         value:'', addEventListener(type,fn) { this[type]=fn; },
         add(item) { this.children.push(item); }, append(item) { this.children.push(item); },
-        getContext:()=>({ clearRect() {} })
+        getContext:()=>({ clearRect() {}, drawImage() {} })
     });
     const $ = id => { if (!fields.has(id)) fields.set(id,make()); return fields.get(id); };
     class Worker {
@@ -378,4 +378,20 @@ test('DVB-Pruefton ohne Pausen, Pegelspruenge oder Pufferneustarts bei unregelma
     await self.onmessage({data:{select:1}});
     assert.equal(received, 1920);
     assert.equal(frames, 1);
+});
+
+test('DVB zeigt Bildformat und Codecs in der Hilfe und entfernt sie beim Umschalten', t => {
+    const html = readFileSync(new URL('../src/index.html',import.meta.url), 'utf8');
+    assert.doesNotMatch(html, /dvb-video-info|Doppelklick für Vollbild/);
+    t.mock.method(DvbPlayback.prototype,'video',function(frame) { this.draw(frame); });
+    const { $, decoders } = fixture();
+    const decoder = decoders[0], canvas = $('dvb-video');
+    const rows = [{id:1,label:'TV',video:'HEVC',audio:'E-AC-3'}, {id:2,label:'TV 2',video:'H.264'}];
+    decoder.send({rows,id:1});
+    decoder.send({frame:{displayWidth:1920, displayHeight:1080}});
+    assert.equal(canvas.dataset.help, '1920 × 1080 · HEVC · E-AC-3');
+    decoder.send({rows,id:2});
+    assert.equal(canvas.dataset.help, undefined);
+    decoder.send({frame:{displayWidth:320,displayHeight:180}});
+    assert.equal(canvas.dataset.help, '320 × 180 · H.264');
 });

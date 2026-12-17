@@ -382,3 +382,27 @@ test('Leertaste ueber Titeln speichert den Klappzustand; Greifcursor gilt schon 
         assert.equal(layout.classList.contains('panel-grabbing'), false);
     });
 });
+
+test('DVB-Video passt per Doppelklick auf Titel und Hoehengriff das Bildformat an und speichert die Hoehe', () => {
+    const storage = memory();
+    fixture(storage, ({layout, panels, window}) => {
+        const panel = panels.video, bar = panel.querySelector('.panel-bar');
+        const canvas = new Element('canvas');
+        Object.assign(canvas, { id:'dvb-video', width:1920, height:1080,
+            getBoundingClientRect: () => ({width:480, height:panel.offsetHeight - 54}) });
+        panel.querySelector('.video-card').append(canvas);
+        const point = {pointerType:'mouse', pointerId:1, button:0, clientX:5, clientY:10};
+        bar.fire('pointerdown', point);
+        assert.equal(bar.hasPointerCapture(1), true);
+        window.fire('pointerup', point);
+        bar.fire('dblclick');
+        assert.equal(layout.snapshot().collapsed.video, false);
+        assert.equal(layout.snapshot().heights.video, 324);
+        canvas.width = 1440;
+        panel.querySelector('.panel-resize').fire('dblclick');
+        assert.equal(layout.snapshot().heights.video, 414);
+        canvas.fire('dblclick');
+        assert.equal(layout.snapshot().heights.video, 414);
+    });
+    fixture(storage, ({layout}) => assert.equal(layout.snapshot().heights.video, 414));
+});

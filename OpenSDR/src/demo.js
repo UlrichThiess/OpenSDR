@@ -1,10 +1,31 @@
+import { channels } from './dvb/channels.js';
 import { DabDemo } from './dab.js';
 import { t } from './i18n.js';
 import { makeRdsBlock } from './rds.js';
 
+// Derselbe mit dem Test-Transportstrom modulierte 16K-Rahmen wie im
+// DVB-T2-Decodertest. Vite bettet ihn in die lokale Browserdatei ein.
+async function loadDvbSignal() {
+    const response = await fetch(new URL('../test/fixtures/dvbt2-16k.iq8', import.meta.url));
+    if (!response.ok) throw Error('DVB-T2 I/Q: ' + response.status);
+    return new Int8Array(await response.arrayBuffer());
+}
+
+function dvbSignal(bytes) {
+    if (!bytes.length || bytes.length % 2) throw Error('DVB-T2 I/Q');
+    const I = new Float32Array(bytes.length / 2), Q = new Float32Array(I.length);
+    for (let i = 0; i < I.length; i++) {
+        I[i] = bytes[2*i] / 128;
+        Q[i] = bytes[2*i+1] / 128;
+    }
+    return { I, Q };
+}
+
 // Kuenstlicher UKW-Sender auf 99,5 MHz mit 440-Hz-Ton und RDS TESTFM.
 export class DemoSource {
-    constructor(getMode = () => 'WBFM') {
+    constructor(getMode = () => 'WBFM', loadSignal = loadDvbSignal) {
+        this.loadSignal = loadSignal;
+        this.dvbOffset = 0;
         this.getMode = getMode; this.dabDemo = new DabDemo();
         this.rate = 1024000;
         this.frequency = 99500000;
@@ -42,8 +63,23 @@ export class DemoSource {
         if (this.getMode() === 'DAB') return this.dabDemo.read(length, this.frequency);
         const I = new Float32Array(length);
         const Q = new Float32Array(length);
-        // Die TV-Demo verwendet einen MPEG-TS, kein kuenstliches HF-Spektrum.
-        if (this.getMode() === 'DVB') return { I, Q, frequency:this.frequency };
+        if (this.getMode() === 'DVB') {
+            const frequency = this.frequency;
+            if (frequency === channels[0].hz) {
+                this.dvbSignal ??= this.loadSignal().then(dvbSignal);
+                const signal = await this.dvbSignal;
+                if (this.closed) throw new Error(t('Testsignal beendet'));
+                for (let pos = 0; pos < length;) {
+                    const start = this.dvbOffset;
+                    const end = Math.min(signal.I.length, start + length - pos);
+                    I.set(signal.I.subarray(start, end), pos);
+                    Q.set(signal.Q.subarray(start, end), pos);
+                    this.dvbOffset = end % signal.I.length;
+                    pos += end - start;
+                }
+            }
+            return { I, Q, frequency };
+        }
         const offset = 99500000 - this.frequency;
         const amplitude = Math.abs(offset) < this.rate * .45 ? .7 : 0;
         const tau = 2 * Math.PI;

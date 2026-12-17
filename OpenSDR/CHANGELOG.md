@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.15 – Signalaufteilung und DVB-Video
+
+- Nach dem Zurücksetzen des Layouts sind die Filterfavoriten eingeklappt. Vom Platz unter dem Pegelmesser erhält das Signal-Spektrum ein Drittel und der Wasserfall zwei Drittel. Die Mindesthöhen betragen 120 und 180 Pixel.
+- Das DVB-Testsignal auf Kanal 21 liefert I/Q-Daten für Spektrum und Wasserfall.
+- Ein Doppelklick auf Kopfzeile oder Höhenregler passt die Fensterhöhe an das Videoformat an. Auflösung und Codecs stehen in der Hilfe am Bild.
+
 ## 2.2.10.14 – DVB-Prüfton
 
 - Beim DVB-Testsignal auf Kanal 21 wiederholt sich der dekodierte 440-Hz-Ton ohne die kurze Stille am Schleifenübergang. Bild und Ton folgen einem gemeinsamen Zeitplan. Pro Sekunde werden genau 48.000 Audiosamples je Kanal ausgegeben.

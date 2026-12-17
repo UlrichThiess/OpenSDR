@@ -9,7 +9,7 @@ const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1')
 const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'video', 'rds', 'tmc', 'bands', 'receiver'], main: ['spectrum'], side: ['audio', 'stations'], bottom: [], width: null, collapsed: { bands: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
 const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], bands: ['.bands-card', t('Bandwahl')], spectrum: ['.spectrum-card', t('Signal')], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T / T2'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Senderliste')] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'dvb', 'rds']);
-export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 397, rds: 120, tmc: 180, dab: 300, video: 150, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
+export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, bands: 200, spectrum: 477, rds: 120, tmc: 180, dab: 300, video: 150, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
 
 // Das gemeinsame Fenster uebernimmt den Platz des Spektrums, ersatzweise des Wasserfalls.
 // Die Migration entfernt den alten Schluessel und ist damit wiederholbar ohne Hoehenzuwachs.
@@ -360,7 +360,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         layout.classList.remove('dragging', 'panel-grabbing');
         if (current.active) Object.values(panels).forEach(item => item.dispatchEvent?.(new Event('paneldockend')));
         Object.values(zones).forEach((zone) => zone.classList.remove('drop-target'));
-        if (layout.hasPointerCapture(current.pointerId)) layout.releasePointerCapture(current.pointerId);
+        if (current.capture.hasPointerCapture(current.pointerId)) current.capture.releasePointerCapture(current.pointerId);
         if (current.active) current.grip.focus({ preventScroll: true });
         save();
     }
@@ -413,8 +413,9 @@ export function initLayout({ onStorageError = () => {} } = {}) {
             event.preventDefault(); grip.focus({ preventScroll: true });
             layout.classList.add('panel-grabbing');
             drag = { panel, grip, name, pointerId: event.pointerId, pointerType: event.pointerType, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, active: false, valid: false };
-            // Der Empfaenger der Zeigerereignisse wird beim Umhaengen nicht entfernt.
-            layout.setPointerCapture(event.pointerId);
+            // Beim Video muss der Doppelklick die Kopfzeile erreichen.
+            drag.capture = id === 'video' ? bar : layout;
+            drag.capture.setPointerCapture(event.pointerId);
         });
         const body = document.createElement('div'); body.className = 'panel-content'; body.id = `panel-content-${id}`; body.append(content);
         panel.append(bar, body); panels[id] = panel;
@@ -450,6 +451,19 @@ export function initLayout({ onStorageError = () => {} } = {}) {
             if (!['ArrowUp', 'ArrowDown', 'Home'].includes(event.key)) return;
             event.preventDefault(); setPanelHeight(id, event.key === 'Home' ? null : panel.offsetHeight + (event.key === 'ArrowDown' ? 20 : -20));
         });
+        if (id === 'video') {
+            const fitVideo = event => {
+                if (event.target === toggle || drag?.active || sizing) return;
+                const canvas = content.querySelector('#dvb-video');
+                if (!canvas?.width || !canvas.height || document.fullscreenElement === canvas) return;
+                if (collapsed[id]) setCollapsed(id, false);
+                const image = canvas.getBoundingClientRect();
+                const chrome = panel.getBoundingClientRect().height - image.height;
+                if (image.width) setPanelHeight(id, chrome + image.width * canvas.height / canvas.width);
+            };
+            bar.addEventListener('dblclick', fitVideo);
+            resize.addEventListener('dblclick', fitVideo);
+        }
         panel.append(resize);
     }
     const releaseDrag = (event) => {

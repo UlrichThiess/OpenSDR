@@ -215,3 +215,12 @@ test('Auch viele oder umgebrochene Favoriten bestimmen die Mindesthoehe ohne Scr
     ui.columns(3); assert.equal(ui.minimum(), 514 + summaryExtra + Math.ceil(count / 3) * 32);
     assert.match(ui.button(0).dataset.help, /Grundpegel: -18 dB/); assert.match(ui.button(0).dataset.help, /Filter 1 \(F1\):/);
 }, Array.from({ length: 30 }, (_, i) => ({ name: `Favorit ${i}`, filter })), 514, 'manual', true));
+
+test('Layout-Reset klappt Filterfavoriten ein und erhaelt gespeicherte Filter', async () => fixture(async ui => {
+    const saved = ui.view.snapshot();
+    assert.equal(ui.favorites.open, true);
+    ui.view.collapse();
+    await ui.fire(ui.favorites, 'toggle');
+    assert.equal(ui.favorites.open, false);
+    assert.deepEqual(ui.view.snapshot(), saved);
+}, [{ name: 'Eigener Filter', filter }], 700, 'manual', true));

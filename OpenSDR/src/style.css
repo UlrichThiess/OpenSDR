@@ -509,7 +509,7 @@ main { padding: 6px 0; min-width: 0; }
 
 .dock-panel[data-panel=tmc] { height: 280px; min-height: 180px; }
 .dock-panel[data-panel=stations] { height: 360px; min-height: 180px !important; }
-.dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 620px; min-height: 397px; }
+.dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 620px; min-height: 477px; }
 .panel-content > .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }
 .panel-content > .presets-card { padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .panel-content > .presets-card h2 { display: none; }
@@ -669,7 +669,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .audio-stack { display: grid; grid-template-rows: 110px 9px minmax(363px, 1fr); flex: 1 1 0; min-width: 0; min-height: 444px; }
 .audio-meter-splitter { grid-row: 2; }
 .audio-stack > .audio-views { grid-row: 3; }
-.rf-views { display: grid; grid-template-rows: 110px 9px minmax(254px, 1fr); flex: 1 1 0; min-height: 335px; min-width: 0; margin-top: 8px; }
+.rf-views { display: grid; grid-template-rows: 110px 9px minmax(334px, 1fr); flex: 1 1 0; min-height: 415px; min-width: 0; margin-top: 8px; }
 .rf-meter-splitter { grid-row: 2; margin-right: 12px; }
 .rf-views > .rf-plots { grid-row: 3; }
 .rf-card #rf-meter-canvas { cursor: pointer; }
@@ -765,7 +765,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .dab-service { display: flex; justify-content: space-between; gap: 10px; text-align: left; padding: 10px; border: 1px solid #37465b; border-radius: 6px; background: #1d2b3c; color: #c2d4e2; }
 .dab-service[aria-pressed="true"] { background: #235a5c; border-color: #43d5c7; color: #eafffb; }
 .dab-service:disabled { opacity: .5; }
-#dab-status, #dvb-video-info { color: #95aabe; font-size: 14px; }
+#dab-status { color: #95aabe; font-size: 14px; }
 #dab-ensemble { display: block; margin-top: 12px; }
 #tmc-status { color: #95aabe; font-size: 14px; }
 #traffic-filter[hidden] { display: none; }
@@ -781,7 +781,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 
 /* Gemeinsame HF-Ansicht: identische Breite und eine Frequenzskala am Trenner. */
 .dock-panel[data-panel="spectrum"] > .panel-content { overflow: hidden; }
-.rf-plots { --rf-gutter: 44px; display: grid; grid-template-rows: minmax(0, 3fr) 34px minmax(0, 7fr); flex: 1 1 0; min-height: 0; min-width: 0; margin-right: 12px; }
+.rf-plots { --rf-gutter: 44px; display: grid; grid-template-rows: minmax(0, 1fr) 34px minmax(0, 2fr); flex: 1 1 0; min-height: 0; min-width: 0; margin-right: 12px; }
 .rf-card .frequency-chart { margin: 0; border: 0; border-radius: 0; min-height: 0; min-width: 0; grid-template-columns: minmax(0, 1fr) var(--rf-gutter); }
 .rf-card .spectrum-chart { grid-template-rows: 22px minmax(0, 1fr); }
 #kiwi-spectrum-status {
@@ -936,7 +936,6 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #dvb-services span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
 [data-panel=video] .panel-bar.has-caption { grid-template-columns: max-content minmax(0,1fr); }
 [data-panel=video] .panel-caption { text-align:right; }
-#panel-content-video > .video-card { flex:1 1 0; min-height:0; display:flex; flex-direction:column; padding:6px; }
+#panel-content-video > .video-card { flex:1 1 0; min-height:0; display:flex; flex-direction:column; padding:0; }
 #dvb-video { display:block; width:100%; min-height:0; object-fit:contain; flex:1 1 auto; background:#03070a; border-radius:4px; }
 #dvb-video:fullscreen { height:100%; border-radius:0; }
-#dvb-video-info:not(:empty) { padding:6px 0 0; text-align:center; font-size:12px; flex:none; }

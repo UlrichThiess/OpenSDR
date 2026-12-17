@@ -178,7 +178,7 @@
           <div id="rf-meter-splitter" class="plot-height-splitter rf-meter-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="rf-meter rf-spectrum-section" aria-label="Signalpegelhöhe" data-help="Signalpegelhöhe ziehen · ↑/↓: ändern · Doppelklick: Standard"></div>
           <input id="rf-meter-height" type="hidden" value="110" />
           <input id="rf-meter-mode" type="hidden" value="bar" />
-          <input id="rf-split" type="hidden" value="30" />
+          <input id="rf-split" type="hidden" value="33.333333333333336" />
           <div id="rf-plots" class="rf-plots">
             <div id="rf-spectrum-section" class="chart-wrap spectrum-chart frequency-chart">
               <div class="spectrum-perspective" hidden><div class="spectrum-perspective-track"><button id="spectrum-perspective" class="spectrum-perspective-handle" type="button" role="slider" aria-label="Fluchtpunkt des Signalspektrums" aria-valuemin="-45" aria-valuemax="45" aria-valuenow="0" aria-valuetext="0°">↔</button></div></div>
@@ -190,7 +190,7 @@
             <div class="plot-divider rf-divider">
               <div id="rf-frequency" class="frequency-axis" role="group" aria-label="Frequenzskala in MHz" data-help="Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: gesamter Empfangsbereich"><div id="rf-frequency-ticks" class="chart-tick-row" aria-hidden="true"></div></div>
               <output id="contrast-output" class="contrast-readout" aria-label="Kontrast">100 %</output>
-              <div id="rf-splitter" class="plot-height-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="rf-spectrum-section rf-waterfall-section" aria-label="Höhenverhältnis Spektrum und Wasserfall" aria-valuemin="10" aria-valuemax="90" aria-valuenow="30" data-help="Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 30:70"></div>
+              <div id="rf-splitter" class="plot-height-splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="rf-spectrum-section rf-waterfall-section" aria-label="Höhenverhältnis Spektrum und Wasserfall" aria-valuemin="10" aria-valuemax="90" aria-valuenow="33" data-help="Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 1:2"></div>
             </div>
             <div id="rf-waterfall-section" class="chart-wrap waterfall-chart frequency-chart">
               <div class="waterfall-legend"><div id="waterfall-gradient" role="slider" tabindex="0" aria-label="Wasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" data-help="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div></div>
@@ -248,8 +248,7 @@
       </section>
       <section class="video-card" aria-label="DVB · Video">
         <strong id="dvb-video-title" class="panel-caption"></strong>
-        <canvas id="dvb-video" width="320" height="180" aria-label="DVB · Video" data-help="Doppelklick für Vollbild"></canvas>
-        <div id="dvb-video-info"></div>
+        <canvas id="dvb-video" width="320" height="180" aria-label="DVB · Video"></canvas>
       </section>
       <section class="rds-card" aria-label="RDS / DLS">
         <span id="rds-count" class="panel-count" data-help="Anzahl der Meldungen" hidden></span>

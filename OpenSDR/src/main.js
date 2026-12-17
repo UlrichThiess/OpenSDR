@@ -396,10 +396,13 @@ function changeMode(mode, bandwidth = null) {
     audioPlayer.reset();
     dab.setEnabled(mode === 'DAB');
     dabView?.setMode(mode === 'DAB', state.playing);
-    if (tv || previousMode === 'DVB') dvb.setMode(tv, state.hz, preferencesReady);
+    if (tv || previousMode === 'DVB') {
+        dvb.setMode(tv, state.hz, preferencesReady);
+        if (receiverSource() === 'demo') updateReceiverControls();
+    }
     renderStations();
     if (tv) {
-        const rate = receiverSource() === 'sdrplay' ? DVB_RATE : receiverSource() === 'demo' ? 1024000 : Number($('rtl-sample-rate').value);
+        const rate = receiverSource() === 'usb' ? Number($('rtl-sample-rate').value) : DVB_RATE;
         $('sample-rate').value = String(rate);
         $('direct-sampling').value = 'off';
         radio.setSampleRate(rate).catch(error => showMessage(error.message, true));
@@ -411,6 +414,11 @@ function changeMode(mode, bandwidth = null) {
         radio.setSampleRate(DAB_RATE).catch(error => showMessage(error.message, true));
         radio.setDirectSamplingMethod(DirectSampling.Off).catch(error => showMessage(error.message, true));
         dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
+        setAxes();
+    }
+    if ((previousMode === 'DAB' || previousMode === 'DVB') && !digital && receiverSource() === 'demo') {
+        $('sample-rate').value = '1024000';
+        radio.setSampleRate(1024000).catch(error => showMessage(error.message, true));
         setAxes();
     }
     if ((previousMode === 'DAB' || previousMode === 'DVB') && !digital && $('source').value === 'usb') {
@@ -686,7 +694,7 @@ async function switchSource(value, { start = false } = {}) {
             const range = selectedKiwi().bands;
             if (state.hz < Math.max(100000, range[0]) || state.hz > range[1]) await tune(Math.max(100000, range[0], Math.min(7100000, range[1])));
         } else {
-            $('sample-rate').value = value === 'demo' ? '1024000' : state.mode === 'DVB' && receiverSource() === 'sdrplay' ? String(DVB_RATE) : state.mode === 'DAB' ? '2048000' : $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
+            $('sample-rate').value = state.mode === 'DVB' && receiverSource() !== 'usb' ? String(DVB_RATE) : value === 'demo' ? '1024000' : state.mode === 'DAB' ? '2048000' : $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
             await radio.setSampleRate(Number($('sample-rate').value));
             if (value === 'demo' && state.mode === 'DVB') { changeMode('DVB'); await tune(dvbChannels[0].hz); }
             else if (value === 'demo') { changeMode('WBFM'); await tune(99500000); }
@@ -1317,9 +1325,10 @@ function updateReceiverControls() {
     $('usb-device-row').hidden = demo || remote;
     $('rsp-controls').hidden = !rsp || remote;
     for (const id of ['rtl-gain-controls', 'rtl-direct-row', 'rtl-bias-row']) $(id).hidden = rsp || demo || remote;
-    const rate = $('sample-rate').value, rates = remote ? [String(KIWI_SPAN)] : rsp ? RSP_RATES : RTL_RATES;
+    const demoTv = demo && state.mode === 'DVB';
+    const rate = $('sample-rate').value, rates = remote ? [String(KIWI_SPAN)] : demoTv ? [String(DVB_RATE)] : rsp ? RSP_RATES : RTL_RATES;
     $('sample-rate').replaceChildren(...rates.map(value => new Option(new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(Number(value) / 1e6) + ' MS/s', value)));
-    $('sample-rate').value = remote ? String(KIWI_SPAN) : rsp && state.mode === 'DVB' ? String(DVB_RATE) : state.mode === 'DAB' ? '2048000' : rates.includes(rate) ? rate : '2048000';
+    $('sample-rate').value = remote ? String(KIWI_SPAN) : demoTv || (rsp && state.mode === 'DVB') ? String(DVB_RATE) : state.mode === 'DAB' ? '2048000' : rates.includes(rate) ? rate : '2048000';
     $('sample-rate').disabled = remote || state.mode === 'DVB' || state.mode === 'DAB';
     $('direct-sampling').disabled = rsp || state.mode === 'DVB' || state.mode === 'DAB';
     const tuner = $('rsp-tuner').value;
@@ -1628,7 +1637,12 @@ function setSettingsSavingEnabled(enabled) {
 }
 initSettingsMenu({
     snapshot: () => ({ preferences: currentPreferences(), layout: layout.snapshot(), favorites: state.custom, rdsHistory: radioTextHistory.snapshot() }),
-    resetLayout: () => layout.reset(),
+    resetLayout: () => {
+        audioFilterFavorites.collapse();
+        layout.reset();
+        rfSplit.reset();
+        persistPreferences();
+    },
     restore: (backup) => {
         // Alte Handler und noch eintreffende RDS-Daten duerfen die
         // importierten Werte bis zum Neuladen nicht ueberschreiben.
@@ -1665,7 +1679,7 @@ dvb.setFrequency(state.hz, false);
 dvb.choices();
 initAudioFilterSplit(persistPreferences);
 const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences);
-initRfSplit(persistPreferences);
+const rfSplit = initRfSplit(persistPreferences);
 rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
     get: plotBounds,
     set: bounds => rfZoom.spectrum.setBounds(bounds, state.hz, Number($('sample-rate').value)),

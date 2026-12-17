@@ -70,5 +70,11 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
     dialog.addEventListener('close', () => $('graph').focus({ preventScroll: true }));
     const observer = new ResizeObserver(grow); observer.observe(region);
     render();
-    return { snapshot: () => normalizeAudioFilterFavorites(items), sort: () => sort, refreshActive: render.refreshActive };
+    return { snapshot: () => normalizeAudioFilterFavorites(items), sort: () => sort, refreshActive: render.refreshActive,
+        collapse() {
+            // Der Layout-Reset legt die Fensterhoehe selbst fest.
+            previousOpen = false;
+            region.open = false;
+        }
+    };
 }

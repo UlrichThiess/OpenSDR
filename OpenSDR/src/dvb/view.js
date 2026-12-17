@@ -93,7 +93,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         playback.reset();
         ctx.clearRect(0,0,canvas.width,canvas.height);
         $('dvb-video-title').textContent = '';
-        $('dvb-video-info').textContent = '';
+        delete canvas.dataset.help;
     }
     function draw(frame) {
         if (unsupported.endsWith(' · '+station()?.video)) unsupported = '';
@@ -101,7 +101,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         ctx.drawImage(frame,0,0,w,h);
         const info = [w+' × '+h,station()?.video,station()?.audio].filter(Boolean).join(' · ');
-        if ($('dvb-video-info').textContent !== info) $('dvb-video-info').textContent = info;
+        if (canvas.dataset.help !== info) canvas.dataset.help = info;
     }
     function programs(next,id) {
         if (selected !== id) { unsupported = ''; clearVideo(); pcm.reset(); if (active) player.reset(); }

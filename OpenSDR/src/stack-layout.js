@@ -113,5 +113,9 @@ export function initStackLayout({ area, splitters, minima, maxima = [], gaps, re
     });
     new ResizeObserver(render).observe(area);
     render();
-    return { render, rows: () => rows && [...rows] };
+    return { render, rows: () => rows && [...rows], reload() {
+        if (drag) finish({ pointerId: drag.id }, true);
+        rows = outerRows = null;
+        render();
+    } };
 }

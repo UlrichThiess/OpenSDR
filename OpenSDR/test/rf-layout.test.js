@@ -28,5 +28,5 @@ test('HF-Aufteilung und migrierte Teilimporte behalten ihre Werte in JSON-Sicher
     assert.equal(partial.preferences.controls['rf-split'], 67);
     assert.equal(normalizePreferences({ controls: { 'rf-split': -1 } }).controls['rf-split'], 0);
     assert.equal(normalizePreferences({ controls: { 'rf-split': 200 } }).controls['rf-split'], 100);
-    assert.equal(normalizePreferences({}).controls['rf-split'], 30);
+    assert.equal(normalizePreferences({}).controls['rf-split'], 100 / 3);
 });

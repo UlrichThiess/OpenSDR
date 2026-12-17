@@ -19,7 +19,6 @@ export const english = {
     "Aufzeichnung abgebrochen": "Recording cancelled",
     "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB": "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB",
     "Alle Kanäle": "All channels",
-    "Doppelklick für Vollbild": "Double-click for full screen",
     "Verschlüsselt": "Encrypted",
     "DVB-Decoder angehalten": "DVB decoder stopped",
     "Kein freies TV-Programm": "No free-to-air TV programme",
@@ -153,7 +152,7 @@ export const english = {
     'HF-Frequenzbereich verschieben': 'Shift RF frequency range',
     'Links: untere Frequenz ziehen · rechts: obere Frequenz · Mitte: beide · Doppelklick: gesamter Empfangsbereich': 'Left: drag lower frequency · right: upper frequency · middle: both · double-click: full reception range',
     'Spektrum / Wasserfall': 'Spectrum / Waterfall',
-    'Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 30:70': 'Drag to resize · ↑/↓: adjust · Double-click: 30:70',
+    'Verhältnis ziehen · ↑/↓: ändern · Doppelklick: 1:2': 'Drag to resize · ↑/↓: adjust · Double-click: 1:2',
 
     'Warte auf TPEG-Datendienst …': 'Waiting for a TPEG data service …',
     'Warte auf TPEG-Dienstinformationen …': 'Waiting for TPEG service information …',

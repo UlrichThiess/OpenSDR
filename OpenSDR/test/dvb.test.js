@@ -129,3 +129,33 @@ test('Bei einer DVB-Luecke bleiben Programmdaten, aber keine Paketfragmente best
     assert.equal(ts.names.get(2),'Testbild');
     assert.equal(ts.cc.size+ts.pes.size+ts.sections.size,0);
 });
+
+test('Kanal 21 speist das DVB-T2-Testsignal lueckenlos in die HF-Anzeige ein', async () => {
+    const { DemoSource } = await import('../src/demo.js');
+    const { normalizePreferences } = await import('../src/preferences.js');
+    const { controls } = normalizePreferences({ mode:'DVB', controls:{ source:'demo' } });
+    assert.equal(controls['sample-rate'], '8000000');
+    const bytes = new Int8Array(readFileSync(new URL('./fixtures/dvbt2-16k.iq8', import.meta.url)));
+    let loads = 0;
+    const source = new DemoSource(() => 'DVB', async () => { loads++; return bytes; });
+    await source.setSampleRate(Number(controls['sample-rate']));
+    await source.setCenterFrequency(474e6);
+    await source.startReceiving();
+    let at = 0;
+    for (const length of [1024, 400000, 1999]) {
+        const {I,Q,frequency} = await source.readSamples(length);
+        assert.equal(frequency, 474e6);
+        assert.equal(I.length, length);
+        assert.ok(I.some(x => x !== 0) && Q.some(x => x !== 0));
+        for (let n=0; n<length; n++) {
+            assert.equal(I[n], bytes[at] / 128);
+            assert.equal(Q[n], bytes[at+1] / 128);
+            at = (at + 2) % bytes.length;
+        }
+    }
+    assert.equal(loads, 1);
+    await source.setCenterFrequency(482e6);
+    const {I,Q} = await source.readSamples(1024);
+    assert.ok(!I.some(Boolean) && !Q.some(Boolean));
+    await source.close();
+});
