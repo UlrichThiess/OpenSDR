@@ -7,6 +7,8 @@ const rows = [
     ["Aufzeichnung abgebrochen", "Enregistrement annulé", "Registrazione annullata"],
     ["RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB"],
     ["Alle Kanäle", "Tous les canaux", "Tutti i canali"],
+    ["Suchergebnis", "Résultats de recherche", "Risultati della ricerca"],
+    ["Internetprogramm über HbbTV", "Chaîne Internet via HbbTV", "Canale Internet tramite HbbTV"],
     ["Verschlüsselt", "Chiffré", "Criptato"],
     ["DVB-Decoder angehalten", "Décodeur DVB arrêté", "Decoder DVB arrestato"],
     ["Kein freies TV-Programm", "Aucune chaîne TV en clair", "Nessun canale TV in chiaro"],

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.10.20 – DVB-T2 auf Kanal 33 und gespeicherte Suchläufe
+
+- Der Decoder verwendet bei 16K, PP2 und Schutzintervall 19/128 das dichtere P2-Pilotraster zur Entzerrung bei Mehrwegeempfang. HbbTV-Internetangebote mit gemeinsamem Hinweisbild und ohne Tonspur sind als solche gekennzeichnet.
+- Die DVB-Senderbuttons haben die Breite der DAB-Buttons. DAB und DVB wechseln zwischen „Alle Kanäle“ und „Suchergebnis“. Die Kanalfilter bleiben lokal gespeichert, bei DVB auch der erkannte Standard und die letzte manuelle PLP-Wahl je Kanal.
+
 ## 2.2.10.19 – Empfindlichkeit des Icom RC-28
 
 - Unter Einstellungen → Icom RC-28 stehen vier Empfindlichkeitsstufen zur Wahl. Die Voreinstellung Mittel halbiert die bisherige Drehgeschwindigkeit der Abstimmung. Hoch entspricht der bisherigen Empfindlichkeit.

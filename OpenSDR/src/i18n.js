@@ -19,6 +19,8 @@ export const english = {
     "Aufzeichnung abgebrochen": "Recording cancelled",
     "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB": "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB",
     "Alle Kanäle": "All channels",
+    "Suchergebnis": "Scan results",
+    "Internetprogramm über HbbTV": "Internet channel via HbbTV",
     "Verschlüsselt": "Encrypted",
     "DVB-Decoder angehalten": "DVB decoder stopped",
     "Kein freies TV-Programm": "No free-to-air TV programme",

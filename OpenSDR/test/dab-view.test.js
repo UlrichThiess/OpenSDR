@@ -8,7 +8,7 @@ import { element } from './helpers/element.js';
 test('DAB-Zaehler und Senderauswahl folgen der Programmliste und leeren sich beim Kanalwechsel', t => {
     const oldDocument = globalThis.document, oldOption = globalThis.Option;
     t.after(() => { globalThis.document = oldDocument; globalThis.Option = oldOption; });
-    const make = () => ({ ...element(), addEventListener() {}, append(...children) { this.children.push(...children); } });
+    const make = () => ({ ...element(), addEventListener(type,fn) { this[type]=fn; }, append(...children) { this.children.push(...children); } });
     const fields = new Map();
     const $ = id => { if (!fields.has(id)) fields.set(id, make()); return fields.get(id); };
     globalThis.document = { getElementById: $, createElement: make };
@@ -26,6 +26,15 @@ test('DAB-Zaehler und Senderauswahl folgen der Programmliste und leeren sich bei
     assert.equal(view.selectedName(), 'Sender A');
     view.update({ stations: [{ sid: 1, label: 'Sender A neu', format: 'DAB+', start: 0 }] });
     assert.equal($('dab-count').textContent, '1'); assert.equal(view.selectedName(), 'Sender A neu');
+    const picker=$('dab-channel'), hz=Number(picker.children[1].value);
+    view.setChannels([hz]); view.setFrequency(hz);
+    assert.equal(picker.children.length,3);
+    picker.value='all'; picker.change();
+    assert.ok(picker.children.length>3);
+    assert.equal(picker.children.at(-1).value,'found');
+    picker.value='found'; picker.change();
+    assert.equal(picker.children.length,3);
+    assert.equal(picker.value,String(hz));
     view.setFrequency(99500000);
     assert.equal($('dab-channel').value, '');
     view.update({ reset: true });

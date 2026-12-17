@@ -16,8 +16,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
     let rf, decoder, scan, pending = 0, previousLoss, silentSamples = 0, lastCount = 0, lastErrors = 0;
     const plp = $('dvb-plp');
     let channelKey, dropped = false;
-    const byService = new Map(), detected = new Map();
-    const preferredPlp = new Map();
+    const byService = new Map(), showAll = new Set();
     let unsupported = '';
     const playback = new DvbPlayback(player, draw, (frame, stream) => {
         frame.close();
@@ -58,7 +57,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         if (record.disabled) return;
         try {
             diagnostic = new DvbDiagnostic({
-                version, hz, receiver:receiver(hz), preferredPlp:preferredPlp.get(hz), rf,
+                version, hz, receiver:receiver(hz), preferredPlp:found.plp?.[hz], rf,
                 state:()=>({ lock, selected, services:rows, unsupported, pendingSamples:pending, packets:lastCount, errors:lastErrors }),
                 worker:new DiagnosticWorker(), finish:finishDiagnostic,
                 progress:percent=>recordingMessage(percent===100 ? t('ZIP wird erstellt …') : percent+' %')
@@ -70,16 +69,18 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
 
     function choices() {
         recordButton();
-        const saved = found[source()];
-        const options = !scan && saved?.length ? channels.filter(c => saved.includes(c.hz) || c.hz === hz) : channels;
+        const kind = source(), saved = found[kind];
+        const filtered = !scan && saved?.length && !showAll.has(kind);
+        const options = filtered ? channels.filter(c => saved.includes(c.hz) || c.hz === hz) : channels;
         // Ein offenes natives Auswahlmenue darf bei Signalverlust nicht neu entstehen.
-        const suffix = c => source() === 'sdrplay' && detected.has(c.hz) ? ' · '+detected.get(c.hz) : '';
-        const key = options.map(c => c.hz + suffix(c)).join('/');
+        const suffix = c => kind === 'sdrplay' && found.standards?.[c.hz] ? ' · '+found.standards[c.hz] : '';
+        const toggle = !scan && saved?.length && saved.length < channels.length ? (filtered ? 'all' : 'found') : '';
+        const key = toggle + options.map(c => c.hz + suffix(c)).join('/');
         if (key !== channelKey) {
             channelKey = key;
             picker.replaceChildren(new Option('—',''), ...options.map(c =>
                 new Option(c.number + ' · ' + (c.hz/1e6).toLocaleString(locale,{ minimumFractionDigits:3 }) + ' MHz' + suffix(c), c.hz)));
-            if (options.length < channels.length) picker.add(new Option(t('Alle Kanäle'),'all'));
+            if (toggle) picker.add(new Option(toggle === 'all' ? t('Alle Kanäle') : t('Suchergebnis'),toggle));
         }
         const value = options.some(c => c.hz === hz) ? String(hz) : '';
         if (picker.value !== value) picker.value = value;
@@ -117,10 +118,10 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
                 b.append(document.createElement('span'));
                 b.addEventListener('click',() => { select(row.id); layout.showPanel('video', true); });
             }
-            b.disabled = !!scan || row.locked || !row.video;
+            b.disabled = !!scan || row.locked || row.internet || !row.video;
             b.setAttribute('aria-pressed',String(row.id === id));
-            b.dataset.help = [row.label, 'ID ' + row.id, row.video, row.audio, row.locked ? t('Verschlüsselt') : ''].filter(Boolean).join('\n');
-            const name = (row.locked ? '🔒 ' : '') + row.label;
+            b.dataset.help = [row.label, 'ID ' + row.id, row.internet ? t('Internetprogramm über HbbTV') : row.video, row.audio, row.locked ? t('Verschlüsselt') : ''].filter(Boolean).join('\n');
+            const name = (row.locked ? '🔒 ' : row.internet ? 'HbbTV · ' : '') + row.label;
             if (b.children[0].textContent !== name) b.children[0].textContent = name;
             return b;
         });
@@ -222,7 +223,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             rf.onerror = rf.onmessageerror = worker.onerror;
             rf.onmessage = worker.onmessage;
             worker.postMessage({ ...init, port:port2 },[port2]);
-            rf.postMessage({ port:port1, plp:preferredPlp.get(hz) },[port1]);
+            rf.postMessage({ port:port1, plp:found.plp?.[hz] },[port1]);
             recordButton();
         } catch (e) { fail(e); }
     }
@@ -279,10 +280,8 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             if (result) results.set(c.hz,result);
         }
         found[run.source] = [...results.keys()];
-        if (!preview()) {
-            detected.clear();
-            for (const [frequency,mode] of results) detected.set(frequency,mode);
-        }
+        showAll.delete(run.source);
+        if (!preview()) found.standards = Object.fromEntries(results);
         const target = results.has(run.origin) ? run.origin : found[run.source][0] ?? run.origin;
         restore(run,target);
         if (!results.size && active) console.info(t('Keine Kanäle gefunden'));
@@ -290,12 +289,13 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
     }
     plp.addEventListener('change',() => {
         if (!lock?.plps?.includes(Number(plp.value)) || scan) return;
-        preferredPlp.set(hz,Number(plp.value));
+        (found.plp ??= {})[hz] = Number(plp.value);
         $('dvb-service').value = '';
-        reset();
+        reset(); persist();
     });
     picker.addEventListener('change',() => {
-        if (picker.value === 'all') { delete found[source()]; choices(); persist(); return; }
+        if (picker.value === 'all') { showAll.add(source()); choices(); return; }
+        if (picker.value === 'found') { showAll.delete(source()); choices(); return; }
         const target = Number(picker.value);
         if (target) { if (!active) activate(); tune(target); }
     });

@@ -8,6 +8,8 @@ export const appTexts = {
     "Aufzeichnung abgebrochen": ["Grabación cancelada", "Opname geannuleerd", "Nagrywanie anulowane", "Gravação cancelada"],
     "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB": ["RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB"],
     "Alle Kanäle": ["Todos los canales", "Alle kanalen", "Wszystkie kanały", "Todos os canais"],
+    "Suchergebnis": ["Resultados de búsqueda", "Zoekresultaten", "Wyniki wyszukiwania", "Resultados da pesquisa"],
+    "Internetprogramm über HbbTV": ["Canal de Internet por HbbTV", "Internetkanaal via HbbTV", "Kanał internetowy przez HbbTV", "Canal de Internet via HbbTV"],
     "Verschlüsselt": ["Cifrado", "Versleuteld", "Szyfrowany", "Encriptado"],
     "DVB-Decoder angehalten": ["Decodificador DVB detenido", "DVB-decoder gestopt", "Dekoder DVB zatrzymany", "Descodificador DVB parado"],
     "Kein freies TV-Programm": ["Sin canales de TV en abierto", "Geen vrij te ontvangen tv-zender", "Brak niekodowanych programów TV", "Sem canais de TV em sinal aberto"],

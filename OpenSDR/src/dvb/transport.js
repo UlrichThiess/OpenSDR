@@ -47,7 +47,14 @@ export class Transport {
         const rows = [...this.services.values()].filter(r => r.ready).map(r => ({
             ...r, label: this.names.get(r.id) || 'TV ' + r.id
         }));
-        const playable = rows.filter(r => r.video && !r.locked);
+        // Connect-Dienste teilen sich ein Hinweisbild. HbbTV allein reicht
+        // zur Erkennung nicht aus, auch normale Fernsehprogramme haben AITs.
+        const portals = rows.filter(r => r.hbbtv && r.video && !r.audio);
+        for (const r of portals) {
+            if (/^(?:freenet TV connect)$|\(connect\)$/i.test(r.label) ||
+                portals.some(other => other !== r && other.videoPid === r.videoPid)) r.internet = true;
+        }
+        const playable = rows.filter(r => r.video && !r.locked && !r.internet);
         const row = playable.find(r => r.id === this.preferred) || playable.find(r => r.id === this.selected?.id) || playable[0];
         if (row?.videoPid !== this.selected?.videoPid || row?.audioPid !== this.selected?.audioPid) this.pes.clear();
         this.selected = row;
@@ -91,6 +98,11 @@ export class Transport {
                 if (!row.video && videoTypes.has(type)) {
                     row.videoPid = stream; row.video = videoTypes.get(type);
                     descriptors(b,i+5,next,mark);
+                } else if (type === 5) {
+                    descriptors(b,i+5,next,(tag,d) => {
+                        if (tag !== 0x6f) return;
+                        for (let j=0; j+3<=d.length; j+=3) if ((be16(d,j)&0x7fff) === 0x10) row.hbbtv = true;
+                    });
                 } else if (!row.audio) {
                     // DVB signalisiert AC-3 und E-AC-3 als private PES.
                     // Untertitel und Teletext haben denselben Stream-Typ.

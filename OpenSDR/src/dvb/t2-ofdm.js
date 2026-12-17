@@ -139,25 +139,26 @@ function equalize({X,Y},{refs,dest,base,gain,values,weight},symbol,shift) {
     return values;
 }
 
-// PP4 hat pro Symbol nur alle 24 Traeger einen verstreuten Piloten.
-// Laengere Echos sind darin mehrdeutig. In P2 stehen bei 32K alle sechs
-// Traeger Piloten bereit. Dieses dichtere Kanalprofil fuer den ganzen
-// Rahmen nutzen und Phase sowie Zeitversatz mit den Datenpiloten nachfuehren.
-function reference32({X,Y},map,shift,extended) {
-    const extra=extended ? 288 : 0, last=27264+2*extra;
+// PP2 (16K) und PP4 (32K) haben pro Datensymbol nur alle 12 bzw. 24
+// Traeger einen verstreuten Piloten. P2 liefert das vierfach dichtere
+// Kanalprofil. Phase und Zeitversatz an den Datenpiloten nachfuehren.
+function pilotReference({X,Y},map,shift,extended,fft) {
+    const dx=fft===32768 ? 6 : 3, extension=dx*48;
+    const extra=extended ? extension : 0, last=fft*213/256+2*extra;
+    const gain=Math.sqrt(dx===6 ? 37 : 31)/5;
     const base=map.base+shift-extra;
     const re=new Float32Array(last+1), im=new Float32Array(last+1);
-    for (let k=0; k<=last; k+=6) {
-        const gain=signs[k+288-extra]*Math.sqrt(37)/5;
-        re[k]=X[base+k]*gain; im[k]=Y[base+k]*gain;
+    for (let k=0; k<=last; k+=dx) {
+        const scale=signs[k+extension-extra]*gain;
+        re[k]=X[base+k]*scale; im[k]=Y[base+k]*scale;
     }
     // Auf einem glatten Kanal ist die aktuelle Pilotmessung genauer.
-    // Die Kruemmung ueber 24 Traeger zeigt, ob die lineare Interpolation
-    // der PP4-Piloten zu grosse Fehler verursachen wuerde.
+    // Die Kruemmung ueber vier P2-Abstaende zeigt, ob die lineare Interpolation
+    // der Datenpiloten zu grosse Fehler verursachen wuerde.
     let residual=0, energy=0;
-    for (let k=12; k<=last-12; k+=6) {
-        const x=re[k]-.5*(re[k-12]+re[k+12]);
-        const y=im[k]-.5*(im[k-12]+im[k+12]);
+    for (let k=2*dx; k<=last-2*dx; k+=dx) {
+        const x=re[k]-.5*(re[k-2*dx]+re[k+2*dx]);
+        const y=im[k]-.5*(im[k-2*dx]+im[k+2*dx]);
         residual+=x*x+y*y;
         energy+=re[k]*re[k]+im[k]*im[k];
     }
@@ -165,29 +166,29 @@ function reference32({X,Y},map,shift,extended) {
     if (residual<.015*energy || !energy) return null;
     // Bei maessiger Kruemmung auch die P2-Piloten selbst glaetten.
     // Bei starken Echos das breite Fenster und die Originalpiloten
-    // erhalten (Schutzintervall 1/16, P2-Raster alle sechs Traeger).
-    const smooth=residual<.08*energy, width=smooth ? .52 : .88;
+    // erhalten. Bei 16K die doppelt so dichten Piloten staerker glaetten.
+    const smooth=residual<.08*energy, width=smooth ? (dx===3 ? .35 : .52) : .88;
     const sourceRe=smooth ? re.slice() : re, sourceIm=smooth ? im.slice() : im;
-    for (let m=smooth ? 0 : 1; m<6; m++) {
+    for (let m=smooth ? 0 : 1; m<dx; m++) {
         const taps=[];
         for (let j=-7; j<=8; j++) {
-            const x=m/6-j;
+            const x=m/dx-j;
             taps.push(x===0 ? width : Math.sin(width*Math.PI*x)/(Math.PI*x)*(.5+.5*Math.cos(Math.PI*x/8)));
         }
         const total=taps.reduce((a,b)=>a+b,0);
-        for (let k=0; k<last; k+=6) {
+        for (let k=0; k<last; k+=dx) {
             let a=0,b=0;
             for (let j=0; j<16; j++) {
-                const l=Math.max(0,Math.min(last,k+6*(j-7)));
+                const l=Math.max(0,Math.min(last,k+dx*(j-7)));
                 a+=taps[j]*sourceRe[l]; b+=taps[j]*sourceIm[l];
             }
             re[k+m]=a/total; im[k+m]=b/total;
         }
     }
-    return {re,im};
+    return {re,im,radius:16*dx};
 }
 
-function track32({X,Y},map,symbol,shift,{re,im}) {
+function trackReference({X,Y},map,symbol,shift,{re,im,radius}) {
     const {refs,gain,dest,values,weight}=map;
     const offset=map.base+shift, sign=pilots.pn_sequence_table[symbol>>3] & (128>>(symbol&7)) ? -1 : 1;
     let x=0,y=0,power=0,from=0,to=0,a=0,b=0;
@@ -195,13 +196,13 @@ function track32({X,Y},map,symbol,shift,{re,im}) {
         const r=refs[i];
         // Gemeinsamen komplexen Faktor im Umfeld jedes Piloten schaetzen.
         // Schwache Referenztraeger erhalten durch die Korrelation wenig Gewicht.
-        while (to<refs.length && refs[to]<=r+96) {
+        while (to<refs.length && refs[to]<=r+radius) {
             const k=refs[to++], h=gain[k]*sign;
             x+=h*(X[offset+k]*re[k]+Y[offset+k]*im[k]);
             y+=h*(Y[offset+k]*re[k]-X[offset+k]*im[k]);
             power+=re[k]*re[k]+im[k]*im[k];
         }
-        while (refs[from]<r-96) {
+        while (refs[from]<r-radius) {
             const k=refs[from++], h=gain[k]*sign;
             x-=h*(X[offset+k]*re[k]+Y[offset+k]*im[k]);
             y-=h*(Y[offset+k]*re[k]-X[offset+k]*im[k]);
@@ -368,8 +369,8 @@ export class Terrestrial2 {
         const collector=new Collector(plp,this.emit);
         p2.forEach((v,i)=>collector.push(v,2*(1840+pre.post)/p2.length,this.pilots[i].weight));
         this.next=at; this.missing=0;
-        const reference=fft===32768 && pre.pp===4 && pre.gi===1
-            ? reference32(this.transform,this.pilots[0],c.shift,pre.ext) : null;
+        const reference=(fft===32768 && pre.pp===4 && pre.gi===1) || (fft===16384 && pre.pp===2 && guards[c.gi]==='19/128')
+            ? pilotReference(this.transform,this.pilots[0],c.shift,pre.ext,fft) : null;
         this.frame={ c,pre,collector,symbol:0,fc:closing(pre),reference };
         return true;
     }
@@ -411,7 +412,7 @@ export class Terrestrial2 {
             if (!this.maps.has(phase)) this.maps.set(phase,layout(fft,pre.ext,pre.pp,symbol,pre.tr,fc));
             this.transform.run(I,Q,this.next+g-2,c.angle);
             const map=this.maps.get(phase);
-            collector.push(f.reference ? track32(this.transform,map,symbol,c.shift,f.reference)
+            collector.push(f.reference ? trackReference(this.transform,map,symbol,c.shift,f.reference)
                 : equalize(this.transform,map,symbol,c.shift),0,map.weight);
             this.next+=u+g; f.symbol++;
             if (last) { this.frame=null; this.next-=64; }

@@ -5,7 +5,7 @@ import { dabChannels, nearestDabChannel, dabServiceChoice } from './dab.js';
 export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
     const $ = id => document.getElementById(id);
     let enabled = false, running = false, stations = [], listKey = '', hasAudio = false, startedAt = Date.now();
-    let channels = null, frequency = 0, scanning = null;
+    let channels = null, showAll = false, frequency = 0, scanning = null;
     const audioInfo = new Map(), buttons = new Map();
     function setStatus(message) {
         $('dab-status').textContent = message;
@@ -30,12 +30,18 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
         }
     }
     function renderChannels() {
-        const choices = channels === null || scanning ? dabChannels : dabChannels.filter(channel => channels.includes(channel.hz));
-        $('dab-channel').replaceChildren(new Option(choices.length ? '—' : t('Keine Kanäle gefunden'), ''), ...choices.map(channel => new Option(`${channel.name} · ${(channel.hz / 1e6).toLocaleString(locale, { minimumFractionDigits: 3 })} MHz`, String(channel.hz))));
+        const choices = channels === null || showAll || scanning ? dabChannels : dabChannels.filter(channel => channels.includes(channel.hz));
+        const toggle = !scanning && channels && channels.length < dabChannels.length
+            ? [showAll ? new Option(t('Suchergebnis'),'found') : new Option(t('Alle Kanäle'),'all')] : [];
+        $('dab-channel').replaceChildren(new Option(choices.length ? '—' : t('Keine Kanäle gefunden'), ''), ...choices.map(channel => new Option(`${channel.name} · ${(channel.hz / 1e6).toLocaleString(locale, { minimumFractionDigits: 3 })} MHz`, String(channel.hz))), ...toggle);
         $('dab-channel').value = choices.some(channel => channel.hz === frequency) ? String(frequency) : '';
     }
     renderChannels();
-    $('dab-channel').addEventListener('change', () => { if ($('dab-channel').value) onChannel(Number($('dab-channel').value)); });
+    $('dab-channel').addEventListener('change', () => {
+        const value = $('dab-channel').value;
+        if (value === 'all' || value === 'found') { showAll = value === 'all'; renderChannels(); }
+        else if (value) onChannel(Number(value));
+    });
     $('dab-search').addEventListener('click', onSearch);
     function renderHeader() {
         $('dab-count').textContent = stations.length ? String(stations.length) : '';
@@ -68,7 +74,8 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
     renderHeader();
     return {
         setChannels(value) {
-            channels = value; renderChannels();
+            if (channels !== value) showAll = false;
+            channels = value ?? null; renderChannels();
             renderScanStatus();
         },
         setScanning(progress) {
@@ -82,7 +89,7 @@ export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
         selectionChanged() { hasAudio = false; renderList(); },
         selectedName: () => stations.find(row => row.sid === getSelected())?.label || '',
         setMode(value, active) { enabled = value; running = active; reset(); },
-        setFrequency(hz) { frequency = hz; const channel = nearestDabChannel(hz); $('dab-channel').value = channel.hz === hz && (scanning || channels === null || channels.includes(hz)) ? String(hz) : ''; },
+        setFrequency(hz) { frequency = hz; const channel = nearestDabChannel(hz); $('dab-channel').value = channel.hz === hz && (scanning || showAll || channels === null || channels.includes(hz)) ? String(hz) : ''; },
         update(data) {
             if (data.reset) { reset(); return; }
             if (data.error) { setStatus(tr`DAB-Fehler: ${data.error}`); return; }

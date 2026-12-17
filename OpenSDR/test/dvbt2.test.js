@@ -349,3 +349,36 @@ test('Direkte 64-QAM-Entflechtung liefert fuer beide Blocklaengen identische Sof
         assert.equal(reference.length,0);
     }
 });
+
+test('16K PP2 rekonstruiert bei 75 Mikrosekunden Echo alle Transportpakete',()=>{
+    const {I,Q}=signal(0,0);
+    for (let i=I.length-1;i>=600;i--) {
+        I[i]+=.45*I[i-600]; Q[i]+=.45*Q[i-600];
+    }
+    let fec,n=0;
+    const rx=new Terrestrial2(group=>fec.receive(group), lock=>{
+        fec=new T2Fec(lock.config,packet=>{
+            assert.ok(original.subarray(n*188,(n+1)*188).equals(packet));
+            n++;
+        });
+    });
+    rx.push(I,Q);
+    assert.equal(n,150);
+    assert.equal(fec.errors,0);
+});
+
+test('HbbTV-Portal ohne eigene Tonspur bleibt sichtbar, regulaeres Fernsehen bleibt abspielbar',()=>{
+    let programs;
+    const ts=new Transport(rows=>programs=rows,()=>{});
+    ts.names.set(17024,'freenet TV connect');
+    ts.services.set(2384,{id:17024});
+    ts.table(2384,Buffer.from('02b01c4280c10000e951f00024e951f00005e957f0056f030010e0957e33e3','hex'));
+    assert.equal(programs[0].internet,true);
+    assert.equal(ts.selected,undefined);
+    ts.services.set(2386,{...ts.services.get(2384),id:2});
+    ts.services.set(2100,{...ts.services.get(2384),id:3,videoPid:2110,audio:'E-AC-3',audioPid:2120});
+    ts.select(2);
+    assert.equal(programs[1].internet,true);
+    assert.equal(ts.selected.id,3);
+    assert.ok(!ts.selected.internet);
+});

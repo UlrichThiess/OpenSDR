@@ -267,7 +267,7 @@ async function searchDabChannels() {
             if (state.playing && state.mode === 'DAB' && state.hz === target && target === origin.hz && origin.service !== '') selectDabService(Number(origin.service));
         }
     } finally {
-        scanFinishing = false; dabView.setScanning(null); dabView.setChannels(foundDabChannels[receiverSource()] || []);
+        scanFinishing = false; dabView.setScanning(null); dabView.setChannels(foundDabChannels[receiverSource()]);
         renderStations(); persistPreferences();
     }
     if (result.status === 'error') showMessage(tr`DAB-Suche fehlgeschlagen: ${result.error.message}`, true);
@@ -564,6 +564,7 @@ async function applyUsbDevice(device) {
     updateSquelch(); updateAudioOptions();
     setAxes(); rds.reset(); clearRds();
     dabView?.setChannels(foundDabChannels[receiverSource()]);
+    dvb?.choices();
     persistPreferences();
 }
 
@@ -703,7 +704,7 @@ async function switchSource(value, { start = false } = {}) {
             else { changeMode(state.mode, Number($('bandwidth').value)); await tuner.set(state.hz); }
         }
         dvb.choices();
-        dabView.setChannels(foundDabChannels[receiverSource()] || []);
+        dabView.setChannels(foundDabChannels[receiverSource()]);
         clearCharts(); rds.reset(); clearRds(); setAxes(); persistPreferences();
         if (start) await startReception(audioReady); else status(t('Nicht verbunden'));
     } catch (error) {
@@ -831,7 +832,7 @@ function digitalStationElement(row) {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'station-row dab-station-row';
     const selected = row.dvb ? dvb.station()?.id : $('dab-service').value === '' ? null : Number($('dab-service').value);
     button.setAttribute('aria-pressed', String(row.service === selected));
-    button.disabled = row.dvb ? row.locked : dabScanner.active;
+    button.disabled = row.dvb ? row.locked || row.internet : dabScanner.active;
     for (const [className, text] of [['station-frequency', `${row.channel} · ${formatMHz(row.khz * 1000)} MHz`], ['station-name', row.station], ['station-detail', row.target]]) {
         const span = document.createElement('span'); span.className = className; span.textContent = text; button.append(span);
     }
@@ -932,8 +933,8 @@ function renderStations() {
     const channel = tv && dvbChannels.find(c => c.hz === state.hz)?.number;
     const services = tv ? dvb.services().filter(r => r.video).map(r => ({
         local:true, dvb:true, mode:'DVB', khz:state.hz/1000, channel:channel || dvb.standard(),
-        service:r.id, station:r.label, locked:r.locked,
-        target:[r.video, r.audio, r.locked && t('Verschlüsselt')].filter(Boolean).join(' · ')
+        service:r.id, station:r.label, locked:r.locked, internet:r.internet,
+        target:r.internet ? t('Internetprogramm über HbbTV') : [r.video, r.audio, r.locked && t('Verschlüsselt')].filter(Boolean).join(' · ')
     })) : state.dabStations;
     const live = digital && ['all', tv ? 'local' : 'dab'].includes(band) ? services.filter(row => stationMatches(row, query)) : [];
     const currentOnly = $('station-now').checked;
@@ -1689,7 +1690,7 @@ rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
     limits: () => rfFrequencyBounds(state.hz, Number($('sample-rate').value)),
     reset: () => rfZoom.spectrum.setZoom(0)
 });
-dabView.setChannels(foundDabChannels[receiverSource()] || []);
+dabView.setChannels(foundDabChannels[receiverSource()]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);
 const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy, () => performanceDiagnostics, graphicsWarnings.update);

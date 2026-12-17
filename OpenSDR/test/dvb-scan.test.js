@@ -12,7 +12,7 @@ import { element } from './helpers/element.js';
 
 const source = name => readFileSync(new URL('../src/dvb/'+name+'.js',import.meta.url),'utf8').replace(/^import .*$/gm,'');
 
-function fixture(origin=474e6,kind='sdrplay') {
+function fixture(origin=474e6,kind='sdrplay',found={}) {
     const recordings = [], fields = new Map(), timers = new Set(), tuned = [], workers = [], decoders = [];
     const make = () => Object.assign(element(), {
         value:'', addEventListener(type,fn) { this[type]=fn; },
@@ -40,7 +40,7 @@ function fixture(origin=474e6,kind='sdrplay') {
         setTimeout(fn,ms) { assert.ok(ms<=2000); timers.add(fn); return fn; },
         clearTimeout(fn) { timers.delete(fn); }
     });
-    const view=init({ version:'test', receiver:()=>({model:'RSPduo'}), player:{sampleRate:48000,reset(){}}, source:()=>kind, found:{},
+    const view=init({ version:'test', receiver:()=>({model:'RSPduo'}), player:{sampleRate:48000,reset(){}}, source:()=>kind, found,
         persist(){}, refresh(){}, tune:async hz=>{
             tuned.push(hz);
             view.setFrequency(hz,true);
@@ -84,6 +84,8 @@ test('DVB-Suchlauf erreicht K48 trotz Rueckstau, haengender Abstimmung, Ablehnun
     assert.deepEqual(tuned,[...channels.map(c=>c.hz),506e6]);
     assert.deepEqual(Array.from(view.found.sdrplay),[506e6,690e6]);
     assert.match($('dvb-channel').children[2].text,/DVB-T2$/);
+    const saved=normalizePreferences({dvbChannels:JSON.parse(JSON.stringify(view.found))}).dvbChannels;
+    assert.deepEqual(saved.standards,{'506000000':'DVB-T','690000000':'DVB-T2'});
     assert.equal($('dvb-channel').disabled,false);
     assert.equal($('dvb-progress').hidden,true);
     assert.equal(decoders.length,2);
@@ -394,4 +396,28 @@ test('DVB zeigt Bildformat und Codecs in der Hilfe und entfernt sie beim Umschal
     assert.equal(canvas.dataset.help, undefined);
     decoder.send({frame:{displayWidth:320,displayHeight:180}});
     assert.equal(canvas.dataset.help, '320 × 180 · H.264');
+});
+
+test('DVB-Suchtreffer, Standard und PLP bleiben nach Alle Kanaele und Neustart verfuegbar',()=>{
+    const hz=570e6, found={sdrplay:[hz],standards:{[hz]:'DVB-T2'},plp:{[hz]:1}};
+    const {view,$,workers,decoders}=fixture(hz,'sdrplay',found);
+    const picker=$('dvb-channel');
+    assert.equal(workers.at(-1).messages[0].plp,1);
+    picker.value='all'; picker.change();
+    assert.equal(picker.children.length,channels.length+2);
+    assert.equal(picker.children.at(-1).value,'found');
+    picker.value='found'; picker.change();
+    assert.equal(picker.children.length,3);
+    decoders.at(-1).send({lock:{plps:[0,1],plp:1}});
+    decoders.at(-1).send({rows:[{id:2,video:'HEVC',internet:true,label:'Portal'}],id:null});
+    const button=$('dvb-services').children[0];
+    assert.equal(button.disabled,true);
+    assert.match(button.textContent,/HbbTV/);
+    $('dvb-plp').value='0'; $('dvb-plp').change();
+    const saved=normalizePreferences(JSON.parse(JSON.stringify({dvbChannels:view.found}))).dvbChannels;
+    const after=fixture(hz,'sdrplay',saved);
+    assert.equal(after.workers[0].messages[0].plp,0);
+    assert.match(after.$('dvb-channel').children[1].text,/DVB-T2$/);
+    assert.equal(after.$('dvb-channel').children.length,3);
+    assert.deepEqual(normalizePreferences({dvbChannels:{sdrplay:[hz],standards:{[hz]:'x'},plp:{[hz]:256}}}).dvbChannels,{sdrplay:[hz]});
 });
