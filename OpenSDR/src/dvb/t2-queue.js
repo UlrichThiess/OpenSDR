@@ -2,15 +2,21 @@
 // Nur die FEC der unabhaengigen TI-Bloecke darf parallel laufen.
 // BBFRAMEs, Signalwechsel, Diagnosen und Empfangsquittungen bleiben geordnet.
 export class T2Queue {
-    constructor(create, count, deliver) {
+    constructor(create, count, deliver, maxSamples=Infinity) {
         this.create=create;
         this.limit=count;
         this.deliver=deliver;
         this.slots=[];
         this.queue=[];
+        this.maxSamples=maxSamples;
+        this.pending=0;
     }
     push(block) {
         if ('lock' in block) this.config=block.lock?.config;
+        // Bei anhaltender Ueberlast nur ganze TI-Bloecke auslassen.
+        // P1, Piloten, Programmtabellen und die Reihenfolge bleiben erhalten.
+        if (block.group && this.pending>=this.maxSamples) block={ skipped:block.group.blocks };
+        this.pending+=block.consumed || 0;
         const item={ block, config:this.config };
         if (block.group && item.config && this.limit) {
             item.waiting=true;
@@ -58,7 +64,10 @@ export class T2Queue {
                 item.active=slot.busy=false;
             }
         }
-        while (this.queue.length && !this.queue[0].active && !this.queue[0].waiting)
-            this.deliver(this.queue.shift().block);
+        while (this.queue.length && !this.queue[0].active && !this.queue[0].waiting) {
+            const {block}=this.queue.shift();
+            this.pending-=block.consumed || 0;
+            this.deliver(block);
+        }
     }
 }

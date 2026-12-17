@@ -35,6 +35,10 @@ export class Transport {
         this.pes = new Map(); this.cc = new Map(); this.preferred = preferred;
         this.selected = null; this.published = ''; this.patVersion = -1;
     }
+    discontinuity() {
+        // Keine angefangenen Pakete ueber eine Empfangsluecke hinweg verbinden.
+        this.sections.clear(); this.cc.clear(); this.pes.clear();
+    }
     select(id) {
         this.preferred = id;
         this.publish();
@@ -56,8 +60,9 @@ export class Transport {
         if (pid === 0 && b[0] === 0) {
             const version = be16(b,3)*32 + ((b[5]>>1)&31);
             if (version !== this.patVersion) {
+                if (this.patVersion>=0 && (this.patVersion>>5)!==(version>>5)) this.names.clear();
                 this.services.clear(); this.patVersion = version;
-                this.sections.clear(); this.cc.clear(); this.pes.clear();
+                this.discontinuity();
             }
             for (let i = 8; i+4 <= end; i+=4) {
                 const id = be16(b,i), pmt = pid13(b,i+2);

@@ -163,29 +163,23 @@ function reference32({X,Y},map,shift,extended) {
     }
 
     if (residual<.015*energy || !energy) return null;
-    // Bei maessiger Kruemmung genuegt das dichtere P2-Raster mit
-    // linearer Interpolation. Starke Echos benoetigen die Fensterung.
-    if (residual<.06*energy) {
-        for (let k=0; k<last; k+=6) for (let j=1; j<6; j++) {
-            re[k+j]=re[k]+(re[k+6]-re[k])*j/6;
-            im[k+j]=im[k]+(im[k+6]-im[k])*j/6;
-        }
-        return {re,im};
-    }
-    // Fensterung begrenzt das Rauschen. Das Schutzintervall 1/16
-    // entspricht auf dem P2-Raster maximal 6/16 einer Periode.
-    for (let m=1; m<6; m++) {
+    // Bei maessiger Kruemmung auch die P2-Piloten selbst glaetten.
+    // Bei starken Echos das breite Fenster und die Originalpiloten
+    // erhalten (Schutzintervall 1/16, P2-Raster alle sechs Traeger).
+    const smooth=residual<.08*energy, width=smooth ? .52 : .88;
+    const sourceRe=smooth ? re.slice() : re, sourceIm=smooth ? im.slice() : im;
+    for (let m=smooth ? 0 : 1; m<6; m++) {
         const taps=[];
         for (let j=-7; j<=8; j++) {
             const x=m/6-j;
-            taps.push(Math.sin(.88*Math.PI*x)/(Math.PI*x)*(.5+.5*Math.cos(Math.PI*x/8)));
+            taps.push(x===0 ? width : Math.sin(width*Math.PI*x)/(Math.PI*x)*(.5+.5*Math.cos(Math.PI*x/8)));
         }
         const total=taps.reduce((a,b)=>a+b,0);
         for (let k=0; k<last; k+=6) {
             let a=0,b=0;
             for (let j=0; j<16; j++) {
                 const l=Math.max(0,Math.min(last,k+6*(j-7)));
-                a+=taps[j]*re[l]; b+=taps[j]*im[l];
+                a+=taps[j]*sourceRe[l]; b+=taps[j]*sourceIm[l];
             }
             re[k+m]=a/total; im[k+m]=b/total;
         }
@@ -361,7 +355,7 @@ export class Terrestrial2 {
         const id=[key,pre.network,pre.system,plp.id,plp.mod,plp.cod,plp.rotation,plp.short].join('/');
         if (this.lock!==id) {
             this.lock=id;
-            this.status({ standard:'DVB-T2',fft,guard:guards[c.gi],pp:pre.pp,plp:plp.id,ext:pre.ext,
+            this.status({ standard:'DVB-T2',network:pre.network,system:pre.system,fft,guard:guards[c.gi],pp:pre.pp,plp:plp.id,ext:pre.ext,
                 plps:post.plps.map(p=>p.id),qam:['QPSK','16-QAM','64-QAM','256-QAM'][plp.mod],rate:rates[plp.cod],config:plp });
         }
         const collector=new Collector(plp,this.emit);

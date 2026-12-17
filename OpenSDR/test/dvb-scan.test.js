@@ -220,3 +220,67 @@ test('DVB zeigt bei rein verschluesseltem Multiplex den Grund und sperrt die Pro
     assert.equal($('dvb-status').hidden,true);
     assert.equal($('dvb-services').children[1].disabled,false);
 });
+
+test('DVB puffert eine Sekunde ohne Luecke und behaelt die Tasten bei erneuter Synchronisation',()=>{
+    const {view,$,workers,decoders}=fixture();
+    const rf=workers[0], decoder=decoders[0], list=$('dvb-services');
+    const lock={standard:'DVB-T2',fft:32768,plp:0,pp:4};
+    const row={id:7,label:'TV 7',video:'HEVC',locked:false};
+    decoder.send({lock});
+    decoder.send({rows:[row],id:7});
+    const button=list.children[0];
+    const block={I:new Float32Array(400000),Q:new Float32Array(400000),frequency:474e6};
+    for (let i=0;i<30;i++) view.receiveSamples(block);
+    assert.equal(rf.messages.length,31);
+    assert.equal(rf.messages[21].re,block.I);
+    view.receiveSamples(block);
+    assert.equal(rf.messages.length,31);
+    decoder.send({consumed:2000000,packets:15,errors:0});
+    view.receiveSamples(block);
+    assert.equal(rf.messages.at(-1).discontinuity,true);
+    decoder.send({lock:null});
+    decoder.send({lock});
+    decoder.send({rows:[{...row,label:'TV'}],id:7});
+    assert.equal(list.children[0],button);
+    assert.equal(button.textContent,'TV');
+    assert.equal(view.station().id,7);
+    for (let i=0;i<40;i++) {
+        decoder.send({consumed:400000,packets:0,errors:0});
+        view.receiveSamples(block);
+    }
+    assert.equal(rf.messages.filter(m=>m.resync).length,1);
+    assert.equal(workers.length,1);
+    assert.equal(list.children[0],button);
+    view.setFrequency(482e6);
+    assert.equal(list.children.length,0);
+    assert.ok(rf.closed && decoder.closed);
+});
+
+test('DVB-Worker behaelt die Auswahl bei Lockverlust und verwirft sie bei einem anderen Multiplex',async()=>{
+    const {Transport}=await import('../src/dvb/transport.js');
+    const {T2Queue}=await import('../src/dvb/t2-queue.js');
+    const {default:demo}=await import('../src/dvb/demo.js');
+    const bytes=Buffer.from(demo,'base64'), messages=[], port={};
+    const self={postMessage:m=>messages.push(m)};
+    class T2Fec {
+        constructor(config,packet) { this.packet=packet; }
+        accept(b) { this.packet(b); }
+    }
+    class Media { close() {} push() {} }
+    runInNewContext(source('decoder-worker'),{self,DVB_RATE,T2Fec,T2Queue,Transport,Media,mp2Module:async()=>null});
+    await self.onmessage({data:{port,preferred:2}});
+    const push=data=>port.onmessage({data});
+    const lock={standard:'DVB-T2',network:1,system:2,plp:0,config:{}};
+    push({lock});
+    const frames=[];
+    for (let i=0;i<bytes.length;i+=188) frames.push(bytes.subarray(i,i+188));
+    push({frames});
+    assert.equal(messages.filter(m=>m.rows).at(-1).id,2);
+    messages.length=0;
+    push({lock:null});
+    push({lock});
+    push({frames});
+    assert.equal(messages.some(m=>m.rows),false);
+    push({lock:{...lock,system:3}});
+    assert.equal(messages.find(m=>m.rows).rows.length,0);
+});

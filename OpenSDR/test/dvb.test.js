@@ -117,3 +117,14 @@ test('DVB-FFT erhaelt Traeger an beiden Bandraendern und gleicht den Frequenzver
         }
     }
 });
+
+test('Bei einer DVB-Luecke bleiben Programmdaten, aber keine Paketfragmente bestehen',()=>{
+    const ts=new Transport(()=>{},()=>{},2);
+    receive(ts);
+    ts.pes.set(1,{size:11});
+    ts.sections.set(0,{pos:7});
+    ts.discontinuity();
+    assert.equal(ts.selected.id,2);
+    assert.equal(ts.names.get(2),'Testbild');
+    assert.equal(ts.cc.size+ts.pes.size+ts.sections.size,0);
+});

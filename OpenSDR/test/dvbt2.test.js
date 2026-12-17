@@ -254,3 +254,46 @@ for (const [codec,tag,file] of [['E-AC-3',0x7a,'dvbt2.eac3'],['AC-3',0x6a,'dvbt2
         assert.ok(Math.max(...pcm[0].pcm)>.02);
     });
 }
+
+test('T2-Rueckstau laesst ganze Gruppen aus und setzt geordnet ohne neuen Lock fort',()=>{
+    const worker={postMessage(){}}, result=[];
+    const queue=new T2Queue(()=>worker,1,item=>result.push(item),8);
+    const group={blocks:2,data:new Float32Array(4),weight:new Float32Array(2)};
+    queue.push({lock:{config:{id:0}}});
+    queue.push({group});
+    queue.push({consumed:8});
+    queue.push({group});
+    queue.push({checkpoint:1});
+    worker.onmessage({data:[1,2]});
+    queue.push({group});
+    worker.onmessage({data:[5,6]});
+    assert.deepEqual(result.slice(1),[{frames:[1,2]},{consumed:8},{skipped:2},{checkpoint:1},{frames:[5,6]}]);
+});
+
+test('HEVC setzt nach einem defekten Bild am naechsten Schluesselbild wieder ein',t=>{
+    const messages=[], decoders=[];
+    const oldDecoder=globalThis.VideoDecoder, oldChunk=globalThis.EncodedVideoChunk;
+    t.after(()=>{
+        if (oldDecoder) globalThis.VideoDecoder=oldDecoder; else delete globalThis.VideoDecoder;
+        if (oldChunk) globalThis.EncodedVideoChunk=oldChunk; else delete globalThis.EncodedVideoChunk;
+    });
+    globalThis.VideoDecoder=class {
+        constructor(options) { this.options=options; decoders.push(this); }
+        configure() {}
+        decode() {}
+        close() {}
+    };
+    globalThis.EncodedVideoChunk=class {};
+    const media=new Media(m=>messages.push(m));
+    const key=Uint8Array.of(0,0,1,38,1), delta=Uint8Array.of(0,0,1,2,1);
+    media.push('HEVC',key,0);
+    decoders[0].options.error({name:'EncodingError'});
+    media.push('HEVC',delta,3600);
+    assert.equal(decoders.length,1);
+    media.push('HEVC',key,7200);
+    decoders[1].options.output({timestamp:80000});
+    assert.deepEqual(messages,[{frame:{timestamp:80000}}]);
+    decoders[1].options.error({name:'NotSupportedError'});
+    assert.deepEqual(messages.at(-1),{unsupported:'HEVC'});
+    media.close();
+});

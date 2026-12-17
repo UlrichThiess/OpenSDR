@@ -118,7 +118,21 @@ export class Media {
             }
             if (!this.video) {
                 if (!key) return;
-                this.video = new VideoDecoder({ output: frame => this.picture(frame), error: () => this.fail(codec) });
+                const decoder = this.video = new VideoDecoder({
+                    output: frame => {
+                        if (this.video!==decoder) { frame.close(); return; }
+                        this.videoErrors=0;
+                        this.picture(frame);
+                    },
+                    error: error => {
+                        if (this.closed || this.video!==decoder) return;
+                        this.video=null;
+                        // Nach beschaedigten Bildern beim naechsten Schluesselbild
+                        // wieder einsetzen. Einen fehlenden Codec sofort melden.
+                        this.videoErrors=(this.videoErrors || 0)+1;
+                        if (error?.name==='NotSupportedError' || this.videoErrors>=3) this.fail(codec);
+                    }
+                });
                 this.video.configure({ codec: this.profile || (avc ? 'avc1.4d4028' : 'hev1.1.6.L123.B0'), optimizeForLatency:true });
             }
             if (this.video.decodeQueueSize > 24) { this.video.close(); this.video = null; return; }

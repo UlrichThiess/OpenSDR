@@ -739,8 +739,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 /* DAB: empfangene Programme, selbe Andock- und Tastaturbedienung wie die anderen Fenster. */
 .dab-card, .dvb-card { padding: 14px; font-size: 14px; }
 .dab-card p, .dvb-card p { margin: 8px 0; }
-.dab-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
-.dab-controls label { grid-column: 1 / -1; }
+.dab-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .dab-controls select { width: 100%; min-width: 0; font-size: 14px; padding: 7px 4px; border: 1px solid #37485c; border-radius: 6px; background: #1a2939; color: #dbe9f0; }
 #dvb-record { width: 100%; margin-top: 8px; }
 #dab-search, #dvb-search, #dvb-record { font-size: 14px; padding: 7px 8px; border: 1px solid #487e83; border-radius: 6px; background: #235a5c; color: #eafffb; cursor: pointer; }
@@ -916,7 +915,6 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 /* DVB-T/T2: Programmtasten wie DAB, Bild mit unverzerrtem Seitenverhaeltnis. */
 #dvb-plp-row[hidden] { display:none; }
 #dvb-plp-row { grid-template-columns:auto 1fr; margin-top:8px; }
-#dvb-plp-row label { grid-column:auto; }
 #dvb-quality:not(:empty) { margin-top:8px; line-height:1.45; }
 #dvb-services:not(:empty) { grid-template-columns: repeat(auto-fit,minmax(min(88px,100%),1fr)); margin-bottom: 0; }
 #dvb-services .dab-service { justify-content:center; min-width:0; padding:7px 4px; }

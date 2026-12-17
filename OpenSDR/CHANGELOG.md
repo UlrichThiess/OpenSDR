@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.10.10 – Kanalwahl und DVB-Empfang
+
+- In DAB und DVB steht „Kanal“ direkt links neben der Auswahl.
+- Bei kurzen Empfangslücken bleiben DVB-Sender und Programmauswahl erhalten. Die Synchronisation richtet sich nach der verarbeiteten Signalzeit. Nach einem beschädigten HEVC- oder H.264-Bild versucht die Wiedergabe am nächsten Schlüsselbild erneut zu starten.
+- Bei DVB-T2 mit 32K und PP4 glättet der Decoder verrauschte Referenzpiloten und versucht bei Bedarf zwei zusätzliche Korrekturschritte.
+- Die DVB-T2-Fehlerkorrektur verarbeitet mehrere Prüfschritte parallel und erkennt unlösbare BCH-Fehlermuster früher. Bei anhaltender Überlast kann sie ganze Gruppen auslassen, ohne die Funksynchronisation zu verwerfen. Die Diagnose zählt die übersprungenen Basisbandrahmen separat.
+
 ## 2.2.10.9 – DVB-Ton und RSPduo-Wiederherstellung
 
 - OpenSDR erkennt AC-3 und Dolby Digital Plus (E-AC-3) in den DVB-Programmtabellen und dekodiert den Ton lokal. Bei 5.1-Ton enthält die Stereoausgabe auch den Dialogkanal.

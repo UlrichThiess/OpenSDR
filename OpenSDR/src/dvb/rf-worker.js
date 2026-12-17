@@ -13,6 +13,7 @@ self.onmessage = ({ data }) => {
         return;
     }
     if (data.checkpoint) { port.postMessage(data); return; }
+    if (data.resync) { rx.lost(); return; }
     if (data.discontinuity) rx.lost();
     rx.push(data.re,data.im);
     port.postMessage({ consumed:data.re.length });

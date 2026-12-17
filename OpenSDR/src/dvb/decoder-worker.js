@@ -1,4 +1,5 @@
 import T2Worker from './t2-worker.js?worker&inline';
+import { DVB_RATE } from './channels.js';
 import { T2Queue } from './t2-queue.js';
 import { T2Fec } from './t2-baseband.js';
 import { Fec } from './fec.js';
@@ -7,12 +8,17 @@ import { Media, mp2Module } from './media.js';
 import demo from './demo.js';
 
 const send = (data, transfers = []) => self.postMessage(data,transfers);
-let table, media, fec, preferred, mp2, faad, selected;
+let table, media, fec, preferred, mp2, faad, selected, multiplex;
 function counters() {
     const t2 = fec instanceof T2Fec;
     return { packets:fec?.good || 0, rsErrors:t2 ? 0 : fec?.errors || 0,
-        bbFrames:t2 ? fec.blocks : 0, fecFailures:t2 ? fec.fecFailures : 0,
+        skippedBbFrames:t2 ? fec.skipped || 0 : 0, bbFrames:t2 ? fec.blocks : 0, fecFailures:t2 ? fec.fecFailures : 0,
         bbHeaderErrors:t2 ? fec.errors-fec.fecFailures : 0 };
+}
+function interrupt() {
+    table.discontinuity();
+    media?.close();
+    media = selected ? new Media(send, mp2, faad) : null;
 }
 function clear() {
     media?.close(); media = null; selected = null;
@@ -62,18 +68,34 @@ self.onmessage = async ({ data }) => {
         }
         if ('lock' in block) {
             const previous = recording ? counters() : undefined;
-            if (!block.lock) { fec = null; clear(); }
-            else if (block.lock.standard==='DVB-T2') {
-                clear(); fec = new T2Fec(block.lock.config,p=>table.push(p));
+            if (!block.lock) {
+                fec = null;
+                interrupt();
+            } else {
+                // Ein verlorener Lock allein aendert den Multiplex nicht.
+                const {standard,network,system,plp}=block.lock;
+                const key=[standard,network,system,plp].join('/');
+                if (multiplex && multiplex!==key) clear();
+                else if (standard==='DVB-T2' && fec) interrupt();
+                multiplex=key;
+                if (standard==='DVB-T2') fec = new T2Fec(block.lock.config,p=>table.push(p));
             }
             send({ lock:block.lock, counters:previous });
         }
+        if (block.skipped) {
+            fec.skipped=(fec.skipped || 0)+block.skipped;
+            fec.position=0;
+            table.discontinuity();
+        }
         if (block.frames) for (const bb of block.frames) fec.accept(bb);
         if (block.group) fec?.receive(block.group);
-        if ('rate' in block) { clear(); fec = new Fec(block.rate,p => table.push(p)); }
+        if ('rate' in block) {
+            if (fec) interrupt();
+            fec = new Fec(block.rate,p => table.push(p));
+        }
         if (block.soft) fec?.push(block.soft);
-        if (block.consumed) send({ consumed:block.consumed, packets:fec?.good || 0, errors:fec?.errors || 0,
+        if (block.consumed) send({ consumed:block.consumed, packets:fec?.good || 0, errors:(fec?.errors || 0)+(fec?.skipped || 0),
             counters:recording ? counters() : undefined });
-    });
+    },DVB_RATE);
     data.port.onmessage = ({data:block})=>queue.push(block);
 };

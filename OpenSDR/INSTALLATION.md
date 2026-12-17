@@ -224,9 +224,11 @@ Das Fenster zeigt nach der Synchronisation den erkannten Standard, die FFT-Grö�
 
 Ein Schloss kennzeichnet verschlüsselte Programme. Wenn alle erkannten Programme verschlüsselt sind, ist auf diesem Kanal keine Wiedergabe möglich. Für den Bild- und Tontest eignet sich ein Kanal mit frei empfangbaren Programmen.
 
+Bei kurzen Empfangslücken bleiben die DVB-Programmtasten und die Auswahl erhalten. Nach zwei Sekunden ausgewerteter Signalzeit ohne Transportpakete startet die Synchronisation erneut. Bei anhaltendem Rückstau überspringt die Fehlerkorrektur vollständige Gruppen von Basisbandrahmen. Die Diagnose zählt diese Rahmen getrennt unter `skippedBbFrames`. Die Obergrenze für den gesamten Rückstau im Livebetrieb beträgt etwa 1,5 Sekunden. Verworfene I/Q-Werte stehen unter `discardedSamples`.
+
 Die Verarbeitung erfolgt lokal. Bei DVB-T2 übernehmen bis zu vier zusätzliche Worker die Fehlerkorrektur. Die Tests verwenden synthetische I/Q-Daten. RSPduo-Aufnahmen wurden offline bis zur Programmliste und bei unverschlüsselten Programmen mit E-AC-3 bis zur Stereoausgabe geprüft. Echtzeitbetrieb am RSPduo und HEVC-Ausgabe im Browser sind noch ungeprüft.
 
-`node --test test/dvb.test.js test/dvbt2.test.js` prüft Signalverarbeitung und Medien. `node scripts/check-dvb-iq.mjs aufnahme.cf32 [original.ts]` erkennt den Standard aus 8 MS/s (Float32, little endian, abwechselnd I und Q, Kanalmitte). Bei einem zyklisch modulierten Teststrom prüft die optionale zweite Datei jedes Paket gegen das Original. Die eingebetteten Module lassen sich mit `sh scripts/dvb-wasm.sh` (Zig 0.13.0) und `sh scripts/t2-wasm.sh` (WABT 1.0.39) neu bauen. `sh scripts/dvb-demo.sh` erzeugt die Testprogramme mit FFmpeg und libx264.
+`node --test test/dvb.test.js test/dvbt2.test.js` prüft Signalverarbeitung und Medien. `node scripts/check-dvb-iq.mjs aufnahme.cf32 [original.ts]` erkennt den Standard aus 8 MS/s (Float32, little endian, abwechselnd I und Q, Kanalmitte). Bei einem zyklisch modulierten Teststrom prüft die optionale zweite Datei jedes Paket gegen das Original. Die eingebetteten Module lassen sich mit `sh scripts/dvb-wasm.sh` (Zig 0.13.0) und `sh scripts/t2-wasm.sh` (Zig 0.13.0) neu bauen. `sh scripts/dvb-demo.sh` erzeugt die Testprogramme mit FFmpeg und libx264.
 
 ## DAB / DAB+
 

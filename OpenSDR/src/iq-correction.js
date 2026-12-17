@@ -23,7 +23,7 @@ export class IqCorrection {
         }
         this.meanI = meanI;
         this.meanQ = meanQ;
-        this.shifter.inPlace(I, Q, this.offset);
+        if (this.offset) this.shifter.inPlace(I, Q, this.offset);
     }
 }
 

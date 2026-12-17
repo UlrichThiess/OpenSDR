@@ -12,10 +12,10 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
     const canvas = $('dvb-video'), ctx = canvas.getContext('2d'), pcm = new DabPcm(player.sampleRate);
     const picker = $('dvb-channel'), search = $('dvb-search'), list = $('dvb-services');
     let active = false, running = false, hz = 0, rate = 0, selected = null, rows = [], lock = null;
-    let rf, decoder, scan, pending = 0, previousLoss, lastPacket = 0, lastCount = 0, lastErrors = 0;
+    let rf, decoder, scan, pending = 0, previousLoss, silentSamples = 0, lastCount = 0, lastErrors = 0;
     const plp = $('dvb-plp');
     let channelKey, dropped = false;
-    const detected = new Map();
+    const byService = new Map(), detected = new Map();
     const preferredPlp = new Map();
     let unsupported = '', epoch = null, timers = new Map(), statsAt = 0;
     const message = s => { $('dvb-status').textContent = s; $('dvb-status').hidden = !s; };
@@ -94,6 +94,10 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
     }
     function picture(frame) {
         if (scan || timers.size > 24) { frame.close(); return; }
+        if (unsupported && unsupported.endsWith(' · '+station()?.video)) {
+            unsupported = '';
+            if (lock) message('');
+        }
         const now = performance.now(), at = frame.timestamp / 1000;
         if (epoch === null || epoch+at < now-200 || epoch+at > now+800) epoch = now+280-at;
         const timer = setTimeout(() => {
@@ -114,17 +118,26 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         $('dvb-count').hidden = !next.length;
         $('dvb-count').textContent = next.length ? String(next.length) : '';
         $('dvb-video-title').textContent = station()?.label || '';
-        list.replaceChildren(...rows.map(row => {
-            const b = document.createElement('button');
-            b.type = 'button'; b.className = 'dab-service';
+        const buttons = rows.map(row => {
+            let b = byService.get(row.id);
+            if (!b) {
+                b = document.createElement('button');
+                b.type = 'button'; b.className = 'dab-service';
+                b.append(document.createElement('span'));
+                b.addEventListener('click',() => { select(row.id); layout.showPanel('video', true); });
+            }
             b.disabled = !!scan || row.locked || !row.video;
             b.setAttribute('aria-pressed',String(row.id === id));
             b.dataset.help = [row.label, 'ID ' + row.id, row.video, row.audio, row.locked ? t('Verschlüsselt') : ''].filter(Boolean).join('\n');
-            const name = document.createElement('span'); name.textContent = (row.locked ? '🔒 ' : '') + row.label;
-            b.append(name);
-            b.addEventListener('click',() => { select(row.id); layout.showPanel('video', true); });
+            const name = (row.locked ? '🔒 ' : '') + row.label;
+            if (b.children[0].textContent !== name) b.children[0].textContent = name;
             return b;
-        }));
+        });
+        if (buttons.length !== list.children.length || buttons.some((b,i) => list.children[i] !== b)) {
+            list.replaceChildren(...buttons);
+            byService.clear();
+            rows.forEach((row,i) => byService.set(row.id,buttons[i]));
+        }
         if (active) refresh();
     }
     function select(id) {
@@ -136,7 +149,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         diagnostic?.stop();
         rf?.terminate(); decoder?.terminate(); rf = decoder = null;
         recordButton();
-        pending = lastPacket = lastCount = lastErrors = 0; previousLoss = undefined; dropped = false; lock = null;
+        pending = silentSamples = lastCount = lastErrors = 0; previousLoss = undefined; dropped = false; lock = null;
         $('dvb-plp-row').hidden = true;
         clearVideo(); programs([],null); $('dvb-quality').textContent = '';
     }
@@ -170,8 +183,9 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         }
         if ('lock' in data) {
             lock = data.lock;
-            lastCount = lastErrors = lastPacket = statsAt = 0;
-            if (!scan) message(lock ? '' : t('Suche DVB-T oder DVB-T2 …'));
+            lastCount = lastErrors = silentSamples = statsAt = 0;
+            if (!scan) message(!lock ? t('Suche DVB-T oder DVB-T2 …') :
+                rows.length && rows.every(row=>row.locked) ? t('Alle Programme sind verschlüsselt') : unsupported);
             $('dvb-plp-row').hidden = !lock?.plps || lock.plps.length < 2;
             if (lock?.plps) {
                 plp.replaceChildren(...lock.plps.map(id => new Option(String(id),id)));
@@ -184,8 +198,15 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             pending -= data.consumed;
             lastErrors = data.errors;
             const now = performance.now();
-            if (data.packets !== lastCount) { lastPacket = now; lastCount = data.packets; }
-            if (!diagnostic && lastPacket && now-lastPacket > 1600 && rows.length) { reset(); return; }
+            // Nur verarbeitete Signalzeit zaehlen. Wartezeit auf die FEC
+            // ist kein Signalverlust und darf die Worker nicht beenden.
+            if (lock && data.packets === lastCount) silentSamples += data.consumed;
+            else silentSamples = 0;
+            lastCount = data.packets;
+            if (silentSamples >= 2*DVB_RATE) {
+                rf.postMessage({ resync:true });
+                silentSamples = 0;
+            }
             if (lock && (!statsAt || now-statsAt > 400)) {
                 const info = [lock.standard,lock.fft/1024+'K'+(lock.ext?' ext':''),lock.qam,lock.rate,'GI '+lock.guard];
                 if (lock.pp) info.push('PP'+lock.pp,'PLP '+lock.plp);
@@ -338,8 +359,8 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             const loss = [block.data?.rspGaps,block.data?.rspDroppedBytes,block.data?.rspRestarts].join('/');
             // Bei Rueckstau den Speicher begrenzen. Erst nach abgearbeiteter
             // Warteschlange mit neuer Synchronisation fortsetzen.
-            const limit = scan ? DVB_RATE / 2 : DVB_RATE;
-            const discard = pending >= limit || (dropped && pending > limit / 4);
+            const limit = scan ? DVB_RATE / 2 : 1.5*DVB_RATE;
+            const discard = pending >= limit || (dropped && pending > limit - DVB_RATE/4);
             let end = 0;
             if (diagnostic?.recording) {
                 try { end = diagnostic.capture(block,pending,discard); }
@@ -355,7 +376,11 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             dropped = false;
             previousLoss = loss;
             const send = (start,stop,gap) => {
-                const re = block.I.slice(start,stop), im = block.Q.slice(start,stop);
+                // Letzter Verbraucher nach Spektrum und Pegelmesser. Der
+                // RSP-Worker liefert eigene Puffer fuer jeden Leseauftrag.
+                const whole = !start && stop===block.I.length && block.I.buffer!==block.Q.buffer;
+                const re = whole ? block.I : block.I.slice(start,stop);
+                const im = whole ? block.Q : block.Q.slice(start,stop);
                 pending += re.length;
                 rf.postMessage({ re,im,discontinuity:gap },[re.buffer,im.buffer]);
             };

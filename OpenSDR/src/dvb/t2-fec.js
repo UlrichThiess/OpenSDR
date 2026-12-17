@@ -52,7 +52,7 @@ export class Bch {
             for (let k=poly.length-1; k>0; k--) poly[k] ^= poly[k-1] ? exp[log[poly[k-1]]+j] : 0;
         }
         const bits = this.bits = m*t, words = Math.ceil(bits/32);
-        const table = this.table = new Uint32Array(256*words), generator = new Uint32Array(words);
+        const table = this.table = new Uint32Array(4*256*words), generator = new Uint32Array(words);
         this.reg = new Uint32Array(words);
         for (let i=0; i<bits; i++) generator[i>>5] |= poly[i+1] << (31-i%32);
         for (let v=1; v<256; v++) {
@@ -63,11 +63,31 @@ export class Bch {
                 for (let j=0; j<words; j++) row[j] = ((row[j]<<1) | (row[j+1]>>>31)) ^ (mask & generator[j]);
             }
         }
+        // Je vier Bytes auf einmal dividieren. Die weiteren Tabellen enthalten
+        // den Rest nach jeweils einem zusaetzlichen Nullbyte.
+        for (let i=256*words; i<table.length; i+=words) {
+            const a=i-256*words, k=(table[a]>>>24)*words;
+            for (let j=0; j<words; j++) {
+                const next=j+1<words ? table[a+j+1]>>>24 : 0;
+                table[i+j]=((table[a+j]<<8)|next)^table[k+j];
+            }
+        }
     }
     valid(bytes) {
         const {reg,table} = this, n = reg.length;
         reg.fill(0);
-        for (let i=0; i<bytes.length; i++) {
+        let i=0;
+        for (; i+4<=bytes.length; i+=4) {
+            const first=reg[0], a=(768+((first>>>24)^bytes[i]))*n;
+            const b=(512+(((first>>>16)&255)^bytes[i+1]))*n;
+            const c=(256+(((first>>>8)&255)^bytes[i+2]))*n;
+            const d=((first&255)^bytes[i+3])*n;
+            for (let j=0; j<n; j++) {
+                const next=j+1<n ? reg[j+1] : 0;
+                reg[j]=next^table[a+j]^table[b+j]^table[c+j]^table[d+j];
+            }
+        }
+        for (; i<bytes.length; i++) {
             const k = ((reg[0]>>>24)^bytes[i])*n;
             for (let j=0; j<n-1; j++) reg[j] = ((reg[j]<<8) | (reg[j+1]>>>24)) ^ table[k+j];
             reg[n-1] = (reg[n-1]<<8) ^ table[k+n-1];
@@ -97,6 +117,24 @@ export class Bch {
             if (2*l <= i) { l=i+1-l; scale=d; old=before; gap=1; } else gap++;
         }
         if (!l || l>t) return false;
+        // Bei unkorrektierbaren Bloecken kostet eine vollstaendige Suche
+        // bis zu 54000 Positionen. Nur Polynome mit l verschiedenen Wurzeln
+        // im Koerper teilen X^(period+1)-X. Vorab durch Quadrieren pruefen.
+        if (l>1) {
+            const rem=new Uint16Array(2*l), inverse=exp[period-log[locator[l]]];
+            rem[1]=1;
+            for (let power=1; power<=period; power*=2) {
+                for (let j=l-1; j>=0; j--) {
+                    rem[2*j]=mul(rem[j],rem[j]);
+                    rem[2*j+1]=0;
+                }
+                for (let j=2*l-2; j>=l; j--) {
+                    const factor=mul(rem[j],inverse);
+                    for (let h=0; h<l; h++) rem[j-l+h]^=mul(factor,locator[h]);
+                }
+            }
+            for (let j=0; j<l; j++) if (rem[j]!==Number(j===1)) return false;
+        }
         const errors = [];
         for (let k=0; k<bytes.length*8 && errors.length<l; k++) {
             let v=locator[l];
@@ -124,11 +162,11 @@ export class Ldpc {
             for (const a of row) layers[a%q].push([group,Math.floor(a/q)]);
         });
         const base=g=>8+368*g;
-        const matrix=new Uint32Array(memory,147456,(524288-147456)/4);
+        const matrix=new Uint32Array(memory,core.matrix(),94208);
         let cursor=0, edges=0;
         const add=(g,i)=>{
-            matrix[cursor++]=2*(base(g)+i);
-            matrix[cursor++]=i>352 ? 2*(base(g)+360) : 0;
+            matrix[cursor++]=base(g)+i;
+            matrix[cursor++]=i>352 ? base(g)+360 : 0;
             edges++;
         };
         for (let r=0; r<q; r++) for (let i=0; i<360; i+=8) {
@@ -136,12 +174,14 @@ export class Ldpc {
             for (const [g,d] of layers[r]) add(g,(i+360-d)%360);
             add(table.length+r,i);
             add(table.length+(r+q-1)%q,r?i:i-1);
-            matrix[start]=147456+cursor*4;
+            const degree=(cursor-start-1)/2;
+            if (degree>22) throw Error('DVB-T2 LDPC degree');
+            matrix[start]=degree;
         }
-        if (cursor>matrix.length) throw Error('DVB-T2 LDPC');
-        this.end=147456+cursor*4;
-        this.llr=new Int16Array(memory,0,147456/2);
-        this.messages=new Uint8Array(memory,524288,edges*16);
+        if (cursor>matrix.length || edges>36000) throw Error('DVB-T2 LDPC');
+        this.end=cursor;
+        this.llr=new Int16Array(memory,core.input(),147456/2);
+        this.messages=new Uint8Array(memory,core.memoryBase(),edges*16);
         this.frozen=base(n/360-1)-1;
         this.index=Uint32Array.from({length:n},(_,i)=>i<k ? base(Math.floor(i/360))+i%360 :
             base(table.length+(i-k)%q)+Math.floor((i-k)/q));
@@ -160,13 +200,9 @@ export class Ldpc {
         values[this.frozen]=16000;
         this.core.step(this.end);
         if (bytes) {
-            // Im Nutzdatenpfad nur die Vorzeichen fuer die BCH-Pruefung lesen.
-            // Die naechste Iteration arbeitet direkt im WASM-Speicher weiter.
-            for (let i=0; i<bytes.length; i++) {
-                const p=index[8*i];
-                bytes[i]=(values[p]>>>8&128)|(values[p+1]>>>9&64)|(values[p+2]>>>10&32)|(values[p+3]>>>11&16)|
-                    (values[p+4]>>>12&8)|(values[p+5]>>>13&4)|(values[p+6]>>>14&2)|(values[p+7]>>>15&1);
-            }
+            const ptr=this.core.hard(k/8);
+            this.hard ??= new Uint8Array(values.buffer,ptr,k/8);
+            bytes.set(this.hard);
         } else for (let i=0; i<k; i++) llr[i]=values[index[i]];
     }
 }
@@ -234,6 +270,12 @@ export class PlpDecoder {
             for (let j=0; j<weight.length; j++) energy+=weight[j];
             scale=5/Math.cbrt(energy/weight.length+1e-18);
         }
+        // In der Sendereihenfolge liegen je fuenf Zellen eines Blocks
+        // nebeneinander. Erst zeilenweise lesen, dann lokal permutieren.
+        const packed=interleaved && weight && !rotation && width===6;
+        if (packed) {
+            this.triplets ??= new Float32Array(length*3);
+        }
         let seq=0;
         for (let b=0; b<blocks; b++) {
             let shift;
@@ -242,6 +284,11 @@ export class PlpDecoder {
                 for (let j=0; j<degree; j++) shift=(shift|((seq>>j)&1))<<1;
                 seq++;
             } while (shift>=length);
+            if (packed) {
+                this.qam64(data,weight,scale,shift,rows,cols,b);
+                emit(this.recover());
+                continue;
+            }
             const at = i => {
                 let k=cells[i]+shift;
                 if (k>=length) k-=length;
@@ -261,12 +308,32 @@ export class PlpDecoder {
             emit(this.recover());
         }
     }
+    qam64(data,weight,scale,shift,rows,cols,block) {
+        const {triplets,cells,c,map,llr}=this, length=cells.length;
+        for (let j=0,p=5*block; j<rows; j++,p+=cols) {
+            for (let k=0; k<5; k++) {
+                const at=3*(j+k*rows);
+                triplets[at]=data[2*(p+k)];
+                triplets[at+1]=data[2*(p+k)+1];
+                triplets[at+2]=weight[p+k];
+            }
+        }
+        for (let i=0; i<length; i++) {
+            let k=cells[i]+shift;
+            if (k>=length) k-=length;
+            const x=Math.min(7,Math.max(-7,triplets[3*k]*c));
+            const y=Math.min(7,Math.max(-7,triplets[3*k+1]*c));
+            demap(llr,map,i*6,6,x,y,Math.min(20,scale*Math.cbrt(triplets[3*k+2])));
+        }
+    }
     recover() {
         const { bch,ldpc,bytes,llr }=this;
-        for (let iteration=0; iteration<=8; iteration++) {
+        // Bei einzelnen Restfehlern nach acht Durchlaeufen die BCH-Korrektur
+        // beibehalten. Nur bei Misserfolg zwei weitere LDPC-Schritte zulassen.
+        for (let iteration=0; iteration<=10; iteration++) {
             if (iteration) ldpc.step(llr,iteration===1,bytes);
             else hardBytes(llr,bytes);
-            if (bch.valid(bytes) || ((iteration===8) && bch.correct(bytes))) {
+            if (iteration===8 || iteration===10 ? bch.correct(bytes) : bch.valid(bytes)) {
                 const out=bytes.slice(0,bytes.length-bch.bits/8);
                 for (let i=0; i<out.length; i++) out[i]^=scrambler[i];
                 return out;
