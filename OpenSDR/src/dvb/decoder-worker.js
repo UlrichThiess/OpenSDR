@@ -6,9 +6,10 @@ import { Fec } from './fec.js';
 import { Transport } from './transport.js';
 import { Media, mp2Module } from './media.js';
 import demo from './demo.js';
+import { DemoPlayback } from './demo-playback.js';
 
 const send = (data, transfers = []) => self.postMessage(data,transfers);
-let stream = 0, demoTicks = 0;
+let stream = 0, loop;
 let table, media, fec, preferred, mp2, faad, selected, multiplex;
 function counters() {
     const t2 = fec instanceof T2Fec;
@@ -32,22 +33,20 @@ function clear() {
             media = row ? new Media(send, mp2, faad, ++stream) : null;
         }
         send({ rows,id });
-    },(codec,data,pts) => media?.push(codec,data,pts == null ? null : pts + demoTicks),preferred);
+    },(codec,data,pts) => {
+        if (loop) loop.add(codec,data,pts);
+        else media?.push(codec,data,pts);
+    },preferred);
 }
 
 function demoLoop() {
     const bytes = Uint8Array.from(atob(demo), c => c.charCodeAt(0));
-    // Paketweise einspeisen. Beide Programme nutzen dieselbe Tabellen- und Medienverarbeitung wie der Empfaenger.
-    let at = 0;
-    setInterval(() => {
-        for (let i = 0; i < 10; i++) {
-            table.push(bytes.subarray(at,at+188)); at += 188;
-            if (at === bytes.length) {
-                for (const pid of table.pes.keys()) table.finish(pid);
-                table.cc.clear(); at = 0; demoTicks += 90000;
-            }
-        }
-    },10000*188/bytes.length);
+    loop?.stop();
+    loop = new DemoPlayback(mp2,send);
+    table.discontinuity();
+    for (let at = 0; at < bytes.length; at += 188) table.push(bytes.subarray(at,at+188));
+    for (const pid of table.pes.keys()) table.finish(pid);
+    loop.start(media);
 }
 
 self.onmessage = async ({ data }) => {
@@ -55,7 +54,13 @@ self.onmessage = async ({ data }) => {
         if (data.presented === media?.stream) media.presented();
         return;
     }
-    if ('select' in data) { preferred = data.select; table?.select(preferred); return; }
+    if ('select' in data) {
+        const previous = media;
+        preferred = data.select;
+        table?.select(preferred);
+        if (loop && previous !== media) demoLoop();
+        return;
+    }
     preferred = data.preferred;
     try { mp2 = await mp2Module(data.mp2); } catch { send({ unsupported:'MP2' }); }
     if (data.faad) {

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.10.14 – DVB-Prüfton
+
+- Beim DVB-Testsignal auf Kanal 21 wiederholt sich der dekodierte 440-Hz-Ton ohne die kurze Stille am Schleifenübergang. Bild und Ton folgen einem gemeinsamen Zeitplan. Pro Sekunde werden genau 48.000 Audiosamples je Kanal ausgegeben.
+
 ## 2.2.10.13 – DVB-Bild und Ton
 
 - Die Hinweiszeile und die technischen Empfangsdaten unter der Kanalauswahl entfallen. Die Diagnose-ZIP enthält weiterhin die Empfangsparameter und Fehlerzähler.

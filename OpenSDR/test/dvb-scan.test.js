@@ -301,3 +301,81 @@ test('DVB trennt den USB-Block direkt an den gemeldeten Paketgrenzen',()=>{
     self.onmessage({data:{re:Float32Array.of(1,2,3,4),im:Float32Array.of(5,6,7,8),breaks:[1,3]}});
     assert.deepEqual(seen,[[1,5],'gap',[2,3,6,7],'gap',[4,8],4]);
 });
+
+test('DVB-Pruefton ohne Pausen, Pegelspruenge oder Pufferneustarts bei unregelmaessigen Timern', async () => {
+    const { Media, mp2Module } = await import('../src/dvb/media.js');
+    const { Transport } = await import('../src/dvb/transport.js');
+    const { default:demo } = await import('../src/dvb/demo.js');
+    const { BufferedAudioPlayer } = await import('../src/audio-player.js');
+    const codecs = JSON.parse(readFileSync(new URL('../third_party/offgrid-dab/codecs.json',import.meta.url)));
+    let now = 0, timer, frames = 0, previous, received = 0, firstPts, start = 0;
+    const clock = {
+        performance: { now:() => now },
+        setTimeout(fn, delay) {
+            assert.equal(timer, undefined);
+            return timer = { fn, at:now + delay };
+        },
+        clearTimeout(id) { assert.equal(id, timer); timer = undefined; }
+    };
+    const context = {
+        state:'running', get currentTime() { return now / 1000; },
+        createGain:() => ({ gain:{}, connect() {} }),
+        createBuffer:() => ({ copyToChannel() {} }),
+        createBufferSource:() => ({ connect() {}, disconnect() {}, start() {} })
+    };
+    const player = new BufferedAudioPlayer(() => context);
+    player.setDigital(true);
+    await player.start();
+    const converter = new DabPcm();
+    const self = { postMessage({pcm,rate,timestamp}) {
+        if (!pcm) return;
+        firstPts ??= timestamp;
+        assert.equal(timestamp, firstPts + received * 1e6 / rate);
+        const {left,right} = converter.convert(pcm,rate);
+        const timing = player.play(left,right);
+        assert.ok(Math.abs(timing.startAt - start - .3 - received / rate) < 1e-8);
+        if (received < 2 * rate) {
+            // Jedes Millisekundenfenster muss auch am Schleifenrand Ton enthalten.
+            for (let i=0; i<left.length; i+=48) {
+                let power = 0;
+                for (let j=i; j<i+48; j++) {
+                    if (previous != null) assert.ok(Math.abs(left[j]-previous) < .01);
+                    previous = left[j];
+                    power += previous * previous;
+                }
+                assert.ok(Math.sqrt(power/48) > .07);
+            }
+        }
+        received += left.length;
+    } };
+    const DemoPlayback = runInNewContext(source('demo-playback').replace('export class','class')+'\nDemoPlayback', { ...clock, Media });
+    class Video {
+        close() {}
+        push(codec, bytes, pts) {
+            if (codec === 'MPEG-2') assert.equal(Math.round(pts*100/9), firstPts + frames++ * 40000);
+        }
+    }
+    runInNewContext(source('decoder-worker'), { self, Transport, DemoPlayback, Media:Video, demo, mp2Module, atob });
+    await self.onmessage({data:{ demo:true, mp2:codecs.mp2wasm }});
+    const step = delay => {
+        now = timer.at + delay;
+        const {fn} = timer;
+        timer = undefined;
+        fn();
+    };
+    for (let i=0; timer.at < 60000; i++) {
+        assert.ok(i < 3100);
+        step(Math.min(59999-timer.at, i%17 ? i%5 : 125));
+    }
+    assert.equal(received, 60*48000);
+    assert.equal(frames, 60*25);
+    await self.onmessage({data:{select:2}});
+    for (let i=0; i<60; i++) step(0);
+    assert.equal(received, 60*48000);
+    player.reset();
+    received = frames = 0;
+    start = now / 1000;
+    await self.onmessage({data:{select:1}});
+    assert.equal(received, 1920);
+    assert.equal(frames, 1);
+});
