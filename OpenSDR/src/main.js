@@ -156,7 +156,8 @@ rds.onData = (data) => {
     $('rds-pi').textContent = data.pi || '—';
     radioTextHistory.update(data);
 };
-const rspProvider = new RspProvider(hz => rspConfig(Object.fromEntries(Object.keys(controlDefaults).filter(id => id.startsWith('rsp-')).map(id => [id, typeof controlDefaults[id] === 'boolean' ? $(id).checked : $(id).value])), hz), identity => {
+const currentRspConfig = hz => rspConfig(Object.fromEntries(Object.keys(controlDefaults).filter(id => id.startsWith('rsp-')).map(id => [id, typeof controlDefaults[id] === 'boolean' ? $(id).checked : $(id).value])), hz);
+const rspProvider = new RspProvider(currentRspConfig, identity => {
     $('rsp-device-serial').value = identity.serialNumber;
     updateUsbDeviceLabel();
 });
@@ -194,7 +195,8 @@ window.OpenSDRPerformance = Object.freeze({ start: seconds => performanceDiagnos
     get last() { return performanceDiagnostics.last; } });
 const radio = new Radio({ get: async () => {
     const source = $('source').value === 'demo' ? new DemoSource(() => state.mode)
-        : new DcCorrectedSource(await usbProvider.get(), rate => receiverSource() === 'sdrplay' && (state.mode === 'DAB' || state.mode === 'DVB') ? 0 : rate / 32);
+        : new DcCorrectedSource(await usbProvider.get(), rate => receiverSource() === 'sdrplay' && (state.mode === 'DAB' || state.mode === 'DVB') ? 0 : rate / 32,
+            tuning => dvb?.captureRaw(tuning));
     return new AnalogProcessingSource(source, demodulator);
 } }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); dvb?.setSampleRate(rate); }, receiveSamples: block => {
     rfLevel.receiveSamples(block);
@@ -1645,6 +1647,7 @@ dabView = initDabView({
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
 dvb = initDvb({
+    version:APP_VERSION, receiver:hz => ({ model:'RSPduo', ...currentRspConfig(hz), ppm:Number($('ppm').value) }),
     player:audioPlayer, layout, source:receiverSource, found:preferences.dvbChannels,
     tune:hz => tune(hz, null, { dvbScan:true }), start:toggleReceiver, activate:() => changeMode('DVB'),
     persist:persistPreferences, refresh:() => { renderPresets.refreshActive(); renderStations(); }

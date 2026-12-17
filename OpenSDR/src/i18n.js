@@ -12,6 +12,12 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-PT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Diagnose aufzeichnen": "Record diagnostics",
+    "ZIP wird erstellt …": "Creating ZIP …",
+    "ZIP-Download gestartet": "ZIP download started",
+    "Aufzeichnung fehlgeschlagen": "Recording failed",
+    "Aufzeichnung abgebrochen": "Recording cancelled",
+    "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB": "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB",
     "Alle Kanäle": "All channels",
     "Doppelklick für Vollbild": "Double-click for full screen",
     "Verschlüsselt": "Encrypted",

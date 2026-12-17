@@ -12,6 +12,7 @@ self.onmessage = ({ data }) => {
         rx=new DvbReceiver(send,data.plp);
         return;
     }
+    if (data.checkpoint) { port.postMessage(data); return; }
     if (data.discontinuity) rx.lost();
     rx.push(data.re,data.im);
     port.postMessage({ consumed:data.re.length });

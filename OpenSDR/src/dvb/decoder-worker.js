@@ -6,6 +6,12 @@ import demo from './demo.js';
 
 const send = (data, transfers = []) => self.postMessage(data,transfers);
 let table, media, fec, preferred, mp2, faad, selected;
+function counters() {
+    const t2 = fec instanceof T2Fec;
+    return { packets:fec?.good || 0, rsErrors:t2 ? 0 : fec?.errors || 0,
+        bbFrames:t2 ? fec.blocks : 0, fecFailures:t2 ? fec.fecFailures : 0,
+        bbHeaderErrors:t2 ? fec.errors-fec.fecFailures : 0 };
+}
 function clear() {
     media?.close(); media = null; selected = null;
     send({ rows:[], id:null });
@@ -44,17 +50,25 @@ self.onmessage = async ({ data }) => {
     }
     clear();
     if (data.demo) { demoLoop(); return; }
+    let recording = false;
     data.port.onmessage = ({data: block}) => {
+        if (block.checkpoint) {
+            recording = block.checkpoint > 0;
+            send({ checkpoint:block.checkpoint, counters:counters() });
+            return;
+        }
         if ('lock' in block) {
+            const previous = recording ? counters() : undefined;
             if (!block.lock) { fec = null; clear(); }
             else if (block.lock.standard==='DVB-T2') {
                 clear(); fec = new T2Fec(block.lock.config,p=>table.push(p));
             }
-            send({ lock:block.lock });
+            send({ lock:block.lock, counters:previous });
         }
         if (block.group) fec?.receive(block.group);
         if ('rate' in block) { clear(); fec = new Fec(block.rate,p => table.push(p)); }
         if (block.soft) fec?.push(block.soft);
-        if (block.consumed) send({ consumed:block.consumed, packets:fec?.good || 0, errors:fec?.errors || 0 });
+        if (block.consumed) send({ consumed:block.consumed, packets:fec?.good || 0, errors:fec?.errors || 0,
+            counters:recording ? counters() : undefined });
     };
 };

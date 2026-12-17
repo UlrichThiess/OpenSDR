@@ -12,7 +12,7 @@ import { element } from './helpers/element.js';
 const source = name => readFileSync(new URL('../src/dvb/'+name+'.js',import.meta.url),'utf8').replace(/^import .*$/gm,'');
 
 function fixture(origin=474e6,kind='sdrplay') {
-    const fields = new Map(), timers = new Set(), tuned = [], workers = [], decoders = [];
+    const recordings = [], fields = new Map(), timers = new Set(), tuned = [], workers = [], decoders = [];
     const make = () => Object.assign(element(), {
         value:'', addEventListener(type,fn) { this[type]=fn; },
         add(item) { this.children.push(item); }, append(item) { this.children.push(item); },
@@ -25,17 +25,21 @@ function fixture(origin=474e6,kind='sdrplay') {
         terminate() { this.closed=true; }
         send(data) { this.onmessage({data}); }
     }
+    const DvbDiagnostic = runInNewContext(source('diagnostic').replace('export class','class')+'\nDvbDiagnostic',{
+        channels, DVB_RATE:4, setTimeout, clearTimeout, console
+    });
     const init = runInNewContext(source('view').replace('export function','function')+'\ninitDvb',{
-        channels, DVB_RATE, DabPcm, locale, t, tr, console:{ warn() {}, error() {} },
+        channels, DVB_RATE, DvbDiagnostic, performance, DabPcm, locale, t, tr, console:{ warn() {}, error() {} },
         document:{ getElementById:$, createElement:make },
         Option:function(text,value) { this.text=text; this.value=String(value); },
+        DiagnosticWorker:class extends Worker { constructor(){ super(); recordings.push(this); } },
         RfWorker:class extends Worker { constructor(){ super(); workers.push(this); } },
         DecoderWorker:class extends Worker { constructor(){ super(); decoders.push(this); } },
         OpenSDRDab:{codecs:{}}, MessageChannel:class { port1={}; port2={}; },
         setTimeout(fn,ms) { assert.ok(ms<=2000); timers.add(fn); return fn; },
         clearTimeout(fn) { timers.delete(fn); }
     });
-    const view=init({ player:{sampleRate:48000,reset(){}}, source:()=>kind, found:{},
+    const view=init({ version:'test', receiver:()=>({model:'RSPduo'}), player:{sampleRate:48000,reset(){}}, source:()=>kind, found:{},
         persist(){}, refresh(){}, tune:async hz=>{
             tuned.push(hz);
             view.setFrequency(hz,true);
@@ -46,7 +50,7 @@ function fixture(origin=474e6,kind='sdrplay') {
     view.setMode(true,origin,false);
     view.setSampleRate(DVB_RATE);
     view.setRunning(true);
-    return {view,$,timers,tuned,workers,decoders,search:()=>$('dvb-search').click()};
+    return {view,$,timers,tuned,workers,decoders,recordings,search:()=>$('dvb-search').click()};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
@@ -143,4 +147,63 @@ test('Suchworker erkennt das DVB-T2-I/Q-Signal automatisch trotz alter manueller
         assert.deepEqual(messages.map(m=>m.detected),['DVB-T2']);
         assert.equal(normalizePreferences({controls:{'dvb-standard':standard}}).controls['dvb-standard'],undefined);
     }
+});
+
+test('DVB-Diagnose bei TS 0 erfasst USB-Luecken und trennt den letzten Block an der Aufzeichnungsgrenze',()=>{
+    const {view,$,workers,decoders,recordings}=fixture();
+    const button=$('dvb-record'), rf=workers[0], decoder=decoders[0];
+    const lock={standard:'DVB-T2',fft:32768,plp:0,pp:4,rate:'2/3',qam:'64-QAM',guard:'1/16'};
+    decoder.send({lock});
+    assert.equal(button.disabled,false);
+    button.click();
+    assert.equal(view.captureRaw({frequency:474e6,rate:DVB_RATE}),true);
+    assert.equal(view.captureRaw({frequency:482e6,rate:DVB_RATE}),false);
+    const I=Float32Array.of(1,2,3,4,5), Q=I.slice();
+    const block={frequency:474e6,I,Q,rawIq:{I:I.slice(),Q:Q.slice()},data:{rspGaps:1,rspDroppedBytes:0}};
+    view.receiveSamples(block);
+    const id=rf.messages[1].checkpoint;
+    decoder.send({checkpoint:id,counters:{packets:0,fecFailures:251,bbHeaderErrors:0}});
+    decoder.send({lock:null,counters:{packets:0,fecFailures:255,bbHeaderErrors:1}});
+    decoder.send({lock,counters:{packets:0,fecFailures:0,bbHeaderErrors:0}});
+    view.receiveSamples({...block,data:{rspGaps:2,rspDroppedBytes:100}});
+    assert.deepEqual(rf.messages.slice(1).map(m=>m.checkpoint ?? m.re.length),[id,5,3,-id,2]);
+    assert.deepEqual(Array.from(rf.messages.at(-1).re),[4,5]);
+    assert.equal(rf.messages.at(-2).checkpoint,-id);
+    assert.equal(view.captureRaw({frequency:474e6,rate:DVB_RATE}),false);
+    decoder.send({checkpoint:-id,counters:{packets:0,fecFailures:7,bbHeaderErrors:0}});
+    const [a,b,{statistics,decoder:metadata}]=recordings[0].messages;
+    assert.equal(a.count,5);
+    assert.equal(b.count,3);
+    assert.equal(metadata.channel,21);
+    assert.equal(metadata.initial.lock.plp,0);
+    assert.equal(statistics.decoderComplete,true);
+    assert.equal(statistics.totals.fecFailures,11);
+    assert.equal(statistics.totals.bbHeaderErrors,1);
+    assert.equal(statistics.usb[1].sample,5);
+    assert.equal(statistics.lockLosses,1);
+    button.click();
+    assert.equal(recordings[0].closed,true);
+});
+
+test('DVB-Diagnose nur bei Live-Empfang, Abbruch bei Stopp, Kanalwechsel, anderer Rate oder Suchlauf',async()=>{
+    assert.equal(fixture(474e6,'demo').$('dvb-record').disabled,true);
+    const {view,$,recordings,search}=fixture();
+    const button=$('dvb-record');
+    button.click();
+    view.setRunning(false);
+    assert.ok(recordings[0].closed && button.disabled);
+    view.setRunning(true);
+    button.click();
+    view.setFrequency(490e6,false);
+    assert.ok(recordings[1].closed && !button.disabled);
+    button.click();
+    view.setSampleRate(2048000);
+    assert.ok(recordings[2].closed && button.disabled);
+    view.setSampleRate(DVB_RATE);
+    button.click();
+    const done=search();
+    assert.ok(recordings[3].closed && button.disabled);
+    await search();
+    await done;
+    assert.equal(button.disabled,false);
 });

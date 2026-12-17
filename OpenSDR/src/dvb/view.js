@@ -1,16 +1,18 @@
 // OpenSDR, GPL-3.0-or-later.
+import DiagnosticWorker from './diagnostic-worker.js?worker&inline';
+import { DvbDiagnostic } from './diagnostic.js';
 import RfWorker from './rf-worker.js?worker&inline';
 import DecoderWorker from './decoder-worker.js?worker&inline';
 import { t, tr, locale } from '../i18n.js';
 import { DabPcm } from '../dab.js';
 import { channels, DVB_RATE } from './channels.js';
 
-export function initDvb({ player, layout, source, tune, start, activate, persist, refresh, found }) {
+export function initDvb({ version, receiver, player, layout, source, tune, start, activate, persist, refresh, found }) {
     const $ = id => document.getElementById(id);
     const canvas = $('dvb-video'), ctx = canvas.getContext('2d'), pcm = new DabPcm(player.sampleRate);
     const picker = $('dvb-channel'), search = $('dvb-search'), list = $('dvb-services');
     let active = false, running = false, hz = 0, rate = 0, selected = null, rows = [], lock = null;
-    let rf, decoder, scan, pending = 0, previousLoss, lastPacket = 0, lastCount = 0;
+    let rf, decoder, scan, pending = 0, previousLoss, lastPacket = 0, lastCount = 0, lastErrors = 0;
     const plp = $('dvb-plp');
     let channelKey, dropped = false;
     const detected = new Map();
@@ -21,7 +23,49 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
     const service = () => $('dvb-service').value === '' ? null : Number($('dvb-service').value);
     const preview = () => source() === 'demo';
 
+    const record = $('dvb-record'), recordingStatus = $('dvb-record-status');
+    let diagnostic;
+    function recordButton() {
+        record.disabled = !diagnostic && !(active && running && !scan && rf && source()==='sdrplay' && rate===DVB_RATE);
+        record.textContent = t(diagnostic ? 'Abbrechen' : 'Diagnose aufzeichnen');
+    }
+    function recordingMessage(text) {
+        recordingStatus.hidden = !text;
+        recordingStatus.textContent = text;
+    }
+    function finishDiagnostic(blob,failed,metadata) {
+        diagnostic = null;
+        recordButton();
+        if (blob) {
+            try {
+                const link = document.createElement('a');
+                link.download = 'OpenSDR-DVB-'+metadata.frequencyHz+'Hz-'+metadata.startedUtc.replace(/[:.]/g,'-')+'.zip';
+                const url = link.href = URL.createObjectURL(blob);
+                setTimeout(()=>URL.revokeObjectURL(url),60000);
+                link.click();
+                recordingMessage(t('ZIP-Download gestartet'));
+                return;
+            } catch (e) { console.error('DVB ZIP',e); failed = true; }
+        }
+        recordingMessage(t(failed ? 'Aufzeichnung fehlgeschlagen' : 'Aufzeichnung abgebrochen'));
+    }
+    record.addEventListener('click',() => {
+        if (diagnostic) { diagnostic.stop(); return; }
+        if (record.disabled) return;
+        try {
+            diagnostic = new DvbDiagnostic({
+                version, hz, receiver:receiver(hz), preferredPlp:preferredPlp.get(hz), rf,
+                state:()=>({ lock, selected, services:rows, unsupported, pendingSamples:pending, packets:lastCount, errors:lastErrors }),
+                worker:new DiagnosticWorker(), finish:finishDiagnostic,
+                progress:percent=>recordingMessage(percent===100 ? t('ZIP wird erstellt …') : percent+' %')
+            });
+            recordingMessage('0 %');
+            recordButton();
+        } catch (e) { console.error('DVB diagnostic',e); finishDiagnostic(null,true); }
+    });
+
     function choices() {
+        recordButton();
         const saved = found[source()];
         const options = !scan && saved?.length ? channels.filter(c => saved.includes(c.hz) || c.hz === hz) : channels;
         // Ein offenes natives Auswahlmenue darf bei Signalverlust nicht neu entstehen.
@@ -89,8 +133,10 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         persist();
     }
     function close() {
+        diagnostic?.stop();
         rf?.terminate(); decoder?.terminate(); rf = decoder = null;
-        pending = lastPacket = lastCount = 0; previousLoss = undefined; dropped = false; lock = null;
+        recordButton();
+        pending = lastPacket = lastCount = lastErrors = 0; previousLoss = undefined; dropped = false; lock = null;
         $('dvb-plp-row').hidden = true;
         clearVideo(); programs([],null); $('dvb-quality').textContent = '';
     }
@@ -104,6 +150,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         close(); message(t('DVB-Decoder angehalten'));
     }
     function handle({ data }) {
+        diagnostic?.observe(data);
         if (data.frame) picture(data.frame);
         if (data.pcm && !scan) {
             const {left,right} = pcm.convert(data.pcm,data.rate);
@@ -122,7 +169,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         }
         if ('lock' in data) {
             lock = data.lock;
-            lastCount = lastPacket = statsAt = 0;
+            lastCount = lastErrors = lastPacket = statsAt = 0;
             if (!scan) message(lock ? '' : t('Suche DVB-T oder DVB-T2 …'));
             $('dvb-plp-row').hidden = !lock?.plps || lock.plps.length < 2;
             if (lock?.plps) {
@@ -134,9 +181,10 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         }
         if (data.consumed) {
             pending -= data.consumed;
+            lastErrors = data.errors;
             const now = performance.now();
             if (data.packets !== lastCount) { lastPacket = now; lastCount = data.packets; }
-            if (lastPacket && now-lastPacket > 1600 && rows.length) { reset(); return; }
+            if (!diagnostic && lastPacket && now-lastPacket > 1600 && rows.length) { reset(); return; }
             if (lock && (!statsAt || now-statsAt > 400)) {
                 const info = [lock.standard,lock.fft/1024+'K'+(lock.ext?' ext':''),lock.qam,lock.rate,'GI '+lock.guard];
                 if (lock.pp) info.push('PP'+lock.pp,'PLP '+lock.plp);
@@ -176,6 +224,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
             rf.onmessage = worker.onmessage;
             worker.postMessage({ ...init, port:port2 },[port2]);
             rf.postMessage({ port:port1, plp:preferredPlp.get(hz) },[port1]);
+            recordButton();
         } catch (e) { fail(e); }
     }
     function cancel() {
@@ -275,14 +324,28 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
             if (active) reset(); else choices();
         },
         setRunning(value) { running = value; if (!value) cancel(); if (active) reset(); },
-        setSampleRate(value) { rate = value; },
+        setSampleRate(value) {
+            if (rate !== value) diagnostic?.stop();
+            rate = value;
+            recordButton();
+        },
+        captureRaw(tuning) {
+            return !!diagnostic?.recording && tuning.frequency===hz && tuning.rate===DVB_RATE;
+        },
         receiveSamples(block) {
             if (!rf || block.frequency !== hz || rate !== DVB_RATE) return;
             const loss = [block.data?.rspGaps,block.data?.rspDroppedBytes].join('/');
             // Bei Rueckstau den Speicher begrenzen. Erst nach abgearbeiteter
             // Warteschlange mit neuer Synchronisation fortsetzen.
             const limit = scan ? DVB_RATE / 2 : DVB_RATE;
-            if (pending >= limit || (dropped && pending > limit / 4)) {
+            const discard = pending >= limit || (dropped && pending > limit / 4);
+            let end = 0;
+            if (diagnostic?.recording) {
+                try { end = diagnostic.capture(block,pending,discard); }
+                catch (e) { diagnostic.fail(e); }
+            }
+            if (discard) {
+                if (end) diagnostic.endInput();
                 if (!dropped) console.warn('DVB backlog', hz, pending);
                 dropped = true;
                 return;
@@ -290,9 +353,16 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
             const discontinuity = dropped || (previousLoss !== undefined && loss !== previousLoss);
             dropped = false;
             previousLoss = loss;
-            const re = block.I.slice(), im = block.Q.slice();
-            pending += re.length;
-            rf.postMessage({ re,im,discontinuity },[re.buffer,im.buffer]);
+            const send = (start,stop,gap) => {
+                const re = block.I.slice(start,stop), im = block.Q.slice(start,stop);
+                pending += re.length;
+                rf.postMessage({ re,im,discontinuity:gap },[re.buffer,im.buffer]);
+            };
+            send(0,end || block.I.length,discontinuity);
+            if (end) {
+                diagnostic.endInput();
+                if (end < block.I.length) send(end,block.I.length,false);
+            }
         },
         standard:() => lock?.standard || (preview() ? t('Testsignal') : 'DVB-T / T2'),
         select, station, services:() => scan ? [] : rows, choices, found, origin:() => scan?.origin, savedService:() => scan?.sid

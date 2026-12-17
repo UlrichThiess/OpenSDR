@@ -1,6 +1,12 @@
 // Je Zeile Schluessel, Spanisch, Niederlaendisch, Polnisch, Portugiesisch.
 export const extraLanguages = ["es","nl","pl","pt"];
 export const appTexts = {
+    "Diagnose aufzeichnen": ["Grabar diagnóstico", "Diagnose opnemen", "Zapisz diagnostykę", "Gravar diagnóstico"],
+    "ZIP wird erstellt …": ["Creando ZIP …", "ZIP maken …", "Tworzenie ZIP …", "A criar ZIP …"],
+    "ZIP-Download gestartet": ["Descarga ZIP iniciada", "ZIP-download gestart", "Rozpoczęto pobieranie ZIP", "Transferência do ZIP iniciada"],
+    "Aufzeichnung fehlgeschlagen": ["Error de grabación", "Opname mislukt", "Błąd nagrywania", "Falha na gravação"],
+    "Aufzeichnung abgebrochen": ["Grabación cancelada", "Opname geannuleerd", "Nagrywanie anulowane", "Gravação cancelada"],
+    "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB": ["RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB"],
     "Alle Kanäle": ["Todos los canales", "Alle kanalen", "Wszystkie kanały", "Todos os canais"],
     "Doppelklick für Vollbild": ["Doble clic para pantalla completa", "Dubbelklik voor volledig scherm", "Dwuklik otwiera pełny ekran", "Duplo clique para ecrã inteiro"],
     "Verschlüsselt": ["Cifrado", "Versleuteld", "Szyfrowany", "Encriptado"],

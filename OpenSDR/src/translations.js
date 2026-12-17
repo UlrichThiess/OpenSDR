@@ -1,5 +1,11 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Diagnose aufzeichnen", "Enregistrer le diagnostic", "Registra diagnostica"],
+    ["ZIP wird erstellt …", "Création du ZIP …", "Creazione ZIP …"],
+    ["ZIP-Download gestartet", "Téléchargement du ZIP lancé", "Download ZIP avviato"],
+    ["Aufzeichnung fehlgeschlagen", "Échec de l’enregistrement", "Registrazione non riuscita"],
+    ["Aufzeichnung abgebrochen", "Enregistrement annulé", "Registrazione annullata"],
+    ["RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB"],
     ["Alle Kanäle", "Tous les canaux", "Tutti i canali"],
     ["Doppelklick für Vollbild", "Double-clic pour le plein écran", "Doppio clic per lo schermo intero"],
     ["Verschlüsselt", "Chiffré", "Criptato"],

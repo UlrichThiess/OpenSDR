@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.10.7 – DVB-Diagnose
+
+- **Diagnose aufzeichnen** speichert beim RSPduo zwei Sekunden I/Q-Rohdaten, Decoderparameter und Fehlerstatistiken als lokale ZIP-Datei. Die Aufnahme funktioniert auch ohne Bild und Ton.
+- Die Diagnose unterscheidet Fehler der DVB-T2-Fehlerkorrektur von ungültigen Basisband-Headern und erfasst USB-Lücken und Rückstau.
+
 ## 2.2.10.6 – Automatischer DVB-Empfang und DVB-T2 bei Mehrwegeempfang
 
 - DVB-T und DVB-T2 werden bei Suche und Empfang immer automatisch erkannt. Die manuelle Auswahl entfällt, auch bei älteren gespeicherten Einstellungen.
