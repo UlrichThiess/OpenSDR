@@ -18,6 +18,7 @@ export const english = {
     "Aufzeichnung fehlgeschlagen": "Recording failed",
     "Aufzeichnung abgebrochen": "Recording cancelled",
     "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB": "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB",
+    "Alle Programme sind verschlüsselt": "All programmes are encrypted",
     "Alle Kanäle": "All channels",
     "Doppelklick für Vollbild": "Double-click for full screen",
     "Verschlüsselt": "Encrypted",

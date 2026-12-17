@@ -1,3 +1,5 @@
+import T2Worker from './t2-worker.js?worker&inline';
+import { T2Queue } from './t2-queue.js';
 import { T2Fec } from './t2-baseband.js';
 import { Fec } from './fec.js';
 import { Transport } from './transport.js';
@@ -51,7 +53,8 @@ self.onmessage = async ({ data }) => {
     clear();
     if (data.demo) { demoLoop(); return; }
     let recording = false;
-    data.port.onmessage = ({data: block}) => {
+    const count=Math.max(0,Math.min(4,(self.navigator?.hardwareConcurrency || 4)-2));
+    const queue=new T2Queue(()=>new T2Worker(), count, block=>{
         if (block.checkpoint) {
             recording = block.checkpoint > 0;
             send({ checkpoint:block.checkpoint, counters:counters() });
@@ -65,10 +68,12 @@ self.onmessage = async ({ data }) => {
             }
             send({ lock:block.lock, counters:previous });
         }
+        if (block.frames) for (const bb of block.frames) fec.accept(bb);
         if (block.group) fec?.receive(block.group);
         if ('rate' in block) { clear(); fec = new Fec(block.rate,p => table.push(p)); }
         if (block.soft) fec?.push(block.soft);
         if (block.consumed) send({ consumed:block.consumed, packets:fec?.good || 0, errors:fec?.errors || 0,
             counters:recording ? counters() : undefined });
-    };
+    });
+    data.port.onmessage = ({data:block})=>queue.push(block);
 };

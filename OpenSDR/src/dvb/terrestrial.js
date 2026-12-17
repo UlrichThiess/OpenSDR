@@ -10,7 +10,7 @@ export class DvbReceiver {
     }
     reset() {
         this.standard=null;
-        this.t2=new Terrestrial2(group=>this.send({group},[group.data.buffer]),lock=>{
+        this.t2=new Terrestrial2(group=>this.send({group},[group.data.buffer,group.weight.buffer]),lock=>{
             if (lock) {
                 this.standard='DVB-T2';
                 this.send({lock});

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { T2Queue } from '../src/dvb/t2-queue.js';
 import { DvbReceiver } from '../src/dvb/terrestrial.js';
 import { T2Transform, layout, Terrestrial2 } from '../src/dvb/t2-ofdm.js';
 import { preamble, signalling } from '../src/dvb/t2-signalling.js';
@@ -152,7 +153,7 @@ test('Geteilte LOAS/LATM-Rahmen werden mit FAAD2 als 48-kHz-Stereo wiedergegeben
 
 // Separat erzeugter kurzer 32K-Rahmen mit acht normalen FEC-Bloecken,
 // rotierter 64-QAM und zyklisch wiederholtem OpenSDR-Teststrom.
-for (const [delay,echo,noise] of [[0,0,.08],[820,.45,.025],[1584,.30,.03]]) {
+for (const [delay,echo,noise] of [[0,0,.08],[110,.95,.05],[820,.45,.025],[1584,.30,.03]]) {
     test('DVB-T2 32K ext PP4 2/3: Bild und Ton mit '+delay+' Samples Echoverzoegerung',async()=>{
         const bytes=fixture('dvbt2-32k.iq8'), prefix=1483;
         const I=new Float32Array(prefix+bytes.length/2+2500), Q=I.slice();
@@ -195,3 +196,29 @@ for (const [delay,echo,noise] of [[0,0,.08],[820,.45,.025],[1584,.30,.03]]) {
         assert.ok(pictures>=20 && samples>=32000 && peak>.01,JSON.stringify({pictures,samples,peak}));
     });
 }
+
+test('DVB-T2 liefert parallele TI-Bloecke, Diagnosen und Signalwechsel in Empfangsreihenfolge',()=>{
+    const workers=[], result=[];
+    const queue=new T2Queue(()=>{
+        const worker={postMessage({config}) { this.config=config; }};
+        workers.push(worker);
+        return worker;
+    },2,item=>result.push(item));
+    const lock={config:{id:0}}, group=()=>({group:{blocks:1,data:new Float32Array(2),weight:new Float32Array(1)}});
+    queue.push({lock});
+    queue.push(group());
+    queue.push({checkpoint:1});
+    queue.push(group());
+    queue.push({consumed:12000});
+    queue.push({lock:null});
+    queue.push({lock:{config:{id:1}}});
+    queue.push(group());
+    assert.equal(workers.length,2);
+    workers[1].onmessage({data:[2]});
+    assert.equal(workers[1].config.id,1);
+    workers[1].onmessage({data:[3]});
+    assert.deepEqual(result,[{lock}]);
+    workers[0].onmessage({data:[1]});
+    assert.deepEqual(result,[{lock},{frames:[1]},{checkpoint:1},{frames:[2]},
+        {consumed:12000},{lock:null},{lock:{config:{id:1}}},{frames:[3]}]);
+});

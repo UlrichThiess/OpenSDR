@@ -7,6 +7,7 @@ export const appTexts = {
     "Aufzeichnung fehlgeschlagen": ["Error de grabación", "Opname mislukt", "Błąd nagrywania", "Falha na gravação"],
     "Aufzeichnung abgebrochen": ["Grabación cancelada", "Opname geannuleerd", "Nagrywanie anulowane", "Gravação cancelada"],
     "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB": ["RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB"],
+    "Alle Programme sind verschlüsselt": ["Todos los programas están cifrados", "Alle programma’s zijn versleuteld", "Wszystkie programy są szyfrowane", "Todos os programas estão codificados"],
     "Alle Kanäle": ["Todos los canales", "Alle kanalen", "Wszystkie kanały", "Todos os canais"],
     "Doppelklick für Vollbild": ["Doble clic para pantalla completa", "Dubbelklik voor volledig scherm", "Dwuklik otwiera pełny ekran", "Duplo clique para ecrã inteiro"],
     "Verschlüsselt": ["Cifrado", "Versleuteld", "Szyfrowany", "Encriptado"],

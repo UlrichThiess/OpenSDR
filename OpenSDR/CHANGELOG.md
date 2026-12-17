@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.8 – DVB-T2 bei geschwächten Trägern
+
+- Die Entzerrung bei 32K und PP4 verwendet das dichtere P2-Pilotraster schon bei schwächeren Echos. Die Fehlerkorrektur gewichtet die Träger nach ihrer Empfangsstärke und begrenzt Ausreißer.
+- Bis zu vier Worker korrigieren unabhängige DVB-T2-Blöcke parallel. Die FFT kombiniert die Teilfolgen in WebAssembly.
+- Ein Schloss kennzeichnet verschlüsselte Programme. Sind alle Programme verschlüsselt, zeigt das DVB-Fenster den Grund für die fehlende Wiedergabe an.
+
 ## 2.2.10.7 – DVB-Diagnose
 
 - **Diagnose aufzeichnen** speichert beim RSPduo zwei Sekunden I/Q-Rohdaten, Decoderparameter und Fehlerstatistiken als lokale ZIP-Datei. Die Aufnahme funktioniert auch ohne Bild und Ton.

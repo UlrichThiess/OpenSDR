@@ -6,6 +6,7 @@ const rows = [
     ["Aufzeichnung fehlgeschlagen", "Échec de l’enregistrement", "Registrazione non riuscita"],
     ["Aufzeichnung abgebrochen", "Enregistrement annulé", "Registrazione annullata"],
     ["RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB"],
+    ["Alle Programme sind verschlüsselt", "Tous les programmes sont chiffrés", "Tutti i programmi sono criptati"],
     ["Alle Kanäle", "Tous les canaux", "Tutti i canali"],
     ["Doppelklick für Vollbild", "Double-clic pour le plein écran", "Doppio clic per lo schermo intero"],
     ["Verschlüsselt", "Chiffré", "Criptato"],

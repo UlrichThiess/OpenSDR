@@ -1,0 +1,64 @@
+// OpenSDR, GPL-3.0-or-later.
+// Nur die FEC der unabhaengigen TI-Bloecke darf parallel laufen.
+// BBFRAMEs, Signalwechsel, Diagnosen und Empfangsquittungen bleiben geordnet.
+export class T2Queue {
+    constructor(create, count, deliver) {
+        this.create=create;
+        this.limit=count;
+        this.deliver=deliver;
+        this.slots=[];
+        this.queue=[];
+    }
+    push(block) {
+        if ('lock' in block) this.config=block.lock?.config;
+        const item={ block, config:this.config };
+        if (block.group && item.config && this.limit) {
+            item.waiting=true;
+            if (this.slots.length<this.limit && this.slots.every(s=>s.busy)) {
+                try { this.slots.push({worker:this.create()}); }
+                catch (error) { this.fallback(error); }
+            }
+        }
+        this.queue.push(item);
+        this.pump();
+    }
+    fallback(error) {
+        // Ohne Unterstuetzung fuer verschachtelte Worker lokal weiterrechnen.
+        this.limit=0;
+        console.warn('DVB-T2 worker',error);
+    }
+    pump() {
+        for (const item of this.queue) {
+            if (!item.waiting) continue;
+            if (!this.limit) { item.waiting=false; continue; }
+            const slot=this.slots.find(s=>!s.busy);
+            if (!slot) break;
+            item.waiting=false;
+            item.active=slot.busy=true;
+            const { worker }=slot, { group }=item.block;
+            worker.onmessage=({data})=>{
+                item.block={frames:data};
+                item.active=slot.busy=false;
+                this.pump();
+            };
+            worker.onerror=worker.onmessageerror=event=>{
+                event.preventDefault?.();
+                worker.terminate();
+                this.fallback(event.message);
+                // Bei einem fehlgeschlagenen Transfer fehlen alle BBFRAMEs
+                // dieser Gruppe. Den naechsten TS-Anfang neu synchronisieren.
+                item.block={frames:Array(group.blocks).fill(null)};
+                item.active=slot.busy=false;
+                this.pump();
+            };
+            try {
+                worker.postMessage({config:item.config,group},[group.data.buffer,group.weight.buffer]);
+            } catch (error) {
+                this.fallback(error);
+                item.active=slot.busy=false;
+            }
+        }
+        while (this.queue.length && !this.queue[0].active && !this.queue[0].waiting)
+            this.deliver(this.queue.shift().block);
+    }
+}

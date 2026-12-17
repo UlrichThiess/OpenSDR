@@ -56,31 +56,25 @@ export class T2Transform {
         const u=this.u=fft*7/8;
         this.base=new Transform(7168);
         if (u===7168) { this.X=this.base.X; this.Y=this.base.Y; return; }
-        this.X=new Float32Array(u); this.Y=new Float32Array(u);
-        this.twiddles=[];
+        const {core}=this.base, buffer=core.memory.buffer;
+        this.X=new Float32Array(buffer,core.wideOutput(),u);
+        this.Y=new Float32Array(buffer,core.wideOutput()+4*u,u);
         for (let j=1; j<u/7168; j++) {
-            const c=new Float32Array(u), s=new Float32Array(u);
-            for (let k=0; k<u; k++) {
+            const phase=new Float32Array(buffer,core.twiddles(j),2*7168);
+            for (let k=0; k<7168; k++) {
                 const a=-tau*(k-u/2)*j/u;
-                c[k]=Math.cos(a); s[k]=Math.sin(a);
+                phase[k]=Math.cos(a); phase[7168+k]=Math.sin(a);
             }
-            this.twiddles.push({c,s});
         }
     }
     run(I,Q,start,angle) {
-        const {X,Y,base,u}=this, step=u/7168;
+        const {base,u}=this, step=u/7168;
         if (step===1) return base.run(I,Q,start,angle);
         const {input,core}=base, ca=Math.cos(angle/7168), sa=-Math.sin(angle/7168);
         for (let j=0; j<step; j++) {
             for (let k=0,p=start+j; k<7168; k++,p+=step) { input[k]=I[p]; input[7168+k]=Q[p]; }
             core.transform(ca,sa);
-            const c0=Math.cos(-angle*j/u),s0=Math.sin(-angle*j/u), tw=this.twiddles[j-1];
-            for (let k=0; k<u; k++) {
-                const p=(k+3584)%7168;
-                if (!j) { X[k]=base.X[p]; Y[k]=base.Y[p]; continue; }
-                const re=base.X[p]*c0-base.Y[p]*s0, im=base.X[p]*s0+base.Y[p]*c0;
-                X[k]+=re*tw.c[k]-im*tw.s[k]; Y[k]+=im*tw.c[k]+re*tw.s[k];
-            }
+            core.combine(step,j,Math.cos(-angle*j/u),Math.sin(-angle*j/u));
         }
     }
 }
@@ -122,10 +116,10 @@ export function layout(fft,ext,pp,symbol,tr=false,fc=false) {
     const map=permutation(data.length,order,fft===32768 && !(symbol&1));
     const dest=new Int32Array(last+1).fill(-1);
     for (let i=0; i<data.length; i++) dest[data[i]]=2*map[i];
-    return {gain,refs:Uint16Array.from(refs),dest,base:(fft*7/8-last)/2,values:new Float32Array(2*data.length)};
+    return {weight:new Float32Array(data.length),gain,refs:Uint16Array.from(refs),dest,base:(fft*7/8-last)/2,values:new Float32Array(2*data.length)};
 }
 
-function equalize({X,Y},{refs,dest,base,gain,values},symbol,shift) {
+function equalize({X,Y},{refs,dest,base,gain,values,weight},symbol,shift) {
     const offset=base+shift, sign=pilots.pn_sequence_table[symbol>>3] & (128>>(symbol&7)) ? -1 : 1;
     let a=X[offset]*gain[0]*sign,b=Y[offset]*gain[0]*sign;
     for (let i=1; i<refs.length; i++) {
@@ -136,6 +130,7 @@ function equalize({X,Y},{refs,dest,base,gain,values},symbol,shift) {
             const j=dest[k];
             if (j<0) continue;
             const u=a+da*(k-l),v=b+db*(k-l),norm=1/(u*u+v*v+1e-18);
+            weight[j>>1]=u*u+v*v;
             values[j]=(X[offset+k]*u+Y[offset+k]*v)*norm;
             values[j+1]=(Y[offset+k]*u-X[offset+k]*v)*norm;
         }
@@ -166,7 +161,17 @@ function reference32({X,Y},map,shift,extended) {
         residual+=x*x+y*y;
         energy+=re[k]*re[k]+im[k]*im[k];
     }
-    if (residual<.06*energy) return null;
+
+    if (residual<.015*energy || !energy) return null;
+    // Bei maessiger Kruemmung genuegt das dichtere P2-Raster mit
+    // linearer Interpolation. Starke Echos benoetigen die Fensterung.
+    if (residual<.06*energy) {
+        for (let k=0; k<last; k+=6) for (let j=1; j<6; j++) {
+            re[k+j]=re[k]+(re[k+6]-re[k])*j/6;
+            im[k+j]=im[k]+(im[k+6]-im[k])*j/6;
+        }
+        return {re,im};
+    }
     // Fensterung begrenzt das Rauschen. Das Schutzintervall 1/16
     // entspricht auf dem P2-Raster maximal 6/16 einer Periode.
     for (let m=1; m<6; m++) {
@@ -189,7 +194,7 @@ function reference32({X,Y},map,shift,extended) {
 }
 
 function track32({X,Y},map,symbol,shift,{re,im}) {
-    const {refs,gain,dest,values}=map;
+    const {refs,gain,dest,values,weight}=map;
     const offset=map.base+shift, sign=pilots.pn_sequence_table[symbol>>3] & (128>>(symbol&7)) ? -1 : 1;
     let x=0,y=0,power=0,from=0,to=0,a=0,b=0;
     for (let i=0; i<refs.length; i++) {
@@ -217,6 +222,7 @@ function track32({X,Y},map,symbol,shift,{re,im}) {
                 const f=a+da*(k-l),g=b+db*(k-l);
                 const u=re[k]*f-im[k]*g,v=re[k]*g+im[k]*f;
                 const norm=1/(u*u+v*v+1e-18);
+                weight[j>>1]=u*u+v*v;
                 values[j]=(X[offset+k]*u+Y[offset+k]*v)*norm;
                 values[j+1]=(Y[offset+k]*u-X[offset+k]*v)*norm;
             }
@@ -290,7 +296,7 @@ class Collector {
         this.largeStart=this.groups-plp.blocks%this.groups;
         this.group=0;
     }
-    push(values,offset=0) {
+    push(values,offset=0,weight) {
         let i=offset;
         const {plp}=this;
         while (i<values.length && this.used<plp.blocks*plp.cells) {
@@ -303,13 +309,15 @@ class Collector {
             if (!this.data) {
                 while (!this.small && this.group<this.largeStart) this.group++;
                 this.count=this.small+Number(this.group>=this.largeStart);
+                this.weight=new Float32Array(this.count*plp.cells);
                 this.data=new Float32Array(2*this.count*plp.cells); this.at=0;
             }
             const n=Math.min(2*left,this.data.length-this.at,values.length-i);
+            this.weight.set(weight.subarray(i/2,(i+n)/2),this.at/2);
             this.data.set(values.subarray(i,i+n),this.at);
             this.at+=n; i+=n; this.used+=n/2; this.position+=n/2;
             if (this.at===this.data.length) {
-                this.emit({data:this.data,blocks:this.count,interleaved:!!plp.ti});
+                this.emit({data:this.data,weight:this.weight,blocks:this.count,interleaved:!!plp.ti});
                 this.data=null; this.group++;
             }
         }
@@ -357,7 +365,7 @@ export class Terrestrial2 {
                 plps:post.plps.map(p=>p.id),qam:['QPSK','16-QAM','64-QAM','256-QAM'][plp.mod],rate:rates[plp.cod],config:plp });
         }
         const collector=new Collector(plp,this.emit);
-        for (const values of p2) collector.push(values,2*(1840+pre.post)/p2.length);
+        p2.forEach((v,i)=>collector.push(v,2*(1840+pre.post)/p2.length,this.pilots[i].weight));
         this.next=at; this.missing=0;
         const reference=fft===32768 && pre.pp===4 && pre.gi===1
             ? reference32(this.transform,this.pilots[0],c.shift,pre.ext) : null;
@@ -387,14 +395,14 @@ export class Terrestrial2 {
             const h=this.next+u+g>size ? {delta:0,angle:c.angle} :
                 timing(I,Q,this.next,c,last?0:Math.min(8,this.next));
             this.next+=h.delta;
-            c.angle+=.45*(h.angle-c.angle);
+            c.angle+=(f.reference ? .1 : .45)*(h.angle-c.angle);
             const symbol=f.symbol+this.pilots.length;
             const phase=fc?-1:symbol%pattern[pre.pp-1][1];
             if (!this.maps.has(phase)) this.maps.set(phase,layout(fft,pre.ext,pre.pp,symbol,pre.tr,fc));
             this.transform.run(I,Q,this.next+g-2,c.angle);
             const map=this.maps.get(phase);
             collector.push(f.reference ? track32(this.transform,map,symbol,c.shift,f.reference)
-                : equalize(this.transform,map,symbol,c.shift));
+                : equalize(this.transform,map,symbol,c.shift),0,map.weight);
             this.next+=u+g; f.symbol++;
             if (last) { this.frame=null; this.next-=64; }
         }

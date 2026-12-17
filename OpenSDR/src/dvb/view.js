@@ -120,7 +120,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             b.disabled = !!scan || row.locked || !row.video;
             b.setAttribute('aria-pressed',String(row.id === id));
             b.dataset.help = [row.label, 'ID ' + row.id, row.video, row.audio, row.locked ? t('Verschlüsselt') : ''].filter(Boolean).join('\n');
-            const name = document.createElement('span'); name.textContent = row.label;
+            const name = document.createElement('span'); name.textContent = (row.locked ? '🔒 ' : '') + row.label;
             b.append(name);
             b.addEventListener('click',() => { select(row.id); layout.showPanel('video', true); });
             return b;
@@ -160,6 +160,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             programs(data.rows,data.id);
             if (data.rows.length) {
                 if (scan) scan.finish?.('demo');
+                else if (data.rows.every(row=>row.locked)) message(t('Alle Programme sind verschlüsselt'));
                 else message(unsupported || (data.id === null ? t('Kein freies TV-Programm') : preview() ? t('Testsignal') : ''));
             }
         }

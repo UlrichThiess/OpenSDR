@@ -207,3 +207,16 @@ test('DVB-Diagnose nur bei Live-Empfang, Abbruch bei Stopp, Kanalwechsel, andere
     await done;
     assert.equal(button.disabled,false);
 });
+
+test('DVB zeigt bei rein verschluesseltem Multiplex den Grund und sperrt die Programmtasten',()=>{
+    const {$,decoders}=fixture();
+    const row={id:1,label:'TV',locked:true,video:'HEVC'};
+    decoders[0].send({rows:[row],id:null});
+    assert.equal($('dvb-status').textContent,'Alle Programme sind verschlüsselt');
+    const button=$('dvb-services').children[0];
+    assert.equal(button.disabled,true);
+    assert.equal(button.textContent,'🔒 TV');
+    decoders[0].send({rows:[row,{...row,id:2,locked:false}],id:2});
+    assert.equal($('dvb-status').hidden,true);
+    assert.equal($('dvb-services').children[1].disabled,false);
+});

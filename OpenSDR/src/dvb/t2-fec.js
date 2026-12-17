@@ -196,11 +196,11 @@ function bitMap(n, k, width, rate) {
     return result;
 }
 
-export function demap(llr, map, at, width, x, y) {
-    llr[map[at]]=x; llr[map[at+1]]=y;
+export function demap(llr, map, at, width, x, y, reliability=1) {
+    llr[map[at]]=x*reliability; llr[map[at+1]]=y*reliability;
     for (let j=2, m=1<<((width>>1)-1); j<width; j+=2,m>>=1) {
         x=Math.abs(x)-m; y=Math.abs(y)-m;
-        llr[map[at+j]]=x; llr[map[at+j+1]]=y;
+        llr[map[at+j]]=x*reliability; llr[map[at+j+1]]=y*reliability;
     }
 }
 
@@ -221,9 +221,19 @@ export class PlpDecoder {
     }
     // Ein TI-Block besteht aus mehreren FEC-Bloecken. Die Q-Komponente ist bei
     // Rotation um eine Zelle innerhalb des jeweiligen FEC-Blocks verzoegert.
-    decode(data, blocks, interleaved, emit) {
+    decode(data, blocks, interleaved, emit, weight) {
         const {cells,map,width,llr,c,s,rotation}=this, length=cells.length;
         const degree=Math.ceil(Math.log2(length)), rows=length/5, cols=blocks*5;
+        // Nach der Entzerrung ist das Rauschen in schwachen Traegern stark
+        // vergroessert. Die Kanalenergie relativ zum TI-Block gewichten.
+        // Die Kubikwurzel begrenzt den Einfluss verrauschter Pilotschaetzungen.
+        const limit=(1<<(width/2))-1;
+        let scale=0;
+        if (weight) {
+            let energy=0;
+            for (let j=0; j<weight.length; j++) energy+=weight[j];
+            scale=5/Math.cbrt(energy/weight.length+1e-18);
+        }
         let seq=0;
         for (let b=0; b<blocks; b++) {
             let shift;
@@ -241,7 +251,11 @@ export class PlpDecoder {
             for (let i=0; i<length; i++) {
                 const next=at(i===length-1?0:i+1);
                 const x=data[pos*2], y=data[(rotation?next:pos)*2+1];
-                demap(llr,map,i*width,width,x*c+y*s,y*c-x*s);
+                const a=x*c+y*s, d=y*c-x*s;
+                const power=weight && (rotation ? Math.min(weight[pos],weight[next]) : weight[pos]);
+                const reliability=weight ? Math.min(20,scale*Math.cbrt(power)) : 1;
+                demap(llr,map,i*width,width,Math.min(limit,Math.max(-limit,a)),
+                    Math.min(limit,Math.max(-limit,d)),reliability);
                 pos=next;
             }
             emit(this.recover());

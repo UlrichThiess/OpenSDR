@@ -81,3 +81,43 @@ API void transform(double c, double s) {
         STORE(out,pos,x); STORE(out,n+pos,y);
     }
 }
+
+// DVB-T2 16K/32K: pro 7168er-Teilfolge nur einen Satz Drehfaktoren
+// auswerten. Weitere Quadranten unterscheiden sich um Vielfache von 90 Grad.
+static float wide[8*N], phase[3][2*N];
+API float *wideOutput(void) { return wide; }
+API float *twiddles(unsigned j) { return phase[j-1]; }
+
+static inline void add(float *p, unsigned k, f4 x) {
+    STORE(p,k,LOAD(p,k)+x);
+}
+
+API void combine(unsigned step, unsigned j, float c, float s) {
+    float *x=wide, *y=wide+step*N;
+    for (unsigned k=0; k<N; k+=4) {
+        unsigned p=k<N/2 ? k+N/2 : k-N/2;
+        f4 a=LOAD(out,p), b=LOAD(out,N+p);
+        if (!j) {
+            for (unsigned q=0; q<step; q++) {
+                STORE(x,k+q*N,a); STORE(y,k+q*N,b);
+            }
+            continue;
+        }
+        f4 r=LOAD(phase[j-1],k), t=LOAD(phase[j-1],N+k);
+        f4 u=a*c-b*s, v=b*c+a*s;
+        f4 re=u*r-v*t, im=u*t+v*r;
+        add(x,k,re); add(y,k,im);
+        if (step==2 || j==2) {
+            add(x,k+N,-re); add(y,k+N,-im);
+            if (step==4) {
+                add(x,k+2*N,re); add(y,k+2*N,im);
+                add(x,k+3*N,-re); add(y,k+3*N,-im);
+            }
+        } else {
+            add(x,k+2*N,-re); add(y,k+2*N,-im);
+            if (j==3) { re=-re; im=-im; }
+            add(x,k+N,im); add(y,k+N,-re);
+            add(x,k+3*N,-im); add(y,k+3*N,re);
+        }
+    }
+}

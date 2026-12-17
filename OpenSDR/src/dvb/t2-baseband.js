@@ -55,11 +55,12 @@ export class T2Fec extends Baseband {
         this.blocks=0; this.fecFailures=0;
         this.decoder=new PlpDecoder(config);
     }
-    receive({data,blocks,interleaved}) {
-        this.decoder.decode(data,blocks,interleaved,bb=>{
-            this.blocks++;
-            if (!bb) this.fecFailures++;
-            this.push(bb);
-        });
+    accept(bb) {
+        this.blocks++;
+        if (!bb) this.fecFailures++;
+        this.push(bb);
+    }
+    receive({data,blocks,interleaved,weight}) {
+        this.decoder.decode(data,blocks,interleaved,bb=>this.accept(bb),weight);
     }
 }
