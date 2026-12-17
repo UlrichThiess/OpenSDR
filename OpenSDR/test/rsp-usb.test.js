@@ -621,3 +621,90 @@ test('Dauerhaft gestoerte CPU-Vorbereitung wiederholt den USB-Reset nicht', asyn
     await assert.rejects(restartRspFirmware(old,rebootUsb(async()=>[old]),true),/controlTransferOut failed.*USB-Wiederherstellung fehlgeschlagen/);
     assert.deepEqual([count,resets,closed],[2,1,2]);
 });
+
+test('Nach USB-Reset darf der RSP kurz fehlen und erst spaeter unter derselben Seriennummer erscheinen', async () => {
+    const calls = [];
+    const old = rebootDevice({ opened: true, reset: async () => calls.push('reset'),
+        controlTransferOut: async () => { throw networkError('control failed'); } });
+    const afterReset = rebootDevice({
+        controlTransferOut: async ({ request }) => { calls.push(request); return { status: 'ok', bytesWritten: 0 }; }
+    });
+    let busy = true;
+    const fresh = device({
+        claimInterface: async () => {
+            calls.push('claim');
+            if (busy) throw networkError('Unable to claim interface.');
+        },
+        close: async () => { await Promise.resolve(); busy = false; calls.push('close'); }
+    });
+    const other = device({ serialNumber: 'other', open: () => assert.fail('Fremdes Geraet') });
+    const polls = [[other], [afterReset], [afterReset], [fresh], [fresh]];
+    const usb = rebootUsb(async () => polls.shift());
+    assert.equal(await restartRspFirmware(old, usb, true), fresh);
+    assert.deepEqual(calls, ['reset', 0x41, 0x40, 'claim', 'close', 'claim']);
+});
+
+test('Nach USB-Reset bleibt ein dauerhaft belegtes Interface begrenzt, ohne zweiten Bus-Reset', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    let resets = 0, claims = 0, closes = 0, commands = 0;
+    const old = rebootDevice({ opened: true, reset: async () => { resets++; },
+        claimInterface: async () => { claims++; if (resets) throw networkError('Unable to claim interface.'); },
+        close: async () => { closes++; },
+        controlTransferOut: async () => { commands++; throw networkError('control failed'); } });
+    const result = assert.rejects(restartRspFirmware(old, rebootUsb(async () => [old]), true),
+        /control failed.*USB-Wiederherstellung fehlgeschlagen.*Unable to claim interface/);
+    for (const delay of [100, 200, 400, 800, 1000]) {
+        for (let i = 0; i < 30; i++) await Promise.resolve();
+        t.mock.timers.tick(delay);
+    }
+    await result;
+    assert.deepEqual([resets, claims, closes, commands], [1, 7, 7, 1]);
+});
+
+test('Wiederanmeldung wiederholt weder Zugriffsfehler noch Claim nach gescheitertem Close', async () => {
+    for (const failClose of [false, true]) {
+        let claims = 0;
+        const fresh = device({
+            claimInterface: async () => {
+                claims++;
+                if (failClose) throw networkError('busy');
+                throw Object.assign(new Error('permission denied'), { name: 'SecurityError' });
+            },
+            close: async () => { if (failClose) throw networkError('close failed'); }
+        });
+        await assert.rejects(restartRspFirmware(rebootDevice(), rebootUsb(async () => [fresh])),
+            failClose ? /busy.*close failed/ : /permission denied/);
+        assert.equal(claims, 1);
+    }
+});
+
+test('USB-Reset verwechselt keine anonymen oder mehrdeutigen Empfaenger und startet kein ROM-Geraet', async () => {
+    const old = rebootDevice({ opened: true, serialNumber: '', reset: async () => {},
+        controlTransferOut: async () => { throw networkError('control failed'); } });
+    const unknown = device({ serialNumber: '', open: () => assert.fail('Keine fremde Sitzung') });
+    for (const devices of [[unknown], [old, unknown]]) {
+        await assert.rejects(restartRspFirmware(old, rebootUsb(async () => devices), true), /nicht eindeutig/);
+    }
+    old.serialNumber = '123';
+    await assert.rejects(restartRspFirmware(old, rebootUsb(async () => [device({deviceVersionMajor: 2})]), true), /erneut Firmware/);
+});
+
+test('Timeout wartet auch auf den bereits entnommenen Bulk-Read nach USB-Close', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const pending = [], events = [];
+    const usb = new RspUsbTransport(device({
+        transferIn: () => new Promise((resolve, reject) => pending.push(reject)),
+        close: async () => { events.push('closed'); }
+    }), {}, { info: (key, message, data) => events.push(data.transfers) });
+    await usb.stream(0);
+    const failed = assert.rejects(usb.read(), /Zeitüberschreitung/);
+    t.mock.timers.tick(4001);
+    await failed;
+    const closing = usb.close().then(() => events.push('ready'));
+    for (const reject of pending.slice(1)) reject(new Error('cancelled'));
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    assert.deepEqual(events, ['closed']);
+    pending[0](new Error('cancelled'));
+    await closing;
+    assert.deepEqual(events, ['closed', 4, 'ready']);
+});

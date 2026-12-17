@@ -435,7 +435,7 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
     assert.equal(pending.length, 0); assert.equal(closed, 5); assert.equal(opened, false);
 });
 
-async function timeoutReceiver({ controlFailure = false, failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false, initialFlushError = false } = {}) {
+async function timeoutReceiver({ claimFailures = 0, controlFailure = false, failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false, initialFlushError = false } = {}) {
     const m = await core(), next = fragments(), pending = [], starts = [], order = [];
     let opened = false, closing = false, frozen = false, opens = 0, flags = 0, flushBroken = initialFlushError, current;
     const check = () => assert.equal(opened && !closing, true, 'Keine Befehle waehrend Close');
@@ -447,7 +447,14 @@ async function timeoutReceiver({ controlFailure = false, failReopen = false, per
             opened = true; order.push('open');
         },
         reset: async () => { check(); order.push('control-reset'); },
-        claimInterface: async () => check(), clearHalt: async () => check(),
+        claimInterface: async () => {
+            check();
+            if (order.includes('control-reset') && claimFailures > 0) {
+                claimFailures--;
+                order.push('claim-failed');
+                throw Object.assign(new Error('Unable to claim interface.'), { name: 'NetworkError' });
+            }
+        }, clearHalt: async () => check(),
         selectAlternateInterface: async () => check(),
         close: async () => {
             assert.equal(closing, false); closing = true;
@@ -637,4 +644,22 @@ test('Lesestillstand, STOP-Flush und blockierter Steuertransfer fuehren genau ei
     } finally { await source.close(); }
     assert.equal(stats().pending,0);
     assert.equal(stats().opened,false);
+});
+
+test('WASM setzt nach Lesestillstand, Flush-, Steuer- und zwei Claim-Fehlern den Empfang fort', async () => {
+    const { source, starts, freeze, order, stats } = await timeoutReceiver({
+        flushError: true, controlFailure: true, claimFailures: 2
+    });
+    try {
+        freeze();
+        const block = await source.readSamples(2048000);
+        assert.equal(block.data.rspRestarts, 1);
+        assert.equal(block.frequency, 99500000);
+        assert.equal(block.I.length, 2048000);
+        assert.deepEqual(order.filter(v => !['open', 'closed'].includes(v)),
+            ['flush-failed', 'control-failed', 'control-reset', 'claim-failed', 'claim-failed', 'reboot']);
+        assert.deepEqual(starts.at(-1), starts[0]);
+    } finally { await source.close(); }
+    assert.equal(stats().pending, 0);
+    assert.equal(stats().opened, false);
 });

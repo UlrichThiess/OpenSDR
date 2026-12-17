@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.10.18 – RSPduo nach USB-Reset
+
+- Beim Lese-Timeout prüft OpenSDR den Abschluss alter USB-Aufträge. Nach einem USB- oder Firmware-Neustart erhält die Schnittstelle bei vorübergehenden Zugriffsfehlern mehrere kurze Wiederholungsversuche. Die Konsole protokolliert den Verlauf.
+
 ## 2.2.10.17 – Icom RC-28
 
 - Der USB-Drehgeber lässt sich unter Einstellungen direkt über WebHID verbinden. Die Abstimmung beschleunigt beim schnellen Drehen. F1, F2 und PTT sind frei belegbar. Die LEDs zeigen Verbindung, Tastenbetätigung und Stummschaltung an.

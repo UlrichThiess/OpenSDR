@@ -22,16 +22,65 @@ export function deadline(promise, ms, message, cancel = () => {}) {
     const timeout = new Promise((_, reject) => { timer = setTimeout(() => { reject(new Error(message)); cancel(); }, ms); });
     return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
-export async function openRsp(device) {
+async function claimRsp(device) {
     if (!isRspDuo(device)) throw new Error('Nur RSPduo wird derzeit unterstützt.');
     try {
         await device.open();
         if (!device.configuration) await device.selectConfiguration(1);
         await device.claimInterface(0);
     } catch (error) {
-        await device.close().catch(() => {});
+        try { await device.close(); }
+        catch (closeError) {
+            // Nach unsicherer Freigabe keinen weiteren Zugriff starten.
+            throw new Error(error.message + ' RSPduo-USB-Freigabe fehlgeschlagen: ' + closeError.message);
+        }
+        throw error;
+    }
+}
+
+export async function openRsp(device) {
+    try { await claimRsp(device); }
+    catch (error) {
         throw new Error('RSPduo nicht verfügbar. SDRconnect/SDRuno und den SDRplay-Dienst beenden. Unter Windows WinUSB, unter Linux USB-Zugriffsrechte prüfen. ' + error.message);
     }
+}
+
+// Nach einem Reset kann das Geraet schon sichtbar sein, bevor sich die
+// Schnittstelle belegen laesst. Nur Oeffnen und Claim wiederholen, nie die
+// Steuersequenz. Jeder Versuch beginnt nach dem Close des vorherigen.
+async function reopenAfterReset(previous, usb, firmware, restartError) {
+    const identity = rspIdentity(previous);
+    const phase = firmware ? 'Firmware-Neustart' : 'USB-Reset';
+    const until = Date.now() + (firmware ? 8000 : 3000);
+    let attempts = 0, lastError;
+    while (Date.now() < until) {
+        const devices = (await usb.getDevices()).filter(d => sameRsp(d, identity));
+        if (devices.length > 1) throw new Error('RSPduo nach ' + phase + ' nicht eindeutig gefunden.');
+        const next = devices[0];
+        // Nach dem CPU-Neustart muss eine neue Anmeldung sichtbar sein.
+        // Beim Bus-Reset ohne Seriennummer nur das alte Objekt akzeptieren.
+        if (next && (!firmware || next !== previous)) {
+            if (!firmware && !identity.serialNumber && next !== previous)
+                throw new Error('RSPduo nach USB-Reset nicht eindeutig verfügbar.');
+            if (next.deviceVersionMajor === 2) throw new Error('RSPduo benötigt nach ' + phase + ' erneut Firmware. Empfang erneut starten.');
+            attempts++;
+            try {
+                await claimRsp(next);
+                if (attempts > 1) consoleDiagnostics.info('usb-reclaim-ok', 'RSPduo-Schnittstelle wieder verfügbar.', { phase, attempts });
+                return next;
+            } catch (error) {
+                if (!['NetworkError', 'NotFoundError'].includes(error.name)) throw error;
+                lastError = error;
+                consoleDiagnostics.warn('usb-reclaim', 'RSPduo-Schnittstelle noch nicht verfügbar.', { phase, attempts, error: error.message });
+                if (attempts >= 6) break;
+            }
+        }
+        const delay = lastError ? Math.min(1000, 100 * 2 ** (attempts - 1)) : 100;
+        await new Promise(resolve => setTimeout(resolve, Math.max(0, Math.min(delay, until - Date.now()))));
+    }
+    if (lastError) throw new Error('RSPduo-Schnittstelle nach ' + phase + ' nicht verfügbar (' + attempts + ' Versuche). ' + lastError.message);
+    throw new Error('RSPduo nach ' + phase + ' nicht erneut freigegeben. Bitte „Empfang starten“ anklicken und RSPduo auswählen.' +
+        (restartError ? ' ' + restartError.message : ''));
 }
 export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fetch) {
     if (!isRspDuo(device)) throw new Error('Nur RSPduo wird derzeit unterstützt.');
@@ -68,7 +117,11 @@ export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fe
 }
 
 export async function restartRspFirmware(device, usb = navigator.usb, recoverControl = false) {
-    const identity = rspIdentity(device);
+    await openRsp(device);
+    return rebootClaimedRsp(device, usb, recoverControl);
+}
+
+async function rebootClaimedRsp(device, usb, recoverControl) {
     let closing, restartError;
     const close = () => closing ||= device.close().catch(error => {
         // Der Firmware-Neustart entfernt das alte Handle absichtlich.
@@ -77,7 +130,6 @@ export async function restartRspFirmware(device, usb = navigator.usb, recoverCon
     // Alle alten Reads sind bereits geschlossen. Ein Bus-Reset startet die
     // Firmware nicht neu (OpenRSP firmware/src/usb_isr.c). Stattdessen die
     // CPU-Sequenz aus service/Firmware.cpp: Register 8, dann RAM-Neustart.
-    await openRsp(device);
     const out = (request, value) => deadline(device.controlTransferOut({
         requestType: 'vendor', recipient: 'device', request, value, index: 0
     }, new Uint8Array()), 4000, 'RSPduo-Firmware-Neustart dauert zu lange.', () => { close().catch(() => {}); });
@@ -93,13 +145,8 @@ export async function restartRspFirmware(device, usb = navigator.usb, recoverCon
             try {
                 await deadline(device.reset(), 2000, 'RSPduo-USB-Reset dauert zu lange.');
                 await close();
-                const matches = (await usb.getDevices()).filter(d => sameRsp(d, identity));
-                if (matches.length !== 1 || matches[0].deviceVersionMajor === 2 ||
-                    (!identity.serialNumber && matches[0] !== device)) {
-                    throw new Error('RSPduo nach USB-Reset nicht eindeutig verfügbar.');
-                }
-                // Neue Sitzung mit kompletter Firmware-Sequenz, ohne weiteren Reset.
-                return await restartRspFirmware(matches[0], usb, false);
+                const next = await reopenAfterReset(device, usb, false);
+                return await rebootClaimedRsp(next, usb, false);
             } catch (retry) {
                 throw new Error(error.message + ' USB-Wiederherstellung fehlgeschlagen: ' + retry.message +
                     ' RSPduo kurz vom USB trennen und erneut verbinden.');
@@ -116,22 +163,7 @@ export async function restartRspFirmware(device, usb = navigator.usb, recoverCon
             restartError = error;
         }
     } finally { await close(); }
-    const until = Date.now() + 8000;
-    while (Date.now() < until) {
-        const devices = (await usb.getDevices()).filter(d => sameRsp(d, identity));
-        if (devices.length > 1) throw new Error('RSPduo nach Firmware-Neustart nicht eindeutig gefunden.');
-        // Chromium behaelt USBDevice pro Anmeldung im Cache (USB::GetOrCreateDevice).
-        // Das alte Objekt darf auch bei noch sichtbarer USB-Freigabe nicht erneut starten.
-        if (devices.length === 1 && devices[0] !== device) {
-            const next = devices[0];
-            if (next.deviceVersionMajor === 2) throw new Error('RSPduo benötigt nach Firmware-Neustart erneut Firmware. Empfang erneut starten.');
-            await openRsp(next);
-            return next;
-        }
-        await new Promise(resolve => setTimeout(resolve, 100));
-    }
-    throw new Error('RSPduo nach Firmware-Neustart nicht erneut freigegeben. Bitte „Empfang starten“ anklicken und RSPduo auswählen.' +
-        (restartError ? ' ' + restartError.message : ''));
+    return reopenAfterReset(device, usb, true, restartError);
 }
 
 // Auf 1024-Byte-Pakete ausrichten; die USB-Transfers koennen um 512 Bytes versetzt sein.
@@ -157,6 +189,20 @@ export class RspUsbTransport {
         if (!this.closing) {
             this.active = false; this.queue = []; this.tail = new Uint8Array();
             this.closing = this.device.close();
+            if (this.cancelledReads) {
+                this.closing = this.closing.then(async () => {
+                    // Auch der aelteste, bereits entnommene Read kann erst nach
+                    // close abgewiesen werden. Keine alten Auftraege weiterreichen.
+                    const results = await deadline(this.cancelledReads, 500, 'USB-Leseaufträge nach Close noch offen.').catch(() => null);
+                    this.cancelledReads = null;
+                    if (!results) this.log.warn('usb-close-pending', 'USB-Leseaufträge 500 ms nach Close noch offen.', { endpoint: 1 });
+                    else this.log.info('usb-timeout-reads', 'USB-Leseaufträge nach Zeitüberschreitung beendet.', {
+                        endpoint: 1, transfers: results.length,
+                        receivedBytes: results.reduce((sum, item) => sum + (item.value?.data?.byteLength || 0), 0),
+                        status: results.map(item => item.reason?.name || item.value?.status || item.status)
+                    });
+                });
+            }
             this.closing.catch(() => {});
         }
         return this.closing;
@@ -279,10 +325,12 @@ export class RspUsbTransport {
     }
     async readNext() {
         const until = Date.now() + 4000;
+        let current;
         const cancel = () => {
             // Nur unser eigenes Leselimit darf einen Empfangsneustart ausloesen.
             // Vor close merken; dessen Abbruchfehler sind keine neue Ursache.
             this.readTimedOut = this.active && !this.closing && this.device.opened !== false;
+            if (this.readTimedOut) this.cancelledReads = Promise.allSettled(current ? [current, ...this.queue] : this.queue);
             this.close().catch(() => {});
         };
         const wait = (promise, message) => deadline(promise, Math.max(1, until - Date.now()), message, cancel);
@@ -300,12 +348,15 @@ export class RspUsbTransport {
             }
             let result;
             try {
-                result = await wait(this.queue.shift(), `RSPduo-USB-Zeitüberschreitung (IN 1, ${this.tail.length} gepufferte Bytes). USB-Verbindung prüfen.`);
+                current = this.queue.shift();
+                result = await wait(current, `RSPduo-USB-Zeitüberschreitung (IN 1, ${this.tail.length} gepufferte Bytes). USB-Verbindung prüfen.`);
+                current = null;
             } catch (error) {
                 // Chromium meldet TRANSFER_ERROR als NetworkError. OpenRSP reicht
                 // diesen Bulk-Auftrag erneut ein und richtet die Folgepakete neu aus.
                 // Abziehen, Abbruch, fehlende Freigabe und Timeouts nicht wiederholen.
                 if (error.name === 'NetworkError' && this.active && !this.closing && this.device.opened !== false) {
+                    current = null;
                     firstTransferError ||= error;
                     if (++transferErrors > 4) {
                         this.restartRequired = true;
