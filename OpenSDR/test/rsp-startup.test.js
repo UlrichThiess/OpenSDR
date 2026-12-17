@@ -435,7 +435,7 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
     assert.equal(pending.length, 0); assert.equal(closed, 5); assert.equal(opened, false);
 });
 
-async function timeoutReceiver({ failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false, initialFlushError = false } = {}) {
+async function timeoutReceiver({ controlFailure = false, failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false, initialFlushError = false } = {}) {
     const m = await core(), next = fragments(), pending = [], starts = [], order = [];
     let opened = false, closing = false, frozen = false, opens = 0, flags = 0, flushBroken = initialFlushError, current;
     const check = () => assert.equal(opened && !closing, true, 'Keine Befehle waehrend Close');
@@ -446,6 +446,7 @@ async function timeoutReceiver({ failReopen = false, persistent = false, flushEr
             if (++opens > 1 && failReopen) throw new Error('test reopen failed');
             opened = true; order.push('open');
         },
+        reset: async () => { check(); order.push('control-reset'); },
         claimInterface: async () => check(), clearHalt: async () => check(),
         selectAlternateInterface: async () => check(),
         close: async () => {
@@ -458,6 +459,10 @@ async function timeoutReceiver({ failReopen = false, persistent = false, flushEr
         controlTransferIn: async (_setup, length) => { check(); return { status: 'ok', data: new DataView(new ArrayBuffer(length)) }; },
         controlTransferOut: async (setup, data) => {
             check();
+            if (controlFailure && order.includes('flush-failed') && setup.request === 0x41 && setup.value === 0x8008 && flushBroken && !order.includes('control-reset')) {
+                order.push('control-failed');
+                throw Object.assign(new Error('controlTransferOut failed'), { name:'NetworkError' });
+            }
             if (setup.request === 0x40) {
                 assert.ok(flushError || starts.length >= 2, 'Firmware-Neustart erst nach Empfangsneustart');
                 if (rebootFails) throw Object.assign(new Error('test firmware denied'), { name: 'SecurityError' });
@@ -472,7 +477,10 @@ async function timeoutReceiver({ failReopen = false, persistent = false, flushEr
         },
         transferIn: (_endpoint, length) => {
             check();
-            if (flushBroken && length === 1024) return Promise.reject(Object.assign(new Error('test flush transfer failed'), { name: 'NetworkError' }));
+            if (flushBroken && length === 1024) {
+                order.push('flush-failed');
+                return Promise.reject(Object.assign(new Error('test flush transfer failed'), { name: 'NetworkError' }));
+            }
             if (frozen && length !== 1024) return new Promise((_resolve, reject) => pending.push(reject));
             const data = next(length);
             // Nullsignal mit korrekten Paketen und RF-/Gain-Bestaetigungen.
@@ -494,7 +502,7 @@ async function timeoutReceiver({ failReopen = false, persistent = false, flushEr
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
     vm.runInNewContext(code, { self, consoleDiagnostics: new ConsoleDiagnostics({ logger: {} }), navigator: { usb: usbApi },
-        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware: d => restartRspFirmware(d, usbApi), sameRsp, importScripts: () => {}, URL, Float32Array });
+        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 2, antenna: 0, lna: 3, gr: 40, automatic: true, bias: true, fmNotch: false, dabNotch: true, amNotch: false };
     const source = new RspSource(() => config, worker);
     await source.rpc('open', { identity: { serialNumber: 'stream-timeout' }, base: 'https://example.test/vendor/openrsp/' });
@@ -616,4 +624,17 @@ for (const initialFlushError of [false, true]) test('Stabiler Empfang gibt Firmw
         assert.deepEqual(starts.at(-1), starts[0]);
     } finally { await source.close(); }
     assert.equal(stats().pending, 0); assert.equal(stats().opened, false);
+});
+
+test('Lesestillstand, STOP-Flush und blockierter Steuertransfer fuehren genau einmal zum USB-Reset', async () => {
+    const { source, starts, freeze, order, stats } = await timeoutReceiver({ flushError:true, controlFailure:true });
+    try {
+        freeze();
+        const block = await source.readSamples(2048000);
+        assert.equal(block.data.rspRestarts,1);
+        assert.deepEqual(order.filter(v=>v.startsWith('control-') || v==='reboot' || v==='flush-failed'),['flush-failed','control-failed','control-reset','reboot']);
+        assert.deepEqual(starts.at(-1),starts[0]);
+    } finally { await source.close(); }
+    assert.equal(stats().pending,0);
+    assert.equal(stats().opened,false);
 });

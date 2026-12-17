@@ -222,3 +222,35 @@ test('DVB-T2 liefert parallele TI-Bloecke, Diagnosen und Signalwechsel in Empfan
     assert.deepEqual(result,[{lock},{frames:[1]},{checkpoint:1},{frames:[2]},
         {consumed:12000},{lock:null},{lock:{config:{id:1}}},{frames:[3]}]);
 });
+
+for (const [codec,tag,file] of [['E-AC-3',0x7a,'dvbt2.eac3'],['AC-3',0x6a,'dvbt2.ac3']]) {
+    test('DVB erkennt '+codec+' zwischen privaten Diensten und dekodiert geteilte 48-kHz-Stereorahmen',async()=>{
+        let row;
+        const table=new Transport(rows=>row=rows[0],()=>{});
+        table.services.set(1488,{id:16968,pmt:1488});
+        // PMT mit HEVC, Teletext und privater Tonspur.
+        const b=[2,0xb0,0,66,72,193,0,0,229,209,240,0,
+            36,229,209,240,0,6,229,214,240,7,0x56,5,100,101,117,9,0,
+            6,229,210,240,3,tag,1,0];
+        b[2]=b.length+1;
+        let crc=-1;
+        for (const value of b) {
+            crc^=value<<24;
+            for (let j=0;j<8;j++) crc=(crc<<1)^(crc<0 ? 0x04c11db7 : 0);
+        }
+        table.table(1488,Uint8Array.from([...b,crc>>>24,crc>>>16,crc>>>8,crc]));
+        assert.equal(row.audioPid,1490);
+        assert.equal(row.audio,codec);
+        const pcm=[];
+        const m=new Media(frame=>pcm.push(frame));
+        const bytes=fixture(file);
+        m.push(codec,bytes.subarray(0,19),0);
+        await m.audioReady;
+        m.push(codec,bytes.subarray(19),null);
+        m.close();
+        assert.equal(pcm.length,1);
+        assert.equal(pcm[0].rate,48000);
+        assert.equal(pcm[0].pcm.length,2*1536*2);
+        assert.ok(Math.max(...pcm[0].pcm)>.02);
+    });
+}

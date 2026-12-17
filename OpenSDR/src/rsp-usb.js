@@ -67,7 +67,7 @@ export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fe
     throw new Error('Firmware geladen. Bitte „Empfang starten“ erneut anklicken und RSPduo freigeben.');
 }
 
-export async function restartRspFirmware(device, usb = navigator.usb) {
+export async function restartRspFirmware(device, usb = navigator.usb, recoverControl = false) {
     const identity = rspIdentity(device);
     let closing, restartError;
     const close = () => closing ||= device.close().catch(error => {
@@ -82,7 +82,29 @@ export async function restartRspFirmware(device, usb = navigator.usb) {
         requestType: 'vendor', recipient: 'device', request, value, index: 0
     }, new Uint8Array()), 4000, 'RSPduo-Firmware-Neustart dauert zu lange.', () => { close().catch(() => {}); });
     try {
-        const hold = await out(0x41, 0x8008);
+        let hold;
+        try { hold = await out(0x41, 0x8008); }
+        catch (error) {
+            // Nach einem Lesestillstand und gescheitertem Wiederanlauf kann auch
+            // EP0 blockieren. Nur vor dem eigentlichen CPU-Start einmal den
+            // USB-Zustand zuruecksetzen. Niemals einen gesendeten 0x40 wiederholen.
+            if (!recoverControl || error.name !== 'NetworkError' || !device.opened || !device.reset) throw error;
+            consoleDiagnostics.warn('usb-control-reset', 'RSPduo-Steuerung blockiert. USB-Verbindung wird zurückgesetzt.');
+            try {
+                await deadline(device.reset(), 2000, 'RSPduo-USB-Reset dauert zu lange.');
+                await close();
+                const matches = (await usb.getDevices()).filter(d => sameRsp(d, identity));
+                if (matches.length !== 1 || matches[0].deviceVersionMajor === 2 ||
+                    (!identity.serialNumber && matches[0] !== device)) {
+                    throw new Error('RSPduo nach USB-Reset nicht eindeutig verfügbar.');
+                }
+                // Neue Sitzung mit kompletter Firmware-Sequenz, ohne weiteren Reset.
+                return await restartRspFirmware(matches[0], usb, false);
+            } catch (retry) {
+                throw new Error(error.message + ' USB-Wiederherstellung fehlgeschlagen: ' + retry.message +
+                    ' RSPduo kurz vom USB trennen und erneut verbinden.');
+            }
+        }
         if (hold.status !== 'ok' || hold.bytesWritten !== 0) throw new Error('RSPduo-Firmware-Neustart konnte nicht vorbereitet werden.');
         try {
             const reboot = await out(0x40, 1);

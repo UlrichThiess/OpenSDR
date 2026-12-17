@@ -33,10 +33,10 @@ export class DvbDiagnostic {
             Object.assign(this.decoder,{ startedUtc:new Date().toISOString(), meanI, meanQ, offsetHz });
             this.rf.postMessage({ checkpoint:this.id });
         }
-        const { rspGaps:gaps, rspDroppedBytes:droppedBytes } = data;
+        const { rspGaps:gaps, rspDroppedBytes:droppedBytes, rspRestarts:restarts } = data;
         const last = this.stats.usb.at(-1);
-        if (!last || gaps!==last.gaps || droppedBytes!==last.droppedBytes)
-            this.stats.usb.push({ sample:this.count, gaps, droppedBytes });
+        if (!last || gaps!==last.gaps || droppedBytes!==last.droppedBytes || restarts!==last.restarts)
+            this.stats.usb.push({ sample:this.count, gaps, droppedBytes, restarts });
         this.stats.maxPendingSamples = Math.max(this.stats.maxPendingSamples,pending);
         if (discarded) this.stats.discardedSamples += count;
         this.worker.postMessage({ I,Q,count },[I.buffer,Q.buffer]);

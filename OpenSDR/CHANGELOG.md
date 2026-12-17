@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.9 – DVB-Ton und RSPduo-Wiederherstellung
+
+- OpenSDR erkennt AC-3 und Dolby Digital Plus (E-AC-3) in den DVB-Programmtabellen und dekodiert den Ton lokal. Bei 5.1-Ton enthält die Stereoausgabe auch den Dialogkanal.
+- Scheitert nach einem USB-Lesestillstand auch der Steuertransfer zur Vorbereitung des Firmware-Neustarts, versucht OpenSDR einmalig, die USB-Verbindung zurückzusetzen. Der eigentliche Neustartbefehl wird höchstens einmal gesendet.
+- Nach erfolgreicher Wiederherstellung synchronisiert sich der DVB-Decoder neu. Die Diagnose erfasst die Anzahl der Empfangsneustarts.
+
 ## 2.2.10.8 – DVB-T2 bei geschwächten Trägern
 
 - Die Entzerrung bei 32K und PP4 verwendet das dichtere P2-Pilotraster schon bei schwächeren Echos. Die Fehlerkorrektur gewichtet die Träger nach ihrer Empfangsstärke und begrenzt Ausreißer.

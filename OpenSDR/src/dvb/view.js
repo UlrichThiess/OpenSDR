@@ -335,7 +335,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         },
         receiveSamples(block) {
             if (!rf || block.frequency !== hz || rate !== DVB_RATE) return;
-            const loss = [block.data?.rspGaps,block.data?.rspDroppedBytes].join('/');
+            const loss = [block.data?.rspGaps,block.data?.rspDroppedBytes,block.data?.rspRestarts].join('/');
             // Bei Rueckstau den Speicher begrenzen. Erst nach abgearbeiteter
             // Warteschlange mit neuer Synchronisation fortsetzen.
             const limit = scan ? DVB_RATE / 2 : DVB_RATE;

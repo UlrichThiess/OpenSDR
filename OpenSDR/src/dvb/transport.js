@@ -86,9 +86,21 @@ export class Transport {
                 if (!row.video && videoTypes.has(type)) {
                     row.videoPid = stream; row.video = videoTypes.get(type);
                     descriptors(b,i+5,next,mark);
-                } else if (!row.audio && audioTypes.has(type)) {
-                    row.audioPid = stream; row.audio = audioTypes.get(type);
-                    descriptors(b,i+5,next,mark);
+                } else if (!row.audio) {
+                    // DVB signalisiert AC-3 und E-AC-3 als private PES.
+                    // Untertitel und Teletext haben denselben Stream-Typ.
+                    let codec=audioTypes.get(type), encrypted=false;
+                    descriptors(b,i+5,next,(tag,d)=>{
+                        if (tag===9) encrypted=true;
+                        if (type!==6 || !d.length) return;
+                        if (tag===0x6a) codec='AC-3';
+                        if (tag===0x7a) codec='E-AC-3';
+                    });
+                    if (codec) {
+                        if (encrypted) row.locked=true;
+                        row.audioPid=stream;
+                        row.audio=codec;
+                    }
                 }
                 i = next;
             }

@@ -2,7 +2,7 @@ import { consoleDiagnostics } from './console-diagnostics.js';
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp } from './rsp-usb.js';
 let module, device, usb, config, frequency, rate, running = false, chunks = [], available = 0, queue = Promise.resolve(), failure, recovered = false;
-let streamRecovered = false, stableSamples = 0, stream;
+let streamRecovered = false, stableSamples = 0, stream, restarts = 0;
 consoleDiagnostics.context = () => ({ source: 'sdrplay', frequencyHz: frequency, sampleRate: rate, tuner: config?.tuner });
 const call = (name, args = []) => module.ccall(name, 'number', args.map(() => 'number'), args, { async: true });
 async function closeUsb() {
@@ -34,9 +34,10 @@ async function recover(value, error) {
         // Ein stillstehender Empfang braucht zunaechst nur eine neue USB-Sitzung
         // samt vollstaendigem STOP/Flush/START, ohne Firmware-Neuanmeldung.
         if (restartStream) await openRsp(device);
-        else device = await restartRspFirmware(device);
+        else device = await restartRspFirmware(device, navigator.usb, streamRecovered && !!failedUsb.restartRequired);
         usb = new RspUsbTransport(device, module); module.usb = usb;
         await start(value);
+        restarts++;
         running = true; stream = new RspStreamBuffer(usb);
         consoleDiagnostics.info('usb-recovery-complete', 'Automatische USB-Wiederherstellung abgeschlossen.', { recovery: restartStream ? 'stream' : 'firmware' });
     } catch (restartError) {
@@ -105,7 +106,7 @@ async function read(length) {
     if ((streamRecovered || recovered) && (stableSamples += length) >= rate * 10) {
         streamRecovered = false; recovered = false; stableSamples = 0;
     }
-    return { I, Q, frequency, data: { rspGaps: module._rsp_gaps(), rspBufferedBlocks: stream.blocks.length,
+    return { I, Q, frequency, data: { rspRestarts: restarts, rspGaps: module._rsp_gaps(), rspBufferedBlocks: stream.blocks.length,
         rspBufferedSamples: available, rspDroppedBytes: stream.droppedBytes } };
 }
 async function handle(type, value) {

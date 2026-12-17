@@ -1,4 +1,5 @@
 // Decoder fuer unverschluesselte Programme. MPEG-2 lokal, AVC/HEVC und AAC ueber WebCodecs.
+import { decoder as createAc3 } from '../../third_party/decode-eac3/decode-eac3.js';
 import { Latm } from './latm.js';
 import videoWasm from './video-wasm.js';
 
@@ -46,6 +47,8 @@ export class Media {
     constructor(send, mp2, faad) { this.faad = faad; this.send = send; this.mp2 = mp2; this.tail = new Uint8Array(0); }
     close() {
         this.closed = true;
+        this.ac3?.free();
+        this.pendingAudio=null;
         for (const decoder of [this.video,this.audio]) if (decoder && decoder.state !== 'closed') decoder.close();
     }
     fail(codec) {
@@ -60,6 +63,27 @@ export class Media {
         if (this.closed || this.failed?.has(codec)) return;
         const timestamp = pts == null ? (this.lastTime || 0)+40000 : Math.round(pts*100/9);
         try {
+            if (codec === 'E-AC-3' || codec === 'AC-3') {
+                if (this.ac3) return this.dolby(bytes);
+                // Nur bei Bedarf initialisieren und die ersten PES aufbewahren.
+                if (!this.pendingAudio) {
+                    this.pendingAudio=[];
+                    this.audioReady=createAc3().then(decoder=>{
+                        if (this.closed) { decoder.free(); return; }
+                        this.ac3=decoder;
+                        for (const packet of this.pendingAudio) this.dolby(packet);
+                        this.pendingAudio=null;
+                    }).catch(error=>{
+                        this.pendingAudio=null;
+                        if (!this.closed) {
+                            console.error('DVB',codec,error);
+                            this.fail(codec);
+                        }
+                    });
+                }
+                if (this.pendingAudio.length<16) this.pendingAudio.push(bytes);
+                return;
+            }
             if (codec === 'AAC-LATM') {
                 this.latm ??= new Latm(this.faad, this.send, (asc,frame) => {
                     const index=((asc[0]&7)<<1) | (asc[1]>>7), rate=aacRates[index];
@@ -100,6 +124,22 @@ export class Media {
             if (this.video.decodeQueueSize > 24) { this.video.close(); this.video = null; return; }
             this.video.decode(new EncodedVideoChunk({ type:key ? 'key' : 'delta', timestamp, data:bytes }));
         } catch { this.fail(codec); }
+    }
+    dolby(bytes) {
+        const {channelData:channels,sampleRate:rate}=this.ac3.decode(bytes);
+        if (!channels.length) return;
+        const [left,right=left]=channels, n=left.length, pcm=new Float32Array(2*n);
+        // WAV-Kanalreihenfolge. Bei 5.1 den Center mit den Dialogen
+        // und die Surroundkanaele zumischen, den LFE auslassen.
+        const count=channels.length, center=count===3 || count>=5 ? channels[2] : null;
+        const rear=count>=6 ? 4 : count===5 ? 3 : count===4 ? 2 : 0;
+        const gain=1/(1+(Number(!!center)+Number(!!rear))*Math.SQRT1_2);
+        for (let i=0; i<n; i++) {
+            const c=center ? center[i]*Math.SQRT1_2 : 0;
+            pcm[2*i]=(left[i]+c+(rear ? channels[rear][i]*Math.SQRT1_2 : 0))*gain;
+            pcm[2*i+1]=(right[i]+c+(rear ? channels[rear+1][i]*Math.SQRT1_2 : 0))*gain;
+        }
+        this.send({pcm,rate},[pcm.buffer]);
     }
     aac(codec,frame,timestamp,config) {
         if (!this.audio) {

@@ -609,3 +609,15 @@ test('NetworkError plus haengender Folgeauftrag haelt das gemeinsame Zeitlimit e
     t.mock.timers.tick(1001);
     await failed; assert.equal(closed, 1);
 });
+
+test('Dauerhaft gestoerte CPU-Vorbereitung wiederholt den USB-Reset nicht', async () => {
+    let count=0, resets=0, closed=0;
+    const old=rebootDevice({ opened:true, reset:async()=>{resets++;},close:async()=>{closed++;},
+        controlTransferOut:async setup=>{
+            assert.equal(setup.request,0x41); count++;
+            throw networkError('controlTransferOut failed');
+        }
+    });
+    await assert.rejects(restartRspFirmware(old,rebootUsb(async()=>[old]),true),/controlTransferOut failed.*USB-Wiederherstellung fehlgeschlagen/);
+    assert.deepEqual([count,resets,closed],[2,1,2]);
+});

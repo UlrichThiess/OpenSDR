@@ -18,7 +18,23 @@ await build({ ...common, build: {
     lib: { entry: at('src/vendor.js'), name: 'OpenSDRVendor', formats: ['iife'], fileName: () => 'vendor/runtime.js' },
     rollupOptions: { output: { banner: '/*! Web RTL-SDR 3.0.7 and Signals 0.10.3, Jacobo Tarrio and contributors. Apache-2.0. See vendor packages and LICENSE-APACHE-2.0.txt. Bundled without source modifications. */' } }
 } });
-await build({ ...common, build: {
+// Emscripten legt die WASM-Bytes direkt im String ab. Fuer den Inline-Worker
+// Base64 verwenden, damit Zeilenenden und Steuerzeichen den Code nicht aendern.
+function encodeAudioWasm() {
+    return {
+        name: 'opensdr-audio-wasm',
+        transform(code, id) {
+            if (!id.endsWith('/decode-eac3/src/eac3.wasm.js')) return;
+            const factory = this.parse(code).body.find(n => n.id?.name === 'createEac3');
+            const loader = factory.body.body.find(n => n.id?.name === 'findWasmBinary');
+            const literal = loader.body.body[0].argument.arguments[0];
+            const bytes = Buffer.from(literal.value, 'latin1');
+            if (!WebAssembly.validate(bytes)) throw Error('E-AC-3 WASM');
+            return code.slice(0, literal.start) + 'atob("' + bytes.toString('base64') + '")' + code.slice(literal.end);
+        }
+    };
+}
+await build({ ...common, worker: { plugins: () => [encodeAudioWasm()] }, build: {
     outDir: at('dist'), emptyOutDir: false,
     lib: { entry: at('src/main.js'), name: 'OpenSDRApp', formats: ['iife'], fileName: () => 'assets/app.js' },
     rollupOptions: { external: (id) => id.startsWith('@jtarrio/'), output: { globals: () => 'OpenSDRVendor', banner: '/*! OpenSDR - Copyright (c) 2026 Ulrich Thiess - GPL-3.0-or-later; MIT portions retained. See LICENSE and THIRD_PARTY_NOTICES.md. */' } }
@@ -73,6 +89,8 @@ await writeFile(at('dist/index.html'), (await read('src/index.html')).replaceAll
 const licenses = licensePage(await read('THIRD_PARTY_NOTICES.md'), await Promise.all([
     ['OpenSDR: Verteilung und Quellen', 'LICENSE'], ['GNU GPL Version 3', 'LICENSE-GPL-3.0.txt'],
     ['OpenSDR: MIT-Bestandteile', 'LICENSE-MIT.txt'], ['Apache License 2.0', 'LICENSE-APACHE-2.0.txt'],
+    ['audiojs decode-eac3', 'third_party/decode-eac3/LICENSE'],
+    ['FFmpeg und decode-eac3 (LGPL-2.1-or-later)', 'third_party/decode-eac3/LICENSE.ffmpeg'],
     ['libmpeg2 0.5.1 (GPL-2.0-or-later)', 'third_party/libmpeg2/COPYING'],
     ['FAAD2: Copyright und GNU GPL Version 2 oder neuer', 'third_party/offgrid-dab/faad2-COPYING.txt'],
     ['redsea: MIT und ISC', 'third_party/tmc/LICENSE-redsea.txt'],
