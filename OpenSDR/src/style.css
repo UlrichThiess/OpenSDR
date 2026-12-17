@@ -912,7 +912,11 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 
 .kiwi-dialog td:nth-child(2) { min-width: 150px; max-width: 250px; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
 
-/* DVB-T: Programmtasten wie DAB, Bild mit unverzerrtem Seitenverhaeltnis. */
+/* DVB-T/T2: Programmtasten wie DAB, Bild mit unverzerrtem Seitenverhaeltnis. */
+#dvb-plp-row[hidden] { display:none; }
+#dvb-plp-row { grid-template-columns:auto 1fr; margin-top:8px; }
+#dvb-plp-row label { grid-column:auto; }
+#dvb-quality:not(:empty) { margin-top:8px; line-height:1.45; }
 #dvb-services:not(:empty) { grid-template-columns: repeat(auto-fit,minmax(min(88px,100%),1fr)); margin-bottom: 0; }
 #dvb-services .dab-service { justify-content:center; min-width:0; padding:7px 4px; }
 #dvb-services span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }

@@ -1,6 +1,8 @@
 // Decoder fuer unverschluesselte Programme. MPEG-2 lokal, AVC/HEVC und AAC ueber WebCodecs.
+import { Latm } from './latm.js';
 import videoWasm from './video-wasm.js';
 
+const aacRates = [96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000];
 const binary = data => Uint8Array.from(atob(data), c => c.charCodeAt(0));
 let videoModule;
 export class Mpeg2 {
@@ -41,23 +43,36 @@ export async function mp2Module(encoded) {
 }
 
 export class Media {
-    constructor(send, mp2) { this.send = send; this.mp2 = mp2; this.tail = new Uint8Array(0); }
+    constructor(send, mp2, faad) { this.faad = faad; this.send = send; this.mp2 = mp2; this.tail = new Uint8Array(0); }
     close() {
         this.closed = true;
         for (const decoder of [this.video,this.audio]) if (decoder && decoder.state !== 'closed') decoder.close();
     }
     fail(codec) {
-        if (this.closed || this.failed === codec) return;
-        this.failed = codec; this.send({ unsupported: codec });
+        if (this.closed || this.failed?.has(codec)) return;
+        this.failed ??= new Set(); this.failed.add(codec); this.send({ unsupported: codec });
     }
     picture(frame) {
         if (this.closed) { frame.close(); return; }
         this.send({ frame }, [frame]);
     }
     push(codec, bytes, pts) {
-        if (this.closed || this.failed === codec) return;
+        if (this.closed || this.failed?.has(codec)) return;
         const timestamp = pts == null ? (this.lastTime || 0)+40000 : Math.round(pts*100/9);
         try {
+            if (codec === 'AAC-LATM') {
+                this.latm ??= new Latm(this.faad, this.send, (asc,frame) => {
+                    const index=((asc[0]&7)<<1) | (asc[1]>>7), rate=aacRates[index];
+                    const key=asc.join(',');
+                    if (this.audio && this.asc!==key) { this.audio.close(); this.audio=null; }
+                    this.asc=key;
+                    this.aac(codec,frame,this.latmTime,{codec:'mp4a.40.'+(asc[0]>>3),sampleRate:rate,
+                        numberOfChannels:(asc[1]>>3)&15,description:asc});
+                    this.latmTime+=Math.round(1024e6/rate);
+                });
+                this.latmTime=timestamp;
+                return this.latm.push(bytes);
+            }
             if (codec === 'MP2' || codec === 'AAC') return this.sound(codec, bytes, timestamp);
             this.lastTime = timestamp;
             if (codec === 'MPEG-2') {
@@ -71,16 +86,37 @@ export class Media {
                 if (bytes[i-3] || bytes[i-2] || bytes[i-1] !== 1) continue;
                 const type = avc ? bytes[i]&31 : (bytes[i]>>1)&63;
                 if (avc ? type === 5 : type >= 16 && type <= 21) key = true;
+                if (!avc && type === 33 && i+4 < bytes.length) {
+                    const profile = bytes[i+3]&31;
+                    this.profile = profile === 2 ? 'hev1.2.4.L123.B0' : 'hev1.1.6.L123.B0';
+                }
                 if (avc && type === 7 && i+3 < bytes.length) this.profile = 'avc1.' + [...bytes.subarray(i+1,i+4)].map(b => b.toString(16).padStart(2,'0')).join('');
             }
             if (!this.video) {
                 if (!key) return;
                 this.video = new VideoDecoder({ output: frame => this.picture(frame), error: () => this.fail(codec) });
-                this.video.configure({ codec: avc ? this.profile || 'avc1.4d4028' : 'hev1.1.6.L120.B0', optimizeForLatency:true });
+                this.video.configure({ codec: this.profile || (avc ? 'avc1.4d4028' : 'hev1.1.6.L123.B0'), optimizeForLatency:true });
             }
             if (this.video.decodeQueueSize > 24) { this.video.close(); this.video = null; return; }
             this.video.decode(new EncodedVideoChunk({ type:key ? 'key' : 'delta', timestamp, data:bytes }));
         } catch { this.fail(codec); }
+    }
+    aac(codec,frame,timestamp,config) {
+        if (!this.audio) {
+            this.audio = new AudioDecoder({ error: () => this.fail(codec), output: data => {
+                try {
+                    if (this.closed) return;
+                    const n = data.numberOfFrames, pcm = new Float32Array(n*2), tmp = new Float32Array(n);
+                    for (let ch = 0; ch < 2; ch++) {
+                        data.copyTo(tmp,{ planeIndex:Math.min(data.numberOfChannels-1,ch), format:'f32-planar' });
+                        for (let j = 0; j < n; j++) pcm[2*j+ch] = tmp[j];
+                    }
+                    this.send({ pcm,rate:data.sampleRate }, [pcm.buffer]);
+                } finally { data.close(); }
+            } });
+            this.audio.configure(config);
+        }
+        if (this.audio.decodeQueueSize < 48) this.audio.decode(new EncodedAudioChunk({type:'key',timestamp,data:frame}));
     }
     sound(codec, bytes, timestamp) {
         const b = new Uint8Array(this.tail.length+bytes.length);
@@ -89,7 +125,7 @@ export class Media {
         while (i+7 <= b.length) {
             if (b[i] !== 255 || (b[i+1]&224) !== 224) { i++; continue; }
             const mp2 = codec === 'MP2';
-            const rate = mp2 ? [44100,48000,32000][(b[i+2]>>2)&3] : [96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000][(b[i+2]>>2)&15];
+            const rate = mp2 ? [44100,48000,32000][(b[i+2]>>2)&3] : aacRates[(b[i+2]>>2)&15];
             const kbps = [0,32,48,56,64,80,96,112,128,160,192,224,256,320,384][b[i+2]>>4];
             const len = mp2 ? Math.floor(144000*kbps/rate) + ((b[i+2]>>1)&1) : ((b[i+3]&3)<<11)+(b[i+4]<<3)+(b[i+5]>>5);
             if (!rate || !(len >= 7) || (mp2 && ((b[i+1]&30)!==28 || len>4096))) { i++; continue; }
@@ -110,21 +146,7 @@ export class Media {
                     this.send({ pcm,rate:x.mp2_rate() },[pcm.buffer]);
                 }
             } else if (!mp2) {
-                if (!this.audio) {
-                    this.audio = new AudioDecoder({ error: () => this.fail(codec), output: data => {
-                        try {
-                            if (this.closed) return;
-                            const n = data.numberOfFrames, pcm = new Float32Array(n*2), tmp = new Float32Array(n);
-                            for (let ch = 0; ch < 2; ch++) {
-                                data.copyTo(tmp,{ planeIndex:Math.min(data.numberOfChannels-1,ch), format:'f32-planar' });
-                                for (let j = 0; j < n; j++) pcm[2*j+ch] = tmp[j];
-                            }
-                            this.send({ pcm,rate:data.sampleRate }, [pcm.buffer]);
-                        } finally { data.close(); }
-                    } });
-                    this.audio.configure({ codec:'mp4a.40.2', sampleRate:rate, numberOfChannels:((b[i+2]&1)<<2)+(b[i+3]>>6) });
-                }
-                if (this.audio.decodeQueueSize < 48) this.audio.decode(new EncodedAudioChunk({type:'key',timestamp,data:frame}));
+                this.aac(codec,frame,timestamp,{ codec:'mp4a.40.2', sampleRate:rate, numberOfChannels:((b[i+2]&1)<<2)+(b[i+3]>>6) });
                 timestamp += Math.round(1024e6/rate);
             }
             i += len;

@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.2.10.2', error, stack: error?.stack,
+            const details = { version: '2.2.10.4', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.2.10.2" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.2.10.4" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.10.2</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.10.4</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -236,14 +236,15 @@
         <strong id="dab-ensemble"></strong>
         <div id="dab-services" class="dab-services" role="group" aria-label="DAB-Programme"></div>
       </section>
-      <section class="dvb-card" aria-label="DVB-T">
+      <section class="dvb-card" aria-label="DVB-T / T2">
         <span id="dvb-count" class="panel-count" hidden></span>
         <div class="dab-controls"><label for="dvb-channel">Kanal</label><select id="dvb-channel"></select><button id="dvb-search" type="button">Suchen</button></div>
+        <div id="dvb-plp-row" class="dab-controls" hidden><label for="dvb-plp">PLP</label><select id="dvb-plp"></select></div>
         <input id="dvb-service" type="hidden" value="" />
         <p id="dvb-progress" role="status" hidden></p>
-        <p id="dvb-status" role="status">DVB-T · RSPduo mit 8 MS/s oder Testsignal</p>
+        <p id="dvb-status" role="status">DVB-T / T2 · RSPduo mit 8 MS/s oder Testsignal</p>
         <div id="dvb-quality"></div>
-        <div id="dvb-services" class="dab-services" role="group" aria-label="DVB-T"></div>
+        <div id="dvb-services" class="dab-services" role="group" aria-label="DVB-T / T2"></div>
       </section>
       <section class="video-card" aria-label="DVB · Video">
         <strong id="dvb-video-title" class="panel-caption"></strong>
@@ -356,7 +357,7 @@
       <h2 id="favorite-dialog-title">Favorit speichern</h2>
       <label for="favorite-name">Name</label><input id="favorite-name" name="name" type="text" maxlength="32" required autofocus autocomplete="off" />
       <label for="favorite-frequency">Frequenz (MHz)</label><input id="favorite-frequency" name="frequency" type="text" inputmode="decimal" required autocomplete="off" spellcheck="false" />
-      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="DAB">DAB/DAB+</option><option value="DVB">DVB-T</option></select>
+      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="DAB">DAB/DAB+</option><option value="DVB">DVB-T / T2</option></select>
       <div class="favorite-actions"><button class="button button-primary" type="submit" value="save">Speichern</button><button class="button button-quiet" type="submit" value="cancel" formnovalidate>Abbrechen</button></div>
     </form>
   </dialog>
@@ -426,6 +427,6 @@
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.2.10.2"></script>
+  <script defer src="./assets/app.js?v=2.2.10.4"></script>
 </body>
 </html>

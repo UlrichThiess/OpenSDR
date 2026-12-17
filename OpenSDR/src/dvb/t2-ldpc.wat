@@ -1,0 +1,55 @@
+;; OpenSDR, GPL-3.0-or-later. Je acht Pruefknoten einer DVB-T2-Schicht.
+;; Bereiche in Bytes: 0...147455 LLR, ab 147456 Kanten, ab 524288 Nachrichten.
+(module
+  (memory (export "memory") 24)
+  (func (export "step") (param $end i32)
+    (local $p i32) (local $m i32) (local $start i32) (local $stop i32)
+    (local $a i32) (local $wrap i32)
+    (local $v v128) (local $mag v128) (local $min v128) (local $second v128)
+    (local $sign v128) (local $msg v128) (local $negative v128)
+    (local.set $p (i32.const 147456))
+    (local.set $m (i32.const 524288))
+    (loop $row
+      (local.set $stop (i32.load (local.get $p)))
+      (local.set $start (i32.add (local.get $p) (i32.const 4)))
+      (local.set $p (local.get $start))
+      (local.set $min (i16x8.splat (i32.const 32767)))
+      (local.set $second (local.get $min))
+      (local.set $sign (i16x8.splat (i32.const 0)))
+      (loop $read
+        (local.set $a (i32.load (local.get $p)))
+        (local.set $wrap (i32.load offset=4 (local.get $p)))
+        ;; Ein Vektor darf das Ende einer zyklisch verschobenen 360er-Gruppe schneiden.
+        (if (local.get $wrap) (then
+          (memory.copy (local.get $wrap) (i32.sub (local.get $wrap) (i32.const 720)) (i32.const 16))))
+        (local.set $v (i16x8.sub_sat_s (v128.load (local.get $a)) (v128.load (local.get $m))))
+        (v128.store (local.get $m) (local.get $v))
+        (local.set $sign (v128.xor (local.get $sign) (local.get $v)))
+        (local.set $mag (i16x8.abs (local.get $v)))
+        (local.set $second (i16x8.min_u (local.get $second) (i16x8.max_u (local.get $mag) (local.get $min))))
+        (local.set $min (i16x8.min_u (local.get $min) (local.get $mag)))
+        (local.set $p (i32.add (local.get $p) (i32.const 8)))
+        (local.set $m (i32.add (local.get $m) (i32.const 16)))
+        (br_if $read (i32.lt_u (local.get $p) (local.get $stop))))
+      (local.set $m (i32.sub (local.get $m) (i32.shl (i32.sub (local.get $stop) (local.get $start)) (i32.const 1))))
+      (local.set $p (local.get $start))
+      (loop $write
+        (local.set $a (i32.load (local.get $p)))
+        (local.set $wrap (i32.load offset=4 (local.get $p)))
+        (local.set $v (v128.load (local.get $m)))
+        (local.set $mag (v128.bitselect (local.get $second) (local.get $min)
+          (i16x8.eq (i16x8.abs (local.get $v)) (local.get $min))))
+        ;; Normalisiertes Min-Sum mit Faktor 0,8.
+        (local.set $mag (i16x8.q15mulr_sat_s (local.get $mag) (i16x8.splat (i32.const 26214))))
+        (local.set $negative (i16x8.shr_s (v128.xor (local.get $sign) (local.get $v)) (i32.const 15)))
+        (local.set $msg (i16x8.sub (v128.xor (local.get $mag) (local.get $negative)) (local.get $negative)))
+        (v128.store (local.get $m) (local.get $msg))
+        (v128.store (local.get $a) (i16x8.add_sat_s (local.get $v) (local.get $msg)))
+        (if (local.get $wrap) (then
+          (memory.copy (i32.sub (local.get $wrap) (i32.const 720)) (local.get $wrap)
+            (i32.sub (i32.add (local.get $a) (i32.const 16)) (local.get $wrap)))))
+        (local.set $p (i32.add (local.get $p) (i32.const 8)))
+        (local.set $m (i32.add (local.get $m) (i32.const 16)))
+        (br_if $write (i32.lt_u (local.get $p) (local.get $stop))))
+      (br_if $row (i32.lt_u (local.get $p) (local.get $end)))))
+)

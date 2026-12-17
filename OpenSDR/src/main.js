@@ -912,12 +912,12 @@ function renderStations() {
     const digital = state.mode === 'DAB' || tv;
     const liveOnly = digital && !query && band === 'all';
     document.querySelector('.stations-foot').hidden = liveOnly;
-    $('station-heading').textContent = liveOnly ? tv ? 'DVB-T' : t('DAB-Programme') : t('Sender finden');
-    $('station-kind').textContent = liveOnly ? tv ? 'DVB-T · '+formatMHz(state.hz)+' MHz' : t('LIVE · DAB / DAB+') : 'OpenSDR · EiBi · OnAir';
+    $('station-heading').textContent = liveOnly ? tv ? dvb.standard() : t('DAB-Programme') : t('Sender finden');
+    $('station-kind').textContent = liveOnly ? tv ? dvb.standard()+' · '+formatMHz(state.hz)+' MHz' : t('LIVE · DAB / DAB+') : 'OpenSDR · EiBi · OnAir';
     $('station-description').textContent = liveOnly ? t('Programme des empfangenen Senderpakets') : t('Sender, Kanäle und Sendepläne');
     const channel = tv && dvbChannels.find(c => c.hz === state.hz)?.number;
     const services = tv ? dvb.services().filter(r => r.video).map(r => ({
-        local:true, dvb:true, mode:'DVB', khz:state.hz/1000, channel:channel || 'DVB-T',
+        local:true, dvb:true, mode:'DVB', khz:state.hz/1000, channel:channel || dvb.standard(),
         service:r.id, station:r.label, locked:r.locked,
         target:[r.video, r.audio, r.locked && t('Verschlüsselt')].filter(Boolean).join(' · ')
     })) : state.dabStations;

@@ -46,7 +46,7 @@ add('broadcast', [
     ['lw', 'Langwelle', .1485, .2835, 'AM'], ['mw', 'Mittelwelle', .5265, 1.6065, 'AM'],
     ['fm', 'UKW · FM / RDS', 87.5, 108, 'WBFM'],
     ['dab', 'DAB+ · Band III', 174, 240, 'DAB', ''],
-    ['tv', 'DVB-T / T2 · UHF', 470, 694, 'DVB', 'Digital · kein DVB-T2-Decoder']
+    ['tv', 'DVB-T / T2 · UHF', 470, 694, 'DVB', '']
 ]);
 add('bos', [
     ['bos-8', '8 m · BOS', 34.35, 39.85, 'NBFM', 'Nur Teilbereiche'],

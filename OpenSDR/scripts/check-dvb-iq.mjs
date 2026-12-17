@@ -1,7 +1,8 @@
-// Externer DVB-T-Test: Float32-IQ, 8 MS/s, I und Q abwechselnd, little endian.
+// Externer DVB-T/T2-Test: Float32-IQ, 8 MS/s, I und Q abwechselnd, little endian.
 // Optional den urspruenglichen, zyklisch ausgestrahlten Transportstrom angeben.
 import { createReadStream, readFileSync } from 'node:fs';
-import { Terrestrial } from '../src/dvb/ofdm.js';
+import { DvbReceiver } from '../src/dvb/terrestrial.js';
+import { T2Fec } from '../src/dvb/t2-baseband.js';
 import { Fec } from '../src/dvb/fec.js';
 import { Transport } from '../src/dvb/transport.js';
 import { Mpeg2 } from '../src/dvb/media.js';
@@ -15,7 +16,7 @@ const table = new Transport(rows => { programs = rows.map(r => r.label); }, (cod
     decoder ??= new Mpeg2();
     decoder.feed(data,()=>pictures++);
 });
-const rx = new Terrestrial(rate => new Fec(rate, packet => {
+function receive(packet) {
     if (original) {
         if (!packets) for (let i=0; i<original.length; i+=188) matches.push(i);
         matches = matches.filter(i => original.subarray(i,i+188).equals(packet)).map(i => (i+188)%original.length);
@@ -23,7 +24,18 @@ const rx = new Terrestrial(rate => new Fec(rate, packet => {
     }
     packets++;
     table.push(packet);
-}), info => console.log(info));
+}
+let fec;
+const rx = new DvbReceiver(block => {
+    if ('rate' in block) fec=new Fec(block.rate,receive);
+    if ('lock' in block) {
+        console.log(block.lock);
+        if (!block.lock) fec=null;
+        else if (block.lock.standard==='DVB-T2') fec=new T2Fec(block.lock.config,receive);
+    }
+    if (block.group) fec.receive(block.group);
+    if (block.soft) fec.push(block.soft);
+});
 
 let tail = Buffer.alloc(0);
 for await (const chunk of createReadStream(filename,{highWaterMark:262144})) {
@@ -35,7 +47,7 @@ for await (const chunk of createReadStream(filename,{highWaterMark:262144})) {
     }
     tail = data.subarray(i.length*8);
     rx.push(i,q);
-    errors = rx.symbols?.fec?.errors ?? errors;
+    errors = Math.max(errors,fec?.errors || 0);
 }
 console.log({ packets, errors, programs, pictures });
 if (!packets || tail.length || (original && errors)) process.exitCode = 1;

@@ -1,10 +1,11 @@
+import { T2Fec } from './t2-baseband.js';
 import { Fec } from './fec.js';
 import { Transport } from './transport.js';
 import { Media, mp2Module } from './media.js';
 import demo from './demo.js';
 
 const send = (data, transfers = []) => self.postMessage(data,transfers);
-let table, media, fec, preferred, mp2, selected;
+let table, media, fec, preferred, mp2, faad, selected;
 function clear() {
     media?.close(); media = null; selected = null;
     send({ rows:[], id:null });
@@ -13,7 +14,7 @@ function clear() {
         const key = row ? [id,row.videoPid,row.video,row.audioPid,row.audio].join('/') : null;
         if (key !== selected) {
             media?.close(); selected = key;
-            media = row ? new Media(send, mp2) : null;
+            media = row ? new Media(send, mp2, faad) : null;
         }
         send({ rows,id });
     },(codec,data,pts) => media?.push(codec,data,pts),preferred);
@@ -38,10 +39,20 @@ self.onmessage = async ({ data }) => {
     if ('select' in data) { preferred = data.select; table?.select(preferred); return; }
     preferred = data.preferred;
     try { mp2 = await mp2Module(data.mp2); } catch { send({ unsupported:'MP2' }); }
+    if (data.faad) {
+        try { faad = await mp2Module(data.faad); } catch { faad = null; }
+    }
     clear();
     if (data.demo) { demoLoop(); return; }
     data.port.onmessage = ({data: block}) => {
-        if (block.lost) { fec = null; clear(); }
+        if ('lock' in block) {
+            if (!block.lock) { fec = null; clear(); }
+            else if (block.lock.standard==='DVB-T2') {
+                clear(); fec = new T2Fec(block.lock.config,p=>table.push(p));
+            }
+            send({ lock:block.lock });
+        }
+        if (block.group) fec?.receive(block.group);
         if ('rate' in block) { clear(); fec = new Fec(block.rate,p => table.push(p)); }
         if (block.soft) fec?.push(block.soft);
         if (block.consumed) send({ consumed:block.consumed, packets:fec?.good || 0, errors:fec?.errors || 0 });

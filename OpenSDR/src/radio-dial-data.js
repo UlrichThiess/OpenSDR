@@ -195,7 +195,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         // Ortsdaten muessen zum aktiven Land gehoeren, auch waehrend eines Wechsels.
         const profiles = (Array.isArray(data) ? data : data ? [data] : []).filter(row => (range ? coverage : areas).includes(row.country || 'DE'));
         data = profiles.find(row => (row.country || 'DE') === 'DE');
-        // Gemeinsames UHF-Raster. Empfangsdecoder fuer DVB-T der ersten Generation.
+        // Gemeinsames UHF-Raster. Automatische Erkennung von DVB-T und DVB-T2.
         if (min < 694000000 && max > 470000000) {
             for (let ch = 21; ch <= 48; ch++) {
                 const hz = (474 + (ch - 21) * 8) * 1000000;

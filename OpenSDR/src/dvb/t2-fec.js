@@ -1,0 +1,252 @@
+// OpenSDR, GPL-3.0-or-later. EN 302 755, Abschnitte 5.2, 6 und 7.3.
+import ldpcWasm from './t2-ldpc-wasm.js';
+import { codes, bitOrder } from './t2-tables.js';
+
+export const rates = ['1/2','3/5','2/3','3/4','4/5','5/6'];
+const taps = { 11:[0,3], 12:[0,2], 13:[0,1,4,6], 14:[0,1,4,5,9,11], 15:[0,1,2,12] };
+
+// Gemeinsamer Adressgenerator fuer Zell- und Frequenzentflechtung.
+export function permutation(length, order, inverse = false) {
+    const degree = Math.ceil(Math.log2(length)), msb = 1 << (degree-1);
+    const map = new Uint16Array(length);
+    let r = 0, pos = 0;
+    for (let i=0; i<msb*2; i++) {
+        if (i === 2) r = 1;
+        if (i > 2) {
+            let bit = 0;
+            for (const k of taps[degree]) bit ^= r >> k;
+            r = (r >> 1) | ((bit & 1) << (degree-2));
+        }
+        let address = (i&1)*msb;
+        if (order) for (let j=0; j<order.length; j++) address |= ((r >> j)&1) << order[j];
+        else address |= r;
+        if (address >= length) continue;
+        if (inverse) map[address] = pos; else map[pos] = address;
+        pos++;
+    }
+    return map;
+}
+
+export const randomBits = new Uint8Array(54000);
+for (let i=0, r=0x4a80; i<randomBits.length; i++) {
+    const b = (r ^ (r >> 1)) & 1;
+    randomBits[i] = b; r = (r >> 1) | (b << 14);
+}
+
+// GF(2^14) bzw. GF(2^16). Das Generatorpolynom entsteht aus den Nullstellen
+// alpha^1 ... alpha^(2t) und ihren Konjugierten. Byteweise Division im Normalfall.
+export class Bch {
+    constructor(short, t) {
+        const m = short ? 14 : 16, period = this.period = (1<<m)-1;
+        this.t = t;
+        const exp = this.exp = new Uint16Array(period*2), log = this.log = new Int32Array(period+1);
+        for (let i=0, x=1; i<period; i++) {
+            exp[i] = exp[i+period] = x; log[x] = i;
+            x <<= 1;
+            if (x > period) x ^= short ? 0x402b : 0x1002d;
+        }
+        const roots = new Set(), poly = [1];
+        for (let i=1; i<=2*t; i++) for (let j=i; !roots.has(j); j=j*2%period) {
+            roots.add(j);
+            poly.push(0);
+            for (let k=poly.length-1; k>0; k--) poly[k] ^= poly[k-1] ? exp[log[poly[k-1]]+j] : 0;
+        }
+        const bits = this.bits = m*t, words = Math.ceil(bits/32);
+        const table = this.table = new Uint32Array(256*words), generator = new Uint32Array(words);
+        this.reg = new Uint32Array(words);
+        for (let i=0; i<bits; i++) generator[i>>5] |= poly[i+1] << (31-i%32);
+        for (let v=1; v<256; v++) {
+            const row = table.subarray(v*words,(v+1)*words);
+            row[0] = v << 24;
+            for (let i=0; i<8; i++) {
+                const mask = row[0] >> 31;
+                for (let j=0; j<words; j++) row[j] = ((row[j]<<1) | (row[j+1]>>>31)) ^ (mask & generator[j]);
+            }
+        }
+    }
+    valid(bytes) {
+        const {reg,table} = this, n = reg.length;
+        reg.fill(0);
+        for (let i=0; i<bytes.length; i++) {
+            const k = ((reg[0]>>>24)^bytes[i])*n;
+            for (let j=0; j<n-1; j++) reg[j] = ((reg[j]<<8) | (reg[j+1]>>>24)) ^ table[k+j];
+            reg[n-1] = (reg[n-1]<<8) ^ table[k+n-1];
+        }
+        return !reg.some(Boolean);
+    }
+    correct(bytes) {
+        if (this.valid(bytes)) return true;
+        const {exp,log,period,t,reg,bits} = this;
+        const mul = (a,b) => a && b ? exp[log[a]+log[b]] : 0;
+        const s = new Uint16Array(2*t);
+        // Syndrome des Divisionsrests reichen aus.
+        for (let i=0; i<2*t; i++) {
+            let v=0;
+            for (let k=0; k<bits; k++) v = (v ? exp[log[v]+i+1] : 0) ^ ((reg[k>>5]>>>(31-k%32))&1);
+            s[i] = v;
+        }
+        const locator = new Uint16Array(2*t+1);
+        locator[0] = 1;
+        let old=locator.slice(), l=0, gap=1, scale=1;
+        for (let i=0; i<s.length; i++) {
+            let d=s[i];
+            for (let j=1; j<=l; j++) d ^= mul(locator[j],s[i-j]);
+            if (!d) { gap++; continue; }
+            const before=locator.slice(), factor=exp[log[d]+period-log[scale]];
+            for (let j=gap; j<locator.length; j++) locator[j] ^= mul(factor,old[j-gap]);
+            if (2*l <= i) { l=i+1-l; scale=d; old=before; gap=1; } else gap++;
+        }
+        if (!l || l>t) return false;
+        const errors = [];
+        for (let k=0; k<bytes.length*8 && errors.length<l; k++) {
+            let v=locator[l];
+            for (let j=l-1; j>=0; j--) v=(v ? exp[log[v]+period-k-bits] : 0)^locator[j];
+            if (!v) errors.push(bytes.length*8-1-k);
+        }
+        if (errors.length !== l) return false;
+        for (const k of errors) bytes[k>>3] ^= 128>>(k&7);
+        return this.valid(bytes);
+    }
+}
+
+// Pro Zeile der DVB-Paritaetstabelle liegen die naechsten acht Bits
+// nebeneinander. Auch der Paritaetsanteil wird in 360er-Gruppen abgelegt.
+let module;
+export class Ldpc {
+    constructor(key) {
+        const table=codes[key], k=this.k=table.length*360;
+        const n=this.n=key[0]==='S' ? 16200 : 64800, q=(n-k)/360;
+        module ??= new WebAssembly.Module(Uint8Array.from(atob(ldpcWasm),c=>c.charCodeAt(0)));
+        const core=this.core=new WebAssembly.Instance(module).exports;
+        const memory=core.memory.buffer;
+        const layers=Array.from({length:q},()=>[]);
+        table.forEach((row,group)=>{
+            for (const a of row) layers[a%q].push([group,Math.floor(a/q)]);
+        });
+        const base=g=>8+368*g;
+        const matrix=new Uint32Array(memory,147456,(524288-147456)/4);
+        let cursor=0, edges=0;
+        const add=(g,i)=>{
+            matrix[cursor++]=2*(base(g)+i);
+            matrix[cursor++]=i>352 ? 2*(base(g)+360) : 0;
+            edges++;
+        };
+        for (let r=0; r<q; r++) for (let i=0; i<360; i+=8) {
+            const start=cursor++;
+            for (const [g,d] of layers[r]) add(g,(i+360-d)%360);
+            add(table.length+r,i);
+            add(table.length+(r+q-1)%q,r?i:i-1);
+            matrix[start]=147456+cursor*4;
+        }
+        if (cursor>matrix.length) throw Error('DVB-T2 LDPC');
+        this.end=147456+cursor*4;
+        this.llr=new Int16Array(memory,0,147456/2);
+        this.messages=new Uint8Array(memory,524288,edges*16);
+        this.frozen=base(n/360-1)-1;
+        this.index=Uint32Array.from({length:n},(_,i)=>i<k ? base(Math.floor(i/360))+i%360 :
+            base(table.length+(i-k)%q)+Math.floor((i-k)/q));
+    }
+    step(llr,first) {
+        const {index,llr:values,k}=this;
+        if (first) {
+            this.messages.fill(0);
+            for (let i=0; i<llr.length; i++) values[index[i]]=Math.max(-12000,Math.min(12000,Math.round(64*llr[i])));
+        }
+        values[this.frozen]=16000;
+        this.core.step(this.end);
+        for (let i=0; i<k; i++) llr[i]=values[index[i]];
+    }
+}
+
+export function hardBytes(llr, bytes) {
+    for (let i=0, j=0; i<bytes.length; i++) {
+        let v = 0;
+        for (let b=0; b<8; b++) v=2*v+(llr[j++]<0);
+        bytes[i]=v;
+    }
+    return bytes;
+}
+
+function bitMap(n, k, width, rate) {
+    const result = new Uint16Array(n);
+    if (width===2) return result.map((_,i)=>i);
+    const qam=1<<width, short=n===16200;
+    const variant=short ? (width===8 ? 's' : '') : rate===1 ? '_35' : rate===2 && width===8 ? '_23' : '';
+    const mux=bitOrder['mux'+qam+variant], twist=bitOrder['twist'+qam+(short?'s':'n')];
+    const inverse=mux.map((_,i)=>mux.indexOf(i));
+    const rows=n/mux.length, q=(n-k)/360;
+    for (let j=0; j<n; j++) {
+        const col=inverse[j%mux.length], row=Math.floor(j/mux.length);
+        const w=col*rows+(row+rows-twist[col])%rows;
+        result[j]=w<k ? w : k+((w-k)%360)*q+Math.floor((w-k)/360);
+    }
+    return result;
+}
+
+export function demap(llr, map, at, width, x, y) {
+    llr[map[at]]=x; llr[map[at+1]]=y;
+    for (let j=2, m=1<<((width>>1)-1); j<width; j+=2,m>>=1) {
+        x=Math.abs(x)-m; y=Math.abs(y)-m;
+        llr[map[at+j]]=x; llr[map[at+j+1]]=y;
+    }
+}
+
+export class PlpDecoder {
+    constructor({ mod, cod, short, rotation }) {
+        const key=(short?'S':'N')+rates[cod].replace('/','');
+        const {n,k} = this.ldpc = new Ldpc(key);
+        this.bch = new Bch(short,!short && (cod===2 || cod===5) ? 10 : 12);
+        this.bytes = new Uint8Array(k/8);
+        this.llr = new Float32Array(n);
+        const width=this.width=2+2*mod;
+        this.map=bitMap(n,k,width,cod);
+        this.cells=permutation(n/width);
+        this.rotation=rotation;
+        const a=rotation ? [29,16.8,8.6,3.576334375][mod]*Math.PI/180 : 0;
+        const norm=Math.sqrt([2,10,42,170][mod]);
+        this.c=norm*Math.cos(a); this.s=norm*Math.sin(a);
+    }
+    // Ein TI-Block besteht aus mehreren FEC-Bloecken. Die Q-Komponente ist bei
+    // Rotation um eine Zelle innerhalb des jeweiligen FEC-Blocks verzoegert.
+    decode(data, blocks, interleaved, emit) {
+        const {cells,map,width,llr,c,s,rotation}=this, length=cells.length;
+        const degree=Math.ceil(Math.log2(length)), rows=length/5, cols=blocks*5;
+        let seq=0;
+        for (let b=0; b<blocks; b++) {
+            let shift;
+            do {
+                shift=0;
+                for (let j=0; j<degree; j++) shift=(shift|((seq>>j)&1))<<1;
+                seq++;
+            } while (shift>=length);
+            const at = i => {
+                const k=(cells[i]+shift)%length;
+                return interleaved ? (k%rows)*cols+5*b+Math.floor(k/rows) : k;
+            };
+            let pos=at(0);
+            for (let i=0; i<length; i++) {
+                const next=at(i===length-1?0:i+1);
+                const x=data[pos*2], y=data[(rotation?next:pos)*2+1];
+                demap(llr,map,i*width,width,x*c+y*s,y*c-x*s);
+                pos=next;
+            }
+            emit(this.recover());
+        }
+    }
+    recover() {
+        const { bch,ldpc,bytes,llr }=this;
+        for (let iteration=0; iteration<=8; iteration++) {
+            if (iteration) ldpc.step(llr,iteration===1);
+            hardBytes(llr,bytes);
+            if (bch.valid(bytes) || ((iteration===8) && bch.correct(bytes))) {
+                const out=bytes.slice(0,bytes.length-bch.bits/8);
+                for (let i=0; i<out.length; i++) out[i]^=scrambler[i];
+                return out;
+            }
+        }
+        return null;
+    }
+}
+
+const scrambler = new Uint8Array(randomBits.length/8);
+for (let i=0; i<randomBits.length; i++) scrambler[i>>3] |= randomBits[i] << (7-i%8);

@@ -3,7 +3,7 @@ const be16 = (b, i) => (b[i] << 8) | b[i+1];
 const length12 = (b, i) => be16(b,i) & 4095;
 const pid13 = (b, i) => be16(b,i) & 8191;
 const videoTypes = new Map([[2,'MPEG-2'],[27,'H.264'],[36,'HEVC']]);
-const audioTypes = new Map([[3,'MP2'],[4,'MP2'],[15,'AAC']]);
+const audioTypes = new Map([[3,'MP2'],[4,'MP2'],[15,'AAC'],[17,'AAC-LATM']]);
 
 export function validCrc(bytes) {
     let v = -1;

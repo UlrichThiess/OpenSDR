@@ -1,19 +1,14 @@
-import { Terrestrial } from './ofdm.js';
+import { DvbReceiver } from './terrestrial.js';
 
-// Eigener Thread fuer Synchronisation und FFT. Die Softbits gehen direkt zur Fehlerkorrektur.
-let rx, port;
+// Synchronisation und FFT. Status und Nutzdaten ueber denselben Port senden,
+// damit eine neue Konfiguration immer vor dem ersten Datenblock ankommt.
+let rx,port;
 self.onmessage = ({ data }) => {
     if (data.port) {
-        port = data.port;
-        rx = new Terrestrial(rate => {
-            port.postMessage({ rate });
-            return { push(soft) { port.postMessage({ soft }); } };
-        }, lock => {
-            if (!lock) port.postMessage({ lost:true });
-            self.postMessage({ lock });
-        });
+        port=data.port;
+        rx=new DvbReceiver((block,transfers=[])=>port.postMessage(block,transfers),data.plp);
         return;
     }
     rx.push(data.re,data.im);
-    port.postMessage({ consumed: data.re.length });
+    port.postMessage({ consumed:data.re.length });
 };

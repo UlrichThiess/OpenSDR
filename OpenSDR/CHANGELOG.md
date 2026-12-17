@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.10.4 – Experimenteller DVB-T2-Empfang
+
+- Die Betriebsart **DVB** erkennt DVB-T und DVB-T2 automatisch. Die Kanalsuche prüft die UHF-Kanäle 21–48 mit dem RSPduo bei 8 MS/s.
+- DVB-T2 Base mit 8K, 16K und 32K, Pilotmuster, PLP-Auswahl und lokaler LDPC-/BCH-Fehlerkorrektur. Unterstützte Profile und Grenzen sind in der Anleitung beschrieben.
+- HEVC Main und Main 10 werden dem Browser über WebCodecs übergeben. AAC-LATM wird für Programme mit einer Audioschicht unterstützt. Verschlüsselte Programme bleiben gesperrt.
+- Regressionstests prüfen die Dekodierung vom synthetischen I/Q-Signal bis zu den Transportpaketen und zum Bild. Der Antennenempfang ist noch ungeprüft.
+
 ## 2.2.10.2 – Experimenteller DVB-T-Empfang
 
 - Die neue Betriebsart **DVB** (Taste **V**) öffnet unter DAB die Programmwahl und ein eigenes Videofenster. Ein Doppelklick auf das Bild schaltet das Vollbild um.
