@@ -11,7 +11,9 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
     const picker = $('dvb-channel'), search = $('dvb-search'), list = $('dvb-services');
     let active = false, running = false, hz = 0, rate = 0, selected = null, rows = [], lock = null;
     let rf, decoder, scan, pending = 0, previousLoss, lastPacket = 0, lastCount = 0;
-    const plp = $('dvb-plp');
+    const plp = $('dvb-plp'), standard = $('dvb-standard');
+    let channelKey, dropped = false;
+    const detected = new Map();
     const preferredPlp = new Map();
     let unsupported = '', epoch = null, timers = new Map(), statsAt = 0;
     const message = s => { $('dvb-status').textContent = s; $('dvb-status').hidden = !s; };
@@ -22,12 +24,21 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
     function choices() {
         const saved = found[source()];
         const options = !scan && saved?.length ? channels.filter(c => saved.includes(c.hz) || c.hz === hz) : channels;
-        picker.replaceChildren(new Option('—',''), ...options.map(c =>
-            new Option(c.number + ' · ' + (c.hz/1e6).toLocaleString(locale,{ minimumFractionDigits:3 }) + ' MHz', c.hz)));
-        if (options.length < channels.length) picker.add(new Option(t('Alle Kanäle'),'all'));
-        picker.value = options.some(c => c.hz === hz) ? String(hz) : '';
+        // Ein offenes natives Auswahlmenue darf bei Signalverlust nicht neu entstehen.
+        const suffix = c => source() === 'sdrplay' && detected.has(c.hz) ? ' · '+detected.get(c.hz) : '';
+        const key = options.map(c => c.hz + suffix(c)).join('/');
+        if (key !== channelKey) {
+            channelKey = key;
+            picker.replaceChildren(new Option('—',''), ...options.map(c =>
+                new Option(c.number + ' · ' + (c.hz/1e6).toLocaleString(locale,{ minimumFractionDigits:3 }) + ' MHz' + suffix(c), c.hz)));
+            if (options.length < channels.length) picker.add(new Option(t('Alle Kanäle'),'all'));
+        }
+        const value = options.some(c => c.hz === hz) ? String(hz) : '';
+        if (picker.value !== value) picker.value = value;
+        standard.disabled = !!scan || preview() || source() === 'kiwi';
         plp.disabled = !!scan;
-        picker.disabled = !!scan || source() === 'kiwi';
+        const disabled = !!scan || source() === 'kiwi';
+        if (picker.disabled !== disabled) picker.disabled = disabled;
         search.disabled = source() === 'kiwi';
         search.textContent = t(scan ? 'Abbrechen' : 'Suchen');
     }
@@ -80,13 +91,18 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
     }
     function close() {
         rf?.terminate(); decoder?.terminate(); rf = decoder = null;
-        pending = lastPacket = lastCount = 0; previousLoss = undefined; lock = null;
+        pending = lastPacket = lastCount = 0; previousLoss = undefined; dropped = false; lock = null;
         $('dvb-plp-row').hidden = true;
         clearVideo(); programs([],null); $('dvb-quality').textContent = '';
     }
     function fail(error) {
         console.error('DVB',error);
-        cancel(); close(); message(t('DVB-Decoder angehalten'));
+        if (scan) {
+            close();
+            scan.finish?.(null);
+            return;
+        }
+        close(); message(t('DVB-Decoder angehalten'));
     }
     function handle({ data }) {
         if (data.frame) picture(data.frame);
@@ -97,7 +113,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         if (data.rows) {
             programs(data.rows,data.id);
             if (data.rows.length) {
-                if (scan) scan.hit = true;
+                if (scan) scan.finish?.('demo');
                 else message(unsupported || (data.id === null ? t('Kein freies TV-Programm') : preview() ? t('Testsignal') : ''));
             }
         }
@@ -108,8 +124,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         if ('lock' in data) {
             lock = data.lock;
             lastCount = lastPacket = statsAt = 0;
-            if (scan && lock?.standard === 'DVB-T2') scan.hit = true;
-            if (!scan) message(lock ? '' : t('Suche DVB-T oder DVB-T2 …'));
+            if (!scan) message(lock ? '' : searchMessage());
             $('dvb-plp-row').hidden = !lock?.plps || lock.plps.length < 2;
             if (lock?.plps) {
                 plp.replaceChildren(...lock.plps.map(id => new Option(String(id),id)));
@@ -132,13 +147,27 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
             }
         }
     }
+    function searchMessage() {
+        return standard.value === 'auto' || preview() ? t('Suche DVB-T oder DVB-T2 …') : standard.value + ' …';
+    }
     function reset() {
         close(); choices();
         if (!active || !running) { message(t('DVB-T / T2 · RSPduo mit 8 MS/s oder Testsignal')); return; }
         if (!preview() && source() !== 'sdrplay') { message(t('DVB-T / T2 · RSPduo mit 8 MS/s oder Testsignal')); return; }
-        message(t('Suche DVB-T oder DVB-T2 …'));
+        message(scan ? '' : searchMessage());
         if (preview() && hz !== channels[0].hz) return;
         try {
+            if (scan && !preview()) {
+                const run = scan, worker = rf = new RfWorker();
+                worker.onmessage = ({ data }) => {
+                    if (worker !== rf || scan !== run) return;
+                    if (data.consumed) pending -= data.consumed;
+                    if (data.detected) run.finish?.(data.detected);
+                };
+                worker.onerror = worker.onmessageerror = e => { if (worker === rf) fail(e); };
+                worker.postMessage({ scan:true, standard:standard.value });
+                return;
+            }
             const worker = decoder = new DecoderWorker();
             worker.onmessage = event => { if (worker === decoder) handle(event); else event.data.frame?.close(); };
             worker.onerror = worker.onmessageerror = e => { if (worker === decoder) fail(e); };
@@ -150,52 +179,78 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
             rf.onerror = rf.onmessageerror = worker.onerror;
             rf.onmessage = worker.onmessage;
             worker.postMessage({ ...init, port:port2 },[port2]);
-            rf.postMessage({ port:port1, plp:preferredPlp.get(hz) },[port1]);
+            rf.postMessage({ port:port1, plp:preferredPlp.get(hz), standard:standard.value },[port1]);
         } catch (e) { fail(e); }
     }
     function cancel() {
         if (!scan) return;
-        scan.resolve?.(); scan = null;
-        $('dvb-progress').hidden = true; choices();
-        programs(rows,selected);
+        scan.finish?.(null);
+        scan = null;
+        close();
+        $('dvb-progress').hidden = true;
+        choices();
+    }
+    function probe(run, channel) {
+        // Das Zeitlimit umfasst auch die USB-Abstimmung. LatestTuner serialisiert
+        // die Auftraege, receiveSamples nimmt nur die passende Frequenz an.
+        return new Promise(resolve => {
+            const finish = result => {
+                if (run.finish !== finish) return;
+                clearTimeout(timer);
+                run.finish = null;
+                resolve(result);
+            };
+            run.finish = finish;
+            const timer = setTimeout(() => finish(null), 1600);
+            const error = e => {
+                if (run.finish !== finish) return;
+                console.warn('DVB', channel.number, e);
+                finish(null);
+            };
+            try { Promise.resolve(tune(channel.hz)).catch(error); }
+            catch (e) { error(e); }
+        });
+    }
+    function restore(run, target) {
+        cancel();
+        // tune setzt die Frequenz synchron vor dem ersten USB-await.
+        // Ein spaeter USB-Abschluss darf keine neuere Auswahl ueberschreiben.
+        const tuning = tune(target);
+        if (active && hz === target && target === run.origin && run.sid != null) select(run.sid);
+        Promise.resolve(tuning).catch(e => console.error('DVB',e));
     }
     async function searchChannels() {
-        if (scan) {
-            const { origin, sid } = scan;
-            cancel(); await tune(origin);
-            if (active && sid != null) select(sid);
-            return;
-        }
+        if (scan) { restore(scan,scan.origin); return; }
         if (!active) activate();
         if (!running) await start();
-        if (!active || !running || (!preview() && source() !== 'sdrplay')) return;
-        const run = scan = { origin:hz, sid:service() };
-        const results = [], all = preview() ? channels.slice(0,1) : channels;
-        choices(); programs(rows,selected);
-        try {
-            for (const [index,c] of all.entries()) {
-                run.hit = hz === c.hz && (rows.length > 0 || lock?.standard === 'DVB-T2');
-                $('dvb-progress').hidden = false;
-                $('dvb-progress').textContent = tr`Suche ${c.number} · ${index+1}/${all.length} · ${results.length} gefunden`;
-                await tune(c.hz);
-                if (scan !== run) return;
-                const end = performance.now()+1400;
-                do {
-                    await new Promise(resolve => { run.resolve = resolve; setTimeout(resolve,100); });
-                    if (scan !== run) return;
-                } while (!run.hit && performance.now()<end);
-                if (run.hit || rows.length) results.push(c.hz);
-            }
-            found[source()] = results;
-            cancel();
-            message('');
-            const target = results.includes(run.origin) ? run.origin : results[0] ?? run.origin;
-            await tune(target);
-            if (active && hz === target && target === run.origin && run.sid != null) select(run.sid);
-            if (!results.length && active) message(t('Keine Kanäle gefunden'));
-            persist();
-        } catch (error) { if (scan === run) fail(error); }
+        if (scan || !active || !running || (!preview() && source() !== 'sdrplay')) return;
+        const run = scan = { origin:hz, sid:service(), source:source() };
+        const results = new Map(), all = preview() ? channels.slice(0,1) : channels;
+        close(); choices();
+        for (const [index,c] of all.entries()) {
+            $('dvb-progress').hidden = false;
+            $('dvb-progress').textContent = tr`Suche ${c.number} · ${index+1}/${all.length} · ${results.size} gefunden`;
+            const result = await probe(run,c);
+            if (scan !== run) return;
+            if (result) results.set(c.hz,result);
+        }
+        found[run.source] = [...results.keys()];
+        if (!preview()) {
+            detected.clear();
+            for (const [frequency,mode] of results) detected.set(frequency,mode);
+        }
+        const target = results.has(run.origin) ? run.origin : found[run.source][0] ?? run.origin;
+        restore(run,target);
+        if (!results.size && active) message(t('Keine Kanäle gefunden'));
+        persist();
     }
+    standard.addEventListener('change',() => {
+        if (scan || preview()) return;
+        delete found.sdrplay;
+        detected.clear();
+        reset();
+        persist();
+    });
     plp.addEventListener('change',() => {
         if (!lock?.plps?.includes(Number(plp.value)) || scan) return;
         preferredPlp.set(hz,Number(plp.value));
@@ -222,7 +277,11 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         },
         setFrequency(value, scanning) {
             if (!scanning) cancel();
-            if (hz === value) { choices(); return; }
+            if (hz === value) {
+                if (active && running && !rf && !decoder) reset();
+                else choices();
+                return;
+            }
             hz = value; $('dvb-service').value = '';
             if (active) reset(); else choices();
         },
@@ -231,13 +290,20 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         receiveSamples(block) {
             if (!rf || block.frequency !== hz || rate !== DVB_RATE) return;
             const loss = [block.data?.rspGaps,block.data?.rspDroppedBytes].join('/');
-            if (previousLoss !== undefined && loss !== previousLoss) reset();
+            // Bei Rueckstau den Speicher begrenzen. Erst nach abgearbeiteter
+            // Warteschlange mit neuer Synchronisation fortsetzen.
+            const limit = scan ? DVB_RATE / 2 : DVB_RATE;
+            if (pending >= limit || (dropped && pending > limit / 4)) {
+                if (!dropped) console.warn('DVB backlog', hz, pending);
+                dropped = true;
+                return;
+            }
+            const discontinuity = dropped || (previousLoss !== undefined && loss !== previousLoss);
+            dropped = false;
             previousLoss = loss;
-            if (pending > DVB_RATE) { fail(Error('DVB backlog')); return; }
-            if (!rf) return;
             const re = block.I.slice(), im = block.Q.slice();
             pending += re.length;
-            rf.postMessage({ re,im },[re.buffer,im.buffer]);
+            rf.postMessage({ re,im,discontinuity },[re.buffer,im.buffer]);
         },
         standard:() => lock?.standard || (preview() ? t('Testsignal') : 'DVB-T / T2'),
         select, station, services:() => scan ? [] : rows, choices, found, origin:() => scan?.origin, savedService:() => scan?.sid

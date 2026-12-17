@@ -203,8 +203,9 @@ Im Programmordner `OpenSDR/` mit Node.js 22 oder neuer: `npm ci`, `npm test`, `n
 
 1. **Einstellungen → Quelle → Testsignal** oder **USB** mit einem RSPduo wählen.
 2. **DVB** anklicken oder **V** drücken. Die Fenster **DVB-T / T2** und **DVB · Video** öffnen sich unterhalb von DAB.
-3. **Empfang starten** und einen Kanal auswählen. **Suchen** prüft die UHF-Kanäle 21–48. **Alle Kanäle** setzt die Auswahl nach einer Suche zurück.
-4. Eine Programmtaste oder einen Eintrag in der Senderliste anklicken. Ein Doppelklick auf das Bild wechselt ins Vollbild. Ein weiterer Doppelklick führt zurück.
+3. Für USB ist **Automatisch** voreingestellt. **DVB-T2** oder **DVB-T** begrenzt Suche und Empfang auf den gewählten Standard. Ein Wechsel der Einstellung zeigt wieder alle Kanäle.
+4. **Empfang starten** und einen Kanal auswählen. **Suchen** prüft mit dem RSPduo die UHF-Kanäle 21–48. Pro Kanal stehen einschließlich Abstimmung bis zu 1,6 Sekunden zur Verfügung. Nach dem Suchlauf zeigt die Liste den erkannten Standard. Ein Treffer bestätigt die Signalisierung, die Wiedergabe hängt von Signalqualität und Codec ab. **Abbrechen** stellt die ursprüngliche Auswahl wieder her. **Alle Kanäle** setzt die Filterung zurück.
+5. Eine Programmtaste oder einen Eintrag in der Senderliste anklicken. Ein Doppelklick auf das Bild wechselt ins Vollbild. Ein weiterer Doppelklick führt zurück.
 
 Das Testsignal auf **Kanal 21 (474 MHz)** enthält Farbbalken mit Prüfton (MPEG-2 und MP2) und ein bewegtes Testbild (H.264). Der lokale Transportstrom prüft die Programmauswahl und Wiedergabe. Er erzeugt kein HF-Spektrum.
 

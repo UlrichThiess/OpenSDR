@@ -49,10 +49,12 @@ function permutation(n, bits, odd) {
 }
 
 // Zyklisches Praefix ueber mehrere Symbole korrelieren. Nutzdauer bei 8 MS/s: 1792 bzw. 7168 Abtastwerte.
-export function acquire(I, Q) {
+export function acquire(I, Q, scratch = {}) {
     const size = 80000;
     let best = .36, lock = null;
-    const a = new Float64Array(size + 1), b = new Float64Array(size + 1), e = new Float64Array(size + 1);
+    const a = scratch.a ??= new Float64Array(size + 1);
+    const b = scratch.b ??= new Float64Array(size + 1);
+    const e = scratch.e ??= new Float64Array(size + 1);
     for (const u of [1792, 7168]) {
         for (let j = 0; j < size; j++) {
             const x = I[j], y = Q[j], z = I[j+u], w = Q[j+u];
@@ -195,7 +197,7 @@ export class Terrestrial {
     constructor(makeFec, status = () => {}) {
         this.makeFec = makeFec; this.status = status;
         this.I = new Float32Array(131072); this.Q = new Float32Array(131072);
-        this.size = 0; this.lock = null;
+        this.size = 0; this.lock = null; this.scratch = {};
     }
     push(re, im) {
         const { I, Q } = this;
@@ -205,7 +207,7 @@ export class Terrestrial {
             this.size += count; pos += count;
             let i = 0;
             if (!this.lock && this.size >= 88000) {
-                this.lock = acquire(I,Q);
+                this.lock = acquire(I,Q,this.scratch);
                 if (this.lock) {
                     const { u, g, start } = this.lock;
                     this.symbols = new Symbols(u,g,this.makeFec,this.status);

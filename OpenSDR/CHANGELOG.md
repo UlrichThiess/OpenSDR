@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.5 – DVB-Kanalsuche und Standardwahl
+
+- Im DVB-Fenster stehen **Automatisch**, **DVB-T** und **DVB-T2** zur Wahl. Die Einstellung gilt für Suchlauf und Empfang und wird gespeichert.
+- Der Suchlauf erkennt Kanäle anhand der DVB-Signalisierung. Er wartet höchstens 1,6 Sekunden pro Kanal einschließlich Abstimmung. Die Trefferliste zeigt den erkannten Standard.
+- Bei Datenlücken und Rückstau synchronisiert sich der Empfänger neu. Die Kanalauswahl bleibt dabei erhalten. Einzelne Decoderfehler beenden nicht mehr den gesamten Suchlauf.
+
 ## 2.2.10.4 – Experimenteller DVB-T2-Empfang
 
 - Die Betriebsart **DVB** erkennt DVB-T und DVB-T2 automatisch. Die Kanalsuche prüft die UHF-Kanäle 21–48 mit dem RSPduo bei 8 MS/s.

@@ -1,14 +1,18 @@
 import { DvbReceiver } from './terrestrial.js';
 
-// Synchronisation und FFT. Status und Nutzdaten ueber denselben Port senden,
-// damit eine neue Konfiguration immer vor dem ersten Datenblock ankommt.
+// Beim Suchlauf genuegt die gepruefte Signalisierung. Keine Nutzdaten
+// in die Warteschlange des Audio-/Videodecoders stellen.
 let rx,port;
 self.onmessage = ({ data }) => {
-    if (data.port) {
-        port=data.port;
-        rx=new DvbReceiver((block,transfers=[])=>port.postMessage(block,transfers),data.plp);
+    if (data.scan || data.port) {
+        port=data.port || self;
+        const send=data.scan
+            ? block=>{ if (block.lock) self.postMessage({ detected:block.lock.standard }); }
+            : (block,transfers=[])=>port.postMessage(block,transfers);
+        rx=new DvbReceiver(send,data.plp,data.standard);
         return;
     }
+    if (data.discontinuity) rx.lost();
     rx.push(data.re,data.im);
     port.postMessage({ consumed:data.re.length });
 };
