@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.10.22 – Bild nach einem Videodecoderfehler
+
+- Nach einem vorübergehenden HEVC- oder H.264-Decoderfehler nutzt OpenSDR das erste noch gepufferte Schlüsselbild und die nachfolgenden Bilder. Die Tonwiedergabe bleibt erhalten.
+- Die 60-Sekunden-Diagnose erfasst Paketfehler der ausgewählten Bild- und Tonspur sowie den Zeitpunkt des Decoderfehlers und die Anzahl erhaltener und verworfener komprimierter Bilder.
+
 ## 2.2.10.21 – Laufende DVB-Diagnose und Bildsynchronisation
 
 - „60-s-Diagnose speichern“ exportiert den bisherigen Empfangsverlauf mit Bild-, Ton-, Worker- und USB-Messwerten als JSON. Der Verlauf bleibt bis zum nächsten Empfang nach einem Stopp abrufbar. „Diagnose aufzeichnen“ erstellt weiterhin die separate I/Q-ZIP.

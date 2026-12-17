@@ -99,14 +99,47 @@ export class Media {
         this.dropped += n;
         for (const chunk of this.queue.splice(0,n)) this.queueBytes -= chunk.byteLength || 0;
     }
-    videoFailure() {
+    openVideo(codec) {
+        this.videoCodec = codec;
+        const decoder = this.video = new VideoDecoder({
+            output: frame => {
+                if (this.video !== decoder) { frame.close(); return; }
+                this.videoErrors = 0;
+                this.picture(frame);
+            },
+            error: error => {
+                if (!this.closed && this.video === decoder) this.videoFailure(error);
+            }
+        });
+        decoder.ondequeue = () => {
+            if (this.video === decoder) { this.activity(); this.drain(); }
+        };
+        decoder.configure({ codec:this.profile || (codec === 'H.264' ? 'avc1.4d4028' : 'hev1.1.6.L123.B0'), optimizeForLatency:true });
+    }
+    videoFailure(error) {
         this.failures++;
         this.inFlight.clear();
-        this.discard(this.queue.length);
-        if (this.video && this.video.state !== 'closed') this.video.close();
+        const old = this.video;
         this.video = null;
+        if (old && old.state !== 'closed') old.close();
         this.activity();
-        this.needKey = true;
+        this.videoErrors = (this.videoErrors || 0) + 1;
+        const terminal = error?.name === 'NotSupportedError' || this.videoErrors >= 3;
+        // Der Vorlauf kann mehrere vollstaendige Bildgruppen enthalten.
+        // Nur bis zum ersten noch nicht eingereichten Schluesselbild verwerfen.
+        const restart = terminal ? -1 : this.queue.findIndex(chunk => chunk.type === 'key');
+        const discarded = restart < 0 ? this.queue.length : restart;
+        this.discard(discarded);
+        if (this.stream != null) this.send({ videoError:{
+            name:error?.name || 'Error', discarded, retained:this.queue.length, terminal
+        }, sentAt:performance.timeOrigin+performance.now() });
+        if (terminal) return this.fail(this.videoCodec);
+        if (restart < 0) { this.needKey = true; return; }
+        // Eine spaetere Empfangsluecke am Ende der Queue bleibt wirksam.
+        // Noch angezeigte Frames werden wie bisher vom Hauptthread freigegeben.
+        try { this.openVideo(this.videoCodec); }
+        catch { this.discard(this.queue.length); this.fail(this.videoCodec); return; }
+        this.drain();
     }
     close() {
         this.closed = true;
@@ -150,8 +183,8 @@ export class Media {
                 this.submitted++;
                 this.activity();
             }
-        } catch {
-            this.videoFailure();
+        } catch (error) {
+            this.videoFailure(error);
         }
     }
     push(codec, bytes, pts) {
@@ -225,25 +258,7 @@ export class Media {
             }
             if ((!this.video || this.needKey) && !key) { this.needKey=true; this.skipped++; return; }
             this.needKey = false;
-            if (!this.video) {
-                const decoder = this.video = new VideoDecoder({
-                    output: frame => {
-                        if (this.video!==decoder) { frame.close(); return; }
-                        this.videoErrors=0;
-                        this.picture(frame);
-                    },
-                    error: error => {
-                        if (this.closed || this.video!==decoder) return;
-                        this.videoFailure();
-                        // Nach beschaedigten Bildern beim naechsten Schluesselbild
-                        // wieder einsetzen. Einen fehlenden Codec sofort melden.
-                        this.videoErrors=(this.videoErrors || 0)+1;
-                        if (error?.name==='NotSupportedError' || this.videoErrors>=3) this.fail(codec);
-                    }
-                });
-                decoder.ondequeue = () => { if (this.video === decoder) { this.activity(); this.drain(); } };
-                this.video.configure({ codec: this.profile || (avc ? 'avc1.4d4028' : 'hev1.1.6.L123.B0'), optimizeForLatency:true });
-            }
+            if (!this.video) this.openVideo(codec);
             const chunk = new EncodedVideoChunk({ type:key ? 'key' : 'delta', timestamp, data:bytes });
             this.queue.push(chunk);
             this.queueBytes += chunk.byteLength || 0;

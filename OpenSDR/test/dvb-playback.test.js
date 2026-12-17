@@ -168,3 +168,58 @@ test('DVB-Messung trennt Bildausgabe, Rueckstand, veraltete und ueberholte Frame
     tick(340);
     assert.deepEqual(counts,{discarded:2,superseded:1,drawn:1,late:1});
 });
+
+test('HEVC setzt bei Decoderfehler mit dem ersten Schluesselbild aus 83 gepufferten Bildern fort',t=>{
+    const messages=[],decoders=[];
+    globalThis.VideoDecoder=class {
+        constructor(options) { this.options=options; this.input=[]; decoders.push(this); }
+        configure() {}
+        decode(chunk) {
+            this.input.push(chunk);
+            if (this === decoders[0] && this.input.length===4) this.decodeQueueSize=8;
+        }
+        close() { this.state='closed'; }
+    };
+    globalThis.EncodedVideoChunk=class {
+        constructor(chunk) { Object.assign(this,chunk); this.byteLength=chunk.data.length; }
+    };
+    t.after(()=>{delete globalThis.VideoDecoder; delete globalThis.EncodedVideoChunk;});
+    const media=new Media(m=>messages.push(m),null,null,9);
+    for(let i=0;i<87;i++)
+        media.push('HEVC',Uint8Array.of(0,0,1,[0,20,52].includes(i)?38:2,1),i*1800);
+    assert.equal(media.queue.length,83);
+    decoders[0].options.error({name:'EncodingError'});
+    assert.deepEqual(messages[0].videoError,{name:'EncodingError',discarded:16,retained:67,terminal:false});
+    assert.equal(decoders.length,2);
+    assert.equal(decoders[1].input[0].type,'key');
+    assert.deepEqual(decoders[1].input.map(c=>c.timestamp),Array.from({length:67},(_,i)=>(i+20)*20000));
+    assert.equal(media.queueBytes,0);
+    assert.equal(media.statistics().counts.compressedDiscarded,16);
+    let staleClosed=false;
+    decoders[0].options.output({close(){staleClosed=true;}});
+    assert.ok(staleClosed);
+    decoders[1].options.output({timestamp:400000});
+    assert.equal(messages[1].stream,9);
+    media.close();
+});
+
+test('Synchroner Decoderfehler ohne gepuffertes Schluesselbild wartet auf den naechsten Einstieg',t=>{
+    const input=[];
+    globalThis.VideoDecoder=class {
+        configure() {}
+        decode(c) {
+            if(c.timestamp===20000) throw new Error('test');
+            input.push(c.timestamp);
+        }
+        close() {}
+    };
+    globalThis.EncodedVideoChunk=class {constructor(chunk){Object.assign(this,chunk);}};
+    t.after(()=>{delete globalThis.VideoDecoder; delete globalThis.EncodedVideoChunk;});
+    const media=new Media(()=>{});
+    for(let i=0;i<5;i++) media.push('H.264',Uint8Array.of(0,0,1,i%3?1:5),i*1800);
+    assert.deepEqual(input,[0,60000,80000]);
+    const stats=media.statistics();
+    assert.equal(stats.counts.waitingKeyDiscarded,1);
+    assert.equal(stats.counts.decoderErrors,1);
+    media.close();
+});

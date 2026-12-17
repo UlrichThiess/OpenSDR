@@ -39,7 +39,7 @@ function clear() {
     },(codec,data,pts) => {
         if (loop) loop.add(codec,data,pts);
         else media?.push(codec,data,pts);
-    },preferred);
+    },preferred,transportGap=>send({ transportGap, sentAt:performance.timeOrigin+performance.now() }));
 }
 
 function demoLoop() {

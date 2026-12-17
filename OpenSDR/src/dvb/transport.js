@@ -29,7 +29,8 @@ function descriptors(b, offset, end, each) {
 }
 
 export class Transport {
-    constructor(update, payload, preferred = null) {
+    constructor(update, payload, preferred = null, onGap) {
+        this.onGap = onGap;
         this.update = update; this.payload = payload;
         this.services = new Map(); this.names = new Map(); this.sections = new Map();
         this.pes = new Map(); this.cc = new Map(); this.preferred = preferred;
@@ -56,7 +57,12 @@ export class Transport {
         }
         const playable = rows.filter(r => r.video && !r.locked && !r.internet);
         const row = playable.find(r => r.id === this.preferred) || playable.find(r => r.id === this.selected?.id) || playable[0];
-        if (row?.videoPid !== this.selected?.videoPid || row?.audioPid !== this.selected?.audioPid) this.pes.clear();
+        if (row?.videoPid !== this.selected?.videoPid || row?.audioPid !== this.selected?.audioPid) {
+            this.pes.clear();
+            // Beim erneuten Anwaehlen beginnt die Paketzaehlung fuer den Dienst neu.
+            this.cc.delete(row?.videoPid);
+            this.cc.delete(row?.audioPid);
+        }
         this.selected = row;
         const key = JSON.stringify([rows, row?.id]);
         if (this.published !== key) { this.published = key; this.update(rows, row?.id ?? null); }
@@ -171,6 +177,8 @@ export class Transport {
         const bad = b[1]&128 || b[3]&192 || at >= 188;
         if (!bad && cc === last) return;
         if (bad || (last !== undefined && cc !== ((last+1)&15))) {
+            if (!psi) this.onGap?.({ pid, track:pid === row.videoPid ? 'video' : 'audio',
+                reason:bad ? 'invalidPacket' : 'continuity', previous:last, current:cc });
             this.sections.delete(pid); this.pes.delete(pid);
         }
         this.cc.set(pid,cc);

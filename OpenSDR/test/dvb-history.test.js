@@ -21,6 +21,8 @@ test('DVB-Verlauf erfasst 60 Sekunden, Lastspitzen, einzelne Worker und zeitlich
     for(let i=0;i<650;i++) { now=i*100; tick(); h.count('decoded',5); }
     now=64999;
     h.event('test');
+    h.decoder({transportGap:{pid:2210,track:'video',reason:'continuity'},sentAt:performance.timeOrigin+64150});
+    h.decoder({videoError:{name:'EncodingError',discarded:16,retained:67},sentAt:performance.timeOrigin+64400});
     h.input({rspGaps:11,rspGapOffsets:[{at:8000,missing:320}],rspRestarts:1,rspDroppedBytes:160},
         {rspGaps:10,rspRestarts:0,rspDroppedBytes:0},1600000,8e6);
     h.decoder({status:{counts:{compressedOverflows:1},metrics:{decoderBusyPct:67,decoderQueue:6}},
@@ -39,8 +41,12 @@ test('DVB-Verlauf erfasst 60 Sekunden, Lastspitzen, einzelne Worker und zeitlich
     assert.equal(counts.usbGaps,1);
     assert.equal(counts.rspDroppedBytes,160);
     assert.equal(counts.compressedOverflows,1);
-    assert.equal(events[1].offsetMs,1);
-    assert.equal(events[1].utc,report.endUtc);
+    assert.equal(counts.videoPacketErrors,1);
+    assert.equal(events.find(e=>e.type==='transportGap').pid,2210);
+    assert.equal(events.find(e=>e.type==='videoError').retained,67);
+    const gap=events.find(e=>e.type==='usbGap');
+    assert.equal(gap.offsetMs,1);
+    assert.equal(gap.utc,report.endUtc);
     h.stop();
     now+=90000;
     assert.ok(cleared && disconnected);

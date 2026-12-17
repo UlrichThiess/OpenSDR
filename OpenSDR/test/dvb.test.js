@@ -159,3 +159,24 @@ test('Kanal 21 speist das DVB-T2-Testsignal lueckenlos in die HF-Anzeige ein', a
     assert.ok(!I.some(Boolean) && !Q.some(Boolean));
     await source.close();
 });
+
+test('Transport meldet Paketfehler nur auf Bild und Ton des ausgewaehlten Programms',()=>{
+    const gaps=[];
+    const ts=new Transport(()=>{},()=>{},null,gap=>gaps.push(gap));
+    ts.services.set(2100,{ready:true,id:1,video:'HEVC',videoPid:2110,audioPid:2120});
+    ts.services.set(2200,{ready:true,id:2,video:'HEVC',videoPid:2210,audioPid:2220});
+    ts.select(1);
+    const packet=(pid,cc)=>{
+        const b=new Uint8Array(188);
+        b.set([71,pid>>8,pid&255,16|cc]);
+        ts.push(b);
+    };
+    for(const pid of [2110,2120,2210,2220]) {
+        for(const cc of [15,0,0,2]) packet(pid,cc);
+    }
+    ts.select(2); ts.select(1); packet(2110,9);
+    assert.deepEqual(gaps,[
+        {pid:2110,track:'video',reason:'continuity',previous:0,current:2},
+        {pid:2120,track:'audio',reason:'continuity',previous:0,current:2}
+    ]);
+});
