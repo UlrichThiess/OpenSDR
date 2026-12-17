@@ -497,3 +497,37 @@ for (const entry of [...receiverHelp, ...settingsHelp, ...modeHelp, ...interface
     const row = helpTexts[entry.id || entry.selector];
     for (const [index, code] of extraLanguages.entries()) entry.text[code] = row[index];
 }
+
+const rc28KeyHelp = {
+    de: 'Legt die Funktion der Taste am RC-28 fest. Stumm schaltet den Ton um. Keine Belegung aktiviert den Sender.',
+    en: 'Sets the RC-28 button action. Mute toggles audio. No assignment activates transmission.',
+    fr: 'Définit la fonction de la touche du RC-28. La coupure audio est réversible. Aucune fonction ne déclenche une émission.',
+    it: 'Imposta la funzione del tasto RC-28. Il tasto muto disattiva o riattiva l’audio. Nessuna funzione avvia la trasmissione.',
+    es: 'Asigna una función al botón del RC-28. Silenciar activa o desactiva el sonido. Ninguna función activa la transmisión.',
+    nl: 'Bepaalt de functie van de RC-28-knop. Dempen schakelt het geluid uit of in. Geen enkele functie activeert de zender.',
+    pl: 'Ustawia funkcję przycisku RC-28. Wyciszenie wyłącza lub włącza dźwięk. Żadna funkcja nie włącza nadajnika.',
+    pt: 'Define a função do botão do RC-28. Silenciar liga ou desliga o som. Nenhuma função ativa a transmissão.'
+};
+settingsHelp.push(
+    { id: 'rc28-toggle', text: {
+        de: 'Das Drehrad stimmt die markierte Frequenzstelle ab. Schnelles Drehen beschleunigt die Abstimmung. Die Tasten sind frei belegbar.',
+        en: 'The dial tunes the selected digit. Turning faster accelerates tuning. Button actions can be reassigned.',
+        fr: 'La molette règle le chiffre sélectionné. Une rotation rapide accélère le réglage. Les touches sont configurables.',
+        it: 'La manopola regola la cifra selezionata. Una rotazione rapida accelera la sintonia. I tasti sono configurabili.',
+        es: 'El dial ajusta la cifra seleccionada. Un giro rápido acelera la sintonización. Los botones son configurables.',
+        nl: 'De draaiknop verstelt het gekozen cijfer. Sneller draaien versnelt het afstemmen. De knoppen zijn instelbaar.',
+        pl: 'Pokrętło zmienia zaznaczoną cyfrę. Szybszy obrót przyspiesza strojenie. Funkcje przycisków są konfigurowalne.',
+        pt: 'O seletor ajusta o algarismo selecionado. Rodar mais depressa acelera a sintonia. Os botões são configuráveis.'
+    } },
+    { id: 'rc28-connect', text: {
+        de: 'Verbindet den Icom RC-28 über WebHID direkt mit dem Browser. Die Verbindung bleibt beim Quellenwechsel bestehen.',
+        en: 'Connects the Icom RC-28 directly to the browser via WebHID. The connection stays active when switching sources.',
+        fr: 'Connecte directement le RC-28 au navigateur via WebHID. La connexion reste active lors du changement de source.',
+        it: 'Collega il RC-28 direttamente al browser tramite WebHID. La connessione rimane attiva cambiando sorgente.',
+        es: 'Conecta el RC-28 directamente al navegador mediante WebHID. La conexión se mantiene al cambiar de fuente.',
+        nl: 'Verbindt de RC-28 rechtstreeks met de browser via WebHID. De verbinding blijft actief bij het wisselen van bron.',
+        pl: 'Łączy RC-28 bezpośrednio z przeglądarką przez WebHID. Połączenie pozostaje aktywne po zmianie źródła.',
+        pt: 'Liga o RC-28 diretamente ao navegador através de WebHID. A ligação mantém-se ao mudar de fonte.'
+    } },
+    ...['rc28-f1', 'rc28-f2', 'rc28-ptt'].map(id => ({ id, text: rc28KeyHelp }))
+);

@@ -1,3 +1,4 @@
+import { initRc28 } from './rc28-controls.js';
 import { initKiwiNameDialog } from './kiwi-name-dialog.js';
 import { KiwiClient, KIWI_SPAN, KIWI_MODES } from './kiwi-client.js';
 import { initSourceMenu, kiwiSourceName } from './source-menu.js';
@@ -114,6 +115,7 @@ const showCopyFeedback = initCopyFeedback($('copy-feedback'));
 let audioFilterFavorites;
 const audioPlayer = new MonitoredPlayer(undefined, preferences.audioFilter, () => performanceDiagnostics);
 audioPlayer.analysis.setSize(Number(preferences.controls['audio-spectrum-resolution']));
+let rc28;
 let manualMuted = preferences.muted;
 const adMute = new AdMute({ enabled: preferences.adMuteEnabled, onChange: renderMuteState });
 const demodulator = new AnalogReceiver(preferences.controls, audioPlayer, {
@@ -1529,6 +1531,7 @@ function setMuted(muted) {
 function renderMuteState() {
     const muted = manualMuted || adMute.active;
     audioPlayer.setMuted(muted);
+    rc28?.updateLeds(muted);
     $('audio-mute').setAttribute('aria-pressed', String(audioPlayer.getMuted()));
     $('ad-mute').checked = adMute.enabled;
     $('ad-mute').dataset.helpDetail = adMute.active
@@ -1552,7 +1555,7 @@ function currentPreferences() {
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
     if (dvb?.origin()) controls['dvb-service'] = String(dvb.savedService() ?? '');
     return normalizePreferences({ hz: scanOrigin?.hz ?? dvb?.origin() ?? state.hz, dvbChannels:dvb?.found ?? preferences.dvbChannels, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
-        kiwiReceivers, kiwiSelection: kiwiPicker?.selection() ?? preferences.kiwiSelection,
+        rc28: preferences.rc28, kiwiReceivers, kiwiSelection: kiwiPicker?.selection() ?? preferences.kiwiSelection,
         receiverProfiles: isKiwi() ? receiverProfiles.value : receiverProfiles.snapshot(controls, state.mode),
         audioFilter: audioPlayer.filter.config, audioFilterFavorites: audioFilterFavorites?.snapshot() ?? preferences.audioFilterFavorites,
         audioFilterFavoriteSort: audioFilterFavorites?.sort() ?? preferences.audioFilterFavoriteSort,
@@ -1698,6 +1701,13 @@ audioFilterFavorites = initAudioFilterFavorites({ initial: preferences.audioFilt
     onChange: persistPreferences, onGrow: extra => layout.growPanel('audio', extra), onMinimum: height => layout.setPanelMinimum('audio', height) });
 initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
+rc28 = initRc28({
+    settings: preferences.rc28, muted: audioPlayer.getMuted(), save: persistPreferences, report: showMessage,
+    read: () => ({ hz: state.hz, step: state.step, busy: state.busy, source: $('source').value,
+        bands: isKiwi() ? selectedKiwi()?.bands ?? [MIN_HZ, 30000000] : null }),
+    tune: hz => tune(hz).catch(error => showMessage(error.message, true)),
+    step: delta => renderDigits.moveStep(delta)
+});
 const explanations = initReceiverHelp($('receiver-controls'), $('settings-menu'), { enabled: preferences.controls['help-enabled'] });
 $('help-enabled').addEventListener('change', () => explanations.setEnabled($('help-enabled').checked));
 radioDial = initRadioDial({
@@ -1732,7 +1742,7 @@ function shutdownReception() {
     dab.setRunning(false); dvb?.setRunning(false);
     // Radio.stop wartet auf Leseauftraege, STOP/Flush und USB-Close im Worker.
     kiwiStartAbort?.abort(); kiwi?.close(); kiwi = null; kiwiPicker?.close();
-    pageShutdown = Promise.allSettled([audioPlayer.stop(), radio.stop()]);
+    pageShutdown = Promise.allSettled([audioPlayer.stop(), radio.stop(), rc28.close(true)]);
     return pageShutdown;
 }
 function reloadSettings() {
@@ -1752,6 +1762,7 @@ window.addEventListener('pageshow', event => {
     (pageShutdown || Promise.resolve()).finally(() => {
         if (settingsReload) return;
         pageShutdown = null;
+        rc28.restore();
         state.busy = false; dabView?.setMode(state.mode === 'DAB', false); status(t('Nicht verbunden'));
     });
 });

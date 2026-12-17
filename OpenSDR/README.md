@@ -22,6 +22,14 @@ Unter **Einstellungen** lassen sich ein Maidenhead-Locator mit vier, sechs oder 
 
 **KiwiSDR** läuft direkt im Browser ohne Vermittlungsdienst. Die Auswahl prüft bis zu zwölf Empfänger gleichzeitig. Eine Browserhilfe erklärt mögliche Zugriffssperren. [Alle Änderungen](CHANGELOG.md).
 
+## Icom RC-28
+
+Unter **Einstellungen → Icom RC-28 → Verbinden …** den per USB angeschlossenen Drehgeber in Chrome oder Edge freigeben. Die Verbindung läuft direkt über WebHID auf HTTPS oder localhost und bleibt beim Wechsel zwischen USB, KiwiSDR und Testsignal bestehen. Bei bestehender Freigabe verbindet OpenSDR den Drehgeber nach dem erneuten Anschließen automatisch. **Trennen** beendet auch die automatische Verbindung.
+
+Das Rad stimmt mit der markierten Frequenzstelle ab. Schnelles Drehen beschleunigt die Abstimmung. F1 wählt die nächstkleinere, F2 die nächstgrößere Schrittweite. PTT schaltet den Ton aus oder wieder ein. Es gibt keine Sendefunktion. Alle drei Tasten lassen sich auch mit Frequenzschritten, Lautstärke oder „Aus“ belegen. Die Belegung wird mit den Einstellungen gesichert.
+
+LINK zeigt die Verbindung an. Bei einer mit „Stumm“ belegten Taste leuchtet die zugehörige LED, solange der Ton stumm ist. In der Standardbelegung ist das die rote LED. Die anderen aktiven Tasten leuchten beim Drücken.
+
 ## KiwiSDR
 
 Unter **Einstellungen → Quelle → KiwiSDR…** die Liste nach Kontinent, Land oder Ort filtern oder eine öffentliche Adresse prüfen. **Verfügbar** zeigt nur erreichbare Empfänger mit freiem Platz und Freigabe für externe Programme. Die Laufzeit misst die Dauer der Statusabfrage vom Browser zum Empfänger. Die Prüfung belegt keinen Empfangsplatz.

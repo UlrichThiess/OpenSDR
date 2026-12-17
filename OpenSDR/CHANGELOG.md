@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.10.17 – Icom RC-28
+
+- Der USB-Drehgeber lässt sich unter Einstellungen direkt über WebHID verbinden. Die Abstimmung beschleunigt beim schnellen Drehen. F1, F2 und PTT sind frei belegbar. Die LEDs zeigen Verbindung, Tastenbetätigung und Stummschaltung an.
+
 ## 2.2.10.15 – Signalaufteilung und DVB-Video
 
 - Nach dem Zurücksetzen des Layouts sind die Filterfavoriten eingeklappt. Vom Platz unter dem Pegelmesser erhält das Signal-Spektrum ein Drittel und der Wasserfall zwei Drittel. Die Mindesthöhen betragen 120 und 180 Pixel.

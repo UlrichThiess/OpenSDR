@@ -35,6 +35,10 @@ function page(t, { holdAudio = false, holdReads = false } = {}) {
     if (!holdReads) reads.resolve();
     const state = { playing: true, busy: false, mode: 'WBFM', custom: [] };
     const context = vm.createContext({ dvb: { setRunning() {} }, kiwi: null, kiwiStartAbort: null, kiwiPicker: null, state, preferencesReady: true, settingsStateKey,
+        rc28: {
+            close: async remember => { assert.equal(remember, true); events.push('rc28-close'); },
+            restore: async () => events.push('rc28-restore')
+        },
         currentPreferences: () => old.preferences,
         layout: { setSavingEnabled: value => events.push('layout-saving:' + value), snapshot: () => ({}), reset() {} },
         radioTextHistory: { setUpdatingEnabled: value => events.push('history-saving:' + value), snapshot: () => ({}) },
@@ -73,6 +77,7 @@ test('Ruecksicherung wartet auf alte Reads und bestaetigtes Worker-Close, erst d
     f.finishUsb(); await restoring;
     assert.equal(f.reloads, 1); assert.equal(f.saved().hz, 97000000);
     assert.equal(f.events.filter(value => value === 'radio-stop').length, 1, 'pagehide startet keinen zweiten Stop');
+    assert.deepEqual(f.events.filter(value => value.startsWith('rc28-')), ['rc28-close']);
     assert.ok(f.events.indexOf('worker-terminated') < f.events.indexOf('reload'));
 });
 
@@ -124,6 +129,7 @@ test('Rueckkehr ohne Import entsperrt die Seite und erlaubt spaeter eine neue Be
     assert.equal(f.state.busy, false); assert.equal(f.reloads, 0);
     f.listeners.pagehide(); await tick();
     assert.equal(f.events.filter(value => value === 'radio-stop').length, 2);
+    assert.deepEqual(f.events.filter(value => value.startsWith('rc28-')), ['rc28-close', 'rc28-restore', 'rc28-close']);
 });
 
 test('Bereinigungsfehler werden abgeholt; Neuladen wartet trotzdem auf die abgeschlossene Freigabe', async t => {

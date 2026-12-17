@@ -103,6 +103,7 @@ export function initDigits(container, getHz, onChange, onStep, step = 10000) {
         });
         container.setAttribute('aria-label', tr`Empfangsfrequenz ${new Intl.NumberFormat(locale).format(getHz())} Hz`);
     };
+    render.moveStep = delta => select(Math.min(9, Math.max(0, selected + delta)));
     select(selected); render();
     return render;
 }

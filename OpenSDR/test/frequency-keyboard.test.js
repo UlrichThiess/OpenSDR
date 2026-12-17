@@ -136,3 +136,16 @@ test('F respektiert Texteingaben, modale Dialoge und Browser-Kuerzel; F2 und Val
     f.digits.fire('contextmenu'); assert.equal(f.editor.hidden, false);
     f.input.value = '100.5'; f.input.fire('blur'); assert.equal(f.state.hz, 100500000); assert.equal(f.editor.hidden, true);
 });
+
+test('RC-28 verschiebt die markierte Stelle ohne Frequenzsprung und respektiert die Grenzen', t => {
+    const f = fixture(t);
+    f.render.moveStep(-1);
+    assert.equal(f.state.step, 1000);
+    assert.ok(f.buttons[6].classes.has('selected'));
+    for (let i = 0; i < 12; i++) f.render.moveStep(1);
+    assert.equal(f.state.step, 1e9);
+    for (let i = 0; i < 12; i++) f.render.moveStep(-1);
+    assert.equal(f.state.step, 1);
+    assert.ok(f.buttons[9].classes.has('selected'));
+    assert.equal(f.tunings, 0);
+});

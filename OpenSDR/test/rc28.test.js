@@ -1,0 +1,186 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { setImmediate as next } from 'node:timers/promises';
+import { Rc28, rc28Settings, decodeReport } from '../src/rc28.js';
+import { dialQueue, dialTarget, initRc28 } from '../src/rc28-controls.js';
+
+class Target extends EventTarget {
+    emit(type, fields) { this.dispatchEvent(Object.assign(new Event(type), fields)); }
+}
+
+function report(speed, direction, buttons = 7, numbered = false) {
+    const bytes = new Uint8Array(32);
+    bytes.set([1, speed, 0, direction, 0, buttons]);
+    return { reportId: Number(numbered), data: new DataView(bytes.buffer, Number(numbered)) };
+}
+
+class Device extends Target {
+    vendorId = 0x0c26;
+    productId = 0x001e;
+    writes = [];
+    async open() { this.opened = true; }
+    async close() { this.opened = false; }
+    async sendReport(id, data) { this.writes.push([id, data.length, data[0], data[1]]); }
+    input(...args) { this.emit('inputreport', { device: this, ...report(...args) }); }
+}
+
+function fixture(input) {
+    const hid = new Target(), device = new Device();
+    const settings = rc28Settings(input), turns = [], actions = [], errors = [];
+    hid.requestDevice = async ({ filters }) => {
+        assert.deepEqual(filters, [{ vendorId: 0x0c26, productId: 0x001e }]);
+        return [device];
+    };
+    hid.getDevices = async () => [device];
+    const dial = new Rc28({ hid, settings, change() {}, action: name => actions.push(name),
+        turn: steps => turns.push(steps), error: error => errors.push(error) });
+    return { dial, settings, hid, device, turns, actions, errors };
+}
+
+test('RC-28 wertet Richtung, Beschleunigung und beide HID-Reportformen aus', () => {
+    assert.equal(decodeReport(report(1, 1)).steps, 1);
+    assert.equal(decodeReport(report(2, 2)).steps, -2);
+    assert.equal(decodeReport(report(6, 1)).steps, 12);
+    assert.deepEqual(decodeReport(report(14, 2, 6, true)), { steps: -56, pressed: 1 });
+    assert.equal(decodeReport(report(6, 0)).steps, 0);
+    assert.equal(decodeReport({ ...report(2, 2), reportId: 3 }), null);
+    assert.equal(decodeReport({ reportId: 0, data: new DataView(new ArrayBuffer(4)) }), null);
+    assert.equal(decodeReport({ reportId: 0, data: new DataView(new ArrayBuffer(32)) }), null);
+});
+
+test('RC-28 haelt Tasten ohne Wiederholung, dreht gleichzeitig und signalisiert Stumm', async () => {
+    const { dial, settings, device, turns, actions, errors } = fixture();
+    await dial.connect();
+    assert.equal(settings.enabled, true);
+    assert.deepEqual(device.writes[0], [0, 32, 1, 7]);
+    device.input(0, 0, 5);
+    device.input(1, 1, 5);
+    device.input(2, 2, 3);
+    device.input(0, 0, 6);
+    device.input(0, 0, 6);
+    device.input(0, 0, 7);
+    dial.updateLeds(true);
+    await next();
+    assert.deepEqual(actions, ['smaller', 'larger', 'mute']);
+    assert.deepEqual(turns, [1, -2]);
+    assert.deepEqual(device.writes.at(-1), [0, 32, 1, 6]);
+    await dial.close();
+    assert.deepEqual(device.writes.at(-1), [0, 32, 1, 15]);
+    device.input(1, 1);
+    assert.equal(turns.length, 2);
+    assert.equal(device.opened, false);
+    assert.equal(settings.enabled, false);
+    assert.deepEqual(errors, []);
+});
+
+test('RC-28 verbindet nur freigegebene passende Geraete und beachtet manuelles Trennen', async () => {
+    const { dial, settings, device, hid, turns } = fixture({ enabled: true });
+    hid.requestDevice = () => assert.fail('Kein Browserdialog bei Wiederherstellung');
+    device.collections = [{ outputReports: [{ reportId: 1 }] }];
+    await dial.restore();
+    assert.deepEqual(device.writes.at(-1), [1, 31, 7, 0]);
+    hid.emit('disconnect', { device });
+    await next();
+    assert.equal(settings.enabled, true);
+    assert.equal(dial.device, null);
+    hid.emit('connect', { device: { vendorId: 0x0c26, productId: 17 } });
+    assert.equal(dial.device, null);
+    hid.emit('connect', { device });
+    await next();
+    device.input(1, 1);
+    assert.deepEqual(turns, [1]);
+    await dial.close();
+    hid.emit('connect', { device });
+    assert.equal(dial.device, null);
+});
+
+test('RC-28 ignoriert abgebrochene Auswahl und veraltete Verbindungsversuche', async () => {
+    const { dial, hid, device, errors } = fixture();
+    hid.requestDevice = async () => [];
+    await dial.connect();
+    assert.ok(!dial.busy && !dial.device);
+    let resolve;
+    hid.requestDevice = () => new Promise(done => { resolve = done; });
+    const opening = dial.connect();
+    await dial.close(true);
+    resolve([device]);
+    await opening;
+    assert.ok(!device.opened);
+    assert.deepEqual(errors, []);
+});
+
+test('RC-28 bleibt bei einem LED-Fehler bedienbar und meldet den Fehler nur einmal', async () => {
+    const { dial, device, errors, actions } = fixture({ ptt: 'off', f1: 'up' });
+    device.sendReport = async () => { throw Error('LED'); };
+    await dial.connect();
+    device.input(0, 0, 4);
+    dial.updateLeds(true);
+    await next();
+    assert.deepEqual(actions, ['up']);
+    assert.equal(errors.length, 1);
+    assert.deepEqual(rc28Settings({ enabled: 'true', ptt: 'transmit' }), rc28Settings());
+});
+
+test('RC-28 sammelt Impulse, wahrt Schrittweite und Bandgrenzen und verwirft veraltete Ziele', () => {
+    const state = { hz: 7100123, step: 10, source: 'usb' }, tuned = [];
+    let run;
+    const queue = dialQueue({ read: () => state, tune: hz => tuned.push(hz),
+        schedule: fn => { run = fn; }, cancel: () => { run = null; } });
+    queue.turn(3);
+    state.step = 1;
+    queue.turn(-5);
+    run();
+    assert.deepEqual(tuned, [7100148]);
+    queue.turn(10);
+    state.source = 'kiwi';
+    run();
+    queue.turn(1);
+    state.hz++;
+    run();
+    queue.turn(1);
+    queue.clear();
+    assert.equal(run, null);
+    assert.equal(tuned.length, 1);
+    assert.equal(dialTarget(100002, -1000), 100000);
+    assert.equal(dialTarget(1766000000, 1000), 1766000000);
+    assert.equal(dialTarget(29999999, 100, [100000, 30e6]), 30e6);
+});
+
+test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstellungsmenue', async t => {
+    class Control extends Target {
+        classList = { toggle() {} };
+        options = [];
+        add(option) { this.options.push(option); }
+        click() { this.emit('click'); }
+        setAttribute(name, value) { this[name] = value; }
+    }
+    const ids = ['rc28-toggle','rc28-status','rc28-connect','rc28-panel','rc28-f1','rc28-f2','rc28-ptt','audio-mute','volume'];
+    const ui = Object.fromEntries(ids.map(id => [id, new Control()]));
+    const globals = { document: globalThis.document, Option: globalThis.Option };
+    t.after(() => Object.assign(globalThis, globals));
+    globalThis.document = { getElementById: id => ui[id] };
+    globalThis.Option = class { constructor(text, value) { Object.assign(this, { text, value }); } };
+    const { hid, device } = fixture();
+    const settings = rc28Settings();
+    let saves = 0, clicks = 0, delta = 0;
+    ui['rc28-panel'].hidden = true;
+    ui['audio-mute'].addEventListener('click', () => clicks++);
+    ui.volume.value = '60';
+    const dial = initRc28({ settings, hid, muted: false, save: () => saves++, step: n => delta += n, report: assert.fail });
+    ui['rc28-toggle'].click();
+    assert.equal(ui['rc28-panel'].hidden, false);
+    ui['rc28-connect'].click();
+    await next();
+    assert.equal(ui['rc28-status'].textContent, 'Verbunden');
+    device.input(0, 0, 5);
+    assert.equal(delta, -1);
+    device.input(0, 0, 6);
+    assert.equal(clicks, 1);
+    ui['rc28-f2'].value = 'louder';
+    ui['rc28-f2'].emit('change');
+    assert.equal(settings.f2, 'louder');
+    device.input(0, 0, 3);
+    assert.equal(ui.volume.value, 65);
+    assert.equal(saves, 2);
+    await dial.close();
+});

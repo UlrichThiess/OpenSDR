@@ -137,6 +137,14 @@
           </div>
           <div id="kiwi-sources" class="kiwi-sources"></div>
           <div class="settings-divider" role="separator"></div>
+          <button type="button" id="rc28-toggle" aria-expanded="false" aria-controls="rc28-panel">Icom RC-28 <span id="rc28-status" aria-live="polite"></span></button>
+          <div id="rc28-panel" hidden>
+            <button type="button" id="rc28-connect"></button>
+            <label class="source-select"><span>F1</span><select id="rc28-f1"></select></label>
+            <label class="source-select"><span>F2</span><select id="rc28-f2"></select></label>
+            <label class="source-select"><span>PTT</span><select id="rc28-ptt"></select></label>
+          </div>
+          <div class="settings-divider" role="separator"></div>
           <label class="source-select"><span>Erklärungsfenster</span><input id="help-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Radioskala</span><input id="radio-dial-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Laufband</span><input id="news-ticker-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>

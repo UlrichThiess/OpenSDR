@@ -38,7 +38,7 @@ export function parseBackup(text, current, now = new Date()) {
     }
     const preferences = value.preferences ?? {};
     let layout = value.layout ?? {};
-    if (!['controls', 'scope', 'details', 'dvbChannels', 'dabChannels', 'trafficFilter', 'audioFilter', 'receiverProfiles'].every(key => validObject(preferences, key))
+    if (!['controls', 'scope', 'details', 'dvbChannels', 'dabChannels', 'trafficFilter', 'rc28', 'audioFilter', 'receiverProfiles'].every(key => validObject(preferences, key))
         || !['heights', 'collapsed'].every(key => validObject(layout, key))
         || !zones.every(zone => !has(layout, zone) || (Array.isArray(layout[zone]) && layout[zone].every(id => typeof id === 'string')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (has(preferences, 'kiwiSelection') && preferences.kiwiSelection !== null && !record(preferences.kiwiSelection)) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
@@ -48,7 +48,7 @@ export function parseBackup(text, current, now = new Date()) {
     layout = migrateRfLayout(layout);
     const base = createBackup(current, now);
     const mergedPreferences = { ...base.preferences, ...preferences };
-    for (const key of ['controls', 'scope', 'details', 'dvbChannels', 'dabChannels', 'trafficFilter']) mergedPreferences[key] = { ...base.preferences[key], ...preferences[key] };
+    for (const key of ['controls', 'scope', 'details', 'dvbChannels', 'dabChannels', 'trafficFilter', 'rc28']) mergedPreferences[key] = { ...base.preferences[key], ...preferences[key] };
     if (has(preferences, 'audioFilterFavorites') && (!Array.isArray(preferences.audioFilterFavorites)
         || preferences.audioFilterFavorites.some(row => !record(row) || typeof row.name !== 'string' || !row.name.trim() || !record(row.filter)
             || !['highpass', 'lowpass'].every(key => validObject(row.filter, key))
