@@ -1,4 +1,4 @@
-name: Browserdateien 2.3.0.1 vorab pruefen
+name: EiBi Nutzungsbedingungen abgleichen
 on:
   push:
     branches: [develop]
@@ -7,65 +7,25 @@ on:
 permissions:
   contents: read
 jobs:
-  preview:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    defaults:
-      run:
-        working-directory: OpenSDR
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 7e47fa95368ce2d3402f09ff341a42ba9b437867
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: npm ci
-      - run: npm run build
-      - name: Geaenderte Browserdateien mit dem letzten Build vergleichen
-        run: |
-          git diff --stat
-          node --input-type=module <<'JS'
-          import {execFileSync} from 'node:child_process';
-          import {readFileSync} from 'node:fs';
-          for (const file of ['app.js', 'rsp-worker.js']) {
-              const path = 'assets/'+file;
-              const old = execFileSync('git',['show','HEAD:OpenSDR/'+path],{maxBuffer:8000000,encoding:'utf8'});
-              const built = readFileSync(path, 'utf8');
-              const sha = execFileSync('git',['hash-object',path],{encoding:'utf8'}).trim();
-              const blocks = new Map(), diff = [];
-              for (let i=0; i+32<=old.length; i+=8) blocks.set(old.slice(i,i+32),i);
-              let first=0;
-              for (let i=0; i<built.length;) {
-                  const at=blocks.get(built.slice(i,i+32));
-                  if (at===undefined) {i++; continue;}
-                  if (first<i) diff.push(built.slice(first,i));
-                  let n=32;
-                  while(i+n<built.length && old[at+n]===built[i+n]) n++;
-                  diff.push([at,n]);
-                  i+=n;
-                  first=i;
-              }
-              if (first<built.length) diff.push(built.slice(first));
-              const encoded=Buffer.from(JSON.stringify(diff)).toString('base64');
-              console.log('BUILD-SHA', file, sha, encoded.length);
-              for (let i=0;i<encoded.length;i+=1600) console.log('BUILD-DIFF', file, i, encoded.slice(i,i+1600));
-          }
-          JS
-      - run: node --test test/station-layout.test.js ../.github/tests/deployment.test.mjs
-      - run: npm test
   attribution:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: EiBi Nutzungsbedingungen
+      - name: Hinweise des Anbieters
         run: |
           python3 - <<'PY'
           import urllib.request, re
-          with urllib.request.urlopen('https://www.eibispace.de/dx/README.TXT',timeout=25) as f:
-              txt=f.read(2000000).decode('latin1')
-          for line in txt.splitlines():
-              if re.search(r'free of cost|free to download|third.party software|re.distribut|redistribut|commercial use|permission|conditions of use',line,re.I):
-                  print(line[:180])
+          for host in ['https://eibispace.de', 'http://www.eibispace.de']:
+              try:
+                  with urllib.request.urlopen(host + '/dx/README.TXT',timeout=15) as f:
+                      txt=f.read(2000000).decode('latin1')
+                  lines=txt.splitlines()
+                  for i,line in enumerate(lines):
+                      if 'conditions of use' in line.lower() or 'free of cost' in line.lower():
+                          print(host, ' '.join(lines[i:i+7])[:490])
+                          break
+                  else:
+                      print('Keine Bedingungen gefunden',host)
+              except OSError as error:
+                  print(host, str(error)[:150])
           PY

@@ -2,6 +2,8 @@
 import argparse
 import csv
 import io
+import json
+from datetime import datetime, timezone
 import re
 import zipfile
 from pathlib import Path
@@ -42,9 +44,9 @@ def minute(value):
 
 
 def stats(source, items):
-    freqs, names, sites, slots = set(), set(), set(), set()
+    freqs, names, sites = set(), set(), set()
     rows = rejected = 0
-    for khz, start, end, name, site, days in items:
+    for khz, start, end, name, site in items:
         try:
             freq = float(khz)
         except ValueError:
@@ -61,19 +63,20 @@ def stats(source, items):
         names.add(name.strip())
         if site.strip():
             sites.add(site.strip())
-        slots.add((freq, a, b, name.strip(), days.strip(), site.strip()))
     if not rows:
         raise ValueError('Keine lesbaren KW-Eintraege')
-    print(source, 'Namen', len(names), 'Frequenzen', len(freqs), 'Zeilen', rows,
-          'Zeitfenster inkl. Tag und Standortcode', len(slots), 'verworfen', rejected,
-          'Standortcodes' if sites else '', len(sites) if sites else '')
+    return {
+        'source': source, 'names': len(names), 'frequencies': len(freqs),
+        'rows': rows, 'rejected': rejected,
+        'siteCodes': len(sites) or None,
+    }, freqs
 
 
 def eibi():
     with (PUBLIC / 'eibi.csv').open(encoding='utf-8-sig', newline='') as f:
         rows = csv.reader(f, delimiter=';')
         next(rows)
-        stats('EiBi', ((r[0], r[1][:4], r[1][5:], r[4], '', r[2]) for r in rows if len(r) >= 5))
+        return stats('EiBi', ((r[0], r[1][:4], r[1][5:], r[4], '') for r in rows if len(r) >= 5))
 
 
 def hfcc(data):
@@ -81,20 +84,17 @@ def hfcc(data):
         schedule = next(n for n in archive.namelist() if n.lower().endswith('all00.txt'))
         with archive.open(schedule) as f:
             lines = read_limited(f).decode('latin1').splitlines()
-        stats('HFCC (BRC)', ((r[:5], r[6:10], r[11:15], r[117:120], r[47:50], r[72:79])
+        return stats('HFCC (BRC)', ((r[:5], r[6:10], r[11:15], r[117:120], r[47:50])
              for r in lines if len(r) >= 120 and not r.startswith(';')))
-        print('HFCC Begleitdateien', [n for n in archive.namelist() if re.search('licen|readme|notice|copyright', n, re.I)])
 
 
 def ndxc(data):
     lines = decode(data).splitlines()
     sep = ';' if lines[0].count(';') >= lines[0].count(',') else ','
     rows = list(csv.reader(lines, delimiter=sep))
-    print('NDXC CSV Spalten', len(rows[0]), 'Zeilen inkl. Kopf', len(rows))
-    print('NDXC verschiedene Werte je Spalte', [len({r[i] for r in rows if len(r) > i}) for i in range(min(len(rows[0]), 10))])
-    print('NDXC Namenspruefung', [key for key in ('BBC', 'CRI', 'Radio', 'Voice') if any(len(r) > 4 and key in r[4] for r in rows)])
     if not rows[0][0].strip().replace('.', '').isdigit():
-        print('NDXC Kopf', [x[:32] for x in rows.pop(0)[:15]])
+        rows.pop(0)
+
     def entries():
         for row in rows:
             if len(row) < 5:
@@ -102,47 +102,52 @@ def ndxc(data):
             r = [x.strip() for x in row]
             m = re.fullmatch(r'(\d{4})\s*-\s*(\d{4})', r[1])
             if m:
-                yield r[0], *m.groups(), r[4], '', r[2]
+                yield r[0], *m.groups(), r[4], ''
             elif re.fullmatch(r'\d{4}', r[1]) and re.fullmatch(r'\d{4}', r[2]):
-                yield r[0], r[1], r[2], r[4], '', r[3]
-    stats('NDXC', entries())
+                yield r[0], r[1], r[2], r[4], ''
 
-
-def aoki(data):
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        print('Aoki Begleitdateien', [n for n in archive.namelist() if len(n) < 70][:25])
-        for member in archive.namelist():
-            if not member.lower().endswith(('.txt', '.csv')):
-                continue
-            with archive.open(member) as f:
-                lines = decode(read_limited(f)).splitlines()
-            for line in lines:
-                if re.search(r'copyright|permissio[n]|redistribu|転載|複製|著作権', line, re.I):
-                    print('Aoki Rechtehinweis', line[:120])
-            records = [line for line in lines if re.match(r'^\s*\d{3,5}(?:\.\d+)?\s+\d{4}-\d{4}', line)]
-            if records:
-                print('Aoki', member, 'Datenzeilen', len(records), 'Spaltenmuster',
-                      [re.sub(r'\S', 'x', row)[:110] for row in records[:2]])
+    return stats('Aoki / NDXC (CSV)', entries())
 
 
 def main():
     parser = argparse.ArgumentParser(description='Kurzwelle 3 bis unter 30 MHz')
     parser.add_argument('--hfcc', type=Path, help='Lokales ZIP im ITU-Standardformat')
     parser.add_argument('--ndxc', type=Path, help='Lokale sked.csv')
-    parser.add_argument('--aoki', type=Path, help='Lokales Aoki-ZIP mit Standortdaten')
     parser.add_argument('--online', action='store_true', help='Fehlende Vergleichsdateien einmalig abrufen')
+    parser.add_argument('--save', action='store_true', help='Nur die vollstaendige Statistik in public/shortwave ablegen')
     args = parser.parse_args()
-    eibi()
+    base, freqs = eibi()
+    result = {'date': datetime.now(timezone.utc).date().isoformat(),
+              'minKHz': 3000, 'maxKHzExclusive': 30000,
+              'eibiSnapshot': json.loads((PUBLIC / 'eibi-meta.json').read_text(encoding='utf-8')),
+              'sources': [base]}
+    season = result['eibiSnapshot']['season'].lower()
+    if not re.fullmatch('[ab][0-9]{2}', season):
+        parser.error('Unbekannte EiBi-Saison')
+    additional = set()
     for process, url, path in (
-        (hfcc, 'https://new.hfcc.org/data/b26/b26allx2.zip', args.hfcc),
-        (aoki, 'https://www1.m2.mediacat.ne.jp/binews/us/xz/xzb26.zip', args.aoki),
+        (hfcc, f'https://new.hfcc.org/data/{season}/{season}allx2.zip', args.hfcc),
         (ndxc, 'https://ndxc.info/wordpress/wp-content/uploads/freqdb/sked.csv', args.ndxc),
     ):
         if args.online or path:
             try:
-                process(get(url, path))
+                summary, other = process(get(url, path))
+                summary['additionalFrequenciesVsEiBi'] = len(other - freqs)
+                additional.update(other - freqs)
+                result['sources'].append(summary)
             except (OSError, ValueError, StopIteration, zipfile.BadZipFile, csv.Error, IndexError) as error:
                 print(process.__name__, 'Vergleich nicht verfuegbar', type(error).__name__, str(error)[:140])
+
+    if len(result['sources']) == 3:
+        result['additionalDistinctFrequenciesVsEiBi'] = len(additional)
+    report = json.dumps(result, indent=2, ensure_ascii=False)
+    print(report)
+    if args.save:
+        if len(result['sources']) != 3:
+            parser.error('Unvollstaendiger Vergleich, vorhandene Statistik bleibt erhalten.')
+        out = PUBLIC / 'shortwave' / 'comparison.json'
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(report + '\n', encoding='utf-8')
 
 
 if __name__ == '__main__':
