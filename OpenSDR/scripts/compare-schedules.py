@@ -91,6 +91,8 @@ def ndxc(data):
     sep = ';' if lines[0].count(';') >= lines[0].count(',') else ','
     rows = list(csv.reader(lines, delimiter=sep))
     print('NDXC CSV Spalten', len(rows[0]), 'Zeilen inkl. Kopf', len(rows))
+    print('NDXC verschiedene Werte je Spalte', [len({r[i] for r in rows if len(r) > i}) for i in range(min(len(rows[0]), 10))])
+    print('NDXC Namenspruefung', [key for key in ('BBC', 'CRI', 'Radio', 'Voice') if any(len(r) > 4 and key in r[4] for r in rows)])
     if not rows[0][0].strip().replace('.', '').isdigit():
         print('NDXC Kopf', [x[:32] for x in rows.pop(0)[:15]])
     def entries():
@@ -106,15 +108,34 @@ def ndxc(data):
     stats('NDXC', entries())
 
 
+def aoki(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        print('Aoki Begleitdateien', [n for n in archive.namelist() if len(n) < 70][:25])
+        for member in archive.namelist():
+            if not member.lower().endswith(('.txt', '.csv')):
+                continue
+            with archive.open(member) as f:
+                lines = decode(read_limited(f)).splitlines()
+            for line in lines:
+                if re.search(r'copyright|permissio[n]|redistribu|転載|複製|著作権', line, re.I):
+                    print('Aoki Rechtehinweis', line[:120])
+            records = [line for line in lines if re.match(r'^\s*\d{3,5}(?:\.\d+)?\s+\d{4}-\d{4}', line)]
+            if records:
+                print('Aoki', member, 'Datenzeilen', len(records), 'Spaltenmuster',
+                      [re.sub(r'\S', 'x', row)[:110] for row in records[:2]])
+
+
 def main():
     parser = argparse.ArgumentParser(description='Kurzwelle 3 bis unter 30 MHz')
     parser.add_argument('--hfcc', type=Path, help='Lokales ZIP im ITU-Standardformat')
     parser.add_argument('--ndxc', type=Path, help='Lokale sked.csv')
+    parser.add_argument('--aoki', type=Path, help='Lokales Aoki-ZIP mit Standortdaten')
     parser.add_argument('--online', action='store_true', help='Fehlende Vergleichsdateien einmalig abrufen')
     args = parser.parse_args()
     eibi()
     for process, url, path in (
         (hfcc, 'https://new.hfcc.org/data/b26/b26allx2.zip', args.hfcc),
+        (aoki, 'https://www1.m2.mediacat.ne.jp/binews/us/xz/xzb26.zip', args.aoki),
         (ndxc, 'https://ndxc.info/wordpress/wp-content/uploads/freqdb/sked.csv', args.ndxc),
     ):
         if args.online or path:
