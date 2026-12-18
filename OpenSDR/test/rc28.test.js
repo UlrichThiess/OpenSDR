@@ -171,19 +171,24 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
         read: () => ({ hz: 7100123, step: 10, source: 'usb' }), tune: hz => tuned.push(hz) });
     ui['rc28-toggle'].click();
     assert.equal(ui['rc28-panel'].hidden, false);
+    assert.equal(ui['rc28-toggle']['aria-expanded'], 'true');
+    ui['rc28-toggle'].click();
+    assert.equal(ui['rc28-panel'].hidden, true);
+    assert.equal(ui['rc28-toggle']['aria-expanded'], 'false');
+    ui['rc28-toggle'].click();
     ui['rc28-connect'].click();
     await next();
     assert.equal(ui['rc28-status'].textContent, 'Verbunden');
     assert.equal(ui['rc28-connect'].hidden, true);
     assert.equal(ui['rc28-connect'].textContent, 'Verbinden …');
     const sensitivity = ui['rc28-sensitivity'];
-    assert.equal(sensitivity.value, 'medium');
-    assert.deepEqual(sensitivity.options.map(option => option.text), ['Sehr niedrig', 'Niedrig', 'Mittel', 'Hoch']);
+    assert.equal(sensitivity.value, 'normal');
+    assert.deepEqual(sensitivity.options.map(option => option.text), ['Niedrig', 'Normal', 'Hoch']);
     device.input(1, 1);
     sensitivity.value = 'low';
     sensitivity.emit('change');
     assert.equal(settings.sensitivity, 'low');
-    device.input(3, 1);
+    for (let i=0; i<31; i++) device.input(1, 1);
     await new Promise(resolve => setTimeout(resolve, 50));
     assert.deepEqual(tuned, [], 'Kein Restimpuls der alten Stufe');
     device.input(1, 1);
@@ -203,17 +208,17 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     assert.equal(ui['rc28-connect'].hidden, false);
 });
 
-test('RC-28 halbiert die Empfindlichkeit beim Update und verwirft ungueltige Werte', () => {
-    for (const sensitivity of [undefined, 'unknown', 0, 'toString', null]) {
+test('RC-28 uebernimmt Sehr niedrig als Normal und setzt entfallene und ungueltige Stufen zurueck', () => {
+    for (const sensitivity of [undefined, 'veryLow', 'medium', 'unknown', 0, 'toString', null]) {
         const saved = rc28Settings({ enabled: true, f1: 'up', sensitivity });
-        assert.equal(saved.sensitivity, 'medium');
+        assert.equal(saved.sensitivity, 'normal');
         assert.equal(saved.enabled, true);
         assert.equal(saved.f1, 'up');
     }
 });
 
-test('Vier Empfindlichkeiten zaehlen Teilimpulse in beiden Richtungen und erhalten die Beschleunigung', () => {
-    for (const [level, pulses] of [['veryLow', 8], ['low', 4], ['medium', 2], ['high', 1]]) {
+test('Drei Empfindlichkeiten zaehlen Teilimpulse in beiden Richtungen und erhalten die Beschleunigung', () => {
+    for (const [level, pulses] of [['low', 32], ['normal', 8], ['high', 2]]) {
         const divisor = sensitivityDivisors[rc28Settings({ sensitivity: level }).sensitivity];
         const state = { hz: 7100123, step: 10, source: 'usb' };
         let run;
@@ -229,10 +234,10 @@ test('Vier Empfindlichkeiten zaehlen Teilimpulse in beiden Richtungen und erhalt
         assert.equal(state.hz, 7100123);
         queue.turn(decodeReport(report(12, 1)).steps, divisor);
         run();
-        assert.equal(state.hz, 7100123 + 480 / pulses);
+        assert.equal(state.hz, 7100123 + Math.trunc(48 / pulses) * 10);
         queue.turn(-1);
         run();
-        assert.equal(state.hz, 7100113 + 480 / pulses);
+        assert.equal(state.hz, 7100113 + Math.trunc(48 / pulses) * 10);
     }
 });
 

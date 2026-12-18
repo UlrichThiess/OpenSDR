@@ -325,11 +325,18 @@ export class PlpDecoder {
         this.stats={ldpcIterations:0,bchCorrected:0,bchCorrectedBits:0,
             fecExtended:0,fecExtendedRecovered:0,fecReweighted:0,fecReweightedRecovered:0,
             fecBudgetExhausted:0,fecUncorrectable:0};
-        let scale=0, alternate=0;
+        let scale=0, alternate=0, limitPeaks=false;
         if (weight) {
-            let energy=0;
-            for (let j=0; j<weight.length; j++) energy+=weight[j];
+            let energy=0, peak=0;
+            for (let j=0; j<weight.length; j++) {
+                energy+=weight[j];
+                if (weight[j]>peak) peak=weight[j];
+            }
             const mean=energy/weight.length+1e-18;
+            // Einzelne gestoerte Piloten koennen die geschaetzte Leistung
+            // um mehr als 12 dB anheben. Solche Traeger sind keine
+            // zuverlaessigen Referenzen fuer die gesamte LDPC-Korrektur.
+            limitPeaks=this.normal35 && peak>=16*mean;
             scale=5/Math.cbrt(mean);
             alternate=5/Math.sqrt(mean);
         }
@@ -337,7 +344,9 @@ export class PlpDecoder {
         // direkt in die richtige Bitreihenfolge einsortieren.
         const packed=interleaved && weight && !rotation && width===6;
         if (packed) this.inverse ??= permutation(length,undefined,true);
-        // Bei 3/5 zeigt der erste Block, ob schwache Traeger staerker
+        // Bei Ausreissern das Normalgewicht 5 auf hoechstens 6 erhoehen.
+        // Der zweite Versuch begrenzt auf 4 und gilt nur fuer diesen Block.
+        // Sonst zeigt bei 3/5 der erste Block, ob schwache Traeger staerker
         // abzuwerten sind. Ab acht Runden mit der Kanalamplitude gewichten.
         // Ein zweiter LDPC-Start kostet bis zu 14 Runden. Nach einem
         // Fehlversuch zuerst den restlichen Bloecken Zusatzrunden lassen.
@@ -346,7 +355,7 @@ export class PlpDecoder {
         this.failures=[];
         const retry=(b,shift,useRoot)=>{
             this.stats.fecReweighted++;
-            this.qam64(data,weight,useRoot ? alternate : scale,shift,rows,cols,b,useRoot);
+            this.qam64(data,weight,useRoot ? alternate : scale,shift,rows,cols,b,useRoot,limitPeaks ? 4 : 20);
             const result=this.recover(true);
             if (result) this.stats.fecReweightedRecovered++;
             return result;
@@ -359,14 +368,14 @@ export class PlpDecoder {
                 seq++;
             } while (shift>=length);
             if (packed) {
-                if (b===1 && this.normal35 && this.extra>=maxSteps && this.steps>=8) stronger=true;
-                this.qam64(data,weight,stronger ? alternate : scale,shift,rows,cols,b,stronger);
+                if (b===1 && this.normal35 && !limitPeaks && this.extra>=maxSteps && this.steps>=8) stronger=true;
+                this.qam64(data,weight,stronger ? alternate : scale,shift,rows,cols,b,stronger,limitPeaks ? 6 : 20);
                 let result=this.recover();
                 if (!result) {
                     const steps=this.steps;
                     if (this.extra>=maxSteps && this.stats.fecReweighted===this.stats.fecReweightedRecovered) {
                         result=retry(b,shift,!stronger);
-                        if (result) stronger=!stronger;
+                        if (result) stronger=!limitPeaks && !stronger;
                         else this.failures.push({offset:b,steps,retrySteps:this.steps});
                     } else pending.push({offset:b,steps,shift,useRoot:!stronger});
                 }
@@ -410,7 +419,7 @@ export class PlpDecoder {
         this.stats.fecUncorrectable=this.failures.length;
         for (const frame of frames) emit(frame);
     }
-    qam64(data,weight,scale,shift,rows,cols,block,stronger=false) {
+    qam64(data,weight,scale,shift,rows,cols,block,stronger=false,cap=20) {
         const {inverse,c,map,llr}=this, length=inverse.length;
         for (let j=0,p=5*block; j<rows; j++,p+=cols) {
             for (let k=0; k<5; k++) {
@@ -418,7 +427,7 @@ export class PlpDecoder {
                 const at=6*inverse[cell<0 ? cell+length : cell];
                 const x=Math.min(7,Math.max(-7,data[2*(p+k)]*c));
                 const y=Math.min(7,Math.max(-7,data[2*(p+k)+1]*c));
-                demap(llr,map,at,6,x,y,Math.min(20,scale*(stronger ? Math.sqrt(weight[p+k]) : Math.cbrt(weight[p+k]))));
+                demap(llr,map,at,6,x,y,Math.min(cap,scale*(stronger ? Math.sqrt(weight[p+k]) : Math.cbrt(weight[p+k]))));
             }
         }
     }

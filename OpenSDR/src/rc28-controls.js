@@ -5,9 +5,8 @@ import { MIN_HZ, MAX_HZ } from './frequency.js';
 const labels = {
     connect: ['Verbinden …', 'Connect …', 'Connecter …', 'Connetti …', 'Conectar …', 'Verbinden …', 'Połącz …', 'Ligar …'],
     sensitivity: ['Empfindlichkeit', 'Sensitivity', 'Sensibilité', 'Sensibilità', 'Sensibilidad', 'Gevoeligheid', 'Czułość', 'Sensibilidade'],
-    veryLow: ['Sehr niedrig', 'Very low', 'Très faible', 'Molto bassa', 'Muy baja', 'Zeer laag', 'Bardzo niska', 'Muito baixa'],
     low: ['Niedrig', 'Low', 'Faible', 'Bassa', 'Baja', 'Laag', 'Niska', 'Baixa'],
-    medium: ['Mittel', 'Medium', 'Moyenne', 'Media', 'Media', 'Gemiddeld', 'Średnia', 'Média'],
+    normal: ['Normal', 'Normal', 'Normale', 'Normale', 'Normal', 'Normaal', 'Normalna', 'Normal'],
     high: ['Hoch', 'High', 'Élevée', 'Alta', 'Alta', 'Hoog', 'Wysoka', 'Alta'],
     connected: ['Verbunden', 'Connected', 'Connecté', 'Connesso', 'Conectado', 'Verbonden', 'Połączono', 'Ligado'],
     unavailable: ['WebHID nicht verfügbar', 'WebHID unavailable', 'WebHID indisponible', 'WebHID non disponibile', 'WebHID no disponible', 'WebHID niet beschikbaar', 'WebHID niedostępne', 'WebHID indisponível'],

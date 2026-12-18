@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.2.10.28', error, stack: error?.stack,
+            const details = { version: '2.2.10.29', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.2.10.28" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.2.10.29" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.10.28</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.10.29</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -137,7 +137,7 @@
           </div>
           <div id="kiwi-sources" class="kiwi-sources"></div>
           <div class="settings-divider" role="separator"></div>
-          <button type="button" id="rc28-toggle" aria-expanded="false" aria-controls="rc28-panel">Icom RC-28 <span id="rc28-status" aria-live="polite"></span></button>
+          <button type="button" id="rc28-toggle" aria-expanded="false" aria-controls="rc28-panel">ICOM RC-28 <span id="rc28-status" aria-live="polite"></span></button>
           <div id="rc28-panel" hidden>
             <button type="button" id="rc28-connect"></button>
             <label class="source-select"><span id="rc28-sensitivity-label"></span><select id="rc28-sensitivity"></select></label>
@@ -435,6 +435,6 @@
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.2.10.28"></script>
+  <script defer src="./assets/app.js?v=2.2.10.29"></script>
 </body>
 </html>

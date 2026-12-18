@@ -5,11 +5,11 @@ export const keys = ['ptt', 'f1', 'f2'];
 export const actions = ['smaller', 'larger', 'mute', 'down', 'up', 'quieter', 'louder', 'off'];
 
 // Impulse je Frequenzschritt bei langsamem Drehen.
-export const sensitivityDivisors = { veryLow: 8, low: 4, medium: 2, high: 1 };
+export const sensitivityDivisors = { low: 32, normal: 8, high: 2 };
 
 export function rc28Settings(input) {
     const value = { enabled: input?.enabled === true, ptt: 'mute', f1: 'smaller', f2: 'larger' };
-    value.sensitivity = Object.keys(sensitivityDivisors).includes(input?.sensitivity) ? input.sensitivity : 'medium';
+    value.sensitivity = Object.keys(sensitivityDivisors).includes(input?.sensitivity) ? input.sensitivity : 'normal';
     for (const key of keys) if (actions.includes(input?.[key])) value[key] = input[key];
     return value;
 }

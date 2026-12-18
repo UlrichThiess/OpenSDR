@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.10.29 – DVB-T2 und ICOM RC-28
+
+- Bei DVB-T2 mit verschachtelter 64-QAM und Coderate 3/5 begrenzt der Decoder den Einfluss einzelner stark überbewerteter Träger. Ein zweiter Korrekturversuch gilt dann nur für den betroffenen Block. Das Rechenbudget bleibt gleich.
+- Beim ICOM RC-28 entspricht die neue Voreinstellung Normal der bisherigen Stufe Sehr niedrig. Niedrig und Hoch stimmen viermal langsamer bzw. schneller ab. Der größere Aufklapppfeil steht links vor dem Gerätenamen.
+
 ## 2.2.10.28 – DVB-T2 bei gestörten P2-Piloten und RSPduo-Wiederanlauf
 
 - Bei 16K mit PP2 und Schutzintervall 19/128 berücksichtigt die Kanalschätzung den gemeinsamen Rauschanteil benachbarter Referenzpiloten. Das Gewicht der Datenpiloten passt sich stufenlos an. Die Aussetzerdiagnose enthält die verwendeten Werte.

@@ -565,3 +565,28 @@ test('16K PP2 behaelt bei einem verrauschten P2-Symbol und Echo alle Transportpa
     assert.equal(n,150);
     assert.equal(fec.errors,0);
 });
+
+test('64-QAM 3/5 begrenzt ueberbewertete Traeger und liefert das gepruefte Codewort',()=>{
+    const decoder=new PlpDecoder({short:false,mod:2,cod:1,rotation:false});
+    const n=decoder.cells.length;
+    const data=new Float32Array(2*n).fill(7/decoder.c), weight=new Float32Array(n).fill(1);
+    let expected;
+    decoder.decode(data,1,true,frame=>expected=frame,weight);
+    assert.ok(expected);
+    // Auf einem Teil der Traeger ist die Leistung ueberschaetzt,
+    // obwohl die empfangenen Zellen nur Stoerungen enthalten.
+    for (const interval of [256,128]) {
+        let seed=5;
+        const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296-.5);
+        for (let i=0;i<n;i++) {
+            const peak=i%interval===0;
+            weight[i]=peak ? 48 : 1;
+            for (let k=0;k<2;k++) data[2*i+k]=(peak ? random()*14 : 7+random()*.85*Math.sqrt(12))/decoder.c;
+        }
+        const frames=[];
+        decoder.decode(data,1,true,frame=>frames.push(frame),weight);
+        assert.deepEqual(frames,[expected]);
+        assert.equal(decoder.stats.fecReweightedRecovered,interval===128 ? 1 : 0);
+        assert.ok(decoder.stats.ldpcIterations<=28);
+    }
+});
