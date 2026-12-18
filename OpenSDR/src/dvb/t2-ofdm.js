@@ -155,11 +155,16 @@ function pilotReference({X,Y},map,shift,extended,fft) {
     // Auf einem glatten Kanal ist die aktuelle Pilotmessung genauer.
     // Die Kruemmung ueber vier P2-Abstaende zeigt, ob die lineare Interpolation
     // der Datenpiloten zu grosse Fehler verursachen wuerde.
-    let residual=0, energy=0;
+    let residual=0, nearby=0, energy=0;
     for (let k=2*dx; k<=last-2*dx; k+=dx) {
         const x=re[k]-.5*(re[k-2*dx]+re[k+2*dx]);
         const y=im[k]-.5*(im[k-2*dx]+im[k+2*dx]);
         residual+=x*x+y*y;
+        if (fft===16384) {
+            const a=re[k]-.5*(re[k-dx]+re[k+dx]);
+            const b=im[k]-.5*(im[k-dx]+im[k+dx]);
+            nearby+=a*a+b*b;
+        }
         energy+=re[k]*re[k]+im[k]*im[k];
     }
 
@@ -185,13 +190,17 @@ function pilotReference({X,Y},map,shift,extended,fft) {
             re[k+m]=a/total; im[k+m]=b/total;
         }
     }
-    return {re,im,radius:16*dx};
+    // Bei unkorreliertem Rauschen sind beide Restenergien etwa gleich.
+    // Nur bei deutlich staerkerer Kruemmung mit doppeltem Abstand die
+    // lokale Abweichung der PP2-Piloten mit in die Schaetzung aufnehmen.
+    const local=fft===16384 && residual>1.25*nearby ? .75 : 0;
+    return {re,im,radius:16*dx,local};
 }
 
-function trackReference({X,Y},map,symbol,shift,{re,im,radius}) {
+function trackReference({X,Y},map,symbol,shift,{re,im,radius,local}) {
     const {refs,gain,dest,values,weight}=map;
     const offset=map.base+shift, sign=pilots.pn_sequence_table[symbol>>3] & (128>>(symbol&7)) ? -1 : 1;
-    let x=0,y=0,power=0,from=0,to=0,a=0,b=0;
+    let x=0,y=0,power=0,from=0,to=0,a=0,b=0,ex=0,ey=0;
     for (let i=0; i<refs.length; i++) {
         const r=refs[i];
         // Gemeinsamen komplexen Faktor im Umfeld jedes Piloten schaetzen.
@@ -209,20 +218,27 @@ function trackReference({X,Y},map,symbol,shift,{re,im,radius}) {
             power-=re[k]*re[k]+im[k]*im[k];
         }
         const c=x/(power+1e-18), d=y/(power+1e-18);
+        // Bei PP2 koennen sich einzelne Pfade innerhalb eines Rahmens
+        // aendern. Der gemeinsame Faktor erfasst das nicht. Den komplexen
+        // Rest am aktuellen Piloten zwischen Nachbarn interpolieren und
+        // zur Rauschminderung nur anteilig uebernehmen.
+        const dx=local*(X[offset+r]*gain[r]*sign-re[r]*c+im[r]*d);
+        const dy=local*(Y[offset+r]*gain[r]*sign-re[r]*d-im[r]*c);
         if (i) {
             const l=refs[i-1], da=(c-a)/(r-l),db=(d-b)/(r-l);
             for (let k=l+1; k<r; k++) {
                 const j=dest[k];
                 if (j<0) continue;
                 const f=a+da*(k-l),g=b+db*(k-l);
-                const u=re[k]*f-im[k]*g,v=re[k]*g+im[k]*f;
+                const w=(k-l)/(r-l);
+                const u=re[k]*f-im[k]*g+ex+w*(dx-ex),v=re[k]*g+im[k]*f+ey+w*(dy-ey);
                 const norm=1/(u*u+v*v+1e-18);
                 weight[j>>1]=u*u+v*v;
                 values[j]=(X[offset+k]*u+Y[offset+k]*v)*norm;
                 values[j+1]=(Y[offset+k]*u-X[offset+k]*v)*norm;
             }
         }
-        a=c; b=d;
+        a=c; b=d; ex=dx; ey=dy;
     }
     return values;
 }

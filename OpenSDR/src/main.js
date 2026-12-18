@@ -165,6 +165,7 @@ const rspProvider = new RspProvider(currentRspConfig, identity => {
     $('rsp-device-serial').value = identity.serialNumber;
     updateUsbDeviceLabel();
 });
+rspProvider.onRecovery = event => dvb?.usbRecovery(event);
 const usbProvider = new UsbReceiverProvider(rspProvider);
 let kiwi = null;
 let kiwiStartAbort = null;
@@ -1507,6 +1508,7 @@ function wireControls() {
 function handleRadioEvent(event) {
     if (event.detail.type === 'error') {
         state.lastRadioError = event.detail.exception || new Error(t('USB-Verbindung unterbrochen'));
+        if (state.mode === 'DVB') dvb?.receiverError?.(state.lastRadioError.cause?.message || state.lastRadioError.message);
         dabScanner.fail(state.lastRadioError);
         if (!radio.isPlaying()) { state.playing = false; status(t('Verbindung verloren')); }
         const message = tr`Empfangsfehler: ${state.lastRadioError.cause?.message || state.lastRadioError.message}`;

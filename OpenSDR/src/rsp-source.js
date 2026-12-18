@@ -45,17 +45,18 @@ export class RspProvider {
         const device = await this.getDevice();
         const base = new URL('vendor/openrsp/', document.baseURI).href;
         this.identity = await prepareRsp(device, base, this.usb); this.onDevice(this.identity);
-        const source = new RspSource(this.getConfig, new Worker(new URL('assets/rsp-worker.js', document.baseURI)));
+        const source = new RspSource(this.getConfig, new Worker(new URL('assets/rsp-worker.js', document.baseURI)),this.onRecovery);
         try { await source.rpc('open', { identity: this.identity, base }); return source; }
         catch (error) { await source.close().catch(() => {}); throw error; }
     }
 }
 
 export class RspSource {
-    constructor(getConfig, worker) {
+    constructor(getConfig, worker, onRecovery) {
         this.getConfig = getConfig; this.worker = worker; this.rate = 2048000; this.frequency = 99500000;
         this.ppm = 0; this.running = false; this.closed = false; this.serial = 0; this.pending = new Map();
         worker.onmessage = ({ data }) => {
+            if (data.recovery) { onRecovery?.(data.recovery); return; }
             const task = this.pending.get(data.id);
             if (!task) return;
             this.pending.delete(data.id);

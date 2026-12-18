@@ -364,6 +364,13 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             diagnostic = rf && !scan && rate === DVB_RATE ? new DvbDiagnostic() : null;
             recordButton();
         },
+        usbRecovery({ at, frequencyHz, ...details }) {
+            if (history.active && frequencyHz === hz && !preview())
+                history.event('usbRecovery',details,at-performance.timeOrigin);
+        },
+        receiverError(message) {
+            if (history.active) history.event('receiverError',{ message });
+        },
         captureRaw(tuning,block,correction) {
             if (diagnostic && tuning.frequency===hz && tuning.rate===DVB_RATE) {
                 return diagnostic.raw(block,correction);

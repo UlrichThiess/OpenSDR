@@ -219,6 +219,7 @@ test('Bereits geladener RSP wird vor der Worker-Uebergabe nicht erneut geoeffnet
 });
 const rebootUsb = getDevices => ({ getDevices });
 const rebootDevice = extra => device({
+    controlTransferIn: async () => ({ status:'ok',data:new DataView(new ArrayBuffer(2)) }),
     reset: () => assert.fail('Kein wirkungsloser Bus-Reset'),
     controlTransferOut: async () => ({ status: 'ok', bytesWritten: 0 }), ...extra
 });
@@ -707,4 +708,36 @@ test('Timeout wartet auch auf den bereits entnommenen Bulk-Read nach USB-Close',
     pending[0](new Error('cancelled'));
     await closing;
     assert.deepEqual(events, ['closed', 4, 'ready']);
+});
+
+test('Nach Busreset wartet nur die Leseprobe auf EP0, der CPU-Start erfolgt einmal',async()=>{
+    const calls=[];
+    let reset=false,reads=0;
+    const old=rebootDevice({ opened:true,reset:async()=>{reset=true;},
+        controlTransferIn:async (setup,length)=>{
+            assert.deepEqual(setup,{requestType:'standard',recipient:'device',request:0,value:0,index:0});
+            assert.equal(length,2);
+            calls.push('status');
+            if (!reads++) throw networkError('not ready');
+            return {status:'ok',data:new DataView(new ArrayBuffer(2))};
+        },
+        controlTransferOut:async ({request})=>{
+            calls.push(request);
+            if (!reset) throw networkError('control failed');
+            return {status:'ok',bytesWritten:0};
+        }
+    });
+    const fresh=device();
+    await restartRspFirmware(old,rebootUsb(async()=>[calls.includes(0x40)?fresh:old]),true);
+    assert.deepEqual(calls,[0x41,'status','status',0x41,0x40]);
+});
+
+test('Bleibt EP0 blockiert, schliesst der Worker ohne weiteren Schreibbefehl',async()=>{
+    let writes=0,closes=0,reads=0;
+    const old=rebootDevice({ opened:true,reset:async()=>{},close:async()=>{closes++;},
+        controlTransferIn:async()=>{reads++;throw networkError('EP0 blocked');},
+        controlTransferOut:async()=>{writes++;throw networkError('control failed');}
+    });
+    await assert.rejects(restartRspFirmware(old,rebootUsb(async()=>[old]),true),/USB-Wiederherstellung fehlgeschlagen.*EP0 blocked/);
+    assert.deepEqual([writes,reads,closes],[1,4,2]);
 });

@@ -20,6 +20,12 @@ async function start(value) {
         +value.automatic, value.ppm, +value.bias, +value.fmNotch, +value.dabNotch, +value.amNotch]);
     if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
 }
+// Auch ohne weiteren I/Q-Block die Schritte bis zum Abbruch melden.
+function reportRecovery(stage, action, error, transport) {
+    if (rate !== 8000000) return;
+    self.postMessage({ recovery:{ stage, action, error:error?.message, at:Date.now(),
+        timeoutAt:transport?.timeoutAt, reads:transport?.timeoutReads, frequencyHz:frequency } });
+}
 async function recover(value, error) {
     const restartStream = running && usb.readTimedOut && !streamRecovered;
     const firmwareRequired = usb.restartRequired || (usb.readTimedOut && streamRecovered);
@@ -29,22 +35,28 @@ async function recover(value, error) {
     if (restartStream) streamRecovered = true;
     else recovered = true;
     const failedUsb = usb;
+    const action = restartStream ? 'stream' : 'firmware';
     running = false; offset = available = 0; breaks = []; lastSample = undefined;
     try {
         // Erst alle alten USB-Auftraege abbrechen und deren Freigabe abwarten.
         // Die native Bereinigung arbeitet danach nur noch gegen den gesperrten Transport.
         await closeUsb();
+        reportRecovery('start',action,error,failedUsb);
         await call('rsp_stop');
         // Ein stillstehender Empfang braucht zunaechst nur eine neue USB-Sitzung
         // samt vollstaendigem STOP/Flush/START, ohne Firmware-Neuanmeldung.
         if (restartStream) await openRsp(device);
         else device = await restartRspFirmware(device, navigator.usb, streamRecovered && !!failedUsb.restartRequired);
         usb = new RspUsbTransport(device, module); module.usb = usb;
+        usb.retryFlush = restartStream;
         await start(value);
+        usb.retryFlush = false;
         restarts++;
         running = true; stream = new RspStreamBuffer(usb);
+        reportRecovery('complete',action);
         consoleDiagnostics.info('usb-recovery-complete', 'Automatische USB-Wiederherstellung abgeschlossen.', { recovery: restartStream ? 'stream' : 'firmware' });
     } catch (restartError) {
+        reportRecovery('failed',action,restartError);
         consoleDiagnostics.error('usb-recovery-failed', 'Automatische USB-Wiederherstellung fehlgeschlagen.', { recovery: restartStream ? 'stream' : 'firmware', error: restartError.message, stack: restartError.stack });
         const failure = new Error(`${error.message} ${restartStream ? 'Empfangsneustart' : 'Firmware-Neustart'} fehlgeschlagen: ${restartError.message || restartError}`);
         // Bei Uebertragungsfehler oder erneutem Stillstand nach Wiederanlauf

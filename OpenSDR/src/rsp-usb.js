@@ -121,7 +121,29 @@ export async function restartRspFirmware(device, usb = navigator.usb, recoverCon
     return rebootClaimedRsp(device, usb, recoverControl);
 }
 
-async function rebootClaimedRsp(device, usb, recoverControl) {
+// Nach einem Bus-Reset kann claimInterface bereits funktionieren, waehrend
+// EP0 noch keine Steuertransfers bedient. GET_STATUS aendert keinen Zustand
+// (OpenRSP firmware/src/std_req.c). Nur diese Leseprobe wiederholen.
+async function waitForControl(device) {
+    const setup = { requestType:'standard', recipient:'device', request:0, value:0, index:0 };
+    const until = Date.now()+1500;
+    for (let attempt=0; ; attempt++) {
+        try {
+            const result = await deadline(device.controlTransferIn(setup,2), Math.max(1,until-Date.now()),
+                'RSPduo-USB-Status nach Reset nicht verfügbar.');
+            if (result.status !== 'ok' || result.data?.byteLength !== 2)
+                throw new Error('RSPduo-USB-Status nach Reset ungültig ('+result.status+').');
+            return;
+        } catch (error) {
+            const delay = 100 * 2**attempt;
+            if (error.name !== 'NetworkError' || !device.opened || attempt>=3 || Date.now()+delay>=until)
+                throw error;
+            await new Promise(resolve=>setTimeout(resolve,delay));
+        }
+    }
+}
+
+async function rebootClaimedRsp(device, usb, recoverControl, afterReset=false) {
     let closing, restartError;
     const close = () => closing ||= device.close().catch(error => {
         // Der Firmware-Neustart entfernt das alte Handle absichtlich.
@@ -134,6 +156,7 @@ async function rebootClaimedRsp(device, usb, recoverControl) {
         requestType: 'vendor', recipient: 'device', request, value, index: 0
     }, new Uint8Array()), 4000, 'RSPduo-Firmware-Neustart dauert zu lange.', () => { close().catch(() => {}); });
     try {
+        if (afterReset) await waitForControl(device);
         let hold;
         try { hold = await out(0x41, 0x8008); }
         catch (error) {
@@ -146,7 +169,7 @@ async function rebootClaimedRsp(device, usb, recoverControl) {
                 await deadline(device.reset(), 2000, 'RSPduo-USB-Reset dauert zu lange.');
                 await close();
                 const next = await reopenAfterReset(device, usb, false);
-                return await rebootClaimedRsp(next, usb, false);
+                return await rebootClaimedRsp(next, usb, false, true);
             } catch (retry) {
                 throw new Error(error.message + ' USB-Wiederherstellung fehlgeschlagen: ' + retry.message +
                     ' RSPduo kurz vom USB trennen und erneut verbinden.');
@@ -196,11 +219,14 @@ export class RspUsbTransport {
                     const results = await deadline(this.cancelledReads, 500, 'USB-Leseaufträge nach Close noch offen.').catch(() => null);
                     this.cancelledReads = null;
                     if (!results) this.log.warn('usb-close-pending', 'USB-Leseaufträge 500 ms nach Close noch offen.', { endpoint: 1 });
-                    else this.log.info('usb-timeout-reads', 'USB-Leseaufträge nach Zeitüberschreitung beendet.', {
-                        endpoint: 1, transfers: results.length,
-                        receivedBytes: results.reduce((sum, item) => sum + (item.value?.data?.byteLength || 0), 0),
-                        status: results.map(item => item.reason?.name || item.value?.status || item.status)
-                    });
+                    else {
+                        this.timeoutReads = {
+                            endpoint: 1, transfers: results.length,
+                            receivedBytes: results.reduce((sum, item) => sum + (item.value?.data?.byteLength || 0), 0),
+                            status: results.map(item => item.reason?.name || item.value?.status || item.status)
+                        };
+                        this.log.info('usb-timeout-reads', 'USB-Leseaufträge nach Zeitüberschreitung beendet.', this.timeoutReads);
+                    }
                 });
             }
             this.closing.catch(() => {});
@@ -239,6 +265,19 @@ export class RspUsbTransport {
         // Ablehnungen sofort behandeln, auch bevor dieser Eintrag abgeholt wird.
         pending.catch(() => {}); this.queue.push(pending);
     }
+    async rebindBulk(pending) {
+        // SET_INTERFACE entwaffnet auch ein ausstehendes STOP (stream.c).
+        // Erst nach Ende des alten Reads darf EP1 wieder aktiv werden.
+        const rebind = async () => {
+            await this.device.selectAlternateInterface(0, 0);
+            this.checkOpen();
+            await Promise.allSettled([pending]);
+            this.checkOpen();
+            await this.device.selectAlternateInterface(0, 3);
+            this.checkOpen();
+        };
+        await deadline(rebind(), 2500, 'RSPduo-Flush konnte nicht beendet werden.', () => { this.close().catch(() => {}); });
+    }
     async flush() {
         if (this.active || this.queue.length) throw new Error('RSPduo-Datenstrom wurde vor dem Auslesen nicht beendet.');
         this.tail = new Uint8Array(); this.aligned = false;
@@ -253,19 +292,20 @@ export class RspUsbTransport {
                 let result, timedOut = false;
                 try { result = await deadline(pending, 100, 'Flush-Ende', () => { timedOut = true; }); }
                 catch (error) {
-                    if (!timedOut) throw error;
-                    // WebUSB hat keinen Transfer-Timeout. Alternate 0 entfernt
-                    // EP1 und bricht den wartenden Read ab. Erst danach Bulk (3)
-                    // wiederherstellen, damit kein alter Read den Neustart erreicht.
-                    const cancel = async () => {
-                        await this.device.selectAlternateInterface(0, 0);
-                        this.checkOpen();
-                        await Promise.allSettled([pending]);
-                        this.checkOpen();
-                        await this.device.selectAlternateInterface(0, 3);
-                    };
-                    await deadline(cancel(), 2500, 'RSPduo-Flush konnte nicht beendet werden.', () => { this.close().catch(() => {}); });
-                    return;
+                    if (timedOut) {
+                        await this.rebindBulk(pending);
+                        return;
+                    }
+                    // Nur nach einem Lesestillstand den gerade fehlgeschlagenen
+                    // Bulk-Endpunkt einmal neu binden. Keine Steuerbefehle wiederholen.
+                    if (!this.retryFlush || error.name !== 'NetworkError' || this.closing || !this.device.opened || i===31)
+                        throw error;
+                    this.retryFlush = false;
+                    this.log.warn('usb-flush-rebind', 'RSPduo-USB-Endpunkt nach STOP wird neu eingerichtet.');
+                    await this.rebindBulk(pending);
+                    await deadline(this.device.clearHalt('in', 1), 2500, 'RSPduo-Flush kann den Endpunkt nicht synchronisieren.', () => { this.close().catch(() => {}); });
+                    this.checkOpen();
+                    continue;
                 }
                 // Beim Flush werden ausschliesslich alte Daten verworfen. Ein
                 // Ueberlauf (babble) ist wie im nativen OpenRSP-Flush kein Abbruch;
@@ -330,7 +370,10 @@ export class RspUsbTransport {
             // Nur unser eigenes Leselimit darf einen Empfangsneustart ausloesen.
             // Vor close merken; dessen Abbruchfehler sind keine neue Ursache.
             this.readTimedOut = this.active && !this.closing && this.device.opened !== false;
-            if (this.readTimedOut) this.cancelledReads = Promise.allSettled(current ? [current, ...this.queue] : this.queue);
+            if (this.readTimedOut) {
+                this.timeoutAt = Date.now();
+                this.cancelledReads = Promise.allSettled(current ? [current, ...this.queue] : this.queue);
+            }
             this.close().catch(() => {});
         };
         const wait = (promise, message) => deadline(promise, Math.max(1, until - Date.now()), message, cancel);

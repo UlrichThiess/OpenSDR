@@ -478,3 +478,14 @@ test('60-s-Diagnose exportiert ohne Rohdaten und bleibt nach Empfangsstopp verfu
         assert.ok(row.events.some(e=>e.type==='service' && e.name==='3sat HD'));
     }
 });
+
+test('USB-Abbruch ist nach dem Stopp auch ohne weitere I/Q-Daten exportierbar',async()=>{
+    const {view,$,downloads}=fixture(570e6);
+    view.usbRecovery({at:performance.timeOrigin+performance.now(),frequencyHz:570e6,stage:'start',action:'stream',reads:{transfers:8}});
+    view.receiverError('controlTransferOut failed');
+    view.setRunning(false);
+    $('dvb-record').click();
+    const events=JSON.parse(await downloads[0].href.text()).seconds.flatMap(row=>row.events);
+    assert.equal(events.find(e=>e.type==='usbRecovery').reads.transfers,8);
+    assert.equal(events.find(e=>e.type==='receiverError').message,'controlTransferOut failed');
+});

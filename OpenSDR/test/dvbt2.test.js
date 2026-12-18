@@ -367,6 +367,26 @@ test('16K PP2 rekonstruiert bei 75 Mikrosekunden Echo alle Transportpakete',()=>
     assert.equal(fec.errors,0);
 });
 
+test('16K PP2 folgt einem nach P2 hinzukommenden zweiten Echo',()=>{
+    const {I,Q}=signal(0,0);
+    const start=3373+1792+14336+2128;
+    for (let i=I.length-1;i>=600;i--) {
+        const echo=i>=start ? .27 : 0;
+        I[i]+=.16*I[i-600]+echo*I[i-180];
+        Q[i]+=.16*Q[i-600]+echo*Q[i-180];
+    }
+    let fec,n=0;
+    const rx=new Terrestrial2(group=>fec.receive(group), lock=>{
+        fec=new T2Fec(lock.config,packet=>{
+            assert.ok(original.subarray(n*188,(n+1)*188).equals(packet));
+            n++;
+        });
+    });
+    rx.push(I,Q);
+    assert.equal(n,150);
+    assert.equal(fec.errors,0);
+});
+
 test('HbbTV-Portal ohne eigene Tonspur bleibt sichtbar, regulaeres Fernsehen bleibt abspielbar',()=>{
     let programs;
     const ts=new Transport(rows=>programs=rows,()=>{});

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.25 – DVB-T2 bei wechselnden Echos und RSPduo-Wiederanlauf
+
+- Bei 16K mit PP2 und Schutzintervall 19/128 korrigiert der Decoder zeitliche Änderungen einzelner Empfangspfade anhand der aktuellen Piloten. Ein Vergleich zweier Pilotabstände begrenzt die Korrektur bei Rauschen.
+- Nach USB-Lesestillstand und einem Transferfehler beim Leeren des Endpunkts richtet OpenSDR den Endpunkt einmal neu ein. Nach einem Busreset prüft eine kurze Leseanfrage die Erreichbarkeit vor dem Firmware-Neustart.
+- „Aussetzer speichern“ enthält auch die USB-Wiederherstellungsversuche und Empfangsfehler. Nach Empfangsstopp bleibt der Verlauf bis zum nächsten Empfang als JSON verfügbar.
+
 ## 2.2.10.24 – DVB-Aussetzer speichern
 
 - Ein Klick auf „Aussetzer speichern“ ersetzt die zwei bisherigen Diagnosebuttons. Die lokale ZIP enthält die Klickmarke, bis zu 60 Sekunden Messwerte, Decoderparameter und die I/Q-Daten rund um den Aussetzer.

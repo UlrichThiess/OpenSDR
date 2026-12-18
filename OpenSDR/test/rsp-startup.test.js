@@ -435,7 +435,7 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
     assert.equal(pending.length, 0); assert.equal(closed, 5); assert.equal(opened, false);
 });
 
-async function timeoutReceiver({ claimFailures = 0, controlFailure = false, failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false, initialFlushError = false } = {}) {
+async function timeoutReceiver({ rate=2048000, claimFailures = 0, controlFailure = false, failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false, initialFlushError = false } = {}) {
     const m = await core(), next = fragments(), pending = [], starts = [], order = [];
     let opened = false, closing = false, frozen = false, opens = 0, flags = 0, flushBroken = initialFlushError, current;
     const check = () => assert.equal(opened && !closing, true, 'Keine Befehle waehrend Close');
@@ -486,6 +486,7 @@ async function timeoutReceiver({ claimFailures = 0, controlFailure = false, fail
             check();
             if (flushBroken && length === 1024) {
                 order.push('flush-failed');
+                if (flushBroken==='once') flushBroken=false;
                 return Promise.reject(Object.assign(new Error('test flush transfer failed'), { name: 'NetworkError' }));
             }
             if (frozen && length !== 1024) return new Promise((_resolve, reject) => pending.push(reject));
@@ -511,11 +512,13 @@ async function timeoutReceiver({ claimFailures = 0, controlFailure = false, fail
     vm.runInNewContext(code, { self, consoleDiagnostics: new ConsoleDiagnostics({ logger: {} }), navigator: { usb: usbApi },
         RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 2, antenna: 0, lna: 3, gr: 40, automatic: true, bias: true, fmNotch: false, dabNotch: true, amNotch: false };
-    const source = new RspSource(() => config, worker);
+    const events = [];
+    const source = new RspSource(() => config, worker, event=>events.push(event));
     await source.rpc('open', { identity: { serialNumber: 'stream-timeout' }, base: 'https://example.test/vendor/openrsp/' });
     await source.setParameter('frequency_correction', 1.25);
+    await source.setSampleRate(rate);
     await source.startReceiving();
-    return { source, starts, order, buffered: () => m.usb.buffer, freeze: () => { frozen = true; flushBroken = flushError; }, stats: () => ({ opens, pending: pending.length, opened }) };
+    return { source, starts, order, events, buffered: () => m.usb.buffer, freeze: () => { frozen = true; flushBroken = flushError; }, stats: () => ({ opens, pending: pending.length, opened }) };
 }
 
 for (const phase of ['read', 'tune']) test('WASM setzt einen stillstehenden Empfang mit aktuellen Einstellungen fort: ' + phase, async () => {
@@ -639,7 +642,7 @@ test('Lesestillstand, STOP-Flush und blockierter Steuertransfer fuehren genau ei
         freeze();
         const block = await source.readSamples(2048000);
         assert.equal(block.data.rspRestarts,1);
-        assert.deepEqual(order.filter(v=>v.startsWith('control-') || v==='reboot' || v==='flush-failed'),['flush-failed','control-failed','control-reset','reboot']);
+        assert.deepEqual(order.filter(v=>v.startsWith('control-') || v==='reboot' || v==='flush-failed'),['flush-failed','flush-failed','control-failed','control-reset','reboot']);
         assert.deepEqual(starts.at(-1),starts[0]);
     } finally { await source.close(); }
     assert.equal(stats().pending,0);
@@ -657,9 +660,26 @@ test('WASM setzt nach Lesestillstand, Flush-, Steuer- und zwei Claim-Fehlern den
         assert.equal(block.frequency, 99500000);
         assert.equal(block.I.length, 2048000);
         assert.deepEqual(order.filter(v => !['open', 'closed'].includes(v)),
-            ['flush-failed', 'control-failed', 'control-reset', 'claim-failed', 'claim-failed', 'reboot']);
+            ['flush-failed', 'flush-failed', 'control-failed', 'control-reset', 'claim-failed', 'claim-failed', 'reboot']);
         assert.deepEqual(starts.at(-1), starts[0]);
     } finally { await source.close(); }
     assert.equal(stats().pending, 0);
     assert.equal(stats().opened, false);
+});
+
+test('DVB erholt sich nach Timeout und einmaligem STOP-Lesefehler ohne Firmware-Neustart',async()=>{
+    const {source,events,freeze,order,starts}=await timeoutReceiver({rate:8000000,flushError:'once'});
+    try {
+        freeze();
+        const block=await source.readSamples(2048000);
+        assert.equal(block.data.rspRestarts,1);
+        assert.equal(order.filter(v=>v==='flush-failed').length,1);
+        assert.ok(!order.includes('reboot'));
+        assert.deepEqual(starts[1],starts[0]);
+        assert.deepEqual(events.map(e=>e.stage),['start','complete']);
+        assert.equal(events[0].action,'stream');
+        assert.equal(events[0].reads.transfers,8);
+        assert.equal(events[0].reads.receivedBytes,0);
+        assert.ok(events[0].timeoutAt<=events[0].at);
+    } finally { await source.close(); }
 });
