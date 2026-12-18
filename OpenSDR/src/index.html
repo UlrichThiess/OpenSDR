@@ -251,16 +251,27 @@
       </section>
       <section class="dvb-card" aria-label="DVB-T / T2">
         <span id="dvb-count" class="panel-count" hidden></span>
-        <div class="dab-controls"><label for="dvb-channel">Kanal</label><select id="dvb-channel"></select><button id="dvb-search" type="button">Suchen</button></div>
-        <div id="dvb-plp-row" class="dab-controls" hidden><label for="dvb-plp">PLP</label><select id="dvb-plp"></select></div>
+        <div class="dab-controls dvb-selectors">
+          <label for="dvb-channel">Kanal</label>
+          <select id="dvb-channel" data-help="Ein DVB-Kanal umfasst mehrere Programme auf derselben Frequenz. Nach dem Suchlauf zeigt die Liste die gefundenen Kanäle."></select>
+          <button id="dvb-search" type="button">Suchen</button>
+          <div id="dvb-plp-row" hidden>
+            <label for="dvb-plp">PLP</label>
+            <select id="dvb-plp" data-help="Ein DVB-T2-Kanal kann mehrere Datenströme enthalten (Physical Layer Pipes). Die Auswahl bestimmt, welche Programme angezeigt werden."></select>
+          </div>
+        </div>
         <input id="dvb-service" type="hidden" value="" />
-        <button id="dvb-record" type="button" disabled data-help="Markiert den Klick und speichert bis zu 60 s Messwerte lokal. Beim RSPduo enthält die ZIP auch I/Q-Daten von ca. 5 s davor und 1 s danach (ca. 192 MB).">Aussetzer speichern</button>
         <p id="dvb-progress" role="status" hidden></p>
-        <p id="dvb-record-status" role="status" hidden></p>
         <div id="dvb-services" class="dab-services" role="group" aria-label="DVB-T / T2"></div>
       </section>
       <section class="video-card" aria-label="DVB · Video">
-        <strong id="dvb-video-title" class="panel-caption"></strong>
+        <div class="panel-caption">
+          <strong id="dvb-video-title"></strong>
+          <span id="dvb-usb-meter" hidden>
+            USB <span class="dvb-usb-track" aria-hidden="true"><span id="dvb-usb-level"></span></span>
+            <span id="dvb-usb-percent"></span>
+          </span>
+        </div>
         <canvas id="dvb-video" width="320" height="180" aria-label="DVB · Video"></canvas>
       </section>
       <section class="rds-card" aria-label="RDS / DLS">

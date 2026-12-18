@@ -13,7 +13,6 @@ self.onmessage = ({ data }) => {
         return;
     }
     if (data.resync) { rx.lost(); return; }
-    const startMs = data.sentAt && performance.now();
     if (data.discontinuity) rx.lost();
     // Zeitbasis und Verstaerkung auch bei Paketluecken auf den
     // urspruenglichen USB-Block beziehen.
@@ -26,11 +25,5 @@ self.onmessage = ({ data }) => {
         start=at;
     }
     feed(start,data.re.length);
-    const reply = { consumed:data.re.length };
-    if (data.sentAt) {
-        const end = performance.now();
-        reply.rf = { rfWaitMs:Math.max(0,performance.timeOrigin+startMs-data.sentAt), rfWorkMs:end-startMs };
-        reply.sentAt = performance.timeOrigin+end;
-    }
-    port.postMessage(reply);
+    port.postMessage({ consumed:data.re.length });
 };

@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { DvbHistory } from '../src/dvb/history.js';
 import { DvbPlayback } from '../src/dvb/playback.js';
 import { DabPcm } from '../src/dab.js';
 import { t, tr, locale } from '../src/i18n.js';
@@ -14,9 +13,9 @@ import { element } from './helpers/element.js';
 const source = name => readFileSync(new URL('../src/dvb/'+name+'.js',import.meta.url),'utf8').replace(/^import .*$/gm,'');
 
 function fixture(origin=474e6,kind='sdrplay',found={}) {
-    const downloads = [], recordings = [], fields = new Map(), timers = new Set(), tuned = [], workers = [], decoders = [];
+    const fields = new Map(), timers = new Set(), tuned = [], workers = [], decoders = [];
     const make = () => Object.assign(element(), {
-        value:'', addEventListener(type,fn) { this[type]=fn; },
+        style:{}, value:'', addEventListener(type,fn) { this[type]=fn; },
         add(item) { this.children.push(item); }, append(item) { this.children.push(item); },
         getContext:()=>({ clearRect() {}, drawImage() {} })
     });
@@ -27,23 +26,17 @@ function fixture(origin=474e6,kind='sdrplay',found={}) {
         terminate() { this.closed=true; }
         send(data) { this.onmessage({data}); }
     }
-    const DvbDiagnostic = runInNewContext(source('diagnostic').replace('export class','class')+'\nDvbDiagnostic',{
-        channels, DVB_RATE:4, performance, console,
-        setTimeout(fn) { timers.add(fn); return fn; }, clearTimeout(fn) { timers.delete(fn); }
-    });
     const init = runInNewContext(source('view').replace('export function','function')+'\ninitDvb',{
-        channels, DVB_RATE, DvbDiagnostic, performance, DvbHistory, DvbPlayback, DabPcm, locale, t, tr, console:{ warn() {}, error() {} },
-        document:{ getElementById:$, createElement:tag=>tag==='a' ? {click() { downloads.push(this); }} : make() },
-        Blob, URL:{ createObjectURL(blob) { return blob; }, revokeObjectURL() {} },
+        channels, DVB_RATE, performance, DvbPlayback, DabPcm, locale, t, tr, console:{ warn() {}, error() {} },
+        document:{ getElementById:$, createElement:make },
         Option:function(text,value) { this.text=text; this.value=String(value); },
-        DiagnosticWorker:class extends Worker { constructor(){ super(); recordings.push(this); } },
         RfWorker:class extends Worker { constructor(){ super(); workers.push(this); } },
         DecoderWorker:class extends Worker { constructor(){ super(); decoders.push(this); } },
         OpenSDRDab:{codecs:{}}, MessageChannel:class { port1={}; port2={}; },
-        setTimeout(fn,ms) { if (ms===60000) return; assert.ok(ms<=2000); timers.add(fn); return fn; },
+        setTimeout(fn,ms) { assert.ok(ms<=2000); timers.add(fn); return fn; },
         clearTimeout(fn) { timers.delete(fn); }
     });
-    const view=init({ version:'test', receiver:()=>({model:'RSPduo'}), player:{sampleRate:48000,reset(){}}, source:()=>kind, found,
+    const view=init({ player:{sampleRate:48000,reset(){}}, source:()=>kind, found,
         persist(){}, refresh(){}, tune:async hz=>{
             tuned.push(hz);
             view.setFrequency(hz,true);
@@ -54,7 +47,7 @@ function fixture(origin=474e6,kind='sdrplay',found={}) {
     view.setMode(true,origin,false);
     view.setSampleRate(DVB_RATE);
     view.setRunning(true);
-    return {view,$,timers,tuned,workers,decoders,recordings,downloads,search:()=>$('dvb-search').click()};
+    return {view,$,timers,tuned,workers,decoders,search:()=>$('dvb-search').click()};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
@@ -155,95 +148,12 @@ test('Suchworker erkennt das DVB-T2-I/Q-Signal automatisch trotz alter manueller
     }
 });
 
-function signal(view,value, data={},frequency=474e6) {
-    const I=new Float32Array(5).fill(value/32768), Q=I.slice();
-    const rawIq=view.captureRaw({frequency,rate:DVB_RATE},{I,Q},{meanI:value,meanQ:0,offset:0});
-    view.receiveSamples({frequency,I,Q,rawIq,data});
-}
-
-test('Ein Klick sichert den rollenden Vorlauf und Nachlauf mit USB-Luecken und FEC-Zeitmarke',()=>{
-    const {view,$,workers,decoders,recordings,timers,downloads}=fixture();
-    const button=$('dvb-record'), rf=workers[0], decoder=decoders[0];
-    const lock={standard:'DVB-T2',fft:32768,plp:0,pp:4,rate:'2/3',qam:'64-QAM',guard:'1/16'};
-    decoder.send({lock});
-    assert.equal(button.disabled,false);
-    assert.equal(view.captureRaw({frequency:482e6,rate:DVB_RATE}),undefined);
-    for(let i=0;i<6;i++) {
-        signal(view,i);
-        decoder.send({consumed:5,packets:0,errors:i,counters:{fecFailures:i}});
-    }
-    assert.equal(recordings.length,0);
-    decoder.send({fecGroup:{fecUncorrectable:3}});
-    button.click();
-    button.click();
-    assert.equal(button.disabled,true);
-    signal(view,6,{rspGaps:2,rspGapOffsets:[{at:2,missing:336},{at:4,missing:672}]});
-    decoder.send({consumed:5,counters:{fecFailures:7}});
-    assert.deepEqual(Array.from(rf.messages.at(-1).breaks),[2,4]);
-    assert.equal(rf.messages.at(-1).re.length,5);
-    // Ein verzoegerter Timer darf die markierten Rohdaten nicht ueberschreiben.
-    for(let i=7;i<13;i++) signal(view,i);
-    assert.equal(timers.size,1);
-    [...timers][0]();
-    const messages=recordings[0].messages;
-    assert.deepEqual(messages.slice(0,-1).map(m=>m.iq[0]*32768),[2,3,4,5,6]);
-    const {statistics,decoder:metadata,history}=messages.at(-1);
-    assert.equal(messages.at(-2).count,4);
-    assert.equal(metadata.channel,21);
-    assert.equal(metadata.meanI,2);
-    assert.equal(metadata.initial.lock.plp,0);
-    assert.equal(metadata.triggerSample,20);
-    assert.equal(metadata.samples,24);
-    assert.equal(statistics.decoderComplete,true);
-    assert.equal(statistics.blocks[0].counters.fecFailures,2);
-    assert.deepEqual(Array.from(statistics.usbGaps,g=>[g.sample,g.missingSamples]),[[22,336]]);
-    const events=history.seconds.flatMap(r=>r.events);
-    assert.equal(events.find(e=>e.type==='dropout').utc,metadata.triggerUtc);
-    assert.equal(events.find(e=>e.type==='fecGroup').fecUncorrectable,3);
-    recordings[0].send(new Blob());
-    assert.equal(recordings[0].closed,true);
-    assert.equal(button.disabled,false);
-    assert.equal(downloads.length,1);
-    assert.match(downloads[0].download,/474000000Hz-.*\.zip$/);
-    button.click();
-    view.setRunning(false);
-    assert.deepEqual(recordings[1].messages.slice(0,-1).map(m=>m.iq[0]*32768),[9,10,11,12]);
-    recordings[1].send(new Blob());
-    assert.equal(downloads.length,2);
-});
-
-test('Aussetzer bleibt bei Kanalwechsel, neuer Rate und Suchlauf gesichert',async()=>{
-    for(const action of ['tune','rate','search']) {
-        const {view,$,recordings,search,downloads}=fixture();
-        const button=$('dvb-record');
-        signal(view,1);
-        button.click();
-        let done;
-        if(action==='tune') view.setFrequency(490e6,false);
-        if(action==='rate') view.setSampleRate(2048000);
-        if(action==='search') done=search();
-        assert.equal(recordings[0].messages.at(-1).decoder.frequencyHz,474e6);
-        recordings[0].send(new Blob());
-        assert.match(downloads[0].download,/474000000Hz/);
-        if(done) {
-            assert.equal(button.disabled,true);
-            assert.equal(view.captureRaw({frequency:474e6,rate:DVB_RATE}),undefined);
-            await search();
-            await done;
-        }
-    }
-});
-
-test('Ein einziger Aussetzer-Button speichert auch beim Testsignal',async()=>{
-    const html=readFileSync(new URL('../src/index.html',import.meta.url),'utf8');
-    assert.doesNotMatch(html,/dvb-history|Diagnose aufzeichnen/);
-    assert.match(html,/id="dvb-record".*>Aussetzer speichern</);
-    const {$,downloads}=fixture(474e6,'demo');
-    $('dvb-record').click();
-    assert.match(downloads[0].download,/474000000Hz-.*\.json$/);
-    const json=JSON.parse(await downloads[0].href.text());
-    assert.ok(json.triggerUtc);
-    assert.ok(json.seconds[0].events.some(e=>e.type==='dropout'));
+test('DVB-Auswahl mit Hilfetexten und ohne I/Q-Aufzeichnung',()=>{
+    const html = readFileSync(new URL('../src/index.html',import.meta.url), 'utf8');
+    assert.doesNotMatch(html,/dvb-record|Aussetzer speichern/);
+    assert.match(html,/id="dvb-channel" data-help="[^"]+Frequenz/);
+    assert.match(html,/id="dvb-plp" data-help="[^"]+Physical Layer Pipes/);
+    assert.doesNotMatch(source('view'),/captureRaw|DvbDiagnostic|DvbHistory/);
 });
 
 test('DVB zeigt die Verschluesselung an den Tasten ohne zusaetzliche Statuszeile',()=>{
@@ -453,98 +363,39 @@ test('DVB-Suchtreffer, Standard und PLP bleiben nach Alle Kanaele und Neustart v
     assert.deepEqual(normalizePreferences({dvbChannels:{sdrplay:[hz],standards:{[hz]:'x'},plp:{[hz]:256}}}).dvbChannels,{sdrplay:[hz]});
 });
 
-test('60-s-Diagnose exportiert ohne Rohdaten und bleibt nach Empfangsstopp verfuegbar',async()=>{
-    const {view,$,decoders,recordings,downloads}=fixture(570e6);
-    const button=$('dvb-record');
-    assert.equal(button.disabled,false);
-    const I=new Float32Array(400384);
-    view.receiveSamples({frequency:570e6,I,Q:I,data:{rspGaps:1,rspGapOffsets:[{at:512,missing:336}]}});
-    decoders[0].send({lock:{standard:'DVB-T2',plp:0}});
-    decoders[0].send({rows:[{id:2004,label:'3sat HD',video:'HEVC',audio:'E-AC-3'}],id:2004});
-    decoders[0].send({consumed:I.length,counters:{packets:72},rf:{rfWaitMs:1.75,rfWorkMs:6}});
-    button.click();
-    assert.equal(recordings.length,0);
+test('Videopegel zeigt Ist und Soll, begrenzt den Balken und verschwindet ohne passenden Empfang',t=>{
+    t.mock.method(DvbPlayback.prototype,'video',function(frame){ this.draw(frame); });
+    const {view,$,decoders}=fixture(570e6);
+    const meter=$('dvb-usb-meter'), canvas=$('dvb-video');
+    const sample={frequencyHz:570e6,actual:22e6,expected:24.38e6,warning:true};
+    const rates='22,00 / 24,38 MB/s';
+    decoders[0].send({frame:{displayWidth:1920,displayHeight:1080}});
+    view.usbThroughput(sample,rates);
+    assert.equal(meter.hidden,false);
+    assert.equal(meter.dataset.warning,'true');
+    assert.equal($('dvb-usb-percent').textContent,'90 %');
+    assert.ok(canvas.dataset.help.includes('1920 × 1080') && canvas.dataset.help.includes(rates));
+    view.usbThroughput({...sample,actual:25e6,warning:false},'25,00 / 24,38 MB/s');
+    assert.equal($('dvb-usb-level').style.width,'100%');
+    assert.equal(meter.dataset.warning,'false');
+    view.usbThroughput(null);
+    assert.equal(meter.hidden,true);
+    assert.equal(canvas.dataset.help,'1920 × 1080');
+    view.usbThroughput(sample,rates);
+    view.setFrequency(538e6);
+    view.usbThroughput(sample,rates);
+    assert.equal(meter.hidden,true);
+    assert.equal(canvas.dataset.help,undefined);
+    view.usbThroughput({...sample,frequencyHz:538e6},rates);
     view.setRunning(false);
-    button.click();
-    assert.equal(downloads.length,2);
-    for (const file of downloads) {
-        assert.match(file.download,/570000000Hz-.*\.json$/);
-        const text=await file.href.text(), report=JSON.parse(text);
-        assert.doesNotMatch(text,/rawIq|recording.cf32|"pcm"|meanI|meanQ/);
-        const row=report.seconds[0];
-        assert.equal(row.counts.usbGaps,1);
-        assert.equal(row.counts.packets,72);
-        assert.equal(row.metrics.rfWaitMs.max,1.75);
-        assert.ok(row.events.some(e=>e.type==='service' && e.name==='3sat HD'));
-    }
-});
-
-test('DVB-Historie enthaelt USB-Ist und Soll auch ohne weitere I/Q-Daten',async()=>{
-    const {view,$,downloads}=fixture(570e6);
-    const sample={ at:performance.timeOrigin+performance.now(), frequencyHz:570e6,
-        actual:22e6, expected:24380952, elapsedMs:1000, warning:true, timeout:false };
-    view.usbThroughput({...sample,frequencyHz:538e6});
-    view.usbThroughput(sample);
-    view.setRunning(false);
-    $('dvb-record').click();
-    const rows=JSON.parse(await downloads[0].href.text()).seconds;
-    const row=rows.find(r=>r.metrics.usbBytesPerSecond);
-    assert.equal(row.metrics.usbBytesPerSecond.n,1);
-    assert.equal(row.metrics.usbBytesPerSecond.mean,22e6);
-    assert.equal(row.metrics.usbTargetBytesPerSecond.mean,24380952);
-    assert.equal(row.events.find(e=>e.type==='usbThroughput').elapsedMs,1000);
-});
-
-test('USB-Abbruch ist nach dem Stopp auch ohne weitere I/Q-Daten exportierbar',async()=>{
-    const {view,$,downloads}=fixture(570e6);
-    view.usbRecovery({at:performance.timeOrigin+performance.now(),frequencyHz:570e6,stage:'start',action:'stream',reads:{transfers:8}});
-    view.receiverError('controlTransferOut failed');
-    view.setRunning(false);
-    $('dvb-record').click();
-    const events=JSON.parse(await downloads[0].href.text()).seconds.flatMap(row=>row.events);
-    assert.equal(events.find(e=>e.type==='usbRecovery').reads.transfers,8);
-    assert.equal(events.find(e=>e.type==='receiverError').message,'controlTransferOut failed');
-});
-
-test('DVB-Diagnose ordnet jeden FEC-Fehler der Messung vor seiner TI-Gruppe zu, lokal und parallel',async()=>{
-    const {Transport}=await import('../src/dvb/transport.js');
-    const {T2Queue}=await import('../src/dvb/t2-queue.js');
-    const {T2Fec}=await import('../src/dvb/t2-baseband.js');
-    const {PlpDecoder}=await import('../src/dvb/t2-fec.js');
-    class T2Worker {
-        constructor() {
-            this.worker={postMessage:data=>this.onmessage({data})};
-            runInNewContext(source('t2-worker'),{self:this.worker,performance,PlpDecoder});
-        }
-        postMessage(data) { this.worker.onmessage({data}); }
-    }
-    for (const hardwareConcurrency of [2,4]) {
-        const h=new DvbHistory(()=>({}),()=>{},{});
-        h.start();
-        const port={}, self={navigator:{hardwareConcurrency},postMessage:m=>h.decoder(m)};
-        runInNewContext(source('decoder-worker'),{self,performance,DVB_RATE,T2Fec,T2Queue,Transport,T2Worker,mp2Module:async()=>null});
-        await self.onmessage({data:{port}});
-        const push=data=>port.onmessage({data});
-        push({lock:{standard:'DVB-T2',config:{mod:2,cod:1,short:false,rotation:false}}});
-        for (let n=0;n<128;n++) h.event('transportGap');
-        let seed=5;
-        for (let i=0;i<2;i++) {
-            const data=Float32Array.from({length:43200},()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296-.5));
-            push({group:{blocks:2,data,weight:new Float32Array(21600).fill(1),interleaved:true,signal:{before:{sampleEnd:500+i}}}});
-        }
-        push({consumed:1024});
-        const rows=h.report('test').seconds;
-        const failures=rows.flatMap(r=>r.events).filter(e=>e.type==='fecGroup');
-        assert.equal(failures.length,2);
-        assert.deepEqual(failures.flatMap(e=>e.failures).map(f=>f.block),[0,1,2,3]);
-        assert.deepEqual(failures.map(e=>e.signal.before.sampleEnd),[500,501]);
-        assert.equal(rows.reduce((n,r)=>n+(r.counts.fecBudgetExhausted||0),0),2);
-        h.stop();
-    }
+    assert.equal(meter.hidden,true);
+    const demo=fixture(474e6,'demo');
+    demo.view.usbThroughput({...sample,frequencyHz:474e6},rates);
+    assert.equal(demo.$('dvb-usb-meter').hidden,true);
 });
 
 test('Demodulierte Bloecke halten die RF-Synchronisation auch bei stockender FEC',async()=>{
-    const {view,$,workers,decoders,downloads}=fixture();
+    const {view,workers,decoders}=fixture();
     const rf=workers[0],decoder=decoders[0];
     const block={I:new Float32Array(400000),Q:new Float32Array(400000),frequency:474e6};
     for (let i=0;i<30;i++) view.receiveSamples(block);
@@ -561,12 +412,6 @@ test('Demodulierte Bloecke halten die RF-Synchronisation auch bei stockender FEC
     assert.equal(rf.messages.length,52);
     assert.equal(rf.messages.at(-1).discontinuity,true);
     view.setRunning(false);
-    $('dvb-record').click();
-    const rows=JSON.parse(await downloads[0].href.text()).seconds;
-    assert.equal(rows.reduce((n,r)=>n+(r.counts.usbGaps||0),0),1);
-    assert.equal(rows.reduce((n,r)=>n+(r.counts.discardedSamples||0),0),2400000);
-    assert.equal(Math.max(...rows.map(r=>r.metrics.fecPendingMs?.max||0)),1000);
-    assert.equal(Math.max(...rows.map(r=>r.metrics.rfPendingMs?.max||0)),1500);
 });
 
 test('FEC-Rueckstau wird vor der geordneten Empfangsquittung gemeldet',async()=>{

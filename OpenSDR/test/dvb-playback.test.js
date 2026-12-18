@@ -142,31 +142,22 @@ test('HEVC behaelt zwei Sekunden Vorlauf ueber eine Signalluecke und wartet dana
     add(142); add(143); add(144,true);
     for(let i=0;i<143;i++) media.presented();
     assert.deepEqual(output,[...Array.from({length:142},(_,i)=>20000*i),2880000]);
-    const stats=media.statistics();
-    assert.equal(stats.metrics.compressedBytes,0);
-    assert.equal(stats.counts.waitingKeyDiscarded,2);
-    assert.equal(stats.counts.compressedOverflows,0);
+    assert.equal(media.queueBytes,0);
     // Bei dauerndem Rueckstau nur ab einem vollstaendigen GOP weiterfahren.
     for(let i=145;i<425;i++) add(i,i%48===0);
-    assert.equal(media.statistics().counts.compressedOverflows,1);
     assert.equal(media.queue[0].type,'key');
     assert.equal(media.queue[0].timestamp,384*20000);
     media.close();
 });
 
-test('DVB-Messung trennt Bildausgabe, Rueckstand, veraltete und ueberholte Frames',t=>{
-    const {display,video,tick}=setup(t);
-    const values={}, counts={};
-    display.history={count(k){counts[k]=(counts[k]||0)+1;},measure(k,v){values[k]=v;}};
+test('DVB zeigt nur das aktuelle Bild und schliesst ueberholte Frames',t=>{
+    const {display,video,tick,drawn,closed}=setup(t);
     display.audio(1000000,{generation:1,startAt:0,endAt:1});
     video(1000000);video(1020000);video(1100000);
     tick(25);
-    display.sample(25);
-    assert.equal(values.audioBufferMs,975);
-    assert.equal(values.avOffsetMs,-5);
-    assert.equal(values.nextVideoMs,75);
     tick(340);
-    assert.deepEqual(counts,{discarded:2,superseded:1,drawn:1,late:1});
+    assert.deepEqual(drawn,[1020000]);
+    assert.deepEqual(closed,[1000000,1020000,1100000]);
 });
 
 test('HEVC setzt bei Decoderfehler mit dem ersten Schluesselbild aus 83 gepufferten Bildern fort',t=>{
@@ -189,17 +180,15 @@ test('HEVC setzt bei Decoderfehler mit dem ersten Schluesselbild aus 83 gepuffer
         media.push('HEVC',Uint8Array.of(0,0,1,[0,20,52].includes(i)?38:2,1),i*1800);
     assert.equal(media.queue.length,83);
     decoders[0].options.error({name:'EncodingError'});
-    assert.deepEqual(messages[0].videoError,{name:'EncodingError',discarded:16,retained:67,terminal:false});
     assert.equal(decoders.length,2);
     assert.equal(decoders[1].input[0].type,'key');
     assert.deepEqual(decoders[1].input.map(c=>c.timestamp),Array.from({length:67},(_,i)=>(i+20)*20000));
     assert.equal(media.queueBytes,0);
-    assert.equal(media.statistics().counts.compressedDiscarded,16);
     let staleClosed=false;
     decoders[0].options.output({close(){staleClosed=true;}});
     assert.ok(staleClosed);
     decoders[1].options.output({timestamp:400000});
-    assert.equal(messages[1].stream,9);
+    assert.equal(messages[0].stream,9);
     media.close();
 });
 
@@ -218,26 +207,37 @@ test('Synchroner Decoderfehler ohne gepuffertes Schluesselbild wartet auf den na
     const media=new Media(()=>{});
     for(let i=0;i<5;i++) media.push('H.264',Uint8Array.of(0,0,1,i%3?1:5),i*1800);
     assert.deepEqual(input,[0,60000,80000]);
-    const stats=media.statistics();
-    assert.equal(stats.counts.waitingKeyDiscarded,1);
-    assert.equal(stats.counts.decoderErrors,1);
     media.close();
 });
 
-test('DVB markiert Zeichenpausen und den Grund eines Audiopuffer-Neustarts',t=>{
-    const {display,video,tick}=setup(t);
-    const events=[];
-    display.history={count(){},measure(){},event:(type,data)=>events.push({type,...data})};
-    display.audio(1000000,{generation:1,startAt:0,endAt:1});
-    video(1000000);
-    tick(0);
-    video(1200000);
-    tick(200);
-    display.audio(1400000,{generation:2,startAt:.4,endAt:.7,reason:'Audio-Puffer leer',aheadMs:-13});
-    assert.deepEqual(events,[
-        {type:'drawGap',intervalMs:200,ptsDeltaMs:200,queued:0},
-        {type:'audioRestart',reason:'Audio-Puffer leer',aheadMs:-13,ptsUs:1400000}
-    ]);
+for (const mode of ['supported','sync','async']) test('WebCodecs Hardwarewunsch und automatische Auswahl: '+mode,t=>{
+    const configs=[],decoded=[],messages=[];
+    let fail;
+    globalThis.VideoDecoder=class {
+        constructor({error}) { fail=error; }
+        configure(config) {
+            configs.push(config);
+            if (mode==='sync' && config.hardwareAcceleration) throw new Error('Unsupported hint');
+        }
+        decode(chunk) { decoded.push(chunk.timestamp); }
+        close() { this.state='closed'; }
+    };
+    globalThis.EncodedVideoChunk=class {constructor(chunk){Object.assign(this,chunk);}};
+    t.after(()=>{delete globalThis.VideoDecoder; delete globalThis.EncodedVideoChunk;});
+    const media=new Media(m=>messages.push(m));
+    const key=Uint8Array.of(0,0,1,38,1);
+    media.push('HEVC',key,0);
+    if (mode==='async') fail({name:'NotSupportedError'});
+    media.push('HEVC',key,1800);
+    assert.equal(configs[0].hardwareAcceleration,'prefer-hardware');
+    assert.equal(configs.length,mode==='supported'?1:2);
+    if (mode!=='supported') {
+        assert.equal(configs[1].hardwareAcceleration,undefined);
+        assert.equal(configs[1].codec,configs[0].codec);
+    }
+    assert.equal(decoded.at(-1),20000);
+    assert.deepEqual(messages,[]);
+    media.close();
 });
 
 test('HEVC ueberspringt RASL nur beim Einstieg, nach Paketverlust und Decoderwechsel',t=>{

@@ -33,7 +33,14 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
     }
     let active = null, hovered = null, pending = null, point = null, timer = null, description = null, keyboard = false;
     let width = 0, height = 0;
+    // Live-Werte auch bei stillstehendem Mauszeiger nachfuehren.
+    const observer = window.MutationObserver && new window.MutationObserver(() => {
+        if (!active || !pending) return;
+        if (!pending.dataset.help || pending.hidden) hide();
+        else refresh(pending);
+    });
     const hide = () => {
+        observer?.disconnect();
         window.clearTimeout(timer); timer = null; popup.hidden = true;
         if (active) {
             if (description === null) active.removeAttribute('aria-describedby');
@@ -57,6 +64,7 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
         timer = null;
         if (!enabled || !pending || !point || !pending.isConnected || !pending.getClientRects().length) { hide(); return; }
         active = controls.get(pending) || pending;
+        observer?.observe(pending, { attributes:true, attributeFilter:['data-help', 'hidden'] });
         description = active.getAttribute('aria-describedby');
         // Auch Hinweise in modalen Dialogen muessen in deren oberster Ebene liegen.
         const host = pending.closest('dialog[open]') || document.body;

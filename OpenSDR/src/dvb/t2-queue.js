@@ -1,9 +1,8 @@
 // OpenSDR, GPL-3.0-or-later.
 // Nur die FEC der unabhaengigen TI-Bloecke darf parallel laufen.
-// BBFRAMEs, Signalwechsel, Diagnosen und Empfangsquittungen bleiben geordnet.
+// BBFRAMEs, Signalwechsel und Empfangsquittungen bleiben geordnet.
 export class T2Queue {
-    constructor(create, count, deliver, maxSamples=Infinity, timing) {
-        this.timing=timing;
+    constructor(create, count, deliver, maxSamples=Infinity) {
         this.create=create;
         this.limit=count;
         this.deliver=deliver;
@@ -54,20 +53,7 @@ export class T2Queue {
             const { worker }=slot, { group }=item.block;
             worker.onmessage=({data})=>{
                 item.block={frames:data.frames ?? data};
-                if (data.failures?.length) {
-                    item.block.failures=data.failures;
-                    item.block.signal=group.signal;
-                }
                 if (data.stats) item.block.stats=data.stats;
-                if (this.timing && data.frames) {
-                    const prefix='fec'+(this.slots.indexOf(slot)+1);
-                    const received=performance.now();
-                    this.timing(prefix+'QueueMs',item.posted-item.queued);
-                    this.timing(prefix+'WaitMs',data.wait);
-                    this.timing(prefix+'WorkMs',data.work);
-                    this.timing(prefix+'ReturnMs',Math.max(0,performance.timeOrigin+received-data.sentAt));
-                    item.ready=received;
-                }
                 item.active=slot.busy=false;
                 this.pump();
             };
@@ -94,8 +80,7 @@ export class T2Queue {
             }
         }
         while (this.queue.length && !this.queue[0].active && !this.queue[0].waiting) {
-            const {block,ready}=this.queue.shift();
-            if (ready != null) this.timing('fecOrderWaitMs',performance.now()-ready);
+            const {block}=this.queue.shift();
             this.pending-=block.consumed || 0;
             this.deliver(block);
         }

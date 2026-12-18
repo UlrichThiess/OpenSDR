@@ -7,59 +7,31 @@ function difference(a, b) {
 }
 
 export class DvbPlayback {
-    constructor(player, draw, release = frame => frame.close(), history) {
+    constructor(player, draw, release = frame => frame.close()) {
         this.player = player;
-        this.history = history;
         this.draw = draw;
         this.release = release;
         this.frames = [];
         this.blocks = [];
         this.tick = null;
     }
-    discard(item, reason) {
-        this.history?.count('discarded');
-        this.history?.count(reason);
+    discard(item) {
         this.release(item.frame,item.stream);
-    }
-    sample(now) {
-        const h = this.history;
-        if (!h) return;
-        h.measure('videoBufferFrames',this.frames.length);
-        if (this.lastDraw != null) h.measure('sinceDrawMs', now-this.lastDraw);
-        const clock = this.player.playbackState?.(now);
-        const valid = this.blocks.length && clock?.running && this.blocks[0].generation === clock.generation;
-        const last = this.blocks.at(-1);
-        h.measure('audioBufferMs',valid ? Math.max(0,(last.endAt-clock.time)*1000) : 0);
-        if (!valid || clock.time > last.endAt) return;
-        const current = this.blocks.findLast(b=>b.startAt <= clock.time);
-        if (!current) return;
-        const audible = current.timestamp + (clock.time-current.startAt)*1e6;
-        if (this.displayed != null) h.measure('avOffsetMs',difference(this.displayed,audible)/1000);
-        if (this.frames.length) {
-            h.measure('nextVideoMs',difference(this.frames[0].frame.timestamp,audible)/1000);
-            h.measure('videoBufferMs',difference(this.frames.at(-1).frame.timestamp,audible)/1000);
-        }
     }
     reset() {
         if (this.tick !== null) cancelAnimationFrame(this.tick);
         this.tick = null;
-        for (const item of this.frames) this.discard(item, 'resetDiscarded');
+        for (const item of this.frames) this.discard(item);
         this.frames.length = this.blocks.length = 0;
         this.fallback = null;
-        this.lastVideo = this.lastDraw = this.displayed = null;
+        this.lastVideo = null;
     }
     audio(timestamp, timing) {
-        if (!timing) {
-            this.history?.count('audioNotScheduled');
-            return;
-        }
+        if (!timing) return;
         if (!Number.isFinite(timestamp)) return;
-        this.history?.measure('audioAheadMs',timing.aheadMs);
         const blocks = this.blocks;
         if ((blocks.length && blocks[0].generation !== timing.generation) || (timing.reason && timing.aheadMs != null)) {
             blocks.length = 0;
-            this.history?.event('audioRestart',{ reason:timing.reason, aheadMs:timing.aheadMs, ptsUs:timestamp });
-            this.history?.count('audioRestarts');
         }
         blocks.push({ ...timing, timestamp });
         // Auch ohne Bild (fehlender Codec) nur den Audiopuffer vorhalten.
@@ -89,7 +61,7 @@ export class DvbPlayback {
         const timestamp = frame.timestamp;
         const jump = this.lastVideo != null && difference(timestamp, this.lastVideo);
         if (jump < -500000 || jump > 3000000) {
-            for (const item of this.frames) this.discard(item, 'resetDiscarded');
+            for (const item of this.frames) this.discard(item);
             this.frames.length = 0;
             this.fallback = null;
         }
@@ -101,7 +73,7 @@ export class DvbPlayback {
         frames.splice(i, 0, { frame, stream });
         if (frames.length > 48) {
             const old = frames.shift();
-            this.discard(old,'bufferDiscarded');
+            this.discard(old);
         }
         this.schedule();
     }
@@ -118,9 +90,8 @@ export class DvbPlayback {
             // Bei einem echten Ruecksprung der Audiozeit alte Videopuffer
             // freigeben, damit neuere Frames bis zur Anzeige gelangen.
             if (this.audioClock && lead > 5000000) {
-                this.history?.event('timestampJump',{leadMs:Math.round(lead/1000)});
                 while (frames.length && difference(frames[0].frame.timestamp,position)>5000000)
-                    this.discard(frames.shift(),'timestampDiscarded');
+                    this.discard(frames.shift());
                 this.schedule();
                 return;
             }
@@ -132,7 +103,7 @@ export class DvbPlayback {
             // Bei verpassten Bildschirmtakten nur das aktuellste faellige Bild zeichnen.
             let due;
             while (frames.length && difference(frames[0].frame.timestamp, position) <= 1000) {
-                if (due) this.discard(due,'superseded');
+                if (due) this.discard(due);
                 due = frames.shift();
             }
             if (due) {
@@ -140,18 +111,8 @@ export class DvbPlayback {
                 if (offset > -150000) {
                     try {
                         this.draw(due.frame);
-                        if (this.lastDraw != null) {
-                            const intervalMs = now-this.lastDraw;
-                            this.history?.measure('drawIntervalMs',intervalMs);
-                            if (intervalMs >= 100) this.history?.event('drawGap',{ intervalMs,
-                                ptsDeltaMs:difference(due.frame.timestamp,this.displayed)/1000, queued:frames.length });
-                        }
-                        this.lastDraw = now;
-                        this.displayed = due.frame.timestamp;
-                        this.history?.count('drawn');
-                        if (this.audioClock) this.history?.measure('drawOffsetMs',offset/1000);
                     } finally { this.release(due.frame, due.stream); }
-                } else this.discard(due,'late');
+                } else this.discard(due);
             }
             this.schedule();
         });

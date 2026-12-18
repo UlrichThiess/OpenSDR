@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.10.36 – DVB-Video und USB-Durchsatz
+
+- Die Videokopfzeile zeigt beim RSPduo den USB-Durchsatz in Prozent des Sollwerts. Die Erklärung über dem Bild und der Anzeige enthält die gemessene und benötigte Datenrate in MB/s.
+- Kanal und PLP sind linksbündig ausgerichtet und haben eigene Erklärungen.
+- Die Aussetzer-Aufzeichnung samt I/Q-Ringpuffer, Messverlauf und ZIP-Export entfällt. Die Warnung bei zu geringem Durchsatz bleibt aktiv.
+- Für H.264 und HEVC bevorzugt WebCodecs einen Hardwaredecoder. Bei Ablehnung übernimmt die automatische Browserauswahl.
+
 ## 2.2.10.35 – USB-Durchsatz des RSPduo
 
 - Im Empfänger stehen gemessener und benötigter USB-Durchsatz in MB/s. Eine Warnung erscheint bei zwei Messintervallen unter 95 % des Sollwerts, einem Intervall ohne Daten oder einem USB-Lesetimeout.

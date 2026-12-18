@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.2.10.35', error, stack: error?.stack,
+            const details = { version: '2.2.10.36', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.2.10.35" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.2.10.36" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.10.35</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.10.36</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -251,16 +251,27 @@
       </section>
       <section class="dvb-card" aria-label="DVB-T / T2">
         <span id="dvb-count" class="panel-count" hidden></span>
-        <div class="dab-controls"><label for="dvb-channel">Kanal</label><select id="dvb-channel"></select><button id="dvb-search" type="button">Suchen</button></div>
-        <div id="dvb-plp-row" class="dab-controls" hidden><label for="dvb-plp">PLP</label><select id="dvb-plp"></select></div>
+        <div class="dab-controls dvb-selectors">
+          <label for="dvb-channel">Kanal</label>
+          <select id="dvb-channel" data-help="Ein DVB-Kanal umfasst mehrere Programme auf derselben Frequenz. Nach dem Suchlauf zeigt die Liste die gefundenen Kanäle."></select>
+          <button id="dvb-search" type="button">Suchen</button>
+          <div id="dvb-plp-row" hidden>
+            <label for="dvb-plp">PLP</label>
+            <select id="dvb-plp" data-help="Ein DVB-T2-Kanal kann mehrere Datenströme enthalten (Physical Layer Pipes). Die Auswahl bestimmt, welche Programme angezeigt werden."></select>
+          </div>
+        </div>
         <input id="dvb-service" type="hidden" value="" />
-        <button id="dvb-record" type="button" disabled data-help="Markiert den Klick und speichert bis zu 60 s Messwerte lokal. Beim RSPduo enthält die ZIP auch I/Q-Daten von ca. 5 s davor und 1 s danach (ca. 192 MB).">Aussetzer speichern</button>
         <p id="dvb-progress" role="status" hidden></p>
-        <p id="dvb-record-status" role="status" hidden></p>
         <div id="dvb-services" class="dab-services" role="group" aria-label="DVB-T / T2"></div>
       </section>
       <section class="video-card" aria-label="DVB · Video">
-        <strong id="dvb-video-title" class="panel-caption"></strong>
+        <div class="panel-caption">
+          <strong id="dvb-video-title"></strong>
+          <span id="dvb-usb-meter" hidden>
+            USB <span class="dvb-usb-track" aria-hidden="true"><span id="dvb-usb-level"></span></span>
+            <span id="dvb-usb-percent"></span>
+          </span>
+        </div>
         <canvas id="dvb-video" width="320" height="180" aria-label="DVB · Video"></canvas>
       </section>
       <section class="rds-card" aria-label="RDS / DLS">
@@ -439,6 +450,6 @@
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.2.10.35"></script>
+  <script defer src="./assets/app.js?v=2.2.10.36"></script>
 </body>
 </html>

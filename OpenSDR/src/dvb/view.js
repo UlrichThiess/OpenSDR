@@ -1,7 +1,4 @@
 // OpenSDR, GPL-3.0-or-later.
-import DiagnosticWorker from './diagnostic-worker.js?worker&inline';
-import { DvbHistory } from './history.js';
-import { DvbDiagnostic } from './diagnostic.js';
 import RfWorker from './rf-worker.js?worker&inline';
 import DecoderWorker from './decoder-worker.js?worker&inline';
 import { t, tr, locale } from '../i18n.js';
@@ -9,90 +6,52 @@ import { DvbPlayback } from './playback.js';
 import { DabPcm } from '../dab.js';
 import { channels, DVB_RATE } from './channels.js';
 
-export function initDvb({ version, receiver, player, layout, source, tune, start, activate, persist, refresh, found }) {
+export function initDvb({ player, layout, source, tune, start, activate, persist, refresh, found }) {
     const $ = id => document.getElementById(id);
-    const canvas = $('dvb-video'), ctx = canvas.getContext('2d'), pcm = new DabPcm(player.sampleRate);
+    const canvas = $('dvb-video'), ctx = canvas.getContext('2d', { alpha:false }), pcm = new DabPcm(player.sampleRate);
     const picker = $('dvb-channel'), search = $('dvb-search'), list = $('dvb-services');
     let active = false, running = false, hz = 0, rate = 0, selected = null, rows = [], lock = null;
-    let rf, decoder, scan, pending = 0, fecPending = 0, previousLoss, silentSamples = 0, lastCount = 0, lastErrors = 0;
+    let rf, decoder, scan, pending = 0, fecPending = 0, previousLoss, silentSamples = 0, lastCount = 0;
     const plp = $('dvb-plp');
     let channelKey, displayedLock = null, dropped = false;
     const byService = new Map(), showAll = new Set();
-    let unsupported = '';
-    const history = new DvbHistory(() => ({
-        source:source(), frequencyHz:hz, standard:lock?.standard, plp:lock?.plp,
-        service:selected, name:station()?.label, video:station()?.video, audio:station()?.audio, hidden:!!document.hidden
-    }), now => playback.sample(now),globalThis);
+    const meter = $('dvb-usb-meter'), level = $('dvb-usb-level'), percent = $('dvb-usb-percent');
+    let videoInfo = '', usbInfo = '';
+    function videoHelp() {
+        const text = [videoInfo, usbInfo].filter(Boolean).join('\n');
+        if (text) canvas.dataset.help = text;
+        else delete canvas.dataset.help;
+    }
+    function usbThroughput(measurement, rates) {
+        const show = active && running && !scan && source() === 'sdrplay' && rate === DVB_RATE &&
+            measurement?.frequencyHz === hz && measurement.expected > 0 && Number.isFinite(measurement.actual);
+        meter.hidden = !show;
+        if (show) {
+            const ratio = measurement.actual / measurement.expected;
+            const label = Math.round(ratio * 100) + ' %';
+            level.style.width = Math.min(100, ratio * 100) + '%';
+            percent.textContent = label;
+            meter.dataset.warning = String(measurement.warning);
+            const status = measurement.timeout || !measurement.actual ? t('USB-Datenstrom unterbrochen')
+                : measurement.warning ? t('USB-Durchsatz zu niedrig') : t('USB-Durchsatz');
+            usbInfo = status + ' · ' + rates + ' · ' + label;
+            meter.dataset.help = usbInfo + '\n' + $('rsp-throughput-row').dataset.help;
+            meter.setAttribute('aria-label', usbInfo);
+        } else {
+            usbInfo = '';
+            delete meter.dataset.help;
+        }
+        videoHelp();
+    }
     const playback = new DvbPlayback(player, draw, (frame, stream) => {
         frame.close();
         if (stream != null) decoder?.postMessage({ presented:stream });
-    },history);
+    });
     const station = () => rows.find(r => r.id === selected);
     const service = () => $('dvb-service').value === '' ? null : Number($('dvb-service').value);
     const preview = () => source() === 'demo';
 
-    const record = $('dvb-record'), recordingStatus = $('dvb-record-status');
-    let diagnostic, saving = false;
-    function recordButton() {
-        record.disabled = saving || !!scan || !history.rows.length;
-    }
-    function recordingMessage(text) {
-        recordingStatus.hidden = !text;
-        recordingStatus.textContent = text;
-    }
-    function download(name,blob) {
-        const link = document.createElement('a');
-        link.download = name;
-        const url = link.href = URL.createObjectURL(blob);
-        setTimeout(()=>URL.revokeObjectURL(url),60000);
-        link.click();
-    }
-    function finishDiagnostic(blob,report,decoder,statistics) {
-        saving = false;
-        recordButton();
-        try {
-            const stamp = report.triggerUtc.replace(/[:.]/g,'-');
-            const frequency = decoder?.frequencyHz ?? report.seconds.at(-1).context.frequencyHz;
-            const name = 'OpenSDR-DVB-'+frequency+'Hz-'+stamp;
-            if (blob) download(name+'.zip',blob);
-            else {
-                const json = JSON.stringify({ ...report, decoder, statistics },null,2);
-                download(name+'.json',new Blob([json],{ type:'application/json' }));
-            }
-            recordingMessage(t(blob ? 'ZIP-Download gestartet' : 'Messwerte ohne I/Q gespeichert'));
-        } catch (e) { console.error('DVB download',e); recordingMessage(t('Aufzeichnung fehlgeschlagen')); }
-    }
-    record.addEventListener('click',event => {
-        if (record.disabled) return;
-        const now = performance.now();
-        const at = event?.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
-        try {
-            if (!diagnostic) {
-                history.event('dropout',{},at);
-                finishDiagnostic(null,{ ...history.report(version), triggerUtc:new Date(performance.timeOrigin+at).toISOString() });
-                return;
-            }
-            saving = true;
-            recordButton();
-            recordingMessage(t('Aussetzer markiert …'));
-            diagnostic.mark({
-                version, hz, receiver:receiver(hz), preferredPlp:found.plp?.[hz], history, at,
-                state:()=>({ lock, selected, services:rows, unsupported, pendingSamples:pending, packets:lastCount, errors:lastErrors,
-                    displayedPtsUs:playback.displayed, videoFrames:playback.frames.length, audioBlocks:playback.blocks.length,
-                    audioClock:player.playbackState?.(performance.now()) }),
-                createWorker:()=>{ recordingMessage(t('ZIP wird erstellt …')); return new DiagnosticWorker(); },
-                finish:finishDiagnostic
-            });
-        } catch (e) {
-            saving = false;
-            recordButton();
-            console.error('DVB diagnostic',e);
-            recordingMessage(t('Aufzeichnung fehlgeschlagen'));
-        }
-    });
-
     function choices() {
-        recordButton();
         const kind = source(), saved = found[kind];
         const filtered = !scan && saved?.length && !showAll.has(kind);
         const options = filtered ? channels.filter(c => saved.includes(c.hz) || c.hz === hz) : channels;
@@ -118,19 +77,17 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         playback.reset();
         ctx.clearRect(0,0,canvas.width,canvas.height);
         $('dvb-video-title').textContent = '';
-        delete canvas.dataset.help;
+        videoInfo = ''; videoHelp();
     }
     function draw(frame) {
-        if (unsupported.endsWith(' · '+station()?.video)) unsupported = '';
         const w = frame.displayWidth, h = frame.displayHeight;
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         ctx.drawImage(frame,0,0,w,h);
         const info = [w+' × '+h,station()?.video,station()?.audio].filter(Boolean).join(' · ');
-        if (canvas.dataset.help !== info) canvas.dataset.help = info;
+        if (videoInfo !== info) { videoInfo = info; videoHelp(); }
     }
     function programs(next,id) {
-        if (selected !== id) history.event('service',{ id, name:next.find(r=>r.id===id)?.label });
-        if (selected !== id) { unsupported = ''; clearVideo(); pcm.reset(); if (active) player.reset(); }
+        if (selected !== id) { clearVideo(); pcm.reset(); if (active) player.reset(); }
         rows = next; selected = id;
         $('dvb-count').hidden = !next.length;
         $('dvb-count').textContent = next.length ? String(next.length) : '';
@@ -163,12 +120,9 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         persist();
     }
     function close() {
-        history.stop();
-        diagnostic?.save();
-        diagnostic = null;
+        usbThroughput(null);
         rf?.terminate(); decoder?.terminate(); rf = decoder = null;
-        recordButton();
-        pending = fecPending = silentSamples = lastCount = lastErrors = 0; previousLoss = undefined; dropped = false; lock = null;
+        pending = fecPending = silentSamples = lastCount = 0; previousLoss = undefined; dropped = false; lock = null;
         displayedLock = null;
         $('dvb-plp-row').hidden = true;
         clearVideo(); programs([],null);
@@ -187,8 +141,6 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             fecPending = data.fecPending;
             return;
         }
-        if (data.consumed) diagnostic?.consumed(data);
-        history.decoder(data);
         if (data.frame) {
             if (scan) data.frame.close();
             else playback.video(data.frame, data.stream);
@@ -202,12 +154,11 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             if (scan && data.rows.length) scan.finish?.('demo');
         }
         if (data.unsupported && !scan) {
-            unsupported = t('Codec nicht verfügbar') + ' · ' + data.unsupported;
-            console.warn(unsupported);
+            console.warn(t('Codec nicht verfügbar'),data.unsupported);
         }
         if ('lock' in data) {
             lock = data.lock;
-            lastCount = lastErrors = silentSamples = 0;
+            lastCount = silentSamples = 0;
             // Bei einer Empfangsluecke nur die Messung unterbrechen. Die
             // PLP-Zeile bleibt stehen, damit die Sendertasten nicht springen.
             if (lock) {
@@ -224,7 +175,6 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         if (data.consumed) {
             pending -= data.consumed;
             fecPending = Math.max(0, fecPending - data.consumed);
-            lastErrors = data.errors;
             // Nur verarbeitete Signalzeit zaehlen. Wartezeit auf die FEC
             // ist kein Signalverlust und darf die Worker nicht beenden.
             if (lock && data.packets === lastCount) silentSamples += data.consumed;
@@ -253,12 +203,6 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
                 return;
             }
             const worker = decoder = new DecoderWorker();
-            if (!scan) {
-                history.start();
-                if (!preview() && rate === DVB_RATE) diagnostic = new DvbDiagnostic();
-                if (!saving) recordingMessage('');
-                recordButton();
-            }
             worker.onmessage = event => { if (worker === decoder) handle(event); else event.data.frame?.close(); };
             worker.onerror = worker.onmessageerror = e => { if (worker === decoder) fail(e); };
             const init = { preferred:service(), mp2:globalThis.OpenSDRDab.codecs.mp2wasm,
@@ -270,7 +214,6 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             rf.onmessage = worker.onmessage;
             worker.postMessage({ ...init, port:port2 },[port2]);
             rf.postMessage({ port:port1, plp:found.plp?.[hz] },[port1]);
-            recordButton();
         } catch (e) { fail(e); }
     }
     function cancel() {
@@ -371,49 +314,23 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         setRunning(value) { running = value; if (!value) cancel(); if (active) reset(); },
         setSampleRate(value) {
             if (rate === value) return;
-            diagnostic?.save();
             rate = value;
-            diagnostic = rf && !scan && rate === DVB_RATE ? new DvbDiagnostic() : null;
-            recordButton();
+            usbThroughput(null);
         },
-        usbThroughput({ at, frequencyHz, actual, expected, warning, timeout, elapsedMs }) {
-            if (!history.active || frequencyHz !== hz || preview()) return;
-            const now = at - performance.timeOrigin;
-            if (actual != null) history.measure('usbBytesPerSecond', actual, now);
-            if (expected != null) history.measure('usbTargetBytesPerSecond', expected, now);
-            if (warning) history.event('usbThroughput', { actual, expected, timeout, elapsedMs }, now);
-        },
-        usbRecovery({ at, frequencyHz, ...details }) {
-            if (history.active && frequencyHz === hz && !preview())
-                history.event('usbRecovery',details,at-performance.timeOrigin);
-        },
-        receiverError(message) {
-            if (history.active) history.event('receiverError',{ message });
-        },
-        captureRaw(tuning,block,correction) {
-            if (diagnostic && tuning.frequency===hz && tuning.rate===DVB_RATE) {
-                return diagnostic.raw(block,correction);
-            }
-        },
+        usbThroughput,
         receiveSamples(block) {
             if (!rf || block.frequency !== hz || rate !== DVB_RATE) return;
             const {rspGapOffsets=[],rspGaps,rspDroppedBytes,rspRestarts}=block.data || {};
             const loss = {rspGaps,rspDroppedBytes,rspRestarts};
-            history.input(block.data || {},previousLoss,pending,rate);
-            history.measure('fecPendingMs',1000*fecPending/rate);
-            history.measure('rfPendingMs',1000*(pending-fecPending)/rate);
             // Die FEC begrenzt ihre Warteschlange separat. Bereits demodulierte
             // Daten sollen keinen unnoetigen Verlust der RF-Synchronisation
             // ausloesen. Bei komplett haengendem Decoder bleibt die Grenze 3 s.
             const limit = scan ? DVB_RATE / 2 : 1.5*DVB_RATE;
             const backlog = pending - Math.min(fecPending,limit);
             const discard = backlog >= limit || (dropped && backlog > limit - DVB_RATE/4);
-            diagnostic?.input(block,pending,discard);
             if (discard) {
-                history.count('discardedSamples',block.I.length);
                 if (!dropped) console.warn('DVB backlog', hz, pending);
                 dropped = true;
-                // Auch verworfene Bloecke wurden von history.input gezaehlt.
                 previousLoss = loss;
                 return;
             }
@@ -431,7 +348,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             pending += re.length;
             const breaks = rspGapOffsets.filter(p=>p.at>=0 && p.at<re.length).map(p=>p.at);
             rf.postMessage({ re,im,discontinuity,breaks, gain:block.data?.rspGain,
-                receivedMs:block.data?.rspSentAt ?? performance.timeOrigin+performance.now(),sentAt:performance.timeOrigin+performance.now() },[re.buffer,im.buffer]);
+                receivedMs:block.data?.rspSentAt ?? performance.timeOrigin+performance.now() },[re.buffer,im.buffer]);
         },
         standard:() => displayedLock?.standard || (preview() ? t('Testsignal') : 'DVB-T / T2'),
         select, station, services:() => scan ? [] : rows, choices, found, origin:() => scan?.origin, savedService:() => scan?.sid

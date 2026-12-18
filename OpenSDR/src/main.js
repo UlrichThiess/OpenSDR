@@ -165,22 +165,23 @@ const rspProvider = new RspProvider(currentRspConfig, identity => {
     $('rsp-device-serial').value = identity.serialNumber;
     updateUsbDeviceLabel();
 });
-rspProvider.onRecovery = event => dvb?.usbRecovery(event);
+rspProvider.onRecovery = event => {
+    if (event.stage === 'disconnect' || event.stage === 'start') rspProvider.onThroughput(null);
+};
 const usbRateFormat = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const usbRateText = value => value == null ? '—' : usbRateFormat.format(value / 1e6);
 rspProvider.onThroughput = measurement => {
     const output = $('rsp-throughput');
     const warning = !!measurement?.warning;
-    if (measurement) dvb?.usbThroughput(measurement);
+    const rates = measurement ? usbRateText(measurement.actual) + ' / ' + usbRateText(measurement.expected) + ' MB/s' : '—';
+    dvb?.usbThroughput(measurement, rates);
     if (warning && !output.classList.contains('warning')) {
         const message = measurement.timeout || !measurement.actual ? 'USB-Datenstrom unterbrochen' : 'USB-Durchsatz zu niedrig';
         consoleDiagnostics.warn('usb-throughput', message, measurement);
         showMessage('⚠ RSPduo · ' + t(message));
     }
     output.classList.toggle('warning', warning);
-    output.textContent = measurement
-        ? (warning ? '⚠ ' : '') + usbRateText(measurement.actual) + ' / ' + usbRateText(measurement.expected) + ' MB/s'
-        : '—';
+    output.textContent = (warning ? '⚠ ' : '') + rates;
 };
 const usbProvider = new UsbReceiverProvider(rspProvider);
 let kiwi = null;
@@ -216,8 +217,7 @@ window.OpenSDRPerformance = Object.freeze({ start: seconds => performanceDiagnos
     get last() { return performanceDiagnostics.last; } });
 const radio = new Radio({ get: async () => {
     const source = $('source').value === 'demo' ? new DemoSource(() => state.mode)
-        : new DcCorrectedSource(await usbProvider.get(), rate => receiverSource() === 'sdrplay' && (state.mode === 'DAB' || state.mode === 'DVB') ? 0 : rate / 32,
-            (tuning,block,correction) => dvb?.captureRaw(tuning,block,correction));
+        : new DcCorrectedSource(await usbProvider.get(), rate => receiverSource() === 'sdrplay' && (state.mode === 'DAB' || state.mode === 'DVB') ? 0 : rate / 32);
     return new AnalogProcessingSource(source, demodulator);
 } }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); dvb?.setSampleRate(rate); }, receiveSamples: block => {
     rfLevel.receiveSamples(block);
@@ -1539,7 +1539,6 @@ function wireControls() {
 function handleRadioEvent(event) {
     if (event.detail.type === 'error') {
         state.lastRadioError = event.detail.exception || new Error(t('USB-Verbindung unterbrochen'));
-        if (state.mode === 'DVB') dvb?.receiverError?.(state.lastRadioError.cause?.message || state.lastRadioError.message);
         dabScanner.fail(state.lastRadioError);
         if (!radio.isPlaying()) { state.playing = false; status(t('Verbindung verloren')); }
         const message = tr`Empfangsfehler: ${state.lastRadioError.cause?.message || state.lastRadioError.message}`;
@@ -1700,7 +1699,6 @@ dabView = initDabView({
     getSelected: () => $('dab-service').value === '' ? null : Number($('dab-service').value)
 });
 dvb = initDvb({
-    version:APP_VERSION, receiver:hz => ({ model:'RSPduo', ...currentRspConfig(hz), ppm:Number($('ppm').value) }),
     player:audioPlayer, layout, source:receiverSource, found:preferences.dvbChannels,
     tune:hz => tune(hz, null, { dvbScan:true }), start:toggleReceiver, activate:() => changeMode('DVB'),
     persist:persistPreferences, refresh:() => { renderPresets.refreshActive(); renderStations(); }
