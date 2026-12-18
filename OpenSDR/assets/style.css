@@ -827,6 +827,9 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #receiver-controls[hidden], #usb-device-row[hidden], #rsp-controls[hidden], #rtl-gain-controls[hidden], #rtl-direct-row[hidden], #rtl-bias-row[hidden] { display: none; }
 #rsp-controls > small { display: block; margin: 6px 0 12px; color: var(--muted); line-height: 1.4; }
 #rsp-controls .control-row { gap: 8px; }
+#rsp-throughput-row { flex-wrap: wrap; }
+#rsp-throughput { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#rsp-throughput.warning { color: #ffbf65; font-weight: 600; }
 #usb-device { overflow-wrap: anywhere; min-width: 0; }
 #rsp-select-device { flex-shrink: 0; }
 

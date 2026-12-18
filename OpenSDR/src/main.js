@@ -166,6 +166,22 @@ const rspProvider = new RspProvider(currentRspConfig, identity => {
     updateUsbDeviceLabel();
 });
 rspProvider.onRecovery = event => dvb?.usbRecovery(event);
+const usbRateFormat = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usbRateText = value => value == null ? '—' : usbRateFormat.format(value / 1e6);
+rspProvider.onThroughput = measurement => {
+    const output = $('rsp-throughput');
+    const warning = !!measurement?.warning;
+    if (measurement) dvb?.usbThroughput(measurement);
+    if (warning && !output.classList.contains('warning')) {
+        const message = measurement.timeout || !measurement.actual ? 'USB-Datenstrom unterbrochen' : 'USB-Durchsatz zu niedrig';
+        consoleDiagnostics.warn('usb-throughput', message, measurement);
+        showMessage('⚠ RSPduo · ' + t(message));
+    }
+    output.classList.toggle('warning', warning);
+    output.textContent = measurement
+        ? (warning ? '⚠ ' : '') + usbRateText(measurement.actual) + ' / ' + usbRateText(measurement.expected) + ' MB/s'
+        : '—';
+};
 const usbProvider = new UsbReceiverProvider(rspProvider);
 let kiwi = null;
 let kiwiStartAbort = null;

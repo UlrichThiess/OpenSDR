@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.10.35 – USB-Durchsatz des RSPduo
+
+- Im Empfänger stehen gemessener und benötigter USB-Durchsatz in MB/s. Eine Warnung erscheint bei zwei Messintervallen unter 95 % des Sollwerts, einem Intervall ohne Daten oder einem USB-Lesetimeout.
+- Die DVB-Diagnose erfasst beide Werte vor der Signalverarbeitung und protokolliert Engpässe getrennt von Paketlücken und verworfenen Pufferdaten.
+
 ## 2.2.10.34 – DVB-Senderliste und RSPduo
 
 - Bei kurzen Empfangslücken bleiben PLP-Auswahl, Sendertasten und Programmname an ihrem Platz. Die Senderliste behält bei unveränderten DVB-Programmen den Fokus und die Scrollposition.

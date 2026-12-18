@@ -211,16 +211,16 @@ async function rebootClaimedRsp(device, usb, recoverControl, notify) {
 }
 
 // Auf 1024-Byte-Pakete ausrichten; die USB-Transfers koennen um 512 Bytes versetzt sein.
-export function packetAlignment(data) {
+export function packetAlignment(data) { return packetFormat(data).offset; }
+function packetFormat(data) {
     if (data.byteLength < 44 * 1024) throw new Error('RSPduo liefert zu kurze USB-Pakete.');
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
-    const valid = offset => {
+    for (const offset of [0, 512]) {
         const a = view.getUint32(40 * 1024 + offset, true), b = view.getUint32(41 * 1024 + offset, true), c = view.getUint32(42 * 1024 + offset, true);
         const step = (b - a) >>> 0;
-        return [252, 336, 384, 504].includes(step) && step === ((c - b) >>> 0);
-    };
-    if (valid(0)) return 0;
-    if (valid(512)) return 512;
+        if ([252, 336, 384, 504].includes(step) && step === ((c - b) >>> 0))
+            return { offset, samplesPerPacket: step };
+    }
     throw new Error('Ungültiger RSPduo-Datenstrom (Paketfolge).');
 }
 
@@ -231,6 +231,7 @@ export class RspUsbTransport {
     set error(value) { if (!value) this.firstError = ''; else this.firstError ||= value; }
     close() {
         if (!this.closing) {
+            this.stopThroughput?.();
             this.active = false; this.queue = []; this.tail = new Uint8Array();
             this.closing = this.device.close();
             if (this.cancelledReads) {
@@ -289,10 +290,38 @@ export class RspUsbTransport {
             throw new Error(this.error);
         }
     }
+    // Im USB-Worker messen, unabhaengig von I/Q-Abruf und Decoder.
+    monitorThroughput(rate, report, host = globalThis) {
+        this.stopThroughput?.();
+        if (!host.setInterval) return;
+        // bridge.cpp halbiert die Abtastrate unter 2 MS/s erst nach dem USB-Eingang.
+        const inputRate = rate < 2000000 ? 2 * rate : rate;
+        let start = host.performance.now(), bytes = this.receivedBytes, slow = 0;
+        const sample = timeout => {
+            const now = host.performance.now(), elapsedMs = now - start;
+            if (!timeout && elapsedMs < 900) return;
+            const received = this.receivedBytes - bytes;
+            bytes = this.receivedBytes; start = now;
+            const expected = this.samplesPerPacket ? inputRate * 1024 / this.samplesPerPacket : null;
+            const actual = elapsedMs > 0 ? received * 1000 / elapsedMs : null;
+            // Einzelne verspaetete Transfers tolerieren, Stillstand sofort melden.
+            slow = expected && actual < expected * 0.95 ? slow + 1 : 0;
+            report({ actual, expected, elapsedMs, timeout, warning: timeout || !received || slow >= 2 });
+        };
+        const timer = host.setInterval(() => sample(false), 1000);
+        this.stopThroughput = () => {
+            host.clearInterval(timer);
+            this.stopThroughput = undefined;
+            if (this.readTimedOut) sample(true);
+        };
+    }
     submit() {
         const pending = this.device.transferIn(1, this.transferBytes);
         // Ablehnungen sofort behandeln, auch bevor dieser Eintrag abgeholt wird.
-        pending.catch(error => {
+        pending.then(result => {
+            if (this.active && !this.closing && result?.status === 'ok')
+                this.receivedBytes += result.data?.byteLength || 0;
+        }, error => {
             if (!this.active || this.closing) return;
             this.lastTransferError = { at:Date.now(), name:error?.name, message:error?.message };
             // Auch Fehler zwischen zwei Reads und beim ersten Auftrag merken.
@@ -398,9 +427,11 @@ export class RspUsbTransport {
             // SET_INTERFACE allein setzt in der freien Firmware keinen unhalted EP1 zurueck.
             await this.device.clearHalt('in', 1);
             this.firstErrorAt = this.lastDataAt = this.lastTransferError = undefined;
+            this.receivedBytes = 0; this.samplesPerPacket = undefined;
             this.active = true; this.aligned = false; this.tail = new Uint8Array(); this.queue = []; this.recoveries = 0;
             for (let i = 0; i < this.transferDepth; i++) this.submit();
         } else if (operation === 1) {
+            this.stopThroughput?.();
             this.active = false;
             const pending = this.queue.splice(0);
             // Die Pumpe kann bereits einen Auftrag aus der Queue entnommen haben.
@@ -417,7 +448,9 @@ export class RspUsbTransport {
         if (!this.aligned) {
             // Auch die Ausrichtung darf ueber mehrere kurze Transfers verteilt sein.
             if (this.tail.length < 44 * 1024) return null;
-            this.tail = this.tail.subarray(packetAlignment(this.tail)); this.aligned = true;
+            const format = packetFormat(this.tail);
+            this.samplesPerPacket = format.samplesPerPacket;
+            this.tail = this.tail.subarray(format.offset); this.aligned = true;
         }
         // Der native Eingabepuffer fasst maximal einen 384-KiB-Transfer.
         const count = Math.min(384 * 1024, Math.floor(this.tail.length / (32 * 1024)) * 32 * 1024);

@@ -12,6 +12,10 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-PT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "USB-Durchsatz": "USB throughput",
+    "USB-Durchsatz zu niedrig": "USB throughput too low",
+    "USB-Datenstrom unterbrochen": "USB stream interrupted",
+    "Gemessener / benötigter Durchsatz in MB/s vor der Signalverarbeitung. Eine Warnung erscheint bei zwei Messungen in Folge unter 95 % des Sollwerts oder wenn der Datenstrom ausbleibt.": "Measured / required throughput in MB/s before signal processing. A warning appears after two consecutive readings below 95% of the target or if the stream stops.",
     "Aussetzer speichern": "Save dropout",
     "Markiert den Klick und speichert bis zu 60 s Messwerte lokal. Beim RSPduo enthält die ZIP auch I/Q-Daten von ca. 5 s davor und 1 s danach (ca. 192 MB).": "Marks the click and saves up to 60 s of measurements locally. For the RSPduo the ZIP also includes about 5 s of I/Q before and 1 s after the click (about 192 MB).",
     "Aussetzer markiert …": "Dropout marked …",

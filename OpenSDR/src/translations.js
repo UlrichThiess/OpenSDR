@@ -1,5 +1,9 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["USB-Durchsatz", "Débit USB", "Velocità USB"],
+    ["USB-Durchsatz zu niedrig", "Débit USB insuffisant", "Velocità USB insufficiente"],
+    ["USB-Datenstrom unterbrochen", "Flux USB interrompu", "Flusso USB interrotto"],
+    ["Gemessener / benötigter Durchsatz in MB/s vor der Signalverarbeitung. Eine Warnung erscheint bei zwei Messungen in Folge unter 95 % des Sollwerts oder wenn der Datenstrom ausbleibt.", "Débit mesuré / requis en Mo/s avant le traitement du signal. Une alerte apparaît après deux mesures consécutives sous 95 % de la cible ou en cas d’arrêt du flux.", "Velocità misurata / richiesta in MB/s prima di elaborare il segnale. Un avviso appare dopo due misure consecutive sotto il 95% del valore richiesto o se il flusso si interrompe."],
     ["Aussetzer speichern", "Enregistrer la coupure", "Salva interruzione"],
     ["Markiert den Klick und speichert bis zu 60 s Messwerte lokal. Beim RSPduo enthält die ZIP auch I/Q-Daten von ca. 5 s davor und 1 s danach (ca. 192 MB).", "Marque le clic et enregistre localement jusqu’à 60 s de mesures. Avec le RSPduo, le ZIP inclut aussi environ 5 s de données I/Q avant le clic et 1 s après (environ 192 Mo).", "Contrassegna il clic e salva in locale fino a 60 s di misure. Con RSPduo lo ZIP include anche circa 5 s di dati I/Q prima del clic e 1 s dopo (circa 192 MB)."],
     ["Aussetzer markiert …", "Coupure marquée …", "Interruzione contrassegnata …"],

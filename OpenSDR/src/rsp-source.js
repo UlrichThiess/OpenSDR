@@ -46,17 +46,22 @@ export class RspProvider {
         const device = await this.getDevice();
         const base = new URL('vendor/openrsp/', document.baseURI).href;
         this.identity = await prepareRsp(device, base, this.usb); this.onDevice(this.identity);
-        const source = new RspSource(this.getConfig, new Worker(new URL('assets/rsp-worker.js?v='+APP_VERSION, document.baseURI)),this.onRecovery);
+        const source = new RspSource(this.getConfig, new Worker(new URL('assets/rsp-worker.js?v='+APP_VERSION, document.baseURI)), this.onRecovery, this.onThroughput);
         try { await source.rpc('open', { identity: this.identity, base }); return source; }
         catch (error) { await source.close().catch(() => {}); throw error; }
     }
 }
 
 export class RspSource {
-    constructor(getConfig, worker, onRecovery) {
+    constructor(getConfig, worker, onRecovery, onThroughput) {
+        this.onThroughput = onThroughput;
         this.getConfig = getConfig; this.worker = worker; this.rate = 2048000; this.frequency = 99500000;
         this.ppm = 0; this.running = false; this.closed = false; this.serial = 0; this.pending = new Map();
         worker.onmessage = ({ data }) => {
+            if (data.throughput) {
+                if (!this.closed && !this.closing) this.onThroughput?.(data.throughput);
+                return;
+            }
             if (data.recovery) { onRecovery?.(data.recovery); return; }
             const task = this.pending.get(data.id);
             if (!task) return;
@@ -65,7 +70,7 @@ export class RspSource {
         };
         worker.onerror = event => this.dispose(new Error(event.message || 'RSPduo-Worker fehlgeschlagen.'));
     }
-    dispose(error) { this.running = false; this.closed = true; this.worker.terminate(); this.fail(error); }
+    dispose(error) { this.running = false; this.closed = true; this.worker.terminate(); this.fail(error); this.onThroughput?.(null); }
     fail(error) { for (const task of this.pending.values()) task.reject(error); this.pending.clear(); }
     rpc(type, value) {
         if (this.closed || this.closing) return Promise.reject(new Error('RSPduo-Verbindung beendet.'));
@@ -76,7 +81,10 @@ export class RspSource {
             .finally(() => this.pending.delete(id));
     }
     async configure() {
-        await this.rpc('configure', { ...this.getConfig(this.frequency), hz: this.frequency, rate: this.rate, ppm: this.ppm });
+        const config = { ...this.getConfig(this.frequency), hz: this.frequency, rate: this.rate, ppm: this.ppm };
+        if (this.lastRate !== config.rate || this.lastTuner !== config.tuner) this.onThroughput?.(null);
+        this.lastRate = config.rate; this.lastTuner = config.tuner;
+        await this.rpc('configure', config);
     }
     async setSampleRate(rate) {
         if (!RSP_RATES.includes(String(rate))) throw new Error('Abtastrate wird vom RSPduo nicht unterstützt.');
@@ -96,6 +104,7 @@ export class RspSource {
     close() {
         if (this.closing) return this.closing;
         if (this.closed) return Promise.resolve();
+        this.onThroughput?.(null);
         this.closing = this.rpc('close').finally(() => {
             this.running = false; this.closed = true; this.worker.terminate(); this.fail(new Error('RSPduo-Verbindung beendet.'));
         });

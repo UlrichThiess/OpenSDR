@@ -26,6 +26,9 @@ async function start(value) {
     const result = await call('rsp_start', [value.rate, value.hz, value.tuner, value.antenna, value.lna, value.gr,
         +value.automatic, value.ppm, +value.bias, +value.fmNotch, +value.dabNotch, +value.amNotch]);
     if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
+    usb.monitorThroughput(value.rate, measurement => {
+        self.postMessage({ throughput: { ...measurement, at: Date.now(), frequencyHz: frequency ?? value.hz } });
+    }, self);
 }
 // Auch ohne weiteren I/Q-Block die Schritte bis zum Abbruch melden.
 function reportRecovery(stage, action, error, transport, attempt) {

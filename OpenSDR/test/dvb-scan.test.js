@@ -479,6 +479,22 @@ test('60-s-Diagnose exportiert ohne Rohdaten und bleibt nach Empfangsstopp verfu
     }
 });
 
+test('DVB-Historie enthaelt USB-Ist und Soll auch ohne weitere I/Q-Daten',async()=>{
+    const {view,$,downloads}=fixture(570e6);
+    const sample={ at:performance.timeOrigin+performance.now(), frequencyHz:570e6,
+        actual:22e6, expected:24380952, elapsedMs:1000, warning:true, timeout:false };
+    view.usbThroughput({...sample,frequencyHz:538e6});
+    view.usbThroughput(sample);
+    view.setRunning(false);
+    $('dvb-record').click();
+    const rows=JSON.parse(await downloads[0].href.text()).seconds;
+    const row=rows.find(r=>r.metrics.usbBytesPerSecond);
+    assert.equal(row.metrics.usbBytesPerSecond.n,1);
+    assert.equal(row.metrics.usbBytesPerSecond.mean,22e6);
+    assert.equal(row.metrics.usbTargetBytesPerSecond.mean,24380952);
+    assert.equal(row.events.find(e=>e.type==='usbThroughput').elapsedMs,1000);
+});
+
 test('USB-Abbruch ist nach dem Stopp auch ohne weitere I/Q-Daten exportierbar',async()=>{
     const {view,$,downloads}=fixture(570e6);
     view.usbRecovery({at:performance.timeOrigin+performance.now(),frequencyHz:570e6,stage:'start',action:'stream',reads:{transfers:8}});

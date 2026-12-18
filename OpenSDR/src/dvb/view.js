@@ -376,6 +376,13 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             diagnostic = rf && !scan && rate === DVB_RATE ? new DvbDiagnostic() : null;
             recordButton();
         },
+        usbThroughput({ at, frequencyHz, actual, expected, warning, timeout, elapsedMs }) {
+            if (!history.active || frequencyHz !== hz || preview()) return;
+            const now = at - performance.timeOrigin;
+            if (actual != null) history.measure('usbBytesPerSecond', actual, now);
+            if (expected != null) history.measure('usbTargetBytesPerSecond', expected, now);
+            if (warning) history.event('usbThroughput', { actual, expected, timeout, elapsedMs }, now);
+        },
         usbRecovery({ at, frequencyHz, ...details }) {
             if (history.active && frequencyHz === hz && !preview())
                 history.event('usbRecovery',details,at-performance.timeOrigin);
