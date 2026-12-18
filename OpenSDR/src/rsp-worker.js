@@ -1,3 +1,4 @@
+import { APP_VERSION } from './version.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp } from './rsp-usb.js';
@@ -13,9 +14,11 @@ async function closeUsb() {
 }
 const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
 async function start(value) {
-    // 16 x 384 KiB halten bei 8 MS/s rund 258 ms USB-Leseauftraege
-    // bereit, auch wenn der Worker waehrend einer Lastspitze warten muss.
+    // Bei DVB dieselbe Transfergroesse wie im nativen OpenRSP verwenden.
+    // 16 Auftraege mit je 192 KiB, zusaetzlich 32 fertige Bloecke im Rohpuffer.
+    usb.transferBytes = value.rate === 8000000 ? 192*1024 : 384*1024;
     usb.transferDepth = value.rate === 8000000 ? 16 : 4;
+    usb.bufferDepth = value.rate === 8000000 ? 32 : 8;
     usb.streamTimeoutMs = value.rate === 8000000 ? 1000 : 4000;
     // Nur bei einem bereits gemeldeten Fehler und ausbleibenden Daten.
     usb.failedTransferTimeoutMs = value.rate === 8000000 ? 160 : 0;
@@ -27,7 +30,7 @@ async function start(value) {
 // Auch ohne weiteren I/Q-Block die Schritte bis zum Abbruch melden.
 function reportRecovery(stage, action, error, transport, attempt) {
     if (rate !== 8000000) return;
-    self.postMessage({ recovery:{ stage, action, attempt, error:error?.message, at:Date.now(),
+    self.postMessage({ recovery:{ stage, action, attempt, workerVersion:APP_VERSION, error:error?.message, at:Date.now(),
         timeoutAt:transport?.timeoutAt, reads:transport?.timeoutReads, frequencyHz:frequency } });
 }
 async function recover(value, error) {

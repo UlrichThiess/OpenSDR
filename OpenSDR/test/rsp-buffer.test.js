@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RspUsbTransport, RspStreamBuffer } from '../src/rsp-usb.js';
 
-function receiver(t,depth=4) {
+function receiver(t,depth=4,bufferDepth=8) {
     let pending, reads = 0;
     const usb = new RspUsbTransport({}, {});
     usb.transferDepth=depth;
+    usb.bufferDepth=bufferDepth;
     usb.readRaw = () => {
         assert.equal(pending, undefined, 'Nur ein Leser darf USB-Pakete zusammensetzen');
         reads++;
@@ -95,15 +96,15 @@ test('USB-Stop wartet auch auf den bereits von der Pumpe entnommenen Transfer', 
     }
 });
 
-test('DVB puffert 16 fertige USB-Auftraege ohne Vorlauf und ohne Paketverlust',async t=>{
-    const {usb,buffer,send}=receiver(t,16);
+test('DVB puffert 32 fertige USB-Auftraege ohne Vorlauf und ohne Paketverlust',async t=>{
+    const {usb,buffer,send}=receiver(t,16,32);
     const first=usb.read();
     await send(0);
     assert.equal((await first)[0],0);
-    for(let i=1;i<=16;i++) await send(i);
-    assert.equal(buffer.blocks.length,16);
+    for(let i=1;i<=32;i++) await send(i);
+    assert.equal(buffer.blocks.length,32);
     assert.equal(buffer.droppedBytes,0);
-    for(let i=1;i<=16;i++) assert.equal((await usb.read())[0],i);
+    for(let i=1;i<=32;i++) assert.equal((await usb.read())[0],i);
 });
 
 test('USB-Pumpe laesst bei fertigen Transfers Steuerbefehle ohne Timer zu',async t=>{

@@ -868,3 +868,41 @@ for (const recovers of [true,false]) test('DVB erkennt einen blockierten ersten 
     }
     await usb.close();
 });
+
+for (const stage of ['zwischen Reads','erster Read und Ersatzauftrag']) test('DVB erkennt NetworkError auch ohne gerade aktiven Fehler-Timer: '+stage,async t=>{
+    t.mock.timers.enable({apis:['setTimeout','Date']});
+    const pending=[];
+    const usb=new RspUsbTransport(device({opened:true,
+        transferIn:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),
+        close:async()=>pending.forEach(({reject})=>reject(Object.assign(new Error('cancelled'),{name:'AbortError'})))
+    }),{});
+    usb.transferDepth=16;
+    usb.streamTimeoutMs=1000;
+    usb.failedTransferTimeoutMs=160;
+    await usb.stream(0);
+    usb.buffer={};
+    pending[0].resolve(transfer(raw()));
+    await usb.readRaw();
+    const between=stage==='zwischen Reads';
+    let read=between ? null : usb.readRaw();
+    t.mock.timers.tick(14);
+    if (!between) {
+        pending[1].reject(networkError('first'));
+        await new Promise(resolve=>setImmediate(resolve));
+        assert.equal(pending.length,18);
+    }
+    pending.at(-1).reject(networkError('last'));
+    await Promise.resolve();
+    t.mock.timers.tick(12);
+    read ??= usb.readRaw();
+    const failed=assert.rejects(read,/USB-Zeitüberschreitung/);
+    t.mock.timers.tick(147);
+    assert.equal(usb.closing,undefined);
+    t.mock.timers.tick(1);
+    assert.equal(usb.readTimedOut,true);
+    await failed;
+    await usb.close();
+    assert.equal(usb.timeoutAt-usb.lastDataAt,174);
+    assert.equal(usb.timeoutReads.status.at(-1),'NetworkError');
+    assert.equal(usb.timeoutReads.status.filter(s=>s==='AbortError').length,15);
+});

@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
+import { APP_VERSION } from './version.js';
 import { RSP_FILTERS, RSP_RATES, isRspDuo, sameRsp, rspIdentity, prepareRsp, deadline } from './rsp-usb.js';
 
 export class RspProvider {
@@ -45,7 +46,7 @@ export class RspProvider {
         const device = await this.getDevice();
         const base = new URL('vendor/openrsp/', document.baseURI).href;
         this.identity = await prepareRsp(device, base, this.usb); this.onDevice(this.identity);
-        const source = new RspSource(this.getConfig, new Worker(new URL('assets/rsp-worker.js', document.baseURI)),this.onRecovery);
+        const source = new RspSource(this.getConfig, new Worker(new URL('assets/rsp-worker.js?v='+APP_VERSION, document.baseURI)),this.onRecovery);
         try { await source.rpc('open', { identity: this.identity, base }); return source; }
         catch (error) { await source.close().catch(() => {}); throw error; }
     }

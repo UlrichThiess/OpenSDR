@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.33 – RSPduo bei DVB-Empfang
+
+- Die Frist von 160 ms beginnt auch bei einem USB-Fehler zwischen zwei Lesevorgängen oder beim ersten offenen Auftrag. Weitere Fehler verlängern sie nicht. Neue Daten heben die Frist auf.
+- Bei 8 MS/s verwendet OpenSDR wie der native OpenRSP-Treiber 192 KiB pro USB-Transfer. 16 Aufträge bleiben gleichzeitig offen. Der Rohpuffer fasst 32 fertige Blöcke.
+- Die App lädt den RSPduo-Worker mit der aktuellen Versionsnummer. Die DVB-Diagnose nennt bei einem Wiederanlauf die Worker-Version und bei einem Lesestillstand auch die Transfergröße und den Zeitpunkt des ersten Fehlers.
+
 ## 2.2.10.32 – DVB-T2 auf Kanal 33 und RSPduo
 
 - Wenn bei 8 MS/s ein späterer USB-Leseauftrag fehlschlägt und der älteste weiterhin keine Daten liefert, beginnt die Wiederherstellung nach 160 ms. Treffen rechtzeitig neue Daten ein, läuft der Empfang weiter.

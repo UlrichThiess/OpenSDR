@@ -9,16 +9,16 @@ const workerCode = readFileSync(new URL('../src/rsp-worker.js', import.meta.url)
 async function receiver({ failReopen = false, channelGap = false } = {}) {
     const calls = [], warnings = [];
     let gaps = 0, nextGaps = 0;
-    let transfers = 0;
+    let transfers = 0, packet = 0, processedPackets = 0;
     let frequency, active = 0, concurrent = 0, stopped = 0, closed = 0, counter = 0, tuneError = '', opens = 0;
     const device = { vendorId: 0x1df7, productId: 0x3020, serialNumber: 'test', configuration: {},
         open: async () => { if (++opens > 1 && failReopen) throw new Error('USB reopen failed'); },
         claimInterface: async () => {}, close: async () => { closed++; }, clearHalt: async () => {},
-        transferIn: async () => {
+        transferIn: async (ep, length) => {
             transfers++;
-            const bytes = new Uint8Array(384 * 1024), view = new DataView(bytes.buffer);
-            for (let p = 0; p < 384; p++) {
-                if (channelGap && p === 300) counter += 5 * 336;
+            const bytes = new Uint8Array(length), view = new DataView(bytes.buffer);
+            for (let p = 0; p < length/1024; p++) {
+                if (channelGap && packet++ % 384 === 300) counter += 5 * 336;
                 view.setUint32(p * 1024, counter >>> 0, true); counter += 336;
             }
             return { status: 'ok', data: view };
@@ -31,7 +31,7 @@ async function receiver({ failReopen = false, channelGap = false } = {}) {
             try {
                 await Promise.resolve();
                 if (name === 'rsp_start') {
-                    gaps = 0; frequency = args[1]; await module.usb.stream(0);
+                    gaps = packet = processedPackets = 0; frequency = args[1]; await module.usb.stream(0);
                 } else if (name === 'rsp_tune') {
                     if (tuneError) return 1;
                     frequency = args[0];
@@ -39,7 +39,12 @@ async function receiver({ failReopen = false, channelGap = false } = {}) {
                     gaps += nextGaps; nextGaps = 0;
                     module.HEAPF32.fill(frequency, 0, 131072);
                     module.HEAPF32.fill(frequency, 262144, 262144 + 131072);
-                    if (channelGap) { gaps++; return 384 * 336; }
+                    if (channelGap) {
+                        const packets=args[0]/1024;
+                        if (processedPackets%384<=300 && processedPackets%384+packets>300) gaps++;
+                        processedPackets+=packets;
+                        return packets*336;
+                    }
                     return 131072;
                 } else if (name === 'rsp_stop') { stopped++; await module.usb.stream(1); }
                 return 0;
@@ -56,7 +61,7 @@ async function receiver({ failReopen = false, channelGap = false } = {}) {
     const source = new RspSource(() => config, worker);
     await source.rpc('open', { identity: { serialNumber: 'test' }, base: 'https://example.test/vendor/openrsp/' });
     await source.startReceiving();
-    return { source, calls, config, warnings, depth: () => module.usb.transferDepth, losePackets: count => { nextGaps = count; }, transfers: () => transfers, failTune: value => { tuneError = value; }, stats: () => ({ concurrent, stopped, closed }) };
+    return { source, calls, config, warnings, depth: () => module.usb.transferDepth, size: () => module.usb.transferBytes, capacity: () => module.usb.buffer.capacity, losePackets: count => { nextGaps = count; }, transfers: () => transfers, failTune: value => { tuneError = value; }, stats: () => ({ concurrent, stopped, closed }) };
 }
 
 test('Worker serialisiert zwei laufende Leseauftraege und schnelle Frequenzwechsel ohne USB-Neustart', async () => {
@@ -156,11 +161,14 @@ test('USB-Paketluecken werden einmal pro neuem Verlust geloggt, auch nach Empfan
 });
 
 test('Bei 8 MS/s wird ein Paketsprung erst im betroffenen Leseblock gemeldet', async () => {
-    const { source, depth } = await receiver({ channelGap:true });
+    const { source, depth, size, capacity } = await receiver({ channelGap:true });
     try {
         assert.equal(depth(),4);
+        assert.equal(size(),384*1024);
         await source.setSampleRate(8000000);
         assert.equal(depth(),16);
+        assert.equal(size(),192*1024);
+        assert.equal(capacity(),32);
         const first=await source.readSamples(100000);
         assert.equal(first.data.rspGaps,0);
         assert.equal(first.data.rspGapOffsets.length,0);

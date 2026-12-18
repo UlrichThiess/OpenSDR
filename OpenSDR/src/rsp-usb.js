@@ -225,7 +225,7 @@ export function packetAlignment(data) {
 }
 
 export class RspUsbTransport {
-    constructor(device, module, log = consoleDiagnostics) { this.log = log; this.device = device; this.module = module; this.queue = []; this.transferDepth = 4; this.tail = new Uint8Array(); this.active = false; this.aligned = false; this.error = ''; this.recoveries = 0; }
+    constructor(device, module, log = consoleDiagnostics) { this.log = log; this.device = device; this.module = module; this.queue = []; this.transferDepth = 4; this.transferBytes = 384*1024; this.tail = new Uint8Array(); this.active = false; this.aligned = false; this.error = ''; this.recoveries = 0; }
     // Der native Kern meldet auch Fehler der Bereinigung. Den Ausloeser behalten.
     get error() { return this.firstError || ''; }
     set error(value) { if (!value) this.firstError = ''; else this.firstError ||= value; }
@@ -242,7 +242,8 @@ export class RspUsbTransport {
                     if (!results) this.log.warn('usb-close-pending', 'USB-Leseaufträge 500 ms nach Close noch offen.', { endpoint: 1 });
                     else {
                         this.timeoutReads = {
-                            endpoint: 1, transfers: results.length, lastDataAt:this.lastDataAt,
+                            endpoint: 1, transfers: results.length, transferBytes:this.transferBytes, lastDataAt:this.lastDataAt,
+                            firstErrorAt:this.firstErrorAt, failedTransferTimeoutMs:this.failedTransferTimeoutMs,
                             lastErrorBeforeClose:this.lastTransferError,
                             receivedBytes: results.reduce((sum, item) => sum + (item.value?.data?.byteLength || 0), 0),
                             status: results.map(item => item.reason?.name || item.value?.status || item.status)
@@ -289,16 +290,41 @@ export class RspUsbTransport {
         }
     }
     submit() {
-        const pending = this.device.transferIn(1, 384 * 1024);
+        const pending = this.device.transferIn(1, this.transferBytes);
         // Ablehnungen sofort behandeln, auch bevor dieser Eintrag abgeholt wird.
         pending.catch(error => {
             if (!this.active || this.closing) return;
             this.lastTransferError = { at:Date.now(), name:error?.name, message:error?.message };
-            // Ein spaeterer Auftrag kann vor dem aeltesten ausfallen.
-            // Bei weiterhin fliessenden Daten bleibt die Reihenfolge erhalten.
-            if (error?.name === 'NetworkError' && this.queue.includes(pending)) this.onQueuedError?.();
+            // Auch Fehler zwischen zwei Reads und beim ersten Auftrag merken.
+            // Ein gescheiterter Ersatzauftrag darf die Frist nicht verlaengern.
+            if (error?.name === 'NetworkError' && this.failedTransferTimeoutMs && this.lastDataAt != null) {
+                this.firstErrorAt ??= this.lastTransferError.at;
+                this.onTransferError?.();
+            }
         });
         this.queue.push(pending);
+    }
+    waitForBulk(current,until,message,cancel) {
+        if (!this.failedTransferTimeoutMs || !this.buffer || this.lastDataAt == null)
+            return deadline(current,Math.max(1,until-Date.now()),message,cancel);
+        // Nach einem Fehler ist die Paketausrichtung voruebergehend ungueltig.
+        // Die kurze Frist bleibt trotzdem bis zum naechsten Dateneingang aktiv.
+        let timer;
+        const timeout=new Promise((_,reject)=>{
+            this.onTransferError=()=>{
+                const end=this.firstErrorAt == null ? until : Math.min(until,this.firstErrorAt+this.failedTransferTimeoutMs);
+                clearTimeout(timer);
+                timer=setTimeout(()=>{
+                    reject(new Error(message));
+                    cancel();
+                },Math.max(0,end-Date.now()));
+            };
+            this.onTransferError();
+        });
+        return Promise.race([current,timeout]).finally(()=>{
+            clearTimeout(timer);
+            this.onTransferError=null;
+        });
     }
     async rebindBulk(pending) {
         // SET_INTERFACE entwaffnet auch ein ausstehendes STOP (stream.c).
@@ -371,6 +397,7 @@ export class RspUsbTransport {
             // Host und Firmware auf DATA0 synchronisieren, bevor neue Reads starten.
             // SET_INTERFACE allein setzt in der freien Firmware keinen unhalted EP1 zurueck.
             await this.device.clearHalt('in', 1);
+            this.firstErrorAt = this.lastDataAt = this.lastTransferError = undefined;
             this.active = true; this.aligned = false; this.tail = new Uint8Array(); this.queue = []; this.recoveries = 0;
             for (let i = 0; i < this.transferDepth; i++) this.submit();
         } else if (operation === 1) {
@@ -407,7 +434,7 @@ export class RspUsbTransport {
         return pending;
     }
     async readNext() {
-        // Bei laufendem DVB liegen rund 16 ms pro USB-Transfer an.
+        // Bei laufendem DVB liegen rund 8 ms pro USB-Transfer an.
         // Erst nach erfolgreicher Paketausrichtung schneller reagieren.
         const until = Date.now() + (this.buffer && this.aligned ? this.streamTimeoutMs ?? 4000 : 4000);
         let current;
@@ -438,22 +465,7 @@ export class RspUsbTransport {
             try {
                 current = this.queue.shift();
                 const message = `RSPduo-USB-Zeitüberschreitung (IN 1, ${this.tail.length} gepufferte Bytes). USB-Verbindung prüfen.`;
-                if (this.failedTransferTimeoutMs && this.buffer && this.aligned && this.lastDataAt != null) {
-                    // Nur einen blockierten Read nach einem nachfolgenden
-                    // Transferfehler verkuerzen. Neue Daten stoppen die Frist.
-                    let timer;
-                    const stalled = new Promise((_,reject) => {
-                        this.onQueuedError = () => {
-                            timer ??= setTimeout(() => {
-                                if (!this.active || this.closing) return;
-                                reject(new Error(message));
-                                cancel();
-                            },this.failedTransferTimeoutMs);
-                        };
-                    });
-                    try { result = await wait(Promise.race([current,stalled]),message); }
-                    finally { clearTimeout(timer); this.onQueuedError = null; }
-                } else result = await wait(current,message);
+                result = await this.waitForBulk(current,until,message,cancel);
                 current = null;
             } catch (error) {
                 // Chromium meldet TRANSFER_ERROR als NetworkError. OpenRSP reicht
@@ -461,6 +473,9 @@ export class RspUsbTransport {
                 // Abziehen, Abbruch, fehlende Freigabe und Timeouts nicht wiederholen.
                 if (error.name === 'NetworkError' && this.active && !this.closing && this.device.opened !== false) {
                     current = null;
+                    // Kam nach der Ablehnung noch ein aelterer Datenblock an,
+                    // gilt ab dem Erreichen des Fehlers wieder die kurze Frist.
+                    if (this.failedTransferTimeoutMs && this.lastDataAt != null) this.firstErrorAt ??= Date.now();
                     firstTransferError ||= error;
                     if (++transferErrors > 4) {
                         this.restartRequired = true;
@@ -504,6 +519,7 @@ export class RspUsbTransport {
                 this.submit(); continue;
             }
             this.lastDataAt = Date.now();
+            this.firstErrorAt = undefined;
             const incoming = new Uint8Array(result.data.buffer, result.data.byteOffset, result.data.byteLength);
             this.submit();
             // Der Browser liefert je Transfer einen eigenen Puffer.
@@ -528,7 +544,7 @@ export class RspStreamBuffer {
     constructor(usb) {
         this.usb = usb; this.blocks = []; this.waiters = new Set();
         this.active = true; this.generation = 0; this.droppedBytes = 0;
-        this.capacity = Math.max(8, usb.transferDepth || 0);
+        this.capacity = Math.max(8, usb.transferDepth || 0, usb.bufferDepth || 0);
         // Auch native RF-/Gain-Bestaetigungen nutzen denselben geordneten Strom.
         // Nur die Pumpe darf direkt auf die USB-Warteschlange zugreifen.
         usb.buffer = this;

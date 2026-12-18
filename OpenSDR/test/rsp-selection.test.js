@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { APP_VERSION } from '../src/version.js';
 import { RspProvider } from '../src/rsp-source.js';
 const device = serialNumber => ({ vendorId: 0x1df7, productId: 0x3020, serialNumber });
 const deferred = () => { let resolve, reject; const promise = new Promise((ok, no) => { resolve = ok; reject = no; }); return { promise, resolve, reject }; };
@@ -56,4 +57,22 @@ test('Gespeicherte Seriennummer waehlt keinen anderen oder mehrdeutigen Empfaeng
         provider.identity = { ...device('A') }; await provider.restore(); assert.equal(provider.device, null);
         await assert.rejects(provider.get(), /Empfang starten/);
     }
+});
+
+test('Die Worker-URL des RSPduo enthaelt die aktuelle App-Version', async t=>{
+    const chosen=device('A');
+    const provider=new RspProvider(()=>({}),()=>{},{getDevices:async()=>[chosen]});
+    provider.useDevice(chosen);
+    let workerUrl;
+    globalThis.document={baseURI:'https://example.test/OpenSDR/'};
+    globalThis.Worker=class {
+        constructor(url){workerUrl=url;}
+        postMessage({id}){this.onmessage({data:{id}});}
+        terminate(){}
+    };
+    t.after(()=>{delete globalThis.document; delete globalThis.Worker;});
+    const source=await provider.get();
+    await source.close();
+    assert.equal(workerUrl.pathname,'/OpenSDR/assets/rsp-worker.js');
+    assert.equal(workerUrl.searchParams.get('v'),APP_VERSION);
 });

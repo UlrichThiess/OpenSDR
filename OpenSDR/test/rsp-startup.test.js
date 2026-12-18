@@ -534,7 +534,7 @@ async function timeoutReceiver({ rate=2048000, disconnectProbe=false, prepareFai
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
-    vm.runInNewContext(code, { self, consoleDiagnostics: new ConsoleDiagnostics({ logger: {} }), navigator: { usb: usbApi },
+    vm.runInNewContext(code, { self, APP_VERSION:'test', consoleDiagnostics: new ConsoleDiagnostics({ logger: {} }), navigator: { usb: usbApi },
         RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 2, antenna: 0, lna: 3, gr: 40, automatic: true, bias: true, fmNotch: false, dabNotch: true, amNotch: false };
     const events = [];
@@ -711,6 +711,9 @@ test('DVB erholt sich nach Timeout und einmaligem STOP-Lesefehler ohne Firmware-
         assert.deepEqual(starts[1],starts[0]);
         assert.deepEqual(events.map(e=>e.stage),['start','complete']);
         assert.equal(events[0].action,'stream');
+        assert.equal(events[0].workerVersion,'test');
+        assert.equal(events[0].reads.transferBytes,192*1024);
+        assert.equal(events[0].reads.failedTransferTimeoutMs,160);
         assert.equal(events[0].reads.transfers,16);
         assert.equal(events[0].reads.receivedBytes,0);
         assert.ok(events[0].timeoutAt<=events[0].at);
