@@ -28,7 +28,8 @@ function fixture(origin=474e6,kind='sdrplay',found={}) {
         send(data) { this.onmessage({data}); }
     }
     const DvbDiagnostic = runInNewContext(source('diagnostic').replace('export class','class')+'\nDvbDiagnostic',{
-        channels, DVB_RATE:4, setTimeout, clearTimeout, console
+        channels, DVB_RATE:4, performance, console,
+        setTimeout(fn) { timers.add(fn); return fn; }, clearTimeout(fn) { timers.delete(fn); }
     });
     const init = runInNewContext(source('view').replace('export function','function')+'\ninitDvb',{
         channels, DVB_RATE, DvbDiagnostic, performance, DvbHistory, DvbPlayback, DabPcm, locale, t, tr, console:{ warn() {}, error() {} },
@@ -154,67 +155,95 @@ test('Suchworker erkennt das DVB-T2-I/Q-Signal automatisch trotz alter manueller
     }
 });
 
-test('DVB-Diagnose bei TS 0 erfasst USB-Luecken und trennt den letzten Block an der Aufzeichnungsgrenze',()=>{
-    const {view,$,workers,decoders,recordings}=fixture();
+function signal(view,value, data={},frequency=474e6) {
+    const I=new Float32Array(5).fill(value/32768), Q=I.slice();
+    const rawIq=view.captureRaw({frequency,rate:DVB_RATE},{I,Q},{meanI:value,meanQ:0,offset:0});
+    view.receiveSamples({frequency,I,Q,rawIq,data});
+}
+
+test('Ein Klick sichert den rollenden Vorlauf und Nachlauf mit USB-Luecken und FEC-Zeitmarke',()=>{
+    const {view,$,workers,decoders,recordings,timers,downloads}=fixture();
     const button=$('dvb-record'), rf=workers[0], decoder=decoders[0];
     const lock={standard:'DVB-T2',fft:32768,plp:0,pp:4,rate:'2/3',qam:'64-QAM',guard:'1/16'};
     decoder.send({lock});
     assert.equal(button.disabled,false);
+    assert.equal(view.captureRaw({frequency:482e6,rate:DVB_RATE}),undefined);
+    for(let i=0;i<6;i++) {
+        signal(view,i);
+        decoder.send({consumed:5,packets:0,errors:i,counters:{fecFailures:i}});
+    }
+    assert.equal(recordings.length,0);
+    decoder.send({fecGroup:{fecUncorrectable:3}});
     button.click();
-    assert.equal(view.captureRaw({frequency:474e6,rate:DVB_RATE}),true);
-    assert.equal(view.captureRaw({frequency:482e6,rate:DVB_RATE}),false);
-    const I=Float32Array.of(1,2,3,4,5), Q=I.slice();
-    const block={frequency:474e6,I,Q,rawIq:{I:I.slice(),Q:Q.slice()},data:{rspGaps:1,rspDroppedBytes:0}};
-    view.receiveSamples(block);
-    const id=rf.messages[1].checkpoint;
-    decoder.send({checkpoint:id,counters:{packets:0,fecFailures:251,bbHeaderErrors:0}});
-    decoder.send({lock:null,counters:{packets:0,fecFailures:255,bbHeaderErrors:1}});
-    decoder.send({lock,counters:{packets:0,fecFailures:0,bbHeaderErrors:0}});
-    view.receiveSamples({...block,data:{rspGaps:3,rspDroppedBytes:100,rspGapOffsets:[{at:2,missing:336},{at:3,missing:672}]}});
-    assert.deepEqual(rf.messages.slice(1).map(m=>m.checkpoint ?? m.re.length),[id,5,3,-id,2]);
-    assert.deepEqual(Array.from(rf.messages.at(-1).re),[4,5]);
-    assert.equal(rf.messages.at(-2).checkpoint,-id);
-    assert.equal(view.captureRaw({frequency:474e6,rate:DVB_RATE}),false);
-    decoder.send({checkpoint:-id,counters:{packets:0,fecFailures:7,bbHeaderErrors:0}});
-    const [a,b,{statistics,decoder:metadata}]=recordings[0].messages;
-    assert.equal(a.count,5);
-    assert.equal(b.count,3);
+    button.click();
+    assert.equal(button.disabled,true);
+    signal(view,6,{rspGaps:2,rspGapOffsets:[{at:2,missing:336},{at:4,missing:672}]});
+    decoder.send({consumed:5,counters:{fecFailures:7}});
+    assert.deepEqual(Array.from(rf.messages.at(-1).breaks),[2,4]);
+    assert.equal(rf.messages.at(-1).re.length,5);
+    // Ein verzoegerter Timer darf die markierten Rohdaten nicht ueberschreiben.
+    for(let i=7;i<13;i++) signal(view,i);
+    assert.equal(timers.size,1);
+    [...timers][0]();
+    const messages=recordings[0].messages;
+    assert.deepEqual(messages.slice(0,-1).map(m=>m.iq[0]*32768),[2,3,4,5,6]);
+    const {statistics,decoder:metadata,history}=messages.at(-1);
+    assert.equal(messages.at(-2).count,4);
     assert.equal(metadata.channel,21);
+    assert.equal(metadata.meanI,2);
     assert.equal(metadata.initial.lock.plp,0);
+    assert.equal(metadata.triggerSample,20);
+    assert.equal(metadata.samples,24);
     assert.equal(statistics.decoderComplete,true);
-    assert.equal(statistics.totals.fecFailures,11);
-    assert.equal(statistics.totals.bbHeaderErrors,1);
-    assert.equal(statistics.usb[1].sample,5);
-    assert.deepEqual(Array.from(statistics.usbGaps,g=>[g.sample,g.missingSamples]),[[7,336]]);
-    assert.equal(rf.messages[3].discontinuity,false);
-    assert.deepEqual(Array.from(rf.messages[3].breaks),[2]);
-    assert.deepEqual(Array.from(rf.messages[5].breaks),[0]);
-    assert.equal(statistics.lockLosses,1);
-    button.click();
+    assert.equal(statistics.blocks[0].counters.fecFailures,2);
+    assert.deepEqual(Array.from(statistics.usbGaps,g=>[g.sample,g.missingSamples]),[[22,336]]);
+    const events=history.seconds.flatMap(r=>r.events);
+    assert.equal(events.find(e=>e.type==='dropout').utc,metadata.triggerUtc);
+    assert.equal(events.find(e=>e.type==='fecGroup').fecUncorrectable,3);
+    recordings[0].send(new Blob());
     assert.equal(recordings[0].closed,true);
-});
-
-test('DVB-Diagnose nur bei Live-Empfang, Abbruch bei Stopp, Kanalwechsel, anderer Rate oder Suchlauf',async()=>{
-    assert.equal(fixture(474e6,'demo').$('dvb-record').disabled,true);
-    const {view,$,recordings,search}=fixture();
-    const button=$('dvb-record');
+    assert.equal(button.disabled,false);
+    assert.equal(downloads.length,1);
+    assert.match(downloads[0].download,/474000000Hz-.*\.zip$/);
     button.click();
     view.setRunning(false);
-    assert.ok(recordings[0].closed && button.disabled);
-    view.setRunning(true);
-    button.click();
-    view.setFrequency(490e6,false);
-    assert.ok(recordings[1].closed && !button.disabled);
-    button.click();
-    view.setSampleRate(2048000);
-    assert.ok(recordings[2].closed && button.disabled);
-    view.setSampleRate(DVB_RATE);
-    button.click();
-    const done=search();
-    assert.ok(recordings[3].closed && button.disabled);
-    await search();
-    await done;
-    assert.equal(button.disabled,false);
+    assert.deepEqual(recordings[1].messages.slice(0,-1).map(m=>m.iq[0]*32768),[9,10,11,12]);
+    recordings[1].send(new Blob());
+    assert.equal(downloads.length,2);
+});
+
+test('Aussetzer bleibt bei Kanalwechsel, neuer Rate und Suchlauf gesichert',async()=>{
+    for(const action of ['tune','rate','search']) {
+        const {view,$,recordings,search,downloads}=fixture();
+        const button=$('dvb-record');
+        signal(view,1);
+        button.click();
+        let done;
+        if(action==='tune') view.setFrequency(490e6,false);
+        if(action==='rate') view.setSampleRate(2048000);
+        if(action==='search') done=search();
+        assert.equal(recordings[0].messages.at(-1).decoder.frequencyHz,474e6);
+        recordings[0].send(new Blob());
+        assert.match(downloads[0].download,/474000000Hz/);
+        if(done) {
+            assert.equal(button.disabled,true);
+            assert.equal(view.captureRaw({frequency:474e6,rate:DVB_RATE}),undefined);
+            await search();
+            await done;
+        }
+    }
+});
+
+test('Ein einziger Aussetzer-Button speichert auch beim Testsignal',async()=>{
+    const html=readFileSync(new URL('../src/index.html',import.meta.url),'utf8');
+    assert.doesNotMatch(html,/dvb-history|Diagnose aufzeichnen/);
+    assert.match(html,/id="dvb-record".*>Aussetzer speichern</);
+    const {$,downloads}=fixture(474e6,'demo');
+    $('dvb-record').click();
+    assert.match(downloads[0].download,/474000000Hz-.*\.json$/);
+    const json=JSON.parse(await downloads[0].href.text());
+    assert.ok(json.triggerUtc);
+    assert.ok(json.seconds[0].events.some(e=>e.type==='dropout'));
 });
 
 test('DVB zeigt die Verschluesselung an den Tasten ohne zusaetzliche Statuszeile',()=>{
@@ -426,7 +455,7 @@ test('DVB-Suchtreffer, Standard und PLP bleiben nach Alle Kanaele und Neustart v
 
 test('60-s-Diagnose exportiert ohne Rohdaten und bleibt nach Empfangsstopp verfuegbar',async()=>{
     const {view,$,decoders,recordings,downloads}=fixture(570e6);
-    const button=$('dvb-history');
+    const button=$('dvb-record');
     assert.equal(button.disabled,false);
     const I=new Float32Array(400384);
     view.receiveSamples({frequency:570e6,I,Q:I,data:{rspGaps:1,rspGapOffsets:[{at:512,missing:336}]}});
@@ -434,13 +463,12 @@ test('60-s-Diagnose exportiert ohne Rohdaten und bleibt nach Empfangsstopp verfu
     decoders[0].send({rows:[{id:2004,label:'3sat HD',video:'HEVC',audio:'E-AC-3'}],id:2004});
     decoders[0].send({consumed:I.length,counters:{packets:72},rf:{rfWaitMs:1.75,rfWorkMs:6}});
     button.click();
-    assert.equal(view.captureRaw({frequency:570e6,rate:DVB_RATE}),false);
     assert.equal(recordings.length,0);
     view.setRunning(false);
     button.click();
     assert.equal(downloads.length,2);
     for (const file of downloads) {
-        assert.match(file.download,/570000000Hz-60s-.*\.json$/);
+        assert.match(file.download,/570000000Hz-.*\.json$/);
         const text=await file.href.text(), report=JSON.parse(text);
         assert.doesNotMatch(text,/rawIq|recording.cf32|"pcm"|meanI|meanQ/);
         const row=report.seconds[0];

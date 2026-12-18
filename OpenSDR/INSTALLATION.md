@@ -210,11 +210,14 @@ Das Testsignal auf **Kanal 21 (474 MHz)** enthält Farbbalken mit Prüfton (MPEG
 
 Für den Empfang mit Antenne stellt OpenSDR den RSPduo auf 8 MS/s bei 8 MHz Kanalbreite ein. RTL-SDR und KiwiSDR liefern dafür zu wenig Bandbreite. Die Betriebsart **DVB** erkennt DVB-T und DVB-T2 automatisch. Die Einträge der Radioskala allein belegen keinen Empfang.
 
-**Diagnose aufzeichnen** startet bei laufendem RSPduo-Empfang außerhalb des Suchlaufs eine Aufnahme, auch ohne empfangene Transportpakete. Nach zwei Sekunden I/Q-Daten startet der Browser den lokalen ZIP-Download (ca. 128 MB). Es erfolgt kein Upload. **Abbrechen**, Kanalwechsel oder Empfangsstopp verwerfen die Aufnahme.
+**Aussetzer speichern** markiert den Klick und startet nach kurzem Nachlauf einen lokalen Download. Es erfolgt kein Upload. Beim RSPduo puffert die App während des DVB-Empfangs außerhalb des Suchlaufs etwa fünf Sekunden I/Q-Daten im Arbeitsspeicher. Zur ZIP kommen bis zu eine Sekunde danach und bis zu 60 Sekunden Messwerte hinzu. Bei Empfangsstopp oder Kanalwechsel während des Nachlaufs wird der bisherige Ausschnitt gesichert. Ohne I/Q-Daten, etwa beim Testsignal oder nach Empfangsstopp, enthält der JSON-Download den Messverlauf.
 
-- `recording.cf32` enthält 16 Millionen I/Q-Paare vor der Gleichanteilkorrektur, abwechselnd I und Q als Float32 in Little-Endian-Reihenfolge.
-- `decoder.json` enthält Version, Aufnahmezeit, Frequenz, Empfangseinstellungen, erkannte Signalparameter und Programme.
-- `statistics.json` enthält USB-Zähler und Empfangsneustarts mit Sampleposition, Rückstau, verworfene Samples, Synchronisationsverluste, TS-Pakete und Fehler pro Decoderstufe. Bei `decoderComplete: false` fehlt die abschließende Rückmeldung des Decoders. Die I/Q-Daten sind vollständig.
+Die ZIP-Datei ist bei vollem Puffer rund 192 MB groß.
+
+- `recording.ci16` enthält die ursprünglichen I/Q-Paare vor der Gleichanteilkorrektur, abwechselnd I und Q als vorzeichenbehaftete 16-Bit-Ganzzahlen in Little-Endian-Reihenfolge. Division durch 32768 liefert die ursprünglichen Float32-Werte.
+- `decoder.json` enthält Version, Kanal, Empfängereinstellungen, Signalparameter, Programme und Wiedergabezustand. `triggerUtc` kennzeichnet den Klick und `triggerSample` die Grenze zwischen den bis zur Klickverarbeitung eingegangenen und späteren I/Q-Paaren. Pufferung und Reaktionszeit verschieben den sichtbaren oder hörbaren Fehler gegenüber dem Funksignal.
+- `statistics.json` ordnet jedem Eingangsblock seine Sampleposition, USB-Zähler, Lücken, Rückstau und die zugehörige Decoderquittung mit kumulativen Fehlerzählern zu. `decoderComplete: false` bedeutet, dass beim Export noch Quittungen fehlten.
+- `history.json` enthält die Messwerte und Ereignisse mit UTC-Zeit und Klickmarke (`dropout`).
 
 Bei mehreren unterstützten Datenströmen erscheint eine PLP-Auswahl. Signalparameter und Fehlerzähler enthält die Diagnose-ZIP. Die Bildausgabe richtet sich nach den Zeitstempeln von Bild und Ton und der aktuellen Position der Audioausgabe. Programme ohne Ton verwenden die Zeitstempel der Videobilder.
 

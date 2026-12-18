@@ -1,14 +1,13 @@
 // Je Zeile Schluessel, Spanisch, Niederlaendisch, Polnisch, Portugiesisch.
 export const extraLanguages = ["es","nl","pl","pt"];
 export const appTexts = {
-    "Diagnose aufzeichnen": ["Grabar diagnóstico", "Diagnose opnemen", "Zapisz diagnostykę", "Gravar diagnóstico"],
-    "60-s-Diagnose speichern": ["Guardar diagnóstico de 60 s", "Diagnose van 60 s opslaan", "Zapisz diagnostykę z 60 s", "Guardar diagnóstico de 60 s"],
-    "Speichert die letzten 60 Sekunden als JSON ohne I/Q-Rohdaten.": ["Guarda los últimos 60 segundos en JSON sin datos I/Q brutos.", "Slaat de laatste 60 seconden op als JSON zonder ruwe I/Q-gegevens.", "Zapisuje ostatnie 60 sekund jako JSON bez surowych danych I/Q.", "Guarda os últimos 60 segundos em JSON sem dados I/Q brutos."],
+    "Aussetzer speichern": ["Guardar corte", "Onderbreking opslaan", "Zapisz przerwę", "Guardar interrupção"],
+    "Markiert den Klick und speichert bis zu 60 s Messwerte lokal. Beim RSPduo enthält die ZIP auch I/Q-Daten von ca. 5 s davor und 1 s danach (ca. 192 MB).": ["Marca el clic y guarda localmente hasta 60 s de mediciones. Con RSPduo el ZIP incluye también unos 5 s de datos I/Q antes del clic y 1 s después (unos 192 MB).", "Markeert de klik en slaat tot 60 s aan meetgegevens lokaal op. Bij de RSPduo bevat het ZIP-bestand ook circa 5 s I/Q-gegevens vóór de klik en 1 s erna (circa 192 MB).", "Oznacza kliknięcie i zapisuje lokalnie do 60 s pomiarów. Dla RSPduo plik ZIP zawiera również dane I/Q z ok. 5 s przed kliknięciem i 1 s po nim (ok. 192 MB).", "Marca o clique e guarda localmente até 60 s de medições. Com o RSPduo o ZIP inclui também cerca de 5 s de dados I/Q antes do clique e 1 s depois (cerca de 192 MB)."],
+    "Aussetzer markiert …": ["Corte marcado …", "Onderbreking gemarkeerd …", "Przerwa oznaczona …", "Interrupção marcada …"],
+    "Messwerte ohne I/Q gespeichert": ["Mediciones guardadas sin I/Q", "Meetgegevens zonder I/Q opgeslagen", "Pomiary zapisane bez I/Q", "Medições guardadas sem I/Q"],
     "ZIP wird erstellt …": ["Creando ZIP …", "ZIP maken …", "Tworzenie ZIP …", "A criar ZIP …"],
     "ZIP-Download gestartet": ["Descarga ZIP iniciada", "ZIP-download gestart", "Rozpoczęto pobieranie ZIP", "Transferência do ZIP iniciada"],
     "Aufzeichnung fehlgeschlagen": ["Error de grabación", "Opname mislukt", "Błąd nagrywania", "Falha na gravação"],
-    "Aufzeichnung abgebrochen": ["Grabación cancelada", "Opname geannuleerd", "Nagrywanie anulowane", "Gravação cancelada"],
-    "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB": ["RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB"],
     "Alle Kanäle": ["Todos los canales", "Alle kanalen", "Wszystkie kanały", "Todos os canais"],
     "Suchergebnis": ["Resultados de búsqueda", "Zoekresultaten", "Wyniki wyszukiwania", "Resultados da pesquisa"],
     "Internetprogramm über HbbTV": ["Canal de Internet por HbbTV", "Internetkanaal via HbbTV", "Kanał internetowy przez HbbTV", "Canal de Internet via HbbTV"],

@@ -47,14 +47,15 @@ export class BufferedAudioPlayer {
         if (!length) return;
         const now = context.currentTime, duration = length / this.sampleRate;
         const diagnostics = this.diagnostics();
+        const aheadMs = this.nextAt === null ? null : (this.nextAt - now) * 1000;
         const reason = this.nextAt === null ? 'Audio-Pufferstarts' : this.nextAt < now ? 'Audio-Puffer leer'
             : this.nextAt < now + .005 ? 'Audio-Puffer knapp' : this.nextAt + duration > now + this.maxBuffer ? 'Audio-Rueckstau verworfen' : null;
         if (reason && reason !== 'Audio-Pufferstarts') {
-            this.log.warn('audio-buffer', reason, { aheadMs: Math.round((this.nextAt - now) * 1000), blockMs: Math.round(duration * 1000), sampleRate: this.sampleRate });
+            this.log.warn('audio-buffer', reason, { aheadMs: Math.round(aheadMs), blockMs: Math.round(duration * 1000), sampleRate: this.sampleRate });
         }
         if (diagnostics?.active) {
             for (const name of ['Audio-Pufferstarts', 'Audio-Puffer leer', 'Audio-Puffer knapp', 'Audio-Rueckstau verworfen']) diagnostics.count(name, name === reason ? 1 : 0);
-            if (this.nextAt !== null) diagnostics.sample('Audio-Vorlauf vor Block', (this.nextAt - now) * 1000, 'ms');
+            if (this.nextAt !== null) diagnostics.sample('Audio-Vorlauf vor Block', aheadMs, 'ms');
             diagnostics.sample('Audio-Blockdauer', duration * 1000, 'ms');
         }
         if (this.nextAt === null || this.nextAt < now + .005 || this.nextAt + duration > now + this.maxBuffer) {
@@ -71,7 +72,7 @@ export class BufferedAudioPlayer {
         source.start(startAt);
         this.nextAt += duration;
         if (diagnostics?.active) diagnostics.sample('Audio-Vorlauf nach Block', (this.nextAt - now) * 1000, 'ms');
-        return { startAt, endAt: this.nextAt, generation: this.generation };
+        return { startAt, endAt: this.nextAt, generation: this.generation, reason, aheadMs };
     }
     playbackState(now = performance.now()) {
         const context = this.context, running = !!(this.active && context?.state === 'running');

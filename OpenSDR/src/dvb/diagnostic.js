@@ -1,104 +1,118 @@
 // OpenSDR, GPL-3.0-or-later.
 import { channels, DVB_RATE } from './channels.js';
 
-let sequence = 0;
-const samples = 2*DVB_RATE;
+const utc = at => new Date(performance.timeOrigin + at).toISOString();
+const before = 5 * DVB_RATE, after = DVB_RATE;
 
-// Die Marken durchlaufen beide Worker in derselben Reihenfolge wie die I/Q-Bloecke.
-// So zaehlt auch bei Rueckstau nur die Verarbeitung zwischen den beiden Marken.
+// Im Empfangspfad nur zwei native Kopien, Umwandlung erst im ZIP-Worker.
+// Ganze Bloecke behalten, damit der DC-Startwert zum ersten Sample passt.
 export class DvbDiagnostic {
-    constructor({ version, hz, receiver, preferredPlp, state, rf, worker, progress, finish }) {
-        this.rf = rf;
-        this.worker = worker;
-        this.state = state;
-        this.progress = progress;
-        this.finish = finish;
-        this.id = ++sequence;
-        this.decoder = { version, frequencyHz:hz, channel:channels.find(c=>c.hz===hz)?.number ?? null,
-            receiver, preferredPlp:preferredPlp ?? null, sampleRateHz:DVB_RATE, samples, durationSeconds:samples/DVB_RATE,
-            format:'CF32 little-endian, interleaved I,Q, no header, before DC correction', initial:state() };
-        this.stats = { decoderComplete:false, discardedSamples:0, maxPendingSamples:0, usb:[], usbGaps:[], segments:[],
-            lockLosses:0, videoFrames:0, audioBlocks:0, unsupported:[] };
-        this.count = 0;
-        worker.onmessage = ({ data }) => this.stop(data);
-        worker.onerror = worker.onmessageerror = e => this.fail(e);
-        this.timeout = setTimeout(()=>this.fail(Error('DVB I/Q timeout')),10000);
+    constructor() {
+        this.blocks = [];
+        this.samples = 0;
+        this.queue = [];
     }
-    get recording() { return this.count < samples && !this.closed; }
-    capture({ rawIq, data={} }, pending, discarded) {
-        if (!this.recording || !rawIq) return 0;
-        const { I,Q,meanI,meanQ,offsetHz } = rawIq;
-        const count = Math.min(I.length,samples-this.count);
-        if (!this.count) {
-            Object.assign(this.decoder,{ startedUtc:new Date().toISOString(), meanI, meanQ, offsetHz });
-            this.rf.postMessage({ checkpoint:this.id });
+    raw({ I,Q }, { meanI,meanQ,offset }) {
+        let iq;
+        while (this.blocks.length && this.samples - this.blocks[0].count + I.length >= before) {
+            const oldest = this.blocks.shift();
+            this.samples -= oldest.count;
+            if (!oldest.pinned) iq = oldest.iq;
         }
-        const { rspGaps:gaps, rspDroppedBytes:droppedBytes, rspRestarts:restarts } = data;
-        for (const {at,missing,estimated} of data.rspGapOffsets || []) {
-            if (at<count) this.stats.usbGaps.push({ sample:this.count+at, missingSamples:missing, estimated:!!estimated });
+        if (iq?.length !== 2*I.length) iq = new Float32Array(2*I.length);
+        iq.set(I);
+        iq.set(Q,I.length);
+        return { iq, meanI, meanQ, offsetHz:offset, count:I.length };
+    }
+    input({ rawIq, data={} }, pending, discarded) {
+        const { rspGaps:gaps, rspDroppedBytes:droppedBytes, rspRestarts:restarts, rspGapOffsets=[] } = data;
+        const info = { receivedUtc:utc(performance.now()), usbSentAtMs:data.rspSentAt, pending, discarded, gaps, droppedBytes, restarts, rspGapOffsets };
+        // Pro weitergereichtem Block kommt genau eine geordnete Quittung zurueck.
+        if (!discarded) this.queue.push(info);
+        if (!rawIq) return;
+        const block = { ...rawIq, info };
+        this.blocks.push(block);
+        this.samples += block.count;
+        if (this.shot && this.shot.remaining) {
+            const count = Math.min(block.count,this.shot.remaining);
+            block.pinned = true;
+            this.shot.blocks.push(block);
+            this.shot.remaining -= count;
         }
-        const last = this.stats.usb.at(-1);
-        if (!last || gaps!==last.gaps || droppedBytes!==last.droppedBytes || restarts!==last.restarts)
-            this.stats.usb.push({ sample:this.count, gaps, droppedBytes, restarts });
-        this.stats.maxPendingSamples = Math.max(this.stats.maxPendingSamples,pending);
-        if (discarded) this.stats.discardedSamples += count;
-        this.worker.postMessage({ I,Q,count },[I.buffer,Q.buffer]);
-        this.count += count;
-        const percent = Math.floor(100*this.count/samples);
-        if (percent !== this.percent) this.progress(percent);
-        this.percent = percent;
-        return this.recording ? 0 : count;
     }
-    endInput() {
-        this.decoder.endedUtc = new Date().toISOString();
-        clearTimeout(this.timeout);
-        // Bei stehendem Decoder sind die Rohdaten trotzdem verwertbar.
-        this.timeout = setTimeout(()=>this.save(false),4000);
-        this.rf.postMessage({ checkpoint:-this.id });
+    consumed({ counters }) {
+        const info = this.queue.shift();
+        if (info) Object.assign(info,{ decodedUtc:utc(performance.now()), counters });
     }
-    observe(data) {
-        if (this.saving || this.closed) return;
-        const stats = this.stats;
-        if (data.checkpoint===this.id) {
-            this.segment = { lock:this.state().lock, start:data.counters, end:data.counters };
-            stats.segments.push(this.segment);
-            return;
+    mark({ version, hz, receiver, preferredPlp, state, history, finish, createWorker, at }) {
+        if (this.shot) return;
+        const triggerUtc = utc(at);
+        history.event('dropout',{ sample:this.samples },at);
+        const decoder = { version, frequencyHz:hz, channel:channels.find(c=>c.hz===hz)?.number ?? null,
+            receiver, preferredPlp:preferredPlp ?? null, sampleRateHz:DVB_RATE, triggerUtc, triggerSample:this.samples,
+            format:'CI16 little-endian, interleaved I,Q, divide by 32768, no header, before DC correction', initial:state() };
+        // Nur Referenzen festhalten. Der Ring laeuft fuer spaetere Klicks weiter.
+        for (const block of this.blocks) block.pinned = true;
+        this.shot = { blocks:this.blocks.slice(), remaining:after, decoder, state, history, finish, createWorker };
+        // Auch bei blockiertem USB/Decoder abschliessen. Etwas Nachlauf fuer die FEC.
+        this.timer = setTimeout(()=>this.save(),1500);
+    }
+    save() {
+        const shot = this.shot;
+        if (!shot) return;
+        this.shot = null;
+        clearTimeout(this.timer);
+        const { decoder, history, state, blocks, finish, createWorker } = shot;
+        const report = history.report(decoder.version);
+        report.triggerUtc = decoder.triggerUtc;
+        decoder.final = state();
+        const stats = { blocks:[], usbGaps:[], discardedSamples:0, maxPendingSamples:0, decoderComplete:true };
+        let samples = 0;
+        for (const { count:length, info, meanI, meanQ, offsetHz } of blocks) {
+            const count = Math.min(length,decoder.triggerSample + after - samples);
+            const { rspGapOffsets, ...details } = info;
+            stats.blocks.push({ sample:samples, count, meanI, meanQ, offsetHz, ...details });
+            for (const { at, missing, estimated } of rspGapOffsets) {
+                if (at<count) stats.usbGaps.push({ sample:samples+at, missingSamples:missing, estimated:!!estimated });
+            }
+            if (info.discarded) stats.discardedSamples += count;
+            else if (!info.decodedUtc) stats.decoderComplete = false;
+            stats.maxPendingSamples = Math.max(stats.maxPendingSamples,info.pending);
+            samples += count;
         }
-        if (!this.segment) return;
-        if (data.counters) this.segment.end = data.counters;
-        if (data.checkpoint===-this.id) return this.save(true);
-        if ('lock' in data) {
-            if (!data.lock) stats.lockLosses++;
-            this.segment = { lock:data.lock, start:{}, end:{} };
-            stats.segments.push(this.segment);
+        if (samples) {
+            const { meanI, meanQ, offsetHz } = blocks[0];
+            Object.assign(decoder,{ samples, durationSeconds:samples/DVB_RATE, meanI, meanQ, offsetHz,
+                firstBlockUtc:blocks[0].info.receivedUtc, lastBlockUtc:blocks.at(-1).info.receivedUtc });
         }
-        if (data.frame) stats.videoFrames++;
-        if (data.pcm) stats.audioBlocks++;
-        if (data.unsupported && !stats.unsupported.includes(data.unsupported)) stats.unsupported.push(data.unsupported);
-    }
-    save(complete) {
-        this.saving = true;
-        clearTimeout(this.timeout);
-        this.timeout = setTimeout(()=>this.fail(Error('DVB ZIP timeout')),15000);
-        const stats = this.stats;
-        stats.decoderComplete = complete;
-        stats.totals = {};
-        for (const {start,end} of stats.segments) {
-            for (const key of Object.keys(end)) stats.totals[key] = (stats.totals[key] || 0)+end[key]-(start[key] || 0);
-        }
-        this.decoder.final = this.state();
-        this.worker.postMessage({ decoder:this.decoder, statistics:stats });
-    }
-    fail(error) {
-        console.error('DVB diagnostic',error);
-        this.stop(null,true);
-    }
-    stop(blob, failed=false) {
-        if (this.closed) return;
-        this.closed = true;
-        clearTimeout(this.timeout);
-        if (this.decoder.startedUtc && !this.decoder.endedUtc) this.rf.postMessage({ checkpoint:-this.id });
-        this.worker.terminate();
-        this.finish(blob,failed,this.decoder);
+        let worker, timeout, done = false;
+        const complete = (blob,error) => {
+            if (done) return;
+            done = true;
+            clearTimeout(timeout);
+            worker?.terminate();
+            for (const block of blocks) block.pinned = false;
+            // Ein ausgefallener Worker kann noch Puffer besitzen.
+            if (error) {
+                console.error('DVB ZIP',error);
+                this.blocks = this.blocks.filter(b=>b.iq.byteLength);
+                this.samples = this.blocks.reduce((n,b)=>n+b.count,0);
+            }
+            finish(blob,report,decoder,stats);
+        };
+        if (!samples) return complete();
+        try {
+            worker = createWorker();
+            worker.onmessage = ({ data })=>{
+                if (data.iq) blocks[data.index].iq = data.iq;
+                else complete(data);
+            };
+            worker.onerror = worker.onmessageerror = e=>complete(null,e);
+            timeout = setTimeout(()=>complete(null,Error('DVB ZIP timeout')),15000);
+            blocks.forEach(({ iq },index)=>{
+                worker.postMessage({ iq,index,count:stats.blocks[index].count },[iq.buffer]);
+            });
+            worker.postMessage({ decoder, statistics:stats, history:report });
+        } catch (e) { complete(null,e); }
     }
 }

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.10.24 – DVB-Aussetzer speichern
+
+- Ein Klick auf „Aussetzer speichern“ ersetzt die zwei bisherigen Diagnosebuttons. Die lokale ZIP enthält die Klickmarke, bis zu 60 Sekunden Messwerte, Decoderparameter und die I/Q-Daten rund um den Aussetzer.
+- Beim RSPduo umfasst die Aufnahme etwa fünf Sekunden vor dem Klick und eine Sekunde danach. Die 16-Bit-Werte bleiben verlustfrei erhalten. Bei einem Empfangsstopp während der Aufnahme wird der vorhandene Ausschnitt gesichert.
+
 ## 2.2.10.23 – DVB-T2-Fehlerkorrektur
 
 - Die BCH-Fehlersuche verwendet das Berlekamp-Spurverfahren. Die äußere Fehlerkorrektur prüft bereits ab dem vierten LDPC-Durchlauf auf reparierbare Restfehler.

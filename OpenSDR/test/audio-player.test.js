@@ -23,7 +23,11 @@ test('Audio-Diagnose unterscheidet Start, knappen Puffer, Leerstand und Ruecksta
     await player.start(); await old.start();
     for (const time of [0, .168, .5, ...Array(20).fill(.5)]) {
         ac.currentTime = reference.currentTime = time;
-        const block = samples(.05); player.play(block); old.play(block);
+        const block = samples(.05); const timing = player.play(block); old.play(block);
+        if (time === .168) {
+            assert.equal(timing.reason,'Audio-Puffer knapp');
+            assert.equal(Math.round(timing.aheadMs),2);
+        }
         assert.equal(ac.nodes.at(-1).at, reference.nodes.at(-1).at);
         assert.deepEqual(ac.nodes.at(-1).buffer.data, reference.nodes.at(-1).buffer.data);
         assert.equal(player.nextAt, old.nextAt);

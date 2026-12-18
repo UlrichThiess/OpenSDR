@@ -12,14 +12,13 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-PT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
-    "Diagnose aufzeichnen": "Record diagnostics",
-    "60-s-Diagnose speichern": "Save 60 s diagnostics",
-    "Speichert die letzten 60 Sekunden als JSON ohne I/Q-Rohdaten.": "Saves the last 60 seconds as JSON without raw I/Q data.",
+    "Aussetzer speichern": "Save dropout",
+    "Markiert den Klick und speichert bis zu 60 s Messwerte lokal. Beim RSPduo enthält die ZIP auch I/Q-Daten von ca. 5 s davor und 1 s danach (ca. 192 MB).": "Marks the click and saves up to 60 s of measurements locally. For the RSPduo the ZIP also includes about 5 s of I/Q before and 1 s after the click (about 192 MB).",
+    "Aussetzer markiert …": "Dropout marked …",
+    "Messwerte ohne I/Q gespeichert": "Measurements saved without I/Q",
     "ZIP wird erstellt …": "Creating ZIP …",
     "ZIP-Download gestartet": "ZIP download started",
     "Aufzeichnung fehlgeschlagen": "Recording failed",
-    "Aufzeichnung abgebrochen": "Recording cancelled",
-    "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB": "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB",
     "Alle Kanäle": "All channels",
     "Suchergebnis": "Scan results",
     "Internetprogramm über HbbTV": "Internet channel via HbbTV",

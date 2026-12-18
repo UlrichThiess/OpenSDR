@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.2.10.23', error, stack: error?.stack,
+            const details = { version: '2.2.10.24', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.2.10.23" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.2.10.24" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.10.23</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/main" target="_blank" rel="noopener noreferrer">v2.2.10.24</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -250,8 +250,7 @@
         <div class="dab-controls"><label for="dvb-channel">Kanal</label><select id="dvb-channel"></select><button id="dvb-search" type="button">Suchen</button></div>
         <div id="dvb-plp-row" class="dab-controls" hidden><label for="dvb-plp">PLP</label><select id="dvb-plp"></select></div>
         <input id="dvb-service" type="hidden" value="" />
-        <button id="dvb-history" type="button" disabled data-help="Speichert die letzten 60 Sekunden als JSON ohne I/Q-Rohdaten.">60-s-Diagnose speichern</button>
-        <button id="dvb-record" type="button" disabled data-help="RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB">Diagnose aufzeichnen</button>
+        <button id="dvb-record" type="button" disabled data-help="Markiert den Klick und speichert bis zu 60 s Messwerte lokal. Beim RSPduo enthält die ZIP auch I/Q-Daten von ca. 5 s davor und 1 s danach (ca. 192 MB).">Aussetzer speichern</button>
         <p id="dvb-progress" role="status" hidden></p>
         <p id="dvb-record-status" role="status" hidden></p>
         <div id="dvb-services" class="dab-services" role="group" aria-label="DVB-T / T2"></div>
@@ -436,6 +435,6 @@
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.2.10.23"></script>
+  <script defer src="./assets/app.js?v=2.2.10.24"></script>
 </body>
 </html>

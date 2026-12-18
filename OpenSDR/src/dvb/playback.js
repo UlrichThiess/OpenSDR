@@ -49,11 +49,16 @@ export class DvbPlayback {
         this.lastVideo = this.lastDraw = this.displayed = null;
     }
     audio(timestamp, timing) {
-        if (!timing || !Number.isFinite(timestamp)) return;
+        if (!timing) {
+            this.history?.count('audioNotScheduled');
+            return;
+        }
+        if (!Number.isFinite(timestamp)) return;
+        this.history?.measure('audioAheadMs',timing.aheadMs);
         const blocks = this.blocks;
-        if (blocks.length && blocks[0].generation !== timing.generation) {
+        if ((blocks.length && blocks[0].generation !== timing.generation) || (timing.reason && timing.aheadMs != null)) {
             blocks.length = 0;
-            this.history?.event('audioRestart');
+            this.history?.event('audioRestart',{ reason:timing.reason, aheadMs:timing.aheadMs, ptsUs:timestamp });
             this.history?.count('audioRestarts');
         }
         blocks.push({ ...timing, timestamp });
@@ -135,7 +140,12 @@ export class DvbPlayback {
                 if (offset > -150000) {
                     try {
                         this.draw(due.frame);
-                        if (this.lastDraw != null) this.history?.measure('drawIntervalMs',now-this.lastDraw);
+                        if (this.lastDraw != null) {
+                            const intervalMs = now-this.lastDraw;
+                            this.history?.measure('drawIntervalMs',intervalMs);
+                            if (intervalMs >= 100) this.history?.event('drawGap',{ intervalMs,
+                                ptsDeltaMs:difference(due.frame.timestamp,this.displayed)/1000, queued:frames.length });
+                        }
                         this.lastDraw = now;
                         this.displayed = due.frame.timestamp;
                         this.history?.count('drawn');

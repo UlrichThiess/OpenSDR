@@ -200,7 +200,7 @@ window.OpenSDRPerformance = Object.freeze({ start: seconds => performanceDiagnos
 const radio = new Radio({ get: async () => {
     const source = $('source').value === 'demo' ? new DemoSource(() => state.mode)
         : new DcCorrectedSource(await usbProvider.get(), rate => receiverSource() === 'sdrplay' && (state.mode === 'DAB' || state.mode === 'DVB') ? 0 : rate / 32,
-            tuning => dvb?.captureRaw(tuning));
+            (tuning,block,correction) => dvb?.captureRaw(tuning,block,correction));
     return new AnalogProcessingSource(source, demodulator);
 } }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); dvb?.setSampleRate(rate); }, receiveSamples: block => {
     rfLevel.receiveSamples(block);

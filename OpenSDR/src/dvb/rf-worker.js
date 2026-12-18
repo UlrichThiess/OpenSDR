@@ -12,7 +12,6 @@ self.onmessage = ({ data }) => {
         rx=new DvbReceiver(send,data.plp);
         return;
     }
-    if (data.checkpoint) { port.postMessage(data); return; }
     if (data.resync) { rx.lost(); return; }
     const startMs = data.sentAt && performance.now();
     if (data.discontinuity) rx.lost();

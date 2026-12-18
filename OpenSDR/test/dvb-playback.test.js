@@ -223,3 +223,19 @@ test('Synchroner Decoderfehler ohne gepuffertes Schluesselbild wartet auf den na
     assert.equal(stats.counts.decoderErrors,1);
     media.close();
 });
+
+test('DVB markiert Zeichenpausen und den Grund eines Audiopuffer-Neustarts',t=>{
+    const {display,video,tick}=setup(t);
+    const events=[];
+    display.history={count(){},measure(){},event:(type,data)=>events.push({type,...data})};
+    display.audio(1000000,{generation:1,startAt:0,endAt:1});
+    video(1000000);
+    tick(0);
+    video(1200000);
+    tick(200);
+    display.audio(1400000,{generation:2,startAt:.4,endAt:.7,reason:'Audio-Puffer leer',aheadMs:-13});
+    assert.deepEqual(events,[
+        {type:'drawGap',intervalMs:200,ptsDeltaMs:200,queued:0},
+        {type:'audioRestart',reason:'Audio-Puffer leer',aheadMs:-13,ptsUs:1400000}
+    ]);
+});

@@ -80,10 +80,6 @@ self.onmessage = async ({ data }) => {
     },200);
     const count=Math.max(0,Math.min(4,(self.navigator?.hardwareConcurrency || 4)-2));
     const queue=new T2Queue(()=>new T2Worker(), count, block=>{
-        if (block.checkpoint) {
-            send({ checkpoint:block.checkpoint, counters:counters() });
-            return;
-        }
         if ('lock' in block) {
             const previous = counters();
             if (!block.lock) {

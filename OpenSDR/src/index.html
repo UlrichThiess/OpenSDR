@@ -250,8 +250,7 @@
         <div class="dab-controls"><label for="dvb-channel">Kanal</label><select id="dvb-channel"></select><button id="dvb-search" type="button">Suchen</button></div>
         <div id="dvb-plp-row" class="dab-controls" hidden><label for="dvb-plp">PLP</label><select id="dvb-plp"></select></div>
         <input id="dvb-service" type="hidden" value="" />
-        <button id="dvb-history" type="button" disabled data-help="Speichert die letzten 60 Sekunden als JSON ohne I/Q-Rohdaten.">60-s-Diagnose speichern</button>
-        <button id="dvb-record" type="button" disabled data-help="RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB">Diagnose aufzeichnen</button>
+        <button id="dvb-record" type="button" disabled data-help="Markiert den Klick und speichert bis zu 60 s Messwerte lokal. Beim RSPduo enthält die ZIP auch I/Q-Daten von ca. 5 s davor und 1 s danach (ca. 192 MB).">Aussetzer speichern</button>
         <p id="dvb-progress" role="status" hidden></p>
         <p id="dvb-record-status" role="status" hidden></p>
         <div id="dvb-services" class="dab-services" role="group" aria-label="DVB-T / T2"></div>

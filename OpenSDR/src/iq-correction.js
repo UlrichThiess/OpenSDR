@@ -82,10 +82,8 @@ export class DcCorrectedSource {
             this.current = tuning;
             this.correction = new IqCorrection(tuning.rate, tuning.offset);
         }
-        if (this.captureRaw?.(tuning)) {
-            const { meanI, meanQ } = this.correction;
-            block.rawIq = { I:block.I.slice(), Q:block.Q.slice(), meanI, meanQ, offsetHz:tuning.offset };
-        }
+        const rawIq = this.captureRaw?.(tuning,block,this.correction);
+        if (rawIq) block.rawIq = rawIq;
         this.correction.process(block.I, block.Q);
         return { ...block, frequency: tuning.frequency, data: { ...block.data, iqOffset: tuning.offset / tuning.rate } };
     }

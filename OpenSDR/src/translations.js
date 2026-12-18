@@ -1,13 +1,12 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
-    ["Diagnose aufzeichnen", "Enregistrer le diagnostic", "Registra diagnostica"],
-    ["60-s-Diagnose speichern", "Enregistrer le diagnostic de 60 s", "Salva diagnostica degli ultimi 60 s"],
-    ["Speichert die letzten 60 Sekunden als JSON ohne I/Q-Rohdaten.", "Enregistre les 60 dernières secondes en JSON sans données I/Q brutes.", "Salva gli ultimi 60 secondi in JSON senza dati I/Q grezzi."],
+    ["Aussetzer speichern", "Enregistrer la coupure", "Salva interruzione"],
+    ["Markiert den Klick und speichert bis zu 60 s Messwerte lokal. Beim RSPduo enthält die ZIP auch I/Q-Daten von ca. 5 s davor und 1 s danach (ca. 192 MB).", "Marque le clic et enregistre localement jusqu’à 60 s de mesures. Avec le RSPduo, le ZIP inclut aussi environ 5 s de données I/Q avant le clic et 1 s après (environ 192 Mo).", "Contrassegna il clic e salva in locale fino a 60 s di misure. Con RSPduo lo ZIP include anche circa 5 s di dati I/Q prima del clic e 1 s dopo (circa 192 MB)."],
+    ["Aussetzer markiert …", "Coupure marquée …", "Interruzione contrassegnata …"],
+    ["Messwerte ohne I/Q gespeichert", "Mesures enregistrées sans I/Q", "Misure salvate senza I/Q"],
     ["ZIP wird erstellt …", "Création du ZIP …", "Creazione ZIP …"],
     ["ZIP-Download gestartet", "Téléchargement du ZIP lancé", "Download ZIP avviato"],
     ["Aufzeichnung fehlgeschlagen", "Échec de l’enregistrement", "Registrazione non riuscita"],
-    ["Aufzeichnung abgebrochen", "Enregistrement annulé", "Registrazione annullata"],
-    ["RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB", "RSPduo · 8 MS/s · 2 s I/Q · ZIP ≈ 128 MB"],
     ["Alle Kanäle", "Tous les canaux", "Tutti i canali"],
     ["Suchergebnis", "Résultats de recherche", "Risultati della ricerca"],
     ["Internetprogramm über HbbTV", "Chaîne Internet via HbbTV", "Canale Internet tramite HbbTV"],

@@ -19,7 +19,6 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
     let channelKey, dropped = false;
     const byService = new Map(), showAll = new Set();
     let unsupported = '';
-    const saveHistory = $('dvb-history');
     const history = new DvbHistory(() => ({
         source:source(), frequencyHz:hz, standard:lock?.standard, plp:lock?.plp,
         service:selected, name:station()?.label, video:station()?.video, audio:station()?.audio, hidden:!!document.hidden
@@ -33,10 +32,9 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
     const preview = () => source() === 'demo';
 
     const record = $('dvb-record'), recordingStatus = $('dvb-record-status');
-    let diagnostic;
+    let diagnostic, saving = false;
     function recordButton() {
-        record.disabled = !diagnostic && !(active && running && !scan && rf && source()==='sdrplay' && rate===DVB_RATE);
-        record.textContent = t(diagnostic ? 'Abbrechen' : 'Diagnose aufzeichnen');
+        record.disabled = saving || !!scan || !history.rows.length;
     }
     function recordingMessage(text) {
         recordingStatus.hidden = !text;
@@ -49,40 +47,48 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         setTimeout(()=>URL.revokeObjectURL(url),60000);
         link.click();
     }
-    saveHistory.addEventListener('click',() => {
-        if (!history.rows.length) return;
-        try {
-            const report = history.report(version);
-            const stamp = report.endUtc.replace(/[:.]/g,'-');
-            const blob = new Blob([JSON.stringify(report,null,2)],{ type:'application/json' });
-            download('OpenSDR-DVB-'+report.seconds.at(-1).context.frequencyHz+'Hz-60s-'+stamp+'.json',blob);
-        } catch (e) { console.error('DVB history',e); recordingMessage(t('Aufzeichnung fehlgeschlagen')); }
-    });
-    function finishDiagnostic(blob,failed,metadata) {
-        diagnostic = null;
+    function finishDiagnostic(blob,report,decoder,statistics) {
+        saving = false;
         recordButton();
-        if (blob) {
-            try {
-                download('OpenSDR-DVB-'+metadata.frequencyHz+'Hz-'+metadata.startedUtc.replace(/[:.]/g,'-')+'.zip',blob);
-                recordingMessage(t('ZIP-Download gestartet'));
-                return;
-            } catch (e) { console.error('DVB ZIP',e); failed = true; }
-        }
-        recordingMessage(t(failed ? 'Aufzeichnung fehlgeschlagen' : 'Aufzeichnung abgebrochen'));
-    }
-    record.addEventListener('click',() => {
-        if (diagnostic) { diagnostic.stop(); return; }
-        if (record.disabled) return;
         try {
-            diagnostic = new DvbDiagnostic({
-                version, hz, receiver:receiver(hz), preferredPlp:found.plp?.[hz], rf,
-                state:()=>({ lock, selected, services:rows, unsupported, pendingSamples:pending, packets:lastCount, errors:lastErrors }),
-                worker:new DiagnosticWorker(), finish:finishDiagnostic,
-                progress:percent=>recordingMessage(percent===100 ? t('ZIP wird erstellt …') : percent+' %')
-            });
-            recordingMessage('0 %');
+            const stamp = report.triggerUtc.replace(/[:.]/g,'-');
+            const frequency = decoder?.frequencyHz ?? report.seconds.at(-1).context.frequencyHz;
+            const name = 'OpenSDR-DVB-'+frequency+'Hz-'+stamp;
+            if (blob) download(name+'.zip',blob);
+            else {
+                const json = JSON.stringify({ ...report, decoder, statistics },null,2);
+                download(name+'.json',new Blob([json],{ type:'application/json' }));
+            }
+            recordingMessage(t(blob ? 'ZIP-Download gestartet' : 'Messwerte ohne I/Q gespeichert'));
+        } catch (e) { console.error('DVB download',e); recordingMessage(t('Aufzeichnung fehlgeschlagen')); }
+    }
+    record.addEventListener('click',event => {
+        if (record.disabled) return;
+        const now = performance.now();
+        const at = event?.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
+        try {
+            if (!diagnostic) {
+                history.event('dropout',{},at);
+                finishDiagnostic(null,{ ...history.report(version), triggerUtc:new Date(performance.timeOrigin+at).toISOString() });
+                return;
+            }
+            saving = true;
             recordButton();
-        } catch (e) { console.error('DVB diagnostic',e); finishDiagnostic(null,true); }
+            recordingMessage(t('Aussetzer markiert …'));
+            diagnostic.mark({
+                version, hz, receiver:receiver(hz), preferredPlp:found.plp?.[hz], history, at,
+                state:()=>({ lock, selected, services:rows, unsupported, pendingSamples:pending, packets:lastCount, errors:lastErrors,
+                    displayedPtsUs:playback.displayed, videoFrames:playback.frames.length, audioBlocks:playback.blocks.length,
+                    audioClock:player.playbackState?.(performance.now()) }),
+                createWorker:()=>{ recordingMessage(t('ZIP wird erstellt …')); return new DiagnosticWorker(); },
+                finish:finishDiagnostic
+            });
+        } catch (e) {
+            saving = false;
+            recordButton();
+            console.error('DVB diagnostic',e);
+            recordingMessage(t('Aufzeichnung fehlgeschlagen'));
+        }
     });
 
     function choices() {
@@ -158,7 +164,8 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
     }
     function close() {
         history.stop();
-        diagnostic?.stop();
+        diagnostic?.save();
+        diagnostic = null;
         rf?.terminate(); decoder?.terminate(); rf = decoder = null;
         recordButton();
         pending = silentSamples = lastCount = lastErrors = 0; previousLoss = undefined; dropped = false; lock = null;
@@ -175,7 +182,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         close(); console.error(t('DVB-Decoder angehalten'));
     }
     function handle({ data }) {
-        diagnostic?.observe(data);
+        if (data.consumed) diagnostic?.consumed(data);
         history.decoder(data);
         if (data.frame) {
             if (scan) data.frame.close();
@@ -236,7 +243,9 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             const worker = decoder = new DecoderWorker();
             if (!scan) {
                 history.start();
-                saveHistory.disabled = false;
+                if (!preview() && rate === DVB_RATE) diagnostic = new DvbDiagnostic();
+                if (!saving) recordingMessage('');
+                recordButton();
             }
             worker.onmessage = event => { if (worker === decoder) handle(event); else event.data.frame?.close(); };
             worker.onerror = worker.onmessageerror = e => { if (worker === decoder) fail(e); };
@@ -349,12 +358,16 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         },
         setRunning(value) { running = value; if (!value) cancel(); if (active) reset(); },
         setSampleRate(value) {
-            if (rate !== value) diagnostic?.stop();
+            if (rate === value) return;
+            diagnostic?.save();
             rate = value;
+            diagnostic = rf && !scan && rate === DVB_RATE ? new DvbDiagnostic() : null;
             recordButton();
         },
-        captureRaw(tuning) {
-            return !!diagnostic?.recording && tuning.frequency===hz && tuning.rate===DVB_RATE;
+        captureRaw(tuning,block,correction) {
+            if (diagnostic && tuning.frequency===hz && tuning.rate===DVB_RATE) {
+                return diagnostic.raw(block,correction);
+            }
         },
         receiveSamples(block) {
             if (!rf || block.frequency !== hz || rate !== DVB_RATE) return;
@@ -365,13 +378,8 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             // Warteschlange mit neuer Synchronisation fortsetzen.
             const limit = scan ? DVB_RATE / 2 : 1.5*DVB_RATE;
             const discard = pending >= limit || (dropped && pending > limit - DVB_RATE/4);
-            let end = 0;
-            if (diagnostic?.recording) {
-                try { end = diagnostic.capture(block,pending,discard); }
-                catch (e) { diagnostic.fail(e); }
-            }
+            diagnostic?.input(block,pending,discard);
             if (discard) {
-                if (end) diagnostic.endInput();
                 history.count('discardedSamples',block.I.length);
                 if (!dropped) console.warn('DVB backlog', hz, pending);
                 dropped = true;
@@ -386,21 +394,11 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             const discontinuity = dropped || !!changed;
             dropped = false;
             previousLoss = loss;
-            const send = (start,stop,gap) => {
-                // Letzter Verbraucher nach Spektrum und Pegelmesser. Der
-                // RSP-Worker liefert eigene Puffer fuer jeden Leseauftrag.
-                const whole = !start && stop===block.I.length && block.I.buffer!==block.Q.buffer;
-                const re = whole ? block.I : block.I.slice(start,stop);
-                const im = whole ? block.Q : block.Q.slice(start,stop);
-                pending += re.length;
-                const breaks = rspGapOffsets.filter(p=>p.at>=start && p.at<stop).map(p=>p.at-start);
-                rf.postMessage({ re,im,discontinuity:gap,breaks,sentAt:performance.timeOrigin+performance.now() },[re.buffer,im.buffer]);
-            };
-            send(0,end || block.I.length,discontinuity);
-            if (end) {
-                diagnostic.endInput();
-                if (end < block.I.length) send(end,block.I.length,false);
-            }
+            // Letzter Verbraucher nach Spektrum und Pegelmesser.
+            const re = block.I, im = re.buffer===block.Q.buffer ? block.Q.slice() : block.Q;
+            pending += re.length;
+            const breaks = rspGapOffsets.filter(p=>p.at>=0 && p.at<re.length).map(p=>p.at);
+            rf.postMessage({ re,im,discontinuity,breaks,sentAt:performance.timeOrigin+performance.now() },[re.buffer,im.buffer]);
         },
         standard:() => lock?.standard || (preview() ? t('Testsignal') : 'DVB-T / T2'),
         select, station, services:() => scan ? [] : rows, choices, found, origin:() => scan?.origin, savedService:() => scan?.sid

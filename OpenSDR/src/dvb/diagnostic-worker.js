@@ -1,5 +1,5 @@
 // OpenSDR, GPL-3.0-or-later.
-// ZIP (Store). CRC und I/Q-Verschachtelung blockweise ausserhalb der Empfangsschleife.
+// ZIP (Store). CRC und Archivaufbau blockweise ausserhalb der Empfangsschleife.
 const table = Uint32Array.from({ length:256 }, (_,n) => {
     for (let i=0; i<8; i++) n = (n >>> 1) ^ (n & 1 ? 0xedb88320 : 0);
     return n;
@@ -53,19 +53,25 @@ function zip(files) {
 const chunks = [];
 let crc = 0;
 self.onmessage = ({ data }) => {
-    const { I,Q,count,decoder,statistics } = data;
-    if (I) {
-        const bytes = new Uint8Array(count*8);
-        const samples = new DataView(bytes.buffer);
+    const { iq,count,decoder,statistics,history } = data;
+    if (iq) {
+        // OpenRSP bridge.cpp liefert exakt int16 / 32768. Der letzte
+        // Block kann gekuerzt sein, Q beginnt trotzdem bei der vollen Laenge.
+        const bytes = new Uint8Array(count*4);
+        const view = new DataView(bytes.buffer);
+        const q = iq.length/2;
         for (let i=0; i<count; i++) {
-            samples.setFloat32(i*8,I[i],true);
-            samples.setFloat32(i*8+4,Q[i],true);
+            view.setInt16(4*i,iq[i]*32768,true);
+            view.setInt16(4*i+2,iq[q+i]*32768,true);
         }
         crc = crc32(bytes,crc);
         chunks.push(new Blob([bytes]));
+        // Nach der Blob-Kopie kann der Ring den Puffer sofort wiederverwenden.
+        self.postMessage({ iq,index:data.index },[iq.buffer]);
         return;
     }
     const blob = new Blob(chunks);
-    if (blob.size !== decoder.samples*8) throw Error('DVB I/Q length');
-    self.postMessage(zip([{name:'recording.cf32',blob,crc},json('decoder.json',decoder),json('statistics.json',statistics)]));
+    if (blob.size !== decoder.samples*4) throw Error('DVB I/Q length');
+    self.postMessage(zip([{name:'recording.ci16',blob,crc},json('decoder.json',decoder),
+        json('statistics.json',statistics),json('history.json',history)]));
 };
