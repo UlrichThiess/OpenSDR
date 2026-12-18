@@ -435,7 +435,7 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
     assert.equal(pending.length, 0); assert.equal(closed, 5); assert.equal(opened, false);
 });
 
-async function timeoutReceiver({ rate=2048000, claimFailures = 0, controlFailure = false, failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false, initialFlushError = false } = {}) {
+async function timeoutReceiver({ rate=2048000, disconnectProbe=false, claimFailures = 0, controlFailure = false, failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false, initialFlushError = false } = {}) {
     const m = await core(), next = fragments(), pending = [], starts = [], order = [];
     let opened = false, closing = false, frozen = false, opens = 0, flags = 0, flushBroken = initialFlushError, current;
     const check = () => assert.equal(opened && !closing, true, 'Keine Befehle waehrend Close');
@@ -454,7 +454,13 @@ async function timeoutReceiver({ rate=2048000, claimFailures = 0, controlFailure
                 order.push('claim-failed');
                 throw Object.assign(new Error('Unable to claim interface.'), { name: 'NetworkError' });
             }
-        }, clearHalt: async () => check(),
+        }, clearHalt: async () => {
+            check();
+            if (flushBroken==='halt') {
+                order.push('halt-failed');
+                throw Object.assign(new Error('Unable to clear endpoint.'),{name:'NetworkError'});
+            }
+        },
         selectAlternateInterface: async () => check(),
         close: async () => {
             assert.equal(closing, false); closing = true;
@@ -463,10 +469,19 @@ async function timeoutReceiver({ rate=2048000, claimFailures = 0, controlFailure
             if (!persistent) frozen = false;
             opened = closing = false; order.push('closed');
         },
-        controlTransferIn: async (_setup, length) => { check(); return { status: 'ok', data: new DataView(new ArrayBuffer(length)) }; },
+        controlTransferIn: async (setup, length) => {
+            check();
+            if (disconnectProbe && setup.requestType==='standard' && order.includes('control-reset')) {
+                disconnectProbe=false;
+                order.push('disconnect');
+                current=Object.create(device);
+                throw Object.assign(new Error('The device was disconnected.'),{name:'NotFoundError'});
+            }
+            return { status:'ok',data:new DataView(new ArrayBuffer(length)) };
+        },
         controlTransferOut: async (setup, data) => {
             check();
-            if (controlFailure && order.includes('flush-failed') && setup.request === 0x41 && setup.value === 0x8008 && flushBroken && !order.includes('control-reset')) {
+            if (controlFailure && (order.includes('flush-failed') || order.includes('halt-failed')) && setup.request === 0x41 && setup.value === 0x8008 && flushBroken && !order.includes('control-reset')) {
                 order.push('control-failed');
                 throw Object.assign(new Error('controlTransferOut failed'), { name:'NetworkError' });
             }
@@ -682,4 +697,24 @@ test('DVB erholt sich nach Timeout und einmaligem STOP-Lesefehler ohne Firmware-
         assert.equal(events[0].reads.receivedBytes,0);
         assert.ok(events[0].timeoutAt<=events[0].at);
     } finally { await source.close(); }
+});
+
+test('DVB uebersteht clearHalt-Fehler, blockierte Steuerung und Abmeldung bei GET_STATUS',async()=>{
+    const {source,events,freeze,order,starts,stats}=await timeoutReceiver({
+        rate:8000000,flushError:'halt',controlFailure:true,disconnectProbe:true
+    });
+    try {
+        freeze();
+        const block=await source.readSamples(2048000);
+        assert.equal(block.data.rspRestarts,1);
+        assert.deepEqual(order.filter(v=>!['open','closed'].includes(v)),
+            ['halt-failed','halt-failed','control-failed','control-reset','disconnect','reboot']);
+        assert.deepEqual(starts.at(-1),starts[0]);
+        assert.deepEqual(events.map(e=>e.stage),['start','failed','start','complete']);
+        assert.equal(events[0].reads.transfers,8);
+        assert.equal(events[0].reads.receivedBytes,0);
+        assert.equal(events[0].reads.lastErrorBeforeClose,undefined);
+    } finally { await source.close(); }
+    assert.equal(stats().pending,0);
+    assert.equal(stats().opened,false);
 });

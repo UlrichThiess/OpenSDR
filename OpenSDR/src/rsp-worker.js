@@ -15,6 +15,7 @@ const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias
 async function start(value) {
     // Bei 8 MS/s reichen vier Bulk-Auftraege nur fuer rund 65 ms.
     usb.transferDepth = value.rate === 8000000 ? 8 : 4;
+    usb.streamTimeoutMs = value.rate === 8000000 ? 1000 : 4000;
     deliveredGaps = 0;
     const result = await call('rsp_start', [value.rate, value.hz, value.tuner, value.antenna, value.lna, value.gr,
         +value.automatic, value.ppm, +value.bias, +value.fmNotch, +value.dabNotch, +value.amNotch]);
@@ -160,6 +161,11 @@ async function handle(type, value) {
         const devices = (await navigator.usb.getDevices()).filter(d => sameRsp(d, value.identity));
         if (devices.length !== 1) throw new Error('RSPduo nicht eindeutig gefunden. Gerät erneut auswählen.');
         device = devices[0]; await openRsp(device);
+        for (const type of ['disconnect','connect']) {
+            navigator.usb.addEventListener?.(type,event=>{
+                if (sameRsp(event.device,value.identity)) reportRecovery(type,'usb');
+            });
+        }
         importScripts(new URL('openrsp.js', value.base).href);
         module = await self.createOpenRsp({ locateFile: name => new URL(name, value.base).href });
         usb = new RspUsbTransport(device, module); module.usb = usb;

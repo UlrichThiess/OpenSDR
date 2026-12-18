@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.26 – RSPduo nach USB-Abmeldung
+
+- Bei laufendem, synchronisiertem Empfang mit 8 MS/s beginnt die Wiederherstellung nach einer Sekunde ohne vollständigen USB-Block. Beim Start und bei anderen Abtastraten gelten weiterhin vier Sekunden.
+- Scheitert beim Wiederanlauf bereits die Freigabe des Leseendpunkts, richtet OpenSDR diesen einmal neu ein. Geht die Verbindung während der Statusabfrage nach dem Busreset verloren, wartet OpenSDR innerhalb des bisherigen Zeitlimits auf die erneute Anmeldung desselben Geräts.
+- Die DVB-Diagnose erfasst USB-An- und Abmeldungen sowie den letzten Dateneingang und Transferfehler vor dem Schließen.
+
 ## 2.2.10.25 – DVB-T2 bei wechselnden Echos und RSPduo-Wiederanlauf
 
 - Bei 16K mit PP2 und Schutzintervall 19/128 korrigiert der Decoder zeitliche Änderungen einzelner Empfangspfade anhand der aktuellen Piloten. Ein Vergleich zweier Pilotabstände begrenzt die Korrektur bei Rauschen.

@@ -741,3 +741,53 @@ test('Bleibt EP0 blockiert, schliesst der Worker ohne weiteren Schreibbefehl',as
     await assert.rejects(restartRspFirmware(old,rebootUsb(async()=>[old]),true),/USB-Wiederherstellung fehlgeschlagen.*EP0 blocked/);
     assert.deepEqual([writes,reads,closes],[1,4,2]);
 });
+
+test('Ein einmaliger clearHalt-Fehler beim Wiederanlauf stellt EP1 vor dem ersten Flush-Read neu ein',async()=>{
+    const order=[];
+    const usb=new RspUsbTransport(device({opened:true,
+        clearHalt:async()=>{order.push('clear'); if (order.length===1) throw networkError('Unable to clear endpoint.');},
+        selectAlternateInterface:async (n,alt)=>order.push(alt),
+        transferIn:async()=>{order.push('read');return {status:'ok'};}
+    }),{});
+    usb.retryFlush=true;
+    await usb.stream(2);
+    assert.deepEqual(order.slice(0,5),['clear',0,3,'clear','read']);
+    assert.equal(order.length,36);
+    assert.equal(usb.retryFlush,false);
+});
+
+test('USB-Reset verwirft abgemeldetes Handle und wartet auf dieselbe Seriennummer',async()=>{
+    const order=[];
+    const stale=rebootDevice({opened:true,reset:async()=>order.push('reset'),
+        controlTransferIn:async()=>{order.push('lost');throw Object.assign(new Error('disconnected'),{name:'NotFoundError'});},
+        controlTransferOut:async()=>{order.push('failed');throw networkError('write');},
+        close:async()=>order.push('closed')
+    });
+    const ready=rebootDevice({controlTransferOut:async ({request})=>{order.push(request);return {status:'ok',bytesWritten:0};}});
+    const fresh=device(),other=device({serialNumber:'another',open:()=>assert.fail('wrong device')});
+    const polls=[[stale],[stale],[other],[ready,other],[fresh]];
+    assert.equal(await restartRspFirmware(stale,rebootUsb(async()=>polls.shift()),true),fresh);
+    assert.deepEqual(order,['failed','reset','closed','lost','closed',0x41,0x40]);
+});
+
+test('DVB meldet nach einer Sekunde ohne Daten den bereits vor Close abgewiesenen Bulk-Auftrag',async t=>{
+    t.mock.timers.enable({apis:['setTimeout','Date']});
+    const pending=[];
+    const usb=new RspUsbTransport(device({opened:true,
+        transferIn:()=>new Promise((_,reject)=>pending.push(reject)),
+        close:async()=>pending.forEach(reject=>reject(Object.assign(new Error('cancelled'),{name:'AbortError'})))
+    }),{});
+    usb.streamTimeoutMs=1000;
+    await usb.stream(0);
+    usb.aligned=true; usb.buffer={};
+    const failed=assert.rejects(usb.readRaw(),/USB-Zeitüberschreitung/);
+    pending.at(-1)(networkError('rejected early'));
+    await Promise.resolve();
+    t.mock.timers.tick(999);
+    assert.equal(usb.closing,undefined);
+    t.mock.timers.tick(1);
+    await failed;
+    await usb.close();
+    assert.equal(usb.timeoutReads.lastErrorBeforeClose.message,'rejected early');
+    assert.equal(usb.timeoutReads.receivedBytes,0);
+});
