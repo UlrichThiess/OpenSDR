@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-18",
+  "minKHz": 3000,
+  "maxKHzExclusive": 30000,
+  "eibiSnapshot": {
+    "season": "B26",
+    "source": "https://www.eibispace.de/dx/sked-b26.csv",
+    "updated": "2026-12-03"
+  },
+  "sources": [
+    {
+      "source": "EiBi",
+      "names": 475,
+      "frequencies": 1763,
+      "rows": 7677,
+      "rejected": 1,
+      "siteCodes": null
+    },
+    {
+      "source": "HFCC (BRC)",
+      "names": 73,
+      "frequencies": 655,
+      "rows": 3155,
+      "rejected": 0,
+      "siteCodes": 112,
+      "additionalFrequenciesVsEiBi": 54
+    },
+    {
+      "source": "Aoki / NDXC (CSV)",
+      "names": 565,
+      "frequencies": 800,
+      "rows": 4217,
+      "rejected": 0,
+      "siteCodes": null,
+      "additionalFrequenciesVsEiBi": 80
+    }
+  ],
+  "additionalDistinctFrequenciesVsEiBi": 123
+}

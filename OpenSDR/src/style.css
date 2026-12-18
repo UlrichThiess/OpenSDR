@@ -782,7 +782,10 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #traffic-filter[hidden] { display: none; }
 
 
-.dab-controls select, .dab-controls option, .dab-service { font-size: 14px; }
+.dab-controls select, .dab-controls option, .dab-service,
+.traffic-filter select, .traffic-filter option,
+.stations-filter select, .stations-filter option, .stations-filter input:is([type=date], [type=time]),
+.station-filter-details summary { font-size: 14px; }
 .dab-service > span { min-width: 0; overflow-wrap: anywhere; }
 
 .dab-station-row[aria-pressed=true] { border-color: #43d5c7; background: #235a5c; }

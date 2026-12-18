@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { normalizeLayout } from '../src/layout.js';
+
+test('Rechte Spalte im Standardlayout und nach dem Laden', () => {
+    const defaults = normalizeLayout(null);
+    assert.deepEqual(defaults.side, ['audio', 'bands', 'stations', 'video']);
+    assert.deepEqual(defaults.left, ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver']);
+    for (const id of ['bands', 'stations', 'video']) assert.equal(defaults.collapsed[id], true);
+    assert.deepEqual(normalizeLayout(defaults), defaults);
+    const custom = { ...defaults, left: [...defaults.left, 'bands'], side: ['stations', 'audio'], top: ['video'] };
+    assert.deepEqual(normalizeLayout(custom), custom);
+});
+
+test('Senderliste startet direkt mit Suche und Filter, Programmdaten bleiben fuer Live-Empfang', () => {
+    const read = file => readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
+    const html = read('index.html');
+    assert.ok(html.includes('id="station-live" hidden'));
+    assert.ok(html.includes('id="station-search"'));
+    assert.ok(html.includes('id="station-band"'));
+    assert.doesNotMatch(html + read('main.js'), /Sender finden|Sender, Kanäle und Sendepläne|OpenSDR · EiBi · OnAir|OnAir UKW · lokale Kopien/);
+});
+
+test('DVB, TMC und Senderliste nutzen dieselbe Schriftgroesse in den Auswahllisten', () => {
+    const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+    const group = css.split('}').find(rule => rule.includes('.dab-controls option'));
+    for (const selector of ['.dab-controls', '.traffic-filter', '.stations-filter']) {
+        assert.ok(group.includes(selector + ' select'));
+        assert.ok(group.includes(selector + ' option'));
+    }
+    assert.match(group, /font-size:\s*14px\b/);
+});

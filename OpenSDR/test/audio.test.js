@@ -81,7 +81,7 @@ test('Stummschalten behaelt Lautstaerke; ohne Wiedergabe zeigt die Analyse keine
 });
 
 test('Audiofenster wird vor der vorhandenen Senderliste ergaenzt und Anzeigeart gespeichert', () => {
-    assert.deepEqual(normalizeLayout(null).side, ['audio', 'stations']);
+    assert.deepEqual(normalizeLayout(null).side, ['audio', 'bands', 'stations', 'video']);
     assert.deepEqual(normalizeLayout({ left: ['stations'], side: [] }).left.slice(0, 2), ['audio', 'stations']);
     const placed = normalizeLayout({ top: ['audio'], side: ['stations'], collapsed: { audio: true }, heights: { audio: 450 } });
     assert.deepEqual(normalizeLayout(placed), placed); assert.equal(placed.heights.audio, 514);

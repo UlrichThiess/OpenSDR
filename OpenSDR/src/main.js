@@ -230,7 +230,7 @@ const radio = new Radio({ get: async () => {
         }
     }
 } })));
-const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationSource: '', custom: loadPresets(), favoriteSort: preferences.favoriteSort, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
+const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationError: '', custom: loadPresets(), favoriteSort: preferences.favoriteSort, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
 consoleDiagnostics.context = () => ({ version: APP_VERSION, source: receiverSource(), mode: state.mode, frequencyHz: state.hz, sampleRate: Number($('sample-rate').value), receiving: state.playing });
 window.addEventListener('pagehide', () => consoleDiagnostics.flush());
 let spec = new Float32Array(spectrum.size);
@@ -944,9 +944,11 @@ function renderStations() {
     const digital = state.mode === 'DAB' || tv;
     const liveOnly = digital && !query && band === 'all';
     document.querySelector('.stations-foot').hidden = liveOnly;
-    $('station-heading').textContent = liveOnly ? tv ? dvb.standard() : t('DAB-Programme') : t('Sender finden');
-    $('station-kind').textContent = liveOnly ? tv ? dvb.standard()+' · '+formatMHz(state.hz)+' MHz' : t('LIVE · DAB / DAB+') : 'OpenSDR · EiBi · OnAir';
-    $('station-description').textContent = liveOnly ? t('Programme des empfangenen Senderpakets') : t('Sender, Kanäle und Sendepläne');
+    $('station-live').hidden = !liveOnly;
+    if (liveOnly) {
+        $('station-heading').textContent = tv ? dvb.standard() : t('DAB-Programme');
+        $('station-kind').textContent = tv ? dvb.standard()+' · '+formatMHz(state.hz)+' MHz' : t('LIVE · DAB / DAB+');
+    }
     const channel = tv && dvbChannels.find(c => c.hz === state.hz)?.number;
     const services = tv ? dvb.services().filter(r => r.video).map(r => ({
         local:true, dvb:true, mode:'DVB', khz:state.hz/1000, channel:channel || dvb.standard(),
@@ -958,7 +960,8 @@ function renderStations() {
     const rows = liveOnly ? live : live.concat(matchingStations(stationDirectory(), {
         query, band, currentOnly, date: selectedDate(), hz: state.hz
     }));
-    $('station-source').textContent = liveOnly ? tv ? dvb.station()?.label || t('Kein freies TV-Programm') : state.dabEnsemble || t('Warte auf DAB-Senderpaket …') : state.stationSource;
+    $('station-source').textContent = liveOnly ? tv ? dvb.station()?.label || t('Kein freies TV-Programm') : state.dabEnsemble || t('Warte auf DAB-Senderpaket …') : state.stationError;
+    $('station-source').hidden = !liveOnly && !state.stationError;
     const note = ['all', 'sw'].includes(band)
         ? currentOnly ? t('EiBi zur gewählten UTC-Zeit') : t('Alle Sendezeiten')
         : $('station-band').selectedOptions[0].textContent;
@@ -1000,11 +1003,11 @@ function renderStations() {
 }
 
 async function loadStations() {
+    state.stationError = '';
     try {
         const data = window.OpenSDRStations;
         if (data) {
             state.stations = [...parseEibi(data.eibi), ...parseFm(data.fm)];
-            state.stationSource = tr`EiBi ${data.season} · OnAir UKW · lokale Kopien`;
             renderStations();
             return;
         }
@@ -1014,12 +1017,9 @@ async function loadStations() {
         state.stations = parseEibi(await response.text());
         const fm = await fetch(`${base}fm-de.csv`);
         if (fm.ok) state.stations.push(...parseFm(await fm.text()));
-        const metadata = await fetch(`${base}eibi-meta.json`);
-        const season = metadata.ok ? (await metadata.json()).season : 'B26';
-        state.stationSource = tr`EiBi ${season} · OnAir UKW · lokale Kopien`;
         renderStations();
     } catch (error) {
-        state.stationSource = t('EiBi-Daten konnten nicht geladen werden.');
+        state.stationError = t('EiBi-Daten konnten nicht geladen werden.');
         renderStations();
         showMessage(tr`Senderliste: ${error.message}`, true);
     }

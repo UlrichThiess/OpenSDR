@@ -69,9 +69,9 @@ Der eigene **Stumm**-Button neben **Einstellungen** schaltet nur den Ton ab. Emp
 
 | Grundspalten | Standardbelegung |
 | --- | --- |
-| 1 | Abstimmung, Favoriten, Betriebsart; darunter DAB, DVB-T / T2, DVB · Video, RDS, TMC, Bandwahl und Empfänger eingeklappt |
+| 1 | Abstimmung, Favoriten und Betriebsart. Darunter sind DAB, DVB-T / T2, RDS, TMC und Empfänger eingeklappt. |
 | 2–4 | Signal: Signalpegel und Spektrum oben, Frequenzskala mit Trenner in der Mitte, Wasserfall unten |
-| 5 | Audio mit Pegel, Spektrum und Wasserfall, darunter Senderliste eingeklappt |
+| 5 | Audio mit Pegel, Spektrum und Wasserfall. Darunter sind Bandwahl, Senderliste und DVB · Video eingeklappt. |
 
 - **Signal:** Signalpegel, Frequenzspektrum und Wasserfall liegen in einem gemeinsamen Fenster. Die Signalpegelhöhe hat einen eigenen Trenner (72 bis 220 Pixel, Standard 110 Pixel); der zweite liegt unter der gemeinsamen Frequenzskala. Ziehen oder ↑/↓ bzw. Bild ↑/↓ verteilt die Höhe bei gleichbleibender Fensterhöhe. Nur der aufgezogene Bereich wächst; Nachbarn geben von nah nach fern Höhe ab. Beim Verkleinern des ganzen Fensters schrumpft zuerst der Wasserfall, dann das Spektrum und zuletzt der Pegel bis zur Mindesthöhe. Beim Vergrößern wächst nur der Wasserfall. Trenner zwischen zwei minimalgroßen Bereichen sind gesperrt. Doppelklick oder Pos1 setzt die jeweilige Grenze zurück, Escape bricht ab. Verlorene Maus-Erfassung beendet einen Zug nicht; Loslassen übernimmt sofort. Die Aufteilung bleibt lokal und in JSON-Sicherungen gespeichert; die Wasserfallhistorie bleibt erhalten.
 - **Audio:** Das Audiofenster zeigt Pegel in dBFS, Spektrum, Wasserfall und Filter. Die Pegelhöhe hat einen eigenen Trenner (72 bis 220 Pixel, Standard 110 Pixel). Ein Klick auf die Pegelanzeige schaltet zwischen Balken und Zeiger um; der Zeigerbogen nutzt Breite und Höhe, sein Drehpunkt kann außerhalb der Anzeige liegen. Bei Änderung der Fensterhöhe schrumpft zuerst der Filter, dann der Wasserfall, das Spektrum und zuletzt der Pegel bis zu ihren Mindesthöhen; beim Vergrößern wächst nur der Filter. Innere Trenner verteilen bei gleicher Gesamthöhe um, wie im Signalfenster. Zwischen zwei minimalgroßen Bereichen sind sie inaktiv. Die Aufteilung wird gespeichert. Die Mindesthöhe beträgt 514 Pixel zuzüglich Filterfavoriten; sämtliche Favoriten bleiben sichtbar.
@@ -207,7 +207,7 @@ Gesamtanwendung mit DAB/DAB+: GPL-3.0-or-later. Bisheriger eigener Code weiterhi
 ## DVB-T und DVB-T2
 
 1. **Einstellungen → Quelle → Testsignal** oder **USB** mit einem RSPduo wählen.
-2. **DVB** anklicken oder **V** drücken. Die Fenster **DVB-T / T2** und **DVB · Video** öffnen sich unterhalb von DAB.
+2. **DVB** anklicken oder **V** drücken. Im Standardlayout öffnet sich **DVB-T / T2** links unter DAB und **DVB · Video** rechts unter der Senderliste.
 3. **Empfang starten** und einen Kanal auswählen. **Suchen** prüft mit dem RSPduo die UHF-Kanäle 21–48. Pro Kanal stehen einschließlich Abstimmung bis zu 1,6 Sekunden zur Verfügung. Nach dem Suchlauf zeigt die Liste den erkannten Standard. Ein Treffer bestätigt die Signalisierung, die Wiedergabe hängt von Signalqualität und Codec ab. **Abbrechen** stellt die ursprüngliche Auswahl wieder her. **Alle Kanäle** und **Suchergebnis** wechseln bei DAB und DVB zwischen der vollständigen Liste und den gespeicherten Treffern. Der Browser speichert die Treffer je Empfangsquelle und bei DVB auch den erkannten Standard.
 4. Eine Programmtaste oder einen Eintrag in der Senderliste anklicken. Ein Doppelklick auf die Kopfzeile oder den Höhenregler passt das Videofenster an das Bildformat an. Die Hilfe am Bild zeigt die Auflösung und die Codecs. Ein Doppelklick auf das Bild wechselt ins Vollbild. Ein weiterer Doppelklick führt zurück.
 

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.0.1 – Fensteranordnung und Senderliste
+
+- Rechts stehen im Standardlayout Audio, Bandwahl, Senderliste und DVB · Video in dieser Reihenfolge. Gespeicherte Fensterpositionen bleiben erhalten.
+- Die Auswahlfelder der TMC-Region und der Senderliste verwenden wie DVB-T / T2 eine Schriftgröße von 14 px.
+- Die Senderliste beginnt mit dem Suchfeld. Bei DAB und DVB bleiben die Programminformationen sichtbar.
+- Die [Kurzwellenstatistik](public/shortwave/README.md) vergleicht EiBi, HFCC und Aoki/NDXC. Für die Anzeige der Kurzwellenpläne verwendet OpenSDR weiterhin EiBi.
+
 ## 2.3.0 – DVB-T und DVB-T2 im Browser · 18. Dezember 2026
 
 - Die neue Betriebsart **DVB** (Taste **V**) empfängt unverschlüsselte Fernsehprogramme mit dem SDRplay RSPduo und einer UHF-Antenne. Der Suchlauf erkennt DVB-T und DVB-T2 automatisch auf den Kanälen 21 bis 48. Die Auswahl des Datenstroms (PLP) bleibt je Kanal gespeichert.
