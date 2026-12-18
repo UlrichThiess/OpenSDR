@@ -692,7 +692,7 @@ test('WASM setzt nach Lesestillstand, Flush-, Steuer- und zwei Claim-Fehlern den
     assert.equal(stats().opened, false);
 });
 
-// Bei 8 MS/s mehr als die bereits eingereihten 16 USB-Transfers lesen,
+// Bei 8 MS/s mehr als die bereits eingereihten 32 USB-Transfers lesen,
 // damit der simulierte Stillstand noch im ersten Aufruf erreicht wird.
 const stalledDvbRead = 3000000;
 test('DVB erholt sich nach Timeout und einmaligem STOP-Lesefehler ohne Firmware-Neustart',async()=>{
@@ -714,7 +714,7 @@ test('DVB erholt sich nach Timeout und einmaligem STOP-Lesefehler ohne Firmware-
         assert.equal(events[0].workerVersion,'test');
         assert.equal(events[0].reads.transferBytes,192*1024);
         assert.equal(events[0].reads.failedTransferTimeoutMs,160);
-        assert.equal(events[0].reads.transfers,16);
+        assert.equal(events[0].reads.transfers,32);
         assert.equal(events[0].reads.receivedBytes,0);
         assert.ok(events[0].timeoutAt<=events[0].at);
     } finally { await source.close(); }
@@ -732,7 +732,7 @@ test('DVB uebersteht clearHalt-Fehler, blockierte Steuerung und Abmeldung bei GE
             ['halt-failed','halt-failed','control-failed','control-reset','disconnect','reboot']);
         assert.deepEqual(starts.at(-1),starts[0]);
         assert.deepEqual(events.map(e=>e.stage),['start','failed','start','complete']);
-        assert.equal(events[0].reads.transfers,16);
+        assert.equal(events[0].reads.transfers,32);
         assert.equal(events[0].reads.receivedBytes,0);
         assert.equal(events[0].reads.lastErrorBeforeClose,undefined);
     } finally { await source.close(); }

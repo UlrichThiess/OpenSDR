@@ -15,9 +15,9 @@ async function closeUsb() {
 const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
 async function start(value) {
     // Bei DVB dieselbe Transfergroesse wie im nativen OpenRSP verwenden.
-    // 16 Auftraege mit je 192 KiB, zusaetzlich 32 fertige Bloecke im Rohpuffer.
+    // 32 Auftraege zu 192 KiB decken bei 8 MS/s rund 258 ms Worker-Pause ab.
     usb.transferBytes = value.rate === 8000000 ? 192*1024 : 384*1024;
-    usb.transferDepth = value.rate === 8000000 ? 16 : 4;
+    usb.transferDepth = value.rate === 8000000 ? 32 : 4;
     usb.bufferDepth = value.rate === 8000000 ? 32 : 8;
     usb.streamTimeoutMs = value.rate === 8000000 ? 1000 : 4000;
     // Nur bei einem bereits gemeldeten Fehler und ausbleibenden Daten.

@@ -912,7 +912,7 @@ function stationDirectory() {
     return directoryCache.rows;
 }
 
-let stationResults = [], shownStations = 0, lastStationSearch, lastLiveStation;
+let stationResults = [], shownStations = 0, lastStationSearch, lastLiveStation, lastDvbList;
 function appendStations() {
     const list = $('stations');
     const page = stationResults.slice(shownStations, shownStations + 80);
@@ -951,6 +951,21 @@ function renderStations() {
     const list = $('stations');
     const key = JSON.stringify([query, band, currentOnly, state.mode]);
     const keep = key === lastStationSearch;
+    // Bei gleicher DVB-Liste Fokus und Scrollposition auch beim Minutenwechsel
+    // erhalten. Eine neue Auswahl aendert nur die Markierung.
+    const dvbList = liveOnly && tv ? JSON.stringify(rows) : null;
+    if (dvbList) lastLiveStation = undefined;
+    if (keep && dvbList && dvbList === lastDvbList) {
+        const selected = dvb.station()?.id;
+        for (let i=0; i<shownStations; i++) {
+            const pressed = String(rows[i].service === selected);
+            if (list.children[i].getAttribute('aria-pressed') !== pressed)
+                list.children[i].setAttribute('aria-pressed',pressed);
+        }
+        matchFrequency();
+        return;
+    }
+    lastDvbList = dvbList;
     const previous = keep ? list.scrollTop : 0;
     const count = keep ? shownStations : 80;
     lastStationSearch = key;

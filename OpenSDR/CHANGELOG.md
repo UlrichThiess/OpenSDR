@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.34 – DVB-Senderliste und RSPduo
+
+- Bei kurzen Empfangslücken bleiben PLP-Auswahl, Sendertasten und Programmname an ihrem Platz. Die Senderliste behält bei unveränderten DVB-Programmen den Fokus und die Scrollposition.
+- Der Decoder verarbeitet eine geänderte Programmzuordnung erst nach Eingang aller Abschnitte. Unveränderte Programme desselben Transportstroms bleiben verfügbar.
+- Bei 8 MS/s stehen 32 USB-Leseaufträge zu je 192 KiB bereit. Damit hat der RSPduo wieder rund 258 ms Reserve für Verzögerungen beim Nachreichen von Aufträgen.
+
 ## 2.2.10.33 – RSPduo bei DVB-Empfang
 
 - Die Frist von 160 ms beginnt auch bei einem USB-Fehler zwischen zwei Lesevorgängen oder beim ersten offenen Auftrag. Weitere Fehler verlängern sie nicht. Neue Daten heben die Frist auf.

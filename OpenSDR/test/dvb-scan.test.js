@@ -576,3 +576,60 @@ test('FEC-Rueckstau wird vor der geordneten Empfangsquittung gemeldet',async()=>
     worker.onmessage({data:[null]});
     assert.deepEqual(msgs.filter(m=>m.consumed).map(m=>m.consumed),[DVB_RATE/4,DVB_RATE/4]);
 });
+
+test('Kanal 33 behaelt PLP-Zeile, Auswahlliste und Sendertasten waehrend einer USB-Luecke',()=>{
+    const {view,$,decoders}=fixture(570e6);
+    const send=data=>decoders[0].send(data);
+    const lock={standard:'DVB-T2',network:12290,system:26117,plps:[0,1],plp:0};
+    const rows=[{id:2001,label:'ZDF HD',video:'HEVC'},{id:2003,label:'zdf_neo HD',video:'HEVC'}];
+    send({lock});
+    send({rows,id:2003});
+    const selector=$('dvb-plp'), options=selector.children, buttons=$('dvb-services').children;
+    for (let i=0;i<3;i++) {
+        send({lock:null});
+        assert.equal($('dvb-plp-row').hidden,false);
+        assert.equal(view.standard(),'DVB-T2');
+        assert.equal(view.station().id,2003);
+        send({lock:{...lock,plps:[0,1]}});
+        assert.equal(selector.children,options);
+        assert.equal(selector.value,'0');
+        assert.equal($('dvb-services').children,buttons);
+        assert.equal(buttons[1]['aria-pressed'],'true');
+    }
+    send({lock:{...lock,plps:[1],plp:1}});
+    assert.equal($('dvb-plp-row').hidden,true);
+    assert.equal(selector.value,'1');
+    view.setFrequency(578e6);
+    assert.equal(view.services().length,0);
+    assert.equal(view.standard(),'DVB-T / T2');
+});
+
+test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten Zeilen',()=>{
+    const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+    const code=main.slice(main.indexOf('function digitalStationElement('),main.indexOf('function stationElement('))+
+        main.slice(main.indexOf('let stationResults ='),main.indexOf('async function loadStations('));
+    const make=()=>Object.assign(element(),{value:'',append(...items){this.children.push(...items);},
+        getAttribute(name){return this[name];},addEventListener(){}});
+    const fields={},$=id=>fields[id]??=make();
+    $('station-band').value='all';
+    const rows=[{id:2001,label:'ZDF HD',video:'HEVC'},{id:2003,label:'zdf_neo HD',video:'HEVC'}];
+    let selected=1;
+    const render=runInNewContext(code+'\nrenderStations',{$,t,tr,locale,document:{querySelector:make,createElement:make},
+        state:{mode:'DVB',hz:570e6},dvbChannels:channels,formatMHz:hz=>hz/1e6,
+        dvb:{services:()=>rows,station:()=>rows[selected],standard:()=>'DVB-T2'},
+        stationMatches:()=>true,matchFrequency(){}});
+    render();
+    const list=$('stations'), first=list.children[0], second=list.children[1];
+    list.scrollTop=42;
+    render();
+    selected=0;
+    render();
+    assert.equal(list.children[0],first);
+    assert.equal(list.children[1],second);
+    assert.equal(first['aria-pressed'],'true');
+    assert.equal(second['aria-pressed'],'false');
+    assert.equal(list.scrollTop,42);
+    rows.pop();
+    render();
+    assert.equal(list.children.length,1);
+});

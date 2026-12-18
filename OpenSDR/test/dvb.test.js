@@ -180,3 +180,36 @@ test('Transport meldet Paketfehler nur auf Bild und Ton des ausgewaehlten Progra
         {pid:2120,track:'audio',reason:'continuity',previous:0,current:2}
     ]);
 });
+
+test('Neue PAT desselben Transportstroms behaelt bekannte Programme bis zur vollstaendigen Zuordnung',()=>{
+    const updates=[];
+    const ts=new Transport((rows,id)=>updates.push({rows,id}),()=>{},2);
+    receive(ts);
+    const rows=[...ts.services.values()], current=ts.selected;
+    const stream=ts.patVersion>>5, version=(ts.patVersion+1)&31;
+    const pat=(id,part,last,entries)=>{
+        const bytes=[0,0xb0,9+4*entries.length,id>>8,id&255,0xc1|(version<<1),part,last];
+        for (const r of entries) bytes.push(r.id>>8,r.id&255,0xe0|(r.pmt>>8),r.pmt&255);
+        let crc=-1;
+        for (const v of bytes) {
+            crc^=v<<24;
+            for(let i=0;i<8;i++) crc=(crc<<1)^(crc<0?0x04c11db7:0);
+        }
+        ts.table(0,Uint8Array.from([...bytes,crc>>>24,crc>>>16,crc>>>8,crc]));
+    };
+    updates.length=0;
+    pat(stream,1,1,rows.slice(1));
+    assert.equal(ts.selected,current);
+    ts.discontinuity();
+    pat(stream,0,1,rows.slice(0,1));
+    assert.notEqual(ts.patVersion&31,version);
+    pat(stream,1,1,rows.slice(1));
+    assert.equal(ts.patVersion&31,version);
+    assert.equal(ts.selected.id,2);
+    assert.equal(ts.selected.label,'Testbild');
+    assert.equal(updates.length,0);
+    pat(stream+1,0,0,rows);
+    assert.equal(ts.selected,undefined);
+    assert.equal(ts.names.size,0);
+    assert.equal(updates.at(-1).rows.length,0);
+});

@@ -39,6 +39,7 @@ export class Transport {
     discontinuity() {
         // Keine angefangenen Pakete ueber eine Empfangsluecke hinweg verbinden.
         this.sections.clear(); this.cc.clear(); this.pes.clear();
+        this.pendingPat = null;
     }
     select(id) {
         this.preferred = id;
@@ -72,15 +73,37 @@ export class Transport {
         if (end < 8 || !(b[5] & 1) || !validCrc(b)) return;
         if (pid === 0 && b[0] === 0) {
             const version = be16(b,3)*32 + ((b[5]>>1)&31);
-            if (version !== this.patVersion) {
-                if (this.patVersion>=0 && (this.patVersion>>5)!==(version>>5)) this.names.clear();
-                this.services.clear(); this.patVersion = version;
+            if (version === this.patVersion || b[6]>b[7] || (end-8)%4) return;
+            // Die neue PAT erst nach allen Abschnitten uebernehmen. Eine
+            // Versionsaenderung allein macht vorhandene PMTs nicht ungueltig.
+            const count = b[7]+1;
+            if (this.pendingPat?.version !== version || this.pendingPat.parts.length !== count)
+                this.pendingPat = { version, parts:Array(count).fill(null) };
+            const { parts } = this.pendingPat;
+            const entries = [];
+            for (let i = 8; i < end; i+=4) {
+                const id = be16(b,i), pmt = pid13(b,i+2);
+                if (id) entries.push({ id, pmt });
+            }
+            parts[b[6]] = entries;
+            if (parts.includes(null)) return;
+            this.pendingPat = null;
+            const same = (this.patVersion>>5) === (version>>5);
+            if (!same) {
+                if (this.patVersion>=0) this.names.clear();
                 this.discontinuity();
             }
-            for (let i = 8; i+4 <= end; i+=4) {
-                const id = be16(b,i), pmt = pid13(b,i+2);
-                if (id && !this.services.has(pmt)) this.services.set(pmt,{ id, pmt });
+            const next = new Map();
+            for (const part of parts) for (const entry of part) {
+                const old = this.services.get(entry.pmt);
+                next.set(entry.pmt, same && old?.id === entry.id ? old : entry);
             }
+            for (const [pid,row] of this.services) if (next.get(pid) !== row) {
+                this.sections.delete(pid);
+                this.cc.delete(pid);
+            }
+            this.services = next;
+            this.patVersion = version;
         } else if (pid === 17 && b[0] === 0x42) {
             for (let i = 11; i+5 <= end;) {
                 const id = be16(b,i), next = i+5+length12(b,i+3);

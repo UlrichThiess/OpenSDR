@@ -166,7 +166,7 @@ test('Bei 8 MS/s wird ein Paketsprung erst im betroffenen Leseblock gemeldet', a
         assert.equal(depth(),4);
         assert.equal(size(),384*1024);
         await source.setSampleRate(8000000);
-        assert.equal(depth(),16);
+        assert.equal(depth(),32);
         assert.equal(size(),192*1024);
         assert.equal(capacity(),32);
         const first=await source.readSamples(100000);

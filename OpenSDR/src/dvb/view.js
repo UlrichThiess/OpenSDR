@@ -16,7 +16,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
     let active = false, running = false, hz = 0, rate = 0, selected = null, rows = [], lock = null;
     let rf, decoder, scan, pending = 0, fecPending = 0, previousLoss, silentSamples = 0, lastCount = 0, lastErrors = 0;
     const plp = $('dvb-plp');
-    let channelKey, dropped = false;
+    let channelKey, displayedLock = null, dropped = false;
     const byService = new Map(), showAll = new Set();
     let unsupported = '';
     const history = new DvbHistory(() => ({
@@ -169,6 +169,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         rf?.terminate(); decoder?.terminate(); rf = decoder = null;
         recordButton();
         pending = fecPending = silentSamples = lastCount = lastErrors = 0; previousLoss = undefined; dropped = false; lock = null;
+        displayedLock = null;
         $('dvb-plp-row').hidden = true;
         clearVideo(); programs([],null);
     }
@@ -207,11 +208,17 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         if ('lock' in data) {
             lock = data.lock;
             lastCount = lastErrors = silentSamples = 0;
-            $('dvb-plp-row').hidden = !lock?.plps || lock.plps.length < 2;
-            if (lock?.plps) {
-                plp.replaceChildren(...lock.plps.map(id => new Option(String(id),id)));
-                plp.value = String(lock.plp);
+            // Bei einer Empfangsluecke nur die Messung unterbrechen. Die
+            // PLP-Zeile bleibt stehen, damit die Sendertasten nicht springen.
+            if (lock) {
+                const ids = lock.plps || [], old = displayedLock?.plps || [];
+                if (ids.length !== old.length || ids.some((id,i)=>id!==old[i])) {
+                    plp.replaceChildren(...ids.map(id => new Option(String(id),id)));
+                }
+                if (ids.length && plp.value !== String(lock.plp)) plp.value = String(lock.plp);
+                $('dvb-plp-row').hidden = ids.length < 2;
                 plp.disabled = !!scan;
+                displayedLock = lock;
             }
         }
         if (data.consumed) {
@@ -327,7 +334,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         persist();
     }
     plp.addEventListener('change',() => {
-        if (!lock?.plps?.includes(Number(plp.value)) || scan) return;
+        if (!displayedLock?.plps?.includes(Number(plp.value)) || scan) return;
         (found.plp ??= {})[hz] = Number(plp.value);
         $('dvb-service').value = '';
         reset(); persist();
@@ -419,7 +426,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             rf.postMessage({ re,im,discontinuity,breaks, gain:block.data?.rspGain,
                 receivedMs:block.data?.rspSentAt ?? performance.timeOrigin+performance.now(),sentAt:performance.timeOrigin+performance.now() },[re.buffer,im.buffer]);
         },
-        standard:() => lock?.standard || (preview() ? t('Testsignal') : 'DVB-T / T2'),
+        standard:() => displayedLock?.standard || (preview() ? t('Testsignal') : 'DVB-T / T2'),
         select, station, services:() => scan ? [] : rows, choices, found, origin:() => scan?.origin, savedService:() => scan?.sid
     };
 }
