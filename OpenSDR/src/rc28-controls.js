@@ -5,9 +5,11 @@ import { MIN_HZ, MAX_HZ } from './frequency.js';
 const labels = {
     connect: ['Verbinden …', 'Connect …', 'Connecter …', 'Connetti …', 'Conectar …', 'Verbinden …', 'Połącz …', 'Ligar …'],
     sensitivity: ['Empfindlichkeit', 'Sensitivity', 'Sensibilité', 'Sensibilità', 'Sensibilidad', 'Gevoeligheid', 'Czułość', 'Sensibilidade'],
+    veryLow: ['Sehr niedrig', 'Very low', 'Très faible', 'Molto bassa', 'Muy baja', 'Zeer laag', 'Bardzo niska', 'Muito baixa'],
     low: ['Niedrig', 'Low', 'Faible', 'Bassa', 'Baja', 'Laag', 'Niska', 'Baixa'],
     normal: ['Normal', 'Normal', 'Normale', 'Normale', 'Normal', 'Normaal', 'Normalna', 'Normal'],
     high: ['Hoch', 'High', 'Élevée', 'Alta', 'Alta', 'Hoog', 'Wysoka', 'Alta'],
+    veryHigh: ['Sehr hoch', 'Very high', 'Très élevée', 'Molto alta', 'Muy alta', 'Zeer hoog', 'Bardzo wysoka', 'Muito alta'],
     connected: ['Verbunden', 'Connected', 'Connecté', 'Connesso', 'Conectado', 'Verbonden', 'Połączono', 'Ligado'],
     unavailable: ['WebHID nicht verfügbar', 'WebHID unavailable', 'WebHID indisponible', 'WebHID non disponibile', 'WebHID no disponible', 'WebHID niet beschikbaar', 'WebHID niedostępne', 'WebHID indisponível'],
     step: ['Schrittweite', 'Step size', 'Pas', 'Passo', 'Paso', 'Stapgrootte', 'Krok', 'Passo'],
@@ -108,7 +110,9 @@ export function initRc28({ settings, read, tune, step, save, report, muted, hid 
     }
     const sensitivity = el('sensitivity');
     el('sensitivity-label').textContent = text('sensitivity');
-    for (const level of Object.keys(sensitivityDivisors)) sensitivity.add(new Option(text(level), level));
+    for (const [level, pulses] of Object.entries(sensitivityDivisors)) {
+        sensitivity.add(new Option(text(level) + ' (' + pulses + 'x)', level));
+    }
     sensitivity.value = settings.sensitivity;
     sensitivity.addEventListener('change', () => {
         queue.clear();

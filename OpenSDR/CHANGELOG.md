@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.10.30 – ICOM RC-28
+
+- Die fünf Stufen der Empfindlichkeit zeigen die Impulse pro Frequenzschritt direkt im Auswahlmenü an. Die Voreinstellung „Normal (16x)“ entspricht 16 Impulsen bei langsamer Drehung.
+
 ## 2.2.10.29 – DVB-T2 und ICOM RC-28
 
 - Bei DVB-T2 mit verschachtelter 64-QAM und Coderate 3/5 begrenzt der Decoder den Einfluss einzelner stark überbewerteter Träger. Ein zweiter Korrekturversuch gilt dann nur für den betroffenen Block. Das Rechenbudget bleibt gleich.

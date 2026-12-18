@@ -26,7 +26,7 @@ Unter **Einstellungen** lassen sich ein Maidenhead-Locator mit vier, sechs oder 
 
 Unter **Einstellungen → ICOM RC-28 → Verbinden …** den per USB angeschlossenen Drehgeber in Chrome oder Edge freigeben. Die Verbindung läuft direkt über WebHID auf HTTPS oder localhost und bleibt beim Wechsel zwischen USB, KiwiSDR und Testsignal bestehen. Bei bestehender Freigabe verbindet OpenSDR den Drehgeber nach dem erneuten Anschließen automatisch. Die Schaltfläche **Verbinden …** ist nur sichtbar, solange keine Verbindung besteht.
 
-**Empfindlichkeit** legt bei langsamer Drehung die Anzahl der Impulse pro Frequenzschritt fest. Niedrig benötigt 32 Impulse, Normal acht und Hoch zwei. Normal ist voreingestellt und entspricht der früheren Stufe „Sehr niedrig“. Die gewählte Frequenzschrittweite bleibt erhalten.
+**Empfindlichkeit** legt bei langsamer Drehung die Anzahl der Impulse pro Frequenzschritt fest. Zur Wahl stehen „Sehr niedrig (64x)“, „Niedrig (32x)“, „Normal (16x)“, „Hoch (8x)“ und „Sehr hoch (4x)“. Voreingestellt ist „Normal (16x)“. Die gewählte Frequenzschrittweite bleibt erhalten.
 
 Das Rad stimmt mit der markierten Frequenzstelle ab. Schnelles Drehen beschleunigt die Abstimmung. F1 wählt die nächstkleinere, F2 die nächstgrößere Schrittweite. PTT schaltet den Ton aus oder wieder ein. Es gibt keine Sendefunktion. Alle drei Tasten lassen sich auch mit Frequenzschritten, Lautstärke oder „Aus“ belegen. Die Belegung wird mit den Einstellungen gesichert.
 

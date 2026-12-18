@@ -183,7 +183,9 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     assert.equal(ui['rc28-connect'].textContent, 'Verbinden …');
     const sensitivity = ui['rc28-sensitivity'];
     assert.equal(sensitivity.value, 'normal');
-    assert.deepEqual(sensitivity.options.map(option => option.text), ['Niedrig', 'Normal', 'Hoch']);
+    assert.deepEqual(sensitivity.options.map(option => option.text), [
+        'Sehr niedrig (64x)', 'Niedrig (32x)', 'Normal (16x)', 'Hoch (8x)', 'Sehr hoch (4x)'
+    ]);
     device.input(1, 1);
     sensitivity.value = 'low';
     sensitivity.emit('change');
@@ -208,8 +210,8 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     assert.equal(ui['rc28-connect'].hidden, false);
 });
 
-test('RC-28 uebernimmt Sehr niedrig als Normal und setzt entfallene und ungueltige Stufen zurueck', () => {
-    for (const sensitivity of [undefined, 'veryLow', 'medium', 'unknown', 0, 'toString', null]) {
+test('RC-28 setzt entfallene und ungueltige Stufen auf Normal zurueck', () => {
+    for (const sensitivity of [undefined, 'medium', 'unknown', 0, 'toString', null]) {
         const saved = rc28Settings({ enabled: true, f1: 'up', sensitivity });
         assert.equal(saved.sensitivity, 'normal');
         assert.equal(saved.enabled, true);
@@ -217,8 +219,8 @@ test('RC-28 uebernimmt Sehr niedrig als Normal und setzt entfallene und unguelti
     }
 });
 
-test('Drei Empfindlichkeiten zaehlen Teilimpulse in beiden Richtungen und erhalten die Beschleunigung', () => {
-    for (const [level, pulses] of [['low', 32], ['normal', 8], ['high', 2]]) {
+test('Fuenf Empfindlichkeiten zaehlen Teilimpulse in beiden Richtungen und erhalten die Beschleunigung', () => {
+    for (const [level, pulses] of [['veryLow', 64], ['low', 32], ['normal', 16], ['high', 8], ['veryHigh', 4]]) {
         const divisor = sensitivityDivisors[rc28Settings({ sensitivity: level }).sensitivity];
         const state = { hz: 7100123, step: 10, source: 'usb' };
         let run;
@@ -232,8 +234,10 @@ test('Drei Empfindlichkeiten zaehlen Teilimpulse in beiden Richtungen und erhalt
         queue.turn(-pulses, divisor);
         run();
         assert.equal(state.hz, 7100123);
+        run = null;
         queue.turn(decodeReport(report(12, 1)).steps, divisor);
-        run();
+        if (pulses > 48) assert.equal(run, null);
+        else run();
         assert.equal(state.hz, 7100123 + Math.trunc(48 / pulses) * 10);
         queue.turn(-1);
         run();
