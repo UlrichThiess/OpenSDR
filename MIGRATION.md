@@ -31,26 +31,4 @@ Danach genügt:
 git -C "$HOME/OpenSDR" pull --ff-only
 ```
 
-## IIS: vorhandenes C:\inetpub\opensdr.io
-
-Für die einmalige Umstellung die betreffende Website im IIS-Manager anhalten. Die folgenden Befehle in PowerShell mit Schreibrechten auf `C:\inetpub` ausführen:
-
-```powershell
-$ErrorActionPreference = 'Stop'
-Set-Location C:\inetpub
-$backup = 'opensdr.io-Sicherung-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
-if (Test-Path $backup) { throw 'Der Sicherungsordner existiert bereits.' }
-Rename-Item -LiteralPath 'opensdr.io' -NewName $backup
-git clone https://github.com/UlrichThiess/OpenSDR.git C:\inetpub\opensdr.io
-if ($LASTEXITCODE -ne 0) { throw 'Klonen fehlgeschlagen; die bisherige Installation liegt im Sicherungsordner.' }
-```
-
-Individuelle Einstellungen aus der bisherigen `web.config` und die Leserechte des Anwendungspools prüfen. Der physische Pfad der IIS-Website bleibt `C:\inetpub\opensdr.io`. Danach die Website starten und Webseite sowie Startbutton prüfen. Bei einem Fehler kann die gesicherte Installation nach Umbenennen des neuen Ordners wieder an ihren bisherigen Platz zurückgelegt werden.
-
-Danach genügt:
-
-```powershell
-git -C C:\inetpub\opensdr.io pull --ff-only
-```
-
 Der Pull aktualisiert Webseite, Anwendung und mitgelieferte Quellen. Den bisherigen Sicherungsordner erst entfernen, wenn die neue Installation und die gespeicherten Einstellungen geprüft sind.

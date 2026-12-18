@@ -1,18 +1,22 @@
 # OpenSDR
 
+**[English version ↓](#english)**
+
+## Deutsch
+
 [opensdr.io](https://opensdr.io) · [Anwendung und Funktionen](OpenSDR/README.md) · [Installation](OpenSDR/INSTALLATION.md) · [Änderungen](OpenSDR/CHANGELOG.md)
 
-OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und experimentell den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
+OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
 
-## [OpenSDR 2.3.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.0) · DVB-T und DVB-T2 im Browser
+### [OpenSDR 2.3.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.0) · DVB-T und DVB-T2 im Browser
 
-Mit dem **SDRplay RSPduo**, einer UHF-Antenne und einem WebUSB-Browser wie Chrome oder Edge lassen sich freie Fernsehprogramme empfangen. **DVB** (Taste **V**) wählen, den Empfang starten und mit **Suchen** die Kanäle 21 bis 48 prüfen. Der Empfang ist experimentell. Für DVB-T2 HD in Deutschland wird in der Regel HEVC-Unterstützung benötigt.
+Mit dem **SDRplay RSPduo**, einer UHF-Antenne und einem WebUSB-Browser wie Chrome oder Edge lassen sich freie Fernsehprogramme empfangen. **DVB** (Taste **V**) wählen, den Empfang starten und mit **Suchen** die Kanäle 21 bis 48 prüfen. Für DVB-T2 HD in Deutschland wird in der Regel HEVC-Unterstützung benötigt.
 
-Ohne Empfänger lässt sich das Testbild mit Ton über **Testsignal → DVB → Kanal 21 (474 MHz)** starten. [Anleitung und Voraussetzungen](OpenSDR/README.md#dvb-t-und-dvb-t2-experimentell)
+Ohne Empfänger lässt sich das Testbild mit Ton über **Testsignal → DVB → Kanal 21 (474 MHz)** starten. [Anleitung und Voraussetzungen](OpenSDR/README.md#dvb-t-und-dvb-t2)
 
 Neu ist auch die Abstimmung mit dem **ICOM RC-28** in fünf Geschwindigkeitsstufen.
 
-## Interaktive Radioskala
+### Interaktive Radioskala
 
 **Einstellungen → Radioskala** blendet Bänder, Betriebsarten und mögliche Sender im Signal-Wasserfall ein. Ein Klick auf einen Namen oder Rahmen stellt Frequenz und Betriebsart ein. Die Markierungen folgen der Abstimmung und dem Zoom. Empfangene RDS- und DAB-Namen haben Vorrang.
 
@@ -20,9 +24,9 @@ Mit **Locator** und **Umkreis (km)** lassen sich UKW-Sender und Flugplätze in d
 
 [Radioskala ausprobieren](https://opensdr.io/#radioskala) · [Datenquellen und Grenzen](OpenSDR/BANDPLAN.md)
 
-## KiwiSDR direkt im Browser
+### KiwiSDR direkt im Browser
 
-Der Browser prüft die Verfügbarkeit und empfängt Ton und Spektrum direkt vom ausgewählten KiwiSDR. Die Website benötigt nur statische Dateien. Der Vermittlungsdienst aus Version 2.2.8 entfällt.
+Der Browser prüft die Verfügbarkeit und empfängt Ton und Spektrum direkt vom ausgewählten KiwiSDR. Für die Webseite genügt statisches Hosting.
 
 1. [KiwiSDR-Auswahl öffnen](https://opensdr.io/OpenSDR/index.html#kiwisdr) oder in der Anwendung **Einstellungen → Quelle → KiwiSDR…** wählen.
 2. Land und bei Bedarf Ort wählen. **Verfügbar** zeigt Empfänger mit freiem Platz und Freigabe für externe Programme. Die Farbe der Laufzeit zeigt, wie schnell der Empfänger auf die Statusabfrage antwortet.
@@ -36,7 +40,7 @@ KiwiSDR unterstützt AM, USB, LSB, CW und NFM sowie die lokalen Audiofilter. Ein
 
 [KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.0.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
 
-## Verzeichnisstruktur
+### Verzeichnisstruktur
 
 | Pfad ab Repository-Hauptverzeichnis | Inhalt |
 | --- | --- |
@@ -46,14 +50,13 @@ KiwiSDR unterstützt AM, USB, LSB, CW und NFM sowie die lokalen Audiofilter. Ein
 | `OpenSDR/src/`, `OpenSDR/scripts/`, `OpenSDR/test/` | Quellen, Build und Tests |
 | `Start.command` | Lokaler Start der Webseite samt Anwendung auf dem Mac |
 | `Update.command` | Lokalen Server beenden, Git aktualisieren und neu starten |
-| `web.config` | IIS: Startseite, keine Verzeichnisauflistung, Schutz der Git-Verzeichnisse |
 | `.git/` | Lokale Git-Verwaltung im Hauptverzeichnis; nicht in `OpenSDR/` verschieben |
 
 Der Startbutton verwendet **`./OpenSDR/index.html`**. Dadurch funktioniert die Installation auch unter einem zusätzlichen URL-Unterverzeichnis. Für die Benutzung sind weder npm noch ein Build erforderlich.
 
-## Mac
+### Mac
 
-Neuinstallation in ein noch nicht vorhandenes Verzeichnis:
+Die folgenden Befehle installieren OpenSDR in einem neuen Ordner.
 
 ```sh
 git clone https://github.com/UlrichThiess/OpenSDR.git "$HOME/OpenSDR"
@@ -63,13 +66,13 @@ zsh Start.command
 
 Python 3.9 oder neuer und Google Chrome werden benötigt. Die Webseite öffnet sich unter `http://127.0.0.1:4173/`, die Anwendung unter `http://127.0.0.1:4173/OpenSDR/index.html`. Das Terminal während der Nutzung offen lassen. OpenSDR-Kiwi.html aus der KiwiSDR-Auswahl läuft lokal im Browser ohne Server. Auch das entpackte OpenSDR/index.html kann für KiwiSDR direkt geöffnet werden.
 
-Aktualisieren, anschließend im Browser neu laden:
+Nach dem Aktualisieren die Seite im Browser neu laden.
 
 ```sh
 git -C "$HOME/OpenSDR" pull --ff-only
 ```
 
-Server beenden, aktualisieren und neu starten mit einem Befehl:
+Unter macOS übernimmt `Update.command` auch den Neustart des Servers.
 
 ```sh
 zsh "$HOME/OpenSDR/Update.command"
@@ -79,51 +82,96 @@ Das Skript beendet den OpenSDR-Server auf Port 4173 und startet nach erfolgreich
 
 **Bereits manuell verschobene Dateien oder eine eigene Webseite im alten Checkout?** Zuerst die [einmalige Umstellung](MIGRATION.md) durchführen. Ein normaler Pull darf lokale Änderungen nicht überschreiben.
 
-## IIS: C:\inetpub\opensdr.io
-
-Git für Windows installieren. Bei der Neuinstallation muss das Zielverzeichnis leer oder noch nicht vorhanden sein:
-
-```powershell
-git clone https://github.com/UlrichThiess/OpenSDR.git C:\inetpub\opensdr.io
-```
-
-Im IIS den **physischen Pfad** der Website auf `C:\inetpub\opensdr.io` setzen; HTTPS-Bindung und Zertifikat für `opensdr.io` einrichten. Die IIS-Funktionen **Statischer Inhalt**, **Standarddokument** und **Anforderungsfilterung** müssen verfügbar sein. Der Anwendungspool benötigt Leserechte. Die mitgelieferte `web.config` setzt `index.html` als Startdokument und sperrt `.git`, `.github` und `node_modules` für HTTP-Aufrufe.
-
-| URL | Datei |
-| --- | --- |
-| `https://opensdr.io/` | `C:\inetpub\opensdr.io\index.html` |
-| `https://opensdr.io/OpenSDR/index.html` | `C:\inetpub\opensdr.io\OpenSDR\index.html` |
-
-Aktualisieren, anschließend die Anwendung im Browser neu laden:
-
-```powershell
-git -C C:\inetpub\opensdr.io pull --ff-only
-```
-
-Eine bestehende Installation vor der ersten Umstellung [sichern und neu klonen](MIGRATION.md). Individuelle IIS-Einstellungen prüfen, bevor eine vorhandene `web.config` ersetzt wird. Ein Programm-Build oder IIS-Neustart ist bei normalen Dateiaktualisierungen nicht nötig. Für lokalen USB-Empfang wird der Empfänger am Rechner mit dem Browser angeschlossen. Statisches Hosting genügt auch für [KiwiSDR](docs/kiwisdr.md).
-
-## Entwicklung und Versionen
-
-Vom Repository-Hauptverzeichnis aus, mit Node.js 22 oder neuer:
-
-```sh
-cd OpenSDR
-npm ci
-npm test
-npm run build
-node --test ../.github/tests/deployment.test.mjs
-```
-
-Der Build aktualisiert ausschließlich die Anwendung in `OpenSDR/` und erzeugt dort zusätzlich `dist/`. Die Projektwebseite im Hauptverzeichnis bleibt erhalten. GitHub prüft Tests, Build und die bereitgestellten Dateien bei jedem Push.
-
-Das Release 2.3.0 enthält die Webseite und die startfertige Anwendung. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` liefert die freigegebene Version. Wer Zwischenstände testen möchte, kann `develop` separat installieren und im jeweiligen Ordner mit `git pull --ff-only` oder unter macOS mit `Update.command` aktualisieren.
-
-```sh
-git clone --branch develop https://github.com/UlrichThiess/OpenSDR.git OpenSDR-Entwicklung
-```
-
-Mehr zum [Release-Verfahren](OpenSDR/RELEASING.md).
-
 [Lizenzen](LICENSE) · [Drittanbieter und Quellen](OpenSDR/THIRD_PARTY_NOTICES.md)
 
-**Mach aktiv mit:** OpenSDR soll das beste und umfangreichste Online-SDR-Programm werden. Code, Tests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io). Geplant sind weitere Decoder für CW, RTTY, SSTV und andere Betriebsarten sowie DMR für digitalen Sprechfunk.
+### Mitmachen
+
+Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und Wünsche erreichen das Projekt unter [info@opensdr.io](mailto:info@opensdr.io). Geplant sind unter anderem Decoder für CW, RTTY und SSTV sowie DMR für digitalen Sprechfunk.
+
+---
+
+## English
+
+[Zur deutschen Version ↑](#deutsch) · [opensdr.io](https://opensdr.io) · [Features](OpenSDR/README.md) · [Installation](OpenSDR/INSTALLATION.md) · [Changelog](OpenSDR/CHANGELOG.md)
+
+OpenSDR is a free software-defined radio that runs in a web browser. Public KiwiSDR receivers make it possible to listen to shortwave around the world without a local antenna. For local reception, OpenSDR supports RTL-SDR and the [SDRplay RSPduo](OpenSDR/RSP.md) over USB. The interface is available in German, English, French, Italian, Spanish, Dutch, Polish and Portuguese.
+
+### [OpenSDR 2.3.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.0) · DVB-T and DVB-T2 in the browser
+
+An **SDRplay RSPduo**, a UHF antenna and a WebUSB browser such as Chrome or Edge enable reception of free-to-air TV. Select **DVB** (keyboard shortcut **V**), start reception and click **Search** to scan channels 21 through 48. In Germany, DVB-T2 HD generally requires HEVC support.
+
+To try the test pattern and audio without a receiver, select **Test signal → DVB → Channel 21 (474 MHz)**. [Setup and requirements](OpenSDR/README.md#dvb-t-und-dvb-t2)
+
+This release also adds support for the **ICOM RC-28** tuning knob with five speed settings.
+
+### Interactive radio dial
+
+Enable **Settings → Radio dial** to show bands, modes and possible stations on the signal waterfall. Click a name or an outline to tune to the frequency and select the mode. Labels follow tuning and zoom. Station names received via RDS or DAB take precedence.
+
+Use **Locator** and **Radius (km)** to limit FM stations and airfields on the dial and in the station list to known locations nearby. With automatic country selection, the grid square JN37SV includes Germany and France. Without a locator, OpenSDR uses the browser language as the default.
+
+[Try the radio dial](https://opensdr.io/#radioskala) · [Data sources and limitations](OpenSDR/BANDPLAN.md)
+
+### KiwiSDR in the browser
+
+The browser checks availability and receives audio and spectrum data directly from the selected KiwiSDR. The website only needs static hosting.
+
+1. [Open the KiwiSDR list](https://opensdr.io/OpenSDR/index.html#kiwisdr) or select **Settings → Source → KiwiSDR…** in the application.
+2. Select a country and, optionally, a location. **Available** shows receivers with a free slot that allow external applications. The colour of the response time indicates how quickly each receiver answers the status request.
+3. Click **+** to name and save a receiver. Reception starts immediately. To reconnect, click the saved name in **Settings**.
+
+![KiwiSDR list showing free slots and colour-coded response times](screenshots/kiwisdr.jpg)
+
+KiwiSDR supports AM, USB, LSB, CW and NFM, along with local audio filters. A free audio channel does not guarantee spectrum data. If the waterfall stops updating, OpenSDR requests it again.
+
+**Connection problems?** The yellow or red button in the list opens the troubleshooting guide. HTTPS receivers with secure WebSockets need no exception for insecure content. Another option is to download **OpenSDR-Kiwi.html** from the list and open it locally in Chrome. HTTP traffic remains unencrypted.
+
+[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.0.zip) · [Release notes](OpenSDR/CHANGELOG.md)
+
+### Directory layout
+
+| Path from the repository root | Contents |
+| --- | --- |
+| `index.html` | Project website with browser compatibility check and launch button |
+| `OpenSDR/index.html` | Ready-to-run application |
+| `OpenSDR/assets/`, `OpenSDR/vendor/` | Application files and libraries |
+| `OpenSDR/src/`, `OpenSDR/scripts/`, `OpenSDR/test/` | Source code, build scripts and tests |
+| `Start.command` | Start the website and application locally on macOS |
+| `Update.command` | Stop the local server, pull updates from Git and restart |
+| `.git/` | Git metadata. Keep this directory at the repository root. |
+
+The launch button uses **`./OpenSDR/index.html`**, so the site also works in a subdirectory. The application is ready to use without npm or a build step.
+
+### macOS
+
+The following commands install OpenSDR in a new directory.
+
+```sh
+git clone https://github.com/UlrichThiess/OpenSDR.git "$HOME/OpenSDR"
+cd "$HOME/OpenSDR"
+zsh Start.command
+```
+
+The startup script requires Python 3.9 or later and Google Chrome. The website opens at `http://127.0.0.1:4173/`. The application is at `http://127.0.0.1:4173/OpenSDR/index.html`. Keep the terminal open while the server is running. For KiwiSDR, either open the downloaded OpenSDR-Kiwi.html file or open the extracted OpenSDR/index.html directly in the browser.
+
+Run the following command to update, then reload the page.
+
+```sh
+git -C "$HOME/OpenSDR" pull --ff-only
+```
+
+To stop the server, update and restart in one step, run the supplied script.
+
+```sh
+zsh "$HOME/OpenSDR/Update.command"
+```
+
+The script stops the OpenSDR server on port 4173 and runs `Start.command` only if the Git update succeeds. Reload the application with **⌘⇧R** after it starts.
+
+**Files moved manually or a custom website in an older checkout?** Follow the [one-time migration guide](MIGRATION.md) first to preserve local changes.
+
+[Licence](LICENSE) · [Third-party software and sources](OpenSDR/THIRD_PARTY_NOTICES.md)
+
+### Contributing
+
+Contributions to code, tests, data and translations are welcome. Send ideas and requests to [info@opensdr.io](mailto:info@opensdr.io). Planned additions include decoders for CW, RTTY and SSTV, as well as DMR digital voice support.

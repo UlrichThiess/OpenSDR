@@ -2,7 +2,7 @@
 
 ## 2.3.0 – DVB-T und DVB-T2 im Browser · 18. Dezember 2026
 
-- Die neue Betriebsart **DVB** (Taste **V**) empfängt experimentell unverschlüsselte Fernsehprogramme mit dem SDRplay RSPduo und einer UHF-Antenne. Der Suchlauf erkennt DVB-T und DVB-T2 automatisch auf den Kanälen 21 bis 48. Die Auswahl des Datenstroms (PLP) bleibt je Kanal gespeichert.
+- Die neue Betriebsart **DVB** (Taste **V**) empfängt unverschlüsselte Fernsehprogramme mit dem SDRplay RSPduo und einer UHF-Antenne. Der Suchlauf erkennt DVB-T und DVB-T2 automatisch auf den Kanälen 21 bis 48. Die Auswahl des Datenstroms (PLP) bleibt je Kanal gespeichert.
 - Ein eigenes Videofenster zeigt das gewählte Programm mit Ton, Vollbild und USB-Durchsatz. Für H.264 und HEVC werden passende Browsercodecs benötigt. Bei messbarer Entlastung des Hauptthreads übernimmt WebGL 2 die Bildausgabe.
 - Ohne Empfänger lässt sich die Wiedergabe über **Testsignal → DVB → Kanal 21 (474 MHz)** ausprobieren.
 - Verbesserte DVB-T2-Fehlerkorrektur, stabilere Senderliste und Warnungen bei zu geringem USB-Durchsatz. Die Wiedergabe hängt weiterhin von Empfangsqualität, Rechenleistung und Codec-Unterstützung ab.
@@ -327,7 +327,7 @@
 
 - **KiwiSDR** ermöglicht Kurzwellenempfang über öffentliche Empfänger im Internet. Unter **Einstellungen → Quelle → KiwiSDR…** nach Kontinent, Land und Ort filtern oder eine eigene Adresse prüfen. Die sortierbare Liste zeigt freie Plätze, Frequenzbereiche, Verfügbarkeit und farbige Laufzeiten der Statusabfragen. Die Prüfung belegt keine Empfangsplätze.
 - **Gespeicherte Quellen** lassen sich mit **+** benennen und starten, per Klick wieder verbinden, per Rechtsklick umbenennen und mit **−** entfernen. Die Einstellungssicherung enthält die Verbindungen und die Regionsauswahl.
-- **Empfang** in AM, USB, LSB, CW und NFM mit Audiofiltern und, sofern verfügbar, Wasserfall und 2D-/3D-Spektrum. Frequenz und Betriebsart gelangen über das Relay zum ausgewählten KiwiSDR. Der lokale Startserver enthält das Relay. Für HTTPS/IIS ist eine [Weiterleitung einschließlich WebSockets](../docs/kiwisdr.md) erforderlich.
+- **Empfang** in AM, USB, LSB, CW und NFM mit Audiofiltern und, sofern verfügbar, Wasserfall und 2D-/3D-Spektrum. Frequenz und Betriebsart gelangen über das Relay zum ausgewählten KiwiSDR. Der lokale Startserver enthält das Relay. Für HTTPS ist eine [Weiterleitung einschließlich WebSockets](../docs/kiwisdr.md) erforderlich.
 - **SSB Weit** ergänzt die Filterfavoriten um einen Durchlassbereich von 200–3000 Hz bei 48 dB/Oktave. Insgesamt stehen 15 feste Vorgaben zur Verfügung. Der Audiofilter lässt Betriebsart und Empfangsbandbreite unverändert.
 - **Projektwebseite** mit KiwiSDR-Anleitung und Originalaufnahme der Empfängerauswahl in der deutschen Oberfläche. Alle Beschreibungen stehen in vier Sprachen bereit.
 
@@ -395,7 +395,7 @@
 - Öffentliche KiwiSDR-Empfänger unter Einstellungen → Quelle mit Suche, Statusprüfung und manueller Adresse.
 - Plus speichert eine Verbindung und startet den Empfang; Minus entfernt die ausgewählte Verbindung. Quellen bleiben auch in Einstellungssicherungen erhalten.
 - AM, USB, LSB, CW und NFM mit Audio, 2D-/3D-Spektrum und Wasserfall; Statusabfragen belegen keine Empfangsplätze.
-- Vermittlungsdienst im lokalen Python-Server für öffentliche HTTP-Empfänger; Einrichtung für HTTPS/IIS in `../docs/kiwisdr.md`.
+- Vermittlungsdienst im lokalen Python-Server für öffentliche HTTP-Empfänger; Einrichtung für HTTPS in `../docs/kiwisdr.md`.
 - Betreiberfreigaben, Verbindungsabbrüche und belegte Kanäle werden berücksichtigt.
 
 
@@ -759,7 +759,7 @@ Der Stand ist als Release **v2.2.1** freigegeben. DAB/DAB+ bleibt experimentell;
 
 - Beim Laden einer Einstellungssicherung und beim vollständigen Zurücksetzen werden weitere RDS-Verarbeitungen bis zum Neuladen gesperrt. Noch eintreffende Empfangsdaten können importierte oder geleerte Senderverläufe dadurch nicht mehr mit dem alten Speicherstand überschreiben. Schlägt das Speichern fehl, bleibt der bisherige Verlauf erhalten und die Verarbeitung wird wieder freigegeben.
 
-- Gemeinsames Repository für die viersprachige Projektwebseite (`index.html`) und die vollständige Anwendung (`OpenSDR/index.html` mit Quellen und Bibliotheken). Der Startbutton prüft die Browserunterstützung und verwendet `./OpenSDR/index.html`. Ein Git-Pull aktualisiert beide Teile auf Mac und IIS. Startskripte, Build, CI und Installationsanleitungen berücksichtigen die neue Struktur; eine IIS-Konfiguration ist enthalten.
+- Gemeinsames Repository für die viersprachige Projektwebseite (`index.html`) und die vollständige Anwendung (`OpenSDR/index.html` mit Quellen und Bibliotheken). Der Startbutton prüft die Browserunterstützung und verwendet `./OpenSDR/index.html`. Ein Git-Pull aktualisiert beide Teile. Startskripte, Build, CI und Installationsanleitungen berücksichtigen die neue Struktur.
 
 - Auf- und Zuklappzustand aller elf Fenster sowie automatische und manuelle Fensterhöhen werden vollständig gespeichert und wiederhergestellt. Ältere vollständige Sicherungen werden entsprechend ergänzt; Teilsicherungen ändern weiterhin nur angegebene Werte. Fehler beim lokalen Speichern des Layouts werden angezeigt.
 - Die Programm-ID im RDS-Fenster erhält ausreichend Breite für eine einzeilige Beschriftung.

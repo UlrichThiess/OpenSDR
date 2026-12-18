@@ -4,9 +4,9 @@ Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/ope
 
 **Release 2.3.0 · DVB-T und DVB-T2 im Browser** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.0) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` enthält die aktuelle Freigabe. Die neuesten Zwischenstände stehen auf [develop](https://github.com/UlrichThiess/OpenSDR/tree/develop).
 
-OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) (experimentell) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
+OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
-Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW, experimentelles DAB/DAB+ und DVB-T/T2, öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
+Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
 
 ## Version und Updates
 
@@ -16,7 +16,7 @@ Beim Start erscheint ein Wartekringel, bis die lokalen Daten, Einstellungen, Fen
 
 Zwischenstände sind vierstellig nummeriert. Dreistellige Releases gibt es **ausschließlich auf ausdrückliche Anweisung von Ulrich**. Version 2 steht für die Generation mit DAB/DAB+; die zweite und dritte Stelle kennzeichnen Weiterentwicklungen und Korrekturen. Ein Commit oder Build erzeugt kein Release. [Release-Verfahren](RELEASING.md).
 
-**Neu in 2.3.0** sind der experimentelle [DVB-T/T2-Empfang](#dvb-t-und-dvb-t2-experimentell) mit dem RSPduo, ein Testbild mit Ton auf Kanal 21 und die Unterstützung des ICOM RC-28.
+**Neu in 2.3.0** sind der [DVB-T/T2-Empfang](#dvb-t-und-dvb-t2) mit dem RSPduo, ein Testbild mit Ton auf Kanal 21 und die Unterstützung des ICOM RC-28.
 
 Die [Radioskala im Signal-Wasserfall](BANDPLAN.md#radioskala-im-signal-wasserfall) lässt sich unter **Einstellungen → Radioskala** einschalten. Mit einem Klick auf einen Sendernamen oder Signalrahmen übernimmt OpenSDR Frequenz und Betriebsart. Die Skala zeigt mögliche Belegungen. Ein passender Eintrag allein bestätigt keinen Empfang.
 
@@ -55,11 +55,11 @@ cd OpenSDR
 zsh Start.command
 ```
 
-**Die Anwendung liegt in `OpenSDR/index.html`, die Projektwebseite in `index.html` im Repository-Hauptverzeichnis.** Im Programmordner liegen `assets/` und `vendor/` daneben. [Gemeinsame Installation und Aktualisierung auf Mac und IIS](../README.md). Die Bibliotheken, Senderlisten und Schriftarten brauchen keine externen Downloads. Kein npm für die Benutzung nötig. [Kurze Installationsanleitung](INSTALLATION.md).
+**Die Anwendung liegt in `OpenSDR/index.html`, die Projektwebseite in `index.html` im Repository-Hauptverzeichnis.** Im Programmordner liegen `assets/` und `vendor/` daneben. [Gemeinsame Installation und Aktualisierung auf dem Mac](../README.md#mac). Die Bibliotheken, Senderlisten und Schriftarten brauchen keine externen Downloads. Kein npm für die Benutzung nötig. [Kurze Installationsanleitung](INSTALLATION.md).
 
 Für die Simulation **Testsignal** wählen und **Empfang starten** drücken: auf 99,5 MHz wird ein künstliches FM-Signal mit 440-Hz-Ton und RDS **TESTFM / PI 1234** erzeugt. Die echten Demodulatoren und der RDS-Decoder verarbeiten diese Testdaten.
 
-Als Quellen stehen **USB**, **KiwiSDR…** und **Testsignal** zur Wahl. Bei **USB** öffnet **Empfang starten** die gemeinsame Browserauswahl für RTL-SDR und RSPduo; die Empfängereinstellungen passen sich dem gewählten Gerät an. **Gerät wechseln** erlaubt den Wechsel während des Empfangs. Einstellungen einschließlich RSPduo-Tuner lassen sich ohne erneute Geräteauswahl ändern; der Datenstrom kann kurz unterbrochen werden. RSPduo bleibt experimentell, siehe [Einrichtung und Test](RSP.md). Für den lokalen Start `zsh Start.command` (Python 3.9+) im Repository-Hauptverzeichnis verwenden.
+Als Quellen stehen **USB**, **KiwiSDR…** und **Testsignal** zur Wahl. Bei **USB** öffnet **Empfang starten** die gemeinsame Browserauswahl für RTL-SDR und RSPduo; die Empfängereinstellungen passen sich dem gewählten Gerät an. **Gerät wechseln** erlaubt den Wechsel während des Empfangs. Einstellungen einschließlich RSPduo-Tuner lassen sich ohne erneute Geräteauswahl ändern; der Datenstrom kann kurz unterbrochen werden. [RSPduo einrichten und testen](RSP.md). Für den lokalen Start `zsh Start.command` (Python 3.9+) im Repository-Hauptverzeichnis verwenden.
 
 Der eigene **Stumm**-Button neben **Einstellungen** schaltet nur den Ton ab. Empfang und Audioanzeigen laufen weiter, die Lautstärke bleibt erhalten. Der Zustand wird gespeichert.
 
@@ -204,7 +204,7 @@ Der RDS-Regressionstest enthält selbst erzeugte Signale mit Stereo-Multiplex, T
 
 Gesamtanwendung mit DAB/DAB+: GPL-3.0-or-later. Bisheriger eigener Code weiterhin MIT. Web RTL-SDR und Signals: Apache-2.0. Die Daten haben eigene Bedingungen. Vollständige Hinweise: [licenses.html](licenses.html) (formatierte lokale Seite) und [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Bei Weitergabe alle Lizenzdateien und Hinweise mitliefern.
 
-## DVB-T und DVB-T2 (experimentell)
+## DVB-T und DVB-T2
 
 1. **Einstellungen → Quelle → Testsignal** oder **USB** mit einem RSPduo wählen.
 2. **DVB** anklicken oder **V** drücken. Die Fenster **DVB-T / T2** und **DVB · Video** öffnen sich unterhalb von DAB.

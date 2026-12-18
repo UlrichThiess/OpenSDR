@@ -20,11 +20,11 @@ Das benötigt Python 3.9 oder neuer und öffnet die Webseite in Google Chrome un
 open -a "Google Chrome" "$HOME/OpenSDR/OpenSDR/index.html"
 ```
 
-Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für lokalen USB-Empfang einen kompatiblen RTL2832U-Stick anschließen, die Quelle **USB** wählen und **Empfang starten** drücken und den Stick im Browser freigeben. Release 2.3.0 unterstützt zusätzlich den **SDRplay RSPduo** (experimentell): [Einrichtung und Test](RSP.md). Für SDRplay die Anwendung unbedingt über HTTPS oder den lokalen Startserver öffnen; direktes Öffnen als `file://` genügt für Worker und Firmware nicht.
+Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für lokalen USB-Empfang einen kompatiblen RTL2832U-Stick anschließen, die Quelle **USB** wählen und **Empfang starten** drücken und den Stick im Browser freigeben. OpenSDR unterstützt außerdem den [**SDRplay RSPduo**](RSP.md). Für SDRplay die Anwendung unbedingt über HTTPS oder den lokalen Startserver öffnen; direktes Öffnen als `file://` genügt für Worker und Firmware nicht.
 
 ## KiwiSDR ohne eigene Hardware
 
-OpenSDR 2.3.0 benötigt für KiwiSDR nur einen Browser und eine Internetverbindung. Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Für die Webseite genügt statisches Hosting, auch auf IIS. Ein Vermittlungsdienst entfällt.
+OpenSDR 2.3.0 benötigt für KiwiSDR nur einen Browser und eine Internetverbindung. Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Für die Webseite genügt statisches Hosting. Ein Vermittlungsdienst entfällt.
 
 1. **Einstellungen → Quelle → KiwiSDR…** öffnen und das Land wählen.
 2. Bei einem verfügbaren Empfänger auf **+** klicken, den Namen prüfen und speichern. Der Empfang startet sofort.
@@ -34,9 +34,7 @@ OpenSDR 2.3.0 benötigt für KiwiSDR nur einen Browser und eine Internetverbindu
 
 Alternativ in der Auswahl **OpenSDR-Kiwi.html** herunterladen und lokal mit Chrome öffnen. Diese Datei enthält die KiwiSDR-Oberfläche und benötigt keinen lokalen Webserver. HTTP bleibt unverschlüsselt. Für ein Update die Datei erneut herunterladen. [Verbindungsarten und Datenschutz](../docs/kiwisdr.md).
 
-## Aktualisieren auf Mac und IIS
-
-Auf dem Mac:
+## Aktualisieren auf dem Mac
 
 ```sh
 git -C "$HOME/OpenSDR" pull --ff-only
@@ -50,17 +48,11 @@ zsh "$HOME/OpenSDR/Update.command"
 
 Das Skript liegt im Repository-Hauptverzeichnis. Es startet `Start.command` nur nach erfolgreichem Update und beendet keine fremden Programme auf Port 4173. Danach die Anwendung mit **⌘⇧R** neu laden.
 
-Auf dem IIS-Webserver in PowerShell:
+Beide Befehle aktualisieren Webseite und Programm gemeinsam. Bei manuell verschobenen Dateien zuerst die [einmalige Umstellung](../MIGRATION.md) durchführen.
 
-```powershell
-git -C C:\inetpub\opensdr.io pull --ff-only
-```
+## Statisches Hosting
 
-Anschließend die Anwendung neu laden. Beide Befehle aktualisieren Webseite und Programm gemeinsam. Ist die bisherige Installation durch manuelles Verschieben von Dateien verändert, zuerst die [einmalige Umstellung](../MIGRATION.md) durchführen. `.git` nicht in den Programmordner verschieben.
-
-Im IIS ist der physische Website-Pfad `C:\inetpub\opensdr.io`. Webseite: `https://opensdr.io/`; Programm: `https://opensdr.io/OpenSDR/index.html`. HTTPS-Bindung, Leserechte und die IIS-Funktionen für statische Dateien, Standarddokumente und Anforderungsfilterung einrichten. Die mitgelieferte `web.config` legt das Startdokument fest, schützt die Git-Verzeichnisse und registriert `.wasm` sowie `.bin` für OpenRSP. [Ausführliche Einrichtung](../README.md#iis-cinetpubopensdrio).
-
-Für andere Webserver das vollständige Repository einschließlich Quellen und Lizenztexten bereitstellen und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Statisches Hosting genügt für USB, Testsignal und KiwiSDR. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
+Für die Bereitstellung das Release-Archiv einschließlich Quellen und Lizenztexten entpacken und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Statisches Hosting genügt für USB, Testsignal und KiwiSDR. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
 
 ## Feste Version 2.3.0 installieren
 
@@ -199,7 +191,7 @@ Die Einstellungen bleiben im selben Browserprofil unter derselben Adresse erhalt
 
 Im Programmordner `OpenSDR/` mit Node.js 22 oder neuer: `npm ci`, `npm test`, `npm run build`. Der Build aktualisiert dort `index.html`, `assets/` und `vendor/` und erzeugt zusätzlich das vollständige Anwendungspaket in `dist/`. Die Projektwebseite im Repository-Hauptverzeichnis bleibt unverändert. Die HTML-Vorlage der Anwendung liegt in `OpenSDR/src/index.html`. Änderungen an den generierten Dateien beim nächsten Build werden überschrieben.
 
-## DVB-T und DVB-T2 (experimentell)
+## DVB-T und DVB-T2
 
 1. **Einstellungen → Quelle → Testsignal** oder **USB** mit einem RSPduo wählen.
 2. **DVB** anklicken oder **V** drücken. Die Fenster **DVB-T / T2** und **DVB · Video** öffnen sich unterhalb von DAB.

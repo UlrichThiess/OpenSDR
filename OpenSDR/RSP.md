@@ -1,10 +1,10 @@
 # RSPduo im Browser
 
-Experimentelle Unterstützung ab Release 2.2.7. Ein erster Signalempfang mit einem echten RSPduo unter macOS/Chrome wurde bestätigt; die weiteren Funktionen werden noch erprobt. Die Schnittstelle verwendet die freie OpenRSP-Implementierung direkt über WebUSB, ohne Empfangsserver oder SDRplay-API.
+OpenSDR unterstützt den SDRplay RSPduo seit Version 2.2.7. Die Schnittstelle verwendet die freie OpenRSP-Implementierung direkt über WebUSB, ohne Empfangsserver oder SDRplay-API.
 
 ## Erster Test
 
-Die Unterstützung ist in Release 2.2.7 enthalten. Installation mit Git aktualisieren; auf dem Mac `zsh Start.command` verwenden. Auf IIS auch die aktualisierte `web.config` für WASM/Firmware übernehmen.
+Die Installation mit Git aktualisieren. Auf dem Mac startet `zsh Start.command` den lokalen Server.
 
 1. RSPduo anschließen, Antenne an Tuner 1 (SMA). Andere SDR-Programme schließen.
 2. OpenSDR über HTTPS oder localhost in Chrome/Edge öffnen. Safari und Firefox bieten diese WebUSB-Schnittstelle nicht.
