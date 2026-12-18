@@ -109,7 +109,12 @@ self.onmessage = async ({ data }) => {
         if (block.group) fec?.receive(block.group);
         const stats=block.stats || (block.group && fec?.decoder?.stats);
         if (stats && (stats.fecUncorrectable || stats.fecWorkerLost || stats.fecExtended || stats.fecBudgetExhausted)) {
-            send({ fecGroup:{ firstBlock:fec.blocks-(block.frames?.length ?? block.group.blocks), ...stats },
+            const firstBlock=fec.blocks-(block.frames?.length ?? block.group.blocks);
+            const failures=block.group ? fec.decoder.failures : block.failures;
+            // Die Zellen aller FEC-Bloecke sind ueber dieselbe TI-Gruppe verteilt.
+            const details=failures?.length ? { signal:block.group?.signal ?? block.signal,
+                failures:failures.map(({offset,...info})=>({block:firstBlock+offset,...info})) } : {};
+            send({ fecGroup:{ firstBlock, ...stats, ...details },
                 sentAt:performance.timeOrigin+performance.now() });
         }
         if ('rate' in block) {

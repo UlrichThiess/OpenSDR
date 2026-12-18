@@ -305,6 +305,7 @@ export class PlpDecoder {
         this.map=bitMap(n,k,width,cod);
         this.cells=permutation(n/width);
         this.rotation=rotation;
+        this.normal35=!short && cod===1;
         const a=rotation ? [29,16.8,8.6,3.576334375][mod]*Math.PI/180 : 0;
         const norm=Math.sqrt([2,10,42,170][mod]);
         this.c=norm*Math.cos(a); this.s=norm*Math.sin(a);
@@ -336,7 +337,20 @@ export class PlpDecoder {
         // direkt in die richtige Bitreihenfolge einsortieren.
         const packed=interleaved && weight && !rotation && width===6;
         if (packed) this.inverse ??= permutation(length,undefined,true);
+        // Bei 3/5 zeigt der erste Block, ob schwache Traeger staerker
+        // abzuwerten sind. Ab acht Runden mit der Kanalamplitude gewichten.
+        // Ein zweiter LDPC-Start kostet bis zu 14 Runden. Nach einem
+        // Fehlversuch zuerst den restlichen Bloecken Zusatzrunden lassen.
         let seq=0, stronger=false;
+        const frames=[], pending=[];
+        this.failures=[];
+        const retry=(b,shift,useRoot)=>{
+            this.stats.fecReweighted++;
+            this.qam64(data,weight,useRoot ? alternate : scale,shift,rows,cols,b,useRoot);
+            const result=this.recover(true);
+            if (result) this.stats.fecReweightedRecovered++;
+            return result;
+        };
         for (let b=0; b<blocks; b++) {
             let shift;
             do {
@@ -345,22 +359,18 @@ export class PlpDecoder {
                 seq++;
             } while (shift>=length);
             if (packed) {
+                if (b===1 && this.normal35 && this.extra>=maxSteps && this.steps>=8) stronger=true;
                 this.qam64(data,weight,stronger ? alternate : scale,shift,rows,cols,b,stronger);
                 let result=this.recover();
-                // Bei tiefen Einbruechen einzelne schwache Traeger staerker
-                // abwerten und LDPC mit neuen Zuverlaessigkeiten neu starten.
-                // Ein erfolgreicher Wechsel gilt nur fuer diesen TI-Block.
-                if (!result && this.extra>=maxSteps) {
-                    this.stats.fecReweighted++;
-                    this.qam64(data,weight,stronger ? scale : alternate,shift,rows,cols,b,!stronger);
-                    result=this.recover(true);
-                    if (result) {
-                        this.stats.fecReweightedRecovered++;
-                        stronger=!stronger;
-                    }
-                } else if (!result) this.stats.fecBudgetExhausted++;
-                if (!result) this.stats.fecUncorrectable++;
-                emit(result);
+                if (!result) {
+                    const steps=this.steps;
+                    if (this.extra>=maxSteps && this.stats.fecReweighted===this.stats.fecReweightedRecovered) {
+                        result=retry(b,shift,!stronger);
+                        if (result) stronger=!stronger;
+                        else this.failures.push({offset:b,steps,retrySteps:this.steps});
+                    } else pending.push({offset:b,steps,shift,useRoot:!stronger});
+                }
+                frames.push(result);
                 continue;
             }
             const at = i => {
@@ -381,11 +391,24 @@ export class PlpDecoder {
             }
             const result=this.recover();
             if (!result) {
-                this.stats.fecUncorrectable++;
+                this.failures.push({offset:b,steps:this.steps,budget:this.limited});
                 if (this.limited) this.stats.fecBudgetExhausted++;
             }
             emit(result);
         }
+        // Verbleibendes Budget in Eingangsreihenfolge verwenden. Erst
+        // danach ausgeben, damit die TS-Reihenfolge erhalten bleibt.
+        for (const {offset,steps,shift,useRoot} of pending) {
+            if (this.extra>=maxSteps) {
+                frames[offset]=retry(offset,shift,useRoot);
+                if (!frames[offset]) this.failures.push({offset,steps,retrySteps:this.steps});
+            } else {
+                this.stats.fecBudgetExhausted++;
+                this.failures.push({offset,steps,budget:true});
+            }
+        }
+        this.stats.fecUncorrectable=this.failures.length;
+        for (const frame of frames) emit(frame);
     }
     qam64(data,weight,scale,shift,rows,cols,block,stronger=false) {
         const {inverse,c,map,llr}=this, length=inverse.length;
@@ -403,14 +426,18 @@ export class PlpDecoder {
         const { bch,ldpc,bytes,llr,stats }=this;
         // Ab der vierten Runde auch die aeussere BCH-Korrektur nutzen.
         // Ein Block wird nur mit geprueftem BCH-Rest freigegeben.
-        this.limited=false;
+        this.limited=false; this.steps=0;
         for (let iteration=retry ? 1 : 0; iteration<=maxSteps; iteration++) {
             if (!retry && iteration===regularSteps+1) {
-                if (this.extra<extraSteps) { this.limited=true; return null; }
+                if (this.extra<2) { this.limited=true; return null; }
                 stats.fecExtended++;
             }
             if (iteration) {
-                if (retry || iteration>regularSteps) this.extra--;
+                if (retry || iteration>regularSteps) {
+                    if (!this.extra) { this.limited=true; return null; }
+                    this.extra--;
+                }
+                this.steps=iteration;
                 ldpc.step(llr,iteration===1,bytes);
                 stats.ldpcIterations++;
             } else hardBytes(llr,bytes);

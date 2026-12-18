@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.10.27 – DVB-T2 bei gebündelten Blockfehlern
+
+- Bei 64-QAM mit Coderate 3/5 passt sich die Gewichtung schwacher Träger an den Korrekturaufwand des ersten Blocks an. Nach einem erfolglosen zweiten Versuch erhalten die übrigen Blöcke Vorrang für zusätzliche LDPC-Runden. Die Obergrenze je Gruppe bleibt unverändert.
+- Die Aussetzerdiagnose speichert zu jedem unkorrigierten FEC-Block die Blocknummer, die ausgeführten Runden und den Grund für den Abbruch. Die zugehörigen Signalwerte enthalten Pegel, Präfixkorrelation, Pilotabweichung, Frequenzversatz und Verstärkungsregelung.
+
 ## 2.2.10.26 – RSPduo nach USB-Abmeldung
 
 - Bei laufendem, synchronisiertem Empfang mit 8 MS/s beginnt die Wiederherstellung nach einer Sekunde ohne vollständigen USB-Block. Beim Start und bei anderen Abtastraten gelten weiterhin vier Sekunden.

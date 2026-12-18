@@ -477,3 +477,65 @@ test('DVB-T2 trennt Worker-Ausfall und erfolglose Fehlerkorrektur',()=>{
     assert.deepEqual(result[1].stats,{fecUncorrectable:2});
     assert.deepEqual(result[2].stats,{fecWorkerLost:2});
 });
+
+test('DVB-T2 ordnet Pilotmessung, Frequenz und AGC dem gepufferten Symbol zu',()=>{
+    const {I,Q}=signal(1837,0), points=[], epoch=1600000000000;
+    const rx=new DvbReceiver(({group})=>{ if (group) points.push(group.signal); });
+    for (let i=0;i<I.length;i+=32000) {
+        const re=I.subarray(i,i+32000), im=Q.subarray(i,i+32000);
+        rx.push(re,im,{from:0,length:re.length,receivedMs:epoch+(i+re.length)/8000,
+            gain:[{at:0,automatic:true,command:{grDb:30+i/32000}}]});
+    }
+    const {before,first,last,worstPilot}=points[1];
+    assert.equal(points[0].before,null);
+    assert.ok(before.sampleEnd<first.sampleEnd && first.sampleEnd<=last.sampleEnd);
+    assert.ok(worstPilot.pilotErrorPct>=first.pilotErrorPct && worstPilot.pilotErrorPct>=last.pilotErrorPct);
+    for (const p of [before,first,last,worstPilot]) {
+        assert.ok(Math.abs(p.frequencyOffsetHz-1837)<1);
+        assert.ok(p.prefixCorrelation>.98 && p.pilotErrorPct<5 && Number.isFinite(p.powerDbfs));
+        assert.equal(Date.parse(p.estimatedUtc)-epoch,Math.floor(p.sampleEnd/8000));
+        assert.equal(p.gain.command.grDb,30+Math.floor((p.sampleEnd-1)/32000));
+    }
+    rx.lost();
+    rx.push(I,Q);
+    assert.equal(points[2].before,null);
+    assert.equal(points[2].first.gain,undefined);
+});
+
+test('64-QAM reserviert Zusatzrunden nach erfolgloser Neugewichtung und markiert die genauen Ausfaelle',()=>{
+    const d=new PlpDecoder({short:false,mod:2,cod:1,rotation:false});
+    // 45 Bloecke wie auf Kanal 33. Sechs Ausfaelle, danach jeweils
+    // zwei zusaetzliche Schritte fuer eine erfolgreiche BCH-Pruefung.
+    let index=-1, step=0;
+    d.qam64=(_data,_weight,_scale,_shift,_rows,_cols,b)=>{ index=b; step=0; };
+    d.ldpc.step=()=>step++;
+    d.bch.valid=()=>false;
+    d.bch.correct=()=>index>=6 && step===12;
+    const frames=[];
+    d.decode([],45,true,frame=>frames.push(!!frame),[1]);
+    assert.deepEqual(frames,Array.from({length:45},(_,i)=>i>=6 && i<32));
+    assert.equal(d.stats.ldpcIterations,540);
+    assert.equal(d.stats.fecReweighted,1);
+    assert.equal(d.stats.fecExtendedRecovered,26);
+    assert.equal(d.stats.fecBudgetExhausted,18);
+    assert.deepEqual(d.failures.map(f=>f.offset),frames.flatMap((ok,i)=>ok?[]:[i]));
+    assert.deepEqual(d.failures[0],{offset:0,steps:14,retrySteps:14});
+    assert.deepEqual(d.failures.at(-1),{offset:44,steps:10,budget:true});
+});
+
+test('DVB-T2 nutzt das Restbudget und liefert nachtraeglich gerettete Bloecke in Reihenfolge',()=>{
+    const d=new PlpDecoder({short:false,mod:2,cod:1,rotation:false});
+    let index=-1;
+    d.qam64=(_data,_weight,_scale,_shift,_rows,_cols,b)=>{ index=b; };
+    d.recover=retry=>{
+        d.steps=retry?14:10;
+        if (retry) d.extra-=14;
+        return index===0 || (index===1 && !retry) ? null : index;
+    };
+    const frames=[];
+    d.decode([],20,true,frame=>frames.push(frame),[1]);
+    assert.deepEqual(frames,[null,...Array.from({length:19},(_,i)=>i+1)]);
+    assert.equal(d.stats.fecReweightedRecovered,1);
+    assert.equal(d.stats.fecUncorrectable,1);
+    assert.equal(d.failures[0].offset,0);
+});

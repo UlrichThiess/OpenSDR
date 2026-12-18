@@ -38,8 +38,8 @@ export class DvbReceiver {
         this.t2.discontinuity();
         this.reset();
     }
-    push(re,im) {
-        if (this.standard!=='DVB-T') this.t2.push(re,im);
+    push(re,im,input) {
+        if (this.standard!=='DVB-T') this.t2.push(re,im,input);
         if (this.standard==='DVB-T2') return;
         this.preferT2=Math.max(0,this.preferT2-re.length);
         if (!this.preferT2) this.t.push(re,im);

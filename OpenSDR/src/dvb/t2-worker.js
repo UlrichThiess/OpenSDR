@@ -15,5 +15,5 @@ self.onmessage = ({ data:{ config,group,posted } }) => {
         if (bb) buffers.push(bb.buffer);
     },group.weight);
     const end = performance.now();
-    self.postMessage({frames,stats:decoder.stats,wait:Math.max(0,performance.timeOrigin+start-posted),work:end-start,sentAt:performance.timeOrigin+end},buffers);
+    self.postMessage({frames,failures:decoder.failures,stats:decoder.stats,wait:Math.max(0,performance.timeOrigin+start-posted),work:end-start,sentAt:performance.timeOrigin+end},buffers);
 };

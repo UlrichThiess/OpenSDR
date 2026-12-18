@@ -2,7 +2,7 @@ import { consoleDiagnostics } from './console-diagnostics.js';
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp } from './rsp-usb.js';
 let module, device, usb, config, frequency, rate, running = false, offset = 0, available = 0, queue = Promise.resolve(), failure, recovered = false;
-let lastSample, breaks = [], deliveredGaps = 0;
+let gainAtInput, lastSample, breaks = [], deliveredGaps = 0;
 let streamRecovered = false, stableSamples = 0, stream, restarts = 0;
 consoleDiagnostics.context = () => ({ source: 'sdrplay', frequencyHz: frequency, sampleRate: rate, tuner: config?.tuner });
 const call = (name, args = []) => module.ccall(name, 'number', args.map(() => 'number'), args, { async: true });
@@ -117,12 +117,16 @@ async function read(length) {
     if (!running) throw new Error('RSPduo-Empfang ist nicht gestartet.');
     if (!Number.isInteger(length) || length < 1 || length > rate) throw new Error('Ungültige RSPduo-Leseanforderung.');
     const I = new Float32Array(length), Q = new Float32Array(length), gapsInBlock = [];
+    const rspGain = rate===8000000 ? [] : null;
     let written = 0;
     while (written < length) {
         if (!available) {
             const raw = await stream.read();
             if (!raw.length) continue;
             module.HEAPU8.set(raw, module._rsp_input());
+            // Nur Befehle vor der Verarbeitung dieser Rohdaten zuordnen.
+            // Das GR-Bit im Paketkopf ist die Rueckmeldung vom Empfaenger.
+            if (rspGain) gainAtInput = usb.gainCommand;
             const gapsBefore = module._rsp_gaps();
             const count = await call('rsp_process', [raw.length]);
             if (count < 0 || usb.error) throw new Error(usb.error || 'RSPduo-Paketverarbeitung fehlgeschlagen.');
@@ -135,6 +139,16 @@ async function read(length) {
         // Bis zum naechsten rsp_process bleiben die Ausgaben im WASM-Speicher.
         // Direkt ins Ziel kopieren, auch wenn ein Rest fuer den Folgeauftrag bleibt.
         const n = Math.min(available, length - written);
+        if (rspGain && n) {
+            const header=module._rsp_input();
+            for (let k=offset; k<offset+n; k+=336-k%336) {
+                const toggle=(module.HEAPU8[header+Math.floor(k/336)*1024+5]>>5)&1;
+                const prev=rspGain.at(-1);
+                if (!prev || prev.toggle!==toggle || prev.command!==gainAtInput)
+                    rspGain.push({at:written+k-offset, toggle, command:gainAtInput,
+                        automatic:config.automatic,lna:config.lna,configuredGrDb:config.gr});
+            }
+        }
         while (breaks.length && breaks[0].at < offset + n) {
             const gap = breaks.shift();
             deliveredGaps += gap.count || 1;
@@ -151,7 +165,7 @@ async function read(length) {
     if ((streamRecovered || recovered) && (stableSamples += length) >= rate * 10) {
         streamRecovered = false; recovered = false; stableSamples = 0;
     }
-    return { I, Q, frequency, data: { rspRestarts: restarts, rspGaps: rate === 8000000 ? deliveredGaps : module._rsp_gaps(),
+    return { I, Q, frequency, data: { ...(rspGain ? {rspGain} : {}), rspRestarts: restarts, rspGaps: rate === 8000000 ? deliveredGaps : module._rsp_gaps(),
         rspGapOffsets: gapsInBlock, rspBufferedBlocks: stream.blocks.length,
         rspBufferedSamples: available, rspDroppedBytes: stream.droppedBytes } };
 }

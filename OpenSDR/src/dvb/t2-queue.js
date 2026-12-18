@@ -46,6 +46,10 @@ export class T2Queue {
             const { worker }=slot, { group }=item.block;
             worker.onmessage=({data})=>{
                 item.block={frames:data.frames ?? data};
+                if (data.failures?.length) {
+                    item.block.failures=data.failures;
+                    item.block.signal=group.signal;
+                }
                 if (data.stats) item.block.stats=data.stats;
                 if (this.timing && data.frames) {
                     const prefix='fec'+(this.slots.indexOf(slot)+1);

@@ -96,3 +96,19 @@ Für die Anwendung: Node.js 22 oder neuer, `npm ci`, `npm test`, `npm run build`
 Für einen neuen nativen Kern: Emscripten 3.1.74 aktivieren, Python 3 mit `tarfile`-Datenfilter und SDCC/binutils installieren, dann `python3 scripts/build-openrsp.py`. Das Skript prüft zuerst den Hash des Originalarchivs. Der Workflow `.github/workflows/openrsp.yml` beschreibt die Buildumgebung. Protokoll, DSP und freie Firmware stammen aus OpenRSP 3.15.2-49; siehe THIRD_PARTY_NOTICES.md.
 
 Die automatischen Tests verwenden simulierte USB-Geräte und synthetische IQ-Pakete. Der Tunerwechseltest durchläuft 1 → 2 → 1 → 2 → 1 mit dem echten WASM-Kern, verzögertem USB-Schließen, wartenden Leseaufträgen, einem erneut zu synchronisierenden Endpunkt und Überlaufserien. Sie ersetzen keinen Empfangstest am Gerät.
+
+## DVB-T2-Diagnose bei Blockfehlern
+
+Im JSON-Verlauf und in der Datei `history.json` der Diagnose-ZIP steht `fecGroup.utc` für das Ende der Decodierung. Die Liste `failures` enthält für jeden fehlerhaften Block seine Nummer seit der Synchronisation, die Anzahl der LDPC-Runden `steps` und gegebenenfalls die Runden des zweiten Versuchs `retrySteps`. Bei `budget: true` fehlten Zusatzrunden oder ein weiterer Versuch. Das ist keine Aussage darüber, ob der Versuch erfolgreich gewesen wäre.
+
+Die Zellen der Blöcke einer zeitverschachtelten Gruppe liegen in denselben OFDM-Symbolen. Deshalb teilen sich die Blöcke die Messungen unter `signal`. `before` ist das letzte ausgewertete Symbol vor Beginn der Gruppe. Es fehlt direkt nach der ersten Synchronisation. `first` und `last` markieren den Empfangsbereich, `worstPilot` die höchste Pilotabweichung darin. `estimatedUtc` ist aus dem Ausgabezeitpunkt des I/Q-Blocks und der Sampleposition geschätzt. USB- und Treiberlatenz bleiben darin enthalten.
+
+| Messwert | Bedeutung |
+| --- | --- |
+| `powerDbfs` | Mittlere digitale I/Q-Leistung in dBFS aus jedem 16. Wert des FFT-Fensters |
+| `prefixCorrelation` | Normierte Übereinstimmung von Schutzintervall und Symbolende, nahe 1 bei guter Übereinstimmung |
+| `pilotErrorPct` | Relative RMS-Abweichung jedes vierten inneren Pilotträgers von der Interpolation seiner Nachbarn in Prozent. Auch Mehrwegeempfang beeinflusst diesen Wert. |
+| `frequencyOffsetHz` | Geschätzter Frequenzversatz aus ganzzahliger Trägerverschiebung und nachgeführter Phase |
+| `gain` | AGC-Modus, LNA-Stufe, konfigurierte ZF-Absenkung und letzter vor Verarbeitung angeforderter Registerwert in dB. `toggle` stammt aus dem USB-Paketkopf und wechselt bei der Gain-Rückmeldung. |
+
+`statistics.json` enthält zusätzlich die Wechsel von `rspGain` mit Sampleposition `at` innerhalb des jeweiligen I/Q-Blocks. `command.grDb` ist der zuletzt erfolgreich gesendete Stellwert. Das Gerät liefert im Paketkopf ein Umschaltbit, keinen gemessenen Verstärkungswert.

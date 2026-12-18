@@ -15,13 +15,17 @@ self.onmessage = ({ data }) => {
     if (data.resync) { rx.lost(); return; }
     const startMs = data.sentAt && performance.now();
     if (data.discontinuity) rx.lost();
+    // Zeitbasis und Verstaerkung auch bei Paketluecken auf den
+    // urspruenglichen USB-Block beziehen.
+    const feed=(from,to)=>rx.push(data.re.subarray(from,to),data.im.subarray(from,to),
+        { from, length:data.re.length, receivedMs:data.receivedMs, gain:data.gain });
     let start=0;
     for (const at of data.breaks || []) {
-        if (at>start) rx.push(data.re.subarray(start,at),data.im.subarray(start,at));
+        if (at>start) feed(start,at);
         if (at || !data.discontinuity) rx.lost();
         start=at;
     }
-    rx.push(data.re.subarray(start),data.im.subarray(start));
+    feed(start,data.re.length);
     const reply = { consumed:data.re.length };
     if (data.sentAt) {
         const end = performance.now();

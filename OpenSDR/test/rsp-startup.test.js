@@ -687,6 +687,11 @@ test('DVB erholt sich nach Timeout und einmaligem STOP-Lesefehler ohne Firmware-
     try {
         freeze();
         const block=await source.readSamples(2048000);
+        const gain=block.data.rspGain[0];
+        assert.equal(gain.at,0);
+        assert.equal(gain.automatic,true);
+        assert.equal(gain.lna,3);
+        assert.ok(gain.command.grDb>=20 && gain.command.grDb<=59);
         assert.equal(block.data.rspRestarts,1);
         assert.equal(order.filter(v=>v==='flush-failed').length,1);
         assert.ok(!order.includes('reboot'));

@@ -77,7 +77,8 @@ export class DvbHistory {
     event(type, details = {}, now = performance.now()) {
         const row = this.row(now);
         if (!row) return;
-        if (row.events.length < 128) row.events.push({ utc:utc(now), type, ...details });
+        // Bei vielen TS-Luecken den zugehoerigen FEC-Befund erhalten.
+        if (row.events.length < 128 || (type==='fecGroup' && details.failures && row.events.length<256)) row.events.push({ utc:utc(now), type, ...details });
         else row.counts.omittedEvents = (row.counts.omittedEvents || 0) + 1;
     }
     input(data, previous, pending, rate) {
@@ -156,7 +157,7 @@ export class DvbHistory {
         });
         return { format:'opensdr-dvb-history', version, startUtc:utc(start), endUtc:utc(end),
             durationMs:round(end-start), longTaskObserver:this.longTasks, logicalCpus:globalThis.navigator?.hardwareConcurrency,
-            notes:'Zähler je Intervall. Positives avOffsetMs bedeutet Bild vor Ton. decoderBusyPct misst den Zeitanteil mit offenen WebCodecs-Aufträgen. USB-Zeitstempel beziehen sich auf den Blockempfang.',
+            notes:'Zähler je Intervall. Positives avOffsetMs bedeutet Bild vor Ton. decoderBusyPct misst den Zeitanteil mit offenen WebCodecs-Aufträgen. USB-Zeitstempel beziehen sich auf den Blockempfang. fecGroup.utc ist die Decoderzeit. failures nennt die Blocknummern ab 0 seit dem Lock. signal enthält gemeinsame Messungen der verschachtelten Blöcke, Zeit aus USB-Blockende und Sampleposition geschätzt.',
             seconds };
     }
 }

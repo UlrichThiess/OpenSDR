@@ -263,6 +263,12 @@ export class RspUsbTransport {
             } else {
                 const result = await this.device.controlTransferOut(setup, this.module.HEAPU8.slice(pointer, pointer + length));
                 if (result.status !== 'ok' || result.bytesWritten !== length) throw new Error('USB-Steuerbefehl fehlgeschlagen.');
+                // OpenRSP programGain -> setRegister: die sechs unteren
+                // Nutzbits von Tunerregister 1 sind die angeforderte ZF-Absenkung.
+                if (type===0x40 && request===0x41 && !length && (value&0xf1f)===0x109) {
+                    const grDb=((value>>>12) | (index<<4)) & 63;
+                    this.gainCommand={ grDb, sentMs:Date.now(), writes:(this.gainCommand?.writes || 0)+1 };
+                }
             }
             return 0;
         } catch (error) {

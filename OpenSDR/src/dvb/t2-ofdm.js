@@ -1,4 +1,5 @@
 // OpenSDR, GPL-3.0-or-later. DVB-T2 Base, 8 MHz, 8 MS/s. EN 302 755, Abschnitte 8 und 9.
+import { DVB_RATE } from './channels.js';
 import { Transform } from './ofdm.js';
 import { pilots } from './t2-tables.js';
 import { permutation, rates } from './t2-fec.js';
@@ -296,7 +297,26 @@ function timing(I,Q,at,{u,g,angle},margin) {
     }
     // Normierte Korrelation zwischen Schutzintervall und Symbolende.
     const weak=bestPower<1e-16 || 4*(ax*ax+ay*ay)<.04*bestPower*bestPower;
-    return { delta,angle:angle+Math.atan2(ay*ca-ax*sa,ax*ca+ay*sa),weak };
+    return { delta,correlation:bestPower>0 ? 2*Math.hypot(ax,ay)/bestPower : 0,angle:angle+Math.atan2(ay*ca-ax*sa,ax*ca+ay*sa),weak };
+}
+
+const round = value=>Math.round(value*1000)/1000;
+
+// Den mittleren Piloten aus seinen beiden Nachbarn vorhersagen. Die
+// normierte Abweichung enthaelt auch Mehrwegeffekte, keine BER-Messung.
+function pilotError({X,Y},{refs,base,gain},shift) {
+    let residual=0, energy=0;
+    const start=base+shift;
+    for (let i=1;i<refs.length-1;i+=4) {
+        const a=refs[i-1],b=refs[i],c=refs[i+1], t=(b-a)/(c-a);
+        const x=X[start+b]*gain[b], y=Y[start+b]*gain[b];
+        const left=(1-t)*gain[a], right=t*gain[c];
+        const dx=x-left*X[start+a]-right*X[start+c];
+        const dy=y-left*Y[start+a]-right*Y[start+c];
+        residual+=dx*dx+dy*dy;
+        energy+=x*x+y*y;
+    }
+    return energy>0 ? round(100*Math.sqrt(residual/energy)) : null;
 }
 
 // Verarbeitet die PLP in der Reihenfolge ihrer Zellen, auch wenn sie in
@@ -310,7 +330,7 @@ class Collector {
         this.largeStart=this.groups-plp.blocks%this.groups;
         this.group=0;
     }
-    push(values,offset=0,weight) {
+    push(values,offset=0,weight,point,previous) {
         let i=offset;
         const {plp}=this;
         while (i<values.length && this.used<plp.blocks*plp.cells) {
@@ -325,13 +345,16 @@ class Collector {
                 this.count=this.small+Number(this.group>=this.largeStart);
                 this.weight=new Float32Array(this.count*plp.cells);
                 this.data=new Float32Array(2*this.count*plp.cells); this.at=0;
+                this.signal={ before:previous,first:point,worstPilot:point };
             }
+            if (point.pilotErrorPct>this.signal.worstPilot.pilotErrorPct) this.signal.worstPilot=point;
             const n=Math.min(2*left,this.data.length-this.at,values.length-i);
             this.weight.set(weight.subarray(i/2,(i+n)/2),this.at/2);
             this.data.set(values.subarray(i,i+n),this.at);
             this.at+=n; i+=n; this.used+=n/2; this.position+=n/2;
             if (this.at===this.data.length) {
-                this.emit({data:this.data,weight:this.weight,blocks:this.count,interleaved:!!plp.ti});
+                this.signal.last=point;
+                this.emit({signal:this.signal,data:this.data,weight:this.weight,blocks:this.count,interleaved:!!plp.ti});
                 this.data=null; this.group++;
             }
         }
@@ -348,6 +371,31 @@ export class Terrestrial2 {
     discontinuity() {
         // FFT, Pilotpositionen und Permutationen sind vom Datenstrom unabhaengig.
         this.size=0; this.next=0; this.lock=null; this.frame=null; this.missing=0;
+        this.baseSample=0; this.inputs=[]; this.previousPoint=null;
+    }
+    measure(at,c,h,map,symbol) {
+        const {I,Q}=this;
+        let power=0, n=0;
+        const end=at+c.u+c.g-2;
+        for (let i=end-c.u;i<end;i+=16) {
+            power+=I[i]*I[i]+Q[i]*Q[i]; n++;
+        }
+        // Der FFT-Puffer kann Samples aus dem vorigen USB-Block enthalten.
+        const sampleEnd=this.baseSample+end;
+        const block=this.inputs.find(item=>item.end>=sampleEnd);
+        let gain, estimatedUtc;
+        if (block?.input) {
+            const {from,length,receivedMs,gain:changes}=block.input;
+            const pos=from+sampleEnd-block.start;
+            if (Number.isFinite(receivedMs))
+                estimatedUtc=new Date(receivedMs-(length-pos)*1000/DVB_RATE).toISOString();
+            gain=changes?.findLast(change=>change.at<pos);
+        }
+        return { symbol,sampleEnd,estimatedUtc, gain,
+            powerDbfs:power>0 ? round(10*Math.log10(power/n)) : null,
+            prefixCorrelation:h.correlation==null ? null : round(h.correlation),
+            pilotErrorPct:pilotError(this.transform,map,c.shift),
+            frequencyOffsetHz:round((c.shift+c.angle/tau)*DVB_RATE/c.u) };
     }
     start(at) {
         const {I,Q}=this, c=parameters(I,Q,at);
@@ -357,7 +405,7 @@ export class Terrestrial2 {
             this.fft=fft; this.transform=new T2Transform(fft);
             this.pilots=Array.from({ length:fft===8192?2:1 },(_,i)=>layout(fft,false,0,i));
         }
-        const p2=[];
+        const p2=[],points=[];
         for (const map of this.pilots) {
             const h=timing(I,Q,at,c,48);
             at+=h.delta; c.angle=h.angle;
@@ -366,6 +414,7 @@ export class Terrestrial2 {
                 c.shift=align(this.transform,fft);
                 if (c.shift===null) return false;
             }
+            points.push(this.measure(at,c,h,map,p2.length));
             p2.push(equalize(this.transform,map,p2.length,c.shift));
             at+=u+g;
         }
@@ -383,7 +432,10 @@ export class Terrestrial2 {
                 plps:post.plps.map(p=>p.id),qam:['QPSK','16-QAM','64-QAM','256-QAM'][plp.mod],rate:rates[plp.cod],config:plp });
         }
         const collector=new Collector(plp,this.emit);
-        p2.forEach((v,i)=>collector.push(v,2*(1840+pre.post)/p2.length,this.pilots[i].weight));
+        p2.forEach((v,i)=>{
+            collector.push(v,2*(1840+pre.post)/p2.length,this.pilots[i].weight,points[i],this.previousPoint);
+            this.previousPoint=points[i];
+        });
         this.next=at; this.missing=0;
         const reference=(fft===32768 && pre.pp===4 && pre.gi===1) || (fft===16384 && pre.pp===2 && guards[c.gi]==='19/128')
             ? pilotReference(this.transform,this.pilots[0],c.shift,pre.ext,fft) : null;
@@ -400,7 +452,7 @@ export class Terrestrial2 {
                 if (at<0) {
                     const skip=size-74000+1-this.next;
                     this.missing+=skip; this.next+=skip;
-                    if (this.lock && this.missing>2400000) { this.lock=null; this.status(null); }
+                    if (this.lock && this.missing>2400000) { this.lock=null; this.previousPoint=null; this.status(null); }
                     break;
                 }
                 if (!this.start(at+1792)) { this.missing+=at+512-this.next; this.next=at+512; }
@@ -417,7 +469,7 @@ export class Terrestrial2 {
             // nach einem Sprung der Abtastposition ebenfalls verloren.
             if (h.weak && f.weak) {
                 this.next=Math.max(0,this.next-u-g-16);
-                this.frame=null; this.lock=null; this.status(null);
+                this.frame=null; this.lock=null; this.previousPoint=null; this.status(null);
                 continue;
             }
             f.weak=h.weak;
@@ -428,8 +480,10 @@ export class Terrestrial2 {
             if (!this.maps.has(phase)) this.maps.set(phase,layout(fft,pre.ext,pre.pp,symbol,pre.tr,fc));
             this.transform.run(I,Q,this.next+g-2,c.angle);
             const map=this.maps.get(phase);
+            const point=this.measure(this.next,c,h,map,symbol);
             collector.push(f.reference ? trackReference(this.transform,map,symbol,c.shift,f.reference)
-                : equalize(this.transform,map,symbol,c.shift),0,map.weight);
+                : equalize(this.transform,map,symbol,c.shift),0,map.weight,point,this.previousPoint);
+            this.previousPoint=point;
             this.next+=u+g; f.symbol++;
             if (last) { this.frame=null; this.next-=64; }
         }
@@ -438,9 +492,15 @@ export class Terrestrial2 {
         if (consumed) {
             I.copyWithin(0,consumed,size); Q.copyWithin(0,consumed,size);
             this.size-=consumed; this.next-=consumed;
+            this.baseSample+=consumed;
+            while (this.inputs.length && this.inputs[0].end<=this.baseSample) this.inputs.shift();
         }
     }
-    push(re,im) {
+    push(re,im,input) {
+        if (input && re.length) {
+            const start=this.baseSample+this.size;
+            this.inputs.push({start,end:start+re.length,input});
+        }
         for (let i=0; i<re.length;) {
             const count=Math.min(re.length-i,this.I.length-this.size);
             this.I.set(re.subarray(i,i+count),this.size);

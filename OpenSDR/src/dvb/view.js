@@ -405,7 +405,8 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             const re = block.I, im = re.buffer===block.Q.buffer ? block.Q.slice() : block.Q;
             pending += re.length;
             const breaks = rspGapOffsets.filter(p=>p.at>=0 && p.at<re.length).map(p=>p.at);
-            rf.postMessage({ re,im,discontinuity,breaks,sentAt:performance.timeOrigin+performance.now() },[re.buffer,im.buffer]);
+            rf.postMessage({ re,im,discontinuity,breaks, gain:block.data?.rspGain,
+                receivedMs:block.data?.rspSentAt ?? performance.timeOrigin+performance.now(),sentAt:performance.timeOrigin+performance.now() },[re.buffer,im.buffer]);
         },
         standard:() => lock?.standard || (preview() ? t('Testsignal') : 'DVB-T / T2'),
         select, station, services:() => scan ? [] : rows, choices, found, origin:() => scan?.origin, savedService:() => scan?.sid

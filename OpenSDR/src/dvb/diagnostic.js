@@ -26,7 +26,7 @@ export class DvbDiagnostic {
     }
     input({ rawIq, data={} }, pending, discarded) {
         const { rspGaps:gaps, rspDroppedBytes:droppedBytes, rspRestarts:restarts, rspGapOffsets=[] } = data;
-        const info = { receivedUtc:utc(performance.now()), usbSentAtMs:data.rspSentAt, pending, discarded, gaps, droppedBytes, restarts, rspGapOffsets };
+        const info = { receivedUtc:utc(performance.now()), usbSentAtMs:data.rspSentAt, pending, discarded, gaps, droppedBytes, restarts, rspGapOffsets, rspGain:data.rspGain };
         // Pro weitergereichtem Block kommt genau eine geordnete Quittung zurueck.
         if (!discarded) this.queue.push(info);
         if (!rawIq) return;

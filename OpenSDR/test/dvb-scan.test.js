@@ -489,3 +489,40 @@ test('USB-Abbruch ist nach dem Stopp auch ohne weitere I/Q-Daten exportierbar',a
     assert.equal(events.find(e=>e.type==='usbRecovery').reads.transfers,8);
     assert.equal(events.find(e=>e.type==='receiverError').message,'controlTransferOut failed');
 });
+
+test('DVB-Diagnose ordnet jeden FEC-Fehler der Messung vor seiner TI-Gruppe zu, lokal und parallel',async()=>{
+    const {Transport}=await import('../src/dvb/transport.js');
+    const {T2Queue}=await import('../src/dvb/t2-queue.js');
+    const {T2Fec}=await import('../src/dvb/t2-baseband.js');
+    const {PlpDecoder}=await import('../src/dvb/t2-fec.js');
+    class T2Worker {
+        constructor() {
+            this.worker={postMessage:data=>this.onmessage({data})};
+            runInNewContext(source('t2-worker'),{self:this.worker,performance,PlpDecoder});
+        }
+        postMessage(data) { this.worker.onmessage({data}); }
+    }
+    for (const hardwareConcurrency of [2,4]) {
+        const h=new DvbHistory(()=>({}),()=>{},{});
+        h.start();
+        const port={}, self={navigator:{hardwareConcurrency},postMessage:m=>h.decoder(m)};
+        runInNewContext(source('decoder-worker'),{self,performance,DVB_RATE,T2Fec,T2Queue,Transport,T2Worker,mp2Module:async()=>null});
+        await self.onmessage({data:{port}});
+        const push=data=>port.onmessage({data});
+        push({lock:{standard:'DVB-T2',config:{mod:2,cod:1,short:false,rotation:false}}});
+        for (let n=0;n<128;n++) h.event('transportGap');
+        let seed=5;
+        for (let i=0;i<2;i++) {
+            const data=Float32Array.from({length:43200},()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296-.5));
+            push({group:{blocks:2,data,weight:new Float32Array(21600).fill(1),interleaved:true,signal:{before:{sampleEnd:500+i}}}});
+        }
+        push({consumed:1024});
+        const rows=h.report('test').seconds;
+        const failures=rows.flatMap(r=>r.events).filter(e=>e.type==='fecGroup');
+        assert.equal(failures.length,2);
+        assert.deepEqual(failures.flatMap(e=>e.failures).map(f=>f.block),[0,1,2,3]);
+        assert.deepEqual(failures.map(e=>e.signal.before.sampleEnd),[500,501]);
+        assert.equal(rows.reduce((n,r)=>n+(r.counts.fecBudgetExhausted||0),0),2);
+        h.stop();
+    }
+});

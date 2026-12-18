@@ -791,3 +791,14 @@ test('DVB meldet nach einer Sekunde ohne Daten den bereits vor Close abgewiesene
     assert.equal(usb.timeoutReads.lastErrorBeforeClose.message,'rejected early');
     assert.equal(usb.timeoutReads.receivedBytes,0);
 });
+
+test('RSPduo erfasst die ZF-Absenkung nur bei erfolgreichem Schreiben von Tunerregister 1',async()=>{
+    const usb=new RspUsbTransport(device({controlTransferOut:async()=>({status:'ok',bytesWritten:0})}),{HEAPU8:new Uint8Array()});
+    await usb.control(0x40,0x41,0x5109,0x302,0,0);
+    assert.equal(usb.gainCommand.grDb,37);
+    await usb.control(0x40,0x41,0x6209,0x303,0,0);
+    assert.equal(usb.gainCommand.writes,1);
+    usb.device.controlTransferOut=async()=>({status:'stall'});
+    await assert.rejects(usb.control(0x40,0x41,0x1109,0x303,0,0));
+    assert.equal(usb.gainCommand.grDb,37);
+});
