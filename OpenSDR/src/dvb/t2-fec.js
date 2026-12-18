@@ -341,7 +341,7 @@ export class PlpDecoder {
     }
     // Ein TI-Block besteht aus mehreren FEC-Bloecken. Die Q-Komponente ist bei
     // Rotation um eine Zelle innerhalb des jeweiligen FEC-Blocks verzoegert.
-    decode(data, blocks, interleaved, emit, weight) {
+    decode(data, blocks, interleaved, emit, weight, reserve=false) {
         const {cells,map,width,llr,c,s,rotation}=this, length=cells.length;
         const degree=Math.ceil(Math.log2(length)), rows=length/5, cols=blocks*5;
         // Nach der Entzerrung ist das Rauschen in schwachen Traegern stark
@@ -380,6 +380,10 @@ export class PlpDecoder {
         // Ein zweiter LDPC-Start kostet bis zu 16 Runden. Nach einem
         // Fehlversuch zuerst den restlichen Bloecken Zusatzrunden lassen.
         let seq=0, stronger=false;
+        // Reserve erst nach erfolgreichen Zusatzrunden einsetzen.
+        // Ein vollstaendiger Signalausfall erhaelt kein groesseres Budget.
+        const adaptive=reserve && packed && this.normal35 && blocks>=16;
+        let extended=false;
         const frames=[], pending=[];
         this.failures=[];
         const retry=(b,shift,useRoot)=>{
@@ -401,7 +405,16 @@ export class PlpDecoder {
             if (packed) {
                 if (b===1 && this.normal35 && !limitPeaks && this.extra>=maxSteps && this.steps>=8) stronger=true;
                 this.qam64(data,weight,stronger ? alternate : scale,shift,rows,cols,b,stronger,limitPeaks ? 6 : 20);
-                let result=this.recover();
+                if (adaptive && !extended && this.stats.fecExtendedRecovered>=2) {
+                    extended=true;
+                    this.extra+=2*blocks;
+                }
+                // Lieber einen aussichtsreichen Durchlauf fortsetzen als
+                // die komplette LDPC-Rechnung von vorn zu beginnen.
+                const rounds=extended && this.extra>=maxSteps+10 ? 20 : maxSteps;
+                let result=this.recover(false,rounds);
+                if (result && this.steps>maxSteps)
+                    this.stats.fecReserveRecovered=(this.stats.fecReserveRecovered || 0)+1;
                 if (!result) {
                     const steps=this.steps;
                     if (this.extra>=maxSteps && this.stats.fecReweighted===this.stats.fecReweightedRecovered) {

@@ -39,7 +39,10 @@ function clear() {
     },(codec,data,pts) => {
         if (loop) loop.add(codec,data,pts);
         else media?.push(codec,data,pts);
-    },preferred,transportGap=>send({ transportGap, sentAt:performance.timeOrigin+performance.now() }));
+    },preferred,transportGap=>{
+        if (transportGap.track==='video') media?.videoGap();
+        send({ transportGap, sentAt:performance.timeOrigin+performance.now() });
+    });
 }
 
 function demoLoop() {

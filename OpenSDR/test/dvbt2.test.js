@@ -644,3 +644,31 @@ test('T2-Rueckstau behaelt die neueste Gruppe und quittiert alle Bloecke in Send
         {skipped:2},{consumed:4},{frames:[7,8]},{consumed:4}]);
     assert.equal(queue.pending,0);
 });
+
+test('64-QAM nutzt freie Rechenzeit nur nach erfolgreicher Korrektur und begrenzt Totalausfaelle',()=>{
+    for (const [reserve,partial,expected] of [[false,true,2],[true,true,3],[true,false,0]]) {
+        const d=new PlpDecoder({short:false,mod:2,cod:1,rotation:false});
+        let index,step;
+        d.qam64=(_data,_weight,_scale,_shift,_rows,_cols,b)=>{ index=b; step=0; };
+        d.ldpc.step=()=>step++;
+        d.bch.valid=()=>false;
+        d.bch.correct=()=>partial && (index<2 && step===12 || index===2 && step===20);
+        const frames=[];
+        d.decode([],45,true,f=>frames.push(!!f),[1],reserve);
+        assert.equal(frames.filter(Boolean).length,expected);
+        assert.equal(d.stats.fecReserveRecovered || 0,Number(expected===3));
+        assert.ok(d.stats.ldpcIterations<=45*(partial && reserve ? 14 : 12));
+    }
+});
+
+test('Keine FEC-Reserve bei hoher Auslastung oder einem Viertel der maximalen Warteschlange',()=>{
+    const posted=[];
+    const q=new T2Queue(()=>({postMessage:m=>posted.push(m.reserve)}),4,()=>{},8000000);
+    q.push({lock:{config:{}}});
+    const group=()=>q.push({group:{blocks:1,data:new Float32Array(2),weight:new Float32Array(1)}});
+    group(); group(); group(); group();
+    assert.deepEqual(posted,[true,true,true,false]);
+    for (const slot of q.slots) slot.worker.onmessage({data:[]});
+    group(); q.push({consumed:2000000}); group();
+    assert.deepEqual(posted.slice(4),[true,false]);
+});

@@ -292,8 +292,11 @@ export class RspUsbTransport {
         const pending = this.device.transferIn(1, 384 * 1024);
         // Ablehnungen sofort behandeln, auch bevor dieser Eintrag abgeholt wird.
         pending.catch(error => {
-            if (this.active && !this.closing)
-                this.lastTransferError = { at:Date.now(), name:error?.name, message:error?.message };
+            if (!this.active || this.closing) return;
+            this.lastTransferError = { at:Date.now(), name:error?.name, message:error?.message };
+            // Ein spaeterer Auftrag kann vor dem aeltesten ausfallen.
+            // Bei weiterhin fliessenden Daten bleibt die Reihenfolge erhalten.
+            if (error?.name === 'NetworkError' && this.queue.includes(pending)) this.onQueuedError?.();
         });
         this.queue.push(pending);
     }
@@ -434,7 +437,23 @@ export class RspUsbTransport {
             let result;
             try {
                 current = this.queue.shift();
-                result = await wait(current, `RSPduo-USB-Zeitüberschreitung (IN 1, ${this.tail.length} gepufferte Bytes). USB-Verbindung prüfen.`);
+                const message = `RSPduo-USB-Zeitüberschreitung (IN 1, ${this.tail.length} gepufferte Bytes). USB-Verbindung prüfen.`;
+                if (this.failedTransferTimeoutMs && this.buffer && this.aligned && this.lastDataAt != null) {
+                    // Nur einen blockierten Read nach einem nachfolgenden
+                    // Transferfehler verkuerzen. Neue Daten stoppen die Frist.
+                    let timer;
+                    const stalled = new Promise((_,reject) => {
+                        this.onQueuedError = () => {
+                            timer ??= setTimeout(() => {
+                                if (!this.active || this.closing) return;
+                                reject(new Error(message));
+                                cancel();
+                            },this.failedTransferTimeoutMs);
+                        };
+                    });
+                    try { result = await wait(Promise.race([current,stalled]),message); }
+                    finally { clearTimeout(timer); this.onQueuedError = null; }
+                } else result = await wait(current,message);
                 current = null;
             } catch (error) {
                 // Chromium meldet TRANSFER_ERROR als NetworkError. OpenRSP reicht

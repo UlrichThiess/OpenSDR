@@ -55,10 +55,17 @@ export class Media {
         this.stream = stream;
         this.queue = [];
         this.inFlight = new Map();
+        this.rasl = new WeakSet();
+        this.entryKeys = new WeakSet();
         this.outstanding = this.queueBytes = 0;
         this.metricsStart = performance.now();
         this.busyMs = this.dropped = this.skipped = this.overflows = this.failures = this.submitted = 0;
         this.peakRequests = this.peakChunks = 0;
+    }
+    videoGap() {
+        // Nach einem verlorenen HEVC-Paket fehlen Referenzbilder.
+        // Der Audiodecoder und der intakte Vorlauf bleiben erhalten.
+        if (this.videoCodec === 'HEVC') this.needKey = true;
     }
     discontinuity() {
         // Intakte Bilder vor der Luecke weiter abspielen. Danach erst an
@@ -101,6 +108,7 @@ export class Media {
     }
     openVideo(codec) {
         this.videoCodec = codec;
+        this.firstKey = true;
         const decoder = this.video = new VideoDecoder({
             output: frame => {
                 if (this.video !== decoder) { frame.close(); return; }
@@ -175,6 +183,16 @@ export class Media {
             while (this.queue.length && this.outstanding < maxPictures && (this.video.decodeQueueSize ?? 0) < maxRequests) {
                 const chunk = this.queue.shift();
                 this.queueBytes -= chunk.byteLength || 0;
+                // Nach dem Einstieg an einem CRA benoetigen die zeitlich
+                // davor liegenden RASL-Bilder Referenzen aus der alten GOP.
+                // Erst beim Einreichen entscheiden, auch nach asynchronem Fehler.
+                if (chunk.type === 'key') {
+                    this.skipRasl = this.firstKey || this.entryKeys.has(chunk);
+                    this.firstKey = false;
+                } else if (this.skipRasl && this.rasl.has(chunk)) {
+                    this.skipped++;
+                    continue;
+                }
                 // Einige Decoder unterdruecken Bilder ohne Rueckmeldung.
                 // Nur die letzten Einreichungszeiten halten, keine Bilddaten.
                 if (this.inFlight.size >= 64) this.inFlight.delete(this.inFlight.keys().next().value);
@@ -245,11 +263,12 @@ export class Media {
                 return;
             }
             const avc = codec === 'H.264';
-            let key = false;
+            let key = false, rasl = false;
             for (let i = 3; i < bytes.length; i++) {
                 if (bytes[i-3] || bytes[i-2] || bytes[i-1] !== 1) continue;
                 const type = avc ? bytes[i]&31 : (bytes[i]>>1)&63;
                 if (avc ? type === 5 : type >= 16 && type <= 21) key = true;
+                if (!avc && (type === 8 || type === 9)) rasl = true;
                 if (!avc && type === 33 && i+4 < bytes.length) {
                     const profile = bytes[i+3]&31;
                     this.profile = profile === 2 ? 'hev1.2.4.L123.B0' : 'hev1.1.6.L123.B0';
@@ -257,9 +276,12 @@ export class Media {
                 if (avc && type === 7 && i+3 < bytes.length) this.profile = 'avc1.' + [...bytes.subarray(i+1,i+4)].map(b => b.toString(16).padStart(2,'0')).join('');
             }
             if ((!this.video || this.needKey) && !key) { this.needKey=true; this.skipped++; return; }
+            const entry = this.needKey;
             this.needKey = false;
             if (!this.video) this.openVideo(codec);
             const chunk = new EncodedVideoChunk({ type:key ? 'key' : 'delta', timestamp, data:bytes });
+            if (rasl) this.rasl.add(chunk);
+            if (entry) this.entryKeys.add(chunk);
             this.queue.push(chunk);
             this.queueBytes += chunk.byteLength || 0;
             if (this.queue.length > maxChunks || this.queueBytes > maxBytes) {
@@ -272,6 +294,7 @@ export class Media {
                     return;
                 }
                 this.discard(restart);
+                this.entryKeys.add(this.queue[0]);
             }
             this.peakChunks = Math.max(this.peakChunks,this.queue.length);
             this.drain();

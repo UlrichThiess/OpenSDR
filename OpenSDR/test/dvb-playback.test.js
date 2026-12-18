@@ -239,3 +239,38 @@ test('DVB markiert Zeichenpausen und den Grund eines Audiopuffer-Neustarts',t=>{
         {type:'audioRestart',reason:'Audio-Puffer leer',aheadMs:-13,ptsUs:1400000}
     ]);
 });
+
+test('HEVC ueberspringt RASL nur beim Einstieg, nach Paketverlust und Decoderwechsel',t=>{
+    const input=[],decoders=[];
+    globalThis.VideoDecoder=class {
+        constructor(options) { this.options=options; decoders.push(this); }
+        configure() {}
+        decode(chunk) { input.push(chunk.timestamp/20000); }
+        close() { this.state='closed'; }
+    };
+    globalThis.EncodedVideoChunk=class {
+        constructor(chunk) { Object.assign(this,chunk); this.byteLength=chunk.data.length; }
+    };
+    t.after(()=>{delete globalThis.VideoDecoder; delete globalThis.EncodedVideoChunk;});
+    const m=new Media(()=>{},null,null,1);
+    const add=(i,type)=>m.push('HEVC',Uint8Array.of(0,0,1,2*type,1),i*1800);
+    add(3,21); add(1,9); add(2,8); add(4,1);
+    add(7,21); add(5,9); add(6,8); add(8,1);
+    assert.deepEqual(input,[3,4,7,5,6,8]);
+    decoders[0].decodeQueueSize=8;
+    add(9,1);
+    m.videoGap();
+    add(10,1); add(13,21); add(11,9); add(12,8); add(14,1);
+    decoders[0].decodeQueueSize=0;
+    m.drain();
+    assert.deepEqual(input.slice(6),[9,13,14]);
+    decoders[0].decodeQueueSize=8;
+    add(17,21); add(15,9); add(16,8); add(18,1);
+    decoders[0].options.error({name:'EncodingError'});
+    assert.deepEqual(input.slice(9),[17,18]);
+    m.discontinuity();
+    add(21,21); add(19,9); add(20,8); add(22,1);
+    assert.deepEqual(input.slice(11),[21,22]);
+    assert.equal(m.queueBytes,0);
+    m.close();
+});

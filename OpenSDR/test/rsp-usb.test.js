@@ -830,3 +830,41 @@ test('Beim Empfangsneustart darf nur derselbe RSPduo die alte Sitzung ersetzen',
     const denied=device({claimInterface:async()=>{throw Object.assign(new Error('denied'),{name:'SecurityError'});}});
     await assert.rejects(openRsp(denied,rebootUsb(()=>assert.fail('Kein erneuter Zugriff'))),/denied/);
 });
+
+for (const recovers of [true,false]) test('DVB erkennt einen blockierten ersten Read nach spaeterem Transferfehler, Daten kommen wieder: '+recovers,async t=>{
+    t.mock.timers.enable({apis:['setTimeout','Date']});
+    const pending=[];
+    const usb=new RspUsbTransport(device({opened:true,
+        transferIn:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),
+        close:async()=>pending.forEach(({reject})=>reject(Object.assign(new Error('cancelled'),{name:'AbortError'})))
+    }),{});
+    usb.transferDepth=16;
+    usb.streamTimeoutMs=1000;
+    usb.failedTransferTimeoutMs=160;
+    await usb.stream(0);
+    usb.buffer={};
+    pending[0].resolve(transfer(raw()));
+    await usb.readRaw();
+    const read=usb.readRaw();
+    t.mock.timers.tick(14);
+    pending.at(-1).reject(networkError('queued'));
+    await Promise.resolve();
+    t.mock.timers.tick(159);
+    assert.equal(usb.closing,undefined);
+    if (recovers) {
+        pending[1].resolve(transfer(raw(0,384*336)));
+        assert.equal((await read).length,384*1024);
+        t.mock.timers.tick(1100);
+        assert.equal(usb.closing,undefined);
+        assert.ok(!usb.readTimedOut);
+    } else {
+        const failed=assert.rejects(read,/USB-Zeitüberschreitung/);
+        t.mock.timers.tick(1);
+        await failed;
+        assert.equal(usb.timeoutAt-usb.lastDataAt,174);
+        await usb.close();
+        assert.equal(usb.timeoutReads.transfers,16);
+        assert.equal(usb.timeoutReads.lastErrorBeforeClose.message,'queued');
+    }
+    await usb.close();
+});

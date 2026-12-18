@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.32 – DVB-T2 auf Kanal 33 und RSPduo
+
+- Wenn bei 8 MS/s ein späterer USB-Leseauftrag fehlschlägt und der älteste weiterhin keine Daten liefert, beginnt die Wiederherstellung nach 160 ms. Treffen rechtzeitig neue Daten ein, läuft der Empfang weiter.
+- Nach einer Empfangslücke überspringt der HEVC-Decoder beim Wiedereinstieg Bilder, die auf fehlende frühere Referenzen angewiesen sind. Bei ununterbrochenem Empfang bleiben diese Bilder erhalten.
+- Bei verschachtelter 64-QAM mit Coderate 3/5 kann die Fehlerkorrektur einzelne Blöcke mit bis zu 20 LDPC-Durchläufen prüfen. Das zusätzliche Rechenbudget setzt freie Verarbeitungskapazität und erfolgreiche Korrekturen in derselben Gruppe voraus.
+
 ## 2.2.10.31 – DVB-T2 und RSPduo
 
 - Die Fehlerkorrektur verarbeitet LDPC, BCH und 64-QAM schneller. Bei stark überbewerteten Trägern kann der zweite Korrekturversuch zwei weitere Durchläufe aus dem bestehenden Rechenbudget nutzen.

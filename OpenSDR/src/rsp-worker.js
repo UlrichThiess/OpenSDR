@@ -17,6 +17,8 @@ async function start(value) {
     // bereit, auch wenn der Worker waehrend einer Lastspitze warten muss.
     usb.transferDepth = value.rate === 8000000 ? 16 : 4;
     usb.streamTimeoutMs = value.rate === 8000000 ? 1000 : 4000;
+    // Nur bei einem bereits gemeldeten Fehler und ausbleibenden Daten.
+    usb.failedTransferTimeoutMs = value.rate === 8000000 ? 160 : 0;
     deliveredGaps = 0;
     const result = await call('rsp_start', [value.rate, value.hz, value.tuner, value.antenna, value.lna, value.gr,
         +value.automatic, value.ppm, +value.bias, +value.fmNotch, +value.dabNotch, +value.amNotch]);

@@ -29,7 +29,7 @@ export class T2Queue {
         const item={ block, config:this.config };
         if (block.group && item.config && this.limit) {
             item.waiting=true;
-            if (this.timing) item.queued=performance.now();
+            item.queued=performance.now();
             if (this.slots.length<this.limit && this.slots.every(s=>s.busy)) {
                 try { this.slots.push({worker:this.create()}); }
                 catch (error) { this.fallback(error); }
@@ -83,7 +83,11 @@ export class T2Queue {
             };
             try {
                 item.posted=performance.now();
-                worker.postMessage({config:item.config,group,posted:performance.timeOrigin+item.posted},[group.data.buffer,group.weight.buffer]);
+                // Zusatzarbeit nur ohne Warteschlange und mit mindestens
+                // einem weiteren freien Platz fuer die naechste Gruppe.
+                const reserve=this.limit>=3 && this.pending<this.maxSamples/4 &&
+                    this.slots.filter(s=>s.busy).length<this.limit && item.posted-item.queued<20;
+                worker.postMessage({config:item.config,group,reserve,posted:performance.timeOrigin+item.posted},[group.data.buffer,group.weight.buffer]);
             } catch (error) {
                 this.fallback(error);
                 item.active=slot.busy=false;
