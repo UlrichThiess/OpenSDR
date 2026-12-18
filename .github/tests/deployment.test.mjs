@@ -160,6 +160,11 @@ test('Browsersprache und Texte sind in acht Sprachen vorhanden', () => {
 test('Alle Sprachen und Versionslinks verweisen auf das aktuelle dreistellige Release', () => {
     const { version } = JSON.parse(readFileSync(new URL('OpenSDR/package.json', root), 'utf8'));
     const release = version.split('.').slice(0, 3).join('.');
+    if (process.env.GITHUB_REF === 'refs/heads/main' || process.env.GITHUB_BASE_REF === 'main') {
+        assert.equal(version, release, 'Auf main sind nur dreistellige Releases vorgesehen');
+    }
+    const target = version === release ? 'releases/tag/v' + release : 'tree/develop';
+    assert.ok(app.includes('href="https://github.com/UlrichThiess/OpenSDR/' + target + '"'));
     const context = vm.createContext({ window: {} });
     vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
     for (const [language, copy] of Object.entries(context.window.OpenSDRCopy)) {
@@ -242,12 +247,29 @@ test('Die lokale KiwiSDR-Datei enthaelt die ausgelieferten Skripte und Worker by
     }
 });
 
+test('Die DVB-Anleitung nennt Empfaenger, Suchlauf, Testkanal und Videocodec in jeder Sprache', () => {
+    const context = vm.createContext({ window: {} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
+    assert.ok(website.includes('href="#dvb"'));
+    const section = website.split('id="dvb">')[1].split('</section>')[0];
+    for (const key of ['releaseEyebrow', 'dvbIntro', 'dvbSteps', 'dvbTest', 'dvbCodec']) {
+        assert.ok(section.includes('data-i18n="' + key + '"'));
+    }
+    for (const copy of Object.values(context.window.OpenSDRCopy)) {
+        assert.match(copy.dvbIntro, /RSPduo/);
+        assert.match(copy.dvbIntro, /DVB-T2/);
+        assert.match(copy.dvbSteps, /21.*48/);
+        assert.match(copy.dvbTest, /474 MHz/);
+        assert.match(copy.dvbCodec, /HEVC/);
+    }
+});
+
 test('Die Radioskala ist in allen Sprachen Teil des Releases und im UKW-Beispiel bedienbar', () => {
     const context = vm.createContext({ window: {} });
     vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
     assert.ok(website.includes('href="#radioskala"'));
     const dial = website.split('id="radioskala">')[1].split('</section>')[0];
-    assert.ok(dial.includes('data-i18n="releaseEyebrow"'));
+    assert.ok(dial.includes('data-i18n="dialEyebrow"'));
     assert.equal((dial.match(/aria-pressed="true"/g) || []).length, 1);
     for (const copy of Object.values(context.window.OpenSDRCopy)) {
         assert.match(copy.dialRegion, /Maidenhead/);

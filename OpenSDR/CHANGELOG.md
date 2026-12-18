@@ -1,5 +1,14 @@
 # Änderungen
 
+## 2.3.0 – DVB-T und DVB-T2 im Browser · 18. Dezember 2026
+
+- Die neue Betriebsart **DVB** (Taste **V**) empfängt experimentell unverschlüsselte Fernsehprogramme mit dem SDRplay RSPduo und einer UHF-Antenne. Der Suchlauf erkennt DVB-T und DVB-T2 automatisch auf den Kanälen 21 bis 48. Die Auswahl des Datenstroms (PLP) bleibt je Kanal gespeichert.
+- Ein eigenes Videofenster zeigt das gewählte Programm mit Ton, Vollbild und USB-Durchsatz. Für H.264 und HEVC werden passende Browsercodecs benötigt. Bei messbarer Entlastung des Hauptthreads übernimmt WebGL 2 die Bildausgabe.
+- Ohne Empfänger lässt sich die Wiedergabe über **Testsignal → DVB → Kanal 21 (474 MHz)** ausprobieren.
+- Verbesserte DVB-T2-Fehlerkorrektur, stabilere Senderliste und Warnungen bei zu geringem USB-Durchsatz. Die Wiedergabe hängt weiterhin von Empfangsqualität, Rechenleistung und Codec-Unterstützung ab.
+- Der ICOM RC-28 ermöglicht die Abstimmung über WebHID mit fünf Geschwindigkeitsstufen.
+- Auf GitHub enthält `main` den aktuellen Release-Stand. Zwischenstände sind über `develop` erhältlich.
+
 ## 2.2.10.37 – DVB-Videofenster
 
 - Der USB-Pegel steht in der Mitte der Kopfzeile, der Sendername am rechten Rand. Die Erklärung zeigt den vollständigen Namen auch bei schmalen Fenstern.

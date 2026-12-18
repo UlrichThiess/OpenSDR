@@ -3,8 +3,11 @@ import packageInfo from '../package.json' with { type: 'json' };
 export const APP_VERSION = packageInfo.version;
 export const RELEASES_URL = 'https://github.com/UlrichThiess/OpenSDR/releases';
 export const RELEASE_API = 'https://api.github.com/repos/UlrichThiess/OpenSDR/releases/latest';
-export const APP_VERSION_URL = APP_VERSION.split('.').length === 4
-    ? 'https://github.com/UlrichThiess/OpenSDR/tree/main' : `${RELEASES_URL}/tag/v${APP_VERSION}`;
+export function versionUrl(version) {
+    return version.split('.').length === 4
+        ? 'https://github.com/UlrichThiess/OpenSDR/tree/develop' : `${RELEASES_URL}/tag/v${version}`;
+}
+export const APP_VERSION_URL = versionUrl(APP_VERSION);
 
 // Zwei-/dreistellige Releases und vierstellige Zwischenstaende numerisch vergleichen.
 export function versionParts(value) {

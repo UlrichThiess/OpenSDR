@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APP_VERSION, APP_VERSION_URL, RELEASE_API, RELEASES_URL, compareVersions, versionParts, checkForUpdate } from '../src/version.js';
+import { APP_VERSION, APP_VERSION_URL, RELEASE_API, RELEASES_URL, compareVersions, versionParts, versionUrl, checkForUpdate } from '../src/version.js';
 import { initVersionCheck } from '../src/version-view.js';
 
 const release = (tag_name, extra = {}) => ({ tag_name, draft: false, prerelease: false, published_at: '2026-12-06T18:00:00Z', ...extra });
@@ -25,7 +25,12 @@ test('Vierstellige Zwischenstaende werden numerisch verglichen und erkennen das 
         assert.equal((await checkForUpdate({ currentVersion: '2.2.6.1', fetchImpl: async () => response(release(tag)) })).status, status);
     }
     assert.equal(APP_VERSION_URL, APP_VERSION.split('.').length === 4
-        ? 'https://github.com/UlrichThiess/OpenSDR/tree/main' : `${RELEASES_URL}/tag/v${APP_VERSION}`);
+        ? 'https://github.com/UlrichThiess/OpenSDR/tree/develop' : `${RELEASES_URL}/tag/v${APP_VERSION}`);
+});
+
+test('Entwicklungsstaende verlinken develop, stabile Versionen den passenden Release-Tag', () => {
+    assert.equal(versionUrl('2.3.0.1'), 'https://github.com/UlrichThiess/OpenSDR/tree/develop');
+    assert.equal(versionUrl('2.3.0'), RELEASES_URL + '/tag/v2.3.0');
 });
 
 test('Nur ein neueres veroeffentlichtes Release liefert einen sicheren Update-Link', async () => {

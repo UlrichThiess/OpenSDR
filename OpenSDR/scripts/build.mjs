@@ -1,4 +1,5 @@
 import { build } from 'vite';
+import { APP_VERSION_URL } from '../src/version.js';
 import { licensePage } from './license-page.mjs';
 import { composeDabSource } from './dab-source.mjs';
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -9,8 +10,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const at = (path) => resolve(root, path);
 const read = (path) => readFile(at(path), 'utf8');
 const { version } = JSON.parse(await read('package.json'));
-const versionUrl = version.split('.').length === 4 ? 'https://github.com/UlrichThiess/OpenSDR/tree/main'
-    : `https://github.com/UlrichThiess/OpenSDR/releases/tag/v${version}`;
+const versionUrl = APP_VERSION_URL;
 await rm(at('dist'), { recursive: true, force: true });
 const common = { configFile: false, root, publicDir: false, esbuild: { legalComments: 'inline' } };
 await build({ ...common, build: {

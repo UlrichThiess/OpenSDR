@@ -2,7 +2,7 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
-**Release 2.2.10 · Interaktive Radioskala** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.10) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Branch `main` kann spätere, noch unveröffentlichte Änderungen enthalten; für einen reproduzierbaren Stand das Release verwenden.
+**Release 2.3.0 · DVB-T und DVB-T2 im Browser** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.0) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` enthält die aktuelle Freigabe. Die neuesten Zwischenstände stehen auf [develop](https://github.com/UlrichThiess/OpenSDR/tree/develop).
 
 OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) (experimentell) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
@@ -14,9 +14,11 @@ Neben **OpenSDR** in der Kopfzeile steht die installierte Version. Beim Öffnen 
 
 Beim Start erscheint ein Wartekringel, bis die lokalen Daten, Einstellungen, Fensteranordnung und Senderliste vorbereitet sind. Erst danach wird die fertige Oberfläche eingeblendet. Bei einem Ladefehler erscheint stattdessen **Erneut laden**.
 
-Zwischenstände sind vierstellig nummeriert. Dreistellige Releases gibt es **ausschließlich auf ausdrückliche Anweisung von Ulrich**. Version 2 steht für die Generation mit DAB/DAB+; die zweite und dritte Stelle kennzeichnen Weiterentwicklungen und Korrekturen. 3.0 ist für die nächste zusätzlich implementierte Betriebsart vorgesehen. Ein Commit oder Build erzeugt kein Release. [Release-Verfahren](RELEASING.md).
+Zwischenstände sind vierstellig nummeriert. Dreistellige Releases gibt es **ausschließlich auf ausdrückliche Anweisung von Ulrich**. Version 2 steht für die Generation mit DAB/DAB+; die zweite und dritte Stelle kennzeichnen Weiterentwicklungen und Korrekturen. Ein Commit oder Build erzeugt kein Release. [Release-Verfahren](RELEASING.md).
 
-**Neu in 2.2.10** ist die [Radioskala im Signal-Wasserfall](BANDPLAN.md#radioskala-im-signal-wasserfall). Unter **Einstellungen → Radioskala** einschalten und auf einen Sendernamen oder Signalrahmen klicken. OpenSDR übernimmt Frequenz und Betriebsart. Die Skala zeigt mögliche Belegungen. Ein passender Eintrag allein bestätigt keinen Empfang.
+**Neu in 2.3.0** sind der experimentelle [DVB-T/T2-Empfang](#dvb-t-und-dvb-t2-experimentell) mit dem RSPduo, ein Testbild mit Ton auf Kanal 21 und die Unterstützung des ICOM RC-28.
+
+Die [Radioskala im Signal-Wasserfall](BANDPLAN.md#radioskala-im-signal-wasserfall) lässt sich unter **Einstellungen → Radioskala** einschalten. Mit einem Klick auf einen Sendernamen oder Signalrahmen übernimmt OpenSDR Frequenz und Betriebsart. Die Skala zeigt mögliche Belegungen. Ein passender Eintrag allein bestätigt keinen Empfang.
 
 Unter **Einstellungen** lassen sich ein Maidenhead-Locator mit vier, sechs oder acht Zeichen und ein Umkreis in Kilometern eintragen. Bei aktivem Umkreis zeigen Skala und Senderliste für UKW und Flugfunk nur bekannte Standorte innerhalb des Radius um die Feldmitte. Null oder ein leeres Feld hebt die Begrenzung auf.
 

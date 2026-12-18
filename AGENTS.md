@@ -1,6 +1,8 @@
 # Arbeitsablauf
 
-Abgeschlossene Änderungen nach der Prüfung immer committen und auf den GitHub-Standardbranch `main` hochladen, sofern Ulrich für die jeweilige Aufgabe nichts anderes vorgibt.
+Für neue Arbeiten den aktuellen Stand von `origin/develop` als Basis verwenden. Abgeschlossene Änderungen nach der Prüfung immer committen und auf `develop` hochladen. Bestehende lokale Änderungen erhalten.
+
+`main` ist der öffentliche Standardbranch und enthält ausschließlich freigegebene Releases. Nur auf ausdrücklichen Release-Auftrag einen dreistelligen Stand auf `develop` vorbereiten, testen und nach erfolgreicher GitHub-CI denselben Commit per Fast-Forward auf `main` übernehmen. Den Release-Tag am geprüften Commit veröffentlichen. Keine Zwischenstände auf `main` hochladen. Siehe `OpenSDR/RELEASING.md`.
 
 # Versionsnummern
 

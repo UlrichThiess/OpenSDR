@@ -4,7 +4,15 @@
 
 OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und experimentell den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
 
-## [OpenSDR 2.2.10](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.2.10) · Interaktive Radioskala
+## [OpenSDR 2.3.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.0) · DVB-T und DVB-T2 im Browser
+
+Mit dem **SDRplay RSPduo**, einer UHF-Antenne und einem WebUSB-Browser wie Chrome oder Edge lassen sich freie Fernsehprogramme empfangen. **DVB** (Taste **V**) wählen, den Empfang starten und mit **Suchen** die Kanäle 21 bis 48 prüfen. Der Empfang ist experimentell. Für DVB-T2 HD in Deutschland wird in der Regel HEVC-Unterstützung benötigt.
+
+Ohne Empfänger lässt sich das Testbild mit Ton über **Testsignal → DVB → Kanal 21 (474 MHz)** starten. [Anleitung und Voraussetzungen](OpenSDR/README.md#dvb-t-und-dvb-t2-experimentell)
+
+Neu ist auch die Abstimmung mit dem **ICOM RC-28** in fünf Geschwindigkeitsstufen.
+
+## Interaktive Radioskala
 
 **Einstellungen → Radioskala** blendet Bänder, Betriebsarten und mögliche Sender im Signal-Wasserfall ein. Ein Klick auf einen Namen oder Rahmen stellt Frequenz und Betriebsart ein. Die Markierungen folgen der Abstimmung und dem Zoom. Empfangene RDS- und DAB-Namen haben Vorrang.
 
@@ -26,7 +34,7 @@ KiwiSDR unterstützt AM, USB, LSB, CW und NFM sowie die lokalen Audiofilter. Ein
 
 **Bei Zugriffsproblemen** öffnet der gelbe oder rote Button in der Auswahl die Anleitung. HTTPS-Empfänger mit sicheren WebSockets benötigen keine Ausnahme für unsichere Inhalte. Alternativ lässt sich **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und lokal in Chrome öffnen. HTTP bleibt unverschlüsselt.
 
-[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.2.10.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
+[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.0.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
 
 ## Verzeichnisstruktur
 
@@ -108,7 +116,13 @@ node --test ../.github/tests/deployment.test.mjs
 
 Der Build aktualisiert ausschließlich die Anwendung in `OpenSDR/` und erzeugt dort zusätzlich `dist/`. Die Projektwebseite im Hauptverzeichnis bleibt erhalten. GitHub prüft Tests, Build und die bereitgestellten Dateien bei jedem Push.
 
-Das Release 2.2.10 enthält die Webseite und die startfertige Anwendung. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Ein Pull kann neuere, vierstellig nummerierte Zwischenstände enthalten. [Release-Verfahren](OpenSDR/RELEASING.md).
+Das Release 2.3.0 enthält die Webseite und die startfertige Anwendung. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` liefert die freigegebene Version. Wer Zwischenstände testen möchte, kann `develop` separat installieren und im jeweiligen Ordner mit `git pull --ff-only` oder unter macOS mit `Update.command` aktualisieren.
+
+```sh
+git clone --branch develop https://github.com/UlrichThiess/OpenSDR.git OpenSDR-Entwicklung
+```
+
+Mehr zum [Release-Verfahren](OpenSDR/RELEASING.md).
 
 [Lizenzen](LICENSE) · [Drittanbieter und Quellen](OpenSDR/THIRD_PARTY_NOTICES.md)
 
