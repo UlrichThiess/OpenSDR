@@ -135,5 +135,8 @@ self.onmessage = async ({ data }) => {
             timing('decoderWaitMs',Math.max(0,performance.timeOrigin+block.arrived-block.sentAt));
         }
         queue.push(block);
+        // Nur bei Rueckstau den bereits demodulierten Anteil melden.
+        // Die geordneten Quittungen fuer Diagnose und Zaehler bleiben erhalten.
+        if (block.consumed && queue.pending>=DVB_RATE/2) send({ fecPending:queue.pending });
     };
 };

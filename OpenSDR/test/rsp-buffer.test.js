@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RspUsbTransport, RspStreamBuffer } from '../src/rsp-usb.js';
 
-function receiver(t) {
+function receiver(t,depth=4) {
     let pending, reads = 0;
     const usb = new RspUsbTransport({}, {});
+    usb.transferDepth=depth;
     usb.readRaw = () => {
         assert.equal(pending, undefined, 'Nur ein Leser darf USB-Pakete zusammensetzen');
         reads++;
@@ -92,4 +93,29 @@ test('USB-Stop wartet auch auf den bereits von der Pumpe entnommenen Transfer', 
         for (const resolve of pending) resolve({ status: 'ok' });
         await stopping; await done; await usb.close();
     }
+});
+
+test('DVB puffert 16 fertige USB-Auftraege ohne Vorlauf und ohne Paketverlust',async t=>{
+    const {usb,buffer,send}=receiver(t,16);
+    const first=usb.read();
+    await send(0);
+    assert.equal((await first)[0],0);
+    for(let i=1;i<=16;i++) await send(i);
+    assert.equal(buffer.blocks.length,16);
+    assert.equal(buffer.droppedBytes,0);
+    for(let i=1;i<=16;i++) assert.equal((await usb.read())[0],i);
+});
+
+test('USB-Pumpe laesst bei fertigen Transfers Steuerbefehle ohne Timer zu',async t=>{
+    const previous=Object.getOwnPropertyDescriptor(globalThis,'scheduler');
+    let yields=0;
+    Object.defineProperty(globalThis,'scheduler',{configurable:true,value:{async yield(){ yields++; }}});
+    t.after(()=>{
+        if(previous) Object.defineProperty(globalThis,'scheduler',previous);
+        else delete globalThis.scheduler;
+    });
+    const {buffer,send}=receiver(t,16);
+    for(let i=0;i<8;i++) await send(i);
+    assert.equal(yields,2);
+    assert.equal(buffer.blocks.length,8);
 });

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.10.31 – DVB-T2 und RSPduo
+
+- Die Fehlerkorrektur verarbeitet LDPC, BCH und 64-QAM schneller. Bei stark überbewerteten Trägern kann der zweite Korrekturversuch zwei weitere Durchläufe aus dem bestehenden Rechenbudget nutzen.
+- Die Empfangssteuerung unterscheidet wartende Rohdaten von bereits demodulierten Daten. Bei anhaltender Überlast ersetzt sie bevorzugt die älteste noch nicht gestartete Korrekturgruppe.
+- Bei 8 MS/s hält der RSPduo 16 USB-Leseaufträge bereit. Die Diagnose erfasst beide Wartezeiten getrennt und zählt dieselbe USB-Lücke auch bei verworfenen Rohdaten nur einmal.
+
 ## 2.2.10.30 – ICOM RC-28
 
 - Die fünf Stufen der Empfindlichkeit zeigen die Impulse pro Frequenzschritt direkt im Auswahlmenü an. Die Voreinstellung „Normal (16x)“ entspricht 16 Impulsen bei langsamer Drehung.

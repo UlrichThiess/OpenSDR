@@ -14,7 +14,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
     const canvas = $('dvb-video'), ctx = canvas.getContext('2d'), pcm = new DabPcm(player.sampleRate);
     const picker = $('dvb-channel'), search = $('dvb-search'), list = $('dvb-services');
     let active = false, running = false, hz = 0, rate = 0, selected = null, rows = [], lock = null;
-    let rf, decoder, scan, pending = 0, previousLoss, silentSamples = 0, lastCount = 0, lastErrors = 0;
+    let rf, decoder, scan, pending = 0, fecPending = 0, previousLoss, silentSamples = 0, lastCount = 0, lastErrors = 0;
     const plp = $('dvb-plp');
     let channelKey, dropped = false;
     const byService = new Map(), showAll = new Set();
@@ -168,7 +168,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         diagnostic = null;
         rf?.terminate(); decoder?.terminate(); rf = decoder = null;
         recordButton();
-        pending = silentSamples = lastCount = lastErrors = 0; previousLoss = undefined; dropped = false; lock = null;
+        pending = fecPending = silentSamples = lastCount = lastErrors = 0; previousLoss = undefined; dropped = false; lock = null;
         $('dvb-plp-row').hidden = true;
         clearVideo(); programs([],null);
     }
@@ -182,6 +182,10 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         close(); console.error(t('DVB-Decoder angehalten'));
     }
     function handle({ data }) {
+        if (data.fecPending != null) {
+            fecPending = data.fecPending;
+            return;
+        }
         if (data.consumed) diagnostic?.consumed(data);
         history.decoder(data);
         if (data.frame) {
@@ -212,6 +216,7 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
         }
         if (data.consumed) {
             pending -= data.consumed;
+            fecPending = Math.max(0, fecPending - data.consumed);
             lastErrors = data.errors;
             // Nur verarbeitete Signalzeit zaehlen. Wartezeit auf die FEC
             // ist kein Signalverlust und darf die Worker nicht beenden.
@@ -381,15 +386,21 @@ export function initDvb({ version, receiver, player, layout, source, tune, start
             const {rspGapOffsets=[],rspGaps,rspDroppedBytes,rspRestarts}=block.data || {};
             const loss = {rspGaps,rspDroppedBytes,rspRestarts};
             history.input(block.data || {},previousLoss,pending,rate);
-            // Bei Rueckstau den Speicher begrenzen. Erst nach abgearbeiteter
-            // Warteschlange mit neuer Synchronisation fortsetzen.
+            history.measure('fecPendingMs',1000*fecPending/rate);
+            history.measure('rfPendingMs',1000*(pending-fecPending)/rate);
+            // Die FEC begrenzt ihre Warteschlange separat. Bereits demodulierte
+            // Daten sollen keinen unnoetigen Verlust der RF-Synchronisation
+            // ausloesen. Bei komplett haengendem Decoder bleibt die Grenze 3 s.
             const limit = scan ? DVB_RATE / 2 : 1.5*DVB_RATE;
-            const discard = pending >= limit || (dropped && pending > limit - DVB_RATE/4);
+            const backlog = pending - Math.min(fecPending,limit);
+            const discard = backlog >= limit || (dropped && backlog > limit - DVB_RATE/4);
             diagnostic?.input(block,pending,discard);
             if (discard) {
                 history.count('discardedSamples',block.I.length);
                 if (!dropped) console.warn('DVB backlog', hz, pending);
                 dropped = true;
+                // Auch verworfene Bloecke wurden von history.input gezaehlt.
+                previousLoss = loss;
                 return;
             }
             // Nur ohne genauere Position am Blockanfang neu synchronisieren.

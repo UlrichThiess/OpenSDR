@@ -16,7 +16,15 @@ export class T2Queue {
         if ('lock' in block) this.config=block.lock?.config;
         // Bei anhaltender Ueberlast nur ganze TI-Bloecke auslassen.
         // P1, Piloten, Programmtabellen und die Reihenfolge bleiben erhalten.
-        if (block.group && this.pending>=this.maxSamples) block={ skipped:block.group.blocks };
+        if (block.group && this.pending>=this.maxSamples) {
+            // Die aelteste noch nicht gestartete Gruppe ersetzen. Laufende
+            // Auftraege, Lockwechsel und Quittungen bleiben an ihrer Position.
+            const oldest=this.queue.find(item=>item.waiting);
+            if (oldest) {
+                oldest.waiting=false;
+                oldest.block={ skipped:oldest.block.group.blocks };
+            } else block={ skipped:block.group.blocks };
+        }
         this.pending+=block.consumed || 0;
         const item={ block, config:this.config };
         if (block.group && item.config && this.limit) {

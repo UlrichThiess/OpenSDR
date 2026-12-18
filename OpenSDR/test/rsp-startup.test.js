@@ -692,11 +692,14 @@ test('WASM setzt nach Lesestillstand, Flush-, Steuer- und zwei Claim-Fehlern den
     assert.equal(stats().opened, false);
 });
 
+// Bei 8 MS/s mehr als die bereits eingereihten 16 USB-Transfers lesen,
+// damit der simulierte Stillstand noch im ersten Aufruf erreicht wird.
+const stalledDvbRead = 3000000;
 test('DVB erholt sich nach Timeout und einmaligem STOP-Lesefehler ohne Firmware-Neustart',async()=>{
     const {source,events,freeze,order,starts}=await timeoutReceiver({rate:8000000,flushError:'once'});
     try {
         freeze();
-        const block=await source.readSamples(2048000);
+        const block=await source.readSamples(stalledDvbRead);
         const gain=block.data.rspGain[0];
         assert.equal(gain.at,0);
         assert.equal(gain.automatic,true);
@@ -708,7 +711,7 @@ test('DVB erholt sich nach Timeout und einmaligem STOP-Lesefehler ohne Firmware-
         assert.deepEqual(starts[1],starts[0]);
         assert.deepEqual(events.map(e=>e.stage),['start','complete']);
         assert.equal(events[0].action,'stream');
-        assert.equal(events[0].reads.transfers,8);
+        assert.equal(events[0].reads.transfers,16);
         assert.equal(events[0].reads.receivedBytes,0);
         assert.ok(events[0].timeoutAt<=events[0].at);
     } finally { await source.close(); }
@@ -720,13 +723,13 @@ test('DVB uebersteht clearHalt-Fehler, blockierte Steuerung und Abmeldung bei GE
     });
     try {
         freeze();
-        const block=await source.readSamples(2048000);
+        const block=await source.readSamples(stalledDvbRead);
         assert.equal(block.data.rspRestarts,1);
         assert.deepEqual(order.filter(v=>!['open','closed'].includes(v)),
             ['halt-failed','halt-failed','control-failed','control-reset','disconnect','reboot']);
         assert.deepEqual(starts.at(-1),starts[0]);
         assert.deepEqual(events.map(e=>e.stage),['start','failed','start','complete']);
-        assert.equal(events[0].reads.transfers,8);
+        assert.equal(events[0].reads.transfers,16);
         assert.equal(events[0].reads.receivedBytes,0);
         assert.equal(events[0].reads.lastErrorBeforeClose,undefined);
     } finally { await source.close(); }
@@ -740,7 +743,7 @@ test('DVB erholt sich nach Timeout, clearHalt und belegter Schnittstelle vor dem
     });
     try {
         freeze();
-        const block=await source.readSamples(2048000);
+        const block=await source.readSamples(stalledDvbRead);
         assert.equal(block.data.rspRestarts,1);
         assert.deepEqual(order.filter(v=>!['open','closed'].includes(v)),
             ['halt-failed','halt-failed','prepare-busy','prepare-busy','reboot']);
@@ -757,7 +760,7 @@ test('DVB kann eine kurz belegte Schnittstelle schon beim Empfangsneustart zurue
     const {source,events,freeze,order}=await timeoutReceiver({rate:8000000,streamFailures:1});
     try {
         freeze();
-        assert.equal((await source.readSamples(2048000)).data.rspRestarts,1);
+        assert.equal((await source.readSamples(stalledDvbRead)).data.rspRestarts,1);
         assert.deepEqual(events.map(e=>e.stage),['start','claimFailed','complete']);
         assert.equal(events[1].action,'stream');
         assert.ok(!order.includes('reboot'));

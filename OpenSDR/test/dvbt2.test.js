@@ -590,3 +590,57 @@ test('64-QAM 3/5 begrenzt ueberbewertete Traeger und liefert das gepruefte Codew
         assert.ok(decoder.stats.ldpcIterations<=28);
     }
 });
+
+test('LDPC-SIMD uebernimmt alle Vorzeichen und quantisiert Daten und Paritaet bitgenau',()=>{
+    for (const size of ['S','N']) for (const rate of rates) {
+        const d=new Ldpc(size+rate.replace('/',''));
+        const soft=d.soft;
+        for (let i=0;i<soft.length;i++) soft[i]=Math.sin(i*.17)*(i%19===0 ? 300 : 7);
+        soft.set([0,-0,-.00001,.001,200,-200,-1.23,1.23]);
+        d.core.initial(d.hard.length);
+        for (let i=0;i<d.k;i++)
+            assert.equal(!!(d.hard[i>>3]&(128>>(i&7))),soft[i]<0);
+        d.core.prepare(d.k,d.n);
+        for (let i=0;i<d.n;i++)
+            assert.equal(d.llr[d.index[i]],Math.max(-12000,Math.min(12000,64*soft[i]))|0);
+    }
+});
+
+test('64-QAM 3/5 nutzt die 16. Runde nur im zweiten Versuch und innerhalb des Budgets',()=>{
+    for (const [blocks,peak,success] of [[10,48,true],[9,48,false],[10,1,false]]) {
+        const d=new PlpDecoder({short:false,mod:2,cod:1,rotation:false});
+        let index,step,attempt=0;
+        d.qam64=(_data,_weight,_scale,_shift,_rows,_cols,b)=>{ index=b; step=0; if (b===0) attempt++; };
+        d.ldpc.step=()=>step++;
+        d.bch.valid=()=>index!==0;
+        d.bch.correct=()=>attempt===2 && step===16;
+        const frames=[];
+        const weights=new Float32Array(100).fill(1);
+        weights[0]=peak;
+        d.decode([],blocks,true,frame=>frames.push(!!frame),weights);
+        assert.equal(attempt,2);
+        assert.equal(frames[0],success);
+        assert.ok(frames.slice(1).every(Boolean));
+        assert.equal(d.stats.fecReweightedRecovered,Number(success));
+        assert.equal(d.stats.ldpcIterations,success ? 30 : 28);
+        assert.equal(d.extra,blocks*2-(success ? 20 : 18));
+    }
+});
+
+test('T2-Rueckstau behaelt die neueste Gruppe und quittiert alle Bloecke in Sendereihenfolge',()=>{
+    const posted=[],out=[];
+    const worker={postMessage({group}){posted.push(group.id);}};
+    const queue=new T2Queue(()=>worker,1,item=>out.push(item),8);
+    queue.push({lock:{config:{id:0}}});
+    for(let id=1;id<=4;id++) {
+        queue.push({group:{id,blocks:2,data:new Float32Array(4),weight:new Float32Array(2)}});
+        queue.push({consumed:4});
+    }
+    assert.deepEqual(posted,[1]);
+    worker.onmessage({data:[1,2]});
+    assert.deepEqual(posted,[1,4]);
+    worker.onmessage({data:[7,8]});
+    assert.deepEqual(out.slice(1),[{frames:[1,2]},{consumed:4},{skipped:2},{consumed:4},
+        {skipped:2},{consumed:4},{frames:[7,8]},{consumed:4}]);
+    assert.equal(queue.pending,0);
+});

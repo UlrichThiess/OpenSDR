@@ -157,7 +157,7 @@ export class DvbHistory {
         });
         return { format:'opensdr-dvb-history', version, startUtc:utc(start), endUtc:utc(end),
             durationMs:round(end-start), longTaskObserver:this.longTasks, logicalCpus:globalThis.navigator?.hardwareConcurrency,
-            notes:'Zähler je Intervall. Positives avOffsetMs bedeutet Bild vor Ton. decoderBusyPct misst den Zeitanteil mit offenen WebCodecs-Aufträgen. USB-Zeitstempel beziehen sich auf den Blockempfang. fecGroup.utc ist die Decoderzeit. failures nennt die Blocknummern ab 0 seit dem Lock. signal enthält gemeinsame Messungen der verschachtelten Blöcke, Zeit aus USB-Blockende und Sampleposition geschätzt.',
+            notes:'Zähler je Intervall. Positives avOffsetMs bedeutet Bild vor Ton. decoderBusyPct misst den Zeitanteil mit offenen WebCodecs-Aufträgen. USB-Zeitstempel beziehen sich auf den Blockempfang. Ab 500 ms FEC-Rückstau wird der bereits demodulierte Anteil (fecPendingMs) getrennt vom übrigen Rückstand (rfPendingMs) gemeldet. fecGroup.utc ist die Decoderzeit. failures nennt die Blocknummern ab 0 seit dem Lock. signal enthält gemeinsame Messungen der verschachtelten Blöcke, Zeit aus USB-Blockende und Sampleposition geschätzt.',
             seconds };
     }
 }

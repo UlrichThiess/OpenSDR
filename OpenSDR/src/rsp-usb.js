@@ -503,11 +503,13 @@ export class RspUsbTransport {
 }
 
 // USB auch dann weiter auslesen, wenn die Oberflaeche gerade Filter berechnet.
-// Acht ganze Rohbloecke begrenzen den Rueckstau auf maximal 3 MiB Nutzdaten.
+// Fuer DVB auch einen ganzen Schwung fertiger USB-Auftraege aufnehmen.
+// Die Ausgabe beginnt direkt mit dem ersten Block, ohne Vorfuellen.
 export class RspStreamBuffer {
     constructor(usb) {
         this.usb = usb; this.blocks = []; this.waiters = new Set();
         this.active = true; this.generation = 0; this.droppedBytes = 0;
+        this.capacity = Math.max(8, usb.transferDepth || 0);
         // Auch native RF-/Gain-Bestaetigungen nutzen denselben geordneten Strom.
         // Nur die Pumpe darf direkt auf die USB-Warteschlange zugreifen.
         usb.buffer = this;
@@ -530,16 +532,18 @@ export class RspStreamBuffer {
                 if (generation === this.generation && bytes.length) {
                     // Vollstaendige Pakete verwerfen; der native Samplezaehler
                     // erkennt die Luecke. Keine immer laenger werdende Verzoegerung.
-                    if (this.blocks.length === 8) {
+                    if (this.blocks.length === this.capacity) {
                         const dropped = this.blocks.shift().length; this.droppedBytes += dropped;
-                        (this.usb.log || consoleDiagnostics).warn('usb-buffer-full', 'USB-Rohpuffer voll; ältester Datenblock verworfen.', { droppedBytes: dropped, totalDroppedBytes: this.droppedBytes, bufferedBlocks: 8 });
+                        (this.usb.log || consoleDiagnostics).warn('usb-buffer-full', 'USB-Rohpuffer voll; ältester Datenblock verworfen.', { droppedBytes: dropped, totalDroppedBytes: this.droppedBytes, bufferedBlocks: this.capacity });
                     }
                     this.blocks.push(bytes); this.wake();
                 }
                 // Auch bei bereits fertigen Transfers Steuerbefehle zulassen.
                 if (++burst === 4) {
                     burst = 0;
-                    await new Promise(resolve => setTimeout(resolve, 0));
+                    // Im Browser ohne Timer-Drosselung weiterarbeiten.
+                    if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
+                    else await new Promise(resolve => setTimeout(resolve, 0));
                 }
             }
         } catch (error) {

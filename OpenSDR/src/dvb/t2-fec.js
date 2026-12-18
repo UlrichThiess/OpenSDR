@@ -77,6 +77,24 @@ export class Bch {
         const {reg,table} = this, n = reg.length;
         reg.fill(0);
         let i=0;
+        // Fuer 192 Pruefbits bleiben die sechs Worte in Registern.
+        // Der letzte, unvollstaendige Viererblock wird unten verarbeitet.
+        if (n===6) {
+            let r0=0,r1=0,r2=0,r3=0,r4=0,r5=0;
+            for (; i+4<=bytes.length; i+=4) {
+                const a=(768+((r0>>>24)^bytes[i]))*6;
+                const b=(512+(((r0>>>16)&255)^bytes[i+1]))*6;
+                const c=(256+(((r0>>>8)&255)^bytes[i+2]))*6;
+                const d=((r0&255)^bytes[i+3])*6;
+                r0=r1^table[a]^table[b]^table[c]^table[d];
+                r1=r2^table[a+1]^table[b+1]^table[c+1]^table[d+1];
+                r2=r3^table[a+2]^table[b+2]^table[c+2]^table[d+2];
+                r3=r4^table[a+3]^table[b+3]^table[c+3]^table[d+3];
+                r4=r5^table[a+4]^table[b+4]^table[c+4]^table[d+4];
+                r5=table[a+5]^table[b+5]^table[c+5]^table[d+5];
+            }
+            reg[0]=r0; reg[1]=r1; reg[2]=r2; reg[3]=r3; reg[4]=r4; reg[5]=r5;
+        }
         for (; i+4<=bytes.length; i+=4) {
             const first=reg[0], a=(768+((first>>>24)^bytes[i]))*n;
             const b=(512+(((first>>>16)&255)^bytes[i+1]))*n;
@@ -102,6 +120,12 @@ export class Bch {
         const s = new Uint16Array(2*t);
         // Syndrome des Divisionsrests reichen aus.
         for (let i=0; i<2*t; i++) {
+            // Im binaeren Code gilt S(2j) = S(j)^2.
+            if (i&1) {
+                const half=s[i>>1];
+                s[i]=half ? exp[2*log[half]] : 0;
+                continue;
+            }
             let v=0;
             for (let k=0; k<bits; k++) v = (v ? exp[log[v]+i+1] : 0) ^ ((reg[k>>5]>>>(31-k%32))&1);
             s[i] = v;
@@ -215,23 +239,28 @@ export class Ldpc {
         });
         const base=g=>8+368*g;
         const matrix=new Uint32Array(memory,core.matrix(),94208);
-        let cursor=0, edges=0;
+        let cursor=0, edges=0, wrap=false;
         const add=(g,i)=>{
+            if (i>352) wrap=true;
             matrix[cursor++]=base(g)+i;
             matrix[cursor++]=i>352 ? base(g)+360 : 0;
             edges++;
         };
         for (let r=0; r<q; r++) for (let i=0; i<360; i+=8) {
             const start=cursor++;
+            wrap=false;
             for (const [g,d] of layers[r]) add(g,(i+360-d)%360);
             add(table.length+r,i);
             add(table.length+(r+q-1)%q,r?i:i-1);
             const degree=(cursor-start-1)/2;
             if (degree>22) throw Error('DVB-T2 LDPC degree');
-            matrix[start]=degree;
+            matrix[start]=wrap ? degree|0x80000000 : degree;
         }
         if (cursor>matrix.length || edges>36000) throw Error('DVB-T2 LDPC');
         this.end=cursor;
+        this.soft=new Float32Array(memory,core.softInput(),n);
+        // initial und hard schreiben in denselben WASM-Ausgabepuffer.
+        this.hard=new Uint8Array(memory,core.initial(0),k/8);
         this.llr=new Int16Array(memory,core.input(),147456/2);
         this.messages=new Uint8Array(memory,core.memoryBase(),edges*16);
         this.frozen=base(n/360-1)-1;
@@ -244,7 +273,8 @@ export class Ldpc {
             this.messages.fill(0);
             // Nutzdaten direkt als Int16 quantisieren. Bei L1 wie bisher runden.
             if (bytes) {
-                for (let i=0; i<llr.length; i++) values[index[i]]=Math.max(-12000,Math.min(12000,64*llr[i]))|0;
+                if (llr!==this.soft) this.soft.set(llr);
+                this.core.prepare(k,this.n);
             } else {
                 for (let i=0; i<llr.length; i++) values[index[i]]=Math.max(-12000,Math.min(12000,Math.round(64*llr[i])));
             }
@@ -252,9 +282,8 @@ export class Ldpc {
         values[this.frozen]=16000;
         this.core.step(this.end);
         if (bytes) {
-            const ptr=this.core.hard(k/8);
-            this.hard ??= new Uint8Array(values.buffer,ptr,k/8);
-            bytes.set(this.hard);
+            this.core.hard(k/8);
+            if (bytes!==this.hard) bytes.set(this.hard);
         } else for (let i=0; i<k; i++) llr[i]=values[index[i]];
     }
 }
@@ -299,8 +328,8 @@ export class PlpDecoder {
         const key=(short?'S':'N')+rates[cod].replace('/','');
         const {n,k} = this.ldpc = new Ldpc(key);
         this.bch = new Bch(short,!short && (cod===2 || cod===5) ? 10 : 12);
-        this.bytes = new Uint8Array(k/8);
-        this.llr = new Float32Array(n);
+        this.bytes = this.ldpc.hard;
+        this.llr = this.ldpc.soft;
         const width=this.width=2+2*mod;
         this.map=bitMap(n,k,width,cod);
         this.cells=permutation(n/width);
@@ -348,7 +377,7 @@ export class PlpDecoder {
         // Der zweite Versuch begrenzt auf 4 und gilt nur fuer diesen Block.
         // Sonst zeigt bei 3/5 der erste Block, ob schwache Traeger staerker
         // abzuwerten sind. Ab acht Runden mit der Kanalamplitude gewichten.
-        // Ein zweiter LDPC-Start kostet bis zu 14 Runden. Nach einem
+        // Ein zweiter LDPC-Start kostet bis zu 16 Runden. Nach einem
         // Fehlversuch zuerst den restlichen Bloecken Zusatzrunden lassen.
         let seq=0, stronger=false;
         const frames=[], pending=[];
@@ -356,7 +385,9 @@ export class PlpDecoder {
         const retry=(b,shift,useRoot)=>{
             this.stats.fecReweighted++;
             this.qam64(data,weight,useRoot ? alternate : scale,shift,rows,cols,b,useRoot,limitPeaks ? 4 : 20);
-            const result=this.recover(true);
+            // Bei Leistungsspitzen zwei weitere Runden nur aus dem
+            // vorhandenen Restbudget und nur beim zweiten Versuch.
+            const result=this.recover(true,limitPeaks && this.extra>=maxSteps+2 ? maxSteps+2 : maxSteps);
             if (result) this.stats.fecReweightedRecovered++;
             return result;
         };
@@ -427,16 +458,21 @@ export class PlpDecoder {
                 const at=6*inverse[cell<0 ? cell+length : cell];
                 const x=Math.min(7,Math.max(-7,data[2*(p+k)]*c));
                 const y=Math.min(7,Math.max(-7,data[2*(p+k)+1]*c));
-                demap(llr,map,at,6,x,y,Math.min(cap,scale*(stronger ? Math.sqrt(weight[p+k]) : Math.cbrt(weight[p+k]))));
+                const r=Math.min(cap,scale*(stronger ? Math.sqrt(weight[p+k]) : Math.cbrt(weight[p+k])));
+                // Drei Bitpaare der 64-QAM direkt in LDPC-Reihenfolge.
+                const a=Math.abs(x)-4, b=Math.abs(y)-4;
+                llr[map[at]]=x*r; llr[map[at+1]]=y*r;
+                llr[map[at+2]]=a*r; llr[map[at+3]]=b*r;
+                llr[map[at+4]]=(Math.abs(a)-2)*r; llr[map[at+5]]=(Math.abs(b)-2)*r;
             }
         }
     }
-    recover(retry=false) {
+    recover(retry=false,rounds=maxSteps) {
         const { bch,ldpc,bytes,llr,stats }=this;
         // Ab der vierten Runde auch die aeussere BCH-Korrektur nutzen.
         // Ein Block wird nur mit geprueftem BCH-Rest freigegeben.
         this.limited=false; this.steps=0;
-        for (let iteration=retry ? 1 : 0; iteration<=maxSteps; iteration++) {
+        for (let iteration=retry ? 1 : 0; iteration<=rounds; iteration++) {
             if (!retry && iteration===regularSteps+1) {
                 if (this.extra<2) { this.limited=true; return null; }
                 stats.fecExtended++;
@@ -449,7 +485,7 @@ export class PlpDecoder {
                 this.steps=iteration;
                 ldpc.step(llr,iteration===1,bytes);
                 stats.ldpcIterations++;
-            } else hardBytes(llr,bytes);
+            } else ldpc.core.initial(bytes.length);
             const check=iteration>=4 && !(iteration%2);
             if (check ? bch.correct(bytes) : bch.valid(bytes)) {
                 if (check && bch.corrected) {

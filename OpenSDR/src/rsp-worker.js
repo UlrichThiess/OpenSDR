@@ -13,8 +13,9 @@ async function closeUsb() {
 }
 const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
 async function start(value) {
-    // Bei 8 MS/s reichen vier Bulk-Auftraege nur fuer rund 65 ms.
-    usb.transferDepth = value.rate === 8000000 ? 8 : 4;
+    // 16 x 384 KiB halten bei 8 MS/s rund 258 ms USB-Leseauftraege
+    // bereit, auch wenn der Worker waehrend einer Lastspitze warten muss.
+    usb.transferDepth = value.rate === 8000000 ? 16 : 4;
     usb.streamTimeoutMs = value.rate === 8000000 ? 1000 : 4000;
     deliveredGaps = 0;
     const result = await call('rsp_start', [value.rate, value.hz, value.tuner, value.antenna, value.lna, value.gr,

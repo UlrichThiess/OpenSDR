@@ -526,3 +526,53 @@ test('DVB-Diagnose ordnet jeden FEC-Fehler der Messung vor seiner TI-Gruppe zu, 
         h.stop();
     }
 });
+
+test('Demodulierte Bloecke halten die RF-Synchronisation auch bei stockender FEC',async()=>{
+    const {view,$,workers,decoders,downloads}=fixture();
+    const rf=workers[0],decoder=decoders[0];
+    const block={I:new Float32Array(400000),Q:new Float32Array(400000),frequency:474e6};
+    for (let i=0;i<30;i++) view.receiveSamples(block);
+    decoder.send({fecPending:8000000});
+    for (let i=0;i<20;i++) view.receiveSamples(block);
+    assert.equal(rf.messages.length,51);
+    assert.ok(rf.messages.slice(1).every(m=>!m.discontinuity));
+    // Bei einem echten RF-Stau bleibt die Obergrenze wirksam.
+    for (let i=0;i<6;i++) view.receiveSamples({...block,data:{rspGaps:1,
+        rspGapOffsets:i===0 ? [{at:100,missing:336}] : []}});
+    assert.equal(rf.messages.length,51);
+    decoder.send({consumed:10000000,packets:1,errors:0});
+    view.receiveSamples({...block,data:{rspGaps:1}});
+    assert.equal(rf.messages.length,52);
+    assert.equal(rf.messages.at(-1).discontinuity,true);
+    view.setRunning(false);
+    $('dvb-record').click();
+    const rows=JSON.parse(await downloads[0].href.text()).seconds;
+    assert.equal(rows.reduce((n,r)=>n+(r.counts.usbGaps||0),0),1);
+    assert.equal(rows.reduce((n,r)=>n+(r.counts.discardedSamples||0),0),2400000);
+    assert.equal(Math.max(...rows.map(r=>r.metrics.fecPendingMs?.max||0)),1000);
+    assert.equal(Math.max(...rows.map(r=>r.metrics.rfPendingMs?.max||0)),1500);
+});
+
+test('FEC-Rueckstau wird vor der geordneten Empfangsquittung gemeldet',async()=>{
+    const {Transport}=await import('../src/dvb/transport.js');
+    const {T2Queue}=await import('../src/dvb/t2-queue.js');
+    const {T2Fec}=await import('../src/dvb/t2-baseband.js');
+    let worker;
+    class T2Worker {
+        constructor() { worker=this; }
+        postMessage() {}
+    }
+    const msgs=[],port={},self={navigator:{hardwareConcurrency:3},postMessage:m=>msgs.push(m)};
+    runInNewContext(source('decoder-worker'),{self,performance,DVB_RATE,T2Fec,T2Queue,Transport,T2Worker,mp2Module:async()=>null});
+    await self.onmessage({data:{port}});
+    const push=data=>port.onmessage({data});
+    push({lock:{standard:'DVB-T2',config:{mod:2,cod:1,short:false,rotation:false}}});
+    push({group:{blocks:1,data:new Float32Array(2),weight:new Float32Array(1)}});
+    push({consumed:DVB_RATE/4});
+    assert.ok(!msgs.some(m=>m.fecPending || m.consumed));
+    push({consumed:DVB_RATE/4});
+    assert.equal(msgs.at(-1).fecPending,DVB_RATE/2);
+    assert.ok(!msgs.some(m=>m.consumed));
+    worker.onmessage({data:[null]});
+    assert.deepEqual(msgs.filter(m=>m.consumed).map(m=>m.consumed),[DVB_RATE/4,DVB_RATE/4]);
+});
