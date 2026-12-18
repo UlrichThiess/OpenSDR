@@ -2,13 +2,15 @@
 import RfWorker from './rf-worker.js?worker&inline';
 import DecoderWorker from './decoder-worker.js?worker&inline';
 import { t, tr, locale } from '../i18n.js';
+import { DvbVideo } from './video.js';
 import { DvbPlayback } from './playback.js';
 import { DabPcm } from '../dab.js';
 import { channels, DVB_RATE } from './channels.js';
 
 export function initDvb({ player, layout, source, tune, start, activate, persist, refresh, found }) {
     const $ = id => document.getElementById(id);
-    const canvas = $('dvb-video'), ctx = canvas.getContext('2d', { alpha:false }), pcm = new DabPcm(player.sampleRate);
+    const screen = $('dvb-screen'), video = new DvbVideo($('dvb-video'), $('dvb-video-gl'));
+    const pcm = new DabPcm(player.sampleRate);
     const picker = $('dvb-channel'), search = $('dvb-search'), list = $('dvb-services');
     let active = false, running = false, hz = 0, rate = 0, selected = null, rows = [], lock = null;
     let rf, decoder, scan, pending = 0, fecPending = 0, previousLoss, silentSamples = 0, lastCount = 0;
@@ -19,8 +21,8 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
     let videoInfo = '', usbInfo = '';
     function videoHelp() {
         const text = [videoInfo, usbInfo].filter(Boolean).join('\n');
-        if (text) canvas.dataset.help = text;
-        else delete canvas.dataset.help;
+        if (text) screen.dataset.help = text;
+        else delete screen.dataset.help;
     }
     function usbThroughput(measurement, rates) {
         const show = active && running && !scan && source() === 'sdrplay' && rate === DVB_RATE &&
@@ -75,15 +77,14 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
     }
     function clearVideo() {
         playback.reset();
-        ctx.clearRect(0,0,canvas.width,canvas.height);
-        $('dvb-video-title').textContent = '';
+        video.clear();
+        $('dvb-video-title').textContent = $('dvb-video-title').dataset.help = '';
         videoInfo = ''; videoHelp();
     }
     function draw(frame) {
         const w = frame.displayWidth, h = frame.displayHeight;
-        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-        ctx.drawImage(frame,0,0,w,h);
-        const info = [w+' × '+h,station()?.video,station()?.audio].filter(Boolean).join(' · ');
+        video.draw(frame);
+        const info = [w+' × '+h,station()?.video,station()?.audio,video.renderer].filter(Boolean).join(' · ');
         if (videoInfo !== info) { videoInfo = info; videoHelp(); }
     }
     function programs(next,id) {
@@ -91,7 +92,9 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         rows = next; selected = id;
         $('dvb-count').hidden = !next.length;
         $('dvb-count').textContent = next.length ? String(next.length) : '';
-        $('dvb-video-title').textContent = station()?.label || '';
+        const title = $('dvb-video-title');
+        title.textContent = station()?.label || '';
+        title.dataset.help = title.textContent;
         const buttons = rows.map(row => {
             let b = byService.get(row.id);
             if (!b) {
@@ -289,9 +292,9 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         if (target) { if (!active) activate(); tune(target); }
     });
     search.addEventListener('click',searchChannels);
-    canvas.addEventListener('dblclick',() => {
+    screen.addEventListener('dblclick',() => {
         if (document.fullscreenElement) document.exitFullscreen();
-        else canvas.requestFullscreen?.().catch(console.warn);
+        else screen.requestFullscreen?.().catch(console.warn);
     });
     choices();
     return {

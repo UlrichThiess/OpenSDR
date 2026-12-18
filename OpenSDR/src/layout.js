@@ -454,8 +454,8 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         if (id === 'video') {
             const fitVideo = event => {
                 if (event.target === toggle || drag?.active || sizing) return;
-                const canvas = content.querySelector('#dvb-video');
-                if (!canvas?.width || !canvas.height || document.fullscreenElement === canvas) return;
+                const canvas = content.querySelector('#dvb-video-gl:not([hidden])') || content.querySelector('#dvb-video');
+                if (!canvas?.width || !canvas.height || document.fullscreenElement === canvas || document.fullscreenElement?.id === 'dvb-screen') return;
                 if (collapsed[id]) setCollapsed(id, false);
                 const image = canvas.getBoundingClientRect();
                 const chrome = panel.getBoundingClientRect().height - image.height;

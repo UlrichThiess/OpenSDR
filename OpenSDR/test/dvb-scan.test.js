@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { DvbVideo } from '../src/dvb/video.js';
 import { DvbPlayback } from '../src/dvb/playback.js';
 import { DabPcm } from '../src/dab.js';
 import { t, tr, locale } from '../src/i18n.js';
@@ -27,7 +28,7 @@ function fixture(origin=474e6,kind='sdrplay',found={}) {
         send(data) { this.onmessage({data}); }
     }
     const init = runInNewContext(source('view').replace('export function','function')+'\ninitDvb',{
-        channels, DVB_RATE, performance, DvbPlayback, DabPcm, locale, t, tr, console:{ warn() {}, error() {} },
+        channels, DVB_RATE, performance, DvbVideo, DvbPlayback, DabPcm, locale, t, tr, console:{ warn() {}, error() {} },
         document:{ getElementById:$, createElement:make },
         Option:function(text,value) { this.text=text; this.value=String(value); },
         RfWorker:class extends Worker { constructor(){ super(); workers.push(this); } },
@@ -328,15 +329,20 @@ test('DVB zeigt Bildformat und Codecs in der Hilfe und entfernt sie beim Umschal
     assert.doesNotMatch(html, /dvb-video-info|Doppelklick für Vollbild/);
     t.mock.method(DvbPlayback.prototype,'video',function(frame) { this.draw(frame); });
     const { $, decoders } = fixture();
-    const decoder = decoders[0], canvas = $('dvb-video');
+    const decoder = decoders[0], canvas = $('dvb-screen');
     const rows = [{id:1,label:'TV',video:'HEVC',audio:'E-AC-3'}, {id:2,label:'TV 2',video:'H.264'}];
     decoder.send({rows,id:1});
+    assert.equal($('dvb-video-title').dataset.help,'TV');
+    let fullscreen=false;
+    canvas.requestFullscreen=async()=>{fullscreen=true;};
+    canvas.dblclick();
+    assert.equal(fullscreen,true);
     decoder.send({frame:{displayWidth:1920, displayHeight:1080}});
-    assert.equal(canvas.dataset.help, '1920 × 1080 · HEVC · E-AC-3');
+    assert.equal(canvas.dataset.help, '1920 × 1080 · HEVC · E-AC-3 · Canvas 2D');
     decoder.send({rows,id:2});
     assert.equal(canvas.dataset.help, undefined);
     decoder.send({frame:{displayWidth:320,displayHeight:180}});
-    assert.equal(canvas.dataset.help, '320 × 180 · H.264');
+    assert.equal(canvas.dataset.help, '320 × 180 · H.264 · Canvas 2D');
 });
 
 test('DVB-Suchtreffer, Standard und PLP bleiben nach Alle Kanaele und Neustart verfuegbar',()=>{
@@ -366,7 +372,7 @@ test('DVB-Suchtreffer, Standard und PLP bleiben nach Alle Kanaele und Neustart v
 test('Videopegel zeigt Ist und Soll, begrenzt den Balken und verschwindet ohne passenden Empfang',t=>{
     t.mock.method(DvbPlayback.prototype,'video',function(frame){ this.draw(frame); });
     const {view,$,decoders}=fixture(570e6);
-    const meter=$('dvb-usb-meter'), canvas=$('dvb-video');
+    const meter=$('dvb-usb-meter'), canvas=$('dvb-screen');
     const sample={frequencyHz:570e6,actual:22e6,expected:24.38e6,warning:true};
     const rates='22,00 / 24,38 MB/s';
     decoders[0].send({frame:{displayWidth:1920,displayHeight:1080}});
@@ -380,7 +386,7 @@ test('Videopegel zeigt Ist und Soll, begrenzt den Balken und verschwindet ohne p
     assert.equal(meter.dataset.warning,'false');
     view.usbThroughput(null);
     assert.equal(meter.hidden,true);
-    assert.equal(canvas.dataset.help,'1920 × 1080');
+    assert.equal(canvas.dataset.help,'1920 × 1080 · Canvas 2D');
     view.usbThroughput(sample,rates);
     view.setFrequency(538e6);
     view.usbThroughput(sample,rates);

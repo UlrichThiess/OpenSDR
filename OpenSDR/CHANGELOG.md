@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.10.37 – DVB-Videofenster
+
+- Der USB-Pegel steht in der Mitte der Kopfzeile, der Sendername am rechten Rand. Die Erklärung zeigt den vollständigen Namen auch bei schmalen Fenstern.
+- Bei aufwendiger Canvas-Ausgabe vergleicht OpenSDR die Zeit auf dem Hauptthread mit WebGL 2. Die schnellere Ausgabe bleibt aktiv, bei Grafikfehlern übernimmt Canvas 2D. Die Erklärung über dem Bild nennt die aktive Ausgabe.
+
 ## 2.2.10.36 – DVB-Video und USB-Durchsatz
 
 - Die Videokopfzeile zeigt beim RSPduo den USB-Durchsatz in Prozent des Sollwerts. Die Erklärung über dem Bild und der Anzeige enthält die gemessene und benötigte Datenrate in MB/s.

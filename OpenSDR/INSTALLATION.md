@@ -210,16 +210,11 @@ Das Testsignal auf **Kanal 21 (474 MHz)** enthält Farbbalken mit Prüfton (MPEG
 
 Für den Empfang mit Antenne stellt OpenSDR den RSPduo auf 8 MS/s bei 8 MHz Kanalbreite ein. RTL-SDR und KiwiSDR liefern dafür zu wenig Bandbreite. Die Betriebsart **DVB** erkennt DVB-T und DVB-T2 automatisch. Die Einträge der Radioskala allein belegen keinen Empfang.
 
-**Aussetzer speichern** markiert den Klick und startet nach kurzem Nachlauf einen lokalen Download. Es erfolgt kein Upload. Beim RSPduo puffert die App während des DVB-Empfangs außerhalb des Suchlaufs etwa fünf Sekunden I/Q-Daten im Arbeitsspeicher. Zur ZIP kommen bis zu eine Sekunde danach und bis zu 60 Sekunden Messwerte hinzu. Bei Empfangsstopp oder Kanalwechsel während des Nachlaufs wird der bisherige Ausschnitt gesichert. Ohne I/Q-Daten, etwa beim Testsignal oder nach Empfangsstopp, enthält der JSON-Download den Messverlauf.
+Im Videofenster steht rechts der Sendername. Der USB-Pegel in der Mitte zeigt beim RSPduo den Anteil des gemessenen Durchsatzes am Sollwert. Bei 8 MS/s entsprechen 100 % etwa 24,38 MB/s. Über dem Bild und dem Pegel stehen die genauen Werte in der Erklärung. Kurze Paketlücken können auch bei 100 % auftreten.
 
-Die ZIP-Datei ist bei vollem Puffer rund 192 MB groß.
+Die Erklärung über dem Bild nennt außerdem die aktive Ausgabe. Bei aufwendiger Canvas-Ausgabe vergleicht OpenSDR die Zeit für die Bildübergabe im Hauptthread mit WebGL 2. Nur bei deutlichem Zeitgewinn bleibt WebGL 2 aktiv. Bei einer Störung übernimmt Canvas 2D. Unabhängig davon entscheidet der Browser, ob er H.264 oder HEVC in Hardware decodiert.
 
-- `recording.ci16` enthält die ursprünglichen I/Q-Paare vor der Gleichanteilkorrektur, abwechselnd I und Q als vorzeichenbehaftete 16-Bit-Ganzzahlen in Little-Endian-Reihenfolge. Division durch 32768 liefert die ursprünglichen Float32-Werte.
-- `decoder.json` enthält Version, Kanal, Empfängereinstellungen, Signalparameter, Programme und Wiedergabezustand. `triggerUtc` kennzeichnet den Klick und `triggerSample` die Grenze zwischen den bis zur Klickverarbeitung eingegangenen und späteren I/Q-Paaren. Pufferung und Reaktionszeit verschieben den sichtbaren oder hörbaren Fehler gegenüber dem Funksignal.
-- `statistics.json` ordnet jedem Eingangsblock seine Sampleposition, USB-Zähler, Lücken, Rückstau und die zugehörige Decoderquittung mit kumulativen Fehlerzählern zu. `decoderComplete: false` bedeutet, dass beim Export noch Quittungen fehlten.
-- `history.json` enthält die Messwerte und Ereignisse mit UTC-Zeit und Klickmarke (`dropout`).
-
-Bei mehreren unterstützten Datenströmen erscheint eine PLP-Auswahl. Signalparameter und Fehlerzähler enthält die Diagnose-ZIP. Die Bildausgabe richtet sich nach den Zeitstempeln von Bild und Ton und der aktuellen Position der Audioausgabe. Programme ohne Ton verwenden die Zeitstempel der Videobilder.
+Bei mehreren unterstützten Datenströmen erscheint eine PLP-Auswahl. Die Bildausgabe richtet sich nach den Zeitstempeln von Bild und Ton und der aktuellen Position der Audioausgabe. Programme ohne Ton verwenden die Zeitstempel der Videobilder.
 
 - [DVB-T](https://www.etsi.org/deliver/etsi_en/300700_300799/300744/01.06.02_60/en_300744v010602p.pdf) unterstützt nicht hierarchische Übertragungen mit nativer 2K- oder 8K-Verschachtelung, QPSK, 16-QAM und 64-QAM.
 - [DVB-T2](https://www.etsi.org/deliver/etsi_en/302700_302799/302755/01.04.01_60/en_302755v010401p.pdf) unterstützt T2-Base SISO mit 8K, 16K und 32K, normalen und erweiterten Trägern, QPSK bis 256-QAM, Rotation und kurzen oder normalen Fehlerkorrekturblöcken. Ein einzelner RF-Kanal und eine innerhalb eines T2-Rahmens verschachtelte TS-Daten-PLP werden ausgewertet. MISO, T2-Lite, mehrere RF-Kanäle, gemeinsame PLPs und zeitliche Verschachtelung über mehrere T2-Rahmen werden nicht unterstützt.

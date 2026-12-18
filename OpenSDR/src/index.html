@@ -266,13 +266,16 @@
       </section>
       <section class="video-card" aria-label="DVB · Video">
         <div class="panel-caption">
-          <strong id="dvb-video-title"></strong>
           <span id="dvb-usb-meter" hidden>
-            USB <span class="dvb-usb-track" aria-hidden="true"><span id="dvb-usb-level"></span></span>
+            <span class="dvb-usb-label">USB</span><span class="dvb-usb-track" aria-hidden="true"><span id="dvb-usb-level"></span></span>
             <span id="dvb-usb-percent"></span>
           </span>
+          <strong id="dvb-video-title"></strong>
         </div>
-        <canvas id="dvb-video" width="320" height="180" aria-label="DVB · Video"></canvas>
+        <div id="dvb-screen">
+          <canvas id="dvb-video" width="320" height="180" aria-label="DVB · Video"></canvas>
+          <canvas id="dvb-video-gl" width="320" height="180" aria-label="DVB · Video" hidden></canvas>
+        </div>
       </section>
       <section class="rds-card" aria-label="RDS / DLS">
         <span id="rds-count" class="panel-count" data-help="Anzahl der Meldungen" hidden></span>
