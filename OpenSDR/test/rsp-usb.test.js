@@ -802,3 +802,31 @@ test('RSPduo erfasst die ZF-Absenkung nur bei erfolgreichem Schreiben von Tunerr
     await assert.rejects(usb.control(0x40,0x41,0x1109,0x303,0,0));
     assert.equal(usb.gainCommand.grDb,37);
 });
+
+test('Dauerhaft belegter RSPduo erhaelt keinen Firmware-Befehl und keinen Bus-Reset', async t=>{
+    t.mock.timers.enable({apis:['setTimeout','Date']});
+    let claims=0,closes=0;
+    const busy=rebootDevice({
+        claimInterface:async()=>{ assert.equal(claims,closes); claims++; throw networkError('Unable to claim interface.'); },
+        close:async()=>{ closes++; },
+        controlTransferOut:()=>assert.fail('Kein Schreiben ohne Claim')
+    });
+    const result=assert.rejects(restartRspFirmware(busy,rebootUsb(async()=>[busy]),true),
+        /Vorbereitung des Firmware-Neustarts.*6 Versuche.*Unable to claim/);
+    for (const delay of [100,200,400,800,1000]) {
+        for (let i=0;i<30;i++) await Promise.resolve();
+        t.mock.timers.tick(delay);
+    }
+    await result;
+    assert.deepEqual([claims,closes],[6,6]);
+});
+
+test('Beim Empfangsneustart darf nur derselbe RSPduo die alte Sitzung ersetzen',async()=>{
+    const old=device({ claimInterface:async()=>{ throw networkError('busy'); } });
+    const other=device({serialNumber:'second',open:()=>assert.fail('Fremdes Geraet')});
+    const fresh=device();
+    assert.equal(await openRsp(old,rebootUsb(async()=>[other,fresh])),fresh);
+    await assert.rejects(openRsp(old,rebootUsb(async()=>[old,fresh])),/nicht eindeutig/);
+    const denied=device({claimInterface:async()=>{throw Object.assign(new Error('denied'),{name:'SecurityError'});}});
+    await assert.rejects(openRsp(denied,rebootUsb(()=>assert.fail('Kein erneuter Zugriff'))),/denied/);
+});

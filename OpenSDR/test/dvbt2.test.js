@@ -539,3 +539,29 @@ test('DVB-T2 nutzt das Restbudget und liefert nachtraeglich gerettete Bloecke in
     assert.equal(d.stats.fecUncorrectable,1);
     assert.equal(d.failures[0].offset,0);
 });
+
+test('16K PP2 behaelt bei einem verrauschten P2-Symbol und Echo alle Transportpakete',()=>{
+    const {I,Q}=signal(0,0);
+    const start=3373+1792;
+    let seed=5;
+    const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296-.5)*.7;
+    for (let i=I.length-1;i>=600;i--) {
+        I[i]+=.16*I[i-600]; Q[i]+=.16*Q[i-600];
+        if (i>=start && i<start+14336+2128) { I[i]+=noise(); Q[i]+=noise(); }
+    }
+    let fec,n=0;
+    const rx=new Terrestrial2(group=>{
+        const profile=group.signal.p2;
+        assert.ok(profile.residual>.08 && profile.nearby>.07);
+        assert.ok(profile.local>0 && profile.local<.75);
+        fec.receive(group);
+    },lock=>{
+        fec=new T2Fec(lock.config,packet=>{
+            assert.ok(original.subarray(n*188,(n+1)*188).equals(packet));
+            n++;
+        });
+    });
+    rx.push(I,Q);
+    assert.equal(n,150);
+    assert.equal(fec.errors,0);
+});

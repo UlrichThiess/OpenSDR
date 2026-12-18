@@ -435,7 +435,7 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
     assert.equal(pending.length, 0); assert.equal(closed, 5); assert.equal(opened, false);
 });
 
-async function timeoutReceiver({ rate=2048000, disconnectProbe=false, claimFailures = 0, controlFailure = false, failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false, initialFlushError = false } = {}) {
+async function timeoutReceiver({ rate=2048000, disconnectProbe=false, prepareFailures=0, streamFailures=0, claimFailures = 0, controlFailure = false, failReopen = false, persistent = false, flushError = false, rebootFails = false, stopsAfterRestart = false, initialFlushError = false } = {}) {
     const m = await core(), next = fragments(), pending = [], starts = [], order = [];
     let opened = false, closing = false, frozen = false, opens = 0, flags = 0, flushBroken = initialFlushError, current;
     const check = () => assert.equal(opened && !closing, true, 'Keine Befehle waehrend Close');
@@ -449,6 +449,16 @@ async function timeoutReceiver({ rate=2048000, disconnectProbe=false, claimFailu
         reset: async () => { check(); order.push('control-reset'); },
         claimInterface: async () => {
             check();
+            if (opens>1 && streamFailures>0) {
+                streamFailures--;
+                order.push('stream-busy');
+                throw Object.assign(new Error('Unable to claim interface.'),{name:'NetworkError'});
+            }
+            if (order.includes('halt-failed') && prepareFailures>0) {
+                prepareFailures--;
+                order.push('prepare-busy');
+                throw Object.assign(new Error('Unable to claim interface.'),{name:'NetworkError'});
+            }
             if (order.includes('control-reset') && claimFailures > 0) {
                 claimFailures--;
                 order.push('claim-failed');
@@ -722,4 +732,34 @@ test('DVB uebersteht clearHalt-Fehler, blockierte Steuerung und Abmeldung bei GE
     } finally { await source.close(); }
     assert.equal(stats().pending,0);
     assert.equal(stats().opened,false);
+});
+
+test('DVB erholt sich nach Timeout, clearHalt und belegter Schnittstelle vor dem Firmware-Neustart',async()=>{
+    const {source,events,freeze,order,starts,stats}=await timeoutReceiver({
+        rate:8000000,flushError:'halt',prepareFailures:2
+    });
+    try {
+        freeze();
+        const block=await source.readSamples(2048000);
+        assert.equal(block.data.rspRestarts,1);
+        assert.deepEqual(order.filter(v=>!['open','closed'].includes(v)),
+            ['halt-failed','halt-failed','prepare-busy','prepare-busy','reboot']);
+        assert.deepEqual(events.filter(e=>e.stage==='claimFailed').map(e=>[e.action,e.attempt]),
+            [['prepare',1],['prepare',2]]);
+        assert.equal(events.at(-1).stage,'complete');
+        assert.deepEqual(starts.at(-1),starts[0]);
+    } finally { await source.close(); }
+    assert.equal(stats().pending,0);
+    assert.equal(stats().opened,false);
+});
+
+test('DVB kann eine kurz belegte Schnittstelle schon beim Empfangsneustart zurueckholen',async()=>{
+    const {source,events,freeze,order}=await timeoutReceiver({rate:8000000,streamFailures:1});
+    try {
+        freeze();
+        assert.equal((await source.readSamples(2048000)).data.rspRestarts,1);
+        assert.deepEqual(events.map(e=>e.stage),['start','claimFailed','complete']);
+        assert.equal(events[1].action,'stream');
+        assert.ok(!order.includes('reboot'));
+    } finally { await source.close(); }
 });

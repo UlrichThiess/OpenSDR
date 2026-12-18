@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.10.28 – DVB-T2 bei gestörten P2-Piloten und RSPduo-Wiederanlauf
+
+- Bei 16K mit PP2 und Schutzintervall 19/128 berücksichtigt die Kanalschätzung den gemeinsamen Rauschanteil benachbarter Referenzpiloten. Das Gewicht der Datenpiloten passt sich stufenlos an. Die Aussetzerdiagnose enthält die verwendeten Werte.
+- Bleibt die USB-Schnittstelle nach einem Lesestillstand kurz belegt, versucht OpenSDR die Übernahme beim Empfangsneustart und vor dem Firmware-Neustart erneut. Die Diagnose protokolliert die Phase und den fehlgeschlagenen Versuch.
+
 ## 2.2.10.27 – DVB-T2 bei gebündelten Blockfehlern
 
 - Bei 64-QAM mit Coderate 3/5 passt sich die Gewichtung schwacher Träger an den Korrekturaufwand des ersten Blocks an. Nach einem erfolglosen zweiten Versuch erhalten die übrigen Blöcke Vorrang für zusätzliche LDPC-Runden. Die Obergrenze je Gruppe bleibt unverändert.

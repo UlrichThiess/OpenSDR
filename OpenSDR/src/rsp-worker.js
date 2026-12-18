@@ -22,9 +22,9 @@ async function start(value) {
     if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
 }
 // Auch ohne weiteren I/Q-Block die Schritte bis zum Abbruch melden.
-function reportRecovery(stage, action, error, transport) {
+function reportRecovery(stage, action, error, transport, attempt) {
     if (rate !== 8000000) return;
-    self.postMessage({ recovery:{ stage, action, error:error?.message, at:Date.now(),
+    self.postMessage({ recovery:{ stage, action, attempt, error:error?.message, at:Date.now(),
         timeoutAt:transport?.timeoutAt, reads:transport?.timeoutReads, frequencyHz:frequency } });
 }
 async function recover(value, error) {
@@ -46,8 +46,9 @@ async function recover(value, error) {
         await call('rsp_stop');
         // Ein stillstehender Empfang braucht zunaechst nur eine neue USB-Sitzung
         // samt vollstaendigem STOP/Flush/START, ohne Firmware-Neuanmeldung.
-        if (restartStream) await openRsp(device);
-        else device = await restartRspFirmware(device, navigator.usb, streamRecovered && !!failedUsb.restartRequired);
+        const retry = (phase,attempt,reason)=>reportRecovery('claimFailed',phase,reason,null,attempt);
+        if (restartStream) device = await openRsp(device, navigator.usb, retry);
+        else device = await restartRspFirmware(device, navigator.usb, streamRecovered && !!failedUsb.restartRequired, retry);
         usb = new RspUsbTransport(device, module); module.usb = usb;
         usb.retryFlush = restartStream;
         await start(value);

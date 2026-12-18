@@ -173,7 +173,11 @@ function pilotReference({X,Y},map,shift,extended,fft) {
     // Bei maessiger Kruemmung auch die P2-Piloten selbst glaetten.
     // Bei starken Echos das breite Fenster und die Originalpiloten
     // erhalten. Bei 16K die doppelt so dichten Piloten staerker glaetten.
-    const smooth=residual<.08*energy, width=smooth ? (dx===3 ? .35 : .52) : .88;
+    // Bei PP2 hebt eine Stoerung im P2-Symbol beide Restenergien an.
+    // Den gemeinsamen Anteil teilweise abziehen, damit Rauschen die
+    // Glaettung gerade bei einem gestoerten Referenzsymbol nicht abschaltet.
+    const smooth=residual-.75*nearby<.08*energy;
+    const width=smooth ? (dx===3 ? .35 : .52) : .88;
     const sourceRe=smooth ? re.slice() : re, sourceIm=smooth ? im.slice() : im;
     for (let m=smooth ? 0 : 1; m<dx; m++) {
         const taps=[];
@@ -192,10 +196,13 @@ function pilotReference({X,Y},map,shift,extended,fft) {
         }
     }
     // Bei unkorreliertem Rauschen sind beide Restenergien etwa gleich.
-    // Nur bei deutlich staerkerer Kruemmung mit doppeltem Abstand die
-    // lokale Abweichung der PP2-Piloten mit in die Schaetzung aufnehmen.
-    const local=fft===16384 && residual>1.25*nearby ? .75 : 0;
-    return {re,im,radius:16*dx,local};
+    // Die Nachfuehrung bei PP2 kontinuierlich an den Ueberschuss
+    // anpassen, statt bei einem festen Verhaeltnis umzuschalten.
+    const excess=Math.max(0,residual-nearby);
+    const local=fft===16384 ? Math.min(.75,2*excess/(nearby+1e-18)) : 0;
+    const profile={ residual:round(residual/energy), nearby:fft===16384 ? round(nearby/energy) : null,
+        width, local:round(local) };
+    return {re,im,radius:16*dx,local,profile};
 }
 
 function trackReference({X,Y},map,symbol,shift,{re,im,radius,local}) {
@@ -431,14 +438,17 @@ export class Terrestrial2 {
             this.status({ standard:'DVB-T2',network:pre.network,system:pre.system,fft,guard:guards[c.gi],pp:pre.pp,plp:plp.id,ext:pre.ext,
                 plps:post.plps.map(p=>p.id),qam:['QPSK','16-QAM','64-QAM','256-QAM'][plp.mod],rate:rates[plp.cod],config:plp });
         }
-        const collector=new Collector(plp,this.emit);
+        const reference=(fft===32768 && pre.pp===4 && pre.gi===1) || (fft===16384 && pre.pp===2 && guards[c.gi]==='19/128')
+            ? pilotReference(this.transform,this.pilots[0],c.shift,pre.ext,fft) : null;
+        const collector=new Collector(plp,group=>{
+            group.signal.p2=reference?.profile ?? null;
+            this.emit(group);
+        });
         p2.forEach((v,i)=>{
             collector.push(v,2*(1840+pre.post)/p2.length,this.pilots[i].weight,points[i],this.previousPoint);
             this.previousPoint=points[i];
         });
         this.next=at; this.missing=0;
-        const reference=(fft===32768 && pre.pp===4 && pre.gi===1) || (fft===16384 && pre.pp===2 && guards[c.gi]==='19/128')
-            ? pilotReference(this.transform,this.pilots[0],c.shift,pre.ext,fft) : null;
         this.frame={ c,pre,collector,symbol:0,fc:closing(pre),reference };
         return true;
     }

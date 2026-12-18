@@ -40,39 +40,46 @@ async function claimRsp(device, verify) {
     }
 }
 
-export async function openRsp(device) {
+export async function openRsp(device, recoveryUsb, notify) {
+    if (recoveryUsb) return reclaimRsp(device, recoveryUsb, 'stream', notify);
     try { await claimRsp(device); }
     catch (error) {
         throw new Error('RSPduo nicht verfügbar. SDRconnect/SDRuno und den SDRplay-Dienst beenden. Unter Windows WinUSB, unter Linux USB-Zugriffsrechte prüfen. ' + error.message);
     }
 }
 
+// Nach Close kann das Betriebssystem die Schnittstelle noch belegen.
 // Nach einem Reset kann das Geraet noch vor der Abmeldung sichtbar sein.
 // Nur Oeffnen, Claim und die Leseprobe wiederholen, nie die Steuersequenz.
 // Jeder Versuch beginnt nach dem Close des vorherigen.
-async function reopenAfterReset(previous, usb, firmware, restartError) {
+async function reclaimRsp(previous, usb, stage, notify, restartError) {
     const identity = rspIdentity(previous);
-    const phase = firmware ? 'Firmware-Neustart' : 'USB-Reset';
+    const firmware = stage==='reboot', verify = stage==='reset';
+    const phase = { stream:'Empfangsneustart', prepare:'Vorbereitung des Firmware-Neustarts',
+        reset:'USB-Reset', reboot:'Firmware-Neustart' }[stage];
     const until = Date.now() + (firmware ? 8000 : 3000);
     let attempts = 0, lastError;
     const stale = new Set();
     while (Date.now() < until) {
-        const devices = (await usb.getDevices()).filter(d => sameRsp(d, identity));
+        // Vor einem Neustart zuerst das gerade geschlossene Geraet
+        // verwenden. Erst nach einem Fehler nach derselben Identitaet suchen.
+        const devices = !firmware && !verify && !attempts ? [previous] :
+            (await usb.getDevices()).filter(d => sameRsp(d, identity));
         if (devices.length > 1) throw new Error('RSPduo nach ' + phase + ' nicht eindeutig gefunden.');
         const next = devices[0];
         // Nach dem CPU-Neustart muss eine neue Anmeldung sichtbar sein.
         // Beim Bus-Reset ohne Seriennummer nur das alte Objekt akzeptieren.
         if (next && !stale.has(next) && (!firmware || next !== previous)) {
             if (!firmware && !identity.serialNumber && next !== previous)
-                throw new Error('RSPduo nach USB-Reset nicht eindeutig verfügbar.');
+                throw new Error('RSPduo nach ' + phase + ' nicht eindeutig verfügbar.');
             if (next.deviceVersionMajor === 2) throw new Error('RSPduo benötigt nach ' + phase + ' erneut Firmware. Empfang erneut starten.');
             attempts++;
             let probing = false;
             try {
-                await claimRsp(next, firmware ? null : () => {
+                await claimRsp(next, verify ? () => {
                     probing = true;
                     return waitForControl(next, until);
-                });
+                } : null);
                 if (attempts > 1) consoleDiagnostics.info('usb-reclaim-ok', 'RSPduo-Schnittstelle wieder verfügbar.', { phase, attempts });
                 return next;
             } catch (error) {
@@ -85,6 +92,7 @@ async function reopenAfterReset(previous, usb, firmware, restartError) {
                     stale.add(next);
                 }
                 lastError = error;
+                if (!probing) notify?.(stage,attempts,error);
                 consoleDiagnostics.warn('usb-reclaim', 'RSPduo-Schnittstelle noch nicht verfügbar.', { phase, attempts, error: error.message });
                 if (attempts >= 6) break;
             }
@@ -130,9 +138,9 @@ export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fe
     throw new Error('Firmware geladen. Bitte „Empfang starten“ erneut anklicken und RSPduo freigeben.');
 }
 
-export async function restartRspFirmware(device, usb = navigator.usb, recoverControl = false) {
-    await openRsp(device);
-    return rebootClaimedRsp(device, usb, recoverControl);
+export async function restartRspFirmware(device, usb = navigator.usb, recoverControl = false, notify) {
+    const claimed = await reclaimRsp(device, usb, 'prepare', notify);
+    return rebootClaimedRsp(claimed, usb, recoverControl, notify);
 }
 
 // Nach einem Bus-Reset kann claimInterface bereits funktionieren, waehrend
@@ -157,7 +165,7 @@ async function waitForControl(device, limit) {
     }
 }
 
-async function rebootClaimedRsp(device, usb, recoverControl) {
+async function rebootClaimedRsp(device, usb, recoverControl, notify) {
     let closing, restartError;
     const close = () => closing ||= device.close().catch(error => {
         // Der Firmware-Neustart entfernt das alte Handle absichtlich.
@@ -181,8 +189,8 @@ async function rebootClaimedRsp(device, usb, recoverControl) {
             try {
                 await deadline(device.reset(), 2000, 'RSPduo-USB-Reset dauert zu lange.');
                 await close();
-                const next = await reopenAfterReset(device, usb, false);
-                return await rebootClaimedRsp(next, usb, false);
+                const next = await reclaimRsp(device, usb, 'reset', notify);
+                return await rebootClaimedRsp(next, usb, false, notify);
             } catch (retry) {
                 throw new Error(error.message + ' USB-Wiederherstellung fehlgeschlagen: ' + retry.message +
                     ' RSPduo kurz vom USB trennen und erneut verbinden.');
@@ -199,7 +207,7 @@ async function rebootClaimedRsp(device, usb, recoverControl) {
             restartError = error;
         }
     } finally { await close(); }
-    return reopenAfterReset(device, usb, true, restartError);
+    return reclaimRsp(device, usb, 'reboot', notify, restartError);
 }
 
 // Auf 1024-Byte-Pakete ausrichten; die USB-Transfers koennen um 512 Bytes versetzt sein.
