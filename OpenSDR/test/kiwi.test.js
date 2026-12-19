@@ -291,6 +291,8 @@ test('Kiwi-Analyse trennt Paketabstand, Sequenzluecke, leeren Puffer und verzoeg
     time = 510; snd.push(audio(4)); trace.frame();
     time = 560; wf.push(row());
     const report = trace.snapshot('test');
+    assert.equal(report.events.find(e => e.type === 'SND').bytes, audio().byteLength);
+    assert.equal(report.events.find(e => e.type === 'W/F').bytes, row().byteLength);
     assert.equal(report.summary.SND.packets,3);
     assert.equal(report.summary.SND.maxIntervalMs,468);
     assert.equal(report.summary['W/F'].maxIntervalMs,560);

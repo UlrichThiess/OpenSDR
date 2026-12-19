@@ -87,7 +87,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     $('station-spectrum').checked=true;
     app.renderStations();
     assert.ok(result.length > 0 && result.every(r=>r.khz>=97000 && r.khz<=97100));
-    assert.match($('station-count').textContent,/zwischen 97000 kHz und 97100 kHz/);
+    assert.match($('station-count').textContent,/· 97000 kHz - 97100 kHz/);
     view = {min:6150000,max:6150000};
     app.renderStations();
     assert.ok(result.length && result.every(r=>r.khz===6150));

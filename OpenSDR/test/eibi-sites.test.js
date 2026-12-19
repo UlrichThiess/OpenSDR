@@ -76,7 +76,7 @@ test('Alle Sprachen und Zielgebiete im B26-Plan sind ausgeschrieben, Funkdienste
     assert.equal(stationMode(morse), 'CW');
     assert.equal(stationMode(sideband), 'USB');
     const text = stationHelp(mixed);
-    assert.ok(text.includes('Englisch, Französisch · Zielgebiet Nordamerika'));
+    assert.ok(text.includes('Englisch, Französisch · Nordamerika'));
     assert.doesNotMatch(text, /Sprache E|NAm/);
     for (const query of ['BBC English','englisch bbc französisch', 'BBC 6150 kHz French','6,150 MHz  bbc englisch', 'BBC North America']) {
         assert.ok(stationMatches(mixed,query),query);
@@ -103,4 +103,36 @@ test('Praezisere Sendestandorte und groessere Kartenausschnitte bei gerundeten K
     assert.deepEqual(maps.map(p=>p.get('zoom')), ['17','17','17','14']);
     assert.ok(maps.every(p=>p.get('basemap')==='satellite'));
     assert.match(stationHelp(data[0],[],center),/51.643333°, 7.330278°/);
+});
+
+test('Standort und letzter Empfang statt interner Saisonkennungen, auch bei kombiniertem Datum', () => {
+    const [south, north, dates, start, end] = parseEibi('header\n9640;1600-1700;;KOR;KBS World Radio;E;SEA;k;1;;[0126]\n'
+        + '3205;1950-1800;;KRE;KCBS DIGITAL;K;KRE;k;1;;[0126]\n'
+        + '6000;1600-1700;;D;Test;E;Eu;;6;0111;2802[0124]\n'
+        + '6100;1600-1700;;D;Test;E;Eu;;1;0111;\n6200;1600-1700;;D;Test;E;Eu;;1;;2802');
+    assert.equal(south.persistence, 1);
+    assert.match(stationHelp(south), /Kimjae/);
+    assert.match(stationHelp(north), /Kanggye/);
+    assert.match(stationHelp(south), /Englisch · Südostasien/);
+    assert.match(stationHelp(south), /Zuletzt gehört im Januar 2026/);
+    assert.doesNotMatch(stationHelp(south), /EiBi|Zielgebiet|Priorität|Standortkennung|\[0126\]|…/);
+    assert.match(stationHelp(dates), /01\.11\. – 28\.02\.\nZuletzt gehört im Januar 2024/);
+    assert.match(stationHelp(start), /ab 01\.11\./);
+    assert.match(stationHelp(end), /bis 28\.02\./);
+    for (const row of rows) assert.doesNotMatch(stationHelp(row), /\[\d{4}\]|Priorität|Zielgebiet/);
+});
+
+test('Acht Einbuchstabenbaken bei 7039 kHz bleiben trotz gleichfrequenter Pendelbake schmal', () => {
+    const dial = dialEntries({ min:7038650, max:7039450, country:'DE', plan, index, currentOnly:false });
+    const beacons = dial.filter(group => group.choices.some(c => c.name.startsWith('Channel Marker '))).sort((a,b) => a.hz - b.hz);
+    assert.equal(beacons.length, 8);
+    beacons.forEach((group, i) => {
+        assert.equal(group.hz, 7038700 + 100 * i);
+        assert.equal(group.width, 50);
+        assert.equal(group.target.mode, 'CW');
+        assert.doesNotMatch(group.details.join(' '), /Zielgebiet|EiBi/);
+    });
+    assert.equal(beacons.at(-1).choices.length, 2);
+    const am = dialEntries({ min:9639900, max:9640100, country:'DE', plan, index, currentOnly:false });
+    assert.equal(am.find(g => g.hz === 9640000).width, 9000);
 });

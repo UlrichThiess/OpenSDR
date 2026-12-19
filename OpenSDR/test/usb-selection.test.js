@@ -1,3 +1,4 @@
+import { renderKiwiThroughput } from '../src/kiwi-throughput.js';
 import { KIWI_MODES, KIWI_SPAN } from '../src/kiwi-client.js';
 import { normalizeKiwiReceivers, kiwiStatus } from '../src/kiwi-directory.js';
 import { kiwiSourceName } from '../src/source-menu.js';
@@ -46,7 +47,7 @@ function ui({ playing = false, demo = false } = {}) {
     const showMessage = Object.assign((text, error) => { if (error) errors.push(text); display(text, error); }, {
         hold(text, detail) { errors.push(text); display.hold(text, detail); }, release: display.release
     });
-    const context = vm.createContext({ $, state, DVB_RATE: 8000000, dvb: { setRunning() {}, choices() {} }, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
+    const context = vm.createContext({ $, state, renderKiwiThroughput, DVB_RATE: 8000000, dvb: { setRunning() {}, choices() {} }, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
         kiwiPicker: { setSocketBlocked(value) { events.push('blocked:' + value); } }, kiwiSourceName, kiwiNameDialog: { open: async name => name.slice(0, 20) },
         fetchKiwiStatus: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
         KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },

@@ -884,7 +884,14 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .kiwi-remove { margin-left: 5px; padding: 3px 8px; font-size: 19px; color: #e2ebf1; background: #23384a; border: 1px solid #617282; border-radius: 5px; }
 .source-select select { max-width: 290px; text-overflow: ellipsis; }
 #kiwi-receiver-info { display: block; padding: 8px 0; overflow-wrap: anywhere; color: #c9dce8; }
-#kiwi-receiver-info[hidden] { display: none; }
+#kiwi-receiver-info[hidden], #kiwi-throughput[hidden] { display: none; }
+#kiwi-throughput { --rate-color: #b6c8d5; display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; align-items: baseline; padding-bottom: 8px; font-size: 13px; color: var(--rate-color); }
+#kiwi-throughput output { color: #d7e8f1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#kiwi-throughput::after { content: ''; grid-column: 1 / -1; height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--rate-color) var(--rate-fill), #35495b var(--rate-fill)); }
+#kiwi-throughput[data-status="stable"] { --rate-color: #45c79b; }
+#kiwi-throughput[data-status="uneven"] { --rate-color: #ffca65; }
+#kiwi-throughput[data-status="dropouts"] { --rate-color: #ff8078; }
+#kiwi-throughput:focus-visible { outline: 2px solid #91b5d5; outline-offset: 2px; }
 :is(.kiwi-dialog, .kiwi-access-dialog) { width: min(1100px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 1px solid #526b80; border-radius: 10px; color: #d7e8f1; background: #172231; box-shadow: 0 16px 60px #0009; }
 .kiwi-dialog[open] { display: flex; flex-direction: column; }
 .kiwi-dialog > :not(.kiwi-results) { flex-shrink: 0; }

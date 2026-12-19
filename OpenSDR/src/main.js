@@ -1,5 +1,6 @@
 import { createStationList } from './station-list.js';
 import { sortStations, stationCells, stationBandName, stationCount } from './station-view.js';
+import { renderKiwiThroughput } from './kiwi-throughput.js';
 import { saveKiwiAnalysis } from './kiwi-analysis.js';
 import { initRc28 } from './rc28-controls.js';
 import { initKiwiNameDialog } from './kiwi-name-dialog.js';
@@ -1430,6 +1431,7 @@ function updateReceiverControls() {
     sourceMenu?.render();
     $('kiwi-analysis').hidden = !remote;
     $('kiwi-receiver-info').hidden = !remote;
+    renderKiwiThroughput($('kiwi-throughput'), remote && state.playing ? kiwi : null);
     $('kiwi-receiver-info').textContent = selectedKiwi()?.name || '';
     $('kiwi-receiver-info').dataset.help = kt('help');
     for (const button of document.querySelectorAll('.mode')) button.disabled = remote && !KIWI_MODES.includes(button.dataset.mode);
@@ -1919,6 +1921,7 @@ renderBands();
 const stationsLoaded = loadStations().then(() => radioDial.refresh());
 requestAnimationFrame(loop);
 const updateClock = () => {
+    if (kiwi) renderKiwiThroughput($('kiwi-throughput'), state.playing && isKiwi() ? kiwi : null);
     if ($('radio-dial-enabled').checked) radioDial.refresh();
     if (!$('panel-content-stations').hidden && state.mode !== 'DAB' && lastLiveStation !== radioData().live?.name) renderStations();
     adMute.checkDeadline();

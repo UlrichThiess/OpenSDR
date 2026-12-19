@@ -2,6 +2,16 @@ import { extraLanguages, kiwiTexts } from './translations-eu.js';
 import { language } from './i18n.js';
 
 const messages = {
+    dataRate: ["Datenrate", "Data rate", "Débit", "Velocità dati"],
+    measuring: ["Messung …", "Measuring…", "Mesure…", "Misura…"],
+    stable: ["Stabil", "Stable", "Stable", "Stabile"],
+    uneven: ["Schwankend", "Unsteady", "Instable", "Instabile"],
+    dropouts: ["Aussetzer", "Dropouts", "Coupures", "Interruzioni"],
+    rateHelp: ["Empfangen (3 s) / geschätzter Bedarf. Der Bedarf ergibt sich aus der Abtastrate und der Bildrate des Wasserfalls. Netzwerk-Overhead ist nicht enthalten.", "Received (3 s) / estimated requirement based on sample rate and waterfall frame rate. Excludes network overhead.", "Débit reçu (3 s) / besoin estimé selon la fréquence d’échantillonnage et la cadence de la cascade. Hors surdébit réseau.", "Dati ricevuti (3 s) / fabbisogno stimato in base alla frequenza di campionamento e alla velocità della cascata. Escluso il traffico di rete aggiuntivo."],
+    waterfallRate: ["Wasserfall", "Waterfall", "Cascade", "Cascata"],
+    audioDelay: ["Alter des Audiopakets / längste Pause", "Audio packet age / longest pause", "Âge du dernier paquet audio / pause maximale", "Età ultimo pacchetto audio / pausa massima"],
+    bufferLevel: ["Audiopuffer Minimum / Soll", "Audio buffer minimum / target", "Tampon audio minimum / cible", "Buffer audio minimo / obiettivo"],
+    gapsResets: ["Paketlücken / Pufferkorrekturen", "Sequence gaps / buffer adjustments", "Lacunes de séquence / corrections du tampon", "Lacune di sequenza / correzioni buffer"],
     latencyHelp: ["Dauer der Statusabfrage vom Browser zum KiwiSDR. Bis 100 ms grün, ab 1.000 ms rot, dazwischen über Gelb.", "Duration of the browser’s status request to the KiwiSDR. Green up to 100 ms, red from 1,000 ms, with yellow in between.", "Durée de la requête du navigateur au KiwiSDR. Vert jusqu’à 100 ms, rouge à partir de 1 000 ms, avec une transition par le jaune.", "Durata della richiesta di stato dal browser al KiwiSDR. Verde fino a 100 ms, rosso da 1.000 ms, passando per il giallo."],
     httpCheck: ["HTTP-Status nicht abrufbar", "HTTP status unavailable", "Statut HTTP inaccessible", "Stato HTTP non disponibile"],
     checkAccess: ["HTTP-Zugriff prüfen", "Check HTTP access", "Vérifier l’accès HTTP", "Verifica accesso HTTP"],

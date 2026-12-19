@@ -550,7 +550,7 @@ settingsHelp.push(
 
 interfaceHelp.push(
     { id: 'station-search', text: {
-        de: 'Leerzeichen verbinden Suchbegriffe mit UND. „BBC English“ findet englische BBC-Sendungen. Auch Ort, Zielgebiet und Frequenz sind suchbar. Die Eingabe schaltet Spektrum und Zeitplan aus.',
+        de: 'Leerzeichen verbinden Suchbegriffe mit UND. „BBC English“ findet englische BBC-Sendungen. Auch Ort, Zielregion und Frequenz sind suchbar. Die Eingabe schaltet Spektrum und Zeitplan aus.',
         en: 'All space-separated terms must match. “BBC English” finds BBC broadcasts in English. Places, target areas and frequencies are searchable. Typing turns off Spectrum and Schedule.',
         fr: 'Tous les termes séparés par des espaces doivent correspondre. « BBC English » trouve les émissions en anglais. La saisie désactive le spectre et les horaires.',
         it: 'Devono corrispondere tutti i termini separati da spazi. “BBC English” trova le trasmissioni BBC in inglese. La ricerca disattiva spettro e orari.',
@@ -560,14 +560,14 @@ interfaceHelp.push(
         pt: 'Todos os termos separados por espaços devem corresponder. “BBC English” encontra emissões da BBC em inglês. A pesquisa desativa o espetro e o horário.'
     } },
     { id: 'station-area', text: {
-        de: 'Wählt einen Funkbereich und zeigt die zugehörigen Bänder an. „Alle“ umfasst das gesamte Verzeichnis. Die Empfangsfrequenz bleibt unverändert.',
-        en: 'Selects a category and lists its bands. All includes the entire directory. The receiver stays tuned.',
-        fr: 'Sélectionne une catégorie et ses bandes. Toutes les stations sont disponibles avec « Tout ». La fréquence ne change pas.',
-        it: 'Seleziona una categoria e le sue bande. Tutte le stazioni sono disponibili con “Tutte”. La frequenza non cambia.',
-        es: 'Selecciona una categoría y sus bandas. Todas las emisoras están disponibles con «Todas». La frecuencia no cambia.',
-        nl: 'Kiest een categorie en toont de bijbehorende banden. Alle omvat de hele lijst. De frequentie verandert niet.',
-        pl: 'Wybiera kategorię i pokazuje jej pasma. Opcja Wszystkie obejmuje cały wykaz. Częstotliwość się nie zmienia.',
-        pt: 'Seleciona uma categoria e mostra as respetivas bandas. Todas abrange a lista completa. A frequência mantém-se.'
+        de: 'Die Funkbereiche haben eine feste Reihenfolge. Die Bänder sind nach ihrer unteren Frequenz sortiert. „Alle“ umfasst das gesamte Verzeichnis. Die Empfangsfrequenz bleibt unverändert.',
+        en: 'Categories have a fixed order. Bands are sorted by lower frequency limit. All includes the entire directory. The receiver stays tuned.',
+        fr: 'Les catégories ont un ordre fixe. Les bandes sont classées par fréquence de début. Toutes les stations sont disponibles avec « Tout ». La fréquence ne change pas.',
+        it: 'Le categorie hanno un ordine fisso. Le bande sono ordinate per frequenza iniziale. Tutte le stazioni sono disponibili con “Tutte”. La frequenza non cambia.',
+        es: 'Las categorías tienen un orden fijo. Las bandas se ordenan por frecuencia inicial. Todas las emisoras están disponibles con «Todas». La frecuencia no cambia.',
+        nl: 'De categorieën staan in een vaste volgorde. De banden zijn gesorteerd op beginfrequentie. Alle omvat de hele lijst. De frequentie verandert niet.',
+        pl: 'Kategorie mają stałą kolejność. Pasma są uporządkowane według dolnej granicy częstotliwości. Opcja Wszystkie obejmuje cały wykaz. Częstotliwość się nie zmienia.',
+        pt: 'As categorias têm uma ordem fixa. As bandas são ordenadas por frequência inicial. Todas abrange a lista completa. A frequência mantém-se.'
     } },
     { id: 'station-band', text: {
         de: 'Begrenzt die Senderliste auf ein Band des gewählten Bereichs. Die Bandgrenzen richten sich nach dem regionalen Bandplan.',
@@ -590,13 +590,13 @@ interfaceHelp.push(
         pt: 'Mostra apenas frequências do espetro visível e acompanha o zoom e o deslocamento. Mantém os filtros de categoria e banda.'
     } },
     { id: 'station-now', text: {
-        de: 'Filtert die EiBi-Sendungen in Liste und Radioskala nach Wochentag und Uhrzeit in UTC. Ausgeschaltet fasst die Liste die Sendezeiten eines Senders zusammen.',
-        en: 'Filters EiBi broadcasts in the list and dial by weekday and time in UTC. When off, the list groups broadcast times for each station.',
-        fr: 'Filtre les émissions EiBi dans la liste et sur le cadran par jour et heure UTC. Sans filtre, les horaires sont regroupés par station.',
-        it: 'Filtra le trasmissioni EiBi nella lista e sulla scala per giorno e ora UTC. Se disattivato, gli orari sono raggruppati per emittente.',
-        es: 'Filtra las emisiones EiBi de la lista y el dial por día y hora UTC. Si se desactiva, los horarios se agrupan por emisora.',
-        nl: 'Filtert EiBi-uitzendingen in de lijst en op de schaal op weekdag en UTC-tijd. Uitgeschakeld worden de tijden per zender gegroepeerd.',
-        pl: 'Filtruje audycje EiBi na liście i skali według dnia tygodnia i czasu UTC. Po wyłączeniu godziny są grupowane według stacji.',
-        pt: 'Filtra emissões EiBi na lista e na escala por dia e hora UTC. Quando desativado, os horários são agrupados por emissora.'
+        de: 'Filtert die Sendungen in Liste und Radioskala nach Wochentag und Uhrzeit in UTC. Ausgeschaltet fasst die Liste die Sendezeiten eines Senders zusammen.',
+        en: 'Filters broadcasts in the list and dial by weekday and time in UTC. When off, the list groups broadcast times for each station.',
+        fr: 'Filtre les émissions dans la liste et sur le cadran par jour et heure UTC. Sans filtre, les horaires sont regroupés par station.',
+        it: 'Filtra le trasmissioni nella lista e sulla scala per giorno e ora UTC. Se disattivato, gli orari sono raggruppati per emittente.',
+        es: 'Filtra las emisiones de la lista y el dial por día y hora UTC. Si se desactiva, los horarios se agrupan por emisora.',
+        nl: 'Filtert uitzendingen in de lijst en op de schaal op weekdag en UTC-tijd. Uitgeschakeld worden de tijden per zender gegroepeerd.',
+        pl: 'Filtruje audycje na liście i skali według dnia tygodnia i czasu UTC. Po wyłączeniu godziny są grupowane według stacji.',
+        pt: 'Filtra emissões na lista e na escala por dia e hora UTC. Quando desativado, os horários são agrupados por emissora.'
     } }
 );

@@ -33,6 +33,15 @@ export function sortStations(rows, { key, direction }) {
 
 const line = (...parts) => parts.filter(part => part != null && part !== '' && part !== false).join(' · ');
 const dayMonth = value => /^\d{4}$/.test(value) ? value.slice(0, 2) + '.' + value.slice(2) + '.' : value;
+const logMonth = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+function broadcastDates(row) {
+    const start = dayMonth(row.startDate), end = dayMonth(row.endDate);
+    if (start && end) return start + ' – ' + end;
+    if (start) return tr`ab ${start}`;
+    if (end) return tr`bis ${end}`;
+}
+
 const field = (label, value) => value != null && value !== '' && label + ' ' + value;
 
 export function stationBandName(band) {
@@ -56,7 +65,7 @@ export function stationCount(count, band, bounds) {
     if (!bounds) return label + suffix;
     const low = khz.format(Math.ceil(bounds.min) / 1000) + ' kHz';
     const high = khz.format(Math.floor(bounds.max) / 1000) + ' kHz';
-    return tr`${label} zwischen ${low} und ${high}` + suffix;
+    return line(label, low + ' - ' + high) + suffix;
 }
 
 export function stationMapUrl(row) {
@@ -100,9 +109,10 @@ function sourceDetails(row, center) {
         return [row.target, line(field(t('Kanal'), row.channel), field(t('Programm-ID'), row.service)), ...info];
     }
     return [
-        line('EiBi', row.country, row.language, field(t('Zielgebiet'), row.target)),
-        line(schedule(row) + ' UTC', row.days || t('Täglich'), (row.startDate || row.endDate) && [dayMonth(row.startDate) || '…', dayMonth(row.endDate) || '…'].join(' – ')),
-        line(row.remarks, field(t('Priorität'), row.priority), row.extra),
+        line(row.country, row.language, row.target),
+        line(schedule(row) + ' UTC', row.days || t('Täglich'), broadcastDates(row)),
+        row.lastHeard != null && tr`Zuletzt gehört im ${logMonth.format(row.lastHeard)}`,
+        line(!row.sites?.length && field(t('Standortkennung'), row.siteCode), row.extra),
         ...(row.sites || []).map(site => siteDetails(site, center))
     ];
 }

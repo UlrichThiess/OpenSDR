@@ -73,7 +73,7 @@ test('KW-Klick meldet Direct Sampling nur bei RTL mit ausgeschalteter Direktabta
 
 test('Erklaerung erhaelt Sendeplan, Beobachtungen, RDS, Standort und Favorit getrennt nach Programm', () => {
     const schedule = stationHelp(rows[0]);
-    for (const part of ['6,150 MHz','Radio B','AM','EiBi','12:00–13:00 UTC','Mo-Fr','Deutsch','Zielgebiet Europa','Paris','Priorität 4','28.10.','23.12.']) assert.ok(schedule.includes(part), part);
+    for (const part of ['6,150 MHz','Radio B','AM','12:00–13:00 UTC','Mo-Fr','Deutsch','Europa','Standortkennung Paris','28.10.','23.12.']) assert.ok(schedule.includes(part), part);
     const observations = parseFm('header\nBlauen,97.0,0.2,FM,SWR3 Baden,Service A,42,3,2026-01-01,2026-12-03\n');
     const local = localStationRows({ country:'DE',region:'1',hz:97000000,live:{name:'SWR 3',mode:'WBFM',pi:'D3A5'},
         data:{ fm:[[970,'SWR3 · Blauen',47.75,7.68],[970,'SWR1 · Blauen',47.75,7.68]] } });
@@ -97,8 +97,9 @@ test('Bandauswahl nutzt den regionalen Plan und die Anzahl nach der Filterung', 
     assert.equal(stationBandName(band('cb')), 'CB-Funk');
     assert.equal(stationBandName(band('fm')), 'UKW');
     assert.equal(stationCount(10000, band('sw-120')), '10.000 Einträge · 120 m Tropenband');
+    assert.equal(stationCount(2, band('sw-120'), { min:2277000, max:2373000 }), '2 Einträge · 2277 kHz - 2373 kHz · 120 m Tropenband');
     assert.equal(stationCount(1, null, null), '1 Eintrag');
-    assert.equal(stationCount(120, null, { min: 6150125, max: 6230000 }), '120 Einträge zwischen 6150,125 kHz und 6230 kHz');
+    assert.equal(stationCount(120, null, { min: 6150125, max: 6230000 }), '120 Einträge · 6150,125 kHz - 6230 kHz');
     const html = read('index.html');
     assert.match(html, /Bereich<\/span><select id="station-area"><option value="all">Alle<\/option><\/select>/);
     assert.match(html, /Band<\/span><select id="station-band" disabled>/);

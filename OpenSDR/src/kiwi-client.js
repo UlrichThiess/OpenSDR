@@ -196,7 +196,7 @@ export class KiwiClient {
         };
         socket.onmessage = event => {
             if (!current() || !(event.data instanceof ArrayBuffer)) return;
-            try { this.receive(stream, socket, decodeKiwiMessage(event.data)); } catch (error) { failed(error); }
+            try { this.receive(stream, socket, decodeKiwiMessage(event.data), event.data.byteLength); } catch (error) { failed(error); }
         };
         socket.onerror = socket.onclose = event => {
             if (!current()) return;
@@ -209,7 +209,7 @@ export class KiwiClient {
         socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
         socket.close(1000);
     }
-    receive(stream, socket, message) {
+    receive(stream, socket, message, bytes) {
         if (!message) { this.trace.record('ignored', { stream }); return; }
         if (message.tag === 'MSG') {
             const v = message.values;
@@ -263,7 +263,7 @@ export class KiwiClient {
             this.sequence = message.sequence; this.lastAudio = Date.now(); this.db = message.db;
             const audio = this.resampler.process(message.samples);
             const timing = this.player.play(audio, audio);
-            this.trace.packet('SND', { sequence: message.sequence, sequenceGap,
+            this.trace.packet('SND', { bytes, sequence: message.sequence, sequenceGap,
                 blockMs: Math.round(audio.length * 10000 / this.player.sampleRate) / 10,
                 aheadMs: Number.isFinite(timing?.aheadMs) ? Math.round(timing.aheadMs * 10) / 10 : null,
                 reason: timing?.reason || (timing ? undefined : 'unscheduled'),
@@ -280,9 +280,9 @@ export class KiwiClient {
             const hz = requested.center + this.frequencyOffset;
             if (message.zoom > 14 || hz < start || hz > start + this.maxFrequency / 2 ** message.zoom ||
                 !message.values.some(value => value !== message.values[0])) {
-                this.trace.record('ignored', { stream }); return;
+                this.trace.record('ignored', { stream, bytes }); return;
             }
-            this.trace.packet('W/F');
+            this.trace.packet('W/F', { bytes });
             this.frame = message; this.sampleVersion++; this.sampleTime = performance.now();
             this.noWaterfall = this.reopened = this.restarted = false;
             this.spectrumNotice('');

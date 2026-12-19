@@ -24,6 +24,7 @@ const modesR1 = {
     'ham-70cm': [432000, 'CW', 432100, 'SSB / CW', 432400, 'BCN', 432490, '', 433394, 'FM', 433581,
         '', 433625, 'DIG', 433775, '', 435000, 'SAT / ATV', 438000, '', 438650, 'FM', 439425]
 };
+const cwMarkerWidth = 50;
 const ft8 = [1840, 3573, 5357, 7074, 10136, 14074, 18100, 21074, 24915, 28074, 50313, 144174, 432174];
 
 export function dialPlan(region, country) {
@@ -207,9 +208,11 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
                 origin = country;
             }
         } else if (!currentOnly || isOnAir(row, now)) {
-            const description = [row.station, row.country, row.language, row.target && t('Zielgebiet') + ' ' + row.target].filter(Boolean).join(' · ');
+            const description = [row.station, row.country, row.language, row.target].filter(Boolean).join(' · ');
             const detail = [description, ...(row.sites || []).map(location)].join('\n');
-            add(hz, 9000, row.station, 3, detail, stationMode(row), hz, undefined, row);
+            // Schmale CW-Markierungen getrennt zeichnen, auch im 100-Hz-Raster der Einbuchstabenbaken.
+            const mode = stationMode(row);
+            add(hz, mode === 'CW' ? cwMarkerWidth : 9000, row.station, 3, detail, mode, hz, undefined, row);
         }
     }
     if (min <= 27405000 && max >= 26565000) {
@@ -298,7 +301,9 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         if (groups.get(row.hz)?.some(c => c.rank !== 7 && (nameKey(c.name) === name ||
             (c.target.mode === 'WBFM' && programKey(c.name) === programKey(row.name)) ||
             c.details.some(d => nameKey(d) === name || nameKey(d.split(' · ')[0]) === name)))) continue;
-        add(row.hz, row.mode === 'WBFM' ? 150000 : row.mode === 'DAB' ? 1536000 : row.mode === 'DVB' ? 8000000 : 9000, row.name, 7, undefined, row.mode || 'AM', row.hz, row.service);
+        const width = row.mode === 'WBFM' ? 150000 : row.mode === 'DAB' ? 1536000 : row.mode === 'DVB' ? 8000000 :
+            row.mode === 'CW' ? cwMarkerWidth : 9000;
+        add(row.hz, width, row.name, 7, undefined, row.mode || 'AM', row.hz, row.service);
     }
     return [...groups.values()].map(choices => {
         choices.sort((a, b) => b.rank - a.rank);

@@ -47,6 +47,10 @@ Mit **+** eine Verbindung benennen und speichern. Damit startet der Empfang. In 
 
 KiwiSDR unterstützt AM, USB, LSB, CW und NFM. Unter **Audio → Filterfavoriten** steht unter anderem **SSB Weit (200–3000 Hz)** zur Verfügung. OpenSDR bevorzugt einen Kanal mit Wasserfall und fordert nach fünf Sekunden ohne Spektrumsdaten den Datenstrom erneut an. Reine Audiokanäle bleiben nutzbar.
 
+Im Fenster **Empfänger** zeigt der Balken die empfangene Datenrate der letzten drei Sekunden und den geschätzten Bedarf in kbit/s. Der Audiobedarf folgt der ausgehandelten PCM-Abtastrate. Für den Wasserfall zählt die beobachtete Bildrate über bis zu 20 Sekunden. Reine Audiokanäle brauchen keine Wasserfalldaten. Die Messung umfasst die Kiwi-Paketköpfe. Netzwerk-Overhead und freie Leitungskapazität bleiben unberücksichtigt.
+
+Grün steht für stabilen Empfang. Gelb weist unter anderem auf schwankende Datenraten, Paketlücken oder verzögerte Daten hin. Rot zeigt einen leeren Audiopuffer, mindestens 500 ms ohne Tonpaket oder weniger als 80 % der benötigten Audiodaten an. Das Erklärungsfenster nennt getrennte Raten für Ton und Wasserfall sowie Paketabstände und Pufferwerte. Auch Verzögerungen im Browser können Aussetzer verursachen.
+
 **Analyse** in der Kopfzeile speichert nach einem Aussetzer die letzten 60 Sekunden der KiwiSDR-Verbindung in einer JSON-Datei. Die Messung läuft ab dem Verbindungsaufbau im Arbeitsspeicher. Nach einem Stopp bleibt die Aufzeichnung bis zur nächsten Verbindung oder zum Quellenwechsel verfügbar. Die Datei enthält weder Ton noch Empfängeradresse oder Empfangsfrequenz. OpenSDR lädt sie nirgends hoch.
 
 Die Zeitangaben in `events` beziehen sich auf `startUtc`. Die Zusammenfassung `summary` erleichtert die Zuordnung.

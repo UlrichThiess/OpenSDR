@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.0.9 – KiwiSDR-Datenrate und Senderdetails
+
+- Ein kleiner Balken im Empfängerfenster zeigt bei KiwiSDR die empfangene und die benötigte Datenrate. Das Erklärungsfenster zeigt die Einzelwerte für Ton und Wasserfall, Paketlücken und Audiopuffer.
+- Die Senderliste trennt Trefferzahl, Frequenzspanne und Band mit Punkten. Das Erklärungsfenster zeigt Standort und letzten gemeldeten Empfang im Klartext. Interne Saisonkennungen entfallen.
+- Die Radioskala zeichnet schmale CW-Rahmen. Die Einbuchstabenbaken im 40-m-Band lassen sich dadurch einzeln erkennen.
+
 ## 2.3.0.8 – Sendersuche, Standorte und Empfangssteuerung
 
 - **Spektrum** ist ein eigener Schalter über **Zeitplan**. Beide lassen sich mit Bereich und Band kombinieren. Die Filter und das Suchfeld haben Erklärungsfenster.

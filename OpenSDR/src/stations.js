@@ -10,7 +10,7 @@ const preciseSites = new Map([
     ['J-y', { ...sites['J-y'], lat: 36.17222, lon: 139.825 }]
 ]);
 
-// EiBi-CSV: kHz;UTC;Tage;ITU;Sender;Sprache;Ziel;Bemerkungen;P;Start;Stop.
+// EiBi-CSV: kHz;UTC;Tage;ITU;Sender;Sprache;Ziel;Standort;Persistenz;Start;Stop[MMJJ].
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 function csvRows(csv, separator) {
@@ -36,7 +36,7 @@ function csvRows(csv, separator) {
 
 export function parseEibi(csv) {
     return csvRows(csv, ';').slice(1).map((fields) => {
-        const [frequency, time, days, country, station, languageCode, targetCode, remarks, priority, startDate, endDate, ...extra] = fields;
+        const [frequency, time, days, country, station, languageCode, targetCode, siteCode, persistence, startDate, stop, ...extra] = fields;
         const match = /^(\d{4})-(\d{4})$/.exec(time || '');
         const khz = Number(frequency);
         if (!match || !Number.isFinite(khz) || !station) return null;
@@ -44,14 +44,17 @@ export function parseEibi(csv) {
         const end = Number(match[2].slice(0, 2)) * 60 + Number(match[2].slice(2));
         if (start >= 1440 || end > 1440 || end === start) return null;
         // Ein Relais (/D-n, /UZB) hat ein eigenes ITU-Land. Unbekannte Codes bleiben ohne Position.
-        const code = remarks?.trim() || '';
+        const code = siteCode?.trim() || '';
         const key = code.startsWith('/') ? code.slice(1) : code ? country + '-' + code : country;
         const site = preciseSites.get(key) || (Object.hasOwn(sites, key) ? sites[key] : undefined);
+        // Ein Hoerbericht kann alleine oder direkt hinter dem Enddatum stehen.
+        const dates = /^(\d{4})?(?:\[(0[1-9]|1[0-2])(\d{2})\])?$/.exec(stop || '');
+        const lastHeard = dates?.[2] ? Date.UTC(2000 + Number(dates[3]), Number(dates[2]) - 1) : null;
         const language = eibiLanguage(languageCode), target = eibiTarget(targetCode);
         return { khz, start, end, sites: site ? [site] : undefined, days: days || '', country: country || '', station,
             language: language.label, target: target.label, languageCode, targetCode,
-            aliases: [language.aliases, target.aliases].filter(Boolean).join(' '), remarks: remarks || '', priority: priority ? Number(priority) : null,
-            startDate, endDate, extra: extra.filter(Boolean).join(' · ') };
+            aliases: [language.aliases, target.aliases].filter(Boolean).join(' '), siteCode: code, persistence: persistence ? Number(persistence) : null,
+            startDate, endDate: dates?.[1], lastHeard, extra: extra.filter(Boolean).join(' · ') };
     }).filter(Boolean);
 }
 
@@ -245,6 +248,8 @@ function scheduledDay(days, utcDay) {
 export function stationMode(row) {
     if (row.local) return row.mode;
     if (row.fm) return 'WBFM';
+    // Die Prager Pendelbake ist als Zeitzeichen erfasst und teilt den Traeger mit der Morse-Bake M.
+    if (row.languageCode === '-TS' && row.station === 'OK0EPB Pendulum') return 'CW';
     const code = row.languageCode || row.language;
     return ['-CW', '-USB', '-LSB'].includes(code) ? code.slice(1) : 'AM';
 }
