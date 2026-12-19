@@ -19,8 +19,14 @@ function ui() {
 test('SDRplay-Auswahl zeigt eigene Regler und Raten, RTL-SDR bleibt auf 2,4 MS/s begrenzt',()=>{
     const {$,update}=ui();update();assert.equal($('rsp-controls').hidden,false);assert.equal($('rtl-gain-controls').hidden,true);
     assert.equal($('kiwi-throughput').hidden,true);
+    assert.equal($('receiver-kind').textContent,'RSPduo');
+    assert.equal($('rsp-throughput-row').hidden,false);
+    assert.equal($('rtl-throughput').hidden,true);
     assert.equal($('sample-rate').value,'10000000');assert.deepEqual(Array.from($('sample-rate').options,o=>o.value),RSP_RATES);
     $('usb-receiver').value='rtl';update();assert.equal($('rsp-controls').hidden,true);assert.equal($('rtl-gain-controls').hidden,false);
+    assert.equal($('receiver-kind').textContent,'RTL-SDR');
+    assert.equal($('rsp-throughput-row').hidden,true);
+    assert.equal($('rtl-throughput').hidden,false);
     assert.equal($('sample-rate').value,'2048000');assert.deepEqual(Array.from($('sample-rate').options,o=>o.value),RTL_RATES);
 });
 test('Tuner 2 zeigt SMA, Bias-Tee ist auf Tuner 2 begrenzt und DAB bleibt zentriert bei 2,048 MS/s',()=>{
@@ -32,4 +38,21 @@ test('Tuner 2 zeigt SMA, Bias-Tee ist auf Tuner 2 begrenzt und DAB bleibt zentri
 test('Hi-Z begrenzt LNA-Auswahl und manuelle ZF wird mit abgeschalteter AGC bedienbar',()=>{
     const {$,state,update}=ui();state.hz=7100000;$('rsp-antenna').value='hiz';update();assert.equal($('rsp-lna').value,'4');assert.equal($('rsp-lna').options[5].disabled,true);
     assert.equal($('rsp-gr').disabled,true);$('rsp-agc').checked=false;update();assert.equal($('rsp-gr').disabled,false);
+});
+
+test('RTL-SDR berechnet die I/Q-Datenrate aus den eingetroffenen Samples und der verstrichenen Zeit', () => {
+    const { $, state } = ui();
+    const context = vm.createContext({ $, state, locale:'de-DE', performance:{ now:()=>1500 } });
+    state.rtlRate = { bytes:0, since:500 };
+    const count = main.slice(main.indexOf('    if (state.rtlRate) state.rtlRate.bytes'), main.indexOf('    rfLevel.receiveSamples(block)'));
+    const format = main.slice(main.indexOf('const usbRateFormat'),main.indexOf('rspProvider.onThroughput ='));
+    const tick = main.slice(main.indexOf('    if (state.rtlRate) {'),main.indexOf('    if (kiwi) renderKiwiThroughput'));
+    const { receive, refresh } = vm.runInContext(format + '({receive(block){' + count + '}, refresh(){' + tick + '}})',context);
+    receive({I:{length:1024000}});
+    receive({I:{length:1024000}});
+    refresh();
+    assert.equal($('rtl-throughput').textContent,'4,10 MB/s');
+    context.performance.now = () => 2500;
+    refresh();
+    assert.equal($('rtl-throughput').textContent,'0,00 MB/s');
 });

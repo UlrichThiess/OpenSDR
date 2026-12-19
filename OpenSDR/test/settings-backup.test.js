@@ -153,11 +153,10 @@ test('Teilweise Fensterpositionen verschieben nur benannte Fenster, auch aus fru
     assert.deepEqual(result.layout.heights, base.layout.heights);
 });
 
-test('Teilweise Regionswahl behaelt einen passenden nationalen Plan oder waehlt die neue Region', () => {
-    const base = example();
-    assert.equal(parseBackup('{"preferences":{"controls":{"itu-region":"1"}}}', base, now).preferences.controls['band-country'], 'CH');
-    const result = parseBackup('{"preferences":{"controls":{"itu-region":"2"}}}', base, now);
-    assert.equal(result.preferences.controls['itu-region'], '2'); assert.equal(result.preferences.controls['band-country'], 'region');
+test('Alte Sicherungen reaktivieren keine manuelle Regions- oder Landeswahl', () => {
+    const result = parseBackup('{"preferences":{"controls":{"itu-region":"2","band-country":"US"}}}', example(), now);
+    assert.equal(result.preferences.controls['itu-region'], undefined);
+    assert.equal(result.preferences.controls['band-country'], undefined);
 });
 
 test('Import ersetzt nur OpenSDR-Einstellungen und laesst fremde Speicherwerte bestehen', () => {

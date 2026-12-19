@@ -1,4 +1,19 @@
 import { t } from './i18n.js';
+import { programKey, stationMode } from './stations.js';
+
+// Frequenz und Betriebsart muessen exakt passen. Bei gezielter Auswahl auch
+// Gleichwellensender sowie zusammengefasste Zeitplanzeilen unterscheiden.
+function isTuned(row, tuned, service) {
+    if (!tuned || Math.round(row.khz * 1000) !== tuned.hz) return false;
+    if (row.dab || row.dvb) return service != null && row.service === service;
+    if (service != null || stationMode(row) !== tuned.mode) return false;
+    const choice = tuned.station;
+    if (!choice) return !row.fm || !tuned.live || programKey(row.station) === programKey(tuned.live);
+    if (choice.dialName) return (row.sources || [row]).some(item => item.alias === choice.dialName || item.station === choice.dialName);
+    if (choice === row || row.sources?.includes(choice)) return true;
+    return row.station === choice.station && row.country === choice.country && row.city === choice.city &&
+        row.siteCode === choice.siteCode && row.powerWatts === choice.powerWatts;
+}
 
 // Auch zwischen zwei Traegern zur naechsten Frequenz springen, bei Gleichstand
 // zum ersten Programm der Frequenz. Die Sortierrichtung bleibt erhalten.
@@ -20,7 +35,15 @@ export function nearestStation(rows, hz, direction) {
 // keine tausenden DOM-Knoten und Erklaerungstexte auf einmal erzeugen.
 export function createStationList(scroll, header, list, makeRow) {
     const height = 38, buffer = 24;
-    let rows = [], first = 0, end = 0;
+    let rows = [], first = 0, end = 0, tuned, selected;
+    function highlight() {
+        for (let i = first; i < end; i++) {
+            const row = rows[i], element = list.children[i - first];
+            const active = String(isTuned(row, tuned, selected));
+            if (element.getAttribute('aria-current') !== active) element.setAttribute('aria-current', active);
+            if ((row.dab || row.dvb) && element.getAttribute('aria-pressed') !== active) element.setAttribute('aria-pressed', active);
+        }
+    }
     list.style.setProperty('--station-height', height + 'px');
     const viewport = () => Math.max(height, scroll.clientHeight - header.offsetHeight);
     function paint(top, reset = false) {
@@ -42,17 +65,29 @@ export function createStationList(scroll, header, list, makeRow) {
         list.style.paddingTop = first * height + 'px';
         list.style.paddingBottom = (rows.length - end) * height + 'px';
     }
-    const refresh = () => { if (rows.length) paint(scroll.scrollTop); };
+    const refresh = () => {
+        if (!rows.length) return;
+        const oldFirst = first, oldEnd = end;
+        paint(scroll.scrollTop);
+        if (first !== oldFirst || end !== oldEnd) highlight();
+    };
     scroll.addEventListener('scroll', refresh, { passive: true });
     new scroll.ownerDocument.defaultView.ResizeObserver(refresh).observe(scroll);
     return {
-        show(next, { hz, direction, reset, selected }) {
+        show(next, { hz, direction, reset, selected: service, tuned: current }) {
+            tuned = current;
+            selected = service;
             const changed = next !== rows;
             rows = next;
             if (changed || hz != null) {
                 const space = viewport();
-                const target = hz == null ? reset ? 0 : scroll.scrollTop
-                    : (nearestStation(rows, hz, direction) + .5) * height - space / 2;
+                let index = hz == null ? -1 : nearestStation(rows, hz, direction);
+                if (hz != null && hz === tuned?.hz) {
+                    for (let i = index; i < rows.length && Math.round(rows[i].khz * 1000) === hz; i++) {
+                        if (isTuned(rows[i], tuned, selected)) { index = i; break; }
+                    }
+                }
+                const target = hz == null ? reset ? 0 : scroll.scrollTop : (index + .5) * height - space / 2;
                 const top = Math.max(0, Math.min(target, rows.length * height - space));
                 paint(top, changed);
                 scroll.scrollTop = top;
@@ -63,14 +98,7 @@ export function createStationList(scroll, header, list, makeRow) {
                     list.append(empty);
                 }
             }
-            if (selected !== undefined) {
-                for (let i = first; i < end; i++) {
-                    if (!rows[i].dab && !rows[i].dvb) continue;
-                    const button = list.children[i - first];
-                    const pressed = String(rows[i].service === selected);
-                    if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
-                }
-            }
+            highlight();
         }
     };
 }

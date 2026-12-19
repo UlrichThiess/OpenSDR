@@ -6,7 +6,8 @@ import { t, tr, locale } from './i18n.js';
 // Bereichsgrenzen in MHz, keine Kanalraster und keine Sendezuteilungen.
 export const bandGroups = {
     ham: 'HAM · Amateurfunk', sw: 'KW-Rundfunk', broadcast: 'Rundfunk', bos: 'BOS',
-    air: 'Flugfunk', marine: 'See- und Binnenfunk', personal: 'CB · Freenet · PMR', utility: 'Daten · Satelliten · SRD'
+    air: 'Flugfunk', marine: 'See- und Binnenfunk', personal: 'CB · Freenet · PMR', utility: 'Daten · Satelliten · SRD',
+    pirate: 'Piratensender'
 };
 const rows = [];
 function add(group, entries) {
@@ -41,6 +42,13 @@ add('sw', [
     ['sw-22', '22 m', 13.57, 13.87, 'AM'], ['sw-19', '19 m', 15.1, 15.8, 'AM'],
     ['sw-16', '16 m', 17.48, 17.9, 'AM'], ['sw-15', '15 m', 18.9, 19.02, 'AM'],
     ['sw-13', '13 m', 21.45, 21.85, 'AM'], ['sw-11', '11 m', 25.67, 26.1, 'AM']
+]);
+// Hoerbereiche, keine offiziellen Zuweisungen. Bei 9025 kHz nur der einzelne AM-Kanal.
+add('pirate', [
+    ['pirate-mw', 'Mittelwelle', 1.611, 1.8, 'AM', 'Beobachtungsbereich'],
+    ['pirate-46', '46 m', 6.2, 6.4, 'AM', 'Beobachtungsbereich'],
+    ['pirate-43', '43 m', 6.85, 6.99, 'AM', 'Beobachtungsbereich'],
+    ['pirate-9025', '9025 kHz', 9.0205, 9.0295, 'AM', 'Beobachtungsfrequenz']
 ]);
 add('broadcast', [
     ['lw', 'Langwelle', .1485, .2835, 'AM'], ['mw', 'Mittelwelle', .5265, 1.6065, 'AM'],
@@ -109,7 +117,8 @@ export function bandSettings(band, sampleRate) {
 export function bandForStation(bands, hz, mode, kind) {
     const service = { DAB: 'dab', DVB: 'tv', WBFM: 'fm' }[mode];
     const priority = b => service === b.id ? 4 : kind === b.group || kind === b.id ? 3 :
-        b.mode === mode && mode ? 2 : 1;
-    return [...bands].filter(b => hz >= b.low && hz <= b.high)
+        b.group === 'pirate' ? 0 : b.mode === mode && mode ? 2 : 1;
+    return [...bands].filter(b => hz >= b.low && hz <= b.high &&
+        (b.group !== 'pirate' || kind === 'pirate' || !kind))
         .sort((a, b) => priority(b) - priority(a) || (a.high - a.low) - (b.high - b.low))[0];
 }

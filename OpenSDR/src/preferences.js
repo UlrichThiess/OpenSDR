@@ -4,7 +4,6 @@ import { normalizeKiwiReceivers } from './kiwi-directory.js';
 import { normalizeReceiverProfiles, receiverBandwidths } from './receiver-profiles.js';
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 import { normalizeLocator } from './locator.js';
-import { normalizeBandPlan } from './band-plans.js';
 import { savedChannels } from './dvb/channels.js';
 import { normalizeDabChannels } from './dab-scan.js';
 import { normalizeTrafficFilter } from './traffic-filter.js';
@@ -33,7 +32,7 @@ export const controlDefaults = {
     // Die Senderliste startet unabhaengig vom zuletzt gewaehlten Band mit Alle.
     'station-search': '', 'station-area': 'all', 'station-band': 'all', 'station-spectrum': false, 'station-now': false,
     'station-date': '', 'station-time': '',
-    'band-locator': '', 'band-radius': '', 'band-search': '', 'itu-region': '1', 'band-country': 'DE'
+    'band-locator': '', 'band-radius': '', 'band-search': ''
 };
 const object = (value) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 const range = (value, min, max, fallback) => Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
@@ -117,12 +116,10 @@ export function normalizePreferences(value, now = new Date()) {
     controls['station-search'] = typeof query === 'string' ? query.slice(0, 500) : '';
     controls['band-search'] = typeof input['band-search'] === 'string' ? input['band-search'].slice(0, 100) : '';
     controls['station-band'] = typeof input['station-band'] === 'string' && /^[a-z0-9-]{1,60}$/.test(input['station-band']) ? input['station-band'] : 'all';
-    controls['station-area'] = choice(input['station-area'] ?? input['band-group'], ['all', 'ham', 'sw', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility'], 'all');
+    controls['station-area'] = choice(input['station-area'] ?? input['band-group'], ['all', 'ham', 'sw', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility', 'pirate'], 'all');
     controls['band-locator'] = normalizeLocator(input['band-locator']);
     const km = Number(input['band-radius']);
     controls['band-radius'] = Number.isFinite(km) && km > 0 ? String(km) : '';
-    const plan = normalizeBandPlan(input['itu-region'], input['band-country']);
-    controls['itu-region'] = plan.region; controls['band-country'] = input['band-country'] === 'auto' ? 'auto' : plan.country;
     const followNow = bool(config.followNow, true);
     const iso = now.toISOString();
     const date = input['station-date'];
@@ -131,7 +128,7 @@ export function normalizePreferences(value, now = new Date()) {
     // Der Sendeplan arbeitet minutengenau. Nur manuell gesetzte Sekunden gehoeren in die Sicherung.
     controls['station-time'] = !followNow && typeof input['station-time'] === 'string' && /^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(input['station-time']) ? input['station-time'] : iso.slice(11, 16);
     return {
-        version: 1, bandSelection: true, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
+        version: 1, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
         rc28: rc28Settings(config.rc28),
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         followNow, controls, kiwiReceivers, kiwiSelection: normalizeKiwiSelection(config.kiwiSelection), muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),

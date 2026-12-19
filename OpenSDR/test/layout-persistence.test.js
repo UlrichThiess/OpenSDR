@@ -30,6 +30,7 @@ class Element {
     get clientWidth() { return this.classList.contains('dock-layout') ? 1280 : 300; }
     getBoundingClientRect() { return { left: 0, right: this.clientWidth, top: 0, bottom: this.offsetHeight, width: this.clientWidth, height: this.offsetHeight }; }
     setAttribute(name, value) { this.attributes[name] = value; }
+    removeAttribute(name) { delete this.attributes[name]; }
     addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
     fire(name, event = {}) {
         const current = { target: this, preventDefault() {}, ...event };
@@ -73,6 +74,9 @@ function fixture(storage, run) {
     const make = (cls, parent = workspace) => { const el = new Element(); el.className = cls; parent.append(el); return el; };
     const tuning = make('tuning-card'); make('frequency-block', tuning); make('mode-block', tuning);
     for (const cls of ['controls-card', 'presets-card', 'spectrum-card', 'rds-card', 'tmc-card', 'dab-card', 'dvb-card', 'video-card', 'audio-card', 'stations-card']) make(cls);
+    const receiver = root.querySelector('.controls-card');
+    make('panel-caption', receiver).id = 'receiver-rate';
+    make('panel-count', receiver).id = 'receiver-kind';
     const preset = make(''); preset.id = 'save-preset';
     make('topbar', root); const message = make('', root); message.id = 'message';
     root.createElement = tag => new Element(tag); root.getElementById = id => root.querySelector('#' + id);
@@ -89,6 +93,15 @@ function fixture(storage, run) {
         run({ layout, panels, window, root, frames, errors: () => errors });
     } finally { for (const [key, descriptor] of Object.entries(previous)) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }
 }
+
+test('Die Datenrate und der Empfaengertyp bleiben im eingeklappten Fenstertitel sichtbar', () => {
+    fixture(memory(), ({ panels }) => {
+        const bar = panels.receiver.querySelector('.panel-bar');
+        assert.equal(panels.receiver.querySelector('.panel-content').hidden, true);
+        assert.equal(bar.children[1].id, 'receiver-rate');
+        assert.equal(bar.children[2].id, 'receiver-kind');
+    });
+});
 
 test('Echte Fensterbedienung speichert alle Zustaende sofort und stellt sie beim Neustart wieder her', () => {
     const storage = memory(); let saved;

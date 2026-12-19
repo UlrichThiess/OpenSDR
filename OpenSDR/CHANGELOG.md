@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.0.14 – Empfänger und Senderliste
+
+- Die Kopfzeile des Empfängers zeigt mittig die gemessene Datenrate und rechts die Quelle. Die KiwiSDR-Verbindungsdetails bleiben am Balken abrufbar. Die Schaltfläche **Analyse** entfällt.
+- Die PTT-Taste des RC-28 reagiert sofort auf jeden Druck. Der Doppeldruck zum Starten und Stoppen entfällt.
+- Der Bandplan folgt dem KiwiSDR-Standort, dem Locator oder der Browserregion. Die manuelle Länder- und Regionswahl entfällt. Der Bandhinweis entspricht dem Eintrag im Menü.
+- Die Senderliste hebt den eingestellten Sender hervor. **Piratensender** bündelt Meldungen auf Mittelwelle und Kurzwelle.
+
 ## 2.3.0.13 – Frequenzeingabe in der Senderliste
 
 - **Enter** übernimmt die Frequenz aus dem Suchfeld und wählt die Betriebsart anhand von Sender, Kanal oder Bandplan. Das funktioniert auch ohne Treffer in der Liste.

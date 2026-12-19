@@ -146,8 +146,9 @@ test('Betriebsarten erklaeren die tatsaechlich angebotenen Filterbandbreiten', (
 });
 
 test('Bandwahl, TMC-Region und Kopfbuttons haben mehrsprachige Erklaerungen', () => {
-    assert.deepEqual(interfaceHelp.map(entry => entry.id).sort(), ['kiwi-analysis', 'kiwi-receiver-info', 'news-ticker', 'traffic-region', 'itu-region', 'band-country', 'station-tune-band', 'band-search', 'audio-mute', 'settings-button',
-        'station-search', 'station-area', 'station-band', 'station-spectrum', 'station-now'].sort());
+    assert.deepEqual(interfaceHelp.map(entry => entry.id).sort(), ['kiwi-receiver-info', 'news-ticker', 'traffic-region', 'station-tune-band', 'band-search', 'audio-mute', 'settings-button',
+        'station-search', 'station-spectrum', 'station-now'].sort());
+    assert.doesNotMatch(html, /id="(kiwi-analysis|itu-region|band-country)"/);
     for (const entry of interfaceHelp) {
         assert.ok(html.includes('id="' + entry.id + '"'));
         for (const language of ['de', 'en', 'fr', 'it', 'es', 'nl', 'pl', 'pt']) assert.ok(entry.text[language]?.length > 30, entry.id + ':' + language);

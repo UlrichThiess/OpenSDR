@@ -196,8 +196,10 @@ main { padding: 12px 0 20px; }
 }
 
 .station-row:hover, .station-row:focus-within { background: #213747; }
-.station-row:not([aria-pressed=true]):hover { box-shadow: inset 0 0 0 1px #4ed9c9; }
-.station-row:not([aria-pressed=true]):hover .station-name { color: #50e0cb; }
+.station-row:not([aria-current=true]):hover { box-shadow: inset 0 0 0 1px #4ed9c9; }
+.station-row:not([aria-current=true]):hover .station-name { color: #50e0cb; }
+.station-row[aria-current=true] { background: #204652; box-shadow: inset 3px 0 #5dd7e8; }
+.station-row[aria-current=true] .station-name { color: #fff; font-weight: 700; }
 .station-row strong { font: 600 13px system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #55dfca; }
 .station-row .station-name { font-size: 12px; }
 .station-row .station-language, .station-row .station-country { font-size: 11px; color: #a2b8c9; }
@@ -313,6 +315,7 @@ main { padding: 6px 0; min-width: 0; }
 .station-utc button { align-self: flex-end; }
 .station-schedule { width: 100%; justify-content: space-between; cursor: pointer; }
 .station-options .time-field, .stations-filter .station-band { flex-wrap: nowrap; font-size: 14px; }
+.station-band { -webkit-user-select: none; user-select: none; }
 .station-band select, #station-band { flex: 1; min-width: 0; }
 #station-band, #station-tune-band, #band-search {
     height: 34px; padding: 6px 9px; font-size: 14px; border: 1px solid #394d60; border-radius: 6px;
@@ -625,10 +628,6 @@ main { padding: 6px 0; min-width: 0; }
 /* Skalen lassen sich wie das Wasserfall-Farbband direkt bedienen. */
 .y-axis[role=slider] { cursor: ns-resize; touch-action: none; user-select: none; border-radius: 3px; }
 .y-axis[role=slider]:hover, .y-axis.adjusting { background: #69e9bd15; }
-.band-location { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 0 0 auto; }
-.band-location label { display: flex; flex-direction: column; min-width: 0; gap: 4px; color: #a0b7c8; font-size: 11px; }
-.band-location select { width: 100%; min-width: 0; }
-@container (max-width: 320px) { .band-location { grid-template-columns: minmax(0, 1fr); } }
 .band-region, .band-status { color: #8fa9bb; font-size: 11px; margin: 0; }
 .band-status { flex: 0 0 auto; }
 .band-status:empty { display: none; }
@@ -640,7 +639,6 @@ main { padding: 6px 0; min-width: 0; }
 .frequency-editor input { flex: 1 1 auto; min-width: 0; width: 100%; font: 600 23px ui-monospace, monospace; color: #e4f3f6; background: #0c1724; border: 1px solid #405b6e; border-radius: 4px; padding: 6px; }
 .frequency-editor input[aria-invalid=true] { border-color: #ff8585; }
 .frequency-editor > span { flex: 0 0 auto; color: #a3bccb; }
-#itu-region, #itu-region option, #band-country, #band-country option { font-size: 14px; }
 
 .favorite-dialog { width: min(360px, calc(100vw - 32px)); padding: 22px; color: #d7e8f1; background: #172231; border: 1px solid #426377; border-radius: 10px; box-shadow: 0 16px 60px #0009; }
 .favorite-dialog::backdrop { background: #030a13b8; }
@@ -847,8 +845,15 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 #receiver-controls[hidden], #usb-device-row[hidden], #rsp-controls[hidden], #rtl-gain-controls[hidden], #rtl-direct-row[hidden], #rtl-bias-row[hidden] { display: none; }
 #rsp-controls > small { display: block; margin: 6px 0 12px; color: var(--muted); line-height: 1.4; }
 #rsp-controls .control-row { gap: 8px; }
-#rsp-throughput-row { flex-wrap: wrap; }
-#rsp-throughput { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-panel=receiver] .panel-bar.has-caption { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+#receiver-rate { font: 500 11px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; min-width: 64px; }
+#receiver-kind { font-size: 13px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#receiver-rate[hidden], #receiver-rate [hidden] { display: none; }
+@container (max-width: 340px) {
+    [data-panel=receiver] .panel-bar .panel-grip { font-size: 12px; padding-inline: 1px; }
+    [data-panel=receiver] .panel-bar .panel-toggle { flex-basis: 24px; width: 24px; }
+    #receiver-kind { font-size: 12px; padding-inline: 2px; }
+}
 #rsp-throughput.warning { color: #ffbf65; font-weight: 600; }
 #usb-device { overflow-wrap: anywhere; min-width: 0; }
 #rsp-select-device { flex-shrink: 0; }
@@ -891,9 +896,9 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .source-select select { max-width: 290px; text-overflow: ellipsis; }
 #kiwi-receiver-info { display: block; padding: 8px 0; overflow-wrap: anywhere; color: #c9dce8; }
 #kiwi-receiver-info[hidden], #kiwi-throughput[hidden] { display: none; }
-#kiwi-throughput { --rate-color: #b6c8d5; display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; align-items: baseline; padding-bottom: 8px; font-size: 13px; color: var(--rate-color); }
+#kiwi-throughput { --rate-color: #b6c8d5; display: grid; gap: 2px; }
 #kiwi-throughput output { color: #d7e8f1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#kiwi-throughput::after { content: ''; grid-column: 1 / -1; height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--rate-color) var(--rate-fill), #35495b var(--rate-fill)); }
+#kiwi-throughput::after { content: ''; grid-column: 1 / -1; height: 3px; border-radius: 3px; background: linear-gradient(to right, var(--rate-color) var(--rate-fill), #35495b var(--rate-fill)); }
 #kiwi-throughput[data-status="stable"] { --rate-color: #45c79b; }
 #kiwi-throughput[data-status="uneven"] { --rate-color: #ffca65; }
 #kiwi-throughput[data-status="dropouts"] { --rate-color: #ff8078; }

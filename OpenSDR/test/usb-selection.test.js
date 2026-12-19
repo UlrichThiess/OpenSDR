@@ -47,7 +47,7 @@ function ui({ playing = false, demo = false } = {}) {
     const showMessage = Object.assign((text, error) => { if (error) errors.push(text); display(text, error); }, {
         hold(text, detail) { errors.push(text); display.hold(text, detail); }, release: display.release
     });
-    const context = vm.createContext({ $, state, renderKiwiThroughput, DVB_RATE: 8000000, dvb: { setRunning() {}, choices() {} }, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
+    const context = vm.createContext({ $, state, performance, updateStationBands() {}, refreshFavoriteBands() {}, radioDial:{refresh(){}}, renderStations() {}, renderKiwiThroughput, DVB_RATE: 8000000, dvb: { setRunning() {}, choices() {} }, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
         kiwiPicker: { setSocketBlocked(value) { events.push('blocked:' + value); } }, kiwiSourceName, kiwiNameDialog: { open: async name => name.slice(0, 20) },
         fetchKiwiStatus: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
         KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },
@@ -340,8 +340,8 @@ test('Gespeicherter Kiwi bricht die Statuspruefung nach zwei Sekunden mit techni
     assert.equal(f.context.kiwiConnectionError(nested).kiwiDetail, 'TypeError: Failed to fetch');
 });
 
-test('Doppel-PTT betaetigt Empfang starten und setzt alle Geraeteparameter wie der Mausklick', async () => {
-    assert.ok(main.includes("toggleReception: () => $('connect').click()"));
+test('Empfangsstart setzt alle Geraeteparameter auch ohne Browseraktivierung', async () => {
+    assert.ok(!main.includes("toggleReception"));
     const f = ui({ playing:true });
     f.context.navigator.userActivation = { isActive: false };
     f.provider.usb.getDevices = async () => [rtl, rsp];
@@ -378,7 +378,7 @@ test('USB-Auswahl ohne Browseraktivierung wartet bei fehlender oder mehrdeutiger
     }
 });
 
-test('Doppel-PTT startet Testsignal und Kiwi ohne USB-Dialog und gibt Kiwi beim Stop frei', async () => {
+test('Programmatischer Start aktiviert Testsignal und Kiwi ohne USB-Dialog und gibt Kiwi beim Stop frei', async () => {
     const f = ui({demo:true});
     f.context.navigator.userActivation = { isActive:false };
     await f.context.toggleReceiver();
@@ -391,6 +391,10 @@ test('Doppel-PTT startet Testsignal und Kiwi ohne USB-Dialog und gibt Kiwi beim 
     assert.equal(f.context.kiwi, null);
     await f.context.toggleReceiver();
     assert.equal(f.state.playing, true);
+    assert.equal(f.$('receiver-kind').textContent, 'KiwiSDR');
+    assert.equal(f.$('receiver-rate').hidden, false);
+    assert.equal(f.$('rtl-throughput').hidden, true);
+    assert.equal(f.$('rsp-throughput-row').hidden, true);
     assert.equal(f.events.filter(e => e === 'kiwi-start').length, 2);
     assert.equal(f.events.filter(e => e === 'kiwi-close').length, 1);
     assert.ok(!f.events.includes('picker'));
@@ -423,7 +427,7 @@ test('Spektrumhinweis erscheint im Signalbereich und verschwindet ohne Fehlermel
     assert.match(html, /<canvas id="spectrum"[^>]+><\/canvas>\s*<div id="kiwi-spectrum-status" role="status"[^>]*hidden>/);
 });
 
-test('Doppel-PTT nach Neuladen startet USB, Testsignal und Kiwi auch bei blockiertem AudioContext', async () => {
+test('Programmatischer Start nach Neuladen aktiviert USB, Testsignal und Kiwi auch bei blockiertem AudioContext', async () => {
     for (const source of ['usb','demo','kiwi']) {
         const f = ui({demo:source === 'demo'}), { navigator, audioPlayer, receiverProfiles } = f.context;
         navigator.userActivation = { isActive: false };

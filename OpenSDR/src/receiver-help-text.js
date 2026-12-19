@@ -255,10 +255,10 @@ export const settingsHelp = [
     {
         id: 'radio-dial-enabled',
         text: {
-            de: 'Zeigt mögliche Sender, Betriebsarten und Bänder im Signal-Wasserfall. Ein Klick auf Rahmen oder Namen stellt Frequenz und Betriebsart ein. Ziehen verschiebt den Ausschnitt. Bei Platzmangel stehen die Namen in mehreren Zeilen. Das Erklärungsfenster zeigt darunter Zielfrequenz und Betriebsart. Die Senderliste enthält auch die örtlichen Einträge. TV-Kanäle aktivieren DVB-T / T2. Unter Bandwahl lassen sich Land und Ort wählen.',
-            en: 'Shows possible stations, modes and bands on the RF waterfall. Click a frame or name to tune the frequency and mode. Drag to pan. Labels stack when space is limited. The tooltip shows the target frequency and mode below the names. The station list includes local entries. TV channels select DVB-T / T2. Country and location filters are under Bands.',
-            fr: 'Affiche les stations possibles, les modes et les bandes sur la cascade RF. Un clic sur le cadre ou le nom règle la fréquence et le mode. Le glissement déplace la vue. Les noms occupent plusieurs lignes si nécessaire. L’infobulle indique la fréquence cible et le mode sous les noms. La liste inclut les stations locales. Les canaux TV activent le DVB-T / T2. Le pays et le lieu se règlent dans Bandes.',
-            it: 'Mostra stazioni possibili, modi e bande nella cascata RF. Un clic sulla cornice o sul nome imposta frequenza e modo. Il trascinamento sposta la vista. Se necessario i nomi occupano più righe. Sotto i nomi sono indicati la frequenza di destinazione e il modo. L’elenco include le stazioni locali. I canali TV attivano DVB-T / T2. Paese e località si scelgono in Bande.'
+            de: 'Zeigt mögliche Sender, Betriebsarten und Bänder im Signal-Wasserfall. Ein Klick auf Rahmen oder Namen stellt Frequenz und Betriebsart ein. Ziehen verschiebt den Ausschnitt. Bei Platzmangel stehen die Namen in mehreren Zeilen. Das Erklärungsfenster zeigt darunter Zielfrequenz und Betriebsart. Die Senderliste enthält auch die örtlichen Einträge. TV-Kanäle aktivieren DVB-T / T2.',
+            en: 'Shows possible stations, modes and bands on the RF waterfall. Click a frame or name to tune the frequency and mode. Drag to pan. Labels stack when space is limited. The tooltip shows the target frequency and mode below the names. The station list includes local entries. TV channels select DVB-T / T2.',
+            fr: 'Affiche les stations possibles, les modes et les bandes sur la cascade RF. Un clic sur le cadre ou le nom règle la fréquence et le mode. Le glissement déplace la vue. Les noms occupent plusieurs lignes si nécessaire. L’infobulle indique la fréquence cible et le mode sous les noms. La liste inclut les stations locales. Les canaux TV activent le DVB-T / T2.',
+            it: 'Mostra stazioni possibili, modi e bande nella cascata RF. Un clic sulla cornice o sul nome imposta frequenza e modo. Il trascinamento sposta la vista. Se necessario i nomi occupano più righe. Sotto i nomi sono indicati la frequenza di destinazione e il modo. L’elenco include le stazioni locali. I canali TV attivano DVB-T / T2.'
         }
     },
     {
@@ -282,16 +282,16 @@ export const settingsHelp = [
     {
         id: 'band-locator',
         text: {
-            de: 'Maidenhead-Locator mit 4, 6 oder 8 Zeichen, zum Beispiel JN37SV. Die Radioskala und die Senderliste zeigen alle Länder im Feld. Ohne Locator gilt die Browsersprache. Ein manuell gewähltes Land hat Vorrang. Die Auswertung erfolgt lokal.',
-            en: 'A Maidenhead locator has 4, 6 or 8 characters, e.g. JN37SV. The dial and station list include all countries in the square. A blank field uses the browser language. A manual country selection takes priority. Processing is local.',
-            fr: 'Le locator Maidenhead comprend 4, 6 ou 8 caractères, par exemple JN37SV. Le cadran et la liste incluent tous les pays de la case. Un champ vide utilise la langue du navigateur. Le pays choisi manuellement est prioritaire. Le calcul est local.',
-            it: 'Il locator Maidenhead ha 4, 6 o 8 caratteri, ad esempio JN37SV. Scala ed elenco includono tutti i paesi del riquadro. Con il campo vuoto vale la lingua del browser. La scelta manuale del paese ha la precedenza. Il calcolo è locale.'
+            de: 'Maidenhead-Locator mit 4, 6 oder 8 Zeichen, zum Beispiel JN37SV. Die Radioskala und die Senderliste zeigen alle Länder im Feld. Ohne Locator gilt die Browsersprache. Für KiwiSDR hat ein bekannter Empfängerstandort Vorrang. Die Auswertung erfolgt lokal.',
+            en: 'A Maidenhead locator has 4, 6 or 8 characters, e.g. JN37SV. The dial and station list include all countries in the square. A blank field uses the browser language. A known KiwiSDR receiver location takes priority. Processing is local.',
+            fr: 'Le locator Maidenhead comprend 4, 6 ou 8 caractères, par exemple JN37SV. Le cadran et la liste incluent tous les pays de la case. Un champ vide utilise la langue du navigateur. La position connue du récepteur KiwiSDR est prioritaire. Le calcul est local.',
+            it: 'Il locator Maidenhead ha 4, 6 o 8 caratteri, ad esempio JN37SV. Scala ed elenco includono tutti i paesi del riquadro. Con il campo vuoto vale la lingua del browser. La posizione nota del ricevitore KiwiSDR ha la precedenza. Il calcolo è locale.'
         }
     },
     {
         id: 'band-radius',
         text: {
-            de: 'Luftlinie ab der Mitte des Locatorfelds. Bei aktivem Umkreis zeigen Radioskala und Senderliste nur UKW-Sender und Flugplätze mit bekannten Koordinaten innerhalb des Umkreises. Bei automatischer Länderwahl gilt der Umkreis auch über Landesgrenzen hinweg. Ein leeres Feld oder 0 schaltet den Filter aus.',
+            de: 'Luftlinie ab der Mitte des Locatorfelds. Bei aktivem Umkreis zeigen Radioskala und Senderliste nur UKW-Sender und Flugplätze mit bekannten Koordinaten innerhalb des Umkreises. Der Umkreis gilt auch über Landesgrenzen hinweg. Ein leeres Feld oder 0 schaltet den Filter aus.',
             en: 'Distance from the centre of the locator square. A positive radius limits the dial and list to FM transmitters and airfields with known coordinates within range. Automatic country selection includes sites across borders. Zero or an empty field disables the filter.',
             fr: 'Distance à vol d’oiseau depuis le centre du locator. Un rayon positif limite le cadran et la liste aux émetteurs FM et aérodromes dont les coordonnées sont connues dans ce rayon. La sélection automatique inclut les pays voisins. Zéro ou un champ vide désactive le filtre.',
             it: 'Distanza in linea d’aria dal centro del locator. Con un raggio positivo, scala ed elenco mostrano solo trasmettitori FM e aeroporti con coordinate note entro il raggio. La scelta automatica include i paesi vicini. Zero o il campo vuoto disattiva il filtro.'
@@ -403,12 +403,6 @@ export const modeHelp = [
 ];
 
 export const interfaceHelp = [
-    { id: 'kiwi-analysis', text: {
-        de: 'Speichert die letzten 60 Sekunden der KiwiSDR-Verbindung als lokale JSON-Datei. Enthalten sind Paketabstände, Audiopuffer und Verzögerungen im Browser. Ton, Frequenz und Empfängeradresse bleiben privat.',
-        en: 'Saves the last 60 seconds of KiwiSDR packet timing, audio buffering and browser delays in a local JSON file. Audio, frequency and receiver address are excluded.',
-        fr: 'Enregistre les 60 dernières secondes de réception KiwiSDR dans un fichier JSON local avec les intervalles des paquets, la mémoire tampon et les retards du navigateur. Sans son, fréquence ni adresse.',
-        it: 'Salva in un file JSON locale gli ultimi 60 secondi di intervalli dei pacchetti KiwiSDR, buffer audio e ritardi del browser. Audio, frequenza e indirizzo sono esclusi.'
-    } },
     { id: 'kiwi-receiver-info', text: {
         de: 'KiwiSDR liefert Audio, Spektrum und Wasserfall aus dem Internet. Die Auflösung stammt vom entfernten Gerät. Der Betreiber erhält Frequenz, Betriebsart und die öffentliche IP-Adresse des Anschlusses. Stoppen gibt den Empfangsplatz frei.',
         en: 'KiwiSDR delivers audio, spectrum and waterfall over the internet. Resolution depends on the remote device. The operator receives frequency, mode and the public IP address of the connection. Stopping releases the reception slot.',
@@ -435,30 +429,12 @@ export const interfaceHelp = [
         }
     },
     {
-        id: 'itu-region',
-        text: {
-            de: 'Legt die Bandgrenzen für die Empfangsregion fest. Im 40-m-Amateurfunkband zeigt OpenSDR für Region 1 beispielsweise 7000 bis 7200 kHz, für Region 2 bis 7300 kHz. Die Wahl eines Landes stellt die passende Region automatisch ein.',
-            en: 'Selects the regional band plan: Region 1 for Europe and Africa, Region 2 for the Americas, Region 3 for much of Asia and the Pacific. This controls the displayed frequency bands; country selection adds national details.',
-            fr: 'Choisit le plan de bandes régional : région 1 pour l’Europe et l’Afrique, région 2 pour les Amériques, région 3 pour une grande partie de l’Asie et le Pacifique. Le pays ajoute les particularités nationales aux bandes affichées.',
-            it: 'Seleziona il piano di banda regionale: regione 1 per Europa e Africa, regione 2 per le Americhe, regione 3 per gran parte dell’Asia e il Pacifico. La scelta del paese aggiunge le particolarità nazionali alle bande mostrate.'
-        }
-    },
-    {
-        id: 'band-country',
-        text: {
-            de: 'Land des Empfängers. Bestimmt nationale Bandgrenzen, Kanäle und örtliche Sender in Radioskala und Senderliste. Automatisch verwendet den Locator oder bei leerem Feld die Browsersprache. Bei einem entfernten KiwiSDR lässt sich dessen Standortland wählen.',
-            en: 'Automatic uses the locator or, if blank, the browser language region. Selecting another country changes the dial, station list and ITU region.',
-            fr: 'Le mode automatique utilise le locator ou, à défaut, la région de la langue du navigateur. Le pays choisi détermine le cadran, la liste des stations et la région UIT.',
-            it: 'La modalità automatica usa il locator o, se vuoto, la regione della lingua del browser. Il paese scelto determina la scala, l’elenco delle stazioni e la regione ITU.'
-        }
-    },
-    {
         id: 'band-search',
         text: {
-            de: 'Durchsucht die Bandliste nach Namen und Beschreibungen. Region, Land und Bereich begrenzen die Ergebnisse weiterhin. Ein leeres Suchfeld zeigt wieder alle passenden Bänder.',
-            en: 'Searches the band list by name and description. Region, country and category still limit the results. An empty search field shows all matching bands again.',
-            fr: 'Recherche les noms et descriptions dans la liste des bandes. Région, pays et catégorie limitent toujours les résultats. Un champ de recherche vide affiche à nouveau toutes les bandes correspondantes.',
-            it: 'Cerca nomi e descrizioni nell’elenco delle bande. Regione, paese e categoria continuano a limitare i risultati. Un campo di ricerca vuoto mostra di nuovo tutte le bande corrispondenti.'
+            de: 'Durchsucht die Bandliste nach Namen und Beschreibungen. Die Auswahl unter „Bereich“ bleibt aktiv. Ein leeres Suchfeld zeigt wieder alle passenden Bänder.',
+            en: 'Searches the band list by name and description. The selected category remains active. An empty search field shows all matching bands again.',
+            fr: 'Recherche les noms et descriptions dans la liste des bandes. La catégorie sélectionnée reste active. Un champ de recherche vide affiche à nouveau toutes les bandes correspondantes.',
+            it: 'Cerca nomi e descrizioni nell’elenco delle bande. La categoria scelta rimane attiva. Un campo di ricerca vuoto mostra di nuovo tutte le bande corrispondenti.'
         }
     },
     {
@@ -487,14 +463,14 @@ for (const entry of [...receiverHelp, ...settingsHelp, ...modeHelp, ...interface
 }
 
 const rc28KeyHelp = {
-    de: 'Einzeldruck führt die gewählte Funktion aus. F1 und F2 zusammen schalten den Signalzoom um. Rechts vergrößert, links zeigt mehr Bandbreite. Eine Mausbewegung beendet den Zoommodus. PTT doppelt startet oder stoppt den Empfang. Keine Sendefunktion.',
-    en: 'A single press runs the selected action. F1 and F2 together toggle signal zoom. Turn right to zoom in or left to see more bandwidth. Mouse movement exits zoom mode. A double press on PTT starts or stops reception. No transmit function.',
-    fr: 'Un appui exécute la fonction choisie. F1 et F2 ensemble activent ou désactivent le zoom du signal. Tourner à droite pour agrandir, à gauche pour élargir la bande visible. Bouger la souris quitte ce mode. Deux appuis sur PTT démarrent ou arrêtent la réception. Aucune émission.',
-    it: 'Una pressione esegue la funzione scelta. F1 e F2 insieme attivano o disattivano lo zoom del segnale. A destra si ingrandisce, a sinistra si vede più banda. Il movimento del mouse chiude la modalità zoom. Due pressioni di PTT avviano o arrestano la ricezione. Nessuna trasmissione.',
-    es: 'Una pulsación ejecuta la función elegida. F1 y F2 juntas activan o desactivan el zoom de señal. A la derecha se amplía la imagen y a la izquierda se ve más banda. Mover el ratón desactiva el modo. Dos pulsaciones de PTT inician o detienen la recepción. Sin transmisión.',
-    nl: 'Eén druk voert de gekozen functie uit. F1 en F2 samen schakelen de zoommodus in of uit. Rechtsom vergroot het signaal, linksom toont meer bandbreedte. De muis bewegen beëindigt de zoommodus. Twee keer op PTT drukken start of stopt de ontvangst. Geen zendfunctie.',
-    pl: 'Jedno naciśnięcie uruchamia wybraną funkcję. F1 i F2 razem przełączają tryb powiększenia. Obrót w prawo powiększa widok, w lewo pokazuje szersze pasmo. Ruch myszy wyłącza ten tryb. Podwójne naciśnięcie PTT włącza lub wyłącza odbiór. Bez nadawania.',
-    pt: 'Um toque executa a função escolhida. F1 e F2 em conjunto alternam o modo de zoom. Rodar à direita amplia o sinal e à esquerda mostra mais banda. Mover o rato desativa o modo. Dois toques em PTT iniciam ou param a receção. Sem transmissão.'
+    de: 'Einzeldruck führt die gewählte Funktion aus. F1 und F2 zusammen schalten den Signalzoom um. Rechts vergrößert, links zeigt mehr Bandbreite. Eine Mausbewegung beendet den Zoommodus. Keine Sendefunktion.',
+    en: 'A single press runs the selected action. F1 and F2 together toggle signal zoom. Turn right to zoom in or left to see more bandwidth. Mouse movement exits zoom mode. No transmit function.',
+    fr: 'Un appui exécute la fonction choisie. F1 et F2 ensemble activent ou désactivent le zoom du signal. Tourner à droite pour agrandir, à gauche pour élargir la bande visible. Bouger la souris quitte ce mode. Aucune émission.',
+    it: 'Una pressione esegue la funzione scelta. F1 e F2 insieme attivano o disattivano lo zoom del segnale. A destra si ingrandisce, a sinistra si vede più banda. Il movimento del mouse chiude la modalità zoom. Nessuna trasmissione.',
+    es: 'Una pulsación ejecuta la función elegida. F1 y F2 juntas activan o desactivan el zoom de señal. A la derecha se amplía la imagen y a la izquierda se ve más banda. Mover el ratón desactiva el modo. Sin transmisión.',
+    nl: 'Eén druk voert de gekozen functie uit. F1 en F2 samen schakelen de zoommodus in of uit. Rechtsom vergroot het signaal, linksom toont meer bandbreedte. De muis bewegen beëindigt de zoommodus. Geen zendfunctie.',
+    pl: 'Jedno naciśnięcie uruchamia wybraną funkcję. F1 i F2 razem przełączają tryb powiększenia. Obrót w prawo powiększa widok, w lewo pokazuje szersze pasmo. Ruch myszy wyłącza ten tryb. Bez nadawania.',
+    pt: 'Um toque executa a função escolhida. F1 e F2 em conjunto alternam o modo de zoom. Rodar à direita amplia o sinal e à esquerda mostra mais banda. Mover o rato desativa o modo. Sem transmissão.'
 };
 settingsHelp.push(
     { id: 'rc28-toggle', text: {
@@ -550,26 +526,6 @@ interfaceHelp.push(
         nl: 'Enter stemt af op de frequentie en kiest de modus. Zonder eenheid geldt MHz onder 1000 en kHz vanaf 1000.\n\nAlle woorden moeten overeenkomen, bijvoorbeeld “BBC English”. Zoeken schakelt spectrum en tijdschema uit en doorzoekt alle banden. Wissen herstelt de vorige band.',
         pl: 'Enter ustawia częstotliwość i tryb. Bez jednostki wartości poniżej 1000 oznaczają MHz, a pozostałe kHz.\n\nWszystkie słowa muszą pasować, np. „BBC English”. Wyszukiwanie obejmuje wszystkie pasma i wyłącza widmo oraz harmonogram. Usunięcie tekstu przywraca poprzednie pasmo.',
         pt: 'Enter sintoniza a frequência e escolhe o modo. Sem unidade, os valores abaixo de 1000 são em MHz e os restantes em kHz.\n\nTodos os termos têm de coincidir, por exemplo «BBC English». A pesquisa desativa o espetro e o horário e inclui todas as bandas. Apagar o texto repõe a banda anterior.'
-    } },
-    { id: 'station-area', text: {
-        de: 'Die Funkbereiche haben eine feste Reihenfolge. Die Bänder sind nach ihrer unteren Frequenz sortiert. „Alle“ umfasst das gesamte Verzeichnis. Die Empfangsfrequenz bleibt unverändert.',
-        en: 'Categories have a fixed order. Bands are sorted by lower frequency limit. All includes the entire directory. The receiver stays tuned.',
-        fr: 'Les catégories ont un ordre fixe. Les bandes sont classées par fréquence de début. Toutes les stations sont disponibles avec « Tout ». La fréquence ne change pas.',
-        it: 'Le categorie hanno un ordine fisso. Le bande sono ordinate per frequenza iniziale. Tutte le stazioni sono disponibili con “Tutte”. La frequenza non cambia.',
-        es: 'Las categorías tienen un orden fijo. Las bandas se ordenan por frecuencia inicial. Todas las emisoras están disponibles con «Todas». La frecuencia no cambia.',
-        nl: 'De categorieën staan in een vaste volgorde. De banden zijn gesorteerd op beginfrequentie. Alle omvat de hele lijst. De frequentie verandert niet.',
-        pl: 'Kategorie mają stałą kolejność. Pasma są uporządkowane według dolnej granicy częstotliwości. Opcja Wszystkie obejmuje cały wykaz. Częstotliwość się nie zmienia.',
-        pt: 'As categorias têm uma ordem fixa. As bandas são ordenadas por frequência inicial. Todas abrange a lista completa. A frequência mantém-se.'
-    } },
-    { id: 'station-band', text: {
-        de: 'Filtert die Liste nach Band. Ein Eintrag zeigt beim Überfahren die Bandgrenzen und die Betriebsart. Das Fadenkreuz daneben stimmt den Empfänger ab.',
-        en: 'Limits the list to a band in the selected category. Band limits follow the regional band plan.',
-        fr: 'Limite la liste à une bande de la catégorie choisie. Les limites suivent le plan de bande régional.',
-        it: 'Limita la lista a una banda della categoria scelta secondo il piano regionale delle frequenze.',
-        es: 'Limita la lista a una banda de la categoría seleccionada según el plan de bandas regional.',
-        nl: 'Beperkt de lijst tot een band in de gekozen categorie volgens het regionale bandplan.',
-        pl: 'Ogranicza listę do pasma wybranej kategorii zgodnie z regionalnym planem pasm.',
-        pt: 'Limita a lista a uma banda da categoria escolhida conforme o plano de bandas regional.'
     } },
     { id: 'station-spectrum', text: {
         de: 'Zeigt nur Frequenzen im sichtbaren Spektrum. Beim Zoomen und Verschieben folgt die Liste dem Ausschnitt. Bereich und Band bleiben wirksam.',

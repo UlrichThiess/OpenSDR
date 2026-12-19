@@ -90,23 +90,27 @@ test('Durchsatzmeldungen laufen getrennt von RPC, bei Tunerwechsel und Stopp wir
     assert.deepEqual(seen,[null,{actual:123},null,{actual:123},null]);
 });
 
-test('Empfaenger zeigt Ist und Soll und meldet einen Engpass nur beim Eintritt', () => {
+test('RSPduo zeigt Ist im Titel und Soll im Hinweis und meldet einen Engpass nur beim Eintritt', () => {
     const main = readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
     const code = main.slice(main.indexOf('const usbRateFormat'),main.indexOf('const usbProvider ='));
     let warning = false;
+    const row = { dataset:{} };
     const output = {classList:{contains:()=>warning,toggle:(_,on)=>{ warning=on; }}};
     const messages = [], logs = [], rspProvider = {};
-    vm.runInNewContext(code,{locale:'de-DE',rspProvider,$:()=>output,t:x=>x,dvb:null,
+    vm.runInNewContext(code,{locale:'de-DE',rspProvider,$:id=>id==='rsp-throughput-row'?row:output,t:x=>x,dvb:null,
         showMessage:m=>messages.push(m),consoleDiagnostics:{warn:k=>logs.push(k)}});
     const report = rspProvider.onThroughput;
     const sample = {actual:22e6,expected:8e6*1024/336,warning:true};
     report(sample); report(sample);
-    assert.equal(output.textContent,'⚠ 22,00 / 24,38 MB/s');
+    assert.equal(output.textContent,'⚠ 22,00 MB/s');
+    assert.equal(row.dataset.helpDetail,'22,00 / 24,38 MB/s');
     assert.equal(messages.length,1);
     assert.equal(logs.length,1);
     report({...sample,actual:24.4e6,warning:false});
-    assert.equal(output.textContent,'24,40 / 24,38 MB/s');
+    assert.equal(output.textContent,'24,40 MB/s');
+    assert.equal(row.dataset.helpDetail,'24,40 / 24,38 MB/s');
     assert.equal(warning,false);
     report(null);
     assert.equal(output.textContent,'—');
+    assert.equal(row.dataset.helpDetail,'');
 });

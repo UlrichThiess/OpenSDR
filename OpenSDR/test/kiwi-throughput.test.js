@@ -82,7 +82,8 @@ test('Empfaenger zeigt den Balken nur bei laufender Kiwi-Verbindung und aktualis
     assert.equal(meter.hidden, false);
     assert.equal(meter.style['--rate-fill'], '100%');
     assert.equal(meter['aria-valuenow'], '100');
-    assert.equal(parts.output.textContent, '277 / 277 kbit/s');
+    assert.equal(parts.output.textContent, '277 kbit/s');
+    assert.ok(meter.dataset.help.includes('277 / 277 kbit/s'));
     assert.equal(parts.span.textContent, 'Stabil');
     assert.match(meter.dataset.help, /Audio · 194 \/ 194 kbit\/s/);
     assert.match(meter.dataset.help, /Wasserfall · 83 \/ 83 kbit\/s/);

@@ -54,7 +54,7 @@ test('Bandmenue filtert, zeigt Hinweise und ist mit Pfeilen, Enter und Escape be
 test('Bandtreffer unterscheiden Dienste auch bei ueberlagerten Bereichen, ohne Treffer bleibt Alle', () => {
     for (const [hz, mode, id] of [[7038500,'CW','ham-40'], [27065000,'AM','cb'], [446050000,'NBFM','pmr'],
         [161975000,null,'marine-ais'], [108000000,'WBFM','fm'], [108000000,'AM','air-nav'],
-        [178352000,'DAB','dab'], [570000000,'DVB','tv'], [6925000,'AM',undefined]]) {
+        [178352000,'DAB','dab'], [570000000,'DVB','tv'], [6925000,'AM','pirate-43'], [6700000,'AM',undefined]]) {
         assert.equal(bandForStation(plan, hz, mode)?.id, id, String(hz));
     }
     const controls = { 'station-area':'ham', 'station-band':'ham-40', 'station-search':'BBC English' };

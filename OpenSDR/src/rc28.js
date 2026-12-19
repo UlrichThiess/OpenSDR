@@ -103,19 +103,7 @@ export class Rc28 {
             }
         }
         if (!(pressed & 6)) this.fChord = false;
-        if ((pressed & 1) && !(previous & 1)) {
-            if (this.pttTimer != null) {
-                clearTimeout(this.pttTimer);
-                this.pttTimer = null;
-                this.action('reception');
-            } else {
-                const single = this.settings.ptt;
-                this.pttTimer = setTimeout(() => {
-                    this.pttTimer = null;
-                    if (single !== 'off') this.action(single);
-                }, 350);
-            }
-        }
+        if ((pressed & 1) && !(previous & 1) && this.settings.ptt !== 'off') this.action(this.settings.ptt);
         if (steps) this.turn(steps);
         this.updateLeds();
     }
@@ -154,8 +142,6 @@ export class Rc28 {
         const generation = ++this.generation;
         this.device = null;
         this.writer = null;
-        clearTimeout(this.pttTimer);
-        this.pttTimer = null;
         this.fChord = false;
         if (!remember) this.settings.enabled = false;
         this.busy = !unplugged && Boolean(device?.opened);

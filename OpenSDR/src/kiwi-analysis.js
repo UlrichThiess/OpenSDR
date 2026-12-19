@@ -63,12 +63,3 @@ export class KiwiAnalysis {
             visibility: this.visibility, online: this.online, audio: this.audio, summary, events };
     }
 }
-
-export function saveKiwiAnalysis(trace, version) {
-    const data = JSON.stringify(trace.snapshot(version));
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-    link.href = url;
-    link.download = 'OpenSDR-KiwiSDR-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
-    try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 60000); }
-}

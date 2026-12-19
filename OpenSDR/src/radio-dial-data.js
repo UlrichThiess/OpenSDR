@@ -41,6 +41,7 @@ export function dialPlan(region, country) {
     for (const band of matchingBands('all', '', region, country)) {
         const { id, group, low, high } = band;
         let name = bandName(band);
+        if (group === 'pirate') name += ' · ' + t('Piratensender');
         if (group === 'ham') name += ' · ' + t('Amateurfunk');
         if (group === 'sw') name += ' · ' + t('Rundfunk');
         if (group === 'air' && id !== 'adsb') name = t('Flugfunk') + ' · ' + name;
@@ -200,7 +201,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             local: !station, khz: tuneHz / 1000 })) return;
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
         const group = groups.get(hz) || [];
-        const target = { hz: tuneHz, mode, service, station };
+        const target = { hz: tuneHz, mode, service, station, dialName: name };
         let item = group.find(r => r.name === name && r.origin === origin && r.target.mode === mode && r.target.service === service && r.target.hz === tuneHz);
         if (!item) {
             item = { hz, width, name, rank, target, origin, details: [detail] };

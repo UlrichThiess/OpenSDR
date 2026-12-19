@@ -44,7 +44,7 @@ test('Neue Regler und Bandplan ueberstehen Speichern und validieren alte/defekte
     assert.equal(bad.controls['cw-tone'], 1200); assert.equal(bad.controls.squelch, 0); assert.equal(bad.controls.deemphasis, '50');
     assert.equal(bad.controls['waterfall-speed'], 'normal'); assert.equal(bad.controls['buffers-per-second'], '20');
     assert.equal(normalizePreferences(null).controls['bias-tee'], false);
-    assert.equal(normalizePreferences(null).controls['band-country'], 'DE');
+    assert.equal(normalizePreferences(null).controls['band-country'], undefined);
 });
 
 test('Land und ITU-Region passen zusammen; nationale Sonderbereiche bleiben lokal', () => {
@@ -142,11 +142,11 @@ test('Neue Laenderprofile behalten nationale Bandgrenzen und Zusatzkanaele', () 
     assert.deepEqual(limits(nz, 'ham-33cm'), [915000000, 928000000]); assert.ok(nz.find(row => row.id === 'ham-11-nz').note);
 });
 
-test('Alle Laenderprofile behalten Region und Land beim Speichern und Wiederherstellen', () => {
+test('Alte manuelle Laenderprofile entfallen, automatische regionale Plaene bleiben verfuegbar', () => {
     for (const [country, region] of Object.entries(countries)) {
         const saved = normalizePreferences({ controls: { 'itu-region': 'invalid', 'band-country': country } });
         const restored = normalizePreferences(JSON.parse(JSON.stringify(saved)));
-        assert.equal(restored.controls['band-country'], country); assert.equal(restored.controls['itu-region'], region);
+        assert.equal(restored.controls['band-country'], undefined); assert.equal(restored.controls['itu-region'], undefined);
         for (const band of matchingBands('all', '', region, country)) if (country !== 'DE') {
             assert.notEqual(band.group, 'bos'); assert.notEqual(band.id, 'freenet');
         }

@@ -14,6 +14,19 @@ Alle Einträge liegen lokal vor. Außerhalb der Anwendungsgrenzen **100 kHz–17
 
 Im Fenster **Bandwahl / Senderliste** zeigt jede Zeile im Menü **Band** beim Überfahren die Bandgrenzen in kHz. Das Fadenkreuz übernimmt die Bandmitte, die Betriebsart mit ihrer Filterbreite und den passenden Zoom. Bei den USB-Kanälen im 60-m-Band gilt die hinterlegte Trägerfrequenz. Übersteigt das Band die Abtastrate, bleibt nur ein Ausschnitt sichtbar. Die voreingestellte analoge Betriebsart ist eine praktische Empfangsvorgabe, kein vollständiger Betriebsartenplan. Für DAB und DVB lässt sich anschließend der konkrete Kanal auswählen. Für TETRA, AIS, ADS-B und GNSS zeigt die Bandwahl den fehlenden Decoder an.
 
+## Piratensender
+
+Der Bereich bündelt gemeldete Hörfrequenzen. Die Grenzen dienen zum Suchen und Zoomen. Sie sind keine offiziellen Frequenzzuteilungen. Der [Frequenzübersicht von HF Underground](https://wiki.hfunderground.com/index.php?title=List_of_Pirate_Radio_Frequencies) entstammen die europäischen Hörbereiche und sechs einzelne Beobachtungsfrequenzen ohne festen Programmnamen. Die Angaben sind historische Empfangsmeldungen. Eine aktuelle Aussendung ist damit nicht bestätigt.
+
+| Auswahl | Frequenzen | Herkunft |
+| --- | --- | --- |
+| Mittelwelle | 1611–1800 kHz | Hörberichte auf 1611, 1620 und 1635 kHz |
+| 46 m | 6200–6400 kHz | Hörberichte auf 6205, 6270 und 6290 kHz |
+| 43 m | 6850–6990 kHz | Der Ausschnitt umfasst die im lokalen Sendeplan als Piratensender gekennzeichneten Meldungen um 6,9 MHz. |
+| 9025 kHz | Einzelkanal mit 9 kHz Anzeigebreite | Presidential Pirate im lokalen Sendeplan |
+
+Der Filter berücksichtigt nur die ausgewählten Hörfrequenzen und die als „Pirate“ oder „Pirates“ gekennzeichneten Sendungen. **Zeitplan** blendet Beobachtungen und unregelmäßige Sendungen aus. Ausgangspunkt für die Abstimmung ist AM. Bei einzelnen Sendern kann USB sinnvoll sein.
+
 ## Radioskala im Signal-Wasserfall
 
 Stand der Zusammenstellung 15. Dezember 2026. **Einstellungen → Radioskala** schaltet die Anzeige. Die Rahmen, Verbindungslinien und Bandgrenzen folgen der HF-Achse beim Abstimmen, Verschieben und Zoomen. Unten bleiben die Zeilen für Band und Betriebsart sowie eine Leerzeile reserviert. Darüber stehen die Signalrahmen mit den zugehörigen Namen. Ein Klick auf den Rahmen oder den Namen übernimmt die zugehörige Frequenz und Betriebsart unabhängig von der gewählten Schrittweite. FT8 stimmt in USB auf den unteren Rand des markierten Fensters ab. Das Ziehen verschiebt den Ausschnitt wie im übrigen Wasserfall. Die kleinen Pfeile an den Bandenden kennzeichnen Fortsetzungen außerhalb des Ausschnitts.
@@ -22,15 +35,15 @@ Bandwahl und Skala verwenden pro Profil dieselben Bandgrenzen. Die BOS-Bandrahme
 
 Ein Rahmen zeigt eine Sollfrequenz mit typischer Kanalbreite. Die Skala misst keine Signalbreite und identifiziert keine unbekannten Sender. Die türkise Markierung folgt der Abstimmung. Ein dekodierter RDS-Name oder DAB-Ensemblename hat auf der eingestellten Frequenz Vorrang. Überlappende Belegungen stehen je nach Platz in bis zu drei Zeilen übereinander. Bei gleicher Mittenfrequenz gibt es einen Rahmen mit kommagetrennten Namen. Der Rahmen wählt den vorrangigen Eintrag, ein Klick auf einen einzelnen Namen dessen eigenes Abstimmziel. Die Namen stehen bei Bedarf in mehreren Zeilen. Die Skala prüft für jede Gruppe beide Reihenfolgen und beide Seiten der Beschriftung, damit möglichst wenige Namen eine Verbindungslinie verdecken. Über dem Namen oder Rahmen eines nicht gewählten Senders hebt die Maus auch die zugehörige Linie hervor. Das Erklärungsfenster führt alle Treffer einzeln auf. Darunter stehen die genaue Abstimmfrequenz und die Betriebsart für das jeweilige Klickziel. Bei engem Raster bleiben auch Rahmen ohne Beschriftung anklickbar. Ein größerer Zoom trennt benachbarte Kanäle. Bei gleicher Frequenz hilft die Suche unter **Bandwahl → Skala**, etwa nach `EDDF`, `München` oder `Iffezheim`.
 
-**Bandwahl / Senderliste → Land** bezieht sich auf den Empfänger. In der Einstellung **Automatisch** bestimmt die gesamte Fläche unter **Einstellungen → Locator** die Ortsdaten. Im Grenzfeld JN37SV berücksichtigt die Skala Deutschland und Frankreich. Eine Grenze, die nur die Kante berührt, zählt nicht. Grenzverläufe und Küsten sind vereinfacht, besonders kleine Felder können abweichen. Die Frequenzraster und die Bandwahl verwenden weiterhin ein Grundprofil, bei mehreren Treffern Deutschland, falls enthalten, sonst das erste Land nach ISO-Kürzel. Die Auswahl sagt nichts über die tatsächliche Empfangsreichweite aus.
+Der Bandplan folgt automatisch dem Land des gewählten KiwiSDR, sofern dessen Koordinaten zu einem unterstützten Länderprofil führen. Andernfalls bestimmt die gesamte Fläche unter **Einstellungen → Locator** die Ortsdaten. Im Grenzfeld JN37SV berücksichtigt die Skala Deutschland und Frankreich. Eine Grenze, die nur die Kante berührt, zählt nicht. Grenzverläufe und Küsten sind vereinfacht, besonders kleine Felder können abweichen. Die Frequenzraster und die Bandwahl verwenden weiterhin ein Grundprofil, bei mehreren Treffern Deutschland, falls enthalten, sonst das erste Land nach ISO-Kürzel. Die Auswahl sagt nichts über die tatsächliche Empfangsreichweite aus.
 
-Ein leeres Feld verwendet die Region der Browsersprache, etwa Österreich bei `de-AT`. Ohne Ländercode dient die Sprache als Näherung. Die manuelle Wahl gilt bis zum Zurückstellen auf **Automatisch** oder einer neuen Locator-Eingabe. Bei einem Fragezeichen fehlt ein Treffer oder die Eingabe ist ungültig. Dann gilt ersatzweise die Browserregion. Bei einem KiwiSDR kann der Standort des Empfängers weit entfernt liegen. OpenSDR fragt keinen Standort ab. Die Senderliste bleibt unabhängig vom Skalenfilter und vom sichtbaren Frequenzbereich durchsuchbar. Sie enthält neben EiBi und OnAir auch lokale Kanäle, Favoriten, UKW-Sender, Flugplätze und Schleusen. Die Flugplatzsuche akzeptiert die Kennung, den Ort, die Kanalbezeichnung und die Trägerfrequenz. OpenSDR lädt das passende Zusatzpaket beim Öffnen der Senderliste oder bei einem passenden Skalenausschnitt. Die portable KiwiSDR-Datei enthält das Paket bereits. Das Paket kommt aus derselben Installation. Suchtext und Empfangsfrequenz werden dabei nicht übertragen.
+Ein leeres Feld verwendet die Region der Browsersprache, etwa Österreich bei `de-AT`. Ohne Ländercode dient die Sprache als Näherung. Ohne passendes Land im Locatorfeld gilt ebenfalls die Browserregion. Ein Fragezeichen kennzeichnet eine ungültige Eingabe. OpenSDR fragt keinen Gerätestandort ab. Die Senderliste bleibt unabhängig vom Skalenfilter und vom sichtbaren Frequenzbereich durchsuchbar. Sie enthält neben EiBi und OnAir auch lokale Kanäle, Favoriten, UKW-Sender, Flugplätze und Schleusen. Die Flugplatzsuche akzeptiert die Kennung, den Ort, die Kanalbezeichnung und die Trägerfrequenz. OpenSDR lädt das passende Zusatzpaket beim Öffnen der Senderliste oder bei einem passenden Skalenausschnitt. Die portable KiwiSDR-Datei enthält das Paket bereits. Das Paket kommt aus derselben Installation. Suchtext und Empfangsfrequenz werden dabei nicht übertragen.
 
 ### Umkreis um den Locator
 
 **Einstellungen → Umkreis (km)** grenzt UKW und Flugfunk in der Radioskala und der Senderliste ein. Ein positiver Wert und ein gültiger Locator aktivieren den Filter. Die Luftlinie wird von der Feldmitte zum Senderstandort bzw. zum Bezugspunkt des Flugplatzes berechnet. Der Vergleich nutzt die ungerundete Entfernung. Die Anzeige rundet auf ganze Kilometer. Ein leeres Feld oder 0 deaktiviert die Begrenzung.
 
-Bei automatischer Länderwahl umfasst der Kreis auch Nachbarländer außerhalb des Locatorfeldes. Eine manuelle Länderwahl beschränkt die Ergebnisse zusätzlich. Die übrigen Bänder und die separate Favoritenleiste bleiben unverändert.
+Der Kreis umfasst auch Nachbarländer außerhalb des Locatorfeldes. Die übrigen Bänder und die separate Favoritenleiste bleiben unverändert.
 
 - Alle 5.019 Flugfunkzeilen enthalten Koordinaten von [OurAirports](https://ourairports.com/data/). Sie beziehen sich auf den Flugplatz. Die tatsächliche Funkanlage kann abweichend platziert sein.
 - 4.719 UKW-Einträge enthalten Standortkoordinaten aus den [UKW-Tabellen](THIRD_PARTY_NOTICES.md#ukw-tabellen). Davon entfallen 2.748 auf Deutschland, 1.459 auf Österreich, 443 auf die Schweiz, 45 auf Luxemburg und 24 auf Frankreich (Mulhouse und Mont Pilat). Reine Empfangsbeobachtungen, RDS-Namen, eigene Favoriten ohne Standort und unklare Zuordnungen erscheinen bei aktivem Filter nicht als zusätzliche UKW- oder Flugfunkeinträge.
@@ -80,7 +93,7 @@ Für folgende Anlagen sind die Koordinaten der jeweiligen Standortartikel in Dez
 
 ## Regionen und Länderprofile
 
-Alle drei ITU-Regionen sind wählbar. Die allgemeine Regionsauswahl ist eine Orientierung, kein vollständiger nationaler Plan. Ein Land setzt die passende Region; ein Wechsel der Region entfernt eine unpassende Länderauswahl.
+Das automatisch ermittelte Länderprofil legt die ITU-Region fest. Ohne unterstütztes Profil gilt der allgemeine Plan für Region 1.
 
 | Profil | Enthaltene nationale Abweichungen im erreichbaren Empfangsbereich |
 | --- | --- |

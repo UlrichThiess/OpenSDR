@@ -59,13 +59,13 @@ export function renderKiwiThroughput(element, client) {
     const percent = Math.min(100, Math.round(100 * data.measured / data.needed));
     element.dataset.status = data.status;
     element.querySelector('span').textContent = status;
-    element.querySelector('output').textContent = value;
+    element.querySelector('output').textContent = format(data.status === 'measuring' ? null : data.measured) + ' kbit/s';
     element.style.setProperty('--rate-fill', percent + '%');
     element.setAttribute('aria-label', kt('dataRate'));
     element.setAttribute('aria-valuenow', String(percent));
     element.setAttribute('aria-valuetext', status + ' · ' + value);
     element.dataset.help = [
-        kt('dataRate') + ' · ' + status,
+        kt('dataRate') + ' · ' + status + ' · ' + value,
         kt('rateHelp'),
         'Audio · ' + rate(data.audioRate, data.audioNeed) + ' · PCM 16 bit · ' + format(audio.inputHz) + ' Hz',
         data.noWaterfall ? kt('spectrumMissing') : kt('waterfallRate') + ' · ' + rate(data.waterfallRate, data.waterfallNeed),

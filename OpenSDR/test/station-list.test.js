@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { createStationList, nearestStation } from '../src/station-list.js';
 import { stationBandHelp, stationBandName, stationCount, sortStations } from '../src/station-view.js';
 import { bandForStation, matchingBands, bandGroups } from '../src/bands.js';
-import { digitalSources, searchFrequency, matchingStations, mergeStations, parseEibi, parseFm } from '../src/stations.js';
+import { digitalSources, searchFrequency, matchingStations, mergeStations, parseEibi, pirateObservations, parseFm } from '../src/stations.js';
 import { dialPlan, localStationRows, modeAtFrequency, stationWindow } from '../src/radio-dial-data.js';
 import { t } from '../src/i18n.js';
 import { element } from './helpers/element.js';
@@ -30,20 +30,41 @@ test('Alle springt zur naechsten Frequenz und laesst das gesamte Verzeichnis in 
         firstElementChild:{get:()=>list.children[0]},lastElementChild:{get:()=>list.children.at(-1)}
     });
     const instance = createStationList(scroll, {offsetHeight:30}, list, row => ({
-        ...row, remove() {list.children.splice(list.children.indexOf(this),1);}
+        ...row, getAttribute(key) {return this[key];}, setAttribute(key, value) {this[key]=value;}, remove() {list.children.splice(list.children.indexOf(this),1);}
     }));
-    instance.show(rows,{hz:17715000,direction:1});
+    instance.show(rows,{hz:17715000,direction:1,tuned:{hz:17715000,mode:'AM'}});
     const height = parseInt(list.style['--station-height']);
     assert.equal(scroll.scrollTop, (17715-2)*height);
-    for (const i of [17715,17742,17710,19995,0,18,53,52,10,0]) {
+    for (const i of [17715,17742,17710,19995,0,18,53,52,10,0,17715]) {
         scroll.scrollTop = i*height;
         scroll.scroll();
         const first = parseInt(list.style.paddingTop)/height;
         assert.equal(list.children[i-first].i, i);
         assert.equal(list.children[i+4-first].i, i+4);
         assert.ok(list.children.length < 100);
+        for (const child of list.children) assert.equal(child['aria-current'], String(child.i === 17715));
         assert.equal(first + list.children.length + parseInt(list.style.paddingBottom)/height, rows.length);
     }
+});
+
+test('Ein gezielt gewaehlter Gleichwellensender bleibt auch nach Gruppierung und Neuaufbau markiert', () => {
+    const scroll = { ownerDocument:{ defaultView:{ ResizeObserver:class {observe(){}} } },
+        addEventListener(){}, clientHeight:114, scrollTop:0 };
+    const list = Object.assign(element(), { style:{setProperty(){}} });
+    const instance = createStationList(scroll, {offsetHeight:0}, list, () => ({
+        ...element(), getAttribute(key) { return this[key]; }
+    }));
+    const rows = ['A','B','C'].map(station => ({station, khz:6150, country:'DE'}));
+    const show = (station, hz = 6150000, mode = 'AM', next = rows) => {
+        instance.show(next, {tuned:{hz,mode,station},direction:1});
+        return list.children.map(el => el['aria-current'] === 'true');
+    };
+    assert.deepEqual(show(rows[0]), [true,false,false]);
+    assert.deepEqual(show(rows[1]), [false,true,false]);
+    assert.deepEqual(show({dialName:'C'}), [false,false,true]);
+    assert.deepEqual(show(rows[1],6150000,'AM',rows.map(r=>({...r}))), [false,true,false]);
+    assert.deepEqual(show(undefined,6150001), [false,false,false]);
+    assert.deepEqual(show(undefined,6150000,'USB'), [false,false,false]);
 });
 
 test('Reine Frequenzeingabe unterscheidet Einheiten und Text und behaelt einzelne Hz', () => {
@@ -76,7 +97,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
     const data = JSON.parse(read('public/radio-dial-de.json'));
     const local = localStationRows({ country:'DE', region:'1', data });
-    const sources = [...parseEibi(read('public/eibi.csv')), ...parseFm(read('public/fm-de.csv'))];
+    const sources = [...pirateObservations(), ...parseEibi(read('public/eibi.csv')), ...parseFm(read('public/fm-de.csv'))];
     const directory = mergeStations(sources, local).sort((a,b) => a.khz - b.khz);
     const fields = {}, $ = id => fields[id] ??= Object.assign(element(), {value:'',checked:false});
     const area = $('station-area'), selector = $('station-band');
@@ -95,14 +116,14 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
             if (mode) state.mode = mode;
         },
         $, state, t, bandGroups, stationBandName, stationBandHelp, bandForStation, persistPreferences() {}, stationCount, stationWindow, sortStations, matchingStations, digitalSources,
-        bandCountry:()=>country, favoriteBandPlan:()=>matchingBands('all','','1',country),
+        bandRegion:()=>'1', bandCountry:()=>country, favoriteBandPlan:()=>matchingBands('all','','1',country),
         Option:class {constructor(text,value) {Object.assign(this,{text,value});}},
         stationDirectory:()=>directory, plotBounds:()=>view, selectedDate:()=>new Date('2026-12-19T13:00:00Z'),
         createStationList:()=>({show(rows,settings) {result=rows;options=settings;}})
     });
     app.updateStationBands();
     const choose = id => { area.value=id; app.updateStationBands(); };
-    assert.deepEqual(area.options.map(o=>o.value), ['all','sw','ham','air','bos','personal','broadcast','marine','utility']);
+    assert.deepEqual(area.options.map(o=>o.value), ['all','sw','ham','air','bos','personal','broadcast','marine','utility','pirate']);
     assert.equal(selector.value,'all');
     assert.equal($('station-tune-band').disabled,true);
     app.renderStations();
@@ -196,7 +217,26 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.selectStationBand(123000000, 'AM');
     assert.equal(area.value, 'air');
     assert.equal(selector.value, 'air-vhf');
-    app.selectStationBand(6905000, 'AM');
+    app.selectStationBand(6905000, 'AM', 'pirate');
+    assert.equal(area.value, 'pirate');
+    assert.equal(selector.value, 'pirate-43');
+    assert.equal(selector.dataset.help, stationBandHelp(app.stationBands.get('pirate-43')));
+    assert.ok(result.some(r => r.khz === 6935 && r.country === 'ARG'));
+    assert.ok(result.every(r => r.band === 'pirate' && r.khz >= 6850 && r.khz <= 6990));
+    selector.value = 'all';
+    app.renderStations();
+    assert.ok(result.some(r => r.khz === 9025));
+    assert.ok(result.every(r => r.band === 'pirate'));
+    for (const id of ['pirate-46', 'pirate-mw']) {
+        selector.value = id;
+        app.renderStations();
+        assert.ok(result.length && result.every(r => r.observation));
+        $('station-now').checked=true;
+        app.renderStations();
+        assert.equal(result.length,0);
+        $('station-now').checked=false;
+    }
+    app.selectStationBand(6290000, 'AM', 'sw');
     assert.equal(area.value, 'all');
     assert.equal(selector.value, 'all');
     $('station-search').value = 'BBC English';
@@ -229,6 +269,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         ['26.565 MHz',26565000,'NBFM','personal','cb'],
         ['121500000 Hz',121500000,'AM','air','air-vhf'],
         ['100,7',100700000,'WBFM','broadcast','fm'],
+        ['6925 kHz',6925000,'AM','pirate','pirate-43'],
         ['6150 kHz',6150000,'AM','sw','sw-49']
     ]) {
         assert.equal(await enter(value),true);

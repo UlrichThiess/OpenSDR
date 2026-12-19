@@ -2,7 +2,6 @@ import { wireBandPicker } from './band-picker.js';
 import { createStationList } from './station-list.js';
 import { sortStations, stationCells, stationBandName, stationBandHelp, stationCount } from './station-view.js';
 import { renderKiwiThroughput } from './kiwi-throughput.js';
-import { saveKiwiAnalysis } from './kiwi-analysis.js';
 import { initRc28 } from './rc28-controls.js';
 import { initKiwiNameDialog } from './kiwi-name-dialog.js';
 import { KiwiClient, KIWI_SPAN, KIWI_MODES } from './kiwi-client.js';
@@ -56,7 +55,7 @@ import { paintSpectrumTrace } from './spectrum-style.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
-import { digitalSources, inStationRange, searchFrequency, stationMode, parseEibi, parseFm, stationMatches, dabStationRows, matchingStations, mergeStations } from './stations.js';
+import { digitalSources, inStationRange, searchFrequency, stationMode, parseEibi, pirateObservations, parseFm, stationMatches, dabStationRows, matchingStations, mergeStations } from './stations.js';
 import { initRdsView } from './rds-view.js';
 import { DlsHistory } from './dls.js';
 import { TpegTraffic, tpegStatus } from './tpeg-traffic.js';
@@ -78,21 +77,24 @@ import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { bandGroups, bandCenter, bandForStation, matchingBands, bandSettings } from './bands.js';
 import { locatorCenter, locatorCountries, locatorRange, normalizeLocator } from './locator.js';
+import { kiwiCountry } from './kiwi-countries.js';
 import { countries, europe, browserCountry } from './band-plans.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
 window.OpenSDRStartup?.setDiagnostics(consoleDiagnostics);
-const storedPreferences = readLocal(preferencesKey);
-// Aeltere Versionen haben auch ohne explizite Wahl immer DE gespeichert.
-if (storedPreferences?.controls?.['band-country'] === 'DE' && !storedPreferences.bandSelection) {
-    storedPreferences.controls['band-country'] = 'auto';
-}
-const preferences = normalizePreferences(storedPreferences ?? { controls: { 'band-country': 'auto' } });
+const preferences = normalizePreferences(readLocal(preferencesKey));
 let automaticCountries = [browserCountry], stationRange = null;
-const dialCountries = () => $('band-country').value === 'auto' ? automaticCountries : [$('band-country').value];
+function dialCountries() {
+    if (isKiwi()) {
+        const code = kiwiCountry(selectedKiwi()?.gps);
+        if (countries[code]) return [code];
+    }
+    return automaticCountries;
+}
 // Deutschland hat zusaetzliche Kanalraster. Die Ortsdaten kommen aus allen Treffern.
 const bandCountry = () => dialCountries().includes('DE') ? 'DE' : dialCountries()[0];
-function updateLocator(editing = false) {
+const bandRegion = () => countries[bandCountry()] || '1';
+function updateLocator() {
     const field = $('band-locator');
     const code = normalizeLocator(field.value);
     const matches = locatorCountries(code);
@@ -104,10 +106,6 @@ function updateLocator(editing = false) {
     radius.disabled = !code;
     stationRange = locatorRange(code, radius.value);
     $('locator-countries').textContent = invalid ? '?' : matches.join(' · ');
-    const labels = automaticCountries.map(c => c === 'region' ? t('Regionaler Bandplan') : countryNames.of(c));
-    $('band-country').options[0].text = t('Automatisch') + ' · ' + labels.join(', ');
-    if (editing) $('band-country').value = 'auto';
-    if ($('band-country').value === 'auto') $('itu-region').value = countries[bandCountry()] || '1';
 }
 const receiverProfiles = new ReceiverProfiles(preferences.receiverProfiles, preferences.controls);
 let preferencesReady = false;
@@ -186,7 +184,8 @@ rspProvider.onThroughput = measurement => {
         showMessage('⚠ RSPduo · ' + t(message));
     }
     output.classList.toggle('warning', warning);
-    output.textContent = (warning ? '⚠ ' : '') + rates;
+    $('rsp-throughput-row').dataset.helpDetail = measurement ? rates : '';
+    output.textContent = (warning ? '⚠ ' : '') + (measurement ? usbRateText(measurement.actual) + ' MB/s' : '—');
 };
 const usbProvider = new UsbReceiverProvider(rspProvider);
 let kiwi = null;
@@ -225,6 +224,8 @@ const radio = new Radio({ get: async () => {
         : new DcCorrectedSource(await usbProvider.get(), rate => receiverSource() === 'sdrplay' && (state.mode === 'DAB' || state.mode === 'DVB') ? 0 : rate / 32);
     return new AnalogProcessingSource(source, demodulator);
 } }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); dvb?.setSampleRate(rate); }, receiveSamples: block => {
+    // RTL-SDR liefert je ein Byte fuer I und Q pro komplexem Sample.
+    if (state.rtlRate) state.rtlRate.bytes += 2 * block.I.length;
     rfLevel.receiveSamples(block);
     if (state.mode === 'DVB') dvb?.receiveSamples(block);
     if (state.mode === 'DAB') {
@@ -305,6 +306,13 @@ function status(label, kind = '') {
     sourceMenu?.setBusy(kind === 'busy');
     $('usb-select-device').disabled = kind === 'busy';
     $('receiver-controls').hidden = !state.playing;
+    $('receiver-rate').hidden = !state.playing;
+    if (!state.playing || receiverSource() !== 'usb') {
+        state.rtlRate = null;
+        $('rtl-throughput').textContent = '—';
+    } else if (!state.rtlRate) {
+        state.rtlRate = { bytes: 0, since: performance.now() };
+    }
     $('connect-label').textContent = kind === 'connected' ? t('Empfang stoppen') : t('Empfang starten');
     $('connect').classList.toggle('active', kind === 'connected');
     $('connect').disabled = kind === 'busy';
@@ -379,7 +387,7 @@ function setAxes() {
     }));
 }
 
-async function tune(hz, { scan = false, dvbScan = false, mode } = {}) {
+async function tune(hz, { scan = false, dvbScan = false, mode, station } = {}) {
     if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(100000, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
         showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
     }
@@ -395,6 +403,8 @@ async function tune(hz, { scan = false, dvbScan = false, mode } = {}) {
     if (!scan) cancelDabSearch();
     const previous = state.hz;
     state.hz = Math.round(hz);
+    const selectionChanged = state.tunedStation !== station;
+    state.tunedStation = station;
     updateReceiverControls();
     renderPresets.refreshActive();
     dabView?.setFrequency(state.hz);
@@ -402,7 +412,11 @@ async function tune(hz, { scan = false, dvbScan = false, mode } = {}) {
     $('frequency').value = formatMHz(state.hz);
     renderDigits();
     setAxes();
-    if (previous === state.hz && !scan) { persistPreferences(); return; }
+    if (previous === state.hz && !scan) {
+        if (selectionChanged) renderStations();
+        persistPreferences();
+        return;
+    }
     dab.reset(state.hz, null);
     $('dab-service').value = '';
     shiftHistory(state.hz - previous);
@@ -417,7 +431,7 @@ function changeMode(mode, bandwidth = null) {
     if (isKiwi() && !KIWI_MODES.includes(mode)) { showMessage(kt('mode'), true); return; }
     const previousMode = state.mode;
     cancelDabSearch();
-    if (state.mode !== mode) { levels.reset(); lastSpectrumTime = 0; }
+    if (state.mode !== mode) { state.tunedStation = undefined; levels.reset(); lastSpectrumTime = 0; }
     state.mode = mode;
     document.querySelectorAll('.mode').forEach((button) => {
         const active = button.dataset.mode === mode;
@@ -534,7 +548,6 @@ function startReceiverAudio() {
     const ready = audioPlayer.start();
     const context = audioPlayer.player?.context;
     // Nach einem Neuladen kann resume() bis zur ersten Browseraktion offen bleiben.
-    // Der RC-28 darf den Funkempfang trotzdem sofort starten und wieder stoppen.
     if (context?.state === 'interrupted' || (navigator.userActivation?.isActive === false && context?.state === 'suspended')) {
         ready.catch(error => {
             if (context === audioPlayer.player.context && context.state !== 'running') showMessage(error.message, true);
@@ -572,7 +585,7 @@ async function toggleReceiver() {
             showMessage('');
         } else {
             if ($('source').value === 'usb' && (!window.isSecureContext || !navigator.usb)) throw new Error(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'));
-            // Ein HID-Bericht allein aktiviert den nativen WebUSB-Dialog nicht.
+            // Der native WebUSB-Dialog erfordert eine aktive Browsergeste.
             let selection;
             if ($('source').value === 'usb') {
                 if (navigator.userActivation?.isActive === false) {
@@ -755,9 +768,6 @@ async function startKiwi(audioReady) {
                 notice.hidden = !code;
             }
         });
-        const trace = kiwi.trace;
-        $('kiwi-analysis').onclick = () => saveKiwiAnalysis(trace, APP_VERSION);
-        $('kiwi-analysis').disabled = false;
         await kiwi.start();
         if (kiwi.closed) throw new Error('disconnected');
         kiwiPicker?.setSocketBlocked(false);
@@ -781,11 +791,10 @@ async function switchSource(value, { start = false } = {}) {
         cancelDabSearch(); dab.setRunning(false); dvb?.setRunning(false); kiwiStartAbort?.abort(); kiwi?.close(); kiwi = null;
         await radio.stop(); state.playing = false;
         if (start) audioPlayer.reset(); else await audioPlayer.stop();
-        $('kiwi-analysis').onclick = null;
-        $('kiwi-analysis').disabled = true;
         $('source').value = value;
         if (!['usb', 'demo'].includes(value) && !kiwiReceivers.some(row => value === 'kiwi:' + row.url)) $('source').value = 'usb';
         updateReceiverControls();
+        updateStationBands(); refreshFavoriteBands(); radioDial.refresh(); renderStations();
         if (isKiwi()) {
             if (!KIWI_MODES.includes(state.mode)) changeMode('AM', 6000);
             else changeMode(state.mode, Number($('bandwidth').value));
@@ -851,13 +860,13 @@ function selectDabService(sid) {
     dlsHistory.select(state.hz, sid, receiverSource());
 }
 
-async function tunePreset({ hz, mode = 'AM', service }) {
-    await tune(hz, { mode });
+async function tunePreset({ hz, mode = 'AM', service, station, dialName }) {
+    await tune(hz, { mode, station: station ?? (dialName ? { dialName } : undefined) });
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
     if (mode === 'DAB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) selectDabService(service);
 }
 
-const favoriteBandPlan = () => matchingBands('all', '', $('itu-region').value, bandCountry());
+const favoriteBandPlan = () => matchingBands('all', '', bandRegion(), bandCountry());
 const renderPresets = initFavorites($('presets'), {
     getItems: () => state.custom,
     getFrequency: () => state.hz,
@@ -952,8 +961,8 @@ function stationElement(row) {
             showMessage(t('Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern der Stick einen HF-Eingang hat.'), true);
         }
         const hz = Math.round(row.khz * 1000), mode = stationMode(row);
-        if ($('station-search').value.trim()) selectStationBand(hz, mode, row.band);
-        await tunePreset({ hz, mode, service: row.service });
+        if ($('station-search').value.trim()) selectStationBand(hz, mode, row.band || 'sw');
+        await tunePreset({ hz, mode, service: row.service, station: row });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     return element;
@@ -964,10 +973,10 @@ let directoryData, directoryCountry, directoryCache;
 function radioData() {
     const name = state.playing && (state.mode === 'WBFM' ? rds.stationName : state.mode === 'DAB' ? state.dabEnsemble : '');
     const areas = dialCountries();
-    const coverage = stationRange && $('band-country').value === 'auto' ? [...new Set([...areas, ...stationRange.nearby])] : areas;
+    const coverage = stationRange ? [...new Set([...areas, ...stationRange.nearby])] : areas;
     return {
         hz: state.hz, stations: state.stations, favorites: state.custom, range: stationRange, coverage,
-        region: $('itu-region').value, country: bandCountry(), areas, dab: dabChannels,
+        region: bandRegion(), country: bandCountry(), areas, dab: dabChannels,
         demo: $('source').value === 'demo' && !['DAB','DVB'].includes(state.mode),
         live: name ? { name, pi: state.mode === 'WBFM' ? $('rds-pi').textContent : '', mode: state.mode, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
     };
@@ -1002,7 +1011,7 @@ function stationDirectory() {
 const stationBands = new Map(), stationAreas = new Map();
 let stationPlan, beforeStationSearch, stationFocusHz;
 function updateStationBands() {
-    const plan = $('itu-region').value + '/' + bandCountry();
+    const plan = bandRegion() + '/' + bandCountry();
     const area = $('station-area'), field = $('station-band');
     if (stationPlan !== plan) {
         stationPlan = plan;
@@ -1013,7 +1022,7 @@ function updateStationBands() {
         for (const band of bands) stationBands.set(band.id, band);
         area.options.length = 1;
         const labels = { sw: 'KW Radio', ham: 'Amateurfunk', personal: 'CB/PMR' };
-        for (const id of ['sw', 'ham', 'air', 'bos', 'personal', 'broadcast', 'marine', 'utility']) {
+        for (const id of ['sw', 'ham', 'air', 'bos', 'personal', 'broadcast', 'marine', 'utility', 'pirate']) {
             const members = bands.filter(band => band.group === id);
             if (!members.length) continue;
             const name = labels[id] || bandGroups[id];
@@ -1033,7 +1042,7 @@ function updateStationBands() {
     const selected = band && band.group === area.value ? band : null;
     field.value = selected?.id || 'all';
     field.textContent = selected ? stationBandName(selected) : t('Alle');
-    field.dataset.helpDetail = selected ? stationBandHelp(selected) : '';
+    field.dataset.help = selected ? stationBandHelp(selected) : '';
     $('station-tune-band').disabled = !selected;
     $('band-status').textContent = '';
 }
@@ -1087,7 +1096,7 @@ async function tuneStationSearch(event) {
     if (!frequency) return;
     event.preventDefault();
     const { hz } = frequency;
-    const plan = dialPlan($('itu-region').value, bandCountry());
+    const plan = dialPlan(bandRegion(), bandCountry());
     const mode = modeAtFrequency(hz, stationDirectory(), plan, $('station-now').checked ? selectedDate() : new Date());
     await tune(hz, { mode });
     // Bei einer abgewiesenen Frequenz oder einer neuen Eingabe die Suche erhalten.
@@ -1141,11 +1150,11 @@ function renderStations() {
             min: bounds ? Math.max(low, bounds.min) : low, max: bounds ? Math.min(high, bounds.max) : high
         })).filter(range => range.min <= range.max) : bounds ? [bounds] : null;
         const visible = ranges ? ranges.flatMap(range => stationWindow(directory, range)) : directory;
-        const live = services.filter(row => (!ranges || ranges.some(range => inStationRange(row, range))) && stationMatches(row, query));
+        const live = area === 'pirate' ? [] : services.filter(row => (!ranges || ranges.some(range => inStationRange(row, range))) && stationMatches(row, query));
         const rows = digitalSources(live, visible);
         // Live-Dienste enthalten schon die passenden Verzeichniseintraege.
         const linked = new Set(rows.flatMap(row => row.sources || []));
-        for (const row of matchingStations(visible, { query, currentOnly, date })) {
+        for (const row of matchingStations(visible, { band: area === 'pirate' ? 'pirate' : 'all', query, currentOnly, date })) {
             if (!linked.has(row)) rows.push(row);
         }
         stationLanguageTime = date;
@@ -1162,6 +1171,7 @@ function renderStations() {
     lastStationHz = state.hz;
     stationList.show(stationResults, {
         reset, hz: stationSort.key === 'frequency' ? stationFocusHz ?? (center ? state.hz : null) : null, direction: stationSort.direction,
+        tuned: { hz: state.hz, mode: state.mode, station: state.tunedStation, live: lastLiveStation },
         selected: digital ? selectedDigitalService(tv) : undefined
     });
     stationFocusHz = null;
@@ -1172,14 +1182,14 @@ async function loadStations() {
     try {
         const data = window.OpenSDRStations;
         if (data) {
-            state.stations = [...parseEibi(data.eibi), ...parseFm(data.fm)];
+            state.stations = [...parseEibi(data.eibi), ...pirateObservations(), ...parseFm(data.fm)];
             renderStations();
             return;
         }
         const base = import.meta.env?.BASE_URL || './public/';
         const response = await fetch(`${base}eibi.csv`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        state.stations = parseEibi(await response.text());
+        state.stations = [...parseEibi(await response.text()), ...pirateObservations()];
         const fm = await fetch(`${base}fm-de.csv`);
         if (fm.ok) state.stations.push(...parseFm(await fm.text()));
         renderStations();
@@ -1361,7 +1371,7 @@ function wireChart(canvas) {
             if (drag.moved) applyPan();
             else if (drag.target) {
                 if (Math.abs(event.clientY - drag.startY) < 4) {
-                    selectStationBand(drag.target.hz, drag.target.mode, drag.target.station?.band);
+                    selectStationBand(drag.target.hz, drag.target.mode, drag.target.station?.band || 'local');
                     tunePreset(drag.target);
                 }
             } else tune(pointFrequency(drag.center, (event.clientX - drag.left) / drag.width, drag.span, drag.step));
@@ -1494,7 +1504,6 @@ function updateUsbDeviceLabel() {
 function updateReceiverControls() {
     const remote = isKiwi();
     sourceMenu?.render();
-    $('kiwi-analysis').hidden = !remote;
     $('kiwi-receiver-info').hidden = !remote;
     renderKiwiThroughput($('kiwi-throughput'), remote && state.playing ? kiwi : null);
     $('kiwi-receiver-info').textContent = selectedKiwi()?.name || '';
@@ -1506,6 +1515,9 @@ function updateReceiverControls() {
     for (const id of ['sample-rate', 'ppm', 'stereo', 'deemphasis', 'squelch', 'buffers-per-second']) $(id).closest('label.select-control, label.number-control, .control-row, .control-stack')?.classList.toggle('kiwi-unavailable', remote);
     $('receiver-controls').hidden = !state.playing;
     const rsp = receiverSource() === 'sdrplay', demo = $('source').value === 'demo';
+    $('receiver-kind').textContent = remote ? 'KiwiSDR' : demo ? t('Testsignal') : rsp ? 'RSPduo' : 'RTL-SDR';
+    $('rsp-throughput-row').hidden = !rsp;
+    $('rtl-throughput').hidden = remote || rsp || demo;
     $('usb-device-row').hidden = demo || remote;
     $('rsp-controls').hidden = !rsp || remote;
     for (const id of ['rtl-gain-controls', 'rtl-direct-row', 'rtl-bias-row']) $(id).hidden = rsp || demo || remote;
@@ -1680,22 +1692,13 @@ function wireControls() {
         capture: () => ({ min: state.spectrumMin, max: state.spectrumMax }),
         restore: bounds => { state.spectrumMin = bounds.min; state.spectrumMax = bounds.max; updateScopeAxes(); persistPreferences(); }
     });
-    $('itu-region').addEventListener('change', () => {
-        if (countries[bandCountry()] !== $('itu-region').value) $('band-country').value = 'region';
-        updateStationBands(); refreshFavoriteBands(); radioDial.refresh(); renderStations();
-    });
     $('band-locator').addEventListener('input', () => {
-        updateLocator(true);
+        updateLocator();
         updateStationBands(); refreshFavoriteBands(); radioDial.refresh(); renderStations();
     });
     $('band-radius').addEventListener('input', () => {
         stationRange = locatorRange($('band-locator').value, $('band-radius').value);
         radioDial.refresh(); renderStations();
-    });
-    $('band-country').addEventListener('change', () => {
-        const region = countries[bandCountry()];
-        if (region) $('itu-region').value = region;
-        updateStationBands(); refreshFavoriteBands(); radioDial.refresh(); renderStations();
     });
     wireChart($('spectrum'));
     wireChart($('waterfall'));
@@ -1843,9 +1846,6 @@ function loop(time) {
 translateDocument();
 initBrandLinks();
 initVersionCheck({ version: $('app-version'), button: $('version-check'), update: $('version-update') });
-const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
-$('band-country').prepend(new Option(t('Automatisch'), 'auto'));
-$('band-country').append(...Object.keys(countries).sort((a, b) => countryNames.of(a).localeCompare(countryNames.of(b), locale)).map((code) => new Option(countryNames.of(code), code)));
 const layout = initLayout({ onStorageError: () => showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true) });
 function setSettingsSavingEnabled(enabled) {
     preferencesReady = enabled;
@@ -1920,7 +1920,7 @@ rc28 = initRc28({
         bands: isKiwi() ? selectedKiwi()?.bands ?? [MIN_HZ, 30000000] : null }),
     tune: hz => tune(hz).catch(error => showMessage(error.message, true)),
     step: delta => renderDigits.moveStep(delta),
-    zoom: rfZoom.spectrum, toggleReception: () => $('connect').click()
+    zoom: rfZoom.spectrum
 });
 const explanations = initReceiverHelp($('receiver-controls'), $('settings-menu'), { enabled: preferences.controls['help-enabled'] });
 $('help-enabled').addEventListener('change', () => explanations.setEnabled($('help-enabled').checked));
@@ -2006,6 +2006,13 @@ let waitingForAudio = null;
 const updateClock = () => {
     const now = new Date();
     const scheduleChanged = syncStationClock(now) && $('station-now').checked;
+    if (state.rtlRate) {
+        const time = performance.now(), elapsed = time - state.rtlRate.since;
+        if (elapsed >= 500) {
+            $('rtl-throughput').textContent = usbRateText(1000 * state.rtlRate.bytes / elapsed) + ' MB/s';
+            state.rtlRate = { bytes: 0, since: time };
+        }
+    }
     if (kiwi) renderKiwiThroughput($('kiwi-throughput'), state.playing && isKiwi() ? kiwi : null);
     if ($('radio-dial-enabled').checked || scheduleChanged) radioDial.refresh();
     const languageChanged = !$('station-now').checked && now - stationLanguageTime >= 60000;

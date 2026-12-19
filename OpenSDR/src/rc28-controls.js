@@ -59,7 +59,7 @@ export function dialQueue({ read, tune, schedule = setTimeout, cancel = clearTim
     return { turn, clear };
 }
 
-export function initRc28({ settings, read, tune, step, zoom, toggleReception, save, report, muted, hid = navigator.hid }) {
+export function initRc28({ settings, read, tune, step, zoom, save, report, muted, hid = navigator.hid }) {
     const el = id => document.getElementById('rc28-' + id);
     const toggle = el('toggle'), panel = el('panel'), connect = el('connect'), status = el('status');
     const queue = dialQueue({ read, tune });
@@ -88,7 +88,6 @@ export function initRc28({ settings, read, tune, step, zoom, toggleReception, sa
     const action = name => {
         switch (name) {
             case 'bandwidth': setBandwidth(!bandwidth); break;
-            case 'reception': toggleReception(); break;
             case 'smaller': case 'larger': step(name === 'smaller' ? -1 : 1); break;
             case 'down': case 'up': queue.turn(name === 'down' ? -1 : 1); break;
             case 'mute': document.getElementById('audio-mute').click(); break;

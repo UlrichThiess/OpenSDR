@@ -1,3 +1,4 @@
+import { kiwiCountry } from '../src/kiwi-countries.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -463,7 +464,7 @@ test('Europaeische Browserregion und Sprachvarianten waehlen das passende Profil
     }
     assert.equal(browserBandCountry(['invalid#','fr-CH']), 'CH');
     assert.equal(browserBandCountry(['ja-JP']), 'region');
-    assert.equal(normalizePreferences({ controls: { 'band-country': 'auto' } }).controls['band-country'], 'auto');
+    assert.equal(normalizePreferences({ controls: { 'band-country': 'auto' } }).controls['band-country'], undefined);
 });
 
 test('Europaeische Ortsdaten und Kanalraster sind in Skala und Senderliste nach Land getrennt', () => {
@@ -586,24 +587,24 @@ test('Live-Namen erzeugen keinen Zusatztreffer, gleichnamige Standorte und ander
 
 function locatorControls() {
     const field = { value: '', setAttribute(key, value) { this[key] = value; } };
-    const radius = { value: '150' }, country = { value: 'auto', options: [{}] }, output = {};
+    const radius = { value: '150' }, kiwi = {}, output = {};
     const controls = { 'band-locator': field, 'band-radius': radius, 'locator-countries': output,
-        'band-country': country, 'itu-region': { value: '1' }, source: { value: 'usb' } };
+        source: { value: 'usb' } };
     const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const setup = source.slice(source.indexOf('let automaticCountries'), source.indexOf('const receiverProfiles ='));
     const radio = source.slice(source.indexOf('function radioData()'), source.indexOf('function stationDirectory()'));
     const api = runInNewContext(setup + radio + '({ updateLocator, radioData })', {
         $: id => controls[id], normalizeLocator, locatorCountries, locatorRange, countries, browserCountry: 'DE',
-        countryNames: new Intl.DisplayNames(['de'], { type: 'region' }), t: text => text, state: {}, dabChannels
+        kiwiCountry, isKiwi: () => !!kiwi.gps, selectedKiwi: () => kiwi, state: {}, dabChannels
     });
-    return { field, radius, country, output, ...api };
+    return { field, radius, kiwi, output, ...api };
 }
 
-test('JN22AA erlaubt einen Umkreis ohne Land im Feld und beachtet die manuelle Länderwahl', () => {
-    const { field, radius, country, output, updateLocator, radioData } = locatorControls();
+test('JN22AA erlaubt einen Umkreis ohne Land im Feld und beachtet bekannte Kiwi-Standorte', () => {
+    const { field, radius, kiwi, output, updateLocator, radioData } = locatorControls();
     assert.deepEqual(locatorCountries('JN22AA'), []);
     field.value = 'jn22aa';
-    updateLocator(true);
+    updateLocator();
     assert.equal(field['aria-invalid'], 'false');
     assert.equal(radius.disabled, false);
     assert.equal(output.textContent, '');
@@ -617,17 +618,19 @@ test('JN22AA erlaubt einen Umkreis ohne Land im Feld und beachtet die manuelle L
     const rows = sites();
     assert.ok(rows.some(row => row.country === 'ES' && row.city.includes('Girona')));
     assert.ok(rows.some(row => row.country === 'FR' && row.city.includes('Perpignan')));
-    country.value = 'FR';
-    updateLocator();
-    assert.deepEqual([...radioData().coverage], ['FR']);
-    assert.ok(sites().every(row => row.country === 'FR'));
+    kiwi.gps = [40.7,-74];
+    assert.equal(radioData().country, 'US');
+    assert.equal(radioData().region, '2');
+    kiwi.gps = [0,0];
+    assert.equal(radioData().country, 'DE');
+    assert.deepEqual([...radioData().coverage], ['DE', 'ES', 'FR']);
 });
 
 test('Nur ein gültiger Locator aktiviert den Radius, auch nach Korrektur oder Löschung', () => {
     const { field, radius, output, updateLocator, radioData } = locatorControls();
     for (const [value, invalid] of [['JN22AA', false], ['JN22AZ', true], ['', false]]) {
         field.value = value;
-        updateLocator(true);
+        updateLocator();
         assert.equal(field['aria-invalid'], String(invalid));
         assert.equal(output.textContent, invalid ? '?' : '');
         assert.equal(radius.disabled, value !== 'JN22AA');
@@ -635,7 +638,7 @@ test('Nur ein gültiger Locator aktiviert den Radius, auch nach Korrektur oder L
     }
     field.value = 'JN37SV';
     radius.value = '0';
-    updateLocator(true);
+    updateLocator();
     assert.equal(output.textContent, 'DE · FR');
     assert.equal(radius.disabled, false);
     assert.equal(radioData().range, null);

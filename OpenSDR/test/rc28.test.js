@@ -49,8 +49,7 @@ test('RC-28 wertet Richtung, Beschleunigung und beide HID-Reportformen aus', () 
     assert.equal(decodeReport({ reportId: 0, data: new DataView(new ArrayBuffer(32)) }), null);
 });
 
-test('RC-28 haelt Tasten ohne Wiederholung, dreht gleichzeitig und signalisiert Stumm', async t => {
-    t.mock.timers.enable({ apis: ['setTimeout'] });
+test('RC-28 haelt Tasten ohne Wiederholung, dreht gleichzeitig und signalisiert Stumm', async () => {
     const { dial, settings, device, turns, actions, errors } = fixture();
     await dial.connect();
     assert.equal(settings.enabled, true);
@@ -63,7 +62,6 @@ test('RC-28 haelt Tasten ohne Wiederholung, dreht gleichzeitig und signalisiert 
     device.input(0, 0, 7);
     dial.updateLeds(true);
     await next();
-    t.mock.timers.tick(350);
     assert.deepEqual(actions, ['smaller', 'larger', 'mute']);
     assert.deepEqual(turns, [1, -2]);
     assert.deepEqual(device.writes.at(-1), [0, 32, 1, 6]);
@@ -176,8 +174,7 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     const resolutions = new Set([1024]);
     const zoom = createRfZoom(plot, () => resolutions.add(resolutionForZoom(plot.zoom))).spectrum;
     t.mock.timers.enable({ apis: ['setTimeout'] });
-    let receptions = 0;
-    const dial = initRc28({ settings, hid, muted: false, zoom, toggleReception: () => receptions++, save: () => saves++, step: n => delta += n, report: assert.fail,
+    const dial = initRc28({ settings, hid, muted: false, zoom, save: () => saves++, step: n => delta += n, report: assert.fail,
         read: () => ({ hz: 7100123, step: 10, source: 'usb' }), tune: hz => tuned.push(hz) });
     ui['rc28-toggle'].click();
     assert.equal(ui['rc28-panel'].hidden, false);
@@ -211,7 +208,6 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     assert.equal(delta, -1);
     device.input(0, 0, 6);
     device.input(0, 0, 7);
-    t.mock.timers.tick(350);
     assert.equal(clicks, 1);
     ui['rc28-f2'].value = 'louder';
     ui['rc28-f2'].emit('change');
@@ -260,13 +256,13 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
         t.mock.timers.tick(180);
         device.input(0, 0, 6); device.input(0, 0, 6); device.input(0, 0, 7);
         t.mock.timers.tick(500);
-        assert.equal(receptions, n); assert.equal(clicks, 1);
+        assert.equal(clicks, 1 + 2 * n);
     }
     device.input(0, 0, 1); device.input(0, 0, 7);
     device.input(0, 0, 6);
     await dial.close();
     t.mock.timers.tick(500);
-    assert.equal(clicks, 1); assert.equal(active(), false);
+    assert.equal(clicks, 6); assert.equal(active(), false);
     assert.equal(ui['rc28-connect'].hidden, false);
 });
 

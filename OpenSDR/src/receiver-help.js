@@ -64,7 +64,7 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
         timer = null;
         if (!enabled || !pending || !point || !pending.isConnected || !pending.getClientRects().length) { hide(); return; }
         active = controls.get(pending) || pending;
-        observer?.observe(pending, { attributes:true, attributeFilter:['data-help', 'hidden'] });
+        observer?.observe(pending, { attributes:true, attributeFilter:['data-help', 'data-help-detail', 'hidden'] });
         description = active.getAttribute('aria-describedby');
         // Auch Hinweise in modalen Dialogen muessen in deren oberster Ebene liegen.
         const host = pending.closest('dialog[open]') || document.body;

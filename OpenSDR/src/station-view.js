@@ -53,6 +53,7 @@ export function stationBandName(band, withChannel = true) {
     if (band.id === 'fm') return t('UKW');
     if (band.id === 'cb') return t('CB-Funk');
     const name = bandName(band);
+    if (band.group === 'pirate') return name + ' · ' + t('Piratensender');
     if (band.group === 'ham') {
         const label = name + ' ' + t('Amateurfunk');
         return withChannel && band.tuneHz ? label + ' · ' + bandRange(band) : label;

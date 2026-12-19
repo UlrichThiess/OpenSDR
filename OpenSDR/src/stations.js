@@ -77,11 +77,21 @@ export function parseEibi(csv) {
         const dates = /^(\d{4})?(?:\[(0[1-9]|1[0-2])(\d{2})\])?$/.exec(stop || '');
         const language = eibiLanguage(languageCode), target = eibiTarget(targetCode);
         const countryName = eibiTarget(country).label;
+        const pirate = /\bpirates?\b/i.test(station);
         return { khz, start, end, sites: site ? [site] : undefined, days: days || '', country: country || '', station,
             countryName, ...transmitterInfo(station, site?.name), language: language.label, target: target.label, languageCode, targetCode,
-            aliases: [countryName, language.aliases, target.aliases, /\bpirates?\b/i.test(station) && 'Piratensender'].filter(Boolean).join(' '), siteCode: code, persistence: persistence ? Number(persistence) : null,
+            ...(pirate && { band: 'pirate' }),
+            aliases: [countryName, language.aliases, target.aliases, pirate && 'Piratensender', pirate && t('Piratensender')].filter(Boolean).join(' '), siteCode: code, persistence: persistence ? Number(persistence) : null,
             startDate, endDate: dates?.[1], extra: extra.filter(Boolean).join(' · ') };
     }).filter(Boolean);
+}
+
+// Europaeische Hoerberichte ohne festen Sender oder bestaetigten Zeitplan (BANDPLAN.md).
+export function pirateObservations() {
+    return [1611, 1620, 1635, 6205, 6270, 6290].map(khz => ({
+        khz, band: 'pirate', station: t('Beobachtungsfrequenz'), target: t('Piratensender'),
+        aliases: 'Piratensender pirate radio', observation: true
+    }));
 }
 
 // Öffentliche CC0-Beobachtungen aus OnAir-channels (fm/DE.csv).
@@ -291,6 +301,7 @@ export function stationMode(row) {
 }
 
 export function isOnAir(row, date) {
+    if (row.observation) return false;
     const minute = date.getUTCHours() * 60 + date.getUTCMinutes();
     const day = date.getUTCDay();
     if (row.end > row.start) return minute >= row.start && minute < row.end && scheduledDay(row.days, day);
