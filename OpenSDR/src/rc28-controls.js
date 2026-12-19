@@ -59,10 +59,30 @@ export function dialQueue({ read, tune, schedule = setTimeout, cancel = clearTim
     return { turn, clear };
 }
 
-export function initRc28({ settings, read, tune, step, save, report, muted, hid = navigator.hid }) {
+export function initRc28({ settings, read, tune, step, zoom, toggleReception, save, report, muted, hid = navigator.hid }) {
     const el = id => document.getElementById('rc28-' + id);
     const toggle = el('toggle'), panel = el('panel'), connect = el('connect'), status = el('status');
     const queue = dialQueue({ read, tune });
+    const axis = document.getElementById('rf-frequency');
+    let bandwidth = false, zoomPulses = 0;
+    const exitBandwidth = () => setBandwidth(false);
+    function setBandwidth(active) {
+        if (active === bandwidth) return;
+        queue.clear();
+        zoomPulses = 0;
+        bandwidth = active;
+        axis.toggleAttribute('data-rc28-zoom', active);
+        if (active) document.addEventListener('mousemove', exitBandwidth, true);
+        else document.removeEventListener('mousemove', exitBandwidth, true);
+    }
+    const turn = pulses => {
+        const divisor = sensitivityDivisors[settings.sensitivity];
+        if (!bandwidth) return queue.turn(pulses, divisor);
+        zoomPulses += pulses;
+        const steps = Math.trunc(zoomPulses / divisor);
+        zoomPulses %= divisor;
+        if (steps) zoom.setZoom(zoom.getZoom() + steps / 2);
+    };
     const caption = {
         smaller: text('step') + ' −', larger: text('step') + ' +', mute: t('Stumm'),
         down: t('Frequenz') + ' −', up: t('Frequenz') + ' +',
@@ -71,6 +91,8 @@ export function initRc28({ settings, read, tune, step, save, report, muted, hid 
     const volume = document.getElementById('volume');
     const action = name => {
         switch (name) {
+            case 'bandwidth': setBandwidth(!bandwidth); break;
+            case 'reception': toggleReception(); break;
             case 'smaller': case 'larger': step(name === 'smaller' ? -1 : 1); break;
             case 'down': case 'up': queue.turn(name === 'down' ? -1 : 1); break;
             case 'mute': document.getElementById('audio-mute').click(); break;
@@ -82,7 +104,7 @@ export function initRc28({ settings, read, tune, step, save, report, muted, hid 
     };
     let enabled = settings.enabled;
     function change() {
-        if (!dial.device) queue.clear();
+        if (!dial.device) { queue.clear(); setBandwidth(false); }
         const active = Boolean(dial.device && !dial.busy);
         status.textContent = !hid ? text('unavailable') : dial.busy ? t('Verbindet …') : active ? text('connected') : t('Nicht verbunden');
         status.classList.toggle('connected', active);
@@ -91,7 +113,7 @@ export function initRc28({ settings, read, tune, step, save, report, muted, hid 
         if (enabled !== settings.enabled) { enabled = settings.enabled; save(); }
     }
     const dial = new Rc28({
-        hid, settings, turn: steps => queue.turn(steps, sensitivityDivisors[settings.sensitivity]), action, change,
+        hid, settings, turn, action, change,
         error: (error, part) => report('Icom RC-28' + (part ? ' ' + part : '') + ' · ' + error.message, true)
     });
     toggle.addEventListener('click', () => {
@@ -116,6 +138,7 @@ export function initRc28({ settings, read, tune, step, save, report, muted, hid 
     sensitivity.value = settings.sensitivity;
     sensitivity.addEventListener('change', () => {
         queue.clear();
+        zoomPulses = 0;
         settings.sensitivity = sensitivity.value;
         save();
     });

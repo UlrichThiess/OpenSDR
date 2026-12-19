@@ -757,6 +757,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .frequency-zone[data-frequency-part=lower] { left: 0; }
 .frequency-zone[data-frequency-part=middle] { left: calc(100% / 3); }
 .frequency-zone[data-frequency-part=upper] { right: 0; }
+.frequency-axis[data-rc28-zoom] :is([data-frequency-part=lower], [data-frequency-part=upper]),
 .frequency-zone:hover, .frequency-axis[data-active-part=lower] [data-frequency-part=lower], .frequency-axis[data-active-part=middle] [data-frequency-part=middle], .frequency-axis[data-active-part=upper] [data-frequency-part=upper] { background: #69e9bd20; }
 
 .settings-divider { height: 1px; margin: 5px 7px; background: #405b6e; }

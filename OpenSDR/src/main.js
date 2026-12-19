@@ -514,8 +514,12 @@ async function startReception(audioReady) {
     status($('source').value === 'demo' ? t('Testsignal aktiv') : t('Empfang aktiv'), 'connected');
 }
 
-async function toggleReceiver() {
+async function toggleReceiver({ fromRc28 = false } = {}) {
     if (state.busy) return;
+    if (fromRc28 && !state.playing && $('source').value === 'usb' && !usbProvider.device) {
+        showMessage(t('USB · kein Gerät ausgewählt') + ' · ' + t('Empfang starten'));
+        return;
+    }
     state.busy = true;
     status(t('Verbindet …'), 'busy');
     try {
@@ -530,7 +534,8 @@ async function toggleReceiver() {
             showMessage('');
         } else {
             if ($('source').value === 'usb' && (!window.isSecureContext || !navigator.usb)) throw new Error(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'));
-            const selection = $('source').value === 'usb' ? usbProvider.requestDevice() : null;
+            // HID-Reports koennen keinen WebUSB-Auswahldialog freischalten.
+            const selection = $('source').value === 'usb' && !fromRc28 ? usbProvider.requestDevice() : null;
             // Auch Audio vor dem ersten await aus dem Klick freischalten.
             const audioReady = audioPlayer.start();
             audioReady.catch(() => {});
@@ -543,7 +548,8 @@ async function toggleReceiver() {
         dab.setRunning(false); dvb?.setRunning(false);
         state.playing = false;
         status(t('Nicht verbunden'));
-        if (error.name !== 'NotFoundError') showMessage.hold(tr`Verbindung fehlgeschlagen: ${error.message || error}`);
+        if (error.kiwiDetail) showMessage.hold(error.message, error.kiwiDetail);
+        else if (error.name !== 'NotFoundError') showMessage.hold(tr`Verbindung fehlgeschlagen: ${error.message || error}`);
     } finally { state.busy = false; }
 }
 
@@ -654,6 +660,22 @@ function renderKiwiSources() {
     sourceMenu?.render();
 }
 
+async function browseKiwi() {
+    if (state.busy) return;
+    if (state.playing) await toggleReceiver();
+    if (!state.busy && !state.playing) kiwiPicker.open();
+}
+
+function kiwiConnectionError(error) {
+    const cause = error.cause || error;
+    if (error.message === 'unreachable' || cause.name === 'TimeoutError' || /^timeout$|\btimed out\b/i.test(cause.message)) {
+        const failure = new Error(kt('unreachable'), { cause: error });
+        failure.kiwiDetail = String(cause);
+        return failure;
+    }
+    return new Error(kt(error.message), { cause: error });
+}
+
 async function startKiwi(audioReady) {
     kiwiStartAbort?.abort();
     const controller = kiwiStartAbort = new AbortController();
@@ -661,9 +683,11 @@ async function startKiwi(audioReady) {
     if (!row) throw new Error(kt('invalid'));
     try {
         await audioReady;
-        const reply = await fetchKiwiStatus(row.url, AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]));
+        // Nur die Erreichbarkeit pruefen. Der Streamaufbau hat eigene Fristen.
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(2000)]);
+        const reply = await fetchKiwiStatus(row.url, signal);
+        signal.throwIfAborted();
         const statusData = kiwiStatus(reply);
-        controller.signal.throwIfAborted();
         if (statusData.status !== 'available') throw new Error(statusData.status);
         clearCharts(); rds.reset(); clearRds();
         audioPlayer.setDigital(true);
@@ -671,7 +695,8 @@ async function startKiwi(audioReady) {
             tuning: () => ({ hz: state.hz, mode: state.mode, bandwidth: Number($('bandwidth').value), cw: Number($('cw-tone').value) }),
             onError: error => {
                 state.playing = false; audioPlayer.stop().catch(() => {});
-                status(t('Verbindung verloren')); showMessage.hold(kt(error.message));
+                const failure = kiwiConnectionError(error);
+                status(t('Verbindung verloren')); showMessage.hold(failure.message, failure.kiwiDetail);
                 consoleDiagnostics.error('kiwi-connection', error.message, { url: row.url });
             },
             onSpectrumStatus: code => {
@@ -689,7 +714,7 @@ async function startKiwi(audioReady) {
         kiwi?.close(); kiwi = null;
         if (error.message === 'socketBlocked') kiwiPicker?.setSocketBlocked(true);
         consoleDiagnostics.error('kiwi-connect', error.message || String(error), { url: row.url });
-        throw new Error(kt(error.message));
+        throw kiwiConnectionError(error);
     }
 }
 
@@ -725,7 +750,7 @@ async function switchSource(value, { start = false } = {}) {
     } catch (error) {
         kiwi?.close(); kiwi = null;
         await Promise.allSettled([audioPlayer.stop(), radio.stop()]);
-        state.playing = false; status(t('Nicht verbunden')); showMessage.hold(error.message || String(error));
+        state.playing = false; status(t('Nicht verbunden')); showMessage.hold(error.message || String(error), error.kiwiDetail);
     } finally {
         state.busy = false; state.switchingUsb = false; updateReceiverControls(); persistPreferences();
         status(state.playing ? t('Empfang aktiv') : t('Nicht verbunden'), state.playing ? 'connected' : '');
@@ -1686,7 +1711,7 @@ dvb = initDvb({
 });
 const kiwiNameDialog = initKiwiNameDialog();
 sourceMenu = initSourceMenu({ root: $('source-menu'), list: $('kiwi-sources'), source: () => $('source').value,
-    saved: () => kiwiReceivers, onSelect: switchSource, onRemove: removeKiwiSource, onRename: renameKiwiSource, onBrowse: () => kiwiPicker.open() });
+    saved: () => kiwiReceivers, onSelect: switchSource, onRemove: removeKiwiSource, onRename: renameKiwiSource, onBrowse: browseKiwi });
 kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, onAdd: addKiwiSource,
     initialSelection: preferences.kiwiSelection, onSelectionChange: persistPreferences,
     onReload: () => { persistPreferences(); return reloadSettings(); } });
@@ -1719,7 +1744,8 @@ rc28 = initRc28({
     read: () => ({ hz: state.hz, step: state.step, busy: state.busy, source: $('source').value,
         bands: isKiwi() ? selectedKiwi()?.bands ?? [MIN_HZ, 30000000] : null }),
     tune: hz => tune(hz).catch(error => showMessage(error.message, true)),
-    step: delta => renderDigits.moveStep(delta)
+    step: delta => renderDigits.moveStep(delta),
+    zoom: rfZoom.spectrum, toggleReception: () => toggleReceiver({ fromRc28: true })
 });
 const explanations = initReceiverHelp($('receiver-controls'), $('settings-menu'), { enabled: preferences.controls['help-enabled'] });
 $('help-enabled').addEventListener('change', () => explanations.setEnabled($('help-enabled').checked));

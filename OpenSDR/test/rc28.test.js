@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate as next } from 'node:timers/promises';
 import { Rc28, rc28Settings, decodeReport, sensitivityDivisors } from '../src/rc28.js';
+import { createRfZoom } from '../src/plot-zoom.js';
 import { dialQueue, dialTarget, initRc28 } from '../src/rc28-controls.js';
 
 class Target extends EventTarget {
@@ -48,7 +49,8 @@ test('RC-28 wertet Richtung, Beschleunigung und beide HID-Reportformen aus', () 
     assert.equal(decodeReport({ reportId: 0, data: new DataView(new ArrayBuffer(32)) }), null);
 });
 
-test('RC-28 haelt Tasten ohne Wiederholung, dreht gleichzeitig und signalisiert Stumm', async () => {
+test('RC-28 haelt Tasten ohne Wiederholung, dreht gleichzeitig und signalisiert Stumm', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     const { dial, settings, device, turns, actions, errors } = fixture();
     await dial.connect();
     assert.equal(settings.enabled, true);
@@ -61,6 +63,7 @@ test('RC-28 haelt Tasten ohne Wiederholung, dreht gleichzeitig und signalisiert 
     device.input(0, 0, 7);
     dial.updateLeds(true);
     await next();
+    t.mock.timers.tick(350);
     assert.deepEqual(actions, ['smaller', 'larger', 'mute']);
     assert.deepEqual(turns, [1, -2]);
     assert.deepEqual(device.writes.at(-1), [0, 32, 1, 6]);
@@ -114,6 +117,7 @@ test('RC-28 bleibt bei einem LED-Fehler bedienbar und meldet den Fehler nur einm
     device.sendReport = async () => { throw Error('LED'); };
     await dial.connect();
     device.input(0, 0, 4);
+    device.input(0, 0, 7);
     dial.updateLeds(true);
     await next();
     assert.deepEqual(actions, ['up']);
@@ -154,11 +158,12 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
         click() { this.emit('click'); }
         setAttribute(name, value) { this[name] = value; }
     }
-    const ids = ['rc28-toggle','rc28-status','rc28-connect','rc28-sensitivity','rc28-sensitivity-label','rc28-panel','rc28-f1','rc28-f2','rc28-ptt','audio-mute','volume'];
+    const ids = ['rf-frequency','rc28-toggle','rc28-status','rc28-connect','rc28-sensitivity','rc28-sensitivity-label','rc28-panel','rc28-f1','rc28-f2','rc28-ptt','audio-mute','volume'];
     const ui = Object.fromEntries(ids.map(id => [id, new Control()]));
     const globals = { document: globalThis.document, Option: globalThis.Option };
     t.after(() => Object.assign(globalThis, globals));
-    globalThis.document = { getElementById: id => ui[id] };
+    globalThis.document = Object.assign(new Target(), { getElementById: id => ui[id] });
+    ui['rf-frequency'].toggleAttribute = (name, value) => { ui['rf-frequency'][name] = value; };
     globalThis.Option = class { constructor(text, value) { Object.assign(this, { text, value }); } };
     const { hid, device } = fixture();
     const settings = rc28Settings();
@@ -167,7 +172,11 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     ui['audio-mute'].addEventListener('click', () => clicks++);
     ui.volume.value = '60';
     const tuned = [];
-    const dial = initRc28({ settings, hid, muted: false, save: () => saves++, step: n => delta += n, report: assert.fail,
+    const plot = { zoom: 1, frequencyOffset: 0 };
+    const zoom = createRfZoom(plot, () => {}).spectrum;
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let receptions = 0;
+    const dial = initRc28({ settings, hid, muted: false, zoom, toggleReception: () => receptions++, save: () => saves++, step: n => delta += n, report: assert.fail,
         read: () => ({ hz: 7100123, step: 10, source: 'usb' }), tune: hz => tuned.push(hz) });
     ui['rc28-toggle'].click();
     assert.equal(ui['rc28-panel'].hidden, false);
@@ -191,22 +200,64 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     sensitivity.emit('change');
     assert.equal(settings.sensitivity, 'low');
     for (let i=0; i<31; i++) device.input(1, 1);
-    await new Promise(resolve => setTimeout(resolve, 50));
+    t.mock.timers.tick(50);
     assert.deepEqual(tuned, [], 'Kein Restimpuls der alten Stufe');
     device.input(1, 1);
-    await new Promise(resolve => setTimeout(resolve, 50));
+    t.mock.timers.tick(50);
     assert.deepEqual(tuned, [7100133]);
     device.input(0, 0, 5);
+    device.input(0, 0, 7);
     assert.equal(delta, -1);
     device.input(0, 0, 6);
+    device.input(0, 0, 7);
+    t.mock.timers.tick(350);
     assert.equal(clicks, 1);
     ui['rc28-f2'].value = 'louder';
     ui['rc28-f2'].emit('change');
     assert.equal(settings.f2, 'louder');
     device.input(0, 0, 3);
+    device.input(0, 0, 7);
     assert.equal(ui.volume.value, 65);
     assert.equal(saves, 3);
+
+    // F1 und F2 kommen getrennt an. Beim Halten nur einmal umschalten.
+    const active = () => ui['rf-frequency']['data-rc28-zoom'];
+    device.input(0, 0, 5);
+    device.input(0, 0, 1);
+    device.input(0, 0, 1);
+    device.input(0, 0, 3);
+    device.input(0, 0, 7);
+    assert.equal(active(), true);
+    assert.equal(delta, -1);
+    assert.equal(ui.volume.value, 65);
+    device.input(8, 1); device.input(8, 1);
+    assert.equal(zoom.getFactor(), Math.SQRT2);
+    device.input(100, 1); assert.equal(zoom.getFactor(), 32);
+    device.input(100, 2); assert.equal(zoom.getFactor(), 1);
+    document.emit('mousemove');
+    assert.equal(active(), false);
+    device.input(8, 1); device.input(8, 1);
+    device.input(0, 0, 1); device.input(0, 0, 7);
+    assert.equal(active(), true);
+    t.mock.timers.tick(50);
+    assert.deepEqual(tuned, [7100133], 'Kein nachlaufender Frequenzschritt im Zoommodus');
+    device.input(0, 0, 1); device.input(0, 0, 7);
+    assert.equal(active(), false);
+    device.input(8, 2); device.input(8, 2); t.mock.timers.tick(50);
+    assert.deepEqual(tuned, [7100133,7100113]);
+
+    for (let n = 1; n <= 2; n++) {
+        device.input(0, 0, 6); device.input(0, 0, 7);
+        t.mock.timers.tick(180);
+        device.input(0, 0, 6); device.input(0, 0, 6); device.input(0, 0, 7);
+        t.mock.timers.tick(500);
+        assert.equal(receptions, n); assert.equal(clicks, 1);
+    }
+    device.input(0, 0, 1); device.input(0, 0, 7);
+    device.input(0, 0, 6);
     await dial.close();
+    t.mock.timers.tick(500);
+    assert.equal(clicks, 1); assert.equal(active(), false);
     assert.equal(ui['rc28-connect'].hidden, false);
 });
 

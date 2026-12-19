@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.0.4 – KiwiSDR, ICOM RC-28 und Radioskala
+
+- Die KiwiSDR-Auswahl stoppt den Empfang. Beim Verbindungsstart ist die Statusabfrage auf zwei Sekunden begrenzt. Bei einer Zeitüberschreitung erscheint **Nicht erreichbar** mit den technischen Details im Erklärungsfenster.
+- F1 und F2 zusammen schalten den RC-28 auf Signalzoom um. Eine Mausbewegung oder dieselbe Kombination beendet den Modus. Ein PTT-Doppelklick startet oder stoppt den Empfang.
+- Eine dünne Linie kennzeichnet die eingestellte Frequenz auf der Radioskala.
+
 ## 2.3.0.3 – Signalspektrum beim Abstimmen
 
 - Beim Drehen des ICOM RC-28 und bei anderen Frequenzänderungen verschiebt sich das Signalspektrum mit der Skala. Im gemeinsamen Frequenzbereich bleiben Glättung, Spitzenwerte und 3D-Verlauf erhalten.

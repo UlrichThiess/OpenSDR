@@ -87,7 +87,8 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
         }
         if (pending === setting && point?.x === event.clientX && point?.y === event.clientY) return;
         hide(); hovered = pending = setting; point = { x: event.clientX, y: event.clientY };
-        timer = window.setTimeout(show, 400);
+        if (setting.id === 'error-dialog') show();
+        else timer = window.setTimeout(show, 400);
     };
     // Delegation erfasst auch spaeter erzeugte Favoriten, Sender und Filterpunkte.
     document.addEventListener('pointerover', hover, { passive: true, capture: true });

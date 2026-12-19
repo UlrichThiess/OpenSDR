@@ -18,7 +18,7 @@ Zwischenstände sind vierstellig nummeriert. Dreistellige Releases gibt es **aus
 
 **Neu in 2.3.0** sind der [DVB-T/T2-Empfang](#dvb-t-und-dvb-t2) mit dem RSPduo, ein Testbild mit Ton auf Kanal 21 und die Unterstützung des ICOM RC-28.
 
-Die [Radioskala im Signal-Wasserfall](BANDPLAN.md#radioskala-im-signal-wasserfall) lässt sich unter **Einstellungen → Radioskala** einschalten. Mit einem Klick auf einen Sendernamen oder Signalrahmen übernimmt OpenSDR Frequenz und Betriebsart. Die Skala zeigt mögliche Belegungen. Ein passender Eintrag allein bestätigt keinen Empfang.
+Eine dünne senkrechte Linie markiert die eingestellte Frequenz auf der Radioskala. Die [Radioskala im Signal-Wasserfall](BANDPLAN.md#radioskala-im-signal-wasserfall) lässt sich unter **Einstellungen → Radioskala** einschalten. Mit einem Klick auf einen Sendernamen oder Signalrahmen übernimmt OpenSDR Frequenz und Betriebsart. Die Skala zeigt mögliche Belegungen. Ein passender Eintrag allein bestätigt keinen Empfang.
 
 Unter **Einstellungen** lassen sich ein Maidenhead-Locator mit vier, sechs oder acht Zeichen und ein Umkreis in Kilometern eintragen. Bei aktivem Umkreis zeigen Skala und Senderliste für UKW und Flugfunk nur bekannte Standorte innerhalb des Radius um die Feldmitte. Null oder ein leeres Feld hebt die Begrenzung auf.
 
@@ -30,15 +30,18 @@ Unter **Einstellungen → ICOM RC-28 → Verbinden …** den per USB angeschloss
 
 **Empfindlichkeit** legt bei langsamer Drehung die Anzahl der Impulse pro Frequenzschritt fest. Zur Wahl stehen „Sehr niedrig (64x)“, „Niedrig (32x)“, „Normal (16x)“, „Hoch (8x)“ und „Sehr hoch (4x)“. Voreingestellt ist „Normal (16x)“. Die gewählte Frequenzschrittweite bleibt erhalten.
 
-Das Rad stimmt mit der markierten Frequenzstelle ab. Schnelles Drehen beschleunigt die Abstimmung. F1 wählt die nächstkleinere, F2 die nächstgrößere Schrittweite. PTT schaltet den Ton aus oder wieder ein. Es gibt keine Sendefunktion. Alle drei Tasten lassen sich auch mit Frequenzschritten, Lautstärke oder „Aus“ belegen. Die Belegung wird mit den Einstellungen gesichert.
+Das Rad stimmt mit der markierten Frequenzstelle ab. Schnelles Drehen beschleunigt die Abstimmung. F1 wählt beim Loslassen die nächstkleinere, F2 die nächstgrößere Schrittweite. Ein kurzer Druck auf PTT schaltet den Ton aus oder wieder ein. Es gibt keine Sendefunktion. Alle drei Tasten lassen sich auch mit Frequenzschritten, Lautstärke oder „Aus“ belegen. Die Belegung wird mit den Einstellungen gesichert.
+
+- **F1 und F2 gleichzeitig** schalten vom Abstimmen zum Zoomen. Beide Enden der Frequenzachse leuchten auf. Drehen nach rechts vergrößert den Ausschnitt in Spektrum und Wasserfall, nach links wird bis zur vollen Empfangsbandbreite herausgezoomt. Die Frequenz bleibt gleich. Eine Mausbewegung oder ein erneuter Druck auf beide Tasten beendet den Modus und behält den Zoom bei.
+- **PTT zweimal innerhalb von 350 ms** startet oder stoppt den Empfang. Bei USB muss das Gerät zuvor im Browser über **Empfang starten** ausgewählt worden sein.
 
 LINK zeigt die Verbindung an. Bei einer mit „Stumm“ belegten Taste leuchtet die zugehörige LED, solange der Ton stumm ist. In der Standardbelegung ist das die rote LED. Die anderen aktiven Tasten leuchten beim Drücken.
 
 ## KiwiSDR
 
-Unter **Einstellungen → Quelle → KiwiSDR…** die Liste nach Kontinent, Land oder Ort filtern oder eine öffentliche Adresse prüfen. **Verfügbar** zeigt nur erreichbare Empfänger mit freiem Platz und Freigabe für externe Programme. Die Laufzeit misst die Dauer der Statusabfrage vom Browser zum Empfänger. Die Prüfung belegt keinen Empfangsplatz.
+**Einstellungen → Quelle → KiwiSDR…** stoppt den laufenden Empfang und öffnet die Auswahl. Die Liste lässt sich nach Kontinent, Land oder Ort filtern. Auch eine öffentliche Adresse kann direkt geprüft werden. **Verfügbar** zeigt nur erreichbare Empfänger mit freiem Platz und Freigabe für externe Programme. Die Laufzeit misst die Dauer der Statusabfrage vom Browser zum Empfänger. Die Prüfung belegt keinen Empfangsplatz.
 
-Mit **+** eine Verbindung benennen und speichern. Damit startet der Empfang. In den Einstellungen stehen die gespeicherten KiwiSDR alphabetisch nach Anzeigename. Ein Klick auf den gespeicherten Namen verbindet erneut, ein Rechtsklick erlaubt das Umbenennen. **−** entfernt den Eintrag. Gespeicherte Quellen sind in der Einstellungssicherung enthalten.
+Mit **+** eine Verbindung benennen und speichern. Damit startet der Empfang. In den Einstellungen stehen die gespeicherten KiwiSDR alphabetisch nach Anzeigename. Ein Klick auf den gespeicherten Namen verbindet erneut, ein Rechtsklick erlaubt das Umbenennen. Die Statusabfrage wartet höchstens zwei Sekunden. Bei **Nicht erreichbar** zeigt das Erklärungsfenster die technische Fehlermeldung, sobald der Mauszeiger über der Meldung steht. **−** entfernt den Eintrag. Gespeicherte Quellen sind in der Einstellungssicherung enthalten.
 
 KiwiSDR unterstützt AM, USB, LSB, CW und NFM. Unter **Audio → Filterfavoriten** steht unter anderem **SSB Weit (200–3000 Hz)** zur Verfügung. OpenSDR bevorzugt einen Kanal mit Wasserfall und fordert nach fünf Sekunden ohne Spektrumsdaten den Datenstrom erneut an. Reine Audiokanäle bleiben nutzbar.
 

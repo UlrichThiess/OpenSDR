@@ -90,11 +90,31 @@ export class Rc28 {
         if (event.device !== this.device) return;
         const report = decodeReport(event);
         if (!report) return;
-        const { pressed, steps } = report, rising = pressed & ~this.pressed;
+        const { pressed, steps } = report, previous = this.pressed;
         this.pressed = pressed;
-        for (const [index, key] of keys.entries()) {
-            const action = this.settings[key];
-            if (rising & (1 << index) && action !== 'off') this.action(action);
+        // Beide F-Tasten sperren ihre Einzelaktionen bis zum vollstaendigen Loslassen.
+        // Der erste Druck kann in einem eigenen HID-Report eintreffen.
+        if ((pressed & 6) === 6) {
+            if (!this.fChord) this.action('bandwidth');
+            this.fChord = true;
+        } else if (!this.fChord) {
+            for (const [bit, key] of [[2, 'f1'], [4, 'f2']]) {
+                if ((previous & bit) && !(pressed & bit) && this.settings[key] !== 'off') this.action(this.settings[key]);
+            }
+        }
+        if (!(pressed & 6)) this.fChord = false;
+        if ((pressed & 1) && !(previous & 1)) {
+            if (this.pttTimer != null) {
+                clearTimeout(this.pttTimer);
+                this.pttTimer = null;
+                this.action('reception');
+            } else {
+                const single = this.settings.ptt;
+                this.pttTimer = setTimeout(() => {
+                    this.pttTimer = null;
+                    if (single !== 'off') this.action(single);
+                }, 350);
+            }
         }
         if (steps) this.turn(steps);
         this.updateLeds();
@@ -134,6 +154,9 @@ export class Rc28 {
         const generation = ++this.generation;
         this.device = null;
         this.writer = null;
+        clearTimeout(this.pttTimer);
+        this.pttTimer = null;
+        this.fChord = false;
         if (!remember) this.settings.enabled = false;
         this.busy = !unplugged && Boolean(device?.opened);
         device?.removeEventListener('inputreport', this.onInput);

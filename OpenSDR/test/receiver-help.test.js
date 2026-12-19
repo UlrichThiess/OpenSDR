@@ -173,6 +173,17 @@ test('Spaeter erzeugte Hinweise, geaenderte Texte und globale Abschaltung funkti
     help.setEnabled(true); hover(dynamic); dynamic.isConnected = false; tick(500); assert.equal(popup.hidden, true);
 });
 
+test('Fehlerdetails erscheinen sofort beim Ueberfahren des Meldungsfensters', () => {
+    const { document, popup, hover } = fixture();
+    const dialog = new Element('dialog'), field = new Element();
+    dialog.id = 'error-dialog'; dialog.dataset.help = 'TimeoutError: signal timed out';
+    dialog.append(field); document.body.append(dialog);
+    hover(field);
+    assert.equal(popup.parentElement, dialog);
+    assert.equal(popup.textContent, dialog.dataset.help);
+    assert.equal(popup.hidden, false);
+});
+
 test('Hilfe in einem modalen Dialog bleibt sichtbar und schliesst mit dem Dialog', () => {
     const { document, popup, tick, hover } = fixture();
     const dialog = new Element('dialog'), field = new Element(); field.dataset.help = 'Erklaerung';

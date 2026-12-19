@@ -130,6 +130,17 @@ const context = {
     fill() {}, stroke() {}, moveTo() {}, lineTo() {}
 };
 
+test('Duenn markierte Empfangsfrequenz folgt dem Ausschnitt auch ohne Bandbelegung', () => {
+    const lines = [], bounds = { min: 100000, max: 500000 };
+    const ctx = { ...context, fillRect: (...args) => lines.push(args) };
+    for (const hz of [200000, 500000, 99000, 501000]) {
+        assert.deepEqual(paintDial(ctx, 800, 116, bounds, { bands: [], modes: [] }, [], hz), []);
+    }
+    assert.deepEqual(lines, [[200,0,1,116],[799,0,1,116]]);
+    paintDial(ctx, 800, 116, { min: 3540000, max: 3600000 }, plan, list(3540000, 3600000), 3573000);
+    assert.deepEqual(lines.at(-1), [440,0,1,116]);
+});
+
 test('Senderrahmen, Betriebsart und Band stehen auf getrennten Ebenen', () => {
     const bounds = { min: 3540000, max: 3600000 };
     const hits = paintDial(context, 800, 116, bounds, plan, list(bounds.min, bounds.max), 3573000);

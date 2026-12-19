@@ -4,15 +4,15 @@ export function initMessage(element, text, { reportError, setTimer = setTimeout,
     const hide = () => {
         clearTimer(timer); timer = null; element.hidden = true; text.textContent = ''; text.dataset.help = '';
     };
-    const show = (message, error = false) => {
-        if (error && message) { hide(); reportError(message); return; }
+    const show = (message, error = false, detail) => {
+        if (error && message) { hide(); reportError(message, detail); return; }
         if (!message) { hide(); return; }
         // Wiederholte identische Ereignisse verlaengern nicht staendig die Anzeige.
         if (!element.hidden && text.textContent === message) return;
         clearTimer(timer); text.textContent = message; text.dataset.help = message;
         element.hidden = false; timer = setTimer(hide, 6000);
     };
-    show.hold = message => show(message, true);
+    show.hold = (message, detail) => show(message, true, detail);
     show.release = hide;
     return show;
 }

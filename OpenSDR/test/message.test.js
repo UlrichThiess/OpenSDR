@@ -6,7 +6,7 @@ import { initErrorDialog } from '../src/error-dialog.js';
 function fixture(writeClipboard = async () => {}) {
     const timers = new Map(); let id = 0;
     const element = { hidden: true }, text = { textContent: '', dataset: {} };
-    const dialog = new EventTarget(); dialog.open = false;
+    const dialog = new EventTarget(); dialog.open = false; dialog.dataset = {};
     dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; };
     const close = new EventTarget(), errorText = { textContent: '' };
     const reportError = initErrorDialog({ dialog, text: errorText, close, writeClipboard });
@@ -35,6 +35,16 @@ test('Fehler bleiben im eigenen Fenster, werden kopiert und lassen sich nur mit 
     click(f.close); assert.equal(f.dialog.open, false);
     f.show('Neuer Fehler', true); await settle(); assert.equal(f.errorText.textContent, 'Neuer Fehler');
     assert.equal(f.dialog.open, true); assert.equal(copied.at(-1), 'Neuer Fehler');
+});
+
+test('Technische Hilfe gehoert nur zur aktuellen Fehlermeldung', () => {
+    const f = fixture();
+    f.show.hold('Nicht erreichbar', 'TimeoutError: signal timed out');
+    assert.equal(f.dialog.dataset.help, 'TimeoutError: signal timed out');
+    assert.equal(f.errorText.textContent, 'Nicht erreichbar');
+    click(f.close);
+    f.show.hold('Anderer Fehler');
+    assert.equal(f.dialog.dataset.help, undefined);
 });
 
 test('Mehrere Fehler bleiben lesbar und kopierbar; doppelte Ereignisse werden zusammengefasst', async () => {

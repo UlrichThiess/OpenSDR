@@ -295,7 +295,13 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
     ctx.clearRect(0, 0, width, height);
     const bands = bandSegments(plan.bands.filter(b => visible(b, bounds)));
     const modes = plan.modes.filter(b => visible(b, bounds));
-    if (!bands.length && !entries.length) return hits;
+    const markFrequency = () => {
+        if (!(tuned >= bounds.min && tuned <= bounds.max && bounds.max > bounds.min)) return;
+        const x = (tuned - bounds.min) / (bounds.max - bounds.min) * width;
+        ctx.fillStyle = tunedColor + 'bf';
+        ctx.fillRect(clamp(Math.floor(x), 0, width - 1), 0, 1, height);
+    };
+    if (!bands.length && !entries.length) { markFrequency(); return hits; }
     // Von unten immer Band, Betriebsart, Leerzeile und dann die Belegungen.
     const bandY = height - 23, modeY = bandY - 17, bottom = modeY - frameHeight;
     const lanes = clamp(Math.floor((bottom + 4) / rowHeight), 0, 3);
@@ -349,6 +355,7 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
             }
         }
     }
+    markFrequency();
     return hits;
 }
 

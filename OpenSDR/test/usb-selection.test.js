@@ -39,11 +39,12 @@ function ui({ playing = false, demo = false } = {}) {
     const message = { textContent: '', dataset: {} }, classes = new Set();
     const banner = { hidden: true, classList: { contains: name => classes.has(name), toggle: (name, value) => value ? classes.add(name) : classes.delete(name) } };
     const dialog = new EventTarget(), close = new EventTarget(), errorText = { textContent: '' };
+    dialog.dataset = {};
     dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; };
     const reportError = initErrorDialog({ dialog, close, text: errorText, writeClipboard: async () => {} });
     const display = initMessage(banner, message, { reportError, setTimer: () => 1, clearTimer() {} });
     const showMessage = Object.assign((text, error) => { if (error) errors.push(text); display(text, error); }, {
-        hold(text) { errors.push(text); display.hold(text); }, release: display.release
+        hold(text, detail) { errors.push(text); display.hold(text, detail); }, release: display.release
     });
     const context = vm.createContext({ $, state, DVB_RATE: 8000000, dvb: { setRunning() {}, choices() {} }, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
         kiwiPicker: { setSocketBlocked(value) { events.push('blocked:' + value); } }, kiwiSourceName, kiwiNameDialog: { open: async name => name.slice(0, 20) },
@@ -293,6 +294,63 @@ test('Kiwi-Namen speichern und umbenennen ohne laufende Verbindung oder Paramete
     assert.equal(f.context.kiwiReceivers[0].name, 'Neu'); assert.equal(f.$('kiwi-receiver-info').textContent, 'Neu');
     assert.equal(f.context.kiwi, connection); assert.equal(f.state.playing, true); assert.deepEqual(f.events, []);
     assert.equal(f.state.mode, mode); assert.equal(f.state.hz, hz);
+});
+
+test('Kiwi-Auswahl stoppt USB, Testsignal und Kiwi vor dem Oeffnen, ohne selbst zu starten', async () => {
+    for (const options of [{ playing: true }, { demo: true, playing: true }, { playing: false }]) {
+        const f = ui(options);
+        f.context.kiwiPicker.open = () => { assert.equal(f.state.playing, false); assert.equal(f.audio(), false); f.events.push('open'); };
+        await f.context.browseKiwi();
+        assert.equal(f.events.at(-1), 'open');
+        assert.equal(f.events.includes('stop'), options.playing);
+        assert.ok(!f.events.includes('start'));
+    }
+    const f = ui();
+    await f.context.addKiwiSource({ url: 'http://receiver.example/', name: 'Kiwi', bands: [0,30000000] });
+    f.context.kiwiPicker.open = () => f.events.push('open');
+    await f.context.browseKiwi();
+    assert.equal(f.state.playing, false);
+    assert.equal(f.audio(), false);
+    assert.ok(f.events.includes('kiwi-close'));
+    assert.equal(f.events.at(-1), 'open');
+});
+
+test('Gespeicherter Kiwi bricht die Statuspruefung nach zwei Sekunden mit technischer Hilfe ab', async () => {
+    const f = ui(), row = { url: 'http://receiver.example/', name: 'Kiwi', bands: [0,30000000] };
+    f.context.kiwiReceivers = [row];
+    let deadline;
+    const timeout = new AbortController();
+    f.context.AbortSignal = { any: signals => AbortSignal.any(signals), timeout(ms) { deadline = ms; return timeout.signal; } };
+    const error = new DOMException('signal timed out', 'TimeoutError');
+    f.context.fetchKiwiStatus = async (url, signal) => {
+        timeout.abort(error);
+        signal.throwIfAborted();
+    };
+    f.context.kt = code => code === 'unreachable' ? 'Nicht erreichbar' : code;
+    await f.context.switchSource('kiwi:' + row.url, { start: true });
+    assert.equal(deadline, 2000);
+    assert.equal(f.errorText.textContent, 'Nicht erreichbar');
+    assert.equal(f.dialog.dataset.help, String(error));
+    assert.equal(f.audio(), false); assert.equal(f.state.busy, false);
+    assert.ok(!f.events.includes('kiwi-start'));
+    assert.equal(f.context.kiwiConnectionError(new Error('signal timed out')).message, 'Nicht erreichbar');
+    assert.equal(f.context.kiwiConnectionError(new Error('busy')).message, 'busy');
+    const nested = new Error('unreachable', { cause: new TypeError('Failed to fetch') });
+    assert.equal(f.context.kiwiConnectionError(nested).kiwiDetail, 'TypeError: Failed to fetch');
+});
+
+test('RC-28 startet und stoppt einen ausgewaehlten USB-Empfaenger ohne neuen Browserdialog', async () => {
+    const f = ui({ playing: true });
+    await f.context.toggleReceiver({ fromRc28: true });
+    assert.equal(f.state.playing, false);
+    await f.context.toggleReceiver({ fromRc28: true });
+    assert.equal(f.state.playing, true);
+    assert.ok(!f.events.includes('picker'));
+    const unselected = ui();
+    await unselected.context.toggleReceiver({ fromRc28: true });
+    assert.equal(unselected.state.playing, false);
+    assert.ok(!unselected.events.includes('picker'));
+    assert.match(unselected.message.textContent, /kein Gerät ausgewählt/);
 });
 
 test('Blockierter WebSocket meldet die Sperre an das Auswahlfenster, Empfang hebt sie auf', async () => {

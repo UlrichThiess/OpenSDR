@@ -28,10 +28,14 @@ export function initErrorDialog({ dialog, text, close, writeClipboard = copyText
         if (copied !== text.textContent) void copyError();
         dialog.close();
     });
-    return message => {
+    return (message, detail = '') => {
         if (!message) return;
         log.error('dialog', String(message));
-        if (!dialog.open) { messages = []; copied = ''; }
+        if (!dialog.open) {
+            messages = []; copied = '';
+            if (dialog.dataset) delete dialog.dataset.help;
+        }
+        if (detail) dialog.dataset.help = detail;
         if (messages.includes(message)) return;
         messages.push(message); text.textContent = messages.join('\n\n');
         if (!dialog.open) dialog.showModal();

@@ -499,14 +499,14 @@ for (const entry of [...receiverHelp, ...settingsHelp, ...modeHelp, ...interface
 }
 
 const rc28KeyHelp = {
-    de: 'Legt die Funktion der Taste am RC-28 fest. Stumm schaltet den Ton um. Keine Belegung aktiviert den Sender.',
-    en: 'Sets the RC-28 button action. Mute toggles audio. No assignment activates transmission.',
-    fr: 'Définit la fonction de la touche du RC-28. La coupure audio est réversible. Aucune fonction ne déclenche une émission.',
-    it: 'Imposta la funzione del tasto RC-28. Il tasto muto disattiva o riattiva l’audio. Nessuna funzione avvia la trasmissione.',
-    es: 'Asigna una función al botón del RC-28. Silenciar activa o desactiva el sonido. Ninguna función activa la transmisión.',
-    nl: 'Bepaalt de functie van de RC-28-knop. Dempen schakelt het geluid uit of in. Geen enkele functie activeert de zender.',
-    pl: 'Ustawia funkcję przycisku RC-28. Wyciszenie wyłącza lub włącza dźwięk. Żadna funkcja nie włącza nadajnika.',
-    pt: 'Define a função do botão do RC-28. Silenciar liga ou desliga o som. Nenhuma função ativa a transmissão.'
+    de: 'Einzeldruck führt die gewählte Funktion aus. F1 und F2 zusammen schalten den Signalzoom um. Rechts vergrößert, links zeigt mehr Bandbreite. Eine Mausbewegung beendet den Zoommodus. PTT doppelt startet oder stoppt den Empfang. Keine Sendefunktion.',
+    en: 'A single press runs the selected action. F1 and F2 together toggle signal zoom. Turn right to zoom in or left to see more bandwidth. Mouse movement exits zoom mode. A double press on PTT starts or stops reception. No transmit function.',
+    fr: 'Un appui exécute la fonction choisie. F1 et F2 ensemble activent ou désactivent le zoom du signal. Tourner à droite pour agrandir, à gauche pour élargir la bande visible. Bouger la souris quitte ce mode. Deux appuis sur PTT démarrent ou arrêtent la réception. Aucune émission.',
+    it: 'Una pressione esegue la funzione scelta. F1 e F2 insieme attivano o disattivano lo zoom del segnale. A destra si ingrandisce, a sinistra si vede più banda. Il movimento del mouse chiude la modalità zoom. Due pressioni di PTT avviano o arrestano la ricezione. Nessuna trasmissione.',
+    es: 'Una pulsación ejecuta la función elegida. F1 y F2 juntas activan o desactivan el zoom de señal. A la derecha se amplía la imagen y a la izquierda se ve más banda. Mover el ratón desactiva el modo. Dos pulsaciones de PTT inician o detienen la recepción. Sin transmisión.',
+    nl: 'Eén druk voert de gekozen functie uit. F1 en F2 samen schakelen de zoommodus in of uit. Rechtsom vergroot het signaal, linksom toont meer bandbreedte. De muis bewegen beëindigt de zoommodus. Twee keer op PTT drukken start of stopt de ontvangst. Geen zendfunctie.',
+    pl: 'Jedno naciśnięcie uruchamia wybraną funkcję. F1 i F2 razem przełączają tryb powiększenia. Obrót w prawo powiększa widok, w lewo pokazuje szersze pasmo. Ruch myszy wyłącza ten tryb. Podwójne naciśnięcie PTT włącza lub wyłącza odbiór. Bez nadawania.',
+    pt: 'Um toque executa a função escolhida. F1 e F2 em conjunto alternam o modo de zoom. Rodar à direita amplia o sinal e à esquerda mostra mais banda. Mover o rato desativa o modo. Dois toques em PTT iniciam ou param a receção. Sem transmissão.'
 };
 settingsHelp.push(
     { id: 'rc28-toggle', text: {
