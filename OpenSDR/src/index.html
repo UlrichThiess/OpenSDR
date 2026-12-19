@@ -365,10 +365,10 @@
         <div class="stations-head"><div id="station-live" hidden><span class="section-label" id="station-kind"></span><h2 id="station-heading"></h2><p id="station-description">Programme des empfangenen Senderpakets</p></div>
           <label class="search-field"><span class="sr-only">Sender oder Frequenz suchen</span><input id="station-search" type="search" placeholder="Sender, Ort, MHz / kHz suchen" /></label>
           <div class="stations-filter">
-            <label class="time-field station-band">Band<select id="station-band"><option value="all">Alle</option><option value="spectrum">Spektrum</option></select></label>
+            <label class="time-field station-band"><span>Bereich</span><select id="station-area"><option value="all">Alle</option><option value="spectrum">Spektrum</option></select></label>
+            <label class="time-field station-band"><span>Band</span><select id="station-band" disabled><option value="all">Alle</option></select></label>
             <div class="station-options">
-              <label class="time-field station-schedule"><span>Zeitplan</span><input id="station-now" class="settings-switch" type="checkbox" role="switch" /><span aria-hidden="true" id="station-schedule-state">Nein</span></label>
-              <button id="station-use-frequency" type="button" class="filter-reset">Empfangsfrequenz suchen</button>
+              <label class="time-field station-schedule"><span>Zeitplan beachten</span><input id="station-now" class="settings-switch" type="checkbox" role="switch" /></label>
             </div>
             <div class="station-utc" id="station-utc" hidden>
               <label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label>

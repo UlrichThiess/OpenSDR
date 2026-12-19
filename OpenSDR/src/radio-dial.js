@@ -49,6 +49,8 @@ function captions(entry) {
     const names = new Set();
     const parts = [];
     for (const choice of choices) {
+        // Beobachtungen ohne Programmnamen stehen bei benannten Gleichwellen nur in der Erklaerung.
+        if (choice.target?.station?.unknown && choices.some(c => !c.target?.station?.unknown)) continue;
         if (names.has(choice.name)) continue;
         names.add(choice.name);
         const name = parts.length && /^K\d\d · /.test(choice.name) ? choice.name.slice(6) : choice.name;
@@ -436,8 +438,9 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
                 console.warn('[OpenSDR] Radioskala', country, error);
             }).finally(() => { if (loading === request) loading = null; });
         }
-        const now = new Date(), ratio = Math.min(window.devicePixelRatio || 1, 3);
-        const key = [bounds.min, bounds.max, hz, width, height, plotHeight, ratio, profile, state.range?.lat, state.range?.lon, state.range?.km, Math.floor(now.getTime() / 60000),
+        const now = state.now ?? new Date(), ratio = Math.min(window.devicePixelRatio || 1, 3);
+        const key = [bounds.min, bounds.max, hz, width, height, plotHeight, ratio, profile, state.range?.lat, state.range?.lon, state.range?.km,
+            state.center?.lat, state.center?.lon, state.currentOnly === false ? 'all' : Math.floor(now.getTime() / 60000),
             demo, live?.name, live?.mode, live?.width, search.value, JSON.stringify(favorites)].join('/');
         if (signature !== key || source !== stations) cache = {};
         else if (hovered === paintedHover) return;

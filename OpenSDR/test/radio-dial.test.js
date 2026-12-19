@@ -88,6 +88,7 @@ test('Senderindex filtert nach UTC samt Tageswechsel und veraendert die Senderli
     assert.deepEqual(list(5900000, 6200000, { now, index }).map(r => r.name), ['Nacht']);
     assert.deepEqual(list(5900000, 6200000, { now: new Date('2026-12-16T00:15:00Z'), index }), []);
     assert.deepEqual(at(6000000, { now, index }), []);
+    assert.deepEqual(list(5900000, 6200000, { now, index, currentOnly: false }).map(r => r.name), ['Tag','Nacht']);
 });
 
 test('UKW-Ortsfilter, Testsignal, eigene Favoriten und dekodierter Name auf derselben Frequenz', () => {
@@ -270,9 +271,15 @@ test('CB hat 80 deutsche und 40 internationale Kanalmitten mit Luecken und korre
     for (const [channel, khz] of [[41,26565], [80,26955], [1,26965], [4,27005], [23,27255], [24,27235], [25,27245], [40,27405]]) {
         const [row] = at(khz * 1000);
         assert.equal(row.name, 'CB ' + channel);
-        assert.equal(row.target.mode, 'NBFM');
-        assert.equal(row.details[0], 'CB Kanal ' + channel);
+        const expected = channel <= 40 ? 'AM' : 'NBFM';
+        assert.equal(row.target.mode, expected);
+        const description = channel <= 40 ? 'AM · FM · SSB (USB/LSB)' : 'FM';
+        assert.equal(row.details[0], 'CB Kanal ' + channel + ' · ' + description);
+        const listRow = local.find(r => r.station === 'CB Kanal ' + channel);
+        assert.equal(stationMode(listRow), expected);
+        assert.equal(listRow.target, description);
     }
+    assert.equal(at(26965000, { country: 'CH' })[0].target.mode, 'NBFM');
     assert.deepEqual(at(26995000), []);
     const bounds = { min: 26560000, max: 27410000 };
     const markers = dialLabels(rows, bounds, 27185000, 400, 3, measure);
@@ -671,4 +678,28 @@ test('Aktiver Radius sperrt UKW- und Flugfunkzeilen ohne Standort, selbst bei gl
     const saved = parseBackup(JSON.stringify(createBackup({ preferences: { controls } })), createBackup({}));
     assert.equal(saved.preferences.controls['band-radius'], '30');
     assert.equal(normalizePreferences({ controls: { 'band-radius': '-5' } }).controls['band-radius'], '');
+});
+
+test('Amateurfunk beginnt an den Abschnittsgrenzen und behaelt FT8 als eigenes Abstimmziel', () => {
+    const starts = local.filter(row => row.band === 'ham');
+    const on80 = starts.filter(r => r.khz >= 3500 && r.khz < 3800);
+    assert.deepEqual(on80.map(r => [r.khz, r.station, stationMode(r)]),
+        [[3500,'CW','CW'], [3570,'Digital','USB'], [3600,'SSB','LSB']]);
+    assert.ok(starts.some(r => r.khz === 14112 && r.station === 'SSB' && r.mode === 'USB'));
+    assert.ok(starts.some(r => r.khz === 29100 && r.station === 'FM' && r.mode === 'NBFM'));
+    assert.ok(starts.some(r => r.khz === 29000 && r.mode === 'AM'));
+    assert.equal(local.filter(r => r.khz === 3573 && r.station === 'FT8').length, 1);
+    assert.ok(!starts.some(r => r.khz === 3576));
+    assert.deepEqual(dialPlan('2', 'US').starts, []);
+});
+
+test('UKW-Beobachtungen ohne Namen bleiben auf der Skala auffindbar, auch im Grenzgebiet', () => {
+    const row = { fm:true, unknown:true, country:'DE', khz:97000, station:'Programm unbekannt', city:'Musterort' };
+    const options = { country:'FR', index:stationIndex([row]), areas:['FR','DE'], query:'Musterort' };
+    const [entry] = at(97000000, options);
+    assert.equal(entry.name, 'UKW');
+    assert.equal(entry.target.mode, 'WBFM');
+    assert.deepEqual(entry.details, ['Programm unbekannt · Musterort']);
+    assert.deepEqual(at(97000000, { ...options, areas:['FR'] }), []);
+    assert.deepEqual(at(97000000, { ...options, range:{lat:48,lon:7,km:50} }), []);
 });

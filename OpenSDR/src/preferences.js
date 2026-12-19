@@ -31,7 +31,7 @@ export const controlDefaults = {
     'spectrum-angle': 0, 'audio-spectrum-angle': 0,
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
     // Die Senderliste startet unabhaengig vom zuletzt gewaehlten Band mit Alle.
-    'station-search': '', 'station-band': 'all', 'station-now': false,
+    'station-search': '', 'station-area': 'all', 'station-band': 'all', 'station-now': false,
     'station-date': '', 'station-time': '',
     'band-locator': '', 'band-radius': '', 'band-group': 'all', 'band-search': '', 'itu-region': '1', 'band-country': 'DE'
 };

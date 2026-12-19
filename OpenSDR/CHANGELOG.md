@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.0.7 – Senderbereiche und KW-Standorte
+
+- **Bereich** grenzt die Auswahl unter **Band** ein. Das Suchfeld hat die Höhe der Auswahllisten. **Zeitplan beachten** steht am Schalter und die Anzahl ist mit einem Mittelpunkt vom Bandnamen getrennt.
+- Senderliste und Radioskala berücksichtigen dieselbe Zeitplanauswahl. Auch UKW-Beobachtungen ohne Programmnamen sind auf der Skala auffindbar.
+- Die Senderliste bietet die Anfangsfrequenzen der Amateurfunkabschnitte an. Im deutschen CB-Plan stimmt ein Klick auf Kanal 1 bis 40 in AM und auf Kanal 41 bis 80 in NFM ab. Die Erklärungen zeigen die Betriebsarten.
+- Die Erklärungen zeigen bekannte KW-Sendestandorte und bei eingetragenem Locator Richtung und Entfernung. Ein Klick auf das Länderkürzel öffnet den Standort in Google Maps.
+
 ## 2.3.0.6 – Senderliste und Signalauflösung
 
 - **Alle** positioniert die Senderliste an der Empfangsfrequenz. **Spektrum** folgt dem sichtbaren Ausschnitt. Die weiteren Bänder richten sich nach dem regionalen Bandplan. Die Trefferzahl steht über den vier sortierbaren Spalten. Frequenzen bleiben einzeilig.

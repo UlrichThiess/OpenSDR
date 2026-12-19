@@ -485,13 +485,13 @@ test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten 
         clientHeight:110,offsetHeight:30,scrollTop:0,append(...items){this.children.push(...items);},
         getAttribute(name){return this[name];},addEventListener(){}});
     const fields={},$=id=>fields[id]??=make();
-    $('station-band').value='all';
+    $('station-area').value=$('station-band').value='all';
     const rows=[{id:2001,label:'ZDF HD',video:'HEVC'},{id:2003,label:'zdf_neo HD',video:'HEVC'}];
     let selected=1;
     const render=runInNewContext(code+'\nrenderStations',{$,t,tr,locale,document:{querySelector:make,createElement:make},
         state:{mode:'DVB',hz:570e6},dvbChannels:channels,formatMHz:hz=>hz/1e6,
         plotBounds:()=>({min:566e6,max:574e6}),inStationRange,sortStations,stationWindow,digitalSources,stationDirectory:()=>directory,
-        matchingStations,stationCount,createStationList,stationBands:new Map(),dabScanner:{active:false},
+        matchingStations,stationCount,createStationList,stationBands:new Map(),stationAreas:new Map(),dabScanner:{active:false},
         stationCells:(button,row)=>stationCells(button,row,[],{createElement:make}),
         dvb:{services:()=>rows,station:()=>rows[selected],standard:()=>'DVB-T2'},
         stationMatches:()=>true});

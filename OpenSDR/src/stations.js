@@ -1,3 +1,6 @@
+import { t } from './i18n.js';
+import sites from './eibi-sites.json' with { type: 'json' };
+
 // EiBi-CSV: kHz;UTC;Tage;ITU;Sender;Sprache;Ziel;Bemerkungen;P;Start;Stop.
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
@@ -31,7 +34,11 @@ export function parseEibi(csv) {
         const start = Number(match[1].slice(0, 2)) * 60 + Number(match[1].slice(2));
         const end = Number(match[2].slice(0, 2)) * 60 + Number(match[2].slice(2));
         if (start >= 1440 || end > 1440 || end === start) return null;
-        return { khz, start, end, days: days || '', country: country || '', station,
+        // Ein Relais (/D-n, /UZB) hat ein eigenes ITU-Land. Unbekannte Codes bleiben ohne Position.
+        const code = remarks?.trim() || '';
+        const key = code.startsWith('/') ? code.slice(1) : code ? country + '-' + code : country;
+        const site = Object.hasOwn(sites, key) ? sites[key] : undefined;
+        return { khz, start, end, sites: site ? [site] : undefined, days: days || '', country: country || '', station,
             language: language || '', target: target || '', remarks: remarks || '', priority: priority ? Number(priority) : null,
             startDate, endDate, extra: extra.filter(Boolean).join(' · ') };
     }).filter(Boolean);
@@ -43,7 +50,8 @@ export function parseFm(csv) {
         const [city, frequency, bandwidth, standard, network, services, snr, reports, firstSeen, lastSeen] = fields;
         const khz = Math.round(Number(frequency) * 1e6) / 1000;
         if (standard !== 'FM' || !Number.isFinite(khz) || khz < 87500 || khz > 108000 || !city) return null;
-        return { khz, city, station: network || 'Programm unbekannt', country: 'DE',
+        const unknown = !/[\p{L}\d]/u.test(network || '');
+        return { khz, city, station: unknown ? t('Programm unbekannt') : network, unknown, country: 'DE',
             language: '', target: city, fm: true, firstSeen, lastSeen, bandwidth, services,
             reports: reports ? Number(reports) : null, snr: snr ? Number(snr) : null };
     }).filter(Boolean);
@@ -80,7 +88,7 @@ export function stationMatcher(query) {
     const terms = text.replace(/(\d),(\d)/g, '$1.$2').split(/\s+/);
     return row => {
         if (!searchText.has(row)) searchText.set(row, fold([row.station, row.country, row.language, row.target,
-            row.channel, row.format, row.alias, row.mode, ...(row.sources || []).map(source => source.station)].filter(Boolean).join(' ')));
+            row.channel, row.format, row.alias, row.mode, ...(row.sites || []).map(site => site.name), ...(row.sources || []).map(source => source.station)].filter(Boolean).join(' ')));
         const haystack = searchText.get(row);
         return terms.every(term => /^(cb|dab|bos|\d+)$/.test(term)
             ? (' ' + haystack + ' ').includes(' ' + term + ' ') : haystack.includes(term));
@@ -158,7 +166,7 @@ function groupSchedules(rows) {
     const result = [], groups = new Map();
     for (const row of rows) {
         if (!Number.isFinite(row.start)) { result.push(row); continue; }
-        const key = [Math.round(row.khz * 1000), row.country, stationMode(row), row.station.trim()].join('|');
+        const key = [Math.round(row.khz * 1000), row.country, stationMode(row), row.station.trim(), row.sites?.[0]?.lat, row.sites?.[0]?.lon].join('|');
         const group = groups.get(key);
         if (group) group.sources.push(row);
         else {

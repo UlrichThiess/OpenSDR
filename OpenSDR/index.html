@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.3.0.6', error, stack: error?.stack,
+            const details = { version: '2.3.0.7', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.3.0.6" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.3.0.7" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.0.6</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.0.7</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -365,10 +365,10 @@
         <div class="stations-head"><div id="station-live" hidden><span class="section-label" id="station-kind"></span><h2 id="station-heading"></h2><p id="station-description">Programme des empfangenen Senderpakets</p></div>
           <label class="search-field"><span class="sr-only">Sender oder Frequenz suchen</span><input id="station-search" type="search" placeholder="Sender, Ort, MHz / kHz suchen" /></label>
           <div class="stations-filter">
-            <label class="time-field station-band">Band<select id="station-band"><option value="all">Alle</option><option value="spectrum">Spektrum</option></select></label>
+            <label class="time-field station-band"><span>Bereich</span><select id="station-area"><option value="all">Alle</option><option value="spectrum">Spektrum</option></select></label>
+            <label class="time-field station-band"><span>Band</span><select id="station-band" disabled><option value="all">Alle</option></select></label>
             <div class="station-options">
-              <label class="time-field station-schedule"><span>Zeitplan</span><input id="station-now" class="settings-switch" type="checkbox" role="switch" /><span aria-hidden="true" id="station-schedule-state">Nein</span></label>
-              <button id="station-use-frequency" type="button" class="filter-reset">Empfangsfrequenz suchen</button>
+              <label class="time-field station-schedule"><span>Zeitplan beachten</span><input id="station-now" class="settings-switch" type="checkbox" role="switch" /></label>
             </div>
             <div class="station-utc" id="station-utc" hidden>
               <label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label>
@@ -478,6 +478,6 @@
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.3.0.6"></script>
+  <script defer src="./assets/app.js?v=2.3.0.7"></script>
 </body>
 </html>

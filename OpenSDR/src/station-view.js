@@ -1,5 +1,5 @@
 import { bandName, bandRange } from './bands.js';
-import { bearingDegrees, distanceKm } from './locator.js';
+import { hasPosition, siteDetails } from './station-location.js';
 import { t, tr, locale } from './i18n.js';
 import { dialMode } from './radio-dial.js';
 import { formatTime, stationMode, programKey } from './stations.js';
@@ -52,29 +52,11 @@ export function stationBandName(band) {
 
 export function stationCount(count, band, bounds) {
     const label = count === 1 ? t('1 Eintrag') : tr`${count.toLocaleString(locale)} Einträge`;
-    if (band) {
-        const name = stationBandName(band);
-        return band.group === 'sw' || band.group === 'ham' || band.id === 'cb' || band.id === 'sw'
-            ? tr`${label} im ${name}` : label + ' · ' + name;
-    }
+    if (band) return label + ' · ' + stationBandName(band);
     if (!bounds) return label;
     const low = khz.format(Math.ceil(bounds.min) / 1000) + ' kHz';
     const high = khz.format(Math.floor(bounds.max) / 1000) + ' kHz';
     return tr`${label} zwischen ${low} und ${high}`;
-}
-
-function hasPosition({ lat, lon }) {
-    return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
-}
-
-function siteDetails(site, center) {
-    const { name, place, lat, lon } = site;
-    if (!hasPosition(site)) return line(name, place);
-    const coordinates = line(name, place, field(t('Koordinaten'), lat + '°, ' + lon + '°'));
-    if (!center) return coordinates;
-    const bearing = bearingDegrees(center, lat, lon);
-    return coordinates + '\n' + line(bearing !== null && field(t('Richtung'), Math.round(bearing) % 360 + '°'),
-        field(t('Entfernung'), (Math.round(distanceKm(center, lat, lon) * 10) / 10).toLocaleString(locale) + ' km'));
 }
 
 export function stationMapUrl(row) {
@@ -116,7 +98,8 @@ function sourceDetails(row, center) {
     return [
         line('EiBi', row.country, row.language && field(t('Sprache'), row.language), field(t('Zielgebiet'), row.target)),
         line(schedule(row) + ' UTC', row.days || t('Täglich'), (row.startDate || row.endDate) && [dayMonth(row.startDate) || '…', dayMonth(row.endDate) || '…'].join(' – ')),
-        line(row.remarks, field(t('Priorität'), row.priority), row.extra)
+        line(row.remarks, field(t('Priorität'), row.priority), row.extra),
+        ...(row.sites || []).map(site => siteDetails(site, center))
     ];
 }
 

@@ -96,19 +96,22 @@ test('Bandauswahl nutzt den regionalen Plan und die Anzahl nach der Filterung', 
     assert.equal(stationBandName(band('ham-17')), '17 m Amateurfunk');
     assert.equal(stationBandName(band('cb')), 'CB-Funk');
     assert.equal(stationBandName(band('fm')), 'UKW');
-    assert.equal(stationCount(10000, band('sw-120')), '10.000 Einträge im 120 m Tropenband');
+    assert.equal(stationCount(10000, band('sw-120')), '10.000 Einträge · 120 m Tropenband');
     assert.equal(stationCount(1, null, null), '1 Eintrag');
     assert.equal(stationCount(120, null, { min: 6150125, max: 6230000 }), '120 Einträge zwischen 6150,125 kHz und 6230 kHz');
     const html = read('index.html');
-    assert.match(html, /Band<select id="station-band"><option value="all">Alle<\/option><option value="spectrum">Spektrum/);
-    assert.match(html, /Zeitplan<\/span><input id="station-now"[^>]+role="switch"/);
+    assert.match(html, /Bereich<\/span><select id="station-area"><option value="all">Alle<\/option><option value="spectrum">Spektrum/);
+    assert.match(html, /Band<\/span><select id="station-band" disabled>/);
+    assert.match(html, /Zeitplan beachten<\/span><input id="station-now"[^>]+role="switch"/);
     assert.ok(html.indexOf('id="station-now"') < html.indexOf('id="station-date"'));
-    assert.doesNotMatch(html, /UTC \/ Modus|Zeitplan beachten/);
+    assert.doesNotMatch(html, /UTC \/ Modus|station-schedule-state|station-use-frequency|Empfangsfrequenz suchen/);
+    assert.match(read('style.css'), /search-field input, \.stations-filter select \{[^}]*height: 34px/);
+    assert.match(read('style.css'), /\.station-schedule \{[^}]*justify-content: space-between/);
     assert.match(read('style.css'), /\.station-frequency[^{}]*\{[^}]*white-space: nowrap/);
 });
 
 test('Zeitplan aus verbindet nur identische Sender und behaelt alle Sendezeiten der Quellen', () => {
-    const entries = parseEibi('header\n6150;1200-1300;;D;Radio A;D;Eu;a;1;;\n'
+    const entries = parseEibi('header\n6150;1200-1300;;D;Radio A;D;Eu;b;1;;\n'
         + '6150;0800-0930;;D;Radio A;E;NAm;b;1;;\n6150;0900-1000;;D;Radio A;-USB;Eu;c;2;;\n'
         + '6150;1000-1100;;F;Radio A;F;Eu;d;1;;\n6151;0800-0900;;D;Radio A;D;Eu;e;1;;\n');
     const before = structuredClone(entries);

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createStationList, nearestStation } from '../src/station-list.js';
 import { stationBandName, stationCount, sortStations } from '../src/station-view.js';
-import { matchingBands } from '../src/bands.js';
+import { matchingBands, bandGroups } from '../src/bands.js';
 import { digitalSources, matchingStations, mergeStations, parseEibi, parseFm } from '../src/stations.js';
 import { localStationRows, stationWindow } from '../src/radio-dial-data.js';
 import { t } from '../src/i18n.js';
@@ -53,21 +53,25 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     const sources = [...parseEibi(read('public/eibi.csv')), ...parseFm(read('public/fm-de.csv'))];
     const directory = mergeStations(sources, local).sort((a,b) => a.khz - b.khz);
     const fields = {}, $ = id => fields[id] ??= Object.assign(element(), {value:'',checked:false});
-    const selector = $('station-band');
-    Object.assign(selector, {options:[{value:'all'},{value:'spectrum'}],value:'all',add(item) {this.options.push(item);}});
+    const area = $('station-area'), selector = $('station-band');
+    Object.assign(area, {options:[{value:'all'},{value:'spectrum'}],value:'all',add(item) {this.options.push(item);}});
+    Object.assign(selector, {options:[{value:'all'}],value:'all',add(item) {this.options.push(item);}});
     let country = 'DE', view = {min:97000000, max:97100000}, result, options;
     const main = read('src/main.js');
     const code = main.slice(main.indexOf('const stationBands ='), main.indexOf('async function loadStations('));
     const state = {hz:97000000, mode:'WBFM'};
     const app = runInNewContext(code + '({ updateStationBands, renderStations, updateStationSchedule })', {
-        $, state, t, stationBandName, stationCount, stationWindow, sortStations, matchingStations, digitalSources,
+        $, state, t, bandGroups, stationBandName, stationCount, stationWindow, sortStations, matchingStations, digitalSources,
         bandCountry:()=>country, favoriteBandPlan:()=>matchingBands('all','','1',country),
         Option:class {constructor(text,value) {Object.assign(this,{text,value});}},
         stationDirectory:()=>directory, plotBounds:()=>view, selectedDate:()=>new Date('2026-12-19T13:00:00Z'),
         createStationList:()=>({show(rows,settings) {result=rows;options=settings;}})
     });
     app.updateStationBands();
-    assert.deepEqual(selector.options.slice(0,3).map(o=>o.value), ['all','spectrum','sw']);
+    const choose = id => { area.value=id; app.updateStationBands(); };
+    assert.deepEqual(area.options.map(o=>o.value), ['all','spectrum','sw','ham','air','bos','personal','broadcast','marine','utility']);
+    assert.equal(selector.disabled,true);
+    assert.equal(selector.options.length,1);
     app.renderStations();
     const total = result.length;
     assert.ok(total > 10000 && total < directory.length);
@@ -78,20 +82,31 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     assert.equal(options.hz,state.hz);
     assert.equal(result,previous);
-    selector.value = 'spectrum';
+    choose('spectrum');
     app.renderStations();
     assert.ok(result.length > 0 && result.every(r=>r.khz>=97000 && r.khz<=97100));
     assert.match($('station-count').textContent,/zwischen 97000 kHz und 97100 kHz/);
     view = {min:6150000,max:6150000};
     app.renderStations();
     assert.ok(result.length && result.every(r=>r.khz===6150));
+    choose('ham');
+    assert.equal(selector.disabled,false);
+    assert.ok(selector.options.slice(1).every(o=>o.value.startsWith('ham-')));
     selector.value='ham-80';
     app.renderStations();
     assert.ok(result.length && result.every(r=>r.khz>=3500 && r.khz<=3800));
-    selector.value='sw';
+    assert.match($('station-count').textContent,/Einträge · 80 m Amateurfunk/);
+    choose('sw');
+    assert.equal(selector.value,'all');
+    assert.ok(selector.options.slice(1).every(o=>o.value.startsWith('sw-')));
     app.renderStations();
     assert.ok(result.length && result.every(r=>r.khz>=2300 && r.khz<=26100));
     assert.ok(!result.some(r=>r.khz===3500));
+    choose('marine');
+    app.renderStations();
+    assert.equal(new Set(result).size,result.length);
+    assert.equal(result.filter(row=>row.station==='AIS 1').length,1);
+    choose('personal');
     selector.value='cb';
     app.renderStations();
     assert.ok(result.some(r=>r.khz===26565));
@@ -99,12 +114,11 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.updateStationBands();
     app.renderStations();
     assert.ok(result.every(r=>r.khz>=26965));
-    selector.value='all';
+    choose('all');
     $('station-now').checked=true;
     app.updateStationSchedule();
     app.renderStations();
     assert.equal($('station-utc').hidden,false);
-    assert.equal($('station-schedule-state').textContent,'Ja');
     assert.ok(result.length<total);
     $('station-now').checked=false;
     app.updateStationSchedule();
