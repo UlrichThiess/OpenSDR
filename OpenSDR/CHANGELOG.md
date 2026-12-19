@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.0.3 – Signalspektrum beim Abstimmen
+
+- Beim Drehen des ICOM RC-28 und bei anderen Frequenzänderungen verschiebt sich das Signalspektrum mit der Skala. Im gemeinsamen Frequenzbereich bleiben Glättung, Spitzenwerte und 3D-Verlauf erhalten.
+- Die Senderzeile unter den Frequenzziffern in **Abstimmung** entfällt.
+
 ## 2.3.0.2 – Betriebsart per Tastatur
 
 - Beim Wechsel per Tastenkürzel öffnet sich das eingeklappte Fenster **Betriebsart**.

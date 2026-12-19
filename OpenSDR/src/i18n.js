@@ -428,7 +428,7 @@ export const english = {
     'GNSS · L1/E1-Bereich': 'GNSS · L1/E1 range', 'Satellitennavigation · kein GNSS-Decoder': 'Satellite navigation · no GNSS decoder', 'Wettersatelliten · L-Band': 'Weather satellites · L band', 'Digital · kein Bilddecoder': 'Digital · no image decoder',
     '{0} entfernt.': '{0} removed.', 'Abstimmen fehlgeschlagen: {0}': 'Tuning failed: {0}', '{0} gültige Gruppen · {1} s Empfangsdaten': '{0} valid groups · {1} s of reception data',
     'RDS unterbrochen · letzte gültige Gruppe vor {0} s.': 'RDS interrupted · last valid group {0} s ago.', 'Verbindung fehlgeschlagen: {0}': 'Connection failed: {0}',
-    'Ausgewählt: {0}{1}': 'Selected: {0}{1}', ' · {0} (UKW-Beobachtung)': ' · {0} (FM observation)', '{0} auf {1} abstimmen': 'Tune {0} on {1}',
+    '{0} auf {1} abstimmen': 'Tune {0} on {1}',
     'EiBi zur gewählten UTC-Zeit{0}': 'EiBi at selected UTC time{0}', ' · UKW ohne Zeitplan': ' · FM without schedules', '{0} Einträge · {1}{2}': '{0} entries · {1}{2}', ' · erste 80 angezeigt': ' · showing first 80',
     'Senderliste: {0}': 'Stations: {0}', '{0} dB Pegelversatz': '{0} dB level offset',
     ' · Band breiter als Empfangsausschnitt: zum Erkunden ziehen.': ' · Band exceeds the displayed range: drag to explore.', ' · Nur Spektrum; kein passender Decoder eingebaut.': ' · Spectrum only; no suitable decoder installed.',

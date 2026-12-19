@@ -591,8 +591,6 @@ export const appTexts = {
     "{0} gültige Gruppen · {1} s Empfangsdaten": ["{0} grupos válidos · {1} s de datos de recepción","{0} geldige groepen · {1} S van de ontvangstgegevens","{0} ważne grupy · {1} s danych odbioru","{0} grupos válidos · {1} s de dados de receção"],
     "RDS unterbrochen · letzte gültige Gruppe vor {0} s.": ["Interrumpido por RDS · último grupo válido {0} hace s.","RDS onderbroken · laatste geldige groep {0} S geleden.","RDS przerwane · ostatnia poprawna grupa {0} To było dawno temu.","RDS interrompido · último grupo válido {0} Há muito tempo."],
     "Verbindung fehlgeschlagen: {0}": ["La conexión falló: {0}","Verbinding mislukt: {0}","Połączenie nie powiodło się: {0}","A ligação falhou: {0}"],
-    "Ausgewählt: {0}{1}": ["Seleccionado: {0}{1}","Geselecteerd: {0}{1}","Wybrane: {0}{1}","Seleccionado: {0}{1}"],
-    " · {0} (UKW-Beobachtung)": [" · {0} (Observación de la Misión)"," · {0} (FM-waarneming)"," · {0} (obserwacja FM)"," · {0} (Observação FM)"],
     "{0} auf {1} abstimmen": ["Sintonizar {0} en {1}","Afstemmen op {0} op {1}","Dostrój {0} do {1}","Sintonizar {0} em {1}"],
     "EiBi zur gewählten UTC-Zeit{0}": ["EiBi en el tiempo seleccionado UTC{0}","EiBi op geselecteerde UTC-tijd{0}","EiBi w wybranym czasie UTC{0}","EiBi na hora UTC selecionada{0}"],
     " · UKW ohne Zeitplan": [" · FM sin horarios"," · FM zonder roosters"," · FM bez harmonogramów"," · FM sem horários"],

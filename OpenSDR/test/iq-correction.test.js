@@ -110,11 +110,13 @@ test('Spektrum kennzeichnet nur neue IQ-Daten, unabhaengig von FFT-Abfragen und 
     spectrum.receiveSamples(block); assert.equal(spectrum.sampleVersion, 1);
     assert.equal(spectrum.sampleTime, 100);
     spectrum.getSpectrum(values); spectrum.getSpectrum(values);
-    spectrum.receiveSamples({ ...block, I: new Float32Array(), Q: new Float32Array() });
+    spectrum.receiveSamples({ ...block, frequency: 200000, I: new Float32Array(), Q: new Float32Array() });
     assert.equal(spectrum.sampleVersion, 1);
+    assert.equal(spectrum.frequency(), block.frequency);
     assert.equal(spectrum.sampleTime, 100);
     spectrum.setSampleRate(81920);
-    spectrum.receiveSamples(block); assert.equal(spectrum.sampleVersion, 2);
+    spectrum.receiveSamples({ ...block, frequency: 200000 }); assert.equal(spectrum.sampleVersion, 2);
+    assert.equal(spectrum.frequency(), 200000);
     assert.equal(spectrum.sampleTime, 150);
 });
 

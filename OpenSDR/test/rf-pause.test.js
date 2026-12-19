@@ -8,10 +8,11 @@ import { WaterfallTimeline } from '../src/waterfall-time.js';
 import { SpectrumHistory3D } from '../src/spectrum-3d.js';
 import { WaterfallRow } from '../src/waterfall-row.js';
 import { RfWaterfall, peakAtPixel } from '../src/rf-waterfall.js';
+import { dialQueue } from '../src/rc28-controls.js';
 import { rfFrequencyBounds } from '../src/rf-frequency.js';
 
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-const paint = main.slice(main.indexOf('function paintCharts('), main.indexOf('\nfunction shiftHistory('));
+const paint = main.slice(main.indexOf('function paintCharts('), main.indexOf('\nfunction wireChart('));
 
 function display() {
     let now = 1000, fftReads = 0, scrolls = 0, rows = 0, lines = [], values = [-70, -45, -90, -55];
@@ -84,7 +85,88 @@ test('3D-Historie waechst nur mit neuen Empfangsdaten und bleibt bei Pause, Stop
     ui.state.playing = true; ui.frame(10200, [-50, -30, -80, -40]);
     assert.equal(ui.spectrumHistory.length, 3); assert.equal(ui.stats().scrolls, scrolls + 1);
     ui.state.hz += 100000; ui.frame(10300, [-60, -35, -90, -40]);
-    assert.equal(ui.spectrumHistory.length, 1, 'Neuer Frequenzbezug mischt keine alten Kurven ein');
+    assert.equal(ui.spectrumHistory.length, 4, 'Ueberlappende Messungen behalten ihren Frequenzbezug');
+});
+
+test('RC-28 bei 0,200 MHz verschiebt die Kurve auch vor dem ersten neuen USB-Block', () => {
+    const ui = display();
+    ui.state.hz = 200000;
+    ui.elements['sample-rate'].value = '4000'; // Vier FFT-Bins mit je 1 kHz.
+    ui.elements['peak-hold'].value = 'Infinity';
+    const initial = [-30, -90, -90, -70];
+    ui.frame(1000, initial);
+    const before = ui.stats().lines;
+    let flush;
+    const dial = dialQueue({
+        read: () => ({ hz: ui.state.hz, step: 1000, source: 'usb' }),
+        schedule: callback => { flush = callback; },
+        tune(hz) {
+            const previous = ui.state.hz;
+            ui.state.hz = hz;
+            ui.context.shiftHistory(hz - previous);
+        }
+    });
+    dial.turn(16, 16); flush();
+    ui.frame(1030);
+    assert.equal(ui.state.hz, 201000);
+    assert.equal(ui.levels.initialized, true);
+    assert.equal(ui.stats().fftReads, 1);
+    assert.deepEqual(ui.stats().lines, before.slice(1).map(([x,y]) => [x - 1,y]));
+    ui.context.spectrum.frequency = () => 200000;
+    ui.frame(1100, initial);
+    assert.equal(ui.history.read(1, 0).db, -30);
+    assert.equal(ui.history.read(3, 0).db, null);
+    ui.context.spectrum.frequency = () => 201000;
+    ui.frame(1200, [-90, -80, -70, -60]);
+    assert.deepEqual([...ui.levels.peaks], [-70, -30, -90, -80]);
+    assert.ok(ui.levels.smooth[1] < -30 && ui.levels.smooth[1] > -60);
+    assert.equal(ui.levels.smooth[3], -80);
+    assert.equal(ui.history.read(1, 0).db, -60);
+    dial.turn(-16, 16); flush();
+    ui.frame(1230);
+    assert.equal(ui.state.hz, 200000);
+    assert.deepEqual(ui.stats().lines.map(([x]) => x), [1, 2, 3]);
+    let clears = 0;
+    ui.context.clearCharts = () => clears++;
+    ui.context.shiftHistory(3999); assert.equal(clears, 0);
+    ui.context.shiftHistory(-4000); assert.equal(clears, 1);
+});
+
+test('Kleine Schritte sammeln sich ohne Rundungsdrift oder umlaufende Spitzenwerte', () => {
+    const levels = new ScopeLevels(1024), reference = new ScopeLevels(1024);
+    const fft = new Float32Array(1024).fill(-100);
+    const sample = hz => {
+        levels.align(hz, 1024000);
+        levels.update(fft, .1, .3, false, 10);
+        reference.update(fft, .1, .3, false, 10);
+    };
+    fft[0] = -20; fft[512] = -10;
+    sample(200000); fft.fill(-100);
+    for (let i = 1; i <= 10; i++) sample(200000 + 100 * i);
+    assert.equal(levels.peaks[511], reference.peaks[512]);
+    assert.ok(Math.abs(levels.peakRemaining[511] - 9) < .001);
+    assert.equal(levels.peaks[1023], -100);
+    assert.ok(levels.smooth[511] > -100);
+    for (let i = 9; i >= 0; i--) sample(200000 + 100 * i);
+    assert.equal(levels.peaks[512], reference.peaks[512]);
+    assert.equal(levels.peaks[0], -100);
+});
+
+test('3D verschiebt bestehende Profile mit der Achse und erhaelt die Originalmessung', () => {
+    const ui = display();
+    ui.state.hz = 200000;
+    ui.elements['sample-rate'].value = '4000';
+    ui.elements['spectrum-view'].value = '3d';
+    ui.frame(1000, [-30, -90, -90, -70]);
+    const original = ui.spectrumHistory.row(0);
+    ui.state.hz += 1000; ui.context.shiftHistory(1000); ui.frame(1050);
+    assert.deepEqual([...ui.spectrumHistory.paintedProfiles[0]].slice(0,4), [-70,-30,-90,-Infinity]);
+    ui.frame(1100, [-90, -80, -70, -60]);
+    assert.equal(ui.spectrumHistory.row(1), original);
+    assert.equal(ui.spectrumHistory.paintedProfiles[1][1], -30);
+    ui.state.hz -= 1000; ui.context.shiftHistory(-1000); ui.frame(1150);
+    assert.deepEqual([...ui.spectrumHistory.paintedProfiles[1]].slice(0,4), [...original]);
+    assert.equal(ui.spectrumHistory.paintedProfiles[0][0], -Infinity);
 });
 
 test('Letztes Spektrum bleibt bei Groessenaenderung in der Pause zeichnungsfaehig', () => {

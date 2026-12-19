@@ -81,7 +81,29 @@ export function scopeBinIndex(x, width, size, zoom, offset = 0) {
 
 export class ScopeLevels extends PeakHold {
     constructor(size) { super(size); this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.sorted = new Float32Array(size); this.reset(); }
-    reset() { this.initialized = false; this.floor = -100; this.range = 60; this.resetPeaks(); }
+    reset() {
+        this.initialized = false; this.floor = -100; this.range = 60; this.resetPeaks();
+        this.centerHz = null; this.binRemainder = 0;
+    }
+    // Erst bei einer neuen Messung die alten Werte auf deren FFT-Raster verschieben.
+    // Bruchteile sammeln, damit feine Schritte weder verloren gehen noch Traeger verbreitern.
+    align(centerHz, rate) {
+        if (rate !== this.rate || (this.initialized && Math.abs(centerHz - this.centerHz) >= rate)) this.reset();
+        this.rate = rate;
+        const previous = this.centerHz;
+        this.centerHz = centerHz;
+        if (!this.initialized || previous === centerHz) return;
+        const size = this.smooth.length;
+        const bins = (centerHz - previous) * size / rate + this.binRemainder;
+        const shift = Math.round(bins);
+        this.binRemainder = bins - shift;
+        if (!shift) return;
+        const source = Math.max(0, shift), target = Math.max(0, -shift);
+        const first = shift > 0 ? size - shift : 0, end = shift > 0 ? size : -shift;
+        this.smooth.copyWithin(target, source).fill(NaN, first, end);
+        this.peaks.copyWithin(target, source).fill(-Infinity, first, end);
+        this.peakRemaining.copyWithin(target, source).fill(0, first, end);
+    }
     update(spectrum, seconds, averaging = .3, wideband = false, peakSeconds = 0) {
         const n = spectrum.length;
         const elapsed = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
@@ -92,7 +114,8 @@ export class ScopeLevels extends PeakHold {
         for (let i = 0; i < n; i++) {
             const value = spectrum[(i + n / 2) % n];
             this.raw[i] = Number.isFinite(value) ? value : -120;
-            this.smooth[i] = this.initialized ? this.smooth[i] + alpha * (this.raw[i] - this.smooth[i]) : this.raw[i];
+            this.smooth[i] = this.initialized && Number.isFinite(this.smooth[i])
+                ? this.smooth[i] + alpha * (this.raw[i] - this.smooth[i]) : this.raw[i];
             this.updatePeak(i, Math.max(this.raw[i], this.smooth[i]), elapsed);
         }
         const sorted = this.sorted; sorted.set(this.raw); sorted.sort();

@@ -483,7 +483,6 @@ const rows = [
     ["{0} gültige Gruppen · {1} s Empfangsdaten", "{0} groupes valides · {1} s de données reçues", "{0} gruppi validi · {1} s di dati ricevuti"],
     ["RDS unterbrochen · letzte gültige Gruppe vor {0} s.", "RDS interrompu · dernier groupe valide il y a {0} s.", "RDS interrotto · ultimo gruppo valido {0} s fa."],
     ["Verbindung fehlgeschlagen: {0}", "Échec de la connexion : {0}", "Connessione non riuscita: {0}"],
-    ["Ausgewählt: {0}{1}", "Sélection : {0}{1}", "Selezionato: {0}{1}"], [" · {0} (UKW-Beobachtung)", " · {0} (observation FM)", " · {0} (rilevamento FM)"],
     ["{0} auf {1} abstimmen", "Accorder {0} sur {1}", "Sintonizza {0} su {1}"],
     ["EiBi zur gewählten UTC-Zeit{0}", "EiBi à l’heure UTC choisie{0}", "EiBi all’ora UTC selezionata{0}"], [" · UKW ohne Zeitplan", " · FM sans horaires", " · FM senza orari"],
     ["{0} Einträge · {1}{2}", "{0} entrées · {1}{2}", "{0} voci · {1}{2}"], [" · erste 80 angezeigt", " · 80 premières affichées", " · prime 80 visualizzate"],

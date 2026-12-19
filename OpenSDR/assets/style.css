@@ -69,8 +69,6 @@ main { padding: 12px 0 20px; }
 .step-hint { color: #8ca3b8; margin-top: 3px; display: flex; align-items: center; gap: 8px; font-size: 11px; }
 .step-hint select { border: 0; background: transparent; color: #c3d5e0; cursor: pointer; }
 .step-hint option { background: #1d2938; }
-.frequency-match { color: #a3c8c4; font-size: 11px; margin-top: 6px; line-height: 1.4; }
-.frequency-match:empty { display: none; }
 .mode-block { display: flex; flex-direction: column; justify-content: center; }
 .mode-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0; }
 .mode { min-width: 54px; border: 1px solid #37465b; background: #1d2b3c; color: #c2d4e2; padding: 8px 11px; border-radius: 7px; font: 600 13px system-ui, sans-serif; }
@@ -382,7 +380,6 @@ main { padding: 6px 0; min-width: 0; }
 .step-hint .freq-step { width: 26px; height: 25px; padding: 0; font-size: 18px; }
 #step-label { color: #69e5d6; font-weight: 500; }
 .digit-hint { font-size: 10px; color: #8caebe; }
-.frequency-match:empty { display: none; }
 @container (max-width: 600px) {
     .scope-card .plot-controls { gap: 8px; }
     .scope-card .plot-controls input { width: 65px; }

@@ -31,3 +31,9 @@ test('DVB, TMC und Senderliste nutzen dieselbe Schriftgroesse in den Auswahllist
     }
     assert.match(group, /font-size:\s*14px\b/);
 });
+
+test('Abstimmung zeigt nur die Frequenz, der Sendername bleibt in der Kopfzeile', () => {
+    const read = file => readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
+    assert.doesNotMatch(read('index.html') + read('main.js') + read('style.css'), /frequency-match|matchFrequency|selectedStation/);
+    assert.match(read('index.html'), /id="station-name" class="header-station"/);
+});

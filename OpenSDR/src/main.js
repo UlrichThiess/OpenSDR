@@ -51,7 +51,7 @@ import { paintSpectrumTrace } from './spectrum-style.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
-import { formatTime, isOnAir, stationMode, parseEibi, parseFm, stationMatches, dabStationRows, matchingStations, mergeStations } from './stations.js';
+import { formatTime, stationMode, parseEibi, parseFm, stationMatches, dabStationRows, matchingStations, mergeStations } from './stations.js';
 import { initRdsView } from './rds-view.js';
 import { DlsHistory } from './dls.js';
 import { TpegTraffic, tpegStatus } from './tpeg-traffic.js';
@@ -230,7 +230,7 @@ const radio = new Radio({ get: async () => {
         }
     }
 } })));
-const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationError: '', custom: loadPresets(), favoriteSort: preferences.favoriteSort, followNow: preferences.followNow, lastRadioError: null, selectedStation: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
+const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dabStations: [], dabEnsemble: '', stationError: '', custom: loadPresets(), favoriteSort: preferences.favoriteSort, followNow: preferences.followNow, lastRadioError: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
 consoleDiagnostics.context = () => ({ version: APP_VERSION, source: receiverSource(), mode: state.mode, frequencyHz: state.hz, sampleRate: Number($('sample-rate').value), receiving: state.playing });
 window.addEventListener('pagehide', () => consoleDiagnostics.flush());
 let spec = new Float32Array(spectrum.size);
@@ -255,7 +255,7 @@ let visibleBands = [];
 let scanOrigin = null, scanRestore = false, scanFinishing = false;
 const foundDabChannels = preferences.dabChannels;
 const tuner = new LatestTuner((hz) => radio.setFrequency(hz), (error) => { dabScanner.fail(error); showMessage(tr`Abstimmen fehlgeschlagen: ${error.message}`, true); });
-const dabScanner = new DabScanner({ tune: hz => tune(hz, null, { scan: true }), onProgress: progress => dabView?.setScanning(progress) });
+const dabScanner = new DabScanner({ tune: hz => tune(hz, { scan: true }), onProgress: progress => dabView?.setScanning(progress) });
 
 function cancelDabSearch(restore = false) {
     if (!scanOrigin) return;
@@ -279,7 +279,7 @@ async function searchDabChannels() {
     try {
         if (restore) {
             const target = result.status === 'complete' && result.channels.length && !result.channels.includes(origin.hz) ? result.channels[0] : origin.hz;
-            await tune(target, null, { scan: true });
+            await tune(target, { scan: true });
             // Ein inzwischen gewaehlter anderer Sender hat Vorrang vor der Rueckkehr.
             if (state.playing && state.mode === 'DAB' && state.hz === target && target === origin.hz && origin.service !== '') selectDabService(Number(origin.service));
         }
@@ -362,7 +362,7 @@ function setAxes() {
     }));
 }
 
-async function tune(hz, station = null, { scan = false, dvbScan = false, mode } = {}) {
+async function tune(hz, { scan = false, dvbScan = false, mode } = {}) {
     if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(100000, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
         showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
     }
@@ -380,13 +380,11 @@ async function tune(hz, station = null, { scan = false, dvbScan = false, mode } 
     state.hz = Math.round(hz);
     updateReceiverControls();
     renderPresets.refreshActive();
-    state.selectedStation = station;
     dabView?.setFrequency(state.hz);
     dvb?.setFrequency(state.hz, dvbScan);
     $('frequency').value = formatMHz(state.hz);
     renderDigits();
     setAxes();
-    matchFrequency();
     highlightBands();
     if (previous === state.hz && !scan) { persistPreferences(); return; }
     dab.reset(state.hz, null);
@@ -773,8 +771,8 @@ function selectDabService(sid) {
     dlsHistory.select(state.hz, sid, receiverSource());
 }
 
-async function tunePreset({ hz, mode = 'AM', service, station }) {
-    await tune(hz, station, { mode });
+async function tunePreset({ hz, mode = 'AM', service }) {
+    await tune(hz, { mode });
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
     if (mode === 'DAB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) selectDabService(service);
 }
@@ -834,17 +832,6 @@ function selectedDate() {
     return date;
 }
 
-function matchFrequency() {
-    const khz = state.hz / 1000;
-    if (state.selectedStation) {
-        const row = state.selectedStation;
-        $('frequency-match').textContent = tr`Ausgewählt: ${row.station}${row.local ? ' · ' + dialMode(row.mode) : row.fm ? tr` · ${row.city} (UKW-Beobachtung)` : ' · EiBi'}`;
-        return;
-    }
-    const entries = state.stations.filter((row) => !row.fm && Math.abs(row.khz - khz) < 0.6 && isOnAir(row, selectedDate()));
-    $('frequency-match').textContent = entries.length ? `EiBi: ${entries.slice(0, 2).map((row) => row.station).join(' · ')}${entries.length > 2 ? ` (+${entries.length - 2})` : ''}` : '';
-}
-
 function digitalStationElement(row) {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'station-row dab-station-row';
     const selected = row.dvb ? dvb.station()?.id : $('dab-service').value === '' ? null : Number($('dab-service').value);
@@ -883,7 +870,7 @@ function stationElement(row) {
         if (!row.local && row.khz < 29000 && $('direct-sampling').value === 'off') {
             showMessage(t('Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern der Stick einen HF-Eingang hat.'), true);
         }
-        await tunePreset({ hz: Math.round(row.khz * 1000), mode: stationMode(row), service: row.service, station: row });
+        await tunePreset({ hz: Math.round(row.khz * 1000), mode: stationMode(row), service: row.service });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     return button;
@@ -981,7 +968,6 @@ function renderStations() {
             if (list.children[i].getAttribute('aria-pressed') !== pressed)
                 list.children[i].setAttribute('aria-pressed',pressed);
         }
-        matchFrequency();
         return;
     }
     lastDvbList = dvbList;
@@ -999,7 +985,6 @@ function renderStations() {
         empty.textContent = liveOnly ? t('Kanal wählen und DAB-Empfang starten.') : t('Keine passenden Sendungen gefunden.');
         list.append(empty);
     }
-    matchFrequency();
 }
 
 async function loadStations() {
@@ -1094,29 +1079,28 @@ function paintCharts(utc = Date.now()) {
             levels = new ScopeLevels(spec.length);
             smooth = levels.smooth;
         }
-        if (levels.rate !== receivedRate) {
-            levels.reset();
-            levels.rate = receivedRate;
-            lastSpectrumTime = 0;
-        }
+        // Ausstehende USB-Leseauftraege koennen noch die vorige Mittenfrequenz liefern.
+        levels.align(activeSpectrum.frequency?.() ?? state.hz, receivedRate);
+        if (!levels.initialized) lastSpectrumTime = 0;
         levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), ['DAB','DVB'].includes(state.mode), Number($('peak-hold').value));
         lastSpectrumTime = now;
     }
     updateScopeAxes();
     if (!levels.initialized && !threeD) return;
     const n = smooth.length, measured = levels.rate || rate;
-    const startBin = (view.min - (state.hz - measured / 2)) * (n / measured);
+    // Bis zur naechsten Messung nur den Ausschnitt verschieben, auch bei Empfangspausen.
+    const centerHz = levels.centerHz ?? state.hz;
+    const startBin = (view.min - (centerHz - measured / 2)) * (n / measured);
     const step = (view.max - view.min) * (n / measured) / chart.width;
     const { floor, range } = levels;
     const waterfallRange = range / (state.contrast / 100);
     const bounds = spectrumBounds(), displayRange = bounds.max - bounds.min;
     if (threeD) {
-        spectrumHistory.sync(state.hz);
-        if (levels.initialized && (fresh || !spectrumHistory.length)) spectrumHistory.push(smooth, now, measured);
+        if (levels.initialized && (fresh || !spectrumHistory.length)) spectrumHistory.push(smooth, now, measured, centerHz);
         spectrumHistory.paint(ctx, { width: chart.width, height: chart.height, bounds,
             perspective: Number($('spectrum-angle').value),
             colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, palette: $('spectrum-palette').value,
-            rate, peakRate: measured, zoom: state.zoom, offset: state.frequencyOffset, ticks: axisTicks.get('spectrum') || [],
+            rate, centerHz: state.hz, peakRate: measured, peakCenterHz: centerHz, zoom: state.zoom, offset: state.frequencyOffset, ticks: axisTicks.get('spectrum') || [],
             ratio,
             peaks: $('peak-hold').value !== 'off' ? levels.peaks : null });
     } else paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
@@ -1137,7 +1121,7 @@ function paintCharts(utc = Date.now()) {
     waterfallTimeline.advance(rows, waterfall.height, utc);
     if (!rows) return;
     if (rows < waterfall.height) wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
-    const indexAt = waterfallSamples.push(rows, levels.raw, utc, state.hz, measured, floor - 3, waterfallRange);
+    const indexAt = waterfallSamples.push(rows, levels.raw, utc, centerHz, measured, floor - 3, waterfallRange);
     waterfallRow.paint(wctx, waterfall.width, rows, palette, indexAt);
     paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
 }
@@ -1157,11 +1141,8 @@ function changeSpectrumResolution() {
 }
 
 function shiftHistory(deltaHz) {
-    if (!deltaHz) return;
-    // Die alten Zeilen haben einen eigenen Frequenzbezug. Erst bei einem
-    // Sprung aus dem gesamten Empfangsband ist kein gemeinsamer Bereich mehr da.
-    if (Math.abs(deltaHz) >= Number($('sample-rate').value)) { clearCharts(); return; }
-    levels.reset(); lastSpectrumTime = 0;
+    // Nur ohne gemeinsamen Frequenzbereich ist die gesamte Messung unbrauchbar.
+    if (Math.abs(deltaHz) >= Number($('sample-rate').value)) clearCharts();
 }
 
 function wireChart(canvas) {
@@ -1700,7 +1681,7 @@ dabView = initDabView({
 });
 dvb = initDvb({
     player:audioPlayer, layout, source:receiverSource, found:preferences.dvbChannels,
-    tune:hz => tune(hz, null, { dvbScan:true }), start:toggleReceiver, activate:() => changeMode('DVB'),
+    tune:hz => tune(hz, { dvbScan:true }), start:toggleReceiver, activate:() => changeMode('DVB'),
     persist:persistPreferences, refresh:() => { renderPresets.refreshActive(); renderStations(); }
 });
 const kiwiNameDialog = initKiwiNameDialog();
