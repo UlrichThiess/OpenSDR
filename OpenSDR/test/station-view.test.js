@@ -99,7 +99,9 @@ test('Bandauswahl nutzt den regionalen Plan und die Anzahl nach der Filterung', 
     assert.equal(stationCount(10000, band('sw-120')), '10.000 Einträge · 2300 kHz - 2495 kHz · 120 m Tropenband');
     assert.equal(stationCount(2, band('sw-120'), { min:2277000, max:2373000 }), '2 Einträge · 2277 kHz - 2373 kHz · 120 m Tropenband');
     assert.equal(stationCount(1, null, null), '1 Eintrag');
-    assert.equal(stationCount(120, null, { min: 6150125, max: 6230000 }), '120 Einträge · 6150,125 kHz - 6230 kHz');
+    assert.equal(stationCount(120, null, { min: 6150125, max: 6230560 }), '120 Einträge · 6150 kHz - 6231 kHz');
+    assert.equal(stationCount(1, band('ham-60')), '1 Eintrag · 5352 kHz - 5367 kHz · 60 m Amateurfunk');
+    assert.equal(stationBandHelp(band('ham-60')).split('\n')[1], '5351,5 kHz - 5366,5 kHz');
     const html = read('index.html');
     assert.match(html, /Bereich<\/span><select id="station-area"><option value="all">Alle<\/option><\/select>/);
     assert.match(html, /id="station-band"[^>]+aria-haspopup="dialog"/);
@@ -198,12 +200,13 @@ test('Die Sprachspalte zeigt nur aktive Sendungen, auch bei mehreren Sprachwechs
     assert.match(stationHelp(row), /Englisch[\s\S]*Deutsch[\s\S]*Französisch/);
 });
 
-test('Hinweise und Anzahl verwenden dieselben Bandgrenzen in kHz fuer alle regionalen Baender', () => {
+test('Nur die Zusammenfassung rundet die regionalen Bandgrenzen auf ganze kHz', () => {
     for (const [region, country] of [['1','DE'],['1','CH'],['2','US'],['3','AU']]) {
         for (const band of matchingBands('all', '', region, country)) {
             const [label, range] = stationBandHelp(band).split('\n');
             assert.match(range, /^[\d,]+ kHz - [\d,]+ kHz$/);
-            assert.equal(stationCount(5, band), '5 Einträge · ' + range + ' · ' + label);
+            const rounded = Math.round(band.low / 1000) + ' kHz - ' + Math.round(band.high / 1000) + ' kHz';
+            assert.equal(stationCount(5, band), '5 Einträge · ' + rounded + ' · ' + label);
         }
     }
 });

@@ -1,4 +1,4 @@
-import { matchingBands, bandName } from './bands.js';
+import { matchingBands, bandName, bandForStation } from './bands.js';
 import { normalizeBandPlan, europe } from './band-plans.js';
 import { distanceKm } from './locator.js';
 import { fmKey, isOnAir, programKey, stationMode, stationMatcher } from './stations.js';
@@ -27,6 +27,14 @@ const modesR1 = {
 const cwMarkerWidth = 50;
 const ft8 = [1840, 3573, 5357, 7074, 10136, 14074, 18100, 21074, 24915, 28074, 50313, 144174, 432174];
 
+function sectionMode(label, hz, fallback) {
+    if (label.startsWith('FM')) return 'NBFM';
+    if (label.startsWith('SSB')) return hz < 10000000 ? 'LSB' : 'USB';
+    if (['CW', 'IBP', 'BCN'].includes(label)) return 'CW';
+    if (['DIG', 'FT8', 'USB'].includes(label)) return 'USB';
+    return label === 'AM' ? 'AM' : fallback;
+}
+
 export function dialPlan(region, country) {
     ({ region, country } = normalizeBandPlan(region, country));
     const bands = [], modes = [], markers = [], starts = [];
@@ -54,8 +62,7 @@ export function dialPlan(region, country) {
             // Nur echte Abschnittsanfaenge, keine zusaetzlichen Kanten hinter FT8.
             const label = sections[i + 1];
             if (label && hz < high && sections[i + 2] * 1000 > low) {
-                const mode = label.startsWith('FM') ? 'NBFM' : label.startsWith('SSB') ? (hz < 10000000 ? 'LSB' : 'USB')
-                    : ['CW', 'IBP', 'BCN'].includes(label) ? 'CW' : label === 'AM' ? 'AM' : label === 'DIG' ? 'USB' : band.mode;
+                const mode = sectionMode(label, hz, band.mode);
                 starts.push({ local: true, band: 'ham', station: label === 'DIG' ? t('Digital') : label,
                     alias: label, target: name, khz: Math.max(low, hz) / 1000, mode, country: '', language: '' });
             }
@@ -68,7 +75,7 @@ export function dialPlan(region, country) {
                 if (start >= sections[j] * 1000 && start < sections[j + 2] * 1000) label = sections[j + 1];
             }
             if (windows.some(hz => start >= hz && start < hz + 3000)) label = 'FT8';
-            if (label) modes.push({ low: start, high: end, name: label });
+            if (label) modes.push({ low: start, high: end, name: label, mode: sectionMode(label, start, band.mode) });
         }
     }
     return { bands, modes, markers, starts };
@@ -147,6 +154,25 @@ export function stationWindow(sorted, { min, max }) {
     const first = lowerBound(sorted, Math.ceil(min) / 1000);
     const end = lowerBound(sorted, (Math.floor(max) + 1) / 1000);
     return sorted.slice(first, end);
+}
+
+// Die eingegebene Frequenz bleibt unveraendert. Ein Nachbarkanal oder ein
+// anderer Treffer der unscharfen Textsuche darf die Betriebsart nicht bestimmen.
+export function modeAtFrequency(hz, directory, plan, date = new Date()) {
+    const rows = stationWindow(directory, { min: hz, max: hz });
+    const channel = rows.find(row => row.local && !row.favorite && !row.demo && !row.live);
+    if (channel) return channel.mode;
+    // AM ist bei internationalen Sendeplaenen meist nur der Standardwert.
+    // Eine solche Annahme darf z.B. das US-Amateurfunkband bis 7300 kHz nicht verdraengen.
+    const stations = rows.filter(row => !row.local);
+    const explicit = stations.filter(row => stationMode(row) !== 'AM');
+    const station = explicit.find(row => row.fm || isOnAir(row, date)) || explicit[0];
+    if (station) return stationMode(station);
+    const section = plan.modes.find(item => hz >= item.low && hz < item.high);
+    if (section) return section.mode;
+    const fallback = stations.length ? 'AM' : rows[0]?.mode ?? null;
+    const band = bandForStation(plan.bands, hz, fallback);
+    return band ? band.mode : fallback;
 }
 
 const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss');

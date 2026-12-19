@@ -22,7 +22,7 @@ import { t, tr, locale, language, translateDocument } from './i18n.js';
 import { Radio } from '@jtarrio/webrtlsdr/radio.js';
 import { DirectSampling } from '@jtarrio/webrtlsdr/rtlsdr.js';
 import { initRadioDial, loadCountryData } from './radio-dial.js';
-import { localStationRows, stationWindow } from './radio-dial-data.js';
+import { dialPlan, localStationRows, modeAtFrequency, stationWindow } from './radio-dial-data.js';
 import { DabReceiver, DAB_RATE, nearestDabChannel, dabChannels } from './dab.js';
 import { initDvb } from './dvb/view.js';
 import { DVB_RATE, channels as dvbChannels } from './dvb/channels.js';
@@ -56,7 +56,7 @@ import { paintSpectrumTrace } from './spectrum-style.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
-import { digitalSources, inStationRange, stationMode, parseEibi, parseFm, stationMatches, dabStationRows, matchingStations, mergeStations } from './stations.js';
+import { digitalSources, inStationRange, searchFrequency, stationMode, parseEibi, parseFm, stationMatches, dabStationRows, matchingStations, mergeStations } from './stations.js';
 import { initRdsView } from './rds-view.js';
 import { DlsHistory } from './dls.js';
 import { TpegTraffic, tpegStatus } from './tpeg-traffic.js';
@@ -1079,6 +1079,21 @@ function searchStations() {
     renderStations();
 }
 
+async function tuneStationSearch(event) {
+    if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || event.repeat ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const field = $('station-search'), query = field.value;
+    const frequency = searchFrequency(query);
+    if (!frequency) return;
+    event.preventDefault();
+    const { hz } = frequency;
+    const plan = dialPlan($('itu-region').value, bandCountry());
+    const mode = modeAtFrequency(hz, stationDirectory(), plan, $('station-now').checked ? selectedDate() : new Date());
+    await tune(hz, { mode });
+    // Bei einer abgewiesenen Frequenz oder einer neuen Eingabe die Suche erhalten.
+    if (field.value === query && state.hz === hz && (!mode || state.mode === mode)) selectStationBand(hz, mode);
+}
+
 let stationLanguageTime = new Date();
 let stationResults = [], lastStationSearch, lastLiveStation, lastStationDirectory, lastStationKey, lastStationHz;
 const stationSort = { key: 'frequency', direction: 1 };
@@ -1624,6 +1639,7 @@ function wireControls() {
         renderStations();
     }).observe($('panel-content-stations'), { attributes: true, attributeFilter: ['hidden'] });
     $('station-search').addEventListener('input', searchStations);
+    $('station-search').addEventListener('keydown', event => tuneStationSearch(event).catch(error => showMessage(error.message, true)));
     $('station-spectrum').addEventListener('change', renderStations);
     const area = $('station-area');
     area.addEventListener('change', () => chooseStationBand(area.value));

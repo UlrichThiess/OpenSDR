@@ -437,7 +437,7 @@ export const interfaceHelp = [
     {
         id: 'itu-region',
         text: {
-            de: 'Wählt den regionalen Bandplan: Region 1 für Europa und Afrika, Region 2 für Amerika, Region 3 für weite Teile Asiens und den Pazifikraum. Die Auswahl beeinflusst die angezeigten Frequenzbänder; nationale Besonderheiten ergänzt die Länderwahl.',
+            de: 'Legt die Bandgrenzen für die Empfangsregion fest. Im 40-m-Amateurfunkband zeigt OpenSDR für Region 1 beispielsweise 7000 bis 7200 kHz, für Region 2 bis 7300 kHz. Die Wahl eines Landes stellt die passende Region automatisch ein.',
             en: 'Selects the regional band plan: Region 1 for Europe and Africa, Region 2 for the Americas, Region 3 for much of Asia and the Pacific. This controls the displayed frequency bands; country selection adds national details.',
             fr: 'Choisit le plan de bandes régional : région 1 pour l’Europe et l’Afrique, région 2 pour les Amériques, région 3 pour une grande partie de l’Asie et le Pacifique. Le pays ajoute les particularités nationales aux bandes affichées.',
             it: 'Seleziona il piano di banda regionale: regione 1 per Europa e Africa, regione 2 per le Americhe, regione 3 per gran parte dell’Asia e il Pacifico. La scelta del paese aggiunge le particolarità nazionali alle bande mostrate.'
@@ -446,7 +446,7 @@ export const interfaceHelp = [
     {
         id: 'band-country',
         text: {
-            de: 'Automatisch verwendet den Locator oder bei leerem Feld die Browsersprache. Ein anderes Land ändert Radioskala, Senderliste und ITU-Region.',
+            de: 'Land des Empfängers. Bestimmt nationale Bandgrenzen, Kanäle und örtliche Sender in Radioskala und Senderliste. Automatisch verwendet den Locator oder bei leerem Feld die Browsersprache. Bei einem entfernten KiwiSDR lässt sich dessen Standortland wählen.',
             en: 'Automatic uses the locator or, if blank, the browser language region. Selecting another country changes the dial, station list and ITU region.',
             fr: 'Le mode automatique utilise le locator ou, à défaut, la région de la langue du navigateur. Le pays choisi détermine le cadran, la liste des stations et la région UIT.',
             it: 'La modalità automatica usa il locator o, se vuoto, la regione della lingua del browser. Il paese scelto determina la scala, l’elenco delle stazioni e la regione ITU.'
@@ -542,14 +542,14 @@ interfaceHelp.push(
         pt: 'Sintoniza o centro da banda e ajusta o modo, a largura do filtro e o zoom de acordo com o recetor.'
     } },
     { id: 'station-search', text: {
-        de: 'Durchsucht Senderliste und Radioskala. Alle Wörter müssen zutreffen, etwa „BBC English“. Die Suche stellt Bereich und Band auf „Alle“ und schaltet Spektrum und Zeitplan aus. Löschen stellt die vorige Bandwahl wieder her. Ein Treffer wählt sein Band.',
-        en: 'Searches the list and dial across all bands. Clearing restores the previous band. All space-separated terms must match. “BBC English” finds BBC broadcasts in English. Places, target areas and frequencies are searchable. Typing turns off Spectrum and Schedule.',
-        fr: 'Tous les termes séparés par des espaces doivent correspondre. « BBC English » trouve les émissions en anglais. La saisie désactive le spectre et les horaires.',
-        it: 'Devono corrispondere tutti i termini separati da spazi. “BBC English” trova le trasmissioni BBC in inglese. La ricerca disattiva spettro e orari.',
-        es: 'Deben coincidir todos los términos separados por espacios. «BBC English» busca emisiones de la BBC en inglés. La búsqueda desactiva el espectro y el horario.',
-        nl: 'Alle woorden, gescheiden door spaties, moeten overeenkomen. “BBC English” vindt Engelse BBC-uitzendingen. Typen schakelt het spectrum en het uitzendschema uit.',
-        pl: 'Wszystkie słowa oddzielone spacjami muszą pasować. „BBC English” wyszukuje audycje BBC po angielsku. Wpisywanie wyłącza widmo i harmonogram.',
-        pt: 'Todos os termos separados por espaços devem corresponder. “BBC English” encontra emissões da BBC em inglês. A pesquisa desativa o espetro e o horário.'
+        de: 'Enter stimmt eine Frequenz mit passender Betriebsart ab. Zahlen unter 1000 gelten als MHz, ab 1000 als kHz. 7,074 und 7074 stimmen auf dieselbe Frequenz ab. Für Mittelwelle unter 1000 kHz die Einheit ergänzen, etwa 648 kHz.\n\nAlle Suchwörter müssen in Senderliste und Radioskala zutreffen, etwa „BBC English“. Die Eingabe schaltet Spektrum und Zeitplan aus und setzt beide Bandfilter auf „Alle“. Löschen stellt die vorige Bandwahl wieder her.',
+        en: 'Enter tunes a frequency and selects the mode. Without a unit, values below 1000 use MHz and others use kHz. Examples include 7.074, 7074 and 648 kHz.\n\nAll words must match in the list and dial, such as “BBC English”. Typing turns off Spectrum and Schedule and searches all bands. Clearing restores the previous band.',
+        fr: 'Entrée règle la fréquence et le mode. Sans unité, les valeurs inférieures à 1000 sont en MHz, les autres en kHz.\n\nTous les mots doivent correspondre, par exemple « BBC English ». La saisie désactive le spectre et les horaires et recherche dans toutes les bandes. Effacer rétablit la bande précédente.',
+        it: 'Invio imposta la frequenza e il modo. Senza unità, i valori inferiori a 1000 sono in MHz, gli altri in kHz.\n\nTutti i termini devono corrispondere, ad esempio “BBC English”. La ricerca disattiva spettro e orari e include tutte le bande. Cancellando il testo si ripristina la banda precedente.',
+        es: 'Intro ajusta la frecuencia y el modo. Sin unidad, las cifras inferiores a 1000 se leen en MHz y las demás en kHz.\n\nDeben coincidir todos los términos, por ejemplo «BBC English». La búsqueda desactiva el espectro y el horario y abarca todas las bandas. Al borrar se recupera la banda anterior.',
+        nl: 'Enter stemt af op de frequentie en kiest de modus. Zonder eenheid geldt MHz onder 1000 en kHz vanaf 1000.\n\nAlle woorden moeten overeenkomen, bijvoorbeeld “BBC English”. Zoeken schakelt spectrum en tijdschema uit en doorzoekt alle banden. Wissen herstelt de vorige band.',
+        pl: 'Enter ustawia częstotliwość i tryb. Bez jednostki wartości poniżej 1000 oznaczają MHz, a pozostałe kHz.\n\nWszystkie słowa muszą pasować, np. „BBC English”. Wyszukiwanie obejmuje wszystkie pasma i wyłącza widmo oraz harmonogram. Usunięcie tekstu przywraca poprzednie pasmo.',
+        pt: 'Enter sintoniza a frequência e escolhe o modo. Sem unidade, os valores abaixo de 1000 são em MHz e os restantes em kHz.\n\nTodos os termos têm de coincidir, por exemplo «BBC English». A pesquisa desativa o espetro e o horário e inclui todas as bandas. Apagar o texto repõe a banda anterior.'
     } },
     { id: 'station-area', text: {
         de: 'Die Funkbereiche haben eine feste Reihenfolge. Die Bänder sind nach ihrer unteren Frequenz sortiert. „Alle“ umfasst das gesamte Verzeichnis. Die Empfangsfrequenz bleibt unverändert.',

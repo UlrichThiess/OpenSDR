@@ -64,8 +64,9 @@ export function stationBandName(band, withChannel = true) {
     return name;
 }
 
-export function stationRangeText(low, high) {
-    return khz.format(Math.ceil(low) / 1000) + ' kHz - ' + khz.format(Math.floor(high) / 1000) + ' kHz';
+export function stationRangeText(low, high, wholeKhz = false) {
+    const format = hz => khz.format(wholeKhz ? Math.round(hz / 1000) : hz / 1000) + ' kHz';
+    return format(low) + ' - ' + format(high);
 }
 
 export function stationBandHelp(band) {
@@ -75,8 +76,10 @@ export function stationBandHelp(band) {
 
 export function stationCount(count, band, bounds) {
     const label = count === 1 ? t('1 Eintrag') : tr`${count.toLocaleString(locale)} Einträge`;
-    const range = bounds ? stationRangeText(bounds.min, bounds.max)
-        : band && Number.isFinite(band.low) && stationRangeText(band.low, band.high);
+    // Nur die Zusammenfassung runden. Filter, Sendefrequenzen und Hinweise bleiben Hz-genau.
+    const low = bounds ? bounds.min : band?.low, high = bounds ? bounds.max : band?.high;
+    const range = Number.isFinite(low) && Number.isFinite(high) &&
+        stationRangeText(low, high, true);
     return line(label, range, band && stationBandName(band, false));
 }
 

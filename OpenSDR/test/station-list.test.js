@@ -5,8 +5,8 @@ import { runInNewContext } from 'node:vm';
 import { createStationList, nearestStation } from '../src/station-list.js';
 import { stationBandHelp, stationBandName, stationCount, sortStations } from '../src/station-view.js';
 import { bandForStation, matchingBands, bandGroups } from '../src/bands.js';
-import { digitalSources, matchingStations, mergeStations, parseEibi, parseFm } from '../src/stations.js';
-import { localStationRows, stationWindow } from '../src/radio-dial-data.js';
+import { digitalSources, searchFrequency, matchingStations, mergeStations, parseEibi, parseFm } from '../src/stations.js';
+import { dialPlan, localStationRows, modeAtFrequency, stationWindow } from '../src/radio-dial-data.js';
 import { t } from '../src/i18n.js';
 import { element } from './helpers/element.js';
 
@@ -46,7 +46,33 @@ test('Alle springt zur naechsten Frequenz und laesst das gesamte Verzeichnis in 
     }
 });
 
-test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und UTC-Schalter', () => {
+test('Reine Frequenzeingabe unterscheidet Einheiten und Text und behaelt einzelne Hz', () => {
+    for (const [text, hz] of [
+        ['7,039101',7039101], ['7039.101',7039101], ['7039101 Hz',7039101], [' 7.039101 mhz ',7039101],
+        ['648 kHz',648000], ['99,5',99500000], ['1000',1000000], ['1296MHz',1296000000], ['0,1 MHz',100000]
+    ]) assert.equal(searchFrequency(text).hz, hz, text);
+    const markers = [7039, 7039.1, 7039.2].map(khz => ({khz, local:true}));
+    for (const query of ['7,0391','7039.1 kHz','7039100 Hz']) {
+        assert.deepEqual(matchingStations(markers,{ query }), [markers[1]]);
+    }
+    for (const text of ['BBC 6150 kHz','5C','CB 19','7,','7.0.4','-1','1e7','']) assert.equal(searchFrequency(text),null);
+});
+
+test('Automatische Betriebsart folgt dem aktiven Sender und den Abschnitten des regionalen Bandplans', () => {
+    const plan = dialPlan('1','DE');
+    const station = parseEibi('header\n7100;0000-1200;;D;Test;-CW;Eu;;1;;\n7100;1200-2400;;D;Test;-USB;Eu;;1;;');
+    assert.equal(modeAtFrequency(7100000, station, plan, new Date('2026-12-19T11:59:00Z')), 'CW');
+    assert.equal(modeAtFrequency(7100000, station, plan, new Date('2026-12-19T12:00:00Z')), 'USB');
+    assert.equal(modeAtFrequency(7100001, station, plan), 'LSB');
+    for (const [hz, mode] of [[7039999,'CW'],[7040000,'USB'],[7060000,'LSB'],[7075999,'USB'],[7077000,'LSB'],
+        [14200000,'USB'],[29600000,'NBFM'],[99000000,'WBFM'],[144300000,'USB'],[145500000,'NBFM'],
+        [223936000,'DAB'],[570000000,'DVB'],[6999123,null]]) assert.equal(modeAtFrequency(hz, [], plan),mode,String(hz));
+    const broadcasts = parseEibi('header\n7250;0000-2400;;CHN;China Radio Int.;E;SAs;;1;;');
+    assert.equal(modeAtFrequency(7250000, broadcasts, plan),'AM');
+    assert.equal(modeAtFrequency(7250000, broadcasts, dialPlan('2','US')),'LSB');
+});
+
+test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und UTC-Schalter', async () => {
     const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
     const data = JSON.parse(read('public/radio-dial-de.json'));
     const local = localStationRows({ country:'DE', region:'1', data });
@@ -61,8 +87,13 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     const code = main.slice(main.indexOf('const stationBands ='), main.indexOf('async function loadStations('));
     const state = {hz:97000000, mode:'WBFM'};
     let refreshed = 0;
-    const app = runInNewContext(code + '({ updateStationBands, renderStations, updateStationSchedule, searchStations, selectStationBand, stationBands })', {
-        radioDial:{refresh(){refreshed++;}},
+    const app = runInNewContext(code + '({ updateStationBands, renderStations, updateStationSchedule, searchStations, tuneStationSearch, selectStationBand, stationBands })', {
+        radioDial:{refresh(){refreshed++;}}, searchFrequency, dialPlan, modeAtFrequency,
+        tune:async (hz, {mode}) => {
+            if (hz < 100000 || hz > 1766000000) return;
+            state.hz = hz;
+            if (mode) state.mode = mode;
+        },
         $, state, t, bandGroups, stationBandName, stationBandHelp, bandForStation, persistPreferences() {}, stationCount, stationWindow, sortStations, matchingStations, digitalSources,
         bandCountry:()=>country, favoriteBandPlan:()=>matchingBands('all','','1',country),
         Option:class {constructor(text,value) {Object.assign(this,{text,value});}},
@@ -173,4 +204,36 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     $('station-spectrum').checked = true;
     app.renderStations();
     assert.equal(result.length,0);
+    country = 'DE';
+    app.updateStationBands();
+    const enter = async (value, extra = {}) => {
+        $('station-search').value = value;
+        app.searchStations();
+        let handled = false;
+        await app.tuneStationSearch({key:'Enter', preventDefault(){handled=true;}, ...extra});
+        return handled;
+    };
+    assert.equal(await enter('BBC English'),false);
+    assert.equal(await enter('6150', {isComposing:true}),false);
+    assert.equal(await enter('6150', {repeat:true}),false);
+    assert.equal(await enter('6150', {key:'ArrowDown'}),false);
+    assert.equal(await enter('3000 MHz'),true);
+    assert.equal($('station-search').value, '3000 MHz');
+    assert.equal(state.hz,6150000);
+    for (const [value,hz,mode,group,band] of [
+        ['7,0391 MHz',7039100,'CW','ham','ham-40'],
+        ['7123',7123000,'LSB','ham','ham-40'],
+        ['7074',7074000,'USB','ham','ham-40'],
+        ['7.100',7100000,'LSB','ham','ham-40'],
+        ['27,185',27185000,'AM','personal','cb'],
+        ['26.565 MHz',26565000,'NBFM','personal','cb'],
+        ['121500000 Hz',121500000,'AM','air','air-vhf'],
+        ['100,7',100700000,'WBFM','broadcast','fm'],
+        ['6150 kHz',6150000,'AM','sw','sw-49']
+    ]) {
+        assert.equal(await enter(value),true);
+        assert.deepEqual([state.hz,state.mode,area.value,selector.value], [hz,mode,group,band],value);
+        assert.equal($('station-search').value,'');
+        assert.equal(options.hz,hz);
+    }
 });

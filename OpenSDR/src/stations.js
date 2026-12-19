@@ -111,16 +111,25 @@ export function dabStationRows(stations, hz, ensemble = '', channel = '') {
 const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss');
 const searchText = new WeakMap();
 
+// Ohne Einheit entspricht 7,074 MHz derselben Eingabe wie 7074 kHz.
+// Eine ausdrueckliche Einheit hat Vorrang, auch bei Mittelwelle und UHF.
+export function searchFrequency(text) {
+    const match = /^(\d+(?:[.,]\d+)?)\s*(mhz|khz|hz)?$/i.exec(text.trim());
+    if (!match) return null;
+    const value = Number(match[1].replace(',', '.')), unit = match[2]?.toLowerCase();
+    const scale = unit ? { mhz: 1e6, khz: 1e3, hz: 1 }[unit] : value < 1000 ? 1e6 : 1e3;
+    return { hz: Math.round(value * scale), value, unit };
+}
+
 function frequencyMatch(term) {
-    const frequency = /^(\d+(?:[.,]\d+)?)(mhz|khz|hz)?$/.exec(term);
+    const frequency = searchFrequency(term);
     if (!frequency) return null;
-    const value = Number(frequency[1].replace(',', '.')), unit = frequency[2];
-    return row => {
-        const mhz = unit === 'mhz' || (!unit && (row.local ? row.khz >= 10000 && value <= 1766 : value >= 30 && value <= (row.dab ? 240 : 200)));
-        const khz = value * (mhz ? 1000 : unit === 'hz' ? .001 : 1);
-        return Math.abs(row.khz - khz) < 0.6 || (!unit && ((row.khz > 1000 && Math.abs(row.khz - value * 1000) < .001)
-            || (row.channel && Number(row.channel) === value)));
-    };
+    const { hz, value, unit } = frequency;
+    // Unterhalb des kHz-Rasters die eng benachbarten CW-Baken getrennt halten.
+    const tolerance = hz % 1000 ? 1 : 600;
+    return row => Math.abs(row.khz * 1000 - hz) < tolerance || (!unit && (
+        Math.abs(row.khz - value) < .001 || Math.abs(row.khz - value * 1000) < .001 ||
+        (row.channel && Number(row.channel) === value)));
 }
 
 export function stationMatcher(query) {

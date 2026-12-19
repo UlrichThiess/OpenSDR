@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.0.13 – Frequenzeingabe in der Senderliste
+
+- **Enter** übernimmt die Frequenz aus dem Suchfeld und wählt die Betriebsart anhand von Sender, Kanal oder Bandplan. Das funktioniert auch ohne Treffer in der Liste.
+- Hinter der Trefferzahl stehen die Frequenzgrenzen in ganzen kHz. Die Abstimmung, die Senderzeilen und die Bandhinweise behalten die volle Genauigkeit.
+- Die Erklärungen zu ITU-Region und Land zeigen, wie beide Einstellungen zusammenwirken.
+
 ## 2.3.0.12 – Bandwahl und Senderliste
 
 - **Bandwahl / Senderliste** enthält ITU-Region und Land, eine durchsuchbare Bandauswahl mit Frequenzgrenzen und das Fadenkreuz für die Abstimmung.
