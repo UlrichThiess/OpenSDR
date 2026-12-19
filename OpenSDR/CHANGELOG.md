@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.0.12 – Bandwahl und Senderliste
+
+- **Bandwahl / Senderliste** enthält ITU-Region und Land, eine durchsuchbare Bandauswahl mit Frequenzgrenzen und das Fadenkreuz für die Abstimmung.
+- Die Suche filtert Liste und Skala gemeinsam. Löschen stellt die vorige Bandwahl wieder her. Ein Treffer oder ein Klick in der Radioskala wählt Bereich und Band passend zur Frequenz.
+- Die sortierbare Spalte **Sprache** folgt der aktuellen oder ausgewählten UTC-Zeit. Der Suchbegriff **Piratensender** findet entsprechend bezeichnete Sendungen.
+- Bei laufendem Empfang protokolliert OpenSDR einen vom Browser angehaltenen Ton in der Konsole. Nach einer Unterbrechung wird die Ausgabe bei der nächsten zulässigen Eingabe erneut angefordert.
+
 ## 2.3.0.11 – Radioskala, Tonausgabe und Senderdetails
 
 - Die Radioskala staffelt die Namen eng benachbarter CW-Baken wie OK0EU so, dass die Verbindungslinien frei bleiben.

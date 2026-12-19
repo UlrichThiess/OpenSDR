@@ -482,4 +482,7 @@ test('Kein zusaetzlicher Tonschalter, Ton beim Aufheben von Stumm automatisch fo
     assert.equal(calls, 1);
     f.context.renderMuteState();
     assert.equal(calls, 1);
+    audioPlayer.player.context.state = 'interrupted';
+    f.context.resumeReceiverAudio();
+    assert.equal(calls, 2);
 });

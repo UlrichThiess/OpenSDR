@@ -137,7 +137,7 @@ test('Teildatei aendert nur angegebene Parameter; fehlende Untergruppen bleiben 
     const base = example();
     const result = parseBackup('{"preferences":{"controls":{"volume":35}},"layout":{"heights":{"spectrum":510},"collapsed":{"bands":true}}}', base, now);
     const expected = structuredClone(base);
-    expected.preferences.controls.volume = 35; expected.layout.heights.spectrum = 510; expected.layout.collapsed.bands = true;
+    expected.preferences.controls.volume = 35; expected.layout.heights.spectrum = 510; assert.ok(!Object.hasOwn(result.layout.collapsed, 'bands'));
     assert.deepEqual(result, expected);
     assert.deepEqual(parseBackup('{}', base, now), base);
     assert.deepEqual(parseBackup('{"unknown":1,"preferences":{"controls":{"unknown":123}}}', base, now), base);

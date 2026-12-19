@@ -166,7 +166,7 @@ test('Schalter und Suchtext ueberleben Export und Import, alte Konfigurationen z
     const backup = createBackup({ preferences: { controls } });
     const saved = parseBackup(JSON.stringify(backup), createBackup({})).preferences.controls;
     assert.equal(saved['radio-dial-enabled'], false);
-    assert.equal(saved['radio-dial-search'], 'EDDF');
+    assert.equal(saved['station-search'], 'EDDF');
 });
 
 test('Ortsdaten werden erst bei Bedarf geladen, beim Ausschalten wird die Zeichenflaeche freigegeben', async t => {
@@ -212,7 +212,7 @@ test('Ortsdaten werden erst bei Bedarf geladen, beim Ausschalten wird die Zeiche
     assert.equal(loads, 1);
     dial.refresh(); callbacks.shift()(); assert.equal(loads, 1);
     toggle.checked = false; dial.refresh();
-    assert.ok(search.hidden && canvas.hidden && canvas.width === 0);
+    assert.ok(!search.hidden && canvas.hidden && canvas.width === 0);
     assert.equal(dial.detail(.5, .96), undefined);
 });
 

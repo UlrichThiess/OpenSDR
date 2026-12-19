@@ -237,3 +237,15 @@ test('OK0EU im realen Zeichenbereich mit Bandzeilen, Zoom, wenig Hoehe und beide
         }
     }
 });
+
+test('Sendersuche und Radioskala erkennen deutsche Piratensuche, Sprache und Frequenz gleich', () => {
+    const rows = parseEibi('header\n6925;0000-2400;irr;USA;Various pirates;E;NAm;xx;1;;\n'
+        + '6935;2200-0200;irr;ARG;AD149 AM (Pirate);S;SAm;xx;1;;');
+    for (const [query, count] of [['Piratensender',2], ['Piratensender English',1], ['Piratensender 6935 kHz',1]]) {
+        const list = matchingStations(rows,{query,currentOnly:false});
+        const dial = dialEntries({ min:6800000, max:7000000, index:stationIndex(rows), country:'DE',
+            plan:dialPlan('1','DE'), query, currentOnly:false });
+        assert.equal(list.length, count);
+        assert.deepEqual(dial.map(d=>d.hz),list.map(row=>row.khz*1000));
+    }
+});

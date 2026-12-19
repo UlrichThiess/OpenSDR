@@ -17,7 +17,7 @@ export { readLocal, writeLocal } from './settings-storage.js';
 export const preferencesKey = 'websdr-preferences-v1';
 export const bandwidthOptions = receiverBandwidths;
 export const controlDefaults = {
-    'help-enabled': true, 'news-ticker-enabled': true, 'radio-dial-enabled': true, 'radio-dial-search': '',
+    'help-enabled': true, 'news-ticker-enabled': true, 'radio-dial-enabled': true,
     'dvb-service': '', 'dab-service': '', source: 'usb', 'usb-receiver': 'rtl', 'rtl-sample-rate': '2048000', 'rsp-sample-rate': '2048000', 'rsp-device-serial': '',
     'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'rsp-gr': 40, 'rsp-agc': true,
     'rsp-bias': false, 'rsp-fm-notch': false, 'rsp-dab-notch': false, 'rsp-am-notch': false, agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
@@ -33,7 +33,7 @@ export const controlDefaults = {
     // Die Senderliste startet unabhaengig vom zuletzt gewaehlten Band mit Alle.
     'station-search': '', 'station-area': 'all', 'station-band': 'all', 'station-spectrum': false, 'station-now': false,
     'station-date': '', 'station-time': '',
-    'band-locator': '', 'band-radius': '', 'band-group': 'all', 'band-search': '', 'itu-region': '1', 'band-country': 'DE'
+    'band-locator': '', 'band-radius': '', 'band-search': '', 'itu-region': '1', 'band-country': 'DE'
 };
 const object = (value) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 const range = (value, min, max, fallback) => Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
@@ -113,10 +113,11 @@ export function normalizePreferences(value, now = new Date()) {
     if (mode === 'DVB' && (rsp || controls.source === 'demo')) { controls['sample-rate'] = '8000000'; controls['direct-sampling'] = 'off'; }
     if (mode === 'DAB') { controls['sample-rate'] = '2048000'; controls['direct-sampling'] = 'off'; }
     controls.bandwidth = choice(input.bandwidth, bandwidthOptions[mode], null);
-    controls['station-search'] = typeof input['station-search'] === 'string' ? input['station-search'].slice(0, 500) : '';
-    controls['radio-dial-search'] = typeof input['radio-dial-search'] === 'string' ? input['radio-dial-search'].slice(0, 64) : '';
+    const query = input['station-search'] || input['radio-dial-search'];
+    controls['station-search'] = typeof query === 'string' ? query.slice(0, 500) : '';
     controls['band-search'] = typeof input['band-search'] === 'string' ? input['band-search'].slice(0, 100) : '';
-    controls['band-group'] = choice(input['band-group'], ['all', 'ham', 'sw', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility'], 'all');
+    controls['station-band'] = typeof input['station-band'] === 'string' && /^[a-z0-9-]{1,60}$/.test(input['station-band']) ? input['station-band'] : 'all';
+    controls['station-area'] = choice(input['station-area'] ?? input['band-group'], ['all', 'ham', 'sw', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility'], 'all');
     controls['band-locator'] = normalizeLocator(input['band-locator']);
     const km = Number(input['band-radius']);
     controls['band-radius'] = Number.isFinite(km) && km > 0 ? String(km) : '';

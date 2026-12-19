@@ -5,12 +5,12 @@ import { normalizeLayout } from '../src/layout.js';
 
 test('Rechte Spalte im Standardlayout und nach dem Laden', () => {
     const defaults = normalizeLayout(null);
-    assert.deepEqual(defaults.side, ['audio', 'bands', 'stations', 'video']);
+    assert.deepEqual(defaults.side, ['audio', 'stations', 'video']);
     assert.deepEqual(defaults.left, ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver']);
-    for (const id of ['bands', 'stations', 'video']) assert.equal(defaults.collapsed[id], true);
+    for (const id of ['stations', 'video']) assert.equal(defaults.collapsed[id], true);
     assert.deepEqual(normalizeLayout(defaults), defaults);
     const custom = { ...defaults, left: [...defaults.left, 'bands'], side: ['stations', 'audio'], top: ['video'] };
-    assert.deepEqual(normalizeLayout(custom), custom);
+    assert.deepEqual(normalizeLayout(custom), { ...custom, left: defaults.left });
 });
 
 test('Senderliste startet direkt mit Suche und Filter, Programmdaten bleiben fuer Live-Empfang', () => {

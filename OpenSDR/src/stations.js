@@ -79,7 +79,7 @@ export function parseEibi(csv) {
         const countryName = eibiTarget(country).label;
         return { khz, start, end, sites: site ? [site] : undefined, days: days || '', country: country || '', station,
             countryName, ...transmitterInfo(station, site?.name), language: language.label, target: target.label, languageCode, targetCode,
-            aliases: [countryName, language.aliases, target.aliases].filter(Boolean).join(' '), siteCode: code, persistence: persistence ? Number(persistence) : null,
+            aliases: [countryName, language.aliases, target.aliases, /\bpirates?\b/i.test(station) && 'Piratensender'].filter(Boolean).join(' '), siteCode: code, persistence: persistence ? Number(persistence) : null,
             startDate, endDate: dates?.[1], extra: extra.filter(Boolean).join(' · ') };
     }).filter(Boolean);
 }
@@ -137,7 +137,8 @@ export function stationMatcher(query) {
     return row => {
         if (!searchText.has(row)) {
             const values = [row.station, row.country, row.language, row.target, row.aliases,
-                row.channel, row.format, row.alias, row.mode, ...(row.sites || []).map(site => site.name),
+                row.channel, row.format, row.alias, row.mode, row.mode === 'DVB' && 'DVB-T2',
+                ...(row.sites || []).flatMap(site => [site.name, site.place]),
                 ...(row.sources || []).map(source => source.station)];
             searchText.set(row, ' ' + fold(values.filter(Boolean).join(' ')) + ' ');
         }

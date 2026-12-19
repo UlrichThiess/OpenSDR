@@ -304,14 +304,6 @@
       </section>
       </div>
 
-      <section class="bands-card" aria-label="Bandwahl">
-        <div class="band-location"><label>ITU-Region<select id="itu-region"><option value="1">Region 1 · Europa/Afrika</option><option value="2">Region 2 · Amerika</option><option value="3">Region 3 · Asien/Pazifik</option></select></label><label>Land<select id="band-country"><option value="region">Regionaler Bandplan</option></select></label></div>
-        <label class="sr-only" for="band-group">Bandgruppe</label><select id="band-group"><option value="all">Alle Bänder</option><option value="ham">HAM · Amateurfunk</option><option value="sw">KW-Rundfunk</option><option value="broadcast">Rundfunk · LW/MW/UKW/Digital</option><option value="bos">BOS</option><option value="air">Flugfunk</option><option value="marine">See- und Binnenfunk</option><option value="personal">CB · Freenet · PMR</option><option value="utility">Daten · Satelliten · SRD</option></select>
-        <input id="band-search" type="search" placeholder="Band suchen …" aria-label="Band suchen" />
-        <input id="radio-dial-search" type="search" maxlength="64" placeholder="Skala: Ort, Sender, ICAO …" aria-label="Radioskala filtern" />
-        <div id="band-list" class="band-list"></div>
-        <p id="band-status" class="band-status" role="status"></p>
-      </section>
 
       <section class="presets-card" aria-label="Favoriten"><div><h2>Favoriten</h2></div><div class="preset-list" id="presets"></div><button class="panel-action" id="save-preset" type="button" aria-label="Aktuelle Frequenz als Favorit speichern" data-help="Aktuelle Frequenz als Favorit speichern">+</button></section>
 
@@ -369,7 +361,17 @@
           <label class="search-field"><span class="sr-only">Sender, Sprache, Ort, MHz / kHz</span><input id="station-search" type="search" placeholder="Sender, Sprache, Ort, MHz / kHz" /></label>
           <div class="stations-filter">
             <label class="time-field station-band"><span>Bereich</span><select id="station-area"><option value="all">Alle</option></select></label>
-            <label class="time-field station-band"><span>Band</span><select id="station-band" disabled><option value="all">Alle</option></select></label>
+            <div class="time-field station-band">
+              <span id="station-band-label">Band</span>
+              <button type="button" id="station-band" value="all" aria-labelledby="station-band-label station-band" aria-haspopup="dialog" aria-controls="band-picker" aria-expanded="false">Alle</button>
+              <button type="button" id="station-tune-band" aria-label="Bandwahl" disabled>
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/>
+                </svg>
+              </button>
+            </div>
+            <div class="band-location"><label>ITU-Region<select id="itu-region"><option value="1">Region 1 · Europa/Afrika</option><option value="2">Region 2 · Amerika</option><option value="3">Region 3 · Asien/Pazifik</option></select></label><label>Land<select id="band-country"><option value="region">Regionaler Bandplan</option></select></label></div>
+            <p id="band-status" class="band-status" role="status"></p>
             <div class="station-options">
               <label class="time-field station-schedule"><span>Spektrum</span><input id="station-spectrum" class="settings-switch" type="checkbox" role="switch" /></label>
               <label class="time-field station-schedule"><span>Zeitplan</span><input id="station-now" class="settings-switch" type="checkbox" role="switch" /></label>
@@ -386,7 +388,7 @@
           <div class="station-columns" id="station-columns" role="row">
             <span role="columnheader" aria-sort="ascending"><button type="button" data-sort="frequency">Frequenz</button></span>
             <span role="columnheader"><button type="button" data-sort="name">Sender</button></span>
-            <span role="columnheader"><button type="button" data-sort="detail">Details</button></span>
+            <span role="columnheader"><button type="button" data-sort="language">Sprache</button></span>
             <span role="columnheader"><button type="button" data-sort="country">Land</button></span>
           </div>
           <div id="stations"><div class="empty-stations">Lade Senderliste …</div></div>
@@ -489,6 +491,10 @@
     <label>Farben <select id="audio-waterfall-palette" aria-label="Wasserfallfarben"><option value="classic">Regenbogen</option><option value="gray">Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
   </div>
 
+  <div id="band-picker" role="dialog" aria-label="Bandwahl" hidden>
+    <input id="band-search" type="search" placeholder="Band suchen …" aria-label="Band suchen" autocomplete="off" />
+    <div id="band-options"></div>
+  </div>
   <script defer src="./vendor/runtime.js"></script>
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>

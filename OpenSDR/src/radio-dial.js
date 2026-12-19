@@ -537,7 +537,6 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
     let hovered = null, paintedHover = null, cache = {};
     let hits = [], frame = 0, signature, width, height, plotHeight;
     function refresh() {
-        if (search.hidden === toggle.checked) search.hidden = !toggle.checked;
         if (!toggle.checked) {
             if (frame) cancelAnimationFrame(frame);
             if (canvas.hidden && !frame && !signature) return;
@@ -600,7 +599,6 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         event.stopImmediatePropagation();
     });
     toggle.addEventListener('change', refresh);
-    search.addEventListener('input', refresh);
     new ResizeObserver(refresh).observe(waterfall);
     refresh();
     function hit(x, y) {

@@ -453,27 +453,9 @@ export const interfaceHelp = [
         }
     },
     {
-        id: 'band-group',
-        text: {
-            de: 'Begrenzt die Bandliste auf eine Nutzungsart, zum Beispiel Amateurfunk, Rundfunk oder Flugfunk. Alle Bänder zeigt sämtliche zum gewählten Bandplan passenden Einträge.',
-            en: 'Limits the band list to a category such as amateur radio, broadcasting or airband. All bands shows every entry matching the selected band plan.',
-            fr: 'Limite la liste à un usage, par exemple radioamateur, radiodiffusion ou aviation. Toutes les bandes affiche les entrées correspondant au plan sélectionné.',
-            it: 'Limita l’elenco a un uso, ad esempio radioamatori, radiodiffusione o aviazione. Tutte le bande mostra le voci del piano selezionato.'
-        }
-    },
-    {
-        id: 'radio-dial-search',
-        text: {
-            de: 'Filtert nur die Beschriftungen der Radioskala nach Ort, Sender, Flugplatzkennung oder Kanal. Beispiele sind Berlin, EDDF oder Iffezheim. Ein leeres Feld zeigt wieder alle passenden Einträge.',
-            en: 'Filters radio dial labels by place, station, airport code or channel. Examples include Berlin, EDDF and Iffezheim. An empty field restores all matching entries.',
-            fr: 'Filtre les noms du cadran par lieu, station, code d’aérodrome ou canal, par exemple Berlin, EDDF ou Iffezheim. Un champ vide rétablit toutes les entrées.',
-            it: 'Filtra le etichette della scala per località, stazione, codice aeroportuale o canale, ad esempio Berlino, EDDF o Iffezheim. Un campo vuoto ripristina tutte le voci.'
-        }
-    },
-    {
         id: 'band-search',
         text: {
-            de: 'Durchsucht die Bandliste nach Namen und Beschreibungen. Region, Land und Bandgruppe begrenzen die Ergebnisse weiterhin. Ein leeres Suchfeld zeigt wieder alle passenden Bänder.',
+            de: 'Durchsucht die Bandliste nach Namen und Beschreibungen. Region, Land und Bereich begrenzen die Ergebnisse weiterhin. Ein leeres Suchfeld zeigt wieder alle passenden Bänder.',
             en: 'Searches the band list by name and description. Region, country and category still limit the results. An empty search field shows all matching bands again.',
             fr: 'Recherche les noms et descriptions dans la liste des bandes. Région, pays et catégorie limitent toujours les résultats. Un champ de recherche vide affiche à nouveau toutes les bandes correspondantes.',
             it: 'Cerca nomi e descrizioni nell’elenco delle bande. Regione, paese e categoria continuano a limitare i risultati. Un campo di ricerca vuoto mostra di nuovo tutte le bande corrispondenti.'
@@ -549,9 +531,19 @@ settingsHelp.push(
 );
 
 interfaceHelp.push(
+    { id: 'station-tune-band', text: {
+        de: 'Stimmt auf die Bandmitte ab und stellt Betriebsart, Filterbreite und Zoom ein. Bei breiten Bändern ist nur der vom Empfänger erfasste Ausschnitt sichtbar.',
+        en: 'Tunes to the band centre and sets mode, filter bandwidth and zoom. A wide band may exceed the receiver’s span.',
+        fr: 'Règle le centre de la bande, le mode, la largeur du filtre et le zoom selon la plage du récepteur.',
+        it: 'Imposta il centro della banda, il modo, la larghezza del filtro e lo zoom in base al ricevitore.',
+        es: 'Ajusta el centro de la banda, el modo, el ancho de filtro y el zoom según el receptor.',
+        nl: 'Stemt af op het midden van de band en stelt modus, filterbreedte en zoom in.',
+        pl: 'Ustawia środek pasma, tryb, szerokość filtru i powiększenie zależnie od odbiornika.',
+        pt: 'Sintoniza o centro da banda e ajusta o modo, a largura do filtro e o zoom de acordo com o recetor.'
+    } },
     { id: 'station-search', text: {
-        de: 'Leerzeichen verbinden Suchbegriffe mit UND. „BBC English“ findet englische BBC-Sendungen. Auch Ort, Zielregion und Frequenz sind suchbar. Die Eingabe schaltet Spektrum und Zeitplan aus.',
-        en: 'All space-separated terms must match. “BBC English” finds BBC broadcasts in English. Places, target areas and frequencies are searchable. Typing turns off Spectrum and Schedule.',
+        de: 'Durchsucht Senderliste und Radioskala. Alle Wörter müssen zutreffen, etwa „BBC English“. Die Suche stellt Bereich und Band auf „Alle“ und schaltet Spektrum und Zeitplan aus. Löschen stellt die vorige Bandwahl wieder her. Ein Treffer wählt sein Band.',
+        en: 'Searches the list and dial across all bands. Clearing restores the previous band. All space-separated terms must match. “BBC English” finds BBC broadcasts in English. Places, target areas and frequencies are searchable. Typing turns off Spectrum and Schedule.',
         fr: 'Tous les termes séparés par des espaces doivent correspondre. « BBC English » trouve les émissions en anglais. La saisie désactive le spectre et les horaires.',
         it: 'Devono corrispondere tutti i termini separati da spazi. “BBC English” trova le trasmissioni BBC in inglese. La ricerca disattiva spettro e orari.',
         es: 'Deben coincidir todos los términos separados por espacios. «BBC English» busca emisiones de la BBC en inglés. La búsqueda desactiva el espectro y el horario.',
@@ -570,7 +562,7 @@ interfaceHelp.push(
         pt: 'As categorias têm uma ordem fixa. As bandas são ordenadas por frequência inicial. Todas abrange a lista completa. A frequência mantém-se.'
     } },
     { id: 'station-band', text: {
-        de: 'Begrenzt die Senderliste auf ein Band des gewählten Bereichs. Die Bandgrenzen richten sich nach dem regionalen Bandplan.',
+        de: 'Filtert die Liste nach Band. Ein Eintrag zeigt beim Überfahren die Bandgrenzen und die Betriebsart. Das Fadenkreuz daneben stimmt den Empfänger ab.',
         en: 'Limits the list to a band in the selected category. Band limits follow the regional band plan.',
         fr: 'Limite la liste à une bande de la catégorie choisie. Les limites suivent le plan de bande régional.',
         it: 'Limita la lista a una banda della categoria scelta secondo il piano regionale delle frequenze.',

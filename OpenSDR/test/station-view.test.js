@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { parseEibi, parseFm, matchingStations, stationMode, mergeStations, digitalSources, dabStationRows } from '../src/stations.js';
 import { locatorCenter, bearingDegrees } from '../src/locator.js';
 import { matchingBands } from '../src/bands.js';
-import { sortStations, stationFrequency, stationHelp, stationCells, stationBandName, stationCount, stationMapUrl } from '../src/station-view.js';
+import { sortStations, stationFrequency, stationHelp, stationCells, stationBandHelp, stationLanguage, stationBandName, stationCount, stationMapUrl } from '../src/station-view.js';
 import { localStationRows, stationWindow } from '../src/radio-dial-data.js';
 import { createRfZoom } from '../src/plot-zoom.js';
 
@@ -18,15 +18,15 @@ test('Grenze einschliesslich 1 MHz, Nachkommastellen und numerische Reihenfolge'
     sortStations(input, { key: 'frequency', direction: 1 });
     assert.deepEqual(input.map(stationFrequency), ['999,5 kHz', '1000 kHz', '1,000001 MHz', '6,150 MHz', '118,008333 MHz']);
     assert.deepEqual(matchingStations(rows, { currentOnly:false, hz:6150000 }).map(row => row.khz), [6125,6150,6190]);
-    const sorted = (key, direction = 1) => sortStations(rows.slice(), { key, direction }).map(row => row.station.at(-1)).join('');
+    const sorted = (key, direction = 1) => sortStations(rows.slice(), { key, direction }, new Date('2026-12-18T12:15:00Z')).map(row => row.station.at(-1)).join('');
     assert.equal(sorted('frequency', -1), 'ABC');
     assert.equal(sorted('name'), 'ABC');
     assert.equal(sorted('name', -1), 'CBA');
-    assert.equal(sorted('detail'), 'BCA');
+    assert.equal(sorted('language'), 'BCA');
     assert.equal(sorted('country'), 'CBA');
     const html = read('index.html');
     assert.doesNotMatch(html, /stations-foot|UKW-Daten sind|EiBi|OnAir-channels/);
-    assert.deepEqual([...html.split('id="station-columns"')[1].split('</div>')[0].matchAll(/data-sort="(\w+)"/g)].map(m => m[1]), ['frequency','name','detail','country']);
+    assert.deepEqual([...html.split('id="station-columns"')[1].split('</div>')[0].matchAll(/data-sort="(\w+)"/g)].map(m => m[1]), ['frequency','name','language','country']);
 });
 
 test('Verschobener Kiwi-Ausschnitt umfasst beide Randfrequenzen, auch bei Suche und UTC-Filter', () => {
@@ -58,8 +58,8 @@ test('KW-Klick meldet Direct Sampling nur bei RTL mit ausgeschalteter Direktabta
     const calls = [], errors = [];
     const document = { createElement: () => ({ ownerDocument: document, dataset:{}, append(){}, addEventListener(name,fn){ this[name]=fn; } }) };
     const station = runInNewContext(code + '\nstationElement', { document, stationMode, stationCells, locatorCenter, state:{custom:[]},
-        receiverSource:()=>receiver, $:()=>({ value:direct }), t:text=>text,
-        tunePreset:preset=>calls.push(preset.hz), showMessage:text=>errors.push(text), window:{scrollTo(){}} });
+        receiverSource:()=>receiver, $:id=>({ value:id==='direct-sampling'?direct:'' }), t:text=>text,
+        stationLanguageTime:new Date(), tunePreset:preset=>calls.push(preset.hz), showMessage:text=>errors.push(text), window:{scrollTo(){}} });
     const button = station(rows[0]);
     assert.match(button.dataset.help, /Paris/);
     for (receiver of ['kiwi','sdrplay','demo']) await button.click();
@@ -96,13 +96,14 @@ test('Bandauswahl nutzt den regionalen Plan und die Anzahl nach der Filterung', 
     assert.equal(stationBandName(band('ham-17')), '17 m Amateurfunk');
     assert.equal(stationBandName(band('cb')), 'CB-Funk');
     assert.equal(stationBandName(band('fm')), 'UKW');
-    assert.equal(stationCount(10000, band('sw-120')), '10.000 Einträge · 120 m Tropenband');
+    assert.equal(stationCount(10000, band('sw-120')), '10.000 Einträge · 2300 kHz - 2495 kHz · 120 m Tropenband');
     assert.equal(stationCount(2, band('sw-120'), { min:2277000, max:2373000 }), '2 Einträge · 2277 kHz - 2373 kHz · 120 m Tropenband');
     assert.equal(stationCount(1, null, null), '1 Eintrag');
     assert.equal(stationCount(120, null, { min: 6150125, max: 6230000 }), '120 Einträge · 6150,125 kHz - 6230 kHz');
     const html = read('index.html');
     assert.match(html, /Bereich<\/span><select id="station-area"><option value="all">Alle<\/option><\/select>/);
-    assert.match(html, /Band<\/span><select id="station-band" disabled>/);
+    assert.match(html, /id="station-band"[^>]+aria-haspopup="dialog"/);
+    assert.match(html, /id="station-tune-band"/);
     assert.match(html, /Spektrum<\/span><input id="station-spectrum"[^>]+role="switch"/);
     assert.ok(html.indexOf('id="station-spectrum"') < html.indexOf('id="station-now"'));
     assert.match(html, /Zeitplan<\/span><input id="station-now"[^>]+role="switch"/);
@@ -183,4 +184,49 @@ test('Jetzt folgt der UTC-Uhr jede Sekunde, wechselt das Datum und laesst manuel
     assert.equal($('station-time').value, '08:10:15');
     assert.match(read('index.html'), /id="station-time" type="time" step="1"/);
     assert.match(main, /const updateClock = [^]*syncStationClock\(now\)[^]*setInterval\(updateClock, 1000\)/);
+});
+
+test('Die Sprachspalte zeigt nur aktive Sendungen, auch bei mehreren Sprachwechseln auf einer Frequenz', () => {
+    const [row] = matchingStations(parseEibi('header\n6100;0100-0400;;G;Radio;E;Eu;;1;;\n'
+        + '6100;0400-0500;;G;Radio;D;Eu;;1;;\n6100;0430-0500;;G;Radio;F;Eu;;1;;'), { currentOnly:false });
+    const at = time => stationLanguage(row, new Date('2026-12-19T' + time + ':00Z'));
+    assert.equal(at('03:59'), 'Englisch');
+    assert.equal(at('04:00'), 'Deutsch');
+    assert.equal(at('04:30'), 'Deutsch, Französisch');
+    assert.equal(at('05:00'), '');
+    assert.equal(stationLanguage({ target:'Berlin', channel:'5C', mode:'DAB' }), '');
+    assert.match(stationHelp(row), /Englisch[\s\S]*Deutsch[\s\S]*Französisch/);
+});
+
+test('Hinweise und Anzahl verwenden dieselben Bandgrenzen in kHz fuer alle regionalen Baender', () => {
+    for (const [region, country] of [['1','DE'],['1','CH'],['2','US'],['3','AU']]) {
+        for (const band of matchingBands('all', '', region, country)) {
+            const [label, range] = stationBandHelp(band).split('\n');
+            assert.match(range, /^[\d,]+ kHz - [\d,]+ kHz$/);
+            assert.equal(stationCount(5, band), '5 Einträge · ' + range + ' · ' + label);
+        }
+    }
+});
+
+test('Das Fadenkreuz zentriert auch ein verschobenes Spektrum mit der Abtastrate der neuen Betriebsart', async () => {
+    const {bandCenter, bandSettings} = await import('../src/bands.js');
+    const main = read('main.js');
+    const code = main.slice(main.indexOf('async function tuneStationBand('), main.indexOf('function updateScopeControls('));
+    const state = { zoom: 4, frequencyOffset: .15, mode:'DAB' }, rfZoom = createRfZoom(state, () => {});
+    const stationBands = new Map(matchingBands('all', '', '1', 'DE').map(b => [b.id, b]));
+    const fields = { 'station-band':{value:'ham-40'}, 'sample-rate':{value:'2048000'}, 'band-status':{} };
+    const click = runInNewContext(code + 'tuneStationBand', {
+        state, rfZoom, stationBands, bandSettings, bandCenter, $:id=>fields[id], isKiwi:()=>false, t:v=>v, renderStations(){},
+        changeMode(mode) { state.mode=mode; fields['sample-rate'].value='1024000'; }, tune(hz) { state.hz=hz; }
+    });
+    await click();
+    assert.equal(state.hz,7100000);
+    assert.equal(state.mode,'LSB');
+    assert.equal(state.frequencyOffset,0);
+    assert.equal(state.zoom,4);
+    fields['station-band'].value='fm';
+    await click();
+    assert.equal(state.hz,97750000);
+    assert.equal(state.zoom,1);
+    assert.match(fields['band-status'].textContent,/breiter/);
 });

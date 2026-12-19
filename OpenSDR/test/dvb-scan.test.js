@@ -491,7 +491,7 @@ test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten 
     const render=runInNewContext(code+'\nrenderStations',{$,t,tr,locale,document:{querySelector:make,createElement:make},
         state:{mode:'DVB',hz:570e6},dvbChannels:channels,formatMHz:hz=>hz/1e6,
         plotBounds:()=>({min:566e6,max:574e6}),inStationRange,sortStations,stationWindow,digitalSources,stationDirectory:()=>directory,
-        matchingStations,stationCount,createStationList,stationPlan:'1/DE',stationBands:new Map(),stationAreas:new Map(),dabScanner:{active:false},
+        matchingStations,stationCount,createStationList,stationFocusHz:null,stationLanguageTime:new Date(),stationPlan:'1/DE',stationBands:new Map(),stationAreas:new Map(),dabScanner:{active:false},
         stationCells:(button,row)=>stationCells(button,row,[],{createElement:make}),
         dvb:{services:()=>rows,station:()=>rows[selected],standard:()=>'DVB-T2'},
         stationMatches:()=>true});

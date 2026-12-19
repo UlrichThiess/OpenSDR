@@ -6,8 +6,8 @@ import { createBackup, parseBackup, storeBackup } from '../src/settings-backup.j
 import { normalizePreferences, preferencesKey } from '../src/preferences.js';
 
 const now = new Date('2026-12-07T12:00:00Z');
-const ids = ['settings', 'presets', 'mode', 'receiver', 'bands', 'spectrum', 'rds', 'tmc', 'dab', 'audio', 'stations'];
-const variable = ['bands', 'spectrum', 'tmc', 'audio', 'stations'];
+const ids = ['settings', 'presets', 'mode', 'receiver', 'spectrum', 'rds', 'tmc', 'dab', 'audio', 'stations'];
+const variable = ['spectrum', 'tmc', 'audio', 'stations'];
 const flags = value => Object.fromEntries(ids.map(id => [id, value]));
 const memory = () => {
     const values = new Map();

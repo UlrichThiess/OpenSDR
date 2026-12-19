@@ -96,10 +96,20 @@ export function matchingBands(group, query = '', region = '1', country = 'DE') {
     return bandsForPlan(bands, region, country).filter((band) => bandAvailable(band) && (group === 'all' || group === band.group) && words.every((word) =>
         `${bandGroups[band.group]} ${t(bandGroups[band.group])} ${band.name} ${bandName(band)} ${bandRange(band)} ${band.note} ${t(band.note)}`.toLocaleLowerCase(locale).includes(word)));
 }
+export const bandCenter = band => band.tuneHz ?? Math.round((band.low + band.high) / 2);
 export function bandSettings(band, sampleRate) {
     if (!bandAvailable(band)) return null;
     const span = (band.high - band.low) * 1.1;
-    return { hz: band.id === 'dab' ? 178352000 : band.id === 'tv' ? 474000000 : band.tuneHz ?? Math.round((band.low + band.high) / 2), mode: band.mode,
+    return { hz: bandCenter(band), mode: band.mode,
         zoom: Math.max(0, Math.min(5, Math.floor(Math.log2(sampleRate / span) * 2) / 2)),
         partial: span > sampleRate };
+}
+
+// Bei ueberlappenden Baendern zuerst den Dienst, danach den engeren Bereich verwenden.
+export function bandForStation(bands, hz, mode, kind) {
+    const service = { DAB: 'dab', DVB: 'tv', WBFM: 'fm' }[mode];
+    const priority = b => service === b.id ? 4 : kind === b.group || kind === b.id ? 3 :
+        b.mode === mode && mode ? 2 : 1;
+    return [...bands].filter(b => hz >= b.low && hz <= b.high)
+        .sort((a, b) => priority(b) - priority(a) || (a.high - a.low) - (b.high - b.low))[0];
 }

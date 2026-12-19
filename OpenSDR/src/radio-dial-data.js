@@ -1,7 +1,7 @@
 import { matchingBands, bandName } from './bands.js';
 import { normalizeBandPlan, europe } from './band-plans.js';
 import { distanceKm } from './locator.js';
-import { fmKey, isOnAir, programKey, stationMode } from './stations.js';
+import { fmKey, isOnAir, programKey, stationMode, stationMatcher } from './stations.js';
 import { siteDetails } from './station-location.js';
 import { t } from './i18n.js';
 
@@ -152,7 +152,7 @@ export function stationWindow(sorted, { min, max }) {
 const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss');
 export function dialEntries({ min, max, hz: tuned, country, areas = [country], coverage = areas, range = null, plan, index = [], data, query = '', now = new Date(),
     currentOnly = true, center = null, favorites = [], live = '', demo = false, dab = [], directory = false }) {
-    const groups = new Map(), terms = fold(query).trim().split(/\s+/).filter(Boolean);
+    const groups = new Map(), matches = query.trim() ? stationMatcher(query) : null;
     const fmRows = new Map(), locations = new Map();
     function location(site) {
         if (!locations.has(site)) locations.set(site, siteDetails(site, center));
@@ -170,10 +170,8 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     function add(hz, width, name, rank = 1, detail = name, mode = 'NBFM', tuneHz = hz, service, station, sites) {
         // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
         if (mode === null || mode === 'DVB' ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
-        if (terms.length) {
-            const search = fold(name + ' ' + detail + ' ' + (station?.aliases || '') + (mode === 'DVB' ? ' DVB-T2' : ''));
-            if (!terms.every(term => search.includes(term))) return;
-        }
+        if (matches && !matches({ ...station, station: name, alias: detail, mode, country: station?.country || origin,
+            local: !station, khz: tuneHz / 1000 })) return;
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
         const group = groups.get(hz) || [];
         const target = { hz: tuneHz, mode, service, station };

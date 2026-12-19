@@ -1,0 +1,82 @@
+import { bandGroups } from './bands.js';
+import { stationBandHelp, stationBandName } from './station-view.js';
+import { locale, t } from './i18n.js';
+
+// Eigene Liste, damit jede Zeile einen Hinweis mit ihren Bandgrenzen hat.
+// Ausserhalb des Fensters platzieren, damit die Liste nicht abgeschnitten wird.
+export function wireBandPicker(button, popup, getBands, choose) {
+    const document = button.ownerDocument, window = document.defaultView;
+    const search = popup.querySelector('input'), list = popup.querySelector('#band-options');
+    const lower = text => text.toLocaleLowerCase(locale).replace(/(\d)\s+(cm|m|khz|mhz)\b/g, '$1$2');
+    function draw() {
+        const words = lower(search.value.trim()).split(/\s+/).filter(Boolean);
+        list.replaceChildren();
+        const option = (band, name, help) => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.textContent = name;
+            if (help) item.dataset.help = help;
+            item.setAttribute('aria-pressed', String(button.value === (band?.id || 'all')));
+            item.addEventListener('click', () => { close(); choose(band); button.focus(); });
+            list.append(item);
+        };
+        if (!words.length) option(null, t('Alle'));
+        for (const band of getBands()) {
+            const name = stationBandName(band), help = stationBandHelp(band);
+            const text = lower([name, help, t(bandGroups[band.group]), band.name, band.note].join(' '));
+            if (words.every(word => text.includes(word))) option(band, name, help);
+        }
+        if (!list.childElementCount) list.textContent = t('Kein passendes Band im Empfangsbereich.');
+        list.scrollTop = 0;
+    }
+    function close() {
+        popup.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+    }
+    function open(focusSelection) {
+        const rect = button.getBoundingClientRect();
+        const width = Math.min(window.innerWidth - 16, Math.max(rect.width, 290));
+        const above = window.innerHeight - rect.bottom < 300 && rect.top > window.innerHeight - rect.bottom;
+        Object.assign(popup.style, {
+            left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) + 'px',
+            width: width + 'px', top: above ? 'auto' : rect.bottom + 4 + 'px',
+            bottom: above ? window.innerHeight - rect.top + 4 + 'px' : 'auto',
+            maxHeight: Math.min(390, (above ? rect.top : window.innerHeight - rect.bottom) - 12) + 'px'
+        });
+        draw();
+        popup.hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+        const selected = list.querySelector('[aria-pressed="true"]');
+        selected?.scrollIntoView({ block: 'nearest' });
+        (focusSelection && selected || search).focus({ preventScroll: true });
+        if (document.activeElement === search) search.select();
+    }
+    button.addEventListener('click', () => popup.hidden ? open(false) : close());
+    button.addEventListener('keydown', event => {
+        if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); open(true); }
+    });
+    search.addEventListener('input', draw);
+    popup.addEventListener('keydown', event => {
+        event.stopPropagation();
+        const target = event.target;
+        let next;
+        if (event.key === 'Escape') { close(); next = button; }
+        else if (event.key === 'ArrowDown') next = target === search ? list.firstElementChild : target.nextElementSibling;
+        else if (event.key === 'ArrowUp') next = target === search ? list.lastElementChild : target.previousElementSibling || search;
+        else if (target === search && event.key === 'Enter') list.firstElementChild?.click();
+        else if (target !== search && event.key === 'Home') next = list.firstElementChild;
+        else if (target !== search && event.key === 'End') next = list.lastElementChild;
+        else if (event.key === 'Tab') { close(); button.focus(); return; }
+        else return;
+        event.preventDefault();
+        next?.focus();
+    });
+    const outside = event => {
+        if (!popup.hidden && !popup.contains(event.target) && !button.contains(event.target)) close();
+    };
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('scroll', outside, true);
+    window.addEventListener('resize', close);
+    window.addEventListener('blur', close);
+}

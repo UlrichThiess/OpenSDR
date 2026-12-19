@@ -2,7 +2,7 @@ import { bandName, bandRange } from './bands.js';
 import { hasPosition, siteDetails } from './station-location.js';
 import { t, tr, locale } from './i18n.js';
 import { dialMode } from './radio-dial.js';
-import { formatTime, stationMode, programKey } from './stations.js';
+import { formatTime, stationMode, programKey, isOnAir } from './stations.js';
 
 const khz = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 3 });
 const mhz = new Intl.NumberFormat(locale, { useGrouping: false, minimumFractionDigits: 3, maximumFractionDigits: 6 });
@@ -15,16 +15,21 @@ export function stationFrequency(row) {
 
 const mode = row => row.format || dialMode(stationMode(row));
 const schedule = row => Number.isFinite(row.start) ? formatTime(row.start) + '–' + formatTime(row.end) : mode(row);
-const detail = row => [row.language, (row.dab || row.dvb) && row.channel, row.target].filter(Boolean).join(' · ');
+export function stationLanguage(row, date = new Date()) {
+    if (!Number.isFinite(row.start)) return row.language || '';
+    const live = (row.sources || [row]).filter(source => !source.languageCode?.startsWith('-') && isOnAir(source, date));
+    return [...new Set(live.map(source => source.language).filter(Boolean))].join(', ');
+}
 const values = {
     frequency: row => row.khz,
     name: row => row.station,
-    detail,
+    language: stationLanguage,
     country: row => row.country || ''
 };
 
-export function sortStations(rows, { key, direction }) {
-    const read = values[key];
+export function sortStations(rows, { key, direction }, date = new Date()) {
+    const languages = key === 'language' && new Map(rows.map(row => [row, stationLanguage(row, date)]));
+    const read = languages ? row => languages.get(row) : values[key];
     return rows.sort((a, b) => {
         const order = key === 'frequency' ? a.khz - b.khz : compare(read(a), read(b));
         return order * direction || a.khz - b.khz;
@@ -44,13 +49,13 @@ function broadcastDates(row) {
 
 const field = (label, value) => value != null && value !== '' && label + ' ' + value;
 
-export function stationBandName(band) {
+export function stationBandName(band, withChannel = true) {
     if (band.id === 'fm') return t('UKW');
     if (band.id === 'cb') return t('CB-Funk');
     const name = bandName(band);
     if (band.group === 'ham') {
         const label = name + ' ' + t('Amateurfunk');
-        return band.tuneHz ? label + ' · ' + bandRange(band) : label;
+        return withChannel && band.tuneHz ? label + ' · ' + bandRange(band) : label;
     }
     if (band.group === 'sw') {
         if (band.id === 'sw-120' || band.id === 'sw-90') return name.replace(' · ', ' ');
@@ -59,13 +64,20 @@ export function stationBandName(band) {
     return name;
 }
 
+export function stationRangeText(low, high) {
+    return khz.format(Math.ceil(low) / 1000) + ' kHz - ' + khz.format(Math.floor(high) / 1000) + ' kHz';
+}
+
+export function stationBandHelp(band) {
+    const info = line(dialMode(band.mode), band.note && t(band.note));
+    return [stationBandName(band, false), stationRangeText(band.low, band.high), info].filter(Boolean).join('\n');
+}
+
 export function stationCount(count, band, bounds) {
     const label = count === 1 ? t('1 Eintrag') : tr`${count.toLocaleString(locale)} Einträge`;
-    const suffix = band ? ' · ' + stationBandName(band) : '';
-    if (!bounds) return label + suffix;
-    const low = khz.format(Math.ceil(bounds.min) / 1000) + ' kHz';
-    const high = khz.format(Math.floor(bounds.max) / 1000) + ' kHz';
-    return line(label, low + ' - ' + high) + suffix;
+    const range = bounds ? stationRangeText(bounds.min, bounds.max)
+        : band && Number.isFinite(band.low) && stationRangeText(band.low, band.high);
+    return line(label, range, band && stationBandName(band, false));
 }
 
 export function stationMapUrl(row) {
@@ -145,7 +157,7 @@ export function stationHelp(row, favorites = [], center = null) {
     return [...new Set(lines.filter(Boolean))].join('\n');
 }
 
-export function stationCells(button, row, favorites, document = button.ownerDocument, center = null) {
+export function stationCells(button, row, favorites, document = button.ownerDocument, center = null, date = new Date()) {
     const url = row.country && stationMapUrl(row);
     // Link und Abstimmtaste sind getrennte Ziele fuer Maus und Tastatur.
     const element = url ? document.createElement('div') : button;
@@ -159,7 +171,7 @@ export function stationCells(button, row, favorites, document = button.ownerDocu
         const map = key === 'country' && url;
         const cell = document.createElement(map ? 'a' : key === 'frequency' ? 'strong' : 'span');
         cell.className = 'station-' + key;
-        cell.textContent = key === 'frequency' ? stationFrequency(row) : read(row) || '—';
+        cell.textContent = key === 'frequency' ? stationFrequency(row) : read(row, date) || '—';
         if (map) {
             cell.href = url;
             cell.target = '_blank';
