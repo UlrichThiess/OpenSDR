@@ -92,13 +92,50 @@ function wrapNames(item, rows, measure) {
     }
 }
 
+// Dicht liegende Sender nach Frequenz staffeln, unabhaengig von der Abstimmrichtung.
+// Bei zu wenig Hoehe die Gruppe einmal teilen und beide Haelften nach aussen fuehren.
+function alignClusters(labels, levels, width) {
+    const ordered = labels.slice().sort((a, b) => a.x - b.x);
+    for (let first = 0, end; first < ordered.length; first = end) {
+        end = first + 1;
+        while (end < ordered.length && ordered[end].x - ordered[end - 1].x <= 2 * ordered[end].offset) end++;
+        const count = end - first;
+        if (count < 3 || count > 2 * levels) continue;
+        const group = ordered.slice(first, end);
+        // Keine Nachbargruppe verdraengen, auch wenn ihre Texte weit hereinragen.
+        let left = 2, right = width - 2;
+        for (let i = 0; i < first; i++) left = Math.max(left, ordered[i].stop + 4);
+        for (let i = end; i < ordered.length; i++) right = Math.min(right, ordered[i].start - 4);
+        const splits = Array.from({ length: count - 1 }, (_, i) => i + 1)
+            .filter(i => Math.max(i, count - i) <= levels)
+            .sort((a, b) => Math.abs(a - count / 2) - Math.abs(b - count / 2));
+        if (count <= levels) splits.unshift(0, count);
+        for (const split of splits) {
+            const positions = group.map((item, i) => {
+                const dir = i < split ? -1 : 1, level = dir < 0 ? i : count - i - 1;
+                return labelPosition(item.x, item.offset, item.x2 - item.x1, level, dir);
+            });
+            if (positions.some(p => p.x1 < left || p.x2 > right)) continue;
+            group.forEach((item, i) => Object.assign(item, positions[i]));
+            break;
+        }
+    }
+}
+
+function labelPosition(x, offset, size, level, dir) {
+    const end = x + dir * offset, x1 = dir > 0 ? end : end - size, x2 = x1 + size;
+    return { x, level, dir, end, x1, x2, start: Math.min(x, x1), stop: Math.max(x, x2) };
+}
+
 // Ein hoeherer Verbinder darf moeglichst keinen tieferen Schriftzug schneiden.
 // Beide Leserichtungen testen. Nur vollstaendige Anordnungen vergleichen,
 // damit kein bereits sichtbarer Name zugunsten einer kuerzeren Linie entfaellt.
-function routeLabels(rows) {
+function routeLabels(rows, width) {
     if (!rows[1]?.length) return;
     // Unabhaengige Gruppen koennen gleichzeitig nach links und rechts zeigen.
-    const labels = rows.flat().sort((a, b) => a.start - b.start);
+    const labels = rows.flat();
+    alignClusters(labels, rows.length, width);
+    labels.sort((a, b) => a.start - b.start);
     let first = 0, right = -Infinity;
     for (let i = 0; i < labels.length; i++) {
         if (labels[i].start > right + 4) {
@@ -128,10 +165,9 @@ function routeGroup(labels, levels, left, right) {
             let choice, cost = Infinity;
             for (let level = 0; level < levels && cost; level++) {
                 for (const dir of [direction, -direction]) {
-                    const end = x + dir * offset, x1 = dir > 0 ? end : end - size, x2 = x1 + size;
+                    const candidate = labelPosition(x, offset, size, level, dir);
+                    const { x1, x2, start, stop } = candidate;
                     if (x1 < left || x2 > right) continue;
-                    const start = Math.min(x, x1), stop = Math.max(x, x2);
-                    const candidate = { x, level, dir, end, x1, x2, start, stop };
                     let count = 0;
                     for (const b of neighbors) {
                         if (level === b.level && start < b.stop + gap && stop > b.start - gap) { count = Infinity; break; }
@@ -202,11 +238,10 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
             const gap = text === number ? 2 : 4;
             for (const [level, row] of rows[lane].entries()) {
                 for (const dir of x + offset + size > width - 2 ? [-1, 1] : [1, -1]) {
-                    const end = x + dir * offset, x1 = dir > 0 ? end : end - size, x2 = x1 + size;
-                    if (x1 < 2 || x2 > width - 2) continue;
-                    const start = Math.min(x, x1), stop = Math.max(x, x2);
-                    if (row.some(r => start < r.stop + gap && stop > r.start - gap)) continue;
-                    Object.assign(entry, { level, dir, text, x1, x2, end, start, stop, offset });
+                    const position = labelPosition(x, offset, size, level, dir);
+                    if (position.x1 < 2 || position.x2 > width - 2) continue;
+                    if (row.some(r => position.start < r.stop + gap && position.stop > r.start - gap)) continue;
+                    Object.assign(entry, position, { text, offset });
                     row.push(entry);
                     break;
                 }
@@ -215,7 +250,7 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
             if (entry.text) break;
         }
     }
-    for (const lane of rows) routeLabels(lane);
+    for (const lane of rows) routeLabels(lane, width);
     for (const item of result) wrapNames(item, rows[item.lane], measure);
     let offset = 0;
     const offsets = rows.map(row => {

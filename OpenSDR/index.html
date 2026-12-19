@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.3.0.9', error, stack: error?.stack,
+            const details = { version: '2.3.0.10', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.3.0.9" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.3.0.10" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.0.9</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.0.10</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -129,7 +129,7 @@
         </div>
         <div class="message-slot"><div id="news-ticker" class="news-ticker" role="status" aria-live="polite" hidden><div class="news-ticker-viewport"><div class="news-ticker-track"></div></div></div><div class="message" id="message" hidden><span id="message-text" role="status" aria-live="polite"></span></div></div>
       </div>
-      <div class="topbar-right"><button id="kiwi-analysis" class="button button-quiet" type="button" hidden disabled>Analyse</button><button id="audio-mute" aria-keyshortcuts="M" class="button button-quiet mute-button" type="button" aria-pressed="false">Stumm</button><div class="settings-dropdown">
+      <div class="topbar-right"><button id="audio-unlock" class="button button-quiet" type="button" hidden>Ton aktivieren</button><button id="kiwi-analysis" class="button button-quiet" type="button" hidden disabled>Analyse</button><button id="audio-mute" aria-keyshortcuts="M" class="button button-quiet mute-button" type="button" aria-pressed="false">Stumm</button><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
         <div id="settings-menu" class="settings-menu" role="dialog" aria-labelledby="settings-button" hidden>
           <div class="source-select"><span>Quelle</span><input id="source" type="hidden" value="usb" />
@@ -376,7 +376,7 @@
             </div>
             <div class="station-utc" id="station-utc" hidden>
               <label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label>
-              <label class="time-field">Zeit (UTC)<input id="station-time" type="time" /></label>
+              <label class="time-field">Zeit (UTC)<input id="station-time" type="time" step="1" /></label>
               <button id="station-reset-time" type="button" class="filter-reset" data-help="Aktuelle UTC-Zeit verwenden">Jetzt</button>
             </div>
           </div>
@@ -493,6 +493,6 @@
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.3.0.9"></script>
+  <script defer src="./assets/app.js?v=2.3.0.10"></script>
 </body>
 </html>

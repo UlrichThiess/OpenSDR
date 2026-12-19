@@ -62,6 +62,8 @@ test('Empfangsparameter ueberstehen Speichern und Lesen samt manueller UTC-Zeit'
     const automatic = normalizePreferences({ ...snapshot, followNow: true }, new Date('2027-01-01T10:00:00Z'));
     assert.equal(automatic.controls['station-date'], '2027-01-01');
     assert.equal(automatic.controls['station-time'], '10:00');
+    const manual = normalizePreferences({ followNow:false, controls:{ 'station-time':'05:02:13' } });
+    assert.equal(manual.controls['station-time'], '05:02:13');
 });
 
 test('Defekte und gesperrte lokale Speicherung fuehrt zu brauchbaren Vorgaben', () => {

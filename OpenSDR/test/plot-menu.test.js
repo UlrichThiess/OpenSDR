@@ -79,7 +79,8 @@ test('Alle vier Diagramme oeffnen aktuelle Einstellungen innerhalb des Fensters 
     });
 });
 
-test('HF-Zoom gilt in beiden Fenstern; Audiomenues enthalten keinen Zoom und gemeinsame Audioachsen bleiben gespeichert', () => {
+test('HF-Zoom gilt in beiden Fenstern; Audiomenues enthalten keinen Zoom und gemeinsame Audioachsen bleiben gespeichert', t => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 19, 12) });
     fixture(({ elements, open, snapshot, stored, plot }) => {
         for (const [id, level] of [['spectrum', '3'], ['waterfall', '1']]) {
             open(id);

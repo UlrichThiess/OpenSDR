@@ -257,11 +257,18 @@ const regions = {
     MOZ:'MZ', MYA:'MM', NIG:'NG', NPL:'NP', NZL:'NZ', PAK:'PK', PHL:'PH', PRU:'PE', ROU:'RO', RUS:'RU', SDN:'SD',
     SEY:'SC', SLM:'SB', SSD:'SS', TUN:'TN', TWN:'TW', UKR:'UA', USA:'US', VEN:'VE', VUT:'VU',
     D:'DE', G:'GB', F:'FR', I:'IT', AUT:'AT', SUI:'CH', POR:'PT', CAN:'CA', POL:'PL',
+    AFS:'ZA', ALG:'DZ', BEL:'BE', BHR:'BH', CNR:'IC', COG:'CG', CTI:'CI', CVA:'VA', CYM:'KY', CZE:'CZ',
+    DNK:'DK', EQA:'EC', FJI:'FJ', GRC:'GR', GUM:'GU', HKG:'HK', ISL:'IS', ISR:'IL', KEN:'KE', KGZ:'KG',
+    KWT:'KW', LBR:'LR', MEX:'MX', MLI:'ML', MRT:'MQ', NCG:'NI', NOR:'NO', OCE:'PF', PNR:'PA', PTR:'PR',
+    S:'SE', SEN:'SN', SNG:'SG', SOM:'SO', SVK:'SK', SWZ:'SZ', TCD:'TD', THA:'TH', TRD:'TT', TUR:'TR',
+    UZB:'UZ', VTN:'VN',
     Glo:'001', Af:'002', Am:'019', As:'142', Eu:'150', Oc:'009', CAm:'013', NAm:'003', SAm:'005', LAm:'419',
     EAf:'014', NAf:'015', SAf:'018', CAf:'017', WAf:'011', Car:'029', CAs:'143', SAs:'034', SEA:'035',
     EEu:'151', WEu:'155', NEu:'154', SEu:'039'
 };
 const areas = {
+    ALS:['Alaska','Alaska'], AZR:['Azoren','Azores'], HWA:['Hawaii','Hawaii'],
+    CLA:['Geheimsender','Clandestine station'], XUU:['Unbekannt','Unknown'],
     COD:['Demokratische Republik Kongo','Democratic Republic of the Congo'],
     Am:['Amerika','Americas'], LAm:['Lateinamerika','Latin America'], Car:['Karibik','Caribbean'],
     SAf:['Südliches Afrika','Southern Africa'], CAf:['Zentralafrika','Central Africa'], Cau:['Kaukasus','Caucasus'],
@@ -280,6 +287,11 @@ const areas = {
 // Ergaenzungen fuer Bezeichnungen ohne eigenes Gebiet oder Sprache in Intl.DisplayNames.
 const extraIndex = ['fr', 'it', 'es', 'nl', 'pl', 'pt'].indexOf(language);
 const extraAreas = {
+    ALS:['Alaska','Alaska','Alaska','Alaska','Alaska','Alasca'],
+    AZR:['Açores','Azzorre','Azores','Azoren','Azory','Açores'],
+    HWA:['Hawaï','Hawaii','Hawái','Hawaï','Hawaje','Havai'],
+    CLA:['Station clandestine','Emittente clandestina','Emisora clandestina','Clandestiene zender','Radiostacja tajna','Estação clandestina'],
+    XUU:['Inconnu','Sconosciuto','Desconocido','Onbekend','Nieznany','Desconhecido'],
     Cau:['Caucase','Caucaso','Cáucaso','Kaukasus','Kaukaz','Cáucaso'],
     CEu:['Europe centrale','Europa centrale','Europa central','Centraal-Europa','Europa Środkowa','Europa Central'],
     SEE:['Europe du Sud-Est','Europa sudorientale','Europa sudoriental','Zuidoost-Europa','Europa Południowo-Wschodnia','Sudeste Europeu'],

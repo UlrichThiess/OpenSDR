@@ -33,7 +33,7 @@ export function sortStations(rows, { key, direction }) {
 
 const line = (...parts) => parts.filter(part => part != null && part !== '' && part !== false).join(' · ');
 const dayMonth = value => /^\d{4}$/.test(value) ? value.slice(0, 2) + '.' + value.slice(2) + '.' : value;
-const logMonth = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const countries = new Intl.DisplayNames(locale, { type: 'region', fallback: 'none' });
 
 function broadcastDates(row) {
     const start = dayMonth(row.startDate), end = dayMonth(row.endDate);
@@ -81,19 +81,40 @@ export function stationMapUrl(row) {
     return null;
 }
 
+function countryName(row) {
+    return row.countryName || (/^[A-Z]{2}$/.test(row.country) && countries.of(row.country)) || row.country;
+}
+
+function powerText(watts) {
+    if (!Number.isFinite(watts) || watts <= 0) return '';
+    return watts >= 1000 ? khz.format(watts / 1000) + ' kW' : khz.format(watts) + ' W';
+}
+
+function scheduleDetails(row, sources, center) {
+    const site = row.sites?.[0];
+    const location = site ? siteDetails({ ...site, name: row.siteLabel ?? site.name }, center)
+        : field(t('Standortkennung'), row.siteCode);
+    return [
+        line(countryName(row), row.target),
+        location,
+        ...sources.map(source => line(schedule(source) + ' UTC', source.days || t('Täglich'),
+            broadcastDates(source), source.extra, source.language))
+    ];
+}
+
 function sourceDetails(row, center) {
     if (row.local && !row.dvb) {
         const sites = row.sites?.map(site => siteDetails(site, center));
         return [
             line(row.favorite ? t('Favoriten') : row.demo ? t('Testsignal') : t('Radioskala'),
-                row.station, row.alias !== row.station && row.alias, row.target, row.country),
+                row.station, row.alias !== row.station && row.alias, row.target, countryName(row)),
             line(field(t('Kanal'), row.channel), row.width && khz.format(row.width / 1000) + ' kHz', field(t('Programm-ID'), row.service)),
             ...new Set(sites || []),
             row.live && line(row.fm ? 'RDS' : 'DAB', row.live, row.pi && 'PI ' + row.pi)
         ];
     }
     if (row.fm) return [
-        line('OnAir', row.station, row.city, row.country),
+        line('OnAir', row.station, row.city, countryName(row)),
         line(row.services, row.bandwidth && row.bandwidth + ' MHz', Number.isFinite(row.snr) && 'SNR ' + row.snr + ' dB'),
         line(field(t('Beobachtungen'), row.reports), [row.firstSeen, row.lastSeen].filter(Boolean).join(' – '))
     ];
@@ -108,18 +129,14 @@ function sourceDetails(row, center) {
         ];
         return [row.target, line(field(t('Kanal'), row.channel), field(t('Programm-ID'), row.service)), ...info];
     }
-    return [
-        line(row.country, row.language, row.target),
-        line(schedule(row) + ' UTC', row.days || t('Täglich'), broadcastDates(row)),
-        row.lastHeard != null && tr`Zuletzt gehört im ${logMonth.format(row.lastHeard)}`,
-        line(!row.sites?.length && field(t('Standortkennung'), row.siteCode), row.extra),
-        ...(row.sites || []).map(site => siteDetails(site, center))
-    ];
+    return [line(countryName(row), row.target, row.language)];
 }
 
 export function stationHelp(row, favorites = [], center = null) {
-    const lines = [row.station, line(stationFrequency(row), mode(row))];
-    for (const source of row.sources || [row]) lines.push(...sourceDetails(source, center));
+    const lines = [row.displayName || row.station, line(stationFrequency(row), mode(row), powerText(row.powerWatts))];
+    const sources = row.sources || [row];
+    if (Number.isFinite(row.start)) lines.push(...scheduleDetails(row, sources, center));
+    else for (const source of sources) lines.push(...sourceDetails(source, center));
     for (const favorite of favorites) {
         if (favorite.hz !== Math.round(row.khz * 1000) || favorite.mode !== (row.dab ? 'DAB' : stationMode(row))) continue;
         if (favorite.service != null && favorite.service !== row.service) continue;

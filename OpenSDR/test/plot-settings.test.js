@@ -35,7 +35,8 @@ test('Alte gemeinsame Werte werden beim Start und vollstaendigen Import auf alle
     }
 });
 
-test('Teilimport betrifft nur die angegebene Fenster-Einstellung; Defaults und ungueltige Werte bleiben getrennt', () => {
+test('Teilimport betrifft nur die angegebene Fenster-Einstellung; Defaults und ungueltige Werte bleiben getrennt', t => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 19, 12) });
     const current = createBackup({ preferences: { controls: independent } });
     for (const patch of [{ zoom: 4 }, { averaging: '0.3' }, { 'peak-hold': 'off' }, { 'waterfall-speed': 'normal' }, { 'audio-frequency-min': 200 }, { 'audio-peak-hold': '20' }]) {
         const loaded = parseBackup(JSON.stringify({ preferences: { controls: patch } }), current);

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parseSites } from '../scripts/eibi-sites.mjs';
 import { matchingStations, parseEibi, stationMode, stationMatches } from '../src/stations.js';
 import { dialEntries, dialPlan, stationIndex } from '../src/radio-dial-data.js';
+import { dialLabels } from '../src/radio-dial.js';
 import { stationHelp, stationMapUrl } from '../src/station-view.js';
 import { locatorCenter } from '../src/locator.js';
 
@@ -43,11 +44,11 @@ test('Heimatsender, Auslandsrelais und ungeklaerte Standorte in Liste und Skala'
     }
     assert.match(stationMapUrl(relay), /52.64861%2C12.90917.*satellite/);
     const help = stationHelp(relay, [], center);
-    assert.match(help, /Nauen · Koordinaten.*\nRichtung \d+° · Entfernung [\d.,]+ km/);
+    assert.match(help, /Nauen · 52.64861°, 12.90917° · \d+° · [\d.,]+ km/);
     assert.doesNotMatch(stationHelp(relay), /Richtung|Entfernung/);
     assert.deepEqual(matchingStations([relay], {currentOnly:false,query:'Nauen'}), [relay]);
     const [dial] = dialEntries({ min:6150000, max:6150000, plan, index:[relay], country:'DE', currentOnly:false, center });
-    assert.ok(dial.details[0].includes(help.split('Nauen · ')[1]));
+    assert.ok(dial.details[0].includes(help.split('\n')[3]));
 });
 
 test('Gesamter EiBi-Plan liefert in Liste und Skala dieselben Programme, Frequenzen und Betriebsarten', () => {
@@ -76,7 +77,7 @@ test('Alle Sprachen und Zielgebiete im B26-Plan sind ausgeschrieben, Funkdienste
     assert.equal(stationMode(morse), 'CW');
     assert.equal(stationMode(sideband), 'USB');
     const text = stationHelp(mixed);
-    assert.ok(text.includes('Englisch, Französisch · Nordamerika'));
+    assert.match(text, /Vereinigtes Königreich · Nordamerika\n12:00–13:00 UTC · Täglich · Englisch, Französisch/);
     assert.doesNotMatch(text, /Sprache E|NAm/);
     for (const query of ['BBC English','englisch bbc französisch', 'BBC 6150 kHz French','6,150 MHz  bbc englisch', 'BBC North America']) {
         assert.ok(stationMatches(mixed,query),query);
@@ -105,7 +106,7 @@ test('Praezisere Sendestandorte und groessere Kartenausschnitte bei gerundeten K
     assert.match(stationHelp(data[0],[],center),/51.643333°, 7.330278°/);
 });
 
-test('Standort und letzter Empfang statt interner Saisonkennungen, auch bei kombiniertem Datum', () => {
+test('Sendezeiten ohne Hoerbericht und Saisonkennungen, auch bei kombiniertem Datum', () => {
     const [south, north, dates, start, end] = parseEibi('header\n9640;1600-1700;;KOR;KBS World Radio;E;SEA;k;1;;[0126]\n'
         + '3205;1950-1800;;KRE;KCBS DIGITAL;K;KRE;k;1;;[0126]\n'
         + '6000;1600-1700;;D;Test;E;Eu;;6;0111;2802[0124]\n'
@@ -113,13 +114,16 @@ test('Standort und letzter Empfang statt interner Saisonkennungen, auch bei komb
     assert.equal(south.persistence, 1);
     assert.match(stationHelp(south), /Kimjae/);
     assert.match(stationHelp(north), /Kanggye/);
-    assert.match(stationHelp(south), /Englisch · Südostasien/);
-    assert.match(stationHelp(south), /Zuletzt gehört im Januar 2026/);
+    assert.equal(stationHelp(south), ['KBS World Radio','9,640 MHz · AM','Südkorea · Südostasien',
+        'Kimjae · 35.83333°, 126.83333°','16:00–17:00 UTC · Täglich · Englisch'].join('\n'));
     assert.doesNotMatch(stationHelp(south), /EiBi|Zielgebiet|Priorität|Standortkennung|\[0126\]|…/);
-    assert.match(stationHelp(dates), /01\.11\. – 28\.02\.\nZuletzt gehört im Januar 2024/);
+    assert.match(stationHelp(dates), /01\.11\. – 28\.02\. · Englisch/);
     assert.match(stationHelp(start), /ab 01\.11\./);
     assert.match(stationHelp(end), /bis 28\.02\./);
-    for (const row of rows) assert.doesNotMatch(stationHelp(row), /\[\d{4}\]|Priorität|Zielgebiet/);
+    for (const row of rows) {
+        assert.notEqual(row.countryName, row.country, row.country);
+        assert.doesNotMatch(stationHelp(row), /\[\d{4}\]|Priorität|Zielgebiet|Zuletzt gehört|Koordinaten|Richtung|Entfernung/);
+    }
 });
 
 test('Acht Einbuchstabenbaken bei 7039 kHz bleiben trotz gleichfrequenter Pendelbake schmal', () => {
@@ -135,4 +139,52 @@ test('Acht Einbuchstabenbaken bei 7039 kHz bleiben trotz gleichfrequenter Pendel
     assert.equal(beacons.at(-1).choices.length, 2);
     const am = dialEntries({ min:9639900, max:9640100, country:'DE', plan, index, currentOnly:false });
     assert.equal(am.find(g => g.hz === 9640000).width, 9000);
+});
+
+test('Laender bleiben als Code in der Liste, eindeutige Sendeleistungen stehen in Zeile zwei', () => {
+    for (const [code,name] of [['RUS','Russland'],['HOL','Niederlande'],['BOL','Bolivien']]) {
+        const item = rows.find(row => row.country === code);
+        assert.ok(stationHelp(item).split('\n')[2].startsWith(name));
+        assert.equal(item.country, code);
+    }
+    const [cri, cnr, other, multiple] = parseEibi('header\n' + [
+        'CHN;China Radio Int.;E;Eu;s','CHN;China National Radio 1;M;CHN;s',
+        'CHN;Other;M;CHN;b','RUS;Radio;R;RUS;n'].map(row => '6150;1200-1300;;' + row + ';1;;').join('\n'));
+    assert.equal(cri.powerWatts, 500000);
+    assert.equal(cnr.powerWatts, 100000);
+    assert.equal(other.powerWatts, undefined);
+    assert.equal(multiple.powerWatts, undefined);
+    assert.match(stationHelp(rows.find(r => r.station.startsWith('MIKES Espoo'))), /^MIKES Espoo\n25,000 MHz · AM · 1 W\n/);
+    const romania = rows.find(r => r.station === 'Radio Romania Int.' && r.siteCode === 't');
+    const lines = stationHelp(romania, [], center).split('\n');
+    assert.match(lines[1], / · AM · 300 kW$/);
+    assert.match(lines[3], /^Tiganesti · 44.75°, 26.08333° · \d+° · [\d.,]+ km$/);
+});
+
+test('40-m-Baken bilden links und rechts der Abstimmung dieselbe kreuzungsfreie Treppe', () => {
+    function layout(first, width, tuned, height) {
+        const min = 7038500 - first / .134, max = min + width / .134;
+        const entries = dialEntries({ min, max, country:'DE', plan, index, currentOnly:false });
+        const labels = dialLabels(entries, { min, max }, tuned, width, 3, text => text.length * 6, height)
+            .sort((a, b) => a.hz - b.hz);
+        assert.equal(labels.length, 9);
+        for (const a of labels) {
+            assert.ok(a.text && a.x1 >= 2 && a.x2 <= width - 2);
+            for (const b of labels) {
+                if (b.level > a.level) assert.ok(b.x < a.start || b.x > a.stop);
+                if (b.level === a.level && b !== a) assert.ok(b.stop <= a.start || a.stop <= b.start);
+            }
+        }
+        return labels;
+    }
+    const before = layout(160, 526, 7038400, 240), after = layout(203, 635, 7039700, 218);
+    for (const group of [before, after]) {
+        assert.ok(group.every(a => a.dir === 1));
+        assert.deepEqual(group.map(a => a.level), [8,7,6,5,4,3,2,1,0]);
+    }
+    const mirrored = layout(480, 635, 7039700, 218);
+    assert.ok(mirrored.every(a => a.dir === -1));
+    assert.deepEqual(mirrored.map(a => a.level), [0,1,2,3,4,5,6,7,8]);
+    const low = layout(600, 1400, 7039700, 115);
+    assert.deepEqual(low.map(a => a.dir), [-1,-1,-1,-1,1,1,1,1,1]);
 });

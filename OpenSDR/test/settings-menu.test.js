@@ -93,7 +93,8 @@ test('Nur geaenderte RDS-Verlaeufe werden ebenfalls geladen', async () => {
     });
 });
 
-test('Dieselbe Sicherung wird ausdruecklich erneut uebernommen, auch bei gleicher laufender Ansicht', async () => {
+test('Dieselbe Sicherung wird ausdruecklich erneut uebernommen, auch bei gleicher laufender Ansicht', async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 19, 12) });
     await fixture(async ({ elements }) => {
         const current = createBackup({ preferences: { hz: 97000000 }, layout: { collapsed: { rds: false } } });
         const text = JSON.stringify(current);

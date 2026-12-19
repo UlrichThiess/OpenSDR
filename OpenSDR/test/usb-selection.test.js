@@ -422,3 +422,41 @@ test('Spektrumhinweis erscheint im Signalbereich und verschwindet ohne Fehlermel
     const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
     assert.match(html, /<canvas id="spectrum"[^>]+><\/canvas>\s*<div id="kiwi-spectrum-status" role="status"[^>]*hidden>/);
 });
+
+test('Doppel-PTT nach Neuladen startet USB, Testsignal und Kiwi auch bei blockiertem AudioContext', async () => {
+    for (const source of ['usb','demo','kiwi']) {
+        const f = ui({demo:source === 'demo'}), { navigator, audioPlayer, receiverProfiles } = f.context;
+        navigator.userActivation = { isActive: false };
+        if (source === 'kiwi') {
+            const row = { url: 'http://receiver.example/', name: 'Kiwi test' };
+            f.context.kiwiReceivers = [row];
+            f.$('source').value = 'kiwi:' + row.url;
+        }
+        receiverProfiles.select(rsp, 'sdrplay', {}, 'AM');
+        f.provider.usb.getDevices = async () => [rtl, { ...rsp }];
+        const ready = deferred();
+        audioPlayer.player = { context: { state: 'suspended' } };
+        audioPlayer.start = () => ready.promise;
+        audioPlayer.resume = async () => { audioPlayer.player.context.state = 'running'; ready.resolve(); };
+        const starting = f.context.toggleReceiver();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(f.state.busy, false, source);
+        assert.equal(f.state.playing, true, source);
+        assert.equal(f.$('connect').disabled, false);
+        assert.equal(f.$('audio-unlock').hidden, false);
+        if (source === 'usb') assert.equal(f.provider.kind, 'sdrplay');
+        await starting;
+        f.context.unlockReceiverAudio({ isTrusted:false, target:{} });
+        assert.equal(audioPlayer.player.context.state, 'suspended');
+        if (source !== 'demo') {
+            navigator.userActivation.isActive = true;
+            f.context.unlockReceiverAudio({ isTrusted:true, target:{} });
+            await new Promise(resolve => setImmediate(resolve));
+            assert.equal(f.$('audio-unlock').hidden, true);
+            assert.equal(f.state.playing, true);
+        }
+        await f.context.toggleReceiver();
+        assert.equal(f.$('audio-unlock').hidden, true);
+        assert.equal(f.state.playing, false);
+    }
+});

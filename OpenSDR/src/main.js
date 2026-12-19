@@ -305,6 +305,7 @@ function status(label, kind = '') {
     sourceMenu?.setBusy(kind === 'busy');
     $('usb-select-device').disabled = kind === 'busy';
     $('receiver-controls').hidden = !state.playing;
+    updateAudioUnlock();
     $('connect-label').textContent = kind === 'connected' ? t('Empfang stoppen') : t('Empfang starten');
     $('connect').classList.toggle('active', kind === 'connected');
     $('connect').disabled = kind === 'busy';
@@ -531,6 +532,30 @@ async function startReception(audioReady) {
     status($('source').value === 'demo' ? t('Testsignal aktiv') : t('Empfang aktiv'), 'connected');
 }
 
+function startReceiverAudio() {
+    const ready = audioPlayer.start();
+    const context = audioPlayer.player?.context;
+    // Nach einem Neuladen kann resume() bis zur ersten Browseraktion offen bleiben.
+    // Der RC-28 darf den Funkempfang trotzdem sofort starten und wieder stoppen.
+    if (navigator.userActivation?.isActive === false && context?.state === 'suspended') {
+        ready.catch(error => {
+            if (context === audioPlayer.player.context && context.state !== 'running') showMessage(error.message, true);
+        });
+        return Promise.resolve();
+    }
+    return ready;
+}
+
+function updateAudioUnlock() {
+    $('audio-unlock').hidden = !state.playing || audioPlayer.player?.context?.state !== 'suspended';
+}
+
+function unlockReceiverAudio(event) {
+    if (!event.isTrusted || !state.playing || audioPlayer.player?.context?.state !== 'suspended') return;
+    if (navigator.userActivation?.isActive === false || event.target.closest?.('#connect')) return;
+    audioPlayer.resume().then(updateAudioUnlock, error => showMessage(error.message, true));
+}
+
 async function toggleReceiver() {
     if (state.busy) return;
     state.busy = true;
@@ -551,7 +576,7 @@ async function toggleReceiver() {
             let selection;
             if ($('source').value === 'usb') {
                 if (navigator.userActivation?.isActive === false) {
-                    const device = await usbProvider.authorizedDevice();
+                    const device = await usbProvider.authorizedDevice(receiverProfiles.value.selected);
                     if (!device) {
                         status(t('Nicht verbunden'));
                         $('usb-start-dialog').showModal();
@@ -561,7 +586,7 @@ async function toggleReceiver() {
                 } else selection = usbProvider.requestDevice();
             }
             // Auch Audio vor dem ersten await aus dem Klick freischalten.
-            const audioReady = audioPlayer.start();
+            const audioReady = startReceiverAudio();
             audioReady.catch(() => {});
             if (selection) await applyUsbDevice(await selection);
             await startReception(audioReady);
@@ -749,7 +774,7 @@ async function startKiwi(audioReady) {
 async function switchSource(value, { start = false } = {}) {
     if (state.busy) return;
     // Audio im ausloesenden Klick freischalten, noch vor Netzwerk-/USB-Wartezeiten.
-    const audioReady = start ? audioPlayer.start() : Promise.resolve(); audioReady.catch(() => {});
+    const audioReady = start ? startReceiverAudio() : Promise.resolve(); audioReady.catch(() => {});
     state.busy = true; state.switchingUsb = true;
     status(t('Verbindet …'), 'busy');
     try {
@@ -877,12 +902,22 @@ function openFavoriteDialog(index = null) {
     $('favorite-dialog').showModal();
 }
 
+function syncStationClock(now) {
+    if (!state.followNow) return false;
+    const iso = now.toISOString();
+    const date = $('station-date'), time = $('station-time');
+    const changed = date.value !== iso.slice(0, 10) || time.value.slice(0, 5) !== iso.slice(11, 16);
+    if (date.value !== iso.slice(0, 10)) date.value = iso.slice(0, 10);
+    time.value = iso.slice(11, 19);
+    return changed;
+}
+
 function selectedDate() {
     const date = new Date(`${$('station-date').value || new Date().toISOString().slice(0, 10)}T00:00:00Z`);
     const time = $('station-time').value;
     if (time) {
-        const [hour, minute] = time.split(':').map(Number);
-        date.setUTCHours(hour, minute, 0, 0);
+        const [hour, minute, second = 0] = time.split(':').map(Number);
+        date.setUTCHours(hour, minute, second, 0);
     }
     return date;
 }
@@ -1478,6 +1513,8 @@ function wireControls() {
     $('peak-hold').addEventListener('change', () => { levels.setPeakDuration(Number($('peak-hold').value)); });
     renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; persistPreferences(); }, state.step);
     $('connect').addEventListener('click', toggleReceiver);
+    document.addEventListener('click', unlockReceiverAudio, true);
+    document.addEventListener('keydown', unlockReceiverAudio, true);
     $('usb-start-confirm').addEventListener('click', () => {
         $('usb-start-dialog').close();
         $('connect').click();
@@ -1579,7 +1616,11 @@ function wireControls() {
         $(id).addEventListener('input', () => { state.followNow = false; });
         $(id).addEventListener('change', () => { state.followNow = false; renderStations(); radioDial.refresh(); });
     }
-    $('station-reset-time').addEventListener('click', () => { state.followNow = true; const now = new Date().toISOString(); $('station-date').value = now.slice(0, 10); $('station-time').value = now.slice(11, 16); renderStations(); radioDial.refresh(); persistPreferences(); });
+    $('station-reset-time').addEventListener('click', () => {
+        state.followNow = true;
+        syncStationClock(new Date());
+        renderStations(); radioDial.refresh(); persistPreferences();
+    });
     for (const canvas of [$('spectrum'), $('waterfall')]) {
         const zoom = rfZoom[canvas.id];
         canvas.addEventListener('wheel', (event) => {
@@ -1921,11 +1962,13 @@ renderBands();
 const stationsLoaded = loadStations().then(() => radioDial.refresh());
 requestAnimationFrame(loop);
 const updateClock = () => {
-    if (kiwi) renderKiwiThroughput($('kiwi-throughput'), state.playing && isKiwi() ? kiwi : null);
-    if ($('radio-dial-enabled').checked) radioDial.refresh();
-    if (!$('panel-content-stations').hidden && state.mode !== 'DAB' && lastLiveStation !== radioData().live?.name) renderStations();
-    adMute.checkDeadline();
     const now = new Date();
+    const scheduleChanged = syncStationClock(now) && $('station-now').checked;
+    updateAudioUnlock();
+    if (kiwi) renderKiwiThroughput($('kiwi-throughput'), state.playing && isKiwi() ? kiwi : null);
+    if ($('radio-dial-enabled').checked || scheduleChanged) radioDial.refresh();
+    if (scheduleChanged || (!$('panel-content-stations').hidden && state.mode !== 'DAB' && lastLiveStation !== radioData().live?.name)) renderStations();
+    adMute.checkDeadline();
     $('utc-clock').textContent = `${now.toISOString().slice(11, 19)} UTC`;
     $('local-clock').textContent = `${now.toLocaleTimeString(locale, { hour12: false })} ${t('Lokal')}`;
     $('local-clock').dataset.help = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -1933,10 +1976,6 @@ const updateClock = () => {
 };
 updateClock();
 setInterval(updateClock, 1000);
-setInterval(() => {
-    if (state.followNow) { const now = new Date().toISOString(); $('station-date').value = now.slice(0, 10); $('station-time').value = now.slice(11, 16); }
-    if ($('station-now').checked) { renderStations(); radioDial.refresh(); }
-}, 60000);
 if (!window.isSecureContext || !navigator.usb) showMessage(t('Für USB-Empfang Chrome/Edge über HTTPS oder localhost öffnen.'), true);
 
 // Erst nach Wiederherstellung und Layout die fertig vorbereitete Oberflaeche zeigen.

@@ -34,6 +34,32 @@ function csvRows(csv, separator) {
     return rows;
 }
 
+// Nur explizite Leistungen aus dem Sendereintrag oder dem eindeutig zugeordneten Standort.
+// Mehrere Senderleistungen, Summen und Alternativen am Standort nicht als Sendeleistung ausgeben.
+function transmitterInfo(station, site = '') {
+    const direct = /\s*\((\d+(?:[.,]\d+)?)\s*(k?W)\)$/i.exec(station);
+    const simple = /^([^()]*?)(?:\s+|\s*\()(\d+(?:[.,]\d+)?)\s*(k?W)\)?$/i.exec(site);
+    const watts = (value, unit) => Number(value.replace(',', '.')) * (unit.length === 2 ? 1000 : 1);
+    if (direct) return { displayName: station.slice(0, direct.index), powerWatts: watts(direct[1], direct[2]) };
+    if (simple) return { siteLabel: simple[1].trim(), powerWatts: watts(simple[2], simple[3]) };
+    // Bei gemeinsam genutzten Standorten ist die Angabe an ein Programm gebunden.
+    if (!site.includes('kW')) return;
+    const siteLabel = site.replace(/\s*\([^)]*kW[^)]*\)/g, '');
+    const services = [];
+    if (station === 'China Radio Int.') services.push('CRI');
+    const cnr = /^China National Radio(?: (\d+))?$/.exec(station);
+    if (cnr) {
+        if (cnr[1]) services.push('CNR' + cnr[1]);
+        services.push('CNR');
+    }
+    for (const code of services) {
+        const before = site.match(new RegExp('\\b' + code + ' (\\d+) kW\\b'));
+        const after = site.match(new RegExp('\\((\\d+) kW ' + code + '\\)'));
+        if (before || after) return { siteLabel, powerWatts: Number((before || after)[1]) * 1000 };
+    }
+    return { siteLabel };
+}
+
 export function parseEibi(csv) {
     return csvRows(csv, ';').slice(1).map((fields) => {
         const [frequency, time, days, country, station, languageCode, targetCode, siteCode, persistence, startDate, stop, ...extra] = fields;
@@ -49,12 +75,12 @@ export function parseEibi(csv) {
         const site = preciseSites.get(key) || (Object.hasOwn(sites, key) ? sites[key] : undefined);
         // Ein Hoerbericht kann alleine oder direkt hinter dem Enddatum stehen.
         const dates = /^(\d{4})?(?:\[(0[1-9]|1[0-2])(\d{2})\])?$/.exec(stop || '');
-        const lastHeard = dates?.[2] ? Date.UTC(2000 + Number(dates[3]), Number(dates[2]) - 1) : null;
         const language = eibiLanguage(languageCode), target = eibiTarget(targetCode);
+        const countryName = eibiTarget(country).label;
         return { khz, start, end, sites: site ? [site] : undefined, days: days || '', country: country || '', station,
-            language: language.label, target: target.label, languageCode, targetCode,
-            aliases: [language.aliases, target.aliases].filter(Boolean).join(' '), siteCode: code, persistence: persistence ? Number(persistence) : null,
-            startDate, endDate: dates?.[1], lastHeard, extra: extra.filter(Boolean).join(' · ') };
+            countryName, ...transmitterInfo(station, site?.name), language: language.label, target: target.label, languageCode, targetCode,
+            aliases: [countryName, language.aliases, target.aliases].filter(Boolean).join(' '), siteCode: code, persistence: persistence ? Number(persistence) : null,
+            startDate, endDate: dates?.[1], extra: extra.filter(Boolean).join(' · ') };
     }).filter(Boolean);
 }
 
@@ -191,7 +217,7 @@ function groupSchedules(rows) {
     const result = [], groups = new Map();
     for (const row of rows) {
         if (!Number.isFinite(row.start)) { result.push(row); continue; }
-        const key = [Math.round(row.khz * 1000), row.country, stationMode(row), row.station.trim(), row.sites?.[0]?.lat, row.sites?.[0]?.lon].join('|');
+        const key = [Math.round(row.khz * 1000), row.country, stationMode(row), row.station.trim(), row.sites?.[0]?.lat ?? row.siteCode, row.sites?.[0]?.lon, row.powerWatts].join('|');
         const group = groups.get(key);
         if (group) group.sources.push(row);
         else {

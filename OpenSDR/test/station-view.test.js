@@ -124,8 +124,9 @@ test('Zeitplan aus verbindet nur identische Sender und behaelt alle Sendezeiten 
     assert.equal(grouped[0].language, 'Deutsch, Englisch');
     assert.equal(grouped[0].target, 'Europa, Nordamerika');
     const help = stationHelp(grouped[0]);
-    assert.match(help, /12:00–13:00 UTC/);
-    assert.match(help, /08:00–09:30 UTC/);
+    assert.equal(help.split('\n')[2], 'Deutschland · Europa, Nordamerika');
+    assert.match(help, /12:00–13:00 UTC · Täglich · Deutsch/);
+    assert.match(help, /08:00–09:30 UTC · Täglich · Englisch/);
     assert.deepEqual(matchingStations(entries, { currentOnly: true, date: new Date('2026-12-19T12:15:00Z') }), [entries[0]]);
     assert.deepEqual(entries, before);
 });
@@ -138,9 +139,9 @@ test('Kartenlink ist vom Abstimmen getrennt und verwendet nur gueltige Standortd
     assert.equal(bearingDegrees({lat:0,lon:0}, 0, 0), null);
     const site = {name:'Test', place:'Ort', lat:center.lat+1, lon:center.lon};
     const row = {local:true, khz:99000, country:'DE', station:'Test', mode:'WBFM', sites:[site]};
-    assert.match(stationHelp(row, [], center), /Richtung 0° · Entfernung 111,2 km/);
+    assert.match(stationHelp(row, [], center), / · 0° · 111,2 km/);
     assert.doesNotMatch(stationHelp(row), /Richtung|Entfernung/);
-    assert.match(stationHelp(row), /Koordinaten/);
+    assert.doesNotMatch(stationHelp(row), /Koordinaten/);
     assert.equal(stationMapUrl({country:'DE',sites:[{lat:null,lon:7},{lat:91,lon:0}]}), null);
     const document = { createElement: tag => ({ tag, dataset:{}, children:[], append(node) {this.children.push(node);},
         setAttribute(name,value) {this[name]=value;} }) };
@@ -158,4 +159,28 @@ test('Kartenlink ist vom Abstimmen getrennt und verwendet nur gueltige Standortd
     assert.equal(url.searchParams.get('basemap'), 'satellite');
     assert.equal(url.searchParams.get('center'), site.lat + ',' + site.lon);
     assert.equal(url.searchParams.size, 5);
+});
+
+test('Jetzt folgt der UTC-Uhr jede Sekunde, wechselt das Datum und laesst manuelle Eingaben stehen', () => {
+    const main = read('main.js'), state = {followNow:false};
+    const controls = {}, $ = id => controls[id] ??= { value:'', addEventListener(name, fn) { this[name] = fn; } };
+    let renders = 0, saved = false;
+    const sync = runInNewContext(main.slice(main.indexOf('function syncStationClock('),main.indexOf('function selectedDate(')) +
+        main.slice(main.indexOf("    for (const id of ['station-date', 'station-time'])"),main.indexOf("    for (const canvas of [$('spectrum'), $('waterfall')])",main.indexOf("$('station-reset-time').addEventListener"))) +
+        '\nsyncStationClock', { state, $, radioDial:{refresh(){}}, renderStations(){ renders++; }, persistPreferences(){ saved=state.followNow; } });
+    $('station-reset-time').click();
+    assert.equal(saved, true);
+    assert.equal(renders, 1);
+    sync(new Date('2026-12-31T23:59:58Z'));
+    assert.equal(sync(new Date('2026-12-31T23:59:59Z')), false);
+    assert.equal($('station-time').value, '23:59:59');
+    assert.equal(sync(new Date('2027-01-01T00:00:00Z')), true);
+    assert.equal($('station-date').value, '2027-01-01');
+    assert.equal($('station-time').value, '00:00:00');
+    $('station-time').value = '08:10:15';
+    $('station-time').input();
+    assert.equal(sync(new Date('2027-01-01T00:00:01Z')), false);
+    assert.equal($('station-time').value, '08:10:15');
+    assert.match(read('index.html'), /id="station-time" type="time" step="1"/);
+    assert.match(main, /const updateClock = [^]*syncStationClock\(now\)[^]*setInterval\(updateClock, 1000\)/);
 });

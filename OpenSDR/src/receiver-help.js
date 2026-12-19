@@ -69,6 +69,7 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
         // Auch Hinweise in modalen Dialogen muessen in deren oberster Ebene liegen.
         const host = pending.closest('dialog[open]') || document.body;
         if (popup.parentElement !== host) host.append(popup);
+        popup.dataset.station = pending.classList?.contains('station-row') ? 'true' : 'false';
         popup.textContent = content(pending, active); popup.hidden = false;
         active.setAttribute('aria-describedby', [description, popup.id].filter(Boolean).join(' '));
         width = popup.offsetWidth; height = popup.offsetHeight; refresh(pending);

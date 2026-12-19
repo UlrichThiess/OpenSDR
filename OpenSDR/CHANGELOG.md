@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.0.10 – Empfangsstart, Senderdetails und Radioskala
+
+- **Jetzt** aktualisiert Datum und Uhrzeit der Senderliste jede Sekunde in UTC. Der Zeitplan wechselt zur vollen Minute.
+- Doppel-PTT am Icom RC-28 startet den Empfang nach dem Neuladen auch bei noch gesperrtem Ton. Die Schaltfläche **Ton aktivieren** erscheint bei Bedarf.
+- Enge Kanalgruppen erhalten geordnete Beschriftungen auf beiden Seiten der Abstimmfrequenz.
+- Das Erklärungsfenster zeigt die verfügbare Sendeleistung, das ausgeschriebene Land und kompakte Standortangaben. Jede Sendezeit nennt die zugehörige Sprache. Der letzte Hörbericht entfällt.
+
 ## 2.3.0.9 – KiwiSDR-Datenrate und Senderdetails
 
 - Ein kleiner Balken im Empfängerfenster zeigt bei KiwiSDR die empfangene und die benötigte Datenrate. Das Erklärungsfenster zeigt die Einzelwerte für Ton und Wasserfall, Paketlücken und Audiopuffer.

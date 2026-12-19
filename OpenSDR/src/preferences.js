@@ -127,7 +127,8 @@ export function normalizePreferences(value, now = new Date()) {
     const date = input['station-date'];
     const validDate = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
     controls['station-date'] = !followNow && validDate ? date : iso.slice(0, 10);
-    controls['station-time'] = !followNow && typeof input['station-time'] === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(input['station-time']) ? input['station-time'] : iso.slice(11, 16);
+    // Der Sendeplan arbeitet minutengenau. Nur manuell gesetzte Sekunden gehoeren in die Sicherung.
+    controls['station-time'] = !followNow && typeof input['station-time'] === 'string' && /^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(input['station-time']) ? input['station-time'] : iso.slice(11, 16);
     return {
         version: 1, bandSelection: true, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
         rc28: rc28Settings(config.rc28),

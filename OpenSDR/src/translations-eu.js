@@ -21,7 +21,7 @@ export const appTexts = {
     "Koordinaten": ["Coordenadas", "Coördinaten", "Współrzędne", "Coordenadas"],
     "ab {0}": ["desde el {0}", "vanaf {0}", "od {0}", "desde {0}"],
     "bis {0}": ["hasta el {0}", "tot {0}", "do {0}", "até {0}"],
-    "Zuletzt gehört im {0}": ["Última recepción en {0}", "Laatst gehoord in {0}", "Ostatni odbiór · {0}", "Última receção em {0}"],
+    "Ton aktivieren": ["Activar audio", "Geluid inschakelen", "Włącz dźwięk", "Ativar áudio"],
     "Standortkennung": ["Código del sitio", "Locatiecode", "Kod lokalizacji", "Código do local"],
     "Sprache": ["Idioma", "Taal", "Język", "Idioma"],
     "Täglich": ["A diario", "Dagelijks", "Codziennie", "Diariamente"],

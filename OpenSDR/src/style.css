@@ -206,7 +206,7 @@ main { padding: 12px 0 20px; }
 .message-slot { position: relative; flex: 1 1 180px; min-width: 0; height: var(--header-control-height); }
 /* Meldung liegt ausserhalb des Textflusses und kann keine Bedienelemente verschieben. */
 .message { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; min-width: 0; color: #b9d1e0; font-size: 12px; }
-.message[hidden] { display: none; }
+.message[hidden], #audio-unlock[hidden] { display: none; }
 #message-text { min-width: 0; max-height: 32px; line-height: 16px; text-align: center; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .error-dialog { width: min(680px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 18px; color: #d7e8f1; background: #172231; border: 1px solid #b36666; border-radius: 10px; box-shadow: 0 16px 60px #0009; }
 .error-dialog::backdrop { background: #030a1380; }
@@ -308,6 +308,8 @@ main { padding: 6px 0; min-width: 0; }
 .station-utc[hidden] { display: none; }
 .station-utc label { flex: 1 1 90px; flex-direction: column; align-items: stretch; gap: 2px; }
 .station-utc label:first-child { flex-basis: 135px; }
+.station-utc label:has(#station-time) { flex-basis: 115px; }
+#station-time { font-variant-numeric: tabular-nums; }
 .station-utc button { align-self: flex-end; }
 .station-schedule { width: 100%; justify-content: space-between; cursor: pointer; }
 .station-options .time-field, .stations-filter .station-band { flex-wrap: nowrap; font-size: 14px; }
@@ -878,6 +880,7 @@ canvas[aria-controls="plot-menu"]:focus { outline: none; }
 .message-slot:has(.message:not([hidden])) .news-ticker-track { visibility: hidden; }
 
 .receiver-help-popup { position: fixed; z-index: 1200; max-width: min(360px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 12px 14px; border: 1px solid #618d99; border-radius: 7px; color: #dcecf2; background: #132431; box-shadow: 0 8px 26px #0008; font: 13px/1.5 system-ui, sans-serif; white-space: pre-wrap; pointer-events: none; }
+.receiver-help-popup[data-station="true"] { max-width: min(620px, calc(100vw - 16px)); }
 .receiver-help-popup[hidden] { display: none; }
 
 .kiwi-unavailable { display: none !important; }

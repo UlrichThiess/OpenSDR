@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { RtlSource } from '@jtarrio/webrtlsdr/radio.js';
 import { RTL2832U } from '@jtarrio/webrtlsdr/rtlsdr.js';
+import { receiverKey } from './receiver-profiles.js';
 import { RSP_FILTERS, isRspDuo } from './rsp-usb.js';
 
 // Die RTL-IDs entsprechen den unterstuetzten Geraeten von Web RTL-SDR 3.0.7.
@@ -22,10 +23,13 @@ export class UsbReceiverProvider {
         // Direkt im Klick anfordern. Abbruch laesst den laufenden Empfaenger unveraendert.
         return this.usb.requestDevice({ filters: USB_FILTERS }).then(device => { usbReceiverType(device); return device; });
     }
-    async authorizedDevice() {
+    async authorizedDevice(selected) {
         const devices = (await this.usb.getDevices()).filter(device =>
             USB_FILTERS.some(filter => device.vendorId === filter.vendorId && device.productId === filter.productId));
         if (devices.includes(this.device)) return this.device;
+        // Nach einem Neuladen ist die USB-Objektreferenz verloren, das Empfaengerprofil bleibt.
+        const matches = devices.filter(device => receiverKey(device, usbReceiverType(device)) === selected);
+        if (matches.length === 1) return matches[0];
         return devices.length === 1 ? devices[0] : null;
     }
     useDevice(device) {
