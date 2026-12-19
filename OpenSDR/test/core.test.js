@@ -7,7 +7,7 @@ import { ScopeLevels, waterfallColor, frequencyTicks, scopeBinIndex } from '../s
 import { MIN_HZ, MAX_HZ, changeDigit, snapFrequency, panFrequency, pointFrequency, LatestTuner } from '../src/frequency.js';
 import { normalizeLayout, insertionIndex, columnWidths, dockTarget } from '../src/layout.js';
 import { normalizePreferences, preferencesKey, readLocal, writeLocal } from '../src/preferences.js';
-import { WheelZoom, contrastFromDrag, levelOffsetFromDrag } from '../src/gestures.js';
+import { wheelZoomDelta, contrastFromDrag, levelOffsetFromDrag } from '../src/gestures.js';
 import { bands, bandAvailable, matchingBands, bandSettings } from '../src/bands.js';
 import { radioFixture } from './rds-signal.js';
 import { normalizeFavorites, dropFavorite, favoriteInsertion } from '../src/favorites.js';
@@ -118,27 +118,17 @@ test('Eingeklappte Bedienfenster und variable Fensterhoehen bleiben gespeichert'
     assert.ok(!restored.side.includes('stations'));
 });
 
-test('Mausrad sammelt kleine Impulse und begrenzt schnelle Ereignisfolgen', () => {
-    const wheel = new WheelZoom();
-    for (let t = 0; t < 200; t += 10) assert.equal(wheel.consume({ deltaY: 4 }, t), 0);
-    assert.equal(wheel.consume({ deltaY: 40 }, 200), -.5);
-    for (let t = 210; t < 500; t += 10) assert.equal(wheel.consume({ deltaY: 100 }, t), 0);
-    assert.equal(wheel.consume({ deltaY: 70 }, 520), 0);
-    assert.equal(wheel.consume({ deltaY: 70 }, 540), -.5);
-    const huge = new WheelZoom();
-    assert.equal(huge.consume({ deltaY: -5000 }, 0), 0);
-    assert.equal(huge.consume({ deltaY: -5000 }, 10), .5);
-});
-
-test('Zoom ignoriert horizontale Gesten und setzt bei Pause oder Richtungswechsel zurueck', () => {
-    const wheel = new WheelZoom();
-    assert.equal(wheel.consume({ deltaY: -80 }, 0), 0);
-    assert.equal(wheel.consume({ deltaY: 80 }, 20), 0);
-    assert.equal(wheel.consume({ deltaY: 80 }, 600), 0);
-    assert.equal(wheel.consume({ deltaY: 80, deltaX: 100 }, 610), 0);
-    assert.equal(wheel.consume({ deltaY: 3, deltaMode: 1 }, 620), -.5);
-    assert.equal(wheel.consume({ deltaY: 0 }, 1000), 0);
-    assert.equal(wheel.consume({ deltaY: NaN }, 1000), 0);
+test('Mausrad und Trackpad liefern kontinuierliche Zoomimpulse ohne Sperrzeit', () => {
+    const delta = deltaY => wheelZoomDelta({ deltaY });
+    assert.ok(delta(-1) > 0 && delta(-1) < .01);
+    assert.equal(delta(50) + delta(50), delta(100));
+    assert.equal(delta(5), -delta(-5));
+    assert.equal(delta(-5000), .25);
+    assert.equal(wheelZoomDelta({ deltaY: 3, deltaMode: 1 }), -.25);
+    assert.equal(wheelZoomDelta({ deltaY: 1, deltaMode: 2 }), -.25);
+    assert.equal(wheelZoomDelta({ deltaY: 80, deltaX: 100 }), 0);
+    assert.equal(delta(0), 0);
+    assert.equal(delta(NaN), 0);
 });
 
 test('Farbband-Ziehen aendert den Kontrast relativ und begrenzt beide Enden', () => {

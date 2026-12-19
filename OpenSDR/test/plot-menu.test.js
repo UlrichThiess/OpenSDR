@@ -29,7 +29,7 @@ function fixture(run) {
     window.innerWidth = 640; window.innerHeight = 480;
     const fields = Object.values(plotMenuFields).flat();
     const inputs = ['audio-frequency-min', 'audio-frequency-max'];
-    const elements = Object.fromEntries(['plot-menu', 'plot-zoom', 'plot-menu-title', 'plot-menu-close', ...fields, ...inputs,
+    const elements = Object.fromEntries(['plot-menu', 'plot-zoom-current', 'plot-zoom', 'plot-menu-title', 'plot-menu-close', ...fields, ...inputs,
         'spectrum', 'waterfall', 'audio-spectrum', 'audio-waterfall', 'audio-frequency'].map(id => [id, new Element()]));
     const menu = elements['plot-menu']; menu.hidden = true; menu.offsetWidth = 290; menu.offsetHeight = 260;
     document.getElementById = id => elements[id]; document.createElement = () => new Element();
@@ -55,9 +55,10 @@ function fixture(run) {
     document.addEventListener('change', save);
     try {
         const audio = initAudioFrequencyPlots(save);
-        initPlotMenu({ ...createRfZoom(state, save), 'audio-spectrum': audio.spectrum, 'audio-waterfall': audio.waterfall });
+        const rf = createRfZoom(state, save);
+        const controls = initPlotMenu({ ...rf, 'audio-spectrum': audio.spectrum, 'audio-waterfall': audio.waterfall });
         const open = (id, values = {}) => elements[id].parentElement.fire('contextmenu', { target: elements[id], clientX: 630, clientY: 470, ...values });
-        run({ elements, menu, document, window, open, snapshot, stored: () => stored, writes: () => writes, setAudioRange: bounds => { elements['audio-frequency-min'].value = bounds.min; elements['audio-frequency-max'].value = bounds.max; } });
+        run({ elements, menu, document, window, open, snapshot, plot: rf.spectrum, refresh: controls.refresh, stored: () => stored, writes: () => writes, setAudioRange: bounds => { elements['audio-frequency-min'].value = bounds.min; elements['audio-frequency-max'].value = bounds.max; } });
     } finally { Object.assign(globalThis, savedGlobals); }
 }
 
@@ -79,12 +80,13 @@ test('Alle vier Diagramme oeffnen aktuelle Einstellungen innerhalb des Fensters 
 });
 
 test('HF-Zoom gilt in beiden Fenstern; Audiomenues enthalten keinen Zoom und gemeinsame Audioachsen bleiben gespeichert', () => {
-    fixture(({ elements, open, snapshot, stored }) => {
+    fixture(({ elements, open, snapshot, stored, plot }) => {
         for (const [id, level] of [['spectrum', '3'], ['waterfall', '1']]) {
             open(id);
             assert.equal(elements['spectrum-resolution'].parentElement.hidden, false);
             const before = snapshot().preferences.controls;
             elements['plot-zoom'].value = level; elements['plot-zoom'].fire('change');
+            for (let time = 0; time < 800; time += 16) plot.advance(time);
             assert.deepEqual(stored().preferences.controls, { ...before, zoom: Number(level) });
             open(id === 'spectrum' ? 'waterfall' : 'spectrum');
             assert.equal(elements['plot-zoom'].value, level);
@@ -151,5 +153,22 @@ test('Audiomenue bewahrt manuell veraenderte Frequenzachsen ohne eine Zoomauswah
         open('audio-waterfall'); assert.equal(elements['plot-zoom'].parentElement.hidden, true);
         assert.equal(snapshot().preferences.controls['audio-frequency-min'], 123);
         assert.equal(snapshot().preferences.controls['audio-frequency-max'], 7654);
+    });
+});
+
+test('Sechs Zoomvorgaben und aktueller freier Faktor in beiden HF-Menues', () => {
+    fixture(({ elements, open, plot, refresh }) => {
+        plot.setZoom(Math.log2(3.125));
+        for (const id of ['spectrum', 'waterfall']) {
+            open(id);
+            const select = elements['plot-zoom'], current = elements['plot-zoom-current'];
+            assert.deepEqual(select.children.map(o => o.textContent), ['1×','2×','4×','8×','16×','32×']);
+            assert.equal(select.value, '');
+            assert.equal(current.textContent, '3,125×');
+            assert.equal(current.hidden, false);
+        }
+        plot.setZoom(5); refresh();
+        assert.equal(elements['plot-zoom'].value, '5');
+        assert.equal(elements['plot-zoom-current'].hidden, true);
     });
 });

@@ -129,7 +129,7 @@
         </div>
         <div class="message-slot"><div id="news-ticker" class="news-ticker" role="status" aria-live="polite" hidden><div class="news-ticker-viewport"><div class="news-ticker-track"></div></div></div><div class="message" id="message" hidden><span id="message-text" role="status" aria-live="polite"></span></div></div>
       </div>
-      <div class="topbar-right"><button id="audio-mute" aria-keyshortcuts="M" class="button button-quiet mute-button" type="button" aria-pressed="false">Stumm</button><div class="settings-dropdown">
+      <div class="topbar-right"><button id="kiwi-analysis" class="button button-quiet" type="button" hidden disabled>Analyse</button><button id="audio-mute" aria-keyshortcuts="M" class="button button-quiet mute-button" type="button" aria-pressed="false">Stumm</button><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
         <div id="settings-menu" class="settings-menu" role="dialog" aria-labelledby="settings-button" hidden>
           <div class="source-select"><span>Quelle</span><input id="source" type="hidden" value="usb" />
@@ -361,7 +361,22 @@
         <details id="audio-filter-favorites" class="audio-filter-favorites"><summary>Filterfavoriten</summary><div id="audio-filter-presets" class="preset-list" role="group" aria-label="Filterfavoriten"></div></details>
       </section>
 
-      <section class="stations-card" aria-label="Senderverzeichnis"><div class="stations-head"><div id="station-live" hidden><span class="section-label" id="station-kind"></span><h2 id="station-heading"></h2><p id="station-description">Programme des empfangenen Senderpakets</p></div><label class="search-field"><span class="sr-only">Sender oder Frequenz suchen</span><input id="station-search" type="search" placeholder="Sender, Ort, MHz / kHz suchen" /></label><details class="station-filter-details"><summary>Filter · Band und UTC</summary><div class="stations-filter"><label class="time-field">Band<select id="station-band"><option value="all">Alle</option><option value="sw">EiBi · KW</option><option value="fm">FM</option><option value="air">Flugfunk</option><option value="marine">See- und Binnenfunk</option><option value="dab">DAB</option><option value="local">Weitere Kanäle</option></select></label><label class="check-field"><input id="station-now" type="checkbox" checked /> EiBi-Zeitplan beachten</label><label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label><label class="time-field">Zeit (UTC)<input id="station-time" type="time" /></label><button id="station-use-frequency" type="button" class="filter-reset">Empfangsfrequenz suchen</button><button id="station-reset-time" type="button" class="filter-reset" data-help="Aktuelle UTC-Zeit verwenden">Jetzt</button></div></details></div><div class="station-summary"><span id="station-count">Lade Senderliste …</span><span id="station-source" hidden></span></div><div class="station-list" id="stations"><div class="empty-stations">Die EiBi-Datenbank wird geladen.</div></div><div class="stations-foot"><span>Quelle: <a href="https://www.eibispace.de/" target="_blank" rel="noopener">EiBi · Eike Bierwirth</a> · <a href="https://github.com/adswill/OnAir-channels" target="_blank" rel="noopener">OnAir-channels · CC0</a></span><span>UKW-Daten sind örtliche Beobachtungen ohne Zeitplan; Empfang abhängig vom Standort.</span></div></section>
+      <section class="stations-card" aria-label="Senderverzeichnis">
+        <div class="stations-head"><div id="station-live" hidden><span class="section-label" id="station-kind"></span><h2 id="station-heading"></h2><p id="station-description">Programme des empfangenen Senderpakets</p></div>
+          <label class="search-field"><span class="sr-only">Sender oder Frequenz suchen</span><input id="station-search" type="search" placeholder="Sender, Ort, MHz / kHz suchen" /></label>
+          <details class="station-filter-details"><summary>Filter · Band und UTC</summary><div class="stations-filter"><label class="time-field">Band<select id="station-band"><option value="all">Alle</option><option value="sw">KW-Rundfunk</option><option value="fm">FM</option><option value="air">Flugfunk</option><option value="marine">See- und Binnenfunk</option><option value="dab">DAB</option><option value="local">Weitere Kanäle</option></select></label><label class="check-field"><input id="station-now" type="checkbox" checked /> Zeitplan beachten</label><label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label><label class="time-field">Zeit (UTC)<input id="station-time" type="time" /></label><button id="station-use-frequency" type="button" class="filter-reset">Empfangsfrequenz suchen</button><button id="station-reset-time" type="button" class="filter-reset" data-help="Aktuelle UTC-Zeit verwenden">Jetzt</button></div></details></div>
+        <div class="station-summary"><span id="station-count">Lade Senderliste …</span><span id="station-status" hidden></span></div>
+        <div class="station-list" id="station-scroll">
+          <div class="station-columns" id="station-columns" role="row">
+            <span role="columnheader" aria-sort="ascending"><button type="button" data-sort="frequency">Frequenz</button></span>
+            <span role="columnheader"><button type="button" data-sort="name">Sender</button></span>
+            <span role="columnheader"><button type="button" data-sort="detail">Details</button></span>
+            <span role="columnheader"><button type="button" data-sort="time">UTC / Modus</button></span>
+            <span role="columnheader"><button type="button" data-sort="country">Land</button></span>
+          </div>
+          <div id="stations"><div class="empty-stations">Lade Senderliste …</div></div>
+        </div>
+      </section>
 
 
     </main>
@@ -433,7 +448,7 @@
     <label>Fluchtpunkt (°) <input id="spectrum-angle" type="number" min="-45" max="45" step="1" value="0" aria-label="Fluchtpunkt des Signalspektrums" disabled /></label>
     <label>Ansicht <select id="audio-spectrum-view" aria-label="Spektrumansicht"><option value="2d" selected>2D</option><option value="3d">3D</option></select></label>
     <label>Fluchtpunkt (°) <input id="audio-spectrum-angle" type="number" min="-45" max="45" step="1" value="0" aria-label="Fluchtpunkt des Audiospektrums" disabled /></label>
-    <label><span>Zoom</span><select id="plot-zoom" aria-label="Zoom"></select></label>
+    <label class="plot-zoom-label"><span>Zoom</span><select id="plot-zoom" aria-label="Zoom" aria-describedby="plot-zoom-current"></select><span id="plot-zoom-current" hidden></span></label>
     <label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.05">Sehr schnell</option><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
     <label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" data-help="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" data-help="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
     <label>Farben <select id="spectrum-palette" aria-label="Spektrumfarben"><option value="classic">Regenbogen</option><option value="gray" selected>Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>

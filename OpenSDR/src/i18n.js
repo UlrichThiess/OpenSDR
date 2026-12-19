@@ -12,6 +12,16 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-PT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "Analyse": "Analysis",
+    "Sender": "Station",
+    "Details": "Details",
+    "UTC / Modus": "UTC / Mode",
+    "Zeitplan beachten": "Use schedule",
+    "Sprache": "Language",
+    "Zielgebiet": "Target area",
+    "Täglich": "Daily",
+    "Priorität": "Priority",
+    "Beobachtungen": "Observations",
     "USB-Durchsatz": "USB throughput",
     "USB-Durchsatz zu niedrig": "USB throughput too low",
     "USB-Datenstrom unterbrochen": "USB stream interrupted",

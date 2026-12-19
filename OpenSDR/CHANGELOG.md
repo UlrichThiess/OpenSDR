@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.0.5 – KiwiSDR-Analyse, Signalzoom und Senderliste
+
+- Bei KiwiSDR speichert **Analyse** die letzten 60 Sekunden als lokale JSON-Datei. Lücken in der Paketfolge lassen bereits gepufferten Ton weiterlaufen. Der Direct-Sampling-Hinweis erscheint nur bei RTL-SDR.
+- Mausrad, Trackpad, Tastatur und RC-28 zoomen stufenlos. Das Rechtsklickmenü zeigt den aktuellen Faktor und bietet 1×, 2×, 4×, 8×, 16× und 32× an. Der Wasserfall verwendet beim Zoomen bereits berechnete Farbwerte.
+- Die Senderliste zeigt den sichtbaren Frequenzausschnitt und startet nach Frequenz aufsteigend. Alle fünf Spalten sind sortierbar. Die Anzeige verwendet bis einschließlich 1 MHz kHz und darüber MHz. Details und Herkunft der Daten stehen im Erklärungsfenster.
+
 ## 2.3.0.4 – KiwiSDR, ICOM RC-28 und Radioskala
 
 - Die KiwiSDR-Auswahl stoppt den Empfang. Beim Verbindungsstart ist die Statusabfrage auf zwei Sekunden begrenzt. Bei einer Zeitüberschreitung erscheint **Nicht erreichbar** mit den technischen Details im Erklärungsfenster.

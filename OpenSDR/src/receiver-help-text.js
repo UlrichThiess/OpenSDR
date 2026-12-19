@@ -403,6 +403,12 @@ export const modeHelp = [
 ];
 
 export const interfaceHelp = [
+    { id: 'kiwi-analysis', text: {
+        de: 'Speichert die letzten 60 Sekunden der KiwiSDR-Verbindung als lokale JSON-Datei. Enthalten sind Paketabstände, Audiopuffer und Verzögerungen im Browser. Ton, Frequenz und Empfängeradresse bleiben privat.',
+        en: 'Saves the last 60 seconds of KiwiSDR packet timing, audio buffering and browser delays in a local JSON file. Audio, frequency and receiver address are excluded.',
+        fr: 'Enregistre les 60 dernières secondes de réception KiwiSDR dans un fichier JSON local avec les intervalles des paquets, la mémoire tampon et les retards du navigateur. Sans son, fréquence ni adresse.',
+        it: 'Salva in un file JSON locale gli ultimi 60 secondi di intervalli dei pacchetti KiwiSDR, buffer audio e ritardi del browser. Audio, frequenza e indirizzo sono esclusi.'
+    } },
     { id: 'kiwi-receiver-info', text: {
         de: 'KiwiSDR liefert Audio, Spektrum und Wasserfall aus dem Internet. Die Auflösung stammt vom entfernten Gerät. Der Betreiber erhält Frequenz, Betriebsart und die öffentliche IP-Adresse des Anschlusses. Stoppen gibt den Empfangsplatz frei.',
         en: 'KiwiSDR delivers audio, spectrum and waterfall over the internet. Resolution depends on the remote device. The operator receives frequency, mode and the public IP address of the connection. Stopping releases the reception slot.',

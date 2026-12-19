@@ -277,3 +277,41 @@ test('Kein Wiederaufbau bei einem ausdruecklich deaktivierten Wasserfall', async
     assert.equal(f.sockets.length, 2); assert.equal(f.played.length, 2);
     assert.deepEqual(f.notices, ['spectrumMissing']);
 });
+
+test('Kiwi-Analyse trennt Paketabstand, Sequenzluecke, leeren Puffer und verzoegertes Zeichnen', async t => {
+    const f = connection(t), trace = f.client.trace, wf = f.sockets[0];
+    let time = 0;
+    trace.origin = 0; trace.now = () => time;
+    const player = f.client.player;
+    player.player = { context: { state:'running' }, targetBuffer:.3, maxBuffer:.8 };
+    player.play = () => ({ aheadMs:time > 400 ? -17 : 250, reason:time > 400 ? 'Audio-Puffer leer' : null });
+    wf.setup(); const snd = await f.play();
+    trace.frame(); wf.push(row());
+    time = 42; snd.push(audio(2)); trace.frame();
+    time = 510; snd.push(audio(4)); trace.frame();
+    time = 560; wf.push(row());
+    const report = trace.snapshot('test');
+    assert.equal(report.summary.SND.packets,3);
+    assert.equal(report.summary.SND.maxIntervalMs,468);
+    assert.equal(report.summary['W/F'].maxIntervalMs,560);
+    assert.equal(report.summary.sequenceGaps,1);
+    assert.equal(report.summary.minBufferMs,-17);
+    assert.equal(report.summary.maxFrameDelayMs,468);
+    assert.equal(report.summary.bufferEvents['Audio-Puffer leer'],1);
+    assert.equal(report.audio.targetMs,300);
+    assert.doesNotMatch(JSON.stringify(report), /receiver\.example|7100000|samples|auth|password|http:/);
+    // Ein Zeit- oder Sequenzsprung darf bereits gepufferte Samples nicht loeschen.
+    f.client.configure(); snd.push(audio(0xffffffff)); snd.push(audio(0));
+    assert.equal(trace.snapshot().summary.sequenceGaps,1);
+    time = 60561; snd.push(audio(1)); wf.push(row());
+    const recent = trace.snapshot();
+    assert.equal(recent.summary.sequenceGaps,0);
+    assert.equal(recent.summary.SND.packets,1);
+    assert.equal(recent.summary['W/F'].packets,1);
+    f.client.close();
+    time += 121000;
+    const frozen = trace.snapshot();
+    assert.equal(frozen.stopped,true);
+    assert.equal(frozen.toMs,60561);
+    assert.equal(frozen.summary.SND.packets,1);
+});

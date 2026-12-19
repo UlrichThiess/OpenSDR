@@ -32,27 +32,46 @@ export class RfWaterfall {
             }
         }
         this.width = width; this.height = height;
-        this.min = bounds.min; this.max = bounds.max; this.palette = palette;
+        this.min = bounds.min; this.max = bounds.max;
+        if (this.palette !== palette) {
+            this.palette = palette;
+            const bytes = new Uint8Array(256 * 4);
+            palette.forEach((color, i) => { bytes.set(color, i * 4); bytes[i * 4 + 3] = 255; });
+            this.colors = new Uint32Array(bytes.buffer);
+        }
         if (!width || !height || !this.lines.length) return;
         if (!this.image || this.image.width !== width || this.image.height !== height) {
             this.image = ctx.createImageData(width, height);
             this.pixels = new Uint32Array(this.image.data.buffer);
+            this.first = new Int32Array(width);
+            this.limit = new Int32Array(width);
         }
-        const data = this.image.data;
-        this.pixels.fill(background);
+        const { first, limit, colors, pixels } = this;
+        pixels.fill(background);
+        let previous;
         for (const line of this.lines) {
             const y = Math.round(line.y), end = Math.min(height, Math.round(line.y + line.height));
             if (y >= end) continue;
-            const start = (this.min - line.min) * line.scale;
-            const step = (this.max - this.min) * line.scale / width;
-            const offset = y * width * 4;
-            for (let x = 0; x < width; x++) {
-                const db = peakAtPixel(line.values, x, start, step);
-                if (db === null) continue;
-                const rgb = palette[colorIndex(line, db)], i = offset + x * 4;
-                data[i] = rgb[0]; data[i + 1] = rgb[1]; data[i + 2] = rgb[2]; data[i + 3] = 255;
+            const indices = line.indices;
+            // Die Pixelgrenzen nur einmal je zusammenhaengendem FFT-Raster berechnen.
+            if (!previous || previous.min !== line.min || previous.scale !== line.scale || previous.indices.length !== indices.length) {
+                const start = (this.min - line.min) * line.scale;
+                const step = (this.max - this.min) * line.scale / width;
+                for (let x = 0; x < width; x++) {
+                    first[x] = Math.min(indices.length, Math.max(0, Math.floor(start + x * step)));
+                    limit[x] = Math.max(0, Math.min(indices.length, Math.ceil(start + (x + 1) * step)));
+                }
+                previous = line;
             }
-            for (let j = y + 1; j < end; j++) data.copyWithin(j * width * 4, offset, offset + width * 4);
+            const offset = y * width;
+            for (let x = 0; x < width; x++) {
+                const from = first[x], to = limit[x];
+                if (from >= to) continue;
+                let peak = indices[from];
+                for (let i = from + 1; i < to; i++) if (indices[i] > peak) peak = indices[i];
+                pixels[offset + x] = colors[peak];
+            }
+            for (let j = y + 1; j < end; j++) pixels.copyWithin(j * width, offset, offset + width);
         }
         ctx.putImageData(this.image, 0, 0);
     }
@@ -61,11 +80,15 @@ export class RfWaterfall {
         for (const line of this.lines) line.y += rows;
         let reuse;
         while (this.lines.length && (this.lines.at(-1).y >= this.height || this.lines.length >= 4096)) {
-            reuse = this.lines.pop().values;
+            reuse = this.lines.pop();
         }
-        const copy = reuse?.length === values.length ? reuse : new Float32Array(values.length);
+        const copy = reuse?.values.length === values.length ? reuse.values : new Float32Array(values.length);
+        const indices = reuse?.indices.length === values.length ? reuse.indices : new Uint8Array(values.length);
         copy.set(values);
-        const line = { values: copy, utc, y: 0, height: rows, min: hz - rate / 2, scale: values.length / rate, floor, range };
+        const line = { values: copy, indices, utc, y: 0, height: rows, min: hz - rate / 2, scale: values.length / rate, floor, range };
+        // Die Pegelabbildung ist monoton. Der hoechste Farbindex entspricht
+        // dem staerksten Traeger. Rohwerte fuer die Messanzeige erhalten.
+        for (let i = 0; i < copy.length; i++) indices[i] = colorIndex(line, copy[i]);
         this.lines.unshift(line);
         const start = (this.min - line.min) * line.scale;
         const step = (this.max - this.min) * line.scale / this.width;

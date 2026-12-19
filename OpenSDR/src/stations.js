@@ -24,7 +24,7 @@ function csvRows(csv, separator) {
 
 export function parseEibi(csv) {
     return csvRows(csv, ';').slice(1).map((fields) => {
-        const [frequency, time, days, country, station, language, target, remarks, priority] = fields;
+        const [frequency, time, days, country, station, language, target, remarks, priority, startDate, endDate, ...extra] = fields;
         const match = /^(\d{4})-(\d{4})$/.exec(time || '');
         const khz = Number(frequency);
         if (!match || !Number.isFinite(khz) || !station) return null;
@@ -32,18 +32,20 @@ export function parseEibi(csv) {
         const end = Number(match[2].slice(0, 2)) * 60 + Number(match[2].slice(2));
         if (start >= 1440 || end > 1440 || end === start) return null;
         return { khz, start, end, days: days || '', country: country || '', station,
-            language: language || '', target: target || '', remarks: remarks || '', priority: Number(priority) };
+            language: language || '', target: target || '', remarks: remarks || '', priority: priority ? Number(priority) : null,
+            startDate, endDate, extra: extra.filter(Boolean).join(' · ') };
     }).filter(Boolean);
 }
 
 // Öffentliche CC0-Beobachtungen aus OnAir-channels (fm/DE.csv).
 export function parseFm(csv) {
     return csvRows(csv, ',').slice(1).map((fields) => {
-        const [city, frequency, , standard, network, , snr, reports, , lastSeen] = fields;
-        const khz = Number(frequency) * 1000;
+        const [city, frequency, bandwidth, standard, network, services, snr, reports, firstSeen, lastSeen] = fields;
+        const khz = Math.round(Number(frequency) * 1e6) / 1000;
         if (standard !== 'FM' || !Number.isFinite(khz) || khz < 87500 || khz > 108000 || !city) return null;
         return { khz, city, station: network || 'Programm unbekannt', country: 'DE',
-            language: '', target: city, fm: true, lastSeen, reports: Number(reports), snr: Number(snr) };
+            language: '', target: city, fm: true, firstSeen, lastSeen, bandwidth, services,
+            reports: reports ? Number(reports) : null, snr: snr ? Number(snr) : null };
     }).filter(Boolean);
 }
 
@@ -55,7 +57,7 @@ export function dabStationRows(stations, hz, ensemble = '', channel = '') {
         if (!row || !Number.isInteger(row.sid) || row.sid < 0 || row.sid > 65535 || seen.has(row.sid) || !['DAB', 'DAB+'].includes(row.format) || !Number.isFinite(row.start)) return false;
         seen.add(row.sid); return true;
     }).map(row => ({ dab: true, service: row.sid, khz: hz / 1000, station: typeof row.label === 'string' && row.label.trim() ? row.label.trim().slice(0, 128) : `0x${row.sid.toString(16).toUpperCase()}`,
-        format: row.format, channel, target: ensemble, country: '', language: '' }));
+        format: row.format, parameters: row, channel, target: ensemble, country: '', language: '' }));
 }
 
 const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss');
@@ -71,13 +73,14 @@ export function stationMatcher(query) {
         return row => {
             const mhz = unit === 'mhz' || (!unit && (row.local ? row.khz >= 10000 && value <= 1766 : value >= 30 && value <= (row.dab ? 240 : 200)));
             const khz = value * (mhz ? 1000 : unit === 'hz' ? .001 : 1);
-            return Math.abs(row.khz - khz) < 0.6 || (!unit && row.channel && Number(row.channel) === value);
+            return Math.abs(row.khz - khz) < 0.6 || (!unit && ((row.khz > 1000 && Math.abs(row.khz - value * 1000) < .001)
+                || (row.channel && Number(row.channel) === value)));
         };
     }
     const terms = text.replace(/(\d),(\d)/g, '$1.$2').split(/\s+/);
     return row => {
         if (!searchText.has(row)) searchText.set(row, fold([row.station, row.country, row.language, row.target,
-            row.channel, row.format, row.alias, row.mode].filter(Boolean).join(' ')));
+            row.channel, row.format, row.alias, row.mode, ...(row.sources || []).map(source => source.station)].filter(Boolean).join(' ')));
         const haystack = searchText.get(row);
         return terms.every(term => /^(cb|dab|bos|\d+)$/.test(term)
             ? (' ' + haystack + ' ').includes(' ' + term + ' ') : haystack.includes(term));
@@ -102,32 +105,63 @@ export function fmKey(hz, country, name, place) {
 }
 
 export function mergeStations(sources, local) {
-    const rows = [], known = new Map(), programs = new Set();
+    const rows = [], known = new Map(), programs = new Set(), received = new Map();
     for (const row of sources.concat(local)) {
         if (!row.fm) { rows.push(row); continue; }
         const hz = Math.round(row.khz * 1000);
         const key = fmKey(hz, row.country, row.station, row.city);
-        if (row.city) programs.add(hz + '/' + programKey(row.station));
+        const program = hz + '/' + programKey(row.station);
+        if (row.city) programs.add(program);
+        else if (row.live) received.set(program, row);
         const i = known.get(key);
         if (i === undefined) {
             known.set(key, rows.length);
             rows.push(row);
-        } else if (row.station.length < rows[i].station.length) rows[i] = row;
+        } else {
+            // Der kuerzere Anzeigetext darf keine Felder einer anderen Quelle verdraengen.
+            const previous = rows[i], display = row.station.length < previous.station.length ? row : previous;
+            rows[i] = { ...display, sources: [...(previous.sources || [previous]), row] };
+        }
     }
-    // Ein Ortsdatensatz enthaelt bereits den Namen aus dem Live-Signal.
-    return rows.filter(row => !row.fm || row.city || !programs.has(Math.round(row.khz * 1000) + '/' + programKey(row.station)));
+    // Laufende RDS-Kennung auch bei einem alleinigen OnAir-Ort erhalten.
+    return rows.filter(row => {
+        return !row.fm || row.city || !programs.has(Math.round(row.khz * 1000) + '/' + programKey(row.station));
+    }).map(row => {
+        if (!received.size || !row.fm || !row.city) return row;
+        const live = received.get(Math.round(row.khz * 1000) + '/' + programKey(row.station));
+        return live ? { ...row, sources: [...(row.sources || [row]), live] } : row;
+    });
 }
 
-export function matchingStations(rows, { band = 'all', query = '', currentOnly = true, date = new Date(), hz }) {
+// Gleichnamige Multiplexdienste mit ihrem lokalen Verzeichniseintrag verbinden.
+// Andere Dienste auf demselben Kanal gehoeren nicht in dieses Erklaerungsfenster.
+export function digitalSources(services, visible) {
+    if (!services.length) return services;
+    const directory = visible.filter(row => row.mode === 'DAB' || row.mode === 'DVB');
+    return services.map(service => {
+        const name = programKey(service.station);
+        const matches = directory.filter(row => row.khz === service.khz && row.mode === (service.dab ? 'DAB' : 'DVB')
+            && (row.service == null || row.service === service.service) && name && name === programKey(row.station));
+        return matches.length ? { ...service, sources: [service, ...matches] } : service;
+    });
+}
+
+export function inStationRange(row, bounds) {
+    if (!bounds) return true;
+    const hz = Math.round(row.khz * 1000);
+    return hz >= bounds.min && hz <= bounds.max;
+}
+
+export function matchingStations(rows, { band = 'all', query = '', currentOnly = true, date = new Date(), bounds }) {
     const matches = stationMatcher(query);
     const result = rows.filter(row => {
+        if (!inStationRange(row, bounds)) return false;
         const kind = row.band || (row.fm ? 'fm' : 'sw');
         if (band !== 'all' && kind !== band) return false;
         if (currentOnly && !row.local && !row.fm && !isOnAir(row, date)) return false;
         return matches(row);
     });
-    if (query) return result.sort((a, b) => a.khz - b.khz);
-    return result.sort((a, b) => Math.abs(a.khz - hz / 1000) - Math.abs(b.khz - hz / 1000));
+    return result.sort((a, b) => a.khz - b.khz);
 }
 
 function scheduledDay(days, utcDay) {

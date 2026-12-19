@@ -1,3 +1,4 @@
+import { KiwiAnalysis } from './kiwi-analysis.js';
 import { kiwiTarget, logKiwiFailure } from './kiwi-directory.js';
 
 export const KIWI_SPAN = 96000;
@@ -34,7 +35,8 @@ export function decodeKiwiMessage(buffer) {
 
 // Fortlaufende Interpolation erhaelt Phase und Laenge ueber Paketgrenzen.
 export class KiwiResampler {
-    constructor(input, output) { this.step = input / output; this.position = 0; this.previous = null; }
+    constructor(input, output) { this.step = input / output; this.reset(); }
+    reset() { this.position = 0; this.previous = null; }
     process(samples) {
         if (!samples.length) return new Float32Array();
         const data = this.previous === null ? samples : Float32Array.of(this.previous, ...samples);
@@ -54,6 +56,7 @@ const waterfallBins = 1024 * 2 ** 14;
 export class KiwiClient {
     constructor({ url, player, tuning, onError, onSpectrumStatus = () => {}, makeSocket = url => new WebSocket(url) }) {
         Object.assign(this, { url, player, tuning, onError, onSpectrumStatus, makeSocket });
+        this.trace = new KiwiAnalysis();
         this.session = Date.now() + Math.floor(Math.random() * 1000); this.closed = false;
         this.sampleVersion = 0; this.sampleTime = 0; this.maxFrequency = 30000000; this.calibration = 0;
         this.lastAudio = 0; this.db = -Infinity; this.sequence = null; this.frequencyOffset = 0;
@@ -72,6 +75,7 @@ export class KiwiClient {
         this.send(this.waterfall, `SET zoom=${zoom} cf=${center / 1000}`);
     }
     configure() {
+        this.trace.record('configure');
         if (this.readySound) this.tuneSound();
         if (this.readyWaterfall) this.tuneWaterfall();
         this.frame = null; this.sequence = null;
@@ -105,6 +109,7 @@ export class KiwiClient {
     spectrumNotice(code) {
         if (this.spectrumStatus === code) return;
         this.spectrumStatus = code;
+        this.trace.record('spectrum', { status: code || 'ok' });
         this.onSpectrumStatus(code);
     }
     setupWaterfall() {
@@ -171,12 +176,20 @@ export class KiwiClient {
             if (sound) this.fail(error);
             else this.waterfallLost(error.message);
         };
-        socket.onopen = () => { if (current()) this.send(socket, 'SET auth t=kiwi p='); };
+        socket.onopen = () => {
+            if (!current()) return;
+            this.trace.record('open', { stream });
+            this.send(socket, 'SET auth t=kiwi p=');
+        };
         socket.onmessage = event => {
             if (!current() || !(event.data instanceof ArrayBuffer)) return;
             try { this.receive(stream, socket, decodeKiwiMessage(event.data)); } catch (error) { failed(error); }
         };
-        socket.onerror = socket.onclose = () => failed(new Error('disconnected'));
+        socket.onerror = socket.onclose = event => {
+            if (!current()) return;
+            this.trace.record('disconnect', { stream, code: event?.code, clean: event?.wasClean });
+            failed(new Error('disconnected'));
+        };
         return socket;
     }
     release(socket) {
@@ -184,7 +197,7 @@ export class KiwiClient {
         socket.close();
     }
     receive(stream, socket, message) {
-        if (!message) return;
+        if (!message) { this.trace.record('ignored', { stream }); return; }
         if (message.tag === 'MSG') {
             const v = message.values;
             if (v.too_busy !== undefined || v.down !== undefined || v.redirect !== undefined || (v.badp !== undefined && v.badp !== '0')) {
@@ -203,6 +216,10 @@ export class KiwiClient {
             if (stream === 'SND' && v.sample_rate && !this.readySound) {
                 const rate = Number(v.sample_rate);
                 if (!(rate >= 8000 && rate <= 24000)) throw new Error('rate');
+                const player = this.player.player;
+                this.trace.audio = { inputHz: rate, outputHz: this.player.sampleRate,
+                    targetMs: player?.targetBuffer * 1000, limitMs: player?.maxBuffer * 1000,
+                    baseLatencyMs: player?.context?.baseLatency * 1000, outputLatencyMs: player?.context?.outputLatency * 1000 };
                 this.readySound = true; this.resampler = new KiwiResampler(rate, this.player.sampleRate);
                 for (const command of ['SET ident_user=OpenSDR', 'SET compression=0', 'SET squelch=0 max=0',
                     'SET genattn=0', 'SET gen=0 mix=-1', 'SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50']) this.send(socket, command);
@@ -222,12 +239,23 @@ export class KiwiClient {
                 this.startSound();
             }
         } else if (stream === 'SND' && message.tag === 'SND' && this.resampler) {
-            if (this.sequence !== null && message.sequence !== ((this.sequence + 1) >>> 0)) {
+            const received = this.trace.time();
+            const sequenceGap = this.sequence !== null && message.sequence !== ((this.sequence + 1) >>> 0);
+            if (sequenceGap) {
                 console.warn('[OpenSDR:KiwiSDR] Audiopaketluecke', { previous: this.sequence, sequence: message.sequence });
-                this.player.reset();
+                // Kein Interpolieren ueber eine Luecke. Bereits eingeplante
+                // Audiobloecke weiter abspielen, sonst fehlen erneut 300 ms.
+                this.resampler.reset();
             }
             this.sequence = message.sequence; this.lastAudio = Date.now(); this.db = message.db;
-            const audio = this.resampler.process(message.samples); this.player.play(audio, audio);
+            const audio = this.resampler.process(message.samples);
+            const timing = this.player.play(audio, audio);
+            this.trace.packet('SND', { sequence: message.sequence, sequenceGap,
+                blockMs: Math.round(audio.length * 10000 / this.player.sampleRate) / 10,
+                aheadMs: Number.isFinite(timing?.aheadMs) ? Math.round(timing.aheadMs * 10) / 10 : null,
+                reason: timing?.reason || (timing ? undefined : 'unscheduled'),
+                context: this.player.player?.context?.state,
+                processingMs: Math.round((this.trace.time() - received) * 10) / 10 }, received);
             if (!this.started) {
                 this.started = true; this.resolveStart();
                 if (this.retryPending) this.watchWaterfall();
@@ -237,7 +265,10 @@ export class KiwiClient {
             const start = message.start * this.maxFrequency / waterfallBins + this.frequencyOffset;
             const hz = this.tuning().hz;
             if (message.zoom > 14 || hz < start || hz > start + this.maxFrequency / 2 ** message.zoom ||
-                !message.values.some(value => value !== message.values[0])) return;
+                !message.values.some(value => value !== message.values[0])) {
+                this.trace.record('ignored', { stream }); return;
+            }
+            this.trace.packet('W/F');
             this.frame = message; this.sampleVersion++; this.sampleTime = performance.now();
             this.noWaterfall = this.reopened = this.restarted = false;
             this.spectrumNotice('');
@@ -261,12 +292,14 @@ export class KiwiClient {
         return { active, rmsDb: this.db, peakDb: this.db, clipped: false, unit: 'dBm', generation: this.session }; }
     fail(error, stream = 'SND') {
         if (this.closed) return;
+        this.trace.record('failure', { stream, timeout: error.message === 'timeout' });
         logKiwiFailure(this.url, error.message, { stream });
         const reject = this.rejectStart; this.rejectStart = null; this.close();
         if (reject) reject(error); else this.onError(error);
     }
     close() {
         if (this.closed) return;
+        this.trace.close();
         this.closed = true; clearTimeout(this.deadline); clearTimeout(this.wfTimer); clearInterval(this.keepalive);
         for (const socket of this.sockets) this.release(socket);
         this.waterfall = this.sound = null;

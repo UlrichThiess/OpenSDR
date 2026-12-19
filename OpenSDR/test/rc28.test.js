@@ -230,10 +230,15 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     assert.equal(active(), true);
     assert.equal(delta, -1);
     assert.equal(ui.volume.value, 65);
-    device.input(8, 1); device.input(8, 1);
+    let time = 0;
+    const finish = () => { for (let i = 0; i < 80 && zoom.moving; i++) zoom.advance(time += 16); };
+    device.input(1, 1);
+    zoom.advance(time += 16);
+    assert.ok(zoom.getFactor() > 1 && zoom.getFactor() < 2 ** (1 / 64));
+    device.input(8, 1); device.input(7, 1); device.input(1, 1); finish();
     assert.equal(zoom.getFactor(), Math.SQRT2);
-    device.input(100, 1); assert.equal(zoom.getFactor(), 32);
-    device.input(100, 2); assert.equal(zoom.getFactor(), 1);
+    device.input(100, 1); finish(); assert.equal(zoom.getFactor(), 32);
+    device.input(100, 2); finish(); assert.equal(zoom.getFactor(), 1);
     document.emit('mousemove');
     assert.equal(active(), false);
     device.input(8, 1); device.input(8, 1);

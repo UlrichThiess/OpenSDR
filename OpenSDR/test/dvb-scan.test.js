@@ -1,3 +1,6 @@
+import { stationWindow } from '../src/radio-dial-data.js';
+import { digitalSources, inStationRange } from '../src/stations.js';
+import { sortStations, stationCells } from '../src/station-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -483,11 +486,13 @@ test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten 
     let selected=1;
     const render=runInNewContext(code+'\nrenderStations',{$,t,tr,locale,document:{querySelector:make,createElement:make},
         state:{mode:'DVB',hz:570e6},dvbChannels:channels,formatMHz:hz=>hz/1e6,
+        plotBounds:()=>({min:566e6,max:574e6}),inStationRange,sortStations,stationWindow,digitalSources,stationDirectory:()=>[],
+        stationCells:(button,row)=>stationCells(button,row,[],{createElement:make}),
         dvb:{services:()=>rows,station:()=>rows[selected],standard:()=>'DVB-T2'},
         stationMatches:()=>true});
     render();
     const list=$('stations'), first=list.children[0], second=list.children[1];
-    list.scrollTop=42;
+    $('station-scroll').scrollTop=42;
     render();
     selected=0;
     render();
@@ -495,7 +500,7 @@ test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten 
     assert.equal(list.children[1],second);
     assert.equal(first['aria-pressed'],'true');
     assert.equal(second['aria-pressed'],'false');
-    assert.equal(list.scrollTop,42);
+    assert.equal($('station-scroll').scrollTop,42);
     rows.pop();
     render();
     assert.equal(list.children.length,1);

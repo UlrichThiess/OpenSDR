@@ -80,3 +80,26 @@ test('HF-Achse behaelt Startzone, setzt Abbrueche zurueck und trennt ihre Tastat
         axis.fire('keydown', { key: 'Home' }); assert.deepEqual(bounds, domain);
     });
 });
+
+test('Kontinuierlicher Zoom folgt Ziel und Richtungswechsel, manuelles Ziehen bricht ihn ab', () => {
+    const state = { zoom: 1 }, factors = [];
+    const { spectrum, waterfall } = createRfZoom(state, () => factors.push(state.zoom));
+    spectrum.animateTo(5);
+    for (let time = 0; time < 1000; time += 16) waterfall.advance(time);
+    assert.ok(factors.length > 10);
+    assert.ok(factors.every((value,i) => value > (factors[i-1] || 1) && value <= 32));
+    assert.equal(spectrum.getFactor(),32);
+    waterfall.zoomBy(-.07); spectrum.zoomBy(-.09);
+    spectrum.advance(1016);
+    const intermediate = spectrum.getFactor();
+    assert.ok(intermediate < 32 && intermediate > 2 ** (5 - .16));
+    waterfall.zoomBy(.01); spectrum.advance(1032);
+    assert.ok(spectrum.getFactor() > intermediate);
+    waterfall.setBounds({min: center - 92000, max: center + 150000},center,rate);
+    assert.equal(spectrum.advance(1048),false);
+    close(spectrum.getFactor(),rate/242000);
+    spectrum.animateTo(0);
+    for (let time = 1100; time < 2100; time += 20) waterfall.advance(time);
+    assert.equal(waterfall.getFactor(),1);
+    assert.equal(state.frequencyOffset,0);
+});

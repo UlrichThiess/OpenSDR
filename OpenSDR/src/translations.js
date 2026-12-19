@@ -1,5 +1,15 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Analyse", "Analyse", "Analisi"],
+    ["Sender", "Station", "Emittente"],
+    ["Details", "Détails", "Dettagli"],
+    ["UTC / Modus", "UTC / Mode", "UTC / Modo"],
+    ["Zeitplan beachten", "Respecter les horaires", "Usa gli orari"],
+    ["Sprache", "Langue", "Lingua"],
+    ["Zielgebiet", "Zone cible", "Area di destinazione"],
+    ["Täglich", "Tous les jours", "Ogni giorno"],
+    ["Priorität", "Priorité", "Priorità"],
+    ["Beobachtungen", "Observations", "Osservazioni"],
     ["USB-Durchsatz", "Débit USB", "Velocità USB"],
     ["USB-Durchsatz zu niedrig", "Débit USB insuffisant", "Velocità USB insufficiente"],
     ["USB-Datenstrom unterbrochen", "Flux USB interrompu", "Flusso USB interrotto"],

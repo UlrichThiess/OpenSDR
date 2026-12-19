@@ -11,15 +11,42 @@ export function createRfZoom(state, onChange) {
         const previous = { zoom: state.zoom, frequencyOffset: state.frequencyOffset || 0 };
         Object.assign(state, next); onChange(previous);
     };
+    let target = null, lastFrame = null;
+    const clamp = level => Math.max(0, Math.min(5, level));
+    const setLevel = level => {
+        const zoom = 2 ** clamp(level);
+        const limit = .5 - .5 / zoom;
+        apply({ zoom, frequencyOffset: Math.max(-limit, Math.min(limit, state.frequencyOffset || 0)) });
+    };
+    const stop = () => { target = lastFrame = null; };
     const shared = {
         getZoom: () => Math.log2(state.zoom),
         getFactor: () => state.zoom,
         bounds: (center, rate) => rfFrequencyBounds(center, rate, state.zoom, state.frequencyOffset || 0),
-        setBounds: (bounds, center, rate) => apply(rfFrequencyViewport(bounds, center, rate)),
-        setZoom: level => {
-            const zoom = 2 ** Math.max(0, Math.min(5, Math.round(level * 2) / 2));
-            const limit = .5 - .5 / zoom;
-            apply({ zoom, frequencyOffset: Math.max(-limit, Math.min(limit, state.frequencyOffset || 0)) });
+        setBounds(bounds, center, rate) { stop(); apply(rfFrequencyViewport(bounds, center, rate)); },
+        setZoom(level) { stop(); setLevel(level); },
+        animateTo(level) {
+            target = clamp(level);
+            if (target === shared.getZoom()) stop();
+        },
+        zoomBy(delta) {
+            const current = shared.getZoom();
+            // Gleichgerichtete Impulse addieren, beim Richtungswechsel sofort umkehren.
+            const base = target !== null && (target - current) * delta > 0 ? target : current;
+            shared.animateTo(base + delta);
+        },
+        get moving() { return target !== null; },
+        advance(time) {
+            if (target === null) return false;
+            const elapsed = lastFrame === null ? 16 : Math.max(0, Math.min(40, time - lastFrame));
+            lastFrame = time;
+            const current = shared.getZoom(), delta = target - current;
+            // Zeitbasierte Glaettung auf der logarithmischen Skala. Auch grosse
+            // Spruenge aus dem Menue ueber mehrere Bilder verteilen.
+            const amount = Math.min(elapsed / 55, Math.abs(delta) * (1 - Math.exp(-elapsed / 45)));
+            if (Math.abs(delta) - amount < .0005) shared.setZoom(target);
+            else setLevel(current + Math.sign(delta) * amount);
+            return true;
         }
     };
     return { spectrum: shared, waterfall: shared };

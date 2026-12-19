@@ -132,19 +132,29 @@ function lowerBound(entries, khz) {
     return a;
 }
 
+// Das Verzeichnis bleibt beim Zoomen sortiert. Nur den sichtbaren Teil
+// nach Band, Uhrzeit und Suchtext durchsuchen, einschliesslich beider Raender.
+export function stationWindow(sorted, { min, max }) {
+    const first = lowerBound(sorted, Math.ceil(min) / 1000);
+    const end = lowerBound(sorted, (Math.floor(max) + 1) / 1000);
+    return sorted.slice(first, end);
+}
+
 const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss');
 export function dialEntries({ min, max, hz: tuned, country, areas = [country], coverage = areas, range = null, plan, index = [], data, query = '', now = new Date(),
-    favorites = [], live = '', demo = false, dab = [] }) {
+    favorites = [], live = '', demo = false, dab = [], directory = false }) {
     const groups = new Map(), terms = fold(query).trim().split(/\s+/).filter(Boolean);
     const fmRows = new Map();
-    function collectFm(hz, name, place, station, km) {
+    function collectFm(hz, name, place, station, km, lat, lon) {
         const key = fmKey(hz, origin, name, place);
         const prior = fmRows.get(key);
-        if (!prior || name.length < prior.name.length) fmRows.set(key, { hz, name, place, origin, station, km });
+        const sites = directory ? (prior?.sites || []) : undefined;
+        sites?.push({ name, place, lat, lon });
+        if (!prior || name.length < prior.name.length) fmRows.set(key, { hz, name, place, origin, station, km, sites });
     }
     const distanceText = km => km === undefined ? '' : ' · ' + Math.round(km) + ' km';
     let origin = country;
-    function add(hz, width, name, rank = 1, detail = name, mode = 'NBFM', tuneHz = hz, service, station) {
+    function add(hz, width, name, rank = 1, detail = name, mode = 'NBFM', tuneHz = hz, service, station, sites) {
         // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
         if (mode === null || mode === 'DVB' ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
         if (terms.length) {
@@ -154,14 +164,16 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
         const group = groups.get(hz) || [];
         const target = { hz: tuneHz, mode, service, station };
-        const item = group.find(r => r.name === name && r.origin === origin && r.target.mode === mode && r.target.service === service && r.target.hz === tuneHz);
+        let item = group.find(r => r.name === name && r.origin === origin && r.target.mode === mode && r.target.service === service && r.target.hz === tuneHz);
         if (!item) {
-            group.push({ hz, width, name, rank, target, origin, details: [detail] });
+            item = { hz, width, name, rank, target, origin, details: [detail] };
+            group.push(item);
             groups.set(hz, group);
         } else {
             if (!item.details.includes(detail)) item.details.push(detail);
             if (rank > item.rank) Object.assign(item, { rank, width, target });
         }
+        if (directory && sites) (item.sites ??= new Map()).set(detail, sites);
     }
     function multiplex(rows, width, mode) {
         for (const [khz, network, services = []] of rows || []) {
@@ -211,7 +223,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
                     const km = range ? distanceKm(range, lat, lon) : undefined;
                     if (range && km > range.km) continue;
                     const [name, ...place] = label.split(' · ');
-                    collectFm(hz, name, place.join(' · '), undefined, km);
+                    collectFm(hz, name, place.join(' · '), undefined, km, lat, lon);
                 }
             }
             if (min < 137000000 && max >= 118000000) {
@@ -222,7 +234,8 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
                     if (range && km > range.km) continue;
                     const name = code + ' ' + type;
                     add(f, channel % 25 ? 7000 : 12000, name, type === 'TWR' ? 5 : 3,
-                        name + ' · ' + place + distanceText(km) + ' · ' + channelName('', (channel / 1000).toFixed(3)), 'AM');
+                        name + ' · ' + place + distanceText(km) + ' · ' + channelName('', (channel / 1000).toFixed(3)), 'AM',
+                        f, undefined, undefined, directory ? [{ name, place, lat, lon }] : undefined);
                 }
             }
             if (!areas.includes(origin)) continue;
@@ -245,7 +258,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     for (const row of fmRows.values()) {
         origin = row.origin;
         add(row.hz, 150000, row.name, row.station ? 2 : 3, row.name + ' · ' + row.place + distanceText(row.km),
-            'WBFM', row.hz, undefined, row.station);
+            'WBFM', row.hz, undefined, row.station, row.sites);
     }
     origin = country;
     const needsSite = hz => range && ((hz >= 87500000 && hz <= 108000000) || (hz >= 118000000 && hz < 137000000));
@@ -276,13 +289,13 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
 }
 
 // Die Senderliste nutzt dieselben Traeger, Betriebsarten und Ortsnamen wie die Skala.
-// Fuer das Verzeichnis gelten weder der sichtbare Ausschnitt noch der Skalenfilter.
+// Der sichtbare Ausschnitt wird erst beim Anzeigen aus dem Verzeichnis gefiltert.
 export function localStationRows({ region, country, areas, coverage, range, data, dab, favorites, demo, live, hz }) {
     const plan = dialPlan(region, country);
-    const groups = dialEntries({ min: 0, max: Infinity, country, areas, coverage, range, plan, data, dab, favorites, demo, live, hz });
+    const groups = dialEntries({ min: 0, max: Infinity, directory: true, country, areas, coverage, range, plan, data, dab, favorites, demo, live, hz });
     const rows = [];
     for (const group of groups) {
-        for (const { name, details, target, origin } of group.choices) {
+        for (const { name, details, target, origin, sites, width, rank } of group.choices) {
             for (const detail of details) {
                 const air = target.mode === 'AM' && target.hz >= 118000000 && target.hz < 137000000;
                 const marine = target.hz >= 156000000 && target.hz <= 162050000;
@@ -292,6 +305,7 @@ export function localStationRows({ region, country, areas, coverage, range, data
                 const place = detail.startsWith(station + ' · ') ? detail.slice(station.length + 3) : '';
                 const channel = air ? detail.match(/(\d{3}\.\d{3})$/)?.[1] : '';
                 rows.push({ local: true, band, fm, station, target: place, city: place,
+                    width, sites: sites?.get(detail), live: rank === 9 ? live.name : '', pi: rank === 9 ? live.pi : '', favorite: rank === 7, demo: rank === 8,
                     khz: target.hz / 1000, mode: target.mode, service: target.service,
                     country: europe.includes(country) && (air || marine || fm || target.mode === 'DAB' || target.mode === 'DVB' || target.mode === null || /^BOS |^CB /.test(name)) ? origin : '',
                     language: '', alias: name, channel });

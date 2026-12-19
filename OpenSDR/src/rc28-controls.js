@@ -64,12 +64,11 @@ export function initRc28({ settings, read, tune, step, zoom, toggleReception, sa
     const toggle = el('toggle'), panel = el('panel'), connect = el('connect'), status = el('status');
     const queue = dialQueue({ read, tune });
     const axis = document.getElementById('rf-frequency');
-    let bandwidth = false, zoomPulses = 0;
+    let bandwidth = false;
     const exitBandwidth = () => setBandwidth(false);
     function setBandwidth(active) {
         if (active === bandwidth) return;
         queue.clear();
-        zoomPulses = 0;
         bandwidth = active;
         axis.toggleAttribute('data-rc28-zoom', active);
         if (active) document.addEventListener('mousemove', exitBandwidth, true);
@@ -78,10 +77,7 @@ export function initRc28({ settings, read, tune, step, zoom, toggleReception, sa
     const turn = pulses => {
         const divisor = sensitivityDivisors[settings.sensitivity];
         if (!bandwidth) return queue.turn(pulses, divisor);
-        zoomPulses += pulses;
-        const steps = Math.trunc(zoomPulses / divisor);
-        zoomPulses %= divisor;
-        if (steps) zoom.setZoom(zoom.getZoom() + steps / 2);
+        zoom.zoomBy(pulses / (2 * divisor));
     };
     const caption = {
         smaller: text('step') + ' −', larger: text('step') + ' +', mute: t('Stumm'),
@@ -138,7 +134,6 @@ export function initRc28({ settings, read, tune, step, zoom, toggleReception, sa
     sensitivity.value = settings.sensitivity;
     sensitivity.addEventListener('change', () => {
         queue.clear();
-        zoomPulses = 0;
         settings.sensitivity = sensitivity.value;
         save();
     });

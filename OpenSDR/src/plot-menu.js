@@ -10,16 +10,18 @@ export function initPlotMenu(plots) {
     const zoom = document.getElementById('plot-zoom');
     const title = document.getElementById('plot-menu-title');
     const names = { spectrum: t('Spektrum'), waterfall: t('Wasserfall'), 'audio-spectrum': t('Spektrum'), 'audio-waterfall': t('Wasserfall') };
-    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-    const choices = Array.from({ length: 11 }, (_, i) => i / 2);
+    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
+    const choices = [0, 1, 2, 3, 4, 5];
+    zoom.replaceChildren(...choices.map(value => new Option(String(2 ** value) + '×', String(value))));
+    const current = document.getElementById('plot-zoom-current');
     let active = null, origin = null;
     const refresh = () => {
         if (zoom.parentElement.hidden) return;
         const level = active.getZoom();
-        const selected = choices.find(value => Math.abs(value - level) < .02);
-        zoom.replaceChildren(...choices.map(value => new Option(`${format.format(2 ** value)}×`, String(value))));
-        if (selected === undefined) zoom.append(new Option(t('Eigener Ausschnitt'), 'custom'));
-        zoom.value = selected === undefined ? 'custom' : String(selected);
+        const preset = choices.includes(level);
+        zoom.value = preset ? String(level) : '';
+        current.hidden = preset;
+        if (!preset) current.textContent = format.format(active.getFactor()) + '×';
     };
     const close = (restoreFocus = false) => {
         if (menu.hidden) return;
@@ -54,8 +56,8 @@ export function initPlotMenu(plots) {
         });
     }
     zoom.addEventListener('change', () => {
-        if (zoom.parentElement.hidden || zoom.value === 'custom') return;
-        active.setZoom(Number(zoom.value)); refresh();
+        if (zoom.parentElement.hidden || !choices.some(value => String(value) === zoom.value)) return;
+        active.animateTo(Number(zoom.value));
     });
     menu.addEventListener('keydown', event => {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
@@ -66,5 +68,5 @@ export function initPlotMenu(plots) {
     document.addEventListener('scroll', event => { if (!menu.contains(event.target)) close(); }, true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
     window.addEventListener('resize', () => close());
-    return { close };
+    return { close, refresh() { if (!menu.hidden) refresh(); } };
 }
