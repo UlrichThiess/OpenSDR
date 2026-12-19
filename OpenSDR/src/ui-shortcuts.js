@@ -9,7 +9,7 @@ export function shortcutBlocked(event, document) {
 
 export const modeKeys = { WBFM: 'W', USB: 'U', LSB: 'L', AM: 'A', NBFM: 'N', CW: 'C', DAB: 'D', DVB: 'V' };
 
-export function wireModeShortcuts(buttons, document = globalThis.document) {
+export function wireModeShortcuts(buttons, layout, document = globalThis.document) {
     const byKey = new Map();
     for (const button of buttons) {
         const key = modeKeys[button.dataset.mode];
@@ -21,7 +21,9 @@ export function wireModeShortcuts(buttons, document = globalThis.document) {
         const button = byKey.get(event.key?.toUpperCase());
         if (!button || button.disabled || shortcutBlocked(event, document)) return;
         event.preventDefault();
-        if (!event.repeat && button.getAttribute('aria-pressed') !== 'true') button.click();
+        if (event.repeat || button.getAttribute('aria-pressed') === 'true') return;
+        layout.showPanel('mode');
+        button.click();
     });
 }
 

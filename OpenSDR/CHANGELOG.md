@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.0.2 – Betriebsart per Tastatur
+
+- Beim Wechsel per Tastenkürzel öffnet sich das eingeklappte Fenster **Betriebsart**.
+
 ## 2.3.0.1 – Fensteranordnung und Senderliste
 
 - Rechts stehen im Standardlayout Audio, Bandwahl, Senderliste und DVB · Video in dieser Reihenfolge. Gespeicherte Fensterpositionen bleiben erhalten.

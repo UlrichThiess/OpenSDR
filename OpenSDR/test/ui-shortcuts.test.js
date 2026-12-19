@@ -49,9 +49,13 @@ test('Betriebsarten per Buchstabe beachten Dialoge, Eingaben, Modifikatoren und 
     const modes = ['WBFM', 'USB', 'LSB', 'AM', 'NBFM', 'CW', 'DAB', 'DVB'];
     const buttons = modes.map(mode => ({ dataset: { mode }, setAttribute(k,v) { this[k] = v; },
         getAttribute(k) { return this[k]; }, click: () => clicks.push(mode) }));
-    wireModeShortcuts(buttons, f.document);
+    const panels = [];
+    wireModeShortcuts(buttons, { showPanel: id => panels.push(id) }, f.document);
     assert.equal(buttons.map(b => b['aria-keyshortcuts']).join(''), 'WULANCDV');
-    for (const key of 'wuLaNCdv') assert.ok(f.document.fire('keydown', { key }).defaultPrevented);
+    for (const key of 'wuLaNCdv') {
+        assert.ok(f.document.fire('keydown', { key }).defaultPrevented);
+        assert.equal(panels.pop(), 'mode');
+    }
     assert.deepEqual(clicks, modes);
     for (const extra of [{ repeat: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }, { isComposing: true },
         { defaultPrevented: true }, { target: { isContentEditable: true } },
@@ -62,5 +66,6 @@ test('Betriebsarten per Buchstabe beachten Dialoge, Eingaben, Modifikatoren und 
     buttons[0]['aria-pressed'] = 'true';
     for (const key of 'dwf') f.document.fire('keydown', { key });
     f.modal(true); f.document.fire('keydown', { key: 'l' });
+    assert.deepEqual(panels, []);
     assert.deepEqual(clicks, modes);
 });

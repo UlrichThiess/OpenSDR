@@ -1401,7 +1401,7 @@ function wireControls() {
         changeMode(button.dataset.mode);
         if (button.dataset.mode === 'DVB' && state.mode === 'DVB' && (receiverSource() === 'demo' || state.hz < 470e6 || state.hz >= 694e6)) tune(dvbChannels[0].hz);
     }));
-    wireModeShortcuts(modeButtons);
+    wireModeShortcuts(modeButtons, layout);
     $('agc').addEventListener('change', async () => {
         $('gain').disabled = $('agc').checked;
         $('gain-value').textContent = $('agc').checked ? t('Automatisch') : `${$('gain').value} dB`;
