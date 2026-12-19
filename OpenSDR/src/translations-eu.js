@@ -7,7 +7,7 @@ export const appTexts = {
     "Programm unbekannt": ["Emisora desconocida", "Onbekende zender", "Nieznana stacja", "Emissora desconhecida"],
     "Bereich": ["Categoría", "Categorie", "Kategoria", "Categoria"],
     "Piratensender": ["Emisoras piratas", "Piratenzenders", "Radiostacje pirackie", "Rádios piratas"],
-    "Beobachtungsfrequenz": ["Frecuencia registrada", "Gemelde frequentie", "Zgłoszona częstotliwość", "Frequência registada"],
+    "Pirat": ["Pirata", "Piraat", "Pirat", "Pirata"],
     "Beobachtungsbereich": ["Rango de frecuencias registradas", "Gemeld frequentiebereik", "Zakres zgłoszonych częstotliwości", "Faixa de frequências registadas"],
     "KW Radio": ["Radio OC", "Kortegolfradio", "Radio KF", "Rádio OC"],
     "CB/PMR": ["CB/PMR", "CB/PMR", "CB/PMR", "CB/PMR"],

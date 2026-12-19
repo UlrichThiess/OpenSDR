@@ -48,7 +48,7 @@ add('pirate', [
     ['pirate-mw', 'Mittelwelle', 1.611, 1.8, 'AM', 'Beobachtungsbereich'],
     ['pirate-46', '46 m', 6.2, 6.4, 'AM', 'Beobachtungsbereich'],
     ['pirate-43', '43 m', 6.85, 6.99, 'AM', 'Beobachtungsbereich'],
-    ['pirate-9025', '9025 kHz', 9.0205, 9.0295, 'AM', 'Beobachtungsfrequenz']
+    ['pirate-9025', '9025 kHz', 9.0205, 9.0295, 'AM', 'Pirat']
 ]);
 add('broadcast', [
     ['lw', 'Langwelle', .1485, .2835, 'AM'], ['mw', 'Mittelwelle', .5265, 1.6065, 'AM'],

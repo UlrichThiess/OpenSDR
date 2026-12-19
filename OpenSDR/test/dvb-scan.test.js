@@ -497,8 +497,11 @@ test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten 
         stationMatches:()=>true});
     render();
     const list=$('stations'), first=list.children[0], second=list.children[1];
-    $('station-scroll').scrollTop=42;
+    assert.equal(list.style.paddingBottom,'21px');
+    assert.equal($('station-scroll').scrollTop,17);
+    $('station-scroll').scrollTop=8;
     render();
+    assert.equal($('station-scroll').scrollTop,8);
     selected=0;
     render();
     assert.equal(list.children[0],first);
@@ -507,8 +510,11 @@ test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten 
     assert.equal(second['aria-pressed'],'false');
     assert.equal(first['aria-current'],'true');
     assert.equal(second['aria-current'],'false');
-    assert.equal($('station-scroll').scrollTop,42);
+    assert.equal($('station-scroll').scrollTop,0);
+    assert.equal(list.style.paddingTop,'21px');
+    assert.equal(list.style.paddingBottom,'0px');
     rows.pop();
     render();
     assert.equal(list.children.length,1);
+    assert.equal(list.style.paddingBottom,'21px');
 });

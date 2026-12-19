@@ -403,7 +403,6 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station } = {}) {
     if (!scan) cancelDabSearch();
     const previous = state.hz;
     state.hz = Math.round(hz);
-    const selectionChanged = state.tunedStation !== station;
     state.tunedStation = station;
     updateReceiverControls();
     renderPresets.refreshActive();
@@ -413,7 +412,8 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station } = {}) {
     renderDigits();
     setAxes();
     if (previous === state.hz && !scan) {
-        if (selectionChanged) renderStations();
+        stationFocusHz = state.hz;
+        renderStations();
         persistPreferences();
         return;
     }
@@ -899,8 +899,13 @@ function refreshFavoriteBands() {
 
 function openFavoriteDialog(index = null) {
     const editing = Number.isInteger(index);
-    const receivedName = state.mode === 'DVB' ? dvb.station()?.label || '' : state.mode === 'DAB' ? dabView?.selectedName() || '' : state.mode === 'WBFM' ? rds.stationName : '';
-    const preset = editing ? state.custom[index] : { name: receivedName, hz: state.hz, mode: state.mode, service: state.mode === 'DVB' ? dvb.station()?.id : state.mode === 'DAB' && $('dab-service').value !== '' ? Number($('dab-service').value) : null };
+    const digital = state.mode === 'DVB' ? dvb.station()?.label : state.mode === 'DAB' ? dabView?.selectedName() : '';
+    const choice = state.tunedStation;
+    const name = digital || choice?.station || choice?.dialName || (state.mode === 'WBFM' ? rds.stationName : '');
+    const preset = editing ? state.custom[index] : {
+        name: (name || '').trim().slice(0, 32), hz: state.hz, mode: state.mode,
+        service: state.mode === 'DVB' || state.mode === 'DAB' ? selectedDigitalService(state.mode === 'DVB') : null
+    };
     if (!preset) return;
     favoriteDraft = { original: editing ? preset : null, index, preset };
     $('favorite-dialog-title').textContent = editing ? t('Favorit bearbeiten') : t('Favorit speichern');
@@ -944,6 +949,7 @@ function digitalStationElement(row) {
     button.disabled = row.dvb ? row.locked || row.internet : dabScanner.active;
     stationCells(button, row, state.custom);
     button.addEventListener('click', () => {
+        stationFocusHz = state.hz;
         if ($('station-search').value.trim()) selectStationBand(state.hz, row.mode, row.band);
         if (row.dvb) { dvb.select(row.service); layout.showPanel('video', true); }
         else selectDabService(row.service);
@@ -1166,14 +1172,17 @@ function renderStations() {
     }
     $('station-status').textContent = showLive ? tv ? dvb.station()?.label || t('Kein freies TV-Programm') : state.dabEnsemble || t('Warte auf DAB-Senderpaket …') : state.stationError;
     $('station-status').hidden = !showLive && !state.stationError;
-    const center = area === 'all' && !spectrum && !query && stationSort.key === 'frequency' &&
+    const byFrequency = stationSort.key === 'frequency';
+    // Nur unter Alle auch dann zur naechsten Frequenz springen, wenn kein Sender exakt passt.
+    const nearest = byFrequency && area === 'all' && !spectrum && !query &&
         (reset || changed || lastStationHz !== state.hz);
-    lastStationHz = state.hz;
     stationList.show(stationResults, {
-        reset, hz: stationSort.key === 'frequency' ? stationFocusHz ?? (center ? state.hz : null) : null, direction: stationSort.direction,
+        reset, focus: stationFocusHz != null || lastStationHz == null,
+        hz: stationFocusHz ?? (nearest ? state.hz : null), direction: byFrequency ? stationSort.direction : 0,
         tuned: { hz: state.hz, mode: state.mode, station: state.tunedStation, live: lastLiveStation },
         selected: digital ? selectedDigitalService(tv) : undefined
     });
+    lastStationHz = state.hz;
     stationFocusHz = null;
 }
 

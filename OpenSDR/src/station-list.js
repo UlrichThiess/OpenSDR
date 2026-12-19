@@ -36,6 +36,21 @@ export function nearestStation(rows, hz, direction) {
 export function createStationList(scroll, header, list, makeRow) {
     const height = 38, buffer = 24;
     let rows = [], first = 0, end = 0, tuned, selected;
+    let activeIndex = -1, before = 0, after = 0, lastSpace = 0;
+    function findActive(direction) {
+        if (!tuned || !rows.length) return -1;
+        const start = direction ? nearestStation(rows, tuned.hz, direction) : 0;
+        let match = -1;
+        for (let i = start; i < rows.length; i++) {
+            const row = rows[i];
+            if (direction && Math.round(row.khz * 1000) !== tuned.hz) break;
+            if (!isTuned(row, tuned, selected)) continue;
+            // Bei mehreren gleichnamigen Eintraegen hat die angeklickte Zeile Vorrang.
+            if (!tuned.station || row === tuned.station || row.sources?.includes(tuned.station)) return i;
+            if (match < 0) match = i;
+        }
+        return match;
+    }
     function highlight() {
         for (let i = first; i < end; i++) {
             const row = rows[i], element = list.children[i - first];
@@ -46,10 +61,10 @@ export function createStationList(scroll, header, list, makeRow) {
     }
     list.style.setProperty('--station-height', height + 'px');
     const viewport = () => Math.max(height, scroll.clientHeight - header.offsetHeight);
-    function paint(top, reset = false) {
+    function paint(top, reset = false, reposition = false) {
         const start = Math.max(0, Math.floor(top / height));
         const stop = Math.min(rows.length, Math.ceil((top + viewport()) / height));
-        if (!reset && (first === 0 || first <= start - 6) && (end === rows.length || end >= stop + 6)) return;
+        if (!reset && !reposition && (first === 0 || first <= start - 6) && (end === rows.length || end >= stop + 6)) return;
         const from = Math.max(0, start - buffer), to = Math.min(rows.length, stop + buffer);
         if (reset || from >= end || to <= first) {
             list.replaceChildren(...rows.slice(from, to).map(makeRow));
@@ -62,35 +77,52 @@ export function createStationList(scroll, header, list, makeRow) {
         }
         first = from;
         end = to;
-        list.style.paddingTop = first * height + 'px';
-        list.style.paddingBottom = (rows.length - end) * height + 'px';
+        list.style.paddingTop = before + first * height + 'px';
+        list.style.paddingBottom = after + (rows.length - end) * height + 'px';
+    }
+    function position(index, changed, reset) {
+        const space = viewport();
+        if (space !== lastSpace && activeIndex >= 0) index = activeIndex;
+        lastSpace = space;
+        const oldTop = scroll.scrollTop - before;
+        // Auch am Listenanfang und -ende nur so viel Platz wie zur Zentrierung noetig lassen.
+        const center = (space - height) / 2;
+        before = activeIndex < 0 ? 0 : Math.max(0, center - activeIndex * height);
+        after = activeIndex < 0 ? 0 : Math.max(0, center - (rows.length - 1 - activeIndex) * height);
+        const target = index >= 0 ? index * height - center : reset ? 0 : oldTop;
+        const top = Math.max(0, Math.min(before + target, before + rows.length * height + after - space));
+        paint(top - before, changed, true);
+        scroll.scrollTop = top;
     }
     const refresh = () => {
         if (!rows.length) return;
         const oldFirst = first, oldEnd = end;
-        paint(scroll.scrollTop);
+        paint(scroll.scrollTop - before);
         if (first !== oldFirst || end !== oldEnd) highlight();
     };
     scroll.addEventListener('scroll', refresh, { passive: true });
-    new scroll.ownerDocument.defaultView.ResizeObserver(refresh).observe(scroll);
+    const resize = new scroll.ownerDocument.defaultView.ResizeObserver(() => {
+        if (!rows.length || !scroll.clientHeight || viewport() === lastSpace) return;
+        position(activeIndex, false, false);
+        highlight();
+    });
+    resize.observe(scroll);
+    resize.observe(header);
     return {
-        show(next, { hz, direction, reset, selected: service, tuned: current }) {
+        show(next, { hz, direction, reset, focus, selected: service, tuned: current }) {
+            const changed = next !== rows;
+            const retuned = current?.hz !== tuned?.hz || current?.mode !== tuned?.mode ||
+                current?.station !== tuned?.station || current?.live !== tuned?.live || selected !== service;
             tuned = current;
             selected = service;
-            const changed = next !== rows;
             rows = next;
-            if (changed || hz != null) {
-                const space = viewport();
-                let index = hz == null ? -1 : nearestStation(rows, hz, direction);
-                if (hz != null && hz === tuned?.hz) {
-                    for (let i = index; i < rows.length && Math.round(rows[i].khz * 1000) === hz; i++) {
-                        if (isTuned(rows[i], tuned, selected)) { index = i; break; }
-                    }
-                }
-                const target = hz == null ? reset ? 0 : scroll.scrollTop : (index + .5) * height - space / 2;
-                const top = Math.max(0, Math.min(target, rows.length * height - space));
-                paint(top, changed);
-                scroll.scrollTop = top;
+            if (changed || retuned || reset || focus || hz != null) {
+                const previous = activeIndex;
+                activeIndex = findActive(direction);
+                // Reine Aktualisierungen der Sendezeiten sollen freies Scrollen nicht unterbrechen.
+                let index = retuned || reset || focus || activeIndex !== previous ? activeIndex : -1;
+                if (activeIndex < 0 && hz != null && direction && rows.length) index = nearestStation(rows, hz, direction);
+                position(index, changed, reset);
                 if (!rows.length) {
                     const empty = list.ownerDocument.createElement('div');
                     empty.className = 'empty-stations';

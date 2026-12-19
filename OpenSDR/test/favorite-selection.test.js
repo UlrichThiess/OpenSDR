@@ -79,3 +79,44 @@ test('Empfangene Namen, automatische Auswahl, Sender- und Kanalwechsel aktualisi
     api.updateDab({ stations });
     assert.deepEqual(active, [true, false, false, false, false]);
 });
+
+test('Neue Favoriten uebernehmen den angeklickten Namen aus Senderliste und Skala, bestehende behalten ihren Namen', async () => {
+    const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
+    const fields = {}, $ = id => fields[id] ??= { value:'', setCustomValidity(){}, showModal(){} };
+    const state = { hz:6150000, mode:'AM', custom:favorites };
+    const noop = () => {};
+    const api = runInNewContext(section('async function tune(', 'function changeMode(') +
+        section('async function tunePreset(', 'const favoriteBandPlan =') +
+        section('function openFavoriteDialog(', 'function syncStationClock(') +
+        section('function selectedDigitalService(', 'function digitalStationElement(') +
+        '({tunePreset, tune, openFavoriteDialog, draft:()=>favoriteDraft.preset})', {
+        $, state, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
+        renderStations:noop, renderDigits:noop, setAxes:noop, persistPreferences:noop,
+        isKiwi:()=>false, cancelDabSearch:noop, updateReceiverControls:noop, renderPresets:{refreshActive:noop},
+        dabView:{setFrequency:noop,selectedName:()=>'DAB Radio'}, dvb:{setFrequency:noop,station:()=>({id:42,label:'TV'})},
+        dab:{reset:noop}, shiftHistory:noop, audioPlayer:{reset:noop}, clearRds:noop, tuner:{set:noop},
+        rds:{stationName:'RDS',reset:noop}
+    });
+    const name = index => { api.openFavoriteDialog(index); return $('favorite-name').value; };
+    for (const station of ['Radio A','Radio B','Pirat']) {
+        await api.tunePreset({hz:6150000,mode:'AM',station:{station,khz:6150}});
+        assert.equal(name(),station);
+    }
+    await api.tunePreset({hz:6150000,mode:'AM',dialName:'Skalenname'});
+    assert.equal(name(),'Skalenname');
+    assert.equal(name(0),'Mein Sender A');
+    await api.tune(6100000);
+    assert.equal(name(),'');
+    state.mode='WBFM';
+    assert.equal(name(),'RDS');
+    await api.tunePreset({hz:97000000,mode:'WBFM',station:{station:'SWR3'}});
+    assert.equal(name(),'SWR3');
+    state.mode='DAB';
+    $('dab-service').value='123';
+    assert.equal(name(),'DAB Radio');
+    assert.equal(api.draft().service,123);
+    state.mode='DVB';
+    assert.equal(name(),'TV');
+    assert.equal(api.draft().service,42);
+});

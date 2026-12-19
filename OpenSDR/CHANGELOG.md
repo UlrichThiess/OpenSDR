@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.0.15 – Senderauswahl und Favoriten
+
+- Der gewählte Sender steht mittig im sichtbaren Teil der Liste. Die Hervorhebung kommt ohne seitlichen Strich aus.
+- Senderliste und Radioskala zeigen für unbenannte Piratensender den Namen **Pirat**.
+- Neue Favoriten übernehmen den gewählten Sendernamen als bearbeitbaren Vorschlag.
+
 ## 2.3.0.14 – Empfänger und Senderliste
 
 - Die Kopfzeile des Empfängers zeigt mittig die gemessene Datenrate und rechts die Quelle. Die KiwiSDR-Verbindungsdetails bleiben am Balken abrufbar. Die Schaltfläche **Analyse** entfällt.

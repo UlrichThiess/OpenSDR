@@ -198,7 +198,7 @@ main { padding: 12px 0 20px; }
 .station-row:hover, .station-row:focus-within { background: #213747; }
 .station-row:not([aria-current=true]):hover { box-shadow: inset 0 0 0 1px #4ed9c9; }
 .station-row:not([aria-current=true]):hover .station-name { color: #50e0cb; }
-.station-row[aria-current=true] { background: #204652; box-shadow: inset 3px 0 #5dd7e8; }
+.station-row[aria-current=true] { background: #204652; }
 .station-row[aria-current=true] .station-name { color: #fff; font-weight: 700; }
 .station-row strong { font: 600 13px system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #55dfca; }
 .station-row .station-name { font-size: 12px; }

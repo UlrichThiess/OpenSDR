@@ -18,7 +18,7 @@ export const english = {
     "Programm unbekannt": "Unknown station",
     "Bereich": "Category",
     "Piratensender": "Pirate radio",
-    "Beobachtungsfrequenz": "Reported frequency",
+    "Pirat": "Pirate",
     "Beobachtungsbereich": "Reported frequency range",
     "KW Radio": "SW radio",
     "CB/PMR": "CB/PMR",

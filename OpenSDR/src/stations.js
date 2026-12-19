@@ -78,10 +78,14 @@ export function parseEibi(csv) {
         const language = eibiLanguage(languageCode), target = eibiTarget(targetCode);
         const countryName = eibiTarget(country).label;
         const pirate = /\bpirates?\b/i.test(station);
-        return { khz, start, end, sites: site ? [site] : undefined, days: days || '', country: country || '', station,
+        const genericPirate = /^Various pirates$/i.test(station.trim());
+        return { khz, start, end, sites: site ? [site] : undefined, days: days || '', country: country || '',
+            station: genericPirate ? t('Pirat') : station,
             countryName, ...transmitterInfo(station, site?.name), language: language.label, target: target.label, languageCode, targetCode,
             ...(pirate && { band: 'pirate' }),
-            aliases: [countryName, language.aliases, target.aliases, pirate && 'Piratensender', pirate && t('Piratensender')].filter(Boolean).join(' '), siteCode: code, persistence: persistence ? Number(persistence) : null,
+            aliases: [countryName, language.aliases, target.aliases, genericPirate && station,
+                pirate && 'Piratensender', pirate && t('Piratensender')].filter(Boolean).join(' '),
+            siteCode: code, persistence: persistence ? Number(persistence) : null,
             startDate, endDate: dates?.[1], extra: extra.filter(Boolean).join(' · ') };
     }).filter(Boolean);
 }
@@ -89,8 +93,8 @@ export function parseEibi(csv) {
 // Europaeische Hoerberichte ohne festen Sender oder bestaetigten Zeitplan (BANDPLAN.md).
 export function pirateObservations() {
     return [1611, 1620, 1635, 6205, 6270, 6290].map(khz => ({
-        khz, band: 'pirate', station: t('Beobachtungsfrequenz'), target: t('Piratensender'),
-        aliases: 'Piratensender pirate radio', observation: true
+        khz, band: 'pirate', station: t('Pirat'), target: t('Piratensender'),
+        aliases: 'Piratensender pirate radio Beobachtungsfrequenz', observation: true
     }));
 }
 

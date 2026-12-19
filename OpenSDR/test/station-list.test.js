@@ -19,7 +19,8 @@ test('Alle springt zur naechsten Frequenz und laesst das gesamte Verzeichnis in 
         assert.equal(input[nearestStation(input, 0, direction)].khz, 3);
         assert.equal(input[nearestStation(input, 12000, direction)].khz, 9);
     }
-    const scroll = { ownerDocument: {defaultView:{ResizeObserver:class {observe(){}}}},
+    let resize;
+    const scroll = { ownerDocument: {defaultView:{ResizeObserver:class {constructor(cb){resize=cb;} observe(){}}}},
         addEventListener(type, cb) {this[type]=cb;}, clientHeight:220, scrollTop:0 };
     const list = Object.assign(element(), {
         style: {setProperty(key, value) {this[key]=value;}},
@@ -45,6 +46,30 @@ test('Alle springt zur naechsten Frequenz und laesst das gesamte Verzeichnis in 
         for (const child of list.children) assert.equal(child['aria-current'], String(child.i === 17715));
         assert.equal(first + list.children.length + parseInt(list.style.paddingBottom)/height, rows.length);
     }
+    const center = () => parseFloat(list.style.paddingTop) +
+        (list.children.findIndex(node => node['aria-current'] === 'true') + .5) * height - scroll.scrollTop;
+    for (const index of [0,1,2000,19998,19999,17711]) {
+        instance.show(rows,{tuned:{hz:index*1000,mode:'AM'},direction:1});
+        assert.equal(center(),95);
+        assert.equal(list.children.find(node => node['aria-current'] === 'true').i,index);
+        assert.ok(list.children.length < 100);
+    }
+    scroll.clientHeight=304;
+    resize();
+    assert.equal(center(),137);
+    const sorted = rows.slice().reverse();
+    instance.show(sorted,{tuned:{hz:17711000,mode:'AM'},direction:-1, reset:true});
+    assert.equal(center(),137);
+    assert.equal(scroll.scrollTop,(sorted.indexOf(rows[17711])+.5)*height-137);
+    const alphabetical = [rows[1], rows[0], rows[11], rows[34], rows[17711], rows[155], rows[1001], rows[200], rows[41]];
+    instance.show(alphabetical,{tuned:{hz:17711000,mode:'AM'},direction:0,reset:true});
+    assert.equal(center(),137);
+    assert.equal(scroll.scrollTop,4.5*height-137);
+    scroll.scrollTop=0;
+    instance.show(alphabetical,{tuned:{hz:17711000,mode:'AM'},direction:0});
+    assert.equal(scroll.scrollTop,0);
+    instance.show(alphabetical,{tuned:{hz:17711000,mode:'AM'},direction:0,focus:true});
+    assert.equal(center(),137);
 });
 
 test('Ein gezielt gewaehlter Gleichwellensender bleibt auch nach Gruppierung und Neuaufbau markiert', () => {
@@ -60,11 +85,26 @@ test('Ein gezielt gewaehlter Gleichwellensender bleibt auch nach Gruppierung und
         return list.children.map(el => el['aria-current'] === 'true');
     };
     assert.deepEqual(show(rows[0]), [true,false,false]);
+    assert.equal(list.style.paddingTop,'38px');
+    assert.equal(scroll.scrollTop,0);
     assert.deepEqual(show(rows[1]), [false,true,false]);
+    assert.equal(list.style.paddingTop,'0px');
     assert.deepEqual(show({dialName:'C'}), [false,false,true]);
+    assert.equal(scroll.scrollTop,38);
+    assert.equal(list.style.paddingBottom,'38px');
     assert.deepEqual(show(rows[1],6150000,'AM',rows.map(r=>({...r}))), [false,true,false]);
     assert.deepEqual(show(undefined,6150001), [false,false,false]);
     assert.deepEqual(show(undefined,6150000,'USB'), [false,false,false]);
+    const otherSlot = {...rows[0], start:300};
+    show(otherSlot,6150000,'AM',[rows[0],rows[1],otherSlot]);
+    assert.equal(scroll.scrollTop,38);
+    const empty = [];
+    list.ownerDocument = {createElement:element};
+    list.append = item => list.children.push(item);
+    show(undefined,6150000,'AM',empty);
+    show(undefined,6200000,'AM',empty);
+    assert.equal(list.children[0].className,'empty-stations');
+    assert.equal(list.style.paddingBottom,'0px');
 });
 
 test('Reine Frequenzeingabe unterscheidet Einheiten und Text und behaelt einzelne Hz', () => {
@@ -230,7 +270,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     for (const id of ['pirate-46', 'pirate-mw']) {
         selector.value = id;
         app.renderStations();
-        assert.ok(result.length && result.every(r => r.observation));
+        assert.ok(result.length && result.every(r => r.observation && r.station === 'Pirat'));
         $('station-now').checked=true;
         app.renderStations();
         assert.equal(result.length,0);
