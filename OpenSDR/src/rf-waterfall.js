@@ -108,3 +108,33 @@ function colorIndex(line, db) {
     if (db === null) return null;
     return Math.max(0, Math.min(255, Math.round((db - line.floor) * 255 / line.range)));
 }
+
+// Nur die gemeinsame Bildebene von Messwerten und Zeitmarken verschieben.
+// Ein Messblock umfasst bis zu 250 ms bei maximal 40 CSS-Pixeln/s.
+// Die Reserve am unteren Rand deckt auch die Rundung auf ganze Zeilen ab.
+export class WaterfallMotion {
+    constructor(layer) {
+        this.layer = layer;
+        this.reserve = 12;
+        layer.style.height = 'calc(100% + ' + this.reserve + 'px)';
+        this.reset();
+    }
+    reset() {
+        this.offset = 0;
+        this.last = null;
+        this.layer.style.transform = '';
+    }
+    push(rows, ratio) {
+        this.offset = Math.min(this.reserve, this.offset + rows / ratio);
+    }
+    frame(time, speed, playing) {
+        const elapsed = this.last === null ? 0 : Math.max(0, time - this.last);
+        this.last = time;
+        if (!this.offset) return;
+        this.offset = playing ? Math.max(0, this.offset - elapsed * speed / 1000) : 0;
+        this.layer.style.transform = this.offset ? 'translate3d(0, -' + this.offset + 'px, 0)' : '';
+    }
+    sampleY(y, visibleHeight, imageHeight) {
+        return (y * visibleHeight + this.offset) * imageHeight / (visibleHeight + this.reserve);
+    }
+}

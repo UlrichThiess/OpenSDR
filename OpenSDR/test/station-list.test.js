@@ -72,6 +72,39 @@ test('Alle springt zur naechsten Frequenz und laesst das gesamte Verzeichnis in 
     assert.equal(center(),137);
 });
 
+test('Die Mitte aller markierten Zeilen folgt der Abstimmung, kurze Listen bleiben oben', () => {
+    let resize;
+    const scroll = { ownerDocument:{ defaultView:{ ResizeObserver:class {constructor(cb){resize=cb;} observe(){}} } },
+        addEventListener(){}, clientHeight:220, scrollTop:0 };
+    const list = Object.assign(element(), { style:{setProperty(){}} });
+    const instance = createStationList(scroll, {offsetHeight:30}, list, row => ({
+        ...element(), row, getAttribute(key) { return this[key]; }
+    }));
+    const rows = Array.from({length:16}, (_,i) => ({station:'Radio '+i, khz:6000+Math.floor(i/4)}));
+    for (const direction of [1,-1,0]) {
+        const input = direction === 1 ? rows : direction === -1 ? rows.slice().reverse() : [...rows.slice(5), ...rows.slice(0,5)];
+        for (const hz of [6000000,6001000,6003000]) {
+            instance.show(input,{direction,reset:true,tuned:{hz,mode:'AM'}});
+            const marked = list.children.flatMap((item,i) => item['aria-current']==='true' ? [i] : []);
+            assert.equal(marked.length,4);
+            const center = (marked[0]+marked.at(-1)+1)*19;
+            assert.equal(parseFloat(list.style.paddingTop)+center-scroll.scrollTop,95);
+        }
+    }
+    const short = rows.slice(0,4);
+    instance.show(short,{direction:1,tuned:{hz:6000000,mode:'AM',station:short[3]}});
+    assert.equal(scroll.scrollTop,0);
+    assert.equal(list.style.paddingBottom,'0px');
+    scroll.clientHeight=106;
+    resize();
+    assert.equal(scroll.scrollTop,95);
+    scroll.clientHeight=250;
+    resize();
+    assert.equal(scroll.scrollTop,0);
+    assert.equal(list.style.paddingTop,'0px');
+    assert.equal(list.style.paddingBottom,'0px');
+});
+
 test('Ein gezielt gewaehlter Gleichwellensender bleibt auch nach Gruppierung und Neuaufbau markiert', () => {
     const scroll = { ownerDocument:{ defaultView:{ ResizeObserver:class {observe(){}} } },
         addEventListener(){}, clientHeight:114, scrollTop:0 };
@@ -85,19 +118,19 @@ test('Ein gezielt gewaehlter Gleichwellensender bleibt auch nach Gruppierung und
         return list.children.map(el => el['aria-current'] === 'true');
     };
     assert.deepEqual(show(rows[0]), [true,false,false]);
-    assert.equal(list.style.paddingTop,'38px');
+    assert.equal(list.style.paddingTop,'0px');
     assert.equal(scroll.scrollTop,0);
     assert.deepEqual(show(rows[1]), [false,true,false]);
     assert.equal(list.style.paddingTop,'0px');
     assert.deepEqual(show({dialName:'C'}), [false,false,true]);
-    assert.equal(scroll.scrollTop,38);
-    assert.equal(list.style.paddingBottom,'38px');
+    assert.equal(scroll.scrollTop,0);
+    assert.equal(list.style.paddingBottom,'0px');
     assert.deepEqual(show(rows[1],6150000,'AM',rows.map(r=>({...r}))), [false,true,false]);
     assert.deepEqual(show(undefined,6150001), [false,false,false]);
     assert.deepEqual(show(undefined,6150000,'USB'), [false,false,false]);
     const otherSlot = {...rows[0], start:300};
     show(otherSlot,6150000,'AM',[rows[0],rows[1],otherSlot]);
-    assert.equal(scroll.scrollTop,38);
+    assert.equal(scroll.scrollTop,0);
     const empty = [];
     list.ownerDocument = {createElement:element};
     list.append = item => list.children.push(item);

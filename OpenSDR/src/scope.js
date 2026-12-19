@@ -26,7 +26,8 @@ export class WaterfallClock {
     rows(now, speed = 'normal', ratio = 1) {
         const seconds = this.time === null ? 0 : Math.max(0, Math.min(.25, (now - this.time) / 1000));
         this.time = now;
-        const pixels = this.remainder + seconds * ({ fast: 40, normal: 20, slow: 8 }[speed] ?? 20) * ratio;
+        this.speed = { fast: 40, normal: 20, slow: 8 }[speed] ?? 20;
+        const pixels = this.remainder + seconds * this.speed * ratio;
         const rows = Math.floor(pixels);
         this.remainder = pixels - rows;
         return rows;

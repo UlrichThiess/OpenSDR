@@ -170,9 +170,7 @@ test('Schalter und Suchtext ueberleben Export und Import, alte Konfigurationen z
     assert.equal(saved['station-search'], 'EDDF');
 });
 
-test('Ortsdaten werden erst bei Bedarf geladen, beim Ausschalten wird die Zeichenflaeche freigegeben', async t => {
-    assert.equal(needsCountryData('DE', { min: 3500000, max: 3800000 }), false);
-    assert.equal(needsCountryData('CH', { min: 98000000, max: 100000000 }), true);
+function dialAnimation(t) {
     const callbacks = [];
     const env = {
         requestAnimationFrame: fn => callbacks.push(fn), window: { devicePixelRatio: 2 },
@@ -183,6 +181,52 @@ test('Ortsdaten werden erst bei Bedarf geladen, beim Ausschalten wird die Zeiche
         globalThis[key] = value;
         t.after(() => { if (original) Object.defineProperty(globalThis, key, original); else delete globalThis[key]; });
     }
+    return callbacks;
+}
+
+test('Radioskala behaelt bei Schwenks in beide Richtungen die beiden Senderzeilen bei', t => {
+    const callbacks = dialAnimation(t);
+    const favorites = Array.from({ length: 10 }, (_, i) => ({ hz: 99100000 + i * 100000, mode: 'WBFM', name: 'FM ' + i }));
+    const state = { region: '1', country: 'DE', favorites, stations: [] };
+    const toggle = { checked: true, addEventListener() {} };
+    const names = new Map(), ctx = { ...context, fillText(text, x, y) { if (text.startsWith('FM ')) names.set(text, y); } };
+    const canvas = { clientHeight: 150, getContext: () => ctx };
+    const waterfall = { clientWidth: 800, clientHeight: 300 };
+    const dial = initRadioDial({ canvas, waterfall, toggle, search: { value: '' }, read: () => state, load: () => new Promise(() => {}) });
+    let last = new Map();
+    for (const i of [1, 2, 3, 4, 3, 2, 1, 0]) {
+        const min = favorites[i].hz - 50000;
+        state.bounds = { min, max: min + 400000 };
+        state.hz = min + 150000;
+        names.clear();
+        dial.refresh(); callbacks.shift()();
+        assert.equal(names.size, 4);
+        assert.equal(new Set(names.values()).size, 2);
+        for (const [name, y] of names) if (last.has(name)) assert.equal(y, last.get(name), name);
+        last = new Map(names);
+    }
+});
+
+test('Auch zweizeilige Namen ueber einer Rahmenzeile bleiben beim Abstimmen auf ihrer Hoehe', () => {
+    const entries = [24, 52, 140, 186].map(hz => ({ hz, width: 10, name: 'Station ' + hz, rank: 5 }));
+    let previous = [];
+    for (const min of [0, 20, 45, 20, 0]) {
+        const visible = entries.filter(row => row.hz >= min);
+        const current = dialLabels(visible, { min, max: min + 600 }, min + 52, 600, 1, measure, 57, previous);
+        assert.equal(new Set(current.map(row => row.level)).size, 2);
+        for (const item of current) {
+            assert.ok(item.text);
+            const old = previous.find(row => row.hz === item.hz);
+            if (old) assert.equal(item.level, old.level);
+        }
+        previous = current;
+    }
+});
+
+test('Ortsdaten werden erst bei Bedarf geladen, beim Ausschalten wird die Zeichenflaeche freigegeben', async t => {
+    assert.equal(needsCountryData('DE', { min: 3500000, max: 3800000 }), false);
+    assert.equal(needsCountryData('CH', { min: 98000000, max: 100000000 }), true);
+    const callbacks = dialAnimation(t);
     const canvas = { hidden: true, clientHeight: 116, getContext: () => context };
     const toggle = { checked: false, addEventListener() {} };
     const search = { hidden: false, value: '', addEventListener() {} };

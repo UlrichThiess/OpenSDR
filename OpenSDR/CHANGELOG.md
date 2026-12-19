@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.0.16 – Senderliste, Radioskala und Wasserfall
+
+- Die Senderliste zentriert die markierten Einträge gemeinsam. Kurze Listen beginnen am oberen Rand.
+- Beim Verschieben der zweizeiligen Radioskala behalten sichtbare Sender ihre Zeile.
+- Der Signal-Wasserfall bewegt sich zwischen Messungen in kleineren Schritten. Laufgeschwindigkeit, Messwerte und Zeitbezug bleiben erhalten.
+
 ## 2.3.0.15 – Senderauswahl und Favoriten
 
 - Der gewählte Sender steht mittig im sichtbaren Teil der Liste. Die Hervorhebung kommt ohne seitlichen Strich aus.

@@ -36,20 +36,20 @@ export function nearestStation(rows, hz, direction) {
 export function createStationList(scroll, header, list, makeRow) {
     const height = 38, buffer = 24;
     let rows = [], first = 0, end = 0, tuned, selected;
-    let activeIndex = -1, before = 0, after = 0, lastSpace = 0;
-    function findActive(direction) {
+    let activeCenter = -1, before = 0, after = 0, lastSpace = 0;
+    function findActiveCenter(direction) {
         if (!tuned || !rows.length) return -1;
         const start = direction ? nearestStation(rows, tuned.hz, direction) : 0;
-        let match = -1;
+        let firstMatch = -1, lastMatch = -1;
         for (let i = start; i < rows.length; i++) {
             const row = rows[i];
             if (direction && Math.round(row.khz * 1000) !== tuned.hz) break;
             if (!isTuned(row, tuned, selected)) continue;
-            // Bei mehreren gleichnamigen Eintraegen hat die angeklickte Zeile Vorrang.
-            if (!tuned.station || row === tuned.station || row.sources?.includes(tuned.station)) return i;
-            if (match < 0) match = i;
+            if (firstMatch < 0) firstMatch = i;
+            lastMatch = i;
         }
-        return match;
+        // Bei gerader Anzahl liegt die Mitte zwischen zwei Zeilen.
+        return (firstMatch + lastMatch) / 2;
     }
     function highlight() {
         for (let i = first; i < end; i++) {
@@ -82,13 +82,14 @@ export function createStationList(scroll, header, list, makeRow) {
     }
     function position(index, changed, reset) {
         const space = viewport();
-        if (space !== lastSpace && activeIndex >= 0) index = activeIndex;
+        if (space !== lastSpace && activeCenter >= 0) index = activeCenter;
         lastSpace = space;
         const oldTop = scroll.scrollTop - before;
         // Auch am Listenanfang und -ende nur so viel Platz wie zur Zentrierung noetig lassen.
         const center = (space - height) / 2;
-        before = activeIndex < 0 ? 0 : Math.max(0, center - activeIndex * height);
-        after = activeIndex < 0 ? 0 : Math.max(0, center - (rows.length - 1 - activeIndex) * height);
+        const fits = rows.length * height <= space;
+        before = fits || activeCenter < 0 ? 0 : Math.max(0, center - activeCenter * height);
+        after = fits || activeCenter < 0 ? 0 : Math.max(0, center - (rows.length - 1 - activeCenter) * height);
         const target = index >= 0 ? index * height - center : reset ? 0 : oldTop;
         const top = Math.max(0, Math.min(before + target, before + rows.length * height + after - space));
         paint(top - before, changed, true);
@@ -103,7 +104,7 @@ export function createStationList(scroll, header, list, makeRow) {
     scroll.addEventListener('scroll', refresh, { passive: true });
     const resize = new scroll.ownerDocument.defaultView.ResizeObserver(() => {
         if (!rows.length || !scroll.clientHeight || viewport() === lastSpace) return;
-        position(activeIndex, false, false);
+        position(activeCenter, false, false);
         highlight();
     });
     resize.observe(scroll);
@@ -117,11 +118,11 @@ export function createStationList(scroll, header, list, makeRow) {
             selected = service;
             rows = next;
             if (changed || retuned || reset || focus || hz != null) {
-                const previous = activeIndex;
-                activeIndex = findActive(direction);
+                const previous = activeCenter;
+                activeCenter = findActiveCenter(direction);
                 // Reine Aktualisierungen der Sendezeiten sollen freies Scrollen nicht unterbrechen.
-                let index = retuned || reset || focus || activeIndex !== previous ? activeIndex : -1;
-                if (activeIndex < 0 && hz != null && direction && rows.length) index = nearestStation(rows, hz, direction);
+                let index = retuned || reset || focus || activeCenter !== previous ? activeCenter : -1;
+                if (activeCenter < 0 && hz != null && direction && rows.length) index = nearestStation(rows, hz, direction);
                 position(index, changed, reset);
                 if (!rows.length) {
                     const empty = list.ownerDocument.createElement('div');

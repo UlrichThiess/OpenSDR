@@ -275,7 +275,7 @@ function routeGroup(labels, levels, left, right) {
 
 // Nur die Grenzen in Hz bestimmen die Rahmenzeile. Ein eigener Durchlauf
 // platziert die Texte, ohne dabei Rahmen zu verschieben oder zu entfernen.
-export function dialLabels(entries, bounds, tuned, width, lanes, measure, available = lanes * rowHeight) {
+export function dialLabels(entries, bounds, tuned, width, lanes, measure, available = lanes * rowHeight, prior = []) {
     if (!lanes) return [];
 
     const order = entries.map(entry => {
@@ -286,12 +286,28 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
             active: tuned >= low && tuned < high, parts: captions(entry), text: '' };
     }).filter(e => e.right > e.left);
     const priority = (a, b) => b.active - a.active || b.rank - a.rank || a.distance - b.distance || a.hz - b.hz;
-    const ends = Array(lanes).fill(-Infinity);
+    order.sort((a, b) => a.low - b.low || priority(a, b));
+    // Zuerst weiterhin sichtbare Traeger reservieren. Ein neuer Sender am
+    // linken Rand darf die folgenden Rahmen nicht um eine Zeile verschieben.
+    const saved = new Map(prior.map(item => [item.hz, item]));
+    const reserved = Array.from({ length: lanes }, () => []);
+    for (const entry of order) {
+        const old = saved.get(entry.hz);
+        const row = reserved[old?.lane];
+        if (!row || row.at(-1)?.high > entry.low) continue;
+        entry.lane = old.lane;
+        row.push(entry);
+    }
+    const ends = Array(lanes).fill(-Infinity), next = Array(lanes).fill(0);
     const result = [], previous = [];
-    for (const entry of order.sort((a, b) => a.low - b.low || priority(a, b))) {
-        const lane = ends.findIndex(end => end <= entry.low);
+    let used = 0;
+    for (const entry of order) {
+        const lane = entry.lane ?? ends.findIndex((end, i) => end <= entry.low &&
+            entry.high <= (reserved[i][next[i]]?.low ?? Infinity));
         if (lane < 0) continue;
+        if (entry.lane != null) next[lane]++;
         ends[lane] = entry.high;
+        used = Math.max(used, lane + 1);
         entry.lane = lane;
         const neighbor = previous[lane];
         entry.spacing = neighbor ? entry.x - neighbor.x : Infinity;
@@ -300,7 +316,6 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
         result.push(entry);
     }
     // Nur wirklich benoetigte Rahmenzeilen reservieren. Den Rest fuer Namen verwenden.
-    const used = ends.filter(end => end > -Infinity).length;
     if (!used) return [];
     let lineHeight = textStep;
     if (used === 1 && result.filter(item => item.target?.mode === 'CW').length >= 3) {
@@ -312,7 +327,18 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
     const extra = Math.max(0, Math.floor((available - used * rowHeight) / lineHeight));
     const rows = Array.from({ length: used }, (_, lane) =>
         Array.from({ length: 1 + Math.floor(extra / used) + Number(lane < extra % used) }, () => []));
-    for (const entry of result.sort(priority)) {
+    // Beschriftungen koennen innerhalb einer Rahmenzeile ebenfalls zweizeilig sein.
+    // Die gespeicherte Zeile gilt nur solange der Traeger im Ausschnitt bleibt.
+    const pinned = new Set();
+    for (const entry of result) {
+        const old = saved.get(entry.hz), levels = rows[entry.lane];
+        if (old?.lane !== entry.lane || !(old.level < levels.length)) continue;
+        if (entry.target?.mode === 'CW' && levels.length > 2) continue;
+        entry.level = old.level;
+        pinned.add(entry.lane);
+    }
+    const retained = (a, b) => Number(b.level != null) - Number(a.level != null) || priority(a, b);
+    for (const entry of result.sort(retained)) {
         const { x, lane, parts } = entry;
         const full = parts.map(p => p.name).join(', ');
         const number = /^(?:BOS |CB |K)(\d+)$/.exec(full)?.[1];
@@ -329,7 +355,9 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
             const offset = text === number ? 5 : 18;
             const gap = text === number ? 2 : 4;
             for (const [level, row] of rows[lane].entries()) {
-                for (const dir of x + offset + size > width - 2 ? [-1, 1] : [1, -1]) {
+                if (entry.level != null && level !== entry.level) continue;
+                const preferred = saved.get(entry.hz)?.dir ?? (x + offset + size > width - 2 ? -1 : 1);
+                for (const dir of [preferred, -preferred]) {
                     const position = labelPosition(x, offset, size, level, dir);
                     if (position.x1 < 2 || position.x2 > width - 2) continue;
                     if (row.some(r => position.start < r.stop + gap && position.stop > r.start - gap)) continue;
@@ -343,7 +371,8 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
         }
     }
     for (const [lane, levels] of rows.entries()) {
-        routeLabels(levels, width);
+        if (!pinned.has(lane)) routeLabels(levels, width);
+        else if (levels.length <= 2) continue;
         const entries = result.filter(item => item.lane === lane);
         if (!entries.some(item => item.target?.mode === 'CW')) continue;
         arrangeCw(entries, levels.length, width, measure);
@@ -354,7 +383,8 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
     let offset = 0;
     const offsets = rows.map(row => {
         const start = offset;
-        offset += rowHeight + Math.max(0, row.findLastIndex(r => r.length)) * lineHeight;
+        // Die zweite Rahmenzeile bleibt auch beim Ein- und Ausblenden langer Namen auf gleicher Hoehe.
+        offset += rowHeight + (row.length - 1) * lineHeight;
         return start;
     });
     for (const entry of result) {
@@ -440,13 +470,13 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
         ctx.fillStyle = tunedColor + 'bf';
         ctx.fillRect(clamp(Math.floor(x), 0, width - 1), 0, 1, height);
     };
-    if (!bands.length && !entries.length) { markFrequency(); return hits; }
+    if (!bands.length && !entries.length) { cache.labels = []; markFrequency(); return hits; }
     // Von unten immer Band, Betriebsart, Leerzeile und dann die Belegungen.
     const bandY = height - 23, modeY = bandY - 17, bottom = modeY - frameHeight;
     const lanes = clamp(Math.floor((bottom + 4) / rowHeight), 0, 3);
     ctx.font = font;
     const measure = text => ctx.measureText(text).width;
-    const labels = cache.labels ??= dialLabels(entries, bounds, tuned, width, lanes, measure, bottom);
+    const labels = cache.labels ??= dialLabels(entries, bounds, tuned, width, lanes, measure, bottom, cache.prior);
     const top = labels.reduce((y, item) => Math.min(y, bottom - item.frameOffset - rowHeight -
         ((item.level || 0) + (item.lines?.length || 1) - 1) * item.lineHeight), modes.length ? modeY : bandY);
     const glass = ctx.createLinearGradient(0, top - 8, 0, height);
@@ -578,7 +608,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         const key = [bounds.min, bounds.max, hz, width, height, plotHeight, ratio, profile, state.range?.lat, state.range?.lon, state.range?.km,
             state.center?.lat, state.center?.lon, state.currentOnly === false ? 'all' : Math.floor(now.getTime() / 60000),
             demo, live?.name, live?.mode, live?.width, search.value, JSON.stringify(favorites)].join('/');
-        if (signature !== key || source !== stations) cache = {};
+        if (signature !== key || source !== stations) cache = { prior: cache.labels };
         else if (hovered === paintedHover) return;
         paintedHover = hovered;
         if (source !== stations) { source = stations; index = stationIndex(stations); }

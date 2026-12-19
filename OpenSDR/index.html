@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.3.0.15', error, stack: error?.stack,
+            const details = { version: '2.3.0.16', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.3.0.15" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.3.0.16" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.0.15</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.0.16</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -202,7 +202,11 @@
             </div>
             <div id="rf-waterfall-section" class="chart-wrap waterfall-chart frequency-chart">
               <div class="waterfall-legend"><div id="waterfall-gradient" role="slider" tabindex="0" aria-label="Wasserfallkontrast am Farbband" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="200" aria-valuenow="100" data-help="Kontrast: Farbband nach oben/unten ziehen · ↑/↓: fein einstellen · Doppelklick: 100 %"><span class="contrast-marker" aria-hidden="true"></span></div></div>
-              <canvas id="waterfall" aria-label="Wasserfalldiagramm" tabindex="0"></canvas><canvas id="waterfall-time" class="waterfall-time" aria-hidden="true"></canvas>
+              <div id="waterfall" role="img" aria-label="Wasserfalldiagramm" tabindex="0">
+                <div id="waterfall-scroll" aria-hidden="true">
+                  <canvas id="waterfall-image"></canvas><canvas id="waterfall-time" class="waterfall-time"></canvas>
+                </div>
+              </div>
               <canvas id="radio-dial" aria-label="Radioskala" role="img" hidden></canvas>
             </div>
           </div>
@@ -502,6 +506,6 @@
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.3.0.15"></script>
+  <script defer src="./assets/app.js?v=2.3.0.16"></script>
 </body>
 </html>

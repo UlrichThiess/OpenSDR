@@ -47,7 +47,7 @@ import { createRfZoom, resolutionForZoom } from './plot-zoom.js';
 import { rfFrequencyBounds, wireRfFrequency } from './rf-frequency.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { WaterfallRow } from './waterfall-row.js';
-import { RfWaterfall, peakAtPixel } from './rf-waterfall.js';
+import { WaterfallMotion, RfWaterfall, peakAtPixel } from './rf-waterfall.js';
 import { initPlotCursor } from './plot-cursor.js';
 import { wirePointerDrag } from './pointer-drag.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
@@ -252,6 +252,7 @@ let lastSpectrumVersion = 0;
 let rfLevelScale = null;
 let rfFrequencyScale = null, radioDial;
 const waterfallClock = new WaterfallClock();
+const waterfallMotion = new WaterfallMotion($('waterfall-scroll'));
 const waterfallRow = new WaterfallRow();
 const waterfallTimeline = new WaterfallTimeline();
 const waterfallSamples = new RfWaterfall();
@@ -354,9 +355,11 @@ function clearCharts() {
 
 function clearWaterfall() {
     waterfallClock.reset();
+    waterfallMotion.reset();
     waterfallTimeline.reset();
     waterfallSamples.reset();
-    const canvas = $('waterfall');
+    const canvas = $('waterfall-image');
+    paintWaterfallTimeline($('waterfall-time'), waterfallTimeline);
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#0c1724';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1245,13 +1248,15 @@ function paintCharts(utc = Date.now()) {
     // resize-Ereignisse sind keine Zeitstempel.
     if (typeof utc !== 'number') utc = Date.now();
     const chart = $('spectrum');
-    const waterfall = $('waterfall');
+    const waterfall = $('waterfall-image');
     resizeCanvas(chart);
     resizeCanvas(waterfall, true);
     const timeCanvas = $('waterfall-time');
-    if (timeCanvas.width !== waterfall.width || timeCanvas.height !== waterfall.height) { timeCanvas.width = waterfall.width; timeCanvas.height = waterfall.height; }
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
+    if (timeCanvas.width !== waterfall.width || timeCanvas.height !== waterfall.height) {
+        timeCanvas.width = waterfall.width; timeCanvas.height = waterfall.height;
+        paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
+    }
     setAxes();
     const ctx = chart.getContext('2d');
     const wctx = waterfall.getContext('2d');
@@ -1322,6 +1327,7 @@ function paintCharts(utc = Date.now()) {
     if (rows < waterfall.height) wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
     const indexAt = waterfallSamples.push(rows, levels.raw, utc, centerHz, measured, floor - 3, waterfallRange);
     waterfallRow.paint(wctx, waterfall.width, rows, palette, indexAt);
+    waterfallMotion.push(rows, ratio);
     paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
 }
 
@@ -1834,9 +1840,9 @@ function loop(time) {
     const drawing = visible && displayClock.ready(time);
     const measuring = performanceDiagnostics.active;
     if (measuring) performanceDiagnostics.frame(time, drawing);
+    if (moving || drawing) paintCharts();
+    if (visible) waterfallMotion.frame(time, waterfallClock.speed, state.playing);
     if (moving || drawing) {
-        const utc = Date.now();
-        paintCharts(utc);
         for (const cursor of rfCursors) cursor.refresh();
         if (drawing && measuring) performanceDiagnostics.mark('Signal + Wasserfall');
     }
@@ -1940,7 +1946,8 @@ radioDial = initRadioDial({
 });
 const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', onLeave: id === 'waterfall' ? radioDial.leave : undefined, read: (x, y) => {
     const bounds = plotBounds(), frequency = position => bounds.min + position * (bounds.max - bounds.min);
-    if (id === 'waterfall') return { frequency: frequency(x), detail: radioDial.detail(x, y), ...waterfallSamples.read(x * $(id).width, y * $(id).height) };
+    if (id === 'waterfall') return { frequency: frequency(x), detail: radioDial.detail(x, y), ...waterfallSamples.read(
+        x * waterfallSamples.width, waterfallMotion.sampleY(y, $(id).clientHeight, waterfallSamples.height)) };
     if ($('spectrum-view').value === '3d') { const point = spectrumHistory.pick(x, y); return { frequency: frequency(point.position), db: point.db }; }
     const level = spectrumBounds(); return { frequency: frequency(x), db: level.max - y * (level.max - level.min) };
 } }));
@@ -2003,7 +2010,7 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') persistPreferences();
     else if (state.playing) resumeReceiverAudio();
 });
-wireWaterfallPalette($('waterfall'), $('waterfall-gradient'), $('waterfall-palette'), persistPreferences);
+wireWaterfallPalette($('waterfall-image'), $('waterfall-gradient'), $('waterfall-palette'), persistPreferences);
 setAxes();
 const axisObserver = new ResizeObserver(setAxes);
 for (const id of ['spectrum', 'waterfall']) axisObserver.observe($(id));

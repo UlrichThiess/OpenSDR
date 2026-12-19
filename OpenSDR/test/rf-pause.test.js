@@ -7,7 +7,7 @@ import { ScopeLevels, WaterfallClock } from '../src/scope.js';
 import { WaterfallTimeline } from '../src/waterfall-time.js';
 import { SpectrumHistory3D } from '../src/spectrum-3d.js';
 import { WaterfallRow } from '../src/waterfall-row.js';
-import { RfWaterfall, peakAtPixel } from '../src/rf-waterfall.js';
+import { RfWaterfall, peakAtPixel, WaterfallMotion } from '../src/rf-waterfall.js';
 import { dialQueue } from '../src/rc28-controls.js';
 import { rfFrequencyBounds } from '../src/rf-frequency.js';
 
@@ -22,7 +22,7 @@ function display() {
         createImageData: (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }), putImageData() {} };
     const elements = {
         spectrum: { width: 4, height: 100, getContext: () => ctx },
-        waterfall: { width: 4, height: 100, getContext: () => wctx },
+        'waterfall-image': { width: 4, height: 100, getContext: () => wctx },
         'waterfall-time': { width: 4, height: 100 },
         averaging: { value: '0.3' }, 'peak-hold': { value: '10' }, 'waterfall-speed': { value: 'normal' },
         'waterfall-palette': { value: 'classic' }, 'spectrum-palette': { value: 'gray' }, 'spectrum-view': { value: '2d' }, 'spectrum-angle': { value: '0' }, 'sample-rate': { value: '2048000' }
@@ -35,7 +35,7 @@ function display() {
     const palette = new Array(256).fill([255, 255, 255]);
     const context = vm.createContext({ $, state, isKiwi: () => false, kiwi: null, spectrum, spec: new Float32Array(4), levels, smooth: levels.smooth,
         lastSpectrumVersion: 0, lastSpectrumTime: 0, performance: { now: () => now }, window: { devicePixelRatio: 1 },
-        waterfallClock: clock, waterfallRow: new WaterfallRow(() => ({ getContext: () => wctx })), waterfallTimeline: timeline, waterfallSamples: new RfWaterfall(), resizeCanvas() {}, paintWaterfallTimeline() {},
+        waterfallClock: clock, waterfallMotion: new WaterfallMotion({ style: {} }), waterfallRow: new WaterfallRow(() => ({ getContext: () => wctx })), waterfallTimeline: timeline, waterfallSamples: new RfWaterfall(), resizeCanvas() {}, paintWaterfallTimeline() {},
         setAxes() {}, paintGrid() {}, updateScopeAxes() {}, spectrumBounds: () => ({ min: -120, max: 0 }),
         ScopeLevels, peakAtPixel, paintSpectrumTrace, spectrumHistory,
         axisTicks: new Map(), plotBounds: () => rfFrequencyBounds(state.hz, Number(elements['sample-rate'].value), state.zoom, state.frequencyOffset), plotSpan: () => 2048000,
@@ -49,6 +49,60 @@ function display() {
             context.paintCharts(1700000000000 + time);
         }, stats: () => ({ fftReads, scrolls, rows, lines: structuredClone(lines) }) };
 }
+
+test('Zwischenbilder bewegen nur die Anzeige, mit unveraenderter Messung und passender Cursorzeit', () => {
+    const ui = display(), motion = ui.context.waterfallMotion;
+    ui.frame(1000, [-70, -45, -90, -55]);
+    ui.frame(1100, [-65, -40, -85, -50]);
+    motion.frame(1100, ui.clock.speed, true);
+    motion.frame(1200, ui.clock.speed, true);
+    ui.frame(1200, [-50, -30, -80, -40]);
+    const before = ui.stats(), timeline = JSON.stringify(ui.timeline);
+    assert.equal(before.rows, 4);
+    assert.equal(motion.offset, 2);
+    for (let frame = 1; frame <= 6; frame++) {
+        motion.frame(1200 + frame * 1000 / 60, ui.clock.speed, true);
+        assert.ok(Math.abs(motion.offset - (2 - frame / 3)) < 1e-8);
+        const y = motion.sampleY(.02, 88, ui.history.height);
+        const sample = ui.history.read(0, y);
+        assert.equal(sample.utc, 1700000000000 + (frame <= 5 ? 1100 : 1200));
+    }
+    assert.deepEqual(ui.stats(), before);
+    assert.equal(JSON.stringify(ui.timeline), timeline);
+    assert.equal(ui.history.lines.length, 2);
+    assert.match(motion.layer.style.height, /100%/);
+    motion.frame(1500, ui.clock.speed, true);
+    assert.equal(motion.offset, 0);
+    assert.equal(motion.layer.style.transform, '');
+});
+
+test('Vorschub bleibt fuer alle Geschwindigkeiten, Pixeldichten und Bildschirmraten messzeitgetreu', () => {
+    for (const [speed, rate] of [['slow', 8], ['normal', 20], ['fast', 40]]) {
+        for (const ratio of [1, 1.5, 2]) for (const fps of [60, 120]) {
+            const motion = new WaterfallMotion({ style: {} }), clock = new WaterfallClock();
+            let rows = 0, last = 0;
+            for (let frame = 0; frame <= fps * 5; frame++) {
+                const time = frame * 1000 / fps;
+                if (frame % (fps / 10) === 0) {
+                    const added = clock.rows(time, speed, ratio);
+                    rows += added;
+                    motion.push(added, ratio);
+                }
+                motion.frame(time, clock.speed, true);
+                const y = rows / ratio - motion.offset;
+                assert.ok(y >= last - 1e-8 && y - last <= rate / fps + 1e-8);
+                last = y;
+            }
+            motion.frame(5500, clock.speed, true);
+            assert.equal(motion.offset, 0);
+            assert.ok(Math.abs(rows / ratio - 5 * rate) <= 1 / ratio);
+            motion.push(2, ratio);
+            motion.frame(5510, clock.speed, false);
+            assert.equal(motion.offset, 0);
+            assert.equal(motion.layer.style.transform, '');
+        }
+    }
+});
 
 test('Spektrum und Wasserfall bleiben waehrend einer Tunerpause stehen und laufen mit neuen IQ-Daten weiter', () => {
     const ui = display();
