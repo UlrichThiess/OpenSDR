@@ -49,14 +49,14 @@ function dialogFixture() {
 }
 const click = element => element.dispatchEvent(new Event('click'));
 
-test('Warnung bleibt bis OK oder X offen; beide Spektren warnen je Ursache nur einmal', () => {
+test('Warnung schliesst mit Escape, OK oder X, beide Spektren warnen je Ursache nur einmal', () => {
     const f = dialogFixture(), state = { status: 'software', renderer: 'SwiftShader' };
     f.warnings.update({ status: 'webgl', renderer: 'Intel' }, 'Signal-3D'); assert.equal(f.dialog.opened, 0);
     f.warnings.update(state, 'Signal-3D'); f.warnings.update(state, 'Audio-3D');
     assert.equal(f.dialog.opened, 1); assert.match(f.text.textContent, /Software-Rendering/);
-    const cancel = new Event('cancel', { cancelable: true }); f.dialog.dispatchEvent(cancel);
-    assert.equal(cancel.defaultPrevented, true); click(f.dialog); assert.equal(f.dialog.open, true);
-    click(f.ok); assert.equal(f.dialog.open, false);
+    click(f.dialog); assert.equal(f.dialog.open, true);
+    if (f.dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) f.dialog.close();
+    assert.equal(f.dialog.open, false);
     f.warnings.update(state, 'Signal-3D'); assert.equal(f.dialog.opened, 1);
     f.warnings.update({ status: 'unavailable' }, 'Audio-3D');
     assert.equal(f.dialog.opened, 2); assert.doesNotMatch(f.text.textContent, /Software-Rendering/);

@@ -52,18 +52,22 @@ export function stationBandName(band) {
 
 export function stationCount(count, band, bounds) {
     const label = count === 1 ? t('1 Eintrag') : tr`${count.toLocaleString(locale)} Einträge`;
-    if (band) return label + ' · ' + stationBandName(band);
-    if (!bounds) return label;
+    const suffix = band ? ' · ' + stationBandName(band) : '';
+    if (!bounds) return label + suffix;
     const low = khz.format(Math.ceil(bounds.min) / 1000) + ' kHz';
     const high = khz.format(Math.floor(bounds.max) / 1000) + ' kHz';
-    return tr`${label} zwischen ${low} und ${high}`;
+    return tr`${label} zwischen ${low} und ${high}` + suffix;
 }
 
 export function stationMapUrl(row) {
     for (const source of row.sources || [row]) {
         const site = source.sites?.find(hasPosition);
-        if (site) return 'https://www.google.com/maps/@?api=1&map_action=map&center=' +
-            encodeURIComponent(site.lat + ',' + site.lon) + '&zoom=17&basemap=satellite';
+        if (!site) continue;
+        // Eine Bogenminute entspricht bis zu 1,85 km. Auch gerundete Orte im Bild halten.
+        const minute = value => Math.abs(value * 60 - Math.round(value * 60)) <= 0.00031;
+        const zoom = Number.isFinite(source.start) && minute(site.lat) && minute(site.lon) ? 14 : 17;
+        return 'https://www.google.com/maps/@?api=1&map_action=map&center=' +
+            encodeURIComponent(site.lat + ',' + site.lon) + '&zoom=' + zoom + '&basemap=satellite';
     }
     return null;
 }
@@ -96,7 +100,7 @@ function sourceDetails(row, center) {
         return [row.target, line(field(t('Kanal'), row.channel), field(t('Programm-ID'), row.service)), ...info];
     }
     return [
-        line('EiBi', row.country, row.language && field(t('Sprache'), row.language), field(t('Zielgebiet'), row.target)),
+        line('EiBi', row.country, row.language, field(t('Zielgebiet'), row.target)),
         line(schedule(row) + ' UTC', row.days || t('Täglich'), (row.startDate || row.endDate) && [dayMonth(row.startDate) || '…', dayMonth(row.endDate) || '…'].join(' – ')),
         line(row.remarks, field(t('Priorität'), row.priority), row.extra),
         ...(row.sites || []).map(site => siteDetails(site, center))

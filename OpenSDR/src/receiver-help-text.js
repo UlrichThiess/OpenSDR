@@ -547,3 +547,56 @@ settingsHelp.push(
     } },
     ...['rc28-f1', 'rc28-f2', 'rc28-ptt'].map(id => ({ id, text: rc28KeyHelp }))
 );
+
+interfaceHelp.push(
+    { id: 'station-search', text: {
+        de: 'Leerzeichen verbinden Suchbegriffe mit UND. „BBC English“ findet englische BBC-Sendungen. Auch Ort, Zielgebiet und Frequenz sind suchbar. Die Eingabe schaltet Spektrum und Zeitplan aus.',
+        en: 'All space-separated terms must match. “BBC English” finds BBC broadcasts in English. Places, target areas and frequencies are searchable. Typing turns off Spectrum and Schedule.',
+        fr: 'Tous les termes séparés par des espaces doivent correspondre. « BBC English » trouve les émissions en anglais. La saisie désactive le spectre et les horaires.',
+        it: 'Devono corrispondere tutti i termini separati da spazi. “BBC English” trova le trasmissioni BBC in inglese. La ricerca disattiva spettro e orari.',
+        es: 'Deben coincidir todos los términos separados por espacios. «BBC English» busca emisiones de la BBC en inglés. La búsqueda desactiva el espectro y el horario.',
+        nl: 'Alle woorden, gescheiden door spaties, moeten overeenkomen. “BBC English” vindt Engelse BBC-uitzendingen. Typen schakelt het spectrum en het uitzendschema uit.',
+        pl: 'Wszystkie słowa oddzielone spacjami muszą pasować. „BBC English” wyszukuje audycje BBC po angielsku. Wpisywanie wyłącza widmo i harmonogram.',
+        pt: 'Todos os termos separados por espaços devem corresponder. “BBC English” encontra emissões da BBC em inglês. A pesquisa desativa o espetro e o horário.'
+    } },
+    { id: 'station-area', text: {
+        de: 'Wählt einen Funkbereich und zeigt die zugehörigen Bänder an. „Alle“ umfasst das gesamte Verzeichnis. Die Empfangsfrequenz bleibt unverändert.',
+        en: 'Selects a category and lists its bands. All includes the entire directory. The receiver stays tuned.',
+        fr: 'Sélectionne une catégorie et ses bandes. Toutes les stations sont disponibles avec « Tout ». La fréquence ne change pas.',
+        it: 'Seleziona una categoria e le sue bande. Tutte le stazioni sono disponibili con “Tutte”. La frequenza non cambia.',
+        es: 'Selecciona una categoría y sus bandas. Todas las emisoras están disponibles con «Todas». La frecuencia no cambia.',
+        nl: 'Kiest een categorie en toont de bijbehorende banden. Alle omvat de hele lijst. De frequentie verandert niet.',
+        pl: 'Wybiera kategorię i pokazuje jej pasma. Opcja Wszystkie obejmuje cały wykaz. Częstotliwość się nie zmienia.',
+        pt: 'Seleciona uma categoria e mostra as respetivas bandas. Todas abrange a lista completa. A frequência mantém-se.'
+    } },
+    { id: 'station-band', text: {
+        de: 'Begrenzt die Senderliste auf ein Band des gewählten Bereichs. Die Bandgrenzen richten sich nach dem regionalen Bandplan.',
+        en: 'Limits the list to a band in the selected category. Band limits follow the regional band plan.',
+        fr: 'Limite la liste à une bande de la catégorie choisie. Les limites suivent le plan de bande régional.',
+        it: 'Limita la lista a una banda della categoria scelta secondo il piano regionale delle frequenze.',
+        es: 'Limita la lista a una banda de la categoría seleccionada según el plan de bandas regional.',
+        nl: 'Beperkt de lijst tot een band in de gekozen categorie volgens het regionale bandplan.',
+        pl: 'Ogranicza listę do pasma wybranej kategorii zgodnie z regionalnym planem pasm.',
+        pt: 'Limita a lista a uma banda da categoria escolhida conforme o plano de bandas regional.'
+    } },
+    { id: 'station-spectrum', text: {
+        de: 'Zeigt nur Frequenzen im sichtbaren Spektrum. Beim Zoomen und Verschieben folgt die Liste dem Ausschnitt. Bereich und Band bleiben wirksam.',
+        en: 'Shows only frequencies in the visible spectrum. The list follows zooming and panning. Category and band filters still apply.',
+        fr: 'Affiche les fréquences du spectre visible et suit le zoom et les déplacements. La catégorie et la bande restent actives.',
+        it: 'Mostra solo le frequenze nello spettro visibile e segue zoom e spostamenti. Categoria e banda restano attive.',
+        es: 'Muestra solo frecuencias del espectro visible y sigue el zoom y los desplazamientos. Se mantienen los filtros de categoría y banda.',
+        nl: 'Toont alleen frequenties in het zichtbare spectrum en volgt zoomen en verschuiven. Categorie en band blijven van toepassing.',
+        pl: 'Pokazuje tylko częstotliwości w widocznym widmie i śledzi zmiany skali oraz przesunięcia. Kategoria i pasmo nadal obowiązują.',
+        pt: 'Mostra apenas frequências do espetro visível e acompanha o zoom e o deslocamento. Mantém os filtros de categoria e banda.'
+    } },
+    { id: 'station-now', text: {
+        de: 'Filtert die EiBi-Sendungen in Liste und Radioskala nach Wochentag und Uhrzeit in UTC. Ausgeschaltet fasst die Liste die Sendezeiten eines Senders zusammen.',
+        en: 'Filters EiBi broadcasts in the list and dial by weekday and time in UTC. When off, the list groups broadcast times for each station.',
+        fr: 'Filtre les émissions EiBi dans la liste et sur le cadran par jour et heure UTC. Sans filtre, les horaires sont regroupés par station.',
+        it: 'Filtra le trasmissioni EiBi nella lista e sulla scala per giorno e ora UTC. Se disattivato, gli orari sono raggruppati per emittente.',
+        es: 'Filtra las emisiones EiBi de la lista y el dial por día y hora UTC. Si se desactiva, los horarios se agrupan por emisora.',
+        nl: 'Filtert EiBi-uitzendingen in de lijst en op de schaal op weekdag en UTC-tijd. Uitgeschakeld worden de tijden per zender gegroepeerd.',
+        pl: 'Filtruje audycje EiBi na liście i skali według dnia tygodnia i czasu UTC. Po wyłączeniu godziny są grupowane według stacji.',
+        pt: 'Filtra emissões EiBi na lista e na escala por dia e hora UTC. Quando desativado, os horários são agrupados por emissora.'
+    } }
+);

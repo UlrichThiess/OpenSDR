@@ -58,6 +58,20 @@ Die folgenden Zahlen beziehen sich auf beide Pakete einschließlich Deutschland.
 - **BOS Deutschland** zeigt analoge Kanalblöcke auf 8 m, 4 m, 2 m und 70 cm nach [VV BOS](https://www.bundesnetzagentur.de/DE/Fachthemen/Telekommunikation/Frequenzen/Firmennetze/BOS-Funk/VV_BOS.pdf?__blob=publicationFile&v=4). Die uneindeutigen Unterbandangaben 867–870 auf 8 m sind ausgespart. Die Skala enthält keine örtlichen Einsatzzuordnungen. TETRA erscheint als Bereich ohne Entschlüsselung.
 - **See- und Binnenfunk** zeigt ein vereinfachtes internationales UKW-Kanalraster mit getrennten Schiff- und Landfrequenzen bei Duplex, DSC und AIS. Regionale Kanalvarianten und Datenkanäle sind nur teilweise berücksichtigt. Das deutsche Paket ergänzt 205 Orts- und Kanalzuordnungen für Schleusen und Hebewerke einschließlich Grenzgewässern. Grundlagen sind die [Bundesnetzagentur](https://www.bundesnetzagentur.de/DE/Fachthemen/Telekommunikation/Frequenzen/Allgemeinzuteilungen/_DL/MobilfunkDectWlanCBFunk/vfg522023.pdf?__blob=publicationFile&v=1), das [Handbuch Binnenschifffahrtsfunk Deutschland vom 15.02.2025](https://www.yachtschule-meissen.de/images/Handbuch_BSF-Deutschland_2025-02-15.pdf) und die [Zentralkommission für die Rheinschifffahrt](https://www.ccr-zkr.org/files/documents/reglementRP/rp41de_pr_032026.pdf). Angaben vor einer betrieblichen Verwendung anhand aktueller amtlicher Unterlagen prüfen.
 
+### Standortkoordinaten
+
+EiBi liefert Standortkennungen und Koordinaten mit unterschiedlicher Auflösung. Der Google-Maps-Link zentriert die Satellitenansicht auf dieselbe Position, die OpenSDR für Richtung und Entfernung verwendet. Eine Bogenminute entspricht in Nord-Süd-Richtung rund 1,85 km. Für auf Minuten gerundete KW-Angaben verwendet die Karte daher Zoom 14, sonst Zoom 17. Eine Anlage kann mehrere Antennen umfassen.
+
+Für folgende Anlagen sind die Koordinaten der jeweiligen Standortartikel in Dezimalgrad übernommen. Die KW-Korrekturen bleiben beim erneuten Import des EiBi-Verzeichnisses erhalten.
+
+| Standort | Quelle | Breite | Länge |
+| --- | --- | ---: | ---: |
+| Datteln, Europa 24 (`D-dt`) | [Sendeanlagen in Nordrhein-Westfalen](https://de.wikipedia.org/wiki/Liste_von_Sendeanlagen_in_Nordrhein-Westfalen) | 51,643333 | 7,330278 |
+| Woofferton (`G-w`) | [Woofferton transmitting station](https://en.wikipedia.org/wiki/Woofferton_transmitting_station) | 52,3098 | −2,7204 |
+| Yamata (`J-y`) | [八俣发射台](https://zh.wikipedia.org/wiki/%E5%85%AB%E4%BF%A3%E5%8F%91%E5%B0%84%E5%8F%B0) | 36,17222 | 139,825 |
+| Blauen (UKW) | [Sender Blauen](https://de.wikipedia.org/wiki/Sender_Blauen) | 47,777806 | 7,701556 |
+| Freiburg-Lehen (UKW) | [Sender Freiburg-Lehen](https://de.wikipedia.org/wiki/Sender_Freiburg-Lehen) | 48,013389 | 7,793667 |
+
 ### Datenpflege
 
 `public/radio-dial-de.json` enthält UKW-Einträge als Frequenz in 100-kHz-Schritten und Name mit Ort. Flugfunkzeilen enthalten Kanalbezeichnung in kHz, Platzkennung, Ort und Dienst. Bei beiden Datentypen folgen, soweit bekannt, Breitengrad und Längengrad in Dezimalgrad. `locks` ordnet Kanalnummern den Ortsnamen zu. `npm run build` erstellt daraus `assets/radio-dial-de.js` für die Web- und Offline-Fassung. Das Paket wird gemeinsam mit der Anwendung aktualisiert. Die Quellen der separaten Senderliste stehen in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

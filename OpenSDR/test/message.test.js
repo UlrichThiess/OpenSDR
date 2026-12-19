@@ -23,13 +23,15 @@ test('Hinweise verschwinden automatisch; identische Meldungen verlaengern ihre A
     timer.fn(); assert.equal(f.element.hidden, true); assert.equal(f.text.textContent, '');
 });
 
-test('Fehler bleiben im eigenen Fenster, werden kopiert und lassen sich nur mit X schliessen', async () => {
+test('Fehler bleiben im eigenen Fenster, werden kopiert und lassen sich mit Escape und X schliessen', async () => {
     const copied = [], f = fixture(async value => copied.push(value));
     f.show('Hinweis'); f.show.hold('Empfangsfehler'); await settle();
     assert.equal(f.timers.size, 0); assert.equal(f.element.hidden, true); assert.equal(f.dialog.open, true);
     assert.deepEqual(copied, ['Empfangsfehler']);
-    const cancel = new Event('cancel', { cancelable: true }); f.dialog.dispatchEvent(cancel);
-    assert.equal(cancel.defaultPrevented, true); assert.equal(f.dialog.open, true);
+    const cancel = new Event('cancel', { cancelable: true });
+    if (f.dialog.dispatchEvent(cancel)) f.dialog.close();
+    assert.equal(f.dialog.open, false);
+    f.show.hold('Empfangsfehler'); await settle();
     f.show(''); f.show.release(); f.show('Empfang aktiv');
     [...f.timers.values()][0].fn(); assert.equal(f.dialog.open, true); assert.equal(f.errorText.textContent, 'Empfangsfehler');
     click(f.close); assert.equal(f.dialog.open, false);

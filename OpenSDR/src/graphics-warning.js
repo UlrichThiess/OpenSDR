@@ -12,7 +12,6 @@ const messages = {
 export function initGraphicsWarning({ dialog, text, close, ok, log = consoleDiagnostics }) {
     const states = {}, seen = new Set();
     let visible = [];
-    dialog.addEventListener('cancel', event => event.preventDefault());
     for (const button of [close, ok]) button.addEventListener('click', () => dialog.close());
     return {
         update(capability, label) {

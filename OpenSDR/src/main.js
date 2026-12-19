@@ -530,12 +530,8 @@ async function startReception(audioReady) {
     status($('source').value === 'demo' ? t('Testsignal aktiv') : t('Empfang aktiv'), 'connected');
 }
 
-async function toggleReceiver({ fromRc28 = false } = {}) {
+async function toggleReceiver() {
     if (state.busy) return;
-    if (fromRc28 && !state.playing && $('source').value === 'usb' && !usbProvider.device) {
-        showMessage(t('USB · kein Gerät ausgewählt') + ' · ' + t('Empfang starten'));
-        return;
-    }
     state.busy = true;
     status(t('Verbindet …'), 'busy');
     try {
@@ -550,8 +546,19 @@ async function toggleReceiver({ fromRc28 = false } = {}) {
             showMessage('');
         } else {
             if ($('source').value === 'usb' && (!window.isSecureContext || !navigator.usb)) throw new Error(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'));
-            // HID-Reports koennen keinen WebUSB-Auswahldialog freischalten.
-            const selection = $('source').value === 'usb' && !fromRc28 ? usbProvider.requestDevice() : null;
+            // Ein HID-Bericht allein aktiviert den nativen WebUSB-Dialog nicht.
+            let selection;
+            if ($('source').value === 'usb') {
+                if (navigator.userActivation?.isActive === false) {
+                    const device = await usbProvider.authorizedDevice();
+                    if (!device) {
+                        status(t('Nicht verbunden'));
+                        $('usb-start-dialog').showModal();
+                        return;
+                    }
+                    selection = device;
+                } else selection = usbProvider.requestDevice();
+            }
             // Auch Audio vor dem ersten await aus dem Klick freischalten.
             const audioReady = audioPlayer.start();
             audioReady.catch(() => {});
@@ -965,7 +972,7 @@ function updateStationBands() {
         const previous = area.value;
         const bands = favoriteBandPlan().sort((a, b) => a.low - b.low || a.high - b.high);
         stationAreas.clear();
-        area.options.length = 2;
+        area.options.length = 1;
         const labels = { sw: 'KW Radio', ham: 'Amateurfunk', personal: 'CB/PMR' };
         for (const id of ['sw', 'ham', 'air', 'bos', 'personal', 'broadcast', 'marine', 'utility']) {
             const members = bands.filter(band => band.group === id);
@@ -981,7 +988,7 @@ function updateStationBands() {
             stationAreas.set(id, { id, name, members, ranges });
             area.add(new Option(t(name), id));
         }
-        area.value = previous === 'spectrum' || stationAreas.has(previous) ? previous : 'all';
+        area.value = stationAreas.has(previous) ? previous : 'all';
     }
     stationArea = area.value;
     const group = stationAreas.get(stationArea);
@@ -999,6 +1006,18 @@ function updateStationSchedule() {
     $('station-utc').hidden = !$('station-now').checked;
 }
 
+function searchStations() {
+    if ($('station-search').value.trim()) {
+        $('station-spectrum').checked = false;
+        if ($('station-now').checked) {
+            $('station-now').checked = false;
+            updateStationSchedule();
+            radioDial.refresh();
+        }
+    }
+    renderStations();
+}
+
 let stationResults = [], lastStationSearch, lastLiveStation, lastStationDirectory, lastStationKey, lastStationHz;
 const stationSort = { key: 'frequency', direction: 1 };
 const stationList = createStationList($('station-scroll'), $('station-columns'), $('stations'),
@@ -1006,7 +1025,7 @@ const stationList = createStationList($('station-scroll'), $('station-columns'),
 let stationFrame = null;
 function scheduleStations() {
     if (stationFrame !== null || $('panel-content-stations')?.hidden) return;
-    if ($('station-area').value !== 'spectrum' && lastStationHz === state.hz) return;
+    if (!$('station-spectrum').checked && lastStationHz === state.hz) return;
     stationFrame = requestAnimationFrame(() => { stationFrame = null; renderStations(); });
 }
 
@@ -1015,10 +1034,11 @@ function renderStations() {
     const query = $('station-search').value.trim();
     const area = $('station-area').value, id = $('station-band').value;
     const band = stationBands.get(id) || stationAreas.get(area);
-    const bounds = area === 'spectrum' ? plotBounds() : band && !band.ranges ? { min: band.low, max: band.high } : null;
+    const spectrum = $('station-spectrum').checked;
+    const bounds = spectrum ? plotBounds() : null;
     const tv = state.mode === 'DVB' && dvb?.services().some(r => r.video);
     const digital = state.mode === 'DAB' || tv;
-    const showLive = digital && !query && area === 'all';
+    const showLive = digital && !query && area === 'all' && !spectrum;
     $('station-live').hidden = !showLive;
     if (showLive) {
         $('station-heading').textContent = tv ? dvb.standard() : t('DAB-Programme');
@@ -1032,17 +1052,18 @@ function renderStations() {
     })) : digital ? state.dabStations : [];
     const currentOnly = $('station-now').checked;
     const directory = stationDirectory();
-    const search = JSON.stringify([query, area, id, currentOnly, state.mode, stationSort]);
+    const search = JSON.stringify([query, area, id, spectrum, currentOnly, state.mode, stationSort]);
     const date = currentOnly ? selectedDate() : null;
-    const key = JSON.stringify([search, bounds, date, $('band-locator').value, services, digital && dabScanner.active]);
+    const key = JSON.stringify([search, stationPlan, bounds, date, $('band-locator').value, services, digital && dabScanner.active]);
     const reset = search !== lastStationSearch;
     const changed = directory !== lastStationDirectory;
     if (changed || key !== lastStationKey) {
-        const visible = bounds ? stationWindow(directory, bounds) : band?.ranges
-            ? band.ranges.flatMap(({ low, high }) => stationWindow(directory, { min: low, max: high })) : directory;
-        const live = services.filter(row => (band?.ranges
-            ? band.ranges.some(({ low, high }) => inStationRange(row, { min: low, max: high }))
-            : inStationRange(row, bounds)) && stationMatches(row, query));
+        // Der Spektrumschalter schneidet die Bandwahl auf den sichtbaren Ausschnitt zu.
+        const ranges = band ? (band.ranges || [band]).map(({ low, high }) => ({
+            min: bounds ? Math.max(low, bounds.min) : low, max: bounds ? Math.min(high, bounds.max) : high
+        })).filter(range => range.min <= range.max) : bounds ? [bounds] : null;
+        const visible = ranges ? ranges.flatMap(range => stationWindow(directory, range)) : directory;
+        const live = services.filter(row => (!ranges || ranges.some(range => inStationRange(row, range))) && stationMatches(row, query));
         const rows = digitalSources(live, visible);
         // Live-Dienste enthalten schon die passenden Verzeichniseintraege.
         const linked = new Set(rows.flatMap(row => row.sources || []));
@@ -1057,7 +1078,7 @@ function renderStations() {
     }
     $('station-status').textContent = showLive ? tv ? dvb.station()?.label || t('Kein freies TV-Programm') : state.dabEnsemble || t('Warte auf DAB-Senderpaket …') : state.stationError;
     $('station-status').hidden = !showLive && !state.stationError;
-    const center = area === 'all' && !query && stationSort.key === 'frequency' &&
+    const center = area === 'all' && !spectrum && !query && stationSort.key === 'frequency' &&
         (reset || changed || lastStationHz !== state.hz);
     lastStationHz = state.hz;
     stationList.show(stationResults, {
@@ -1455,6 +1476,10 @@ function wireControls() {
     $('peak-hold').addEventListener('change', () => { levels.setPeakDuration(Number($('peak-hold').value)); });
     renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; persistPreferences(); }, state.step);
     $('connect').addEventListener('click', toggleReceiver);
+    $('usb-start-confirm').addEventListener('click', () => {
+        $('usb-start-dialog').close();
+        $('connect').click();
+    });
     $('news-ticker-enabled').addEventListener('change', () => newsTicker.setEnabled($('news-ticker-enabled').checked));
     wireFrequencyEditor();
     const modeButtons = document.querySelectorAll('.mode');
@@ -1543,7 +1568,8 @@ function wireControls() {
         lastStationHz = null;
         renderStations();
     }).observe($('panel-content-stations'), { attributes: true, attributeFilter: ['hidden'] });
-    $('station-search').addEventListener('input', renderStations);
+    $('station-search').addEventListener('input', searchStations);
+    $('station-spectrum').addEventListener('change', renderStations);
     $('station-area').addEventListener('change', () => { updateStationBands(); renderStations(); });
     $('station-band').addEventListener('change', renderStations);
     $('station-now').addEventListener('change', () => { updateStationSchedule(); renderStations(); radioDial.refresh(); });
@@ -1810,7 +1836,7 @@ rc28 = initRc28({
         bands: isKiwi() ? selectedKiwi()?.bands ?? [MIN_HZ, 30000000] : null }),
     tune: hz => tune(hz).catch(error => showMessage(error.message, true)),
     step: delta => renderDigits.moveStep(delta),
-    zoom: rfZoom.spectrum, toggleReception: () => toggleReceiver({ fromRc28: true })
+    zoom: rfZoom.spectrum, toggleReception: () => $('connect').click()
 });
 const explanations = initReceiverHelp($('receiver-controls'), $('settings-menu'), { enabled: preferences.controls['help-enabled'] });
 $('help-enabled').addEventListener('change', () => explanations.setEnabled($('help-enabled').checked));

@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.3.0.8 – Sendersuche, Standorte und Empfangssteuerung
+
+- **Spektrum** ist ein eigener Schalter über **Zeitplan**. Beide lassen sich mit Bereich und Band kombinieren. Die Filter und das Suchfeld haben Erklärungsfenster.
+- Die Suche schaltet beide Schalter aus und verknüpft alle Suchbegriffe mit UND. **BBC English** und **BBC Englisch** liefern dieselben englischsprachigen Sendungen. EiBi-Sprachen und Zielgebiete erscheinen ausgeschrieben.
+- Die Karten verwenden präzisere Koordinaten für Datteln, Woofferton, Yamata, Blauen und Freiburg-Lehen. Bei auf Bogenminuten gerundeten KW-Standorten ist der Ausschnitt größer.
+- Doppel-PTT am Icom RC-28 betätigt die Empfangsschaltfläche. Die USB-Auswahl berücksichtigt bereits erteilte Freigaben. **Esc** schließt Warnungen und Fehlermeldungen.
+- Beim Empfangsstopp schließt OpenSDR die beiden KiwiSDR-WebSockets mit dem normalen Abschlusscode 1000.
+
 ## 2.3.0.7 – Senderbereiche und KW-Standorte
 
 - **Bereich** grenzt die Auswahl unter **Band** ein. Das Suchfeld hat die Höhe der Auswahllisten. **Zeitplan beachten** steht am Schalter und die Anzahl ist mit einem Mittelpunkt vom Bandnamen getrennt.

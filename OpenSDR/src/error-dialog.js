@@ -1,7 +1,7 @@
 import { consoleDiagnostics } from './console-diagnostics.js';
 import { copyText } from './clipboard.js';
 
-// Nur das X schliesst Fehlermeldungen; Hinweise und Empfangsneustarts tun es nicht.
+// X und Escape schliessen das Fenster, Hinweise und Empfangsneustarts lassen es offen.
 export function initErrorDialog({ dialog, text, close, writeClipboard = copyText, log = consoleDiagnostics }) {
     let messages = [], copied = '', copying = false, requested = '';
     const copyError = async () => {
@@ -22,7 +22,6 @@ export function initErrorDialog({ dialog, text, close, writeClipboard = copyText
             } while (true);
         } finally { copying = false; }
     };
-    dialog.addEventListener('cancel', event => event.preventDefault());
     dialog.addEventListener('click', () => { if (copied !== text.textContent) void copyError(); });
     close.addEventListener('click', () => {
         if (copied !== text.textContent) void copyError();

@@ -339,18 +339,60 @@ test('Gespeicherter Kiwi bricht die Statuspruefung nach zwei Sekunden mit techni
     assert.equal(f.context.kiwiConnectionError(nested).kiwiDetail, 'TypeError: Failed to fetch');
 });
 
-test('RC-28 startet und stoppt einen ausgewaehlten USB-Empfaenger ohne neuen Browserdialog', async () => {
-    const f = ui({ playing: true });
-    await f.context.toggleReceiver({ fromRc28: true });
+test('Doppel-PTT betaetigt Empfang starten und setzt alle Geraeteparameter wie der Mausklick', async () => {
+    assert.ok(main.includes("toggleReception: () => $('connect').click()"));
+    const f = ui({ playing:true });
+    f.context.navigator.userActivation = { isActive: false };
+    f.provider.usb.getDevices = async () => [rtl, rsp];
+    await f.context.toggleReceiver();
     assert.equal(f.state.playing, false);
-    await f.context.toggleReceiver({ fromRc28: true });
+    await f.context.toggleReceiver();
     assert.equal(f.state.playing, true);
+    assert.ok(f.events.includes('rate:1024000'));
     assert.ok(!f.events.includes('picker'));
     const unselected = ui();
-    await unselected.context.toggleReceiver({ fromRc28: true });
-    assert.equal(unselected.state.playing, false);
-    assert.ok(!unselected.events.includes('picker'));
-    assert.match(unselected.message.textContent, /kein Gerät ausgewählt/);
+    unselected.context.navigator.userActivation = { isActive: false };
+    unselected.provider.usb.getDevices = async () => [{vendorId:0x1234,productId:0x0123},rsp];
+    await unselected.context.toggleReceiver();
+    assert.equal(unselected.state.playing, true);
+    assert.ok(unselected.events.includes('rate:8000000'));
+    assert.equal(unselected.provider.device, rsp);
+});
+
+test('USB-Auswahl ohne Browseraktivierung wartet bei fehlender oder mehrdeutiger Freigabe auf Klick', async () => {
+    for (const devices of [[], [rtl, rsp]]) {
+        const f = ui();
+        f.context.navigator.userActivation = { isActive: false };
+        f.provider.usb.getDevices = async () => devices;
+        f.$('usb-start-dialog').showModal = () => f.events.push('confirm');
+        await f.context.toggleReceiver();
+        assert.equal(f.state.busy, false);
+        assert.equal(f.state.playing, false);
+        assert.deepEqual(f.events, ['confirm']);
+        f.context.navigator.userActivation.isActive = true;
+        const starting = f.context.toggleReceiver();
+        assert.deepEqual(f.events, ['confirm','picker','audio']);
+        f.picker.resolve(rtl); await starting;
+        assert.equal(f.state.playing, true);
+    }
+});
+
+test('Doppel-PTT startet Testsignal und Kiwi ohne USB-Dialog und gibt Kiwi beim Stop frei', async () => {
+    const f = ui({demo:true});
+    f.context.navigator.userActivation = { isActive:false };
+    await f.context.toggleReceiver();
+    assert.equal(f.state.playing, true);
+    await f.context.toggleReceiver();
+    const row = { url: 'http://receiver.example/', name: 'Kiwi test', loc: 'Berlin Deutschland', gps: [52.5, 13.4], bands: [0, 30000000] };
+    await f.context.addKiwiSource(row);
+    await f.context.toggleReceiver();
+    assert.equal(f.state.playing, false);
+    assert.equal(f.context.kiwi, null);
+    await f.context.toggleReceiver();
+    assert.equal(f.state.playing, true);
+    assert.equal(f.events.filter(e => e === 'kiwi-start').length, 2);
+    assert.equal(f.events.filter(e => e === 'kiwi-close').length, 1);
+    assert.ok(!f.events.includes('picker'));
 });
 
 test('Blockierter WebSocket meldet die Sperre an das Auswahlfenster, Empfang hebt sie auf', async () => {

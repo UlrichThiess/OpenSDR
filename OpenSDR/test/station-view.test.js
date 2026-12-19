@@ -73,7 +73,7 @@ test('KW-Klick meldet Direct Sampling nur bei RTL mit ausgeschalteter Direktabta
 
 test('Erklaerung erhaelt Sendeplan, Beobachtungen, RDS, Standort und Favorit getrennt nach Programm', () => {
     const schedule = stationHelp(rows[0]);
-    for (const part of ['6,150 MHz','Radio B','AM','EiBi','12:00–13:00 UTC','Mo-Fr','Sprache D','Zielgebiet Eu','Paris','Priorität 4','28.10.','23.12.']) assert.ok(schedule.includes(part), part);
+    for (const part of ['6,150 MHz','Radio B','AM','EiBi','12:00–13:00 UTC','Mo-Fr','Deutsch','Zielgebiet Europa','Paris','Priorität 4','28.10.','23.12.']) assert.ok(schedule.includes(part), part);
     const observations = parseFm('header\nBlauen,97.0,0.2,FM,SWR3 Baden,Service A,42,3,2026-01-01,2026-12-03\n');
     const local = localStationRows({ country:'DE',region:'1',hz:97000000,live:{name:'SWR 3',mode:'WBFM',pi:'D3A5'},
         data:{ fm:[[970,'SWR3 · Blauen',47.75,7.68],[970,'SWR1 · Blauen',47.75,7.68]] } });
@@ -100,11 +100,13 @@ test('Bandauswahl nutzt den regionalen Plan und die Anzahl nach der Filterung', 
     assert.equal(stationCount(1, null, null), '1 Eintrag');
     assert.equal(stationCount(120, null, { min: 6150125, max: 6230000 }), '120 Einträge zwischen 6150,125 kHz und 6230 kHz');
     const html = read('index.html');
-    assert.match(html, /Bereich<\/span><select id="station-area"><option value="all">Alle<\/option><option value="spectrum">Spektrum/);
+    assert.match(html, /Bereich<\/span><select id="station-area"><option value="all">Alle<\/option><\/select>/);
     assert.match(html, /Band<\/span><select id="station-band" disabled>/);
-    assert.match(html, /Zeitplan beachten<\/span><input id="station-now"[^>]+role="switch"/);
+    assert.match(html, /Spektrum<\/span><input id="station-spectrum"[^>]+role="switch"/);
+    assert.ok(html.indexOf('id="station-spectrum"') < html.indexOf('id="station-now"'));
+    assert.match(html, /Zeitplan<\/span><input id="station-now"[^>]+role="switch"/);
     assert.ok(html.indexOf('id="station-now"') < html.indexOf('id="station-date"'));
-    assert.doesNotMatch(html, /UTC \/ Modus|station-schedule-state|station-use-frequency|Empfangsfrequenz suchen/);
+    assert.doesNotMatch(html, /UTC \/ Modus|station-schedule-state|station-use-frequency|Empfangsfrequenz suchen|Zeitplan beachten/);
     assert.match(read('style.css'), /search-field input, \.stations-filter select \{[^}]*height: 34px/);
     assert.match(read('style.css'), /\.station-schedule \{[^}]*justify-content: space-between/);
     assert.match(read('style.css'), /\.station-frequency[^{}]*\{[^}]*white-space: nowrap/);
@@ -118,8 +120,8 @@ test('Zeitplan aus verbindet nur identische Sender und behaelt alle Sendezeiten 
     const grouped = matchingStations(entries, { currentOnly: false });
     assert.equal(grouped.length, 4);
     assert.equal(grouped[0].sources.length, 2);
-    assert.equal(grouped[0].language, 'D, E');
-    assert.equal(grouped[0].target, 'Eu, NAm');
+    assert.equal(grouped[0].language, 'Deutsch, Englisch');
+    assert.equal(grouped[0].target, 'Europa, Nordamerika');
     const help = stationHelp(grouped[0]);
     assert.match(help, /12:00–13:00 UTC/);
     assert.match(help, /08:00–09:30 UTC/);

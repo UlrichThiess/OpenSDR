@@ -363,12 +363,13 @@
 
       <section class="stations-card" aria-label="Senderverzeichnis">
         <div class="stations-head"><div id="station-live" hidden><span class="section-label" id="station-kind"></span><h2 id="station-heading"></h2><p id="station-description">Programme des empfangenen Senderpakets</p></div>
-          <label class="search-field"><span class="sr-only">Sender oder Frequenz suchen</span><input id="station-search" type="search" placeholder="Sender, Ort, MHz / kHz suchen" /></label>
+          <label class="search-field"><span class="sr-only">Sender, Sprache, Ort, MHz / kHz</span><input id="station-search" type="search" placeholder="Sender, Sprache, Ort, MHz / kHz" /></label>
           <div class="stations-filter">
-            <label class="time-field station-band"><span>Bereich</span><select id="station-area"><option value="all">Alle</option><option value="spectrum">Spektrum</option></select></label>
+            <label class="time-field station-band"><span>Bereich</span><select id="station-area"><option value="all">Alle</option></select></label>
             <label class="time-field station-band"><span>Band</span><select id="station-band" disabled><option value="all">Alle</option></select></label>
             <div class="station-options">
-              <label class="time-field station-schedule"><span>Zeitplan beachten</span><input id="station-now" class="settings-switch" type="checkbox" role="switch" /></label>
+              <label class="time-field station-schedule"><span>Spektrum</span><input id="station-spectrum" class="settings-switch" type="checkbox" role="switch" /></label>
+              <label class="time-field station-schedule"><span>Zeitplan</span><input id="station-now" class="settings-switch" type="checkbox" role="switch" /></label>
             </div>
             <div class="station-utc" id="station-utc" hidden>
               <label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label>
@@ -392,12 +393,23 @@
 
     </main>
   </div>
-  <dialog id="error-dialog" class="error-dialog" aria-labelledby="error-title" aria-describedby="error-text" closedby="none">
+  <dialog id="usb-start-dialog" class="favorite-dialog" aria-labelledby="usb-start-title">
+    <form method="dialog">
+      <h2 id="usb-start-title">USB-Gerät auswählen</h2>
+      <p>Die Geräteauswahl im Browser benötigt einen Klick oder die Eingabetaste.</p>
+      <div class="favorite-actions">
+        <button id="usb-start-confirm" class="button button-primary" type="button" autofocus>Empfang starten</button>
+        <button class="button button-quiet" type="submit">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="error-dialog" class="error-dialog" aria-labelledby="error-title" aria-describedby="error-text" closedby="closerequest">
     <header><h2 id="error-title">Fehlermeldung</h2><button id="error-close" type="button" class="icon-button" aria-label="Meldung schließen" data-help="Meldung schließen" autofocus>×</button></header>
     <pre id="error-text"></pre>
   </dialog>
 
-  <dialog id="graphics-warning" class="error-dialog graphics-warning" aria-labelledby="graphics-warning-title" aria-describedby="graphics-warning-text" closedby="none">
+  <dialog id="graphics-warning" class="error-dialog graphics-warning" aria-labelledby="graphics-warning-title" aria-describedby="graphics-warning-text" closedby="closerequest">
     <header><h2 id="graphics-warning-title">Grafikbeschleunigung</h2><button id="graphics-warning-close" type="button" class="icon-button" aria-label="Meldung schließen" data-help="Meldung schließen">×</button></header>
     <pre id="graphics-warning-text"></pre>
     <div class="graphics-warning-actions"><button id="graphics-warning-ok" type="button" class="button button-primary" autofocus>OK</button></div>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseSites } from '../scripts/eibi-sites.mjs';
-import { matchingStations, parseEibi, stationMode } from '../src/stations.js';
+import { matchingStations, parseEibi, stationMode, stationMatches } from '../src/stations.js';
 import { dialEntries, dialPlan, stationIndex } from '../src/radio-dial-data.js';
 import { stationHelp, stationMapUrl } from '../src/station-view.js';
 import { locatorCenter } from '../src/locator.js';
@@ -60,4 +60,47 @@ test('Gesamter EiBi-Plan liefert in Liste und Skala dieselben Programme, Frequen
         assert.deepEqual(new Set(programs.map(c => [c.target.hz,c.name,c.target.mode].join('|'))),
             new Set(list.map(r => [Math.round(r.khz*1000),r.station,stationMode(r)].join('|'))));
     }
+});
+
+test('Alle Sprachen und Zielgebiete im B26-Plan sind ausgeschrieben, Funkdienste behalten ihre Abstimmart', () => {
+    for (const row of rows) {
+        if (row.languageCode) assert.notEqual(row.language, row.languageCode, row.languageCode);
+        if (row.targetCode) assert.notEqual(row.target, row.targetCode, row.targetCode);
+    }
+    const [mixed, morse, sideband] = parseEibi('header\n6150;1200-1300;;G;BBC;E,F;NAm;;1;;\n'
+        + '6100;1200-1300;;D;Test;-CW;E;;1;;\n6240;1100-1200;;D;Radio;-USB;SEA;;1;;');
+    assert.equal(mixed.language, 'Englisch, Französisch');
+    assert.equal(mixed.target, 'Nordamerika');
+    assert.equal(morse.target, 'Spanien');
+    assert.equal(sideband.target, 'Südostasien');
+    assert.equal(stationMode(morse), 'CW');
+    assert.equal(stationMode(sideband), 'USB');
+    const text = stationHelp(mixed);
+    assert.ok(text.includes('Englisch, Französisch · Zielgebiet Nordamerika'));
+    assert.doesNotMatch(text, /Sprache E|NAm/);
+    for (const query of ['BBC English','englisch bbc französisch', 'BBC 6150 kHz French','6,150 MHz  bbc englisch', 'BBC North America']) {
+        assert.ok(stationMatches(mixed,query),query);
+    }
+    for (const query of ['BBC German','BBC Deutsch', 'BBC English 6145 kHz', 'BBC English Asien']) {
+        assert.equal(stationMatches(mixed,query),false,query);
+    }
+});
+
+test('BBC English findet alle englischen Sendezeiten vor der Gruppierung und auch in der Radioskala', () => {
+    const expected = rows.filter(r => r.station.includes('BBC') && r.languageCode.split(',').includes('E'));
+    assert.ok(expected.length > 10);
+    const list = matchingStations(rows,{query:'BBC English', currentOnly:false});
+    assert.deepEqual(new Set(list.flatMap(r => r.sources || [r])),new Set(expected));
+    const dial = dialEntries({ min:0, max:30000000, country:'DE', plan, index, currentOnly:false, query:'BBC English' });
+    assert.deepEqual(new Set(dial.map(g=>g.hz)), new Set(expected.map(r=>Math.round(r.khz*1000))));
+});
+
+test('Praezisere Sendestandorte und groessere Kartenausschnitte bei gerundeten Koordinaten', () => {
+    const data = parseEibi('header\n' + ['D;Europa24;D;Eu;dt','G;BBC;E;Eu;w','J;NHK;J;Eu;y','G;BBC;E;Eu;/UZB']
+        .map(fields => '6150;1200-1300;;' + fields + ';1;;').join('\n'));
+    const maps = data.map(row => new URL(stationMapUrl(row)).searchParams);
+    assert.deepEqual(maps.slice(0,3).map(p=>p.get('center')), ['51.643333,7.330278','52.3098,-2.7204','36.17222,139.825']);
+    assert.deepEqual(maps.map(p=>p.get('zoom')), ['17','17','17','14']);
+    assert.ok(maps.every(p=>p.get('basemap')==='satellite'));
+    assert.match(stationHelp(data[0],[],center),/51.643333°, 7.330278°/);
 });

@@ -104,7 +104,7 @@ function connection(t, { url = receiver.url, denied = false } = {}) {
         makeSocket: url => {
             if (denied && url.endsWith('/W/F')) throw new DOMException('Denied', 'SecurityError');
             const socket = { url, readyState: 1, sent: [], send(v) { this.sent.push(v); },
-                close() { this.readyState = 3; }, push(data) { this.onmessage({ data }); },
+                close(code) { this.closeCode = code; this.readyState = 3; }, push(data) { this.onmessage({ data }); },
                 setup(config = 'wf_chans=2 wf_share=1') {
                     this.onopen(); this.push(msg('badp=0 bandwidth=30000000')); this.push(msg('rx_chan=5'));
                     this.push(msg(config + ' wf_setup'));
@@ -343,4 +343,23 @@ test('Aufloesung folgt dem verschobenen Kiwi-Ausschnitt, ohne das Audio neu abzu
     f.client.updateWaterfall();
     assert.equal(wf.sent.at(-1), 'SET zoom=8 cf=7100');
     assert.deepEqual(sound.sent, commands);
+});
+
+test('Empfang stoppen beendet beide Kiwi-Streams regulaer ohne weitere Keepalives oder Wiederanmeldung', async t => {
+    const f = connection(t);
+    f.sockets[0].setup();
+    await f.play();
+    const counts = f.sockets.map(s => s.sent.length);
+    f.client.close();
+    f.client.close();
+    f.tick(60000);
+    assert.equal(f.sockets.length, 2);
+    assert.equal(f.client.sockets.length, 0);
+    assert.deepEqual(f.sockets.map(s => s.sent.length), counts);
+    for (const socket of f.sockets) {
+        assert.equal(socket.closeCode, 1000);
+        assert.equal(socket.onclose, null);
+        assert.equal(socket.onmessage, null);
+    }
+    assert.deepEqual(f.errors, []);
 });

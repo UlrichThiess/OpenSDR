@@ -207,7 +207,7 @@ export class KiwiClient {
     }
     release(socket) {
         socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
-        socket.close();
+        socket.close(1000);
     }
     receive(stream, socket, message) {
         if (!message) { this.trace.record('ignored', { stream }); return; }

@@ -170,7 +170,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
         if (mode === null || mode === 'DVB' ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
         if (terms.length) {
-            const search = fold(name + ' ' + detail + (mode === 'DVB' ? ' DVB-T2' : ''));
+            const search = fold(name + ' ' + detail + ' ' + (station?.aliases || '') + (mode === 'DVB' ? ' DVB-T2' : ''));
             if (!terms.every(term => search.includes(term))) return;
         }
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
@@ -207,7 +207,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
                 origin = country;
             }
         } else if (!currentOnly || isOnAir(row, now)) {
-            const description = [row.station, row.country, row.language].filter(Boolean).join(' · ');
+            const description = [row.station, row.country, row.language, row.target && t('Zielgebiet') + ' ' + row.target].filter(Boolean).join(' · ');
             const detail = [description, ...(row.sites || []).map(location)].join('\n');
             add(hz, 9000, row.station, 3, detail, stationMode(row), hz, undefined, row);
         }

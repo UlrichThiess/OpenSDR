@@ -54,7 +54,7 @@ test('Empfangsparameter ueberstehen Speichern und Lesen samt manueller UTC-Zeit'
     const data = new Map();
     const storage = { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
     const snapshot = normalizePreferences({ hz: 7100123, mode: 'LSB', step: 100, followNow: false,
-        controls: { source: 'demo', agc: false, gain: 33, bandwidth: 1800, 'sample-rate': '2400000', 'direct-sampling': 'q', ppm: -12, stereo: true, volume: 0, averaging: '2.5', zoom: 3, contrast: 160, 'station-search': 'BBC', 'station-band': 'sw', 'station-now': false, 'station-date': '2026-12-02', 'station-time': '23:17' },
+        controls: { source: 'demo', agc: false, gain: 33, bandwidth: 1800, 'sample-rate': '2400000', 'direct-sampling': 'q', ppm: -12, stereo: true, volume: 0, averaging: '2.5', zoom: 3, contrast: 160, 'station-search': 'BBC', 'station-band': 'sw', 'station-spectrum': true, 'station-now': false, 'station-date': '2026-12-02', 'station-time': '23:17' },
         details: { direct: true, presets: true, filters: true }
     });
     assert.equal(writeLocal(preferencesKey, snapshot, storage), true);

@@ -54,13 +54,15 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     const directory = mergeStations(sources, local).sort((a,b) => a.khz - b.khz);
     const fields = {}, $ = id => fields[id] ??= Object.assign(element(), {value:'',checked:false});
     const area = $('station-area'), selector = $('station-band');
-    Object.assign(area, {options:[{value:'all'},{value:'spectrum'}],value:'all',add(item) {this.options.push(item);}});
+    Object.assign(area, {options:[{value:'all'}],value:'all',add(item) {this.options.push(item);}});
     Object.assign(selector, {options:[{value:'all'}],value:'all',add(item) {this.options.push(item);}});
     let country = 'DE', view = {min:97000000, max:97100000}, result, options;
     const main = read('src/main.js');
     const code = main.slice(main.indexOf('const stationBands ='), main.indexOf('async function loadStations('));
     const state = {hz:97000000, mode:'WBFM'};
-    const app = runInNewContext(code + '({ updateStationBands, renderStations, updateStationSchedule })', {
+    let refreshed = 0;
+    const app = runInNewContext(code + '({ updateStationBands, renderStations, updateStationSchedule, searchStations })', {
+        radioDial:{refresh(){refreshed++;}},
         $, state, t, bandGroups, stationBandName, stationCount, stationWindow, sortStations, matchingStations, digitalSources,
         bandCountry:()=>country, favoriteBandPlan:()=>matchingBands('all','','1',country),
         Option:class {constructor(text,value) {Object.assign(this,{text,value});}},
@@ -69,7 +71,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     });
     app.updateStationBands();
     const choose = id => { area.value=id; app.updateStationBands(); };
-    assert.deepEqual(area.options.map(o=>o.value), ['all','spectrum','sw','ham','air','bos','personal','broadcast','marine','utility']);
+    assert.deepEqual(area.options.map(o=>o.value), ['all','sw','ham','air','bos','personal','broadcast','marine','utility']);
     assert.equal(selector.disabled,true);
     assert.equal(selector.options.length,1);
     app.renderStations();
@@ -82,7 +84,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     assert.equal(options.hz,state.hz);
     assert.equal(result,previous);
-    choose('spectrum');
+    $('station-spectrum').checked=true;
     app.renderStations();
     assert.ok(result.length > 0 && result.every(r=>r.khz>=97000 && r.khz<=97100));
     assert.match($('station-count').textContent,/zwischen 97000 kHz und 97100 kHz/);
@@ -90,6 +92,13 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     assert.ok(result.length && result.every(r=>r.khz===6150));
     choose('ham');
+    app.renderStations();
+    assert.equal(result.length,0);
+    view = { min:3500000, max:3570000 };
+    app.renderStations();
+    assert.ok(result.some(r=>r.khz===3570 && r.station==='Digital'));
+    assert.ok(result.every(r=>r.khz>=3500 && r.khz<=3570));
+    $('station-spectrum').checked=false;
     assert.equal(selector.disabled,false);
     assert.ok(selector.options.slice(1).every(o=>o.value.startsWith('ham-')));
     selector.value='ham-80';
@@ -125,4 +134,19 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     assert.equal($('station-utc').hidden,true);
     assert.equal(result.length,total);
+    $('station-now').checked = $('station-spectrum').checked = true;
+    $('station-search').value = 'BBC English';
+    app.searchStations();
+    assert.equal($('station-now').checked, false);
+    assert.equal($('station-spectrum').checked, false);
+    assert.equal($('station-utc').hidden,true);
+    assert.equal(refreshed,1);
+    assert.ok(result.length && result.every(r=>r.station.includes('BBC') && r.language.includes('Englisch')));
+    const english = result;
+    $('station-search').value = '  ENGLISCH   bbc  ';
+    app.searchStations();
+    assert.deepEqual(result, english);
+    $('station-spectrum').checked = true;
+    app.renderStations();
+    assert.equal(result.length,0);
 });

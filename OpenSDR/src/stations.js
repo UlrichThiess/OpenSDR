@@ -1,5 +1,14 @@
 import { t } from './i18n.js';
+import { eibiLanguage, eibiTarget } from './eibi-codes.js';
 import sites from './eibi-sites.json' with { type: 'json' };
+
+// Korrigierte Anlagenstandorte statt auf Minuten gerundeter Ortsangaben.
+// Einzelnachweise in BANDPLAN.md. Die importierte EiBi-Tabelle bleibt unveraendert.
+const preciseSites = new Map([
+    ['D-dt', { ...sites['D-dt'], lat: 51.643333, lon: 7.330278 }],
+    ['G-w', { ...sites['G-w'], lat: 52.3098, lon: -2.7204 }],
+    ['J-y', { ...sites['J-y'], lat: 36.17222, lon: 139.825 }]
+]);
 
 // EiBi-CSV: kHz;UTC;Tage;ITU;Sender;Sprache;Ziel;Bemerkungen;P;Start;Stop.
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -27,7 +36,7 @@ function csvRows(csv, separator) {
 
 export function parseEibi(csv) {
     return csvRows(csv, ';').slice(1).map((fields) => {
-        const [frequency, time, days, country, station, language, target, remarks, priority, startDate, endDate, ...extra] = fields;
+        const [frequency, time, days, country, station, languageCode, targetCode, remarks, priority, startDate, endDate, ...extra] = fields;
         const match = /^(\d{4})-(\d{4})$/.exec(time || '');
         const khz = Number(frequency);
         if (!match || !Number.isFinite(khz) || !station) return null;
@@ -37,9 +46,11 @@ export function parseEibi(csv) {
         // Ein Relais (/D-n, /UZB) hat ein eigenes ITU-Land. Unbekannte Codes bleiben ohne Position.
         const code = remarks?.trim() || '';
         const key = code.startsWith('/') ? code.slice(1) : code ? country + '-' + code : country;
-        const site = Object.hasOwn(sites, key) ? sites[key] : undefined;
+        const site = preciseSites.get(key) || (Object.hasOwn(sites, key) ? sites[key] : undefined);
+        const language = eibiLanguage(languageCode), target = eibiTarget(targetCode);
         return { khz, start, end, sites: site ? [site] : undefined, days: days || '', country: country || '', station,
-            language: language || '', target: target || '', remarks: remarks || '', priority: priority ? Number(priority) : null,
+            language: language.label, target: target.label, languageCode, targetCode,
+            aliases: [language.aliases, target.aliases].filter(Boolean).join(' '), remarks: remarks || '', priority: priority ? Number(priority) : null,
             startDate, endDate, extra: extra.filter(Boolean).join(' · ') };
     }).filter(Boolean);
 }
@@ -71,27 +82,38 @@ export function dabStationRows(stations, hz, ensemble = '', channel = '') {
 const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss');
 const searchText = new WeakMap();
 
-export function stationMatcher(query) {
-    const text = fold(query.trim());
-    if (!text) return () => true;
-    const frequency = /^(\d+(?:[.,]\d+)?)\s*(mhz|khz|hz)?$/.exec(text);
-    if (frequency) {
-        const value = Number(frequency[1].replace(',', '.'));
-        const unit = frequency[2];
-        return row => {
-            const mhz = unit === 'mhz' || (!unit && (row.local ? row.khz >= 10000 && value <= 1766 : value >= 30 && value <= (row.dab ? 240 : 200)));
-            const khz = value * (mhz ? 1000 : unit === 'hz' ? .001 : 1);
-            return Math.abs(row.khz - khz) < 0.6 || (!unit && ((row.khz > 1000 && Math.abs(row.khz - value * 1000) < .001)
-                || (row.channel && Number(row.channel) === value)));
-        };
-    }
-    const terms = text.replace(/(\d),(\d)/g, '$1.$2').split(/\s+/);
+function frequencyMatch(term) {
+    const frequency = /^(\d+(?:[.,]\d+)?)(mhz|khz|hz)?$/.exec(term);
+    if (!frequency) return null;
+    const value = Number(frequency[1].replace(',', '.')), unit = frequency[2];
     return row => {
-        if (!searchText.has(row)) searchText.set(row, fold([row.station, row.country, row.language, row.target,
-            row.channel, row.format, row.alias, row.mode, ...(row.sites || []).map(site => site.name), ...(row.sources || []).map(source => source.station)].filter(Boolean).join(' ')));
+        const mhz = unit === 'mhz' || (!unit && (row.local ? row.khz >= 10000 && value <= 1766 : value >= 30 && value <= (row.dab ? 240 : 200)));
+        const khz = value * (mhz ? 1000 : unit === 'hz' ? .001 : 1);
+        return Math.abs(row.khz - khz) < 0.6 || (!unit && ((row.khz > 1000 && Math.abs(row.khz - value * 1000) < .001)
+            || (row.channel && Number(row.channel) === value)));
+    };
+}
+
+export function stationMatcher(query) {
+    const text = fold(query.trim()).replace(/(\d)\s+(mhz|khz|hz)\b/g, '$1$2');
+    if (!text) return () => true;
+    const frequency = frequencyMatch(text);
+    if (frequency) return frequency;
+    // Erst jede einzelne Sendung pruefen, dann ihre Zeiten zusammenfassen.
+    const terms = text.replace(/(\d),(\d)/g, '$1.$2').split(/\s+/).map(term => {
+        const check = frequencyMatch(term);
+        const whole = term.length === 1 || /^(cb|dab|bos|\d+)$/.test(term);
+        return (row, haystack) => (whole ? haystack.includes(' ' + term + ' ') : haystack.includes(term)) || !!check?.(row);
+    });
+    return row => {
+        if (!searchText.has(row)) {
+            const values = [row.station, row.country, row.language, row.target, row.aliases,
+                row.channel, row.format, row.alias, row.mode, ...(row.sites || []).map(site => site.name),
+                ...(row.sources || []).map(source => source.station)];
+            searchText.set(row, ' ' + fold(values.filter(Boolean).join(' ')) + ' ');
+        }
         const haystack = searchText.get(row);
-        return terms.every(term => /^(cb|dab|bos|\d+)$/.test(term)
-            ? (' ' + haystack + ' ').includes(' ' + term + ' ') : haystack.includes(term));
+        return terms.every(matches => matches(row, haystack));
     };
 }
 
@@ -176,7 +198,7 @@ function groupSchedules(rows) {
     }
     for (const { index, sources } of groups.values()) {
         if (sources.length === 1) continue;
-        const joined = key => [...new Set(sources.map(source => source[key]).filter(Boolean))].join(', ');
+        const joined = key => [...new Set(sources.flatMap(source => source[key]?.split(', ') || []).filter(Boolean))].join(', ');
         result[index] = { ...result[index], sources, language: joined('language'), target: joined('target') };
     }
     return result;
@@ -223,7 +245,8 @@ function scheduledDay(days, utcDay) {
 export function stationMode(row) {
     if (row.local) return row.mode;
     if (row.fm) return 'WBFM';
-    return ['-CW', '-USB', '-LSB'].includes(row.language) ? row.language.slice(1) : 'AM';
+    const code = row.languageCode || row.language;
+    return ['-CW', '-USB', '-LSB'].includes(code) ? code.slice(1) : 'AM';
 }
 
 export function isOnAir(row, date) {

@@ -22,6 +22,12 @@ export class UsbReceiverProvider {
         // Direkt im Klick anfordern. Abbruch laesst den laufenden Empfaenger unveraendert.
         return this.usb.requestDevice({ filters: USB_FILTERS }).then(device => { usbReceiverType(device); return device; });
     }
+    async authorizedDevice() {
+        const devices = (await this.usb.getDevices()).filter(device =>
+            USB_FILTERS.some(filter => device.vendorId === filter.vendorId && device.productId === filter.productId));
+        if (devices.includes(this.device)) return this.device;
+        return devices.length === 1 ? devices[0] : null;
+    }
     useDevice(device) {
         const kind = usbReceiverType(device);
         if (kind === 'sdrplay') this.rsp.useDevice(device);

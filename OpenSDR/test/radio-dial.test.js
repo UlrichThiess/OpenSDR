@@ -649,7 +649,10 @@ test('Umkreis ab Feldmitte trifft Blauen, Flugplatz Freiburg und grenzueberschre
     assert.ok(input(30).range.nearby.includes('FR'));
     assert.equal(locatorRange('bad', 30), null);
     assert.equal(locatorRange('JN37TV', 0), null);
-    const d = distanceKm(input(30).range, 47.7775, 7.70139);
+    const [, , lat, lon] = data.fm.find(([,label]) => label === 'SWR3 · Blauen');
+    assert.deepEqual([lat,lon], [47.777806,7.701556]);
+    assert.deepEqual(data.fm.find(([,label]) => label === 'SWR3 · Freiburg-Lehen').slice(2), [48.013389,7.793667]);
+    const d = distanceKm(input(30).range, lat, lon);
     assert.ok(d > 14 && d < 14.5);
     assert.equal(at(97000000, { ...input(14), query: 'Blauen' }).length, 0);
     assert.deepEqual(at(97000000, { ...input(15), query: 'Blauen' })[0].details, ['SWR3 · Blauen · 14 km']);
