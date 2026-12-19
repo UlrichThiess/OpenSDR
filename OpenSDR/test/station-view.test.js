@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { parseEibi, parseFm, matchingStations, stationMode, mergeStations, digitalSources, dabStationRows } from '../src/stations.js';
-import { sortStations, stationFrequency, stationHelp, stationCells } from '../src/station-view.js';
+import { locatorCenter, bearingDegrees } from '../src/locator.js';
+import { matchingBands } from '../src/bands.js';
+import { sortStations, stationFrequency, stationHelp, stationCells, stationBandName, stationCount, stationMapUrl } from '../src/station-view.js';
 import { localStationRows, stationWindow } from '../src/radio-dial-data.js';
 import { createRfZoom } from '../src/plot-zoom.js';
 
@@ -21,11 +23,10 @@ test('Grenze einschliesslich 1 MHz, Nachkommastellen und numerische Reihenfolge'
     assert.equal(sorted('name'), 'ABC');
     assert.equal(sorted('name', -1), 'CBA');
     assert.equal(sorted('detail'), 'BCA');
-    assert.equal(sorted('time'), 'CAB');
     assert.equal(sorted('country'), 'CBA');
     const html = read('index.html');
     assert.doesNotMatch(html, /stations-foot|UKW-Daten sind|EiBi|OnAir-channels/);
-    assert.deepEqual([...html.split('id="station-columns"')[1].split('</div>')[0].matchAll(/data-sort="(\w+)"/g)].map(m => m[1]), ['frequency','name','detail','time','country']);
+    assert.deepEqual([...html.split('id="station-columns"')[1].split('</div>')[0].matchAll(/data-sort="(\w+)"/g)].map(m => m[1]), ['frequency','name','detail','country']);
 });
 
 test('Verschobener Kiwi-Ausschnitt umfasst beide Randfrequenzen, auch bei Suche und UTC-Filter', () => {
@@ -56,7 +57,7 @@ test('KW-Klick meldet Direct Sampling nur bei RTL mit ausgeschalteter Direktabta
     let receiver = 'kiwi', direct = 'off';
     const calls = [], errors = [];
     const document = { createElement: () => ({ ownerDocument: document, dataset:{}, append(){}, addEventListener(name,fn){ this[name]=fn; } }) };
-    const station = runInNewContext(code + '\nstationElement', { document, stationMode, stationCells, state:{custom:[]},
+    const station = runInNewContext(code + '\nstationElement', { document, stationMode, stationCells, locatorCenter, state:{custom:[]},
         receiverSource:()=>receiver, $:()=>({ value:direct }), t:text=>text,
         tunePreset:preset=>calls.push(preset.hz), showMessage:text=>errors.push(text), window:{scrollTo(){}} });
     const button = station(rows[0]);
@@ -86,4 +87,69 @@ test('Erklaerung erhaelt Sendeplan, Beobachtungen, RDS, Standort und Favorit get
     const details = stationHelp(service);
     for (const part of ['DAB+','Programm-ID 4','Live','11C','DR Deutschland','SubCh 9']) assert.ok(details.includes(part),part);
     assert.doesNotMatch(details,/Anderes Programm/);
+});
+
+test('Bandauswahl nutzt den regionalen Plan und die Anzahl nach der Filterung', () => {
+    const plan = matchingBands('all', '', '1', 'DE');
+    const band = id => plan.find(item => item.id === id);
+    assert.equal(stationBandName(band('ham-80')), '80 m Amateurfunk');
+    assert.equal(stationBandName(band('ham-17')), '17 m Amateurfunk');
+    assert.equal(stationBandName(band('cb')), 'CB-Funk');
+    assert.equal(stationBandName(band('fm')), 'UKW');
+    assert.equal(stationCount(10000, band('sw-120')), '10.000 Einträge im 120 m Tropenband');
+    assert.equal(stationCount(1, null, null), '1 Eintrag');
+    assert.equal(stationCount(120, null, { min: 6150125, max: 6230000 }), '120 Einträge zwischen 6150,125 kHz und 6230 kHz');
+    const html = read('index.html');
+    assert.match(html, /Band<select id="station-band"><option value="all">Alle<\/option><option value="spectrum">Spektrum/);
+    assert.match(html, /Zeitplan<\/span><input id="station-now"[^>]+role="switch"/);
+    assert.ok(html.indexOf('id="station-now"') < html.indexOf('id="station-date"'));
+    assert.doesNotMatch(html, /UTC \/ Modus|Zeitplan beachten/);
+    assert.match(read('style.css'), /\.station-frequency[^{}]*\{[^}]*white-space: nowrap/);
+});
+
+test('Zeitplan aus verbindet nur identische Sender und behaelt alle Sendezeiten der Quellen', () => {
+    const entries = parseEibi('header\n6150;1200-1300;;D;Radio A;D;Eu;a;1;;\n'
+        + '6150;0800-0930;;D;Radio A;E;NAm;b;1;;\n6150;0900-1000;;D;Radio A;-USB;Eu;c;2;;\n'
+        + '6150;1000-1100;;F;Radio A;F;Eu;d;1;;\n6151;0800-0900;;D;Radio A;D;Eu;e;1;;\n');
+    const before = structuredClone(entries);
+    const grouped = matchingStations(entries, { currentOnly: false });
+    assert.equal(grouped.length, 4);
+    assert.equal(grouped[0].sources.length, 2);
+    assert.equal(grouped[0].language, 'D, E');
+    assert.equal(grouped[0].target, 'Eu, NAm');
+    const help = stationHelp(grouped[0]);
+    assert.match(help, /12:00–13:00 UTC/);
+    assert.match(help, /08:00–09:30 UTC/);
+    assert.deepEqual(matchingStations(entries, { currentOnly: true, date: new Date('2026-12-19T12:15:00Z') }), [entries[0]]);
+    assert.deepEqual(entries, before);
+});
+
+test('Kartenlink ist vom Abstimmen getrennt und verwendet nur gueltige Standortdaten', () => {
+    const center = locatorCenter('JN37TV');
+    assert.ok(center);
+    assert.equal(locatorCenter('???'), null);
+    assert.equal(bearingDegrees({lat:0,lon:0}, 0, -1), 270);
+    assert.equal(bearingDegrees({lat:0,lon:0}, 0, 0), null);
+    const site = {name:'Test', place:'Ort', lat:center.lat+1, lon:center.lon};
+    const row = {local:true, khz:99000, country:'DE', station:'Test', mode:'WBFM', sites:[site]};
+    assert.match(stationHelp(row, [], center), /Richtung 0° · Entfernung 111,2 km/);
+    assert.doesNotMatch(stationHelp(row), /Richtung|Entfernung/);
+    assert.match(stationHelp(row), /Koordinaten/);
+    assert.equal(stationMapUrl({country:'DE',sites:[{lat:null,lon:7},{lat:91,lon:0}]}), null);
+    const document = { createElement: tag => ({ tag, dataset:{}, children:[], append(node) {this.children.push(node);},
+        setAttribute(name,value) {this[name]=value;} }) };
+    const button = document.createElement('button');
+    const wrapper = stationCells(button, { ...row, sites:undefined, sources:[row] }, [], document, center);
+    const [tune, link] = wrapper.children;
+    assert.equal(tune, button);
+    assert.equal(button.children.length, 3);
+    assert.equal(link.tag, 'a');
+    assert.equal(link.target, '_blank');
+    assert.equal(link.textContent, 'DE');
+    assert.equal(link.rel, 'noopener noreferrer');
+    const url = new URL(link.href);
+    assert.equal(url.host, 'www.google.com');
+    assert.equal(url.searchParams.get('basemap'), 'satellite');
+    assert.equal(url.searchParams.get('center'), site.lat + ',' + site.lon);
+    assert.equal(url.searchParams.size, 5);
 });

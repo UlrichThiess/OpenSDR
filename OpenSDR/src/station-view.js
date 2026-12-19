@@ -1,4 +1,6 @@
-import { t, locale } from './i18n.js';
+import { bandName, bandRange } from './bands.js';
+import { bearingDegrees, distanceKm } from './locator.js';
+import { t, tr, locale } from './i18n.js';
 import { dialMode } from './radio-dial.js';
 import { formatTime, stationMode, programKey } from './stations.js';
 
@@ -18,7 +20,6 @@ const values = {
     frequency: row => row.khz,
     name: row => row.station,
     detail,
-    time: schedule,
     country: row => row.country || ''
 };
 
@@ -34,10 +35,60 @@ const line = (...parts) => parts.filter(part => part != null && part !== '' && p
 const dayMonth = value => /^\d{4}$/.test(value) ? value.slice(0, 2) + '.' + value.slice(2) + '.' : value;
 const field = (label, value) => value != null && value !== '' && label + ' ' + value;
 
-function sourceDetails(row) {
+export function stationBandName(band) {
+    if (band.id === 'fm') return t('UKW');
+    if (band.id === 'cb') return t('CB-Funk');
+    const name = bandName(band);
+    if (band.group === 'ham') {
+        const label = name + ' ' + t('Amateurfunk');
+        return band.tuneHz ? label + ' · ' + bandRange(band) : label;
+    }
+    if (band.group === 'sw') {
+        if (band.id === 'sw-120' || band.id === 'sw-90') return name.replace(' · ', ' ');
+        return name + ' ' + (band.note === 'Tropenzone' ? t('Tropenband') : t('KW-Rundfunk'));
+    }
+    return name;
+}
+
+export function stationCount(count, band, bounds) {
+    const label = count === 1 ? t('1 Eintrag') : tr`${count.toLocaleString(locale)} Einträge`;
+    if (band) {
+        const name = stationBandName(band);
+        return band.group === 'sw' || band.group === 'ham' || band.id === 'cb' || band.id === 'sw'
+            ? tr`${label} im ${name}` : label + ' · ' + name;
+    }
+    if (!bounds) return label;
+    const low = khz.format(Math.ceil(bounds.min) / 1000) + ' kHz';
+    const high = khz.format(Math.floor(bounds.max) / 1000) + ' kHz';
+    return tr`${label} zwischen ${low} und ${high}`;
+}
+
+function hasPosition({ lat, lon }) {
+    return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+}
+
+function siteDetails(site, center) {
+    const { name, place, lat, lon } = site;
+    if (!hasPosition(site)) return line(name, place);
+    const coordinates = line(name, place, field(t('Koordinaten'), lat + '°, ' + lon + '°'));
+    if (!center) return coordinates;
+    const bearing = bearingDegrees(center, lat, lon);
+    return coordinates + '\n' + line(bearing !== null && field(t('Richtung'), Math.round(bearing) % 360 + '°'),
+        field(t('Entfernung'), (Math.round(distanceKm(center, lat, lon) * 10) / 10).toLocaleString(locale) + ' km'));
+}
+
+export function stationMapUrl(row) {
+    for (const source of row.sources || [row]) {
+        const site = source.sites?.find(hasPosition);
+        if (site) return 'https://www.google.com/maps/@?api=1&map_action=map&center=' +
+            encodeURIComponent(site.lat + ',' + site.lon) + '&zoom=17&basemap=satellite';
+    }
+    return null;
+}
+
+function sourceDetails(row, center) {
     if (row.local && !row.dvb) {
-        const sites = row.sites?.map(({ name, place, lat, lon }) => line(name, place,
-            Number.isFinite(lat) && Number.isFinite(lon) && (lat + '°, ' + lon + '°')));
+        const sites = row.sites?.map(site => siteDetails(site, center));
         return [
             line(row.favorite ? t('Favoriten') : row.demo ? t('Testsignal') : t('Radioskala'),
                 row.station, row.alias !== row.station && row.alias, row.target, row.country),
@@ -69,9 +120,9 @@ function sourceDetails(row) {
     ];
 }
 
-export function stationHelp(row, favorites = []) {
+export function stationHelp(row, favorites = [], center = null) {
     const lines = [row.station, line(stationFrequency(row), mode(row))];
-    for (const source of row.sources || [row]) lines.push(...sourceDetails(source));
+    for (const source of row.sources || [row]) lines.push(...sourceDetails(source, center));
     for (const favorite of favorites) {
         if (favorite.hz !== Math.round(row.khz * 1000) || favorite.mode !== (row.dab ? 'DAB' : stationMode(row))) continue;
         if (favorite.service != null && favorite.service !== row.service) continue;
@@ -80,12 +131,28 @@ export function stationHelp(row, favorites = []) {
     return [...new Set(lines.filter(Boolean))].join('\n');
 }
 
-export function stationCells(button, row, favorites, document = button.ownerDocument) {
-    button.dataset.help = stationHelp(row, favorites);
-    for (const [key, read] of Object.entries(values)) {
-        const span = document.createElement(key === 'frequency' ? 'strong' : 'span');
-        span.className = 'station-' + key;
-        span.textContent = key === 'frequency' ? stationFrequency(row) : read(row) || '—';
-        button.append(span);
+export function stationCells(button, row, favorites, document = button.ownerDocument, center = null) {
+    const url = row.country && stationMapUrl(row);
+    // Link und Abstimmtaste sind getrennte Ziele fuer Maus und Tastatur.
+    const element = url ? document.createElement('div') : button;
+    if (url) {
+        element.className = 'station-row';
+        button.className = 'station-tune';
+        element.append(button);
     }
+    element.dataset.help = stationHelp(row, favorites, center);
+    for (const [key, read] of Object.entries(values)) {
+        const map = key === 'country' && url;
+        const cell = document.createElement(map ? 'a' : key === 'frequency' ? 'strong' : 'span');
+        cell.className = 'station-' + key;
+        cell.textContent = key === 'frequency' ? stationFrequency(row) : read(row) || '—';
+        if (map) {
+            cell.href = url;
+            cell.target = '_blank';
+            cell.rel = 'noopener noreferrer';
+            cell.setAttribute('aria-label', row.country + ' · ' + row.station + ' · Google Maps');
+            element.append(cell);
+        } else button.append(cell);
+    }
+    return element;
 }

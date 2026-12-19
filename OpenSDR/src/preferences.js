@@ -30,7 +30,8 @@ export const controlDefaults = {
     'spectrum-view': '2d', 'audio-spectrum-view': '2d', 'spectrum-palette': 'gray', 'audio-spectrum-palette': 'gray', 'spectrum-resolution': '1024', 'audio-spectrum-resolution': '1024',
     'spectrum-angle': 0, 'audio-spectrum-angle': 0,
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
-    'station-search': '', 'station-band': 'all', 'station-now': true,
+    // Die Senderliste startet unabhaengig vom zuletzt gewaehlten Band mit Alle.
+    'station-search': '', 'station-band': 'all', 'station-now': false,
     'station-date': '', 'station-time': '',
     'band-locator': '', 'band-radius': '', 'band-group': 'all', 'band-search': '', 'itu-region': '1', 'band-country': 'DE'
 };
@@ -96,7 +97,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls.source = kiwiReceivers.some(row => 'kiwi:' + row.url === input.source) ? input.source : input.source === 'demo' ? 'demo' : 'usb';
     controls['usb-receiver'] = choice(input['usb-receiver'], ['rtl', 'sdrplay'], input.source === 'sdrplay' ? 'sdrplay' : 'rtl');
     const rsp = controls['usb-receiver'] === 'sdrplay';
-    for (const [id, values] of [['sample-rate', rsp ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.05', '0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']], ['station-band', ['all', 'sw', 'fm', 'air', 'marine', 'dab', 'local']]]) controls[id] = choice(input[id], values, controls[id]);
+    for (const [id, values] of [['sample-rate', rsp ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'q', 'i']], ['averaging', ['0.05', '0.3', '1.2', '2.5']], ['waterfall-speed', ['fast', 'normal', 'slow']], ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']]]) controls[id] = choice(input[id], values, controls[id]);
     controls['rtl-sample-rate'] = choice(input['rtl-sample-rate'], RTL_RATES, !rsp ? controls['sample-rate'] : '2048000');
     controls['rsp-sample-rate'] = choice(input['rsp-sample-rate'], RSP_RATES, rsp ? controls['sample-rate'] : '2048000');
     controls['rsp-tuner'] = choice(input['rsp-tuner'], ['1', '2'], '1');

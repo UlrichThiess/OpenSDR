@@ -315,3 +315,32 @@ test('Kiwi-Analyse trennt Paketabstand, Sequenzluecke, leeren Puffer und verzoeg
     assert.equal(frozen.toMs,60561);
     assert.equal(frozen.summary.SND.packets,1);
 });
+
+test('Aufloesung folgt dem verschobenen Kiwi-Ausschnitt, ohne das Audio neu abzustimmen', async t => {
+    const f = connection(t), wf = f.sockets[0];
+    const view = { min: 7124000, max: 7148000, resolution: 4096 };
+    f.client.view = () => view;
+    wf.setup();
+    const sound = await f.play();
+    const commands = sound.sent.slice();
+    assert.ok(wf.sent.includes('SET zoom=10 cf=7136'));
+    const bytes = new Uint8Array(row(7136000)), packet = new DataView(bytes.buffer);
+    packet.setUint32(4, Math.round((7136000 - 30000000 / 2048) * (1024 * 2 ** 14) / 30000000), true);
+    packet.setUint32(8, 10, true);
+    wf.push(bytes.buffer);
+    assert.equal(f.client.sampleVersion, 1);
+    const data = new Float32Array(4096);
+    f.client.getSpectrum(data);
+    assert.equal(f.client.frameRate, 30000000 / 1024);
+    assert.ok(Math.abs(f.client.frequency() - 7136000) < 1);
+    assert.equal(data[0], -35);
+    view.resolution = 1024;
+    f.client.updateWaterfall();
+    assert.equal(wf.sent.at(-1), 'SET zoom=8 cf=7100');
+    f.client.updateWaterfall();
+    assert.equal(wf.sent.filter(command => command.startsWith('SET zoom=')).length, 2);
+    view.min = 7052000; view.resolution = 16384;
+    f.client.updateWaterfall();
+    assert.equal(wf.sent.at(-1), 'SET zoom=8 cf=7100');
+    assert.deepEqual(sound.sent, commands);
+});

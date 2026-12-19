@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { createStationList, nearestStation } from '../src/station-list.js';
+import { stationBandName, stationCount, sortStations } from '../src/station-view.js';
+import { matchingBands } from '../src/bands.js';
+import { digitalSources, matchingStations, mergeStations, parseEibi, parseFm } from '../src/stations.js';
+import { localStationRows, stationWindow } from '../src/radio-dial-data.js';
+import { t } from '../src/i18n.js';
+import { element } from './helpers/element.js';
+
+test('Alle springt zur naechsten Frequenz und laesst das gesamte Verzeichnis in beiden Richtungen durchlaufen', () => {
+    const rows = Array.from({ length: 20000 }, (_, i) => ({ khz: i, i }));
+    for (const direction of [1,-1]) {
+        const input = [{khz:3},{khz:5},{khz:5},{khz:9}].sort((a,b) => direction * (a.khz - b.khz));
+        assert.equal(nearestStation(input, 5000, direction), 1);
+        assert.equal(nearestStation(input, 5700, direction), 1);
+        assert.equal(input[nearestStation(input, 0, direction)].khz, 3);
+        assert.equal(input[nearestStation(input, 12000, direction)].khz, 9);
+    }
+    const scroll = { ownerDocument: {defaultView:{ResizeObserver:class {observe(){}}}},
+        addEventListener(type, cb) {this[type]=cb;}, clientHeight:220, scrollTop:0 };
+    const list = Object.assign(element(), {
+        style: {setProperty(key, value) {this[key]=value;}},
+        prepend(...items) {this.children.unshift(...items);},
+        append(...items) {this.children.push(...items);}
+    });
+    Object.defineProperties(list, {
+        firstElementChild:{get:()=>list.children[0]},lastElementChild:{get:()=>list.children.at(-1)}
+    });
+    const instance = createStationList(scroll, {offsetHeight:30}, list, row => ({
+        ...row, remove() {list.children.splice(list.children.indexOf(this),1);}
+    }));
+    instance.show(rows,{hz:17715000,direction:1});
+    const height = parseInt(list.style['--station-height']);
+    assert.equal(scroll.scrollTop, (17715-2)*height);
+    for (const i of [17715,17742,17710,19995,0,18,53,52,10,0]) {
+        scroll.scrollTop = i*height;
+        scroll.scroll();
+        const first = parseInt(list.style.paddingTop)/height;
+        assert.equal(list.children[i-first].i, i);
+        assert.equal(list.children[i+4-first].i, i+4);
+        assert.ok(list.children.length < 100);
+        assert.equal(first + list.children.length + parseInt(list.style.paddingBottom)/height, rows.length);
+    }
+});
+
+test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und UTC-Schalter', () => {
+    const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    const data = JSON.parse(read('public/radio-dial-de.json'));
+    const local = localStationRows({ country:'DE', region:'1', data });
+    const sources = [...parseEibi(read('public/eibi.csv')), ...parseFm(read('public/fm-de.csv'))];
+    const directory = mergeStations(sources, local).sort((a,b) => a.khz - b.khz);
+    const fields = {}, $ = id => fields[id] ??= Object.assign(element(), {value:'',checked:false});
+    const selector = $('station-band');
+    Object.assign(selector, {options:[{value:'all'},{value:'spectrum'}],value:'all',add(item) {this.options.push(item);}});
+    let country = 'DE', view = {min:97000000, max:97100000}, result, options;
+    const main = read('src/main.js');
+    const code = main.slice(main.indexOf('const stationBands ='), main.indexOf('async function loadStations('));
+    const state = {hz:97000000, mode:'WBFM'};
+    const app = runInNewContext(code + '({ updateStationBands, renderStations, updateStationSchedule })', {
+        $, state, t, stationBandName, stationCount, stationWindow, sortStations, matchingStations, digitalSources,
+        bandCountry:()=>country, favoriteBandPlan:()=>matchingBands('all','','1',country),
+        Option:class {constructor(text,value) {Object.assign(this,{text,value});}},
+        stationDirectory:()=>directory, plotBounds:()=>view, selectedDate:()=>new Date('2026-12-19T13:00:00Z'),
+        createStationList:()=>({show(rows,settings) {result=rows;options=settings;}})
+    });
+    app.updateStationBands();
+    assert.deepEqual(selector.options.slice(0,3).map(o=>o.value), ['all','spectrum','sw']);
+    app.renderStations();
+    const total = result.length;
+    assert.ok(total > 10000 && total < directory.length);
+    assert.equal(options.hz,state.hz);
+    assert.equal(result[nearestStation(result,options.hz,options.direction)].khz,97000);
+    state.hz = 6150000;
+    const previous = result;
+    app.renderStations();
+    assert.equal(options.hz,state.hz);
+    assert.equal(result,previous);
+    selector.value = 'spectrum';
+    app.renderStations();
+    assert.ok(result.length > 0 && result.every(r=>r.khz>=97000 && r.khz<=97100));
+    assert.match($('station-count').textContent,/zwischen 97000 kHz und 97100 kHz/);
+    view = {min:6150000,max:6150000};
+    app.renderStations();
+    assert.ok(result.length && result.every(r=>r.khz===6150));
+    selector.value='ham-80';
+    app.renderStations();
+    assert.ok(result.length && result.every(r=>r.khz>=3500 && r.khz<=3800));
+    selector.value='sw';
+    app.renderStations();
+    assert.ok(result.length && result.every(r=>r.khz>=2300 && r.khz<=26100));
+    assert.ok(!result.some(r=>r.khz===3500));
+    selector.value='cb';
+    app.renderStations();
+    assert.ok(result.some(r=>r.khz===26565));
+    country='FR';
+    app.updateStationBands();
+    app.renderStations();
+    assert.ok(result.every(r=>r.khz>=26965));
+    selector.value='all';
+    $('station-now').checked=true;
+    app.updateStationSchedule();
+    app.renderStations();
+    assert.equal($('station-utc').hidden,false);
+    assert.equal($('station-schedule-state').textContent,'Ja');
+    assert.ok(result.length<total);
+    $('station-now').checked=false;
+    app.updateStationSchedule();
+    app.renderStations();
+    assert.equal($('station-utc').hidden,true);
+    assert.equal(result.length,total);
+});

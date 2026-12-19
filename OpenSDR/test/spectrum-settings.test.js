@@ -143,9 +143,9 @@ test('Nur ein echter HF-Zoomwechsel ersetzt die manuelle Aufloesung, auch ueber 
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const code = main.slice(main.indexOf('const rfZoom ='), main.indexOf('function plotSpan'));
     const field = { value: '8192' }, state = { zoom: 1 };
-    let remote = false;
+    const kiwi = { changes: 0, updateWaterfall() { this.changes++; } };
     const { spectrum, waterfall } = vm.runInNewContext(code + 'rfZoom', { state, createRfZoom, resolutionForZoom,
-        $: () => field, isKiwi: () => remote, updateScopeControls() {}, setAxes() {}, persistPreferences() {}, changeSpectrumResolution() {} });
+        $: () => field, kiwi, setAxes() {}, persistPreferences() {}, changeSpectrumResolution() {} });
     spectrum.setZoom(0);
     assert.equal(field.value, '8192');
     for (const [level, size] of [[1,2048],[2,4096],[3,4096],[4,8192],[5,16384],[0,1024]]) {
@@ -157,7 +157,20 @@ test('Nur ein echter HF-Zoomwechsel ersetzt die manuelle Aufloesung, auch ueber 
     field.value = '1024';
     waterfall.setBounds({ min: 0, max: 125 }, 500, 1000);
     assert.equal(field.value, '1024');
-    remote = true;
-    spectrum.setZoom(5);
+    const before = kiwi.changes;
+    spectrum.zoomBy(2);
+    let time = 0;
+    while (spectrum.moving) spectrum.advance(time += 16);
+    assert.equal(field.value, '16384');
+    assert.equal(kiwi.changes, before + 1);
+    spectrum.animateTo(1);
+    spectrum.advance(time += 16);
+    field.value = '8192';
+    waterfall.keepResolution();
+    while (spectrum.moving) spectrum.advance(time += 16);
+    assert.equal(field.value, '8192');
+    spectrum.zoomBy(-1);
+    while (spectrum.moving) spectrum.advance(time += 16);
     assert.equal(field.value, '1024');
+    assert.doesNotMatch(main, /\$\('spectrum-resolution'\)\.disabled/);
 });

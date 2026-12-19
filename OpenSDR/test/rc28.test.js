@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate as next } from 'node:timers/promises';
 import { Rc28, rc28Settings, decodeReport, sensitivityDivisors } from '../src/rc28.js';
-import { createRfZoom } from '../src/plot-zoom.js';
+import { createRfZoom, resolutionForZoom } from '../src/plot-zoom.js';
 import { dialQueue, dialTarget, initRc28 } from '../src/rc28-controls.js';
 
 class Target extends EventTarget {
@@ -173,7 +173,8 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     ui.volume.value = '60';
     const tuned = [];
     const plot = { zoom: 1, frequencyOffset: 0 };
-    const zoom = createRfZoom(plot, () => {}).spectrum;
+    const resolutions = new Set([1024]);
+    const zoom = createRfZoom(plot, () => resolutions.add(resolutionForZoom(plot.zoom))).spectrum;
     t.mock.timers.enable({ apis: ['setTimeout'] });
     let receptions = 0;
     const dial = initRc28({ settings, hid, muted: false, zoom, toggleReception: () => receptions++, save: () => saves++, step: n => delta += n, report: assert.fail,
@@ -238,7 +239,10 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     device.input(8, 1); device.input(7, 1); device.input(1, 1); finish();
     assert.equal(zoom.getFactor(), Math.SQRT2);
     device.input(100, 1); finish(); assert.equal(zoom.getFactor(), 32);
+    assert.deepEqual([...resolutions], [1024, 2048, 4096, 8192, 16384]);
+    resolutions.clear();
     device.input(100, 2); finish(); assert.equal(zoom.getFactor(), 1);
+    assert.equal([...resolutions].at(-1), 1024);
     document.emit('mousemove');
     assert.equal(active(), false);
     device.input(8, 1); device.input(8, 1);

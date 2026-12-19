@@ -9,9 +9,9 @@ export function createRfZoom(state, onChange) {
     const apply = next => {
         if (next.zoom === state.zoom && next.frequencyOffset === (state.frequencyOffset || 0)) return;
         const previous = { zoom: state.zoom, frequencyOffset: state.frequencyOffset || 0 };
-        Object.assign(state, next); onChange(previous);
+        Object.assign(state, next); onChange(previous, manualResolution);
     };
-    let target = null, lastFrame = null;
+    let target = null, lastFrame = null, manualResolution = false;
     const clamp = level => Math.max(0, Math.min(5, level));
     const setLevel = level => {
         const zoom = 2 ** clamp(level);
@@ -23,9 +23,13 @@ export function createRfZoom(state, onChange) {
         getZoom: () => Math.log2(state.zoom),
         getFactor: () => state.zoom,
         bounds: (center, rate) => rfFrequencyBounds(center, rate, state.zoom, state.frequencyOffset || 0),
-        setBounds(bounds, center, rate) { stop(); apply(rfFrequencyViewport(bounds, center, rate)); },
-        setZoom(level) { stop(); setLevel(level); },
+        setBounds(bounds, center, rate) { manualResolution = false; stop(); apply(rfFrequencyViewport(bounds, center, rate)); },
+        setZoom(level) { manualResolution = false; stop(); setLevel(level); },
+        // Bei einer manuellen Wahl waehrend der Animation die restlichen
+        // Zwischenbilder abwarten, ohne die Wahl wieder zu ueberschreiben.
+        keepResolution() { manualResolution = true; },
         animateTo(level) {
+            manualResolution = false;
             target = clamp(level);
             if (target === shared.getZoom()) stop();
         },
@@ -44,8 +48,11 @@ export function createRfZoom(state, onChange) {
             // Zeitbasierte Glaettung auf der logarithmischen Skala. Auch grosse
             // Spruenge aus dem Menue ueber mehrere Bilder verteilen.
             const amount = Math.min(elapsed / 55, Math.abs(delta) * (1 - Math.exp(-elapsed / 45)));
-            if (Math.abs(delta) - amount < .0005) shared.setZoom(target);
-            else setLevel(current + Math.sign(delta) * amount);
+            if (Math.abs(delta) - amount < .0005) {
+                const level = target;
+                stop();
+                setLevel(level);
+            } else setLevel(current + Math.sign(delta) * amount);
             return true;
         }
     };

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.0.6 – Senderliste und Signalauflösung
+
+- **Alle** positioniert die Senderliste an der Empfangsfrequenz. **Spektrum** folgt dem sichtbaren Ausschnitt. Die weiteren Bänder richten sich nach dem regionalen Bandplan. Die Trefferzahl steht über den vier sortierbaren Spalten. Frequenzen bleiben einzeilig.
+- **Zeitplan** schaltet die Auswahl von UTC-Datum und Uhrzeit ein. Bei ausgeschaltetem Zeitplan erscheinen zusammengehörige Sendezeiten in einer Zeile. Betriebsart und Zeiten bleiben im Erklärungsfenster verfügbar.
+- Bei bekannten Standorten zeigt das Erklärungsfenster die Koordinaten und mit Locator auch Richtung und Entfernung. Ein Klick auf das verlinkte Länderkürzel öffnet die Satellitenansicht in Google Maps.
+- Der Signalzoom per ICOM RC-28 passt die Auflösung auch bei KiwiSDR an. Im Rechtsklickmenü von Spektrum und Wasserfall ist die Auflösung jederzeit manuell wählbar.
+
 ## 2.3.0.5 – KiwiSDR-Analyse, Signalzoom und Senderliste
 
 - Bei KiwiSDR speichert **Analyse** die letzten 60 Sekunden als lokale JSON-Datei. Lücken in der Paketfolge lassen bereits gepufferten Ton weiterlaufen. Der Direct-Sampling-Hinweis erscheint nur bei RTL-SDR.

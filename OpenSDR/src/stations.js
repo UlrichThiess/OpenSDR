@@ -152,6 +152,28 @@ export function inStationRange(row, bounds) {
     return hz >= bounds.min && hz <= bounds.max;
 }
 
+// Nur Zeitplanzeilen desselben Senders verbinden. Verschiedene Standorte,
+// Abstimmarten und digitale Dienste bleiben einzeln auswaehlbar.
+function groupSchedules(rows) {
+    const result = [], groups = new Map();
+    for (const row of rows) {
+        if (!Number.isFinite(row.start)) { result.push(row); continue; }
+        const key = [Math.round(row.khz * 1000), row.country, stationMode(row), row.station.trim()].join('|');
+        const group = groups.get(key);
+        if (group) group.sources.push(row);
+        else {
+            groups.set(key, { index: result.length, sources: [row] });
+            result.push(row);
+        }
+    }
+    for (const { index, sources } of groups.values()) {
+        if (sources.length === 1) continue;
+        const joined = key => [...new Set(sources.map(source => source[key]).filter(Boolean))].join(', ');
+        result[index] = { ...result[index], sources, language: joined('language'), target: joined('target') };
+    }
+    return result;
+}
+
 export function matchingStations(rows, { band = 'all', query = '', currentOnly = true, date = new Date(), bounds }) {
     const matches = stationMatcher(query);
     const result = rows.filter(row => {
@@ -161,7 +183,7 @@ export function matchingStations(rows, { band = 'all', query = '', currentOnly =
         if (currentOnly && !row.local && !row.fm && !isOnAir(row, date)) return false;
         return matches(row);
     });
-    return result.sort((a, b) => a.khz - b.khz);
+    return (currentOnly ? result : groupSchedules(result)).sort((a, b) => a.khz - b.khz);
 }
 
 function scheduledDay(days, utcDay) {

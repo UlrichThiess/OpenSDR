@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.3.0.5', error, stack: error?.stack,
+            const details = { version: '2.3.0.6', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.3.0.5" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.3.0.6" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.0.5</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.0.6</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -364,14 +364,25 @@
       <section class="stations-card" aria-label="Senderverzeichnis">
         <div class="stations-head"><div id="station-live" hidden><span class="section-label" id="station-kind"></span><h2 id="station-heading"></h2><p id="station-description">Programme des empfangenen Senderpakets</p></div>
           <label class="search-field"><span class="sr-only">Sender oder Frequenz suchen</span><input id="station-search" type="search" placeholder="Sender, Ort, MHz / kHz suchen" /></label>
-          <details class="station-filter-details"><summary>Filter · Band und UTC</summary><div class="stations-filter"><label class="time-field">Band<select id="station-band"><option value="all">Alle</option><option value="sw">KW-Rundfunk</option><option value="fm">FM</option><option value="air">Flugfunk</option><option value="marine">See- und Binnenfunk</option><option value="dab">DAB</option><option value="local">Weitere Kanäle</option></select></label><label class="check-field"><input id="station-now" type="checkbox" checked /> Zeitplan beachten</label><label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label><label class="time-field">Zeit (UTC)<input id="station-time" type="time" /></label><button id="station-use-frequency" type="button" class="filter-reset">Empfangsfrequenz suchen</button><button id="station-reset-time" type="button" class="filter-reset" data-help="Aktuelle UTC-Zeit verwenden">Jetzt</button></div></details></div>
+          <div class="stations-filter">
+            <label class="time-field station-band">Band<select id="station-band"><option value="all">Alle</option><option value="spectrum">Spektrum</option></select></label>
+            <div class="station-options">
+              <label class="time-field station-schedule"><span>Zeitplan</span><input id="station-now" class="settings-switch" type="checkbox" role="switch" /><span aria-hidden="true" id="station-schedule-state">Nein</span></label>
+              <button id="station-use-frequency" type="button" class="filter-reset">Empfangsfrequenz suchen</button>
+            </div>
+            <div class="station-utc" id="station-utc" hidden>
+              <label class="time-field">Tag (UTC)<input id="station-date" type="date" /></label>
+              <label class="time-field">Zeit (UTC)<input id="station-time" type="time" /></label>
+              <button id="station-reset-time" type="button" class="filter-reset" data-help="Aktuelle UTC-Zeit verwenden">Jetzt</button>
+            </div>
+          </div>
+        </div>
         <div class="station-summary"><span id="station-count">Lade Senderliste …</span><span id="station-status" hidden></span></div>
         <div class="station-list" id="station-scroll">
           <div class="station-columns" id="station-columns" role="row">
             <span role="columnheader" aria-sort="ascending"><button type="button" data-sort="frequency">Frequenz</button></span>
             <span role="columnheader"><button type="button" data-sort="name">Sender</button></span>
             <span role="columnheader"><button type="button" data-sort="detail">Details</button></span>
-            <span role="columnheader"><button type="button" data-sort="time">UTC / Modus</button></span>
             <span role="columnheader"><button type="button" data-sort="country">Land</button></span>
           </div>
           <div id="stations"><div class="empty-stations">Lade Senderliste …</div></div>
@@ -467,6 +478,6 @@
   <script defer src="./assets/stations.js"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.3.0.5"></script>
+  <script defer src="./assets/app.js?v=2.3.0.6"></script>
 </body>
 </html>

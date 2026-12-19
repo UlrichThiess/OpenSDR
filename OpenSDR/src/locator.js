@@ -65,12 +65,26 @@ export function locatorCountries(value, polygons = borders) {
 
 const rad = Math.PI / 180, earthKm = 6371.0088;
 
-export function locatorRange(value, radius) {
+export function locatorCenter(value) {
     const bounds = locatorBounds(value);
-    const km = Number(radius);
-    if (!bounds || !Number.isFinite(km) || km <= 0) return null;
+    if (!bounds) return null;
     const [west, south, east, north] = bounds;
-    const lat = (south + north) / 2, lon = (west + east) / 2;
+    return { lat: (south + north) / 2, lon: (west + east) / 2 };
+}
+
+export function bearingDegrees(center, latitude, longitude) {
+    const from = center.lat * rad, to = latitude * rad, delta = (longitude - center.lon) * rad;
+    const x = Math.cos(from) * Math.sin(to) - Math.sin(from) * Math.cos(to) * Math.cos(delta);
+    const y = Math.sin(delta) * Math.cos(to);
+    if (Math.hypot(x, y) < 1e-12) return null;
+    return (Math.atan2(y, x) / rad + 360) % 360;
+}
+
+export function locatorRange(value, radius) {
+    const center = locatorCenter(value);
+    const km = Number(radius);
+    if (!center || !Number.isFinite(km) || km <= 0) return null;
+    const { lat, lon } = center;
     // Das umschliessende Rechteck waehlt nur die Datenpakete aus. Die genaue
     // Entfernung wird fuer jeden Standort auf der Kugel berechnet.
     const dy = km / earthKm / rad;

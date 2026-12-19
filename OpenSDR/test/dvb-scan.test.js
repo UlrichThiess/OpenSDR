@@ -1,6 +1,7 @@
 import { stationWindow } from '../src/radio-dial-data.js';
-import { digitalSources, inStationRange } from '../src/stations.js';
-import { sortStations, stationCells } from '../src/station-view.js';
+import { createStationList } from '../src/station-list.js';
+import { digitalSources, inStationRange, matchingStations } from '../src/stations.js';
+import { sortStations, stationCells, stationCount } from '../src/station-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -476,9 +477,12 @@ test('Kanal 33 behaelt PLP-Zeile, Auswahlliste und Sendertasten waehrend einer U
 
 test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten Zeilen',()=>{
     const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
-    const code=main.slice(main.indexOf('function digitalStationElement('),main.indexOf('function stationElement('))+
+    const code=main.slice(main.indexOf('function selectedDigitalService('),main.indexOf('function stationElement('))+
         main.slice(main.indexOf('let stationResults ='),main.indexOf('async function loadStations('));
-    const make=()=>Object.assign(element(),{value:'',append(...items){this.children.push(...items);},
+    const document = {defaultView:{ResizeObserver:class {observe(){}}}};
+    const directory = [];
+    const make=()=>Object.assign(element(),{value:'',ownerDocument:document,style:{setProperty(){}},
+        clientHeight:110,offsetHeight:30,scrollTop:0,append(...items){this.children.push(...items);},
         getAttribute(name){return this[name];},addEventListener(){}});
     const fields={},$=id=>fields[id]??=make();
     $('station-band').value='all';
@@ -486,7 +490,8 @@ test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten 
     let selected=1;
     const render=runInNewContext(code+'\nrenderStations',{$,t,tr,locale,document:{querySelector:make,createElement:make},
         state:{mode:'DVB',hz:570e6},dvbChannels:channels,formatMHz:hz=>hz/1e6,
-        plotBounds:()=>({min:566e6,max:574e6}),inStationRange,sortStations,stationWindow,digitalSources,stationDirectory:()=>[],
+        plotBounds:()=>({min:566e6,max:574e6}),inStationRange,sortStations,stationWindow,digitalSources,stationDirectory:()=>directory,
+        matchingStations,stationCount,createStationList,stationBands:new Map(),dabScanner:{active:false},
         stationCells:(button,row)=>stationCells(button,row,[],{createElement:make}),
         dvb:{services:()=>rows,station:()=>rows[selected],standard:()=>'DVB-T2'},
         stationMatches:()=>true});
