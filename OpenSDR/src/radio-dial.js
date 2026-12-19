@@ -127,6 +127,91 @@ function labelPosition(x, offset, size, level, dir) {
     return { x, level, dir, end, x1, x2, start: Math.min(x, x1), stop: Math.max(x, x2) };
 }
 
+// Bei sehr schmalen CW-Gruppen auch die bisher namenlosen Rahmen einbeziehen.
+// Nur fuer die Zeichnung kuerzen. Vollstaendige Namen und einzelne Klickziele bleiben erhalten.
+function cwCaptions(item, measure) {
+    const variants = [];
+    const add = parts => {
+        const text = parts.map(p => p.name).join(', ');
+        if (variants.at(-1)?.text !== text) variants.push({ text, parts, size: Math.ceil(measure(text)) });
+    };
+    add(item.parts);
+    const prefix = /^(.+ Beacon) [A-Z]$/.exec(item.parts[0].name)?.[1];
+    if (prefix && item.parts.every(p => p.name.startsWith(prefix + ' '))) {
+        add(item.parts.map((p, i) => i ? { ...p, name: p.name.slice(prefix.length + 1) } : p));
+    }
+    const short = variants.at(-1).parts.map(p => ({ ...p, name: p.name
+        .replace(/^Channel Marker ([A-Z])$/, 'Marker $1').replace(/ Beacon ([A-Z])$/, ' $1').replace(/ Pendulum$/, '') }));
+    add(short);
+    add(short.map(p => ({ ...p, name:p.name.replace(/^Marker ([A-Z])$/, '$1') })));
+    return variants;
+}
+
+// Von aussen nach innen muss jeder ueberlappende Name hoeher stehen
+// als sein Vorgaenger. So bleibt der senkrechte Weg zum Rahmen frei.
+function arrangeCwGroup(group, levels, left, right, measure) {
+    const choices = group.map(item => cwCaptions(item, measure));
+    const count = group.length, active = group.findIndex(item => item.active);
+    let best;
+    function plan(split, edge = -1) {
+        const placed = [];
+        let cost = 0;
+        function place(i, dir, limit) {
+            const item = group[i];
+            const room = dir * (limit - item.x);
+            for (const caption of choices[i]) {
+                const offset = Math.min(18, Math.floor(room - caption.size));
+                if (offset < 6) continue;
+                const p = labelPosition(item.x, offset, caption.size, 0, dir);
+                for (const other of placed) {
+                    const b = other.position;
+                    if (p.start < b.stop + 2 && p.stop > b.start - 2) p.level = Math.max(p.level, b.level + 1);
+                }
+                if (p.level >= levels) continue;
+                // Bei sehr geringer Hoehe eine Zeile fuer die abgestimmte Bake freihalten.
+                if (p.level === levels - 1 && active >= 0 && (dir < 0 ? i < active && active < split : split <= active && active < i)) continue;
+                placed.push({ item, position: { ...p, ...caption, offset } });
+                cost += choices[i][0].size - caption.size + 18 - offset;
+                return;
+            }
+        }
+        const low = edge === 0 ? group[0].x + 2 : left;
+        const high = edge === count - 1 ? group[edge].x - 2 : right;
+        for (let i = 0; i < split; i++) if (i !== edge) place(i, -1, low);
+        for (let i = count - 1; i >= split; i--) if (i !== edge) place(i, 1, high);
+        if (edge >= 0) place(edge, edge === 0 ? 1 : -1, edge === 0 ? right : left);
+        if (active >= 0 && !placed.some(p => p.item.active)) return;
+        // Bei gleicher Anzahl vollstaendige Texte und eine einheitliche Leserichtung bevorzugen.
+        const splitCost = split && split < count ? 1 + Math.abs(count / 2 - split) : 0;
+        if (!best || placed.length > best.placed.length || (placed.length === best.placed.length &&
+            (cost < best.cost || (cost === best.cost && splitCost < best.splitCost)))) best = { placed, cost, splitCost };
+    }
+    for (let split = 0; split <= count; split++) plan(split);
+    // Am Fensterrand kann die aeusserste Bake nur nach innen beschriftet werden.
+    // Ihre Linie darf dabei keine der bereits verteilten Beschriftungen schneiden.
+    if (best?.placed.length !== count) {
+        plan(count, 0);
+        plan(0, count - 1);
+    }
+    if (!best?.placed.length) return;
+    for (const item of group) item.text = '';
+    for (const { item, position } of best.placed) Object.assign(item, position);
+}
+
+function arrangeCw(entries, levels, width, measure) {
+    const ordered = entries.slice().sort((a, b) => a.x - b.x);
+    for (let start = 0, end; start < ordered.length; start = end) {
+        end = start + 1;
+        if (ordered[start].target?.mode !== 'CW') continue;
+        while (end < ordered.length && ordered[end].target?.mode === 'CW' && ordered[end].x - ordered[end - 1].x < 112) end++;
+        if (end - start < 3 || end - start > 24) continue;
+        let left = 2, right = width - 2;
+        for (let i = 0; i < start; i++) if (ordered[i].text) left = Math.max(left, ordered[i].stop + 4);
+        for (let i = end; i < ordered.length; i++) if (ordered[i].text) right = Math.min(right, ordered[i].start - 4);
+        arrangeCwGroup(ordered.slice(start, end), levels, left, right, measure);
+    }
+}
+
 // Ein hoeherer Verbinder darf moeglichst keinen tieferen Schriftzug schneiden.
 // Beide Leserichtungen testen. Nur vollstaendige Anordnungen vergleichen,
 // damit kein bereits sichtbarer Name zugunsten einer kuerzeren Linie entfaellt.
@@ -217,7 +302,14 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
     // Nur wirklich benoetigte Rahmenzeilen reservieren. Den Rest fuer Namen verwenden.
     const used = ends.filter(end => end > -Infinity).length;
     if (!used) return [];
-    const extra = Math.max(0, Math.floor((available - used * rowHeight) / textStep));
+    let lineHeight = textStep;
+    if (used === 1 && result.filter(item => item.target?.mode === 'CW').length >= 3) {
+        // Die Schrift ist 11 px hoch. Der vollstaendige Klickbereich benoetigt mindestens 14 px.
+        const space = available - rowHeight;
+        const steps = Math.min(result.length - 1, Math.floor(space / 14));
+        if (steps > 0) lineHeight = Math.min(textStep, Math.floor(space / steps));
+    }
+    const extra = Math.max(0, Math.floor((available - used * rowHeight) / lineHeight));
     const rows = Array.from({ length: used }, (_, lane) =>
         Array.from({ length: 1 + Math.floor(extra / used) + Number(lane < extra % used) }, () => []));
     for (const entry of result.sort(priority)) {
@@ -250,15 +342,25 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
             if (entry.text) break;
         }
     }
-    for (const lane of rows) routeLabels(lane, width);
+    for (const [lane, levels] of rows.entries()) {
+        routeLabels(levels, width);
+        const entries = result.filter(item => item.lane === lane);
+        if (!entries.some(item => item.target?.mode === 'CW')) continue;
+        arrangeCw(entries, levels.length, width, measure);
+        for (const row of levels) row.length = 0;
+        for (const item of entries) if (item.text) levels[item.level].push(item);
+    }
     for (const item of result) wrapNames(item, rows[item.lane], measure);
     let offset = 0;
     const offsets = rows.map(row => {
         const start = offset;
-        offset += rowHeight + Math.max(0, row.findLastIndex(r => r.length)) * textStep;
+        offset += rowHeight + Math.max(0, row.findLastIndex(r => r.length)) * lineHeight;
         return start;
     });
-    for (const entry of result) entry.frameOffset = offsets[entry.lane];
+    for (const entry of result) {
+        entry.frameOffset = offsets[entry.lane];
+        entry.lineHeight = lineHeight;
+    }
     return result;
 }
 
@@ -346,7 +448,7 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
     const measure = text => ctx.measureText(text).width;
     const labels = cache.labels ??= dialLabels(entries, bounds, tuned, width, lanes, measure, bottom);
     const top = labels.reduce((y, item) => Math.min(y, bottom - item.frameOffset - rowHeight -
-        ((item.level || 0) + (item.lines?.length || 1) - 1) * textStep), modes.length ? modeY : bandY);
+        ((item.level || 0) + (item.lines?.length || 1) - 1) * item.lineHeight), modes.length ? modeY : bandY);
     const glass = ctx.createLinearGradient(0, top - 8, 0, height);
     glass.addColorStop(0, '#05101c00'); glass.addColorStop(.15, '#07131e94'); glass.addColorStop(1, '#06101ba8');
     ctx.fillStyle = glass; ctx.fillRect(0, top - 8, width, height - top + 8);
@@ -363,13 +465,14 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
         drawFrame(ctx, left, right, frameTop, color);
         hits.push({ left, right, hover: active ? null : label.hz, top: frameTop, bottom: frameTop + frameHeight, text: targetInfo(label.details, target), target });
         if (!text) continue;
-        const lineY = label.lineY = frameTop - 12 - label.level * textStep;
+        const lineY = label.lineY = frameTop - 12 - label.level * label.lineHeight;
         ctx.strokeStyle = active || highlight ? color : label.level ? '#ffdb9199' : gold; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(x, frameTop);
         if (label.level) ctx.lineTo(x, lineY + 12);
         ctx.lineTo(x + dir * label.offset * .45, lineY);
         ctx.lineTo(end - 2 * dir, lineY); ctx.stroke();
     }
+    markFrequency();
     // Namen zum Schluss zeichnen, damit keine Verbindungslinie die Schrift verdeckt.
     for (const item of labels) {
         if (!item.text) continue;
@@ -377,7 +480,7 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
         const highlight = !active && hovered === item.hz;
         const lines = item.lines || [item];
         for (const [index, { text, parts }] of lines.entries()) {
-            const lineY = item.lineY - (lines.length - 1 - index) * textStep;
+            const lineY = item.lineY - (lines.length - 1 - index) * item.lineHeight;
             const x2 = item.lines ? x1 + measure(text) : item.x2;
             ctx.fillStyle = highlight ? '#153b42' : '#07131ee6';
             ctx.fillRect(x1 - 1, lineY - 7, x2 - x1 + 2, 14);
@@ -392,7 +495,6 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
             }
         }
     }
-    markFrequency();
     return hits;
 }
 

@@ -435,6 +435,8 @@ test('Doppel-PTT nach Neuladen startet USB, Testsignal und Kiwi auch bei blockie
         receiverProfiles.select(rsp, 'sdrplay', {}, 'AM');
         f.provider.usb.getDevices = async () => [rtl, { ...rsp }];
         const ready = deferred();
+        let muted = false;
+        audioPlayer.getMuted = () => muted;
         audioPlayer.player = { context: { state: 'suspended' } };
         audioPlayer.start = () => ready.promise;
         audioPlayer.resume = async () => { audioPlayer.player.context.state = 'running'; ready.resolve(); };
@@ -443,20 +445,41 @@ test('Doppel-PTT nach Neuladen startet USB, Testsignal und Kiwi auch bei blockie
         assert.equal(f.state.busy, false, source);
         assert.equal(f.state.playing, true, source);
         assert.equal(f.$('connect').disabled, false);
-        assert.equal(f.$('audio-unlock').hidden, false);
         if (source === 'usb') assert.equal(f.provider.kind, 'sdrplay');
         await starting;
-        f.context.unlockReceiverAudio({ isTrusted:false, target:{} });
+        f.context.resumeReceiverAudio({ isTrusted:false, target:{} });
         assert.equal(audioPlayer.player.context.state, 'suspended');
         if (source !== 'demo') {
             navigator.userActivation.isActive = true;
-            f.context.unlockReceiverAudio({ isTrusted:true, target:{} });
+            muted = true;
+            f.context.resumeReceiverAudio({ isTrusted:true, target:{} });
+            assert.equal(audioPlayer.player.context.state, 'suspended');
+            muted = false;
+            f.context.resumeReceiverAudio({ isTrusted:true, target:{} });
             await new Promise(resolve => setImmediate(resolve));
-            assert.equal(f.$('audio-unlock').hidden, true);
+            assert.equal(audioPlayer.player.context.state, 'running');
             assert.equal(f.state.playing, true);
         }
         await f.context.toggleReceiver();
-        assert.equal(f.$('audio-unlock').hidden, true);
         assert.equal(f.state.playing, false);
     }
+});
+
+test('Kein zusaetzlicher Tonschalter, Ton beim Aufheben von Stumm automatisch fortsetzen', () => {
+    const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
+    assert.doesNotMatch(html + main, /audio-unlock|Ton aktivieren/);
+    const f = ui({ demo:true }), { audioPlayer } = f.context;
+    let muted = false, calls = 0;
+    audioPlayer.setMuted = value => { muted = value; };
+    audioPlayer.getMuted = () => muted;
+    audioPlayer.player = { context: { state:'suspended' } };
+    audioPlayer.resume = async () => { calls++; audioPlayer.player.context.state = 'running'; };
+    Object.assign(f.context, { manualMuted:false, rc28:null, adMute:{ active:false, release() {} } });
+    vm.runInContext(section('function setMuted(', 'function currentReceiverControls('), f.context);
+    f.context.setMuted(true);
+    assert.equal(calls, 0);
+    f.context.setMuted(false);
+    assert.equal(calls, 1);
+    f.context.renderMuteState();
+    assert.equal(calls, 1);
 });

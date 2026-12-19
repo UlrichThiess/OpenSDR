@@ -305,7 +305,6 @@ function status(label, kind = '') {
     sourceMenu?.setBusy(kind === 'busy');
     $('usb-select-device').disabled = kind === 'busy';
     $('receiver-controls').hidden = !state.playing;
-    updateAudioUnlock();
     $('connect-label').textContent = kind === 'connected' ? t('Empfang stoppen') : t('Empfang starten');
     $('connect').classList.toggle('active', kind === 'connected');
     $('connect').disabled = kind === 'busy';
@@ -546,14 +545,16 @@ function startReceiverAudio() {
     return ready;
 }
 
-function updateAudioUnlock() {
-    $('audio-unlock').hidden = !state.playing || audioPlayer.player?.context?.state !== 'suspended';
-}
-
-function unlockReceiverAudio(event) {
-    if (!event.isTrusted || !state.playing || audioPlayer.player?.context?.state !== 'suspended') return;
-    if (navigator.userActivation?.isActive === false || event.target.closest?.('#connect')) return;
-    audioPlayer.resume().then(updateAudioUnlock, error => showMessage(error.message, true));
+// Nach einem Start per HID kann der Browser die Tonausgabe bis zur ersten
+// echten Bedienung anhalten. Auch Eingaben waehrend des Verbindungsaufbaus nutzen.
+function resumeReceiverAudio(event) {
+    const context = audioPlayer.player?.context;
+    if (context?.state !== 'suspended' || audioPlayer.getMuted()) return;
+    if (event && (!event.isTrusted || navigator.userActivation?.isActive === false ||
+        event.target.closest?.('#connect, #audio-mute'))) return;
+    audioPlayer.resume().catch(error => {
+        if (context === audioPlayer.player.context && context.state !== 'running') showMessage(error.message, true);
+    });
 }
 
 async function toggleReceiver() {
@@ -1513,8 +1514,9 @@ function wireControls() {
     $('peak-hold').addEventListener('change', () => { levels.setPeakDuration(Number($('peak-hold').value)); });
     renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; persistPreferences(); }, state.step);
     $('connect').addEventListener('click', toggleReceiver);
-    document.addEventListener('click', unlockReceiverAudio, true);
-    document.addEventListener('keydown', unlockReceiverAudio, true);
+    for (const event of ['pointerdown', 'pointerup', 'click', 'keydown']) {
+        document.addEventListener(event, resumeReceiverAudio, true);
+    }
     $('usb-start-confirm').addEventListener('click', () => {
         $('usb-start-dialog').close();
         $('connect').click();
@@ -1697,6 +1699,7 @@ function setMuted(muted) {
 function renderMuteState() {
     const muted = manualMuted || adMute.active;
     audioPlayer.setMuted(muted);
+    if (!muted) resumeReceiverAudio();
     rc28?.updateLeds(muted);
     $('audio-mute').setAttribute('aria-pressed', String(audioPlayer.getMuted()));
     $('ad-mute').checked = adMute.enabled;
@@ -1951,7 +1954,7 @@ document.addEventListener('visibilitychange', () => {
     performanceDiagnostics.visibilityChanged(document.hidden);
     adMute.checkDeadline();
     if (document.visibilityState === 'hidden') persistPreferences();
-    else if (state.playing) audioPlayer.resume().catch(error => showMessage(error.message, true));
+    else if (state.playing) resumeReceiverAudio();
 });
 wireWaterfallPalette($('waterfall'), $('waterfall-gradient'), $('waterfall-palette'), persistPreferences);
 setAxes();
@@ -1964,7 +1967,6 @@ requestAnimationFrame(loop);
 const updateClock = () => {
     const now = new Date();
     const scheduleChanged = syncStationClock(now) && $('station-now').checked;
-    updateAudioUnlock();
     if (kiwi) renderKiwiThroughput($('kiwi-throughput'), state.playing && isKiwi() ? kiwi : null);
     if ($('radio-dial-enabled').checked || scheduleChanged) radioDial.refresh();
     if (scheduleChanged || (!$('panel-content-stations').hidden && state.mode !== 'DAB' && lastLiveStation !== radioData().live?.name)) renderStations();

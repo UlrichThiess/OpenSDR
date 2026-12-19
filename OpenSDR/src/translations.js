@@ -20,7 +20,6 @@ const rows = [
     ["Koordinaten", "Coordonnées", "Coordinate"],
     ["ab {0}", "à partir du {0}", "dal {0}"],
     ["bis {0}", "jusqu’au {0}", "fino al {0}"],
-    ["Ton aktivieren", "Activer le son", "Attiva audio"],
     ["Standortkennung", "Code du site", "Codice del sito"],
     ["Sprache", "Langue", "Lingua"],
     ["Täglich", "Tous les jours", "Ogni giorno"],

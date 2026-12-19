@@ -139,7 +139,9 @@ test('Duenn markierte Empfangsfrequenz folgt dem Ausschnitt auch ohne Bandbelegu
     }
     assert.deepEqual(lines, [[200,0,1,116],[799,0,1,116]]);
     paintDial(ctx, 800, 116, { min: 3540000, max: 3600000 }, plan, list(3540000, 3600000), 3573000);
-    assert.deepEqual(lines.at(-1), [440,0,1,116]);
+    const marker = lines.findIndex(([x,y,w,h]) => x === 440 && y === 0 && w === 1 && h === 116);
+    assert.ok(marker >= 0);
+    assert.ok(lines.slice(marker + 1).some(([, , , h]) => h === 14), 'Beschriftungen liegen vor der Frequenzlinie');
 });
 
 test('Senderrahmen, Betriebsart und Band stehen auf getrennten Ebenen', () => {

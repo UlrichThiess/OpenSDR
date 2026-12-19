@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.0.11 – Radioskala, Tonausgabe und Senderdetails
+
+- Die Radioskala staffelt die Namen eng benachbarter CW-Baken wie OK0EU so, dass die Verbindungslinien frei bleiben.
+- Der Ton startet automatisch, sofern **Stumm** ausgeschaltet ist. Bei einer Autoplay-Sperre genügt die erste vom Browser akzeptierte Eingabe.
+- Das Erklärungsfenster der Senderliste zeigt Ort, Koordinaten sowie Richtung und Entfernung in drei eigenen Zeilen.
+- Deutsche Zielgebiete wie **Süd-Europa** und **Nord-Amerika** sind auch ohne Bindestrich auffindbar.
+
 ## 2.3.0.10 – Empfangsstart, Senderdetails und Radioskala
 
 - **Jetzt** aktualisiert Datum und Uhrzeit der Senderliste jede Sekunde in UTC. Der Zeitplan wechselt zur vollen Minute.

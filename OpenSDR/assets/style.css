@@ -206,7 +206,7 @@ main { padding: 12px 0 20px; }
 .message-slot { position: relative; flex: 1 1 180px; min-width: 0; height: var(--header-control-height); }
 /* Meldung liegt ausserhalb des Textflusses und kann keine Bedienelemente verschieben. */
 .message { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; min-width: 0; color: #b9d1e0; font-size: 12px; }
-.message[hidden], #audio-unlock[hidden] { display: none; }
+.message[hidden] { display: none; }
 #message-text { min-width: 0; max-height: 32px; line-height: 16px; text-align: center; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .error-dialog { width: min(680px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 18px; color: #d7e8f1; background: #172231; border: 1px solid #b36666; border-radius: 10px; box-shadow: 0 16px 60px #0009; }
 .error-dialog::backdrop { background: #030a1380; }

@@ -352,11 +352,27 @@ export function eibiLanguage(raw) {
     });
 }
 
+// Zusammengesetzte Zielregionen in der deutschen Anzeige gliedern.
+// Die bisherige Schreibweise bleibt als Suchbegriff erhalten.
+const germanTargets = {
+    NEu:'Nord-Europa', SEu:'Süd-Europa', WEu:'West-Europa', EEu:'Ost-Europa', CEu:'Mittel-Europa', SEE:'Südost-Europa',
+    NAm:'Nord-Amerika', SAm:'Süd-Amerika', CAm:'Mittel-Amerika', LAm:'Latein-Amerika',
+    WNA:'Westliches Nord-Amerika', ENA:'Östliches Nord-Amerika', CNA:'Zentrales Nord-Amerika',
+    NAf:'Nord-Afrika', SAf:'Süd-Afrika', EAf:'Ost-Afrika', WAf:'West-Afrika', CAf:'Zentral-Afrika',
+    NAs:'Nord-Asien', SAs:'Süd-Asien', CAs:'Zentral-Asien', SEA:'Südost-Asien',
+    NOc:'Nord-Ozeanien', SOc:'Süd-Ozeanien', EOc:'Ost-Ozeanien', WOc:'West-Ozeanien',
+    NAO:'Nord-Atlantik', SAO:'Süd-Atlantik'
+};
+
 export function eibiTarget(raw) {
     return decode(raw, targetCache, areas, (code, de, en) => {
         const id = Object.hasOwn(regions, code) && regions[code];
         const local = extraAreas[code]?.[extraIndex] || (id && regionNames.of(id));
         const english = en || (id && englishRegions.of(id));
+        if (language === 'de' && Object.hasOwn(germanTargets, code)) {
+            const label = germanTargets[code];
+            return [label, de || local, label.replaceAll('-', ''), english];
+        }
         return [(language === 'de' && de) || (language === 'en' && en) || local || english, english];
     });
 }

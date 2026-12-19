@@ -122,9 +122,9 @@ test('Zeitplan aus verbindet nur identische Sender und behaelt alle Sendezeiten 
     assert.equal(grouped.length, 4);
     assert.equal(grouped[0].sources.length, 2);
     assert.equal(grouped[0].language, 'Deutsch, Englisch');
-    assert.equal(grouped[0].target, 'Europa, Nordamerika');
+    assert.equal(grouped[0].target, 'Europa, Nord-Amerika');
     const help = stationHelp(grouped[0]);
-    assert.equal(help.split('\n')[2], 'Deutschland · Europa, Nordamerika');
+    assert.equal(help.split('\n')[2], 'Deutschland · Europa, Nord-Amerika');
     assert.match(help, /12:00–13:00 UTC · Täglich · Deutsch/);
     assert.match(help, /08:00–09:30 UTC · Täglich · Englisch/);
     assert.deepEqual(matchingStations(entries, { currentOnly: true, date: new Date('2026-12-19T12:15:00Z') }), [entries[0]]);
@@ -139,7 +139,7 @@ test('Kartenlink ist vom Abstimmen getrennt und verwendet nur gueltige Standortd
     assert.equal(bearingDegrees({lat:0,lon:0}, 0, 0), null);
     const site = {name:'Test', place:'Ort', lat:center.lat+1, lon:center.lon};
     const row = {local:true, khz:99000, country:'DE', station:'Test', mode:'WBFM', sites:[site]};
-    assert.match(stationHelp(row, [], center), / · 0° · 111,2 km/);
+    assert.match(stationHelp(row, [], center), /\nOrt\n[^\n]+°, [^\n]+°\n0° · 111,2 km/);
     assert.doesNotMatch(stationHelp(row), /Richtung|Entfernung/);
     assert.doesNotMatch(stationHelp(row), /Koordinaten/);
     assert.equal(stationMapUrl({country:'DE',sites:[{lat:null,lon:7},{lat:91,lon:0}]}), null);

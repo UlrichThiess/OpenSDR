@@ -92,7 +92,7 @@ function powerText(watts) {
 
 function scheduleDetails(row, sources, center) {
     const site = row.sites?.[0];
-    const location = site ? siteDetails({ ...site, name: row.siteLabel ?? site.name }, center)
+    const location = site ? siteDetails({ ...site, name: row.siteLabel ?? site.name }, center, { multiline: true })
         : field(t('Standortkennung'), row.siteCode);
     return [
         line(countryName(row), row.target),
@@ -104,7 +104,7 @@ function scheduleDetails(row, sources, center) {
 
 function sourceDetails(row, center) {
     if (row.local && !row.dvb) {
-        const sites = row.sites?.map(site => siteDetails(site, center));
+        const sites = row.sites?.map(site => siteDetails(site, center, { multiline: true }));
         return [
             line(row.favorite ? t('Favoriten') : row.demo ? t('Testsignal') : t('Radioskala'),
                 row.station, row.alias !== row.station && row.alias, row.target, countryName(row)),

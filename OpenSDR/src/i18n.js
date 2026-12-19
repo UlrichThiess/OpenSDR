@@ -32,7 +32,6 @@ export const english = {
     "Koordinaten": "Coordinates",
     "ab {0}": "from {0}",
     "bis {0}": "until {0}",
-    "Ton aktivieren": "Enable audio",
     "Standortkennung": "Site code",
     "Sprache": "Language",
     "Täglich": "Daily",

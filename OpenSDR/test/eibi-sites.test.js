@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parseSites } from '../scripts/eibi-sites.mjs';
 import { matchingStations, parseEibi, stationMode, stationMatches } from '../src/stations.js';
 import { dialEntries, dialPlan, stationIndex } from '../src/radio-dial-data.js';
-import { dialLabels } from '../src/radio-dial.js';
+import { dialLabels, paintDial } from '../src/radio-dial.js';
 import { stationHelp, stationMapUrl } from '../src/station-view.js';
 import { locatorCenter } from '../src/locator.js';
 
@@ -44,11 +44,11 @@ test('Heimatsender, Auslandsrelais und ungeklaerte Standorte in Liste und Skala'
     }
     assert.match(stationMapUrl(relay), /52.64861%2C12.90917.*satellite/);
     const help = stationHelp(relay, [], center);
-    assert.match(help, /Nauen · 52.64861°, 12.90917° · \d+° · [\d.,]+ km/);
+    assert.match(help, /Nauen\n52\.64861°, 12\.90917°\n\d+° · [\d.,]+ km/);
     assert.doesNotMatch(stationHelp(relay), /Richtung|Entfernung/);
     assert.deepEqual(matchingStations([relay], {currentOnly:false,query:'Nauen'}), [relay]);
     const [dial] = dialEntries({ min:6150000, max:6150000, plan, index:[relay], country:'DE', currentOnly:false, center });
-    assert.ok(dial.details[0].includes(help.split('\n')[3]));
+    assert.ok(dial.details[0].includes(help.split('\n').slice(3, 6).join(' · ')));
 });
 
 test('Gesamter EiBi-Plan liefert in Liste und Skala dieselben Programme, Frequenzen und Betriebsarten', () => {
@@ -71,15 +71,15 @@ test('Alle Sprachen und Zielgebiete im B26-Plan sind ausgeschrieben, Funkdienste
     const [mixed, morse, sideband] = parseEibi('header\n6150;1200-1300;;G;BBC;E,F;NAm;;1;;\n'
         + '6100;1200-1300;;D;Test;-CW;E;;1;;\n6240;1100-1200;;D;Radio;-USB;SEA;;1;;');
     assert.equal(mixed.language, 'Englisch, Französisch');
-    assert.equal(mixed.target, 'Nordamerika');
+    assert.equal(mixed.target, 'Nord-Amerika');
     assert.equal(morse.target, 'Spanien');
-    assert.equal(sideband.target, 'Südostasien');
+    assert.equal(sideband.target, 'Südost-Asien');
     assert.equal(stationMode(morse), 'CW');
     assert.equal(stationMode(sideband), 'USB');
     const text = stationHelp(mixed);
-    assert.match(text, /Vereinigtes Königreich · Nordamerika\n12:00–13:00 UTC · Täglich · Englisch, Französisch/);
+    assert.match(text, /Vereinigtes Königreich · Nord-Amerika\n12:00–13:00 UTC · Täglich · Englisch, Französisch/);
     assert.doesNotMatch(text, /Sprache E|NAm/);
-    for (const query of ['BBC English','englisch bbc französisch', 'BBC 6150 kHz French','6,150 MHz  bbc englisch', 'BBC North America']) {
+    for (const query of ['BBC English','BBC Nordamerika','BBC Nord-Amerika','englisch bbc französisch', 'BBC 6150 kHz French','6,150 MHz  bbc englisch', 'BBC North America']) {
         assert.ok(stationMatches(mixed,query),query);
     }
     for (const query of ['BBC German','BBC Deutsch', 'BBC English 6145 kHz', 'BBC English Asien']) {
@@ -114,8 +114,8 @@ test('Sendezeiten ohne Hoerbericht und Saisonkennungen, auch bei kombiniertem Da
     assert.equal(south.persistence, 1);
     assert.match(stationHelp(south), /Kimjae/);
     assert.match(stationHelp(north), /Kanggye/);
-    assert.equal(stationHelp(south), ['KBS World Radio','9,640 MHz · AM','Südkorea · Südostasien',
-        'Kimjae · 35.83333°, 126.83333°','16:00–17:00 UTC · Täglich · Englisch'].join('\n'));
+    assert.equal(stationHelp(south), ['KBS World Radio','9,640 MHz · AM','Südkorea · Südost-Asien',
+        'Kimjae','35.83333°, 126.83333°','16:00–17:00 UTC · Täglich · Englisch'].join('\n'));
     assert.doesNotMatch(stationHelp(south), /EiBi|Zielgebiet|Priorität|Standortkennung|\[0126\]|…/);
     assert.match(stationHelp(dates), /01\.11\. – 28\.02\. · Englisch/);
     assert.match(stationHelp(start), /ab 01\.11\./);
@@ -158,7 +158,10 @@ test('Laender bleiben als Code in der Liste, eindeutige Sendeleistungen stehen i
     const romania = rows.find(r => r.station === 'Radio Romania Int.' && r.siteCode === 't');
     const lines = stationHelp(romania, [], center).split('\n');
     assert.match(lines[1], / · AM · 300 kW$/);
-    assert.match(lines[3], /^Tiganesti · 44.75°, 26.08333° · \d+° · [\d.,]+ km$/);
+    assert.equal(lines[3], 'Tiganesti');
+    assert.equal(lines[4], '44.75°, 26.08333°');
+    assert.match(lines[5], /^\d+° · [\d.,]+ km$/);
+    assert.match(lines[6], /^\d\d:\d\d–/);
 });
 
 test('40-m-Baken bilden links und rechts der Abstimmung dieselbe kreuzungsfreie Treppe', () => {
@@ -187,4 +190,50 @@ test('40-m-Baken bilden links und rechts der Abstimmung dieselbe kreuzungsfreie 
     assert.deepEqual(mirrored.map(a => a.level), [0,1,2,3,4,5,6,7,8]);
     const low = layout(600, 1400, 7039700, 115);
     assert.deepEqual(low.map(a => a.dir), [-1,-1,-1,-1,1,1,1,1,1]);
+});
+
+test('Deutsche Zielregionen mit Bindestrich lassen sich auch mit der bisherigen Schreibweise finden', () => {
+    for (const [code, label, old] of [
+        ['SEu','Süd-Europa','Südeuropa'], ['NAm','Nord-Amerika','Nordamerika'], ['NAf','Nord-Afrika','Nordafrika'],
+        ['SEE','Südost-Europa','Südosteuropa'], ['CAs','Zentral-Asien','Zentralasien'], ['NOc','Nord-Ozeanien','Nördliches Ozeanien']
+    ]) {
+        const [item] = parseEibi('header\n6150;1200-1300;;KOR;Test;E;' + code + ';k;1;;');
+        assert.equal(item.target, label);
+        assert.equal(item.countryName, 'Südkorea');
+        assert.ok(stationMatches(item, old));
+        assert.ok(stationMatches(item, label));
+    }
+});
+
+test('OK0EU im realen Zeichenbereich mit Bandzeilen, Zoom, wenig Hoehe und beiden Fensterrandlagen', () => {
+    const ctx = {
+        createLinearGradient: () => ({ addColorStop() {} }), measureText: text => ({ width: text.length * 6 }),
+        clearRect() {}, fillRect() {}, fillText() {}, beginPath() {}, roundRect() {}, fill() {}, stroke() {}, moveTo() {}, lineTo() {}
+    };
+    for (const [first,width,height,scale] of [[160,526,220,.134],[203,635,220,.134],[480,635,220,.134],
+        [12,375,220,.39],[268,635,155,.067],[78,375,130,.08],[260,631,180,.135],[510,1280,220,.045]]) {
+        const min = 7038500 - first / scale, max = min + width / scale;
+        const entries = dialEntries({ min, max, country:'DE', plan, index, currentOnly:false });
+        for (const tuned of [7038400,7039100,7039700]) {
+            const cache = {};
+            const hits = paintDial(ctx,width,height,{min,max},plan,entries,tuned,undefined,null,cache);
+            const frames = hits.filter(h => h.target && h.bottom - h.top === 18);
+            assert.equal(frames.length, 9);
+            const labels = cache.labels.filter(item => item.text);
+            if (height === 220) assert.equal(labels.length, 9);
+            assert.ok(cache.labels.every(l => !l.active || l.text));
+            for (const a of labels) {
+                assert.ok(a.lineY >= 7 && a.x1 >= 2 && a.x2 <= width - 2);
+                for (const b of labels) {
+                    if (b.level > a.level) assert.ok(b.x < a.start || b.x > a.stop);
+                    if (a !== b && a.level === b.level) assert.ok(b.stop <= a.start || a.stop <= b.start);
+                }
+            }
+            if (height === 220 || first === 268) {
+                const beacons = hits.filter(h => h.target?.hz === 7038500 && h.bottom - h.top === 14);
+                assert.deepEqual(beacons.map(h => h.target.station.station), ['OK0EU Beacon D','OK0EU Beacon M','OK0EU Beacon U']);
+                assert.ok(beacons.every(h => h.left < h.right));
+            }
+        }
+    }
 });
