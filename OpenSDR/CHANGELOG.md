@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.0.20 – Automatische Bandwahl, HFCC und 60 m Tropenband
+
+- Bereich und Band folgen der Empfangsfrequenz auch beim Drehen am ICOM RC-28, beim Verschieben des Wasserfalls und bei der direkten Abstimmung.
+- Der Abgleich mit dem HFCC-Sendeplan B26 ergänzt 2.137 fehlende Leistungsangaben und 126 Standorte. Senderliste und Radioskala erhalten 55 zusätzliche Frequenzen.
+- Der Senderhinweis unterscheidet bei Abweichungen zwischen der geplanten Leistung und der Standortangabe. Die Antennenrichtung steht bei der zugehörigen Sendezeit.
+- Eine gemeinsame Bandwahl zeigt beide Teile des 60-m-Tropenbands und die fünf einzelnen Zeitzeichensender bei 4.996 und 5.000 kHz.
+
 ## 2.3.0.19 – Favoritennamen und Radioskala
 
 - Neue Favoriten übernehmen auch bei manueller Abstimmung den passenden Sendernamen aus der Senderliste. Ein gezielt ausgewählter Name hat Vorrang.

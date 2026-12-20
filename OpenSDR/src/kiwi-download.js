@@ -15,7 +15,7 @@ export async function portableKiwiPage(read) {
     const encode = path => base64(files.get(path));
     // Die lokale Datei bettet den Inhalt direkt ein, ohne Cache-Parameter.
     let html = new TextDecoder().decode(files.get('index.html'))
-        .replace(/(\.\/assets\/(?:style\.css|app\.js))\?v=[0-9.]+(?=")/g, '$1');
+        .replace(/(\.\/assets\/(?:style\.css|app\.js|stations\.js))\?v=[0-9.]+(?=")/g, '$1');
     const replace = (pattern, value) => {
         if (!html.includes(pattern)) throw new Error('Invalid OpenSDR file: ' + pattern);
         html = html.replaceAll(pattern, () => value);

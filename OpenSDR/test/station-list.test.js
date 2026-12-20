@@ -296,7 +296,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     const code = main.slice(main.indexOf('const stationBands ='), main.indexOf('async function loadStations('));
     const state = {hz:97000000, mode:'WBFM'};
     let refreshed = 0;
-    const app = runInNewContext(code + '({ updateStationBands, renderStations, updateStationSchedule, searchStations, tuneStationSearch, selectStationBand, stationBands })', {
+    const app = runInNewContext(code + '({ updateStationBands, renderStations, updateStationSchedule, searchStations, tuneStationSearch, selectStationBand, followStationBand, stationBands })', {
         radioDial:{refresh(){refreshed++;}}, searchFrequency, dialPlan, modeAtFrequency,
         tune:async (hz, {mode}) => {
             if (hz < 100000 || hz > 1766000000) return;
@@ -399,6 +399,12 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.equal(area.value, 'sw');
     assert.equal(selector.value, 'sw-49');
     assert.equal($('station-search').value, '');
+    app.selectStationBand(4996000, 'CW', 'time');
+    assert.equal(selector.value, 'sw-60');
+    assert.equal(selector.textContent, '60 m Tropenband');
+    assert.deepEqual(Array.from(result.filter(r=>r.khz>4995 && r.khz<5005), r=>r.station),
+        ['RWM Taldom','BPM Pucheng','WWVH Hawaii','HLA Daejeon','WWV Colorado']);
+    assert.ok(result.some(r=>r.khz<4995) && result.some(r=>r.khz>5005));
     app.selectStationBand(7038500, 'CW');
     assert.equal(selector.value, 'ham-40');
     assert.equal(area.value, 'ham');
@@ -458,6 +464,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         ['121500000 Hz',121500000,'AM','air','air-vhf'],
         ['100,7',100700000,'WBFM','broadcast','fm'],
         ['6925 kHz',6925000,'AM','pirate','pirate-43'],
+        ['5000 kHz',5000000,'AM','sw','sw-60'],
         ['6150 kHz',6150000,'AM','sw','sw-49']
     ]) {
         assert.equal(await enter(value),true);
@@ -465,4 +472,31 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         assert.equal($('station-search').value,'');
         assert.equal(options.hz,hz);
     }
+    $('panel-content-stations').hidden = true;
+    const follow = (hz, group, id, kind) => {
+        state.hz = hz;
+        app.followStationBand(kind, false);
+        assert.deepEqual([area.value,selector.value], [group,id], String(hz));
+    };
+    follow(7040000,'ham','ham-40');
+    $('band-status').textContent = 'OK';
+    follow(7060000,'ham','ham-40');
+    assert.equal($('band-status').textContent, 'OK');
+    follow(7200001,'sw','sw-41');
+    follow(7490000,'all','all');
+    follow(6200000,'pirate','pirate-46','pirate-46');
+    follow(6200000,'sw','sw-49');
+    follow(3570000,'ham','ham-80');
+    for (const hz of [4994999,4996000,5000000,5005001]) follow(hz,'sw','sw-60');
+    follow(5357000,'ham','ham-60');
+    $('panel-content-stations').hidden = false;
+    app.renderStations();
+    assert.equal(options.hz,5357000);
+    assert.ok(result.length && result.every(r=>r.khz>=5351.5 && r.khz<=5366.5));
+    $('station-search').value = 'BBC';
+    app.searchStations();
+    follow(7090000,'ham','ham-40');
+    assert.equal($('station-search').value,'');
+    assert.equal(options.hz,7090000);
+    assert.ok(result.some(r=>r.station==='SSB'));
 });

@@ -60,6 +60,18 @@ function transmitterInfo(station, site = '') {
     return { siteLabel };
 }
 
+// Zeitzeichensender im 5-MHz-Fenster. Nur belegte Leistungen je Frequenz (BANDPLAN.md).
+function timeSignal(khz, station) {
+    const call = station.split(' ')[0];
+    if (khz === 4996 && call === 'RWM') return { band:'time', powerWatts:5000, siteLabel:'Taldom, Severny', station:'RWM Taldom', signalInfo:'CW · 1 Hz / 10 Hz' };
+    if (khz !== 5000) return;
+    if (call === 'WWV') return { band:'time', powerWatts:10000, siteLabel:'Fort Collins, Colorado', station:'WWV Colorado', signalInfo:t('Zeitansage mit Männerstimme'), aliases:'NIST' };
+    if (call === 'WWVH') return { band:'time', powerWatts:10000, siteLabel:'Kekaha, Kauai, Hawaii', station:'WWVH Hawaii', signalInfo:t('Zeitansage mit Frauenstimme'), aliases:'NIST' };
+    if (call === 'BPM') return { band:'time', station:'BPM Pucheng', signalInfo:'UTC (NTSC) · UT1', aliases:'NTSC Xian' };
+    if (call === 'HLA') return { band:'time', station:'HLA Daejeon', powerWatts:2000, signalInfo:'UTC (KRISS)', aliases:'KRISS Taedok' };
+    return { band:'time' };
+}
+
 export function parseEibi(csv) {
     return csvRows(csv, ';').slice(1).map((fields) => {
         const [frequency, time, days, country, station, languageCode, targetCode, siteCode, persistence, startDate, stop, ...extra] = fields;
@@ -77,13 +89,14 @@ export function parseEibi(csv) {
         const dates = /^(\d{4})?(?:\[(0[1-9]|1[0-2])(\d{2})\])?$/.exec(stop || '');
         const language = eibiLanguage(languageCode), target = eibiTarget(targetCode);
         const countryName = eibiTarget(country).label;
+        const signal = languageCode === '-TS' && timeSignal(khz, station);
         const pirate = /\bpirates?\b/i.test(station);
         const genericPirate = /^Various pirates$/i.test(station.trim());
         return { khz, start, end, sites: site ? [site] : undefined, days: days || '', country: country || '',
             station: genericPirate ? t('Pirat') : station,
             countryName, ...transmitterInfo(station, site?.name), language: language.label, target: target.label, languageCode, targetCode,
-            ...(pirate && { band: 'pirate' }),
-            aliases: [countryName, language.aliases, target.aliases, genericPirate && station,
+            ...(pirate && { band: 'pirate' }), ...signal,
+            aliases: [countryName, language.aliases, target.aliases, genericPirate && station, signal && station, signal?.aliases,
                 pirate && 'Piratensender', pirate && t('Piratensender')].filter(Boolean).join(' '),
             siteCode: code, persistence: persistence ? Number(persistence) : null,
             startDate, endDate: dates?.[1], extra: extra.filter(Boolean).join(' · ') };
@@ -255,7 +268,7 @@ function groupSchedules(rows) {
     const result = [], groups = new Map();
     for (const row of rows) {
         if (!Number.isFinite(row.start)) { result.push(row); continue; }
-        const key = [Math.round(row.khz * 1000), row.country, stationMode(row), row.station.trim(), row.sites?.[0]?.lat ?? row.siteCode, row.sites?.[0]?.lon, row.powerWatts].join('|');
+        const key = [Math.round(row.khz * 1000), row.country, stationMode(row), row.format === 'DRM', row.station.trim(), row.sites?.[0]?.lat ?? row.siteCode, row.sites?.[0]?.lon, row.powerWatts].join('|');
         const group = groups.get(key);
         if (group) group.sources.push(row);
         else {
@@ -283,7 +296,7 @@ export function matchingStations(rows, { band = 'all', query = '', currentOnly =
     return (currentOnly ? result : groupSchedules(result)).sort((a, b) => a.khz - b.khz);
 }
 
-function scheduledDay(days, utcDay) {
+export function scheduledDay(days, utcDay) {
     if (!days) return true;
     if (/^(irr|alt|tent|test|spur|harm|imod)$/i.test(days)) return false;
     const isoDay = utcDay === 0 ? 7 : utcDay;
@@ -312,8 +325,8 @@ function scheduledDay(days, utcDay) {
 export function stationMode(row) {
     if (row.local) return row.mode;
     if (row.fm) return 'WBFM';
-    // Die Prager Pendelbake ist als Zeitzeichen erfasst und teilt den Traeger mit der Morse-Bake M.
-    if (row.languageCode === '-TS' && row.station === 'OK0EPB Pendulum') return 'CW';
+    // Empfang der getasteten Zeitzeichen und der Prager Pendelbake.
+    if (row.languageCode === '-TS' && (row.station === 'OK0EPB Pendulum' || row.station === 'RWM Taldom')) return 'CW';
     const code = row.languageCode || row.language;
     return ['-CW', '-USB', '-LSB'].includes(code) ? code.slice(1) : 'AM';
 }
@@ -344,6 +357,12 @@ export function isOnAir(row, date) {
     if (row.observation) return false;
     const minute = date.getUTCHours() * 60 + date.getUTCMinutes();
     const day = date.getUTCDay();
+    if (row.from && row.until) {
+        // Die Nachthaelfte gehoert zum UTC-Tag des Sendebeginns.
+        const startDay = row.end < row.start && minute < row.end ? new Date(date.getTime() - 86400000) : date;
+        const key = startDay.getUTCFullYear()*10000 + (startDay.getUTCMonth()+1)*100 + startDay.getUTCDate();
+        if (key < row.from || key > row.until) return false;
+    }
     if (row.end > row.start) return minute >= row.start && minute < row.end && scheduledDay(row.days, day);
     if (minute >= row.start) return scheduledDay(row.days, day);
     if (minute < row.end) return scheduledDay(row.days, (day + 6) % 7);

@@ -191,7 +191,9 @@ test('RC-28 animiert nur die Ansicht, steuert den Tuner direkt an und kehrt ohne
     const idle = () => {};
     let now = 0;
     const source = main.slice(main.indexOf('async function tune('), main.indexOf('function changeMode('));
+    const tracked = [];
     const tune = vm.runInNewContext(source + 'tune', {
+        followStationBand:() => tracked.push(state.hz),
         state, DialPan, dialSave:null, setTimeout:idle, clearTimeout:idle, performance:{now:()=>now}, plotSpan:()=>96000, isKiwi:()=>false, receiverSource:()=>'usb',
         $:()=>({}), formatMHz:String, renderDigits:idle, renderPresets:{refreshActive:idle}, cancelDabSearch:idle,
         dabView:null, dvb:null, dab:{reset:idle}, rds:{reset:idle}, clearRds:idle, audioPlayer:{reset:idle},
@@ -217,6 +219,7 @@ test('RC-28 animiert nur die Ansicht, steuert den Tuner direkt an und kehrt ohne
     await tune(7100000);
     assert.equal(state.pan,null);
     await tune(7300000,{byDial:true});
+    assert.deepEqual(tracked,[7060000,7040000,7045000,7100000,7300000]);
     assert.equal(state.pan,null);
 });
 

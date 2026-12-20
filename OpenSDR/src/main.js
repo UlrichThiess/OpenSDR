@@ -1,3 +1,4 @@
+import { applyHfcc } from './hfcc.js';
 import { wireBandPicker } from './band-picker.js';
 import { createStationList, favoriteStationName } from './station-list.js';
 import { sortStations, stationCells, stationBandName, stationBandHelp, stationCount } from './station-view.js';
@@ -402,7 +403,7 @@ function setAxes() {
     });
 }
 
-async function tune(hz, { scan = false, dvbScan = false, mode, station, byDial = false } = {}) {
+async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, byDial = false } = {}) {
     if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(100000, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
         showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
     }
@@ -424,6 +425,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, byDial =
         station = choice;
     }
     state.tunedStation = station;
+    if (previous !== state.hz || station) followStationBand(kind, scan || dvbScan);
     const from = state.pan?.hz ?? previous;
     state.pan = byDial && Math.abs(state.hz - from) < plotSpan() / 2
         ? new DialPan(from, state.hz, performance.now()) : null;
@@ -892,7 +894,8 @@ async function tunePreset({ hz, mode = 'AM', service, station, dialName, width }
     // Den angeklickten Skalenwert fuer Favoriten merken, auch wenn zu ihm
     // ein Rohdatensatz vorliegt. Nur Listenklicks waehlen eine einzelne Zeile.
     const choice = dialName ? { dialName, khz: hz / 1000, width } : station;
-    await tune(hz, { mode, station: choice });
+    const kind = station?.band || (station && !station.local && !station.fm ? 'sw' : undefined);
+    await tune(hz, { mode, station: choice, kind });
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
     if (mode === 'DAB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) selectDabService(service);
 }
@@ -1011,7 +1014,6 @@ function stationElement(row) {
             showMessage(t('Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern der Stick einen HF-Eingang hat.'), true);
         }
         const hz = Math.round(row.khz * 1000), mode = stationMode(row);
-        if ($('station-search').value.trim()) selectStationBand(hz, mode, row.band || 'sw');
         await tunePreset({ hz, mode, service: row.service, station: row });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
@@ -1083,7 +1085,7 @@ function updateStationBands() {
                 if (last && last.high >= low) last.high = Math.max(last.high, high);
                 else ranges.push({ low, high });
             }
-            stationAreas.set(id, { id, name, members, ranges });
+            stationAreas.set(id, { id, name, members, ranges, timeSignals: members.find(b => b.timeSignals)?.timeSignals });
             area.add(new Option(t(name), id));
         }
         area.value = stationAreas.has(previous) ? previous : 'all';
@@ -1114,9 +1116,30 @@ function chooseStationBand(area, band, hz) {
     persistPreferences();
 }
 
+function stationBandAt(hz, mode, kind) {
+    // Die gemeinsame Listenauswahl bleibt auch beim Durchstimmen der Zeitzeichenluecke stehen.
+    const tropical = stationBands.get('sw-60'), gap = tropical?.timeSignals;
+    if (gap && hz > gap.low && hz < gap.high) return tropical;
+    return bandForStation(stationBands.values(), hz, mode, kind);
+}
+
 function selectStationBand(hz, mode, kind) {
-    const band = bandForStation(stationBands.values(), hz, mode, kind);
+    const band = stationBandAt(hz, mode, kind);
     chooseStationBand(band?.group, band, hz);
+}
+
+function followStationBand(kind, scanning) {
+    const { hz, mode } = state;
+    if ($('station-search').value.trim()) {
+        if (!scanning) selectStationBand(hz, mode, kind);
+        return;
+    }
+    if (stationFocusHz != null) stationFocusHz = hz;
+    const band = stationBandAt(hz, mode, kind);
+    // Ohne Bandwechsel keine neuen Optionen, keine zweite Listensortierung pro Drehimpuls.
+    if ($('station-band').value !== (band?.id || 'all') || $('station-area').value !== (band?.group || 'all')) {
+        setStationBands(band?.group, band?.id);
+    }
 }
 
 function updateStationSchedule() {
@@ -1182,7 +1205,10 @@ function filteredStationRows(directory, services, { query, area, band, bounds, c
     const ranges = band ? (band.ranges || [band]).map(({ low, high }) => ({
         min: bounds ? Math.max(low, bounds.min) : low, max: bounds ? Math.min(high, bounds.max) : high
     })).filter(range => range.min <= range.max) : bounds ? [bounds] : null;
-    const visible = ranges ? ranges.flatMap(range => stationWindow(directory, range)) : directory;
+    let visible = ranges ? ranges.flatMap(range => stationWindow(directory, range)) : directory;
+    // In der Rundfunkluecke nur die tatsaechlich verzeichneten Zeitzeichensender zeigen.
+    const gap = band?.timeSignals;
+    if (gap) visible = visible.filter(row => row.khz * 1000 <= gap.low || row.khz * 1000 >= gap.high || row.band === 'time');
     const live = area === 'pirate' ? [] : services.filter(row => (!ranges || ranges.some(range => inStationRange(row, range))) && stationMatches(row, query));
     const rows = digitalSources(live, visible);
     // Live-Dienste enthalten schon die passenden Verzeichniseintraege.
@@ -1199,7 +1225,7 @@ function renderStations({ saved } = {}) {
     const { query, area, id, band, spectrum, bounds, currentOnly, date } = filters;
     const tv = state.mode === 'DVB' && dvb?.services().some(r => r.video);
     const digital = state.mode === 'DAB' || tv;
-    const showLive = digital && !query && area === 'all' && !spectrum;
+    const showLive = digital && !query && !spectrum && (area === 'all' || id === (tv ? 'tv' : 'dab'));
     $('station-live').hidden = !showLive;
     if (showLive) {
         $('station-heading').textContent = tv ? dvb.standard() : t('DAB-Programme');
@@ -1227,9 +1253,9 @@ function renderStations({ saved } = {}) {
     $('station-status').textContent = showLive ? tv ? dvb.station()?.label || t('Kein freies TV-Programm') : state.dabEnsemble || t('Warte auf DAB-Senderpaket …') : state.stationError;
     $('station-status').hidden = !showLive && !state.stationError;
     const byFrequency = stationSort.key === 'frequency';
-    // Nur unter Alle auch dann zur naechsten Frequenz springen, wenn kein Sender exakt passt.
-    const nearest = byFrequency && area === 'all' && !spectrum && !query &&
-        (reset || changed || lastStationHz !== state.hz);
+    // Beim Abstimmen auch zwischen zwei Stationen der Frequenz folgen.
+    const nearest = byFrequency && !spectrum && !query &&
+        (lastStationHz !== state.hz || (area === 'all' && (reset || changed)));
     stationList.show(stationResults, {
         saved, reset, focus: stationFocusHz != null || lastStationHz == null,
         hz: stationFocusHz ?? (nearest ? state.hz : null), direction: byFrequency ? stationSort.direction : 0,
@@ -1245,14 +1271,20 @@ async function loadStations() {
     try {
         const data = window.OpenSDRStations;
         if (data) {
-            state.stations = [...parseEibi(data.eibi), ...pirateObservations(), ...parseFm(data.fm)];
+            state.stations = [...applyHfcc(parseEibi(data.eibi), data.hfcc), ...pirateObservations(), ...parseFm(data.fm)];
             renderStations();
             return;
         }
         const base = import.meta.env?.BASE_URL || './public/';
         const response = await fetch(`${base}eibi.csv`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        state.stations = [...parseEibi(await response.text()), ...pirateObservations()];
+        const schedule = parseEibi(await response.text());
+        let hfcc;
+        try {
+            const extra = await fetch(base + 'shortwave/hfcc.json');
+            if (extra.ok) hfcc = await extra.json();
+        } catch (error) { console.warn('[OpenSDR] HFCC', error); }
+        state.stations = [...applyHfcc(schedule, hfcc), ...pirateObservations()];
         const fm = await fetch(`${base}fm-de.csv`);
         if (fm.ok) state.stations.push(...parseFm(await fm.text()));
         renderStations();
@@ -1440,7 +1472,6 @@ function wireChart(canvas) {
             if (drag.moved) applyPan();
             else if (drag.target) {
                 if (Math.abs(event.clientY - drag.startY) < 4) {
-                    selectStationBand(drag.target.hz, drag.target.mode, drag.target.station?.band || 'local');
                     tunePreset(drag.target);
                 }
             } else tune(pointFrequency(drag.center, (event.clientX - drag.left) / drag.width, drag.span, drag.step));
@@ -1489,7 +1520,7 @@ async function tuneStationBand() {
     }
     const settings = bandSettings(band, Number($('sample-rate').value));
     rfZoom.spectrum.setZoom(settings.zoom, { center: true });
-    await tune(hz);
+    await tune(hz, { kind: band.id });
     if ($('station-band').value !== band.id) return;
     const notice = (settings.partial ? t(' · Band breiter als Empfangsausschnitt: zum Erkunden ziehen.') : '') +
         (!settings.mode ? t(' · Nur Spektrum; kein passender Decoder eingebaut.') : '');

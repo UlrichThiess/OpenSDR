@@ -98,7 +98,7 @@ function favoriteDialog(directory = []) {
         section('function stationFilters(', 'function renderStations(') +
         '({tunePreset, tune, openFavoriteDialog, draft:()=>favoriteDraft.preset})', {
         $, state, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
-        renderStations:noop, renderDigits:noop, setAxes:noop, persistPreferences:noop,
+        renderStations:noop, renderDigits:noop, followStationBand:noop, setAxes:noop, persistPreferences:noop,
         isKiwi:()=>false, cancelDabSearch:noop, updateReceiverControls:noop, renderPresets:{refreshActive:noop},
         dabView:{setFrequency:noop,selectedName:()=>'DAB Radio'}, dvb:{setFrequency:noop,station:()=>({id:42,label:'TV'})},
         dab:{reset:noop}, shiftHistory:noop, audioPlayer:{reset:noop}, clearRds:noop, tuner:{set:noop},

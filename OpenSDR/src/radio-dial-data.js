@@ -47,7 +47,13 @@ export function dialPlan(region, country) {
         if (id.startsWith('bos-') && !name.includes('BOS')) name = 'BOS · ' + name;
         if (id === 'fm') name = t('UKW-Radio');
         // Bandgrenzen aus der Bandwahl, einzelne Kanalrahmen nur innerhalb der Kanalbloecke.
-        bands.push({ ...band, name });
+        if (band.timeSignals) {
+            const gap = band.timeSignals;
+            const label = bandName(band) + ' · ' + t('Tropenband');
+            bands.push({ ...band, high: gap.low, name: label },
+                { ...gap, id: 'time-5', group: 'utility', name: t('Normalfrequenzen und Zeitzeichen'), mode: 'AM' },
+                { ...band, low: gap.high, name: label });
+        } else bands.push({ ...band, name });
         if (group !== 'ham') continue;
         const sections = region === '1' ? modesR1[band.segment ? id.replace(/-\d+$/, '') : id] || [] : [];
         const edges = new Set([low, high]), intervals = new Map();
@@ -254,8 +260,11 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
                 origin = country;
             }
         } else if (!currentOnly || isOnAir(row, now)) {
-            const description = [row.station, row.country, row.language, row.target].filter(Boolean).join(' · ');
-            const detail = [description, ...(row.sites || []).map(location)].join('\n');
+            const description = [row.station, row.country, row.language, row.target,
+                row.format === 'DRM' && row.format, row.powerWatts && row.powerWatts / 1000 + ' kW',
+                row.hfcc?.only && t('HFCC-Sendeplan')].filter(Boolean).join(' · ');
+            const places = (row.sites || []).map(site => row.siteLabel ? siteDetails({ ...site, name:row.siteLabel }, center) : location(site));
+            const detail = [description, row.signalInfo, ...places].filter(Boolean).join('\n');
             // Schmale CW-Markierungen getrennt zeichnen, auch im 100-Hz-Raster der Einbuchstabenbaken.
             const mode = stationMode(row);
             add(hz, stationWidth(row) || channelWidths.AM, row.station, 3, detail, mode, hz, undefined, row);

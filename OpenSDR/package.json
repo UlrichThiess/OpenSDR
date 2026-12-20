@@ -1,6 +1,6 @@
 {
   "name": "opensdr",
-  "version": "2.3.0.19",
+  "version": "2.3.0.20",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,7 @@
     "preview": "vite --host 127.0.0.1",
     "test": "node --test test/*.test.js",
     "update:eibi": "node scripts/update-eibi.mjs",
+    "update:hfcc": "node scripts/update-hfcc.mjs",
     "update:fm": "node scripts/update-fm.mjs"
   },
   "dependencies": {

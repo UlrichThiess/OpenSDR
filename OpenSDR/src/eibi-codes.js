@@ -261,7 +261,7 @@ const regions = {
     DNK:'DK', EQA:'EC', FJI:'FJ', GRC:'GR', GUM:'GU', HKG:'HK', ISL:'IS', ISR:'IL', KEN:'KE', KGZ:'KG',
     KWT:'KW', LBR:'LR', MEX:'MX', MLI:'ML', MRT:'MQ', NCG:'NI', NOR:'NO', OCE:'PF', PNR:'PA', PTR:'PR',
     S:'SE', SEN:'SN', SNG:'SG', SOM:'SO', SVK:'SK', SWZ:'SZ', TCD:'TD', THA:'TH', TRD:'TT', TUR:'TR',
-    UZB:'UZ', VTN:'VN',
+    UZB:'UZ', VTN:'VN', UAE:'AE', OMA:'OM', ARM:'AM', LUX:'LU', TJK:'TJ', BOT:'BW',
     Glo:'001', Af:'002', Am:'019', As:'142', Eu:'150', Oc:'009', CAm:'013', NAm:'003', SAm:'005', LAm:'419',
     EAf:'014', NAf:'015', SAf:'018', CAf:'017', WAf:'011', Car:'029', CAs:'143', SAs:'034', SEA:'035',
     EEu:'151', WEu:'155', NEu:'154', SEu:'039'

@@ -35,8 +35,7 @@ add('sw', [
     ['sw-120', '120 m · Tropenband', 2.3, 2.495, 'AM', 'Tropenzone'],
     ['sw-90', '90 m · Tropenband', 3.2, 3.4, 'AM', 'Tropenzone'],
     ['sw-75', '75 m', 3.95, 4, 'AM', 'Region 1/3'],
-    ['sw-60a', '60 m · unterer Bereich', 4.75, 4.995, 'AM', 'Tropenzone'],
-    ['sw-60b', '60 m · oberer Bereich', 5.005, 5.06, 'AM', 'Tropenzone'],
+    ['sw-60', '60 m', 4.75, 5.06, 'AM', 'Tropenzone'],
     ['sw-49', '49 m', 5.9, 6.2, 'AM'], ['sw-41', '41 m', 7.2, 7.45, 'AM'],
     ['sw-31', '31 m', 9.4, 9.9, 'AM'], ['sw-25', '25 m', 11.6, 12.1, 'AM'],
     ['sw-22', '22 m', 13.57, 13.87, 'AM'], ['sw-19', '19 m', 15.1, 15.8, 'AM'],
@@ -90,6 +89,13 @@ add('utility', [
     ['gnss-l1', 'GNSS · L1/E1-Bereich', 1559, 1610, null, 'Satellitennavigation · kein GNSS-Decoder'],
     ['weather-l', 'Wettersatelliten · L-Band', 1690, 1710, null, 'Digital · kein Bilddecoder']
 ]);
+// Ein gemeinsamer Ausschnitt mit zwei Rundfunkzuweisungen und dem Zeitzeichendienst.
+const tropical = rows.find(row => row.id === 'sw-60');
+tropical.timeSignals = Object.freeze({ low: 4995000, high: 5005000 });
+export function inBroadcastBand(band, hz) {
+    const gap = band.timeSignals;
+    return hz >= band.low && hz <= band.high && (!gap || hz <= gap.low || hz >= gap.high);
+}
 export const bands = Object.freeze(rows.map(Object.freeze));
 export const bandAvailable = (band) => band.low >= MIN_HZ && band.high <= MAX_HZ;
 export function bandRange(band) {
@@ -118,7 +124,15 @@ export function bandForStation(bands, hz, mode, kind) {
     const service = { DAB: 'dab', DVB: 'tv', WBFM: 'fm' }[mode];
     const priority = b => service === b.id ? 4 : kind === b.group || kind === b.id ? 3 :
         b.group === 'pirate' ? 0 : b.mode === mode && mode ? 2 : 1;
-    return [...bands].filter(b => hz >= b.low && hz <= b.high &&
-        (b.group !== 'pirate' || kind === 'pirate' || !kind))
-        .sort((a, b) => priority(b) - priority(a) || (a.high - a.low) - (b.high - b.low))[0];
+    let best, score = -1;
+    for (const band of bands) {
+        if (!inBroadcastBand(band, hz) && !(kind === 'time' && band.timeSignals && hz > band.timeSignals.low && hz < band.timeSignals.high)) continue;
+        if (band.group === 'pirate' && kind && kind !== 'pirate' && kind !== band.id) continue;
+        const rank = priority(band);
+        if (rank > score || (rank === score && band.high - band.low < best.high - best.low)) {
+            best = band;
+            score = rank;
+        }
+    }
+    return best;
 }

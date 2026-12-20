@@ -391,7 +391,10 @@ test('Jedes Band aller Laender und Regionen belegt auf der Skala exakt dieselben
     const limits = rows => rows.map(({ id, low, high }) => [id, low, high]);
     for (const [country, region] of [...Object.entries(countries), ...['1','2','3'].map(r => ['region', r])]) {
         const profile = dialPlan(region, country);
-        assert.deepEqual(limits(profile.bands), limits(matchingBands('all', '', region, country)));
+        const bands = matchingBands('all', '', region, country);
+        assert.equal(bands.filter(b => b.id === 'sw-60').length,1);
+        assert.deepEqual(limits(profile.bands), limits(bands.flatMap(b => b.id === 'sw-60'
+            ? [{ ...b, high:4995000 }, { id:'time-5', low:4995000, high:5005000 }, { ...b, low:5005000 }] : [b])));
         for (const band of profile.bands) {
             const center = (band.low + band.high) / 2;
             const hits = paintDial(context, 800, 184, { min: center - 1000, max: center + 1000 }, profile, [], center);

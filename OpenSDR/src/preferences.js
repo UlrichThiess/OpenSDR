@@ -116,6 +116,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls['station-search'] = typeof query === 'string' ? query.slice(0, 500) : '';
     controls['band-search'] = typeof input['band-search'] === 'string' ? input['band-search'].slice(0, 100) : '';
     controls['station-band'] = typeof input['station-band'] === 'string' && /^[a-z0-9-]{1,60}$/.test(input['station-band']) ? input['station-band'] : 'all';
+    if (['sw-60a','sw-60b'].includes(controls['station-band'])) controls['station-band'] = 'sw-60';
     controls['station-area'] = choice(input['station-area'] ?? input['band-group'], ['all', 'ham', 'sw', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility', 'pirate'], 'all');
     controls['band-locator'] = normalizeLocator(input['band-locator']);
     const km = Number(input['band-radius']);
