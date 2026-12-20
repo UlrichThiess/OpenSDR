@@ -298,16 +298,18 @@ test('Die Senderliste zeigt beide Kurzwellenbeispiele und alle Sendezeiten in ac
     vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
     assert.ok(website.includes('href="#senderliste"'));
     const section = website.split('id="senderliste">')[1].split('</section>')[0];
-    for (const key of ['releaseEyebrow', 'stationIntro', 'stationHelp', 'stationInfo', 'stationGeo', 'stationTimes']) {
+    for (const key of ['releaseEyebrow', 'stationIntro', 'stationHelp', 'stationInfo', 'stationGeo', 'stationTimes', 'mufSource']) {
         assert.ok(section.includes('data-i18n="' + key + '"'));
     }
     for (const copy of Object.values(context.window.OpenSDRCopy)) {
         assert.match(copy.stationIntro, /BBC English/);
         assert.match(copy.stationGeo, /Google Maps|Mapach Google/);
         assert.match(copy.stationTimes, /UTC/);
+        assert.match(copy.mufSource, /MUF.*KC2G.*GIRO.*INGV/);
         assert.match(copy.stationExamples, /JO62QM/);
     }
 
+    assert.ok(section.includes('href="https://prop.kc2g.com/about/"'));
     const panels = new Map([...section.matchAll(/class="station-data" id="([^"]+)"( hidden)?>/g)]
         .map(([, id, hidden]) => [id, { hidden: Boolean(hidden) }]));
     const buttons = [...section.matchAll(/aria-controls="([^"]+)" aria-pressed="(true|false)"/g)]

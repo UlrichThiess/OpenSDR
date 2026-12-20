@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { createStationList, nearestStation } from '../src/station-list.js';
 import { stationBandHelp, stationBandName, stationCount, sortStations } from '../src/station-view.js';
 import { bandForStation, matchingBands, bandGroups } from '../src/bands.js';
-import { digitalSources, searchFrequency, matchingStations, mergeStations, parseEibi, pirateObservations, parseFm } from '../src/stations.js';
+import { digitalSources, stationMode, stationCovers, searchFrequency, matchingStations, mergeStations, parseEibi, pirateObservations, parseFm } from '../src/stations.js';
 import { dialPlan, localStationRows, modeAtFrequency, stationWindow } from '../src/radio-dial-data.js';
 import { t } from '../src/i18n.js';
 import { element } from './helpers/element.js';
@@ -289,6 +289,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     const directory = mergeStations(sources, local).sort((a,b) => a.khz - b.khz);
     const fields = {}, $ = id => fields[id] ??= Object.assign(element(), {value:'',checked:false});
     const area = $('station-area'), selector = $('station-band');
+    selector.parentElement = element();
     Object.assign(area, {options:[{value:'all'}],value:'all',add(item) {this.options.push(item);}});
     Object.assign(selector, {options:[{value:'all'}],value:'all',add(item) {this.options.push(item);}});
     let country = 'DE', view = {min:97000000, max:97100000}, result, options;
@@ -408,7 +409,42 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.equal(selector.value, 'ham-80');
     $('station-search').value = 'BBC English';
     app.searchStations();
-    app.selectStationBand(6050000, 'AM');
+    // Echte Klick- und Abstimmwege mit demselben Suchfeld und Bandplan pruefen.
+    const section = (start, end) => main.slice(main.indexOf(start), main.indexOf(end, main.indexOf(start)));
+    const noop = () => {};
+    const actions = runInNewContext(section('async function tune(', 'function changeMode(') +
+        section('async function tunePreset(', 'const favoriteBandPlan =') +
+        section('function selectedDigitalService(', '// Skala und Senderliste') +
+        '({stationElement, digitalStationElement, tune, tunePreset})', {
+        $, state, stationMode, stationCovers, stationLanguageTime:new Date(), stationFocusHz:null,
+        document:{createElement:()=>({...element(),addEventListener(key,fn){this[key]=fn;}})},
+        window:{scrollTo:noop}, stationCells:button=>button, locatorCenter:noop,
+        isKiwi:()=>false, receiverSource:()=>'demo', changeMode:mode=>{state.mode=mode;},
+        cancelDabSearch:noop, followStationBand:app.followStationBand, updateReceiverControls:noop,
+        renderPresets:{refreshActive:noop}, dabView:null, dvb:{setFrequency:noop,station:noop,select:noop},
+        dabScanner:{active:false}, selectDabService:noop, layout:{showPanel:noop},
+        formatMHz:String, renderDigits:noop, setAxes:app.renderStations, renderStations:app.renderStations,
+        persistPreferences:noop, dab:{reset:noop}, shiftHistory:noop, audioPlayer:{reset:noop},
+        rds:{reset:noop}, clearRds:noop, tuner:{set:noop}
+    });
+    const first = result[0], second = result.find(r=>r.khz!==first.khz);
+    for (const row of [first,second,second]) {
+        await actions.stationElement(row).click();
+        assert.equal(state.hz,Math.round(row.khz*1000));
+        assert.equal(options.tuned.station,row);
+        assert.equal($('station-search').value,'BBC English');
+        assert.deepEqual([area.value,selector.value],['all','all']);
+        assert.deepEqual(result,english);
+    }
+    for (const dvb of [false,true]) actions.digitalStationElement({dvb, service:1}).click();
+    await actions.tune(state.hz);
+    assert.equal($('station-search').value,'BBC English');
+    // Schon ein kleiner Schritt im Empfangsbereich desselben Senders beendet die Suche.
+    await actions.tune(state.hz+1);
+    assert.equal($('station-search').value,'');
+    $('station-search').value = 'BBC English';
+    app.searchStations();
+    await actions.tunePreset({hz:6050000,mode:'AM',dialName:'BBC'});
     assert.equal(area.value, 'sw');
     assert.equal(selector.value, 'sw-49');
     assert.equal($('station-search').value, '');
@@ -427,7 +463,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.selectStationBand(6905000, 'AM', 'pirate');
     assert.equal(area.value, 'pirate');
     assert.equal(selector.value, 'pirate-43');
-    assert.equal(selector.dataset.help, stationBandHelp(app.stationBands.get('pirate-43')));
+    assert.equal(selector.parentElement.dataset.help, stationBandHelp(app.stationBands.get('pirate-43')));
     assert.ok(result.some(r => r.khz === 6935 && r.country === 'ARG'));
     assert.ok(result.every(r => r.band === 'pirate' && r.khz >= 6850 && r.khz <= 6990));
     choose('pirate');
@@ -460,13 +496,14 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         await app.tuneStationSearch({key:'Enter', preventDefault(){handled=true;}, ...extra});
         return handled;
     };
+    const beforeEnter = state.hz;
     assert.equal(await enter('BBC English'),false);
     assert.equal(await enter('6150', {isComposing:true}),false);
     assert.equal(await enter('6150', {repeat:true}),false);
     assert.equal(await enter('6150', {key:'ArrowDown'}),false);
     assert.equal(await enter('3000 MHz'),true);
     assert.equal($('station-search').value, '3000 MHz');
-    assert.equal(state.hz,6150000);
+    assert.equal(state.hz,beforeEnter);
     for (const [value,hz,mode,group,band] of [
         ['7,0391 MHz',7039100,'CW','ham','ham-40'],
         ['7123',7123000,'LSB','ham','ham-40'],

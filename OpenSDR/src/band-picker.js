@@ -25,7 +25,7 @@ export function wireBandPicker(button, popup, getBands, choose, muf) {
     }
     const entries = [];
     muf?.onRefresh(() => {
-        for (const {dot,item,band} of entries) muf.decorate(dot,item,band);
+        for (const {dot,band} of entries) muf.decorate(dot,band);
     });
     function draw() {
         entries.length = 0;
@@ -35,12 +35,11 @@ export function wireBandPicker(button, popup, getBands, choose, muf) {
             const item = document.createElement('button');
             item.type = 'button';
             item.textContent = name;
-            if (help) item.dataset.help = help;
             item.setAttribute('aria-pressed', String(button.value === band.id));
             item.addEventListener('click', () => { close(); choose(band); button.focus(); });
-            let dot;
+            let dot, row = item;
             if (muf) {
-                const row = document.createElement('div');
+                row = document.createElement('div');
                 row.className = 'band-option';
                 dot = document.createElement('button');
                 dot.className = 'muf-dot';
@@ -48,10 +47,12 @@ export function wireBandPicker(button, popup, getBands, choose, muf) {
                 dot.setAttribute('aria-haspopup', 'dialog');
                 dot.setAttribute('aria-controls', 'muf-dialog');
                 dot.addEventListener('click', () => { close(); muf.open(band); });
-                muf.decorate(dot, item, band);
+                muf.decorate(dot, band);
                 row.append(dot, item);
-                list.append(row);
-            } else list.append(item);
+            }
+            // Punkt und Bandname teilen sich einen Hinweis, auch beim Wechsel mit der Maus.
+            if (help) row.dataset.help = help;
+            list.append(row);
             entries.push({dot,item,band});
         };
         for (const band of getBands()) {

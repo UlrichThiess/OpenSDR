@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.1.2 – Sendersuche und MUF-Karte
+
+- Beim Auswählen eines Treffers in der Senderliste bleibt die Suche aktiv. Eine Frequenzänderung außerhalb der Liste beendet sie.
+- Der MUF-Punkt und der Bandname zeigen dieselben Bandinformationen. Die Karte reagiert feiner auf Mausrad und Trackpad und startet mit 45 Prozent Deckkraft.
+- Die Karte zeigt den Standort als Punkt. Zoomtasten, Locator-Beschriftung und Bedienhinweis entfallen. Die Datenquelle steht auf der Projektwebseite.
+
 ## 2.3.1.1 – MUF in der Bandwahl
 
 - Ein Punkt vor dem Band zeigt, wie seine Frequenzen zur MUF(3000) am eingetragenen Locator liegen. Der Bandhinweis enthält den Frequenzbereich und den UTC-Zeitstand.

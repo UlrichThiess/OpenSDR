@@ -227,6 +227,7 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
     const state = { hz:225648000, zoom:4, frequencyOffset:.15, mode:'DAB' }, rfZoom = createRfZoom(state, () => {});
     const fields = {}, $ = id => fields[id] ??= { value:'', dataset:{} };
     const area = $('station-area'), button = $('station-band');
+    button.parentElement = { dataset:{} };
     let change, options, pick, opens = 0, renders = 0, saves = 0;
     Object.assign(area, { options:[{}], add(option) { this.options.push(option); },
         addEventListener(type, cb) { assert.equal(type,'change'); change = cb; } });
@@ -251,7 +252,7 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
     assert.equal(opens,1);
     assert.ok(options().length > 1 && options().every(b=>b.group==='ham'));
     assert.equal(button.value,'');
-    assert.equal(button.dataset.help,'');
+    assert.equal(button.parentElement.dataset.help,'');
     assert.deepEqual([state.hz,state.mode,state.frequencyOffset,renders,saves,calls.length],[225648000,'DAB',.15,0,0,0]);
     assert.equal($('station-spectrum').checked,true);
     await pick(options().find(b=>b.id==='ham-40'));

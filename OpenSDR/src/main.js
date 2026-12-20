@@ -404,7 +404,7 @@ function setAxes() {
     });
 }
 
-async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, byDial = false } = {}) {
+async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, fromList = false, byDial = false } = {}) {
     if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(100000, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
         showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
     }
@@ -426,7 +426,10 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, by
         station = choice;
     }
     state.tunedStation = station;
-    if (previous !== state.hz || station) followStationBand(kind, scan || dvbScan);
+    if (previous !== state.hz || station) {
+        const keepSearch = fromList || scan || dvbScan || previous === state.hz;
+        followStationBand(kind, keepSearch);
+    }
     const from = state.pan?.hz ?? previous;
     state.pan = byDial && Math.abs(state.hz - from) < plotSpan() / 2
         ? new DialPan(from, state.hz, performance.now()) : null;
@@ -891,12 +894,12 @@ function selectDabService(sid) {
     dlsHistory.select(state.hz, sid, receiverSource());
 }
 
-async function tunePreset({ hz, mode = 'AM', service, station, dialName, width }) {
+async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false }) {
     // Den angeklickten Skalenwert fuer Favoriten merken, auch wenn zu ihm
     // ein Rohdatensatz vorliegt. Nur Listenklicks waehlen eine einzelne Zeile.
     const choice = dialName ? { dialName, khz: hz / 1000, width } : station;
     const kind = station?.band || (station && !station.local && !station.fm ? 'sw' : undefined);
-    await tune(hz, { mode, station: choice, kind });
+    await tune(hz, { mode, station: choice, kind, fromList });
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
     if (mode === 'DAB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) selectDabService(service);
 }
@@ -998,7 +1001,6 @@ function digitalStationElement(row) {
     stationCells(button, row);
     button.addEventListener('click', () => {
         stationFocusHz = state.hz;
-        if ($('station-search').value.trim()) selectStationBand(state.hz, row.mode, row.band);
         if (row.dvb) { dvb.select(row.service); layout.showPanel('video', true); }
         else selectDabService(row.service);
     });
@@ -1015,7 +1017,7 @@ function stationElement(row) {
             showMessage(t('Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern der Stick einen HF-Eingang hat.'), true);
         }
         const hz = Math.round(row.khz * 1000), mode = stationMode(row);
-        await tunePreset({ hz, mode, service: row.service, station: row });
+        await tunePreset({ hz, mode, service: row.service, station: row, fromList: true });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     return element;
@@ -1101,7 +1103,7 @@ function displayStationBand() {
     const band = pending ? null : stationBands.get(stationSelection.band);
     field.value = pending ? '' : stationSelection.band;
     field.textContent = band ? stationBandName(band) : t('Band wählen …');
-    field.dataset.help = band ? stationBandHelp(band) : '';
+    field.parentElement.dataset.help = band ? stationBandHelp(band) : '';
     bandMuf?.setBand(band);
 }
 
@@ -1137,10 +1139,10 @@ function selectStationBand(hz, mode, kind) {
     chooseStationBand(band?.group, band, hz);
 }
 
-function followStationBand(kind, scanning) {
+function followStationBand(kind, keepSearch) {
     const { hz, mode } = state;
     if ($('station-search').value.trim()) {
-        if (!scanning) selectStationBand(hz, mode, kind);
+        if (!keepSearch) selectStationBand(hz, mode, kind);
         return;
     }
     if (stationFocusHz != null) stationFocusHz = hz;
@@ -1781,7 +1783,7 @@ function wireControls() {
     $('station-search').addEventListener('input', searchStations);
     $('station-search').addEventListener('keydown', event => tuneStationSearch(event).catch(error => showMessage(error.message, true)));
     $('station-spectrum').addEventListener('change', renderStations);
-    bandMuf = initBandMuf({ button:$('station-band'), dot:$('station-muf'), locator:$('band-locator') });
+    bandMuf = initBandMuf({ dot:$('station-muf'), locator:$('band-locator') });
     displayStationBand();
     wireStationBands();
     $('station-now').addEventListener('change', () => {

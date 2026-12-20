@@ -4,7 +4,7 @@ import { contourField, stationField, contourSource, mufSource, mufBandState, muf
 import { mufReading, mufStatus } from '../src/muf-text.js';
 import { mapView, zoomAt, stationGrid } from '../src/muf-map.js';
 import { locatorCenter } from '../src/locator.js';
-import { initBandMuf } from '../src/muf-ui.js';
+import { initBandMuf, wheelZoomFactor } from '../src/muf-ui.js';
 import { wireBandPicker } from '../src/band-picker.js';
 import { matchingBands } from '../src/bands.js';
 
@@ -115,6 +115,36 @@ test('Abrufe nur bei Bedarf, kein Doppelabruf und keine veralteten Bandfarben', 
     } finally { source.setActive(false); }
 });
 
+test('MUF-Abruf nach 15 Minuten, bei Fehler nach zwei Minuten und nur bei sichtbarer Anzeige', async () => {
+    let calls = 0, time = now;
+    const source = mufFeed(() => {}, async () => ++calls === 2 ? null : field, () => time);
+    try {
+        await source.setActive(true);
+        for (const [minutes, expected] of [[14,1],[15,2],[16,2],[17,3]]) {
+            time = now + minutes * 60000;
+            await source.refresh();
+            assert.equal(calls,expected);
+        }
+        source.setActive(false);
+        time += 16 * 60000;
+        await source.refresh();
+        assert.equal(calls,3);
+        await source.setActive(true);
+        assert.equal(calls,4);
+    } finally { source.setActive(false); }
+});
+
+test('MUF-Zoom dosiert kleine Trackpadbewegungen und begrenzt grosse Mausradschritte', () => {
+    for (const [deltaMode,deltaY] of [[0,100],[0,500],[1,3],[2,1]]) {
+        assert.equal(wheelZoomFactor({deltaMode,deltaY}),1/1.1);
+        assert.equal(wheelZoomFactor({deltaMode,deltaY:-deltaY}),1.1);
+    }
+    const fine = wheelZoomFactor({deltaMode:0,deltaY:-1});
+    assert.ok(fine > 1 && fine < 1.001);
+    assert.ok(Math.abs(fine ** 100 - 1.1) < 1e-12);
+    assert.equal(wheelZoomFactor({deltaMode:0,deltaY:0}),1);
+});
+
 test('Locator als Mittelmeridian, Zoom am Mauszeiger und Verschieben ueber 180 Grad', () => {
     const home = locatorCenter('JN37SV');
     const view = mapView(1060,500,home);
@@ -155,7 +185,7 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
     const button = new Element(), dot = new Element(), locator = new Element(), popup = new Element();
     locator.value = 'JN37SV';
     button.value = 'ham-20';
-    const muf = initBandMuf({button,dot,locator,load:async()=>field});
+    const muf = initBandMuf({dot,locator,load:async()=>field});
     const dialog = doc.body.children[0];
     const open = wireBandPicker(button, popup, ()=>[band('ham-20'),band('ham-15')], b => {chosen=b;},muf);
     const list = popup.querySelector('#band-options');
@@ -172,15 +202,22 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         const [mark,item] = list.children[1].children;
         assert.equal(dot.dataset.muf,'below');
         assert.equal(mark.dataset.muf,'above');
-        assert.match(button.dataset.helpDetail,/18–21 MHz/);
-        assert.match(item.dataset.helpDetail,/18–21 MHz/);
-        assert.match(mark.dataset.help,/15 m Amateurfunk/);
+        assert.equal(dot.dataset.help,undefined);
+        assert.equal(mark.dataset.help,undefined);
+        assert.equal(item.dataset.help,undefined);
+        assert.match(list.children[1].dataset.help,/15 m Amateurfunk/);
+        assert.doesNotMatch(list.children[1].dataset.help,/MUF/);
+        assert.doesNotMatch(dialog.innerHTML,/muf-(plus|minus|reset|footer)|kc2g/);
+        assert.match(dialog.innerHTML,/type="range".*value="45"/);
         key(item,'ArrowLeft');
         assert.equal(doc.activeElement,mark);
         key(mark,'ArrowUp');
         assert.equal(doc.activeElement,list.children[0].children[0]);
         mark.click();
         assert.equal(dialog.open,true);
+        const info = dialog.querySelector('.muf-info strong');
+        assert.match(info.textContent,/18–21 MHz/);
+        assert.doesNotMatch(info.textContent,/JN37SV/);
         assert.equal(popup.hidden,true);
         assert.equal(chosen,undefined);
         assert.equal(button.value,'ham-20');
@@ -189,7 +226,7 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         locator.value = '';
         locator.dispatchEvent(new Event('input'));
         assert.equal(dot.dataset.muf,'unknown');
-        assert.match(dot.dataset.help,/Locator in den Einstellungen/);
+        assert.equal(dot.dataset.help,undefined);
         dot.click();
         assert.ok(dialog.open);
         dialog.close();

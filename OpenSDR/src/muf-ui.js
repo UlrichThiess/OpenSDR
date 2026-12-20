@@ -1,12 +1,19 @@
-import { locatorCenter, normalizeLocator } from './locator.js';
+import { locatorCenter } from './locator.js';
 import { mufFeed, mufBandState, mufLevels } from './muf.js';
 import { mufColors, mapView, zoomAt, mufRenderer } from './muf-map.js';
 import { mt, mufReading, mufNumber, mufStatus } from './muf-text.js';
 import { kt } from './kiwi-i18n.js';
 import { stationBandName } from './station-view.js';
 
-export function initBandMuf({ button, dot, locator, load }) {
-    const doc = button.ownerDocument, win = doc.defaultView;
+// Ein Raster entspricht etwa 100 Pixeln, drei Zeilen oder einer Seite.
+// Kleine Bewegungen auf dem Trackpad nur anteilig anwenden.
+export function wheelZoomFactor({ deltaMode, deltaY }) {
+    const unit = deltaMode === 1 ? 3 : deltaMode === 2 ? 1 : 100;
+    return 1.1 ** Math.max(-1, Math.min(1, -deltaY / unit));
+}
+
+export function initBandMuf({ dot, locator, load }) {
+    const doc = dot.ownerDocument, win = doc.defaultView;
     const dialog = doc.createElement('dialog');
     dialog.className = 'kiwi-dialog muf-dialog';
     dialog.id = 'muf-dialog';
@@ -20,29 +27,19 @@ export function initBandMuf({ button, dot, locator, load }) {
         <div class="muf-view"><canvas tabindex="0"></canvas></div>
         <div class="muf-legend" aria-hidden="true"></div>
         <div class="muf-toolbar">
-            <button type="button" class="muf-minus">−</button>
-            <button type="button" class="muf-plus">+</button>
-            <button type="button" class="muf-reset"></button>
-            <label><span></span><input type="range" min="0" max="95" value="60"></label>
+            <label><span></span><input type="range" min="0" max="95" value="45"></label>
             <output class="muf-position"></output>
-        </div>
-        <div class="muf-footer"><span></span>
-            <a href="https://prop.kc2g.com/about/" target="_blank" rel="noopener noreferrer">KC2G · GIRO / INGV ↗</a>
         </div>`;
     doc.body.append(dialog);
     const $ = sel => dialog.querySelector(sel);
     const canvas = $('canvas'), opacity = $('input'), pin = $('.muf-info strong');
-    const plus = $('.muf-plus'), minus = $('.muf-minus'), reset = $('.muf-reset');
     const refresh = $('.muf-refresh'), position = $('.muf-position');
     $('#muf-title').textContent = mt('title') + ' · MUF(3000)';
-    $('#muf-title').dataset.help = mt('meaning');
-    $('.muf-footer span').textContent = mt('hint');
     $('label span').textContent = mt('opacity');
     $('.muf-close').setAttribute('aria-label', kt('close'));
-    for (const [control, name] of [[refresh,mt('refresh')],[plus,'Zoom +'],[minus,'Zoom −'],[canvas,mt('title')]]) {
-        control.setAttribute('aria-label', name);
-        if (control !== canvas) control.dataset.help = name;
-    }
+    refresh.setAttribute('aria-label', mt('refresh'));
+    refresh.dataset.help = mt('refresh');
+    canvas.setAttribute('aria-label', mt('title'));
     const legend = $('.muf-legend');
     for (const [i,color] of mufColors.entries()) {
         const part = doc.createElement('span');
@@ -54,38 +51,28 @@ export function initBandMuf({ button, dot, locator, load }) {
     unit.textContent = 'MHz';
     legend.append(unit);
 
-    let state = {}, visible = false, currentBand, home, code, reading;
+    let state = {}, visible = false, currentBand, home, reading;
     let render, view, drag, frame, selected, updateMenu, centered;
     const feed = mufFeed(data => {
         state = data;
         update();
     }, load);
 
-    function decorate(mark, item, band) {
+    function decorate(mark, band) {
         const status = mufBandState(band, reading);
         mark.dataset.muf = status;
-        const detail = [
-            !home && mt('missing'), reading && 'MUF(3000) · ' + code + ' · ' + mufReading(reading),
-            band && status !== 'unknown' && mt(status),
-            (home || state.field) && mufStatus(state), mt('meaning')
-        ].filter(Boolean).join('\n');
-        item.dataset.helpDetail = band ? detail : '';
-        mark.dataset.help = [mt('title'), band && item.dataset.help, detail].filter(Boolean).join('\n');
         mark.setAttribute('aria-label', [mt('title'), band && stationBandName(band), reading && mufReading(reading),
             band && status !== 'unknown' && mt(status)].filter(Boolean).join(' · '));
     }
     function update() {
-        code = normalizeLocator(locator.value);
-        home = locatorCenter(code);
+        home = locatorCenter(locator.value);
         reading = home && state.field?.sample(home.lat, home.lon);
-        decorate(dot, button, currentBand);
+        decorate(dot, currentBand);
         updateMenu?.();
         if (!dialog.open) return;
-        pin.textContent = [selected && stationBandName(selected), code || mt('missing'), mufReading(reading)].filter(Boolean).join(' · ');
+        pin.textContent = [selected && stationBandName(selected), !home && mt('missing'), mufReading(reading)].filter(Boolean).join(' · ');
         pin.dataset.muf = mufBandState(selected,reading);
         $('.muf-info span').textContent = mufStatus(state);
-        reset.textContent = code || '1×';
-        reset.dataset.help = code ? mt('reset') : '1×';
         refresh.disabled = !!state.pending;
         draw();
     }
@@ -108,9 +95,7 @@ export function initBandMuf({ button, dot, locator, load }) {
             const ctx = canvas.getContext('2d');
             ctx.setTransform(ratio,0,0,ratio,0,0);
             render ??= mufRenderer(() => doc.createElement('canvas'));
-            render(ctx, view, state.field, home, code, Number(opacity.value)/100);
-            minus.disabled = view.zoom <= 1;
-            plus.disabled = view.zoom >= 6;
+            render(ctx, view, state.field, home, Number(opacity.value)/100);
         });
     }
     function open(band) {
@@ -166,7 +151,9 @@ export function initBandMuf({ button, dot, locator, load }) {
     canvas.addEventListener('pointerleave', () => { position.textContent = ''; });
     canvas.addEventListener('wheel', e => {
         e.preventDefault();
-        zoom(e.deltaY < 0 ? 1.2 : 1/1.2, e.offsetX, e.offsetY);
+        const factor = wheelZoomFactor(e);
+        if (factor === 1) return;
+        zoom(factor, e.offsetX, e.offsetY);
         if (view) inspect(e.offsetX,e.offsetY);
     }, { passive:false });
     canvas.addEventListener('keydown', e => {
@@ -184,9 +171,6 @@ export function initBandMuf({ button, dot, locator, load }) {
         e.preventDefault();
         e.stopPropagation();
     });
-    plus.addEventListener('click', () => zoom(1.5));
-    minus.addEventListener('click', () => zoom(1/1.5));
-    reset.addEventListener('click', center);
     opacity.addEventListener('input', draw);
     refresh.addEventListener('click', () => feed.refresh(true));
     dialog.addEventListener('close', () => {

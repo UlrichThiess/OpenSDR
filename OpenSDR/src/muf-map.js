@@ -159,7 +159,7 @@ function drawLabels(ctx, view, lines, pins) {
 export function mufRenderer(createCanvas) {
     const base = geography(createCanvas);
     let last, overlay;
-    return function draw(ctx, view, field, home, locator, opacity) {
+    return function draw(ctx, view, field, home, opacity) {
         if (last !== field) {
             last = field;
             overlay = field ? propagation(createCanvas, field) : null;
@@ -188,17 +188,11 @@ export function mufRenderer(createCanvas) {
         if (home) {
             const [x,y] = view.project(home.lat,home.lon);
             if (x >= 0 && x <= width && y >= 0 && y <= height) {
-                ctx.font = 'bold 12px system-ui, sans-serif';
-                const span = ctx.measureText(locator).width + 14;
-                const start = clamp(x-span/2,2,width-span-2), boxY = y < 37 ? y+13 : y-34;
-                pins.push({x,y,r:19}, {x:start+span/2,y:boxY+10,r:span/2+20});
+                pins.push({x,y,r:19});
                 ctx.fillStyle = '#101b2c'; ctx.strokeStyle = '#fff4bd'; ctx.lineWidth = 2.5;
                 ctx.beginPath(); ctx.arc(x,y,7,0,Math.PI*2); ctx.fill(); ctx.stroke();
                 ctx.fillStyle = '#ffda63';
                 ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
-                ctx.beginPath(); ctx.roundRect(start,boxY,span,20,5); ctx.fill();
-                ctx.fillStyle = '#101b2c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText(locator,start+span/2,boxY+10);
             }
         }
         if (overlay) drawLabels(ctx,view,overlay.lines,pins);
