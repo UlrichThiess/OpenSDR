@@ -296,7 +296,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     const code = main.slice(main.indexOf('const stationBands ='), main.indexOf('async function loadStations('));
     const state = {hz:97000000, mode:'WBFM'};
     let refreshed = 0;
-    const app = runInNewContext(code + '({ updateStationBands, renderStations, updateStationSchedule, searchStations, tuneStationSearch, selectStationBand, followStationBand, stationBands })', {
+    const app = runInNewContext(code + '({ updateStationBands, setStationBands, renderStations, updateStationSchedule, searchStations, tuneStationSearch, selectStationBand, followStationBand, stationBands, displayStationBand })', {
         radioDial:{refresh(){refreshed++;}}, searchFrequency, dialPlan, modeAtFrequency,
         tune:async (hz, {mode}) => {
             if (hz < 100000 || hz > 1766000000) return;
@@ -310,10 +310,9 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         createStationList:()=>({show(rows,settings) {result=rows;options=settings;}})
     });
     app.updateStationBands();
-    const choose = id => { area.value=id; app.updateStationBands(); };
+    const choose = (group, id) => app.setStationBands(group, id);
     assert.deepEqual(area.options.map(o=>o.value), ['all','sw','ham','air','bos','personal','broadcast','marine','utility','pirate']);
     assert.equal(selector.value,'all');
-    assert.equal($('station-tune-band').disabled,true);
     app.renderStations();
     const total = result.length;
     assert.ok(total > 10000 && total < directory.length);
@@ -340,10 +339,21 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.ok(result.every(r=>r.khz>=3500 && r.khz<=3570));
     $('station-spectrum').checked=false;
     assert.ok(app.stationBands.has('ham-80'));
-    selector.value='ham-80';
+    choose('ham','ham-80');
     app.renderStations();
     assert.ok(result.length && result.every(r=>r.khz>=3500 && r.khz<=3800));
     assert.match($('station-count').textContent,/Einträge · 3500 kHz - 3800 kHz · 80 m Amateurfunk/);
+    const previousHam = result;
+    area.value = 'sw';
+    app.displayStationBand();
+    assert.equal(selector.textContent, 'Band wählen …');
+    // Auch nach einer Aktualisierung bleibt der bisherige Filter aktiv.
+    app.renderStations();
+    assert.equal(result,previousHam);
+    assert.match($('station-count').textContent,/80 m Amateurfunk/);
+    area.value = 'ham';
+    app.displayStationBand();
+    assert.equal(selector.value,'ham-80');
     choose('sw');
     assert.equal(selector.value,'all');
     assert.ok(app.stationBands.has('sw-120'));
@@ -354,8 +364,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     assert.equal(new Set(result).size,result.length);
     assert.equal(result.filter(row=>row.station==='AIS 1').length,1);
-    choose('personal');
-    selector.value='cb';
+    choose('personal','cb');
     app.renderStations();
     assert.ok(result.some(r=>r.khz===26565));
     country='FR';
@@ -374,7 +383,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.equal($('station-utc').hidden,true);
     assert.equal(result.length,total);
     $('station-now').checked = $('station-spectrum').checked = true;
-    choose('ham'); selector.value = 'ham-80';
+    choose('ham','ham-80');
     $('station-search').value = 'BBC English';
     app.searchStations();
     assert.equal($('station-now').checked, false);
@@ -385,6 +394,11 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.equal(selector.value,'all');
     assert.ok(result.length && result.every(r=>r.station.includes('BBC') && r.language.includes('Englisch')));
     const english = result;
+    area.value='ham';
+    app.displayStationBand();
+    app.renderStations();
+    assert.equal($('station-search').value, 'BBC English');
+    assert.equal(result,english);
     $('station-search').value = '  ENGLISCH   bbc  ';
     app.searchStations();
     assert.deepEqual(result, english);
@@ -392,7 +406,6 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.searchStations();
     assert.equal(area.value, 'ham');
     assert.equal(selector.value, 'ham-80');
-    assert.equal($('station-tune-band').disabled, false);
     $('station-search').value = 'BBC English';
     app.searchStations();
     app.selectStationBand(6050000, 'AM');
@@ -417,12 +430,12 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.equal(selector.dataset.help, stationBandHelp(app.stationBands.get('pirate-43')));
     assert.ok(result.some(r => r.khz === 6935 && r.country === 'ARG'));
     assert.ok(result.every(r => r.band === 'pirate' && r.khz >= 6850 && r.khz <= 6990));
-    selector.value = 'all';
+    choose('pirate');
     app.renderStations();
     assert.ok(result.some(r => r.khz === 9025));
     assert.ok(result.every(r => r.band === 'pirate'));
     for (const id of ['pirate-46', 'pirate-mw']) {
-        selector.value = id;
+        choose('pirate',id);
         app.renderStations();
         assert.ok(result.length && result.every(r => r.observation && r.station === 'Pirat'));
         $('station-now').checked=true;
@@ -478,7 +491,12 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         app.followStationBand(kind, false);
         assert.deepEqual([area.value,selector.value], [group,id], String(hz));
     };
+    $('station-spectrum').checked=true;
+    area.value='air';
+    app.displayStationBand();
     follow(7040000,'ham','ham-40');
+    assert.equal($('station-spectrum').checked,true);
+    $('station-spectrum').checked=false;
     $('band-status').textContent = 'OK';
     follow(7060000,'ham','ham-40');
     assert.equal($('band-status').textContent, 'OK');

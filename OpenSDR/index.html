@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.3.0.20', error, stack: error?.stack,
+            const details = { version: '2.3.0.21', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.3.0.20" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.3.0.21" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.0.20</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.0.21</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -372,11 +372,6 @@
             <div class="time-field station-band">
               <span id="station-band-label">Band</span>
               <button type="button" id="station-band" value="all" aria-labelledby="station-band-label station-band" aria-haspopup="dialog" aria-controls="band-picker" aria-expanded="false">Alle</button>
-              <button type="button" id="station-tune-band" aria-label="Bandwahl" disabled>
-                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                  <circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/>
-                </svg>
-              </button>
             </div>
             <p id="band-status" class="band-status" role="status"></p>
             <div class="station-options">
@@ -503,9 +498,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.3.0.20"></script>
+  <script defer src="./assets/stations.js?v=2.3.0.21"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.3.0.20"></script>
+  <script defer src="./assets/app.js?v=2.3.0.21"></script>
 </body>
 </html>

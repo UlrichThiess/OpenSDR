@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.0.21 – Direkt auf ein Band abstimmen
+
+- **Bereich** grenzt nur die Auswahl im Bandmenü ein. Empfang, Suche und Senderliste bleiben bis zur Bandwahl unverändert.
+- Die Wahl eines Bands übernimmt direkt Frequenz, Betriebsart, Filterbreite und Zoom. Der Zielbutton entfällt. Der Schalter **Spektrum** geht aus, **Zeitplan** bleibt unverändert.
+
 ## 2.3.0.20 – Automatische Bandwahl, HFCC und 60 m Tropenband
 
 - Bereich und Band folgen der Empfangsfrequenz auch beim Drehen am ICOM RC-28, beim Verschieben des Wasserfalls und bei der direkten Abstimmung.

@@ -1062,12 +1062,14 @@ function stationDirectory() {
 
 const stationBands = new Map(), stationAreas = new Map();
 let stationPlan, beforeStationSearch, stationFocusHz;
+// Die Bereichsvorwahl betrifft nur das Bandmenue. Liste und gespeicherte Einstellungen
+// bleiben bis zur ausdruecklichen Bandwahl bei der letzten uebernommenen Auswahl.
+let stationSelection = { area:'all', band:'all' };
 function updateStationBands() {
     const plan = bandRegion() + '/' + bandCountry();
-    const area = $('station-area'), field = $('station-band');
+    const area = $('station-area');
     if (stationPlan !== plan) {
         stationPlan = plan;
-        const previous = area.value;
         const bands = favoriteBandPlan().sort((a, b) => a.low - b.low || a.high - b.high);
         stationAreas.clear();
         stationBands.clear();
@@ -1088,21 +1090,26 @@ function updateStationBands() {
             stationAreas.set(id, { id, name, members, ranges, timeSignals: members.find(b => b.timeSignals)?.timeSignals });
             area.add(new Option(t(name), id));
         }
-        area.value = stationAreas.has(previous) ? previous : 'all';
+        setStationBands(stationSelection.area, stationSelection.band);
     }
-    const band = stationBands.get(field.value);
-    const selected = band && band.group === area.value ? band : null;
-    field.value = selected?.id || 'all';
-    field.textContent = selected ? stationBandName(selected) : t('Alle');
-    field.dataset.help = selected ? stationBandHelp(selected) : '';
-    $('station-tune-band').disabled = !selected;
-    $('band-status').textContent = '';
+}
+
+function displayStationBand() {
+    const field = $('station-band');
+    const pending = $('station-area').value !== stationSelection.area;
+    const band = pending ? null : stationBands.get(stationSelection.band);
+    field.value = pending ? '' : stationSelection.band;
+    field.textContent = pending ? t('Band wählen …') : band ? stationBandName(band) : t('Alle');
+    field.dataset.help = band ? stationBandHelp(band) : '';
 }
 
 function setStationBands(area, id) {
-    $('station-area').value = stationAreas.has(area) ? area : 'all';
-    $('station-band').value = id || 'all';
-    updateStationBands();
+    if (!stationAreas.has(area)) area = 'all';
+    const band = stationBands.get(id);
+    stationSelection = { area, band: band?.group === area ? id : 'all' };
+    $('station-area').value = area;
+    displayStationBand();
+    $('band-status').textContent = '';
 }
 
 function chooseStationBand(area, band, hz) {
@@ -1148,7 +1155,7 @@ function updateStationSchedule() {
 
 function searchStations() {
     if ($('station-search').value.trim()) {
-        beforeStationSearch ??= { area: $('station-area').value, band: $('station-band').value };
+        beforeStationSearch ??= stationSelection;
         setStationBands('all', 'all');
         $('station-spectrum').checked = false;
         $('station-now').checked = false;
@@ -1190,7 +1197,7 @@ function scheduleStations() {
 
 function stationFilters() {
     const query = $('station-search').value.trim();
-    const area = $('station-area').value, id = $('station-band').value;
+    const { area, band:id } = stationSelection;
     const band = stationBands.get(id) || stationAreas.get(area);
     const spectrum = $('station-spectrum').checked;
     const bounds = spectrum ? plotBounds(state.hz) : null;
@@ -1504,8 +1511,21 @@ function updateScopeAxes() {
     rfLevelScale?.refresh();
 }
 
-async function tuneStationBand() {
-    const band = stationBands.get($('station-band').value);
+function wireStationBands() {
+    const area = $('station-area');
+    area.addEventListener('change', () => {
+        $('band-search').value = '';
+        displayStationBand();
+    });
+    wireBandPicker($('station-band'), $('band-picker'),
+        () => stationAreas.get(area.value)?.members || stationBands.values(),
+        band => tuneStationBand(band).catch(error => showMessage(error.message, true)));
+}
+
+async function tuneStationBand(band) {
+    // Nur eine Wahl im Bandmenue schaltet den Spektrumsfilter ab.
+    $('station-spectrum').checked = false;
+    chooseStationBand(band?.group || $('station-area').value, band);
     if (!band) return;
     const hz = bandCenter(band);
     const limits = isKiwi() && (selectedKiwi()?.bands || [MIN_HZ, 30000000]);
@@ -1521,7 +1541,7 @@ async function tuneStationBand() {
     const settings = bandSettings(band, Number($('sample-rate').value));
     rfZoom.spectrum.setZoom(settings.zoom, { center: true });
     await tune(hz, { kind: band.id });
-    if ($('station-band').value !== band.id) return;
+    if (state.hz !== hz || stationSelection.band !== band.id) return;
     const notice = (settings.partial ? t(' · Band breiter als Empfangsausschnitt: zum Erkunden ziehen.') : '') +
         (!settings.mode ? t(' · Nur Spektrum; kein passender Decoder eingebaut.') : '');
     $('band-status').textContent = notice.replace(/^ · /, '');
@@ -1759,12 +1779,7 @@ function wireControls() {
     $('station-search').addEventListener('input', searchStations);
     $('station-search').addEventListener('keydown', event => tuneStationSearch(event).catch(error => showMessage(error.message, true)));
     $('station-spectrum').addEventListener('change', renderStations);
-    const area = $('station-area');
-    area.addEventListener('change', () => chooseStationBand(area.value));
-    wireBandPicker($('station-band'), $('band-picker'),
-        () => stationAreas.get(area.value)?.members || stationBands.values(),
-        band => chooseStationBand(band?.group || area.value, band));
-    $('station-tune-band').addEventListener('click', () => tuneStationBand().catch(error => showMessage(error.message, true)));
+    wireStationBands();
     $('station-now').addEventListener('change', () => {
         const saved = stationList.anchor();
         updateStationSchedule();
@@ -1866,10 +1881,9 @@ function currentReceiverControls() {
 
 function currentPreferences() {
     const controls = currentReceiverControls();
-    if (beforeStationSearch) {
-        controls['station-area'] = beforeStationSearch.area;
-        controls['station-band'] = beforeStationSearch.band;
-    }
+    const selection = beforeStationSearch || stationSelection;
+    controls['station-area'] = selection.area;
+    controls['station-band'] = selection.band;
     controls.zoom = rfZoom.spectrum.getZoom(); controls.contrast = state.contrast;
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
     if (dvb?.origin()) controls['dvb-service'] = String(dvb.savedService() ?? '');

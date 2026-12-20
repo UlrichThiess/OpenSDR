@@ -6,6 +6,7 @@ export const appTexts = {
     "Details": ["Detalles", "Details", "Szczegóły", "Detalhes"],
     "Programm unbekannt": ["Emisora desconocida", "Onbekende zender", "Nieznana stacja", "Emissora desconhecida"],
     "Bereich": ["Categoría", "Categorie", "Kategoria", "Categoria"],
+    "Band wählen …": ["Elegir banda …", "Band kiezen …", "Wybierz pasmo …", "Escolher banda …"],
     "Piratensender": ["Emisoras piratas", "Piratenzenders", "Radiostacje pirackie", "Rádios piratas"],
     "Pirat": ["Pirata", "Piraat", "Pirat", "Pirata"],
     "Beobachtungsbereich": ["Rango de frecuencias registradas", "Gemeld frequentiebereik", "Zakres zgłoszonych częstotliwości", "Faixa de frequências registadas"],

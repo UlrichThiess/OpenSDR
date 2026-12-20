@@ -105,7 +105,7 @@ test('Bandauswahl nutzt den regionalen Plan und die Anzahl nach der Filterung', 
     const html = read('index.html');
     assert.match(html, /Bereich<\/span><select id="station-area"><option value="all">Alle<\/option><\/select>/);
     assert.match(html, /id="station-band"[^>]+aria-haspopup="dialog"/);
-    assert.match(html, /id="station-tune-band"/);
+    assert.doesNotMatch(html, /id="station-tune-band"/);
     assert.match(html, /Spektrum<\/span><input id="station-spectrum"[^>]+role="switch"/);
     assert.ok(html.indexOf('id="station-spectrum"') < html.indexOf('id="station-now"'));
     assert.match(html, /Zeitplan<\/span><input id="station-now"[^>]+role="switch"/);
@@ -211,25 +211,64 @@ test('Nur die Zusammenfassung rundet die regionalen Bandgrenzen auf ganze kHz', 
     }
 });
 
-test('Das Fadenkreuz zentriert auch ein verschobenes Spektrum mit der Abtastrate der neuen Betriebsart', async () => {
-    const {bandCenter, bandSettings} = await import('../src/bands.js');
+test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spektrumsfilter aus', async () => {
+    const { bandCenter, bandSettings, bandGroups, bandForStation } = await import('../src/bands.js');
     const main = read('main.js');
-    const code = main.slice(main.indexOf('async function tuneStationBand('), main.indexOf('function updateScopeControls('));
-    const state = { zoom: 4, frequencyOffset: .15, mode:'DAB' }, rfZoom = createRfZoom(state, () => {});
-    const stationBands = new Map(matchingBands('all', '', '1', 'DE').map(b => [b.id, b]));
-    const fields = { 'station-band':{value:'ham-40'}, 'sample-rate':{value:'2048000'}, 'band-status':{} };
-    const click = runInNewContext(code + 'tuneStationBand', {
-        state, rfZoom, stationBands, bandSettings, bandCenter, $:id=>fields[id], isKiwi:()=>false, t:v=>v, renderStations(){},
-        changeMode(mode) { state.mode=mode; fields['sample-rate'].value='1024000'; }, tune(hz) { state.hz=hz; }
+    const code = main.slice(main.indexOf('const stationBands ='), main.indexOf('function updateStationSchedule(')) +
+        main.slice(main.indexOf('function wireStationBands('), main.indexOf('function updateScopeControls('));
+    const state = { hz:225648000, zoom:4, frequencyOffset:.15, mode:'DAB' }, rfZoom = createRfZoom(state, () => {});
+    const fields = {}, $ = id => fields[id] ??= { value:'', dataset:{} };
+    const area = $('station-area'), button = $('station-band');
+    let change, options, pick, renders = 0, saves = 0;
+    Object.assign(area, { options:[{}], add(option) { this.options.push(option); },
+        addEventListener(type, cb) { assert.equal(type,'change'); change = cb; } });
+    $('station-spectrum').checked = $('station-now').checked = true;
+    $('sample-rate').value = '2048000';
+    const calls = [];
+    const app = runInNewContext(code + '({updateStationBands, setStationBands, wireStationBands, followStationBand})', {
+        state, rfZoom, bandSettings, bandCenter, bandGroups, bandForStation, stationBandHelp, stationBandName, $,
+        Option:class {}, isKiwi:()=>false, t:v=>v, bandRegion:()=>'1', bandCountry:()=>'DE',
+        favoriteBandPlan:()=>matchingBands('all','','1','DE'), radioDial:{refresh(){}},
+        wireBandPicker(trigger,popup,read,select) { assert.equal(trigger,button); options=read; pick=select; },
+        renderStations() { renders++; }, persistPreferences() { saves++; },
+        changeMode(mode) { state.mode=mode; $('sample-rate').value='1024000'; },
+        tune(hz,{kind}) { state.hz=hz; calls.push([hz,kind]); app.followStationBand(kind,false); }
     });
-    await click();
-    assert.equal(state.hz,7100000);
+    app.updateStationBands();
+    app.setStationBands('broadcast','dab');
+    app.wireStationBands();
+    area.value='ham';
+    change();
+    assert.ok(options().length > 1 && options().every(b=>b.group==='ham'));
+    assert.equal(button.value,'');
+    assert.equal(button.dataset.help,'');
+    assert.deepEqual([state.hz,state.mode,state.frequencyOffset,renders,saves,calls.length],[225648000,'DAB',.15,0,0,0]);
+    assert.equal($('station-spectrum').checked,true);
+    await pick(options().find(b=>b.id==='ham-40'));
+    assert.deepEqual(calls,[[7100000,'ham-40']]);
+    assert.equal(button.value,'ham-40');
     assert.equal(state.mode,'LSB');
     assert.equal(state.frequencyOffset,0);
     assert.equal(state.zoom,4);
-    fields['station-band'].value='fm';
-    await click();
+    assert.equal($('station-spectrum').checked,false);
+    assert.equal($('station-now').checked,true);
+    $('station-spectrum').checked=true;
+    area.value='all';
+    change();
+    assert.equal(calls.length,1);
+    assert.equal($('station-spectrum').checked,true);
+    await pick([...options()].find(b=>b.id==='fm'));
+    assert.equal(area.value,'broadcast');
     assert.equal(state.hz,97750000);
+    assert.equal(state.mode,'WBFM');
     assert.equal(state.zoom,1);
-    assert.match(fields['band-status'].textContent,/breiter/);
+    assert.equal($('station-spectrum').checked,false);
+    assert.match($('band-status').textContent,/breiter/);
+    area.value='ham';
+    change();
+    await pick(null);
+    assert.equal(button.value,'all');
+    assert.equal(area.value,'ham');
+    assert.equal(calls.length,2);
+    assert.equal(state.hz,97750000);
 });

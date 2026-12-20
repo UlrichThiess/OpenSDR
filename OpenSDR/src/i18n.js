@@ -17,6 +17,7 @@ export const english = {
     "Details": "Details",
     "Programm unbekannt": "Unknown station",
     "Bereich": "Category",
+    "Band wählen …": "Select band …",
     "Piratensender": "Pirate radio",
     "Pirat": "Pirate",
     "Beobachtungsbereich": "Reported frequency range",

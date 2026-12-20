@@ -5,6 +5,7 @@ const rows = [
     ["Details", "Détails", "Dettagli"],
     ["Programm unbekannt", "Station inconnue", "Emittente sconosciuta"],
     ["Bereich", "Catégorie", "Categoria"],
+    ["Band wählen …", "Choisir une bande …", "Scegli banda …"],
     ["Piratensender", "Radios pirates", "Radio pirata"],
     ["Pirat", "Pirate", "Pirata"],
     ["Beobachtungsbereich", "Plage de fréquences signalées", "Intervallo di frequenze segnalate"],

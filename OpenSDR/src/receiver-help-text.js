@@ -507,16 +507,6 @@ settingsHelp.push(
 );
 
 interfaceHelp.push(
-    { id: 'station-tune-band', text: {
-        de: 'Stimmt auf die Bandmitte ab und stellt Betriebsart, Filterbreite und Zoom ein. Bei breiten Bändern ist nur der vom Empfänger erfasste Ausschnitt sichtbar.',
-        en: 'Tunes to the band centre and sets mode, filter bandwidth and zoom. A wide band may exceed the receiver’s span.',
-        fr: 'Règle le centre de la bande, le mode, la largeur du filtre et le zoom selon la plage du récepteur.',
-        it: 'Imposta il centro della banda, il modo, la larghezza del filtro e lo zoom in base al ricevitore.',
-        es: 'Ajusta el centro de la banda, el modo, el ancho de filtro y el zoom según el receptor.',
-        nl: 'Stemt af op het midden van de band en stelt modus, filterbreedte en zoom in.',
-        pl: 'Ustawia środek pasma, tryb, szerokość filtru i powiększenie zależnie od odbiornika.',
-        pt: 'Sintoniza o centro da banda e ajusta o modo, a largura do filtro e o zoom de acordo com o recetor.'
-    } },
     { id: 'station-search', text: {
         de: 'Enter stimmt eine Frequenz mit passender Betriebsart ab. Zahlen unter 1000 gelten als MHz, ab 1000 als kHz. 7,074 und 7074 stimmen auf dieselbe Frequenz ab. Für Mittelwelle unter 1000 kHz die Einheit ergänzen, etwa 648 kHz.\n\nAlle Suchwörter müssen in Senderliste und Radioskala zutreffen, etwa „BBC English“. Die Eingabe schaltet Spektrum und Zeitplan aus und setzt beide Bandfilter auf „Alle“. Löschen stellt die vorige Bandwahl wieder her.',
         en: 'Enter tunes a frequency and selects the mode. Without a unit, values below 1000 use MHz and others use kHz. Examples include 7.074, 7074 and 648 kHz.\n\nAll words must match in the list and dial, such as “BBC English”. Typing turns off Spectrum and Schedule and searches all bands. Clearing restores the previous band.',

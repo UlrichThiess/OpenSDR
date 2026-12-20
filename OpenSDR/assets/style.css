@@ -317,15 +317,13 @@ main { padding: 6px 0; min-width: 0; }
 .station-options .time-field, .stations-filter .station-band { flex-wrap: nowrap; font-size: 14px; }
 .station-band { -webkit-user-select: none; user-select: none; }
 .station-band select, #station-band { flex: 1; min-width: 0; }
-#station-band, #station-tune-band, #band-search {
+#station-band, #band-search {
     height: 34px; padding: 6px 9px; font-size: 14px; border: 1px solid #394d60; border-radius: 6px;
     background: #1b2b3b; color: #e5f1f8;
 }
 #station-band { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #station-band::after { content: ''; float: right; margin: 6px 0 0 7px; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-#station-tune-band { flex: 0 0 34px; display: grid; place-items: center; padding: 0; color: #77dad2; }
-#station-tune-band:disabled { opacity: .4; }
-#station-band:hover, #station-tune-band:enabled:hover { background: #283f52; }
+#station-band:hover { background: #283f52; }
 #band-picker { position: fixed; z-index: 1150; display: flex; flex-direction: column; padding: 6px; gap: 5px;
     background: #162635; border: 1px solid #486077; border-radius: 7px; box-shadow: 0 10px 24px #0008; }
 #band-picker[hidden] { display: none; }

@@ -89,7 +89,7 @@ function favoriteDialog(directory = []) {
     const fields = {}, $ = id => fields[id] ??= { value:'', checked:false, setCustomValidity(){}, showModal(){} };
     const state = { hz:6150000, mode:'AM', custom:favorites };
     const rds = { stationName:'RDS', reset(){} };
-    const stationBands = new Map();
+    const stationBands = new Map(), stationSelection = {area:'all', band:'all'};
     const noop = () => {};
     const api = runInNewContext(section('async function tune(', 'function changeMode(') +
         section('async function tunePreset(', 'const favoriteBandPlan =') +
@@ -102,12 +102,12 @@ function favoriteDialog(directory = []) {
         isKiwi:()=>false, cancelDabSearch:noop, updateReceiverControls:noop, renderPresets:{refreshActive:noop},
         dabView:{setFrequency:noop,selectedName:()=>'DAB Radio'}, dvb:{setFrequency:noop,station:()=>({id:42,label:'TV'})},
         dab:{reset:noop}, shiftHistory:noop, audioPlayer:{reset:noop}, clearRds:noop, tuner:{set:noop},
-        rds, stationDirectory:()=>directory, stationBands, stationAreas:new Map(), stationSort:{ key:'frequency', direction:1 },
+        rds, stationDirectory:()=>directory, stationBands, stationSelection, stationAreas:new Map(), stationSort:{ key:'frequency', direction:1 },
         stationWindow, favoriteStationName, digitalSources, matchingStations, sortStations,
         selectedDate:()=>new Date('2026-12-19T13:00:00Z')
     });
     const name = index => { api.openFavoriteDialog(index); return $('favorite-name').value; };
-    return { api, $, name, state, stationBands };
+    return { api, $, name, state, stationBands, stationSelection };
 }
 
 test('Neue Favoriten uebernehmen den angeklickten Namen aus Senderliste und Skala, bestehende behalten ihren Namen', async () => {
@@ -142,7 +142,7 @@ test('Neue Favoriten uebernehmen den angeklickten Namen aus Senderliste und Skal
 test('Manuelle Abstimmung nutzt Namen, Bandbreite und Filter der Senderliste auch bei eingeklapptem Fenster', async () => {
     const rows = parseEibi('header\n6150;0000-0100;;D;Nacht;E;Eu;;1;;\n6150;0000-2400;;D;Tag;E;Eu;;1;;\n6155;0000-2400;;D;Nachbar;E;Eu;;1;;');
     rows.unshift({ local:true, favorite:true, station:'Alter Favorit', khz:6150, mode:'AM' });
-    const { api, $, name, stationBands } = favoriteDialog(rows);
+    const { api, $, name, stationBands, stationSelection } = favoriteDialog(rows);
     $('panel-content-stations').hidden = true;
     await api.tune(6151000);
     assert.equal(name(),'Tag');
@@ -156,7 +156,7 @@ test('Manuelle Abstimmung nutzt Namen, Bandbreite und Filter der Senderliste auc
     await api.tune(6153000);
     assert.equal(name(),'Nachbar');
     stationBands.set('test',{ low:6100000, high:6154000 });
-    $('station-band').value = 'test';
+    stationSelection.band = 'test';
     assert.equal(name(),'Tag');
     await api.tune(6154500);
     assert.equal(name(),'');
