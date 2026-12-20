@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { reconcile, transmission, readSites } from '../scripts/update-hfcc.mjs';
 import { applyHfcc, scheduleKey } from '../src/hfcc.js';
-import { parseEibi, isOnAir, matchingStations, stationMatches } from '../src/stations.js';
+import { parseEibi, isOnAir, matchingStations, mergeStations, stationMatches } from '../src/stations.js';
 import { stationHelp, stationMapUrl, stationBandHelp } from '../src/station-view.js';
 import { dialEntries, dialPlan, stationIndex } from '../src/radio-dial-data.js';
 import { bandForStation, matchingBands } from '../src/bands.js';
@@ -103,7 +103,7 @@ test('Zusaetzlicher HFCC-Sendeplatz ist zur selben UTC-Zeit in Skala und Senderl
         assert.equal(list.length,expected);
         assert.equal(dial.length,expected);
         if (expected) {
-            assert.equal(dial[0].target.station,list[0]);
+            assert.deepEqual(dial[0].target.station,list[0]);
             assert.match(stationHelp(list[0]),/HFCC-Sendeplan/);
             assert.match(stationHelp(list[0]),/21\.12\.2026/);
             assert.match(dial[0].details[0],/100 kW/);
@@ -114,8 +114,8 @@ test('Zusaetzlicher HFCC-Sendeplatz ist zur selben UTC-Zeit in Skala und Senderl
 test('Eine 60-m-Bandwahl, getrennte Rundfunkbereiche und die fuenf Zeitzeichensender', () => {
     const bands = matchingBands('sw');
     const band = bands.find(b=>b.id==='sw-60');
-    assert.deepEqual(stationBandHelp(band).split('\n'),['60 m Tropenband','4750 kHz - 4995 kHz',
-        '5005 kHz - 5060 kHz','4995 kHz - 5005 kHz · Normalfrequenzen und Zeitzeichen']);
+    assert.deepEqual(stationBandHelp(band).split('\n'),['60 m Tropenband','4,750 MHz - 4,995 MHz',
+        '5,005 MHz - 5,060 MHz','4,995 MHz - 5,005 MHz · Normalfrequenzen und Zeitzeichen']);
     for (const id of ['sw-60a','sw-60b']) assert.equal(normalizePreferences({controls:{'station-band':id}}).controls['station-band'],'sw-60');
     for (const hz of [4750000,4995000,5005000,5060000]) assert.equal(bandForStation(bands,hz,'AM').id,'sw-60');
     assert.equal(bandForStation(bands,5000000,'AM'),undefined);
@@ -130,4 +130,33 @@ test('Eine 60-m-Bandwahl, getrennte Rundfunkbereiche und die fuenf Zeitzeichense
     assert.equal(markers[1].hz,5000000);
     assert.equal(markers[1].choices.length,4);
     assert.match(stationHelp(time.find(row=>row.station==='WWVH Hawaii')),/10 kW[\s\S]*Frauenstimme/);
+});
+
+test('Shortwave Radio Gold bleibt mit und ohne Zeitplan eine Zeile mit allen sieben Zeiten', () => {
+    const name = 'Shortwave Radio Gold', hz = 3975000;
+    const records = rows.filter(r=>r.khz===3975);
+    const favorite = { name, hz, mode:'AM' };
+    const directory = mergeStations(records,[{ local:true, favorite:true, station:name, khz:3975, mode:'AM' }]);
+    const index = stationIndex(records);
+    assert.equal(index.length,1);
+    const all = matchingStations(directory,{currentOnly:false});
+    assert.equal(all.length,1);
+    assert.equal(all[0].sources.length,7);
+    const text = stationHelp(all[0]);
+    assert.equal((text.match(/ UTC/g)||[]).length,7);
+    assert.equal((text.match(/5 kW/g)||[]).length,6);
+    assert.doesNotMatch(text,/23:00–01:00 UTC.*5 kW|Favoriten/);
+    const dial = (currentOnly,now) => dialEntries({min:hz,max:hz,country:'DE',plan,index,now,currentOnly,favorites:[favorite]});
+    const details = dial(false)[0].details;
+    assert.equal(details.length,1);
+    assert.equal((details[0].match(/ UTC/g)||[]).length,7);
+    for (const [time,visible] of [['00:59',true],['01:00',false],['07:59',false],['08:00',true],['15:22',true],['23:30',true]]) {
+        const date = new Date('2026-12-20T'+time+':00Z');
+        const list = matchingStations(directory,{currentOnly:true,date}), scale = dial(true,date);
+        assert.equal(list.length,visible?1:0,time);
+        assert.equal(scale.length,list.length,time);
+        if (!visible) continue;
+        assert.equal(stationHelp(list[0]),text);
+        assert.deepEqual(scale[0].details,details);
+    }
 });

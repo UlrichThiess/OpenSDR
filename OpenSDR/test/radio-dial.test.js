@@ -104,7 +104,8 @@ test('UKW-Ortsfilter, Testsignal, eigene Favoriten und dekodierter Name auf ders
     const [item] = at(hz, { favorites, live, hz });
     assert.equal(item.name, 'RDS');
     assert.equal(item.details[0], 'RDS');
-    assert.ok(item.details.includes('Favorit'));
+    assert.ok(!item.details.includes('Favorit'));
+    assert.ok(item.choices.some(c=>c.name==='Favorit'));
 });
 
 test('Dichte Kanalbelegung laesst die abgestimmte Station und vermeidet Kollisionen', () => {
@@ -565,7 +566,7 @@ test('Grenzfeld kombiniert Senderlisten und laesst fremde sowie doppelte Favorit
         { country: 'CH', fm: [[995, 'Drei · Bern']] }
     ], favorites: [' radio  EINS ', 'France BLEU', 'Eins', 'Mein Sender'].map(name => ({ name, hz, mode: 'AM' })) };
     const [entry] = at(hz, input);
-    assert.deepEqual(entry.details, ['Eins', 'Mein Sender', 'Radio Eins · Freiburg', 'France Bleu · Colmar']);
+    assert.deepEqual(entry.details, ['Radio Eins · Freiburg', 'France Bleu · Colmar']);
     assert.equal(entry.choices.length, 4);
     const rows = localStationRows(input).filter(row => row.fm);
     assert.deepEqual(rows.map(row => row.country), ['DE', 'FR']);

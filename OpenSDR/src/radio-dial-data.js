@@ -1,7 +1,8 @@
 import { matchingBands, bandName, bandForStation } from './bands.js';
 import { normalizeBandPlan, europe } from './band-plans.js';
 import { distanceKm } from './locator.js';
-import { channelWidths, fmKey, inStationRange, isOnAir, programKey, sectionIndices, stationMode, stationMatcher, stationWidth } from './stations.js';
+import { scheduleText } from './station-schedule.js';
+import { channelWidths, fmKey, groupSchedules, inStationRange, isOnAir, programKey, scheduledName, sectionIndices, stationMode, stationMatcher, stationWidth } from './stations.js';
 import { siteDetails } from './station-location.js';
 import { t } from './i18n.js';
 
@@ -150,8 +151,8 @@ export function marineChannels(add, locks = {}) {
 }
 
 export function stationIndex(rows) {
-    // Nur Verweise sortieren. Die Reihenfolge der Senderliste bleibt unveraendert.
-    return rows.slice().sort((a, b) => a.khz - b.khz);
+    // Nur beim Laden gruppieren, nicht beim Verschieben des Wasserfalls.
+    return groupSchedules(rows).sort((a, b) => a.khz - b.khz);
 }
 
 function lowerBound(entries, khz) {
@@ -224,7 +225,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     function add(hz, width, name, rank = 1, detail = name, mode = 'NBFM', tuneHz = hz, service, station, sites) {
         // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
         if (mode === null || mode === 'DVB' ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
-        if (matches && !matches({ ...station, station: name, alias: detail, mode, country: station?.country || origin,
+        if (matches && !Number.isFinite(station?.start) && !matches({ ...station, station: name, alias: detail, mode, country: station?.country || origin,
             local: !station, khz: tuneHz / 1000 })) return;
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
         const group = groups.get(hz) || [];
@@ -252,7 +253,14 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     // FT8 wird am unteren Rand des USB-Fensters abgestimmt.
     for (const row of plan.markers) add(row.hz, row.width, row.name, row.rank, row.detail, 'USB', row.hz - row.width / 2);
     for (let i = lowerBound(index, min / 1000); i < index.length && index[i].khz <= max / 1000; i++) {
-        const row = index[i], hz = Math.round(row.khz * 1000);
+        let row = index[i];
+        const hz = Math.round(row.khz * 1000);
+        if (matches && Number.isFinite(row.start)) {
+            const sources = row.sources || [row];
+            const slots = sources.filter(matches);
+            if (!slots.length) continue;
+            if (slots.length !== sources.length) row = groupSchedules(slots)[0];
+        }
         if (row.fm) {
             if (areas.includes(row.country || 'DE') && !range) {
                 origin = row.country || 'DE';
@@ -260,11 +268,11 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
                 origin = country;
             }
         } else if (!currentOnly || isOnAir(row, now)) {
-            const description = [row.station, row.country, row.language, row.target,
-                row.format === 'DRM' && row.format, row.powerWatts && row.powerWatts / 1000 + ' kW',
-                row.hfcc?.only && t('HFCC-Sendeplan')].filter(Boolean).join(' · ');
+            const schedule = Number.isFinite(row.start) ? scheduleText(row) : null;
+            const description = [row.station, row.countryName || row.country, !schedule && row.language, row.target,
+                row.format === 'DRM' && row.format, schedule?.power].filter(Boolean).join(' · ');
             const places = (row.sites || []).map(site => row.siteLabel ? siteDetails({ ...site, name:row.siteLabel }, center) : location(site));
-            const detail = [description, row.signalInfo, ...places].filter(Boolean).join('\n');
+            const detail = [description, row.signalInfo, ...places, ...(schedule?.times || [])].filter(Boolean).join('\n');
             // Schmale CW-Markierungen getrennt zeichnen, auch im 100-Hz-Raster der Einbuchstabenbaken.
             const mode = stationMode(row);
             add(hz, stationWidth(row) || channelWidths.AM, row.station, 3, detail, mode, hz, undefined, row);
@@ -353,6 +361,11 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     for (const row of favorites) {
         if (needsSite(row.hz)) continue;
         const name = nameKey(row.name);
+        // Ein gleichnamiger Favorit darf einen ausgeblendeten Sender nicht zurueckholen.
+        if (index.length) {
+            const sameFrequency = stationWindow(index, { min:row.hz, max:row.hz }, false);
+            if (sameFrequency.some(item => Number.isFinite(item.start) && scheduledName(item) === scheduledName(row))) continue;
+        }
         if (groups.get(row.hz)?.some(c => c.rank !== 7 && (nameKey(c.name) === name ||
             (c.target.mode === 'WBFM' && programKey(c.name) === programKey(row.name)) ||
             c.details.some(d => nameKey(d) === name || nameKey(d.split(' · ')[0]) === name)))) continue;
@@ -361,8 +374,9 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     }
     return [...groups.values()].map(choices => {
         choices.sort((a, b) => b.rank - a.rank);
+        const stations = choices.filter(c => c.rank !== 7);
         return { ...choices[0], choices, width: Math.max(...choices.map(c => c.width)),
-            details: [...new Set(choices.flatMap(c => c.details))] };
+            details: [...new Set((stations.length ? stations : choices).flatMap(c => c.details))] };
     });
 }
 

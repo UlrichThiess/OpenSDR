@@ -71,16 +71,16 @@ test('KW-Klick meldet Direct Sampling nur bei RTL mit ausgeschalteter Direktabta
     assert.deepEqual(calls,Array(5).fill(6150000));
 });
 
-test('Erklaerung erhaelt Sendeplan, Beobachtungen, RDS, Standort und Favorit getrennt nach Programm', () => {
+test('Erklaerung erhaelt Sendeplan, Beobachtungen, RDS, Standort ohne Favoriten', () => {
     const schedule = stationHelp(rows[0]);
     for (const part of ['6,150 MHz','Radio B','AM','12:00–13:00 UTC','Mo-Fr','Deutsch','Europa','Standortkennung Paris','28.10.','23.12.']) assert.ok(schedule.includes(part), part);
     const observations = parseFm('header\nBlauen,97.0,0.2,FM,SWR3 Baden,Service A,42,3,2026-01-01,2026-12-03\n');
     const local = localStationRows({ country:'DE',region:'1',hz:97000000,live:{name:'SWR 3',mode:'WBFM',pi:'D3A5'},
         data:{ fm:[[970,'SWR3 · Blauen',47.75,7.68],[970,'SWR1 · Blauen',47.75,7.68]] } });
     const station = mergeStations(observations,local).find(r=>r.station==='SWR3');
-    const help = stationHelp(station,[{name:'SWR3',mode:'WBFM',hz:97000000}]);
-    for (const part of ['Blauen','47.75°','7.68°','SWR3 Baden','OnAir','SNR 42 dB','Service A','2026-01-01','2026-12-03','Beobachtungen 3','RDS','D3A5','Favoriten']) assert.ok(help.includes(part),part);
-    assert.doesNotMatch(help,/SWR1/);
+    const help = stationHelp({ ...station, sources:[...station.sources, {local:true,favorite:true,station:'Eigener Name'}] });
+    for (const part of ['Blauen','47.75°','7.68°','SWR3 Baden','OnAir','SNR 42 dB','Service A','2026-01-01','2026-12-03','Beobachtungen 3','RDS','D3A5']) assert.ok(help.includes(part),part);
+    assert.doesNotMatch(help,/SWR1|Favoriten|Eigener Name/);
     const digital = dabStationRows([{sid:4,label:'Dlf',format:'DAB+',start:13,subch:9}],220352000,'Live','11C');
     const [service] = digitalSources(digital, [{mode:'DAB',local:true,khz:220352,station:'Deutschlandfunk',target:'DR Deutschland'},
         {mode:'DAB',local:true,khz:220352,station:'Deutschlandfunk Kultur',target:'Anderes Programm'}]);
@@ -96,12 +96,15 @@ test('Bandauswahl nutzt den regionalen Plan und die Anzahl nach der Filterung', 
     assert.equal(stationBandName(band('ham-17')), '17 m Amateurfunk');
     assert.equal(stationBandName(band('cb')), 'CB-Funk');
     assert.equal(stationBandName(band('fm')), 'UKW');
-    assert.equal(stationCount(10000, band('sw-120')), '10.000 Einträge · 2300 kHz - 2495 kHz · 120 m Tropenband');
-    assert.equal(stationCount(2, band('sw-120'), { min:2277000, max:2373000 }), '2 Einträge · 2277 kHz - 2373 kHz · 120 m Tropenband');
+    assert.equal(stationBandName(band('pirate-9025')), '9,025 MHz · Piratensender');
+    assert.equal(stationBandHelp(band('mw')).split('\n')[1],'526,5 kHz - 1,6065 MHz');
+    assert.equal(stationCount(2,null,{min:1000000,max:1000001}),'2 Einträge · 1000 kHz - 1,000 MHz');
+    assert.equal(stationCount(10000, band('sw-120')), '10.000 Einträge · 2,300 MHz - 2,495 MHz · 120 m Tropenband');
+    assert.equal(stationCount(2, band('sw-120'), { min:2277000, max:2373000 }), '2 Einträge · 2,277 MHz - 2,373 MHz · 120 m Tropenband');
     assert.equal(stationCount(1, null, null), '1 Eintrag');
-    assert.equal(stationCount(120, null, { min: 6150125, max: 6230560 }), '120 Einträge · 6150 kHz - 6231 kHz');
-    assert.equal(stationCount(1, band('ham-60')), '1 Eintrag · 5352 kHz - 5367 kHz · 60 m Amateurfunk');
-    assert.equal(stationBandHelp(band('ham-60')).split('\n')[1], '5351,5 kHz - 5366,5 kHz');
+    assert.equal(stationCount(120, null, { min: 6150125, max: 6230560 }), '120 Einträge · 6,150 MHz - 6,231 MHz');
+    assert.equal(stationCount(1, band('ham-60')), '1 Eintrag · 5,352 MHz - 5,367 MHz · 60 m Amateurfunk');
+    assert.equal(stationBandHelp(band('ham-60')).split('\n')[1], '5,3515 MHz - 5,3665 MHz');
     const html = read('index.html');
     assert.match(html, /Bereich<\/span><select id="station-area"><option value="all">Alle<\/option><\/select>/);
     assert.match(html, /id="station-band"[^>]+aria-haspopup="dialog"/);
@@ -116,7 +119,7 @@ test('Bandauswahl nutzt den regionalen Plan und die Anzahl nach der Filterung', 
     assert.match(read('style.css'), /\.station-frequency[^{}]*\{[^}]*white-space: nowrap/);
 });
 
-test('Zeitplan aus verbindet nur identische Sender und behaelt alle Sendezeiten der Quellen', () => {
+test('Der Zeitplan verbindet nur identische Sender und behaelt alle Sendezeiten der Quellen', () => {
     const entries = parseEibi('header\n6150;1200-1300;;D;Radio A;D;Eu;b;1;;\n'
         + '6150;0800-0930;;D;Radio A;E;NAm;b;1;;\n6150;0900-1000;;D;Radio A;-USB;Eu;c;2;;\n'
         + '6150;1000-1100;;F;Radio A;F;Eu;d;1;;\n6151;0800-0900;;D;Radio A;D;Eu;e;1;;\n');
@@ -130,7 +133,11 @@ test('Zeitplan aus verbindet nur identische Sender und behaelt alle Sendezeiten 
     assert.equal(help.split('\n')[2], 'Deutschland · Europa, Nord-Amerika');
     assert.match(help, /12:00–13:00 UTC · Täglich · Deutsch/);
     assert.match(help, /08:00–09:30 UTC · Täglich · Englisch/);
-    assert.deepEqual(matchingStations(entries, { currentOnly: true, date: new Date('2026-12-19T12:15:00Z') }), [entries[0]]);
+    const active = matchingStations(entries, { currentOnly:true, date:new Date('2026-12-19T12:15:00Z') });
+    assert.equal(active.length,1);
+    assert.equal(stationHelp(active[0]),help);
+    assert.equal(stationLanguage(active[0],new Date('2026-12-19T12:15:00Z')), 'Deutsch');
+    assert.equal(matchingStations(entries, { currentOnly:true, date:new Date('2026-12-19T07:30:00Z') }).length,0);
     assert.deepEqual(entries, before);
 });
 
@@ -142,14 +149,14 @@ test('Kartenlink ist vom Abstimmen getrennt und verwendet nur gueltige Standortd
     assert.equal(bearingDegrees({lat:0,lon:0}, 0, 0), null);
     const site = {name:'Test', place:'Ort', lat:center.lat+1, lon:center.lon};
     const row = {local:true, khz:99000, country:'DE', station:'Test', mode:'WBFM', sites:[site]};
-    assert.match(stationHelp(row, [], center), /\nOrt\n[^\n]+°, [^\n]+°\n0° · 111,2 km/);
+    assert.match(stationHelp(row, center), /\nOrt\n[^\n]+°, [^\n]+°\n0° · 111,2 km/);
     assert.doesNotMatch(stationHelp(row), /Richtung|Entfernung/);
     assert.doesNotMatch(stationHelp(row), /Koordinaten/);
     assert.equal(stationMapUrl({country:'DE',sites:[{lat:null,lon:7},{lat:91,lon:0}]}), null);
     const document = { createElement: tag => ({ tag, dataset:{}, children:[], append(node) {this.children.push(node);},
         setAttribute(name,value) {this[name]=value;} }) };
     const button = document.createElement('button');
-    const wrapper = stationCells(button, { ...row, sites:undefined, sources:[row] }, [], document, center);
+    const wrapper = stationCells(button, { ...row, sites:undefined, sources:[row] }, document, center);
     const [tune, link] = wrapper.children;
     assert.equal(tune, button);
     assert.equal(button.children.length, 3);
@@ -204,8 +211,9 @@ test('Nur die Zusammenfassung rundet die regionalen Bandgrenzen auf ganze kHz', 
     for (const [region, country] of [['1','DE'],['1','CH'],['2','US'],['3','AU']]) {
         for (const band of matchingBands('all', '', region, country)) {
             const [label, range] = stationBandHelp(band).split('\n');
-            assert.match(range, /^[\d,]+ kHz - [\d,]+ kHz$/);
-            const rounded = Math.round(band.low / 1000) + ' kHz - ' + Math.round(band.high / 1000) + ' kHz';
+            const limit = hz => hz > 1000000 ? (Math.round(hz / 1000) / 1000).toFixed(3).replace('.',',') + ' MHz' : Math.round(hz / 1000) + ' kHz';
+            assert.equal(range, stationFrequency({khz:band.low/1000}) + ' - ' + stationFrequency({khz:(band.timeSignals?.low ?? band.high)/1000}));
+            const rounded = limit(band.low) + ' - ' + limit(band.high);
             assert.equal(stationCount(5, band), '5 Einträge · ' + rounded + ' · ' + label);
         }
     }
@@ -219,7 +227,7 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
     const state = { hz:225648000, zoom:4, frequencyOffset:.15, mode:'DAB' }, rfZoom = createRfZoom(state, () => {});
     const fields = {}, $ = id => fields[id] ??= { value:'', dataset:{} };
     const area = $('station-area'), button = $('station-band');
-    let change, options, pick, renders = 0, saves = 0;
+    let change, options, pick, opens = 0, renders = 0, saves = 0;
     Object.assign(area, { options:[{}], add(option) { this.options.push(option); },
         addEventListener(type, cb) { assert.equal(type,'change'); change = cb; } });
     $('station-spectrum').checked = $('station-now').checked = true;
@@ -229,16 +237,18 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
         state, rfZoom, bandSettings, bandCenter, bandGroups, bandForStation, stationBandHelp, stationBandName, $,
         Option:class {}, isKiwi:()=>false, t:v=>v, bandRegion:()=>'1', bandCountry:()=>'DE',
         favoriteBandPlan:()=>matchingBands('all','','1','DE'), radioDial:{refresh(){}},
-        wireBandPicker(trigger,popup,read,select) { assert.equal(trigger,button); options=read; pick=select; },
+        wireBandPicker(trigger,popup,read,select) { assert.equal(trigger,button); options=read; pick=select; return () => opens++; },
         renderStations() { renders++; }, persistPreferences() { saves++; },
         changeMode(mode) { state.mode=mode; $('sample-rate').value='1024000'; },
         tune(hz,{kind}) { state.hz=hz; calls.push([hz,kind]); app.followStationBand(kind,false); }
     });
     app.updateStationBands();
+    assert.equal(button.textContent,'Band wählen …');
     app.setStationBands('broadcast','dab');
     app.wireStationBands();
     area.value='ham';
     change();
+    assert.equal(opens,1);
     assert.ok(options().length > 1 && options().every(b=>b.group==='ham'));
     assert.equal(button.value,'');
     assert.equal(button.dataset.help,'');
@@ -266,8 +276,8 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
     assert.match($('band-status').textContent,/breiter/);
     area.value='ham';
     change();
-    await pick(null);
-    assert.equal(button.value,'all');
+    assert.equal(opens,3);
+    assert.equal(button.textContent,'Band wählen …');
     assert.equal(area.value,'ham');
     assert.equal(calls.length,2);
     assert.equal(state.hz,97750000);

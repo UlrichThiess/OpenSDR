@@ -326,7 +326,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     $('station-spectrum').checked=true;
     app.renderStations();
     assert.ok(result.length > 0 && result.every(r=>r.khz>=97000 && r.khz<=97100));
-    assert.match($('station-count').textContent,/· 97000 kHz - 97100 kHz/);
+    assert.match($('station-count').textContent,/· 97,000 MHz - 97,100 MHz/);
     view = {min:6150000,max:6150000};
     app.renderStations();
     assert.ok(result.length && result.every(r=>r.khz===6150));
@@ -342,7 +342,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     choose('ham','ham-80');
     app.renderStations();
     assert.ok(result.length && result.every(r=>r.khz>=3500 && r.khz<=3800));
-    assert.match($('station-count').textContent,/Einträge · 3500 kHz - 3800 kHz · 80 m Amateurfunk/);
+    assert.match($('station-count').textContent,/Einträge · 3,500 MHz - 3,800 MHz · 80 m Amateurfunk/);
     const previousHam = result;
     area.value = 'sw';
     app.displayStationBand();

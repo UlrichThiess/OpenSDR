@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.0.22 – Bandmenü und vollständige Sendezeiten
+
+- Nach einem Bereichswechsel öffnet sich die Bandauswahl. Sie nutzt die verfügbare Fensterhöhe und enthält nur konkrete Bänder. **Alle** bleibt im Feld **Bereich** verfügbar.
+- Senderliste, Bandgrenzen und Erklärungsfenster zeigen Frequenzen über 1.000 kHz in MHz an.
+- Sender wie Shortwave Radio Gold auf 3,975 MHz erscheinen je Standort und Betriebsart einmal. Auch bei aktivem Zeitplan enthalten die Erklärungsfenster in Liste und Skala alle Sendezeiten. Unterschiedliche Leistungsangaben stehen bei der jeweiligen Sendung.
+- Die Senderdetails enthalten keine zusätzlichen Favoritennamen.
+
 ## 2.3.0.21 – Direkt auf ein Band abstimmen
 
 - **Bereich** grenzt nur die Auswahl im Bandmenü ein. Empfang, Suche und Senderliste bleiben bis zur Bandwahl unverändert.

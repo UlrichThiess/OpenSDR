@@ -1,4 +1,4 @@
-import { bandGroups } from './bands.js';
+import { bandCenter, bandGroups } from './bands.js';
 import { stationBandHelp, stationBandName } from './station-view.js';
 import { locale, t } from './i18n.js';
 
@@ -7,7 +7,22 @@ import { locale, t } from './i18n.js';
 export function wireBandPicker(button, popup, getBands, choose) {
     const document = button.ownerDocument, window = document.defaultView;
     const search = popup.querySelector('input'), list = popup.querySelector('#band-options');
-    const lower = text => text.toLocaleLowerCase(locale).replace(/(\d)\s+(cm|m|khz|mhz)\b/g, '$1$2');
+    const lower = text => text.toLocaleLowerCase(locale).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s+(cm|m|khz|mhz)\b/g, '$1$2');
+    function position() {
+        const rect = button.getBoundingClientRect();
+        const width = Math.min(window.innerWidth - 16, Math.max(rect.width, 290));
+        const available = window.innerHeight - 16;
+        Object.assign(popup.style, {
+            left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) + 'px',
+            width: width + 'px', maxHeight: available + 'px'
+        });
+        // Erst unterhalb, dann oberhalb. Falls beides zu knapp ist, das Fenster ausnutzen.
+        const height = popup.getBoundingClientRect().height;
+        const below = rect.bottom + 4, above = rect.top - 4 - height;
+        const top = below + height <= window.innerHeight - 8 ? below
+            : above >= 8 ? above : rect.top > window.innerHeight - rect.bottom ? 8 : window.innerHeight - 8 - height;
+        popup.style.top = Math.max(8, top) + 'px';
+    }
     function draw() {
         const words = lower(search.value.trim()).split(/\s+/).filter(Boolean);
         list.replaceChildren();
@@ -16,35 +31,30 @@ export function wireBandPicker(button, popup, getBands, choose) {
             item.type = 'button';
             item.textContent = name;
             if (help) item.dataset.help = help;
-            item.setAttribute('aria-pressed', String(button.value === (band?.id || 'all')));
+            item.setAttribute('aria-pressed', String(button.value === band.id));
             item.addEventListener('click', () => { close(); choose(band); button.focus(); });
             list.append(item);
         };
-        if (!words.length) option(null, t('Alle'));
         for (const band of getBands()) {
             const name = stationBandName(band), help = stationBandHelp(band);
-            const text = lower([name, help, t(bandGroups[band.group]), band.name, band.note].join(' '));
-            if (words.every(word => text.includes(word))) option(band, name, help);
+            // Auch nach der bisherigen kHz-Schreibweise und ohne nachgestellte Nullen suchen.
+            const frequencies = [band.low, band.high, bandCenter(band)].flatMap(hz => [hz / 1e3 + ' kHz', hz / 1e6 + ' MHz']);
+            const text = lower([name, help, t(bandGroups[band.group]), band.name, band.note, ...frequencies].join(' '));
+            const tokens = text.split(/[^\p{L}\d.]+/u);
+            if (words.every(word => /^\d+(?:\.\d+)?(?:cm|m|khz|mhz)$/.test(word)
+                ? tokens.includes(word) : text.includes(word))) option(band, name, help);
         }
         if (!list.childElementCount) list.textContent = t('Kein passendes Band im Empfangsbereich.');
         list.scrollTop = 0;
+        position();
     }
     function close() {
         popup.hidden = true;
         button.setAttribute('aria-expanded', 'false');
     }
-    function open(focusSelection) {
-        const rect = button.getBoundingClientRect();
-        const width = Math.min(window.innerWidth - 16, Math.max(rect.width, 290));
-        const above = window.innerHeight - rect.bottom < 300 && rect.top > window.innerHeight - rect.bottom;
-        Object.assign(popup.style, {
-            left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) + 'px',
-            width: width + 'px', top: above ? 'auto' : rect.bottom + 4 + 'px',
-            bottom: above ? window.innerHeight - rect.top + 4 + 'px' : 'auto',
-            maxHeight: Math.min(390, (above ? rect.top : window.innerHeight - rect.bottom) - 12) + 'px'
-        });
-        draw();
+    function open(focusSelection = false) {
         popup.hidden = false;
+        draw();
         button.setAttribute('aria-expanded', 'true');
         const selected = list.querySelector('[aria-pressed="true"]');
         selected?.scrollIntoView({ block: 'nearest' });
@@ -79,4 +89,5 @@ export function wireBandPicker(button, popup, getBands, choose) {
     document.addEventListener('scroll', outside, true);
     window.addEventListener('resize', close);
     window.addEventListener('blur', close);
+    return open;
 }

@@ -3,6 +3,14 @@ export const MIN_HZ = 100000;
 export const MAX_HZ = 1766000000;
 const clamp = (hz) => Math.max(MIN_HZ, Math.min(MAX_HZ, hz));
 
+const kilohertz = new Intl.NumberFormat(locale, { useGrouping:false, maximumFractionDigits:3 });
+const megahertz = new Intl.NumberFormat(locale, { useGrouping:false, minimumFractionDigits:3, maximumFractionDigits:6 });
+
+export function radioFrequency(hz, wholeKhz = false) {
+    const value = wholeKhz ? Math.round(hz / 1000) * 1000 : Math.round(hz);
+    return hz > 1000000 ? megahertz.format(value / 1e6) + ' MHz' : kilohertz.format(value / 1000) + ' kHz';
+}
+
 export function snapFrequency(hz, step) {
     // Auch an den Bandgrenzen bleibt die Frequenz auf dem gewaehlten Raster.
     const first = Math.ceil(MIN_HZ / step) * step;

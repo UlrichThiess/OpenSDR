@@ -508,7 +508,7 @@ settingsHelp.push(
 
 interfaceHelp.push(
     { id: 'station-search', text: {
-        de: 'Enter stimmt eine Frequenz mit passender Betriebsart ab. Zahlen unter 1000 gelten als MHz, ab 1000 als kHz. 7,074 und 7074 stimmen auf dieselbe Frequenz ab. Für Mittelwelle unter 1000 kHz die Einheit ergänzen, etwa 648 kHz.\n\nAlle Suchwörter müssen in Senderliste und Radioskala zutreffen, etwa „BBC English“. Die Eingabe schaltet Spektrum und Zeitplan aus und setzt beide Bandfilter auf „Alle“. Löschen stellt die vorige Bandwahl wieder her.',
+        de: 'Enter stimmt eine Frequenz mit passender Betriebsart ab. Zahlen unter 1000 gelten als MHz, ab 1000 als kHz. 7,074 und 7074 stimmen auf dieselbe Frequenz ab. Für Mittelwelle unter 1000 kHz die Einheit ergänzen, etwa 648 kHz.\n\nAlle Suchwörter müssen in Senderliste und Radioskala zutreffen, etwa „BBC English“. Die Eingabe schaltet Spektrum und Zeitplan aus und durchsucht alle Bänder. Löschen stellt die vorige Bandwahl wieder her.',
         en: 'Enter tunes a frequency and selects the mode. Without a unit, values below 1000 use MHz and others use kHz. Examples include 7.074, 7074 and 648 kHz.\n\nAll words must match in the list and dial, such as “BBC English”. Typing turns off Spectrum and Schedule and searches all bands. Clearing restores the previous band.',
         fr: 'Entrée règle la fréquence et le mode. Sans unité, les valeurs inférieures à 1000 sont en MHz, les autres en kHz.\n\nTous les mots doivent correspondre, par exemple « BBC English ». La saisie désactive le spectre et les horaires et recherche dans toutes les bandes. Effacer rétablit la bande précédente.',
         it: 'Invio imposta la frequenza e il modo. Senza unità, i valori inferiori a 1000 sono in MHz, gli altri in kHz.\n\nTutti i termini devono corrispondere, ad esempio “BBC English”. La ricerca disattiva spettro e orari e include tutte le bande. Cancellando il testo si ripristina la banda precedente.',
@@ -528,13 +528,13 @@ interfaceHelp.push(
         pt: 'Mostra apenas frequências do espetro visível e acompanha o zoom e o deslocamento. Mantém os filtros de categoria e banda.'
     } },
     { id: 'station-now', text: {
-        de: 'Filtert die Sendungen in Liste und Radioskala nach Wochentag und Uhrzeit in UTC. Ausgeschaltet fasst die Liste die Sendezeiten eines Senders zusammen.',
-        en: 'Filters broadcasts in the list and dial by weekday and time in UTC. When off, the list groups broadcast times for each station.',
-        fr: 'Filtre les émissions dans la liste et sur le cadran par jour et heure UTC. Sans filtre, les horaires sont regroupés par station.',
-        it: 'Filtra le trasmissioni nella lista e sulla scala per giorno e ora UTC. Se disattivato, gli orari sono raggruppati per emittente.',
-        es: 'Filtra las emisiones de la lista y el dial por día y hora UTC. Si se desactiva, los horarios se agrupan por emisora.',
-        nl: 'Filtert uitzendingen in de lijst en op de schaal op weekdag en UTC-tijd. Uitgeschakeld worden de tijden per zender gegroepeerd.',
-        pl: 'Filtruje audycje na liście i skali według dnia tygodnia i czasu UTC. Po wyłączeniu godziny są grupowane według stacji.',
-        pt: 'Filtra emissões na lista e na escala por dia e hora UTC. Quando desativado, os horários são agrupados por emissora.'
+        de: 'Zeigt in Senderliste und Radioskala nur die zur gewählten UTC-Zeit sendenden Stationen. Die Erklärungsfenster enthalten weiterhin alle Sendezeiten und Sprachen.',
+        en: 'Shows only stations on air at the selected UTC time in the list and dial. Station details still include all broadcast times and languages.',
+        fr: 'Seules les stations qui émettent à l’heure UTC choisie figurent dans la liste et sur le cadran. Les détails conservent tous les horaires et toutes les langues.',
+        it: 'Mostra nella lista e sulla scala solo le stazioni in onda all’ora UTC scelta. I dettagli includono tutti gli orari e le lingue.',
+        es: 'Solo aparecen en la lista y el dial las emisoras que transmiten a la hora UTC elegida. Los detalles conservan todos los horarios e idiomas.',
+        nl: 'De lijst en de schaal tonen alleen zenders die op de gekozen UTC-tijd uitzenden. Alle uitzendtijden en talen blijven zichtbaar in de details.',
+        pl: 'Na liście i skali widać tylko stacje nadające o wybranej godzinie UTC. Szczegóły nadal zawierają wszystkie godziny i języki audycji.',
+        pt: 'A lista e a escala mostram apenas as estações que emitem à hora UTC escolhida. Os detalhes mantêm todos os horários e idiomas.'
     } }
 );

@@ -1,4 +1,4 @@
-import { MIN_HZ, MAX_HZ } from './frequency.js';
+import { MIN_HZ, MAX_HZ, radioFrequency } from './frequency.js';
 import { bandsForPlan } from './band-plans.js';
 import { t, tr, locale } from './i18n.js';
 
@@ -47,7 +47,7 @@ add('pirate', [
     ['pirate-mw', 'Mittelwelle', 1.611, 1.8, 'AM', 'Beobachtungsbereich'],
     ['pirate-46', '46 m', 6.2, 6.4, 'AM', 'Beobachtungsbereich'],
     ['pirate-43', '43 m', 6.85, 6.99, 'AM', 'Beobachtungsbereich'],
-    ['pirate-9025', '9025 kHz', 9.0205, 9.0295, 'AM', 'Pirat']
+    ['pirate-9025', radioFrequency(9025000), 9.0205, 9.0295, 'AM', 'Pirat']
 ]);
 add('broadcast', [
     ['lw', 'Langwelle', .1485, .2835, 'AM'], ['mw', 'Mittelwelle', .5265, 1.6065, 'AM'],
@@ -99,10 +99,7 @@ export function inBroadcastBand(band, hz) {
 export const bands = Object.freeze(rows.map(Object.freeze));
 export const bandAvailable = (band) => band.low >= MIN_HZ && band.high <= MAX_HZ;
 export function bandRange(band) {
-    const scale = band.high >= 1e9 ? 1e9 : band.high >= 1e6 ? 1e6 : 1000;
-    const unit = scale === 1e9 ? 'GHz' : scale === 1e6 ? 'MHz' : 'kHz';
-    const format = (hz) => new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }).format(hz / scale);
-    return `${format(band.low)}–${format(band.high)} ${unit}`;
+    return radioFrequency(band.low) + '–' + radioFrequency(band.high);
 }
 export function bandName(band) { return `${t(band.name)}${band.segment ? tr` · Teil ${band.segment}` : ''}`; }
 export function matchingBands(group, query = '', region = '1', country = 'DE') {

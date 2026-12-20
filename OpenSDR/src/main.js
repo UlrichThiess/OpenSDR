@@ -994,7 +994,7 @@ function digitalStationElement(row) {
     const selected = selectedDigitalService(row.dvb);
     button.setAttribute('aria-pressed', String(row.service === selected));
     button.disabled = row.dvb ? row.locked || row.internet : dabScanner.active;
-    stationCells(button, row, state.custom);
+    stationCells(button, row);
     button.addEventListener('click', () => {
         stationFocusHz = state.hz;
         if ($('station-search').value.trim()) selectStationBand(state.hz, row.mode, row.band);
@@ -1008,7 +1008,7 @@ function stationElement(row) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'station-row';
-    const element = stationCells(button, row, state.custom, document, locatorCenter($('band-locator').value), stationLanguageTime);
+    const element = stationCells(button, row, document, locatorCenter($('band-locator').value), stationLanguageTime);
     button.addEventListener('click', async () => {
         if (receiverSource() === 'usb' && !row.local && row.khz < 29000 && $('direct-sampling').value === 'off') {
             showMessage(t('Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern der Stick einen HF-Eingang hat.'), true);
@@ -1099,7 +1099,7 @@ function displayStationBand() {
     const pending = $('station-area').value !== stationSelection.area;
     const band = pending ? null : stationBands.get(stationSelection.band);
     field.value = pending ? '' : stationSelection.band;
-    field.textContent = pending ? t('Band wählen …') : band ? stationBandName(band) : t('Alle');
+    field.textContent = band ? stationBandName(band) : t('Band wählen …');
     field.dataset.help = band ? stationBandHelp(band) : '';
 }
 
@@ -1513,20 +1513,20 @@ function updateScopeAxes() {
 
 function wireStationBands() {
     const area = $('station-area');
+    const openBands = wireBandPicker($('station-band'), $('band-picker'),
+        () => stationAreas.get(area.value)?.members || stationBands.values(),
+        band => tuneStationBand(band).catch(error => showMessage(error.message, true)));
     area.addEventListener('change', () => {
         $('band-search').value = '';
         displayStationBand();
+        openBands();
     });
-    wireBandPicker($('station-band'), $('band-picker'),
-        () => stationAreas.get(area.value)?.members || stationBands.values(),
-        band => tuneStationBand(band).catch(error => showMessage(error.message, true)));
 }
 
 async function tuneStationBand(band) {
     // Nur eine Wahl im Bandmenue schaltet den Spektrumsfilter ab.
     $('station-spectrum').checked = false;
-    chooseStationBand(band?.group || $('station-area').value, band);
-    if (!band) return;
+    chooseStationBand(band.group, band);
     const hz = bandCenter(band);
     const limits = isKiwi() && (selectedKiwi()?.bands || [MIN_HZ, 30000000]);
     if (limits && (hz < Math.max(MIN_HZ, limits[0]) || hz > limits[1])) {

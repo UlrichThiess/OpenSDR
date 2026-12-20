@@ -200,9 +200,19 @@ export function fmKey(hz, country, name, place) {
     return [hz, country || 'DE', programKey(name), fold(place).replace(/[\s().-]/g, '')].join('/');
 }
 
+// Ein gespeicherter Sender ist keine zweite, staendig aktive Sendung.
+export function scheduledName(row) {
+    const hz = row.hz ?? Math.round(row.khz * 1000);
+    const name = fold(row.station ?? row.name).trim().replace(/\s+/g, ' ');
+    return [hz, row.mode || stationMode(row), name].join('|');
+}
+
 export function mergeStations(sources, local) {
+    const scheduled = local.some(row => row.favorite)
+        ? new Set(sources.filter(row => Number.isFinite(row.start)).map(scheduledName)) : null;
     const rows = [], known = new Map(), programs = new Set(), received = new Map();
     for (const row of sources.concat(local)) {
+        if (row.favorite && scheduled?.has(scheduledName(row))) continue;
         if (!row.fm) { rows.push(row); continue; }
         const hz = Math.round(row.khz * 1000);
         const key = fmKey(hz, row.country, row.station, row.city);
@@ -264,11 +274,11 @@ export function inStationRange(row, bounds) {
 
 // Nur Zeitplanzeilen desselben Senders verbinden. Verschiedene Standorte,
 // Abstimmarten und digitale Dienste bleiben einzeln auswaehlbar.
-function groupSchedules(rows) {
+export function groupSchedules(rows) {
     const result = [], groups = new Map();
     for (const row of rows) {
         if (!Number.isFinite(row.start)) { result.push(row); continue; }
-        const key = [Math.round(row.khz * 1000), row.country, stationMode(row), row.format === 'DRM', row.station.trim(), row.sites?.[0]?.lat ?? row.siteCode, row.sites?.[0]?.lon, row.powerWatts].join('|');
+        const key = [Math.round(row.khz * 1000), row.country, stationMode(row), row.format === 'DRM', row.station.trim(), row.sites?.[0]?.lat ?? row.siteCode, row.sites?.[0]?.lon, row.service].join('|');
         const group = groups.get(key);
         if (group) group.sources.push(row);
         else {
@@ -279,7 +289,9 @@ function groupSchedules(rows) {
     for (const { index, sources } of groups.values()) {
         if (sources.length === 1) continue;
         const joined = key => [...new Set(sources.flatMap(source => source[key]?.split(', ') || []).filter(Boolean))].join(', ');
-        result[index] = { ...result[index], sources, language: joined('language'), target: joined('target') };
+        // Fehlende oder wechselnde Leistung nur der jeweiligen Sendezeit zuordnen.
+        const powerWatts = sources.every(item => item.powerWatts === sources[0].powerWatts) ? sources[0].powerWatts : undefined;
+        result[index] = { ...result[index], sources, powerWatts, language: joined('language'), target: joined('target') };
     }
     return result;
 }
@@ -290,10 +302,12 @@ export function matchingStations(rows, { band = 'all', query = '', currentOnly =
         if (!inStationRange(row, bounds)) return false;
         const kind = row.band || (row.fm ? 'fm' : 'sw');
         if (band !== 'all' && kind !== band) return false;
-        if (currentOnly && !row.local && !row.fm && !isOnAir(row, date)) return false;
         return matches(row);
     });
-    return (currentOnly ? result : groupSchedules(result)).sort((a, b) => a.khz - b.khz);
+    // Der Zeitplan entscheidet ueber den Sender. Seine Sendetermine bleiben erhalten.
+    const stations = groupSchedules(result);
+    const visible = currentOnly ? stations.filter(row => row.local || row.fm || isOnAir(row, date)) : stations;
+    return visible.sort((a, b) => a.khz - b.khz);
 }
 
 export function scheduledDay(days, utcDay) {
@@ -355,6 +369,7 @@ export function stationCovers(row, hz) {
 
 export function isOnAir(row, date) {
     if (row.observation) return false;
+    if (row.sources && Number.isFinite(row.start)) return row.sources.some(slot => isOnAir(slot, date));
     const minute = date.getUTCHours() * 60 + date.getUTCMinutes();
     const day = date.getUTCDay();
     if (row.from && row.until) {

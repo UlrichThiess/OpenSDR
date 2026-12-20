@@ -40,10 +40,10 @@ test('Heimatsender, Auslandsrelais und ungeklaerte Standorte in Liste und Skala'
     assert.equal(matchingStations([upper, lower], {currentOnly:false}).length, 2);
     for (const row of [unknown, blank]) {
         assert.equal(stationMapUrl(row), null);
-        assert.doesNotMatch(stationHelp(row, [], center), /Koordinaten|Richtung|Entfernung/);
+        assert.doesNotMatch(stationHelp(row, center), /Koordinaten|Richtung|Entfernung/);
     }
     assert.match(stationMapUrl(relay), /52.64861%2C12.90917.*satellite/);
-    const help = stationHelp(relay, [], center);
+    const help = stationHelp(relay, center);
     assert.match(help, /Nauen\n52\.64861°, 12\.90917°\n\d+° · [\d.,]+ km/);
     assert.doesNotMatch(stationHelp(relay), /Richtung|Entfernung/);
     assert.deepEqual(matchingStations([relay], {currentOnly:false,query:'Nauen'}), [relay]);
@@ -103,7 +103,7 @@ test('Praezisere Sendestandorte und groessere Kartenausschnitte bei gerundeten K
     assert.deepEqual(maps.slice(0,3).map(p=>p.get('center')), ['51.643333,7.330278','52.3098,-2.7204','36.17222,139.825']);
     assert.deepEqual(maps.map(p=>p.get('zoom')), ['17','17','17','14']);
     assert.ok(maps.every(p=>p.get('basemap')==='satellite'));
-    assert.match(stationHelp(data[0],[],center),/51.643333°, 7.330278°/);
+    assert.match(stationHelp(data[0], center),/51.643333°, 7.330278°/);
 });
 
 test('Sendezeiten ohne Hoerbericht und Saisonkennungen, auch bei kombiniertem Datum', () => {
@@ -156,7 +156,7 @@ test('Laender bleiben als Code in der Liste, eindeutige Sendeleistungen stehen i
     assert.equal(multiple.powerWatts, undefined);
     assert.match(stationHelp(rows.find(r => r.station.startsWith('MIKES Espoo'))), /^MIKES Espoo\n25,000 MHz · AM · 1 W\n/);
     const romania = rows.find(r => r.station === 'Radio Romania Int.' && r.siteCode === 't');
-    const lines = stationHelp(romania, [], center).split('\n');
+    const lines = stationHelp(romania, center).split('\n');
     assert.match(lines[1], / · AM · 300 kW$/);
     assert.equal(lines[3], 'Tiganesti');
     assert.equal(lines[4], '44.75°, 26.08333°');

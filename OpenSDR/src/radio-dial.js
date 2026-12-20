@@ -1,11 +1,10 @@
 import { dialEntries, dialPlan, stationIndex } from './radio-dial-data.js';
 import { europe } from './band-plans.js';
-import { locale, t } from './i18n.js';
+import { t } from './i18n.js';
+import { radioFrequency } from './frequency.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const visible = (band, bounds) => band.low < bounds.max && band.high > bounds.min;
-const frequency = new Intl.NumberFormat(locale, { minimumFractionDigits: 3, maximumFractionDigits: 6 });
-const mhz = hz => frequency.format(hz / 1e6) + ' MHz';
 const gold = '#ffdb91', paper = '#fff1cb', tunedColor = '#78ffe1';
 
 export function needsCountryData(country, bounds) {
@@ -39,7 +38,7 @@ export function dialMode(mode) {
 }
 
 function targetInfo(details, target) {
-    return [...details, '', mhz(target.hz) + ' · ' + dialMode(target.mode)].join('\n');
+    return [...details, '', radioFrequency(target.hz) + ' · ' + dialMode(target.mode)].join('\n');
 }
 
 // Gleichwellen bekommen einen Rahmen. Bei unterschiedlichen Zielen kann auch
@@ -440,7 +439,7 @@ function drawStrip(ctx, bands, bounds, width, y, mode, hits) {
                 if (after) ctx.fillText('›', right - 9, y + 8);
             }
         }
-        hits.push({ left, right, top: y, bottom: y + h, text: band.info || band.name + '\n' + mhz(band.low) + ' – ' + mhz(band.high) });
+        hits.push({ left, right, top: y, bottom: y + h, text: band.info || band.name + '\n' + radioFrequency(band.low) + ' – ' + radioFrequency(band.high) });
     }
 }
 
@@ -454,7 +453,7 @@ function bandSegments(bands) {
             .sort((a, b) => (a.high - a.low) - (b.high - b.low));
         if (active.length) result.push({ low, high, group: active[0].group, name: active.map(b => b.name).join(', '),
             compact: active.map(b => b.name.split(' · ')[0]).join(', '),
-            info: active.map(b => b.name + (b.group === 'bos' && b.note ? ' · ' + t(b.note) : '') + '\n' + mhz(b.low) + ' – ' + mhz(b.high)).join('\n') });
+            info: active.map(b => b.name + (b.group === 'bos' && b.note ? ' · ' + t(b.note) : '') + '\n' + radioFrequency(b.low) + ' – ' + radioFrequency(b.high)).join('\n') });
     }
     return result;
 }
