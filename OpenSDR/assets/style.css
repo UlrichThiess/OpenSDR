@@ -1058,10 +1058,10 @@ main { padding: 6px 0; min-width: 0; }
 .muf-legend b { padding-left: 8px; font-weight: 500; }
 .muf-toolbar label { display: flex; align-items: center; gap: 6px; }
 .muf-toolbar input[type=range] { width: 98px; height: 16px; padding: 0; }
-.muf-position { margin-left: auto; color: #d3ecfb; }
+.muf-position { margin-left: auto; text-align: right; color: #d3ecfb; }
 @media (max-width: 640px) {
     .muf-dialog .kiwi-heading h2 { flex-basis: 100%; font-size: 16px; }
     .muf-legend { font-size: 10px; }
     .muf-toolbar input[type=range] { width: 68px; }
-    .muf-position { width: 100%; min-height: 1.4em; }
+    .muf-position { width: 100%; min-height: 1.4em; font-size: min(3.5vw, 13px); }
 }

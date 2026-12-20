@@ -12,6 +12,23 @@ export function wheelZoomFactor({ deltaMode, deltaY }) {
     return 1.1 ** Math.max(-1, Math.min(1, -deltaY / unit));
 }
 
+function pathLabel(label, { bearing, km }) {
+    const azimuth = bearing == null ? '—' : String(Math.round(bearing) % 360).padStart(3, '0') + '°';
+    return label + ': ' + azimuth + ' · ' + mufNumber(Math.round(km)) + ' km';
+}
+
+// Die Peillinien liegen auf einer eigenen Zeichenflaeche ueber der Karte.
+export function drawMufPaths(ctx, view, home, cursor) {
+    ctx.clearRect(0,0,view.width,view.height);
+    if (!home || !cursor || cursor.x < 0 || cursor.y < 0 || cursor.x > view.width || cursor.y > view.height) return '';
+    const target = view.location(cursor.x,cursor.y);
+    const short = greatCircleRoute(home, target);
+    const long = greatCircleRoute(home, target, { longPath:true });
+    drawRoute(ctx, view, long.points, { dashed:true });
+    drawRoute(ctx, view, short.points);
+    return pathLabel('SP', short) + ' · ' + pathLabel('LP', long);
+}
+
 export function initBandMuf({ dot, locator, load, loadFoF2, clock }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const dialog = doc.createElement('dialog');
@@ -152,31 +169,10 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock }) {
         position.textContent = '';
         draw();
     }
-    // Die Peillinie hat eine eigene Zeichenflaeche. Mausbewegungen zeichnen
-    // weder die Landkarte noch die Isolinien neu.
     function inspect(x,y) {
         cursor = x == null ? null : {x,y};
         if (!view) return;
-        const ctx = route.getContext('2d');
-        ctx.clearRect(0,0,view.width,view.height);
-        position.textContent = '';
-        if (!cursor || x < 0 || y < 0 || x > view.width || y > view.height) return;
-        const field = states[mode].field;
-        const target = view.location(x,y);
-        const point = field?.points?.find(p => {
-            const [px,py] = view.project(p.lat,p.lon);
-            return Math.hypot(px-x,py-y) <= 6;
-        });
-        const details = [];
-        if (home) {
-            const path = greatCircleRoute(home, target);
-            drawRoute(ctx, view, path.points);
-            if (path.bearing != null) details.push(Math.round(path.bearing) % 360 + '°');
-            details.push(mufNumber(Math.round(path.km)) + ' km');
-        }
-        if (point) details.push(point.code, mufNumber(point.mhz) + ' MHz', new Date(point.time).toISOString().slice(11,16) + ' UTC');
-        else details.push(mufReading(field?.sample(target.lat,target.lon)));
-        position.textContent = details.filter(Boolean).join(' · ');
+        position.textContent = drawMufPaths(route.getContext('2d'), view, home, cursor);
     }
     canvas.addEventListener('pointerdown', e => {
         if (e.button !== 0 || !view || drag) return;

@@ -4,7 +4,7 @@ import { contourField, stationField, contourSource, fof2Source, fof2Levels, mufS
 import { mufReading, mufStatus, mufTime } from '../src/muf-text.js';
 import { mapView, zoomAt, stationGrid, drawRoute } from '../src/muf-map.js';
 import { locatorCenter, greatCircleRoute, distanceKm } from '../src/locator.js';
-import { initBandMuf, wheelZoomFactor } from '../src/muf-ui.js';
+import { initBandMuf, wheelZoomFactor, drawMufPaths } from '../src/muf-ui.js';
 import { wireBandPicker } from '../src/band-picker.js';
 import { matchingBands } from '../src/bands.js';
 
@@ -140,6 +140,55 @@ test('Grosskreis folgt dem kurzen Weg und der Anfangspeilung auch an Polen und K
     const polar = greatCircleRoute({lat:70,lon:0},{lat:70,lon:180});
     assert.ok(polar.points.every(p=>Number.isFinite(p.lon) && Math.abs(p.lat)<=90));
     assert.ok(Math.max(...polar.points.map(p=>p.lat))>89);
+});
+
+test('Short Path und Long Path ergaenzen sich zum gesamten Grosskreis', () => {
+    const home = locatorCenter('JN37TV');
+    for (const target of [{lat:36.17222,lon:139.825}, {lat:40.7,lon:-74}, {lat:66,lon:home.lon}]) {
+        const short = greatCircleRoute(home,target);
+        const long = greatCircleRoute(home,target,{longPath:true});
+        assert.equal(long.bearing,(short.bearing+180)%360);
+        assert.ok(Math.abs(short.km + long.km - 2*Math.PI*6371.0088) < 1e-8);
+        assert.deepEqual(long.points[0],home);
+        assert.deepEqual(long.points.at(-1),target);
+        let travelled = 0;
+        for (let i=1; i<long.points.length; i++) {
+            const point = long.points[i];
+            const step = distanceKm(long.points[i-1],point.lat,point.lon);
+            assert.ok(step > 0 && step <= 65.001);
+            travelled += step;
+        }
+        assert.ok(Math.abs(travelled-long.km) < 1e-6);
+    }
+    const viaPole = greatCircleRoute(home,{lat:66,lon:home.lon},{longPath:true});
+    assert.ok(Math.min(...viaPole.points.map(p=>p.lat)) < -89);
+    assert.ok(Math.max(...viaPole.points.map(p=>p.lat)) > 89);
+});
+
+test('MUF zeigt nur SP und LP, strichelt nur den langen Weg und trennt ihn am Kartenrand', () => {
+    const view = mapView(960,480,{lat:0,lon:0});
+    const home = {lat:0,lon:0}, cursor = {x:720,y:240};
+    let dash = [], x, moves, clears = 0;
+    const strokes = [], stack = [];
+    const ctx = {
+        clearRect() { clears++; },
+        save() { stack.push(dash); }, restore() { dash = stack.pop(); },
+        setLineDash(value) { dash = value; }, beginPath() { moves = 0; },
+        moveTo(next) { moves++; x=next; },
+        lineTo(next) { assert.ok(Math.abs(next-x)<3); x=next; },
+        stroke() { strokes.push({dashed:dash.length>0,moves}); }
+    };
+    assert.equal(drawMufPaths(ctx,view,home,cursor),'SP: 090° · 10.008 km · LP: 270° · 30.023 km');
+    // Kontur und Linie muessen dasselbe Strichmuster haben.
+    assert.deepEqual(strokes,[{dashed:true,moves:2},{dashed:true,moves:2},{dashed:false,moves:1},{dashed:false,moves:1}]);
+    assert.deepEqual(dash,[]);
+    assert.equal(drawMufPaths(ctx,view,home,null),'');
+    assert.equal(drawMufPaths(ctx,view,null,cursor),'');
+    assert.equal(drawMufPaths(ctx,view,home,{x:-1,y:240}),'');
+    assert.equal(drawMufPaths(ctx,view,home,{x:480,y:240}),'SP: — · 0 km · LP: — · 40.030 km');
+    assert.equal(drawMufPaths(ctx,view,home,{x:0,y:240}),'SP: — · 20.015 km · LP: — · 20.015 km');
+    assert.equal(clears,6);
+    assert.equal(strokes.length,4);
 });
 
 test('Abrufe nur bei Bedarf, kein Doppelabruf und keine veralteten Bandfarben', async () => {

@@ -100,21 +100,28 @@ export function distanceKm(center, latitude, longitude) {
     return 2 * earthKm * Math.asin(Math.sqrt(Math.min(1, a)));
 }
 
-// Kurzer Grosskreis ab dem Locator. Die Anfangspeilung ist der Antennenazimut
-// gegen geografisch Nord. An den beiden entarteten Punkten gibt es keine Peilung.
-export function greatCircleRoute(home, target) {
-    const km = distanceKm(home, target.lat, target.lon);
-    const bearing = bearingDegrees(home, target.lat, target.lon);
-    const points = [];
-    if (!Number.isFinite(km) || bearing == null) return { km, bearing:null, points };
+// Der lange Weg verlaeuft mit entgegengesetzter Anfangspeilung auf demselben
+// Grosskreis. Am eigenen Standort und am Gegenpunkt fehlt eine eindeutige Peilung.
+export function greatCircleRoute(home, target, { longPath = false } = {}) {
+    let km = distanceKm(home, target.lat, target.lon);
+    let bearing = bearingDegrees(home, target.lat, target.lon);
+    if (!Number.isFinite(km)) return { km, bearing:null, points:[] };
+    if (longPath) {
+        km = 2 * Math.PI * earthKm - km;
+        if (bearing != null) bearing = (bearing + 180) % 360;
+    }
+    if (bearing == null) return { km, bearing, points:[] };
     const lat = home.lat * rad, course = bearing * rad;
+    const sinLat = Math.sin(lat), cosLat = Math.cos(lat);
+    const sinCourse = Math.sin(course), cosCourse = Math.cos(course);
     const steps = Math.max(1, Math.ceil(km / 65));
-    points.push(home);
+    const points = [home];
     for (let i = 1; i < steps; i++) {
         const angle = km / earthKm * i / steps;
-        const north = Math.cos(course) * Math.sin(angle), east = Math.sin(course) * Math.sin(angle);
-        const z = Math.sin(lat) * Math.cos(angle) + Math.cos(lat) * north;
-        const x = Math.cos(lat) * Math.cos(angle) - Math.sin(lat) * north;
+        const sin = Math.sin(angle), cos = Math.cos(angle);
+        const north = cosCourse * sin, east = sinCourse * sin;
+        const z = sinLat * cos + cosLat * north;
+        const x = cosLat * cos - sinLat * north;
         points.push({
             lat:Math.atan2(z, Math.hypot(x,east)) / rad,
             lon:(home.lon + Math.atan2(east,x) / rad + 540) % 360 - 180

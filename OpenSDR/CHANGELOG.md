@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.2.1 – Short Path und Long Path auf der MUF-Weltkarte
+
+- Vom Locator zum Mauszeiger zeigt die Karte den kurzen Weg (SP) durchgezogen und den langen Weg (LP) gestrichelt.
+- Rechts unten stehen für beide Funkwege die Antennenpeilung in Grad und die Entfernung in Kilometern. Die Frequenzangabe dort entfällt.
+
 ## 2.3.2 – MUF-Weltkarte und Senderliste
 
 - **Einstellungen → MUF-Weltkarte…** unter **Umkreis (km)** oder ein Klick auf den farbigen Punkt in der Bandwahl öffnet die Weltkarte. Die Karte lässt sich verschieben und zoomen. **MUF(3000)** und **foF2** stehen in der Kopfzeile zur Wahl. Der Regler **Deckkraft** verändert die Transparenz der Farbflächen.

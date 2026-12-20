@@ -10,7 +10,7 @@ OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR l�
 
 ### [OpenSDR 2.3.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) · MUF-Weltkarte und Senderliste
 
-Unter **Einstellungen → MUF-Weltkarte…** oder per Klick auf den farbigen Punkt in der Bandwahl öffnet sich die Karte. **MUF(3000)** zeigt die geschätzte höchste nutzbare Frequenz für einen 3.000-km-Sprung. **foF2** zeigt die kritische Frequenz der F2-Schicht bei senkrechtem Einfall. Mit einem Maidenhead-Locator zeigt die Karte die Peilung und die Entfernung zum Mauszeiger entlang eines Großkreises.
+Unter **Einstellungen → MUF-Weltkarte…** oder per Klick auf den farbigen Punkt in der Bandwahl öffnet sich die Karte. **MUF(3000)** zeigt die geschätzte höchste nutzbare Frequenz für einen 3.000-km-Sprung. **foF2** zeigt die kritische Frequenz der F2-Schicht bei senkrechtem Einfall. Mit einem Maidenhead-Locator zeigt die Karte den kurzen Weg **SP** als durchgezogene und den langen Weg **LP** als gestrichelte Linie. Rechts unten stehen für beide Wege Peilung und Entfernung zum Mauszeiger.
 
 Die Bandpunkte vergleichen die Bandgrenzen mit der MUF(3000) am Locator. Aktuelle Kartendaten kommen von [KC2G](https://prop.kc2g.com/about/). Der Locator bleibt im Browser. [Bandpunkte ausprobieren](https://opensdr.io/#muf-weltkarte)
 
@@ -112,7 +112,7 @@ OpenSDR is a free software-defined radio that runs in a web browser. Public Kiwi
 
 ### [OpenSDR 2.3.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) · MUF world map and station list
 
-Open **Settings → MUF world map…** or click a coloured dot in the band picker. **MUF(3000)** estimates the highest usable frequency for a single 3,000 km hop. **foF2** shows the critical frequency of the F2 layer for a vertically incident wave. With a Maidenhead locator, the map shows the bearing and great-circle distance to the pointer.
+Open **Settings → MUF world map…** or click a coloured dot in the band picker. **MUF(3000)** estimates the highest usable frequency for a single 3,000 km hop. **foF2** shows the critical frequency of the F2 layer for a vertically incident wave. With a Maidenhead locator, the map draws the short path **SP** as a solid line and the long path **LP** as a dashed line. The lower right shows the bearing and distance to the pointer for each path.
 
 The dots compare each band’s limits with MUF(3000) at the locator. Map data comes from [KC2G](https://prop.kc2g.com/about/). The locator stays in the browser. [Try the band indicators](https://opensdr.io/?lang=en#muf-weltkarte)
 

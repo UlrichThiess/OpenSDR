@@ -138,9 +138,10 @@ export function zoomAt(view, x, y, factor) {
 
 // Die Naht verschiebt sich mit dem Mittelmeridian der Karte. Beim Uebertritt
 // beide Randstuecke zeichnen und die Kartenmitte frei lassen.
-export function drawRoute(ctx, view, points) {
+export function drawRoute(ctx, view, points, { dashed = false } = {}) {
     if (!points.length) return;
     ctx.save();
+    if (dashed) ctx.setLineDash([6, 4]);
     ctx.beginPath();
     let previous;
     for (const point of points) {
