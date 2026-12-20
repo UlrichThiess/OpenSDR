@@ -1,5 +1,5 @@
 import { wireBandPicker } from './band-picker.js';
-import { createStationList } from './station-list.js';
+import { createStationList, favoriteStationName } from './station-list.js';
 import { sortStations, stationCells, stationBandName, stationBandHelp, stationCount } from './station-view.js';
 import { renderKiwiThroughput } from './kiwi-throughput.js';
 import { DialPan, initRc28 } from './rc28-controls.js';
@@ -889,7 +889,10 @@ function selectDabService(sid) {
 }
 
 async function tunePreset({ hz, mode = 'AM', service, station, dialName, width }) {
-    await tune(hz, { mode, station: station ?? (dialName ? { dialName, khz: hz / 1000, width } : undefined) });
+    // Den angeklickten Skalenwert fuer Favoriten merken, auch wenn zu ihm
+    // ein Rohdatensatz vorliegt. Nur Listenklicks waehlen eine einzelne Zeile.
+    const choice = dialName ? { dialName, khz: hz / 1000, width } : station;
+    await tune(hz, { mode, station: choice });
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
     if (mode === 'DAB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) selectDabService(service);
 }
@@ -927,11 +930,8 @@ function refreshFavoriteBands() {
 
 function openFavoriteDialog(index = null) {
     const editing = Number.isInteger(index);
-    const digital = state.mode === 'DVB' ? dvb.station()?.label : state.mode === 'DAB' ? dabView?.selectedName() : '';
-    const choice = state.tunedStation;
-    const name = digital || choice?.station || choice?.dialName || (state.mode === 'WBFM' ? rds.stationName : '');
     const preset = editing ? state.custom[index] : {
-        name: (name || '').trim().slice(0, 32), hz: state.hz, mode: state.mode,
+        name: currentFavoriteName().trim().slice(0, 32), hz: state.hz, mode: state.mode,
         service: state.mode === 'DVB' || state.mode === 'DAB' ? selectedDigitalService(state.mode === 'DVB') : null
     };
     if (!preset) return;
@@ -942,6 +942,22 @@ function openFavoriteDialog(index = null) {
     $('favorite-mode').value = preset.mode;
     for (const id of ['favorite-name', 'favorite-frequency']) $(id).setCustomValidity('');
     $('favorite-dialog').showModal();
+}
+
+function currentFavoriteName() {
+    const { hz, mode, tunedStation: station } = state;
+    const digital = mode === 'DVB' ? dvb.station()?.label : mode === 'DAB' ? dabView?.selectedName() : '';
+    if (digital) return digital;
+    if (station?.station && !station.unknown) return station.station;
+    // Ohne dekodierten Dienst kein beliebiges Programm eines Multiplexes vorschlagen.
+    if (mode === 'DAB' || mode === 'DVB') return station?.dialName || '';
+    // Auch bei eingeklappter Liste und vor dem naechsten Zeichenzyklus die
+    // aktuelle Abstimmung verwenden. Nur passende Traeger filtern und sortieren.
+    const filters = stationFilters();
+    const candidates = stationDirectory().filter(row => stationCovers(row, hz));
+    const rows = filteredStationRows(candidates, [], filters);
+    const live = mode === 'WBFM' ? rds.stationName : '';
+    return favoriteStationName(rows, { hz, mode, station, live }, filters.date) || station?.dialName || live || '';
 }
 
 function syncStationClock(now) {
@@ -1149,13 +1165,38 @@ function scheduleStations() {
     stationFrame = requestAnimationFrame(() => { stationFrame = null; renderStations(); });
 }
 
-function renderStations({ saved } = {}) {
-    if ($('panel-content-stations')?.hidden) return;
+function stationFilters() {
     const query = $('station-search').value.trim();
     const area = $('station-area').value, id = $('station-band').value;
     const band = stationBands.get(id) || stationAreas.get(area);
     const spectrum = $('station-spectrum').checked;
     const bounds = spectrum ? plotBounds(state.hz) : null;
+    const currentOnly = $('station-now').checked;
+    const date = currentOnly ? selectedDate() : new Date();
+    date.setUTCSeconds(0, 0);
+    return { query, area, id, band, spectrum, bounds, currentOnly, date };
+}
+
+function filteredStationRows(directory, services, { query, area, band, bounds, currentOnly, date }) {
+    // Der Spektrumschalter schneidet die Bandwahl auf den sichtbaren Ausschnitt zu.
+    const ranges = band ? (band.ranges || [band]).map(({ low, high }) => ({
+        min: bounds ? Math.max(low, bounds.min) : low, max: bounds ? Math.min(high, bounds.max) : high
+    })).filter(range => range.min <= range.max) : bounds ? [bounds] : null;
+    const visible = ranges ? ranges.flatMap(range => stationWindow(directory, range)) : directory;
+    const live = area === 'pirate' ? [] : services.filter(row => (!ranges || ranges.some(range => inStationRange(row, range))) && stationMatches(row, query));
+    const rows = digitalSources(live, visible);
+    // Live-Dienste enthalten schon die passenden Verzeichniseintraege.
+    const linked = new Set(rows.flatMap(row => row.sources || []));
+    for (const row of matchingStations(visible, { band: area === 'pirate' ? 'pirate' : 'all', query, currentOnly, date })) {
+        if (!linked.has(row)) rows.push(row);
+    }
+    return sortStations(rows, stationSort, date);
+}
+
+function renderStations({ saved } = {}) {
+    if ($('panel-content-stations')?.hidden) return;
+    const filters = stationFilters();
+    const { query, area, id, band, spectrum, bounds, currentOnly, date } = filters;
     const tv = state.mode === 'DVB' && dvb?.services().some(r => r.video);
     const digital = state.mode === 'DAB' || tv;
     const showLive = digital && !query && area === 'all' && !spectrum;
@@ -1170,33 +1211,18 @@ function renderStations({ saved } = {}) {
         service:r.id, station:r.label, locked:r.locked, internet:r.internet, parameters:r, format:dvb.standard(),
         target:r.internet ? t('Internetprogramm über HbbTV') : [r.video, r.audio, r.locked && t('Verschlüsselt')].filter(Boolean).join(' · ')
     })) : digital ? state.dabStations : [];
-    const currentOnly = $('station-now').checked;
     const directory = stationDirectory();
     const search = JSON.stringify([query, area, id, spectrum, currentOnly, state.mode, stationSort]);
-    const date = currentOnly ? selectedDate() : new Date();
-    date.setUTCSeconds(0, 0);
     const key = JSON.stringify([search, stationPlan, bounds, date, $('band-locator').value, services, digital && dabScanner.active]);
     const reset = search !== lastStationSearch;
     const changed = directory !== lastStationDirectory;
     if (changed || key !== lastStationKey) {
-        // Der Spektrumschalter schneidet die Bandwahl auf den sichtbaren Ausschnitt zu.
-        const ranges = band ? (band.ranges || [band]).map(({ low, high }) => ({
-            min: bounds ? Math.max(low, bounds.min) : low, max: bounds ? Math.min(high, bounds.max) : high
-        })).filter(range => range.min <= range.max) : bounds ? [bounds] : null;
-        const visible = ranges ? ranges.flatMap(range => stationWindow(directory, range)) : directory;
-        const live = area === 'pirate' ? [] : services.filter(row => (!ranges || ranges.some(range => inStationRange(row, range))) && stationMatches(row, query));
-        const rows = digitalSources(live, visible);
-        // Live-Dienste enthalten schon die passenden Verzeichniseintraege.
-        const linked = new Set(rows.flatMap(row => row.sources || []));
-        for (const row of matchingStations(visible, { band: area === 'pirate' ? 'pirate' : 'all', query, currentOnly, date })) {
-            if (!linked.has(row)) rows.push(row);
-        }
+        stationResults = filteredStationRows(directory, services, filters);
         stationLanguageTime = date;
-        stationResults = sortStations(rows, stationSort, date);
         lastStationSearch = search;
         lastStationDirectory = directory;
         lastStationKey = key;
-        $('station-count').textContent = stationCount(rows.length, band, bounds);
+        $('station-count').textContent = stationCount(stationResults.length, band, bounds);
     }
     $('station-status').textContent = showLive ? tv ? dvb.station()?.label || t('Kein freies TV-Programm') : state.dabEnsemble || t('Warte auf DAB-Senderpaket …') : state.stationError;
     $('station-status').hidden = !showLive && !state.stationError;

@@ -5,7 +5,10 @@ import { runInNewContext } from 'node:vm';
 import { isFavoriteActive } from '../src/favorites.js';
 import { initDabView } from '../src/dab-view.js';
 import { nearestDabChannel } from '../src/dab.js';
-import { dabStationRows, stationCovers } from '../src/stations.js';
+import { dabStationRows, digitalSources, matchingStations, parseEibi, stationCovers } from '../src/stations.js';
+import { createStationList, favoriteStationName } from '../src/station-list.js';
+import { sortStations } from '../src/station-view.js';
+import { dialEntries, dialPlan, localStationRows, stationWindow } from '../src/radio-dial-data.js';
 import { element } from './helpers/element.js';
 
 const hz = 178352000;
@@ -80,25 +83,35 @@ test('Empfangene Namen, automatische Auswahl, Sender- und Kanalwechsel aktualisi
     assert.deepEqual(active, [true, false, false, false, false]);
 });
 
-test('Neue Favoriten uebernehmen den angeklickten Namen aus Senderliste und Skala, bestehende behalten ihren Namen', async () => {
+function favoriteDialog(directory = []) {
     const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
-    const fields = {}, $ = id => fields[id] ??= { value:'', setCustomValidity(){}, showModal(){} };
+    const fields = {}, $ = id => fields[id] ??= { value:'', checked:false, setCustomValidity(){}, showModal(){} };
     const state = { hz:6150000, mode:'AM', custom:favorites };
+    const rds = { stationName:'RDS', reset(){} };
+    const stationBands = new Map();
     const noop = () => {};
     const api = runInNewContext(section('async function tune(', 'function changeMode(') +
         section('async function tunePreset(', 'const favoriteBandPlan =') +
         section('function openFavoriteDialog(', 'function syncStationClock(') +
         section('function selectedDigitalService(', 'function digitalStationElement(') +
+        section('function stationFilters(', 'function renderStations(') +
         '({tunePreset, tune, openFavoriteDialog, draft:()=>favoriteDraft.preset})', {
         $, state, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
         renderStations:noop, renderDigits:noop, setAxes:noop, persistPreferences:noop,
         isKiwi:()=>false, cancelDabSearch:noop, updateReceiverControls:noop, renderPresets:{refreshActive:noop},
         dabView:{setFrequency:noop,selectedName:()=>'DAB Radio'}, dvb:{setFrequency:noop,station:()=>({id:42,label:'TV'})},
         dab:{reset:noop}, shiftHistory:noop, audioPlayer:{reset:noop}, clearRds:noop, tuner:{set:noop},
-        rds:{stationName:'RDS',reset:noop}
+        rds, stationDirectory:()=>directory, stationBands, stationAreas:new Map(), stationSort:{ key:'frequency', direction:1 },
+        stationWindow, favoriteStationName, digitalSources, matchingStations, sortStations,
+        selectedDate:()=>new Date('2026-12-19T13:00:00Z')
     });
     const name = index => { api.openFavoriteDialog(index); return $('favorite-name').value; };
+    return { api, $, name, state, stationBands };
+}
+
+test('Neue Favoriten uebernehmen den angeklickten Namen aus Senderliste und Skala, bestehende behalten ihren Namen', async () => {
+    const { api, $, name, state } = favoriteDialog();
     for (const station of ['Radio A','Radio B','Pirat']) {
         await api.tunePreset({hz:6150000,mode:'AM',station:{station,khz:6150}});
         assert.equal(name(),station);
@@ -124,4 +137,70 @@ test('Neue Favoriten uebernehmen den angeklickten Namen aus Senderliste und Skal
     state.mode='DVB';
     assert.equal(name(),'TV');
     assert.equal(api.draft().service,42);
+});
+
+test('Manuelle Abstimmung nutzt Namen, Bandbreite und Filter der Senderliste auch bei eingeklapptem Fenster', async () => {
+    const rows = parseEibi('header\n6150;0000-0100;;D;Nacht;E;Eu;;1;;\n6150;0000-2400;;D;Tag;E;Eu;;1;;\n6155;0000-2400;;D;Nachbar;E;Eu;;1;;');
+    rows.unshift({ local:true, favorite:true, station:'Alter Favorit', khz:6150, mode:'AM' });
+    const { api, $, name, stationBands } = favoriteDialog(rows);
+    $('panel-content-stations').hidden = true;
+    await api.tune(6151000);
+    assert.equal(name(),'Tag');
+    assert.equal(api.draft().hz,6151000);
+    $('station-search').value = 'Nacht';
+    assert.equal(name(),'Nacht');
+    $('station-now').checked = true;
+    assert.equal(name(),'');
+    $('station-search').value = '';
+    assert.equal(name(),'Tag');
+    await api.tune(6153000);
+    assert.equal(name(),'Nachbar');
+    stationBands.set('test',{ low:6100000, high:6154000 });
+    $('station-band').value = 'test';
+    assert.equal(name(),'Tag');
+    await api.tune(6154500);
+    assert.equal(name(),'');
+    assert.equal(name(0),'Mein Sender A');
+});
+
+test('Skalenklick markiert alle passenden Sender und behaelt den angeklickten Namen fuer den Favoriten', async () => {
+    const rows = parseEibi('header\n6150;0000-2400;;D;Radio A;E;Eu;;1;;\n6150;0000-2400;;D;Radio B;E;Eu;;1;;\n6155;0000-2400;;D;Radio C;E;Eu;;1;;');
+    const { api, name, state } = favoriteDialog(rows);
+    const scroll = { ownerDocument:{ defaultView:{ ResizeObserver:class {observe(){}} } },
+        addEventListener(){}, clientHeight:190, scrollTop:0 };
+    const list = Object.assign(element(),{style:{setProperty(){}}});
+    const ui = createStationList(scroll,{offsetHeight:0},list, row=>({
+        ...element(),row,getAttribute(key){return this[key];}
+    }));
+    const marked = () => {
+        ui.show(rows,{tuned:{hz:state.hz,mode:state.mode,station:state.tunedStation},direction:1});
+        return list.children.filter(item=>item['aria-current']==='true').map(item=>item.row.station);
+    };
+    const [group] = dialEntries({ min:6149000, max:6151000, plan:dialPlan('1','DE'), country:'DE', index:rows });
+    const target = group.choices.find(row=>row.name==='Radio B').target;
+    assert.equal(target.station,rows[1]);
+    await api.tunePreset({hz:6150000,mode:'AM',station:rows[0]});
+    assert.deepEqual(marked(),['Radio A']);
+    await api.tunePreset(target);
+    assert.deepEqual(marked(),['Radio A','Radio B']);
+    assert.equal(name(),'Radio B');
+    await api.tune(6153000);
+    assert.deepEqual(marked(),['Radio A','Radio B','Radio C']);
+    assert.equal(name(),'Radio B');
+    await api.tune(6154500);
+    assert.deepEqual(marked(),['Radio C']);
+    assert.equal(name(),'Radio C');
+});
+
+test('Kanalnamen aus der Liste ersetzen kurze Skalenbeschriftungen, Bandabschnitte sind keine Sender', async () => {
+    const rows = localStationRows({region:'1',country:'DE'}).sort((a,b)=>a.khz-b.khz);
+    const { api, name } = favoriteDialog(rows);
+    const cb = rows.find(row=>row.alias==='CB 1');
+    assert.notEqual(cb.station,cb.alias);
+    await api.tunePreset({hz:cb.khz*1000,mode:'AM',dialName:cb.alias,width:cb.width});
+    assert.equal(name(),cb.station);
+    await api.tune(7070000);
+    assert.equal(name(),'');
+    await api.tune(cb.khz*1000+1000);
+    assert.equal(name(),cb.station);
 });

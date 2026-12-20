@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { programKey, stationCovers, stationMode, stationWidth } from './stations.js';
+import { isOnAir, programKey, stationCovers, stationMode, stationWidth } from './stations.js';
 
 // Gleiche Station bei Wechsel zwischen Einzelzeiten und Sammelzeile erkennen.
 function sameStation(row, choice) {
@@ -13,10 +13,22 @@ function sameStation(row, choice) {
 function isCarrier(row, tuned, service) {
     if (row.dab || row.dvb) return service != null && row.service === service;
     if (service != null) return false;
-    // Eine gezielte Auswahl hat Vorrang, auch bei Eintraegen ohne feste Betriebsart.
-    if (tuned.station && !tuned.station.intervals) return sameStation(row, tuned.station);
+    // Die Radioskala markiert wie der Wasserfall alle passenden Traeger.
+    const choice = tuned.station;
+    if (choice && !choice.intervals && !choice.dialName) return sameStation(row, choice);
     if (!stationWidth(row) && stationMode(row) !== tuned.mode) return false;
     return !row.fm || !tuned.live || programKey(row.station) === programKey(tuned.live);
+}
+
+// Die Zeilen sind bereits auf den Empfangsbereich und die Listenfilter begrenzt.
+// Bei gleichem Abstand laufende Sendungen bevorzugen, dann die Listenreihenfolge.
+export function favoriteStationName(rows, tuned, date) {
+    if (tuned.station?.dialName) return rows.find(row => sameStation(row, tuned.station))?.station;
+    const candidates = rows.filter(row => !row.intervals && !row.unknown && !row.favorite && isCarrier(row, tuned));
+    const distance = row => Math.abs(Math.round(row.khz * 1000) - tuned.hz);
+    const active = row => row.fm || row.local || (row.sources || [row]).some(source => isOnAir(source, date));
+    candidates.sort((a, b) => distance(a) - distance(b) || Number(active(b)) - Number(active(a)));
+    return candidates[0]?.station;
 }
 
 // Auch zwischen zwei Traegern zur naechsten Frequenz springen, bei Gleichstand

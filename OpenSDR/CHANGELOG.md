@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.0.19 – Favoritennamen und Radioskala
+
+- Neue Favoriten übernehmen auch bei manueller Abstimmung den passenden Sendernamen aus der Senderliste. Ein gezielt ausgewählter Name hat Vorrang.
+- Ein Klick auf einen Sender in der Radioskala markiert wie der Wasserfall alle passenden Sender in der Liste. Für den Favoriten bleibt der angeklickte Name erhalten.
+
 ## 2.3.0.18 – Sender und Listenposition
 
 - Die Senderliste markiert neben dem Bandabschnitt auch den eingestellten Sender über die Breite seines Signalrahmens. Beim Feinabstimmen bleibt die Auswahl eines Gleichwellensenders erhalten.

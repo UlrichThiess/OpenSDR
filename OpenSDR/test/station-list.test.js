@@ -216,6 +216,7 @@ test('Senderrahmen gelten von der Untergrenze bis unmittelbar vor die Obergrenze
     };
     assert.deepEqual(active(6153000),['A','B','C']);
     assert.deepEqual(active(6153000,b),['B']);
+    assert.deepEqual(active(6153000,{dialName:'B',khz:6150,width:9000}),active(6153000));
     assert.deepEqual(active(6154500),['C']);
 });
 
@@ -236,7 +237,7 @@ test('Ein gezielt gewaehlter Gleichwellensender bleibt auch nach Gruppierung und
     assert.equal(scroll.scrollTop,0);
     assert.deepEqual(show(rows[1]), [false,true,false]);
     assert.equal(list.style.paddingTop,'0px');
-    assert.deepEqual(show({dialName:'C'}), [false,false,true]);
+    assert.deepEqual(show({dialName:'C',khz:6150}), [true,true,true]);
     assert.equal(scroll.scrollTop,0);
     assert.equal(list.style.paddingBottom,'0px');
     assert.deepEqual(show(rows[1],6150000,'AM',rows.map(r=>({...r}))), [false,true,false]);
