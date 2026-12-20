@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.3.1', error, stack: error?.stack,
+            const details = { version: '2.3.1.1', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.3.1" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.3.1.1" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.1" target="_blank" rel="noopener noreferrer">v2.3.1</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.1.1</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -371,7 +371,10 @@
             <label class="time-field station-band"><span>Bereich</span><select id="station-area"><option value="all">Alle</option></select></label>
             <div class="time-field station-band">
               <span id="station-band-label">Band</span>
-              <button type="button" id="station-band" value="all" aria-labelledby="station-band-label station-band" aria-haspopup="dialog" aria-controls="band-picker" aria-expanded="false">Band wählen …</button>
+              <div class="band-choice">
+                <button type="button" id="station-muf" class="muf-dot" aria-label="MUF" aria-haspopup="dialog" aria-controls="muf-dialog"></button>
+                <button type="button" id="station-band" value="all" aria-labelledby="station-band-label station-band" aria-haspopup="dialog" aria-controls="band-picker" aria-expanded="false">Band wählen …</button>
+              </div>
             </div>
             <p id="band-status" class="band-status" role="status"></p>
             <div class="station-options">
@@ -498,9 +501,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.3.1"></script>
+  <script defer src="./assets/stations.js?v=2.3.1.1"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.3.1"></script>
+  <script defer src="./assets/app.js?v=2.3.1.1"></script>
 </body>
 </html>

@@ -24,6 +24,21 @@ Unter **Einstellungen** lassen sich ein Maidenhead-Locator mit vier, sechs oder 
 
 **KiwiSDR** läuft direkt im Browser ohne Vermittlungsdienst. Die Auswahl prüft bis zu zwölf Empfänger gleichzeitig. Eine Browserhilfe erklärt mögliche Zugriffssperren. [Alle Änderungen](CHANGELOG.md).
 
+## MUF in der Bandwahl
+
+Unter **Einstellungen** den eigenen Maidenhead-Locator eintragen. Im Fenster **Bandwahl / Senderliste** zeigt der Punkt links neben der Bandauswahl und vor jedem Band im Menü die Lage zur MUF(3000). Das ist die geschätzte höchste nutzbare Frequenz für einen 3.000-km-Sprung. Die Anzeige beschreibt die Ausbreitungsbedingungen am Locator. Die tatsächliche Verbindung hängt auch von Funkweg, Dämpfung und Störungen ab.
+
+| Punkt | Bedeutung |
+| --- | --- |
+| Grün | Das gesamte Band liegt unterhalb der MUF oder reicht bis zur unteren Grenze des angegebenen MUF-Bereichs. |
+| Gelb | Die MUF kann innerhalb des Bands liegen. |
+| Rot | Das Band liegt oberhalb der MUF. |
+| Grau | Locator oder aktuelle Daten fehlen. Ein leerer Kreis kennzeichnet Bänder außerhalb der Bewertung von 1,8 bis 54 MHz. |
+
+Im Erklärungsfenster stehen der lokale MUF-Bereich und die Uhrzeit in UTC. Der Zeitplan der Senderliste beeinflusst die MUF nicht. Ein Klick auf den Punkt öffnet die Weltkarte, ohne den Empfänger zu verstellen. Der eigene Locator ist gelb markiert und liegt auf dem Mittelmeridian. Ziehen oder Pfeiltasten verschieben die Ansicht. Mausrad oder **+ / −** ändern den Zoom. Der Locator-Button oder **Pos1** stellt die Anfangsansicht wieder her. Der Regler **Deckkraft** verändert die Flächenfarben. Beim Bewegen des Mauszeigers erscheinen die Koordinaten und der MUF-Bereich.
+
+Bei sichtbarer Anzeige lädt der Browser die [weltweiten MUF-Konturen von KC2G](https://prop.kc2g.com/about/) alle 15 Minuten. Der Standort bleibt lokal. Ist die Karte nicht abrufbar, schätzt OpenSDR die MUF und die kritische Frequenz foF2 aus den letzten Ionosondenmessungen. Weiße Punkte markieren Messstationen, blassere Flächen eine größere Entfernung von der nächsten Station. Die Schätzung ist in solchen Gebieten besonders unsicher. Daten mit bekanntem Zeitstempel verfallen nach einer Stunde. Fehlt bei der Karte der Zeitstempel, ist die Abrufzeit als solche gekennzeichnet.
+
 ## ICOM RC-28
 
 Unter **Einstellungen → ICOM RC-28 → Verbinden …** den per USB angeschlossenen Drehgeber in Chrome oder Edge freigeben. Die Verbindung läuft direkt über WebHID auf HTTPS oder localhost und bleibt beim Wechsel zwischen USB, KiwiSDR und Testsignal bestehen. Bei bestehender Freigabe verbindet OpenSDR den Drehgeber nach dem erneuten Anschließen automatisch. Die Schaltfläche **Verbinden …** ist nur sichtbar, solange keine Verbindung besteht.

@@ -1006,3 +1006,59 @@ main { padding: 6px 0; min-width: 0; }
 @container (max-width: 280px) {
     .dvb-usb-label { display:none; }
 }
+
+/* Gleiche Abmessungen fuer Empfaengerauswahl und MUF-Karte. */
+.kiwi-dialog[open] { height: calc(48dvh + 222px); }
+.kiwi-results { flex: 1 1 auto; }
+@media (max-width: 640px) { .kiwi-dialog[open] { height: calc(42dvh + 280px); } }
+
+.band-choice, .band-option { display: flex; align-items: center; min-width: 0; }
+.band-choice { flex: 1; background: #1b2b3b; border: 1px solid #394d60; border-radius: 6px; overflow: hidden; }
+.band-choice #station-band { border: none; height: 32px; border-radius: 0; padding-left: 1px; }
+.band-option > button[aria-pressed] { flex: 1; min-width: 0; padding-left: 2px; }
+[data-muf] { --muf-color: #8899ab; }
+[data-muf=below] { --muf-color: #53dc94; }
+[data-muf=partial] { --muf-color: #ffcd56; }
+[data-muf=above] { --muf-color: #ff7077; }
+#band-options .muf-dot, .band-choice .muf-dot {
+    flex: none; width: 28px; padding: 0; border: 0; align-self: stretch; background: transparent;
+    display: grid; place-items: center; border-radius: 4px;
+}
+.muf-dot::before, .muf-info strong::before {
+    content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--muf-color); box-shadow: inset 0 0 0 1px #ffffff36, 0 0 0 1px #07111c80;
+}
+.muf-dot[data-muf=neutral]::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muf-color); }
+.muf-dot:is(:hover,:focus-visible)::before { outline: 2px solid #cfe7ff; outline-offset: 3px; }
+.muf-dialog .kiwi-heading { gap: 8px; margin-bottom: 8px; }
+.muf-dialog .kiwi-heading button, .muf-toolbar button { min-width: 32px; min-height: 30px; }
+.muf-dialog button:hover { background: #305170; }
+.muf-info, .muf-toolbar, .muf-footer {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: #b6cadd;
+    font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums;
+}
+.muf-info, .muf-footer { justify-content: space-between; }
+.muf-info strong { color: #ecf5ff; font-weight: 600; }
+.muf-info strong::before { margin-right: 7px; }
+.muf-dialog .muf-view {
+    position: relative; flex: 1 1 auto; min-height: 170px; max-height: 74vw;
+    margin-top: 10px; overflow: hidden; border-radius: 7px; background: #091d32; border: 1px solid #486077;
+}
+.muf-view canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.muf-view canvas:active { cursor: grabbing; }
+.muf-view:focus-within { outline: 1px solid #91b5d5; }
+.muf-legend { margin: 11px 0 8px; display: flex; height: 29px; font-size: 12px; color: #c4d9ed; }
+.muf-legend span { flex: 1; height: 7px; line-height: 35px; white-space: nowrap; text-indent: -.6em; }
+.muf-legend b { padding-left: 8px; font-weight: 500; }
+.muf-toolbar { gap: 6px; }
+.muf-toolbar label { margin-left: 8px; display: flex; align-items: center; gap: 6px; }
+.muf-toolbar input[type=range] { width: 98px; height: 16px; padding: 0; }
+.muf-position { margin-left: auto; color: #d3ecfb; }
+.muf-footer { margin-top: 9px; font-size: 12px; }
+@media (max-width: 640px) {
+    .muf-dialog .kiwi-heading h2 { font-size: 16px; }
+    .muf-legend { font-size: 10px; }
+    .muf-toolbar label { margin-left: 0; }
+    .muf-toolbar input[type=range] { width: 68px; }
+    .muf-position { width: 100%; min-height: 1.4em; }
+}

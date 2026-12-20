@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.1.1 – MUF in der Bandwahl
+
+- Ein Punkt vor dem Band zeigt, wie seine Frequenzen zur MUF(3000) am eingetragenen Locator liegen. Der Bandhinweis enthält den Frequenzbereich und den UTC-Zeitstand.
+- Ein Klick auf den Punkt öffnet die verschiebbare Weltkarte mit beschrifteten MUF-Linien, regelbarer Deckkraft und Zoom. Die Abstimmung bleibt erhalten.
+- OpenSDR nutzt die globalen Konturen von KC2G und bei Bedarf aktuelle Ionosondenmessungen. Die Auswertung des Locators erfolgt im Browser.
+
 ## 2.3.1 – Bandwahl und Senderliste
 
 - **Bandwahl / Senderliste** vereint Bandwahl, direkte Frequenzeingabe und Suche nach Name, Standort oder Sprache. Die Suche und der UTC-Zeitplan filtern Liste und Radioskala gemeinsam. **Spektrum** begrenzt die Liste auf den sichtbaren Ausschnitt.

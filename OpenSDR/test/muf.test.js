@@ -1,0 +1,200 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { contourField, stationField, contourSource, mufSource, mufBandState, mufObservations, fetchMuf, mufFeed } from '../src/muf.js';
+import { mufReading, mufStatus } from '../src/muf-text.js';
+import { mapView, zoomAt, stationGrid } from '../src/muf-map.js';
+import { locatorCenter } from '../src/locator.js';
+import { initBandMuf } from '../src/muf-ui.js';
+import { wireBandPicker } from '../src/band-picker.js';
+import { matchingBands } from '../src/bands.js';
+
+const now = Date.parse('2026-12-20T13:30:00Z');
+const line = (level, coordinates) => ({
+    type:'Feature', properties:{'level-value':level}, geometry:{type:'LineString',coordinates}
+});
+const contours = { type:'FeatureCollection', features:[
+    line(14,[[180,65],[0,65],[-180,65]]),
+    line(18,[[180,55],[0,55],[-180,55]]),
+    line(21,[[-10,-10],[10,-10],[10,10],[-10,10],[-10,-10]]),
+    line(21,[[175,8],[175,-8],[180,-8]]),
+    line(21,[[-180,-8],[-175,-8],[-175,8],[-180,8]]),
+    line(21,[[180,8],[175,8]]),
+    line(18,[[-180,-60],[0,-60],[180,-60]])
+]};
+const field = contourField(contours, now);
+const station = (lat, lon, mufd, minutes, cs=95) => ({
+    time:new Date(now - minutes * 60000).toISOString().slice(0,19), mufd, cs, fof2:6.5,
+    station:{latitude:String(lat),longitude:String(lon),code:'ABC'}
+});
+const rows = [station(50,9,22,10),station(38,262,14,20,-1),station(-20,110,8,35)];
+const plan = matchingBands('all','','1','DE');
+const band = id => plan.find(b => b.id === id);
+
+test('MUF-Konturen trennen geschlossene Flaechen, offene Linien und die Datumsgrenze', () => {
+    assert.equal(mufReading(field.sample(60,0)), '14–18 MHz');
+    assert.equal(mufReading(field.sample(48,7)), '18–21 MHz');
+    assert.equal(mufReading(field.sample(0,0)), '21–24,8 MHz');
+    assert.equal(field.sample(-70,0).low,14);
+    for (const lon of [178,-178,180,-180,540]) assert.equal(field.sample(0,lon).low,21);
+    assert.equal(field.sample(0,165).high,21);
+    assert.equal(field.sample(0,10).low,18);
+    assert.equal(contourField({features:[]},now),null);
+    const polar = contourField({type:'FeatureCollection',features:[line(28,[[-180,85],[180,85]])]},now);
+    assert.equal(mufReading(polar.sample(89,0)),'≥ 28 MHz');
+    assert.equal(mufReading(polar.sample(82,0)),'24,8–28 MHz');
+});
+
+test('Farben vergleichen die Bandgrenzen, UKW und fehlende Werte bleiben neutral', () => {
+    const value = field.sample(48,7);
+    assert.equal(mufBandState(band('ham-20'),value),'below');
+    assert.equal(mufBandState(band('ham-17'),value),'partial');
+    assert.equal(mufBandState(band('ham-15'),value),'above');
+    assert.equal(mufBandState(band('cb'),value),'above');
+    assert.equal(mufBandState(band('fm'),value),'neutral');
+    assert.equal(mufBandState(band('ham-15'),null),'unknown');
+    assert.equal(mufBandState(null,value),'neutral');
+});
+
+test('Ionosonden liefern UTC, Laengen bis 360 Grad und Werte mit Ablaufzeit', () => {
+    const points = mufObservations([...rows,station(50,9,17,11),station(61,1,18,60),station(62,2,16,-10),
+        station(1,1,17,1,0),station(91,1,14,2),station(1,12,null,1),null],now);
+    assert.deepEqual(points.map(p => p.lon),[9,-98,110]);
+    const measured = stationField(rows,now);
+    assert.equal(mufReading(measured.sample(50,9)),'≈ 22 MHz · foF2 ≈ 6,5 MHz');
+    assert.deepEqual(measured.sample(20,-180),measured.sample(20,180));
+    assert.equal(measured.time,now-600000);
+    assert.equal(stationField(rows,now+3600000),null);
+    const grid = stationGrid(measured);
+    assert.ok(grid.lines.length>10);
+    assert.ok(grid.lines.every(l=>l.path.length===2 && l.path.flat().every(Number.isFinite)));
+    assert.equal(grid.values[40][189].mhz,22);
+});
+
+test('Nur globale HTTPS-Daten ohne Locator, bei gesperrter oder alter Karte Ersatz aus frischen Sonden', async () => {
+    const response = (data,stamp=now) => ({ok:true,headers:{get:()=> new Date(stamp).toUTCString()},json:async()=>data});
+    const result = await fetchMuf(async (url,options) => {
+        assert.equal(url,contourSource);
+        assert.equal(options.credentials,'omit');
+        assert.equal(options.referrerPolicy,'no-referrer');
+        return response(contours);
+    },()=>now);
+    assert.equal(result.time,now);
+    assert.equal(result.lines.length,contours.features.length);
+    for (const bad of [null,response(contours,now-3700000),response([])]) {
+        const urls = [];
+        const fallback = await fetchMuf(async url=>{
+            urls.push(url);
+            if (url === mufSource) return response(rows);
+            if (!bad) throw new TypeError('CORS');
+            return bad;
+        },()=>now);
+        assert.deepEqual(urls,[contourSource,mufSource]);
+        assert.equal(fallback.points.length,3);
+    }
+});
+
+test('Abrufe nur bei Bedarf, kein Doppelabruf und keine veralteten Bandfarben', async () => {
+    let count = 0, current, time = now;
+    const source = mufFeed(data => { current = data; },async () => {
+        if (++count === 1) return field;
+        throw Error('offline');
+    },()=>time);
+    try {
+        assert.equal(count,0);
+        await Promise.all([source.setActive(true),source.refresh(true)]);
+        assert.equal(count,1);
+        assert.equal(current.field,field);
+        await source.refresh(true);
+        assert.equal(current.field,field);
+        assert.match(mufStatus(current),/fehlgeschlagen/);
+        source.setActive(false);
+        time += 3600001;
+        await source.setActive(true);
+        assert.equal(current.field,null);
+        assert.match(mufStatus(current),/Keine aktuellen/);
+    } finally { source.setActive(false); }
+});
+
+test('Locator als Mittelmeridian, Zoom am Mauszeiger und Verschieben ueber 180 Grad', () => {
+    const home = locatorCenter('JN37SV');
+    const view = mapView(1060,500,home);
+    assert.equal(view.project(home.lat,home.lon)[0],530);
+    const anchor = view.location(714,196), zoomed = zoomAt(view,714,196,2);
+    const [x,y] = zoomed.project(anchor.lat,anchor.lon);
+    assert.ok(Math.abs(x-714)<1e-6 && Math.abs(y-196)<1e-6);
+    assert.equal(mapView(800,400,{lat:88,lon:181},2).lat,45);
+    assert.equal(mapView(800,400,{lat:0,lon:181},2).lon,-179);
+    assert.equal(zoomAt(view,200,120,100).zoom,6);
+    assert.equal(zoomAt(view,200,120,.5).zoom,1);
+});
+
+test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und nach Locatorwechsel', async () => {
+    let observe, chosen;
+    const doc = new EventTarget();
+    class Element extends EventTarget {
+        ownerDocument = doc; style = {}; dataset = {}; children = []; nodes = {}; value = '';
+        setAttribute(k,v) { this[k] = v; }
+        append(...items) { this.children.push(...items); }
+        replaceChildren() { this.children = []; }
+        get childElementCount() { return this.children.length; }
+        querySelector(key) { return this.nodes[key] ??= new Element(); }
+        focus() { doc.activeElement = this; }
+        select() {}
+        scrollIntoView() {}
+        click() { this.dispatchEvent(new Event('click')); }
+        showModal() { this.open = true; }
+        close() { this.open = false; this.dispatchEvent(new Event('close')); }
+        getBoundingClientRect() { return {top:50,left:0,bottom:84,height:100,width:330}; }
+    }
+    doc.createElement = () => new Element();
+    doc.body = new Element();
+    doc.defaultView = Object.assign(new EventTarget(), {
+        innerWidth:920, innerHeight:720, requestAnimationFrame:()=>1,
+        IntersectionObserver:class {constructor(fn){observe=fn;} observe(){}}, ResizeObserver:class {observe(){}}
+    });
+    const button = new Element(), dot = new Element(), locator = new Element(), popup = new Element();
+    locator.value = 'JN37SV';
+    button.value = 'ham-20';
+    const muf = initBandMuf({button,dot,locator,load:async()=>field});
+    const dialog = doc.body.children[0];
+    const open = wireBandPicker(button, popup, ()=>[band('ham-20'),band('ham-15')], b => {chosen=b;},muf);
+    const list = popup.querySelector('#band-options');
+    const key = (el,key) => {
+        const event = Object.assign(new Event('keydown'),{key});
+        Object.defineProperty(event,'target',{value:el});
+        popup.dispatchEvent(event);
+    };
+    try {
+        muf.setBand(band('ham-20'));
+        open();
+        observe([{isIntersecting:true}]);
+        await Promise.resolve();
+        const [mark,item] = list.children[1].children;
+        assert.equal(dot.dataset.muf,'below');
+        assert.equal(mark.dataset.muf,'above');
+        assert.match(button.dataset.helpDetail,/18–21 MHz/);
+        assert.match(item.dataset.helpDetail,/18–21 MHz/);
+        assert.match(mark.dataset.help,/15 m Amateurfunk/);
+        key(item,'ArrowLeft');
+        assert.equal(doc.activeElement,mark);
+        key(mark,'ArrowUp');
+        assert.equal(doc.activeElement,list.children[0].children[0]);
+        mark.click();
+        assert.equal(dialog.open,true);
+        assert.equal(popup.hidden,true);
+        assert.equal(chosen,undefined);
+        assert.equal(button.value,'ham-20');
+        dialog.close();
+        assert.equal(doc.activeElement,dot);
+        locator.value = '';
+        locator.dispatchEvent(new Event('input'));
+        assert.equal(dot.dataset.muf,'unknown');
+        assert.match(dot.dataset.help,/Locator in den Einstellungen/);
+        dot.click();
+        assert.ok(dialog.open);
+        dialog.close();
+        open();
+        list.children[0].children[1].click();
+        assert.equal(chosen.id,'ham-20');
+    } finally { observe([{isIntersecting:false}]); dialog.close(); }
+});

@@ -1,4 +1,5 @@
 import { applyHfcc } from './hfcc.js';
+import { initBandMuf } from './muf-ui.js';
 import { wireBandPicker } from './band-picker.js';
 import { createStationList, favoriteStationName } from './station-list.js';
 import { sortStations, stationCells, stationBandName, stationBandHelp, stationCount } from './station-view.js';
@@ -1061,7 +1062,7 @@ function stationDirectory() {
 }
 
 const stationBands = new Map(), stationAreas = new Map();
-let stationPlan, beforeStationSearch, stationFocusHz;
+let stationPlan, beforeStationSearch, stationFocusHz, bandMuf;
 // Die Bereichsvorwahl betrifft nur das Bandmenue. Liste und gespeicherte Einstellungen
 // bleiben bis zur ausdruecklichen Bandwahl bei der letzten uebernommenen Auswahl.
 let stationSelection = { area:'all', band:'all' };
@@ -1101,6 +1102,7 @@ function displayStationBand() {
     field.value = pending ? '' : stationSelection.band;
     field.textContent = band ? stationBandName(band) : t('Band wählen …');
     field.dataset.help = band ? stationBandHelp(band) : '';
+    bandMuf?.setBand(band);
 }
 
 function setStationBands(area, id) {
@@ -1515,7 +1517,7 @@ function wireStationBands() {
     const area = $('station-area');
     const openBands = wireBandPicker($('station-band'), $('band-picker'),
         () => stationAreas.get(area.value)?.members || stationBands.values(),
-        band => tuneStationBand(band).catch(error => showMessage(error.message, true)));
+        band => tuneStationBand(band).catch(error => showMessage(error.message, true)), bandMuf);
     area.addEventListener('change', () => {
         $('band-search').value = '';
         displayStationBand();
@@ -1779,6 +1781,8 @@ function wireControls() {
     $('station-search').addEventListener('input', searchStations);
     $('station-search').addEventListener('keydown', event => tuneStationSearch(event).catch(error => showMessage(error.message, true)));
     $('station-spectrum').addEventListener('change', renderStations);
+    bandMuf = initBandMuf({ button:$('station-band'), dot:$('station-muf'), locator:$('band-locator') });
+    displayStationBand();
     wireStationBands();
     $('station-now').addEventListener('change', () => {
         const saved = stationList.anchor();

@@ -72,6 +72,10 @@ OpenRSP 3.15.2-49, Copyright (C) 2026 the OpenRSP authors, [openrsp.dev](https:/
 
 Die Grenzen sind mit 0,15 Grad Toleranz vereinfacht und auf drei Nachkommastellen gerundet; kleine Teilflächen verwenden ihren Begrenzungsrahmen. Die Einordnung ist eine ungefähre geografische Vorauswahl, keine Grenzkarte. Nicht eindeutig zugeordnete Standorte bleiben unter „Standort unbekannt“ verfügbar. Erzeugung: `python3 scripts/update-kiwi-continents.py [lokale-GeoJSON-Datei]`. Es erfolgt keine externe Geokodierung der Empfänger.
 
+## MUF-Weltkarte
+
+Die MUF(3000)-Konturen stammen von [Andrew Rodland, KC2G](https://prop.kc2g.com/about/). Die Messwerte stellen die Ionosondenbetreiber über GIRO und INGV zur Verfügung. [Beteiligte und Quellen](https://prop.kc2g.com/acknowledgments/). Der Browser ruft die [aktuellen Konturen](https://prop.kc2g.com/renders/current/mufd-normal-now.geojson) oder ersatzweise die [Stationsmessungen](https://prop.kc2g.com/api/stations.json) direkt von prop.kc2g.com ab. Der Anbieter erhält die IP-Adresse, der Locator und die Empfangsfrequenz bleiben lokal. Das Release enthält keine Kopie der Messdaten. Die Hintergrundkarte verwendet die mitgelieferten Ländergrenzen von Natural Earth.
+
 ## Natural Earth – KiwiSDR-Landauswahl
 
 `src/kiwi-country-regions.js` basiert auf Natural Earth 1:50m `admin_0_countries` (Public Domain). Quelle: https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson (Abruf 12. Dezember 2026). Bedingungen: https://www.naturalearthdata.com/about/terms-of-use/.

@@ -4,7 +4,7 @@ import { locale, t } from './i18n.js';
 
 // Eigene Liste, damit jede Zeile einen Hinweis mit ihren Bandgrenzen hat.
 // Ausserhalb des Fensters platzieren, damit die Liste nicht abgeschnitten wird.
-export function wireBandPicker(button, popup, getBands, choose) {
+export function wireBandPicker(button, popup, getBands, choose, muf) {
     const document = button.ownerDocument, window = document.defaultView;
     const search = popup.querySelector('input'), list = popup.querySelector('#band-options');
     const lower = text => text.toLocaleLowerCase(locale).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s+(cm|m|khz|mhz)\b/g, '$1$2');
@@ -23,7 +23,12 @@ export function wireBandPicker(button, popup, getBands, choose) {
             : above >= 8 ? above : rect.top > window.innerHeight - rect.bottom ? 8 : window.innerHeight - 8 - height;
         popup.style.top = Math.max(8, top) + 'px';
     }
+    const entries = [];
+    muf?.onRefresh(() => {
+        for (const {dot,item,band} of entries) muf.decorate(dot,item,band);
+    });
     function draw() {
+        entries.length = 0;
         const words = lower(search.value.trim()).split(/\s+/).filter(Boolean);
         list.replaceChildren();
         const option = (band, name, help) => {
@@ -33,7 +38,21 @@ export function wireBandPicker(button, popup, getBands, choose) {
             if (help) item.dataset.help = help;
             item.setAttribute('aria-pressed', String(button.value === band.id));
             item.addEventListener('click', () => { close(); choose(band); button.focus(); });
-            list.append(item);
+            let dot;
+            if (muf) {
+                const row = document.createElement('div');
+                row.className = 'band-option';
+                dot = document.createElement('button');
+                dot.className = 'muf-dot';
+                dot.type = 'button';
+                dot.setAttribute('aria-haspopup', 'dialog');
+                dot.setAttribute('aria-controls', 'muf-dialog');
+                dot.addEventListener('click', () => { close(); muf.open(band); });
+                muf.decorate(dot, item, band);
+                row.append(dot, item);
+                list.append(row);
+            } else list.append(item);
+            entries.push({dot,item,band});
         };
         for (const band of getBands()) {
             const name = stationBandName(band), help = stationBandHelp(band);
@@ -49,6 +68,7 @@ export function wireBandPicker(button, popup, getBands, choose) {
         position();
     }
     function close() {
+        entries.length = 0;
         popup.hidden = true;
         button.setAttribute('aria-expanded', 'false');
     }
@@ -69,13 +89,17 @@ export function wireBandPicker(button, popup, getBands, choose) {
     popup.addEventListener('keydown', event => {
         event.stopPropagation();
         const target = event.target;
+        const index = entries.findIndex(entry => target === entry.dot || target === entry.item);
+        const entry = entries[index], part = target === entry?.dot ? 'dot' : 'item';
         let next;
         if (event.key === 'Escape') { close(); next = button; }
-        else if (event.key === 'ArrowDown') next = target === search ? list.firstElementChild : target.nextElementSibling;
-        else if (event.key === 'ArrowUp') next = target === search ? list.lastElementChild : target.previousElementSibling || search;
-        else if (target === search && event.key === 'Enter') list.firstElementChild?.click();
-        else if (target !== search && event.key === 'Home') next = list.firstElementChild;
-        else if (target !== search && event.key === 'End') next = list.lastElementChild;
+        else if (event.key === 'ArrowDown') next = entries[index+1]?.[part];
+        else if (event.key === 'ArrowUp') next = target === search ? entries.at(-1)?.item : entries[index-1]?.[part] || search;
+        else if (target === search && event.key === 'Enter') entries[0]?.item.click();
+        else if (entry && event.key === 'ArrowLeft') next = entry.dot;
+        else if (entry && event.key === 'ArrowRight') next = entry.item;
+        else if (entry && event.key === 'Home') next = entries[0][part];
+        else if (entry && event.key === 'End') next = entries.at(-1)[part];
         else if (event.key === 'Tab') { close(); button.focus(); return; }
         else return;
         event.preventDefault();
