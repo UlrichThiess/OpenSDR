@@ -20,7 +20,6 @@ export const appTexts = {
     "UKW": ["FM", "FM", "UKF", "FM"],
     "CB-Funk": ["Radio CB", "CB-radio", "CB radio", "Rádio CB"],
     "Normalfrequenzen und Zeitzeichen": ["Frecuencias patrón y señales horarias", "Standaardfrequenties en tijdsignalen", "Częstotliwości wzorcowe i sygnały czasu", "Frequências padrão e sinais horários"],
-    "Senderichtung": ["Azimut de emisión", "Zendrichting", "Azymut nadawania", "Azimute de emissão"],
     "Rundstrahlung": ["Omnidireccional", "Rondstralend", "Dookólnie", "Omnidirecional"],
     "Standortangabe": ["Potencia del centro", "Vermogen op locatie", "Moc stacji", "Potência da estação"],
     "Zeitansage mit Männerstimme": ["Señal horaria con voz masculina", "Tijdmelding met mannenstem", "Męski głos podający czas", "Hora anunciada por voz masculina"],

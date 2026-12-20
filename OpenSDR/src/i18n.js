@@ -31,7 +31,6 @@ export const english = {
     "UKW": "FM",
     "CB-Funk": "CB radio",
     "Normalfrequenzen und Zeitzeichen": "Standard frequencies and time signals",
-    "Senderichtung": "Transmit bearing",
     "Rundstrahlung": "Omnidirectional",
     "Standortangabe": "Site rating",
     "Zeitansage mit Männerstimme": "Male time announcement",

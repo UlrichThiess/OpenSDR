@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.0.23 – Antennenrichtung in den Standortangaben
+
+- In den Senderdetails steht die Ausrichtung der Sendeantenne hinter Peilung und Entfernung. Mehrere Richtungen erscheinen jeweils einmal, durch Schrägstriche getrennt. Die Sendezeiten bleiben in eigenen Zeilen.
+
 ## 2.3.0.22 – Bandmenü und vollständige Sendezeiten
 
 - Nach einem Bereichswechsel öffnet sich die Bandauswahl. Sie nutzt die verfügbare Fensterhöhe und enthält nur konkrete Bänder. **Alle** bleibt im Feld **Bereich** verfügbar.

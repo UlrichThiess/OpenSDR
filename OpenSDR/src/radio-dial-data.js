@@ -272,7 +272,8 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             const description = [row.station, row.countryName || row.country, !schedule && row.language, row.target,
                 row.format === 'DRM' && row.format, schedule?.power].filter(Boolean).join(' · ');
             const places = (row.sites || []).map(site => row.siteLabel ? siteDetails({ ...site, name:row.siteLabel }, center) : location(site));
-            const detail = [description, row.signalInfo, ...places, ...(schedule?.times || [])].filter(Boolean).join('\n');
+            const position = [places.join('\n'), schedule?.direction].filter(Boolean).join(' · ');
+            const detail = [description, row.signalInfo, position, ...(schedule?.times || [])].filter(Boolean).join('\n');
             // Schmale CW-Markierungen getrennt zeichnen, auch im 100-Hz-Raster der Einbuchstabenbaken.
             const mode = stationMode(row);
             add(hz, stationWidth(row) || channelWidths.AM, row.station, 3, detail, mode, hz, undefined, row);

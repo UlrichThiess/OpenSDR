@@ -93,13 +93,16 @@ function countryName(row) {
     return row.countryName || (/^[A-Z]{2}$/.test(row.country) && countries.of(row.country)) || row.country;
 }
 
-function scheduleDetails(row, times, center) {
+function scheduleDetails(row, { times, direction }, center) {
     const site = row.sites?.[0];
     const location = site ? siteDetails({ ...site, name: row.siteLabel ?? site.name }, center, { multiline: true })
         : field(t('Standortkennung'), row.siteCode);
+    // Ohne Empfaengerposition steht der Antennenazimut allein unter den Koordinaten.
+    const hasDistance = center && site && hasPosition(site);
     return [
         line(countryName(row), row.target !== countryName(row) && row.target),
-        location,
+        hasDistance ? line(location, direction) : location,
+        !hasDistance && direction,
         row.signalInfo,
         ...times
     ];
@@ -139,7 +142,7 @@ function sourceDetails(row, center) {
 export function stationHelp(row, center = null) {
     const schedule = Number.isFinite(row.start) && scheduleText(row);
     const lines = [row.displayName || row.station, line(stationFrequency(row), mode(row), schedule?.power)];
-    if (schedule) lines.push(...scheduleDetails(row, schedule.times, center));
+    if (schedule) lines.push(...scheduleDetails(row, schedule, center));
     else for (const source of row.sources || [row]) lines.push(...sourceDetails(source, center));
     return [...new Set(lines.filter(Boolean))].join('\n');
 }

@@ -30,8 +30,8 @@ function dayNames(row) {
 
 function transmitDirection(row) {
     const bearing = row.hfcc?.azimuth;
-    if (bearing == null) return '';
-    return bearing ? t('Senderichtung') + ' ' + bearing + '°' : t('Rundstrahlung');
+    if (!Number.isFinite(bearing)) return '';
+    return bearing ? bearing + '°' : t('Rundstrahlung');
 }
 
 function powerInfo(row) {
@@ -49,11 +49,12 @@ const cache = new WeakMap();
 export function scheduleText(row) {
     if (cache.has(row)) return cache.get(row);
     const sources = row.sources || [row];
+    const direction = [...new Set(sources.map(transmitDirection).filter(Boolean))].join(' / ');
     const powers = sources.map(powerInfo);
     const common = powers.every(power => power === powers[0]);
     const times = sources.map((slot, i) => line(formatTime(slot.start) + '–' + formatTime(slot.end) + ' UTC',
-        dayNames(slot), broadcastDates(slot), slot.extra, !common && powers[i], transmitDirection(slot), slot.language));
-    const text = { power: common ? powers[0] : '', times:[...new Set(times)] };
+        dayNames(slot), broadcastDates(slot), slot.extra, !common && powers[i], slot.language));
+    const text = { direction, power: common ? powers[0] : '', times:[...new Set(times)] };
     cache.set(row, text);
     return text;
 }

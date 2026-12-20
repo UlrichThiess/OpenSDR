@@ -8,6 +8,7 @@ import { parseEibi, isOnAir, matchingStations, mergeStations, stationMatches } f
 import { stationHelp, stationMapUrl, stationBandHelp } from '../src/station-view.js';
 import { dialEntries, dialPlan, stationIndex } from '../src/radio-dial-data.js';
 import { bandForStation, matchingBands } from '../src/bands.js';
+import { locatorCenter } from '../src/locator.js';
 import { favoriteBand } from '../src/favorites.js';
 import { normalizePreferences } from '../src/preferences.js';
 
@@ -83,7 +84,9 @@ test('Sendeleistung je Sendung, abweichende Standortleistung, Relais und Antenne
     assert.equal(rro.hfcc.previous,300000);
     const help = stationHelp(rro);
     assert.match(help,/100 kW \(HFCC\).*300 kW/);
-    assert.match(help,/Senderichtung 270° · Italienisch/);
+    assert.match(help,/\n270°\n15:00–15:30 UTC · Täglich · Italienisch/);
+    assert.doesNotMatch(help,/Senderichtung/);
+    assert.equal(stationHelp(rro,locatorCenter('JN37TV')).split('\n')[5], '97° · 1.456,1 km · 270°');
     const relay = rows.find(row=>row.station==='BBC' && row.khz===5845 && row.start===990);
     assert.equal(relay.country,'G');
     assert.equal(relay.hfcc.loc,'DB');
@@ -92,6 +95,26 @@ test('Sendeleistung je Sendung, abweichende Standortleistung, Relais und Antenne
     assert.ok(stationMatches(relay,'BBC HFCC Koreanisch'));
     assert.equal(rows.filter(r=>r.station==='Radio Horizon' && r.khz===5900).length,1);
     assert.ok(rows.filter(r=>r.station.includes('Jammer')).every(r=>!r.hfcc));
+});
+
+test('Die sechste Zeile zeigt Peilung, Entfernung und alle Antennenrichtungen je einmal', () => {
+    const center = locatorCenter('JN37TV');
+    const slots = rows.filter(r=>r.khz===5955 && r.station==='Radio Romania Int.' && r.siteCode==='t');
+    const index = stationIndex(slots);
+    const expected = '97° · 1.456,1 km · 270° / 210° / 30°';
+    const date = new Date('2026-12-20T15:15:00Z');
+    for (const currentOnly of [false,true]) {
+        const [station] = matchingStations(slots,{currentOnly,date});
+        const lines = stationHelp(station,center).split('\n');
+        assert.equal(lines[5],expected);
+        assert.equal(lines.length,6+slots.length);
+        assert.ok(lines.slice(6).every(line => line.includes(' UTC') && !line.includes('°')));
+        const [dial] = dialEntries({min:5955000,max:5955000,country:'DE',plan,index,center,currentOnly,now:date});
+        assert.ok(dial.details[0].split('\n')[1].endsWith(' · '+expected));
+        assert.doesNotMatch(dial.details[0],/Senderichtung|UTC.*°/);
+    }
+    const without = stationHelp({...slots[0],hfcc:undefined},center).split('\n');
+    assert.equal(without[5],'97° · 1.456,1 km');
 });
 
 test('Zusaetzlicher HFCC-Sendeplatz ist zur selben UTC-Zeit in Skala und Senderliste verfuegbar', () => {
@@ -145,6 +168,8 @@ test('Shortwave Radio Gold bleibt mit und ohne Zeitplan eine Zeile mit allen sie
     const text = stationHelp(all[0]);
     assert.equal((text.match(/ UTC/g)||[]).length,7);
     assert.equal((text.match(/5 kW/g)||[]).length,6);
+    assert.equal((text.match(/Rundstrahlung/g)||[]).length,1);
+    assert.equal(stationHelp(all[0],locatorCenter('JN37TV')).split('\n')[5],'15° · 551,8 km · Rundstrahlung');
     assert.doesNotMatch(text,/23:00–01:00 UTC.*5 kW|Favoriten/);
     const dial = (currentOnly,now) => dialEntries({min:hz,max:hz,country:'DE',plan,index,now,currentOnly,favorites:[favorite]});
     const details = dial(false)[0].details;
