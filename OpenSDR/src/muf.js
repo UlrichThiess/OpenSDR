@@ -171,7 +171,13 @@ export async function fetchMuf(request = fetch, clock = Date.now) {
 }
 
 export function mufFeed(onChange, load = fetchMuf, clock = Date.now) {
+    const interval = 15 * 60000, retry = 2 * 60000;
     let field = null, pending = false, next = 0, failed = false, active = false, timer;
+    // Bei Einzelmessungen und fehlendem Kartenzeitstempel gilt das Abrufintervall.
+    function manualAt() {
+        if (!field || failed) return 0;
+        return field.points || field.downloaded ? next : field.time + interval;
+    }
     function publish() {
         clearTimeout(timer);
         const now = clock();
@@ -179,14 +185,16 @@ export function mufFeed(onChange, load = fetchMuf, clock = Date.now) {
             field = fromPoints(field.points.filter(p => p.time > now - hour));
         }
         if (field && field.time <= now - hour) field = null;
-        onChange({ field, pending, failed });
+        const ready = manualAt();
+        onChange({ field, pending, failed, canRefresh: !pending && now >= ready });
         if (!active) return;
         const expiry = field ? (field.points?.at(-1).time ?? field.time) + hour : Infinity;
-        const due = Math.min(expiry, pending ? Infinity : next);
+        // Vor dem naechsten automatischen Abruf ggf. nur den Knopf freigeben.
+        const due = Math.min(expiry, pending ? Infinity : next, !pending && ready > now ? ready : Infinity);
         if (Number.isFinite(due)) timer = setTimeout(refresh, Math.max(50, due - now));
     }
     async function refresh(force = false) {
-        if (!active || pending || !force && clock() < next) return publish();
+        if (!active || pending || clock() < (force ? manualAt() : next)) return publish();
         pending = true;
         publish();
         try {
@@ -195,7 +203,7 @@ export function mufFeed(onChange, load = fetchMuf, clock = Date.now) {
             failed = !result;
         } catch { failed = true; }
         pending = false;
-        next = clock() + (failed ? 2 : 15) * 60000;
+        next = clock() + (failed ? retry : interval);
         publish();
     }
     return {

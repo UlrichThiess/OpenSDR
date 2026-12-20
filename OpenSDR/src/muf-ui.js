@@ -1,7 +1,7 @@
 import { locatorCenter } from './locator.js';
 import { mufFeed, mufBandState, mufLevels } from './muf.js';
 import { mufColors, mapView, zoomAt, mufRenderer } from './muf-map.js';
-import { mt, mufReading, mufNumber, mufStatus } from './muf-text.js';
+import { mt, mufReading, mufNumber, mufStatus, mufTime } from './muf-text.js';
 import { kt } from './kiwi-i18n.js';
 import { stationBandName } from './station-view.js';
 
@@ -12,7 +12,7 @@ export function wheelZoomFactor({ deltaMode, deltaY }) {
     return 1.1 ** Math.max(-1, Math.min(1, -deltaY / unit));
 }
 
-export function initBandMuf({ dot, locator, load }) {
+export function initBandMuf({ dot, locator, load, clock }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const dialog = doc.createElement('dialog');
     dialog.className = 'kiwi-dialog muf-dialog';
@@ -20,6 +20,7 @@ export function initBandMuf({ dot, locator, load }) {
     dialog.setAttribute('aria-labelledby', 'muf-title');
     dialog.innerHTML = `<form method="dialog" class="kiwi-heading">
             <h2 id="muf-title"></h2>
+            <time class="muf-time"></time>
             <button type="button" class="muf-refresh">↻</button>
             <button type="submit" class="muf-close">×</button>
         </form>
@@ -52,11 +53,11 @@ export function initBandMuf({ dot, locator, load }) {
     legend.append(unit);
 
     let state = {}, visible = false, currentBand, home, reading;
-    let render, view, drag, frame, selected, updateMenu, centered;
+    let render, view, drag, frame, updateMenu, centered;
     const feed = mufFeed(data => {
         state = data;
         update();
-    }, load);
+    }, load, clock);
 
     function decorate(mark, band) {
         const status = mufBandState(band, reading);
@@ -70,10 +71,13 @@ export function initBandMuf({ dot, locator, load }) {
         decorate(dot, currentBand);
         updateMenu?.();
         if (!dialog.open) return;
-        pin.textContent = [selected && stationBandName(selected), !home && mt('missing'), mufReading(reading)].filter(Boolean).join(' · ');
-        pin.dataset.muf = mufBandState(selected,reading);
+        pin.textContent = home ? mufReading(reading) : mt('missing');
+        const time = $('.muf-time');
+        time.textContent = mufTime(state.field);
+        time.hidden = !state.field;
+        if (state.field) time.dateTime = new Date(state.field.time).toISOString();
         $('.muf-info span').textContent = mufStatus(state);
-        refresh.disabled = !!state.pending;
+        refresh.disabled = !state.canRefresh;
         draw();
     }
     function sync() {
@@ -98,8 +102,7 @@ export function initBandMuf({ dot, locator, load }) {
             render(ctx, view, state.field, home, Number(opacity.value)/100);
         });
     }
-    function open(band) {
-        selected = band;
+    function open() {
         centered = true;
         view = drag = null;
         position.textContent = '';
@@ -179,7 +182,7 @@ export function initBandMuf({ dot, locator, load }) {
         dot.focus({preventScroll:true});
     });
     new win.ResizeObserver(draw).observe(canvas);
-    dot.addEventListener('click', () => open(currentBand));
+    dot.addEventListener('click', open);
     locator.addEventListener('input', () => { update(); sync(); });
     doc.addEventListener('visibilitychange', sync);
     update();

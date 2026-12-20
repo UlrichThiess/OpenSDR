@@ -29,6 +29,11 @@ export function mufReading(value) {
 
 export function mufStatus({ field, pending, failed }) {
     if (!field) return mt(pending ? 'loading' : 'offline');
+    return [failed && mt('failed'), field.points && mt('interpolated')].filter(Boolean).join(' · ');
+}
+
+export function mufTime(field) {
+    if (!field) return '';
     const time = new Date(field.time).toISOString().slice(11,16) + ' UTC';
-    return [failed && mt('failed'), field.points && mt('interpolated'), field.downloaded && mt('retrieved'), time].filter(Boolean).join(' · ');
+    return field.downloaded ? mt('retrieved') + ' ' + time : time;
 }

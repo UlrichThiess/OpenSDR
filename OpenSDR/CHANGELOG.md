@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.1.3 – Alternative Frequenzen und MUF-Datenstand
+
+- Ein Rechtsklick auf eine Senderzeile öffnet **Alternativen…**. Die Suche übernimmt den Sendernamen und findet auch Namen mit Dezimalkomma.
+- In der MUF-Karte entfällt die Bandangabe. Der Datenstand in UTC steht direkt vor der Aktualisierungstaste.
+- Die Taste bleibt gesperrt, bis eine neue Karte zu erwarten ist. Nach einem Fehler ist ein erneuter Abruf sofort möglich.
+
 ## 2.3.1.2 – Sendersuche und MUF-Karte
 
 - Beim Auswählen eines Treffers in der Senderliste bleibt die Suche aktiv. Eine Frequenzänderung außerhalb der Liste beendet sie.

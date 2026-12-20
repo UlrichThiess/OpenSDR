@@ -159,13 +159,16 @@ function frequencyMatch(term) {
         (row.channel && Number(row.channel) === value)));
 }
 
+// Dezimalzahlen in Sendernamen wie NDR 90,3 auf beiden Seiten gleich behandeln.
+const searchKey = value => fold(value).replace(/(\d),(\d)/g, '$1.$2');
+
 export function stationMatcher(query) {
-    const text = fold(query.trim()).replace(/(\d)\s+(mhz|khz|hz)\b/g, '$1$2');
+    const text = searchKey(query.trim()).replace(/(\d)\s+(mhz|khz|hz)\b/g, '$1$2');
     if (!text) return () => true;
     const frequency = frequencyMatch(text);
     if (frequency) return frequency;
     // Erst jede einzelne Sendung pruefen, dann ihre Zeiten zusammenfassen.
-    const terms = text.replace(/(\d),(\d)/g, '$1.$2').split(/\s+/).map(term => {
+    const terms = text.split(/\s+/).map(term => {
         const check = frequencyMatch(term);
         const whole = term.length === 1 || /^(cb|dab|bos|\d+)$/.test(term);
         return (row, haystack) => (whole ? haystack.includes(' ' + term + ' ') : haystack.includes(term)) || !!check?.(row);
@@ -176,7 +179,7 @@ export function stationMatcher(query) {
                 row.channel, row.format, row.alias, row.mode, row.mode === 'DVB' && 'DVB-T2',
                 ...(row.sites || []).flatMap(site => [site.name, site.place]),
                 ...(row.sources || []).map(source => source.station)];
-            searchText.set(row, ' ' + fold(values.filter(Boolean).join(' ')) + ' ');
+            searchText.set(row, ' ' + searchKey(values.filter(Boolean).join(' ')) + ' ');
         }
         const haystack = searchText.get(row);
         return terms.every(matches => matches(row, haystack));

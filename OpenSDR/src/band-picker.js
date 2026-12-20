@@ -46,7 +46,7 @@ export function wireBandPicker(button, popup, getBands, choose, muf) {
                 dot.type = 'button';
                 dot.setAttribute('aria-haspopup', 'dialog');
                 dot.setAttribute('aria-controls', 'muf-dialog');
-                dot.addEventListener('click', () => { close(); muf.open(band); });
+                dot.addEventListener('click', () => { close(); muf.open(); });
                 muf.decorate(dot, band);
                 row.append(dot, item);
             }

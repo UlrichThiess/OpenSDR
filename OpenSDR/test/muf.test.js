@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contourField, stationField, contourSource, mufSource, mufBandState, mufObservations, fetchMuf, mufFeed } from '../src/muf.js';
-import { mufReading, mufStatus } from '../src/muf-text.js';
+import { mufReading, mufStatus, mufTime } from '../src/muf-text.js';
 import { mapView, zoomAt, stationGrid } from '../src/muf-map.js';
 import { locatorCenter } from '../src/locator.js';
 import { initBandMuf, wheelZoomFactor } from '../src/muf-ui.js';
@@ -104,7 +104,13 @@ test('Abrufe nur bei Bedarf, kein Doppelabruf und keine veralteten Bandfarben', 
         await Promise.all([source.setActive(true),source.refresh(true)]);
         assert.equal(count,1);
         assert.equal(current.field,field);
+        assert.equal(current.canRefresh,false);
         await source.refresh(true);
+        assert.equal(count,1);
+        time += 15 * 60000;
+        await source.refresh(true);
+        assert.equal(count,2);
+        assert.equal(current.canRefresh,true);
         assert.equal(current.field,field);
         assert.match(mufStatus(current),/fehlgeschlagen/);
         source.setActive(false);
@@ -131,6 +137,28 @@ test('MUF-Abruf nach 15 Minuten, bei Fehler nach zwei Minuten und nur bei sichtb
         assert.equal(calls,3);
         await source.setActive(true);
         assert.equal(calls,4);
+    } finally { source.setActive(false); }
+});
+
+test('Manuelle Aktualisierung folgt dem Kartenzeitstempel, ohne vorzeitig Daten zu laden', async t => {
+    t.mock.timers.enable({ apis:['setTimeout','Date'], now: now + 10 * 60000 });
+    let calls = 0, current;
+    const source = mufFeed(data => { current = data; }, async () =>
+        ++calls === 1 ? field : contourField(contours, Date.now()));
+    try {
+        await source.setActive(true);
+        assert.equal(mufTime(current.field),'13:30 UTC');
+        t.mock.timers.tick(5 * 60000 - 1);
+        assert.equal(current.canRefresh,false);
+        t.mock.timers.tick(1);
+        assert.equal(current.canRefresh,true);
+        assert.equal(calls,1);
+        await source.refresh(true);
+        assert.equal(calls,2);
+        assert.equal(mufTime(current.field),'13:45 UTC');
+        assert.equal(current.canRefresh,false);
+        assert.equal(mufTime(contourField(contours,now,true)),'Abruf 13:30 UTC');
+        assert.equal(mufTime(null),'');
     } finally { source.setActive(false); }
 });
 
@@ -185,7 +213,7 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
     const button = new Element(), dot = new Element(), locator = new Element(), popup = new Element();
     locator.value = 'JN37SV';
     button.value = 'ham-20';
-    const muf = initBandMuf({dot,locator,load:async()=>field});
+    const muf = initBandMuf({dot,locator,load:async()=>field,clock:()=>now});
     const dialog = doc.body.children[0];
     const open = wireBandPicker(button, popup, ()=>[band('ham-20'),band('ham-15')], b => {chosen=b;},muf);
     const list = popup.querySelector('#band-options');
@@ -216,8 +244,12 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         mark.click();
         assert.equal(dialog.open,true);
         const info = dialog.querySelector('.muf-info strong');
-        assert.match(info.textContent,/18–21 MHz/);
-        assert.doesNotMatch(info.textContent,/JN37SV/);
+        assert.equal(info.textContent,'18–21 MHz');
+        assert.equal(info.dataset.muf,undefined);
+        assert.match(dialog.innerHTML,/class="muf-time"><\/time>\s*<button [^>]*class="muf-refresh"/);
+        assert.equal(dialog.querySelector('.muf-time').textContent,'13:30 UTC');
+        assert.equal(dialog.querySelector('.muf-refresh').disabled,true);
+        assert.equal(dialog.querySelector('.muf-info span').textContent,'');
         assert.equal(popup.hidden,true);
         assert.equal(chosen,undefined);
         assert.equal(button.value,'ham-20');

@@ -67,6 +67,7 @@ import { initCopyFeedback } from './copy-feedback.js';
 import { initTrafficFilter } from './traffic-filter.js';
 import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites, sortFavorites, isFavoriteActive } from './favorites.js';
+import { initStationMenu } from './station-menu.js';
 import { initFavoriteSortMenu } from './favorite-sort-menu.js';
 import { initLayout } from './layout.js';
 import { initSettingsMenu, storeBackup } from './settings-backup.js';
@@ -1780,6 +1781,7 @@ function wireControls() {
         lastStationHz = null;
         renderStations();
     }).observe($('panel-content-stations'), { attributes: true, attributeFilter: ['hidden'] });
+    initStationMenu($('stations'), $('station-menu'), $('station-search'));
     $('station-search').addEventListener('input', searchStations);
     $('station-search').addEventListener('keydown', event => tuneStationSearch(event).catch(error => showMessage(error.message, true)));
     $('station-spectrum').addEventListener('change', renderStations);
