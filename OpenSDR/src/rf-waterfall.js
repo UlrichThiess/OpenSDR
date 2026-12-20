@@ -19,12 +19,30 @@ export class RfWaterfall {
     reset() {
         this.lines = [];
         this.width = this.height = 0;
-        this.image = this.pixels = null;
+        this.image = this.strip = null;
+        this.rasterMin = null;
     }
 
-    viewport(ctx, width, height, bounds, palette) {
-        if (width === this.width && height === this.height && bounds.min === this.min &&
-            bounds.max === this.max && this.palette === palette) return;
+    viewport(ctx, width, height, bounds, palette, panning = false) {
+        const { min, max } = bounds, span = max - min;
+        const sameGrid = width === this.width && height === this.height && this.palette === palette;
+        if (sameGrid && min === this.min && max === this.max && (panning || this.rasterMin === min)) return;
+        // Beim Drehen nur ganze Pixel kopieren. Der Rest bleibt gegen den
+        // Ursprung des Rasters erhalten, auch bei vielen kleinen Schritten.
+        if (panning && sameGrid && this.lines.length && ctx.canvas && span > 0 &&
+            Math.abs(span - (this.max - this.min)) < 1e-5) {
+            const delta = Math.round((min - this.rasterMin) * width / span);
+            const columns = Math.abs(delta);
+            if (columns < width) {
+                this.min = min; this.max = max;
+                if (!columns) return;
+                this.rasterMin += delta * span / width;
+                const from = Math.max(0, delta), to = Math.max(0, -delta);
+                ctx.drawImage(ctx.canvas, from, 0, width - columns, height, to, 0, width - columns, height);
+                this.project(ctx, delta > 0 ? width - columns : 0, columns);
+                return;
+            }
+        }
         if (this.height && height !== this.height) {
             for (const line of this.lines) {
                 line.y *= height / this.height;
@@ -32,21 +50,31 @@ export class RfWaterfall {
             }
         }
         this.width = width; this.height = height;
-        this.min = bounds.min; this.max = bounds.max;
+        this.min = this.rasterMin = min; this.max = max;
         if (this.palette !== palette) {
             this.palette = palette;
             const bytes = new Uint8Array(256 * 4);
             palette.forEach((color, i) => { bytes.set(color, i * 4); bytes[i * 4 + 3] = 255; });
             this.colors = new Uint32Array(bytes.buffer);
         }
-        if (!width || !height || !this.lines.length) return;
-        if (!this.image || this.image.width !== width || this.image.height !== height) {
-            this.image = ctx.createImageData(width, height);
-            this.pixels = new Uint32Array(this.image.data.buffer);
-            this.first = new Int32Array(width);
-            this.limit = new Int32Array(width);
+        if (width && height && this.lines.length) this.project(ctx, 0, width);
+    }
+
+    // Nur den neu sichtbaren Streifen aus den urspruenglichen FFT-Daten
+    // aufbauen. Beim Zoomen und am Ende der Bewegung wieder pixelgenau zeichnen.
+    project(ctx, left, width) {
+        const height = this.height, full = width === this.width;
+        const key = full ? 'image' : 'strip';
+        let buffer = this[key];
+        if (!buffer || buffer.height !== height || buffer.width < width ||
+            (full ? buffer.width !== width : buffer.width > Math.max(32, width * 4))) {
+            const stride = full ? width : Math.min(this.width, 2 ** Math.ceil(Math.log2(width)));
+            const image = ctx.createImageData(stride, height);
+            buffer = this[key] = { image, width: stride, height, pixels: new Uint32Array(image.data.buffer),
+                first: new Int32Array(stride), limit: new Int32Array(stride) };
         }
-        const { first, limit, colors, pixels } = this;
+        const { image, first, limit, pixels, width: stride } = buffer;
+        const span = this.max - this.min, colors = this.colors;
         pixels.fill(background);
         let previous;
         for (const line of this.lines) {
@@ -55,15 +83,15 @@ export class RfWaterfall {
             const indices = line.indices;
             // Die Pixelgrenzen nur einmal je zusammenhaengendem FFT-Raster berechnen.
             if (!previous || previous.min !== line.min || previous.scale !== line.scale || previous.indices.length !== indices.length) {
-                const start = (this.min - line.min) * line.scale;
-                const step = (this.max - this.min) * line.scale / width;
+                const start = (this.rasterMin - line.min) * line.scale;
+                const step = span * line.scale / this.width;
                 for (let x = 0; x < width; x++) {
-                    first[x] = Math.min(indices.length, Math.max(0, Math.floor(start + x * step)));
-                    limit[x] = Math.max(0, Math.min(indices.length, Math.ceil(start + (x + 1) * step)));
+                    first[x] = Math.min(indices.length, Math.max(0, Math.floor(start + (left + x) * step)));
+                    limit[x] = Math.max(0, Math.min(indices.length, Math.ceil(start + (left + x + 1) * step)));
                 }
                 previous = line;
             }
-            const offset = y * width;
+            const offset = y * stride;
             for (let x = 0; x < width; x++) {
                 const from = first[x], to = limit[x];
                 if (from >= to) continue;
@@ -71,9 +99,9 @@ export class RfWaterfall {
                 for (let i = from + 1; i < to; i++) if (indices[i] > peak) peak = indices[i];
                 pixels[offset + x] = colors[peak];
             }
-            for (let j = y + 1; j < end; j++) pixels.copyWithin(j * width, offset, offset + width);
+            for (let j = y + 1; j < end; j++) pixels.copyWithin(j * stride, offset, offset + width);
         }
-        ctx.putImageData(this.image, 0, 0);
+        ctx.putImageData(image, left, 0, 0, 0, width, height);
     }
 
     push(rows, values, utc, hz, rate, floor, range) {
@@ -90,7 +118,7 @@ export class RfWaterfall {
         // dem staerksten Traeger. Rohwerte fuer die Messanzeige erhalten.
         for (let i = 0; i < copy.length; i++) indices[i] = colorIndex(line, copy[i]);
         this.lines.unshift(line);
-        const start = (this.min - line.min) * line.scale;
+        const start = (this.rasterMin - line.min) * line.scale;
         const step = (this.max - this.min) * line.scale / this.width;
         return x => colorIndex(line, peakAtPixel(copy, x, start, step));
     }

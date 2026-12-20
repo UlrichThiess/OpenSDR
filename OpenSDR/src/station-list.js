@@ -1,10 +1,13 @@
 import { t } from './i18n.js';
-import { programKey, stationMode } from './stations.js';
+import { programKey, sectionIndices, stationMode } from './stations.js';
 
 // Frequenz und Betriebsart muessen exakt passen. Bei gezielter Auswahl auch
 // Gleichwellensender sowie zusammengefasste Zeitplanzeilen unterscheiden.
 function isTuned(row, tuned, service) {
-    if (!tuned || Math.round(row.khz * 1000) !== tuned.hz) return false;
+    if (!tuned) return false;
+    // Bandabschnitte beschreiben die Lage im Band, unabhaengig vom Demodulator.
+    if (row.intervals) return row.intervals.some(({ low, high }) => tuned.hz >= low && tuned.hz < high);
+    if (Math.round(row.khz * 1000) !== tuned.hz) return false;
     if (row.dab || row.dvb) return service != null && row.service === service;
     if (service != null || stationMode(row) !== tuned.mode) return false;
     const choice = tuned.station;
@@ -47,6 +50,12 @@ export function createStationList(scroll, header, list, makeRow) {
             if (!isTuned(row, tuned, selected)) continue;
             if (firstMatch < 0) firstMatch = i;
             lastMatch = i;
+        }
+        // Die Binaersuche findet nur Traeger auf der eingestellten Frequenz.
+        if (direction) for (const i of sectionIndices(rows)) {
+            if (!isTuned(rows[i], tuned, selected)) continue;
+            if (firstMatch < 0 || i < firstMatch) firstMatch = i;
+            if (i > lastMatch) lastMatch = i;
         }
         // Bei gerader Anzahl liegt die Mitte zwischen zwei Zeilen.
         return (firstMatch + lastMatch) / 2;

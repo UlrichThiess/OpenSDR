@@ -229,8 +229,22 @@ export function digitalSources(services, visible) {
     });
 }
 
+// Sortierte Ergebnislisten werden bei einer neuen Suche ersetzt. Pro Liste
+// nur einmal die wenigen Bandplanzeilen zwischen den Einzelsendern suchen.
+const sectionCache = new WeakMap();
+export function sectionIndices(rows) {
+    let indices = sectionCache.get(rows);
+    if (!indices) {
+        indices = [];
+        for (let i = 0; i < rows.length; i++) if (rows[i].intervals) indices.push(i);
+        sectionCache.set(rows, indices);
+    }
+    return indices;
+}
+
 export function inStationRange(row, bounds) {
     if (!bounds) return true;
+    if (row.intervals) return row.intervals.some(({ low, high }) => low <= bounds.max && high > bounds.min);
     const hz = Math.round(row.khz * 1000);
     return hz >= bounds.min && hz <= bounds.max;
 }

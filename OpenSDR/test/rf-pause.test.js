@@ -8,7 +8,7 @@ import { WaterfallTimeline } from '../src/waterfall-time.js';
 import { SpectrumHistory3D } from '../src/spectrum-3d.js';
 import { WaterfallRow } from '../src/waterfall-row.js';
 import { RfWaterfall, peakAtPixel, WaterfallMotion } from '../src/rf-waterfall.js';
-import { dialQueue } from '../src/rc28-controls.js';
+import { DialPan, dialQueue } from '../src/rc28-controls.js';
 import { rfFrequencyBounds } from '../src/rf-frequency.js';
 
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
@@ -22,7 +22,7 @@ function display() {
         createImageData: (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }), putImageData() {} };
     const elements = {
         spectrum: { width: 4, height: 100, getContext: () => ctx },
-        'waterfall-image': { width: 4, height: 100, getContext: () => wctx },
+        'waterfall-image': { width: 4, height: 100, style: {}, getContext: () => wctx },
         'waterfall-time': { width: 4, height: 100 },
         averaging: { value: '0.3' }, 'peak-hold': { value: '10' }, 'waterfall-speed': { value: 'normal' },
         'waterfall-palette': { value: 'classic' }, 'spectrum-palette': { value: 'gray' }, 'spectrum-view': { value: '2d' }, 'spectrum-angle': { value: '0' }, 'sample-rate': { value: '2048000' }
@@ -184,6 +184,81 @@ test('RC-28 bei 0,200 MHz verschiebt die Kurve auch vor dem ersten neuen USB-Blo
     ui.context.clearCharts = () => clears++;
     ui.context.shiftHistory(3999); assert.equal(clears, 0);
     ui.context.shiftHistory(-4000); assert.equal(clears, 1);
+});
+
+test('RC-28 animiert nur die Ansicht, steuert den Tuner direkt an und kehrt ohne Nachlauf um', async () => {
+    const state = { hz:7040000, mode:'USB' }, calls = [];
+    const idle = () => {};
+    let now = 0;
+    const source = main.slice(main.indexOf('async function tune('), main.indexOf('function changeMode('));
+    const tune = vm.runInNewContext(source + 'tune', {
+        state, DialPan, dialSave:null, setTimeout:idle, clearTimeout:idle, performance:{now:()=>now}, plotSpan:()=>96000, isKiwi:()=>false, receiverSource:()=>'usb',
+        $:()=>({}), formatMHz:String, renderDigits:idle, renderPresets:{refreshActive:idle}, cancelDabSearch:idle,
+        dabView:null, dvb:null, dab:{reset:idle}, rds:{reset:idle}, clearRds:idle, audioPlayer:{reset:idle},
+        shiftHistory:idle, scheduleStations:idle, setAxes:idle, persistPreferences:idle, updateReceiverControls:idle,
+        tuner:{set:hz=>calls.push(hz)}
+    });
+    await tune(7060000,{byDial:true});
+    assert.equal(state.hz,7060000);
+    assert.equal(state.mode,'USB');
+    assert.deepEqual(calls,[7060000]);
+    const pan = state.pan;
+    pan.advance(10); assert.equal(pan.hz,7044000);
+    pan.advance(25); assert.equal(pan.hz,7050000);
+    now = 30;
+    await tune(7040000,{byDial:true});
+    assert.equal(state.pan.hz,7050000);
+    state.pan.advance(40); assert.equal(state.pan.hz,7048000);
+    state.pan.advance(80); assert.equal(state.pan.hz,7040000);
+    assert.equal(state.pan.done,false);
+    state.pan.advance(181); assert.equal(state.pan.done,true);
+    assert.deepEqual(calls,[7060000,7040000]);
+    await tune(7045000,{byDial:true});
+    await tune(7100000);
+    assert.equal(state.pan,null);
+    await tune(7300000,{byDial:true});
+    assert.equal(state.pan,null);
+});
+
+test('Horizontales Verschieben kopiert den Bestand und berechnet nur den neuen Rand ohne Drift', () => {
+    const w = 12, h = 4, palette = Array.from({length:256},(_,i) => [i,i,i]);
+    const pixels = new Uint32Array(w*h), columns = [];
+    const ctx = {
+        canvas:{},
+        createImageData: (width,height) => ({ width, height, data:new Uint8ClampedArray(width*height*4) }),
+        putImageData(image,left,y,sx,sy,width,height) {
+            columns.push(width);
+            const bytes = new Uint32Array(image.data.buffer);
+            for (let j=0;j<height;j++) pixels.set(bytes.subarray(j*image.width,j*image.width+width),j*w+left);
+        },
+        drawImage(canvas,from,y,width,height,to) {
+            assert.equal(canvas,ctx.canvas);
+            for (let j=0;j<height;j++) pixels.copyWithin(j*w+to,j*w+from,j*w+from+width);
+        }
+    };
+    const history = new RfWaterfall(), at = x => ({ min:100+x, max:112+x });
+    history.viewport(ctx,w,h,at(0),palette);
+    for (let i=0;i<2;i++) history.push(2,Float32Array.from({length:20},(_,j)=>j+50*i),1000+i,106+i,20,0,255);
+    history.project(ctx,0,w);
+    const original = pixels.slice();
+    const check = (offset,cols) => {
+        columns.length = 0;
+        history.viewport(ctx,w,h,at(offset),palette,true);
+        assert.deepEqual(columns, cols ? [cols] : []);
+        assert.ok(Math.abs(history.rasterMin - history.min) <= .5);
+        const snapshot = pixels.slice();
+        history.project(ctx,0,w);
+        assert.deepEqual(snapshot,pixels);
+    };
+    check(.2,0); check(.4,0); check(.6,1); check(2.7,2); check(5.8,3);
+    check(1,5); check(-3,4); check(-.3,3);
+    assert.deepEqual(pixels,original);
+    history.viewport(ctx,w,h,at(-.3),palette,false);
+    assert.equal(history.rasterMin,99.7);
+    assert.equal(columns.at(-1),w);
+    history.viewport(ctx,w,h,{min:99.7,max:105.7},palette,true);
+    assert.equal(columns.at(-1),w);
+    assert.equal(history.lines.length,2);
 });
 
 test('Kleine Schritte sammeln sich ohne Rundungsdrift oder umlaufende Spitzenwerte', () => {

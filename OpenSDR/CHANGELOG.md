@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.0.17 – RC-28 und Bandabschnitte
+
+- Beim Drehen des ICOM RC-28 bewegen sich Wasserfall, Spektrum und Radioskala gemeinsam. Der Wasserfall übernimmt den vorhandenen Bildausschnitt und berechnet beim Verschieben nur den neu sichtbaren Rand.
+- Die Senderliste markiert den aktuellen Bandabschnitt auch zwischen den Anfangsfrequenzen und bei abweichender Betriebsart. Auf 40 m beginnt SSB bei 7.060 kHz. Von 7.074 bis unter 7.077 kHz ist FT8 markiert.
+- Der Spektrumfilter berücksichtigt auch Bandabschnitte, die vor dem sichtbaren Ausschnitt beginnen.
+
 ## 2.3.0.16 – Senderliste, Radioskala und Wasserfall
 
 - Die Senderliste zentriert die markierten Einträge gemeinsam. Kurze Listen beginnen am oberen Rand.

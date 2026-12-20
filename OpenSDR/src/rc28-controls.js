@@ -23,6 +23,24 @@ export function dialTarget(hz, offset, bands) {
     return Math.max(low, Math.min(high, hz + offset));
 }
 
+// Nur die Anzeige gleitet zwischen den gebuendelten Drehimpulsen. Den
+// Empfaenger immer direkt auf die angeforderte ganze Frequenz abstimmen.
+export class DialPan {
+    constructor(from, target, time) {
+        this.hz = this.from = from;
+        this.target = target;
+        this.start = time;
+    }
+    advance(time) {
+        const previous = this.hz;
+        const elapsed = Math.max(0, time - this.start);
+        this.hz = elapsed >= 50 ? this.target : this.from + (this.target - this.from) * elapsed / 50;
+        // Kurze Luecken zwischen Reports duerfen keinen Vollaufbau ausloesen.
+        this.done = elapsed >= 150;
+        return previous !== this.hz || this.done;
+    }
+}
+
 // Schnelle Reports buendeln. Die Schrittweite gilt zum Zeitpunkt des Impulses.
 export function dialQueue({ read, tune, schedule = setTimeout, cancel = clearTimeout }) {
     let pending = null, timer, remainder = 0, lastStep, lastSource;

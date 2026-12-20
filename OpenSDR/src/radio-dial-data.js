@@ -1,7 +1,7 @@
 import { matchingBands, bandName, bandForStation } from './bands.js';
 import { normalizeBandPlan, europe } from './band-plans.js';
 import { distanceKm } from './locator.js';
-import { fmKey, isOnAir, programKey, stationMode, stationMatcher } from './stations.js';
+import { fmKey, inStationRange, isOnAir, programKey, sectionIndices, stationMode, stationMatcher } from './stations.js';
 import { siteDetails } from './station-location.js';
 import { t } from './i18n.js';
 
@@ -51,7 +51,7 @@ export function dialPlan(region, country) {
         bands.push({ ...band, name });
         if (group !== 'ham') continue;
         const sections = region === '1' ? modesR1[band.segment ? id.replace(/-\d+$/, '') : id] || [] : [];
-        const edges = new Set([low, high]);
+        const edges = new Set([low, high]), intervals = new Map();
         const windows = ft8.map(khz => khz * 1000).filter(hz => hz >= low && hz + 3000 <= high);
         for (const hz of windows) {
             edges.add(hz); edges.add(hz + 3000);
@@ -64,19 +64,28 @@ export function dialPlan(region, country) {
             const label = sections[i + 1];
             if (label && hz < high && sections[i + 2] * 1000 > low) {
                 const mode = sectionMode(label, hz, band.mode);
-                starts.push({ local: true, band: 'ham', station: label === 'DIG' ? t('Digital') : label,
+                intervals.set(i, []);
+                starts.push({ local: true, intervals: intervals.get(i), band: 'ham', station: label === 'DIG' ? t('Digital') : label,
                     alias: label, target: name, khz: Math.max(low, hz) / 1000, mode, country: '', language: '' });
             }
         }
         const sorted = [...edges].sort((a, b) => a - b);
         for (let i = 1; i < sorted.length; i++) {
             const start = sorted[i - 1], end = sorted[i];
-            let label = '';
+            let label = '', section;
             for (let j = 0; j + 2 < sections.length; j += 2) {
-                if (start >= sections[j] * 1000 && start < sections[j + 2] * 1000) label = sections[j + 1];
+                if (start >= sections[j] * 1000 && start < sections[j + 2] * 1000) {
+                    label = sections[j + 1];
+                    section = intervals.get(j);
+                    break;
+                }
             }
             if (windows.some(hz => start >= hz && start < hz + 3000)) label = 'FT8';
-            if (label) modes.push({ low: start, high: end, name: label, mode: sectionMode(label, start, band.mode) });
+            if (!label) continue;
+            const interval = { low: start, high: end, name: label, mode: sectionMode(label, start, band.mode) };
+            modes.push(interval);
+            // Vor und hinter einem FT8-Fenster gilt wieder dieselbe Listenzeile.
+            if (label !== 'FT8') section.push(interval);
         }
     }
     return { bands, modes, markers, starts };
@@ -151,16 +160,29 @@ function lowerBound(entries, khz) {
 
 // Das Verzeichnis bleibt beim Zoomen sortiert. Nur den sichtbaren Teil
 // nach Band, Uhrzeit und Suchtext durchsuchen, einschliesslich beider Raender.
-export function stationWindow(sorted, { min, max }) {
+export function stationWindow(sorted, bounds, includeSections = true) {
+    const { min, max } = bounds;
     const first = lowerBound(sorted, Math.ceil(min) / 1000);
     const end = lowerBound(sorted, (Math.floor(max) + 1) / 1000);
-    return sorted.slice(first, end);
+    if (!includeSections) return sorted.slice(first, end);
+    const rows = [];
+    for (let i = first; i < end; i++) {
+        const row = sorted[i];
+        if (!row.intervals || inStationRange(row, bounds)) rows.push(row);
+    }
+    // Ein schmaler Ausschnitt kann mitten in einem Abschnitt beginnen.
+    const earlier = [];
+    for (const index of sectionIndices(sorted)) {
+        if (index >= first) break;
+        if (inStationRange(sorted[index], bounds)) earlier.push(sorted[index]);
+    }
+    return earlier.length ? earlier.concat(rows) : rows;
 }
 
 // Die eingegebene Frequenz bleibt unveraendert. Ein Nachbarkanal oder ein
 // anderer Treffer der unscharfen Textsuche darf die Betriebsart nicht bestimmen.
 export function modeAtFrequency(hz, directory, plan, date = new Date()) {
-    const rows = stationWindow(directory, { min: hz, max: hz });
+    const rows = stationWindow(directory, { min: hz, max: hz }, false);
     const channel = rows.find(row => row.local && !row.favorite && !row.demo && !row.live);
     if (channel) return channel.mode;
     // AM ist bei internationalen Sendeplaenen meist nur der Standardwert.
@@ -356,6 +378,7 @@ export function localStationRows({ region, country, areas, coverage, range, data
                 const place = detail.startsWith(station + ' · ') ? detail.slice(station.length + 3) : '';
                 const channel = air ? detail.match(/(\d{3}\.\d{3})$/)?.[1] : '';
                 rows.push({ local: true, band, fm, station, target: place, city: place,
+                    ...(rank === 6 && name === 'FT8' ? { intervals: [{ low: target.hz, high: target.hz + width }] } : {}),
                     width, sites: sites?.get(detail), live: rank === 9 ? live.name : '', pi: rank === 9 ? live.pi : '', favorite: rank === 7, demo: rank === 8,
                     khz: target.hz / 1000, mode: target.mode, service: target.service,
                     country: europe.includes(country) && (air || marine || fm || target.mode === 'DAB' || target.mode === 'DVB' || target.mode === null || /^BOS |^CB /.test(name)) ? origin : '',

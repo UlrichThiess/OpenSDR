@@ -105,6 +105,40 @@ test('Die Mitte aller markierten Zeilen folgt der Abstimmung, kurze Listen bleib
     assert.equal(list.style.paddingBottom,'0px');
 });
 
+test('40 m markiert ganze Bandabschnitte unabhaengig vom Modus und beachtet FT8 und beide Grenzen', () => {
+    const rows = localStationRows({ region:'1', country:'DE' })
+        .filter(row => row.intervals && row.khz >= 7000 && row.khz < 7200);
+    // Ein normaler Sender mit Empfangsbreite bleibt ein einzelner Traeger.
+    rows.push({ station:'Einzelstation', local:true, width:9000, mode:'USB', khz:7090 });
+    const scroll = { ownerDocument:{ defaultView:{ ResizeObserver:class {observe(){}} } },
+        addEventListener(){}, clientHeight:114, scrollTop:0 };
+    const list = Object.assign(element(), { style:{setProperty(){}} });
+    const ui = createStationList(scroll, {offsetHeight:0}, list, row => ({
+        ...element(), row, getAttribute(key) { return this[key]; }
+    }));
+    for (const direction of [1,-1,0]) {
+        const input = direction ? rows.slice().sort((a,b) => direction * (a.khz-b.khz)) : rows;
+        for (const [hz,name] of [[7039999,'CW'],[7040000,'Digital'],[7059999,'Digital'],[7060000,'SSB'],
+            [7073999,'SSB'],[7074000,'FT8'],[7076999,'FT8'],[7077000,'SSB'],[7090001,'SSB'],
+            [7199999,'SSB'],[7200000,null]]) {
+            ui.show(input,{hz,direction,tuned:{hz,mode:'USB'}});
+            const marked = list.children.filter(child => child['aria-current'] === 'true');
+            assert.deepEqual(marked.map(child => child.row.station), name ? [name] : [], String(hz));
+            if (!name) continue;
+            const y = parseFloat(list.style.paddingTop) + (list.children.indexOf(marked[0]) + .5) * 38;
+            assert.equal(y - scroll.scrollTop,57);
+        }
+    }
+    const sorted = rows.slice().sort((a,b) => a.khz-b.khz);
+    for (const [min, max, names] of [[7074100,7076900,['FT8']], [7077000,7078000,['SSB']],
+        [7073900,7077100,['SSB','FT8']], [7059900,7060000,['Digital','SSB']]]) {
+        const bounds = { min, max };
+        assert.deepEqual(stationWindow(sorted,bounds).map(row => row.station), names);
+        assert.deepEqual(matchingStations(sorted,{bounds}).map(row => row.station), names);
+    }
+    assert.equal(modeAtFrequency(7077500,sorted,dialPlan('1','DE')),'LSB');
+});
+
 test('Ein gezielt gewaehlter Gleichwellensender bleibt auch nach Gruppierung und Neuaufbau markiert', () => {
     const scroll = { ownerDocument:{ defaultView:{ ResizeObserver:class {observe(){}} } },
         addEventListener(){}, clientHeight:114, scrollTop:0 };

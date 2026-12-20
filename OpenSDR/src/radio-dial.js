@@ -566,7 +566,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
     let source, index, profile, plan, data, loading, failed = false;
     let hovered = null, paintedHover = null, cache = {};
     let hits = [], frame = 0, signature, width, height, plotHeight;
-    function refresh() {
+    function refresh(immediate = false) {
         if (!toggle.checked) {
             if (frame) cancelAnimationFrame(frame);
             if (canvas.hidden && !frame && !signature) return;
@@ -577,7 +577,11 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
             failed = false;
             return;
         }
-        if (!frame) frame = requestAnimationFrame(paint);
+        // In der laufenden Abstimm-Animation bereits im selben Bild zeichnen.
+        if (immediate === true) {
+            if (frame) cancelAnimationFrame(frame);
+            paint();
+        } else if (!frame) frame = requestAnimationFrame(paint);
     }
     function paint() {
         frame = 0;

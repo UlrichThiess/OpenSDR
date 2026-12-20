@@ -2,7 +2,7 @@ import { wireBandPicker } from './band-picker.js';
 import { createStationList } from './station-list.js';
 import { sortStations, stationCells, stationBandName, stationBandHelp, stationCount } from './station-view.js';
 import { renderKiwiThroughput } from './kiwi-throughput.js';
-import { initRc28 } from './rc28-controls.js';
+import { DialPan, initRc28 } from './rc28-controls.js';
 import { initKiwiNameDialog } from './kiwi-name-dialog.js';
 import { KiwiClient, KIWI_SPAN, KIWI_MODES } from './kiwi-client.js';
 import { initSourceMenu, kiwiSourceName } from './source-menu.js';
@@ -108,7 +108,7 @@ function updateLocator() {
     $('locator-countries').textContent = invalid ? '?' : matches.join(' · ');
 }
 const receiverProfiles = new ReceiverProfiles(preferences.receiverProfiles, preferences.controls);
-let preferencesReady = false;
+let preferencesReady = false, dialSave;
 
 const $ = (id) => document.getElementById(id);
 const reportError = initErrorDialog({ dialog: $('error-dialog'), text: $('error-text'), close: $('error-close') });
@@ -340,7 +340,7 @@ const rfZoom = createRfZoom(state, (previous, manualResolution) => {
     }
 });
 function plotSpan(id = 'spectrum') { return Number($('sample-rate').value) / rfZoom[id].getFactor(); }
-function plotBounds() { return rfZoom.spectrum.bounds(state.hz, Number($('sample-rate').value)); }
+function plotBounds(hz = state.pan?.hz ?? state.hz) { return rfZoom.spectrum.bounds(hz, Number($('sample-rate').value)); }
 function plotCenter() { const bounds = plotBounds(); return (bounds.min + bounds.max) / 2; }
 function stepSize() { return state.step; }
 
@@ -359,6 +359,7 @@ function clearWaterfall() {
     waterfallTimeline.reset();
     waterfallSamples.reset();
     const canvas = $('waterfall-image');
+    canvas.style.translate = '';
     paintWaterfallTimeline($('waterfall-time'), waterfallTimeline);
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#0c1724';
@@ -367,30 +368,41 @@ function clearWaterfall() {
 
 function setAxes() {
     const width = $('spectrum').clientWidth;
-    const signature = `${state.hz}/${plotCenter()}/${plotSpan('spectrum')}/${width}`;
+    const hz = state.pan?.hz ?? state.hz;
+    const signature = `${hz}/${plotCenter()}/${plotSpan('spectrum')}/${width}`;
     if (axisSignature === signature) return;
     axisSignature = signature;
-    scheduleStations();
+    if (!state.pan) scheduleStations();
     if (width <= 0) return;
-    plotMenu?.refresh();
-    rfFrequencyScale?.refresh();
-    radioDial?.refresh();
-    const ticks = frequencyTicks(plotCenter(), plotSpan('spectrum'), width, locale, state.hz);
+    if (!state.pan || hz === state.hz) {
+        plotMenu?.refresh();
+        rfFrequencyScale?.refresh();
+    }
+    radioDial?.refresh(!!state.pan);
+    const ticks = frequencyTicks(plotCenter(), plotSpan('spectrum'), width, locale, hz);
     for (const id of ['spectrum', 'waterfall']) axisTicks.set(id, ticks);
-    $('rf-frequency-ticks').replaceChildren(...ticks.map((tick) => {
-        const marker = document.createElement('span');
+    const scale = $('rf-frequency-ticks');
+    while (scale.children.length > ticks.length) scale.lastElementChild.remove();
+    ticks.forEach((tick, i) => {
+        const marker = scale.children[i] || document.createElement('span');
         marker.className = `frequency-tick${tick.major ? ' major' : ''}${tick.center ? ' center' : ''}`;
         marker.style.left = `${tick.position * 100}%`;
         if (tick.label) {
-            const label = document.createElement('span'); label.className = 'frequency-tick-label'; label.textContent = tick.label;
+            marker.removeAttribute('aria-hidden');
+            const label = marker.firstElementChild || document.createElement('span');
+            label.className = 'frequency-tick-label';
+            if (label.textContent !== tick.label) label.textContent = tick.label;
             label.style.transform = `translateX(calc(-50% + ${tick.labelOffset}px))`;
-            marker.append(label);
-        } else marker.setAttribute('aria-hidden', 'true');
-        return marker;
-    }));
+            if (!label.parentNode) marker.append(label);
+        } else {
+            marker.firstElementChild?.remove();
+            marker.setAttribute('aria-hidden', 'true');
+        }
+        if (!marker.parentNode) scale.append(marker);
+    });
 }
 
-async function tune(hz, { scan = false, dvbScan = false, mode, station } = {}) {
+async function tune(hz, { scan = false, dvbScan = false, mode, station, byDial = false } = {}) {
     if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(100000, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
         showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
     }
@@ -407,13 +419,18 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station } = {}) {
     const previous = state.hz;
     state.hz = Math.round(hz);
     state.tunedStation = station;
-    updateReceiverControls();
+    const from = state.pan?.hz ?? previous;
+    state.pan = byDial && Math.abs(state.hz - from) < plotSpan() / 2
+        ? new DialPan(from, state.hz, performance.now()) : null;
+    if (!byDial) updateReceiverControls();
+    else if (receiverSource() === 'sdrplay') updateRspLna();
     renderPresets.refreshActive();
     dabView?.setFrequency(state.hz);
     dvb?.setFrequency(state.hz, dvbScan);
     $('frequency').value = formatMHz(state.hz);
     renderDigits();
-    setAxes();
+    if (state.pan) scheduleStations();
+    else setAxes();
     if (previous === state.hz && !scan) {
         stationFocusHz = state.hz;
         renderStations();
@@ -426,7 +443,10 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station } = {}) {
     audioPlayer.reset();
     rds.reset();
     clearRds();
-    persistPreferences();
+    if (byDial) {
+        clearTimeout(dialSave);
+        dialSave = setTimeout(persistPreferences, 200);
+    } else persistPreferences();
     if (isKiwi()) kiwi?.configure(); else await tuner.set(state.hz);
 }
 
@@ -757,7 +777,7 @@ async function startKiwi(audioReady) {
         clearCharts(); rds.reset(); clearRds();
         audioPlayer.setDigital(true);
         kiwi = new KiwiClient({ url: reply.connectionUrl, player: audioPlayer,
-            view: () => ({ ...plotBounds(), resolution: spec.length }),
+            view: () => ({ ...plotBounds(state.hz), resolution: spec.length }),
             tuning: () => ({ hz: state.hz, mode: state.mode, bandwidth: Number($('bandwidth').value), cw: Number($('cw-tone').value) }),
             onError: error => {
                 state.playing = false; audioPlayer.stop().catch(() => {});
@@ -1130,7 +1150,7 @@ function renderStations() {
     const area = $('station-area').value, id = $('station-band').value;
     const band = stationBands.get(id) || stationAreas.get(area);
     const spectrum = $('station-spectrum').checked;
-    const bounds = spectrum ? plotBounds() : null;
+    const bounds = spectrum ? plotBounds(state.hz) : null;
     const tv = state.mode === 'DVB' && dvb?.services().some(r => r.video);
     const digital = state.mode === 'DAB' || tv;
     const showLive = digital && !query && area === 'all' && !spectrum;
@@ -1237,7 +1257,7 @@ function paintGrid(ctx, width, height) {
     }
     ctx.strokeStyle = '#24384a';
     for (let n = 1; n < 4; n++) { const y = n * height / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
-    const tunedX = (state.hz - plotBounds().min) / plotSpan() * width;
+    const tunedX = ((state.pan?.hz ?? state.hz) - plotBounds().min) / plotSpan() * width;
     if (tunedX >= 0 && tunedX <= width) {
         ctx.strokeStyle = '#328479';
         ctx.beginPath(); ctx.moveTo(tunedX, 0); ctx.lineTo(tunedX, height); ctx.stroke();
@@ -1262,7 +1282,10 @@ function paintCharts(utc = Date.now()) {
     const wctx = waterfall.getContext('2d');
     const palette = waterfallScheme($('waterfall-palette').value).rgb;
     const view = plotBounds(), rate = Number($('sample-rate').value);
-    waterfallSamples.viewport(wctx, waterfall.width, waterfall.height, view, palette);
+    waterfallSamples.viewport(wctx, waterfall.width, waterfall.height, view, palette, !!state.pan);
+    const fraction = (waterfallSamples.rasterMin - view.min) / (view.max - view.min);
+    const translate = fraction ? (100 * fraction) + '%' : '';
+    if (waterfall.style.translate !== translate) waterfall.style.translate = translate;
     const threeD = $('spectrum-view').value === '3d';
     if (!threeD) paintGrid(ctx, chart.width, chart.height);
     const activeSpectrum = isKiwi() ? kiwi : spectrum;
@@ -1304,7 +1327,7 @@ function paintCharts(utc = Date.now()) {
         spectrumHistory.paint(ctx, { width: chart.width, height: chart.height, bounds,
             perspective: Number($('spectrum-angle').value),
             colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, palette: $('spectrum-palette').value,
-            rate, centerHz: state.hz, peakRate: measured, peakCenterHz: centerHz, zoom: state.zoom, offset: state.frequencyOffset, ticks: axisTicks.get('spectrum') || [],
+            rate, centerHz: state.pan?.hz ?? state.hz, peakRate: measured, peakCenterHz: centerHz, zoom: state.zoom, offset: state.frequencyOffset, ticks: axisTicks.get('spectrum') || [],
             ratio,
             peaks: $('peak-hold').value !== 'off' ? levels.peaks : null });
     } else paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
@@ -1549,12 +1572,18 @@ function updateReceiverControls() {
     $('rsp-bias').disabled = tuner !== '2';
     if (tuner !== '2') $('rsp-bias').checked = false;
     $('rsp-gr').disabled = $('rsp-agc').checked;
+    updateRspLna();
+    updateUsbDeviceLabel();
+}
+
+// Beim Drehen ist nur die LNA-Grenze frequenzabhaengig.
+function updateRspLna() {
+    const tuner = $('rsp-tuner').value;
     const maximum = rspLnaMax(state.hz, tuner, tuner === '1' ? $('rsp-antenna').value : 'sma');
     for (const option of $('rsp-lna').options) option.disabled = Number(option.value) > maximum;
     if (Number($('rsp-lna').value) > maximum) {
         $('rsp-lna').value = String(maximum);
     }
-    updateUsbDeviceLabel();
 }
 
 function wireControls() {
@@ -1788,6 +1817,7 @@ function currentPreferences() {
 }
 function persistPreferences() {
     if (!preferencesReady) return;
+    clearTimeout(dialSave);
     if (!writeLocal(preferencesKey, currentPreferences())) showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true);
 }
 
@@ -1836,7 +1866,9 @@ function loop(time) {
     if (kiwi && !kiwi.closed) kiwi.trace.frame();
     // Beim Andocken haben Zeiger und Layout Vorrang vor den aufwendigen Canvas-Zeichnungen.
     const visible = !document.hidden && !document.querySelector('.dock-layout.dragging');
-    const moving = visible && rfZoom.spectrum.advance(time);
+    const pan = visible && state.pan?.advance(time);
+    if (state.pan?.done) state.pan = null;
+    const moving = visible && (rfZoom.spectrum.advance(time) || pan);
     const drawing = visible && displayClock.ready(time);
     const measuring = performanceDiagnostics.active;
     if (measuring) performanceDiagnostics.frame(time, drawing);
@@ -1912,7 +1944,7 @@ initAudioFilterSplit(persistPreferences);
 const rfMeter = initRfMeter(preferences.controls['rf-meter-mode'], persistPreferences);
 const rfSplit = initRfSplit(persistPreferences);
 rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
-    get: plotBounds,
+    get: () => plotBounds(state.hz),
     set: bounds => rfZoom.spectrum.setBounds(bounds, state.hz, Number($('sample-rate').value)),
     limits: () => rfFrequencyBounds(state.hz, Number($('sample-rate').value)),
     reset: () => rfZoom.spectrum.setZoom(0)
@@ -1933,7 +1965,7 @@ rc28 = initRc28({
     settings: preferences.rc28, muted: audioPlayer.getMuted(), save: persistPreferences, report: showMessage,
     read: () => ({ hz: state.hz, step: state.step, busy: state.busy, source: $('source').value,
         bands: isKiwi() ? selectedKiwi()?.bands ?? [MIN_HZ, 30000000] : null }),
-    tune: hz => tune(hz).catch(error => showMessage(error.message, true)),
+    tune: hz => tune(hz, { byDial: true }).catch(error => showMessage(error.message, true)),
     step: delta => renderDigits.moveStep(delta),
     zoom: rfZoom.spectrum
 });
@@ -1941,7 +1973,7 @@ const explanations = initReceiverHelp($('receiver-controls'), $('settings-menu')
 $('help-enabled').addEventListener('change', () => explanations.setEnabled($('help-enabled').checked));
 radioDial = initRadioDial({
     canvas: $('radio-dial'), waterfall: $('waterfall'), toggle: $('radio-dial-enabled'), search: $('station-search'),
-    read: () => ({ ...radioData(), bounds: plotBounds(), center: locatorCenter($('band-locator').value),
+    read: () => ({ ...radioData(), hz: state.pan?.hz ?? state.hz, bounds: plotBounds(), center: locatorCenter($('band-locator').value),
         currentOnly: $('station-now').checked, now: selectedDate() })
 });
 const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', onLeave: id === 'waterfall' ? radioDial.leave : undefined, read: (x, y) => {

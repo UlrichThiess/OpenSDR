@@ -95,13 +95,17 @@ export function initDigits(container, getHz, onChange, onStep, step = 10000) {
             const separator = document.createElement('span'); separator.className = 'digit-separator'; separator.textContent = groupSeparator; separator.setAttribute('aria-hidden', 'true'); container.append(separator);
         }
     }
+    let previous = '';
+    const format = new Intl.NumberFormat(locale);
     const render = () => {
         const value = String(Math.round(getHz())).padStart(10, '0');
         digits.forEach((digit, i) => {
+            if (previous[i] === value[i]) return;
             digit.querySelector('.digit-value').textContent = value[i];
             digit.setAttribute('aria-label', tr`${stepLabel(10 ** (9 - i))}-Ziffer: ${value[i]}`);
         });
-        container.setAttribute('aria-label', tr`Empfangsfrequenz ${new Intl.NumberFormat(locale).format(getHz())} Hz`);
+        previous = value;
+        container.setAttribute('aria-label', tr`Empfangsfrequenz ${format.format(getHz())} Hz`);
     };
     render.moveStep = delta => select(Math.min(9, Math.max(0, selected + delta)));
     select(selected); render();
