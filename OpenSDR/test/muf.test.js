@@ -315,7 +315,7 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
     const muf = initBandMuf({dot,locator,load:async()=>field,clock:()=>now,
         loadFoF2:async()=>{ requests++; return stationField(rows,now,'fof2'); } });
     const dialog = doc.body.children[0];
-    const open = wireBandPicker(button, popup, ()=>[band('ham-20'),band('ham-15')], b => {chosen=b;},muf);
+    const open = wireBandPicker(button, popup, ()=>[band('ham-20'),band('ham-15'),band('fm')], b => {chosen=b;},muf);
     const list = popup.querySelector('#band-options');
     const key = (el,key) => {
         const event = Object.assign(new Event('keydown'),{key});
@@ -323,11 +323,22 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         popup.dispatchEvent(event);
     };
     try {
+        muf.setBand(band('fm'));
+        assert.equal(dot.disabled,true);
+        dot.click();
+        assert.ok(!dialog.open);
         muf.setBand(band('ham-20'));
+        assert.equal(dot.disabled,false);
         open();
         observe([{isIntersecting:true}]);
         await Promise.resolve();
         const [mark,item] = list.children[1].children;
+        const [inactive,fm] = list.children[2].children;
+        assert.equal(inactive.disabled,true);
+        inactive.click();
+        assert.ok(!dialog.open);
+        key(mark,'ArrowDown');
+        assert.equal(doc.activeElement,fm);
         assert.equal(dot.dataset.muf,'below');
         assert.equal(mark.dataset.muf,'above');
         assert.equal(dot.dataset.help,undefined);

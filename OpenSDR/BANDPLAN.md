@@ -49,13 +49,19 @@ Ein leeres Feld verwendet die Region der Browsersprache, etwa Österreich bei `d
 
 ### Umkreis um den Locator
 
-**Einstellungen → Umkreis (km)** grenzt UKW und Flugfunk in der Radioskala und der Senderliste ein. Ein positiver Wert und ein gültiger Locator aktivieren den Filter. Die Luftlinie wird von der Feldmitte zum Senderstandort bzw. zum Bezugspunkt des Flugplatzes berechnet. Der Vergleich nutzt die ungerundete Entfernung. Die Anzeige rundet auf ganze Kilometer. Ein leeres Feld oder 0 deaktiviert die Begrenzung.
+**Einstellungen → Umkreis (km)** legt den Radius für VHF und UHF fest. Ein positiver Wert und ein gültiger Locator ermöglichen den Schalter **Umkreis** in der Senderliste. Die Auswahl gilt auch für die Radioskala. Die Luftlinie wird von der Feldmitte zum Senderstandort bzw. zum Bezugspunkt des Flugplatzes berechnet. Der Vergleich nutzt die ungerundete Entfernung. Die Anzeige rundet auf ganze Kilometer. Ein leeres Feld oder 0 deaktiviert die Begrenzung.
 
 Der Kreis umfasst auch Nachbarländer außerhalb des Locatorfeldes. Die übrigen Bänder und die separate Favoritenleiste bleiben unverändert.
 
 - Alle 5.019 Flugfunkzeilen enthalten Koordinaten von [OurAirports](https://ourairports.com/data/). Sie beziehen sich auf den Flugplatz. Die tatsächliche Funkanlage kann abweichend platziert sein.
-- 4.719 UKW-Einträge enthalten Standortkoordinaten aus den [UKW-Tabellen](THIRD_PARTY_NOTICES.md#ukw-tabellen). Davon entfallen 2.748 auf Deutschland, 1.459 auf Österreich, 443 auf die Schweiz, 45 auf Luxemburg und 24 auf Frankreich (Mulhouse und Mont Pilat). Reine Empfangsbeobachtungen, RDS-Namen, eigene Favoriten ohne Standort und unklare Zuordnungen erscheinen bei aktivem Filter nicht als zusätzliche UKW- oder Flugfunkeinträge.
+- 4.719 UKW-Einträge enthalten Standortkoordinaten aus den [UKW-Tabellen](THIRD_PARTY_NOTICES.md#ukw-tabellen). Davon entfallen 2.748 auf Deutschland, 1.459 auf Österreich, 443 auf die Schweiz, 45 auf Luxemburg und 24 auf Frankreich (Mulhouse und Mont Pilat). Einträge ohne Koordinaten bleiben im gewählten Länderprofil auch bei aktivem Umkreis sichtbar.
 - Bei gleicher Frequenz und gleichem Standort werden bekannte Namensvarianten eines Programms zusammengefasst. Beispielsweise ergänzte die ausführliche deutsche UKW-Tabelle die bisherige Angabe SWR3 am Blauen um eine Regionalbezeichnung. Angezeigt wird der Kurzname. Gleichnamige Sender an unterschiedlichen Standorten sowie unterschiedliche Programme am selben Standort bleiben getrennt.
+
+### Amateurfunk-Relais
+
+Der [HearHam-Export](https://hearham.com/repeaters) vom 20. Dezember 2026 liefert 17.075 Ausgaben in 53 unterstützten Ländern und Gebieten, davon 504 in Deutschland. Erfasst sind als betriebsbereit gemeldete Relais mit Frequenzversatz im Empfangsbereich. Der Eintrag verwendet die Ausgabefrequenz in Hz. Die Eingabe des Relais wird nicht als zweiter Sender angelegt. Mehrere Betriebsarten eines Rufzeichens auf einer Frequenz im selben Land werden zusammengefasst. Für die Plausibilitätsprüfung dienen unter anderem die [Rufzeichenreihen der ITU](https://www.itu.int/gladapp/Allocation/CallSigns). Die Ortsangaben sind Näherungswerte. Sie erlauben keine Aussage über die tatsächliche Reichweite.
+
+Zur Aktualisierung aus dem Projektordner „OpenSDR“ mit „npm run update:repeaters“ den Export neu abrufen oder mit „npm run update:repeaters -- /Pfad/zur/v1.json“ eine lokale Kopie verarbeiten. „npm run build“ bindet die Daten in das lokale Senderpaket ein. Eine Verbindung zu HearHam ist beim Empfang nicht erforderlich.
 
 ### Europäische Profile vom 16. Dezember 2026
 

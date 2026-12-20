@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.2.2 – Amateurfunk-Relais und Umkreisfilter
+
+- Senderliste und Radioskala enthalten die Ausgabefrequenzen der Amateurfunk-Relais von HearHam. Der Schalter **Umkreis** filtert VHF und UHF nach Entfernung ab dem Locator. Sender ohne Koordinaten bleiben sichtbar.
+- Die Markierung folgt auch bei UKW, DAB und DVB der Empfangsfrequenz. **Spektrum** bleibt bei einer Suche unverändert. Die Liste beginnt direkt mit dem Suchfeld. Die Senderdetails enthalten weder den Radioskala-Vorspann noch die Bandbreite.
+- In der MUF-Weltkarte erscheint beim Ziehen eine greifende Hand, sonst ein Fadenkreuz. Für Bänder außerhalb des MUF-Bereichs bleibt der Punkt ohne Link sichtbar.
+- Beim RSPduo zeigt ein Balken in der Empfänger-Kopfzeile das Verhältnis von gemessenem zu benötigtem USB-Durchsatz.
+
 ## 2.3.2.1 – Short Path und Long Path auf der MUF-Weltkarte
 
 - Vom Locator zum Mauszeiger zeigt die Karte den kurzen Weg (SP) durchgezogen und den langen Weg (LP) gestrichelt.

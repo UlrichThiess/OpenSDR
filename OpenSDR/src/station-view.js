@@ -115,16 +115,15 @@ function sourceDetails(row, center) {
     if (row.local && !row.dvb) {
         const sites = row.sites?.map(site => siteDetails(site, center, { multiline: true }));
         return [
-            line(row.demo ? t('Testsignal') : t('Radioskala'),
-                row.station, row.alias !== row.station && row.alias, row.target, countryName(row)),
-            line(field(t('Kanal'), row.channel), row.width && radioFrequency(row.width), field(t('Programm-ID'), row.service)),
+            line(row.demo && t('Testsignal'), row.repeater && t('Relais'), countryName(row), !sites?.length && row.target),
+            line(field(t('Kanal'), row.channel), field(t('Programm-ID'), row.service)),
             ...new Set(sites || []),
             row.live && line(row.fm ? 'RDS' : 'DAB', row.live, row.pi && 'PI ' + row.pi)
         ];
     }
     if (row.fm) return [
         line('OnAir', row.station, row.city, countryName(row)),
-        line(row.services, row.bandwidth && row.bandwidth + ' MHz', Number.isFinite(row.snr) && 'SNR ' + row.snr + ' dB'),
+        line(row.services, Number.isFinite(row.snr) && 'SNR ' + row.snr + ' dB'),
         line(field(t('Beobachtungen'), row.reports), [row.firstSeen, row.lastSeen].filter(Boolean).join(' – '))
     ];
     if (row.dab || row.dvb) {

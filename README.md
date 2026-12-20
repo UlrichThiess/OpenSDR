@@ -16,7 +16,7 @@ Die Bandpunkte vergleichen die Bandgrenzen mit der MUF(3000) am Locator. Aktuell
 
 ### Bandwahl und Senderliste
 
-In **Bandwahl / Senderliste** ein Band wählen oder nach Sender, Frequenz und Sprache suchen. `BBC English` findet die englischsprachigen Sendungen der BBC in Liste und Radioskala. Ein Klick auf einen Treffer stellt Frequenz und Betriebsart ein, markiert alle Treffer auf derselben Frequenz und lässt die Suche aktiv. Per Rechtsklick sucht **Alternativen…** nach weiteren Frequenzen des Senders. **Favorit…** übernimmt den gewählten Eintrag. **Spektrum** begrenzt die Liste auf den sichtbaren Ausschnitt. **Zeitplan** zeigt die zur gewählten UTC-Zeit vorgesehenen Sender an.
+In **Bandwahl / Senderliste** ein Band wählen oder nach Sender, Frequenz und Sprache suchen. `BBC English` findet die englischsprachigen Sendungen der BBC in Liste und Radioskala. Ein Klick auf einen Treffer stellt Frequenz und Betriebsart ein, markiert alle Treffer auf derselben Frequenz und lässt die Suche aktiv. Per Rechtsklick sucht **Alternativen…** nach weiteren Frequenzen des Senders. **Favorit…** übernimmt den gewählten Eintrag. **Spektrum** begrenzt die Liste auch bei einer Suche auf den sichtbaren Ausschnitt. **Zeitplan** zeigt die zur gewählten UTC-Zeit vorgesehenen Sender an.
 
 Beim Verweilen auf einer Zeile zeigt das Erklärungsfenster Name, Frequenz, Modulation, Sendeleistung, Herkunftsland, Zielgebiet, Sendeort und Koordinaten, soweit bekannt. Mit Locator folgen Peilung und Entfernung zum Sender, danach die Ausrichtung der Sendeantenne. Alle Sendezeiten und Sprachen bleiben auch mit Zeitfilter sichtbar.
 
@@ -34,7 +34,7 @@ Der **ICOM RC-28** unterstützt fünf Geschwindigkeitsstufen für die Abstimmung
 
 **Einstellungen → Radioskala** blendet Bänder, Betriebsarten und mögliche Sender im Signal-Wasserfall ein. Ein Klick auf einen Namen oder Rahmen stellt Frequenz und Betriebsart ein. Die Markierungen folgen der Abstimmung und dem Zoom. Empfangene RDS- und DAB-Namen haben Vorrang.
 
-Mit **Locator** und **Umkreis (km)** lassen sich UKW-Sender und Flugplätze in der Skala und der Senderliste auf bekannte Standorte in der Nähe begrenzen. Bei automatischer Länderwahl berücksichtigt das Feld JN37SV beispielsweise Deutschland und Frankreich. Ohne Locator dient die Browsersprache als Vorgabe.
+Die Senderliste und die Radioskala enthalten auch die Ausgabefrequenzen von Amateurfunk-Relais. Mit **Locator** und **Umkreis (km)** blendet der Schalter **Umkreis** auf VHF und UHF bekannte Standorte außerhalb des Radius aus. Einträge ohne Koordinaten bleiben sichtbar. Bei automatischer Länderwahl berücksichtigt das Feld JN37SV beispielsweise Deutschland und Frankreich. Ohne Locator dient die Browsersprache als Vorgabe.
 
 [Radioskala ausprobieren](https://opensdr.io/#radioskala) · [Datenquellen und Grenzen](OpenSDR/BANDPLAN.md)
 
@@ -118,7 +118,7 @@ The dots compare each band’s limits with MUF(3000) at the locator. Map data co
 
 ### Band selection and station list
 
-Select a band or search by station, frequency and language. `BBC English` finds English-language BBC broadcasts in the station list and on the dial. Click a result to tune in and highlight all matches on that frequency. The search stays active. Right-click a station and choose **Alternatives…** to find other frequencies or **Favorite…** to save that entry. **Spectrum** limits the list to the visible range. **Schedule** shows stations scheduled to be on air at the selected UTC time.
+Select a band or search by station, frequency and language. `BBC English` finds English-language BBC broadcasts in the station list and on the dial. Click a result to tune in and highlight all matches on that frequency. The search stays active. Right-click a station and choose **Alternatives…** to find other frequencies or **Favorite…** to save that entry. **Spectrum** limits the list to the visible range, including during searches. **Schedule** shows stations scheduled to be on air at the selected UTC time.
 
 Hover over a row to see the name, frequency, modulation, transmitter power, country of origin, target area, transmitter site and coordinates where available. With a locator set, the next line gives the bearing and distance to the transmitter followed by the direction of its antenna. All broadcast times and languages remain visible even with the schedule filter enabled.
 
@@ -136,7 +136,7 @@ The **ICOM RC-28** tuning knob supports five speed settings.
 
 Enable **Settings → Radio dial** to show bands, modes and possible stations on the signal waterfall. Click a name or an outline to tune to the frequency and select the mode. Labels follow tuning and zoom. Station names received via RDS or DAB take precedence.
 
-Use **Locator** and **Radius (km)** to limit FM stations and airfields on the dial and in the station list to known locations nearby. With automatic country selection, the grid square JN37SV includes Germany and France. Without a locator, OpenSDR uses the browser language as the default.
+The station list and dial also include amateur radio repeater outputs. Set **Locator** and **Radius (km)** to use the **Radius** switch on VHF and UHF. It hides stations outside the radius and keeps entries without coordinates visible. With automatic country selection, the grid square JN37SV includes Germany and France. Without a locator, OpenSDR uses the browser language as the default.
 
 [Try the radio dial](https://opensdr.io/#radioskala) · [Data sources and limitations](OpenSDR/BANDPLAN.md)
 

@@ -10,14 +10,12 @@ function sameStation(row, choice) {
         row.siteCode === choice.siteCode && row.powerWatts === choice.powerWatts && row.service === choice.service;
 }
 
-function isCarrier(row, tuned, service) {
-    // Die Markierung gilt fuer den Traeger. Die einzelne Station bleibt fuer
-    // den Favoritennamen und die Dienstwahl im Multiplex erhalten.
+function isFavoriteCandidate(row, tuned) {
+    // Fuer den Favoritennamen die einzelne Station bzw. RDS-Kennung bevorzugen.
     const choice = tuned.station;
     if (choice && !choice.intervals && !choice.dialName) {
         return Math.round(row.khz * 1000) === Math.round(choice.khz * 1000);
     }
-    if (service != null) return Math.round(row.khz * 1000) === tuned.hz;
     if (row.dab || row.dvb) return false;
     if (!stationWidth(row) && stationMode(row) !== tuned.mode) return false;
     return !row.fm || !tuned.live || programKey(row.station) === programKey(tuned.live);
@@ -27,7 +25,7 @@ function isCarrier(row, tuned, service) {
 // Bei gleichem Abstand laufende Sendungen bevorzugen, dann die Listenreihenfolge.
 export function favoriteStationName(rows, tuned, date) {
     if (tuned.station?.dialName) return rows.find(row => sameStation(row, tuned.station))?.station;
-    const candidates = rows.filter(row => !row.intervals && !row.unknown && !row.favorite && isCarrier(row, tuned));
+    const candidates = rows.filter(row => !row.intervals && !row.unknown && !row.favorite && isFavoriteCandidate(row, tuned));
     const distance = row => Math.abs(Math.round(row.khz * 1000) - tuned.hz);
     const active = row => row.fm || row.local || (row.sources || [row]).some(source => isOnAir(source, date));
     candidates.sort((a, b) => distance(a) - distance(b) || Number(active(b)) - Number(active(a)));
@@ -84,6 +82,10 @@ export function createStationList(scroll, header, list, makeRow) {
     function findActiveCenter() {
         marked.clear();
         if (!tuned || !rows.length) return -1;
+        // Nur ein expliziter Listenklick grenzt ueberlappende Traeger ein.
+        // RDS-Name und Programmauswahl im Multiplex aendern die Frequenzmarkierung nicht.
+        const choice = tuned.station;
+        const carrier = choice && !choice.intervals && !choice.dialName ? Math.round(choice.khz * 1000) : null;
         let firstMatch = -1, lastMatch = -1;
         for (const block of blocks) {
             if (tuned.hz < block.low || tuned.hz > block.high) continue;
@@ -91,7 +93,7 @@ export function createStationList(scroll, header, list, makeRow) {
                 const row = rows[i];
                 if (!stationCovers(row, tuned.hz)) continue;
                 if (!row.intervals) {
-                    if (!isCarrier(row, tuned, selected)) continue;
+                    if (carrier !== null && Math.round(row.khz * 1000) !== carrier) continue;
                     if (firstMatch < 0) firstMatch = i;
                     lastMatch = i;
                 }

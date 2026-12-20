@@ -30,7 +30,7 @@ export const controlDefaults = {
     'spectrum-angle': 0, 'audio-spectrum-angle': 0,
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
     // Die Senderliste startet unabhaengig vom zuletzt gewaehlten Band mit Alle.
-    'station-search': '', 'station-area': 'all', 'station-band': 'all', 'station-spectrum': false, 'station-now': false,
+    'station-search': '', 'station-area': 'all', 'station-band': 'all', 'station-spectrum': false, 'station-radius': true, 'station-now': false,
     'station-date': '', 'station-time': '',
     'band-locator': '', 'band-radius': '', 'band-search': ''
 };
@@ -71,7 +71,7 @@ export function normalizePreferences(value, now = new Date()) {
     const config = object(value), input = migratePlotControls(object(config.controls)), details = object(config.details), scope = object(config.scope);
     const mode = choice(config.mode, Object.keys(bandwidthOptions), 'WBFM');
     const controls = { ...controlDefaults };
-    for (const id of ['help-enabled', 'news-ticker-enabled', 'radio-dial-enabled', 'agc', 'stereo', 'station-spectrum', 'station-now', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
+    for (const id of ['help-enabled', 'news-ticker-enabled', 'radio-dial-enabled', 'agc', 'stereo', 'station-spectrum', 'station-radius', 'station-now', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
     // Bisherigen Ein/Aus-Schalter auch aus alten JSON-Sicherungen uebernehmen.
     for (const id of ['peak-hold', 'audio-peak-hold']) controls[id] = choice(input[id], ['10', '20', '30', 'Infinity', 'off'], input[id] === true ? 'Infinity' : 'off');
     controls['audio-level-offset'] = range(input['audio-level-offset'], -120, 120, 0);

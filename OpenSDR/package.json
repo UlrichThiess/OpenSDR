@@ -1,6 +1,6 @@
 {
   "name": "opensdr",
-  "version": "2.3.2.1",
+  "version": "2.3.2.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "test": "node --test test/*.test.js",
     "update:eibi": "node scripts/update-eibi.mjs",
     "update:hfcc": "node scripts/update-hfcc.mjs",
+    "update:repeaters": "node scripts/update-repeaters.mjs",
     "update:fm": "node scripts/update-fm.mjs"
   },
   "dependencies": {

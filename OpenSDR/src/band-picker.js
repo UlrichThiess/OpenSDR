@@ -46,7 +46,7 @@ export function wireBandPicker(button, popup, getBands, choose, muf) {
                 dot.type = 'button';
                 dot.setAttribute('aria-haspopup', 'dialog');
                 dot.setAttribute('aria-controls', 'muf-dialog');
-                dot.addEventListener('click', () => { close(); muf.open(); });
+                dot.addEventListener('click', () => { if (!dot.disabled) { close(); muf.open(); } });
                 muf.decorate(dot, band);
                 row.append(dot, item);
             }
@@ -104,6 +104,7 @@ export function wireBandPicker(button, popup, getBands, choose, muf) {
         else if (event.key === 'Tab') { close(); button.focus(); return; }
         else return;
         event.preventDefault();
+        if (next?.disabled) next = entries.find(row => row.dot === next)?.item;
         next?.focus();
     });
     const outside = event => {

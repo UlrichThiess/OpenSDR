@@ -218,6 +218,14 @@ test('Senderrahmen gelten von der Untergrenze bis unmittelbar vor die Obergrenze
     assert.deepEqual(active(6153000,b),['A','B']);
     assert.deepEqual(active(6153000,{dialName:'B',khz:6150,width:9000}),active(6153000));
     assert.deepEqual(active(6154500),['C']);
+    for (const [khz, extra] of [[98500,{fm:true}], [220352,{dab:true}], [570000,{dvb:true}],
+        [438700,{mode:'NBFM',width:12500}]]) {
+        const channels = ['A','B'].map(station => ({station,khz,...extra}));
+        for (const delta of [0,5000]) {
+            ui.show(channels,{direction:1,tuned:{hz:khz*1000+delta,mode:'USB',live:'A'}});
+            assert.deepEqual(list.children.map(el=>el['aria-current']),['true','true']);
+        }
+    }
 });
 
 test('Alle Sender gleicher Frequenz bleiben nach Listenklick, Filterung und Neuaufbau markiert', () => {
@@ -245,7 +253,7 @@ test('Alle Sender gleicher Frequenz bleiben nach Listenklick, Filterung und Neua
     assert.deepEqual(show(rows[1],6150000,'AM',rows.map(r=>({...r}))), [true,true,true]);
     assert.deepEqual(show(rows[1],6150000,'AM',[rows[1],rows[2],{...rows[0],khz:6150.001,width:9000}]),[true,true,false]);
     assert.deepEqual(show(undefined,6150001), [false,false,false]);
-    assert.deepEqual(show(undefined,6150000,'USB'), [false,false,false]);
+    assert.deepEqual(show(undefined,6150000,'USB'), [true,true,true]);
     const otherSlot = {...rows[0], start:300};
     show(otherSlot,6150000,'AM',[rows[0],rows[1],otherSlot]);
     assert.equal(scroll.scrollTop,0);
@@ -391,7 +399,10 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     $('station-search').value = 'BBC English';
     app.searchStations();
     assert.equal($('station-now').checked, false);
-    assert.equal($('station-spectrum').checked, false);
+    assert.equal($('station-spectrum').checked, true);
+    assert.equal(result.length,0);
+    $('station-spectrum').checked = false;
+    app.renderStations();
     assert.equal($('station-utc').hidden,true);
     assert.equal(refreshed,1);
     assert.equal(area.value,'all');

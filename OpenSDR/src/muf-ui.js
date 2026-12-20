@@ -95,7 +95,9 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock }) {
     function decorate(mark, band) {
         const status = mufBandState(band, reading);
         mark.dataset.muf = status;
-        mark.setAttribute('aria-label', [mt('title'), band && stationBandName(band), reading && mufReading(reading),
+        mark.disabled = status === 'neutral';
+        mark.setAttribute('aria-haspopup', mark.disabled ? 'false' : 'dialog');
+        mark.setAttribute('aria-label', [mt('title'), band && stationBandName(band), !mark.disabled && reading && mufReading(reading),
             band && status !== 'unknown' && mt(status)].filter(Boolean).join(' · '));
     }
     function update() {
@@ -177,6 +179,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock }) {
     canvas.addEventListener('pointerdown', e => {
         if (e.button !== 0 || !view || drag) return;
         canvas.setPointerCapture(e.pointerId);
+        canvas.dataset.dragging = '';
         drag = { view, id:e.pointerId, x:e.clientX, y:e.clientY };
         inspect(e.offsetX,e.offsetY);
     });
@@ -193,7 +196,12 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock }) {
         }
         inspect(e.offsetX,e.offsetY);
     });
-    canvas.addEventListener('lostpointercapture', () => { drag = null; });
+    function endDrag(event) {
+        if (event && drag?.id !== event.pointerId) return;
+        drag = null;
+        delete canvas.dataset.dragging;
+    }
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, endDrag);
     canvas.addEventListener('pointerleave', () => inspect());
     canvas.addEventListener('wheel', e => {
         e.preventDefault();
@@ -220,12 +228,13 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock }) {
     opacity.addEventListener('input', draw);
     refresh.addEventListener('click', () => feeds[mode].refresh(true));
     dialog.addEventListener('close', () => {
-        drag = render = cursor = null;
+        endDrag();
+        render = cursor = null;
         sync();
         returnFocus.focus({preventScroll:true});
     });
     new win.ResizeObserver(draw).observe(canvas);
-    dot.addEventListener('click', () => open());
+    dot.addEventListener('click', () => { if (!dot.disabled) open(); });
     locator.addEventListener('input', () => { update(); sync(); });
     doc.addEventListener('visibilitychange', sync);
     update();

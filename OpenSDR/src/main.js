@@ -80,6 +80,7 @@ import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { bandGroups, bandCenter, bandForStation, matchingBands, bandSettings } from './bands.js';
 import { locatorCenter, locatorCountries, locatorRange, normalizeLocator } from './locator.js';
+import { regionalStations } from './repeaters.js';
 import { kiwiCountry } from './kiwi-countries.js';
 import { countries, europe, browserCountry } from './band-plans.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
@@ -187,7 +188,15 @@ rspProvider.onThroughput = measurement => {
         showMessage('⚠ RSPduo · ' + t(message));
     }
     output.classList.toggle('warning', warning);
-    $('rsp-throughput-row').dataset.helpDetail = measurement ? rates : '';
+    const meter = $('rsp-throughput-row');
+    const ratio = measurement?.expected > 0 && Number.isFinite(measurement.actual) ? measurement.actual / measurement.expected : null;
+    const percent = Math.max(0, Math.min(100, Math.round(100 * ratio)));
+    meter.dataset.status = ratio === null ? 'measuring' : measurement.timeout || ratio < .8 ? 'dropouts'
+        : ratio < .95 || warning ? 'uneven' : 'stable';
+    meter.style.setProperty('--rate-fill', percent + '%');
+    meter.setAttribute('aria-valuenow', String(percent));
+    meter.setAttribute('aria-valuetext', rates);
+    meter.dataset.helpDetail = measurement ? rates : '';
     output.textContent = (warning ? '⚠ ' : '') + (measurement ? usbRateText(measurement.actual) + ' MB/s' : '—');
 };
 const usbProvider = new UsbReceiverProvider(rspProvider);
@@ -1032,9 +1041,14 @@ let directoryData, directoryCountry, directoryCache;
 function radioData() {
     const name = state.playing && (state.mode === 'WBFM' ? rds.stationName : state.mode === 'DAB' ? state.dabEnsemble : '');
     const areas = dialCountries();
-    const coverage = stationRange ? [...new Set([...areas, ...stationRange.nearby])] : areas;
+    const radius = $('station-radius');
+    const disabled = !stationRange || state.hz < 30e6 || state.hz >= 3e9;
+    if (radius.disabled !== disabled) radius.disabled = disabled;
+    const range = !disabled && radius.checked ? stationRange : null;
+    const coverage = range ? [...new Set([...areas, ...range.nearby])] : areas;
+    const stations = regionalStations(state.stations, state.repeaters, areas, range);
     return {
-        hz: state.hz, stations: state.stations, favorites: state.custom, range: stationRange, coverage,
+        hz: state.hz, stations, favorites: state.custom, range, coverage,
         region: bandRegion(), country: bandCountry(), areas, dab: dabChannels,
         demo: $('source').value === 'demo' && !['DAB','DVB'].includes(state.mode),
         live: name ? { name, pi: state.mode === 'WBFM' ? $('rds-pi').textContent : '', mode: state.mode, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
@@ -1059,8 +1073,7 @@ function stationDirectory() {
     lastLiveStation = input.live?.name;
     const key = JSON.stringify([input.region, input.areas, areaKey, input.range, input.favorites, input.demo, input.live, input.live && input.hz]);
     if (directoryCache?.key !== key || directoryCache.sources !== input.stations || directoryCache.data !== directoryData) {
-        const sources = input.stations.filter(row => !row.fm || (!input.range && input.areas.includes(row.country || 'DE')));
-        const rows = mergeStations(sources, localStationRows({ ...input, data: directoryData }));
+        const rows = mergeStations(input.stations, localStationRows({ ...input, data: directoryData }));
         rows.sort((a, b) => a.khz - b.khz);
         directoryCache = { key, sources: input.stations, data: directoryData, rows };
     }
@@ -1165,7 +1178,6 @@ function searchStations() {
     if ($('station-search').value.trim()) {
         beforeStationSearch ??= stationSelection;
         setStationBands('all', 'all');
-        $('station-spectrum').checked = false;
         $('station-now').checked = false;
         updateStationSchedule();
     } else if (beforeStationSearch) {
@@ -1241,11 +1253,6 @@ function renderStations({ saved } = {}) {
     const tv = state.mode === 'DVB' && dvb?.services().some(r => r.video);
     const digital = state.mode === 'DAB' || tv;
     const showLive = digital && !query && !spectrum && (area === 'all' || id === (tv ? 'tv' : 'dab'));
-    $('station-live').hidden = !showLive;
-    if (showLive) {
-        $('station-heading').textContent = tv ? dvb.standard() : t('DAB-Programme');
-        $('station-kind').textContent = tv ? dvb.standard()+' · '+formatMHz(state.hz)+' MHz' : t('LIVE · DAB / DAB+');
-    }
     const channel = tv && dvbChannels.find(c => c.hz === state.hz)?.number;
     const services = tv ? dvb.services().filter(r => r.video).map(r => ({
         local:true, dvb:true, mode:'DVB', khz:state.hz/1000, channel:channel || dvb.standard(),
@@ -1286,6 +1293,7 @@ async function loadStations() {
     try {
         const data = window.OpenSDRStations;
         if (data) {
+            state.repeaters = data.repeaters;
             state.stations = [...applyHfcc(parseEibi(data.eibi), data.hfcc), ...pirateObservations(), ...parseFm(data.fm)];
             renderStations();
             return;
@@ -1302,6 +1310,10 @@ async function loadStations() {
         state.stations = [...applyHfcc(schedule, hfcc), ...pirateObservations()];
         const fm = await fetch(`${base}fm-de.csv`);
         if (fm.ok) state.stations.push(...parseFm(await fm.text()));
+        try {
+            const repeaters = await fetch(base + 'repeaters.json');
+            if (repeaters.ok) state.repeaters = await repeaters.json();
+        } catch (error) { console.warn('[OpenSDR] HearHam', error); }
         renderStations();
     } catch (error) {
         state.stationError = t('Senderliste nicht verfügbar.');
@@ -1788,6 +1800,10 @@ function wireControls() {
     $('station-search').addEventListener('input', searchStations);
     $('station-search').addEventListener('keydown', event => tuneStationSearch(event).catch(error => showMessage(error.message, true)));
     $('station-spectrum').addEventListener('change', renderStations);
+    $('station-radius').addEventListener('change', () => {
+        radioDial.refresh();
+        renderStations();
+    });
     bandMuf = initBandMuf({ dot:$('station-muf'), locator:$('band-locator') });
     displayStationBand();
     wireStationBands();

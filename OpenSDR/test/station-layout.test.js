@@ -16,7 +16,7 @@ test('Rechte Spalte im Standardlayout und nach dem Laden', () => {
 test('Senderliste startet direkt mit Suche und Filter, Programmdaten bleiben fuer Live-Empfang', () => {
     const read = file => readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
     const html = read('index.html');
-    assert.ok(html.includes('id="station-live" hidden'));
+    assert.doesNotMatch(html + read('main.js'), /station-live|station-heading|station-kind|station-description/);
     assert.ok(html.includes('id="station-search"'));
     assert.ok(html.includes('id="station-band"'));
     assert.doesNotMatch(html + read('main.js'), /Sender finden|Sender, Kanäle und Sendepläne|OpenSDR · EiBi · OnAir|OnAir UKW · lokale Kopien/);

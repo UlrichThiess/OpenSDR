@@ -84,13 +84,15 @@ export function locatorRange(value, radius) {
     const center = locatorCenter(value);
     const km = Number(radius);
     if (!center || !Number.isFinite(km) || km <= 0) return null;
-    const { lat, lon } = center;
+    return { ...center, km, nearby: countriesNear(center, km) };
+}
+
+export function countriesNear({lat,lon}, km) {
     // Das umschliessende Rechteck waehlt nur die Datenpakete aus. Die genaue
     // Entfernung wird fuer jeden Standort auf der Kugel berechnet.
     const dy = km / earthKm / rad;
     const dx = Math.abs(lat) + dy >= 90 ? 180 : Math.asin(Math.sin(dy * rad) / Math.cos(lat * rad)) / rad;
-    const nearby = countriesInBox([lon - dx, lat - dy, lon + dx, lat + dy], borders);
-    return { lat, lon, km, nearby };
+    return countriesInBox([lon - dx, lat - dy, lon + dx, lat + dy], borders);
 }
 
 export function distanceKm(center, latitude, longitude) {

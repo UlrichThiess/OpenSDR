@@ -1,3 +1,4 @@
+import { regionalStations } from '../src/repeaters.js';
 import { kiwiCountry } from '../src/kiwi-countries.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -636,16 +637,17 @@ test('Live-Namen erzeugen keinen Zusatztreffer, gleichnamige Standorte und ander
 function locatorControls() {
     const field = { value: '', setAttribute(key, value) { this[key] = value; } };
     const radius = { value: '150' }, kiwi = {}, output = {};
-    const controls = { 'band-locator': field, 'band-radius': radius, 'locator-countries': output,
+    const toggle = {checked:true, disabled:true}, state = {hz:99500000, stations:[]};
+    const controls = { 'station-radius':toggle, 'band-locator': field, 'band-radius': radius, 'locator-countries': output,
         source: { value: 'usb' } };
     const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const setup = source.slice(source.indexOf('let automaticCountries'), source.indexOf('const receiverProfiles ='));
     const radio = source.slice(source.indexOf('function radioData()'), source.indexOf('function stationDirectory()'));
     const api = runInNewContext(setup + radio + '({ updateLocator, radioData })', {
         $: id => controls[id], normalizeLocator, locatorCountries, locatorRange, countries, browserCountry: 'DE',
-        kiwiCountry, isKiwi: () => !!kiwi.gps, selectedKiwi: () => kiwi, state: {}, dabChannels
+        kiwiCountry, isKiwi: () => !!kiwi.gps, selectedKiwi: () => kiwi, state, regionalStations, dabChannels
     });
-    return { field, radius, kiwi, output, ...api };
+    return { field, radius, kiwi, output, toggle, state, ...api };
 }
 
 test('JN22AA erlaubt einen Umkreis ohne Land im Feld und beachtet bekannte Kiwi-Standorte', () => {
@@ -692,6 +694,28 @@ test('Nur ein gültiger Locator aktiviert den Radius, auch nach Korrektur oder L
     assert.equal(radioData().range, null);
 });
 
+test('Umkreisschalter wirkt nur mit Locator und Radius bei VHF und UHF', () => {
+    const { field, radius, state, toggle, updateLocator, radioData } = locatorControls();
+    field.value = 'JN37TV';
+    radius.value = '20';
+    updateLocator();
+    for (const [hz,on] of [[7.04e6,false],[29.699e6,false],[30e6,true],[145.75e6,true],[438.7e6,true],[1296e6,true],[27e6,false]]) {
+        state.hz = hz;
+        assert.equal(!!radioData().range,on);
+        assert.equal(toggle.disabled,!on);
+        assert.equal(toggle.checked,true);
+    }
+    state.hz = 145750000;
+    toggle.checked = false;
+    assert.equal(radioData().range,null);
+    assert.equal(toggle.disabled,false);
+    radius.value = '0';
+    updateLocator();
+    assert.equal(radioData().range,null);
+    assert.equal(toggle.disabled,true);
+    assert.equal(normalizePreferences({controls:{'station-radius':false}}).controls['station-radius'],false);
+});
+
 test('Umkreis ab Feldmitte trifft Blauen, Flugplatz Freiburg und grenzueberschreitend Mulhouse', () => {
     const fr = JSON.parse(readFileSync(new URL('../public/radio-dial-eu.json', import.meta.url))).FR;
     const input = km => {
@@ -715,21 +739,29 @@ test('Umkreis ab Feldmitte trifft Blauen, Flugplatz Freiburg und grenzueberschre
     const rows = localStationRows(input(30));
     assert.ok(rows.some(r => r.station === 'EDTF INFO' && r.city.includes('21 km') && r.channel === '118.255'));
     assert.ok(rows.some(r => r.station === 'Ici Alsace' && r.country === 'FR' && r.city.includes('28 km')));
-    assert.ok(rows.every(r => !r.fm && r.band !== 'air' || r.city.includes(' km')));
+    for (const row of rows.filter(r=>r.fm || r.band==='air')) {
+        const site = row.sites[0], km = distanceKm(input(30).range,site.lat,site.lon);
+        if (Number.isFinite(km)) assert.ok(km <= 30 && row.city.includes(' km'));
+        else assert.doesNotMatch(row.city,/Infinity/);
+    }
     assert.equal(at(102600000, { ...input(30), coverage: ['DE'], query: 'Mulhouse' }).length, 0);
     assert.ok(rows.some(r => r.station === 'CB Kanal 80'));
 });
 
-test('Aktiver Radius sperrt UKW- und Flugfunkzeilen ohne Standort, selbst bei gleichnamiger Quelle', () => {
+test('Aktiver Radius behaelt UKW- und Flugfunkeintraege ohne Standort', () => {
     const hz = 99500000;
     const input = { hz, country: 'DE', region: '1', range: locatorRange('JN37TV', 100),
         index: [{ fm: true, khz: 99500, station: 'OnAir', city: 'Beobachtung' }],
         live: { name: 'RDS', mode: 'WBFM', width: 150000 }, favorites: [{ name: 'Test', hz, mode: 'WBFM' }],
         data: { fm: [[995, 'Radio Beispiel · Ort']], air: [[118005,'TEST','Ort','TWR']] } };
-    assert.deepEqual(at(hz, input), []);
-    assert.deepEqual(at(118000000, input), []);
+    const group = at(hz,input)[0];
+    assert.deepEqual(group.choices.map(row=>row.name).sort(), ['OnAir','RDS','Radio Beispiel','Test']);
+    assert.equal(at(118000000, input)[0].name, 'TEST TWR');
+    assert.doesNotMatch(group.details.join(' '), /Infinity/);
     assert.ok(at(hz, { ...input, range: null })[0].details.includes('Radio Beispiel · Ort'));
-    assert.ok(localStationRows(input).every(r => !r.fm && r.band !== 'air'));
+    const local = localStationRows(input);
+    assert.ok(local.some(r=>r.fm && r.station==='Radio Beispiel'));
+    assert.ok(local.some(r=>r.band==='air' && r.station==='TEST TWR'));
     const controls = { 'band-radius': '30', 'band-locator': 'JN37TV', 'band-country': 'auto' };
     const saved = parseBackup(JSON.stringify(createBackup({ preferences: { controls } })), createBackup({}));
     assert.equal(saved.preferences.controls['band-radius'], '30');
@@ -757,5 +789,5 @@ test('UKW-Beobachtungen ohne Namen bleiben auf der Skala auffindbar, auch im Gre
     assert.equal(entry.target.mode, 'WBFM');
     assert.deepEqual(entry.details, ['Programm unbekannt · Musterort']);
     assert.deepEqual(at(97000000, { ...options, areas:['FR'] }), []);
-    assert.deepEqual(at(97000000, { ...options, range:{lat:48,lon:7,km:50} }), []);
+    assert.deepEqual(at(97000000, { ...options, range:{lat:48,lon:7,km:50} }), [entry]);
 });

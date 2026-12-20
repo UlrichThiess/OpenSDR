@@ -221,7 +221,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         sites?.push({ name, place, lat, lon });
         if (!prior || name.length < prior.name.length) fmRows.set(key, { hz, name, place, origin, station, km, sites });
     }
-    const distanceText = km => km === undefined ? '' : ' · ' + Math.round(km) + ' km';
+    const distanceText = km => !Number.isFinite(km) ? '' : ' · ' + Math.round(km) + ' km';
     let origin = country;
     function add(hz, width, name, rank = 1, detail = name, mode = 'NBFM', tuneHz = hz, service, station, sites) {
         // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
@@ -262,8 +262,11 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             if (!slots.length) continue;
             if (slots.length !== sources.length) row = groupSchedules(slots)[0];
         }
-        if (row.fm) {
-            if (areas.includes(row.country || 'DE') && !range) {
+        if (row.repeater) {
+            const detail = [row.station, t('Relais'), row.format, location(row.sites[0])].filter(Boolean).join(' · ');
+            add(hz, row.width, row.station, 4, detail, row.mode, hz, undefined, row);
+        } else if (row.fm) {
+            if (areas.includes(row.country || 'DE')) {
                 origin = row.country || 'DE';
                 collectFm(hz, row.station, row.city, row);
                 origin = country;
@@ -307,7 +310,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
                     const hz = freq * 100000;
                     if (hz < min || hz > max) continue;
                     const km = range ? distanceKm(range, lat, lon) : undefined;
-                    if (range && km > range.km) continue;
+                    if (range && (Number.isFinite(km) ? km > range.km : !areas.includes(origin))) continue;
                     const [name, ...place] = label.split(' · ');
                     collectFm(hz, name, place.join(' · '), undefined, km, lat, lon);
                 }
@@ -317,7 +320,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
                     const f = airCarrier(channel);
                     if (f === null || f < min || f > max) continue;
                     const km = range ? distanceKm(range, lat, lon) : undefined;
-                    if (range && km > range.km) continue;
+                    if (range && (Number.isFinite(km) ? km > range.km : !areas.includes(origin))) continue;
                     const name = code + ' ' + type;
                     add(f, channel % 25 ? 7000 : 12000, name, type === 'TWR' ? 5 : 3,
                         name + ' · ' + place + distanceText(km) + ' · ' + channelName('', (channel / 1000).toFixed(3)), 'AM',
@@ -348,20 +351,18 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             'WBFM', row.hz, undefined, row.station, row.sites);
     }
     origin = country;
-    const needsSite = hz => range && ((hz >= 87500000 && hz <= 108000000) || (hz >= 118000000 && hz < 137000000));
-    if (demo && !range) add(99500000, channelWidths.WBFM, 'TESTFM', 8, undefined, 'WBFM');
+    if (demo) add(99500000, channelWidths.WBFM, 'TESTFM', 8, undefined, 'WBFM');
     if (live) {
         const mode = live.mode || 'WBFM', key = programKey(live.name);
         const matches = groups.get(tuned)?.filter(row => row.target.mode === mode && programKey(row.name) === key);
         if (matches?.length) {
             // Der Decoder kennt das Programm, aber nicht zwingend den Sendestandort.
             for (const row of matches) row.rank = 9;
-        } else if (!needsSite(tuned)) add(tuned, live.width, live.name, 9, undefined, mode);
+        } else add(tuned, live.width, live.name, 9, undefined, mode);
     }
     // Nur an derselben Frequenz und nur vollstaendige Sendernamen vergleichen.
     const nameKey = value => fold(value).trim().replace(/\s+/g, ' ');
     for (const row of favorites) {
-        if (needsSite(row.hz)) continue;
         const name = nameKey(row.name);
         // Ein gleichnamiger Favorit darf einen ausgeblendeten Sender nicht zurueckholen.
         if (index.length) {

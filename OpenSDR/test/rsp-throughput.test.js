@@ -94,7 +94,7 @@ test('RSPduo zeigt Ist im Titel und Soll im Hinweis und meldet einen Engpass nur
     const main = readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
     const code = main.slice(main.indexOf('const usbRateFormat'),main.indexOf('const usbProvider ='));
     let warning = false;
-    const row = { dataset:{} };
+    const row = { dataset:{}, style:{setProperty(k,v){this[k]=v;}}, setAttribute(k,v){this[k]=v;} };
     const output = {classList:{contains:()=>warning,toggle:(_,on)=>{ warning=on; }}};
     const messages = [], logs = [], rspProvider = {};
     vm.runInNewContext(code,{locale:'de-DE',rspProvider,$:id=>id==='rsp-throughput-row'?row:output,t:x=>x,dvb:null,
@@ -103,6 +103,9 @@ test('RSPduo zeigt Ist im Titel und Soll im Hinweis und meldet einen Engpass nur
     const sample = {actual:22e6,expected:8e6*1024/336,warning:true};
     report(sample); report(sample);
     assert.equal(output.textContent,'⚠ 22,00 MB/s');
+    assert.equal(row.style['--rate-fill'],'90%');
+    assert.equal(row.dataset.status,'uneven');
+    assert.equal(row['aria-valuenow'],'90');
     assert.equal(row.dataset.helpDetail,'22,00 / 24,38 MB/s');
     assert.equal(messages.length,1);
     assert.equal(logs.length,1);
@@ -110,7 +113,13 @@ test('RSPduo zeigt Ist im Titel und Soll im Hinweis und meldet einen Engpass nur
     assert.equal(output.textContent,'24,40 MB/s');
     assert.equal(row.dataset.helpDetail,'24,40 / 24,38 MB/s');
     assert.equal(warning,false);
+    assert.equal(row.style['--rate-fill'],'100%');
+    assert.equal(row.dataset.status,'stable');
+    report({...sample,actual:0,timeout:true});
+    assert.equal(row.style['--rate-fill'],'0%');
+    assert.equal(row.dataset.status,'dropouts');
     report(null);
+    assert.equal(row.dataset.status,'measuring');
     assert.equal(output.textContent,'—');
     assert.equal(row.dataset.helpDetail,'');
 });

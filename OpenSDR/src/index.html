@@ -222,7 +222,7 @@
             <div id="kiwi-throughput" hidden tabindex="0" role="meter" aria-valuemin="0" aria-valuemax="100">
               <span class="sr-only"></span><output aria-live="off"></output>
             </div>
-            <div id="rsp-throughput-row" tabindex="0" hidden data-help="Gemessener / benötigter Durchsatz in MB/s vor der Signalverarbeitung. Eine Warnung erscheint bei zwei Messungen in Folge unter 95 % des Sollwerts oder wenn der Datenstrom ausbleibt.">
+            <div id="rsp-throughput-row" tabindex="0" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="USB-Durchsatz" hidden data-help="Gemessener / benötigter Durchsatz in MB/s vor der Signalverarbeitung. Eine Warnung erscheint bei zwei Messungen in Folge unter 95 % des Sollwerts oder wenn der Datenstrom ausbleibt.">
               <label class="sr-only" for="rsp-throughput">USB-Durchsatz</label>
               <output id="rsp-throughput" aria-live="off">—</output>
             </div>
@@ -366,7 +366,7 @@
       </section>
 
       <section class="stations-card" aria-label="Senderverzeichnis">
-        <div class="stations-head"><div id="station-live" hidden><span class="section-label" id="station-kind"></span><h2 id="station-heading"></h2><p id="station-description">Programme des empfangenen Senderpakets</p></div>
+        <div class="stations-head">
           <label class="search-field"><span class="sr-only">Sender, Sprache, Ort, MHz / kHz</span><input id="station-search" type="search" placeholder="Sender, Sprache, Ort, MHz / kHz" /></label>
           <div class="stations-filter">
             <label class="time-field station-band"><span>Bereich</span><select id="station-area"><option value="all">Alle</option></select></label>
@@ -380,6 +380,7 @@
             <p id="band-status" class="band-status" role="status"></p>
             <div class="station-options">
               <label class="time-field station-schedule"><span>Spektrum</span><input id="station-spectrum" class="settings-switch" type="checkbox" role="switch" /></label>
+              <label class="time-field station-schedule"><span>Umkreis</span><input id="station-radius" class="settings-switch" type="checkbox" role="switch" checked disabled /></label>
               <label class="time-field station-schedule"><span>Zeitplan</span><input id="station-now" class="settings-switch" type="checkbox" role="switch" /></label>
             </div>
             <div class="station-utc" id="station-utc" hidden>

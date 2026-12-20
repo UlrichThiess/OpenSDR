@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.3.2.1', error, stack: error?.stack,
+            const details = { version: '2.3.2.2', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.3.2.1" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.3.2.2" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.2.1</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.2.2</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -222,7 +222,7 @@
             <div id="kiwi-throughput" hidden tabindex="0" role="meter" aria-valuemin="0" aria-valuemax="100">
               <span class="sr-only"></span><output aria-live="off"></output>
             </div>
-            <div id="rsp-throughput-row" tabindex="0" hidden data-help="Gemessener / benötigter Durchsatz in MB/s vor der Signalverarbeitung. Eine Warnung erscheint bei zwei Messungen in Folge unter 95 % des Sollwerts oder wenn der Datenstrom ausbleibt.">
+            <div id="rsp-throughput-row" tabindex="0" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="USB-Durchsatz" hidden data-help="Gemessener / benötigter Durchsatz in MB/s vor der Signalverarbeitung. Eine Warnung erscheint bei zwei Messungen in Folge unter 95 % des Sollwerts oder wenn der Datenstrom ausbleibt.">
               <label class="sr-only" for="rsp-throughput">USB-Durchsatz</label>
               <output id="rsp-throughput" aria-live="off">—</output>
             </div>
@@ -366,7 +366,7 @@
       </section>
 
       <section class="stations-card" aria-label="Senderverzeichnis">
-        <div class="stations-head"><div id="station-live" hidden><span class="section-label" id="station-kind"></span><h2 id="station-heading"></h2><p id="station-description">Programme des empfangenen Senderpakets</p></div>
+        <div class="stations-head">
           <label class="search-field"><span class="sr-only">Sender, Sprache, Ort, MHz / kHz</span><input id="station-search" type="search" placeholder="Sender, Sprache, Ort, MHz / kHz" /></label>
           <div class="stations-filter">
             <label class="time-field station-band"><span>Bereich</span><select id="station-area"><option value="all">Alle</option></select></label>
@@ -380,6 +380,7 @@
             <p id="band-status" class="band-status" role="status"></p>
             <div class="station-options">
               <label class="time-field station-schedule"><span>Spektrum</span><input id="station-spectrum" class="settings-switch" type="checkbox" role="switch" /></label>
+              <label class="time-field station-schedule"><span>Umkreis</span><input id="station-radius" class="settings-switch" type="checkbox" role="switch" checked disabled /></label>
               <label class="time-field station-schedule"><span>Zeitplan</span><input id="station-now" class="settings-switch" type="checkbox" role="switch" /></label>
             </div>
             <div class="station-utc" id="station-utc" hidden>
@@ -507,9 +508,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.3.2.1"></script>
+  <script defer src="./assets/stations.js?v=2.3.2.2"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.3.2.1"></script>
+  <script defer src="./assets/app.js?v=2.3.2.2"></script>
 </body>
 </html>

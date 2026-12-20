@@ -80,7 +80,7 @@ test('Erklaerung erhaelt Sendeplan, Beobachtungen, RDS, Standort ohne Favoriten'
     const station = mergeStations(observations,local).find(r=>r.station==='SWR3');
     const help = stationHelp({ ...station, sources:[...station.sources, {local:true,favorite:true,station:'Eigener Name'}] });
     for (const part of ['Blauen','47.75°','7.68°','SWR3 Baden','OnAir','SNR 42 dB','Service A','2026-01-01','2026-12-03','Beobachtungen 3','RDS','D3A5']) assert.ok(help.includes(part),part);
-    assert.doesNotMatch(help,/SWR1|Favoriten|Eigener Name/);
+    assert.doesNotMatch(help,/SWR1|Favoriten|Eigener Name|Radioskala|150 kHz|0\.2 MHz/);
     const digital = dabStationRows([{sid:4,label:'Dlf',format:'DAB+',start:13,subch:9}],220352000,'Live','11C');
     const [service] = digitalSources(digital, [{mode:'DAB',local:true,khz:220352,station:'Deutschlandfunk',target:'DR Deutschland'},
         {mode:'DAB',local:true,khz:220352,station:'Deutschlandfunk Kultur',target:'Anderes Programm'}]);
@@ -110,7 +110,8 @@ test('Bandauswahl nutzt den regionalen Plan und die Anzahl nach der Filterung', 
     assert.match(html, /id="station-band"[^>]+aria-haspopup="dialog"/);
     assert.doesNotMatch(html, /id="station-tune-band"/);
     assert.match(html, /Spektrum<\/span><input id="station-spectrum"[^>]+role="switch"/);
-    assert.ok(html.indexOf('id="station-spectrum"') < html.indexOf('id="station-now"'));
+    assert.ok(html.indexOf('id="station-spectrum"') < html.indexOf('id="station-radius"'));
+    assert.ok(html.indexOf('id="station-radius"') < html.indexOf('id="station-now"'));
     assert.match(html, /Zeitplan<\/span><input id="station-now"[^>]+role="switch"/);
     assert.ok(html.indexOf('id="station-now"') < html.indexOf('id="station-date"'));
     assert.doesNotMatch(html, /UTC \/ Modus|station-schedule-state|station-use-frequency|Empfangsfrequenz suchen|Zeitplan beachten/);
