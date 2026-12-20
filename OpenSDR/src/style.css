@@ -1008,7 +1008,7 @@ main { padding: 6px 0; min-width: 0; }
     .dvb-usb-label { display:none; }
 }
 
-/* Gleiche Abmessungen fuer Empfaengerauswahl und MUF-Karte. */
+/* Gleiche Abmessungen fuer Empfaengerauswahl und MUF-Weltkarte. */
 .kiwi-dialog[open] { height: calc(48dvh + 222px); }
 .kiwi-results { flex: 1 1 auto; }
 @media (max-width: 640px) { .kiwi-dialog[open] { height: calc(42dvh + 280px); } }

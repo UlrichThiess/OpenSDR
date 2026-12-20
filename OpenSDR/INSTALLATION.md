@@ -24,7 +24,7 @@ Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken s
 
 ## KiwiSDR ohne eigene Hardware
 
-OpenSDR 2.3.1 benötigt für KiwiSDR nur einen Browser und eine Internetverbindung. Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Für die Webseite genügt statisches Hosting. Ein Vermittlungsdienst entfällt.
+OpenSDR 2.3.2 benötigt für KiwiSDR nur einen Browser und eine Internetverbindung. Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Für die Webseite genügt statisches Hosting. Ein Vermittlungsdienst entfällt.
 
 1. **Einstellungen → Quelle → KiwiSDR…** öffnen und das Land wählen.
 2. Bei einem verfügbaren Empfänger auf **+** klicken, den Namen prüfen und speichern. Der Empfang startet sofort.
@@ -54,9 +54,13 @@ Beide Befehle aktualisieren Webseite und Programm gemeinsam. Bei manuell verscho
 
 Für die Bereitstellung das Release-Archiv einschließlich Quellen und Lizenztexten entpacken und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Statisches Hosting genügt für USB, Testsignal und KiwiSDR. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
 
-## Feste Version 2.3.1 installieren
+## MUF-Weltkarte
 
-Das [Release 2.3.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.1) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
+Die Karte öffnet sich unter **Einstellungen → MUF-Weltkarte…** direkt unter **Umkreis (km)** oder über den Punkt in der Bandwahl. Für aktuelle MUF(3000)- und foF2-Daten benötigt der Browser eine HTTPS-Verbindung zu [prop.kc2g.com](https://prop.kc2g.com/about/). Die Karte ist ohne Locator nutzbar. Mit Locator kommen die farbige Bandbewertung, Peilung und Entfernung hinzu. Der Locator bleibt lokal. Die mitgelieferten Senderlisten funktionieren auch ohne Kartendaten.
+
+## Feste Version 2.3.2 installieren
+
+Das [Release 2.3.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
 
 1. Unter **Assets → Source code (zip)** herunterladen und vollständig entpacken.
 2. Im entpackten Hauptverzeichnis `index.html` in Chrome/Edge öffnen und den Startbutton verwenden oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 OpenSDR/scripts/serve.py --root .`, danach `http://127.0.0.1:4173/` öffnen. Die Anwendung lässt sich auch direkt über `OpenSDR/index.html` öffnen.
@@ -66,7 +70,7 @@ Beim Aktualisieren auf dem Webserver die Webseite und die Anwendung zusammen aus
 Alternativ einen getrennten Checkout der festen Version anlegen:
 
 ```sh
-git clone --branch v2.3.1 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.3.1
+git clone --branch v2.3.2 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.3.2
 ```
 
 Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Bei einer Git-Installation bleibt `main` auf dem aktuellen Release. Für vierstellige Zwischenstände kann mit `git clone --branch develop https://github.com/UlrichThiess/OpenSDR.git OpenSDR-Entwicklung` eine separate Kopie angelegt werden. `Update.command` unter macOS und `git pull --ff-only` aktualisieren jeweils den gewählten Branch. Vor einer Umstellung unter **Einstellungen → Sichern…** sichern. Bei einem Wechsel der Browseradresse die Sicherung unter **Laden…** importieren.

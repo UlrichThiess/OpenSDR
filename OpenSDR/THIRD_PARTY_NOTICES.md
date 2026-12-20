@@ -74,7 +74,7 @@ Die Grenzen sind mit 0,15 Grad Toleranz vereinfacht und auf drei Nachkommastelle
 
 ## MUF-Weltkarte
 
-Die MUF(3000)-Konturen stammen von [Andrew Rodland, KC2G](https://prop.kc2g.com/about/). Die Messwerte stellen die Ionosondenbetreiber über GIRO und INGV zur Verfügung. [Beteiligte und Quellen](https://prop.kc2g.com/acknowledgments/). Der Browser ruft die [aktuellen Konturen](https://prop.kc2g.com/renders/current/mufd-normal-now.geojson) oder ersatzweise die [Stationsmessungen](https://prop.kc2g.com/api/stations.json) direkt von prop.kc2g.com ab. Der Anbieter erhält die IP-Adresse, der Locator und die Empfangsfrequenz bleiben lokal. Das Release enthält keine Kopie der Messdaten. Die Hintergrundkarte verwendet die mitgelieferten Ländergrenzen von Natural Earth.
+Die Konturen für MUF(3000) und foF2 stammen von [Andrew Rodland, KC2G](https://prop.kc2g.com/about/). Die Messwerte stellen die Ionosondenbetreiber über GIRO und INGV zur Verfügung. [Beteiligte und Quellen](https://prop.kc2g.com/acknowledgments/). Der Browser ruft die Konturen für [MUF(3000)](https://prop.kc2g.com/renders/current/mufd-normal-now.geojson) oder [foF2](https://prop.kc2g.com/renders/current/fof2-normal-now.geojson) und bei Bedarf die [Stationsmessungen](https://prop.kc2g.com/api/stations.json) direkt von prop.kc2g.com ab. Der Anbieter erhält die IP-Adresse, der Locator und die Empfangsfrequenz bleiben lokal. Das Release enthält keine Kopie der Messdaten. Die Hintergrundkarte verwendet die mitgelieferten Ländergrenzen von Natural Earth.
 
 ## Natural Earth – KiwiSDR-Landauswahl
 

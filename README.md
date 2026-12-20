@@ -8,9 +8,15 @@
 
 OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
 
-### [OpenSDR 2.3.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.1) · Bandwahl und Senderliste
+### [OpenSDR 2.3.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) · MUF-Weltkarte und Senderliste
 
-In **Bandwahl / Senderliste** ein Band wählen oder nach Sender, Frequenz und Sprache suchen. `BBC English` findet die englischsprachigen Sendungen der BBC in Liste und Radioskala. Ein Klick auf einen Treffer stellt Frequenz und Betriebsart ein. **Spektrum** begrenzt die Liste auf den sichtbaren Ausschnitt. **Zeitplan** zeigt die zur gewählten UTC-Zeit vorgesehenen Sender an.
+Unter **Einstellungen → MUF-Weltkarte…** oder per Klick auf den farbigen Punkt in der Bandwahl öffnet sich die Karte. **MUF(3000)** zeigt die geschätzte höchste nutzbare Frequenz für einen 3.000-km-Sprung. **foF2** zeigt die kritische Frequenz der F2-Schicht bei senkrechtem Einfall. Mit einem Maidenhead-Locator zeigt die Karte die Peilung und die Entfernung zum Mauszeiger entlang eines Großkreises.
+
+Die Bandpunkte vergleichen die Bandgrenzen mit der MUF(3000) am Locator. Aktuelle Kartendaten kommen von [KC2G](https://prop.kc2g.com/about/). Der Locator bleibt im Browser. [Bandpunkte ausprobieren](https://opensdr.io/#muf-weltkarte)
+
+### Bandwahl und Senderliste
+
+In **Bandwahl / Senderliste** ein Band wählen oder nach Sender, Frequenz und Sprache suchen. `BBC English` findet die englischsprachigen Sendungen der BBC in Liste und Radioskala. Ein Klick auf einen Treffer stellt Frequenz und Betriebsart ein, markiert alle Treffer auf derselben Frequenz und lässt die Suche aktiv. Per Rechtsklick sucht **Alternativen…** nach weiteren Frequenzen des Senders. **Favorit…** übernimmt den gewählten Eintrag. **Spektrum** begrenzt die Liste auf den sichtbaren Ausschnitt. **Zeitplan** zeigt die zur gewählten UTC-Zeit vorgesehenen Sender an.
 
 Beim Verweilen auf einer Zeile zeigt das Erklärungsfenster Name, Frequenz, Modulation, Sendeleistung, Herkunftsland, Zielgebiet, Sendeort und Koordinaten, soweit bekannt. Mit Locator folgen Peilung und Entfernung zum Sender, danach die Ausrichtung der Sendeantenne. Alle Sendezeiten und Sprachen bleiben auch mit Zeitfilter sichtbar.
 
@@ -46,7 +52,7 @@ KiwiSDR unterstützt AM, USB, LSB, CW und NFM sowie die lokalen Audiofilter. Ein
 
 **Bei Zugriffsproblemen** öffnet der gelbe oder rote Button in der Auswahl die Anleitung. HTTPS-Empfänger mit sicheren WebSockets benötigen keine Ausnahme für unsichere Inhalte. Alternativ lässt sich **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und lokal in Chrome öffnen. HTTP bleibt unverschlüsselt.
 
-[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.1.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
+[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.2.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
 
 ### Verzeichnisstruktur
 
@@ -104,9 +110,15 @@ Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und W�
 
 OpenSDR is a free software-defined radio that runs in a web browser. Public KiwiSDR receivers make it possible to listen to shortwave around the world without a local antenna. For local reception, OpenSDR supports RTL-SDR and the [SDRplay RSPduo](OpenSDR/RSP.md) over USB. The interface is available in German, English, French, Italian, Spanish, Dutch, Polish and Portuguese.
 
-### [OpenSDR 2.3.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.1) · Band selection and station list
+### [OpenSDR 2.3.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) · MUF world map and station list
 
-Select a band or search by station, frequency and language. `BBC English` finds English-language BBC broadcasts in the station list and on the dial. Click a result to set the frequency and mode. **Spectrum** limits the list to the visible range. **Schedule** shows stations scheduled to be on air at the selected UTC time.
+Open **Settings → MUF world map…** or click a coloured dot in the band picker. **MUF(3000)** estimates the highest usable frequency for a single 3,000 km hop. **foF2** shows the critical frequency of the F2 layer for a vertically incident wave. With a Maidenhead locator, the map shows the bearing and great-circle distance to the pointer.
+
+The dots compare each band’s limits with MUF(3000) at the locator. Map data comes from [KC2G](https://prop.kc2g.com/about/). The locator stays in the browser. [Try the band indicators](https://opensdr.io/?lang=en#muf-weltkarte)
+
+### Band selection and station list
+
+Select a band or search by station, frequency and language. `BBC English` finds English-language BBC broadcasts in the station list and on the dial. Click a result to tune in and highlight all matches on that frequency. The search stays active. Right-click a station and choose **Alternatives…** to find other frequencies or **Favorite…** to save that entry. **Spectrum** limits the list to the visible range. **Schedule** shows stations scheduled to be on air at the selected UTC time.
 
 Hover over a row to see the name, frequency, modulation, transmitter power, country of origin, target area, transmitter site and coordinates where available. With a locator set, the next line gives the bearing and distance to the transmitter followed by the direction of its antenna. All broadcast times and languages remain visible even with the schedule filter enabled.
 
@@ -142,7 +154,7 @@ KiwiSDR supports AM, USB, LSB, CW and NFM, along with local audio filters. A fre
 
 **Connection problems?** The yellow or red button in the list opens the troubleshooting guide. HTTPS receivers with secure WebSockets need no exception for insecure content. Another option is to download **OpenSDR-Kiwi.html** from the list and open it locally in Chrome. HTTP traffic remains unencrypted.
 
-[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.1.zip) · [Release notes](OpenSDR/CHANGELOG.md)
+[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.2.zip) · [Release notes](OpenSDR/CHANGELOG.md)
 
 ### Directory layout
 

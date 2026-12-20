@@ -3,6 +3,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import vm from 'node:vm';
+import { mufBandState } from '../../OpenSDR/src/muf.js';
+import { translate } from '../../OpenSDR/src/i18n.js';
 import { tpegFibs, fecBlock, packets, tecTransport } from '../../OpenSDR/test/helpers/tpeg-fixtures.js';
 
 const root = new URL('../../', import.meta.url);
@@ -175,6 +177,10 @@ test('Alle Sprachen und Versionslinks verweisen auf das aktuelle dreistellige Re
     const links = [...website.matchAll(/href="https:\/\/github\.com\/UlrichThiess\/OpenSDR\/(releases\/tag|blob)\/v([\d.]+)/g)];
     assert.ok(links.some(link => link[1] === 'releases/tag'));
     for (const link of links) assert.equal(link[2], release);
+    for (const path of ['README.md','OpenSDR/README.md','OpenSDR/INSTALLATION.md','docs/kiwisdr.md']) {
+        const doc = readFileSync(new URL(path, root), 'utf8');
+        assert.ok(doc.includes('releases/tag/v' + release),path);
+    }
 });
 
 test('KiwiSDR und SSB Weit sind auf der Projektseite in allen acht Sprachen verfuegbar', () => {
@@ -293,23 +299,63 @@ test('Die Radioskala ist in allen Sprachen Teil des Releases und im UKW-Beispiel
     assert.equal(outputs['dial-site'].textContent, 'Radio Regenbogen · Freiburg-Littenweiler');
 });
 
+test('MUF-Weltkarte unter Umkreis und interaktives Bandbeispiel in allen acht Sprachen', () => {
+    assert.match(app, /id="band-radius"[^>]+><\/label>\s*<button id="settings-muf"[^>]*aria-controls="muf-dialog">MUF-Weltkarte…<\/button>/);
+    assert.ok(website.includes('href="#muf-weltkarte"'));
+    const section = website.split('id="muf-weltkarte">')[1].split('</section>')[0];
+    assert.ok(section.includes('href="https://prop.kc2g.com/about/"'));
+    for (const key of ['releaseEyebrow', 'mufTitle', 'mufIntro', 'mufModes', 'mufBearing', 'mufExample', 'mufCaption', 'mufSource']) {
+        assert.ok(section.includes('data-i18n="' + key + '"'));
+    }
+    const rows = [...section.matchAll(/<li data-low="([\d.]+)" data-high="([\d.]+)"/g)].map(([,low,high]) => ({
+        dataset:{low,high}, small:{}, span:{}, querySelector(name) { return this[name]; }
+    }));
+    assert.equal(rows.length,4);
+    const slider = { addEventListener(name,fn) { this[name]=fn; }, setAttribute(key,v) { this[key]=v; } };
+    const output = {};
+    const context = vm.createContext({ window:{}, document:{
+        getElementById: () => slider, querySelectorAll: () => rows, querySelector: () => output
+    } });
+    vm.runInContext(scripts.find(script=>script.includes('window.OpenSDRCopy =')),context);
+    const code = scripts.find(script=>script.includes('const mufExample ='));
+    vm.runInContext(code.slice(code.indexOf('const mufExample ='),code.indexOf('const stationButtons =')),context);
+    for (const [language,copy] of Object.entries(context.window.OpenSDRCopy)) {
+        assert.ok(copy.mufIntro.includes(translate('MUF-Weltkarte…', [], language)));
+        assert.match(copy.mufModes,/MUF\(3000\).*foF2/);
+        assert.match(copy.mufSource,/MUF.*KC2G.*GIRO.*INGV/);
+        context.language = language;
+        context.tr = key => copy[key];
+        for (const value of [5,7,7.2,14.2,14.35,21,28.5,29.7,32]) {
+            slider.valueAsNumber = value;
+            slider.input();
+            assert.equal(output.textContent, new Intl.NumberFormat(language).format(value)+' MHz');
+            assert.equal(slider['aria-valuetext'],output.textContent);
+            for (const {dataset,span} of rows) {
+                const state = mufBandState({low:dataset.low*1e6,high:dataset.high*1e6},{low:value,high:value});
+                assert.equal(dataset.state,state);
+                assert.ok(span.textContent);
+                assert.equal(span.textContent,copy[{below:'mufBelow',partial:'mufPartial',above:'mufAbove'}[state]]);
+            }
+        }
+    }
+});
+
 test('Die Senderliste zeigt beide Kurzwellenbeispiele und alle Sendezeiten in acht Sprachen', () => {
     const context = vm.createContext({ window: {} });
     vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
     assert.ok(website.includes('href="#senderliste"'));
     const section = website.split('id="senderliste">')[1].split('</section>')[0];
-    for (const key of ['releaseEyebrow', 'stationIntro', 'stationHelp', 'stationInfo', 'stationGeo', 'stationTimes', 'mufSource']) {
+    for (const key of ['stationLabel', 'stationIntro', 'stationHelp', 'stationInfo', 'stationGeo', 'stationTimes', 'stationActions']) {
         assert.ok(section.includes('data-i18n="' + key + '"'));
     }
     for (const copy of Object.values(context.window.OpenSDRCopy)) {
         assert.match(copy.stationIntro, /BBC English/);
         assert.match(copy.stationGeo, /Google Maps|Mapach Google/);
         assert.match(copy.stationTimes, /UTC/);
-        assert.match(copy.mufSource, /MUF.*KC2G.*GIRO.*INGV/);
+        assert.ok(copy.stationActions.includes('…'));
         assert.match(copy.stationExamples, /JO62QM/);
     }
 
-    assert.ok(section.includes('href="https://prop.kc2g.com/about/"'));
     const panels = new Map([...section.matchAll(/class="station-data" id="([^"]+)"( hidden)?>/g)]
         .map(([, id, hidden]) => [id, { hidden: Boolean(hidden) }]));
     const buttons = [...section.matchAll(/aria-controls="([^"]+)" aria-pressed="(true|false)"/g)]

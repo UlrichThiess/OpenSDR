@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.3.2 – MUF-Weltkarte und Senderliste
+
+- **Einstellungen → MUF-Weltkarte…** unter **Umkreis (km)** oder ein Klick auf den farbigen Punkt in der Bandwahl öffnet die Weltkarte. Die Karte lässt sich verschieben und zoomen. **MUF(3000)** und **foF2** stehen in der Kopfzeile zur Wahl. Der Regler **Deckkraft** verändert die Transparenz der Farbflächen.
+- Mit Locator zeigt die Karte den kürzesten Weg zum Mauszeiger als Großkreislinie, dazu Peilung und Entfernung. Die Bandpunkte vergleichen die Bandgrenzen mit der MUF(3000) am Locator. Die Werte sind Schätzungen. Der Locator bleibt im Browser.
+- Die Sendersuche bleibt bei einem Klick auf einen Treffer aktiv. Einträge auf derselben Frequenz werden gemeinsam markiert. Im Kontextmenü sucht **Alternativen…** nach weiteren Frequenzen des Senders. **Favorit…** übernimmt genau den gewählten Eintrag.
+- Alle bekannten Sendeleistungen stehen einmalig hinter Frequenz und Modulation. Die Angaben zu Sendezeiten und Sprachen bleiben vollständig erhalten.
+- Die Projektwebseite erklärt die Bandpunkte anhand eines einstellbaren Beispiels in acht Sprachen.
+
 ## 2.3.1.6 – MUF-Karte in den Einstellungen
 
 - Unter **Umkreis (km)** öffnet **MUF-Karte…** die Weltkarte auch bei eingeklappter Senderliste. Beim Schließen kehrt der Fokus zu **Einstellungen** zurück.

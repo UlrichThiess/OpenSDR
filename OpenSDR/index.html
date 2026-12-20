@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.3.1.6', error, stack: error?.stack,
+            const details = { version: '2.3.2', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.3.1.6" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.3.2" />
 
 </head>
 <body>
@@ -121,7 +121,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.1.6</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2" target="_blank" rel="noopener noreferrer">v2.3.2</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -153,7 +153,7 @@
           <div class="settings-divider" role="separator"></div>
           <label class="source-select"><span>Locator</span><output id="locator-countries" for="band-locator"></output><input id="band-locator" type="text" spellcheck="false" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="JN37SV" /></label>
           <label class="source-select"><span>Umkreis (km)</span><input id="band-radius" type="number" min="0" step="1" inputmode="numeric" placeholder="0" disabled /></label>
-          <button id="settings-muf" type="button" aria-haspopup="dialog" aria-controls="muf-dialog">MUF-Karte…</button>
+          <button id="settings-muf" type="button" aria-haspopup="dialog" aria-controls="muf-dialog">MUF-Weltkarte…</button>
           <div class="settings-divider" role="separator"></div>
           <button id="settings-load" type="button">Laden…</button>
           <button id="settings-save" type="button">Sichern…</button>
@@ -507,9 +507,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.3.1.6"></script>
+  <script defer src="./assets/stations.js?v=2.3.2"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.3.1.6"></script>
+  <script defer src="./assets/app.js?v=2.3.2"></script>
 </body>
 </html>
