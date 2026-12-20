@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.1.4 – Antennenpeilung, foF2 und Senderauswahl
+
+- Die Weltkarte bietet MUF(3000) und foF2. Eine dünne Großkreislinie verbindet den Locator mit dem Mauszeiger. Unten rechts stehen Peilung, Entfernung und Kartenwert.
+- Ein Klick in die Senderliste markiert alle sichtbaren Einträge auf derselben Frequenz. **Rechtsklick → Favorit…** übernimmt genau den angeklickten Sender, ohne den Empfang umzustellen.
+- Die Senderdetails schreiben das Zielgebiet Europa aus. Die Leistungszeile und der Kartenkopf verzichten auf Quellenhinweise.
+
 ## 2.3.1.3 – Alternative Frequenzen und MUF-Datenstand
 
 - Ein Rechtsklick auf eine Senderzeile öffnet **Alternativen…**. Die Suche übernimmt den Sendernamen und findet auch Namen mit Dezimalkomma.

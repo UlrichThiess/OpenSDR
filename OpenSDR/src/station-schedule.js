@@ -38,10 +38,9 @@ function powerInfo(row) {
     const f = row.hfcc;
     const conflict = f?.previous && f.previous !== f.watts;
     const power = powerText(row.powerWatts);
-    const planned = conflict && row.powerWatts === f.watts;
-    return line(planned ? power + ' (HFCC)' : power,
-        conflict && (planned ? t('Standortangabe') + ' ' + powerText(f.previous) : 'HFCC ' + powerText(f.watts)),
-        f?.only && t('HFCC-Sendeplan'));
+    if (!conflict) return power;
+    return row.powerWatts === f.watts ? line(power, t('Standortangabe') + ' ' + powerText(f.previous))
+        : line(power, t('Zeitplan') + ' ' + powerText(f.watts));
 }
 
 // Liste und Skala verwenden dieselben Angaben. Der Zeitfilter aendert den Hinweis nicht.

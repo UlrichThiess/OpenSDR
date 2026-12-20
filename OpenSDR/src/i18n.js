@@ -15,6 +15,7 @@ export const english = {
     "Analyse": "Analysis",
     "Sender": "Station",
     "Alternativen…": "Alternatives…",
+    "Favorit…": "Favorite…",
     "Details": "Details",
     "Programm unbekannt": "Unknown station",
     "Bereich": "Category",

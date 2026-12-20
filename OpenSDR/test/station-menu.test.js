@@ -8,9 +8,9 @@ function setup() {
     const doc = new EventTarget();
     doc.defaultView = Object.assign(new EventTarget(), {innerWidth:640,innerHeight:480});
     const list = Object.assign(new EventTarget(), {ownerDocument:doc});
-    const action = Object.assign(new EventTarget(), {focus(){doc.activeElement=this;}});
+    const [action,favorite] = [0,1].map(()=>Object.assign(new EventTarget(), {focus(){doc.activeElement=this;}}));
     const menu = Object.assign(new EventTarget(), {style:{},hidden:true,offsetWidth:150,offsetHeight:42,
-        contains:el=>el===action, querySelector:()=>action});
+        contains:el=>el===action||el===favorite, querySelectorAll:()=>[action,favorite]});
     const search = Object.assign(new EventTarget(), {value:'BBC English',select(){},focus(){doc.activeElement=this;}});
     const cell = {textContent:'Radio Gold'};
     const row = {querySelector:()=>cell, getBoundingClientRect:()=>({left:30,top:50}),
@@ -22,8 +22,9 @@ function setup() {
         list.dispatchEvent(event);
         return event;
     }
-    initStationMenu(list,menu,search);
-    return {action,menu,search,open,doc,cell,row};
+    const saved = [];
+    initStationMenu(list,menu,search,el=>el===row && {station:cell.textContent,khz:3975,mode:'AM'},item=>saved.push(item));
+    return {action,favorite,saved,menu,search,open,doc,cell,row};
 }
 
 test('Alternativen durchsucht erst nach Auswahl den vollstaendigen Sendernamen aus der angeklickten Zeile', () => {
@@ -68,4 +69,16 @@ test('Ein Komma im Programmnamen findet auch andere Sendefrequenzen', () => {
     assert.ok(stationMatches(row,'NDR 90.3'));
     assert.ok(!stationMatches(row,'NDR 90,4'));
     assert.ok(stationMatches({station:'Samara Volmet x15,45',khz:12345},'Samara Volmet x15,45'));
+});
+
+test('Favorit uebernimmt genau die angeklickte Zeile und aendert die Suche nicht', () => {
+    const {open,favorite,menu,doc,cell,saved,search} = setup();
+    open();
+    menu.dispatchEvent(Object.assign(new Event('keydown'),{key:'ArrowDown'}));
+    assert.equal(doc.activeElement,favorite);
+    cell.textContent = 'Anderer Sender';
+    favorite.dispatchEvent(new Event('click'));
+    assert.equal(menu.hidden,true);
+    assert.deepEqual(saved,[{station:'Radio Gold',khz:3975,mode:'AM'}]);
+    assert.equal(search.value,'BBC English');
 });

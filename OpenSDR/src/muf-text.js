@@ -8,12 +8,11 @@ const labels = {
     neutral:['Keine MUF-Bewertung für dieses Band','No MUF rating for this band','Pas d’évaluation MUF pour cette bande','Nessuna valutazione MUF per questa banda','Sin evaluación MUF para esta banda','Geen MUF-beoordeling voor deze band','Brak oceny MUF dla tego pasma','Sem avaliação MUF para esta banda'],
     missing:['Locator in den Einstellungen eintragen.','Set a locator in Settings.','Renseigner le locator dans les réglages.','Inserire il locator nelle impostazioni.','Indicar el locator en los ajustes.','Vul de locator in bij de instellingen.','Wprowadzić lokator w ustawieniach.','Definir o localizador nas definições.'],
     loading:['MUF wird geladen …','Loading MUF…','Chargement MUF…','Caricamento MUF…','Cargando MUF…','MUF laden…','Pobieranie MUF…','A carregar MUF…'],
-    offline:['Keine aktuellen MUF-Daten','No current MUF data','Données MUF indisponibles','Dati MUF non disponibili','No hay datos MUF actuales','Geen actuele MUF-gegevens','Brak aktualnych danych MUF','Sem dados MUF atuais'],
+    offline:['Keine aktuellen Kartendaten','No current map data','Données cartographiques indisponibles','Dati della mappa non disponibili','Datos del mapa no disponibles','Geen actuele kaartgegevens','Brak aktualnych danych mapy','Sem dados atuais do mapa'],
     failed:['Aktualisierung fehlgeschlagen','Update failed','Échec de la mise à jour','Aggiornamento non riuscito','Error al actualizar','Bijwerken mislukt','Aktualizacja nie powiodła się','Falha na atualização'],
     retrieved:['Abruf','Retrieved','Consultation','Scaricamento','Consulta','Opgehaald','Pobrano','Consulta'],
     refresh:['Aktualisieren','Refresh','Actualiser','Aggiorna','Actualizar','Bijwerken','Odśwież','Atualizar'],
     opacity:['Deckkraft','Opacity','Opacité','Opacità','Opacidad','Dekking','Krycie','Opacidade'],
-    interpolated:['Aus Messpunkten geschätzt','Estimated from soundings','Estimation par sondages','Stima dai sondaggi','Estimación por sondeos','Schatting uit metingen','Szacunek na podstawie pomiarów','Estimativa por sondagens'],
 };
 const column = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 export const mt = key => labels[key][column];
@@ -29,7 +28,7 @@ export function mufReading(value) {
 
 export function mufStatus({ field, pending, failed }) {
     if (!field) return mt(pending ? 'loading' : 'offline');
-    return [failed && mt('failed'), field.points && mt('interpolated')].filter(Boolean).join(' · ');
+    return failed ? mt('failed') : '';
 }
 
 export function mufTime(field) {

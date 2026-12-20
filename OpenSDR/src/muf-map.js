@@ -1,9 +1,13 @@
 import borders from './kiwi-country-regions.js';
-import { mufLevels, wrapLongitude } from './muf.js';
+import { wrapLongitude } from './muf.js';
 import { mufNumber } from './muf-text.js';
 
-// Je eine Farbe zwischen zwei benachbarten Isolinien, von < 5,3 bis >= 28 MHz.
+// Je eine Farbe zwischen zwei benachbarten Isolinien.
 export const mufColors = ['#5450b6','#386bdd','#148ed7','#10b4bc','#23bf87','#a0cb53','#f3c044','#ff8241','#ed496a'];
+export function mapColors(levels) {
+    return Array.from({length:levels.length + 1}, (_,i) => mufColors[Math.round(i * (mufColors.length-1) / levels.length)]);
+}
+
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const scale = 6;
 function layer(createCanvas, width, height) {
@@ -55,7 +59,7 @@ export function stationGrid(field) {
     }
     function triangle(a,b,c) {
         const low = Math.min(a[2],b[2],c[2]), high = Math.max(a[2],b[2],c[2]);
-        for (const level of mufLevels) {
+        for (const level of field.levels) {
             if (level <= low || level > high) continue;
             const path = [];
             for (const [p,q] of [[a,b],[b,c],[c,a]]) {
@@ -81,7 +85,7 @@ function propagation(createCanvas, field) {
     const width = 360 * steps, height = 180 * steps;
     const ctx = layer(createCanvas, width, height);
     const image = ctx.createImageData(width, height);
-    const rgb = mufColors.map(c => [1,3,5].map(i => parseInt(c.slice(i,i+2),16)));
+    const rgb = mapColors(field.levels).map(c => [1,3,5].map(i => parseInt(c.slice(i,i+2),16)));
     for (let x = 0; x < width; x++) {
         const column = field.column?.((x+.5) / steps - 180);
         for (let y = 0; y < height; y++) {
@@ -130,6 +134,38 @@ export function zoomAt(view, x, y, factor) {
         lon:anchor.lon + (view.width/2-x)*360/view.w*ratio,
         lat:anchor.lat - (view.height/2-y)*180/view.h*ratio
     }, zoom);
+}
+
+// Die Naht verschiebt sich mit dem Mittelmeridian der Karte. Beim Uebertritt
+// beide Randstuecke zeichnen und die Kartenmitte frei lassen.
+export function drawRoute(ctx, view, points) {
+    if (!points.length) return;
+    ctx.save();
+    ctx.beginPath();
+    let previous;
+    for (const point of points) {
+        const [x,y] = view.project(point.lat,point.lon);
+        if (!previous) ctx.moveTo(x,y);
+        else {
+            const dx = x - previous.x;
+            const shift = Math.round(dx / view.w) * view.w;
+            if (Math.abs(dx-shift) > view.w / 4) {
+                // Ein Grosskreis ueber einen Pol wechselt dort den Meridian.
+                const pole = view.project(point.lat < 0 ? -90 : 90, 0)[1];
+                ctx.lineTo(previous.x,pole);
+                ctx.moveTo(x,pole);
+            } else if (shift) {
+                ctx.lineTo(x-shift,y);
+                ctx.moveTo(previous.x+shift,previous.y);
+            }
+            ctx.lineTo(x,y);
+        }
+        previous = {x,y};
+    }
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#09111fb0'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = '#ffe684'; ctx.lineWidth = 1.15; ctx.stroke();
+    ctx.restore();
 }
 
 function drawLabels(ctx, view, lines, pins) {

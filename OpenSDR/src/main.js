@@ -897,7 +897,7 @@ function selectDabService(sid) {
 
 async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false }) {
     // Den angeklickten Skalenwert fuer Favoriten merken, auch wenn zu ihm
-    // ein Rohdatensatz vorliegt. Nur Listenklicks waehlen eine einzelne Zeile.
+    // ein Rohdatensatz vorliegt. Der Name bleibt trotz mehrerer Markierungen eindeutig.
     const choice = dialName ? { dialName, khz: hz / 1000, width } : station;
     const kind = station?.band || (station && !station.local && !station.fm ? 'sw' : undefined);
     await tune(hz, { mode, station: choice, kind, fromList });
@@ -936,9 +936,12 @@ function refreshFavoriteBands() {
     renderPresets();
 }
 
-function openFavoriteDialog(index = null) {
+function openFavoriteDialog(index = null, row = null) {
     const editing = Number.isInteger(index);
-    const preset = editing ? state.custom[index] : {
+    const preset = editing ? state.custom[index] : row ? {
+        name: row.station.trim().slice(0, 32), hz: Math.round(row.khz * 1000),
+        mode: row.dab ? 'DAB' : row.dvb ? 'DVB' : stationMode(row), service: row.service
+    } : {
         name: currentFavoriteName().trim().slice(0, 32), hz: state.hz, mode: state.mode,
         service: state.mode === 'DVB' || state.mode === 'DAB' ? selectedDigitalService(state.mode === 'DVB') : null
     };
@@ -1781,7 +1784,7 @@ function wireControls() {
         lastStationHz = null;
         renderStations();
     }).observe($('panel-content-stations'), { attributes: true, attributeFilter: ['hidden'] });
-    initStationMenu($('stations'), $('station-menu'), $('station-search'));
+    initStationMenu($('stations'), $('station-menu'), $('station-search'), stationList.rowFor, row => openFavoriteDialog(null, row));
     $('station-search').addEventListener('input', searchStations);
     $('station-search').addEventListener('keydown', event => tuneStationSearch(event).catch(error => showMessage(error.message, true)));
     $('station-spectrum').addEventListener('change', renderStations);

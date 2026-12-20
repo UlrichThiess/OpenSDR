@@ -100,6 +100,30 @@ export function distanceKm(center, latitude, longitude) {
     return 2 * earthKm * Math.asin(Math.sqrt(Math.min(1, a)));
 }
 
+// Kurzer Grosskreis ab dem Locator. Die Anfangspeilung ist der Antennenazimut
+// gegen geografisch Nord. An den beiden entarteten Punkten gibt es keine Peilung.
+export function greatCircleRoute(home, target) {
+    const km = distanceKm(home, target.lat, target.lon);
+    const bearing = bearingDegrees(home, target.lat, target.lon);
+    const points = [];
+    if (!Number.isFinite(km) || bearing == null) return { km, bearing:null, points };
+    const lat = home.lat * rad, course = bearing * rad;
+    const steps = Math.max(1, Math.ceil(km / 65));
+    points.push(home);
+    for (let i = 1; i < steps; i++) {
+        const angle = km / earthKm * i / steps;
+        const north = Math.cos(course) * Math.sin(angle), east = Math.sin(course) * Math.sin(angle);
+        const z = Math.sin(lat) * Math.cos(angle) + Math.cos(lat) * north;
+        const x = Math.cos(lat) * Math.cos(angle) - Math.sin(lat) * north;
+        points.push({
+            lat:Math.atan2(z, Math.hypot(x,east)) / rad,
+            lon:(home.lon + Math.atan2(east,x) / rad + 540) % 360 - 180
+        });
+    }
+    points.push(target);
+    return { km, bearing, points };
+}
+
 function countriesInBox(box, polygons) {
     const [west, south, east, north] = box;
     const x = (west + east) / 2, y = (south + north) / 2;

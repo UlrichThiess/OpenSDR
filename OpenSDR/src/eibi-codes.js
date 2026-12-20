@@ -270,7 +270,7 @@ const areas = {
     ALS:['Alaska','Alaska'], AZR:['Azoren','Azores'], HWA:['Hawaii','Hawaii'],
     CLA:['Geheimsender','Clandestine station'], XUU:['Unbekannt','Unknown'],
     COD:['Demokratische Republik Kongo','Democratic Republic of the Congo'],
-    Am:['Amerika','Americas'], LAm:['Lateinamerika','Latin America'], Car:['Karibik','Caribbean'],
+    Eu:['Europa','Europe'], Am:['Amerika','Americas'], LAm:['Lateinamerika','Latin America'], Car:['Karibik','Caribbean'],
     SAf:['Südliches Afrika','Southern Africa'], CAf:['Zentralafrika','Central Africa'], Cau:['Kaukasus','Caucasus'],
     CEu:['Mitteleuropa','Central Europe'], SEE:['Südosteuropa','Southeastern Europe'], FE:['Fernost','Far East'],
     ME:['Naher Osten','Middle East'], CIS:['Gemeinschaft Unabhängiger Staaten','Commonwealth of Independent States'],
@@ -375,4 +375,9 @@ export function eibiTarget(raw) {
         }
         return [(language === 'de' && de) || (language === 'en' && en) || local || english, english];
     });
+}
+
+// Auch bereits zusammengesetzte Zielgebiete aus geladenen Listen aufloesen.
+export function targetLabel(value) {
+    return typeof value === 'string' ? value.replace(/\bEu\b/g, () => eibiTarget('Eu').label) : value;
 }

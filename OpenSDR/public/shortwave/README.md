@@ -28,7 +28,7 @@ Die Datei [hfcc.json](hfcc.json) enthält Ergänzungen zur lokalen EiBi-Fassung 
 - 1.013 zusätzliche Planzeilen enthalten auch Sendezeiten auf schon bekannten Frequenzen. Insgesamt kommen 55 Frequenzen hinzu, davon 54 im Bereich von 3 bis unter 30 MHz.
 - Der Abgleich prüft Frequenz, UTC-Zeitfenster, Wochentage, Gültigkeit, Betriebsart, Veranstalter und Sendestandort einschließlich Relais. Bekannte Sprachcodes grenzen die Auswahl ein. Zeitabweichungen bis zwei Minuten sind bei der Zuordnung zu einem umfassenden Sendeplatz möglich. Bei mehreren verbleibenden Standorten oder Leistungen bleibt die bisherige Angabe erhalten. Zehn Zuordnungen blieben mehrdeutig.
 - Vorhandene Koordinaten haben Vorrang. HFCC kann als Position eine Stadt angeben. Die Senderichtung ist der Antennenazimut, unabhängig von der Peilung vom Empfänger aus. Die Zielregion neuer Einträge ist eine grobe Zuordnung der [ITU-CIRAF-Zonen](https://www.itu.int/en/ITU-R/terrestrial/brific/BRIFIC/Preface/PREFACE_EN.pdf#page=368).
-- Der Hinweis **HFCC-Sendeplan** kennzeichnet zusätzliche Anmeldungen, darunter Reserven. Eine Anmeldung allein bestätigt keine Aussendung. Für DRM zeigt die Anwendung die Modulation an. Sie enthält keinen DRM-Decoder.
+- Die zusätzlichen Anmeldungen können auch Reserven enthalten. Eine Anmeldung allein bestätigt keine Aussendung. Für DRM zeigt die Anwendung die Modulation an. Sie enthält keinen DRM-Decoder.
 
 Nach einem Wechsel des EiBi-Stands dient das [Archiv derselben Saison](https://new.hfcc.org/data/) als Eingabe. Im Ordner OpenSDR mit Node.js und Info-ZIP ausführen.
 

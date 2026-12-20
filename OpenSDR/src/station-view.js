@@ -1,3 +1,4 @@
+import { targetLabel } from './eibi-codes.js';
 import { bandName, bandRange } from './bands.js';
 import { hasPosition, siteDetails } from './station-location.js';
 import { t, tr, locale } from './i18n.js';
@@ -99,8 +100,9 @@ function scheduleDetails(row, { times, direction }, center) {
         : field(t('Standortkennung'), row.siteCode);
     // Ohne Empfaengerposition steht der Antennenazimut allein unter den Koordinaten.
     const hasDistance = center && site && hasPosition(site);
+    const country = countryName(row), target = targetLabel(row.target);
     return [
-        line(countryName(row), row.target !== countryName(row) && row.target),
+        line(country, target !== country && target),
         hasDistance ? line(location, direction) : location,
         !hasDistance && direction,
         row.signalInfo,
@@ -136,7 +138,7 @@ function sourceDetails(row, center) {
         ];
         return [row.target, line(field(t('Kanal'), row.channel), field(t('Programm-ID'), row.service)), ...info];
     }
-    return [line(countryName(row), row.target, row.language)];
+    return [line(countryName(row), targetLabel(row.target), row.language)];
 }
 
 export function stationHelp(row, center = null) {

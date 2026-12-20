@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { isFavoriteActive } from '../src/favorites.js';
 import { initDabView } from '../src/dab-view.js';
 import { nearestDabChannel } from '../src/dab.js';
-import { dabStationRows, digitalSources, matchingStations, parseEibi, stationCovers } from '../src/stations.js';
+import { dabStationRows, digitalSources, matchingStations, parseEibi, stationMode, stationCovers } from '../src/stations.js';
 import { createStationList, favoriteStationName } from '../src/station-list.js';
 import { sortStations } from '../src/station-view.js';
 import { dialEntries, dialPlan, localStationRows, stationWindow } from '../src/radio-dial-data.js';
@@ -97,7 +97,7 @@ function favoriteDialog(directory = []) {
         section('function selectedDigitalService(', 'function digitalStationElement(') +
         section('function stationFilters(', 'function renderStations(') +
         '({tunePreset, tune, openFavoriteDialog, draft:()=>favoriteDraft.preset})', {
-        $, state, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
+        $, state, stationMode, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
         renderStations:noop, renderDigits:noop, followStationBand:noop, setAxes:noop, persistPreferences:noop,
         isKiwi:()=>false, cancelDabSearch:noop, updateReceiverControls:noop, renderPresets:{refreshActive:noop},
         dabView:{setFrequency:noop,selectedName:()=>'DAB Radio'}, dvb:{setFrequency:noop,station:()=>({id:42,label:'TV'})},
@@ -180,7 +180,8 @@ test('Skalenklick markiert alle passenden Sender und behaelt den angeklickten Na
     const target = group.choices.find(row=>row.name==='Radio B').target;
     assert.equal(target.station,rows[1]);
     await api.tunePreset({hz:6150000,mode:'AM',station:rows[0]});
-    assert.deepEqual(marked(),['Radio A']);
+    assert.deepEqual(marked(),['Radio A','Radio B']);
+    assert.equal(name(),'Radio A');
     await api.tunePreset(target);
     assert.deepEqual(marked(),['Radio A','Radio B']);
     assert.equal(name(),'Radio B');
@@ -203,4 +204,20 @@ test('Kanalnamen aus der Liste ersetzen kurze Skalenbeschriftungen, Bandabschnit
     assert.equal(name(),'');
     await api.tune(cb.khz*1000+1000);
     assert.equal(name(),cb.station);
+});
+
+test('Favorit aus dem Kontextmenue bezieht sich auf die Zeile statt auf den laufenden Empfang', () => {
+    const {api,state,$} = favoriteDialog();
+    for (const [row,mode] of [[{station:'Radio B',khz:3975},'AM'],
+        [{station:'Bake',khz:7039.15,languageCode:'-CW'},'CW'],
+        [{station:'Programm C',khz:178352,service:127,dab:true},'DAB'],
+        [{station:'Kanal D',khz:570000,service:32,dvb:true},'DVB']]) {
+        api.openFavoriteDialog(null,row);
+        assert.equal($('favorite-name').value,row.station);
+        assert.equal(api.draft().hz,Math.round(row.khz*1000));
+        assert.equal(api.draft().mode,mode);
+        assert.equal(api.draft().service,row.service);
+        assert.equal(state.hz,6150000);
+        assert.equal(state.mode,'AM');
+    }
 });

@@ -509,7 +509,7 @@ test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten 
     assert.equal(first['aria-pressed'],'true');
     assert.equal(second['aria-pressed'],'false');
     assert.equal(first['aria-current'],'true');
-    assert.equal(second['aria-current'],'false');
+    assert.equal(second['aria-current'],'true');
     assert.equal($('station-scroll').scrollTop,0);
     assert.equal(list.style.paddingTop,'0px');
     assert.equal(list.style.paddingBottom,'0px');

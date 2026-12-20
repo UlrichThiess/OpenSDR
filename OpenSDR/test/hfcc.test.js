@@ -83,7 +83,9 @@ test('Sendeleistung je Sendung, abweichende Standortleistung, Relais und Antenne
     assert.equal(rro.powerWatts,100000);
     assert.equal(rro.hfcc.previous,300000);
     const help = stationHelp(rro);
-    assert.match(help,/100 kW \(HFCC\).*300 kW/);
+    assert.match(help,/100 kW.*300 kW/);
+    assert.doesNotMatch(help.split('\n')[1],/HFCC/);
+    assert.match(stationHelp({...rro,target:'Eu, Nord-Amerika'}),/Europa, Nord-Amerika/);
     assert.match(help,/\n270°\n15:00–15:30 UTC · Täglich · Italienisch/);
     assert.doesNotMatch(help,/Senderichtung/);
     assert.equal(stationHelp(rro,locatorCenter('JN37TV')).split('\n')[5], '97° · 1.456,1 km · 270°');
@@ -127,7 +129,7 @@ test('Zusaetzlicher HFCC-Sendeplatz ist zur selben UTC-Zeit in Skala und Senderl
         assert.equal(dial.length,expected);
         if (expected) {
             assert.deepEqual(dial[0].target.station,list[0]);
-            assert.match(stationHelp(list[0]),/HFCC-Sendeplan/);
+            assert.doesNotMatch(stationHelp(list[0]),/HFCC/);
             assert.match(stationHelp(list[0]),/21\.12\.2026/);
             assert.match(dial[0].details[0],/100 kW/);
         }

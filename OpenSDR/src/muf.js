@@ -7,18 +7,19 @@ function number(value) {
     return typeof value === 'number' || typeof value === 'string' && value.trim() ? Number(value) : NaN;
 }
 
-export function mufObservations(rows, now = Date.now()) {
+export function mufObservations(rows, now = Date.now(), mode = 'muf') {
     const sites = new Map();
     for (const row of Array.isArray(rows) ? rows : []) {
         const lat = number(row?.station?.latitude), lon = number(row?.station?.longitude);
-        const mhz = number(row?.mufd), fof2 = number(row?.fof2), cs = number(row?.cs);
+        const fof2 = number(row?.fof2), cs = number(row?.cs);
+        const mhz = mode === 'fof2' ? fof2 : number(row?.mufd);
         const stamp = row?.time;
         if (!(Math.abs(lat) <= 90 && lon >= -180 && lon <= 360 && mhz > 0 && mhz <= 120)
             || cs === 0 || typeof stamp !== 'string') continue;
         // KC2G liefert UTC ohne Zeitzonensuffix und oestliche Laengen bis 360 Grad.
         const time = Date.parse(/Z$|[+-]\d\d:?\d\d$/i.test(stamp) ? stamp : stamp + 'Z');
         if (!(time > now - hour && time <= now + 120000)) continue;
-        const point = { lat, lon:wrapLongitude(lon), mhz, time, fof2:fof2 > 0 && fof2 <= mhz ? fof2 : null,
+        const point = { lat, lon:wrapLongitude(lon), mhz, time, fof2:mode === 'muf' && fof2 > 0 && fof2 <= mhz ? fof2 : null,
             code:String(row.station.code || '').slice(0, 12), confidence:cs > 0 ? Math.min(cs / 100, 1) : .6 };
         const key = lat + '/' + point.lon, old = sites.get(key);
         if (!old || time > old.time || time === old.time && point.confidence > old.confidence) sites.set(key, point);
@@ -58,6 +59,8 @@ export function mufInterpolator(points) {
 
 // Frequenzstufen der KC2G-Weltkarte (MUF fuer einen 3000-km-Sprung).
 export const mufLevels = [5.3, 7, 10.1, 14, 18, 21, 24.8, 28];
+export const fof2Levels = [2, 3, 4, 5, 6, 7, 9, 12];
+export const fof2Source = 'https://prop.kc2g.com/renders/current/fof2-normal-now.geojson';
 export const contourSource = 'https://prop.kc2g.com/renders/current/mufd-normal-now.geojson';
 
 export function mufBandState(band, value) {
@@ -69,22 +72,29 @@ export function mufBandState(band, value) {
     return 'partial';
 }
 
-function frequencyRange(index) {
-    return { index, low:mufLevels[index - 1] ?? 0, high:mufLevels[index] ?? Infinity };
+function frequencyRange(index, levels) {
+    return { index, low:levels[index - 1] ?? 0, high:levels[index] ?? Infinity };
 }
 
-export function contourField(data, time, downloaded = false) {
+export function contourField(data, time, downloaded = false, mode = 'muf') {
     if (data?.type !== 'FeatureCollection' || !Array.isArray(data.features)) return null;
+    // foF2 hat eigene Isolinien. Hoechstens acht Grenzen in der Legende anzeigen.
+    let levels = mufLevels;
+    if (mode === 'fof2') {
+        const all = [...new Set(data.features.filter(f => f?.geometry?.type === 'LineString')
+            .map(f => number(f.properties?.['level-value'])).filter(v => v > 0 && v < 50))].sort((a,b) => a-b);
+        levels = all.length <= 8 ? all : Array.from({length:8}, (_,i) => all[Math.round(i * (all.length-1) / 7)]);
+    }
     const lines = [];
     // Die hoehere Seite liegt in Laufrichtung links. Am noerdlichsten
     // Abschnitt jeder Stufe bestimmt die Laufrichtung den Wert am Nordpol.
     const north = new Map();
     for (const feature of data.features) {
         const path = feature?.geometry?.coordinates, level = number(feature?.properties?.['level-value']);
-        if (!mufLevels.includes(level) || feature?.geometry?.type !== 'LineString'
+        if (!levels.includes(level) || feature?.geometry?.type !== 'LineString'
             || !Array.isArray(path) || path.length < 2 || !path.every(p => Array.isArray(p)
                 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90)) continue;
-        const index = mufLevels.indexOf(level) + 1;
+        const index = levels.indexOf(level) + 1;
         lines.push({ level, path });
         for (let i = 1; i < path.length; i++) {
             const [x,y] = path[i-1], [u,v] = path[i];
@@ -101,7 +111,7 @@ export function contourField(data, time, downloaded = false) {
     // Je Laengengrad nur die geschnittenen Segmente pruefen, auch bei erneutem Zeichnen.
     const buckets = Array.from({length:360}, () => []);
     for (const {level, path} of lines) {
-        const index = mufLevels.indexOf(level) + 1;
+        const index = levels.indexOf(level) + 1;
         for (let i = 1; i < path.length; i++) {
             const [x,y] = path[i-1], [u,v] = path[i];
             const west = Math.min(x,u), east = Math.max(x,u);
@@ -128,23 +138,23 @@ export function contourField(data, time, downloaded = false) {
             return index;
         };
     }
-    return { time, downloaded, lines, column, sample:(lat, lon) => frequencyRange(column(lon)(lat)) };
+    return { time, downloaded, lines, levels, column, sample:(lat, lon) => frequencyRange(column(lon)(lat), levels) };
 }
 
 // Ersatz bei fehlender GeoJSON-Freigabe. Die Weltkarte wird erst beim Oeffnen berechnet.
-export function stationField(rows, now = Date.now()) {
-    return fromPoints(mufObservations(rows, now));
+export function stationField(rows, now = Date.now(), mode = 'muf') {
+    return fromPoints(mufObservations(rows, now, mode), mode === 'fof2' ? fof2Levels : mufLevels);
 }
 
-function fromPoints(points) {
+function fromPoints(points, levels) {
     if (points.length < 3) return null;
     const interpolate = mufInterpolator(points);
     function sample(lat, lon) {
         const value = interpolate(lat, lon);
-        const index = mufLevels.filter(level => level <= value.mhz).length;
+        const index = levels.filter(level => level <= value.mhz).length;
         return { ...value, index, low:value.mhz, high:value.mhz };
     }
-    return { points, time:points[0].time, sample };
+    return { points, levels, time:points[0].time, sample };
 }
 
 async function requestJson(url, request) {
@@ -159,15 +169,15 @@ async function requestJson(url, request) {
     } finally { clearTimeout(timeout); }
 }
 
-export async function fetchMuf(request = fetch, clock = Date.now) {
+export async function fetchMuf(request = fetch, clock = Date.now, mode = 'muf') {
     try {
-        const { data, modified } = await requestJson(contourSource, request);
+        const { data, modified } = await requestJson(mode === 'fof2' ? fof2Source : contourSource, request);
         const now = clock();
-        const field = contourField(data, Number.isFinite(modified) ? modified : now, !Number.isFinite(modified));
+        const field = contourField(data, Number.isFinite(modified) ? modified : now, !Number.isFinite(modified), mode);
         if (field && field.time > now - hour && field.time <= now + 120000) return field;
     } catch { /* Die JSON-Schnittstelle kann getrennt vom Kartenserver erreichbar sein. */ }
     const { data } = await requestJson(mufSource, request);
-    return stationField(data, clock());
+    return stationField(data, clock(), mode);
 }
 
 export function mufFeed(onChange, load = fetchMuf, clock = Date.now) {
@@ -182,7 +192,7 @@ export function mufFeed(onChange, load = fetchMuf, clock = Date.now) {
         clearTimeout(timer);
         const now = clock();
         if (field?.points && field.points.at(-1).time <= now - hour) {
-            field = fromPoints(field.points.filter(p => p.time > now - hour));
+            field = fromPoints(field.points.filter(p => p.time > now - hour), field.levels);
         }
         if (field && field.time <= now - hour) field = null;
         const ready = manualAt();

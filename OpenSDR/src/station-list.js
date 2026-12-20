@@ -11,11 +11,14 @@ function sameStation(row, choice) {
 }
 
 function isCarrier(row, tuned, service) {
-    if (row.dab || row.dvb) return service != null && row.service === service;
-    if (service != null) return false;
-    // Die Radioskala markiert wie der Wasserfall alle passenden Traeger.
+    // Die Markierung gilt fuer den Traeger. Die einzelne Station bleibt fuer
+    // den Favoritennamen und die Dienstwahl im Multiplex erhalten.
     const choice = tuned.station;
-    if (choice && !choice.intervals && !choice.dialName) return sameStation(row, choice);
+    if (choice && !choice.intervals && !choice.dialName) {
+        return Math.round(row.khz * 1000) === Math.round(choice.khz * 1000);
+    }
+    if (service != null) return Math.round(row.khz * 1000) === tuned.hz;
+    if (row.dab || row.dvb) return false;
     if (!stationWidth(row) && stationMode(row) !== tuned.mode) return false;
     return !row.fm || !tuned.live || programKey(row.station) === programKey(tuned.live);
 }
@@ -104,7 +107,10 @@ export function createStationList(scroll, header, list, makeRow) {
             const row = rows[i], element = list.children[i - first];
             const active = String(marked.has(i));
             if (element.getAttribute('aria-current') !== active) element.setAttribute('aria-current', active);
-            if ((row.dab || row.dvb) && element.getAttribute('aria-pressed') !== active) element.setAttribute('aria-pressed', active);
+            if (row.dab || row.dvb) {
+                const pressed = String(selected != null && row.service === selected);
+                if (element.getAttribute('aria-pressed') !== pressed) element.setAttribute('aria-pressed', pressed);
+            }
         }
     }
     list.style.setProperty('--station-height', height + 'px');
@@ -188,6 +194,10 @@ export function createStationList(scroll, header, list, makeRow) {
     resize.observe(header);
     return {
         anchor,
+        rowFor(element) {
+            const offset = Array.prototype.indexOf.call(list.children, element);
+            return offset < 0 ? undefined : rows[first + offset];
+        },
         show(next, { hz, direction, reset, focus, saved, selected: service, tuned: current }) {
             const changed = next !== rows;
             const retuned = current?.hz !== tuned?.hz || current?.mode !== tuned?.mode ||

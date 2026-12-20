@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { contourField, stationField, contourSource, mufSource, mufBandState, mufObservations, fetchMuf, mufFeed } from '../src/muf.js';
+import { contourField, stationField, contourSource, fof2Source, fof2Levels, mufSource, mufBandState, mufObservations, fetchMuf, mufFeed } from '../src/muf.js';
 import { mufReading, mufStatus, mufTime } from '../src/muf-text.js';
-import { mapView, zoomAt, stationGrid } from '../src/muf-map.js';
-import { locatorCenter } from '../src/locator.js';
+import { mapView, zoomAt, stationGrid, drawRoute } from '../src/muf-map.js';
+import { locatorCenter, greatCircleRoute, distanceKm } from '../src/locator.js';
 import { initBandMuf, wheelZoomFactor } from '../src/muf-ui.js';
 import { wireBandPicker } from '../src/band-picker.js';
 import { matchingBands } from '../src/bands.js';
@@ -91,6 +91,55 @@ test('Nur globale HTTPS-Daten ohne Locator, bei gesperrter oder alter Karte Ersa
         assert.deepEqual(urls,[contourSource,mufSource]);
         assert.equal(fallback.points.length,3);
     }
+});
+
+test('foF2 nutzt eigene Konturen und bei Ausfall nur die kritischen Frequenzen der Ionosonden', async () => {
+    const field = await fetchMuf(async url=>{
+        assert.equal(url,fof2Source);
+        return {ok:true,headers:{get:()=>new Date(now).toUTCString()},json:async()=>({
+            type:'FeatureCollection', features:[line(4,[[180,65],[-180,65]]),line(6,[[180,55],[-180,55]])]
+        })};
+    },()=>now,'fof2');
+    assert.deepEqual(field.levels,[4,6]);
+    assert.equal(mufReading(field.sample(60,0)), '4–6 MHz');
+    const sounding = rows.map((r,i)=>({...r,mufd:null,fof2:4.5+i}));
+    const backup = await fetchMuf(async url=>{
+        if (url === fof2Source) throw Error('CORS');
+        assert.equal(url,mufSource);
+        return {ok:true,headers:{get:()=>null},json:async()=>sounding};
+    },()=>now,'fof2');
+    assert.equal(backup.levels,fof2Levels);
+    assert.equal(mufReading(backup.sample(50,9)),'≈ 4,5 MHz');
+    assert.equal(mufStatus({field:backup}),'');
+    assert.equal(stationField(sounding,now),null);
+    assert.equal(stationField(rows.map(r=>({...r,fof2:null})),now,'fof2'),null);
+    assert.ok(stationGrid(backup).lines.every(line=>fof2Levels.includes(line.level)));
+});
+
+test('Grosskreis folgt dem kurzen Weg und der Anfangspeilung auch an Polen und Kartennaht', () => {
+    const start = {lat:48,lon:8}, end = {lat:40.7,lon:-74};
+    const path = greatCircleRoute(start,end);
+    assert.ok(path.bearing > 290 && path.bearing < 300);
+    assert.ok(path.km > 6000 && path.km < 6500);
+    assert.ok(Math.max(...path.points.map(p=>p.lat)) > 51);
+    for (const p of path.points) {
+        assert.ok(Math.abs(distanceKm(start,p.lat,p.lon) + distanceKm(p,end.lat,end.lon) - path.km) < 1e-5);
+    }
+    assert.equal(greatCircleRoute(start,start).bearing,null);
+    assert.equal(greatCircleRoute(start,{lat:-48,lon:-172}).bearing,null);
+    for (const lon of [0,70]) {
+        const view = mapView(960,480,{lat:0,lon});
+        const track = greatCircleRoute({lat:0,lon:lon ? lon-181 : 179},{lat:0,lon:lon-179});
+        assert.equal(track.bearing,90);
+        assert.ok(Math.abs(track.km - 222.39) < .1);
+        let x, moves = 0;
+        drawRoute({save(){},restore(){},beginPath(){},stroke(){},moveTo(next){moves++;x=next;},
+            lineTo(next){assert.ok(Math.abs(next-x)<3);x=next;}},view,track.points);
+        assert.equal(moves,2);
+    }
+    const polar = greatCircleRoute({lat:70,lon:0},{lat:70,lon:180});
+    assert.ok(polar.points.every(p=>Number.isFinite(p.lon) && Math.abs(p.lat)<=90));
+    assert.ok(Math.max(...polar.points.map(p=>p.lat))>89);
 });
 
 test('Abrufe nur bei Bedarf, kein Doppelabruf und keine veralteten Bandfarben', async () => {
@@ -213,7 +262,9 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
     const button = new Element(), dot = new Element(), locator = new Element(), popup = new Element();
     locator.value = 'JN37SV';
     button.value = 'ham-20';
-    const muf = initBandMuf({dot,locator,load:async()=>field,clock:()=>now});
+    let requests = 0;
+    const muf = initBandMuf({dot,locator,load:async()=>field,clock:()=>now,
+        loadFoF2:async()=>{ requests++; return stationField(rows,now,'fof2'); } });
     const dialog = doc.body.children[0];
     const open = wireBandPicker(button, popup, ()=>[band('ham-20'),band('ham-15')], b => {chosen=b;},muf);
     const list = popup.querySelector('#band-options');
@@ -243,13 +294,25 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         assert.equal(doc.activeElement,list.children[0].children[0]);
         mark.click();
         assert.equal(dialog.open,true);
-        const info = dialog.querySelector('.muf-info strong');
-        assert.equal(info.textContent,'18–21 MHz');
-        assert.equal(info.dataset.muf,undefined);
+        assert.doesNotMatch(dialog.innerHTML,/muf-info|MUF\(1000\)/);
+        assert.match(dialog.innerHTML,/MUF\(3000\)<\/option>\s*<option value="fof2">foF2/);
+        assert.equal(dialog.querySelector('#muf-title').textContent,'MUF-Weltkarte');
         assert.match(dialog.innerHTML,/class="muf-time"><\/time>\s*<button [^>]*class="muf-refresh"/);
         assert.equal(dialog.querySelector('.muf-time').textContent,'13:30 UTC');
         assert.equal(dialog.querySelector('.muf-refresh').disabled,true);
-        assert.equal(dialog.querySelector('.muf-info span').textContent,'');
+        assert.equal(dialog.querySelector('.muf-status').hidden,true);
+        const layer = dialog.querySelector('.muf-layer');
+        assert.equal(requests,0);
+        for (const value of ['fof2','muf','fof2','muf']) {
+            layer.value = value;
+            layer.dispatchEvent(new Event('change'));
+            await Promise.resolve();
+            assert.equal(dialog.querySelector('.muf-status').hidden,true);
+            assert.equal(dialog.querySelector('.muf-time').textContent,value === 'fof2' ? '13:20 UTC' : '13:30 UTC');
+            assert.equal(dot.dataset.muf,'below');
+            assert.equal(dialog.querySelector('.muf-legend').children[1].textContent,value === 'fof2' ? '2' : '5,3');
+        }
+        assert.equal(requests,1);
         assert.equal(popup.hidden,true);
         assert.equal(chosen,undefined);
         assert.equal(button.value,'ham-20');

@@ -103,7 +103,7 @@ test('Die Mitte aller markierten Zeilen folgt der Abstimmung, kurze Listen bleib
     assert.equal(list.style.paddingBottom,'0px');
     scroll.clientHeight=106;
     resize();
-    assert.equal(scroll.scrollTop,76);
+    assert.equal(scroll.scrollTop,38);
     scroll.clientHeight=250;
     resize();
     assert.equal(scroll.scrollTop,0);
@@ -215,12 +215,12 @@ test('Senderrahmen gelten von der Untergrenze bis unmittelbar vor die Obergrenze
         return list.children.filter(row=>row['aria-current']==='true').map(item=>item.row.station);
     };
     assert.deepEqual(active(6153000),['A','B','C']);
-    assert.deepEqual(active(6153000,b),['B']);
+    assert.deepEqual(active(6153000,b),['A','B']);
     assert.deepEqual(active(6153000,{dialName:'B',khz:6150,width:9000}),active(6153000));
     assert.deepEqual(active(6154500),['C']);
 });
 
-test('Ein gezielt gewaehlter Gleichwellensender bleibt auch nach Gruppierung und Neuaufbau markiert', () => {
+test('Alle Sender gleicher Frequenz bleiben nach Listenklick, Filterung und Neuaufbau markiert', () => {
     const scroll = { ownerDocument:{ defaultView:{ ResizeObserver:class {observe(){}} } },
         addEventListener(){}, clientHeight:114, scrollTop:0 };
     const list = Object.assign(element(), { style:{setProperty(){}} });
@@ -232,15 +232,18 @@ test('Ein gezielt gewaehlter Gleichwellensender bleibt auch nach Gruppierung und
         instance.show(next, {tuned:{hz,mode,station},direction:1});
         return list.children.map(el => el['aria-current'] === 'true');
     };
-    assert.deepEqual(show(rows[0]), [true,false,false]);
+    assert.deepEqual(show(rows[0]), [true,true,true]);
+    assert.equal(instance.rowFor(list.children[1]),rows[1]);
+    assert.equal(instance.rowFor(element()),undefined);
     assert.equal(list.style.paddingTop,'0px');
     assert.equal(scroll.scrollTop,0);
-    assert.deepEqual(show(rows[1]), [false,true,false]);
+    assert.deepEqual(show(rows[1]), [true,true,true]);
     assert.equal(list.style.paddingTop,'0px');
     assert.deepEqual(show({dialName:'C',khz:6150}), [true,true,true]);
     assert.equal(scroll.scrollTop,0);
     assert.equal(list.style.paddingBottom,'0px');
-    assert.deepEqual(show(rows[1],6150000,'AM',rows.map(r=>({...r}))), [false,true,false]);
+    assert.deepEqual(show(rows[1],6150000,'AM',rows.map(r=>({...r}))), [true,true,true]);
+    assert.deepEqual(show(rows[1],6150000,'AM',[rows[1],rows[2],{...rows[0],khz:6150.001,width:9000}]),[true,true,false]);
     assert.deepEqual(show(undefined,6150001), [false,false,false]);
     assert.deepEqual(show(undefined,6150000,'USB'), [false,false,false]);
     const otherSlot = {...rows[0], start:300};

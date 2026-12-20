@@ -1,3 +1,4 @@
+import { targetLabel } from './eibi-codes.js';
 import { matchingBands, bandName, bandForStation } from './bands.js';
 import { normalizeBandPlan, europe } from './band-plans.js';
 import { distanceKm } from './locator.js';
@@ -269,7 +270,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             }
         } else if (!currentOnly || isOnAir(row, now)) {
             const schedule = Number.isFinite(row.start) ? scheduleText(row) : null;
-            const description = [row.station, row.countryName || row.country, !schedule && row.language, row.target,
+            const description = [row.station, row.countryName || row.country, !schedule && row.language, targetLabel(row.target),
                 row.format === 'DRM' && row.format, schedule?.power].filter(Boolean).join(' · ');
             const places = (row.sites || []).map(site => row.siteLabel ? siteDetails({ ...site, name:row.siteLabel }, center) : location(site));
             const position = [places.join('\n'), schedule?.direction].filter(Boolean).join(' · ');

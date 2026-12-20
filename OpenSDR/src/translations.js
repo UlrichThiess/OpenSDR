@@ -3,6 +3,7 @@ const rows = [
     ["Analyse", "Analyse", "Analisi"],
     ["Sender", "Station", "Emittente"],
     ["Alternativen…", "Alternatives…", "Alternative…"],
+    ["Favorit…", "Favori…", "Preferito…"],
     ["Details", "Détails", "Dettagli"],
     ["Programm unbekannt", "Station inconnue", "Emittente sconosciuta"],
     ["Bereich", "Catégorie", "Categoria"],
