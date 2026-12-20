@@ -1,7 +1,7 @@
 import { matchingBands, bandName, bandForStation } from './bands.js';
 import { normalizeBandPlan, europe } from './band-plans.js';
 import { distanceKm } from './locator.js';
-import { fmKey, inStationRange, isOnAir, programKey, sectionIndices, stationMode, stationMatcher } from './stations.js';
+import { channelWidths, fmKey, inStationRange, isOnAir, programKey, sectionIndices, stationMode, stationMatcher, stationWidth } from './stations.js';
 import { siteDetails } from './station-location.js';
 import { t } from './i18n.js';
 
@@ -24,7 +24,6 @@ const modesR1 = {
     'ham-70cm': [432000, 'CW', 432100, 'SSB / CW', 432400, 'BCN', 432490, '', 433394, 'FM', 433581,
         '', 433625, 'DIG', 433775, '', 435000, 'SAT / ATV', 438000, '', 438650, 'FM', 439425]
 };
-const cwMarkerWidth = 50;
 const ft8 = [1840, 3573, 5357, 7074, 10136, 14074, 18100, 21074, 24915, 28074, 50313, 144174, 432174];
 
 function sectionMode(label, hz, fallback) {
@@ -223,7 +222,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             local: !station, khz: tuneHz / 1000 })) return;
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
         const group = groups.get(hz) || [];
-        const target = { hz: tuneHz, mode, service, station, dialName: name };
+        const target = { hz: tuneHz, mode, service, station, dialName: name, width };
         let item = group.find(r => r.name === name && r.origin === origin && r.target.mode === mode && r.target.service === service && r.target.hz === tuneHz);
         if (!item) {
             item = { hz, width, name, rank, target, origin, details: [detail] };
@@ -259,7 +258,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             const detail = [description, ...(row.sites || []).map(location)].join('\n');
             // Schmale CW-Markierungen getrennt zeichnen, auch im 100-Hz-Raster der Einbuchstabenbaken.
             const mode = stationMode(row);
-            add(hz, mode === 'CW' ? cwMarkerWidth : 9000, row.station, 3, detail, mode, hz, undefined, row);
+            add(hz, stationWidth(row) || channelWidths.AM, row.station, 3, detail, mode, hz, undefined, row);
         }
     }
     if (min <= 27405000 && max >= 26565000) {
@@ -279,7 +278,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         if (min < 694000000 && max > 470000000) {
             for (let ch = 21; ch <= 48; ch++) {
                 const hz = (474 + (ch - 21) * 8) * 1000000;
-                add(hz, 8000000, 'DVB-T / T2 ' + ch, 4, channelName('DVB-T / T2', ch), 'DVB');
+                add(hz, channelWidths.DVB, 'DVB-T / T2 ' + ch, 4, channelName('DVB-T / T2', ch), 'DVB');
             }
         }
         for (const profile of profiles) {
@@ -307,11 +306,11 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
                 }
             }
             if (!areas.includes(origin)) continue;
-            if (min <= 240000000 && max >= 174000000) multiplex(profile.dab, 1536000, 'DAB');
-            if (min < 694000000 && max > 470000000) multiplex(profile.tv, 8000000, 'DVB');
+            if (min <= 240000000 && max >= 174000000) multiplex(profile.dab, channelWidths.DAB, 'DAB');
+            if (min < 694000000 && max > 470000000) multiplex(profile.tv, channelWidths.DVB, 'DVB');
         }
         origin = country;
-        for (const channel of dab) add(channel.hz, 1536000, 'DAB ' + channel.name, 2, channelName('DAB', channel.name), 'DAB');
+        for (const channel of dab) add(channel.hz, channelWidths.DAB, 'DAB ' + channel.name, 2, channelName('DAB', channel.name), 'DAB');
     }
     if (country === 'DE') {
         for (const [first, last, start, step] of bos) {
@@ -326,12 +325,12 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     for (const row of fmRows.values()) {
         origin = row.origin;
         const unknown = row.station?.unknown;
-        add(row.hz, 150000, unknown ? t('UKW') : row.name, unknown ? 0 : row.station ? 2 : 3, row.name + ' · ' + row.place + distanceText(row.km),
+        add(row.hz, channelWidths.WBFM, unknown ? t('UKW') : row.name, unknown ? 0 : row.station ? 2 : 3, row.name + ' · ' + row.place + distanceText(row.km),
             'WBFM', row.hz, undefined, row.station, row.sites);
     }
     origin = country;
     const needsSite = hz => range && ((hz >= 87500000 && hz <= 108000000) || (hz >= 118000000 && hz < 137000000));
-    if (demo && !range) add(99500000, 150000, 'TESTFM', 8, undefined, 'WBFM');
+    if (demo && !range) add(99500000, channelWidths.WBFM, 'TESTFM', 8, undefined, 'WBFM');
     if (live) {
         const mode = live.mode || 'WBFM', key = programKey(live.name);
         const matches = groups.get(tuned)?.filter(row => row.target.mode === mode && programKey(row.name) === key);
@@ -348,8 +347,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         if (groups.get(row.hz)?.some(c => c.rank !== 7 && (nameKey(c.name) === name ||
             (c.target.mode === 'WBFM' && programKey(c.name) === programKey(row.name)) ||
             c.details.some(d => nameKey(d) === name || nameKey(d.split(' · ')[0]) === name)))) continue;
-        const width = row.mode === 'WBFM' ? 150000 : row.mode === 'DAB' ? 1536000 : row.mode === 'DVB' ? 8000000 :
-            row.mode === 'CW' ? cwMarkerWidth : 9000;
+        const width = stationWidth(row) || channelWidths.AM;
         add(row.hz, width, row.name, 7, undefined, row.mode || 'AM', row.hz, row.service);
     }
     return [...groups.values()].map(choices => {

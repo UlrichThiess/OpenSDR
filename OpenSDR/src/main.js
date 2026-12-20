@@ -55,7 +55,7 @@ import { paintSpectrumTrace } from './spectrum-style.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
-import { digitalSources, inStationRange, searchFrequency, stationMode, parseEibi, pirateObservations, parseFm, stationMatches, dabStationRows, matchingStations, mergeStations } from './stations.js';
+import { digitalSources, inStationRange, searchFrequency, stationMode, stationCovers, parseEibi, pirateObservations, parseFm, stationMatches, dabStationRows, matchingStations, mergeStations } from './stations.js';
 import { initRdsView } from './rds-view.js';
 import { DlsHistory } from './dls.js';
 import { TpegTraffic, tpegStatus } from './tpeg-traffic.js';
@@ -418,6 +418,11 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, byDial =
     if (!scan) cancelDabSearch();
     const previous = state.hz;
     state.hz = Math.round(hz);
+    // Beim Feinabstimmen den ausgewaehlten Gleichwellensender beibehalten.
+    const choice = state.tunedStation;
+    if (!station && !mode && !scan && !dvbScan && choice && !choice.intervals && stationCovers(choice, state.hz)) {
+        station = choice;
+    }
     state.tunedStation = station;
     const from = state.pan?.hz ?? previous;
     state.pan = byDial && Math.abs(state.hz - from) < plotSpan() / 2
@@ -883,8 +888,8 @@ function selectDabService(sid) {
     dlsHistory.select(state.hz, sid, receiverSource());
 }
 
-async function tunePreset({ hz, mode = 'AM', service, station, dialName }) {
-    await tune(hz, { mode, station: station ?? (dialName ? { dialName } : undefined) });
+async function tunePreset({ hz, mode = 'AM', service, station, dialName, width }) {
+    await tune(hz, { mode, station: station ?? (dialName ? { dialName, khz: hz / 1000, width } : undefined) });
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
     if (mode === 'DAB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) selectDabService(service);
 }
@@ -1144,7 +1149,7 @@ function scheduleStations() {
     stationFrame = requestAnimationFrame(() => { stationFrame = null; renderStations(); });
 }
 
-function renderStations() {
+function renderStations({ saved } = {}) {
     if ($('panel-content-stations')?.hidden) return;
     const query = $('station-search').value.trim();
     const area = $('station-area').value, id = $('station-band').value;
@@ -1200,7 +1205,7 @@ function renderStations() {
     const nearest = byFrequency && area === 'all' && !spectrum && !query &&
         (reset || changed || lastStationHz !== state.hz);
     stationList.show(stationResults, {
-        reset, focus: stationFocusHz != null || lastStationHz == null,
+        saved, reset, focus: stationFocusHz != null || lastStationHz == null,
         hz: stationFocusHz ?? (nearest ? state.hz : null), direction: byFrequency ? stationSort.direction : 0,
         tuned: { hz: state.hz, mode: state.mode, station: state.tunedStation, live: lastLiveStation },
         selected: digital ? selectedDigitalService(tv) : undefined
@@ -1703,7 +1708,12 @@ function wireControls() {
         () => stationAreas.get(area.value)?.members || stationBands.values(),
         band => chooseStationBand(band?.group || area.value, band));
     $('station-tune-band').addEventListener('click', () => tuneStationBand().catch(error => showMessage(error.message, true)));
-    $('station-now').addEventListener('change', () => { updateStationSchedule(); renderStations(); radioDial.refresh(); });
+    $('station-now').addEventListener('change', () => {
+        const saved = stationList.anchor();
+        updateStationSchedule();
+        renderStations({ saved });
+        radioDial.refresh();
+    });
     for (const id of ['station-date', 'station-time']) {
         $(id).addEventListener('input', () => { state.followNow = false; });
         $(id).addEventListener('change', () => { state.followNow = false; renderStations(); radioDial.refresh(); });

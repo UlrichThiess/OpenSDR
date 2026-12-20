@@ -1,21 +1,22 @@
 import { t } from './i18n.js';
-import { programKey, sectionIndices, stationMode } from './stations.js';
+import { programKey, stationCovers, stationMode, stationWidth } from './stations.js';
 
-// Frequenz und Betriebsart muessen exakt passen. Bei gezielter Auswahl auch
-// Gleichwellensender sowie zusammengefasste Zeitplanzeilen unterscheiden.
-function isTuned(row, tuned, service) {
-    if (!tuned) return false;
-    // Bandabschnitte beschreiben die Lage im Band, unabhaengig vom Demodulator.
-    if (row.intervals) return row.intervals.some(({ low, high }) => tuned.hz >= low && tuned.hz < high);
-    if (Math.round(row.khz * 1000) !== tuned.hz) return false;
-    if (row.dab || row.dvb) return service != null && row.service === service;
-    if (service != null || stationMode(row) !== tuned.mode) return false;
-    const choice = tuned.station;
-    if (!choice) return !row.fm || !tuned.live || programKey(row.station) === programKey(tuned.live);
+// Gleiche Station bei Wechsel zwischen Einzelzeiten und Sammelzeile erkennen.
+function sameStation(row, choice) {
+    if (choice.khz != null && choice.khz !== row.khz) return false;
+    if (row === choice || row.sources?.includes(choice) || choice.sources?.includes(row)) return true;
     if (choice.dialName) return (row.sources || [row]).some(item => item.alias === choice.dialName || item.station === choice.dialName);
-    if (choice === row || row.sources?.includes(choice)) return true;
     return row.station === choice.station && row.country === choice.country && row.city === choice.city &&
-        row.siteCode === choice.siteCode && row.powerWatts === choice.powerWatts;
+        row.siteCode === choice.siteCode && row.powerWatts === choice.powerWatts && row.service === choice.service;
+}
+
+function isCarrier(row, tuned, service) {
+    if (row.dab || row.dvb) return service != null && row.service === service;
+    if (service != null) return false;
+    // Eine gezielte Auswahl hat Vorrang, auch bei Eintraegen ohne feste Betriebsart.
+    if (tuned.station && !tuned.station.intervals) return sameStation(row, tuned.station);
+    if (!stationWidth(row) && stationMode(row) !== tuned.mode) return false;
+    return !row.fm || !tuned.live || programKey(row.station) === programKey(tuned.live);
 }
 
 // Auch zwischen zwei Traegern zur naechsten Frequenz springen, bei Gleichstand
@@ -39,31 +40,57 @@ export function nearestStation(rows, hz, direction) {
 export function createStationList(scroll, header, list, makeRow) {
     const height = 38, buffer = 24;
     let rows = [], first = 0, end = 0, tuned, selected;
-    let activeCenter = -1, before = 0, after = 0, lastSpace = 0;
-    function findActiveCenter(direction) {
+    let activeCenter = -1, lastSpace = 0, lastAnchor;
+    const marked = new Set();
+    // Pro Block die aeusseren Grenzen merken. Beim Drehen auch ueberlappende
+    // Sender finden, ohne bei jedem Schritt das gesamte Verzeichnis zu pruefen.
+    const blocks = [], blockSize = 128;
+    function indexRows() {
+        blocks.length = 0;
+        for (let start = 0; start < rows.length; start += blockSize) {
+            const stop = Math.min(rows.length, start + blockSize);
+            let low = Infinity, high = -Infinity;
+            for (let i = start; i < stop; i++) {
+                const row = rows[i];
+                if (row.intervals) {
+                    for (const part of row.intervals) {
+                        low = Math.min(low, part.low);
+                        high = Math.max(high, part.high);
+                    }
+                } else {
+                    const hz = Math.round(row.khz * 1000), half = stationWidth(row) / 2;
+                    low = Math.min(low, hz - half);
+                    high = Math.max(high, hz + half);
+                }
+            }
+            blocks.push({ start, stop, low, high });
+        }
+    }
+    function findActiveCenter() {
+        marked.clear();
         if (!tuned || !rows.length) return -1;
-        const start = direction ? nearestStation(rows, tuned.hz, direction) : 0;
         let firstMatch = -1, lastMatch = -1;
-        for (let i = start; i < rows.length; i++) {
-            const row = rows[i];
-            if (direction && Math.round(row.khz * 1000) !== tuned.hz) break;
-            if (!isTuned(row, tuned, selected)) continue;
-            if (firstMatch < 0) firstMatch = i;
-            lastMatch = i;
+        for (const block of blocks) {
+            if (tuned.hz < block.low || tuned.hz > block.high) continue;
+            for (let i = block.start; i < block.stop; i++) {
+                const row = rows[i];
+                if (!stationCovers(row, tuned.hz)) continue;
+                if (!row.intervals) {
+                    if (!isCarrier(row, tuned, selected)) continue;
+                    if (firstMatch < 0) firstMatch = i;
+                    lastMatch = i;
+                }
+                marked.add(i);
+            }
         }
-        // Die Binaersuche findet nur Traeger auf der eingestellten Frequenz.
-        if (direction) for (const i of sectionIndices(rows)) {
-            if (!isTuned(rows[i], tuned, selected)) continue;
-            if (firstMatch < 0 || i < firstMatch) firstMatch = i;
-            if (i > lastMatch) lastMatch = i;
-        }
-        // Bei gerader Anzahl liegt die Mitte zwischen zwei Zeilen.
-        return (firstMatch + lastMatch) / 2;
+        // Der Abschnitt bleibt markiert, auch wenn sein Anfang weit vom Sender entfernt liegt.
+        if (firstMatch >= 0) return (firstMatch + lastMatch) / 2;
+        return marked.values().next().value ?? -1;
     }
     function highlight() {
         for (let i = first; i < end; i++) {
             const row = rows[i], element = list.children[i - first];
-            const active = String(isTuned(row, tuned, selected));
+            const active = String(marked.has(i));
             if (element.getAttribute('aria-current') !== active) element.setAttribute('aria-current', active);
             if ((row.dab || row.dvb) && element.getAttribute('aria-pressed') !== active) element.setAttribute('aria-pressed', active);
         }
@@ -86,28 +113,57 @@ export function createStationList(scroll, header, list, makeRow) {
         }
         first = from;
         end = to;
-        list.style.paddingTop = before + first * height + 'px';
-        list.style.paddingBottom = after + (rows.length - end) * height + 'px';
+        list.style.paddingTop = first * height + 'px';
+        list.style.paddingBottom = (rows.length - end) * height + 'px';
     }
-    function position(index, changed, reset) {
+    // Vor dem Ein-/Ausblenden der UTC-Zeile die Bildschirmposition sichern.
+    // Bei manuellem Scrollen bleibt die gerade betrachtete Stelle massgeblich.
+    function anchor() {
+        if (!scroll.clientHeight) return null;
+        const top = scroll.scrollTop, space = viewport(), bottom = header.getBoundingClientRect().bottom;
+        // Auch beim Zurueckschalten dieselbe Zeile verwenden, solange der
+        // Benutzer nicht gescrollt hat. Sie kann inzwischen ausgefiltert sein.
+        if (lastAnchor?.top === top && lastAnchor.bottom === bottom) return lastAnchor.saved;
+        if (!rows.length) return null;
+        const active = Math.round(activeCenter);
+        const visible = active >= 0 && active * height >= top && (active + 1) * height <= top + space;
+        const index = visible ? active : Math.max(0, Math.min(rows.length - 1, Math.floor((top + space / 2) / height)));
+        return { row: rows[index], y: bottom + index * height - top };
+    }
+    function anchoredTop(saved, direction, space) {
+        const { row, y } = saved;
+        let index = rows.findIndex(item => item.khz === row.khz && sameStation(item, row));
+        if (index < 0) {
+            // Der Zeitplan kann den Sender ausblenden. Bei anderer Sortierung
+            // ist die Frequenzsuche per Binaersuche nicht moeglich.
+            const hz = Math.round(row.khz * 1000);
+            index = direction ? nearestStation(rows, hz, direction) : 0;
+            if (!direction) for (let i = 1; i < rows.length; i++) {
+                if (Math.abs(rows[i].khz - row.khz) < Math.abs(rows[index].khz - row.khz)) index = i;
+            }
+        }
+        const offset = Math.max(0, Math.min(space - height, y - header.getBoundingClientRect().bottom));
+        return index * height - offset;
+    }
+    function position(index, changed, reset, saved, direction) {
         const space = viewport();
         if (space !== lastSpace && activeCenter >= 0) index = activeCenter;
         lastSpace = space;
-        const oldTop = scroll.scrollTop - before;
-        // Auch am Listenanfang und -ende nur so viel Platz wie zur Zentrierung noetig lassen.
+        // Keine Leerzeilen fuer die Zentrierung einfuegen. Auch nach
+        // Filterwechseln reicht die Liste hoechstens bis zur letzten Zeile.
+        const limit = Math.max(0, rows.length * height - space);
         const center = (space - height) / 2;
-        const fits = rows.length * height <= space;
-        before = fits || activeCenter < 0 ? 0 : Math.max(0, center - activeCenter * height);
-        after = fits || activeCenter < 0 ? 0 : Math.max(0, center - (rows.length - 1 - activeCenter) * height);
-        const target = index >= 0 ? index * height - center : reset ? 0 : oldTop;
-        const top = Math.max(0, Math.min(before + target, before + rows.length * height + after - space));
-        paint(top - before, changed, true);
+        const target = saved && limit ? anchoredTop(saved, direction, space)
+            : index >= 0 ? index * height - center : reset ? 0 : scroll.scrollTop;
+        const top = Math.max(0, Math.min(target, limit));
+        paint(top, changed, true);
         scroll.scrollTop = top;
+        lastAnchor = saved ? { saved, top: scroll.scrollTop, bottom: header.getBoundingClientRect().bottom } : null;
     }
     const refresh = () => {
         if (!rows.length) return;
         const oldFirst = first, oldEnd = end;
-        paint(scroll.scrollTop - before);
+        paint(scroll.scrollTop);
         if (first !== oldFirst || end !== oldEnd) highlight();
     };
     scroll.addEventListener('scroll', refresh, { passive: true });
@@ -119,20 +175,22 @@ export function createStationList(scroll, header, list, makeRow) {
     resize.observe(scroll);
     resize.observe(header);
     return {
-        show(next, { hz, direction, reset, focus, selected: service, tuned: current }) {
+        anchor,
+        show(next, { hz, direction, reset, focus, saved, selected: service, tuned: current }) {
             const changed = next !== rows;
             const retuned = current?.hz !== tuned?.hz || current?.mode !== tuned?.mode ||
                 current?.station !== tuned?.station || current?.live !== tuned?.live || selected !== service;
             tuned = current;
             selected = service;
             rows = next;
+            if (changed) indexRows();
             if (changed || retuned || reset || focus || hz != null) {
                 const previous = activeCenter;
-                activeCenter = findActiveCenter(direction);
+                activeCenter = findActiveCenter();
                 // Reine Aktualisierungen der Sendezeiten sollen freies Scrollen nicht unterbrechen.
                 let index = retuned || reset || focus || activeCenter !== previous ? activeCenter : -1;
                 if (activeCenter < 0 && hz != null && direction && rows.length) index = nearestStation(rows, hz, direction);
-                position(index, changed, reset);
+                position(index, changed, reset, saved, direction);
                 if (!rows.length) {
                     const empty = list.ownerDocument.createElement('div');
                     empty.className = 'empty-stations';

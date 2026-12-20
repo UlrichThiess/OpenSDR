@@ -50,7 +50,11 @@ test('Alle springt zur naechsten Frequenz und laesst das gesamte Verzeichnis in 
         (list.children.findIndex(node => node['aria-current'] === 'true') + .5) * height - scroll.scrollTop;
     for (const index of [0,1,2000,19998,19999,17711]) {
         instance.show(rows,{tuned:{hz:index*1000,mode:'AM'},direction:1});
-        assert.equal(center(),95);
+        const top = Math.max(0, Math.min(index-2, rows.length-5));
+        assert.equal(scroll.scrollTop, top*height);
+        assert.equal(center(), (index-top+.5)*height);
+        assert.equal(parseFloat(list.style.paddingTop) + list.children.length*height +
+            parseFloat(list.style.paddingBottom), rows.length*height);
         assert.equal(list.children.find(node => node['aria-current'] === 'true').i,index);
         assert.ok(list.children.length < 100);
     }
@@ -88,7 +92,9 @@ test('Die Mitte aller markierten Zeilen folgt der Abstimmung, kurze Listen bleib
             const marked = list.children.flatMap((item,i) => item['aria-current']==='true' ? [i] : []);
             assert.equal(marked.length,4);
             const center = (marked[0]+marked.at(-1)+1)*19;
-            assert.equal(parseFloat(list.style.paddingTop)+center-scroll.scrollTop,95);
+            assert.equal(scroll.scrollTop, Math.max(0,Math.min(center-95,16*38-190)));
+            assert.equal(list.style.paddingTop,'0px');
+            assert.equal(list.style.paddingBottom,'0px');
         }
     }
     const short = rows.slice(0,4);
@@ -97,7 +103,7 @@ test('Die Mitte aller markierten Zeilen folgt der Abstimmung, kurze Listen bleib
     assert.equal(list.style.paddingBottom,'0px');
     scroll.clientHeight=106;
     resize();
-    assert.equal(scroll.scrollTop,95);
+    assert.equal(scroll.scrollTop,76);
     scroll.clientHeight=250;
     resize();
     assert.equal(scroll.scrollTop,0);
@@ -108,7 +114,7 @@ test('Die Mitte aller markierten Zeilen folgt der Abstimmung, kurze Listen bleib
 test('40 m markiert ganze Bandabschnitte unabhaengig vom Modus und beachtet FT8 und beide Grenzen', () => {
     const rows = localStationRows({ region:'1', country:'DE' })
         .filter(row => row.intervals && row.khz >= 7000 && row.khz < 7200);
-    // Ein normaler Sender mit Empfangsbreite bleibt ein einzelner Traeger.
+    // Der Sender bleibt neben dem Bandabschnitt ueber seine volle Breite markiert.
     rows.push({ station:'Einzelstation', local:true, width:9000, mode:'USB', khz:7090 });
     const scroll = { ownerDocument:{ defaultView:{ ResizeObserver:class {observe(){}} } },
         addEventListener(){}, clientHeight:114, scrollTop:0 };
@@ -119,14 +125,21 @@ test('40 m markiert ganze Bandabschnitte unabhaengig vom Modus und beachtet FT8 
     for (const direction of [1,-1,0]) {
         const input = direction ? rows.slice().sort((a,b) => direction * (a.khz-b.khz)) : rows;
         for (const [hz,name] of [[7039999,'CW'],[7040000,'Digital'],[7059999,'Digital'],[7060000,'SSB'],
-            [7073999,'SSB'],[7074000,'FT8'],[7076999,'FT8'],[7077000,'SSB'],[7090001,'SSB'],
+            [7073999,'SSB'],[7074000,'FT8'],[7076999,'FT8'],[7077000,'SSB'],[7085499,'SSB'],[7094500,'SSB'],
             [7199999,'SSB'],[7200000,null]]) {
             ui.show(input,{hz,direction,tuned:{hz,mode:'USB'}});
             const marked = list.children.filter(child => child['aria-current'] === 'true');
             assert.deepEqual(marked.map(child => child.row.station), name ? [name] : [], String(hz));
             if (!name) continue;
             const y = parseFloat(list.style.paddingTop) + (list.children.indexOf(marked[0]) + .5) * 38;
-            assert.equal(y - scroll.scrollTop,57);
+            assert.equal(scroll.scrollTop,Math.max(0,Math.min(y-57,rows.length*38-114)));
+        }
+        for (const hz of [7085500,7090000,7090001,7094499]) {
+            ui.show(input,{hz,direction,tuned:{hz,mode:'LSB'}});
+            const marked = list.children.filter(child => child['aria-current'] === 'true');
+            assert.deepEqual(marked.map(child => child.row.station).sort(), ['Einzelstation','SSB']);
+            const station = list.children.findIndex(child => child.row.station === 'Einzelstation');
+            assert.equal(scroll.scrollTop,Math.max(0,Math.min(station*38-38,rows.length*38-114)));
         }
     }
     const sorted = rows.slice().sort((a,b) => a.khz-b.khz);
@@ -137,6 +150,73 @@ test('40 m markiert ganze Bandabschnitte unabhaengig vom Modus und beachtet FT8 
         assert.deepEqual(matchingStations(sorted,{bounds}).map(row => row.station), names);
     }
     assert.equal(modeAtFrequency(7077500,sorted,dialPlan('1','DE')),'LSB');
+});
+
+test('Zeitplanwechsel behaelt die betrachtete Zeile bei, kurze Listen und letzte Seiten haben keine Leerzeilen', () => {
+    let bottom = 200, resize;
+    const header = { offsetHeight:30, getBoundingClientRect:()=>({bottom}) };
+    const scroll = { ownerDocument:{ defaultView:{ ResizeObserver:class {constructor(cb){resize=cb;} observe(){}} } },
+        addEventListener(){}, clientHeight:220, scrollTop:0 };
+    const list = Object.assign(element(), { style:{setProperty(){}} });
+    const ui = createStationList(scroll,header,list,row=>({
+        ...element(),row,getAttribute(key){return this[key];}
+    }));
+    const rows = Array.from({length:24},(_,i)=>({khz:6100+i*10,station:'Radio '+i, country:'DE'}));
+    const at = (index, input, saved) => ui.show(input,{saved, reset:true, direction:1, tuned:{hz:rows[index].khz*1000,mode:'AM'}});
+    const y = row => bottom + list.children.findIndex(el=>el.row === row)*38 - scroll.scrollTop;
+    at(18,rows);
+    scroll.scrollTop=6*38;
+    const watched = rows[8], screen = y(watched);
+    const saved = ui.anchor();
+    assert.equal(saved.row,watched);
+    bottom+=38; scroll.clientHeight-=38;
+    const filtered = rows.filter((_,i)=>i%2===0);
+    at(18,filtered,saved);
+    resize();
+    assert.equal(y(watched),screen);
+    const again = ui.anchor();
+    bottom-=38; scroll.clientHeight+=38;
+    at(18,rows,again);
+    assert.equal(y(watched),screen);
+    at(18,rows.slice(17,21),ui.anchor());
+    assert.equal(scroll.scrollTop,0);
+    assert.equal(list.style.paddingTop,'0px');
+    assert.equal(list.style.paddingBottom,'0px');
+    assert.equal(y(rows[17]),bottom);
+    at(23,rows);
+    assert.equal(y(rows[23])+38,bottom+190);
+    at(23,rows.slice(-10),ui.anchor());
+    assert.equal(y(rows[23])+38,bottom+190);
+    assert.equal(list.style.paddingBottom,'0px');
+});
+
+test('Senderrahmen gelten von der Untergrenze bis unmittelbar vor die Obergrenze', () => {
+    const scroll = { ownerDocument:{ defaultView:{ ResizeObserver:class {observe(){}} } },
+        addEventListener(){}, clientHeight:190,scrollTop:0 };
+    const list = Object.assign(element(),{style:{setProperty(){}}});
+    const ui = createStationList(scroll,{offsetHeight:0},list,row=>({
+        ...element(),row,getAttribute(key){return this[key];}
+    }));
+    const am = parseEibi('header\n6150;0000-2400;;D;Beispiel;E;Eu;;1;;')[0];
+    const cw = parseEibi('header\n7039.1;0000-2400;;D;Channel Marker A;-CW;Eu;;1;;')[0];
+    const cb = localStationRows({region:'1',country:'DE'}).find(row=>row.alias === 'CB 1');
+    const fm = parseFm('header\nFreiburg,98.5,0.2,FM,Radio,,,1,,')[0];
+    for (const [row,half] of [[am,4500],[cw,25],[cb,5000],[fm,75000]]) {
+        const rows = [row];
+        for (const [delta,on] of [[-half-1,false],[-half,true],[-1,true],[0,true],[half-1,true],[half,false]]) {
+            ui.show(rows,{tuned:{hz:Math.round(row.khz*1000)+delta,mode:'USB'},direction:1});
+            assert.equal(list.children[0]['aria-current'],String(on),row.station+' '+delta);
+        }
+    }
+    const a = {...am, station:'A'}, b = {...am, station:'B'};
+    const rows = [a,b,{...am,station:'C',khz:6155}];
+    const active = (hz,station) => {
+        ui.show(rows,{direction:1,tuned:{hz,station,mode:'AM'}});
+        return list.children.filter(row=>row['aria-current']==='true').map(item=>item.row.station);
+    };
+    assert.deepEqual(active(6153000),['A','B','C']);
+    assert.deepEqual(active(6153000,b),['B']);
+    assert.deepEqual(active(6154500),['C']);
 });
 
 test('Ein gezielt gewaehlter Gleichwellensender bleibt auch nach Gruppierung und Neuaufbau markiert', () => {

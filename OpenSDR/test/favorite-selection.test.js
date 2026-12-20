@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { isFavoriteActive } from '../src/favorites.js';
 import { initDabView } from '../src/dab-view.js';
 import { nearestDabChannel } from '../src/dab.js';
-import { dabStationRows } from '../src/stations.js';
+import { dabStationRows, stationCovers } from '../src/stations.js';
 import { element } from './helpers/element.js';
 
 const hz = 178352000;
@@ -91,7 +91,7 @@ test('Neue Favoriten uebernehmen den angeklickten Namen aus Senderliste und Skal
         section('function openFavoriteDialog(', 'function syncStationClock(') +
         section('function selectedDigitalService(', 'function digitalStationElement(') +
         '({tunePreset, tune, openFavoriteDialog, draft:()=>favoriteDraft.preset})', {
-        $, state, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
+        $, state, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
         renderStations:noop, renderDigits:noop, setAxes:noop, persistPreferences:noop,
         isKiwi:()=>false, cancelDabSearch:noop, updateReceiverControls:noop, renderPresets:{refreshActive:noop},
         dabView:{setFrequency:noop,selectedName:()=>'DAB Radio'}, dvb:{setFrequency:noop,station:()=>({id:42,label:'TV'})},
@@ -103,6 +103,11 @@ test('Neue Favoriten uebernehmen den angeklickten Namen aus Senderliste und Skal
         await api.tunePreset({hz:6150000,mode:'AM',station:{station,khz:6150}});
         assert.equal(name(),station);
     }
+    await api.tunePreset({hz:6150000,mode:'AM',dialName:'Skalenname',width:9000});
+    await api.tune(6154499);
+    assert.equal(name(),'Skalenname');
+    await api.tune(6154500);
+    assert.equal(name(),'');
     await api.tunePreset({hz:6150000,mode:'AM',dialName:'Skalenname'});
     assert.equal(name(),'Skalenname');
     assert.equal(name(0),'Mein Sender A');

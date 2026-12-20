@@ -318,6 +318,28 @@ export function stationMode(row) {
     return ['-CW', '-USB', '-LSB'].includes(code) ? code.slice(1) : 'AM';
 }
 
+// Bandbreiten der Signalrahmen in Hz. Kanalplaene liefern die Breite
+// direkt. Fuer Sendeplaene und Beobachtungen gelten die Werte der Skala.
+export const channelWidths = Object.freeze({ CW: 50, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
+export function stationWidth(row) {
+    if (row.width > 0) return row.width;
+    if (row.dab) return channelWidths.DAB;
+    if (row.dvb) return channelWidths.DVB;
+    if (row.fm) return channelWidths.WBFM;
+    if (row.mode || row.observation || Number.isFinite(row.start)) {
+        return channelWidths[row.mode || stationMode(row)] ?? channelWidths.AM;
+    }
+    return 0;
+}
+
+export function stationCovers(row, hz) {
+    if (row.intervals) return row.intervals.some(({ low, high }) => hz >= low && hz < high);
+    const delta = hz - Math.round(row.khz * 1000);
+    if (delta === 0) return true;
+    const half = stationWidth(row) / 2;
+    return delta >= -half && delta < half;
+}
+
 export function isOnAir(row, date) {
     if (row.observation) return false;
     const minute = date.getUTCHours() * 60 + date.getUTCMinutes();

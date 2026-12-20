@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.0.18 – Sender und Listenposition
+
+- Die Senderliste markiert neben dem Bandabschnitt auch den eingestellten Sender über die Breite seines Signalrahmens. Beim Feinabstimmen bleibt die Auswahl eines Gleichwellensenders erhalten.
+- Der Zeitplanschalter behält die Position der betrachteten Station nach Möglichkeit bei. Wenn der Filter sie ausblendet, bleibt die Liste in der Nähe ihrer Frequenz.
+- Am Listenanfang und -ende stehen die verfügbaren Sender ohne künstliche Leerzeilen. Kurze Listen beginnen oben.
+
 ## 2.3.0.17 – RC-28 und Bandabschnitte
 
 - Beim Drehen des ICOM RC-28 bewegen sich Wasserfall, Spektrum und Radioskala gemeinsam. Der Wasserfall übernimmt den vorhandenen Bildausschnitt und berechnet beim Verschieben nur den neu sichtbaren Rand.
