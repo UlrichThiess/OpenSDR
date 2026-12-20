@@ -252,7 +252,7 @@ test('Die DVB-Anleitung nennt Empfaenger, Suchlauf, Testkanal und Videocodec in 
     vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
     assert.ok(website.includes('href="#dvb"'));
     const section = website.split('id="dvb">')[1].split('</section>')[0];
-    for (const key of ['releaseEyebrow', 'dvbIntro', 'dvbSteps', 'dvbTest', 'dvbCodec']) {
+    for (const key of ['dvbEyebrow', 'dvbIntro', 'dvbSteps', 'dvbTest', 'dvbCodec']) {
         assert.ok(section.includes('data-i18n="' + key + '"'));
     }
     for (const copy of Object.values(context.window.OpenSDRCopy)) {
@@ -291,4 +291,43 @@ test('Die Radioskala ist in allen Sprachen Teil des Releases und im UKW-Beispiel
     assert.deepEqual(dialButtons.map(button => button['aria-pressed']), ['false', 'true', 'false']);
     assert.equal(outputs['dial-frequency'].textContent, '97,500 MHz · WFM');
     assert.equal(outputs['dial-site'].textContent, 'Radio Regenbogen · Freiburg-Littenweiler');
+});
+
+test('Die Senderliste zeigt beide Kurzwellenbeispiele und alle Sendezeiten in acht Sprachen', () => {
+    const context = vm.createContext({ window: {} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
+    assert.ok(website.includes('href="#senderliste"'));
+    const section = website.split('id="senderliste">')[1].split('</section>')[0];
+    for (const key of ['releaseEyebrow', 'stationIntro', 'stationHelp', 'stationInfo', 'stationGeo', 'stationTimes']) {
+        assert.ok(section.includes('data-i18n="' + key + '"'));
+    }
+    for (const copy of Object.values(context.window.OpenSDRCopy)) {
+        assert.match(copy.stationIntro, /BBC English/);
+        assert.match(copy.stationGeo, /Google Maps|Mapach Google/);
+        assert.match(copy.stationTimes, /UTC/);
+        assert.match(copy.stationExamples, /JO62QM/);
+    }
+
+    const panels = new Map([...section.matchAll(/class="station-data" id="([^"]+)"( hidden)?>/g)]
+        .map(([, id, hidden]) => [id, { hidden: Boolean(hidden) }]));
+    const buttons = [...section.matchAll(/aria-controls="([^"]+)" aria-pressed="(true|false)"/g)]
+        .map(([, id, pressed]) => ({
+            'aria-controls': id, 'aria-pressed': pressed,
+            getAttribute(key) { return this[key]; },
+            setAttribute(key, value) { this[key] = value; },
+            addEventListener(name, fn) { this[name] = fn; },
+        }));
+    const source = scripts.find(script => script.includes('const stationButtons ='));
+    vm.runInNewContext(source.slice(source.indexOf('const stationButtons ='), source.indexOf('const dialButtons =')), {
+        document: { querySelectorAll: () => buttons, getElementById: id => panels.get(id) },
+    });
+    assert.equal(buttons.length, 2);
+    assert.equal((section.match(/ UTC<\/span>/g) || []).length, 4);
+    for (const active of [0, 1, 0]) {
+        buttons[active].click();
+        buttons.forEach((button, i) => {
+            assert.equal(button['aria-pressed'], String(active === i));
+            assert.equal(panels.get(button['aria-controls']).hidden, active !== i);
+        });
+    }
 });

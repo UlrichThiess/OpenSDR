@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.3.1 – Bandwahl und Senderliste
+
+- **Bandwahl / Senderliste** vereint Bandwahl, direkte Frequenzeingabe und Suche nach Name, Standort oder Sprache. Die Suche und der UTC-Zeitplan filtern Liste und Radioskala gemeinsam. **Spektrum** begrenzt die Liste auf den sichtbaren Ausschnitt.
+- Senderdetails zeigen alle Sendezeiten mit Tagen und Sprachen. Der Abgleich von EiBi und HFCC ergänzt Leistungen, Standorte und Antennenrichtungen. Das unterstrichene Länderkürzel öffnet die Satellitenansicht in Google Maps.
+- Band und Bereich folgen der Abstimmung. Die Liste markiert passende Sender und Bandabschnitte. Favoriten übernehmen den gewählten Namen. Radioskala und Wasserfall bewegen sich beim Abstimmen mit dem ICOM RC-28 gemeinsam.
+- Im Empfängerfenster stehen Quelle und Datenrate. Bei KiwiSDR zeigt das Erklärungsfenster die Datenraten für Ton und Wasserfall, Paketlücken und Audiopuffer.
+- Die Projektwebseite zeigt die Senderdetails von KBS World Radio und NHK Radio Japan in allen acht Sprachen.
+
 ## 2.3.0.23 – Antennenrichtung in den Standortangaben
 
 - In den Senderdetails steht die Ausrichtung der Sendeantenne hinter Peilung und Entfernung. Mehrere Richtungen erscheinen jeweils einmal, durch Schrägstriche getrennt. Die Sendezeiten bleiben in eigenen Zeilen.

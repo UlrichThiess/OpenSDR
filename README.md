@@ -8,13 +8,21 @@
 
 OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
 
-### [OpenSDR 2.3.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.0) · DVB-T und DVB-T2 im Browser
+### [OpenSDR 2.3.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.1) · Bandwahl und Senderliste
+
+In **Bandwahl / Senderliste** ein Band wählen oder nach Sender, Frequenz und Sprache suchen. `BBC English` findet die englischsprachigen Sendungen der BBC in Liste und Radioskala. Ein Klick auf einen Treffer stellt Frequenz und Betriebsart ein. **Spektrum** begrenzt die Liste auf den sichtbaren Ausschnitt. **Zeitplan** zeigt die zur gewählten UTC-Zeit vorgesehenen Sender an.
+
+Beim Verweilen auf einer Zeile zeigt das Erklärungsfenster Name, Frequenz, Modulation, Sendeleistung, Herkunftsland, Zielgebiet, Sendeort und Koordinaten, soweit bekannt. Mit Locator folgen Peilung und Entfernung zum Sender, danach die Ausrichtung der Sendeantenne. Alle Sendezeiten und Sprachen bleiben auch mit Zeitfilter sichtbar.
+
+[Senderdetails an zwei Beispielen vergleichen](https://opensdr.io/#senderliste)
+
+### DVB-T und DVB-T2 im Browser
 
 Mit dem **SDRplay RSPduo**, einer UHF-Antenne und einem WebUSB-Browser wie Chrome oder Edge lassen sich freie Fernsehprogramme empfangen. **DVB** (Taste **V**) wählen, den Empfang starten und mit **Suchen** die Kanäle 21 bis 48 prüfen. Für DVB-T2 HD in Deutschland wird in der Regel HEVC-Unterstützung benötigt.
 
 Ohne Empfänger lässt sich das Testbild mit Ton über **Testsignal → DVB → Kanal 21 (474 MHz)** starten. [Anleitung und Voraussetzungen](OpenSDR/README.md#dvb-t-und-dvb-t2)
 
-Neu ist auch die Abstimmung mit dem **ICOM RC-28** in fünf Geschwindigkeitsstufen.
+Der **ICOM RC-28** unterstützt fünf Geschwindigkeitsstufen für die Abstimmung.
 
 ### Interaktive Radioskala
 
@@ -38,7 +46,7 @@ KiwiSDR unterstützt AM, USB, LSB, CW und NFM sowie die lokalen Audiofilter. Ein
 
 **Bei Zugriffsproblemen** öffnet der gelbe oder rote Button in der Auswahl die Anleitung. HTTPS-Empfänger mit sicheren WebSockets benötigen keine Ausnahme für unsichere Inhalte. Alternativ lässt sich **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und lokal in Chrome öffnen. HTTP bleibt unverschlüsselt.
 
-[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.0.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
+[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.1.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
 
 ### Verzeichnisstruktur
 
@@ -96,13 +104,21 @@ Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und W�
 
 OpenSDR is a free software-defined radio that runs in a web browser. Public KiwiSDR receivers make it possible to listen to shortwave around the world without a local antenna. For local reception, OpenSDR supports RTL-SDR and the [SDRplay RSPduo](OpenSDR/RSP.md) over USB. The interface is available in German, English, French, Italian, Spanish, Dutch, Polish and Portuguese.
 
-### [OpenSDR 2.3.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.0) · DVB-T and DVB-T2 in the browser
+### [OpenSDR 2.3.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.1) · Band selection and station list
+
+Select a band or search by station, frequency and language. `BBC English` finds English-language BBC broadcasts in the station list and on the dial. Click a result to set the frequency and mode. **Spectrum** limits the list to the visible range. **Schedule** shows stations scheduled to be on air at the selected UTC time.
+
+Hover over a row to see the name, frequency, modulation, transmitter power, country of origin, target area, transmitter site and coordinates where available. With a locator set, the next line gives the bearing and distance to the transmitter followed by the direction of its antenna. All broadcast times and languages remain visible even with the schedule filter enabled.
+
+[Compare two station examples](https://opensdr.io/?lang=en#senderliste)
+
+### DVB-T and DVB-T2 in the browser
 
 An **SDRplay RSPduo**, a UHF antenna and a WebUSB browser such as Chrome or Edge enable reception of free-to-air TV. Select **DVB** (keyboard shortcut **V**), start reception and click **Search** to scan channels 21 through 48. In Germany, DVB-T2 HD generally requires HEVC support.
 
 To try the test pattern and audio without a receiver, select **Test signal → DVB → Channel 21 (474 MHz)**. [Setup and requirements](OpenSDR/README.md#dvb-t-und-dvb-t2)
 
-This release also adds support for the **ICOM RC-28** tuning knob with five speed settings.
+The **ICOM RC-28** tuning knob supports five speed settings.
 
 ### Interactive radio dial
 
@@ -126,7 +142,7 @@ KiwiSDR supports AM, USB, LSB, CW and NFM, along with local audio filters. A fre
 
 **Connection problems?** The yellow or red button in the list opens the troubleshooting guide. HTTPS receivers with secure WebSockets need no exception for insecure content. Another option is to download **OpenSDR-Kiwi.html** from the list and open it locally in Chrome. HTTP traffic remains unencrypted.
 
-[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.0.zip) · [Release notes](OpenSDR/CHANGELOG.md)
+[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.1.zip) · [Release notes](OpenSDR/CHANGELOG.md)
 
 ### Directory layout
 

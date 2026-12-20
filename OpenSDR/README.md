@@ -2,7 +2,7 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
-**Release 2.3.0 · DVB-T und DVB-T2 im Browser** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.0) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` enthält die aktuelle Freigabe. Die neuesten Zwischenstände stehen auf [develop](https://github.com/UlrichThiess/OpenSDR/tree/develop).
+**Release 2.3.1 · Bandwahl und Senderliste** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.1) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` enthält die aktuelle Freigabe. Die neuesten Zwischenstände stehen auf [develop](https://github.com/UlrichThiess/OpenSDR/tree/develop).
 
 OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
@@ -16,7 +16,7 @@ Beim Start erscheint ein Wartekringel, bis die lokalen Daten, Einstellungen, Fen
 
 Zwischenstände sind vierstellig nummeriert. Dreistellige Releases gibt es **ausschließlich auf ausdrückliche Anweisung von Ulrich**. Version 2 steht für die Generation mit DAB/DAB+; die zweite und dritte Stelle kennzeichnen Weiterentwicklungen und Korrekturen. Ein Commit oder Build erzeugt kein Release. [Release-Verfahren](RELEASING.md).
 
-**Neu in 2.3.0** sind der [DVB-T/T2-Empfang](#dvb-t-und-dvb-t2) mit dem RSPduo, ein Testbild mit Ton auf Kanal 21 und die Unterstützung des ICOM RC-28.
+**Neu in 2.3.1** ist das gemeinsame Fenster **Bandwahl / Senderliste**. Die Suche und der UTC-Zeitplan gelten auch für die Radioskala. Die Senderdetails enthalten alle Sendezeiten und Sprachen. Bei Kurzwelle ergänzt der Abgleich mit HFCC unter anderem Sendeleistung, Standort und Antennenrichtung. [Zwei Beispiele auf der Projektwebseite](https://opensdr.io/#senderliste)
 
 Eine dünne senkrechte Linie markiert die eingestellte Frequenz auf der Radioskala. Die [Radioskala im Signal-Wasserfall](BANDPLAN.md#radioskala-im-signal-wasserfall) lässt sich unter **Einstellungen → Radioskala** einschalten. Mit einem Klick auf einen Sendernamen oder Signalrahmen übernimmt OpenSDR Frequenz und Betriebsart. Beim Verschieben der zweizeiligen Skala behalten sichtbare Sender ihre Zeile. Die Skala zeigt mögliche Belegungen. Ein passender Eintrag allein bestätigt keinen Empfang.
 

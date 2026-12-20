@@ -23,6 +23,7 @@
 | 2.2.9 | KiwiSDR direkt im Browser, schnelle Verfügbarkeitsprüfung, Browserhilfe und automatische Wiederherstellung des Wasserfalls |
 | 2.2.10 | Interaktive Radioskala, europäische Senderlisten, Locator und Umkreissuche |
 | 2.3.0 | DVB-T/T2-Empfang, ICOM RC-28 und getrennte Entwicklungs- und Release-Branches |
+| 2.3.1 | Bandwahl und Senderliste, gemeinsame Suche mit der Radioskala und Senderdetails mit EiBi- und HFCC-Daten |
 
 Ab 2.3.0 bleibt der Standardbranch `main` auf dem letzten freigegebenen Stand. Alle neuen Arbeiten beginnen auf `origin/develop`. Vierstellige Zwischenstände wie `2.3.0.1` ausschließlich auf `develop` veröffentlichen. Die Versionsanzeige der Zwischenstände verlinkt auf diesen Branch. Der Release-Tag bezeichnet dauerhaft die jeweilige Freigabe.
 
