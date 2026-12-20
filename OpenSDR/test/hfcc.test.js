@@ -83,7 +83,7 @@ test('Sendeleistung je Sendung, abweichende Standortleistung, Relais und Antenne
     assert.equal(rro.powerWatts,100000);
     assert.equal(rro.hfcc.previous,300000);
     const help = stationHelp(rro);
-    assert.match(help,/100 kW.*300 kW/);
+    assert.equal(help.split('\n')[1],'5,955 MHz · AM · 100 kW (Standortangabe 300 kW)');
     assert.doesNotMatch(help.split('\n')[1],/HFCC/);
     assert.match(stationHelp({...rro,target:'Eu, Nord-Amerika'}),/Europa, Nord-Amerika/);
     assert.match(help,/\n270°\n15:00–15:30 UTC · Täglich · Italienisch/);
@@ -157,6 +157,43 @@ test('Eine 60-m-Bandwahl, getrennte Rundfunkbereiche und die fuenf Zeitzeichense
     assert.match(stationHelp(time.find(row=>row.station==='WWVH Hawaii')),/10 kW[\s\S]*Frauenstimme/);
 });
 
+test('Channel 292 zeigt die Leistung auch bei einer laufenden Sendung ohne eigene Leistungsangabe', () => {
+    const slots = rows.filter(r=>r.khz===3955 && r.station==='Channel 292');
+    const date = new Date('2026-12-20T21:30:00Z');
+    const index = stationIndex(slots);
+    const times = ['07:00–20:00', '21:00–04:59', '22:00–04:59'].map(time=>time+' UTC · Täglich · Deutsch, Englisch');
+    for (const currentOnly of [false,true]) {
+        const [station] = matchingStations(slots,{currentOnly,date});
+        const lines = stationHelp(station).split('\n');
+        assert.equal(lines[1],'3,955 MHz · AM · 1 kW');
+        assert.deepEqual(lines.slice(6),times);
+        const [dial] = dialEntries({min:3955000,max:3955000,country:'DE',plan,index,currentOnly,now:date});
+        const detail = dial.details[0].split('\n');
+        assert.ok(detail[0].endsWith(' · 1 kW'));
+        assert.deepEqual(detail.slice(2),times);
+    }
+});
+
+test('Verschiedene Leistungen stehen aufsteigend und ohne doppelte Werte im dritten Feld', () => {
+    const [row] = parseEibi('header\n6150;1200-1300;Mo-Fr;G;BBC;E;Eu;/D-n;1;;');
+    const slots = [250000,undefined,100000,500,250000].map(powerWatts=>({...row,powerWatts}));
+    const [station] = matchingStations(slots,{currentOnly:false});
+    const lines = stationHelp(station).split('\n');
+    assert.equal(lines[1],'6,150 MHz · AM · 500 W / 100 kW / 250 kW');
+    assert.deepEqual(lines.filter(line=>line.includes(' UTC')),['12:00–13:00 UTC · Mo-Fr · Englisch']);
+});
+
+test('Im gesamten Kurzwellenplan stehen Leistungsangaben ausschliesslich in Zeile zwei', () => {
+    for (const station of matchingStations(rows,{currentOnly:false})) {
+        const lines = stationHelp(station).split('\n');
+        const known = (station.sources || [station]).some(slot=>slot.powerWatts>0);
+        const fields = lines[1].split(' · ');
+        assert.equal(fields.length,known ? 3 : 2,lines[1]);
+        if (known) assert.match(fields[2],/\d k?W\b/);
+        assert.doesNotMatch(lines.slice(2).join('\n'),/\d\s*k?W(?!\p{L})/iu,lines[0]+' '+lines[1]);
+    }
+});
+
 test('Shortwave Radio Gold bleibt mit und ohne Zeitplan eine Zeile mit allen sieben Zeiten', () => {
     const name = 'Shortwave Radio Gold', hz = 3975000;
     const records = rows.filter(r=>r.khz===3975);
@@ -169,7 +206,8 @@ test('Shortwave Radio Gold bleibt mit und ohne Zeitplan eine Zeile mit allen sie
     assert.equal(all[0].sources.length,7);
     const text = stationHelp(all[0]);
     assert.equal((text.match(/ UTC/g)||[]).length,7);
-    assert.equal((text.match(/5 kW/g)||[]).length,6);
+    assert.equal(text.split('\n')[1],'3,975 MHz · AM · 5 kW');
+    assert.equal((text.match(/5 kW/g)||[]).length,1);
     assert.equal((text.match(/Rundstrahlung/g)||[]).length,1);
     assert.equal(stationHelp(all[0],locatorCenter('JN37TV')).split('\n')[5],'15° · 551,8 km · Rundstrahlung');
     assert.doesNotMatch(text,/23:00–01:00 UTC.*5 kW|Favoriten/);
@@ -177,6 +215,7 @@ test('Shortwave Radio Gold bleibt mit und ohne Zeitplan eine Zeile mit allen sie
     const details = dial(false)[0].details;
     assert.equal(details.length,1);
     assert.equal((details[0].match(/ UTC/g)||[]).length,7);
+    assert.equal((details[0].match(/5 kW/g)||[]).length,1);
     for (const [time,visible] of [['00:59',true],['01:00',false],['07:59',false],['08:00',true],['15:22',true],['23:30',true]]) {
         const date = new Date('2026-12-20T'+time+':00Z');
         const list = matchingStations(directory,{currentOnly:true,date}), scale = dial(true,date);

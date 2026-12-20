@@ -292,7 +292,7 @@ export function groupSchedules(rows) {
     for (const { index, sources } of groups.values()) {
         if (sources.length === 1) continue;
         const joined = key => [...new Set(sources.flatMap(source => source[key]?.split(', ') || []).filter(Boolean))].join(', ');
-        // Fehlende oder wechselnde Leistung nur der jeweiligen Sendezeit zuordnen.
+        // Ein Einzelwert gilt nur bei durchgaengig gleicher Leistung. Die Anzeige liest alle Werte aus sources.
         const powerWatts = sources.every(item => item.powerWatts === sources[0].powerWatts) ? sources[0].powerWatts : undefined;
         result[index] = { ...result[index], sources, powerWatts, language: joined('language'), target: joined('target') };
     }

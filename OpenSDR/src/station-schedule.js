@@ -34,13 +34,18 @@ function transmitDirection(row) {
     return bearing ? bearing + '°' : t('Rundstrahlung');
 }
 
-function powerInfo(row) {
-    const f = row.hfcc;
-    const conflict = f?.previous && f.previous !== f.watts;
-    const power = powerText(row.powerWatts);
-    if (!conflict) return power;
-    return row.powerWatts === f.watts ? line(power, t('Standortangabe') + ' ' + powerText(f.previous))
-        : line(power, t('Zeitplan') + ' ' + powerText(f.watts));
+function powerInfo(sources) {
+    const values = new Set(), notes = new Set();
+    for (const { powerWatts, hfcc } of sources) {
+        if (!Number.isFinite(powerWatts) || powerWatts <= 0) continue;
+        values.add(powerWatts);
+        if (!hfcc?.previous || hfcc.previous === hfcc.watts) continue;
+        const fromPlan = powerWatts === hfcc.watts;
+        const other = powerText(fromPlan ? hfcc.previous : hfcc.watts);
+        if (other) notes.add((fromPlan ? t('Standortangabe') : t('Zeitplan')) + ' ' + other);
+    }
+    const power = [...values].sort((a, b) => a - b).map(powerText).join(' / ');
+    return notes.size ? power + ' (' + [...notes].join(', ') + ')' : power;
 }
 
 // Liste und Skala verwenden dieselben Angaben. Der Zeitfilter aendert den Hinweis nicht.
@@ -49,11 +54,9 @@ export function scheduleText(row) {
     if (cache.has(row)) return cache.get(row);
     const sources = row.sources || [row];
     const direction = [...new Set(sources.map(transmitDirection).filter(Boolean))].join(' / ');
-    const powers = sources.map(powerInfo);
-    const common = powers.every(power => power === powers[0]);
-    const times = sources.map((slot, i) => line(formatTime(slot.start) + '–' + formatTime(slot.end) + ' UTC',
-        dayNames(slot), broadcastDates(slot), slot.extra, !common && powers[i], slot.language));
-    const text = { direction, power: common ? powers[0] : '', times:[...new Set(times)] };
+    const times = sources.map(slot => line(formatTime(slot.start) + '–' + formatTime(slot.end) + ' UTC',
+        dayNames(slot), broadcastDates(slot), slot.extra, slot.language));
+    const text = { direction, power: powerInfo(sources), times:[...new Set(times)] };
     cache.set(row, text);
     return text;
 }

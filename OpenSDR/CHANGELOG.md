@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.1.5 – Sendeleistungen in der Senderliste
+
+- Die zweite Zeile der Senderdetails zeigt alle bekannten Leistungen hinter Frequenz und Modulation, auch wenn einzelne Sendezeiten keine Angabe enthalten. Für Channel 292 steht dort **3,955 MHz · AM · 1 kW**.
+- Senderliste und Radioskala nennen jede Leistung einmal und lassen die Sendezeiten frei von Leistungsangaben.
+
 ## 2.3.1.4 – Antennenpeilung, foF2 und Senderauswahl
 
 - Die Weltkarte bietet MUF(3000) und foF2. Eine dünne Großkreislinie verbindet den Locator mit dem Mauszeiger. Unten rechts stehen Peilung, Entfernung und Kartenwert.
