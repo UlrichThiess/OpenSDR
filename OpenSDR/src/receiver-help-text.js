@@ -298,6 +298,15 @@ export const settingsHelp = [
         }
     },
     {
+        id: 'settings-muf',
+        text: {
+            de: 'Öffnet die Weltkarte mit MUF(3000) und foF2. Ist ein Locator eingetragen, richtet sich die Karte danach aus.',
+            en: 'Opens the world map with MUF(3000) and foF2. The map centres on the locator if one is set.',
+            fr: 'Ouvre la carte mondiale de la MUF(3000) et de la foF2. La carte se centre sur le locator si celui-ci est renseigné.',
+            it: 'Apre la mappa mondiale di MUF(3000) e foF2. Se è impostato un locator, la mappa si centra su di esso.'
+        }
+    },
+    {
         id: 'settings-load',
         text: {
             de: 'Lädt eine gespeicherte OpenSDR-Sicherung aus einer JSON-Datei. Die enthaltenen Einstellungen, das Layout, Favoriten und RDS-Verläufe ersetzen die entsprechenden aktuellen Daten.',

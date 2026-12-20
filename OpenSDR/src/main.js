@@ -1992,6 +1992,7 @@ function setSettingsSavingEnabled(enabled) {
     radioTextHistory.setUpdatingEnabled(enabled);
 }
 initSettingsMenu({
+    openMuf: button => bandMuf.open(button),
     snapshot: () => ({ preferences: currentPreferences(), layout: layout.snapshot(), favorites: state.custom, rdsHistory: radioTextHistory.snapshot() }),
     resetLayout: () => {
         audioFilterFavorites.collapse();

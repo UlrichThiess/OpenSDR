@@ -322,9 +322,15 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         locator.dispatchEvent(new Event('input'));
         assert.equal(dot.dataset.muf,'unknown');
         assert.equal(dot.dataset.help,undefined);
+        const settings = new Element();
+        muf.open(settings);
+        assert.ok(dialog.open);
+        dialog.close();
+        assert.equal(doc.activeElement,settings);
         dot.click();
         assert.ok(dialog.open);
         dialog.close();
+        assert.equal(doc.activeElement,dot);
         open();
         list.children[0].children[1].click();
         assert.equal(chosen.id,'ham-20');

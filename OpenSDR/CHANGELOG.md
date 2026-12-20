@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.1.6 – MUF-Karte in den Einstellungen
+
+- Unter **Umkreis (km)** öffnet **MUF-Karte…** die Weltkarte auch bei eingeklappter Senderliste. Beim Schließen kehrt der Fokus zu **Einstellungen** zurück.
+
 ## 2.3.1.5 – Sendeleistungen in der Senderliste
 
 - Die zweite Zeile der Senderdetails zeigt alle bekannten Leistungen hinter Frequenz und Modulation, auch wenn einzelne Sendezeiten keine Angabe enthalten. Für Channel 292 steht dort **3,955 MHz · AM · 1 kW**.

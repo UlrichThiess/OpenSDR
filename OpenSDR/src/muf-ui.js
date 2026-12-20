@@ -128,7 +128,9 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock }) {
             inspect(cursor?.x, cursor?.y);
         });
     }
-    function open() {
+    let returnFocus = dot;
+    function open(trigger = dot) {
+        returnFocus = trigger;
         centered = true;
         view = drag = cursor = null;
         position.textContent = '';
@@ -224,10 +226,10 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock }) {
     dialog.addEventListener('close', () => {
         drag = render = cursor = null;
         sync();
-        dot.focus({preventScroll:true});
+        returnFocus.focus({preventScroll:true});
     });
     new win.ResizeObserver(draw).observe(canvas);
-    dot.addEventListener('click', open);
+    dot.addEventListener('click', () => open());
     locator.addEventListener('input', () => { update(); sync(); });
     doc.addEventListener('visibilitychange', sync);
     update();

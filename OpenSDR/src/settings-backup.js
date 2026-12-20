@@ -96,7 +96,7 @@ export function storeBackup(backup, storage = globalThis.localStorage) {
     }
 }
 
-export function initSettingsMenu({ snapshot, restore, resetLayout, report }) {
+export function initSettingsMenu({ snapshot, restore, resetLayout, report, openMuf }) {
     const button = document.getElementById('settings-button');
     const menu = document.getElementById('settings-menu');
     const wrapper = button.parentElement;
@@ -131,6 +131,10 @@ export function initSettingsMenu({ snapshot, restore, resetLayout, report }) {
     wrapper.addEventListener('focusout', (event) => { if (!wrapper.contains(event.relatedTarget)) close(); });
     window.addEventListener('blur', () => close());
 
+    document.getElementById('settings-muf').addEventListener('click', () => {
+        close(true);
+        openMuf(button);
+    });
     document.getElementById('settings-reset-layout').addEventListener('click', () => {
         close(true);
         if (!loading) resetLayout();
