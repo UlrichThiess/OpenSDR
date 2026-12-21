@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.2.3 – Suche und Favoriten in der Senderliste
+
+- Während der Suche ist **Spektrum** ausgeschaltet. Bei der Auswahl einer Frequenz oder am Ende der Suche wird der vorherige Schalterzustand wiederhergestellt.
+- Enthält ein Sendername auf derselben Frequenz den Namen eines Favoriten, entfällt dessen zusätzliche Zeile in der Senderliste. Die gespeicherten Favoriten bleiben unverändert.
+
 ## 2.3.2.2 – Amateurfunk-Relais und Umkreisfilter
 
 - Senderliste und Radioskala enthalten die Ausgabefrequenzen der Amateurfunk-Relais von HearHam. Der Schalter **Umkreis** filtert VHF und UHF nach Entfernung ab dem Locator. Sender ohne Koordinaten bleiben sichtbar.

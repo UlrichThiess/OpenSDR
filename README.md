@@ -16,7 +16,7 @@ Die Bandpunkte vergleichen die Bandgrenzen mit der MUF(3000) am Locator. Aktuell
 
 ### Bandwahl und Senderliste
 
-In **Bandwahl / Senderliste** ein Band wählen oder nach Sender, Frequenz und Sprache suchen. `BBC English` findet die englischsprachigen Sendungen der BBC in Liste und Radioskala. Ein Klick auf einen Treffer stellt Frequenz und Betriebsart ein, markiert alle Treffer auf derselben Frequenz und lässt die Suche aktiv. Per Rechtsklick sucht **Alternativen…** nach weiteren Frequenzen des Senders. **Favorit…** übernimmt den gewählten Eintrag. **Spektrum** begrenzt die Liste auch bei einer Suche auf den sichtbaren Ausschnitt. **Zeitplan** zeigt die zur gewählten UTC-Zeit vorgesehenen Sender an.
+In **Bandwahl / Senderliste** ein Band wählen oder nach Sender, Frequenz und Sprache suchen. `BBC English` findet die englischsprachigen Sendungen der BBC in Liste und Radioskala. Ein Klick auf einen Treffer stellt Frequenz und Betriebsart ein, markiert alle Treffer auf derselben Frequenz und lässt die Suche aktiv. Per Rechtsklick sucht **Alternativen…** nach weiteren Frequenzen des Senders. **Favorit…** übernimmt den gewählten Eintrag. Die Suche schaltet **Spektrum** vorübergehend aus. Nach der Frequenzwahl oder am Ende der Suche gilt wieder die vorherige Einstellung. **Zeitplan** zeigt die zur gewählten UTC-Zeit vorgesehenen Sender an.
 
 Beim Verweilen auf einer Zeile zeigt das Erklärungsfenster Name, Frequenz, Modulation, Sendeleistung, Herkunftsland, Zielgebiet, Sendeort und Koordinaten, soweit bekannt. Mit Locator folgen Peilung und Entfernung zum Sender, danach die Ausrichtung der Sendeantenne. Alle Sendezeiten und Sprachen bleiben auch mit Zeitfilter sichtbar.
 
@@ -118,7 +118,7 @@ The dots compare each band’s limits with MUF(3000) at the locator. Map data co
 
 ### Band selection and station list
 
-Select a band or search by station, frequency and language. `BBC English` finds English-language BBC broadcasts in the station list and on the dial. Click a result to tune in and highlight all matches on that frequency. The search stays active. Right-click a station and choose **Alternatives…** to find other frequencies or **Favorite…** to save that entry. **Spectrum** limits the list to the visible range, including during searches. **Schedule** shows stations scheduled to be on air at the selected UTC time.
+Select a band or search by station, frequency and language. `BBC English` finds English-language BBC broadcasts in the station list and on the dial. Click a result to tune in and highlight all matches on that frequency. The search stays active. Right-click a station and choose **Alternatives…** to find other frequencies or **Favorite…** to save that entry. Searching temporarily turns off **Spectrum**. Selecting a frequency or ending the search restores the previous setting. **Schedule** shows stations scheduled to be on air at the selected UTC time.
 
 Hover over a row to see the name, frequency, modulation, transmitter power, country of origin, target area, transmitter site and coordinates where available. With a locator set, the next line gives the bearing and distance to the transmitter followed by the direction of its antenna. All broadcast times and languages remain visible even with the schedule filter enabled.
 

@@ -438,7 +438,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, fr
     state.tunedStation = station;
     if (previous !== state.hz || station) {
         const keepSearch = fromList || scan || dvbScan || previous === state.hz;
-        followStationBand(kind, keepSearch);
+        followStationBand(kind, keepSearch, scan || dvbScan);
     }
     const from = state.pan?.hz ?? previous;
     state.pan = byDial && Math.abs(state.hz - from) < plotSpan() / 2
@@ -1013,8 +1013,9 @@ function digitalStationElement(row) {
     button.disabled = row.dvb ? row.locked || row.internet : dabScanner.active;
     stationCells(button, row);
     button.addEventListener('click', () => {
+        restoreSearchSpectrum();
         stationFocusHz = state.hz;
-        if (row.dvb) { dvb.select(row.service); layout.showPanel('video', true); }
+        if (row.dvb) { dvb.select(row.service); renderStations(); layout.showPanel('video', true); }
         else selectDabService(row.service);
     });
     return button;
@@ -1133,7 +1134,16 @@ function setStationBands(area, id) {
     $('band-status').textContent = '';
 }
 
+function restoreSearchSpectrum() {
+    if (beforeStationSearch?.spectrum == null) return;
+    $('station-spectrum').checked = beforeStationSearch.spectrum;
+    // Nach einem Listenklick bleibt der Suchtext stehen. Spaetere manuelle
+    // Aenderungen am Schalter beim Leeren des Suchfelds nicht ueberschreiben.
+    beforeStationSearch.spectrum = null;
+}
+
 function chooseStationBand(area, band, hz) {
+    restoreSearchSpectrum();
     beforeStationSearch = null;
     $('station-search').value = '';
     $('band-search').value = '';
@@ -1156,10 +1166,11 @@ function selectStationBand(hz, mode, kind) {
     chooseStationBand(band?.group, band, hz);
 }
 
-function followStationBand(kind, keepSearch) {
+function followStationBand(kind, keepSearch, scanning = false) {
     const { hz, mode } = state;
     if ($('station-search').value.trim()) {
         if (!keepSearch) selectStationBand(hz, mode, kind);
+        else if (!scanning) restoreSearchSpectrum();
         return;
     }
     if (stationFocusHz != null) stationFocusHz = hz;
@@ -1176,11 +1187,14 @@ function updateStationSchedule() {
 
 function searchStations() {
     if ($('station-search').value.trim()) {
-        beforeStationSearch ??= stationSelection;
+        beforeStationSearch ??= { ...stationSelection };
+        beforeStationSearch.spectrum ??= $('station-spectrum').checked;
+        $('station-spectrum').checked = false;
         setStationBands('all', 'all');
         $('station-now').checked = false;
         updateStationSchedule();
     } else if (beforeStationSearch) {
+        restoreSearchSpectrum();
         setStationBands(beforeStationSearch.area, beforeStationSearch.band);
         beforeStationSearch = null;
     }
@@ -1240,7 +1254,7 @@ function filteredStationRows(directory, services, { query, area, band, bounds, c
     const rows = digitalSources(live, visible);
     // Live-Dienste enthalten schon die passenden Verzeichniseintraege.
     const linked = new Set(rows.flatMap(row => row.sources || []));
-    for (const row of matchingStations(visible, { band: area === 'pirate' ? 'pirate' : 'all', query, currentOnly, date })) {
+    for (const row of matchingStations(visible, { band: area === 'pirate' ? 'pirate' : 'all', query, currentOnly, date, services })) {
         if (!linked.has(row)) rows.push(row);
     }
     return sortStations(rows, stationSort, date);
@@ -1544,7 +1558,7 @@ function wireStationBands() {
 }
 
 async function tuneStationBand(band) {
-    // Nur eine Wahl im Bandmenue schaltet den Spektrumsfilter ab.
+    // Beim Beenden einer Suche hat der zuvor gemerkte Filter Vorrang.
     $('station-spectrum').checked = false;
     chooseStationBand(band.group, band);
     const hz = bandCenter(band);
@@ -1911,6 +1925,7 @@ function currentPreferences() {
     const selection = beforeStationSearch || stationSelection;
     controls['station-area'] = selection.area;
     controls['station-band'] = selection.band;
+    if (selection.spectrum != null) controls['station-spectrum'] = selection.spectrum;
     controls.zoom = rfZoom.spectrum.getZoom(); controls.contrast = state.contrast;
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
     if (dvb?.origin()) controls['dvb-service'] = String(dvb.savedService() ?? '');

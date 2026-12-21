@@ -231,7 +231,10 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
         const group = groups.get(hz) || [];
         const target = { hz: tuneHz, mode, service, station, dialName: name, width };
-        let item = group.find(r => r.name === name && r.origin === origin && r.target.mode === mode && r.target.service === service && r.target.hz === tuneHz);
+        // Listenfavoriten erst in mergeStations mit den Sendern aller Quellen
+        // abgleichen. Auch bei gleichem Namen darf der Favorit den Sender nicht ersetzen.
+        let item = directory && rank === 7 ? null : group.find(r => r.name === name && r.origin === origin &&
+            r.target.mode === mode && r.target.service === service && r.target.hz === tuneHz);
         if (!item) {
             item = { hz, width, name, rank, target, origin, details: [detail] };
             group.push(item);
@@ -369,7 +372,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             const sameFrequency = stationWindow(index, { min:row.hz, max:row.hz }, false);
             if (sameFrequency.some(item => Number.isFinite(item.start) && scheduledName(item) === scheduledName(row))) continue;
         }
-        if (groups.get(row.hz)?.some(c => c.rank !== 7 && (nameKey(c.name) === name ||
+        if (!directory && groups.get(row.hz)?.some(c => c.rank !== 7 && (nameKey(c.name) === name ||
             (c.target.mode === 'WBFM' && programKey(c.name) === programKey(row.name)) ||
             c.details.some(d => nameKey(d) === name || nameKey(d.split(' · ')[0]) === name)))) continue;
         const width = stationWidth(row) || channelWidths.AM;

@@ -203,19 +203,33 @@ export function fmKey(hz, country, name, place) {
     return [hz, country || 'DE', programKey(name), fold(place).replace(/[\s().-]/g, '')].join('/');
 }
 
+const stationNameKey = name => fold(name).trim().replace(/\s+/g, ' ');
+const stationHz = row => Math.round(row.khz * 1000);
+
+// Die Senderliste vergleicht den Favoritennamen nur mit Sendernamen,
+// unabhaengig von Betriebsart, Sendezeit und Programm-ID.
+function coversFavorite(row, favorite) {
+    return !row.favorite && !row.unknown && row.station && stationHz(row) === stationHz(favorite) &&
+        stationNameKey(row.station).includes(stationNameKey(favorite.station));
+}
+
 // Ein gespeicherter Sender ist keine zweite, staendig aktive Sendung.
 export function scheduledName(row) {
-    const hz = row.hz ?? Math.round(row.khz * 1000);
-    const name = fold(row.station ?? row.name).trim().replace(/\s+/g, ' ');
+    const hz = row.hz ?? stationHz(row);
+    const name = stationNameKey(row.station ?? row.name);
     return [hz, row.mode || stationMode(row), name].join('|');
 }
 
 export function mergeStations(sources, local) {
-    const scheduled = local.some(row => row.favorite)
-        ? new Set(sources.filter(row => Number.isFinite(row.start)).map(scheduledName)) : null;
+    const entries = sources.concat(local);
+    const frequencies = new Set(local.filter(row => row.favorite).map(stationHz));
+    const candidates = frequencies.size ? entries.filter(row => frequencies.has(stationHz(row))) : [];
     const rows = [], known = new Map(), programs = new Set(), received = new Map();
-    for (const row of sources.concat(local)) {
-        if (row.favorite && scheduled?.has(scheduledName(row))) continue;
+    for (const row of entries) {
+        if (row.favorite) {
+            if (!candidates.some(station => coversFavorite(station, row))) rows.push(row);
+            continue;
+        }
         if (!row.fm) { rows.push(row); continue; }
         const hz = Math.round(row.khz * 1000);
         const key = fmKey(hz, row.country, row.station, row.city);
@@ -234,7 +248,7 @@ export function mergeStations(sources, local) {
     }
     // Laufende RDS-Kennung auch bei einem alleinigen OnAir-Ort erhalten.
     return rows.filter(row => {
-        return !row.fm || row.city || !programs.has(Math.round(row.khz * 1000) + '/' + programKey(row.station));
+        return row.favorite || !row.fm || row.city || !programs.has(Math.round(row.khz * 1000) + '/' + programKey(row.station));
     }).map(row => {
         if (!received.size || !row.fm || !row.city) return row;
         const live = received.get(Math.round(row.khz * 1000) + '/' + programKey(row.station));
@@ -246,7 +260,7 @@ export function mergeStations(sources, local) {
 // Andere Dienste auf demselben Kanal gehoeren nicht in dieses Erklaerungsfenster.
 export function digitalSources(services, visible) {
     if (!services.length) return services;
-    const directory = visible.filter(row => row.mode === 'DAB' || row.mode === 'DVB');
+    const directory = visible.filter(row => !row.favorite && (row.mode === 'DAB' || row.mode === 'DVB'));
     return services.map(service => {
         const name = programKey(service.station);
         const matches = directory.filter(row => row.khz === service.khz && row.mode === (service.dab ? 'DAB' : 'DVB')
@@ -299,10 +313,11 @@ export function groupSchedules(rows) {
     return result;
 }
 
-export function matchingStations(rows, { band = 'all', query = '', currentOnly = true, date = new Date(), bounds }) {
+export function matchingStations(rows, { band = 'all', query = '', currentOnly = true, date = new Date(), bounds, services = [] }) {
     const matches = stationMatcher(query);
     const result = rows.filter(row => {
         if (!inStationRange(row, bounds)) return false;
+        if (row.favorite && services.some(service => coversFavorite(service, row))) return false;
         const kind = row.band || (row.fm ? 'fm' : 'sw');
         if (band !== 'all' && kind !== band) return false;
         return matches(row);
