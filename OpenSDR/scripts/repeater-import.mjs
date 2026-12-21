@@ -1,6 +1,7 @@
 // Frequenzen in Hz fuer den Empfang beider Relaisseiten. Die API-Zugangsdaten und Freitexte der Betreiber bleiben lokal.
 import { distanceKm, locatorCenter, normalizeLocator } from '../src/locator.js';
 import { countries } from '../src/band-plans.js';
+import regional from './repeaters-fr-ch.json' with { type:'json' };
 import review from './repeater-review.json' with { type:'json' };
 
 const bands = [[28,29.7],[50,54],[70,70.5],[144,148],[220,225],[420,450],[902,928],[1240,1325]];
@@ -160,6 +161,54 @@ function applyReview(stations) {
     }
 }
 
+// Der Abgleich gilt nur fuer das konkrete Land, Rufzeichen und die Ausgabe.
+// Erst alte Schluessel berichtigen, dann die am Standort belegten Modi und
+// absoluten Eingaben setzen. Auch ein erneuter Import muss dasselbe liefern.
+function applyRegionalReview(stations, country) {
+    const { corrections, stations:reviewed } = regional[country];
+    for (const [hz,call,output,name = call,place] of corrections) {
+        const id = key(hz,call,country), old = stations.get(id);
+        // HB9DD auf 438,4375 MHz kann schon der korrigierte Monte Generoso sein.
+        if (!old || (place && old[3] !== place)) continue;
+        const target = key(output,name,country);
+        const row = stations.get(target) || old;
+        const meta = { ...row[7] };
+        if (call !== name) meta.alias = call;
+        stations.delete(id);
+        stations.set(target,[output,name,country,...row.slice(3,7),meta]);
+    }
+
+    const seen = new Set();
+    for (const [hz,call,place,grid,format,frequencies,status] of reviewed) {
+        const id = key(hz,call,country), old = stations.get(id);
+        const center = locatorCenter(grid);
+        const lat = center ? +center.lat.toFixed(5) : null;
+        const lon = center ? +center.lon.toFixed(5) : null;
+        const inputs = inputFrequencies(hz,frequencies);
+        // Gleiches Frequenzpaar an mehreren Standorten. Betriebsarten und
+        // Koordinaten bleiben je Standort getrennt, z.B. HB9DR in Rheineck.
+        if (seen.has(id)) {
+            const meta = old[7];
+            if (status || meta.inputStatus || !inputs.length || inputs.join() !== meta.inputs?.join())
+                throw Error('Abweichendes Frequenzpaar am weiteren Standort ' + id);
+            (meta.otherSites ??= []).push([place,lat,lon,format,grid]);
+            continue;
+        }
+        seen.add(id);
+        const meta = {};
+        if (old?.[7]?.alias) meta.alias = old[7].alias;
+        if (grid) meta.grid = grid;
+        const useCenter = center && (!old || !position(old[4],old[5]) || old[7]?.approx ||
+            distanceKm(center,old[4],old[5]) > 10);
+        if (useCenter) meta.approx = true;
+        if (status) meta.inputStatus = status;
+        if (status === 'unconfirmed') meta.suggestedInput = inputs[0];
+        else if (inputs.length) meta.inputs = inputs;
+        stations.set(id,[hz,call,country,place,useCenter ? lat : old?.[4] ?? null,
+            useCenter ? lon : old?.[5] ?? null,format,meta]);
+    }
+}
+
 export function mergeRepeaters(hearham, afu) {
     const stations = new Map();
     for (const row of hearham) {
@@ -170,6 +219,8 @@ export function mergeRepeaters(hearham, afu) {
             ? [438762500,...row.slice(1)] : row;
         stations.set(key(corrected[0],call,country),corrected);
     }
+    applyRegionalReview(stations,'FR');
+    applyRegionalReview(stations,'CH');
     applyReview(stations);
     for (const [hz,name,country,place,grid,mode,lat,lon,inputs] of afu.rows) {
         // Modul-/Bandkennung nur zusammenfassen, wenn das Grundrufzeichen

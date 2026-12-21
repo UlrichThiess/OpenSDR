@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.2.11 – Relais in Frankreich und der Schweiz
+
+- Von 335 bisher fehlenden Eingaben ließen sich 306 einem Frequenzpaar zuordnen. 23 weitere sind als unbestätigt gekennzeichnet. Drei Simplexzugänge und drei ungeklärte Einträge bleiben ohne getrennte Eingabe.
+- Bei 92 Einträgen wurden die Betriebsarten ergänzt oder korrigiert. Die Liste enthält 445 zusätzliche Ausgaben. 33 doppelte Zeilen wurden zusammengeführt.
+- Mehrere Eingaben einschließlich Crossband bleiben an der jeweiligen Ausgabe. Die Senderliste und die Radioskala unterscheiden auch Standorte mit gleichem Rufzeichen und Frequenzpaar.
+
 ## 2.3.2.10 – DMR-Relais und F1ZBU
 
 - 120 deutsche Einträge wurden abgeglichen. Die Liste enthält 41 zusätzliche DMR-Frequenzpaare, davon 23 mit historischem Hinweis, sowie 18 Paare für andere Betriebsarten. Bei DB0RAB entfällt die doppelte, vertauschte Ausgabe. DB0SEN ist auf 439,54375 MHz als D-STAR erfasst.

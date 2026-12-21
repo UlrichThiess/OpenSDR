@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { afuSnapshot, mergeRepeaters, snapshotText } from '../scripts/repeater-import.mjs';
+import { afuSnapshot, inBand, inputFrequencies, mergeRepeaters, snapshotText } from '../scripts/repeater-import.mjs';
 import { regionalStations, repeaterPreset, toggleRepeater } from '../src/repeaters.js';
 import { locatorRange } from '../src/locator.js';
 import { matchingStations, stationCovers, stationMode } from '../src/stations.js';
@@ -131,7 +131,8 @@ test('Quellenabgleich erhaelt Betriebsarten, genaue Positionen und benachbarte T
     assert.equal(matches[0][7].alias,'DB0XYZ-B');
     assert.equal(matches[1][0],438712501);
     assert.deepEqual(merged.find(r=>r[1]==='DB0Q').slice(4,6),[47.93,7.65]);
-    assert.deepEqual(merged.filter(r=>r[0]===439175000).map(r=>[r[1],r[6]]),[['DB0DB','FM/C4FM']]);
+    assert.deepEqual(merged.filter(r=>r[0]===439175000).map(r=>[r[1],r[2],r[6]]),
+        [['DB0DB','DE','FM/C4FM'],['HB9DC','CH','FM/P25']]);
 });
 
 test('Letzte Zeile zeigt signierten Versatz zur Ausgabe und Eingabefrequenz in MHz', () => {
@@ -279,4 +280,76 @@ test('Neue direkte Angaben und andere Ausgaben bleiben vom HearHam-Abgleich getr
     const pr = merged.filter(r=>r[1]==='DB0PR');
     assert.deepEqual(pr.map(row=>row[7]),[{credit:'afu.tools',inputs:[430700000,29560000]},undefined,undefined]);
     assert.deepEqual(merged.find(r=>r[1]==='DB0HYT')[7],{credit:'afu.tools',inputs:[431900000]});
+});
+
+test('FR und CH sind vollstaendig belegt oder gekennzeichnet und erneut importierbar', () => {
+    const data = JSON.parse(readFileSync(new URL('../scripts/repeaters-fr-ch.json',import.meta.url)));
+    const rows = repeaters.filter(row=>['FR','CH'].includes(row[2]));
+    const merged = mergeRepeaters(rows,{rows:[]}).filter(row=>['FR','CH'].includes(row[2]));
+    assert.deepEqual(merged,rows);
+    for (const country of ['FR','CH']) {
+        const actual = regionalStations([],rows,[country]);
+        assert.equal(actual.length,data[country].stations.length);
+        for (const [hz,call,place,grid,format,inputs,status,source] of data[country].stations) {
+            const id = [country,call,hz,place].join(' ');
+            const hits = actual.filter(r=>r.station===call && r.khz===hz/1000 && r.city===place);
+            assert.equal(hits.length,1,id);
+            const [row] = hits;
+            assert.equal(row.format,format,id);
+            assert.ok(format.split('/').every(m=>['FM','DMR','C4FM','D-STAR','P25'].includes(m)),id);
+            assert.ok(source.split('+').every(key=>data.sources[key]?.startsWith('https://')),id);
+            assert.ok(inBand(hz) && row.aliases.includes(grid),id);
+            assert.deepEqual(inputFrequencies(hz,inputs),inputs,id);
+            assert.equal(row.inputStatus,status || undefined,id);
+            if (status==='unconfirmed') {
+                assert.equal(inputs.length,1,id);
+                assert.equal(row.suggestedInput,inputs[0],id);
+                assert.equal(row.inputs,undefined,id);
+            } else {
+                assert.equal(row.suggestedInput,undefined,id);
+                assert.equal(!inputs.length,['simplex','unclear'].includes(status),id);
+                assert.deepEqual(row.inputs,inputs.length ? inputs : undefined,id);
+            }
+        }
+    }
+});
+
+test('Beim REF-Abgleich bleiben Mehrfacheingaben und Crossband an der richtigen Ausgabe', () => {
+    const rows = regionalStations([],repeaters,['FR']);
+    const find = (call,hz)=>rows.find(r=>r.station===call && r.khz===hz/1000);
+    const row = find('F1ZDD',430237500);
+    assert.deepEqual(row.inputs,[439637500,29160000,50520000]);
+    assert.match(stationHelp(row),/\+9\.4 MHz : 439\.6375 MHz · -401\.0775 MHz : 29\.160 MHz · -379\.7175 MHz : 50\.520 MHz$/);
+    const selected = repeaterPreset(row,29160000);
+    const toggle = ({hz,mode,station})=>toggleRepeater({hz,mode,tunedStation:station},rows);
+    assert.equal(toggle(selected).hz,430237500);
+    assert.equal(toggle(toggle(selected)).hz,29160000);
+    assert.deepEqual(find('F1ZIG',145337500).inputs,[432650000]);
+    assert.deepEqual(find('F1ZIG',432650000).inputs,[145337500]);
+    assert.deepEqual(find('F5ZNN',145650000).inputs,[145050000,430650000]);
+    assert.deepEqual(find('F5ZPX',431825000).inputs,[430225000]);
+    assert.equal(find('F1ZTK',430550000),undefined);
+    assert.deepEqual(find('F1ZTK',439950000).inputs,[430550000]);
+    assert.equal(find('F1ZLZ',430062500).format,'C4FM/D-STAR/DMR');
+    assert.equal(find('F1ZLJ',430212500).inputStatus,'simplex');
+    assert.equal(find('F6ZBB',430225000).inputStatus,'unclear');
+    assert.equal(find('F1ZPN',430430000).inputStatus,'unclear');
+});
+
+test('Schweizer Betriebsarten, Standorte und besondere Ablagen bleiben getrennt', () => {
+    const rows = regionalStations([],repeaters,['CH']);
+    const find = (station,khz)=>rows.find(row=>row.station===station && row.khz===khz);
+    assert.match(stationHelp(find('HB9DD',439487.5)),/-7\.5 MHz : 431\.9875 MHz$/);
+    assert.deepEqual(find('HB9DD',1297100).inputs,[1270100000]);
+    assert.equal(find('HB9DD',438437.5).format,'D-STAR/C4FM');
+    assert.equal(find('HB9DD-9',438437.5).format,'FM/DMR');
+    assert.equal(find('HB9DD',439512.5).inputStatus,'unclear');
+    assert.deepEqual(find('HB9ID',144575).inputs,[432675000]);
+    assert.equal(find('HB9BO',145612.5).format,'DMR/D-STAR');
+    assert.equal(find('HB9MM',438850).format,'FM/DMR/D-STAR/C4FM');
+    assert.equal(matchingStations(rows,{query:'HB9UHF-L Muttenz'})[0].station,'HB9UF');
+    const near = grid=>regionalStations([],repeaters,['DE'],locatorRange(grid,6))
+        .filter(row=>row.station==='HB9DR' && row.khz===438675).map(row=>[row.city,row.format,row.inputs]);
+    assert.deepEqual(near('JN47TL'),[['Rheineck (SG)','DMR',[431075000]]]);
+    assert.deepEqual(near('JN47QJ'),[['St. Gallen (SG)','D-STAR',[431075000]]]);
 });

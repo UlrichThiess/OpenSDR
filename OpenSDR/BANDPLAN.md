@@ -59,9 +59,9 @@ Der Kreis umfasst auch Nachbarländer außerhalb des Locatorfeldes. Die übrigen
 
 ### Amateurfunk-Relais
 
-OpenSDR enthält 18.142 Einträge in 53 Ländern und Gebieten, davon 1.571 in Deutschland. Der [HearHam-Export](https://hearham.com/repeaters) vom 20. Dezember 2026 lieferte 17.075 Ausgaben, davon 504 in Deutschland. Die [16 Landeslisten von afu.tools](https://afu.tools/relais) vom 19. bis 21. Dezember 2026 ergänzen 1.068 deutsche Einträge. Quellen sind [repeatermap.de](https://repeatermap.de/), [FM-Funknetz](https://fm-funknetz.de/) und für einzelne Standorte die [HamnetDB](https://hamnetdb.net/) über afu.tools. Der lokale Auszug in `scripts/afu-repeaters.json` enthält nur technische Empfangsdaten und Ortsangaben.
+OpenSDR enthält 18.554 Einträge in 53 Ländern und Gebieten, davon 1.571 in Deutschland. Der [HearHam-Export](https://hearham.com/repeaters) vom 20. Dezember 2026 lieferte 17.075 Ausgaben, davon 504 in Deutschland. Die [16 Landeslisten von afu.tools](https://afu.tools/relais) vom 19. bis 21. Dezember 2026 ergänzen 1.068 deutsche Einträge. Quellen sind [repeatermap.de](https://repeatermap.de/), [FM-Funknetz](https://fm-funknetz.de/) und für einzelne Standorte die [HamnetDB](https://hamnetdb.net/) über afu.tools. Der lokale Auszug in `scripts/afu-repeaters.json` enthält nur technische Empfangsdaten und Ortsangaben.
 
-Bei **11.015 Ausgaben** sind Eingabefrequenzen hinterlegt, davon **1.512 in Deutschland**. In Senderliste und Radioskala stehen sie in der letzten Zeile des Erklärungsfensters. Ein Rechtsklick auf das Relais in der Senderliste bietet jede Eingabe einzeln an. **Plus auf dem Ziffernblock** wechselt zwischen der Ausgabe und der zuletzt gewählten Eingabe. Ohne vorherige Auswahl gilt die erste Eingabe. Die Zuordnung bleibt auch beim Wechsel des Empfangsbands bestehen.
+Bei **11.732 Ausgaben** sind Eingabefrequenzen hinterlegt, davon **1.512 in Deutschland**. In Senderliste und Radioskala stehen sie in der letzten Zeile des Erklärungsfensters. Ein Rechtsklick auf das Relais in der Senderliste bietet jede Eingabe einzeln an. **Plus auf dem Ziffernblock** wechselt zwischen der Ausgabe und der zuletzt gewählten Eingabe. Ohne vorherige Auswahl gilt die erste Eingabe. Die Zuordnung bleibt auch beim Wechsel des Empfangsbands bestehen.
 
 Der Import speichert Eingaben als absolute Hz-Werte in `meta.inputs`. Bei afu.tools ist `rx_mhz` die Ausgabe und `tx_mhz` die Eingabe aus Sicht des Funkgeräts. Bei HearHam gilt `frequency + offset` mit vorzeichenbehafteter Ablage in Hz. Die lokale Liste wurde mit einem [HearHam-Auszug vom November 2026](https://github.com/vyntric-hq/Offset/blob/469171bc201f44f22239b1714482b3f8a6bb51cc/app/src/main/assets/repeaters/hearham.json.gz) abgeglichen. Fehlende Angaben bleiben leer.
 
@@ -72,10 +72,28 @@ Der [Einzelabgleich vom 21. Dezember 2026](scripts/repeater-review.json) dokumen
 
 - **18 DMR-Paare** und **23 historische DMR-Paare** mit belegtem Versatz oder direkter Eingabe. Die Kennzeichnung als historisch umfasst auch Testbetrieb und ehemalige Standorte.
 - **18 Frequenzpaare anderer Betriebsarten** werden mit der jeweils belegten Betriebsart geführt. Planung und Betriebspause sind gesondert gekennzeichnet.
-- **39 unbestätigte Hinweise** sind als absolute Hz in `meta.suggestedInput` gespeichert. Der Betrag der Ablage stammt allein aus HearHam. Diese Frequenzen zählen nicht zu den 11.015 Ausgaben mit hinterlegten Eingaben. Sie lassen sich zuerst im Rechtsklickmenü wählen, danach auch mit Plus auf dem Ziffernblock.
+- **39 unbestätigte Hinweise** sind als absolute Hz in `meta.suggestedInput` gespeichert. Der Betrag der Ablage stammt allein aus HearHam. Diese Frequenzen zählen nicht zu den 11.732 Ausgaben mit hinterlegten Eingaben. Sie lassen sich zuerst im Rechtsklickmenü wählen, danach auch mit Plus auf dem Ziffernblock.
 - **3 Simplexzugänge** und **17 ungeklärte Zuordnungen** bleiben ohne getrennte Eingabe. Von den ursprünglich 19 Prüffällen ließ sich bei DB0RAB die vertauschte Zeile mit der bestehenden Ausgabe 438,7125 MHz zusammenführen. Bei DB0SEN wurde der D-STAR-Kanal auf 439,54375 / 431,94375 MHz korrigiert. Der DMR-Kanal 438,525 / 430,925 MHz bleibt separat.
 
 Für **F1ZBU** in Uxegney führt der [Réseau des Émetteurs Français](https://www.r-e-f.org/index.php?id=1279&option=com_content&view=article) DMR, D-STAR und C4FM gemeinsam auf 433,025 / 431,425 MHz. Der Eintrag gehört zu Frankreich.
+
+#### Frankreich und Schweiz
+
+Der [Abgleich vom 21. Dezember 2026](scripts/repeaters-fr-ch.json) verwendet die [Relaisliste des REF](https://www.r-e-f.org/index.php?id=1279&option=com_content&view=article) vom 29. November, die [USKA-Sprachrelais](https://uska.ch/en/radio-amateurs/list-of-repeaters-and-band-plans/hb-voice-repeater-list/) im [Auszug von HB9HIT](https://hb9hit.com/relay/en) vom 5. Oktober, [SwissDMR](https://swissdmr.ch/wordpress/?page_id=2) und Angaben der Betreiber. Neue Ausgaben werden nur für Sprachrelais mit belegter Eingabe übernommen.
+
+| Land | Geprüfte Lücken | Paar zugeordnet | Unbestätigt | Simplex | Ungeklärt | Ausgaben nach Abgleich | Davon mit Eingabe |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Frankreich | 249 | 225 | 20 | 2 | 2 | 741 | 716 |
+| Schweiz | 86 | 81 | 3 | 1 | 1 | 248 | 243 |
+
+Die ersten fünf Zahlen beziehen sich jeweils auf die alten Zeilen. Unter den 306 zugeordneten Paaren sind 28 außer Betrieb, 15 historisch und 3 geplant. Bei 92 bisherigen Einträgen wurden die Betriebsarten ergänzt oder korrigiert. 33 doppelte Zeilen wurden zusammengeführt und 445 zusätzliche Ausgaben aufgenommen. Die letzten beiden Spalten zählen jede Kombination aus Land, Rufzeichen und Ausgabe einmal. Zwölf weitere Schweizer Standorte mit gleichem Rufzeichen und Frequenzpaar erscheinen in der Senderliste separat. Der Umkreisfilter berücksichtigt jeden Standort einzeln.
+
+- Bei F1ZDD in Dangolsheim gehören zu 430,2375 MHz die Eingaben 439,6375 MHz, 29,160 MHz und 50,520 MHz. Die Eingabe im selben Band steht zuerst. Bei [F1ZTK](https://www.aran59.fr/relais-f1ztk/) in Lille ist 430,550 MHz die Eingabe zu 439,950 MHz.
+- [HB9DD](https://hb9dd.ch/ripetitori-hb9dd/) am Monte Generoso verwendet auf 439,4875 MHz eine Ablage von −7,5 MHz. Auf 1297,100 MHz hat die Betreiberangabe −27 MHz Vorrang vor den −24 MHz der Übersicht. Bei HB9DR auf 438,675 MHz gilt DMR für Rheineck und D-STAR für St. Gallen.
+- F6ZBB auf 430,225 MHz, F1ZPN auf 430,430 MHz und HB9DD in Mendrisio auf 439,5125 MHz bleiben ohne zugeordnete Eingabe. Die gemeldeten Ablagen liegen außerhalb des Amateurfunkbands oder sind für den jeweiligen Kanal nicht hinreichend belegt.
+- Im lokalen Auszug enthält jede Zeile unter `stations` Ausgabe in Hz, Rufzeichen, Ort, Locator, Betriebsarten, Eingaben in Hz, Status und Quellenkürzel. `sources` enthält die zugehörigen URLs. Für `unconfirmed` wird die einzige Frequenz ausschließlich als Hinweis übernommen. `corrections` enthält alte Ausgabe, altes Rufzeichen, korrigierte Ausgabe und bei Bedarf neues Rufzeichen und bisherigen Ort. Die Ortsprüfung schützt insbesondere die beiden Standorte auf 438,4375 MHz. Bei französischen Locatorangaben werden bis zu acht Stellen verwendet. SvxLink- und EchoLink-Zugänge werden mit ihrer Funkbetriebsart FM geführt.
+
+#### Zuordnung der Relais
 
 Beim Abgleich zählen Rufzeichen, Land und Ausgabefrequenz in Hz. Modul- und Bandkennungen bleiben als Suchbegriffe erhalten, wenn das Grundrufzeichen auf derselben Frequenz vorliegt. Mehrere Betriebsarten erscheinen zusammen. Getrennte Ausgaben bleiben erhalten. Simplexkanäle, ATV und Eingabefrequenzen werden nicht als zusätzliche Relais aufgenommen. Für die Plausibilitätsprüfung dienen unter anderem die [Rufzeichenreihen der ITU](https://www.itu.int/gladapp/Allocation/CallSigns). Ein Eintrag belegt weder den aktuellen Betriebszustand noch die Reichweite.
 
@@ -89,7 +107,7 @@ Bestätigte Korrekturen in `scripts/repeater-import.mjs` werden bei jeder Aktual
 - [VFDB Z06](https://z06.vfdb.org/reltab.html) und [DARC Freiburg A05](https://www.dk0fr.de/) ergänzen regionale Frequenzen. [DARC A34](https://www.ov-a34.de/sample-page/db0fb/) bestätigt den Feldberg sowie die Betriebsarten von [DB0WBD](https://www.ov-a34.de/sample-page/db0wbd/) und [DB0TIT](https://www.ov-a34.de/sample-page/db0tit/). Die [APRS-Angabe von DB0TN](https://aprs.fi/info/a/DB0TN) nennt FM und C4FM. Die [Bremer Funkfreunde](https://www.bremerfunkfreunde.de/Html/Tables/repeater-liste.html) bestätigen DM0RLB auf 438,7625 MHz.
 - Einzelne Standorte lassen sich über die Rufzeichenseite von afu.tools prüfen, etwa [DB0DB](https://afu.tools/db0db), [DB0ZF](https://afu.tools/db0zf) und [DB0FB](https://afu.tools/db0fb).
 
-Mit `npm run update:repeaters` im App-Ordner wird HearHam neu abgerufen und mit dem lokalen afu.tools-Auszug kombiniert. Ist die Umgebungsvariable `AFU_TOOLS_API_KEY` gesetzt, aktualisiert das Skript auch den deutschen Auszug über die [JSON-API](https://afu.tools/api). Den Schlüssel nur im Importprozess bereitstellen. `npm run update:repeaters -- /Pfad/v1.json /Pfad/afu.json` verarbeitet lokale Exporte beider Anbieter. Die zweite Datei ist optional und enthält die vollständige JSON-Antwort einschließlich Quellenangabe. `npm run build` bindet das Ergebnis in die Browserdateien ein. Beim Empfang werden weder API-Zugang noch Netzverbindung zu den Verzeichnissen benötigt.
+Mit `npm run update:repeaters` im App-Ordner wird HearHam neu abgerufen und mit dem lokalen afu.tools-Auszug und den gespeicherten Abgleichen für Deutschland, Frankreich und die Schweiz kombiniert. Ist die Umgebungsvariable `AFU_TOOLS_API_KEY` gesetzt, aktualisiert das Skript auch den deutschen Auszug über die [JSON-API](https://afu.tools/api). Den Schlüssel nur im Importprozess bereitstellen. `npm run update:repeaters -- /Pfad/v1.json /Pfad/afu.json` verarbeitet lokale Exporte beider Anbieter. Die zweite Datei ist optional und enthält die vollständige JSON-Antwort einschließlich Quellenangabe. `npm run build` bindet das Ergebnis in die Browserdateien ein. Beim Empfang werden weder API-Zugang noch Netzverbindung zu den Verzeichnissen benötigt.
 
 ### Europäische Profile vom 16. Dezember 2026
 
