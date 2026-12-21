@@ -3,6 +3,7 @@ const rows = [
     ["Analyse", "Analyse", "Analisi"],
     ["Sender", "Station", "Emittente"],
     ["Ausgabe", "Sortie", "Uscita"],
+    ["Träger", "Porteuse", "Portante"],
     ["Historische Angabe", "Donnée historique", "Dato storico"],
     ["Unbestätigt", "Non confirmé", "Non confermato"],
     ["Frequenzpaar ungeklärt", "Paire de fréquences incertaine", "Coppia di frequenze incerta"],

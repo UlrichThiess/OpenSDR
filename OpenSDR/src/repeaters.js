@@ -1,5 +1,5 @@
 import { distanceKm } from './locator.js';
-import { t } from './i18n.js';
+import { locale, t } from './i18n.js';
 
 // Laenderfilter fuer Eintraege ohne Position. Mit Radius auch Relais
 // jenseits der Grenze einbeziehen. Kurzwelle bleibt vom Radius unabhaengig.
@@ -13,15 +13,15 @@ export function regionalStations(sources, repeaters, areas, range) {
         if (Number.isFinite(km) ? km > range.km : !areas.includes(country)) return;
         rows.push({ local:true, repeater:true, band:'ham', khz:hz / 1000, station, country, city,
             mode:'NBFM', width:12500, format, language:'', operator:meta?.operator,
-            inputs:meta?.inputs, suggestedInput:meta?.suggestedInput, inputStatus:meta?.inputStatus,
+            inputs:meta?.inputs, access:meta?.access, suggestedInput:meta?.suggestedInput, inputStatus:meta?.inputStatus,
             aliases:['Relais Repeater', t('Relais'), meta?.alias, meta?.grid].filter(Boolean).join(' '),
             sites:[{ place:city, lat, lon, approx:meta?.approx }] });
     }
     for (const [hz, station, country, city, lat, lon, format, meta] of repeaters || []) {
         addSite(hz,station,country,city,lat,lon,format,meta);
         if (!meta?.otherSites) continue;
-        for (const [place,y,x,mode,grid] of meta.otherSites) {
-            addSite(hz,station,country,place,y,x,mode,{ inputs:meta.inputs, grid, approx:!!grid });
+        for (const [place,y,x,mode,grid,access] of meta.otherSites) {
+            addSite(hz,station,country,place,y,x,mode,{ inputs:meta.inputs, grid, access, approx:!!grid });
         }
     }
     cache = { sources, repeaters, areas:key, range, rows };
@@ -53,6 +53,27 @@ export function repeaterInputLabel(row, inputHz) {
     const outputHz = row.outputHz ?? Math.round(row.khz * 1000);
     const offsetHz = inputHz - outputHz;
     return (offsetHz > 0 ? '+' : '') + offsetHz / 1e6 + ' MHz : ' + inputMHz.format(inputHz / 1e6) + ' MHz';
+}
+
+const toneHz = new Intl.NumberFormat(locale,{useGrouping:false,maximumFractionDigits:1});
+const alternatives = new Intl.ListFormat(locale,{type:'disjunction'});
+
+function accessLabel(methods) {
+    if (!methods?.length) return '';
+    return alternatives.format(methods.map(value=>value === 'carrier' ? t('Träger')
+        : value === 1750 ? '1750 Hz' : 'CTCSS ' + toneHz.format(value) + ' Hz'));
+}
+
+// Gleiche Verfahren nur einmal nennen. Abweichende Toene direkt der
+// jeweiligen Eingabe zuordnen, auch nach dem Umschalten auf Crossband.
+export function repeaterInputHelp(row) {
+    const inputs = repeaterChoices(row);
+    const labels = inputs.map(hz=>repeaterInputLabel(row,hz));
+    const tones = inputs.map(hz=>accessLabel(row.access?.[hz]));
+    if (tones.every(tone=>tone===tones[0])) {
+        return [labels.join(' · '),tones[0]].filter(Boolean).join(' · ');
+    }
+    return labels.map((label,i)=>[label,tones[i]].filter(Boolean).join(' · ')).join('\n');
 }
 
 // Die angeklickte Ausgabe bleibt auch nach einem Bandwechsel eindeutig.

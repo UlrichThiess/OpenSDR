@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.2.13 – Öffnung von Amateurfunk-Relais
+
+- Bei 8.491 FM- und Multimode-Einträgen zeigt das Erklärungsfenster in Senderliste und Radioskala die bekannte Öffnung hinter der Eingabefrequenz. Mögliche Angaben sind 1750 Hz, CTCSS mit Frequenz und Träger.
+- Unterschiedliche Öffnungsarten bleiben auch bei Crossband und gleichnamigen Relais der richtigen Eingabe und dem richtigen Standort zugeordnet. 306 italienische Relaisausgaben erhielten erstmals Eingabefrequenzen.
+
 ## 2.3.2.12 – Ladeanzeige
 
 - Unter dem Ladehinweis läuft ein schmaler grüner Balken in Textbreite. Bei reduzierter Bewegung bleibt er ruhig. Sobald OpenSDR bereit ist oder ein Startfehler auftritt, verschwindet er.

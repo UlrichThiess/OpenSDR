@@ -15,6 +15,7 @@ export const english = {
     "Analyse": "Analysis",
     "Sender": "Station",
     "Ausgabe": "Output",
+    "Träger": "Carrier",
     "Historische Angabe": "Historical record",
     "Unbestätigt": "Unconfirmed",
     "Frequenzpaar ungeklärt": "Frequency pair uncertain",

@@ -1,6 +1,7 @@
 // Frequenzen in Hz fuer den Empfang beider Relaisseiten. Die API-Zugangsdaten und Freitexte der Betreiber bleiben lokal.
 import { distanceKm, locatorCenter, normalizeLocator } from '../src/locator.js';
 import { countries } from '../src/band-plans.js';
+import accessData from './repeater-access.json' with { type:'json' };
 import regional from './repeaters-fr-ch.json' with { type:'json' };
 import review from './repeater-review.json' with { type:'json' };
 
@@ -209,7 +210,65 @@ function applyRegionalReview(stations, country) {
     }
 }
 
-export function mergeRepeaters(hearham, afu) {
+// HearHam: nur "encode" ist der vom Benutzer gesendete Ton. Kein Rueckschluss
+// aus "decode", leeren Angaben, DCS-Codes, Color Codes oder der Bandablage.
+const ctcss = new Set([67,69.3,71.9,74.4,77,79.7,82.5,85.4,88.5,91.5,94.8,97.4,100,103.5,
+    107.2,110.9,114.8,118.8,123,127.3,131.8,136.5,141.3,146.2,151.4,156.7,159.8,162.2,
+    165.5,167.9,171.3,173.8,177.3,179.9,183.5,186.2,189.9,192.8,196.6,199.5,203.5,206.5,
+    210.7,218.1,225.7,229.1,233.6,241.8,250.3,254.1]);
+
+function hearHamAccess(raw) {
+    const tones = new Map();
+    for (const {operational,mode,callsign,frequency,offset,encode} of raw) {
+        if (!operational || !/(^|[^A-Z0-9])N?FM($|[^A-Z0-9])/i.test(mode)) continue;
+        const value = String(encode ?? '').trim().replace(/^1\s+750/,'1750').replace(',','.');
+        if (!/^\d{2,4}(?:\.\d+)?$/.test(value)) continue;
+        const tone = Number(value);
+        if (tone !== 1750 && !ctcss.has(tone)) continue;
+        const id = key(frequency,callsign.trim().toUpperCase(),frequency + Number(offset));
+        // Widerspruechliche Meldungen sind keine bestaetigten Alternativen.
+        tones.set(id,tones.has(id) && tones.get(id) !== tone ? null : tone);
+    }
+    return tones;
+}
+
+function applyAccess(stations,raw) {
+    const tones = hearHamAccess(raw);
+    for (const [id,row] of stations) {
+        const [hz,call,country,,,,mode,meta] = row;
+        // Fuer diese Laender gelten die einzeln abgeglichenen Angaben unten.
+        if (['DE','FR','CH'].includes(country) || !mode.split('/').includes('FM') || !meta?.inputs) continue;
+        const access = { ...meta.access };
+        for (const input of meta.inputs) {
+            const tone = tones.get(key(hz,call,input));
+            if (tone) access[input] = [tone];
+        }
+        if (Object.keys(access).length) stations.set(id,[...row.slice(0,7),{...meta,access}]);
+    }
+    const completed = new Set();
+    for (const [country,hz,call,input,methods,source,grid] of accessData.rows) {
+        const id = key(hz,call,country), row = stations.get(id);
+        if (!row) continue;
+        const meta = { ...row[7] };
+        if ((!grid || grid===meta.grid) && !row[6].split('/').includes('FM')) continue;
+        // IK2ANE nennt zusaetzlich zum Ton das in HearHam fehlende Frequenzpaar.
+        if (source === 'IK2ANE' && !meta.inputStatus && (!meta.inputs || completed.has(id))) {
+            meta.inputs = inputFrequencies(hz,meta.inputs,input);
+            completed.add(id);
+        }
+        if (!meta.inputs?.includes(input)) continue;
+        if (grid && grid !== meta.grid) {
+            const site = meta.otherSites?.find(s=>s[4]===grid && s[3].split('/').includes('FM'));
+            if (!site) continue;
+            meta.otherSites = meta.otherSites.map(s=>s===site ? [...s.slice(0,5),{...s[5],[input]:methods}] : s);
+        } else {
+            meta.access = {...meta.access,[input]:methods};
+        }
+        stations.set(id,[...row.slice(0,7),meta]);
+    }
+}
+
+export function mergeRepeaters(hearham, afu, raw = []) {
     const stations = new Map();
     for (const row of hearham) {
         // Rochlitzer Berg: in HearHam um 100 Hz versetzt. Kein allgemeines
@@ -289,5 +348,6 @@ export function mergeRepeaters(hearham, afu) {
         const id = key(hz,call,'DE'), row = stations.get(id);
         if (row) stations.set(id,[...row.slice(0,7),{ ...row[7], inputs }]);
     }
+    applyAccess(stations,raw);
     return [...stations.values()].sort(byFrequency);
 }

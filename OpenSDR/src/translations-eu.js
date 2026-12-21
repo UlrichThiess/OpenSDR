@@ -4,6 +4,7 @@ export const appTexts = {
     "Analyse": ["Análisis", "Analyse", "Analiza", "Análise"],
     "Sender": ["Emisora", "Zender", "Stacja", "Estação"],
     "Ausgabe": ["Salida", "Uitgang", "Wyjście", "Saída"],
+    "Träger": ["Portadora", "Draaggolf", "Nośna", "Portadora"],
     "Historische Angabe": ["Dato histórico", "Historisch gegeven", "Dane historyczne", "Dado histórico"],
     "Unbestätigt": ["Sin confirmar", "Onbevestigd", "Niepotwierdzone", "Não confirmado"],
     "Frequenzpaar ungeklärt": ["Par de frecuencias sin aclarar", "Frequentiepaar onzeker", "Niepewna para częstotliwości", "Par de frequências incerto"],

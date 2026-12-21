@@ -57,7 +57,7 @@ const token = process.env.AFU_TOOLS_API_KEY?.trim();
 const afu = afuPath ? afuSnapshot(await readJson(afuPath))
     : token ? afuSnapshot(await download('https://afu.tools/api/v1/repeaters?land=DE&limit=10000', { 'X-API-Key':token }))
     : await readJson(cache);
-const rows = mergeRepeaters([...stations.values()],afu);
+const rows = mergeRepeaters([...stations.values()],afu,input);
 if (afuPath || token) await writeFile(cache,snapshotText(afu));
 await writeFile(new URL('../public/repeaters.json',import.meta.url),jsonRows(rows));
 console.log(stations.size, 'HearHam,', afu.rows.length, 'afu.tools' + (afuPath || token ? '' : ' (lokaler Stand)'));
