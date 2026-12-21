@@ -2,10 +2,9 @@ import { targetLabel } from './eibi-codes.js';
 import { bandName, bandRange } from './bands.js';
 import { hasPosition, siteDetails } from './station-location.js';
 import { t, tr, locale } from './i18n.js';
-import { dialMode } from './radio-dial.js';
 import { stationMode, isOnAir } from './stations.js';
 import { radioFrequency } from './frequency.js';
-import { scheduleText } from './station-schedule.js';
+import { powerText, scheduleText } from './station-schedule.js';
 
 const compare = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }).compare;
 
@@ -13,7 +12,10 @@ export function stationFrequency(row) {
     return radioFrequency(row.khz * 1000);
 }
 
-const mode = row => row.format || dialMode(stationMode(row));
+export function dialMode(mode) {
+    return mode === 'NBFM' ? 'NFM' : mode === 'WBFM' ? 'WFM' : mode || t('Betriebsart unverändert');
+}
+
 export function stationLanguage(row, date = new Date()) {
     if (!Number.isFinite(row.start) || row.band === 'time') return row.language || '';
     const live = (row.sources || [row]).filter(source => !source.languageCode?.startsWith('-') && isOnAir(source, date));
@@ -37,8 +39,6 @@ export function sortStations(rows, { key, direction }, date = new Date()) {
 
 const line = (...parts) => parts.filter(part => part != null && part !== '' && part !== false).join(' · ');
 const countries = new Intl.DisplayNames(locale, { type: 'region', fallback: 'none' });
-
-const field = (label, value) => value != null && value !== '' && label + ' ' + value;
 
 export function stationBandName(band, withChannel = true) {
     if (band.id === 'fm') return t('UKW');
@@ -94,59 +94,30 @@ function countryName(row) {
     return row.countryName || (/^[A-Z]{2}$/.test(row.country) && countries.of(row.country)) || row.country;
 }
 
-function scheduleDetails(row, { times, direction }, center) {
-    const site = row.sites?.[0];
-    const location = site ? siteDetails({ ...site, name: row.siteLabel ?? site.name }, center, { multiline: true })
-        : field(t('Standortkennung'), row.siteCode);
-    // Ohne Empfaengerposition steht der Antennenazimut allein unter den Koordinaten.
-    const hasDistance = center && site && hasPosition(site);
-    const country = countryName(row), target = targetLabel(row.target);
-    return [
-        line(country, target !== country && target),
-        hasDistance ? line(location, direction) : location,
-        !hasDistance && direction,
-        row.signalInfo,
-        ...times
-    ];
-}
-
-function sourceDetails(row, center) {
-    if (row.favorite) return [];
-    if (row.local && !row.dvb) {
-        const sites = row.sites?.map(site => siteDetails(site, center, { multiline: true }));
-        return [
-            line(row.demo && t('Testsignal'), row.repeater && t('Relais'), countryName(row), !sites?.length && row.target),
-            line(field(t('Kanal'), row.channel), field(t('Programm-ID'), row.service)),
-            ...new Set(sites || []),
-            row.repeater && row.credit,
-            row.live && line(row.fm ? 'RDS' : 'DAB', row.live, row.pi && 'PI ' + row.pi)
-        ];
-    }
-    if (row.fm) return [
-        line('OnAir', row.station, row.city, countryName(row)),
-        line(row.services, Number.isFinite(row.snr) && 'SNR ' + row.snr + ' dB'),
-        line(field(t('Beobachtungen'), row.reports), [row.firstSeen, row.lastSeen].filter(Boolean).join(' – '))
-    ];
-    if (row.dab || row.dvb) {
-        const data = row.parameters || {};
-        const info = row.dab ? [
-            line(field('SubCh', data.subch), field('PTY', data.pty), field('Start CU', data.start), field('CU', data.size)),
-            data.eep && line('EEP', field('Opt.', data.eep.opt), field('Lev.', data.eep.lev)), field('UEP', data.uep)
-        ] : [
-            line(field('PMT PID', data.pmt), field('Video PID', data.videoPid), field('Audio PID', data.audioPid)),
-            data.hbbtv && !row.internet && 'HbbTV', row.internet && line(data.video, data.audio, row.locked && t('Verschlüsselt'))
-        ];
-        return [row.target, line(field(t('Kanal'), row.channel), field(t('Programm-ID'), row.service)), ...info];
-    }
-    return [line(countryName(row), targetLabel(row.target), row.language)];
-}
-
+// Nur Senderdaten ausgeben. Bei zusammengefassten Programmen kann der
+// Standort aus einem anderen Datensatz als der kuerzeste Anzeigename kommen.
 export function stationHelp(row, center = null) {
+    const sources = (row.sources || [row]).filter(source => !source.favorite);
     const schedule = Number.isFinite(row.start) && scheduleText(row);
-    const lines = [row.displayName || row.station, line(stationFrequency(row), mode(row), schedule?.power)];
-    if (schedule) lines.push(...scheduleDetails(row, schedule, center));
-    else for (const source of row.sources || [row]) lines.push(...sourceDetails(source, center));
-    return [...new Set(lines.filter(Boolean))].join('\n');
+    const mode = row.mode || (row.dvb ? 'DVB' : row.dab ? 'DAB' : stationMode(row));
+    const name = row.displayName || row.station;
+    const operator = row.operator || countryName(row) || sources.map(countryName).find(Boolean);
+    // Bei lokalen Eintraegen enthaelt target z.B. den Multiplex oder eine Kanalbeschreibung.
+    const target = !row.local && !row.fm && !row.dab && !row.dvb && !row.observation && targetLabel(row.target);
+    const sites = sources.flatMap(source => source.sites || []);
+    const site = sites.find(hasPosition) || sites[0];
+    const location = site ? siteDetails({ ...site, name: row.siteLabel ?? site.name }, center, { multiline:true })
+        : row.siteLabel;
+    const direction = schedule?.direction;
+    const withDistance = center && site && hasPosition(site);
+    return [
+        name,
+        line(Number.isFinite(row.khz) && stationFrequency(row), row.format || (mode && dialMode(mode)), schedule?.power || powerText(row.powerWatts)),
+        line(operator, target !== operator && target),
+        withDistance ? line(location, direction) : location,
+        !withDistance && direction,
+        ...(schedule?.times || [])
+    ].filter(Boolean).join('\n');
 }
 
 export function stationCells(button, row, document = button.ownerDocument, center = null, date = new Date()) {

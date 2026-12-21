@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { airCarrier, dialEntries, dialPlan, localStationRows, stationIndex } from '../src/radio-dial-data.js';
 import { dialLabels, dialSpan, initRadioDial, needsCountryData, paintDial } from '../src/radio-dial.js';
+import { stationHelp, stationMapUrl } from '../src/station-view.js';
 import { matchingBands } from '../src/bands.js';
 import { countries, europe, browserBandCountry } from '../src/band-plans.js';
 import { matchingStations, mergeStations, stationMode } from '../src/stations.js';
@@ -361,7 +362,7 @@ test('BOS 2 m behaelt alle 92 Rahmen in einer Zeile, auch wenn lange Texte nicht
     const frames = hits.filter(h => h.target && h.bottom - h.top === 18);
     assert.equal(frames.length, 92);
     assert.equal(new Set(frames.map(f => f.top)).size, 1);
-    assert.equal(frames[0].text, 'BOS Kanal 01\n\n167,560 MHz · NFM');
+    assert.equal(frames[0].text, 'BOS Kanal 01\n167,560 MHz · NFM\nDeutschland');
     assert.ok(frames.every((f, i) => f.target.hz === 167560000 + i * 20000));
 });
 
@@ -384,7 +385,10 @@ test('Schleusen erscheinen einzeln im Hinweis, ohne allgemeinen Messblock oder N
     assert.ok(entry.details.length > 5);
     const hits = paintDial(context, 780, 184, bounds, plan, [entry], hz);
     const tip = hits.find(h => h.target).text;
-    assert.deepEqual(tip.split('\n'), [...entry.details, '', '161,500 MHz · NFM']);
+    assert.deepEqual(tip.split('\n\n'), entry.choices.map(c => stationHelp(c.target.station)));
+    assert.ok(tip.includes('161,500 MHz · NFM\nDeutschland\n'));
+    const label = hits.find(h => h.target && h.bottom - h.top !== 18);
+    assert.equal(label.text, stationHelp(label.target.station));
     assert.doesNotMatch(tip, /Radioskala|dBFS|UTC/);
     assert.ok(entry.details.every(d => d.startsWith('Kanal 18')));
 });
@@ -427,6 +431,63 @@ test('Nebeneinanderliegende CB-Rahmen haben gestaffelte, anklickbare Beschriftun
 
 const local = localStationRows({ region: '1', country: 'DE', data, dab: dabChannels });
 const search = (query, band = 'all') => matchingStations(local, { query, band, hz: 0 });
+test('Binnenfunk und Seehaefen haben verortete Anlagen und gemeinsame Hinweise in Liste und Skala', () => {
+    const locks = Object.values(data.locks).flat();
+    assert.equal(locks.length,205);
+    assert.deepEqual(Object.keys(data.lockSites).sort(),locks.sort());
+    const sites = local.filter(r=>r.band==='marine' && r.sites);
+    assert.equal(new Set(sites.map(r=>r.sites[0].place)).size,211);
+    for (const row of sites) {
+        const {lat,lon} = row.sites[0];
+        assert.ok(lat>47 && lat<56 && lon>5 && lon<16, row.station);
+        assert.ok(stationMapUrl(row)?.endsWith('basemap=satellite'),row.station);
+    }
+    assert.deepEqual(data.lockSites.Rhinau.slice(1,3),[48.28067,7.67886]);
+    assert.deepEqual(data.lockSites['Minden Weserschleuse'].slice(1,3),[52.30638,8.92028]);
+    const center = locatorRange('JN37TV',12);
+    const input = {region:'1',country:'DE',data,range:center,center};
+    const near = localStationRows(input).filter(r=>r.band==='marine');
+    assert.deepEqual(near.filter(r=>r.sites).map(r=>r.khz),[157000,161600]);
+    assert.ok(near.every(r=>!r.station.includes('Iffezheim')));
+    const shore = near.find(r=>r.khz===161600);
+    const expected = ['Kanal 20 · Landfunkstelle · Schleuse Fessenheim','161,600 MHz · NFM',
+        'Frankreich','Fessenheim · Rhein','≈ 47.91135°, 7.57212°','294° · 4,3 km'].join('\n');
+    assert.equal(stationHelp(shore,center),expected);
+    assert.equal(at(161600000,input)[0].help,expected);
+    assert.equal(at(157000000,{...input,query:'Schleuse Rhein'})[0].choices.length,1);
+    assert.equal(at(160800000,{...input,query:'Iffezheim'}).length,0);
+    assert.equal(at(160800000,input)[0].name,'K04');
+    assert.equal(at(161975000,input)[0].help,'AIS 1\n161,975 MHz · GMSK');
+    assert.equal(at(156525000,input)[0].help,'Kanal 70 · DSC\n156,525 MHz · G2B');
+    const foreign = {...input,country:'FR',areas:['FR'],coverage:['DE','FR'],data:[data,{country:'FR'}]};
+    assert.equal(at(161600000,foreign)[0].help,expected);
+    assert.ok(!localStationRows({...input,range:{...center,km:4}}).some(r=>r.band==='marine' && r.sites));
+    const port = {lat:53.5699,lon:8.54972,km:1};
+    const [ship] = at(156500000,{range:port,center:port});
+    assert.equal(ship.choices.length,1);
+    assert.equal(ship.help,'Kanal 10 · North Lock Radio\n156,500 MHz · NFM\nDeutschland\nBremerhaven · Nordschleuse\n≈ 53.5699°, 8.54972°\n0 km');
+    assert.equal(search('Bremerhaven','marine').length,3);
+    assert.equal(search('Kiel Canal Holtenau','marine')[0].khz,156600);
+    assert.equal(search('Nesserlander','marine')[0].khz,156650);
+});
+
+test('Regionale analoge BOS-Hinweise sind suchbar und auf belegte Kanalhaelften beschraenkt', () => {
+    const fire = search('Feuerwehr Freiburg BOS');
+    assert.deepEqual(fire.map(r=>r.khz).sort((a,b)=>a-b), [168380,168460,172980,173060]);
+    for (const row of fire) {
+        const text = stationHelp(row);
+        assert.match(text,/Gebäudefunk.*\(2017\)\n.* MHz · NFM\nFeuerwehr Freiburg$/);
+        assert.equal(text.includes('Zusatzkanal'),row.station.includes('42'));
+        assert.equal(at(row.khz*1000,{query:'Freiburg Feuerwehr'})[0].help,text);
+        assert.equal(stationMapUrl(row),null);
+    }
+    for (const [khz,usage] of [[168540,'Feuerwehr'],[168520,'Rettungsdienst'],[169260,'THW'],
+        [172880,'Führungskanal'],[168160,'Führungskanal'],[168040,'Großschadenslage']]) {
+        assert.ok(at(khz*1000)[0].help.includes(usage));
+    }
+    for (const khz of [173140,173120,74215,167560]) assert.ok(at(khz*1000)[0].help.endsWith('\nDeutschland'));
+});
+
 test('Senderliste findet alle Flugplaetze und Schleusen lokal mit dem Abstimmziel der Skala', () => {
     for (const [channel, code, place, type] of data.air) {
         assert.ok(local.some(r => r.station === code + ' ' + type && r.target.includes(place) &&

@@ -12,7 +12,7 @@ export function regionalStations(sources, repeaters, areas, range) {
         const km = range && hz >= 30e6 && hz < 3e9 ? distanceKm(range, lat, lon) : Infinity;
         if (Number.isFinite(km) ? km > range.km : !areas.includes(country)) continue;
         rows.push({ local:true, repeater:true, band:'ham', khz:hz / 1000, station, country, city,
-            mode:'NBFM', width:12500, format, language:'', credit:meta?.credit,
+            mode:'NBFM', width:12500, format, language:'', operator:meta?.operator,
             aliases:['Relais Repeater', t('Relais'), meta?.alias, meta?.grid].filter(Boolean).join(' '),
             sites:[{ place:city, lat, lon, approx:meta?.approx }] });
     }

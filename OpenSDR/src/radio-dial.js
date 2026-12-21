@@ -1,7 +1,10 @@
 import { dialEntries, dialPlan, stationIndex } from './radio-dial-data.js';
 import { europe } from './band-plans.js';
+import { dialMode } from './station-view.js';
 import { t } from './i18n.js';
 import { radioFrequency } from './frequency.js';
+
+export { dialMode };
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const visible = (band, bounds) => band.low < bounds.max && band.high > bounds.min;
@@ -32,10 +35,6 @@ function abbreviate(text, room, measure) {
 }
 
 const frameHeight = 18, rowHeight = 41, textStep = 16;
-
-export function dialMode(mode) {
-    return mode === 'NBFM' ? 'NFM' : mode === 'WBFM' ? 'WFM' : mode || t('Betriebsart unverändert');
-}
 
 function targetInfo(details, target) {
     return [...details, '', radioFrequency(target.hz) + ' · ' + dialMode(target.mode)].join('\n');
@@ -492,7 +491,7 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
         const highlight = !active && hovered === label.hz;
         const color = active ? tunedColor : highlight ? '#4ed9c9' : gold;
         drawFrame(ctx, left, right, frameTop, color);
-        hits.push({ left, right, hover: active ? null : label.hz, top: frameTop, bottom: frameTop + frameHeight, text: targetInfo(label.details, target), target });
+        hits.push({ left, right, hover: active ? null : label.hz, top: frameTop, bottom: frameTop + frameHeight, text: label.help || targetInfo(label.details, target), target });
         if (!text) continue;
         const lineY = label.lineY = frameTop - 12 - label.level * label.lineHeight;
         ctx.strokeStyle = active || highlight ? color : label.level ? '#ffdb9199' : gold; ctx.lineWidth = 1;
@@ -519,7 +518,7 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
             for (let i = 0; i < parts.length && start < x2; i++) {
                 prefix += parts[i].name + ', ';
                 const stop = i === parts.length - 1 || !text.startsWith(prefix) ? x2 : x1 + measure(prefix);
-                hits.push({ left: start, right: stop, hover: active ? null : item.hz, top: lineY - 7, bottom: lineY + 7, text: targetInfo(details, parts[i].target), target: parts[i].target });
+                hits.push({ left: start, right: stop, hover: active ? null : item.hz, top: lineY - 7, bottom: lineY + 7, text: parts[i].target.help || item.help || targetInfo(details, parts[i].target), target: parts[i].target });
                 start = stop;
             }
         }

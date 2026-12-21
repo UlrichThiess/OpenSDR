@@ -83,7 +83,7 @@ test('Sendeleistung je Sendung, abweichende Standortleistung, Relais und Antenne
     assert.equal(rro.powerWatts,100000);
     assert.equal(rro.hfcc.previous,300000);
     const help = stationHelp(rro);
-    assert.equal(help.split('\n')[1],'5,955 MHz · AM · 100 kW (Standortangabe 300 kW)');
+    assert.equal(help.split('\n')[1],'5,955 MHz · AM · 100 kW');
     assert.doesNotMatch(help.split('\n')[1],/HFCC/);
     assert.match(stationHelp({...rro,target:'Eu, Nord-Amerika'}),/Europa, Nord-Amerika/);
     assert.match(help,/\n270°\n15:00–15:30 UTC · Täglich · Italienisch/);
@@ -112,8 +112,8 @@ test('Die sechste Zeile zeigt Peilung, Entfernung und alle Antennenrichtungen je
         assert.equal(lines.length,6+slots.length);
         assert.ok(lines.slice(6).every(line => line.includes(' UTC') && !line.includes('°')));
         const [dial] = dialEntries({min:5955000,max:5955000,country:'DE',plan,index,center,currentOnly,now:date});
-        assert.ok(dial.details[0].split('\n')[1].endsWith(' · '+expected));
-        assert.doesNotMatch(dial.details[0],/Senderichtung|UTC.*°/);
+        assert.equal(dial.help,lines.join('\n'));
+        assert.doesNotMatch(dial.help,/Senderichtung|UTC.*°/);
     }
     const without = stationHelp({...slots[0],hfcc:undefined},center).split('\n');
     assert.equal(without[5],'97° · 1.456,1 km');
@@ -131,7 +131,7 @@ test('Zusaetzlicher HFCC-Sendeplatz ist zur selben UTC-Zeit in Skala und Senderl
             assert.deepEqual(dial[0].target.station,list[0]);
             assert.doesNotMatch(stationHelp(list[0]),/HFCC/);
             assert.match(stationHelp(list[0]),/21\.12\.2026/);
-            assert.match(dial[0].details[0],/100 kW/);
+            assert.match(dial[0].help,/100 kW/);
         }
     }
 });
@@ -154,7 +154,9 @@ test('Eine 60-m-Bandwahl, getrennte Rundfunkbereiche und die fuenf Zeitzeichense
     assert.equal(markers[0].hz,4996000);
     assert.equal(markers[1].hz,5000000);
     assert.equal(markers[1].choices.length,4);
-    assert.match(stationHelp(time.find(row=>row.station==='WWVH Hawaii')),/10 kW[\s\S]*Frauenstimme/);
+    const hawaii = stationHelp(time.find(row=>row.station==='WWVH Hawaii'));
+    assert.match(hawaii,/5,000 MHz · AM · 10 kW/);
+    assert.doesNotMatch(hawaii,/Frauenstimme/);
 });
 
 test('Channel 292 zeigt die Leistung auch bei einer laufenden Sendung ohne eigene Leistungsangabe', () => {
@@ -168,9 +170,7 @@ test('Channel 292 zeigt die Leistung auch bei einer laufenden Sendung ohne eigen
         assert.equal(lines[1],'3,955 MHz · AM · 1 kW');
         assert.deepEqual(lines.slice(6),times);
         const [dial] = dialEntries({min:3955000,max:3955000,country:'DE',plan,index,currentOnly,now:date});
-        const detail = dial.details[0].split('\n');
-        assert.ok(detail[0].endsWith(' · 1 kW'));
-        assert.deepEqual(detail.slice(2),times);
+        assert.deepEqual(dial.help.split('\n'),lines);
     }
 });
 
@@ -212,10 +212,10 @@ test('Shortwave Radio Gold bleibt mit und ohne Zeitplan eine Zeile mit allen sie
     assert.equal(stationHelp(all[0],locatorCenter('JN37TV')).split('\n')[5],'15° · 551,8 km · Rundstrahlung');
     assert.doesNotMatch(text,/23:00–01:00 UTC.*5 kW|Favoriten/);
     const dial = (currentOnly,now) => dialEntries({min:hz,max:hz,country:'DE',plan,index,now,currentOnly,favorites:[favorite]});
-    const details = dial(false)[0].details;
-    assert.equal(details.length,1);
-    assert.equal((details[0].match(/ UTC/g)||[]).length,7);
-    assert.equal((details[0].match(/5 kW/g)||[]).length,1);
+    const help = dial(false)[0].help;
+    assert.equal(help,text);
+    assert.equal((help.match(/ UTC/g)||[]).length,7);
+    assert.equal((help.match(/5 kW/g)||[]).length,1);
     for (const [time,visible] of [['00:59',true],['01:00',false],['07:59',false],['08:00',true],['15:22',true],['23:30',true]]) {
         const date = new Date('2026-12-20T'+time+':00Z');
         const list = matchingStations(directory,{currentOnly:true,date}), scale = dial(true,date);
@@ -223,6 +223,6 @@ test('Shortwave Radio Gold bleibt mit und ohne Zeitplan eine Zeile mit allen sie
         assert.equal(scale.length,list.length,time);
         if (!visible) continue;
         assert.equal(stationHelp(list[0]),text);
-        assert.deepEqual(scale[0].details,details);
+        assert.equal(scale[0].help,help);
     }
 });

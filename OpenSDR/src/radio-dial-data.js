@@ -1,10 +1,8 @@
-import { targetLabel } from './eibi-codes.js';
+import { stationHelp } from './station-view.js';
 import { matchingBands, bandName, bandForStation } from './bands.js';
 import { normalizeBandPlan, europe } from './band-plans.js';
 import { distanceKm } from './locator.js';
-import { scheduleText } from './station-schedule.js';
 import { channelWidths, fmKey, groupSchedules, inStationRange, isOnAir, programKey, scheduledName, sectionIndices, stationMode, stationMatcher, stationWidth } from './stations.js';
-import { siteDetails } from './station-location.js';
 import { t } from './i18n.js';
 
 // Empfangsorientierung in kHz, keine exklusiven Zuweisungen. Quellen in BANDPLAN.md.
@@ -106,7 +104,7 @@ export function airCarrier(channel) {
     return (channel - offset) * 1000 + Math.round((offset / 5 - 1) * 25000 / 3);
 }
 
-// Analoge BOS-Kanalmitten, ohne Annahmen zu Belegung oder Organisation.
+// Analoge BOS-Kanalmitten. Regionale Angaben gelten nur auf der jeweiligen Bandseite.
 const bos = [
     // erster Kanal, letzter Kanal, erste Mittenfrequenz und Raster in Hz
     [801, 809, 34360000, 20000], [801, 809, 38460000, 20000], [821, 827, 38860000, 20000],
@@ -128,8 +126,34 @@ const cb40 = [
 
 const channelName = (type, number) => [type, t('Kanal'), number].filter(Boolean).join(' ');
 
-export function marineChannels(add, locks = {}) {
-    // Schiff und Land bei Duplex getrennt, Simplex nur einmal.
+// Historische Planungsangaben aus Baden-Wuerttemberg, keine Live-Belegung.
+function bosUse(hz) {
+    switch (hz) {
+        case 168460000: case 173060000:
+            return [t('Gebäudefunk') + ' (2017)', 'Feuerwehr Freiburg'];
+        case 168380000: case 172980000:
+            return [t('Gebäudefunk') + ' · ' + t('Zusatzkanal') + ' (2017)', 'Feuerwehr Freiburg'];
+        case 168540000: case 168600000: case 168640000: case 168660000:
+            return [t('Analogfunk'), t('Feuerwehr') + ' · Baden-Württemberg'];
+        case 168520000: case 168560000:
+            return [t('Analogfunk'), t('Rettungsdienst') + ' · Baden-Württemberg'];
+        case 169260000:
+            return [t('Analogfunk'), 'THW · Baden-Württemberg'];
+        case 172880000: case 168160000:
+            return [t('Führungskanal'), 'Baden-Württemberg'];
+        case 168040000: case 168080000: case 168220000: case 168320000:
+            return [t('Großschadenslage'), 'Baden-Württemberg'];
+        default: return [];
+    }
+}
+
+export function marineChannels(add, { locks = {}, lockSites = {}, coast = [] } = {}, range, min = 0, max = Infinity) {
+    function channelEntry(hz, width, alias, rank, station, format) {
+        const row = { local:true, band:'marine', khz:hz / 1000, width, alias, station, mode:'NBFM', format };
+        add(hz, width, alias, rank, station, row.mode, hz, undefined, row);
+    }
+    // Bei Duplex bezeichnet der Ort auf beiden Seiten die zugehoerige
+    // ortsfeste Anlage. Eine Schiffsposition ist daraus nicht ableitbar.
     for (let i = 1; i <= 57; i++) {
         const ch = i % 2 ? 60 + (i - 1) / 2 : i / 2;
         const hz = 156000000 + i * 25000;
@@ -137,18 +161,35 @@ export function marineChannels(add, locks = {}) {
         const number = String(ch).padStart(2, '0'), tag = 'K' + number;
         const description = channelName('', number);
         const suffix = ch === 70 ? ' · DSC' : '';
-        const names = locks[ch] || [];
         for (const f of duplex ? [hz, hz + 4600000] : [hz]) {
-            if (names.length) {
-                for (const name of names) {
-                    const place = /schleuse|hebewerk/i.test(name) ? name : t('Schleuse') + ' ' + name;
-                    add(f, 14000, tag + ' · ' + name, 4, description + ' · ' + (f > hz ? t('Landfunkstelle') : t('Schiff')) + ' · ' + place);
-                }
-            } else add(f, 14000, tag + suffix, ch === 16 || ch === 70 ? 4 : 1, description + suffix);
+            if (f < min || f > max) continue;
+            const channel = description + (duplex ? ' · ' + (f > hz ? t('Landfunkstelle') : t('Schiff')) : '');
+            let found = false;
+            function facility(name, label, place, lat, lon, country = 'DE') {
+                const km = range && distanceKm(range, lat, lon);
+                if (Number.isFinite(km) && km > range.km) return;
+                const alias = tag + ' · ' + name;
+                const station = channel + ' · ' + label;
+                const row = { local:true, band:'marine', station, alias, country,
+                    sites:[{ place, lat, lon, approx:true }], khz:f / 1000, width:14000, mode:'NBFM' };
+                add(f, row.width, alias, 4, station, row.mode, f, undefined, row);
+                found = true;
+            }
+            for (const name of locks[ch] || []) {
+                const [water, lat, lon, country] = lockSites[name] || [];
+                const label = /schleuse|hebewerk/i.test(name) ? name : t('Schleuse') + ' ' + name;
+                facility(name, label, [name, water].filter(Boolean).join(' · '), lat, lon, country);
+            }
+            for (const [channelId, name, place, lat, lon] of coast) {
+                if (ch === channelId) facility(name, name, place, lat, lon);
+            }
+            // Das internationale Raster bleibt auch ohne bekannte Station empfangbar.
+            if (!found) channelEntry(f, 14000, tag + suffix, ch === 16 || ch === 70 ? 4 : 1,
+                channel + suffix, ch === 70 ? 'G2B' : undefined);
         }
     }
-    add(161975000, 20000, 'AIS 1', 5);
-    add(162025000, 20000, 'AIS 2', 5);
+    channelEntry(161975000, 20000, 'AIS 1', 5, 'AIS 1', 'GMSK');
+    channelEntry(162025000, 20000, 'AIS 2', 5, 'AIS 2', 'GMSK');
 }
 
 export function stationIndex(rows) {
@@ -209,16 +250,12 @@ const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''
 export function dialEntries({ min, max, hz: tuned, country, areas = [country], coverage = areas, range = null, plan, index = [], data, query = '', now = new Date(),
     currentOnly = true, center = null, favorites = [], live = '', demo = false, dab = [], directory = false }) {
     const groups = new Map(), matches = query.trim() ? stationMatcher(query) : null;
-    const fmRows = new Map(), locations = new Map();
-    function location(site) {
-        if (!locations.has(site)) locations.set(site, siteDetails(site, center));
-        return locations.get(site);
-    }
+    const fmRows = new Map();
     function collectFm(hz, name, place, station, km, lat, lon) {
         const key = fmKey(hz, origin, name, place);
         const prior = fmRows.get(key);
-        const sites = directory ? (prior?.sites || []) : undefined;
-        sites?.push({ name, place, lat, lon });
+        const sites = prior?.sites || [];
+        if (!station) sites.push({ name, place, lat, lon });
         if (!prior || name.length < prior.name.length) fmRows.set(key, { hz, name, place, origin, station, km, sites });
     }
     const distanceText = km => !Number.isFinite(km) ? '' : ' · ' + Math.round(km) + ' km';
@@ -227,7 +264,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
         if (mode === null || mode === 'DVB' ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
         if (matches && !Number.isFinite(station?.start) && !matches({ ...station, station: name, alias: detail, mode, country: station?.country || origin,
-            local: !station, khz: tuneHz / 1000 })) return;
+            local: station?.local ?? !station, khz: tuneHz / 1000 })) return;
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
         const group = groups.get(hz) || [];
         const target = { hz: tuneHz, mode, service, station, dialName: name, width };
@@ -243,8 +280,14 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             if (!item.details.includes(detail)) item.details.push(detail);
             if (rank > item.rank) Object.assign(item, { rank, width, target });
         }
-        // Quellen einmal pro Frequenz anzeigen, nicht als Suchbegriff behandeln.
-        if (station?.credit && !item.details.includes(station.credit)) item.details.push(station.credit);
+        if (!directory && (station || sites || mode === 'DAB' || mode === 'DVB') && rank !== 7) {
+            const row = station && !sites?.length ? station :
+                { local:true, station:name, mode, khz:tuneHz / 1000, country:origin, sites };
+            const text = stationHelp(row, center);
+            const prior = item.target.help;
+            if (!prior) item.target.help = text;
+            else if (!prior.split('\n\n').includes(text)) item.target.help += '\n\n' + text;
+        }
         if (directory && sites) (item.sites ??= new Map()).set(detail, sites);
     }
     function multiplex(rows, width, mode) {
@@ -268,8 +311,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             if (slots.length !== sources.length) row = groupSchedules(slots)[0];
         }
         if (row.repeater) {
-            const detail = [row.station, t('Relais'), row.format, location(row.sites[0])].filter(Boolean).join(' · ');
-            add(hz, row.width, row.station, 4, detail, row.mode, hz, undefined, row);
+            add(hz, row.width, row.station, 4, row.station, row.mode, hz, undefined, row);
         } else if (row.fm) {
             if (areas.includes(row.country || 'DE')) {
                 origin = row.country || 'DE';
@@ -277,15 +319,9 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
                 origin = country;
             }
         } else if (!currentOnly || isOnAir(row, now)) {
-            const schedule = Number.isFinite(row.start) ? scheduleText(row) : null;
-            const description = [row.station, row.countryName || row.country, !schedule && row.language, targetLabel(row.target),
-                row.format === 'DRM' && row.format, schedule?.power].filter(Boolean).join(' · ');
-            const places = (row.sites || []).map(site => row.siteLabel ? siteDetails({ ...site, name:row.siteLabel }, center) : location(site));
-            const position = [places.join('\n'), schedule?.direction].filter(Boolean).join(' · ');
-            const detail = [description, row.signalInfo, position, ...(schedule?.times || [])].filter(Boolean).join('\n');
             // Schmale CW-Markierungen getrennt zeichnen, auch im 100-Hz-Raster der Einbuchstabenbaken.
             const mode = stationMode(row);
-            add(hz, stationWidth(row) || channelWidths.AM, row.station, 3, detail, mode, hz, undefined, row);
+            add(hz, stationWidth(row) || channelWidths.AM, row.station, 3, row.station, mode, hz, undefined, row);
         }
     }
     if (min <= 27405000 && max >= 26565000) {
@@ -293,8 +329,11 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         for (let ch = 1; ch <= count; ch++) {
             const hz = (ch <= 40 ? cb40[ch - 1] : 26565 + (ch - 41) * 10) * 1000;
             const am = country === 'DE' && ch <= 40;
-            const modes = country !== 'DE' ? '' : am ? ' · AM · FM · SSB (USB/LSB)' : ' · FM';
-            add(hz, 10000, 'CB ' + ch, 4, channelName('CB', ch) + modes, am ? 'AM' : 'NBFM');
+            const modes = country !== 'DE' ? '' : am ? 'AM · FM · SSB (USB/LSB)' : 'FM';
+            const alias = 'CB ' + ch, station = channelName('CB', ch);
+            const row = { local:true, band:'local', khz:hz / 1000, width:10000, alias, station, mode:am ? 'AM' : 'NBFM',
+                country:europe.includes(country) ? country : '', target:modes, format:modes.replaceAll(' · ', ' / ') };
+            add(hz, row.width, alias, 4, [station, modes].filter(Boolean).join(' · '), row.mode, hz, undefined, row);
         }
     }
     if (europe.includes(country)) {
@@ -329,7 +368,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
                     const name = code + ' ' + type;
                     add(f, channel % 25 ? 7000 : 12000, name, type === 'TWR' ? 5 : 3,
                         name + ' · ' + place + distanceText(km) + ' · ' + channelName('', (channel / 1000).toFixed(3)), 'AM',
-                        f, undefined, undefined, directory ? [{ name, place, lat, lon }] : undefined);
+                        f, undefined, undefined, [{ name, place, lat, lon }]);
                 }
             }
             if (!areas.includes(origin)) continue;
@@ -344,11 +383,16 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             const from = Math.max(0, Math.ceil((min - start) / step));
             for (let i = from; i <= last - first && start + i * step <= max; i++) {
                 const number = String(first + i).padStart(2, '0');
-                add(start + i * step, step * .7, 'BOS ' + number, 1, channelName('BOS', number));
+                const hz = start + i * step, alias = 'BOS ' + number;
+                const [usage, operator] = bosUse(hz);
+                const station = [channelName('BOS', number), usage].filter(Boolean).join(' · ');
+                const row = { local:true, band:'local', khz:hz / 1000, width:step * .7, mode:'NBFM',
+                    station, alias, operator, country:'DE' };
+                add(hz, row.width, alias, 1, station, row.mode, hz, undefined, row);
             }
         }
     }
-    if (max >= 156000000 && min <= 162050000) marineChannels(add, country === 'DE' ? data?.locks : undefined);
+    if (max >= 156000000 && min <= 162050000) marineChannels(add, europe.includes(country) ? data : undefined, range, min, max);
     for (const row of fmRows.values()) {
         origin = row.origin;
         const unknown = row.station?.unknown;
@@ -383,8 +427,10 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     return [...groups.values()].map(choices => {
         choices.sort((a, b) => b.rank - a.rank);
         const stations = choices.filter(c => c.rank !== 7);
-        return { ...choices[0], choices, width: Math.max(...choices.map(c => c.width)),
-            details: [...new Set((stations.length ? stations : choices).flatMap(c => c.details))] };
+        const shown = stations.length ? stations : choices;
+        const help = directory ? '' : shown.map(c => c.target.help).filter(Boolean).join('\n\n');
+        return { ...choices[0], choices, help, width: Math.max(...choices.map(c => c.width)),
+            details: [...new Set(shown.flatMap(c => c.details))] };
     });
 }
 
@@ -396,21 +442,24 @@ export function localStationRows({ region, country, areas, coverage, range, data
     const rows = [...plan.starts];
     for (const group of groups) {
         for (const { name, details, target, origin, sites, width, rank } of group.choices) {
+            if (target.station?.local) {
+                rows.push(target.station);
+                continue;
+            }
             for (const detail of details) {
                 const air = target.mode === 'AM' && target.hz >= 118000000 && target.hz < 137000000;
                 const marine = target.hz >= 156000000 && target.hz <= 162050000;
                 const fm = target.mode === 'WBFM';
                 const band = air ? 'air' : marine ? 'marine' : fm ? 'fm' : target.mode === 'DAB' ? 'dab' : 'local';
-                const cb = rank === 4 && /^CB \d+$/.test(name);
                 const multiplex = ['DAB', 'DVB', null].includes(target.mode) && detail.startsWith(name + ' · ');
-                const station = cb ? detail.split(' · ')[0] : fm || air || multiplex ? name : detail;
+                const station = fm || air || multiplex ? name : detail;
                 const place = detail.startsWith(station + ' · ') ? detail.slice(station.length + 3) : '';
                 const channel = air ? detail.match(/(\d{3}\.\d{3})$/)?.[1] : '';
                 rows.push({ local: true, band, fm, station, target: place, city: place,
                     ...(rank === 6 && name === 'FT8' ? { intervals: [{ low: target.hz, high: target.hz + width }] } : {}),
                     width, sites: sites?.get(detail), live: rank === 9 ? live.name : '', pi: rank === 9 ? live.pi : '', favorite: rank === 7, demo: rank === 8,
                     khz: target.hz / 1000, mode: target.mode, service: target.service,
-                    country: europe.includes(country) && (air || marine || fm || target.mode === 'DAB' || target.mode === 'DVB' || target.mode === null || /^BOS |^CB /.test(name)) ? origin : '',
+                    country: europe.includes(country) && (air || marine || fm || target.mode === 'DAB' || target.mode === 'DVB' || target.mode === null) ? origin : '',
                     language: '', alias: name, channel });
             }
         }

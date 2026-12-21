@@ -48,7 +48,7 @@ test('Heimatsender, Auslandsrelais und ungeklaerte Standorte in Liste und Skala'
     assert.doesNotMatch(stationHelp(relay), /Richtung|Entfernung/);
     assert.deepEqual(matchingStations([relay], {currentOnly:false,query:'Nauen'}), [relay]);
     const [dial] = dialEntries({ min:6150000, max:6150000, plan, index:[relay], country:'DE', currentOnly:false, center });
-    assert.ok(dial.details[0].includes(help.split('\n').slice(3, 6).join(' · ')));
+    assert.equal(dial.help,help);
 });
 
 test('Gesamter EiBi-Plan liefert in Liste und Skala dieselben Programme, Frequenzen und Betriebsarten', () => {
@@ -57,7 +57,7 @@ test('Gesamter EiBi-Plan liefert in Liste und Skala dieselben Programme, Frequen
         const date = new Date('2026-12-19T' + time + 'Z');
         const list = matchingStations(rows, { currentOnly, date });
         const dial = dialEntries({ min:0, max:30000000, country:'DE', plan, index, currentOnly, now:date });
-        const programs = dial.flatMap(r => r.choices.filter(c => c.target.station));
+        const programs = dial.flatMap(r => r.choices.filter(c => Number.isFinite(c.target.station?.start)));
         assert.deepEqual(new Set(programs.map(c => [c.target.hz,c.name,c.target.mode].join('|'))),
             new Set(list.map(r => [Math.round(r.khz*1000),r.station,stationMode(r)].join('|'))));
     }
@@ -134,7 +134,7 @@ test('Acht Einbuchstabenbaken bei 7039 kHz bleiben trotz gleichfrequenter Pendel
         assert.equal(group.hz, 7038700 + 100 * i);
         assert.equal(group.width, 50);
         assert.equal(group.target.mode, 'CW');
-        assert.doesNotMatch(group.details.join(' '), /Zielgebiet|EiBi/);
+        assert.doesNotMatch(group.help, /Zielgebiet|EiBi/);
     });
     assert.equal(beacons.at(-1).choices.length, 2);
     const am = dialEntries({ min:9639900, max:9640100, country:'DE', plan, index, currentOnly:false });

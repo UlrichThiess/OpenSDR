@@ -175,7 +175,7 @@ export function stationMatcher(query) {
     });
     return row => {
         if (!searchText.has(row)) {
-            const values = [row.station, row.country, row.language, row.target, row.aliases,
+            const values = [row.station, row.country, row.language, row.target, row.operator, row.aliases,
                 row.channel, row.format, row.alias, row.mode, row.mode === 'DVB' && 'DVB-T2',
                 ...(row.sites || []).flatMap(site => [site.name, site.place]),
                 ...(row.sources || []).map(source => source.station)];

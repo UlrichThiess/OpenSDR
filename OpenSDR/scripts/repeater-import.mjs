@@ -19,6 +19,9 @@ const formats = new Map([
 // Rufzeichen gilt nur auf der angegebenen Ausgabe, nie fuer den ganzen Standort.
 const local = [
     { hz:439175000, call:'DB0DB', place:'Hochblauen, Aussichtsturm', format:'FM/C4FM', alias:'DB0YE', club:'DARC A47' },
+    { hz:438700000, call:'DB0FRG', place:'Freiburg/Schauinsland', format:'FM', club:'DARC A05' },
+    { hz:145750000, call:'DB0ZF', place:'Kaiserstuhl, Totenkopf', format:'FM', club:'VFDB Z06' },
+    { hz:1298550000, call:'DB0ZF', place:'Kaiserstuhl, Totenkopf', format:'FM', club:'VFDB Z06' },
     { hz:438850000, call:'DB0ZF', place:'Kaiserstuhl, Totenkopf', format:'FM', club:'VFDB Z06' },
     { hz:438900000, call:'DB0FB', place:'Feldberg, Schwarzwald', format:'FM', club:'DARC A34' },
     { hz:438475000, call:'DB0WBD', place:'Bonndorf', format:'D-STAR', club:'DARC A34' },
@@ -30,7 +33,7 @@ const local = [
 
 // Standortdaten aus afu.tools / HamnetDB, genauer als die Mitte eines Locatorfeldes.
 const sites = new Map([
-    ['DB0DB',[47.77838,7.70124]], ['DB0ZF',[48.08089,7.66908]], ['DB0FB',[47.87263,8.00565]],
+    ['DB0FRG',[47.95039,7.87548]], ['DB0DB',[47.77838,7.70124]], ['DB0ZF',[48.08089,7.66908]], ['DB0FB',[47.87263,8.00565]],
     ['DB0TN',[48.33866,8.15399]], ['DB0LHR',[48.34845,7.8638]], ['DB0WBD',[47.82467,8.342]],
     ['DB0TIT',[47.9475,8.23333]]
 ]);
@@ -107,7 +110,8 @@ export function mergeRepeaters(hearham, afu) {
             stations.delete(key(hz,alias,'DE'));
             meta.alias = alias;
         }
-        meta.credit = [club, meta.credit || 'afu.tools', !meta.credit?.includes('HamnetDB') && 'HamnetDB'].filter(Boolean).join(' · ');
+        meta.operator = club;
+        meta.credit = [meta.credit || 'afu.tools', !meta.credit?.includes('HamnetDB') && 'HamnetDB'].filter(Boolean).join(' · ');
         stations.set(id,[hz,call,'DE',place,lat,lon,format,meta]);
     }
     return [...stations.values()].sort(byFrequency);

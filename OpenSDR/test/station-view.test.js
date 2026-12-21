@@ -61,7 +61,7 @@ test('KW-Klick meldet Direct Sampling nur bei RTL mit ausgeschalteter Direktabta
         receiverSource:()=>receiver, $:id=>({ value:id==='direct-sampling'?direct:'' }), t:text=>text,
         stationLanguageTime:new Date(), tunePreset:preset=>calls.push(preset.hz), showMessage:text=>errors.push(text), window:{scrollTo(){}} });
     const button = station(rows[0]);
-    assert.match(button.dataset.help, /Paris/);
+    assert.match(button.dataset.help, /Frankreich · Europa/);
     for (receiver of ['kiwi','sdrplay','demo']) await button.click();
     assert.equal(errors.length,0);
     receiver = 'usb'; direct = 'q'; await button.click();
@@ -71,22 +71,25 @@ test('KW-Klick meldet Direct Sampling nur bei RTL mit ausgeschalteter Direktabta
     assert.deepEqual(calls,Array(5).fill(6150000));
 });
 
-test('Erklaerung erhaelt Sendeplan, Beobachtungen, RDS, Standort ohne Favoriten', () => {
+test('Erklaerung enthaelt nur die bekannten Senderdaten und den Sendeplan', () => {
     const schedule = stationHelp(rows[0]);
-    for (const part of ['6,150 MHz','Radio B','AM','12:00–13:00 UTC','Mo-Fr','Deutsch','Europa','Standortkennung Paris','28.10.','23.12.']) assert.ok(schedule.includes(part), part);
+    for (const part of ['6,150 MHz','Radio B','AM','12:00–13:00 UTC','Mo-Fr','Deutsch','Europa','28.10.','23.12.']) assert.ok(schedule.includes(part), part);
+    assert.doesNotMatch(schedule,/Standortkennung|Paris/);
     const observations = parseFm('header\nBlauen,97.0,0.2,FM,SWR3 Baden,Service A,42,3,2026-01-01,2026-12-03\n');
     const local = localStationRows({ country:'DE',region:'1',hz:97000000,live:{name:'SWR 3',mode:'WBFM',pi:'D3A5'},
         data:{ fm:[[970,'SWR3 · Blauen',47.75,7.68],[970,'SWR1 · Blauen',47.75,7.68]] } });
     const station = mergeStations(observations,local).find(r=>r.station==='SWR3');
     const help = stationHelp({ ...station, sources:[...station.sources, {local:true,favorite:true,station:'Eigener Name'}] });
-    for (const part of ['Blauen','47.75°','7.68°','SWR3 Baden','OnAir','SNR 42 dB','Service A','2026-01-01','2026-12-03','Beobachtungen 3','RDS','D3A5']) assert.ok(help.includes(part),part);
-    assert.doesNotMatch(help,/SWR1|Favoriten|Eigener Name|Radioskala|150 kHz|0\.2 MHz/);
+    assert.equal(help,'SWR3\n97,000 MHz · WFM\nDeutschland\nBlauen\n47.75°, 7.68°');
+    assert.doesNotMatch(help,/OnAir|SNR|D3A5|RDS|Favoriten|Eigener Name|Radioskala|150 kHz|0\.2 MHz/);
     const digital = dabStationRows([{sid:4,label:'Dlf',format:'DAB+',start:13,subch:9}],220352000,'Live','11C');
     const [service] = digitalSources(digital, [{mode:'DAB',local:true,khz:220352,station:'Deutschlandfunk',target:'DR Deutschland'},
         {mode:'DAB',local:true,khz:220352,station:'Deutschlandfunk Kultur',target:'Anderes Programm'}]);
     const details = stationHelp(service);
-    for (const part of ['DAB+','Programm-ID 4','Live','11C','DR Deutschland','SubCh 9']) assert.ok(details.includes(part),part);
-    assert.doesNotMatch(details,/Anderes Programm/);
+    assert.equal(details,'Dlf\n220,352 MHz · DAB+');
+    assert.equal(stationHelp({ local:true, station:'Test', khz:100, credit:'Quelle' }), 'Test\n100 kHz');
+    assert.equal(stationHelp({local:true, station:'Test', khz:145750, mode:'NBFM', powerWatts:5,
+        country:'DE', operator:'VFDB Z06', sites:[{ place:'Kaiserstuhl' }] }), 'Test\n145,750 MHz · NFM · 5 W\nVFDB Z06\nKaiserstuhl');
 });
 
 test('Bandauswahl nutzt den regionalen Plan und die Anzahl nach der Filterung', () => {

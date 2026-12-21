@@ -13,7 +13,7 @@ function broadcastDates(row) {
     if (end) return tr`bis ${end}`;
 }
 
-function powerText(watts) {
+export function powerText(watts) {
     if (!Number.isFinite(watts) || watts <= 0) return '';
     return watts >= 1000 ? number.format(watts / 1000) + ' kW' : number.format(watts) + ' W';
 }
@@ -35,17 +35,8 @@ function transmitDirection(row) {
 }
 
 function powerInfo(sources) {
-    const values = new Set(), notes = new Set();
-    for (const { powerWatts, hfcc } of sources) {
-        if (!Number.isFinite(powerWatts) || powerWatts <= 0) continue;
-        values.add(powerWatts);
-        if (!hfcc?.previous || hfcc.previous === hfcc.watts) continue;
-        const fromPlan = powerWatts === hfcc.watts;
-        const other = powerText(fromPlan ? hfcc.previous : hfcc.watts);
-        if (other) notes.add((fromPlan ? t('Standortangabe') : t('Zeitplan')) + ' ' + other);
-    }
-    const power = [...values].sort((a, b) => a - b).map(powerText).join(' / ');
-    return notes.size ? power + ' (' + [...notes].join(', ') + ')' : power;
+    const values = new Set(sources.map(row => row.powerWatts).filter(w => Number.isFinite(w) && w > 0));
+    return [...values].sort((a, b) => a - b).map(powerText).join(' / ');
 }
 
 // Liste und Skala verwenden dieselben Angaben. Der Zeitfilter aendert den Hinweis nicht.
@@ -55,7 +46,7 @@ export function scheduleText(row) {
     const sources = row.sources || [row];
     const direction = [...new Set(sources.map(transmitDirection).filter(Boolean))].join(' / ');
     const times = sources.map(slot => line(formatTime(slot.start) + '–' + formatTime(slot.end) + ' UTC',
-        dayNames(slot), broadcastDates(slot), slot.extra, slot.language));
+        dayNames(slot), broadcastDates(slot), slot.language));
     const text = { direction, power: powerInfo(sources), times:[...new Set(times)] };
     cache.set(row, text);
     return text;

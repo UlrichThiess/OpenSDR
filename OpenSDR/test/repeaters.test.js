@@ -22,7 +22,7 @@ test('Relaisausgaben in Liste, Suche und Skala verwenden denselben Standort und 
     assert.equal(stationCovers(row,438706250),false);
     assert.match(stationMapUrl(row),/47.95039%2C7.87548/);
     const info = stationHelp(row,range);
-    assert.match(info,/DB0FRG\n438,700 MHz · FM\nRelais · Deutschland\nFreiburg\/Schauinsland/);
+    assert.match(info,/DB0FRG\n438,700 MHz · FM\nDARC A05\nFreiburg\/Schauinsland/);
     assert.match(info,/° · 19,6 km/);
     assert.doesNotMatch(info,/Radioskala|kHz/);
     const index = stationIndex(rows);
@@ -54,7 +54,7 @@ test('DB0YE findet genau die Ausgabe DB0DB am Hochblauen, auch in der Radioskala
     const center = locatorRange('JN37TV', 40);
     const rows = regionalStations([],repeaters,['DE'],center);
     const plan = dialPlan('1','DE'), index = stationIndex(rows);
-    for (const query of ['DB0YE', 'db0db hochblauen 439.175', 'db0ye JN37US C4FM']) {
+    for (const query of ['DB0YE', 'db0db hochblauen 439.175', 'db0ye JN37US C4FM', 'DARC A47 439.175']) {
         const hits = matchingStations(rows,{query});
         assert.equal(hits.length,1,query);
         const [row] = hits;
@@ -65,12 +65,13 @@ test('DB0YE findet genau die Ausgabe DB0DB am Hochblauen, auch in der Radioskala
         assert.match(stationMapUrl(row),/47.77838%2C7.70124/);
         const detail = stationHelp(row,center);
         assert.match(detail,/Hochblauen, Aussichtsturm/);
-        assert.match(detail,/DARC A47.*afu.tools.*repeatermap.de.*FM-Funknetz/);
+        assert.equal(detail, ['DB0DB','439,175 MHz · FM/C4FM','DARC A47','Hochblauen, Aussichtsturm',
+            '47.77838°, 7.70124°','156° · 14,2 km'].join('\n'));
         const dial = dialEntries({min:439165000,max:439185000,country:'DE',plan,index,query,center});
         assert.equal(dial.length,1);
         assert.equal(dial[0].target.station,row);
         assert.equal(dial[0].target.hz,439175000);
-        assert.ok(dial[0].details.some(s=>s.includes('afu.tools')));
+        assert.equal(dial[0].help,detail);
     }
     const far = regionalStations([],repeaters,['DE'],locatorRange('JN37TV',5));
     assert.equal(matchingStations(far,{query:'DB0YE'}).length,0);
@@ -86,6 +87,9 @@ test('Vereinsangaben haben Vorrang. Andere Ausgaben und Gleichwellen bleiben erh
     ]) {
         assert.deepEqual(rows.filter(r=>r.station===station && r.khz===khz).map(r=>r.format),[format],station);
     }
+    const club = matchingStations(rows,{query:'VFDB Z06 DB0ZF'});
+    assert.deepEqual(club.map(r=>r.khz), [145750,438850,1298550]);
+    assert.ok(club.every(r=>stationHelp(r).split('\n')[2]==='VFDB Z06'));
     assert.ok(!rows.some(r=>r.station==='DM0RLB' && r.khz===438762.6));
     assert.ok(!rows.some(r=>r.station==='DB0YE'));
 });

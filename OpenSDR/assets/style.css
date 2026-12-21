@@ -30,6 +30,7 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
     padding: 5px; background: #132431; border: 1px solid #618d99; border-radius: 7px;
     box-shadow: 0 8px 26px #0008; max-height: calc(100dvh - 68px); overflow: auto;
 }
+.repeater-credits { display: block; padding: 6px 10px; color: #a4bbcd; }
 .brand-link-list a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 4px; color: #dcecf2; text-decoration: none; }
 .brand-link-list a::after { content: '↗'; color: #9abccc; }
 .brand-link-list a:hover, .brand-link-list a:focus-visible { color: #fff; background: #284653; text-decoration: underline; text-underline-offset: 3px; }

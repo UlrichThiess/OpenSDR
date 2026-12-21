@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.2.5 – Senderdetails, Schiffsfunk und regionale BOS-Kanäle
+
+- Senderliste und Radioskala zeigen Rufzeichen oder Namen, Frequenz, Betriebsart, Leistung, Betreiber oder Land, Zielgebiet, Standort, Koordinaten, Peilung, Entfernung, Senderichtung und Sendezeiten. Fehlende Angaben entfallen. Bekannte Ortsverbände sind auch über die Suche auffindbar.
+- Der Umkreisfilter berücksichtigt 205 Schleusen und Hebewerke sowie sechs weitere Schleusen an der Küste. Die Positionsangabe bezieht sich bei beiden Duplexfrequenzen auf die feste Anlage.
+- Die analogen BOS-Kanäle enthalten regionale Hinweise aus Baden-Württemberg, darunter den Freiburger Gebäudefunk nach der Richtlinie von 2017.
+
 ## 2.3.2.4 – Weitere Amateurfunk-Relais
 
 - Die Senderliste und die Radioskala enthalten 1.572 deutsche Relaisausgaben. Die Landeslisten von afu.tools ergänzen HearHam um 1.068 Einträge. Bestätigte Vereinsangaben haben Vorrang.
