@@ -66,7 +66,7 @@ test('DB0YE findet genau die Ausgabe DB0DB am Hochblauen, auch in der Radioskala
         const detail = stationHelp(row,center);
         assert.match(detail,/Hochblauen, Aussichtsturm/);
         assert.equal(detail, ['DB0DB','439,175 MHz · FM/C4FM','DARC A47','Hochblauen, Aussichtsturm',
-            '47.77838°, 7.70124°','156° · 14,2 km','Eingabe 431,575 MHz'].join('\n'));
+            '47.77838°, 7.70124°','156° · 14,2 km','-7.6 MHz : 431.575 MHz'].join('\n'));
         const dial = dialEntries({min:439165000,max:439185000,country:'DE',plan,index,query,center});
         assert.equal(dial.length,1);
         assert.equal(dial[0].target.station,row);
@@ -134,6 +134,15 @@ test('Quellenabgleich erhaelt Betriebsarten, genaue Positionen und benachbarte T
     assert.deepEqual(merged.filter(r=>r[0]===439175000).map(r=>[r[1],r[6]]),[['DB0DB','FM/C4FM']]);
 });
 
+test('Letzte Zeile zeigt signierten Versatz zur Ausgabe und Eingabefrequenz in MHz', () => {
+    const row = {station:'DB0XYZ',local:true,repeater:true,mode:'NBFM',khz:438600,inputs:[431000000]};
+    const last = item => stationHelp(item).split('\n').at(-1);
+    assert.equal(last(row),'-7.6 MHz : 431.000 MHz');
+    assert.equal(last(repeaterPreset(row,431000000).station),last(row));
+    assert.equal(last({...row, khz:29660, inputs:[431587500]}),'+401.9275 MHz : 431.5875 MHz');
+    assert.equal(last({...row, khz:1298550, inputs:[1270550001]}),'-27.999999 MHz : 1270.550001 MHz');
+});
+
 test('Crossband und mehrere Eingaben bleiben an der richtigen Ausgabe und am richtigen Rufzeichen', () => {
     const source = {callsign:'DB0XYZ', land:'DE', rx_mhz:439.1875, tx_mhz:431.5875, mode:'FM'};
     const data = afuSnapshot({quellenangabe:{nennung:'afu.tools'},repeaters:[
@@ -147,7 +156,7 @@ test('Crossband und mehrere Eingaben bleiben an der richtigen Ausgabe und am ric
     assert.deepEqual(other.inputs,[145150000]);
     assert.deepEqual(same.inputs,[144375000]);
     assert.deepEqual(row.inputs,[431587500,29560000]);
-    assert.equal(stationHelp(row).split('\n').at(-1),'Eingaben 431,5875 MHz · 29,560 MHz');
+    assert.equal(stationHelp(row).split('\n').at(-1),'-7.6 MHz : 431.5875 MHz · -409.6275 MHz : 29.560 MHz');
     assert.equal(toggleRepeater({hz:439187500,mode:'NBFM'},rows),undefined);
     assert.equal(toggleRepeater({hz:439187500,mode:'NBFM'},[same]).hz,144375000);
     assert.equal(repeaterPreset(row,431000000),undefined);
@@ -171,13 +180,13 @@ test('DM0DOS schaltet direkt zur Ausgabe zurueck und merkt die ausgewaehlte 10-m
     assert.deepEqual(other.inputs,[29560000,431587500]);
     const index = stationIndex(rows), plan = dialPlan('1','DE');
     const [group] = dialEntries({min:439187490,max:439187510,country:'DE',plan,index,query:'DM0DOS'});
-    assert.equal(group.help.split('\n').at(-1),'Eingaben 431,5875 MHz · 29,560 MHz');
+    assert.equal(group.help.split('\n').at(-1),'-7.6 MHz : 431.5875 MHz · -409.6275 MHz : 29.560 MHz');
     assert.equal(toggle(group.target).hz,431587500);
 });
 
 test('Unbekannte Eingaben bleiben leer. Alle gespeicherten Werte sind eindeutige absolute Hz', () => {
     const [row] = regionalStations([],[[439175000,'DB0ABC','DE','Test',null,null,'FM']],['DE']);
-    assert.doesNotMatch(stationHelp(row), /Eingabe/);
+    assert.doesNotMatch(stationHelp(row), /Eingabe|MHz :/);
     assert.equal(toggleRepeater({hz:439175000,mode:'NBFM',tunedStation:row},[]),undefined);
     for (const [hz,,,,,,,meta] of repeaters) {
         if (!meta?.inputs) continue;

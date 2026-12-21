@@ -1,6 +1,6 @@
 import { radioFrequency } from './frequency.js';
 import { t } from './i18n.js';
-import { repeaterPreset } from './repeaters.js';
+import { repeaterInputLabel, repeaterPreset } from './repeaters.js';
 
 // Die virtuelle Liste ersetzt Zeilen beim Scrollen. Nur am Container lauschen
 // und die Senderdaten bereits beim Oeffnen des Menues festhalten.
@@ -9,11 +9,11 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, 
     const [action, favorite] = menu.querySelectorAll('button');
     const buttons = [action, favorite];
     let origin, station;
-    function addFrequency(label, hz, preset) {
+    function addFrequency(label, preset) {
         const button = doc.createElement('button');
         button.type = 'button';
         button.setAttribute('role','menuitem');
-        button.textContent = label + ' ' + radioFrequency(hz);
+        button.textContent = label;
         button.addEventListener('click', () => {
             close(true);
             tune(preset);
@@ -40,9 +40,9 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, 
             const current = selected();
             if (current?.outputHz === Math.round(item.khz * 1000) && current.station === item.station &&
                 current.country === item.country && current.inputHz === Math.round(current.khz * 1000)) {
-                addFrequency(t('Ausgabe'), current.outputHz, repeaterPreset(item,current.inputHz,false));
+                addFrequency(t('Ausgabe') + ' ' + radioFrequency(current.outputHz), repeaterPreset(item,current.inputHz,false));
             }
-            for (const hz of item.inputs) addFrequency(t('Eingabe'), hz, repeaterPreset(item,hz));
+            for (const hz of item.inputs) addFrequency(repeaterInputLabel(item,hz), repeaterPreset(item,hz));
         }
         origin = event.target.closest('button, a') || row.querySelector('button');
         const rect = row.getBoundingClientRect();

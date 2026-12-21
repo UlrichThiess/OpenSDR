@@ -20,6 +20,16 @@ export function regionalStations(sources, repeaters, areas, range) {
     return rows;
 }
 
+// Versatz zuerst in ganzen Hz berechnen. Die feste MHz-Schreibweise
+// behaelt auch 12,5-kHz-Kanaele und feinere Frequenzen exakt bei.
+const inputMHz = new Intl.NumberFormat('en-US', { useGrouping:false, minimumFractionDigits:3, maximumFractionDigits:6 });
+
+export function repeaterInputLabel(row, inputHz) {
+    const outputHz = row.outputHz ?? Math.round(row.khz * 1000);
+    const offsetHz = inputHz - outputHz;
+    return (offsetHz > 0 ? '+' : '') + offsetHz / 1e6 + ' MHz : ' + inputMHz.format(inputHz / 1e6) + ' MHz';
+}
+
 // Die angeklickte Ausgabe bleibt auch nach einem Bandwechsel eindeutig.
 // Nur die Kopie fuer den Empfaenger bekommt die aktuell abgehoerte Frequenz.
 export function repeaterPreset(row, inputHz, listenInput = true) {

@@ -77,7 +77,7 @@ Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfu
 
 ## Bedienung
 
-- **Amateurfunk-Relais** – Ein Klick in der Senderliste oder Radioskala wählt die Ausgabe. Die letzte Zeile im Erklärungsfenster nennt die bekannten Eingaben. Rechtsklick auf das Relais in der Liste und **Eingabe … MHz** wählt eine bestimmte Eingabe. **Plus auf dem Ziffernblock** wechselt direkt zwischen Ausgabe und gewählter Eingabe. Ohne Auswahl gilt die erste Eingabe. Zum Zurückschalten steht auch **Ausgabe … MHz** im Rechtsklickmenü. Die normale Plustaste bleibt frei.
+- **Amateurfunk-Relais** – Ein Klick in der Senderliste oder Radioskala wählt die Ausgabe. Die letzte Zeile im Erklärungsfenster zeigt für jede Eingabe den Versatz zur Ausgabe und die Eingabefrequenz, etwa **-7.6 MHz : 431.000 MHz**. Im Rechtsklickmenü des Relais ist jedes Frequenzpaar einzeln wählbar. **Plus auf dem Ziffernblock** wechselt direkt zwischen Ausgabe und gewählter Eingabe. Ohne Auswahl gilt die erste Eingabe. Zum Zurückschalten steht auch **Ausgabe … MHz** im Rechtsklickmenü. Die normale Plustaste bleibt frei.
 
 - **RDS-Sendername:** Der vollständig empfangene und bestätigte Sendername steht mittig in der Fensterkopfzeile, auch bei eingeklapptem Fenster. Beim Senderwechsel wird er bis zur erneuten Bestätigung geleert.
 

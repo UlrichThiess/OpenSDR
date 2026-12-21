@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.2.9 – Frequenzversatz bei Amateurfunk-Relais
+
+- Die letzte Zeile im Erklärungsfenster von Senderliste und Radioskala zeigt Versatz und Eingabefrequenz, etwa **-7.6 MHz : 431.000 MHz**. Bei mehreren Eingaben steht jedes Paar auch einzeln im Rechtsklickmenü.
+
 ## 2.3.2.8 – Eingabefrequenzen von Amateurfunk-Relais
 
 - Das Rechtsklickmenü der Senderliste stimmt auf die gewählte Eingabe ab. Plus auf dem Ziffernblock schaltet zwischen dieser Eingabe und der Ausgabe um.

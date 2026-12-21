@@ -95,7 +95,7 @@ test('Relaismenue bietet alle Eingaben, schaltet zur Ausgabe und entfernt dynami
     const row = {station:'DM0DOS',repeater:true,country:'DE',khz:439187.5,inputs:[431587500,29560000],mode:'NBFM'};
     const {open,menu,buttons,tuned,doc,search} = setup(row);
     open();
-    assert.deepEqual(buttons.slice(2).map(b=>b.textContent),['Eingabe 431,5875 MHz','Eingabe 29,560 MHz']);
+    assert.deepEqual(buttons.slice(2).map(b=>b.textContent),['-7.6 MHz : 431.5875 MHz','-409.6275 MHz : 29.560 MHz']);
     const key = key=>menu.dispatchEvent(Object.assign(new Event('keydown'),{key}));
     key('End');
     assert.equal(doc.activeElement,buttons[3]);

@@ -4,6 +4,7 @@ import { hasPosition, siteDetails } from './station-location.js';
 import { t, tr, locale } from './i18n.js';
 import { stationMode, isOnAir } from './stations.js';
 import { radioFrequency } from './frequency.js';
+import { repeaterInputLabel } from './repeaters.js';
 import { powerText, scheduleText } from './station-schedule.js';
 
 const compare = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }).compare;
@@ -117,8 +118,7 @@ export function stationHelp(row, center = null) {
         withDistance ? line(location, direction) : location,
         !withDistance && direction,
         ...(schedule?.times || []),
-        row.repeater && row.inputs?.length > 0 && (t(row.inputs.length === 1 ? 'Eingabe' : 'Eingaben') +
-            ' ' + row.inputs.map(hz => radioFrequency(hz)).join(' · '))
+        row.repeater && row.inputs?.map(hz => repeaterInputLabel(row,hz)).join(' · ')
     ].filter(Boolean).join('\n');
 }
 

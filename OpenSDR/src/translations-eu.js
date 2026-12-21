@@ -3,8 +3,6 @@ export const extraLanguages = ["es","nl","pl","pt"];
 export const appTexts = {
     "Analyse": ["Análisis", "Analyse", "Analiza", "Análise"],
     "Sender": ["Emisora", "Zender", "Stacja", "Estação"],
-    "Eingabe": ["Entrada", "Ingang", "Wejście", "Entrada"],
-    "Eingaben": ["Entradas", "Ingangen", "Wejścia", "Entradas"],
     "Ausgabe": ["Salida", "Uitgang", "Wyjście", "Saída"],
     "Alternativen…": ["Alternativas…", "Alternatieven…", "Alternatywy…", "Alternativas…"],
     "Favorit…": ["Favorito…", "Favoriet…", "Ulubione…", "Favorito…"],
