@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.2.10 – DMR-Relais und F1ZBU
+
+- 120 deutsche Einträge wurden abgeglichen. Die Liste enthält 41 zusätzliche DMR-Frequenzpaare, davon 23 mit historischem Hinweis, sowie 18 Paare für andere Betriebsarten. Bei DB0RAB entfällt die doppelte, vertauschte Ausgabe. DB0SEN ist auf 439,54375 MHz als D-STAR erfasst.
+- 39 unbestätigte Frequenzen sind im Rechtsklickmenü gekennzeichnet. Nach der ersten Auswahl wechselt Plus auf dem Ziffernblock in beide Richtungen. Simplex und ungeklärte Paare erhalten keine erfundene Eingabefrequenz.
+- F1ZBU in Uxegney ist für DMR, D-STAR und C4FM auf 433,025 MHz mit der Eingabe 431,425 MHz verzeichnet.
+
 ## 2.3.2.9 – Frequenzversatz bei Amateurfunk-Relais
 
 - Die letzte Zeile im Erklärungsfenster von Senderliste und Radioskala zeigt Versatz und Eingabefrequenz, etwa **-7.6 MHz : 431.000 MHz**. Bei mehreren Eingaben steht jedes Paar auch einzeln im Rechtsklickmenü.

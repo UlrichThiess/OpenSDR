@@ -12,7 +12,8 @@ export function regionalStations(sources, repeaters, areas, range) {
         const km = range && hz >= 30e6 && hz < 3e9 ? distanceKm(range, lat, lon) : Infinity;
         if (Number.isFinite(km) ? km > range.km : !areas.includes(country)) continue;
         rows.push({ local:true, repeater:true, band:'ham', khz:hz / 1000, station, country, city,
-            mode:'NBFM', width:12500, format, inputs:meta?.inputs, language:'', operator:meta?.operator,
+            mode:'NBFM', width:12500, format, language:'', operator:meta?.operator,
+            inputs:meta?.inputs, suggestedInput:meta?.suggestedInput, inputStatus:meta?.inputStatus,
             aliases:['Relais Repeater', t('Relais'), meta?.alias, meta?.grid].filter(Boolean).join(' '),
             sites:[{ place:city, lat, lon, approx:meta?.approx }] });
     }
@@ -24,6 +25,23 @@ export function regionalStations(sources, repeaters, areas, range) {
 // behaelt auch 12,5-kHz-Kanaele und feinere Frequenzen exakt bei.
 const inputMHz = new Intl.NumberFormat('en-US', { useGrouping:false, minimumFractionDigits:3, maximumFractionDigits:6 });
 
+export function repeaterStatus(row) {
+    switch (row.inputStatus) {
+        case 'historical': return t('Historische Angabe');
+        case 'unconfirmed': return t('Unbestätigt');
+        case 'unclear': return t('Frequenzpaar ungeklärt');
+        case 'simplex': return t('Simplex ohne Versatz');
+        case 'planned': return t('Geplant');
+        case 'inactive': return t('Außer Betrieb');
+        default: return '';
+    }
+}
+
+// Unbestaetigte Hinweise sind nur nach expliziter Menueauswahl umschaltbar.
+export function repeaterChoices(row) {
+    return row.inputs ?? (row.suggestedInput ? [row.suggestedInput] : []);
+}
+
 export function repeaterInputLabel(row, inputHz) {
     const outputHz = row.outputHz ?? Math.round(row.khz * 1000);
     const offsetHz = inputHz - outputHz;
@@ -33,7 +51,7 @@ export function repeaterInputLabel(row, inputHz) {
 // Die angeklickte Ausgabe bleibt auch nach einem Bandwechsel eindeutig.
 // Nur die Kopie fuer den Empfaenger bekommt die aktuell abgehoerte Frequenz.
 export function repeaterPreset(row, inputHz, listenInput = true) {
-    if (!row?.repeater || !row.inputs?.includes(inputHz)) return;
+    if (!row?.repeater || !repeaterChoices(row).includes(inputHz)) return;
     const outputHz = row.outputHz ?? Math.round(row.khz * 1000);
     const hz = listenInput ? inputHz : outputHz;
     const station = { ...row, khz:hz / 1000, outputHz, inputHz };
@@ -48,7 +66,7 @@ export function toggleRepeater({ hz, mode, tunedStation }, rows = []) {
         if (matches.length !== 1) return;
         row = matches[0];
     }
-    if (!row.repeater || row.mode !== mode || !row.inputs?.length) return;
-    const inputHz = row.inputHz ?? row.inputs[0];
+    if (!row.repeater || row.mode !== mode) return;
+    const inputHz = row.inputHz ?? row.inputs?.[0];
     return repeaterPreset(row, inputHz, Math.round(row.khz * 1000) !== inputHz);
 }

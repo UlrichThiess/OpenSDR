@@ -119,3 +119,18 @@ test('Relaismenue bietet alle Eingaben, schaltet zur Ausgabe und entfernt dynami
     unknown.open();
     assert.equal(unknown.buttons.length,2);
 });
+
+test('Relaismenue kennzeichnet historische und unbestaetigte Angaben vor der Auswahl', () => {
+    const base = {station:'DB0PR',repeater:true,country:'DE',khz:438287.5,mode:'NBFM'};
+    const hint = setup({...base,inputStatus:'unconfirmed',suggestedInput:430687500});
+    hint.open();
+    assert.equal(hint.buttons[2].textContent,'-7.6 MHz : 430.6875 MHz · Unbestätigt');
+    hint.buttons[2].dispatchEvent(new Event('click'));
+    assert.equal(hint.tuned[0].hz,430687500);
+    hint.open();
+    hint.buttons[2].dispatchEvent(new Event('click'));
+    assert.equal(hint.tuned[1].hz,438287500);
+    const old = setup({...base,inputStatus:'historical',inputs:[430687500]});
+    old.open();
+    assert.equal(old.buttons[2].textContent,'-7.6 MHz : 430.6875 MHz · Historische Angabe');
+});

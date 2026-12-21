@@ -1,6 +1,7 @@
 // Frequenzen in Hz fuer den Empfang beider Relaisseiten. Die API-Zugangsdaten und Freitexte der Betreiber bleiben lokal.
 import { distanceKm, locatorCenter, normalizeLocator } from '../src/locator.js';
 import { countries } from '../src/band-plans.js';
+import review from './repeater-review.json' with { type:'json' };
 
 const bands = [[28,29.7],[50,54],[70,70.5],[144,148],[220,225],[420,450],[902,928],[1240,1325]];
 export const inBand = hz => Number.isSafeInteger(hz) && bands.some(([lo,hi]) => hz >= lo*1e6 && hz <= hi*1e6);
@@ -127,6 +128,38 @@ export function afuSnapshot(data) {
 export const jsonRows = rows => '[\n' + rows.map(row=>JSON.stringify(row)).join(',\n') + '\n]\n';
 export const snapshotText = ({ credit,rows }) => '{"credit":' + JSON.stringify(credit) + ',"rows":' + jsonRows(rows).trimEnd() + '}\n';
 
+// Abgleich vom 21.12.2026. Nur die konkrete HearHam-Zeile korrigieren,
+// bevor afu.tools unabhaengige Betriebsarten und weitere Eingaenge liefert.
+function applyReview(stations) {
+    for (const {country,call,hz,output = hz,status,format,input,hint,offset} of review) {
+        const id = key(hz,call,country), row = stations.get(id);
+        if (!row) continue;
+        const target = key(output,call,country);
+        if (hz !== output) stations.delete(id);
+        const current = stations.get(target);
+        const meta = { ...current?.[7] };
+        delete meta.suggestedInput;
+        delete meta.inputStatus;
+        // Nur den bekannten, fraglichen Versatz entfernen. Andere Eingaenge
+        // (z.B. Crossband) werden nicht aus einer Bandablage abgeleitet.
+        const inputs = inputFrequencies(output,meta.inputs, status === 'reversed' ? hz : input)
+            .filter(value => offset == null || value !== hz + offset);
+        if (inputs.length) meta.inputs = inputs;
+        else delete meta.inputs;
+        if (hint && !inputs.length) meta.suggestedInput = hint;
+        if (status === 'historical' || status === 'inactive' || status === 'planned' ||
+            (!inputs.length && ['unconfirmed','simplex','unclear'].includes(status))) meta.inputStatus = status;
+        const base = current || row;
+        const modes = new Set(base[6].split('/'));
+        if (format) {
+            modes.delete('DMR');
+            for (const mode of format.split('/')) modes.add(mode);
+            if (modes.has('C4FM')) modes.delete('YSF');
+        }
+        stations.set(target,[output,call,country,...base.slice(3,6),[...modes].sort().join('/'),meta]);
+    }
+}
+
 export function mergeRepeaters(hearham, afu) {
     const stations = new Map();
     for (const row of hearham) {
@@ -137,6 +170,7 @@ export function mergeRepeaters(hearham, afu) {
             ? [438762500,...row.slice(1)] : row;
         stations.set(key(corrected[0],call,country),corrected);
     }
+    applyReview(stations);
     for (const [hz,name,country,place,grid,mode,lat,lon,inputs] of afu.rows) {
         // Modul-/Bandkennung nur zusammenfassen, wenn das Grundrufzeichen
         // auf exakt derselben Frequenz vorhanden ist.
@@ -146,8 +180,14 @@ export function mergeRepeaters(hearham, afu) {
         const modes = new Set([...(old?.[6].split('/') || []),mode]);
         if (modes.has('C4FM')) modes.delete('YSF');
         const meta = { ...old?.[7], credit:afu.credit };
-        const frequencies = inputFrequencies(hz,meta.inputs,inputs);
-        if (frequencies.length) meta.inputs = frequencies;
+        const direct = inputFrequencies(hz,inputs);
+        if (direct.length) {
+            // Aktuelle afu.tools-Angaben gehen einem alten Kanal oder Hinweis vor.
+            const outdated = ['historical','planned','inactive'].includes(meta.inputStatus);
+            meta.inputs = inputFrequencies(hz,outdated ? [] : meta.inputs,direct);
+            delete meta.suggestedInput;
+            delete meta.inputStatus;
+        }
         if (call !== name) meta.alias = name;
         // Bestehende Koordinaten vor einem ungenauen Locatorzentrum bevorzugen.
         // Bei groben Abweichungen sind haeufig gleichnamige Orte verwechselt.

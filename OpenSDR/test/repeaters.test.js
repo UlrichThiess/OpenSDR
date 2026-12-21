@@ -194,3 +194,89 @@ test('Unbekannte Eingaben bleiben leer. Alle gespeicherten Werte sind eindeutige
         assert.ok(meta.inputs.every(value=>Number.isSafeInteger(value) && value>0 && value!==hz && value<=1766000000));
     }
 });
+
+test('Alle 120 deutschen Befunde und F1ZBU werden pro Ausgabe angewandt und sind im Offlinebestand', () => {
+    const review = JSON.parse(readFileSync(new URL('../scripts/repeater-review.json',import.meta.url)));
+    const de = review.filter(r=>r.country==='DE');
+    assert.equal(de.length,120);
+    assert.equal(new Set(de.map(r=>r.call)).size,115);
+    assert.equal(new Set(review.map(r=>[r.country,r.call,r.hz].join('/'))).size,121);
+    const raw = review.map(({hz,call,country,offset,input,hint})=>{
+        const row = [hz,call,country,'Ort',null,null,country==='DE' ? 'DMR' : 'D-STAR'];
+        const reported = offset == null ? input || hint : hz + offset;
+        if (reported) row.push({inputs:[reported]});
+        return row;
+    });
+    const merged = mergeRepeaters(raw,{rows:[]});
+    for (const {country,call,hz,output = hz,status,format,input,hint,sources} of review) {
+        const name = call+' '+hz;
+        assert.ok(sources.length && sources.every(url=>url.startsWith('https://')),name);
+        for (const rows of [merged,repeaters]) {
+            const matches = rows.filter(r=>r[0]===output && r[1]===call && r[2]===country);
+            assert.equal(matches.length,1,name);
+            const [,,,,,,mode,meta] = matches[0];
+            assert.equal(mode,format || 'DMR',name);
+            const expected = status==='reversed' ? hz : input;
+            assert.deepEqual(meta?.inputs,expected ? [expected] : undefined,name);
+            assert.equal(meta?.suggestedInput,hint,name);
+            assert.equal(meta?.inputStatus,['mode','verified','reversed'].includes(status) ? undefined : status,name);
+            if (hz!==output) assert.ok(!rows.some(r=>r[0]===hz && r[1]===call && r[2]===country),name);
+        }
+    }
+});
+
+test('F1ZBU bleibt ein Multimode-Relais mit einer Eingabe in Liste und Skala', () => {
+    const rows = regionalStations([],repeaters,['FR']);
+    for (const query of ['F1ZBU DMR','F1ZBU D-STAR','F1ZBU C4FM']) {
+        const matches = matchingStations(rows,{query});
+        assert.equal(matches.length,1);
+        const [row] = matches;
+        assert.equal(row.khz,433025);
+        assert.equal(stationHelp(row).split('\n').at(-1),'-1.6 MHz : 431.425 MHz');
+        const [group] = dialEntries({min:433024999,max:433025001,country:'FR',plan:dialPlan('1','FR'),index:stationIndex(rows),query});
+        assert.equal(group.help,stationHelp(row));
+        const first = toggleRepeater({hz:433025000,mode:'NBFM',tunedStation:row});
+        assert.equal(first.hz,431425000);
+        assert.equal(toggleRepeater({...first,tunedStation:first.station}).hz,433025000);
+    }
+});
+
+test('Hinweise erst nach Auswahl umschalten, Simplex und ungeklaerte Faelle nie', () => {
+    const rows = regionalStations([],repeaters,['DE']);
+    const find = (call,hz)=>rows.find(r=>r.station===call && r.khz*1000===hz);
+    const toggle = row=>toggleRepeater({hz:row.khz*1000,mode:row.mode,tunedStation:row});
+    const hint = find('DB0PR',438287500);
+    assert.equal(hint.inputs,undefined);
+    assert.match(stationHelp(hint),/Unbestätigt\n-7.6 MHz : 430.6875 MHz$/);
+    assert.equal(toggle(hint),undefined);
+    const selected = repeaterPreset(hint,430687500);
+    const back = toggle(selected.station);
+    assert.equal(back.hz,438287500);
+    assert.equal(toggle(back.station).hz,430687500);
+    for (const row of [find('DB0AFU',430387500),find('DB0DE',438075000)]) {
+        assert.match(stationHelp(row),/(Simplex ohne Versatz|Frequenzpaar ungeklärt)$/);
+        assert.equal(toggle(row),undefined);
+        assert.equal(repeaterPreset(row,430475000),undefined);
+    }
+    const old = find('DB0HYT',439512500);
+    assert.match(stationHelp(old),/Historische Angabe\n-7.6 MHz : 431.9125 MHz$/);
+    assert.equal(toggle(old).hz,431912500);
+    assert.equal(toggle(find('DB0HYT',439350000)),undefined);
+    assert.equal(find('DB0SEN',439543750).format,'D-STAR');
+    assert.deepEqual(find('DB0SEN',438525000).inputs,[430925000]);
+});
+
+test('Neue direkte Angaben und andere Ausgaben bleiben vom HearHam-Abgleich getrennt', () => {
+    const hh = [[438287500,'DB0PR','DE','Armstedt',null,null,'DMR',{inputs:[430687500]}],
+        [438287500,'DB0PR','FR','Grenze',null,null,'DMR'],
+        [438300000,'DB0PR','DE','Ort',null,null,'DMR'],
+        [439512500,'DB0HYT','DE','Ort',null,null,'DMR',{inputs:[440112500]}]];
+    const afu = {credit:'afu.tools',rows:[
+        [438287500,'DB0PR','DE','Ort','','FM',null,null,[430700000,29560000]],
+        [439512500,'DB0HYT','DE','Ort','','DMR',null,null,[431900000]]
+    ]};
+    const merged = mergeRepeaters(hh,afu);
+    const pr = merged.filter(r=>r[1]==='DB0PR');
+    assert.deepEqual(pr.map(row=>row[7]),[{credit:'afu.tools',inputs:[430700000,29560000]},undefined,undefined]);
+    assert.deepEqual(merged.find(r=>r[1]==='DB0HYT')[7],{credit:'afu.tools',inputs:[431900000]});
+});
