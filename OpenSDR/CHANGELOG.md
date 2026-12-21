@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.2.6 – Umkreis und Bandwahl bei der Sendersuche
+
+- Die Suche schaltet **Umkreis** zusammen mit **Spektrum** aus. Nach der Frequenzwahl oder am Ende der Suche kehrt jeder Schalter zu seiner vorherigen Einstellung zurück.
+- Ein Klick auf einen Suchtreffer setzt **Bereich** und **Band** passend zur Frequenz. Die Suche bleibt bandübergreifend aktiv.
+
 ## 2.3.2.5 – Senderdetails, Schiffsfunk und regionale BOS-Kanäle
 
 - Senderliste und Radioskala zeigen Rufzeichen oder Namen, Frequenz, Betriebsart, Leistung, Betreiber oder Land, Zielgebiet, Standort, Koordinaten, Peilung, Entfernung, Senderichtung und Sendezeiten. Fehlende Angaben entfallen. Bekannte Ortsverbände sind auch über die Suche auffindbar.
