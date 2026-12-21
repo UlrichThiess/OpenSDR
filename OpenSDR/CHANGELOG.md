@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.2.4 – Weitere Amateurfunk-Relais
+
+- Die Senderliste und die Radioskala enthalten 1.572 deutsche Relaisausgaben. Die Landeslisten von afu.tools ergänzen HearHam um 1.068 Einträge. Bestätigte Vereinsangaben haben Vorrang.
+- Die Suche nach DB0YE findet DB0DB auf 439,175 MHz am Hochblauen. Eine aus dem Locator geschätzte Position ist mit „≈“ gekennzeichnet.
+
 ## 2.3.2.3 – Suche und Favoriten in der Senderliste
 
 - Während der Suche ist **Spektrum** ausgeschaltet. Bei der Auswahl einer Frequenz oder am Ende der Suche wird der vorherige Schalterzustand wiederhergestellt.

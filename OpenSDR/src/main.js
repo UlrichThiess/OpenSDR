@@ -1327,7 +1327,7 @@ async function loadStations() {
         try {
             const repeaters = await fetch(base + 'repeaters.json');
             if (repeaters.ok) state.repeaters = await repeaters.json();
-        } catch (error) { console.warn('[OpenSDR] HearHam', error); }
+        } catch (error) { console.warn('[OpenSDR] Relais', error); }
         renderStations();
     } catch (error) {
         state.stationError = t('Senderliste nicht verfügbar.');

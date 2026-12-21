@@ -34,7 +34,7 @@ Der **ICOM RC-28** unterstützt fünf Geschwindigkeitsstufen für die Abstimmung
 
 **Einstellungen → Radioskala** blendet Bänder, Betriebsarten und mögliche Sender im Signal-Wasserfall ein. Ein Klick auf einen Namen oder Rahmen stellt Frequenz und Betriebsart ein. Die Markierungen folgen der Abstimmung und dem Zoom. Empfangene RDS- und DAB-Namen haben Vorrang.
 
-Die Senderliste und die Radioskala enthalten auch die Ausgabefrequenzen von Amateurfunk-Relais. Mit **Locator** und **Umkreis (km)** blendet der Schalter **Umkreis** auf VHF und UHF bekannte Standorte außerhalb des Radius aus. Einträge ohne Koordinaten bleiben sichtbar. Bei automatischer Länderwahl berücksichtigt das Feld JN37SV beispielsweise Deutschland und Frankreich. Ohne Locator dient die Browsersprache als Vorgabe.
+Die Senderliste und die Radioskala enthalten die Ausgabefrequenzen von Amateurfunk-Relais aus HearHam und afu.tools. Die Suche findet auch hinterlegte frühere Rufzeichen wie DB0YE für DB0DB am Hochblauen. Mit **Locator** und **Umkreis (km)** blendet der Schalter **Umkreis** auf VHF und UHF bekannte Standorte außerhalb des Radius aus. Einträge ohne Koordinaten bleiben sichtbar. Bei automatischer Länderwahl berücksichtigt das Feld JN37SV beispielsweise Deutschland und Frankreich. Ohne Locator dient die Browsersprache als Vorgabe.
 
 [Radioskala ausprobieren](https://opensdr.io/#radioskala) · [Datenquellen und Grenzen](OpenSDR/BANDPLAN.md)
 
@@ -136,7 +136,7 @@ The **ICOM RC-28** tuning knob supports five speed settings.
 
 Enable **Settings → Radio dial** to show bands, modes and possible stations on the signal waterfall. Click a name or an outline to tune to the frequency and select the mode. Labels follow tuning and zoom. Station names received via RDS or DAB take precedence.
 
-The station list and dial also include amateur radio repeater outputs. Set **Locator** and **Radius (km)** to use the **Radius** switch on VHF and UHF. It hides stations outside the radius and keeps entries without coordinates visible. With automatic country selection, the grid square JN37SV includes Germany and France. Without a locator, OpenSDR uses the browser language as the default.
+The station list and dial include amateur radio repeater outputs from HearHam and afu.tools. Searches also match known former call signs such as DB0YE for DB0DB on Hochblauen. Set **Locator** and **Radius (km)** to use the **Radius** switch on VHF and UHF. It hides stations outside the radius and keeps entries without coordinates visible. With automatic country selection, the grid square JN37SV includes Germany and France. Without a locator, OpenSDR uses the browser language as the default.
 
 [Try the radio dial](https://opensdr.io/#radioskala) · [Data sources and limitations](OpenSDR/BANDPLAN.md)
 

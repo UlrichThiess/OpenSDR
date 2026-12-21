@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { afuSnapshot, mergeRepeaters, snapshotText } from '../scripts/repeater-import.mjs';
 import { regionalStations } from '../src/repeaters.js';
 import { locatorRange } from '../src/locator.js';
 import { matchingStations, stationCovers, stationMode } from '../src/stations.js';
@@ -47,4 +48,84 @@ test('Grenznahe Relais, fehlende Koordinaten und Kurzwelle beim Radiuswechsel', 
     assert.deepEqual(select(15),['DB0A','DB0D','DB0E']);
     assert.deepEqual(select(60),['DB0A','HB9C','DB0D','DB0E']);
     assert.deepEqual(select(0),['DB0A','DB0B','DB0D','DB0E']);
+});
+
+test('DB0YE findet genau die Ausgabe DB0DB am Hochblauen, auch in der Radioskala', () => {
+    const center = locatorRange('JN37TV', 40);
+    const rows = regionalStations([],repeaters,['DE'],center);
+    const plan = dialPlan('1','DE'), index = stationIndex(rows);
+    for (const query of ['DB0YE', 'db0db hochblauen 439.175', 'db0ye JN37US C4FM']) {
+        const hits = matchingStations(rows,{query});
+        assert.equal(hits.length,1,query);
+        const [row] = hits;
+        assert.equal(row.station,'DB0DB');
+        assert.equal(row.khz,439175);
+        assert.equal(row.mode,'NBFM');
+        assert.equal(row.format,'FM/C4FM');
+        assert.match(stationMapUrl(row),/47.77838%2C7.70124/);
+        const detail = stationHelp(row,center);
+        assert.match(detail,/Hochblauen, Aussichtsturm/);
+        assert.match(detail,/DARC A47.*afu.tools.*repeatermap.de.*FM-Funknetz/);
+        const dial = dialEntries({min:439165000,max:439185000,country:'DE',plan,index,query,center});
+        assert.equal(dial.length,1);
+        assert.equal(dial[0].target.station,row);
+        assert.equal(dial[0].target.hz,439175000);
+        assert.ok(dial[0].details.some(s=>s.includes('afu.tools')));
+    }
+    const far = regionalStations([],repeaters,['DE'],locatorRange('JN37TV',5));
+    assert.equal(matchingStations(far,{query:'DB0YE'}).length,0);
+    assert.ok(!repeaters.some(r=>r[0]===431575000 && r[1]==='DB0DB'));
+});
+
+test('Vereinsangaben haben Vorrang. Andere Ausgaben und Gleichwellen bleiben erhalten', () => {
+    const rows = regionalStations([],repeaters,['DE']);
+    for (const [station,khz,format] of [
+        ['DB0ZF',438850,'FM'], ['DB0FB',438900,'FM'], ['DB0TN',439000,'FM/C4FM'], ['DB0LHR',439400,'FM'],
+        ['DB0WBD',438475,'D-STAR'], ['DB0WBD',438375,'C4FM'], ['DB0TIT',439487.5,'D-STAR/C4FM'],
+        ['DB0EWB',439175,'DMR/FM'], ['DB0DB-B',439587.5,'D-STAR'], ['DM0RLB',438762.5,'DMR']
+    ]) {
+        assert.deepEqual(rows.filter(r=>r.station===station && r.khz===khz).map(r=>r.format),[format],station);
+    }
+    assert.ok(!rows.some(r=>r.station==='DM0RLB' && r.khz===438762.6));
+    assert.ok(!rows.some(r=>r.station==='DB0YE'));
+});
+
+test('afu.tools-Import trennt Ausgabe, Eingabe und Simplex und behaelt nur Empfangsdaten', () => {
+    const source = {callsign:'db0xyz', qth:'Teststadt', land:'DE', rx_mhz:438.7125, tx_mhz:431.1125,
+        locator:'jn37tv', mode:'DStar', keeper:'Intern', remarks:'Intern'};
+    const data = { quellenangabe:{nennung:'afu.tools · Beispiel'}, repeaters:[
+        source, {...source,tx_mhz:source.rx_mhz}, {...source,mode:'ATV'}, {...source,rx_mhz:5700},
+        {...source,tx_mhz:null}, {...source,callsign:'<script>'}, {...source,callsign:'DB0XYZ-XLX'}
+    ] };
+    const snapshot = afuSnapshot(data);
+    assert.deepEqual(snapshot.rows,[[438712500,'DB0XYZ','DE','Teststadt','JN37TV','D-STAR']]);
+    assert.deepEqual(JSON.parse(snapshotText(snapshot)),snapshot);
+    assert.doesNotMatch(snapshotText(snapshot),/Intern|431112500/);
+    assert.throws(()=>afuSnapshot({...data,count:100}),/Unvollstaendig/);
+    assert.throws(()=>afuSnapshot({...data,quellenangabe:null}),/Unvollstaendig/);
+    assert.throws(()=>afuSnapshot({...data,repeaters:[]}),/Keine Relais/);
+    const [row] = matchingStations(regionalStations([],mergeRepeaters([],snapshot),['DE']),{query:'db0xyz'});
+    assert.match(stationHelp(row),/≈ 47.89583°, 7.625°/);
+    assert.equal(matchingStations([row],{query:'Beispiel'}).length,0);
+});
+
+test('Quellenabgleich erhaelt Betriebsarten, genaue Positionen und benachbarte Traeger', () => {
+    const old = [
+        [438712500,'DB0XYZ','DE','Ort',47.9,7.62,'FM'],
+        [438712501,'DB0XYZ','DE','Ort',47.9,7.62,'FM'],
+        [439175000,'DB0YE','DE','Alt',null,null,'DMR']
+    ];
+    const afu = {credit:'afu.tools',rows:[
+        [438712500,'DB0XYZ-B','DE','Ort','JN37TV','D-STAR'],
+        [438712500,'DB0Q','DE','Ort','JN37TV','FM',47.93,7.65],
+        [439175000,'DB0YE','DE','Alt','','FM'], [439175000,'DB0DB','DE','Alt','','DMR']
+    ]};
+    const merged = mergeRepeaters(old,afu);
+    const matches = merged.filter(r=>r[1]==='DB0XYZ');
+    assert.equal(matches.length,2);
+    assert.deepEqual(matches[0].slice(4,7),[47.9,7.62,'D-STAR/FM']);
+    assert.equal(matches[0][7].alias,'DB0XYZ-B');
+    assert.equal(matches[1][0],438712501);
+    assert.deepEqual(merged.find(r=>r[1]==='DB0Q').slice(4,6),[47.93,7.65]);
+    assert.deepEqual(merged.filter(r=>r[0]===439175000).map(r=>[r[1],r[6]]),[['DB0DB','FM/C4FM']]);
 });

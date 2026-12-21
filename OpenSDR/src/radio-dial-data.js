@@ -243,6 +243,8 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             if (!item.details.includes(detail)) item.details.push(detail);
             if (rank > item.rank) Object.assign(item, { rank, width, target });
         }
+        // Quellen einmal pro Frequenz anzeigen, nicht als Suchbegriff behandeln.
+        if (station?.credit && !item.details.includes(station.credit)) item.details.push(station.credit);
         if (directory && sites) (item.sites ??= new Map()).set(detail, sites);
     }
     function multiplex(rows, width, mode) {

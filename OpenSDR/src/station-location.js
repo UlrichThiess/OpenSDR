@@ -10,7 +10,7 @@ export function siteDetails(site, center, { multiline = false } = {}) {
     const separator = multiline ? '\n' : ' · ';
     const label = multiline ? (place || name) : [name, place].filter(Boolean).join(' · ');
     if (!hasPosition(site)) return label;
-    const coordinates = [label, lat + '°, ' + lon + '°'].filter(Boolean).join(separator);
+    const coordinates = [label, (site.approx ? '≈ ' : '') + lat + '°, ' + lon + '°'].filter(Boolean).join(separator);
     if (!center) return coordinates;
     const bearing = bearingDegrees(center, lat, lon);
     const distance = (Math.round(distanceKm(center, lat, lon) * 10) / 10).toLocaleString(locale);

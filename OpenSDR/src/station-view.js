@@ -118,6 +118,7 @@ function sourceDetails(row, center) {
             line(row.demo && t('Testsignal'), row.repeater && t('Relais'), countryName(row), !sites?.length && row.target),
             line(field(t('Kanal'), row.channel), field(t('Programm-ID'), row.service)),
             ...new Set(sites || []),
+            row.repeater && row.credit,
             row.live && line(row.fm ? 'RDS' : 'DAB', row.live, row.pi && 'PI ' + row.pi)
         ];
     }
