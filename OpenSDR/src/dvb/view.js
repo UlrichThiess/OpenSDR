@@ -24,7 +24,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
         if (text) screen.dataset.help = text;
         else delete screen.dataset.help;
     }
-    function usbThroughput(measurement, rates) {
+    function usbThroughput(measurement, rates, message, details) {
         const show = active && running && !scan && source() === 'sdrplay' && rate === DVB_RATE &&
             measurement?.frequencyHz === hz && measurement.expected > 0 && Number.isFinite(measurement.actual);
         meter.hidden = !show;
@@ -34,10 +34,11 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
             level.style.width = Math.min(100, ratio * 100) + '%';
             percent.textContent = label;
             meter.dataset.warning = String(measurement.warning);
-            const status = measurement.timeout || !measurement.actual ? t('USB-Datenstrom unterbrochen')
+            meter.dataset.status = measurement.status || '';
+            const status = message ? t(message) : measurement.timeout || !measurement.actual ? t('USB-Datenstrom unterbrochen')
                 : measurement.warning ? t('USB-Durchsatz zu niedrig') : t('USB-Durchsatz');
             usbInfo = status + ' · ' + rates + ' · ' + label;
-            meter.dataset.help = usbInfo + '\n' + $('rsp-throughput-row').dataset.help;
+            meter.dataset.help = [usbInfo, details, $('rsp-throughput-row').dataset.help].filter(Boolean).join('\n');
             meter.setAttribute('aria-label', usbInfo);
         } else {
             usbInfo = '';
@@ -215,7 +216,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
             rf = new RfWorker();
             rf.onerror = rf.onmessageerror = worker.onerror;
             rf.onmessage = worker.onmessage;
-            worker.postMessage({ ...init, port:port2 },[port2]);
+            worker.postMessage({ ...init, frequencyHz:hz, port:port2 },[port2]);
             rf.postMessage({ port:port1, plp:found.plp?.[hz] },[port1]);
         } catch (e) { fail(e); }
     }
@@ -332,7 +333,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
             const backlog = pending - Math.min(fecPending,limit);
             const discard = backlog >= limit || (dropped && backlog > limit - DVB_RATE/4);
             if (discard) {
-                if (!dropped) console.warn('DVB backlog', hz, pending);
+                if (!dropped) console.warn('DVB backlog', hz, pending, new Date().toISOString());
                 dropped = true;
                 previousLoss = loss;
                 return;

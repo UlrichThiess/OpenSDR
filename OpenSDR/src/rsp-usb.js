@@ -1,3 +1,4 @@
+import { RspStability } from './rsp-stability.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 export const RSP_FILTERS = [{ vendorId: 0x1df7, productId: 0x3020 }];
@@ -291,39 +292,36 @@ export class RspUsbTransport {
         }
     }
     // Im USB-Worker messen, unabhaengig von I/Q-Abruf und Decoder.
-    monitorThroughput(rate, report, host = globalThis) {
+    monitorThroughput(rate, report, host = globalThis, history) {
         this.stopThroughput?.();
         if (!host.setInterval) return;
-        // bridge.cpp halbiert die Abtastrate unter 2 MS/s erst nach dem USB-Eingang.
-        const inputRate = rate < 2000000 ? 2 * rate : rate;
-        let start = host.performance.now(), bytes = this.receivedBytes, slow = 0;
-        const sample = timeout => {
-            const now = host.performance.now(), elapsedMs = now - start;
-            if (!timeout && elapsedMs < 900) return;
-            const received = this.receivedBytes - bytes;
-            bytes = this.receivedBytes; start = now;
-            const expected = this.samplesPerPacket ? inputRate * 1024 / this.samplesPerPacket : null;
-            const actual = elapsedMs > 0 ? received * 1000 / elapsedMs : null;
-            // Einzelne verspaetete Transfers tolerieren, Stillstand sofort melden.
-            slow = expected && actual < expected * 0.95 ? slow + 1 : 0;
-            report({ actual, expected, elapsedMs, timeout, warning: timeout || !received || slow >= 2 });
-        };
-        const timer = host.setInterval(() => sample(false), 1000);
+        this.stability = new RspStability(this, rate, report, host, history);
         this.stopThroughput = () => {
-            host.clearInterval(timer);
+            this.stability.stop();
             this.stopThroughput = undefined;
-            if (this.readTimedOut) sample(true);
         };
+    }
+    // Nur tatsaechlich verworfene Bytes zaehlen, keine Hochrechnung aus Paketluecken.
+    discardTail(extra = 0) {
+        this.stability?.event('droppedBytes', this.tail.length + extra);
+        this.aligned = false;
+        this.tail = new Uint8Array();
     }
     submit() {
         const pending = this.device.transferIn(1, this.transferBytes);
         // Ablehnungen sofort behandeln, auch bevor dieser Eintrag abgeholt wird.
         pending.then(result => {
-            if (this.active && !this.closing && result?.status === 'ok')
-                this.receivedBytes += result.data?.byteLength || 0;
+            if (!this.active || this.closing) return;
+            if (result?.status !== 'ok') {
+                this.stability?.event(result?.status === 'babble' ? 'overflows' : 'errors', 1, { status:result?.status });
+            } else if (result.data?.byteLength) {
+                this.receivedBytes += result.data.byteLength;
+                this.stability?.received();
+            }
         }, error => {
             if (!this.active || this.closing) return;
             this.lastTransferError = { at:Date.now(), name:error?.name, message:error?.message };
+            this.stability?.event('errors', 1, { status:error?.name });
             // Auch Fehler zwischen zwei Reads und beim ersten Auftrag merken.
             // Ein gescheiterter Ersatzauftrag darf die Frist nicht verlaengern.
             if (error?.name === 'NetworkError' && this.failedTransferTimeoutMs && this.lastDataAt != null) {
@@ -515,7 +513,8 @@ export class RspUsbTransport {
                         throw new Error(`RSPduo-USB-Lesen (IN 1): NetworkError: ${firstTransferError.message || firstTransferError} Wiederholter USB-Übertragungsfehler nach 4 Wiederholungen.`);
                     }
                     this.log.warn('usb-transfer', 'USB-Übertragungsfehler; Leseauftrag wird wiederholt.', { attempt: transferErrors, error: String(error.message || error) });
-                    this.aligned = false; this.tail = new Uint8Array();
+                    this.discardTail();
+                    this.stability?.event('retries');
                     this.submit(); continue;
                 }
                 throw new Error(`RSPduo-USB-Lesen (IN 1): ${error.name || 'Fehler'}: ${error.message || error}`);
@@ -527,13 +526,14 @@ export class RspUsbTransport {
                 // Keine neuen Leseauftraege vor CLEAR_FEATURE(ENDPOINT_HALT).
                 // Bereits eingereichte Transfers erst beenden, dann neu ausrichten.
                 try {
-                    await wait(Promise.all(this.queue.splice(0)), 'RSPduo-USB-Endpunkt IN 1 blockiert (stall); wartende Transfers enden nicht.');
+                    const pending = await wait(Promise.all(this.queue.splice(0)), 'RSPduo-USB-Endpunkt IN 1 blockiert (stall); wartende Transfers enden nicht.');
+                    this.discardTail(pending.reduce((n, r) => n + (r.data?.byteLength || 0), 0));
                     await wait(this.device.clearHalt('in', 1), 'RSPduo-USB-Endpunkt IN 1 kann nicht freigegeben werden (stall).');
                     this.log.info('usb-stall-cleared', 'USB-Endpunkt wieder freigegeben.', { endpoint: 1 });
                 } catch (error) {
                     throw new Error(`RSPduo-USB-Endpunkt IN 1: stall; Freigabe fehlgeschlagen: ${error.message || error}`);
                 }
-                this.aligned = false; this.tail = new Uint8Array();
+                this.stability?.event('retries');
                 for (let i = 0; i < this.transferDepth; i++) this.submit();
                 continue;
             }
@@ -542,13 +542,17 @@ export class RspUsbTransport {
                 // Wie OpenRSP bei kXferOverflow: defekte Daten verwerfen und den
                 // naechsten Bulk-Transfer neu ausrichten. Kein STALL/clearHalt.
                 if (++overflows > 4) throw new Error('RSPduo-USB-Lesefehler (IN 1, Status babble): wiederholter Datenüberlauf, keine stabile Paketfolge.');
-                this.aligned = false; this.tail = new Uint8Array();
+                this.discardTail(result.data?.byteLength || 0);
+                this.stability?.event('retries');
                 this.submit(); continue;
             }
             if (result.status !== 'ok') throw new Error(`RSPduo-USB-Lesefehler (IN 1, Status ${result.status}, ${result.data?.byteLength ?? 0} Bytes).`);
             if (!result.data?.byteLength) {
                 // Bei erfolgreichen Nullpaketen darf das Datenfeld auch null sein.
-                if (++empty >= 32) throw new Error('RSPduo liefert keine Nutzdaten (IN 1, Status ok, 32 leere USB-Transfers). RSPduo abziehen und erneut verbinden.');
+                if (++empty >= 32) {
+                    this.stability?.event('stops');
+                    throw new Error('RSPduo liefert keine Nutzdaten (IN 1, Status ok, 32 leere USB-Transfers). RSPduo abziehen und erneut verbinden.');
+                }
                 this.submit(); continue;
             }
             this.lastDataAt = Date.now();
@@ -602,6 +606,7 @@ export class RspStreamBuffer {
                     // erkennt die Luecke. Keine immer laenger werdende Verzoegerung.
                     if (this.blocks.length === this.capacity) {
                         const dropped = this.blocks.shift().length; this.droppedBytes += dropped;
+                        this.usb.stability?.event('droppedBytes', dropped);
                         (this.usb.log || consoleDiagnostics).warn('usb-buffer-full', 'USB-Rohpuffer voll; ältester Datenblock verworfen.', { droppedBytes: dropped, totalDroppedBytes: this.droppedBytes, bufferedBlocks: this.capacity });
                     }
                     this.blocks.push(bytes); this.wake();

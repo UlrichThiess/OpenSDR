@@ -53,6 +53,7 @@ export class T2Queue {
             const { worker }=slot, { group }=item.block;
             worker.onmessage=({data})=>{
                 item.block={frames:data.frames ?? data};
+                if (group.signal) item.block.signal=group.signal;
                 if (data.stats) item.block.stats=data.stats;
                 item.active=slot.busy=false;
                 this.pump();

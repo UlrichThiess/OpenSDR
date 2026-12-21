@@ -1,4 +1,5 @@
 import T2Worker from './t2-worker.js?worker&inline';
+import { consoleDiagnostics } from '../console-diagnostics.js';
 import { DVB_RATE } from './channels.js';
 import { T2Queue } from './t2-queue.js';
 import { T2Fec } from './t2-baseband.js';
@@ -88,11 +89,23 @@ self.onmessage = async ({ data }) => {
             fec.position=0;
             interrupt();
         }
+        const before = fec?.fecFailures ?? 0;
         if (block.frames) {
             if (block.stats) fec.record(block.stats);
             for (const bb of block.frames) fec.accept(bb);
         }
         if (block.group) fec?.receive(block.group);
+        const failed = (fec?.fecFailures ?? 0) - before;
+        const signal = block.signal || block.group?.signal;
+        if (failed > 0 && signal && !block.stats?.fecWorkerLost) {
+            // Der Decoder kann weit hinter dem Empfang liegen. Fuer den USB-Vergleich
+            // das geschaetzte Zeitfenster der I/Q-Daten separat ausgeben.
+            consoleDiagnostics.warn('dvb-t2-fec', 'DVB-T2 · Nicht korrigierbare FEC-Blöcke.', {
+                frequencyHz:data.frequencyHz, failed, total:fec.fecFailures,
+                estimatedStartUtc:signal.first?.estimatedUtc, estimatedEndUtc:signal.last?.estimatedUtc,
+                decodedUtc:new Date().toISOString()
+            });
+        }
         if ('rate' in block) {
             if (fec) interrupt();
             fec = new Fec(block.rate,p => table.push(p));

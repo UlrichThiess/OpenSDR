@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.2.7 – RSPduo-Stabilitätsanzeige
+
+- Der Balken meldet USB-Fehler, Transferpausen und Wiederholungen sofort gelb. Paketlücken, Datenverlust und Stillstand erscheinen rot. Störungen bleiben mindestens fünf Sekunden sichtbar, auch bei wieder vollem Durchsatz.
+- Das Erklärungsfenster enthält Ereigniszähler und UTC-Zeiten. Bei nicht korrigierbaren DVB-T2-Blöcken zeigt die Browserkonsole das geschätzte Empfangszeitfenster und den Zeitpunkt der Decodierung.
+
 ## 2.3.2.6 – Umkreis und Bandwahl bei der Sendersuche
 
 - Die Suche schaltet **Umkreis** zusammen mit **Spektrum** aus. Nach der Frequenzwahl oder am Ende der Suche kehrt jeder Schalter zu seiner vorherigen Einstellung zurück.

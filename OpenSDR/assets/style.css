@@ -854,6 +854,7 @@ main { padding: 6px 0; min-width: 0; }
     #receiver-kind { font-size: 12px; padding-inline: 2px; }
 }
 #receiver-rate #rsp-throughput.warning { color: #ffbf65; font-weight: 600; }
+#receiver-rate [data-status="dropouts"] #rsp-throughput.warning { color: #ff8078; }
 #usb-device { overflow-wrap: anywhere; min-width: 0; }
 #rsp-select-device { flex-shrink: 0; }
 
@@ -986,6 +987,7 @@ main { padding: 6px 0; min-width: 0; }
 #dvb-usb-meter { grid-column:2; justify-self:center; }
 #dvb-usb-meter:not([hidden]) { display:flex; align-items:center; gap:5px; font-size:11px; font-variant-numeric:tabular-nums; color:#69dfce; }
 #dvb-usb-meter[data-warning=true] { color:#ffbf65; }
+#dvb-usb-meter[data-status=dropouts] { color:#ff8078; }
 #dvb-usb-meter[data-warning=true]::before { content:"⚠"; }
 .dvb-usb-track { width:clamp(28px,4vw,64px); height:7px; background:#344754; border-radius:2px; overflow:hidden; }
 #dvb-usb-level { display:block; height:100%; background:currentColor; }

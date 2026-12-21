@@ -388,6 +388,10 @@ test('Videopegel zeigt Ist und Soll, begrenzt den Balken und verschwindet ohne p
     view.usbThroughput({...sample,actual:25e6,warning:false},'25,00 / 24,38 MB/s');
     assert.equal($('dvb-usb-level').style.width,'100%');
     assert.equal(meter.dataset.warning,'false');
+    view.usbThroughput({...sample,actual:24.38e6,status:'dropouts'},'24,38 / 24,38 MB/s','Paketlücken','Paketlücken 2');
+    assert.equal(meter.dataset.status,'dropouts');
+    assert.match(meter.dataset.help,/Paketlücken 2/);
+    assert.doesNotMatch(meter.dataset.help,/zu niedrig/);
     view.usbThroughput(null);
     assert.equal(meter.hidden,true);
     assert.equal(canvas.dataset.help,'1920 × 1080 · Canvas 2D');
@@ -434,17 +438,25 @@ test('FEC-Rueckstau wird vor der geordneten Empfangsquittung gemeldet',async()=>
         postMessage() {}
     }
     const msgs=[],port={},self={navigator:{hardwareConcurrency:3},postMessage:m=>msgs.push(m)};
-    runInNewContext(source('decoder-worker'),{self,performance,DVB_RATE,T2Fec,T2Queue,Transport,T2Worker,mp2Module:async()=>null});
-    await self.onmessage({data:{port}});
+    const logs=[],consoleDiagnostics={warn:(...args)=>logs.push(args)};
+    runInNewContext(source('decoder-worker'),{self,performance,DVB_RATE,T2Fec,T2Queue,Transport,T2Worker,consoleDiagnostics,mp2Module:async()=>null});
+    await self.onmessage({data:{port,frequencyHz:570e6}});
     const push=data=>port.onmessage({data});
     push({lock:{standard:'DVB-T2',config:{mod:2,cod:1,short:false,rotation:false}}});
-    push({group:{blocks:1,data:new Float32Array(2),weight:new Float32Array(1)}});
+    const signal={first:{estimatedUtc:'2026-01-02T03:04:05.123Z'},last:{estimatedUtc:'2026-01-02T03:04:05.234Z'}};
+    push({group:{signal,blocks:1,data:new Float32Array(2),weight:new Float32Array(1)}});
     push({consumed:DVB_RATE/4});
     assert.ok(!msgs.some(m=>m.fecPending || m.consumed));
     push({consumed:DVB_RATE/4});
     assert.equal(msgs.at(-1).fecPending,DVB_RATE/2);
     assert.ok(!msgs.some(m=>m.consumed));
     worker.onmessage({data:[null]});
+    assert.equal(logs.length,1);
+    assert.equal(logs[0][0],'dvb-t2-fec');
+    assert.equal(logs[0][2].estimatedStartUtc,signal.first.estimatedUtc);
+    assert.equal(logs[0][2].estimatedEndUtc,signal.last.estimatedUtc);
+    assert.equal(logs[0][2].frequencyHz,570e6);
+    assert.equal(logs[0][2].failed,1);
     assert.deepEqual(msgs.filter(m=>m.consumed).map(m=>m.consumed),[DVB_RATE/4,DVB_RATE/4]);
 });
 

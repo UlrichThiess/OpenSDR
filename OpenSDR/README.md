@@ -66,7 +66,7 @@ KiwiSDR unterstützt AM, USB, LSB, CW und NFM. Unter **Audio → Filterfavoriten
 
 In der Kopfzeile von **Empfänger** steht rechts die Quelle. In der Mitte steht die aktuelle Datenrate. Beim RTL-SDR zählt OpenSDR je zwei Nutzbytes pro empfangenem I/Q-Wertepaar. Beim RSPduo stammt der Wert aus der USB-Messung. Beide Angaben sind in MB/s.
 
-Beim RSPduo vergleicht der kleine Balken unter der USB-Datenrate den gemessenen Durchsatz mit dem Bedarf für die eingestellte Abtastrate und das Paketformat. Ein voller Balken entspricht mindestens dem Sollwert. Das Erklärungsfenster enthält beide Werte in MB/s.
+Beim RSPduo vergleicht der kleine Balken unter der USB-Datenrate den gemessenen Durchsatz mit dem Bedarf für die eingestellte Abtastrate und das Paketformat. Ein voller Balken entspricht mindestens dem Sollwert. Die Farbe zeigt zusätzlich die Stabilität an. USB-Fehler, Pausen und Wiederholungen erscheinen gelb, Paketlücken, Datenverluste und Stillstand rot. Das Erklärungsfenster enthält beide Werte in MB/s, Ereigniszähler und UTC-Zeiten.
 
 Beim KiwiSDR zeigt die Mitte die empfangene Datenrate der letzten drei Sekunden in kbit/s. Der Balken vergleicht sie mit dem geschätzten Bedarf. Beide Werte stehen im Erklärungsfenster. Der Audiobedarf folgt der ausgehandelten PCM-Abtastrate. Für den Wasserfall zählt die beobachtete Bildrate über bis zu 20 Sekunden. Reine Audiokanäle brauchen keine Wasserfalldaten. Die Messung umfasst die Kiwi-Paketköpfe. Netzwerk-Overhead und freie Leitungskapazität bleiben unberücksichtigt.
 

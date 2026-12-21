@@ -13,7 +13,7 @@ async function closeUsb() {
     await stopped; stream = null;
 }
 const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
-async function start(value) {
+async function start(value, history) {
     // Bei DVB dieselbe Transfergroesse wie im nativen OpenRSP verwenden.
     // 32 Auftraege zu 192 KiB decken bei 8 MS/s rund 258 ms Worker-Pause ab.
     usb.transferBytes = value.rate === 8000000 ? 192*1024 : 384*1024;
@@ -27,8 +27,8 @@ async function start(value) {
         +value.automatic, value.ppm, +value.bias, +value.fmNotch, +value.dabNotch, +value.amNotch]);
     if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
     usb.monitorThroughput(value.rate, measurement => {
-        self.postMessage({ throughput: { ...measurement, at: Date.now(), frequencyHz: frequency ?? value.hz } });
-    }, self);
+        self.postMessage({ throughput: { ...measurement, at: Date.now(), frequencyHz: running ? frequency : value.hz } });
+    }, self, history);
 }
 // Auch ohne weiteren I/Q-Block die Schritte bis zum Abbruch melden.
 function reportRecovery(stage, action, error, transport, attempt) {
@@ -60,7 +60,9 @@ async function recover(value, error) {
         else device = await restartRspFirmware(device, navigator.usb, streamRecovered && !!failedUsb.restartRequired, retry);
         usb = new RspUsbTransport(device, module); module.usb = usb;
         usb.retryFlush = restartStream;
-        await start(value);
+        // Nur eine automatische Wiederherstellung setzt dieselbe Messreihe fort.
+        await start(value, failedUsb.stability?.history);
+        usb.stability?.event('restarts', 1, { action });
         usb.retryFlush = false;
         restarts++;
         running = true; stream = new RspStreamBuffer(usb);
@@ -141,7 +143,11 @@ async function read(length) {
             const count = await call('rsp_process', [raw.length]);
             if (count < 0 || usb.error) throw new Error(usb.error || 'RSPduo-Paketverarbeitung fehlgeschlagen.');
             const gaps = module._rsp_gaps();
-            if (gaps > gapsBefore) consoleDiagnostics.warn('usb-gaps', 'RSPduo-USB-Paketlücken erkannt.', { added: gaps - gapsBefore, total: gaps });
+            if (gaps > gapsBefore) {
+                const added = gaps - gapsBefore;
+                usb.stability?.event('gaps', added, { added });
+                consoleDiagnostics.warn('usb-gaps', 'RSPduo-USB-Paketlücken erkannt.', { added, total:gaps, at:Date.now() });
+            }
             if (rate === 8000000) breaks = packetBreaks(raw, count, gaps - gapsBefore);
             offset = 0;
             available = count;

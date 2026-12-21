@@ -52,16 +52,17 @@ async function receiver({ failReopen = false, channelGap = false } = {}) {
         } };
     const consoleDiagnostics = { context: () => ({}), info() {}, error() {}, flush() {},
         warn: (_key, message, details) => warnings.push([message, { ...consoleDiagnostics.context(), ...details }]) };
-    const self = { createOpenRsp: async () => module };
+    const self = { createOpenRsp: async () => module, performance:{now:()=>0},setInterval:()=>1,clearInterval(){} };
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
     vm.runInNewContext(workerCode, { self, consoleDiagnostics, console: { warn: (...args) => warnings.push(args) }, navigator: { usb: { getDevices: async () => [device] } },
         RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true, bias: false, fmNotch: false, dabNotch: false, amNotch: false };
-    const source = new RspSource(() => config, worker);
+    const reports=[];
+    const source = new RspSource(() => config, worker, null, m=>{ if (m) reports.push(m); });
     await source.rpc('open', { identity: { serialNumber: 'test' }, base: 'https://example.test/vendor/openrsp/' });
     await source.startReceiving();
-    return { source, calls, config, warnings, depth: () => module.usb.transferDepth, size: () => module.usb.transferBytes, capacity: () => module.usb.buffer.capacity, losePackets: count => { nextGaps = count; }, transfers: () => transfers, failTune: value => { tuneError = value; }, stats: () => ({ concurrent, stopped, closed }) };
+    return { source, calls, config, warnings, reports, depth: () => module.usb.transferDepth, size: () => module.usb.transferBytes, capacity: () => module.usb.buffer.capacity, losePackets: count => { nextGaps = count; }, transfers: () => transfers, failTune: value => { tuneError = value; }, stats: () => ({ concurrent, stopped, closed }) };
 }
 
 test('Worker serialisiert zwei laufende Leseauftraege und schnelle Frequenzwechsel ohne USB-Neustart', async () => {
@@ -144,10 +145,14 @@ test('USB-Worker fuellt Leseauftraege ohne weitere Nachrichten der Oberflaeche n
 
 
 test('USB-Paketluecken werden einmal pro neuem Verlust geloggt, auch nach Empfangsneustart', async () => {
-    const { source, config, warnings, losePackets } = await receiver();
+    const { source, config, warnings, reports, losePackets } = await receiver();
     try {
         await source.readSamples(131072); assert.equal(warnings.length, 0);
         losePackets(2); await source.readSamples(131072);
+        assert.equal(reports.at(-1).counts.gaps,2);
+        assert.equal(reports.at(-1).frequencyHz,99500000);
+        assert.equal(reports.at(-1).status,'dropouts');
+        assert.equal(reports.at(-1).lastLoss.kind,'gaps');
         assert.equal(warnings.length, 1); assert.equal(warnings[0][1].added, 2); assert.equal(warnings[0][1].total, 2);
         assert.equal(warnings[0][1].frequencyHz, 99500000); assert.equal(warnings[0][1].tuner, 1);
         await source.readSamples(131072); assert.equal(warnings.length, 1);
@@ -157,6 +162,7 @@ test('USB-Paketluecken werden einmal pro neuem Verlust geloggt, auch nach Empfan
         losePackets(1); await source.readSamples(131072);
         assert.equal(warnings.length, 3); assert.equal(warnings[2][1].added, 1); assert.equal(warnings[2][1].total, 1);
         assert.equal(warnings[2][1].tuner, 2);
+        assert.equal(reports.at(-1).counts.gaps,1);
     } finally { await source.close(); }
 });
 

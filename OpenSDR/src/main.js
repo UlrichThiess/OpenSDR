@@ -173,30 +173,52 @@ const rspProvider = new RspProvider(currentRspConfig, identity => {
     updateUsbDeviceLabel();
 });
 rspProvider.onRecovery = event => {
-    if (event.stage === 'disconnect' || event.stage === 'start') rspProvider.onThroughput(null);
+    if (event.stage === 'disconnect') rspProvider.onThroughput(null);
 };
 const usbRateFormat = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const usbRateText = value => value == null ? '—' : usbRateFormat.format(value / 1e6);
+const rspEvents = {
+    errors:'USB-Fehler', retries:'Wiederholungen', pauses:'Transferpausen', gaps:'Paketlücken',
+    droppedBytes:'Verworfene I/Q-Daten', overflows:'USB-Überläufe', stops:'Stillstände',
+    timeouts:'USB-Zeitüberschreitungen', restarts:'Automatische Neustarts'
+};
+function rspDetails({ counts, maxPauseMs, lastEvent, lastLoss }) {
+    if (!counts) return '';
+    const counter = key => t(rspEvents[key]) + ' ' + counts[key];
+    const timestamp = event => t(rspEvents[event.kind]) + ' · ' + new Date(event.at).toISOString().replace('T', ' ').replace('Z', ' UTC');
+    return [
+        ['errors', 'retries', 'overflows'].map(counter).join(' · '),
+        [counter('pauses'), maxPauseMs && t('Längste Pause') + ' ' + maxPauseMs + ' ms', counter('stops')].filter(Boolean).join(' · '),
+        counter('gaps') + ' · ' + counter('droppedBytes') + ' B',
+        counter('timeouts') + ' · ' + counter('restarts'),
+        lastEvent && timestamp(lastEvent),
+        lastLoss && lastLoss !== lastEvent && timestamp(lastLoss)
+    ].filter(Boolean).join('\n');
+}
 rspProvider.onThroughput = measurement => {
-    const output = $('rsp-throughput');
+    const output = $('rsp-throughput'), meter = $('rsp-throughput-row');
     const warning = !!measurement?.warning;
     const rates = measurement ? usbRateText(measurement.actual) + ' / ' + usbRateText(measurement.expected) + ' MB/s' : '—';
-    dvb?.usbThroughput(measurement, rates);
-    if (warning && !output.classList.contains('warning')) {
-        const message = measurement.timeout || !measurement.actual ? 'USB-Datenstrom unterbrochen' : 'USB-Durchsatz zu niedrig';
-        consoleDiagnostics.warn('usb-throughput', message, measurement);
+    const details = measurement && rspDetails(measurement);
+    const ratio = measurement?.expected > 0 && Number.isFinite(measurement.actual) ? measurement.actual / measurement.expected : null;
+    const percent = Math.max(0, Math.min(100, Math.round(100 * ratio)));
+    const status = measurement?.status ?? (ratio === null ? 'measuring' : measurement.timeout || ratio < .8 ? 'dropouts'
+        : ratio < .95 || warning ? 'uneven' : 'stable');
+    const message = !warning ? '' : measurement.timeout || measurement.actual === 0 ? 'USB-Datenstrom unterbrochen'
+        : rspEvents[measurement.event?.kind] || 'USB-Durchsatz zu niedrig';
+    dvb?.usbThroughput(measurement, rates, message, details);
+    if (warning && (!output.classList.contains('warning') || (status === 'dropouts' && meter.dataset.status !== status))) {
+        consoleDiagnostics.warn('usb-throughput', message, {
+            ...measurement, eventUtc:measurement.event && new Date(measurement.event.at).toISOString()
+        });
         showMessage('⚠ RSPduo · ' + t(message));
     }
     output.classList.toggle('warning', warning);
-    const meter = $('rsp-throughput-row');
-    const ratio = measurement?.expected > 0 && Number.isFinite(measurement.actual) ? measurement.actual / measurement.expected : null;
-    const percent = Math.max(0, Math.min(100, Math.round(100 * ratio)));
-    meter.dataset.status = ratio === null ? 'measuring' : measurement.timeout || ratio < .8 ? 'dropouts'
-        : ratio < .95 || warning ? 'uneven' : 'stable';
+    meter.dataset.status = status;
     meter.style.setProperty('--rate-fill', percent + '%');
     meter.setAttribute('aria-valuenow', String(percent));
-    meter.setAttribute('aria-valuetext', rates);
-    meter.dataset.helpDetail = measurement ? rates : '';
+    meter.setAttribute('aria-valuetext', [message && t(message), rates].filter(Boolean).join(' · '));
+    meter.dataset.helpDetail = measurement ? [rates, details].filter(Boolean).join('\n') : '';
     output.textContent = (warning ? '⚠ ' : '') + (measurement ? usbRateText(measurement.actual) + ' MB/s' : '—');
 };
 const usbProvider = new UsbReceiverProvider(rspProvider);

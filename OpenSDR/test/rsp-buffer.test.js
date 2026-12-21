@@ -7,6 +7,8 @@ function receiver(t,depth=4,bufferDepth=8) {
     const usb = new RspUsbTransport({}, {});
     usb.transferDepth=depth;
     usb.bufferDepth=bufferDepth;
+    usb.receivedBytes=0;
+    usb.monitorThroughput(8e6,()=>{}, { performance:{now:()=>0},setInterval:()=>1,clearInterval(){} });
     usb.readRaw = () => {
         assert.equal(pending, undefined, 'Nur ein Leser darf USB-Pakete zusammensetzen');
         reads++;
@@ -35,6 +37,7 @@ test('USB bleibt bei pausierter Oberflaeche aktiv und begrenzt den Rueckstau auf
     assert.ok(reads() >= 40);
     assert.equal(buffer.blocks.length, 8);
     assert.equal(buffer.droppedBytes, 32 * 32 * 1024);
+    assert.equal(usb.stability.history.counts.droppedBytes,buffer.droppedBytes);
     for (let i = 32; i < 40; i++) {
         const data = await usb.read();
         assert.equal(data.length, 32 * 1024);
@@ -51,6 +54,7 @@ test('Frequenzwechsel verwirft auch den bereits wartenden alten Rohblock', async
     const waiting = usb.read();
     await send(3);
     assert.equal((await waiting)[0], 3);
+    assert.equal(usb.stability.history.counts.droppedBytes,0);
 });
 
 test('Ein USB-Fehler erreicht den naechsten Leser auch nach Leeren des Puffers', async t => {
