@@ -77,6 +77,8 @@ Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfu
 
 ## Bedienung
 
+- **Amateurfunk-Relais** – Ein Klick in der Senderliste oder Radioskala wählt die Ausgabe. Die letzte Zeile im Erklärungsfenster nennt die bekannten Eingaben. Rechtsklick auf das Relais in der Liste und **Eingabe … MHz** wählt eine bestimmte Eingabe. **Plus auf dem Ziffernblock** wechselt direkt zwischen Ausgabe und gewählter Eingabe. Ohne Auswahl gilt die erste Eingabe. Zum Zurückschalten steht auch **Ausgabe … MHz** im Rechtsklickmenü. Die normale Plustaste bleibt frei.
+
 - **RDS-Sendername:** Der vollständig empfangene und bestätigte Sendername steht mittig in der Fensterkopfzeile, auch bei eingeklapptem Fenster. Beim Senderwechsel wird er bis zur erneuten Bestätigung geleert.
 
 - **Werbung Stumm:** Den Schalter in der Kopfzeile aktivieren. Neue vollständige RDS-Meldungen mit dem Wort „Werbung“ schalten bis zur nächsten vollen oder halben Stunde stumm; der Empfang läuft weiter. Die Funktion wertet Radiotext aus und erkennt keine Werbung im Audiosignal.

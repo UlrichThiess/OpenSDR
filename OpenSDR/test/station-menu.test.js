@@ -4,13 +4,19 @@ import { readFileSync } from 'node:fs';
 import { initStationMenu } from '../src/station-menu.js';
 import { stationMatches } from '../src/stations.js';
 
-function setup() {
+function setup(station) {
     const doc = new EventTarget();
     doc.defaultView = Object.assign(new EventTarget(), {innerWidth:640,innerHeight:480});
     const list = Object.assign(new EventTarget(), {ownerDocument:doc});
-    const [action,favorite] = [0,1].map(()=>Object.assign(new EventTarget(), {focus(){doc.activeElement=this;}}));
+    const buttons = [];
+    doc.createElement = () => Object.assign(new EventTarget(), {
+        setAttribute(k,v){this[k]=v;}, focus(){doc.activeElement=this;},
+        remove(){buttons.splice(buttons.indexOf(this),1);}
+    });
+    const [action,favorite] = [doc.createElement(),doc.createElement()];
+    buttons.push(action,favorite);
     const menu = Object.assign(new EventTarget(), {style:{},hidden:true,offsetWidth:150,offsetHeight:42,
-        contains:el=>el===action||el===favorite, querySelectorAll:()=>[action,favorite]});
+        contains:el=>buttons.includes(el), querySelectorAll:()=>buttons, append:button=>buttons.push(button)});
     const search = Object.assign(new EventTarget(), {value:'BBC English',select(){},focus(){doc.activeElement=this;}});
     const cell = {textContent:'Radio Gold'};
     const row = {querySelector:()=>cell, getBoundingClientRect:()=>({left:30,top:50}),
@@ -23,8 +29,10 @@ function setup() {
         return event;
     }
     const saved = [];
-    initStationMenu(list,menu,search,el=>el===row && {station:cell.textContent,khz:3975,mode:'AM'},item=>saved.push(item));
-    return {action,favorite,saved,menu,search,open,doc,cell,row};
+    const tuned = [];
+    initStationMenu(list,menu,search,el=>el===row && (station || {station:cell.textContent,khz:3975,mode:'AM'}),
+        item=>saved.push(item), preset=>tuned.push(preset), ()=>tuned.at(-1)?.station);
+    return {action,favorite,saved,menu,search,open,doc,cell,row,buttons,tuned};
 }
 
 test('Alternativen durchsucht erst nach Auswahl den vollstaendigen Sendernamen aus der angeklickten Zeile', () => {
@@ -81,4 +89,33 @@ test('Favorit uebernimmt genau die angeklickte Zeile und aendert die Suche nicht
     assert.equal(menu.hidden,true);
     assert.deepEqual(saved,[{station:'Radio Gold',khz:3975,mode:'AM'}]);
     assert.equal(search.value,'BBC English');
+});
+
+test('Relaismenue bietet alle Eingaben, schaltet zur Ausgabe und entfernt dynamische Eintraege', () => {
+    const row = {station:'DM0DOS',repeater:true,country:'DE',khz:439187.5,inputs:[431587500,29560000],mode:'NBFM'};
+    const {open,menu,buttons,tuned,doc,search} = setup(row);
+    open();
+    assert.deepEqual(buttons.slice(2).map(b=>b.textContent),['Eingabe 431,5875 MHz','Eingabe 29,560 MHz']);
+    const key = key=>menu.dispatchEvent(Object.assign(new Event('keydown'),{key}));
+    key('End');
+    assert.equal(doc.activeElement,buttons[3]);
+    key('ArrowDown');
+    assert.equal(doc.activeElement,buttons[0]);
+    key('ArrowUp');
+    doc.activeElement.dispatchEvent(new Event('click'));
+    assert.equal(tuned[0].hz,29560000);
+    assert.equal(buttons.length,2);
+    open('keydown');
+    assert.equal(buttons[2].textContent,'Ausgabe 439,1875 MHz');
+    buttons[2].dispatchEvent(new Event('click'));
+    assert.equal(tuned[1].hz,439187500);
+    assert.equal(tuned[1].station.inputHz,29560000);
+    assert.equal(search.value,'BBC English');
+    open();
+    assert.equal(buttons.length,4);
+    key('Escape');
+    assert.equal(buttons.length,2);
+    const unknown=setup({...row,inputs:undefined});
+    unknown.open();
+    assert.equal(unknown.buttons.length,2);
 });

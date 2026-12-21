@@ -12,10 +12,33 @@ export function regionalStations(sources, repeaters, areas, range) {
         const km = range && hz >= 30e6 && hz < 3e9 ? distanceKm(range, lat, lon) : Infinity;
         if (Number.isFinite(km) ? km > range.km : !areas.includes(country)) continue;
         rows.push({ local:true, repeater:true, band:'ham', khz:hz / 1000, station, country, city,
-            mode:'NBFM', width:12500, format, language:'', operator:meta?.operator,
+            mode:'NBFM', width:12500, format, inputs:meta?.inputs, language:'', operator:meta?.operator,
             aliases:['Relais Repeater', t('Relais'), meta?.alias, meta?.grid].filter(Boolean).join(' '),
             sites:[{ place:city, lat, lon, approx:meta?.approx }] });
     }
     cache = { sources, repeaters, areas:key, range, rows };
     return rows;
+}
+
+// Die angeklickte Ausgabe bleibt auch nach einem Bandwechsel eindeutig.
+// Nur die Kopie fuer den Empfaenger bekommt die aktuell abgehoerte Frequenz.
+export function repeaterPreset(row, inputHz, listenInput = true) {
+    if (!row?.repeater || !row.inputs?.includes(inputHz)) return;
+    const outputHz = row.outputHz ?? Math.round(row.khz * 1000);
+    const hz = listenInput ? inputHz : outputHz;
+    const station = { ...row, khz:hz / 1000, outputHz, inputHz };
+    return { hz, mode:row.mode, station, fromList:true };
+}
+
+export function toggleRepeater({ hz, mode, tunedStation }, rows = []) {
+    let row = tunedStation;
+    if (!row) {
+        // Bei manueller Abstimmung keine Auswahl zwischen Gleichwellen erraten.
+        const matches = rows.filter(item => item.repeater && item.mode === mode && Math.round(item.khz * 1000) === hz);
+        if (matches.length !== 1) return;
+        row = matches[0];
+    }
+    if (!row.repeater || row.mode !== mode || !row.inputs?.length) return;
+    const inputHz = row.inputHz ?? row.inputs[0];
+    return repeaterPreset(row, inputHz, Math.round(row.khz * 1000) !== inputHz);
 }

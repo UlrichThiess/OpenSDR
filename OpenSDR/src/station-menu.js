@@ -1,12 +1,30 @@
+import { radioFrequency } from './frequency.js';
+import { t } from './i18n.js';
+import { repeaterPreset } from './repeaters.js';
+
 // Die virtuelle Liste ersetzt Zeilen beim Scrollen. Nur am Container lauschen
 // und die Senderdaten bereits beim Oeffnen des Menues festhalten.
-export function initStationMenu(list, menu, search, rowFor, saveFavorite) {
+export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, selected = () => null) {
     const doc = list.ownerDocument, win = doc.defaultView;
     const [action, favorite] = menu.querySelectorAll('button');
+    const buttons = [action, favorite];
     let origin, station;
+    function addFrequency(label, hz, preset) {
+        const button = doc.createElement('button');
+        button.type = 'button';
+        button.setAttribute('role','menuitem');
+        button.textContent = label + ' ' + radioFrequency(hz);
+        button.addEventListener('click', () => {
+            close(true);
+            tune(preset);
+        });
+        buttons.push(button);
+        menu.append(button);
+    }
     function close(restore = false) {
         if (menu.hidden) return;
         menu.hidden = true;
+        for (const button of buttons.splice(2)) button.remove();
         if (restore && origin?.isConnected) origin.focus({ preventScroll:true });
         origin = station = null;
     }
@@ -16,7 +34,16 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite) {
         if (!item?.station?.trim()) return;
         event.preventDefault();
         event.stopPropagation();
+        close();
         station = item;
+        if (item.repeater && item.inputs?.length) {
+            const current = selected();
+            if (current?.outputHz === Math.round(item.khz * 1000) && current.station === item.station &&
+                current.country === item.country && current.inputHz === Math.round(current.khz * 1000)) {
+                addFrequency(t('Ausgabe'), current.outputHz, repeaterPreset(item,current.inputHz,false));
+            }
+            for (const hz of item.inputs) addFrequency(t('Eingabe'), hz, repeaterPreset(item,hz));
+        }
         origin = event.target.closest('button, a') || row.querySelector('button');
         const rect = row.getBoundingClientRect();
         const atRow = keyboard || (!event.clientX && !event.clientY);
@@ -49,8 +76,10 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite) {
         if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
             event.preventDefault();
             event.stopPropagation();
-            const first = event.key === 'Home' || (event.key !== 'End' && doc.activeElement === favorite);
-            (first ? action : favorite).focus({ preventScroll:true });
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            const index = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 :
+                (buttons.indexOf(doc.activeElement) + step + buttons.length) % buttons.length;
+            buttons[index].focus({ preventScroll:true });
             return;
         }
         if (event.key === 'Escape') {

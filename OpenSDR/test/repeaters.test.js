@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afuSnapshot, mergeRepeaters, snapshotText } from '../scripts/repeater-import.mjs';
-import { regionalStations } from '../src/repeaters.js';
+import { regionalStations, repeaterPreset, toggleRepeater } from '../src/repeaters.js';
 import { locatorRange } from '../src/locator.js';
 import { matchingStations, stationCovers, stationMode } from '../src/stations.js';
 import { stationHelp, stationMapUrl } from '../src/station-view.js';
@@ -66,7 +66,7 @@ test('DB0YE findet genau die Ausgabe DB0DB am Hochblauen, auch in der Radioskala
         const detail = stationHelp(row,center);
         assert.match(detail,/Hochblauen, Aussichtsturm/);
         assert.equal(detail, ['DB0DB','439,175 MHz · FM/C4FM','DARC A47','Hochblauen, Aussichtsturm',
-            '47.77838°, 7.70124°','156° · 14,2 km'].join('\n'));
+            '47.77838°, 7.70124°','156° · 14,2 km','Eingabe 431,575 MHz'].join('\n'));
         const dial = dialEntries({min:439165000,max:439185000,country:'DE',plan,index,query,center});
         assert.equal(dial.length,1);
         assert.equal(dial[0].target.station,row);
@@ -94,7 +94,7 @@ test('Vereinsangaben haben Vorrang. Andere Ausgaben und Gleichwellen bleiben erh
     assert.ok(!rows.some(r=>r.station==='DB0YE'));
 });
 
-test('afu.tools-Import trennt Ausgabe, Eingabe und Simplex und behaelt nur Empfangsdaten', () => {
+test('afu.tools-Import speichert Eingaben separat und verwirft Simplex und private Daten', () => {
     const source = {callsign:'db0xyz', qth:'Teststadt', land:'DE', rx_mhz:438.7125, tx_mhz:431.1125,
         locator:'jn37tv', mode:'DStar', keeper:'Intern', remarks:'Intern'};
     const data = { quellenangabe:{nennung:'afu.tools · Beispiel'}, repeaters:[
@@ -102,9 +102,9 @@ test('afu.tools-Import trennt Ausgabe, Eingabe und Simplex und behaelt nur Empfa
         {...source,tx_mhz:null}, {...source,callsign:'<script>'}, {...source,callsign:'DB0XYZ-XLX'}
     ] };
     const snapshot = afuSnapshot(data);
-    assert.deepEqual(snapshot.rows,[[438712500,'DB0XYZ','DE','Teststadt','JN37TV','D-STAR']]);
+    assert.deepEqual(snapshot.rows,[[438712500,'DB0XYZ','DE','Teststadt','JN37TV','D-STAR',null,null,[431112500]]]);
     assert.deepEqual(JSON.parse(snapshotText(snapshot)),snapshot);
-    assert.doesNotMatch(snapshotText(snapshot),/Intern|431112500/);
+    assert.doesNotMatch(snapshotText(snapshot),/Intern/);
     assert.throws(()=>afuSnapshot({...data,count:100}),/Unvollstaendig/);
     assert.throws(()=>afuSnapshot({...data,quellenangabe:null}),/Unvollstaendig/);
     assert.throws(()=>afuSnapshot({...data,repeaters:[]}),/Keine Relais/);
@@ -132,4 +132,56 @@ test('Quellenabgleich erhaelt Betriebsarten, genaue Positionen und benachbarte T
     assert.equal(matches[1][0],438712501);
     assert.deepEqual(merged.find(r=>r[1]==='DB0Q').slice(4,6),[47.93,7.65]);
     assert.deepEqual(merged.filter(r=>r[0]===439175000).map(r=>[r[1],r[6]]),[['DB0DB','FM/C4FM']]);
+});
+
+test('Crossband und mehrere Eingaben bleiben an der richtigen Ausgabe und am richtigen Rufzeichen', () => {
+    const source = {callsign:'DB0XYZ', land:'DE', rx_mhz:439.1875, tx_mhz:431.5875, mode:'FM'};
+    const data = afuSnapshot({quellenangabe:{nennung:'afu.tools'},repeaters:[
+        source, {...source,tx_mhz:[29.56,431.5875,439.1875,0,5000]},
+        {...source,tx_mhz:29.56}, {...source,rx_mhz:145.75,tx_mhz:145.15},
+        {...source,callsign:'DB0ABC',tx_mhz:144.375}
+    ]});
+    const rows = regionalStations([],mergeRepeaters([],data),['DE']).filter(row=>['DB0XYZ','DB0ABC'].includes(row.station));
+    assert.equal(rows.length,3);
+    const [other, same, row] = rows;
+    assert.deepEqual(other.inputs,[145150000]);
+    assert.deepEqual(same.inputs,[144375000]);
+    assert.deepEqual(row.inputs,[431587500,29560000]);
+    assert.equal(stationHelp(row).split('\n').at(-1),'Eingaben 431,5875 MHz · 29,560 MHz');
+    assert.equal(toggleRepeater({hz:439187500,mode:'NBFM'},rows),undefined);
+    assert.equal(toggleRepeater({hz:439187500,mode:'NBFM'},[same]).hz,144375000);
+    assert.equal(repeaterPreset(row,431000000),undefined);
+});
+
+test('DM0DOS schaltet direkt zur Ausgabe zurueck und merkt die ausgewaehlte 10-m-Eingabe', () => {
+    const rows = regionalStations([],repeaters,['DE']);
+    const row = rows.find(item=>item.station==='DM0DOS' && item.khz===439187.5);
+    assert.deepEqual(row.inputs,[431587500,29560000]);
+    const toggle = ({hz,mode,station}) => toggleRepeater({hz,mode,tunedStation:station},[]);
+    assert.equal(toggle({hz:439187500,mode:'NBFM',station:row}).hz,431587500);
+    const input = repeaterPreset(row,29560000);
+    assert.equal(input.hz,29560000);
+    const back = toggle(input);
+    assert.equal(back.hz,439187500);
+    assert.equal(toggle(back).hz,29560000);
+    assert.equal(toggle({...back,mode:'AM'}),undefined);
+    assert.equal(row.khz,439187.5);
+    assert.equal(row.inputHz,undefined);
+    const other = rows.find(item=>item.station==='DM0DOS' && item.khz===29660);
+    assert.deepEqual(other.inputs,[29560000,431587500]);
+    const index = stationIndex(rows), plan = dialPlan('1','DE');
+    const [group] = dialEntries({min:439187490,max:439187510,country:'DE',plan,index,query:'DM0DOS'});
+    assert.equal(group.help.split('\n').at(-1),'Eingaben 431,5875 MHz · 29,560 MHz');
+    assert.equal(toggle(group.target).hz,431587500);
+});
+
+test('Unbekannte Eingaben bleiben leer. Alle gespeicherten Werte sind eindeutige absolute Hz', () => {
+    const [row] = regionalStations([],[[439175000,'DB0ABC','DE','Test',null,null,'FM']],['DE']);
+    assert.doesNotMatch(stationHelp(row), /Eingabe/);
+    assert.equal(toggleRepeater({hz:439175000,mode:'NBFM',tunedStation:row},[]),undefined);
+    for (const [hz,,,,,,,meta] of repeaters) {
+        if (!meta?.inputs) continue;
+        assert.ok(meta.inputs.length && new Set(meta.inputs).size===meta.inputs.length);
+        assert.ok(meta.inputs.every(value=>Number.isSafeInteger(value) && value>0 && value!==hz && value<=1766000000));
+    }
 });

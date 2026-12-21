@@ -14,6 +14,7 @@ export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(100000
 export const english = {
     "Analyse": "Analysis",
     "Sender": "Station",
+    "Eingabe": "Input", "Eingaben": "Inputs", "Ausgabe": "Output",
     "Alternativen…": "Alternatives…",
     "Favorit…": "Favorite…",
     "Details": "Details",

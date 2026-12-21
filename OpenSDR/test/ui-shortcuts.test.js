@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { wireMuteShortcut, wirePanelTitle, wireModeShortcuts } from '../src/ui-shortcuts.js';
+import { wireRepeaterShortcut, wireMuteShortcut, wirePanelTitle, wireModeShortcuts } from '../src/ui-shortcuts.js';
 class Target {
     constructor() { this.listeners = {}; }
     addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
@@ -68,4 +68,20 @@ test('Betriebsarten per Buchstabe beachten Dialoge, Eingaben, Modifikatoren und 
     f.modal(true); f.document.fire('keydown', { key: 'l' });
     assert.deepEqual(panels, []);
     assert.deepEqual(clicks, modes);
+});
+
+test('Nur Ziffernblock-Plus schaltet das Relais einmal pro Druck ausserhalb von Eingabefeldern', () => {
+    const f=fixture();
+    let toggles=0;
+    wireRepeaterShortcut(()=>++toggles,f.document);
+    const press = extra => f.document.fire('keydown',{key:'+',code:'NumpadAdd',...extra});
+    assert.ok(press().defaultPrevented);
+    for(const extra of [{code:'BracketRight'},{repeat:true},{shiftKey:true},{metaKey:true},{ctrlKey:true},
+        {altKey:true},{isComposing:true},{target:{isContentEditable:true}},
+        ...['search','number','textarea','select-one'].map(type=>({target:{closest:()=>({type})}}))]){
+        assert.ok(!press(extra).defaultPrevented);
+    }
+    f.modal(true);
+    assert.ok(!press().defaultPrevented);
+    assert.equal(toggles,1);
 });

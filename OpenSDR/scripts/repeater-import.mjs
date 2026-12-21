@@ -1,9 +1,15 @@
-// Nur Empfangsdaten. Die API-Zugangsdaten und Freitexte der Betreiber bleiben lokal.
+// Frequenzen in Hz fuer den Empfang beider Relaisseiten. Die API-Zugangsdaten und Freitexte der Betreiber bleiben lokal.
 import { distanceKm, locatorCenter, normalizeLocator } from '../src/locator.js';
 import { countries } from '../src/band-plans.js';
 
 const bands = [[28,29.7],[50,54],[70,70.5],[144,148],[220,225],[420,450],[902,928],[1240,1325]];
 export const inBand = hz => Number.isSafeInteger(hz) && bands.some(([lo,hi]) => hz >= lo*1e6 && hz <= hi*1e6);
+// Keine ueberlappenden 12,5-kHz-Kanaele als Duplexpaar importieren.
+// Absolute Eingaben speichern. Eine feste Bandablage waere bei Crossband falsch.
+export function inputFrequencies(output, ...lists) {
+    return [...new Set(lists.flat().filter(hz => inBand(hz) && Math.abs(hz - output) >= 12500))];
+}
+
 const key = (hz,call,country) => [hz,call,country].join('/');
 const byFrequency = (a,b) => a[0]-b[0] || a[1].localeCompare(b[1],'en');
 const clean = value => String(value ?? '').replace(/[<>\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim();
@@ -31,6 +37,60 @@ const local = [
     { hz:439400000, call:'DB0LHR', place:'Lahr', format:'FM', club:'VFDB Z06' }
 ];
 
+// Nur als Ergaenzung fuer DMR-Eintraege ohne Eingabe. Quellen in BANDPLAN.md.
+const dmrInputs = [
+    // DO1JG, BrandMeister Deutschland, August 2026
+    ['DB0MAK',438325000,430725000],
+    ['DO0AKW',439825000,430425000],
+    ['DB0OA',438212500,430612500],
+    ['DB0GRF',438912500,431312500],
+    ['DO1KBL',439275000,431675000],
+    ['DB0LR',439975000,430575000],
+    ['DG3NF',438225000,430625000],
+    ['DB0DRI',438437500,430837500],
+    ['DB0GIS',438375000,430775000],
+    ['DB0FHA',439012500,431412500],
+    ['DB0BP',438925000,431325000],
+    ['DB0SAQ',438300000,430700000],
+    ['DB0WBZ',439512500,431912500],
+    ['DM0ESS',438562500,430962500],
+    ['DK0WUE',438425000,430825000],
+    ['DM0ESS',439950000,430550000],
+    ['DB0YC',438475000,430875000],
+    // DJ1WHV, Juli 2020, mit dem Standort in HearHam abgeglichen
+    ['DO0JG',145625000,145025000],
+    ['DB0FHA',145662500,145062500],
+    ['DB0BHN',145762500,145162500],
+    ['DB0IUZ',438250000,430650000],
+    ['DB0HE',438262500,430662500],
+    ['DB0VEL',438287500,430687500],
+    ['DB0DIF',438300000,430700000],
+    ['DB0VEL',438312500,430712500],
+    ['DB0KRE',438387500,430787500],
+    ['DB0EAT',438400000,430800000],
+    ['DM0HMB',438450000,430850000],
+    ['DB0EIF',438500000,430900000],
+    ['DB0SEN',438525000,430925000],
+    ['DB0EEE',438550000,430950000],
+    ['DB0BUX',438587500,430987500],
+    ['DB0NDS',438650000,431050000],
+    ['DB0ZEA',438650000,431050000],
+    ['DB0FA',438712500,431112500],
+    ['DB0FAA',439112500,431512500],
+    ['DB0SDO',439300000,431700000],
+    ['DO0SMZ',439300000,431700000],
+    ['DB0EIG',439375000,431775000],
+    ['DM0GRI',439450000,431850000],
+    ['DO0SZ',439462500,431862500],
+    ['DB0FAA',439487500,431887500],
+    ['DB0HPA',439512500,431912500],
+    ['DB0MDW',439537500,431937500],
+    ['DM0RDT',439825000,430425000],
+    ['DB0MI',439875000,430475000],
+    ['DB0ORT',439962500,430562500],
+    ['DB0DBN',439975000,430575000]
+];
+
 // Standortdaten aus afu.tools / HamnetDB, genauer als die Mitte eines Locatorfeldes.
 const sites = new Map([
     ['DB0FRG',[47.95039,7.87548]], ['DB0DB',[47.77838,7.70124]], ['DB0ZF',[48.08089,7.66908]], ['DB0FB',[47.87263,8.00565]],
@@ -39,15 +99,17 @@ const sites = new Map([
 ]);
 
 // JSON-Schnittstelle von afu.tools. RX/TX aus Sicht des Empfangsgeraets.
-// Nur die Relaisausgabe uebernehmen, keine Simplexkanaele oder virtuellen Bridges.
+// Eine Zeile je Ausgabe und Betriebsart. Eingaben bleiben an der Ausgabe.
 export function afuSnapshot(data) {
     const credit = clean(data.quellenangabe?.nennung);
     if (!credit.includes('afu.tools') || !Array.isArray(data.repeaters) ||
         (data.count != null && data.count !== data.repeaters.length)) throw Error('Unvollstaendiger afu.tools-Export');
     const rows = [];
     for (const row of data.repeaters) {
-        const hz = Math.round(row.rx_mhz * 1e6), input = Math.round(row.tx_mhz * 1e6);
-        if (!inBand(hz) || !Number.isSafeInteger(input) || input <= 0 || hz === input) continue;
+        const hz = Math.round(row.rx_mhz * 1e6);
+        const tx = Array.isArray(row.tx_mhz) ? row.tx_mhz : [row.tx_mhz];
+        const inputs = inputFrequencies(hz, tx.map(value => Math.round(value * 1e6)));
+        if (!inBand(hz) || !inputs.length) continue;
         const call = clean(row.callsign).toUpperCase(), country = clean(row.land).toUpperCase() || (/^D[A-R]\d/.test(call) ? 'DE' : '');
         const mode = formats.get(clean(row.mode).toUpperCase());
         if (!mode || !countries[country] || !/^[A-Z0-9][A-Z0-9/-]{2,19}$/.test(call) ||
@@ -55,7 +117,8 @@ export function afuSnapshot(data) {
         const grid = normalizeLocator(row.locator);
         const item = [hz,call,country,clean(row.qth).slice(0,90),grid,mode];
         if (position(row.lat,row.lon)) item.push(row.lat,row.lon);
-        rows.push(item);
+        else item.push(null,null);
+        rows.push([...item,inputs]);
     }
     if (!rows.length) throw Error('Keine Relais im afu.tools-Export');
     return { credit, rows:rows.sort(byFrequency) };
@@ -74,7 +137,7 @@ export function mergeRepeaters(hearham, afu) {
             ? [438762500,...row.slice(1)] : row;
         stations.set(key(corrected[0],call,country),corrected);
     }
-    for (const [hz,name,country,place,grid,mode,lat,lon] of afu.rows) {
+    for (const [hz,name,country,place,grid,mode,lat,lon,inputs] of afu.rows) {
         // Modul-/Bandkennung nur zusammenfassen, wenn das Grundrufzeichen
         // auf exakt derselben Frequenz vorhanden ist.
         const base = name.replace(/-(?:[ABCUV]|10|23|70)$/,'');
@@ -83,6 +146,8 @@ export function mergeRepeaters(hearham, afu) {
         const modes = new Set([...(old?.[6].split('/') || []),mode]);
         if (modes.has('C4FM')) modes.delete('YSF');
         const meta = { ...old?.[7], credit:afu.credit };
+        const frequencies = inputFrequencies(hz,meta.inputs,inputs);
+        if (frequencies.length) meta.inputs = frequencies;
         if (call !== name) meta.alias = name;
         // Bestehende Koordinaten vor einem ungenauen Locatorzentrum bevorzugen.
         // Bei groben Abweichungen sind haeufig gleichnamige Orte verwechselt.
@@ -107,12 +172,31 @@ export function mergeRepeaters(hearham, afu) {
         const [lat,lon] = sites.get(call);
         delete meta.approx;
         if (alias) {
+            const previous = stations.get(key(hz,alias,'DE'));
+            if (!meta.inputs && previous?.[7]?.inputs) meta.inputs = previous[7].inputs;
             stations.delete(key(hz,alias,'DE'));
             meta.alias = alias;
         }
         meta.operator = club;
         meta.credit = [meta.credit || 'afu.tools', !meta.credit?.includes('HamnetDB') && 'HamnetDB'].filter(Boolean).join(' · ');
         stations.set(id,[hz,call,'DE',place,lat,lon,format,meta]);
+    }
+    for (const [call,hz,input] of dmrInputs) {
+        const id = key(hz,call,'DE'), row = stations.get(id);
+        if (row?.[6] !== 'DMR' || row[7]?.inputs?.length) continue;
+        stations.set(id,[...row.slice(0,7),{ ...row[7], inputs:[input] }]);
+    }
+    // Gekoppelte Eingaenge laut Betreiber (BANDPLAN.md). Nie auf weitere
+    // Ausgaben desselben Rufzeichens schliessen. Erste Eingabe ist die Standardwahl.
+    for (const [call,hz,inputs] of [
+        ['DM0DOS', 29660000, [29560000,431587500]],
+        ['DM0DOS',439187500, [431587500,29560000]],
+        ['DF0MOT', 29670000, [29570000,431025000]],
+        ['DF0MOT',438625000, [431025000,29570000]],
+        ['DB0BLO', 29640000, [29540000,432525000]]
+    ]) {
+        const id = key(hz,call,'DE'), row = stations.get(id);
+        if (row) stations.set(id,[...row.slice(0,7),{ ...row[7], inputs }]);
     }
     return [...stations.values()].sort(byFrequency);
 }

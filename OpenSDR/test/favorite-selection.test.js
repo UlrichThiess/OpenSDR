@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { isFavoriteActive } from '../src/favorites.js';
 import { initDabView } from '../src/dab-view.js';
+import { repeaterPreset, toggleRepeater } from '../src/repeaters.js';
 import { nearestDabChannel } from '../src/dab.js';
 import { dabStationRows, digitalSources, matchingStations, parseEibi, stationMode, stationCovers } from '../src/stations.js';
 import { createStationList, favoriteStationName } from '../src/station-list.js';
@@ -219,5 +220,27 @@ test('Favorit aus dem Kontextmenue bezieht sich auf die Zeile statt auf den lauf
         assert.equal(api.draft().service,row.service);
         assert.equal(state.hz,6150000);
         assert.equal(state.mode,'AM');
+    }
+});
+
+test('Skala und Liste behalten das gewaehlte Relais beim Umschalten, manuelle Frequenzwechsel loesen die Auswahl', async () => {
+    const row = {local:true,repeater:true,station:'DM0DOS',band:'ham',khz:439187.5,mode:'NBFM',width:12500,inputs:[431587500,29560000]};
+    const {api,name,state} = favoriteDialog([row]);
+    state.mode='NBFM';
+    const [group]=dialEntries({min:439187000,max:439188000,plan:dialPlan('1','DE'),country:'DE',index:[row]});
+    for (const target of [group.target, {hz:439187500,station:row,mode:'NBFM',fromList:true}]) {
+        await api.tunePreset(target);
+        await api.tunePreset(toggleRepeater(state,[]));
+        assert.equal(state.hz,431587500);
+        await api.tunePreset(repeaterPreset(row,29560000));
+        assert.equal(state.hz,29560000);
+        assert.equal(name(),'DM0DOS');
+        assert.equal(api.draft().hz,29560000);
+        await api.tunePreset(toggleRepeater(state,[]));
+        assert.equal(state.hz,439187500);
+        await api.tunePreset(toggleRepeater(state,[]));
+        assert.equal(state.hz,29560000);
+        await api.tune(29000000);
+        assert.equal(toggleRepeater(state,[]),undefined);
     }
 });

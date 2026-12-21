@@ -116,7 +116,9 @@ export function stationHelp(row, center = null) {
         line(operator, target !== operator && target),
         withDistance ? line(location, direction) : location,
         !withDistance && direction,
-        ...(schedule?.times || [])
+        ...(schedule?.times || []),
+        row.repeater && row.inputs?.length > 0 && (t(row.inputs.length === 1 ? 'Eingabe' : 'Eingaben') +
+            ' ' + row.inputs.map(hz => radioFrequency(hz)).join(' · '))
     ].filter(Boolean).join('\n');
 }
 

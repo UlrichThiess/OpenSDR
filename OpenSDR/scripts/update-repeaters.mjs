@@ -1,5 +1,5 @@
 // HearHam und afu.tools fuer den Offlinebetrieb. Der API-Schluessel bleibt im Importprozess.
-import { afuSnapshot, inBand, jsonRows, mergeRepeaters, snapshotText } from './repeater-import.mjs';
+import { afuSnapshot, inBand, inputFrequencies, jsonRows, mergeRepeaters, snapshotText } from './repeater-import.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { countriesNear } from '../src/locator.js';
 import { kiwiCountry } from '../src/kiwi-countries.js';
@@ -46,7 +46,11 @@ for (const row of input) {
     const key = [hz,call,country].join('/');
     const prior = stations.get(key);
     const format = [...new Set([...(prior?.[6].split('/') || []), ...modes])].sort().join('/');
-    stations.set(key, prior && prior[4] != null ? [...prior.slice(0,6),format] : [hz,call,country,place,lat,lon,format]);
+    const inputs = inputFrequencies(hz, prior?.[7]?.inputs, hz + Number(row.offset));
+    const station = prior && prior[4] != null ? prior.slice(0,6) : [hz,call,country,place,lat,lon];
+    station.push(format);
+    if (inputs.length) station.push({ inputs });
+    stations.set(key, station);
 }
 if (!stations.size) throw Error('Keine Relais im HearHam-Export');
 const token = process.env.AFU_TOOLS_API_KEY?.trim();

@@ -47,3 +47,10 @@ export function wirePanelTitle(bar, toggle, isDragging, document = globalThis.do
         if (!event.repeat) toggle();
     }, true);
 }
+
+export function wireRepeaterShortcut(toggle, document = globalThis.document) {
+    document.addEventListener('keydown', event => {
+        if (event.code !== 'NumpadAdd' || event.shiftKey || event.repeat || shortcutBlocked(event, document)) return;
+        if (toggle()) event.preventDefault();
+    });
+}

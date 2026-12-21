@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.2.8 – Eingabefrequenzen von Amateurfunk-Relais
+
+- Das Rechtsklickmenü der Senderliste stimmt auf die gewählte Eingabe ab. Plus auf dem Ziffernblock schaltet zwischen dieser Eingabe und der Ausgabe um.
+- Die letzte Zeile im Erklärungsfenster von Senderliste und Radioskala zeigt alle bekannten Eingaben. Auch Crossband-Relais und mehrere Eingaben pro Ausgabe werden unterstützt.
+
 ## 2.3.2.7 – RSPduo-Stabilitätsanzeige
 
 - Der Balken meldet USB-Fehler, Transferpausen und Wiederholungen sofort gelb. Paketlücken, Datenverlust und Stillstand erscheinen rot. Störungen bleiben mindestens fünf Sekunden sichtbar, auch bei wieder vollem Durchsatz.

@@ -2,6 +2,7 @@
 const rows = [
     ["Analyse", "Analyse", "Analisi"],
     ["Sender", "Station", "Emittente"],
+    ["Eingabe", "Entrée", "Ingresso"], ["Eingaben", "Entrées", "Ingressi"], ["Ausgabe", "Sortie", "Uscita"],
     ["Alternativen…", "Alternatives…", "Alternative…"],
     ["Favorit…", "Favori…", "Preferito…"],
     ["Details", "Détails", "Dettagli"],

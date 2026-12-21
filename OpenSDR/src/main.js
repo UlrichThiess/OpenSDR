@@ -12,7 +12,7 @@ import { initKiwiPicker } from './kiwi-picker.js';
 import { normalizeKiwiReceivers, fetchKiwiStatus, kiwiStatus } from './kiwi-directory.js';
 import { kt } from './kiwi-i18n.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
-import { wireMuteShortcut, wireModeShortcuts } from './ui-shortcuts.js';
+import { wireMuteShortcut, wireModeShortcuts, wireRepeaterShortcut } from './ui-shortcuts.js';
 import { initBrandLinks } from './brand-links.js';
 import { initReceiverHelp } from './receiver-help.js';
 import { UsbReceiverProvider } from './usb-source.js';
@@ -80,7 +80,7 @@ import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { bandGroups, bandCenter, bandForStation, matchingBands, bandSettings } from './bands.js';
 import { locatorCenter, locatorCountries, locatorRange, normalizeLocator } from './locator.js';
-import { regionalStations } from './repeaters.js';
+import { regionalStations, toggleRepeater } from './repeaters.js';
 import { kiwiCountry } from './kiwi-countries.js';
 import { countries, europe, browserCountry } from './band-plans.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
@@ -928,8 +928,8 @@ function selectDabService(sid) {
 
 async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false }) {
     // Den angeklickten Skalenwert fuer Favoriten merken, auch wenn zu ihm
-    // ein Rohdatensatz vorliegt. Der Name bleibt trotz mehrerer Markierungen eindeutig.
-    const choice = dialName ? { dialName, khz: hz / 1000, width } : station;
+    // ein Rohdatensatz vorliegt. Bei Relais gehoeren die Eingaben zum Datensatz.
+    const choice = dialName && !station?.repeater ? { dialName, khz: hz / 1000, width } : station;
     const kind = station?.band || (station && !station.local && !station.fm ? 'sw' : undefined);
     await tune(hz, { mode, station: choice, kind, fromList });
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
@@ -1842,7 +1842,14 @@ function wireControls() {
         lastStationHz = null;
         renderStations();
     }).observe($('panel-content-stations'), { attributes: true, attributeFilter: ['hidden'] });
-    initStationMenu($('stations'), $('station-menu'), $('station-search'), stationList.rowFor, row => openFavoriteDialog(null, row));
+    const tuneRepeater = preset => {
+        if (!preset) return false;
+        tunePreset(preset).catch(error => showMessage(error.message, true));
+        return true;
+    };
+    initStationMenu($('stations'), $('station-menu'), $('station-search'), stationList.rowFor,
+        row => openFavoriteDialog(null, row), tuneRepeater, () => state.tunedStation);
+    wireRepeaterShortcut(() => tuneRepeater(toggleRepeater(state, stationResults)));
     $('station-search').addEventListener('input', searchStations);
     $('station-search').addEventListener('keydown', event => tuneStationSearch(event).catch(error => showMessage(error.message, true)));
     $('station-spectrum').addEventListener('change', renderStations);
