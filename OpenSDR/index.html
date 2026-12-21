@@ -12,9 +12,21 @@
     .startup-overlay { position: fixed; inset: 0; z-index: 10000; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; background: #0b111c; color: #e9f1fb; text-align: center; font: 16px/1.5 system-ui, sans-serif; }
     .startup-overlay[hidden], #startup-spinner[hidden], #startup-reload[hidden] { display: none; }
     #startup-spinner { width: 42px; height: 42px; border: 3px solid #29394b; border-top-color: #44dec9; border-radius: 50%; animation: startup-spin .8s linear infinite; }
+    html[data-startup="loading"] #startup-message::after {
+        content: "";
+        display: block;
+        height: 3px;
+        margin-top: 8px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, #22724e 30%, #52ef92 50%, #22724e 70%) center / 250% 100%;
+        animation: startup-sweep 1.4s linear infinite;
+    }
     #startup-reload { padding: 10px 18px; border: 0; border-radius: 8px; background: #44dec9; color: #09241f; font: inherit; cursor: pointer; }
     @keyframes startup-spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { #startup-spinner { animation: none; } }
+    @keyframes startup-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+    @media (prefers-reduced-motion: reduce) {
+        #startup-spinner, html[data-startup="loading"] #startup-message::after { animation: none; }
+    }
   </style>
   <script id="startup-script">
     // Vor den grossen Datenpaketen aktiv; unabhaengig vom Anwendungsbundle.
@@ -33,7 +45,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.3.2.11', error, stack: error?.stack,
+            const details = { version: '2.3.2.12', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +103,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.3.2.11" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.3.2.12" />
 
 </head>
 <body>
@@ -122,7 +134,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.2.11</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.2.12</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -509,9 +521,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.3.2.11"></script>
+  <script defer src="./assets/stations.js?v=2.3.2.12"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.3.2.11"></script>
+  <script defer src="./assets/app.js?v=2.3.2.12"></script>
 </body>
 </html>

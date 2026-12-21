@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.2.12 – Ladeanzeige
+
+- Unter dem Ladehinweis läuft ein schmaler grüner Balken in Textbreite. Bei reduzierter Bewegung bleibt er ruhig. Sobald OpenSDR bereit ist oder ein Startfehler auftritt, verschwindet er.
+
 ## 2.3.2.11 – Relais in Frankreich und der Schweiz
 
 - Von 335 bisher fehlenden Eingaben ließen sich 306 einem Frequenzpaar zuordnen. 23 weitere sind als unbestätigt gekennzeichnet. Drei Simplexzugänge und drei ungeklärte Einträge bleiben ohne getrennte Eingabe.
