@@ -59,7 +59,7 @@ import { paintSpectrumTrace } from './spectrum-style.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
-import { digitalSources, inStationRange, searchFrequency, stationMode, stationCovers, parseEibi, pirateObservations, parseFm, stationMatches, dabStationRows, matchingStations, mergeStations } from './stations.js';
+import { ddh47, digitalSources, inStationRange, searchFrequency, stationMode, stationCovers, parseEibi, pirateObservations, parseFm, stationMatches, dabStationRows, matchingStations, mergeStations } from './stations.js';
 import { initRdsView } from './rds-view.js';
 import { DlsHistory } from './dls.js';
 import { TpegTraffic, tpegStatus } from './tpeg-traffic.js';
@@ -283,7 +283,8 @@ const signalCapture = initSignalCapture({
         version: APP_VERSION, source: receiverSource(), frequencyHz: state.hz, mode: state.mode,
         inputHz: isKiwi() ? kiwi?.inputRate : demodulator.rate, audioHz: audioPlayer.sampleRate,
         bandwidthHz: Number($('bandwidth').value),
-        ...(state.mode === 'CW' && { cwToneHz: Number($('cw-tone').value) })
+        ...(state.mode === 'CW' && { cwToneHz: Number($('cw-tone').value) }),
+        ...(state.hz === ddh47.frequencyHz && { expectedSignal: ddh47 })
     }
 });
 demodulator.onAudio = signalCapture.audio;
@@ -463,8 +464,9 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, fr
         $('frequency').value = formatMHz(state.hz);
         return;
     }
-    if (mode && mode !== state.mode) {
-        changeMode(mode);
+    const rttyWidth = mode === 'CW' && station?.rtty?.bandwidthHz;
+    if (mode && (mode !== state.mode || (rttyWidth && Number($('bandwidth').value) !== rttyWidth))) {
+        changeMode(mode,rttyWidth || null);
         if (state.mode !== mode) return;
     }
     if (!scan) cancelDabSearch();
@@ -946,8 +948,8 @@ function selectDabService(sid) {
 
 async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false }) {
     // Den angeklickten Skalenwert fuer Favoriten merken, auch wenn zu ihm
-    // ein Rohdatensatz vorliegt. Bei Relais gehoeren die Eingaben zum Datensatz.
-    const choice = dialName && !station?.repeater ? { dialName, khz: hz / 1000, width } : station;
+    // ein Rohdatensatz vorliegt. Relais-Eingaben und RTTY-Parameter erhalten.
+    const choice = dialName && !station?.repeater && !station?.rtty ? { dialName, khz: hz / 1000, width } : station;
     const kind = station?.band || (station && !station.local && !station.fm ? 'sw' : undefined);
     await tune(hz, { mode, station: choice, kind, fromList });
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
@@ -1290,8 +1292,10 @@ async function tuneStationSearch(event) {
     event.preventDefault();
     const { hz } = frequency;
     const plan = dialPlan(bandRegion(), bandCountry());
-    const mode = modeAtFrequency(hz, stationDirectory(), plan, $('station-now').checked ? selectedDate() : new Date());
-    await tune(hz, { mode });
+    const directory = stationDirectory();
+    const mode = modeAtFrequency(hz, directory, plan, $('station-now').checked ? selectedDate() : new Date());
+    const station = mode === 'CW' && stationWindow(directory,{min:hz,max:hz},false).find(row => row.rtty);
+    await tune(hz, station ? { mode, station } : { mode });
     // Bei einer abgewiesenen Frequenz oder einer neuen Eingabe die Suche erhalten.
     if (field.value === query && state.hz === hz && (!mode || state.mode === mode)) selectStationBand(hz, mode);
 }

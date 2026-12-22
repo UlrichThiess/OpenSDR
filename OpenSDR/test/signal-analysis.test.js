@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { capturePlan, SignalRecording, signalSpectrum } from '../src/signal-analysis.js';
 import { signalWav, makeSignalReport } from '../src/signal-report.js';
 import { initSignalCapture } from '../src/signal-capture.js';
+import { ddh47 } from '../src/stations.js';
 import { RTL_RATES, RSP_RATES } from '../src/rsp-usb.js';
 
 const config = { source:'usb', inputHz:2048000, audioHz:48000, frequencyHz:7074000, mode:'USB',
@@ -79,6 +80,37 @@ test('Kiwi-ZIP enthaelt Originalton, Frequenzmessung und Paketluecke, keine I/Q-
     assert.equal(info.tracks['audio.wav'].durationSeconds,20);
 });
 
+test('DDH47 mit gebrochenem Kiwi-Takt liefert beide RTTY-Toene und ein lesbares WAV im ZIP',async () => {
+    const inputHz = 11999.9375;
+    const s = new SignalRecording({...config, source:'kiwi', inputHz, frequencyHz:147300, mode:'CW',
+        bandwidthHz:250, cwToneHz:600, expectedSignal:ddh47});
+    let phase = 0;
+    while (!s.complete) {
+        const I = Float32Array.from({length:512},(_,i) => {
+            const symbol = Math.floor((s.count+i)*50/inputHz);
+            const tone = symbol%12 < 6 ? 557.5 : 642.5;
+            phase += 2*Math.PI*tone/inputHz;
+            return .5*Math.sin(phase);
+        });
+        s.append({ I });
+    }
+    const files = await entries(await makeSignalReport(s));
+    const header = new DataView(files['audio.wav']);
+    assert.equal(header.getUint32(24,true),12000);
+    assert.equal(header.getUint32(28,true),24000);
+    assert.equal(header.getUint32(40,true),Math.floor(inputHz*20)*2);
+    const info = JSON.parse(new TextDecoder().decode(files['signal.json']));
+    assert.equal(info.inputHz,inputHz);
+    assert.equal(info.frequencyHz,147300);
+    assert.equal(info.expectedSignal.format,'RTTY');
+    const spec = info.spectrum;
+    assert.equal(spec.binHz,inputHz/spec.fft);
+    for (const tone of [557.5,642.5]) {
+        assert.ok(spec.peaksRelativeToMeanSpectrumMax.slice(0,2).some(p=>Math.abs(p.hz-tone)<spec.binHz));
+    }
+    for (const bad of [0,undefined,NaN,Infinity,-12]) assert.throws(()=>capturePlan({...s.config,inputHz:bad}),/rate/);
+});
+
 function control() {
     const ui = {dataset:{},setAttribute(name,value){this[name]=value;},addEventListener(key,fn){this[key]=fn;}};
     const workers = [], downloads = [], notices = [];
@@ -121,7 +153,24 @@ test('Aufnahme nur auf Anforderung, ohne Aenderung der Empfangspuffer und ohne V
     ui.click();
     ui.click();
     assert.ok(workers[1].closed);
-    assert.equal(ui.textContent,'Signal analysieren');
+    assert.equal(ui.textContent,'Signalanalyse');
+});
+
+test('Leere Pakete stoppen die Signalanalyse nicht, Fehler nennen den Grund und erlauben Neustart',()=>{
+    const {ui,workers,current,capture,notices} = control();
+    Object.assign(current,{playing:true,source:'kiwi',inputHz:12000.013});
+    ui.click();
+    capture.kiwi(new Float32Array());
+    assert.equal(workers[0].messages.length,1);
+    capture.kiwi(new Float32Array(512));
+    assert.equal(workers[0].messages[1].I.length,512);
+    workers[0].onmessage({data:{error:'rate'}});
+    assert.match(notices[0],/Signalanalyse fehlgeschlagen .*Abtastrate/);
+    assert.equal(ui.textContent,'Signalanalyse');
+    assert.ok(!capture.active && workers[0].closed);
+    ui.click();
+    assert.ok(capture.active);
+    capture.cancel();
 });
 
 test('Ein einmaliger lokaler Download nach Abschluss, kein automatisches Wiederholen',()=>{

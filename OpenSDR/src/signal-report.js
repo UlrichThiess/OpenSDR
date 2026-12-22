@@ -110,9 +110,11 @@ export async function makeSignalReport(recording) {
     const spectrum = signalSpectrum(recording);
     const files = {}, tracks = {};
     function add(name,rate,left,right,content) {
-        const { data, scale, peak } = signalWav(rate,left,right);
+        // WAV verlangt ganzzahlige Hz. Messwerte und Dauer behalten den realen Takt.
+        const wavRate = Math.round(rate);
+        const { data, scale, peak } = signalWav(wavRate,left,right);
         files[name] = data;
-        tracks[name] = { content, sampleRateHz:rate, samples:left.length, durationSeconds:left.length/rate,
+        tracks[name] = { content, sampleRateHz:wavRate, samples:left.length, durationSeconds:left.length/rate,
             peak, pcmUnitsPerInputUnit:scale };
     }
     if (Q) add('iq.wav',plan.rate,I,Q,'Baseband PCM16, L=I, R=Q. Center = frequencyHz');

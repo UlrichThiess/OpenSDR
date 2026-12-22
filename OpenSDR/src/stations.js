@@ -72,6 +72,11 @@ function timeSignal(khz, station) {
     return { band:'time' };
 }
 
+// DDH47 sendet symmetrisch um die Nennfrequenz. Der CW-Mithoerton
+// verschiebt beide FSK-Traeger gemeinsam in den hoerbaren Bereich.
+export const ddh47 = Object.freeze({ frequencyHz:147300, call:'DDH47', format:'RTTY', emission:'F1B',
+    baud:50, shiftHz:85, bandwidthHz:250 });
+
 export function parseEibi(csv) {
     return csvRows(csv, ';').slice(1).map((fields) => {
         const [frequency, time, days, country, station, languageCode, targetCode, siteCode, persistence, startDate, stop, ...extra] = fields;
@@ -89,7 +94,11 @@ export function parseEibi(csv) {
         const dates = /^(\d{4})?(?:\[(0[1-9]|1[0-2])(\d{2})\])?$/.exec(stop || '');
         const language = eibiLanguage(languageCode), target = eibiTarget(targetCode);
         const countryName = eibiTarget(country).label;
-        const signal = languageCode === '-TS' && timeSignal(khz, station);
+        const signal = khz*1000 === ddh47.frequencyHz && /^DWD 2 Pinneberg\b/i.test(station)
+            ? { mode:'CW', width:ddh47.bandwidthHz, powerWatts:20000, rtty:ddh47,
+                format:ddh47.format+' ('+[ddh47.call, ddh47.emission, ddh47.baud+' Bd', ddh47.shiftHz+' Hz Shift'].join(', ')+')',
+                aliases:'DDH47 DDH 47 RTTY F1B' }
+            : languageCode === '-TS' && timeSignal(khz, station);
         const pirate = /\bpirates?\b/i.test(station);
         const genericPirate = /^Various pirates$/i.test(station.trim());
         return { khz, start, end, sites: site ? [site] : undefined, days: days || '', country: country || '',
@@ -356,7 +365,7 @@ export function scheduledDay(days, utcDay) {
 }
 
 export function stationMode(row) {
-    if (row.local || row.world) return row.mode;
+    if (row.local || row.world || row.rtty) return row.mode;
     if (row.fm) return 'WBFM';
     // Empfang der getasteten Zeitzeichen und der Prager Pendelbake.
     if (row.languageCode === '-TS' && (row.station === 'OK0EPB Pendulum' || row.station === 'RWM Taldom')) return 'CW';

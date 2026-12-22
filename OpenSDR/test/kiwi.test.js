@@ -81,6 +81,7 @@ test('Kiwi-Abstimmung unterstuetzt schmalbandige Betriebsarten und begrenzt Filt
     assert.match(kiwiTuning(7100000, 'LSB', 3000), /mod=lsb low_cut=-3000 high_cut=-100 freq=7100.000/);
     assert.match(kiwiTuning(7100000, 'AM', 25000), /low_cut=-5000 high_cut=5000/);
     assert.match(kiwiTuning(7100000, 'CW', 100, 600), /low_cut=550 high_cut=650 freq=7099.400/);
+    assert.equal(kiwiTuning(147300, 'CW', 250, 600), 'SET mod=cw low_cut=475 high_cut=725 freq=146.700');
     assert.throws(() => kiwiTuning(7100000, 'DAB', 1536000));
 });
 

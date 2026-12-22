@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.3.3 – Signalanalyse und DWD 2 Pinneberg
+
+- Der Button in der Kopfzeile heißt „Signalanalyse“. Die Aufnahme verarbeitet auch KiwiSDR-Abtastraten mit Nachkommastellen und überspringt leere Datenpakete. Bei Fehlern zeigt das Fenster den Grund an.
+- Bei DDH47 auf 147,3 kHz wählen Senderliste, Radioskala und Frequenzsuche den CW-Empfang mit 250 Hz Bandbreite für beide RTTY-Töne. Das Analyseprotokoll enthält die bekannten Signalparameter.
+
 ## 2.3.3.2 – Signal analysieren
 
 - Ein Klick auf „Signal analysieren“ in der Kopfzeile zeichnet das eingestellte Signal bis zu 20 Sekunden lang auf. Die ZIP-Datei enthält die verfügbaren Abtastwerte, ein Spektrum und die Empfangseinstellungen.

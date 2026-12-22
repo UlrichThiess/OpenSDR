@@ -2,7 +2,7 @@ import { language } from './i18n.js';
 
 const column = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels = {
-    start:['Signal analysieren','Analyse signal','Analyser le signal','Analizza segnale','Analizar señal','Signaal analyseren','Analizuj sygnał','Analisar sinal'],
+    start:['Signalanalyse','Signal analysis','Analyse du signal','Analisi del segnale','Análisis de señal','Signaalanalyse','Analiza sygnału','Análise de sinal'],
     help:[
         'Zeichnet bis zu 20 Sekunden zur Bestimmung der Betriebsart auf. Lokale ZIP-Datei mit I/Q-Daten, Spektrum und Ton, soweit verfügbar. KiwiSDR liefert nur Ton. Kein Upload. Ein zweiter Klick bricht ab.',
         'Records up to 20 seconds to identify the modulation. Local ZIP with IQ, spectrum and audio where available. KiwiSDR supplies audio only. No upload. Click again to cancel.',
@@ -42,13 +42,24 @@ export function initSignalCapture({ button, settings, makeWorker, notify, save =
     };
     button.dataset.label = label('start');
     reset();
+    function failure(reason,config) {
+        const causes = { rate:'Ungültige Abtastrate', bandwidth:'Ungültige Bandbreite',
+            samples:'Ungültiger I/Q-Block', PCM:'Ungültige Audiodaten',
+            Timeout:'Zehn Sekunden ohne Fortschritt', 'Buffer limit':'Aufnahmepuffer voll' };
+        const message = (language === 'de' && causes[reason]) || reason || 'Worker';
+        const detail = [config.source, config.frequencyHz+' Hz', config.mode,
+            config.bandwidthHz+' Hz', config.inputHz+' S/s'].join(' · ');
+        notify(label('failed')+' · '+message,true,detail);
+    }
     function stop(message,detail) {
         if (!job) return;
-        clearTimeout(job.timer);
-        job.worker.terminate();
+        const { timer, worker, config } = job;
+        clearTimeout(timer);
+        worker.terminate();
         job = null;
         reset();
-        if (message) notify(label(message),Boolean(detail),detail);
+        if (message === 'failed') failure(detail,config);
+        else if (message) notify(label(message));
     }
     function watchdog() {
         clearTimeout(job.timer);
@@ -79,7 +90,7 @@ export function initSignalCapture({ button, settings, makeWorker, notify, save =
                     const name = 'OpenSDR-'+config.frequencyHz+'Hz-'+config.utc.slice(0,19).replace(/[-:]/g,'')+'Z.zip';
                     stop();
                     try { save(data.zip,name); notify(label('ready')); }
-                    catch (error) { notify(label('failed'),true,error.message); }
+                    catch (error) { failure(error.message,config); }
                     return;
                 }
                 job.queued -= data.bytes;
@@ -92,14 +103,17 @@ export function initSignalCapture({ button, settings, makeWorker, notify, save =
             worker.onerror = event => {
                 if (worker === job?.worker) stop('failed',event.message || 'Worker');
             };
+            worker.onmessageerror = () => {
+                if (worker === job?.worker) stop('failed','DataCloneError');
+            };
             worker.postMessage({ config });
             watchdog();
-        } catch (error) { stop(); notify(label('failed'),true,error.message); }
+        } catch (error) { stop(); failure(error.message,config); }
     }
     // Empfangspuffer sind auch bei aktiver Aufnahme Eigentum des Empfaengers.
     // Bei Rueckstau abbrechen, statt Pakete zu ueberspringen oder USB zu blockieren.
     function send(first,second,audio,gap) {
-        if (job.progress === 100) return;
+        if (job.progress === 100 || !first?.length) return;
         if (job.queued + first.byteLength > 16*1024*1024) return stop('failed','Buffer limit');
         try {
             const I = first.slice(), Q = second?.slice();

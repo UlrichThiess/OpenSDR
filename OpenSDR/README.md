@@ -8,9 +8,11 @@ OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RS
 
 Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
 
-## Signal analysieren
+## Signalanalyse
 
-Während des Empfangs das unbekannte Signal abstimmen und in der Kopfzeile **Signal analysieren** wählen. Die Prozentanzeige folgt den tatsächlich erfassten Abtastwerten. Ein zweiter Klick, ein Frequenzwechsel oder das Stoppen des Empfangs bricht die Aufnahme ab.
+Während des Empfangs das unbekannte Signal abstimmen und in der Kopfzeile **Signalanalyse** wählen. Die Prozentanzeige folgt den tatsächlich erfassten Abtastwerten. Ein zweiter Klick, ein Frequenzwechsel oder das Stoppen des Empfangs bricht die Aufnahme ab.
+
+**DWD 2 Pinneberg (DDH47)** sendet RTTY mit 50 Baud und 85 Hz Tonabstand auf 147,3 kHz. Die Auswahl des Senders stellt CW mit 250 Hz Bandbreite ein. Bei 600 Hz Mithörton liegen die beiden Töne bei 557,5 und 642,5 Hz. Die bekannten Sendedaten stehen in **signal.json** unter **expectedSignal**, getrennt von den Messwerten.
 
 Nach höchstens 20 Sekunden Aufnahmezeit erstellt der Browser eine ZIP-Datei zum Herunterladen. Sie kann zur Bestimmung der Betriebsart und zur Entwicklung eines Decoders im Chat angehängt werden. OpenSDR überträgt die Aufnahme nicht. Die Datei kann hörbare Inhalte enthalten. Empfängeradresse, Seriennummer und Locator werden nicht gespeichert.
 

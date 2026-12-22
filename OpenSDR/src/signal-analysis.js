@@ -4,15 +4,17 @@ import { getIqResampler } from '@jtarrio/signals/dsp/resamplers.js';
 // Aufnahmen im Worker begrenzen. Auch bei 10 MS/s bleiben es maximal
 // vier Millionen komplexe Abtastwerte (16 MB als Stereo-PCM).
 export function capturePlan({ inputHz, mode, bandwidthHz, source }) {
-    if (!Number.isInteger(inputHz) || inputHz <= 0 || !Number.isFinite(bandwidthHz) || bandwidthHz <= 0) throw Error('rate');
     const kiwi = source === 'kiwi';
+    if (!Number.isFinite(inputHz) || inputHz < 1 || (!kiwi && !Number.isInteger(inputHz))) throw Error('rate');
+    if (!Number.isFinite(bandwidthHz) || bandwidthHz <= 0) throw Error('bandwidth');
     const digital = mode === 'DAB' || mode === 'DVB';
     const minimum = Math.max(48000, bandwidthHz * (mode === 'USB' || mode === 'LSB' ? 3 : 1.6));
     let factor = kiwi || digital ? 1 : Math.max(1,Math.floor(inputHz/minimum));
-    // Ganzzahlige Teilung ohne Interpolation und ohne Rundung der WAV-Rate.
-    while (inputHz % factor) factor--;
+    // Nur I/Q dezimieren. KiwiSDR meldet den tatsaechlichen Audiotakt
+    // auch mit Nachkommastellen. Bis zum WAV-Export unveraendert lassen.
+    while (factor > 1 && inputHz % factor) factor--;
     const rate = inputHz/factor;
-    const frames = Math.min(4000000, rate*20);
+    const frames = Math.min(4000000, Math.floor(rate*20));
     return { rate, frames, factor, kiwi, digital, seconds:frames/rate };
 }
 

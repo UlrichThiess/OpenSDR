@@ -9,7 +9,7 @@ import { bandForStation, matchingBands, bandGroups } from '../src/bands.js';
 import { digitalSources, stationMode, stationCovers, searchFrequency, matchingStations, mergeStations, parseEibi, pirateObservations, parseFm } from '../src/stations.js';
 import { regionalStations } from '../src/repeaters.js';
 import { locatorRange } from '../src/locator.js';
-import { dialEntries, dialPlan, localStationRows, modeAtFrequency, stationWindow } from '../src/radio-dial-data.js';
+import { dialEntries, dialPlan, localStationRows, modeAtFrequency, stationIndex, stationWindow } from '../src/radio-dial-data.js';
 import { t } from '../src/i18n.js';
 import { element } from './helpers/element.js';
 
@@ -401,9 +401,10 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     let refreshed = 0;
     const app = runInNewContext(code + '({ updateStationBands, setStationBands, renderStations, updateStationSchedule, searchStations, tuneStationSearch, selectStationBand, followStationBand, stationBands, displayStationBand })', {
         radioDial:{refresh(){refreshed++;}}, searchFrequency, dialPlan, modeAtFrequency,
-        tune:async (hz, {mode}) => {
+        tune:async (hz, {mode,station}) => {
             if (hz < 100000 || hz > 1766000000) return;
             state.hz = hz;
+            state.tunedStation = station;
             if (mode) state.mode = mode;
         },
         $, state, t, catalogBands, isCatalog, bandGroups, stationBandName, stationBandHelp, bandForStation, persistPreferences() {}, stationCount, stationWindow, sortStations, matchingStations, digitalSources,
@@ -542,7 +543,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         $, state, stationMode, stationCovers, stationLanguageTime:new Date(), stationFocusHz:null,
         document:{createElement:()=>({...element(),addEventListener(key,fn){this[key]=fn;}})},
         window:{scrollTo:noop}, stationCells:button=>button, locatorCenter:noop,
-        isKiwi:()=>false, showMessage:noop, t, receiverSource:()=>'demo', changeMode:mode=>{state.mode=mode;},
+        isKiwi:()=>false, showMessage:noop, t, receiverSource:()=>'demo', changeMode:(mode,width)=>{state.mode=mode; $('bandwidth').value=String(width);},
         cancelDabSearch:noop, followStationBand:app.followStationBand, updateReceiverControls:noop,
         renderPresets:{refreshActive:noop}, dabView:null, dvb:{setFrequency:noop,station:noop,select:noop},
         dabScanner:{active:false}, selectDabService:noop, layout:{showPanel:noop},
@@ -808,4 +809,24 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.equal(radius.checked,true);
     assert.deepEqual([area.value,selector.value],['sw','sw-31']);
     assert.ok(result.some(r=>!r.station.includes('BBC')));
+
+    // Senderliste, Skala und Frequenzsuche muessen DDH47 auf der exakten Mitte belassen.
+    manual('DDH47');
+    const ddh = result.find(r=>r.khz===147.3);
+    assert.ok(ddh);
+    assert.equal(ddh.rtty.shiftHz,85);
+    assert.equal(ddh.rtty.baud,50);
+    assert.ok(!directory.some(r=>r.khz!==147.3 && r.rtty));
+    await actions.stationElement(ddh).click();
+    assert.deepEqual([state.hz,state.mode,$('bandwidth').value],[147300,'CW','250']);
+    const dial = dialEntries({ min:147299, max:147301, hz:147300, country:'DE', plan:dialPlan('1','DE'),
+        index:stationIndex([ddh]), currentOnly:false }).find(r=>r.hz===147300);
+    assert.match(dial.help,/147,3 kHz · RTTY \(DDH47, F1B, 50 Bd, 85 Hz Shift\) · 20 kW/);
+    $('bandwidth').value='50';
+    await actions.tunePreset(dial.target);
+    assert.equal(state.tunedStation.rtty.call,'DDH47');
+    assert.deepEqual([state.hz,state.mode,$('bandwidth').value],[147300,'CW','250']);
+    assert.ok(await enter('147,3 kHz'));
+    assert.equal(state.tunedStation?.rtty.bandwidthHz,250);
+    assert.deepEqual([state.hz,state.mode],[147300,'CW']);
 });
