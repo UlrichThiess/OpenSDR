@@ -493,7 +493,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     choose('dx','dx-20');
     app.renderStations();
     assert.deepEqual(result.map(r=>r.station),['DX2ABC']);
-    assert.equal($('dx-credit').hidden,false);
+    assert.doesNotMatch(read('src/index.html').match(/<div class="station-summary">.*?<\/div>/)[0],/SpottedHam|dx-credit/);
     assert.equal($('station-country-heading').textContent,'UTC');
     choose('dx');
     app.renderStations();

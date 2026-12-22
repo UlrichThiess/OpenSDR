@@ -152,4 +152,4 @@ Stand der Zusammenstellung 22. Dezember 2026. Das lokale Verzeichnis enthält Fu
 
 Der Aufruf `python3 scripts/update-beacons.py QUELLORDNER` setzt lxml, pdfplumber und xlrd voraus. Die Eingabedateien stammen aus den jeweiligen Originalverzeichnissen. Vier zusätzliche Baken auf 40 m stammen aus der vorhandenen EiBi-Datei.
 
-Aktuelle DX-Meldungen kommen über die [öffentliche Spots-API](https://www.spottedham.com/ham-radio-spot-feed-api.php) von [SpottedHam](https://www.spottedham.com/). Die Meldungen verbleiben im Browser und werden nicht mit OpenSDR ausgeliefert. Die UTC-Spalte führt direkt zur betreffenden Station.
+Aktuelle DX-Meldungen kommen über die [öffentliche Spots-API](https://www.spottedham.com/ham-radio-spot-feed-api.php) von [SpottedHam](https://www.spottedham.com/). Der Browser lädt die Meldungen bei Bedarf alle 30 Sekunden für Senderliste, Radioskala und Weltkarte gemeinsam. Der Abruf übermittelt weder den Locator noch die Empfangsfrequenz oder den Suchtext. Die UTC-Spalte führt direkt zur betreffenden Station. Die Software enthält keine gespeicherte Spotliste. Die Abbildung auf der Projektwebseite zeigt eine Momentaufnahme.

@@ -121,7 +121,7 @@ nav { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 24px; } li { mar
 <tr><td><a href="https://dl0tud.tu-dresden.de/beacons/index.php" target="_blank" rel="noopener">DL0TUD, TU Dresden</a></td><td>tud.htm</td></tr>
 </tbody></table></div>
 <p>Der Aufruf <code>python3 scripts/update-beacons.py QUELLORDNER</code> setzt lxml, pdfplumber und xlrd voraus. Die Eingabedateien stammen aus den jeweiligen Originalverzeichnissen. Vier zusätzliche Baken auf 40 m stammen aus der vorhandenen EiBi-Datei.</p>
-<p>Aktuelle DX-Meldungen kommen über die <a href="https://www.spottedham.com/ham-radio-spot-feed-api.php" target="_blank" rel="noopener">öffentliche Spots-API</a> von <a href="https://www.spottedham.com/" target="_blank" rel="noopener">SpottedHam</a>. Die Meldungen verbleiben im Browser und werden nicht mit OpenSDR ausgeliefert. Die UTC-Spalte führt direkt zur betreffenden Station.</p>
+<p>Aktuelle DX-Meldungen kommen über die <a href="https://www.spottedham.com/ham-radio-spot-feed-api.php" target="_blank" rel="noopener">öffentliche Spots-API</a> von <a href="https://www.spottedham.com/" target="_blank" rel="noopener">SpottedHam</a>. Der Browser lädt die Meldungen bei Bedarf alle 30 Sekunden für Senderliste, Radioskala und Weltkarte gemeinsam. Der Abruf übermittelt weder den Locator noch die Empfangsfrequenz oder den Suchtext. Die UTC-Spalte führt direkt zur betreffenden Station. Die Software enthält keine gespeicherte Spotliste. Die Abbildung auf der Projektwebseite zeigt eine Momentaufnahme.</p>
 <h2>Vollständige Lizenztexte</h2>
 <details><summary>OpenSDR: Verteilung und Quellen</summary><pre>OpenSDR – Copyright (c) 2026 Ulrich Thiess and the contributors listed in
 THIRD_PARTY_NOTICES.md.

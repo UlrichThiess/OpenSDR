@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.3.2.20', error, stack: error?.stack,
+            const details = { version: '2.3.3', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.3.2.20" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.3.3" />
 
 </head>
 <body>
@@ -114,15 +114,16 @@
               <nav id="brand-links" aria-labelledby="brand-button" hidden>
                 <div class="brand-link-list">
                   <a href="https://opensdr.io" target="_blank" rel="noopener noreferrer">opensdr.io</a>
-                  <a href="./licenses.html" target="_blank" rel="noopener noreferrer">Lizenzen · GPLv3+</a>
+                  <a href="./licenses.html" target="_blank" rel="noopener noreferrer">Quellen und Lizenzen · GPLv3+</a>
                   <a href="https://github.com/UlrichThiess/opensdr" target="_blank" rel="noopener noreferrer">Quellcode</a>
                   <small class="repeater-credits">afu.tools · repeatermap.de · FM-Funknetz · HamnetDB</small>
+                  <small class="repeater-credits">KC2G · GIRO · INGV · SpottedHam · NCDXF/IARU</small>
                 </div>
               </nav>
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.2.20</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.3" target="_blank" rel="noopener noreferrer">v2.3.3</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -391,7 +392,7 @@
             </div>
           </div>
         </div>
-        <div class="station-summary"><span id="station-count">Lade Senderliste …</span><a id="dx-credit" href="https://www.spottedham.com/" target="_blank" rel="noopener noreferrer" hidden>SpottedHam</a><span id="station-status" hidden></span></div>
+        <div class="station-summary"><span id="station-count">Lade Senderliste …</span><span id="station-status" hidden></span></div>
         <div class="station-list" id="station-scroll">
           <div class="station-columns" id="station-columns" role="row">
             <span role="columnheader" aria-sort="ascending"><button type="button" data-sort="frequency">Frequenz</button></span>
@@ -509,9 +510,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.3.2.20"></script>
+  <script defer src="./assets/stations.js?v=2.3.3"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.3.2.20"></script>
+  <script defer src="./assets/app.js?v=2.3.3"></script>
 </body>
 </html>

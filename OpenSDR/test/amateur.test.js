@@ -44,6 +44,8 @@ test('Weltkatalog enthaelt nur erreichbare Bandfilter, eindeutige Eintraege und 
 test('Nur das Erklaerungsfenster ergaenzt DX oder Bake direkt nach dem Rufzeichen', () => {
     const [dx] = dxRows([spot],time);
     const beacon = beacons.find(row=>row.station==='4U1UN');
+    assert.ok(stationHelp(beacon).includes(beacon.grid));
+    assert.doesNotMatch(stationHelp(beacon), /NCDXF/);
     const eibi = parseEibi(read('eibi.csv')).find(row=>row.station==='OK0EU Beacon D');
     for (const [row,title] of [[dx,'F1ABC/P (DX)'],[beacon,'4U1UN (Bake)'],
         [eibi,'OK0EU (Bake) · D'],[{station:'Normal',khz:6150},'Normal']]) {

@@ -180,7 +180,6 @@ main { padding: 12px 0 20px; }
 .station-row .station-frequency, .station-columns [data-sort=frequency] { white-space: nowrap; overflow-wrap: normal; }
 .station-row .station-tune { display: grid; grid-column: 1 / 4; grid-template-columns: subgrid; align-items: center; height: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .station-row .station-tune > * { min-width: 0; }
-#dx-credit { color: #77dad2; }
 #station-scroll[data-catalog="beacons"] :is(.station-columns, .station-row) { grid-template-columns: 128px minmax(0, 1.4fr) minmax(0, 1fr) 68px; }
 .station-row a.station-country { color: #77dad2; text-underline-offset: 3px; padding-block: 9px; }
 .station-row a.station-country:hover { color: white; }

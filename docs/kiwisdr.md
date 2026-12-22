@@ -1,6 +1,6 @@
 # KiwiSDR in OpenSDR
 
-[OpenSDR 2.3.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
+[OpenSDR 2.3.3](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.3) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
 
 ## Empfang starten
 

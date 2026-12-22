@@ -299,12 +299,40 @@ test('Die Radioskala ist in allen Sprachen Teil des Releases und im UKW-Beispiel
     assert.equal(outputs['dial-site'].textContent, 'Radio Regenbogen · Freiburg-Littenweiler');
 });
 
+test('DX-Cluster und Baken in acht Sprachen, Anbieter in den Quellenangaben', () => {
+    const context = vm.createContext({ window:{} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')),context);
+    const section = website.split('id="senderliste">')[1].split('</section>')[0];
+    const [reports,credits] = section.split('id="datenquellen">');
+    assert.doesNotMatch(reports, /SpottedHam|NCDXF/);
+    assert.doesNotMatch(app.match(/<div class="station-summary">.*?<\/div>/)[0],/SpottedHam|dx-credit/);
+    const notices = readFileSync(new URL('OpenSDR/licenses.html',root),'utf8');
+    for (const link of ['https://prop.kc2g.com/about/', 'https://www.spottedham.com/', 'https://www.ncdxf.org/beacon/beaconschedule.html']) {
+        for (const page of [credits,notices]) assert.ok(page.includes('href="' + link + '"'),link);
+    }
+    assert.ok(credits.includes('href="./OpenSDR/licenses.html"'));
+    for (const key of ['dxTitle','dxReports','dxTune','beaconTitle','beaconList','beaconTime']) {
+        assert.ok(reports.includes('data-i18n="' + key + '"'));
+    }
+    for (const [language,copy] of Object.entries(context.window.OpenSDRCopy)) {
+        assert.match(copy.mufSource,/MUF.*KC2G.*GIRO.*INGV/);
+        assert.equal(copy.dxTitle,translate('DX-Cluster',[],language));
+        assert.equal(copy.beaconTitle,translate('Amateurfunk-Baken',[],language));
+        assert.match(copy.dxReports,/15.*UTC.*30/);
+        assert.match(copy.beaconTime,/14[.,]100 MHz.*18.*IBP/);
+    }
+});
+
 test('Weltkarte unter Umkreis und interaktives Bandbeispiel in allen acht Sprachen', () => {
     assert.match(app, /id="band-radius"[^>]+><\/label>\s*<button id="settings-muf"[^>]*aria-controls="muf-dialog">Weltkarte…<\/button>/);
     assert.ok(website.includes('href="#muf-weltkarte"'));
     const section = website.split('id="muf-weltkarte">')[1].split('</section>')[0];
-    assert.ok(section.includes('href="https://prop.kc2g.com/about/"'));
-    for (const key of ['releaseEyebrow', 'mufTitle', 'mufIntro', 'mufModes', 'mufBearing', 'mufExample', 'mufCaption', 'mufSource']) {
+    assert.match(section,/src="\.\/screenshots\/weltkarte\.jpg"[^>]+data-i18n-alt="worldAlt"/);
+    assert.doesNotMatch(section,/KC2G|GIRO|INGV|SpottedHam/);
+    const image = readFileSync(new URL('screenshots/weltkarte.jpg',root));
+    assert.equal(image.readUInt16BE(0),0xffd8);
+    assert.equal(image.readUInt16BE(image.length-2),0xffd9);
+    for (const key of ['releaseEyebrow', 'mufTitle', 'mufIntro', 'mufModes', 'mufBearing', 'mufExample', 'mufCaption', 'mufLayers', 'worldCaption']) {
         assert.ok(section.includes('data-i18n="' + key + '"'));
     }
     const rows = [...section.matchAll(/<li data-low="([\d.]+)" data-high="([\d.]+)"/g)].map(([,low,high]) => ({
@@ -322,7 +350,8 @@ test('Weltkarte unter Umkreis und interaktives Bandbeispiel in allen acht Sprach
     for (const [language,copy] of Object.entries(context.window.OpenSDRCopy)) {
         assert.ok(copy.mufIntro.includes(translate('Weltkarte…', [], language)));
         assert.match(copy.mufModes,/MUF\(3000\).*foF2/);
-        assert.match(copy.mufSource,/MUF.*KC2G.*GIRO.*INGV/);
+        assert.match(copy.worldCaption,/SP.*LP/);
+        assert.match(copy.mufLayers,/DX/);
         context.language = language;
         context.tr = key => copy[key];
         for (const value of [5,7,7.2,14.2,14.35,21,28.5,29.7,32]) {

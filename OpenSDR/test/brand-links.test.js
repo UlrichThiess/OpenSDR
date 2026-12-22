@@ -37,6 +37,8 @@ test('Logo oeffnet die aktuelle Root mit Protokoll und Port, die drei bisherigen
     assert.deepEqual([...links.matchAll(/<a href="([^"]+)" target="_blank" rel="noopener noreferrer">/g)].map(m => m[1]),
         ['https://opensdr.io', './licenses.html', 'https://github.com/UlrichThiess/opensdr']);
     assert.ok(links.includes('afu.tools · repeatermap.de · FM-Funknetz · HamnetDB'));
+    assert.ok(links.includes('Quellen und Lizenzen'));
+    assert.ok(links.includes('SpottedHam'));
     assert.doesNotMatch(html, /<footer\b/);
     assert.match(css, /\.brand-info \{ position: relative;/);
     assert.match(css, /#brand-links \{\s*position: absolute; top: 100%;/);

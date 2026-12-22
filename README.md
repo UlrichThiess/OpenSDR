@@ -8,11 +8,17 @@
 
 OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
 
-### [OpenSDR 2.3.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) · Weltkarte und Senderliste
+### [OpenSDR 2.3.3](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.3) · Weltkarte, DX-Cluster und Amateurfunk-Baken
 
 Unter **Einstellungen → Weltkarte…** oder per Klick auf den farbigen Punkt in der Bandwahl öffnet sich die Karte. **MUF(3000)** zeigt die geschätzte höchste nutzbare Frequenz für einen 3.000-km-Sprung. **foF2** zeigt die kritische Frequenz der F2-Schicht bei senkrechtem Einfall. Mit einem Maidenhead-Locator zeigt die Karte den kurzen Weg **SP** als durchgezogene und den langen Weg **LP** als gestrichelte Linie. Rechts unten stehen für beide Wege Peilung und Entfernung zum Mauszeiger.
 
-Die Bandpunkte vergleichen die Bandgrenzen mit der MUF(3000) am Locator. Aktuelle Kartendaten kommen von [KC2G](https://prop.kc2g.com/about/). Der Locator bleibt im Browser. [Bandpunkte ausprobieren](https://opensdr.io/#muf-weltkarte)
+Die Bandpunkte vergleichen die Bandgrenzen mit der MUF(3000) am Locator. **Tag/Nacht** markiert die Lichtgrenze. Das zuschaltbare Locator-Raster wird beim Hineinzoomen feiner. Der Locator bleibt im Browser. [Bandpunkte ausprobieren](https://opensdr.io/#muf-weltkarte)
+
+![Weltkarte mit beiden Funkwegen von Berlin nach Australien und aktuellen DX-Spots](screenshots/weltkarte.jpg)
+
+**DX-Cluster** zeigt die letzten 15 Minuten in der Senderliste, auf der Radioskala und auf Wunsch in der Weltkarte. OpenSDR fragt bei Bedarf alle 30 Sekunden neue Meldungen ab. Türkise Kreise fassen benachbarte Spots zusammen. Bei manchen Stationen ist nur das Land bekannt. Ein Klick in der Liste oder auf der Skala stimmt den Empfänger ab.
+
+**Amateurfunk-Baken** enthält 3.188 Einträge aus aller Welt. Die Radioskala zeigt auf fünf Frequenzen alle zehn Sekunden das nächste Rufzeichen laut IBP-Sendeplan. Ein Empfang vor Ort lässt sich durch Abhören prüfen. [Quellen und Lizenzen](OpenSDR/THIRD_PARTY_NOTICES.md)
 
 ### Bandwahl und Senderliste
 
@@ -52,7 +58,7 @@ KiwiSDR unterstützt AM, USB, LSB, CW und NFM sowie die lokalen Audiofilter. Ein
 
 **Bei Zugriffsproblemen** öffnet der gelbe oder rote Button in der Auswahl die Anleitung. HTTPS-Empfänger mit sicheren WebSockets benötigen keine Ausnahme für unsichere Inhalte. Alternativ lässt sich **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und lokal in Chrome öffnen. HTTP bleibt unverschlüsselt.
 
-[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.2.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
+[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.3.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
 
 ### Verzeichnisstruktur
 
@@ -110,11 +116,17 @@ Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und W�
 
 OpenSDR is a free software-defined radio that runs in a web browser. Public KiwiSDR receivers make it possible to listen to shortwave around the world without a local antenna. For local reception, OpenSDR supports RTL-SDR and the [SDRplay RSPduo](OpenSDR/RSP.md) over USB. The interface is available in German, English, French, Italian, Spanish, Dutch, Polish and Portuguese.
 
-### [OpenSDR 2.3.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) · World map and station list
+### [OpenSDR 2.3.3](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.3) · World map, DX cluster and amateur radio beacons
 
 Open **Settings → World map…** or click a coloured dot in the band picker. **MUF(3000)** estimates the highest usable frequency for a single 3,000 km hop. **foF2** shows the critical frequency of the F2 layer for a vertically incident wave. With a Maidenhead locator, the map draws the short path **SP** as a solid line and the long path **LP** as a dashed line. The lower right shows the bearing and distance to the pointer for each path.
 
-The dots compare each band’s limits with MUF(3000) at the locator. Map data comes from [KC2G](https://prop.kc2g.com/about/). The locator stays in the browser. [Try the band indicators](https://opensdr.io/?lang=en#muf-weltkarte)
+The dots compare each band’s limits with MUF(3000) at the locator. **Day/night** marks the boundary between daylight and darkness. Zooming in reveals finer squares on the optional locator grid. The locator stays in the browser. [Try the band indicators](https://opensdr.io/?lang=en#muf-weltkarte)
+
+![World map with both radio paths from Berlin to Australia and recent DX spots](screenshots/weltkarte.jpg)
+
+**DX cluster** shows the last 15 minutes of reports in the list, on the dial and optionally on the map. OpenSDR checks for updates every 30 seconds when needed. Turquoise circles group nearby spots. Some positions are known only at country level. Click a spot in the list or on the dial to tune in.
+
+**Amateur radio beacons** contains 3,188 entries from around the world. On five frequencies the dial shows the next call sign on the IBP schedule every ten seconds. Tune in to check local reception. [Sources and licences](OpenSDR/THIRD_PARTY_NOTICES.md)
 
 ### Band selection and station list
 
@@ -154,7 +166,7 @@ KiwiSDR supports AM, USB, LSB, CW and NFM, along with local audio filters. A fre
 
 **Connection problems?** The yellow or red button in the list opens the troubleshooting guide. HTTPS receivers with secure WebSockets need no exception for insecure content. Another option is to download **OpenSDR-Kiwi.html** from the list and open it locally in Chrome. HTTP traffic remains unencrypted.
 
-[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.2.zip) · [Release notes](OpenSDR/CHANGELOG.md)
+[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.3.zip) · [Release notes](OpenSDR/CHANGELOG.md)
 
 ### Directory layout
 

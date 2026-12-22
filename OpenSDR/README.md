@@ -2,7 +2,7 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
-**Release 2.3.2 · MUF-Weltkarte und Senderliste** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` enthält die aktuelle Freigabe. Die neuesten Zwischenstände stehen auf [develop](https://github.com/UlrichThiess/OpenSDR/tree/develop).
+**Release 2.3.3 · Weltkarte, DX-Cluster und Amateurfunk-Baken** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.3) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` enthält die aktuelle Freigabe. Die neuesten Zwischenstände stehen auf [develop](https://github.com/UlrichThiess/OpenSDR/tree/develop).
 
 OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
@@ -16,7 +16,9 @@ Beim Start erscheint ein Wartekringel, bis die lokalen Daten, Einstellungen, Fen
 
 Zwischenstände sind vierstellig nummeriert. Dreistellige Releases gibt es **ausschließlich auf ausdrückliche Anweisung von Ulrich**. Version 2 steht für die Generation mit DAB/DAB+; die zweite und dritte Stelle kennzeichnen Weiterentwicklungen und Korrekturen. Ein Commit oder Build erzeugt kein Release. [Release-Verfahren](RELEASING.md).
 
-**Neu in 2.3.2** ist die [Weltkarte](#muf-in-der-bandwahl) mit MUF(3000), foF2, Antennenpeilung und Entfernung. Sie öffnet sich unter **Einstellungen → Weltkarte…** oder über den farbigen Punkt in der Bandwahl. [Die Bandanzeige ausprobieren](https://opensdr.io/#muf-weltkarte)
+**Neu in 2.3.3** sind die Bereiche **DX-Cluster** und **Amateurfunk-Baken**. Die Senderliste und die Radioskala zeigen aktuelle Meldungen der letzten 15 Minuten und bieten Zugriff auf 3.188 Bakeneinträge. Auf fünf Frequenzen wechselt das Rufzeichen nach dem IBP-Sendeplan alle zehn Sekunden. [Quellen und Lizenzen](THIRD_PARTY_NOTICES.md)
+
+Die [Weltkarte](#muf-in-der-bandwahl) zeigt jetzt beide Funkwege mit Peilung und Entfernung, die Tag-Nacht-Grenze, ein zoomabhängiges Locator-Raster und auf Wunsch DX-Spots. Sie öffnet sich unter **Einstellungen → Weltkarte…** oder über den farbigen Punkt in der Bandwahl. [Die Bandanzeige ausprobieren](https://opensdr.io/#muf-weltkarte)
 
 Das Fenster **Bandwahl / Senderliste** verbindet Bandwahl und Sendersuche. Die Suche und der UTC-Zeitplan gelten auch für die Radioskala. Die Senderdetails enthalten alle Sendezeiten und Sprachen. Bei Kurzwelle ergänzt der Abgleich mit HFCC unter anderem Sendeleistung, Standort und Antennenrichtung. [Zwei Beispiele auf der Projektwebseite](https://opensdr.io/#senderliste)
 

@@ -25,6 +25,7 @@
 | 2.3.0 | DVB-T/T2-Empfang, ICOM RC-28 und getrennte Entwicklungs- und Release-Branches |
 | 2.3.1 | Bandwahl und Senderliste, gemeinsame Suche mit der Radioskala und Senderdetails mit EiBi- und HFCC-Daten |
 | 2.3.2 | MUF-Weltkarte mit foF2, Bandanzeige, Peilung und Entfernung sowie Alternativen und Favoriten in der Senderliste |
+| 2.3.3 | Weltkarte mit beiden Funkwegen, Tag/Nacht, Locator-Raster und DX-Spots, DX-Cluster, Amateurfunk-Baken und Relaiseingaben |
 
 Ab 2.3.0 bleibt der Standardbranch `main` auf dem letzten freigegebenen Stand. Alle neuen Arbeiten beginnen auf `origin/develop`. Vierstellige Zwischenstände wie `2.3.0.1` ausschließlich auf `develop` veröffentlichen. Die Versionsanzeige der Zwischenstände verlinkt auf diesen Branch. Der Release-Tag bezeichnet dauerhaft die jeweilige Freigabe.
 

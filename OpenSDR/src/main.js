@@ -1357,7 +1357,6 @@ function renderStations({ saved } = {}) {
         $('station-language-heading').textContent = t(catalog ? 'Betriebsart' : 'Sprache');
         $('station-country-heading').textContent = dx ? 'UTC' : area === 'beacons' ? 'Locator' : t('Land');
         $('station-scroll').dataset.catalog = catalog ? area : '';
-        $('dx-credit').hidden = !dx;
         $('station-count').textContent = stationCount(stationResults.length, band, bounds);
     }
     const dxStatus = state.dxError ? t('DX-Cluster vorübergehend nicht erreichbar') :

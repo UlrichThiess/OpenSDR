@@ -359,7 +359,7 @@ export const english = {
     "Digitalempfang aktiv": "Digital reception active",
     "Synchronisiert · warte auf Audio …": "Synchronized · waiting for audio …",
     "Simuliertes DAB-Senderpaket auf Kanal 5C. Es wird kein Funksignal empfangen.": "Simulated DAB ensemble on channel 5C. No radio signal is being received.",
-    "Lizenzen · GPLv3+": "Licenses · GPLv3+",
+    "Quellen und Lizenzen · GPLv3+": "Sources and licenses · GPLv3+",
     "Quellcode": "Source code",
 
     "1,25 m · Sonderbereich": "1.25 m · Special allocation",

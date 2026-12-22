@@ -1,5 +1,15 @@
 # Änderungen
 
+## 2.3.3 – Weltkarte, DX-Cluster und Amateurfunk-Baken
+
+- Die Weltkarte zeigt die Tag-Nacht-Grenze, ein zoomabhängiges Locator-Raster und auf Wunsch DX-Spots. Mit eigenem Locator erscheinen Peilung und Entfernung für den kurzen und den langen Funkweg.
+- Der DX-Cluster liefert der Senderliste, der Radioskala und der Weltkarte die Meldungen der letzten 15 Minuten. OpenSDR fragt bei Bedarf alle 30 Sekunden neue Spots ab. Ein Klick in der Liste oder auf der Skala stimmt den Empfänger ab.
+- Die Senderliste enthält 3.188 Bakeneinträge aus aller Welt. Die Radioskala zeigt für 18 Baken auf fünf Frequenzen den aktuellen Sendeplatz nach dem IBP-Zeitplan.
+- Relais zeigen Eingabefrequenzen, Versatz und bekannte Öffnungstöne einschließlich CTCSS und 1750 Hz. Auch mehrere Eingaben und Crossband-Relais werden unterstützt.
+- Bei der Auswahl einer Alternative leert sich die Suche. Bereich und Band bleiben erhalten, wenn sie zur Frequenz passen.
+- Die RSPduo-Stabilitätsanzeige erfasst auch kurze USB-Unterbrechungen und Paketlücken.
+- Die Quellenangaben für Karte, Baken und DX-Cluster stehen unter **Quellen und Lizenzen**. Die Projektseite zeigt die Weltkarte mit einem aktuellen Screenshot in allen acht Sprachfassungen.
+
 ## 2.3.2.20 – Alternativen und manuelle Sendersuche
 
 - Ein Klick auf eine Alternative leert die Suche. Passen der vorige Bereich und das Band zur Frequenz, gelten beide wieder. Andernfalls bestimmt die gewählte Frequenz das Zielband.

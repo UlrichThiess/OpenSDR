@@ -353,7 +353,7 @@ const rows = [
     ["Digitalempfang aktiv", "Réception numérique active", "Ricezione digitale attiva"],
     ["Synchronisiert · warte auf Audio …", "Synchronisé · en attente du son …", "Sincronizzato · in attesa di audio …"],
     ["Simuliertes DAB-Senderpaket auf Kanal 5C. Es wird kein Funksignal empfangen.", "Ensemble DAB simulé sur le canal 5C. Aucun signal radio réel n’est reçu.", "Multiplex DAB simulato sul canale 5C. Non viene ricevuto alcun segnale radio reale."],
-    ["Lizenzen · GPLv3+", "Licences · GPLv3+", "Licenze · GPLv3+"],
+    ["Quellen und Lizenzen · GPLv3+", "Sources et licences · GPLv3+", "Fonti e licenze · GPLv3+"],
     ["Quellcode", "Code source", "Codice sorgente"],
 
     ["1,25 m · Sonderbereich", "1,25 m · Attribution spéciale", "1,25 m · Assegnazione speciale"],
