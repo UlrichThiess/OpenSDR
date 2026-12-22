@@ -62,7 +62,8 @@ function fixture(run) {
     } finally { Object.assign(globalThis, savedGlobals); }
 }
 
-test('Alle vier Diagramme oeffnen aktuelle Einstellungen innerhalb des Fensters ohne Empfangswerte zu aendern', () => {
+test('Alle vier Diagramme oeffnen aktuelle Einstellungen innerhalb des Fensters ohne Empfangswerte zu aendern', t => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 19, 12) });
     fixture(({ elements, menu, open, snapshot, writes }) => {
         const before = snapshot().preferences;
         for (const id of ['spectrum', 'waterfall', 'audio-spectrum', 'audio-waterfall']) {

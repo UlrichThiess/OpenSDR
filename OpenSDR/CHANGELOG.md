@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.3.2.18 – DX-Spots auf der MUF-Weltkarte und Bedienung der Senderliste
+
+- „DX-Spots“ zeigt auf der MUF- und foF2-Karte Meldungen der letzten 15 Minuten. Nahe Meldungen erscheinen gruppiert. „≈“ kennzeichnet eine ungefähre Lage im gemeldeten Funkgebiet. Der Zoom reicht mit und ohne Locator-Raster gleich weit.
+- Der Titel des Empfängerfensters nennt das Gerät nur bei laufendem Empfang.
+- Das Rechtsklickmenü schließt beim Verlassen von Senderzeile und Menü. Der direkte Wechsel zwischen beiden bleibt möglich.
+- Bei laufendem Empfang erhält der Zeilenwechsel unter der Maus Vorrang vor dem nächsten Zeichnen der Diagramme. Die Performance-Diagnose erfasst die Wartezeit der Mausereignisse.
+- Die Radioskala speichert gemessene Schriftbreiten pro Schrift und Zeichenfläche. Neue oder abgelaufene DX-Spots außerhalb des sichtbaren Ausschnitts lösen keinen Neuaufbau mehr aus.
+
 ## 2.3.2.17 – Amateurfunk-Baken und DX-Cluster
 
 - Die Senderliste bietet die Bereiche „Amateurfunk-Baken“ und „DX-Cluster“ mit weltweiter Bandwahl. Die Baken stehen auch offline zur Verfügung. Oberhalb von 1.766 MHz dient die Liste als Verzeichnis.

@@ -12,6 +12,8 @@ const labels = {
     failed:['Aktualisierung fehlgeschlagen','Update failed','Échec de la mise à jour','Aggiornamento non riuscito','Error al actualizar','Bijwerken mislukt','Aktualizacja nie powiodła się','Falha na atualização'],
     retrieved:['Abruf','Retrieved','Consultation','Scaricamento','Consulta','Opgehaald','Pobrano','Consulta'],
     refresh:['Aktualisieren','Refresh','Actualiser','Aggiorna','Actualizar','Bijwerken','Odśwież','Atualizar'],
+    dxArea:['≈ Gebiet, genauer Standort unbekannt','≈ Area, precise location unknown','≈ Zone, position exacte inconnue','≈ Area, posizione esatta sconosciuta','≈ Zona, ubicación exacta desconocida','≈ Gebied, exacte locatie onbekend','≈ Obszar, dokładna lokalizacja nieznana','≈ Área, localização exata desconhecida'],
+    dxCount:['DX-Spots mit Ortsangabe / alle aktuellen Spots','Located DX spots / all recent spots','Spots DX localisés / tous les spots récents','Spot DX localizzati / tutti gli spot recenti','Anuncios DX ubicados / todos los recientes','DX-spots met locatie / alle recente spots','Spoty DX z lokalizacją / wszystkie aktualne spoty','Anúncios DX localizados / todos os recentes'],
     locators:['Locator','Locator','Locator','Locator','Localizador','Locator','Lokator','Localizador'],
     daylight:['Tag/Nacht','Day/night','Jour/nuit','Giorno/notte','Día/noche','Dag/nacht','Dzień/noc','Dia/noite'],
     opacity:['Deckkraft','Opacity','Opacité','Opacità','Opacidad','Dekking','Krycie','Opacidade'],

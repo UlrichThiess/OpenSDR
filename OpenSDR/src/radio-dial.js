@@ -1,5 +1,5 @@
 import { ibpFrequencies, ibpSlot } from './amateur.js';
-import { dialEntries, dialPlan, stationIndex } from './radio-dial-data.js';
+import { dialEntries, dialPlan, stationIndex, stationWindow } from './radio-dial-data.js';
 import { europe } from './band-plans.js';
 import { dialMode } from './station-view.js';
 import { t } from './i18n.js';
@@ -413,9 +413,9 @@ function drawFrame(ctx, left, right, y, color, fill = null, h = frameHeight) {
     }
 }
 
-function drawStrip(ctx, bands, bounds, width, y, mode, hits) {
+function drawStrip(ctx, bands, bounds, width, y, mode, hits, measure) {
     ctx.textAlign = 'center';
-    const h = mode ? 15 : frameHeight, measure = s => ctx.measureText(s).width;
+    const h = mode ? 15 : frameHeight;
     for (const band of bands) {
         const { left, right, before, after } = dialSpan(band.low, band.high, bounds, width);
         const w = right - left, middle = (left + right) / 2;
@@ -458,6 +458,26 @@ function bandSegments(bands) {
     return result;
 }
 
+// Beim Ausweichen und Kuerzen dichter Beschriftungen kommen dieselben
+// Namen und Ausschnitte oft vor. Der Speicher bleibt je Zeichenflaeche begrenzt.
+const measurements = new WeakMap();
+function textMeasure(ctx, font) {
+    const saved = measurements.get(ctx);
+    if (saved?.font === font) return saved.measure;
+    const widths = new Map();
+    const measure = text => {
+        let width = widths.get(text);
+        if (width === undefined) {
+            if (widths.size >= 8192) widths.clear();
+            width = ctx.measureText(text).width;
+            widths.set(text, width);
+        }
+        return width;
+    };
+    measurements.set(ctx,{font,measure});
+    return measure;
+}
+
 export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font = '500 11px system-ui, sans-serif', hovered = null, cache = {}) {
     const hits = [];
     ctx.clearRect(0, 0, width, height);
@@ -474,7 +494,7 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
     const bandY = height - 23, modeY = bandY - 17, bottom = modeY - frameHeight;
     const lanes = clamp(Math.floor((bottom + 4) / rowHeight), 0, 3);
     ctx.font = font;
-    const measure = text => ctx.measureText(text).width;
+    const measure = textMeasure(ctx, font);
     const labels = cache.labels ??= dialLabels(entries, bounds, tuned, width, lanes, measure, bottom, cache.prior);
     const top = labels.reduce((y, item) => Math.min(y, bottom - item.frameOffset - rowHeight -
         ((item.level || 0) + (item.lines?.length || 1) - 1) * item.lineHeight), modes.length ? modeY : bandY);
@@ -482,8 +502,8 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
     glass.addColorStop(0, '#05101c00'); glass.addColorStop(.15, '#07131e94'); glass.addColorStop(1, '#06101ba8');
     ctx.fillStyle = glass; ctx.fillRect(0, top - 8, width, height - top + 8);
     ctx.textBaseline = 'middle';
-    drawStrip(ctx, bands, bounds, width, bandY, false, hits);
-    drawStrip(ctx, modes, bounds, width, modeY, true, hits);
+    drawStrip(ctx, bands, bounds, width, bandY, false, hits, measure);
+    drawStrip(ctx, modes, bounds, width, modeY, true, hits, measure);
 
     ctx.textAlign = 'left';
     for (const label of labels) {
@@ -572,7 +592,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
             waterfall.classList?.remove('dial-target');
             hovered = paintedHover = null; cache = {};
             frame = 0; canvas.hidden = true; hits = []; canvas.width = 0;
-            loading = data = source = index = plan = profile = signature = null;
+            loading = data = source = spots = index = plan = profile = signature = null;
             failed = false;
             return;
         }
@@ -612,11 +632,18 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
             state.center?.lat, state.center?.lon, state.currentOnly === false ? 'all' : Math.floor(now.getTime() / 60000),
             ibpFrequencies.some(f => bounds.min <= f && f <= bounds.max) ? ibpSlot(now) : '',
             demo, live?.name, live?.mode, live?.width, search.value, JSON.stringify(favorites)].join('/');
-        if (signature !== key || source !== stations || spots !== state.spots) cache = { prior: cache.labels };
+        let changed = signature !== key || source !== stations;
+        if (!changed && spots !== state.spots) {
+            // Der gemeinsame Feed liefert auch beim Ablauf eines einzigen Spots
+            // eine neue Liste. Nur Aenderungen im sichtbaren Fenster neu zeichnen.
+            const visibleSpots = rows => JSON.stringify(stationWindow(rows || [], bounds, false));
+            changed = visibleSpots(spots) !== visibleSpots(state.spots);
+        }
+        spots = state.spots;
+        if (changed) cache = { prior: cache.labels };
         else if (hovered === paintedHover) return;
         paintedHover = hovered;
         if (source !== stations) { source = stations; index = stationIndex(stations); }
-        spots = state.spots;
         signature = key;
         const w = Math.round(width * ratio), h = Math.round(height * ratio);
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }

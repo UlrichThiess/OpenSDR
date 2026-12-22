@@ -155,9 +155,9 @@ export function mapView(width, height, center, zoom = 1) {
     };
 }
 
-export function zoomAt(view, x, y, factor, showLocators = false) {
-    // Beim Ausblenden des Rasters den aktuellen Ausschnitt beibehalten.
-    const limit = showLocators ? locatorZoomLimit(view) : 6;
+export function zoomAt(view, x, y, factor) {
+    // Der Kartenmassstab bleibt unabhaengig von allen einblendbaren Ebenen.
+    const limit = locatorZoomLimit(view);
     const zoom = clamp(view.zoom * factor, 1, Math.max(view.zoom,limit));
     const anchor = view.location(x,y), ratio = view.zoom / zoom;
     return mapView(view.width, view.height, {

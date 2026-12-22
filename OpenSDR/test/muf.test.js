@@ -280,7 +280,7 @@ test('Locator als Mittelmeridian, Zoom am Mauszeiger und Verschieben ueber 180 G
     assert.ok(Math.abs(x-714)<1e-6 && Math.abs(y-196)<1e-6);
     assert.equal(mapView(800,400,{lat:88,lon:181},2).lat,45);
     assert.equal(mapView(800,400,{lat:0,lon:181},2).lon,-179);
-    assert.equal(zoomAt(view,200,120,100).zoom,6);
+    assert.equal(zoomAt(view,200,120,100).zoom,100);
     assert.equal(zoomAt(view,200,120,.5).zoom,1);
 });
 
@@ -409,6 +409,10 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         assert.equal(dialog.querySelector('.muf-opacity-label').textContent,'Deckkraft');
         assert.equal(dialog.querySelector('.muf-daylight-label').textContent,'Tag/Nacht');
         assert.equal(daylight.checked,true);
+        const dx = dialog.querySelector('#muf-dx');
+        assert.match(dialog.innerHTML,/id="muf-dx" class="settings-switch" type="checkbox" role="switch">/);
+        dx.checked = false;
+        assert.equal(muf.wantsDx(),false);
         const locators = dialog.querySelector('#muf-locators');
         const toggle = dialog.innerHTML.match(/<input id="muf-locators"[^>]+>/)[0];
         assert.match(toggle,/class="settings-switch" type="checkbox" role="switch"/);
@@ -440,6 +444,15 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         }
         assert.equal(requests,1);
         frame();
+        dx.checked = true;
+        dx.dispatchEvent(new Event('change'));
+        assert.equal(muf.wantsDx(),true);
+        const beforeDx = draws;
+        muf.updateDx([],false,now);
+        assert.equal(draws,beforeDx);
+        dx.checked = false;
+        dx.dispatchEvent(new Event('change'));
+        assert.equal(muf.wantsDx(),false);
         const beforeGrid = draws;
         locators.checked = true;
         locators.dispatchEvent(new Event('change'));

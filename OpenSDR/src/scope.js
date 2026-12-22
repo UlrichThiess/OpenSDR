@@ -4,9 +4,24 @@ export { waterfallColor, waterfallPalette, waterfallGradient } from './waterfall
 
 // Gleichmaessig zur Browseranimation zeichnen, ohne nach Pausen Bilder nachzuholen.
 export class DisplayClock {
-    constructor(rate = 30) { this.interval = 1000 / rate; this.next = 0; }
+    constructor(rate = 30) {
+        this.interval = 1000 / rate;
+        this.next = 0;
+        this.input = false;
+        this.deferred = false;
+    }
+    prioritizeInput() { this.input = true; }
     ready(now) {
+        const input = this.input;
+        this.input = false;
         if (now + .5 < this.next) return false;
+        // Nach einem Zeilenwechsel kann der Browser zuerst :hover zeichnen.
+        // Auch beim schnellen Durchfahren der Liste hoechstens ein Bild schieben.
+        if (input && !this.deferred) {
+            this.deferred = true;
+            return false;
+        }
+        this.deferred = false;
         this.next = now - this.next < this.interval ? this.next + this.interval : now + this.interval;
         return true;
     }

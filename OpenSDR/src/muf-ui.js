@@ -1,6 +1,7 @@
 import { locatorCenter, locatorAt, greatCircleRoute } from './locator.js';
 import { mufFeed, fetchMuf, mufBandState, mufLevels, fof2Levels } from './muf.js';
 import { mapColors, mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
+import { mapSpots } from './muf-dx.js';
 import { locatorLevel } from './muf-locators.js';
 import { mt, mufReading, mufNumber, mufStatus, mufTime } from './muf-text.js';
 import { kt } from './kiwi-i18n.js';
@@ -50,7 +51,9 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
         </form>
         <div class="muf-view">
             <canvas tabindex="0"></canvas>
+            <canvas class="muf-spots" aria-hidden="true" hidden></canvas>
             <canvas class="muf-route" aria-hidden="true"></canvas>
+            <span class="muf-spot-info" hidden></span>
             <span class="muf-status" role="status" hidden></span>
         </div>
         <div class="muf-legend" aria-hidden="true"></div>
@@ -58,12 +61,17 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
             <label><span class="muf-opacity-label"></span><input type="range" min="0" max="95" value="45"></label>
             <label><span class="muf-daylight-label"></span><input id="muf-daylight" class="settings-switch" type="checkbox" role="switch" checked></label>
             <label><span class="muf-locators-label"></span><input id="muf-locators" class="settings-switch" type="checkbox" role="switch"></label>
+            <label><span>DX-Spots</span><input id="muf-dx" class="settings-switch" type="checkbox" role="switch"></label>
+            <a class="muf-dx-credit" href="https://www.spottedham.com/" rel="noopener noreferrer" target="_blank" hidden></a>
             <output class="muf-position"></output>
         </div>`;
     doc.body.append(dialog);
     const $ = sel => dialog.querySelector(sel);
     const canvas = $('canvas'), route = $('.muf-route');
     const opacity = $('input[type=range]'), daylight = $('#muf-daylight'), locators = $('#muf-locators');
+    const dx = $('#muf-dx');
+    const spots = mapSpots(dialog, $('.muf-dx-credit'), $('.muf-spot-info'), $('.muf-spots'));
+    const drawSpots = () => spots.draw(view, Math.min(win.devicePixelRatio || 1, 2), dx.checked, cursor);
     const layer = $('.muf-layer'), status = $('.muf-status'), time = $('.muf-time');
     const refresh = $('.muf-refresh'), position = $('.muf-position');
     $('#muf-title').textContent = mt('title');
@@ -160,6 +168,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
             ctx.setTransform(ratio,0,0,ratio,0,0);
             render ??= mufRenderer(() => doc.createElement('canvas'));
             render(ctx, view, states[mode].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked);
+            drawSpots();
             route.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
             inspect(cursor?.x, cursor?.y);
         });
@@ -183,7 +192,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     function zoom(factor, x, y) {
         if (!view) return;
         if (x != null) centered = false;
-        view = zoomAt(view,x ?? view.width/2,y ?? view.height/2,factor,locators.checked);
+        view = zoomAt(view,x ?? view.width/2,y ?? view.height/2,factor);
         if (centered && home) view = mapView(view.width,view.height,home,view.zoom);
         position.textContent = '';
         draw();
@@ -191,6 +200,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     function inspect(x,y) {
         cursor = x == null ? null : {x,y};
         if (!view) return;
+        spots.inspect(cursor);
         position.textContent = drawMufPaths(route.getContext('2d'), view, home, cursor, locators.checked);
     }
     canvas.addEventListener('pointerdown', e => {
@@ -244,6 +254,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     });
     opacity.addEventListener('input', draw);
     locators.addEventListener('change', draw);
+    dx.addEventListener('change', drawSpots);
     daylight.addEventListener('change', () => {
         sync();
         draw();
@@ -252,6 +263,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     dialog.addEventListener('close', () => {
         endDrag();
         render = cursor = null;
+        spots.inspect(null);
         sync();
         returnFocus.focus({preventScroll:true});
     });
@@ -263,6 +275,11 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     new win.IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(dot);
     return {
         open, decorate,
+        wantsDx: () => Boolean(dialog.open && dx.checked),
+        updateDx(rows,error,last) {
+            spots.update(rows,error,last);
+            if (dialog.open && dx.checked) drawSpots();
+        },
         setBand(band) { currentBand = band; update(); sync(); },
         onRefresh(fn) { updateMenu = fn; }
     };

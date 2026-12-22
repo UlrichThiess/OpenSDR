@@ -84,6 +84,10 @@ Die Grenzen sind mit 0,15 Grad Toleranz vereinfacht und auf drei Nachkommastelle
 
 Die Konturen für MUF(3000) und foF2 stammen von [Andrew Rodland, KC2G](https://prop.kc2g.com/about/). Die Messwerte stellen die Ionosondenbetreiber über GIRO und INGV zur Verfügung. [Beteiligte und Quellen](https://prop.kc2g.com/acknowledgments/). Der Browser ruft die Konturen für [MUF(3000)](https://prop.kc2g.com/renders/current/mufd-normal-now.geojson) oder [foF2](https://prop.kc2g.com/renders/current/fof2-normal-now.geojson) und bei Bedarf die [Stationsmessungen](https://prop.kc2g.com/api/stations.json) direkt von prop.kc2g.com ab. Der Anbieter erhält die IP-Adresse, der Locator und die Empfangsfrequenz bleiben lokal. Das Release enthält keine Kopie der Messdaten. Die Hintergrundkarte verwendet die mitgelieferten Ländergrenzen von Natural Earth.
 
+## Natural Earth – Lage der DX-Gebiete
+
+Die gerundeten Kartenpositionen in `src/dx-areas.js` verwenden die Beschriftungskoordinaten von Natural Earth 5.1.1, [Admin 0 Countries](https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_countries.zip) und [Admin 0 Map Subunits](https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_map_subunits.zip), jeweils 1:10m, Public Domain. Weitere Gebietsnamen, alternative Schreibweisen und ungefähre Positionen für abweichende Funkgebiete wurden ergänzt. Die Karte kennzeichnet diese Näherungen mit „≈“. Ein ausdrücklich gemeldeter Maidenhead-Locator hat Vorrang.
+
 ## Natural Earth – KiwiSDR-Landauswahl
 
 `src/kiwi-country-regions.js` basiert auf Natural Earth 1:50m `admin_0_countries` (Public Domain). Quelle: https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson (Abruf 12. Dezember 2026). Bedingungen: https://www.naturalearthdata.com/about/terms-of-use/.

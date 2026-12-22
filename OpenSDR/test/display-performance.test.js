@@ -15,6 +15,25 @@ test('Anzeige erreicht gleichmaessig 30 Bilder/s und holt nach Pausen keine Bild
     }
 });
 
+test('Senderwechsel per Maus gibt der Markierung einen Frame und verdraengt keine Folgeframes', () => {
+    const clock = new DisplayClock();
+    assert.equal(clock.ready(0),true);
+    clock.prioritizeInput();
+    assert.equal(clock.ready(16),false);
+    assert.equal(clock.ready(33),true);
+    clock.prioritizeInput();
+    assert.equal(clock.ready(67),false);
+    clock.prioritizeInput();
+    assert.equal(clock.ready(83),true);
+    assert.equal(clock.ready(100),true);
+    let count = 0;
+    for (let i=1; i<=60; i++) {
+        clock.prioritizeInput();
+        if (clock.ready(100 + i*1000/60)) count++;
+    }
+    assert.ok(count >= 29 && count <= 30);
+});
+
 test('3D-Historie behaelt ihren 20-Hz-Takt trotz 30-Hz-Zeichnung und schwankender Ankunftszeit', () => {
     for (const phase of [0, 1, 16, 30]) {
         const history = new SpectrumHistory3D(256), values = new Float32Array(2);

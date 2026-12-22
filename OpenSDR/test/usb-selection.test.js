@@ -389,8 +389,11 @@ test('Programmatischer Start aktiviert Testsignal und Kiwi ohne USB-Dialog und g
     await f.context.toggleReceiver();
     assert.equal(f.state.playing, false);
     assert.equal(f.context.kiwi, null);
+    assert.equal(f.$('receiver-kind').textContent, '');
+    assert.equal(f.$('receiver-kind').hidden, true);
     await f.context.toggleReceiver();
     assert.equal(f.state.playing, true);
+    assert.equal(f.$('receiver-kind').hidden, false);
     assert.equal(f.$('receiver-kind').textContent, 'KiwiSDR');
     assert.equal(f.$('receiver-rate').hidden, false);
     assert.equal(f.$('rtl-throughput').hidden, true);

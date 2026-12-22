@@ -344,6 +344,7 @@ function status(label, kind = '') {
     $('usb-select-device').disabled = kind === 'busy';
     $('receiver-controls').hidden = !state.playing;
     $('receiver-rate').hidden = !state.playing;
+    updateReceiverTitle();
     if (!state.playing || receiverSource() !== 'usb') {
         state.rtlRate = null;
         $('rtl-throughput').textContent = '—';
@@ -1736,7 +1737,7 @@ function updateReceiverControls() {
     for (const id of ['sample-rate', 'ppm', 'stereo', 'deemphasis', 'squelch', 'buffers-per-second']) $(id).closest('label.select-control, label.number-control, .control-row, .control-stack')?.classList.toggle('kiwi-unavailable', remote);
     $('receiver-controls').hidden = !state.playing;
     const rsp = receiverSource() === 'sdrplay', demo = $('source').value === 'demo';
-    $('receiver-kind').textContent = remote ? 'KiwiSDR' : demo ? t('Testsignal') : rsp ? 'RSPduo' : 'RTL-SDR';
+    updateReceiverTitle();
     $('rsp-throughput-row').hidden = !rsp;
     $('rtl-throughput').hidden = remote || rsp || demo;
     $('usb-device-row').hidden = demo || remote;
@@ -1767,6 +1768,13 @@ function updateRspLna() {
     if (Number($('rsp-lna').value) > maximum) {
         $('rsp-lna').value = String(maximum);
     }
+}
+
+function updateReceiverTitle() {
+    const title = $('receiver-kind');
+    title.hidden = !state.playing;
+    title.textContent = !state.playing ? '' : isKiwi() ? 'KiwiSDR' : $('source').value === 'demo' ?
+        t('Testsignal') : receiverSource() === 'sdrplay' ? 'RSPduo' : 'RTL-SDR';
 }
 
 function wireControls() {
@@ -1882,6 +1890,15 @@ function wireControls() {
         tunePreset(preset).catch(error => showMessage(error.message, true));
         return true;
     };
+    $('stations').addEventListener('pointerover', event => {
+        if (event.pointerType !== 'mouse') return;
+        const row = event.target.closest('.station-row');
+        if (!row || row.contains(event.relatedTarget)) return;
+        if (performanceDiagnostics.active) {
+            performanceDiagnostics.record('Senderliste · Wartezeit Mausereignis', performance.now() - event.timeStamp);
+        }
+        if (state.playing) displayClock.prioritizeInput();
+    }, { passive:true });
     initStationMenu($('stations'), $('station-menu'), $('station-search'), stationList.rowFor,
         row => openFavoriteDialog(null, row), tuneRepeater, () => state.tunedStation);
     wireRepeaterShortcut(() => tuneRepeater(toggleRepeater(state, stationResults)));
@@ -2253,11 +2270,12 @@ const updateDx = createDxFeed((rows, error, last) => {
     state.dxSpots = rows;
     state.dxError = error;
     state.dxLast = last;
+    bandMuf?.updateDx(rows,error,last);
     if (stationSelection.area === 'dx') renderStations();
     radioDial.refresh();
 });
 function refreshDx() {
-    const active = !document.hidden && ((!$('panel-content-stations').hidden && stationSelection.area === 'dx') ||
+    const active = !document.hidden && (bandMuf?.wantsDx() || (!$('panel-content-stations').hidden && stationSelection.area === 'dx') ||
         ($('radio-dial-enabled').checked && inAmateurBand(plotBounds())));
     updateDx(active).catch(error => console.warn('[OpenSDR] DX-Cluster', error));
 }

@@ -852,3 +852,47 @@ test('UKW-Beobachtungen ohne Namen bleiben auf der Skala auffindbar, auch im Gre
     assert.deepEqual(at(97000000, { ...options, areas:['FR'] }), []);
     assert.deepEqual(at(97000000, { ...options, range:{lat:48,lon:7,km:50} }), [entry]);
 });
+
+test('DX-Aktualisierung ausserhalb des Ausschnitts laesst die Radioskala unveraendert', t => {
+    const callbacks = dialAnimation(t);
+    const spot = {local:true,band:'dx',station:'DL1ABC',khz:28200,mode:'CW',width:50,at:1780600000000,comment:'CQ'};
+    const state = {region:'1',country:'DE',stations:[],spots:[spot],favorites:[],hz:28200000,
+        now:new Date(spot.at),bounds:{min:28100000,max:28300000}};
+    const toggle = {checked:true,addEventListener(){}};
+    let drawings=0;
+    const ctx = {...context,clearRect(){drawings++;}};
+    const canvas = {clientHeight:165,getContext:()=>ctx};
+    const waterfall = {clientWidth:820,clientHeight:300};
+    const dial = initRadioDial({canvas,waterfall,toggle,search:{value:''},read:()=>state});
+    callbacks.shift()();
+    assert.equal(drawings,1);
+    state.spots = [{...spot,khz:7074},{...spot}];
+    dial.refresh(true);
+    assert.equal(drawings,1);
+    state.spots = [{...spot}];
+    dial.refresh(true);
+    assert.equal(drawings,1);
+    state.spots = [{...spot,comment:'QSY'}];
+    dial.refresh(true);
+    assert.equal(drawings,2);
+    state.spots = [];
+    dial.refresh(true);
+    assert.equal(drawings,3);
+});
+
+test('Textbreiten der Skala bleiben pro Schrift und Zeichenflaeche erhalten', () => {
+    const bounds = { min:14000000,max:14350000 };
+    const entries = list(bounds.min,bounds.max);
+    let count = 0;
+    const ctx = {...context,measureText(text){count++;return {width:measure(text)};}};
+    const run = (font,c=ctx) => paintDial(c,800,195,bounds,plan,entries,14100000,font);
+    const first = run('12px system-ui');
+    const measurements = count;
+    assert.ok(measurements > 0);
+    assert.deepEqual(run('12px system-ui'),first);
+    assert.equal(count,measurements);
+    run('13px system-ui');
+    assert.equal(count,2*measurements);
+    run('13px system-ui',{...ctx});
+    assert.equal(count,3*measurements);
+});

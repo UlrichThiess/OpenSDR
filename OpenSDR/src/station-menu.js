@@ -8,7 +8,7 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, 
     const doc = list.ownerDocument, win = doc.defaultView;
     const [action, favorite] = menu.querySelectorAll('button');
     const buttons = [action, favorite];
-    let origin, station;
+    let origin, station, sourceRow;
     function addFrequency(label, preset) {
         const button = doc.createElement('button');
         button.type = 'button';
@@ -26,7 +26,7 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, 
         menu.hidden = true;
         for (const button of buttons.splice(2)) button.remove();
         if (restore && origin?.isConnected) origin.focus({ preventScroll:true });
-        origin = station = null;
+        origin = station = sourceRow = null;
     }
     function open(event, keyboard = false) {
         const row = event.target.closest('.station-row');
@@ -35,6 +35,7 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, 
         event.preventDefault();
         event.stopPropagation();
         close();
+        sourceRow = row;
         station = item;
         const choices = item.repeater && repeaterChoices(item);
         if (choices?.length) {
@@ -93,14 +94,18 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, 
         } else if (event.key === 'Tab') close(true);
     });
     const outside = event => { if (!menu.hidden && !menu.contains(event.target)) close(); };
-    doc.addEventListener('pointermove', event => {
-        if (menu.hidden || event.pointerType !== 'mouse' || menu.contains(event.target)) return;
-        // Abstand zur naechsten Kante bzw. Ecke des sichtbaren Menues.
-        const rect = menu.getBoundingClientRect();
-        const dx = Math.max(rect.left - event.clientX, 0, event.clientX - rect.right);
-        const dy = Math.max(rect.top - event.clientY, 0, event.clientY - rect.bottom);
-        if (Math.hypot(dx, dy) >= action.getBoundingClientRect().height) close();
-    }, { capture: true, passive: true });
+    // Zeile und Menue bilden zusammen die aktive Flaeche. Zellwechsel und
+    // der direkte Weg ins Menue sind erlaubt, Nachbarzeilen schliessen es.
+    const inside = node => node && (menu.contains(node) || sourceRow?.contains(node));
+    const leave = event => {
+        if (menu.hidden || event.pointerType !== 'mouse') return;
+        if (event.type === 'pointerout') {
+            if (inside(event.target) && !inside(event.relatedTarget)) close();
+        } else if (!inside(event.target)) close();
+    };
+    for (const type of ['pointerout','pointerover','pointermove']) {
+        doc.addEventListener(type, leave, { capture:true, passive:true });
+    }
     doc.addEventListener('pointerdown', outside, true);
     doc.addEventListener('focusin', outside);
     doc.addEventListener('scroll', outside, true);

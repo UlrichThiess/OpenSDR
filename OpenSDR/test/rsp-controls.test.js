@@ -17,7 +17,12 @@ function ui() {
     return {$,state,update:()=>context.updateReceiverControls()};
 }
 test('SDRplay-Auswahl zeigt eigene Regler und Raten, RTL-SDR bleibt auf 2,4 MS/s begrenzt',()=>{
-    const {$,update}=ui();update();assert.equal($('rsp-controls').hidden,false);assert.equal($('rtl-gain-controls').hidden,true);
+    const {$,state,update}=ui();update();
+    assert.equal($('receiver-kind').textContent,'');
+    assert.equal($('receiver-kind').hidden,true);
+    state.playing=true;update();
+    assert.equal($('receiver-kind').hidden,false);
+    assert.equal($('rsp-controls').hidden,false);assert.equal($('rtl-gain-controls').hidden,true);
     assert.equal($('kiwi-throughput').hidden,true);
     assert.equal($('receiver-kind').textContent,'RSPduo');
     assert.equal($('rsp-throughput-row').hidden,false);

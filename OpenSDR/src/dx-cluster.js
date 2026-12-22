@@ -23,7 +23,7 @@ export function dxRows(spots, now) {
         const spotter = clean(spot.spotter), comment = clean(spot.comment), operator = clean(spot.qth);
         byId.set(spot.id, {
             local:true, band:'dx', station, khz:hz / 1000, at, mode, format, language:format, operator,
-            utc:new Date(at).toISOString().slice(11, 16), spotter, comment,
+            dxGrid:clean(spot.dx_grid), utc:new Date(at).toISOString().slice(11, 16), spotter, comment,
             aliases:['DX-Cluster', spotter, comment].join(' '),
             width:mode === 'CW' ? 50 : mode === 'NBFM' ? 12500 : mode === 'AM' ? 9000 : format === 'RTTY' ? 500 : 2700
         });

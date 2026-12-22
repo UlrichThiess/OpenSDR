@@ -38,7 +38,8 @@ test('Raster verfeinert sich in beide Zoomrichtungen am Mausanker und bleibt abs
         }
         assert.equal(zoomAt(fine,x,y,1.1,false).zoom,fine.zoom);
         assert.equal(zoomAt(fine,x,y,.5,false).zoom,fine.zoom/2);
-        assert.equal(zoomAt(start,x,y,24,false).zoom,6);
+        assert.equal(zoomAt(start,x,y,24,false).zoom,24);
+        assert.equal(zoomAt(start,x,y,1e5,false).zoom,fine.zoom);
     }
 });
 
