@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { initNewsTicker } from '../src/news-ticker.js';
 
@@ -104,4 +106,50 @@ test('Aktivierter Rahmen bleibt ohne Meldung, nach Ende und nach Senderwechsel s
     f.ticker.reset(); assert.equal(f.element.hidden, false);
     f.ticker.setEnabled(false); assert.equal(f.element.hidden, true);
     f.ticker.setEnabled(true); assert.equal(f.element.hidden, false); assert.equal(f.animations.length, 0);
+});
+
+test('RTTY erscheint zeilenweise. Abschalten, Senderwechsel und Pausen trennen die Ausgaben', t=>{
+    t.mock.timers.enable({apis:['setTimeout']});
+    const f = fixture(t);
+    f.ticker.addRtty('DWD 2');
+    f.ticker.addRtty(' PINNEBERG\r\n\nDDH');
+    assert.deepEqual(f.nodes.map(n=>n.textContent),['DWD 2 PINNEBERG']);
+    f.ticker.addRtty('47');
+    t.mock.timers.tick(1200);
+    assert.deepEqual(f.nodes.map(n=>n.textContent),['DWD 2 PINNEBERG','DDH47']);
+    f.ticker.addRtty('ALT');
+    f.ticker.setEnabled(false);
+    f.ticker.addRtty('AUS\n');
+    f.ticker.setEnabled(true);
+    t.mock.timers.tick(2000);
+    assert.equal(f.nodes.length,0);
+    f.ticker.addRtty('HALBE ZEILE');
+    f.ticker.reset();
+    f.ticker.addRtty('NEU\n');
+    assert.deepEqual(f.nodes.map(n=>n.textContent),['NEU']);
+    f.ticker.addRtty('X'.repeat(80));
+    assert.equal(f.nodes.at(-1).textContent,'X'.repeat(80));
+});
+
+test('Laufband fuer WFM, DAB und RTTY, Werbung nur fuer WFM und DAB, Schalterwerte bleiben erhalten', () => {
+    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const control = () => ({ checked: true, label: {}, closest() { return this.label; } });
+    const ticker = control(), ads = control(), state = {};
+    let enabled;
+    const update = runInNewContext(main.slice(main.indexOf('function updateModeSettings('), main.indexOf('function status(')) + 'updateModeSettings', {
+        state, $: id => ({ 'news-ticker-enabled': ticker, 'ad-mute': ads })[id],
+        newsTicker: { setEnabled(value) { enabled = value; } }, adMute: { reset() {} }
+    });
+    for (const mode of ['WBFM', 'RTTY', 'DVB', 'USB', 'CW', 'AM', 'NBFM', 'DAB', 'RTTY']) {
+        state.mode = mode;
+        update();
+        assert.equal(!ticker.label.hidden, ['WBFM', 'DAB', 'RTTY'].includes(mode), mode);
+        assert.equal(!ads.label.hidden, ['WBFM', 'DAB'].includes(mode), mode);
+        assert.equal(enabled, !ticker.label.hidden);
+        assert.ok(ticker.checked && ads.checked);
+    }
+    ticker.checked = false;
+    update();
+    assert.equal(enabled, false);
+    assert.equal(ticker.label.hidden, false);
 });

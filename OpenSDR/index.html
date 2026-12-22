@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.3.3.4', error, stack: error?.stack,
+            const details = { version: '2.3.3.5', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.3.3.4" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.3.3.5" />
 
 </head>
 <body>
@@ -123,7 +123,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.3.4</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.3.5</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -150,6 +150,7 @@
           <div class="settings-divider" role="separator"></div>
           <label class="source-select"><span>Erklärungsfenster</span><input id="help-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Radioskala</span><input id="radio-dial-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
+          <label class="source-select"><span>Nur passende Fenster</span><input id="matching-panels" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Laufband</span><input id="news-ticker-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Werbung Stumm</span><input id="ad-mute" class="settings-switch" type="checkbox" role="switch" /></label>
           <div class="settings-divider" role="separator"></div>
@@ -524,9 +525,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.3.3.4"></script>
+  <script defer src="./assets/stations.js?v=2.3.3.5"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.3.3.4"></script>
+  <script defer src="./assets/app.js?v=2.3.3.5"></script>
 </body>
 </html>

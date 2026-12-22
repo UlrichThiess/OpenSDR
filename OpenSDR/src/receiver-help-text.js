@@ -262,12 +262,21 @@ export const settingsHelp = [
         }
     },
     {
+        id: 'matching-panels',
+        text: {
+            de: 'Bei Ja erscheinen während des Empfangs der Empfänger und die zur Betriebsart passenden Fenster. Beim Empfangsstopp werden diese ausgeblendet. Bei Nein bleiben alle Fenster sichtbar. Position, Größe und Klappzustand bleiben erhalten.',
+            en: 'Shows the receiver and panels for the current mode during reception. They disappear when reception stops. No keeps all panels visible, with their positions, sizes and collapsed states preserved.',
+            fr: 'Affiche le récepteur et les panneaux adaptés au mode pendant la réception. Ils sont masqués à l’arrêt. Non conserve tous les panneaux visibles, leur position, leur taille et leur état.',
+            it: 'Durante la ricezione mostra il ricevitore e i pannelli adatti al modo selezionato. Al termine vengono nascosti. No mantiene visibili tutti i pannelli, conservando posizione, dimensioni e stato.'
+        }
+    },
+    {
         id: 'news-ticker-enabled',
         text: {
-            de: 'Zeigt neue RDS-/DLS- und TMC-/TPEG-Meldungen als Lauftext im Kopf an. Bei Ja bleibt der grüne Rahmen auch ohne Meldung sichtbar; bei Nein werden Rahmen und Lauftext ausgeblendet.',
-            en: 'Shows new RDS/DLS and TMC/TPEG messages as scrolling text in the header. When enabled, the green frame remains visible without a message. Disabling hides both frame and text.',
-            fr: 'Affiche les nouveaux messages RDS/DLS et TMC/TPEG en texte défilant dans l’en-tête. Le cadre vert reste visible même sans message. Désactiver masque le cadre et le texte.',
-            it: 'Mostra i nuovi messaggi RDS/DLS e TMC/TPEG come testo scorrevole nell’intestazione. Il bordo verde resta visibile anche senza messaggi. Disattivando, bordo e testo scompaiono.'
+            de: 'Zeigt neue RDS-, DLS-, TMC- und TPEG-Meldungen sowie decodierte RTTY-Zeilen in der Kopfzeile. Bei Ja bleibt der grüne Rahmen auch ohne Meldung sichtbar. Bei Nein werden Rahmen und Lauftext ausgeblendet.',
+            en: 'Shows new RDS/DLS, RTTY and TMC/TPEG messages as scrolling text in the header. When enabled, the green frame remains visible without a message. Disabling hides both frame and text.',
+            fr: 'Affiche les nouveaux messages RDS/DLS, RTTY et TMC/TPEG en texte défilant dans l’en-tête. Le cadre vert reste visible même sans message. Désactiver masque le cadre et le texte.',
+            it: 'Mostra i nuovi messaggi RDS/DLS, RTTY e TMC/TPEG come testo scorrevole nell’intestazione. Il bordo verde resta visibile anche senza messaggi. Disattivando, bordo e testo scompaiono.'
         }
     },
     {
@@ -431,10 +440,10 @@ export const interfaceHelp = [
     {
         id: 'news-ticker',
         text: {
-            de: 'Hier laufen neue RDS-/DLS- und TMC-/TPEG-Meldungen von rechts nach links. Bereits angezeigte Meldungen werden nicht wiederholt. In den Einstellungen kann das Laufband deaktiviert werden. Dabei wird auch der Rahmen ausgeblendet.',
-            en: 'New RDS/DLS and TMC/TPEG messages scroll here from right to left. Messages already shown are not repeated. The ticker can be disabled in Settings. This also hides its frame.',
-            fr: 'Les nouveaux messages RDS/DLS et TMC/TPEG défilent ici de droite à gauche. Les messages déjà affichés ne sont pas répétés. Le bandeau peut être désactivé dans les réglages. Son cadre est également masqué.',
-            it: 'Qui i nuovi messaggi RDS/DLS e TMC/TPEG scorrono da destra a sinistra. I messaggi già mostrati non vengono ripetuti. Il notiziario può essere disattivato nelle impostazioni. Anche il bordo viene nascosto.'
+            de: 'Hier laufen decodierte RTTY-Zeilen und neue RDS-, DLS-, TMC- und TPEG-Meldungen von rechts nach links. Bereits angezeigte Meldungen werden nicht wiederholt. In den Einstellungen kann das Laufband deaktiviert werden. Dabei wird auch der Rahmen ausgeblendet.',
+            en: 'New RDS/DLS, RTTY and TMC/TPEG messages scroll here from right to left. Messages already shown are not repeated. The ticker can be disabled in Settings. This also hides its frame.',
+            fr: 'Les nouveaux messages RDS/DLS, RTTY et TMC/TPEG défilent ici de droite à gauche. Les messages déjà affichés ne sont pas répétés. Le bandeau peut être désactivé dans les réglages. Son cadre est également masqué.',
+            it: 'Qui i nuovi messaggi RDS/DLS, RTTY e TMC/TPEG scorrono da destra a sinistra. I messaggi già mostrati non vengono ripetuti. Il notiziario può essere disattivato nelle impostazioni. Anche il bordo viene nascosto.'
         }
     },
     {

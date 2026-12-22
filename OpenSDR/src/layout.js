@@ -6,7 +6,7 @@ import { readLocal, writeLocal } from './preferences.js';
 export const layoutKey = 'websdr-layout-v3';
 const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
-const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rtty', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'video'], bottom: [], width: null, collapsed: { rtty: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
+const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver', 'rtty'], main: ['spectrum'], side: ['audio', 'stations', 'video'], bottom: [], width: null, collapsed: { rtty: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
 const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], spectrum: ['.spectrum-card', t('Signal')], rtty: ['.rtty-card', 'RTTY'], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T / T2'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Bandwahl') + ' / ' + t('Senderliste')] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'dvb', 'rds']);
 export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 477, rtty: 215, rds: 120, tmc: 180, dab: 300, video: 150, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
@@ -83,11 +83,26 @@ export function normalizeLayout(value) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes('rds')) || 'left';
         result[zone].splice(result[zone].indexOf('rds') + 1, 0, 'tmc');
     }
-    for (const [id, after] of [['dvb','dab'], ['rtty','dvb'], ['video','dvb']]) if (!used.has(id)) {
+    for (const [id, after] of [['dvb','dab'], ['video','dvb']]) if (!used.has(id)) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes(after));
         result[zone].splice(result[zone].indexOf(after)+1, 0, id);
     }
+    if (!used.has('rtty')) result.left.push('rtty');
     return result;
+}
+
+// Sichtbarkeit und gespeicherter Einklappzustand bleiben unabhaengig.
+export function receptionPanels(mode, playing, filter) {
+    const all = !filter, broadcast = mode === 'WBFM' || mode === 'DAB';
+    return {
+        receiver: all || playing,
+        rtty: all || (playing && mode === 'RTTY'),
+        dab: all || (playing && mode === 'DAB'),
+        dvb: all || (playing && mode === 'DVB'),
+        video: all || (playing && mode === 'DVB'),
+        rds: all || (playing && broadcast),
+        tmc: all || (playing && broadcast)
+    };
 }
 
 // Beide Seiten behalten ihre Breite; die mittleren drei Spalten teilen den Rest.
@@ -132,7 +147,7 @@ function groupSettings() {
     tuning.replaceWith(settings, mode);
 }
 
-export function initLayout({ onStorageError = () => {} } = {}) {
+export function initLayout({ onStorageError = () => {}, migrateRtty = false } = {}) {
     let savingEnabled = true;
     let storageReported = false;
     groupSettings();
@@ -159,7 +174,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
     let width = null;
     let leftWidth = null;
     let heights = {};
-    let collapsed = {};
+    let collapsed = {}, pendingReveal;
 
     function revealPanel(panel) {
         const zone = panel.parentElement;
@@ -193,13 +208,13 @@ export function initLayout({ onStorageError = () => {} } = {}) {
 
     function updateZones() {
         for (const [name, zone] of Object.entries(zones)) {
-            const occupied = !!zone.querySelector('.dock-panel:not(.is-dragging), .dock-placeholder');
+            const occupied = [...zone.children].some(panel => !panel.hidden && !panel.classList.contains('is-dragging'));
             zone.classList.toggle('is-empty', !occupied);
             layout.classList.toggle(`has-${name}`, occupied);
         }
         let minimum = 260;
         for (const name of ['top', 'bottom']) {
-            const children = [...zones[name].querySelectorAll(':scope > .dock-panel, :scope > .dock-placeholder')];
+            const children = [...zones[name].children].filter(panel => !panel.hidden);
             const panelId = (panel) => panel.dataset.panel || panel.dataset.placeholder;
             const manual = children.some((panel) => !collapsed[panelId(panel)] && heights[panelId(panel)]);
             const fitted = manual || (children.length && children.every((panel) => fixedPanels.has(panelId(panel)) || collapsed[panelId(panel)]));
@@ -251,7 +266,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
     }
 
     function animateReflow(change, moving = drag?.panel) {
-        const elements = Object.values(panels).filter((panel) => panel !== moving);
+        const elements = Object.values(panels).filter((panel) => panel !== moving && !panel.hidden);
         elements.forEach((panel) => panel.getAnimations().forEach((animation) => animation.cancel()));
         const before = new Map(elements.map((panel) => [panel, panel.getBoundingClientRect()]));
         change(); updateZones();
@@ -309,7 +324,7 @@ export function initLayout({ onStorageError = () => {} } = {}) {
         const atEnd = zoneRect.height > 0 && y >= zoneRect.bottom - 64;
         // Der Rahmen bleibt unter der Maus stabil, waehrend Nachbarn umsortieren.
         if (!atEnd && placeholder.parentElement === zone && y >= rect.top && y <= rect.bottom) return;
-        const children = [...zone.querySelectorAll(':scope > .dock-panel:not(.is-dragging)')];
+        const children = [...zone.querySelectorAll(':scope > .dock-panel:not(.is-dragging)')].filter(panel => !panel.hidden);
         // Layoutkoordinaten ignorieren die kurzzeitige Verschiebeanimation.
         const index = atEnd ? children.length : insertionIndex(children.map((child) => ({ top: zoneRect.top + child.offsetTop - zone.scrollTop, height: child.offsetHeight })), y);
         const next = children[index] || null;
@@ -398,7 +413,9 @@ export function initLayout({ onStorageError = () => {} } = {}) {
             if (!event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
             event.preventDefault();
             if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-                const sibling = event.key === 'ArrowUp' ? panel.previousElementSibling : panel.nextElementSibling;
+                const direction = event.key === 'ArrowUp' ? 'previousElementSibling' : 'nextElementSibling';
+                let sibling = panel[direction];
+                while (sibling?.hidden) sibling = sibling[direction];
                 if (sibling) { if (event.key === 'ArrowUp') sibling.before(panel); else sibling.after(panel); }
             } else {
                 const order = ['left', 'main', 'side'];
@@ -502,6 +519,10 @@ export function initLayout({ onStorageError = () => {} } = {}) {
     main.append(layout, announcement);
     layout.append(zones.top, zones.left, zones.main, zones.side, splitters.left, splitters.side, zones.bottom);
     const config = readLocal(key);
+    // Nur die unveraenderte linke Standardspalte aus 2.3.3.4 umstellen.
+    if (migrateRtty && Array.isArray(config?.left) && config.left.join(',') === 'settings,presets,mode,dab,dvb,rtty,rds,tmc,receiver') {
+        config.left = [...initial.left];
+    }
     restore(config);
     const fitHeight = () => {
         const top = layout.getBoundingClientRect().top + window.scrollY;
@@ -535,9 +556,23 @@ export function initLayout({ onStorageError = () => {} } = {}) {
     });
     for (const panel of Object.values(panels)) sizeObserver.observe(panel);
     window.addEventListener('pagehide', save);
-    return { snapshot, showPanel(id, reveal = false) {
+    function setReception(mode, playing, filter) {
+        const visibility = receptionPanels(mode,playing,filter);
+        if (pendingReveal && pendingReveal.mode !== mode) pendingReveal = null;
+        const changes = Object.keys(visibility).filter(id => Boolean(panels[id].hidden) !== !visibility[id]);
+        if (!changes.length) return;
+        if (drag && changes.includes(drag.panel.dataset.panel)) finishDrag(true);
+        for (const id of changes) panels[id].hidden = !visibility[id];
+        updateZones();
+        if (pendingReveal && !panels[pendingReveal.id].hidden) {
+            panels[pendingReveal.id].scrollIntoView?.({ block:'nearest', inline:'nearest' });
+            pendingReveal = null;
+        }
+    }
+    return { snapshot, setReception, showPanel(id, reveal = false) {
         if (collapsed[id]) { setCollapsed(id, false); save(); }
-        if (reveal) panels[id].scrollIntoView?.({ block:'nearest', inline:'nearest' });
+        if (reveal && panels[id].hidden) pendingReveal = { id, mode:id === 'video' ? 'DVB' : id.toUpperCase() };
+        else if (reveal) panels[id].scrollIntoView?.({ block:'nearest', inline:'nearest' });
     }, setPanelMinimum(id, height) {
         const panel = panels[id]; if (!panel || !Number.isFinite(height)) return;
         const minimum = Math.max(panelMinHeight(id), Math.ceil(height));

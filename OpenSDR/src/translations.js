@@ -461,6 +461,7 @@ const rows = [
     ["Daten · Satelliten · SRD", "Données · Satellites · SRD", "Dati · Satelliti · SRD"],
     ["Locator", "Locator", "Locator"], ["Umkreis", "Rayon", "Raggio"], ["Relais", "Relais", "Ripetitore"], ["Umkreis (km)", "Rayon (km)", "Raggio (km)"],
     ["Weltkarte…", "Carte du monde…", "Mappa mondiale…"],
+    ["Nur passende Fenster", "Panneaux adaptés uniquement", "Solo pannelli pertinenti"],
     ["Radioskala", "Cadran radio", "Scala radio"], ["Radioskala filtern", "Filtrer le cadran", "Filtra la scala radio"],
     ["Skala: Ort, Sender, ICAO …", "Cadran : lieu, station, OACI …", "Scala: luogo, stazione, ICAO …"],
     ["Amateurfunk", "Radioamateur", "Radioamatori"], ["UKW-Radio", "Radio FM", "Radio FM"],

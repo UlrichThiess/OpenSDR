@@ -93,7 +93,8 @@ import { countries, europe, browserCountry } from './band-plans.js';
 import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
 window.OpenSDRStartup?.setDiagnostics(consoleDiagnostics);
-const preferences = normalizePreferences(readLocal(preferencesKey));
+const storedPreferences = readLocal(preferencesKey);
+const preferences = normalizePreferences(storedPreferences);
 let automaticCountries = [browserCountry], stationRange = null;
 function dialCountries() {
     if (isKiwi()) {
@@ -356,7 +357,22 @@ async function searchDabChannels() {
     else showMessage(t('DAB-Suche abgebrochen. Die bisherige Kanalliste bleibt erhalten.'));
 }
 
+function updateReceptionPanels() {
+    layout.setReception(state.mode, state.playing, $('matching-panels').checked);
+}
+
+function updateModeSettings() {
+    const broadcast = state.mode === 'WBFM' || state.mode === 'DAB';
+    const ticker = $('news-ticker-enabled');
+    const showTicker = broadcast || state.mode === 'RTTY';
+    ticker.closest('label').hidden = !showTicker;
+    $('ad-mute').closest('label').hidden = !broadcast;
+    newsTicker.setEnabled(showTicker && ticker.checked);
+    if (!broadcast) adMute.reset();
+}
+
 function status(label, kind = '') {
+    updateReceptionPanels();
     if (kind !== 'connected') signalCapture.cancel();
     if (state.mode === 'RTTY') rtty.sync(state,receiverSource(),kind === 'connected');
     if (kind !== 'connected') { audioPlayer.analysis.reset(); audioPlayer.filter.reset(); rfLevel.reset(); }
@@ -524,6 +540,8 @@ function changeMode(mode, bandwidth = null, hz = state.hz) {
     cancelDabSearch();
     if (state.mode !== mode) { state.tunedStation = undefined; levels.reset(); lastSpectrumTime = 0; }
     state.mode = mode;
+    updateReceptionPanels();
+    updateModeSettings();
     document.querySelectorAll('.mode').forEach((button) => {
         const active = button.dataset.mode === mode;
         button.classList.toggle('active', active);
@@ -1875,7 +1893,8 @@ function wireControls() {
         $('usb-start-dialog').close();
         $('connect').click();
     });
-    $('news-ticker-enabled').addEventListener('change', () => newsTicker.setEnabled($('news-ticker-enabled').checked));
+    $('matching-panels').addEventListener('change', updateReceptionPanels);
+    $('news-ticker-enabled').addEventListener('change', updateModeSettings);
     wireFrequencyEditor();
     const modeButtons = document.querySelectorAll('.mode');
     modeButtons.forEach(button => button.addEventListener('click', () => {
@@ -2189,7 +2208,8 @@ function loop(time) {
 translateDocument();
 initBrandLinks();
 initVersionCheck({ version: $('app-version'), button: $('version-check'), update: $('version-update') });
-const layout = initLayout({ onStorageError: () => showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true) });
+const layout = initLayout({ migrateRtty: storedPreferences?.controls?.['matching-panels'] === undefined,
+    onStorageError: () => showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true) });
 function setSettingsSavingEnabled(enabled) {
     preferencesReady = enabled;
     layout.setSavingEnabled(enabled);
@@ -2235,6 +2255,8 @@ kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, o
     initialSelection: preferences.kiwiSelection, onSelectionChange: persistPreferences,
     onReload: () => { persistPreferences(); return reloadSettings(); } });
 const rtty = initRtty({ $,
+    onText: text => newsTicker.addRtty(text),
+    onReset: () => newsTicker.reset(),
     onProfile: profile => {
         if (profile && Number($('bandwidth').value) !== profile.bandwidthHz) {
             $('bandwidth').value = String(profile.bandwidthHz);

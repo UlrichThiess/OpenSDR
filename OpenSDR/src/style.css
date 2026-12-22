@@ -670,7 +670,7 @@ main { padding: 6px 0; min-width: 0; }
 /* Kleine, per Maus und Tastatur bedienbare Einstellungsablage. */
 .settings-dropdown { position: relative; flex: 0 0 auto; }
 .settings-menu { position: fixed; top: 8px; left: 8px; z-index: 1000; width: max-content; min-width: min(280px, calc(100vw - 16px)); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; padding: 5px; background: #172637; border: 1px solid #405b6e; border-radius: 8px; box-shadow: 0 8px 24px #0008; }
-.settings-menu[hidden] { display: none; }
+.settings-menu[hidden], .settings-menu .source-select[hidden], .dock-panel[hidden] { display: none; }
 .settings-menu #rc28-toggle { display: flex; align-items: center; gap: 8px; padding-inline: 7px; }
 #rc28-toggle::before { content: '▸'; flex: 0 0 14px; font-size: 18px; line-height: 1; text-align: center; }
 #rc28-toggle[aria-expanded=true]::before { content: '▾'; }

@@ -68,7 +68,7 @@ class Element {
     }
 }
 function memory() { const data = new Map(); return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) }; }
-function fixture(storage, run) {
+function fixture(storage, run, migrateRtty = false) {
     storage = { ...storage }; // Ein neues Storage-Objekt wie in einer neu geladenen Seite.
     const root = new Element('document'), main = new Element('main'), workspace = new Element(); workspace.className = 'workspace'; main.append(workspace); root.append(main);
     const make = (cls, parent = workspace) => { const el = new Element(); el.className = cls; parent.append(el); return el; };
@@ -88,7 +88,7 @@ function fixture(storage, run) {
     const previous = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
     for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     try {
-        let errors = 0; const layout = initLayout({ onStorageError: () => errors++ });
+        let errors = 0; const layout = initLayout({ migrateRtty, onStorageError: () => errors++ });
         const panels = Object.fromEntries(root.querySelectorAll('.dock-panel').map(panel => [panel.dataset.panel, panel]));
         run({ layout, panels, window, root, frames, errors: () => errors });
     } finally { for (const [key, descriptor] of Object.entries(previous)) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }
@@ -418,4 +418,58 @@ test('DVB-Video passt per Doppelklick auf Titel und Hoehengriff das Bildformat a
         assert.equal(layout.snapshot().heights.video, 414);
     });
     fixture(storage, ({layout}) => assert.equal(layout.snapshot().heights.video, 414));
+});
+
+test('Nur passende Fenster folgt Empfang und Betriebsart. Nein stellt auch im Stillstand alle Fenster wieder her',()=>{
+    const storage = memory();
+    storage.setItem(layoutKey, JSON.stringify({top:['rtty'],bottom:['rds','tmc'], heights:{rtty:407,tmc:280},
+        collapsed:{tmc:false,dab:true,rtty:false}}));
+    fixture(storage,({layout,panels,root})=>{
+        const original = layout.snapshot();
+        const dynamic = ['receiver','rtty','dab','dvb','video','rds','tmc'];
+        const visible = () => dynamic.filter(id=>!panels[id].hidden);
+        for (const [mode,ids] of [
+            ['WBFM',['receiver','rds','tmc']], ['DAB',['receiver','dab','rds','tmc']],
+            ['DVB',['receiver','dvb','video']], ['RTTY',['receiver','rtty']],
+            ...['AM','NBFM','CW','LSB','USB'].map(mode=>[mode,['receiver']])
+        ]) {
+            for (const playing of [true,false]) {
+                layout.setReception(mode,playing,true);
+                assert.deepEqual(visible(),playing ? ids : [],mode);
+                for (const id of ['mode','settings','stations','presets','audio','spectrum']) assert.ok(!panels[id].hidden,id);
+                const dock = root.querySelector('.dock-layout');
+                assert.equal(dock.classList.contains('has-top'),playing && mode==='RTTY');
+                assert.equal(dock.classList.contains('has-bottom'),playing && ids.includes('tmc'));
+                assert.deepEqual(layout.snapshot(),original);
+                layout.setReception(mode,playing,false);
+                assert.deepEqual(visible(),dynamic);
+                assert.equal(panels.rtty.style.height,'407px');
+                assert.deepEqual(layout.snapshot(),original);
+            }
+        }
+        layout.setReception('RTTY',false,true);
+        layout.showPanel('rtty',true);
+        assert.equal(panels.rtty.hidden,true);
+        layout.setReception('RTTY',true,true);
+        assert.equal(panels.rtty.hidden,false);
+        layout.setReception('AM',false,true);
+        layout.reset();
+        assert.equal(panels.receiver.hidden,true);
+        assert.equal(layout.snapshot().left.at(-1),'rtty');
+    });
+});
+
+test('RTTY steht anfangs links unten. Individuelle Positionen bleiben beim Laden erhalten',()=>{
+    const previous = ['settings','presets','mode','dab','dvb','rtty','rds','tmc','receiver'];
+    for (const [config, migrate, expected] of [
+        [{left:previous},true,'rtty'], [{left:previous},false,'receiver'],
+        [{main:['dvb'],side:['stations']},true,'rtty']
+    ]) {
+        const storage = memory();
+        storage.setItem(layoutKey,JSON.stringify(config));
+        fixture(storage,({layout})=>assert.equal(layout.snapshot().left.at(-1),expected),migrate);
+    }
+    const storage = memory();
+    storage.setItem(layoutKey,JSON.stringify({top:['rtty']}));
+    fixture(storage,({layout})=>assert.deepEqual(layout.snapshot().top,['rtty']),true);
 });

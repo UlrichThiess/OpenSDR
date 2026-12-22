@@ -20,7 +20,7 @@ const description = p => number.format(p.baud)+' Bd · '+p.shiftHz+' Hz';
 
 // Pro Sitzung nur den aktuellen Empfang halten. Beim Stoppen bleibt der
 // letzte Text zum Lesen und Kopieren stehen. Paketluecken trennen Zeichen.
-export function initRtty({ $, onProfile, onCopy }) {
+export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
     const profile = $('rtty-profile'), polarity = $('rtty-polarity'), caption = $('rtty-caption');
     const status = $('rtty-status'), tones = $('rtty-tones'), output = $('rtty-text');
     const copy = $('rtty-copy'), clear = $('rtty-clear');
@@ -41,6 +41,7 @@ export function initRtty({ $, onProfile, onCopy }) {
     }
     function reset() {
         decoder = gaps = undefined;
+        onReset();
         updateStatus();
     }
     function settings() {
@@ -62,7 +63,7 @@ export function initRtty({ $, onProfile, onCopy }) {
     copy.addEventListener('click', event => {
         copyText(output.textContent).then(()=>onCopy(event,true),()=>onCopy(event,false));
     });
-    clear.addEventListener('click',()=>setText(''));
+    clear.addEventListener('click',()=>{ setText(''); onReset(); });
     profile.options[0].textContent = label('auto');
     setText('');
     updateStatus();
@@ -97,11 +98,15 @@ export function initRtty({ $, onProfile, onCopy }) {
             const gap = typeof gapCount === 'boolean' ? gapCount : gaps != null && gapCount > gaps;
             gaps = gapCount;
             if (!decoder || rate !== sampleRate || gap) {
+                if (decoder) onReset();
                 rate = sampleRate;
                 decoder = new RttyDecoder(rate,selected,polarity.value);
             }
             const text = decoder.push(samples);
-            if (text) setText(output.textContent+text);
+            if (text) {
+                setText(output.textContent+text);
+                onText(text);
+            }
             updateStatus();
         }
     };

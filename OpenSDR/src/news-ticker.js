@@ -48,11 +48,35 @@ export function initNewsTicker(element, enabled = true) {
     };
     new ResizeObserver(() => { if (animation && !reduced) run(position()); }).observe(viewport);
     element.hidden = !enabled;
-    return {
+    // Nicht jedes Zeichen als Meldung starten. Ganze Zeilen, lange
+    // Texte in Abschnitten und bei Sendepausen auch den Rest uebernehmen.
+    let line = '', lineTimer;
+    const discardLine = () => {
+        clearTimeout(lineTimer);
+        line = '';
+    };
+    const flushLine = () => {
+        if (line.trim()) ticker.add('RTTY',line);
+        discardLine();
+    };
+    const ticker = {
+        addRtty(text) {
+            if (!enabled) return;
+            clearTimeout(lineTimer);
+            for (const char of text) {
+                if (char === '\n' || char === '\r') flushLine();
+                else {
+                    line += char;
+                    if (line.length >= 80 || (line.length >= 48 && char === ' ')) flushLine();
+                }
+            }
+            if (line) lineTimer = setTimeout(flushLine,1200);
+        },
         setEnabled(value) {
             enabled = Boolean(value);
             element.hidden = !enabled;
             if (!enabled) {
+                discardLine();
                 for (const entry of entries) seen.add(entry.message);
                 hide();
             }
@@ -75,9 +99,11 @@ export function initNewsTicker(element, enabled = true) {
             if (!animation || !reduced) run(x);
         },
         reset() {
+            discardLine();
             remember(position());
             // Wiederholungsschutz gilt bis zum Neuladen, auch nach Senderwechseln.
             hide();
         }
     };
+    return ticker;
 }

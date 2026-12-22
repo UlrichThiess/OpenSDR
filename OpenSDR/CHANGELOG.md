@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.3.5 – Fenster nach Betriebsart und RTTY im Laufband
+
+- **Nur passende Fenster** unter **Radioskala** ist standardmäßig eingeschaltet. Bei Empfangsstopp blendet OpenSDR die Empfänger- und Decoderfenster aus. **Nein** zeigt jederzeit alle Fenster an.
+- Das RTTY-Fenster steht im Standardlayout links unten. Das Laufband zeigt auch decodierte Funkfernschreiben an.
+- **Laufband** ist bei WFM, DAB und RTTY verfügbar, **Werbung Stumm** bei WFM und DAB.
+
 ## 2.3.3.4 – RTTY-Decoder
 
 - **RTTY** oder Taste **R** öffnet ein eigenes Fenster für Funkfernschreiben. Der ITA2-Decoder erkennt die Polarität automatisch und verarbeitet lokale Empfänger sowie KiwiSDR.
