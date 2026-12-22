@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.2.16 – Locator-Raster auf der MUF-Weltkarte
+
+- Der Schalter „Locator“ neben „Tag/Nacht“ blendet auf der MUF- und foF2-Karte das Maidenhead-Raster ein. Er ist beim Start ausgeschaltet.
+- Mit zunehmendem Zoom wechselt die Beschriftung von Feldern wie JN über Quadrate wie JN37 zu Kleinfeldern wie JN37SV. Am Mauszeiger erscheint jeweils der nächstfeinere Locator.
+- Mit aktivem Raster lässt sich weiter hineinzoomen. Beim Ausschalten bleibt der Kartenausschnitt erhalten.
+
 ## 2.3.2.15 – Tag/Nacht-Schalter und Ladeanzeige
 
 - Neben „Deckkraft“ schaltet „Tag/Nacht“ auf der MUF- und foF2-Karte die Schattierung und die Trennlinie gemeinsam ein oder aus. Bei ausgeschalteter Anzeige pausiert die minütliche Aktualisierung der Tag-Nacht-Grenze.

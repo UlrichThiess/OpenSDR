@@ -1,6 +1,7 @@
-import { locatorCenter, greatCircleRoute } from './locator.js';
+import { locatorCenter, locatorAt, greatCircleRoute } from './locator.js';
 import { mufFeed, fetchMuf, mufBandState, mufLevels, fof2Levels } from './muf.js';
 import { mapColors, mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
+import { locatorLevel } from './muf-locators.js';
 import { mt, mufReading, mufNumber, mufStatus, mufTime } from './muf-text.js';
 import { kt } from './kiwi-i18n.js';
 import { stationBandName } from './station-view.js';
@@ -18,15 +19,17 @@ function pathLabel(label, { bearing, km }) {
 }
 
 // Die Peillinien liegen auf einer eigenen Zeichenflaeche ueber der Karte.
-export function drawMufPaths(ctx, view, home, cursor) {
+export function drawMufPaths(ctx, view, home, cursor, showLocators = false) {
     ctx.clearRect(0,0,view.width,view.height);
-    if (!home || !cursor || cursor.x < 0 || cursor.y < 0 || cursor.x > view.width || cursor.y > view.height) return '';
+    if (!cursor || cursor.x < 0 || cursor.y < 0 || cursor.x > view.width || cursor.y > view.height) return '';
     const target = view.location(cursor.x,cursor.y);
+    const code = showLocators ? locatorAt(target, locatorLevel(view).length + 2) : '';
+    if (!home) return code;
     const short = greatCircleRoute(home, target);
     const long = greatCircleRoute(home, target, { longPath:true });
     drawRoute(ctx, view, long.points, { dashed:true });
     drawRoute(ctx, view, short.points);
-    return pathLabel('SP', short) + ' · ' + pathLabel('LP', long);
+    return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join(' · ');
 }
 
 export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) {
@@ -54,17 +57,19 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
         <div class="muf-toolbar">
             <label><span class="muf-opacity-label"></span><input type="range" min="0" max="95" value="45"></label>
             <label><span class="muf-daylight-label"></span><input id="muf-daylight" class="settings-switch" type="checkbox" role="switch" checked></label>
+            <label><span class="muf-locators-label"></span><input id="muf-locators" class="settings-switch" type="checkbox" role="switch"></label>
             <output class="muf-position"></output>
         </div>`;
     doc.body.append(dialog);
     const $ = sel => dialog.querySelector(sel);
     const canvas = $('canvas'), route = $('.muf-route');
-    const opacity = $('input[type=range]'), daylight = $('#muf-daylight');
+    const opacity = $('input[type=range]'), daylight = $('#muf-daylight'), locators = $('#muf-locators');
     const layer = $('.muf-layer'), status = $('.muf-status'), time = $('.muf-time');
     const refresh = $('.muf-refresh'), position = $('.muf-position');
     $('#muf-title').textContent = mt('title');
     $('.muf-opacity-label').textContent = mt('opacity');
     $('.muf-daylight-label').textContent = mt('daylight');
+    $('.muf-locators-label').textContent = mt('locators');
     $('.muf-close').setAttribute('aria-label', kt('close'));
     refresh.setAttribute('aria-label', mt('refresh'));
     refresh.dataset.help = mt('refresh');
@@ -154,7 +159,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
             const ctx = canvas.getContext('2d');
             ctx.setTransform(ratio,0,0,ratio,0,0);
             render ??= mufRenderer(() => doc.createElement('canvas'));
-            render(ctx, view, states[mode].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null);
+            render(ctx, view, states[mode].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked);
             route.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
             inspect(cursor?.x, cursor?.y);
         });
@@ -178,7 +183,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     function zoom(factor, x, y) {
         if (!view) return;
         if (x != null) centered = false;
-        view = zoomAt(view,x ?? view.width/2,y ?? view.height/2,factor);
+        view = zoomAt(view,x ?? view.width/2,y ?? view.height/2,factor,locators.checked);
         if (centered && home) view = mapView(view.width,view.height,home,view.zoom);
         position.textContent = '';
         draw();
@@ -186,7 +191,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     function inspect(x,y) {
         cursor = x == null ? null : {x,y};
         if (!view) return;
-        position.textContent = drawMufPaths(route.getContext('2d'), view, home, cursor);
+        position.textContent = drawMufPaths(route.getContext('2d'), view, home, cursor, locators.checked);
     }
     canvas.addEventListener('pointerdown', e => {
         if (e.button !== 0 || !view || drag) return;
@@ -238,6 +243,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
         e.stopPropagation();
     });
     opacity.addEventListener('input', draw);
+    locators.addEventListener('change', draw);
     daylight.addEventListener('change', () => {
         sync();
         draw();

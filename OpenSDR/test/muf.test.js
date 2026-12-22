@@ -409,6 +409,11 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         assert.equal(dialog.querySelector('.muf-opacity-label').textContent,'Deckkraft');
         assert.equal(dialog.querySelector('.muf-daylight-label').textContent,'Tag/Nacht');
         assert.equal(daylight.checked,true);
+        const locators = dialog.querySelector('#muf-locators');
+        const toggle = dialog.innerHTML.match(/<input id="muf-locators"[^>]+>/)[0];
+        assert.match(toggle,/class="settings-switch" type="checkbox" role="switch"/);
+        assert.doesNotMatch(toggle,/checked/);
+        assert.equal(dialog.querySelector('.muf-locators-label').textContent,'Locator');
         key(item,'ArrowLeft');
         assert.equal(doc.activeElement,mark);
         key(mark,'ArrowUp');
@@ -435,6 +440,13 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         }
         assert.equal(requests,1);
         frame();
+        const beforeGrid = draws;
+        locators.checked = true;
+        locators.dispatchEvent(new Event('change'));
+        assert.equal(draws,beforeGrid+1);
+        assert.equal(daylight.checked,true);
+        assert.equal(requests,1);
+        frame();
         const initial = draws;
         daylight.checked = false;
         daylight.dispatchEvent(new Event('change'));
@@ -448,6 +460,7 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         dialog.close();
         muf.open();
         assert.equal(daylight.checked,false);
+        assert.equal(locators.checked,true);
         frame();
         t.mock.timers.tick(60000);
         assert.equal(draws,initial+3);

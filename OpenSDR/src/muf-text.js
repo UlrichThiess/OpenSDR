@@ -12,6 +12,7 @@ const labels = {
     failed:['Aktualisierung fehlgeschlagen','Update failed','Échec de la mise à jour','Aggiornamento non riuscito','Error al actualizar','Bijwerken mislukt','Aktualizacja nie powiodła się','Falha na atualização'],
     retrieved:['Abruf','Retrieved','Consultation','Scaricamento','Consulta','Opgehaald','Pobrano','Consulta'],
     refresh:['Aktualisieren','Refresh','Actualiser','Aggiorna','Actualizar','Bijwerken','Odśwież','Atualizar'],
+    locators:['Locator','Locator','Locator','Locator','Localizador','Locator','Lokator','Localizador'],
     daylight:['Tag/Nacht','Day/night','Jour/nuit','Giorno/notte','Día/noche','Dag/nacht','Dzień/noc','Dia/noite'],
     opacity:['Deckkraft','Opacity','Opacité','Opacità','Opacidad','Dekking','Krycie','Opacidade'],
 };

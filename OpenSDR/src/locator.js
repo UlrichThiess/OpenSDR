@@ -8,6 +8,21 @@ export function normalizeLocator(value) {
     return /^[A-R]{2}\d{2}(?:[A-X]{2}(?:\d{2})?)?$/.test(code) ? code : '';
 }
 
+// Ganzzahlige Schritte wie bei locatorBounds, von Suedwesten aus gezaehlt.
+const locatorPairs = [[2400,18,65],[240,10,48],[10,24,65],[1,10,48]];
+export function locatorAt({lat,lon}, length = 6) {
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180) || ![2,4,6,8].includes(length)) return '';
+    // Rundungsfehler an der Sued- und Westkante ausgleichen.
+    const x = lon === 180 ? 0 : Math.min(43199, Math.floor((lon+180)*120 + 1e-10));
+    const y = Math.min(43199, Math.floor((lat+90)*240 + 1e-10));
+    let code = '';
+    for (const [step,base,start] of locatorPairs) {
+        code += String.fromCharCode(start + Math.floor(x/step)%base, start + Math.floor(y/step)%base);
+        if (code.length === length) break;
+    }
+    return code;
+}
+
 export function locatorBounds(value) {
     const code = normalizeLocator(value);
     if (!code) return null;

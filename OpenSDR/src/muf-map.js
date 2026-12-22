@@ -1,6 +1,7 @@
 import borders from './kiwi-country-regions.js';
 import { wrapLongitude } from './muf.js';
 import { mufNumber } from './muf-text.js';
+import { drawLocatorGrid, drawLocatorLabels, locatorZoomLimit } from './muf-locators.js';
 
 // Je eine Farbe zwischen zwei benachbarten Isolinien.
 export const mufColors = ['#5450b6','#386bdd','#148ed7','#10b4bc','#23bf87','#a0cb53','#f3c044','#ff8241','#ed496a'];
@@ -20,12 +21,18 @@ function layer(createCanvas, width, height) {
 function geography(createCanvas) {
     const ctx = layer(createCanvas, 360 * scale, 180 * scale);
     ctx.scale(scale, scale);
+    paintGeography(ctx, 1/scale);
+    return ctx.canvas;
+}
+
+function paintGeography(ctx, unit, west = -180, south = -90, east = 180, north = 90) {
     ctx.fillStyle = '#091d32';
     ctx.fillRect(0,0,360,180);
     ctx.fillStyle = '#415976';
-    ctx.lineWidth = .16;
+    ctx.lineWidth = .96 * unit;
     ctx.strokeStyle = '#96acc0';
-    for (const [, , rings] of borders) {
+    for (const [, [left,bottom,right,top], rings] of borders) {
+        if (right < west || left > east || top < south || bottom > north) continue;
         ctx.beginPath();
         for (const ring of rings) {
             for (let i = 0; i < ring.length; i++) {
@@ -38,14 +45,13 @@ function geography(createCanvas) {
         ctx.fill('evenodd');
         ctx.stroke();
     }
-    ctx.lineWidth = .14;
+    ctx.lineWidth = .84 * unit;
     for (let x = 0; x <= 360; x += 30) {
         ctx.strokeStyle = x === 180 ? '#bed8e890' : '#bed8e83f';
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x,180); ctx.stroke();
         if (x > 180) continue;
         ctx.beginPath(); ctx.moveTo(0,x); ctx.lineTo(360,x); ctx.stroke();
     }
-    return ctx.canvas;
 }
 
 // Beim Rueckgriff auf einzelne Sonden dieselben Schwellen wie bei KC2G
@@ -99,6 +105,11 @@ function propagation(createCanvas, field) {
     ctx.putImageData(image,0,0);
     const stroke = layer(createCanvas, 360 * scale, 180 * scale);
     stroke.scale(scale, scale);
+    paintContours(stroke,lines,1/scale);
+    return { colors:ctx.canvas, contours:stroke.canvas, lines };
+}
+
+function paintContours(stroke, lines, unit) {
     stroke.beginPath();
     for (const {path} of lines) {
         for (let i = 0; i < path.length; i++) {
@@ -109,9 +120,26 @@ function propagation(createCanvas, field) {
     }
     stroke.lineJoin = 'round';
     stroke.lineCap = 'round';
-    stroke.lineWidth = .77; stroke.strokeStyle = '#0413228a'; stroke.stroke();
-    stroke.lineWidth = .32; stroke.strokeStyle = '#edffffdc'; stroke.stroke();
-    return { colors:ctx.canvas, contours:stroke.canvas, lines };
+    stroke.lineWidth = 4.62 * unit; stroke.strokeStyle = '#0413228a'; stroke.stroke();
+    stroke.lineWidth = 1.92 * unit; stroke.strokeStyle = '#edffffdc'; stroke.stroke();
+}
+
+// Bei grossem Zoom die vorhandenen Vektorgrenzen direkt in den Ausschnitt
+// zeichnen. Die Groesse der zwischengespeicherten Weltkarte bleibt konstant.
+function drawDetail(ctx, view, x, overlay, opacity) {
+    const {w,h,top,width,height} = view;
+    const sx = w / 360, sy = h / 180, unit = 2 / (sx + sy);
+    ctx.save();
+    ctx.translate(x,top);
+    ctx.scale(sx,sy);
+    paintGeography(ctx,unit,-x/sx-180,90-(height-top)/sy,(width-x)/sx-180,90+top/sy);
+    if (overlay) {
+        ctx.globalAlpha = opacity;
+        ctx.drawImage(overlay.colors,0,0,360,180);
+        ctx.globalAlpha = 1;
+        paintContours(ctx,overlay.lines,unit);
+    }
+    ctx.restore();
 }
 
 export function mapView(width, height, center, zoom = 1) {
@@ -127,8 +155,10 @@ export function mapView(width, height, center, zoom = 1) {
     };
 }
 
-export function zoomAt(view, x, y, factor) {
-    const zoom = clamp(view.zoom * factor, 1, 6);
+export function zoomAt(view, x, y, factor, showLocators = false) {
+    // Beim Ausblenden des Rasters den aktuellen Ausschnitt beibehalten.
+    const limit = showLocators ? locatorZoomLimit(view) : 6;
+    const zoom = clamp(view.zoom * factor, 1, Math.max(view.zoom,limit));
     const anchor = view.location(x,y), ratio = view.zoom / zoom;
     return mapView(view.width, view.height, {
         lon:anchor.lon + (view.width/2-x)*360/view.w*ratio,
@@ -215,7 +245,7 @@ export function drawRoute(ctx, view, points, { dashed = false } = {}) {
     ctx.restore();
 }
 
-function drawLabels(ctx, view, lines, pins) {
+function drawLabels(ctx, view, lines, pins, reserveLabels) {
     ctx.font = '600 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -225,13 +255,14 @@ function drawLabels(ctx, view, lines, pins) {
         for (let i = 0; i < path.length; i += 4) {
             const [x,y] = view.project(path[i][1],path[i][0]);
             if (x < 19 || y < 14 || x > view.width-19 || y > view.height-14) continue;
-            if (pins.some(p => Math.abs(p.x-x)<p.r && Math.abs(p.y-y)<20)) continue;
+            if (pins.some(p => Math.abs(p.x-x)<p.r+9 && Math.abs(p.y-y)<20)) continue;
             if (positions.some(p => (p.x-x)**2 + (p.y-y)**2 < (level === p.level ? 210 : 45)**2)) continue;
             positions.push({x,y,level});
         }
     }
     for (const {x,y,level} of positions) {
         const text = mufNumber(level), w = ctx.measureText(text).width + 10;
+        if (reserveLabels) pins.push({x,y,r:w/2+2});
         ctx.fillStyle = '#071523df';
         ctx.beginPath(); ctx.roundRect(x-w/2,y-8,w,16,5); ctx.fill();
         ctx.fillStyle = '#f3fbff';
@@ -242,7 +273,7 @@ function drawLabels(ctx, view, lines, pins) {
 export function mufRenderer(createCanvas) {
     const base = geography(createCanvas);
     let last, overlay;
-    return function draw(ctx, view, field, home, opacity, daylightTime = Date.now()) {
+    return function draw(ctx, view, field, home, opacity, daylightTime = Date.now(), showLocators = false) {
         if (last !== field) {
             last = field;
             overlay = field ? propagation(createCanvas, field) : null;
@@ -254,6 +285,10 @@ export function mufRenderer(createCanvas) {
         ctx.clearRect(0,0,width,height);
         for (const x of [left-w, left, left+w]) {
             if (x >= width || x+w <= 0) continue;
+            if (view.zoom > 6) {
+                drawDetail(ctx,view,x,overlay,opacity);
+                continue;
+            }
             ctx.drawImage(base,x,top,w,h);
             if (overlay) {
                 ctx.globalAlpha = opacity;
@@ -263,25 +298,27 @@ export function mufRenderer(createCanvas) {
             }
         }
         if (daylightTime != null) drawDayNight(ctx, view, solarPosition(daylightTime));
+        const grid = showLocators && drawLocatorGrid(ctx,view);
         const pins = [];
         for (const p of field?.points || []) {
             const [x,y] = view.project(p.lat,p.lon);
             if (x < 0 || y < 0 || x > width || y > height) continue;
-            pins.push({x,y,r:15});
+            pins.push({x,y,r:6});
             ctx.fillStyle = '#eafcff'; ctx.strokeStyle = '#08182b'; ctx.lineWidth = 1.6;
             ctx.beginPath(); ctx.arc(x,y,3.3,0,Math.PI*2); ctx.fill(); ctx.stroke();
         }
         if (home) {
             const [x,y] = view.project(home.lat,home.lon);
             if (x >= 0 && x <= width && y >= 0 && y <= height) {
-                pins.push({x,y,r:19});
+                pins.push({x,y,r:10});
                 ctx.fillStyle = '#101b2c'; ctx.strokeStyle = '#fff4bd'; ctx.lineWidth = 2.5;
                 ctx.beginPath(); ctx.arc(x,y,7,0,Math.PI*2); ctx.fill(); ctx.stroke();
                 ctx.fillStyle = '#ffda63';
                 ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
             }
         }
-        if (overlay) drawLabels(ctx,view,overlay.lines,pins);
+        if (overlay) drawLabels(ctx,view,overlay.lines,pins,showLocators);
+        if (grid) drawLocatorLabels(ctx,view,grid,pins);
         ctx.restore();
     };
 }
