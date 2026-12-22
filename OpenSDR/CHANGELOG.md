@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.3.8 – Fortlaufender RTTY-Text
+
+- Im Laufband erscheinen RTTY-Zeichen mit kurzem Vorlauf vom rechten Rand aus. Auch nach Empfangspausen springt neuer Text nicht mehr mitten ins Bild.
+- Das Laufband passt die Geschwindigkeit allmählich an das Tempo des Fernschreibens an. Der Abstand von zehn Leerzeichen zwischen den Zeilen bleibt erhalten.
+
 ## 2.3.3.7 – RTTY und KiwiSDR-Audio
 
 - Synchronstatus und Audiofrequenzen stehen im Erklärungsfenster des Qualitätsbalkens. Die Auswahlfelder heißen **Baud / Shift** und **Polarität**.

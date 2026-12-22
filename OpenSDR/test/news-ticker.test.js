@@ -108,7 +108,7 @@ test('Aktivierter Rahmen bleibt ohne Meldung, nach Ende und nach Senderwechsel s
     f.ticker.setEnabled(true); assert.equal(f.element.hidden, false); assert.equal(f.animations.length, 0);
 });
 
-test('RTTY erscheint zeilenweise. Abschalten, Senderwechsel und Pausen trennen die Ausgaben', t=>{
+test('RTTY verwirft vorgemerkte Abschnitte beim Abschalten und Senderwechsel', t=>{
     t.mock.timers.enable({apis:['setTimeout']});
     const f = fixture(t);
     f.ticker.addRtty('DWD 2');
@@ -129,6 +129,68 @@ test('RTTY erscheint zeilenweise. Abschalten, Senderwechsel und Pausen trennen d
     assert.deepEqual(f.nodes.map(n=>n.textContent),['NEU']);
     f.ticker.addRtty('X'.repeat(80));
     assert.equal(f.nodes.at(-1).textContent,' '.repeat(10)+'X'.repeat(80));
+});
+
+test('RTTY laeuft schon vor dem Zeilenende von rechts ein, auch nach laengeren Pausen',t=>{
+    t.mock.timers.enable({apis:['setTimeout']});
+    const f = fixture(t);
+    for (const char of 'DWD') {
+        f.ticker.addRtty(char);
+        t.mock.timers.tick(150);
+    }
+    assert.equal(f.nodes[0].textContent,'DWD');
+    assert.ok(f.x() > f.viewport.clientWidth);
+    f.at(1020);
+    f.ticker.addRtty(' 2');
+    t.mock.timers.tick(400);
+    assert.equal(f.nodes[1].textContent,' 2');
+    assert.equal(f.nodes[1].style.marginLeft,'0px');
+    assert.ok(Math.abs(f.x()-1020)<1e-8);
+    f.at(450);
+    f.ticker.addRtty(' PINNEBERG\n');
+    assert.ok(Math.abs(f.x()-450)<1e-8);
+    assert.equal(f.nodes[2].textContent,' PINNEBERG');
+    assert.ok(f.x()+50+parseFloat(f.nodes[2].style.marginLeft)>=f.viewport.clientWidth-1e-8);
+    f.ticker.addRtty('DDH');
+    t.mock.timers.tick(400);
+    assert.equal(f.nodes[3].textContent,' '.repeat(10)+'DDH');
+    assert.equal(f.nodes[3].style.marginLeft,'0px');
+    f.ticker.reset();
+});
+
+test('Schneller RTTY-Dauertext laeuft mit begrenztem Vorlauf und unveraenderter Zeichenfolge',t=>{
+    t.mock.timers.enable({apis:['setTimeout']});
+    const f = fixture(t);
+    let incoming = '';
+    for (let i=0;i<300;i++) {
+        const part = String(i).padStart(4,'0');
+        incoming += part;
+        f.ticker.addRtty(part);
+        t.mock.timers.tick(400);
+        const shown = f.nodes.map(node=>node.textContent).join('');
+        assert.ok(incoming.endsWith(shown));
+        const ahead = f.x()+shown.length*10-f.viewport.clientWidth;
+        assert.ok(ahead >= 0 && ahead < 300,String(ahead));
+        assert.ok(f.nodes.every(node=>node.style.marginLeft==='0px'));
+        f.active().progress = 400/f.active().options.duration;
+    }
+    assert.ok(f.nodes.length<35);
+    f.ticker.reset();
+});
+
+test('RTTY mit reduzierter Bewegung zeigt ganze Zeilen statt einzelner Zeichen',t=>{
+    t.mock.timers.enable({apis:['setTimeout']});
+    const f = fixture(t);
+    f.reduced();
+    for (const char of 'PINNEBERG') {
+        f.ticker.addRtty(char);
+        t.mock.timers.tick(150);
+    }
+    assert.equal(f.nodes.length,0);
+    f.ticker.addRtty('\n');
+    assert.equal(f.nodes[0].textContent,'PINNEBERG');
+    assert.equal(f.x(),0);
+    f.ticker.reset();
 });
 
 test('RTTY trennt Zeilen durch zehn Leerzeichen und begrenzt Abstaende im Text auf drei', t=>{
