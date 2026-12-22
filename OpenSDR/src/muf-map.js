@@ -242,7 +242,7 @@ function drawLabels(ctx, view, lines, pins) {
 export function mufRenderer(createCanvas) {
     const base = geography(createCanvas);
     let last, overlay;
-    return function draw(ctx, view, field, home, opacity, time = Date.now()) {
+    return function draw(ctx, view, field, home, opacity, daylightTime = Date.now()) {
         if (last !== field) {
             last = field;
             overlay = field ? propagation(createCanvas, field) : null;
@@ -250,6 +250,8 @@ export function mufRenderer(createCanvas) {
         ctx.save();
         ctx.imageSmoothingEnabled = true;
         const {left,top,w,h,width,height} = view;
+        // An der Kartennaht koennen Teilpixel der vorherigen Schattierung stehen bleiben.
+        ctx.clearRect(0,0,width,height);
         for (const x of [left-w, left, left+w]) {
             if (x >= width || x+w <= 0) continue;
             ctx.drawImage(base,x,top,w,h);
@@ -260,7 +262,7 @@ export function mufRenderer(createCanvas) {
                 ctx.drawImage(overlay.contours,x,top,w,h);
             }
         }
-        drawDayNight(ctx, view, solarPosition(time));
+        if (daylightTime != null) drawDayNight(ctx, view, solarPosition(daylightTime));
         const pins = [];
         for (const p of field?.points || []) {
             const [x,y] = view.project(p.lat,p.lon);

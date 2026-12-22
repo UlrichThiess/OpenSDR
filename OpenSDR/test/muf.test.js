@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contourField, stationField, contourSource, fof2Source, fof2Levels, mufSource, mufBandState, mufObservations, fetchMuf, mufFeed } from '../src/muf.js';
 import { mufReading, mufStatus, mufTime } from '../src/muf-text.js';
-import { mapView, zoomAt, stationGrid, drawRoute, solarPosition, drawDayNight } from '../src/muf-map.js';
+import { mapView, zoomAt, stationGrid, drawRoute, solarPosition, drawDayNight, mufRenderer } from '../src/muf-map.js';
 import { locatorCenter, greatCircleRoute, distanceKm } from '../src/locator.js';
 import { initBandMuf, wheelZoomFactor, drawMufPaths } from '../src/muf-ui.js';
 import { wireBandPicker } from '../src/band-picker.js';
@@ -319,6 +319,25 @@ test('Tag-Nacht-Linie bleibt beim Zoomen und am Kartenrand auf dem Sonnenhorizon
     }
 });
 
+test('Tag/Nacht blendet beide Flaechen und die Grenze gemeinsam ein und aus', () => {
+    const base = { scale() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {}, stroke() {} };
+    const draw = mufRenderer(() => ({ getContext() { base.canvas = this; return base; } }));
+    const view = mapView(360,180,{ lat:0, lon:0 });
+    const layers = [];
+    const ctx = {
+        ...base, save() {}, restore() {}, rect() {},
+        clearRect(x,y,w,h) {
+            assert.deepEqual([x,y,w,h],[0,0,view.width,view.height]);
+            layers.length = 0;
+        },
+        drawImage() { layers.push('Karte'); }, stroke() { layers.push('Linie'); }, fill() { layers.push('Flaeche'); }
+    };
+    for (const time of [null, now, null]) {
+        draw(ctx,view,null,null,.45,time);
+        assert.deepEqual(layers,time == null ? ['Karte'] : ['Karte','Linie','Flaeche','Flaeche']);
+    }
+});
+
 test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und nach Locatorwechsel', async t => {
     t.mock.timers.enable({ apis:['setInterval'] });
     let observe, chosen, frame, draws = 0;
@@ -351,6 +370,8 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
     const muf = initBandMuf({dot,locator,load:async()=>field,clock:()=>now,
         loadFoF2:async()=>{ requests++; return stationField(rows,now,'fof2'); } });
     const dialog = doc.body.children[0];
+    const daylight = dialog.querySelector('#muf-daylight');
+    daylight.checked = /id="muf-daylight"[^>]*checked/.test(dialog.innerHTML);
     const open = wireBandPicker(button, popup, ()=>[band('ham-20'),band('ham-15'),band('fm')], b => {chosen=b;},muf);
     const list = popup.querySelector('#band-options');
     const key = (el,key) => {
@@ -384,6 +405,10 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         assert.doesNotMatch(list.children[1].dataset.help,/MUF/);
         assert.doesNotMatch(dialog.innerHTML,/muf-(plus|minus|reset|footer)|kc2g/);
         assert.match(dialog.innerHTML,/type="range".*value="45"/);
+        assert.match(dialog.innerHTML,/id="muf-daylight"[^>]*role="switch"/);
+        assert.equal(dialog.querySelector('.muf-opacity-label').textContent,'Deckkraft');
+        assert.equal(dialog.querySelector('.muf-daylight-label').textContent,'Tag/Nacht');
+        assert.equal(daylight.checked,true);
         key(item,'ArrowLeft');
         assert.equal(doc.activeElement,mark);
         key(mark,'ArrowUp');
@@ -409,6 +434,26 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
             assert.equal(dialog.querySelector('.muf-legend').children[1].textContent,value === 'fof2' ? '2' : '5,3');
         }
         assert.equal(requests,1);
+        frame();
+        const initial = draws;
+        daylight.checked = false;
+        daylight.dispatchEvent(new Event('change'));
+        assert.equal(draws,initial+1);
+        frame();
+        t.mock.timers.tick(60000);
+        assert.equal(draws,initial+1);
+        dialog.querySelector('input[type=range]').dispatchEvent(new Event('input'));
+        assert.equal(draws,initial+2);
+        frame();
+        dialog.close();
+        muf.open();
+        assert.equal(daylight.checked,false);
+        frame();
+        t.mock.timers.tick(60000);
+        assert.equal(draws,initial+3);
+        daylight.checked = true;
+        daylight.dispatchEvent(new Event('change'));
+        assert.equal(draws,initial+4);
         frame();
         const before = draws;
         t.mock.timers.tick(60000);

@@ -864,10 +864,10 @@ main { padding: 6px 0; min-width: 0; }
 #band-locator[aria-invalid="true"] { border-color: #ef9262; }
 #locator-countries { color: #b7d4e5; font-size: 11px; }
 .settings-menu .source-select select { width: 120px; min-width: 0; font-size: 13px; }
-:is(.settings-menu, .kiwi-tools, .station-options) .settings-switch { appearance: none; flex: none; width: 36px; height: 22px; margin: 0; padding: 3px; border: 1px solid #53697c; border-radius: 12px; background: #223548; cursor: pointer; }
-:is(.settings-menu, .kiwi-tools, .station-options) .settings-switch::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: #dbe8f0; }
-:is(.settings-menu, .kiwi-tools, .station-options) .settings-switch:checked { background: #247f6a; border-color: #45c79b; }
-:is(.settings-menu, .kiwi-tools, .station-options) .settings-switch:checked::before { transform: translateX(14px); background: #fff; }
+:is(.settings-menu, .kiwi-tools, .station-options, .muf-toolbar) .settings-switch { appearance: none; flex: none; width: 36px; height: 22px; margin: 0; padding: 3px; border: 1px solid #53697c; border-radius: 12px; background: #223548; cursor: pointer; }
+:is(.settings-menu, .kiwi-tools, .station-options, .muf-toolbar) .settings-switch::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: #dbe8f0; }
+:is(.settings-menu, .kiwi-tools, .station-options, .muf-toolbar) .settings-switch:checked { background: #247f6a; border-color: #45c79b; }
+:is(.settings-menu, .kiwi-tools, .station-options, .muf-toolbar) .settings-switch:checked::before { transform: translateX(14px); background: #fff; }
 .spectrum-3d .signal-axis, .spectrum-3d #audio-signal-axis { height: 100%; }
 .spectrum-perspective { grid-column: 1; grid-row: 1; min-width: 0; padding: 0 13px; }
 .spectrum-perspective[hidden] { display: none; }

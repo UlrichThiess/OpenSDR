@@ -52,16 +52,19 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
         </div>
         <div class="muf-legend" aria-hidden="true"></div>
         <div class="muf-toolbar">
-            <label><span></span><input type="range" min="0" max="95" value="45"></label>
+            <label><span class="muf-opacity-label"></span><input type="range" min="0" max="95" value="45"></label>
+            <label><span class="muf-daylight-label"></span><input id="muf-daylight" class="settings-switch" type="checkbox" role="switch" checked></label>
             <output class="muf-position"></output>
         </div>`;
     doc.body.append(dialog);
     const $ = sel => dialog.querySelector(sel);
-    const canvas = $('canvas'), route = $('.muf-route'), opacity = $('input');
+    const canvas = $('canvas'), route = $('.muf-route');
+    const opacity = $('input[type=range]'), daylight = $('#muf-daylight');
     const layer = $('.muf-layer'), status = $('.muf-status'), time = $('.muf-time');
     const refresh = $('.muf-refresh'), position = $('.muf-position');
     $('#muf-title').textContent = mt('title');
-    $('label span').textContent = mt('opacity');
+    $('.muf-opacity-label').textContent = mt('opacity');
+    $('.muf-daylight-label').textContent = mt('daylight');
     $('.muf-close').setAttribute('aria-label', kt('close'));
     refresh.setAttribute('aria-label', mt('refresh'));
     refresh.dataset.help = mt('refresh');
@@ -119,10 +122,11 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     function sync() {
         const open = !doc.hidden && dialog.open;
         // Die Tag-Nacht-Grenze folgt der Uhr auch ohne neue Ionosphaerendaten.
-        if (open && daylightTimer == null) {
+        const showDaylight = open && daylight.checked;
+        if (showDaylight && daylightTimer == null) {
             draw();
             daylightTimer = setInterval(draw, 60000);
-        } else if (!open && daylightTimer != null) {
+        } else if (!showDaylight && daylightTimer != null) {
             clearInterval(daylightTimer);
             daylightTimer = null;
         }
@@ -150,7 +154,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
             const ctx = canvas.getContext('2d');
             ctx.setTransform(ratio,0,0,ratio,0,0);
             render ??= mufRenderer(() => doc.createElement('canvas'));
-            render(ctx, view, states[mode].field, home, Number(opacity.value)/100, clock());
+            render(ctx, view, states[mode].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null);
             route.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
             inspect(cursor?.x, cursor?.y);
         });
@@ -234,6 +238,10 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
         e.stopPropagation();
     });
     opacity.addEventListener('input', draw);
+    daylight.addEventListener('change', () => {
+        sync();
+        draw();
+    });
     refresh.addEventListener('click', () => feeds[mode].refresh(true));
     dialog.addEventListener('close', () => {
         endDrag();

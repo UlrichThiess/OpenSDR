@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.2.15 – Tag/Nacht-Schalter und Ladeanzeige
+
+- Neben „Deckkraft“ schaltet „Tag/Nacht“ auf der MUF- und foF2-Karte die Schattierung und die Trennlinie gemeinsam ein oder aus. Bei ausgeschalteter Anzeige pausiert die minütliche Aktualisierung der Tag-Nacht-Grenze.
+- Der grüne Ladebalken entfällt. Ladekreis, Startmeldung und Fehleranzeige bleiben erhalten.
+
 ## 2.3.2.14 – Tag und Nacht auf der MUF-Weltkarte
 
 - Auf der MUF- und foF2-Karte trennt eine feine Linie die hellere Tagseite von der leicht abgedunkelten Nachtseite. Die Grenze wird bei sichtbarer Karte jede Minute aus der aktuellen UTC-Zeit berechnet.

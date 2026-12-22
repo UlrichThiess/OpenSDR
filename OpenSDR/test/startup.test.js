@@ -19,20 +19,16 @@ test('Alle Element-IDs sind eindeutig; Filterfrequenz ist ein eigenes Eingabefel
 function startup(languages = ['de-DE']) {
     const root = { dataset: { startup: 'loading' } }, frames = [], listeners = new Map(), listenerOptions = new Map();
     const shell = { attributes: new Set(['inert', 'aria-busy']), removeAttribute(name) { this.attributes.delete(name); } };
-    const elements = Object.fromEntries(['overlay', 'message', 'spinner', 'progress', 'reload'].map(name => ['startup-' + name, {
+    const elements = Object.fromEntries(['overlay', 'message', 'spinner', 'reload'].map(name => ['startup-' + name, {
         hidden: name === 'reload', textContent: '', handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn; }
     }]));
-    const scripts = [...html.matchAll(/<script defer src="[^"]+"><\/script>/g)].map(() => new EventTarget());
-    Object.assign(elements['startup-progress'], { value: 0, max: 1 });
-    const document = new EventTarget();
     let mounted = false, reloads = 0;
     const errors = [];
-    const context = vm.createContext({ console: { error: (...args) => errors.push(args) }, navigator: { languages }, document: Object.assign(document, {
+    const context = vm.createContext({ console: { error: (...args) => errors.push(args) }, navigator: { languages }, document: {
         documentElement: root,
         getElementById: id => mounted ? elements[id] : null,
-        querySelector: () => shell,
-        querySelectorAll: selector => selector === 'script[defer][src]' ? scripts : []
-    }) });
+        querySelector: () => shell
+    } });
     context.window = context;
     Object.assign(context, {
         requestAnimationFrame: callback => frames.push(callback),
@@ -42,12 +38,7 @@ function startup(languages = ['de-DE']) {
     });
     vm.runInContext(script, context);
     return { errors, root, shell, elements, frames, listeners, listenerOptions, api: context.OpenSDRStartup, window: vm.runInContext('window', context),
-        scripts,
-        mount() {
-            mounted = true;
-            context.OpenSDRStartup.mount();
-            document.dispatchEvent(new Event('readystatechange'));
-        },
+        mount() { mounted = true; context.OpenSDRStartup.mount(); },
         error(target) { listeners.get('error')?.({ target }); },
         frame() { frames.shift()?.(); },
         get reloads() { return reloads; }
@@ -57,6 +48,8 @@ function startup(languages = ['de-DE']) {
 test('Startanzeige verdeckt den Zwischenstand bis Bereitschaft und Layoutdurchlauf', () => {
     const ui = startup(); ui.mount();
     assert.equal(ui.root.dataset.startup, 'loading');
+    assert.doesNotMatch(html, /startup-progress|startup-sweep/);
+    assert.equal(ui.elements['startup-spinner'].hidden, false);
     assert.equal(ui.elements['startup-overlay'].hidden, false);
     assert.equal(ui.elements['startup-message'].textContent, 'OpenSDR wird geladen …');
     assert.equal(ui.frames.length, 0); // Kein Zeitlimit gibt eine unfertige Seite frei.
@@ -72,39 +65,6 @@ test('Startanzeige verdeckt den Zwischenstand bis Bereitschaft und Layoutdurchla
     assert.deepEqual([...ui.listeners.keys()], ['contextmenu', 'error', 'unhandledrejection']);
     ui.api.fail();
     assert.equal(ui.elements['startup-overlay'].hidden, true);
-});
-
-test('Der Balken zaehlt Seitenaufbau, jedes Startskript einmal und zuletzt die Bereitschaft', () => {
-    const ui = startup(); ui.mount();
-    const progress = ui.elements['startup-progress'];
-    assert.equal(ui.scripts.length, 5);
-    assert.equal(progress.max, ui.scripts.length + 2);
-    assert.equal(progress.hidden, false);
-    assert.equal(progress.value, 1);
-    for (const [index, script] of ui.scripts.entries()) {
-        script.dispatchEvent(new Event('load'));
-        script.dispatchEvent(new Event('load'));
-        assert.equal(progress.value, index + 2);
-    }
-    assert.ok(progress.value < progress.max);
-    ui.api.ready();
-    assert.equal(progress.value, progress.max);
-    ui.frame();
-    assert.equal(ui.elements['startup-overlay'].hidden, false);
-    ui.frame();
-    assert.equal(ui.elements['startup-overlay'].hidden, true);
-});
-
-test('Verspaetete Skripte aendern nach Bereitschaft oder Startfehler den Fortschritt nicht mehr', () => {
-    for (const failed of [false, true]) {
-        const ui = startup(); ui.mount();
-        const progress = ui.elements['startup-progress'];
-        if (failed) ui.error({ tagName: 'SCRIPT' });
-        else ui.api.ready();
-        ui.scripts.at(-1).dispatchEvent(new Event('load'));
-        assert.equal(progress.value, failed ? 1 : progress.max);
-        assert.equal(progress.hidden, failed);
-    }
 });
 
 test('Laufzeitfehler bleiben nach dem Laden mit Stack und Quellposition sichtbar', () => {
@@ -168,7 +128,6 @@ test('Fehlende Startdateien erlauben Neuladen und verhindern spaetes Freigeben',
         assert.equal(ui.errors.length, 1); assert.match(ui.errors[0][0], /OpenSDR konnte nicht vollständig geladen werden/);
         assert.equal(ui.root.dataset.startup, 'error');
         assert.equal(ui.elements['startup-spinner'].hidden, true);
-        assert.equal(ui.elements['startup-progress'].hidden, true);
         assert.equal(ui.elements['startup-reload'].hidden, false);
         assert.equal(ui.elements['startup-message'].textContent, 'OpenSDR konnte nicht vollständig geladen werden.');
         assert.equal(ui.frames.length, 0);
