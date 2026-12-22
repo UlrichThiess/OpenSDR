@@ -1,5 +1,6 @@
 import { language, locale } from './i18n.js';
 import { RttyDecoder, rttyProfiles, rttyProfile, rttyTones } from './rtty.js';
+import { paintRttyScope } from './rtty-scope.js';
 import { copyText } from './clipboard.js';
 import { initContextMenu } from './context-menu.js';
 
@@ -14,6 +15,16 @@ const labels = {
     reverse:['Invertiert','Inverted','Inversée','Invertita','Invertida','Omgekeerd','Odwrócona','Invertida'],
     profile:['Baud / Shift','Baud / Shift','Baud/écart','Baud/scarto','Baudios/desvío','Baud/afstand','Bod/odstęp','Baud/desvio'],
     quality:['RTTY-Signalqualität','RTTY signal quality','Qualité du signal RTTY','Qualità del segnale RTTY','Calidad de señal RTTY','RTTY-signaalkwaliteit','Jakość sygnału RTTY','Qualidade do sinal RTTY'],
+    scopeHelp:[
+        'Lissajous-Anzeige zur Feinabstimmung. Bei richtiger Abstimmung liegt die Mark-Ellipse waagerecht und die Space-Ellipse senkrecht. Eine Verstimmung dreht das Kreuz. Die Frequenzen rechts sind die Sollwerte des Decoders.',
+        'Lissajous tuning display. When tuned correctly, the Mark ellipse is horizontal and the Space ellipse vertical. Detuning rotates the cross. The frequencies on the right are the decoder targets.',
+        'Affichage de Lissajous. Avec un accord correct, l’ellipse Mark est horizontale et l’ellipse Space verticale. Un décalage fait pivoter la croix. Les fréquences à droite sont les valeurs cibles du décodeur.',
+        'Figura di Lissajous. Con la sintonia corretta, Mark è orizzontale e Space verticale. Uno scostamento fa ruotare la croce. A destra sono indicate le frequenze nominali del decodificatore.',
+        'Figura de Lissajous. Con la sintonía correcta, Mark es horizontal y Space vertical. La desviación gira la cruz. A la derecha aparecen las frecuencias nominales del decodificador.',
+        'Lissajous-figuur. Bij juiste afstemming is Mark horizontaal en Space verticaal. Bij een afwijking draait het kruis. Rechts staan de ingestelde frequenties van de decoder.',
+        'Figura Lissajous. Przy prawidłowym dostrojeniu elipsa Mark jest pozioma, a Space pionowa. Odstrojenie obraca krzyż. Po prawej są częstotliwości zadane dekodera.',
+        'Figura de Lissajous. Com a sintonia correta, Mark é horizontal e Space vertical. Um desvio roda a cruz. À direita aparecem as frequências nominais do descodificador.'
+    ],
     qualityHelp:[
         'Der Prozentwert zeigt, wie deutlich sich die beiden Töne in den Datenbits der letzten Zeichen unterscheiden. Ohne Synchronisation fällt der Wert auf null. Die Zeichenfehlerrate lässt sich daraus nicht ablesen.',
         'The percentage shows how clearly the two tones differ in the data bits of recent characters. It drops to zero without synchronization. It does not measure the character error rate.',
@@ -39,7 +50,10 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
     const profile = $('rtty-profile'), polarity = $('rtty-polarity'), caption = $('rtty-caption');
     const output = $('rtty-text');
     const copy = $('rtty-copy'), clear = $('rtty-clear');
-    const quality = $('rtty-quality');
+    const quality = $('rtty-quality'), scope = $('rtty-scope'), status = $('rtty-status');
+    const mark = $('rtty-mark'), space = $('rtty-space');
+    scope.setAttribute('aria-label','RTTY · Lissajous');
+    scope.dataset.help = label('scopeHelp');
     quality.setAttribute('aria-label',label('quality'));
     quality.dataset.help = label('qualityHelp');
     const menu = initContextMenu(output,$('rtty-menu'),[copy,clear],(button,event) => {
@@ -51,7 +65,7 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
         }
     });
     let active, running, source, hz, selected, decoder, rate, gaps, lastQuality, lastSign;
-    let tones = '', pending = '', dirty = false, nextPaint = 0;
+    let tones = [], pending = '', dirty = false, nextPaint = 0;
     let selectedPolarity, tickerStart = null;
     const setText = text => {
         pending = '';
@@ -75,8 +89,18 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
             lastSign = sign;
         }
         const text = !running ? label('idle') : !sign ? label('waiting') : label('synced');
-        const detail = tones ? text+'\n'+tones : text;
+        if (status.textContent !== text) {
+            status.textContent = text;
+            status.dataset.sync = String(Boolean(sign));
+        }
+        const detail = tones.length ? text+'\n'+tones.join(' / ')+' Hz' : text;
         if (quality.dataset.helpDetail !== detail) quality.dataset.helpDetail = detail;
+        const direction = sign || (selectedPolarity === 'reverse' ? -1 : 1);
+        const markHz = tones.length ? tones[direction>0 ? 1 : 0]+' Hz' : '—';
+        const spaceHz = tones.length ? tones[direction>0 ? 0 : 1]+' Hz' : '—';
+        if (mark.textContent !== markHz) mark.textContent = markHz;
+        if (space.textContent !== spaceHz) space.textContent = spaceHz;
+        if (!decoder || !scope.closest('.is-collapsed, [hidden]')) paintRttyScope(scope,decoder?.scope,direction);
     }
     function reset() {
         // Noch nicht gezeichnete Zeichen auch nach Empfangsstopp erhalten.
@@ -93,7 +117,7 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
     function settings() {
         if (!active) return;
         selected = profile.value === 'auto' ? rttyProfile(hz) : rttyProfiles[Number(profile.value)];
-        tones = rttyTones(selected).map(value=>number.format(value)).join(' / ')+' Hz';
+        tones = rttyTones(selected).map(value=>number.format(value));
         reset();
         onProfile(selected);
     }

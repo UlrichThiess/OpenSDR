@@ -1,3 +1,5 @@
+import { RttyScope } from './rtty-scope.js';
+
 // RTTY auf der HF-Mitte abstimmen, beide Toene relativ zum selben BFO.
 export const rttyTone = 600;
 export const rttyProfiles = [
@@ -59,6 +61,7 @@ export class RttyDecoder {
         const samples = rate/profile.baud, length = Math.round(samples*.94);
         [this.low,this.high] = rttyTones(profile).map(hz => new Tone(hz,rate,length));
         this.step = ticks/samples;
+        this.scope = new RttyScope(profile.baud,ticks);
         this.energy = new Float64Array(length);
         this.sum = this.pos = this.phase = this.time = this.lock = 0;
         this.last = -Infinity;
@@ -89,6 +92,7 @@ export class RttyDecoder {
             this.phase -= 1;
             const denom = this.sum*this.energy.length;
             const value = denom > 1e-12 ? 2*(this.high.power()-this.low.power())/denom : 0;
+            this.scope.sample(value>0 ? this.high : this.low,value);
             text += this.scan(value);
         }
         return text;

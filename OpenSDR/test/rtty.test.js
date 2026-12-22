@@ -68,6 +68,53 @@ test('RTTY-Qualitaet folgt der Tontrennung und sinkt bei ausbleibenden Zeichen b
     }
 });
 
+test('Lissajous zeigt die gemessene Drehung beider Toene bereits vor der Synchronisation',()=>{
+    for (const profile of rttyProfiles) {
+        for (const [index,hz] of rttyTones(profile).entries()) {
+            for (const offset of [-10,0,10]) {
+                const rate = index ? 11999.9375 : 48000;
+                const decoder = new RttyDecoder(rate,profile);
+                const tone = Float32Array.from({length:Math.floor(rate*.7)},(_,i)=>.45*Math.cos(2*Math.PI*(hz+offset)*i/rate));
+                for (let i=0;i<tone.length;i+=509) decoder.push(tone.subarray(i,i+509));
+                assert.equal(decoder.lock,0);
+                for (const sign of [-1,1]) {
+                    let xx=0, xy=0, yy=0, count=0;
+                    decoder.scope.trace(sign,(x,y,dx,dy)=>{
+                        assert.ok([x,y,dx,dy].every(Number.isFinite));
+                        // Space ist senkrecht. Fuer die Winkelmessung zurueckdrehen.
+                        if (index === (sign>0 ? 0 : 1)) [x,y]=[y,-x];
+                        xx+=x*x; xy+=x*y; yy+=y*y; count++;
+                    });
+                    assert.ok(count>200);
+                    const degrees = Math.atan2(2*xy,xx-yy)*90/Math.PI;
+                    assert.ok(Math.abs(degrees-90*offset/profile.baud)<2,JSON.stringify({profile,hz,offset,degrees}));
+                    if (!offset) assert.ok(yy/xx>.005 && yy/xx<.06);
+                }
+            }
+        }
+    }
+});
+
+test('Lissajous folgt beiden Symbolen und loescht alte Spuren bei Stille und Rauschen',()=>{
+    const profile=dwdSignal(147300), decoder=new RttyDecoder(12000,profile);
+    const axes = ()=>{
+        let horizontal=0, vertical=0;
+        decoder.scope.trace(1,(x,y)=>{
+            if (Math.abs(x)>Math.abs(y)) horizontal++;
+            else vertical++;
+        });
+        return [horizontal,vertical];
+    };
+    assert.deepEqual(axes(),[0,0]);
+    decoder.push(samples(profile,12000));
+    assert.ok(axes().every(count=>count>20));
+    decoder.push(new Float32Array(12000));
+    assert.deepEqual(axes(),[0,0]);
+    let seed=5;
+    decoder.push(Float32Array.from({length:12000},()=>((seed=(seed*16807)%2147483647)/2147483647)-.5));
+    assert.deepEqual(axes(),[0,0]);
+});
+
 test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue',async t=>{
     const globals = {document:globalThis.document,window:globalThis.window,Option:globalThis.Option};
     const previous = Object.getOwnPropertyDescriptor(navigator,'clipboard');
@@ -76,7 +123,7 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
         if (previous) Object.defineProperty(navigator,'clipboard',previous);
         else delete navigator.clipboard;
     });
-    let copied, feedback;
+    let copied, feedback, strokes = 0;
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text;}}});
     class Element extends EventTarget {
         dataset = {};
@@ -85,6 +132,8 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
         setAttribute(key,value) { this[key]=value; }
         replaceChildren(...options) { this.options=options; this.value=options[0].value; }
         querySelector() { return null; }
+        closest() { return null; }
+        getContext() { return { setTransform(){}, clearRect(){strokes=0;}, beginPath(){}, moveTo(){}, lineTo(){strokes++;}, stroke(){} }; }
         getBoundingClientRect() { return {left:15,top:25}; }
         focus() { document.activeElement=this; }
         fire(type) { this.dispatchEvent(new Event(type)); }
@@ -95,6 +144,8 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     const nodes = {}, $ = id=>nodes[id] ??= new Element();
     const menu = $('rtty-menu'), output = $('rtty-text'), meter = $('rtty-quality');
     Object.assign(menu,{hidden:true,offsetWidth:150,offsetHeight:64});
+    $('rtty-scope').width = $('rtty-scope').height = 224;
+    const readout = () => ['status','mark','space'].map(id=>$('rtty-'+id).textContent);
     const ticker = [];
     const view = initRtty({$,onProfile(){},onText(text){ticker.push(text);},onReset(){ticker.length=0;},onCopy:(_,ok)=>{feedback=ok;}});
     const state = {mode:'RTTY',hz:147300,playing:true};
@@ -103,13 +154,19 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     assert.equal($('rtty-polarity').options[0].textContent,'Auto');
     assert.equal(meter.textContent,'0 %');
     assert.equal($('rtty-profile').labels[0].textContent,'Baud / Shift');
+    assert.deepEqual(readout(),['Warte auf RTTY','642,5 Hz','557,5 Hz']);
+    assert.equal(strokes,0);
     assert.equal($('rtty-polarity').labels[0].textContent,'Polarität');
     assert.match(meter.dataset.helpDetail,/Warte auf RTTY\n557,5 \/ 642,5 Hz/);
     view.receive(samples(view.profile,12000,-1),12000,0);
     assert.equal(output.textContent,'');
     assert.equal(meter.textContent,'0 %');
     assert.deepEqual(ticker,[]);
+    assert.equal(strokes,0);
     view.paint(100);
+    assert.ok(strokes>0);
+    assert.deepEqual(readout(),['Synchron','557,5 Hz','642,5 Hz']);
+    assert.equal($('rtty-status').dataset.sync,'true');
     assert.match(meter.dataset.helpDetail,/Synchron\n557,5 \/ 642,5 Hz/);
     assert.deepEqual(ticker,[expected]);
     assert.equal($('rtty-polarity').options[0].textContent,'Auto (Invertiert)');
@@ -122,6 +179,9 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     assert.equal(copied,expected);
     assert.ok(menu.hidden && feedback);
     view.sync(state,'usb',false);
+    assert.equal(strokes,0);
+    assert.equal($('rtty-status').textContent,'Angehalten');
+    assert.equal($('rtty-status').dataset.sync,'false');
     assert.equal(meter.textContent,'0 %');
     assert.equal($('rtty-polarity').options[0].textContent,'Auto');
     assert.match(meter.dataset.helpDetail,/Angehalten\n557,5 \/ 642,5 Hz/);
@@ -132,6 +192,12 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     assert.ok(menu.hidden && $('rtty-copy').disabled && $('rtty-clear').disabled);
     view.sync({...state,hz:11039000},'usb');
     assert.match(meter.dataset.helpDetail,/375 \/ 825 Hz/);
+    assert.deepEqual(readout(),['Warte auf RTTY','825 Hz','375 Hz']);
+    $('rtty-polarity').value = 'reverse';
+    $('rtty-polarity').fire('change');
+    assert.deepEqual(readout(),['Warte auf RTTY','375 Hz','825 Hz']);
+    $('rtty-polarity').value = 'auto';
+    $('rtty-polarity').fire('change');
     view.receive(samples(view.profile,12000),12000,0);
     view.receive(samples(view.profile,12000),12000,1);
     view.paint(200);

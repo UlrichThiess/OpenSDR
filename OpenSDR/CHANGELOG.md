@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.3.9 – RTTY-Feinabstimmung
+
+- Zwei grüne Lissajous-Ellipsen zeigen die Abstimmung von Mark und Space anhand der empfangenen Töne. Bei korrekter Abstimmung stehen die Ellipsen waagerecht und senkrecht.
+- Neben der Anzeige stehen der Synchronstatus und die beiden Sollfrequenzen. Die Zuordnung folgt der automatisch erkannten oder manuell gewählten Polarität. Der Qualitätsbalken bleibt in der Kopfzeile.
+
 ## 2.3.3.8 – Fortlaufender RTTY-Text
 
 - Im Laufband erscheinen RTTY-Zeichen mit kurzem Vorlauf vom rechten Rand aus. Auch nach Empfangspausen springt neuer Text nicht mehr mitten ins Bild.
