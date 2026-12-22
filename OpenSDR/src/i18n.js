@@ -465,7 +465,7 @@ export const english = {
     'Der RTL-SDR-Stick konnte nicht gestartet werden.': 'Could not start the RTL-SDR receiver.', 'Testsignal aktiv': 'Test signal active', 'Empfang aktiv': 'Receiving',
     'Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.': 'Simulated FM station on 99.5 MHz · 440 Hz tone · RDS TESTFM. No radio signal is being received.',
     'RTL-SDR verbunden. Empfang und Verarbeitung laufen lokal im Browser.': 'RTL-SDR connected. Reception and processing run locally in the browser.',
-    'Zeitplan unbekannt': 'Schedule unknown', 'Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern der Stick einen HF-Eingang hat.': 'For shortwave, enable Direct Sampling (Q/I) if the receiver has an HF input.',
+    'Zeitplan unbekannt': 'Schedule unknown', 'Unter 29 MHz kann am HF-Eingang des Sticks Direct Sampling (Q/I) erforderlich sein.': 'Below 29 MHz the receiver’s HF input may require Direct Sampling (Q/I).',
     'UKW-Beobachtungen ohne Zeitplan': 'FM observations without schedules', 'Alle Sendezeiten': 'All broadcast times', 'Keine passenden Sendungen gefunden.': 'No matching broadcasts found.',
     'Senderliste nicht verfügbar.': 'Station list unavailable.', 'EiBi-Daten konnten nicht geladen werden.': 'Could not load EiBi data.',
     'Kein passendes Band im Empfangsbereich.': 'No matching band within the receiver range.', 'Bitte einen Namen eingeben.': 'Enter a name.',

@@ -1,3 +1,4 @@
+import { rttyTones } from './rtty.js';
 import { t, locale } from './i18n.js';
 import { normalizeAudioFilter, maxAudioFilters, verticalSlope } from './audio-filter.js';
 
@@ -35,19 +36,25 @@ export const maxFilterFavorites = 30;
 
 export function audioFilterFavoriteDetails(row) {
     const filter = normalizeAudioFilter(row.filter), number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+    const frequency = hz => hz%1 === .5 ? hz.toLocaleString(locale) : number.format(hz);
     const db = value => `${value > 0 ? '+' : ''}${number.format(value)} dB`;
     const state = enabled => t(enabled ? 'Aktiv' : 'Aus');
     const slope = value => value === verticalSlope ? t('Senkrecht') : `${number.format(value)} dB/${t('Oktave')}`;
     return [row.name, `${t('Grundpegel')}: ${db(filter.gain)} · ${t('Filter')}: ${state(!filter.bypass)}`,
         ...[[t('Tief'), filter.highpass], [t('Hoch'), filter.lowpass]].map(([name, edge]) => `${name}: ${t('Frequenz')}: ${number.format(edge.frequency)} Hz · ${t('Flanke (dB/Okt.)').split(' (')[0]}: ${slope(edge.slope)} · ${t('Pegel (dB)').split(' (')[0]}: ${db(filter.gain - (edge.slope ? edge.attenuation : 0))} · ${state(edge.enabled)}`),
-        ...filter.bands.map((band, index) => `${t('Filter')} ${index + 1} (F${index + 1}): ${t('Frequenz')}: ${number.format(band.frequency)} Hz · ${t('Bandbreite')}: ${number.format(band.bandwidth)} Hz · ${t('Pegel (dB)').split(' (')[0]}: ${db(filter.gain + band.gain)} · ${t('Flanke (dB/Okt.)').split(' (')[0]}: ${slope(band.slope)} · ${state(band.enabled)}`)
+        ...filter.bands.map((band, index) => `${t('Filter')} ${index + 1} (F${index + 1}): ${t('Frequenz')}: ${frequency(band.frequency)} Hz · ${t('Bandbreite')}: ${number.format(band.bandwidth)} Hz · ${t('Pegel (dB)').split(' (')[0]}: ${db(filter.gain + band.gain)} · ${t('Flanke (dB/Okt.)').split(' (')[0]}: ${slope(band.slope)} · ${state(band.enabled)}`)
     ].join('\n');
 }
 
 // CW um 600 Hz; RTTY mit 2125/2295 Hz (170 Hz Shift).
 // RTTY: zwei getrennte Peaks fuer Mark/Space, Breite jeweils pro Ton.
 // https://icomuk.co.uk/files/icom/PDF/advancedManuals/IC-7300_Full_English%20v6.pdf
-export function fixedAudioFilterFavorites() {
+export function fixedAudioFilterFavorites(rtty = null) {
+    // Im RTTY-Modus dem aktiven Tonpaar folgen. Die bisherigen Vorlagen
+    // bleiben fuer extern abgestimmte RTTY-Signale in USB/LSB erhalten.
+    const tones = rtty ? rttyTones(rtty) : [2125,2295];
+    const shift = tones[1]-tones[0];
+    const widths = shift === 85 ? [40,50,70] : [50,100,150];
     const passband = (name, lower, upper, slope = 96) => ({ name: `${name} (${lower}–${upper} Hz)`,
         filter: normalizeAudioFilter({ bypass: false, gain: 0,
             highpass: { frequency: lower, slope, attenuation: 96 },
@@ -56,11 +63,11 @@ export function fixedAudioFilterFavorites() {
         ...[100, 250, 500].map(width => ({ name: `CW 600 Hz (${width} Hz)`, filter: normalizeAudioFilter({ bypass: false,
             highpass: { frequency: 600 - width / 2, slope: verticalSlope },
             lowpass: { frequency: 600 + width / 2, slope: verticalSlope }, bands: [] }) })),
-        ...[50, 100, 150].map(bandwidth => ({ name: `RTTY 170 Hz (2 × ${bandwidth} Hz)`, filter: normalizeAudioFilter({ bypass: false, gain: -96,
+        ...widths.map(bandwidth => ({ name: `RTTY ${shift} Hz (2 × ${bandwidth} Hz)`, filter: normalizeAudioFilter({ bypass: false, gain: -96,
             // Grundpegel -96 dB und je +96 dB ergeben 0 dB absoluten Pegel pro Tonfilter.
             // Bei 150 Hz verhindern steilere Flanken eine Ueberhoehung durch die beiden Peaks.
-            bands: [2125, 2295].map((frequency, index) => ({ id: index + 1, type: 'filter', frequency, bandwidth,
-                slope: bandwidth === 150 ? 96 : 48, gain: 96 })) }) })),
+            bands: tones.map((frequency, index) => ({ id: index + 1, type: 'filter', frequency, bandwidth,
+                slope: bandwidth >= shift*.75 || bandwidth === 150 ? 96 : 48, gain: 96 })) }) })),
         // Durchgehende Datenbandpaesse: Nutztoene, Synchronisation und Seitenbaender erhalten.
         // WEFAX: 1900 Hz Mitte, 800/850 Hz Hub; NAVTEX hier auf 1700 Hz Audiomitte abstimmen.
         passband(t('Wetterfax'), 1200, 2600),

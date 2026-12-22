@@ -176,7 +176,7 @@
           <div class="frequency-digits" id="frequency-digits" role="group" aria-label="Frequenzziffern" data-help="F: Abstimmung fokussieren · Leertaste, Rechtsklick oder F2: Frequenz direkt eingeben" aria-keyshortcuts="F Space F2"></div>
           <label id="frequency-editor" class="frequency-field frequency-editor" hidden><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" autocomplete="off" spellcheck="false" data-help="MHz eingeben · Enter: übernehmen · Escape: abbrechen" /><span>MHz</span></label>
         </div>
-        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button><button class="mode" type="button" data-mode="DVB" aria-pressed="false">DVB</button></div></div>
+        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="RTTY" aria-pressed="false">RTTY</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button><button class="mode" type="button" data-mode="DVB" aria-pressed="false">DVB</button></div></div>
       </section>
 
       <div class="workspace">
@@ -290,6 +290,20 @@
           <canvas id="dvb-video-gl" width="320" height="180" aria-label="DVB · Video" hidden></canvas>
         </div>
       </section>
+      <section class="rtty-card" aria-label="RTTY">
+        <span class="panel-caption" id="rtty-caption"></span>
+        <div class="rtty-settings">
+          <select id="rtty-profile" aria-label="Baud / Hz"></select>
+          <select id="rtty-polarity"></select>
+        </div>
+        <div class="rtty-state"><span id="rtty-status" role="status"></span><span id="rtty-tones"></span></div>
+        <pre id="rtty-text" tabindex="0" role="log" aria-live="off"></pre>
+        <div class="rtty-actions">
+          <button type="button" id="rtty-copy"></button>
+          <button type="button" id="rtty-clear"></button>
+        </div>
+      </section>
+
       <section class="rds-card" aria-label="RDS / DLS">
         <span id="rds-count" class="panel-count" data-help="Anzahl der Meldungen" hidden></span>
         <div class="rds-display">
@@ -434,7 +448,7 @@
       <h2 id="favorite-dialog-title">Favorit speichern</h2>
       <label for="favorite-name">Name</label><input id="favorite-name" name="name" type="text" maxlength="32" required autofocus autocomplete="off" />
       <label for="favorite-frequency">Frequenz (MHz)</label><input id="favorite-frequency" name="frequency" type="text" inputmode="decimal" required autocomplete="off" spellcheck="false" />
-      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="DAB">DAB/DAB+</option><option value="DVB">DVB-T / T2</option></select>
+      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="RTTY">RTTY</option><option value="DAB">DAB/DAB+</option><option value="DVB">DVB-T / T2</option></select>
       <div class="favorite-actions"><button class="button button-primary" type="submit" value="save">Speichern</button><button class="button button-quiet" type="submit" value="cancel" formnovalidate>Abbrechen</button></div>
     </form>
   </dialog>
@@ -471,7 +485,7 @@
       <label class="switch" data-help="Filter aktiv"><input id="audio-filter-enabled" type="checkbox" role="switch" aria-label="Filter aktiv" /><span class="switch-track" aria-hidden="true"></span></label>
       <div class="audio-filter-selection-controls"><button id="audio-filter-add" type="button" aria-label="Filter hinzufügen" data-help="Filter hinzufügen">+</button><select id="audio-filter-selection" aria-label="Filter"></select><button id="audio-filter-remove" type="button" aria-label="Filter entfernen" data-help="Filter entfernen" disabled>−</button></div>
     </div>
-    <label>Frequenz (Hz) <input id="audio-filter-frequency" type="number" min="20" max="20000" step="1" /></label>
+    <label>Frequenz (Hz) <input id="audio-filter-frequency" type="number" min="20" max="20000" step="0.5" /></label>
     <label>Bandbreite (Hz) <input id="audio-filter-bandwidth" type="number" min="1" max="10000" step="1" /></label>
     <label>Pegel (dB) <input id="audio-filter-gain" type="number" max="18" step="1" data-help="Absoluter Filterpegel" /></label>
     <label>Flanke (dB/Okt.) <input id="audio-filter-slope" type="text" inputmode="numeric" min="0" max="96" step="1" /></label>

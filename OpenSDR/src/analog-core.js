@@ -1,3 +1,4 @@
+import { rttyTone } from './rtty.js';
 import { ReceiverAudio } from './receiver.js';
 import { RdsDecoder } from './rds.js';
 import { AudioFilterProcessor } from './audio-filter.js';
@@ -7,28 +8,32 @@ export class AnalogCore {
     process({ block, config, measure = false }) {
         const now = () => performance.now(), start = now();
         this.measuring = measure; this.filterMs = 0; this.copyMs = 0;
+        const controls = config.mode.rtty ? { ...config.controls, 'cw-tone':rttyTone } : config.controls;
         const reset = JSON.stringify([config.rate, config.outputRate, config.reset, config.audioGeneration]);
         if (reset !== this.resetKey) {
             this.resetKey = reset;
             this.rds = new RdsDecoder(data => this.messages.push(structuredClone(data)));
             this.rds.setSampleRate(config.rate);
             this.filter = new AudioFilterProcessor(config.outputRate, config.filter);
-            this.audio = new ReceiverAudio(config.controls, {
+            this.audio = new ReceiverAudio(controls, {
                 sampleRate: config.outputRate,
                 play: (left, right) => {
                     const start = this.measuring ? performance.now() : 0;
+                    // RTTY vor dem frei einstellbaren Hoerfilter abgreifen.
+                    const rtty = this.rtty ? left.slice() : undefined;
                     const [l, r] = this.filter.process(left, right);
                     const filtered = this.measuring ? performance.now() : 0;
                     // Bibliothekspools nicht durch Transferieren ihrer Buffer abtrennen.
-                    this.pcm = { left: l.slice(), right: r.slice() };
+                    this.pcm = { left: l.slice(), right: r.slice(), rtty };
                     if (this.measuring) { this.filterMs += filtered - start; this.copyMs += performance.now() - filtered; }
                 }
             });
             this.audio.setSampleRate(config.rate);
-            this.controlsKey = JSON.stringify(config.controls);
+            this.controlsKey = JSON.stringify(controls);
         }
-        const controls = JSON.stringify(config.controls);
-        if (controls !== this.controlsKey) { this.audio.configureAudio(config.controls); this.controlsKey = controls; }
+        this.rtty = config.mode.rtty;
+        const key = JSON.stringify(controls);
+        if (key !== this.controlsKey) { this.audio.configureAudio(controls); this.controlsKey = key; }
         this.audio.setMode(config.mode);
         this.rds.setEnabled(config.rdsEnabled);
         this.filter.set(config.filter);

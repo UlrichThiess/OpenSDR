@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { capturePlan, SignalRecording, signalSpectrum } from '../src/signal-analysis.js';
 import { signalWav, makeSignalReport } from '../src/signal-report.js';
 import { initSignalCapture } from '../src/signal-capture.js';
-import { ddh47 } from '../src/stations.js';
+import { dwdSignal } from '../src/rtty.js';
 import { RTL_RATES, RSP_RATES } from '../src/rsp-usb.js';
 
 const config = { source:'usb', inputHz:2048000, audioHz:48000, frequencyHz:7074000, mode:'USB',
@@ -82,8 +82,8 @@ test('Kiwi-ZIP enthaelt Originalton, Frequenzmessung und Paketluecke, keine I/Q-
 
 test('DDH47 mit gebrochenem Kiwi-Takt liefert beide RTTY-Toene und ein lesbares WAV im ZIP',async () => {
     const inputHz = 11999.9375;
-    const s = new SignalRecording({...config, source:'kiwi', inputHz, frequencyHz:147300, mode:'CW',
-        bandwidthHz:250, cwToneHz:600, expectedSignal:ddh47});
+    const s = new SignalRecording({...config, source:'kiwi', inputHz, frequencyHz:147300, mode:'RTTY',
+        bandwidthHz:250, toneHz:600, expectedSignal:dwdSignal(147300)});
     let phase = 0;
     while (!s.complete) {
         const I = Float32Array.from({length:512},(_,i) => {

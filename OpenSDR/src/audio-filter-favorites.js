@@ -9,7 +9,7 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
     const $ = id => document.getElementById(`audio-filter-${id}`);
     const list = $('presets'), region = $('favorites'), panel = list.closest('.dock-panel');
     const dialog = $('favorite-dialog'), form = $('favorite-form'), name = $('favorite-name');
-    const fixed = fixedAudioFilterFavorites();
+    let fixed = fixedAudioFilterFavorites(), previousFilter, shiftHz;
     let items = normalizeAudioFilterFavorites(initial), sort = initialSort === 'name' ? 'name' : 'manual';
     let editing = null, draft, previousHeight = 0, initialized = false, previousOpen = region.open;
     const visible = () => sortFavorites([...fixed, ...items], sort);
@@ -71,6 +71,22 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
     const observer = new ResizeObserver(grow); observer.observe(region);
     render();
     return { snapshot: () => normalizeAudioFilterFavorites(items), sort: () => sort, refreshActive: render.refreshActive,
+        savedFilter: () => previousFilter || snapshotFilter(),
+        setRtty(profile) {
+            if (shiftHz === profile?.shiftHz) return;
+            shiftHz = profile?.shiftHz;
+            fixed = fixedAudioFilterFavorites(profile);
+            if (profile) {
+                previousFilter ??= snapshotFilter();
+                const filters = fixed.filter(row => row.name.startsWith('RTTY '));
+                restoreFilter(filters[1].filter);
+            } else {
+                const restored = previousFilter;
+                previousFilter = undefined;
+                restoreFilter(restored);
+            }
+            render();
+        },
         collapse() {
             // Der Layout-Reset legt die Fensterhoehe selbst fest.
             previousOpen = false;

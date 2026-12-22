@@ -21,11 +21,17 @@ function dvbSignal(bytes) {
     return { I, Q };
 }
 
+// RYRYRY OPENSDR TEST 12345. Halbbit-Raster fuer 1,5 Stoppbits.
+// Auch das Testsignal durchlaeuft den gesamten analogen Empfangsweg.
+const testBits = [31,10,21,10,21,10,21,4,24,22,1,12,5,9,10,4,16,1,5,16,4,27,23,19,1,10,16,31,8,2]
+    .flatMap(code=>[0,0,...Array.from({length:10},(_,i)=>(code>>(i>>1))&1),1,1,1]);
+
 // Kuenstlicher UKW-Sender auf 99,5 MHz mit 440-Hz-Ton und RDS TESTFM.
 export class DemoSource {
     constructor(getMode = () => 'WBFM', loadSignal = loadDvbSignal) {
         this.loadSignal = loadSignal;
         this.dvbOffset = 0;
+        this.rttyTime = 0;
         this.getMode = getMode; this.dabDemo = new DabDemo();
         this.rate = 1024000;
         this.frequency = 99500000;
@@ -79,6 +85,18 @@ export class DemoSource {
                 }
             }
             return { I, Q, frequency };
+        }
+        if (this.getMode() === 'RTTY') {
+            const offset = 147300-this.frequency;
+            if (Math.abs(offset)<this.rate*.45) {
+                for (let n=0;n<length;n++) {
+                    const bit = testBits[Math.floor(this.rttyTime)];
+                    this.phase = (this.phase+2*Math.PI*(offset+(bit ? 42.5 : -42.5))/this.rate)%(2*Math.PI);
+                    this.rttyTime = (this.rttyTime+100/this.rate)%testBits.length;
+                    I[n] = .5*Math.cos(this.phase); Q[n] = .5*Math.sin(this.phase);
+                }
+            }
+            return { I,Q,frequency:this.frequency };
         }
         const offset = 99500000 - this.frequency;
         const amplitude = Math.abs(offset) < this.rate * .45 ? .7 : 0;

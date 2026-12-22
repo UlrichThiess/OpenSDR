@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.3.4 – RTTY-Decoder
+
+- **RTTY** oder Taste **R** öffnet ein eigenes Fenster für Funkfernschreiben. Der ITA2-Decoder erkennt die Polarität automatisch und verarbeitet lokale Empfänger sowie KiwiSDR.
+- DWD 2 Pinneberg stellt für DDH47 auf 147,3 kHz und für die beiden Kurzwellenfrequenzen die passenden Empfangsparameter ein. Beim Testsignal steht eine künstliche RTTY-Aussendung bereit.
+- Die RTTY-Filter folgen beiden Tönen, bei DDH47 exakt 557,5 und 642,5 Hz. Der bisherige Audiofilter bleibt für andere Betriebsarten erhalten.
+
 ## 2.3.3.3 – Signalanalyse und DWD 2 Pinneberg
 
 - Der Button in der Kopfzeile heißt „Signalanalyse“. Die Aufnahme verarbeitet auch KiwiSDR-Abtastraten mit Nachkommastellen und überspringt leere Datenpakete. Bei Fehlern zeigt das Fenster den Grund an.

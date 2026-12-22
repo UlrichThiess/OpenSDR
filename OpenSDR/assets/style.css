@@ -542,6 +542,23 @@ main { padding: 6px 0; min-width: 0; }
 
 
 .dock-panel[data-panel=tmc] { height: 280px; min-height: 180px; }
+.dock-panel[data-panel=rtty] { height: 330px; min-height: 215px; }
+.rtty-card { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 156px; padding: 10px 12px; gap: 7px; }
+.rtty-settings, .rtty-state, .rtty-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+[data-panel=rtty] .panel-bar.has-caption { grid-template-columns: 88px minmax(0, 1fr); }
+[data-panel=rtty] .panel-bar .panel-grip { padding-inline: 1px; }
+[data-panel=rtty] .panel-bar .panel-caption { font-size: 11px; text-align: right; overflow-wrap: anywhere; white-space: normal; }
+.rtty-settings select, .rtty-actions button { background: #1b2b3b; border: 1px solid #394d60; color: #e5f1f8; border-radius: 5px; }
+.rtty-actions button:hover:not(:disabled) { background: #263d52; }
+.rtty-settings select { min-width: 0; max-width: 100%; flex: 1 0 84px; padding: 4px; font-size: 12px; }
+#rtty-profile { flex: 2 0 160px; }
+.rtty-state { justify-content: space-between; font-size: 11px; color: #a7bdd3; }
+#rtty-status[data-sync="true"] { color: #60d9b7; }
+#rtty-text { flex: 1 1 auto; min-height: 50px; overflow: auto; margin: 0; padding: 8px; border-radius: 5px;
+    background: #0c1521; color: #d3eee7; font: 13px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap;
+    overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.rtty-actions { justify-content: flex-end; }
+.rtty-actions button { padding: 4px 9px; font-size: 12px; }
 .dock-panel[data-panel=stations] { height: 472px; min-height: 180px !important; }
 .dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 620px; min-height: 477px; }
 .panel-content > .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }

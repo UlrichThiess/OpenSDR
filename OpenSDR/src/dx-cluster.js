@@ -28,7 +28,7 @@ const clean = value => typeof value === 'string' ? value.replace(/[\u0000-\u001f
 
 function spotMode(format, hz) {
     if (format === 'FM' || format === 'NFM') return 'NBFM';
-    if (['CW', 'USB', 'LSB', 'AM'].includes(format)) return format;
+    if (['CW', 'RTTY', 'USB', 'LSB', 'AM'].includes(format)) return format;
     if (format === 'SSB' || !format) return hz < 10e6 && !(hz >= 5e6 && hz < 6e6) ? 'LSB' : 'USB';
     return 'USB';
 }

@@ -236,6 +236,14 @@ test('Flankengriff-Tastatur steuert nur die Flanke; Rechtsklick und Enter fokuss
     }, initial);
 });
 
+test('RTTY-Filter fuer DDH47 behalten halbe Hertz beim Laden und bei Pegelaenderungen', () => fixture(ui => {
+    const { filter } = fixedAudioFilterFavorites({shiftHz:85}).find(row=>row.name==='RTTY 85 Hz (2 × 50 Hz)');
+    ui.view.restore(filter);
+    assert.deepEqual(ui.view.snapshot().bands.map(b=>b.frequency),[557.5,642.5]);
+    ui.graph.fire('keydown',{target:ui.handle('1'),key:'ArrowDown'});
+    assert.deepEqual(ui.view.snapshot().bands.map(b=>b.frequency),[557.5,642.5]);
+}));
+
 test('Geladene Dezimalwerte und alle Ziehbewegungen ergeben ganze Filterwerte', () => fixture(ui => {
     const check = () => {
         const filter = ui.view.snapshot(); assert.ok(Number.isInteger(filter.gain));

@@ -8,13 +8,17 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     const graph = $('graph'), canvas = $('canvas'), handles = $('handles'), menu = $('menu'), toggle = $('toggle');
     const gainAxis = $('output'), gainValue = $('output-value'), gainField = $('output-gain'), scaleTicks = $('ticks');
     const fields = Object.fromEntries(['selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled'].map(key => [key, $(key)]));
-    const nodes = new Map(), format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+    const nodes = new Map(), format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     const roundedFilter = value => {
         const filter = normalizeAudioFilter(value), base = filter.gain;
         filter.gain = Math.round(filter.gain);
         for (const row of [filter.highpass, filter.lowpass, ...filter.bands]) {
             for (const key of ['frequency', 'bandwidth', 'slope']) {
-                if (Number.isFinite(row[key])) row[key] = Math.round(row[key]);
+                if (Number.isFinite(row[key])) {
+                    // Exakte halbe Hz fuer beide RTTY-Toene beibehalten.
+                    const scale = key === 'frequency' && row.type && row[key]%1 === .5 ? 2 : 1;
+                    row[key] = Math.round(row[key]*scale)/scale;
+                }
             }
             if (row.type) {
                 row.bandwidth = Math.max(1, row.bandwidth);
@@ -66,7 +70,8 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         return hzAt(rect.left + parseFloat(node.style.left), rect);
     };
     const setFrequency = (key, value) => {
-        band(key).frequency = Math.round(clamp(value, key === 'lowpass' ? config.highpass.frequency + 1 : 20, key === 'highpass' ? config.lowpass.frequency - 1 : 20000));
+        const scale = band(key).type && value%1 === .5 ? 2 : 1;
+        band(key).frequency = Math.round(scale*clamp(value, key === 'lowpass' ? config.highpass.frequency + 1 : 20, key === 'highpass' ? config.lowpass.frequency - 1 : 20000))/scale;
     };
     const publish = () => { config = roundedFilter(config); onChange(config); paint(); };
     const activate = key => { const value = band(key); if (value.slope === verticalSlope || value.slope > 0) { config.bypass = false; value.enabled = true; } };

@@ -18,7 +18,7 @@ export class AnalogReceiver {
         };
     }
     setSampleRate(rate) { if (rate !== this.rate) { this.rate = rate; this.rds.reset(); } }
-    setMode(mode) { if (mode.scheme !== this.mode.scheme) this.rds.reset(); this.mode = { ...mode }; }
+    setMode(mode) { if (mode.scheme !== this.mode.scheme || mode.rtty !== this.mode.rtty) this.rds.reset(); this.mode = { ...mode }; }
     getMode() { return { ...this.mode }; }
     configureAudio(controls) { this.controls = { deemphasis: controls.deemphasis, 'cw-tone': controls['cw-tone'] }; }
     setVolume(value) { this.player.setVolume(value); }
@@ -85,6 +85,7 @@ export class AnalogReceiver {
         for (const data of result.messages) if (data.tmc) this.health.tmc(data.tmc);
         const outputAt = measuredReply ? performance.now() : 0;
         this.rds.stationName = result.stationName;
+        if (result.rtty) this.onRtty?.(result.rtty, this.player.sampleRate, block.data?.rspGaps);
         this.onAudio?.(result.left);
         this.player.playProcessed(result.left, result.right);
         for (const data of result.messages) this.rds.onData(data);

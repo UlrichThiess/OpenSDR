@@ -1,4 +1,5 @@
 import { t } from './i18n.js';
+import { dwdSignal } from './rtty.js';
 import { eibiLanguage, eibiTarget } from './eibi-codes.js';
 import sites from './eibi-sites.json' with { type: 'json' };
 
@@ -72,11 +73,6 @@ function timeSignal(khz, station) {
     return { band:'time' };
 }
 
-// DDH47 sendet symmetrisch um die Nennfrequenz. Der CW-Mithoerton
-// verschiebt beide FSK-Traeger gemeinsam in den hoerbaren Bereich.
-export const ddh47 = Object.freeze({ frequencyHz:147300, call:'DDH47', format:'RTTY', emission:'F1B',
-    baud:50, shiftHz:85, bandwidthHz:250 });
-
 export function parseEibi(csv) {
     return csvRows(csv, ';').slice(1).map((fields) => {
         const [frequency, time, days, country, station, languageCode, targetCode, siteCode, persistence, startDate, stop, ...extra] = fields;
@@ -94,10 +90,11 @@ export function parseEibi(csv) {
         const dates = /^(\d{4})?(?:\[(0[1-9]|1[0-2])(\d{2})\])?$/.exec(stop || '');
         const language = eibiLanguage(languageCode), target = eibiTarget(targetCode);
         const countryName = eibiTarget(country).label;
-        const signal = khz*1000 === ddh47.frequencyHz && /^DWD 2 Pinneberg\b/i.test(station)
-            ? { mode:'CW', width:ddh47.bandwidthHz, powerWatts:20000, rtty:ddh47,
-                format:ddh47.format+' ('+[ddh47.call, ddh47.emission, ddh47.baud+' Bd', ddh47.shiftHz+' Hz Shift'].join(', ')+')',
-                aliases:'DDH47 DDH 47 RTTY F1B' }
+        const rtty = /^DWD 2 Pinneberg\b/i.test(station) && dwdSignal(Math.round(khz*1000));
+        const signal = rtty
+            ? { mode:'RTTY', width:rtty.bandwidthHz, powerWatts:rtty.powerWatts, rtty,
+                format:rtty.format+' ('+[rtty.call, rtty.emission, rtty.baud+' Bd', rtty.shiftHz+' Hz Shift'].join(', ')+')',
+                aliases:rtty.call+' '+rtty.call.replace('DDH','DDH ')+' RTTY F1B' }
             : languageCode === '-TS' && timeSignal(khz, station);
         const pirate = /\bpirates?\b/i.test(station);
         const genericPirate = /^Various pirates$/i.test(station.trim());
@@ -375,7 +372,7 @@ export function stationMode(row) {
 
 // Bandbreiten der Signalrahmen in Hz. Kanalplaene liefern die Breite
 // direkt. Fuer Sendeplaene und Beobachtungen gelten die Werte der Skala.
-export const channelWidths = Object.freeze({ CW: 50, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
+export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
 export function stationWidth(row) {
     if (row.width > 0) return row.width;
     if (row.dab) return channelWidths.DAB;

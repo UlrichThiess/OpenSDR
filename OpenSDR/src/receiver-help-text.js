@@ -401,6 +401,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'RTTY', selector: '.mode[data-mode="RTTY"]',
+        text: {
+            de: 'Funkfernschreiben mit ITA2. Auf die Mitte zwischen beiden Trägern abstimmen. Für DWD 2 Pinneberg auf 147,3 kHz werden 50 Baud und 85 Hz Tonabstand eingestellt. Empfangsbandbreite {bandwidth}.',
+            en: 'ITA2 radioteletype. Tune halfway between the two carriers. DWD 2 Pinneberg on 147.3 kHz uses 50 baud and an 85 Hz shift. Receiver bandwidth {bandwidth}.',
+            fr: 'Radiotélétype ITA2. Régler la fréquence au milieu des deux porteuses. DWD 2 Pinneberg sur 147,3 kHz utilise 50 bauds et un écart de 85 Hz. Bande passante {bandwidth}.',
+            it: 'Radiotelescrivente ITA2. Sintonizzare al centro delle due portanti. DWD 2 Pinneberg su 147,3 kHz usa 50 baud e uno scarto di 85 Hz. Banda {bandwidth}.'
+        }
+    },
+    {
         mode: 'DAB', selector: '.mode[data-mode="DAB"]',
         text: {
             de: 'Digitalradio DAB und DAB+. Ein Kanal enthält mehrere Programme; Kanal und Sender sind im DAB-Fenster wählbar. Feste Kanalbandbreite: {bandwidth}, Abtastrate: 2,048 MS/s. DLS und verfügbare TPEG-Verkehrsmeldungen werden mit ausgewertet.',

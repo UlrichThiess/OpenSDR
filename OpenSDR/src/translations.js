@@ -505,7 +505,7 @@ const rows = [
     ["Simulierter UKW-Sender auf 99,5 MHz · Testton 440 Hz · RDS TESTFM. Es wird kein Funksignal empfangen.", "Station FM simulée à 99,5 MHz · Ton de 440 Hz · RDS TESTFM. Aucun signal radio n’est reçu.", "Emittente FM simulata a 99,5 MHz · Tono di 440 Hz · RDS TESTFM. Nessun segnale radio viene ricevuto."],
     ["RTL-SDR verbunden. Empfang und Verarbeitung laufen lokal im Browser.", "RTL-SDR connecté. Réception et traitement locaux dans le navigateur.", "RTL-SDR connesso. Ricezione ed elaborazione avvengono localmente nel browser."],
     ["Zeitplan unbekannt", "Horaires inconnus", "Orari sconosciuti"],
-    ["Für Kurzwelle Direct Sampling (Q/I) aktivieren, sofern der Stick einen HF-Eingang hat.", "Pour les ondes courtes, activer l’échantillonnage direct (Q/I) si le récepteur possède une entrée HF.", "Per le onde corte, attiva il campionamento diretto (Q/I) se il ricevitore dispone di un ingresso HF."],
+    ["Unter 29 MHz kann am HF-Eingang des Sticks Direct Sampling (Q/I) erforderlich sein.", "En dessous de 29 MHz, l’entrée HF du récepteur peut nécessiter un échantillonnage direct (Q/I).", "Sotto i 29 MHz, l’ingresso HF del ricevitore potrebbe richiedere il campionamento diretto (Q/I)."],
     ["UKW-Beobachtungen ohne Zeitplan", "Observations FM sans horaires", "Rilevamenti FM senza orari"],
     ["Alle Sendezeiten", "Tous les horaires", "Tutti gli orari"], ["Keine passenden Sendungen gefunden.", "Aucune émission correspondante.", "Nessuna trasmissione corrispondente."],
     ["Senderliste nicht verfügbar.", "Liste des stations indisponible.", "Elenco emittenti non disponibile."], ["EiBi-Daten konnten nicht geladen werden.", "Impossible de charger les données EiBi.", "Impossibile caricare i dati EiBi."],

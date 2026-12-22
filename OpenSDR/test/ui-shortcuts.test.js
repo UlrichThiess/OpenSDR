@@ -46,13 +46,13 @@ test('Leertaste folgt dem ueberfahrenen Fenstertitel, ohne Wiederholung oder Akt
 
 test('Betriebsarten per Buchstabe beachten Dialoge, Eingaben, Modifikatoren und gesperrte Modi', () => {
     const f = fixture(), clicks = [];
-    const modes = ['WBFM', 'USB', 'LSB', 'AM', 'NBFM', 'CW', 'DAB', 'DVB'];
+    const modes = ['WBFM', 'USB', 'LSB', 'AM', 'NBFM', 'CW', 'RTTY', 'DAB', 'DVB'];
     const buttons = modes.map(mode => ({ dataset: { mode }, setAttribute(k,v) { this[k] = v; },
         getAttribute(k) { return this[k]; }, click: () => clicks.push(mode) }));
     const panels = [];
     wireModeShortcuts(buttons, { showPanel: id => panels.push(id) }, f.document);
-    assert.equal(buttons.map(b => b['aria-keyshortcuts']).join(''), 'WULANCDV');
-    for (const key of 'wuLaNCdv') {
+    assert.equal(buttons.map(b => b['aria-keyshortcuts']).join(''), 'WULANCRDV');
+    for (const key of 'wuLaNCRdv') {
         assert.ok(f.document.fire('keydown', { key }).defaultPrevented);
         assert.equal(panels.pop(), 'mode');
     }
@@ -62,7 +62,7 @@ test('Betriebsarten per Buchstabe beachten Dialoge, Eingaben, Modifikatoren und 
         ...['text','number','select-one'].map(type => ({ target: { closest: () => ({ type }) } }))]) {
         f.document.fire('keydown', { key: 'a', ...extra });
     }
-    buttons[6].disabled = true;
+    buttons[modes.indexOf('DAB')].disabled = true;
     buttons[0]['aria-pressed'] = 'true';
     for (const key of 'dwf') f.document.fire('keydown', { key });
     f.modal(true); f.document.fire('keydown', { key: 'l' });

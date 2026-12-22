@@ -159,7 +159,7 @@ test('Tastaturfokus zeigt ebenfalls Hilfe; Escape und Fokusverlust schliessen', 
 
 test('Betriebsarten erklaeren die tatsaechlich angebotenen Filterbandbreiten', () => {
     assert.deepEqual(modeHelp.map(entry => entry.mode).sort(), Object.keys(receiverBandwidths).sort());
-    const expected = { WBFM: '150 kHz', NBFM: '3–25 kHz', AM: '3–25 kHz', USB: '0,5–6 kHz', LSB: '0,5–6 kHz', CW: '50–1.000 Hz', DAB: '1,536 MHz', DVB: '8 MHz' };
+    const expected = { WBFM: '150 kHz', NBFM: '3–25 kHz', AM: '3–25 kHz', USB: '0,5–6 kHz', LSB: '0,5–6 kHz', CW: '50–1.000 Hz', RTTY: '250–1.000 Hz', DAB: '1,536 MHz', DVB: '8 MHz' };
     for (const entry of modeHelp) {
         assert.ok(html.includes('data-mode="' + entry.mode + '"'));
         assert.ok(explanationText(entry).includes(expected[entry.mode]), entry.mode);
