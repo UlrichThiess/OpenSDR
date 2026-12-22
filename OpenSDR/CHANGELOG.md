@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.2.19 – Weltkarte und Bandwahl für DX-Treffer
+
+- Die Weltkarte hat die Auswahl MUF(3000) / foF2 unten neben der Deckkraft. Senkrechte Linien trennen die Optionen. Der bisherige Quellenzähler entfällt.
+- Karte und Senderliste verwenden lokalisierte Länder- und Gebietsnamen. Die DX-Hinweise sind kürzer. Die Suche findet auch die ursprünglichen Bezeichnungen.
+- Ein Senderklick behält ein gewähltes Band bei. Nach „Alternativen…“ setzt der erste DX-Treffer bei „Alle Bänder“ das passende Band. Es bleibt auch beim Leeren der Suche aktiv.
+
 ## 2.3.2.18 – DX-Spots auf der MUF-Weltkarte und Bedienung der Senderliste
 
 - „DX-Spots“ zeigt auf der MUF- und foF2-Karte Meldungen der letzten 15 Minuten. Nahe Meldungen erscheinen gruppiert. „≈“ kennzeichnet eine ungefähre Lage im gemeldeten Funkgebiet. Der Zoom reicht mit und ohne Locator-Raster gleich weit.

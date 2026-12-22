@@ -568,7 +568,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         assert.equal(state.hz,Math.round(row.khz*1000));
         assert.equal(options.tuned.station,row);
         assert.equal($('station-search').value,'BBC English');
-        assert.deepEqual([area.value,selector.value],['sw','sw-31']);
+        assert.deepEqual([area.value,selector.value],['sw','sw-41'],'Ein weiterer Senderklick behält die Bandwahl bei');
         assert.deepEqual(result,english);
     }
     assert.equal(radius.checked,false);
@@ -726,4 +726,38 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.equal($('station-search').value,'');
     assert.equal(options.hz,7090000);
     assert.ok(result.some(r=>r.station==='SSB'));
+
+    // Auf der gemeinsamen Bandgrenze bleibt trotz Rundfunksender 40 m aktiv.
+    choose('ham','ham-40');
+    app.renderStations();
+    const overlapping = result.find(r=>r.khz===7200 && !r.local);
+    assert.ok(overlapping);
+    await actions.stationElement(overlapping).click();
+    assert.equal(state.hz,7200000);
+    assert.deepEqual([area.value,selector.value],['ham','ham-40']);
+    await actions.tune(7201000);
+    assert.deepEqual([area.value,selector.value],['sw','sw-41'],'Manuelle Abstimmung folgt weiterhin der Frequenz');
+
+    // „Alternativen…“ loest dieselbe Eingabe mit dem Rufzeichen aus.
+    state.dxSpots = [7120,14250,18126].map(khz => ({band:'dx',khz,station:'DX1ABC',local:true,mode:'USB'}));
+    choose('dx');
+    app.renderStations();
+    await actions.stationElement(result[0]).click();
+    assert.equal(selector.value,'all','Ohne Suche bleibt die Gesamtliste erhalten');
+    choose('dx','dx-17');
+    $('station-search').value = 'DX1ABC';
+    app.searchStations();
+    assert.equal(selector.value,'all');
+    assert.equal(result.length,3);
+    for (const index of [1,0,2]) {
+        await actions.stationElement(result[index]).click();
+        assert.equal(state.hz,state.dxSpots[index].khz*1000);
+        assert.deepEqual([area.value,selector.value],['dx','dx-20']);
+        assert.equal($('station-search').value,'DX1ABC');
+        assert.equal(result.length,3,'Weitere Alternativen bleiben erreichbar');
+    }
+    $('station-search').value = '';
+    app.searchStations();
+    assert.equal(selector.value,'dx-20');
+    assert.deepEqual(result.map(r=>r.khz),[14250]);
 });

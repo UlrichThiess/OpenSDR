@@ -1,3 +1,25 @@
+import areas, { dxAreaKey } from './dx-areas.js';
+import { language, locale } from './i18n.js';
+import { normalizeLocator } from './locator.js';
+
+const countries = new Intl.DisplayNames(locale, { type:'region', fallback:'none' });
+
+// Eingangsbezeichnung fuer die Suche und die Kartenposition behalten.
+// Eigene DXCC-Gebiete wie Schottland nicht dem Gesamtstaat zuschlagen.
+function countryLabel(qth) {
+    const grid = normalizeLocator(qth);
+    if (grid) return grid;
+    const key = dxAreaKey(qth);
+    if (!Object.hasOwn(areas,key)) return qth;
+    const name = areas[key][2];
+    if (/^[A-Z]{2}$/.test(name)) {
+        const label = countries.of(name);
+        if (label) return label;
+    } else if (language === 'de' && name) return name;
+    return key.toLowerCase().replace(/\b\w+/g, word => ['and','of','de','da'].includes(word) ?
+        word : word[0].toUpperCase()+word.slice(1));
+}
+
 // SpottedHam: anonyme Browser-API, maximal 5 Abfragen/min je IP.
 // https://www.spottedham.com/ham-radio-spot-feed-api.php
 const endpoint = 'https://www.spottedham.com/api/v1/spots?source=cluster&limit=200';
@@ -21,10 +43,11 @@ export function dxRows(spots, now) {
             !(at > now - lifetime && at <= now + 60000)) continue;
         const format = clean(spot.mode).toUpperCase().slice(0, 16), mode = spotMode(format, hz);
         const spotter = clean(spot.spotter), comment = clean(spot.comment), operator = clean(spot.qth);
+        const countryName = countryLabel(operator);
         byId.set(spot.id, {
-            local:true, band:'dx', station, khz:hz / 1000, at, mode, format, language:format, operator,
+            local:true, band:'dx', station, khz:hz / 1000, at, mode, format, language:format, operator, countryName,
             dxGrid:clean(spot.dx_grid), utc:new Date(at).toISOString().slice(11, 16), spotter, comment,
-            aliases:['DX-Cluster', spotter, comment].join(' '),
+            aliases:['DX-Cluster', spotter, comment, countryName].join(' '),
             width:mode === 'CW' ? 50 : mode === 'NBFM' ? 12500 : mode === 'AM' ? 9000 : format === 'RTTY' ? 500 : 2700
         });
     }

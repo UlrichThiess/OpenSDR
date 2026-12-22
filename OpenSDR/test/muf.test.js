@@ -60,7 +60,7 @@ test('Ionosonden liefern UTC, Laengen bis 360 Grad und Werte mit Ablaufzeit', ()
         station(1,1,17,1,0),station(91,1,14,2),station(1,12,null,1),null],now);
     assert.deepEqual(points.map(p => p.lon),[9,-98,110]);
     const measured = stationField(rows,now);
-    assert.equal(mufReading(measured.sample(50,9)),'≈ 22 MHz · foF2 ≈ 6,5 MHz');
+    assert.equal(mufReading(measured.sample(50,9)),'22 MHz · foF2 6,5 MHz');
     assert.deepEqual(measured.sample(20,-180),measured.sample(20,180));
     assert.equal(measured.time,now-600000);
     assert.equal(stationField(rows,now+3600000),null);
@@ -109,7 +109,7 @@ test('foF2 nutzt eigene Konturen und bei Ausfall nur die kritischen Frequenzen d
         return {ok:true,headers:{get:()=>null},json:async()=>sounding};
     },()=>now,'fof2');
     assert.equal(backup.levels,fof2Levels);
-    assert.equal(mufReading(backup.sample(50,9)),'≈ 4,5 MHz');
+    assert.equal(mufReading(backup.sample(50,9)),'4,5 MHz');
     assert.equal(mufStatus({field:backup}),'');
     assert.equal(stationField(sounding,now),null);
     assert.equal(stationField(rows.map(r=>({...r,fof2:null})),now,'fof2'),null);
@@ -426,7 +426,9 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         assert.equal(dialog.open,true);
         assert.doesNotMatch(dialog.innerHTML,/muf-info|MUF\(1000\)/);
         assert.match(dialog.innerHTML,/MUF\(3000\)<\/option>\s*<option value="fof2">foF2/);
-        assert.equal(dialog.querySelector('#muf-title').textContent,'MUF-Weltkarte');
+        assert.equal(dialog.querySelector('#muf-title').textContent,'Weltkarte');
+        assert.doesNotMatch(dialog.innerHTML,/muf-dx-credit|spottedham|≈/i);
+        assert.match(dialog.innerHTML,/<div class="muf-toolbar">\s*<select class="muf-layer"/);
         assert.match(dialog.innerHTML,/class="muf-time"><\/time>\s*<button [^>]*class="muf-refresh"/);
         assert.equal(dialog.querySelector('.muf-time').textContent,'13:30 UTC');
         assert.equal(dialog.querySelector('.muf-refresh').disabled,true);

@@ -8,9 +8,9 @@
 
 OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
 
-### [OpenSDR 2.3.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) · MUF-Weltkarte und Senderliste
+### [OpenSDR 2.3.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) · Weltkarte und Senderliste
 
-Unter **Einstellungen → MUF-Weltkarte…** oder per Klick auf den farbigen Punkt in der Bandwahl öffnet sich die Karte. **MUF(3000)** zeigt die geschätzte höchste nutzbare Frequenz für einen 3.000-km-Sprung. **foF2** zeigt die kritische Frequenz der F2-Schicht bei senkrechtem Einfall. Mit einem Maidenhead-Locator zeigt die Karte den kurzen Weg **SP** als durchgezogene und den langen Weg **LP** als gestrichelte Linie. Rechts unten stehen für beide Wege Peilung und Entfernung zum Mauszeiger.
+Unter **Einstellungen → Weltkarte…** oder per Klick auf den farbigen Punkt in der Bandwahl öffnet sich die Karte. **MUF(3000)** zeigt die geschätzte höchste nutzbare Frequenz für einen 3.000-km-Sprung. **foF2** zeigt die kritische Frequenz der F2-Schicht bei senkrechtem Einfall. Mit einem Maidenhead-Locator zeigt die Karte den kurzen Weg **SP** als durchgezogene und den langen Weg **LP** als gestrichelte Linie. Rechts unten stehen für beide Wege Peilung und Entfernung zum Mauszeiger.
 
 Die Bandpunkte vergleichen die Bandgrenzen mit der MUF(3000) am Locator. Aktuelle Kartendaten kommen von [KC2G](https://prop.kc2g.com/about/). Der Locator bleibt im Browser. [Bandpunkte ausprobieren](https://opensdr.io/#muf-weltkarte)
 
@@ -110,9 +110,9 @@ Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und W�
 
 OpenSDR is a free software-defined radio that runs in a web browser. Public KiwiSDR receivers make it possible to listen to shortwave around the world without a local antenna. For local reception, OpenSDR supports RTL-SDR and the [SDRplay RSPduo](OpenSDR/RSP.md) over USB. The interface is available in German, English, French, Italian, Spanish, Dutch, Polish and Portuguese.
 
-### [OpenSDR 2.3.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) · MUF world map and station list
+### [OpenSDR 2.3.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.2) · World map and station list
 
-Open **Settings → MUF world map…** or click a coloured dot in the band picker. **MUF(3000)** estimates the highest usable frequency for a single 3,000 km hop. **foF2** shows the critical frequency of the F2 layer for a vertically incident wave. With a Maidenhead locator, the map draws the short path **SP** as a solid line and the long path **LP** as a dashed line. The lower right shows the bearing and distance to the pointer for each path.
+Open **Settings → World map…** or click a coloured dot in the band picker. **MUF(3000)** estimates the highest usable frequency for a single 3,000 km hop. **foF2** shows the critical frequency of the F2 layer for a vertically incident wave. With a Maidenhead locator, the map draws the short path **SP** as a solid line and the long path **LP** as a dashed line. The lower right shows the bearing and distance to the pointer for each path.
 
 The dots compare each band’s limits with MUF(3000) at the locator. Map data comes from [KC2G](https://prop.kc2g.com/about/). The locator stays in the browser. [Try the band indicators](https://opensdr.io/?lang=en#muf-weltkarte)
 

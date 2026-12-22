@@ -432,7 +432,7 @@ export const english = {
     'Bandwahl': 'Bands', 'Bandgruppe': 'Band group', 'Alle Bänder': 'All bands', 'HAM · Amateurfunk': 'HAM · Amateur radio', 'KW-Rundfunk': 'Shortwave broadcast',
     'Rundfunk · LW/MW/UKW/Digital': 'Broadcast · LW/MW/FM/Digital', 'Rundfunk': 'Broadcast', 'BOS': 'Emergency services', 'Flugfunk': 'Airband',
     'See- und Binnenfunk': 'Marine and inland waterways', 'CB · Freenet · PMR': 'Personal radio · CB/PMR', 'Daten · Satelliten · SRD': 'Data · Satellites · SRD',
-    'Locator': 'Locator', 'Umkreis': 'Radius', 'Relais': 'Repeater', 'Umkreis (km)': 'Radius (km)', 'MUF-Weltkarte…': 'MUF world map…',
+    'Locator': 'Locator', 'Umkreis': 'Radius', 'Relais': 'Repeater', 'Umkreis (km)': 'Radius (km)', 'Weltkarte…': 'World map…',
     'Radioskala': 'Radio dial', 'Radioskala filtern': 'Filter radio dial', 'Skala: Ort, Sender, ICAO …': 'Dial: place, station, ICAO …',
     'Gebäudefunk': 'In-building radio',
     'Zusatzkanal': 'Additional channel',

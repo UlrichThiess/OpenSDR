@@ -516,7 +516,7 @@ export const appTexts = {
     "See- und Binnenfunk": ["Vías de agua marinas e interiores","Zee- en binnenwateren","Żegluga morska i śródlądowa","Navais e vias navegáveis interiores"],
     "CB · Freenet · PMR": ["Radio personal · CB/PMR","Persoonlijke radio · CB/PMR","Radio osobiste · CB/PMR","Rádio pessoal · CB/PMR"],
     "Daten · Satelliten · SRD": ["Datos · Satélites · SRD","Gegevens · Satelliet · SRD","Dane · Satelity · SRD","Dados · Satélites · SRD"],
-    "MUF-Weltkarte…": ["Mapa mundial de MUF…","MUF-wereldkaart…","Mapa MUF świata…","Mapa mundial da MUF…"],
+    "Weltkarte…": ["Mapa mundial…","Wereldkaart…","Mapa świata…","Mapa mundial…"],
     "Umkreis": ["Radio","Straal","Promień","Raio"],
     "Relais": ["Repetidor","Repeater","Przemiennik","Repetidor"],
     "Umkreis (km)": ["Radio (km)","Straal (km)","Promień (km)","Raio (km)"],

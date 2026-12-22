@@ -80,7 +80,7 @@ test('Quellenauswahl steht zuerst, behaelt native Pfeiltasten und wird bei Empfa
     });
 });
 
-test('MUF-Weltkarte schliesst zuerst das Menue und uebergibt den Einstellungsknopf fuer den Rueckweg', async () => {
+test('Weltkarte schliesst zuerst das Menue und uebergibt den Einstellungsknopf fuer den Rueckweg', async () => {
     await fixture(({ elements }) => {
         const button = elements['settings-button'], menu = elements['settings-menu'];
         let trigger;

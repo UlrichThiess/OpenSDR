@@ -18,13 +18,30 @@ test('Kartenposition trennt Locator, ungefaehres Funkgebiet und unbekanntes QTH'
     assert.ok(de.lat>47 && de.lat<55 && de.lon>6 && de.lon<15 && de.approximate);
     assert.ok(dxPosition(spot({qth:'CANARY ISLANDS'})).lat < 30);
     assert.ok(dxPosition(spot({qth:'EUROPEAN RUSSIA'})).lon < dxPosition(spot({qth:'ASIATIC RUSSIA'})).lon);
-    assert.match(dxPosition(spot({qth:'Réunion'})).label,/^≈/);
+    assert.equal(dxPosition(spot({qth:'Réunion'})).label,'Réunion');
     const grid = dxPosition(spot({dx_grid:'jn37sv'}));
     assert.deepEqual(grid,{...locatorCenter('JN37SV'),label:'JN37SV',approximate:false});
     assert.equal(dxPosition(spot({qth:'JO60TP'})).label,'JO60TP');
     for (const qth of ['','MARITIME MOBILE','__proto__','unbekannt']) {
         assert.equal(dxPosition(spot({qth,comment:'JO41TH(TR)JO51EU 419'})),null);
     }
+});
+
+test('DXCC-Namen und Regionen erscheinen lokalisiert, unabhaengig vom englischen Kartenschluessel', () => {
+    for (const [qth, name] of [
+        ['FED. REP. OF GERMANY','Deutschland'], ['SWITZERLAND','Schweiz'], ['FRANCE','Frankreich'],
+        ['UNITED STATES','Vereinigte Staaten'], ['SLOVAK REPUBLIC','Slowakei'], ['CZECH REPUBLIC','Tschechien'],
+        ['CANARY ISLANDS','Kanarische Inseln'], ['SCOTLAND','Schottland'], ['NORTHERN IRELAND','Nordirland'],
+        ['ASIATIC TURKEY','Asiatische Türkei'], ['EUROPEAN RUSSIA','Europäisches Russland'],
+        ['REUNION ISLAND','Réunion'], ['SOV MIL ORDER OF MALTA','Souveräner Malteserorden']
+    ]) {
+        const row = spot({qth});
+        assert.equal(row.countryName,name);
+        assert.equal(dxPosition(row).label,name);
+        assert.equal(row.operator,qth);
+    }
+    assert.equal(spot({qth:'Port Louis'}).countryName,'Port Louis');
+    assert.equal(spot({qth:'jn37sv'}).countryName,'JN37SV');
 });
 
 test('DX-Gruppen trennen sich beim Zoomen und am Kartenrand bleiben nur sichtbare Marker', () => {
@@ -34,7 +51,8 @@ test('DX-Gruppen trennen sich beim Zoomen und am Kartenrand bleiben nur sichtbar
     assert.equal(full.markers.length,1);
     assert.equal(full.markers[0].spots[2].row.station,'F2ABC');
     const info = dxMarkerText(full.markers[0]);
-    assert.match(info,/F1ABC · 14,251 MHz · SSB · 09:00 UTC · ≈ FRANCE/);
+    assert.match(info,/F1ABC · 14,251 MHz · SSB · 09:00 UTC · Frankreich/);
+    assert.doesNotMatch(info,/≈|genauer Standort|SpottedHam/);
     assert.match(info,/ON4ABC/);
     const {x,y} = full.markers[0];
     const detail = zoomAt(view,x,y,8);
@@ -65,13 +83,15 @@ test('Umschalten, neue Meldungen, Fehler und Ablauf aktualisieren nur die DX-Ebe
     layer.draw(view,2,true,null);
     assert.equal(canvas.width,1800);
     assert.deepEqual(drawn,['F1ABC']);
-    assert.equal(label.textContent,'SpottedHam · 1/2');
+    assert.equal(label.hidden,true);
+    assert.equal(label.textContent,'');
     const point = dxMarkers([spot()],view).markers[0];
     layer.inspect(point);
     assert.equal(tip.hidden,false);
     assert.match(tip.textContent,/F1ABC/);
     layer.update([spot(),spot({callsign:'F2ABC'})],true,at);
     layer.draw(view,2,true,point);
+    assert.equal(label.hidden,false);
     assert.match(label.textContent,/nicht erreichbar/);
     assert.deepEqual(drawn,['2']);
     assert.match(tip.textContent,/F2ABC/);

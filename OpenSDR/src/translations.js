@@ -458,7 +458,7 @@ const rows = [
     ["See- und Binnenfunk", "Maritime et fluvial", "Marittima e fluviale"], ["CB · Freenet · PMR", "CB · Freenet · PMR", "CB · Freenet · PMR"],
     ["Daten · Satelliten · SRD", "Données · Satellites · SRD", "Dati · Satelliti · SRD"],
     ["Locator", "Locator", "Locator"], ["Umkreis", "Rayon", "Raggio"], ["Relais", "Relais", "Ripetitore"], ["Umkreis (km)", "Rayon (km)", "Raggio (km)"],
-    ["MUF-Weltkarte…", "Carte mondiale MUF…", "Mappa mondiale MUF…"],
+    ["Weltkarte…", "Carte du monde…", "Mappa mondiale…"],
     ["Radioskala", "Cadran radio", "Scala radio"], ["Radioskala filtern", "Filtrer le cadran", "Filtra la scala radio"],
     ["Skala: Ort, Sender, ICAO …", "Cadran : lieu, station, OACI …", "Scala: luogo, stazione, ICAO …"],
     ["Amateurfunk", "Radioamateur", "Radioamatori"], ["UKW-Radio", "Radio FM", "Radio FM"],

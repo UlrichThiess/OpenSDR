@@ -54,9 +54,9 @@ Beide Befehle aktualisieren Webseite und Programm gemeinsam. Bei manuell verscho
 
 Für die Bereitstellung das Release-Archiv einschließlich Quellen und Lizenztexten entpacken und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Statisches Hosting genügt für USB, Testsignal und KiwiSDR. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
 
-## MUF-Weltkarte
+## Weltkarte
 
-Die Karte öffnet sich unter **Einstellungen → MUF-Weltkarte…** direkt unter **Umkreis (km)** oder über den Punkt in der Bandwahl. Für aktuelle MUF(3000)- und foF2-Daten benötigt der Browser eine HTTPS-Verbindung zu [prop.kc2g.com](https://prop.kc2g.com/about/). Die Karte ist ohne Locator nutzbar. Mit Locator kommen die farbige Bandbewertung, Peilung und Entfernung hinzu. Der Locator bleibt lokal. Die mitgelieferten Senderlisten funktionieren auch ohne Kartendaten.
+Die Karte öffnet sich unter **Einstellungen → Weltkarte…** direkt unter **Umkreis (km)** oder über den Punkt in der Bandwahl. Für aktuelle MUF(3000)- und foF2-Daten benötigt der Browser eine HTTPS-Verbindung zu [prop.kc2g.com](https://prop.kc2g.com/about/). Die Karte ist ohne Locator nutzbar. Mit Locator kommen die farbige Bandbewertung, Peilung und Entfernung hinzu. Der Locator bleibt lokal. Die mitgelieferten Senderlisten funktionieren auch ohne Kartendaten.
 
 ## Feste Version 2.3.2 installieren
 

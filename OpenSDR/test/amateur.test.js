@@ -90,7 +90,9 @@ test('DX-Cluster verwirft veraltete, fremde und fehlerhafte Spots und aktualisie
     assert.equal(row.comment,'neu');
     assert.equal(row.mode,'LSB');
     assert.equal(row.khz,7123.45);
-    assert.ok(stationHelp(row).includes('09:00:00 UTC · DL1ABC · SpottedHam'));
+    assert.match(stationHelp(row), /Frankreich\n09:00:00 UTC · DL1ABC\nneu/);
+    assert.doesNotMatch(stationHelp(row), /SpottedHam/);
+    assert.equal(matchingStations(rows,{band:'dx',query:'Frankreich'})[0], row);
     const entry = at(7123450,0,rows).find(e=>e.name==='DX · F1ABC/P');
     assert.equal(entry.target.station,row);
     assert.equal(entry.target.hz,7123450);

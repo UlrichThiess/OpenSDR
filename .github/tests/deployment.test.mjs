@@ -299,8 +299,8 @@ test('Die Radioskala ist in allen Sprachen Teil des Releases und im UKW-Beispiel
     assert.equal(outputs['dial-site'].textContent, 'Radio Regenbogen · Freiburg-Littenweiler');
 });
 
-test('MUF-Weltkarte unter Umkreis und interaktives Bandbeispiel in allen acht Sprachen', () => {
-    assert.match(app, /id="band-radius"[^>]+><\/label>\s*<button id="settings-muf"[^>]*aria-controls="muf-dialog">MUF-Weltkarte…<\/button>/);
+test('Weltkarte unter Umkreis und interaktives Bandbeispiel in allen acht Sprachen', () => {
+    assert.match(app, /id="band-radius"[^>]+><\/label>\s*<button id="settings-muf"[^>]*aria-controls="muf-dialog">Weltkarte…<\/button>/);
     assert.ok(website.includes('href="#muf-weltkarte"'));
     const section = website.split('id="muf-weltkarte">')[1].split('</section>')[0];
     assert.ok(section.includes('href="https://prop.kc2g.com/about/"'));
@@ -320,7 +320,7 @@ test('MUF-Weltkarte unter Umkreis und interaktives Bandbeispiel in allen acht Sp
     const code = scripts.find(script=>script.includes('const mufExample ='));
     vm.runInContext(code.slice(code.indexOf('const mufExample ='),code.indexOf('const stationButtons =')),context);
     for (const [language,copy] of Object.entries(context.window.OpenSDRCopy)) {
-        assert.ok(copy.mufIntro.includes(translate('MUF-Weltkarte…', [], language)));
+        assert.ok(copy.mufIntro.includes(translate('Weltkarte…', [], language)));
         assert.match(copy.mufModes,/MUF\(3000\).*foF2/);
         assert.match(copy.mufSource,/MUF.*KC2G.*GIRO.*INGV/);
         context.language = language;

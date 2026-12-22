@@ -41,10 +41,6 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     dialog.setAttribute('aria-labelledby', 'muf-title');
     dialog.innerHTML = `<form method="dialog" class="kiwi-heading">
             <h2 id="muf-title"></h2>
-            <select class="muf-layer" aria-labelledby="muf-title">
-                <option value="muf">MUF(3000)</option>
-                <option value="fof2">foF2</option>
-            </select>
             <time class="muf-time"></time>
             <button type="button" class="muf-refresh">↻</button>
             <button type="submit" class="muf-close">×</button>
@@ -54,15 +50,19 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
             <canvas class="muf-spots" aria-hidden="true" hidden></canvas>
             <canvas class="muf-route" aria-hidden="true"></canvas>
             <span class="muf-spot-info" hidden></span>
+            <span class="muf-dx-status" role="status" hidden></span>
             <span class="muf-status" role="status" hidden></span>
         </div>
         <div class="muf-legend" aria-hidden="true"></div>
         <div class="muf-toolbar">
+            <select class="muf-layer" aria-labelledby="muf-title">
+                <option value="muf">MUF(3000)</option>
+                <option value="fof2">foF2</option>
+            </select>
             <label><span class="muf-opacity-label"></span><input type="range" min="0" max="95" value="45"></label>
             <label><span class="muf-daylight-label"></span><input id="muf-daylight" class="settings-switch" type="checkbox" role="switch" checked></label>
             <label><span class="muf-locators-label"></span><input id="muf-locators" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>DX-Spots</span><input id="muf-dx" class="settings-switch" type="checkbox" role="switch"></label>
-            <a class="muf-dx-credit" href="https://www.spottedham.com/" rel="noopener noreferrer" target="_blank" hidden></a>
             <output class="muf-position"></output>
         </div>`;
     doc.body.append(dialog);
@@ -70,7 +70,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     const canvas = $('canvas'), route = $('.muf-route');
     const opacity = $('input[type=range]'), daylight = $('#muf-daylight'), locators = $('#muf-locators');
     const dx = $('#muf-dx');
-    const spots = mapSpots(dialog, $('.muf-dx-credit'), $('.muf-spot-info'), $('.muf-spots'));
+    const spots = mapSpots(dialog, $('.muf-dx-status'), $('.muf-spot-info'), $('.muf-spots'));
     const drawSpots = () => spots.draw(view, Math.min(win.devicePixelRatio || 1, 2), dx.checked, cursor);
     const layer = $('.muf-layer'), status = $('.muf-status'), time = $('.muf-time');
     const refresh = $('.muf-refresh'), position = $('.muf-position');

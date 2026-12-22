@@ -1,19 +1,17 @@
-import areas from './dx-areas.js';
+import areas, { dxAreaKey } from './dx-areas.js';
 import { locatorCenter, normalizeLocator } from './locator.js';
 import { radioFrequency } from './frequency.js';
 import { t } from './i18n.js';
-import { mt } from './muf-text.js';
 
 // QTH ist bei Cluster-Meldungen meist nur das DXCC-Gebiet. Freie Kommentare
 // koennen die Locator beider Stationen enthalten und sind nicht eindeutig.
 export function dxPosition(row) {
     const grid = normalizeLocator(row.dxGrid) || normalizeLocator(row.operator);
     if (grid) return { ...locatorCenter(grid), label:grid, approximate:false };
-    const key = (row.operator || '').toUpperCase().normalize('NFD').replace(/\p{M}/gu,'')
-        .replaceAll('&', ' AND ').replace(/[^A-Z0-9]+/g,' ').trim();
+    const key = dxAreaKey(row.operator || '');
     if (!Object.hasOwn(areas,key)) return null;
     const [lat,lon] = areas[key];
-    return { lat, lon, label:'≈ ' + row.operator, approximate:true };
+    return { lat, lon, label:row.countryName || row.operator, approximate:true };
 }
 
 // Erst identische Gebiete zusammenfassen, anschliessend bei der aktuellen
@@ -82,14 +80,12 @@ export function dxMarkerText(marker) {
         row.station, radioFrequency(row.khz*1000), row.format, row.utc + ' UTC', place.label
     ].filter(Boolean).join(' · '));
     if (marker.spots.length > lines.length) lines.push('+' + (marker.spots.length-lines.length));
-    if (marker.spots.some(spot=>spot.place.approximate)) lines.push(mt('dxArea'));
     return lines.join('\n');
 }
 
-export function mapSpots(dialog, label, tip, canvas) {
+export function mapSpots(dialog, status, tip, canvas) {
     let markers = [], hovered, data = {rows:[]};
     let width = 0, height = 0;
-    label.dataset.help = mt('dxCount') + '\n' + mt('dxArea');
     function inspect(cursor) {
         const hit = cursor && markers.find(m => (cursor.x-m.x)**2 + (cursor.y-m.y)**2 <= 11**2);
         if (hit === hovered) return;
@@ -104,7 +100,11 @@ export function mapSpots(dialog, label, tip, canvas) {
             ',' + (hit.y > height/2 ? '-100%' : '0') + ')';
     }
     function draw(view, ratio, enabled, cursor) {
-        canvas.hidden = label.hidden = !enabled;
+        canvas.hidden = !enabled;
+        const text = data.error ? t('DX-Cluster vorübergehend nicht erreichbar') :
+            data.last ? '' : t('DX-Spots werden geladen …');
+        status.hidden = !enabled || !text;
+        if (status.textContent !== text) status.textContent = text;
         if (!enabled || !dialog.open || !view) {
             markers = [];
             inspect(null);
@@ -121,10 +121,6 @@ export function mapSpots(dialog, label, tip, canvas) {
         const layout = dxMarkers(data.rows,view);
         markers = layout.markers;
         paintDx(ctx, view, markers);
-        const count = layout.located + '/' + data.rows.length;
-        const text = 'SpottedHam · ' + (data.error ? t('DX-Cluster vorübergehend nicht erreichbar') :
-            data.last ? count : t('DX-Spots werden geladen …'));
-        if (label.textContent !== text) label.textContent = text;
         inspect(cursor);
     }
     return { inspect, draw, update(rows,error,last) { data = {rows,error,last}; } };

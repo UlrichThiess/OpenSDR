@@ -463,7 +463,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, fr
     state.tunedStation = station;
     if (previous !== state.hz || station) {
         const keepSearch = fromList || scan || dvbScan || previous === state.hz;
-        followStationBand(kind, keepSearch, scan || dvbScan);
+        followStationBand(kind, keepSearch, scan || dvbScan, fromList);
     }
     const from = state.pan?.hz ?? previous;
     state.pan = byDial && Math.abs(state.hz - from) < plotSpan() / 2
@@ -1038,7 +1038,7 @@ function digitalStationElement(row) {
     button.disabled = row.dvb ? row.locked || row.internet : dabScanner.active;
     stationCells(button, row);
     button.addEventListener('click', () => {
-        followStationBand(null, true);
+        followStationBand(null, true, false, true);
         stationFocusHz = state.hz;
         if (row.dvb) { dvb.select(row.service); renderStations(); layout.showPanel('video', true); }
         else selectDabService(row.service);
@@ -1199,13 +1199,19 @@ function selectStationBand(hz, mode, kind) {
     chooseStationBand(band?.group, band, hz);
 }
 
-function followStationBand(kind, keepSearch, scanning = false) {
+function followStationBand(kind, keepSearch, scanning = false, fromList = false) {
+    // Ein Listenklick stimmt den Sender ab, ohne eine bestehende Bandwahl
+    // zu ersetzen, auch bei ueberlappenden Baendern und weiteren Treffern.
+    if (fromList && stationSelection.band !== 'all') return;
     const { hz, mode } = state;
+    const query = $('station-search').value.trim();
+    const dxHit = fromList && query && kind === 'dx';
     if (isCatalog(stationSelection.area) && (!kind || kind === stationSelection.area) && !scanning) {
-        if (stationSelection.band === 'all') return;
+        // Nur ein ausgewaehlter DX-Suchtreffer beendet die Ansicht aller Baender.
+        if (stationSelection.band === 'all' && !dxHit) return;
         kind = stationSelection.area;
     }
-    if ($('station-search').value.trim()) {
+    if (query) {
         if (scanning) return;
         if (!keepSearch) return selectStationBand(hz, mode, kind);
         // Ein angeklickter Treffer uebernimmt das Band, der Suchtext bleibt stehen.
@@ -1214,6 +1220,7 @@ function followStationBand(kind, keepSearch, scanning = false) {
     }
     if (stationFocusHz != null) stationFocusHz = hz;
     const band = stationBandAt(hz, mode, kind);
+    if (dxHit && band?.group !== 'dx') return setStationBands('dx', 'all');
     // Ohne Bandwechsel keine neuen Optionen, keine zweite Listensortierung pro Drehimpuls.
     if ($('station-band').value !== (band?.id || 'all') || $('station-area').value !== (band?.group || 'all')) {
         setStationBands(band?.group, band?.id);
@@ -1275,7 +1282,8 @@ function scheduleStations() {
 function stationFilters() {
     const query = $('station-search').value.trim();
     // Die angezeigte Bandwahl darf weitere Treffer derselben Suche nicht ausblenden.
-    const { area, band:id } = query && !isCatalog(stationSelection.area) ? { area:'all', band:'all' } : stationSelection;
+    const area = query && !isCatalog(stationSelection.area) ? 'all' : stationSelection.area;
+    const id = query ? 'all' : stationSelection.band;
     const band = stationBands.get(id) || stationAreas.get(area);
     const spectrum = $('station-spectrum').checked;
     const bounds = spectrum ? plotBounds(state.hz) : null;

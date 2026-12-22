@@ -109,7 +109,7 @@ export function stationHelp(row, center = null) {
     const mode = row.mode || (row.dvb ? 'DVB' : row.dab ? 'DAB' : stationMode(row));
     const name = row.displayName || row.station;
     const beacon = row.band === 'beacons', dx = row.band === 'dx';
-    const operator = dx ? row.operator : beacon && row.local ? line(row.grid, row.source) :
+    const operator = dx ? row.countryName || row.operator : beacon && row.local ? line(row.grid, row.source) :
         row.operator || countryName(row) || sources.map(countryName).find(Boolean);
     // Bei lokalen Eintraegen enthaelt target z.B. den Multiplex oder eine Kanalbeschreibung.
     const target = !row.local && !row.fm && !row.dab && !row.dvb && !row.observation && targetLabel(row.target);
@@ -123,7 +123,7 @@ export function stationHelp(row, center = null) {
         dx ? 'DX · ' + name : name,
         line(Number.isFinite(row.khz) && stationFrequency(row), row.format || (mode && dialMode(mode)), schedule?.power || powerText(row.powerWatts)),
         line(operator, target !== operator && target),
-        dx && line(new Date(row.at).toISOString().slice(11,19) + ' UTC', row.spotter, 'SpottedHam'),
+        dx && line(new Date(row.at).toISOString().slice(11,19) + ' UTC', row.spotter),
         dx && row.comment,
         Number.isFinite(row.slot) && 'IBP · +' + row.slot + ' s / 180 s · UTC',
         row.off && 'NCDXF · OFF · ' + row.off,
