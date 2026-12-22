@@ -71,6 +71,29 @@ test('Tastaturmenue, Escape, Scrollen und Aussenklick lassen die vorige Suche be
     assert.equal(search.value,'BBC English');
 });
 
+test('Das Sendermenue schliesst ab einer Menuezeile Abstand zur Kante oder Ecke', () => {
+    const { open, doc, menu, action, buttons, tuned } = setup({
+        station:'DM0DOS', repeater:true, country:'DE', khz:439187.5, inputs:[431587500,29560000], mode:'NBFM'
+    });
+    const move = (clientX, clientY, pointerType = 'mouse') =>
+        doc.dispatchEvent(Object.assign(new Event('pointermove'), { clientX, clientY, pointerType }));
+    menu.getBoundingClientRect = () => ({ left:100, right:300, top:140, bottom:250 });
+    for (const height of [25, 35]) {
+        action.getBoundingClientRect = () => ({ height });
+        for (const [x, y, dx, dy] of [[100,180,-1,0], [300,180,1,0], [170,140,0,-1], [170,250,0,1], [100,140,-0.6,-0.8]]) {
+            open();
+            move(0, 0, 'touch');
+            move(170, 160);
+            move(x + dx * (height - 1), y + dy * (height - 1));
+            assert.equal(menu.hidden, false);
+            move(x + dx * height, y + dy * height);
+            assert.equal(menu.hidden, true);
+            assert.equal(buttons.length, 2);
+            assert.equal(tuned.length, 0);
+        }
+    }
+});
+
 test('Ein Komma im Programmnamen findet auch andere Sendefrequenzen', () => {
     const row = {station:'NDR 90,3',khz:98700};
     assert.ok(stationMatches(row,'NDR 90,3'));

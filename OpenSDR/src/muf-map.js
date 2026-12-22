@@ -136,6 +136,52 @@ export function zoomAt(view, x, y, factor) {
     }, zoom);
 }
 
+const rad = Math.PI / 180;
+
+// Sonnenstand nach USNO (https://aa.usno.navy.mil/faq/sun_approx).
+// Der Sonnenhoechststand liegt um die Zeitgleichung westlich des mittleren Sonnenmeridians.
+export function solarPosition(time) {
+    const days = (time - Date.UTC(2000,0,1,12)) / 86400000;
+    const anomaly = (357.529 + .98560028 * days) * rad;
+    const mean = 280.459 + .98564736 * days;
+    const ecliptic = (mean + 1.915 * Math.sin(anomaly) + .020 * Math.sin(2 * anomaly)) * rad;
+    const tilt = (23.439 - .00000036 * days) * rad;
+    const ascension = Math.atan2(Math.cos(tilt) * Math.sin(ecliptic), Math.cos(ecliptic)) / rad;
+    return {
+        lat: Math.asin(Math.sin(tilt) * Math.sin(ecliptic)) / rad,
+        lon: wrapLongitude(ascension - mean - (days % 1) * 360)
+    };
+}
+
+export function drawDayNight(ctx, view, sun) {
+    // Sonnenhoehe null am Horizont. Ueber die sichtbaren Spalten rechnen,
+    // damit der Verlauf auch beim Verschieben ueber die Datumsgrenze stetig bleibt.
+    const { width, height, w, h } = view;
+    const tangent = Math.tan(sun.lat * rad) || Number.EPSILON;
+    const equator = height / 2 + view.lat * h / 180;
+    const angle = (view.lon - sun.lon) * rad;
+    const nightEdge = sun.lat < 0 ? 0 : height;
+    ctx.beginPath();
+    for (let x = 0; x <= width; x++) {
+        const hourAngle = angle + (x - width / 2) * 2 * Math.PI / w;
+        const y = equator + Math.atan(Math.cos(hourAngle) / tangent) * h / Math.PI;
+        if (!x) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+    }
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = '#ffdb99';
+    ctx.stroke();
+    ctx.lineTo(width, nightEdge);
+    ctx.lineTo(0, nightEdge);
+    ctx.closePath();
+    ctx.fillStyle = '#0109193b';
+    ctx.fill();
+    // Dasselbe Polygon vom Kartenrechteck abziehen, um nur den Tag aufzuhellen.
+    ctx.rect(0, 0, width, height);
+    ctx.fillStyle = '#fff4ce12';
+    ctx.fill('evenodd');
+}
+
 // Die Naht verschiebt sich mit dem Mittelmeridian der Karte. Beim Uebertritt
 // beide Randstuecke zeichnen und die Kartenmitte frei lassen.
 export function drawRoute(ctx, view, points, { dashed = false } = {}) {
@@ -196,7 +242,7 @@ function drawLabels(ctx, view, lines, pins) {
 export function mufRenderer(createCanvas) {
     const base = geography(createCanvas);
     let last, overlay;
-    return function draw(ctx, view, field, home, opacity) {
+    return function draw(ctx, view, field, home, opacity, time = Date.now()) {
         if (last !== field) {
             last = field;
             overlay = field ? propagation(createCanvas, field) : null;
@@ -214,6 +260,7 @@ export function mufRenderer(createCanvas) {
                 ctx.drawImage(overlay.contours,x,top,w,h);
             }
         }
+        drawDayNight(ctx, view, solarPosition(time));
         const pins = [];
         for (const p of field?.points || []) {
             const [x,y] = view.project(p.lat,p.lon);

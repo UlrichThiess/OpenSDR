@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.2.14 – Tag und Nacht auf der MUF-Weltkarte
+
+- Auf der MUF- und foF2-Karte trennt eine feine Linie die hellere Tagseite von der leicht abgedunkelten Nachtseite. Die Grenze wird bei sichtbarer Karte jede Minute aus der aktuellen UTC-Zeit berechnet.
+- Bei geöffnetem Rechtsklickmenü in der Senderliste bleibt die Erklärung ausgeblendet. Ab einer Menüzeile Abstand zum Menü schließt es sich automatisch.
+- Der grüne Ladebalken zeigt den Fortschritt beim Seitenaufbau, beim Laden der Startdateien und bei der Initialisierung an.
+
 ## 2.3.2.13 – Öffnung von Amateurfunk-Relais
 
 - Bei 8.491 FM- und Multimode-Einträgen zeigt das Erklärungsfenster in Senderliste und Radioskala die bekannte Öffnung hinter der Eingabefrequenz. Mögliche Angaben sind 1750 Hz, CTCSS mit Frequenz und Träger.

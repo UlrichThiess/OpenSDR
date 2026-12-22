@@ -52,7 +52,9 @@ function fixture(enabled = true) {
     window.setTimeout = (fn, delay) => { timers.set(++id, { fn, time: now + delay }); return id; };
     window.clearTimeout = id => timers.delete(id);
     const tick = ms => { now += ms; for (const [id, timer] of timers) if (timer.time <= now) { timers.delete(id); timer.fn(); } };
-    const document = new Element(); document.defaultView = window; document.body = new Element(); document.querySelector = () => null; document.createElement = () => new Element();
+    const document = new Element(); document.defaultView = window; document.body = new Element(); document.createElement = () => new Element();
+    const stationMenu = new Element(); stationMenu.hidden = true;
+    document.querySelector = selector => selector === '#station-menu' ? stationMenu : null;
     const setting = new Element('row'), label = new Element('label'), control = new Element(); control.value = '7'; control.disabled = true;
     setting.append(label); label.append(control); document.body.append(setting);
     control.setAttribute('aria-describedby', 'existing-description');
@@ -65,7 +67,7 @@ function fixture(enabled = true) {
         const event = { target, clientX: 760, clientY: 480, pointerType: 'mouse', buttons: 0, ...data };
         document.fire(name, event);
     };
-    return { window, document, setting, label, control, menuItem, popup, tick, hover, help };
+    return { window, document, stationMenu, setting, label, control, menuItem, popup, tick, hover, help };
 }
 
 test('Ruhender Zeiger oeffnet ohne Icon, Klick oder Ueberschrift, auch bei deaktiviertem Feld', () => {
@@ -113,6 +115,27 @@ test('Keine Hilfe beim Ziehen, Beruehren oder Klicken; verborgene Menuepunkte er
     hover(setting, 'pointerover', { pointerType: 'touch' }); tick(500); assert.equal(popup.hidden, true);
     hover(); document.fire('pointerdown'); document.fire('focusin', { target: control }); tick(500); assert.equal(popup.hidden, true);
     hover(menuItem); menuItem.hidden = true; tick(500); assert.equal(popup.hidden, true);
+});
+
+test('Das Sendermenue unterdrueckt sichtbare, verzoegerte und per Tastatur ausgeloeste Hilfen', () => {
+    const { document, stationMenu, setting, control, popup, tick, hover } = fixture();
+    hover(); tick(400);
+    assert.equal(popup.hidden, false);
+    document.fire('contextmenu', { target: setting });
+    assert.equal(popup.hidden, true);
+    assert.equal(control.attributes['aria-describedby'], 'existing-description');
+    hover(); tick(300);
+    stationMenu.hidden = false;
+    tick(100);
+    assert.equal(popup.hidden, true);
+    hover(setting, 'pointermove'); tick(500);
+    assert.equal(popup.hidden, true);
+    document.fire('keydown', { key: 'ArrowDown' });
+    document.fire('focusin', { target: control });
+    assert.equal(popup.hidden, true);
+    stationMenu.hidden = true;
+    hover(); tick(400);
+    assert.equal(popup.hidden, false);
 });
 
 test('Einstellungsmenue verwendet dasselbe Fenster und erhaelt den aktuellen Stummschaltzeitpunkt', () => {

@@ -29,7 +29,7 @@ export function drawMufPaths(ctx, view, home, cursor) {
     return pathLabel('SP', short) + ' · ' + pathLabel('LP', long);
 }
 
-export function initBandMuf({ dot, locator, load, loadFoF2, clock }) {
+export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const dialog = doc.createElement('dialog');
     dialog.className = 'kiwi-dialog muf-dialog';
@@ -84,7 +84,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock }) {
     }
 
     let visible = false, currentBand, home, reading, mode = 'muf';
-    let render, view, drag, frame, updateMenu, centered, cursor;
+    let render, view, drag, frame, updateMenu, centered, cursor, daylightTimer;
     const states = { muf:{}, fof2:{} };
     const feeds = {
         muf: mufFeed(data => { states.muf = data; update(); }, load, clock),
@@ -118,6 +118,14 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock }) {
     }
     function sync() {
         const open = !doc.hidden && dialog.open;
+        // Die Tag-Nacht-Grenze folgt der Uhr auch ohne neue Ionosphaerendaten.
+        if (open && daylightTimer == null) {
+            draw();
+            daylightTimer = setInterval(draw, 60000);
+        } else if (!open && daylightTimer != null) {
+            clearInterval(daylightTimer);
+            daylightTimer = null;
+        }
         feeds.muf.setActive((open && mode === 'muf') || Boolean(!doc.hidden && visible && home));
         feeds.fof2.setActive(open && mode === 'fof2');
     }
@@ -142,7 +150,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock }) {
             const ctx = canvas.getContext('2d');
             ctx.setTransform(ratio,0,0,ratio,0,0);
             render ??= mufRenderer(() => doc.createElement('canvas'));
-            render(ctx, view, states[mode].field, home, Number(opacity.value)/100);
+            render(ctx, view, states[mode].field, home, Number(opacity.value)/100, clock());
             route.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
             inspect(cursor?.x, cursor?.y);
         });

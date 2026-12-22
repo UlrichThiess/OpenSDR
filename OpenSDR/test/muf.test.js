@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contourField, stationField, contourSource, fof2Source, fof2Levels, mufSource, mufBandState, mufObservations, fetchMuf, mufFeed } from '../src/muf.js';
 import { mufReading, mufStatus, mufTime } from '../src/muf-text.js';
-import { mapView, zoomAt, stationGrid, drawRoute } from '../src/muf-map.js';
+import { mapView, zoomAt, stationGrid, drawRoute, solarPosition, drawDayNight } from '../src/muf-map.js';
 import { locatorCenter, greatCircleRoute, distanceKm } from '../src/locator.js';
 import { initBandMuf, wheelZoomFactor, drawMufPaths } from '../src/muf-ui.js';
 import { wireBandPicker } from '../src/band-picker.js';
@@ -284,8 +284,44 @@ test('Locator als Mittelmeridian, Zoom am Mauszeiger und Verschieben ueber 180 G
     assert.equal(zoomAt(view,200,120,.5).zoom,1);
 });
 
-test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und nach Locatorwechsel', async () => {
-    let observe, chosen;
+test('Sonnenstand folgt UTC, Jahreszeit und Zeitgleichung', () => {
+    const summer = solarPosition(Date.UTC(2026,5,21,12));
+    const winter = solarPosition(Date.UTC(2026,11,21,12));
+    const midnight = solarPosition(Date.UTC(2026,5,21));
+    assert.ok(Math.abs(summer.lat - 23.44) < .02 && Math.abs(summer.lon - .46) < .04);
+    assert.ok(Math.abs(winter.lat + 23.44) < .02 && Math.abs(winter.lon + .48) < .04);
+    assert.ok(Math.abs(midnight.lon + 179.57) < .04);
+    assert.ok(Math.abs(solarPosition(Date.UTC(2026,2,20,14,46)).lat) < .01);
+});
+
+test('Tag-Nacht-Linie bleibt beim Zoomen und am Kartenrand auf dem Sonnenhorizont', () => {
+    const rad = Math.PI / 180;
+    for (const zoom of [1, 3, 6]) for (const lat of [-23.44, 0, 23.44]) {
+        const view = mapView(720,360,{ lat:46, lon:179 },zoom);
+        const sun = { lat, lon:-103 };
+        const points = [], fills = [];
+        const ctx = {
+            beginPath() {}, moveTo(x,y) { points.push([x,y]); }, lineTo(x,y) { points.push([x,y]); },
+            stroke() { assert.equal(points.length,view.width+1); },
+            closePath() {}, rect() {}, fill(rule) { fills.push(rule); }
+        };
+        drawDayNight(ctx,view,sun);
+        const edge = lat < 0 ? 0 : view.height;
+        assert.deepEqual(points.splice(-2),[[view.width,edge],[0,edge]]);
+        assert.deepEqual(fills,[undefined,'evenodd']);
+        for (const [x,y] of points) {
+            const p = view.location(x,y);
+            const altitude = Math.sin(p.lat*rad)*Math.sin(lat*rad)
+                + Math.cos(p.lat*rad)*Math.cos(lat*rad)*Math.cos((p.lon-sun.lon)*rad);
+            assert.ok(Math.abs(altitude) < 1e-10);
+        }
+        if (zoom === 1) assert.ok(Math.abs(points[0][1] - points.at(-1)[1]) < 1e-8);
+    }
+});
+
+test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und nach Locatorwechsel', async t => {
+    t.mock.timers.enable({ apis:['setInterval'] });
+    let observe, chosen, frame, draws = 0;
     const doc = new EventTarget();
     class Element extends EventTarget {
         ownerDocument = doc; style = {}; dataset = {}; children = []; nodes = {}; value = '';
@@ -305,7 +341,7 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
     doc.createElement = () => new Element();
     doc.body = new Element();
     doc.defaultView = Object.assign(new EventTarget(), {
-        innerWidth:920, innerHeight:720, requestAnimationFrame:()=>1,
+        innerWidth:920, innerHeight:720, requestAnimationFrame:fn=>{ frame = fn; return ++draws; },
         IntersectionObserver:class {constructor(fn){observe=fn;} observe(){}}, ResizeObserver:class {observe(){}}
     });
     const button = new Element(), dot = new Element(), locator = new Element(), popup = new Element();
@@ -373,10 +409,26 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
             assert.equal(dialog.querySelector('.muf-legend').children[1].textContent,value === 'fof2' ? '2' : '5,3');
         }
         assert.equal(requests,1);
+        frame();
+        const before = draws;
+        t.mock.timers.tick(60000);
+        assert.equal(draws,before+1);
+        assert.equal(requests,1);
+        frame();
+        doc.hidden = true;
+        doc.dispatchEvent(new Event('visibilitychange'));
+        t.mock.timers.tick(60000);
+        assert.equal(draws,before+1);
+        doc.hidden = false;
+        doc.dispatchEvent(new Event('visibilitychange'));
+        assert.equal(draws,before+2);
+        frame();
         assert.equal(popup.hidden,true);
         assert.equal(chosen,undefined);
         assert.equal(button.value,'ham-20');
         dialog.close();
+        t.mock.timers.tick(60000);
+        assert.equal(draws,before+2);
         assert.equal(doc.activeElement,dot);
         locator.value = '';
         locator.dispatchEvent(new Event('input'));

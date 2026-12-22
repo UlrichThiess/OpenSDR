@@ -20,6 +20,8 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
     const popup = document.createElement('div'); popup.id = 'receiver-help-popup';
     popup.className = 'receiver-help-popup'; popup.setAttribute('role', 'tooltip'); popup.hidden = true;
     document.body.append(popup);
+    const stationMenu = document.querySelector('#station-menu');
+    const available = () => enabled && (!stationMenu || stationMenu.hidden);
     const controls = new WeakMap();
     for (const [container, entries] of [[root, receiverHelp], [settingsRoot, settingsHelp], [applicationRoot, [...interfaceHelp, ...modeHelp]]]) for (const entry of entries) {
         const control = container?.querySelector(entry.selector || '#' + entry.id);
@@ -62,7 +64,7 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
     };
     const show = () => {
         timer = null;
-        if (!enabled || !pending || !point || !pending.isConnected || !pending.getClientRects().length) { hide(); return; }
+        if (!available() || !pending || !point || !pending.isConnected || !pending.getClientRects().length) { hide(); return; }
         active = controls.get(pending) || pending;
         observer?.observe(pending, { attributes:true, attributeFilter:['data-help', 'data-help-detail', 'hidden'] });
         description = active.getAttribute('aria-describedby');
@@ -82,7 +84,7 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
     const hover = event => {
         if (event.pointerType === 'touch') return;
         const setting = find(event.target);
-        if (!enabled || event.buttons || !setting) { hide(); return; }
+        if (!available() || event.buttons || !setting) { hide(); return; }
         if (active && pending === setting) {
             hovered = setting; point = { x: event.clientX, y: event.clientY }; refresh(setting); return;
         }
@@ -95,10 +97,11 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
     document.addEventListener('pointerover', hover, { passive: true, capture: true });
     document.addEventListener('pointermove', hover, { passive: true, capture: true });
     document.addEventListener('pointerout', event => { if (hovered && !hovered.contains(event.relatedTarget)) hide(); }, true);
+    document.addEventListener('contextmenu', hide, true);
     document.addEventListener('pointerdown', () => { keyboard = false; hide(); }, true);
     document.addEventListener('keydown', () => { keyboard = true; hide(); }, true);
     document.addEventListener('focusin', event => {
-        if (!enabled || !keyboard) return;
+        if (!available() || !keyboard) return;
         const setting = find(event.target); hide();
         if (!setting) return;
         pending = setting; const rect = event.target.getBoundingClientRect(); point = { x: rect.right, y: rect.bottom }; show();

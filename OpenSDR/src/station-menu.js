@@ -93,6 +93,14 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, 
         } else if (event.key === 'Tab') close(true);
     });
     const outside = event => { if (!menu.hidden && !menu.contains(event.target)) close(); };
+    doc.addEventListener('pointermove', event => {
+        if (menu.hidden || event.pointerType !== 'mouse' || menu.contains(event.target)) return;
+        // Abstand zur naechsten Kante bzw. Ecke des sichtbaren Menues.
+        const rect = menu.getBoundingClientRect();
+        const dx = Math.max(rect.left - event.clientX, 0, event.clientX - rect.right);
+        const dy = Math.max(rect.top - event.clientY, 0, event.clientY - rect.bottom);
+        if (Math.hypot(dx, dy) >= action.getBoundingClientRect().height) close();
+    }, { capture: true, passive: true });
     doc.addEventListener('pointerdown', outside, true);
     doc.addEventListener('focusin', outside);
     doc.addEventListener('scroll', outside, true);
