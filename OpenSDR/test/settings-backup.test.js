@@ -188,10 +188,18 @@ test('RC-28-Belegung bleibt bei Sicherung und Teilimport erhalten', () => {
     assert.deepEqual(changed.preferences.rc28, { ...settings, f1: 'up' });
 });
 
-test('Nur passende Fenster ist voreingestellt und bleibt bei Sicherung und Import erhalten',()=>{
-    assert.equal(normalizePreferences(null).controls['matching-panels'],true);
-    assert.equal(normalizePreferences({controls:{'matching-panels':'false'}}).controls['matching-panels'],true);
-    const backup = createBackup({preferences:{controls:{'matching-panels':false}}});
-    const restored = parseBackup(JSON.stringify(backup),createBackup({}));
-    assert.equal(restored.preferences.controls['matching-panels'],false);
+test('Alle Fenster ist voreingestellt aus, auch alte und teilweise Sicherungen behalten die Fensterwahl',()=>{
+    const all = controls => normalizePreferences({controls}).controls['all-panels'];
+    assert.equal(all(),false);
+    assert.equal(all({'matching-panels':'false'}),false);
+    assert.equal(all({'matching-panels':false, 'all-panels':false}),false);
+    for (const value of [false,true]) {
+        assert.equal(all({'matching-panels':!value}),value);
+        const backup = createBackup({preferences:{controls:{'all-panels':value}}});
+        const restored = parseBackup(JSON.stringify(backup),createBackup({}));
+        assert.equal(restored.preferences.controls['all-panels'],value);
+        const old = parseBackup(JSON.stringify({preferences:{controls:{'matching-panels':value}}}),backup);
+        assert.equal(old.preferences.controls['all-panels'],!value);
+        assert.ok(!Object.hasOwn(old.preferences.controls,'matching-panels'));
+    }
 });

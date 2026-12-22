@@ -544,21 +544,26 @@ main { padding: 6px 0; min-width: 0; }
 .dock-panel[data-panel=tmc] { height: 280px; min-height: 180px; }
 .dock-panel[data-panel=rtty] { height: 330px; min-height: 215px; }
 .rtty-card { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 156px; padding: 10px 12px; gap: 7px; }
-.rtty-settings, .rtty-state, .rtty-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
-[data-panel=rtty] .panel-bar.has-caption { grid-template-columns: 88px minmax(0, 1fr); }
+[data-panel=rtty] .panel-bar.has-caption { grid-template-columns: minmax(0, 1fr) clamp(44px, 22%, 76px) minmax(0, 1fr); }
 [data-panel=rtty] .panel-bar .panel-grip { padding-inline: 1px; }
-[data-panel=rtty] .panel-bar .panel-caption { font-size: 11px; text-align: right; overflow-wrap: anywhere; white-space: normal; }
-.rtty-settings select, .rtty-actions button { background: #1b2b3b; border: 1px solid #394d60; color: #e5f1f8; border-radius: 5px; }
-.rtty-actions button:hover:not(:disabled) { background: #263d52; }
-.rtty-settings select { min-width: 0; max-width: 100%; flex: 1 0 84px; padding: 4px; font-size: 12px; }
-#rtty-profile { flex: 2 0 160px; }
-.rtty-state { justify-content: space-between; font-size: 11px; color: #a7bdd3; }
+#rtty-quality { --rate-fill: 0%; --rate-color: #45c79b; display: grid; gap: 2px; font: 500 11px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#rtty-caption { font-size: 11px; text-align: right; overflow-wrap: anywhere; white-space: normal; padding: 0 2px; max-width: 100%; }
+.rtty-settings { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); align-items: center; gap: 5px 8px; font-size: 12px; }
+.rtty-settings label { color: #bcd0df; }
+.rtty-settings label::after { content: ' :'; }
+.rtty-settings select { min-width: 0; width: 100%; padding: 4px; font-size: 12px; background: #1b2b3b; border: 1px solid #394d60; color: #e5f1f8; border-radius: 5px; }
+@container (max-width: 300px) {
+    [data-panel=rtty] .panel-bar .panel-toggle { flex-basis: 24px; width: 24px; }
+    [data-panel=rtty] .panel-bar .panel-grip { font-size: 12px; }
+    .rtty-card { padding-inline: 6px; }
+    .rtty-settings { column-gap: 3px; font-size: 11px; }
+    .rtty-settings select { padding-inline: 1px; font-size: 11px; }
+}
+.rtty-state { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px; font-size: 11px; color: #a7bdd3; }
 #rtty-status[data-sync="true"] { color: #60d9b7; }
 #rtty-text { flex: 1 1 auto; min-height: 50px; overflow: auto; margin: 0; padding: 8px; border-radius: 5px;
     background: #0c1521; color: #d3eee7; font: 13px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap;
     overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
-.rtty-actions { justify-content: flex-end; }
-.rtty-actions button { padding: 4px 9px; font-size: 12px; }
 .dock-panel[data-panel=stations] { height: 472px; min-height: 180px !important; }
 .dock-panel[data-panel=spectrum], .dock-main > .dock-panel[data-panel=spectrum] { height: 620px; min-height: 477px; }
 .panel-content > .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }
@@ -685,10 +690,10 @@ main { padding: 6px 0; min-width: 0; }
 #rc28-connect:disabled { opacity: .55; }
 .plot-menu { position: fixed; z-index: 1100; width: 290px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; padding: 12px; background: #172637; color: #c6d9e7; border: 1px solid #405b6e; border-radius: 8px; box-shadow: 0 8px 24px #0008; }
 .plot-menu[hidden] { display: none; }
-#station-menu { width: max-content; min-width: 150px; padding: 4px; }
-.favorite-sort-menu, #station-menu { font-size: 13px; }
-:is(.favorite-sort-menu, #station-menu) > button { display: block; width: 100%; padding: 8px 10px; text-align: left; border: 0; border-radius: 4px; background: transparent; color: #dfedf5; font: inherit; }
-:is(.favorite-sort-menu, #station-menu) > button:is(:hover, :focus-visible) { background: #284653; color: #8df0dc; outline: none; }
+#station-menu, #rtty-menu { width: max-content; min-width: 150px; padding: 4px; }
+.favorite-sort-menu, #station-menu, #rtty-menu { font-size: 13px; }
+:is(.favorite-sort-menu, #station-menu, #rtty-menu) > button { display: block; width: 100%; padding: 8px 10px; text-align: left; border: 0; border-radius: 4px; background: transparent; color: #dfedf5; font: inherit; }
+:is(.favorite-sort-menu, #station-menu, #rtty-menu) > button:is(:hover, :focus-visible) { background: #284653; color: #8df0dc; outline: none; }
 .plot-menu-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 13px; }
 .plot-menu-close { flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #c6d9e7; font-size: 24px; line-height: 1; cursor: pointer; }
 .plot-menu-close:hover { background: #284653; color: #fff; }
@@ -904,7 +909,7 @@ main { padding: 6px 0; min-width: 0; }
 .news-ticker[hidden] { display: none; }
 .news-ticker-viewport { width: 100%; overflow: hidden; }
 .news-ticker-track { display: flex; width: max-content; will-change: transform; }
-.news-ticker-track > span { flex: none; white-space: nowrap; }
+.news-ticker-track > span { flex: none; white-space: pre; }
 .news-ticker-track.is-static > span:not(:first-child) { display: none; }
 .message-slot:has(.message:not([hidden])) .news-ticker-track { visibility: hidden; }
 
@@ -919,7 +924,7 @@ main { padding: 6px 0; min-width: 0; }
 #kiwi-receiver-info[hidden], #kiwi-throughput[hidden] { display: none; }
 #receiver-rate [role=meter]:not([hidden]) { --rate-fill: 0%; --rate-color: #b6c8d5; display: grid; gap: 2px; }
 #receiver-rate [role=meter] output { color: #d7e8f1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#receiver-rate [role=meter]::after { content: ''; grid-column: 1 / -1; height: 3px; border-radius: 3px; background: linear-gradient(to right, var(--rate-color) var(--rate-fill), #35495b var(--rate-fill)); }
+#receiver-rate [role=meter]::after, #rtty-quality::after { content: ''; grid-column: 1 / -1; height: 3px; border-radius: 3px; background: linear-gradient(to right, var(--rate-color) var(--rate-fill), #35495b var(--rate-fill)); }
 #receiver-rate [role=meter][data-status="stable"] { --rate-color: #45c79b; }
 #receiver-rate [role=meter][data-status="uneven"] { --rate-color: #ffca65; }
 #receiver-rate [role=meter][data-status="dropouts"] { --rate-color: #ff8078; }

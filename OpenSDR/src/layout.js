@@ -92,8 +92,8 @@ export function normalizeLayout(value) {
 }
 
 // Sichtbarkeit und gespeicherter Einklappzustand bleiben unabhaengig.
-export function receptionPanels(mode, playing, filter) {
-    const all = !filter, broadcast = mode === 'WBFM' || mode === 'DAB';
+export function receptionPanels(mode, playing, all) {
+    const broadcast = mode === 'WBFM' || mode === 'DAB';
     return {
         receiver: all || playing,
         rtty: all || (playing && mode === 'RTTY'),
@@ -556,8 +556,8 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
     });
     for (const panel of Object.values(panels)) sizeObserver.observe(panel);
     window.addEventListener('pagehide', save);
-    function setReception(mode, playing, filter) {
-        const visibility = receptionPanels(mode,playing,filter);
+    function setReception(mode, playing, all) {
+        const visibility = receptionPanels(mode,playing,all);
         if (pendingReveal && pendingReveal.mode !== mode) pendingReveal = null;
         const changes = Object.keys(visibility).filter(id => Boolean(panels[id].hidden) !== !visibility[id]);
         if (!changes.length) return;

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.3.6 – RTTY-Anzeige und Fensterwahl
+
+- **Alle Fenster** ist standardmäßig ausgeschaltet. Bestehende Einstellungen und Sicherungen behalten ihre bisherige Wirkung.
+- Im RTTY-Fenster stehen Baud/Abstand und Polarität in eigenen Zeilen. **Auto** zeigt die verwendeten Werte in Klammern. Der Balken in der Kopfzeile zeigt die Signalqualität in Prozent.
+- Ein Rechtsklick in den RTTY-Text öffnet **Kopieren** und **Leeren**. Das Laufband trennt RTTY-Zeilen durch zehn Leerzeichen und begrenzt Abstände im Text auf drei Leerzeichen.
+
 ## 2.3.3.5 – Fenster nach Betriebsart und RTTY im Laufband
 
 - **Nur passende Fenster** unter **Radioskala** ist standardmäßig eingeschaltet. Bei Empfangsstopp blendet OpenSDR die Empfänger- und Decoderfenster aus. **Nein** zeigt jederzeit alle Fenster an.

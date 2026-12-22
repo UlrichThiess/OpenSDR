@@ -6,17 +6,19 @@ export function initNewsTicker(element, enabled = true) {
     const position = () => animation ? start + (end - start) * (animation.effect.getComputedTiming().progress || 0) : start;
     const stop = () => { animation?.cancel(); animation = null; };
     const hide = () => { stop(); entries.length = 0; track.replaceChildren(); element.hidden = !enabled; };
+    // RTTY ist ein fortlaufender Text. Wiederholte Zeilen gehoeren zur Sendung.
+    const markSeen = entry => { if (!entry.rtty) seen.add(entry.message); };
     const remember = x => {
-        if (reduced) { if (entries.length) seen.add(entries[0].message); return; }
+        if (reduced) { if (entries.length) markSeen(entries[0]); return; }
         for (const entry of entries) {
             x += entry.gap;
-            if (x < viewport.clientWidth) seen.add(entry.message);
+            if (x < viewport.clientWidth) markSeen(entry);
             x += entry.width;
         }
     };
     const discardExited = x => {
         while (entries.length && x + entries[0].width <= 0) {
-            const first = entries.shift(); seen.add(first.message); first.node.remove();
+            const first = entries.shift(); markSeen(first); first.node.remove();
             x += first.width;
             if (entries.length) { x += entries[0].gap; entries[0].gap = 0; entries[0].node.style.marginLeft = '0px'; }
         }
@@ -33,7 +35,7 @@ export function initNewsTicker(element, enabled = true) {
         if (!entries.length) { hide(); return; }
         start = reduced ? 0 : x;
         end = reduced ? 0 : -entries.reduce((sum, entry) => sum + entry.gap + entry.width, 0);
-        if (reduced) seen.add(entries[0].message);
+        if (reduced) markSeen(entries[0]);
         animation = track.animate([{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }],
             { duration: reduced ? 10000 : Math.max(1, (start - end) / speed * 1000), easing: 'linear', fill: 'forwards' });
         const active = animation;
@@ -43,31 +45,41 @@ export function initNewsTicker(element, enabled = true) {
                 entries.shift().node.remove();
                 if (entries.length) { entries[0].gap = 0; entries[0].node.style.marginLeft = '0px'; }
                 run(0);
-            } else { for (const entry of entries) seen.add(entry.message); hide(); }
+            } else { for (const entry of entries) markSeen(entry); hide(); }
         };
     };
     new ResizeObserver(() => { if (animation && !reduced) run(position()); }).observe(viewport);
     element.hidden = !enabled;
     // Nicht jedes Zeichen als Meldung starten. Ganze Zeilen, lange
     // Texte in Abschnitten und bei Sendepausen auch den Rest uebernehmen.
-    let line = '', lineTimer;
+    let line = '', separator = '', spaces = '', lineTimer;
     const discardLine = () => {
         clearTimeout(lineTimer);
-        line = '';
+        line = separator = spaces = '';
     };
     const flushLine = () => {
-        if (line.trim()) ticker.add('RTTY',line);
-        discardLine();
+        if (line) ticker.add('RTTY',line,separator);
+        line = separator = '';
     };
     const ticker = {
         addRtty(text) {
             if (!enabled) return;
             clearTimeout(lineTimer);
             for (const char of text) {
-                if (char === '\n' || char === '\r') flushLine();
-                else {
+                if (char === '\n' || char === '\r') {
+                    flushLine();
+                    separator = ' '.repeat(10);
+                    spaces = '';
+                } else if (char === ' ') {
+                    if (line.length >= 48) flushLine();
+                    if (spaces.length < 3) spaces += ' ';
+                } else {
+                    // Paketgrenzen und Sendepausen sind keine Zeilenwechsel.
+                    if (line) line += spaces;
+                    else if (!separator) separator = spaces;
+                    spaces = '';
                     line += char;
-                    if (line.length >= 80 || (line.length >= 48 && char === ' ')) flushLine();
+                    if (line.length >= 80) flushLine();
                 }
             }
             if (line) lineTimer = setTimeout(flushLine,1200);
@@ -77,24 +89,26 @@ export function initNewsTicker(element, enabled = true) {
             element.hidden = !enabled;
             if (!enabled) {
                 discardLine();
-                for (const entry of entries) seen.add(entry.message);
+                for (const entry of entries) markSeen(entry);
                 hide();
             }
         },
-        add(_source, value) {
-            const message = typeof value === 'string' ? value.normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim() : '';
-            if (!message || seen.has(message) || entries.some(entry => entry.message === message)) return;
+        add(source, value, prefix = ' '.repeat(10)) {
+            const rtty = source === 'RTTY';
+            const message = typeof value === 'string' ? value.normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/[^\S ]+/g, ' ').replace(/ {4,}/g, '   ').trim() : '';
+            if (!message || (!rtty && (seen.has(message) || entries.some(entry => !entry.rtty && entry.message === message)))) return;
             // Ausgeschaltete Meldungen nicht spaeter gesammelt nachreichen.
-            if (!enabled) { seen.add(message); return; }
+            if (!enabled) { if (!rtty) seen.add(message); return; }
             let x = position();
             if (animation && !reduced) { remember(x); stop(); x = discardExited(x); }
             element.hidden = false;
             if (!entries.length) x = viewport.clientWidth;
             const length = entries.reduce((sum, entry) => sum + entry.gap + entry.width, 0);
-            const spacing = entries.length ? Math.max(gap, viewport.clientWidth - x - length) : 0;
-            const node = element.ownerDocument.createElement('span'); node.textContent = message;
+            const continuation = rtty && entries.at(-1)?.rtty;
+            const spacing = entries.length && !continuation ? Math.max(gap, viewport.clientWidth - x - length) : 0;
+            const node = element.ownerDocument.createElement('span'); node.textContent = continuation && !reduced ? prefix + message : message;
             node.style.marginLeft = `${spacing}px`; track.append(node);
-            entries.push({ message, node, gap: spacing, width: 0 });
+            entries.push({ message, rtty, node, gap: spacing, width: 0 });
             // Bei reduzierter Bewegung die bereits laufende Lesezeit nicht neu starten.
             if (!animation || !reduced) run(x);
         },

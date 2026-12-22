@@ -16,7 +16,7 @@ export { readLocal, writeLocal } from './settings-storage.js';
 export const preferencesKey = 'websdr-preferences-v1';
 export const bandwidthOptions = receiverBandwidths;
 export const controlDefaults = {
-    'help-enabled': true, 'news-ticker-enabled': true, 'radio-dial-enabled': true, 'matching-panels': true,
+    'help-enabled': true, 'news-ticker-enabled': true, 'radio-dial-enabled': true, 'all-panels': false,
     'dvb-service': '', 'dab-service': '', source: 'usb', 'usb-receiver': 'rtl', 'rtl-sample-rate': '2048000', 'rsp-sample-rate': '2048000', 'rsp-device-serial': '',
     'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'rsp-gr': 40, 'rsp-agc': true,
     'rsp-bias': false, 'rsp-fm-notch': false, 'rsp-dab-notch': false, 'rsp-am-notch': false, agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
@@ -42,6 +42,11 @@ const bound = value => Number.isFinite(value) ? Math.max(-360, Math.min(120, Mat
 
 export function migrateDisplayControls(input) {
     const controls = { ...input };
+    // 2.3.3.5 speicherte die umgekehrte Einstellung, auch in Teilsicherungen.
+    if (!Object.hasOwn(controls, 'all-panels') && typeof controls['matching-panels'] === 'boolean') {
+        controls['all-panels'] = !controls['matching-panels'];
+    }
+    delete controls['matching-panels'];
     for (const prefix of ['', 'audio-']) {
         const old = prefix + 'spectrum-perspective', angle = prefix + 'spectrum-angle';
         if (!Object.hasOwn(controls, angle) && Number.isFinite(controls[old])) controls[angle] = Math.atan(controls[old] / 100) * 180 / Math.PI;
@@ -71,7 +76,7 @@ export function normalizePreferences(value, now = new Date()) {
     const config = object(value), input = migratePlotControls(object(config.controls)), details = object(config.details), scope = object(config.scope);
     const mode = choice(config.mode, Object.keys(bandwidthOptions), 'WBFM');
     const controls = { ...controlDefaults };
-    for (const id of ['help-enabled', 'news-ticker-enabled', 'radio-dial-enabled', 'matching-panels', 'agc', 'stereo', 'station-spectrum', 'station-radius', 'station-now', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
+    for (const id of ['help-enabled', 'news-ticker-enabled', 'radio-dial-enabled', 'all-panels', 'agc', 'stereo', 'station-spectrum', 'station-radius', 'station-now', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
     // Bisherigen Ein/Aus-Schalter auch aus alten JSON-Sicherungen uebernehmen.
     for (const id of ['peak-hold', 'audio-peak-hold']) controls[id] = choice(input[id], ['10', '20', '30', 'Infinity', 'off'], input[id] === true ? 'Infinity' : 'off');
     controls['audio-level-offset'] = range(input['audio-level-offset'], -120, 120, 0);

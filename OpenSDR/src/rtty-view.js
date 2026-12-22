@@ -1,22 +1,37 @@
 import { language, locale } from './i18n.js';
 import { RttyDecoder, rttyProfiles, rttyProfile, rttyTones } from './rtty.js';
 import { copyText } from './clipboard.js';
+import { initContextMenu } from './context-menu.js';
 
 const lang = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels = {
     demo:['Testsignal','Test signal','Signal de test','Segnale di prova','Señal de prueba','Testsignaal','Sygnał testowy','Sinal de teste'],
     waiting:['Warte auf RTTY','Waiting for RTTY','Attente RTTY','In attesa di RTTY','Esperando RTTY','Wachten op RTTY','Oczekiwanie na RTTY','A aguardar RTTY'],
+    synced:['Synchron','In sync','Synchronisé','Sincronizzato','Sincronizado','Synchroon','Synchronizacja','Sincronizado'],
     idle:['Angehalten','Stopped','Arrêté','Fermo','Detenido','Gestopt','Zatrzymano','Parado'],
     auto:['Auto','Auto','Auto','Auto','Auto','Auto','Auto','Auto'],
     normal:['Normal','Normal','Normale','Normale','Normal','Normaal','Normalna','Normal'],
     reverse:['Invertiert','Inverted','Inversée','Invertita','Invertida','Omgekeerd','Odwrócona','Invertida'],
+    profile:['Baud/Abstand','Baud/shift','Baud/écart','Baud/scarto','Baudios/desvío','Baud/afstand','Bod/odstęp','Baud/desvio'],
+    quality:['RTTY-Signalqualität','RTTY signal quality','Qualité du signal RTTY','Qualità del segnale RTTY','Calidad de señal RTTY','RTTY-signaalkwaliteit','Jakość sygnału RTTY','Qualidade do sinal RTTY'],
+    qualityHelp:[
+        'Der Prozentwert zeigt, wie deutlich sich die beiden Töne in den Datenbits der letzten Zeichen unterscheiden. Ohne Synchronisation fällt der Wert auf null. Die Zeichenfehlerrate lässt sich daraus nicht ablesen.',
+        'The percentage shows how clearly the two tones differ in the data bits of recent characters. It drops to zero without synchronization. It does not measure the character error rate.',
+        'Le pourcentage indique la distinction des deux tonalités dans les bits des derniers caractères. Il tombe à zéro sans synchronisation. Il ne mesure pas le taux d’erreur.',
+        'La percentuale indica la distinzione tra i due toni nei bit degli ultimi caratteri. Scende a zero senza sincronizzazione. Non misura il tasso di errore.',
+        'El porcentaje indica la distinción entre los dos tonos en los bits de los últimos caracteres. Baja a cero sin sincronización. No mide la tasa de errores.',
+        'Het percentage toont hoe duidelijk de twee tonen verschillen in de bits van de laatste tekens. Zonder synchronisatie daalt het naar nul. Het meet geen foutpercentage.',
+        'Procent pokazuje rozróżnialność tonów w bitach ostatnich znaków. Bez synchronizacji spada do zera. Nie określa stopy błędów.',
+        'A percentagem indica a distinção entre os dois tons nos bits dos últimos carateres. Desce a zero sem sincronização. Não mede a taxa de erros.'
+    ],
     polarity:['Polarität','Polarity','Polarité','Polarità','Polaridad','Polariteit','Polaryzacja','Polaridade'],
     copy:['Kopieren','Copy','Copier','Copia','Copiar','Kopiëren','Kopiuj','Copiar'],
     clear:['Leeren','Clear','Effacer','Cancella','Borrar','Wissen','Wyczyść','Limpar']
 };
 const label = key => labels[key][lang];
 const number = new Intl.NumberFormat(locale,{maximumFractionDigits:2});
-const description = p => number.format(p.baud)+' Bd · '+p.shiftHz+' Hz';
+const description = p => number.format(p.baud)+' Bd / '+p.shiftHz+' Hz';
+const auto = result => result ? label('auto')+' ('+result+')' : label('auto');
 
 // Pro Sitzung nur den aktuellen Empfang halten. Beim Stoppen bleibt der
 // letzte Text zum Lesen und Kopieren stehen. Paketluecken trennen Zeichen.
@@ -24,7 +39,18 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
     const profile = $('rtty-profile'), polarity = $('rtty-polarity'), caption = $('rtty-caption');
     const status = $('rtty-status'), tones = $('rtty-tones'), output = $('rtty-text');
     const copy = $('rtty-copy'), clear = $('rtty-clear');
-    let active, running, source, hz, selected, decoder, rate, gaps;
+    const quality = $('rtty-quality');
+    quality.setAttribute('aria-label',label('quality'));
+    quality.dataset.help = label('qualityHelp');
+    const menu = initContextMenu(output,$('rtty-menu'),[copy,clear],(button,event) => {
+        if (button === copy) {
+            copyText(output.textContent).then(()=>onCopy(event,true),()=>onCopy(event,false));
+        } else {
+            setText('');
+            onReset();
+        }
+    });
+    let active, running, source, hz, selected, decoder, rate, gaps, lastQuality, lastSign;
     const setText = text => {
         const follow = output.scrollTop + output.clientHeight >= output.scrollHeight-12;
         output.textContent = text.slice(-32000);
@@ -33,13 +59,25 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
     };
     function updateStatus() {
         const sign = decoder?.lock;
-        const text = !running ? label('idle') : !sign ? label('waiting') : label(sign>0 ? 'normal' : 'reverse');
+        const percent = decoder?.quality ?? 0;
+        if (percent !== lastQuality) {
+            quality.textContent = percent+' %';
+            quality.setAttribute('aria-valuenow',String(percent));
+            quality.style.setProperty('--rate-fill',percent+'%');
+            lastQuality = percent;
+        }
+        if (lastSign !== sign) {
+            polarity.options[0].textContent = auto(sign && polarity.value === 'auto' ? label(sign>0 ? 'normal' : 'reverse') : '');
+            lastSign = sign;
+        }
+        const text = !running ? label('idle') : !sign ? label('waiting') : label('synced');
         if (status.textContent !== text) {
             status.textContent = text;
             status.dataset.sync = String(Boolean(sign));
         }
     }
     function reset() {
+        menu.close();
         decoder = gaps = undefined;
         onReset();
         updateStatus();
@@ -53,17 +91,13 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
     }
     profile.replaceChildren(new Option('', 'auto'), ...rttyProfiles.map((p,i)=>new Option(description(p),String(i))));
     polarity.replaceChildren(...['auto','normal','reverse'].map(key=>new Option(label(key),key)));
-    polarity.options[0].textContent = label('polarity')+' · '+label('auto');
-    polarity.setAttribute('aria-label',label('polarity'));
+    profile.labels[0].textContent = label('profile');
+    polarity.labels[0].textContent = label('polarity');
     polarity.dataset.help = label('polarity')+' · '+[label('auto'),label('normal'),label('reverse')].join(' / ');
     profile.addEventListener('change',settings);
     polarity.addEventListener('change',reset);
     copy.textContent = label('copy');
     clear.textContent = label('clear');
-    copy.addEventListener('click', event => {
-        copyText(output.textContent).then(()=>onCopy(event,true),()=>onCopy(event,false));
-    });
-    clear.addEventListener('click',()=>{ setText(''); onReset(); });
     profile.options[0].textContent = label('auto');
     setText('');
     updateStatus();
@@ -87,7 +121,7 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
                 const preset = rttyProfile(hz);
                 caption.textContent = source === 'demo' ? label('demo') : preset.call
                     ? 'DWD 2 Pinneberg · '+preset.call : new Intl.NumberFormat(locale,{maximumFractionDigits:3}).format(hz/1000)+' kHz';
-                profile.options[0].textContent = label('auto')+' · '+description(preset);
+                profile.options[0].textContent = auto(description(preset));
                 if (changed) { profile.value = 'auto'; setText(''); }
                 settings();
             }

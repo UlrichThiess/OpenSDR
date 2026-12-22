@@ -420,7 +420,7 @@ test('DVB-Video passt per Doppelklick auf Titel und Hoehengriff das Bildformat a
     fixture(storage, ({layout}) => assert.equal(layout.snapshot().heights.video, 414));
 });
 
-test('Nur passende Fenster folgt Empfang und Betriebsart. Nein stellt auch im Stillstand alle Fenster wieder her',()=>{
+test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur passende',()=>{
     const storage = memory();
     storage.setItem(layoutKey, JSON.stringify({top:['rtty'],bottom:['rds','tmc'], heights:{rtty:407,tmc:280},
         collapsed:{tmc:false,dab:true,rtty:false}}));
@@ -434,25 +434,25 @@ test('Nur passende Fenster folgt Empfang und Betriebsart. Nein stellt auch im St
             ...['AM','NBFM','CW','LSB','USB'].map(mode=>[mode,['receiver']])
         ]) {
             for (const playing of [true,false]) {
-                layout.setReception(mode,playing,true);
+                layout.setReception(mode,playing,false);
                 assert.deepEqual(visible(),playing ? ids : [],mode);
                 for (const id of ['mode','settings','stations','presets','audio','spectrum']) assert.ok(!panels[id].hidden,id);
                 const dock = root.querySelector('.dock-layout');
                 assert.equal(dock.classList.contains('has-top'),playing && mode==='RTTY');
                 assert.equal(dock.classList.contains('has-bottom'),playing && ids.includes('tmc'));
                 assert.deepEqual(layout.snapshot(),original);
-                layout.setReception(mode,playing,false);
+                layout.setReception(mode,playing,true);
                 assert.deepEqual(visible(),dynamic);
                 assert.equal(panels.rtty.style.height,'407px');
                 assert.deepEqual(layout.snapshot(),original);
             }
         }
-        layout.setReception('RTTY',false,true);
+        layout.setReception('RTTY',false,false);
         layout.showPanel('rtty',true);
         assert.equal(panels.rtty.hidden,true);
-        layout.setReception('RTTY',true,true);
+        layout.setReception('RTTY',true,false);
         assert.equal(panels.rtty.hidden,false);
-        layout.setReception('AM',false,true);
+        layout.setReception('AM',false,false);
         layout.reset();
         assert.equal(panels.receiver.hidden,true);
         assert.equal(layout.snapshot().left.at(-1),'rtty');

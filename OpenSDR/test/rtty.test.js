@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RttyDecoder, rttyProfiles, dwdSignal, rttyTones, Ita2 } from '../src/rtty.js';
+import { initRtty } from '../src/rtty-view.js';
 import { AnalogCore } from '../src/analog-core.js';
 import { DemoSource } from '../src/demo.js';
 import { kiwiTuning } from '../src/kiwi-client.js';
@@ -45,6 +46,79 @@ test('RTTY erkennt beide Polaritaeten, abweichenden Takt, Blockgrenzen und 1,5 o
         assert.equal(text,expected,JSON.stringify({p,sign,text}));
         assert.equal(decoder.lock,sign);
     }
+});
+
+test('RTTY-Qualitaet folgt der Tontrennung und sinkt bei ausbleibenden Zeichen bis auf null',()=>{
+    for (const sign of [-1,1]) {
+        const profile = dwdSignal(147300);
+        const decoder = new RttyDecoder(12000,profile);
+        assert.equal(decoder.quality,0);
+        decoder.push(samples(profile,12000,sign));
+        const strong = decoder.quality;
+        assert.ok(strong>85 && strong<=100,String(strong));
+        decoder.push(samples(profile,12000,sign,6,.7));
+        const weak = decoder.quality;
+        assert.ok(weak>0 && weak<strong,String(weak));
+        decoder.push(new Float32Array(6600));
+        assert.ok(decoder.quality>0 && decoder.quality<weak);
+        decoder.push(new Float32Array(12000));
+        assert.equal(decoder.quality,0);
+        decoder.push(samples(profile,12000,-sign));
+        assert.ok(decoder.quality>85);
+    }
+});
+
+test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue',async t=>{
+    const globals = {document:globalThis.document,window:globalThis.window,Option:globalThis.Option};
+    const previous = Object.getOwnPropertyDescriptor(navigator,'clipboard');
+    t.after(()=>{
+        Object.assign(globalThis,globals);
+        if (previous) Object.defineProperty(navigator,'clipboard',previous);
+        else delete navigator.clipboard;
+    });
+    let copied, feedback;
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text;}}});
+    class Element extends EventTarget {
+        dataset = {};
+        labels = [{}];
+        style = {setProperty(key,value){this[key]=value;}};
+        setAttribute(key,value) { this[key]=value; }
+        replaceChildren(...options) { this.options=options; this.value=options[0].value; }
+        querySelector() { return null; }
+        getBoundingClientRect() { return {left:15,top:25}; }
+        focus() { document.activeElement=this; }
+        fire(type) { this.dispatchEvent(new Event(type)); }
+    }
+    globalThis.document = new Element();
+    globalThis.window = Object.assign(new Element(),{innerWidth:600,innerHeight:500});
+    globalThis.Option = function (textContent,value) { Object.assign(this,{textContent,value}); };
+    const nodes = {}, $ = id=>nodes[id] ??= new Element();
+    const menu = $('rtty-menu'), output = $('rtty-text'), meter = $('rtty-quality');
+    Object.assign(menu,{hidden:true,offsetWidth:150,offsetHeight:64});
+    const view = initRtty({$,onProfile(){},onText(){},onReset(){},onCopy:(_,ok)=>{feedback=ok;}});
+    const state = {mode:'RTTY',hz:147300,playing:true};
+    view.sync(state,'usb');
+    assert.equal($('rtty-profile').options[0].textContent,'Auto (50 Bd / 85 Hz)');
+    assert.equal($('rtty-polarity').options[0].textContent,'Auto');
+    assert.equal(meter.textContent,'0 %');
+    view.receive(samples(view.profile,12000,-1),12000,0);
+    assert.equal($('rtty-polarity').options[0].textContent,'Auto (Invertiert)');
+    assert.ok(Number(meter['aria-valuenow'])>85);
+    assert.equal(meter.style['--rate-fill'],meter['aria-valuenow']+'%');
+    output.fire('contextmenu');
+    assert.ok(!menu.hidden);
+    $('rtty-copy').fire('click');
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(copied,expected);
+    assert.ok(menu.hidden && feedback);
+    view.sync(state,'usb',false);
+    assert.equal(meter.textContent,'0 %');
+    assert.equal($('rtty-polarity').options[0].textContent,'Auto');
+    assert.equal(output.textContent,expected);
+    output.fire('contextmenu');
+    $('rtty-clear').fire('click');
+    assert.equal(output.textContent,'');
+    assert.ok(menu.hidden && $('rtty-copy').disabled && $('rtty-clear').disabled);
 });
 
 test('DDH47 findet beim Einstieg mitten im Text die richtige Polaritaet',()=>{

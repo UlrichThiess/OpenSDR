@@ -358,7 +358,7 @@ async function searchDabChannels() {
 }
 
 function updateReceptionPanels() {
-    layout.setReception(state.mode, state.playing, $('matching-panels').checked);
+    layout.setReception(state.mode, state.playing, $('all-panels').checked);
 }
 
 function updateModeSettings() {
@@ -1893,7 +1893,7 @@ function wireControls() {
         $('usb-start-dialog').close();
         $('connect').click();
     });
-    $('matching-panels').addEventListener('change', updateReceptionPanels);
+    $('all-panels').addEventListener('change', updateReceptionPanels);
     $('news-ticker-enabled').addEventListener('change', updateModeSettings);
     wireFrequencyEditor();
     const modeButtons = document.querySelectorAll('.mode');
@@ -2208,7 +2208,7 @@ function loop(time) {
 translateDocument();
 initBrandLinks();
 initVersionCheck({ version: $('app-version'), button: $('version-check'), update: $('version-update') });
-const layout = initLayout({ migrateRtty: storedPreferences?.controls?.['matching-panels'] === undefined,
+const layout = initLayout({ migrateRtty: storedPreferences?.controls?.['all-panels'] === undefined && storedPreferences?.controls?.['matching-panels'] === undefined,
     onStorageError: () => showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true) });
 function setSettingsSavingEnabled(enabled) {
     preferencesReady = enabled;

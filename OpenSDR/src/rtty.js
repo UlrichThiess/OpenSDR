@@ -62,10 +62,18 @@ export class RttyDecoder {
         this.energy = new Float64Array(length);
         this.sum = this.pos = this.phase = this.time = this.lock = 0;
         this.last = -Infinity;
+        this.confidence = 0;
         this.history = new Float32Array(ticks*10);
         this.polarity = polarity === 'auto' ? 0 : polarity === 'normal' ? 1 : -1;
         this.candidates = new Map();
         this.ita = new Ita2();
+    }
+    // Nach einer ausgebliebenen Zeichenfolge bis zum Verlust der
+    // Synchronisation abfallen. Kein Mass fuer die Zeichenfehlerrate.
+    get quality() {
+        if (!this.lock) return 0;
+        const age = (this.time-this.last)/ticks;
+        return Math.round(100*this.confidence*Math.max(0,Math.min(1,(60-age)/50)));
     }
     push(samples) {
         let text = '';
@@ -115,13 +123,18 @@ export class RttyDecoder {
         if (distance < 7.15) return '';
         const run = distance < 8.3 ? prev.run + 1 : 1;
         this.candidates.set(sign,{time:now,code,run,prior:prev?.code});
+        // Mittlere normierte Energiedifferenz der beiden Toene in den
+        // fuenf Datenbitmitten. Nur akzeptierte Zeichen tragen bei.
+        const confidence = Math.min(1,quality/5);
         if (sign !== this.lock) {
             if (run < 3 || (this.lock && now-this.last < ticks*15)) return '';
             this.lock = sign;
+            this.confidence = confidence;
             this.last = now;
             this.ita = new Ita2();
             return this.ita.read(prev.prior)+this.ita.read(prev.code)+this.ita.read(code);
         }
+        this.confidence += (confidence-this.confidence)*.2;
         this.last = now;
         return this.ita.read(code);
     }

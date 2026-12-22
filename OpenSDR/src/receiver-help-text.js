@@ -262,12 +262,12 @@ export const settingsHelp = [
         }
     },
     {
-        id: 'matching-panels',
+        id: 'all-panels',
         text: {
-            de: 'Bei Ja erscheinen während des Empfangs der Empfänger und die zur Betriebsart passenden Fenster. Beim Empfangsstopp werden diese ausgeblendet. Bei Nein bleiben alle Fenster sichtbar. Position, Größe und Klappzustand bleiben erhalten.',
-            en: 'Shows the receiver and panels for the current mode during reception. They disappear when reception stops. No keeps all panels visible, with their positions, sizes and collapsed states preserved.',
-            fr: 'Affiche le récepteur et les panneaux adaptés au mode pendant la réception. Ils sont masqués à l’arrêt. Non conserve tous les panneaux visibles, leur position, leur taille et leur état.',
-            it: 'Durante la ricezione mostra il ricevitore e i pannelli adatti al modo selezionato. Al termine vengono nascosti. No mantiene visibili tutti i pannelli, conservando posizione, dimensioni e stato.'
+            de: 'Ja zeigt alle Fenster, auch bei gestopptem Empfang. Bei Nein erscheinen das Empfängerfenster und die zur Betriebsart passenden Decoder nur während des Empfangs. Position und Größe bleiben erhalten.',
+            en: 'Yes shows all panels even when reception is stopped. With No, the receiver and decoders for the current mode appear only during reception. Panel positions and sizes are preserved.',
+            fr: 'Oui affiche tous les panneaux, même à l’arrêt. Avec Non, le récepteur et les décodeurs du mode sélectionné ne sont visibles que pendant la réception. Les positions et les tailles sont conservées.',
+            it: 'Sì mostra tutti i pannelli anche a ricezione ferma. Con No, il ricevitore e i decodificatori del modo selezionato appaiono solo durante la ricezione. Posizioni e dimensioni restano invariate.'
         }
     },
     {
@@ -440,10 +440,10 @@ export const interfaceHelp = [
     {
         id: 'news-ticker',
         text: {
-            de: 'Hier laufen decodierte RTTY-Zeilen und neue RDS-, DLS-, TMC- und TPEG-Meldungen von rechts nach links. Bereits angezeigte Meldungen werden nicht wiederholt. In den Einstellungen kann das Laufband deaktiviert werden. Dabei wird auch der Rahmen ausgeblendet.',
-            en: 'New RDS/DLS, RTTY and TMC/TPEG messages scroll here from right to left. Messages already shown are not repeated. The ticker can be disabled in Settings. This also hides its frame.',
-            fr: 'Les nouveaux messages RDS/DLS, RTTY et TMC/TPEG défilent ici de droite à gauche. Les messages déjà affichés ne sont pas répétés. Le bandeau peut être désactivé dans les réglages. Son cadre est également masqué.',
-            it: 'Qui i nuovi messaggi RDS/DLS, RTTY e TMC/TPEG scorrono da destra a sinistra. I messaggi già mostrati non vengono ripetuti. Il notiziario può essere disattivato nelle impostazioni. Anche il bordo viene nascosto.'
+            de: 'Hier laufen decodierte RTTY-Zeilen und neue RDS-, DLS-, TMC- und TPEG-Meldungen von rechts nach links. Rundfunkmeldungen erscheinen nur einmal. RTTY-Zeilen folgen mit zehn Leerzeichen Abstand. In den Einstellungen kann das Laufband deaktiviert werden. Dabei wird auch der Rahmen ausgeblendet.',
+            en: 'New RDS/DLS, RTTY and TMC/TPEG messages scroll here from right to left. Broadcast messages appear once. RTTY lines are separated by ten spaces. The ticker can be disabled in Settings. This also hides its frame.',
+            fr: 'Les nouveaux messages RDS/DLS, RTTY et TMC/TPEG défilent ici de droite à gauche. Les messages radio ne sont affichés qu’une fois. Dix espaces séparent les lignes RTTY. Le bandeau peut être désactivé dans les réglages. Son cadre est également masqué.',
+            it: 'Qui i nuovi messaggi RDS/DLS, RTTY e TMC/TPEG scorrono da destra a sinistra. I messaggi radio appaiono una volta. Dieci spazi separano le righe RTTY. Il notiziario può essere disattivato nelle impostazioni. Anche il bordo viene nascosto.'
         }
     },
     {

@@ -150,7 +150,7 @@
           <div class="settings-divider" role="separator"></div>
           <label class="source-select"><span>Erklärungsfenster</span><input id="help-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Radioskala</span><input id="radio-dial-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
-          <label class="source-select"><span>Nur passende Fenster</span><input id="matching-panels" class="settings-switch" type="checkbox" role="switch" checked /></label>
+          <label class="source-select"><span>Alle Fenster</span><input id="all-panels" class="settings-switch" type="checkbox" role="switch" /></label>
           <label class="source-select"><span>Laufband</span><input id="news-ticker-enabled" class="settings-switch" type="checkbox" role="switch" checked /></label>
           <label class="source-select"><span>Werbung Stumm</span><input id="ad-mute" class="settings-switch" type="checkbox" role="switch" /></label>
           <div class="settings-divider" role="separator"></div>
@@ -292,17 +292,14 @@
         </div>
       </section>
       <section class="rtty-card" aria-label="RTTY">
-        <span class="panel-caption" id="rtty-caption"></span>
+        <span class="panel-caption" id="rtty-quality" role="meter" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0 %</span>
+        <span class="panel-count" id="rtty-caption"></span>
         <div class="rtty-settings">
-          <select id="rtty-profile" aria-label="Baud / Hz"></select>
-          <select id="rtty-polarity"></select>
+          <label for="rtty-profile"></label><select id="rtty-profile"></select>
+          <label for="rtty-polarity"></label><select id="rtty-polarity"></select>
         </div>
         <div class="rtty-state"><span id="rtty-status" role="status"></span><span id="rtty-tones"></span></div>
         <pre id="rtty-text" tabindex="0" role="log" aria-live="off"></pre>
-        <div class="rtty-actions">
-          <button type="button" id="rtty-copy"></button>
-          <button type="button" id="rtty-clear"></button>
-        </div>
       </section>
 
       <section class="rds-card" aria-label="RDS / DLS">
@@ -453,6 +450,11 @@
       <div class="favorite-actions"><button class="button button-primary" type="submit" value="save">Speichern</button><button class="button button-quiet" type="submit" value="cancel" formnovalidate>Abbrechen</button></div>
     </form>
   </dialog>
+
+  <div id="rtty-menu" class="plot-menu" tabindex="-1" role="menu" aria-label="RTTY" hidden>
+    <button type="button" role="menuitem" id="rtty-copy"></button>
+    <button type="button" role="menuitem" id="rtty-clear"></button>
+  </div>
 
   <div id="station-menu" class="plot-menu" role="menu" aria-label="Sender" hidden>
     <button type="button" role="menuitem">Alternativen…</button>

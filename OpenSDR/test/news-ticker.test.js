@@ -116,7 +116,7 @@ test('RTTY erscheint zeilenweise. Abschalten, Senderwechsel und Pausen trennen d
     assert.deepEqual(f.nodes.map(n=>n.textContent),['DWD 2 PINNEBERG']);
     f.ticker.addRtty('47');
     t.mock.timers.tick(1200);
-    assert.deepEqual(f.nodes.map(n=>n.textContent),['DWD 2 PINNEBERG','DDH47']);
+    assert.deepEqual(f.nodes.map(n=>n.textContent),['DWD 2 PINNEBERG',' '.repeat(10)+'DDH47']);
     f.ticker.addRtty('ALT');
     f.ticker.setEnabled(false);
     f.ticker.addRtty('AUS\n');
@@ -128,7 +128,26 @@ test('RTTY erscheint zeilenweise. Abschalten, Senderwechsel und Pausen trennen d
     f.ticker.addRtty('NEU\n');
     assert.deepEqual(f.nodes.map(n=>n.textContent),['NEU']);
     f.ticker.addRtty('X'.repeat(80));
-    assert.equal(f.nodes.at(-1).textContent,'X'.repeat(80));
+    assert.equal(f.nodes.at(-1).textContent,' '.repeat(10)+'X'.repeat(80));
+});
+
+test('RTTY trennt Zeilen durch zehn Leerzeichen und begrenzt Abstaende im Text auf drei', t=>{
+    t.mock.timers.enable({apis:['setTimeout']});
+    const f = fixture(t);
+    const text = () => f.nodes.map(node=>node.textContent).join('');
+    const gap = ' '.repeat(10);
+    f.ticker.addRtty('A  B   C  ');
+    f.ticker.addRtty('     D  \r\r');
+    f.ticker.addRtty('\n  E\nE\n');
+    assert.equal(text(),'A  B   C   D'+gap+'E'+gap+'E');
+    assert.equal(f.nodes[1].style.marginLeft,'0px');
+    f.ticker.addRtty('X'.repeat(80)+'Y   ');
+    t.mock.timers.tick(1300);
+    f.ticker.addRtty('    Z\n');
+    assert.equal(text(),'A  B   C   D'+gap+'E'+gap+'E'+gap+'X'.repeat(80)+'Y   Z');
+    f.ticker.reset();
+    f.ticker.add('DLS','A  B              C');
+    assert.equal(text(),'A  B   C');
 });
 
 test('Laufband fuer WFM, DAB und RTTY, Werbung nur fuer WFM und DAB, Schalterwerte bleiben erhalten', () => {
