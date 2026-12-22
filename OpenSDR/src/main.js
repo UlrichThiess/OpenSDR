@@ -1150,7 +1150,9 @@ function displayStationBand() {
     const pending = $('station-area').value !== stationSelection.area;
     const band = pending ? null : stationBands.get(stationSelection.band);
     field.value = pending ? '' : stationSelection.band;
-    field.textContent = band ? stationBandName(band) : t(!pending && isCatalog(stationSelection.area) ? 'Alle Bänder' : 'Band wählen …');
+    const all = !pending && stationSelection.area === 'all' && beforeStationSearch;
+    field.textContent = band ? stationBandName(band) : all ? t('Alle') :
+        t(!pending && isCatalog(stationSelection.area) ? 'Alle Bänder' : 'Band wählen …');
     field.parentElement.dataset.help = band ? stationBandHelp(band) : '';
     bandMuf?.setBand(band);
 }
@@ -1168,8 +1170,7 @@ function restoreSearchFilters() {
     const filters = beforeStationSearch?.filters;
     if (!filters) return;
     for (const [id, checked] of Object.entries(filters)) $(id).checked = checked;
-    // Nach einem Listenklick bleibt der Suchtext stehen. Beim spaeteren
-    // Leeren des Suchfelds manuelle Aenderungen an den Schaltern erhalten.
+    // Beim spaeteren Leeren einer manuellen Suche geaenderte Schalter erhalten.
     beforeStationSearch.filters = null;
     // Der Umkreis betrifft auch die Skala, selbst bei unveraenderter Frequenz.
     radioDial?.refresh();
@@ -1200,15 +1201,25 @@ function selectStationBand(hz, mode, kind) {
 }
 
 function followStationBand(kind, keepSearch, scanning = false, fromList = false) {
-    // Ein Listenklick stimmt den Sender ab, ohne eine bestehende Bandwahl
-    // zu ersetzen, auch bei ueberlappenden Baendern und weiteren Treffern.
-    if (fromList && stationSelection.band !== 'all') return;
     const { hz, mode } = state;
+    if (fromList && beforeStationSearch?.alternatives) {
+        // Das vorige Band hat auch bei ueberlappenden Bereichen Vorrang.
+        // Wie in der Liste duerfen nur Piratensender im Piratenbereich bleiben.
+        const { area, band } = beforeStationSearch;
+        const previous = stationBands.get(band);
+        if (previous?.group === area && (area !== 'pirate' || kind === 'pirate') &&
+            bandForStation([previous], hz, mode, kind)) {
+            return chooseStationBand(area, previous, hz);
+        }
+        const target = stationBandAt(hz, mode, kind);
+        const catalog = stationSelection.area;
+        return chooseStationBand(isCatalog(catalog) ? catalog : target?.group, target, hz);
+    }
+    // Ein weiterer Listenklick ersetzt keine bestehende Bandwahl.
+    if (fromList && stationSelection.band !== 'all') return;
     const query = $('station-search').value.trim();
-    const dxHit = fromList && query && kind === 'dx';
     if (isCatalog(stationSelection.area) && (!kind || kind === stationSelection.area) && !scanning) {
-        // Nur ein ausgewaehlter DX-Suchtreffer beendet die Ansicht aller Baender.
-        if (stationSelection.band === 'all' && !dxHit) return;
+        if (stationSelection.band === 'all') return;
         kind = stationSelection.area;
     }
     if (query) {
@@ -1220,7 +1231,6 @@ function followStationBand(kind, keepSearch, scanning = false, fromList = false)
     }
     if (stationFocusHz != null) stationFocusHz = hz;
     const band = stationBandAt(hz, mode, kind);
-    if (dxHit && band?.group !== 'dx') return setStationBands('dx', 'all');
     // Ohne Bandwechsel keine neuen Optionen, keine zweite Listensortierung pro Drehimpuls.
     if ($('station-band').value !== (band?.id || 'all') || $('station-area').value !== (band?.group || 'all')) {
         setStationBands(band?.group, band?.id);
@@ -1231,22 +1241,26 @@ function updateStationSchedule() {
     $('station-utc').hidden = !$('station-now').checked;
 }
 
-function searchStations() {
+function searchStations(event) {
     if ($('station-search').value.trim()) {
         beforeStationSearch ??= { ...stationSelection };
+        // Schon die erste manuelle Aenderung macht daraus eine globale Suche.
+        beforeStationSearch.alternatives = event?.detail?.alternatives === true;
         const filters = beforeStationSearch.filters ??= {};
         for (const id of ['station-spectrum', 'station-radius']) {
             const field = $(id);
             filters[id] ??= field.checked;
             field.checked = false;
         }
-        setStationBands(isCatalog(stationSelection.area) ? stationSelection.area : 'all', 'all');
+        const catalog = beforeStationSearch.alternatives && isCatalog(stationSelection.area);
+        setStationBands(catalog ? stationSelection.area : 'all', 'all');
         $('station-now').checked = false;
         updateStationSchedule();
     } else if (beforeStationSearch) {
         restoreSearchFilters();
-        setStationBands(beforeStationSearch.area, beforeStationSearch.band);
+        const { area, band } = beforeStationSearch;
         beforeStationSearch = null;
+        setStationBands(area, band);
     }
     radioDial?.refresh();
     renderStations();

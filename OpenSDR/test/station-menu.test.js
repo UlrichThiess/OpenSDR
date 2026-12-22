@@ -41,7 +41,10 @@ test('Alternativen durchsucht erst nach Auswahl den vollstaendigen Sendernamen a
     const {action,menu,search,open,doc,cell} = setup();
     const rows = [{station:'Radio Gold',khz:3975},{station:'Radio Gold',khz:6005},{station:'Radio ABC',khz:6005}];
     let results;
-    search.addEventListener('input',()=>{results=rows.filter(row=>stationMatches(row,search.value));});
+    search.addEventListener('input',event=>{
+        assert.equal(event.detail.alternatives,true);
+        results=rows.filter(row=>stationMatches(row,search.value));
+    });
     assert.ok(open().defaultPrevented);
     assert.equal(menu.hidden,false);
     assert.deepEqual(menu.style,{left:'482px',top:'430px'});

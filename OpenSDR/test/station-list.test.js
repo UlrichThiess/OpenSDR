@@ -542,7 +542,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         $, state, stationMode, stationCovers, stationLanguageTime:new Date(), stationFocusHz:null,
         document:{createElement:()=>({...element(),addEventListener(key,fn){this[key]=fn;}})},
         window:{scrollTo:noop}, stationCells:button=>button, locatorCenter:noop,
-        isKiwi:()=>false, receiverSource:()=>'demo', changeMode:mode=>{state.mode=mode;},
+        isKiwi:()=>false, showMessage:noop, t, receiverSource:()=>'demo', changeMode:mode=>{state.mode=mode;},
         cancelDabSearch:noop, followStationBand:app.followStationBand, updateReceiverControls:noop,
         renderPresets:{refreshActive:noop}, dabView:null, dvb:{setFrequency:noop,station:noop,select:noop},
         dabScanner:{active:false}, selectDabService:noop, layout:{showPanel:noop},
@@ -738,26 +738,74 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     await actions.tune(7201000);
     assert.deepEqual([area.value,selector.value],['sw','sw-41'],'Manuelle Abstimmung folgt weiterhin der Frequenz');
 
-    // „Alternativen…“ loest dieselbe Eingabe mit dem Rufzeichen aus.
+    const query = $('station-search');
+    const alternatives = name => {
+        query.value = name;
+        app.searchStations(new CustomEvent('input',{detail:{alternatives:true}}));
+    };
+    const manual = text => {
+        query.value = text;
+        app.searchStations(new Event('input'));
+    };
     state.dxSpots = [7120,14250,18126].map(khz => ({band:'dx',khz,station:'DX1ABC',local:true,mode:'USB'}));
     choose('dx');
     app.renderStations();
     await actions.stationElement(result[0]).click();
     assert.equal(selector.value,'all','Ohne Suche bleibt die Gesamtliste erhalten');
-    choose('dx','dx-17');
-    $('station-search').value = 'DX1ABC';
-    app.searchStations();
-    assert.equal(selector.value,'all');
-    assert.equal(result.length,3);
-    for (const index of [1,0,2]) {
-        await actions.stationElement(result[index]).click();
-        assert.equal(state.hz,state.dxSpots[index].khz*1000);
-        assert.deepEqual([area.value,selector.value],['dx','dx-20']);
-        assert.equal($('station-search').value,'DX1ABC');
-        assert.equal(result.length,3,'Weitere Alternativen bleiben erreichbar');
+    for (const [group,band] of [['dx','dx-17'],['beacons','beacons-20'],['ham','ham-40']]) {
+        choose(group,band);
+        manual('BBC');
+        assert.deepEqual([area.value,selector.value,selector.textContent],['all','all','Alle']);
+        assert.ok(result.some(r=>r.station==='BBC'));
+        manual('');
+        assert.deepEqual([area.value,selector.value],[group,band]);
     }
-    $('station-search').value = '';
-    app.searchStations();
-    assert.equal(selector.value,'dx-20');
+
+    // Dieselbe Rundfunkzeile liegt in zwei Baendern. Das vorherige Band gewinnt.
+    for (const [group,band] of [['ham','ham-40'],['sw','sw-41']]) {
+        choose(group,band);
+        alternatives(overlapping.station);
+        const row = result.find(r=>r.khz===7200 && r.station===overlapping.station);
+        assert.ok(row);
+        await actions.stationElement(row).click();
+        assert.deepEqual([area.value,selector.value,query.value],[group,band,'']);
+        assert.ok(result.some(r=>r.khz===7200 && r.station===overlapping.station));
+    }
+
+    // Bei einer Alternative ausserhalb des bisherigen Bandes folgt das Band der Frequenz.
+    choose('dx','dx-17');
+    alternatives('DX1ABC');
+    assert.deepEqual([area.value,selector.value],['dx','all']);
+    assert.equal(result.length,3);
+    const target = result[1];
+    await actions.stationElement(target).click();
+    assert.equal(state.hz,14250000);
+    assert.deepEqual([area.value,selector.value,query.value],['dx','dx-20','']);
+    assert.equal(options.tuned.station,target);
     assert.deepEqual(result.map(r=>r.khz),[14250]);
+    alternatives('DX1ABC');
+    await actions.stationElement(result[1]).click();
+    assert.deepEqual([area.value,selector.value,query.value],['dx','dx-20','']);
+    choose('dx');
+    alternatives('DX1ABC');
+    await actions.stationElement(result[0]).click();
+    assert.deepEqual([area.value,selector.value,query.value],['dx','dx-40','']);
+    alternatives('DX1ABC');
+    manual('BBC');
+    assert.deepEqual([area.value,selector.value,selector.textContent],['all','all','Alle']);
+    const bbc = result.find(r=>r.station==='BBC' && r.khz===9410);
+    assert.ok(bbc);
+    await actions.stationElement(bbc).click();
+    assert.equal(query.value,'BBC');
+    assert.deepEqual([area.value,selector.value],['sw','sw-31']);
+    radius.checked = true;
+    alternatives('BBC');
+    assert.equal(radius.checked,false);
+    await actions.stationElement({...bbc,khz:2000000}).click();
+    assert.equal(query.value,'BBC','Abgewiesene Abstimmung beendet die Suche nicht');
+    await actions.stationElement(bbc).click();
+    assert.equal(query.value,'','Auch bei unveraenderter Frequenz wird die Alternativsuche beendet');
+    assert.equal(radius.checked,true);
+    assert.deepEqual([area.value,selector.value],['sw','sw-31']);
+    assert.ok(result.some(r=>!r.station.includes('BBC')));
 });

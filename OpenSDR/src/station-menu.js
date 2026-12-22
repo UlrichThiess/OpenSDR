@@ -67,7 +67,7 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, 
         if (menu.hidden) return;
         search.value = station.station.trim();
         close();
-        search.dispatchEvent(new Event('input', { bubbles:true }));
+        search.dispatchEvent(new CustomEvent('input', { bubbles:true, detail:{alternatives:true} }));
         search.focus({ preventScroll:true });
         search.select();
     });

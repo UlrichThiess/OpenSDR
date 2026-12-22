@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.2.20 – Alternativen und manuelle Sendersuche
+
+- Ein Klick auf eine Alternative leert die Suche. Passen der vorige Bereich und das Band zur Frequenz, gelten beide wieder. Andernfalls bestimmt die gewählte Frequenz das Zielband.
+- Eine manuelle Eingabe setzt Bereich und Band auf „Alle“, auch im DX-Cluster und bei den Baken. Nach dem Klick bleibt der manuell eingegebene Suchtext erhalten.
+- Nur im Erklärungsfenster folgt auf das Rufzeichen „(DX)“ oder „(Bake)“. Die Namen in der Liste bleiben unverändert.
+
 ## 2.3.2.19 – Weltkarte und Bandwahl für DX-Treffer
 
 - Die Weltkarte hat die Auswahl MUF(3000) / foF2 unten neben der Deckkraft. Senkrechte Linien trennen die Optionen. Der bisherige Quellenzähler entfällt.

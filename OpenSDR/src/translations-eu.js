@@ -17,6 +17,7 @@ export const appTexts = {
     "Programm unbekannt": ["Emisora desconocida", "Onbekende zender", "Nieznana stacja", "Emissora desconhecida"],
     "Bereich": ["Categoría", "Categorie", "Kategoria", "Categoria"],
     "Band wählen …": ["Elegir banda …", "Band kiezen …", "Wybierz pasmo …", "Escolher banda …"],
+    "Bake": ["Baliza", "Baken", "Radiolatarnia", "Baliza"],
     "Amateurfunk-Baken": ["Balizas de radioaficionados", "Amateurbakens", "Radiolatarnie amatorskie", "Balizas de radioamador"],
     "DX-Cluster": ["Clúster DX", "DX-cluster", "Klaster DX", "Cluster DX"],
     "DX-Spots werden geladen …": ["Cargando anuncios DX …", "DX-spots laden …", "Wczytywanie spotów DX …", "A carregar anúncios DX …"],

@@ -109,6 +109,12 @@ export function stationHelp(row, center = null) {
     const mode = row.mode || (row.dvb ? 'DVB' : row.dab ? 'DAB' : stationMode(row));
     const name = row.displayName || row.station;
     const beacon = row.band === 'beacons', dx = row.band === 'dx';
+    let title = dx ? name + ' (DX)' : name;
+    if (beacon) {
+        // EiBi unterscheidet mehrere Baken desselben Rufzeichens durch Zusaetze.
+        const [call, ...suffix] = name.split(' ');
+        title = line(call + ' (' + t('Bake') + ')', suffix.join(' ').replace(/^Beacon /, ''));
+    }
     const operator = dx ? row.countryName || row.operator : beacon && row.local ? line(row.grid, row.source) :
         row.operator || countryName(row) || sources.map(countryName).find(Boolean);
     // Bei lokalen Eintraegen enthaelt target z.B. den Multiplex oder eine Kanalbeschreibung.
@@ -120,7 +126,7 @@ export function stationHelp(row, center = null) {
     const direction = schedule?.direction;
     const withDistance = center && site && hasPosition(site);
     return [
-        dx ? 'DX · ' + name : name,
+        title,
         line(Number.isFinite(row.khz) && stationFrequency(row), row.format || (mode && dialMode(mode)), schedule?.power || powerText(row.powerWatts)),
         line(operator, target !== operator && target),
         dx && line(new Date(row.at).toISOString().slice(11,19) + ' UTC', row.spotter),

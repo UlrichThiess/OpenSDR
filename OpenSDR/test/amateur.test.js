@@ -41,6 +41,22 @@ test('Weltkatalog enthaelt nur erreichbare Bandfilter, eindeutige Eintraege und 
     assert.equal(button.disabled,true);
 });
 
+test('Nur das Erklaerungsfenster ergaenzt DX oder Bake direkt nach dem Rufzeichen', () => {
+    const [dx] = dxRows([spot],time);
+    const beacon = beacons.find(row=>row.station==='4U1UN');
+    const eibi = parseEibi(read('eibi.csv')).find(row=>row.station==='OK0EU Beacon D');
+    for (const [row,title] of [[dx,'F1ABC/P (DX)'],[beacon,'4U1UN (Bake)'],
+        [eibi,'OK0EU (Bake) · D'],[{station:'Normal',khz:6150},'Normal']]) {
+        const button = cell(), raw = row.station;
+        const element = stationCells(button,row,{createElement:cell});
+        assert.equal(element.dataset.help.split('\n')[0],title);
+        assert.equal(button.children.find(item=>item.className==='station-name').textContent,raw);
+        assert.equal(row.station,raw);
+    }
+    const label = at(7123450,0,[dx]).find(entry=>entry.name==='DX · F1ABC/P');
+    assert.match(label.target.help,/^F1ABC\/P \(DX\)\n/);
+});
+
 test('VHF-Umkreis gilt auch fuer Baken, Kurzwelle bleibt weltweit sichtbar', () => {
     const rows = beaconRows([[144405000,'DB0ABC','JO30AA','Test'], [144405000,'VE1XYZ','FN45AA','Test'], [28005000,'VE1XYZ','FN45AA','Test']]);
     assert.equal(regionalStations(rows,[],['DE'],null).length,3);

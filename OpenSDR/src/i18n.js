@@ -441,7 +441,7 @@ export const english = {
     'Rettungsdienst': 'Emergency medical services',
     'Führungskanal': 'Command channel',
     'Großschadenslage': 'Major incident',
-    'Amateurfunk-Baken': 'Amateur radio beacons', 'DX-Cluster':'DX cluster', 'DX-Spots werden geladen …':'Loading DX spots …',
+    'Bake': 'Beacon', 'Amateurfunk-Baken': 'Amateur radio beacons', 'DX-Cluster':'DX cluster', 'DX-Spots werden geladen …':'Loading DX spots …',
     'DX-Cluster vorübergehend nicht erreichbar':'DX cluster temporarily unavailable', 'Nur Verzeichnis, außerhalb des Abstimmbereichs':'Directory only, outside tuning range',
     'Amateurfunk': 'Amateur radio', 'UKW-Radio': 'FM radio', 'Landfunkstelle': 'Shore', 'Schiff': 'Ship', 'Schleuse': 'Lock',
     'Band suchen …': 'Search bands …', 'Band suchen': 'Search bands', 'ITU-Region': 'ITU region', 'Land': 'Country', 'Regionaler Bandplan': 'Regional band plan',
