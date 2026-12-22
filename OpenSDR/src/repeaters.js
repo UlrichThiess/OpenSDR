@@ -7,7 +7,12 @@ let cache;
 export function regionalStations(sources, repeaters, areas, range) {
     const key = areas.join(',');
     if (cache?.sources === sources && cache.repeaters === repeaters && cache.areas === key && cache.range === range) return cache.rows;
-    const rows = sources.filter(row => !row.fm || areas.includes(row.country || 'DE'));
+    const rows = sources.filter(row => {
+        if (range && row.band === 'beacons' && row.khz >= 30000 && row.khz < 3000000) {
+            return row.sites?.some(site => distanceKm(range, site.lat, site.lon) <= range.km);
+        }
+        return !row.fm || areas.includes(row.country || 'DE');
+    });
     function addSite(hz, station, country, city, lat, lon, format, meta) {
         const km = range && hz >= 30e6 && hz < 3e9 ? distanceKm(range, lat, lon) : Infinity;
         if (Number.isFinite(km) ? km > range.km : !areas.includes(country)) return;

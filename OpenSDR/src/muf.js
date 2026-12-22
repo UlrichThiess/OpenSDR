@@ -65,7 +65,7 @@ export const contourSource = 'https://prop.kc2g.com/renders/current/mufd-normal-
 
 export function mufBandState(band, value) {
     // Lang-/Mittelwelle und lokale VHF-/UHF-Dienste nicht als offen oder geschlossen einstufen.
-    if (!band || band.low < 1800000 || band.high > 54000000) return 'neutral';
+    if (!band || band.allBands || band.low < 1800000 || band.high > 54000000) return 'neutral';
     if (!value) return 'unknown';
     if (band.high <= value.low * 1e6) return 'below';
     if (band.low > value.high * 1e6 || value.low !== value.high && band.low === value.high * 1e6) return 'above';

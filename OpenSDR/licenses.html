@@ -104,6 +104,22 @@ nav { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 24px; } li { mar
 <li><a href="https://en.wikipedia.org/w/index.php?oldid=1372397945" target="_blank" rel="noopener">List of radio stations in Lithuania</a></li>
 </ul>
 <p>Die zusätzlichen DAB- und DVB-Beobachtungen entstammen den Kanaldateien in <a href="https://github.com/adswill/OnAir-channels" target="_blank" rel="noopener">OnAir-channels</a> unter CC0 1.0. Die Flugplatzdaten von OurAirports sind Public Domain.</p>
+<h2>Amateurfunk-Baken und DX-Cluster</h2>
+<p>Stand der Zusammenstellung 22. Dezember 2026. Das lokale Verzeichnis enthält Funkstellendaten zu Frequenz, Rufzeichen, Locator, Quelle und gegebenenfalls Tastung, Ort oder IBP-Sendeplatz. Mehrfachmeldungen sind zusammengefasst. Änderungen und Betriebsunterbrechungen sind jederzeit möglich. Die folgenden Verzeichnisse wurden für den Abgleich verwendet.</p>
+<div class="table-scroll"><table><thead><tr><th>Quelle</th><th>Lokale Eingabe für den Import</th></tr></thead><tbody>
+<tr><td><a href="https://www.ncdxf.org/beacon/beaconlocations.html" target="_blank" rel="noopener">NCDXF/IARU International Beacon Project, Standorte</a> und <a href="https://www.ncdxf.org/beacon/beaconschedule.html" target="_blank" rel="noopener">Sendeplan</a></td><td>ibp.htm und ibp-schedule.htm</td></tr>
+<tr><td><a href="https://rsgb.org/main/files/2026/11/RSGBs-Worldwide-List-of-HF-Beacons.pdf" target="_blank" rel="noopener">Radio Society of Great Britain, Worldwide List of HF Beacons</a></td><td>rsgb.pdf</td></tr>
+<tr><td><a href="https://hfbeacons.wordpress.com/wp-content/uploads/2026/08/iaru-hf-beacon-list-1-august-2026.pdf" target="_blank" rel="noopener">IARU HF Beacons, ZS4BS</a></td><td>hf.pdf</td></tr>
+<tr><td><a href="https://beacons.sp1jmf.pl/about" target="_blank" rel="noopener">Beacon Coverage GIS, SP1JMF und SQ6EMM</a> mit <a href="https://beacons.sp1jmf.pl/api/export/csv" target="_blank" rel="noopener">CSV-Export</a></td><td>iaru.csv</td></tr>
+<tr><td><a href="https://github.com/IARU-R1-C5/beacons" target="_blank" rel="noopener">IARU Region 1, C5</a></td><td>iaru.xls</td></tr>
+<tr><td><a href="https://www.g0lgs.co.uk/Beacons.php" target="_blank" rel="noopener">Stewart Wilkinson, G0LGS</a>, KML je Band</td><td>g10m.kml, g6m.kml, g4m.kml, g2m.kml, g70cm.kml, g23cm.kml, g13cm.kml, g9cm.kml, g6cm.kml, g3cm.kml, g12mm.kml, g6mm.kml, g4mm.kml</td></tr>
+<tr><td><a href="https://www.wia.org.au/members/beacons/data/documents/WIA%20National%20Beacon%20Directory%20-%20September%202025.pdf" target="_blank" rel="noopener">Wireless Institute of Australia</a></td><td>wia.pdf</td></tr>
+<tr><td><a href="https://nzart.org.nz/wp-content/uploads/2026/07/ZL-Beacon-Update-14062026.pdf" target="_blank" rel="noopener">NZART, ZL Amateur Radio Beacons</a></td><td>nz.pdf</td></tr>
+<tr><td><a href="https://www.newsvhf.com/beacons2.html" target="_blank" rel="noopener">North East Weak Signal Group, WZ1V</a></td><td>us.tsv mit MHz, Rufzeichen und Locator je Zeile, ohne als inaktiv oder geplant gekennzeichnete Einträge</td></tr>
+<tr><td><a href="https://dl0tud.tu-dresden.de/beacons/index.php" target="_blank" rel="noopener">DL0TUD, TU Dresden</a></td><td>tud.htm</td></tr>
+</tbody></table></div>
+<p>Der Aufruf <code>python3 scripts/update-beacons.py QUELLORDNER</code> setzt lxml, pdfplumber und xlrd voraus. Die Eingabedateien stammen aus den jeweiligen Originalverzeichnissen. Vier zusätzliche Baken auf 40 m stammen aus der vorhandenen EiBi-Datei.</p>
+<p>Aktuelle DX-Meldungen kommen über die <a href="https://www.spottedham.com/ham-radio-spot-feed-api.php" target="_blank" rel="noopener">öffentliche Spots-API</a> von <a href="https://www.spottedham.com/" target="_blank" rel="noopener">SpottedHam</a>. Die Meldungen verbleiben im Browser und werden nicht mit OpenSDR ausgeliefert. Die UTC-Spalte führt direkt zur betreffenden Station.</p>
 <h2>Vollständige Lizenztexte</h2>
 <details><summary>OpenSDR: Verteilung und Quellen</summary><pre>OpenSDR – Copyright (c) 2026 Ulrich Thiess and the contributors listed in
 THIRD_PARTY_NOTICES.md.

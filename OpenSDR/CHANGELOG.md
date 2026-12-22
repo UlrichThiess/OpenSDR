@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.2.17 – Amateurfunk-Baken und DX-Cluster
+
+- Die Senderliste bietet die Bereiche „Amateurfunk-Baken“ und „DX-Cluster“ mit weltweiter Bandwahl. Die Baken stehen auch offline zur Verfügung. Oberhalb von 1.766 MHz dient die Liste als Verzeichnis.
+- Die Radioskala wechselt auf den fünf Frequenzen des International Beacon Project alle zehn Sekunden zum planmäßigen Rufzeichen. Die Liste enthält alle 18 Standorte.
+- „DX“ kennzeichnet aktuelle Meldungen von SpottedHam. Ein Klick stimmt den Empfänger ab. Die Erklärung enthält UTC, meldende Station und Kommentar. Die UTC-Spalte verlinkt auf das jeweilige Rufzeichen bei SpottedHam.
+- Liste und Radioskala teilen sich einen Abruf alle 30 Sekunden. In ausgeblendeten Tabs pausieren die Abfragen. Nach 15 Minuten verschwinden alte Spots auch bei einem Verbindungsfehler.
+
 ## 2.3.2.16 – Locator-Raster auf der MUF-Weltkarte
 
 - Der Schalter „Locator“ neben „Tag/Nacht“ blendet auf der MUF- und foF2-Karte das Maidenhead-Raster ein. Er ist beim Start ausgeschaltet.

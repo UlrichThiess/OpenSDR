@@ -1,9 +1,10 @@
 import { targetLabel } from './eibi-codes.js';
 import { bandName, bandRange } from './bands.js';
+import { locatorAt } from './locator.js';
 import { hasPosition, siteDetails } from './station-location.js';
 import { t, tr, locale } from './i18n.js';
 import { stationMode, isOnAir } from './stations.js';
-import { radioFrequency } from './frequency.js';
+import { MAX_HZ, radioFrequency } from './frequency.js';
 import { repeaterInputHelp, repeaterStatus } from './repeaters.js';
 import { powerText, scheduleText } from './station-schedule.js';
 
@@ -18,6 +19,7 @@ export function dialMode(mode) {
 }
 
 export function stationLanguage(row, date = new Date()) {
+    if (row.band === 'beacons' && row.source === 'EiBi') return stationMode(row);
     if (!Number.isFinite(row.start) || row.band === 'time') return row.language || '';
     const live = (row.sources || [row]).filter(source => !source.languageCode?.startsWith('-') && isOnAir(source, date));
     return [...new Set(live.map(source => source.language).filter(Boolean))].join(', ');
@@ -26,13 +28,15 @@ const values = {
     frequency: row => row.khz,
     name: row => row.station,
     language: stationLanguage,
-    country: row => row.country || ''
+    country: row => row.band === 'dx' ? row.utc : row.band === 'beacons' ?
+        row.grid || (row.sites?.[0] && hasPosition(row.sites[0]) ? locatorAt(row.sites[0]) : '') : row.country || ''
 };
 
 export function sortStations(rows, { key, direction }, date = new Date()) {
     const languages = key === 'language' && new Map(rows.map(row => [row, stationLanguage(row, date)]));
     const read = languages ? row => languages.get(row) : values[key];
     return rows.sort((a, b) => {
+        if (key === 'country' && a.band === 'dx' && b.band === 'dx') return (a.at - b.at) * direction;
         const order = key === 'frequency' ? a.khz - b.khz : compare(read(a), read(b));
         return order * direction || a.khz - b.khz;
     });
@@ -42,6 +46,7 @@ const line = (...parts) => parts.filter(part => part != null && part !== '' && p
 const countries = new Intl.DisplayNames(locale, { type: 'region', fallback: 'none' });
 
 export function stationBandName(band, withChannel = true) {
+    if (band.allBands) return t('Alle Bänder');
     if (band.id === 'fm') return t('UKW');
     if (band.id === 'cb') return t('CB-Funk');
     const name = bandName(band);
@@ -62,6 +67,7 @@ export function stationRangeText(low, high, wholeKhz = false) {
 }
 
 export function stationBandHelp(band) {
+    if (band.allBands) return '';
     const info = line(dialMode(band.mode), band.note && t(band.note));
     const gap = band.timeSignals;
     if (gap) return [stationBandName(band, false), stationRangeText(band.low, gap.low),
@@ -102,7 +108,9 @@ export function stationHelp(row, center = null) {
     const schedule = Number.isFinite(row.start) && scheduleText(row);
     const mode = row.mode || (row.dvb ? 'DVB' : row.dab ? 'DAB' : stationMode(row));
     const name = row.displayName || row.station;
-    const operator = row.operator || countryName(row) || sources.map(countryName).find(Boolean);
+    const beacon = row.band === 'beacons', dx = row.band === 'dx';
+    const operator = dx ? row.operator : beacon && row.local ? line(row.grid, row.source) :
+        row.operator || countryName(row) || sources.map(countryName).find(Boolean);
     // Bei lokalen Eintraegen enthaelt target z.B. den Multiplex oder eine Kanalbeschreibung.
     const target = !row.local && !row.fm && !row.dab && !row.dvb && !row.observation && targetLabel(row.target);
     const sites = sources.flatMap(source => source.sites || []);
@@ -112,9 +120,14 @@ export function stationHelp(row, center = null) {
     const direction = schedule?.direction;
     const withDistance = center && site && hasPosition(site);
     return [
-        name,
+        dx ? 'DX · ' + name : name,
         line(Number.isFinite(row.khz) && stationFrequency(row), row.format || (mode && dialMode(mode)), schedule?.power || powerText(row.powerWatts)),
         line(operator, target !== operator && target),
+        dx && line(new Date(row.at).toISOString().slice(11,19) + ' UTC', row.spotter, 'SpottedHam'),
+        dx && row.comment,
+        Number.isFinite(row.slot) && 'IBP · +' + row.slot + ' s / 180 s · UTC',
+        row.off && 'NCDXF · OFF · ' + row.off,
+        row.khz * 1000 > MAX_HZ && t('Nur Verzeichnis, außerhalb des Abstimmbereichs'),
         withDistance ? line(location, direction) : location,
         !withDistance && direction,
         ...(schedule?.times || []),
@@ -124,7 +137,10 @@ export function stationHelp(row, center = null) {
 }
 
 export function stationCells(button, row, document = button.ownerDocument, center = null, date = new Date()) {
-    const url = row.country && stationMapUrl(row);
+    const dx = row.band === 'dx';
+    if (row.khz * 1000 > MAX_HZ) button.disabled = true;
+    const url = dx ? 'https://www.spottedham.com/?q=' + encodeURIComponent(row.station) :
+        values.country(row) && stationMapUrl(row);
     // Link und Abstimmtaste sind getrennte Ziele fuer Maus und Tastatur.
     const element = url ? document.createElement('div') : button;
     if (url) {
@@ -142,7 +158,7 @@ export function stationCells(button, row, document = button.ownerDocument, cente
             cell.href = url;
             cell.target = '_blank';
             cell.rel = 'noopener noreferrer';
-            cell.setAttribute('aria-label', row.country + ' · ' + row.station + ' · Google Maps');
+            cell.setAttribute('aria-label', values.country(row) + ' · ' + row.station + (dx ? ' · SpottedHam' : ' · Google Maps'));
             element.append(cell);
         } else button.append(cell);
     }

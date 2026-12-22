@@ -1,3 +1,4 @@
+import { catalogBands, isCatalog } from '../src/amateur.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -239,7 +240,7 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
     $('sample-rate').value = '2048000';
     const calls = [];
     const app = runInNewContext(code + '({updateStationBands, setStationBands, wireStationBands, followStationBand})', {
-        state, rfZoom, bandSettings, bandCenter, bandGroups, bandForStation, stationBandHelp, stationBandName, $,
+        state, rfZoom, MAX_HZ:1766e6, bandSettings, bandCenter, catalogBands, isCatalog, bandGroups, bandForStation, stationBandHelp, stationBandName, $,
         Option:class {}, isKiwi:()=>false, t:v=>v, bandRegion:()=>'1', bandCountry:()=>'DE',
         favoriteBandPlan:()=>matchingBands('all','','1','DE'), radioDial:{refresh(){}},
         wireBandPicker(trigger,popup,read,select) { assert.equal(trigger,button); options=read; pick=select; return () => opens++; },
@@ -286,4 +287,18 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
     assert.equal(area.value,'ham');
     assert.equal(calls.length,2);
     assert.equal(state.hz,97750000);
+    for (const id of ['beacons','dx']) {
+        area.value=id;
+        change();
+        assert.equal(button.textContent,'Alle Bänder');
+        assert.equal(calls.length,2);
+        assert.equal(opens,3);
+        assert.equal(options()[0].allBands,true);
+        await pick(options().find(b=>b.id===id+'-3cm'));
+        assert.equal(button.value,id+'-3cm');
+        assert.equal(state.hz,97750000);
+        assert.match($('band-status').textContent,/außerhalb/);
+        await pick(options()[0]);
+        assert.equal(button.textContent,'Alle Bänder');
+    }
 });

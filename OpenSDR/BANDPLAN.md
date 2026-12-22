@@ -35,6 +35,16 @@ Der Bereich bündelt gemeldete Hörfrequenzen. Die Grenzen dienen zum Suchen und
 
 Der Filter berücksichtigt nur die ausgewählten Hörfrequenzen und die als „Pirate“ oder „Pirates“ gekennzeichneten Sendungen. **Zeitplan** blendet Beobachtungen und unregelmäßige Sendungen aus. Ausgangspunkt für die Abstimmung ist AM. Bei einzelnen Sendern kann USB sinnvoll sein.
 
+## Amateurfunk-Baken und DX-Cluster
+
+Beide Bereiche öffnen mit „Alle Bänder“. Die Bandauswahl umfasst auch in anderen Regionen übliche Frequenzen, etwa 222 MHz und 902 MHz. Die nationalen Bandpläne bleiben unverändert. „Spektrum“ schränkt die Liste auf den sichtbaren Bereich ein. Bei aktivem Umkreisfilter werden Baken auf VHF und UHF nach Entfernung zur Locatormitte gefiltert.
+
+Im Bakenverzeichnis stehen 3.184 Frequenz- und Standortkombinationen aus zehn Verzeichnissen und vier weitere Einträge aus dem EiBi-Sendeplan. Der Locator dient als ungefähre Position. Ein fehlender Modulationseintrag bleibt in der Liste leer. Zum Abhören solcher Baken wird CW voreingestellt. Geplante und als abgeschaltet gekennzeichnete Datensätze werden nach Möglichkeit ausgesondert. Ein Eintrag belegt keinen aktuellen Betrieb.
+
+Das [International Beacon Project](https://www.ncdxf.org/beacon/beaconschedule.html) verwendet einen UTC-Zyklus von 180 Sekunden mit zehn Sekunden pro Rufzeichen und Frequenz. Die Radioskala zeigt den jeweiligen Sendeplatz auf 14,100, 18,110, 21,150, 24,930 und 28,200 MHz. „OFF“ kennzeichnet von NCDXF beim letzten Datenabgleich als ausgefallen gemeldete Baken. Das Erklärungsfenster nennt den Stand der Meldung. Die Textsuche erfasst auch andere Sendeplätze. „IBP“ steht für den Zeitplan, „DX“ für eine aktuelle Fremdmeldung.
+
+OpenSDR fragt den öffentlichen Cluster-Feed von [SpottedHam](https://www.spottedham.com/) ab, solange ein Amateurfunkband in der aktiven Radioskala sichtbar oder die DX-Liste geöffnet ist. Der Abruf übermittelt weder Suchbegriffe noch Locator oder eingestellte Frequenz. Der Anbieter erhält die IP-Adresse der Verbindung. Tabs derselben Website können über Web Locks und den lokalen Browserspeicher die letzten Meldungen und die Wartezeit teilen. Es wird kein API-Schlüssel benötigt. Die erste Antwort liefert höchstens 200 Spots. Weitere Abfragen überlappen sich um zwei Minuten. Die Liste zeigt pro Rufzeichen, Frequenz und Betriebsart die jüngste Meldung der letzten 15 Minuten. Die Auswahl von FT8 oder FT4 stimmt in USB ab.
+
 ## Radioskala im Signal-Wasserfall
 
 Stand der Zusammenstellung 15. Dezember 2026. **Einstellungen → Radioskala** schaltet die Anzeige. Die Rahmen, Verbindungslinien und Bandgrenzen folgen der HF-Achse beim Abstimmen, Verschieben und Zoomen. Unten bleiben die Zeilen für Band und Betriebsart sowie eine Leerzeile reserviert. Darüber stehen die Signalrahmen mit den zugehörigen Namen. Ein Klick auf den Rahmen oder den Namen übernimmt die zugehörige Frequenz und Betriebsart unabhängig von der gewählten Schrittweite. FT8 stimmt in USB auf den unteren Rand des markierten Fensters ab. Das Ziehen verschiebt den Ausschnitt wie im übrigen Wasserfall. Die kleinen Pfeile an den Bandenden kennzeichnen Fortsetzungen außerhalb des Ausschnitts.

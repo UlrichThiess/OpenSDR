@@ -7,7 +7,7 @@ import { t, tr, locale } from './i18n.js';
 export const bandGroups = {
     ham: 'HAM · Amateurfunk', sw: 'KW-Rundfunk', broadcast: 'Rundfunk', bos: 'BOS',
     air: 'Flugfunk', marine: 'See- und Binnenfunk', personal: 'CB · Freenet · PMR', utility: 'Daten · Satelliten · SRD',
-    pirate: 'Piratensender'
+    pirate: 'Piratensender', beacons: 'Amateurfunk-Baken', dx: 'DX-Cluster'
 };
 const rows = [];
 function add(group, entries) {
@@ -123,6 +123,7 @@ export function bandForStation(bands, hz, mode, kind) {
         b.group === 'pirate' ? 0 : b.mode === mode && mode ? 2 : 1;
     let best, score = -1;
     for (const band of bands) {
+        if (band.catalog && kind !== band.group && kind !== band.id) continue;
         if (!inBroadcastBand(band, hz) && !(kind === 'time' && band.timeSignals && hz > band.timeSignals.low && hz < band.timeSignals.high)) continue;
         if (band.group === 'pirate' && kind && kind !== 'pirate' && kind !== band.id) continue;
         const rank = priority(band);

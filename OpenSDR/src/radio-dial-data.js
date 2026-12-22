@@ -1,3 +1,4 @@
+import { ibpSlot } from './amateur.js';
 import { stationHelp } from './station-view.js';
 import { matchingBands, bandName, bandForStation } from './bands.js';
 import { normalizeBandPlan, europe } from './band-plans.js';
@@ -247,7 +248,7 @@ export function modeAtFrequency(hz, directory, plan, date = new Date()) {
 }
 
 const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss');
-export function dialEntries({ min, max, hz: tuned, country, areas = [country], coverage = areas, range = null, plan, index = [], data, query = '', now = new Date(),
+export function dialEntries({ min, max, hz: tuned, country, areas = [country], coverage = areas, range = null, plan, index = [], spots = [], data, query = '', now = new Date(),
     currentOnly = true, center = null, favorites = [], live = '', demo = false, dab = [], directory = false }) {
     const groups = new Map(), matches = query.trim() ? stationMatcher(query) : null;
     const fmRows = new Map();
@@ -299,6 +300,13 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             for (const name of services) add(hz, width, name, 0, name + ' · ' + network, mode);
         }
     }
+    // Live-Spots haben einen eigenen sortierten Index. Die statische Liste
+    // bleibt beim Aktualisieren unveraendert. Ein Spot ist kein Empfangsnachweis.
+    for (let i = lowerBound(spots, min / 1000); i < spots.length && spots[i].khz <= max / 1000; i++) {
+        const row = spots[i], hz = Math.round(row.khz * 1000);
+        const label = 'DX · ' + row.station;
+        add(hz, row.width, label, 6, label, row.mode, hz, undefined, row);
+    }
     // FT8 wird am unteren Rand des USB-Fensters abgestimmt.
     for (const row of plan.markers) add(row.hz, row.width, row.name, row.rank, row.detail, 'USB', row.hz - row.width / 2);
     for (let i = lowerBound(index, min / 1000); i < index.length && index[i].khz <= max / 1000; i++) {
@@ -310,7 +318,11 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             if (!slots.length) continue;
             if (slots.length !== sources.length) row = groupSchedules(slots)[0];
         }
-        if (row.repeater) {
+        if (row.band === 'beacons') {
+            if (Number.isFinite(row.slot) && row.slot !== ibpSlot(now) && !matches) continue;
+            const label = (Number.isFinite(row.slot) ? 'IBP · ' : '') + row.station + (row.off ? ' · OFF' : '');
+            add(hz, stationWidth(row), label, 4, label, stationMode(row), hz, undefined, row);
+        } else if (row.repeater) {
             add(hz, row.width, row.station, 4, row.station, row.mode, hz, undefined, row);
         } else if (row.fm) {
             if (areas.includes(row.country || 'DE')) {

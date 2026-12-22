@@ -128,3 +128,24 @@ Die folgenden Auszüge der Wikipedia-Autorinnen und -Autoren wurden für die UKW
 - [List of radio stations in Lithuania](https://en.wikipedia.org/w/index.php?oldid=1372397945)
 
 Die zusätzlichen DAB- und DVB-Beobachtungen entstammen den Kanaldateien in [OnAir-channels](https://github.com/adswill/OnAir-channels) unter CC0 1.0. Die Flugplatzdaten von OurAirports sind Public Domain.
+
+## Amateurfunk-Baken und DX-Cluster
+
+Stand der Zusammenstellung 22. Dezember 2026. Das lokale Verzeichnis enthält Funkstellendaten zu Frequenz, Rufzeichen, Locator, Quelle und gegebenenfalls Tastung, Ort oder IBP-Sendeplatz. Mehrfachmeldungen sind zusammengefasst. Änderungen und Betriebsunterbrechungen sind jederzeit möglich. Die folgenden Verzeichnisse wurden für den Abgleich verwendet.
+
+| Quelle | Lokale Eingabe für den Import |
+| --- | --- |
+| [NCDXF/IARU International Beacon Project, Standorte](https://www.ncdxf.org/beacon/beaconlocations.html) und [Sendeplan](https://www.ncdxf.org/beacon/beaconschedule.html) | ibp.htm und ibp-schedule.htm |
+| [Radio Society of Great Britain, Worldwide List of HF Beacons](https://rsgb.org/main/files/2026/11/RSGBs-Worldwide-List-of-HF-Beacons.pdf) | rsgb.pdf |
+| [IARU HF Beacons, ZS4BS](https://hfbeacons.wordpress.com/wp-content/uploads/2026/08/iaru-hf-beacon-list-1-august-2026.pdf) | hf.pdf |
+| [Beacon Coverage GIS, SP1JMF und SQ6EMM](https://beacons.sp1jmf.pl/about) mit [CSV-Export](https://beacons.sp1jmf.pl/api/export/csv) | iaru.csv |
+| [IARU Region 1, C5](https://github.com/IARU-R1-C5/beacons) | iaru.xls |
+| [Stewart Wilkinson, G0LGS](https://www.g0lgs.co.uk/Beacons.php), KML je Band | g10m.kml, g6m.kml, g4m.kml, g2m.kml, g70cm.kml, g23cm.kml, g13cm.kml, g9cm.kml, g6cm.kml, g3cm.kml, g12mm.kml, g6mm.kml, g4mm.kml |
+| [Wireless Institute of Australia](https://www.wia.org.au/members/beacons/data/documents/WIA%20National%20Beacon%20Directory%20-%20September%202025.pdf) | wia.pdf |
+| [NZART, ZL Amateur Radio Beacons](https://nzart.org.nz/wp-content/uploads/2026/07/ZL-Beacon-Update-14062026.pdf) | nz.pdf |
+| [North East Weak Signal Group, WZ1V](https://www.newsvhf.com/beacons2.html) | us.tsv mit MHz, Rufzeichen und Locator je Zeile, ohne als inaktiv oder geplant gekennzeichnete Einträge |
+| [DL0TUD, TU Dresden](https://dl0tud.tu-dresden.de/beacons/index.php) | tud.htm |
+
+Der Aufruf `python3 scripts/update-beacons.py QUELLORDNER` setzt lxml, pdfplumber und xlrd voraus. Die Eingabedateien stammen aus den jeweiligen Originalverzeichnissen. Vier zusätzliche Baken auf 40 m stammen aus der vorhandenen EiBi-Datei.
+
+Aktuelle DX-Meldungen kommen über die [öffentliche Spots-API](https://www.spottedham.com/ham-radio-spot-feed-api.php) von [SpottedHam](https://www.spottedham.com/). Die Meldungen verbleiben im Browser und werden nicht mit OpenSDR ausgeliefert. Die UTC-Spalte führt direkt zur betreffenden Station.

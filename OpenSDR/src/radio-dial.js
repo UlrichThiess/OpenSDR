@@ -1,3 +1,4 @@
+import { ibpFrequencies, ibpSlot } from './amateur.js';
 import { dialEntries, dialPlan, stationIndex } from './radio-dial-data.js';
 import { europe } from './band-plans.js';
 import { dialMode } from './station-view.js';
@@ -561,7 +562,7 @@ function loadProfile(country) {
 }
 
 export function initRadioDial({ canvas, waterfall, toggle, search, read, load = loadCountryData }) {
-    let source, index, profile, plan, data, loading, failed = false;
+    let source, spots, index, profile, plan, data, loading, failed = false;
     let hovered = null, paintedHover = null, cache = {};
     let hits = [], frame = 0, signature, width, height, plotHeight;
     function refresh(immediate = false) {
@@ -609,11 +610,13 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         const now = state.now ?? new Date(), ratio = Math.min(window.devicePixelRatio || 1, 3);
         const key = [bounds.min, bounds.max, hz, width, height, plotHeight, ratio, profile, state.range?.lat, state.range?.lon, state.range?.km,
             state.center?.lat, state.center?.lon, state.currentOnly === false ? 'all' : Math.floor(now.getTime() / 60000),
+            ibpFrequencies.some(f => bounds.min <= f && f <= bounds.max) ? ibpSlot(now) : '',
             demo, live?.name, live?.mode, live?.width, search.value, JSON.stringify(favorites)].join('/');
-        if (signature !== key || source !== stations) cache = { prior: cache.labels };
+        if (signature !== key || source !== stations || spots !== state.spots) cache = { prior: cache.labels };
         else if (hovered === paintedHover) return;
         paintedHover = hovered;
         if (source !== stations) { source = stations; index = stationIndex(stations); }
+        spots = state.spots;
         signature = key;
         const w = Math.round(width * ratio), h = Math.round(height * ratio);
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }

@@ -1,3 +1,4 @@
+import { isCatalog } from '../src/amateur.js';
 import { stationWindow } from '../src/radio-dial-data.js';
 import { createStationList } from '../src/station-list.js';
 import { digitalSources, inStationRange, matchingStations } from '../src/stations.js';
@@ -500,7 +501,7 @@ test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten 
     $('station-area').value=$('station-band').value='all';
     const rows=[{id:2001,label:'ZDF HD',video:'HEVC'},{id:2003,label:'zdf_neo HD',video:'HEVC'}];
     let selected=1;
-    const render=runInNewContext(code+'\nrenderStations',{$,t,tr,locale,document:{querySelector:make,createElement:make},
+    const render=runInNewContext(code+'\nrenderStations',{isCatalog,$,t,tr,locale,document:{querySelector:make,createElement:make},
         state:{mode:'DVB',hz:570e6},dvbChannels:channels,formatMHz:hz=>hz/1e6,
         plotBounds:()=>({min:566e6,max:574e6}),inStationRange,sortStations,stationWindow,digitalSources,stationDirectory:()=>directory,
         matchingStations,stationCount,createStationList,stationFocusHz:null,stationLanguageTime:new Date(),stationPlan:'1/DE',stationSelection:{area:'all',band:'all'},stationBands:new Map(),stationAreas:new Map(),dabScanner:{active:false},

@@ -96,6 +96,7 @@ export function parseEibi(csv) {
             station: genericPirate ? t('Pirat') : station,
             countryName, ...transmitterInfo(station, site?.name), language: language.label, target: target.label, languageCode, targetCode,
             ...(pirate && { band: 'pirate' }), ...signal,
+            ...(/^OK0(EU Beacon|EPB Pendulum)/.test(station) && { band:'beacons', source:'EiBi' }),
             aliases: [countryName, language.aliases, target.aliases, genericPirate && station, signal && station, signal?.aliases,
                 pirate && 'Piratensender', pirate && t('Piratensender')].filter(Boolean).join(' '),
             siteCode: code, persistence: persistence ? Number(persistence) : null,

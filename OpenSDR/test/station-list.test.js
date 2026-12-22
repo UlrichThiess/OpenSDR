@@ -1,3 +1,4 @@
+import { catalogBands, isCatalog } from '../src/amateur.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -352,7 +353,7 @@ test('Suche findet entfernte Relais und behaelt beide Filter beim Speichern und 
         section('function updateStationSchedule()', 'async function tuneStationSearch(') +
         section('function currentReceiverControls()', '    controls.zoom = rfZoom.spectrum.getZoom()') +
         'return controls; } ({ radioData, searchStations, currentPreferences })', {
-            $, state, regionalStations, stationRange, dabChannels:[], radioDial:{refresh(){}},
+            isCatalog, $, state, regionalStations, stationRange, dabChannels:[], radioDial:{refresh(){}},
             dialCountries:()=>['DE'], bandRegion:()=>'1', bandCountry:()=>'DE',
             renderStations(){}, setStationBands(){}, controlDefaults:{'station-radius':true,'station-spectrum':false}
         });
@@ -405,7 +406,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
             state.hz = hz;
             if (mode) state.mode = mode;
         },
-        $, state, t, bandGroups, stationBandName, stationBandHelp, bandForStation, persistPreferences() {}, stationCount, stationWindow, sortStations, matchingStations, digitalSources,
+        $, state, t, catalogBands, isCatalog, bandGroups, stationBandName, stationBandHelp, bandForStation, persistPreferences() {}, stationCount, stationWindow, sortStations, matchingStations, digitalSources,
         bandRegion:()=>'1', bandCountry:()=>country, favoriteBandPlan:()=>matchingBands('all','','1',country),
         Option:class {constructor(text,value) {Object.assign(this,{text,value});}},
         stationDirectory:()=>directory, plotBounds:()=>view, selectedDate:()=>new Date('2026-12-19T13:00:00Z'),
@@ -413,7 +414,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     });
     app.updateStationBands();
     const choose = (group, id) => app.setStationBands(group, id);
-    assert.deepEqual(area.options.map(o=>o.value), ['all','sw','ham','air','bos','personal','broadcast','marine','utility','pirate']);
+    assert.deepEqual(area.options.map(o=>o.value), ['all','sw','ham','beacons','dx','air','bos','personal','broadcast','marine','utility','pirate']);
     assert.equal(selector.value,'all');
     app.renderStations();
     const total = result.length;
@@ -484,6 +485,19 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     assert.equal($('station-utc').hidden,true);
     assert.equal(result.length,total);
+    choose('beacons');
+    app.renderStations();
+    assert.equal(result.length,4);
+    assert.ok(result.every(row=>row.band==='beacons'));
+    state.dxSpots=[{band:'dx',khz:7120,station:'DX1ABC',local:true},{band:'dx',khz:14250,station:'DX2ABC',local:true}];
+    choose('dx','dx-20');
+    app.renderStations();
+    assert.deepEqual(result.map(r=>r.station),['DX2ABC']);
+    assert.equal($('dx-credit').hidden,false);
+    assert.equal($('station-country-heading').textContent,'UTC');
+    choose('dx');
+    app.renderStations();
+    assert.equal(result.length,2);
     const radius = $('station-radius');
     radius.checked = $('station-now').checked = $('station-spectrum').checked = true;
     choose('ham','ham-80');
