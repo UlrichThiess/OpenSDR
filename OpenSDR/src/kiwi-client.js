@@ -264,10 +264,10 @@ export class KiwiClient {
                 this.resampler.reset();
             }
             this.sequence = message.sequence; this.lastAudio = Date.now(); this.db = message.db;
-            // Zuerst den Ton einplanen. Analyse und RTTY lesen danach die
-            // unveraenderten Originaldaten mit der Abtastrate des Empfaengers.
+            // Der Player liefert gefiltertes Audio an RTTY. Die separate
+            // Signalanalyse behaelt die Originaldaten in der Kiwi-Abtastrate.
             const audio = this.resampler.process(message.samples);
-            const timing = this.player.play(audio, audio);
+            const timing = this.player.play(audio, audio, sequenceGap);
             this.onSamples?.(message.samples,sequenceGap);
             this.trace.packet('SND', { bytes, sequence: message.sequence, sequenceGap,
                 blockMs: Math.round(audio.length * 10000 / this.player.sampleRate) / 10,

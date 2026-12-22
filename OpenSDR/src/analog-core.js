@@ -19,19 +19,16 @@ export class AnalogCore {
                 sampleRate: config.outputRate,
                 play: (left, right) => {
                     const start = this.measuring ? performance.now() : 0;
-                    // RTTY vor dem frei einstellbaren Hoerfilter abgreifen.
-                    const rtty = this.rtty ? left.slice() : undefined;
                     const [l, r] = this.filter.process(left, right);
                     const filtered = this.measuring ? performance.now() : 0;
                     // Bibliothekspools nicht durch Transferieren ihrer Buffer abtrennen.
-                    this.pcm = { left: l.slice(), right: r.slice(), rtty };
+                    this.pcm = { left: l.slice(), right: r.slice() };
                     if (this.measuring) { this.filterMs += filtered - start; this.copyMs += performance.now() - filtered; }
                 }
             });
             this.audio.setSampleRate(config.rate);
             this.controlsKey = JSON.stringify(controls);
         }
-        this.rtty = config.mode.rtty;
         const key = JSON.stringify(controls);
         if (key !== this.controlsKey) { this.audio.configureAudio(controls); this.controlsKey = key; }
         this.audio.setMode(config.mode);

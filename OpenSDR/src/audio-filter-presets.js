@@ -1,4 +1,4 @@
-import { rttyTones } from './rtty.js';
+import { rttyTone, rttyTones } from './rtty.js';
 import { t, locale } from './i18n.js';
 import { normalizeAudioFilter, maxAudioFilters, verticalSlope } from './audio-filter.js';
 
@@ -46,6 +46,15 @@ export function audioFilterFavoriteDetails(row) {
     ].join('\n');
 }
 
+const passband = (name, lower, upper, slope = 96) => ({ name: `${name} (${lower}–${upper} Hz)`,
+    filter: normalizeAudioFilter({ bypass: false, gain: 0,
+        highpass: { frequency: lower, slope, attenuation: 96 },
+        lowpass: { frequency: upper, slope, attenuation: 96 }, bands: [] }) });
+
+export function rttyPassband({bandwidthHz}) {
+    return passband('RTTY',rttyTone-bandwidthHz/2,rttyTone+bandwidthHz/2);
+}
+
 // CW um 600 Hz; RTTY mit 2125/2295 Hz (170 Hz Shift).
 // RTTY: zwei getrennte Peaks fuer Mark/Space, Breite jeweils pro Ton.
 // https://icomuk.co.uk/files/icom/PDF/advancedManuals/IC-7300_Full_English%20v6.pdf
@@ -55,14 +64,12 @@ export function fixedAudioFilterFavorites(rtty = null) {
     const tones = rtty ? rttyTones(rtty) : [2125,2295];
     const shift = tones[1]-tones[0];
     const widths = shift === 85 ? [40,50,70] : [50,100,150];
-    const passband = (name, lower, upper, slope = 96) => ({ name: `${name} (${lower}–${upper} Hz)`,
-        filter: normalizeAudioFilter({ bypass: false, gain: 0,
-            highpass: { frequency: lower, slope, attenuation: 96 },
-            lowpass: { frequency: upper, slope, attenuation: 96 }, bands: [] }) });
     return [
         ...[100, 250, 500].map(width => ({ name: `CW 600 Hz (${width} Hz)`, filter: normalizeAudioFilter({ bypass: false,
             highpass: { frequency: 600 - width / 2, slope: verticalSlope },
             lowpass: { frequency: 600 + width / 2, slope: verticalSlope }, bands: [] }) })),
+        // Ein zusammenhaengender Durchlass erhaelt auch die Tonwechsel.
+        ...(rtty?.bandwidthHz ? [rttyPassband(rtty)] : []),
         ...widths.map(bandwidth => ({ name: `RTTY ${shift} Hz (2 × ${bandwidth} Hz)`, filter: normalizeAudioFilter({ bypass: false, gain: -96,
             // Grundpegel -96 dB und je +96 dB ergeben 0 dB absoluten Pegel pro Tonfilter.
             // Bei 150 Hz verhindern steilere Flanken eine Ueberhoehung durch die beiden Peaks.

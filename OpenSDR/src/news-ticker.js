@@ -63,6 +63,7 @@ export function initNewsTicker(element, enabled = true) {
     element.hidden = !enabled;
     // Kurze Abschnitte puffern, ohne bei jedem Zeichen die Frist neu zu starten.
     // Bei reduzierter Bewegung weiterhin ganze Zeilen zum Lesen stehen lassen.
+    const lineGap = ' '.repeat(6);
     let chunk = '', separator = '', spaces = '', chunkTimer;
     const discardText = () => {
         clearTimeout(chunkTimer);
@@ -82,11 +83,11 @@ export function initNewsTicker(element, enabled = true) {
             for (const char of text) {
                 if (char === '\n' || char === '\r') {
                     flushText();
-                    separator = ' '.repeat(10);
+                    separator = lineGap;
                     spaces = '';
                 } else if (char === ' ') {
                     if (chunk.length >= 48) flushText();
-                    if (spaces.length < 3) spaces += ' ';
+                    if (spaces.length < 2) spaces += ' ';
                 } else {
                     // Paketgrenzen und Sendepausen sind keine Zeilenwechsel.
                     if (chunk) chunk += spaces;
@@ -110,9 +111,12 @@ export function initNewsTicker(element, enabled = true) {
                 hide();
             }
         },
-        add(source, value, prefix = ' '.repeat(10)) {
+        add(source, value, prefix = lineGap) {
             const rtty = source === 'RTTY';
-            const message = typeof value === 'string' ? value.normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/[^\S ]+/g, ' ').replace(/ {4,}/g, '   ').trim() : '';
+            const text = typeof value === 'string' ? value.normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '')
+                .trim().replace(/[^\S \r\n]+/g, ' ').replace(/ {3,}/g, '  ').replace(/ *[\r\n]+ */g, lineGap) : '';
+            // Zeilenumbrueche in derselben Rundfunkmeldung nicht als neuen Inhalt werten.
+            const message = text.replaceAll(lineGap,' ');
             if (!message || (!rtty && (seen.has(message) || entries.some(entry => !entry.rtty && entry.message === message)))) return;
             // Ausgeschaltete Meldungen nicht spaeter gesammelt nachreichen.
             if (!enabled) { if (!rtty) seen.add(message); return; }
@@ -126,7 +130,7 @@ export function initNewsTicker(element, enabled = true) {
             const length = entries.reduce((sum, entry) => sum + entry.gap + entry.width, 0);
             const continuation = rtty && entries.at(-1)?.rtty;
             const spacing = entries.length ? Math.max(continuation ? 0 : gap, right - x - length) : 0;
-            const node = element.ownerDocument.createElement('span'); node.textContent = continuation && !reduced ? prefix + message : message;
+            const node = element.ownerDocument.createElement('span'); node.textContent = continuation && !reduced ? prefix + text : text;
             node.style.marginLeft = `${spacing}px`; track.append(node);
             entries.push({ message, rtty, node, gap: spacing, width: 0 });
             // Bei reduzierter Bewegung die bereits laufende Lesezeit nicht neu starten.

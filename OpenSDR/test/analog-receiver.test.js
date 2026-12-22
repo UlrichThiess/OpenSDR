@@ -27,11 +27,15 @@ function fixture(options = {}) {
 test('IQ-Transfer laesst das Spektrum unberuehrt und gibt fertig gefiltertes Audio genau einmal aus', async () => {
     const f = fixture(), block = input(), expected = structuredClone(block);
     f.player.setFilter({ bypass: false, gain: -20 });
+    const filtered = [];
+    block.data = { rspGaps:3 };
+    f.player.onFiltered = (pcm,rate,gaps) => filtered.push([pcm,rate,gaps,f.output.length]);
     const pending = f.receiver.process(block), worker = f.workers[0];
-    assert.deepEqual(block, expected); assert.deepEqual(worker.sent[0].block, expected);
+    assert.deepEqual(block, {...expected,data:{rspGaps:3}}); assert.deepEqual(worker.sent[0].block, expected);
     assert.equal(worker.sent[0].config.filter.gain, -20);
     assert.equal(f.output.length, 0); worker.reply(); await pending;
     assert.deepEqual(f.output, [[answer.left, answer.right]], 'Kein zweiter Filterdurchlauf auf dem Hauptthread');
+    assert.deepEqual(filtered,[[answer.left,48000,3,1]]);
     assert.deepEqual(f.news, answer.messages); assert.equal(f.receiver.rds.stationName, 'TEST');
     assert.equal(f.receiver.pending.size, 0); f.receiver.close();
 });

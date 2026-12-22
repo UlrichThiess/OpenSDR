@@ -1,4 +1,6 @@
 import { t, tr, locale } from './i18n.js';
+import { rttyProfiles, rttyMargin } from './rtty.js';
+import { normalizeAudioFilter } from './audio-filter.js';
 import { wirePointerDrag } from './pointer-drag.js';
 import { bands, inBroadcastBand } from './bands.js';
 export function favoriteDetails(preset) {
@@ -6,13 +8,37 @@ export function favoriteDetails(preset) {
     const mhz = new Intl.NumberFormat(locale, { minimumFractionDigits: 3, maximumFractionDigits: 6 });
     const mode = { WBFM: 'WFM', NBFM: 'NFM', DAB: 'DAB / DAB+' }[preset.mode] || preset.mode;
     const lines = [`${t('Name')}: ${preset.name}`, `${t('Frequenz')}: ${number.format(preset.hz)} Hz (${mhz.format(preset.hz / 1e6)} MHz)`, `${t('Betriebsart')}: ${mode}`];
+    if (preset.mode === 'RTTY' && preset.rttySettings) {
+        const { baud, shiftHz, bandwidthHz } = preset.rttySettings;
+        lines.push(baud.toLocaleString(locale,{maximumFractionDigits:2})+' Bd / '+shiftHz+' Hz · '+t('Bandbreite')+': '+bandwidthHz+' Hz');
+    }
     if (Number.isInteger(preset.service)) lines.push(`${t('Programm-ID')}: 0x${preset.service.toString(16).toUpperCase().padStart(4, '0')} (${preset.service})`);
     return lines.join('\n');
+}
+// Baud und Shift als Wertepaar speichern, unabhaengig von der Menue-Reihenfolge.
+function normalizeRttySettings(value) {
+    const profile = rttyProfiles.find(p=>p.baud===value?.baud && p.shiftHz===value.shiftHz);
+    if (!profile) return;
+    const { baud, shiftHz } = profile;
+    const bandwidthHz = rttyProfiles.some(p=>p.bandwidthHz===value.bandwidthHz) ? value.bandwidthHz : profile.bandwidthHz;
+    const polarity = ['normal','reverse'].includes(value.polarity) ? value.polarity : 'auto';
+    const offsetHz = Number.isInteger(value.offsetHz) && Math.abs(value.offsetHz)<=rttyMargin(profile) ? value.offsetHz : 0;
+    const filter = value.filter && Array.isArray(value.filter.bands) ? normalizeAudioFilter(value.filter) : undefined;
+    return { baud, shiftHz, bandwidthHz, auto:value.auto===true, polarity, offsetHz, ...(filter && {filter}) };
 }
 export function normalizeFavorites(value) {
     if (!Array.isArray(value)) return [];
     return value.filter((row) => row && Number.isFinite(row.hz) && row.hz >= 100000 && row.hz <= 1766000000 && typeof row.name === 'string' && row.name.trim())
-        .slice(0, 30).map((row) => ({ name: row.name.trim().slice(0, 32), hz: Math.round(row.hz), mode: ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'RTTY', 'DAB', 'DVB'].includes(row.mode) ? row.mode : 'AM', ...(['DAB','DVB'].includes(row.mode) && Number.isInteger(row.service) && row.service >= 0 && row.service <= 65535 ? { service: row.service } : {}) }));
+        .slice(0, 30).map(row => {
+            const mode = ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'RTTY', 'DAB', 'DVB'].includes(row.mode) ? row.mode : 'AM';
+            const preset = { name:row.name.trim().slice(0,32), hz:Math.round(row.hz), mode };
+            if (['DAB','DVB'].includes(mode) && Number.isInteger(row.service) && row.service>=0 && row.service<=65535) preset.service = row.service;
+            if (mode === 'RTTY') {
+                const settings = normalizeRttySettings(row.rttySettings);
+                if (settings) preset.rttySettings = settings;
+            }
+            return preset;
+        });
 }
 
 export function isFavoriteActive(preset, { hz, mode, service = null, name = '' }) {

@@ -5,8 +5,8 @@ import { initRtty } from '../src/rtty-view.js';
 import { AnalogCore } from '../src/analog-core.js';
 import { DemoSource } from '../src/demo.js';
 import { kiwiTuning } from '../src/kiwi-client.js';
-import { audioFilterSections, filterResponseDb } from '../src/audio-filter.js';
-import { fixedAudioFilterFavorites, audioFilterFavoriteDetails } from '../src/audio-filter-presets.js';
+import { AudioFilterProcessor, audioFilterSections, filterResponseDb } from '../src/audio-filter.js';
+import { fixedAudioFilterFavorites, audioFilterFavoriteDetails, rttyPassband } from '../src/audio-filter-presets.js';
 import { normalizePreferences } from '../src/preferences.js';
 
 // Unabhaengige ITA2-Prueffolge mit Buchstaben- und Ziffernumschaltung.
@@ -147,7 +147,8 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     $('rtty-scope').width = $('rtty-scope').height = 224;
     const readout = () => ['status','mark','space'].map(id=>$('rtty-'+id).textContent);
     const ticker = [];
-    const view = initRtty({$,onProfile(){},onText(text){ticker.push(text);},onReset(){ticker.length=0;},onCopy:(_,ok)=>{feedback=ok;}});
+    const profiles = [];
+    const view = initRtty({$,onProfile(p,saved){profiles.push({p,saved});},onText(text){ticker.push(text);},onReset(){ticker.length=0;},onCopy:(_,ok)=>{feedback=ok;}});
     const state = {mode:'RTTY',hz:147300,playing:true};
     view.sync(state,'usb');
     assert.equal($('rtty-profile').options[0].textContent,'Auto (50 Bd / 85 Hz)');
@@ -190,7 +191,41 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     $('rtty-clear').fire('click');
     assert.equal(output.textContent,'');
     assert.ok(menu.hidden && $('rtty-copy').disabled && $('rtty-clear').disabled);
-    view.sync({...state,hz:11039000},'usb');
+    const select = $('rtty-profile');
+    for (const [hz,mark,space] of [[147320,'622,5 Hz','537,5 Hz'],[147280,'662,5 Hz','577,5 Hz'],[147300,'642,5 Hz','557,5 Hz']]) {
+        view.sync({...state,hz},'usb');
+        assert.equal(select.value,'auto');
+        assert.equal(select.options[0].textContent,'Auto (50 Bd / 85 Hz)');
+        assert.deepEqual(readout(),['Warte auf RTTY',mark,space]);
+        assert.equal(profiles.length,1,'Kein erneutes Anwenden der Filter');
+    }
+    view.sync({...state,hz:147320},'usb');
+    // Auch nach einem groesseren Sprung wieder auf die bekannte Mitte beziehen.
+    view.sync({...state,hz:147400},'usb');
+    view.sync({...state,hz:147320},'usb');
+    assert.deepEqual(readout(),['Warte auf RTTY','622,5 Hz','537,5 Hz']);
+    const autoSaved = view.snapshot();
+    assert.deepEqual(autoSaved,{baud:50,shiftHz:85,auto:true,polarity:'auto',offsetHz:-20});
+    select.value = '3';
+    select.fire('change');
+    $('rtty-polarity').value = 'reverse';
+    $('rtty-polarity').fire('change');
+    view.sync({...state,hz:147310},'usb');
+    assert.equal(select.value,'3');
+    assert.equal(view.profile,rttyProfiles[3]);
+    assert.deepEqual(readout(),['Warte auf RTTY','505 Hz','675 Hz']);
+    const manual = view.snapshot();
+    view.sync({...state,hz:147320},'usb',true,{select:true,saved:autoSaved});
+    assert.equal(select.value,'auto');
+    assert.equal($('rtty-polarity').value,'auto');
+    assert.deepEqual(readout(),['Warte auf RTTY','622,5 Hz','537,5 Hz']);
+    view.sync({...state,hz:147310},'usb',true,{select:true,saved:manual});
+    assert.deepEqual(view.snapshot(),manual);
+    assert.equal(profiles.at(-1).saved,manual);
+    assert.deepEqual(readout(),['Warte auf RTTY','505 Hz','675 Hz']);
+    $('rtty-polarity').value = 'auto';
+    $('rtty-polarity').fire('change');
+    view.sync({...state,hz:11039000},'usb',true,{select:true});
     assert.match(meter.dataset.helpDetail,/375 \/ 825 Hz/);
     assert.deepEqual(readout(),['Warte auf RTTY','825 Hz','375 Hz']);
     $('rtty-polarity').value = 'reverse';
@@ -243,7 +278,7 @@ test('RTTY-Tonpaare und passende Audiofilter passen zu HF-Mitte, KiwiSDR und Emp
     assert.deepEqual(rttyTones(dwdSignal(11039000)),[375,825]);
     assert.equal(normalizePreferences({mode:'RTTY',controls:{bandwidth:250}}).mode,'RTTY');
     for (const profile of rttyProfiles) {
-        const presets = fixedAudioFilterFavorites(profile).filter(row=>row.name.startsWith('RTTY '));
+        const presets = fixedAudioFilterFavorites(profile).filter(row=>row.name.startsWith('RTTY ') && row.filter.bands.length);
         assert.equal(presets.length,3);
         for (const preset of presets) {
             const sections = audioFilterSections(preset.filter);
@@ -256,20 +291,34 @@ test('RTTY-Tonpaare und passende Audiofilter passen zu HF-Mitte, KiwiSDR und Emp
     }
 });
 
-test('Testsignal durchlaeuft I/Q-Demodulation und RTTY vor dem Audiofilter',async()=>{
+test('Standardfilter erhaelt Start- und Stoppbits auch bei 20 Hz Verstimmung in allen Profilen',()=>{
+    for (const p of rttyProfiles) {
+        const {filter} = rttyPassband(p);
+        assert.equal(filter.highpass.frequency,600-p.bandwidthHz/2);
+        assert.equal(filter.lowpass.frequency,600+p.bandwidthHz/2);
+        for (const offset of [-20,0,20]) {
+            const rate=12000, decoder=new RttyDecoder(rate,p);
+            const [pcm]=new AudioFilterProcessor(rate,filter).process(samples(p,rate,1,offset,.05));
+            assert.equal(decoder.push(pcm),expected,JSON.stringify({p,offset}));
+        }
+    }
+});
+
+test('Testsignal durchlaeuft I/Q-Demodulation und RTTY nach dem Audiofilter',async()=>{
     const source = new DemoSource(()=>'RTTY');
     await source.setCenterFrequency(147300);
     await source.startReceiving();
     const core = new AnalogCore(), decoder = new RttyDecoder(48000,dwdSignal(147300));
     const config = { rate:1024000, outputRate:48000, controls:{'cw-tone':1050}, mode:{scheme:'CW',rtty:true,bandwidth:250},
-        filter:{bypass:false,gain:-96}, rdsEnabled:false };
+        filter:rttyPassband(dwdSignal(147300)).filter, rdsEnabled:false };
     let text='';
     try {
         for (let i=0;i<92;i++) {
             source.nextAt = 0;
             const block = await source.readSamples(51200);
             const result = core.process({block,config});
-            text += decoder.push(result.rtty);
+            assert.ok(!('rtty' in result));
+            text += decoder.push(result.left);
         }
         assert.match(text,/RYRY OPENSDR TEST 12345/);
     } finally { await source.close(); }

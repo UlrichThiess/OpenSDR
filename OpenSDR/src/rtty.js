@@ -15,7 +15,18 @@ const pinneberg = new Map([
     ...rttyProfiles[frequencyHz === 147300 ? 0 : 4] })]));
 export const dwdSignal = hz => pinneberg.get(hz);
 export const rttyProfile = hz => dwdSignal(hz) || rttyProfiles[1];
-export const rttyTones = ({shiftHz}) => [rttyTone - shiftHz/2, rttyTone + shiftHz/2];
+export const rttyTones = ({shiftHz},offsetHz = 0) => [rttyTone + offsetHz - shiftHz/2, rttyTone + offsetHz + shiftHz/2];
+
+// Fuer die Anzeige gilt die Sendermitte auch beim Einstieg neben dem Traeger.
+// Die exakte Zuordnung in Senderliste und Signalanalyse bleibt davon getrennt.
+export const rttyMargin = profile => (profile.bandwidthHz-profile.shiftHz)/2;
+export function rttyCenter(hz,profile,previous = hz) {
+    const margin = profile ? rttyMargin(profile) : Infinity;
+    for (const station of pinneberg.values()) {
+        if (Math.abs(hz-station.frequencyHz) <= Math.min(margin,rttyMargin(station))) return station.frequencyHz;
+    }
+    return Math.abs(hz-previous) <= margin ? previous : hz;
+}
 
 // ITA2, erstes Nutzbit ist das niederwertigste Bit. WRU, Klingel und NUL
 // erzeugen keinen Text. Ein Fernschreiber sendet oft CR CR LF.

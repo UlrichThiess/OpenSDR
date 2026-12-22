@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { kiwiUrl, normalizeKiwiReceivers, kiwiStatus } from '../src/kiwi-directory.js';
 import { decodeKiwiMessage, KiwiResampler, KiwiClient, kiwiTuning } from '../src/kiwi-client.js';
+import { MonitoredPlayer } from '../src/audio-analysis.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 
@@ -279,8 +280,10 @@ test('Kein Wiederaufbau bei einem ausdruecklich deaktivierten Wasserfall', async
     assert.deepEqual(f.notices, ['spectrumMissing']);
 });
 
-test('Kiwi plant Ton vor der RTTY-Auswertung ein und liefert unveraenderte Originalsamples', async t => {
-    const f = connection(t), calls = [];
+test('Kiwi liefert RTTY das eingeplante Filteraudio und der Signalanalyse die Originalsamples', async t => {
+    const f = connection(t), calls = [], filtered = [];
+    const player = f.client.player = new MonitoredPlayer(f.client.player,{bypass:false,gain:-20});
+    player.onFiltered = (pcm,rate,gap) => filtered.push({played:f.played.length,pcm,rate,gap});
     f.sockets[0].setup();
     f.client.onSamples = (samples, gap) => {
         calls.push({ played: f.played.length, gap, samples });
@@ -290,6 +293,10 @@ test('Kiwi plant Ton vor der RTTY-Auswertung ein und liefert unveraenderte Origi
     assert.deepEqual(calls.map(c=>[c.played,c.gap]),[[1,false],[2,true]]);
     assert.deepEqual(calls[0].samples,decodeKiwiMessage(audio()).samples);
     assert.ok(f.played[0].length > calls[0].samples.length);
+    assert.deepEqual(filtered.map(c=>[c.played,c.rate,c.gap]),[[1,48000,false],[2,48000,true]]);
+    assert.equal(filtered[0].pcm,f.played[0]);
+    assert.ok(Math.abs(filtered[0].pcm[0]+.1)<1e-6);
+    assert.equal(calls[0].samples[0],-1);
 });
 
 test('Kiwi-Analyse trennt Paketabstand, Sequenzluecke, leeren Puffer und verzoegertes Zeichnen', async t => {

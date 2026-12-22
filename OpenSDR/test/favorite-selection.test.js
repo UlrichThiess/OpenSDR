@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { isFavoriteActive } from '../src/favorites.js';
+import { normalizeAudioFilter } from '../src/audio-filter.js';
+import { createBackup, parseBackup } from '../src/settings-backup.js';
+import { isFavoriteActive, normalizeFavorites, favoriteDetails } from '../src/favorites.js';
 import { initDabView } from '../src/dab-view.js';
 import { repeaterPreset, toggleRepeater } from '../src/repeaters.js';
 import { nearestDabChannel } from '../src/dab.js';
@@ -85,7 +87,7 @@ test('Empfangene Namen, automatische Auswahl, Sender- und Kanalwechsel aktualisi
     assert.deepEqual(active, [true, false, false, false, false]);
 });
 
-function favoriteDialog(directory = []) {
+function favoriteDialog(directory = [], extra = {}) {
     const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
     const fields = {}, $ = id => fields[id] ??= { value:'', checked:false, setCustomValidity(){}, showModal(){} };
@@ -106,11 +108,44 @@ function favoriteDialog(directory = []) {
         dab:{reset:noop}, shiftHistory:noop, audioPlayer:{reset:noop}, clearRds:noop, tuner:{set:noop},
         rds, stationDirectory:()=>directory, stationBands, stationSelection, stationAreas:new Map(), stationSort:{ key:'frequency', direction:1 },
         stationWindow, favoriteStationName, digitalSources, matchingStations, sortStations,
-        selectedDate:()=>new Date('2026-12-19T13:00:00Z')
+        selectedDate:()=>new Date('2026-12-19T13:00:00Z'), ...extra
     });
     const name = index => { api.openFavoriteDialog(index); return $('favorite-name').value; };
     return { api, $, name, state, stationBands, stationSelection };
 }
+
+test('RTTY-Favorit behaelt Baud, Shift, Polaritaet, Bandbreite und Audiofilter in Sicherung, Liste und Skala',async()=>{
+    const profile={baud:50,shiftHz:85,auto:true,polarity:'reverse',offsetHz:-20};
+    const filter=normalizeAudioFilter({bypass:false,gain:-35,highpass:{frequency:390,slope:48},
+        bands:[{id:2,type:'filter',frequency:622.5,bandwidth:70,slope:48,gain:35}]});
+    const restored=[];
+    const {api,state,$}=favoriteDialog([],{
+        rtty:{snapshot:()=>profile,sync(){}},receiverSource:()=>'kiwi',audioFilterView:{snapshot:()=>structuredClone(filter)},
+        changeMode:(mode,bw,hz,selection)=>restored.push([mode,bw,hz,selection.saved])
+    });
+    state.mode='RTTY';state.hz=147320;
+    $('bandwidth').value='500';
+    api.openFavoriteDialog();
+    const settings={...profile,bandwidthHz:500,filter:structuredClone(filter)};
+    const row={...api.draft(),name:'Mein Fernschreiber'};
+    filter.bands[0].frequency=900;
+    const saved=createBackup({favorites:[row]});
+    const [preset]=parseBackup(JSON.stringify(saved),{}).favorites;
+    assert.deepEqual(preset.rttySettings,settings);
+    assert.match(favoriteDetails(preset),/50 Bd \/ 85 Hz.*500 Hz/);
+    const plan=dialPlan('1','DE'),favorites=[preset], country='DE';
+    const group=dialEntries({min:147319,max:147321,country,plan,favorites}).find(item=>item.hz===state.hz);
+    const station=localStationRows({region:'1',country,favorites}).find(r=>r.favorite);
+    for(const target of [preset,group.target,{hz:preset.hz,mode:'RTTY',station}]) {
+        await api.tunePreset(target);
+        assert.deepEqual(restored.pop(),['RTTY',500,147320,settings]);
+    }
+    api.openFavoriteDialog(null,{station:'DDH9',khz:11039,mode:'RTTY',local:true});
+    assert.equal(api.draft().rttySettings,undefined);
+    const old={name:'Alt',hz:147300,mode:'RTTY'};
+    assert.deepEqual(normalizeFavorites([old,{...old,rttySettings:{baud:10,shiftHz:85}}, {...row,mode:'AM'}]),
+        [old,old,{name:row.name,hz:row.hz,mode:'AM'}]);
+});
 
 test('Neue Favoriten uebernehmen den angeklickten Namen aus Senderliste und Skala, bestehende behalten ihren Namen', async () => {
     const { api, $, name, state } = favoriteDialog();

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.3.10 – RTTY-Favoriten und Audiofilter
+
+- Beim Abstimmen bleiben Baudrate, Shift und Filter erhalten. Die Anzeige berechnet Mark und Space relativ zur Sendermitte.
+- RTTY-Favoriten speichern das gewählte Profil, die Polarität, den Frequenzversatz, die Empfangsbandbreite und den Audiofilter.
+- Der Decoder verarbeitet das gefilterte Audio vor der Lautstärkeregelung. Ein durchgehender Bandpass erhält die Tonwechsel. Die bisherigen Doppelfilter bleiben verfügbar.
+- Das Laufband begrenzt Abstände im Text auf zwei Leerzeichen und trennt Zeilen mit sechs Leerzeichen.
+
 ## 2.3.3.9 – RTTY-Feinabstimmung
 
 - Zwei grüne Lissajous-Ellipsen zeigen die Abstimmung von Mark und Space anhand der empfangenen Töne. Bei korrekter Abstimmung stehen die Ellipsen waagerecht und senkrecht.

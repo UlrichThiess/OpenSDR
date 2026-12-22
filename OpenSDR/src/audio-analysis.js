@@ -157,12 +157,18 @@ export class MonitoredPlayer {
     setDigital(value) { if (this.digital !== value) { this.generation++; this.analysis.reset(); this.filter.reset(); this.digital = value; } this.player.setDigital?.(value); }
     setFilter(value) { this.filter.set(value); }
     playbackState(now) { return this.player.playbackState?.(now); }
-    play(left, right) { return this.playProcessed(...this.filter.process(left, right)); }
-    playProcessed(left, right = left) {
+    play(left, right, gaps) {
+        const [l, r] = this.filter.process(left, right);
+        return this.playProcessed(l, r, gaps);
+    }
+    playProcessed(left, right = left, gaps) {
         const timing = this.player.play(left, right);
         if (this.analysis.playback) {
             if (timing) this.analysis.schedule(left, right, timing);
         } else this.analysis.push(left, right);
+        // Kiwi wird hier gefiltert, USB und Testsignal schon im Worker.
+        // Erst nach der Wiedergabeplanung auswerten, unabhaengig von Stumm und Lautstaerke.
+        this.onFiltered?.(left, this.sampleRate, gaps);
         return timing;
     }
     setVolume(value) { this.player.setVolume(value); }

@@ -2,7 +2,7 @@ import { t } from './i18n.js';
 import { initFavorites, sortFavorites } from './favorites.js';
 import { initFavoriteSortMenu } from './favorite-sort-menu.js';
 import { normalizeAudioFilter } from './audio-filter.js';
-import { normalizeAudioFilterFavorites, saveAudioFilterFavorite, fixedAudioFilterFavorites, audioFilterFavoriteDetails } from './audio-filter-presets.js';
+import { normalizeAudioFilterFavorites, saveAudioFilterFavorite, fixedAudioFilterFavorites, rttyPassband, audioFilterFavoriteDetails } from './audio-filter-presets.js';
 import { panelMinHeight } from './layout.js';
 
 export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter, restoreFilter, close, onChange, onGrow, onMinimum = () => {} }) {
@@ -72,14 +72,16 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
     render();
     return { snapshot: () => normalizeAudioFilterFavorites(items), sort: () => sort, refreshActive: render.refreshActive,
         savedFilter: () => previousFilter || snapshotFilter(),
-        setRtty(profile) {
-            if (shiftHz === profile?.shiftHz) return;
+        setRtty(profile, filter) {
+            if (shiftHz === profile?.shiftHz) {
+                if (profile && filter) restoreFilter(filter);
+                return;
+            }
             shiftHz = profile?.shiftHz;
             fixed = fixedAudioFilterFavorites(profile);
             if (profile) {
                 previousFilter ??= snapshotFilter();
-                const filters = fixed.filter(row => row.name.startsWith('RTTY '));
-                restoreFilter(filters[1].filter);
+                restoreFilter(filter ?? rttyPassband(profile).filter);
             } else {
                 const restored = previousFilter;
                 previousFilter = undefined;

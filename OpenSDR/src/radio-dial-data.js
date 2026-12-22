@@ -290,14 +290,14 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     }
     const distanceText = km => !Number.isFinite(km) ? '' : ' · ' + Math.round(km) + ' km';
     let origin = country;
-    function add(hz, width, name, rank = 1, detail = name, mode = 'NBFM', tuneHz = hz, service, station, sites) {
+    function add(hz, width, name, rank = 1, detail = name, mode = 'NBFM', tuneHz = hz, service, station, sites, rttySettings) {
         // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
         if (mode === null || mode === 'DVB' ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
         if (matches && !Number.isFinite(station?.start) && !matches({ ...station, station: name, alias: detail, mode, country: station?.country || origin,
             local: station?.local ?? !station, khz: tuneHz / 1000 })) return;
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
         const group = groups.get(hz) || [];
-        const target = { hz: tuneHz, mode, service, station, dialName: name, width };
+        const target = { hz: tuneHz, mode, service, station, dialName: name, width, ...(rttySettings && {rttySettings}) };
         // Listenfavoriten erst in mergeStations mit den Sendern aller Quellen
         // abgleichen. Auch bei gleichem Namen darf der Favorit den Sender nicht ersetzen.
         // Weltweit teilen sich teils Tausende Flugplaetze denselben Kanal.
@@ -475,7 +475,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             (c.target.mode === 'WBFM' && programKey(c.name) === programKey(row.name)) ||
             c.details.some(d => nameKey(d) === name || nameKey(d.split(' · ')[0]) === name)))) continue;
         const width = stationWidth(row) || channelWidths.AM;
-        add(row.hz, width, row.name, 7, undefined, row.mode || 'AM', row.hz, row.service);
+        add(row.hz, width, row.name, 7, undefined, row.mode || 'AM', row.hz, row.service, undefined, undefined, row.rttySettings);
     }
     return [...groups.values()].map(choices => {
         choices.sort((a, b) => b.rank - a.rank);
@@ -512,6 +512,7 @@ export function localStationRows({ worldAir, region, country, areas, coverage, r
                     ...(rank === 6 && name === 'FT8' ? { intervals: [{ low: target.hz, high: target.hz + width }] } : {}),
                     width, sites: sites?.get(detail), live: rank === 9 ? live.name : '', pi: rank === 9 ? live.pi : '', favorite: rank === 7, demo: rank === 8,
                     khz: target.hz / 1000, mode: target.mode, service: target.service,
+                    ...(target.rttySettings && {rttySettings:target.rttySettings}),
                     country: europe.includes(country) && (air || marine || fm || target.mode === 'DAB' || target.mode === 'DVB' || target.mode === null) ? origin : '',
                     language: '', alias: name, channel });
             }

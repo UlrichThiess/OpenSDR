@@ -292,7 +292,9 @@ const signalCapture = initSignalCapture({
     }
 });
 demodulator.onAudio = signalCapture.audio;
-demodulator.onRtty = (samples,rate,gaps) => rtty.receive(samples,rate,gaps);
+audioPlayer.onFiltered = (samples,rate,gaps) => {
+    if (state.mode === 'RTTY') rtty.receive(samples,rate,gaps);
+};
 consoleDiagnostics.context = () => ({ version: APP_VERSION, source: receiverSource(), mode: state.mode, frequencyHz: state.hz, sampleRate: Number($('sample-rate').value), receiving: state.playing });
 window.addEventListener('pagehide', () => consoleDiagnostics.flush());
 for (const event of ['online', 'offline', 'visibilitychange']) {
@@ -476,7 +478,7 @@ function setAxes() {
     });
 }
 
-async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, fromList = false, byDial = false } = {}) {
+async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rttySettings, fromList = false, byDial = false } = {}) {
     if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(100000, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
         showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
     }
@@ -486,7 +488,8 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, fr
         return;
     }
     if (mode && (mode !== state.mode || mode === 'RTTY')) {
-        changeMode(mode,station?.rtty?.bandwidthHz ?? null,hz);
+        changeMode(mode,rttySettings?.bandwidthHz ?? station?.rtty?.bandwidthHz ?? null,hz,
+            mode === 'RTTY' ? { select:true, saved:rttySettings } : undefined);
         if (state.mode !== mode) return;
     }
     if (!scan) cancelDabSearch();
@@ -534,7 +537,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, fr
     if (isKiwi()) kiwi?.configure(); else await tuner.set(state.hz);
 }
 
-function changeMode(mode, bandwidth = null, hz = state.hz) {
+function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     if (isKiwi() && !KIWI_MODES.includes(mode)) { showMessage(kt('mode'), true); return; }
     const previousMode = state.mode;
     cancelDabSearch();
@@ -610,7 +613,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz) {
     $('bandwidth').value = String(tv ? DVB_RATE : digital ? 1536000 : isKiwi() ? Math.min(10000, params.getBandwidth()) : params.getBandwidth());
     if (!$('bandwidth').value) $('bandwidth').selectedIndex = 0;
     if (mode === 'RTTY' || previousMode === 'RTTY') {
-        rtty.sync({...state,hz}, receiverSource());
+        rtty.sync({...state,hz}, receiverSource(), state.playing, rttySelection);
         if (mode === 'RTTY' && preferencesReady) layout.showPanel('rtty',true);
     }
     kiwi?.configure();
@@ -882,10 +885,7 @@ async function startKiwi(audioReady) {
         if (statusData.status !== 'available') throw new Error(statusData.status);
         clearCharts(); rds.reset(); clearRds();
         audioPlayer.setDigital(true);
-        kiwi = new KiwiClient({ url: reply.connectionUrl, player: audioPlayer, onSamples: (samples,gap) => {
-                signalCapture.kiwi(samples,gap);
-                if (state.mode === 'RTTY') rtty.receive(samples,kiwi.inputRate,gap);
-            },
+        kiwi = new KiwiClient({ url: reply.connectionUrl, player: audioPlayer, onSamples: signalCapture.kiwi,
             view: () => ({ ...plotBounds(state.hz), resolution: spec.length }),
             tuning: () => ({ hz: state.hz, mode: state.mode, bandwidth: Number($('bandwidth').value), cw: Number($('cw-tone').value) }),
             onError: error => {
@@ -992,12 +992,12 @@ function selectDabService(sid) {
     dlsHistory.select(state.hz, sid, receiverSource());
 }
 
-async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false }) {
+async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false, rttySettings }) {
     // Den angeklickten Skalenwert fuer Favoriten merken, auch wenn zu ihm
     // ein Rohdatensatz vorliegt. Relais-Eingaben und RTTY-Parameter erhalten.
     const choice = dialName && !station?.repeater && !station?.rtty ? { dialName, khz: hz / 1000, width } : station;
     const kind = station?.band || (station && !station.local && !station.fm ? 'sw' : undefined);
-    await tune(hz, { mode, station: choice, kind, fromList });
+    await tune(hz, { mode, station: choice, kind, fromList, rttySettings:rttySettings ?? station?.rttySettings });
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
     if (mode === 'DAB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) selectDabService(service);
 }
@@ -1043,6 +1043,12 @@ function openFavoriteDialog(index = null, row = null) {
         service: state.mode === 'DVB' || state.mode === 'DAB' ? selectedDigitalService(state.mode === 'DVB') : null
     };
     if (!preset) return;
+    if (!editing && preset.mode === 'RTTY') {
+        // Beim Speichern aus der Liste keine Filter eines anderen Senders uebernehmen.
+        if (state.mode === 'RTTY' && preset.hz === state.hz) {
+            preset.rttySettings = { ...rtty.snapshot(), bandwidthHz:Number($('bandwidth').value), filter:audioFilterView.snapshot() };
+        } else if (row?.rttySettings) preset.rttySettings = row.rttySettings;
+    }
     favoriteDraft = { original: editing ? preset : null, index, preset };
     $('favorite-dialog-title').textContent = editing ? t('Favorit bearbeiten') : t('Favorit speichern');
     $('favorite-name').value = preset.name;
@@ -1954,6 +1960,7 @@ function wireControls() {
         }
         const preset = { name: name.slice(0, 32), hz: Math.round(hz), mode: $('favorite-mode').value };
         if ((preset.mode === 'DAB' || preset.mode === 'DVB') && preset.mode === favoriteDraft.preset.mode && preset.hz === favoriteDraft.preset.hz && Number.isInteger(favoriteDraft.preset.service)) preset.service = favoriteDraft.preset.service;
+        if (preset.mode === 'RTTY' && favoriteDraft.preset.rttySettings) preset.rttySettings = favoriteDraft.preset.rttySettings;
         if (favoriteDraft.original) {
             const index = state.custom.indexOf(favoriteDraft.original);
             if (index < 0) { event.preventDefault(); return; }
@@ -2258,12 +2265,13 @@ kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, o
 const rtty = initRtty({ $,
     onText: text => newsTicker.addRtty(text),
     onReset: () => newsTicker.reset(),
-    onProfile: profile => {
-        if (profile && Number($('bandwidth').value) !== profile.bandwidthHz) {
-            $('bandwidth').value = String(profile.bandwidthHz);
+    onProfile: (profile,saved) => {
+        const width = saved?.bandwidthHz ?? profile?.bandwidthHz;
+        if (width && Number($('bandwidth').value) !== width) {
+            $('bandwidth').value = String(width);
             applyBandwidth();
         }
-        audioFilterFavorites?.setRtty(profile);
+        audioFilterFavorites?.setRtty(profile,saved?.filter);
     },
     onCopy: (point,ok) => showCopyFeedback(t(ok ? 'in die Zwischenablage kopiert' : 'Der Text konnte nicht kopiert werden.'),point,!ok)
 });
