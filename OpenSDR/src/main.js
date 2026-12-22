@@ -78,6 +78,8 @@ import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
 import { DisplayClock, ScopeLevels, WaterfallClock, frequencyTicks } from './scope.js';
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
+import { stationImports } from './station-import.js';
+import { worldRows } from './world-stations.js';
 import { beaconRows, catalogBands, inAmateurBand, isCatalog } from './amateur.js';
 import { createDxFeed } from './dx-cluster.js';
 import { bandGroups, bandCenter, bandForStation, matchingBands, bandSettings } from './bands.js';
@@ -1074,7 +1076,7 @@ function radioData() {
     const coverage = range ? [...new Set([...areas, ...range.nearby])] : areas;
     const stations = regionalStations(state.stations, state.repeaters, areas, range);
     return {
-        hz: state.hz, stations, spots:state.dxSpots, favorites: state.custom, range, coverage,
+        hz: state.hz, stations, worldAir:state.worldAir, spots:state.dxSpots, favorites: state.custom, range, coverage,
         region: bandRegion(), country: bandCountry(), areas, dab: dabChannels,
         demo: $('source').value === 'demo' && !['DAB','DVB'].includes(state.mode),
         live: name ? { name, pi: state.mode === 'WBFM' ? $('rds-pi').textContent : '', mode: state.mode, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
@@ -1122,7 +1124,7 @@ function updateStationBands() {
         for (const band of bands) stationBands.set(band.id, band);
         area.options.length = 1;
         const labels = { sw: 'KW Radio', ham: 'Amateurfunk', personal: 'CB/PMR' };
-        for (const id of ['sw', 'ham', 'beacons', 'dx', 'air', 'bos', 'personal', 'broadcast', 'marine', 'utility', 'pirate']) {
+        for (const id of ['sw', 'ham', 'beacons', 'dx', 'sat', 'air', 'fax', 'drm', 'bos', 'personal', 'broadcast', 'marine', 'utility', 'pirate']) {
             const members = bands.filter(band => band.group === id);
             if (!members.length) continue;
             const name = labels[id] || bandGroups[id];
@@ -1314,6 +1316,8 @@ function filteredStationRows(directory, services, { query, area, band, bounds, c
     })).filter(range => range.min <= range.max) : bounds ? [bounds] : null;
     let visible = ranges ? ranges.flatMap(range => stationWindow(directory, range)) : directory;
     // In der Rundfunkluecke nur die tatsaechlich verzeichneten Zeitzeichensender zeigen.
+    if (area === 'air') visible = visible.filter(row => row.nav || row.band === 'air' || row.khz >= 108000);
+    else if (area === 'broadcast') visible = visible.filter(row => !row.nav);
     const gap = band?.timeSignals;
     if (gap) visible = visible.filter(row => row.khz * 1000 <= gap.low || row.khz * 1000 >= gap.high || row.band === 'time');
     if (isCatalog(area)) {
@@ -1354,7 +1358,7 @@ function renderStations({ saved } = {}) {
         lastStationSearch = search;
         lastStationDirectory = directory;
         lastStationKey = key;
-        $('station-language-heading').textContent = t(catalog ? 'Betriebsart' : 'Sprache');
+        $('station-language-heading').textContent = t(catalog && area !== 'drm' ? 'Betriebsart' : 'Sprache');
         $('station-country-heading').textContent = dx ? 'UTC' : area === 'beacons' ? 'Locator' : t('Land');
         $('station-scroll').dataset.catalog = catalog ? area : '';
         $('station-count').textContent = stationCount(stationResults.length, band, bounds);
@@ -1383,7 +1387,8 @@ async function loadStations() {
         const data = window.OpenSDRStations;
         if (data) {
             state.repeaters = data.repeaters;
-            state.stations = [...applyHfcc(parseEibi(data.eibi), data.hfcc), ...pirateObservations(), ...beaconRows(data.beacons), ...parseFm(data.fm)];
+            state.worldAir = Boolean(data.world?.air?.length);
+            state.stations = [...applyHfcc(parseEibi(data.eibi), data.hfcc), ...pirateObservations(), ...beaconRows(data.beacons), ...parseFm(data.fm), ...worldRows(data.world)];
             renderStations();
             return;
         }
@@ -1403,6 +1408,13 @@ async function loadStations() {
             const beacons = await fetch(base + 'beacons.json');
             if (beacons.ok) state.stations.push(...beaconRows(await beacons.json()));
         } catch (error) { console.warn('[OpenSDR] Baken', error); }
+        try {
+            const response = await fetch(base + 'world-stations.json');
+            if (!response.ok) throw new Error('HTTP '+response.status);
+            const world = await response.json();
+            state.stations = state.stations.concat(worldRows(world));
+            state.worldAir = Boolean(world.air.length);
+        } catch (error) { console.warn('[OpenSDR] Weltweite Senderlisten', error); }
         try {
             const repeaters = await fetch(base + 'repeaters.json');
             if (repeaters.ok) state.repeaters = await repeaters.json();
@@ -2284,7 +2296,14 @@ const axisObserver = new ResizeObserver(setAxes);
 for (const id of ['spectrum', 'waterfall']) axisObserver.observe($(id));
 renderPresets();
 updateStationBands();
-const stationsLoaded = loadStations().then(() => radioDial.refresh());
+const stationsLoaded = loadStations().then(() => {
+    radioDial.refresh();
+    stationImports($('settings-lists'),state.stations,rows => {
+        state.stations = rows;
+        renderStations();
+        radioDial.refresh();
+    });
+});
 requestAnimationFrame(loop);
 let waitingForAudio = null;
 const updateDx = createDxFeed((rows, error, last) => {

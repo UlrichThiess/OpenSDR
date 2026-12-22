@@ -7,6 +7,7 @@ import { t, tr, locale } from './i18n.js';
 export const bandGroups = {
     ham: 'HAM · Amateurfunk', sw: 'KW-Rundfunk', broadcast: 'Rundfunk', bos: 'BOS',
     air: 'Flugfunk', marine: 'See- und Binnenfunk', personal: 'CB · Freenet · PMR', utility: 'Daten · Satelliten · SRD',
+    sat: 'Satelliten', fax: 'Wetterfax', drm: 'DRM',
     pirate: 'Piratensender', beacons: 'Amateurfunk-Baken', dx: 'DX-Cluster'
 };
 const rows = [];
@@ -52,6 +53,7 @@ add('pirate', [
 add('broadcast', [
     ['lw', 'Langwelle', .1485, .2835, 'AM'], ['mw', 'Mittelwelle', .5265, 1.6065, 'AM'],
     ['fm', 'UKW · FM / RDS', 87.5, 108, 'WBFM'],
+    ['nwr', 'NOAA Weather Radio', 162.4, 162.55, 'NBFM'],
     ['dab', 'DAB+ · Band III', 174, 240, 'DAB', ''],
     ['tv', 'DVB-T / T2 · UHF', 470, 694, 'DVB', '']
 ]);
@@ -65,6 +67,7 @@ add('bos', [
     ['bos-tetra-down', 'Digitalfunk · Oberband', 390, 395, null, 'TETRA · kein Decoder / keine Entschlüsselung']
 ]);
 add('air', [
+    ['air-ndb', 'NDB', .1, 1.75, 'AM'],
     ['air-nav', 'VOR / ILS · Navigation', 108, 117.975, 'AM', 'Kein Navigationsdecoder'],
     ['air-vhf', 'VHF-Sprechfunk', 117.975, 137, 'AM', 'Frequenzen, keine 8,33-kHz-Kanalnummern'],
     ['air-uhf', 'UHF-Flugfunk', 225, 400, 'AM', 'Militärisch · gemeinsam genutzter Bereich'],
@@ -123,6 +126,7 @@ export function bandForStation(bands, hz, mode, kind) {
         b.group === 'pirate' ? 0 : b.mode === mode && mode ? 2 : 1;
     let best, score = -1;
     for (const band of bands) {
+        if (band.id === 'air-ndb' && kind !== band.id) continue;
         if (band.catalog && kind !== band.group && kind !== band.id) continue;
         if (!inBroadcastBand(band, hz) && !(kind === 'time' && band.timeSignals && hz > band.timeSignals.low && hz < band.timeSignals.high)) continue;
         if (band.group === 'pirate' && kind && kind !== 'pirate' && kind !== band.id) continue;

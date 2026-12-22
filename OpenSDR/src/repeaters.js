@@ -8,6 +8,11 @@ export function regionalStations(sources, repeaters, areas, range) {
     const key = areas.join(',');
     if (cache?.sources === sources && cache.repeaters === repeaters && cache.areas === key && cache.range === range) return cache.rows;
     const rows = sources.filter(row => {
+        if (row.world) {
+            if (!range || row.khz < 30000 || row.band === 'sat') return true;
+            const site = row.sites?.[0];
+            return !Number.isFinite(site?.lat) || !Number.isFinite(site?.lon) || distanceKm(range, site.lat, site.lon) <= range.km;
+        }
         if (range && row.band === 'beacons' && row.khz >= 30000 && row.khz < 3000000) {
             return row.sites?.some(site => distanceKm(range, site.lat, site.lon) <= range.km);
         }

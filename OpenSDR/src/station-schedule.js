@@ -21,7 +21,7 @@ export function powerText(watts) {
 const weekday = new Intl.DateTimeFormat(locale, { weekday:'short', timeZone:'UTC' });
 function dayNames(row) {
     if (!row.days) return t('Täglich');
-    if (!row.hfcc?.only) return row.days;
+    if (!row.hfcc?.only && !(row.world && /^[1-7]+$/.test(row.days))) return row.days;
     const label = day => weekday.format(Date.UTC(2024, 0, Number(day)));
     const days = [...row.days];
     return days.length > 2 && Number(days.at(-1)) - Number(days[0]) === days.length - 1

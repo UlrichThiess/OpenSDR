@@ -1,6 +1,7 @@
 import { locatorCenter, locatorAt, greatCircleRoute } from './locator.js';
 import { mufFeed, fetchMuf, mufBandState, mufLevels, fof2Levels } from './muf.js';
 import { mapColors, mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
+import { mapWspr } from './muf-wspr.js';
 import { mapSpots } from './muf-dx.js';
 import { locatorLevel } from './muf-locators.js';
 import { mt, mufReading, mufNumber, mufStatus, mufTime } from './muf-text.js';
@@ -33,7 +34,7 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false) {
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join(' · ');
 }
 
-export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) {
+export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const dialog = doc.createElement('dialog');
     dialog.className = 'kiwi-dialog muf-dialog';
@@ -47,9 +48,12 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
         </form>
         <div class="muf-view">
             <canvas tabindex="0"></canvas>
+            <canvas class="muf-wspr" aria-hidden="true" hidden></canvas>
             <canvas class="muf-spots" aria-hidden="true" hidden></canvas>
             <canvas class="muf-route" aria-hidden="true"></canvas>
-            <span class="muf-spot-info" hidden></span>
+            <span class="muf-spot-info wspr-info" hidden></span>
+            <span class="muf-wspr-status" role="status" hidden></span>
+            <span class="muf-spot-info dx-info" hidden></span>
             <span class="muf-dx-status" role="status" hidden></span>
             <span class="muf-status" role="status" hidden></span>
         </div>
@@ -63,14 +67,18 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
             <label><span class="muf-daylight-label"></span><input id="muf-daylight" class="settings-switch" type="checkbox" role="switch" checked></label>
             <label><span class="muf-locators-label"></span><input id="muf-locators" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>DX-Spots</span><input id="muf-dx" class="settings-switch" type="checkbox" role="switch"></label>
+            <label><span>WSPR</span><input id="muf-wspr" class="settings-switch" type="checkbox" role="switch"></label>
             <output class="muf-position"></output>
         </div>`;
     doc.body.append(dialog);
     const $ = sel => dialog.querySelector(sel);
     const canvas = $('canvas'), route = $('.muf-route');
     const opacity = $('input[type=range]'), daylight = $('#muf-daylight'), locators = $('#muf-locators');
+    const toggleWspr = $('#muf-wspr');
+    toggleWspr.dataset.help = mt('wsprHelp');
+    const wspr = mapWspr($('.muf-wspr'),$('.muf-wspr-status'),$('.wspr-info'),clock,loadWspr);
     const dx = $('#muf-dx');
-    const spots = mapSpots(dialog, $('.muf-dx-status'), $('.muf-spot-info'), $('.muf-spots'));
+    const spots = mapSpots(dialog, $('.muf-dx-status'), $('.dx-info'), $('.muf-spots'));
     const drawSpots = () => spots.draw(view, Math.min(win.devicePixelRatio || 1, 2), dx.checked, cursor);
     const layer = $('.muf-layer'), status = $('.muf-status'), time = $('.muf-time');
     const refresh = $('.muf-refresh'), position = $('.muf-position');
@@ -135,6 +143,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     function sync() {
         const open = !doc.hidden && dialog.open;
         // Die Tag-Nacht-Grenze folgt der Uhr auch ohne neue Ionosphaerendaten.
+        wspr.setActive(Boolean(open && toggleWspr.checked));
         const showDaylight = open && daylight.checked;
         if (showDaylight && daylightTimer == null) {
             draw();
@@ -168,6 +177,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
             ctx.setTransform(ratio,0,0,ratio,0,0);
             render ??= mufRenderer(() => doc.createElement('canvas'));
             render(ctx, view, states[mode].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked);
+            wspr.draw(view,ratio);
             drawSpots();
             route.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
             inspect(cursor?.x, cursor?.y);
@@ -201,6 +211,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
         cursor = x == null ? null : {x,y};
         if (!view) return;
         spots.inspect(cursor);
+        if (toggleWspr.checked) wspr.inspect($('.dx-info').hidden ? cursor : null);
         position.textContent = drawMufPaths(route.getContext('2d'), view, home, cursor, locators.checked);
     }
     canvas.addEventListener('pointerdown', e => {
@@ -255,6 +266,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     opacity.addEventListener('input', draw);
     locators.addEventListener('change', draw);
     dx.addEventListener('change', drawSpots);
+    toggleWspr.addEventListener('change', () => { sync(); draw(); });
     daylight.addEventListener('change', () => {
         sync();
         draw();
@@ -270,7 +282,10 @@ export function initBandMuf({ dot, locator, load, loadFoF2, clock = Date.now }) 
     new win.ResizeObserver(draw).observe(canvas);
     dot.addEventListener('click', () => { if (!dot.disabled) open(); });
     locator.addEventListener('input', () => { update(); sync(); });
-    doc.addEventListener('visibilitychange', sync);
+    doc.addEventListener('visibilitychange', () => {
+        sync();
+        if (!doc.hidden && dialog.open && toggleWspr.checked) draw();
+    });
     update();
     new win.IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(dot);
     return {

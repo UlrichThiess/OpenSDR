@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.3.1 – Weltweite Senderlisten und WSPR
+
+- Senderliste und Radioskala enthalten weltweit Flugfunk, NDB- und VOR-Funkfeuer sowie Satelliten-Downlinks.
+- Schweizer Radio- und Fernsehstandorte, zusätzliche Kurzwellenfrequenzen, DRM, NOAA Weather Radio und Wetterfax erweitern die Auswahl.
+- Unter „Einstellungen → Senderlisten…“ lassen sich eigene CSV-Exporte von FMLIST, MWLIST, DABLIST, TVLIST und Aoki lokal verwalten.
+- Die Weltkarte zeigt auf Wunsch WSPR-Empfangswege. Beim Überfahren erscheinen Rufzeichen, Zeit, Frequenz, Signal-Rausch-Abstand und Entfernung.
+
 ## 2.3.3 – Weltkarte, DX-Cluster und Amateurfunk-Baken
 
 - Die Weltkarte zeigt die Tag-Nacht-Grenze, ein zoomabhängiges Locator-Raster und auf Wunsch DX-Spots. Mit eigenem Locator erscheinen Peilung und Entfernung für den kurzen und den langen Funkweg.

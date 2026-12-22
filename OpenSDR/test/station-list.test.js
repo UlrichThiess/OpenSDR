@@ -414,7 +414,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     });
     app.updateStationBands();
     const choose = (group, id) => app.setStationBands(group, id);
-    assert.deepEqual(area.options.map(o=>o.value), ['all','sw','ham','beacons','dx','air','bos','personal','broadcast','marine','utility','pirate']);
+    assert.deepEqual(area.options.map(o=>o.value), ['all','sw','ham','beacons','dx','sat','air','fax','drm','bos','personal','broadcast','marine','utility','pirate']);
     assert.equal(selector.value,'all');
     app.renderStations();
     const total = result.length;

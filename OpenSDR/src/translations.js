@@ -17,6 +17,8 @@ const rows = [
     ["Bereich", "Catégorie", "Categoria"],
     ["Band wählen …", "Choisir une bande …", "Scegli banda …"],
     ["Bake", "Balise", "Radiofaro"],
+    ["Satelliten","Satellites","Satelliti"],
+    ["Senderlisten…","Listes des stations…","Elenchi delle stazioni…"],
     ["Amateurfunk-Baken", "Balises radioamateurs", "Radiofari amatoriali"],
     ["DX-Cluster", "Cluster DX", "Cluster DX"],
     ["DX-Spots werden geladen …", "Chargement des spots DX …", "Caricamento degli spot DX …"],

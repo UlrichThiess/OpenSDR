@@ -131,6 +131,7 @@ export function stationHelp(row, center = null) {
         line(operator, target !== operator && target),
         dx && line(new Date(row.at).toISOString().slice(11,19) + ' UTC', row.spotter),
         dx && row.comment,
+        row.world && row.info,
         Number.isFinite(row.slot) && 'IBP · +' + row.slot + ' s / 180 s · UTC',
         row.off && 'OFF · ' + row.off,
         row.khz * 1000 > MAX_HZ && t('Nur Verzeichnis, außerhalb des Abstimmbereichs'),

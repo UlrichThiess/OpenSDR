@@ -13,7 +13,7 @@ const preciseSites = new Map([
 // EiBi-CSV: kHz;UTC;Tage;ITU;Sender;Sprache;Ziel;Standort;Persistenz;Start;Stop[MMJJ].
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
-function csvRows(csv, separator) {
+export function csvRows(csv, separator) {
     const rows = [];
     let row = [], field = '', quoted = false;
     for (let i = 0; i < csv.length; i++) {
@@ -356,7 +356,7 @@ export function scheduledDay(days, utcDay) {
 }
 
 export function stationMode(row) {
-    if (row.local) return row.mode;
+    if (row.local || row.world) return row.mode;
     if (row.fm) return 'WBFM';
     // Empfang der getasteten Zeitzeichen und der Prager Pendelbake.
     if (row.languageCode === '-TS' && (row.station === 'OK0EPB Pendulum' || row.station === 'RWM Taldom')) return 'CW';

@@ -1,0 +1,128 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import data from '../public/world-stations.json' with { type:'json' };
+import { worldRows, parseStationFile, combineStations } from '../src/world-stations.js';
+import { stationIndex, dialPlan, dialEntries } from '../src/radio-dial-data.js';
+import { stationHelp } from '../src/station-view.js';
+import { matchingStations, stationMode, isOnAir } from '../src/stations.js';
+import { regionalStations } from '../src/repeaters.js';
+import { catalogBands } from '../src/amateur.js';
+import { bandForStation } from '../src/bands.js';
+import { MIN_HZ, MAX_HZ } from '../src/frequency.js';
+
+const rows = worldRows(data), index = stationIndex(rows), plan = dialPlan('1','DE');
+const center = { lat:47.94, lon:7.63 };
+const dial = (hz,query='',source=index) => dialEntries({min:hz-1,max:hz+1,hz,query,plan,index:source,
+    worldAir:true,country:'DE',currentOnly:false,center}).flatMap(group => group.choices);
+const get = (code, band) => rows.find(row => row.band===band && row.station.startsWith(code));
+
+test('Weltverzeichnis hat nur gueltige Empfangsfrequenzen und Standorte', () => {
+    assert.ok(data.air.length>25000 && data.aids.length>10000 && data.sat.length>1500);
+    assert.ok(new Set(Object.values(data.places).map(p=>p[1])).size>200);
+    for (const row of rows) {
+        assert.ok(row.khz*1000>=MIN_HZ && row.khz*1000<=MAX_HZ, row.station);
+        assert.ok(row.station && stationMode(row));
+        for (const site of row.sites || []) if ('lat' in site) {
+            assert.ok(Math.abs(site.lat)<=90 && Math.abs(site.lon)<=180,row.station);
+        }
+    }
+});
+
+test('VHF-Kanal und Traeger getrennt, Weltsuche, Umkreis beiderseits der Grenze', () => {
+    const local = get('EDTF INFO','air'), jfk = get('KJFK TWR','air');
+    assert.equal(local.khz,118250);
+    assert.match(stationHelp(local), /CH 118\.255/);
+    assert.equal(jfk.country,'US');
+    assert.ok(dial(jfk.khz*1000,'KJFK').some(c=>c.target.station===jfk));
+    const near = regionalStations([local,jfk,get('ISS','sat'),get('BLM','air-nav')],[],['DE'],{...center,km:100});
+    assert.ok(near.includes(local) && !near.includes(jfk) && near.some(r=>r.country==='FR'));
+    assert.ok(near.some(r=>r.band==='sat'));
+    const lahr = rows.find(row=>row.country==='DE' && row.station==='LHR NDB');
+    assert.equal(lahr.khz,337);
+    assert.equal(dial(337000,'Lahr')[0].target.mode,'AM');
+});
+
+test('Dichte Flugkanaele bleiben nach jedem Platz durchsuchbar', () => {
+    const freq = new Map();
+    for (const row of rows.filter(r=>r.band==='air')) {
+        if (!freq.has(row.khz)) freq.set(row.khz,[]);
+        freq.get(row.khz).push(row);
+    }
+    const group = [...freq.values()].sort((a,b)=>b.length-a.length)[0];
+    const hz = group[0].khz*1000;
+    assert.ok(group.length>500);
+    assert.equal(dial(hz).length,12);
+    const far = group.find(r=>r.country==='US');
+    assert.ok(dial(hz,far.station).some(c=>c.target.station===far));
+});
+
+test('NOAA Weather Radio auf sieben Kanaelen, mit Rufzeichen und Standort', () => {
+    const nwr = rows.filter(r=>r.band==='nwr');
+    assert.ok(nwr.length>1000);
+    assert.deepEqual([...new Set(nwr.map(r=>r.khz))],[162400,162425,162450,162475,162500,162525,162550]);
+    const ny = get('KWO35','nwr');
+    assert.equal(ny.khz,162550);
+    assert.equal(ny.mode,'NBFM');
+    assert.match(stationHelp(ny), /Empire State Building/);
+    assert.equal(dial(162550000,'NOAA KWO35')[0].target.station,ny);
+    assert.equal(bandForStation(plan.bands,162550000,'NBFM').id,'nwr');
+    assert.equal(bandForStation(plan.bands,337000,'AM','air-ndb').id,'air-ndb');
+    assert.notEqual(bandForStation(plan.bands,337000,'AM')?.id,'air-ndb');
+});
+
+test('Satellitendownlinks auf Skala und im eigenen Bereich, mit NORAD-Suche', () => {
+    const iss = matchingStations(rows,{band:'sat',query:'NORAD 25544'}).find(r=>r.khz===145825);
+    assert.ok(iss.station.includes('ISS'));
+    assert.equal(dial(145825000,'ISS')[0].target.mode,'NBFM');
+    assert.match(stationHelp(iss),/NORAD 25544/);
+    for (const r of rows.filter(r=>['sat','fax','drm'].includes(r.band))) {
+        assert.equal(bandForStation(catalogBands,r.khz*1000,r.mode,r.band)?.group,r.band);
+    }
+});
+
+test('BAKOM mit LV95-Umrechnung, DAB-Kanaelen und DVB-T-Mitten', () => {
+    const bern = rows.find(r=>r.city==='BERN FORSTHAUS' && r.mode==='DAB');
+    assert.ok(Math.abs(bern.sites[0].lat-46.952)<.002 && Math.abs(bern.sites[0].lon-7.438)<.026);
+    assert.equal(bern.khz,209936);
+    assert.ok(dial(209936000,'Forsthaus').some(r=>r.target.mode==='DAB'));
+    assert.ok(rows.some(r=>r.mode==='DVB' && r.khz===578000 && r.country==='CH'));
+    const fm = rows.find(r=>r.fm && r.country==='CH');
+    assert.ok(dial(fm.khz*1000,fm.station).some(r=>r.target.mode==='WBFM'));
+});
+
+test('DRM und Aoki mit UTC-Wochentagen, NOAA mit FAX-Mittenfrequenz und passendem USB-Traeger', () => {
+    const nz = get('RNZ Pacific','drm');
+    assert.ok(isOnAir(nz,new Date('2026-12-20T17:00:00Z')));
+    assert.ok(!isOnAir(nz,new Date('2026-12-19T17:00:00Z')));
+    assert.match(stationHelp(nz),/DRM.*\nKein Decoder/);
+    const fax = get('DDH3','fax');
+    assert.equal(fax.khz,3853.1);
+    assert.match(stationHelp(fax),/3855 kHz/);
+    assert.ok(dial(3853100,'DDH3').some(c=>c.target.mode==='USB'));
+    assert.equal(get('SVJ4','fax').khz,4481);
+    const {records:[a]} = parseStationFile('aoki','3910;1400-2230;1;IRL;Radio test;English;;;');
+    assert.equal(a.days,'7');
+    assert.ok(isOnAir(a,new Date('2026-12-20T16:00:00Z')));
+    assert.ok(!isOnAir(a,new Date('2026-12-21T16:00:00Z')));
+    assert.equal(get('CHU Canada','sw').khz,3330);
+});
+
+test('Private Listen mit Tabellenkopf, Dezimalkomma oder kHz-Userlist, keine leeren Importzeilen', () => {
+    const cases = [
+        ['fm','99000;D;German;Radio FM;FM;Ort;47.1;7.2;;;;;;;RADIO;D000;;1',99000,'WBFM'],
+        ['mw','999;GB;English;Gold;AM;London;51;-1;;;;;;;;2000-2100;1234567;;;1',999,'AM'],
+        ['dab','Block;Ensemble;Land;Ort\n12C;Digital;CH;Basel',227360,'DAB'],
+        ['tv','Kanal\tProgramm\tLand\n34\tTV A\tDE',578000,'DVB'],
+        ['fm','Frequenz MHz;Programm;Ort\n"97,7";"Test; eins";Ort',97700,'WBFM']
+    ];
+    for (const [kind,csv,khz,mode] of cases) {
+        const {records:[r]}=parseStationFile(kind,csv);
+        assert.equal(r.khz,khz);
+        assert.equal(stationMode(r),mode);
+        assert.equal(dial(khz*1000,r.station,stationIndex([r]))[0].target.mode,mode);
+        assert.equal(combineStations([r],new Map([[kind,{records:[r]}]])).length,1);
+    }
+    for (const bad of ['','not a list','kHz;station\nNaN;Broken','999999999;Broken']) {
+        assert.throws(()=>parseStationFile('fm',bad));
+    }
+});

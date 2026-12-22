@@ -298,6 +298,15 @@ export const settingsHelp = [
         }
     },
     {
+        id: 'settings-lists',
+        text: {
+            de: 'Eigene Senderlisten im CSV-Format für Senderliste und Radioskala importieren. Die Dateien werden nur in diesem Browser gespeichert.',
+            en: 'Import CSV files for the station list and dial. Files stay in this browser.',
+            fr: 'Importer des fichiers CSV pour la liste des stations et le cadran. Les fichiers restent dans le navigateur.',
+            it: 'Importa file CSV per la lista delle stazioni e la scala. I file restano nel browser.'
+        }
+    },
+    {
         id: 'settings-muf',
         text: {
             de: 'Öffnet die Weltkarte mit MUF(3000) und foF2. Ist ein Locator eingetragen, richtet sich die Karte danach aus.',

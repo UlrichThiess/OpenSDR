@@ -1037,6 +1037,18 @@ main { padding: 6px 0; min-width: 0; }
 .muf-dialog .kiwi-heading button { min-width: 32px; min-height: 30px; }
 .muf-time { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; color: #b6cadd; }
 .muf-dialog button:enabled:hover { background: #305170; }
+.station-import {
+    width: min(620px,95vw); max-height: 90dvh; padding: 18px; color: #e9f1fb;
+    background: #162330; border: 1px solid #53697c; border-radius: 10px;
+}
+.station-import::backdrop { background: #050c16bf; }
+.station-import > div { display: grid; grid-template-columns: 1fr 1.4fr auto auto; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #334956; }
+.station-import button { padding: 6px 10px; font-size: 13px; }
+.station-import output, .station-import p { font-size: 13px; color: #b6cadd; }
+.station-import input[hidden] { display: none; }
+@media (max-width: 570px) {
+    .station-import > div { grid-template-columns: 1fr 1fr; }
+}
 .muf-toolbar {
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; color: #b6cadd;
     overflow: clip; overflow-clip-margin: 4px;
@@ -1044,7 +1056,12 @@ main { padding: 6px 0; min-width: 0; }
 }
 .muf-dialog .kiwi-heading h2 { flex: 0 1 auto; }
 .muf-layer { width: auto; min-height: 30px; padding: 3px 6px; font-size: 14px; }
-.muf-route, .muf-spots { pointer-events: none; }
+.muf-view .muf-wspr[hidden] { display: none; }
+.muf-wspr-status, .muf-view .wspr-info {
+    position: absolute; bottom: 8px; right: 10px; padding: 5px 10px; border-radius: 5px;
+    pointer-events: none; background: #071523ed; color: #ffce9d; font-size: 13px; border-color: #ffb36f;
+}
+.muf-route, .muf-spots, .muf-wspr { pointer-events: none; }
 .muf-spot-info {
     position: absolute; z-index: 1; pointer-events: none; white-space: pre-line;
     max-width: calc(50% - 16px); max-height: 50%; overflow: hidden; overflow-wrap: anywhere;
@@ -1074,7 +1091,7 @@ main { padding: 6px 0; min-width: 0; }
     content: ''; position: absolute; left: -11px; height: 20px; width: 1px; background: #526b80;
 }
 .muf-toolbar input[type=range] { width: 98px; height: 16px; padding: 0; }
-.muf-position { flex: 1 0 min(340px,100%); min-height: 1.4em; text-align: right; color: #d3ecfb; }
+.muf-position { flex: 1 0 min(280px,100%); min-height: 1.4em; text-align: right; color: #d3ecfb; }
 @media (max-width: 640px) {
     .muf-dialog .kiwi-heading h2 { font-size: 16px; }
     .muf-legend { font-size: 10px; }

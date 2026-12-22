@@ -80,9 +80,10 @@ const meta = JSON.parse(await read('public/eibi-meta.json'));
 const hfcc = JSON.parse(await read('public/shortwave/hfcc.json'));
 if (hfcc.season !== meta.season || hfcc.eibi !== meta.updated) throw Error('HFCC-Abgleich aktualisieren: npm run update:hfcc -- /Pfad/zum/Archiv.zip');
 const data = { eibi: await read('public/eibi.csv'), fm: await read('public/fm-de.csv'), season: meta.season, hfcc,
+    world: JSON.parse(await read('public/world-stations.json')),
     beacons: JSON.parse(await read('public/beacons.json')),
     repeaters: JSON.parse(await read('public/repeaters.json')) };
-await writeFile(at('dist/assets/stations.js'), `// EiBi / HFCC / OnAir-channels / HearHam / afu.tools / repeatermap.de / FM-Funknetz / HamnetDB / REF / USKA (HB9HIT) / SwissDMR / IK2ANE / Funkbaken (u.a. NCDXF, RSGB, G0LGS, IARU). Bedingungen siehe THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRStations = ${JSON.stringify(data).replaceAll('<', '\\u003c')};\n`);
+await writeFile(at('dist/assets/stations.js'), `// OurAirports / SatNOGS (CC BY-SA 4.0) / BAKOM / NDXC / DRM / NOAA / EiBi / HFCC / OnAir-channels / HearHam / afu.tools / repeatermap.de / FM-Funknetz / HamnetDB / REF / USKA (HB9HIT) / SwissDMR / IK2ANE / Funkbaken (u.a. NCDXF, RSGB, G0LGS, IARU). Bedingungen siehe THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRStations = ${JSON.stringify(data).replaceAll('<', '\\u003c')};\n`);
 const europe = JSON.parse(await read('public/radio-dial-eu.json'));
 const dialEU = Object.fromEntries(Object.entries(europe).map(([code, rows]) => [code, JSON.stringify(rows)]));
 await writeFile(at('dist/assets/radio-dial-eu.js'), '// UKW: Wikipedia contributors, CC BY-SA 4.0. Quellen: THIRD_PARTY_NOTICES.md und BANDPLAN.md\nwindow.OpenSDRDialEU = ' + JSON.stringify(dialEU).replaceAll('<', '\\u003c') + ';\n');
