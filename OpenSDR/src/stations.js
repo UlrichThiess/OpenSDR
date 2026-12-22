@@ -13,7 +13,7 @@ const preciseSites = new Map([
 // EiBi-CSV: kHz;UTC;Tage;ITU;Sender;Sprache;Ziel;Standort;Persistenz;Start;Stop[MMJJ].
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
-export function csvRows(csv, separator) {
+function csvRows(csv, separator) {
     const rows = [];
     let row = [], field = '', quoted = false;
     for (let i = 0; i < csv.length; i++) {

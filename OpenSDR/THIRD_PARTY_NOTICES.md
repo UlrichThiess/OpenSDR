@@ -169,5 +169,3 @@ Datenstand vom 22. Dezember 2026. Die Verzeichnisse dienen zum Auffinden von Emp
 | WSPR-Meldungen | [WSPRnet](https://www.wsprnet.org/) über [WSPR.live](https://wspr.live/) | Der Dienst ist für kostenlose, nicht kommerzielle Projekte vorgesehen. Die Meldungen werden nur bei aktivierter Anzeige abgerufen und nicht mitgeliefert. |
 
 Der Aufruf `python3 scripts/update-world.py QUELLORDNER` benötigt Python ab 3.10. Im Quellordner liegen die drei OurAirports-Dateien, `satellites.json`, `transmitters.json`, `bakom.json`, `sked.csv`, `drm.html` und `ccl-data.js` aus den obigen Quellen. Die Wetterfax-Tabelle wird im Skript gepflegt. Nach Prüfung des Ergebnisses erzeugt `npm run build` die Browserdateien.
-
-Der lokale Import unterstützt eigene Exporte von FMLIST, MWLIST, DABLIST und TVLIST. Diese Datenbanken sind kein Bestandteil der Software. Es gelten die [Nutzungsbedingungen des Anbieters](https://www.ukwtv.de/cms/ueber-fmlist-aside.html).

@@ -1,10 +1,14 @@
 # Änderungen
 
+## 2.3.3.2 – Signal analysieren
+
+- Ein Klick auf „Signal analysieren“ in der Kopfzeile zeichnet das eingestellte Signal bis zu 20 Sekunden lang auf. Die ZIP-Datei enthält die verfügbaren Abtastwerte, ein Spektrum und die Empfangseinstellungen.
+- Der lokale Import eigener Senderlisten entfällt. Alle mitgelieferten Senderdaten bleiben erhalten.
+
 ## 2.3.3.1 – Weltweite Senderlisten und WSPR
 
 - Senderliste und Radioskala enthalten weltweit Flugfunk, NDB- und VOR-Funkfeuer sowie Satelliten-Downlinks.
 - Schweizer Radio- und Fernsehstandorte, zusätzliche Kurzwellenfrequenzen, DRM, NOAA Weather Radio und Wetterfax erweitern die Auswahl.
-- Unter „Einstellungen → Senderlisten…“ lassen sich eigene CSV-Exporte von FMLIST, MWLIST, DABLIST, TVLIST und Aoki lokal verwalten.
 - Die Weltkarte zeigt auf Wunsch WSPR-Empfangswege. Beim Überfahren erscheinen Rufzeichen, Zeit, Frequenz, Signal-Rausch-Abstand und Entfernung.
 
 ## 2.3.3 – Weltkarte, DX-Cluster und Amateurfunk-Baken

@@ -57,14 +57,6 @@ Die folgenden Angaben gelten für den Stand vom 22. Dezember 2026. [Datenquellen
 
 Auf stark belegten Flugfunk-, Funkfeuer- und NOAA-Kanälen berücksichtigt die Skala ohne Textsuche höchstens zwölf Namen je Träger. Bei bekanntem Locator haben die nächstgelegenen Standorte Vorrang. Die Senderliste und die Textsuche erfassen alle passenden Einträge.
 
-## Eigene Senderlisten
-
-Unter **Einstellungen → Senderlisten…** kann je eine Datei für FMLIST, MWLIST, DABLIST, TVLIST und Aoki eingelesen, ersetzt oder entfernt werden. Die Daten bleiben im aktuellen Browserprofil und werden für die aktuelle Website in IndexedDB gespeichert. Die Anzeige nennt die Anzahl eingelesener und übersprungener Zeilen.
-
-- Unterstützt werden UTF-8 und Windows-1252 sowie Komma, Semikolon und Tabulator als Spaltentrenner. Eine einfache Kopfzeile lautet `Frequenz;Programm;Land;Ort;Lat;Lon`. Frequenz und Programm genügen. Koordinaten werden in Dezimalgrad angegeben.
-- UKW und Mittelwelle unterstützen auch FMSCAN-Userlisten in kHz. Als explizite Einheiten sind Hz, kHz und MHz möglich. Für DAB+ ist die Blockbezeichnung möglich, etwa 12C, für DVB-T/T2 der europäische UHF-Kanal von 21 bis 48.
-- Aoki erwartet `sked.csv` mit kHz, UTC-Zeitfenster, Wochentagen ab Sonntag, Land, Stationsname und Sprache.
-
 ## WSPR-Empfangswege
 
 In **Einstellungen → Weltkarte…** ist WSPR zunächst ausgeschaltet. Orange Linien verbinden gemeldete Sende- und Empfangsorte als Großkreise. Helle Punkte markieren die Empfänger. Beim Überfahren erscheinen Rufzeichen, Locator, UTC, Frequenz, Signal-Rausch-Abstand und Entfernung. Die Linien veranschaulichen Empfangsmeldungen und bilden keinen gemessenen Strahlverlauf ab.

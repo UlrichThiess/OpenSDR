@@ -50,6 +50,7 @@ function ui({ playing = false, demo = false } = {}) {
     const context = vm.createContext({ $, state, performance, updateStationBands() {}, refreshFavoriteBands() {}, radioDial:{refresh(){}}, renderStations() {}, renderKiwiThroughput, DVB_RATE: 8000000, dvb: { setRunning() {}, choices() {} }, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
         kiwiPicker: { setSocketBlocked(value) { events.push('blocked:' + value); } }, kiwiSourceName, kiwiNameDialog: { open: async name => name.slice(0, 20) },
         fetchKiwiStatus: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
+        signalCapture: { cancel() {}, kiwi() {} },
         KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },
         consoleDiagnostics: { error: (code, message) => events.push('error:' + code + ':' + message) },
         changeMode: mode => { state.mode = mode; }, tune: async hz => { state.hz = hz; }, tuner: { set: async () => {} }, selectedSource: demo ? 'demo' : 'usb', kt: x => x, document: { querySelectorAll: () => [] }, controlDefaults, receiverProfiles, usbProvider: provider, navigator: { usb }, window: { isSecureContext: true }, RSP_RATES, RTL_RATES, rspLnaMax, locale: 'de-DE',

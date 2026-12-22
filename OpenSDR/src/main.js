@@ -1,4 +1,6 @@
 import { applyHfcc } from './hfcc.js';
+import { initSignalCapture } from './signal-capture.js';
+import SignalWorker from './signal-worker.js?worker&inline';
 import { initBandMuf } from './muf-ui.js';
 import { wireBandPicker } from './band-picker.js';
 import { createStationList, favoriteStationName } from './station-list.js';
@@ -78,7 +80,6 @@ import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
 import { DisplayClock, ScopeLevels, WaterfallClock, frequencyTicks } from './scope.js';
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
-import { stationImports } from './station-import.js';
 import { worldRows } from './world-stations.js';
 import { beaconRows, catalogBands, inAmateurBand, isCatalog } from './amateur.js';
 import { createDxFeed } from './dx-cluster.js';
@@ -265,6 +266,7 @@ const radio = new Radio({ get: async () => {
     // RTL-SDR liefert je ein Byte fuer I und Q pro komplexem Sample.
     if (state.rtlRate) state.rtlRate.bytes += 2 * block.I.length;
     rfLevel.receiveSamples(block);
+    if (signalCapture.active) signalCapture.iq(block);
     if (state.mode === 'DVB') dvb?.receiveSamples(block);
     if (state.mode === 'DAB') {
         dab.receiveSamples(block);
@@ -275,6 +277,16 @@ const radio = new Radio({ get: async () => {
     }
 } })));
 const state = { hz: preferences.hz, mode: preferences.mode, playing: false, busy: false, stations: [], dxSpots: [], dabStations: [], dabEnsemble: '', stationError: '', custom: loadPresets(), favoriteSort: preferences.favoriteSort, followNow: preferences.followNow, lastRadioError: null, zoom: 2 ** preferences.controls.zoom, contrast: preferences.controls.contrast, step: preferences.step, ...preferences.scope };
+const signalCapture = initSignalCapture({
+    button: $('signal-analysis'), makeWorker: () => new SignalWorker(), notify: showMessage,
+    settings: () => state.playing && !state.busy && {
+        version: APP_VERSION, source: receiverSource(), frequencyHz: state.hz, mode: state.mode,
+        inputHz: isKiwi() ? kiwi?.inputRate : demodulator.rate, audioHz: audioPlayer.sampleRate,
+        bandwidthHz: Number($('bandwidth').value),
+        ...(state.mode === 'CW' && { cwToneHz: Number($('cw-tone').value) })
+    }
+});
+demodulator.onAudio = signalCapture.audio;
 consoleDiagnostics.context = () => ({ version: APP_VERSION, source: receiverSource(), mode: state.mode, frequencyHz: state.hz, sampleRate: Number($('sample-rate').value), receiving: state.playing });
 window.addEventListener('pagehide', () => consoleDiagnostics.flush());
 for (const event of ['online', 'offline', 'visibilitychange']) {
@@ -340,6 +352,7 @@ async function searchDabChannels() {
 }
 
 function status(label, kind = '') {
+    if (kind !== 'connected') signalCapture.cancel();
     if (kind !== 'connected') { audioPlayer.analysis.reset(); audioPlayer.filter.reset(); rfLevel.reset(); }
     $('source').disabled = kind === 'busy';
     sourceMenu?.setBusy(kind === 'busy');
@@ -824,7 +837,7 @@ async function startKiwi(audioReady) {
         if (statusData.status !== 'available') throw new Error(statusData.status);
         clearCharts(); rds.reset(); clearRds();
         audioPlayer.setDigital(true);
-        kiwi = new KiwiClient({ url: reply.connectionUrl, player: audioPlayer,
+        kiwi = new KiwiClient({ url: reply.connectionUrl, player: audioPlayer, onSamples: signalCapture.kiwi,
             view: () => ({ ...plotBounds(state.hz), resolution: spec.length }),
             tuning: () => ({ hz: state.hz, mode: state.mode, bandwidth: Number($('bandwidth').value), cw: Number($('cw-tone').value) }),
             onError: error => {
@@ -2296,14 +2309,7 @@ const axisObserver = new ResizeObserver(setAxes);
 for (const id of ['spectrum', 'waterfall']) axisObserver.observe($(id));
 renderPresets();
 updateStationBands();
-const stationsLoaded = loadStations().then(() => {
-    radioDial.refresh();
-    stationImports($('settings-lists'),state.stations,rows => {
-        state.stations = rows;
-        renderStations();
-        radioDial.refresh();
-    });
-});
+const stationsLoaded = loadStations().then(() => radioDial.refresh());
 requestAnimationFrame(loop);
 let waitingForAudio = null;
 const updateDx = createDxFeed((rows, error, last) => {

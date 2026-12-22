@@ -54,8 +54,8 @@ const waterfallTimeout = 5000;
 const waterfallBins = 1024 * 2 ** 14;
 
 export class KiwiClient {
-    constructor({ url, player, tuning, view, onError, onSpectrumStatus = () => {}, makeSocket = url => new WebSocket(url) }) {
-        Object.assign(this, { url, player, tuning, view, onError, onSpectrumStatus, makeSocket });
+    constructor({ url, player, tuning, view, onError, onSamples, onSpectrumStatus = () => {}, makeSocket = url => new WebSocket(url) }) {
+        Object.assign(this, { url, player, tuning, view, onError, onSamples, onSpectrumStatus, makeSocket });
         this.trace = new KiwiAnalysis();
         this.session = Date.now() + Math.floor(Math.random() * 1000); this.closed = false;
         this.sampleVersion = 0; this.sampleTime = 0; this.maxFrequency = 30000000; this.calibration = 0;
@@ -233,6 +233,7 @@ export class KiwiClient {
                 this.trace.audio = { inputHz: rate, outputHz: this.player.sampleRate,
                     targetMs: player?.targetBuffer * 1000, limitMs: player?.maxBuffer * 1000,
                     baseLatencyMs: player?.context?.baseLatency * 1000, outputLatencyMs: player?.context?.outputLatency * 1000 };
+                this.inputRate = rate;
                 this.readySound = true; this.resampler = new KiwiResampler(rate, this.player.sampleRate);
                 for (const command of ['SET ident_user=OpenSDR', 'SET compression=0', 'SET squelch=0 max=0',
                     'SET genattn=0', 'SET gen=0 mix=-1', 'SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50']) this.send(socket, command);
@@ -261,6 +262,7 @@ export class KiwiClient {
                 this.resampler.reset();
             }
             this.sequence = message.sequence; this.lastAudio = Date.now(); this.db = message.db;
+            this.onSamples?.(message.samples,sequenceGap);
             const audio = this.resampler.process(message.samples);
             const timing = this.player.play(audio, audio);
             this.trace.packet('SND', { bytes, sequence: message.sequence, sequenceGap,

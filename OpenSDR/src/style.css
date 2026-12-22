@@ -55,6 +55,9 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .button-primary.active { background: #293d4d; color: #eff8ff; box-shadow: inset 0 0 0 1px #547286; }
 .button-icon { margin-right: 8px; font-size: 11px; }
 .button-quiet { border: 1px solid #3c5264; background: #223344; color: #54d9c8; white-space: nowrap; }
+#signal-analysis { display: grid; align-content: center; white-space: nowrap; }
+#signal-analysis::after { content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; }
+#signal-analysis[aria-pressed=true] { color: #ffd181; border-color: #bd9151; background: #422f19; font-variant-numeric: tabular-nums; }
 .mute-button[aria-pressed=true] { border-color: #ffd181; background: #4a3825; color: #ffd181; }
 main { padding: 12px 0 20px; }
 .section-label { display: block; color: #60d9ce; font-size: 10px; font-weight: 700; letter-spacing: .13em; }
@@ -1037,18 +1040,6 @@ main { padding: 6px 0; min-width: 0; }
 .muf-dialog .kiwi-heading button { min-width: 32px; min-height: 30px; }
 .muf-time { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; color: #b6cadd; }
 .muf-dialog button:enabled:hover { background: #305170; }
-.station-import {
-    width: min(620px,95vw); max-height: 90dvh; padding: 18px; color: #e9f1fb;
-    background: #162330; border: 1px solid #53697c; border-radius: 10px;
-}
-.station-import::backdrop { background: #050c16bf; }
-.station-import > div { display: grid; grid-template-columns: 1fr 1.4fr auto auto; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #334956; }
-.station-import button { padding: 6px 10px; font-size: 13px; }
-.station-import output, .station-import p { font-size: 13px; color: #b6cadd; }
-.station-import input[hidden] { display: none; }
-@media (max-width: 570px) {
-    .station-import > div { grid-template-columns: 1fr 1fr; }
-}
 .muf-toolbar {
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; color: #b6cadd;
     overflow: clip; overflow-clip-margin: 4px;

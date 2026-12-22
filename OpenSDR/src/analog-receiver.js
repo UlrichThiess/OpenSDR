@@ -85,6 +85,7 @@ export class AnalogReceiver {
         for (const data of result.messages) if (data.tmc) this.health.tmc(data.tmc);
         const outputAt = measuredReply ? performance.now() : 0;
         this.rds.stationName = result.stationName;
+        this.onAudio?.(result.left);
         this.player.playProcessed(result.left, result.right);
         for (const data of result.messages) this.rds.onData(data);
         if (measuredReply) diagnostics.record('Audioausgabe + RDS-Anzeige Hauptthread', performance.now() - outputAt);

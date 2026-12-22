@@ -131,7 +131,7 @@
         </div>
         <div class="message-slot"><div id="news-ticker" class="news-ticker" role="status" aria-live="polite" hidden><div class="news-ticker-viewport"><div class="news-ticker-track"></div></div></div><div class="message" id="message" hidden><span id="message-text" role="status" aria-live="polite"></span></div></div>
       </div>
-      <div class="topbar-right"><button id="audio-mute" aria-keyshortcuts="M" class="button button-quiet mute-button" type="button" aria-pressed="false">Stumm</button><div class="settings-dropdown">
+      <div class="topbar-right"><button id="signal-analysis" type="button" class="button button-quiet" aria-pressed="false">Signal analysieren</button><button id="audio-mute" aria-keyshortcuts="M" class="button button-quiet mute-button" type="button" aria-pressed="false">Stumm</button><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
         <div id="settings-menu" class="settings-menu" role="dialog" aria-labelledby="settings-button" hidden>
           <div class="source-select"><span>Quelle</span><input id="source" type="hidden" value="usb" />
@@ -156,7 +156,6 @@
           <label class="source-select"><span>Locator</span><output id="locator-countries" for="band-locator"></output><input id="band-locator" type="text" spellcheck="false" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="JN37SV" /></label>
           <label class="source-select"><span>Umkreis (km)</span><input id="band-radius" type="number" min="0" step="1" inputmode="numeric" placeholder="0" disabled /></label>
           <button id="settings-muf" type="button" aria-haspopup="dialog" aria-controls="muf-dialog">Weltkarte…</button>
-          <button id="settings-lists" type="button" aria-haspopup="dialog" aria-controls="station-import">Senderlisten…</button>
           <div class="settings-divider" role="separator"></div>
           <button id="settings-load" type="button">Laden…</button>
           <button id="settings-save" type="button">Sichern…</button>

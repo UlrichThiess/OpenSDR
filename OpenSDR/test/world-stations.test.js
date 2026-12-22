@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import data from '../public/world-stations.json' with { type:'json' };
-import { worldRows, parseStationFile, combineStations } from '../src/world-stations.js';
+import { worldRows } from '../src/world-stations.js';
 import { stationIndex, dialPlan, dialEntries } from '../src/radio-dial-data.js';
 import { stationHelp } from '../src/station-view.js';
 import { matchingStations, stationMode, isOnAir } from '../src/stations.js';
@@ -100,29 +100,9 @@ test('DRM und Aoki mit UTC-Wochentagen, NOAA mit FAX-Mittenfrequenz und passende
     assert.match(stationHelp(fax),/3855 kHz/);
     assert.ok(dial(3853100,'DDH3').some(c=>c.target.mode==='USB'));
     assert.equal(get('SVJ4','fax').khz,4481);
-    const {records:[a]} = parseStationFile('aoki','3910;1400-2230;1;IRL;Radio test;English;;;');
+    const a = rows.find(row=>row.station==='ReflectionsEurope' && row.khz===3910);
     assert.equal(a.days,'7');
     assert.ok(isOnAir(a,new Date('2026-12-20T16:00:00Z')));
     assert.ok(!isOnAir(a,new Date('2026-12-21T16:00:00Z')));
     assert.equal(get('CHU Canada','sw').khz,3330);
-});
-
-test('Private Listen mit Tabellenkopf, Dezimalkomma oder kHz-Userlist, keine leeren Importzeilen', () => {
-    const cases = [
-        ['fm','99000;D;German;Radio FM;FM;Ort;47.1;7.2;;;;;;;RADIO;D000;;1',99000,'WBFM'],
-        ['mw','999;GB;English;Gold;AM;London;51;-1;;;;;;;;2000-2100;1234567;;;1',999,'AM'],
-        ['dab','Block;Ensemble;Land;Ort\n12C;Digital;CH;Basel',227360,'DAB'],
-        ['tv','Kanal\tProgramm\tLand\n34\tTV A\tDE',578000,'DVB'],
-        ['fm','Frequenz MHz;Programm;Ort\n"97,7";"Test; eins";Ort',97700,'WBFM']
-    ];
-    for (const [kind,csv,khz,mode] of cases) {
-        const {records:[r]}=parseStationFile(kind,csv);
-        assert.equal(r.khz,khz);
-        assert.equal(stationMode(r),mode);
-        assert.equal(dial(khz*1000,r.station,stationIndex([r]))[0].target.mode,mode);
-        assert.equal(combineStations([r],new Map([[kind,{records:[r]}]])).length,1);
-    }
-    for (const bad of ['','not a list','kHz;station\nNaN;Broken','999999999;Broken']) {
-        assert.throws(()=>parseStationFile('fm',bad));
-    }
 });

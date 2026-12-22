@@ -8,6 +8,18 @@ OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RS
 
 Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
 
+## Signal analysieren
+
+Während des Empfangs das unbekannte Signal abstimmen und in der Kopfzeile **Signal analysieren** wählen. Die Prozentanzeige folgt den tatsächlich erfassten Abtastwerten. Ein zweiter Klick, ein Frequenzwechsel oder das Stoppen des Empfangs bricht die Aufnahme ab.
+
+Nach höchstens 20 Sekunden Aufnahmezeit erstellt der Browser eine ZIP-Datei zum Herunterladen. Sie kann zur Bestimmung der Betriebsart und zur Entwicklung eines Decoders im Chat angehängt werden. OpenSDR überträgt die Aufnahme nicht. Die Datei kann hörbare Inhalte enthalten. Empfängeradresse, Seriennummer und Locator werden nicht gespeichert.
+
+- **RTL-SDR, RSPduo und Testsignal** liefern eine auf die eingestellte Frequenz zentrierte `iq.wav` mit I links und Q rechts. Bei schmalen Signalen reduziert ein Tiefpass mit anschließender Abtastratenreduktion die Dateigröße. Pro Aufnahme sind höchstens vier Millionen komplexe Abtastwerte möglich. DAB und DVB behalten die volle Abtastrate. Bei analogen Betriebsarten liegt außerdem der linke Audiokanal vor dem Lautstärkeregler als `audio.wav` bei.
+- **KiwiSDR** liefert `audio.wav` in der ursprünglichen Audioabtastrate vor der lokalen Filterung. Modulation und Bandbreite am KiwiSDR bestimmen, welcher Teil des Signals enthalten ist.
+- **signal.json** dokumentiert die Frequenz, die eingestellte Betriebsart, die Bandbreite, den UTC-Start, Abtastraten und markante Frequenzen. **spectrum.csv** enthält die mittleren relativen Leistungen je Frequenz. Die Frequenzachse zeigt bei I/Q den Abstand zur Empfangsfrequenz und bei KiwiSDR die Audiofrequenz. Wenn der Browser die Bildausgabe im Worker unterstützt, enthält die ZIP-Datei auch **waterfall.png**.
+
+Die eingestellte Betriebsart ist eine Empfangseinstellung. Die Identifikation des tatsächlichen Signals erfolgt anhand der Aufzeichnung.
+
 ## Version und Updates
 
 Neben **OpenSDR** in der Kopfzeile steht die installierte Version. Beim Öffnen und per Klick auf den Prüfstatus wird das neueste reguläre GitHub-Release im Hintergrund abgefragt. Ist es neuer, erscheint **Version … verfügbar** als Download-Link; der Prüfbutton wird dann ausgeblendet. Offline oder bei einem GitHub-API-Limit steht dort **Prüfung nicht möglich**. Die Abfrage wartet höchstens sechs Sekunden und blockiert weder Seitenaufbau noch Empfang. Es werden keine Updates automatisch installiert und keine Empfangsdaten übertragen.
