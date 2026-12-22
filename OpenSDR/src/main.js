@@ -2194,6 +2194,7 @@ function loop(time) {
         if (drawing && measuring) performanceDiagnostics.mark('Signal + Wasserfall');
     }
     if (drawing) {
+        if (state.mode === 'RTTY') rtty.paint(time);
         audioView.paint(time, Date.now());
         if (measuring) performanceDiagnostics.mark('Audioanzeige + FFT');
         audioFilterView.paint();

@@ -279,6 +279,19 @@ test('Kein Wiederaufbau bei einem ausdruecklich deaktivierten Wasserfall', async
     assert.deepEqual(f.notices, ['spectrumMissing']);
 });
 
+test('Kiwi plant Ton vor der RTTY-Auswertung ein und liefert unveraenderte Originalsamples', async t => {
+    const f = connection(t), calls = [];
+    f.sockets[0].setup();
+    f.client.onSamples = (samples, gap) => {
+        calls.push({ played: f.played.length, gap, samples });
+    };
+    const snd = await f.play();
+    snd.push(audio(3));
+    assert.deepEqual(calls.map(c=>[c.played,c.gap]),[[1,false],[2,true]]);
+    assert.deepEqual(calls[0].samples,decodeKiwiMessage(audio()).samples);
+    assert.ok(f.played[0].length > calls[0].samples.length);
+});
+
 test('Kiwi-Analyse trennt Paketabstand, Sequenzluecke, leeren Puffer und verzoegertes Zeichnen', async t => {
     const f = connection(t), trace = f.client.trace, wf = f.sockets[0];
     let time = 0;

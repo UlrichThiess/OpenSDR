@@ -18,7 +18,7 @@ In der Senderliste nach **DDH47** suchen und **DWD 2 Pinneberg** auf **147,3 kHz
 | DDH9 | 11.039 kHz | 50 | 450 Hz | 375 und 825 Hz | 1.000 Hz |
 | DDH8 | 14.467,3 kHz | 50 | 450 Hz | 375 und 825 Hz | 1.000 Hz |
 
-**Baud/Abstand** und **Polarität** zeigen bei **Auto** in Klammern das gewählte Frequenzprofil und die erkannte Polarität. Der Prozentbalken in der Kopfzeile zeigt, wie deutlich sich die beiden Töne in den Datenbits der letzten Zeichen unterscheiden. Bei fehlender Synchronisation fällt er auf null. Auch bei einem hohen Wert können Zeichenfehler auftreten.
+**Baud / Shift** und **Polarität** zeigen bei **Auto** in Klammern das gewählte Frequenzprofil und die erkannte Polarität. Der Shift ist die Frequenzdifferenz der beiden Töne. Bei DDH47 beträgt sie 85 Hz. Das Erklärungsfenster des Qualitätsbalkens nennt den Synchronstatus und beide Audiofrequenzen. Der Prozentbalken in der Kopfzeile zeigt, wie deutlich sich die beiden Töne in den Datenbits der letzten Zeichen unterscheiden. Bei fehlender Synchronisation fällt er auf null. Auch bei einem hohen Wert können Zeichenfehler auftreten.
 
 Die Taste **R** aktiviert RTTY auf der eingestellten Frequenz. Auf die Mitte zwischen beiden Trägern abstimmen. Außerhalb der drei DWD-Frequenzen beginnt die Automatik mit 45,45 Baud und 170 Hz Tonabstand. Baudrate und Tonabstand lassen sich als Paar wählen. Das zweite Menü legt die Polarität fest. Bei fehlerhafter Ausgabe ist neben der Automatik auch **Normal** oder **Invertiert** möglich.
 

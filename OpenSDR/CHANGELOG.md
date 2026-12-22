@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.3.7 – RTTY und KiwiSDR-Audio
+
+- Synchronstatus und Audiofrequenzen stehen im Erklärungsfenster des Qualitätsbalkens. Die Auswahlfelder heißen **Baud / Shift** und **Polarität**.
+- OpenSDR plant die Wiedergabe jedes KiwiSDR-Audioblocks vor der RTTY-Auswertung ein. Fenster, Laufband und Qualitätsbalken werden unabhängig vom Eintreffen der Audiopakete aktualisiert.
+
 ## 2.3.3.6 – RTTY-Anzeige und Fensterwahl
 
 - **Alle Fenster** ist standardmäßig ausgeschaltet. Bestehende Einstellungen und Sicherungen behalten ihre bisherige Wirkung.

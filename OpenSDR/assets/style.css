@@ -550,7 +550,6 @@ main { padding: 6px 0; min-width: 0; }
 #rtty-caption { font-size: 11px; text-align: right; overflow-wrap: anywhere; white-space: normal; padding: 0 2px; max-width: 100%; }
 .rtty-settings { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); align-items: center; gap: 5px 8px; font-size: 12px; }
 .rtty-settings label { color: #bcd0df; }
-.rtty-settings label::after { content: ' :'; }
 .rtty-settings select { min-width: 0; width: 100%; padding: 4px; font-size: 12px; background: #1b2b3b; border: 1px solid #394d60; color: #e5f1f8; border-radius: 5px; }
 @container (max-width: 300px) {
     [data-panel=rtty] .panel-bar .panel-toggle { flex-basis: 24px; width: 24px; }
@@ -559,8 +558,6 @@ main { padding: 6px 0; min-width: 0; }
     .rtty-settings { column-gap: 3px; font-size: 11px; }
     .rtty-settings select { padding-inline: 1px; font-size: 11px; }
 }
-.rtty-state { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px; font-size: 11px; color: #a7bdd3; }
-#rtty-status[data-sync="true"] { color: #60d9b7; }
 #rtty-text { flex: 1 1 auto; min-height: 50px; overflow: auto; margin: 0; padding: 8px; border-radius: 5px;
     background: #0c1521; color: #d3eee7; font: 13px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap;
     overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }

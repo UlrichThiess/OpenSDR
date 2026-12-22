@@ -12,7 +12,7 @@ const labels = {
     auto:['Auto','Auto','Auto','Auto','Auto','Auto','Auto','Auto'],
     normal:['Normal','Normal','Normale','Normale','Normal','Normaal','Normalna','Normal'],
     reverse:['Invertiert','Inverted','Inversée','Invertita','Invertida','Omgekeerd','Odwrócona','Invertida'],
-    profile:['Baud/Abstand','Baud/shift','Baud/écart','Baud/scarto','Baudios/desvío','Baud/afstand','Bod/odstęp','Baud/desvio'],
+    profile:['Baud / Shift','Baud / Shift','Baud/écart','Baud/scarto','Baudios/desvío','Baud/afstand','Bod/odstęp','Baud/desvio'],
     quality:['RTTY-Signalqualität','RTTY signal quality','Qualité du signal RTTY','Qualità del segnale RTTY','Calidad de señal RTTY','RTTY-signaalkwaliteit','Jakość sygnału RTTY','Qualidade do sinal RTTY'],
     qualityHelp:[
         'Der Prozentwert zeigt, wie deutlich sich die beiden Töne in den Datenbits der letzten Zeichen unterscheiden. Ohne Synchronisation fällt der Wert auf null. Die Zeichenfehlerrate lässt sich daraus nicht ablesen.',
@@ -37,7 +37,7 @@ const auto = result => result ? label('auto')+' ('+result+')' : label('auto');
 // letzte Text zum Lesen und Kopieren stehen. Paketluecken trennen Zeichen.
 export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
     const profile = $('rtty-profile'), polarity = $('rtty-polarity'), caption = $('rtty-caption');
-    const status = $('rtty-status'), tones = $('rtty-tones'), output = $('rtty-text');
+    const output = $('rtty-text');
     const copy = $('rtty-copy'), clear = $('rtty-clear');
     const quality = $('rtty-quality');
     quality.setAttribute('aria-label',label('quality'));
@@ -51,7 +51,11 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
         }
     });
     let active, running, source, hz, selected, decoder, rate, gaps, lastQuality, lastSign;
+    let tones = '', pending = '', dirty = false, nextPaint = 0;
+    let selectedPolarity, tickerStart = null;
     const setText = text => {
+        pending = '';
+        tickerStart = null;
         const follow = output.scrollTop + output.clientHeight >= output.scrollHeight-12;
         output.textContent = text.slice(-32000);
         if (follow) output.scrollTop = output.scrollHeight;
@@ -71,12 +75,16 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
             lastSign = sign;
         }
         const text = !running ? label('idle') : !sign ? label('waiting') : label('synced');
-        if (status.textContent !== text) {
-            status.textContent = text;
-            status.dataset.sync = String(Boolean(sign));
-        }
+        const detail = tones ? text+'\n'+tones : text;
+        if (quality.dataset.helpDetail !== detail) quality.dataset.helpDetail = detail;
     }
     function reset() {
+        // Noch nicht gezeichnete Zeichen auch nach Empfangsstopp erhalten.
+        if (pending) setText(output.textContent+pending);
+        dirty = false;
+        tickerStart = null;
+        selectedPolarity = polarity.value;
+        nextPaint = 0;
         menu.close();
         decoder = gaps = undefined;
         onReset();
@@ -85,7 +93,7 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
     function settings() {
         if (!active) return;
         selected = profile.value === 'auto' ? rttyProfile(hz) : rttyProfiles[Number(profile.value)];
-        tones.textContent = rttyTones(selected).map(value=>number.format(value)).join(' / ')+' Hz';
+        tones = rttyTones(selected).map(value=>number.format(value)).join(' / ')+' Hz';
         reset();
         onProfile(selected);
     }
@@ -132,15 +140,33 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
             const gap = typeof gapCount === 'boolean' ? gapCount : gaps != null && gapCount > gaps;
             gaps = gapCount;
             if (!decoder || rate !== sampleRate || gap) {
-                if (decoder) onReset();
+                if (decoder) tickerStart = pending.length;
                 rate = sampleRate;
-                decoder = new RttyDecoder(rate,selected,polarity.value);
+                decoder = new RttyDecoder(rate,selected,selectedPolarity);
             }
+            // Keine DOM-Zugriffe im Audiopfad. Auch bei ruhender Anzeige
+            // im Hintergrund bleibt der Textpuffer begrenzt.
             const text = decoder.push(samples);
             if (text) {
-                setText(output.textContent+text);
-                onText(text);
+                pending += text;
+                if (pending.length > 32000) {
+                    if (tickerStart !== null) tickerStart = Math.max(0,tickerStart-(pending.length-32000));
+                    pending = pending.slice(-32000);
+                }
             }
+            dirty = true;
+        },
+        paint(time) {
+            if (!dirty || time < nextPaint) return;
+            dirty = false;
+            nextPaint = time + 100;
+            if (tickerStart !== null) onReset();
+            if (pending) {
+                const text = pending.slice(tickerStart ?? 0);
+                setText(output.textContent+pending);
+                if (text) onText(text);
+            }
+            tickerStart = null;
             updateStatus();
         }
     };
