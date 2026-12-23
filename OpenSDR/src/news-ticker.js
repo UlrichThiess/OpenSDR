@@ -63,7 +63,7 @@ export function initNewsTicker(element, enabled = true) {
     element.hidden = !enabled;
     // Kurze Abschnitte puffern, ohne bei jedem Zeichen die Frist neu zu starten.
     // Bei reduzierter Bewegung weiterhin ganze Zeilen zum Lesen stehen lassen.
-    const rttyWideGap = ' '.repeat(4), rttyLineGap = ' '.repeat(16), broadcastLineGap = ' '.repeat(6);
+    const rttyWideGap = ' '.repeat(4), rttyLineGap = ' '.repeat(8), broadcastLineGap = ' '.repeat(6);
     let chunk = '', separator = '', spaces = '', chunkTimer;
     const discardText = () => {
         clearTimeout(chunkTimer);

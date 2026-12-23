@@ -116,7 +116,7 @@ test('RTTY verwirft vorgemerkte Abschnitte beim Abschalten und Senderwechsel', t
     assert.deepEqual(f.nodes.map(n=>n.textContent),['DWD 2 PINNEBERG']);
     f.ticker.addRtty('47');
     t.mock.timers.tick(1200);
-    assert.deepEqual(f.nodes.map(n=>n.textContent),['DWD 2 PINNEBERG',' '.repeat(16)+'DDH47']);
+    assert.deepEqual(f.nodes.map(n=>n.textContent),['DWD 2 PINNEBERG',' '.repeat(8)+'DDH47']);
     f.ticker.addRtty('ALT');
     f.ticker.setEnabled(false);
     f.ticker.addRtty('AUS\n');
@@ -128,7 +128,7 @@ test('RTTY verwirft vorgemerkte Abschnitte beim Abschalten und Senderwechsel', t
     f.ticker.addRtty('NEU\n');
     assert.deepEqual(f.nodes.map(n=>n.textContent),['NEU']);
     f.ticker.addRtty('X'.repeat(80));
-    assert.equal(f.nodes.at(-1).textContent,' '.repeat(16)+'X'.repeat(80));
+    assert.equal(f.nodes.at(-1).textContent,' '.repeat(8)+'X'.repeat(80));
 });
 
 test('RTTY laeuft schon vor dem Zeilenende von rechts ein, auch nach laengeren Pausen',t=>{
@@ -153,7 +153,7 @@ test('RTTY laeuft schon vor dem Zeilenende von rechts ein, auch nach laengeren P
     assert.ok(f.x()+50+parseFloat(f.nodes[2].style.marginLeft)>=f.viewport.clientWidth-1e-8);
     f.ticker.addRtty('DDH');
     t.mock.timers.tick(400);
-    assert.equal(f.nodes[3].textContent,' '.repeat(16)+'DDH');
+    assert.equal(f.nodes[3].textContent,' '.repeat(8)+'DDH');
     assert.equal(f.nodes[3].style.marginLeft,'0px');
     f.ticker.reset();
 });
@@ -193,11 +193,11 @@ test('RTTY mit reduzierter Bewegung zeigt ganze Zeilen statt einzelner Zeichen',
     f.ticker.reset();
 });
 
-test('RTTY zeigt einzelne Leerzeichen, Mehrfachabstaende mit vier und Zeilenwechsel mit 16 Leerzeichen', t=>{
+test('RTTY zeigt einzelne Leerzeichen, Mehrfachabstaende mit vier und Zeilenwechsel mit acht Leerzeichen', t=>{
     t.mock.timers.enable({apis:['setTimeout']});
     const f = fixture(t);
     const text = () => f.nodes.map(node=>node.textContent).join('');
-    const gap = ' '.repeat(16);
+    const gap = ' '.repeat(8);
     const wide = ' '.repeat(4);
     const first = ['A B','C','D','E'].join(wide);
     f.ticker.addRtty('A B  C   D ');
@@ -209,7 +209,7 @@ test('RTTY zeigt einzelne Leerzeichen, Mehrfachabstaende mit vier und Zeilenwech
     t.mock.timers.tick(1300);
     f.ticker.addRtty('    Z\n');
     assert.equal(text(),first+gap+'E'+gap+'E'+gap+'X'.repeat(80)+'Y'+wide+'Z');
-    for (const [source, spaces, width] of [['RTTY',4,16],['DLS',2,6]]) {
+    for (const [source, spaces, width] of [['RTTY',4,8],['DLS',2,6]]) {
         f.ticker.reset();
         f.ticker.add(source,'A  B              C   \r\n  D');
         assert.equal(text(),['A','B','C'].join(' '.repeat(spaces))+' '.repeat(width)+'D');
@@ -224,14 +224,14 @@ test('RTTY erkennt zwei Leerzeichen auch beiderseits einer Ausgabepause',t=>{
     f.ticker.addRtty(' DE DL1ABC  \r');
     t.mock.timers.tick(450);
     f.ticker.addRtty('\n   599\n');
-    assert.equal(f.nodes.map(node=>node.textContent).join(''),'CQ    DE DL1ABC'+' '.repeat(16)+'599');
+    assert.equal(f.nodes.map(node=>node.textContent).join(''),'CQ    DE DL1ABC'+' '.repeat(8)+'599');
 });
 
-test('RTTY fasst Leerzeilen auch ueber Paketgrenzen zu genau 16 Leerzeichen zusammen',t=>{
+test('RTTY fasst Leerzeilen auch ueber Paketgrenzen zu genau acht Leerzeichen zusammen',t=>{
     t.mock.timers.enable({apis:['setTimeout']});
     const f = fixture(t);
     const parts = ['A  \r','\n\n  ','\r   \r\n',' '.repeat(60),'\n   B\n'];
-    const expected = 'A'+' '.repeat(16)+'B';
+    const expected = 'A'+' '.repeat(8)+'B';
     for (const part of parts) {
         f.ticker.addRtty(part);
         t.mock.timers.tick(450);
@@ -240,6 +240,20 @@ test('RTTY fasst Leerzeilen auch ueber Paketgrenzen zu genau 16 Leerzeichen zusa
     f.ticker.reset();
     f.ticker.add('RTTY',parts.join(''));
     assert.equal(f.nodes[0].textContent,expected);
+});
+
+test('RTTY zeigt bei beliebiger Paketaufteilung hoechstens acht Leerzeichen am Stueck',t=>{
+    t.mock.timers.enable({apis:['setTimeout']});
+    const f = fixture(t);
+    const input = 'A B  C'+' '.repeat(70)+'D  \r\n   \n  E\n';
+    for (let split=1;split<input.length;split++) {
+        f.ticker.reset();
+        f.ticker.addRtty(input.slice(0,split));
+        t.mock.timers.tick(450);
+        f.ticker.addRtty(input.slice(split));
+        const text = f.nodes.map(node=>node.textContent).join('');
+        assert.equal(text,'A B    C    D'+' '.repeat(8)+'E','Paketgrenze bei '+split);
+    }
 });
 
 test('Laufband fuer WFM, DAB und RTTY, Werbung nur fuer WFM und DAB, Schalterwerte bleiben erhalten', () => {

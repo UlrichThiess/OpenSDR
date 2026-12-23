@@ -440,10 +440,10 @@ export const interfaceHelp = [
     {
         id: 'news-ticker',
         text: {
-            de: 'Hier laufen decodierte RTTY-Zeilen und neue RDS-, DLS-, TMC- und TPEG-Meldungen von rechts nach links. Rundfunkmeldungen erscheinen nur einmal. Bei RTTY werden mehrere Leerzeichen zu vier. Ein oder mehrere Zeilenwechsel ergeben 16 Leerzeichen. In den Einstellungen kann das Laufband deaktiviert werden. Dabei wird auch der Rahmen ausgeblendet.',
-            en: 'New RDS/DLS, RTTY and TMC/TPEG messages scroll here from right to left. Broadcast messages appear once. In RTTY, runs of two or more spaces appear as four spaces and one or more line breaks as 16 spaces. The ticker can be disabled in Settings. This also hides its frame.',
-            fr: 'Les nouveaux messages RDS/DLS, RTTY et TMC/TPEG défilent ici de droite à gauche. Les messages radio ne sont affichés qu’une fois. En RTTY, plusieurs espaces consécutives deviennent quatre espaces. Un ou plusieurs sauts de ligne donnent 16 espaces. Le bandeau peut être désactivé dans les réglages. Son cadre est également masqué.',
-            it: 'Qui i nuovi messaggi RDS/DLS, RTTY e TMC/TPEG scorrono da destra a sinistra. I messaggi radio appaiono una volta. In RTTY, due o più spazi consecutivi diventano quattro e uno o più ritorni a capo equivalgono a 16 spazi. Il notiziario può essere disattivato nelle impostazioni. Anche il bordo viene nascosto.'
+            de: 'Hier laufen decodierte RTTY-Zeilen und neue RDS-, DLS-, TMC- und TPEG-Meldungen von rechts nach links. Rundfunkmeldungen erscheinen nur einmal. Bei RTTY werden mehrere Leerzeichen zu vier. Ein oder mehrere Zeilenwechsel ergeben 8 Leerzeichen. In den Einstellungen kann das Laufband deaktiviert werden. Dabei wird auch der Rahmen ausgeblendet.',
+            en: 'New RDS/DLS, RTTY and TMC/TPEG messages scroll here from right to left. Broadcast messages appear once. In RTTY, runs of two or more spaces appear as four spaces and one or more line breaks as 8 spaces. The ticker can be disabled in Settings. This also hides its frame.',
+            fr: 'Les nouveaux messages RDS/DLS, RTTY et TMC/TPEG défilent ici de droite à gauche. Les messages radio ne sont affichés qu’une fois. En RTTY, plusieurs espaces consécutives deviennent quatre espaces. Un ou plusieurs sauts de ligne donnent 8 espaces. Le bandeau peut être désactivé dans les réglages. Son cadre est également masqué.',
+            it: 'Qui i nuovi messaggi RDS/DLS, RTTY e TMC/TPEG scorrono da destra a sinistra. I messaggi radio appaiono una volta. In RTTY, due o più spazi consecutivi diventano quattro e uno o più ritorni a capo equivalgono a 8 spazi. Il notiziario può essere disattivato nelle impostazioni. Anche il bordo viene nascosto.'
         }
     },
     {
