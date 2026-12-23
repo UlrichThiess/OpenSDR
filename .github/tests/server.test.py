@@ -69,11 +69,10 @@ class Deployment(unittest.TestCase):
         path = '/api/wam-ipe/'
         self.assertEqual(server.ipe_url(path+'wrs/2026122309/202612231020.nc', now),
                          'https://nomads.ncep.noaa.gov/pub/data/nccf/com/wfs/prod/wrs.20261223/06/wrs.t06z.ipe05.20261223_102000.nc')
-        self.assertTrue(server.ipe_url(path+'wfs/2026122300/202612250000.nc', now).endswith('wfs.t00z.ipe05.20261225_000000.nc'))
-        for invalid in ['https://example.org/', '../wfs/2026122300/202612231020.nc',
-                        'wfs/2026122300/202612250010.nc', 'wfs/2026122300/202612230007.nc',
-                        'wfs/2026122210/202612231000.nc', 'wfs/2026122312/202612231400.nc',
-                        'wfs/2026122306/202612230500.nc', 'wrs/2026122306/202612230610.nc']:
+        for invalid in ['https://example.org/', '../wrs/2026122309/202612231020.nc',
+                        'wfs/2026122306/202612231020.nc', 'wrs/2026122309/202612231030.nc',
+                        'wrs/2026122309/202612230910.nc', 'wrs/2026122309/202612231007.nc',
+                        'wrs/2026122306/202612231020.nc', 'wrs/2026122315/202612231020.nc']:
             with self.subTest(path=invalid), self.assertRaises(ValueError):
                 server.ipe_url(path+invalid,now)
         with patch.object(server,'load_ipe') as loader:
@@ -81,11 +80,11 @@ class Deployment(unittest.TestCase):
             loader.assert_not_called()
             with patch.object(server,'ipe_url',return_value='fixed'):
                 loader.return_value = b'CDF\x02'
-                status, headers, body = request(path+'wfs/2026122300/202612250000.nc')
+                status, headers, body = request(path+'wrs/2026122309/202612231020.nc')
                 self.assertEqual((status,body),(200,b'CDF\x02'))
                 self.assertIn(b'application/x-netcdf',headers)
                 loader.side_effect = OSError('offline')
-                self.assertEqual(request(path+'wfs/2026122300/202612250000.nc')[0],502)
+                self.assertEqual(request(path+'wrs/2026122309/202612231020.nc')[0],502)
 
     def test_iis_startdokument_und_git_schutz(self):
         config = ET.parse(ROOT / 'web.config').getroot()

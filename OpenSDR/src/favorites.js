@@ -29,7 +29,7 @@ function normalizeRttySettings(value) {
 export function normalizeFavorites(value) {
     if (!Array.isArray(value)) return [];
     return value.filter((row) => row && Number.isFinite(row.hz) && row.hz >= 100000 && row.hz <= 1766000000 && typeof row.name === 'string' && row.name.trim())
-        .slice(0, 30).map(row => {
+        .map(row => {
             const mode = ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'RTTY', 'DAB', 'DVB'].includes(row.mode) ? row.mode : 'AM';
             const preset = { name:row.name.trim().slice(0,32), hz:Math.round(row.hz), mode };
             if (['DAB','DVB'].includes(mode) && Number.isInteger(row.service) && row.service>=0 && row.service<=65535) preset.service = row.service;
@@ -39,6 +39,20 @@ export function normalizeFavorites(value) {
             }
             return preset;
         });
+}
+
+// Nur beim Bearbeiten den ausgewaehlten Eintrag ersetzen. Beim Hinzufuegen
+// weder den ersten Sender der Sortierung noch einen gleichnamigen entfernen.
+export function saveStationFavorite(items, preset, original, sort, plan) {
+    const next = [...items];
+    if (original) {
+        const index = next.indexOf(original);
+        if (index < 0) return null;
+        next[index] = preset;
+    } else {
+        next.push(preset);
+    }
+    return sortFavorites(next, sort, plan);
 }
 
 export function isFavoriteActive(preset, { hz, mode, service = null, name = '' }) {

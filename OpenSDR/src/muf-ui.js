@@ -1,8 +1,7 @@
 import { locatorCenter, locatorAt, greatCircleRoute } from './locator.js';
 import { mufFeed, cachedMuf, mufBandState, mufLevels, fof2Levels } from './muf.js';
 import { mapColors, mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
-import { noaaMaps } from './muf-noaa.js';
-import { initForecast } from './muf-forecast.js';
+import { noaaCurrent } from './muf-noaa.js';
 import { mapWspr } from './muf-wspr.js';
 import { mapSpots } from './muf-dx.js';
 import { locatorLevel } from './muf-locators.js';
@@ -36,7 +35,7 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false) {
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join(' · ');
 }
 
-export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Date.now, noaa = noaaMaps({ clock }) }) {
+export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const dialog = doc.createElement('dialog');
     dialog.className = 'kiwi-dialog muf-dialog';
@@ -72,13 +71,6 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
             <label><span>DX-Spots</span><input id="muf-dx" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>WSPR</span><input id="muf-wspr" class="settings-switch" type="checkbox" role="switch"></label>
             <output class="muf-position"></output>
-        </div>
-        <div class="muf-forecast">
-            <label for="muf-hours" class="muf-forecast-label"></label>
-            <button type="button" class="muf-now" disabled></button>
-            <div class="muf-track"><input type="range" id="muf-hours" min="0" max="48" step="1" value="0" disabled></div>
-            <output class="muf-offset" for="muf-hours"></output>
-            <span class="muf-horizon"></span>
         </div>`;
     doc.body.append(dialog);
     const $ = sel => dialog.querySelector(sel);
@@ -89,9 +81,9 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     const wspr = mapWspr($('.muf-wspr'),$('.muf-wspr-status'),$('.wspr-info'),clock,loadWspr);
     const dx = $('#muf-dx');
     const spots = mapSpots(dialog, $('.muf-dx-status'), $('.dx-info'), $('.muf-spots'));
-    const forecast = initForecast($,noaa,clock,()=>{ sync(); update(); });
-    const drawSpots = () => spots.draw(view, Math.min(win.devicePixelRatio || 1, 2), !forecast.selected && dx.checked, cursor);
+    const drawSpots = () => spots.draw(view, Math.min(win.devicePixelRatio || 1, 2), dx.checked, cursor);
     const model = $('.muf-model');
+    model.textContent = mt('model');
     const layer = $('.muf-layer'), status = $('.muf-status'), time = $('.muf-time');
     const refresh = $('.muf-refresh'), position = $('.muf-position');
     $('#muf-title').textContent = mt('title');
@@ -124,7 +116,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     const states = { muf:{}, fof2:{} };
     const feeds = {
         muf: mufFeed(data => { states.muf = data; update(); },
-            load ?? cachedMuf('muf',clock,fetch,undefined,noaa.current), clock),
+            load ?? cachedMuf('muf', clock, fetch, undefined, noaaCurrent({ clock })), clock),
         fof2: mufFeed(data => { states.fof2 = data; update(); },
             loadFoF2 ?? cachedMuf('fof2', clock), clock)
     };
@@ -143,29 +135,24 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
         decorate(dot, currentBand);
         updateMenu?.();
         if (!dialog.open) return;
-        const state = forecast.selected ? forecast.state : states[mode];
-        model.hidden = !forecast.selected && !state.field?.model;
-        model.textContent = forecast.selected ? mt('prediction') : mt('model');
+        const state = states[mode];
+        model.hidden = !state.field?.model;
         model.dataset.help = mt(state.field?.plot ? 'modelPlot' : 'modelHelp');
         showLegend(state.field?.levels ?? (mode === 'muf' ? mufLevels : fof2Levels));
-        const stamp = forecast.time ?? state.field?.time;
-        const iso = stamp == null ? '' : new Date(stamp).toISOString();
-        time.textContent = forecast.selected ? iso.slice(8,10)+'.'+iso.slice(5,7)+'. '+iso.slice(11,16)+' UTC' : mufTime(state.field);
-        time.hidden = !iso;
+        time.textContent = mufTime(state.field);
+        time.hidden = !state.field;
         time.dataset.stale = String(Boolean(state.stale));
-        if (iso) time.dateTime = iso;
-        status.textContent = forecast.selected && state.failed ? mt('forecastFailed') : mufStatus(state) || (!home ? mt('missing') : '');
+        if (state.field) time.dateTime = new Date(state.field.time).toISOString();
+        status.textContent = mufStatus(state) || (!home ? mt('missing') : '');
         status.hidden = !status.textContent;
         refresh.disabled = !state.canRefresh;
         draw();
     }
     function sync() {
         const open = !doc.hidden && dialog.open;
-        forecast.sync(open && mode === 'muf', mode === 'muf');
-        // Aktuelle Empfangswege und Spots nicht als Vorhersage darstellen.
-        dx.disabled = toggleWspr.disabled = Boolean(forecast.selected);
-        wspr.setActive(Boolean(open && !forecast.selected && toggleWspr.checked));
-        const showDaylight = open && !forecast.selected && daylight.checked;
+        // Die Tag-Nacht-Grenze folgt der Uhr auch ohne neue Ionosphaerendaten.
+        wspr.setActive(Boolean(open && toggleWspr.checked));
+        const showDaylight = open && daylight.checked;
         if (showDaylight && daylightTimer == null) {
             draw();
             daylightTimer = setInterval(draw, 60000);
@@ -197,8 +184,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
             const ctx = canvas.getContext('2d');
             ctx.setTransform(ratio,0,0,ratio,0,0);
             render ??= mufRenderer(() => doc.createElement('canvas'));
-            const field = forecast.selected ? forecast.state.field : states[mode].field;
-            render(ctx, view, field, home, Number(opacity.value)/100, daylight.checked ? (forecast.time ?? clock()) : null, locators.checked);
+            render(ctx, view, states[mode].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked);
             wspr.draw(view,ratio);
             drawSpots();
             route.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
@@ -293,7 +279,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
         sync();
         draw();
     });
-    refresh.addEventListener('click', () => forecast.selected ? forecast.retry() : feeds[mode].refresh(true));
+    refresh.addEventListener('click', () => feeds[mode].refresh(true));
     dialog.addEventListener('close', () => {
         endDrag();
         render = cursor = null;
@@ -306,13 +292,13 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     locator.addEventListener('input', () => { update(); sync(); });
     doc.addEventListener('visibilitychange', () => {
         sync();
-        if (!doc.hidden && dialog.open) update();
+        if (!doc.hidden && dialog.open && toggleWspr.checked) draw();
     });
     update();
     new win.IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(dot);
     return {
         open, decorate,
-        wantsDx: () => Boolean(dialog.open && !forecast.selected && dx.checked),
+        wantsDx: () => Boolean(dialog.open && dx.checked),
         updateDx(rows,error,last) {
             spots.update(rows,error,last);
             if (dialog.open && dx.checked) drawSpots();

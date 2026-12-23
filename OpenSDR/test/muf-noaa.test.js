@@ -2,18 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cachedMuf, contourSource, mufFeed, mufLevels } from '../src/muf.js';
 import { ipeStamp, readIpe, readMufPlot, modelField } from '../src/muf-ipe.js';
-import { forecastHours, noaaFrames, noaaMaps } from '../src/muf-noaa.js';
-import { initForecast } from '../src/muf-forecast.js';
+import { currentFrame, noaaCurrent } from '../src/muf-noaa.js';
 
-const hour = 3600000, now = Date.parse('2026-12-23T10:20:00Z'), run = Date.parse('2026-12-23T06:00:00Z');
-const current = 'wrs_ionosphere', early = 'wfs_ionosphere_old', latest = 'wfs_ionosphere_new';
+const hour = 3600000, now = Date.parse('2026-12-23T10:20:00Z'), run = Date.parse('2026-12-23T09:00:00Z');
 const values = Array(90*91).fill(2100);
-const flush = () => new Promise(resolve=>setImmediate(resolve));
 
-function row(series, start, time) {
-    const kind = series.slice(0,3).toUpperCase();
+function row(time) {
     return { time_tag:new Date(time).toISOString(),
-        url:'/images/animations/wam-ipe/'+series+'/'+kind+'_IPE05_GLOBAL_TEC-MUF-TEC-MUF_'+ipeStamp(start)+'_'+ipeStamp(time)+'.png' };
+        url:'/images/animations/wam-ipe/wrs_ionosphere/WRS_IPE05_GLOBAL_TEC-MUF-TEC-MUF_'+ipeStamp(run)+'_'+ipeStamp(time)+'.png' };
 }
 
 // NetCDF-Testdaten mit geaenderter Variablenreihenfolge und bekanntem MUF-Wert.
@@ -28,7 +24,7 @@ function ipeFile() {
     }
     write(0x43444602); write(0); write(10); write(2);
     text('x'); write(90); text('y'); write(91);
-    attrs({model:'ipe',run_type:'wfs',cadence:'05',init_date:'20261223_060000',fcst_date:'20261223_102000'});
+    attrs({model:'ipe',run_type:'wrs',cadence:'05',init_date:'20261223_090000',fcst_date:'20261223_102000'});
     write(11); write(4);
     let offset = 2048;
     function variable(name, dims, units, length, value) {
@@ -44,7 +40,7 @@ function ipeFile() {
 }
 
 test('IPE05 nach Einheiten, Zeit, Umlauf und Achsen pruefen, MUF in MHz interpolieren',()=>{
-    const bytes = ipeFile(), frame = {kind:'wfs',run,time:now};
+    const bytes = ipeFile(), frame = {run,time:now};
     const grid = readIpe(bytes,frame);
     assert.equal(grid.length,8190);
     assert.equal(grid[0],Math.round(100*8.98*1490/476));
@@ -61,44 +57,43 @@ test('IPE05 nach Einheiten, Zeit, Umlauf und Achsen pruefen, MUF in MHz interpol
     assert.equal(modelField({...frame,values:[0]},mufLevels),null);
 });
 
-test('Nur echte NOAA-Termine, keine falschen URLs oder Vorhersagen jenseits des Modelllaufs',()=>{
-    const single = row(latest,run,now+hour);
-    const entries = noaaFrames([single, {...single,url:'https://example.com/'+single.url},
-        {...single,time_tag:new Date(now).toISOString()},row(latest,run,run+49*hour)],latest,now);
-    assert.equal(entries.length,1);
-    assert.equal(entries[0].time,now+hour);
-    const available = new Map(Array.from({length:50},(_,i)=>[now+(i+1)*hour, {time:now+(i+1)*hour}]));
-    assert.equal(forecastHours(available,now+60000).length,49);
-    available.delete(now+38*hour);
-    assert.equal(forecastHours(available,now).at(-1).time,now+37*hour);
+test('Nur aktuelle NOAA-Istwerte mit gueltiger URL und passendem Zeitstempel akzeptieren',()=>{
+    const single = row(now);
+    const invalid = [null, {url:1}, {...single,url:'https://example.com/'+single.url},
+        {...single,time_tag:new Date(now-hour).toISOString()},row(now+600000),row(now-hour-600000)];
+    assert.equal(currentFrame(invalid,now),null);
+    assert.deepEqual(currentFrame([single,...invalid,row(now-600000)],now),{run,time:now,url:single.url});
 });
 
-test('Vorhersage kombiniert beide Laeufe, laedt nur die Auswahl und speichert sie getrennt vom Istwert',async()=>{
+test('NOAA ruft nur das Echtzeitmodell ab, bei fehlenden Rohdaten die zugehoerige Karte',async()=>{
     const urls = [];
-    const data = {
-        [early]:[row(early,run-6*hour,now+hour),row(early,run-6*hour,now+2*hour)],
-        [latest]:[row(latest,run,now+hour)],
-        [current]:[row(current,run+3*hour,now-600000),row(current,run+3*hour,now+600000)]
-    };
-    const source = noaaMaps({ clock:()=>now, local:true, decodePlot:async()=>values, request:async(url,options)=>{
+    const current = noaaCurrent({ clock:()=>now, local:true, decodePlot:async()=>values, request:async(url,options)=>{
         urls.push(url);
         assert.equal(options.credentials,'omit');
         assert.equal(options.referrerPolicy,'no-referrer');
         if (url.startsWith('/api/')) return {ok:false,status:404};
         if (url.endsWith('.png')) return {ok:true,blob:async()=>({})};
-        return {ok:true,json:async()=>data[url.split('/').pop().split('.')[0]]};
+        return {ok:true,json:async()=>[row(now),row(now+600000)]};
     }});
-    const frames = forecastHours(await source.forecast(),now);
-    assert.equal(frames[1].run,run);
-    assert.equal(frames[2].run,run-6*hour);
-    assert.equal(urls.length,2);
-    const model = await source.load(frames[1]);
+    const model = await current();
     assert.equal(model.plot,true);
-    assert.equal(await source.load(frames[1]),model);
-    assert.equal(urls[2],'/api/wam-ipe/wfs/2026122306/202612231120.nc');
-    assert.equal(urls.length,4);
-    assert.equal((await source.current()).time,now-600000);
-    assert.ok(urls.includes('/api/wam-ipe/wrs/2026122309/202612231010.nc'));
+    assert.equal(model.time,now);
+    assert.equal(await current(),model);
+    assert.deepEqual(urls,[
+        'https://services.swpc.noaa.gov/products/animations/wam-ipe/wrs_ionosphere.json',
+        '/api/wam-ipe/wrs/2026122309/202612231020.nc',
+        'https://services.swpc.noaa.gov'+row(now).url
+    ]);
+});
+
+test('Ohne aktuelle Istwerte endet die Abfrage nach dem WRS-Verzeichnis',async()=>{
+    const urls = [];
+    const current = noaaCurrent({ clock:()=>now, request:async url=>{
+        urls.push(url);
+        return {ok:true,json:async()=>[row(now+600000)]};
+    }});
+    assert.equal(await current(),null);
+    assert.deepEqual(urls,['https://services.swpc.noaa.gov/products/animations/wam-ipe/wrs_ionosphere.json']);
 });
 
 test('KC2G vor NOAA vor Speicher, aktuelle Messungen loesen das Modell auch mit aelterem Zeitstempel ab',async()=>{
@@ -134,34 +129,4 @@ test('KC2G vor NOAA vor Speicher, aktuelle Messungen loesen das Modell auch mit 
         assert.equal(state.field.time,expected);
         assert.equal(state.stale,true);
     } finally {offline.setActive(false);}
-});
-
-test('Zeitregler verwirft ueberholte Antworten und Jetzt stellt den Live-Modus sofort wieder her',async t=>{
-    t.mock.timers.enable({apis:['setTimeout']});
-    const nodes = {}, calls = [];
-    const find = id=>nodes[id] ??= Object.assign(new EventTarget(),{dataset:{},style:{},setAttribute(){}});
-    const noaa = {forecast:async()=>new Map([1,2,3].map(h=>[now+h*hour,{time:now+h*hour}])),
-        load:(frame,signal)=>new Promise(resolve=>calls.push({frame,signal,resolve}))};
-    const timeline = initForecast(find,noaa,()=>now,()=>{});
-    const slide = n=>{find('#muf-hours').value=String(n);find('#muf-hours').dispatchEvent(new Event('input'));};
-    timeline.sync(true,true);
-    await flush();
-    assert.equal(find('#muf-hours').max,'3');
-    slide(1); slide(2);
-    t.mock.timers.tick(180);
-    assert.equal(calls.length,1);
-    assert.equal(calls[0].frame.time,now+2*hour);
-    slide(3);
-    assert.ok(calls[0].signal.aborted);
-    t.mock.timers.tick(180);
-    calls[1].resolve({time:now+3*hour,run,values});
-    await flush();
-    calls[0].resolve({time:now+2*hour,run,values});
-    await flush();
-    assert.equal(timeline.state.field.time,now+3*hour);
-    find('.muf-now').dispatchEvent(new Event('click'));
-    assert.equal(timeline.selected,0);
-    assert.equal(timeline.time,undefined);
-    timeline.sync(false,false);
-    assert.equal(find('.muf-forecast').hidden,true);
 });

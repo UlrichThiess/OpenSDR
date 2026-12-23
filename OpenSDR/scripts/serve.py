@@ -15,21 +15,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def ipe_url(path, now):
     # Nur IPE05-Karten der aktuellen Modelllaeufe zulassen.
-    match = re.fullmatch(r'/api/wam-ipe/(wrs|wfs)/([0-9]{10})/([0-9]{12})\.nc', path)
+    match = re.fullmatch(r'/api/wam-ipe/wrs/([0-9]{10})/([0-9]{12})\.nc', path)
     if not match:
         raise ValueError('IPE05')
-    kind, cycle, stamp = match.groups()
+    cycle, stamp = match.groups()
     run = datetime.strptime(cycle, '%Y%m%d%H').replace(tzinfo=timezone.utc)
     target = datetime.strptime(stamp, '%Y%m%d%H%M').replace(tzinfo=timezone.utc)
-    if not (now-timedelta(hours=24) <= run <= now and run <= target <= run+timedelta(hours=48)
-            and run.hour % 6 == (3 if kind == 'wrs' else 0) and target.minute % 10 == 0):
+    if not (now-timedelta(hours=24) <= run <= target <= now and target >= now-timedelta(hours=1)
+            and run.hour % 6 == 3 and target.minute % 10 == 0):
         raise ValueError('WAM-IPE time')
     folder = f'{run.hour // 6 * 6:02d}'
-    return (f'https://nomads.ncep.noaa.gov/pub/data/nccf/com/wfs/prod/{kind}.{cycle[:8]}/{folder}/'
-            f'{kind}.t{folder}z.ipe05.{stamp[:8]}_{stamp[8:]}00.nc')
+    return (f'https://nomads.ncep.noaa.gov/pub/data/nccf/com/wfs/prod/wrs.{cycle[:8]}/{folder}/'
+            f'wrs.t{folder}z.ipe05.{stamp[:8]}_{stamp[8:]}00.nc')
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=4)
 def load_ipe(url):
     with urlopen(url, timeout=8) as response:
         data = response.read(512001)

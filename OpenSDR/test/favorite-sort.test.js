@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sortFavorites, normalizeFavorites, favoriteBand } from '../src/favorites.js';
+import { sortFavorites, saveStationFavorite, normalizeFavorites, favoriteBand } from '../src/favorites.js';
 import { initFavoriteSortMenu } from '../src/favorite-sort-menu.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 import { matchingBands } from '../src/bands.js';
@@ -21,6 +21,26 @@ test('Favoriten sortieren numerisch nach Hz oder natuerlich nach Namen ohne Date
     assert.deepEqual(sortFavorites([], 'name'), []);
     const equal = [{ ...items[0], mode: 'AM' }, items[0]];
     assert.deepEqual(sortFavorites(equal, 'name'), equal);
+});
+
+test('Zwei LW-Sender bleiben neben 30 weiteren Favoriten beim Speichern, Laden und Sichern erhalten', () => {
+    const others = Array.from({ length:30 }, (_,i) => ({ name:'UKW '+i, hz:90000000+i*100000, mode:'WBFM' }));
+    const first = { name:'LW 1', hz:153000, mode:'AM' };
+    const second = { name:'LW 2', hz:225000, mode:'AM' };
+    for (const sort of ['frequency', 'band-frequency', 'band-name', 'name', 'manual']) {
+        const list = saveStationFavorite(others, first, null, sort);
+        const saved = saveStationFavorite(list, second, null, sort);
+        const expected = sortFavorites([...others, first, second], sort);
+        assert.equal(saved.length, 32);
+        assert.deepEqual(saved, expected);
+        assert.deepEqual(normalizeFavorites(JSON.parse(JSON.stringify(saved))), expected);
+        const backup = createBackup({ favorites:saved });
+        assert.deepEqual(parseBackup(JSON.stringify(backup), createBackup({})).favorites, expected);
+        const changed = { ...second, name:'LW neu' };
+        const edited = saveStationFavorite(saved, changed, second, sort);
+        assert.deepEqual(edited, sortFavorites([...others, first, changed], sort));
+        assert.equal(saveStationFavorite(edited, second, second, sort), null);
+    }
 });
 
 test('Bandgruppen unterscheiden KW-Baender, UKW, DAB und Amateurfunk ohne Kanaltrennlinien', () => {

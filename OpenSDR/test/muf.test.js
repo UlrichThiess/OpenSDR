@@ -450,7 +450,6 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
     button.value = 'ham-20';
     let requests = 0, time = now, map = field;
     const muf = initBandMuf({dot,locator,load:async()=>map,clock:()=>time,
-        noaa:{forecast:async()=>new Map()},
         loadFoF2:async()=>{ requests++; return stationField(rows,now,'fof2'); } });
     const dialog = doc.body.children[0];
     const daylight = dialog.querySelector('#muf-daylight');
@@ -486,7 +485,7 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         assert.equal(item.dataset.help,undefined);
         assert.match(list.children[1].dataset.help,/15 m Amateurfunk/);
         assert.doesNotMatch(list.children[1].dataset.help,/MUF/);
-        assert.doesNotMatch(dialog.innerHTML,/muf-(plus|minus|reset|footer)|kc2g/);
+        assert.doesNotMatch(dialog.innerHTML,/muf-(plus|minus|reset|footer|forecast|hours|now)|kc2g/);
         assert.match(dialog.innerHTML,/type="range".*value="45"/);
         assert.match(dialog.innerHTML,/id="muf-daylight"[^>]*role="switch"/);
         assert.equal(dialog.querySelector('.muf-opacity-label').textContent,'Deckkraft');

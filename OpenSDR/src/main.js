@@ -70,7 +70,7 @@ import { copyText } from './clipboard.js';
 import { initCopyFeedback } from './copy-feedback.js';
 import { initTrafficFilter } from './traffic-filter.js';
 import { DemoSource } from './demo.js';
-import { initFavorites, normalizeFavorites, sortFavorites, isFavoriteActive } from './favorites.js';
+import { initFavorites, normalizeFavorites, sortFavorites, saveStationFavorite, isFavoriteActive } from './favorites.js';
 import { initStationMenu } from './station-menu.js';
 import { initFavoriteSortMenu } from './favorite-sort-menu.js';
 import { initLayout } from './layout.js';
@@ -1963,18 +1963,17 @@ function wireControls() {
         const preset = { name: name.slice(0, 32), hz: Math.round(hz), mode: $('favorite-mode').value };
         if ((preset.mode === 'DAB' || preset.mode === 'DVB') && preset.mode === favoriteDraft.preset.mode && preset.hz === favoriteDraft.preset.hz && Number.isInteger(favoriteDraft.preset.service)) preset.service = favoriteDraft.preset.service;
         if (preset.mode === 'RTTY' && favoriteDraft.preset.rttySettings) preset.rttySettings = favoriteDraft.preset.rttySettings;
-        if (favoriteDraft.original) {
-            const index = state.custom.indexOf(favoriteDraft.original);
-            if (index < 0) { event.preventDefault(); return; }
-            state.custom[index] = preset;
-            favoriteDraft.index = index;
-        } else {
-            state.custom.push(preset);
-            state.custom = state.custom.slice(-30);
+        const items = saveStationFavorite(state.custom, preset, favoriteDraft.original, state.favoriteSort, favoriteBandPlan());
+        if (!items) { event.preventDefault(); return; }
+        if (!writeLocal('websdr-presets', items)) {
+            event.preventDefault();
+            $('favorite-name').setCustomValidity(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'));
+            $('favorite-name').reportValidity();
+            $('favorite-name').setCustomValidity('');
+            return;
         }
-        state.custom = sortFavorites(state.custom, state.favoriteSort, favoriteBandPlan());
-        favoriteDraft.index = state.custom.indexOf(preset);
-        writeLocal('websdr-presets', state.custom);
+        state.custom = items;
+        favoriteDraft.index = items.indexOf(preset);
     });
     favoriteDialog.addEventListener('close', () => {
         const index = favoriteDraft?.index;

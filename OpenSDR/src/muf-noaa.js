@@ -4,22 +4,20 @@ const origin = 'https://services.swpc.noaa.gov';
 const hour = 3600000, step = 600000;
 const options = { credentials:'omit', referrerPolicy:'no-referrer' };
 
-// Nur die vom SWPC publizierten Termine verwenden. Die beiden Vorhersagelaeufe
-// ueberlappen sich, der neueste kann noch im Aufbau sein.
-export function noaaFrames(rows, series, now) {
-    const frames = [];
-    const kind = series.startsWith('wrs') ? 'wrs' : 'wfs';
-    const prefix = '/images/animations/wam-ipe/'+series+'/'+kind.toUpperCase()+'_IPE05_GLOBAL_TEC-MUF-TEC-MUF_';
-    for (const { url, time_tag } of rows) {
-        const time = Date.parse(time_tag);
-        if (!Number.isFinite(time) || time % step || time > now + 48*hour || time < now-hour) continue;
-        const stamp = url?.slice(prefix.length,prefix.length+13);
+// Nur veroeffentlichte Istwerte des NOAA-Echtzeitmodells (WRS) nutzen.
+export function currentFrame(rows, now) {
+    const prefix = '/images/animations/wam-ipe/wrs_ionosphere/WRS_IPE05_GLOBAL_TEC-MUF-TEC-MUF_';
+    let latest = null;
+    for (const row of rows) {
+        const url = row?.url, time = Date.parse(row?.time_tag);
+        if (typeof url !== 'string' || !Number.isFinite(time) || time % step || time > now || time < now-hour) continue;
+        const stamp = url.slice(prefix.length,prefix.length+13);
         if (!/^\d{8}T\d{4}$/.test(stamp) || url !== prefix + stamp + '_' + ipeStamp(time) + '.png') continue;
         const run = Date.UTC(+stamp.slice(0,4), +stamp.slice(4,6)-1, +stamp.slice(6,8), +stamp.slice(9,11));
-        if (ipeStamp(run) !== stamp || run > now || time < run || time-run > 48*hour) continue;
-        frames.push({ time, run, kind, url });
+        if (ipeStamp(run) !== stamp || run > time || run < now-24*hour || new Date(run).getUTCHours()%6 !== 3) continue;
+        if (!latest || time > latest.time || (time === latest.time && run > latest.run)) latest = { time, run, url };
     }
-    return frames;
+    return latest;
 }
 
 async function plotValues(blob) {
@@ -35,88 +33,41 @@ async function plotValues(blob) {
     } finally { bitmap.close(); }
 }
 
-export function noaaMaps({ clock = Date.now, request = fetch, local = ['127.0.0.1','localhost'].includes(globalThis.location?.hostname),
+export function noaaCurrent({ clock = Date.now, request = fetch, local = ['127.0.0.1','localhost'].includes(globalThis.location?.hostname),
     decodePlot = plotValues } = {}) {
-    const lists = new Map(), maps = new Map();
-    async function get(url, type, signal) {
+    let saved, next = 0;
+    async function get(url, type) {
         const controller = new AbortController();
-        const abort = () => controller.abort();
-        signal?.throwIfAborted();
-        signal?.addEventListener('abort',abort,{ once:true });
-        const timer = setTimeout(abort,10000);
+        const timer = setTimeout(()=>controller.abort(),10000);
         try {
             const response = await request(url,{ ...options, signal:controller.signal });
             if (!response.ok) throw Error('NOAA '+response.status);
             return await response[type]();
-        } finally {
-            clearTimeout(timer);
-            signal?.removeEventListener('abort',abort);
-        }
+        } finally { clearTimeout(timer); }
     }
-    async function index(series) {
-        const now = clock(), saved = lists.get(series);
-        if (saved && now < saved.until) return saved.rows;
-        try {
-            const rows = noaaFrames(await get(origin+'/products/animations/wam-ipe/'+series+'.json','json'),series,now);
-            if (rows.length) {
-                lists.set(series,{ rows, until:now+step });
-                return rows;
-            }
-        } catch { /* Den anderen Modelllauf und bereits bekannte Termine weiter nutzen. */ }
-        return saved?.rows ?? [];
-    }
-    async function load(frame, signal) {
-        const { kind, run, time, url } = frame;
-        if (maps.has(url)) return maps.get(url);
+    return async () => {
+        const now = clock();
+        if (saved && now < next && saved.time <= now && saved.time >= now-hour) return saved;
+        const rows = await get(origin+'/products/animations/wam-ipe/wrs_ionosphere.json','json');
+        const frame = currentFrame(rows,now);
+        if (!frame) return null;
+        const { run, time, url } = frame;
+        if (saved?.time === time && saved.run === run) return saved;
         const model = { model:true, time, run };
         if (local) {
             const cycle = ipeStamp(run).replace('T','').slice(0,10);
             const target = ipeStamp(time).replace('T','');
             try {
-                const bytes = await get('/api/wam-ipe/'+kind+'/'+cycle+'/'+target+'.nc','arrayBuffer',signal);
+                const bytes = await get('/api/wam-ipe/wrs/'+cycle+'/'+target+'.nc','arrayBuffer');
                 model.values = readIpe(bytes,frame);
-            } catch { signal?.throwIfAborted(); }
+            } catch { /* Bei fehlenden Rohdaten die veroeffentlichte Karte nutzen. */ }
         }
         if (!model.values) {
-            model.values = await decodePlot(await get(origin+url,'blob',signal));
+            model.values = await decodePlot(await get(origin+url,'blob'));
             model.plot = true;
         }
-        signal?.throwIfAborted();
-        if (maps.size >= 24) maps.delete(maps.keys().next().value);
-        maps.set(url,model);
+        saved = model;
+        next = time + step;
         return model;
-    }
-    async function forecast() {
-        const runs = await Promise.all(['wfs_ionosphere_new','wfs_ionosphere_old'].map(index));
-        const byTime = new Map();
-        for (const row of runs.flat()) {
-            const old = byTime.get(row.time);
-            if (!old || old.run < row.run) byTime.set(row.time,row);
-        }
-        return byTime;
-    }
-    async function current() {
-        const frames = await index('wrs_ionosphere');
-        const now = clock();
-        const latest = rows => rows.filter(f=>f.time<=now && f.time>=now-hour).sort((a,b)=>b.time-a.time)[0];
-        const frame = latest(frames);
-        if (frame) {
-            try { return await load(frame); } catch { /* Geeignete Kurzfristprognose versuchen. */ }
-        }
-        const backup = latest([...(await forecast()).values()]);
-        return backup ? load(backup) : null;
-    }
-    return { current, forecast, load };
-}
-
-// Stundenschritte ab dem aktuellen 10-Minuten-Raster, unabhaengig von UTC-Mitternacht.
-export function forecastHours(byTime, now) {
-    const anchor = Math.floor(now/step)*step;
-    const hours = [null];
-    for (let h=1;h<=48;h++) {
-        const frame = byTime.get(anchor+h*hour);
-        if (!frame) break;
-        hours.push(frame);
-    }
-    return hours;
+    };
 }

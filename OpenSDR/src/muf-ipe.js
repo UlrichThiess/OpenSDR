@@ -6,7 +6,7 @@ function check(value) {
 
 export function modelField({ time, run, values, plot }, levels) {
     if (!Array.isArray(values) || values.length !== nx*ny || !Number.isFinite(run)
-        || run > time || time-run > 48*3600000 || !values.every(v => Number.isInteger(v) && v > 0 && v <= 12000)) return null;
+        || run > time || time-run > 24*3600000 || !values.every(v => Number.isInteger(v) && v > 0 && v <= 12000)) return null;
     const sample = (lat, lon) => {
         const x = ((lon % 360 + 360) % 360) / 4, y = Math.max(0, Math.min(90, (lat+90)/2));
         const i = Math.floor(x), j = Math.min(89, Math.floor(y)), right = (i+1) % nx;
@@ -25,7 +25,7 @@ export function ipeStamp(time) {
 
 // Nur das dokumentierte NetCDF-Classic-Raster mit 64-Bit-Offsets akzeptieren.
 // Variablen nach Namen und Dimensionen lesen, nicht nach festen Dateioffsets.
-export function readIpe(buffer, { time, run, kind }) {
+export function readIpe(buffer, { time, run }) {
     const data = new DataView(buffer);
     const decoder = new TextDecoder();
     let offset = 0;
@@ -55,7 +55,7 @@ export function readIpe(buffer, { time, run, kind }) {
     check(buffer.byteLength <= 512000 && uint() === 0x43444602 && uint() === 0);
     const dims = list(10,() => { text(); return uint(); });
     const meta = attributes();
-    check(meta.model === 'ipe' && meta.run_type === kind && meta.cadence === '05'
+    check(meta.model === 'ipe' && meta.run_type === 'wrs' && meta.cadence === '05'
         && meta.init_date === ipeStamp(run).replace('T','_')+'00'
         && meta.fcst_date === ipeStamp(time).replace('T','_')+'00');
     const vars = Object.fromEntries(list(11,() => {

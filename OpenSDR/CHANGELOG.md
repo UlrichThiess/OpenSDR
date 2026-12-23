@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.3.21 – Senderfavoriten und Weltkarte
+
+- Beim Speichern, Laden und Sichern bleiben auch mehr als 30 Senderfavoriten erhalten. Ein neuer Favorit verdrängt keinen Eintrag mehr.
+- Die MUF-Vorhersage und der Zeitregler entfallen. Bei fehlenden aktuellen Messdaten bleibt das aktuelle NOAA-Modell als Ersatz verfügbar.
+
 ## 2.3.3.20 – MUF-Vorhersage in der Weltkarte
 
 - Bei fehlenden oder über eine Stunde alten KC2G-Daten übernimmt für MUF(3000) das Modell NOAA WAM-IPE. Fehlt auch ein aktuelles Modell, bleibt die letzte verfügbare Karte sichtbar.
