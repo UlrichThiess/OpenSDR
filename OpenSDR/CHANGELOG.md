@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.4.0.5 – Betriebsartentasten und Weltkarte
+
+- Alle Betriebsartentasten sind gleich breit und stehen in drei Spalten.
+- Das Kartenfenster passt sich an den verfügbaren Platz an. Die Weltkarte behält ihr Seitenverhältnis von 2:1 mit einer eigenen Spalte für die Einstellungen.
+
 ## 2.4.0.4 – FT4, Rufzeichensuche und Weltkarte
 
 - FT4 ist über die Taste **4**, die Senderliste und die Radioskala erreichbar. Der Decoder erkennt mehrere Stationen pro Durchgang und unterstützt auch das Testsignal. Die Taste **8** wählt weiterhin FT8.
