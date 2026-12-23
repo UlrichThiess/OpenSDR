@@ -1067,6 +1067,7 @@ main { padding: 6px 0; min-width: 0; }
 .muf-dialog .kiwi-heading { gap: 8px; margin-bottom: 8px; }
 .muf-dialog .kiwi-heading button { min-width: 32px; min-height: 30px; }
 .muf-time { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; color: #b6cadd; }
+.muf-time[data-stale=true] { color: #ff7077; }
 .muf-dialog button:enabled:hover { background: #305170; }
 .muf-toolbar {
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; color: #b6cadd;

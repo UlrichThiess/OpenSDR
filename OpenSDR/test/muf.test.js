@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { contourField, stationField, contourSource, fof2Source, fof2Levels, mufSource, mufBandState, mufObservations, fetchMuf, mufFeed } from '../src/muf.js';
+import { contourField, stationField, contourSource, fof2Source, fof2Levels, mufSource, mufBandState, mufObservations, fetchMuf, cachedMuf, mufFeed } from '../src/muf.js';
 import { mufReading, mufStatus, mufTime } from '../src/muf-text.js';
 import { mapView, zoomAt, stationGrid, drawRoute, solarPosition, drawDayNight, mufRenderer } from '../src/muf-map.js';
 import { locatorCenter, greatCircleRoute, distanceKm } from '../src/locator.js';
@@ -55,15 +55,18 @@ test('Farben vergleichen die Bandgrenzen, UKW und fehlende Werte bleiben neutral
     assert.equal(mufBandState(null,value),'neutral');
 });
 
-test('Ionosonden liefern UTC, Laengen bis 360 Grad und Werte mit Ablaufzeit', () => {
-    const points = mufObservations([...rows,station(50,9,17,11),station(61,1,18,60),station(62,2,16,-10),
+test('Ionosonden liefern UTC, Laengen bis 360 Grad und den letzten zusammenhaengenden Messstand', () => {
+    const points = mufObservations([...rows,station(50,9,17,11),station(61,1,18,61),station(62,2,16,-10),
         station(1,1,17,1,0),station(91,1,14,2),station(1,12,null,1),null],now);
     assert.deepEqual(points.map(p => p.lon),[9,-98,110]);
     const measured = stationField(rows,now);
     assert.equal(mufReading(measured.sample(50,9)),'22 MHz · foF2 6,5 MHz');
     assert.deepEqual(measured.sample(20,-180),measured.sample(20,180));
     assert.equal(measured.time,now-600000);
-    assert.equal(stationField(rows,now+3600000),null);
+    const old = stationField([...rows,station(61,1,18,720),station(2,2,12,-70)],now+80*60000);
+    assert.equal(old.time,measured.time);
+    assert.deepEqual(old.points,measured.points);
+    assert.equal(stationField([rows[0],rows[1],station(5,2,11,190)],now+3600000),null);
     const grid = stationGrid(measured);
     assert.ok(grid.lines.length>10);
     assert.ok(grid.lines.every(l=>l.path.length===2 && l.path.flat().every(Number.isFinite)));
@@ -91,6 +94,27 @@ test('Nur globale HTTPS-Daten ohne Locator, bei gesperrter oder alter Karte Ersa
         assert.deepEqual(urls,[contourSource,mufSource]);
         assert.equal(fallback.points.length,3);
     }
+});
+
+test('Alte Konturen bleiben bei fehlenden oder aelteren Sonden verfuegbar, neuere Sonden gewinnen', async () => {
+    const response = (data,stamp) => ({ok:true,headers:{get:()=> new Date(stamp).toUTCString()},json:async()=>data});
+    const stamp = now-120*60000;
+    for (const backup of [null, [], rows.map(row=>({...row,time:new Date(now-240*60000).toISOString()}))]) {
+        const result = await fetchMuf(async url=>{
+            if (url === contourSource) return response(contours,stamp);
+            if (!backup) throw Error('offline');
+            return response(backup,now);
+        },()=>now);
+        assert.equal(result.time,stamp);
+        assert.equal(result.lines.length,contours.features.length);
+    }
+    const recent = await fetchMuf(async url=>url === contourSource ? response(contours,stamp)
+        : response(rows,now),()=>now+70*60000);
+    assert.equal(recent.time,now-10*60000);
+    assert.equal(recent.points.length,3);
+    const invalid = await fetchMuf(async url=>url === contourSource ? response(contours,now+121000)
+        : response([],now),()=>now);
+    assert.equal(invalid,null);
 });
 
 test('foF2 nutzt eigene Konturen und bei Ausfall nur die kritischen Frequenzen der Ionosonden', async () => {
@@ -191,7 +215,7 @@ test('MUF zeigt nur SP und LP, strichelt nur den langen Weg und trennt ihn am Ka
     assert.equal(strokes.length,4);
 });
 
-test('Abrufe nur bei Bedarf, kein Doppelabruf und keine veralteten Bandfarben', async () => {
+test('Abrufe nur bei Bedarf, kein Doppelabruf und letzte Karte bleibt bei Fehlern erhalten', async () => {
     let count = 0, current, time = now;
     const source = mufFeed(data => { current = data; },async () => {
         if (++count === 1) return field;
@@ -214,9 +238,67 @@ test('Abrufe nur bei Bedarf, kein Doppelabruf und keine veralteten Bandfarben', 
         source.setActive(false);
         time += 3600001;
         await source.setActive(true);
-        assert.equal(current.field,null);
-        assert.match(mufStatus(current),/Keine aktuellen/);
+        assert.equal(current.field,field);
+        assert.equal(current.stale,true);
+        assert.equal(current.canRefresh,true);
+        assert.match(mufStatus(current),/fehlgeschlagen/);
     } finally { source.setActive(false); }
+});
+
+test('Uhrzeit erst nach mehr als einer Stunde rot, auch ohne Abruf, bei neuen Daten wieder normal', async t => {
+    t.mock.timers.enable({ apis:['setTimeout','Date'], now: now + 59 * 60000 });
+    let calls = 0, current;
+    const source = mufFeed(data => { current = data; }, async () => {
+        if (++calls === 1) return field;
+        return contourField(contours,calls === 2 ? now-60000 : Date.now());
+    });
+    try {
+        await source.setActive(true);
+        assert.equal(current.stale,false);
+        t.mock.timers.tick(60000);
+        assert.equal(current.stale,false);
+        t.mock.timers.tick(1);
+        assert.equal(current.stale,true);
+        assert.equal(current.canRefresh,true);
+        assert.equal(calls,1);
+        await source.refresh(true);
+        assert.equal(current.field,field,'Aeltere Antwort ersetzt keine neuere Karte');
+        assert.equal(current.stale,true);
+        assert.equal(mufStatus(current),'');
+        t.mock.timers.tick(120000);
+        await Promise.resolve();
+        assert.equal(calls,3);
+        assert.equal(current.stale,false);
+        assert.equal(current.field.time,Date.now());
+        assert.equal(current.canRefresh,false);
+    } finally { source.setActive(false); }
+});
+
+test('MUF und foF2 verwenden nach einem Neustart getrennte letzte Staende mit Originalzeit', async () => {
+    const entries = new Map();
+    const storage = () => ({ getItem:key=>entries.get(key), setItem:(key,value)=>entries.set(key,value) });
+    const stamps = {muf:now-7200000,fof2:now-8400000};
+    const request = async url=>{
+        if (url === mufSource) throw Error('offline');
+        const stamp = url === contourSource ? stamps.muf : stamps.fof2;
+        return {ok:true,headers:{get:()=>new Date(stamp).toUTCString()},json:async()=>contours};
+    };
+    const offline = async ()=>{ throw Error('offline'); };
+    for (const fetcher of [request,offline]) {
+        for (const mode of ['muf','fof2']) {
+            let current;
+            const source = mufFeed(data=>{ current = data; },cachedMuf(mode,()=>now,fetcher,storage),()=>now);
+            try {
+                await source.setActive(true);
+                assert.equal(current.field.time,stamps[mode]);
+                assert.equal(current.stale,true);
+                assert.equal(current.failed,fetcher === offline);
+            } finally { source.setActive(false); }
+        }
+        assert.equal(entries.size,2);
+    }
+    const blocked = cachedMuf('muf',()=>now,request,()=>{ throw Error('Speicher gesperrt'); });
+    assert.equal((await blocked(()=>{})).time,stamps.muf);
 });
 
 test('MUF-Abruf nach 15 Minuten, bei Fehler nach zwei Minuten und nur bei sichtbarer Anzeige', async () => {
@@ -366,8 +448,8 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
     const button = new Element(), dot = new Element(), locator = new Element(), popup = new Element();
     locator.value = 'JN37SV';
     button.value = 'ham-20';
-    let requests = 0;
-    const muf = initBandMuf({dot,locator,load:async()=>field,clock:()=>now,
+    let requests = 0, time = now, map = field;
+    const muf = initBandMuf({dot,locator,load:async()=>map,clock:()=>time,
         loadFoF2:async()=>{ requests++; return stationField(rows,now,'fof2'); } });
     const dialog = doc.body.children[0];
     const daylight = dialog.querySelector('#muf-daylight');
@@ -499,9 +581,26 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         assert.equal(popup.hidden,true);
         assert.equal(chosen,undefined);
         assert.equal(button.value,'ham-20');
+        const timestamp = dialog.querySelector('.muf-time');
+        assert.equal(timestamp.dataset.stale,'false');
+        time += 3600001;
+        dialog.querySelector('.muf-refresh').click();
+        await Promise.resolve();
+        assert.equal(timestamp.hidden,false);
+        assert.equal(timestamp.textContent,'13:30 UTC');
+        assert.equal(timestamp.dataset.stale,'true');
+        assert.equal(dot.dataset.muf,'unknown');
+        map = contourField(contours,time);
+        dialog.querySelector('.muf-refresh').click();
+        await Promise.resolve();
+        assert.equal(timestamp.dataset.stale,'false');
+        assert.equal(timestamp.textContent,'14:30 UTC');
+        assert.equal(dot.dataset.muf,'below');
+        frame();
+        const beforeClose = draws;
         dialog.close();
         t.mock.timers.tick(60000);
-        assert.equal(draws,before+2);
+        assert.equal(draws,beforeClose);
         assert.equal(doc.activeElement,dot);
         locator.value = '';
         locator.dispatchEvent(new Event('input'));

@@ -18,13 +18,22 @@ export function mufObservations(rows, now = Date.now(), mode = 'muf') {
             || cs === 0 || typeof stamp !== 'string') continue;
         // KC2G liefert UTC ohne Zeitzonensuffix und oestliche Laengen bis 360 Grad.
         const time = Date.parse(/Z$|[+-]\d\d:?\d\d$/i.test(stamp) ? stamp : stamp + 'Z');
-        if (!(time > now - hour && time <= now + 120000)) continue;
+        if (!Number.isFinite(time) || time > now + 120000) continue;
         const point = { lat, lon:wrapLongitude(lon), mhz, time, fof2:mode === 'muf' && fof2 > 0 && fof2 <= mhz ? fof2 : null,
             code:String(row.station.code || '').slice(0, 12), confidence:cs > 0 ? Math.min(cs / 100, 1) : .6 };
         const key = lat + '/' + point.lon, old = sites.get(key);
         if (!old || time > old.time || time === old.time && point.confidence > old.confidence) sites.set(key, point);
     }
-    return [...sites.values()].sort((a, b) => b.time - a.time);
+    const points = [...sites.values()].sort((a, b) => b.time - a.time);
+    const fresh = points.filter(p => p.time >= now - hour);
+    if (fresh.length >= 3) return fresh;
+    // Bei Ausfall die letzte Gruppe aus mindestens drei Sonden innerhalb einer Stunde suchen.
+    // Einzelne frische Sonden duerfen alten Daten keinen aktuellen Zeitstempel geben.
+    for (let i = fresh.length; i + 2 < points.length; i++) {
+        const since = points[i].time - hour;
+        if (points[i+2].time >= since) return points.slice(i).filter(p => p.time >= since);
+    }
+    return fresh;
 }
 
 // Die quadratische Sehnenlaenge auf der Einheitskugel ist an Polen und Datumsgrenze stetig.
@@ -169,47 +178,90 @@ async function requestJson(url, request) {
     } finally { clearTimeout(timeout); }
 }
 
-export async function fetchMuf(request = fetch, clock = Date.now, mode = 'muf') {
-    try {
-        const { data, modified } = await requestJson(mode === 'fof2' ? fof2Source : contourSource, request);
-        const now = clock();
-        const field = contourField(data, Number.isFinite(modified) ? modified : now, !Number.isFinite(modified), mode);
-        if (field && field.time > now - hour && field.time <= now + 120000) return field;
-    } catch { /* Die JSON-Schnittstelle kann getrennt vom Kartenserver erreichbar sein. */ }
-    const { data } = await requestJson(mufSource, request);
-    return stationField(data, clock(), mode);
+function snapshotField(snapshot, now, mode) {
+    const { data, time, downloaded, stations } = snapshot;
+    if (!Number.isFinite(time) || time > now + 120000) return null;
+    return stations ? stationField(data, time, mode) : contourField(data, time, downloaded, mode);
 }
 
-export function mufFeed(onChange, load = fetchMuf, clock = Date.now) {
+export async function fetchMuf(request = fetch, clock = Date.now, mode = 'muf', onData) {
+    let best = null;
+    function offer(snapshot) {
+        const field = snapshotField(snapshot, clock(), mode);
+        if (!field || best && field.time <= best.time) return;
+        best = field;
+        onData?.(field, snapshot);
+    }
+    try {
+        const { data, modified } = await requestJson(mode === 'fof2' ? fof2Source : contourSource, request);
+        const downloaded = !Number.isFinite(modified);
+        offer({ data, time:downloaded ? clock() : modified, downloaded });
+        if (best && best.time >= clock() - hour) return best;
+    } catch { /* Die JSON-Schnittstelle kann getrennt vom Kartenserver erreichbar sein. */ }
+    try {
+        const { data } = await requestJson(mufSource, request);
+        offer({ data, time:clock(), stations:true });
+    } catch { /* Auch ohne Sondendaten bleibt die letzte Karte nutzbar. */ }
+    return best;
+}
+
+// Je Ebene nur die letzte nutzbare Antwort speichern, ohne Standort oder Empfangsdaten.
+export function cachedMuf(mode, clock = Date.now, request = fetch, storage = () => globalThis.localStorage) {
+    const key = 'opensdr-map-' + mode + '-v1';
+    let latest;
+    return async show => {
+        if (latest === undefined) {
+            latest = -Infinity;
+            try {
+                const saved = JSON.parse(storage()?.getItem(key) || 'null');
+                const field = saved && snapshotField(saved, clock(), mode);
+                if (field) { latest = field.time; show(field); }
+            } catch { /* Ein fehlender oder unlesbarer Speicher verhindert keinen Abruf. */ }
+        }
+        return fetchMuf(request, clock, mode, (field, snapshot) => {
+            if (field.time <= latest) return;
+            latest = field.time;
+            // Die Karte schon waehrend der Suche nach aktuelleren Sonden zeigen.
+            if (field.time < clock() - hour) show(field);
+            try { storage()?.setItem(key, JSON.stringify(snapshot)); } catch { /* Speicher gesperrt oder voll. */ }
+        });
+    };
+}
+
+export function mufFeed(onChange, load, clock = Date.now) {
+    load ??= cachedMuf('muf', clock);
     const interval = 15 * 60000, retry = 2 * 60000;
     let field = null, pending = false, next = 0, failed = false, active = false, timer;
+    function keepNewest(result) {
+        if (!result || field && result.time <= field.time) return false;
+        field = result;
+        return true;
+    }
     // Bei Einzelmessungen und fehlendem Kartenzeitstempel gilt das Abrufintervall.
     function manualAt() {
-        if (!field || failed) return 0;
+        if (!field || failed || field.time < clock() - hour) return 0;
         return field.points || field.downloaded ? next : field.time + interval;
     }
     function publish() {
         clearTimeout(timer);
         const now = clock();
-        if (field?.points && field.points.at(-1).time <= now - hour) {
-            field = fromPoints(field.points.filter(p => p.time > now - hour), field.levels);
-        }
-        if (field && field.time <= now - hour) field = null;
+        const stale = Boolean(field && field.time < now - hour);
+        if (stale) next = Math.min(next, now + retry);
         const ready = manualAt();
-        onChange({ field, pending, failed, canRefresh: !pending && now >= ready });
+        onChange({ field, stale, pending, failed, canRefresh: !pending && now >= ready });
         if (!active) return;
-        const expiry = field ? (field.points?.at(-1).time ?? field.time) + hour : Infinity;
-        // Vor dem naechsten automatischen Abruf ggf. nur den Knopf freigeben.
-        const due = Math.min(expiry, pending ? Infinity : next, !pending && ready > now ? ready : Infinity);
-        if (Number.isFinite(due)) timer = setTimeout(refresh, Math.max(50, due - now));
+        // Auch ohne neuen Abruf genau nach der ersten Stunde auf Rot wechseln.
+        const change = field && !stale ? field.time + hour + 1 : Infinity;
+        const due = Math.min(change, pending ? Infinity : next, !pending && ready > now ? ready : Infinity);
+        if (Number.isFinite(due)) timer = setTimeout(refresh, Math.max(1, due - now));
     }
     async function refresh(force = false) {
         if (!active || pending || clock() < (force ? manualAt() : next)) return publish();
         pending = true;
         publish();
         try {
-            const result = await load();
-            if (result) field = result;
+            const result = await load(preview => { if (keepNewest(preview)) publish(); });
+            keepNewest(result);
             failed = !result;
         } catch { failed = true; }
         pending = false;

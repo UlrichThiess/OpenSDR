@@ -1,5 +1,5 @@
 import { locatorCenter, locatorAt, greatCircleRoute } from './locator.js';
-import { mufFeed, fetchMuf, mufBandState, mufLevels, fof2Levels } from './muf.js';
+import { mufFeed, cachedMuf, mufBandState, mufLevels, fof2Levels } from './muf.js';
 import { mapColors, mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
 import { mapWspr } from './muf-wspr.js';
 import { mapSpots } from './muf-dx.js';
@@ -113,7 +113,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     const feeds = {
         muf: mufFeed(data => { states.muf = data; update(); }, load, clock),
         fof2: mufFeed(data => { states.fof2 = data; update(); },
-            loadFoF2 ?? (() => fetchMuf(fetch, clock, 'fof2')), clock)
+            loadFoF2 ?? cachedMuf('fof2', clock), clock)
     };
 
     function decorate(mark, band) {
@@ -126,7 +126,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     }
     function update() {
         home = locatorCenter(locator.value);
-        reading = home && states.muf.field?.sample(home.lat, home.lon);
+        reading = home && !states.muf.stale && states.muf.field?.sample(home.lat, home.lon);
         decorate(dot, currentBand);
         updateMenu?.();
         if (!dialog.open) return;
@@ -134,6 +134,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
         showLegend(state.field?.levels ?? (mode === 'muf' ? mufLevels : fof2Levels));
         time.textContent = mufTime(state.field);
         time.hidden = !state.field;
+        time.dataset.stale = String(Boolean(state.stale));
         if (state.field) time.dateTime = new Date(state.field.time).toISOString();
         status.textContent = mufStatus(state) || (!home ? mt('missing') : '');
         status.hidden = !status.textContent;

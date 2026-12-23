@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.3.19 – Letzter Datenstand in der Weltkarte
+
+- MUF und foF2 bleiben bei einem Ausfall sichtbar. Ist der Datenstand älter als eine Stunde, erscheint die UTC-Uhrzeit rot. Sobald wieder aktuelle Daten eintreffen, wechselt die Uhrzeit zur normalen Farbe.
+
 ## 2.3.3.18 – Abstände im RTTY-Laufband
 
 - Auch bei verzögert eintreffendem Text bleibt das Tempo gleich. Ein Leerzeichen bleibt erhalten, mehrere ergeben vier und ein oder mehrere Zeilenwechsel acht Leerzeichen. Zwischen Textteilen entstehen keine zusätzlichen Lücken.
