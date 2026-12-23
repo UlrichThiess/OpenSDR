@@ -95,9 +95,9 @@ export function mapFt(canvas, tip) {
             ')';
         return true;
     }
-    function draw(map, ratio, ft8, ft4) {
+    function draw(map, ratio, enabled) {
         view = map;
-        canvas.hidden = !ft8 && !ft4;
+        canvas.hidden = !enabled;
         if (canvas.hidden || !view) {
             markers = [];
             inspect(null);
@@ -111,7 +111,7 @@ export function mapFt(canvas, tip) {
         }
         const ctx = canvas.getContext('2d');
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        markers = ftMarkers([...(ft8 ? data.FT8 : []), ...(ft4 ? data.FT4 : [])], view);
+        markers = ftMarkers([...data.FT8, ...data.FT4], view);
         paint(ctx, view, markers);
     }
     return {

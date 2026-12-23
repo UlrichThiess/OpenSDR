@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.4.0.6 – Weltkarte
+
+- Der Schalter **FT4 / FT8** zeigt die Rufzeichen beider Betriebsarten gemeinsam an.
+- Peilung und Entfernung für SP und LP stehen rechts unten unter den Schaltern. Die bisherige Fußzeile entfällt.
+
 ## 2.4.0.5 – Betriebsartentasten und Weltkarte
 
 - Alle Betriebsartentasten sind gleich breit und stehen in drei Spalten.

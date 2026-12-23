@@ -1086,8 +1086,8 @@ main { padding: 6px 0; min-width: 0; }
     --map-frame: calc(2 * var(--map-padding) + 2px);
     --map-tools: 160px;
     --map-gap: 14px;
-    /* Platz fuer Aussenabstand, Rahmen, Kopfzeile, Legende und Peilung freihalten. */
-    --map-width: clamp(320px, 2 * (100dvh - 24px - var(--map-frame) - 108px), 1060px);
+    /* Platz fuer Aussenabstand, Rahmen, Kopfzeile und Legende freihalten. */
+    --map-width: clamp(320px, 2 * (100dvh - 24px - var(--map-frame) - 90px), 1060px);
     width: calc(var(--map-width) + var(--map-tools) + var(--map-gap) + var(--map-frame));
     max-width: calc(100vw - 24px);
     height: fit-content;
@@ -1146,18 +1146,23 @@ main { padding: 6px 0; min-width: 0; }
 .muf-toolbar label { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 10px 0; border-bottom: 1px solid #34495c; cursor: pointer; }
 .muf-toolbar label:first-of-type { flex-direction: column; align-items: stretch; gap: 8px; }
 .muf-toolbar input[type=range] { width: 100%; margin: 0; height: 16px; padding: 0; }
-.muf-toolbar label:has(#muf-ft8) span { color: #ffde7f; }
-.muf-toolbar label:has(#muf-ft4) span { color: #d4b0ff; }
-.muf-position { min-height: 1.4em; text-align: right; color: #d3ecfb; font-size: 13px; font-variant-numeric: tabular-nums; }
+.muf-toolbar .muf-ft8 { color: #ffde7f; }
+.muf-toolbar .muf-ft4 { color: #d4b0ff; }
+/* Platz fuer Locator, SP und LP reservieren, damit die Karte beim Peilen ruhig bleibt. */
+.muf-position {
+    margin-top: auto; padding-top: 6px; min-height: calc(4.5em + 6px); align-content: end;
+    text-align: right; white-space: pre; color: #d3ecfb; font-size: 13px; line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+}
 @media (max-width: 640px), (max-height: 540px) {
     .muf-dialog .kiwi-heading h2 { font-size: 16px; }
     .muf-legend { font-size: 10px; }
     .muf-dialog[open] { --map-padding: 10px; --map-tools: 106px; --map-gap: 8px; }
     .muf-toolbar { font-size: 11px; }
-    .muf-toolbar label { flex-wrap: wrap; padding: 7px 0; }
+    .muf-toolbar label { flex-wrap: wrap; padding: 5px 0; }
     .muf-layer { font-size: 12px; }
     .muf-legend span:nth-child(even) { color: transparent; }
-    .muf-position { font-size: min(3.1vw, 13px); }
+    .muf-position { font-size: 10px; }
 }
 @media (max-width: 480px) {
     .muf-legend span { min-width: 0; }

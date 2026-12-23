@@ -202,15 +202,15 @@ test('MUF zeigt nur SP und LP, strichelt nur den langen Weg und trennt ihn am Ka
         lineTo(next) { assert.ok(Math.abs(next-x)<3); x=next; },
         stroke() { strokes.push({dashed:dash.length>0,moves}); }
     };
-    assert.equal(drawMufPaths(ctx,view,home,cursor),'SP: 090° · 10.008 km · LP: 270° · 30.023 km');
+    assert.equal(drawMufPaths(ctx,view,home,cursor),'SP: 090° · 10.008 km\nLP: 270° · 30.023 km');
     // Kontur und Linie muessen dasselbe Strichmuster haben.
     assert.deepEqual(strokes,[{dashed:true,moves:2},{dashed:true,moves:2},{dashed:false,moves:1},{dashed:false,moves:1}]);
     assert.deepEqual(dash,[]);
     assert.equal(drawMufPaths(ctx,view,home,null),'');
     assert.equal(drawMufPaths(ctx,view,null,cursor),'');
     assert.equal(drawMufPaths(ctx,view,home,{x:-1,y:240}),'');
-    assert.equal(drawMufPaths(ctx,view,home,{x:480,y:240}),'SP: — · 0 km · LP: — · 40.030 km');
-    assert.equal(drawMufPaths(ctx,view,home,{x:0,y:240}),'SP: — · 20.015 km · LP: — · 20.015 km');
+    assert.equal(drawMufPaths(ctx,view,home,{x:480,y:240}),'SP: — · 0 km\nLP: — · 40.030 km');
+    assert.equal(drawMufPaths(ctx,view,home,{x:0,y:240}),'SP: — · 20.015 km\nLP: — · 20.015 km');
     assert.equal(clears,6);
     assert.equal(strokes.length,4);
 });
@@ -491,6 +491,10 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         assert.equal(dialog.querySelector('.muf-opacity-label').textContent,'Deckkraft');
         assert.equal(dialog.querySelector('.muf-daylight-label').textContent,'Tag/Nacht');
         assert.equal(daylight.checked,true);
+        const ft = dialog.querySelector('#muf-ft');
+        assert.match(dialog.innerHTML,/id="muf-ft" class="settings-switch" type="checkbox" role="switch">/);
+        assert.doesNotMatch(dialog.innerHTML,/id="muf-ft[48]"/);
+        assert.match(dialog.innerHTML,/class="muf-toolbar">[^]*id="muf-ft"[^]*<output class="muf-position"><\/output>\s*<\/div>/);
         const dx = dialog.querySelector('#muf-dx');
         assert.match(dialog.innerHTML,/id="muf-dx" class="settings-switch" type="checkbox" role="switch">/);
         dx.checked = false;
@@ -537,6 +541,11 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         dx.checked = false;
         dx.dispatchEvent(new Event('change'));
         assert.equal(muf.wantsDx(),false);
+        for (const enabled of [true,false]) {
+            ft.checked = enabled;
+            ft.dispatchEvent(new Event('change'));
+            assert.equal(dialog.querySelector('.muf-ft').hidden,!enabled);
+        }
         const beforeGrid = draws;
         locators.checked = true;
         locators.dispatchEvent(new Event('change'));

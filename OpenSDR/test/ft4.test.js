@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ftWindows, ftWindowEnd } from '../src/ft8/modes.js';
 import { ftFilter } from '../src/ft8/view.js';
 import { messageFields } from '../src/ft8/message.js';
-import { ftMarkers } from '../src/muf-ft.js';
+import { ftMarkers, mapFt } from '../src/muf-ft.js';
 import { localStationRows } from '../src/radio-dial-data.js';
 import { stationMode, stationWidth } from '../src/stations.js';
 import { normalizePreferences } from '../src/preferences.js';
@@ -54,4 +54,32 @@ test('Weltkarte buendelt Rufzeichen im selben Locator und laesst unbekannte Stan
     const points = ftMarkers([...stations,{sender:'<...>',grid:'IO91'},{sender:'N0CALL',grid:'RR73'},
         {sender:'N1ABC',grid:'ZZ99'},{sender:'K1ABC'}],view);
     assert.deepEqual(points,[{x:187,y:41.5,stations}]);
+});
+
+test('Ein Schalter zeigt und verbirgt beide FT-Betriebsarten mit ihren eigenen Meldungen', () => {
+    const view = {width:360,height:180,project:(lat,lon)=>[180+lon,90-lat]};
+    const labels = [];
+    const ctx = {
+        setTransform(){}, clearRect(){}, beginPath(){}, arc(){}, fill(){}, stroke(){}, fillRect(){},
+        measureText(){return {width:40};}, fillText(call){labels.push(call);}
+    };
+    const canvas = {getContext:()=>ctx}, tip = {style:{}};
+    const layer = mapFt(canvas,tip);
+    layer.update('FT4',[{sender:'DL1ABC',grid:'JN38',mode:'FT4',hz:7048500,utc:'18:10:01'}]);
+    layer.update('FT8',[{sender:'F1ABC',grid:'JN38',mode:'FT8',hz:7075000,utc:'18:11:01'}]);
+    const cursor = {x:187,y:41.5};
+    layer.draw(view,1,true);
+    assert.deepEqual(labels.sort(),['DL1ABC','F1ABC']);
+    assert.ok(layer.inspect(cursor));
+    assert.match(tip.textContent,/DL1ABC · JN38 · FT4/);
+    assert.match(tip.textContent,/F1ABC · JN38 · FT8/);
+    layer.draw(view,1,false);
+    assert.equal(canvas.hidden,true);
+    assert.equal(tip.hidden,true);
+    assert.equal(layer.inspect(cursor),false);
+    layer.update('FT8',[]);
+    layer.draw(view,1,true);
+    assert.ok(layer.inspect(cursor));
+    assert.doesNotMatch(tip.textContent,/FT8/);
+    assert.match(tip.textContent,/FT4/);
 });
