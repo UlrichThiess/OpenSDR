@@ -74,7 +74,7 @@ export function signalWav(rate, left, right) {
 }
 
 async function waterfall(spectrum, seconds) {
-    if (typeof OffscreenCanvas === 'undefined') return null;
+    if (spectrum.height < 2 || typeof OffscreenCanvas === 'undefined') return null;
     const { width, height, levels, startHz, binHz } = spectrum;
     const image = new OffscreenCanvas(width+100,height+88), ctx = image.getContext('2d');
     if (!ctx || !image.convertToBlob) return null;
@@ -105,9 +105,15 @@ async function waterfall(spectrum, seconds) {
 }
 
 export async function makeSignalReport(recording) {
-    const { I, Q, audio, audioCount, plan, config, gaps } = recording;
-    if (!recording.complete) throw Error('incomplete');
-    const spectrum = signalSpectrum(recording);
+    const { count, audioCount, plan, config, gaps } = recording;
+    if (!count && !audioCount) throw Error('empty');
+    // Die Puffer sind fuer die maximale Dauer reserviert. Beim vorzeitigen
+    // Stopp nur den belegten Teil als WAV, Spektrum und Wasserfall ausgeben.
+    const audio = recording.audio?.subarray(0,audioCount);
+    const I = count ? recording.I.subarray(0,count) : audio;
+    const Q = count ? recording.Q?.subarray(0,count) : null;
+    const rate = count ? plan.rate : config.audioHz;
+    const spectrum = signalSpectrum({ I, Q, plan:{ rate } });
     const files = {}, tracks = {};
     function add(name,rate,left,right,content) {
         // WAV verlangt ganzzahlige Hz. Messwerte und Dauer behalten den realen Takt.
@@ -118,15 +124,15 @@ export async function makeSignalReport(recording) {
             peak, pcmUnitsPerInputUnit:scale };
     }
     if (Q) add('iq.wav',plan.rate,I,Q,'Baseband PCM16, L=I, R=Q. Center = frequencyHz');
-    else add('audio.wav',plan.rate,I,null,'KiwiSDR mono PCM16 before local resampling and filtering. No IQ.');
-    if (audioCount) add('audio.wav',config.audioHz,audio.subarray(0,audioCount),null,'Demodulated mono PCM16 before output volume');
+    else if (plan.kiwi) add('audio.wav',plan.rate,I,null,'KiwiSDR mono PCM16 before local resampling and filtering. No IQ.');
+    if (audioCount) add('audio.wav',config.audioHz,audio,null,'Demodulated mono PCM16 before output volume');
     const info = { ...config, tracks, gapPositionsSamples:gaps, spectrum:{
         input:Q ? 'iq.wav' : 'audio.wav', axis: Q ? 'offset from frequencyHz' : 'audio frequency',
         fft:2048, window:'Hann', binHz:spectrum.binHz, frames:spectrum.height, peaksRelativeToMeanSpectrumMax:spectrum.strongest
     }};
     files['spectrum.csv'] = spectrum.csv;
     try {
-        const png = await waterfall(spectrum,plan.seconds);
+        const png = await waterfall(spectrum,I.length/rate);
         if (png) files['waterfall.png'] = png;
     } catch { /* Spektrum und WAV auch ohne Canvas-Export erhalten. */ }
     files['signal.json'] = JSON.stringify(info,null,2)+'\n';

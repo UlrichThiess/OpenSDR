@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { capturePlan, SignalRecording, signalSpectrum } from '../src/signal-analysis.js';
 import { signalWav, makeSignalReport } from '../src/signal-report.js';
 import { initSignalCapture } from '../src/signal-capture.js';
+import { initMessage } from '../src/message.js';
+import { resolveObjectURL } from 'node:buffer';
 import { dwdSignal } from '../src/rtty.js';
 import { RTL_RATES, RSP_RATES } from '../src/rsp-usb.js';
 
@@ -129,7 +131,7 @@ function control() {
     return {ui,workers,current,capture,downloads,notices};
 }
 
-test('Aufnahme nur auf Anforderung, ohne Aenderung der Empfangspuffer und ohne Vermischen beim Abstimmen',()=>{
+test('Aufnahme nur auf Anforderung, ohne Aenderung der Empfangspuffer und ohne Vermischen beim Abstimmen',async t=>{
     const {ui,workers,current,capture,downloads,notices} = control();
     ui.click();
     assert.match(notices[0],/Empfang/);
@@ -152,8 +154,95 @@ test('Aufnahme nur auf Anforderung, ohne Aenderung der Empfangspuffer und ohne V
     assert.equal(downloads.length,0);
     ui.click();
     ui.click();
+    assert.deepEqual(workers[1].messages.at(-1),{finish:true});
+    const replies = await processCapture(t,workers[1]);
+    assert.deepEqual(replies,[{empty:true}]);
     assert.ok(workers[1].closed);
     assert.equal(ui.textContent,'Signalanalyse');
+    assert.match(notices.at(-1),/keine Signaldaten/);
+    assert.equal(downloads.length,0);
+});
+
+// Den Worker mit den tatsaechlich von der Bedienung gepufferten Paketen testen.
+async function processCapture(t,worker) {
+    const saved = globalThis.self;
+    t.after(()=>{ if (saved === undefined) delete globalThis.self; else globalThis.self=saved; });
+    const replies = [];
+    globalThis.self = { postMessage(data) { replies.push(data); worker.onmessage({data}); } };
+    await import('../src/signal-worker.js?'+t.name);
+    for (const data of worker.messages) await self.onmessage({data});
+    assert.ok(!replies.some(data=>data.error));
+    return replies;
+}
+
+test('Zweiter Klick speichert auch das erste kurze Kiwi-Paket und laesst den Empfang laufen',async t=>{
+    const {ui,workers,current,capture,downloads} = control();
+    Object.assign(current,{playing:true,source:'kiwi',inputHz:11999.9375});
+    ui.click();
+    const [worker] = workers;
+    const samples = Float32Array.from({length:512},(_,i)=>Math.sin(Math.PI*i/4));
+    capture.kiwi(samples);
+    ui.click();
+    assert.equal(ui.textContent,'ZIP …');
+    assert.ok(ui.disabled && current.playing && !capture.active);
+    capture.kiwi(samples);
+    ui.click();
+    assert.equal(worker.messages.length,3);
+    const replies = await processCapture(t,worker);
+    assert.equal(downloads.length,1);
+    assert.ok(worker.closed && current.playing && !ui.disabled);
+    assert.equal(ui.textContent,'Signalanalyse');
+    const files = await entries(replies.at(-1).zip);
+    assert.equal(files['audio.wav'].byteLength,44+2*samples.length);
+    assert.doesNotMatch(new TextDecoder().decode(files['spectrum.csv']),/NaN|Infinity/);
+    const info = JSON.parse(new TextDecoder().decode(files['signal.json']));
+    assert.equal(info.tracks['audio.wav'].durationSeconds,samples.length/current.inputHz);
+    assert.equal(info.spectrum.frames,1);
+    assert.equal(info.spectrum.peaksRelativeToMeanSpectrumMax[0].hz,current.inputHz/8);
+});
+
+test('Empfangsstopp sichert ausstehende I/Q- und Audiopakete trotz Statuswechsel genau einmal',async t=>{
+    const {ui,workers,current,capture,downloads} = control();
+    Object.assign(current,{playing:true,inputHz:48000});
+    ui.click();
+    const [worker] = workers;
+    const block = {frequency:config.frequencyHz,I:new Float32Array(4096),Q:new Float32Array(4096)};
+    block.I[0]=1;
+    block.Q[4095]=-1;
+    capture.iq(block);
+    capture.audio(new Float32Array(4000));
+    capture.finish();
+    current.playing=false;
+    capture.cancel();
+    capture.iq(block);
+    capture.audio(new Float32Array(3000));
+    assert.deepEqual(worker.messages.at(-1),{finish:true});
+    assert.equal(worker.messages.length,4);
+    const replies = await processCapture(t,worker);
+    assert.equal(downloads.length,1);
+    const files = await entries(replies.at(-1).zip);
+    assert.equal(files['iq.wav'].byteLength,44+4*4096);
+    assert.equal(new DataView(files['iq.wav']).getInt16(44+4*4096-2,true),-32767);
+    assert.equal(files['audio.wav'].byteLength,44+2*4000);
+    const info = JSON.parse(new TextDecoder().decode(files['signal.json']));
+    assert.equal(info.tracks['iq.wav'].durationSeconds,4096/48000);
+    assert.equal(info.tracks['audio.wav'].samples,4000);
+});
+
+test('Bei einem Stopp vor dem ersten I/Q-Paket bleibt bereits empfangenes Audio erhalten',async t=>{
+    const {ui,workers,current,capture,downloads} = control();
+    current.playing=true;
+    ui.click();
+    capture.audio(new Float32Array([.25,-.25]));
+    ui.click();
+    const replies = await processCapture(t,workers[0]);
+    const files = await entries(replies.at(-1).zip);
+    assert.equal(downloads.length,1);
+    assert.ok(!files['iq.wav']);
+    assert.equal(files['audio.wav'].byteLength,48);
+    const info = JSON.parse(new TextDecoder().decode(files['signal.json']));
+    assert.equal(info.spectrum.input,'audio.wav');
+    assert.equal(info.tracks['audio.wav'].sampleRateHz,current.audioHz);
 });
 
 test('Leere Pakete stoppen die Signalanalyse nicht, Fehler nennen den Grund und erlauben Neustart',()=>{
@@ -173,10 +262,43 @@ test('Leere Pakete stoppen die Signalanalyse nicht, Fehler nennen den Grund und 
     capture.cancel();
 });
 
+test('Der Link in der Meldung speichert dieselbe ZIP wie der automatische Download',t=>{
+    t.mock.timers.enable({apis:['setTimeout']});
+    const saved = globalThis.document;
+    t.after(()=>{ if (saved === undefined) delete globalThis.document; else globalThis.document=saved; });
+    const clicks = [], element = {hidden:true};
+    const text = {dataset:{},append(_,link){this.link=link;}};
+    globalThis.document = {body:{append(){}},createElement(tag){
+        assert.equal(tag,'a');
+        return {click(){clicks.push(this.href);},remove(){}};
+    }};
+    const button = {dataset:{},setAttribute(){},addEventListener(key,fn){this[key]=fn;}};
+    const worker = {postMessage(){},terminate(){}};
+    initSignalCapture({button,settings:()=>config,makeWorker:()=>worker,notify:initMessage(element,text,{})});
+    button.click();
+    button.click();
+    worker.onmessage({data:{zip:new Blob(['zip'])}});
+    assert.equal(element.hidden,false);
+    assert.equal(text.link.textContent,'Herunterladen');
+    assert.match(text.link.download,/^OpenSDR-7074000Hz-.*\.zip$/);
+    assert.equal(resolveObjectURL(text.link.href).size,3);
+    assert.deepEqual(clicks,[text.link.href]);
+    text.link.click();
+    assert.deepEqual(clicks,[text.link.href,text.link.href]);
+    t.mock.timers.tick(60000);
+    assert.equal(element.hidden,true);
+    assert.equal(resolveObjectURL(text.link.href),undefined);
+});
+
 test('Ein einmaliger lokaler Download nach Abschluss, kein automatisches Wiederholen',()=>{
     const {ui,workers,current,capture,downloads} = control();
     current.playing=true;
     ui.click();
+    workers[0].onmessage({data:{received:500,total:500,bytes:2000}});
+    capture.finish();
+    capture.cancel();
+    assert.equal(workers[0].messages.length,1);
+    assert.equal(ui.textContent,'ZIP …');
     workers[0].onmessage({data:{zip:true}});
     workers[0].onmessage({data:{zip:true}});
     assert.equal(downloads.length,1);

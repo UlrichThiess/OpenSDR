@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.3.13 – Signalanalyse vorzeitig speichern
+
+- Ein Klick auf die Prozentanzeige lädt die bisherige Aufnahme als ZIP-Datei herunter. Der Empfang läuft weiter. Auch **Empfang stoppen** sichert die laufende Aufnahme. Die Meldung bietet einen direkten Downloadlink.
+- WAV-Dateien, Spektrum und Wasserfall berücksichtigen nur die empfangenen Daten. Bei einer leeren Aufnahme erscheint ein Hinweis.
+
 ## 2.3.3.12 – Abstände im RTTY-Laufband
 
 - Das RTTY-Laufband trennt Zeilen mit vier Leerzeichen. Innerhalb einer Zeile bleiben höchstens zwei Leerzeichen hintereinander stehen.

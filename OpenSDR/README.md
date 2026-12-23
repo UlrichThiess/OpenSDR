@@ -36,15 +36,15 @@ Zum Testen ohne Empfänger unter **Einstellungen → Quelle** das **Testsignal**
 
 ## Signalanalyse
 
-Während des Empfangs das unbekannte Signal abstimmen und in der Kopfzeile **Signalanalyse** wählen. Die Prozentanzeige folgt den tatsächlich erfassten Abtastwerten. Ein zweiter Klick, ein Frequenzwechsel oder das Stoppen des Empfangs bricht die Aufnahme ab.
+Während des Empfangs das unbekannte Signal abstimmen und in der Kopfzeile **Signalanalyse** wählen. Die Prozentanzeige folgt den tatsächlich erfassten Abtastwerten. Ein zweiter Klick auf die Prozentanzeige speichert die bisherige Aufnahme als ZIP-Datei. Der Empfang läuft weiter. Auch **Empfang stoppen** speichert die laufende Aufnahme, bevor der Empfänger abgeschaltet wird. Ohne empfangene Daten erscheint ein Hinweis. Ein Frequenzwechsel bricht eine laufende Aufnahme ab.
 
 Bei DWD 2 Pinneberg stehen die bekannten Sendedaten in **signal.json** unter **expectedSignal**, getrennt von den Messwerten. Im RTTY-Modus enthält die Datei zusätzlich das gewählte Decoderprofil.
 
-Nach höchstens 20 Sekunden Aufnahmezeit erstellt der Browser eine ZIP-Datei zum Herunterladen. Sie kann zur Bestimmung der Betriebsart und zur Entwicklung eines Decoders im Chat angehängt werden. OpenSDR überträgt die Aufnahme nicht. Die Datei kann hörbare Inhalte enthalten. Empfängeradresse, Seriennummer und Locator werden nicht gespeichert.
+Nach höchstens 20 Sekunden Aufnahmezeit startet der ZIP-Download automatisch. Falls der Browser ihn blockiert, lässt sich die Datei über **Herunterladen** in der Meldung speichern. Sie kann zur Bestimmung der Betriebsart und zur Entwicklung eines Decoders im Chat angehängt werden. OpenSDR überträgt die Aufnahme nicht. Die Datei kann hörbare Inhalte enthalten. Empfängeradresse, Seriennummer und Locator werden nicht gespeichert.
 
 - **RTL-SDR, RSPduo und Testsignal** liefern eine auf die eingestellte Frequenz zentrierte `iq.wav` mit I links und Q rechts. Bei schmalen Signalen reduziert ein Tiefpass mit anschließender Abtastratenreduktion die Dateigröße. Pro Aufnahme sind höchstens vier Millionen komplexe Abtastwerte möglich. DAB und DVB behalten die volle Abtastrate. Bei analogen Betriebsarten liegt außerdem der linke Audiokanal vor dem Lautstärkeregler als `audio.wav` bei.
 - **KiwiSDR** liefert `audio.wav` in der ursprünglichen Audioabtastrate vor der lokalen Filterung. Modulation und Bandbreite am KiwiSDR bestimmen, welcher Teil des Signals enthalten ist.
-- **signal.json** dokumentiert die Frequenz, die eingestellte Betriebsart, die Bandbreite, den UTC-Start, Abtastraten und markante Frequenzen. **spectrum.csv** enthält die mittleren relativen Leistungen je Frequenz. Die Frequenzachse zeigt bei I/Q den Abstand zur Empfangsfrequenz und bei KiwiSDR die Audiofrequenz. Wenn der Browser die Bildausgabe im Worker unterstützt, enthält die ZIP-Datei auch **waterfall.png**.
+- **signal.json** dokumentiert die Frequenz, die eingestellte Betriebsart, die Bandbreite, den UTC-Start, Abtastraten und markante Frequenzen. **spectrum.csv** enthält die mittleren relativen Leistungen je Frequenz. Die Frequenzachse zeigt bei I/Q den Abstand zur Empfangsfrequenz und bei KiwiSDR die Audiofrequenz. Bei mehr als 2048 Abtastwerten enthält die ZIP-Datei auch **waterfall.png**, sofern der Browser die Bildausgabe im Worker unterstützt.
 
 Die eingestellte Betriebsart ist eine Empfangseinstellung. Die Identifikation des tatsächlichen Signals erfolgt anhand der Aufzeichnung.
 

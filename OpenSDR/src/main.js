@@ -700,6 +700,10 @@ function resumeReceiverAudio(event) {
 
 async function toggleReceiver() {
     if (state.busy) return;
+    if (state.playing) {
+        showMessage('');
+        signalCapture.finish();
+    }
     state.busy = true;
     status(t('Verbindet …'), 'busy');
     try {
@@ -711,7 +715,6 @@ async function toggleReceiver() {
             state.playing = false;
             dabView?.setMode(state.mode === 'DAB', false);
             status(t('Nicht verbunden'));
-            showMessage('');
         } else {
             if ($('source').value === 'usb' && (!window.isSecureContext || !navigator.usb)) throw new Error(t('WebUSB benötigt Chrome oder Edge über HTTPS beziehungsweise localhost.'));
             // Der native WebUSB-Dialog erfordert eine aktive Browsergeste.

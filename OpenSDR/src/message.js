@@ -12,6 +12,10 @@ export function initMessage(element, text, { reportError, setTimer = setTimeout,
         clearTimer(timer); text.textContent = message; text.dataset.help = message;
         element.hidden = false; timer = setTimer(hide, 6000);
     };
+    show.withLink = (message, link) => {
+        show(message);
+        text.append(' ', link);
+    };
     show.hold = (message, detail) => show(message, true, detail);
     show.release = hide;
     return show;

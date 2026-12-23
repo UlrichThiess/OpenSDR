@@ -53,17 +53,19 @@ export class SignalRecording {
 // Frequenzachse fuer I/Q von -Fs/2 bis +Fs/2, bei Kiwi nur positive
 // Audiofrequenzen. Die Zeitachse laeuft von oben nach unten.
 export function signalSpectrum({ I, Q, plan }) {
-    const size = 2048, width = Q ? size : size/2, height = 400;
+    const size = 2048, width = Q ? size : size/2, height = I.length <= size ? 1 : 400;
+    // Bei sehr kurzem Mitschnitt nur die FFT mit Nullen auffuellen.
+    const span = Math.min(size,I.length);
     const fft = FFT.ofLength(size);
     const real = new Float32Array(size), imag = new Float32Array(size);
-    const window = Float32Array.from(real,(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(size-1)));
+    const window = Float32Array.from({length:span},(_,i)=>span < 3 ? 1 : .5-.5*Math.cos(2*Math.PI*i/(span-1)));
     const power = new Float64Array(width), levels = new Float32Array(width*height);
     const binHz = plan.rate/size, startHz = Q ? -plan.rate/2 : 0;
     const db = p => 10*Math.log10(Math.max(1e-30,p));
     let peak = 0;
     for (let y=0;y<height;y++) {
-        const pos = Math.round(y*(I.length-size)/(height-1));
-        for (let i=0;i<size;i++) {
+        const pos = height === 1 ? 0 : Math.round(y*(I.length-size)/(height-1));
+        for (let i=0;i<span;i++) {
             real[i] = I[pos+i]*window[i];
             imag[i] = Q ? Q[pos+i]*window[i] : 0;
         }

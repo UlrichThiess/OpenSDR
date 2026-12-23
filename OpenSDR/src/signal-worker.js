@@ -9,14 +9,19 @@ self.onmessage = async ({ data }) => {
             recording = new SignalRecording(data.config);
             return;
         }
-        recording.append(data);
-        self.postMessage({ received:recording.count, total:recording.plan.frames, bytes:data.I?.byteLength || data.audio.byteLength });
-        if (recording.complete) {
-            finished = true;
+        if (!data.finish) {
+            recording.append(data);
+            self.postMessage({ received:recording.count, total:recording.plan.frames, bytes:data.I?.byteLength || data.audio.byteLength });
+            if (!recording.complete) return;
+        }
+        // Auch beim manuellen Stopp nur einmal abschliessen, selbst wenn
+        // waehrend des PNG-Exports weitere Daten oder der Stopp eintreffen.
+        finished = true;
+        if (recording.count || recording.audioCount) {
             const zip = await makeSignalReport(recording);
             self.postMessage({ zip });
-            recording = null;
-        }
+        } else self.postMessage({ empty:true });
+        recording = null;
     } catch (error) {
         finished = true;
         self.postMessage({ error:error.message });

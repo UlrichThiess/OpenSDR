@@ -4,26 +4,29 @@ const column = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels = {
     start:['Signalanalyse','Signal analysis','Analyse du signal','Analisi del segnale','Análisis de señal','Signaalanalyse','Analiza sygnału','Análise de sinal'],
     help:[
-        'Zeichnet bis zu 20 Sekunden zur Bestimmung der Betriebsart auf. Lokale ZIP-Datei mit I/Q-Daten, Spektrum und Ton, soweit verfügbar. KiwiSDR liefert nur Ton. Kein Upload. Ein zweiter Klick bricht ab.',
-        'Records up to 20 seconds to identify the modulation. Local ZIP with IQ, spectrum and audio where available. KiwiSDR supplies audio only. No upload. Click again to cancel.',
-        'Enregistre jusqu’à 20 secondes pour identifier la modulation. ZIP local avec données I/Q, spectre et audio si disponible. KiwiSDR fournit uniquement le son. Aucun envoi. Un second clic annule.',
-        'Registra fino a 20 secondi per identificare la modulazione. ZIP locale con dati I/Q, spettro e audio se disponibile. KiwiSDR fornisce solo audio. Nessun invio. Secondo clic per annullare.',
-        'Graba hasta 20 segundos para identificar la modulación. ZIP local con datos I/Q, espectro y audio si está disponible. KiwiSDR solo proporciona audio. Sin envío. Otro clic cancela.',
-        'Neemt tot 20 seconden op om de modulatie te bepalen. Lokale ZIP met I/Q, spectrum en waar mogelijk audio. KiwiSDR levert alleen audio. Geen upload. Nogmaals klikken annuleert.',
-        'Nagrywa do 20 sekund w celu identyfikacji modulacji. Lokalny ZIP z danymi I/Q, widmem i dostępnym dźwiękiem. KiwiSDR dostarcza tylko dźwięk. Bez wysyłania. Ponowne kliknięcie anuluje.',
-        'Grava até 20 segundos para identificar a modulação. ZIP local com dados I/Q, espectro e áudio quando disponível. KiwiSDR fornece apenas áudio. Sem envio. Outro clique cancela.'
+        'Zeichnet bis zu 20 Sekunden zur Bestimmung der Betriebsart auf. Lokale ZIP-Datei mit I/Q-Daten, Spektrum und Ton, soweit verfügbar. KiwiSDR liefert nur Ton. Kein Upload. Ein zweiter Klick speichert die bisherige Aufnahme. Der Empfang läuft weiter.',
+        'Records up to 20 seconds to identify the modulation. Local ZIP with IQ, spectrum and audio where available. KiwiSDR supplies audio only. No upload. Click again to save the recording so far. Reception continues.',
+        'Enregistre jusqu’à 20 secondes pour identifier la modulation. ZIP local avec données I/Q, spectre et audio si disponible. KiwiSDR fournit uniquement le son. Aucun envoi. Un second clic sauvegarde la partie déjà enregistrée. La réception continue.',
+        'Registra fino a 20 secondi per identificare la modulazione. ZIP locale con dati I/Q, spettro e audio se disponibile. KiwiSDR fornisce solo audio. Nessun invio. Un secondo clic salva quanto registrato finora. La ricezione continua.',
+        'Graba hasta 20 segundos para identificar la modulación. ZIP local con datos I/Q, espectro y audio si está disponible. KiwiSDR solo proporciona audio. Sin envío. Otro clic guarda lo grabado hasta ese momento. La recepción continúa.',
+        'Neemt tot 20 seconden op om de modulatie te bepalen. Lokale ZIP met I/Q, spectrum en waar mogelijk audio. KiwiSDR levert alleen audio. Geen upload. Nogmaals klikken slaat de opname tot nu toe op. De ontvangst gaat door.',
+        'Nagrywa do 20 sekund w celu identyfikacji modulacji. Lokalny ZIP z danymi I/Q, widmem i dostępnym dźwiękiem. KiwiSDR dostarcza tylko dźwięk. Bez wysyłania. Ponowne kliknięcie zapisuje dotychczasowe nagranie. Odbiór trwa nadal.',
+        'Grava até 20 segundos para identificar a modulação. ZIP local com dados I/Q, espectro e áudio quando disponível. KiwiSDR fornece apenas áudio. Sem envio. Outro clique guarda o que já foi gravado. A receção continua.'
     ],
-    cancel:['Abbrechen','Cancel','Annuler','Annulla','Cancelar','Annuleren','Anuluj','Cancelar'],
+    finish:['Aufnahme stoppen und ZIP speichern. Der Empfang läuft weiter.','Stop recording and save the ZIP. Reception continues.','Arrêter l’enregistrement et sauvegarder le ZIP. La réception continue.','Interrompi la registrazione e salva lo ZIP. La ricezione continua.','Detener la grabación y guardar el ZIP. La recepción continúa.','Opname stoppen en ZIP opslaan. De ontvangst gaat door.','Zatrzymaj nagrywanie i zapisz ZIP. Odbiór trwa nadal.','Parar a gravação e guardar o ZIP. A receção continua.'],
+    empty:['Noch keine Signaldaten für die Aufnahme empfangen.','No signal data received yet.','Aucune donnée de signal reçue.','Nessun dato del segnale ancora ricevuto.','Aún no se han recibido datos de señal.','Nog geen signaalgegevens ontvangen.','Nie odebrano jeszcze danych sygnału.','Ainda não foram recebidos dados do sinal.'],
     stopped:['Zuerst Empfang starten.','Start reception first.','Démarrer la réception.','Avviare la ricezione.','Iniciar la recepción.','Start eerst de ontvangst.','Najpierw włącz odbiór.','Iniciar a receção.'],
     cancelled:['Aufnahme abgebrochen','Recording cancelled','Enregistrement annulé','Registrazione annullata','Grabación cancelada','Opname geannuleerd','Nagrywanie anulowane','Gravação cancelada'],
     failed:['Signalanalyse fehlgeschlagen','Signal analysis failed','Échec de l’analyse','Analisi non riuscita','Error de análisis','Signaalanalyse mislukt','Błąd analizy','Falha na análise'],
-    ready:['ZIP für die Analyse im Chat erstellt','ZIP ready for analysis in chat','ZIP prêt pour analyse dans le chat','ZIP pronto per l’analisi nella chat','ZIP listo para analizar en el chat','ZIP klaar voor analyse in de chat','ZIP gotowy do analizy na czacie','ZIP pronto para análise no chat']
+    ready:['ZIP erstellt.','ZIP created.','ZIP créé.','ZIP creato.','ZIP creado.','ZIP gemaakt.','Utworzono ZIP.','ZIP criado.'],
+    download:['Herunterladen','Download','Télécharger','Scarica','Descargar','Downloaden','Pobierz','Transferir']
 };
 const label = key => labels[key][column];
 
 function download(zip,name) {
     const link = document.createElement('a');
     link.download = name;
+    link.textContent = label('download');
     link.href = URL.createObjectURL(zip);
     document.body.append(link);
     try { link.click(); }
@@ -31,11 +34,14 @@ function download(zip,name) {
         link.remove();
         setTimeout(() => URL.revokeObjectURL(link.href),60000);
     }
+    return link;
 }
 
 export function initSignalCapture({ button, settings, makeWorker, notify, save = download }) {
     let job = null;
+    const recording = () => Boolean(job && !job.finishing);
     const reset = () => {
+        button.disabled = false;
         button.textContent = label('start');
         button.dataset.help = label('help');
         button.setAttribute('aria-pressed','false');
@@ -72,33 +78,55 @@ export function initSignalCapture({ button, settings, makeWorker, notify, save =
         stop('cancelled');
         return false;
     }
+    function packing() {
+        job.finishing = true;
+        button.textContent = 'ZIP …';
+        button.dataset.help = '';
+        button.disabled = true;
+        watchdog();
+    }
+    function finish() {
+        if (!recording()) return;
+        // Die Stoppnachricht folgt allen bereits gesendeten Datenpaketen.
+        try {
+            job.worker.postMessage({ finish:true });
+            packing();
+        } catch (error) { stop('failed',error.message); }
+    }
     function start() {
-        if (job) return stop('cancelled');
+        if (job) return finish();
         const options = settings();
         if (!options) return notify(label('stopped'));
         const config = { ...options, utc:new Date().toISOString() };
         try {
             const worker = makeWorker();
-            job = { worker, config, queued:0, progress:0 };
+            job = { worker, config, queued:0, progress:0, finishing:false };
             button.textContent = '■ 0 %';
-            button.dataset.help = label('cancel');
+            button.dataset.help = label('finish');
             button.setAttribute('aria-pressed','true');
             worker.onmessage = ({ data }) => {
                 if (job?.worker !== worker) return;
                 if (data.error) return stop('failed',data.error);
+                if (data.empty) return stop('empty');
                 if (data.zip) {
                     const name = 'OpenSDR-'+config.frequencyHz+'Hz-'+config.utc.slice(0,19).replace(/[-:]/g,'')+'Z.zip';
                     stop();
-                    try { save(data.zip,name); notify(label('ready')); }
-                    catch (error) { failure(error.message,config); }
+                    try {
+                        // Browser koennen automatische Downloads ohne Fehler unterdruecken.
+                        const link = save(data.zip,name);
+                        if (link && notify.withLink) notify.withLink(label('ready'),link);
+                        else notify(label('ready'));
+                    } catch (error) { failure(error.message,config); }
                     return;
                 }
+                if (job.finishing) return;
+                if (data.received === data.total) return packing();
                 job.queued -= data.bytes;
                 const progress = Math.floor(data.received/data.total*100);
                 if (progress === job.progress) return;
                 watchdog();
                 job.progress = progress;
-                button.textContent = progress === 100 ? 'ZIP …' : '■ '+progress+' %';
+                button.textContent = '■ '+progress+' %';
             };
             worker.onerror = event => {
                 if (worker === job?.worker) stop('failed',event.message || 'Worker');
@@ -113,7 +141,7 @@ export function initSignalCapture({ button, settings, makeWorker, notify, save =
     // Empfangspuffer sind auch bei aktiver Aufnahme Eigentum des Empfaengers.
     // Bei Rueckstau abbrechen, statt Pakete zu ueberspringen oder USB zu blockieren.
     function send(first,second,audio,gap) {
-        if (job.progress === 100 || !first?.length) return;
+        if (!first?.length) return;
         if (job.queued + first.byteLength > 16*1024*1024) return stop('failed','Buffer limit');
         try {
             const I = first.slice(), Q = second?.slice();
@@ -123,20 +151,21 @@ export function initSignalCapture({ button, settings, makeWorker, notify, save =
     }
     button.addEventListener('click',start);
     return {
-        get active() { return Boolean(job); },
-        cancel() { stop('cancelled'); },
+        get active() { return recording(); },
+        finish,
+        cancel() { if (recording()) stop('cancelled'); },
         iq(block) {
-            if (!job || job.config.source === 'kiwi' || !matches() || block.frequency !== job.config.frequencyHz) return;
+            if (!recording() || job.config.source === 'kiwi' || !matches() || block.frequency !== job.config.frequencyHz) return;
             const gaps = block.data?.rspGaps;
             const gap = job.gaps != null && gaps > job.gaps;
             job.gaps = gaps;
             send(block.I,block.Q,false,gap);
         },
         audio(samples) {
-            if (job && job.config.source !== 'kiwi' && matches()) send(samples,null,true);
+            if (recording() && job.config.source !== 'kiwi' && matches()) send(samples,null,true);
         },
         kiwi(samples,gap) {
-            if (job && job.config.source === 'kiwi' && matches()) send(samples,null,false,gap);
+            if (recording() && job.config.source === 'kiwi' && matches()) send(samples,null,false,gap);
         }
     };
 }

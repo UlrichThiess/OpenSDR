@@ -50,7 +50,7 @@ function ui({ playing = false, demo = false } = {}) {
     const context = vm.createContext({ $, state, performance, updateStationBands() {}, refreshFavoriteBands() {}, radioDial:{refresh(){}}, renderStations() {}, renderKiwiThroughput, DVB_RATE: 8000000, dvb: { setRunning() {}, choices() {} }, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
         kiwiPicker: { setSocketBlocked(value) { events.push('blocked:' + value); } }, kiwiSourceName, kiwiNameDialog: { open: async name => name.slice(0, 20) },
         fetchKiwiStatus: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
-        updateReceptionPanels() {}, signalCapture: { cancel() {}, kiwi() {} },
+        updateReceptionPanels() {}, signalCapture: { finish() {}, cancel() {}, kiwi() {} },
         KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },
         consoleDiagnostics: { error: (code, message) => events.push('error:' + code + ':' + message) },
         changeMode: mode => { state.mode = mode; }, tune: async hz => { state.hz = hz; }, tuner: { set: async () => {} }, selectedSource: demo ? 'demo' : 'usb', kt: x => x, document: { querySelectorAll: () => [] }, controlDefaults, receiverProfiles, usbProvider: provider, navigator: { usb }, window: { isSecureContext: true }, RSP_RATES, RTL_RATES, rspLnaMax, locale: 'de-DE',
@@ -73,6 +73,17 @@ function ui({ playing = false, demo = false } = {}) {
     context.updateReceiverControls();
     return { $, context, state, provider, picker, events, errors, audio: () => audio, releaseGesture: () => { gesture = false; }, message, dialog, close, errorText, failStart: (value = true) => { failStart = value; } };
 }
+
+test('Empfang stoppen schliesst eine Signalanalyse vor dem Trennen ab',async ()=>{
+    const f = ui({playing:true});
+    f.context.signalCapture.finish = () => f.events.push('finish');
+    f.context.signalCapture.cancel = () => f.events.push('cancel');
+    await f.context.toggleReceiver();
+    assert.equal(f.events.filter(event=>event==='finish').length,1);
+    assert.ok(f.events.indexOf('finish') < f.events.indexOf('cancel'));
+    assert.ok(f.events.indexOf('finish') < f.events.indexOf('stop'));
+    assert.equal(f.state.playing,false);
+});
 
 test('USB-Dialog enthaelt beide RTL-IDs und RSPduo, Auswahl oeffnet noch kein Geraet', async () => {
     assert.deepEqual(USB_FILTERS, [{ vendorId: 0x0bda, productId: 0x2832 }, { vendorId: 0x0bda, productId: 0x2838 }, { vendorId: 0x1df7, productId: 0x3020 }]);
