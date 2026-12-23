@@ -1,3 +1,4 @@
+import { RttyMeter } from './rtty-meter.js';
 import { RttyScope } from './rtty-scope.js';
 
 // RTTY auf der HF-Mitte abstimmen, beide Toene relativ zum selben BFO.
@@ -15,9 +16,9 @@ const pinneberg = new Map([
     ...rttyProfiles[frequencyHz === 147300 ? 0 : 4] })]));
 export const dwdSignal = hz => pinneberg.get(hz);
 export const rttyProfile = hz => dwdSignal(hz) || rttyProfiles[1];
-export const rttyTones = ({shiftHz},offsetHz = 0) => [rttyTone + offsetHz - shiftHz/2, rttyTone + offsetHz + shiftHz/2];
+export const rttyTones = ({shiftHz}) => [rttyTone - shiftHz/2, rttyTone + shiftHz/2];
 
-// Fuer die Anzeige gilt die Sendermitte auch beim Einstieg neben dem Traeger.
+// Die Profilwahl erkennt bekannte Sendermitten auch beim Einstieg neben dem Traeger.
 // Die exakte Zuordnung in Senderliste und Signalanalyse bleibt davon getrennt.
 export const rttyMargin = profile => (profile.bandwidthHz-profile.shiftHz)/2;
 export function rttyCenter(hz,profile,previous = hz) {
@@ -72,6 +73,10 @@ export class RttyDecoder {
         const samples = rate/profile.baud, length = Math.round(samples*.94);
         [this.low,this.high] = rttyTones(profile).map(hz => new Tone(hz,rate,length));
         this.step = ticks/samples;
+        this.rate = rate;
+        this.baud = profile.baud;
+        this.meter = new RttyMeter(rate,length,profile,rttyTone);
+        this.tracking = null;
         this.scope = new RttyScope(profile.baud,ticks);
         this.energy = new Float64Array(length);
         this.sum = this.pos = this.phase = this.time = this.lock = 0;
@@ -89,12 +94,36 @@ export class RttyDecoder {
         const age = (this.time-this.last)/ticks;
         return Math.round(100*this.confidence*Math.max(0,Math.min(1,(60-age)/50)));
     }
+    // Versetzte Tonpaare, z.B. ein auf Mark gemeldeter DX-Spot. Nur die
+    // Zeichenauswertung nachfuehren. Die Abstimmhilfe behaelt ihren Bezug.
+    track() {
+        const {low,high} = this.meter;
+        if (!low || !high) {
+            if (!low && !high) this.tracking = null;
+            return;
+        }
+        // Bei kleinen Abweichungen reichen die festen Korrelatoren aus.
+        // Hysterese verhindert wiederholtes Einschwingen bei leichtem Fading.
+        if (this.tracking && Math.max(Math.abs(this.tracking.low-low),Math.abs(this.tracking.high-high))<8) return;
+        if (Math.abs(this.meter.midpoint-rttyTone)<this.baud*.45) {
+            this.tracking = null;
+            return;
+        }
+        const tones = [low,high].map(hz=>new Tone(hz,this.rate,this.energy.length));
+        this.tracking = {low,high,tones};
+    }
     push(samples) {
         let text = '';
         for (let n=0;n<samples.length;n++) {
             const v = Number.isFinite(samples[n]) ? samples[n] : 0;
+            this.meter.pcm[this.pos] = v;
             this.low.feed(v,this.pos);
             this.high.feed(v,this.pos);
+            const tracked = this.tracking?.tones;
+            if (tracked) {
+                tracked[0].feed(v,this.pos);
+                tracked[1].feed(v,this.pos);
+            }
             this.sum += v*v-this.energy[this.pos];
             this.energy[this.pos] = v*v;
             if (++this.pos === this.energy.length) this.pos = 0;
@@ -104,7 +133,9 @@ export class RttyDecoder {
             const denom = this.sum*this.energy.length;
             const value = denom > 1e-12 ? 2*(this.high.power()-this.low.power())/denom : 0;
             this.scope.sample(value>0 ? this.high : this.low,value);
-            text += this.scan(value);
+            const symbol = tracked && denom>1e-12 ? 2*(tracked[1].power()-tracked[0].power())/denom : value;
+            text += this.scan(symbol);
+            if (this.time%(ticks/4)===0 && this.meter.measure(this.pos)) this.track();
         }
         return text;
     }

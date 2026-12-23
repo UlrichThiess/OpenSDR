@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.3.11 – RTTY-Tonmessung und Amateurfunk
+
+- Mark und Space zeigen die getrennt im gefilterten Audio gemessenen Frequenzen. Ein Strich kennzeichnet fehlende Messwerte.
+- Bei Amateurfunk-RTTY mit 45,45 Baud und 170 Hz Shift folgt der Decoder auch versetzten Tonpaaren, etwa bei der Abstimmung auf einen der beiden Träger.
+- Die zwei schmaleren RTTY-Doppelfilter entfallen je Profil. Der Standardbandpass, der breiteste Doppelfilter und eigene Favoriten bleiben erhalten.
+
 ## 2.3.3.10 – RTTY-Favoriten und Audiofilter
 
 - Beim Abstimmen bleiben Baudrate, Shift und Filter erhalten. Die Anzeige berechnet Mark und Space relativ zur Sendermitte.

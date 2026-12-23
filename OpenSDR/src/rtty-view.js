@@ -1,5 +1,5 @@
 import { language, locale } from './i18n.js';
-import { RttyDecoder, rttyProfiles, rttyProfile, rttyTones, rttyCenter } from './rtty.js';
+import { RttyDecoder, rttyProfiles, rttyProfile, rttyCenter } from './rtty.js';
 import { paintRttyScope } from './rtty-scope.js';
 import { copyText } from './clipboard.js';
 import { initContextMenu } from './context-menu.js';
@@ -16,14 +16,14 @@ const labels = {
     profile:['Baud / Shift','Baud / Shift','Baud/écart','Baud/scarto','Baudios/desvío','Baud/afstand','Bod/odstęp','Baud/desvio'],
     quality:['RTTY-Signalqualität','RTTY signal quality','Qualité du signal RTTY','Qualità del segnale RTTY','Calidad de señal RTTY','RTTY-signaalkwaliteit','Jakość sygnału RTTY','Qualidade do sinal RTTY'],
     scopeHelp:[
-        'Lissajous-Anzeige zur Feinabstimmung. Bei richtiger Abstimmung liegt die Mark-Ellipse waagerecht und die Space-Ellipse senkrecht. Eine Verstimmung dreht das Kreuz. Die Tonfrequenzen rechts ergeben sich aus Sendermitte, Abstimmung und Shift. Der Decoder wertet das gefilterte Audio aus.',
-        'Lissajous tuning display. When tuned correctly, the Mark ellipse is horizontal and the Space ellipse vertical. Detuning rotates the cross. The tones on the right are calculated from the station center, tuning and shift. The decoder uses filtered audio.',
-        'Affichage de Lissajous. Avec un accord correct, l’ellipse Mark est horizontale et l’ellipse Space verticale. Un décalage fait pivoter la croix. Les fréquences à droite sont calculées selon le centre de la station, l’accord et l’écart. Le décodeur utilise le son filtré.',
-        'Figura di Lissajous. Con la sintonia corretta, Mark è orizzontale e Space verticale. Uno scostamento fa ruotare la croce. Le frequenze a destra dipendono dal centro della stazione, dalla sintonia e dallo scarto. Il decodificatore usa l’audio filtrato.',
-        'Figura de Lissajous. Con la sintonía correcta, Mark es horizontal y Space vertical. La desviación gira la cruz. Las frecuencias dependen del centro de la estación, la sintonía y el desplazamiento. El decodificador usa el audio filtrado.',
-        'Lissajous-figuur. Bij juiste afstemming is Mark horizontaal en Space verticaal. Bij een afwijking draait het kruis. De frequenties rechts volgen uit de middenfrequentie, afstemming en shift. De decoder gebruikt gefilterde audio.',
-        'Figura Lissajous. Przy prawidłowym dostrojeniu elipsa Mark jest pozioma, a Space pionowa. Odstrojenie obraca krzyż. Częstotliwości wynikają z częstotliwości środkowej stacji, dostrojenia i przesunięcia. Dekoder korzysta z filtrowanego dźwięku.',
-        'Figura de Lissajous. Com a sintonia correta, Mark é horizontal e Space vertical. Um desvio roda a cruz. As frequências dependem do centro da estação, da sintonia e do desvio. O descodificador utiliza o áudio filtrado.'
+        'Bei richtiger Abstimmung liegt Mark waagerecht und Space senkrecht. Beide Tonfrequenzen werden im gefilterten Audio gemessen. Ein Strich bedeutet, dass für den Ton kein stabiler Messwert vorliegt. Bis zur automatischen Erkennung gilt die normale Polarität.',
+        'When tuned correctly, Mark is horizontal and Space vertical. Each tone is measured in the filtered audio. A dash means no stable reading. Normal polarity is assumed until detected.',
+        'Avec un bon accord, Mark est horizontal et Space vertical. Chaque fréquence est mesurée dans le son filtré. Un tiret indique une mesure instable ou absente. La polarité normale est supposée avant détection.',
+        'Con la sintonia corretta, Mark è orizzontale e Space verticale. Le frequenze sono misurate nel segnale audio filtrato. Un trattino indica che manca una misura stabile. Prima del rilevamento si presume la polarità normale.',
+        'Con la sintonía correcta, Mark es horizontal y Space vertical. Las frecuencias se miden en el audio filtrado. Un guion indica que falta una medida estable. Se supone polaridad normal hasta detectarla.',
+        'Bij juiste afstemming is Mark horizontaal en Space verticaal. Beide tonen worden in de gefilterde audio gemeten. Een streepje betekent dat een stabiele meting ontbreekt. Tot de detectie geldt de normale polariteit.',
+        'Przy prawidłowym dostrojeniu Mark jest poziomy, a Space pionowy. Obie częstotliwości są mierzone w przefiltrowanym dźwięku. Kreska oznacza brak stabilnego pomiaru. Do wykrycia polaryzacji przyjmowana jest normalna.',
+        'Com a sintonia correta, Mark é horizontal e Space vertical. As frequências são medidas no áudio filtrado. Um traço indica que não há medição estável. Até à deteção presume-se a polaridade normal.'
     ],
     qualityHelp:[
         'Der Prozentwert zeigt, wie deutlich sich die beiden Töne in den Datenbits der letzten Zeichen unterscheiden. Ohne Synchronisation fällt der Wert auf null. Die Zeichenfehlerrate lässt sich daraus nicht ablesen.',
@@ -42,6 +42,8 @@ const labels = {
 const label = key => labels[key][lang];
 const number = new Intl.NumberFormat(locale,{maximumFractionDigits:2});
 const frequency = new Intl.NumberFormat(locale,{maximumFractionDigits:3});
+const toneNumber = new Intl.NumberFormat(locale,{maximumFractionDigits:1});
+const measured = hz => Number.isFinite(hz) ? toneNumber.format(hz)+' Hz' : '—';
 const description = p => number.format(p.baud)+' Bd / '+p.shiftHz+' Hz';
 const auto = result => result ? label('auto')+' ('+result+')' : label('auto');
 
@@ -66,7 +68,7 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
         }
     });
     let active, running, source, hz, center, automatic, selected, decoder, rate, gaps, lastQuality, lastSign;
-    let tones = [], pending = '', dirty = false, nextPaint = 0;
+    let pending = '', dirty = false, nextPaint = 0, staleAt = Infinity;
     let selectedPolarity, tickerStart = null;
     const setText = text => {
         pending = '';
@@ -94,11 +96,12 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
             status.textContent = text;
             status.dataset.sync = String(Boolean(sign));
         }
-        const detail = tones.length ? text+'\n'+tones.join(' / ')+' Hz' : text;
-        if (quality.dataset.helpDetail !== detail) quality.dataset.helpDetail = detail;
         const direction = sign || (selectedPolarity === 'reverse' ? -1 : 1);
-        const markHz = tones.length ? tones[direction>0 ? 1 : 0]+' Hz' : '—';
-        const spaceHz = tones.length ? tones[direction>0 ? 0 : 1]+' Hz' : '—';
+        const low = measured(decoder?.meter.low), high = measured(decoder?.meter.high);
+        const markHz = direction>0 ? high : low;
+        const spaceHz = direction>0 ? low : high;
+        const detail = text+'\nMark '+markHz+'\nSpace '+spaceHz;
+        if (quality.dataset.helpDetail !== detail) quality.dataset.helpDetail = detail;
         if (mark.textContent !== markHz) mark.textContent = markHz;
         if (space.textContent !== spaceHz) space.textContent = spaceHz;
         if (!decoder || !scope.closest('.is-collapsed, [hidden]')) paintRttyScope(scope,decoder?.scope,direction);
@@ -110,16 +113,15 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
         tickerStart = null;
         selectedPolarity = polarity.value;
         nextPaint = 0;
+        staleAt = Infinity;
         menu.close();
         decoder = gaps = undefined;
         onReset();
         updateStatus();
     }
     function tuneDisplay() {
-        // Bei fester Sendermitte sinken beide Audiotoene um die Erhoehung
-        // der Empfangsfrequenz. Die Referenzen der Abstimmhilfe bleiben fest.
+        // Die Sendermitte dient nur der Senderzuordnung und dem Favoriten.
         center = rttyCenter(hz,selected,center);
-        tones = rttyTones(selected,center-hz).map(value=>number.format(value));
         const station = rttyProfile(center);
         caption.textContent = source === 'demo' ? label('demo') : station.call
             ? 'DWD 2 Pinneberg · '+station.call : frequency.format(hz/1000)+' kHz';
@@ -135,7 +137,14 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
     profile.labels[0].textContent = label('profile');
     polarity.labels[0].textContent = label('polarity');
     polarity.dataset.help = label('polarity')+' · '+[label('auto'),label('normal'),label('reverse')].join(' / ');
-    profile.addEventListener('change',()=>{ if (active) settings(); });
+    profile.addEventListener('change',()=>{
+        if (!active) return;
+        if (profile.value==='auto') {
+            automatic = rttyProfile(rttyCenter(hz));
+            profile.options[0].textContent = auto(description(automatic));
+        }
+        settings();
+    });
     polarity.addEventListener('change',reset);
     copy.textContent = label('copy');
     clear.textContent = label('clear');
@@ -200,7 +209,15 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
             dirty = true;
         },
         paint(time) {
+            // Auch ohne weitere Audiopakete alte Messwerte und Sync verwerfen.
+            if (!dirty && time>=staleAt) {
+                staleAt = Infinity;
+                decoder = undefined;
+                tickerStart = 0;
+                updateStatus();
+            }
             if (!dirty || time < nextPaint) return;
+            staleAt = time+1200;
             dirty = false;
             nextPaint = time + 100;
             if (tickerStart !== null) onReset();

@@ -61,7 +61,7 @@ test('Benannte Filterfavoriten lassen sich aktualisieren und umbenennen; Begrenz
 });
 
 test('Feste CW-Favoriten behalten ihre Durchlassbreiten und unabhaengige Kopien', () => {
-    const presets = fixedAudioFilterFavorites(); assert.equal(presets.length, 15);
+    const presets = fixedAudioFilterFavorites(); assert.equal(presets.length, 13);
     const widths = [100, 250, 500];
     presets.slice(0, 3).forEach(({ filter }, index) => {
         const hp = filter.highpass.frequency, lp = filter.lowpass.frequency, sections = audioFilterSections(filter);
@@ -118,29 +118,38 @@ test('Neue Daten- und Sprachfilter erhalten Nutztoene sowie Synchronisation und 
     }
 });
 
-test('RTTY-Vorgaben enthalten zwei einstellbare Peaks, erhalten beide Toene und senken den Zwischenraum ab', () => {
-    fixedAudioFilterFavorites().filter(row => row.name.startsWith('RTTY')).forEach(({ name, filter }, index) => {
-        const width = [50, 100, 150][index], sections = audioFilterSections(filter);
-        assert.match(name, new RegExp(`2 × ${width} Hz`));
-        assert.equal(filter.bypass, false); assert.equal(filter.bands.length, 2);
-        assert.deepEqual(filter.bands.map(band => band.frequency), [2125, 2295]);
-        assert.ok(filter.bands.every(band => band.bandwidth === width && band.enabled && band.gain > 0));
-        assert.notEqual(filter.bands[0].id, filter.bands[1].id);
-        assert.equal(filter.gain, -96);
-        assert.deepEqual(filter.bands.map(band => filter.gain + band.gain), [0, 0]);
-        for (const hz of [2125, 2295]) assert.ok(Math.abs(filterResponseDb(sections, hz)) < .01, `Ton ${hz} Hz`);
-        assert.ok(filterResponseDb(sections, 2210) < -30, 'Zwei getrennte Durchlassbereiche');
-        for (const hz of [1000, 2000, 2420, 4000]) assert.ok(filterResponseDb(sections, hz) < -90, `Stoerfrequenz ${hz} Hz`);
-        for (let hz = 1900; hz <= 2500; hz += .25) assert.ok(filterResponseDb(sections, hz) < .05, 'Hoechstens 0,05 dB Ueberhoehung durch Ueberlappung');
-        const favorites = saveAudioFilterFavorite([], name, filter), backup = createBackup({ preferences: { audioFilter: filter, audioFilterFavorites: favorites } });
-        const restored = parseBackup(JSON.stringify(backup), createBackup({}));
-        assert.deepEqual(restored.preferences.audioFilter, filter);
-        assert.deepEqual(restored.preferences.audioFilterFavorites, favorites);
-    });
+test('Ausserhalb von RTTY bleibt der Doppelfilter mit 150 Hz je Ton erhalten', () => {
+    const presets = fixedAudioFilterFavorites().filter(row => row.name.startsWith('RTTY'));
+    assert.deepEqual(presets.map(row=>row.name), ['RTTY 170 Hz (2 × 150 Hz)']);
+    const [{name, filter}] = presets;
+    const sections = audioFilterSections(filter);
+    assert.equal(filter.bypass, false); assert.equal(filter.bands.length, 2);
+    assert.deepEqual(filter.bands.map(band => band.frequency), [2125, 2295]);
+    assert.ok(filter.bands.every(band => band.bandwidth === 150 && band.enabled && band.gain > 0));
+    assert.notEqual(filter.bands[0].id, filter.bands[1].id);
+    assert.equal(filter.gain, -96);
+    assert.deepEqual(filter.bands.map(band => filter.gain + band.gain), [0, 0]);
+    for (const hz of [2125, 2295]) assert.ok(Math.abs(filterResponseDb(sections, hz)) < .01, `Ton ${hz} Hz`);
+    assert.ok(filterResponseDb(sections, 2210) < -30, 'Zwei getrennte Durchlassbereiche');
+    for (const hz of [1000, 2000, 2420, 4000]) assert.ok(filterResponseDb(sections, hz) < -90, `Stoerfrequenz ${hz} Hz`);
+    for (let hz = 1900; hz <= 2500; hz += .25) assert.ok(filterResponseDb(sections, hz) < .05, 'Hoechstens 0,05 dB Ueberhoehung durch Ueberlappung');
+    const favorites = saveAudioFilterFavorite([], name, filter), backup = createBackup({ preferences: { audioFilter: filter, audioFilterFavorites: favorites } });
+    const restored = parseBackup(JSON.stringify(backup), createBackup({}));
+    assert.deepEqual(restored.preferences.audioFilter, filter);
+    assert.deepEqual(restored.preferences.audioFilterFavorites, favorites);
+});
+
+test('Eigene schmale RTTY-Filter bleiben beim Wiederherstellen der Favoriten erhalten', () => {
+    const filter = fixedAudioFilterFavorites().find(row=>row.name.startsWith('RTTY')).filter;
+    for (const band of filter.bands) { band.bandwidth = 50; band.slope = 48; }
+    const saved = saveAudioFilterFavorite([], 'Mein schmaler RTTY-Filter', filter);
+    const backup = createBackup({ preferences: { audioFilterFavorites:saved } });
+    const restored = parseBackup(JSON.stringify(backup), createBackup({}));
+    assert.deepEqual(restored.preferences.audioFilterFavorites,saved);
 });
 
 test('RTTY-Twin-Peaks wirken im Audioprozessor auf beide Kanaele wie in der Filterkurve', () => {
-    // Bei -96 dB den Einschwingvorgang der schmalen 50-Hz-Filter vor der Messung abwarten.
+    // Bei -96 dB den Einschwingvorgang der Filter vor der Messung abwarten.
     const rate = 48000, length = rate * 2, rms = values => Math.sqrt(values.slice(rate).reduce((sum, value) => sum + value * value, 0) / rate);
     const tone = hz => Float32Array.from({ length }, (_, i) => .1 * Math.sin(2 * Math.PI * hz * i / rate));
     for (const { filter } of fixedAudioFilterFavorites().filter(row => row.name.startsWith('RTTY'))) {

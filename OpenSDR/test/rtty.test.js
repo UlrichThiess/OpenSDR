@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RttyDecoder, rttyProfiles, dwdSignal, rttyTones, Ita2 } from '../src/rtty.js';
+import { RttyDecoder, rttyProfiles, rttyProfile, dwdSignal, rttyTones, Ita2 } from '../src/rtty.js';
+import { dxRows } from '../src/dx-cluster.js';
+import { stationMode } from '../src/stations.js';
 import { initRtty } from '../src/rtty-view.js';
 import { AnalogCore } from '../src/analog-core.js';
 import { DemoSource } from '../src/demo.js';
@@ -13,9 +15,9 @@ import { normalizePreferences } from '../src/preferences.js';
 const codes = [31,17,14,17,14,4,9,19,9,4,27,19,31,4,22,6,12,12,1,25,1,10,26,8,8,2,
     9,9,20,27,10,7,4,23,10,7,12,1,31,4,15,20,17,8,2,12,12,12,12,8,2];
 const expected = 'ZCZC DWD 2 PINNEBERG\nDDH47 147,3 KHZ\nNNNN\n';
-function samples(profile,rate,sign=1,offset=0,noise=0,stop=3) {
+function samples(profile,rate,sign=1,offset=0,noise=0,stop=3,sequence=codes) {
     const bits = [1,1,1,1,1,1];
-    for (const code of codes) {
+    for (const code of sequence) {
         bits.push(0,0);
         for (let i=0;i<5;i++) bits.push((code>>i)&1,(code>>i)&1);
         for (let i=0;i<stop;i++) bits.push(1);
@@ -45,6 +47,55 @@ test('RTTY erkennt beide Polaritaeten, abweichenden Takt, Blockgrenzen und 1,5 o
         for (let i=0;i<signal.length;i+=509) text += decoder.push(signal.subarray(i,i+509));
         assert.equal(text,expected,JSON.stringify({p,sign,text}));
         assert.equal(decoder.lock,sign);
+    }
+});
+
+test('Amateurfunk-RTTY aus einem DX-Spot mit 45,45 Bd, normaler und invertierter Lage und versetztem Traeger',()=>{
+    const now = Date.parse('2026-12-23T07:00:00Z');
+    const [spot] = dxRows([{id:1,source:'cluster',callsign:'DL1ABC',frequency_mhz:14.085,mode:'RTTY',
+        spotted_utc:new Date(now).toISOString()}],now);
+    assert.equal(stationMode(spot),'RTTY');
+    const profile = rttyProfile(spot.khz*1000);
+    assert.equal(profile.baud,500/11);
+    assert.equal(profile.shiftHz,170);
+    // ITA2-Prueftext mit Wechsel zwischen Buchstaben und Ziffern im Rufzeichen.
+    const call = [9,18,27,23,31,3,25,14,4];
+    const payload = [31,14,23,4,14,23,4,9,1,4,...call,...call,27,16,24,24,4,22,22,23,31,4,15,8,2];
+    const expected = 'CQ CQ DE DL1ABC DL1ABC 599 001 K\n';
+    const preamble = [31,10,21,10,21,10,21,4];
+    for (const [offset,shiftHz] of [[0,170],[85,170],[-85,170],[42,174]]) for (const sign of [-1,1]) {
+        const rate = sign===1 ? 48000 : 11999.9375;
+        const decoder = new RttyDecoder(rate,profile);
+        const input = samples({baud:45.45,shiftHz},rate,sign,offset,.21,3,[...preamble,...payload,...payload]);
+        const [audio] = new AudioFilterProcessor(rate,rttyPassband(profile).filter).process(input);
+        let text = '';
+        for (let i=Math.floor(.177*rate);i<audio.length;i+=509) text+=decoder.push(audio.subarray(i,i+509));
+        assert.ok(text.endsWith(expected.repeat(2)),JSON.stringify({offset,shiftHz,sign,text}));
+        assert.equal(decoder.lock,sign);
+        assert.ok(Math.abs(decoder.meter.low-(600+offset-shiftHz/2))<.6);
+        assert.ok(Math.abs(decoder.meter.high-(600+offset+shiftHz/2))<.6);
+    }
+});
+
+test('Tonmessung zeigt nur empfangene Frequenzen und verwirft Stille, Rauschen und alte Werte',()=>{
+    const rate=12000, profile=rttyProfiles[1], decoder=new RttyDecoder(rate,profile);
+    const tones=()=>[decoder.meter.low,decoder.meter.high];
+    const single=hz=>Float32Array.from({length:rate},(_,i)=>.3*Math.sin(2*Math.PI*i*hz/rate));
+    assert.deepEqual(tones(),[null,null]);
+    decoder.push(single(693.25));
+    assert.equal(decoder.meter.low,null);
+    assert.ok(Math.abs(decoder.meter.high-693.25)<.1);
+    decoder.push(single(520.75));
+    assert.equal(decoder.meter.high,null);
+    assert.ok(Math.abs(decoder.meter.low-520.75)<.1);
+    decoder.push(new Float32Array(rate));
+    assert.deepEqual(tones(),[null,null]);
+    let seed=5;
+    const noise=Float32Array.from({length:rate*3},()=>((seed=(seed*16807)%2147483647)/2147483647)-.5);
+    const [filtered]=new AudioFilterProcessor(rate,rttyPassband(profile).filter).process(noise);
+    for(let i=0;i<filtered.length;i+=1200) {
+        decoder.push(filtered.subarray(i,i+1200));
+        assert.deepEqual(tones(),[null,null]);
     }
 });
 
@@ -155,10 +206,10 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     assert.equal($('rtty-polarity').options[0].textContent,'Auto');
     assert.equal(meter.textContent,'0 %');
     assert.equal($('rtty-profile').labels[0].textContent,'Baud / Shift');
-    assert.deepEqual(readout(),['Warte auf RTTY','642,5 Hz','557,5 Hz']);
+    assert.deepEqual(readout(),['Warte auf RTTY','—','—']);
     assert.equal(strokes,0);
     assert.equal($('rtty-polarity').labels[0].textContent,'Polarität');
-    assert.match(meter.dataset.helpDetail,/Warte auf RTTY\n557,5 \/ 642,5 Hz/);
+    assert.match(meter.dataset.helpDetail,/Warte auf RTTY\nMark —\nSpace —/);
     view.receive(samples(view.profile,12000,-1),12000,0);
     assert.equal(output.textContent,'');
     assert.equal(meter.textContent,'0 %');
@@ -168,7 +219,7 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     assert.ok(strokes>0);
     assert.deepEqual(readout(),['Synchron','557,5 Hz','642,5 Hz']);
     assert.equal($('rtty-status').dataset.sync,'true');
-    assert.match(meter.dataset.helpDetail,/Synchron\n557,5 \/ 642,5 Hz/);
+    assert.match(meter.dataset.helpDetail,/Synchron\nMark 557,5 Hz\nSpace 642,5 Hz/);
     assert.deepEqual(ticker,[expected]);
     assert.equal($('rtty-polarity').options[0].textContent,'Auto (Invertiert)');
     assert.ok(Number(meter['aria-valuenow'])>85);
@@ -185,7 +236,7 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     assert.equal($('rtty-status').dataset.sync,'false');
     assert.equal(meter.textContent,'0 %');
     assert.equal($('rtty-polarity').options[0].textContent,'Auto');
-    assert.match(meter.dataset.helpDetail,/Angehalten\n557,5 \/ 642,5 Hz/);
+    assert.match(meter.dataset.helpDetail,/Angehalten\nMark —\nSpace —/);
     assert.equal(output.textContent,expected);
     output.fire('contextmenu');
     $('rtty-clear').fire('click');
@@ -196,14 +247,17 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
         view.sync({...state,hz},'usb');
         assert.equal(select.value,'auto');
         assert.equal(select.options[0].textContent,'Auto (50 Bd / 85 Hz)');
-        assert.deepEqual(readout(),['Warte auf RTTY',mark,space]);
+        assert.deepEqual(readout(),['Warte auf RTTY','—','—']);
+        view.receive(samples(view.profile,12000,1,147300-hz),12000,0);
+        view.paint(100);
+        assert.deepEqual(readout(),['Synchron',mark,space]);
         assert.equal(profiles.length,1,'Kein erneutes Anwenden der Filter');
     }
     view.sync({...state,hz:147320},'usb');
     // Auch nach einem groesseren Sprung wieder auf die bekannte Mitte beziehen.
     view.sync({...state,hz:147400},'usb');
     view.sync({...state,hz:147320},'usb');
-    assert.deepEqual(readout(),['Warte auf RTTY','622,5 Hz','537,5 Hz']);
+    assert.deepEqual(readout(),['Warte auf RTTY','—','—']);
     const autoSaved = view.snapshot();
     assert.deepEqual(autoSaved,{baud:50,shiftHz:85,auto:true,polarity:'auto',offsetHz:-20});
     select.value = '3';
@@ -213,29 +267,36 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     view.sync({...state,hz:147310},'usb');
     assert.equal(select.value,'3');
     assert.equal(view.profile,rttyProfiles[3]);
-    assert.deepEqual(readout(),['Warte auf RTTY','505 Hz','675 Hz']);
+    assert.deepEqual(readout(),['Warte auf RTTY','—','—']);
+    // Das Audio weicht absichtlich von der eingestellten HF und dem Profil ab.
+    view.receive(samples({baud:75,shiftHz:174},12000,-1,7.5),12000,0);
+    view.paint(100);
+    assert.deepEqual(readout(),['Synchron','520,5 Hz','694,5 Hz']);
+    view.paint(1400);
+    assert.deepEqual(readout(),['Warte auf RTTY','—','—']);
     const manual = view.snapshot();
     view.sync({...state,hz:147320},'usb',true,{select:true,saved:autoSaved});
     assert.equal(select.value,'auto');
     assert.equal($('rtty-polarity').value,'auto');
-    assert.deepEqual(readout(),['Warte auf RTTY','622,5 Hz','537,5 Hz']);
+    assert.deepEqual(readout(),['Warte auf RTTY','—','—']);
     view.sync({...state,hz:147310},'usb',true,{select:true,saved:manual});
     assert.deepEqual(view.snapshot(),manual);
     assert.equal(profiles.at(-1).saved,manual);
-    assert.deepEqual(readout(),['Warte auf RTTY','505 Hz','675 Hz']);
+    assert.deepEqual(readout(),['Warte auf RTTY','—','—']);
     $('rtty-polarity').value = 'auto';
     $('rtty-polarity').fire('change');
     view.sync({...state,hz:11039000},'usb',true,{select:true});
-    assert.match(meter.dataset.helpDetail,/375 \/ 825 Hz/);
-    assert.deepEqual(readout(),['Warte auf RTTY','825 Hz','375 Hz']);
+    assert.match(meter.dataset.helpDetail,/Mark —\nSpace —/);
+    assert.deepEqual(readout(),['Warte auf RTTY','—','—']);
     $('rtty-polarity').value = 'reverse';
     $('rtty-polarity').fire('change');
-    assert.deepEqual(readout(),['Warte auf RTTY','375 Hz','825 Hz']);
+    assert.deepEqual(readout(),['Warte auf RTTY','—','—']);
     $('rtty-polarity').value = 'auto';
     $('rtty-polarity').fire('change');
     view.receive(samples(view.profile,12000),12000,0);
     view.receive(samples(view.profile,12000),12000,1);
     view.paint(200);
+    assert.deepEqual(readout(),['Synchron','825 Hz','375 Hz']);
     assert.equal(output.textContent,expected.repeat(2));
     assert.deepEqual(ticker,[expected]);
     view.receive(samples(view.profile,12000),12000,1);
@@ -243,6 +304,17 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     assert.equal(output.textContent,expected.repeat(2));
     view.sync({...state,hz:11039000},'usb',false);
     assert.equal(output.textContent,expected.repeat(3));
+    view.sync({...state,hz:14085000},'usb');
+    assert.equal(select.options[0].textContent,'Auto (50 Bd / 450 Hz)');
+    select.value='2'; select.fire('change');
+    select.value='auto'; select.fire('change');
+    assert.equal(view.profile,rttyProfiles[1]);
+    view.receive(samples(view.profile,12000),12000,false);
+    view.paint(300);
+    assert.deepEqual(readout(),['Synchron','685 Hz','515 Hz']);
+    view.receive(new Float32Array(512),12000,true);
+    view.paint(400);
+    assert.deepEqual(readout(),['Warte auf RTTY','—','—']);
 });
 
 test('DDH47 findet beim Einstieg mitten im Text die richtige Polaritaet',()=>{
@@ -278,16 +350,19 @@ test('RTTY-Tonpaare und passende Audiofilter passen zu HF-Mitte, KiwiSDR und Emp
     assert.deepEqual(rttyTones(dwdSignal(11039000)),[375,825]);
     assert.equal(normalizePreferences({mode:'RTTY',controls:{bandwidth:250}}).mode,'RTTY');
     for (const profile of rttyProfiles) {
-        const presets = fixedAudioFilterFavorites(profile).filter(row=>row.name.startsWith('RTTY ') && row.filter.bands.length);
-        assert.equal(presets.length,3);
-        for (const preset of presets) {
-            const sections = audioFilterSections(preset.filter);
-            const tones = rttyTones(profile);
-            assert.deepEqual(preset.filter.bands.map(b=>b.frequency),tones);
-            for (const hz of tones) assert.ok(Math.abs(filterResponseDb(sections,hz)) < .03);
-            assert.ok(filterResponseDb(sections,600)<-25);
-            if (profile.shiftHz===85) assert.match(audioFilterFavoriteDetails(preset),/557,5 Hz[\s\S]+642,5 Hz/);
-        }
+        const presets = fixedAudioFilterFavorites(profile).filter(row=>row.name.startsWith('RTTY '));
+        assert.equal(presets.length,2);
+        const [passband,preset] = presets;
+        assert.deepEqual(passband,rttyPassband(profile));
+        const width = profile.shiftHz===85 ? 70 : 150;
+        assert.equal(preset.name,'RTTY '+profile.shiftHz+' Hz (2 × '+width+' Hz)');
+        assert.deepEqual(preset.filter.bands.map(b=>b.bandwidth),[width,width]);
+        const sections = audioFilterSections(preset.filter);
+        const tones = rttyTones(profile);
+        assert.deepEqual(preset.filter.bands.map(b=>b.frequency),tones);
+        for (const hz of tones) assert.ok(Math.abs(filterResponseDb(sections,hz)) < .03);
+        assert.ok(filterResponseDb(sections,600)<-25);
+        if (profile.shiftHz===85) assert.match(audioFilterFavoriteDetails(preset),/557,5 Hz[\s\S]+642,5 Hz/);
     }
 });
 

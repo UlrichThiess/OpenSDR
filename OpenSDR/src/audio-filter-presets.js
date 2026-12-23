@@ -59,22 +59,22 @@ export function rttyPassband({bandwidthHz}) {
 // RTTY: zwei getrennte Peaks fuer Mark/Space, Breite jeweils pro Ton.
 // https://icomuk.co.uk/files/icom/PDF/advancedManuals/IC-7300_Full_English%20v6.pdf
 export function fixedAudioFilterFavorites(rtty = null) {
-    // Im RTTY-Modus dem aktiven Tonpaar folgen. Die bisherigen Vorlagen
-    // bleiben fuer extern abgestimmte RTTY-Signale in USB/LSB erhalten.
+    // Im RTTY-Modus dem aktiven Tonpaar folgen, in USB/LSB die
+    // Standardtoene fuer extern abgestimmte RTTY-Signale verwenden.
     const tones = rtty ? rttyTones(rtty) : [2125,2295];
     const shift = tones[1]-tones[0];
-    const widths = shift === 85 ? [40,50,70] : [50,100,150];
+    const bandwidth = shift === 85 ? 70 : 150;
     return [
         ...[100, 250, 500].map(width => ({ name: `CW 600 Hz (${width} Hz)`, filter: normalizeAudioFilter({ bypass: false,
             highpass: { frequency: 600 - width / 2, slope: verticalSlope },
             lowpass: { frequency: 600 + width / 2, slope: verticalSlope }, bands: [] }) })),
         // Ein zusammenhaengender Durchlass erhaelt auch die Tonwechsel.
         ...(rtty?.bandwidthHz ? [rttyPassband(rtty)] : []),
-        ...widths.map(bandwidth => ({ name: `RTTY ${shift} Hz (2 × ${bandwidth} Hz)`, filter: normalizeAudioFilter({ bypass: false, gain: -96,
+        { name: `RTTY ${shift} Hz (2 × ${bandwidth} Hz)`, filter: normalizeAudioFilter({ bypass: false, gain: -96,
             // Grundpegel -96 dB und je +96 dB ergeben 0 dB absoluten Pegel pro Tonfilter.
-            // Bei 150 Hz verhindern steilere Flanken eine Ueberhoehung durch die beiden Peaks.
+            // Steile Flanken begrenzen die Ueberhoehung zwischen den beiden Peaks.
             bands: tones.map((frequency, index) => ({ id: index + 1, type: 'filter', frequency, bandwidth,
-                slope: bandwidth >= shift*.75 || bandwidth === 150 ? 96 : 48, gain: 96 })) }) })),
+                slope: 96, gain: 96 })) }) },
         // Durchgehende Datenbandpaesse: Nutztoene, Synchronisation und Seitenbaender erhalten.
         // WEFAX: 1900 Hz Mitte, 800/850 Hz Hub; NAVTEX hier auf 1700 Hz Audiomitte abstimmen.
         passband(t('Wetterfax'), 1200, 2600),
