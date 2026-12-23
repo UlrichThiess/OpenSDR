@@ -30,7 +30,7 @@ Beim Drehen an der Frequenz bleiben Baudrate, Shift und Filter auch in **Auto** 
 
 Decoder und Lissajous-Anzeige verwenden bei USB, KiwiSDR und Testsignal das Audio **nach dem Audiofilter**. Lautstärke und Stummschaltung beeinflussen die Decodierung nicht. Der Standardfilter lässt beide Töne und ihre Übergänge durch. Bei DDH47 reicht er von 475 bis 725 Hz. Als Alternative bleibt bei 85 Hz Shift der Doppelfilter mit 2 × 70 Hz, bei 170 und 450 Hz Shift der mit 2 × 150 Hz. Beim Verlassen von RTTY kehrt der vorherige Audiofilter zurück.
 
-Im **Laufband** bleiben einzelne Leerzeichen erhalten. Zwei oder mehr aufeinanderfolgende Leerzeichen werden zu vier Leerzeichen. Ein oder mehrere Zeilenwechsel ergeben zusammen acht Leerzeichen, auch bei Leerzeilen mit Leerzeichen. Das RTTY-Fenster und die kopierte Ausgabe behalten den empfangenen Text.
+Im **Laufband** bleiben einzelne Leerzeichen erhalten. Zwei oder mehr aufeinanderfolgende Leerzeichen werden zu vier Leerzeichen. Ein oder mehrere Zeilenwechsel ergeben zusammen acht Leerzeichen, auch bei Leerzeilen mit Leerzeichen. Verzögert eintreffender Text schließt ohne zusätzliche Lücke an den laufenden Text an. Das RTTY-Fenster und die kopierte Ausgabe behalten den empfangenen Text.
 
 Zum Testen ohne Empfänger unter **Einstellungen → Quelle** das **Testsignal** wählen, **RTTY** anklicken und den Empfang starten. Bei 147,3 kHz erscheint der künstliche Fernschreibtext „RYRYRY OPENSDR TEST 12345“.
 

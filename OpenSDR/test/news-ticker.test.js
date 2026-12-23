@@ -138,7 +138,7 @@ test('RTTY verwirft vorgemerkte Abschnitte beim Abschalten und Senderwechsel', t
     assert.equal(f.nodes.at(-1).textContent,' '.repeat(8)+'X'.repeat(80));
 });
 
-test('RTTY laeuft schon vor dem Zeilenende von rechts ein, auch nach laengeren Pausen',t=>{
+test('RTTY startet vor dem Zeilenende rechts und schliesst nach Pausen direkt an',t=>{
     t.mock.timers.enable({apis:['setTimeout']});
     const f = fixture(t);
     for (const char of 'DWD') {
@@ -157,11 +157,36 @@ test('RTTY laeuft schon vor dem Zeilenende von rechts ein, auch nach laengeren P
     f.ticker.addRtty(' PINNEBERG\n');
     assert.ok(Math.abs(f.x()-450)<1e-8);
     assert.equal(f.nodes[2].textContent,' PINNEBERG');
-    assert.ok(f.x()+50+parseFloat(f.nodes[2].style.marginLeft)>=f.viewport.clientWidth-1e-8);
+    assert.equal(f.nodes[2].style.marginLeft,'0px');
     f.ticker.addRtty('DDH');
     t.mock.timers.tick(400);
     assert.equal(f.nodes[3].textContent,' '.repeat(8)+'DDH');
     assert.equal(f.nodes[3].style.marginLeft,'0px');
+    f.finish();
+    f.ticker.addRtty('\nNEU\n');
+    assert.equal(f.nodes[0].textContent,'NEU');
+    assert.ok(f.x() > f.viewport.clientWidth);
+    f.ticker.reset();
+});
+
+test('RTTY behaelt nach aufgebrauchtem Vorlauf exakt 0, 1, 4 oder 8 Leerzeichen ohne Zusatzabstand',t=>{
+    t.mock.timers.enable({apis:['setTimeout']});
+    const f = fixture(t);
+    f.ticker.addRtty('A');
+    t.mock.timers.tick(400);
+    const animation = f.active();
+    animation.currentTime = 3500;
+    assert.ok(f.x()+10 < f.viewport.clientWidth);
+    for (const part of ['B',' ','C ','   D   \r','\n   \n ','  E']) {
+        const x = f.x();
+        f.ticker.addRtty(part);
+        t.mock.timers.tick(400);
+        assert.equal(f.active(),animation);
+        assert.ok(Math.abs(f.x()-x)<1e-8);
+        animation.currentTime += 400;
+    }
+    assert.equal(f.nodes.map(node=>node.textContent).join(''),'AB C    D'+' '.repeat(8)+'E');
+    assert.deepEqual(f.nodes.map(node=>node.style.marginLeft),Array(5).fill('0px'));
     f.ticker.reset();
 });
 

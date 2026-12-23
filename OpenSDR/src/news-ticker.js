@@ -147,7 +147,8 @@ export function initNewsTicker(element, enabled = true) {
                 rttySpeed = charWidth > 0 ? charWidth * rttyBaud / 7.5 : speed;
             }
             if (!entries.length) x = right + (rtty ? rttyLeadSeconds * rttySpeed : 0);
-            const spacing = entries.length ? Math.max(continuation ? 0 : gap, right - x - length) : 0;
+            // Auch nach einer Pause bestimmt nur der empfangene Text den RTTY-Abstand.
+            const spacing = entries.length && !continuation ? Math.max(gap, right - x - length) : 0;
             node.style.marginLeft = `${spacing}px`;
             entries.push({ message, rtty, node, gap: spacing, width: 0 });
             // Bei reduzierter Bewegung die bereits laufende Lesezeit nicht neu starten.

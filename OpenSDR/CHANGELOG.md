@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.3.18 – Abstände im RTTY-Laufband
+
+- Auch bei verzögert eintreffendem Text bleibt das Tempo gleich. Ein Leerzeichen bleibt erhalten, mehrere ergeben vier und ein oder mehrere Zeilenwechsel acht Leerzeichen. Zwischen Textteilen entstehen keine zusätzlichen Lücken.
+
 ## 2.3.3.17 – Gleichmäßiges RTTY-Laufband
 
 - Das RTTY-Laufband puffert den Text etwa 2,5 Sekunden und behält das Tempo unabhängig von der wartenden Textmenge bei. Neue Zeichen verlängern die laufende Animation.
