@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.3.3.19', error, stack: error?.stack,
+            const details = { version: '2.3.3.20', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.3.3.19" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.3.3.20" />
 
 </head>
 <body>
@@ -117,13 +117,13 @@
                   <a href="./licenses.html" target="_blank" rel="noopener noreferrer">Quellen und Lizenzen · GPLv3+</a>
                   <a href="https://github.com/UlrichThiess/opensdr" target="_blank" rel="noopener noreferrer">Quellcode</a>
                   <small class="repeater-credits">afu.tools · repeatermap.de · FM-Funknetz · HamnetDB</small>
-                  <small class="repeater-credits">KC2G · GIRO · INGV · SpottedHam · NCDXF/IARU</small>
+                  <small class="repeater-credits">KC2G · GIRO · INGV · NOAA WAM-IPE · SpottedHam · NCDXF/IARU</small>
                 </div>
               </nav>
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.3.19</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.3.3.20</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -534,9 +534,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.3.3.19"></script>
+  <script defer src="./assets/stations.js?v=2.3.3.20"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.3.3.19"></script>
+  <script defer src="./assets/app.js?v=2.3.3.20"></script>
 </body>
 </html>

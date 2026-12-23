@@ -1,13 +1,41 @@
 #!/usr/bin/env python3
 """Lokaler OpenSDR-Testserver ohne zusaetzliche Python-Pakete."""
-from functools import partial
+from datetime import datetime, timedelta, timezone
+from functools import lru_cache, partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+from urllib.request import urlopen
 import argparse
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def ipe_url(path, now):
+    # Nur IPE05-Karten der aktuellen Modelllaeufe zulassen.
+    match = re.fullmatch(r'/api/wam-ipe/(wrs|wfs)/([0-9]{10})/([0-9]{12})\.nc', path)
+    if not match:
+        raise ValueError('IPE05')
+    kind, cycle, stamp = match.groups()
+    run = datetime.strptime(cycle, '%Y%m%d%H').replace(tzinfo=timezone.utc)
+    target = datetime.strptime(stamp, '%Y%m%d%H%M').replace(tzinfo=timezone.utc)
+    if not (now-timedelta(hours=24) <= run <= now and run <= target <= run+timedelta(hours=48)
+            and run.hour % 6 == (3 if kind == 'wrs' else 0) and target.minute % 10 == 0):
+        raise ValueError('WAM-IPE time')
+    folder = f'{run.hour // 6 * 6:02d}'
+    return (f'https://nomads.ncep.noaa.gov/pub/data/nccf/com/wfs/prod/{kind}.{cycle[:8]}/{folder}/'
+            f'{kind}.t{folder}z.ipe05.{stamp[:8]}_{stamp[8:]}00.nc')
+
+
+@lru_cache(maxsize=32)
+def load_ipe(url):
+    with urlopen(url, timeout=8) as response:
+        data = response.read(512001)
+    if not data.startswith(b'CDF\x02') or not 1024 < len(data) <= 512000:
+        raise ValueError('NetCDF')
+    return data
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -18,6 +46,25 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         super().end_headers()
+
+    def do_GET(self):
+        if not self.path.startswith('/api/wam-ipe/'):
+            return super().do_GET()
+        if self.headers.get('Sec-Fetch-Site', 'same-origin') != 'same-origin':
+            return self.send_error(403)
+        try:
+            url = ipe_url(self.path, datetime.now(timezone.utc))
+        except ValueError:
+            return self.send_error(404)
+        try:
+            data = load_ipe(url)
+        except (OSError, ValueError):
+            return self.send_error(502)
+        self.send_response(200)
+        self.send_header('Content-type', 'application/x-netcdf')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def send_head(self):
         path = unquote(urlsplit(self.path).path)

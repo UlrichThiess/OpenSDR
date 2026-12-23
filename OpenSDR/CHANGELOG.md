@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.3.20 – MUF-Vorhersage in der Weltkarte
+
+- Bei fehlenden oder über eine Stunde alten KC2G-Daten übernimmt für MUF(3000) das Modell NOAA WAM-IPE. Fehlt auch ein aktuelles Modell, bleibt die letzte verfügbare Karte sichtbar.
+- Der Zeitregler bietet die verfügbaren Vorhersagestunden bis zum Ende des 48-Stunden-Modelllaufs. Datum, UTC-Zeit und Tag-Nacht-Grenze folgen der Auswahl. **Jetzt** stellt die Live-Ansicht wieder her.
+
 ## 2.3.3.19 – Letzter Datenstand in der Weltkarte
 
 - MUF und foF2 bleiben bei einem Ausfall sichtbar. Ist der Datenstand älter als eine Stunde, erscheint die UTC-Uhrzeit rot. Sobald wieder aktuelle Daten eintreffen, wechselt die Uhrzeit zur normalen Farbe.

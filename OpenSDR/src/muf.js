@@ -1,3 +1,5 @@
+import { modelField } from './muf-ipe.js';
+
 // MUF(3000) aus Ionosonden. Keine Koordinaten oder Empfangsdaten an den Dienst senden.
 export const mufSource = 'https://prop.kc2g.com/api/stations.json';
 const hour = 3600000, rad = Math.PI / 180;
@@ -181,6 +183,7 @@ async function requestJson(url, request) {
 function snapshotField(snapshot, now, mode) {
     const { data, time, downloaded, stations } = snapshot;
     if (!Number.isFinite(time) || time > now + 120000) return null;
+    if (snapshot.model) return mode === 'muf' ? modelField(snapshot,mufLevels) : null;
     return stations ? stationField(data, time, mode) : contourField(data, time, downloaded, mode);
 }
 
@@ -205,26 +208,45 @@ export async function fetchMuf(request = fetch, clock = Date.now, mode = 'muf', 
     return best;
 }
 
-// Je Ebene nur die letzte nutzbare Antwort speichern, ohne Standort oder Empfangsdaten.
-export function cachedMuf(mode, clock = Date.now, request = fetch, storage = () => globalThis.localStorage) {
+function prefer(result, previous, now) {
+    if (!result || result === previous) return false;
+    if (!previous) return true;
+    // Bei zwei aktuellen Staenden haben Messdaten Vorrang vor Modellen.
+    if (result.time >= now-hour && previous.time >= now-hour && !!result.model !== !!previous.model) return !result.model;
+    return result.time > previous.time;
+}
+
+// Je Ebene nur den letzten nutzbaren Stand speichern, ohne Standort oder Empfangsdaten.
+export function cachedMuf(mode, clock = Date.now, request = fetch, storage = () => globalThis.localStorage, loadModel) {
     const key = 'opensdr-map-' + mode + '-v1';
     let latest;
     return async show => {
         if (latest === undefined) {
-            latest = -Infinity;
+            latest = null;
             try {
                 const saved = JSON.parse(storage()?.getItem(key) || 'null');
-                const field = saved && snapshotField(saved, clock(), mode);
-                if (field) { latest = field.time; show(field); }
+                if (saved) latest = snapshotField(saved, clock(), mode);
             } catch { /* Ein fehlender oder unlesbarer Speicher verhindert keinen Abruf. */ }
+            if (latest) show(latest);
         }
-        return fetchMuf(request, clock, mode, (field, snapshot) => {
-            if (field.time <= latest) return;
-            latest = field.time;
-            // Die Karte schon waehrend der Suche nach aktuelleren Sonden zeigen.
+        function remember(field, snapshot) {
+            if (!prefer(field,latest,clock())) return;
+            latest = field;
             if (field.time < clock() - hour) show(field);
             try { storage()?.setItem(key, JSON.stringify(snapshot)); } catch { /* Speicher gesperrt oder voll. */ }
-        });
+        }
+        const field = await fetchMuf(request, clock, mode, remember);
+        if (mode === 'muf' && loadModel && (!field || field.time < clock()-hour)) {
+            try {
+                const snapshot = await loadModel();
+                const model = snapshot && snapshotField(snapshot,clock(),mode);
+                if (model && model.time >= clock()-hour) {
+                    remember(model,snapshot);
+                    return model;
+                }
+            } catch { /* Auch ohne NOAA bleibt der letzte Stand erhalten. */ }
+        }
+        return field;
     };
 }
 
@@ -233,7 +255,7 @@ export function mufFeed(onChange, load, clock = Date.now) {
     const interval = 15 * 60000, retry = 2 * 60000;
     let field = null, pending = false, next = 0, failed = false, active = false, timer;
     function keepNewest(result) {
-        if (!result || field && result.time <= field.time) return false;
+        if (!prefer(result,field,clock())) return false;
         field = result;
         return true;
     }
@@ -246,7 +268,7 @@ export function mufFeed(onChange, load, clock = Date.now) {
         clearTimeout(timer);
         const now = clock();
         const stale = Boolean(field && field.time < now - hour);
-        if (stale) next = Math.min(next, now + retry);
+        if (stale || field?.model) next = Math.min(next, now + retry);
         const ready = manualAt();
         onChange({ field, stale, pending, failed, canRefresh: !pending && now >= ready });
         if (!active) return;

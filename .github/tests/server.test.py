@@ -1,4 +1,6 @@
 """Bereitstellung ohne Netzwerk-Socket pruefen."""
+from datetime import datetime, timezone
+from unittest.mock import patch
 import importlib.util
 import io
 from pathlib import Path
@@ -61,6 +63,29 @@ class Deployment(unittest.TestCase):
             for url in ['/.git/config', '/%2egit/config', '/.github/workflows/ci.yml', '/OpenSDR/node_modules/vite/package.json', '/../index.html', '/OpenSDR/assets/']:
                 with self.subTest(method=method, url=url):
                     self.assertEqual(request(url, method)[0], 404)
+
+    def test_noaa_nur_gueltige_modelllaeufe_und_zeiten(self):
+        now = datetime(2026, 12, 23, 10, 20, tzinfo=timezone.utc)
+        path = '/api/wam-ipe/'
+        self.assertEqual(server.ipe_url(path+'wrs/2026122309/202612231020.nc', now),
+                         'https://nomads.ncep.noaa.gov/pub/data/nccf/com/wfs/prod/wrs.20261223/06/wrs.t06z.ipe05.20261223_102000.nc')
+        self.assertTrue(server.ipe_url(path+'wfs/2026122300/202612250000.nc', now).endswith('wfs.t00z.ipe05.20261225_000000.nc'))
+        for invalid in ['https://example.org/', '../wfs/2026122300/202612231020.nc',
+                        'wfs/2026122300/202612250010.nc', 'wfs/2026122300/202612230007.nc',
+                        'wfs/2026122210/202612231000.nc', 'wfs/2026122312/202612231400.nc',
+                        'wfs/2026122306/202612230500.nc', 'wrs/2026122306/202612230610.nc']:
+            with self.subTest(path=invalid), self.assertRaises(ValueError):
+                server.ipe_url(path+invalid,now)
+        with patch.object(server,'load_ipe') as loader:
+            self.assertEqual(request(path+'outside')[0],404)
+            loader.assert_not_called()
+            with patch.object(server,'ipe_url',return_value='fixed'):
+                loader.return_value = b'CDF\x02'
+                status, headers, body = request(path+'wfs/2026122300/202612250000.nc')
+                self.assertEqual((status,body),(200,b'CDF\x02'))
+                self.assertIn(b'application/x-netcdf',headers)
+                loader.side_effect = OSError('offline')
+                self.assertEqual(request(path+'wfs/2026122300/202612250000.nc')[0],502)
 
     def test_iis_startdokument_und_git_schutz(self):
         config = ET.parse(ROOT / 'web.config').getroot()

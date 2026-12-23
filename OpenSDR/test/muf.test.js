@@ -450,6 +450,7 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
     button.value = 'ham-20';
     let requests = 0, time = now, map = field;
     const muf = initBandMuf({dot,locator,load:async()=>map,clock:()=>time,
+        noaa:{forecast:async()=>new Map()},
         loadFoF2:async()=>{ requests++; return stationField(rows,now,'fof2'); } });
     const dialog = doc.body.children[0];
     const daylight = dialog.querySelector('#muf-daylight');
