@@ -323,6 +323,33 @@ test('DX-Cluster und Baken in acht Sprachen, Anbieter in den Quellenangaben', ()
     }
 });
 
+test('RTTY und WSPR mit aktuellen Bildschirmfotos und Texten in allen acht Sprachen', () => {
+    const context = vm.createContext({ window:{} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')),context);
+    const copy = context.window.OpenSDRCopy;
+    assert.equal(Object.keys(copy).length,8);
+    for (const [language,text] of Object.entries(copy)) {
+        assert.match(text.rttyDwd,/DDH47.*147[.,]3 kHz.*50.*85 Hz/,language);
+        assert.match(text.rttyHam,/45[.,]45.*170 Hz/,language);
+        assert.match(text.rttyCaption,/OPENSDR TEST 12345.*Mark.*Space/,language);
+        assert.doesNotMatch(text.decoderText,/RTTY/,language);
+        assert.match(text.wsprHelp,/WSPR.*120.*15/,language);
+        assert.match(text.wsprCaption,/ZL4QDY.*VK3QN.*14[.,]097126.*13 dB/,language);
+        for (const key of ['rttyTitle','rttyIntro','rttyTest','rttyAlt','wsprTitle','wsprDetails','wsprAlt']) {
+            assert.ok(text[key] && website.includes('="'+key+'"'),language+' '+key);
+        }
+    }
+    for (const name of ['rtty','wspr','audio-filter-rtty']) {
+        assert.ok(website.includes('src="./screenshots/'+name+'.jpg"'));
+        const bytes = readFileSync(new URL('screenshots/'+name+'.jpg',root));
+        assert.equal(bytes.readUInt16BE(0),0xffd8);
+        assert.equal(bytes.readUInt16BE(bytes.length-2),0xffd9);
+    }
+    assert.ok(website.includes('href="https://wspr.live/"'));
+    assert.match(website,/aria-controls="map-wspr" aria-pressed="true"/);
+    assert.match(website,/id="map-dx" class="filter-shot" hidden/);
+});
+
 test('Weltkarte unter Umkreis und interaktives Bandbeispiel in allen acht Sprachen', () => {
     assert.match(app, /id="band-radius"[^>]+><\/label>\s*<button id="settings-muf"[^>]*aria-controls="muf-dialog">Weltkarte…<\/button>/);
     assert.ok(website.includes('href="#muf-weltkarte"'));

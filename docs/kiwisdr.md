@@ -1,6 +1,6 @@
 # KiwiSDR in OpenSDR
 
-[OpenSDR 2.3.3](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.3) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
+[OpenSDR 2.4.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.4.0) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
 
 ## Empfang starten
 
@@ -63,7 +63,7 @@ Die Statusprüfung berücksichtigt `status`, `offline`, `auth`, `users`, `users_
 
 ## Empfang
 
-Unterstützt: AM, USB, LSB, CW und NFM, bis 10 kHz Filterbreite. Audiofilter, Lautstärke und Stummschaltung von OpenSDR bleiben nutzbar. DAB und UKW-Stereo sowie lokale USB-Geräteeinstellungen werden für KiwiSDR nicht angeboten.
+OpenSDR unterstützt AM, USB, LSB, CW, RTTY und NFM mit bis zu 10 kHz Filterbreite. Bei RTTY decodiert der Browser das gefilterte Audio. Zum Empfang von DDH47 einen KiwiSDR mit Langwellenempfang wählen und in der Senderliste nach **DDH47** suchen. Audiofilter, Lautstärke und Stummschaltung von OpenSDR bleiben nutzbar. DAB und UKW-Stereo sowie lokale USB-Geräteeinstellungen werden für KiwiSDR nicht angeboten.
 
 OpenSDR fordert zuerst den Wasserfall über `W/F` an. So kann der KiwiSDR einen Empfangskanal mit Spektrum zuweisen. Nach der Bestätigung startet der Audiokanal `SND` mit derselben Sitzungskennung. Ist kein Wasserfall frei oder bleibt die Bestätigung fünf Sekunden aus, versucht OpenSDR den Audioempfang trotzdem. Ein freier Audioplatz garantiert kein Spektrum.
 

@@ -8,7 +8,17 @@
 
 OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
 
-### [OpenSDR 2.3.3](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.3) · Weltkarte, DX-Cluster und Amateurfunk-Baken
+### [OpenSDR 2.4.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.4.0) · RTTY und WSPR-Empfangswege
+
+**[RTTY](https://opensdr.io/#rtty)** decodiert Funkfernschreiben direkt im Browser. In der Senderliste nach **DDH47** suchen und **DWD 2 Pinneberg** auf **147,3 kHz** wählen. Das RTTY-Fenster öffnet sich beim ersten lesbaren Zeichen. Mit der Quelle **Testsignal** lässt sich der Decoder auf dieser Frequenz auch ohne Funkempfänger ausprobieren.
+
+![RTTY-Fenster mit Testsignal, gemessenen Tönen und decodiertem Text](screenshots/rtty.jpg)
+
+**[WSPR](https://opensdr.io/#wspr)** zeigt bis zu 120 gemeldete Empfangswege aus den letzten 15 Minuten. Die orangefarbenen Linien verbinden Sender und Empfänger, helle Punkte markieren den Empfangsort. Beim Überfahren einer Linie erscheinen Rufzeichen, Locator, Zeit, Frequenz, Signal-Rausch-Abstand und Entfernung.
+
+![WSPR-Meldung von Australien nach Neuseeland](screenshots/wspr.jpg)
+
+### Weltkarte, DX-Cluster und Amateurfunk-Baken
 
 Unter **Einstellungen → Weltkarte…** oder per Klick auf den farbigen Punkt in der Bandwahl öffnet sich die Karte. **MUF(3000)** zeigt die geschätzte höchste nutzbare Frequenz für einen 3.000-km-Sprung. **foF2** zeigt die kritische Frequenz der F2-Schicht bei senkrechtem Einfall. Mit einem Maidenhead-Locator zeigt die Karte den kurzen Weg **SP** als durchgezogene und den langen Weg **LP** als gestrichelte Linie. Rechts unten stehen für beide Wege Peilung und Entfernung zum Mauszeiger.
 
@@ -54,11 +64,11 @@ Der Browser prüft die Verfügbarkeit und empfängt Ton und Spektrum direkt vom 
 
 ![KiwiSDR-Auswahl mit freien Plätzen und farbigen Laufzeiten](screenshots/kiwisdr.jpg)
 
-KiwiSDR unterstützt AM, USB, LSB, CW und NFM sowie die lokalen Audiofilter. Ein freier Audiokanal garantiert kein Spektrum. Bei ausbleibenden Daten fordert OpenSDR den Wasserfall erneut an.
+KiwiSDR unterstützt AM, USB, LSB, CW, RTTY und NFM sowie die lokalen Audiofilter. Ein freier Audiokanal garantiert kein Spektrum. Bei ausbleibenden Daten fordert OpenSDR den Wasserfall erneut an.
 
 **Bei Zugriffsproblemen** öffnet der gelbe oder rote Button in der Auswahl die Anleitung. HTTPS-Empfänger mit sicheren WebSockets benötigen keine Ausnahme für unsichere Inhalte. Alternativ lässt sich **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und lokal in Chrome öffnen. HTTP bleibt unverschlüsselt.
 
-[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.3.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
+[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.4.0.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
 
 ### Verzeichnisstruktur
 
@@ -106,7 +116,7 @@ Das Skript beendet den OpenSDR-Server auf Port 4173 und startet nach erfolgreich
 
 ### Mitmachen
 
-Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und Wünsche erreichen das Projekt unter [info@opensdr.io](mailto:info@opensdr.io). Geplant sind unter anderem Decoder für CW, RTTY und SSTV sowie DMR für digitalen Sprechfunk.
+Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und Wünsche erreichen das Projekt unter [info@opensdr.io](mailto:info@opensdr.io). Geplant sind unter anderem Decoder für CW und SSTV sowie DMR für digitalen Sprechfunk.
 
 ---
 
@@ -116,7 +126,17 @@ Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und W�
 
 OpenSDR is a free software-defined radio that runs in a web browser. Public KiwiSDR receivers make it possible to listen to shortwave around the world without a local antenna. For local reception, OpenSDR supports RTL-SDR and the [SDRplay RSPduo](OpenSDR/RSP.md) over USB. The interface is available in German, English, French, Italian, Spanish, Dutch, Polish and Portuguese.
 
-### [OpenSDR 2.3.3](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.3.3) · World map, DX cluster and amateur radio beacons
+### [OpenSDR 2.4.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.4.0) · RTTY and WSPR reception paths
+
+**[RTTY](https://opensdr.io/?lang=en#rtty)** decodes radioteletype in the browser. Search for **DDH47** in the station list and select **DWD 2 Pinneberg** on **147.3 kHz**. The RTTY panel opens on the first readable character. Select **Test signal** on the same frequency to try the decoder without a receiver.
+
+![RTTY test signal, measured tones and decoded text](screenshots/rtty.jpg)
+
+**[WSPR](https://opensdr.io/?lang=en#wspr)** plots up to 120 paths reported in the past 15 minutes. Orange lines connect transmitters to receivers, with bright dots at the receiving end. Hover over a path for callsigns, grid locators, UTC, frequency, signal-to-noise ratio and distance.
+
+![WSPR report from Australia to New Zealand](screenshots/wspr.jpg)
+
+### World map, DX cluster and amateur radio beacons
 
 Open **Settings → World map…** or click a coloured dot in the band picker. **MUF(3000)** estimates the highest usable frequency for a single 3,000 km hop. **foF2** shows the critical frequency of the F2 layer for a vertically incident wave. With a Maidenhead locator, the map draws the short path **SP** as a solid line and the long path **LP** as a dashed line. The lower right shows the bearing and distance to the pointer for each path.
 
@@ -162,11 +182,11 @@ The browser checks availability and receives audio and spectrum data directly fr
 
 ![KiwiSDR list showing free slots and colour-coded response times](screenshots/kiwisdr.jpg)
 
-KiwiSDR supports AM, USB, LSB, CW and NFM, along with local audio filters. A free audio channel does not guarantee spectrum data. If the waterfall stops updating, OpenSDR requests it again.
+KiwiSDR supports AM, USB, LSB, CW, RTTY and NFM, along with local audio filters. A free audio channel does not guarantee spectrum data. If the waterfall stops updating, OpenSDR requests it again.
 
 **Connection problems?** The yellow or red button in the list opens the troubleshooting guide. HTTPS receivers with secure WebSockets need no exception for insecure content. Another option is to download **OpenSDR-Kiwi.html** from the list and open it locally in Chrome. HTTP traffic remains unencrypted.
 
-[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.3.3.zip) · [Release notes](OpenSDR/CHANGELOG.md)
+[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.4.0.zip) · [Release notes](OpenSDR/CHANGELOG.md)
 
 ### Directory layout
 
@@ -214,4 +234,4 @@ The script stops the OpenSDR server on port 4173 and runs `Start.command` only i
 
 ### Contributing
 
-Contributions to code, tests, data and translations are welcome. Send ideas and requests to [info@opensdr.io](mailto:info@opensdr.io). Planned additions include decoders for CW, RTTY and SSTV, as well as DMR digital voice support.
+Contributions to code, tests, data and translations are welcome. Send ideas and requests to [info@opensdr.io](mailto:info@opensdr.io). Planned additions include decoders for CW and SSTV, as well as DMR digital voice support.

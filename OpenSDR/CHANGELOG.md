@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.4.0 – RTTY und WSPR-Empfangswege
+
+- Der ITA2-Decoder zeigt Funkfernschreiben im eigenen Fenster und auf Wunsch im Laufband. Für DDH47 auf 147,3 kHz und Amateurfunk-RTTY gibt es passende Profile. Ein Testsignal ermöglicht den Einstieg ohne Empfänger.
+- Das Abstimmkreuz, die gemessenen Mark- und Space-Frequenzen und die Signalqualität helfen beim Abstimmen. Favoriten speichern das RTTY-Profil und den Audiofilter. Die bisherige Grenze von 30 Senderfavoriten entfällt.
+- Auf der Weltkarte zeigt **WSPR** bis zu 120 gemeldete Empfangswege der letzten 15 Minuten. Bei fehlenden MUF-Messdaten stehen das aktuelle NOAA-Modell und der letzte gespeicherte Stand zur Verfügung.
+- Die Senderliste und die Radioskala enthalten zusätzliche Flugfunkfrequenzen, Funkfeuer, Satelliten-Downlinks, Schweizer Standorte, Aoki-, DRM- und NOAA-Einträge.
+- **Signalanalyse** sichert eine Aufnahme auch bei vorzeitigem Stopp als ZIP. **Alle Fenster** schaltet zwischen der zur Betriebsart passenden und der vollständigen Fensteransicht um.
+
 ## 2.3.3.21 – Senderfavoriten und Weltkarte
 
 - Beim Speichern, Laden und Sichern bleiben auch mehr als 30 Senderfavoriten erhalten. Ein neuer Favorit verdrängt keinen Eintrag mehr.
