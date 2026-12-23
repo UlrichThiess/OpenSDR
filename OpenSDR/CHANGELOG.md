@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.4.0.2 – Empfindlicherer FT8-Empfang
+
+- Der Decoder trennt überlagerte Signale und wertet für schwache Stationen mehrere aufeinanderfolgende Symbole gemeinsam aus.
+- Auch bei unvollständiger Synchronisationsfolge am Anfang oder Ende einer Aufnahme können Meldungen erkannt werden.
+- In 38 FT8-Testaufnahmen erkennt der Decoder 890 von 936 Referenzmeldungen. Die Vorversion erkannte 620. Das Vergleichsskript ist in der README beschrieben.
+
 ## 2.4.0.1 – FT8
 
 - Die Betriebsart **FT8** (Taste **8**) empfängt mehrere Stationen gleichzeitig über USB mit 3 kHz Bandbreite. FT8-Einträge in Bandwahl, Radioskala und DX-Cluster wählen den Decoder direkt.

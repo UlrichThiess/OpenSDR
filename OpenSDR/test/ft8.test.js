@@ -84,6 +84,28 @@ test('FT8 dekodiert mehrere Stationen nach beliebigem Start, ueber Paketgrenzen 
     }
 });
 
+test('FT8 trennt zwei um nur 1 Hz versetzte Stationen und unterdrueckt doppelte Meldungen', () => {
+    const input = fixture(12000, [[cq,1250,.4,.25],[reply,1251,.6,.035]]);
+    const messages = new Ft8Decoder(12000).push(input);
+    assert.deepEqual(messages.map(m => [m.hz,m.text]),[[1250,'CQ DX W1AW FN31'],[1251,'K1ABC DL2XYZ R-07']]);
+});
+
+test('FT8 erkennt eine schwache Antwort im Rauschen', () => {
+    const input = fixture(12000, [[reply,2143,.4,.007]]);
+    const messages = new Ft8Decoder(12000).push(input);
+    assert.equal(messages.length,1);
+    assert.equal(messages[0].text,'K1ABC DL2XYZ R-07');
+    assert.ok(Math.abs(messages[0].hz-2143) < 2);
+});
+
+test('FT8 nutzt die Nutzdaten bei angeschnittener erster oder letzter Synchronisation', () => {
+    const input = fixture(12000, [[cq,886.7,.5,.1],[reply,1370,3.8,.12]],16).subarray(12000);
+    const messages = new Ft8Decoder(12000).push(input);
+    assert.deepEqual(messages.map(m => m.text),['CQ DX W1AW FN31','K1ABC DL2XYZ R-07']);
+    assert.ok(Math.abs(messages[0].time+.5) < .04);
+    assert.ok(Math.abs(messages[1].time-2.8) < .04);
+});
+
 test('FT8 produziert keine Meldungen aus einem Fragment, Stille oder Rauschen', () => {
     const decoder = new Ft8Decoder(12000);
     assert.deepEqual(decoder.push(fixture(12000,[[cq.slice(-3),661,0,.4]],2.13)),[]);

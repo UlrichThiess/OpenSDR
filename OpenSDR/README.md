@@ -16,7 +16,11 @@ Der Decoder wertet das gefilterte Audio auch bei stummgeschalteter Wiedergabe au
 
 Unterstützt werden Standardverbindungen mit Locator oder Rapport, Sonderrufzeichen, Freitext, Telemetrie und DXpedition-Meldungen. Unbekannte oder mehrdeutige Rufzeichenverweise erscheinen als `<...>`. Spezielle Wettbewerbsformate werden ausgelassen.
 
+Bei überlagerten Signalen zieht der Decoder bereits erkannte Stationen aus einer internen Kopie des Empfangssignals ab und sucht erneut nach schwächeren Stationen. Die Audiowiedergabe bleibt unverändert. Fehlt am Aufnahmeende die letzte Synchronisationsfolge, kann der Decoder die beiden vorangegangenen Folgen nutzen. Die Prüfung von Parität und CRC bleibt für alle Meldungen aktiv.
+
 Ohne Empfänger lässt sich unter **Einstellungen → Quelle → Testsignal** mit **FT8** und **Empfang starten** eine Testmeldung empfangen.
+
+Für den Vergleich mit den 38 Aufnahmen aus [ft8_lib, 20m_busy](https://github.com/kgoba/ft8_lib/tree/9fec6ca39886edbf96f4f5e71edc76da5074e871/test/wav/20m_busy) im Programmordner `node scripts/benchmark-ft8.mjs /Pfad/zu/ft8_lib/test/wav/20m_busy` ausführen. Jede Aufnahme beginnt mit einem leeren Decoder. Der Vergleich zählt jede Referenz höchstens einmal. Er verlangt denselben Text und maximal 5 Hz Frequenzabweichung. Leerraum und eingeklammerte Rufzeichenverweise werden vereinheitlicht. Ausgaben ohne Zuordnung werden getrennt gezählt.
 
 ## Funkfernschreiben (RTTY)
 
