@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.3.17 – Gleichmäßiges RTTY-Laufband
+
+- Das RTTY-Laufband puffert den Text etwa 2,5 Sekunden und behält das Tempo unabhängig von der wartenden Textmenge bei. Neue Zeichen verlängern die laufende Animation.
+
 ## 2.3.3.16 – RTTY-Laufband
 
 - Ein oder mehrere Zeilenwechsel ergeben zusammen acht Leerzeichen. Einzelne Leerzeichen bleiben erhalten. Zwei oder mehr Leerzeichen innerhalb einer Zeile werden zu vier.

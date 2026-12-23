@@ -9,13 +9,20 @@ function fixture(t, enabled = true) {
     t.after(() => Object.assign(globalThis, saved));
     const animations = [], nodes = []; let resized, reduced = false;
     const track = { classList: { toggle() {} }, append(node) { nodes.push(node); }, replaceChildren() { nodes.length = 0; }, animate(frames, options) {
-        const animation = { frames, options, progress: 0, cancel() { this.cancelled = true; }, effect: { getComputedTiming: () => ({ progress: animation.progress }) } };
+        const animation = { frames, options, currentTime: 0, cancel() { this.cancelled = true; },
+            get progress() { return this.currentTime/this.options.duration; },
+            set progress(value) { this.currentTime = value*this.options.duration; },
+            effect: {
+                getComputedTiming: () => ({ progress: animation.progress }),
+                setKeyframes: frames => { animation.frames = frames; },
+                updateTiming: timing => Object.assign(animation.options,timing)
+            } };
         animations.push(animation); return animation;
     } };
     const viewport = { clientWidth: 1000 };
     const element = { hidden: true, querySelector: selector => selector === '.news-ticker-viewport' ? viewport : track,
         ownerDocument: { createElement: () => {
-            const node = { textContent: '', style: {}, getBoundingClientRect: () => ({ width: node.textContent.length * 10 }), remove() { nodes.splice(nodes.indexOf(node), 1); } };
+            const node = { textContent: '', style: {}, getBoundingClientRect: () => ({ width: node.style.width === '10ch' ? 100 : node.textContent.length * 10 }), remove() { nodes.splice(nodes.indexOf(node), 1); } };
             return node;
         } } };
     globalThis.window = { matchMedia: () => ({ matches: reduced }) };
@@ -158,6 +165,34 @@ test('RTTY laeuft schon vor dem Zeilenende von rechts ein, auch nach laengeren P
     f.ticker.reset();
 });
 
+test('RTTY behaelt bei Paketstoessen, Pausen und Groessenaenderungen dasselbe Tempo',t=>{
+    t.mock.timers.enable({apis:['setTimeout']});
+    for (const baud of [500/11,50,75]) {
+        const f = fixture(t);
+        const speed = 10*baud/7.5;
+        const near = (a,b) => assert.ok(Math.abs(a-b)<1e-7,a+' statt '+b);
+        const add = text => { f.ticker.addRtty(text,baud); t.mock.timers.tick(400); };
+        add('A');
+        const animation = f.active();
+        assert.equal(animation.options.easing,'linear');
+        near(f.x()-f.viewport.clientWidth,2.5*speed);
+        for (const [ms,part] of [[720,'BC'],[1150,'DE'.repeat(30)],[550,'FG'],[2450,'H'],[1000,'I  J\n']]) {
+            const x = f.x();
+            animation.currentTime += ms;
+            const expected = x-speed*ms/1000;
+            near(f.x(),expected);
+            add(part);
+            near(f.x(),expected);
+            f.viewport.clientWidth = 850;
+            f.resize();
+            near(f.x(),expected);
+            assert.equal(f.active(),animation);
+            assert.ok(!animation.cancelled);
+        }
+        f.ticker.reset();
+    }
+});
+
 test('Schneller RTTY-Dauertext laeuft mit begrenztem Vorlauf und unveraenderter Zeichenfolge',t=>{
     t.mock.timers.enable({apis:['setTimeout']});
     const f = fixture(t);
@@ -165,15 +200,16 @@ test('Schneller RTTY-Dauertext laeuft mit begrenztem Vorlauf und unveraenderter 
     for (let i=0;i<300;i++) {
         const part = String(i).padStart(4,'0');
         incoming += part;
-        f.ticker.addRtty(part);
+        f.ticker.addRtty(part,75);
         t.mock.timers.tick(400);
         const shown = f.nodes.map(node=>node.textContent).join('');
         assert.ok(incoming.endsWith(shown));
         const ahead = f.x()+shown.length*10-f.viewport.clientWidth;
         assert.ok(ahead >= 0 && ahead < 300,String(ahead));
         assert.ok(f.nodes.every(node=>node.style.marginLeft==='0px'));
-        f.active().progress = 400/f.active().options.duration;
+        f.active().currentTime += 400;
     }
+    assert.equal(f.animations.length,1);
     assert.ok(f.nodes.length<35);
     f.ticker.reset();
 });

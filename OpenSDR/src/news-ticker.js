@@ -2,7 +2,9 @@
 export function initNewsTicker(element, enabled = true) {
     const viewport = element.querySelector('.news-ticker-viewport'), track = element.querySelector('.news-ticker-track');
     const entries = [], seen = new Set(), gap = 96, speed = 55;
-    let animation = null, start = 0, end = 0, reduced = false, scrollSpeed = speed;
+    const rttyLeadSeconds = 2.5;
+    let animation = null, start = 0, end = 0, reduced = false;
+    let rttyBaud = 50, rttySpeed = speed;
     const position = () => animation ? start + (end - start) * (animation.effect.getComputedTiming().progress || 0) : start;
     const stop = () => { animation?.cancel(); animation = null; };
     const hide = () => { stop(); entries.length = 0; track.replaceChildren(); element.hidden = !enabled; };
@@ -25,7 +27,7 @@ export function initNewsTicker(element, enabled = true) {
         return x;
     };
     const run = (x, resize = false) => {
-        stop();
+        const moving = animation && !reduced && entries.at(-1)?.rtty && animation.playState !== 'finished';
         if (!entries.length) { hide(); return; }
         element.hidden = false;
         reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,20 +37,23 @@ export function initNewsTicker(element, enabled = true) {
         }
         if (!reduced) { remember(x); x = discardExited(x); }
         if (!entries.length) { hide(); return; }
-        start = reduced ? 0 : x;
+        const velocity = entries.at(-1).rtty ? rttySpeed : speed;
+        // Die Uhr der laufenden Animation erhalten. Hinzugefuegte und links
+        // entfernte Abschnitte aendern nur die Strecke, nie das Tempo.
+        const extend = moving && !reduced;
+        const elapsed = extend ? animation.currentTime ?? 0 : 0;
+        start = reduced ? 0 : x + elapsed * velocity / 1000;
         end = reduced ? 0 : -entries.reduce((sum, entry) => sum + entry.gap + entry.width, 0);
-        // Je nach Baudrate und Zeichenbreite kommen unterschiedlich viele
-        // Pixel pro Sekunde an. Den Vorlauf sanft nachregeln, damit der Text
-        // auch bei 75 Bd weder minutenlang zurueckbleibt noch Luecken bekommt.
-        if (entries.length === 1 || !entries.at(-1).rtty) scrollSpeed = speed;
-        else if (!reduced && !resize) {
-            const queued = start - end - viewport.clientWidth;
-            const target = Math.max(32, Math.min(125, speed + (queued - 1.5*speed)*.45));
-            scrollSpeed += (target - scrollSpeed)*.15;
+        const frames = [{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }];
+        const duration = reduced ? 10000 : Math.max(1, (start - end) / velocity * 1000);
+        if (extend) {
+            animation.effect.setKeyframes(frames);
+            animation.effect.updateTiming({ duration });
+            return;
         }
+        stop();
         if (reduced) markSeen(entries[0]);
-        animation = track.animate([{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }],
-            { duration: reduced ? 10000 : Math.max(1, (start - end) / scrollSpeed * 1000), easing: 'linear', fill: 'forwards' });
+        animation = track.animate(frames, { duration, easing: 'linear', fill: 'forwards' });
         const active = animation;
         animation.onfinish = () => {
             if (animation !== active) return;
@@ -77,8 +82,9 @@ export function initNewsTicker(element, enabled = true) {
         chunk = separator = '';
     };
     const ticker = {
-        addRtty(text) {
+        addRtty(text, baud = 50) {
             if (!enabled) return;
+            rttyBaud = baud;
             const stationary = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             for (const char of text) {
                 if (char === '\n' || char === '\r') {
@@ -124,17 +130,25 @@ export function initNewsTicker(element, enabled = true) {
             // Ausgeschaltete Meldungen nicht spaeter gesammelt nachreichen.
             if (!enabled) { if (!rtty) seen.add(message); return; }
             let x = position();
-            if (animation && !reduced) { remember(x); stop(); x = discardExited(x); }
+            if (animation && !reduced) { remember(x); x = discardExited(x); }
             element.hidden = false;
-            // Eine Sekunde Vorlauf fuer RTTY faengt ungleichmaessig eintreffende
-            // Zeichen ab. Nach Pausen immer rechts ausserhalb der Anzeige ansetzen.
             const right = viewport.clientWidth;
-            if (!entries.length) x = right + (rtty ? speed : 0);
             const length = entries.reduce((sum, entry) => sum + entry.gap + entry.width, 0);
             const continuation = rtty && entries.at(-1)?.rtty;
+            const node = element.ownerDocument.createElement('span');
+            node.textContent = continuation && !reduced ? prefix + text : text;
+            track.append(node);
+            if (rtty && !continuation) {
+                // ITA2 mit 1 Start-, 5 Daten- und 1,5 Stoppbits. Einmalig
+                // die Ziffernbreite der Laufbandschrift in Pixeln ermitteln.
+                node.style.width = '10ch';
+                const charWidth = node.getBoundingClientRect().width / 10;
+                node.style.width = '';
+                rttySpeed = charWidth > 0 ? charWidth * rttyBaud / 7.5 : speed;
+            }
+            if (!entries.length) x = right + (rtty ? rttyLeadSeconds * rttySpeed : 0);
             const spacing = entries.length ? Math.max(continuation ? 0 : gap, right - x - length) : 0;
-            const node = element.ownerDocument.createElement('span'); node.textContent = continuation && !reduced ? prefix + text : text;
-            node.style.marginLeft = `${spacing}px`; track.append(node);
+            node.style.marginLeft = `${spacing}px`;
             entries.push({ message, rtty, node, gap: spacing, width: 0 });
             // Bei reduzierter Bewegung die bereits laufende Lesezeit nicht neu starten.
             if (!animation || !reduced) run(x);

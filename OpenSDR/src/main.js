@@ -2266,7 +2266,7 @@ kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, o
     onReload: () => { persistPreferences(); return reloadSettings(); } });
 const rtty = initRtty({ $,
     onFirstText: () => layout.showPanel('rtty',true),
-    onText: text => newsTicker.addRtty(text),
+    onText: text => newsTicker.addRtty(text,rtty.profile.baud),
     onReset: () => newsTicker.reset(),
     onProfile: (profile,saved) => {
         const width = saved?.bandwidthHz ?? profile?.bandwidthHz;
