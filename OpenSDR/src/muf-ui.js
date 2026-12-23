@@ -1,6 +1,6 @@
 import { locatorCenter, locatorAt, greatCircleRoute } from './locator.js';
-import { mufFeed, cachedMuf, mufBandState, mufLevels, fof2Levels } from './muf.js';
-import { mapColors, mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
+import { mufFeed, cachedMuf, mufBandState } from './muf.js';
+import { mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
 import { noaaCurrent } from './muf-noaa.js';
 import { mapWspr } from './muf-wspr.js';
 import { mapFt } from './muf-ft.js';
@@ -50,7 +50,6 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
             <button type="submit" class="muf-close">×</button>
         </form>
         <div class="muf-body">
-        <div class="muf-chart">
         <div class="muf-view">
             <canvas tabindex="0"></canvas>
             <canvas class="muf-wspr" aria-hidden="true" hidden></canvas>
@@ -63,8 +62,6 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
             <span class="muf-spot-info dx-info" hidden></span>
             <span class="muf-dx-status" role="status" hidden></span>
             <span class="muf-status" role="status" hidden></span>
-        </div>
-        <div class="muf-legend" aria-hidden="true"></div>
         </div>
         <div class="muf-toolbar">
             <select class="muf-layer" aria-labelledby="muf-title">
@@ -105,22 +102,6 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     refresh.setAttribute('aria-label', mt('refresh'));
     refresh.dataset.help = mt('refresh');
     canvas.setAttribute('aria-label', mt('title'));
-    const legend = $('.muf-legend');
-    let previousLevels;
-    function showLegend(levels) {
-        if (previousLevels === levels) return;
-        previousLevels = levels;
-        legend.replaceChildren();
-        for (const [i,color] of mapColors(levels).entries()) {
-            const part = doc.createElement('span');
-            part.style.background = color;
-            if (i) part.textContent = mufNumber(levels[i-1]);
-            legend.append(part);
-        }
-        const unit = doc.createElement('b');
-        unit.textContent = 'MHz';
-        legend.append(unit);
-    }
 
     let visible = false, currentBand, home, reading, mode = 'muf';
     let render, view, drag, frame, updateMenu, centered, cursor, daylightTimer;
@@ -149,7 +130,6 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
         const state = states[mode];
         model.hidden = !state.field?.model;
         model.dataset.help = mt(state.field?.plot ? 'modelPlot' : 'modelHelp');
-        showLegend(state.field?.levels ?? (mode === 'muf' ? mufLevels : fof2Levels));
         time.textContent = mufTime(state.field);
         time.hidden = !state.field;
         time.dataset.stale = String(Boolean(state.stale));

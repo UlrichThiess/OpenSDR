@@ -1,4 +1,4 @@
-import { isFtMode } from './ft8/modes.js';
+import { ftDecodeModes, isFtMode } from './ft8/modes.js';
 import { applyHfcc } from './hfcc.js';
 import { initSignalCapture } from './signal-capture.js';
 import SignalWorker from './signal-worker.js?worker&inline';
@@ -15,7 +15,7 @@ import { initKiwiPicker } from './kiwi-picker.js';
 import { normalizeKiwiReceivers, fetchKiwiStatus, kiwiStatus } from './kiwi-directory.js';
 import { kt } from './kiwi-i18n.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
-import { wireMuteShortcut, wireModeShortcuts, wireRepeaterShortcut } from './ui-shortcuts.js';
+import { wireMuteShortcut, wireModeShortcuts, wireRepeaterShortcut, wireSearchEscape } from './ui-shortcuts.js';
 import { initBrandLinks } from './brand-links.js';
 import { initReceiverHelp } from './receiver-help.js';
 import { UsbReceiverProvider } from './usb-source.js';
@@ -1918,7 +1918,7 @@ function wireControls() {
     wireFrequencyEditor();
     const modeButtons = document.querySelectorAll('.mode');
     modeButtons.forEach(button => button.addEventListener('click', () => {
-        if (isFtMode(button.dataset.mode) && receiverSource() === 'demo') {
+        if (receiverSource() === 'demo' && ftDecodeModes(button.dataset.mode,state.hz).length === 1) {
             tune(button.dataset.mode === 'FT4' ? 7047500 : 7074000,{mode:button.dataset.mode});
             return;
         }
@@ -2028,6 +2028,7 @@ function wireControls() {
         row => openFavoriteDialog(null, row), tuneRepeater, () => state.tunedStation);
     wireRepeaterShortcut(() => tuneRepeater(toggleRepeater(state, stationResults)));
     $('station-search').addEventListener('input', searchStations);
+    wireSearchEscape([$('station-search'), $('ft8-search')]);
     $('station-search').addEventListener('keydown', event => tuneStationSearch(event).catch(error => showMessage(error.message, true)));
     $('station-spectrum').addEventListener('change', renderStations);
     $('station-radius').addEventListener('change', () => {

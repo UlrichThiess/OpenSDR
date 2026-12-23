@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.4.0.7 – FT4 und FT8 auf 60 m, Suche und Weltkarte
+
+- Auf 5,357 MHz arbeiten beide Decoder parallel, auch mit der Quelle **Testsignal**. Jede Meldung trägt die erkannte Betriebsart. FT4 erscheint violett, FT8 gelb. Beide Angaben lassen sich suchen und kopieren.
+- **Esc** setzt die Suche in **FT4 / FT8** und **Bandwahl / Senderliste** wie das X im jeweiligen Suchfeld zurück.
+- Die SP- und LP-Anzeige schließt mit dem unteren Kartenrand ab. Der Farbbalken entfällt.
+
 ## 2.4.0.6 – Weltkarte
 
 - Der Schalter **FT4 / FT8** zeigt die Rufzeichen beider Betriebsarten gemeinsam an.

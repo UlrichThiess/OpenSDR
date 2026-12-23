@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { wireRepeaterShortcut, wireMuteShortcut, wirePanelTitle, wireModeShortcuts } from '../src/ui-shortcuts.js';
+import { wireSearchEscape, wireRepeaterShortcut, wireMuteShortcut, wirePanelTitle, wireModeShortcuts } from '../src/ui-shortcuts.js';
 class Target {
     constructor() { this.listeners = {}; }
     addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
@@ -84,4 +84,38 @@ test('Nur Ziffernblock-Plus schaltet das Relais einmal pro Druck ausserhalb von 
     f.modal(true);
     assert.ok(!press().defaultPrevented);
     assert.equal(toggles,1);
+});
+
+test('Escape leert genau die aktive Suche wie das X und respektiert Menues und Eingaben', () => {
+    const f = fixture();
+    const field = value => {
+        const panel = { matches:()=>panel.hover, contains:el=>el===panel.item, item:{} };
+        const input = Object.assign(new EventTarget(),{value, panel, type:'search', inputs:0,
+            closest:()=>panel, getClientRects:()=>[{}], focus(){this.focused=true;}});
+        input.addEventListener('input',event=>{assert.equal(event.bubbles,true);input.inputs++;});
+        return input;
+    };
+    const ft = field('DL1ABC'), stations = field('BBC');
+    wireSearchEscape([ft,stations],f.document);
+    const esc = target => f.document.fire('keydown',{key:'Escape',target});
+    ft.panel.hover = true;
+    assert.ok(esc(stations).defaultPrevented);
+    assert.equal(stations.value,'');
+    assert.equal(stations.inputs,1);
+    assert.equal(ft.value,'DL1ABC');
+    stations.value = 'RTTY';
+    f.modal(true);
+    esc(ft);
+    f.modal(false);
+    esc({closest:()=>({type:'text'})});
+    assert.equal(ft.value,'DL1ABC');
+    assert.ok(esc({}).defaultPrevented);
+    assert.equal(ft.value,'');
+    assert.equal(ft.inputs,1);
+    assert.equal(ft.focused,true);
+    ft.panel.hover = false;
+    assert.ok(esc(stations.panel.item).defaultPrevented);
+    assert.equal(stations.inputs,2);
+    esc(stations);
+    assert.equal(stations.inputs,2);
 });

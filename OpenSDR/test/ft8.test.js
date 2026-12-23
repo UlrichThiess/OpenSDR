@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { AnalogCore } from '../src/analog-core.js';
 import { DemoSource } from '../src/demo.js';
 import { ft8Passband } from '../src/audio-filter-presets.js';
+import { ftDecodeModes } from '../src/ft8/modes.js';
 import { initFt8 } from '../src/ft8/view.js';
 import { Ft4Decoder } from '../src/ft4/decoder.js';
 import { Ft8Decoder } from '../src/ft8/decoder.js';
@@ -164,7 +165,7 @@ test('Testsignal durchlaeuft I/Q, USB-Demodulator, Audiofilter und echten FT8-De
     } finally { await source.close(); }
 });
 
-test('FT8 verwirft veraltete Antworten nach Luecken, Abstimmen und Stopp', t => {
+function makeFtView(t) {
     class Element extends EventTarget {
         children = [];
         hidden = true;
@@ -181,15 +182,23 @@ test('FT8 verwirft veraltete Antworten nach Luecken, Abstimmen und Stopp', t => 
     const nodes = {}, $ = id => nodes[id] ??= new Element();
     const workers = [];
     let opened = 0;
-    const view = initFt8({$,onFirstText:()=>opened++,makeWorker(){
+    const stations = {};
+    const view = initFt8({$,onStations:(mode,rows)=>{stations[mode]=rows;},onFirstText:()=>opened++,makeWorker(){
         const worker = {
             postMessage(data,transfer) { this.packet = structuredClone(data,{transfer}); },
             terminate() { this.terminated = true; },
-            send() { this.onmessage({data:[{time:0,hz:1230,text:'CQ DL1ABC JN38'}]}); }
+            send() { this.onmessage({data:[{time:0,hz:1230,text:'CQ DL1ABC JN38',
+                sender:'DL1ABC',grid:'JN38',calls:['DL1ABC']}]}); }
         };
         workers.push(worker);
         return worker;
     }});
+    return {view,$,workers,stations,get opened(){return opened;}};
+}
+
+test('FT8 verwirft veraltete Antworten nach Luecken, Abstimmen und Stopp', t => {
+    const f = makeFtView(t);
+    const {view,$,workers} = f;
     const state = {mode:'FT8',hz:7074000,playing:true};
     const pcm = new Float32Array(500);
     view.sync(state,'kiwi');
@@ -197,7 +206,7 @@ test('FT8 verwirft veraltete Antworten nach Luecken, Abstimmen und Stopp', t => 
     assert.equal(pcm.length,500);
     workers[0].send();
     workers[0].send();
-    assert.equal(opened,1);
+    assert.equal(f.opened,1);
     view.receive(pcm,48000,true);
     assert.equal(workers[0].terminated,true);
     workers[0].send();
@@ -207,7 +216,7 @@ test('FT8 verwirft veraltete Antworten nach Luecken, Abstimmen und Stopp', t => 
     assert.equal($('ft8-text').childElementCount,0);
     view.receive(pcm,48000,false);
     workers[2].send();
-    assert.equal(opened,2);
+    assert.equal(f.opened,2);
     view.sync({...state,hz:14074000,playing:false},'kiwi');
     view.receive(pcm,48000,false);
     workers[2].send();
@@ -257,4 +266,71 @@ test('FT4 verwirft Stille, Rauschen und reine FT8-Signale', () => {
     assert.deepEqual(decoder.push(new Float32Array(90000)),[]);
     assert.deepEqual(decoder.push(fixture(12000,[],7.5)),[]);
     assert.deepEqual(decoder.push(fixture(12000,[[cq,1250,.3,.2]])),[]);
+});
+
+test('60 m verteilt denselben Audioblock an beide Worker und unterscheidet die Betriebsarten in Liste, Suche und Karte', t => {
+    const f = makeFtView(t);
+    const {view,$,workers,stations} = f;
+    const state = {mode:'FT8',hz:5357000,playing:true};
+    const pcm = Float32Array.of(.1,-.2,.3);
+    const input = $('ft8-search'), log = $('ft8-text');
+    view.sync(state,'kiwi');
+    view.receive(pcm,12000,false);
+    assert.deepEqual(workers.map(w=>w.packet.mode),['FT4','FT8']);
+    assert.equal(pcm.length,3);
+    for (const w of workers) assert.deepEqual(w.packet.samples,pcm);
+    assert.notEqual(workers[0].packet.samples.buffer,workers[1].packet.samples.buffer);
+    workers[1].send();
+    workers[0].send();
+    assert.equal(f.opened,1);
+    assert.deepEqual(log.children.map(row=>row.children[0].children[0].textContent),['FT8','FT4']);
+    assert.deepEqual(stations.FT4,[{...stations.FT8[0],mode:'FT4'}]);
+    assert.equal(stations.FT8[0].mode,'FT8');
+    assert.equal(stations.FT8[0].hz,5358230);
+    input.value = 'ft4  JN38';
+    input.dispatchEvent(new Event('input'));
+    assert.deepEqual(log.children.map(row=>row.hidden),[true,false]);
+    view.sync({...state,mode:'FT4'},'kiwi');
+    view.receive(pcm,12000,false);
+    assert.equal(workers.length,2);
+    assert.equal(log.childElementCount,2);
+    view.receive(pcm,12000,true);
+    assert.ok(workers.slice(0,2).every(w=>w.terminated));
+    workers[0].send();
+    assert.equal(log.childElementCount,2);
+    view.sync({...state,hz:7074000},'kiwi');
+    assert.ok(workers.every(w=>w.terminated));
+    view.receive(pcm,12000,false);
+    assert.equal(workers.length,5);
+    assert.equal(workers[4].packet.mode,'FT8');
+    workers[3].send();
+    assert.equal(log.childElementCount,0);
+});
+
+test('Gemischtes 60-m-I/Q-Testsignal liefert ueber USB und Audiofilter zwei FT4-Meldungen und eine FT8-Meldung', async t => {
+    t.mock.method(globalThis,'setTimeout',fn=>fn());
+    const hz = 5357000;
+    for (const mode of ['FT4','FT8']) assert.deepEqual(ftDecodeModes(mode,hz),['FT4','FT8']);
+    assert.deepEqual(ftDecodeModes('USB',hz),[]);
+    assert.deepEqual(ftDecodeModes('FT4',7047500),['FT4']);
+    assert.deepEqual(ftDecodeModes('FT8',7074000),['FT8']);
+    const source = new DemoSource(()=>'FT4');
+    await source.setCenterFrequency(hz);
+    await source.setSampleRate(240000);
+    await source.startReceiving();
+    const core = new AnalogCore(), ft4 = new Ft4Decoder(48000), ft8 = new Ft8Decoder(48000);
+    const config = {rate:240000,outputRate:48000,controls:{},mode:{scheme:'USB',bandwidth:3000,squelch:0},
+        filter:ft8Passband().filter,rdsEnabled:false};
+    const fast = [], slow = [];
+    try {
+        for (let i=0; i<75; i++) {
+            source.nextAt = 0;
+            const block = await source.readSamples(48000);
+            const audio = core.process({block,config}).left;
+            fast.push(...ft4.push(audio));
+            slow.push(...ft8.push(audio));
+        }
+    } finally { await source.close(); }
+    assert.deepEqual(fast.map(m=>[m.text,m.hz]),[['K1ABC DL2XYZ R-07',750],['K1ABC DL2XYZ R-07',750]]);
+    assert.deepEqual(slow.map(m=>[m.text,m.hz]),[['CQ DL1ABC JN38',1800]]);
 });

@@ -8,6 +8,14 @@ const ft8 = [
 ];
 const ft4 = [1843, 3575, 5357, 7047.5, 10140, 14080, 18104, 21140, 24919, 28180, 50318, 144150, 144170, 432170, 1296170];
 
+// Auf gemeinsamen USB-Abstimmfrequenzen bekommen beide Decoder
+// dieselben Audiodaten, unabhaengig vom gewaehlten Listeneintrag.
+const sharedHz = new Set(ft4.filter(khz => ft8.includes(khz)).map(khz => khz * 1000));
+export function ftDecodeModes(mode, hz) {
+    if (!isFtMode(mode)) return [];
+    return sharedHz.has(hz) ? ['FT4', 'FT8'] : [mode];
+}
+
 export const ftWindows = [
     ...ft8.map(khz => ({ hz: khz * 1000, mode: 'FT8' })),
     ...ft4.map(khz => ({ hz: khz * 1000, mode: 'FT4' }))

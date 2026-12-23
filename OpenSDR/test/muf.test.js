@@ -510,7 +510,7 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         assert.equal(doc.activeElement,list.children[0].children[0]);
         mark.click();
         assert.equal(dialog.open,true);
-        assert.doesNotMatch(dialog.innerHTML,/muf-info|MUF\(1000\)/);
+        assert.doesNotMatch(dialog.innerHTML,/muf-info|muf-legend|MUF\(1000\)/);
         assert.match(dialog.innerHTML,/MUF\(3000\)<\/option>\s*<option value="fof2">foF2/);
         assert.equal(dialog.querySelector('#muf-title').textContent,'Weltkarte');
         assert.doesNotMatch(dialog.innerHTML,/muf-dx-credit|spottedham|≈/i);
@@ -528,7 +528,6 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
             assert.equal(dialog.querySelector('.muf-status').hidden,true);
             assert.equal(dialog.querySelector('.muf-time').textContent,value === 'fof2' ? '13:20 UTC' : '13:30 UTC');
             assert.equal(dot.dataset.muf,'below');
-            assert.equal(dialog.querySelector('.muf-legend').children[1].textContent,value === 'fof2' ? '2' : '5,3');
         }
         assert.equal(requests,1);
         frame();

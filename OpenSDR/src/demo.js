@@ -1,3 +1,4 @@
+import { ftDecodeModes, isFtMode } from './ft8/modes.js';
 import { channels } from './dvb/channels.js';
 import { DabDemo } from './dab.js';
 import { t } from './i18n.js';
@@ -21,9 +22,10 @@ function dvbSignal(bytes) {
     return { I, Q };
 }
 
-// FT8-Pruefvektor (ft8_lib). Das Testsignal durchlaeuft USB, Audiofilter
+// FT4/FT8-Pruefvektoren (ft8_lib). Das Testsignal durchlaeuft USB, Audiofilter
 // und Decoder. Die Ausgabe wird nicht aus dem Klartext vorgegeben.
 const ft4Symbols = '001321033112330313112221020001330210230103123330103232220003001013123101122302032100222322333203212132010';
+const ft4Reply = '001321002230213332312221001302221210233330111031013323021003012120123101222102222312330022011032103232010';
 const ft8Symbols = '3140652000000001045311305210550524023140652445424273522042074672115065323140652';
 
 // RYRYRY OPENSDR TEST 12345. Halbbit-Raster fuer 1,5 Stoppbits.
@@ -37,7 +39,8 @@ export class DemoSource {
         this.loadSignal = loadSignal;
         this.dvbOffset = 0;
         this.rttyTime = 0;
-        this.ft8Time = 0;
+        this.ftTime = 0;
+        this.ftPhase = {FT4:0,FT8:0};
         this.getMode = getMode; this.dabDemo = new DabDemo();
         this.rate = 1024000;
         this.frequency = 99500000;
@@ -92,21 +95,29 @@ export class DemoSource {
             }
             return { I, Q, frequency };
         }
-        const ft4 = this.getMode() === 'FT4';
-        if (ft4 || this.getMode() === 'FT8') {
-            const offset = (ft4 ? 7047500 : 7074000)-this.frequency+1250;
-            const tones = ft4 ? ft4Symbols : ft8Symbols;
-            const symbol = (ft4 ? .048 : .16)*this.rate;
-            for (let n = 0; n < length; n++) {
-                const index = Math.floor((this.ft8Time-.5*this.rate)/symbol);
-                if (index >= 0 && index < tones.length && Math.abs(offset) < this.rate*.45) {
+        const mode = this.getMode();
+        if (isFtMode(mode)) {
+            const modes = ftDecodeModes(mode,this.frequency);
+            const dual = modes.length > 1;
+            for (const kind of modes) {
+                const ft4 = kind === 'FT4';
+                const offset = dual ? (ft4 ? 750 : 1800) : (ft4 ? 7047500 : 7074000)-this.frequency+1250;
+                if (Math.abs(offset) >= this.rate*.45) continue;
+                const tones = ft4 ? (dual ? ft4Reply : ft4Symbols) : ft8Symbols;
+                const symbol = (ft4 ? .048 : .16)*this.rate;
+                const period = (ft4 ? 7.5 : 15)*this.rate;
+                let phase = this.ftPhase[kind];
+                for (let n = 0; n < length; n++) {
+                    const index = Math.floor(((this.ftTime+n)%period-.5*this.rate)/symbol);
+                    if (index < 0 || index >= tones.length) continue;
                     const hz = offset + Number(tones[index])*this.rate/symbol;
-                    this.phase = (this.phase + 2*Math.PI*hz/this.rate) % (2*Math.PI);
-                    I[n] = .3*Math.cos(this.phase);
-                    Q[n] = .3*Math.sin(this.phase);
+                    phase = (phase + 2*Math.PI*hz/this.rate) % (2*Math.PI);
+                    I[n] += .3*Math.cos(phase);
+                    Q[n] += .3*Math.sin(phase);
                 }
-                this.ft8Time = (this.ft8Time+1) % ((ft4 ? 7.5 : 15)*this.rate);
+                this.ftPhase[kind] = phase;
             }
+            this.ftTime = (this.ftTime+length) % (15*this.rate);
             return { I,Q,frequency:this.frequency };
         }
         if (this.getMode() === 'RTTY') {

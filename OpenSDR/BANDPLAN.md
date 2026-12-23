@@ -37,7 +37,7 @@ Der Filter berücksichtigt nur die ausgewählten Hörfrequenzen und die als „P
 
 ## FT4 und FT8
 
-Die Senderliste und die Radioskala verwenden dieselben USB-Abstimmfrequenzen aus `src/ft8/modes.js`. Die Einträge sind Empfangshinweise. Die Auswahl der Bänder hängt vom Landesprofil ab. Auf 60 m teilen sich beide Verfahren 5,357 MHz. Auf 80 m endet die Markierung für FT8 bei 3,575 MHz, damit die anschließende FT4-Markierung einzeln anwählbar bleibt. Die Empfangsbandbreite bleibt jeweils 3 kHz. Oberhalb der Abstimmgrenze von 1.766 MHz dienen die Einträge nur als Verzeichnis.
+Die Senderliste und die Radioskala verwenden dieselben USB-Abstimmfrequenzen aus `src/ft8/modes.js`. Die Einträge sind Empfangshinweise. Die Auswahl der Bänder hängt vom Landesprofil ab. Auf 60 m teilen sich beide Verfahren 5,357 MHz. Beide Listeneinträge aktivieren dort die parallele Dekodierung von FT4 und FT8. Auf 80 m endet die Markierung für FT8 bei 3,575 MHz, damit die anschließende FT4-Markierung einzeln anwählbar bleibt. Die Empfangsbandbreite bleibt jeweils 3 kHz. Oberhalb der Abstimmgrenze von 1.766 MHz dienen die Einträge nur als Verzeichnis.
 
 - Kurzwelle bis UHF einschließlich regionaler Alternativen auf 2 m nach [PA8S](https://www.pa8s.nl/knowledge-base/frequencies-for-digital-modes) und [RSGB zu FT4 auf 160 m](https://www.rsgbcc.org/hf/information/ft4_tips_and_hints.pdf).
 - 8 m, VHF, UHF und höhere Frequenzen nach [VERON zu 40 MHz](https://vhf-uhf.veron.nl/40-mhz-de-8m-band/), [VERON zur Betriebspraxis](https://vhf-uhf.veron.nl/frequenties/operating/) und [DARC zur VHF-UHF-Aktivität](https://www.darc.de/der-club/referate/conteste/ct-kalender/ukw-conteste/vhf-uhf-ft8-activity/).

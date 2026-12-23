@@ -1,4 +1,4 @@
-import { isFtMode } from './modes.js';
+import { ftDecodeModes } from './modes.js';
 import { language, locale } from '../i18n.js';
 import { copyText } from '../clipboard.js';
 import { initContextMenu } from '../context-menu.js';
@@ -41,21 +41,25 @@ function renderCalls(target,message) {
 export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
     const log = $('ft8-text'), caption = $('ft8-caption'), status = $('ft8-status'), search = $('ft8-search');
     const copy = $('ft8-copy'), clear = $('ft8-clear');
-    let running = false, first = true, worker, rate, gaps, hz, source, mode = 'FT8';
+    let running = false, first = true, rate, gaps, hz, source, modes = ['FT8'];
+    const workers = new Map();
     const rows = [];
     let match = ftFilter(''), exact;
-    const messageLabel = key => label(key).replace('FT8',mode);
+    const modeLabel = () => modes.join(' / ');
+    const messageLabel = key => label(key).replace('FT8',modeLabel());
     const refresh = () => {
         const visible = rows.reduce((n,item) => n + !item.row.hidden,0);
         const count = visible === rows.length ? visible : visible+'/'+rows.length;
-        status.textContent = rows.length ? mode+' · '+count : messageLabel(running ? 'waiting' : 'stopped');
+        status.textContent = rows.length ? modeLabel()+' · '+count : messageLabel(running ? 'waiting' : 'stopped');
         copy.disabled = !visible;
         clear.disabled = !rows.length;
     };
     function updateStations() {
-        const stations = new Map();
-        for (const {station} of rows) if (station) stations.set(station.sender,station);
-        onStations?.(mode,[...stations.values()]);
+        for (const mode of modes) {
+            const stations = new Map();
+            for (const {station} of rows) if (station?.mode === mode) stations.set(station.sender,station);
+            onStations?.(mode,[...stations.values()]);
+        }
     }
     function empty() {
         log.replaceChildren();
@@ -93,20 +97,24 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
         const text = rows.filter(item => !item.row.hidden).map(item => item.line).join('\n');
         copyText(text).then(()=>onCopy(event,true),()=>onCopy(event,false));
     });
-    function append(messages,epoch) {
+    function append(messages,epoch,mode) {
         const follow = log.scrollTop + log.clientHeight >= log.scrollHeight-12;
         let changed = false;
         for (const message of messages) {
             const row = document.createElement('li');
             const meta = document.createElement('small'), text = document.createElement('span');
             const utc = new Date(epoch + 1000*message.time).toISOString().slice(11,19);
-            meta.textContent = utc+' UTC  '+String(message.hz).padStart(4)+' Hz  ';
+            const details = utc+' UTC  '+String(message.hz).padStart(4)+' Hz  ';
+            const tag = document.createElement('b');
+            tag.className = mode === 'FT4' ? 'ft-mode4' : 'ft-mode8';
+            tag.textContent = mode;
+            meta.append(tag,'  '+details);
             renderCalls(text,message);
             if (message.text.startsWith('CQ ')) text.className = 'cq';
             row.append(meta,text);
             const {sender,grid,calls} = message;
             const station = sender && grid ? {sender,grid,utc,hz:hz+message.hz,mode} : null;
-            const item = {row,station,calls,line:meta.textContent + message.text};
+            const item = {row,station,calls,line:mode+'  '+details+message.text};
             row.hidden = !matches(item);
             rows.push(item);
             log.append(row);
@@ -122,12 +130,12 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
         if (follow) log.scrollTop = log.scrollHeight;
     }
     function reset() {
-        worker?.terminate();
-        worker = undefined;
+        for (const worker of workers.values()) worker.terminate();
+        workers.clear();
         gaps = undefined;
     }
     function failed(error) {
-        console.error(mode,error);
+        console.error(modeLabel(),error);
         reset();
         running = false;
         status.textContent = messageLabel('error');
@@ -135,15 +143,16 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
     empty();
     return {
         sync(state, receiver, receiving = state.playing) {
-            const active = isFtMode(state.mode) && receiving;
-            const changed = hz !== state.hz || source !== receiver || mode !== state.mode;
+            const next = ftDecodeModes(state.mode,state.hz);
+            const active = next.length > 0 && receiving;
+            const changed = hz !== state.hz || source !== receiver || !modes.includes(state.mode);
             if (active === running && !changed) return;
             running = active;
             reset();
             menu.close();
             first = true;
-            if (isFtMode(state.mode)) {
-                mode = state.mode;
+            if (next.length) {
+                modes = next;
                 hz = state.hz;
                 source = receiver;
                 caption.textContent = source === 'demo' ? label('demo') : frequency.format(hz/1000)+' kHz';
@@ -159,15 +168,25 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
             gaps = gapCount;
             rate = sampleRate;
             try {
-                if (!worker) {
-                    const current = worker = makeWorker();
+                // Gleiche UTC-Zeitbasis, getrennte Decoder und Puffer. Ein
+                // langsamer Suchdurchgang soll den anderen nicht blockieren.
+                if (!workers.size) {
                     const epoch = Date.now() - 1000*samples.length/rate;
-                    current.onmessage = ({data}) => { if (worker === current) append(data,epoch); };
-                    current.onerror = current.onmessageerror = e => { if (worker === current) failed(e); };
+                    for (const mode of modes) {
+                        const worker = makeWorker();
+                        workers.set(mode,worker);
+                        worker.onmessage = ({data}) => {
+                            if (workers.get(mode) === worker) append(data,epoch,mode);
+                        };
+                        worker.onerror = worker.onmessageerror = e => {
+                            if (workers.get(mode) === worker) failed(e);
+                        };
+                    }
                 }
-                // Niemals den gemeinsamen Puffer des Audioplayers abtrennen.
-                const block = new Float32Array(samples);
-                worker.postMessage({samples:block, rate, mode},[block.buffer]);
+                for (const [mode,worker] of workers) {
+                    const block = new Float32Array(samples);
+                    worker.postMessage({samples:block, rate, mode},[block.buffer]);
+                }
             } catch (error) { failed(error); }
         }
     };
