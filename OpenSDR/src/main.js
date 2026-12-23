@@ -614,7 +614,6 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     if (!$('bandwidth').value) $('bandwidth').selectedIndex = 0;
     if (mode === 'RTTY' || previousMode === 'RTTY') {
         rtty.sync({...state,hz}, receiverSource(), state.playing, rttySelection);
-        if (mode === 'RTTY' && preferencesReady) layout.showPanel('rtty',true);
     }
     kiwi?.configure();
     rds.setEnabled(mode === 'WBFM');
@@ -2266,6 +2265,7 @@ kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, o
     initialSelection: preferences.kiwiSelection, onSelectionChange: persistPreferences,
     onReload: () => { persistPreferences(); return reloadSettings(); } });
 const rtty = initRtty({ $,
+    onFirstText: () => layout.showPanel('rtty',true),
     onText: text => newsTicker.addRtty(text),
     onReset: () => newsTicker.reset(),
     onProfile: (profile,saved) => {

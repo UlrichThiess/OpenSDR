@@ -6,7 +6,7 @@ import { readLocal, writeLocal } from './preferences.js';
 export const layoutKey = 'websdr-layout-v3';
 const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
-const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver', 'rtty'], main: ['spectrum'], side: ['audio', 'stations', 'video'], bottom: [], width: null, collapsed: { rtty: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
+const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'rtty', 'video'], bottom: [], width: null, collapsed: { rtty: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
 const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], spectrum: ['.spectrum-card', t('Signal')], rtty: ['.rtty-card', 'RTTY'], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T / T2'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Bandwahl') + ' / ' + t('Senderliste')] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'dvb', 'rds']);
 export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 477, rtty: 315, rds: 120, tmc: 180, dab: 300, video: 150, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
@@ -47,7 +47,7 @@ export function normalizeLayout(value) {
     const config = migrateRfLayout(value && typeof value === 'object' ? value : initial);
     const used = new Set();
     const sideWidth = (value) => Number.isFinite(value) ? Math.max(160, Math.min(620, value)) : null;
-    const result = { width: sideWidth(config.width), leftWidth: sideWidth(config.leftWidth), heights: {}, collapsed: {} };
+    const result = { version: 4, width: sideWidth(config.width), leftWidth: sideWidth(config.leftWidth), heights: {}, collapsed: {} };
     // Offen und automatische Hoehe ausdruecklich speichern: Ein fehlender Wert
     // bedeutet beim Laden einer Teilsicherung, den bisherigen Zustand zu behalten.
     for (const id of Object.keys(definitions)) {
@@ -83,11 +83,10 @@ export function normalizeLayout(value) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes('rds')) || 'left';
         result[zone].splice(result[zone].indexOf('rds') + 1, 0, 'tmc');
     }
-    for (const [id, after] of [['dvb','dab'], ['video','dvb']]) if (!used.has(id)) {
+    for (const [id, after] of [['dvb','dab'], ['video','dvb'], ['rtty','stations']]) if (!used.has(id)) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes(after));
         result[zone].splice(result[zone].indexOf(after)+1, 0, id);
     }
-    if (!used.has('rtty')) result.left.push('rtty');
     return result;
 }
 
@@ -519,9 +518,17 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
     main.append(layout, announcement);
     layout.append(zones.top, zones.left, zones.main, zones.side, splitters.left, splitters.side, zones.bottom);
     const config = readLocal(key);
-    // Nur die unveraenderte linke Standardspalte aus 2.3.3.4 umstellen.
-    if (migrateRtty && Array.isArray(config?.left) && config.left.join(',') === 'settings,presets,mode,dab,dvb,rtty,rds,tmc,receiver') {
-        config.left = [...initial.left];
+    // Nur alte Standardpositionen einmalig verschieben. Auch eine spaetere
+    // manuelle Rueckkehr ans linke Spaltenende muss erhalten bleiben.
+    if (!config?.version && Array.isArray(config?.left)) {
+        const left = config.left.join(',');
+        const oldDefault = left === 'settings,presets,mode,dab,dvb,rds,tmc,receiver,rtty'
+            && Array.isArray(config.side) && config.side.join(',') === 'audio,stations,video'
+            && Array.isArray(config.main) && config.main.join(',') === 'spectrum'
+            && !config.top?.length && !config.bottom?.length;
+        if (oldDefault || (migrateRtty && left === 'settings,presets,mode,dab,dvb,rtty,rds,tmc,receiver')) {
+            config.left = [...initial.left];
+        }
     }
     restore(config);
     const fitHeight = () => {

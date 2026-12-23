@@ -49,7 +49,7 @@ const auto = result => result ? label('auto')+' ('+result+')' : label('auto');
 
 // Pro Sitzung nur den aktuellen Empfang halten. Beim Stoppen bleibt der
 // letzte Text zum Lesen und Kopieren stehen. Paketluecken trennen Zeichen.
-export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
+export function initRtty({ $, onProfile, onCopy, onText, onFirstText, onReset }) {
     const profile = $('rtty-profile'), polarity = $('rtty-polarity'), caption = $('rtty-caption');
     const output = $('rtty-text');
     const copy = $('rtty-copy'), clear = $('rtty-clear');
@@ -69,7 +69,7 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
     });
     let active, running, source, hz, center, automatic, selected, decoder, rate, gaps, lastQuality, lastSign;
     let pending = '', dirty = false, nextPaint = 0, staleAt = Infinity;
-    let selectedPolarity, tickerStart = null;
+    let selectedPolarity, tickerStart = null, awaitingText = true;
     const setText = text => {
         pending = '';
         tickerStart = null;
@@ -110,6 +110,7 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
         // Noch nicht gezeichnete Zeichen auch nach Empfangsstopp erhalten.
         if (pending) setText(output.textContent+pending);
         dirty = false;
+        awaitingText = true;
         tickerStart = null;
         selectedPolarity = polarity.value;
         nextPaint = 0;
@@ -213,6 +214,7 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
             if (!dirty && time>=staleAt) {
                 staleAt = Infinity;
                 decoder = undefined;
+                awaitingText = true;
                 tickerStart = 0;
                 updateStatus();
             }
@@ -223,9 +225,16 @@ export function initRtty({ $, onProfile, onCopy, onText, onReset }) {
             if (tickerStart !== null) onReset();
             if (pending) {
                 const text = pending.slice(tickerStart ?? 0);
+                // Pro Signal einmal oeffnen. Manuelles Einklappen waehrend
+                // derselben Aussendung respektieren, auch ohne Laufband.
+                if (awaitingText && /\S/.test(pending)) {
+                    awaitingText = false;
+                    onFirstText();
+                }
                 setText(output.textContent+pending);
                 if (text) onText(text);
             }
+            if (!decoder.lock) awaitingText = true;
             tickerStart = null;
             updateStatus();
         }

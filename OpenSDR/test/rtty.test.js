@@ -199,7 +199,8 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     const readout = () => ['status','mark','space'].map(id=>$('rtty-'+id).textContent);
     const ticker = [];
     const profiles = [];
-    const view = initRtty({$,onProfile(p,saved){profiles.push({p,saved});},onText(text){ticker.push(text);},onReset(){ticker.length=0;},onCopy:(_,ok)=>{feedback=ok;}});
+    let openings = 0;
+    const view = initRtty({$,onFirstText(){openings++;},onProfile(p,saved){profiles.push({p,saved});},onText(text){ticker.push(text);},onReset(){ticker.length=0;},onCopy:(_,ok)=>{feedback=ok;}});
     const state = {mode:'RTTY',hz:147300,playing:true};
     view.sync(state,'usb');
     assert.equal($('rtty-profile').options[0].textContent,'Auto (50 Bd / 85 Hz)');
@@ -215,7 +216,9 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     assert.equal(meter.textContent,'0 %');
     assert.deepEqual(ticker,[]);
     assert.equal(strokes,0);
+    assert.equal(openings,0,'Kein Aufklappen bei Moduswahl oder im Audiopfad');
     view.paint(100);
+    assert.equal(openings,1);
     assert.ok(strokes>0);
     assert.deepEqual(readout(),['Synchron','557,5 Hz','642,5 Hz']);
     assert.equal($('rtty-status').dataset.sync,'true');
@@ -309,11 +312,25 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     select.value='2'; select.fire('change');
     select.value='auto'; select.fire('change');
     assert.equal(view.profile,rttyProfiles[1]);
+    const before = openings;
+    view.receive(new Float32Array(512),12000,false);
+    view.paint(200);
+    assert.equal(openings,before,'Stille oeffnet das Fenster nicht');
     view.receive(samples(view.profile,12000),12000,false);
     view.paint(300);
+    assert.equal(openings,before+1);
+    view.receive(samples(view.profile,12000),12000,false);
+    view.paint(400);
+    assert.equal(openings,before+1,'Keine erzwungene Oeffnung beim naechsten Text');
     assert.deepEqual(readout(),['Synchron','685 Hz','515 Hz']);
     view.receive(new Float32Array(512),12000,true);
-    view.paint(400);
+    view.paint(500);
+    assert.equal(openings,before+1);
+    view.receive(samples(view.profile,12000),12000,false);
+    view.paint(600);
+    assert.equal(openings,before+2,'Bei neuem Signal wieder aufklappen');
+    view.receive(new Float32Array(512),12000,true);
+    view.paint(700);
     assert.deepEqual(readout(),['Warte auf RTTY','—','—']);
 });
 

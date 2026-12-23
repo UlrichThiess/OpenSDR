@@ -455,21 +455,33 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
         layout.setReception('AM',false,false);
         layout.reset();
         assert.equal(panels.receiver.hidden,true);
-        assert.equal(layout.snapshot().left.at(-1),'rtty');
+        assert.deepEqual(layout.snapshot().side,['audio','stations','rtty','video']);
     });
 });
 
-test('RTTY steht anfangs links unten. Individuelle Positionen bleiben beim Laden erhalten',()=>{
+test('RTTY folgt bei alten Standardpositionen der Bandwahl, individuelle Anordnungen bleiben erhalten',()=>{
     const previous = ['settings','presets','mode','dab','dvb','rtty','rds','tmc','receiver'];
-    for (const [config, migrate, expected] of [
-        [{left:previous},true,'rtty'], [{left:previous},false,'receiver'],
-        [{main:['dvb'],side:['stations']},true,'rtty']
+    const last = ['settings','presets','mode','dab','dvb','rds','tmc','receiver','rtty'];
+    const old = {left:last,main:['spectrum'],side:['audio','stations','video'],collapsed:{rtty:false},heights:{rtty:401}};
+    for (const [config, migrate, zone] of [
+        [{left:previous},true,'side'], [{left:previous},false,'left'],
+        [{main:['dvb'],side:['stations']},true,'side'], [{main:['stations']},false,'main'],
+        [old,false,'side'], [{...old,side:['stations','audio','video']},false,'left'],
+        [{top:['rtty']},true,'top']
     ]) {
         const storage = memory();
         storage.setItem(layoutKey,JSON.stringify(config));
-        fixture(storage,({layout})=>assert.equal(layout.snapshot().left.at(-1),expected),migrate);
+        fixture(storage,({layout})=>{
+            const saved = layout.snapshot();
+            assert.ok(saved[zone].includes('rtty'));
+            if (zone==='side' || zone==='main') assert.equal(saved[zone].indexOf('rtty'),saved[zone].indexOf('stations')+1);
+            if (config.heights) {
+                assert.equal(saved.heights.rtty,401);
+                assert.equal(saved.collapsed.rtty,false);
+            }
+        },migrate);
     }
     const storage = memory();
-    storage.setItem(layoutKey,JSON.stringify({top:['rtty']}));
-    fixture(storage,({layout})=>assert.deepEqual(layout.snapshot().top,['rtty']),true);
+    fixture(storage,({layout})=>storage.setItem(layoutKey,JSON.stringify({...layout.snapshot(),...old})));
+    fixture(storage,({layout})=>assert.deepEqual(layout.snapshot().left,last));
 });

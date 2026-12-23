@@ -10,7 +10,7 @@ Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spani
 
 ## Funkfernschreiben (RTTY)
 
-In der Senderliste nach **DDH47** suchen und **DWD 2 Pinneberg** auf **147,3 kHz** wählen. Das RTTY-Fenster öffnet sich bei laufendem Empfang automatisch. Im Standardlayout steht es links unten. Bei laufendem Empfang erscheinen die empfangenen ITA2-Zeichen, sobald der Decoder die Start- und Stoppbits erkennt. Ein Rechtsklick in die Textausgabe oder **Umschalt+F10** öffnet das Menü. **Kopieren** übernimmt den gesamten Text in die Zwischenablage. **Leeren** löscht die Anzeige. Nach dem Empfangsstopp bleibt der Text erhalten und ist mit **Alle Fenster → Ja** weiterhin lesbar. Eine neue RTTY-Frequenz oder eine andere Quelle beginnt mit einer leeren Anzeige.
+In der Senderliste nach **DDH47** suchen und **DWD 2 Pinneberg** auf **147,3 kHz** wählen. Im Standardlayout steht das RTTY-Fenster rechts unter **Bandwahl / Senderliste**. Es öffnet sich beim ersten lesbaren Zeichen automatisch. Wird es während derselben Aussendung eingeklappt, bleibt es eingeklappt. Bei laufendem Empfang erscheinen die empfangenen ITA2-Zeichen, sobald der Decoder die Start- und Stoppbits erkennt. Ein Rechtsklick in die Textausgabe oder **Umschalt+F10** öffnet das Menü. **Kopieren** übernimmt den gesamten Text in die Zwischenablage. **Leeren** löscht die Anzeige. Nach dem Empfangsstopp bleibt der Text erhalten und ist mit **Alle Fenster → Ja** weiterhin lesbar. Eine neue RTTY-Frequenz oder eine andere Quelle beginnt mit einer leeren Anzeige.
 
 | Sender | Frequenz | Baud | Tonabstand | Audiofrequenzen | Empfangsbandbreite |
 | --- | ---: | ---: | ---: | ---: | ---: |

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.3.15 – RTTY-Fenster unter der Bandwahl
+
+- Im Standardlayout steht RTTY direkt unter **Bandwahl / Senderliste**. Das Fenster öffnet sich beim ersten lesbaren Zeichen einer Aussendung. Individuelle Fensterpositionen bleiben erhalten.
+
 ## 2.3.3.14 – Abstände im RTTY-Laufband
 
 - Einzelne Leerzeichen bleiben erhalten. Zwei oder mehr aufeinanderfolgende Leerzeichen werden zu vier Leerzeichen. Ein oder mehrere Zeilenwechsel ergeben zusammen 16 Leerzeichen.
