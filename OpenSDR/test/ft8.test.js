@@ -6,6 +6,7 @@ import { ft8Passband } from '../src/audio-filter-presets.js';
 import { initFt8 } from '../src/ft8/view.js';
 import { Ft8Decoder } from '../src/ft8/decoder.js';
 import { correctFt8 } from '../src/ft8/codec.js';
+import { orderedDecode } from '../src/ft8/osd.js';
 import { Ft8Calls, unpackFt8 } from '../src/ft8/message.js';
 import { normalizeFavorites } from '../src/favorites.js';
 import { normalizePreferences } from '../src/preferences.js';
@@ -15,21 +16,36 @@ const cq = '31406520000010475067746231060344347031406523701565712620656001323771
 const reply = '3140652032247523545333351127462035513140652206424650512240356056122713063140652';
 const free = '3140652207447147063336401773500017703140652646427306546072440503670130533140652';
 
+function likelihoods(tones) {
+    const data = tones.slice(7,36) + tones.slice(43,72);
+    const bits = [...data].map(tone => '01326457'[tone]).map(n => (+n).toString(2).padStart(3,'0')).join('');
+    return Float32Array.from(bits, bit => bit === '0' ? 5 : -5);
+}
+
 test('FT8 verbindet LDPC mit CRC, verwirft leere und ungueltige Rahmen', () => {
-    function likelihoods(tones) {
-        const data = tones.slice(7,36) + tones.slice(43,72);
-        const bits = [...data].map(tone => '01326457'[tone]).map(n => (+n).toString(2).padStart(3,'0')).join('');
-        return Float32Array.from(bits, bit => bit === '0' ? 5 : -5);
-    }
     // Korrekte LDPC-Paritaet ueber eine absichtlich falsche CRC.
     const badCrc = '3140652000000001045311305210550524123140652463517705364052565746543236173140652';
     assert.equal(correctFt8(likelihoods(badCrc)),null);
+    assert.equal(orderedDecode(likelihoods(badCrc)),null);
+    assert.equal(orderedDecode(new Float32Array(174)),null);
     const soft = likelihoods(reply);
     assert.equal(unpackFt8(correctFt8(soft)),'K1ABC DL2XYZ R-07');
     for (const pos of [0,5,21,32,55,77,102,120,143,169]) soft[pos] *= -1;
     assert.equal(unpackFt8(correctFt8(soft)),'K1ABC DL2XYZ R-07');
     assert.equal(correctFt8(soft.fill(1)),null);
     assert.equal(correctFt8(soft.fill(-1)),null);
+});
+
+test('FT8 rekonstruiert nach langem Schwund das gesamte Codewort samt Paritaet', () => {
+    const expected = likelihoods(reply);
+    const soft = expected.slice();
+    // 21 schwache, falsch erkannte Symbole, dazu zwei einzelne Bitfehler.
+    for (let i=0; i<63; i++) soft[i] *= -.003;
+    for (const i of [102,118]) soft[i] *= -1;
+    assert.equal(correctFt8(soft),null);
+    const word = orderedDecode(soft);
+    assert.deepEqual(word,Uint8Array.from(expected,x => x<0));
+    assert.equal(unpackFt8(word),'K1ABC DL2XYZ R-07');
 });
 
 test('FT8 erkennt CQ, Sonderrufzeichen, Hash-Verweise, RR73, 73 und Telemetrie', () => {
@@ -88,6 +104,14 @@ test('FT8 trennt zwei um nur 1 Hz versetzte Stationen und unterdrueckt doppelte 
     const input = fixture(12000, [[cq,1250,.4,.25],[reply,1251,.6,.035]]);
     const messages = new Ft8Decoder(12000).push(input);
     assert.deepEqual(messages.map(m => [m.hz,m.text]),[[1250,'CQ DX W1AW FN31'],[1251,'K1ABC DL2XYZ R-07']]);
+});
+
+test('FT8 unterdrueckt schwache Kopien bei 50 und 100 Hz Abstand, behaelt gleich starke Signale', () => {
+    for (const [other,image] of [[1300,1150],[1350,1200]]) {
+        const input = fixture(12000, [[cq,1250,.4,.24],[cq,other,.4,.22],[cq,image,.4,.02]]);
+        const messages = new Ft8Decoder(12000).push(input);
+        assert.deepEqual(messages.map(m => m.hz).sort((a,b) => a-b),[1250,other]);
+    }
 });
 
 test('FT8 erkennt eine schwache Antwort im Rauschen', () => {

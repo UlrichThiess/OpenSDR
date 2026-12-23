@@ -1,0 +1,1053 @@
+file	start_s	hz	snr_db	source	text
+test_01.wav	1.100	955	-7	ft8_lib	CQ IU8DMZ JN70
+test_01.wav	1.300	338	-16	ft8_lib	JO1COV PE1OYB JO21
+test_01.wav	1.400	708	13	ft8_lib	CQ IK4LZH JN54
+test_01.wav	2.400	771	-3	ft8_lib	JA1FWS OK2BV JN89
+test_01.wav	1.400	824	-1	ft8_lib	LY2EW DL1KDA RR73
+test_01.wav	1.300	892	9	ft8_lib	SA5QED IQ5PJ 73
+test_01.wav	1.300	1124	12	ft8_lib	CQ HB9CUZ JN47
+test_01.wav	1.500	1292	-5	ft8_lib	EA9ACD HA5LGO -13
+test_01.wav	1.300	1369	-3	ft8_lib	CQ OK6LZ JN99
+test_01.wav	2.200	1450	-24	ft8_lib	CQ RX3ASQ KO95
+test_01.wav	1.300	1513	-2	ft8_lib	JO1COV DL4SBF 73
+test_01.wav	1.500	1564	-12	ft8_lib	JI1TYA DH1NAS 73
+test_01.wav	1.300	2138	0	ft8_lib	LZ365BM <...> 73
+test_01.wav	1.700	2279	7	ft8_lib	PY2DPM ON6UF RR73
+test_01.wav	1.300	2327	-1	ft8_lib	CQ R8AU MO05
+test_01.wav	-0.600	2378	12	ft8_lib	R1CBP SP9LKP RR73
+test_01.wav	2.200	2390	8	ft8_lib	CQ E75C JN93
+test_01.wav	2.400	719	-5	ft8_lib	<...> SQ9JJR JO90
+test_01.wav	1.500	773	-1	ft8_lib	JA1FWS HA7CH JN97
+test_01.wav	1.300	1158	4	ft8_lib	CQ HA1BF JN86
+test_01.wav	0.600	1285	-7	ft8_lib	MM0IMC 4U1A -06
+test_01.wav	0.600	1345	-7	ft8_lib	CQ 4U1A JN88
+test_01.wav	1.300	2104	-12	ft8_lib	F1BHB SP4TXI 73
+test_01.wav	1.200	2692	-7	ft8_lib	CQ OE8GMQ JN66
+test_01.wav	1.205	2049.933		WSJT-X	PD0CIF/PHOTO
+test_01.wav	1.350	2047.133		WSJT-X	9A9A OK1AWC JO70
+test_01.wav	1.300	947		WSJT-X	<...> E77VM R-11
+test_01.wav	1.400	1088		WSJT-X	CQ R7NO KN98
+test_01.wav	1.300	559		WSJT-X	OE3MLC G3ZQQ 73
+test_01.wav	1.200	1615		WSJT-X	JO1COV PA0CAH JO21
+test_02.wav	1.500	397	8	ft8_lib	JH7DFZ S51SG JN76
+test_02.wav	1.300	447	16	ft8_lib	CQ DG0OFT JO50
+test_02.wav	1.300	998	-1	ft8_lib	JH7DFZ PD7RF RR73
+test_02.wav	1.300	1061	-4	ft8_lib	DJ4TM EA5OL RR73
+test_02.wav	2.100	1268	-9	ft8_lib	DH3JF OR7EG RR73
+test_02.wav	1.800	1505	-10	ft8_lib	IZ5ILK TA3AHJ RR73
+test_02.wav	1.300	1686	-7	ft8_lib	CQ MM0IMC IO75
+test_02.wav	1.200	1868	-8	ft8_lib	JI1TYA I2XYI JN45
+test_02.wav	1.300	2046	19	ft8_lib	CQ 9A9A JN75
+test_02.wav	2.000	2102	-2	ft8_lib	SP4TXI F1BHB 73
+test_02.wav	2.900	2202	-13	ft8_lib	BD8NBG UY7IV R-19
+test_02.wav	1.800	2518	8	ft8_lib	CQ F5CCX JN18
+test_02.wav	1.200	2724	-2	ft8_lib	CQ R4HM LO43
+test_02.wav	1.900	265	-21	ft8_lib	CT3IQ EI8GVB IO63
+test_02.wav	1.400	338	-13	ft8_lib	SM6CWP JO1COV -10
+test_02.wav	1.300	393	-5	ft8_lib	CQ RV6AFG KN95
+test_02.wav	1.300	941	-9	ft8_lib	JR1MVA DL4GBA JN47
+test_02.wav	3.000	1313	-24	ft8_lib	ES3AT OE3MLC -15
+test_02.wav	1.400	1368	-19	ft8_lib	E75C F4VTS JN33
+test_02.wav	1.500	1453	-24	ft8_lib	OK2BJ JG1SRO -15
+test_02.wav	1.300	1561	-18	ft8_lib	CQ 7Z1AL LL56
+test_02.wav	1.700	2137	-4	ft8_lib	CQ LZ365BM
+test_02.wav	1.300	2578	-8	ft8_lib	<...> DL8RCH JN68
+test_02.wav	1.400	2632	-12	ft8_lib	<...> OM7OM JN98
+test_02.wav	3.145	1760		WSJT-X	CQ ON3JJT JO20
+test_02.wav	1.785	1770		WSJT-X	OZ5VO UA3NFG LO28
+test_02.wav	2.100	1564		WSJT-X	CQ JI1TYA PM95
+test_03.wav	1.100	955	-8	ft8_lib	CQ IU8DMZ JN70
+test_03.wav	1.500	394	-7	ft8_lib	RV6AFG M0XMX IO92
+test_03.wav	1.300	708	11	ft8_lib	CQ IK4LZH JN54
+test_03.wav	2.400	771	0	ft8_lib	JA1FWS OK2BV JN89
+test_03.wav	1.400	823	-3	ft8_lib	CQ DL1KDA JO30
+test_03.wav	1.300	1123	15	ft8_lib	CQ HB9CUZ JN47
+test_03.wav	1.300	1369	-6	ft8_lib	CQ OK6LZ JN99
+test_03.wav	1.600	2279	7	ft8_lib	PY2DPM ON6UF 73
+test_03.wav	2.200	2390	7	ft8_lib	CQ E75C JN93
+test_03.wav	1.300	2519	-11	ft8_lib	F5CCX SP4TXI KO03
+test_03.wav	1.300	2632	14	ft8_lib	CQ OR18OSB
+test_03.wav	2.300	837	-24	ft8_lib	CT3HF YO7IUN KN24
+test_03.wav	1.300	947	-16	ft8_lib	<...> E77VM R-11
+test_03.wav	1.400	1088	4	ft8_lib	EA2DIC R7NO -25
+test_03.wav	1.300	1157	-4	ft8_lib	CQ HA1BF JN86
+test_03.wav	0.600	1345	-8	ft8_lib	CQ 4U1A JN88
+test_03.wav	1.300	2327	-1	ft8_lib	CQ R8AU MO05
+test_03.wav	1.300	2677	-4	ft8_lib	CQ OE8GMQ JN66
+test_03.wav	1.300	1059	-3	ft8_lib	EA5OL DJ4TM 73
+test_03.wav	0.710	1403.733		WSJT-X	R8JA CT3IQ -15
+test_03.wav	1.200	1615		WSJT-X	JO1COV PA0CAH JO21
+test_03.wav	2.200	1927		WSJT-X	CQ RW6PA LN23
+test_04.wav	1.900	265	-24	ft8_lib	CT3IQ EI8GVB IO63
+test_04.wav	1.400	338	-11	ft8_lib	SM6CWP JO1COV RR73
+test_04.wav	1.300	393	-10	ft8_lib	M0XMX RV6AFG -22
+test_04.wav	1.300	447	11	ft8_lib	CQ DG0OFT JO50
+test_04.wav	1.500	763	10	ft8_lib	UR7HN HB9BIN R+01
+test_04.wav	1.300	941	-4	ft8_lib	JR1MVA DL4GBA JN47
+test_04.wav	1.300	998	-8	ft8_lib	CQ PD7RF JO22
+test_04.wav	1.300	1061	-7	ft8_lib	CQ EA5OL IM99
+test_04.wav	2.100	1268	-24	ft8_lib	CQ OR7EG JO11
+test_04.wav	2.900	1313	-24	ft8_lib	ES3AT OE3MLC -15
+test_04.wav	1.200	1868	-12	ft8_lib	JI1TYA I2XYI JN45
+test_04.wav	1.300	2046	20	ft8_lib	CQ 9A9A JN75
+test_04.wav	2.700	2202	-14	ft8_lib	BD8NBG UY7IV R-19
+test_04.wav	1.800	2519	-1	ft8_lib	SP4TXI F5CCX +05
+test_04.wav	1.400	2632	-17	ft8_lib	<...> OM7OM JN98
+test_04.wav	1.200	2724	-7	ft8_lib	CQ R4HM LO43
+test_04.wav	1.300	987	-19	ft8_lib	CQ TA1NGE KN41
+test_04.wav	1.500	1453	-24	ft8_lib	OK2BJ JG1SRO -15
+test_04.wav	1.600	2137	-9	ft8_lib	CQ LZ365BM
+test_04.wav	1.300	2578	-11	ft8_lib	<...> DL8RCH JN68
+test_04.wav	1.300	1688		WSJT-X	CQ MM0IMC IO75
+test_04.wav	1.235	1694.533		WSJT-X	LU5HA UA9TK R-20
+test_04.wav	1.400	495		WSJT-X	CQ 2E0LDW IO70
+test_04.wav	1.300	2632		WSJT-X	<...> PH0WAW JO32
+test_04.wav	3.145	1760		WSJT-X	CQ ON3JJT JO20
+test_05.wav	2.500	339	-24	ft8_lib	JO1COV YO7IUN KN24
+test_05.wav	1.500	394	-8	ft8_lib	RV6AFG M0XMX R+03
+test_05.wav	1.400	708	11	ft8_lib	CQ IK4LZH JN54
+test_05.wav	1.400	823	-9	ft8_lib	R3FO DL1KDA -13
+test_05.wav	1.300	892	7	ft8_lib	CQ IQ5PJ JN53
+test_05.wav	-0.200	987	9	ft8_lib	TA1NGE RA3TPE LO25
+test_05.wav	1.300	1123	10	ft8_lib	CQ HB9CUZ JN47
+test_05.wav	1.200	1215	-10	ft8_lib	HB9BIN UR7HN RR73
+test_05.wav	1.400	1264	-3	ft8_lib	CQ SV2BRA KN10
+test_05.wav	0.600	1345	-14	ft8_lib	LY2EW 4U1A -05
+test_05.wav	0.400	1565	2	ft8_lib	JI1TYA DF2FE JO51
+test_05.wav	1.300	1830	-4	ft8_lib	CQ F6HUK JN06
+test_05.wav	2.800	1927	-6	ft8_lib	UA3NFG RW6PA -09
+test_05.wav	1.600	2045	-17	ft8_lib	9A9A DH1NAS JO50
+test_05.wav	1.300	2235	2	ft8_lib	PY2DPM DL1DV JN39
+test_05.wav	1.600	2279	4	ft8_lib	CQ ON6UF JO10
+test_05.wav	1.300	2327	-7	ft8_lib	CQ R8AU MO05
+test_05.wav	2.200	2389	16	ft8_lib	CQ E75C JN93
+test_05.wav	1.300	2519	-11	ft8_lib	F5CCX SP4TXI R+10
+test_05.wav	1.300	2632	9	ft8_lib	CQ OR18OSB
+test_05.wav	1.100	955	2	ft8_lib	CQ IU8DMZ JN70
+test_05.wav	1.400	558	-11	ft8_lib	CQ G3ZQQ IO82
+test_05.wav	2.400	718	-5	ft8_lib	<...> SQ9JJR JO90
+test_05.wav	1.500	793	-14	ft8_lib	ZL2OK F8BBL IN94
+test_05.wav	1.400	1088	4	ft8_lib	EA2DIC R7NO -25
+test_05.wav	1.400	1158	3	ft8_lib	CQ HA1BF JN86
+test_05.wav	0.800	1404	-10	ft8_lib	R8JA CT3IQ RR73
+test_05.wav	2.400	1561	1	ft8_lib	7Z1AL OK2BV JN89
+test_05.wav	1.300	1862	0	ft8_lib	CQ IZ5ILK JN63
+test_05.wav	-0.600	2378	7	ft8_lib	CQ SP9LKP JO90
+test_05.wav	1.200	2677	-5	ft8_lib	CQ OE8GMQ JN66
+test_05.wav	1.400	1053	-13	ft8_lib	<9A9A> F6DEO/QRP
+test_06.wav	1.300	393	13	ft8_lib	M0XMX RV6AFG RRR
+test_06.wav	1.300	448	10	ft8_lib	CQ DG0OFT JO50
+test_06.wav	1.500	763	12	ft8_lib	UR7HN HB9BIN R+01
+test_06.wav	1.300	941	-7	ft8_lib	JR1MVA DL4GBA JN47
+test_06.wav	1.300	1062	-5	ft8_lib	CQ EA5OL IM99
+test_06.wav	2.100	1267	-24	ft8_lib	CQ OR7EG JO11
+test_06.wav	3.000	1313	-24	ft8_lib	ES3AT OE3MLC RR73
+test_06.wav	1.800	1505	-8	ft8_lib	RX3ASQ TA3AHJ -08
+test_06.wav	1.300	1561	-22	ft8_lib	CQ 7Z1AL LL56
+test_06.wav	2.200	1608	-12	ft8_lib	OZ5VO IT9HVZ JM78
+test_06.wav	1.300	1687	-2	ft8_lib	CQ MM0IMC IO75
+test_06.wav	1.300	2046	18	ft8_lib	CQ 9A9A JN75
+test_06.wav	1.800	2519	7	ft8_lib	SP4TXI F5CCX RR73
+test_06.wav	1.300	2632	-9	ft8_lib	<...> PH0WAW JO32
+test_06.wav	1.200	2725	-1	ft8_lib	CQ R4HM LO43
+test_06.wav	1.900	265	-9	ft8_lib	CT3IQ EI8GVB IO63
+test_06.wav	1.400	338	-8	ft8_lib	CQ JO1COV PM95
+test_06.wav	1.500	456	9	ft8_lib	CQ ON2RK JO20
+test_06.wav	1.400	770	-6	ft8_lib	CQ DM100ZM
+test_06.wav	1.400	1368	-24	ft8_lib	SP9LKP F4VTS JN33
+test_06.wav	1.300	1575	-24	ft8_lib	R7NO EA2DIC R-11
+test_06.wav	1.800	1927	-18	ft8_lib	RW6PA UA3NFG R-06
+test_06.wav	1.300	2326	-22	ft8_lib	R8AU DK3EL JO31
+test_06.wav	1.300	2578	-7	ft8_lib	<...> DL8RCH JN68
+test_06.wav	1.400	2632	-7	ft8_lib	<...> OM7OM JN98
+test_06.wav	1.400	493	3	ft8_lib	CQ 2E0LDW IO70
+test_06.wav	1.400	835	-18	ft8_lib	YO7IUN CT3HF -18
+test_06.wav	1.240	1695		WSJT-X	LU5HA UA9TK R-20
+test_06.wav	1.800	2136		WSJT-X	OK1AWC <...> +10
+test_06.wav	2.200	1565		WSJT-X	DF2FE JI1TYA -11
+test_06.wav	1.300	1344		WSJT-X	4U1A LY2EW R-19
+test_06.wav	3.145	1760		WSJT-X	CQ ON3JJT JO20
+test_07.wav	1.500	394	-6	ft8_lib	RV6AFG M0XMX 73
+test_07.wav	1.300	494	-16	ft8_lib	2E0LDW OK6LZ JN99
+test_07.wav	1.400	557	-20	ft8_lib	CQ G3ZQQ IO82
+test_07.wav	1.400	708	8	ft8_lib	CQ IK4LZH JN54
+test_07.wav	1.400	823	-10	ft8_lib	R3FO DL1KDA RR73
+test_07.wav	1.300	892	9	ft8_lib	CQ IQ5PJ JN53
+test_07.wav	-0.200	987	11	ft8_lib	TA1NGE RA3TPE R-15
+test_07.wav	1.400	1123	10	ft8_lib	DG1BQC HB9CUZ -17
+test_07.wav	1.200	1215	-5	ft8_lib	HB9BIN UR7HN R+00
+test_07.wav	1.400	1265	0	ft8_lib	CQ SV2BRA KN10
+test_07.wav	0.600	1345	-18	ft8_lib	LY2EW 4U1A RR73
+test_07.wav	0.400	1565	1	ft8_lib	JI1TYA DF2FE JO51
+test_07.wav	1.300	1830	-1	ft8_lib	CQ F6HUK JN06
+test_07.wav	1.300	1862	-4	ft8_lib	CQ IZ5ILK JN63
+test_07.wav	2.600	1927	-6	ft8_lib	UA3NFG RW6PA RR73
+test_07.wav	1.600	2279	9	ft8_lib	CQ ON6UF JO10
+test_07.wav	1.300	2326	-7	ft8_lib	DK3EL R8AU -16
+test_07.wav	2.200	2389	17	ft8_lib	CQ E75C JN93
+test_07.wav	1.300	2519	-11	ft8_lib	F5CCX SP4TXI 73
+test_07.wav	1.300	2631	6	ft8_lib	ES1KK <...> -08
+test_07.wav	2.400	718	-7	ft8_lib	<...> SQ9JJR JO90
+test_07.wav	1.500	793	-4	ft8_lib	ZL2OK F8BBL IN94
+test_07.wav	1.100	955	2	ft8_lib	CQ IU8DMZ JN70
+test_07.wav	1.400	1088	12	ft8_lib	R3FO R7NO -16
+test_07.wav	1.300	1158	2	ft8_lib	CQ HA1BF JN86
+test_07.wav	1.300	1410	-15	ft8_lib	JO1COV PA0CAH JO21
+test_07.wav	2.300	1450	-18	ft8_lib	CQ RX3ASQ KO95
+test_07.wav	2.400	1561	3	ft8_lib	7Z1AL OK2BV JN89
+test_07.wav	1.400	1968	-11	ft8_lib	MM0IMC SQ6PZL JO80
+test_07.wav	-0.600	2378	11	ft8_lib	F4VTS SP9LKP -20
+test_07.wav	1.300	2677	-4	ft8_lib	CQ OE8GMQ JN66
+test_08.wav	1.900	265	-23	ft8_lib	CT3IQ EI8GVB IO63
+test_08.wav	1.300	394	0	ft8_lib	M0XMX RV6AFG 73
+test_08.wav	1.500	456	-2	ft8_lib	CQ ON2RK JO20
+test_08.wav	1.500	763	10	ft8_lib	UR7HN HB9BIN RR73
+test_08.wav	1.300	1062	-16	ft8_lib	CQ EA5OL IM99
+test_08.wav	1.400	1264	-19	ft8_lib	SV2BRA I4WQH JN54
+test_08.wav	1.800	1505	-24	ft8_lib	RX3ASQ TA3AHJ -08
+test_08.wav	2.200	1608	-24	ft8_lib	OZ5VO IT9HVZ JM78
+test_08.wav	1.300	1688	-14	ft8_lib	SQ6PZL MM0IMC -06
+test_08.wav	1.300	2046	20	ft8_lib	CQ 9A9A JN75
+test_08.wav	1.800	2519	-6	ft8_lib	CQ F5CCX JN18
+test_08.wav	1.200	2724	-8	ft8_lib	CQ R4HM LO43
+test_08.wav	1.400	336	-18	ft8_lib	CQ JO1COV PM95
+test_08.wav	1.400	492	-4	ft8_lib	OK6LZ 2E0LDW +06
+test_08.wav	1.400	774	-12	ft8_lib	CQ DM100ZM
+test_08.wav	1.300	987	-24	ft8_lib	RA3TPE TA1NGE RR73
+test_08.wav	2.100	1267	-24	ft8_lib	CQ OR7EG JO11
+test_08.wav	1.400	1368	-24	ft8_lib	SP9LKP F4VTS R-12
+test_08.wav	1.300	1561	-22	ft8_lib	CQ 7Z1AL LL56
+test_08.wav	1.700	2135		WSJT-X	<...> LZ365BM RR73
+test_08.wav	1.800	1927		WSJT-X	RW6PA UA3NFG 73
+test_08.wav	3.150	1760		WSJT-X	CQ ON3JJT JO20
+test_09.wav	1.100	338	-6	ft8_lib	JO1COV IZ7NLM -11
+test_09.wav	1.300	491	-12	ft8_lib	2E0LDW OK6LZ R-09
+test_09.wav	1.300	556	-24	ft8_lib	CQ G3ZQQ IO82
+test_09.wav	1.400	709	11	ft8_lib	CQ IK4LZH JN54
+test_09.wav	1.400	823	-9	ft8_lib	R3FO DL1KDA RR73
+test_09.wav	1.300	891	3	ft8_lib	CQ IQ5PJ JN53
+test_09.wav	-0.200	988	9	ft8_lib	TA1NGE RA3TPE 73
+test_09.wav	1.400	1124	3	ft8_lib	DG1BQC HB9CUZ -17
+test_09.wav	1.200	1214	-4	ft8_lib	HB9BIN UR7HN 73
+test_09.wav	1.400	1265	-6	ft8_lib	I4WQH SV2BRA -06
+test_09.wav	0.800	1402	-20	ft8_lib	CQ CT3IQ IM12
+test_09.wav	2.300	1450	-24	ft8_lib	CQ RX3ASQ KO95
+test_09.wav	1.300	1830	-3	ft8_lib	CQ F6HUK JN06
+test_09.wav	1.400	2046	3	ft8_lib	9A9A DJ4TM JN47
+test_09.wav	1.600	2279	-1	ft8_lib	CQ ON6UF JO10
+test_09.wav	1.400	2326	0	ft8_lib	DK3EL R8AU -16
+test_09.wav	1.300	2632	11	ft8_lib	<...> OR18OSB RR73
+test_09.wav	1.300	456	-6	ft8_lib	ON2RK SP4TXI KO03
+test_09.wav	1.600	793	-2	ft8_lib	ZL2OK F8BBL R-10
+test_09.wav	1.100	955	-1	ft8_lib	CQ IU8DMZ JN70
+test_09.wav	1.400	1087	5	ft8_lib	R3FO R7NO -16
+test_09.wav	1.300	1158	-1	ft8_lib	CQ HA1BF JN86
+test_09.wav	0.600	1345	-12	ft8_lib	CQ 4U1A JN88
+test_09.wav	1.300	1410	-22	ft8_lib	JO1COV PA0CAH JO21
+test_09.wav	1.300	1862	-6	ft8_lib	CQ IZ5ILK JN63
+test_09.wav	2.400	2242	-9	ft8_lib	9A9A HA5LGO -07
+test_09.wav	1.400	1054	-11	ft8_lib	<9A9A> F6DEO/QRP
+test_09.wav	1.500	338		WSJT-X	JO1COV M0XMX IO92
+test_10.wav	1.900	265	-16	ft8_lib	CT3IQ EI8GVB IO63
+test_10.wav	1.300	393	9	ft8_lib	CQ RV6AFG KN95
+test_10.wav	1.500	456	6	ft8_lib	CQ ON2RK JO20
+test_10.wav	1.400	490	3	ft8_lib	OK6LZ 2E0LDW +06
+test_10.wav	1.500	775	-8	ft8_lib	CQ DM100ZM
+test_10.wav	1.300	1062	-12	ft8_lib	CQ EA5OL IM99
+test_10.wav	1.500	1264	-10	ft8_lib	SV2BRA I4WQH R-09
+test_10.wav	1.800	1505	-12	ft8_lib	RX3ASQ TA3AHJ -08
+test_10.wav	2.200	1608	-18	ft8_lib	OZ5VO IT9HVZ R-04
+test_10.wav	1.300	1686	-14	ft8_lib	SQ6PZL MM0IMC RR73
+test_10.wav	1.300	2046	19	ft8_lib	CQ 9A9A JN75
+test_10.wav	1.800	2519	1	ft8_lib	CQ F5CCX JN18
+test_10.wav	1.200	2723	-7	ft8_lib	ES3AT R4HM -06
+test_10.wav	1.400	338	-6	ft8_lib	DH1NAS JO1COV -05
+test_10.wav	2.100	1267	-24	ft8_lib	CQ OR7EG JO11
+test_10.wav	1.600	1509	-24	ft8_lib	CQ ZY50Y
+test_10.wav	1.300	1562	-21	ft8_lib	CQ 7Z1AL LL56
+test_10.wav	1.400	2390	-10	ft8_lib	E75C PA3GAE JO21
+test_10.wav	1.300	2578	-12	ft8_lib	<...> DL8RCH JN68
+test_10.wav	1.400	2632	-16	ft8_lib	<...> OM7OM JN98
+test_10.wav	1.400	2134		WSJT-X	CQ LZ365BM
+test_10.wav	1.385	1368.067		WSJT-X	SP9LKP F4VTS 73
+test_10.wav	3.150	1760		WSJT-X	CQ ON3JJT JO20
+test_10.wav	3.335	2202.867		WSJT-X	BD8NBG UY7IV RR73
+test_11.wav	1.500	335	-1	ft8_lib	JO1COV DH1NAS R+02
+test_11.wav	1.300	490	-5	ft8_lib	2E0LDW OK6LZ R-04
+test_11.wav	1.400	708	12	ft8_lib	CQ IK4LZH JN54
+test_11.wav	1.400	823	-8	ft8_lib	CQ DL1KDA JO30
+test_11.wav	1.300	891	4	ft8_lib	CQ IQ5PJ JN53
+test_11.wav	1.100	955	-8	ft8_lib	CQ IU8DMZ JN70
+test_11.wav	1.400	1124	5	ft8_lib	DG1BQC HB9CUZ RRR
+test_11.wav	1.200	1214	-3	ft8_lib	CQ UR7HN KN79
+test_11.wav	1.400	1265	-5	ft8_lib	I4WQH SV2BRA RR73
+test_11.wav	0.700	1402	-10	ft8_lib	CQ CT3IQ IM12
+test_11.wav	1.300	1830	1	ft8_lib	CQ F6HUK JN06
+test_11.wav	1.400	1969	-23	ft8_lib	MM0IMC SQ6PZL 73
+test_11.wav	1.400	2046	-2	ft8_lib	9A9A DJ4TM JN47
+test_11.wav	1.600	2279	3	ft8_lib	CQ ON6UF JO10
+test_11.wav	1.400	2326	-1	ft8_lib	DK3EL R8AU RR73
+test_11.wav	2.200	2389	4	ft8_lib	PA3GAE E75C +02
+test_11.wav	1.600	2457	-2	ft8_lib	BA7IO EA3ZD JN01
+test_11.wav	1.200	2547	-12	ft8_lib	CQ OE8GMQ JN66
+test_11.wav	1.300	2632	12	ft8_lib	<...> OR18OSB
+test_11.wav	1.100	337	-6	ft8_lib	JO1COV IZ7NLM -11
+test_11.wav	1.300	456	-7	ft8_lib	ON2RK SP4TXI KO03
+test_11.wav	1.400	556	-14	ft8_lib	CQ G3ZQQ IO82
+test_11.wav	2.400	718	-9	ft8_lib	<...> SQ9JJR JO90
+test_11.wav	1.500	793	-7	ft8_lib	ZL2OK F8BBL 73
+test_11.wav	1.400	1087	4	ft8_lib	CQ R7NO KN98
+test_11.wav	1.400	1158	-7	ft8_lib	CQ HA1BF JN86
+test_11.wav	0.600	1285	0	ft8_lib	CQ 4U1A JN88
+test_11.wav	2.300	1450	-24	ft8_lib	CQ RX3ASQ KO95
+test_11.wav	1.300	1862	-10	ft8_lib	R1CBP IZ5ILK -13
+test_11.wav	1.600	2242	-7	ft8_lib	9A9A HA5LGO -07
+test_11.wav	1.200	1411	-24	ft8_lib	JO1COV PA0CAH JO21
+test_12.wav	1.900	265	-15	ft8_lib	CT3IQ EI8GVB IO63
+test_12.wav	1.300	393	12	ft8_lib	CQ RV6AFG KN95
+test_12.wav	1.500	456	8	ft8_lib	SP4TXI ON2RK +06
+test_12.wav	1.300	776	-7	ft8_lib	YO9IAB <...> +06
+test_12.wav	1.300	1062	-12	ft8_lib	CQ EA5OL IM99
+test_12.wav	1.400	1402	-10	ft8_lib	CT3IQ RV6ARS KN84
+test_12.wav	1.800	1505	-11	ft8_lib	IQ5PJ TA3AHJ -07
+test_12.wav	2.200	1608	-12	ft8_lib	OZ5VO IT9HVZ 73
+test_12.wav	1.300	1686	-10	ft8_lib	4U1A MM0IMC R-03
+test_12.wav	1.300	2046	18	ft8_lib	RA9UJP 9A9A -12
+test_12.wav	1.600	2134	-12	ft8_lib	CQ LZ365BM
+test_12.wav	1.400	2390	-16	ft8_lib	E75C PA3GAE R+01
+test_12.wav	1.800	2519	3	ft8_lib	R2GCT F5CCX -05
+test_12.wav	1.400	2578	-19	ft8_lib	<...> DL8RCH JN68
+test_12.wav	1.200	2724	1	ft8_lib	ES3AT R4HM -06
+test_12.wav	1.400	338	-10	ft8_lib	DH1NAS JO1COV RR73
+test_12.wav	2.800	489	-1	ft8_lib	OK6LZ 2E0LDW +06
+test_12.wav	1.400	2633	-13	ft8_lib	<...> OM7OM JN98
+test_12.wav	1.400	1264		WSJT-X	SV2BRA I4WQH 73
+test_12.wav	2.100	1267		WSJT-X	CQ OR7EG JO11
+test_12.wav	1.200	2714		WSJT-X	JO1LVZ PD1PDR JO21
+test_12.wav	3.150	1760		WSJT-X	CQ ON3JJT JO20
+test_12.wav	3.305	2202		WSJT-X	BD8NBG UY7IV RR73
+test_13.wav	1.500	397	1	ft8_lib	<...> S51SG JN76
+test_13.wav	1.300	489	-3	ft8_lib	2E0LDW OK6LZ R-08
+test_13.wav	1.400	709	12	ft8_lib	CQ IK4LZH JN54
+test_13.wav	1.400	823	-6	ft8_lib	CQ DL1KDA JO30
+test_13.wav	1.300	891	10	ft8_lib	RG0S IQ5PJ -12
+test_13.wav	1.100	955	-9	ft8_lib	CQ IU8DMZ JN70
+test_13.wav	1.400	1124	5	ft8_lib	DG1BQC HB9CUZ RRR
+test_13.wav	1.200	1193	-4	ft8_lib	CQ UR7HN KN79
+test_13.wav	0.600	1285	-13	ft8_lib	MM0IMC 4U1A RR73
+test_13.wav	0.600	1345	-13	ft8_lib	CQ 4U1A JN88
+test_13.wav	1.100	1544	4	ft8_lib	<...> YO9IAB R-11
+test_13.wav	1.300	1680	-4	ft8_lib	DM2DLG F6HUK -13
+test_13.wav	1.300	1862	-9	ft8_lib	R1CBP IZ5ILK RR73
+test_13.wav	0.700	2045	-24	ft8_lib	9A9A RA9UJP R+04
+test_13.wav	1.600	2279	7	ft8_lib	CQ ON6UF JO10
+test_13.wav	2.200	2389	5	ft8_lib	PA3GAE E75C +02
+test_13.wav	1.600	2457	-6	ft8_lib	BA7IO EA3ZD JN01
+test_13.wav	1.300	2632	7	ft8_lib	<...> OR18OSB
+test_13.wav	1.300	456	-7	ft8_lib	ON2RK SP4TXI R+14
+test_13.wav	1.400	555	-14	ft8_lib	CQ G3ZQQ IO82
+test_13.wav	2.400	717	-4	ft8_lib	<...> SQ9JJR JO90
+test_13.wav	1.400	1087	8	ft8_lib	CQ R7NO KN98
+test_13.wav	2.300	1509	-8	ft8_lib	<...> G3WAG R-15
+test_13.wav	1.400	1969	-23	ft8_lib	CQ SQ6PZL JO80
+test_13.wav	1.400	2326	-7	ft8_lib	CQ R8AU MO05
+test_13.wav	1.400	1054	-6	ft8_lib	<9A9A> F6DEO/QRP
+test_13.wav	1.400	1158		WSJT-X	CQ HA1BF JN86
+test_13.wav	0.800	1403		WSJT-X	PH0WAW CT3IQ +05
+test_13.wav	2.400	1561		WSJT-X	7Z1AL OK2BV JN89
+test_13.wav	1.500	1559		WSJT-X	7Z1AL IK3HTH JN65
+test_14.wav	1.900	265	-24	ft8_lib	CT3IQ EI8GVB IO63
+test_14.wav	1.300	394	4	ft8_lib	CQ RV6AFG KN95
+test_14.wav	1.500	456	1	ft8_lib	SP4TXI ON2RK RR73
+test_14.wav	1.300	777	-5	ft8_lib	<...> DM100ZM RR73
+test_14.wav	1.300	1062	-11	ft8_lib	CQ EA5OL IM99
+test_14.wav	2.100	1267	-24	ft8_lib	CQ OR7EG JO11
+test_14.wav	1.300	1686	-16	ft8_lib	4U1A MM0IMC 73
+test_14.wav	1.300	1826	-14	ft8_lib	CQ R4WZ LO67
+test_14.wav	1.300	2046	19	ft8_lib	RA9UJP 9A9A RR73
+test_14.wav	1.800	2518	-1	ft8_lib	R2GCT F5CCX RR73
+test_14.wav	1.200	2723	-3	ft8_lib	ES3AT R4HM RR73
+test_14.wav	1.400	338	-16	ft8_lib	CQ JO1COV PM95
+test_14.wav	1.400	1402	-7	ft8_lib	CT3IQ RV6ARS KN84
+test_14.wav	1.700	2133	-15	ft8_lib	CQ LZ365BM
+test_14.wav	1.400	2390	-13	ft8_lib	E75C PA3GAE R+02
+test_14.wav	1.300	2578	-20	ft8_lib	<...> DL8RCH JN68
+test_14.wav	1.300	1562	-24	ft8_lib	CQ 7Z1AL LL56
+test_14.wav	1.630	1194		WSJT-X	UR7HN UA3NFG LO28
+test_14.wav	1.280	2717.267		WSJT-X	JO1LVZ PD1PDR JO21
+test_14.wav	3.155	1760		WSJT-X	CQ ON3JJT JO20
+test_14.wav	1.315	1750		WSJT-X	JA7GFI DK3BT JO40
+test_15.wav	1.100	337	-5	ft8_lib	JO1COV IZ7NLM -11
+test_15.wav	1.300	488	-1	ft8_lib	2E0LDW OK6LZ 73
+test_15.wav	1.500	543	7	ft8_lib	<...> S51SG JN76
+test_15.wav	1.400	708	12	ft8_lib	CQ IK4LZH JN54
+test_15.wav	1.400	823	-8	ft8_lib	CQ DL1KDA JO30
+test_15.wav	1.300	890	0	ft8_lib	RG0S IQ5PJ RRR
+test_15.wav	1.200	955	-6	ft8_lib	CQ IU8DMZ JN70
+test_15.wav	1.400	1087	2	ft8_lib	ES1KK R7NO -07
+test_15.wav	1.200	1193	-1	ft8_lib	CQ UR7HN KN79
+test_15.wav	0.600	1285	-5	ft8_lib	CQ 4U1A JN88
+test_15.wav	0.800	1402	-12	ft8_lib	PH0WAW CT3IQ RR73
+test_15.wav	1.100	1544	8	ft8_lib	DM100ZM <...> 73
+test_15.wav	1.300	1680	-1	ft8_lib	DM2DLG F6HUK -13
+test_15.wav	1.300	1862	-15	ft8_lib	R1CBP IZ5ILK 73
+test_15.wav	1.200	1939	-9	ft8_lib	PD0CIF/PHOTO
+test_15.wav	0.100	2046	-18	ft8_lib	9A9A RA9UJP 73
+test_15.wav	1.400	2135	-2	ft8_lib	<...> DJ4TM JN47
+test_15.wav	1.600	2279	6	ft8_lib	CQ ON6UF JO10
+test_15.wav	1.400	2326	-1	ft8_lib	CQ R8AU MO05
+test_15.wav	2.200	2389	12	ft8_lib	PA3GAE E75C RR73
+test_15.wav	1.600	2457	-3	ft8_lib	BA7IO EA3ZD JN01
+test_15.wav	1.300	2632	5	ft8_lib	CQ OR18OSB
+test_15.wav	1.300	456	-4	ft8_lib	ON2RK SP4TXI 73
+test_15.wav	2.400	718	-4	ft8_lib	UY7IV SQ9JJR JO90
+test_15.wav	1.400	1054	-10	ft8_lib	<9A9A> F6DEO/QRP
+test_15.wav	1.400	1124	10	ft8_lib	DG1BQC HB9CUZ RRR
+test_15.wav	2.300	1509	-3	ft8_lib	ZY50Y <...> 73
+test_15.wav	1.300	1158	-3	ft8_lib	CQ HA1BF JN86
+test_15.wav	1.400	555		WSJT-X	CQ G3ZQQ IO82
+test_15.wav	2.775	1969.4		WSJT-X	CQ SQ6PZL JO80
+test_16.wav	1.900	265	-24	ft8_lib	CT3IQ EI8GVB IO63
+test_16.wav	1.300	394	-2	ft8_lib	CQ RV6AFG KN95
+test_16.wav	1.300	1062	-18	ft8_lib	CQ EA5OL IM99
+test_16.wav	1.800	1505	-24	ft8_lib	SQ6PZL TA3AHJ -04
+test_16.wav	1.300	1686	-18	ft8_lib	CQ MM0IMC IO75
+test_16.wav	1.300	1750	-19	ft8_lib	JA7GFI DK3BT JO40
+test_16.wav	1.500	1826	-21	ft8_lib	CQ R4WZ LO67
+test_16.wav	1.800	1984	-15	ft8_lib	JI1QNP F5CCX -15
+test_16.wav	1.300	2046	17	ft8_lib	LU5HA 9A9A -12
+test_16.wav	1.400	2631	-22	ft8_lib	<...> ON3ONX JO20
+test_16.wav	1.200	2724	-4	ft8_lib	CQ R4HM LO43
+test_16.wav	1.400	338	-21	ft8_lib	PA0CAH JO1COV -18
+test_16.wav	1.700	823	-24	ft8_lib	DL1KDA UA3YPL KO73
+test_16.wav	1.300	1562	-24	ft8_lib	CQ 7Z1AL LL56
+test_16.wav	1.300	2132	-13	ft8_lib	DJ4TM <...> -07
+test_16.wav	1.400	2390	-24	ft8_lib	E75C PA3GAE 73
+test_16.wav	1.800	1194		WSJT-X	UR7HN UA3NFG LO28
+test_16.wav	2.105	1266		WSJT-X	CQ OR7EG JO11
+test_16.wav	1.340	892.267		WSJT-X	IQ5PJ RG0S 73
+test_16.wav	3.155	1760		WSJT-X	CQ ON3JJT JO20
+test_16.wav	3.335	1402		WSJT-X	CT3IQ UY7IV KN97
+test_16.wav	1.325	1403		WSJT-X	CT3IQ PH0WAW 73
+test_17.wav	1.100	337	-12	ft8_lib	YC6RMT IZ7NLM -22
+test_17.wav	1.400	709	11	ft8_lib	CQ IK4LZH JN54
+test_17.wav	1.400	823	-7	ft8_lib	UA3YPL DL1KDA -06
+test_17.wav	1.300	890	3	ft8_lib	RG0S IQ5PJ 73
+test_17.wav	1.300	992	0	ft8_lib	YC6RMT IK3JLT JN65
+test_17.wav	1.400	1087	-2	ft8_lib	ES1KK R7NO RR73
+test_17.wav	1.400	1123	0	ft8_lib	DG1BQC HB9CUZ RRR
+test_17.wav	1.200	1192	-2	ft8_lib	CQ UR7HN KN79
+test_17.wav	0.600	1285	-13	ft8_lib	R8JA 4U1A -23
+test_17.wav	0.600	1345	-14	ft8_lib	CQ 4U1A JN88
+test_17.wav	-0.200	1560	6	ft8_lib	7Z1AL RA3TPE LO25
+test_17.wav	1.300	1679	-5	ft8_lib	DM2DLG F6HUK RR73
+test_17.wav	1.500	1932	-6	ft8_lib	CQ DH1NAS JO50
+test_17.wav	1.400	2089	4	ft8_lib	<...> IV3KVC JN65
+test_17.wav	1.400	2134	4	ft8_lib	<...> DJ4TM R-06
+test_17.wav	1.600	2279	11	ft8_lib	CQ ON6UF JO10
+test_17.wav	1.300	2326	1	ft8_lib	CQ R8AU MO05
+test_17.wav	2.200	2389	15	ft8_lib	CQ E75C JN93
+test_17.wav	1.600	2456	-5	ft8_lib	BA7IO EA3ZD JN01
+test_17.wav	1.300	2547	-11	ft8_lib	CQ OE8GMQ JN66
+test_17.wav	1.300	2631	9	ft8_lib	UX0KR <...> -11
+test_17.wav	2.500	717	-9	ft8_lib	UY7IV SQ9JJR JO90
+test_17.wav	1.200	955	-3	ft8_lib	CQ IU8DMZ JN70
+test_17.wav	0.800	1402	-14	ft8_lib	CQ CT3IQ IM12
+test_17.wav	1.100	1652	-4	ft8_lib	CQ RX6DA KN85
+test_17.wav	1.400	1669	-9	ft8_lib	YO8CQM I4WQH JN54
+test_17.wav	0.400	1560		WSJT-X	7Z1AL DF2FE JO51
+test_17.wav	1.100	1543		WSJT-X	CQ YO9IAB KN25
+test_17.wav	1.400	1369		WSJT-X	YO8CQM F4VTS JN33
+test_17.wav	2.400	1561		WSJT-X	7Z1AL OK2BV JN89
+test_18.wav	1.900	265	-24	ft8_lib	CT3IQ EI8GVB IO63
+test_18.wav	1.300	394	2	ft8_lib	CQ RV6AFG KN95
+test_18.wav	1.500	779	-11	ft8_lib	CQ DM100ZM
+test_18.wav	1.300	1062	-14	ft8_lib	CQ EA5OL IM99
+test_18.wav	2.200	1266	-24	ft8_lib	CQ OR7EG JO11
+test_18.wav	1.800	1505	-24	ft8_lib	SQ6PZL TA3AHJ RR73
+test_18.wav	2.300	1607	-22	ft8_lib	<...> IT9HVZ JM78
+test_18.wav	1.300	1686	-15	ft8_lib	CQ MM0IMC IO75
+test_18.wav	1.600	1826	-23	ft8_lib	CQ R4WZ LO67
+test_18.wav	1.800	1984	-7	ft8_lib	JI1QNP F5CCX RR73
+test_18.wav	1.300	2046	17	ft8_lib	LU5HA 9A9A RR73
+test_18.wav	2.900	2325	-23	ft8_lib	R8AU F4AGZ JN38
+test_18.wav	1.400	2631	-16	ft8_lib	<...> ON3ONX JO20
+test_18.wav	1.400	338	-19	ft8_lib	PA0CAH JO1COV RR73
+test_18.wav	1.400	891	-24	ft8_lib	IQ5PJ RG0S 73
+test_18.wav	1.400	1009	-24	ft8_lib	CQ EA5AMC IM98
+test_18.wav	1.400	1401	-15	ft8_lib	CT3IQ RV6ARS KN84
+test_18.wav	1.100	1669	-24	ft8_lib	I4WQH YO8CQM -06
+test_18.wav	1.400	2132	-17	ft8_lib	<...> LZ365BM RR73
+test_18.wav	2.300	2326	-24	ft8_lib	R8AU EA3YE JN11
+test_18.wav	3.155	1760		WSJT-X	CQ ON3JJT JO20
+test_19.wav	1.300	561	-6	ft8_lib	CQ F5UOU JN06
+test_19.wav	1.500	709	11	ft8_lib	CQ IK4LZH JN54
+test_19.wav	1.400	823	-5	ft8_lib	UA3YPL DL1KDA RR73
+test_19.wav	1.300	890	0	ft8_lib	CQ IQ5PJ JN53
+test_19.wav	1.200	955	-9	ft8_lib	CQ IU8DMZ JN70
+test_19.wav	1.300	992	-5	ft8_lib	YC6RMT IK3JLT JN65
+test_19.wav	1.400	1089	1	ft8_lib	CQ R7NO KN98
+test_19.wav	1.400	1124	1	ft8_lib	DG1BQC HB9CUZ RRR
+test_19.wav	1.200	1192	-8	ft8_lib	DM2DLG UR7HN -16
+test_19.wav	0.600	1285	-10	ft8_lib	R8JA 4U1A -23
+test_19.wav	0.600	1345	-10	ft8_lib	CQ 4U1A JN88
+test_19.wav	0.800	1402	-14	ft8_lib	RV6ARS CT3IQ -04
+test_19.wav	1.100	1543	10	ft8_lib	CQ YO9IAB KN25
+test_19.wav	1.000	1652	-4	ft8_lib	CQ RX6DA KN85
+test_19.wav	1.300	1679	-4	ft8_lib	CQ F6HUK JN06
+test_19.wav	1.500	1931	-15	ft8_lib	CQ DH1NAS JO50
+test_19.wav	1.400	2089	3	ft8_lib	<...> IV3KVC JN65
+test_19.wav	1.400	2135	-1	ft8_lib	LZ365BM <...> 73
+test_19.wav	1.600	2279	6	ft8_lib	CQ ON6UF JO10
+test_19.wav	1.300	2326	-3	ft8_lib	CQ R8AU MO05
+test_19.wav	2.200	2389	15	ft8_lib	CQ E75C JN93
+test_19.wav	1.600	2457	-2	ft8_lib	BA7IO EA3ZD JN01
+test_19.wav	1.300	2548	-7	ft8_lib	CQ OE8GMQ JN66
+test_19.wav	1.300	2631	6	ft8_lib	<...> OR18OSB RR73
+test_19.wav	2.300	569	-7	ft8_lib	CQ G3WAG IO82
+test_19.wav	2.400	717	-13	ft8_lib	UY7IV SQ9JJR JO90
+test_19.wav	1.400	1054	-15	ft8_lib	<...> F6DEO/QRP
+test_19.wav	1.500	1510	1	ft8_lib	<...> M0XMX IO92
+test_19.wav	-0.200	1561	11	ft8_lib	7Z1AL RA3TPE LO25
+test_19.wav	1.500	1669	-7	ft8_lib	YO8CQM I4WQH R-24
+test_19.wav	1.100	990		WSJT-X	YC6RMT IZ7NLM -22
+test_19.wav	1.400	1969		WSJT-X	TA3AHJ SQ6PZL 73
+test_19.wav	1.300	1509		WSJT-X	<...> OK6LZ JN99
+test_20.wav	1.900	265	-15	ft8_lib	CT3IQ EI8GVB IO63
+test_20.wav	1.300	394	5	ft8_lib	CQ RV6AFG KN95
+test_20.wav	1.500	543	1	ft8_lib	<...> S51SG JN76
+test_20.wav	1.500	780	-15	ft8_lib	CQ DM100ZM
+test_20.wav	2.400	944	-4	ft8_lib	<...> IK2ZDT JN45
+test_20.wav	1.300	1062	-14	ft8_lib	CQ EA5OL IM99
+test_20.wav	1.400	1401	-11	ft8_lib	CT3IQ RV6ARS R-15
+test_20.wav	1.300	1562	-24	ft8_lib	OH3BY DJ1DM R-18
+test_20.wav	2.200	1607	-20	ft8_lib	<...> IT9HVZ JM78
+test_20.wav	1.300	1686	-8	ft8_lib	DL1GHB MM0IMC -06
+test_20.wav	1.900	1826	-11	ft8_lib	ES3AT R4WZ -19
+test_20.wav	1.300	2046	16	ft8_lib	CQ 9A9A JN75
+test_20.wav	2.900	2324	-21	ft8_lib	R8AU F4AGZ JN38
+test_20.wav	1.400	2631	-18	ft8_lib	<...> ON3ONX JO20
+test_20.wav	1.400	338	-12	ft8_lib	CQ JO1COV PM95
+test_20.wav	1.700	823	-24	ft8_lib	DL1KDA UA3YPL 73
+test_20.wav	1.200	1670	-24	ft8_lib	I4WQH YO8CQM RR73
+test_20.wav	1.500	2132	-16	ft8_lib	CQ LZ365BM
+test_20.wav	2.300	2327	-24	ft8_lib	R8AU EA3YE JN11
+test_20.wav	1.300	2725	-20	ft8_lib	<...> DL8RCH JN68
+test_20.wav	2.300	483		WSJT-X	CQ 2E0LDW IO70
+test_20.wav	1.500	474		WSJT-X	R2GCT SQ6WZ 73
+test_20.wav	1.785	2518		WSJT-X	CQ F5CCX JN18
+test_20.wav	3.140	1760		WSJT-X	CQ ON3JJT JO20
+test_21.wav	0.200	338	-20	ft8_lib	JO1COV RA9UJP NO25
+test_21.wav	1.300	560	-2	ft8_lib	CQ F5UOU JN06
+test_21.wav	1.300	637	6	ft8_lib	<...> OE9KFV JN47
+test_21.wav	1.400	708	14	ft8_lib	CQ IK4LZH JN54
+test_21.wav	1.400	823	-6	ft8_lib	BI8DHZ DL1KDA -17
+test_21.wav	1.300	890	0	ft8_lib	CQ IQ5PJ JN53
+test_21.wav	1.300	992	2	ft8_lib	YC6RMT IK3JLT JN65
+test_21.wav	1.400	1089	3	ft8_lib	CQ R7NO KN98
+test_21.wav	1.400	1124	5	ft8_lib	DG1BQC HB9CUZ RRR
+test_21.wav	1.200	1192	-7	ft8_lib	DM2DLG UR7HN -13
+test_21.wav	0.600	1285	-5	ft8_lib	R8JA 4U1A -23
+test_21.wav	0.600	1345	-5	ft8_lib	BI8DHZ 4U1A -16
+test_21.wav	0.800	1402	-11	ft8_lib	RV6ARS CT3IQ RR73
+test_21.wav	1.400	1509	-12	ft8_lib	<...> OM7OM R+00
+test_21.wav	0.400	1560	-1	ft8_lib	7Z1AL DF2FE JO51
+test_21.wav	1.300	1679	1	ft8_lib	CQ F6HUK JN06
+test_21.wav	1.500	1930	-13	ft8_lib	CQ DH1NAS JO50
+test_21.wav	1.400	2089	4	ft8_lib	<...> IV3KVC JN65
+test_21.wav	1.600	2133	5	ft8_lib	<...> ON6UF JO10
+test_21.wav	1.300	2326	4	ft8_lib	EA3YE R8AU -16
+test_21.wav	2.200	2389	18	ft8_lib	CQ E75C JN93
+test_21.wav	1.600	2456	2	ft8_lib	BA7IO EA3ZD JN01
+test_21.wav	1.500	337	-22	ft8_lib	JO1COV PD0WH -13
+test_21.wav	2.300	569	-5	ft8_lib	EA5INF G3WAG -04
+test_21.wav	2.400	717	-6	ft8_lib	UY7IV SQ9JJR JO90
+test_21.wav	1.100	990	0	ft8_lib	YC6RMT IZ7NLM -22
+test_21.wav	2.900	1190	-13	ft8_lib	JA1FWS RU3OX LO00
+test_21.wav	2.300	1267	-17	ft8_lib	OR7EG RX3ASQ KO95
+test_21.wav	2.400	1561	-4	ft8_lib	JA1FWS OK2BV R-13
+test_21.wav	1.000	1652	1	ft8_lib	CQ RX6DA KN85
+test_21.wav	2.500	1969	-23	ft8_lib	CQ SQ6PZL JO80
+test_21.wav	-0.300	2378	13	ft8_lib	CQ SP9LKP JO90
+test_21.wav	1.400	1008	-11	ft8_lib	EA5AMC PA3GAE JO21
+test_21.wav	1.400	1669	-8	ft8_lib	YO8CQM I4WQH 73
+test_22.wav	1.900	265	-24	ft8_lib	CT3IQ EI8GVB IO63
+test_22.wav	1.400	338	-19	ft8_lib	RA9UJP JO1COV -11
+test_22.wav	1.300	394	2	ft8_lib	CQ RV6AFG KN95
+test_22.wav	1.500	517	5	ft8_lib	<...> S51SG JN76
+test_22.wav	1.500	780	-17	ft8_lib	YO7IUN <...> +04
+test_22.wav	2.800	891	0	ft8_lib	IQ5PJ R3KCW KO90
+test_22.wav	1.700	944	-4	ft8_lib	<...> IK2ZDT JN45
+test_22.wav	1.300	1062	-17	ft8_lib	CQ EA5OL IM99
+test_22.wav	2.100	1266	-24	ft8_lib	RX3ASQ OR7EG -02
+test_22.wav	1.400	1347	-21	ft8_lib	CQ G0OSK IO91
+test_22.wav	1.800	1505	-24	ft8_lib	OZ5VO TA3AHJ -10
+test_22.wav	2.200	1607	-17	ft8_lib	<...> IT9HVZ JM78
+test_22.wav	1.300	1686	-14	ft8_lib	DL1GHB MM0IMC -06
+test_22.wav	1.600	1826	-19	ft8_lib	ES3AT R4WZ RR73
+test_22.wav	1.300	2046	17	ft8_lib	LU5HA 9A9A RR73
+test_22.wav	2.300	2327	-24	ft8_lib	R8AU EA3YE R-13
+test_22.wav	1.800	2518	-4	ft8_lib	CQ F5CCX JN18
+test_22.wav	1.400	2631	-21	ft8_lib	<...> ON3ONX JO20
+test_22.wav	1.500	482	-17	ft8_lib	CQ 2E0LDW IO70
+test_22.wav	1.300	1563	-24	ft8_lib	OH3BY DJ1DM 73
+test_22.wav	1.700	2132	-16	ft8_lib	CQ LZ365BM
+test_22.wav	1.300	2548	-2	ft8_lib	CQ OE8GMQ JN66
+test_22.wav	1.400	2725	-21	ft8_lib	<...> DL8RCH JN68
+test_22.wav	1.400	1508.733		WSJT-X	<...> ZY50Y RR73
+test_23.wav	0.300	338	-17	ft8_lib	JO1COV RA9UJP R+01
+test_23.wav	2.300	569	-5	ft8_lib	EA5INF G3WAG RR73
+test_23.wav	1.400	637	12	ft8_lib	<...> OE9KFV JN47
+test_23.wav	1.400	708	12	ft8_lib	CQ IK4LZH JN54
+test_23.wav	1.400	823	-2	ft8_lib	BI8DHZ DL1KDA -17
+test_23.wav	1.300	890	13	ft8_lib	R3KCW IQ5PJ +03
+test_23.wav	1.400	1124	2	ft8_lib	DG1BQC HB9CUZ RRR
+test_23.wav	1.200	1191	-7	ft8_lib	DM2DLG UR7HN -13
+test_23.wav	0.600	1345	-2	ft8_lib	BI8DHZ 4U1A -16
+test_23.wav	0.800	1402	-10	ft8_lib	CQ CT3IQ IM12
+test_23.wav	1.400	1509	-8	ft8_lib	ZY50Y <...> 73
+test_23.wav	1.300	1679	1	ft8_lib	CQ F6HUK JN06
+test_23.wav	1.500	1929	-9	ft8_lib	CQ DH1NAS JO50
+test_23.wav	1.400	2089	6	ft8_lib	<ZY50Y> IV3KVC JN65
+test_23.wav	1.600	2133	11	ft8_lib	<...> ON6UF JO10
+test_23.wav	1.300	2326	-3	ft8_lib	EA3YE R8AU RR73
+test_23.wav	2.200	2389	15	ft8_lib	CQ E75C JN93
+test_23.wav	1.600	2457	5	ft8_lib	BA7IO EA3ZD JN01
+test_23.wav	1.300	2632	2	ft8_lib	R1OAY <...> R-11
+test_23.wav	1.300	560	-1	ft8_lib	CQ F5UOU JN06
+test_23.wav	2.400	717	-13	ft8_lib	UY7IV SQ9JJR JO90
+test_23.wav	1.600	793	-3	ft8_lib	JA1FWS F8BBL R-15
+test_23.wav	2.800	1190	-8	ft8_lib	JA1FWS RU3OX LO00
+test_23.wav	1.400	1960	-15	ft8_lib	JO1COV PD0MNO JO22
+test_23.wav	-0.400	2378	1	ft8_lib	CQ SP9LKP JO90
+test_23.wav	1.400	553	-10	ft8_lib	CQ G3ZQQ IO82
+test_23.wav	0.400	1560		WSJT-X	7Z1AL DF2FE JO51
+test_23.wav	1.115	990.067		WSJT-X	YC6RMT IZ7NLM -22
+test_23.wav	1.290	991.933		WSJT-X	YC6RMT IK3JLT JN65
+test_23.wav	2.400	1561		WSJT-X	JA1FWS OK2BV R-13
+test_23.wav	1.300	2132		WSJT-X	<...> OK6LZ JN99
+test_24.wav	2.000	265	-12	ft8_lib	CT3IQ EI8GVB IO63
+test_24.wav	1.300	394	8	ft8_lib	CQ RV6AFG KN95
+test_24.wav	1.500	482	-11	ft8_lib	CQ 2E0LDW IO70
+test_24.wav	1.400	781	-8	ft8_lib	<...> DM100ZM RR73
+test_24.wav	2.800	890	8	ft8_lib	IQ5PJ R3KCW R+01
+test_24.wav	1.800	944	8	ft8_lib	<...> IK2ZDT JN45
+test_24.wav	1.300	1062	-7	ft8_lib	CQ EA5OL IM99
+test_24.wav	2.100	1266	-13	ft8_lib	RX3ASQ OR7EG -02
+test_24.wav	2.900	1402	-11	ft8_lib	CT3IQ UY7IV KN97
+test_24.wav	2.200	1606	-10	ft8_lib	<...> IT9HVZ JM78
+test_24.wav	1.300	1685	-4	ft8_lib	DL1GHB MM0IMC RR73
+test_24.wav	1.500	1826	-6	ft8_lib	CQ R4WZ LO67
+test_24.wav	1.300	2046	18	ft8_lib	CQ 9A9A JN75
+test_24.wav	2.300	2327	-24	ft8_lib	R8AU EA3YE 73
+test_24.wav	1.800	2518	3	ft8_lib	CQ F5CCX JN18
+test_24.wav	1.300	2631	1	ft8_lib	<...> ON8SS JO10
+test_24.wav	1.400	338	-12	ft8_lib	RA9UJP JO1COV RR73
+test_24.wav	1.100	1670	-13	ft8_lib	CQ YO8CQM KN37
+test_24.wav	1.800	1929	-16	ft8_lib	DH1NAS RZ9WA LO74
+test_24.wav	1.300	2131	-10	ft8_lib	F4AGZ <...> -03
+test_24.wav	1.300	2548	-6	ft8_lib	CQ OE8GMQ JN66
+test_24.wav	1.300	2725	-17	ft8_lib	<...> DL8RCH JN68
+test_24.wav	1.300	1346		WSJT-X	CQ G0OSK IO91
+test_24.wav	1.450	1235.933		WSJT-X	UB3PBP PP5AM R-19
+test_24.wav	1.200	2268		WSJT-X	<...> JH1RGG
+test_24.wav	1.325	1751.333		WSJT-X	JA7GFI DK3BT JO40
+test_24.wav	1.325	1748.333		WSJT-X	CQ PD7RF JO22
+test_25.wav	-0.100	338	-19	ft8_lib	JO1COV RA9UJP 73
+test_25.wav	1.300	664	9	ft8_lib	<...> US5IQI KN87
+test_25.wav	1.400	709	13	ft8_lib	CQ IK4LZH JN54
+test_25.wav	1.400	823	0	ft8_lib	BI8DHZ DL1KDA -17
+test_25.wav	1.300	890	9	ft8_lib	R3KCW IQ5PJ RRR
+test_25.wav	1.300	992	4	ft8_lib	YC6RMT IK3JLT JN65
+test_25.wav	1.400	1123	4	ft8_lib	DG1BQC HB9CUZ RRR
+test_25.wav	3.000	1190	-10	ft8_lib	JA1FWS RU3OX LO00
+test_25.wav	0.600	1285	-14	ft8_lib	R8JA 4U1A -23
+test_25.wav	0.600	1345	-15	ft8_lib	BI8DHZ 4U1A -16
+test_25.wav	0.800	1402	-11	ft8_lib	UY7IV CT3IQ -07
+test_25.wav	0.400	1560	2	ft8_lib	7Z1AL DF2FE JO51
+test_25.wav	1.300	1637	1	ft8_lib	SA0BYP F6HUK +01
+test_25.wav	1.500	1928	-8	ft8_lib	RZ9WA DH1NAS -13
+test_25.wav	1.400	2089	-1	ft8_lib	<...> IV3KVC R-21
+test_25.wav	1.600	2201	-14	ft8_lib	CQ BD8NBG OL36
+test_25.wav	1.400	2326	3	ft8_lib	CQ R8AU MO05
+test_25.wav	2.200	2388	14	ft8_lib	CQ E75C JN93
+test_25.wav	1.600	2457	-1	ft8_lib	BA7IO EA3ZD JN01
+test_25.wav	1.300	2631	9	ft8_lib	<...> OR18OSB 73
+test_25.wav	1.600	793	1	ft8_lib	JA1FWS F8BBL R-15
+test_25.wav	1.100	990	-8	ft8_lib	YC6RMT IZ7NLM -22
+test_25.wav	2.300	1266	-22	ft8_lib	OR7EG RX3ASQ R-08
+test_25.wav	2.400	1562	-1	ft8_lib	JA1FWS OK2BV R-13
+test_25.wav	1.200	1939	-9	ft8_lib	PD0CIF/PHOTO
+test_25.wav	2.900	2133	-2	ft8_lib	<...> F4AGZ JN38
+test_25.wav	-0.500	2378	4	ft8_lib	CQ SP9LKP JO90
+test_25.wav	2.500	777	-14	ft8_lib	DM100ZM <...> 73
+test_26.wav	2.000	265	-11	ft8_lib	CT3IQ EI8GVB IO63
+test_26.wav	1.300	394	10	ft8_lib	F5UOU RV6AFG R-21
+test_26.wav	1.500	517	7	ft8_lib	BD8NBG S51SG JN76
+test_26.wav	2.800	891	7	ft8_lib	IQ5PJ R3KCW 73
+test_26.wav	1.700	944	4	ft8_lib	<...> IK2ZDT JN45
+test_26.wav	1.300	1062	-9	ft8_lib	CQ EA5OL IM99
+test_26.wav	1.400	1191	1	ft8_lib	RU3OX DL4GBA JN47
+test_26.wav	2.100	1265	-24	ft8_lib	RX3ASQ OR7EG RR73
+test_26.wav	1.800	1344	-2	ft8_lib	CQ F1BHB JN09
+test_26.wav	2.200	1606	-10	ft8_lib	<...> IT9HVZ JM78
+test_26.wav	1.300	1686	-3	ft8_lib	ES3AT MM0IMC -03
+test_26.wav	1.600	1826	-5	ft8_lib	CQ R4WZ LO67
+test_26.wav	1.300	2046	14	ft8_lib	LY3BES 9A9A +07
+test_26.wav	1.400	2201	-11	ft8_lib	BD8NBG OM7OM JN98
+test_26.wav	1.400	2389	3	ft8_lib	E75C RV6ARS KN84
+test_26.wav	1.800	2518	11	ft8_lib	RU0LL F5CCX -10
+test_26.wav	1.300	2724	-17	ft8_lib	<...> DL8RCH JN68
+test_26.wav	1.400	481	-7	ft8_lib	CQ 2E0LDW IO70
+test_26.wav	1.300	1347	-8	ft8_lib	CQ G0OSK IO91
+test_26.wav	1.600	1509	-24	ft8_lib	<...> ZY50Y RR73
+test_26.wav	1.800	1928	-21	ft8_lib	DH1NAS UA3NFG LO28
+test_26.wav	1.500	2131	-9	ft8_lib	F4AGZ <...> -02
+test_26.wav	1.300	2547	-2	ft8_lib	CQ OE8GMQ JN66
+test_26.wav	2.300	2264		WSJT-X	UA9FGR EA3YE -16
+test_26.wav	3.245	1402		WSJT-X	CT3IQ UY7IV R-08
+test_26.wav	1.065	1669.733		WSJT-X	DG1BQC YO8CQM -16
+test_26.wav	1.380	1637.333		WSJT-X	F6HUK SA0BYP R-06
+test_27.wav	1.300	560	-4	ft8_lib	RV6AFG F5UOU RR73
+test_27.wav	1.400	709	13	ft8_lib	CQ IK4LZH JN54
+test_27.wav	1.400	824	-9	ft8_lib	BI8DHZ DL1KDA -17
+test_27.wav	1.300	890	2	ft8_lib	R3KCW IQ5PJ 73
+test_27.wav	1.300	992	1	ft8_lib	YC6RMT IK3JLT JN65
+test_27.wav	1.400	1124	1	ft8_lib	CQ HB9CUZ JN47
+test_27.wav	1.400	1265	-10	ft8_lib	CQ SV2BRA KN10
+test_27.wav	0.600	1285	-6	ft8_lib	BI8DHZ 4U1A RR73
+test_27.wav	0.600	1345	-7	ft8_lib	SM3MXR 4U1A R-08
+test_27.wav	1.100	1444	12	ft8_lib	ON2RK YO9IAB KN25
+test_27.wav	0.400	1560	-6	ft8_lib	7Z1AL DF2FE JO51
+test_27.wav	1.300	1637	-6	ft8_lib	SA0BYP F6HUK RR73
+test_27.wav	0.600	1826	7	ft8_lib	R4WZ UV5IW KN88
+test_27.wav	1.500	1927	-9	ft8_lib	RZ9WA DH1NAS -13
+test_27.wav	1.400	1997	-16	ft8_lib	R4WZ PA3GAE JO21
+test_27.wav	1.400	2089	1	ft8_lib	ZY50Y <...> 73
+test_27.wav	2.900	2132	-11	ft8_lib	<...> F4AGZ R-05
+test_27.wav	2.000	2201	-21	ft8_lib	CQ BD8NBG OL36
+test_27.wav	1.300	2326	-3	ft8_lib	CQ R8AU MO05
+test_27.wav	1.600	2456	1	ft8_lib	BA7IO EA3ZD JN01
+test_27.wav	1.300	2631	0	ft8_lib	CQ OR18OSB
+test_27.wav	2.400	569	-7	ft8_lib	CQ G3WAG IO82
+test_27.wav	1.300	664	12	ft8_lib	<...> US5IQI KN87
+test_27.wav	1.500	793	-7	ft8_lib	JA1FWS F8BBL R-15
+test_27.wav	1.200	955	-2	ft8_lib	CQ IU8DMZ JN70
+test_27.wav	1.100	990	-4	ft8_lib	YC6RMT IZ7NLM -22
+test_27.wav	2.400	1562	-7	ft8_lib	JA1FWS OK2BV R-13
+test_27.wav	1.600	1826	2	ft8_lib	R4WZ ON6UF JO10
+test_27.wav	1.400	553	-9	ft8_lib	CQ G3ZQQ IO82
+test_27.wav	1.500	1960		WSJT-X	JO1COV PD0MNO JO22
+test_27.wav	2.200	2388		WSJT-X	RV6ARS E75C -11
+test_27.wav	-0.600	2378		WSJT-X	ES1KK SP9LKP -13
+test_27.wav	3.200	1190		WSJT-X	JA1FWS RU3OX LO00
+test_28.wav	2.000	265	-19	ft8_lib	CT3IQ EI8GVB IO63
+test_28.wav	1.300	394	9	ft8_lib	F5UOU RV6AFG R-21
+test_28.wav	1.500	517	15	ft8_lib	BD8NBG S51SG JN76
+test_28.wav	1.400	782	-6	ft8_lib	CQ DM100ZM
+test_28.wav	1.300	1062	-4	ft8_lib	CQ EA5OL IM99
+test_28.wav	1.400	1265	-19	ft8_lib	SV2BRA DJ1DM JN58
+test_28.wav	1.800	1345	-7	ft8_lib	CQ F1BHB JN09
+test_28.wav	2.900	1402	-16	ft8_lib	CT3IQ UY7IV R-10
+test_28.wav	1.500	1561	-15	ft8_lib	OH3BY IZ6MPZ JN63
+test_28.wav	1.300	1686	-9	ft8_lib	ES3AT MM0IMC RR73
+test_28.wav	1.600	1826	-11	ft8_lib	CQ R4WZ LO67
+test_28.wav	1.300	2046	19	ft8_lib	LY3BES 9A9A RR73
+test_28.wav	-0.200	2198	9	ft8_lib	BD8NBG RA3TPE LO25
+test_28.wav	1.400	2388	-14	ft8_lib	E75C RV6ARS R+03
+test_28.wav	1.800	2518	-10	ft8_lib	RU0LL F5CCX RR73
+test_28.wav	2.800	2632	-4	ft8_lib	<...> R3KCW KO90
+test_28.wav	1.500	480	-6	ft8_lib	CQ 2E0LDW IO70
+test_28.wav	1.400	1347	-7	ft8_lib	CQ G0OSK IO91
+test_28.wav	1.400	1509	-24	ft8_lib	CQ ZY50Y
+test_28.wav	1.400	1740	2	ft8_lib	BD8NBG DL4SBF JN48
+test_28.wav	1.600	2130	-14	ft8_lib	<...> LZ365BM RR73
+test_28.wav	1.300	2548	-3	ft8_lib	CQ OE8GMQ JN66
+test_28.wav	1.300	2631	1	ft8_lib	<...> ON8SS JO10
+test_28.wav	1.400	2724	-17	ft8_lib	<...> DL8RCH JN68
+test_28.wav	1.500	456	-9	ft8_lib	CQ ON2RK JO20
+test_28.wav	3.160	1760		WSJT-X	SP9CRJ ON3JJT -12
+test_28.wav	1.325	1751		WSJT-X	JA7GFI DK3BT JO40
+test_29.wav	1.300	663	6	ft8_lib	<...> US5IQI KN87
+test_29.wav	1.400	709	14	ft8_lib	CQ IK4LZH JN54
+test_29.wav	1.300	890	7	ft8_lib	CQ IQ5PJ JN53
+test_29.wav	1.300	992	-2	ft8_lib	YC6RMT IK3JLT JN65
+test_29.wav	1.400	1124	6	ft8_lib	CQ HB9CUZ JN47
+test_29.wav	1.400	1265	-3	ft8_lib	DJ1DM SV2BRA +03
+test_29.wav	0.600	1345	-11	ft8_lib	<...> 4U1A -20
+test_29.wav	1.100	1444	0	ft8_lib	<...> YO9IAB KN25
+test_29.wav	2.400	1561	-4	ft8_lib	JA1FWS OK2BV R-13
+test_29.wav	0.500	1826	10	ft8_lib	R4WZ UV5IW KN88
+test_29.wav	1.500	1926	-8	ft8_lib	RZ9WA DH1NAS -13
+test_29.wav	1.400	1997	-15	ft8_lib	R4WZ PA3GAE JO21
+test_29.wav	2.900	2132	-8	ft8_lib	LZ365BM <...> 73
+test_29.wav	1.400	2201	-13	ft8_lib	RA3TPE BD8NBG -18
+test_29.wav	1.400	2326	-1	ft8_lib	CQ R8AU MO05
+test_29.wav	2.200	2388	13	ft8_lib	RV6ARS E75C RR73
+test_29.wav	1.300	2632	2	ft8_lib	CQ OR18OSB
+test_29.wav	1.200	955	0	ft8_lib	CQ IU8DMZ JN70
+test_29.wav	0.600	1285	-2	ft8_lib	SM3MXR 4U1A R-08
+test_29.wav	0.800	1402	-5	ft8_lib	UY7IV CT3IQ RR73
+test_29.wav	0.400	1560	2	ft8_lib	7Z1AL DF2FE JO51
+test_29.wav	-0.600	2378	0	ft8_lib	ES1KK SP9LKP -13
+test_29.wav	1.100	990	-4	ft8_lib	YC6RMT IZ7NLM -22
+test_29.wav	1.200	1190		WSJT-X	DM2DLG UR7HN -13
+test_29.wav	2.300	1960		WSJT-X	JO1COV PD0MNO JO22
+test_29.wav	1.560	793.0		WSJT-X	JA1FWS F8BBL R-15
+test_29.wav	2.000	1969		WSJT-X	CQ SQ6PZL JO80
+test_30.wav	2.000	265	-9	ft8_lib	CT3IQ EI8GVB IO63
+test_30.wav	1.300	394	16	ft8_lib	F5UOU RV6AFG R-21
+test_30.wav	1.500	478	-5	ft8_lib	CQ 2E0LDW IO70
+test_30.wav	1.400	571	-5	ft8_lib	G3WAG SP4TXI KO03
+test_30.wav	1.500	782	-1	ft8_lib	CQ DM100ZM
+test_30.wav	1.300	1063	-2	ft8_lib	CQ EA5OL IM99
+test_30.wav	1.400	1191	0	ft8_lib	RU3OX DL4GBA JN47
+test_30.wav	1.500	1239	-5	ft8_lib	<...> 9A3KG JN83
+test_30.wav	1.800	1344	1	ft8_lib	CQ F1BHB JN09
+test_30.wav	2.600	1402	-6	ft8_lib	CT3IQ UY7IV 73
+test_30.wav	1.300	1562	-1	ft8_lib	OH3BY IZ6MPZ R-07
+test_30.wav	2.200	1606	-13	ft8_lib	CT3IQ IT9HVZ JM78
+test_30.wav	1.500	1826	-11	ft8_lib	CQ R4WZ LO67
+test_30.wav	1.300	2046	16	ft8_lib	CQ 9A9A JN75
+test_30.wav	-0.200	2199	10	ft8_lib	BD8NBG RA3TPE LO25
+test_30.wav	1.400	2388	-6	ft8_lib	E75C RV6ARS 73
+test_30.wav	1.800	2518	7	ft8_lib	CQ F5CCX JN18
+test_30.wav	2.800	2632	9	ft8_lib	<...> R3KCW KO90
+test_30.wav	1.600	456	-4	ft8_lib	CQ ON2RK JO20
+test_30.wav	1.300	578	-7	ft8_lib	CQ PA33EUDXF
+test_30.wav	1.300	1264	-1	ft8_lib	SV2BRA DJ1DM R-08
+test_30.wav	1.400	1508	-13	ft8_lib	ES1KK <...> -16
+test_30.wav	1.800	2130	-5	ft8_lib	US5IQI <...> -08
+test_30.wav	1.500	2202	5	ft8_lib	BD8NBG DJ2BW -15
+test_30.wav	1.300	2548	-3	ft8_lib	CQ OE8GMQ JN66
+test_30.wav	1.300	544	-12	ft8_lib	LU5HA RA0ASM -13
+test_30.wav	1.300	1562	-12	ft8_lib	CQ 7Z1AL LL56
+test_30.wav	1.400	1740		WSJT-X	BD8NBG DL4SBF JN48
+test_30.wav	1.500	474		WSJT-X	<...> SQ6WZ JO81
+test_30.wav	1.400	991		WSJT-X	IZ7NLM YC6RMT R-20
+test_30.wav	3.170	1760.2		WSJT-X	SP9CRJ ON3JJT -12
+test_31.wav	2.300	569	-6	ft8_lib	SP4TXI G3WAG +13
+test_31.wav	1.400	708	12	ft8_lib	CQ IK4LZH JN54
+test_31.wav	1.500	793	-10	ft8_lib	JA1FWS F8BBL 73
+test_31.wav	1.300	890	9	ft8_lib	CQ IQ5PJ JN53
+test_31.wav	1.300	992	-1	ft8_lib	YC6RMT IK3JLT JN65
+test_31.wav	1.400	1123	3	ft8_lib	CQ HB9CUZ JN47
+test_31.wav	1.400	1265	-3	ft8_lib	DJ1DM SV2BRA RR73
+test_31.wav	1.100	1444	10	ft8_lib	<...> YO9IAB KN25
+test_31.wav	1.100	1508	-8	ft8_lib	<...> IZ7NLM -16
+test_31.wav	0.400	1560	-2	ft8_lib	7Z1AL DF2FE JO51
+test_31.wav	1.400	1826	-4	ft8_lib	R4WZ DJ4TM JN47
+test_31.wav	1.500	1925	-4	ft8_lib	CQ DH1NAS JO50
+test_31.wav	1.400	1997	-19	ft8_lib	R4WZ PA3GAE JO21
+test_31.wav	1.400	2326	-3	ft8_lib	CQ R8AU MO05
+test_31.wav	2.200	2388	17	ft8_lib	CQ E75C JN93
+test_31.wav	1.300	579	-3	ft8_lib	<...> OK6LZ JN99
+test_31.wav	1.300	664	7	ft8_lib	<...> US5IQI R-06
+test_31.wav	1.400	888	-4	ft8_lib	ZL2OK DL1KDA JO30
+test_31.wav	1.400	947	-2	ft8_lib	<...> E77VM R-11
+test_31.wav	1.400	1158	-5	ft8_lib	CQ HA1BF JN86
+test_31.wav	2.100	1960	-17	ft8_lib	JO1COV PD0MNO JO22
+test_31.wav	1.200	2141	-24	ft8_lib	CQ PY5JO GG54
+test_31.wav	-0.600	2378	1	ft8_lib	ES1KK SP9LKP -13
+test_31.wav	1.200	955	-6	ft8_lib	CQ IU8DMZ JN70
+test_31.wav	1.200	1189		WSJT-X	DM2DLG UR7HN -13
+test_31.wav	0.600	1343		WSJT-X	<...> 4U1A -20
+test_31.wav	1.700	2201		WSJT-X	RA3TPE BD8NBG -17
+test_31.wav	2.200	1969		WSJT-X	CQ SQ6PZL JO80
+test_32.wav	2.000	265	-10	ft8_lib	CT3IQ EI8GVB IO63
+test_32.wav	1.300	394	13	ft8_lib	F5UOU RV6AFG R-21
+test_32.wav	1.500	478	-4	ft8_lib	CQ 2E0LDW IO70
+test_32.wav	1.400	577	0	ft8_lib	CQ PA33EUDXF
+test_32.wav	1.500	783	-3	ft8_lib	CQ DM100ZM
+test_32.wav	1.300	1063	-4	ft8_lib	CQ EA5OL IM99
+test_32.wav	1.400	1191	3	ft8_lib	RU3OX DL4GBA JN47
+test_32.wav	1.300	1265	-4	ft8_lib	SV2BRA DJ1DM 73
+test_32.wav	1.800	1344	5	ft8_lib	CQ F1BHB JN09
+test_32.wav	1.400	1561	-1	ft8_lib	OH3BY IZ6MPZ 73
+test_32.wav	2.200	1605	-11	ft8_lib	CT3IQ IT9HVZ JM78
+test_32.wav	1.300	1685	-7	ft8_lib	RM3T MM0IMC -18
+test_32.wav	1.300	1751	-3	ft8_lib	JA7GFI DK3BT JO40
+test_32.wav	1.700	1826	-11	ft8_lib	LY3BES R4WZ -07
+test_32.wav	1.300	2046	16	ft8_lib	CQ 9A9A JN75
+test_32.wav	-0.200	2200	7	ft8_lib	BD8NBG RA3TPE LO25
+test_32.wav	1.800	2520	9	ft8_lib	F4AGZ F5CCX -06
+test_32.wav	1.400	2631	-10	ft8_lib	<...> ON8SS JO10
+test_32.wav	1.600	456	-6	ft8_lib	EA5INF ON2RK -10
+test_32.wav	1.500	645	-9	ft8_lib	<...> DH3JF JO31
+test_32.wav	1.400	1239	-6	ft8_lib	<...> 9A3KG JN83
+test_32.wav	1.300	1561	-15	ft8_lib	CQ 7Z1AL LL56
+test_32.wav	1.300	1740	-2	ft8_lib	CQ DL4SBF JN48
+test_32.wav	1.700	2130	-8	ft8_lib	<...> LZ365BM RR73
+test_32.wav	1.500	2201	4	ft8_lib	BD8NBG DJ2BW -15
+test_32.wav	0.500	2388		WSJT-X	E75C RA9UJP NO25
+test_32.wav	1.400	570		WSJT-X	G3WAG SP4TXI R-01
+test_32.wav	1.800	1927		WSJT-X	DH1NAS UA3NFG LO28
+test_32.wav	1.300	2548		WSJT-X	CQ OE8GMQ JN66
+test_32.wav	3.160	1760		WSJT-X	SP9CRJ ON3JJT -12
+test_32.wav	1.345	1749.4		WSJT-X	CQ PD7RF JO22
+test_33.wav	1.400	495	0	ft8_lib	CQ R7NO KN98
+test_33.wav	2.400	569	-10	ft8_lib	SP4TXI G3WAG RR73
+test_33.wav	1.300	663	6	ft8_lib	LZ365BM <...> 73
+test_33.wav	1.400	708	5	ft8_lib	CQ IK4LZH JN54
+test_33.wav	1.500	837	16	ft8_lib	CQ DX G0PQO IO92
+test_33.wav	1.300	891	4	ft8_lib	CQ IQ5PJ JN53
+test_33.wav	1.200	955	-5	ft8_lib	CQ IU8DMZ JN70
+test_33.wav	1.300	992	-2	ft8_lib	YC6RMT IK3JLT JN65
+test_33.wav	1.400	1123	5	ft8_lib	CQ HB9CUZ JN47
+test_33.wav	0.600	1285	-2	ft8_lib	SM3MXR 4U1A R-08
+test_33.wav	0.600	1345	-2	ft8_lib	<...> 4U1A -20
+test_33.wav	0.800	1402	-12	ft8_lib	IT9HVZ CT3IQ -02
+test_33.wav	1.100	1508	-7	ft8_lib	<...> IZ7NLM -16
+test_33.wav	1.300	1899	-17	ft8_lib	PP5AM DM7GBW JO71
+test_33.wav	1.500	2201	-12	ft8_lib	RA3TPE BD8NBG -17
+test_33.wav	1.400	2326	5	ft8_lib	CQ R8AU MO05
+test_33.wav	2.200	2388	14	ft8_lib	CQ E75C JN93
+test_33.wav	2.900	2520	1	ft8_lib	F5CCX F4AGZ JN38
+test_33.wav	1.300	2631	2	ft8_lib	R3KCW <...> -11
+test_33.wav	1.600	500	-7	ft8_lib	<...> RD4AN LN19
+test_33.wav	1.300	577	-6	ft8_lib	<...> OK6LZ JN99
+test_33.wav	1.300	737	-2	ft8_lib	SP5QAC F5UOU -11
+test_33.wav	1.400	888	-2	ft8_lib	ZL2OK DL1KDA R-24
+test_33.wav	1.300	947	-10	ft8_lib	<...> E77VM R-11
+test_33.wav	1.300	1158	-6	ft8_lib	CQ HA1BF JN86
+test_33.wav	1.300	2141	-23	ft8_lib	CQ PY5JO GG54
+test_33.wav	1.600	2236	-17	ft8_lib	F1BHB BA7IO -21
+test_33.wav	1.400	551	-10	ft8_lib	CQ G3ZQQ IO82
+test_34.wav	1.900	265	-18	ft8_lib	CT3IQ EI8GVB IO63
+test_34.wav	1.300	394	1	ft8_lib	F5UOU RV6AFG R-21
+test_34.wav	1.300	576	-8	ft8_lib	UX0KR <...> -04
+test_34.wav	1.500	783	-8	ft8_lib	R2DP <...> +00
+test_34.wav	1.400	890	-7	ft8_lib	IQ5PJ IZ6MPZ JN63
+test_34.wav	1.300	1063	-12	ft8_lib	CQ EA5OL IM99
+test_34.wav	1.400	1191	-6	ft8_lib	RU3OX DL4GBA JN47
+test_34.wav	1.400	1239	-19	ft8_lib	<...> 9A3KG JN83
+test_34.wav	1.800	1344	-9	ft8_lib	JG2PQN F1BHB -24
+test_34.wav	2.200	1605	-21	ft8_lib	CT3IQ IT9HVZ R-03
+test_34.wav	1.300	1751	-13	ft8_lib	JA7GFI DK3BT JO40
+test_34.wav	1.800	1826	-22	ft8_lib	LY3BES R4WZ RR73
+test_34.wav	1.300	2046	19	ft8_lib	<...> 9A9A -22
+test_34.wav	0.000	2200	8	ft8_lib	BD8NBG RA3TPE R-17
+test_34.wav	1.400	2388	-13	ft8_lib	ES3AT RV6ARS -13
+test_34.wav	1.800	2520	-5	ft8_lib	F4AGZ F5CCX -04
+test_34.wav	1.400	991	-24	ft8_lib	CQ YC6RMT NJ81
+test_34.wav	0.400	1372	-9	ft8_lib	IQ5PJ RA9H NO26
+test_34.wav	1.300	1561	-18	ft8_lib	CQ 7Z1AL LL56
+test_34.wav	1.300	1685	-4	ft8_lib	RM3T MM0IMC -18
+test_34.wav	1.400	1740	-10	ft8_lib	CQ DL4SBF JN48
+test_34.wav	1.700	2130	-13	ft8_lib	CQ LZ365BM
+test_34.wav	1.500	2201	-5	ft8_lib	BD8NBG DJ2BW -15
+test_34.wav	1.400	2363	-4	ft8_lib	SV2BRA DJ1DM 73
+test_34.wav	0.800	2626	-20	ft8_lib	<...> DK3WL JO50
+test_34.wav	1.300	570		WSJT-X	G3WAG SP4TXI 73
+test_34.wav	1.500	477		WSJT-X	CQ 2E0LDW IO70
+test_34.wav	1.300	456		WSJT-X	EA5INF ON2RK RR73
+test_34.wav	2.820	1508.667		WSJT-X	IZ7NLM <...> R-14
+test_35.wav	1.400	495	6	ft8_lib	CQ R7NO KN98
+test_35.wav	1.300	577	-7	ft8_lib	<...> OK6LZ JN99
+test_35.wav	1.500	709	11	ft8_lib	CQ IK4LZH JN54
+test_35.wav	1.500	837	14	ft8_lib	CQ DX G0PQO IO92
+test_35.wav	1.300	891	0	ft8_lib	R1AV IQ5PJ -21
+test_35.wav	1.300	992	1	ft8_lib	YC6RMT IK3JLT JN65
+test_35.wav	1.400	1123	3	ft8_lib	CQ HB9CUZ JN47
+test_35.wav	1.400	1265	0	ft8_lib	CQ SV2BRA KN10
+test_35.wav	0.600	1345	-13	ft8_lib	R8JA 4U1A RR73
+test_35.wav	0.800	1402	-5	ft8_lib	IT9HVZ CT3IQ RR73
+test_35.wav	1.200	1508	-4	ft8_lib	ZY50Y <...> RRR
+test_35.wav	1.400	2047	0	ft8_lib	9A9A DJ4TM JN47
+test_35.wav	1.400	2201	-17	ft8_lib	RA3TPE BD8NBG RR73
+test_35.wav	2.200	2388	12	ft8_lib	CQ E75C JN93
+test_35.wav	0.400	2484	17	ft8_lib	CQ UV5IW KN88
+test_35.wav	1.300	2631	2	ft8_lib	R3KCW <...> -11
+test_35.wav	1.400	2721	1	ft8_lib	SP5QAC R8AU MO05
+test_35.wav	1.300	339	-13	ft8_lib	JO1COV PE1OYB JO21
+test_35.wav	1.600	500	-7	ft8_lib	<...> RD4AN LN19
+test_35.wav	2.400	569	-4	ft8_lib	CQ G3WAG IO82
+test_35.wav	1.300	737	-2	ft8_lib	SP5QAC F5UOU -11
+test_35.wav	1.400	888	-1	ft8_lib	ZL2OK DL1KDA R-24
+test_35.wav	1.200	955	1	ft8_lib	CQ IU8DMZ JN70
+test_35.wav	1.400	1158	-5	ft8_lib	CQ HA1BF JN86
+test_35.wav	1.500	1233	-10	ft8_lib	PP5AM DH1NAS JO50
+test_35.wav	0.600	1285	-7	ft8_lib	<...> 4U1A -20
+test_35.wav	2.000	1968	-22	ft8_lib	CQ SQ6PZL JO80
+test_35.wav	-0.600	2378	-3	ft8_lib	9A9A SP9LKP JO90
+test_35.wav	2.900	2520	5	ft8_lib	F5CCX F4AGZ JN38
+test_35.wav	1.400	550	-7	ft8_lib	CQ G3ZQQ IO82
+test_35.wav	1.400	947	-7	ft8_lib	<ZY50Y> E77VM R-11
+test_35.wav	1.300	2547	-8	ft8_lib	CQ OE8GMQ JN66
+test_35.wav	1.400	2130		WSJT-X	<...> I4WQH JN54
+test_35.wav	1.495	2236.333		WSJT-X	F1BHB BA7IO -21
+test_36.wav	1.900	265	-19	ft8_lib	CT3IQ EI8GVB IO63
+test_36.wav	1.400	394	5	ft8_lib	F5UOU RV6AFG R-21
+test_36.wav	1.300	576	-12	ft8_lib	<...> PA33EUDXF RR73
+test_36.wav	1.500	783	-2	ft8_lib	<...> DM100ZM RR73
+test_36.wav	1.400	1078	-4	ft8_lib	R8AU R6LIG KN97
+test_36.wav	1.400	1191	-13	ft8_lib	RU3OX DL4GBA JN47
+test_36.wav	1.400	1239	-10	ft8_lib	<...> 9A3KG JN83
+test_36.wav	1.800	1343	-4	ft8_lib	JG2PQN F1BHB -24
+test_36.wav	2.200	1605	-16	ft8_lib	CT3IQ IT9HVZ 73
+test_36.wav	1.300	1685	-8	ft8_lib	RM3T MM0IMC -18
+test_36.wav	1.300	1751	-14	ft8_lib	JA7GFI DK3BT JO40
+test_36.wav	1.500	1826	-16	ft8_lib	CQ R4WZ LO67
+test_36.wav	1.300	2046	19	ft8_lib	<...> 9A9A -22
+test_36.wav	-0.200	2200	10	ft8_lib	BD8NBG RA3TPE 73
+test_36.wav	1.400	2388	-16	ft8_lib	ES3AT RV6ARS RR73
+test_36.wav	1.600	2457	-12	ft8_lib	BA7IO EA3ZD JN01
+test_36.wav	1.800	2519	-2	ft8_lib	F4AGZ F5CCX -17
+test_36.wav	1.500	645	-22	ft8_lib	PY5JO DH3JF JO31
+test_36.wav	1.300	1063	-4	ft8_lib	CQ EA5OL IM99
+test_36.wav	1.300	1372	-9	ft8_lib	IQ5PJ RA9H NO26
+test_36.wav	1.300	1561	-18	ft8_lib	CQ 7Z1AL LL56
+test_36.wav	1.800	1926	-20	ft8_lib	DH1NAS RZ9WA R-16
+test_36.wav	1.700	2130	-17	ft8_lib	CQ LZ365BM
+test_36.wav	1.500	2201	3	ft8_lib	BD8NBG DJ2BW -15
+test_36.wav	1.485	476.067		WSJT-X	CQ 2E0LDW IO70
+test_36.wav	1.345	495.533		WSJT-X	R7NO PA3GAE JO21
+test_36.wav	3.165	1760		WSJT-X	SP9CRJ ON3JJT -12
+test_36.wav	1.345	1739.867		WSJT-X	CQ DL4SBF JN48
+test_37.wav	1.300	339	-20	ft8_lib	JO1COV PE1OYB JO21
+test_37.wav	1.400	494	3	ft8_lib	PA3GAE R7NO -03
+test_37.wav	2.400	569	-4	ft8_lib	CQ G3WAG IO82
+test_37.wav	1.400	708	13	ft8_lib	CQ IK4LZH JN54
+test_37.wav	1.500	837	5	ft8_lib	CQ DX G0PQO IO92
+test_37.wav	1.300	891	11	ft8_lib	R1AV IQ5PJ -15
+test_37.wav	1.300	992	-2	ft8_lib	YC6RMT IK3JLT JN65
+test_37.wav	1.400	1078	-4	ft8_lib	R6LIG R8AU -11
+test_37.wav	1.400	1123	4	ft8_lib	CQ HB9CUZ JN47
+test_37.wav	1.200	1188	-9	ft8_lib	DM2DLG UR7HN RR73
+test_37.wav	0.600	1345	-8	ft8_lib	CQ 4U1A JN88
+test_37.wav	1.100	1507	-7	ft8_lib	ZY50Y <...> RRR
+test_37.wav	1.400	2130	-1	ft8_lib	<...> I4WQH JN54
+test_37.wav	2.200	2388	18	ft8_lib	CQ E75C JN93
+test_37.wav	1.300	2632	-2	ft8_lib	CQ OR18OSB
+test_37.wav	1.600	500	-6	ft8_lib	<...> RD4AN LN19
+test_37.wav	1.300	577	-5	ft8_lib	<...> OK6LZ JN99
+test_37.wav	1.200	663	10	ft8_lib	<...> US5IQI KN87
+test_37.wav	1.400	947	-4	ft8_lib	<ZY50Y> E77VM R-11
+test_37.wav	1.400	1158	-4	ft8_lib	CQ HA1BF JN86
+test_37.wav	1.900	1739	-18	ft8_lib	CQ DX PD0MNO JO22
+test_37.wav	1.300	2281	-10	ft8_lib	PP5AM DM7GBW JO71
+test_37.wav	-0.600	2378	-2	ft8_lib	9A9A SP9LKP JO90
+test_37.wav	1.400	550	-7	ft8_lib	R4WZ G3ZQQ IO82
+test_37.wav	0.500	2485		WSJT-X	R1CBP UV5IW -16
+test_37.wav	0.800	1402		WSJT-X	CQ CT3IQ IM12
+test_37.wav	2.900	2520		WSJT-X	F5CCX F4AGZ JN38
+test_38.wav	1.900	265	-12	ft8_lib	CT3IQ EI8GVB IO63
+test_38.wav	1.400	395	3	ft8_lib	F5UOU RV6AFG R-21
+test_38.wav	1.500	575	-24	ft8_lib	CQ 2E0LDW IO70
+test_38.wav	1.700	782	-12	ft8_lib	R2DP IK2ZDT JN45
+test_38.wav	1.300	1063	-12	ft8_lib	CQ EA5OL IM99
+test_38.wav	1.400	1191	-10	ft8_lib	RU3OX DL4GBA JN47
+test_38.wav	1.700	1343	-9	ft8_lib	JG2PQN F1BHB -24
+test_38.wav	2.200	1604	-24	ft8_lib	UV5IW IT9HVZ JM78
+test_38.wav	1.300	1685	-12	ft8_lib	RM3T MM0IMC -18
+test_38.wav	1.300	2046	19	ft8_lib	<...> 9A9A -22
+test_38.wav	1.500	2201	-17	ft8_lib	BD8NBG DJ2BW -15
+test_38.wav	1.700	2456	-22	ft8_lib	BA7IO EA3ZD JN01
+test_38.wav	1.800	2519	-11	ft8_lib	F4AGZ F5CCX -17
+test_38.wav	2.800	2632	-6	ft8_lib	<...> R3KCW KO90
+test_38.wav	1.500	645	-24	ft8_lib	PY5JO DH3JF JO31
+test_38.wav	1.500	1239	-19	ft8_lib	<...> 9A3KG JN83
+test_38.wav	1.500	1264	-19	ft8_lib	SV2BRA R4IG LO43
+test_38.wav	1.300	1454	-20	ft8_lib	CQ RA9H NO26
+test_38.wav	1.300	1560	-12	ft8_lib	G0PQO 7Z1AL LL56
+test_38.wav	1.125	2671.667		WSJT-X	<...> RG0S OO22

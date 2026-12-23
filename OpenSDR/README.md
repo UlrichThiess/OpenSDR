@@ -20,7 +20,21 @@ Bei überlagerten Signalen zieht der Decoder bereits erkannte Stationen aus eine
 
 Ohne Empfänger lässt sich unter **Einstellungen → Quelle → Testsignal** mit **FT8** und **Empfang starten** eine Testmeldung empfangen.
 
-Für den Vergleich mit den 38 Aufnahmen aus [ft8_lib, 20m_busy](https://github.com/kgoba/ft8_lib/tree/9fec6ca39886edbf96f4f5e71edc76da5074e871/test/wav/20m_busy) im Programmordner `node scripts/benchmark-ft8.mjs /Pfad/zu/ft8_lib/test/wav/20m_busy` ausführen. Jede Aufnahme beginnt mit einem leeren Decoder. Der Vergleich zählt jede Referenz höchstens einmal. Er verlangt denselben Text und maximal 5 Hz Frequenzabweichung. Leerraum und eingeklammerte Rufzeichenverweise werden vereinheitlicht. Ausgaben ohne Zuordnung werden getrennt gezählt.
+Ein zweiter Suchdurchgang berücksichtigt schnelle Pegeländerungen und wertet die Synchronisationstöne auch einzeln aus. Bleibt die normale Fehlerkorrektur erfolglos, prüft der Decoder für geeignete Signale mit Ordered Statistics Decoding (OSD) bis zu zwei Änderungen in den zuverlässigsten unabhängigen Bits. Nur das am besten passende Codewort kommt zur CRC-Prüfung. Anschließend vergleicht der Decoder die rekonstruierten Töne mit der Aufnahme.
+
+### FT8-Vergleich mit 38 Aufnahmen
+
+Die [Referenzliste](test/fixtures/ft8-20m-busy.tsv) enthält 936 Meldungen aus [ft8_lib, 20m_busy](https://github.com/kgoba/ft8_lib/tree/9fec6ca39886edbf96f4f5e71edc76da5074e871/test/wav/20m_busy) (© 2018 Kārlis Goba, [MIT-Lizenz](third_party/ft8_lib/LICENSE)) und 116 weitere mit WSJT-X 2.6.1 bestätigte Meldungen. Bei der Bestätigung erkannte WSJT-X 65 direkt, 33 nach Anpassung des Zeit- oder Frequenzfensters und 18 nach zusätzlicher Filterung. `start_s` und `hz` beziehen sich auf die Originalaufnahme. Negative Startzeiten kennzeichnen bereits laufende Aussendungen. Für die Ergänzungen bleibt `snr_db` leer. Der Vergleich unter −15 dB zählt nur Meldungen mit ursprünglicher Pegelangabe.
+
+Im Programmordner ausführen
+
+```sh
+node scripts/benchmark-ft8.mjs /Pfad/zu/ft8_lib/test/wav/20m_busy --details
+```
+
+OpenSDR dekodiert jede unveränderte WAV-Datei mit einem neuen Decoder. Erst danach ordnet das Skript die Ergebnisse der Referenzliste zu. Die Liste gehört ausschließlich zum Test. Für andere Aufnahmen oder mit `--original` nutzt das Skript die TXT-Dateien neben den WAV-Dateien. `--details` zeigt fehlende und zusätzliche Meldungen einzeln.
+
+Jeder Treffer erfordert übereinstimmenden Text und höchstens 5 Hz Frequenzabweichung in derselben Aufnahme. Leerraum und eingeklammerte Rufzeichenverweise werden vereinheitlicht. Jede Ausgabe und jede Referenz zählen höchstens einmal. Version 2.4.0.3 erkennt 1.052 von 1.052 Meldungen, Version 2.4.0.2 erkannte 1.006. Die Quote gilt für diesen zur Entwicklung verwendeten Aufnahmesatz. Zusätzliche Ausgaben werden gesondert gezählt.
 
 ## Funkfernschreiben (RTTY)
 

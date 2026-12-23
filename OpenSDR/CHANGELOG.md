@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.4.0.3 – FT8 bei schwachen und überlagerten Signalen
+
+- Eine zweite Suche mit genauerem Signalabzug und zusätzlicher Fehlerkorrektur erkennt schwache Meldungen auch bei stark schwankendem Pegel. Die Prüfung von Parität und CRC bleibt aktiv.
+- Die Referenzliste enthält jetzt auch die 116 mit WSJT-X bestätigten Meldungen. Der Decoder erkennt auf den 38 unveränderten Aufnahmen alle 1.052 Referenzen, darunter die bisher fehlenden 46. Zusätzliche Ausgaben weist der Test getrennt aus.
+
 ## 2.4.0.2 – Empfindlicherer FT8-Empfang
 
 - Der Decoder trennt überlagerte Signale und wertet für schwache Stationen mehrere aufeinanderfolgende Symbole gemeinsam aus.

@@ -3,21 +3,17 @@ import { subtract, subtractTail } from './subtract.js';
 import {
     ChannelBank,
     rate as subrate,
-    channelDelay,
     inputRate as rate,
     filterSize,
     inputStep,
     frameSize,
-    spacing
+    interval,
+    fullWindow,
+    earlyWindow
 } from './sync.js';
 import { decode } from './metrics.js';
+import { DeepSearch } from './deep-search.js';
 import { Ft8Calls, unpackFt8 } from './message.js';
-
-// Suchfenster alle 200 ms. Die letzten Nutzdaten liegen nach 72
-// Symbolen vor. Jeweils etwas Platz fuer die Feinsuche lassen.
-const interval = subrate / 5;
-const earlyWindow = 2 * spacing + 16;
-const fullWindow = frameSize + 12;
 
 // Verzerrungen beim Abtasten erzeugen bei starken FT8-Stationen
 // dekodierbare Spiegelbilder. Tiefpass mit fraktionaler Verzoegerung.
@@ -42,6 +38,7 @@ export class Ft8Decoder {
         this.history = new Float32Array(this.kernel[0].length);
         this.bank = new ChannelBank();
         this.power = new PowerScan();
+        this.deep = new DeepSearch();
         this.audio = new Float32Array(filterSize);
         this.calls = new Ft8Calls();
         this.recent = [];
@@ -73,11 +70,11 @@ export class Ft8Decoder {
     }
 
     scan(results) {
-        this.bank.add(this.audio, this.hops++);
+        this.bank.add(this.audio, this.hops++, this.deep.bank);
         if (this.hops % (powerStep / inputStep) === 0) {
             this.power.push(this.audio.subarray(-powerStep), this.recent, ({ start, hz, bits }) => {
                 if (this.recent.some(e => Math.abs(e.hz - hz) < 2 && Math.abs(e.start - start) < interval)) return;
-                this.emit(this.bank.forFrequency(hz), start, hz, bits, results);
+                this.emit(this.bank.forFrequency(hz), start, hz, bits);
             });
         }
         if (this.hops % interval || this.hops < 11 * subrate) return;
@@ -104,24 +101,25 @@ export class Ft8Decoder {
                 channel.find(early - span, early, 2, peaks);
             }
             peaks.sort((a, b) => b.score - a.score);
-            for (const peak of peaks.slice(0, 32)) this.tryPeak(peak, results);
+            for (const peak of peaks.slice(0, 32)) this.tryPeak(peak);
             if (!this.changed) break;
             this.changed = false;
         }
+        this.deep.scan(this.hops, this.bank, this.recent, this.calls, results);
     }
 
-    tryPeak({ channel, start, hz, groups, score }, results) {
+    tryPeak({ channel, start, hz, groups, score }) {
         // Bei guter Synchronisation auch die benachbarten Zeitlagen
         // pruefen. Eine zweite Station kann das Maximum verschieben.
         for (const dt of score > 0.38 ? [0, -2, 2] : [0]) {
             const bits = decode(channel.symbols(start + dt, hz, groups), score);
             if (!bits) continue;
-            this.emit(channel, start, hz, bits, results);
+            this.emit(channel, start, hz, bits);
             return;
         }
     }
 
-    emit(channel, start, hz, bits, results) {
+    emit(channel, start, hz, bits) {
         const text = unpackFt8(bits, this.calls);
         if (
             !text ||
@@ -137,9 +135,9 @@ export class Ft8Decoder {
             text,
             channel,
             bits: time + frameSize > this.hops ? bits : null,
+            pending: bits,
             stop: this.hops
         });
-        results.push({ time: (time - channelDelay) / subrate, hz: Math.round(freq), text });
         this.changed = true;
     }
 }

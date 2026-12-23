@@ -80,7 +80,8 @@ const waveRe = new Float64Array(size),
     waveIm = new Float64Array(size);
 // Die komplexe Amplitude lokal mitteln, damit der Abzug auch
 // einem schwankenden Signalpegel und langsamer Drift folgt.
-function envelope(ch, start, n) {
+function envelope(ch, start, n, radius = 24) {
+    let power = 0;
     let x = 0,
         y = 0;
     for (let i = 0; i < n; i++) {
@@ -91,13 +92,15 @@ function envelope(ch, start, n) {
         envIm[i + 1] = y;
     }
     for (let i = 0; i < n; i++) {
-        const l = Math.max(0, i - 24),
-            h = Math.min(n, i + 25);
+        const l = Math.max(0, i - radius),
+            h = Math.min(n, i + radius + 1);
         const a = (envRe[h] - envRe[l]) / (h - l);
         const b = (envIm[h] - envIm[l]) / (h - l);
+        power += a * a + b * b;
         waveRe[i] = a * re[i] - b * im[i];
         waveIm[i] = b * re[i] + a * im[i];
     }
+    return power / n;
 }
 const fir = Float64Array.from({ length: 25 }, (_, i) => {
     const u = i - 12;
@@ -129,10 +132,51 @@ function remove(ch, center, start, n) {
         ch.re[k] -= a;
         ch.im[k] -= b;
     }
-    ch.keys.fill(NaN);
-    ch.dirty = true;
+    ch.invalidate();
 }
-export function subtract(channels, signal, end) {
+
+// Das Maximum aus drei Zeitlagen interpolieren. Zwischen zwei
+// Abtastwerten liegen 5 ms. Schon ein Bruchteil davon hinterlaesst
+// bei starken Sendern genug Restenergie, um Nachbarn zu verdecken.
+function adjustPhase(ch, start, n, available) {
+    let x = 0,
+        y = 0,
+        z = 0;
+    // Nur vollstaendige Symbole verwenden, die in allen drei
+    // Zeitlagen vorliegen. Sonst wuerde die spaeteste benachteiligt.
+    const limit = Math.min(n, available - 1);
+    for (let k = -1; k <= 1; k++) {
+        let total = 0,
+            r = 0,
+            j = 0;
+        for (let i = 0; i < limit; i++) {
+            const index = (start + i + k) & mask;
+            const a = ch.re[index],
+                b = ch.im[index];
+            r += a * re[i] + b * im[i];
+            j += b * re[i] - a * im[i];
+            if ((i + 1) % symbol === 0) {
+                total += r * r + j * j;
+                r = j = 0;
+            }
+        }
+        if (!k) y = total;
+        else if (k < 0) x = total;
+        else z = total;
+    }
+    const frac = Math.max(-0.75, Math.min(0.75, (z - x) / (2 * (2 * y - x - z)) || 0));
+    for (let i = 0; i < n - 1; i++) {
+        const d = Math.atan2(im[i + 1] * re[i] - re[i + 1] * im[i], re[i] * re[i + 1] + im[i] * im[i + 1]) * frac;
+        const c = Math.cos(d),
+            s = Math.sin(d);
+        const a = re[i],
+            b = im[i];
+        re[i] = a * c + b * s;
+        im[i] = b * c - a * s;
+    }
+}
+
+export function subtract(channels, signal, end, precise = false) {
     const { channel, bits, hz, start } = signal;
     reference(bits);
     mix(channel.center, hz);
@@ -140,12 +184,14 @@ export function subtract(channels, signal, end) {
     const freq = Math.abs(offset) < 4 ? hz + offset : hz;
     mix(channel.center, freq);
     const n = Math.min(end - time, size);
-    envelope(channel, time, n);
+    if (precise) adjustPhase(channel, time, n, end - time);
+    // Die kuerzere Mittelung folgt schnellen Pegelaenderungen.
+    const power = envelope(channel, time, n, precise ? 8 : 24);
     for (const ch of channels) {
         if (Math.abs(ch.center - (hz + 22)) > 95) continue;
         remove(ch, channel.center, time, n);
     }
-    return { time, freq };
+    return { time, freq, power };
 }
 
 // Nach einem fruehen Treffer den spaeter empfangenen Rest abziehen.

@@ -2,7 +2,7 @@ import { checks } from './checks.js';
 
 // FT8: 77 Nutzbits, 14 CRC-Bits und 83 Pruefbits. Positive Werte
 // stehen fuer eine Null. Die fuenf Nullen gehoeren nur zur CRC-Eingabe.
-function validCrc(bits) {
+export function validCrc(bits) {
     let crc = 0,
         received = 0;
     for (let i = 0; i < 82; i++) {

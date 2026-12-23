@@ -1,3 +1,4 @@
+import { orderedDecode } from './osd.js';
 import { decodeWord } from './codec.js';
 import { costas, gray } from './sync.js';
 
@@ -67,7 +68,7 @@ function diff(a, b, log) {
 // Versuch muss alle LDPC-Gleichungen und die CRC erfuellen.
 function tryCq(soft) {
     let matched = 0;
-    for (let i = 0; i < 29; i++) if ((i === 26) === (soft[i] < 0)) matched++;
+    for (let i = 0; i < 29; i++) if ((i === 26) === soft[i] < 0) matched++;
     if (matched < 19) return;
     let max = 0;
     for (const value of soft) max = Math.max(max, Math.abs(value));
@@ -92,7 +93,7 @@ function whiten({ r, j }) {
     }
 }
 
-export function decode(peaks, score) {
+function syncQuality(peaks) {
     let hits = 0,
         expected = 0,
         n = 0;
@@ -115,6 +116,11 @@ export function decode(peaks, score) {
             }
         }
     }
+    return { hits, n, expected };
+}
+
+export function decode(peaks, score) {
+    const { hits, n, expected } = syncQuality(peaks);
     // Nur plausible Synchronisationen rechtfertigen die aufwendige
     // Suche ueber Gruppen von bis zu 512 Tonkombinationen.
     if (!n) return;
@@ -135,5 +141,69 @@ export function decode(peaks, score) {
             if (bits) return bits;
         }
         if (weak || score < 0.35) break;
+    }
+}
+
+// Je nach Schwund sind lineare, logarithmische oder mit der
+// Spitzenamplitude gewichtete Zuverlaessigkeiten besser geeignet.
+function deepTry(z) {
+    const linear = likelihood(z, 1, false);
+    const log = likelihood(z, 1, true);
+    const triple = likelihood(z, 3, false);
+    const dual = likelihood(z, 2, false);
+    const weighted = linear.slice();
+    for (let i = 0; i < 58; i++) {
+        const t = (i + (i < 29 ? 7 : 14)) * 8;
+        let peak = 0;
+        for (let m = 0; m < 8; m++) peak = Math.max(peak, z.r[t + m] ** 2 + z.j[t + m] ** 2);
+        for (let k = 0; k < 3; k++) weighted[3 * i + k] *= Math.sqrt(peak);
+    }
+    for (const soft of [linear, log, triple, dual, weighted]) {
+        const bits = decodeWord(soft) || tryCq(soft);
+        if (bits) return bits;
+    }
+    for (const soft of [triple, linear, log, dual, weighted]) {
+        const bits = orderedDecode(soft);
+        if (bits) return bits;
+    }
+}
+
+// Vor dem Versuch die Tonkonzentration messen. Danach das gepruefte
+// Codewort nochmals mit den 58 empfangenen Datensymbolen vergleichen.
+function confidence({ r, j }, bits) {
+    let count = 0,
+        fraction = 0,
+        ratio = 0;
+    for (let i = 0; i < 58; i++) {
+        const offset = (i + (i < 29 ? 7 : 14)) * 8;
+        let sum = 0,
+            top = 0;
+        for (let k = offset; k < offset + 8; k++) {
+            const power = r[k] * r[k] + j[k] * j[k];
+            sum += power;
+            top = Math.max(top, power);
+        }
+        if (!top) continue;
+        if (!bits) {
+            fraction += top / sum;
+            continue;
+        }
+        const q = offset + bits[i * 3] * 4 + bits[i * 3 + 1] * 2 + bits[i * 3 + 2];
+        const selected = r[q] * r[q] + j[q] * j[q];
+        if (selected === top) count++;
+        fraction += selected / sum;
+        ratio += selected / top;
+    }
+    return bits ? count >= 26 && fraction > 58 * 0.285 && ratio > 58 * 0.62 : fraction > 58 * 0.373;
+}
+
+export function deepDecode(z, groups) {
+    const { hits, n, expected } = syncQuality(z);
+    if (!n || hits < (groups === 3 ? 9 : 7) || expected < (groups === 3 ? 5.48 : 4.16)) return;
+    if (!confidence(z)) return;
+    for (let i = 0; i < 2; i++) {
+        if (i) whiten(z);
+        const bits = deepTry(z);
+        if (bits && confidence(z, bits)) return bits;
     }
 }

@@ -13,7 +13,13 @@ export const inputRate = 6400,
     inputStep = inputRate / rate,
     filterSize = 768;
 export const channelDelay = filterSize / (2 * inputStep) - 1;
-const hop = 4;
+// Suchfenster alle 200 ms. Die letzten Nutzdaten liegen nach 72
+// Symbolen vor. Jeweils etwas Platz fuer die Feinsuche lassen.
+export const interval = rate / 5;
+export const earlyWindow = 2 * spacing + 16;
+export const fullWindow = frameSize + 12;
+
+export const hop = 4;
 const circle = 2 * Math.PI;
 export const mask = 4095; // Ringspeicher fuer 20,48 s
 const length = 256;
@@ -47,6 +53,13 @@ class Channel {
         this.im = new Float32Array(mask + 1);
         this.cache = new Array((mask + 1) / hop);
         this.keys = new Float64Array(this.cache.length).fill(NaN);
+    }
+
+    invalidate() {
+        this.keys.fill(NaN);
+        this.powerKeys?.fill(NaN);
+        if (this.tried) this.tried.length = 0;
+        this.dirty = true;
     }
 
     // Den bekannten Tonverlauf einer Costas-Gruppe herausdrehen.
@@ -170,7 +183,7 @@ export class ChannelBank {
         return this.channels[Math.max(0, Math.min(this.channels.length - 1, bin))];
     }
 
-    add(buffer, count) {
+    add(buffer, count, mirror) {
         const input = this.frame;
         input.fill(0);
         const offset = ((count + 1) * inputStep - filterSize) & 127;
@@ -180,6 +193,12 @@ export class ChannelBank {
             const ch = this.channels[k];
             ch.re[count & mask] = r[k + 2];
             ch.im[count & mask] = j[k + 2];
+            // Beide Suchen erhalten die gleichen Messwerte, danach
+            // entfernen sie bestaetigte Signale mit eigener Zeitaufloesung.
+            if (mirror) {
+                mirror.channels[k].re[count & mask] = r[k + 2];
+                mirror.channels[k].im[count & mask] = j[k + 2];
+            }
         }
     }
 }
