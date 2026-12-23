@@ -63,7 +63,7 @@ export function initNewsTicker(element, enabled = true) {
     element.hidden = !enabled;
     // Kurze Abschnitte puffern, ohne bei jedem Zeichen die Frist neu zu starten.
     // Bei reduzierter Bewegung weiterhin ganze Zeilen zum Lesen stehen lassen.
-    const lineGap = ' '.repeat(6);
+    const rttyLineGap = ' '.repeat(4), broadcastLineGap = ' '.repeat(6);
     let chunk = '', separator = '', spaces = '', chunkTimer;
     const discardText = () => {
         clearTimeout(chunkTimer);
@@ -83,7 +83,7 @@ export function initNewsTicker(element, enabled = true) {
             for (const char of text) {
                 if (char === '\n' || char === '\r') {
                     flushText();
-                    separator = lineGap;
+                    separator = rttyLineGap;
                     spaces = '';
                 } else if (char === ' ') {
                     if (chunk.length >= 48) flushText();
@@ -111,8 +111,9 @@ export function initNewsTicker(element, enabled = true) {
                 hide();
             }
         },
-        add(source, value, prefix = lineGap) {
+        add(source, value, prefix = rttyLineGap) {
             const rtty = source === 'RTTY';
+            const lineGap = rtty ? rttyLineGap : broadcastLineGap;
             const text = typeof value === 'string' ? value.normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '')
                 .trim().replace(/[^\S \r\n]+/g, ' ').replace(/ {3,}/g, '  ').replace(/ *[\r\n]+ */g, lineGap) : '';
             // Zeilenumbrueche in derselben Rundfunkmeldung nicht als neuen Inhalt werten.

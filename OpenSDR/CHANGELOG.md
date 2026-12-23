@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.3.12 – Abstände im RTTY-Laufband
+
+- Das RTTY-Laufband trennt Zeilen mit vier Leerzeichen. Innerhalb einer Zeile bleiben höchstens zwei Leerzeichen hintereinander stehen.
+
 ## 2.3.3.11 – RTTY-Tonmessung und Amateurfunk
 
 - Mark und Space zeigen die getrennt im gefilterten Audio gemessenen Frequenzen. Ein Strich kennzeichnet fehlende Messwerte.

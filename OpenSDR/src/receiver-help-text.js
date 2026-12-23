@@ -440,10 +440,10 @@ export const interfaceHelp = [
     {
         id: 'news-ticker',
         text: {
-            de: 'Hier laufen decodierte RTTY-Zeilen und neue RDS-, DLS-, TMC- und TPEG-Meldungen von rechts nach links. Rundfunkmeldungen erscheinen nur einmal. RTTY-Zeilen folgen mit sechs Leerzeichen Abstand. In den Einstellungen kann das Laufband deaktiviert werden. Dabei wird auch der Rahmen ausgeblendet.',
-            en: 'New RDS/DLS, RTTY and TMC/TPEG messages scroll here from right to left. Broadcast messages appear once. RTTY lines are separated by six spaces. The ticker can be disabled in Settings. This also hides its frame.',
-            fr: 'Les nouveaux messages RDS/DLS, RTTY et TMC/TPEG défilent ici de droite à gauche. Les messages radio ne sont affichés qu’une fois. Six espaces séparent les lignes RTTY. Le bandeau peut être désactivé dans les réglages. Son cadre est également masqué.',
-            it: 'Qui i nuovi messaggi RDS/DLS, RTTY e TMC/TPEG scorrono da destra a sinistra. I messaggi radio appaiono una volta. Sei spazi separano le righe RTTY. Il notiziario può essere disattivato nelle impostazioni. Anche il bordo viene nascosto.'
+            de: 'Hier laufen decodierte RTTY-Zeilen und neue RDS-, DLS-, TMC- und TPEG-Meldungen von rechts nach links. Rundfunkmeldungen erscheinen nur einmal. RTTY-Zeilen folgen mit vier Leerzeichen Abstand. In den Einstellungen kann das Laufband deaktiviert werden. Dabei wird auch der Rahmen ausgeblendet.',
+            en: 'New RDS/DLS, RTTY and TMC/TPEG messages scroll here from right to left. Broadcast messages appear once. RTTY lines are separated by four spaces. The ticker can be disabled in Settings. This also hides its frame.',
+            fr: 'Les nouveaux messages RDS/DLS, RTTY et TMC/TPEG défilent ici de droite à gauche. Les messages radio ne sont affichés qu’une fois. Quatre espaces séparent les lignes RTTY. Le bandeau peut être désactivé dans les réglages. Son cadre est également masqué.',
+            it: 'Qui i nuovi messaggi RDS/DLS, RTTY e TMC/TPEG scorrono da destra a sinistra. I messaggi radio appaiono una volta. Quattro spazi separano le righe RTTY. Il notiziario può essere disattivato nelle impostazioni. Anche il bordo viene nascosto.'
         }
     },
     {
