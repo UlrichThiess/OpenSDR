@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.3.14 – Abstände im RTTY-Laufband
+
+- Einzelne Leerzeichen bleiben erhalten. Zwei oder mehr aufeinanderfolgende Leerzeichen werden zu vier Leerzeichen. Ein oder mehrere Zeilenwechsel ergeben zusammen 16 Leerzeichen.
+
 ## 2.3.3.13 – Signalanalyse vorzeitig speichern
 
 - Ein Klick auf die Prozentanzeige lädt die bisherige Aufnahme als ZIP-Datei herunter. Der Empfang läuft weiter. Auch **Empfang stoppen** sichert die laufende Aufnahme. Die Meldung bietet einen direkten Downloadlink.
