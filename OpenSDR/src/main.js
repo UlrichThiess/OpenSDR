@@ -1,3 +1,4 @@
+import { isFtMode } from './ft8/modes.js';
 import { applyHfcc } from './hfcc.js';
 import { initSignalCapture } from './signal-capture.js';
 import SignalWorker from './signal-worker.js?worker&inline';
@@ -296,7 +297,7 @@ const signalCapture = initSignalCapture({
 demodulator.onAudio = signalCapture.audio;
 audioPlayer.onFiltered = (samples,rate,gaps) => {
     if (state.mode === 'RTTY') rtty.receive(samples,rate,gaps);
-    if (state.mode === 'FT8') ft8.receive(samples,rate,gaps);
+    if (isFtMode(state.mode)) ft8.receive(samples,rate,gaps);
 };
 consoleDiagnostics.context = () => ({ version: APP_VERSION, source: receiverSource(), mode: state.mode, frequencyHz: state.hz, sampleRate: Number($('sample-rate').value), receiving: state.playing });
 window.addEventListener('pagehide', () => consoleDiagnostics.flush());
@@ -380,7 +381,7 @@ function status(label, kind = '') {
     updateReceptionPanels();
     if (kind !== 'connected') signalCapture.cancel();
     if (state.mode === 'RTTY') rtty.sync(state,receiverSource(),kind === 'connected');
-    if (state.mode === 'FT8') ft8.sync(state,receiverSource(),kind === 'connected');
+    if (isFtMode(state.mode)) ft8.sync(state,receiverSource(),kind === 'connected');
     if (kind !== 'connected') { audioPlayer.analysis.reset(); audioPlayer.filter.reset(); rfLevel.reset(); }
     $('source').disabled = kind === 'busy';
     sourceMenu?.setBusy(kind === 'busy');
@@ -500,7 +501,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     const previous = state.hz;
     state.hz = Math.round(hz);
     if (state.mode === 'RTTY') rtty.sync(state,receiverSource());
-    if (state.mode === 'FT8') ft8.sync(state,receiverSource());
+    if (isFtMode(state.mode)) ft8.sync(state,receiverSource());
     // Beim Feinabstimmen den ausgewaehlten Gleichwellensender beibehalten.
     const choice = state.tunedStation;
     if (!station && !mode && !scan && !dvbScan && choice && !choice.intervals && stationCovers(choice, state.hz)) {
@@ -600,30 +601,30 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     $('direct-sampling').disabled = digital || receiverSource() === 'sdrplay';
     // RTTY hat einen eigenen Decoder. Der CW-Demodulator liefert beide
     // Toene ohne Frequenzversatz der eingestellten HF-Mitte.
-    const params = modeParameters(getMode(digital ? 'WBFM' : mode === 'RTTY' ? 'CW' : mode === 'FT8' ? 'USB' : mode));
-    if (mode === 'FT8') bandwidth = 3000;
+    const params = modeParameters(getMode(digital ? 'WBFM' : mode === 'RTTY' ? 'CW' : isFtMode(mode) ? 'USB' : mode));
+    if (isFtMode(mode)) bandwidth = 3000;
     if (mode === 'RTTY') {
         params.mode.rtty = true;
         bandwidth ??= rttyProfile(hz).bandwidthHz;
     }
     if (mode === 'WBFM') params.setStereo($('stereo').checked);
-    if (params.hasSquelch()) params.setSquelch(mode === 'FT8' ? 0 : Number($('squelch').value));
+    if (params.hasSquelch()) params.setSquelch(isFtMode(mode) ? 0 : Number($('squelch').value));
     if (params.hasBandwidth() && bandwidthOptions[mode].includes(bandwidth)) params.setBandwidth(bandwidth);
     if (!digital) demodulator.setMode(params.mode);
     $('stereo').disabled = mode !== 'WBFM';
-    $('squelch').disabled = digital || mode === 'FT8' || isKiwi() || !params.hasSquelch();
+    $('squelch').disabled = digital || isFtMode(mode) || isKiwi() || !params.hasSquelch();
     $('deemphasis').disabled = mode !== 'WBFM';
     $('cw-tone').disabled = mode !== 'CW';
-    $('bandwidth').disabled = digital || mode === 'FT8' || !params.hasBandwidth();
+    $('bandwidth').disabled = digital || isFtMode(mode) || !params.hasBandwidth();
     $('bandwidth').replaceChildren(...bandwidthOptions[mode].filter(hz => !isKiwi() || hz <= 10000).map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
     $('bandwidth').value = String(tv ? DVB_RATE : digital ? 1536000 : isKiwi() ? Math.min(10000, params.getBandwidth()) : params.getBandwidth());
     if (!$('bandwidth').value) $('bandwidth').selectedIndex = 0;
-    if (previousMode === 'FT8' && mode !== 'FT8') audioFilterFavorites?.setFt8(false);
+    if (isFtMode(previousMode) && !isFtMode(mode)) audioFilterFavorites?.setFt8(false);
     if (mode === 'RTTY' || previousMode === 'RTTY') {
         rtty.sync({...state,hz}, receiverSource(), state.playing, rttySelection);
     }
-    if (mode === 'FT8' || previousMode === 'FT8') {
-        if (previousMode !== 'FT8') audioFilterFavorites?.setFt8(true);
+    if (isFtMode(mode) || isFtMode(previousMode)) {
+        if (!isFtMode(previousMode)) audioFilterFavorites?.setFt8(true);
         ft8.sync({...state,hz},receiverSource());
     }
     kiwi?.configure();
@@ -664,7 +665,7 @@ function updateSquelch() {
     const value = Number($('squelch').value);
     $('squelch-output').textContent = value === 0 ? t('Aus') : new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
     const params = modeParameters(demodulator.getMode());
-    if (params.hasSquelch()) { params.setSquelch(state.mode === 'FT8' ? 0 : value); demodulator.setMode(params.mode); }
+    if (params.hasSquelch()) { params.setSquelch(isFtMode(state.mode) ? 0 : value); demodulator.setMode(params.mode); }
 }
 
 async function startReception(audioReady) {
@@ -1917,8 +1918,8 @@ function wireControls() {
     wireFrequencyEditor();
     const modeButtons = document.querySelectorAll('.mode');
     modeButtons.forEach(button => button.addEventListener('click', () => {
-        if (button.dataset.mode === 'FT8' && receiverSource() === 'demo') {
-            tune(7074000,{mode:'FT8'});
+        if (isFtMode(button.dataset.mode) && receiverSource() === 'demo') {
+            tune(button.dataset.mode === 'FT4' ? 7047500 : 7074000,{mode:button.dataset.mode});
             return;
         }
         if (button.dataset.mode === 'RTTY' && receiverSource() === 'demo') {
@@ -2280,7 +2281,8 @@ kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, o
     onReload: () => { persistPreferences(); return reloadSettings(); } });
 const onDecoderCopy = (point,ok) => showCopyFeedback(t(ok ? 'in die Zwischenablage kopiert' : 'Der Text konnte nicht kopiert werden.'),point,!ok);
 const ft8 = initFt8({ $, makeWorker: () => new Ft8Worker(),
-    onFirstText: () => layout.showPanel('ft8',true), onCopy:onDecoderCopy });
+    onFirstText: () => layout.showPanel('ft8',true), onCopy:onDecoderCopy,
+    onStations: (mode,stations) => bandMuf?.updateFt(mode,stations) });
 const rtty = initRtty({ $,
     onFirstText: () => layout.showPanel('rtty',true),
     onText: text => newsTicker.addRtty(text,rtty.profile.baud),
@@ -2318,7 +2320,7 @@ audioFilterFavorites = initAudioFilterFavorites({ initial: preferences.audioFilt
     snapshotFilter: audioFilterView.snapshot, restoreFilter: audioFilterView.restore, close: audioFilterView.close,
     onChange: persistPreferences, onGrow: extra => layout.growPanel('audio', extra), onMinimum: height => layout.setPanelMinimum('audio', height) });
 audioFilterFavorites.setRtty(rtty.profile);
-if (state.mode === 'FT8') audioFilterFavorites.setFt8(true);
+if (isFtMode(state.mode)) audioFilterFavorites.setFt8(true);
 plotMenu = initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
 rc28 = initRc28({

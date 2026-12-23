@@ -4,6 +4,7 @@ import { AnalogCore } from '../src/analog-core.js';
 import { DemoSource } from '../src/demo.js';
 import { ft8Passband } from '../src/audio-filter-presets.js';
 import { initFt8 } from '../src/ft8/view.js';
+import { Ft4Decoder } from '../src/ft4/decoder.js';
 import { Ft8Decoder } from '../src/ft8/decoder.js';
 import { correctFt8 } from '../src/ft8/codec.js';
 import { orderedDecode } from '../src/ft8/osd.js';
@@ -65,7 +66,7 @@ test('FT8 erkennt CQ, Sonderrufzeichen, Hash-Verweise, RR73, 73 und Telemetrie',
 
 // Numerische Pruefsignale mit unabhaengigen Startzeiten, Rauschen und
 // absichtlich nicht auf dem FFT-Raster liegenden Grundfrequenzen.
-function fixture(rate, signals, seconds = 15) {
+function fixture(rate, signals, seconds = 15, duration = .16) {
     const samples = new Float32Array(Math.round(rate*seconds));
     let seed = 7463;
     for (let n = 0; n < samples.length; n++) {
@@ -75,8 +76,8 @@ function fixture(rate, signals, seconds = 15) {
     for (const [tones,hz,delay,gain] of signals) {
         let phase = .2;
         for (let i = 0; i < tones.length; i++) {
-            const step = 2*Math.PI*(hz + 6.25*Number(tones[i]))/rate;
-            for (let n = Math.round((delay+.16*i)*rate); n < Math.round((delay+.16*(i+1))*rate); n++) {
+            const step = 2*Math.PI*(hz + Number(tones[i])/duration)/rate;
+            for (let n = Math.round((delay+duration*i)*rate); n < Math.round((delay+duration*(i+1))*rate); n++) {
                 phase += step;
                 samples[n] += gain*Math.cos(phase);
             }
@@ -93,6 +94,10 @@ test('FT8 dekodiert mehrere Stationen nach beliebigem Start, ueber Paketgrenzen 
         const messages = [];
         for (let i = 0; i < input.length; i += 1273) messages.push(...decoder.push(input.subarray(i,i+1273)));
         assert.deepEqual(messages.map(m => m.text),['CQ DX W1AW FN31','K1ABC DL2XYZ R-07','TNX BOB 73 GL']);
+        assert.deepEqual(messages[0].calls,['W1AW']);
+        assert.equal(messages[0].grid,'FN31');
+        assert.deepEqual(messages[1].calls,['K1ABC','DL2XYZ']);
+        assert.deepEqual(messages[2].calls,[]);
         for (const [i,msg] of messages.entries()) {
             assert.ok(Math.abs(msg.hz-[321,1122,2833][i]) < 4);
             assert.ok(Math.abs(msg.time-[.29,.73,1.08][i]-slot*15) < .08);
@@ -209,4 +214,47 @@ test('FT8 verwirft veraltete Antworten nach Luecken, Abstimmen und Stopp', t => 
     assert.equal(workers.length,3);
     assert.equal(workers[2].terminated,true);
     assert.equal($('ft8-text').childElementCount,1);
+    view.sync({...state,mode:'FT4',hz:14074000},'kiwi');
+    view.receive(pcm,48000,false);
+    assert.equal(workers[3].packet.mode,'FT4');
+    workers[2].send();
+    assert.equal($('ft8-text').childElementCount,0);
+    const search = $('ft8-search');
+    search.value = ' CQ    jn39 ';
+    search.dispatchEvent(new Event('input'));
+    workers[3].send();
+    assert.equal($('ft8-text').children[0].hidden,true);
+    search.value = ' dl1    jn38 ';
+    search.dispatchEvent(new Event('input'));
+    assert.equal($('ft8-text').children[0].hidden,false);
+});
+
+// Unabhaengige FT4-Symbolfolgen aus ft8_lib 9fec6ca3 einschliesslich der Randtoene.
+const ft4Cq = '001321033112330313112221020001330210230103123330103232220003001013123101122302032100222322333203212132010';
+const ft4Reply = '001321002230213332312221001302221210233330111031013323021003012120123101222102222312330022011032103232010';
+
+test('FT4 erkennt mehrere Stationen pro 7,5 s auch ueber Paket- und Ringpuffergrenzen', () => {
+    for (const rate of [12000,48000]) {
+        const decoder = new Ft4Decoder(rate);
+        const input = fixture(rate,[[ft4Cq,595.6,.31,.16],[ft4Reply,1801.4,.52,.085]],7.5,.048);
+        for (let slot = 0; slot < 2; slot++) {
+            const decoded = [];
+            for (let i=0; i<input.length; i+=1273) decoded.push(...decoder.push(input.subarray(i,i+1273)));
+            const [a,b] = decoded.sort((l,r)=>l.hz-r.hz);
+            assert.deepEqual(decoded.map(m=>m.text),['CQ DL1ABC JN38','K1ABC DL2XYZ R-07']);
+            assert.equal(a.sender,'DL1ABC');
+            assert.equal(a.grid,'JN38');
+            assert.deepEqual(b.calls,['K1ABC','DL2XYZ']);
+            assert.equal(b.grid,undefined);
+            assert.ok(Math.abs(a.hz-595.6)<3 && Math.abs(b.hz-1801.4)<3);
+            assert.ok(Math.abs(a.time-slot*7.5-.31)<.04);
+        }
+    }
+});
+
+test('FT4 verwirft Stille, Rauschen und reine FT8-Signale', () => {
+    const decoder = new Ft4Decoder(12000);
+    assert.deepEqual(decoder.push(new Float32Array(90000)),[]);
+    assert.deepEqual(decoder.push(fixture(12000,[],7.5)),[]);
+    assert.deepEqual(decoder.push(fixture(12000,[[cq,1250,.3,.2]])),[]);
 });

@@ -1,13 +1,14 @@
+import { isFtMode } from './ft8/modes.js';
 import { rttyTone } from './rtty.js';
 import { KiwiAnalysis } from './kiwi-analysis.js';
 import { kiwiTarget, logKiwiFailure } from './kiwi-directory.js';
 
 export const KIWI_SPAN = 96000;
-export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'FT8', 'NBFM'];
+export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'FT4', 'FT8', 'NBFM'];
 
 export function kiwiTuning(hz, mode, bandwidth, cw = 600) {
     if (!Number.isFinite(hz) || hz < 0 || !KIWI_MODES.includes(mode)) throw new Error('mode');
-    if (mode === 'FT8') mode = 'USB';
+    if (isFtMode(mode)) mode = 'USB';
     if (mode === 'RTTY') { mode = 'CW'; cw = rttyTone; }
     const width = Math.min(10000, Math.max(100, Number(bandwidth) || 3000));
     const low = mode === 'USB' ? 100 : mode === 'LSB' ? -width : mode === 'CW' ? cw - width / 2 : -width / 2;

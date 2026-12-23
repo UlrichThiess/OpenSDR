@@ -1,3 +1,4 @@
+import { isFtMode } from '../src/ft8/modes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -193,7 +194,7 @@ test('RC-28 animiert nur die Ansicht, steuert den Tuner direkt an und kehrt ohne
     const source = main.slice(main.indexOf('async function tune('), main.indexOf('function changeMode('));
     const tracked = [];
     const tune = vm.runInNewContext(source + 'tune', {
-        followStationBand:() => tracked.push(state.hz),
+        isFtMode, followStationBand:() => tracked.push(state.hz),
         state, DialPan, dialSave:null, setTimeout:idle, clearTimeout:idle, performance:{now:()=>now}, plotSpan:()=>96000, isKiwi:()=>false, receiverSource:()=>'usb',
         $:()=>({}), formatMHz:String, renderDigits:idle, renderPresets:{refreshActive:idle}, cancelDabSearch:idle,
         dabView:null, dvb:null, dab:{reset:idle}, rds:{reset:idle}, clearRds:idle, audioPlayer:{reset:idle},

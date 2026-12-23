@@ -1,4 +1,5 @@
-import { ibpSlot } from './amateur.js';
+import { ftWindows, ftWindowEnd, isFtMode } from './ft8/modes.js';
+import { ibpSlot, ftCatalogBands } from './amateur.js';
 import { stationHelp } from './station-view.js';
 import { matchingBands, bandName, bandForStation } from './bands.js';
 import { normalizeBandPlan, europe } from './band-plans.js';
@@ -25,13 +26,12 @@ const modesR1 = {
     'ham-70cm': [432000, 'CW', 432100, 'SSB / CW', 432400, 'BCN', 432490, '', 433394, 'FM', 433581,
         '', 433625, 'DIG', 433775, '', 435000, 'SAT / ATV', 438000, '', 438650, 'FM', 439425]
 };
-const ft8 = [1840, 3573, 5357, 7074, 10136, 14074, 18100, 21074, 24915, 28074, 50313, 144174, 432174];
 
 function sectionMode(label, hz, fallback) {
     if (label.startsWith('FM')) return 'NBFM';
     if (label.startsWith('SSB')) return hz < 10000000 ? 'LSB' : 'USB';
     if (['CW', 'IBP', 'BCN'].includes(label)) return 'CW';
-    if (label === 'FT8') return 'FT8';
+    if (isFtMode(label)) return label;
     if (['DIG', 'USB'].includes(label)) return 'USB';
     return label === 'AM' ? 'AM' : fallback;
 }
@@ -39,7 +39,7 @@ function sectionMode(label, hz, fallback) {
 export function dialPlan(region, country) {
     ({ region, country } = normalizeBandPlan(region, country));
     const bands = [], modes = [], markers = [], starts = [];
-    for (const band of matchingBands('all', '', region, country)) {
+    for (const band of matchingBands('all', '', region, country).concat(ftCatalogBands)) {
         const { id, group, low, high } = band;
         let name = bandName(band);
         if (group === 'pirate') name += ' · ' + t('Piratensender');
@@ -59,10 +59,10 @@ export function dialPlan(region, country) {
         if (group !== 'ham') continue;
         const sections = region === '1' ? modesR1[band.segment ? id.replace(/-\d+$/, '') : id] || [] : [];
         const edges = new Set([low, high]), intervals = new Map();
-        const windows = ft8.map(khz => khz * 1000).filter(hz => hz >= low && hz + 3000 <= high);
-        for (const hz of windows) {
-            edges.add(hz); edges.add(hz + 3000);
-            markers.push({ hz: hz + 1500, width: 3000, name: 'FT8', detail: 'FT8', rank: 6 });
+        const windows = ftWindows.filter(({hz}) => hz >= low && hz + 3000 <= high);
+        for (const {hz,mode} of windows) {
+            edges.add(hz); edges.add(ftWindowEnd(hz));
+            markers.push({ hz: hz + 1500, width: 3000, name: mode, detail: mode, rank: 6 });
         }
         for (let i = 0; i < sections.length; i += 2) {
             const hz = sections[i] * 1000;
@@ -87,12 +87,15 @@ export function dialPlan(region, country) {
                     break;
                 }
             }
-            if (windows.some(hz => start >= hz && start < hz + 3000)) label = 'FT8';
+            // Bei ueberlappenden Fenstern gilt der naechste untere Bandrand.
+            // Beide Abstimmziele bleiben in der Liste, auch auf 60 m.
+            const ft = windows.find(w => start >= w.hz && start < ftWindowEnd(w.hz));
+            if (ft) label = ft.mode;
             if (!label) continue;
             const interval = { low: start, high: end, name: label, mode: sectionMode(label, start, band.mode) };
             modes.push(interval);
-            // Vor und hinter einem FT8-Fenster gilt wieder dieselbe Listenzeile.
-            if (label !== 'FT8') section.push(interval);
+            // Vor und hinter einem FT4- oder FT8-Fenster gilt wieder dieselbe Listenzeile.
+            if (!ft) section.push(interval);
         }
     }
     return { bands, modes, markers, starts };
@@ -339,8 +342,8 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         const label = 'DX · ' + row.station;
         add(hz, row.width, label, 6, label, row.mode, hz, undefined, row);
     }
-    // FT8 wird am unteren Rand des USB-Fensters abgestimmt.
-    for (const row of plan.markers) add(row.hz, row.width, row.name, row.rank, row.detail, 'FT8', row.hz - row.width / 2);
+    // FT4 und FT8 werden am unteren Rand des USB-Fensters abgestimmt.
+    for (const row of plan.markers) add(row.hz, row.width, row.name, row.rank, row.detail, row.name, row.hz - row.width / 2);
     let nearest;
     for (let i = lowerBound(index, min / 1000); i < index.length && index[i].khz <= max / 1000; i++) {
         let row = index[i];
@@ -510,7 +513,7 @@ export function localStationRows({ worldAir, region, country, areas, coverage, r
                 const place = detail.startsWith(station + ' · ') ? detail.slice(station.length + 3) : '';
                 const channel = air ? detail.match(/(\d{3}\.\d{3})$/)?.[1] : '';
                 rows.push({ local: true, band, fm, station, target: place, city: place,
-                    ...(rank === 6 && name === 'FT8' ? { intervals: [{ low: target.hz, high: target.hz + width }] } : {}),
+                    ...(rank === 6 && isFtMode(name) ? { intervals: [{ low: target.hz, high: ftWindowEnd(target.hz) }] } : {}),
                     width, sites: sites?.get(detail), live: rank === 9 ? live.name : '', pi: rank === 9 ? live.pi : '', favorite: rank === 7, demo: rank === 8,
                     khz: target.hz / 1000, mode: target.mode, service: target.service,
                     ...(target.rttySettings && {rttySettings:target.rttySettings}),

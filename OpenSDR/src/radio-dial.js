@@ -1,3 +1,4 @@
+import { isFtMode, ftWindowEnd } from './ft8/modes.js';
 import { ibpFrequencies, ibpSlot } from './amateur.js';
 import { dialEntries, dialPlan, stationIndex, stationWindow } from './radio-dial-data.js';
 import { europe } from './band-plans.js';
@@ -279,7 +280,8 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
 
     const order = entries.map(entry => {
         const distance = Math.abs(entry.hz - tuned);
-        const low = entry.hz - entry.width / 2, high = entry.hz + entry.width / 2;
+        const low = entry.hz - entry.width / 2;
+        const high = entry.rank === 6 && isFtMode(entry.name) ? ftWindowEnd(low) : entry.hz + entry.width / 2;
         const { left, right } = dialSpan(low, high, bounds, width);
         return { ...entry, low, high, left, right, x: (left + right) / 2, distance,
             active: tuned >= low && tuned < high, parts: captions(entry), text: '' };
@@ -419,10 +421,10 @@ function drawStrip(ctx, bands, bounds, width, y, mode, hits, measure) {
     for (const band of bands) {
         const { left, right, before, after } = dialSpan(band.low, band.high, bounds, width);
         const w = right - left, middle = (left + right) / 2;
-        const ft8 = band.name === 'FT8';
-        const color = ft8 ? tunedColor : mode ? '#a4e7e0' : gold;
-        const fill = ft8 ? '#12534e' : mode ? '#102e39' : '#302a20';
-        drawFrame(ctx, left, right, y, ft8 ? tunedColor : mode ? '#498989' : '#b69962', fill, h);
+        const ft = isFtMode(band.name);
+        const color = ft ? tunedColor : mode ? '#a4e7e0' : gold;
+        const fill = ft ? '#12534e' : mode ? '#102e39' : '#302a20';
+        drawFrame(ctx, left, right, y, ft ? tunedColor : mode ? '#498989' : '#b69962', fill, h);
         if (w >= 3) {
             const short = band.name.split(' · ')[0];
             const alternatives = [band.name];

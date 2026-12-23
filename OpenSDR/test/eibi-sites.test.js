@@ -218,9 +218,12 @@ test('OK0EU im realen Zeichenbereich mit Bandzeilen, Zoom, wenig Hoehe und beide
             const cache = {};
             const hits = paintDial(ctx,width,height,{min,max},plan,entries,tuned,undefined,null,cache);
             const frames = hits.filter(h => h.target && h.bottom - h.top === 18);
-            assert.equal(frames.length, 9);
+            // Im weitesten Ausschnitt kommt das FT4-Fenster hinzu.
+            const expected = max >= 7049000 ? 10 : 9;
+            assert.equal(frames.length, expected);
+            assert.equal(frames.filter(h => h.target.mode === 'FT4').length,expected-9);
             const labels = cache.labels.filter(item => item.text);
-            if (height === 220) assert.equal(labels.length, 9);
+            if (height === 220) assert.equal(labels.length, expected);
             assert.ok(cache.labels.every(l => !l.active || l.text));
             for (const a of labels) {
                 assert.ok(a.lineY >= 7 && a.x1 >= 2 && a.x2 <= width - 2);

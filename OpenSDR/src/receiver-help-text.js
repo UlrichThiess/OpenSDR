@@ -419,6 +419,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'FT4', selector: '.mode[data-mode="FT4"]',
+        text: {
+            de: 'FT4 dekodiert mehrere Stationen gleichzeitig. Auf die untere Bandgrenze des FT4-Fensters abstimmen, etwa 7,0475 MHz. Nach der ersten gültigen Meldung öffnet sich die Ausgabe mit UTC und Tonfrequenz. USB, {bandwidth}, 7,5-Sekunden-Takt.',
+            en: 'Decodes several FT4 stations at once. Tune to the lower edge of the FT4 window, e.g. 7.0475 MHz. The first valid message opens the log with UTC and audio frequency. USB, {bandwidth}, 7.5-second cycle.',
+            fr: 'Décode plusieurs stations FT4 à la fois. Régler la limite basse, par exemple 7,0475 MHz. Le premier message ouvre le journal avec heure UTC et fréquence audio. USB, {bandwidth}, cycle de 7,5 s.',
+            it: 'Decodifica più stazioni FT4 insieme. Sintonizzare il limite inferiore, ad esempio 7,0475 MHz. Il primo messaggio apre il registro con ora UTC e frequenza audio. USB, {bandwidth}, ciclo di 7,5 s.'
+        }
+    },
+    {
         mode: 'FT8', selector: '.mode[data-mode="FT8"]',
         text: {
             de: 'FT8 dekodiert mehrere Stationen gleichzeitig. Auf die untere Bandgrenze des FT8-Fensters abstimmen, etwa 7,074 MHz. Nach der ersten gültigen Meldung öffnet sich die Ausgabe mit UTC und Tonfrequenz. USB, {bandwidth}, 15-Sekunden-Takt.',

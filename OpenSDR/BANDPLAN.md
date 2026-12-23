@@ -35,6 +35,14 @@ Der Bereich bündelt gemeldete Hörfrequenzen. Die Grenzen dienen zum Suchen und
 
 Der Filter berücksichtigt nur die ausgewählten Hörfrequenzen und die als „Pirate“ oder „Pirates“ gekennzeichneten Sendungen. **Zeitplan** blendet Beobachtungen und unregelmäßige Sendungen aus. Ausgangspunkt für die Abstimmung ist AM. Bei einzelnen Sendern kann USB sinnvoll sein.
 
+## FT4 und FT8
+
+Die Senderliste und die Radioskala verwenden dieselben USB-Abstimmfrequenzen aus `src/ft8/modes.js`. Die Einträge sind Empfangshinweise. Die Auswahl der Bänder hängt vom Landesprofil ab. Auf 60 m teilen sich beide Verfahren 5,357 MHz. Auf 80 m endet die Markierung für FT8 bei 3,575 MHz, damit die anschließende FT4-Markierung einzeln anwählbar bleibt. Die Empfangsbandbreite bleibt jeweils 3 kHz. Oberhalb der Abstimmgrenze von 1.766 MHz dienen die Einträge nur als Verzeichnis.
+
+- Kurzwelle bis UHF einschließlich regionaler Alternativen auf 2 m nach [PA8S](https://www.pa8s.nl/knowledge-base/frequencies-for-digital-modes) und [RSGB zu FT4 auf 160 m](https://www.rsgbcc.org/hf/information/ft4_tips_and_hints.pdf).
+- 8 m, VHF, UHF und höhere Frequenzen nach [VERON zu 40 MHz](https://vhf-uhf.veron.nl/40-mhz-de-8m-band/), [VERON zur Betriebspraxis](https://vhf-uhf.veron.nl/frequenties/operating/) und [DARC zur VHF-UHF-Aktivität](https://www.darc.de/der-club/referate/conteste/ct-kalender/ukw-conteste/vhf-uhf-ft8-activity/).
+- Die nordamerikanischen Richtwerte für FT8 auf 1,25 m und den Mikrowellenbändern stammen aus dem [Vorschlag von W4ZST, Seite 2](https://archive.microwaveupdate.org/conf2023/2023papers/EVHF/W4ZST-Proposal_for_passing_stations_to_other_bands_using_FT8.pdf#page=2). Sie können regional abweichen.
+
 ## Amateurfunk-Baken und DX-Cluster
 
 Beide Bereiche öffnen mit „Alle Bänder“. Die Bandauswahl umfasst auch in anderen Regionen übliche Frequenzen, etwa 222 MHz und 902 MHz. Die nationalen Bandpläne bleiben unverändert. „Spektrum“ schränkt die Liste auf den sichtbaren Bereich ein. Bei aktivem Umkreisfilter werden Baken auf VHF und UHF nach Entfernung zur Locatormitte gefiltert.

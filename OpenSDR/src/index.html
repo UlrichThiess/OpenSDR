@@ -177,7 +177,7 @@
           <div class="frequency-digits" id="frequency-digits" role="group" aria-label="Frequenzziffern" data-help="F: Abstimmung fokussieren · Leertaste, Rechtsklick oder F2: Frequenz direkt eingeben" aria-keyshortcuts="F Space F2"></div>
           <label id="frequency-editor" class="frequency-field frequency-editor" hidden><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" autocomplete="off" spellcheck="false" data-help="MHz eingeben · Enter: übernehmen · Escape: abbrechen" /><span>MHz</span></label>
         </div>
-        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="RTTY" aria-pressed="false">RTTY</button><button class="mode" type="button" data-mode="FT8" aria-pressed="false">FT8</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button><button class="mode" type="button" data-mode="DVB" aria-pressed="false">DVB</button></div></div>
+        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="RTTY" aria-pressed="false">RTTY</button><button class="mode" type="button" data-mode="FT4" aria-pressed="false">FT4</button><button class="mode" type="button" data-mode="FT8" aria-pressed="false">FT8</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button><button class="mode" type="button" data-mode="DVB" aria-pressed="false">DVB</button></div></div>
       </section>
 
       <div class="workspace">
@@ -309,10 +309,13 @@
         <pre id="rtty-text" tabindex="0" role="log" aria-live="off"></pre>
       </section>
 
-      <section class="ft8-card" aria-label="FT8">
+      <section class="ft8-card" aria-label="FT4 / FT8">
         <span class="panel-count" id="ft8-caption"></span>
-        <div id="ft8-status"></div>
-        <ol id="ft8-text" role="log" tabindex="0" aria-label="FT8" aria-live="off"></ol>
+        <div class="ft-search">
+          <input type="search" id="ft8-search" autocomplete="off" spellcheck="false">
+          <div id="ft8-status"></div>
+        </div>
+        <ol id="ft8-text" role="log" tabindex="0" aria-label="FT4 / FT8" aria-live="off"></ol>
       </section>
 
       <section class="rds-card" aria-label="RDS / DLS">
@@ -464,7 +467,7 @@
     </form>
   </dialog>
 
-  <div id="ft8-menu" class="plot-menu" tabindex="-1" role="menu" aria-label="FT8" hidden>
+  <div id="ft8-menu" class="plot-menu" tabindex="-1" role="menu" aria-label="FT4 / FT8" hidden>
     <button type="button" role="menuitem" id="ft8-copy"></button>
     <button type="button" role="menuitem" id="ft8-clear"></button>
   </div>

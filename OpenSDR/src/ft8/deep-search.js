@@ -2,7 +2,7 @@ import { ChannelBank, rate, channelDelay, frameSize, interval, fullWindow, early
 import { searchPower } from './power-sync.js';
 import { subtract, subtractTail } from './subtract.js';
 import { deepDecode } from './metrics.js';
-import { unpackFt8 } from './message.js';
+import { unpackFt8, messageFields } from './message.js';
 
 const byScore = (a, b) => b.score - a.score;
 const offsets = [
@@ -114,6 +114,6 @@ export class DeepSearch {
             stop: now
         });
         if (imagePower > 16 * power) return;
-        results.push({ time: (time - channelDelay) / rate, hz: Math.round(freq), text });
+        results.push({ time: (time - channelDelay) / rate, hz: Math.round(freq), text, ...messageFields(text,bits) });
     }
 }

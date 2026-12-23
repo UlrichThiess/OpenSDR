@@ -6,21 +6,28 @@ Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/ope
 
 OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
-Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW/RTTY/FT8, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
+Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW/RTTY/FT4/FT8, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
 
-## FT8
+## FT4 und FT8
 
-In der Senderliste nach **FT8** suchen und den gewünschten Bandabschnitt wählen, etwa **7,074 MHz** auf 40 m. Auch die Radioskala und die Taste **8** wählen FT8. Beim manuellen Abstimmen ist die angezeigte Frequenz die untere Grenze des 3 kHz breiten USB-Fensters.
+Die Tasten **4** und **8** wählen FT4 bzw. FT8. Über die Senderliste oder die Radioskala lässt sich direkt eine der [Empfangsfrequenzen](BANDPLAN.md#ft4-und-ft8) einstellen. Auf 40 m liegen FT4 bei **7,0475 MHz** und FT8 bei **7,074 MHz**. Die angezeigte Frequenz ist die untere Grenze des 3 kHz breiten USB-Fensters.
 
-Der Decoder wertet das gefilterte Audio auch bei stummgeschalteter Wiedergabe aus. Mehrere gleichzeitig sendende Stationen können im selben 15-Sekunden-Zeitraum empfangen werden. Bei der ersten gültigen Meldung öffnet sich das FT8-Fenster unter der Bandwahl. Die Zeilen zeigen UTC am Signalbeginn, die Audiofrequenz des tiefsten Tons und den Text. Ein grüner Eintrag kennzeichnet einen CQ-Ruf. Rechtsklick bietet **Kopieren** und **Leeren**. Der Verlauf umfasst die letzten 500 Meldungen auf der eingestellten Frequenz.
+Der Decoder wertet das gefilterte Audio auch bei stummgeschalteter Wiedergabe aus. Ein Durchgang dauert bei FT4 7,5 Sekunden und bei FT8 15 Sekunden. Mehrere gleichzeitig sendende Stationen lassen sich getrennt dekodieren. Die erste gültige Meldung öffnet das gemeinsame Fenster unter der Bandwahl. Die Zeilen zeigen UTC am Signalbeginn, die Audiofrequenz des tiefsten Tons und den Text. CQ-Rufe erscheinen grün.
+
+- **Suche** findet alle Zeilen mit sämtlichen eingegebenen Begriffen. Bei `cq dl` müssen sowohl `CQ` als auch `DL` vorkommen. Groß- und Kleinschreibung spielen keine Rolle.
+- **Rufzeichen** lassen sich anklicken. Ein Klick zeigt ausschließlich Meldungen mit diesem Rufzeichen, ein erneuter Klick hebt den Filter auf.
+- **Rechtsklick** bietet **Kopieren** für die sichtbaren Zeilen und **Leeren** für den gesamten Verlauf. Dieser umfasst bis zu 500 Meldungen auf der eingestellten Frequenz.
+- **Weltkarte** zeigt rechts die Schalter **FT4** und **FT8**. Beide sind anfangs ausgeschaltet. Ein empfangener Locator bestimmt die Mitte des Maidenhead-Feldes für die sendende Station. Bei `DL3AG YO6LM KN25` wird nur YO6LM in KN25 eingetragen. Beim Überfahren des Markers erscheinen Rufzeichen, Locator, Betriebsart, Frequenz und UTC.
 
 Unterstützt werden Standardverbindungen mit Locator oder Rapport, Sonderrufzeichen, Freitext, Telemetrie und DXpedition-Meldungen. Unbekannte oder mehrdeutige Rufzeichenverweise erscheinen als `<...>`. Spezielle Wettbewerbsformate werden ausgelassen.
 
-Bei überlagerten Signalen zieht der Decoder bereits erkannte Stationen aus einer internen Kopie des Empfangssignals ab und sucht erneut nach schwächeren Stationen. Die Audiowiedergabe bleibt unverändert. Fehlt am Aufnahmeende die letzte Synchronisationsfolge, kann der Decoder die beiden vorangegangenen Folgen nutzen. Die Prüfung von Parität und CRC bleibt für alle Meldungen aktiv.
+Bei überlagerten Signalen zieht der Decoder bereits erkannte Stationen aus einer internen Kopie des Empfangssignals ab und sucht erneut nach schwächeren Stationen. Die Audiowiedergabe bleibt unverändert. Fehlt am Ende einer FT8-Aufnahme die letzte Synchronisationsfolge, kann der Decoder die beiden vorangegangenen Folgen nutzen. Die Prüfung von Parität und CRC bleibt für alle Meldungen aktiv.
 
-Ohne Empfänger lässt sich unter **Einstellungen → Quelle → Testsignal** mit **FT8** und **Empfang starten** eine Testmeldung empfangen.
+Ohne Empfänger lässt sich unter **Einstellungen → Quelle → Testsignal** mit **FT4** oder **FT8** und **Empfang starten** eine Testmeldung empfangen.
 
-Ein zweiter Suchdurchgang berücksichtigt schnelle Pegeländerungen und wertet die Synchronisationstöne auch einzeln aus. Bleibt die normale Fehlerkorrektur erfolglos, prüft der Decoder für geeignete Signale mit Ordered Statistics Decoding (OSD) bis zu zwei Änderungen in den zuverlässigsten unabhängigen Bits. Nur das am besten passende Codewort kommt zur CRC-Prüfung. Anschließend vergleicht der Decoder die rekonstruierten Töne mit der Aufnahme.
+FT4 verwendet vier verschiedene Synchronisationsfolgen und prüft bei schwachen Signalen Gruppen von bis zu fünf Symbolen. Beide Betriebsarten nutzen dieselbe Fehlerkorrektur und Nachrichtenaufbereitung.
+
+Bei FT8 berücksichtigt ein zweiter Suchdurchgang schnelle Pegeländerungen und wertet die Synchronisationstöne auch einzeln aus. Bleibt die normale Fehlerkorrektur erfolglos, prüft der Decoder für geeignete Signale mit Ordered Statistics Decoding (OSD) bis zu zwei Änderungen in den zuverlässigsten unabhängigen Bits. Nur das am besten passende Codewort kommt zur CRC-Prüfung. Anschließend vergleicht der Decoder die rekonstruierten Töne mit der Aufnahme.
 
 ### FT8-Vergleich mit 38 Aufnahmen
 
@@ -34,7 +41,7 @@ node scripts/benchmark-ft8.mjs /Pfad/zu/ft8_lib/test/wav/20m_busy --details
 
 OpenSDR dekodiert jede unveränderte WAV-Datei mit einem neuen Decoder. Erst danach ordnet das Skript die Ergebnisse der Referenzliste zu. Die Liste gehört ausschließlich zum Test. Für andere Aufnahmen oder mit `--original` nutzt das Skript die TXT-Dateien neben den WAV-Dateien. `--details` zeigt fehlende und zusätzliche Meldungen einzeln.
 
-Jeder Treffer erfordert übereinstimmenden Text und höchstens 5 Hz Frequenzabweichung in derselben Aufnahme. Leerraum und eingeklammerte Rufzeichenverweise werden vereinheitlicht. Jede Ausgabe und jede Referenz zählen höchstens einmal. Version 2.4.0.3 erkennt 1.052 von 1.052 Meldungen, Version 2.4.0.2 erkannte 1.006. Die Quote gilt für diesen zur Entwicklung verwendeten Aufnahmesatz. Zusätzliche Ausgaben werden gesondert gezählt.
+Jeder Treffer erfordert übereinstimmenden Text und höchstens 5 Hz Frequenzabweichung in derselben Aufnahme. Leerraum und eingeklammerte Rufzeichenverweise werden vereinheitlicht. Jede Ausgabe und jede Referenz zählen höchstens einmal. Die Versionen 2.4.0.3 und 2.4.0.4 erkennen 1.052 von 1.052 Meldungen, Version 2.4.0.2 erkannte 1.006. Die Quote gilt für diesen zur Entwicklung verwendeten Aufnahmesatz. Zusätzliche Ausgaben werden gesondert gezählt.
 
 ## Funkfernschreiben (RTTY)
 

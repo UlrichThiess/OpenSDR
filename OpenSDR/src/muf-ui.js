@@ -3,6 +3,7 @@ import { mufFeed, cachedMuf, mufBandState, mufLevels, fof2Levels } from './muf.j
 import { mapColors, mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
 import { noaaCurrent } from './muf-noaa.js';
 import { mapWspr } from './muf-wspr.js';
+import { mapFt } from './muf-ft.js';
 import { mapSpots } from './muf-dx.js';
 import { locatorLevel } from './muf-locators.js';
 import { mt, mufReading, mufNumber, mufStatus, mufTime } from './muf-text.js';
@@ -48,10 +49,14 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
             <button type="button" class="muf-refresh">↻</button>
             <button type="submit" class="muf-close">×</button>
         </form>
+        <div class="muf-body">
+        <div class="muf-chart">
         <div class="muf-view">
             <canvas tabindex="0"></canvas>
             <canvas class="muf-wspr" aria-hidden="true" hidden></canvas>
             <canvas class="muf-spots" aria-hidden="true" hidden></canvas>
+            <canvas class="muf-ft" aria-hidden="true" hidden></canvas>
+            <span class="muf-spot-info ft-info" hidden></span>
             <canvas class="muf-route" aria-hidden="true"></canvas>
             <span class="muf-spot-info wspr-info" hidden></span>
             <span class="muf-wspr-status" role="status" hidden></span>
@@ -60,6 +65,8 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
             <span class="muf-status" role="status" hidden></span>
         </div>
         <div class="muf-legend" aria-hidden="true"></div>
+        <output class="muf-position"></output>
+        </div>
         <div class="muf-toolbar">
             <select class="muf-layer" aria-labelledby="muf-title">
                 <option value="muf">MUF(3000)</option>
@@ -70,7 +77,9 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
             <label><span class="muf-locators-label"></span><input id="muf-locators" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>DX-Spots</span><input id="muf-dx" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>WSPR</span><input id="muf-wspr" class="settings-switch" type="checkbox" role="switch"></label>
-            <output class="muf-position"></output>
+            <label><span>FT8</span><input id="muf-ft8" class="settings-switch" type="checkbox" role="switch"></label>
+            <label><span>FT4</span><input id="muf-ft4" class="settings-switch" type="checkbox" role="switch"></label>
+        </div>
         </div>`;
     doc.body.append(dialog);
     const $ = sel => dialog.querySelector(sel);
@@ -82,6 +91,9 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     const dx = $('#muf-dx');
     const spots = mapSpots(dialog, $('.muf-dx-status'), $('.dx-info'), $('.muf-spots'));
     const drawSpots = () => spots.draw(view, Math.min(win.devicePixelRatio || 1, 2), dx.checked, cursor);
+    const ft = mapFt($('.muf-ft'), $('.ft-info'));
+    const ft8 = $('#muf-ft8'), ft4 = $('#muf-ft4');
+    const drawFt = () => ft.draw(view, Math.min(win.devicePixelRatio || 1, 2), ft8.checked, ft4.checked);
     const model = $('.muf-model');
     model.textContent = mt('model');
     const layer = $('.muf-layer'), status = $('.muf-status'), time = $('.muf-time');
@@ -187,6 +199,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
             render(ctx, view, states[mode].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked);
             wspr.draw(view,ratio);
             drawSpots();
+            drawFt();
             route.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
             inspect(cursor?.x, cursor?.y);
         });
@@ -218,8 +231,9 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     function inspect(x,y) {
         cursor = x == null ? null : {x,y};
         if (!view) return;
-        spots.inspect(cursor);
-        if (toggleWspr.checked) wspr.inspect($('.dx-info').hidden ? cursor : null);
+        const hit = ft.inspect(cursor);
+        spots.inspect(hit ? null : cursor);
+        if (toggleWspr.checked) wspr.inspect(!hit && $('.dx-info').hidden ? cursor : null);
         position.textContent = drawMufPaths(route.getContext('2d'), view, home, cursor, locators.checked);
     }
     canvas.addEventListener('pointerdown', e => {
@@ -274,6 +288,12 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     opacity.addEventListener('input', draw);
     locators.addEventListener('change', draw);
     dx.addEventListener('change', drawSpots);
+    function refreshFt() {
+        drawFt();
+        inspect(cursor?.x,cursor?.y);
+    }
+    ft8.addEventListener('change',refreshFt);
+    ft4.addEventListener('change',refreshFt);
     toggleWspr.addEventListener('change', () => { sync(); draw(); });
     daylight.addEventListener('change', () => {
         sync();
@@ -284,6 +304,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
         endDrag();
         render = cursor = null;
         spots.inspect(null);
+        ft.inspect(null);
         sync();
         returnFocus.focus({preventScroll:true});
     });
@@ -299,6 +320,10 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     return {
         open, decorate,
         wantsDx: () => Boolean(dialog.open && dx.checked),
+        updateFt(mode,stations) {
+            ft.update(mode,stations);
+            if (dialog.open && (mode === 'FT8' ? ft8 : ft4).checked) refreshFt();
+        },
         updateDx(rows,error,last) {
             spots.update(rows,error,last);
             if (dialog.open && dx.checked) drawSpots();

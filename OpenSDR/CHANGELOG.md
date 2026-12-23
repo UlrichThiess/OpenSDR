@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.4.0.4 – FT4, Rufzeichensuche und Weltkarte
+
+- FT4 ist über die Taste **4**, die Senderliste und die Radioskala erreichbar. Der Decoder erkennt mehrere Stationen pro Durchgang und unterstützt auch das Testsignal. Die Taste **8** wählt weiterhin FT8.
+- Die Senderliste enthält weitere FT4- und FT8-Frequenzen. Auf 80 m bleiben beide Empfangsfenster trotz Überlappung getrennt anklickbar.
+- Die Suche über den Meldungen verknüpft alle durch Leerzeichen getrennten Begriffe mit UND. Ein Klick auf ein hervorgehobenes Rufzeichen setzt den Filter, ein weiterer hebt ihn auf.
+- Alle Einstellungen der Weltkarte stehen rechts untereinander. Zwei Schalter blenden die selbst empfangenen FT4- und FT8-Rufzeichen mit Locator ein.
+
 ## 2.4.0.3 – FT8 bei schwachen und überlagerten Signalen
 
 - Eine zweite Suche mit genauerem Signalabzug und zusätzlicher Fehlerkorrektur erkennt schwache Meldungen auch bei stark schwankendem Pegel. Die Prüfung von Parität und CRC bleibt aktiv.

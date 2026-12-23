@@ -93,3 +93,29 @@ export function unpackFt8(bits, calls = new Ft8Calls()) {
         }
     }
 }
+
+// Ausschliesslich die Rufzeichenfelder des jeweiligen Nachrichtentyps
+// markieren. Freitext, Telemetrie und CQ-Zusaetze sind keine Rufzeichen.
+export function messageFields(text, bits) {
+    const type = bits[74]*4 + bits[75]*2 + bits[76];
+    const fields = text.split(' ');
+    const call = token => {
+        if (!token || ['DE','CQ','QRZ','<...>'].includes(token)) return '';
+        return token.replace(/^<|>$/g,'');
+    };
+    if (type === 1 || type === 2) {
+        const to = fields[0];
+        // Ein gerichteter CQ-Ruf hat ein zusaetzliches Wort vor dem Absender.
+        const directed = to === 'CQ' && /^(?:[A-Z]{1,4}|[0-9]{3})$/.test(fields[1]);
+        const sender = call(fields[directed ? 2 : 1]);
+        const grid = fields.at(-1);
+        const located = sender && fields.length > (directed ? 3 : 2) &&
+            grid !== 'RR73' && /^[A-R]{2}[0-9]{2}$/.test(grid);
+        return { calls:[call(to),sender].filter(Boolean), ...(located && {sender,grid}) };
+    }
+    if (type === 4) return { calls:fields.slice(0,2).map(call).filter(Boolean) };
+    if (!type && bits[73] && !bits[72] && !bits[71]) {
+        return { calls:[fields[0],fields[2],fields[3]].map(call).filter(Boolean) };
+    }
+    return { calls:[] };
+}

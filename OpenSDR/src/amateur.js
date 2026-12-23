@@ -1,3 +1,5 @@
+import { ftWindows } from './ft8/modes.js';
+import { MAX_HZ } from './frequency.js';
 import { bands } from './bands.js';
 import { locatorCenter } from './locator.js';
 
@@ -17,6 +19,14 @@ for (const [id,name,low,high] of [['8','8 m',40,45], ['125','1,25 m',219,225], [
 export const catalogBands = ['beacons','dx'].flatMap(group => worldwide.map(b => ({
     ...b, group, id:group + '-' + b.id, mode:group === 'beacons' ? 'CW' : b.mode, catalog:true
 })));
+// Zusaetzliche Empfangsfrequenzen der Senderliste. Kein Eingriff in
+// die nationalen Bandplaene oder den Abstimmbereich des Empfaengers.
+export const ftCatalogBands = worldwide.filter(b => (b.low > MAX_HZ || b.id === '8') &&
+    ftWindows.some(w => w.hz >= b.low && w.hz < b.high)).map(b => ({
+        ...b, id:'ham-'+b.id, group:'ham', catalog:true,
+        ...(b.id === '8' ? { tuneHz:40680000, mode:'FT8' } : {})
+    }));
+catalogBands.push(...ftCatalogBands);
 // Eigene Verzeichnisse duerfen die normale Bandautomatik nicht verdraengen.
 for (const [group, id, name, low, high, mode] of [
     ['sat','hf','HF',100000,29999999,'USB'], ['sat','vhf','VHF',30000000,299999999,'NBFM'],

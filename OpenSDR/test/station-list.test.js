@@ -1,3 +1,4 @@
+import { isFtMode } from '../src/ft8/modes.js';
 import { catalogBands, isCatalog } from '../src/amateur.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -540,7 +541,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         section('async function tunePreset(', 'const favoriteBandPlan =') +
         section('function selectedDigitalService(', '// Skala und Senderliste') +
         '({stationElement, digitalStationElement, tune, tunePreset})', {
-        $, state, stationMode, stationCovers, stationLanguageTime:new Date(), stationFocusHz:null,
+        isFtMode, $, state, stationMode, stationCovers, stationLanguageTime:new Date(), stationFocusHz:null,
         document:{createElement:()=>({...element(),addEventListener(key,fn){this[key]=fn;}})},
         window:{scrollTo:noop}, stationCells:button=>button, locatorCenter:noop,
         rtty:{sync:noop}, isKiwi:()=>false, showMessage:noop, t, receiverSource:()=>'demo', changeMode:(mode,width)=>{state.mode=mode; $('bandwidth').value=String(width);},

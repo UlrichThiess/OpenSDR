@@ -7,6 +7,7 @@ import { runInNewContext } from 'node:vm';
 import { airCarrier, dialEntries, dialPlan, localStationRows, stationIndex } from '../src/radio-dial-data.js';
 import { dialLabels, dialSpan, initRadioDial, needsCountryData, paintDial } from '../src/radio-dial.js';
 import { stationHelp, stationMapUrl } from '../src/station-view.js';
+import { ftCatalogBands } from '../src/amateur.js';
 import { matchingBands } from '../src/bands.js';
 import { countries, europe, browserBandCountry } from '../src/band-plans.js';
 import { matchingStations, mergeStations, stationMode } from '../src/stations.js';
@@ -41,7 +42,8 @@ test('Region 1 trennt typische Betriebsarten und FT8-Fenster und respektiert Lan
     const mode = hz => plan.modes.filter(m => hz >= m.low && hz < m.high).map(m => m.name);
     assert.deepEqual(mode(3530000), ['CW']);
     assert.deepEqual(mode(3573000), ['FT8']);
-    assert.deepEqual(mode(3576000), ['DIG']);
+    assert.deepEqual(mode(3576000), ['FT4']);
+    assert.deepEqual(mode(3578000), ['DIG']);
     assert.deepEqual(mode(3700000), ['SSB']);
     assert.deepEqual(mode(14075000), ['FT8']);
     assert.deepEqual(mode(432175000), ['FT8']);
@@ -159,7 +161,9 @@ test('Senderrahmen, Betriebsart und Band stehen auf getrennten Ebenen', () => {
     assert.equal(marker.bottom - marker.top, band.bottom - band.top);
     assert.equal(marker.target.hz, 3573000);
     assert.equal(marker.target.mode, 'FT8');
-    assert.ok(Math.abs(mode.right - mode.left - 40) < 1e-8);
+    // Auf 80 m beginnt FT4 bereits 2 kHz oberhalb der FT8-Dialfrequenz.
+    assert.ok(Math.abs(mode.right - mode.left - 800*2000/60000) < 1e-8);
+    assert.ok(hits.some(h => h.target?.mode === 'FT4' && h.target.hz === 3575000));
     assert.equal(band.right - band.left, 800);
     assert.deepEqual(paintDial(context, 320, 100, bounds, { bands: [], modes: [] }, [], 3573000), []);
 });
@@ -397,7 +401,7 @@ test('Jedes Band aller Laender und Regionen belegt auf der Skala exakt dieselben
     const limits = rows => rows.map(({ id, low, high }) => [id, low, high]);
     for (const [country, region] of [...Object.entries(countries), ...['1','2','3'].map(r => ['region', r])]) {
         const profile = dialPlan(region, country);
-        const bands = matchingBands('all', '', region, country);
+        const bands = matchingBands('all', '', region, country).concat(ftCatalogBands);
         assert.equal(bands.filter(b => b.id === 'sw-60').length,1);
         assert.deepEqual(limits(profile.bands), limits(bands.flatMap(b => b.id === 'sw-60'
             ? [{ ...b, high:4995000 }, { id:'time-5', low:4995000, high:5005000 }, { ...b, low:5005000 }] : [b])));

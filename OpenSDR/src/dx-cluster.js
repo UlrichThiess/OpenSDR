@@ -1,3 +1,4 @@
+import { isFtMode } from './ft8/modes.js';
 import areas, { dxAreaKey } from './dx-areas.js';
 import { language, locale } from './i18n.js';
 import { normalizeLocator } from './locator.js';
@@ -28,7 +29,7 @@ const clean = value => typeof value === 'string' ? value.replace(/[\u0000-\u001f
 
 function spotMode(format, hz) {
     if (format === 'FM' || format === 'NFM') return 'NBFM';
-    if (['CW', 'RTTY', 'FT8', 'USB', 'LSB', 'AM'].includes(format)) return format;
+    if (['CW', 'RTTY', 'FT4', 'FT8', 'USB', 'LSB', 'AM'].includes(format)) return format;
     if (format === 'SSB' || !format) return hz < 10e6 && !(hz >= 5e6 && hz < 6e6) ? 'LSB' : 'USB';
     return 'USB';
 }
@@ -48,7 +49,7 @@ export function dxRows(spots, now) {
             local:true, band:'dx', station, khz:hz / 1000, at, mode, format, language:format, operator, countryName,
             dxGrid:clean(spot.dx_grid), utc:new Date(at).toISOString().slice(11, 16), spotter, comment,
             aliases:['DX-Cluster', spotter, comment, countryName].join(' '),
-            width:mode === 'CW' ? 50 : mode === 'NBFM' ? 12500 : mode === 'AM' ? 9000 : format === 'RTTY' ? 500 : mode === 'FT8' ? 3000 : 2700
+            width:mode === 'CW' ? 50 : mode === 'NBFM' ? 12500 : mode === 'AM' ? 9000 : format === 'RTTY' ? 500 : isFtMode(mode) ? 3000 : 2700
         });
     }
     for (const row of byId.values()) {
