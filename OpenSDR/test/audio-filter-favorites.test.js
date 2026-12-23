@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initAudioFilterFavorites } from '../src/audio-filter-favorites.js';
 import { normalizeAudioFilter } from '../src/audio-filter.js';
-import { fixedAudioFilterFavorites, rttyPassband } from '../src/audio-filter-presets.js';
+import { fixedAudioFilterFavorites, ft8Passband, rttyPassband } from '../src/audio-filter-presets.js';
 
 const fixedCount = fixedAudioFilterFavorites().length;
 const summaryExtra = 34;
@@ -62,6 +62,17 @@ async function fixture(run, initial = [], initialHeight = 514, initialSort = 'ma
             current: () => current, change: value => { current = normalizeAudioFilter(value); view.refreshActive(); }, button: index => list.children[index + fixedCount]?.querySelector('.preset'), fixed: index => list.children[index]?.querySelector('.preset'), names: () => list.children.map(row => row.querySelector('.preset').textContent), height: () => panelHeight });
     } finally { Object.assign(globalThis, before); }
 }
+
+test('FT8 wechselt vom RTTY-Filter auf Breitband und erhaelt den vorherigen Hoerfilter',async()=>fixture(async ui=>{
+    const original = ui.current();
+    ui.view.setRtty({baud:50,shiftHz:85,bandwidthHz:250});
+    ui.view.setRtty(null);
+    ui.view.setFt8(true);
+    assert.deepEqual(ui.current(),ft8Passband().filter);
+    assert.deepEqual(ui.view.savedFilter(),original);
+    ui.view.setFt8(false);
+    assert.deepEqual(ui.current(),original);
+}));
 
 test('RTTY-Favorit wechselt Filter auch bei gleicher Shift und behaelt den vorherigen Hoerfilter',async()=>fixture(async ui=>{
     const original = ui.current(), profile = {baud:50,shiftHz:85,bandwidthHz:250};

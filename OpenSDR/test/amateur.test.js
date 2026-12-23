@@ -118,7 +118,7 @@ test('DX-Cluster verwirft veraltete, fremde und fehlerhafte Spots und aktualisie
     assert.equal(matchingStations(rows,{band:'dx',query:'DL1ABC France'})[0], row);
     const link = stationCells(cell(),row,{createElement:cell}).children.at(-1);
     assert.equal(link.href,'https://www.spottedham.com/?q=F1ABC%2FP');
-    assert.equal(dxRows([{...spot,mode:'FT8'}],time)[0].mode,'USB');
+    assert.equal(dxRows([{...spot,mode:'FT8'}],time)[0].mode,'FT8');
     assert.equal(dxRows([{...spot,mode:'FM'}],time)[0].mode,'NBFM');
     assert.equal(dxRows([{...spot,mode:'CW'}],time)[0].mode,'CW');
     const before = {...row, at:time-20000, utc:'23:59'}, after = {...row,utc:'00:00'};

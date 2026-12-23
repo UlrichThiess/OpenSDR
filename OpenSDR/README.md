@@ -6,7 +6,17 @@ Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/ope
 
 OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
-Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW/RTTY, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
+Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW/RTTY/FT8, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
+
+## FT8
+
+In der Senderliste nach **FT8** suchen und den gewünschten Bandabschnitt wählen, etwa **7,074 MHz** auf 40 m. Auch die Radioskala und die Taste **8** wählen FT8. Beim manuellen Abstimmen ist die angezeigte Frequenz die untere Grenze des 3 kHz breiten USB-Fensters.
+
+Der Decoder wertet das gefilterte Audio auch bei stummgeschalteter Wiedergabe aus. Mehrere gleichzeitig sendende Stationen können im selben 15-Sekunden-Zeitraum empfangen werden. Bei der ersten gültigen Meldung öffnet sich das FT8-Fenster unter der Bandwahl. Die Zeilen zeigen UTC am Signalbeginn, die Audiofrequenz des tiefsten Tons und den Text. Ein grüner Eintrag kennzeichnet einen CQ-Ruf. Rechtsklick bietet **Kopieren** und **Leeren**. Der Verlauf umfasst die letzten 500 Meldungen auf der eingestellten Frequenz.
+
+Unterstützt werden Standardverbindungen mit Locator oder Rapport, Sonderrufzeichen, Freitext, Telemetrie und DXpedition-Meldungen. Unbekannte oder mehrdeutige Rufzeichenverweise erscheinen als `<...>`. Spezielle Wettbewerbsformate werden ausgelassen.
+
+Ohne Empfänger lässt sich unter **Einstellungen → Quelle → Testsignal** mit **FT8** und **Empfang starten** eine Testmeldung empfangen.
 
 ## Funkfernschreiben (RTTY)
 

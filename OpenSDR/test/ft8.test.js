@@ -1,0 +1,166 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { AnalogCore } from '../src/analog-core.js';
+import { DemoSource } from '../src/demo.js';
+import { ft8Passband } from '../src/audio-filter-presets.js';
+import { initFt8 } from '../src/ft8/view.js';
+import { Ft8Decoder } from '../src/ft8/decoder.js';
+import { correctFt8 } from '../src/ft8/codec.js';
+import { Ft8Calls, unpackFt8 } from '../src/ft8/message.js';
+import { normalizeFavorites } from '../src/favorites.js';
+import { normalizePreferences } from '../src/preferences.js';
+
+// Unabhaengig erzeugte 79-Symbol-Folgen aus ft8_lib 9fec6ca3.
+const cq = '3140652000001047506774623106034434703140652370156571262065600132377143453140652';
+const reply = '3140652032247523545333351127462035513140652206424650512240356056122713063140652';
+const free = '3140652207447147063336401773500017703140652646427306546072440503670130533140652';
+
+test('FT8 verbindet LDPC mit CRC, verwirft leere und ungueltige Rahmen', () => {
+    function likelihoods(tones) {
+        const data = tones.slice(7,36) + tones.slice(43,72);
+        const bits = [...data].map(tone => '01326457'[tone]).map(n => (+n).toString(2).padStart(3,'0')).join('');
+        return Float32Array.from(bits, bit => bit === '0' ? 5 : -5);
+    }
+    // Korrekte LDPC-Paritaet ueber eine absichtlich falsche CRC.
+    const badCrc = '3140652000000001045311305210550524123140652463517705364052565746543236173140652';
+    assert.equal(correctFt8(likelihoods(badCrc)),null);
+    const soft = likelihoods(reply);
+    assert.equal(unpackFt8(correctFt8(soft)),'K1ABC DL2XYZ R-07');
+    for (const pos of [0,5,21,32,55,77,102,120,143,169]) soft[pos] *= -1;
+    assert.equal(unpackFt8(correctFt8(soft)),'K1ABC DL2XYZ R-07');
+    assert.equal(correctFt8(soft.fill(1)),null);
+    assert.equal(correctFt8(soft.fill(-1)),null);
+});
+
+test('FT8 erkennt CQ, Sonderrufzeichen, Hash-Verweise, RR73, 73 und Telemetrie', () => {
+    const calls = new Ft8Calls();
+    const read = hex => unpackFt8(Uint8Array.from(BigInt('0x'+hex).toString(2).padStart(80,'0').slice(0,77),Number),calls);
+    assert.equal(read('02cca99058b1009fa4c8'),'<...> R2RFE RR73');
+    assert.equal(read('000000f1f2177188e460'),'CQ EA8/G5LSI');
+    assert.equal(read('02cca99058b1009fa4c8'),'<EA8/G5LSI> R2RFE RR73');
+    assert.equal(read('688942304def1a9fa508'),'DL1ABC K1ABC 73');
+    assert.equal(read('688942304def1a9facc8'),'DL1ABC K1ABC +00');
+    assert.equal(read('00000000000000000340'),'000000000000000001');
+    const config = normalizePreferences({ mode:'FT8',controls:{bandwidth:3000} });
+    assert.equal(config.mode,'FT8');
+    assert.equal(config.controls.bandwidth,3000);
+    assert.equal(normalizeFavorites([{name:'40 m',hz:7074000,mode:'FT8'}])[0].mode,'FT8');
+});
+
+// Numerische Pruefsignale mit unabhaengigen Startzeiten, Rauschen und
+// absichtlich nicht auf dem FFT-Raster liegenden Grundfrequenzen.
+function fixture(rate, signals, seconds = 15) {
+    const samples = new Float32Array(Math.round(rate*seconds));
+    let seed = 7463;
+    for (let n = 0; n < samples.length; n++) {
+        seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+        samples[n] = .25 * (seed/4294967296 - .5);
+    }
+    for (const [tones,hz,delay,gain] of signals) {
+        let phase = .2;
+        for (let i = 0; i < tones.length; i++) {
+            const step = 2*Math.PI*(hz + 6.25*Number(tones[i]))/rate;
+            for (let n = Math.round((delay+.16*i)*rate); n < Math.round((delay+.16*(i+1))*rate); n++) {
+                phase += step;
+                samples[n] += gain*Math.cos(phase);
+            }
+        }
+    }
+    return samples;
+}
+
+test('FT8 dekodiert mehrere Stationen nach beliebigem Start, ueber Paketgrenzen und in aufeinanderfolgenden Zeitfenstern', () => {
+    const rate = 44100;
+    const input = fixture(rate, [[cq,320.8,.29,.15],[reply,1122.3,.73,.11],[free,2833.4,1.08,.04]]);
+    const decoder = new Ft8Decoder(rate);
+    for (let slot = 0; slot < 2; slot++) {
+        const messages = [];
+        for (let i = 0; i < input.length; i += 1273) messages.push(...decoder.push(input.subarray(i,i+1273)));
+        assert.deepEqual(messages.map(m => m.text),['CQ DX W1AW FN31','K1ABC DL2XYZ R-07','TNX BOB 73 GL']);
+        for (const [i,msg] of messages.entries()) {
+            assert.ok(Math.abs(msg.hz-[321,1122,2833][i]) < 4);
+            assert.ok(Math.abs(msg.time-[.29,.73,1.08][i]-slot*15) < .08);
+        }
+    }
+});
+
+test('FT8 produziert keine Meldungen aus einem Fragment, Stille oder Rauschen', () => {
+    const decoder = new Ft8Decoder(12000);
+    assert.deepEqual(decoder.push(fixture(12000,[[cq.slice(-3),661,0,.4]],2.13)),[]);
+    assert.deepEqual(decoder.push(new Float32Array(15*12000)),[]);
+    assert.deepEqual(decoder.push(fixture(12000,[])),[]);
+});
+
+test('Testsignal durchlaeuft I/Q, USB-Demodulator, Audiofilter und echten FT8-Decoder', async t => {
+    t.mock.method(globalThis,'setTimeout',fn => fn());
+    const source = new DemoSource(() => 'FT8');
+    await source.setCenterFrequency(7074000);
+    await source.setSampleRate(240000);
+    await source.startReceiving();
+    const core = new AnalogCore(), decoder = new Ft8Decoder(48000);
+    const config = { rate:240000,outputRate:48000,controls:{},mode:{scheme:'USB',bandwidth:3000,squelch:0},
+        filter:ft8Passband().filter,rdsEnabled:false };
+    const messages = [];
+    try {
+        for (let i = 0; i < 68; i++) {
+            source.nextAt = 0;
+            const block = await source.readSamples(48000);
+            messages.push(...decoder.push(core.process({block,config}).left));
+        }
+        assert.equal(messages.length,1);
+        assert.equal(messages[0].text,'CQ DL1ABC JN38');
+        assert.equal(messages[0].hz,1250);
+    } finally { await source.close(); }
+});
+
+test('FT8 verwirft veraltete Antworten nach Luecken, Abstimmen und Stopp', t => {
+    class Element extends EventTarget {
+        children = [];
+        hidden = true;
+        setAttribute() {}
+        querySelector() { return null; }
+        replaceChildren() { this.children.length = 0; }
+        append(...nodes) { this.children.push(...nodes); }
+        get childElementCount() { return this.children.length; }
+    }
+    const before = { document:globalThis.document, window:globalThis.window };
+    t.after(() => Object.assign(globalThis,before));
+    globalThis.document = Object.assign(new Element(),{createElement:()=>new Element()});
+    globalThis.window = new Element();
+    const nodes = {}, $ = id => nodes[id] ??= new Element();
+    const workers = [];
+    let opened = 0;
+    const view = initFt8({$,onFirstText:()=>opened++,makeWorker(){
+        const worker = {
+            postMessage(data,transfer) { this.packet = structuredClone(data,{transfer}); },
+            terminate() { this.terminated = true; },
+            send() { this.onmessage({data:[{time:0,hz:1230,text:'CQ DL1ABC JN38'}]}); }
+        };
+        workers.push(worker);
+        return worker;
+    }});
+    const state = {mode:'FT8',hz:7074000,playing:true};
+    const pcm = new Float32Array(500);
+    view.sync(state,'kiwi');
+    view.receive(pcm,48000,false);
+    assert.equal(pcm.length,500);
+    workers[0].send();
+    workers[0].send();
+    assert.equal(opened,1);
+    view.receive(pcm,48000,true);
+    assert.equal(workers[0].terminated,true);
+    workers[0].send();
+    assert.equal($('ft8-text').childElementCount,2);
+    view.sync({...state,hz:14074000},'kiwi');
+    workers[1].send();
+    assert.equal($('ft8-text').childElementCount,0);
+    view.receive(pcm,48000,false);
+    workers[2].send();
+    assert.equal(opened,2);
+    view.sync({...state,hz:14074000,playing:false},'kiwi');
+    view.receive(pcm,48000,false);
+    workers[2].send();
+    assert.equal(workers.length,3);
+    assert.equal(workers[2].terminated,true);
+    assert.equal($('ft8-text').childElementCount,1);
+});

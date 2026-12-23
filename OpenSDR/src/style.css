@@ -482,7 +482,9 @@ main { padding: 6px 0; min-width: 0; }
 .settings-body .digit-separator { font-size: 16px; }
 .settings-body .digit-hint { display: none; }
 .settings-body .step-hint { gap: 6px; }
-.settings-body .mode-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.settings-body .mode-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.settings-body .mode { grid-column: span 2; }
+.settings-body .mode:nth-last-child(-n+4) { grid-column: span 3; }
 .settings-body .mode { min-width: 0; padding: 9px 5px; }
 .settings-body .mode-block > .section-label { display: none; }
 .settings-body .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; border: 0; border-radius: 0; background: none; padding: 0; }
@@ -542,12 +544,22 @@ main { padding: 6px 0; min-width: 0; }
 
 
 .dock-panel[data-panel=tmc] { height: 280px; min-height: 180px; }
+/* Getrennte Ausgabe fuer parallele FT8-Stationen. */
+.dock-panel[data-panel=ft8] { height: 330px; min-height: 160px; }
+.ft8-card { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; gap: 6px; padding: 8px; }
+#ft8-status { color: #a7bdca; font-size: 12px; font-variant-numeric: tabular-nums; }
+#ft8-text { list-style: none; }
+#ft8-text li { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 12px; }
+#ft8-text li + li { margin-top: 5px; padding-top: 5px; border-top: 1px solid #203347; }
+#ft8-text small { font-size: 11px; color: #a7bdca; white-space: pre; }
+#ft8-text span { flex: 1 1 22ch; min-width: 0; }
+#ft8-text .cq { color: #67e1b5; }
 .dock-panel[data-panel=rtty] { height: 410px; min-height: 315px; }
 .rtty-card { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 250px; padding: 10px 12px; gap: 7px; }
 [data-panel=rtty] .panel-bar.has-caption { grid-template-columns: minmax(0, 1fr) clamp(44px, 22%, 76px) minmax(0, 1fr); }
 [data-panel=rtty] .panel-bar .panel-grip { padding-inline: 1px; }
 #rtty-quality { --rate-fill: 0%; --rate-color: #45c79b; display: grid; gap: 2px; font: 500 11px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-#rtty-caption { font-size: 11px; text-align: right; overflow-wrap: anywhere; white-space: normal; padding: 0 2px; max-width: 100%; }
+#rtty-caption, #ft8-caption { font-size: 11px; text-align: right; overflow-wrap: anywhere; white-space: normal; padding: 0 2px; max-width: 100%; }
 .rtty-settings { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); align-items: center; gap: 5px 8px; font-size: 12px; }
 .rtty-settings label { color: #bcd0df; }
 .rtty-settings select { min-width: 0; width: 100%; padding: 4px; font-size: 12px; background: #1b2b3b; border: 1px solid #394d60; color: #e5f1f8; border-radius: 5px; }
@@ -567,7 +579,7 @@ main { padding: 6px 0; min-width: 0; }
 #rtty-status::before { content: ''; width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; }
 #rtty-status[data-sync=true] { color: #60e8ac; }
 #rtty-mark, #rtty-space { text-align: right; color: #d7e8f1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#rtty-text { flex: 1 1 auto; min-height: 50px; overflow: auto; margin: 0; padding: 8px; border-radius: 5px;
+#rtty-text, #ft8-text { flex: 1 1 auto; min-height: 50px; overflow: auto; margin: 0; padding: 8px; border-radius: 5px;
     background: #0c1521; color: #d3eee7; font: 13px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap;
     overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .dock-panel[data-panel=stations] { height: 472px; min-height: 180px !important; }
@@ -696,10 +708,10 @@ main { padding: 6px 0; min-width: 0; }
 #rc28-connect:disabled { opacity: .55; }
 .plot-menu { position: fixed; z-index: 1100; width: 290px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; padding: 12px; background: #172637; color: #c6d9e7; border: 1px solid #405b6e; border-radius: 8px; box-shadow: 0 8px 24px #0008; }
 .plot-menu[hidden] { display: none; }
-#station-menu, #rtty-menu { width: max-content; min-width: 150px; padding: 4px; }
-.favorite-sort-menu, #station-menu, #rtty-menu { font-size: 13px; }
-:is(.favorite-sort-menu, #station-menu, #rtty-menu) > button { display: block; width: 100%; padding: 8px 10px; text-align: left; border: 0; border-radius: 4px; background: transparent; color: #dfedf5; font: inherit; }
-:is(.favorite-sort-menu, #station-menu, #rtty-menu) > button:is(:hover, :focus-visible) { background: #284653; color: #8df0dc; outline: none; }
+#station-menu, #rtty-menu, #ft8-menu { width: max-content; min-width: 150px; padding: 4px; }
+.favorite-sort-menu, #station-menu, #rtty-menu, #ft8-menu { font-size: 13px; }
+:is(.favorite-sort-menu, #station-menu, #rtty-menu, #ft8-menu) > button { display: block; width: 100%; padding: 8px 10px; text-align: left; border: 0; border-radius: 4px; background: transparent; color: #dfedf5; font: inherit; }
+:is(.favorite-sort-menu, #station-menu, #rtty-menu, #ft8-menu) > button:is(:hover, :focus-visible) { background: #284653; color: #8df0dc; outline: none; }
 .plot-menu-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 13px; }
 .plot-menu-close { flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #c6d9e7; font-size: 24px; line-height: 1; cursor: pointer; }
 .plot-menu-close:hover { background: #284653; color: #fff; }

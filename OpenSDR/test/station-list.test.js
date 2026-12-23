@@ -329,7 +329,7 @@ test('Automatische Betriebsart folgt dem aktiven Sender und den Abschnitten des 
     assert.equal(modeAtFrequency(7100000, station, plan, new Date('2026-12-19T11:59:00Z')), 'CW');
     assert.equal(modeAtFrequency(7100000, station, plan, new Date('2026-12-19T12:00:00Z')), 'USB');
     assert.equal(modeAtFrequency(7100001, station, plan), 'LSB');
-    for (const [hz, mode] of [[7039999,'CW'],[7040000,'USB'],[7060000,'LSB'],[7075999,'USB'],[7077000,'LSB'],
+    for (const [hz, mode] of [[7039999,'CW'],[7040000,'USB'],[7060000,'LSB'],[7075999,'FT8'],[7077000,'LSB'],
         [14200000,'USB'],[29600000,'NBFM'],[99000000,'WBFM'],[144300000,'USB'],[145500000,'NBFM'],
         [223936000,'DAB'],[570000000,'DVB'],[6999123,null]]) assert.equal(modeAtFrequency(hz, [], plan),mode,String(hz));
     const broadcasts = parseEibi('header\n7250;0000-2400;;CHN;China Radio Int.;E;SAs;;1;;');
@@ -677,7 +677,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     for (const [value,hz,mode,group,band] of [
         ['7,0391 MHz',7039100,'CW','ham','ham-40'],
         ['7123',7123000,'LSB','ham','ham-40'],
-        ['7074',7074000,'USB','ham','ham-40'],
+        ['7074',7074000,'FT8','ham','ham-40'],
         ['7.100',7100000,'LSB','ham','ham-40'],
         ['27,185',27185000,'AM','personal','cb'],
         ['26.565 MHz',26565000,'NBFM','personal','cb'],

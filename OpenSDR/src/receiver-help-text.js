@@ -419,6 +419,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'FT8', selector: '.mode[data-mode="FT8"]',
+        text: {
+            de: 'FT8 dekodiert mehrere Stationen gleichzeitig. Auf die untere Bandgrenze des FT8-Fensters abstimmen, etwa 7,074 MHz. Nach der ersten gültigen Meldung öffnet sich die Ausgabe mit UTC und Tonfrequenz. USB, {bandwidth}, 15-Sekunden-Takt.',
+            en: 'Decodes several FT8 stations at once. Tune to the lower edge of the FT8 window, e.g. 7.074 MHz. The first valid message opens the log with UTC and audio frequency. USB, {bandwidth}, 15-second cycle.',
+            fr: 'Décode plusieurs stations FT8 à la fois. Régler la limite basse, par exemple 7,074 MHz. Le premier message ouvre le journal avec heure UTC et fréquence audio. USB, {bandwidth}, cycle de 15 s.',
+            it: 'Decodifica più stazioni FT8 insieme. Sintonizzare il limite inferiore, ad esempio 7,074 MHz. Il primo messaggio apre il registro con ora UTC e frequenza audio. USB, {bandwidth}, ciclo di 15 s.'
+        }
+    },
+    {
         mode: 'DAB', selector: '.mode[data-mode="DAB"]',
         text: {
             de: 'Digitalradio DAB und DAB+. Ein Kanal enthält mehrere Programme; Kanal und Sender sind im DAB-Fenster wählbar. Feste Kanalbandbreite: {bandwidth}, Abtastrate: 2,048 MS/s. DLS und verfügbare TPEG-Verkehrsmeldungen werden mit ausgewertet.',

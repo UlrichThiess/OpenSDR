@@ -21,6 +21,10 @@ function dvbSignal(bytes) {
     return { I, Q };
 }
 
+// FT8-Pruefvektor (ft8_lib). Das Testsignal durchlaeuft USB, Audiofilter
+// und Decoder. Die Ausgabe wird nicht aus dem Klartext vorgegeben.
+const ft8Symbols = '3140652000000001045311305210550524023140652445424273522042074672115065323140652';
+
 // RYRYRY OPENSDR TEST 12345. Halbbit-Raster fuer 1,5 Stoppbits.
 // Auch das Testsignal durchlaeuft den gesamten analogen Empfangsweg.
 const testBits = [31,10,21,10,21,10,21,4,24,22,1,12,5,9,10,4,16,1,5,16,4,27,23,19,1,10,16,31,8,2]
@@ -32,6 +36,7 @@ export class DemoSource {
         this.loadSignal = loadSignal;
         this.dvbOffset = 0;
         this.rttyTime = 0;
+        this.ft8Time = 0;
         this.getMode = getMode; this.dabDemo = new DabDemo();
         this.rate = 1024000;
         this.frequency = 99500000;
@@ -85,6 +90,21 @@ export class DemoSource {
                 }
             }
             return { I, Q, frequency };
+        }
+        if (this.getMode() === 'FT8') {
+            const offset = 7074000-this.frequency+1250;
+            const symbol = .16*this.rate;
+            for (let n = 0; n < length; n++) {
+                const index = Math.floor((this.ft8Time-.5*this.rate)/symbol);
+                if (index >= 0 && index < ft8Symbols.length && Math.abs(offset) < this.rate*.45) {
+                    const hz = offset + Number(ft8Symbols[index])*6.25;
+                    this.phase = (this.phase + 2*Math.PI*hz/this.rate) % (2*Math.PI);
+                    I[n] = .3*Math.cos(this.phase);
+                    Q[n] = .3*Math.sin(this.phase);
+                }
+                this.ft8Time = (this.ft8Time+1) % (15*this.rate);
+            }
+            return { I,Q,frequency:this.frequency };
         }
         if (this.getMode() === 'RTTY') {
             const offset = 147300-this.frequency;

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.4.0.1 – FT8
+
+- Die Betriebsart **FT8** (Taste **8**) empfängt mehrere Stationen gleichzeitig über USB mit 3 kHz Bandbreite. FT8-Einträge in Bandwahl, Radioskala und DX-Cluster wählen den Decoder direkt.
+- Die erste gültige Meldung öffnet das FT8-Fenster unter der Bandwahl. Jede Zeile enthält UTC, Tonfrequenz und Text. Das Kontextmenü bietet **Kopieren** und **Leeren**.
+- Die Quelle **Testsignal** ermöglicht einen Empfangstest auf 7,074 MHz ohne angeschlossenen Empfänger.
+
 ## 2.4.0 – RTTY und WSPR-Empfangswege
 
 - Der ITA2-Decoder zeigt Funkfernschreiben im eigenen Fenster und auf Wunsch im Laufband. Für DDH47 auf 147,3 kHz und Amateurfunk-RTTY gibt es passende Profile. Ein Testsignal ermöglicht den Einstieg ohne Empfänger.

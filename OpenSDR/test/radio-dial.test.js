@@ -151,14 +151,14 @@ test('Duenn markierte Empfangsfrequenz folgt dem Ausschnitt auch ohne Bandbelegu
 test('Senderrahmen, Betriebsart und Band stehen auf getrennten Ebenen', () => {
     const bounds = { min: 3540000, max: 3600000 };
     const hits = paintDial(context, 800, 116, bounds, plan, list(bounds.min, bounds.max), 3573000);
-    const marker = hits.find(h => h.target && h.text === 'FT8\n\n3,573 MHz · USB');
+    const marker = hits.find(h => h.target && h.text === 'FT8\n\n3,573 MHz · FT8');
     const mode = hits.find(h => !h.target && h.text.startsWith('FT8'));
     const band = hits.find(h => h.text.startsWith('80 m'));
     const caption = hits.find(h => h !== marker && h.target === marker.target);
     assert.ok(caption.bottom < marker.top && marker.bottom < mode.top && mode.bottom < band.top);
     assert.equal(marker.bottom - marker.top, band.bottom - band.top);
     assert.equal(marker.target.hz, 3573000);
-    assert.equal(marker.target.mode, 'USB');
+    assert.equal(marker.target.mode, 'FT8');
     assert.ok(Math.abs(mode.right - mode.left - 40) < 1e-8);
     assert.equal(band.right - band.left, 800);
     assert.deepEqual(paintDial(context, 320, 100, bounds, { bands: [], modes: [] }, [], 3573000), []);
@@ -506,7 +506,7 @@ test('Senderliste ohne Internetquellen zeigt lokale UKW-Namen, alle Kanalraster 
     assert.equal(search('DVB-T / T2').length, 28);
     assert.equal(stationMode(search('474')[0]), 'DVB');
     assert.equal(search('DAB Kanal').filter(row => row.station.startsWith('DAB Kanal ')).length, dabChannels.length);
-    assert.equal(search('FT8').find(r => r.khz === 3573).mode, 'USB');
+    assert.equal(search('FT8').find(r => r.khz === 3573).mode, 'FT8');
     const [row] = search('Inforadio Berlin', 'fm');
     assert.equal(row.khz, 93100);
     assert.equal(mergeStations([{ ...row, local: false }], local).length, local.length);

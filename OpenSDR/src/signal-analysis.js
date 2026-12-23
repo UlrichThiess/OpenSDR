@@ -8,7 +8,7 @@ export function capturePlan({ inputHz, mode, bandwidthHz, source }) {
     if (!Number.isFinite(inputHz) || inputHz < 1 || (!kiwi && !Number.isInteger(inputHz))) throw Error('rate');
     if (!Number.isFinite(bandwidthHz) || bandwidthHz <= 0) throw Error('bandwidth');
     const digital = mode === 'DAB' || mode === 'DVB';
-    const minimum = Math.max(48000, bandwidthHz * (mode === 'USB' || mode === 'LSB' ? 3 : 1.6));
+    const minimum = Math.max(48000, bandwidthHz * (mode === 'USB' || mode === 'FT8' || mode === 'LSB' ? 3 : 1.6));
     let factor = kiwi || digital ? 1 : Math.max(1,Math.floor(inputHz/minimum));
     // Nur I/Q dezimieren. KiwiSDR meldet den tatsaechlichen Audiotakt
     // auch mit Nachkommastellen. Bis zum WAV-Export unveraendert lassen.

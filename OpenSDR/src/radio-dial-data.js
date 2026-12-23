@@ -31,7 +31,8 @@ function sectionMode(label, hz, fallback) {
     if (label.startsWith('FM')) return 'NBFM';
     if (label.startsWith('SSB')) return hz < 10000000 ? 'LSB' : 'USB';
     if (['CW', 'IBP', 'BCN'].includes(label)) return 'CW';
-    if (['DIG', 'FT8', 'USB'].includes(label)) return 'USB';
+    if (label === 'FT8') return 'FT8';
+    if (['DIG', 'USB'].includes(label)) return 'USB';
     return label === 'AM' ? 'AM' : fallback;
 }
 
@@ -339,7 +340,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         add(hz, row.width, label, 6, label, row.mode, hz, undefined, row);
     }
     // FT8 wird am unteren Rand des USB-Fensters abgestimmt.
-    for (const row of plan.markers) add(row.hz, row.width, row.name, row.rank, row.detail, 'USB', row.hz - row.width / 2);
+    for (const row of plan.markers) add(row.hz, row.width, row.name, row.rank, row.detail, 'FT8', row.hz - row.width / 2);
     let nearest;
     for (let i = lowerBound(index, min / 1000); i < index.length && index[i].khz <= max / 1000; i++) {
         let row = index[i];

@@ -51,6 +51,8 @@ const passband = (name, lower, upper, slope = 96) => ({ name: `${name} (${lower}
         highpass: { frequency: lower, slope, attenuation: 96 },
         lowpass: { frequency: upper, slope, attenuation: 96 }, bands: [] }) });
 
+export const ft8Passband = () => passband('FT8 / FT4', 100, 4000);
+
 export function rttyPassband({bandwidthHz}) {
     return passband('RTTY',rttyTone-bandwidthHz/2,rttyTone+bandwidthHz/2);
 }
@@ -83,7 +85,7 @@ export function fixedAudioFilterFavorites(rtty = null) {
         // PSK auf 1000 Hz abstimmen; die schmalen Grenzen benoetigen steilere Flanken.
         passband('PSK31', 950, 1050, verticalSlope),
         passband('PSK63', 900, 1100, verticalSlope),
-        passband('FT8 / FT4', 100, 4000),
+        ft8Passband(),
         passband(`SSB ${t('Normal')}`, 300, 2700, 48),
         passband(`SSB ${t('Schmal')}`, 300, 1800, 48),
         passband(`SSB ${t('Weit')}`, 200, 3000, 48)

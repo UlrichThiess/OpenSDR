@@ -73,7 +73,7 @@ function fixture(storage, run, migrateRtty = false) {
     const root = new Element('document'), main = new Element('main'), workspace = new Element(); workspace.className = 'workspace'; main.append(workspace); root.append(main);
     const make = (cls, parent = workspace) => { const el = new Element(); el.className = cls; parent.append(el); return el; };
     const tuning = make('tuning-card'); make('frequency-block', tuning); make('mode-block', tuning);
-    for (const cls of ['controls-card', 'presets-card', 'spectrum-card', 'rds-card', 'rtty-card', 'tmc-card', 'dab-card', 'dvb-card', 'video-card', 'audio-card', 'stations-card']) make(cls);
+    for (const cls of ['controls-card', 'presets-card', 'spectrum-card', 'rds-card', 'rtty-card', 'ft8-card', 'tmc-card', 'dab-card', 'dvb-card', 'video-card', 'audio-card', 'stations-card']) make(cls);
     const receiver = root.querySelector('.controls-card');
     make('panel-caption', receiver).id = 'receiver-rate';
     make('panel-count', receiver).id = 'receiver-kind';
@@ -426,11 +426,11 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
         collapsed:{tmc:false,dab:true,rtty:false}}));
     fixture(storage,({layout,panels,root})=>{
         const original = layout.snapshot();
-        const dynamic = ['receiver','rtty','dab','dvb','video','rds','tmc'];
+        const dynamic = ['receiver','rtty','ft8','dab','dvb','video','rds','tmc'];
         const visible = () => dynamic.filter(id=>!panels[id].hidden);
         for (const [mode,ids] of [
             ['WBFM',['receiver','rds','tmc']], ['DAB',['receiver','dab','rds','tmc']],
-            ['DVB',['receiver','dvb','video']], ['RTTY',['receiver','rtty']],
+            ['DVB',['receiver','dvb','video']], ['RTTY',['receiver','rtty']], ['FT8',['receiver','ft8']],
             ...['AM','NBFM','CW','LSB','USB'].map(mode=>[mode,['receiver']])
         ]) {
             for (const playing of [true,false]) {
@@ -455,7 +455,7 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
         layout.setReception('AM',false,false);
         layout.reset();
         assert.equal(panels.receiver.hidden,true);
-        assert.deepEqual(layout.snapshot().side,['audio','stations','rtty','video']);
+        assert.deepEqual(layout.snapshot().side,['audio','stations','rtty','ft8','video']);
     });
 });
 

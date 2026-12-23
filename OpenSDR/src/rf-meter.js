@@ -7,8 +7,8 @@ export function channelLevel(spectrum, rate, bandwidth, mode) {
     const n = spectrum.length;
     if (n < 8 || !(rate > 0) || !(bandwidth > 0)) return -Infinity;
     const width = Math.min(bandwidth, rate);
-    const lower = mode === 'USB' ? 0 : mode === 'LSB' ? -width : -width / 2;
-    const upper = mode === 'USB' ? width : mode === 'LSB' ? 0 : width / 2;
+    const lower = (mode === 'USB' || mode === 'FT8') ? 0 : mode === 'LSB' ? -width : -width / 2;
+    const upper = (mode === 'USB' || mode === 'FT8') ? width : mode === 'LSB' ? 0 : width / 2;
     let power = 0;
     for (let i = 0; i < n; i++) {
         const frequency = (i < n / 2 ? i : i - n) * rate / n;
