@@ -576,7 +576,7 @@ export const appTexts = {
     "2,048 MS/s": ["2.048 MS/s","2.048 MS/s","2.048 MS/s","2.048 MS/s"],
     "2,4 MS/s": ["2.4 MS/s","2.4 MS/s","2.4 MS/s","2.4 MS/s"],
     "RDS-Synchronisation gefunden · warte auf Sendername.": ["RDS sincronizado · esperando el nombre de la estación.","RDS gesynchroniseerd · Wachten op de naam van het station.","Zsynchronizowane RDS · Czekam na nazwę stacji.","RDS sincronizado · à espera do nome da estação."],
-    "Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.": ["Introduzca una frecuencia entre 0,1 y 1766 MHz.","Voer een frequentie in tussen 0,1 en 1766 MHz.","Wprowadź częstotliwość między 0,1 a 1766 MHz.","Insira uma frequência entre 0,1 e 1766 MHz."],
+    "Bitte eine Frequenz zwischen 1 kHz und 1766 MHz eingeben.": ["Introduzca una frecuencia entre 1 kHz y 1766 MHz.","Voer een frequentie in tussen 1 kHz en 1766 MHz.","Wprowadź częstotliwość między 1 kHz a 1766 MHz.","Insira uma frequência entre 1 kHz e 1766 MHz."],
     "Suche RDS-Signal bei 57 kHz …": ["Búsqueda de la señal RDS de 57 kHz ...","Zoeken naar het 57 kHz RDS signaal ...","Poszukiwanie sygnału RDS 57 kHz","À procura do sinal RDS de 57 kHz..."],
     "RDS steht nur im WFM-Modus zur Verfügung.": ["RDS sólo está disponible en modo WFM.","RDS is alleen beschikbaar in de WFM-modus.","RDS jest dostępny tylko w trybie WFM.","RDS só está disponível no modo WFM."],
     "Noch keine gültigen RDS-Gruppen.": ["Todavía no hay grupos RDS válidos.","Nog geen geldige RDS-groepen.","Brak ważnych grup RDS.","Ainda não existem grupos RDS válidos."],

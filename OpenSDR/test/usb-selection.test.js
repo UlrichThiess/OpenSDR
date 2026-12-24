@@ -1,3 +1,4 @@
+import { MIN_HZ } from '../src/frequency.js';
 import { isFtMode } from '../src/ft8/modes.js';
 import { renderKiwiThroughput } from '../src/kiwi-throughput.js';
 import { KIWI_MODES, KIWI_SPAN } from '../src/kiwi-client.js';
@@ -48,7 +49,7 @@ function ui({ playing = false, demo = false } = {}) {
     const showMessage = Object.assign((text, error) => { if (error) errors.push(text); display(text, error); }, {
         hold(text, detail) { errors.push(text); display.hold(text, detail); }, release: display.release
     });
-    const context = vm.createContext({ isFtMode, $, state, performance, updateStationBands() {}, refreshFavoriteBands() {}, radioDial:{refresh(){}}, renderStations() {}, renderKiwiThroughput, DVB_RATE: 8000000, dvb: { setRunning() {}, choices() {} }, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
+    const context = vm.createContext({ MIN_HZ, isFtMode, $, state, performance, updateStationBands() {}, refreshFavoriteBands() {}, radioDial:{refresh(){}}, renderStations() {}, renderKiwiThroughput, DVB_RATE: 8000000, dvb: { setRunning() {}, choices() {} }, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
         kiwiPicker: { setSocketBlocked(value) { events.push('blocked:' + value); } }, kiwiSourceName, kiwiNameDialog: { open: async name => name.slice(0, 20) },
         fetchKiwiStatus: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
         updateReceptionPanels() {}, signalCapture: { finish() {}, cancel() {}, kiwi() {} },
@@ -243,6 +244,18 @@ test('Fehler im Geraetedialog bleibt separat sichtbar, waehrend alter Empfang un
     assert.equal(f.dialog.open, true); assert.match(f.errorText.textContent, /picker unavailable/);
 });
 
+
+test('Kiwi-Wechsel behaelt 1 kHz nur im gemeldeten Empfangsbereich bei', async () => {
+    for (const [low,expected] of [[0,1000],[1000,1000],[100000,7100000]]) {
+        const f = ui({ playing:true });
+        f.state.hz = 1000;
+        await f.context.addKiwiSource({url:'http://receiver.example/',name:'Test',bands:[low,30000000]});
+        f.releaseGesture();
+        assert.equal(f.state.hz, expected);
+        assert.equal(f.state.playing, true);
+        assert.deepEqual(f.errors, []);
+    }
+});
 
 test('Kiwi-Plus wechselt von USB, speichert ohne Duplikate und startet nach der Statuspruefung', async () => {
     const f = ui({ playing: true }), row = { url: 'http://receiver.example/', name: 'Kiwi test', loc: 'Berlin Deutschland', gps: [52.5, 13.4], bands: [0, 30000000] };

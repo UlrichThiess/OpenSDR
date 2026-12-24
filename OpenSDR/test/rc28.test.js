@@ -143,7 +143,9 @@ test('RC-28 sammelt Impulse, wahrt Schrittweite und Bandgrenzen und verwirft ver
     queue.clear();
     assert.equal(run, null);
     assert.equal(tuned.length, 1);
-    assert.equal(dialTarget(100002, -1000), 100000);
+    assert.equal(dialTarget(100002, -1000), 99002);
+    assert.equal(dialTarget(1002, -1000), 1000);
+    assert.equal(dialTarget(100002, -1000, [100000, 30e6]), 100000);
     assert.equal(dialTarget(1766000000, 1000), 1766000000);
     assert.equal(dialTarget(29999999, 100, [100000, 30e6]), 30e6);
 });

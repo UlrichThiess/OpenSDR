@@ -458,7 +458,7 @@ export const english = {
     'und': 'and', 'Empfang erfolgt lokal im Browser · Kein SDR-Server': 'Reception runs locally in the browser · No SDR server',
     '1,024 MS/s': '1.024 MS/s', '2,048 MS/s': '2.048 MS/s', '2,4 MS/s': '2.4 MS/s',
     'RDS-Synchronisation gefunden · warte auf Sendername.': 'RDS synchronised · waiting for station name.',
-    'Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.': 'Enter a frequency between 0.1 and 1766 MHz.', 'Suche RDS-Signal bei 57 kHz …': 'Searching for the 57 kHz RDS signal …',
+    'Bitte eine Frequenz zwischen 1 kHz und 1766 MHz eingeben.': 'Enter a frequency between 1 kHz and 1766 MHz.', 'Suche RDS-Signal bei 57 kHz …': 'Searching for the 57 kHz RDS signal …',
     'RDS steht nur im WFM-Modus zur Verfügung.': 'RDS is only available in WFM mode.', 'Noch keine gültigen RDS-Gruppen.': 'No valid RDS groups yet.',
     'Warte auf IQ-Daten vom Empfänger.': 'Waiting for IQ data from the receiver.',
     'Noch kein gültiges RDS. Sender exakt abstimmen und Signal/Verstärkung prüfen; nicht jeder Sender sendet RDS.': 'No valid RDS yet. Tune the station accurately and check signal/gain; not every station broadcasts RDS.',

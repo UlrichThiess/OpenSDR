@@ -1,3 +1,4 @@
+import { MIN_HZ } from './frequency.js';
 import { sstvWidth } from './sstv/channels.js';
 import { isFtMode } from './ft8/modes.js';
 import areas, { dxAreaKey } from './dx-areas.js';
@@ -41,7 +42,7 @@ export function dxRows(spots, now) {
         if (spot?.source !== 'cluster' || !Number.isSafeInteger(spot.id)) continue;
         const station = clean(spot.callsign).toUpperCase(), hz = Math.round(Number(spot.frequency_mhz) * 1e6);
         const at = Date.parse(spot.spotted_utc);
-        if (!/^[A-Z0-9/.-]{2,24}$/.test(station) || !/\d/.test(station) || !(hz >= 1e5 && hz <= 250e9) ||
+        if (!/^[A-Z0-9/.-]{2,24}$/.test(station) || !/\d/.test(station) || !(hz >= MIN_HZ && hz <= 250e9) ||
             !(at > now - lifetime && at <= now + 60000)) continue;
         const format = clean(spot.mode).toUpperCase().slice(0, 16), mode = spotMode(format, hz);
         const spotter = clean(spot.spotter), comment = clean(spot.comment), operator = clean(spot.qth);

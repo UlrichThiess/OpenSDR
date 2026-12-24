@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.5.0.9 – Empfang ab 1 kHz
+
+- Die Frequenz lässt sich bis **1 kHz (0,001 MHz)** einstellen, auch per Zifferntasten, Spektrum und RC-28. Favoriten und die letzte Empfangsfrequenz bleiben unter 100 kHz erhalten. Bei KiwiSDR gilt zusätzlich der vom Empfänger gemeldete Bereich.
+
 ## 2.5.0.8 – SSTV in der Senderliste
 
 - Für die 21 festen SSTV-Frequenzen steht **SSTV** in der Spalte **Sender**. Die Spalte **Sprache** zeigt **LSB**, **USB** oder **FM**. Die Radioskala behält die vollständige Beschriftung.

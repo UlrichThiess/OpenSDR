@@ -80,6 +80,9 @@ test('USB-Adapter erhaelt logische Frequenz und Metadaten bei Abstimmung, Rate u
     await source.startReceiving();
     block = await source.readSamples(1);
     assert.ok(block.I[0] > .16); // Kein Filterzustand aus dem vorherigen Empfang.
+    await source.setCenterFrequency(1000);
+    assert.equal(frequency, 1000 + 2048000 / 32);
+    assert.equal((await source.readSamples(1)).frequency, 1000);
     for (const hz of [100000, 28799000, 28800000, 1766000000]) {
         await source.setCenterFrequency(hz);
         assert.ok(frequency >= 100000 && frequency <= 1766000000);

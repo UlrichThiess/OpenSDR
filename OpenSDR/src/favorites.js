@@ -1,3 +1,4 @@
+import { MIN_HZ, MAX_HZ } from './frequency.js';
 import { t, tr, locale } from './i18n.js';
 import { rttyProfiles, rttyMargin } from './rtty.js';
 import { normalizeAudioFilter } from './audio-filter.js';
@@ -28,7 +29,7 @@ function normalizeRttySettings(value) {
 }
 export function normalizeFavorites(value) {
     if (!Array.isArray(value)) return [];
-    return value.filter((row) => row && Number.isFinite(row.hz) && row.hz >= 100000 && row.hz <= 1766000000 && typeof row.name === 'string' && row.name.trim())
+    return value.filter((row) => row && Number.isFinite(row.hz) && row.hz >= MIN_HZ && row.hz <= MAX_HZ && typeof row.name === 'string' && row.name.trim())
         .map(row => {
             const mode = ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'FT4/FT8', 'FT4', 'FT8', 'DAB', 'DVB'].includes(row.mode) ? row.mode : 'AM';
             const preset = { name:row.name.trim().slice(0,32), hz:Math.round(row.hz), mode };

@@ -1,3 +1,4 @@
+import { MIN_HZ, MAX_HZ } from '../src/frequency.js';
 import { catalogBands, isCatalog } from '../src/amateur.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -240,7 +241,7 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
     $('sample-rate').value = '2048000';
     const calls = [];
     const app = runInNewContext(code + '({updateStationBands, setStationBands, wireStationBands, followStationBand})', {
-        state, rfZoom, MAX_HZ:1766e6, bandSettings, bandCenter, catalogBands, isCatalog, bandGroups, bandForStation, stationBandHelp, stationBandName, $,
+        state, rfZoom, MIN_HZ, MAX_HZ, bandSettings, bandCenter, catalogBands, isCatalog, bandGroups, bandForStation, stationBandHelp, stationBandName, $,
         Option:class {}, isKiwi:()=>false, t:v=>v, bandRegion:()=>'1', bandCountry:()=>'DE',
         favoriteBandPlan:()=>matchingBands('all','','1','DE'), radioDial:{refresh(){}},
         wireBandPicker(trigger,popup,read,select) { assert.equal(trigger,button); options=read; pick=select; return () => opens++; },

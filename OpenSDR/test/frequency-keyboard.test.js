@@ -50,7 +50,7 @@ function fixture(t) {
     const elements = { 'frequency-digits': digits, 'frequency-editor': editor, frequency: input };
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const code = main.slice(main.indexOf('function wireFrequencyEditor('), main.indexOf('\nfunction wireControls('));
-    runInNewContext(code + '\nwireFrequencyEditor();', { $: id => elements[id], document, state, tune,
+    runInNewContext(code + '\nwireFrequencyEditor();', { MIN_HZ, MAX_HZ, $: id => elements[id], document, state, tune,
         formatMHz: hz => String(hz / 1e6).replace('.', ','), showMessage: text => { message = text; }, t: text => text });
     return { document, panel, digits, editor, input, buttons, state, Element, render, tune,
         get tunings() { return tunings; }, get message() { return message; } };
@@ -135,6 +135,27 @@ test('F respektiert Texteingaben, modale Dialoge und Browser-Kuerzel; F2 und Val
     f.input.fire('keydown', { key: 'Escape' }); assert.equal(f.message, ''); assert.equal(f.editor.hidden, true);
     f.digits.fire('contextmenu'); assert.equal(f.editor.hidden, false);
     f.input.value = '100.5'; f.input.fire('blur'); assert.equal(f.state.hz, 100500000); assert.equal(f.editor.hidden, true);
+});
+
+test('MHz-Eingabe und Zifferntasten reichen bis 1 kHz und weisen 999 Hz ab', t => {
+    const f = fixture(t);
+    for (const [value,hz] of [['0,0775',77500], ['0.0172',17200], ['0,001',1000]]) {
+        f.digits.fire('contextmenu');
+        f.input.value = value;
+        f.input.fire('keydown', { key:'Enter' });
+        assert.equal(f.state.hz, hz);
+        assert.equal(f.editor.hidden, true);
+    }
+    f.buttons[9].fire('keydown', { key:'ArrowDown' });
+    assert.equal(f.state.hz, 1000);
+    f.buttons[9].fire('keydown', { key:'ArrowUp' });
+    assert.equal(f.state.hz, 1001);
+    f.digits.fire('contextmenu');
+    f.input.value = '0,000999';
+    f.input.fire('keydown', { key:'Enter' });
+    assert.equal(f.state.hz, 1001);
+    assert.equal(f.input.hasAttribute('aria-invalid'), true);
+    assert.match(f.message, /1 kHz/);
 });
 
 test('RC-28 verschiebt die markierte Stelle ohne Frequenzsprung und respektiert die Grenzen', t => {

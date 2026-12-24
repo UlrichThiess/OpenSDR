@@ -1,3 +1,4 @@
+import { MIN_HZ, MAX_HZ } from './frequency.js';
 import { rc28Settings } from './rc28.js';
 import { normalizeKiwiSelection } from './kiwi-countries.js';
 import { normalizeKiwiReceivers } from './kiwi-directory.js';
@@ -134,7 +135,7 @@ export function normalizePreferences(value, now = new Date()) {
     // Der Sendeplan arbeitet minutengenau. Nur manuell gesetzte Sekunden gehoeren in die Sicherung.
     controls['station-time'] = !followNow && typeof input['station-time'] === 'string' && /^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(input['station-time']) ? input['station-time'] : iso.slice(11, 16);
     return {
-        version: 1, hz: range(config.hz, 100000, 1766000000, 99500000), mode,
+        version: 1, hz: range(config.hz, MIN_HZ, MAX_HZ, 99500000), mode,
         rc28: rc28Settings(config.rc28),
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         followNow, controls, kiwiReceivers, kiwiSelection: normalizeKiwiSelection(config.kiwiSelection), muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),

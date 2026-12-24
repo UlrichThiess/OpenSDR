@@ -97,6 +97,18 @@ test('WASM lehnt falsche Tuner-/Antennen-/Gain-Konfigurationen vor USB-Schreibzu
 });
 
 
+test('RSPduo startet und wechselt ab 1 kHz auf beiden SMA-Eingaengen und High-Z', async () => {
+    for (const [tuner, antenna] of [[1,0],[1,1],[2,0]]) {
+        const { module:m, call } = await core();
+        assert.equal(await call('rsp_start',[2048000,1000,tuner,antenna,3,40,0,0,0,0,0,0]),0,m.UTF8ToString(m._rsp_error()));
+        for (const hz of [77500,17200,1000]) {
+            assert.equal(await call('rsp_tune',[hz,3]),0,m.UTF8ToString(m._rsp_error()));
+        }
+        assert.notEqual(await call('rsp_tune',[999,3]),0);
+        await call('rsp_stop');
+    }
+});
+
 test('WASM-Regelung und Tuner-1-Hi-Z starten mit gueltigen Einstellungen', async () => {
     const {module:m,call}=await core();
     assert.equal(await call('rsp_start',[2048000,7100000,1,1,3,40,1,0,0,1,1,1]),0);

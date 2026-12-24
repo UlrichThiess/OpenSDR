@@ -24,6 +24,21 @@ test('Favoriten starten leer; eigene Eintraege bleiben beim erneuten Laden erhal
     assert.deepEqual(normalizeFavorites(JSON.parse(JSON.stringify(favorites))), favorites);
 });
 
+test('Abstimmung, gespeicherte Frequenz und Favoriten reichen bis 1 kHz', () => {
+    assert.equal(MIN_HZ, 1000);
+    assert.equal(changeDigit(100000, 3, -1), 99000);
+    assert.equal(panFrequency(100000, 99, 100, 100000, 1000), 1000);
+    assert.equal(pointFrequency(51000, 0, 100000, 1), 1000);
+    assert.equal(snapFrequency(-1, 1), 1000);
+    for (const hz of [1000, 17200, 77500, 99999]) {
+        const preset = { name:'Test', hz, mode:'CW' };
+        assert.equal(normalizePreferences({hz}).hz, hz);
+        assert.deepEqual(normalizeFavorites([preset]), [preset]);
+    }
+    assert.equal(normalizePreferences({hz:999}).hz, 1000);
+    assert.deepEqual(normalizeFavorites([{name:'Test',hz:999,mode:'CW'}]), []);
+});
+
 test('Favoriten lassen sich vor/zurueck sortieren, herausziehen oder unveraendert abbrechen', () => {
     const items = ['A', 'B', 'C'];
     assert.deepEqual(dropFavorite(items, 0, 2), ['B', 'C', 'A']);

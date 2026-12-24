@@ -489,11 +489,11 @@ function setAxes() {
 }
 
 async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rttySettings, fromList = false, byDial = false } = {}) {
-    if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(100000, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
+    if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(MIN_HZ, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
         showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
     }
-    if (!Number.isFinite(hz) || hz < 100000 || hz > 1766000000) {
-        showMessage(t('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.'), true);
+    if (!Number.isFinite(hz) || hz < MIN_HZ || hz > MAX_HZ) {
+        showMessage(t('Bitte eine Frequenz zwischen 1 kHz und 1766 MHz eingeben.'), true);
         $('frequency').value = formatMHz(state.hz);
         return;
     }
@@ -959,7 +959,7 @@ async function switchSource(value, { start = false } = {}) {
             if (!KIWI_MODES.includes(state.mode)) changeMode('AM', 6000);
             else changeMode(state.mode, Number($('bandwidth').value));
             const range = selectedKiwi().bands;
-            if (state.hz < Math.max(100000, range[0]) || state.hz > range[1]) await tune(Math.max(100000, range[0], Math.min(7100000, range[1])));
+            if (state.hz < Math.max(MIN_HZ, range[0]) || state.hz > range[1]) await tune(Math.max(MIN_HZ, range[0], Math.min(7100000, range[1])));
         } else {
             $('sample-rate').value = state.mode === 'DVB' && receiverSource() !== 'usb' ? String(DVB_RATE) : value === 'demo' ? '1024000' : state.mode === 'DAB' ? '2048000' : $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
             await radio.setSampleRate(Number($('sample-rate').value));
@@ -1233,7 +1233,7 @@ function updateStationBands() {
             // Die Verzeichnisse oeffnen banduebergreifend, auch bei regionalen Sonderfrequenzen.
             if (isCatalog(id)) {
                 members.unshift({ group:id, id:'all', name:'Alle Bänder', allBands:true });
-                ranges.splice(0, ranges.length, { low:100000, high:250e9 });
+                ranges.splice(0, ranges.length, { low:MIN_HZ, high:250e9 });
             }
             stationAreas.set(id, { id, name, members, ranges, timeSignals: members.find(b => b.timeSignals)?.timeSignals });
             area.add(new Option(t(name), id));
@@ -1808,9 +1808,9 @@ function wireFrequencyEditor() {
     const finish = (commit, focusDigits) => {
         if (!editing) return;
         const hz = Number(input.value.trim().replace(',', '.')) * 1e6;
-        if (commit && (!Number.isFinite(hz) || hz < 100000 || hz > 1766000000)) {
+        if (commit && (!Number.isFinite(hz) || hz < MIN_HZ || hz > MAX_HZ)) {
             input.setAttribute('aria-invalid', 'true');
-            showMessage(t('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.'), true);
+            showMessage(t('Bitte eine Frequenz zwischen 1 kHz und 1766 MHz eingeben.'), true);
             if (focusDigits) input.focus();
             return;
         }
@@ -1989,7 +1989,7 @@ function wireControls() {
         }
         const hz = Number($('favorite-frequency').value.trim().replace(',', '.')) * 1e6;
         if (!Number.isFinite(hz) || hz < MIN_HZ || hz > MAX_HZ) {
-            event.preventDefault(); $('favorite-frequency').setCustomValidity(t('Bitte eine Frequenz zwischen 0,1 und 1766 MHz eingeben.')); $('favorite-frequency').reportValidity(); return;
+            event.preventDefault(); $('favorite-frequency').setCustomValidity(t('Bitte eine Frequenz zwischen 1 kHz und 1766 MHz eingeben.')); $('favorite-frequency').reportValidity(); return;
         }
         const preset = { name: name.slice(0, 32), hz: Math.round(hz), mode: $('favorite-mode').value };
         if ((preset.mode === 'DAB' || preset.mode === 'DVB') && preset.mode === favoriteDraft.preset.mode && preset.hz === favoriteDraft.preset.hz && Number.isInteger(favoriteDraft.preset.service)) preset.service = favoriteDraft.preset.service;

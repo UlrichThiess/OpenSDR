@@ -1,5 +1,5 @@
 import { tr, locale, groupSeparator } from './i18n.js';
-export const MIN_HZ = 100000;
+export const MIN_HZ = 1000;
 export const MAX_HZ = 1766000000;
 const clamp = (hz) => Math.max(MIN_HZ, Math.min(MAX_HZ, hz));
 

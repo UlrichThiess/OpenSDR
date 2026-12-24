@@ -1,3 +1,4 @@
+import { MIN_HZ, MAX_HZ } from '../src/frequency.js';
 import { isFtMode } from '../src/ft8/modes.js';
 import { catalogBands, isCatalog } from '../src/amateur.js';
 import test from 'node:test';
@@ -401,9 +402,9 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     const state = {hz:97000000, mode:'WBFM'};
     let refreshed = 0;
     const app = runInNewContext(code + '({ updateStationBands, setStationBands, renderStations, updateStationSchedule, searchStations, tuneStationSearch, selectStationBand, followStationBand, stationBands, displayStationBand })', {
-        radioDial:{refresh(){refreshed++;}}, searchFrequency, dialPlan, modeAtFrequency,
+        MIN_HZ, radioDial:{refresh(){refreshed++;}}, searchFrequency, dialPlan, modeAtFrequency,
         tune:async (hz, {mode,station}) => {
-            if (hz < 100000 || hz > 1766000000) return;
+            if (hz < MIN_HZ || hz > MAX_HZ) return;
             state.hz = hz;
             state.tunedStation = station;
             if (mode) state.mode = mode;
@@ -541,7 +542,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         section('async function tunePreset(', 'const favoriteBandPlan =') +
         section('function selectedDigitalService(', '// Skala und Senderliste') +
         '({stationElement, digitalStationElement, tune, tunePreset})', {
-        isFtMode, $, state, stationMode, stationCovers, stationLanguageTime:new Date(), stationFocusHz:null,
+        MIN_HZ, MAX_HZ, isFtMode, $, state, stationMode, stationCovers, stationLanguageTime:new Date(), stationFocusHz:null,
         document:{createElement:()=>({...element(),addEventListener(key,fn){this[key]=fn;}})},
         window:{scrollTo:noop}, stationCells:button=>button, locatorCenter:noop,
         rtty:{sync:noop}, isKiwi:()=>false, showMessage:noop, t, receiverSource:()=>'demo', changeMode:(mode,width)=>{state.mode=mode; $('bandwidth').value=String(width);},
@@ -695,6 +696,14 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         assert.equal(radius.checked,true);
         assert.equal($('station-spectrum').checked,true);
     }
+    assert.equal(await enter('1 kHz'),true);
+    assert.equal(state.hz,1000);
+    assert.equal($('station-search').value,'');
+    assert.equal(await enter('999 Hz'),true);
+    assert.equal(state.hz,1000);
+    assert.equal($('station-search').value,'999 Hz');
+    $('station-search').value = '';
+    app.searchStations();
     $('panel-content-stations').hidden = true;
     const follow = (hz, group, id, kind) => {
         state.hz = hz;
