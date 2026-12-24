@@ -190,7 +190,7 @@ Grün steht für stabilen Empfang. Gelb weist unter anderem auf schwankende Date
 
 Die Statusabfrage und die WebSockets für Audio und Wasserfall laufen direkt zwischen Browser und KiwiSDR. Bei HTTP öffnet **HTTP-Zugriff prüfen** (gelb) oder **Zugriff blockiert** (rot) eine Anleitung. Alternativ **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und in Chrome öffnen. HTTP bleibt unverschlüsselt. [Direktverbindung und Datenschutz](../docs/kiwisdr.md).
 
-**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für CW, SSTV, Wetterfax, NAVTEX/SITOR-B und PSK sowie DMR für digitalen Sprechfunk. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
+**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für CW, Wetterfax, NAVTEX/SITOR-B und PSK sowie DMR für digitalen Sprechfunk. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
 
 
 ## Starten
