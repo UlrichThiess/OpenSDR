@@ -19,6 +19,7 @@ export function dialMode(mode) {
 }
 
 export function stationLanguage(row, date = new Date()) {
+    if (row.mode === 'DCF77') return 'DCF77';
     if (row.band === 'beacons' && row.source === 'EiBi') return stationMode(row);
     if (!Number.isFinite(row.start) || row.band === 'time') return row.language || '';
     const live = (row.sources || [row]).filter(source => !source.languageCode?.startsWith('-') && isOnAir(source, date));

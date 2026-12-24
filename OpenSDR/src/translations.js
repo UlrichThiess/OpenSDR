@@ -493,7 +493,7 @@ const rows = [
     ["Empfang erfolgt lokal im Browser · Kein SDR-Server", "Réception locale dans le navigateur · Sans serveur SDR", "Ricezione locale nel browser · Nessun server SDR"],
     ["1,024 MS/s", "1,024 MS/s", "1,024 MS/s"], ["2,048 MS/s", "2,048 MS/s", "2,048 MS/s"], ["2,4 MS/s", "2,4 MS/s", "2,4 MS/s"],
     ["RDS-Synchronisation gefunden · warte auf Sendername.", "RDS synchronisé · attente du nom de la station.", "RDS sincronizzato · in attesa del nome dell’emittente."],
-    ["Bitte eine Frequenz zwischen 1 kHz und 1766 MHz eingeben.", "Saisir une fréquence entre 1 kHz et 1766 MHz.", "Inserisci una frequenza tra 1 kHz e 1766 MHz."],
+    ["Bitte eine Frequenz zwischen 1 kHz und {0} MHz eingeben.", "Saisir une fréquence entre 1 kHz et {0} MHz.", "Inserisci una frequenza tra 1 kHz e {0} MHz."],
     ["Suche RDS-Signal bei 57 kHz …", "Recherche du signal RDS à 57 kHz …", "Ricerca del segnale RDS a 57 kHz …"],
     ["RDS steht nur im WFM-Modus zur Verfügung.", "Le RDS est disponible uniquement en mode WFM.", "L’RDS è disponibile solo in modo WFM."],
     ["Noch keine gültigen RDS-Gruppen.", "Aucun groupe RDS valide pour le moment.", "Nessun gruppo RDS valido."],

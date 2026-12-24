@@ -562,6 +562,16 @@ main { padding: 6px 0; min-width: 0; }
 #ft8-text small { font-size: 11px; color: #a7bdca; white-space: pre; }
 #ft8-text span { flex: 1 1 22ch; min-width: 0; }
 #ft8-text .cq { color: #67e1b5; }
+.dcf77-card { display: grid; gap: 7px; padding: 9px; font-variant-numeric: tabular-nums; color: #b7cbdc; background: #101e2b; }
+#dcf-clock { color: #def5fc; font-size: 22px; font-weight: 600; letter-spacing: .03em; text-align: center; }
+.dcf-details { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; font-size: 11px; }
+#dcf-width { white-space: nowrap; }
+#dcf-status[data-state=locked] { color: #71edce; }
+#dcf-status:is([data-state=invalid],[data-state=lost]) { color: #ffba73; }
+#dcf-bits { display: flex; align-items: end; gap: 1px; height: 13px; }
+#dcf-bits i { flex: 1; background: #395065; height: 3px; }
+#dcf-bits [data-bit="0"] { background: #8dbedf; height: 7px; }
+#dcf-bits [data-bit="1"] { background: #55e5c4; height: 13px; }
 .dock-panel[data-panel=sstv] { height: 330px; min-height: 190px; }
 .sstv-card { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; gap: 8px; padding: 8px; }
 .sstv-screen { flex: 1; min-height: 0; background: #09121d; border: 1px solid #293d51; border-radius: 5px; overflow: hidden; }

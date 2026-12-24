@@ -195,7 +195,7 @@ test('RC-28 animiert nur die Ansicht, steuert den Tuner direkt an und kehrt ohne
     const source = main.slice(main.indexOf('async function tune('), main.indexOf('function changeMode('));
     const tracked = [];
     const tune = vm.runInNewContext(source + 'tune', {
-        MIN_HZ, MAX_HZ, isFtMode, followStationBand:() => tracked.push(state.hz),
+        MIN_HZ, activeMaxHz:()=>MAX_HZ, isFtMode, followStationBand:() => tracked.push(state.hz),
         state, DialPan, dialSave:null, setTimeout:idle, clearTimeout:idle, performance:{now:()=>now}, plotSpan:()=>96000, isKiwi:()=>false, receiverSource:()=>'usb',
         $:()=>({}), formatMHz:String, renderDigits:idle, renderPresets:{refreshActive:idle}, cancelDabSearch:idle,
         dabView:null, dvb:null, dab:{reset:idle}, rds:{reset:idle}, clearRds:idle, audioPlayer:{reset:idle},

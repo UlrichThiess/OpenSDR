@@ -1,3 +1,5 @@
+import { Dcf77Demo } from './dcf77/demo.js';
+import { dcfFrequency } from './dcf77/decoder.js';
 import { SstvDemo } from './sstv/demo.js';
 import { ftProtocols, ftWindows, isFtMode } from './ft8/modes.js';
 import { channels } from './dvb/channels.js';
@@ -68,7 +70,7 @@ export class DemoSource {
 
     async setSampleRate(rate) { this.rate = rate; return rate; }
     async setCenterFrequency(frequency) {
-        if (frequency !== this.frequency) this.sstv = null;
+        if (frequency !== this.frequency) this.sstv = this.dcf77 = null;
         this.frequency = frequency;
         // An bekannten Einstiegen das zugehoerige Testsignal, sonst beide.
         const modes = ftWindows.filter(w => w.hz === frequency).map(w => w.mode);
@@ -76,7 +78,7 @@ export class DemoSource {
         return frequency;
     }
     async setParameter(name, value) { return value; }
-    async startReceiving() { this.sstv = null; this.closed = false; this.nextAt = performance.now(); }
+    async startReceiving() { this.sstv = this.dcf77 = null; this.closed = false; this.nextAt = performance.now(); }
     async close() { this.closed = true; this.dabDemo.close(); }
 
     async readSamples(length) {
@@ -105,6 +107,12 @@ export class DemoSource {
             return { I, Q, frequency };
         }
         const mode = this.getMode();
+        if (mode === 'DCF77' && this.frequency === dcfFrequency) {
+            this.dcf77 ??= new Dcf77Demo();
+            this.dcf77.read(I,this.rate);
+            return { I,Q,frequency:this.frequency };
+        }
+        this.dcf77 = null;
         if (mode === 'SSTV') {
             if (this.frequency === 14230000) {
                 this.sstv ??= new SstvDemo();

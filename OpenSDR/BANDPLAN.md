@@ -10,7 +10,7 @@ Die Listen in `src/bands.js` und `src/band-plans.js` sind eine eigene Zusammenst
 - BOS-, Flugfunk- und Seefunkbereichshüllen enthalten teilweise andere Nutzungen oder Lücken. Einträge mit einzelnen Datenfrequenzen (NAVTEX, ADS-B) enthalten einen kleinen Anzeigeausschnitt um die Mittenfrequenz, keine eigene Bandzuweisung.
 - Grenzen und Bandnamen sind keine Kanalraster. Die Dezimalstelle der Frequenzanzeige bestimmt weiterhin die Abstimmschritte. Die Frequenzachse zeigt die Trägerfrequenz. Die Radioskala ergänzt im Flugfunk die Kanalbezeichnung im Detailfenster.
 
-Alle Einträge liegen lokal vor. OpenSDR lässt sich von **1 kHz bis 1766 MHz** abstimmen. Der [RSPduo](https://sdrplay.com/product/rspduo/) unterstützt 1 kHz an beiden SMA-Eingängen sowie am High-Z-Eingang. Bei KiwiSDR gilt zusätzlich der vom Empfänger angegebene Frequenzbereich. Die vollständigen HAM-Daten bleiben im Katalog für eine spätere Erweiterung des Empfängerbereichs enthalten. Web RTL-SDR 3.0.7 stellt über die öffentliche `RtlDevice`-Schnittstelle keine tatsächlichen Modellgrenzen bereit; deshalb wird keine automatische Stick-Erkennung vorgetäuscht. Insbesondere tiefe Frequenzen benötigen einen geeigneten HF-Eingang, einen passenden Tuner oder Direct Sampling.
+Alle Einträge liegen lokal vor. Der [RSPduo](https://sdrplay.com/product/rspduo/) unterstützt **1 kHz bis 2 GHz** an beiden SMA-Eingängen und **1 kHz bis 30 MHz** am High-Z-Eingang. Für RTL-SDR liegt die obere Abstimmgrenze in OpenSDR bei **1766 MHz**. Bei KiwiSDR gilt zusätzlich der vom Empfänger angegebene Frequenzbereich. Die vollständigen HAM-Daten bleiben im Katalog für eine spätere Erweiterung des Empfängerbereichs enthalten. Web RTL-SDR 3.0.7 stellt über die öffentliche `RtlDevice`-Schnittstelle keine tatsächlichen Modellgrenzen bereit; deshalb wird keine automatische Stick-Erkennung vorgetäuscht. Insbesondere tiefe Frequenzen benötigen einen geeigneten HF-Eingang, einen passenden Tuner oder Direct Sampling.
 
 Im Fenster **Bandwahl / Senderliste** zeigt jede Zeile im Menü **Band** beim Überfahren die Bandgrenzen bis einschließlich 1.000 kHz in kHz und darüber in MHz. Die Bereichswahl öffnet das Menü mit den zugehörigen Bändern. Erst die Wahl eines Bands schaltet den Listenfilter **Spektrum** aus und übernimmt die Bandmitte, die Betriebsart mit ihrer Filterbreite und den passenden Zoom. Bei den USB-Kanälen im 60-m-Band gilt die hinterlegte Trägerfrequenz. Übersteigt das Band die Abtastrate, bleibt nur ein Ausschnitt sichtbar. Die voreingestellte analoge Betriebsart ist eine praktische Empfangsvorgabe, kein vollständiger Betriebsartenplan. Für DAB und DVB lässt sich anschließend der konkrete Kanal auswählen. Für TETRA, AIS, ADS-B und GNSS zeigt die Bandwahl den fehlenden Decoder an.
 
@@ -34,6 +34,10 @@ Der Bereich bündelt gemeldete Hörfrequenzen. Die Grenzen dienen zum Suchen und
 | 9025 kHz | Einzelkanal mit 9 kHz Anzeigebreite | Presidential Pirate im lokalen Sendeplan |
 
 Der Filter berücksichtigt nur die ausgewählten Hörfrequenzen und die als „Pirate“ oder „Pirates“ gekennzeichneten Sendungen. **Zeitplan** blendet Beobachtungen und unregelmäßige Sendungen aus. Ausgangspunkt für die Abstimmung ist AM. Bei einzelnen Sendern kann USB sinnvoll sein.
+
+## DCF77
+
+**DCF77 Mainflingen** sendet auf **77,5 kHz**. OpenSDR ordnet dem EiBi-Eintrag die Betriebsart **DCF77** zu. Der Decoder wertet die Amplitudenabsenkungen nach dem [Zeitcode der PTB](https://www.ptb.de/cms/fileadmin/internet/fachabteilungen/abteilung_4/4.4_zeit_und_frequenz/pdf/2009_Bauch_PTBM__DCF77.pdf) aus. Eine Absenkung von 100 ms steht für 0, eine von 200 ms für 1. In einer normalen Minute bleibt die Sekundenmarke bei Sekunde 59 aus.
 
 ## SSTV
 
@@ -59,7 +63,7 @@ Quellen für die Frequenzen sind das [SSTV-Handbuch, Kapitel 8](https://www.sstv
 
 ## FT4 und FT8
 
-Die Senderliste und die Radioskala verwenden dieselben USB-Abstimmfrequenzen aus `src/ft8/modes.js`. Die Einträge sind Empfangshinweise. Die Auswahl der Bänder hängt vom Landesprofil ab. Auf 60 m teilen sich beide Verfahren 5,357 MHz. Alle FT4- und FT8-Einträge aktivieren die gemeinsame Taste **FT4 / FT8**. Beide Decoder laufen auf jeder eingestellten Frequenz parallel. Auf 80 m endet die Markierung für FT8 bei 3,575 MHz, damit die anschließende FT4-Markierung einzeln anwählbar bleibt. Die Empfangsbandbreite bleibt jeweils 3 kHz. Oberhalb der Abstimmgrenze von 1.766 MHz dienen die Einträge nur als Verzeichnis.
+Die Senderliste und die Radioskala verwenden dieselben USB-Abstimmfrequenzen aus `src/ft8/modes.js`. Die Einträge sind Empfangshinweise. Die Auswahl der Bänder hängt vom Landesprofil ab. Auf 60 m teilen sich beide Verfahren 5,357 MHz. Alle FT4- und FT8-Einträge aktivieren die gemeinsame Taste **FT4 / FT8**. Beide Decoder laufen auf jeder eingestellten Frequenz parallel. Auf 80 m endet die Markierung für FT8 bei 3,575 MHz, damit die anschließende FT4-Markierung einzeln anwählbar bleibt. Die Empfangsbandbreite bleibt jeweils 3 kHz. Oberhalb der Abstimmgrenze des gewählten Empfängers dienen die Einträge nur als Verzeichnis.
 
 - Kurzwelle bis UHF einschließlich regionaler Alternativen auf 2 m nach [PA8S](https://www.pa8s.nl/knowledge-base/frequencies-for-digital-modes) und [RSGB zu FT4 auf 160 m](https://www.rsgbcc.org/hf/information/ft4_tips_and_hints.pdf).
 - 8 m, VHF, UHF und höhere Frequenzen nach [VERON zu 40 MHz](https://vhf-uhf.veron.nl/40-mhz-de-8m-band/), [VERON zur Betriebspraxis](https://vhf-uhf.veron.nl/frequenties/operating/) und [DARC zur VHF-UHF-Aktivität](https://www.darc.de/der-club/referate/conteste/ct-kalender/ukw-conteste/vhf-uhf-ft8-activity/).
@@ -245,7 +249,7 @@ Die neuen Länderprofile ergänzen HAM-Empfangsbereiche bis 1766 MHz. Frankreich
 
 Regionale Unterschiede betreffen unter anderem 160/80/40/6/2 m und 70 cm sowie LW, MW, UKW und einzelne KW-Rundfunkbänder. Nationale Leistungsvorgaben und Lizenzklassen werden nicht abgebildet. Lücken bleiben als getrennte Teilbereiche erhalten. BOS und Freenet bleiben auf das deutsche Profil beschränkt. DAB und DVB-T2 zeigen in Europa das gemeinsame Raster. Die Auswahl ist kein weltweites Verzeichnis aller Funkdienste. PMR/LPD und die ausgewählten 433-/868-MHz-SRD-Bereiche bleiben auf Region 1 beschränkt.
 
-Die nationalen Anpassungen gelten für den aktuellen Anwendungsbereich bis 1766 MHz. Höhere HAM-Einträge stammen weiterhin aus dem deutschen Ausgangskatalog und bleiben ausgeblendet. Vor einer Erweiterung der Hardwaregrenzen müssen auch diese national angepasst werden. Die Senderliste bleibt unabhängig davon EiBi weltweit und OnAir-UKW Deutschland.
+Die nationalen Anpassungen gelten bis 1766 MHz. Höhere HAM-Einträge stammen weiterhin aus dem deutschen Ausgangskatalog und bleiben ausgeblendet. Vor einer Erweiterung der Hardwaregrenzen müssen auch diese national angepasst werden. Die Senderliste bleibt unabhängig davon EiBi weltweit und OnAir-UKW Deutschland.
 
 ## Primärquellen
 

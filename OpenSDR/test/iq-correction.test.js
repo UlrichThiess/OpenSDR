@@ -138,3 +138,31 @@ test('RSPduo-Moduswechsel zentriert DAB und stellt den AM-Offset danach wieder h
     digital = false; await source.setParameter('iq_offset_mode',false);
     assert.equal(hardware,178416000);
 });
+
+test('Der I/Q-Versatz bleibt auch bei 2 GHz und beim Wechsel auf High-Z im Empfangsbereich', async () => {
+    const { receiverMaximum, MAX_HZ } = await import('../src/frequency.js');
+    const { normalizeFavorites } = await import('../src/favorites.js');
+    const { normalizePreferences } = await import('../src/preferences.js');
+    assert.equal(MAX_HZ,2e9);
+    assert.equal(receiverMaximum('rtl'),1766e6);
+    assert.equal(receiverMaximum('sdrplay','2','hiz'),2e9);
+    const preset = {hz:2e9,name:'SMA',mode:'USB'};
+    assert.deepEqual(normalizeFavorites([preset,{...preset,hz:2e9+1}]),[preset]);
+    assert.equal(normalizePreferences(preset).hz,2e9);
+    let antenna = 'sma', hardware;
+    const source = new DcCorrectedSource({
+        async setSampleRate(rate) {return rate;},
+        async setCenterFrequency(hz) {hardware=hz;return hz;},
+        async setParameter(){},
+    },undefined,()=>receiverMaximum('sdrplay','1',antenna));
+    await source.setSampleRate(2048000);
+    assert.equal(await source.setCenterFrequency(2e9),2e9);
+    assert.equal(hardware,2e9-64000);
+    await assert.rejects(source.setCenterFrequency(2e9+1),RangeError);
+    await source.setCenterFrequency(30e6);
+    assert.equal(hardware,30e6+64000);
+    antenna = 'hiz';
+    await source.setParameter('rsp_config',0);
+    assert.equal(hardware,30e6-64000);
+    await assert.rejects(source.setCenterFrequency(30e6+1),RangeError);
+});

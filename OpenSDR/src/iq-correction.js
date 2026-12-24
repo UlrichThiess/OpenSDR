@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
+import { RTL_MAX_HZ, frequencyWarning } from './frequency.js';
 import { FrequencyShifter } from '@jtarrio/signals/dsp/filters.js';
 import { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
 
@@ -28,7 +29,8 @@ export class IqCorrection {
 }
 
 export class DcCorrectedSource {
-    constructor(source, getOffset = rate => rate / 32) {
+    constructor(source, getOffset = rate => rate / 32, getMaximum = () => RTL_MAX_HZ) {
+        this.getMaximum = getMaximum;
         this.getOffset = getOffset;
         this.source = source;
         this.rate = 1024000;
@@ -48,7 +50,9 @@ export class DcCorrectedSource {
         let offset = this.getOffset(this.rate);
         // Nicht ueber die obere Bandgrenze oder die Direct-Sampling-Grenze
         // der unterstuetzten R8xx-Tuner hinweg abstimmen.
-        const upper = frequency < 28800000 ? 28800000 : 1766000000;
+        const maximum = this.getMaximum();
+        if (frequency > maximum) throw new RangeError(frequencyWarning(maximum));
+        const upper = maximum === RTL_MAX_HZ && frequency < 28800000 ? 28800000 : maximum;
         if (frequency + offset >= upper) offset = -offset;
         const hardware = await this.source.setCenterFrequency(frequency + offset);
         this.frequency = frequency;
@@ -62,6 +66,10 @@ export class DcCorrectedSource {
         if (name === 'iq_offset_mode') {
             if (this.frequency !== null) await this.setCenterFrequency(this.frequency);
             return value;
+        }
+        // Beim Wechsel auf High-Z auch den Hardwareversatz vor der USB-Konfiguration anpassen.
+        if (name === 'rsp_config' && this.frequency !== null && this.frequency + this.getOffset(this.rate) >= this.getMaximum()) {
+            await this.setCenterFrequency(this.frequency);
         }
         const result = await this.source.setParameter(name, value);
         this.current = null;

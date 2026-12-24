@@ -1,6 +1,19 @@
 import { tr, locale, groupSeparator } from './i18n.js';
 export const MIN_HZ = 1000;
-export const MAX_HZ = 1766000000;
+export const MAX_HZ = 2000000000;
+export const RTL_MAX_HZ = 1766000000;
+export const HI_Z_MAX_HZ = 30000000;
+
+export function receiverMaximum(kind, tuner, antenna) {
+    if (kind === 'rtl') return RTL_MAX_HZ;
+    if (kind === 'sdrplay' && tuner === '1' && antenna === 'hiz') return HI_Z_MAX_HZ;
+    return MAX_HZ;
+}
+
+export function frequencyWarning(maxHz) {
+    return tr`Bitte eine Frequenz zwischen 1 kHz und ${maxHz / 1e6} MHz eingeben.`;
+}
+
 const clamp = (hz) => Math.max(MIN_HZ, Math.min(MAX_HZ, hz));
 
 const kilohertz = new Intl.NumberFormat(locale, { useGrouping:false, maximumFractionDigits:3 });

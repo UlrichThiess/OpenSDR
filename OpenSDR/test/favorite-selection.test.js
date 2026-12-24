@@ -103,7 +103,7 @@ function favoriteDialog(directory = [], extra = {}) {
         section('function selectedDigitalService(', 'function digitalStationElement(') +
         section('function stationFilters(', 'function renderStations(') +
         '({tunePreset, tune, openFavoriteDialog, draft:()=>favoriteDraft.preset})', {
-        MIN_HZ, MAX_HZ, isFtMode, $, state, isCatalog, stationMode, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
+        MIN_HZ, activeMaxHz:()=>MAX_HZ, isFtMode, $, state, isCatalog, stationMode, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
         renderStations:noop, renderDigits:noop, followStationBand:noop, setAxes:noop, persistPreferences:noop,
         isKiwi:()=>false, cancelDabSearch:noop, updateReceiverControls:noop, renderPresets:{refreshActive:noop},
         dabView:{setFrequency:noop,selectedName:()=>'DAB Radio'}, dvb:{setFrequency:noop,station:()=>({id:42,label:'TV'})},

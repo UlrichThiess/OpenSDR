@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { initDigits, MIN_HZ, MAX_HZ } from '../src/frequency.js';
+import { initDigits, MIN_HZ, MAX_HZ, frequencyWarning } from '../src/frequency.js';
 
 function fixture(t) {
     const oldDocument = globalThis.document;
@@ -49,8 +49,8 @@ function fixture(t) {
     const buttons = digits.children.filter(child => child.tagName === 'button');
     const elements = { 'frequency-digits': digits, 'frequency-editor': editor, frequency: input };
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-    const code = main.slice(main.indexOf('function wireFrequencyEditor('), main.indexOf('\nfunction wireControls('));
-    runInNewContext(code + '\nwireFrequencyEditor();', { MIN_HZ, MAX_HZ, $: id => elements[id], document, state, tune,
+    const code = main.slice(main.indexOf('function wireFrequencyEditor('), main.indexOf('\nfunction updateUsbDeviceLabel('));
+    runInNewContext(code + '\nwireFrequencyEditor();', { MIN_HZ, activeMaxHz:()=>MAX_HZ, frequencyWarning, $: id => elements[id], document, state, tune,
         formatMHz: hz => String(hz / 1e6).replace('.', ','), showMessage: text => { message = text; }, t: text => text });
     return { document, panel, digits, editor, input, buttons, state, Element, render, tune,
         get tunings() { return tunings; }, get message() { return message; } };
@@ -130,7 +130,7 @@ test('F respektiert Texteingaben, modale Dialoge und Browser-Kuerzel; F2 und Val
     }
     f.document.modal = true; f.document.fire('keydown', { key: 'f' }); assert.equal(f.editor.hidden, true); f.document.modal = false;
     f.buttons[5].fire('keydown', { key: 'F2' }); assert.equal(f.editor.hidden, false);
-    f.input.value = '1767'; f.input.fire('keydown', { key: 'Enter' });
+    f.input.value = '2000,000001'; f.input.fire('keydown', { key: 'Enter' });
     assert.equal(f.state.hz, 99500123); assert.equal(f.input.hasAttribute('aria-invalid'), true); assert.equal(f.editor.hidden, false);
     f.input.fire('keydown', { key: 'Escape' }); assert.equal(f.message, ''); assert.equal(f.editor.hidden, true);
     f.digits.fire('contextmenu'); assert.equal(f.editor.hidden, false);
@@ -139,7 +139,7 @@ test('F respektiert Texteingaben, modale Dialoge und Browser-Kuerzel; F2 und Val
 
 test('MHz-Eingabe und Zifferntasten reichen bis 1 kHz und weisen 999 Hz ab', t => {
     const f = fixture(t);
-    for (const [value,hz] of [['0,0775',77500], ['0.0172',17200], ['0,001',1000]]) {
+    for (const [value,hz] of [['2000',2000000000], ['0,0775',77500], ['0.0172',17200], ['0,001',1000]]) {
         f.digits.fire('contextmenu');
         f.input.value = value;
         f.input.fire('keydown', { key:'Enter' });

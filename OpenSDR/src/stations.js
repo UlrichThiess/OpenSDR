@@ -61,9 +61,11 @@ function transmitterInfo(station, site = '') {
     return { siteLabel };
 }
 
-// Zeitzeichensender im 5-MHz-Fenster. Nur belegte Leistungen je Frequenz (BANDPLAN.md).
+// Zeitzeichensender mit bekannten Betriebsarten. Nur belegte Leistungen je Frequenz (BANDPLAN.md).
 function timeSignal(khz, station) {
     const call = station.split(' ')[0];
+    if (khz === 77.5 && call === 'DCF77') return { mode:'DCF77', width:100, format:'DCF77 (100 / 200 ms)',
+        aliases:'DCF 77 PTB Mainflingen Zeitzeichen Funkuhr' };
     if (khz === 4996 && call === 'RWM') return { band:'time', powerWatts:5000, siteLabel:'Taldom, Severny', station:'RWM Taldom', signalInfo:'CW · 1 Hz / 10 Hz' };
     if (khz !== 5000) return;
     if (call === 'WWV') return { band:'time', powerWatts:10000, siteLabel:'Fort Collins, Colorado', station:'WWV Colorado', signalInfo:t('Zeitansage mit Männerstimme'), aliases:'NIST' };
@@ -362,7 +364,7 @@ export function scheduledDay(days, utcDay) {
 }
 
 export function stationMode(row) {
-    if (row.local || row.world || row.rtty) return row.mode;
+    if (row.local || row.world || row.rtty || row.mode === 'DCF77') return row.mode;
     if (row.fm) return 'WBFM';
     // Empfang der getasteten Zeitzeichen und der Prager Pendelbake.
     if (row.languageCode === '-TS' && (row.station === 'OK0EPB Pendulum' || row.station === 'RWM Taldom')) return 'CW';

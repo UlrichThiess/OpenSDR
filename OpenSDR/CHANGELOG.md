@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.5.0.10 – DCF77 und RSPduo bis 2 GHz
+
+- **DCF77 Mainflingen** auf **77,5 kHz** lässt sich in der Senderliste, auf der Radioskala oder mit **T** auswählen. Das neue Fenster zeigt die Sekundenmarken, das Datum, MEZ oder MESZ und UTC. Ein Testsignal steht bereit.
+- Die beiden SMA-Eingänge des RSPduo lassen sich bis **2 GHz** abstimmen. Für High-Z gelten maximal **30 MHz**, für RTL-SDR weiterhin **1766 MHz**.
+
 ## 2.5.0.9 – Empfang ab 1 kHz
 
 - Die Frequenz lässt sich bis **1 kHz (0,001 MHz)** einstellen, auch per Zifferntasten, Spektrum und RC-28. Favoriten und die letzte Empfangsfrequenz bleiben unter 100 kHz erhalten. Bei KiwiSDR gilt zusätzlich der vom Empfänger gemeldete Bereich.

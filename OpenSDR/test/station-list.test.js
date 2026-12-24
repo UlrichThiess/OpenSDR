@@ -1,4 +1,4 @@
-import { MIN_HZ, MAX_HZ } from '../src/frequency.js';
+import { MIN_HZ, MAX_HZ, frequencyWarning } from '../src/frequency.js';
 import { isFtMode } from '../src/ft8/modes.js';
 import { catalogBands, isCatalog } from '../src/amateur.js';
 import test from 'node:test';
@@ -542,7 +542,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         section('async function tunePreset(', 'const favoriteBandPlan =') +
         section('function selectedDigitalService(', '// Skala und Senderliste') +
         '({stationElement, digitalStationElement, tune, tunePreset})', {
-        MIN_HZ, MAX_HZ, isFtMode, $, state, stationMode, stationCovers, stationLanguageTime:new Date(), stationFocusHz:null,
+        MIN_HZ, activeMaxHz:()=>MAX_HZ, frequencyWarning, isFtMode, $, state, stationMode, stationCovers, stationLanguageTime:new Date(), stationFocusHz:null,
         document:{createElement:()=>({...element(),addEventListener(key,fn){this[key]=fn;}})},
         window:{scrollTo:noop}, stationCells:button=>button, locatorCenter:noop,
         rtty:{sync:noop}, isKiwi:()=>false, showMessage:noop, t, receiverSource:()=>'demo', changeMode:(mode,width)=>{state.mode=mode; $('bandwidth').value=String(width);},
@@ -812,7 +812,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     radius.checked = true;
     alternatives('BBC');
     assert.equal(radius.checked,false);
-    await actions.stationElement({...bbc,khz:2000000}).click();
+    await actions.stationElement({...bbc,khz:2000001}).click();
     assert.equal(query.value,'BBC','Abgewiesene Abstimmung beendet die Suche nicht');
     await actions.stationElement(bbc).click();
     assert.equal(query.value,'','Auch bei unveraenderter Frequenz wird die Alternativsuche beendet');

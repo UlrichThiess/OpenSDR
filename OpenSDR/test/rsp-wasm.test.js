@@ -109,6 +109,18 @@ test('RSPduo startet und wechselt ab 1 kHz auf beiden SMA-Eingaengen und High-Z'
     }
 });
 
+test('RSPduo startet und stimmt mit beiden SMA-Eingaengen bis 2 GHz ab', async () => {
+    for (const tuner of [1,2]) {
+        const { module:m, call } = await core();
+        assert.equal(await call('rsp_start',[2048000,2000000000,tuner,0,3,40,0,0,0,0,0,0]),0,m.UTF8ToString(m._rsp_error()));
+        for (const hz of [1766000000,1999936000,2000000000]) {
+            assert.equal(await call('rsp_tune',[hz,3]),0,m.UTF8ToString(m._rsp_error()));
+        }
+        assert.notEqual(await call('rsp_tune',[2000000001,3]),0);
+        await call('rsp_stop');
+    }
+});
+
 test('WASM-Regelung und Tuner-1-Hi-Z starten mit gueltigen Einstellungen', async () => {
     const {module:m,call}=await core();
     assert.equal(await call('rsp_start',[2048000,7100000,1,1,3,40,1,0,0,1,1,1]),0);

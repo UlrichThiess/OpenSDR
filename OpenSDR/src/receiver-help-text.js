@@ -419,6 +419,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'DCF77', selector: '.mode[data-mode="DCF77"]',
+        text: {
+            de: 'Zeitzeichen aus Mainflingen auf 77,5 kHz. Die Trägerabsenkungen von 100 und 200 ms liefern Uhrzeit und Datum. Nach einer vollständigen, geprüften Minute erscheinen MEZ oder MESZ und UTC. Empfangsfilter {bandwidth}.',
+            en: 'Time signal from Mainflingen on 77.5 kHz. The 100 and 200 ms carrier dips encode the date and time. CET or CEST and UTC appear after a verified minute. Receive filter {bandwidth}.',
+            fr: 'Signal horaire de Mainflingen sur 77,5 kHz. La date, l’heure locale et UTC apparaissent après une minute validée. Filtre de réception {bandwidth}.',
+            it: 'Segnale orario di Mainflingen a 77,5 kHz. Data, ora locale e UTC compaiono dopo un minuto convalidato. Filtro di ricezione {bandwidth}.'
+        }
+    },
+    {
         mode: 'SSTV', selector: '.mode[data-mode="SSTV"]',
         text: {
             de: 'Analoger Bildempfang mit automatischer Formaterkennung. Die Senderliste wählt USB, LSB oder FM passend zur Frequenz ({bandwidth}). Das Bild entsteht Zeile für Zeile, etwa auf 14,230 MHz in USB.',
