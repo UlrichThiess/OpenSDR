@@ -79,3 +79,101 @@ test('DCF77 durch den gesamten I/Q-, CW- und Filterpfad mit abweichender Hoerton
     }
     assert.equal(events.at(-1)?.clock?.utc,Date.UTC(2026,11,24,11,35),JSON.stringify(events.slice(-2)));
 });
+
+test('DCF77 bewertet Tiefe, Dauer und Takt vor der ersten Minute und mittelt acht Marken',()=>{
+    const events = [], decoder = new Dcf77Decoder(12000,e=>events.push(e));
+    const level = (n,value)=>{ for (let i=0;i<n;i++) decoder.level(value); };
+    const mark = (width=10,rest=.15,period=100)=>{
+        level(width,rest);
+        level(period-width,1);
+        return events.at(-1).quality;
+    };
+    level(100,1);
+    assert.equal(events.length,0);
+    assert.equal(mark(),0,'Eine einzelne Absenkung reicht nicht');
+    assert.equal(mark(20),100);
+    assert.equal(events.at(-1).status,'waiting');
+    const weak = mark(10,.47);
+    assert.ok(weak>0 && weak<100);
+    for (let i=0;i<7;i++) assert.ok(mark()<100);
+    assert.equal(mark(),100);
+    assert.ok(mark(14)<100);
+    for (let i=0;i<8;i++) mark();
+    assert.equal(mark(10,.15,106),100);
+    assert.ok(mark()<100);
+    level(150,1);
+    assert.equal(events.at(-1).status,'lost');
+    assert.equal(events.at(-1).quality,0);
+    assert.equal(mark(),0);
+    assert.equal(mark(10,.15,130),100);
+    assert.equal(mark(),0,'Falscher Abstand verwirft die Messung');
+});
+
+test('DCF77 behaelt die Qualitaet in der Minutenpause und verwirft sie bei vorzeitigem Markenausfall',()=>{
+    const events = [], decoder = new Dcf77Decoder(12000,e=>events.push(e));
+    function second(bit) {
+        const length = bit == null ? 0 : (1+bit)*10;
+        for (let i=0;i<100;i++) decoder.level(i<length ? .15 : 1);
+    }
+    for (const bit of [null,0,null,...frame,null,...frame,null,0]) second(bit);
+    assert.ok(events.some(e=>e.second===59 && e.status==='locked' && e.quality===100));
+    assert.equal(events.at(-1).second,0);
+    assert.equal(events.at(-1).quality,100);
+    second(null);
+    second(0);
+    assert.equal(events.at(-1).quality,0);
+    assert.equal(events.at(-1).status,'invalid');
+});
+
+test('DCF77-Kopfzeile zeigt Prozent, Balken und Hilfe und verwirft alte Messungen',async t=>{
+    const { initDcf77 } = await import('../src/dcf77/view.js');
+    t.mock.timers.enable({apis:['setTimeout']});
+    const nodes = {};
+    const $ = id=>nodes[id] ??= {
+        dataset:{},style:{setProperty(key,value){this[key]=value;}},
+        setAttribute(key,value){this[key]=value;},
+        ownerDocument:{createElement(){return {dataset:{}};}},
+        replaceChildren(...cells){this.children=cells;}
+    };
+    const view = initDcf77({$,reveal(){}});
+    const meter = $('dcf-quality'), state = {mode:'DCF77',playing:true,hz:77500};
+    const rate = 12000;
+    const signal = Float32Array.from({length:3*rate},(_,i)=>
+        Math.sin(2*Math.PI*600*i/rate)*(i>=rate && i%rate<rate/10 ? .15 : 1));
+    const check = value=>{
+        assert.equal(meter.textContent,value+' %');
+        assert.equal(meter['aria-valuenow'],String(value));
+        assert.equal(meter.style['--rate-fill'],value+'%');
+    };
+    view.sync(state,'sdrplay');
+    check(0);
+    view.receive(signal,rate,0);
+    check(100);
+    assert.match(meter['aria-label'],/DCF77/);
+    assert.match(meter.dataset.help,/acht/);
+    assert.match(meter.dataset.helpDetail,/100 ms · 0/);
+    t.mock.timers.tick(2200);
+    check(100);
+    t.mock.timers.tick(900);
+    check(0);
+    assert.equal(meter.dataset.helpDetail,'');
+    view.receive(signal,rate,0);
+    check(100);
+    view.receive(new Float32Array(10),rate,1);
+    check(0);
+    view.receive(signal,rate,1);
+    check(100);
+    view.sync(state,'kiwi');
+    check(0);
+    view.receive(signal,rate,false);
+    check(100);
+    view.sync({...state,hz:77501},'kiwi');
+    check(0);
+    view.sync(state,'kiwi');
+    view.receive(signal,rate,false);
+    check(100);
+    view.sync({...state,playing:false},'kiwi');
+    t.mock.timers.tick(4000);
+    check(0);
+    assert.equal($('dcf-status').dataset.state,'stopped');
+});

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.5.0.11 – DCF77-Signalqualität
+
+- Die Kopfzeile im DCF77-Fenster zeigt die Qualität der empfangenen Sekundenmarken als grünen Balken mit Prozentwert. Das Erklärungsfenster nennt die Bewertungskriterien, den Empfangsstatus und die letzte gemessene Marke.
+
 ## 2.5.0.10 – DCF77 und RSPduo bis 2 GHz
 
 - **DCF77 Mainflingen** auf **77,5 kHz** lässt sich in der Senderliste, auf der Radioskala oder mit **T** auswählen. Das neue Fenster zeigt die Sekundenmarken, das Datum, MEZ oder MESZ und UTC. Ein Testsignal steht bereit.

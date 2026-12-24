@@ -58,6 +58,8 @@ Jeder Treffer erfordert übereinstimmenden Text und höchstens 5 Hz Frequenzabwe
 
 **DCF77 Mainflingen** in der Senderliste oder auf der Radioskala anklicken, die Taste **T** drücken oder **DCF77** als Betriebsart wählen. OpenSDR stellt **77,5 kHz** und eine Empfangsbandbreite von **100 Hz** ein. Beim Empfang öffnet sich das DCF77-Fenster unter SSTV. Es zeigt die Dauer der letzten [Sekundenmarke](BANDPLAN.md#dcf77), ihren Bitwert und die bisher empfangenen Bits.
 
+Der grüne Balken in der Kopfzeile zeigt die Signalqualität in Prozent. Er reagiert ab der zweiten erkannten Sekundenmarke und bewertet Dauer, Abstand und Tiefe der letzten acht Trägerabsenkungen. Die reguläre Pause am Minutenende wird berücksichtigt. Auch bei hoher Signalqualität muss der Decoder den Zeitcode erst vollständig prüfen.
+
 Nach der ersten Minutenmarke und einem vollständigen, gültigen Telegramm erscheinen Datum, Uhrzeit in MEZ oder MESZ und UTC. Das dauert bei gutem Empfang etwa eine bis zwei Minuten. Die Zeit stammt aus dem Funksignal. Empfänger und Audiopuffer verzögern die Anzeige. Die Systemuhr bleibt unverändert.
 
 Zum Testen unter **Einstellungen → Quelle** das **Testsignal** wählen, **DCF77** anklicken und den Empfang starten. Nach rund 63 Sekunden zeigt das Testtelegramm den **24.12.2026 um 12:35 MEZ** bzw. **11:35 UTC** an.
