@@ -78,7 +78,8 @@ function fixture(storage, run, migrateRtty = false) {
     make('panel-caption', receiver).id = 'receiver-rate';
     make('panel-count', receiver).id = 'receiver-kind';
     const preset = make(''); preset.id = 'save-preset';
-    make('topbar', root); const message = make('', root); message.id = 'message';
+    root.body = root;
+    make('topbar', root).style.height = '60px'; const message = make('', root); message.id = 'message';
     root.createElement = tag => new Element(tag); root.getElementById = id => root.querySelector('#' + id);
     const window = new Element(); Object.assign(window, { innerWidth: 1280, innerHeight: 900, scrollY: 0, matchMedia: () => ({ matches: true }) });
     // Kein Frame laeuft von selbst: sofortiges Ablegen darf darauf nicht warten.
@@ -93,6 +94,15 @@ function fixture(storage, run, migrateRtty = false) {
         run({ layout, panels, window, root, frames, errors: () => errors });
     } finally { for (const [key, descriptor] of Object.entries(previous)) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }
 }
+
+test('Die maximierte Weltkarte erhaelt auch nach einem Umbruch die aktuelle Kopfzeilenhoehe', () => {
+    fixture(memory(), ({root, window}) => {
+        assert.equal(root.body.style['--topbar-height'], '60px');
+        root.querySelector('.topbar').style.height = '104px';
+        window.fire('resize');
+        assert.equal(root.body.style['--topbar-height'], '104px');
+    });
+});
 
 test('Die Datenrate und der Empfaengertyp bleiben im eingeklappten Fenstertitel sichtbar', () => {
     fixture(memory(), ({ panels }) => {

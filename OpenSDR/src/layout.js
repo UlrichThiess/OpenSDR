@@ -539,13 +539,15 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
         }
     }
     restore(config);
+    const topbar = document.querySelector('.topbar');
     const fitHeight = () => {
         const top = layout.getBoundingClientRect().top + window.scrollY;
+        document.body.style.setProperty('--topbar-height', `${topbar.getBoundingClientRect().height}px`);
         layout.style.setProperty('--work-height', `${Math.max(390, window.innerHeight - top - 8)}px`);
         applyWidths();
     };
     const observer = new ResizeObserver(fitHeight);
-    observer.observe(document.querySelector('.topbar'));
+    observer.observe(topbar);
     window.addEventListener('resize', fitHeight); fitHeight();
     for (const [side, splitter] of Object.entries(splitters)) {
         splitter.addEventListener('pointerdown', (event) => { if (event.button === 0) { splitter.setPointerCapture(event.pointerId); splitter.classList.add('resizing'); } });

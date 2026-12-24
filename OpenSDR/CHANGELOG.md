@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.5.0.6 – Kopfzeile über der maximierten Weltkarte
+
+- Die OpenSDR-Kopfzeile bleibt sichtbar. Die maximierte Weltkarte hält 32 Pixel Abstand zur Kopfzeile sowie zum linken, rechten und unteren Fensterrand. Der Abstand bleibt auch bei mehrzeiliger Kopfzeile erhalten.
+
 ## 2.5.0.5 – Längerer FT4/FT8-Verlauf
 
 - Die Empfangsliste behält die letzten 1.000 Meldungen von FT4 und FT8 gemeinsam. Bei einem neuen Eintrag entfällt die zeitlich älteste Meldung.
