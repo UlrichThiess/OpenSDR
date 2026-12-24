@@ -2,6 +2,8 @@ import { language, locale } from './i18n.js';
 
 const labels = {
     title:['Weltkarte','World map','Carte du monde','Mappa mondiale','Mapa mundial','Wereldkaart','Mapa świata','Mapa mundial'],
+    maximize:['Maximieren','Maximize','Agrandir','Ingrandisci','Maximizar','Maximaliseren','Maksymalizuj','Maximizar'],
+    restore:['Wiederherstellen','Restore','Restaurer','Ripristina','Restaurar','Herstellen','Przywróć','Restaurar'],
     below:['Band unterhalb der MUF','Band below the MUF','Bande sous la MUF','Banda sotto la MUF','Banda por debajo de la MUF','Band onder de MUF','Pasmo poniżej MUF','Banda abaixo da MUF'],
     partial:['Band im Grenzbereich der MUF','Band near the MUF limit','Bande à la limite de la MUF','Banda al limite della MUF','Banda en el límite de la MUF','Band rond de MUF-grens','Pasmo na granicy MUF','Banda no limite da MUF'],
     above:['Band oberhalb der MUF','Band above the MUF','Bande au-dessus de la MUF','Banda sopra la MUF','Banda por encima de la MUF','Band boven de MUF','Pasmo powyżej MUF','Banda acima da MUF'],
@@ -16,14 +18,14 @@ const labels = {
     wsprEmpty:['Keine Meldungen','No reports','Aucun rapport','Nessun rapporto','Sin informes','Geen meldingen','Brak raportów','Sem relatos'],
     wsprHelp:['WSPR-Empfangswege der letzten 15 Minuten. Helle Punkte markieren die Empfänger.','WSPR paths in the last 15 minutes. Bright dots mark receivers.','Trajets WSPR des 15 dernières minutes. Points clairs aux récepteurs.','Percorsi WSPR degli ultimi 15 minuti. Punti chiari sui ricevitori.','Trayectos WSPR de los últimos 15 minutos. Puntos claros en los receptores.','WSPR-paden van de laatste 15 minuten. Lichte punten markeren de ontvangers.','Trasy WSPR z ostatnich 15 minut. Jasne punkty oznaczają odbiorniki.','Percursos WSPR dos últimos 15 minutos. Pontos claros nos recetores.'],
     ftHelp:[
-        'Beim Überfahren eines Rufzeichens zeigen türkisfarbene Linien die direkten Kontakte aus den dekodierten Meldungen. Für beide Stationen muss ein Locator bekannt sein.',
-        'Hovering over a call sign shows direct contacts from decoded messages as turquoise lines. Both stations need a known grid locator.',
-        'Au survol d’un indicatif, les lignes turquoise indiquent les contacts directs issus des messages décodés. Les locators des deux stations doivent être connus.',
-        'Passando il puntatore su un nominativo, le linee turchesi mostrano i contatti diretti nei messaggi decodificati. Servono i locator di entrambe le stazioni.',
-        'Al pasar el cursor sobre un indicativo, las líneas turquesas muestran los contactos directos de los mensajes decodificados. Se necesita el localizador de ambas estaciones.',
-        'Met de muis op een roepnaam tonen turquoise lijnen de directe contacten uit de gedecodeerde berichten. Van beide stations moet de locator bekend zijn.',
-        'Po najechaniu na znak wywoławczy turkusowe linie pokazują bezpośrednie kontakty z dekodowanych wiadomości. Wymagane są lokatory obu stacji.',
-        'Ao passar o cursor sobre um indicativo, as linhas turquesa mostram os contactos diretos das mensagens descodificadas. É necessário conhecer o localizador de ambas as estações.'
+        'Beim Überfahren eines Rufzeichens zeigen türkisfarbene Linien die direkten Kontakte aus den dekodierten Meldungen. Für beide Stationen muss ein Locator bekannt sein. Ein Klick filtert die Empfangsliste. Ein erneuter Klick oder Esc hebt den Filter auf.',
+        'Hovering over a call sign shows direct contacts from decoded messages as turquoise lines. Both stations need a known grid locator. Click a call sign to filter the reception list. Click it again or press Esc to clear the filter.',
+        'Au survol d’un indicatif, les lignes turquoise indiquent les contacts directs issus des messages décodés. Les locators des deux stations doivent être connus. Un clic sur un indicatif filtre la liste de réception. Un second clic ou la touche Échap supprime le filtre.',
+        'Passando il puntatore su un nominativo, le linee turchesi mostrano i contatti diretti nei messaggi decodificati. Servono i locator di entrambe le stazioni. Un clic su un nominativo filtra i messaggi ricevuti. Un secondo clic o Esc rimuove il filtro.',
+        'Al pasar el cursor sobre un indicativo, las líneas turquesas muestran los contactos directos de los mensajes decodificados. Se necesita el localizador de ambas estaciones. Un clic en un indicativo filtra la lista de recepción. Otro clic o la tecla Esc quita el filtro.',
+        'Met de muis op een roepnaam tonen turquoise lijnen de directe contacten uit de gedecodeerde berichten. Van beide stations moet de locator bekend zijn. Een klik op een roepnaam filtert de ontvangstlijst. Nogmaals klikken of Esc wist het filter.',
+        'Po najechaniu na znak wywoławczy turkusowe linie pokazują bezpośrednie kontakty z dekodowanych wiadomości. Wymagane są lokatory obu stacji. Kliknięcie znaku wywoławczego filtruje listę odbioru. Ponowne kliknięcie lub klawisz Esc usuwa filtr.',
+        'Ao passar o cursor sobre um indicativo, as linhas turquesa mostram os contactos diretos das mensagens descodificadas. É necessário conhecer o localizador de ambas as estações. Um clique num indicativo filtra a lista de receção. Outro clique ou a tecla Esc remove o filtro.'
     ],
     model:['Modell','Model','Modèle','Modello','Modelo','Model','Model','Modelo'],
     modelHelp:['MUF(3000) aus den Modellwerten NmF2 und hmF2 von NOAA WAM-IPE.','MUF(3000) from NOAA WAM-IPE model values NmF2 and hmF2.','MUF(3000) estimée à partir de NmF2 et hmF2 du modèle NOAA WAM-IPE.','MUF(3000) da NmF2 e hmF2 del modello NOAA WAM-IPE.','MUF(3000) a partir de NmF2 y hmF2 del modelo NOAA WAM-IPE.','MUF(3000) uit NmF2 en hmF2 van het NOAA WAM-IPE-model.','MUF(3000) z NmF2 i hmF2 modelu NOAA WAM-IPE.','MUF(3000) a partir de NmF2 e hmF2 do modelo NOAA WAM-IPE.'],

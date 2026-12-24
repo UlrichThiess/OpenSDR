@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.5.0.4 – Rufzeichen auf der Weltkarte auswählen
+
+- Ein Klick auf ein FT4- oder FT8-Rufzeichen filtert Empfangsliste und Karte. Ein Klick auf eine andere Station wechselt den Filter. Ein zweiter Klick auf dasselbe Rufzeichen hebt ihn auf.
+- **Esc** löscht zuerst den Filter. Bei leerem Filter schließt **Esc** die Karte. Das **X** schließt die Karte und behält die Auswahl.
+- Die Schaltfläche links neben dem **X** maximiert die Weltkarte mit acht Pixeln Abstand zum Fensterrand. Ein weiterer Klick stellt die vorherige Größe wieder her.
+
 ## 2.5.0.3 – Kontaktlinien beim Öffnen der Weltkarte
 
 - Steht ein vollständiges Rufzeichen im FT4/FT8-Filter, zeigt die Weltkugel sofort die Verbindungen zu den bekannten Gegenstationen. Das funktioniert bei Eingabe und beim Anklicken eines Rufzeichens.

@@ -38,7 +38,7 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false, show
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join('\n');
 }
 
-export function initBandMuf({ dot, locator, ftButton, ftSearch, load, loadFoF2, loadWspr, clock = Date.now }) {
+export function initBandMuf({ dot, locator, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const dialog = doc.createElement('dialog');
     dialog.className = 'kiwi-dialog muf-dialog';
@@ -49,6 +49,11 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, load, loadFoF2, 
             <span class="muf-model" hidden></span>
             <time class="muf-time"></time>
             <button type="button" class="muf-refresh">↻</button>
+            <button type="button" class="muf-size">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+                    <path/>
+                </svg>
+            </button>
             <button type="submit" class="muf-close">×</button>
         </form>
         <div class="muf-body">
@@ -102,6 +107,19 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, load, loadFoF2, 
     $('.muf-daylight-label').textContent = mt('daylight');
     $('.muf-locators-label').textContent = mt('locators');
     $('.muf-close').setAttribute('aria-label', kt('close'));
+    const size = $('.muf-size');
+    function maximize(enabled) {
+        dialog.dataset.maximized = String(enabled);
+        size.dataset.help = mt(enabled ? 'restore' : 'maximize');
+        size.setAttribute('aria-label', size.dataset.help);
+        $('.muf-size path').setAttribute('d', enabled ? 'M5 5V2H14V11H11 M2 5H11V14H2Z' : 'M2 2H14V14H2Z');
+    }
+    maximize(false);
+    size.addEventListener('click', () => {
+        cursor = null;
+        maximize(dialog.dataset.maximized !== 'true');
+        draw();
+    });
     refresh.setAttribute('aria-label', mt('refresh'));
     refresh.dataset.help = mt('refresh');
     canvas.setAttribute('aria-label', mt('title'));
@@ -215,6 +233,7 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, load, loadFoF2, 
         cursor = x == null ? null : {x,y};
         if (!view) return;
         const hit = ft.inspect(cursor);
+        canvas.toggleAttribute('data-ft-call', !!ft.hoveredCall);
         spots.inspect(hit ? null : cursor);
         if (toggleWspr.checked) wspr.inspect(!hit && $('.dx-info').hidden ? cursor : null);
         position.textContent = drawMufPaths(route.getContext('2d'), view, home, cursor, locators.checked, !ft.hasPaths);
@@ -222,13 +241,21 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, load, loadFoF2, 
     canvas.addEventListener('pointerdown', e => {
         if (e.button !== 0 || !view || drag) return;
         canvas.setPointerCapture(e.pointerId);
-        canvas.dataset.dragging = '';
-        drag = { view, id:e.pointerId, x:e.clientX, y:e.clientY };
         inspect(e.offsetX,e.offsetY);
+        drag = { view, id:e.pointerId, x:e.clientX, y:e.clientY, call:ft.hoveredCall };
+        if (!drag.call) canvas.dataset.dragging = '';
     });
+    // Nach einer echten Verschiebung auch beim Zurueckziehen auf
+    // dasselbe Rufzeichen keinen Klick mehr ausloesen.
+    const pressedCall = e => Math.hypot(e.clientX-drag.x, e.clientY-drag.y) < 4 ? drag.call : undefined;
     canvas.addEventListener('pointermove', e => {
         if (!view) return;
         if (drag?.id === e.pointerId) {
+            if (drag.call) {
+                if (pressedCall(e)) return;
+                drag.call = undefined;
+                canvas.dataset.dragging = '';
+            }
             const { width,height,zoom } = drag.view;
             const target = drag.view.location(width/2+drag.x-e.clientX, height/2+drag.y-e.clientY);
             centered = false;
@@ -240,9 +267,14 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, load, loadFoF2, 
         inspect(e.offsetX,e.offsetY);
     });
     function endDrag(event) {
-        if (event && drag?.id !== event.pointerId) return;
+        if (!drag || (event && drag.id !== event.pointerId)) return;
+        const call = event?.type === 'pointerup' && event.button === 0 && pressedCall(event);
         drag = null;
         delete canvas.dataset.dragging;
+        if (call) {
+            inspect(event.offsetX,event.offsetY);
+            if (call === ft.hoveredCall) ftCall = selectFtCall(call);
+        }
     }
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, endDrag);
     canvas.addEventListener('pointerleave', () => inspect());
@@ -283,6 +315,13 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, load, loadFoF2, 
         draw();
     });
     refresh.addEventListener('click', () => feeds[mode].refresh(true));
+    dialog.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+        if (!event.repeat && !ftSearch?.value) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) ftCall = selectFtCall('');
+    });
     dialog.addEventListener('close', () => {
         endDrag();
         render = cursor = null;

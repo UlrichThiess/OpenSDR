@@ -188,6 +188,7 @@ export function mapFt(canvas, tip) {
     return {
         inspect,
         draw,
+        get hoveredCall() { return selected?.sender; },
         get hasPaths() { return hasPaths; },
         update(mode, stations) {
             data[mode] = stations;

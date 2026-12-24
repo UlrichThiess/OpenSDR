@@ -144,15 +144,17 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
     function matches(item) {
         return exact ? item.calls?.includes(exact) : match(item.line);
     }
+    function selectCall(call) {
+        search.value = search.value.trim().toUpperCase() === call ? '' : call;
+        filter(search.value || undefined);
+        return exact;
+    }
     search.placeholder = filterLabels[lang]+' …';
     search.setAttribute('aria-label',filterLabels[lang]);
     search.addEventListener('input', () => filter());
     log.addEventListener('click', event => {
         const button = event.target.closest('.ft-call');
-        if (!button) return;
-        const call = button.textContent;
-        search.value = exact === call ? '' : call;
-        filter(search.value || undefined);
+        if (button) selectCall(button.textContent);
     });
     copy.textContent = label('copy');
     clear.textContent = label('clear');
@@ -215,6 +217,7 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
     }
     empty();
     return {
+        selectCall,
         sync(state, receiver, receiving = state.playing) {
             const selected = isFtMode(state.mode);
             const active = selected && receiving;

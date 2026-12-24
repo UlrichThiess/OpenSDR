@@ -81,6 +81,27 @@ test('Ohne Rufzeichenfilter steuert die Zeile unter der Maus die Grosskreise, oh
     assert.equal(ft.inspect({x,y}),false);
 });
 
+test('Klickziel ist die einzelne FT-Zeile oder ein eindeutiger Punkt, auch bei aktivem Filter', () => {
+    const {ft, labels} = map();
+    ft.update('FT8',[station('DL1ABC','JN38'),station('K1ABC','FN31')]);
+    ft.update('FT4',[station('F1ABC','JN38',[],'FT4')]);
+    ft.draw(world,1,true,null,'DL1ABC');
+    assert.equal(ft.hoveredCall,undefined);
+    for (const call of ['F1ABC','DL1ABC']) {
+        ft.inspect(labels.get(call));
+        assert.equal(ft.hoveredCall,call);
+    }
+    const point = grid => {
+        const [x,y] = xy(grid);
+        ft.inspect({x,y});
+        return ft.hoveredCall;
+    };
+    assert.equal(point('JN38'),undefined);
+    assert.equal(point('FN31'),'K1ABC');
+    ft.draw(world,1,false);
+    assert.equal(point('FN31'),undefined);
+});
+
 test('Vollstaendiges Rufzeichen zeigt sofort nur die eigenen Kontakte und bleibt nach dem Verlassen einer anderen Zeile aktiv', () => {
     const m = map();
     const {ft, tip, paths, labels} = m;

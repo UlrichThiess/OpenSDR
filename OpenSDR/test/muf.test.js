@@ -453,6 +453,7 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
     let requests = 0, time = now, map = field;
     const ftButton = new Element(), ftSearch = new Element();
     const muf = initBandMuf({dot,locator,ftButton,ftSearch,load:async()=>map,clock:()=>time,
+        selectFtCall:call=>{ftSearch.value=call; return call || undefined;},
         loadFoF2:async()=>{ requests++; return stationField(rows,now,'fof2'); } });
     const dialog = doc.body.children[0];
     const daylight = dialog.querySelector('#muf-daylight');
@@ -641,6 +642,26 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
             dialog.close();
             assert.equal(doc.activeElement,ftButton);
         }
+        ftButton.click();
+        const size = dialog.querySelector('.muf-size');
+        assert.match(dialog.innerHTML,/class="muf-size"[^]*?<\/button>\s*<button type="submit" class="muf-close"/);
+        assert.equal(size['aria-label'],'Maximieren');
+        size.click();
+        assert.equal(dialog.dataset.maximized,'true');
+        assert.equal(size['aria-label'],'Wiederherstellen');
+        assert.equal(ft.checked,true);
+        assert.equal(ftSearch.value,'  dl1abc  ');
+        size.click();
+        assert.equal(dialog.dataset.maximized,'false');
+        assert.equal(size['aria-label'],'Maximieren');
+        const escape = (repeat = false) => dialog.dispatchEvent(Object.assign(
+            new Event('keydown',{cancelable:true}),{key:'Escape',repeat}));
+        assert.equal(escape(),false);
+        assert.equal(ftSearch.value,'');
+        assert.equal(dialog.open,true);
+        assert.equal(escape(true),false);
+        assert.equal(escape(),true);
+        dialog.close();
         open();
         list.children[0].children[1].click();
         assert.equal(chosen.id,'ham-20');

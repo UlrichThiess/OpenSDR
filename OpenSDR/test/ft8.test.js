@@ -314,6 +314,34 @@ test('FT-Rufzeichenklick filtert die Karte exakt und beruecksichtigt neue Meldun
     assert.deepEqual(stations.FT4.map(s => s.sender),['DL1ABC','DL1ABC/P']);
 });
 
+test('Kartenklick wechselt den exakten Rufzeichenfilter und hebt ihn beim zweiten Klick wieder auf', t => {
+    const {view,$,send,stations} = makeFtView(t);
+    view.sync({mode:'FT4/FT8',hz:5357000,playing:true},'kiwi');
+    view.receive(new Float32Array(500),12000,false);
+    send(1,'CQ DL1ABC JN38','DL1ABC G1ABC IO91','CQ DL1ABC/P JN39');
+    send(0,'G1ABC F1ABC JN18');
+    const input = $('ft8-search');
+    const visible = () => $('ft8-text').children.map(row => !row.hidden);
+    assert.equal(view.selectCall('DL1ABC'),'DL1ABC');
+    assert.equal(input.value,'DL1ABC');
+    assert.deepEqual(visible(),[true,true,false,false]);
+    assert.deepEqual(stations.FT4,[]);
+    assert.equal(view.selectCall('G1ABC'),'G1ABC');
+    assert.deepEqual(visible(),[false,true,false,true]);
+    assert.equal(view.selectCall('G1ABC'),undefined);
+    assert.equal(input.value,'');
+    assert.deepEqual(visible(),[true,true,true,true]);
+    input.value = '  dl1abc  ';
+    input.dispatchEvent(new Event('input'));
+    assert.deepEqual(visible(),[true,true,true,false]);
+    assert.equal(view.selectCall('DL1ABC'),undefined);
+    assert.equal(input.value,'');
+    view.selectCall('DL1ABC/P');
+    assert.deepEqual(visible(),[false,false,true,false]);
+    view.selectCall('');
+    assert.deepEqual(visible(),[true,true,true,true]);
+});
+
 test('FT-Liste sortiert beide Decoder nach UTC-Sekunde und Hz, auch ueber Mitternacht und bei spaeten Antworten', t => {
     const {view,$,workers,stations} = makeFtView(t);
     t.mock.method(Date,'now',() => Date.UTC(2026,0,2,0,0,0,1));

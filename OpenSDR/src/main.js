@@ -2033,7 +2033,7 @@ function wireControls() {
         renderStations();
     });
     bandMuf = initBandMuf({ dot:$('station-muf'), locator:$('band-locator'),
-        ftButton:$('ft8-map'), ftSearch:$('ft8-search') });
+        ftButton:$('ft8-map'), ftSearch:$('ft8-search'), selectFtCall:ft8.selectCall });
     displayStationBand();
     wireStationBands();
     $('station-now').addEventListener('change', () => {
