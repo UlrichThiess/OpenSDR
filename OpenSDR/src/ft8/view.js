@@ -87,10 +87,24 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
         clear.disabled = !rows.length;
     };
     function updateStations() {
-        for (const mode of ftProtocols) {
-            const stations = new Map();
-            for (const {station} of rows) if (station?.mode === mode) stations.set(station.sender,station);
-            onStations?.(mode,[...stations.values()]);
+        // Ein Rapport kann vor dem Locator eintreffen. Beide Richtungen
+        // aus dem aktuellen Verlauf bilden, unabhaengig vom Suchfilter.
+        const peers = new Map();
+        const stations = new Map(ftProtocols.map(mode => [mode, new Map()]));
+        function connect(from, to) {
+            if (!peers.has(from)) peers.set(from, new Set());
+            peers.get(from).add(to);
+        }
+        for (const {station, contacts} of rows) {
+            if (station) stations.get(station.mode).set(station.sender, station);
+            for (const [a,b] of contacts) {
+                if (a === b) continue;
+                connect(a,b);
+                connect(b,a);
+            }
+        }
+        for (const [mode, located] of stations) {
+            onStations?.(mode, [...located.values()].map(s => ({ ...s, contacts: [...(peers.get(s.sender) ?? [])] })));
         }
     }
     function empty() {
@@ -146,13 +160,15 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
             row.append(meta,text);
             const {sender,grid,calls} = message;
             const station = sender && grid ? {sender,grid,utc,hz:hz+message.hz,mode} : null;
-            const item = {row,station,calls,line:mode+'  '+details+message.text};
+            const contacts = message.contacts ?? (calls.length === 2 ? [calls] : []);
+            const item = {row,station,calls,contacts,line:mode+'  '+details+message.text};
             row.hidden = !matches(item);
             rows.push(item);
             log.append(row);
-            if (station) changed = true;
+            if (station || contacts.length) changed = true;
             if (rows.length > 500) {
-                if (rows.shift().station) changed = true;
+                const removed = rows.shift();
+                if (removed.station || removed.contacts.length) changed = true;
                 log.firstElementChild.remove();
             }
         }

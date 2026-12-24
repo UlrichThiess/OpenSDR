@@ -8,7 +8,7 @@ import { Ft4Decoder } from '../src/ft4/decoder.js';
 import { Ft8Decoder } from '../src/ft8/decoder.js';
 import { correctFt8 } from '../src/ft8/codec.js';
 import { orderedDecode } from '../src/ft8/osd.js';
-import { Ft8Calls, unpackFt8 } from '../src/ft8/message.js';
+import { Ft8Calls, unpackFt8, messageFields } from '../src/ft8/message.js';
 import { normalizeFavorites } from '../src/favorites.js';
 import { normalizePreferences } from '../src/preferences.js';
 
@@ -174,6 +174,8 @@ function makeFtView(t) {
         querySelector() { return null; }
         replaceChildren() { this.children.length = 0; }
         append(...nodes) { this.children.push(...nodes); }
+        get firstElementChild() { return {remove: () => this.children.shift()}; }
+        focus() {}
         get childElementCount() { return this.children.length; }
     }
     const before = { document:globalThis.document, window:globalThis.window };
@@ -196,6 +198,36 @@ function makeFtView(t) {
     }});
     return {view,$,workers,stations,get opened(){return opened;}};
 }
+
+test('FT-Kontakte gelten beidseitig, auch vor dem Locator und bei gefilterten Rapporten', t => {
+    const {view,$,workers,stations} = makeFtView(t);
+    const state = {mode:'FT4/FT8',hz:5357000,playing:true};
+    view.sync(state,'kiwi');
+    view.receive(new Float32Array(500),12000,false);
+    function send(index, ...lines) {
+        const bits = new Uint8Array(77);
+        bits[76] = 1;
+        workers[index].onmessage({data:lines.map(text => ({text,time:0,hz:1200,...messageFields(text,bits)}))});
+    }
+    send(1,'G1ABC DL1ABC -07','CQ DL1ABC JN38','CQ DX G1ABC IO91','CQ W1ABC FN31');
+    assert.deepEqual(stations.FT8.map(s => s.contacts),[['G1ABC'],['DL1ABC'],[]]);
+    $('ft8-search').value = 'CQ';
+    $('ft8-search').dispatchEvent(new Event('input'));
+    send(1,'DL1ABC G1ABC RR73','DL1ABC W1ABC R-10','DL1ABC <...> 73');
+    assert.deepEqual(stations.FT8.map(s => s.contacts),[['G1ABC','W1ABC'],['DL1ABC'],['DL1ABC']]);
+    send(0,'G1ABC F1ABC JN18');
+    assert.deepEqual(stations.FT4[0].contacts,['G1ABC']);
+    assert.deepEqual(stations.FT8[1].contacts,['DL1ABC','F1ABC']);
+    $('ft8-menu').hidden = false;
+    $('ft8-clear').dispatchEvent(new Event('click'));
+    assert.deepEqual(stations,{FT4:[],FT8:[]});
+    send(0,'G1ABC DL1ABC -04','CQ DL1ABC JN38','CQ G1ABC IO91',...Array(497).fill('CQ DX W1ABC FN31'));
+    assert.deepEqual(stations.FT4[0].contacts,['G1ABC']);
+    send(1,'CQ F1ABC JN18');
+    assert.deepEqual(stations.FT4[0].contacts,[]);
+    view.sync({...state,hz:7074000},'kiwi');
+    assert.deepEqual(stations,{FT4:[],FT8:[]});
+});
 
 test('Beide FT-Decoder verwerfen veraltete Antworten nach Luecken, Abstimmen und Stopp', t => {
     const f = makeFtView(t);

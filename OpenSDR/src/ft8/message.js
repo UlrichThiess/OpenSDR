@@ -115,7 +115,14 @@ export function messageFields(text, bits) {
     }
     if (type === 4) return { calls:fields.slice(0,2).map(call).filter(Boolean) };
     if (!type && bits[73] && !bits[72] && !bits[71]) {
-        return { calls:[fields[0],fields[2],fields[3]].map(call).filter(Boolean) };
+        // DXpedition: Beide Adressaten sprechen mit der Expedition,
+        // niemals miteinander, auch wenn deren Rufzeichen unbekannt ist.
+        const recipients = [fields[0],fields[2]].map(call).filter(Boolean);
+        const sender = call(fields[3]);
+        return {
+            calls: [...recipients,sender].filter(Boolean),
+            contacts: sender ? recipients.map(to => [to,sender]) : []
+        };
     }
     return { calls:[] };
 }

@@ -214,7 +214,7 @@ export function drawDayNight(ctx, view, sun) {
 
 // Die Naht verschiebt sich mit dem Mittelmeridian der Karte. Beim Uebertritt
 // beide Randstuecke zeichnen und die Kartenmitte frei lassen.
-export function drawRoute(ctx, view, points, { dashed = false } = {}) {
+export function drawRoute(ctx, view, points, { dashed = false, color = '#ffe684', width = 1.15 } = {}) {
     if (!points.length) return;
     ctx.save();
     if (dashed) ctx.setLineDash([6, 4]);
@@ -240,8 +240,8 @@ export function drawRoute(ctx, view, points, { dashed = false } = {}) {
         previous = {x,y};
     }
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#09111fb0'; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.strokeStyle = '#ffe684'; ctx.lineWidth = 1.15; ctx.stroke();
+    ctx.strokeStyle = '#09111fb0'; ctx.lineWidth = width + 1.35; ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
     ctx.restore();
 }
 

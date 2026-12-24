@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.4.0.10 – FT4- und FT8-Kontakte auf der Weltkarte
+
+- Beim Überfahren eines Rufzeichens zeigen türkisfarbene Großkreislinien die Gegenstationen aus direkt adressierten Meldungen. Beide Locator müssen im Empfangsverlauf bekannt sein.
+- Teilen sich mehrere Stationen einen Locator, entscheidet die Zeile unter der Maus. Die Linien verschwinden beim Verlassen des Rufzeichens.
+
 ## 2.4.0.9 – Empfangsfenster und Synchronqualität
 
 - Die Webseite zeigt neun Empfangsfenster mit Kurzbeschreibungen und vergrößerbaren Bildschirmfotos in einer Übersicht. Die ausführliche RTTY-Anleitung bleibt erhalten.

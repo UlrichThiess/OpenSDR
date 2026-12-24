@@ -23,7 +23,7 @@ function pathLabel(label, { bearing, km }) {
 }
 
 // Die Peillinien liegen auf einer eigenen Zeichenflaeche ueber der Karte.
-export function drawMufPaths(ctx, view, home, cursor, showLocators = false) {
+export function drawMufPaths(ctx, view, home, cursor, showLocators = false, showBearings = true) {
     ctx.clearRect(0,0,view.width,view.height);
     if (!cursor || cursor.x < 0 || cursor.y < 0 || cursor.x > view.width || cursor.y > view.height) return '';
     const target = view.location(cursor.x,cursor.y);
@@ -31,8 +31,10 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false) {
     if (!home) return code;
     const short = greatCircleRoute(home, target);
     const long = greatCircleRoute(home, target, { longPath:true });
-    drawRoute(ctx, view, long.points, { dashed:true });
-    drawRoute(ctx, view, short.points);
+    if (showBearings) {
+        drawRoute(ctx, view, long.points, { dashed:true });
+        drawRoute(ctx, view, short.points);
+    }
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join('\n');
 }
 
@@ -89,7 +91,8 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     const drawSpots = () => spots.draw(view, Math.min(win.devicePixelRatio || 1, 2), dx.checked, cursor);
     const ft = mapFt($('.muf-ft'), $('.ft-info'));
     const toggleFt = $('#muf-ft');
-    const drawFt = () => ft.draw(view, Math.min(win.devicePixelRatio || 1, 2), toggleFt.checked);
+    toggleFt.dataset.help = mt('ftHelp');
+    const drawFt = () => ft.draw(view, Math.min(win.devicePixelRatio || 1, 2), toggleFt.checked, cursor);
     const model = $('.muf-model');
     model.textContent = mt('model');
     const layer = $('.muf-layer'), status = $('.muf-status'), time = $('.muf-time');
@@ -213,7 +216,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
         const hit = ft.inspect(cursor);
         spots.inspect(hit ? null : cursor);
         if (toggleWspr.checked) wspr.inspect(!hit && $('.dx-info').hidden ? cursor : null);
-        position.textContent = drawMufPaths(route.getContext('2d'), view, home, cursor, locators.checked);
+        position.textContent = drawMufPaths(route.getContext('2d'), view, home, cursor, locators.checked, !ft.hasPaths);
     }
     canvas.addEventListener('pointerdown', e => {
         if (e.button !== 0 || !view || drag) return;
@@ -267,6 +270,7 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     opacity.addEventListener('input', draw);
     locators.addEventListener('change', draw);
     dx.addEventListener('change', drawSpots);
+    let ftPending = false;
     function refreshFt() {
         drawFt();
         inspect(cursor?.x,cursor?.y);
@@ -300,7 +304,14 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
         wantsDx: () => Boolean(dialog.open && dx.checked),
         updateFt(mode,stations) {
             ft.update(mode,stations);
-            if (dialog.open && toggleFt.checked) refreshFt();
+            // Beide Betriebsarten gemeinsam zeichnen, auch wenn mehrere
+            // Decoderantworten innerhalb eines Bildes eintreffen.
+            if (!dialog.open || !toggleFt.checked || ftPending) return;
+            ftPending = true;
+            win.requestAnimationFrame(() => {
+                ftPending = false;
+                if (dialog.open && toggleFt.checked) refreshFt();
+            });
         },
         updateDx(rows,error,last) {
             spots.update(rows,error,last);

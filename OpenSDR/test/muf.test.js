@@ -206,12 +206,14 @@ test('MUF zeigt nur SP und LP, strichelt nur den langen Weg und trennt ihn am Ka
     // Kontur und Linie muessen dasselbe Strichmuster haben.
     assert.deepEqual(strokes,[{dashed:true,moves:2},{dashed:true,moves:2},{dashed:false,moves:1},{dashed:false,moves:1}]);
     assert.deepEqual(dash,[]);
+    // Waehrend FT-Kontaktlinien sichtbar sind, bleiben die Peilwerte erhalten.
+    assert.equal(drawMufPaths(ctx,view,home,cursor,false,false),'SP: 090° · 10.008 km\nLP: 270° · 30.023 km');
     assert.equal(drawMufPaths(ctx,view,home,null),'');
     assert.equal(drawMufPaths(ctx,view,null,cursor),'');
     assert.equal(drawMufPaths(ctx,view,home,{x:-1,y:240}),'');
     assert.equal(drawMufPaths(ctx,view,home,{x:480,y:240}),'SP: — · 0 km\nLP: — · 40.030 km');
     assert.equal(drawMufPaths(ctx,view,home,{x:0,y:240}),'SP: — · 20.015 km\nLP: — · 20.015 km');
-    assert.equal(clears,6);
+    assert.equal(clears,7);
     assert.equal(strokes.length,4);
 });
 
@@ -492,6 +494,7 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         assert.equal(dialog.querySelector('.muf-daylight-label').textContent,'Tag/Nacht');
         assert.equal(daylight.checked,true);
         const ft = dialog.querySelector('#muf-ft');
+        assert.match(ft.dataset.help,/Rufzeichens.*Kontakte.*Locator/);
         assert.match(dialog.innerHTML,/id="muf-ft" class="settings-switch" type="checkbox" role="switch">/);
         assert.doesNotMatch(dialog.innerHTML,/id="muf-ft[48]"/);
         assert.match(dialog.innerHTML,/class="muf-toolbar">[^]*id="muf-ft"[^]*<output class="muf-position"><\/output>\s*<\/div>/);

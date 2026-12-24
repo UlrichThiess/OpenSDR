@@ -15,6 +15,16 @@ const labels = {
     wsprLoading:['Laden …','Loading…','Chargement…','Caricamento…','Cargando…','Laden…','Pobieranie…','A carregar…'],
     wsprEmpty:['Keine Meldungen','No reports','Aucun rapport','Nessun rapporto','Sin informes','Geen meldingen','Brak raportów','Sem relatos'],
     wsprHelp:['WSPR-Empfangswege der letzten 15 Minuten. Helle Punkte markieren die Empfänger.','WSPR paths in the last 15 minutes. Bright dots mark receivers.','Trajets WSPR des 15 dernières minutes. Points clairs aux récepteurs.','Percorsi WSPR degli ultimi 15 minuti. Punti chiari sui ricevitori.','Trayectos WSPR de los últimos 15 minutos. Puntos claros en los receptores.','WSPR-paden van de laatste 15 minuten. Lichte punten markeren de ontvangers.','Trasy WSPR z ostatnich 15 minut. Jasne punkty oznaczają odbiorniki.','Percursos WSPR dos últimos 15 minutos. Pontos claros nos recetores.'],
+    ftHelp:[
+        'Beim Überfahren eines Rufzeichens zeigen türkisfarbene Linien die direkten Kontakte aus den dekodierten Meldungen. Für beide Stationen muss ein Locator bekannt sein.',
+        'Hovering over a call sign shows direct contacts from decoded messages as turquoise lines. Both stations need a known grid locator.',
+        'Au survol d’un indicatif, les lignes turquoise indiquent les contacts directs issus des messages décodés. Les locators des deux stations doivent être connus.',
+        'Passando il puntatore su un nominativo, le linee turchesi mostrano i contatti diretti nei messaggi decodificati. Servono i locator di entrambe le stazioni.',
+        'Al pasar el cursor sobre un indicativo, las líneas turquesas muestran los contactos directos de los mensajes decodificados. Se necesita el localizador de ambas estaciones.',
+        'Met de muis op een roepnaam tonen turquoise lijnen de directe contacten uit de gedecodeerde berichten. Van beide stations moet de locator bekend zijn.',
+        'Po najechaniu na znak wywoławczy turkusowe linie pokazują bezpośrednie kontakty z dekodowanych wiadomości. Wymagane są lokatory obu stacji.',
+        'Ao passar o cursor sobre um indicativo, as linhas turquesa mostram os contactos diretos das mensagens descodificadas. É necessário conhecer o localizador de ambas as estações.'
+    ],
     model:['Modell','Model','Modèle','Modello','Modelo','Model','Model','Modelo'],
     modelHelp:['MUF(3000) aus den Modellwerten NmF2 und hmF2 von NOAA WAM-IPE.','MUF(3000) from NOAA WAM-IPE model values NmF2 and hmF2.','MUF(3000) estimée à partir de NmF2 et hmF2 du modèle NOAA WAM-IPE.','MUF(3000) da NmF2 e hmF2 del modello NOAA WAM-IPE.','MUF(3000) a partir de NmF2 y hmF2 del modelo NOAA WAM-IPE.','MUF(3000) uit NmF2 en hmF2 van het NOAA WAM-IPE-model.','MUF(3000) z NmF2 i hmF2 modelu NOAA WAM-IPE.','MUF(3000) a partir de NmF2 e hmF2 do modelo NOAA WAM-IPE.'],
     modelPlot:['Näherungswerte aus den Farbstufen der MUF-Karte von NOAA WAM-IPE.','Approximate values from the NOAA WAM-IPE MUF map color scale.','Valeurs approximatives selon les couleurs de la carte MUF NOAA WAM-IPE.','Valori approssimati dai colori della mappa MUF NOAA WAM-IPE.','Valores aproximados según los colores del mapa MUF de NOAA WAM-IPE.','Benadering op basis van de kleuren van de NOAA WAM-IPE MUF-kaart.','Przybliżone wartości z kolorów mapy MUF NOAA WAM-IPE.','Valores aproximados pelas cores do mapa MUF NOAA WAM-IPE.'],

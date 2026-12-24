@@ -23,6 +23,7 @@ Der **Qualitätsbalken** zeigt schon während des Empfangs die beste Übereinsti
 - **Rufzeichen** lassen sich anklicken. Ein Klick zeigt ausschließlich Meldungen mit diesem Rufzeichen, ein erneuter Klick hebt den Filter auf.
 - **Rechtsklick** bietet **Kopieren** für die sichtbaren Zeilen und **Leeren** für den gesamten Verlauf. Dieser umfasst bis zu 500 Meldungen auf der eingestellten Frequenz.
 - Der Schalter **FT4 / FT8** in der **Weltkarte** blendet die Rufzeichen beider Betriebsarten gemeinsam ein. Er ist anfangs ausgeschaltet. Ein empfangener Locator bestimmt die Mitte des Maidenhead-Feldes für die sendende Station. Bei `DL3AG YO6LM KN25` wird nur YO6LM in KN25 eingetragen. Beim Überfahren des Markers erscheinen Rufzeichen, Locator, Betriebsart, Frequenz und UTC.
+- **Kontaktlinien** erscheinen beim Überfahren eines Rufzeichens. Türkisfarbene Linien folgen dem kürzeren Großkreis zu den Gegenstationen. Eine direkt adressierte Meldung genügt, sobald für beide Rufzeichen ein Locator in den letzten 500 Meldungen vorliegt. Ein CQ-Ruf allein erzeugt keine Verbindung. Die Linien belegen keinen abgeschlossenen Funkkontakt. Bei einem gemeinsamen Locator zählt die Zeile unter der Maus.
 
 Unterstützt werden Standardverbindungen mit Locator oder Rapport, Sonderrufzeichen, Freitext, Telemetrie und DXpedition-Meldungen. Unbekannte oder mehrdeutige Rufzeichenverweise erscheinen als `<...>`. Spezielle Wettbewerbsformate werden ausgelassen.
 
