@@ -218,10 +218,12 @@ test('OK0EU im realen Zeichenbereich mit Bandzeilen, Zoom, wenig Hoehe und beide
             const cache = {};
             const hits = paintDial(ctx,width,height,{min,max},plan,entries,tuned,undefined,null,cache);
             const frames = hits.filter(h => h.target && h.bottom - h.top === 18);
-            // Im weitesten Ausschnitt kommt das FT4-Fenster hinzu.
-            const expected = max >= 7049000 ? 10 : 9;
+            // Der groesste Ausschnitt umfasst SSTV bei 7033 und FT4 bei 7047,5 kHz.
+            const ft4 = Number(max >= 7049000), sstv = Number(min <= 7033000);
+            const expected = 9+ft4+sstv;
             assert.equal(frames.length, expected);
-            assert.equal(frames.filter(h => h.target.mode === 'FT4').length,expected-9);
+            assert.equal(frames.filter(h => h.target.mode === 'FT4').length,ft4);
+            assert.equal(frames.filter(h => h.target.mode === 'SSTV').length,sstv);
             const labels = cache.labels.filter(item => item.text);
             if (height === 220) assert.equal(labels.length, expected);
             assert.ok(cache.labels.every(l => !l.active || l.text));

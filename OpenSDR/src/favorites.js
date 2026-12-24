@@ -30,7 +30,7 @@ export function normalizeFavorites(value) {
     if (!Array.isArray(value)) return [];
     return value.filter((row) => row && Number.isFinite(row.hz) && row.hz >= 100000 && row.hz <= 1766000000 && typeof row.name === 'string' && row.name.trim())
         .map(row => {
-            const mode = ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'RTTY', 'FT4/FT8', 'FT4', 'FT8', 'DAB', 'DVB'].includes(row.mode) ? row.mode : 'AM';
+            const mode = ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'FT4/FT8', 'FT4', 'FT8', 'DAB', 'DVB'].includes(row.mode) ? row.mode : 'AM';
             const preset = { name:row.name.trim().slice(0,32), hz:Math.round(row.hz), mode };
             if (['DAB','DVB'].includes(mode) && Number.isInteger(row.service) && row.service>=0 && row.service<=65535) preset.service = row.service;
             if (mode === 'RTTY') {

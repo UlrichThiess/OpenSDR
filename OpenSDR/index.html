@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.5.0.6', error, stack: error?.stack,
+            const details = { version: '2.5.0.7', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.5.0.6" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.5.0.7" />
 
 </head>
 <body>
@@ -123,7 +123,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.5.0.6</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.5.0.7</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -177,7 +177,7 @@
           <div class="frequency-digits" id="frequency-digits" role="group" aria-label="Frequenzziffern" data-help="F: Abstimmung fokussieren · Leertaste, Rechtsklick oder F2: Frequenz direkt eingeben" aria-keyshortcuts="F Space F2"></div>
           <label id="frequency-editor" class="frequency-field frequency-editor" hidden><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" autocomplete="off" spellcheck="false" data-help="MHz eingeben · Enter: übernehmen · Escape: abbrechen" /><span>MHz</span></label>
         </div>
-        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="RTTY" aria-pressed="false">RTTY</button><button class="mode" type="button" data-mode="FT4/FT8" aria-pressed="false">FT4 / FT8</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button><button class="mode" type="button" data-mode="DVB" aria-pressed="false">DVB</button></div></div>
+        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="RTTY" aria-pressed="false">RTTY</button><button class="mode" type="button" data-mode="FT4/FT8" aria-pressed="false">FT4 / FT8</button><button class="mode" type="button" data-mode="SSTV" aria-pressed="false">SSTV</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button><button class="mode" type="button" data-mode="DVB" aria-pressed="false">DVB</button></div></div>
       </section>
 
       <div class="workspace">
@@ -307,6 +307,17 @@
           </div>
         </div>
         <pre id="rtty-text" tabindex="0" role="log" aria-live="off"></pre>
+      </section>
+
+      <section class="sstv-card" aria-label="SSTV">
+        <span class="panel-count" id="sstv-caption"></span>
+        <div class="sstv-screen">
+          <canvas id="sstv-image" width="320" height="240" role="img" aria-label="SSTV" hidden></canvas>
+        </div>
+        <div class="sstv-readout">
+          <div><div id="sstv-status" role="status" aria-live="off"></div><div id="sstv-info"></div></div>
+          <button type="button" id="sstv-save" disabled>PNG ↓</button>
+        </div>
       </section>
 
       <section class="ft8-card" aria-label="FT4 / FT8">
@@ -470,7 +481,7 @@
       <h2 id="favorite-dialog-title">Favorit speichern</h2>
       <label for="favorite-name">Name</label><input id="favorite-name" name="name" type="text" maxlength="32" required autofocus autocomplete="off" />
       <label for="favorite-frequency">Frequenz (MHz)</label><input id="favorite-frequency" name="frequency" type="text" inputmode="decimal" required autocomplete="off" spellcheck="false" />
-      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="RTTY">RTTY</option><option value="DAB">DAB/DAB+</option><option value="DVB">DVB-T / T2</option></select>
+      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="RTTY">RTTY</option><option value="SSTV">SSTV</option><option value="DAB">DAB/DAB+</option><option value="DVB">DVB-T / T2</option></select>
       <div class="favorite-actions"><button class="button button-primary" type="submit" value="save">Speichern</button><button class="button button-quiet" type="submit" value="cancel" formnovalidate>Abbrechen</button></div>
     </form>
   </dialog>
@@ -555,9 +566,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.5.0.6"></script>
+  <script defer src="./assets/stations.js?v=2.5.0.7"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.5.0.6"></script>
+  <script defer src="./assets/app.js?v=2.5.0.7"></script>
 </body>
 </html>

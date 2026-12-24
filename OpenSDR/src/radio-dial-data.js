@@ -1,3 +1,4 @@
+import { sstvChannels } from './sstv/channels.js';
 import { ftWindows, ftWindowEnd, isFtMode } from './ft8/modes.js';
 import { ibpSlot, ftCatalogBands } from './amateur.js';
 import { stationHelp } from './station-view.js';
@@ -341,6 +342,10 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         const row = spots[i], hz = Math.round(row.khz * 1000);
         const label = 'DX · ' + row.station;
         add(hz, row.width, label, 6, label, row.mode, hz, undefined, row);
+    }
+    for (const row of sstvChannels) {
+        const hz = row.khz*1000;
+        add(hz,row.width,row.station,6,row.station,row.mode,hz,undefined,row);
     }
     // FT4 und FT8 werden am unteren Rand des USB-Fensters abgestimmt.
     for (const row of plan.markers) add(row.hz, row.width, row.name, row.rank, row.detail, row.name, row.hz - row.width / 2);

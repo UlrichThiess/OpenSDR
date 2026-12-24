@@ -1,3 +1,4 @@
+import { SstvDemo } from './sstv/demo.js';
 import { ftProtocols, ftWindows, isFtMode } from './ft8/modes.js';
 import { channels } from './dvb/channels.js';
 import { DabDemo } from './dab.js';
@@ -67,6 +68,7 @@ export class DemoSource {
 
     async setSampleRate(rate) { this.rate = rate; return rate; }
     async setCenterFrequency(frequency) {
+        if (frequency !== this.frequency) this.sstv = null;
         this.frequency = frequency;
         // An bekannten Einstiegen das zugehoerige Testsignal, sonst beide.
         const modes = ftWindows.filter(w => w.hz === frequency).map(w => w.mode);
@@ -74,7 +76,7 @@ export class DemoSource {
         return frequency;
     }
     async setParameter(name, value) { return value; }
-    async startReceiving() { this.closed = false; this.nextAt = performance.now(); }
+    async startReceiving() { this.sstv = null; this.closed = false; this.nextAt = performance.now(); }
     async close() { this.closed = true; this.dabDemo.close(); }
 
     async readSamples(length) {
@@ -103,6 +105,14 @@ export class DemoSource {
             return { I, Q, frequency };
         }
         const mode = this.getMode();
+        if (mode === 'SSTV') {
+            if (this.frequency === 14230000) {
+                this.sstv ??= new SstvDemo();
+                this.sstv.read(I,Q,this.rate);
+            }
+            return { I,Q,frequency:this.frequency };
+        }
+        this.sstv = null;
         if (isFtMode(mode)) {
             const dual = this.ftSignals.length > 1;
             for (const kind of this.ftSignals) {

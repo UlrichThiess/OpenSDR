@@ -419,6 +419,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'SSTV', selector: '.mode[data-mode="SSTV"]',
+        text: {
+            de: 'Analoger Bildempfang mit automatischer Formaterkennung. Die Senderliste wählt USB, LSB oder FM passend zur Frequenz ({bandwidth}). Das Bild entsteht Zeile für Zeile, etwa auf 14,230 MHz in USB.',
+            en: 'Analog slow-scan television with automatic format detection. The dial frequency selects USB, LSB or FM ({bandwidth}). Images appear line by line, for example on 14.230 MHz USB.',
+            fr: 'Réception SSTV analogique avec détection automatique du format. La fréquence détermine le mode USB, LSB ou FM ({bandwidth}). L’image apparaît ligne par ligne, par exemple sur 14,230 MHz USB.',
+            it: 'Ricezione SSTV analogica con riconoscimento automatico del formato. La frequenza determina USB, LSB o FM ({bandwidth}). Le immagini appaiono riga per riga, ad esempio su 14,230 MHz USB.'
+        }
+    },
+    {
         mode: 'FT4/FT8', selector: '.mode[data-mode="FT4/FT8"]',
         text: {
             de: 'FT4 und FT8 werden im selben USB-Fenster ({bandwidth}) gleichzeitig dekodiert. Die Abstimmfrequenz ist die Untergrenze. Jede Zeile zeigt die Betriebsart, UTC und Tonfrequenz. FT4 erscheint violett (7,5 s), FT8 gelb (15 s).',

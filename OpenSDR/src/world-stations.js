@@ -1,3 +1,4 @@
+import { sstvWidth } from './sstv/channels.js';
 import { airCarrier } from './radio-dial-data.js';
 import { channelWidths } from './stations.js';
 import { dabChannels } from './dab.js';
@@ -64,10 +65,11 @@ export function worldRows(data) {
             aliases:'Funkfeuer Flugfunk Navaid', sites:[{place,lat,lon}] });
     }
     for (const [hz, high, name, id, type, description, baud, names, country] of data.sat) {
-        const mode = ['USB','CW','LSB','AM'].includes(type) ? type : /^(FM|FMN|AFSK|SSTV)$/.test(type) ? 'NBFM' : 'USB';
+        const sstv = /\bSSTV\b/i.test(type+' '+description) && !baud;
+        const mode = sstv ? 'SSTV' : ['USB','CW','LSB','AM'].includes(type) ? type : /^(FM|FMN|AFSK|SSTV)$/.test(type) ? 'NBFM' : 'USB';
         const info = line(id && 'NORAD '+id, baud && baud+' Bd', high && radioFrequency(hz)+' – '+radioFrequency(high));
-        rows.push({ local:true, world:true, band:'sat', khz:hz/1000, station:line(name,description), country, mode,
-            width:mode === 'NBFM' ? 12500 : mode === 'CW' ? 100 : 3000, format:type, language:type,
+        rows.push({ local:true, world:true, band:'sat', khz:hz/1000, station:line(name,description,sstv && !/SSTV/i.test(description) && 'SSTV'), country, mode,
+            width:sstv ? sstvWidth(hz) : mode === 'NBFM' ? 12500 : mode === 'CW' ? 100 : 3000, format:type, language:type,
             aliases:line('Satellit Satellite', names,info), info });
     }
     for (const fields of data.swiss) {

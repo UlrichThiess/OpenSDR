@@ -51,6 +51,8 @@ const passband = (name, lower, upper, slope = 96) => ({ name: `${name} (${lower}
         highpass: { frequency: lower, slope, attenuation: 96 },
         lowpass: { frequency: upper, slope, attenuation: 96 }, bands: [] }) });
 
+// Spielraum fuer die VIS-Kennung bei 1100 Hz und leicht verstimmte SSB-Signale.
+export const sstvPassband = () => passband('SSTV', 900, 2600);
 export const ft8Passband = () => passband('FT8 / FT4', 100, 4000);
 
 export function rttyPassband({bandwidthHz}) {
@@ -81,7 +83,7 @@ export function fixedAudioFilterFavorites(rtty = null) {
         // WEFAX: 1900 Hz Mitte, 800/850 Hz Hub; NAVTEX hier auf 1700 Hz Audiomitte abstimmen.
         passband(t('Wetterfax'), 1200, 2600),
         passband('NAVTEX / SITOR-B', 1400, 2000),
-        passband('SSTV', 1100, 2500),
+        sstvPassband(),
         // PSK auf 1000 Hz abstimmen; die schmalen Grenzen benoetigen steilere Flanken.
         passband('PSK31', 950, 1050, verticalSlope),
         passband('PSK63', 900, 1100, verticalSlope),

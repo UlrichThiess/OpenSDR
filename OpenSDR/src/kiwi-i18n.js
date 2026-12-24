@@ -109,7 +109,7 @@ const messages = {
     disconnected: ['KiwiSDR-Verbindung unterbrochen.', 'KiwiSDR connection lost.', 'Connexion KiwiSDR interrompue.', 'Connessione KiwiSDR interrotta.'],
     rejected: ['KiwiSDR hat die Verbindung abgelehnt.', 'KiwiSDR refused the connection.', 'KiwiSDR a refusé la connexion.', 'KiwiSDR ha rifiutato la connessione.'],
     rate: ['Nicht unterstützte KiwiSDR-Abtastrate.', 'Unsupported KiwiSDR sample rate.', 'Fréquence d’échantillonnage KiwiSDR non prise en charge.', 'Frequenza di campionamento KiwiSDR non supportata.'],
-    mode: ['KiwiSDR unterstützt hier AM, USB, LSB, CW, RTTY, FT4, FT8 und NFM.', 'KiwiSDR supports AM, USB, LSB, CW, RTTY, FT4, FT8 and NFM here.', 'KiwiSDR prend en charge AM, USB, LSB, CW, RTTY, FT4, FT8 et NFM ici.', 'KiwiSDR supporta AM, USB, LSB, CW, RTTY, FT4, FT8 e NFM.'],
+    mode: ['KiwiSDR unterstützt hier AM, USB, LSB, CW, RTTY, SSTV, FT4, FT8 und NFM.', 'KiwiSDR supports AM, USB, LSB, CW, RTTY, SSTV, FT4, FT8 and NFM here.', 'KiwiSDR prend en charge AM, USB, LSB, CW, RTTY, SSTV, FT4, FT8 et NFM ici.', 'KiwiSDR supporta AM, USB, LSB, CW, RTTY, SSTV, FT4, FT8 e NFM.'],
     frequency: ['Frequenz außerhalb des KiwiSDR-Empfangsbereichs.', 'Frequency outside the KiwiSDR range.', 'Fréquence hors de la plage du KiwiSDR.', 'Frequenza fuori dalla gamma del KiwiSDR.'],
     spectrumRetry: ['Keine Spektrumsdaten. Erneuter Versuch …', 'No spectrum data. Retrying…', 'Aucune donnée de spectre. Nouvelle tentative…', 'Nessun dato dello spettro. Nuovo tentativo…'],
     spectrumMissing: ['Für diesen KiwiSDR-Kanal ist kein Spektrum verfügbar.', 'No spectrum is available on this KiwiSDR channel.', 'Aucun spectre disponible sur ce canal KiwiSDR.', 'Spettro non disponibile su questo canale KiwiSDR.'],

@@ -35,6 +35,28 @@ Der Bereich bündelt gemeldete Hörfrequenzen. Die Grenzen dienen zum Suchen und
 
 Der Filter berücksichtigt nur die ausgewählten Hörfrequenzen und die als „Pirate“ oder „Pirates“ gekennzeichneten Sendungen. **Zeitplan** blendet Beobachtungen und unregelmäßige Sendungen aus. Ausgangspunkt für die Abstimmung ist AM. Bei einzelnen Sendern kann USB sinnvoll sein.
 
+## SSTV
+
+Die Senderliste und die Radioskala beziehen die terrestrischen SSTV-Einträge aus `src/sstv/channels.js`. Die Frequenzen sind Anlaufstellen für den Empfang. Die Nutzung kann regional wechseln und andere Verfahren können dieselben Frequenzen belegen. Auf 14,233 MHz ist beispielsweise auch digitaler Bildfunk anzutreffen.
+
+| Band | Abstimmfrequenzen in MHz | Empfang |
+| --- | --- | --- |
+| 80 m | 3,730 und 3,735 | LSB |
+| 40 m | 7,033 | USB |
+| 40 m | 7,165, 7,170 und 7,171 | LSB |
+| 20 m | 14,227, 14,230 und 14,233 | USB |
+| 15 m und 10 m | 21,340 und 28,680 | USB |
+| 6 m | 50,680 und 50,950 | FM bzw. USB |
+| 4 m | 70,230 und 70,300 | FM |
+| 2 m | 144,500 und 144,8875 (PI1DFT) | FM |
+| 2 m | 144,550 | USB |
+| 70 cm | 430,950 und 432,500 | USB |
+| 70 cm | 433,400 | FM |
+
+Hinzu kommen die SSTV-Downlinks aus dem Satellitenverzeichnis, darunter **ISS auf 145,800 MHz FM** bei angekündigten Aktionen. Die Sprachkanäle der ISS bleiben separat wählbar. Bei freier Abstimmung gelten unter 10 MHz LSB, darüber bis unter 50 MHz USB und ab 50 MHz FM. Eingetragene Ausnahmen haben Vorrang.
+
+Quellen für die Frequenzen sind das [SSTV-Handbuch, Kapitel 8](https://www.sstv-handbook.com/download/sstv_08.pdf), die [Übersicht von ON6NT bei der UBA](https://www.hac.uba.be/projects/sstv/SSTV_bronnen.pdf), das [SlowscanTV Information Centre](https://www.slowscantv.com/information/sstv-frequencies.php) und [ARISS zu 145,800 MHz und PD120](https://www.ariss.org/press-releases/ariss-news-release-no-25-39-ariss-sstv-event-scheduled-for-next-week). Kennungen, Zeilenzeiten und Farbübertragung folgen der [SSTV-Modusspezifikation des Dayton-Forums](https://www.classicsstv.com/downloads/daytonpaper.pdf).
+
 ## FT4 und FT8
 
 Die Senderliste und die Radioskala verwenden dieselben USB-Abstimmfrequenzen aus `src/ft8/modes.js`. Die Einträge sind Empfangshinweise. Die Auswahl der Bänder hängt vom Landesprofil ab. Auf 60 m teilen sich beide Verfahren 5,357 MHz. Alle FT4- und FT8-Einträge aktivieren die gemeinsame Taste **FT4 / FT8**. Beide Decoder laufen auf jeder eingestellten Frequenz parallel. Auf 80 m endet die Markierung für FT8 bei 3,575 MHz, damit die anschließende FT4-Markierung einzeln anwählbar bleibt. Die Empfangsbandbreite bleibt jeweils 3 kHz. Oberhalb der Abstimmgrenze von 1.766 MHz dienen die Einträge nur als Verzeichnis.

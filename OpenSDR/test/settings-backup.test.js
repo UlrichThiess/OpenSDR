@@ -42,7 +42,7 @@ test('Sicherung enthaelt Empfang, Filter, Layout, Breiten, Hoehen und geordnete 
     assert.equal(loaded.preferences.adMuteEnabled, true);
     assert.equal(loaded.layout.leftWidth, 225);
     assert.equal(loaded.layout.heights.spectrum, 770);
-    assert.deepEqual(loaded.layout.left, ['audio', 'stations', 'rtty', 'ft8']);
+    assert.deepEqual(loaded.layout.left, ['audio', 'stations', 'rtty', 'sstv', 'ft8']);
     assert.equal(loaded.favorites[1].name, '40 m');
     assert.equal(loaded.preferences.playing, undefined);
     assert.deepEqual(loaded.preferences.details, { filters: false, audioFilterFavorites: false, rdsMusic: true, rdsWeather: false, rdsTraffic: true });
@@ -147,7 +147,7 @@ test('Teildatei aendert nur angegebene Parameter; fehlende Untergruppen bleiben 
 test('Teilweise Fensterpositionen verschieben nur benannte Fenster, auch aus frueheren Spalten', () => {
     const base = example();
     const result = parseBackup('{"layout":{"bottom":["stations"]}}', base, now);
-    assert.deepEqual(result.layout.bottom, ['stations']); assert.deepEqual(result.layout.left, ['audio', 'rtty', 'ft8']);
+    assert.deepEqual(result.layout.bottom, ['stations']); assert.deepEqual(result.layout.left, ['audio', 'rtty', 'sstv', 'ft8']);
     assert.deepEqual(result.layout.main, base.layout.main); assert.deepEqual(result.layout.side, base.layout.side);
     assert.deepEqual(result.layout.top, base.layout.top); assert.equal(result.layout.width, 290);
     assert.deepEqual(result.layout.heights, base.layout.heights);

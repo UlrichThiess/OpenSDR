@@ -1,0 +1,20 @@
+// Analoge Aktivitaetsfrequenzen in kHz, keine garantierten Sendezeiten.
+// Die ISS und weitere SSTV-Downlinks kommen aus dem Satellitenverzeichnis.
+export const sstvChannels = [
+    [3730,'LSB'], [3735,'LSB'], [7033,'USB'], [7165,'LSB'], [7170,'LSB'], [7171,'LSB'],
+    [14227,'USB'], [14230,'USB'], [14233,'USB'], [21340,'USB'], [28680,'USB'],
+    [50680,'NBFM'], [50950,'USB'], [70230,'NBFM'], [70300,'NBFM'],
+    [144500,'NBFM'], [144550,'USB'], [144887.5,'NBFM','PI1DFT'],
+    [430950,'USB'], [432500,'USB'], [433400,'NBFM']
+].map(([khz,scheme,call]) => ({
+    khz, scheme, station: ['SSTV',call,scheme === 'NBFM' ? 'FM' : scheme].filter(Boolean).join(' · '),
+    local:true, band:'local', alias:'SSTV', mode:'SSTV', aliases:'Slow Scan Television',
+    country:'', language:'', width: scheme === 'NBFM' ? 15000 : 3000
+}));
+
+// Bei der Feinabstimmung im selben Kanal die Modulationsart beibehalten.
+export function sstvScheme(hz) {
+    const channel = sstvChannels.find(row => Math.abs(row.khz*1000-hz) <= row.width/2);
+    return channel?.scheme ?? (hz < 10e6 ? 'LSB' : hz < 50e6 ? 'USB' : 'NBFM');
+}
+export const sstvWidth = hz => sstvScheme(hz)==='NBFM' ? 15000 : 3000;

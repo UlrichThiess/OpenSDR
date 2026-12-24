@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initAudioFilterFavorites } from '../src/audio-filter-favorites.js';
 import { normalizeAudioFilter } from '../src/audio-filter.js';
-import { fixedAudioFilterFavorites, ft8Passband, rttyPassband } from '../src/audio-filter-presets.js';
+import { fixedAudioFilterFavorites, ft8Passband, sstvPassband, rttyPassband } from '../src/audio-filter-presets.js';
 
 const fixedCount = fixedAudioFilterFavorites().length;
 const summaryExtra = 34;
@@ -67,10 +67,13 @@ test('FT8 wechselt vom RTTY-Filter auf Breitband und erhaelt den vorherigen Hoer
     const original = ui.current();
     ui.view.setRtty({baud:50,shiftHz:85,bandwidthHz:250});
     ui.view.setRtty(null);
-    ui.view.setFt8(true);
+    ui.view.setDecoder('FT4/FT8');
     assert.deepEqual(ui.current(),ft8Passband().filter);
     assert.deepEqual(ui.view.savedFilter(),original);
-    ui.view.setFt8(false);
+    ui.view.setDecoder('SSTV');
+    assert.deepEqual(ui.current(),sstvPassband().filter);
+    assert.deepEqual(ui.view.savedFilter(),original);
+    ui.view.setDecoder(null);
     assert.deepEqual(ui.current(),original);
 }));
 

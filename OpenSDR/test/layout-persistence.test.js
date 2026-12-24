@@ -73,7 +73,7 @@ function fixture(storage, run, migrateRtty = false) {
     const root = new Element('document'), main = new Element('main'), workspace = new Element(); workspace.className = 'workspace'; main.append(workspace); root.append(main);
     const make = (cls, parent = workspace) => { const el = new Element(); el.className = cls; parent.append(el); return el; };
     const tuning = make('tuning-card'); make('frequency-block', tuning); make('mode-block', tuning);
-    for (const cls of ['controls-card', 'presets-card', 'spectrum-card', 'rds-card', 'rtty-card', 'ft8-card', 'tmc-card', 'dab-card', 'dvb-card', 'video-card', 'audio-card', 'stations-card']) make(cls);
+    for (const cls of ['controls-card', 'presets-card', 'spectrum-card', 'rds-card', 'rtty-card', 'sstv-card', 'ft8-card', 'tmc-card', 'dab-card', 'dvb-card', 'video-card', 'audio-card', 'stations-card']) make(cls);
     const receiver = root.querySelector('.controls-card');
     make('panel-caption', receiver).id = 'receiver-rate';
     make('panel-count', receiver).id = 'receiver-kind';
@@ -436,11 +436,11 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
         collapsed:{tmc:false,dab:true,rtty:false}}));
     fixture(storage,({layout,panels,root})=>{
         const original = layout.snapshot();
-        const dynamic = ['receiver','rtty','ft8','dab','dvb','video','rds','tmc'];
+        const dynamic = ['receiver','rtty','sstv','ft8','dab','dvb','video','rds','tmc'];
         const visible = () => dynamic.filter(id=>!panels[id].hidden);
         for (const [mode,ids] of [
             ['WBFM',['receiver','rds','tmc']], ['DAB',['receiver','dab','rds','tmc']],
-            ['DVB',['receiver','dvb','video']], ['RTTY',['receiver','rtty']],
+            ['DVB',['receiver','dvb','video']], ['RTTY',['receiver','rtty']], ['SSTV',['receiver','sstv']],
             ...['FT4/FT8','FT4','FT8'].map(mode=>[mode,['receiver','ft8']]),
             ...['AM','NBFM','CW','LSB','USB'].map(mode=>[mode,['receiver']])
         ]) {
@@ -449,7 +449,7 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
                 assert.deepEqual(visible(),playing ? ids : [],mode);
                 for (const id of ['mode','settings','stations','presets','audio','spectrum']) assert.ok(!panels[id].hidden,id);
                 const dock = root.querySelector('.dock-layout');
-                assert.equal(dock.classList.contains('has-top'),playing && mode==='RTTY');
+                assert.equal(dock.classList.contains('has-top'),playing && ['RTTY','SSTV'].includes(mode));
                 assert.equal(dock.classList.contains('has-bottom'),playing && ids.includes('tmc'));
                 assert.deepEqual(layout.snapshot(),original);
                 layout.setReception(mode,playing,true);
@@ -466,7 +466,7 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
         layout.setReception('AM',false,false);
         layout.reset();
         assert.equal(panels.receiver.hidden,true);
-        assert.deepEqual(layout.snapshot().side,['audio','stations','ft8','rtty','video']);
+        assert.deepEqual(layout.snapshot().side,['audio','stations','ft8','rtty','sstv','video']);
     });
 });
 
@@ -485,6 +485,7 @@ test('RTTY folgt bei alten Standardpositionen der Bandwahl, individuelle Anordnu
         fixture(storage,({layout})=>{
             const saved = layout.snapshot();
             assert.ok(saved[zone].includes('rtty'));
+            assert.equal(saved[zone].indexOf('sstv'),saved[zone].indexOf('rtty')+1);
             if (zone==='side' || zone==='main') assert.equal(saved[zone].indexOf('rtty'),saved[zone].indexOf('stations')+1);
             if (config.heights) {
                 assert.equal(saved.heights.rtty,401);
@@ -494,5 +495,5 @@ test('RTTY folgt bei alten Standardpositionen der Bandwahl, individuelle Anordnu
     }
     const storage = memory();
     fixture(storage,({layout})=>storage.setItem(layoutKey,JSON.stringify({...layout.snapshot(),...old})));
-    fixture(storage,({layout})=>assert.deepEqual(layout.snapshot().left,last));
+    fixture(storage,({layout})=>assert.deepEqual(layout.snapshot().left,[...last,'sstv']));
 });

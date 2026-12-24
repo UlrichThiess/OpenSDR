@@ -47,7 +47,7 @@ test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Ban
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const sourceStart = main.indexOf('function receiverSource()');
     const code = main.slice(sourceStart, main.indexOf('\n}', sourceStart) + 2)
-        + main.slice(main.indexOf('function changeMode('), main.indexOf('\nfunction clearRds('));
+        + main.slice(main.indexOf('const autoPassband ='), main.indexOf('\nfunction clearRds('));
     for (const receiver of ['rtl', 'sdrplay']) for (const hz of [7100000, 99500000, 178352000, 220352000, 433500000]) {
         const fields = new Map();
         const $ = id => { if (!fields.has(id)) fields.set(id, { value: id === 'dab-service' ? '' : '0', replaceChildren() {} }); return fields.get(id); };

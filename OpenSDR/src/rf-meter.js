@@ -1,3 +1,4 @@
+import { sstvScheme } from './sstv/channels.js';
 import { isFtMode } from './ft8/modes.js';
 import { t, locale } from './i18n.js';
 import { MeterPeakHold, paintLevelMeter } from './audio-meter.js';
@@ -30,7 +31,8 @@ export class RfLevel {
     }
     read(spectrum, { receiving, frequency, rate, bandwidth, mode }, now = performance.now()) {
         const active = receiving && this.frequency === frequency && this.count >= spectrum.length && now - this.updatedAt < 500;
-        const rmsDb = active ? channelLevel(spectrum, rate, bandwidth, mode) : -Infinity;
+        const scheme = mode === 'SSTV' ? sstvScheme(frequency) : mode;
+        const rmsDb = active ? channelLevel(spectrum, rate, bandwidth, scheme) : -Infinity;
         return { active, rmsDb, peakDb: rmsDb, clipped: active && rmsDb >= 0,
             generation: `${this.generation}/${frequency}/${rate}/${bandwidth}/${mode}` };
     }

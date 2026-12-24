@@ -2,7 +2,7 @@ import { t } from './i18n.js';
 import { initFavorites, sortFavorites } from './favorites.js';
 import { initFavoriteSortMenu } from './favorite-sort-menu.js';
 import { normalizeAudioFilter } from './audio-filter.js';
-import { normalizeAudioFilterFavorites, saveAudioFilterFavorite, fixedAudioFilterFavorites, ft8Passband, rttyPassband, audioFilterFavoriteDetails } from './audio-filter-presets.js';
+import { normalizeAudioFilterFavorites, saveAudioFilterFavorite, fixedAudioFilterFavorites, ft8Passband, sstvPassband, rttyPassband, audioFilterFavoriteDetails } from './audio-filter-presets.js';
 import { panelMinHeight } from './layout.js';
 
 export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter, restoreFilter, close, onChange, onGrow, onMinimum = () => {} }) {
@@ -72,10 +72,10 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
     render();
     return { snapshot: () => normalizeAudioFilterFavorites(items), sort: () => sort, refreshActive: render.refreshActive,
         savedFilter: () => previousFilter || snapshotFilter(),
-        setFt8(enabled) {
-            if (enabled) {
+        setDecoder(mode) {
+            if (mode) {
                 previousFilter ??= snapshotFilter();
-                restoreFilter(ft8Passband().filter);
+                restoreFilter(mode === 'SSTV' ? sstvPassband().filter : ft8Passband().filter);
             } else if (previousFilter) {
                 const restored = previousFilter;
                 previousFilter = undefined;

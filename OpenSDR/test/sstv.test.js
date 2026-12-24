@@ -1,0 +1,249 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SstvDecoder } from '../src/sstv/decoder.js';
+import { sstvModes } from '../src/sstv/modes.js';
+
+// Unabhaengige Zeit- und Farbvektoren, ohne Zugriff auf Decoderzustand.
+// Kopf und Zeilen werden mit beliebigen, auch ungeraden Blockgrenzen eingespeist.
+function decode(parts, {rate=12000, offset=0, noise=0, speed=1}={}) {
+    const events = [];
+    const decoder = new SstvDecoder(rate, event=>events.push(event));
+    let phase=0, time=0, count=0, pos=0, seed=100;
+    const block = new Float32Array(851);
+    for (const [ms,hz] of [...parts,[4,0]]) {
+        time += ms*rate*speed/1000;
+        for (; count<Math.round(time); count++) {
+            phase = (phase+2*Math.PI*(hz+offset)/rate)%(2*Math.PI);
+            seed = (1664525*seed+1013904223)>>>0;
+            block[pos++] = (hz ? .4*Math.cos(phase) : 0) + noise*(seed/2147483648-1);
+            if (pos===block.length) { decoder.push(block); pos=0; }
+        }
+    }
+    decoder.push(block.subarray(0,pos));
+    return events;
+}
+function header(code) {
+    return [[300,1900],[10,1200],[300,1900],[30,1200],
+        ...Array.from({length:8},(_,i)=>[30,code>>i&1 ? 1100 : 1300]),[30,1200]];
+}
+const red = [255,0,0], white = [255,255,255];
+function pixel(event, expected, index=150) {
+    const actual = event.pixels.slice(4*index,4*index+4);
+    assert.ok([...expected,255].every((v,i)=>Math.abs(v-actual[i])<15),actual+' / '+expected);
+}
+const martin = s => [[4.862,1200],[.572,1500],[s,1500],[.572,1500],[s,1500],[.572,1500],[s,2300],[.572,1500]];
+const scottie = s => [[1.5,1500],[s,1500],[1.5,1500],[s,1500],[9,1200],[1.5,1500],[s,2300]];
+const pd = s => [[20,1200],[2.08,1500],[s,1757],[s,2253],[s,1782],[s,1757]];
+const even = [[9,1200],[3,1500],[88,1757],[4.5,1500],[1.5,1900],[44,2253]];
+const odd = [[9,1200],[3,1500],[88,1757],[4.5,2300],[1.5,1900],[44,1782]];
+const robot72 = [[9,1200],[3,1500],[138,1757],[4.5,1500],[1.5,1900],[69,2253],[4.5,2300],[1.5,1500],[69,1782]];
+
+test('VIS mit Paritaet, Robot 36 und 72, Martin, Scottie und alle PD-Formate liefern rote Bildzeilen',()=>{
+    const cases = [
+        [44,320,256,martin(146.432)], [40,320,256,martin(73.216)],
+        [60,320,256,scottie(138.24)], [56,320,256,scottie(88.064)], [76,320,256,scottie(345.6)],
+        [8,320,240,[...even,...odd]],[12,320,240,robot72],
+        [93,320,256,pd(91.52)],[99,320,256,pd(170.24)],[95,640,496,pd(121.6)],
+        [98,512,400,pd(195.584)],[96,640,496,pd(183.04)],[97,640,496,pd(244.48)],[94,800,616,pd(228.8)]
+    ];
+    assert.equal(cases.length,sstvModes.length);
+    for (const [vis,width,height,line] of cases) {
+        const parity = vis.toString(2).split('1').length%2===0 ? 128 : 0;
+        const initial = [60,56,76].includes(vis) ? [[9,1200]] : [];
+        const [start,a,b] = decode([...header(vis+parity),...initial,...line,...line],{offset:61});
+        assert.equal(start?.vis,vis);
+        assert.equal(start.partial,false);
+        assert.equal(start.width,width);
+        assert.equal(start.height,height);
+        assert.ok(Math.abs(start.offset-61)<2);
+        const lines = vis>=93 || vis===8 ? 2 : 1;
+        assert.equal(a.row,0);
+        assert.equal(b.row,lines);
+        for (const event of [a,b]) {
+            assert.equal(event.pixels.length,width*lines*4);
+            pixel(event,red);
+            pixel(event,red,width*lines-20);
+        }
+    }
+});
+test('VIS mit Paritaetsfehler, reine Stille und Rauschen starten kein Bild',()=>{
+    assert.deepEqual(decode([...header(8),...even,...odd]),[]);
+    assert.deepEqual(decode([[3000,0]]),[]);
+    assert.deepEqual(decode([[4000,0]],{noise:.2}),[]);
+    assert.deepEqual(decode(header(3)),[{type:'unknown',vis:3}]);
+});
+test('Einstieg ohne VIS und langsame Uhrabweichung bei 44,1 kHz',()=>{
+    const events = decode(Array(12).fill(martin(73.216)).flat(),{speed:1.0008,noise:.01,rate:44100,offset:-58});
+    assert.equal(events[0]?.name,'Martin M2');
+    assert.equal(events[0].partial,true);
+    assert.equal(events.at(-1).row,8);
+    pixel(events.at(-1),red);
+});
+test('Ganzes Robot-36-Bild und erneute Synchronisation auf nachfolgenden PD120-Kopf',()=>{
+    const events = decode([...header(136),...Array(120).fill([...even,...odd]).flat(),[80,0],
+        ...header(95),...pd(121.6)],{noise:.017,offset:-53});
+    assert.equal(events[0].name,'Robot 36');
+    assert.equal(events[120].row,238);
+    assert.equal(events[120].complete,true);
+    pixel(events[120],red);
+    assert.equal(events[121].name,'PD120');
+    pixel(events[122],red);
+});
+
+test('Testempfaenger sendet Robot 36 durch I/Q, USB und den SSTV-Filter bei 48 kHz', async t=>{
+    const { DemoSource } = await import('../src/demo.js');
+    const { AnalogCore } = await import('../src/analog-core.js');
+    const { sstvPassband } = await import('../src/audio-filter-presets.js');
+    t.mock.method(globalThis,'setTimeout',fn=>fn());
+    const source = new DemoSource(()=>'SSTV');
+    await source.setCenterFrequency(14230000);
+    await source.setSampleRate(240000);
+    await source.startReceiving();
+    const events = [], decoder = new SstvDecoder(48000, e=>events.push(e)), core = new AnalogCore();
+    const config = {rate:240000,outputRate:48000,controls:{},mode:{scheme:'USB',bandwidth:3000,squelch:0},
+        filter:sstvPassband().filter,rdsEnabled:false};
+    try {
+        for (let i=0;i<38;i++) {
+            const block = await source.readSamples(12000);
+            decoder.push(core.process({block,config}).left);
+        }
+        assert.equal(events[0]?.name,'Robot 36');
+        assert.equal(events[0].partial,false);
+        assert.equal(events[1].row,0);
+        pixel(events[1],white,20);
+        pixel(events[1],red,220);
+        pixel(events[1],[0,0,255],260);
+        pixel(events[1],[0,255,0],320+140);
+        pixel(events[2],[0,0,0],310);
+    } finally { await source.close(); }
+});
+
+test('SSTV-Einstiege in Senderliste, Skala, Satelliten, DX, KiwiSDR und Favoriten',async()=>{
+    const { dialPlan, dialEntries, localStationRows } = await import('../src/radio-dial-data.js');
+    const { sstvChannels, sstvScheme } = await import('../src/sstv/channels.js');
+    const { stationMode, stationWidth, stationMatcher } = await import('../src/stations.js');
+    const { kiwiTuning } = await import('../src/kiwi-client.js');
+    const { normalizeFavorites } = await import('../src/favorites.js');
+    const { normalizePreferences } = await import('../src/preferences.js');
+    const { worldRows } = await import('../src/world-stations.js');
+    const { dxRows } = await import('../src/dx-cluster.js');
+    const opts = {country:'DE',region:'1',data:[]};
+    const plan = dialPlan('1','DE');
+    const rows = localStationRows(opts).filter(stationMatcher('SSTV'));
+    assert.equal(rows.length,sstvChannels.length);
+    assert.equal(new Set(rows.map(r=>r.khz)).size,rows.length);
+    for (const [khz,scheme] of [[3730,'LSB'],[7165,'LSB'],[7033,'USB'],[14230,'USB'],[21340,'USB'],[28680,'USB'],
+        [50680,'NBFM'],[144500,'NBFM'],[144550,'USB'],[433400,'NBFM']]) {
+        const hz = khz*1000;
+        const row = rows.find(r=>r.khz===khz);
+        assert.equal(stationMode(row),'SSTV');
+        assert.equal(sstvScheme(hz+100),scheme);
+        assert.equal(stationWidth(row),scheme==='NBFM' ? 15000 : 3000);
+        const entry = dialEntries({...opts,plan,min:hz-1,max:hz+1,query:'SSTV'}).flatMap(g=>g.choices)[0];
+        assert.equal(entry.target.mode,'SSTV');
+        assert.equal(entry.target.hz,hz);
+    }
+    const sat = worldRows({air:[],aids:[],gaps:[],swiss:[],aoki:[],drm:[],fax:[],sat:[
+        [145800000,0,'ISS',25544,'SSTV','Mode V Imaging',0], [145800000,0,'ISS',25544,'FM','Crew']
+    ]});
+    assert.equal(sat[0].mode,'SSTV');
+    assert.equal(sat[1].mode,'NBFM');
+    assert.equal(stationMatcher('ISS SSTV')(sat[0]),true);
+    assert.equal(sstvScheme(145800000),'NBFM');
+    assert.equal(kiwiTuning(14230000,'SSTV',3000),'SET mod=usb low_cut=100 high_cut=3000 freq=14230.000');
+    assert.equal(kiwiTuning(3730000,'SSTV',3000),'SET mod=lsb low_cut=-3000 high_cut=-100 freq=3730.000');
+    const at = new Date();
+    const [dx] = dxRows([{id:1,source:'cluster',mode:'SSTV',callsign:'DL1ABC',frequency_mhz:14.230,
+        spotted_utc:at.toISOString()}],at.getTime());
+    assert.equal(dx.mode,'SSTV');
+    const preset = {name:'Bild',hz:14230000,mode:'SSTV'};
+    assert.equal(normalizeFavorites([preset])[0].mode,'SSTV');
+    assert.equal(normalizePreferences(preset).mode,'SSTV');
+});
+
+test('LSB und FM liefern ueber den echten Demodulator und Audiofilter dieselben Farben',async()=>{
+    const { AnalogCore } = await import('../src/analog-core.js');
+    const { sstvPassband } = await import('../src/audio-filter-presets.js');
+    const { SstvDemo } = await import('../src/sstv/demo.js');
+    const { getMode, modeParameters } = await import('@jtarrio/signals/demod/modes.js');
+    for (const [scheme,frequency] of [['LSB',3730000],['NBFM',145800000]]) {
+        const params = modeParameters(getMode(scheme));
+        params.setBandwidth(scheme==='LSB' ? 3000 : 15000);
+        const events = [], decoder = new SstvDecoder(48000, e=>events.push(e)), core = new AnalogCore();
+        const config = {rate:240000,outputRate:48000,controls:{},mode:params.mode,
+            filter:sstvPassband().filter,rdsEnabled:false};
+        const source = new SstvDemo();
+        let phase = 0;
+        for (let k=0;k<38;k++) {
+            const I = new Float32Array(12000), Q = new Float32Array(12000);
+            source.read(I,Q,config.rate);
+            for (let j=0;j<I.length;j++) {
+                if (scheme==='LSB') Q[j] *= -1;
+                else {
+                    phase += 2*Math.PI*3000*I[j]/(.35*config.rate);
+                    I[j] = .5*Math.cos(phase);
+                    Q[j] = .5*Math.sin(phase);
+                }
+            }
+            decoder.push(core.process({block:{I,Q,frequency},config}).left);
+        }
+        assert.equal(events[0]?.name,'Robot 36',scheme);
+        assert.equal(events[0].partial,false);
+        pixel(events[1],red,220);
+        pixel(events[1],[0,255,0],140);
+    }
+});
+
+test('Abbruch bei Syncverlust, kein falsches vollstaendiges Bild und erneuter VIS-Start',()=>{
+    const events = decode([...header(136),...even,...odd,[1500,0],...header(40),...martin(73.216)]);
+    assert.equal(events[0].name,'Robot 36');
+    assert.equal(events.filter(e=>e.type==='lost').length,1);
+    assert.ok(!events.some(e=>e.complete));
+    assert.equal(events.at(-2).name,'Martin M2');
+    pixel(events.at(-1),red);
+});
+
+test('SSTV-Fenster ignoriert alte Zeilen nach Luecken, Frequenzwechsel und Stopp', async t=>{
+    const {initSstv} = await import('../src/sstv/view.js');
+    const before = Object.getOwnPropertyDescriptor(globalThis,'ImageData');
+    t.after(()=>{if(before) Object.defineProperty(globalThis,'ImageData',before);else delete globalThis.ImageData;});
+    globalThis.ImageData = class { constructor(data,width){this.height=data.length/(width*4);} };
+    let shown=0,painted=0;
+    const context={fillRect(){},putImageData(){painted++;}};
+    const nodes={}, workers=[];
+    const $=id=>nodes[id]??=Object.assign(new EventTarget(),{dataset:{},setAttribute(){},getContext:()=>context});
+    const view=initSstv({$,reveal:()=>shown++,makeWorker(){
+        const worker={terminate(){this.closed=true;},postMessage(msg,transfer){this.block=structuredClone(msg,{transfer});}};
+        workers.push(worker);
+        return worker;
+    }});
+    const state={playing:true,hz:14230000,mode:'SSTV'};
+    view.sync(state,'kiwi');
+    assert.equal(shown,1);
+    const samples=new Float32Array(851);
+    view.receive(samples,48000,0);
+    const start={type:'start',width:320,height:240,name:'Robot 36',offset:15};
+    const lines={type:'rows',pixels:new Uint8ClampedArray(320*8),row:0,offset:12};
+    workers[0].onmessage({data:start});
+    workers[0].onmessage({data:lines});
+    assert.equal($('sstv-info').textContent,'USB · 320 × 240 · +12 Hz');
+    assert.equal($('sstv-save').disabled,false);
+    assert.equal($('sstv-status').textContent,'2 / 240');
+    assert.equal(samples.length,851);
+    view.receive(samples,48000,1);
+    assert.ok(workers[0].closed);
+    workers[0].onmessage({data:lines});
+    assert.equal(painted,1);
+    view.sync({...state,hz:3730000},'kiwi');
+    assert.ok(workers[1].closed);
+    assert.equal($('sstv-info').textContent,'LSB');
+    assert.equal($('sstv-image').hidden,true);
+    view.receive(samples,44100,false);
+    view.sync({...state,playing:false,hz:3730000},'kiwi');
+    assert.ok(workers[2].closed);
+    workers[2].onmessage({data:start});
+    view.receive(samples,44100,false);
+    assert.equal(workers.length,3);
+    assert.equal($('sstv-save').disabled,true);
+    assert.equal($('sstv-image').hidden,true);
+});

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.5.0.7 – SSTV-Bildempfang
+
+- Die neue Betriebsart **SSTV** mit der Taste **S** erkennt 14 analoge Bildformate. Das Fenster unter RTTY zeigt die empfangenen Zeilen und speichert auf Wunsch ein PNG.
+- Senderliste und Radioskala enthalten 21 terrestrische SSTV-Frequenzen. SSTV-Satelliteneinträge und entsprechend gekennzeichnete DX-Spots starten ebenfalls den Decoder.
+- Die Modulation und der Audiofilter werden automatisch eingestellt. Die Quelle **Testsignal** liefert auf 14,230 MHz ein Robot-36-Farbbild.
+
 ## 2.5.0.6 – Kopfzeile über der maximierten Weltkarte
 
 - Die OpenSDR-Kopfzeile bleibt sichtbar. Die maximierte Weltkarte hält 32 Pixel Abstand zur Kopfzeile sowie zum linken, rechten und unteren Fensterrand. Der Abstand bleibt auch bei mehrzeiliger Kopfzeile erhalten.

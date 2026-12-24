@@ -6,7 +6,7 @@ Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/ope
 
 OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
-Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW/RTTY/FT4/FT8, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
+Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW/RTTY/SSTV/FT4/FT8, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
 
 ## FT4 und FT8
 
@@ -53,6 +53,18 @@ node scripts/benchmark-ft8.mjs /Pfad/zu/ft8_lib/test/wav/20m_busy --details
 OpenSDR dekodiert jede unveränderte WAV-Datei mit einem neuen Decoder. Erst danach ordnet das Skript die Ergebnisse der Referenzliste zu. Die Liste gehört ausschließlich zum Test. Für andere Aufnahmen oder mit `--original` nutzt das Skript die TXT-Dateien neben den WAV-Dateien. `--details` zeigt fehlende und zusätzliche Meldungen einzeln.
 
 Jeder Treffer erfordert übereinstimmenden Text und höchstens 5 Hz Frequenzabweichung in derselben Aufnahme. Leerraum und eingeklammerte Rufzeichenverweise werden vereinheitlicht. Jede Ausgabe und jede Referenz zählen höchstens einmal. Die Versionen 2.4.0.3 und 2.4.0.4 erkennen 1.052 von 1.052 Meldungen, Version 2.4.0.2 erkannte 1.006. Die Quote gilt für diesen zur Entwicklung verwendeten Aufnahmesatz. Zusätzliche Ausgaben werden gesondert gezählt.
+
+## SSTV
+
+Die Suche nach **SSTV** in der Senderliste zeigt [übliche Empfangsfrequenzen](BANDPLAN.md#sstv). Ein Klick auf **14,230 MHz** wählt beispielsweise SSTV mit USB. Die Suche **ISS SSTV** führt zu den Satelliteneinträgen. Auf **145,800 MHz** sendet die ISS bei angekündigten Aktionen in FM. Die Taste **S** wählt SSTV auf der eingestellten Frequenz.
+
+Das Fenster **SSTV** öffnet sich beim Empfang rechts unter **RTTY**. Bei aktiviertem **Alle Fenster** bleibt es auch nach dem Stopp sichtbar. Oben steht das erkannte Format. Unter dem Bild erscheinen die Zeilenzahl, Modulation, Auflösung und die gemessene Tonabweichung. **PNG ↓** speichert den aktuellen Bildstand in Originalauflösung.
+
+OpenSDR erkennt die VIS-Kennung am Bildanfang und prüft das Paritätsbit. Anhand der Synchronimpulse korrigiert der Decoder kleine Abweichungen bei Tonfrequenz und Zeilentakt. Bei einem späten Einstieg können vier passende Impulse das Verfahren identifizieren. Die Anzeige **Teilbild** kennzeichnet den fehlenden Bildanfang.
+
+Unterstützt werden **Martin M1/M2**, **Scottie S1/S2/DX**, **Robot 36/72** sowie **PD50, PD90, PD120, PD160, PD180, PD240 und PD290**. Digitale Bildverfahren wie EasyPal sind nicht enthalten. Die Auswertung läuft nach dem automatisch gewählten Audiofilter **SSTV (900–2600 Hz)** und funktioniert auch bei **Stumm**. Beim Verlassen der Betriebsart wird der vorherige Hörfilter wiederhergestellt.
+
+Für einen Test ohne Funkempfänger **Einstellungen → Quelle → Testsignal** wählen, **SSTV** anklicken und den Empfang starten. Auf **14,230 MHz** durchläuft ein Robot-36-Testbild mit Farbbalken und Graustufen den gesamten Empfangsweg. Das erste Bild ist nach etwa 37 Sekunden vollständig.
 
 ## Funkfernschreiben (RTTY)
 
@@ -166,7 +178,7 @@ LINK zeigt die Verbindung an. Bei einer mit „Stumm“ belegten Taste leuchtet 
 
 Mit **+** eine Verbindung benennen und speichern. Damit startet der Empfang. In den Einstellungen stehen die gespeicherten KiwiSDR alphabetisch nach Anzeigename. Ein Klick auf den gespeicherten Namen verbindet erneut, ein Rechtsklick erlaubt das Umbenennen. Die Statusabfrage wartet höchstens zwei Sekunden. Bei **Nicht erreichbar** zeigt das Erklärungsfenster die technische Fehlermeldung, sobald der Mauszeiger über der Meldung steht. **−** entfernt den Eintrag. Gespeicherte Quellen sind in der Einstellungssicherung enthalten.
 
-KiwiSDR unterstützt AM, USB, LSB, CW, RTTY, FT4, FT8 und NFM. Unter **Audio → Filterfavoriten** steht unter anderem **SSB Weit (200–3000 Hz)** zur Verfügung. OpenSDR bevorzugt einen Kanal mit Wasserfall und fordert nach fünf Sekunden ohne Spektrumsdaten den Datenstrom erneut an. Reine Audiokanäle bleiben nutzbar.
+KiwiSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, FT4, FT8 und NFM. Unter **Audio → Filterfavoriten** steht unter anderem **SSB Weit (200–3000 Hz)** zur Verfügung. OpenSDR bevorzugt einen Kanal mit Wasserfall und fordert nach fünf Sekunden ohne Spektrumsdaten den Datenstrom erneut an. Reine Audiokanäle bleiben nutzbar.
 
 In der Kopfzeile von **Empfänger** steht rechts die Quelle. In der Mitte steht die aktuelle Datenrate. Beim RTL-SDR zählt OpenSDR je zwei Nutzbytes pro empfangenem I/Q-Wertepaar. Beim RSPduo stammt der Wert aus der USB-Messung. Beide Angaben sind in MB/s.
 
@@ -272,7 +284,7 @@ Der eigene **Stumm**-Button neben **Einstellungen** schaltet nur den Ton ab. Emp
 - Namen auf derselben Frequenz teilen sich einen Rahmen. Bei wenig Platz verteilen sich die Beschriftungen auf mehrere Zeilen. Über dem Rahmen erscheinen die Senderdetails aller zugehörigen Stationen. Über einem einzelnen Namen stehen die Angaben dieser Station. Bei Platzmangel bleiben auch die Rahmen ohne Beschriftung anklickbar. [Datenumfang und Grenzen](BANDPLAN.md)
 - Ein erster Klick auf eine andere Frequenzziffer markiert nur diese Stelle. Weitere Klicks auf die aktive Ziffer erhöhen in der oberen Hälfte und verringern in der unteren Hälfte die Stelle mit Übertrag. Eine Taste **0–9** ersetzt die fokussierte Ziffer direkt; anschließend springt die Markierung eine Stelle nach rechts. An der letzten Stelle bleibt sie stehen. Die markierte Ziffer bestimmt die Schrittweite, auch nach einem Wechsel der Betriebsart.
 - Diagrammklick wählt eine Frequenz; Ziehen mit linker Maustaste verschiebt das Band mit Handzeiger. Beides rastet in der gewählten Schrittweite ein. Mausrad und Trackpad zoomen stufenlos zwischen 1× und 32×. Das Rechtsklickmenü zeigt auch Zwischenwerte an und bietet die sechs festen Faktoren 1×, 2×, 4×, 8×, 16× und 32× zur Auswahl. Alternativ +/− im fokussierten Diagramm, Pos1/Home setzt auf 1×. Der Zoom gilt gemeinsam für Frequenzspektrum und Frequenzwasserfall.
-- **Betriebsart per Tastatur** mit **W** für WFM, **U** für USB, **L** für LSB, **A** für AM, **N** für NFM, **C** für CW, **R** für RTTY, **4** oder **8** für FT4 / FT8, **D** für DAB und **V** für DVB. Ein Wechsel per Tastenkürzel klappt das Fenster **Betriebsart** auf. Eingabe- und Auswahlfelder sowie modale Dialoge behalten ihre Tastaturbedienung. Gesperrte Betriebsarten bleiben gesperrt.
+- **Betriebsart per Tastatur** mit **W** für WFM, **U** für USB, **L** für LSB, **A** für AM, **N** für NFM, **C** für CW, **R** für RTTY, **S** für SSTV, **4** oder **8** für FT4 / FT8, **D** für DAB und **V** für DVB. Ein Wechsel per Tastenkürzel klappt das Fenster **Betriebsart** auf. Eingabe- und Auswahlfelder sowie modale Dialoge behalten ihre Tastaturbedienung. Gesperrte Betriebsarten bleiben gesperrt.
 - **Abstimmung per Tastatur:** **F** setzt aus jedem OpenSDR-Fenster den Fokus auf die zuletzt markierte Frequenzziffer; eine eingeklappte Abstimmung wird dabei geöffnet. **↑/↓** stimmen ab, **←/→** wählen die Stelle. Texteingaben, modale Dialoge und Strg-/Cmd-/Alt-Kombinationen bleiben unverändert.
 - **Direkte MHz-Eingabe:** **Leertaste** an einer Frequenzziffer, Rechtsklick oder **F2** öffnet die freie Eingabe und markiert die bisherige Frequenz. **Enter** oder Verlassen des Felds übernimmt eine gültige Frequenz; **Escape** verwirft die Eingabe. Danach erscheinen wieder die Ziffern. Komma und Punkt werden als Dezimalzeichen angenommen; Pfeiltasten ↑ / ↓ an der Ziffer stimmen ab, ← / → wählen die Stelle. Diagramme lassen sich auch mit ← / → abstimmen.
 - EiBi und HFCC B26 mit UTC-Datum, Uhrzeit und Wochentagen. Zusätzliche HFCC-Anmeldungen können auch Reservefrequenzen enthalten. UKW-Beobachtungen aus OnAir-channels. UKW-Daten sind regional lückenhaft und haben keinen Zeitplan.
@@ -296,7 +308,7 @@ Zusätzlich zu den CW- und RTTY-Vorgaben stehen neun Daten- und Sprachfilter ber
 | --- | --- | --- |
 | Wetterfax | 1200–2600 Hz | USB, Bildmitte bei 1900 Hz; Platz für 800/850 Hz Shift und Seitenbänder |
 | NAVTEX / SITOR-B | 1400–2000 Hz | Beide Töne samt Seitenbändern; auf 1700 Hz Audiomitte abstimmen (1615/1785 Hz) |
-| SSTV | 1100–2500 Hz | Synchronisation bei 1200 Hz und Bildtöne von 1500 bis 2300 Hz |
+| SSTV | 900–2600 Hz | VIS-Kennung bei 1100 und 1300 Hz, Synchronisation bei 1200 Hz und Bildtöne von 1500 bis 2300 Hz |
 | PSK31 | 950–1050 Hz | Ein Signal auf 1000 Hz Audiomitte abstimmen |
 | PSK63 | 900–1100 Hz | Ein Signal auf 1000 Hz Audiomitte abstimmen |
 | FT8 / FT4 | 100–4000 Hz | Breiter gemeinsamer Bereich für mehrere Signale; USB und ausreichend breite Empfängerbandbreite wählen |
@@ -395,7 +407,7 @@ Betriebsart mit lokaler MP2-/AAC-Dekodierung und DAB-Programmliste im DAB-Fenste
 
 - Über einem Fenstertitel klappt die **Leertaste** den Bereich auf oder zu. Beim linken Drücken erscheint sofort die greifende Hand; Fenstertitel und die Zeile **Filterfavoriten** erhalten keinen grünen Fokusrahmen. **M** schaltet den Ton stumm bzw. wieder ein, auch wenn der Lautstärkeregler fokussiert ist; Texteingaben, Auswahlfelder und modale Dialoge bleiben ausgenommen.
 - Wenn der Mauszeiger kurz auf einer Empfängereinstellung, Betriebsart, TMC-Region, Bandwahl-Einstellung oder einem Eintrag im **Einstellungsmenü** ruht, erscheint die Erklärung ohne Überschrift direkt daneben. Die gesamte Empfängerzeile reagiert, auch neben dem eigentlichen Eingabefeld. Auch **Stumm**, **Einstellungen**, **Laufband** und bisherige Hinweise an Filtern, Favoriten, Sendern, Achsen und in der KiwiSDR-Auswahl verwenden diese Hilfe. Unter **Einstellungen → Erklärungsfenster** lassen sich alle automatischen Erklärungen gemeinsam abschalten. Die Anleitung zur Zugriffssperre bleibt per Klick erreichbar. Das geöffnete Fenster folgt der Maus innerhalb des zugehörigen Feldes und schließt beim Verlassen, Klicken, Scrollen oder Escape; Tastaturfokus zeigt es ebenfalls. Betriebsarten nennen die verfügbaren Empfangsfilterbandbreiten. Der Schalter **Erklärungsfenster** direkt über **Laufband** schaltet die Hilfe insgesamt ein oder aus; die Wahl wird gespeichert und gesichert.
-- **Alle Fenster** steht in den Einstellungen direkt unter **Radioskala**. Bei **Nein** (Standard) erscheint das Empfängerfenster während des Empfangs. Je nach Betriebsart kommen RDS und TMC bei WFM, DAB mit DLS und TPEG bei DAB, DVB mit Video bei DVB sowie die Decoderfenster bei RTTY und FT4 / FT8 hinzu. Bei Empfangsstopp sind diese Fenster ausgeblendet. **Ja** zeigt alle Fenster auch bei gestopptem Empfang. Gespeicherte Positionen und Größen bleiben erhalten.
+- **Alle Fenster** steht in den Einstellungen direkt unter **Radioskala**. Bei **Nein** (Standard) erscheint das Empfängerfenster während des Empfangs. Je nach Betriebsart kommen RDS und TMC bei WFM, DAB mit DLS und TPEG bei DAB, DVB mit Video bei DVB sowie die Decoderfenster bei RTTY, SSTV und FT4 / FT8 hinzu. Bei Empfangsstopp sind diese Fenster ausgeblendet. **Ja** zeigt alle Fenster auch bei gestopptem Empfang. Gespeicherte Positionen und Größen bleiben erhalten.
 - **Laufband** steht bei WFM, DAB und RTTY zur Verfügung. RTTY-Text läuft mit etwa 2,5 Sekunden Vorlauf vom rechten Rand ein. Das Tempo richtet sich nach der Baudrate und der Schriftbreite. Während der Aussendung bleibt es auch bei unregelmäßig eintreffenden Zeichen gleich. Zwischen den Textzeilen stehen acht Leerzeichen, auch bei mehreren Leerzeilen. Zwei oder mehr Leerzeichen innerhalb einer Zeile erscheinen als vier. Bei reduzierter Bewegung erscheinen weiterhin ganze Zeilen. **Werbung Stumm** steht bei WFM und DAB unmittelbar unter **Laufband**. Die Schalter behalten ihre Einstellung beim Wechsel der Betriebsart. Bei eingeschaltetem Laufband bleibt der grüne Rahmen auch ohne Nachricht sichtbar.
 - Spektren und Wasserfälle verwenden einen Kreuzcursor. Das Messfenster zeigt Frequenz, dBFS und im Wasserfall zuletzt die Uhrzeit. Die 3D-Pegelskala reicht wie in 2D über die volle Diagrammhöhe.
 

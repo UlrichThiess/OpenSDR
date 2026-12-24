@@ -60,6 +60,9 @@ import { paintSpectrumTrace } from './spectrum-style.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
+import SstvWorker from './sstv/worker.js?worker&inline';
+import { initSstv } from './sstv/view.js';
+import { sstvScheme, sstvWidth } from './sstv/channels.js';
 import Ft8Worker from './ft8/worker.js?worker&inline';
 import { initFt8 } from './ft8/view.js';
 import { initRtty } from './rtty-view.js';
@@ -297,6 +300,7 @@ const signalCapture = initSignalCapture({
 demodulator.onAudio = signalCapture.audio;
 audioPlayer.onFiltered = (samples,rate,gaps) => {
     if (state.mode === 'RTTY') rtty.receive(samples,rate,gaps);
+    if (state.mode === 'SSTV') sstv.receive(samples,rate,gaps);
     if (isFtMode(state.mode)) ft8.receive(samples,rate,gaps);
 };
 consoleDiagnostics.context = () => ({ version: APP_VERSION, source: receiverSource(), mode: state.mode, frequencyHz: state.hz, sampleRate: Number($('sample-rate').value), receiving: state.playing });
@@ -381,6 +385,7 @@ function status(label, kind = '') {
     updateReceptionPanels();
     if (kind !== 'connected') signalCapture.cancel();
     if (state.mode === 'RTTY') rtty.sync(state,receiverSource(),kind === 'connected');
+    if (state.mode === 'SSTV') sstv.sync(state,receiverSource(),kind === 'connected');
     if (isFtMode(state.mode)) ft8.sync(state,receiverSource(),kind === 'connected');
     if (kind !== 'connected') { audioPlayer.analysis.reset(); audioPlayer.filter.reset(); rfLevel.reset(); }
     $('source').disabled = kind === 'busy';
@@ -492,6 +497,9 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
         $('frequency').value = formatMHz(state.hz);
         return;
     }
+    if (state.mode === 'SSTV' && (!mode || mode === 'SSTV') && sstvScheme(hz) !== sstvScheme(state.hz)) {
+        changeMode('SSTV',null,hz);
+    }
     if (mode && (mode !== state.mode || mode === 'RTTY')) {
         changeMode(mode,rttySettings?.bandwidthHz ?? station?.rtty?.bandwidthHz ?? null,hz,
             mode === 'RTTY' ? { select:true, saved:rttySettings } : undefined);
@@ -501,6 +509,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     const previous = state.hz;
     state.hz = Math.round(hz);
     if (state.mode === 'RTTY') rtty.sync(state,receiverSource());
+    if (state.mode === 'SSTV') sstv.sync(state,receiverSource());
     if (isFtMode(state.mode)) ft8.sync(state,receiverSource());
     // Beim Feinabstimmen den ausgewaehlten Gleichwellensender beibehalten.
     const choice = state.tunedStation;
@@ -542,6 +551,8 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     } else persistPreferences();
     if (isKiwi()) kiwi?.configure(); else await tuner.set(state.hz);
 }
+
+const autoPassband = mode => isFtMode(mode) || mode === 'SSTV';
 
 function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     if (isKiwi() && !KIWI_MODES.includes(mode)) { showMessage(kt('mode'), true); return; }
@@ -601,32 +612,35 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     $('direct-sampling').disabled = digital || receiverSource() === 'sdrplay';
     // RTTY hat einen eigenen Decoder. Der CW-Demodulator liefert beide
     // Toene ohne Frequenzversatz der eingestellten HF-Mitte.
-    const params = modeParameters(getMode(digital ? 'WBFM' : mode === 'RTTY' ? 'CW' : isFtMode(mode) ? 'USB' : mode));
+    const scheme = mode === 'SSTV' ? sstvScheme(hz) : isFtMode(mode) ? 'USB' : mode;
+    const params = modeParameters(getMode(digital ? 'WBFM' : mode === 'RTTY' ? 'CW' : scheme));
+    if (mode === 'SSTV') bandwidth = sstvWidth(hz);
     if (isFtMode(mode)) bandwidth = 3000;
     if (mode === 'RTTY') {
         params.mode.rtty = true;
         bandwidth ??= rttyProfile(hz).bandwidthHz;
     }
     if (mode === 'WBFM') params.setStereo($('stereo').checked);
-    if (params.hasSquelch()) params.setSquelch(isFtMode(mode) ? 0 : Number($('squelch').value));
+    if (params.hasSquelch()) params.setSquelch(autoPassband(mode) ? 0 : Number($('squelch').value));
     if (params.hasBandwidth() && bandwidthOptions[mode].includes(bandwidth)) params.setBandwidth(bandwidth);
     if (!digital) demodulator.setMode(params.mode);
     $('stereo').disabled = mode !== 'WBFM';
-    $('squelch').disabled = digital || isFtMode(mode) || isKiwi() || !params.hasSquelch();
+    $('squelch').disabled = digital || autoPassband(mode) || isKiwi() || !params.hasSquelch();
     $('deemphasis').disabled = mode !== 'WBFM';
     $('cw-tone').disabled = mode !== 'CW';
-    $('bandwidth').disabled = digital || isFtMode(mode) || !params.hasBandwidth();
+    $('bandwidth').disabled = digital || autoPassband(mode) || !params.hasBandwidth();
     $('bandwidth').replaceChildren(...bandwidthOptions[mode].filter(hz => !isKiwi() || hz <= 10000).map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
     $('bandwidth').value = String(tv ? DVB_RATE : digital ? 1536000 : isKiwi() ? Math.min(10000, params.getBandwidth()) : params.getBandwidth());
     if (!$('bandwidth').value) $('bandwidth').selectedIndex = 0;
-    if (isFtMode(previousMode) && !isFtMode(mode)) audioFilterFavorites?.setFt8(false);
+    if (autoPassband(previousMode) && !autoPassband(mode)) audioFilterFavorites?.setDecoder(null);
     if (mode === 'RTTY' || previousMode === 'RTTY') {
         rtty.sync({...state,hz}, receiverSource(), state.playing, rttySelection);
     }
-    if (isFtMode(mode) || isFtMode(previousMode)) {
-        if (!isFtMode(previousMode)) audioFilterFavorites?.setFt8(true);
-        ft8.sync({...state,hz},receiverSource());
+    if (autoPassband(mode) && mode !== previousMode) {
+        audioFilterFavorites?.setDecoder(mode);
     }
+    if (isFtMode(mode) || isFtMode(previousMode)) ft8.sync({...state,hz},receiverSource());
+    if (mode === 'SSTV' || previousMode === 'SSTV') sstv.sync({...state,hz},receiverSource());
     kiwi?.configure();
     rds.setEnabled(mode === 'WBFM');
     $('rds-name-label').textContent = digital ? t('SENDERNAME') : t('SENDERNAME (PS)');
@@ -665,7 +679,7 @@ function updateSquelch() {
     const value = Number($('squelch').value);
     $('squelch-output').textContent = value === 0 ? t('Aus') : new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
     const params = modeParameters(demodulator.getMode());
-    if (params.hasSquelch()) { params.setSquelch(isFtMode(state.mode) ? 0 : value); demodulator.setMode(params.mode); }
+    if (params.hasSquelch()) { params.setSquelch(autoPassband(state.mode) ? 0 : value); demodulator.setMode(params.mode); }
 }
 
 async function startReception(audioReady) {
@@ -765,7 +779,7 @@ async function applyUsbDevice(device) {
     const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
     // Die fuer die aktuelle Shift gewaehlte Breite hat Vorrang vor dem
     // letzten RTTY-Kanal des neu angeschlossenen Empfaengers.
-    if (state.mode === 'RTTY') saved.bandwidth = previous.bandwidth;
+    if (state.mode === 'RTTY' || state.mode === 'SSTV') saved.bandwidth = previous.bandwidth;
     // Optionen zuerst aufbauen, danach die Werte des ausgewaehlten Geraets setzen.
     updateReceiverControls();
     for (const [id, value] of Object.entries(saved)) {
@@ -1919,6 +1933,10 @@ function wireControls() {
     const modeButtons = document.querySelectorAll('.mode');
     modeButtons.forEach(button => button.addEventListener('click', () => {
         if (isFtMode(button.dataset.mode) && isFtMode(state.mode)) return;
+        if (button.dataset.mode === 'SSTV' && receiverSource() === 'demo') {
+            tune(14230000,{mode:'SSTV'});
+            return;
+        }
         if (button.dataset.mode === 'RTTY' && receiverSource() === 'demo') {
             tune(147300,{mode:'RTTY'});
             return;
@@ -2279,6 +2297,7 @@ kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, o
     initialSelection: preferences.kiwiSelection, onSelectionChange: persistPreferences,
     onReload: () => { persistPreferences(); return reloadSettings(); } });
 const onDecoderCopy = (point,ok) => showCopyFeedback(t(ok ? 'in die Zwischenablage kopiert' : 'Der Text konnte nicht kopiert werden.'),point,!ok);
+const sstv = initSstv({ $, makeWorker: () => new SstvWorker(), reveal: () => layout.showPanel('sstv',true) });
 const ft8 = initFt8({ $, makeWorker: () => new Ft8Worker(),
     onFirstText: () => layout.showPanel('ft8',true), onCopy:onDecoderCopy,
     onStations: (mode,stations) => bandMuf?.updateFt(mode,stations) });
@@ -2319,7 +2338,7 @@ audioFilterFavorites = initAudioFilterFavorites({ initial: preferences.audioFilt
     snapshotFilter: audioFilterView.snapshot, restoreFilter: audioFilterView.restore, close: audioFilterView.close,
     onChange: persistPreferences, onGrow: extra => layout.growPanel('audio', extra), onMinimum: height => layout.setPanelMinimum('audio', height) });
 audioFilterFavorites.setRtty(rtty.profile);
-if (isFtMode(state.mode)) audioFilterFavorites.setFt8(true);
+if (autoPassband(state.mode)) audioFilterFavorites.setDecoder(state.mode);
 plotMenu = initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
 rc28 = initRc28({
