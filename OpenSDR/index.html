@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.5.0.12', error, stack: error?.stack,
+            const details = { version: '2.5.0.13', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.5.0.12" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.5.0.13" />
 
 </head>
 <body>
@@ -123,7 +123,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.5.0.12</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.5.0.13</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -307,6 +307,14 @@
           </div>
         </div>
         <pre id="rtty-text" tabindex="0" role="log" aria-live="off"></pre>
+      </section>
+
+      <section class="cw-card" aria-label="CW">
+        <span class="panel-caption" id="cw-quality" role="meter" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0 %</span>
+        <span class="panel-count" id="cw-caption"></span>
+        <div id="cw-status" role="status" aria-live="off"></div>
+        <div id="cw-site" hidden></div>
+        <pre id="cw-text" tabindex="0" role="log" aria-live="off"></pre>
       </section>
 
       <section class="dcf77-card" aria-label="DCF77">
@@ -499,6 +507,10 @@
     <button type="button" role="menuitem" id="ft8-copy"></button>
     <button type="button" role="menuitem" id="ft8-clear"></button>
   </div>
+  <div id="cw-menu" class="plot-menu" tabindex="-1" role="menu" aria-label="CW" hidden>
+    <button type="button" role="menuitem" id="cw-copy"></button>
+    <button type="button" role="menuitem" id="cw-clear"></button>
+  </div>
   <div id="rtty-menu" class="plot-menu" tabindex="-1" role="menu" aria-label="RTTY" hidden>
     <button type="button" role="menuitem" id="rtty-copy"></button>
     <button type="button" role="menuitem" id="rtty-clear"></button>
@@ -575,9 +587,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.5.0.12"></script>
+  <script defer src="./assets/stations.js?v=2.5.0.13"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.5.0.12"></script>
+  <script defer src="./assets/app.js?v=2.5.0.13"></script>
 </body>
 </html>

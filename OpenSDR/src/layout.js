@@ -7,10 +7,10 @@ import { readLocal, writeLocal } from './preferences.js';
 export const layoutKey = 'websdr-layout-v3';
 const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
-const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'ft8', 'rtty', 'sstv', 'dcf77', 'video'], bottom: [], width: null, collapsed: { rtty: true, sstv: true, dcf77: true, ft8: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
-const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], spectrum: ['.spectrum-card', t('Signal')], rtty: ['.rtty-card', 'RTTY'], sstv: ['.sstv-card', 'SSTV'], dcf77: ['.dcf77-card', 'DCF77'], ft8: ['.ft8-card', 'FT4 / FT8'], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T / T2'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Bandwahl') + ' / ' + t('Senderliste')] };
+const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'ft8', 'rtty', 'cw', 'sstv', 'dcf77', 'video'], bottom: [], width: null, collapsed: { rtty: true, cw: true, sstv: true, dcf77: true, ft8: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
+const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], spectrum: ['.spectrum-card', t('Signal')], rtty: ['.rtty-card', 'RTTY'], cw: ['.cw-card', 'CW'], sstv: ['.sstv-card', 'SSTV'], dcf77: ['.dcf77-card', 'DCF77'], ft8: ['.ft8-card', 'FT4 / FT8'], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T / T2'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Bandwahl') + ' / ' + t('Senderliste')] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'dvb', 'rds', 'dcf77']);
-export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 477, rtty: 315, sstv: 190, ft8: 160, rds: 120, tmc: 180, dab: 300, video: 150, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
+export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 477, rtty: 315, cw: 160, sstv: 190, ft8: 160, rds: 120, tmc: 180, dab: 300, video: 150, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
 
 // Das gemeinsame Fenster uebernimmt den Platz des Spektrums, ersatzweise des Wasserfalls.
 // Die Migration entfernt den alten Schluessel und ist damit wiederholbar ohne Hoehenzuwachs.
@@ -53,7 +53,7 @@ export function normalizeLayout(value) {
     // bedeutet beim Laden einer Teilsicherung, den bisherigen Zustand zu behalten.
     for (const id of Object.keys(definitions)) {
         if (!fixedPanels.has(id)) result.heights[id] = Number.isFinite(config.heights?.[id]) ? Math.max(panelMinHeight(id), Math.min(2000, config.heights[id])) : null;
-        result.collapsed[id] = ['tmc', 'dvb', 'video', 'rtty', 'sstv', 'dcf77', 'ft8'].includes(id) ? config.collapsed?.[id] !== false : config.collapsed?.[id] === true;
+        result.collapsed[id] = ['tmc', 'dvb', 'video', 'rtty', 'cw', 'sstv', 'dcf77', 'ft8'].includes(id) ? config.collapsed?.[id] !== false : config.collapsed?.[id] === true;
     }
     for (const zone of Object.keys(zoneNames)) {
         result[zone] = (Array.isArray(config[zone]) ? config[zone] : []).filter((id) => {
@@ -102,14 +102,19 @@ export function normalizeLayout(value) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes('sstv'));
         result[zone].splice(result[zone].indexOf('sstv')+1,0,'dcf77');
     }
+    if (!used.has('cw')) {
+        const zone = Object.keys(zoneNames).find(zone => result[zone].includes('rtty'));
+        result[zone].splice(result[zone].indexOf('rtty')+1,0,'cw');
+    }
     return result;
 }
 
 // Sichtbarkeit und gespeicherter Einklappzustand bleiben unabhaengig.
-export function receptionPanels(mode, playing, all) {
+export function receptionPanels(mode, playing, all, ndb = false) {
     const broadcast = mode === 'WBFM' || mode === 'DAB';
     return {
         receiver: all || playing,
+        cw: all || (playing && (mode === 'CW' || (mode === 'AM' && ndb))),
         dcf77: all || (playing && mode === 'DCF77'),
         sstv: all || (playing && mode === 'SSTV'),
         rtty: all || (playing && mode === 'RTTY'),
@@ -583,8 +588,8 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
     });
     for (const panel of Object.values(panels)) sizeObserver.observe(panel);
     window.addEventListener('pagehide', save);
-    function setReception(mode, playing, all) {
-        const visibility = receptionPanels(mode,playing,all);
+    function setReception(mode, playing, all, ndb = false) {
+        const visibility = receptionPanels(mode,playing,all,ndb);
         if (pendingReveal && pendingReveal.mode !== mode) pendingReveal = null;
         const changes = Object.keys(visibility).filter(id => Boolean(panels[id].hidden) !== !visibility[id]);
         if (!changes.length) return;

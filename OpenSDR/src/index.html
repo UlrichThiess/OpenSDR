@@ -309,6 +309,14 @@
         <pre id="rtty-text" tabindex="0" role="log" aria-live="off"></pre>
       </section>
 
+      <section class="cw-card" aria-label="CW">
+        <span class="panel-caption" id="cw-quality" role="meter" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0 %</span>
+        <span class="panel-count" id="cw-caption"></span>
+        <div id="cw-status" role="status" aria-live="off"></div>
+        <div id="cw-site" hidden></div>
+        <pre id="cw-text" tabindex="0" role="log" aria-live="off"></pre>
+      </section>
+
       <section class="dcf77-card" aria-label="DCF77">
         <span class="panel-caption" id="dcf-quality" role="meter" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0 %</span>
         <span class="panel-count" id="dcf-caption">Mainflingen</span>
@@ -498,6 +506,10 @@
   <div id="ft8-menu" class="plot-menu" tabindex="-1" role="menu" aria-label="FT4 / FT8" hidden>
     <button type="button" role="menuitem" id="ft8-copy"></button>
     <button type="button" role="menuitem" id="ft8-clear"></button>
+  </div>
+  <div id="cw-menu" class="plot-menu" tabindex="-1" role="menu" aria-label="CW" hidden>
+    <button type="button" role="menuitem" id="cw-copy"></button>
+    <button type="button" role="menuitem" id="cw-clear"></button>
   </div>
   <div id="rtty-menu" class="plot-menu" tabindex="-1" role="menu" aria-label="RTTY" hidden>
     <button type="button" role="menuitem" id="rtty-copy"></button>

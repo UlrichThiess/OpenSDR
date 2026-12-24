@@ -60,6 +60,12 @@ Unter **Bandwahl / Senderliste → Bereich → Längst- und Langwelle** stehen *
 
 Ein Klick in der Liste oder auf der Radioskala stellt Frequenz, Empfangsart und den passenden Filter ein. DCF77 und DWD 2 Pinneberg nutzen ihre Decoder. Für andere Datensignale gibt das Erklärungsfenster die Modulation und die Empfangsart zur Hörkontrolle an. Bei MSK oder FSK sind beispielsweise in CW die Tonwechsel hörbar. Ein Verzeichniseintrag bestätigt keinen laufenden Sendebetrieb.
 
+## CW und NDB-Funkfeuer
+
+Für Morsetelegrafie **CW** wählen oder **C** drücken. Das CW-Fenster öffnet sich beim ersten dekodierten Zeichen. OpenSDR wertet das Signal nach den Audiofiltern aus und ermittelt Tempo (WPM) und Tonhöhe. Bei mehreren Signalen hilft ein schmalerer Empfangsfilter. Der grüne Balken schätzt die Qualität anhand der Tonreinheit und der Dauer von Punkten und Strichen. Per Rechtsklick lässt sich die Ausgabe kopieren oder leeren.
+
+Für Funkfeuer unter **Flugfunk → NDB** einen Eintrag wählen. Die Betriebsart bleibt **AM**. Die Kennung entsteht aus den empfangenen Morsezeichen. In der Kopfzeile steht die erkannte Kennung, darunter der passende Standort aus der Senderliste. Bei freier Abstimmung in AM öffnet sich das Fenster erst bei einer erkannten [NDB-Kennung](BANDPLAN.md#ndb-kennungen).
+
 ## DCF77
 
 **DCF77 Mainflingen** in der Senderliste oder auf der Radioskala anklicken, die Taste **T** drücken oder **DCF77** als Betriebsart wählen. OpenSDR stellt **77,5 kHz** und eine Empfangsbandbreite von **100 Hz** ein. Beim Empfang öffnet sich das DCF77-Fenster unter SSTV. Es zeigt die Dauer der letzten [Sekundenmarke](BANDPLAN.md#dcf77), ihren Bitwert und die bisher empfangenen Bits.
@@ -74,7 +80,7 @@ Zum Testen unter **Einstellungen → Quelle** das **Testsignal** wählen, **DCF7
 
 Die Suche nach **SSTV** in der Senderliste zeigt [übliche Empfangsfrequenzen](BANDPLAN.md#sstv). Ein Klick auf **14,230 MHz** wählt beispielsweise SSTV mit USB. Die Suche **ISS SSTV** führt zu den Satelliteneinträgen. Auf **145,800 MHz** sendet die ISS bei angekündigten Aktionen in FM. Die Taste **S** wählt SSTV auf der eingestellten Frequenz.
 
-Das Fenster **SSTV** öffnet sich beim Empfang rechts unter **RTTY**. Bei aktiviertem **Alle Fenster** bleibt es auch nach dem Stopp sichtbar. Oben steht das erkannte Format. Unter dem Bild erscheinen die Zeilenzahl, Modulation, Auflösung und die gemessene Tonabweichung. **PNG ↓** speichert den aktuellen Bildstand in Originalauflösung.
+Das Fenster **SSTV** öffnet sich beim Empfang rechts unter **CW**. Bei aktiviertem **Alle Fenster** bleibt es auch nach dem Stopp sichtbar. Oben steht das erkannte Format. Unter dem Bild erscheinen die Zeilenzahl, Modulation, Auflösung und die gemessene Tonabweichung. **PNG ↓** speichert den aktuellen Bildstand in Originalauflösung.
 
 OpenSDR erkennt die VIS-Kennung am Bildanfang und prüft das Paritätsbit. Anhand der Synchronimpulse korrigiert der Decoder kleine Abweichungen bei Tonfrequenz und Zeilentakt. Bei einem späten Einstieg können vier passende Impulse das Verfahren identifizieren. Die Anzeige **Teilbild** kennzeichnet den fehlenden Bildanfang.
 
@@ -206,7 +212,7 @@ Grün steht für stabilen Empfang. Gelb weist unter anderem auf schwankende Date
 
 Die Statusabfrage und die WebSockets für Audio und Wasserfall laufen direkt zwischen Browser und KiwiSDR. Bei HTTP öffnet **HTTP-Zugriff prüfen** (gelb) oder **Zugriff blockiert** (rot) eine Anleitung. Alternativ **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und in Chrome öffnen. HTTP bleibt unverschlüsselt. [Direktverbindung und Datenschutz](../docs/kiwisdr.md).
 
-**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für CW, Wetterfax, NAVTEX/SITOR-B und PSK sowie DMR für digitalen Sprechfunk. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
+**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für Wetterfax, NAVTEX/SITOR-B und PSK sowie DMR für digitalen Sprechfunk. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
 
 
 ## Starten
@@ -233,7 +239,7 @@ Der eigene **Stumm**-Button neben **Einstellungen** schaltet nur den Ton ab. Emp
 | --- | --- |
 | 1 | Abstimmung, Favoriten und Betriebsart. Darunter sind DAB, DVB-T / T2, RDS, TMC und Empfänger eingeklappt. |
 | 2–4 | Signal: Signalpegel und Spektrum oben, Frequenzskala mit Trenner in der Mitte, Wasserfall unten |
-| 5 | Audio mit Pegel, Spektrum und Wasserfall. Darunter folgen **Bandwahl / Senderliste**, **FT4 / FT8**, **RTTY** und **DVB · Video**. Die sichtbaren Fenster hängen von Betriebsart und Empfang ab. |
+| 5 | Audio mit Pegel, Spektrum und Wasserfall. Darunter folgen **Bandwahl / Senderliste**, **FT4 / FT8**, **RTTY**, **CW**, **SSTV**, **DCF77** und **DVB · Video**. Die sichtbaren Fenster hängen von Betriebsart und Empfang ab. |
 
 - **Signal:** Signalpegel, Frequenzspektrum und Wasserfall liegen in einem gemeinsamen Fenster. Die Signalpegelhöhe hat einen eigenen Trenner (72 bis 220 Pixel, Standard 110 Pixel); der zweite liegt unter der gemeinsamen Frequenzskala. Ziehen oder ↑/↓ bzw. Bild ↑/↓ verteilt die Höhe bei gleichbleibender Fensterhöhe. Nur der aufgezogene Bereich wächst; Nachbarn geben von nah nach fern Höhe ab. Beim Verkleinern des ganzen Fensters schrumpft zuerst der Wasserfall, dann das Spektrum und zuletzt der Pegel bis zur Mindesthöhe. Beim Vergrößern wächst nur der Wasserfall. Trenner zwischen zwei minimalgroßen Bereichen sind gesperrt. Doppelklick oder Pos1 setzt die jeweilige Grenze zurück, Escape bricht ab. Verlorene Maus-Erfassung beendet einen Zug nicht; Loslassen übernimmt sofort. Die Aufteilung bleibt lokal und in JSON-Sicherungen gespeichert; die Wasserfallhistorie bleibt erhalten.
 - **Audio:** Das Audiofenster zeigt Pegel in dBFS, Spektrum, Wasserfall und Filter. Die Pegelhöhe hat einen eigenen Trenner (72 bis 220 Pixel, Standard 110 Pixel). Ein Klick auf die Pegelanzeige schaltet zwischen Balken und Zeiger um; der Zeigerbogen nutzt Breite und Höhe, sein Drehpunkt kann außerhalb der Anzeige liegen. Bei Änderung der Fensterhöhe schrumpft zuerst der Filter, dann der Wasserfall, das Spektrum und zuletzt der Pegel bis zu ihren Mindesthöhen; beim Vergrößern wächst nur der Filter. Innere Trenner verteilen bei gleicher Gesamthöhe um, wie im Signalfenster. Zwischen zwei minimalgroßen Bereichen sind sie inaktiv. Die Aufteilung wird gespeichert. Die Mindesthöhe beträgt 514 Pixel zuzüglich Filterfavoriten; sämtliche Favoriten bleiben sichtbar.

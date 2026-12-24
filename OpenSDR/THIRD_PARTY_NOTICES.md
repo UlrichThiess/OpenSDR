@@ -157,6 +157,10 @@ Der Aufruf `python3 scripts/update-beacons.py QUELLORDNER` setzt lxml, pdfplumbe
 
 Aktuelle DX-Meldungen kommen über die [öffentliche Spots-API](https://www.spottedham.com/ham-radio-spot-feed-api.php) von [SpottedHam](https://www.spottedham.com/). Der Browser lädt die Meldungen bei Bedarf alle 30 Sekunden für Senderliste, Radioskala und Weltkarte gemeinsam. Der Abruf übermittelt weder den Locator noch die Empfangsfrequenz oder den Suchtext. Die UTC-Spalte führt direkt zur betreffenden Station. Die Software enthält keine gespeicherte Spotliste. Die Abbildung auf der Projektwebseite zeigt eine Momentaufnahme.
 
+## CW und NDB
+
+Der eigene Decoder in `src/cw/` orientiert sich am [internationalen Morsealphabet ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1677-1-200910-I/en) und an [ICAO Annex 10, Band I, Abschnitt 3.4.5](https://www.bazl.admin.ch/dam/de/sd-web/8uK1mTR6IvZh/icao_annex_10_aeronauticaltelecommunicationsvolumei-radionavigat.pdf#page=69) für Tonfrequenzen und Tempo der NDB-Kennung. Die Standortzuordnung nutzt die Funkfeuer aus dem vorhandenen OurAirports-Verzeichnis.
+
 ## Längst- und Langwelle
 
 Stand der Zusammenstellung 24. Dezember 2026. Übernommen wurden einzelne Frequenz-, Standort-, Modulations- und Zeitangaben. Neben dem EiBi-Plan und den NDB aus OurAirports fließen die folgenden Quellen ein. Angaben zu Betrieb, Alternativfrequenzen und Sendezeiten können sich ändern.

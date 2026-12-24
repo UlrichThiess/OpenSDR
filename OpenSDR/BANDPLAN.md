@@ -45,6 +45,12 @@ Die Spalte für Sprache oder Betriebsart nennt bei Datendiensten die ausgesendet
 
 Die maritime IALA-Tabelle lässt sich lokal mit `python3 scripts/update-dgnss.py /Pfad/zur/Tabelle.docx` aufbereiten. `src/dgnss-lf.json` enthält Frequenz in Hz, Land, Stationsname, Kennung, Bitrate, Breite, Länge und Teststatus. Der Import beschränkt sich auf LF, lässt abgeschaltete und geplante Stationen aus und kennzeichnet Testbetrieb. Die Quellen und bekannten Abschaltungen stehen in [den Quellenangaben](THIRD_PARTY_NOTICES.md).
 
+## NDB-Kennungen
+
+Im NDB-Bereich von 100 bis 1.750 kHz sucht der Decoder in AM nach getasteten Tönen bei 400 ± 25 Hz und 1.020 ± 50 Hz. Der Audiofilter muss den jeweiligen Ton durchlassen. Bei Funkfeuern mit getastetem Träger lässt sich die Kennung in CW lesen.
+
+Für die Zuordnung zählt die vollständige Kennung auf der eingestellten Trägerfrequenz. So gehört **LHR** im Verzeichnis auf **337 kHz** zu Lahr und auf **392 kHz** zu Lockhart River. Bei mehreren Treffern auf derselben Frequenz bleiben alle passenden Standorte sichtbar. Einstellige Kennungen erfordern eine Wiederholung. Eine unbekannte zwei- bis vierstellige Kennung erscheint in AM nach Wiederholung innerhalb von 35 Sekunden als **Unbestätigt**.
+
 ## DCF77
 
 **DCF77 Mainflingen** sendet auf **77,5 kHz**. OpenSDR ordnet dem EiBi-Eintrag die Betriebsart **DCF77** zu. Der Decoder wertet die Amplitudenabsenkungen nach dem [Zeitcode der PTB](https://www.ptb.de/cms/fileadmin/internet/fachabteilungen/abteilung_4/4.4_zeit_und_frequenz/pdf/2009_Bauch_PTBM__DCF77.pdf) aus. Eine Absenkung von 100 ms steht für 0, eine von 200 ms für 1. In einer normalen Minute bleibt die Sekundenmarke bei Sekunde 59 aus.

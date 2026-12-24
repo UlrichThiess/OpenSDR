@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.5.0.13 – CW und NDB-Kennungen
+
+- Das neue CW-Fenster unter RTTY zeigt Morsetext, Tempo in Wörtern pro Minute und die gemessene Tonhöhe. Der Qualitätsbalken in der Kopfzeile bewertet Ton und Tastung. Ein Rechtsklick öffnet das Menü zum Kopieren und Leeren.
+- In AM erkennt OpenSDR die Morsekennungen von NDB-Funkfeuern. Stimmen Kennung und Empfangsfrequenz mit der Senderliste überein, erscheinen auch Standort und Land. Wiederholte unbekannte Kennungen werden als unbestätigt gekennzeichnet.
+
 ## 2.5.0.12 – Längst- und Langwelle
 
 - Bandwahl, Senderliste und Radioskala unterstützen VLF und LF von 3 bis 300 kHz. Die weltweite Zusammenstellung umfasst Zeitzeichen, Seefunk, Funknavigation, Funkrundsteuerung, Rundfunk und SAQ Grimeton.

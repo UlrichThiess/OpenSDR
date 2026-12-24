@@ -12,8 +12,8 @@ import { bands, bandAvailable, matchingBands, bandSettings } from '../src/bands.
 import { radioFixture } from './rds-signal.js';
 import { normalizeFavorites, dropFavorite, favoriteInsertion } from '../src/favorites.js';
 
-const openPanels = { settings: false, mode: false, receiver: false, presets: false, spectrum: false, rds: false, rtty: true, sstv: true, dcf77: true, ft8: true, tmc: true, dab: false, dvb: true, video: true, audio: false, stations: false };
-const autoHeights = { spectrum: null, rtty: null, sstv: null, ft8: null, tmc: null, video: null, audio: null, stations: null };
+const openPanels = { settings: false, mode: false, receiver: false, presets: false, spectrum: false, rds: false, rtty: true, cw: true, sstv: true, dcf77: true, ft8: true, tmc: true, dab: false, dvb: true, video: true, audio: false, stations: false };
+const autoHeights = { spectrum: null, rtty: null, cw: null, sstv: null, ft8: null, tmc: null, video: null, audio: null, stations: null };
 
 test('Favoriten starten leer; eigene Eintraege bleiben beim erneuten Laden erhalten', () => {
     assert.deepEqual(normalizeFavorites(null), []);
@@ -111,10 +111,10 @@ test('Spaltenbreiten sind unabhaengig und lassen Platz fuer die Mitte', () => {
 
 test('Layout migriert alte Bereiche auf sechzehn Fenster ohne Verlust oder Duplikate', () => {
     const standard = normalizeLayout(null);
-    assert.deepEqual(standard, { version: 4, width: null, leftWidth: null, heights: autoHeights, collapsed: { ...openPanels, receiver: true, stations: true, rds: true, dab: true }, top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'ft8', 'rtty', 'sstv', 'dcf77', 'video'], bottom: [] });
+    assert.deepEqual(standard, { version: 4, width: null, leftWidth: null, heights: autoHeights, collapsed: { ...openPanels, receiver: true, stations: true, rds: true, dab: true }, top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'ft8', 'rtty', 'cw', 'sstv', 'dcf77', 'video'], bottom: [] });
     const repaired = normalizeLayout({ left: ['rds', 'rds', '__proto__'], main: ['stations'], side: 'invalid', bottom: ['waterfall'], width: 900 });
-    assert.deepEqual(repaired, { version: 4, width: 620, leftWidth: null, heights: autoHeights, collapsed: openPanels, top: [], left: ['rds', 'tmc', 'settings', 'presets', 'mode', 'dab', 'dvb', 'video', 'receiver'], main: ['audio', 'stations', 'rtty', 'sstv', 'dcf77', 'ft8'], side: [], bottom: ['spectrum'] });
-    assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 16);
+    assert.deepEqual(repaired, { version: 4, width: 620, leftWidth: null, heights: autoHeights, collapsed: openPanels, top: [], left: ['rds', 'tmc', 'settings', 'presets', 'mode', 'dab', 'dvb', 'video', 'receiver'], main: ['audio', 'stations', 'rtty', 'cw', 'sstv', 'dcf77', 'ft8'], side: [], bottom: ['spectrum'] });
+    assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 17);
     const withTop = normalizeLayout({ ...standard, top: ['spectrum'], main: ['waterfall', 'rds'] });
     assert.deepEqual(normalizeLayout(JSON.parse(JSON.stringify(withTop))), withTop);
     assert.deepEqual(withTop.top, ['spectrum']);
@@ -124,7 +124,7 @@ test('Eingeklappte Bedienfenster und variable Fensterhoehen bleiben gespeichert'
     const config = normalizeLayout({ left: ['stations'], heights: { settings: 220, mode: 140, receiver: 330, presets: 180, spectrum: 350, waterfall: 280, rds: 160, stations: 500 }, collapsed: { settings: true, mode: true, receiver: 'false', stations: true } });
     const restored = normalizeLayout(JSON.parse(JSON.stringify(config)));
     assert.deepEqual(restored.heights, config.heights);
-    assert.equal(Object.keys(restored.heights).length, 8);
+    assert.equal(Object.keys(restored.heights).length, 9);
     assert.equal(restored.heights.presets, undefined);
     assert.equal(restored.heights.rds, undefined); assert.equal(restored.heights.dab, undefined);
     assert.deepEqual(restored.collapsed, { ...openPanels, settings: true, mode: true, stations: true });
@@ -422,10 +422,10 @@ test('Pegelversatz und Bandfilter werden gespeichert; alte S/N-Einstellungen ign
     assert.deepEqual(normalizePreferences({ scope: { levelOffset: NaN, snrMax: 999 } }).scope, { levelOffset: 0, spectrumMin: null, spectrumMax: null, audioMin: null, audioMax: null, frequencyOffset: 0 });
 });
 
-test('Alle sechzehn Fenster behalten Einklappzustand und variable Hoehen nach Migration', () => {
-    const ids = ['settings', 'mode', 'receiver', 'presets', 'spectrum', 'waterfall', 'rds', 'rtty', 'sstv', 'dcf77', 'ft8', 'tmc', 'dab', 'dvb', 'video', 'audio', 'stations'];
+test('Alle siebzehn Fenster behalten Einklappzustand und variable Hoehen nach Migration', () => {
+    const ids = ['settings', 'mode', 'receiver', 'presets', 'spectrum', 'waterfall', 'rds', 'rtty', 'cw', 'sstv', 'dcf77', 'ft8', 'tmc', 'dab', 'dvb', 'video', 'audio', 'stations'];
     const config = normalizeLayout({ top: ['spectrum'], collapsed: Object.fromEntries(ids.map((id) => [id, true])), heights: { spectrum: 480, bands: 290 } });
-    assert.equal(Object.keys(config.collapsed).length, 16);
+    assert.equal(Object.keys(config.collapsed).length, 17);
     assert.equal(config.heights.spectrum, 760);
     assert.deepEqual(normalizeLayout(JSON.parse(JSON.stringify(config))), config);
 });

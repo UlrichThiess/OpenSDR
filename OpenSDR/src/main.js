@@ -61,6 +61,7 @@ import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import SstvWorker from './sstv/worker.js?worker&inline';
+import { initCw } from './cw/view.js';
 import { initDcf77 } from './dcf77/view.js';
 import { dcfFrequency, dcfWidth } from './dcf77/decoder.js';
 import { initSstv } from './sstv/view.js';
@@ -302,6 +303,7 @@ const signalCapture = initSignalCapture({
 });
 demodulator.onAudio = signalCapture.audio;
 audioPlayer.onFiltered = (samples,rate,gaps) => {
+    if (state.mode === 'CW' || state.mode === 'AM') cw.receive(samples,rate,gaps);
     if (state.mode === 'RTTY') rtty.receive(samples,rate,gaps);
     if (state.mode === 'DCF77') dcf77.receive(samples,rate,gaps);
     if (state.mode === 'SSTV') sstv.receive(samples,rate,gaps);
@@ -372,7 +374,8 @@ async function searchDabChannels() {
 }
 
 function updateReceptionPanels() {
-    layout.setReception(state.mode, state.playing, $('all-panels').checked);
+    cw.sync(state, receiverSource());
+    layout.setReception(state.mode, state.playing, $('all-panels').checked, cw.ndb);
 }
 
 function updateModeSettings() {
@@ -525,6 +528,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
         station = choice;
     }
     state.tunedStation = station;
+    if (state.playing && (state.mode === 'CW' || state.mode === 'AM')) updateReceptionPanels();
     if (previous !== state.hz || station) {
         const keepSearch = fromList || scan || dvbScan || previous === state.hz;
         followStationBand(kind, keepSearch, scan || dvbScan, fromList);
@@ -568,7 +572,6 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     cancelDabSearch();
     if (state.mode !== mode) { state.tunedStation = undefined; levels.reset(); lastSpectrumTime = 0; }
     state.mode = mode;
-    updateReceptionPanels();
     updateModeSettings();
     document.querySelectorAll('.mode').forEach((button) => {
         const active = button.dataset.mode === mode || (isFtMode(mode) && isFtMode(button.dataset.mode));
@@ -641,6 +644,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     $('bandwidth').replaceChildren(...bandwidthOptions[mode].filter(hz => !isKiwi() || hz <= 10000).map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
     $('bandwidth').value = String(tv ? DVB_RATE : digital ? 1536000 : isKiwi() ? Math.min(10000, params.getBandwidth()) : params.getBandwidth());
     if (!$('bandwidth').value) $('bandwidth').selectedIndex = 0;
+    updateReceptionPanels();
     if (autoPassband(previousMode) && !autoPassband(mode)) audioFilterFavorites?.setDecoder(null);
     if (mode === 'RTTY' || previousMode === 'RTTY') {
         rtty.sync({...state,hz}, receiverSource(), state.playing, rttySelection);
@@ -677,10 +681,12 @@ function applyBandwidth() {
     const params = modeParameters(demodulator.getMode());
     params.setBandwidth(Number($('bandwidth').value));
     demodulator.setMode(params.mode);
+    if (state.mode === 'CW') cw.sync(state,receiverSource());
     kiwi?.configure();
 }
 
 function updateAudioOptions() {
+    if (state.mode === 'CW') cw.sync(state,receiverSource());
     kiwi?.configure();
     demodulator.configureAudio({ deemphasis: $('deemphasis').value, 'cw-tone': $('cw-tone').value });
 }
@@ -1035,7 +1041,7 @@ async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, 
     // Den angeklickten Skalenwert fuer Favoriten merken, auch wenn zu ihm
     // ein Rohdatensatz vorliegt. Relais-Eingaben und RTTY-Parameter erhalten.
     const choice = dialName && !station?.repeater && !station?.rtty ?
-        { dialName, khz: hz / 1000, width, ...(station?.rxBandwidth && { rxBandwidth:station.rxBandwidth }) } : station;
+        { dialName, khz: hz / 1000, width, ...(station?.rxBandwidth && { rxBandwidth:station.rxBandwidth }), ...(station?.nav && { nav:station.nav }) } : station;
     const kind = station?.band || (station && !station.local && !station.fm ? 'sw' : undefined);
     await tune(hz, { mode, station: choice, kind, fromList, rttySettings:rttySettings ?? station?.rttySettings });
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
@@ -2333,6 +2339,9 @@ kiwiPicker = initKiwiPicker({ saved: () => kiwiReceivers, report: showMessage, o
     initialSelection: preferences.kiwiSelection, onSelectionChange: persistPreferences,
     onReload: () => { persistPreferences(); return reloadSettings(); } });
 const onDecoderCopy = (point,ok) => showCopyFeedback(t(ok ? 'in die Zwischenablage kopiert' : 'Der Text konnte nicht kopiert werden.'),point,!ok);
+const cw = initCw({ $, stations:()=>state.stations, onCopy:onDecoderCopy,
+    onFirstText: () => { updateReceptionPanels(); layout.showPanel('cw',true); }
+});
 const dcf77 = initDcf77({ $, reveal: () => layout.showPanel('dcf77',true) });
 const sstv = initSstv({ $, makeWorker: () => new SstvWorker(), reveal: () => layout.showPanel('sstv',true) });
 const ft8 = initFt8({ $, makeWorker: () => new Ft8Worker(),

@@ -403,10 +403,10 @@ export const modeHelp = [
     {
         mode: 'CW', selector: '.mode[data-mode="CW"]',
         text: {
-            de: 'Morseempfang: Ein getasteter Träger wird als Ton hörbar. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar. Schmale Filter helfen bei schwachen Signalen; die gewünschte Tonlage lässt sich unter CW-Tonhöhe einstellen.',
-            en: 'Morse reception: a keyed carrier becomes an audible tone. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel. Narrow filters help with weak signals; the tone pitch is adjustable with CW pitch.',
-            fr: 'Réception Morse : une porteuse manipulée devient un son audible. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur. Les filtres étroits aident avec les signaux faibles ; la hauteur est réglable avec Tonalité CW.',
-            it: 'Ricezione Morse: una portante manipolata diventa un tono udibile. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore. I filtri stretti aiutano con segnali deboli; il tono è regolabile con Frequenza CW.'
+            de: 'Das CW-Fenster zeigt Morsetext, Tempo und Tonhöhe. Schmale Empfangsfilter ({bandwidth}) helfen bei benachbarten Signalen. Die CW-Tonhöhe ist einstellbar. Bei NDB-Funkfeuern erkennt OpenSDR die Morsekennung auch in AM.',
+            en: 'The CW panel shows Morse text, speed and pitch. Narrow receive filters ({bandwidth}) help separate nearby signals. CW pitch is adjustable. NDB identifiers are also decoded in AM.',
+            fr: 'Le panneau CW affiche le texte Morse, la vitesse et la tonalité. Un filtre étroit ({bandwidth}) sépare les signaux proches. La tonalité CW est réglable. Les indicatifs NDB sont aussi décodés en AM.',
+            it: 'Il pannello CW mostra il testo Morse, la velocità e il tono. I filtri stretti ({bandwidth}) separano i segnali vicini. Il tono CW è regolabile. Gli identificativi NDB vengono decodificati anche in AM.'
         }
     },
     {
