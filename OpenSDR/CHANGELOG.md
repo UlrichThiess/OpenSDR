@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.4.0.9 – Empfangsfenster und Synchronqualität
+
+- Die Webseite zeigt neun Empfangsfenster mit Kurzbeschreibungen und vergrößerbaren Bildschirmfotos in einer Übersicht. Die ausführliche RTTY-Anleitung bleibt erhalten.
+- Beim ersten Start und nach **Layout zurücksetzen** steht **FT4 / FT8** direkt über **RTTY**. Gespeicherte Anordnungen bleiben erhalten.
+- Der Balken in der Kopfzeile von **FT4 / FT8** zeigt bereits vor der ersten vollständigen Meldung, wie gut die empfangenen Töne zum Synchronmuster passen. Das Erklärungsfenster nennt Betriebsart und Tonfrequenz des besten Treffers der letzten acht Sekunden.
+
 ## 2.4.0.8 – Gemeinsame Taste für FT4 und FT8
 
 - **FT4 / FT8** startet beide Decoder auf der eingestellten Frequenz. Sowohl **4** als auch **8** wählen die gemeinsame Taste. Senderliste, Radioskala und Favoriten behalten ihre Frequenzen.

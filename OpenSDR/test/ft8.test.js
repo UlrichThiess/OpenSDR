@@ -167,8 +167,10 @@ test('Testsignal durchlaeuft I/Q, USB-Demodulator, Audiofilter und echten FT8-De
 function makeFtView(t) {
     class Element extends EventTarget {
         children = [];
+        dataset = {};
+        style = {setProperty(k,v){this[k]=v;}};
         hidden = true;
-        setAttribute() {}
+        setAttribute(k,v) {this[k]=v;}
         querySelector() { return null; }
         replaceChildren() { this.children.length = 0; }
         append(...nodes) { this.children.push(...nodes); }
@@ -355,7 +357,9 @@ test('Gemischtes 60-m-I/Q-Testsignal liefert ueber USB und Audiofilter zwei FT4-
     await source.setCenterFrequency(hz);
     await source.setSampleRate(240000);
     await source.startReceiving();
-    const core = new AnalogCore(), ft4 = new Ft4Decoder(48000), ft8 = new Ft8Decoder(48000);
+    const core = new AnalogCore(), sync4 = [], sync8 = [];
+    const ft4 = new Ft4Decoder(48000, value => sync4.push(value));
+    const ft8 = new Ft8Decoder(48000, value => sync8.push(value));
     const config = {rate:240000,outputRate:48000,controls:{},mode:{scheme:'USB',bandwidth:3000,squelch:0},
         filter:ft8Passband().filter,rdsEnabled:false};
     const fast = [], slow = [];
@@ -368,6 +372,66 @@ test('Gemischtes 60-m-I/Q-Testsignal liefert ueber USB und Audiofilter zwei FT4-
             slow.push(...ft8.push(audio));
         }
     } finally { await source.close(); }
+    assert.ok(sync4.some(m => Math.abs(m.hz - 750) <= 2));
+    assert.ok(sync8.some(m => Math.abs(m.hz - 1800) <= 2));
     assert.deepEqual(fast.map(m=>[m.text,m.hz]),[['K1ABC DL2XYZ R-07',750],['K1ABC DL2XYZ R-07',750]]);
     assert.deepEqual(slow.map(m=>[m.text,m.hz]),[['CQ DL1ABC JN38',1800]]);
+});
+
+test('FT-Synchronqualitaet reagiert vor der ersten Meldung auf die Tonfolge und nicht auf einen Dauertraeger', () => {
+    const rate = 12000;
+    for (const [Decoder, signal, duration, hz] of [[Ft4Decoder,ft4Cq,.048,750],[Ft8Decoder,cq,.16,1800]]) {
+        const measures = [];
+        const receive = pcm => new Decoder(rate, value=>measures.push(value)).push(pcm);
+        for (const pcm of [new Float32Array(3*rate),fixture(rate,[],3),fixture(rate,[['0'.repeat(19),1250,0,.4]],3)]) {
+            assert.deepEqual(receive(pcm),[]);
+            assert.equal(measures.length,0);
+        }
+        const partial = fixture(rate,[[signal,hz,.5,.4]],3,duration);
+        assert.deepEqual(receive(partial),[]);
+        const best = measures.sort((a,b)=>b.percent-a.percent)[0];
+        assert.ok(best.percent > 70 && best.percent <= 100);
+        assert.ok(Math.abs(best.hz-hz) <= 2);
+    }
+});
+
+test('FT-Kopfleiste zeigt den besten aktuellen Sync und verwirft alte Messungen bei Luecke, Stopp und Frequenzwechsel', t => {
+    const f = makeFtView(t);
+    const {view,$,workers} = f;
+    const meter = $('ft8-quality'), state = {mode:'FT4/FT8',hz:5357000,playing:true};
+    const pcm = new Float32Array(500);
+    let elapsed = 0;
+    t.mock.method(performance,'now',()=>elapsed);
+    t.mock.timers.enable({apis:['setTimeout']});
+    const sync = (worker,percent,hz) => worker.onmessage({data:{quality:{percent,hz}}});
+    view.sync(state,'kiwi');
+    view.receive(pcm,12000,false);
+    sync(workers[0],91,751);
+    elapsed = 2000;
+    t.mock.timers.tick(2000);
+    sync(workers[1],67,1801);
+    assert.equal(meter.textContent,'91 %');
+    assert.equal(meter.style['--rate-fill'],'91%');
+    assert.equal(meter.dataset.helpDetail,'FT4 · 751 Hz');
+    assert.equal(f.opened,0);
+    assert.equal($('ft8-text').childElementCount,0);
+    elapsed = 8000;
+    t.mock.timers.tick(6000);
+    assert.equal(meter.dataset.helpDetail,'FT8 · 1801 Hz');
+    assert.equal(meter['aria-valuenow'],'67');
+    elapsed = 10000;
+    t.mock.timers.tick(2000);
+    assert.equal(meter.textContent,'0 %');
+    sync(workers[1],70,1800);
+    view.receive(pcm,12000,true);
+    sync(workers[1],99,1800);
+    assert.equal(meter.textContent,'0 %');
+    sync(workers.at(-1),75,1600);
+    view.sync({...state,hz:7074000},'kiwi');
+    assert.equal(meter.textContent,'0 %');
+    view.receive(pcm,12000,false);
+    sync(workers.at(-1),80,1600);
+    view.sync({...state,hz:7074000,playing:false},'kiwi');
+    assert.equal(meter.textContent,'0 %');
+    assert.equal(meter.dataset.helpDetail,'');
 });

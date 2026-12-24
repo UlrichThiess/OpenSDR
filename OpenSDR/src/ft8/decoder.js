@@ -17,7 +17,8 @@ import { Ft8Calls, unpackFt8 } from './message.js';
 import { FtInput } from './input.js';
 
 export class Ft8Decoder {
-    constructor(sampleRate) {
+    constructor(sampleRate, onSync) {
+        this.onSync = onSync;
         this.input = new FtInput(sampleRate, rate, filterSize, inputStep, 'FT8');
         this.bank = new ChannelBank();
         this.power = new PowerScan();
@@ -40,7 +41,12 @@ export class Ft8Decoder {
                 this.emit(this.bank.forFrequency(hz), start, hz, bits);
             });
         }
-        if (this.hops % interval || this.hops < 11 * subrate) return;
+        if (this.hops % interval) return;
+        if (this.onSync) {
+            const match = this.bank.measureSync(this.hops, interval);
+            if (match) this.onSync(match);
+        }
+        if (this.hops < 11 * subrate) return;
         this.recent = this.recent.filter(e => this.hops - e.start < 17 * subrate);
         for (const signal of this.recent) {
             if (signal.bits && this.hops - signal.start >= frameSize) {

@@ -37,9 +37,9 @@ const fft = FFT.ofLength(length),
 
 // Alle vier unterschiedlichen Costas-Muster einzeln korrelieren.
 // Phasenspruenge zwischen den Bloecken beeintraechtigen die Summe nicht.
-function scores(ch, start, row) {
+function scores(ch, start, row, from = 0, to = 4) {
     row.fill(0);
-    for (let g = 0; g < 4; g++) {
+    for (let g = from; g < to; g++) {
         let power = 0;
         const ref = refs[g],
             offset = start + g * 33 * symbol;
@@ -62,6 +62,34 @@ function scores(ch, start, row) {
 }
 
 const rows = Array.from({ length: 3 }, () => new Float32Array(66));
+// Eine einzelne kurze FT4-Gruppe reagiert auch auf Dauertraeger.
+// Zwei aufeinanderfolgende Gruppen muessen bei derselben Frequenz passen.
+function measureSync(channels, end) {
+    const [a, b] = rows;
+    let best = 0, hz;
+    const last = end - block - 33 * symbol;
+    for (let start = last - interval + hop; start <= last; start += hop) {
+        if (start < 0) continue;
+        for (const ch of channels) {
+            scores(ch, start, a, 0, 1);
+            let scanned = false;
+            for (let f = 1; f <= 64; f++) {
+                if (a[f] < 0.22) continue;
+                if (!scanned) {
+                    scores(ch, start, b, 1, 2);
+                    scanned = true;
+                }
+                if (b[f] < 0.22 || a[f] * b[f] <= best) continue;
+                const candidate = ch.center + (f - 49) * rate / length;
+                if (candidate < 75 || candidate > 2950) continue;
+                hz = candidate;
+                best = a[f] * b[f];
+            }
+        }
+    }
+    if (best >= 0.45 ** 2) return { percent: Math.min(100, Math.round(100 * Math.sqrt(best))), hz: Math.round(hz) };
+}
+
 const interpolate = (left, mid, right) => (right - left) / (2 * (2 * mid - left - right)) || 0;
 function search(ch, begin, end, peaks) {
     scores(ch, begin - hop, rows[0]);
@@ -83,7 +111,8 @@ function search(ch, begin, end, peaks) {
 }
 
 export class Ft4Decoder {
-    constructor(sampleRate) {
+    constructor(sampleRate, onSync) {
+        this.onSync = onSync;
         this.input = new FtInput(sampleRate, inputRate, filterSize, step, 'FT4');
         this.fft = FFT.ofLength(64);
         this.frame = new Float32Array(64);
@@ -111,7 +140,12 @@ export class Ft4Decoder {
             this.channels[k].j[this.now & mask] = j[k + 1];
         }
         this.now++;
-        if (this.now % interval || this.now < size - 3 * symbol) return;
+        if (this.now % interval) return;
+        if (this.onSync) {
+            const match = measureSync(this.channels, this.now);
+            if (match) this.onSync(match);
+        }
+        if (this.now < size - 3 * symbol) return;
         this.recent = this.recent.filter(e => this.now - e.start < 7 * rate);
         const end = this.now - size - hop;
         for (let round = 0; round < 4; round++) {

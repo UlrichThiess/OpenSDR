@@ -435,3 +435,28 @@ test('Die Senderliste zeigt beide Kurzwellenbeispiele und alle Sendezeiten in ac
         });
     }
 });
+
+test('Die Fensteruebersicht zeigt neun vergroesserbare Aufnahmen mit lokalisierten Kurztexten', () => {
+    const gallery = website.split('id="fenster">')[1].split('</section>')[0];
+    const context = vm.createContext({ window: {} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
+    const panels = ['dab', 'dvb', 'rds', 'tmc', 'stations', 'audio', 'spectrum', 'rtty', 'ft8'];
+    const figures = [...gallery.matchAll(/<figure>([\s\S]*?)<\/figure>/g)].map(entry => entry[1]);
+    assert.equal(figures.length, panels.length);
+    assert.ok(website.includes('href="#fenster"'));
+    for (const panel of panels) {
+        const path = './screenshots/panel-' + panel + '.jpg';
+        const figure = figures.find(html => html.includes('src="' + path + '"'));
+        assert.ok(figure?.includes('href="' + path + '"'), path);
+        assert.equal(readFileSync(new URL(path, root)).readUInt16BE(0), 0xffd8);
+        const key = 'panel' + panel[0].toUpperCase() + panel.slice(1);
+        assert.ok(figure.includes('data-i18n="' + key + 'Text"'));
+        assert.ok(figure.includes('data-i18n-alt="' + key + 'Alt"'));
+        for (const [language, text] of Object.entries(context.window.OpenSDRCopy)) {
+            assert.ok(text[key + 'Text'] && text[key + 'Alt'], language + ' ' + panel);
+        }
+    }
+    for (const text of Object.values(context.window.OpenSDRCopy)) {
+        assert.doesNotMatch(text.decoderText, /FT4|FT8/);
+    }
+});

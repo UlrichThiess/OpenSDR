@@ -456,7 +456,7 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
         layout.setReception('AM',false,false);
         layout.reset();
         assert.equal(panels.receiver.hidden,true);
-        assert.deepEqual(layout.snapshot().side,['audio','stations','rtty','ft8','video']);
+        assert.deepEqual(layout.snapshot().side,['audio','stations','ft8','rtty','video']);
     });
 });
 

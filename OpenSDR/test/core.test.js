@@ -96,7 +96,7 @@ test('Spaltenbreiten sind unabhaengig und lassen Platz fuer die Mitte', () => {
 
 test('Layout migriert alte Bereiche auf vierzehn Fenster ohne Verlust oder Duplikate', () => {
     const standard = normalizeLayout(null);
-    assert.deepEqual(standard, { version: 4, width: null, leftWidth: null, heights: autoHeights, collapsed: { ...openPanels, receiver: true, stations: true, rds: true, dab: true }, top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'rtty', 'ft8', 'video'], bottom: [] });
+    assert.deepEqual(standard, { version: 4, width: null, leftWidth: null, heights: autoHeights, collapsed: { ...openPanels, receiver: true, stations: true, rds: true, dab: true }, top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'ft8', 'rtty', 'video'], bottom: [] });
     const repaired = normalizeLayout({ left: ['rds', 'rds', '__proto__'], main: ['stations'], side: 'invalid', bottom: ['waterfall'], width: 900 });
     assert.deepEqual(repaired, { version: 4, width: 620, leftWidth: null, heights: autoHeights, collapsed: openPanels, top: [], left: ['rds', 'tmc', 'settings', 'presets', 'mode', 'dab', 'dvb', 'video', 'receiver'], main: ['audio', 'stations', 'rtty', 'ft8'], side: [], bottom: ['spectrum'] });
     assert.equal(new Set([...repaired.left, ...repaired.main, ...repaired.side, ...repaired.bottom]).size, 14);

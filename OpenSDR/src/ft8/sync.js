@@ -43,6 +43,9 @@ for (let i = 0; i < 7; i++) {
     syncIm.set(table[costas[i]].im, i * symbol);
 }
 
+// Quadratische Norm der geglaetteten Referenz fuer die Anzeige.
+// Die Suchschwellen des Decoders bleiben davon unabhaengig.
+const referencePower = syncRe.reduce((p, x, i) => p + x*x + syncIm[i]**2, 0);
 const fft = FFT.ofLength(length);
 const x = new Float32Array(length),
     y = new Float32Array(length);
@@ -177,6 +180,28 @@ export class ChannelBank {
         this.frame = new Float32Array(128);
         this.channels = Array.from({ length: 59 }, (_, i) => new Channel(100 + 50 * i));
     }
+    // Bereits nach sieben Toenen ist eine erste Messung moeglich.
+    // Die spaetere Nachrichtensuche nutzt denselben Korrelationscache.
+    measureSync(end, span) {
+        let best = 0, hz;
+        for (let start = end - block - span + hop; start <= end - block; start += hop) {
+            if (start < 0) continue;
+            for (const channel of this.channels) {
+                const scores = channel.sync(start);
+                for (let i = 1; i <= 64; i++) {
+                    if (scores[i] <= best) continue;
+                    const f = channel.center + (i - 61) * width;
+                    if (f < 99 || f > 2957) continue;
+                    best = scores[i];
+                    hz = f;
+                }
+            }
+        }
+        const match = best * block / referencePower;
+        // Niedrige Zufallstreffer in belegten Kanaelen nicht anzeigen.
+        if (match >= 0.23) return { percent: Math.min(100, Math.round(100 * match)), hz: Math.round(hz) };
+    }
+
     forFrequency(hz) {
         // Mitte der acht Toene liegt 21,875 Hz ueber dem Grundton.
         const bin = Math.round((hz + 22) / 50) - 2;

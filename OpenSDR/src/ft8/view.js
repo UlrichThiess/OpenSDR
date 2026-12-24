@@ -6,6 +6,17 @@ import { initContextMenu } from '../context-menu.js';
 const lang = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels = {
     demo:['Testsignal','Test signal','Signal de test','Segnale di prova','Señal de prueba','Testsignaal','Sygnał testowy','Sinal de teste'],
+    quality:['FT4 / FT8 Synchronqualität','FT4 / FT8 sync quality','Qualité de synchronisation FT4 / FT8','Qualità di sincronizzazione FT4 / FT8','Calidad de sincronización FT4 / FT8','FT4 / FT8-synchronisatiekwaliteit','Jakość synchronizacji FT4 / FT8','Qualidade de sincronização FT4 / FT8'],
+    qualityHelp:[
+        'Beste Übereinstimmung mit einem FT4- oder FT8-Synchronmuster in den letzten 8 Sekunden. Der Wert zeigt die Qualität der Synchronisation. Auch bei hohem Wert kann die Meldung unlesbar bleiben.',
+        'Best match to an FT4 or FT8 sync pattern in the last 8 seconds. Even a strong match does not guarantee a readable message.',
+        'Meilleure correspondance avec un motif de synchronisation FT4 ou FT8 des 8 dernières secondes. Une bonne synchronisation ne garantit pas le décodage.',
+        'Migliore corrispondenza con uno schema di sincronizzazione FT4 o FT8 negli ultimi 8 secondi. Una buona sincronizzazione non garantisce la decodifica.',
+        'Mejor coincidencia con un patrón de sincronización FT4 o FT8 en los últimos 8 segundos. Una buena sincronización no garantiza la decodificación.',
+        'Beste overeenkomst met een FT4- of FT8-synchronisatiepatroon in de afgelopen 8 seconden. Goede synchronisatie garandeert geen leesbaar bericht.',
+        'Najlepsza zgodność ze wzorcem synchronizacji FT4 lub FT8 w ostatnich 8 sekundach. Dobra synchronizacja nie gwarantuje odczytu wiadomości.',
+        'Melhor correspondência com um padrão de sincronização FT4 ou FT8 nos últimos 8 segundos. Uma boa sincronização não garante a descodificação.'
+    ],
     waiting:['Warte auf FT8','Waiting for FT8','Attente FT8','In attesa di FT8','Esperando FT8','Wachten op FT8','Oczekiwanie na FT8','A aguardar FT8'],
     stopped:['Angehalten','Stopped','Arrêté','Fermo','Detenido','Gestopt','Zatrzymano','Parado'],
     error:['FT8-Decoder gestoppt','FT8 decoder stopped','Décodeur FT8 arrêté','Decoder FT8 arrestato','Decodificador FT8 detenido','FT8-decoder gestopt','Dekoder FT8 zatrzymany','Descodificador FT8 parado'],
@@ -43,6 +54,27 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
     const copy = $('ft8-copy'), clear = $('ft8-clear');
     let running = false, first = true, rate, gaps, hz, source;
     const workers = new Map();
+    const meter = $('ft8-quality');
+    meter.setAttribute('aria-label',label('quality'));
+    meter.dataset.help = label('qualityHelp');
+    // Die Synchronmuster sind nur abschnittsweise zu hoeren. Das Maximum
+    // bleibt bis zum naechsten Sendeabschnitt sichtbar, auch bei Stille
+    // oder ausbleibenden Audiobloecken laufen alte Messungen aus.
+    const matchesByTime = [];
+    let expiry;
+    function updateQuality(mode, match) {
+        clearTimeout(expiry);
+        const now = performance.now();
+        while (matchesByTime[0]?.until <= now) matchesByTime.shift();
+        if (match) matchesByTime.push({ ...match, mode, until:now + 8000 });
+        const best = matchesByTime.reduce((a,b) => a && a.percent > b.percent ? a : b, null);
+        const value = best?.percent ?? 0;
+        meter.textContent = value+' %';
+        meter.setAttribute('aria-valuenow',String(value));
+        meter.style.setProperty('--rate-fill',value+'%');
+        meter.dataset.helpDetail = best ? best.mode+' · '+best.hz+' Hz' : '';
+        if (best) expiry = setTimeout(updateQuality, Math.ceil(matchesByTime[0].until - now));
+    }
     const rows = [];
     let match = ftFilter(''), exact;
     const modeLabel = ftProtocols.join(' / ');
@@ -132,6 +164,8 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
     function reset() {
         for (const worker of workers.values()) worker.terminate();
         workers.clear();
+        matchesByTime.length = 0;
+        updateQuality();
         gaps = undefined;
     }
     function failed(error) {
@@ -175,7 +209,9 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
                         const worker = makeWorker();
                         workers.set(mode,worker);
                         worker.onmessage = ({data}) => {
-                            if (workers.get(mode) === worker) append(data,epoch,mode);
+                            if (workers.get(mode) !== worker) return;
+                            if (data.quality) updateQuality(mode,data.quality);
+                            else append(data,epoch,mode);
                         };
                         worker.onerror = worker.onmessageerror = e => {
                             if (workers.get(mode) === worker) failed(e);

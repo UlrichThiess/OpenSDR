@@ -3,7 +3,8 @@ import { Ft8Decoder } from './decoder.js';
 
 let decoder;
 self.onmessage = ({ data }) => {
-    decoder ??= data.mode === 'FT4' ? new Ft4Decoder(data.rate) : new Ft8Decoder(data.rate);
+    const Decoder = data.mode === 'FT4' ? Ft4Decoder : Ft8Decoder;
+    decoder ??= new Decoder(data.rate, quality => self.postMessage({ quality }));
     const messages = decoder.push(data.samples);
     if (messages.length) self.postMessage(messages);
 };
