@@ -430,7 +430,8 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
         const visible = () => dynamic.filter(id=>!panels[id].hidden);
         for (const [mode,ids] of [
             ['WBFM',['receiver','rds','tmc']], ['DAB',['receiver','dab','rds','tmc']],
-            ['DVB',['receiver','dvb','video']], ['RTTY',['receiver','rtty']], ['FT8',['receiver','ft8']],
+            ['DVB',['receiver','dvb','video']], ['RTTY',['receiver','rtty']],
+            ...['FT4/FT8','FT4','FT8'].map(mode=>[mode,['receiver','ft8']]),
             ...['AM','NBFM','CW','LSB','USB'].map(mode=>[mode,['receiver']])
         ]) {
             for (const playing of [true,false]) {

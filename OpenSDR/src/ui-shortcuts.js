@@ -7,7 +7,7 @@ export function shortcutBlocked(event, document) {
         || !!document.querySelector('dialog[open]');
 }
 
-export const modeKeys = { WBFM: 'W', USB: 'U', LSB: 'L', AM: 'A', NBFM: 'N', CW: 'C', RTTY: 'R', FT4: '4', FT8: '8', DAB: 'D', DVB: 'V' };
+export const modeKeys = { WBFM: 'W', USB: 'U', LSB: 'L', AM: 'A', NBFM: 'N', CW: 'C', RTTY: 'R', 'FT4/FT8': '4 8', DAB: 'D', DVB: 'V' };
 
 export function wireModeShortcuts(buttons, layout, document = globalThis.document) {
     const byKey = new Map();
@@ -15,7 +15,7 @@ export function wireModeShortcuts(buttons, layout, document = globalThis.documen
         const key = modeKeys[button.dataset.mode];
         if (!key) continue;
         button.setAttribute('aria-keyshortcuts', key);
-        byKey.set(key, button);
+        for (const shortcut of key.split(' ')) byKey.set(shortcut, button);
     }
     document.addEventListener('keydown', event => {
         const button = byKey.get(event.key?.toUpperCase());

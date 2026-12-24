@@ -419,21 +419,12 @@ export const modeHelp = [
         }
     },
     {
-        mode: 'FT4', selector: '.mode[data-mode="FT4"]',
+        mode: 'FT4/FT8', selector: '.mode[data-mode="FT4/FT8"]',
         text: {
-            de: 'FT4 dekodiert mehrere Stationen gleichzeitig. Auf die untere Bandgrenze des FT4-Fensters abstimmen, etwa 7,0475 MHz. Auf 5,357 MHz laufen FT4 und FT8 parallel. Jede Zeile zeigt die Betriebsart, UTC und Tonfrequenz. USB, {bandwidth}, 7,5-Sekunden-Takt.',
-            en: 'Decodes several FT4 stations at once. Tune to the lower edge of the FT4 window, e.g. 7.0475 MHz. At 5.357 MHz both FT4 and FT8 are decoded. Each row shows the mode, UTC and audio frequency. USB, {bandwidth}, 7.5-second cycle.',
-            fr: 'Décode plusieurs stations FT4 à la fois. Régler la limite basse, par exemple 7,0475 MHz. À 5,357 MHz, FT4 et FT8 sont décodés simultanément. Chaque ligne indique le mode, l’heure UTC et la fréquence audio. USB, {bandwidth}, cycle de 7,5 s.',
-            it: 'Decodifica più stazioni FT4 insieme. Sintonizzare il limite inferiore, ad esempio 7,0475 MHz. A 5,357 MHz si decodificano sia FT4 sia FT8. Ogni riga indica il modo, l’ora UTC e la frequenza audio. USB, {bandwidth}, ciclo di 7,5 s.'
-        }
-    },
-    {
-        mode: 'FT8', selector: '.mode[data-mode="FT8"]',
-        text: {
-            de: 'FT8 dekodiert mehrere Stationen gleichzeitig. Auf die untere Bandgrenze des FT8-Fensters abstimmen, etwa 7,074 MHz. Auf 5,357 MHz laufen FT4 und FT8 parallel. Jede Zeile zeigt die Betriebsart, UTC und Tonfrequenz. USB, {bandwidth}, 15-Sekunden-Takt.',
-            en: 'Decodes several FT8 stations at once. Tune to the lower edge of the FT8 window, e.g. 7.074 MHz. At 5.357 MHz both FT4 and FT8 are decoded. Each row shows the mode, UTC and audio frequency. USB, {bandwidth}, 15-second cycle.',
-            fr: 'Décode plusieurs stations FT8 à la fois. Régler la limite basse, par exemple 7,074 MHz. À 5,357 MHz, FT4 et FT8 sont décodés simultanément. Chaque ligne indique le mode, l’heure UTC et la fréquence audio. USB, {bandwidth}, cycle de 15 s.',
-            it: 'Decodifica più stazioni FT8 insieme. Sintonizzare il limite inferiore, ad esempio 7,074 MHz. A 5,357 MHz si decodificano sia FT4 sia FT8. Ogni riga indica il modo, l’ora UTC e la frequenza audio. USB, {bandwidth}, ciclo di 15 s.'
+            de: 'FT4 und FT8 werden im selben USB-Fenster ({bandwidth}) gleichzeitig dekodiert. Die Abstimmfrequenz ist die Untergrenze. Jede Zeile zeigt die Betriebsart, UTC und Tonfrequenz. FT4 erscheint violett (7,5 s), FT8 gelb (15 s).',
+            en: 'Decodes FT4 and FT8 together in one USB passband ({bandwidth}). The dial frequency is the lower edge. Each row shows the mode, UTC and audio frequency. FT4 appears in violet (7.5 s), FT8 in yellow (15 s).',
+            fr: 'Décodage simultané de FT4 et FT8 dans la même bande USB ({bandwidth}). La fréquence affichée est la limite basse. Chaque ligne indique le mode, l’heure UTC et la fréquence audio. FT4 apparaît en violet (7,5 s), FT8 en jaune (15 s).',
+            it: 'Decodifica simultanea di FT4 e FT8 nella stessa banda USB ({bandwidth}). La frequenza indicata è il limite inferiore. Ogni riga mostra il modo, l’ora UTC e la frequenza audio. FT4 appare in viola (7,5 s), FT8 in giallo (15 s).'
         }
     },
     {

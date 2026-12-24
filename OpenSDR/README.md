@@ -10,9 +10,9 @@ Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spani
 
 ## FT4 und FT8
 
-Die Tasten **4** und **8** wählen FT4 bzw. FT8. Über die Senderliste oder die Radioskala lässt sich direkt eine der [Empfangsfrequenzen](BANDPLAN.md#ft4-und-ft8) einstellen. Auf 40 m liegen FT4 bei **7,0475 MHz** und FT8 bei **7,074 MHz**. Die angezeigte Frequenz ist die untere Grenze des 3 kHz breiten USB-Fensters.
+Die gemeinsame Taste **FT4 / FT8** aktiviert beide Decoder auf der eingestellten Frequenz. Die Tastenkürzel **4** und **8** haben dieselbe Funktion. Über die Senderliste oder die Radioskala lässt sich direkt eine der [Empfangsfrequenzen](BANDPLAN.md#ft4-und-ft8) einstellen. Auf 40 m liegen FT4 bei **7,0475 MHz** und FT8 bei **7,074 MHz**. Die angezeigte Frequenz ist die untere Grenze des 3 kHz breiten USB-Fensters.
 
-Auf **5,357 MHz (60 m)** startet die Wahl von FT4 oder FT8 automatisch beide Decoder. Sie verarbeiten denselben Empfang parallel. Am Anfang jeder dekodierten Meldung steht die erkannte Betriebsart, **FT4 in Violett** oder **FT8 in Gelb**. Die Kennzeichnung bleibt beim Kopieren erhalten. Die Suche `FT8 CQ` zeigt beispielsweise nur FT8-Zeilen mit CQ.
+Beide Decoder verarbeiten dasselbe Audiosignal parallel. Das gilt auch bei freier Abstimmung und für bereits gespeicherte FT4- und FT8-Favoriten. Am Anfang jeder dekodierten Meldung steht die erkannte Betriebsart, **FT4 in Violett** oder **FT8 in Gelb**. Die Kennzeichnung bleibt beim Kopieren erhalten. Die Suche `FT8 CQ` zeigt beispielsweise nur FT8-Zeilen mit CQ.
 
 Der Decoder wertet das gefilterte Audio auch bei stummgeschalteter Wiedergabe aus. Ein Durchgang dauert bei FT4 7,5 Sekunden und bei FT8 15 Sekunden. Mehrere gleichzeitig sendende Stationen lassen sich getrennt dekodieren. Die erste gültige Meldung öffnet das gemeinsame Fenster unter der Bandwahl. Die Zeilen zeigen UTC am Signalbeginn, die Audiofrequenz des tiefsten Tons und den Text. CQ-Rufe erscheinen grün.
 
@@ -26,7 +26,7 @@ Unterstützt werden Standardverbindungen mit Locator oder Rapport, Sonderrufzeic
 
 Bei überlagerten Signalen zieht der Decoder bereits erkannte Stationen aus einer internen Kopie des Empfangssignals ab und sucht erneut nach schwächeren Stationen. Die Audiowiedergabe bleibt unverändert. Fehlt am Ende einer FT8-Aufnahme die letzte Synchronisationsfolge, kann der Decoder die beiden vorangegangenen Folgen nutzen. Die Prüfung von Parität und CRC bleibt für alle Meldungen aktiv.
 
-Ohne Empfänger lässt sich unter **Einstellungen → Quelle → Testsignal** mit **FT4** oder **FT8** und **Empfang starten** eine Testmeldung empfangen. Auf **5,357 MHz** enthält das Testsignal beide Betriebsarten gleichzeitig, FT4 bei 750 Hz und FT8 bei 1.800 Hz.
+Ohne Empfänger lässt sich unter **Einstellungen → Quelle → Testsignal** mit **FT4 / FT8** und **Empfang starten** eine Testmeldung empfangen. Auf **5,357 MHz** enthält das Testsignal beide Betriebsarten gleichzeitig, FT4 bei 750 Hz und FT8 bei 1.800 Hz.
 
 FT4 verwendet vier verschiedene Synchronisationsfolgen und prüft bei schwachen Signalen Gruppen von bis zu fünf Symbolen. Beide Betriebsarten nutzen dieselbe Fehlerkorrektur und Nachrichtenaufbereitung.
 
@@ -170,7 +170,7 @@ Grün steht für stabilen Empfang. Gelb weist unter anderem auf schwankende Date
 
 Die Statusabfrage und die WebSockets für Audio und Wasserfall laufen direkt zwischen Browser und KiwiSDR. Bei HTTP öffnet **HTTP-Zugriff prüfen** (gelb) oder **Zugriff blockiert** (rot) eine Anleitung. Alternativ **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und in Chrome öffnen. HTTP bleibt unverschlüsselt. [Direktverbindung und Datenschutz](../docs/kiwisdr.md).
 
-**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für CW, SSTV, Wetterfax, NAVTEX/SITOR-B, PSK und FT8/FT4 sowie DMR für digitalen Sprechfunk. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
+**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für CW, SSTV, Wetterfax, NAVTEX/SITOR-B und PSK sowie DMR für digitalen Sprechfunk. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
 
 
 ## Starten

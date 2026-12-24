@@ -1,4 +1,4 @@
-import { ftDecodeModes, isFtMode } from './ft8/modes.js';
+import { isFtMode } from './ft8/modes.js';
 import { applyHfcc } from './hfcc.js';
 import { initSignalCapture } from './signal-capture.js';
 import SignalWorker from './signal-worker.js?worker&inline';
@@ -552,7 +552,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     updateReceptionPanels();
     updateModeSettings();
     document.querySelectorAll('.mode').forEach((button) => {
-        const active = button.dataset.mode === mode;
+        const active = button.dataset.mode === mode || (isFtMode(mode) && isFtMode(button.dataset.mode));
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', String(active));
     });
@@ -1918,10 +1918,7 @@ function wireControls() {
     wireFrequencyEditor();
     const modeButtons = document.querySelectorAll('.mode');
     modeButtons.forEach(button => button.addEventListener('click', () => {
-        if (receiverSource() === 'demo' && ftDecodeModes(button.dataset.mode,state.hz).length === 1) {
-            tune(button.dataset.mode === 'FT4' ? 7047500 : 7074000,{mode:button.dataset.mode});
-            return;
-        }
+        if (isFtMode(button.dataset.mode) && isFtMode(state.mode)) return;
         if (button.dataset.mode === 'RTTY' && receiverSource() === 'demo') {
             tune(147300,{mode:'RTTY'});
             return;

@@ -46,17 +46,18 @@ test('Leertaste folgt dem ueberfahrenen Fenstertitel, ohne Wiederholung oder Akt
 
 test('Betriebsarten per Buchstabe beachten Dialoge, Eingaben, Modifikatoren und gesperrte Modi', () => {
     const f = fixture(), clicks = [];
-    const modes = ['WBFM', 'USB', 'LSB', 'AM', 'NBFM', 'CW', 'RTTY', 'FT4', 'FT8', 'DAB', 'DVB'];
+    const modes = ['WBFM', 'USB', 'LSB', 'AM', 'NBFM', 'CW', 'RTTY', 'FT4/FT8', 'DAB', 'DVB'];
     const buttons = modes.map(mode => ({ dataset: { mode }, setAttribute(k,v) { this[k] = v; },
         getAttribute(k) { return this[k]; }, click: () => clicks.push(mode) }));
     const panels = [];
     wireModeShortcuts(buttons, { showPanel: id => panels.push(id) }, f.document);
-    assert.equal(buttons.map(b => b['aria-keyshortcuts']).join(''), 'WULANCR48DV');
+    assert.equal(buttons.map(b => b['aria-keyshortcuts']).join(''), 'WULANCR4 8DV');
+    const expected = modes.flatMap(mode => mode === 'FT4/FT8' ? [mode, mode] : [mode]);
     for (const key of 'wuLaNCR48dv') {
         assert.ok(f.document.fire('keydown', { key }).defaultPrevented);
         assert.equal(panels.pop(), 'mode');
     }
-    assert.deepEqual(clicks, modes);
+    assert.deepEqual(clicks, expected);
     for (const extra of [{ repeat: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }, { isComposing: true },
         { defaultPrevented: true }, { target: { isContentEditable: true } },
         ...['text','number','select-one'].map(type => ({ target: { closest: () => ({ type }) } }))]) {
@@ -67,7 +68,7 @@ test('Betriebsarten per Buchstabe beachten Dialoge, Eingaben, Modifikatoren und 
     for (const key of 'dwf') f.document.fire('keydown', { key });
     f.modal(true); f.document.fire('keydown', { key: 'l' });
     assert.deepEqual(panels, []);
-    assert.deepEqual(clicks, modes);
+    assert.deepEqual(clicks, expected);
 });
 
 test('Nur Ziffernblock-Plus schaltet das Relais einmal pro Druck ausserhalb von Eingabefeldern', () => {

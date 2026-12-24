@@ -34,9 +34,20 @@ export class FtInput {
         this.history.set(buffer.subarray(samples.length));
         for (; this.phase < samples.length; this.phase += this.stride) {
             const begin = Math.floor(this.phase);
-            const filter = this.kernel[Math.round((this.phase - begin) * 256)];
+            // Bei krummen Abtastraten (KiwiSDR) erzeugt das Runden der
+            // Phase dekodierbare Nebenlinien. Zwischen den Filtern interpolieren.
+            const phase = (this.phase - begin) * 256;
+            const index = Math.floor(phase);
+            const filter = this.kernel[index];
             let sum = 0;
-            for (let k = 0; k < offset; k++) sum += buffer[begin + k] * filter[k];
+            if (phase === index) {
+                for (let k = 0; k < offset; k++) sum += buffer[begin + k] * filter[k];
+            } else {
+                const next = this.kernel[index + 1], fraction = phase - index;
+                for (let k = 0; k < offset; k++) {
+                    sum += buffer[begin + k] * (filter[k] + fraction * (next[k] - filter[k]));
+                }
+            }
             this.audio[this.used++] = sum;
             if (this.used < this.audio.length) continue;
             scan(this.audio, results);

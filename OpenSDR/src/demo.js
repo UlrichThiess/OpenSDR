@@ -1,4 +1,4 @@
-import { ftDecodeModes, isFtMode } from './ft8/modes.js';
+import { ftProtocols, ftWindows, isFtMode } from './ft8/modes.js';
 import { channels } from './dvb/channels.js';
 import { DabDemo } from './dab.js';
 import { t } from './i18n.js';
@@ -41,6 +41,7 @@ export class DemoSource {
         this.rttyTime = 0;
         this.ftTime = 0;
         this.ftPhase = {FT4:0,FT8:0};
+        this.ftSignals = ftProtocols;
         this.getMode = getMode; this.dabDemo = new DabDemo();
         this.rate = 1024000;
         this.frequency = 99500000;
@@ -65,7 +66,13 @@ export class DemoSource {
     }
 
     async setSampleRate(rate) { this.rate = rate; return rate; }
-    async setCenterFrequency(frequency) { this.frequency = frequency; return frequency; }
+    async setCenterFrequency(frequency) {
+        this.frequency = frequency;
+        // An bekannten Einstiegen das zugehoerige Testsignal, sonst beide.
+        const modes = ftWindows.filter(w => w.hz === frequency).map(w => w.mode);
+        this.ftSignals = modes.length ? modes : ftProtocols;
+        return frequency;
+    }
     async setParameter(name, value) { return value; }
     async startReceiving() { this.closed = false; this.nextAt = performance.now(); }
     async close() { this.closed = true; this.dabDemo.close(); }
@@ -97,11 +104,10 @@ export class DemoSource {
         }
         const mode = this.getMode();
         if (isFtMode(mode)) {
-            const modes = ftDecodeModes(mode,this.frequency);
-            const dual = modes.length > 1;
-            for (const kind of modes) {
+            const dual = this.ftSignals.length > 1;
+            for (const kind of this.ftSignals) {
                 const ft4 = kind === 'FT4';
-                const offset = dual ? (ft4 ? 750 : 1800) : (ft4 ? 7047500 : 7074000)-this.frequency+1250;
+                const offset = dual ? (ft4 ? 750 : 1800) : 1250;
                 if (Math.abs(offset) >= this.rate*.45) continue;
                 const tones = ft4 ? (dual ? ft4Reply : ft4Symbols) : ft8Symbols;
                 const symbol = (ft4 ? .048 : .16)*this.rate;

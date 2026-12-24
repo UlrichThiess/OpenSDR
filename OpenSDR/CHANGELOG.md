@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.4.0.8 – Gemeinsame Taste für FT4 und FT8
+
+- **FT4 / FT8** startet beide Decoder auf der eingestellten Frequenz. Sowohl **4** als auch **8** wählen die gemeinsame Taste. Senderliste, Radioskala und Favoriten behalten ihre Frequenzen.
+- Die Umrechnung der Abtastrate vermeidet bei KiwiSDR-Aufnahmen zusätzliche Kopien derselben FT-Meldung auf unterschiedlichen Tonfrequenzen.
+
 ## 2.4.0.7 – FT4 und FT8 auf 60 m, Suche und Weltkarte
 
 - Auf 5,357 MHz arbeiten beide Decoder parallel, auch mit der Quelle **Testsignal**. Jede Meldung trägt die erkannte Betriebsart. FT4 erscheint violett, FT8 gelb. Beide Angaben lassen sich suchen und kopieren.

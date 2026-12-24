@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { AnalogCore } from '../src/analog-core.js';
 import { DemoSource } from '../src/demo.js';
 import { ft8Passband } from '../src/audio-filter-presets.js';
-import { ftDecodeModes } from '../src/ft8/modes.js';
 import { initFt8 } from '../src/ft8/view.js';
 import { Ft4Decoder } from '../src/ft4/decoder.js';
 import { Ft8Decoder } from '../src/ft8/decoder.js';
@@ -196,46 +195,59 @@ function makeFtView(t) {
     return {view,$,workers,stations,get opened(){return opened;}};
 }
 
-test('FT8 verwirft veraltete Antworten nach Luecken, Abstimmen und Stopp', t => {
+test('Beide FT-Decoder verwerfen veraltete Antworten nach Luecken, Abstimmen und Stopp', t => {
     const f = makeFtView(t);
     const {view,$,workers} = f;
-    const state = {mode:'FT8',hz:7074000,playing:true};
+    const state = {mode:'FT4/FT8',hz:7048700,playing:true};
     const pcm = new Float32Array(500);
+    const receive = (gap = false) => {
+        view.receive(pcm,48000,gap);
+        const pair = workers.slice(-2);
+        assert.deepEqual(pair.map(w=>w.packet.mode),['FT4','FT8']);
+        return pair;
+    };
+    const stale = pair => {
+        for (const worker of pair) {
+            assert.equal(worker.terminated,true);
+            worker.send();
+        }
+    };
     view.sync(state,'kiwi');
-    view.receive(pcm,48000,false);
+    const first = receive();
     assert.equal(pcm.length,500);
-    workers[0].send();
-    workers[0].send();
+    first.forEach(w=>w.send());
     assert.equal(f.opened,1);
-    view.receive(pcm,48000,true);
-    assert.equal(workers[0].terminated,true);
-    workers[0].send();
+    view.sync(state,'kiwi');
+    assert.deepEqual(receive(),first);
+    const afterGap = receive(true);
+    stale(first);
     assert.equal($('ft8-text').childElementCount,2);
     view.sync({...state,hz:14074000},'kiwi');
-    workers[1].send();
+    stale(afterGap);
     assert.equal($('ft8-text').childElementCount,0);
-    view.receive(pcm,48000,false);
-    workers[2].send();
+    const tuned = receive();
+    tuned[1].send();
     assert.equal(f.opened,2);
     view.sync({...state,hz:14074000,playing:false},'kiwi');
     view.receive(pcm,48000,false);
-    workers[2].send();
-    assert.equal(workers.length,3);
-    assert.equal(workers[2].terminated,true);
+    stale(tuned);
+    assert.equal(workers.length,6);
     assert.equal($('ft8-text').childElementCount,1);
-    view.sync({...state,mode:'FT4',hz:14074000},'kiwi');
-    view.receive(pcm,48000,false);
-    assert.equal(workers[3].packet.mode,'FT4');
-    workers[2].send();
+    view.sync({...state,mode:'FT4',hz:7047500},'kiwi');
+    const restarted = receive();
     assert.equal($('ft8-text').childElementCount,0);
     const search = $('ft8-search');
     search.value = ' CQ    jn39 ';
     search.dispatchEvent(new Event('input'));
-    workers[3].send();
+    restarted[0].send();
     assert.equal($('ft8-text').children[0].hidden,true);
     search.value = ' dl1    jn38 ';
     search.dispatchEvent(new Event('input'));
     assert.equal($('ft8-text').children[0].hidden,false);
+    view.sync({...state,mode:'USB',hz:7047500},'kiwi');
+    view.receive(pcm,48000,false);
+    stale(restarted);
+    assert.equal(workers.length,8);
 });
 
 // Unabhaengige FT4-Symbolfolgen aus ft8_lib 9fec6ca3 einschliesslich der Randtoene.
@@ -261,11 +273,40 @@ test('FT4 erkennt mehrere Stationen pro 7,5 s auch ueber Paket- und Ringpuffergr
     }
 });
 
+test('FT4 erzeugt bei krummer KiwiSDR-Abtastrate keine dekodierbaren Spiegelbilder', () => {
+    for (const rate of [11999,11998.904748]) {
+        const input = fixture(rate,[[ft4Cq,596,.5,.5]],7.5,.048);
+        // Schmal gefilterter Empfang: ausserhalb des Durchlassbereichs
+        // kann schon ein schwaches Abbild ueber dem Rauschpegel liegen.
+        for (let pass = 0; pass < 4; pass++) {
+            const prev = input.slice();
+            for (let i = 10; i < input.length; i++) {
+                let sum = 0;
+                for (let j = 0; j < 10; j++) sum += prev[i-j];
+                input[i] = sum / 10;
+            }
+        }
+        const decoder = new Ft4Decoder(rate), decoded = [];
+        for (let i=0; i<input.length; i+=512) decoded.push(...decoder.push(input.subarray(i,i+512)));
+        assert.deepEqual(decoded.map(m=>[m.text,m.hz]),[['CQ DL1ABC JN38',596]]);
+    }
+});
+
 test('FT4 verwirft Stille, Rauschen und reine FT8-Signale', () => {
     const decoder = new Ft4Decoder(12000);
     assert.deepEqual(decoder.push(new Float32Array(90000)),[]);
     assert.deepEqual(decoder.push(fixture(12000,[],7.5)),[]);
     assert.deepEqual(decoder.push(fixture(12000,[[cq,1250,.3,.2]])),[]);
+});
+
+test('Gemeinsame Betriebsart behaelt Frequenz und Bandbreite in Einstellungen und Favoriten', () => {
+    const mode = 'FT4/FT8', hz = 7048700;
+    const config = normalizePreferences({mode,hz,controls:{bandwidth:3000}});
+    assert.equal(config.mode,mode);
+    assert.equal(config.hz,hz);
+    assert.equal(config.controls.bandwidth,3000);
+    const preset = {name:'40 m',hz,mode};
+    assert.deepEqual(normalizeFavorites([preset]),[preset]);
 });
 
 test('60 m verteilt denselben Audioblock an beide Worker und unterscheidet die Betriebsarten in Liste, Suche und Karte', t => {
@@ -301,8 +342,8 @@ test('60 m verteilt denselben Audioblock an beide Worker und unterscheidet die B
     view.sync({...state,hz:7074000},'kiwi');
     assert.ok(workers.every(w=>w.terminated));
     view.receive(pcm,12000,false);
-    assert.equal(workers.length,5);
-    assert.equal(workers[4].packet.mode,'FT8');
+    assert.equal(workers.length,6);
+    assert.deepEqual(workers.slice(4).map(w=>w.packet.mode),['FT4','FT8']);
     workers[3].send();
     assert.equal(log.childElementCount,0);
 });
@@ -310,11 +351,7 @@ test('60 m verteilt denselben Audioblock an beide Worker und unterscheidet die B
 test('Gemischtes 60-m-I/Q-Testsignal liefert ueber USB und Audiofilter zwei FT4-Meldungen und eine FT8-Meldung', async t => {
     t.mock.method(globalThis,'setTimeout',fn=>fn());
     const hz = 5357000;
-    for (const mode of ['FT4','FT8']) assert.deepEqual(ftDecodeModes(mode,hz),['FT4','FT8']);
-    assert.deepEqual(ftDecodeModes('USB',hz),[]);
-    assert.deepEqual(ftDecodeModes('FT4',7047500),['FT4']);
-    assert.deepEqual(ftDecodeModes('FT8',7074000),['FT8']);
-    const source = new DemoSource(()=>'FT4');
+    const source = new DemoSource(()=>'FT4/FT8');
     await source.setCenterFrequency(hz);
     await source.setSampleRate(240000);
     await source.startReceiving();

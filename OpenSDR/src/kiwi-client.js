@@ -4,7 +4,7 @@ import { KiwiAnalysis } from './kiwi-analysis.js';
 import { kiwiTarget, logKiwiFailure } from './kiwi-directory.js';
 
 export const KIWI_SPAN = 96000;
-export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'FT4', 'FT8', 'NBFM'];
+export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'FT4/FT8', 'FT4', 'FT8', 'NBFM'];
 
 export function kiwiTuning(hz, mode, bandwidth, cw = 600) {
     if (!Number.isFinite(hz) || hz < 0 || !KIWI_MODES.includes(mode)) throw new Error('mode');

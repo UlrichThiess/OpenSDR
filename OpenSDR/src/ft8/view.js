@@ -1,4 +1,4 @@
-import { ftDecodeModes } from './modes.js';
+import { ftProtocols, isFtMode } from './modes.js';
 import { language, locale } from '../i18n.js';
 import { copyText } from '../clipboard.js';
 import { initContextMenu } from '../context-menu.js';
@@ -41,21 +41,21 @@ function renderCalls(target,message) {
 export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
     const log = $('ft8-text'), caption = $('ft8-caption'), status = $('ft8-status'), search = $('ft8-search');
     const copy = $('ft8-copy'), clear = $('ft8-clear');
-    let running = false, first = true, rate, gaps, hz, source, modes = ['FT8'];
+    let running = false, first = true, rate, gaps, hz, source;
     const workers = new Map();
     const rows = [];
     let match = ftFilter(''), exact;
-    const modeLabel = () => modes.join(' / ');
-    const messageLabel = key => label(key).replace('FT8',modeLabel());
+    const modeLabel = ftProtocols.join(' / ');
+    const messageLabel = key => label(key).replace('FT8',modeLabel);
     const refresh = () => {
         const visible = rows.reduce((n,item) => n + !item.row.hidden,0);
         const count = visible === rows.length ? visible : visible+'/'+rows.length;
-        status.textContent = rows.length ? modeLabel()+' · '+count : messageLabel(running ? 'waiting' : 'stopped');
+        status.textContent = rows.length ? modeLabel+' · '+count : messageLabel(running ? 'waiting' : 'stopped');
         copy.disabled = !visible;
         clear.disabled = !rows.length;
     };
     function updateStations() {
-        for (const mode of modes) {
+        for (const mode of ftProtocols) {
             const stations = new Map();
             for (const {station} of rows) if (station?.mode === mode) stations.set(station.sender,station);
             onStations?.(mode,[...stations.values()]);
@@ -135,7 +135,7 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
         gaps = undefined;
     }
     function failed(error) {
-        console.error(modeLabel(),error);
+        console.error(modeLabel,error);
         reset();
         running = false;
         status.textContent = messageLabel('error');
@@ -143,16 +143,15 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
     empty();
     return {
         sync(state, receiver, receiving = state.playing) {
-            const next = ftDecodeModes(state.mode,state.hz);
-            const active = next.length > 0 && receiving;
-            const changed = hz !== state.hz || source !== receiver || !modes.includes(state.mode);
+            const selected = isFtMode(state.mode);
+            const active = selected && receiving;
+            const changed = hz !== state.hz || source !== receiver;
             if (active === running && !changed) return;
             running = active;
             reset();
             menu.close();
             first = true;
-            if (next.length) {
-                modes = next;
+            if (selected) {
                 hz = state.hz;
                 source = receiver;
                 caption.textContent = source === 'demo' ? label('demo') : frequency.format(hz/1000)+' kHz';
@@ -172,7 +171,7 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
                 // langsamer Suchdurchgang soll den anderen nicht blockieren.
                 if (!workers.size) {
                     const epoch = Date.now() - 1000*samples.length/rate;
-                    for (const mode of modes) {
+                    for (const mode of ftProtocols) {
                         const worker = makeWorker();
                         workers.set(mode,worker);
                         worker.onmessage = ({data}) => {
