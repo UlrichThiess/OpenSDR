@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.5.0.5 – Längerer FT4/FT8-Verlauf
+
+- Die Empfangsliste behält die letzten 1.000 Meldungen von FT4 und FT8 gemeinsam. Bei einem neuen Eintrag entfällt die zeitlich älteste Meldung.
+- Filter und Weltkarte nutzen den gesamten Verlauf, auch für die Locator der Gegenstationen.
+
 ## 2.5.0.4 – Rufzeichen auf der Weltkarte auswählen
 
 - Ein Klick auf ein FT4- oder FT8-Rufzeichen filtert Empfangsliste und Karte. Ein Klick auf eine andere Station wechselt den Filter. Ein zweiter Klick auf dasselbe Rufzeichen hebt ihn auf.

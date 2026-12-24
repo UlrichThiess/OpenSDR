@@ -3,6 +3,7 @@ import { language, locale } from '../i18n.js';
 import { copyText } from '../clipboard.js';
 import { initContextMenu } from '../context-menu.js';
 
+const historyLimit = 1000;
 const lang = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels = {
     demo:['Testsignal','Test signal','Signal de test','Segnale di prova','Señal de prueba','Testsignaal','Sygnał testowy','Sinal de teste'],
@@ -40,6 +41,7 @@ function renderCalls(target,message) {
     // erhalten. Empfangene Daten gelangen nie als HTML in die Ausgabe.
     const calls = new Set(message.calls);
     for (const token of message.text.split(/([A-Z0-9/]+)/)) {
+        if (!token) continue;
         if (!calls.has(token)) { target.append(token); continue; }
         const button = document.createElement('button');
         button.type = 'button';
@@ -191,7 +193,7 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
             log.insertBefore(row,rows[index]?.row ?? null);
             rows.splice(index,0,item);
             if (affectsMap(item)) changed = true;
-            if (rows.length > 500) {
+            if (rows.length > historyLimit) {
                 const removed = rows.shift();
                 if (affectsMap(removed)) changed = true;
                 log.firstElementChild.remove();

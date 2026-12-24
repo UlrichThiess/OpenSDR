@@ -240,7 +240,7 @@ test('FT-Karte zeigt nur direkte Kontakte aus den gefilterten Meldungen', t => {
     $('ft8-menu').hidden = false;
     $('ft8-clear').dispatchEvent(new Event('click'));
     assert.deepEqual(stations,{FT4:[],FT8:[]});
-    send(0,'G1ABC DL1ABC -04','CQ DL1ABC JN38','CQ G1ABC IO91',...Array(497).fill('CQ DX W1ABC FN31'));
+    send(0,'G1ABC DL1ABC -04','CQ DL1ABC JN38','CQ G1ABC IO91',...Array(997).fill('CQ DX W1ABC FN31'));
     assert.deepEqual(stations.FT4[0].contacts,['G1ABC']);
     send(1,'CQ F1ABC JN18');
     assert.deepEqual(stations.FT4[0].contacts,[]);
@@ -274,7 +274,7 @@ test('FT-Filter ergaenzt fehlende Locator aus dem Verlauf ohne fremde Kontakte o
     assert.deepEqual(stations.FT8.map(s => [s.sender,s.contacts]),[['DL1ABC',[]]]);
 });
 
-test('Nach Rufzeichenklick erscheint ein spaeter ausgefilterter Locator und entfaellt nach 500 Meldungen', t => {
+test('Nach Rufzeichenklick erscheint ein spaeter ausgefilterter Locator und entfaellt nach 1000 Meldungen', t => {
     const {view,$,send,stations} = makeFtView(t);
     view.sync({mode:'FT4/FT8',hz:5357000,playing:true},'kiwi');
     view.receive(new Float32Array(500),12000,false);
@@ -286,11 +286,11 @@ test('Nach Rufzeichenklick erscheint ein spaeter ausgefilterter Locator und entf
     send(1,'CQ G1ABC IO91');
     assert.equal(log.children[2].hidden,true);
     assert.deepEqual(stations.FT8.map(s => [s.sender,s.contacts]),[['DL1ABC',['G1ABC']],['G1ABC',['DL1ABC']]]);
-    send(1,'G1ABC DL1ABC JN38',...Array(498).fill('CQ DX W1ABC FN31'));
+    send(1,'G1ABC DL1ABC JN38',...Array(998).fill('CQ DX W1ABC FN31'));
     assert.equal(stations.FT8.length,2);
     send(1,'CQ F1ABC JN18');
     assert.deepEqual(stations.FT8.map(s => s.sender),['DL1ABC']);
-    assert.equal($('ft8-status').textContent,'FT4 / FT8 · 1/500');
+    assert.equal($('ft8-status').textContent,'FT4 / FT8 · 1/1000');
 });
 
 test('FT-Rufzeichenklick filtert die Karte exakt und beruecksichtigt neue Meldungen', t => {
@@ -360,14 +360,15 @@ test('FT-Liste sortiert beide Decoder nach UTC-Sekunde und Hz, auch ueber Mitter
         'FT8 00:00:00 UTC 1800 Hz','FT4 00:00:00 UTC 1800 Hz'
     ]);
     assert.equal(stations.FT8[0].grid,'JN38');
-    workers[0].onmessage({data:Array.from({length:496},(_,i) => cq(i+1,800,'JN42'))});
+    workers[0].onmessage({data:Array.from({length:996},(_,i) => cq(i+1,800,'JN42'))});
     workers[1].onmessage({data:[cq(-5,400,'JN31')]});
-    assert.equal(log.childElementCount,500);
+    assert.equal(log.childElementCount,1000);
     assert.equal(lines()[0],'FT8 23:59:59 UTC 1100 Hz');
     assert.equal(stations.FT8[0].grid,'JN38');
-    workers[1].onmessage({data:[cq(497,1500,'JN43')]});
+    workers[1].onmessage({data:[cq(997,1500,'JN43')]});
+    assert.equal(log.childElementCount,1000);
     assert.equal(lines()[0],'FT4 00:00:00 UTC 750 Hz');
-    assert.equal(lines().at(-1),'FT8 00:08:17 UTC 1500 Hz');
+    assert.equal(lines().at(-1),'FT8 00:16:37 UTC 1500 Hz');
 });
 
 test('Beide FT-Decoder verwerfen veraltete Antworten nach Luecken, Abstimmen und Stopp', t => {
