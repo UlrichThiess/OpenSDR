@@ -451,8 +451,8 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
     locator.value = 'JN37SV';
     button.value = 'ham-20';
     let requests = 0, time = now, map = field;
-    const ftButton = new Element();
-    const muf = initBandMuf({dot,locator,ftButton,load:async()=>map,clock:()=>time,
+    const ftButton = new Element(), ftSearch = new Element();
+    const muf = initBandMuf({dot,locator,ftButton,ftSearch,load:async()=>map,clock:()=>time,
         loadFoF2:async()=>{ requests++; return stationField(rows,now,'fof2'); } });
     const dialog = doc.body.children[0];
     const daylight = dialog.querySelector('#muf-daylight');
@@ -629,11 +629,13 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         assert.equal(doc.activeElement,dot);
         assert.equal(ft.checked,false);
         assert.equal(ftButton['aria-label'],'Weltkarte · FT4 / FT8');
+        ftSearch.value = '  dl1abc  ';
         for (const enabled of [false,true]) {
             ft.checked = enabled;
             ftButton.click();
             assert.ok(dialog.open);
             assert.equal(ft.checked,true);
+            assert.equal(ftSearch.value,'  dl1abc  ');
             assert.equal(locators.checked,true);
             assert.equal(dx.checked,false);
             dialog.close();

@@ -113,7 +113,7 @@ function paint(ctx, view, points, stations, label) {
         ctx.fillRect(left, top, right - left, bottom - top);
         labels.forEach((item, i) => {
             const y = top + 1 + i * rowHeight;
-            if (item === label || linked.has(item.sender)) {
+            if ((label && item.sender === label.sender && item.grid === label.grid) || linked.has(item.sender)) {
                 ctx.fillStyle = '#12625c';
                 ctx.fillRect(left, y, right - left, rowHeight);
             }
@@ -126,11 +126,13 @@ function paint(ctx, view, points, stations, label) {
 
 export function mapFt(canvas, tip) {
     const data = { FT8: [], FT4: [] };
-    let markers = [], stations = [], view, ctx, hover, selected, hasPaths = false;
+    let markers = [], stations = [], view, ctx, hover, selected, filteredStation, hasPaths = false;
     function inspect(cursor, redraw = false) {
         const {point, label} = hitTest(markers, cursor);
         if (!redraw && point === hover && label === selected) return !!point;
-        if (redraw || label !== selected) hasPaths = paint(ctx, view, markers, stations, label);
+        // Die Maus hat nur ueber einem Rufzeichen Vorrang. Der Filter
+        // zeichnet die Linien auch ohne Maus und ohne Hinweisfenster.
+        if (redraw || label !== selected) hasPaths = paint(ctx, view, markers, stations, label ?? filteredStation);
         hover = point;
         selected = label;
         tip.hidden = !point;
@@ -159,10 +161,10 @@ export function mapFt(canvas, tip) {
             ')';
         return true;
     }
-    function draw(map, ratio, enabled, cursor) {
+    function draw(map, ratio, enabled, cursor, call) {
         view = map;
         canvas.hidden = !enabled;
-        hover = selected = undefined;
+        hover = selected = filteredStation = undefined;
         hasPaths = false;
         tip.hidden = true;
         if (canvas.hidden || !view) {
@@ -178,6 +180,7 @@ export function mapFt(canvas, tip) {
         ctx = canvas.getContext('2d');
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         stations = [...data.FT8, ...data.FT4];
+        if (call) filteredStation = stations.find(s => s.sender === call && location(s));
         markers = ftMarkers(stations, view);
         arrange(ctx, view, markers);
         inspect(cursor, true);

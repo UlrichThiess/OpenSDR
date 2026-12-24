@@ -38,7 +38,7 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false, show
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join('\n');
 }
 
-export function initBandMuf({ dot, locator, ftButton, load, loadFoF2, loadWspr, clock = Date.now }) {
+export function initBandMuf({ dot, locator, ftButton, ftSearch, load, loadFoF2, loadWspr, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const dialog = doc.createElement('dialog');
     dialog.className = 'kiwi-dialog muf-dialog';
@@ -92,7 +92,7 @@ export function initBandMuf({ dot, locator, ftButton, load, loadFoF2, loadWspr, 
     const ft = mapFt($('.muf-ft'), $('.ft-info'));
     const toggleFt = $('#muf-ft');
     toggleFt.dataset.help = mt('ftHelp');
-    const drawFt = () => ft.draw(view, Math.min(win.devicePixelRatio || 1, 2), toggleFt.checked, cursor);
+    const drawFt = () => ft.draw(view, Math.min(win.devicePixelRatio || 1, 2), toggleFt.checked, cursor, ftCall);
     const model = $('.muf-model');
     model.textContent = mt('model');
     const layer = $('.muf-layer'), status = $('.muf-status'), time = $('.muf-time');
@@ -186,9 +186,10 @@ export function initBandMuf({ dot, locator, ftButton, load, loadFoF2, loadWspr, 
             inspect(cursor?.x, cursor?.y);
         });
     }
-    let returnFocus = dot;
+    let returnFocus = dot, ftCall;
     function open(trigger = dot) {
         returnFocus = trigger;
+        ftCall = trigger === ftButton ? ftSearch?.value.trim().toUpperCase() : undefined;
         centered = true;
         view = drag = cursor = null;
         position.textContent = '';

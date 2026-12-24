@@ -24,7 +24,8 @@ Der **Qualitätsbalken** zeigt schon während des Empfangs die beste Übereinsti
 - **Rechtsklick** bietet **Kopieren** für die sichtbaren Zeilen und **Leeren** für den gesamten Verlauf. Dieser umfasst bis zu 500 Meldungen auf der eingestellten Frequenz.
 - Die **Weltkugel** rechts neben dem Filter öffnet die Weltkarte und schaltet **FT4 / FT8** ein. Der Filter bleibt erhalten. Der Marker steht in der Mitte des empfangenen Maidenhead-Feldes. Beim Überfahren erscheinen Rufzeichen, Locator, Betriebsart, Frequenz und UTC.
 - **Gegenstationen** stammen aus direkt adressierten Meldungen der gefilterten Liste. Fehlt dort ein Locator, verwendet die Karte den letzten bekannten Standort des Rufzeichens aus den bis zu 500 Meldungen im Verlauf. So bleibt beim Filter `DL3AG` auch YO6LM aus `DL3AG YO6LM -07` sichtbar, wenn eine ausgefilterte Meldung wie `CQ YO6LM KN25` den Locator liefert.
-- **Kontaktlinien** erscheinen beim Überfahren eines Rufzeichens, sobald beide Locator bekannt sind. Türkisfarbene Linien folgen dem kürzeren Großkreis zu den Gegenstationen. Ein CQ-Ruf allein erzeugt keine Verbindung. Die Linien belegen keinen abgeschlossenen Funkkontakt. Bei einem gemeinsamen Locator zählt die Zeile unter der Maus.
+- **Kontaktlinien** erscheinen sofort, wenn im Filter ein vollständiges Rufzeichen wie `DL3AG` steht und die Karte über die Weltkugel geöffnet wird. Beim Überfahren eines anderen Rufzeichens zeigt die Karte dessen Kontakte, danach wieder die des gefilterten Rufzeichens. Bei einem Teilfilter wie `DL3` bestimmt allein die Maus die Auswahl.
+- Die türkisfarbenen Linien folgen dem kürzeren Großkreis zwischen zwei bekannten Locatorfeldern. Ein CQ-Ruf allein erzeugt keine Verbindung. Die Linien belegen keinen abgeschlossenen Funkkontakt. Bei einem gemeinsamen Locator zählt die Zeile unter der Maus.
 
 ![Beispiel für FT4-Kontakte von F1ABC nach Australien und Neuseeland](../screenshots/map-ft4.jpg)
 

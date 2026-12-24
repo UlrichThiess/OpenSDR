@@ -39,7 +39,7 @@ function xy(grid, view = world) {
     return view.project(lat,lon);
 }
 
-test('Nur die Zeile unter der Maus steuert die Grosskreise, ohne erneutes Zeichnen innerhalb der Zeile', () => {
+test('Ohne Rufzeichenfilter steuert die Zeile unter der Maus die Grosskreise, ohne erneutes Zeichnen innerhalb der Zeile', () => {
     const m = map();
     const {ft, tip, labels, paths} = m;
     ft.update('FT8',[
@@ -79,6 +79,58 @@ test('Nur die Zeile unter der Maus steuert die Grosskreise, ohne erneutes Zeichn
     assert.equal(ft.hasPaths,false);
     assert.equal(tip.hidden,true);
     assert.equal(ft.inspect({x,y}),false);
+});
+
+test('Vollstaendiges Rufzeichen zeigt sofort nur die eigenen Kontakte und bleibt nach dem Verlassen einer anderen Zeile aktiv', () => {
+    const m = map();
+    const {ft, tip, paths, labels} = m;
+    ft.update('FT8',[
+        station('DL1ABC','JN38',['W1ABC','JA1ABC']),
+        station('DL1ABC/P','JN38',['G1ABC']),
+        station('W1ABC','FN31',['DL1ABC']), station('G1ABC','IO91',['DL1ABC/P'])
+    ]);
+    ft.update('FT4',[station('JA1ABC','PM95',['DL1ABC'],'FT4')]);
+    ft.draw(world,1,true,null,'DL1ABC');
+    assert.equal(ft.hasPaths,true);
+    assert.equal(tip.hidden,true);
+    assert.deepEqual(paths.map(p => p[0].at(-1)),[xy('FN31'),xy('PM95')]);
+    const before = m.clears;
+    assert.equal(ft.inspect({x:1,y:1}),false);
+    assert.equal(m.clears,before);
+    ft.inspect(labels.get('DL1ABC/P'));
+    assert.deepEqual(paths.map(p => p[0].at(-1)),[xy('IO91')]);
+    assert.equal(tip.hidden,false);
+    ft.inspect(null);
+    assert.equal(tip.hidden,true);
+    assert.deepEqual(paths.map(p => p[0].at(-1)),[xy('FN31'),xy('PM95')]);
+    ft.draw(world,1,true,null,'DL1ABC/P');
+    assert.deepEqual(paths.map(p => p[0].at(-1)),[xy('IO91')]);
+    for (const filter of ['DL1','DL1ABC/P FT8','CQ','',undefined]) {
+        ft.draw(world,1,true,null,filter);
+        assert.equal(ft.hasPaths,false);
+        assert.equal(paths.length,0);
+    }
+});
+
+test('FT-Filter zeichnet spaeter bekannte Standorte nach, auch beim Zoomen und Umschalten', () => {
+    const {ft, paths, tip} = map();
+    const source = station('F1ABC','JN38',['W1ABC'],'FT4');
+    const target = station('W1ABC','FN31',['F1ABC']);
+    ft.update('FT4',[source]);
+    ft.draw(world,1,true,null,source.sender);
+    assert.equal(ft.hasPaths,false);
+    ft.update('FT8',[target]);
+    ft.draw(world,1,true,null,source.sender);
+    assert.equal(paths.length,1);
+    ft.draw(world,1,false,null,source.sender);
+    assert.equal(ft.hasPaths,false);
+    const zoom = mapView(1080,540,locatorCenter(target.grid),8);
+    ft.draw(zoom,2,true,null,source.sender);
+    assert.deepEqual(paths[0][0].at(-1),xy(target.grid,zoom));
+    assert.equal(tip.hidden,true);
+    ft.update('FT4',[]);
+    ft.draw(world,1,true,null,source.sender);
+    assert.equal(paths.length,0);
 });
 
 test('FT-Pfade brechen am Kartenrand um und reichen beim Zoomen zu Zielen ausserhalb des Ausschnitts', () => {

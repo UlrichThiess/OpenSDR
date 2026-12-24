@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.5.0.3 – Kontaktlinien beim Öffnen der Weltkarte
+
+- Steht ein vollständiges Rufzeichen im FT4/FT8-Filter, zeigt die Weltkugel sofort die Verbindungen zu den bekannten Gegenstationen. Das funktioniert bei Eingabe und beim Anklicken eines Rufzeichens.
+- Beim Überfahren eines anderen Rufzeichens zeigt die Karte vorübergehend dessen Kontakte. Danach erscheinen wieder die Linien des gefilterten Rufzeichens.
+
 ## 2.5.0.2 – Gegenstationen beim Filtern nach Rufzeichen
 
 - Die Weltkugel rechts neben **Filter …** öffnet die Weltkarte mit aktivierter **FT4 / FT8**-Anzeige. Der Filter bleibt erhalten.
