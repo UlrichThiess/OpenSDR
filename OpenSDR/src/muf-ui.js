@@ -38,7 +38,7 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false, show
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join('\n');
 }
 
-export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Date.now }) {
+export function initBandMuf({ dot, locator, ftButton, load, loadFoF2, loadWspr, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const dialog = doc.createElement('dialog');
     dialog.className = 'kiwi-dialog muf-dialog';
@@ -292,6 +292,14 @@ export function initBandMuf({ dot, locator, load, loadFoF2, loadWspr, clock = Da
     });
     new win.ResizeObserver(draw).observe(canvas);
     dot.addEventListener('click', () => { if (!dot.disabled) open(); });
+    if (ftButton) {
+        ftButton.dataset.help = mt('title') + ' · FT4 / FT8';
+        ftButton.setAttribute('aria-label', ftButton.dataset.help);
+        ftButton.addEventListener('click', () => {
+            toggleFt.checked = true;
+            open(ftButton);
+        });
+    }
     locator.addEventListener('input', () => { update(); sync(); });
     doc.addEventListener('visibilitychange', () => {
         sync();

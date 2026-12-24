@@ -22,8 +22,9 @@ Der **Qualitätsbalken** zeigt schon während des Empfangs die beste Übereinsti
 - **Esc** setzt den Filter wie das X im Filterfeld zurück. Die empfangenen Meldungen bleiben erhalten.
 - **Rufzeichen** lassen sich anklicken. Ein Klick zeigt ausschließlich Meldungen mit diesem Rufzeichen, ein erneuter Klick hebt den Filter auf.
 - **Rechtsklick** bietet **Kopieren** für die sichtbaren Zeilen und **Leeren** für den gesamten Verlauf. Dieser umfasst bis zu 500 Meldungen auf der eingestellten Frequenz.
-- Der Schalter **FT4 / FT8** in der **Weltkarte** blendet die Rufzeichen beider Betriebsarten gemeinsam ein. Er ist anfangs ausgeschaltet. Ein empfangener Locator bestimmt die Mitte des Maidenhead-Feldes für die sendende Station. Bei `DL3AG YO6LM KN25` wird nur YO6LM in KN25 eingetragen. Beim Überfahren des Markers erscheinen Rufzeichen, Locator, Betriebsart, Frequenz und UTC.
-- **Kontaktlinien** erscheinen beim Überfahren eines Rufzeichens. Türkisfarbene Linien folgen dem kürzeren Großkreis zu den Gegenstationen. Eine direkt adressierte Meldung genügt, wenn sie und die Locator beider Rufzeichen in der gefilterten Liste vorkommen. Ein CQ-Ruf allein erzeugt keine Verbindung. Die Linien belegen keinen abgeschlossenen Funkkontakt. Bei einem gemeinsamen Locator zählt die Zeile unter der Maus.
+- Die **Weltkugel** rechts neben dem Filter öffnet die Weltkarte und schaltet **FT4 / FT8** ein. Der Filter bleibt erhalten. Der Marker steht in der Mitte des empfangenen Maidenhead-Feldes. Beim Überfahren erscheinen Rufzeichen, Locator, Betriebsart, Frequenz und UTC.
+- **Gegenstationen** stammen aus direkt adressierten Meldungen der gefilterten Liste. Fehlt dort ein Locator, verwendet die Karte den letzten bekannten Standort des Rufzeichens aus den bis zu 500 Meldungen im Verlauf. So bleibt beim Filter `DL3AG` auch YO6LM aus `DL3AG YO6LM -07` sichtbar, wenn eine ausgefilterte Meldung wie `CQ YO6LM KN25` den Locator liefert.
+- **Kontaktlinien** erscheinen beim Überfahren eines Rufzeichens, sobald beide Locator bekannt sind. Türkisfarbene Linien folgen dem kürzeren Großkreis zu den Gegenstationen. Ein CQ-Ruf allein erzeugt keine Verbindung. Die Linien belegen keinen abgeschlossenen Funkkontakt. Bei einem gemeinsamen Locator zählt die Zeile unter der Maus.
 
 ![Beispiel für FT4-Kontakte von F1ABC nach Australien und Neuseeland](../screenshots/map-ft4.jpg)
 

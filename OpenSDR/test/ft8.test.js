@@ -201,19 +201,19 @@ function makeFtView(t) {
         workers.push(worker);
         return worker;
     }});
-    return {view,$,workers,stations,get opened(){return opened;}};
-}
-
-test('FT-Karte zeigt nur Standorte und beidseitige Kontakte aus den gefilterten Meldungen', t => {
-    const {view,$,workers,stations} = makeFtView(t);
-    const state = {mode:'FT4/FT8',hz:5357000,playing:true};
-    view.sync(state,'kiwi');
-    view.receive(new Float32Array(500),12000,false);
     function send(index, ...lines) {
         const bits = new Uint8Array(77);
         bits[76] = 1;
         workers[index].onmessage({data:lines.map(text => ({text,time:0,hz:1200,...messageFields(text,bits)}))});
     }
+    return {view,$,workers,stations,send,get opened(){return opened;}};
+}
+
+test('FT-Karte zeigt nur direkte Kontakte aus den gefilterten Meldungen', t => {
+    const {view,$,send,stations} = makeFtView(t);
+    const state = {mode:'FT4/FT8',hz:5357000,playing:true};
+    view.sync(state,'kiwi');
+    view.receive(new Float32Array(500),12000,false);
     send(1,'G1ABC DL1ABC -07','CQ DL1ABC JN38','CQ DX G1ABC IO91','CQ W1ABC FN31');
     assert.deepEqual(stations.FT8.map(s => s.contacts),[['G1ABC'],['DL1ABC'],[]]);
     const input = $('ft8-search');
@@ -246,6 +246,51 @@ test('FT-Karte zeigt nur Standorte und beidseitige Kontakte aus den gefilterten 
     assert.deepEqual(stations.FT4[0].contacts,[]);
     view.sync({...state,hz:7074000},'kiwi');
     assert.deepEqual(stations,{FT4:[],FT8:[]});
+});
+
+test('FT-Filter ergaenzt fehlende Locator aus dem Verlauf ohne fremde Kontakte oder doppelte Stationen', t => {
+    const {view,$,send,stations} = makeFtView(t);
+    view.sync({mode:'FT4/FT8',hz:5357000,playing:true},'kiwi');
+    view.receive(new Float32Array(500),12000,false);
+    send(1,'CQ DL1ABC JN38','CQ G1ABC IO91','DL1ABC G1ABC -07','G1ABC W1ABC FN31','CQ F1ABC JN18');
+    const input = $('ft8-search');
+    input.value = 'dl1abc';
+    input.dispatchEvent(new Event('input'));
+    assert.deepEqual(stations.FT8.map(s => [s.sender,s.grid,s.contacts]),[
+        ['DL1ABC','JN38',['G1ABC']],['G1ABC','IO91',['DL1ABC']]
+    ]);
+    assert.equal($('ft8-status').textContent,'FT4 / FT8 · 2/5');
+    send(0,'CQ G1ABC IO92','CQ DL1ABC JN39');
+    assert.deepEqual(stations.FT4.map(s => [s.sender,s.grid]),[['DL1ABC','JN39'],['G1ABC','IO92']]);
+    assert.deepEqual(stations.FT8.map(s => s.sender),['DL1ABC']);
+    input.value = 'FT8 DL1ABC -07';
+    input.dispatchEvent(new Event('input'));
+    assert.equal($('ft8-status').textContent,'FT4 / FT8 · 1/7');
+    assert.deepEqual(stations.FT4.map(s => s.sender).sort(),['DL1ABC','G1ABC']);
+    assert.deepEqual(stations.FT8,[]);
+    input.value = 'DL1ABC CQ';
+    input.dispatchEvent(new Event('input'));
+    assert.deepEqual(stations.FT4.map(s => [s.sender,s.contacts]),[['DL1ABC',[]]]);
+    assert.deepEqual(stations.FT8.map(s => [s.sender,s.contacts]),[['DL1ABC',[]]]);
+});
+
+test('Nach Rufzeichenklick erscheint ein spaeter ausgefilterter Locator und entfaellt nach 500 Meldungen', t => {
+    const {view,$,send,stations} = makeFtView(t);
+    view.sync({mode:'FT4/FT8',hz:5357000,playing:true},'kiwi');
+    view.receive(new Float32Array(500),12000,false);
+    send(1,'CQ DL1ABC JN38','G1ABC DL1ABC -04');
+    const log = $('ft8-text');
+    log.closest = () => log.children[0].children[1].children.find(node => node.className === 'ft-call');
+    log.dispatchEvent(new Event('click'));
+    assert.deepEqual(stations.FT8.map(s => s.sender),['DL1ABC']);
+    send(1,'CQ G1ABC IO91');
+    assert.equal(log.children[2].hidden,true);
+    assert.deepEqual(stations.FT8.map(s => [s.sender,s.contacts]),[['DL1ABC',['G1ABC']],['G1ABC',['DL1ABC']]]);
+    send(1,'G1ABC DL1ABC JN38',...Array(498).fill('CQ DX W1ABC FN31'));
+    assert.equal(stations.FT8.length,2);
+    send(1,'CQ F1ABC JN18');
+    assert.deepEqual(stations.FT8.map(s => s.sender),['DL1ABC']);
+    assert.equal($('ft8-status').textContent,'FT4 / FT8 · 1/500');
 });
 
 test('FT-Rufzeichenklick filtert die Karte exakt und beruecksichtigt neue Meldungen', t => {

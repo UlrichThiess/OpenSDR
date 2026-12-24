@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.5.0.1', error, stack: error?.stack,
+            const details = { version: '2.5.0.2', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.5.0.1" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.5.0.2" />
 
 </head>
 <body>
@@ -123,7 +123,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.5.0.1</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.5.0.2</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -314,6 +314,13 @@
         <span class="panel-count" id="ft8-caption"></span>
         <div class="ft-search">
           <input type="search" id="ft8-search" autocomplete="off" spellcheck="false">
+          <button type="button" id="ft8-map" aria-haspopup="dialog" aria-controls="muf-dialog">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <ellipse cx="12" cy="12" rx="4.3" ry="10"/>
+              <path d="M2 12h20M4 6q8 3 16 0M4 18q8-3 16 0"/>
+            </svg>
+          </button>
           <div id="ft8-status"></div>
         </div>
         <ol id="ft8-text" role="log" tabindex="0" aria-label="FT4 / FT8" aria-live="off"></ol>
@@ -548,9 +555,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.5.0.1"></script>
+  <script defer src="./assets/stations.js?v=2.5.0.2"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.5.0.1"></script>
+  <script defer src="./assets/app.js?v=2.5.0.2"></script>
 </body>
 </html>

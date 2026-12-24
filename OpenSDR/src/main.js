@@ -2032,7 +2032,7 @@ function wireControls() {
         radioDial.refresh();
         renderStations();
     });
-    bandMuf = initBandMuf({ dot:$('station-muf'), locator:$('band-locator') });
+    bandMuf = initBandMuf({ dot:$('station-muf'), locator:$('band-locator'), ftButton:$('ft8-map') });
     displayStationBand();
     wireStationBands();
     $('station-now').addEventListener('change', () => {

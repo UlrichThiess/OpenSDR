@@ -549,6 +549,8 @@ main { padding: 6px 0; min-width: 0; }
 .ft-search { display: flex; align-items: center; gap: 8px; }
 #ft8-search { box-sizing: border-box; flex: 1; min-width: 0; height: 32px; border: 1px solid #394d60; border-radius: 6px; background: #1b2b3b; color: #e5f1f8; padding: 6px 9px; font-size: 14px; }
 #ft8-search::placeholder { color: #9cb2c3; }
+#ft8-map { display: grid; place-items: center; flex: 0 0 30px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #93d6ff; }
+#ft8-map:is(:hover, :focus-visible) { background: #284653; color: #fff; }
 #ft8-status { white-space: nowrap; color: #a7bdca; font-size: 12px; font-variant-numeric: tabular-nums; }
 #ft8-text { list-style: none; }
 #ft8-text li { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 12px; }

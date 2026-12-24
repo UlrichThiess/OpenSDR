@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.5.0.2 – Gegenstationen beim Filtern nach Rufzeichen
+
+- Die Weltkugel rechts neben **Filter …** öffnet die Weltkarte mit aktivierter **FT4 / FT8**-Anzeige. Der Filter bleibt erhalten.
+- Für direkte Kontakte aus den sichtbaren Meldungen ergänzt die Karte fehlende Locator aus den letzten 500 Meldungen. Das gilt auch für später empfangene Locator. Ausgefilterte Meldungen erzeugen keine weiteren Verbindungen.
+
 ## 2.5.0.1 – Gemeinsamer Filter für FT4 / FT8 und Weltkarte
 
 - Das Feld **Filter …** und ein Klick auf ein Rufzeichen filtern die Empfangsliste und die FT-Anzeige der Weltkarte gemeinsam. Nur sichtbare Meldungen liefern Standorte und Kontaktlinien. **Esc** oder das **X** hebt den Filter auf.

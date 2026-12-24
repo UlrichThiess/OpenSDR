@@ -86,22 +86,38 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
         copy.disabled = !visible;
         clear.disabled = !rows.length;
     };
+    const peers = new Map();
+    function affectsMap({row, station, contacts}) {
+        if (row.hidden) return !!station && peers.has(station.sender);
+        return !!station || contacts.length > 0;
+    }
     function updateStations() {
-        // Ein Rapport kann vor dem Locator eintreffen. Nur sichtbare
-        // Meldungen liefern Standorte und Verbindungen fuer die Karte.
-        const peers = new Map();
+        // Nur sichtbare Meldungen liefern Verbindungen. Ausgefilterte
+        // Zeilen koennen den fehlenden Standort eines Partners ergaenzen.
+        peers.clear();
         const stations = new Map(ftProtocols.map(mode => [mode, new Map()]));
+        const hiddenLocations = new Map();
         function connect(from, to) {
             if (!peers.has(from)) peers.set(from, new Set());
             peers.get(from).add(to);
         }
         for (const {row, station, contacts} of rows) {
-            if (row.hidden) continue;
+            if (row.hidden) {
+                if (station) hiddenLocations.set(station.sender, station);
+                continue;
+            }
             if (station) stations.get(station.mode).set(station.sender, station);
             for (const [a,b] of contacts) {
                 if (a === b) continue;
                 connect(a,b);
                 connect(b,a);
+            }
+        }
+        // Sichtbare Standorte haben Vorrang. Sonst gilt der letzte
+        // bekannte Locator des Rufzeichens aus beiden Betriebsarten.
+        for (const [sender, station] of hiddenLocations) {
+            if (peers.has(sender) && !ftProtocols.some(mode => stations.get(mode).has(sender))) {
+                stations.get(station.mode).set(sender, station);
             }
         }
         for (const [mode, located] of stations) {
@@ -172,10 +188,10 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
                 (other.second === second && other.hz <= item.hz)) + 1;
             log.insertBefore(row,rows[index]?.row ?? null);
             rows.splice(index,0,item);
-            if (!row.hidden && (station || contacts.length)) changed = true;
+            if (affectsMap(item)) changed = true;
             if (rows.length > 500) {
                 const removed = rows.shift();
-                if (!removed.row.hidden && (removed.station || removed.contacts.length)) changed = true;
+                if (affectsMap(removed)) changed = true;
                 log.firstElementChild.remove();
             }
         }
