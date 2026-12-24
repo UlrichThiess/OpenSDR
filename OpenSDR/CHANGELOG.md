@@ -1,5 +1,14 @@
 # Änderungen
 
+## 2.5.0 – FT4 und FT8 auf der Weltkarte
+
+- **FT4 / FT8** startet beide Decoder auf der eingestellten Frequenz. Die Tasten **4** und **8** wählen dieselbe Betriebsart. Das Testsignal auf **5,357 MHz** enthält beide Verfahren.
+- Das gemeinsame Fenster zeigt FT4 in Violett und FT8 in Gelb. Der Qualitätsbalken zeigt die beste Übereinstimmung mit einem Synchronmuster in den letzten acht Sekunden. Ein hoher Wert garantiert keine lesbare Meldung.
+- Die Suche kombiniert Begriffe mit UND. Rufzeichen lassen sich anklicken. **Esc** löscht die Suche im Decoderfenster und in der Senderliste.
+- **Bandwahl / Senderliste** und **Radioskala** enthalten weitere FT4- und FT8-Frequenzen. Die Decoder werten das gefilterte Audio auch bei stummem Empfang aus.
+- **Weltkarte** zeigt auf Wunsch selbst empfangene Rufzeichen mit Locator. Beim Überfahren eines Rufzeichens erscheinen die Großkreislinien zu seinen Gegenstationen. Die Einstellungen stehen rechts über den Angaben für SP und LP.
+- Die Webseite erklärt neun Empfangsfenster mit vergrößerbaren Bildschirmfotos und zeigt zwei umschaltbare Kartenbeispiele. Die Anleitungen für RTTY und WSPR bleiben verfügbar.
+
 ## 2.4.0.10 – FT4- und FT8-Kontakte auf der Weltkarte
 
 - Beim Überfahren eines Rufzeichens zeigen türkisfarbene Großkreislinien die Gegenstationen aus direkt adressierten Meldungen. Beide Locator müssen im Empfangsverlauf bekannt sein.

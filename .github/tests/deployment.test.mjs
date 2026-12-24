@@ -460,3 +460,39 @@ test('Die Fensteruebersicht zeigt neun vergroesserbare Aufnahmen mit lokalisiert
         assert.doesNotMatch(text.decoderText, /FT4|FT8/);
     }
 });
+
+test('FT4 und FT8 mit Testsignal, Rufzeichensuche und zwei umschaltbaren Kartenbeispielen', () => {
+    const context = vm.createContext({window:{}});
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')),context);
+    assert.ok(website.includes('href="#ft4-ft8"'));
+    assert.ok(website.includes('href="#ft-kontakte"'));
+    assert.ok(website.includes('href="#rtty"'));
+    assert.ok(website.includes("bindExamples(document.querySelectorAll('#ft-kontakte .station-choices button'))"));
+    assert.doesNotMatch(website,/In der Entwicklungsversion laufen beide Decoder/);
+    const section = website.split('id="ft4-ft8">')[1].split('</section>')[0];
+    const map = website.split('id="ft-kontakte">')[1].split('id="wspr">')[0];
+    assert.match(section,/src="\.\/screenshots\/panel-ft8\.jpg"/);
+    assert.match(map,/aria-controls="path-ft8" aria-pressed="true"/);
+    assert.match(map,/aria-controls="path-ft4" aria-pressed="false"/);
+    assert.match(map,/id="path-ft4" class="filter-shot" hidden/);
+    for (const [language, text] of Object.entries(context.window.OpenSDRCopy)) {
+        for (const key of ['description','heroDescription','remoteDetail','ftTitle','faq7A']) {
+            assert.match(text[key], /FT4.*FT8/, language + ' ' + key);
+        }
+        assert.match(text.ftTest,/5[.,]357 MHz.*FT4 \/ FT8/,language);
+        assert.match(text.ftIntro,/7[.,]0475 MHz.*7[.,]074 MHz/,language);
+        assert.match(text.ftCaption,/750 Hz.*1[., ]?800 Hz/,language);
+        assert.match(text.ftSearch,/FT8 CQ/,language);
+        assert.match(text.ftMapLink,/^[^<>]{1,90}↓$/,language);
+        assert.match(text.ftMapText,/FT4.*FT8.*JN38/,language);
+        assert.match(text.ft8Example,/DL1ABC/,language);
+        assert.match(text.ft4Example,/F1ABC/,language);
+    }
+    for (const mode of ['ft4','ft8']) {
+        const path = './screenshots/map-' + mode + '.jpg';
+        assert.ok(map.includes('src="' + path + '"'));
+        const image = readFileSync(new URL(path, root));
+        assert.equal(image.readUInt16BE(0),0xffd8);
+        assert.equal(image.readUInt16BE(image.length-2),0xffd9);
+    }
+});
