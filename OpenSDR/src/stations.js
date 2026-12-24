@@ -178,6 +178,8 @@ export function stationMatcher(query) {
     if (frequency) return frequency;
     // Erst jede einzelne Sendung pruefen, dann ihre Zeiten zusammenfassen.
     const terms = text.split(/\s+/).map(term => {
+        if (term === 'lf' || term === 'vlf') return row => term === 'lf' ?
+            row.khz > 30 && row.khz <= 300 : row.khz >= 3 && row.khz <= 30;
         const check = frequencyMatch(term);
         const whole = term.length === 1 || /^(cb|dab|bos|\d+)$/.test(term);
         return (row, haystack) => (whole ? haystack.includes(' ' + term + ' ') : haystack.includes(term)) || !!check?.(row);

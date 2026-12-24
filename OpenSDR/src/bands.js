@@ -5,7 +5,7 @@ import { t, tr, locale } from './i18n.js';
 // Eigene Zusammenstellung oeffentlicher Frequenzdaten. Quellen: BANDPLAN.md.
 // Bereichsgrenzen in MHz, keine Kanalraster und keine Sendezuteilungen.
 export const bandGroups = {
-    ham: 'HAM · Amateurfunk', sw: 'KW-Rundfunk', broadcast: 'Rundfunk', bos: 'BOS',
+    ham: 'HAM · Amateurfunk', sw: 'KW-Rundfunk', longwave: 'Längst- und Langwelle', broadcast: 'Rundfunk', bos: 'BOS',
     air: 'Flugfunk', marine: 'See- und Binnenfunk', personal: 'CB · Freenet · PMR', utility: 'Daten · Satelliten · SRD',
     sat: 'Satelliten', fax: 'Wetterfax', drm: 'DRM',
     pirate: 'Piratensender', beacons: 'Amateurfunk-Baken', dx: 'DX-Cluster'
@@ -49,6 +49,10 @@ add('pirate', [
     ['pirate-46', '46 m', 6.2, 6.4, 'AM', 'Beobachtungsbereich'],
     ['pirate-43', '43 m', 6.85, 6.99, 'AM', 'Beobachtungsbereich'],
     ['pirate-9025', radioFrequency(9025000), 9.0205, 9.0295, 'AM', 'Pirat']
+]);
+add('longwave', [
+    ['vlf', 'VLF', .003, .03, 'CW', 'Längstwelle'],
+    ['lf', 'LF', .03, .3, 'AM', 'Langwelle']
 ]);
 add('broadcast', [
     ['lw', 'Langwelle', .1485, .2835, 'AM'], ['mw', 'Mittelwelle', .5265, 1.6065, 'AM'],
@@ -96,6 +100,7 @@ add('utility', [
 const tropical = rows.find(row => row.id === 'sw-60');
 tropical.timeSignals = Object.freeze({ low: 4995000, high: 5005000 });
 export function inBroadcastBand(band, hz) {
+    if (band.id === 'lf' && hz === band.low) return false; // 30 kHz gehoeren noch zu VLF.
     const gap = band.timeSignals;
     return hz >= band.low && hz <= band.high && (!gap || hz <= gap.low || hz >= gap.high);
 }
@@ -123,7 +128,7 @@ export function bandSettings(band, sampleRate) {
 export function bandForStation(bands, hz, mode, kind) {
     const service = { DAB: 'dab', DVB: 'tv', WBFM: 'fm' }[mode];
     const priority = b => service === b.id ? 4 : kind === b.group || kind === b.id ? 3 :
-        b.group === 'pirate' ? 0 : b.mode === mode && mode ? 2 : 1;
+        b.group === 'pirate' ? 0 : b.group === 'longwave' ? 1 : b.mode === mode && mode ? 2 : 1;
     let best, score = -1;
     for (const band of bands) {
         if (band.id === 'air-ndb' && kind !== band.id) continue;

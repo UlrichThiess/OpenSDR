@@ -90,6 +90,7 @@ import { resolveLevelBounds, wireLevelScale } from './level-scale.js';
 import { DisplayClock, ScopeLevels, WaterfallClock, frequencyTicks } from './scope.js';
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, receiverMaximum, frequencyWarning, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
+import { withLongwave } from './longwave.js';
 import { worldRows } from './world-stations.js';
 import { beaconRows, catalogBands, inAmateurBand, isCatalog } from './amateur.js';
 import { createDxFeed } from './dx-cluster.js';
@@ -505,8 +506,9 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (state.mode === 'SSTV' && (!mode || mode === 'SSTV') && sstvScheme(hz) !== sstvScheme(state.hz)) {
         changeMode('SSTV',null,hz);
     }
-    if (mode && (mode !== state.mode || mode === 'RTTY')) {
-        changeMode(mode,rttySettings?.bandwidthHz ?? station?.rtty?.bandwidthHz ?? null,hz,
+    const adjustFilter = station?.rxBandwidth && station.rxBandwidth !== Number($('bandwidth').value);
+    if (mode && (mode !== state.mode || mode === 'RTTY' || adjustFilter)) {
+        changeMode(mode,rttySettings?.bandwidthHz ?? station?.rtty?.bandwidthHz ?? station?.rxBandwidth ?? null,hz,
             mode === 'RTTY' ? { select:true, saved:rttySettings } : undefined);
         if (state.mode !== mode) return;
     }
@@ -1032,7 +1034,8 @@ function selectDabService(sid) {
 async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false, rttySettings }) {
     // Den angeklickten Skalenwert fuer Favoriten merken, auch wenn zu ihm
     // ein Rohdatensatz vorliegt. Relais-Eingaben und RTTY-Parameter erhalten.
-    const choice = dialName && !station?.repeater && !station?.rtty ? { dialName, khz: hz / 1000, width } : station;
+    const choice = dialName && !station?.repeater && !station?.rtty ?
+        { dialName, khz: hz / 1000, width, ...(station?.rxBandwidth && { rxBandwidth:station.rxBandwidth }) } : station;
     const kind = station?.band || (station && !station.local && !station.fm ? 'sw' : undefined);
     await tune(hz, { mode, station: choice, kind, fromList, rttySettings:rttySettings ?? station?.rttySettings });
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
@@ -1152,11 +1155,11 @@ function digitalStationElement(row) {
     return button;
 }
 
-function stationElement(row) {
+function stationElement(row, showMode = false) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'station-row';
-    const element = stationCells(button, row, document, locatorCenter($('band-locator').value), stationLanguageTime);
+    const element = stationCells(button, row, document, locatorCenter($('band-locator').value), stationLanguageTime, showMode);
     button.addEventListener('click', async () => {
         if (receiverSource() === 'usb' && !row.local && row.khz < 29000 && $('direct-sampling').value === 'off') {
             showMessage(t('Unter 29 MHz kann am HF-Eingang des Sticks Direct Sampling (Q/I) erforderlich sein.'), state.playing);
@@ -1228,7 +1231,7 @@ function updateStationBands() {
         for (const band of bands) stationBands.set(band.id, band);
         area.options.length = 1;
         const labels = { sw: 'KW Radio', ham: 'Amateurfunk', personal: 'CB/PMR' };
-        for (const id of ['sw', 'ham', 'beacons', 'dx', 'sat', 'air', 'fax', 'drm', 'bos', 'personal', 'broadcast', 'marine', 'utility', 'pirate']) {
+        for (const id of ['sw', 'longwave', 'ham', 'beacons', 'dx', 'sat', 'air', 'fax', 'drm', 'bos', 'personal', 'broadcast', 'marine', 'utility', 'pirate']) {
             const members = bands.filter(band => band.group === id);
             if (!members.length) continue;
             const name = labels[id] || bandGroups[id];
@@ -1336,6 +1339,8 @@ function followStationBand(kind, keepSearch, scanning = false, fromList = false)
         beforeStationSearch = null;
     }
     if (stationFocusHz != null) stationFocusHz = hz;
+    // Beim Durchstimmen die gewaehlte LF-Ansicht auch im 2200-m- und Rundfunkband beibehalten.
+    if (!kind && stationSelection.area === 'longwave') kind = 'longwave';
     const band = stationBandAt(hz, mode, kind);
     // Ohne Bandwechsel keine neuen Optionen, keine zweite Listensortierung pro Drehimpuls.
     if ($('station-band').value !== (band?.id || 'all') || $('station-area').value !== (band?.group || 'all')) {
@@ -1383,17 +1388,18 @@ async function tuneStationSearch(event) {
     const plan = dialPlan(bandRegion(), bandCountry());
     const directory = stationDirectory();
     const mode = modeAtFrequency(hz, directory, plan, $('station-now').checked ? selectedDate() : new Date());
-    const station = mode === 'RTTY' && stationWindow(directory,{min:hz,max:hz},false).find(row => row.rtty);
+    const station = (mode === 'RTTY' || hz <= 300000) && stationWindow(directory,{min:hz,max:hz},false)
+        .find(row => row.mode === mode && (row.rtty || row.rxBandwidth));
     await tune(hz, station ? { mode, station } : { mode });
     // Bei einer abgewiesenen Frequenz oder einer neuen Eingabe die Suche erhalten.
     if (field.value === query && state.hz === hz && (!mode || state.mode === mode)) selectStationBand(hz, mode);
 }
 
-let stationLanguageTime = new Date();
+let stationLanguageTime = new Date(), stationShowMode = false;
 let stationResults = [], lastStationSearch, lastLiveStation, lastStationDirectory, lastStationKey, lastStationHz;
 const stationSort = { key: 'frequency', direction: 1 };
 const stationList = createStationList($('station-scroll'), $('station-columns'), $('stations'),
-    row => row.dab || row.dvb ? digitalStationElement(row) : stationElement(row));
+    row => row.dab || row.dvb ? digitalStationElement(row) : stationElement(row, stationShowMode));
 let stationFrame = null;
 function scheduleStations() {
     if (stationFrame !== null || $('panel-content-stations')?.hidden) return;
@@ -1412,10 +1418,11 @@ function stationFilters() {
     const currentOnly = $('station-now').checked;
     const date = currentOnly ? selectedDate() : new Date();
     date.setUTCSeconds(0, 0);
-    return { query, area, id, band, spectrum, bounds, currentOnly, date };
+    const longwave = area === 'longwave' || /(?:^|\s)v?lf(?:$|\s)/i.test(query);
+    return { query, area, id, band, spectrum, bounds, currentOnly, date, longwave };
 }
 
-function filteredStationRows(directory, services, { query, area, band, bounds, currentOnly, date }) {
+function filteredStationRows(directory, services, { query, area, band, bounds, currentOnly, date, longwave }) {
     // Der Spektrumschalter schneidet die Bandwahl auf den sichtbaren Ausschnitt zu.
     const ranges = band ? (band.ranges || [band]).map(({ low, high }) => ({
         min: bounds ? Math.max(low, bounds.min) : low, max: bounds ? Math.min(high, bounds.max) : high
@@ -1423,7 +1430,8 @@ function filteredStationRows(directory, services, { query, area, band, bounds, c
     let visible = ranges ? ranges.flatMap(range => stationWindow(directory, range)) : directory;
     // In der Rundfunkluecke nur die tatsaechlich verzeichneten Zeitzeichensender zeigen.
     if (area === 'air') visible = visible.filter(row => row.nav || row.band === 'air' || row.khz >= 108000);
-    else if (area === 'broadcast') visible = visible.filter(row => !row.nav);
+    else if (area === 'broadcast') visible = visible.filter(row => !row.nav && !row.lfUtility);
+    else if (area === 'longwave' && band?.id === 'lf') visible = visible.filter(row => row.khz > 30);
     const gap = band?.timeSignals;
     if (gap) visible = visible.filter(row => row.khz * 1000 <= gap.low || row.khz * 1000 >= gap.high || row.band === 'time');
     if (isCatalog(area)) {
@@ -1436,7 +1444,7 @@ function filteredStationRows(directory, services, { query, area, band, bounds, c
     for (const row of matchingStations(visible, { band: area === 'pirate' ? 'pirate' : 'all', query, currentOnly, date, services })) {
         if (!linked.has(row)) rows.push(row);
     }
-    return sortStations(rows, stationSort, date);
+    return sortStations(rows, stationSort, date, longwave);
 }
 
 function renderStations({ saved } = {}) {
@@ -1461,12 +1469,13 @@ function renderStations({ saved } = {}) {
     if (changed || key !== lastStationKey) {
         stationResults = filteredStationRows(directory, services, filters);
         stationLanguageTime = date;
+        stationShowMode = filters.longwave;
         lastStationSearch = search;
         lastStationDirectory = directory;
         lastStationKey = key;
-        $('station-language-heading').textContent = t(catalog && area !== 'drm' ? 'Betriebsart' : 'Sprache');
+        $('station-language-heading').textContent = t(stationShowMode || (catalog && area !== 'drm') ? 'Betriebsart' : 'Sprache');
         $('station-country-heading').textContent = dx ? 'UTC' : area === 'beacons' ? 'Locator' : t('Land');
-        $('station-scroll').dataset.catalog = catalog ? area : '';
+        $('station-scroll').dataset.catalog = stationShowMode ? 'longwave' : catalog ? area : '';
         $('station-count').textContent = stationCount(stationResults.length, band, bounds);
     }
     const dxStatus = state.dxError ? t('DX-Cluster vorübergehend nicht erreichbar') :
@@ -1494,7 +1503,7 @@ async function loadStations() {
         if (data) {
             state.repeaters = data.repeaters;
             state.worldAir = Boolean(data.world?.air?.length);
-            state.stations = [...applyHfcc(parseEibi(data.eibi), data.hfcc), ...pirateObservations(), ...beaconRows(data.beacons), ...parseFm(data.fm), ...worldRows(data.world)];
+            state.stations = [...withLongwave(applyHfcc(parseEibi(data.eibi), data.hfcc)), ...pirateObservations(), ...beaconRows(data.beacons), ...parseFm(data.fm), ...worldRows(data.world)];
             renderStations();
             return;
         }
@@ -1507,7 +1516,7 @@ async function loadStations() {
             const extra = await fetch(base + 'shortwave/hfcc.json');
             if (extra.ok) hfcc = await extra.json();
         } catch (error) { console.warn('[OpenSDR] HFCC', error); }
-        state.stations = [...applyHfcc(schedule, hfcc), ...pirateObservations()];
+        state.stations = [...withLongwave(applyHfcc(schedule, hfcc)), ...pirateObservations()];
         const fm = await fetch(`${base}fm-de.csv`);
         if (fm.ok) state.stations.push(...parseFm(await fm.text()));
         try {

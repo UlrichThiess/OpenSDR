@@ -35,6 +35,16 @@ Der Bereich bündelt gemeldete Hörfrequenzen. Die Grenzen dienen zum Suchen und
 
 Der Filter berücksichtigt nur die ausgewählten Hörfrequenzen und die als „Pirate“ oder „Pirates“ gekennzeichneten Sendungen. **Zeitplan** blendet Beobachtungen und unregelmäßige Sendungen aus. Ausgangspunkt für die Abstimmung ist AM. Bei einzelnen Sendern kann USB sinnvoll sein.
 
+## Längst- und Langwelle
+
+Die Bandgrenzen folgen der [ITU-Nomenklatur](https://www.itu.int/rec/R-REC-V.431/en). Die gemeinsame Grenze 30 kHz zählt zu VLF. LF umfasst Frequenzen über 30 bis einschließlich 300 kHz. Die Ansicht über beide Bänder verwendet dieselben Einträge wie die einzelnen Dienste. Dadurch bleiben NDB auch unter Flugfunk, Langwellenprogramme unter Rundfunk und das 2200-m-Band unter Amateurfunk erreichbar.
+
+Die gemeinsame Aufbereitung für Liste und Skala in `src/longwave.js` ergänzt den EiBi-Plan und behält die Zeitfenster einzelner Sendungen. EFR wird auf die von der PTB angegebenen Träger 129,1 / 135,6 / 139,0 kHz gesetzt. RBU wird auf ganze Hz gerundet. Die älteren Rufzeichen RJH66 und RJH99 sind als Suchbegriffe für RJH86 und RJH90 erhalten. Für die Standorte ohne verlässliche Koordinaten entfällt die Entfernungsangabe.
+
+Die Spalte für Sprache oder Betriebsart nennt bei Datendiensten die ausgesendete Modulation. Als Empfangsart dient CW mit 250 Hz für schmale Träger, 500 Hz für viele MSK-Signale und 1 kHz für EFR. Die Impulsfolgen auf 100 kHz und der Langwellenrundfunk verwenden AM mit 10 kHz. Diese Filter dienen der Hörkontrolle. DCF77 und DDH47 behalten ihre eigenen Decoder. Bekannte Sondersendungen und Teststandorte sind nur bei ausgeschaltetem Zeitplan zu sehen. Für Einträge ohne Sendeplan oder mit alternativen Frequenzen gibt es keine Live-Bestätigung.
+
+Die maritime IALA-Tabelle lässt sich lokal mit `python3 scripts/update-dgnss.py /Pfad/zur/Tabelle.docx` aufbereiten. `src/dgnss-lf.json` enthält Frequenz in Hz, Land, Stationsname, Kennung, Bitrate, Breite, Länge und Teststatus. Der Import beschränkt sich auf LF, lässt abgeschaltete und geplante Stationen aus und kennzeichnet Testbetrieb. Die Quellen und bekannten Abschaltungen stehen in [den Quellenangaben](THIRD_PARTY_NOTICES.md).
+
 ## DCF77
 
 **DCF77 Mainflingen** sendet auf **77,5 kHz**. OpenSDR ordnet dem EiBi-Eintrag die Betriebsart **DCF77** zu. Der Decoder wertet die Amplitudenabsenkungen nach dem [Zeitcode der PTB](https://www.ptb.de/cms/fileadmin/internet/fachabteilungen/abteilung_4/4.4_zeit_und_frequenz/pdf/2009_Bauch_PTBM__DCF77.pdf) aus. Eine Absenkung von 100 ms steht für 0, eine von 200 ms für 1. In einer normalen Minute bleibt die Sekundenmarke bei Sekunde 59 aus.

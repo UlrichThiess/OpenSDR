@@ -45,6 +45,7 @@ export function dialPlan(region, country) {
         let name = bandName(band);
         if (group === 'pirate') name += ' · ' + t('Piratensender');
         if (group === 'ham') name += ' · ' + t('Amateurfunk');
+        if (group === 'longwave') name += ' · ' + t(band.note);
         if (group === 'sw') name += ' · ' + t('Rundfunk');
         if (group === 'air' && id !== 'adsb') name = t('Flugfunk') + ' · ' + name;
         if (id.startsWith('bos-') && !name.includes('BOS')) name = 'BOS · ' + name;
@@ -237,6 +238,9 @@ export function stationWindow(sorted, bounds, includeSections = true) {
 // anderer Treffer der unscharfen Textsuche darf die Betriebsart nicht bestimmen.
 export function modeAtFrequency(hz, directory, plan, date = new Date()) {
     const rows = stationWindow(directory, { min: hz, max: hz }, false);
+    // Auf LF koennen z.B. eine DGPS-Bake und ein AM-Flugfunkfeuer zusammenfallen.
+    const lf = rows.find(row => row.lfUtility && !row.observation && (row.local || isOnAir(row,date)));
+    if (lf) return stationMode(lf);
     const channel = rows.find(row => row.local && !row.favorite && !row.demo && !row.live);
     if (channel) return channel.mode;
     // AM ist bei internationalen Sendeplaenen meist nur der Standardwert.
@@ -306,7 +310,8 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         // Listenfavoriten erst in mergeStations mit den Sendern aller Quellen
         // abgleichen. Auch bei gleichem Namen darf der Favorit den Sender nicht ersetzen.
         // Weltweit teilen sich teils Tausende Flugplaetze denselben Kanal.
-        const key = [hz, tuneHz, origin, mode, service, name].join('\0');
+        // Gleichnamige NDB im selben Land koennen verschiedene Standorte haben.
+        const key = [hz, tuneHz, origin, mode, service, name, station?.nav === 'NDB' ? detail : ''].join('\0');
         let item = directory && rank === 7 ? null : groupIndex.get(key);
         if (!item) {
             item = { hz, width, name, rank, target, origin, details: [detail] };
@@ -369,7 +374,9 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             if (!row.local && currentOnly && !isOnAir(row, now)) continue;
             origin = row.country || country;
             const label = row.band === 'drm' && !/\bDRM\b/i.test(row.station) ? 'DRM · '+row.station : row.station;
-            add(hz, stationWidth(row), label, row.band === 'air' && row.station.endsWith(' TWR') ? 5 : 3,
+            const rank = row.band === 'air' && row.station.endsWith(' TWR') ? 5 :
+                row.lfUtility || row.band === 'lw' ? 4 : 3;
+            add(hz, stationWidth(row), label, rank,
                 [label, row.sites?.[0]?.place, row.channel].filter(Boolean).join(' · '), row.mode, hz, undefined, row);
             origin = country;
         } else if (row.repeater) {

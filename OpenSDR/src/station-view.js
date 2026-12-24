@@ -18,7 +18,9 @@ export function dialMode(mode) {
     return mode === 'NBFM' ? 'NFM' : mode === 'WBFM' ? 'WFM' : mode || t('Betriebsart unverändert');
 }
 
-export function stationLanguage(row, date = new Date()) {
+export function stationLanguage(row, date = new Date(), showMode = false) {
+    if (row.emission) return row.emission;
+    if (showMode) return dialMode(stationMode(row));
     if (row.mode === 'DCF77') return 'DCF77';
     if (row.band === 'beacons' && row.source === 'EiBi') return stationMode(row);
     if (!Number.isFinite(row.start) || row.band === 'time') return row.language || '';
@@ -33,8 +35,8 @@ const values = {
         row.grid || (row.sites?.[0] && hasPosition(row.sites[0]) ? locatorAt(row.sites[0]) : '') : row.country || ''
 };
 
-export function sortStations(rows, { key, direction }, date = new Date()) {
-    const languages = key === 'language' && new Map(rows.map(row => [row, stationLanguage(row, date)]));
+export function sortStations(rows, { key, direction }, date = new Date(), showMode = false) {
+    const languages = key === 'language' && new Map(rows.map(row => [row, stationLanguage(row, date, showMode)]));
     const read = languages ? row => languages.get(row) : values[key];
     return rows.sort((a, b) => {
         if (key === 'country' && a.band === 'dx' && b.band === 'dx') return (a.at - b.at) * direction;
@@ -144,7 +146,7 @@ export function stationHelp(row, center = null) {
     ].filter(Boolean).join('\n');
 }
 
-export function stationCells(button, row, document = button.ownerDocument, center = null, date = new Date()) {
+export function stationCells(button, row, document = button.ownerDocument, center = null, date = new Date(), showMode = false) {
     const dx = row.band === 'dx';
     if (row.khz * 1000 > MAX_HZ) button.disabled = true;
     const url = dx ? 'https://www.spottedham.com/?q=' + encodeURIComponent(row.station) :
@@ -161,7 +163,7 @@ export function stationCells(button, row, document = button.ownerDocument, cente
         const map = key === 'country' && url;
         const cell = document.createElement(map ? 'a' : key === 'frequency' ? 'strong' : 'span');
         cell.className = 'station-' + key;
-        cell.textContent = key === 'frequency' ? stationFrequency(row) : read(row, date) || '—';
+        cell.textContent = key === 'frequency' ? stationFrequency(row) : read(row, date, showMode) || '—';
         if (map) {
             cell.href = url;
             cell.target = '_blank';

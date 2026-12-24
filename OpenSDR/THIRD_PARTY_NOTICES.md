@@ -157,6 +157,20 @@ Der Aufruf `python3 scripts/update-beacons.py QUELLORDNER` setzt lxml, pdfplumbe
 
 Aktuelle DX-Meldungen kommen über die [öffentliche Spots-API](https://www.spottedham.com/ham-radio-spot-feed-api.php) von [SpottedHam](https://www.spottedham.com/). Der Browser lädt die Meldungen bei Bedarf alle 30 Sekunden für Senderliste, Radioskala und Weltkarte gemeinsam. Der Abruf übermittelt weder den Locator noch die Empfangsfrequenz oder den Suchtext. Die UTC-Spalte führt direkt zur betreffenden Station. Die Software enthält keine gespeicherte Spotliste. Die Abbildung auf der Projektwebseite zeigt eine Momentaufnahme.
 
+## Längst- und Langwelle
+
+Stand der Zusammenstellung 24. Dezember 2026. Übernommen wurden einzelne Frequenz-, Standort-, Modulations- und Zeitangaben. Neben dem EiBi-Plan und den NDB aus OurAirports fließen die folgenden Quellen ein. Angaben zu Betrieb, Alternativfrequenzen und Sendezeiten können sich ändern.
+
+| Dienst | Quellen | Verwendung |
+| --- | --- | --- |
+| Längst- und Langwellensender | [ITU-R RS.2456-1, Tabelle 3](https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-RS.2456-1-2023-PDF-E.pdf#page=29), [SID Station](https://sidstation.loudet.org/stations-list-en.xhtml), [W1VD](https://www.w1vd.com/vlf.html), [Piet, HF Utility](https://luister-piet.blogspot.com/2018/08/vlf-transmissions-10-150-khz-1.html), [LWCA](https://lwca.net/mb/msg/14614.htm), [SM4WII](https://privat.bahnhof.se/wb904570/kortvag.pdf), [JA5FP](https://www.catv296.ne.jp/~ja5fp/VLFList.pdf) | Frequenzen, Rufzeichen, Standorte und Modulationsarten. Mehrere Träger einer Anlage können wechselweise genutzt werden. |
+| SAQ | [Alexander – Grimeton](https://alexander.n.se/wp-content/uploads/2023/08/SAQ-Final-Summary-Report-Alexanderson-Day-2023-transmissions.pdf) | Alexanderson-Maschinensender, 17,2 kHz CW, Nennleistung 200 kW. |
+| Zeitzeichen | [BIPM, Radio Time Signal Stations 2025](https://webtai.bipm.org/ftp/pub/tai/annual-reports/bipm-annual-report/TIMESIGNALS/timesignals_2025.pdf), [ITU-R TF.2487](https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-TF.2487-2021-PDF-E.pdf), [NICT, JJY](https://www.nict.go.jp/en/sts/jjy_signal.html) | Rufzeichen, Zeitfenster, Standorte und Signalformen. |
+| EFR | [PTB, EFR-Bulletins](https://www.ptb.de/cms/fileadmin/internet/fachabteilungen/abteilung_4/4.4_zeit_und_frequenz/4.42/time_bulletins/efr/PTB_EFR_Bulletins.pdf), [Wavecom](https://www.wavecom.ch/content/ext/decoderonlinehelp/worddocuments/efr.htm) | Trägerfrequenzen, Standorte und FSK-Parameter der Funkrundsteuerung. |
+| Funknavigation | [Alpha / RSDN-20](https://qsl.net/g4cnn/vlf/alpha.htm), [NGA Pub. 117, Kapitel 6](https://msi.nga.mil/api/publications/download?key=16694477%2FSFH00000%2F117chapter6.pdf), [UrsaNav](https://www.ursanav.com/systems/), [Chinesische Akademie der Wissenschaften](https://www.cas.cn/cm/202410/t20241008_5034931.shtml) | Alpha-Träger und Standorte von LORAN-C, Chayka und eLoran. |
+| Maritime DGNSS-Funkfeuer | [IALA, World DGNSS Stations List](https://academy.iala.int/technical/positioning-navigation-and-timing/world-dgnss-stations-list/), [Tabelle v2.0](https://www.iala.int/content/uploads/2025/04/Table-of-DGNSS-stations-Apr-2024-v2.0_clean.docx) | 114 Datensätze von 283,5 bis 300 kHz einschließlich Testbetrieb. Ausgenommen sind eingestellte Dienste in [Kanada](https://www.notmar.gc.ca/archive-en?page=west-ouest-02-23-en), [Norwegen](https://www.kystverket.no/en/news/2024/the-nca-will-discontinue-dgps-service-in-norway/), [Portugal](https://pt.scribd.com/document/999928450/GAN-Anual-2025) und [Puerto Rico](https://www.navcen.uscg.gov/sites/default/files/pdf/2021_Federal_Rdionavigation_Plan.pdf). |
+| Langwellenrundfunk | [British DX Club](https://bdxc.org.uk/longwave.pdf), [Arctic 252](https://arcticradio.net/), [Kinna 261](https://500khz.se/lw.php) | Sendefrequenzen, Programme, Standorte und Sprachen, einschließlich gelegentlicher Testsendungen. |
+
 ## Weltweite Senderlisten und WSPR
 
 Datenstand vom 22. Dezember 2026. Die Verzeichnisse dienen zum Auffinden von Empfangsfrequenzen. Sie bestätigen weder die aktuelle Verfügbarkeit noch die Erreichbarkeit eines Senders.

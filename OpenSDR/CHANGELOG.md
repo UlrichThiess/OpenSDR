@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.5.0.12 – Längst- und Langwelle
+
+- Bandwahl, Senderliste und Radioskala unterstützen VLF und LF von 3 bis 300 kHz. Die weltweite Zusammenstellung umfasst Zeitzeichen, Seefunk, Funknavigation, Funkrundsteuerung, Rundfunk und SAQ Grimeton.
+- Beim Anklicken werden Empfangsart und Filter eingestellt. Für Datendienste ohne Decoder unterscheidet das Erklärungsfenster zwischen Sendemodulation und Hörkontrolle. DCF77 und DWD 2 Pinneberg starten mit dem jeweiligen Decoder.
+
 ## 2.5.0.11 – DCF77-Signalqualität
 
 - Die Kopfzeile im DCF77-Fenster zeigt die Qualität der empfangenen Sekundenmarken als grünen Balken mit Prozentwert. Das Erklärungsfenster nennt die Bewertungskriterien, den Empfangsstatus und die letzte gemessene Marke.

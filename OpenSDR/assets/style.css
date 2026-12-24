@@ -337,6 +337,17 @@ main { padding: 6px 0; min-width: 0; }
 #band-options button[aria-pressed=true] { color: #77dad2; background: #1b3741; }
 #band-options button:enabled:is(:hover, :focus-visible) { background: #2d465b; color: white; }
 .station-band span { flex: 0 0 5em; }
+@container (max-width: 290px) {
+    .stations-filter:has(#station-area option[value="longwave"]:checked) .station-band span { flex-basis: 4em; }
+    #station-area:has(option[value="longwave"]:checked) { font-size: clamp(11px, 5cqi, 14px); padding-inline: 5px 0; }
+}
+@container (max-width: 300px) {
+    #station-scroll[data-catalog="longwave"] :is(.station-columns, .station-row) {
+        min-width: 218px;
+        grid-template-columns: 69px minmax(0, 1fr) 59px 30px;
+        font-size: 11px;
+    }
+}
 .stations-head > .search-field input, .stations-filter select { box-sizing: border-box; height: 34px; font-size: 14px; }
 .station-utc input { padding: 4px; }
 .stations-filter input:not([type=checkbox]), .stations-filter select { width: 100%; min-width: 0; }

@@ -54,6 +54,12 @@ OpenSDR dekodiert jede unveränderte WAV-Datei mit einem neuen Decoder. Erst dan
 
 Jeder Treffer erfordert übereinstimmenden Text und höchstens 5 Hz Frequenzabweichung in derselben Aufnahme. Leerraum und eingeklammerte Rufzeichenverweise werden vereinheitlicht. Jede Ausgabe und jede Referenz zählen höchstens einmal. Die Versionen 2.4.0.3 und 2.4.0.4 erkennen 1.052 von 1.052 Meldungen, Version 2.4.0.2 erkannte 1.006. Die Quote gilt für diesen zur Entwicklung verwendeten Aufnahmesatz. Zusätzliche Ausgaben werden gesondert gezählt.
 
+## Längst- und Langwelle
+
+Unter **Bandwahl / Senderliste → Bereich → Längst- und Langwelle** stehen **VLF** (3–30 kHz) und **LF** (über 30 bis 300 kHz) zur Auswahl. Die Suche akzeptiert auch Kombinationen wie **VLF MSK**, **LF Zeitzeichen** oder **LF DGNSS**. Mit ausgeschaltetem **Zeitplan** sind auch Sondersendungen wie SAQ Grimeton zu finden.
+
+Ein Klick in der Liste oder auf der Radioskala stellt Frequenz, Empfangsart und den passenden Filter ein. DCF77 und DWD 2 Pinneberg nutzen ihre Decoder. Für andere Datensignale gibt das Erklärungsfenster die Modulation und die Empfangsart zur Hörkontrolle an. Bei MSK oder FSK sind beispielsweise in CW die Tonwechsel hörbar. Ein Verzeichniseintrag bestätigt keinen laufenden Sendebetrieb.
+
 ## DCF77
 
 **DCF77 Mainflingen** in der Senderliste oder auf der Radioskala anklicken, die Taste **T** drücken oder **DCF77** als Betriebsart wählen. OpenSDR stellt **77,5 kHz** und eine Empfangsbandbreite von **100 Hz** ein. Beim Empfang öffnet sich das DCF77-Fenster unter SSTV. Es zeigt die Dauer der letzten [Sekundenmarke](BANDPLAN.md#dcf77), ihren Bitwert und die bisher empfangenen Bits.
