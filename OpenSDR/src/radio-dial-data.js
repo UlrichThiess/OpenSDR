@@ -345,7 +345,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     }
     for (const row of sstvChannels) {
         const hz = row.khz*1000;
-        add(hz,row.width,row.station,6,row.station,row.mode,hz,undefined,row);
+        add(hz,row.width,row.displayName,6,row.displayName,row.mode,hz,undefined,row);
     }
     // FT4 und FT8 werden am unteren Rand des USB-Fensters abgestimmt.
     for (const row of plan.markers) add(row.hz, row.width, row.name, row.rank, row.detail, row.name, row.hz - row.width / 2);

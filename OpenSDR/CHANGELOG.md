@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.5.0.8 – SSTV in der Senderliste
+
+- Für die 21 festen SSTV-Frequenzen steht **SSTV** in der Spalte **Sender**. Die Spalte **Sprache** zeigt **LSB**, **USB** oder **FM**. Die Radioskala behält die vollständige Beschriftung.
+
 ## 2.5.0.7 – SSTV-Bildempfang
 
 - Die neue Betriebsart **SSTV** mit der Taste **S** erkennt 14 analoge Bildformate. Das Fenster unter RTTY zeigt die empfangenen Zeilen und speichert auf Wunsch ein PNG.

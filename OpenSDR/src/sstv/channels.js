@@ -6,11 +6,16 @@ export const sstvChannels = [
     [50680,'NBFM'], [50950,'USB'], [70230,'NBFM'], [70300,'NBFM'],
     [144500,'NBFM'], [144550,'USB'], [144887.5,'NBFM','PI1DFT'],
     [430950,'USB'], [432500,'USB'], [433400,'NBFM']
-].map(([khz,scheme,call]) => ({
-    khz, scheme, station: ['SSTV',call,scheme === 'NBFM' ? 'FM' : scheme].filter(Boolean).join(' · '),
-    local:true, band:'local', alias:'SSTV', mode:'SSTV', aliases:'Slow Scan Television',
-    country:'', language:'', width: scheme === 'NBFM' ? 15000 : 3000
-}));
+].map(([khz,scheme,call]) => {
+    const language = scheme === 'NBFM' ? 'FM' : scheme;
+    const displayName = ['SSTV',call,language].filter(Boolean).join(' · ');
+    return {
+        khz, scheme, station:'SSTV', language, mode:'SSTV',
+        displayName, alias:displayName, aliases:'Slow Scan Television',
+        local:true, band:'local',
+        country:'', width:scheme === 'NBFM' ? 15000 : 3000
+    };
+});
 
 // Bei der Feinabstimmung im selben Kanal die Modulationsart beibehalten.
 export function sstvScheme(hz) {

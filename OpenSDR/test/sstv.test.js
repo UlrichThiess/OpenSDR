@@ -122,6 +122,8 @@ test('SSTV-Einstiege in Senderliste, Skala, Satelliten, DX, KiwiSDR und Favorite
     const { dialPlan, dialEntries, localStationRows } = await import('../src/radio-dial-data.js');
     const { sstvChannels, sstvScheme } = await import('../src/sstv/channels.js');
     const { stationMode, stationWidth, stationMatcher } = await import('../src/stations.js');
+    const { favoriteStationName } = await import('../src/station-list.js');
+    const { stationLanguage, stationHelp } = await import('../src/station-view.js');
     const { kiwiTuning } = await import('../src/kiwi-client.js');
     const { normalizeFavorites } = await import('../src/favorites.js');
     const { normalizePreferences } = await import('../src/preferences.js');
@@ -132,6 +134,14 @@ test('SSTV-Einstiege in Senderliste, Skala, Satelliten, DX, KiwiSDR und Favorite
     const rows = localStationRows(opts).filter(stationMatcher('SSTV'));
     assert.equal(rows.length,sstvChannels.length);
     assert.equal(new Set(rows.map(r=>r.khz)).size,rows.length);
+    for (const row of rows) {
+        assert.equal(row.station,'SSTV');
+        assert.equal(stationLanguage(row),row.scheme==='NBFM' ? 'FM' : row.scheme);
+    }
+    const [relay] = rows.filter(stationMatcher('SSTV PI1DFT'));
+    assert.equal(relay.khz,144887.5);
+    assert.match(stationHelp(relay),/PI1DFT/);
+    assert.deepEqual(rows.filter(stationMatcher('SSTV LSB')).map(row=>row.khz),[3730,3735,7165,7170,7171]);
     for (const [khz,scheme] of [[3730,'LSB'],[7165,'LSB'],[7033,'USB'],[14230,'USB'],[21340,'USB'],[28680,'USB'],
         [50680,'NBFM'],[144500,'NBFM'],[144550,'USB'],[433400,'NBFM']]) {
         const hz = khz*1000;
@@ -139,7 +149,10 @@ test('SSTV-Einstiege in Senderliste, Skala, Satelliten, DX, KiwiSDR und Favorite
         assert.equal(stationMode(row),'SSTV');
         assert.equal(sstvScheme(hz+100),scheme);
         assert.equal(stationWidth(row),scheme==='NBFM' ? 15000 : 3000);
-        const entry = dialEntries({...opts,plan,min:hz-1,max:hz+1,query:'SSTV'}).flatMap(g=>g.choices)[0];
+        const label = scheme==='NBFM' ? 'FM' : scheme;
+        const entry = dialEntries({...opts,plan,min:hz-1,max:hz+1,query:'SSTV '+label}).flatMap(g=>g.choices)[0];
+        assert.equal(entry.name,'SSTV · '+label);
+        assert.equal(favoriteStationName(rows,{hz,station:{khz,dialName:entry.target.dialName}}),'SSTV');
         assert.equal(entry.target.mode,'SSTV');
         assert.equal(entry.target.hz,hz);
     }
