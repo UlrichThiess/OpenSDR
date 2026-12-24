@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.5.0.1 – Gemeinsamer Filter für FT4 / FT8 und Weltkarte
+
+- Das Feld **Filter …** und ein Klick auf ein Rufzeichen filtern die Empfangsliste und die FT-Anzeige der Weltkarte gemeinsam. Nur sichtbare Meldungen liefern Standorte und Kontaktlinien. **Esc** oder das **X** hebt den Filter auf.
+- Die Liste zeigt die neuesten Meldungen unten und sortiert innerhalb jeder UTC-Sekunde nach aufsteigender Tonfrequenz. Auch verspätet dekodierte Meldungen und die kopierten Zeilen folgen dieser Reihenfolge.
+
 ## 2.5.0 – FT4 und FT8 auf der Weltkarte
 
 - **FT4 / FT8** startet beide Decoder auf der eingestellten Frequenz. Die Tasten **4** und **8** wählen dieselbe Betriebsart. Das Testsignal auf **5,357 MHz** enthält beide Verfahren.

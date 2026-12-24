@@ -174,6 +174,11 @@ function makeFtView(t) {
         querySelector() { return null; }
         replaceChildren() { this.children.length = 0; }
         append(...nodes) { this.children.push(...nodes); }
+        insertBefore(node, before) {
+            const index = before === null ? this.children.length : this.children.indexOf(before);
+            assert.notEqual(index,-1);
+            this.children.splice(index,0,node);
+        }
         get firstElementChild() { return {remove: () => this.children.shift()}; }
         focus() {}
         get childElementCount() { return this.children.length; }
@@ -199,7 +204,7 @@ function makeFtView(t) {
     return {view,$,workers,stations,get opened(){return opened;}};
 }
 
-test('FT-Kontakte gelten beidseitig, auch vor dem Locator und bei gefilterten Rapporten', t => {
+test('FT-Karte zeigt nur Standorte und beidseitige Kontakte aus den gefilterten Meldungen', t => {
     const {view,$,workers,stations} = makeFtView(t);
     const state = {mode:'FT4/FT8',hz:5357000,playing:true};
     view.sync(state,'kiwi');
@@ -211,11 +216,25 @@ test('FT-Kontakte gelten beidseitig, auch vor dem Locator und bei gefilterten Ra
     }
     send(1,'G1ABC DL1ABC -07','CQ DL1ABC JN38','CQ DX G1ABC IO91','CQ W1ABC FN31');
     assert.deepEqual(stations.FT8.map(s => s.contacts),[['G1ABC'],['DL1ABC'],[]]);
-    $('ft8-search').value = 'CQ';
-    $('ft8-search').dispatchEvent(new Event('input'));
+    const input = $('ft8-search');
+    assert.equal(input.placeholder,'Filter …');
+    const filter = value => {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+    };
+    filter('CQ');
+    assert.deepEqual(stations.FT8.map(s => s.contacts),[[],[],[]]);
     send(1,'DL1ABC G1ABC RR73','DL1ABC W1ABC R-10','DL1ABC <...> 73');
-    assert.deepEqual(stations.FT8.map(s => s.contacts),[['G1ABC','W1ABC'],['DL1ABC'],['DL1ABC']]);
     send(0,'G1ABC F1ABC JN18');
+    assert.deepEqual(stations.FT8.map(s => s.contacts),[[],[],[]]);
+    assert.deepEqual(stations.FT4,[]);
+    filter('  cq   g1abc ');
+    assert.deepEqual(stations.FT8.map(s => s.sender),['G1ABC']);
+    filter('FT4 CQ');
+    assert.deepEqual(stations,{FT4:[],FT8:[]});
+    filter('');
+    assert.deepEqual(stations.FT8[0].contacts,['G1ABC','W1ABC']);
+    assert.deepEqual(stations.FT8[2].contacts,['DL1ABC']);
     assert.deepEqual(stations.FT4[0].contacts,['G1ABC']);
     assert.deepEqual(stations.FT8[1].contacts,['DL1ABC','F1ABC']);
     $('ft8-menu').hidden = false;
@@ -227,6 +246,55 @@ test('FT-Kontakte gelten beidseitig, auch vor dem Locator und bei gefilterten Ra
     assert.deepEqual(stations.FT4[0].contacts,[]);
     view.sync({...state,hz:7074000},'kiwi');
     assert.deepEqual(stations,{FT4:[],FT8:[]});
+});
+
+test('FT-Rufzeichenklick filtert die Karte exakt und beruecksichtigt neue Meldungen', t => {
+    const {view,$,workers,stations} = makeFtView(t);
+    view.sync({mode:'FT4/FT8',hz:5357000,playing:true},'kiwi');
+    view.receive(new Float32Array(500),12000,false);
+    const log = $('ft8-text');
+    workers[1].send();
+    workers[0].onmessage({data:[{time:1,hz:900,text:'CQ DL1ABC/P JN39',
+        sender:'DL1ABC/P',grid:'JN39',calls:['DL1ABC/P']}]});
+    const button = log.children[0].children[1].children.find(node => node.className === 'ft-call');
+    log.closest = selector => selector === '.ft-call' ? button : null;
+    log.dispatchEvent(new Event('click'));
+    assert.equal($('ft8-search').value,'DL1ABC');
+    assert.deepEqual(stations.FT4,[]);
+    workers[0].send();
+    assert.deepEqual(stations.FT4.map(s => s.sender),['DL1ABC']);
+    assert.equal($('ft8-status').textContent,'FT4 / FT8 · 2/3');
+    log.dispatchEvent(new Event('click'));
+    assert.equal($('ft8-search').value,'');
+    assert.deepEqual(stations.FT4.map(s => s.sender),['DL1ABC','DL1ABC/P']);
+});
+
+test('FT-Liste sortiert beide Decoder nach UTC-Sekunde und Hz, auch ueber Mitternacht und bei spaeten Antworten', t => {
+    const {view,$,workers,stations} = makeFtView(t);
+    t.mock.method(Date,'now',() => Date.UTC(2026,0,2,0,0,0,1));
+    view.sync({mode:'FT4/FT8',hz:5357000,playing:true},'kiwi');
+    view.receive(new Float32Array(12),12000,false);
+    const cq = (time,hz,grid) => ({time,hz,text:'CQ DL1ABC '+grid,sender:'DL1ABC',grid,calls:['DL1ABC']});
+    workers[1].onmessage({data:[cq(0.1,1800,'JN38'),cq(-0.2,1100,'JN37')]});
+    workers[0].onmessage({data:[cq(0.9,750,'JN39'),cq(0.5,1800,'JN41')]});
+    const log = $('ft8-text');
+    const lines = () => log.children.map(row => {
+        const [tag,details] = row.children[0].children;
+        return tag.textContent+' '+details.trim().replace(/ +/g,' ');
+    });
+    assert.deepEqual(lines(),[
+        'FT8 23:59:59 UTC 1100 Hz','FT4 00:00:00 UTC 750 Hz',
+        'FT8 00:00:00 UTC 1800 Hz','FT4 00:00:00 UTC 1800 Hz'
+    ]);
+    assert.equal(stations.FT8[0].grid,'JN38');
+    workers[0].onmessage({data:Array.from({length:496},(_,i) => cq(i+1,800,'JN42'))});
+    workers[1].onmessage({data:[cq(-5,400,'JN31')]});
+    assert.equal(log.childElementCount,500);
+    assert.equal(lines()[0],'FT8 23:59:59 UTC 1100 Hz');
+    assert.equal(stations.FT8[0].grid,'JN38');
+    workers[1].onmessage({data:[cq(497,1500,'JN43')]});
+    assert.equal(lines()[0],'FT4 00:00:00 UTC 750 Hz');
+    assert.equal(lines().at(-1),'FT8 00:08:17 UTC 1500 Hz');
 });
 
 test('Beide FT-Decoder verwerfen veraltete Antworten nach Luecken, Abstimmen und Stopp', t => {
@@ -343,7 +411,7 @@ test('Gemeinsame Betriebsart behaelt Frequenz und Bandbreite in Einstellungen un
     assert.deepEqual(normalizeFavorites([preset]),[preset]);
 });
 
-test('60 m verteilt denselben Audioblock an beide Worker und unterscheidet die Betriebsarten in Liste, Suche und Karte', t => {
+test('60 m verteilt denselben Audioblock an beide Worker und unterscheidet die Betriebsarten in Liste, Filter und Karte', t => {
     const f = makeFtView(t);
     const {view,$,workers,stations} = f;
     const state = {mode:'FT8',hz:5357000,playing:true};
@@ -365,6 +433,8 @@ test('60 m verteilt denselben Audioblock an beide Worker und unterscheidet die B
     input.value = 'ft4  JN38';
     input.dispatchEvent(new Event('input'));
     assert.deepEqual(log.children.map(row=>row.hidden),[true,false]);
+    assert.deepEqual(stations.FT8,[]);
+    assert.equal(stations.FT4[0].sender,'DL1ABC');
     view.sync({...state,mode:'FT4'},'kiwi');
     view.receive(pcm,12000,false);
     assert.equal(workers.length,2);

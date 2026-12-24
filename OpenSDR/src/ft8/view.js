@@ -26,7 +26,7 @@ const labels = {
 const label = key => labels[key][lang];
 const frequency = new Intl.NumberFormat(locale,{maximumFractionDigits:3});
 
-const searchLabels = ['Suchen …','Search …','Rechercher …','Cerca …','Buscar …','Zoeken …','Szukaj …','Pesquisar …'];
+const filterLabels = ['Filter','Filter','Filtrer','Filtra','Filtrar','Filter','Filtruj','Filtrar'];
 export function ftFilter(query) {
     const words = query.toUpperCase().split(/\s+/).filter(Boolean);
     return line => {
@@ -87,15 +87,16 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
         clear.disabled = !rows.length;
     };
     function updateStations() {
-        // Ein Rapport kann vor dem Locator eintreffen. Beide Richtungen
-        // aus dem aktuellen Verlauf bilden, unabhaengig vom Suchfilter.
+        // Ein Rapport kann vor dem Locator eintreffen. Nur sichtbare
+        // Meldungen liefern Standorte und Verbindungen fuer die Karte.
         const peers = new Map();
         const stations = new Map(ftProtocols.map(mode => [mode, new Map()]));
         function connect(from, to) {
             if (!peers.has(from)) peers.set(from, new Set());
             peers.get(from).add(to);
         }
-        for (const {station, contacts} of rows) {
+        for (const {row, station, contacts} of rows) {
+            if (row.hidden) continue;
             if (station) stations.get(station.mode).set(station.sender, station);
             for (const [a,b] of contacts) {
                 if (a === b) continue;
@@ -121,13 +122,14 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
         match = ftFilter(search.value);
         for (const item of rows) item.row.hidden = !matches(item);
         refresh();
+        updateStations();
         log.scrollTop = log.scrollHeight;
     }
     function matches(item) {
         return exact ? item.calls?.includes(exact) : match(item.line);
     }
-    search.placeholder = searchLabels[lang];
-    search.setAttribute('aria-label',searchLabels[lang]);
+    search.placeholder = filterLabels[lang]+' …';
+    search.setAttribute('aria-label',filterLabels[lang]);
     search.addEventListener('input', () => filter());
     log.addEventListener('click', event => {
         const button = event.target.closest('.ft-call');
@@ -149,7 +151,8 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
         for (const message of messages) {
             const row = document.createElement('li');
             const meta = document.createElement('small'), text = document.createElement('span');
-            const utc = new Date(epoch + 1000*message.time).toISOString().slice(11,19);
+            const second = Math.floor((epoch + 1000*message.time)/1000);
+            const utc = new Date(second*1000).toISOString().slice(11,19);
             const details = utc+' UTC  '+String(message.hz).padStart(4)+' Hz  ';
             const tag = document.createElement('b');
             tag.className = mode === 'FT4' ? 'ft-mode4' : 'ft-mode8';
@@ -161,14 +164,18 @@ export function initFt8({ $, makeWorker, onFirstText, onCopy, onStations }) {
             const {sender,grid,calls} = message;
             const station = sender && grid ? {sender,grid,utc,hz:hz+message.hz,mode} : null;
             const contacts = message.contacts ?? (calls.length === 2 ? [calls] : []);
-            const item = {row,station,calls,contacts,line:mode+'  '+details+message.text};
+            const item = {row,second,hz:message.hz,station,calls,contacts,line:mode+'  '+details+message.text};
             row.hidden = !matches(item);
-            rows.push(item);
-            log.append(row);
-            if (station || contacts.length) changed = true;
+            // Beide Decoder liefern zeitversetzt. Nach angezeigter Sekunde
+            // samt Datum und dann nach Tonfrequenz stabil einsortieren.
+            const index = rows.findLastIndex(other => other.second < second ||
+                (other.second === second && other.hz <= item.hz)) + 1;
+            log.insertBefore(row,rows[index]?.row ?? null);
+            rows.splice(index,0,item);
+            if (!row.hidden && (station || contacts.length)) changed = true;
             if (rows.length > 500) {
                 const removed = rows.shift();
-                if (removed.station || removed.contacts.length) changed = true;
+                if (!removed.row.hidden && (removed.station || removed.contacts.length)) changed = true;
                 log.firstElementChild.remove();
             }
         }
