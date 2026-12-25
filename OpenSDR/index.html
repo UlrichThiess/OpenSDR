@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.5.0.25', error, stack: error?.stack,
+            const details = { version: '2.5.0.26', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.5.0.25" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.5.0.26" />
 
 </head>
 <body>
@@ -123,7 +123,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.5.0.25</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.5.0.26</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -268,22 +268,22 @@
               <div class="control-row"><div><label for="gain">HF-Verstärkung</label><small id="gain-value">Automatisch</small></div><label class="switch"><input id="agc" type="checkbox" checked /><span class="switch-track"></span><span class="sr-only">Automatische HF-Verstärkung</span></label></div>
               <div class="control-stack"><div class="range-heading"><span>Manuelle Verstärkung</span><output id="gain-output">25 dB</output></div><input id="gain" type="range" min="0" max="49" value="25" disabled /></div>
             </fieldset>
+            <fieldset class="receiver-group" id="audio-controls">
+              <legend>Audio</legend>
+              <div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div>
+              <div class="control-stack"><div class="range-heading"><label for="squelch">Rauschsperre</label><output id="squelch-output">Aus</output></div><input id="squelch" type="range" min="0" max="6" step="0.1" value="0" data-help="NFM, AM und SSB · 0: aus" /></div>
+              <label class="number-control">CW-Tonhöhe <span>Hz</span><input id="cw-tone" type="number" min="300" max="1200" step="50" value="600" /></label>
+              <div class="control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div>
+              <label class="select-control">UKW-Deemphasis<select id="deemphasis"><option value="50">50 µs</option><option value="75">75 µs</option></select></label>
+            </fieldset>
+            <fieldset class="receiver-group" id="signal-controls">
+              <legend>Signal</legend>
+              <label class="number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label>
+              <label class="select-control" id="sample-row">Abtastrate<select id="sample-rate-choice"><option value="0">Auto</option></select><input id="sample-rate" type="hidden" value="2048000" /></label>
+              <label class="select-control" id="hardware-row">Bandbreite<select id="hardware-bandwidth"><option value="0">Auto</option></select></label>
+              <label class="select-control">Puffer / Latenz<select id="buffers-per-second"><option value="10">Groß · ca. 100 ms / Block</option><option value="20" selected>Normal · ca. 50 ms / Block</option><option value="40">Klein · ca. 25 ms / Block</option></select></label>
+            </fieldset>
           </div>
-          <fieldset class="receiver-group" id="audio-controls">
-            <legend>Audio</legend>
-            <div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div>
-            <div class="while-playing control-stack"><div class="range-heading"><label for="squelch">Rauschsperre</label><output id="squelch-output">Aus</output></div><input id="squelch" type="range" min="0" max="6" step="0.1" value="0" data-help="NFM, AM und SSB · 0: aus" /></div>
-            <label class="while-playing number-control">CW-Tonhöhe <span>Hz</span><input id="cw-tone" type="number" min="300" max="1200" step="50" value="600" /></label>
-            <div class="while-playing control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div>
-            <label class="while-playing select-control">UKW-Deemphasis<select id="deemphasis"><option value="50">50 µs</option><option value="75">75 µs</option></select></label>
-          </fieldset>
-          <fieldset class="receiver-group" id="signal-controls">
-            <legend>Signal</legend>
-            <label class="while-playing number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label>
-            <label class="select-control" id="sample-row">Abtastrate<select id="sample-rate-choice"><option value="0">Auto</option></select><input id="sample-rate" type="hidden" value="2048000" /></label>
-            <label class="select-control" id="hardware-row">Bandbreite<select id="hardware-bandwidth"><option value="0">Auto</option></select></label>
-            <label class="while-playing select-control">Puffer / Latenz<select id="buffers-per-second"><option value="10">Groß · ca. 100 ms / Block</option><option value="20" selected>Normal · ca. 50 ms / Block</option><option value="40">Klein · ca. 25 ms / Block</option></select></label>
-          </fieldset>
         </aside>
       <section class="dab-card" aria-label="DAB / DAB+">
         <span id="dab-count" class="panel-count" data-help="DAB-Programme" hidden></span>
@@ -631,9 +631,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.5.0.25"></script>
+  <script defer src="./assets/stations.js?v=2.5.0.26"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.5.0.25"></script>
+  <script defer src="./assets/app.js?v=2.5.0.26"></script>
 </body>
 </html>

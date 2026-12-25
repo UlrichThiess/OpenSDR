@@ -148,6 +148,33 @@ test('HTTPS reserviert W/F vor SND mit derselben Sitzung, startet erst mit PCM u
     f.tick(30000); assert.equal(f.sockets.length, 2);
 });
 
+test('Kiwi fasst Filterbewegungen zusammen und laesst Tonfolge und Wasserfall weiterlaufen', async t => {
+    const f = connection(t), wf = f.sockets[0];
+    wf.setup();
+    const snd = await f.play();
+    const commands = () => snd.sent.filter(s => s.startsWith('SET mod='));
+    const count = commands().length;
+    const seq = f.client.sequence, waterfall = wf.sent.length;
+    for (const bandwidth of [3100,3800,6400]) {
+        f.tuning.bandwidth = bandwidth;
+        f.client.updateFilter();
+    }
+    assert.equal(commands().length,count);
+    f.tick(60);
+    assert.equal(commands().length,count+1);
+    assert.equal(commands().at(-1),kiwiTuning(f.tuning.hz,f.tuning.mode,6400));
+    assert.equal(f.client.sequence,seq);
+    assert.equal(wf.sent.length,waterfall);
+    f.client.updateFilter();
+    f.client.configure();
+    f.tick(80);
+    assert.equal(commands().length,count+2);
+    f.client.updateFilter();
+    f.client.close();
+    f.tick(80);
+    assert.equal(commands().length,count+2);
+});
+
 test('Bei ausbleibendem W/F-Aufbau beginnt nach 5 s Audio, danach folgt ein einzelner neuer Versuch', async t => {
     const f = connection(t), wf = f.sockets[0];
     f.tick(4999); assert.equal(f.sockets.length, 1);

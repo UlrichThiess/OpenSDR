@@ -2,7 +2,8 @@
 import { getDemod } from '@jtarrio/signals/demod/modes.js';
 import { DemodWBFMStage2 } from '@jtarrio/signals/demod/demod-wbfm.js';
 import { getIqResampler, getRealResampler } from '@jtarrio/signals/dsp/resamplers.js';
-import { AMDemodulator, FMDemodulator } from '@jtarrio/signals/dsp/demodulators.js';
+import { AmEnvelope } from './channel-filter.js';
+import { FMDemodulator } from '@jtarrio/signals/dsp/demodulators.js';
 import { FrequencyShifter } from '@jtarrio/signals/dsp/filters.js';
 import { getPower } from '@jtarrio/signals/dsp/power.js';
 import { DigitalPassband } from './digital-passband.js';
@@ -40,7 +41,7 @@ export class WideReceiver {
             return;
         }
         const stereo = scheme === 'WBFM';
-        this.detector = scheme === 'AM' ? new AMDemodulator(rate)
+        this.detector = scheme === 'AM' ? new AmEnvelope(rate)
             : new FMDemodulator((stereo ? 75000 : mode.maxF)/rate);
         const destination = stereo ? Math.min(rate,336000) : output;
         if (destination !== rate) this.audio = getRealResampler(rate,destination,{lowPassFrequency:.44*destination,taps:20});

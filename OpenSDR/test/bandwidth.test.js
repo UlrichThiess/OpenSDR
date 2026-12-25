@@ -142,15 +142,24 @@ test('Freie Breite in Hz ueberlebt Favoriten, Geraetegrenzen begrenzen die Auswa
     assert.equal(selectBandwidth(input,'AM',999000,180000,true),10000);
 });
 
-test('Kurzes Filtermenue zeigt die Betriebsart und genau einen freien Wert, unabhaengig von der Hardwaregrenze',()=>{
-    for (const [mode,custom] of [['AM',37501],['NBFM',12573],['WBFM',167050],['RTTY',385],
-        ['USB',2179],['CW',287],['DAB',1750678],['DVB',7420160]]) {
-        const input=field(), presets=receiverBandwidths[mode];
-        input.id='bandwidth';
-        selectBandwidth(input,mode,7100000);
-        const numeric=()=>input.options.map(row=>Number(row.value)).filter(Number.isFinite);
-        assert.ok(presets.length<=10);
-        assert.deepEqual(numeric(),presets);
+test('Kontextmenue behaelt in allen Betriebsarten dieselben Filterbreiten und genau einen freien Wert',()=>{
+    const input=field();
+    input.id='bandwidth';
+    const numeric=()=>input.options.map(row=>Number(row.value)).filter(Number.isFinite);
+    selectBandwidth(input,'AM',7100000);
+    const presets=numeric();
+    assert.deepEqual(presets,[...new Set(presets)].sort((a,b)=>a-b));
+    for (const hz of [50,250,500,2400,2800,3000,6000,9000,12500,15000,150000,200000,1536000,8000000])
+        assert.ok(presets.includes(hz));
+    for (const mode of Object.keys(receiverBandwidths)) {
+        const standard=selectBandwidth(input,mode,7100000);
+        assert.deepEqual(numeric(),presets,mode);
+        for (const option of input.options.slice(0,-1)) {
+            const hz=Number(option.value);
+            assert.equal(option.disabled,hz<input.filterRange.min || hz>input.filterRange.max);
+            if (hz===standard) assert.equal(option.disabled,false);
+        }
+        const custom=receiverBandwidths[mode][0]+1;
         setFilterWidth(input,custom);
         const active=input.filterRange.current;
         assert.ok(active);
@@ -160,9 +169,13 @@ test('Kurzes Filtermenue zeigt die Betriebsart und genau einen freien Wert, unab
         assert.equal(input.value,String(custom+29));
         assert.equal(input.options.at(-1).value,'custom');
         assert.equal(normalizeFavorites([{mode,hz:7100000,name:'Filter',rxBandwidth:custom+29}])[0].rxBandwidth,custom+29);
-        setFilterWidth(input,presets[0]);
+        setFilterWidth(input,standard);
         assert.deepEqual(numeric(),presets);
     }
+    selectBandwidth(input,'AM',7100000,6000,true);
+    assert.deepEqual(numeric(),presets);
+    assert.ok(input.options.find(o=>o.value==='15000').disabled);
+    assert.ok(!input.options.find(o=>o.value==='9000').disabled);
 });
 
 test('Breite Kanaele liefern in allen analogen Betriebsarten endliche Audiodaten bei 48 kHz',()=>{

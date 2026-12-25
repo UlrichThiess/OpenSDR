@@ -79,6 +79,7 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
         ownerDocument:{createElement:()=>({get text(){return this.textContent;}})},
         replaceChildren(...options){this.options=options;}});
     selectBandwidth(field,'AM',hz,6000,false,2400000);
+    const menuLength = field.options.length;
     wireCustomWidth(field);
     Object.defineProperty(field,'selectedOptions',{get:()=>field.options.filter(o=>o.value===field.value)});
     field.value='6000';
@@ -105,11 +106,11 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
     }
     assert.equal(layers[0].dataset.width,'9,8 kHz');
     assert.equal(field.value,'9800');
-    assert.equal(field.options.length, receiverBandwidths.AM.length+2);
+    assert.equal(field.options.length, menuLength+1);
     spectrum.fire('keydown',{key:'Escape'});
     assert.deepEqual(changes,['9800','6000']);
     assert.deepEqual(saved,[]);
-    assert.equal(field.options.length, receiverBandwidths.AM.length+1);
+    assert.equal(field.options.length, menuLength);
     assert.equal(layers[0].dataset.width,undefined);
     waterfall.fire('pointerdown',{clientX:220,clientY:120});
     window.fire('pointerup',{clientX:235,clientY:120});

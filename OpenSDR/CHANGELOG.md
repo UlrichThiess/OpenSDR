@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.5.0.26 – Empfängerschalter und Filterbreite
+
+- Die Ein-/Aus-Schalter haben einen dünnen Rand. Nach dem Empfangsstopp bleibt das Empfängerfenster bei „Alle Fenster“ leer, sonst wird es ausgeblendet.
+- Spektrum und Wasserfall zeigen in allen Betriebsarten dieselbe Liste typischer Filterbreiten. Die freie Eingabe in Hertz und das Ziehen der Filtergrenzen bleiben erhalten.
+- Lokale Analogfilter blenden beim Verstellen weich über. Die AM-Pegelregelung startet mit dem gemessenen Signalpegel. KiwiSDR erhält beim Ziehen gebündelte Filteränderungen.
+
 ## 2.5.0.25 – Trennlinien im Empfängerfenster
 
 - Waagerechte Linien trennen die Abschnitte der Empfängereinstellungen. Die senkrechten Linien am linken Rand entfallen.

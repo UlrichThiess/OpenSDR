@@ -19,6 +19,21 @@ function ui() {
     vm.runInContext(code,context);
     return {$,state,update:()=>context.updateReceiverControls()};
 }
+test('Empfangsstopp blendet alle Regler aus und behaelt die Werte bis zum Neustart',()=>{
+    const {$,state,update}=ui();
+    for(const source of ['usb','demo']) {
+        $('source').value=source;
+        $('volume').value='37';
+        for(const playing of [true,false,true]) {
+            state.playing=playing;
+            update();
+            assert.equal($('receiver-controls').hidden,!playing);
+            assert.equal($('receiver-kind').hidden,!playing);
+            assert.equal($('volume').value,'37');
+        }
+    }
+});
+
 test('SDRplay-Auswahl zeigt eigene Regler und Raten, RTL-SDR bleibt auf 2,4 MS/s begrenzt',()=>{
     const {$,state,update}=ui();update();
     assert.equal($('receiver-kind').textContent,'');

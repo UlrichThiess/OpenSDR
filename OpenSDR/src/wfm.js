@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { DemodWBFMStage2 } from '@jtarrio/signals/demod/demod-wbfm.js';
-import { makeLowPassKernel } from '@jtarrio/signals/dsp/coefficients.js';
+import { ChannelFilter } from './channel-filter.js';
 import { FrequencyShifter, IqFFTFilter, IqFIRFilter } from '@jtarrio/signals/dsp/filters.js';
 import { getIqResampler } from '@jtarrio/signals/dsp/resamplers.js';
 import { FMDemodulator } from '@jtarrio/signals/dsp/demodulators.js';
@@ -13,7 +13,7 @@ export class WfmReceiver {
         this.rate = Math.min(rate, 336000);
         this.shift = new FrequencyShifter(rate);
         if (rate !== this.rate) this.resampler = getIqResampler(rate, this.rate, { legacyTaps:151 });
-        this.Filter = options?.useFftFilter ? IqFFTFilter : IqFIRFilter;
+        this.filter = new ChannelFilter(options?.useFftFilter ? IqFFTFilter : IqFIRFilter, this.rate, 151);
         this.fm = new FMDemodulator(75000 / this.rate);
         this.audio = new DemodWBFMStage2(this.rate, outputRate, mode, options);
         this.setMode(mode);
@@ -25,9 +25,7 @@ export class WfmReceiver {
         const width = mode.bandwidth ?? 150000;
         if (width === this.width) return;
         this.width = width;
-        const kernel = makeLowPassKernel(this.rate, width / 2, 151);
-        if (this.filter) this.filter.setCoefficients(kernel);
-        else this.filter = new this.Filter(kernel);
+        this.filter.set(width / 2);
     }
     demodulate(I, Q, offset) {
         if (offset) this.shift.inPlace(I, Q, -offset);

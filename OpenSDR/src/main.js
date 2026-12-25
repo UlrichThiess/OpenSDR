@@ -381,7 +381,7 @@ async function searchDabChannels() {
 
 function updateReceptionPanels() {
     cw.sync(state, receiverSource());
-    layout.setReception(state.mode, state.playing, $('all-panels').checked, cw.ndb, $('source').value === 'usb');
+    layout.setReception(state.mode, state.playing, $('all-panels').checked, cw.ndb);
 }
 
 function updateModeSettings() {
@@ -698,7 +698,7 @@ function applyBandwidth() {
         setAnalogBandwidth(params, width);
         demodulator.setMode(params.mode);
         if (state.mode === 'CW') cw.sync(state,receiverSource());
-        kiwi?.configure();
+        kiwi?.updateFilter();
     }
 }
 

@@ -99,7 +99,18 @@ export class KiwiClient {
         this.waterfallCommand = command;
         this.send(this.waterfall, command);
     }
+    // Beim Ziehen nur die jeweils letzte Filterbreite an den Kiwi senden.
+    // Wasserfall und fortlaufende Audio-Paketnummern bleiben erhalten.
+    updateFilter() {
+        if (!this.readySound || this.closed || this.filterTimer != null) return;
+        this.filterTimer = setTimeout(() => {
+            this.filterTimer = null;
+            if (!this.closed) this.tuneSound();
+        }, 60);
+    }
     configure() {
+        clearTimeout(this.filterTimer);
+        this.filterTimer = null;
         this.trace.record('configure');
         if (this.readySound) this.tuneSound();
         this.updateWaterfall();
@@ -332,7 +343,7 @@ export class KiwiClient {
     close() {
         if (this.closed) return;
         this.trace.close();
-        this.closed = true; clearTimeout(this.deadline); clearTimeout(this.wfTimer); clearInterval(this.keepalive);
+        this.closed = true; clearTimeout(this.filterTimer); clearTimeout(this.deadline); clearTimeout(this.wfTimer); clearInterval(this.keepalive);
         for (const socket of this.sockets) this.release(socket);
         this.waterfall = this.sound = null;
         this.spectrumNotice('');

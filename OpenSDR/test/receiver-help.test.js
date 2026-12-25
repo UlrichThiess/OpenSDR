@@ -31,6 +31,9 @@ test('Empfaenger gruppiert die Regler je Quelle und schliesst mit den Signalpara
         ['Audio','volume','squelch','cw-tone','stereo','deemphasis'],
         ['Signal','ppm','sample-rate-choice','hardware-bandwidth','buffers-per-second']
     ]);
+    const body = card.split('<div id="receiver-controls" hidden>')[1].trim();
+    assert.ok(body.endsWith('</fieldset>\n          </div>'));
+    assert.equal(body.match(/<fieldset /g).length,groups.length);
     assert.ok(card.indexOf('id="usb-device-row"') < groups[0].index);
     assert.ok(card.indexOf('id="kiwi-receiver-info"') < groups[0].index);
 });

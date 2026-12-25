@@ -103,10 +103,10 @@ main { padding: 12px 0 20px; }
 .control-row small { display: block; font-size: 10px; color: #8fa7ba; margin-top: 3px; }
 .switch { display: inline-flex; position: relative; flex: none; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.switch-track { display: block; width: 34px; height: 20px; border-radius: 15px; background: #354457; }
-.switch-track:after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; background: #b8c8d3; border-radius: 50%; transition: transform .2s; }
-.switch input:checked + .switch-track { background: #38c9b8; }
-.switch input:checked + .switch-track:after { background: #092723; transform: translateX(14px); }
+.switch-track { display: block; width: 36px; height: 22px; border: 1px solid #53697c; border-radius: 12px; background: #223548; }
+.switch-track:after { content: ''; position: absolute; top: 4px; left: 4px; width: 14px; height: 14px; background: #dbe8f0; border-radius: 50%; transition: transform .2s; }
+.switch input:checked + .switch-track { background: #247f6a; border-color: #45c79b; }
+.switch input:checked + .switch-track:after { background: #fff; transform: translateX(14px); }
 .switch input:disabled + .switch-track { opacity: .4; }
 .control-stack { margin: 11px 0; }
 .range-heading { display: flex; justify-content: space-between; margin-bottom: 6px; }
@@ -139,8 +139,7 @@ main { padding: 12px 0 20px; }
     letter-spacing: .06em;
     text-transform: uppercase;
 }
-#receiver-controls[hidden] + #audio-controls legend,
-#receiver-controls:has(#usb-device-row[hidden] + #kiwi-receiver-info[hidden]) + #audio-controls legend {
+#usb-device-row[hidden] + #kiwi-receiver-info[hidden] ~ #audio-controls legend {
     border-top: 0;
     padding-top: 0;
 }
@@ -529,7 +528,7 @@ main { padding: 6px 0; min-width: 0; }
 .settings-body .mode[data-mode="FT4/FT8"] { white-space: nowrap; padding-inline: 1px; }
 .settings-body .mode-block > .section-label { display: none; }
 #receiver-controls:not([hidden]), #rsp-controls:not([hidden]) { display: contents; }
-#receiver-controls[hidden] ~ .receiver-group .while-playing, .receiver-group[hidden], #hardware-row[hidden] { display: none; }
+#receiver-controls[hidden], .receiver-group[hidden], #hardware-row[hidden] { display: none; }
 #sample-row select, #hardware-row select { font-weight: 500; }
 #plot-menu > label > select { flex-shrink: 0; }
 #plot-menu { width: 312px; }

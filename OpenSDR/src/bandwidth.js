@@ -10,6 +10,14 @@ const defaults = { WBFM:150000, NBFM:10000, AM:15000, USB:2800, LSB:2800, CW:50,
     DCF77:dcfWidth, DGNSS:dgnssWidth, DAB:1536000, DVB:8000000 };
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits:6 });
 
+// Alle Betriebsarten zeigen im Kontextmenue dieselben Stufen, auch wenn
+// einzelne Werte ausserhalb des nutzbaren Empfangsbereichs liegen.
+const menuWidths = [50, 100, 250, 500, 1000, 1800, 2400, 2800, 3000, 4500, 6000, 9000,
+    10000, 12500, 15000, 25000, 60000, 100000, 120000, 150000, 180000, 200000,
+    1536000, 2048000, 7000000, 8000000];
+
+const presetsFor = (field, mode) => field.id === 'bandwidth' ? menuWidths : receiverBandwidths[mode];
+
 export function bandwidthLabel(hz) {
     if (hz >= 1e6) return number.format(hz/1e6) + ' MHz';
     return hz >= 1000 ? number.format(hz/1000) + ' kHz' : hz + ' Hz';
@@ -25,13 +33,14 @@ export function selectBandwidth(field, mode, hz, requested, kiwi = false, capaci
         kiwi ? 10000 : Math.floor(capacity/(side ? 2 : 1)));
     const min = Math.max(kiwi ? 100 : 1, widths[0]);
     width = Math.min(max,Math.max(min,width));
-    const available = widths.filter(w => w >= min && w <= max);
+    const available = presetsFor(field,mode).filter(w => field.id === 'bandwidth' || (w >= min && w <= max));
     const extra = !available.includes(width);
     if (extra) available.push(width);
     const items = available.map(value => {
         const option = field.ownerDocument.createElement('option');
         option.textContent = bandwidthLabel(value);
         option.value = String(value);
+        option.disabled = value < min || value > max;
         return option;
     });
     const current = extra ? items.at(-1) : null;
@@ -53,7 +62,7 @@ export function setFilterWidth(field, width) {
     const range = field.filterRange;
     if (range) {
         width = Math.min(range.max, Math.max(range.min, width));
-        const extra = !receiverBandwidths[range.mode].includes(width);
+        const extra = !presetsFor(field,range.mode).includes(width);
         if (extra !== !!range.current) {
             return selectBandwidth(field,range.mode,range.hz,width,range.kiwi,range.capacity);
         }
