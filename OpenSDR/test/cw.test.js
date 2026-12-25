@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import data from '../public/world-stations.json' with { type:'json' };
+import { AudioFilterProcessor } from '../src/audio-filter.js';
+import { fixedAudioFilterFavorites } from '../src/audio-filter-presets.js';
 import { AnalogCore } from '../src/analog-core.js';
 import { worldRows } from '../src/world-stations.js';
 import { NdbIdentification } from '../src/cw/ndb.js';
@@ -109,6 +111,55 @@ test('Schnelle CW-Tastung mit neu einsetzender Phase bei jedem Zeichen', () => {
     }
 });
 
+// Viele unabhaengige, dicht benachbarte Toene bilden Schmalbandrauschen.
+// Der Pegel schwankt auch ohne Tastung. Das Rauschen laeuft in den Pausen weiter.
+function bandNoise(rate, width, seconds) {
+    let seed=1;
+    const random=()=>((seed=(1664525*seed+1013904223)>>>0)/2147483648-1);
+    const audio=new Float32Array(seconds*rate);
+    for (let j=0;j<96;j++) {
+        const omega=2*Math.PI*(600+width*random()/2)/rate, phase=random()*Math.PI;
+        const c=Math.cos(omega), s=Math.sin(omega);
+        let x=Math.cos(phase), y=Math.sin(phase);
+        for (let i=0;i<audio.length;i++) {
+            audio[i]+=.01*x;
+            const next=x*c-y*s;
+            y=y*c+x*s;
+            x=next;
+        }
+    }
+    return audio;
+}
+
+test('CW gibt bei schmalbandigem Rauschen auch nach dem letzten Zeichen keinen Text aus', () => {
+    const rate=12000;
+    for (const width of [50,100,250,500]) {
+        const audio=bandNoise(rate,width,8);
+        let text='';
+        const decoder=new CwDecoder(rate,{bandwidth:width,onText:s=>text+=s});
+        decoder.push(audio);
+        assert.equal(text,'',String(width));
+        assert.equal(decoder.quality,0);
+        let pos=0;
+        keyed('... --- ...',{rate,level:.57,tail:0},block=>{
+            for (const sample of block) audio[pos++]+=sample;
+        });
+        decoder.push(audio);
+        assert.equal(text,'SOS',String(width));
+        assert.equal(decoder.quality,0);
+    }
+});
+
+test('Eine einzelne Tonspitze startet die CW-Ausgabe nicht, die folgende Rufzeichenfolge bleibt vollstaendig', () => {
+    let text='';
+    const decoder=new CwDecoder(48000,{onText:s=>text+=s});
+    keyed('.',{tail:1.5},block=>decoder.push(block));
+    assert.equal(text,'');
+    assert.equal(decoder.quality,0);
+    keyed(cq,{},block=>decoder.push(block));
+    assert.equal(text,'CQ DE SAQ');
+});
+
 test('Unsichere CW-Folge einmal markieren und nicht als NDB bestaetigen', () => {
     let output='';
     const timing=new MorseTiming(false,s=>output+=s);
@@ -191,6 +242,21 @@ function panel(t) {
     const view=initCw({$,stations:()=>rows,onFirstText:()=>opens++});
     return {view,$,send:(pattern,opts={})=>keyed(pattern,opts,block=>view.receive(block,48000,0)),opens:()=>opens};
 }
+
+test('CW-Fenster und Qualitaetsbalken bleiben bei Rauschen im 100-Hz-Audiofilter inaktiv', t => {
+    const {view,$,opens}=panel(t);
+    const preset=fixedAudioFilterFavorites().find(item=>item.name==='CW 600 Hz (100 Hz)');
+    const filter=new AudioFilterProcessor(48000,preset.filter);
+    view.sync({playing:true,mode:'CW',hz:7020930,bandwidth:500},'kiwi');
+    const audio=bandNoise(48000,500,4);
+    for (let i=0;i<audio.length;i+=512) {
+        const block=audio.subarray(i,i+512);
+        view.receive(filter.process(block,block)[0],48000,0);
+    }
+    assert.equal(opens(),0);
+    assert.equal($('cw-text').textContent,'');
+    assert.equal($('cw-quality').textContent,'0 %');
+});
 
 test('CW-Fenster oeffnet einmal pro Empfang, abgelaufene Qualitaet, Leeren, Luecke, Stopp und Frequenzwechsel', t => {
     const {view,$,send,opens}=panel(t);

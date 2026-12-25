@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.5.0.16 – Weniger Fehlzeichen bei CW
+
+- Der CW-Decoder prüft Tonreinheit, Pegel und Frequenz über mehrere Tastungen. Einzelne Störimpulse und schmalbandiges Rauschen lösen dadurch seltener eine Textausgabe aus.
+- Bei einer neuen Aussendung wartet der Decoder auf mindestens zwei zusammenpassende Tastungen. Die erste wird mit ausgewertet. Die NDB-Auswertung in AM bleibt unverändert.
+
 ## 2.5.0.15 – CW bei versetztem Ton und schwankendem Pegel
 
 - Der CW-Decoder sucht auch bei schmalen Empfangsfiltern im vorhandenen Audio mindestens 150 Hz oberhalb und unterhalb der eingestellten Tonhöhe. Der Empfangsfilter und die Abstimmung bleiben unverändert.
