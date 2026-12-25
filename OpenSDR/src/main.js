@@ -1279,8 +1279,8 @@ function stationDirectory() {
 
 const stationBands = new Map(), stationAreas = new Map();
 let stationPlan, beforeStationSearch, stationFocusHz, bandMuf;
-// Die Bereichsvorwahl betrifft nur das Bandmenue. Liste und gespeicherte Einstellungen
-// bleiben bis zur ausdruecklichen Bandwahl bei der letzten uebernommenen Auswahl.
+// Bereiche mit Bandwahl werden erst mit dem Band uebernommen.
+// Alle und banduebergreifende Verzeichnisse gelten dagegen sofort.
 let stationSelection = { area:'all', band:'all' };
 function updateStationBands() {
     const plan = bandRegion() + '/' + bandCountry();
@@ -1834,7 +1834,15 @@ function wireStationBands() {
             chooseStationBand(area.value);
             return;
         }
-        displayStationBand();
+        if (area.value === 'all') {
+            // Auch nach Abbruch der Bandwahl oder dem Leeren einer Suche
+            // darf der vorherige Bereich nicht wieder aktiv werden.
+            setStationBands('all', 'all');
+            if (beforeStationSearch) Object.assign(beforeStationSearch, stationSelection);
+            stationFocusHz = null;
+            renderStations();
+            persistPreferences();
+        } else displayStationBand();
         openBands();
     });
 }

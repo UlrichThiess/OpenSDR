@@ -399,11 +399,12 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     Object.assign(selector, {options:[{value:'all'}],value:'all',add(item) {this.options.push(item);}});
     let country = 'DE', view = {min:97000000, max:97100000}, result, options;
     const main = read('src/main.js');
-    const code = main.slice(main.indexOf('const stationBands ='), main.indexOf('async function loadStations('));
+    const code = main.slice(main.indexOf('const stationBands ='), main.indexOf('async function loadStations(')) +
+        main.slice(main.indexOf('function wireStationBands('), main.indexOf('async function tuneStationBand('));
     const state = {hz:97000000, mode:'WBFM'};
     let refreshed = 0;
-    const app = runInNewContext(code + '({ updateStationBands, setStationBands, renderStations, updateStationSchedule, searchStations, tuneStationSearch, selectStationBand, followStationBand, stationBands, displayStationBand })', {
-        MIN_HZ, radioDial:{refresh(){refreshed++;}}, searchFrequency, dialPlan, modeAtFrequency,
+    const app = runInNewContext(code + '({ wireStationBands, updateStationBands, setStationBands, renderStations, updateStationSchedule, searchStations, tuneStationSearch, selectStationBand, followStationBand, stationBands, displayStationBand })', {
+        MIN_HZ, wireBandPicker:()=>()=>{}, radioDial:{refresh(){refreshed++;}}, searchFrequency, dialPlan, modeAtFrequency,
         tune:async (hz, {mode,station}) => {
             if (hz < MIN_HZ || hz > MAX_HZ) return;
             state.hz = hz;
@@ -417,6 +418,10 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         createStationList:()=>({show(rows,settings) {result=rows;options=settings;}})
     });
     app.updateStationBands();
+    let areaChanged;
+    area.addEventListener = (name,listener) => { if (name==='change') areaChanged=listener; };
+    app.wireStationBands();
+    const resetArea = () => { area.value='all'; areaChanged(); };
     const choose = (group, id) => app.setStationBands(group, id);
     assert.deepEqual(area.options.map(o=>o.value), ['all','sw','frequency','ham','dx','sat','air','fax','drm','bos','personal','broadcast','marine','utility','pirate']);
     assert.equal(selector.value,'all');
@@ -449,8 +454,10 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.ok(result.some(row=>row.station.includes('Jedynka')));
     assert.ok(!result.some(row=>row.lfUtility));
     assert.equal($('station-language-heading').textContent,'Sprache');
-    choose('all');
-    app.renderStations();
+    resetArea();
+    assert.equal(result.length,total,'Bereich Alle hebt das Langwellenband sofort auf');
+    assert.equal(selector.value,'all');
+    assert.equal(selector.parentElement.dataset.help,'');
     assert.equal(options.hz,state.hz);
     assert.equal(result[nearestStation(result,options.hz,options.direction)].khz,97000);
     state.hz = 6150000;
@@ -526,6 +533,10 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.deepEqual(result.map(r=>r.station),['DX2ABC']);
     assert.doesNotMatch(read('src/index.html').match(/<div class="station-summary">.*?<\/div>/)[0],/SpottedHam|dx-credit/);
     assert.equal($('station-country-heading').textContent,'UTC');
+    resetArea();
+    assert.equal(result.length,total);
+    assert.equal($('station-country-heading').textContent,'Land');
+    assert.equal($('station-scroll').dataset.catalog,'');
     choose('dx');
     app.renderStations();
     assert.equal(result.length,2);
@@ -847,6 +858,16 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.equal(radius.checked,true);
     assert.deepEqual([area.value,selector.value],['sw','sw-31']);
     assert.ok(result.some(r=>!r.station.includes('BBC')));
+
+    // Die explizite Rueckkehr zu Alle ersetzt auch die vor der Suche gemerkte Auswahl.
+    choose('dx','dx-20');
+    alternatives('BBC');
+    resetArea();
+    assert.equal(query.value,'BBC');
+    assert.ok(result.some(r=>r.station==='BBC'));
+    manual('');
+    assert.deepEqual([area.value,selector.value],['all','all']);
+    assert.equal(radius.checked,true);
 
     // Senderliste, Skala und Frequenzsuche muessen DDH47 auf der exakten Mitte belassen.
     manual('DDH47');

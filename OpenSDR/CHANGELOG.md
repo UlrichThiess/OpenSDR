@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.5.0.24 – Bereich „Alle“ in der Senderliste
+
+- „Alle“ entfernt den vorherigen Bereich und das gewählte Band sofort, auch beim Verlassen des DX-Clusters. Die Frequenz, die Suche und die übrigen Filterschalter bleiben erhalten. Beim Leeren der Suche bleibt „Alle“ aktiv.
+
 ## 2.5.0.23 – Empfängereinstellungen, Zoom und stufenlose Filterbreite
 
 - Das Empfängerfenster gruppiert die Einstellungen von RTL-SDR, RSPduo, KiwiSDR und Testsignal nach Themen mit senkrechten Trennlinien. Abtastrate und Bandbreite stehen zusammen in der letzten Gruppe „Signal“.

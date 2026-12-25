@@ -285,8 +285,13 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
     assert.equal($('station-spectrum').checked,false);
     assert.equal($('station-now').checked,true);
     $('station-spectrum').checked=true;
+    const previousRenders=renders, previousSaves=saves;
     area.value='all';
     change();
+    assert.equal(button.value,'all');
+    assert.equal(renders,previousRenders+1);
+    assert.equal(saves,previousSaves+1);
+    assert.deepEqual([state.hz,state.mode,state.zoom],[7100000,'LSB',4]);
     assert.equal(calls.length,1);
     assert.equal($('station-spectrum').checked,true);
     await pick([...options()].find(b=>b.id==='fm'));
