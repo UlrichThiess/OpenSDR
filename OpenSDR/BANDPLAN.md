@@ -41,9 +41,17 @@ Die Bandgrenzen folgen der [ITU-Nomenklatur](https://www.itu.int/rec/R-REC-V.431
 
 Die gemeinsame Aufbereitung für Liste und Skala in `src/longwave.js` ergänzt den EiBi-Plan und behält die Zeitfenster einzelner Sendungen. EFR wird auf die von der PTB angegebenen Träger 129,1 / 135,6 / 139,0 kHz gesetzt. RBU wird auf ganze Hz gerundet. Die älteren Rufzeichen RJH66 und RJH99 sind als Suchbegriffe für RJH86 und RJH90 erhalten. Für die Standorte ohne verlässliche Koordinaten entfällt die Entfernungsangabe.
 
-Die Spalte für Sprache oder Betriebsart nennt bei Datendiensten die ausgesendete Modulation. Als Empfangsart dient CW mit 250 Hz für schmale Träger, 500 Hz für viele MSK-Signale und 1 kHz für EFR. Die Impulsfolgen auf 100 kHz und der Langwellenrundfunk verwenden AM mit 10 kHz. Diese Filter dienen der Hörkontrolle. DCF77 und DDH47 behalten ihre eigenen Decoder. Bekannte Sondersendungen und Teststandorte sind nur bei ausgeschaltetem Zeitplan zu sehen. Für Einträge ohne Sendeplan oder mit alternativen Frequenzen gibt es keine Live-Bestätigung.
+Die Spalte für Sprache oder Betriebsart nennt bei Datendiensten die ausgesendete Modulation. Als Empfangsart dient CW mit 250 Hz für schmale Träger, 500 Hz für viele MSK-Signale und 1 kHz für EFR. Die Impulsfolgen auf 100 kHz und der Langwellenrundfunk verwenden AM mit 10 kHz. Diese Filter dienen der Hörkontrolle. DGNSS, DCF77 und DDH47 haben eigene Decoder. Bekannte Sondersendungen und Teststandorte sind nur bei ausgeschaltetem Zeitplan zu sehen. Für Einträge ohne Sendeplan oder mit alternativen Frequenzen gibt es keine Live-Bestätigung.
 
 Die maritime IALA-Tabelle lässt sich lokal mit `python3 scripts/update-dgnss.py /Pfad/zur/Tabelle.docx` aufbereiten. `src/dgnss-lf.json` enthält Frequenz in Hz, Land, Stationsname, Kennung, Bitrate, Breite, Länge und Teststatus. Der Import beschränkt sich auf LF, lässt abgeschaltete und geplante Stationen aus und kennzeichnet Testbetrieb. Die Quellen und bekannten Abschaltungen stehen in [den Quellenangaben](THIRD_PARTY_NOTICES.md).
+
+## DGNSS
+
+Nur die Einträge der DGNSS-Tabelle starten den RTCM-2-Decoder. Andere MSK-Sender behalten die CW-Hörkontrolle. Der Empfangsfilter ist 500 Hz breit. Der feste Hörton von 600 Hz entspricht der Trägermitte. Bei 100 bzw. 200 bit/s beträgt der MSK-Hub ±25 bzw. ±50 Hz.
+
+Der Decoder prüft die Präambel 0x66, die sechs Paritätsbits jedes 30-Bit-Wortes einschließlich der Vorbits D29* und D30*, den Zeitzähler und die Telegrammlänge. Er zeigt GPS-Korrekturen (1, 9), GLONASS-Korrekturen (31, 34), kartesische Referenzkoordinaten (3, 32), Füllnachrichten (6, 34) und Text (16). Weitere Typen erscheinen mit Nummer und hexadezimalen Datenwörtern. PRC ist die Pseudostreckenkorrektur, RRC ihre Änderungsrate, UDRE die Fehlerklasse. Ein Warnwert sperrt beide Korrekturwerte des Satelliten in der Anzeige.
+
+Grundlagen sind [ITU-R M.823-1, Anhang 1](https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.823-1-199510-S%21%21PDF-E.pdf) und die Wortparität nach IS-GPS-200, Tabelle 20-XIV.
 
 ## NDB-Kennungen
 

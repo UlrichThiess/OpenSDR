@@ -62,6 +62,8 @@ import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import SstvWorker from './sstv/worker.js?worker&inline';
 import { initCw } from './cw/view.js';
+import { initDgnss } from './dgnss/view.js';
+import { dgnssWidth } from './dgnss/decoder.js';
 import { initDcf77 } from './dcf77/view.js';
 import { dcfFrequency, dcfWidth } from './dcf77/decoder.js';
 import { initSstv } from './sstv/view.js';
@@ -306,6 +308,7 @@ audioPlayer.onFiltered = (samples,rate,gaps) => {
     if (state.mode === 'CW' || state.mode === 'AM') cw.receive(samples,rate,gaps);
     if (state.mode === 'RTTY') rtty.receive(samples,rate,gaps);
     if (state.mode === 'DCF77') dcf77.receive(samples,rate,gaps);
+    if (state.mode === 'DGNSS') dgnss.receive(samples,rate,gaps);
     if (state.mode === 'SSTV') sstv.receive(samples,rate,gaps);
     if (isFtMode(state.mode)) ft8.receive(samples,rate,gaps);
 };
@@ -393,6 +396,7 @@ function status(label, kind = '') {
     if (kind !== 'connected') signalCapture.cancel();
     if (state.mode === 'RTTY') rtty.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'DCF77') dcf77.sync(state,receiverSource(),kind === 'connected');
+    if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'SSTV') sstv.sync(state,receiverSource(),kind === 'connected');
     if (isFtMode(state.mode)) ft8.sync(state,receiverSource(),kind === 'connected');
     if (kind !== 'connected') { audioPlayer.analysis.reset(); audioPlayer.filter.reset(); rfLevel.reset(); }
@@ -521,6 +525,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (state.mode === 'RTTY') rtty.sync(state,receiverSource());
     if (state.mode === 'SSTV') sstv.sync(state,receiverSource());
     if (state.mode === 'DCF77') dcf77.sync(state,receiverSource());
+    if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource());
     if (isFtMode(state.mode)) ft8.sync(state,receiverSource());
     // Beim Feinabstimmen den ausgewaehlten Gleichwellensender beibehalten.
     const choice = state.tunedStation;
@@ -564,7 +569,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (isKiwi()) kiwi?.configure(); else await tuner.set(state.hz);
 }
 
-const autoPassband = mode => isFtMode(mode) || mode === 'SSTV' || mode === 'DCF77';
+const autoPassband = mode => isFtMode(mode) || mode === 'SSTV' || mode === 'DCF77' || mode === 'DGNSS';
 
 function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     if (isKiwi() && !KIWI_MODES.includes(mode)) { showMessage(kt('mode'), true); return; }
@@ -621,10 +626,11 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     if (receiverSource() === 'sdrplay') radio.setParameter('iq_offset_mode', digital).catch(error => showMessage(error.message, true));
     $('sample-rate').disabled = digital || isKiwi();
     $('direct-sampling').disabled = digital || receiverSource() === 'sdrplay';
-    // RTTY hat einen eigenen Decoder. Der CW-Demodulator liefert beide
-    // Toene ohne Frequenzversatz der eingestellten HF-Mitte.
+    // Schmalbanddecoder verwenden den CW-Demodulator mit festem Hoerton.
+    const useCw = mode === 'RTTY' || mode === 'DCF77' || mode === 'DGNSS';
     const scheme = mode === 'SSTV' ? sstvScheme(hz) : isFtMode(mode) ? 'USB' : mode;
-    const params = modeParameters(getMode(digital ? 'WBFM' : mode === 'RTTY' || mode === 'DCF77' ? 'CW' : scheme));
+    const params = modeParameters(getMode(digital ? 'WBFM' : useCw ? 'CW' : scheme));
+    if (mode === 'DGNSS') { params.mode.dgnss = true; bandwidth = dgnssWidth; }
     if (mode === 'DCF77') { params.mode.dcf77 = true; bandwidth = dcfWidth; }
     if (mode === 'SSTV') bandwidth = sstvWidth(hz);
     if (isFtMode(mode)) bandwidth = 3000;
@@ -654,6 +660,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     }
     if (isFtMode(mode) || isFtMode(previousMode)) ft8.sync({...state,hz},receiverSource());
     if (mode === 'DCF77' || previousMode === 'DCF77') dcf77.sync({...state,hz},receiverSource());
+    if (mode === 'DGNSS' || previousMode === 'DGNSS') dgnss.sync({...state,hz},receiverSource());
     if (mode === 'SSTV' || previousMode === 'SSTV') sstv.sync({...state,hz},receiverSource());
     kiwi?.configure();
     rds.setEnabled(mode === 'WBFM');
@@ -795,7 +802,7 @@ async function applyUsbDevice(device) {
     const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
     // Die fuer die aktuelle Shift gewaehlte Breite hat Vorrang vor dem
     // letzten RTTY-Kanal des neu angeschlossenen Empfaengers.
-    if (state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'DCF77') saved.bandwidth = previous.bandwidth;
+    if (state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'DCF77' || state.mode === 'DGNSS') saved.bandwidth = previous.bandwidth;
     // Optionen zuerst aufbauen, danach die Werte des ausgewaehlten Geraets setzen.
     updateReceiverControls();
     for (const [id, value] of Object.entries(saved)) {
@@ -1971,6 +1978,10 @@ function wireControls() {
     const modeButtons = document.querySelectorAll('.mode');
     modeButtons.forEach(button => button.addEventListener('click', () => {
         if (isFtMode(button.dataset.mode) && isFtMode(state.mode)) return;
+        if (button.dataset.mode === 'DGNSS' && receiverSource() === 'demo') {
+            tune(state.hz === 284000 ? 284000 : 293500,{mode:'DGNSS'});
+            return;
+        }
         if (button.dataset.mode === 'DCF77') {
             tune(dcfFrequency,{mode:'DCF77'});
             return;
@@ -2342,6 +2353,7 @@ const onDecoderCopy = (point,ok) => showCopyFeedback(t(ok ? 'in die Zwischenabla
 const cw = initCw({ $, stations:()=>state.stations, onCopy:onDecoderCopy,
     onFirstText: () => { updateReceptionPanels(); layout.showPanel('cw',true); }
 });
+const dgnss = initDgnss({ $, reveal: () => layout.showPanel('dgnss',true) });
 const dcf77 = initDcf77({ $, reveal: () => layout.showPanel('dcf77',true) });
 const sstv = initSstv({ $, makeWorker: () => new SstvWorker(), reveal: () => layout.showPanel('sstv',true) });
 const ft8 = initFt8({ $, makeWorker: () => new Ft8Worker(),

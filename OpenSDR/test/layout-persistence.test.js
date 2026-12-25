@@ -73,7 +73,7 @@ function fixture(storage, run, migrateRtty = false) {
     const root = new Element('document'), main = new Element('main'), workspace = new Element(); workspace.className = 'workspace'; main.append(workspace); root.append(main);
     const make = (cls, parent = workspace) => { const el = new Element(); el.className = cls; parent.append(el); return el; };
     const tuning = make('tuning-card'); make('frequency-block', tuning); make('mode-block', tuning);
-    for (const cls of ['controls-card', 'presets-card', 'spectrum-card', 'rds-card', 'rtty-card', 'cw-card', 'sstv-card', 'dcf77-card', 'ft8-card', 'tmc-card', 'dab-card', 'dvb-card', 'video-card', 'audio-card', 'stations-card']) make(cls);
+    for (const cls of ['controls-card', 'presets-card', 'spectrum-card', 'rds-card', 'rtty-card', 'cw-card', 'sstv-card', 'dcf77-card', 'dgnss-card', 'ft8-card', 'tmc-card', 'dab-card', 'dvb-card', 'video-card', 'audio-card', 'stations-card']) make(cls);
     const receiver = root.querySelector('.controls-card');
     make('panel-caption', receiver).id = 'receiver-rate';
     make('panel-count', receiver).id = 'receiver-kind';
@@ -436,11 +436,11 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
         collapsed:{tmc:false,dab:true,rtty:false}}));
     fixture(storage,({layout,panels,root})=>{
         const original = layout.snapshot();
-        const dynamic = ['receiver','rtty','cw','sstv','dcf77','ft8','dab','dvb','video','rds','tmc'];
+        const dynamic = ['receiver','rtty','cw','sstv','dcf77','dgnss','ft8','dab','dvb','video','rds','tmc'];
         const visible = () => dynamic.filter(id=>!panels[id].hidden);
         for (const [mode,ids] of [
             ['WBFM',['receiver','rds','tmc']], ['DAB',['receiver','dab','rds','tmc']],
-            ['DVB',['receiver','dvb','video']], ['RTTY',['receiver','rtty']], ['SSTV',['receiver','sstv']], ['DCF77',['receiver','dcf77']],
+            ['DVB',['receiver','dvb','video']], ['RTTY',['receiver','rtty']], ['SSTV',['receiver','sstv']], ['DCF77',['receiver','dcf77']], ['DGNSS',['receiver','dgnss']],
             ...['FT4/FT8','FT4','FT8'].map(mode=>[mode,['receiver','ft8']]),
             ['CW',['receiver','cw']],
             ...['AM','NBFM','LSB','USB'].map(mode=>[mode,['receiver']])
@@ -450,7 +450,7 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
                 assert.deepEqual(visible(),playing ? ids : [],mode);
                 for (const id of ['mode','settings','stations','presets','audio','spectrum']) assert.ok(!panels[id].hidden,id);
                 const dock = root.querySelector('.dock-layout');
-                assert.equal(dock.classList.contains('has-top'),playing && ['RTTY','CW','SSTV','DCF77'].includes(mode));
+                assert.equal(dock.classList.contains('has-top'),playing && ['RTTY','CW','SSTV','DCF77','DGNSS'].includes(mode));
                 assert.equal(dock.classList.contains('has-bottom'),playing && ids.includes('tmc'));
                 assert.deepEqual(layout.snapshot(),original);
                 layout.setReception(mode,playing,true);
@@ -473,7 +473,7 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
         layout.setReception('AM',false,false);
         layout.reset();
         assert.equal(panels.receiver.hidden,true);
-        assert.deepEqual(layout.snapshot().side,['audio','stations','ft8','rtty','cw','sstv','dcf77','video']);
+        assert.deepEqual(layout.snapshot().side,['audio','stations','ft8','rtty','cw','sstv','dcf77','dgnss','video']);
     });
 });
 
@@ -503,5 +503,5 @@ test('RTTY folgt bei alten Standardpositionen der Bandwahl, individuelle Anordnu
     }
     const storage = memory();
     fixture(storage,({layout})=>storage.setItem(layoutKey,JSON.stringify({...layout.snapshot(),...old})));
-    fixture(storage,({layout})=>assert.deepEqual(layout.snapshot().left,[...last,'cw','sstv','dcf77']));
+    fixture(storage,({layout})=>assert.deepEqual(layout.snapshot().left,[...last,'cw','sstv','dcf77','dgnss']));
 });

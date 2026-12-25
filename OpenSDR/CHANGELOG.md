@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.5.0.14 – DGNSS auf Langwelle
+
+- Die Senderliste und die Radioskala öffnen für DGNSS den RTCM-2-Decoder mit automatischer Erkennung von MSK mit 100 oder 200 bit/s. Die Taste G aktiviert den Decoder auf der eingestellten Frequenz.
+- Das Empfangsfenster zeigt Signalqualität, Referenzstations-ID, Nachrichtentypen, Korrekturwerte, Fehler und Sequenzlücken. Das synthetische Testsignal steht auf 293,5 und 284 kHz zur Verfügung.
+
 ## 2.5.0.13 – CW und NDB-Kennungen
 
 - Das neue CW-Fenster unter RTTY zeigt Morsetext, Tempo in Wörtern pro Minute und die gemessene Tonhöhe. Der Qualitätsbalken in der Kopfzeile bewertet Ton und Tastung. Ein Rechtsklick öffnet das Menü zum Kopieren und Leeren.

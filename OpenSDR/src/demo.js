@@ -1,3 +1,4 @@
+import { DgnssDemo } from './dgnss/demo.js';
 import { Dcf77Demo } from './dcf77/demo.js';
 import { dcfFrequency } from './dcf77/decoder.js';
 import { SstvDemo } from './sstv/demo.js';
@@ -70,7 +71,7 @@ export class DemoSource {
 
     async setSampleRate(rate) { this.rate = rate; return rate; }
     async setCenterFrequency(frequency) {
-        if (frequency !== this.frequency) this.sstv = this.dcf77 = null;
+        if (frequency !== this.frequency) this.sstv = this.dcf77 = this.dgnss = null;
         this.frequency = frequency;
         // An bekannten Einstiegen das zugehoerige Testsignal, sonst beide.
         const modes = ftWindows.filter(w => w.hz === frequency).map(w => w.mode);
@@ -78,7 +79,7 @@ export class DemoSource {
         return frequency;
     }
     async setParameter(name, value) { return value; }
-    async startReceiving() { this.sstv = this.dcf77 = null; this.closed = false; this.nextAt = performance.now(); }
+    async startReceiving() { this.sstv = this.dcf77 = this.dgnss = null; this.closed = false; this.nextAt = performance.now(); }
     async close() { this.closed = true; this.dabDemo.close(); }
 
     async readSamples(length) {
@@ -107,6 +108,12 @@ export class DemoSource {
             return { I, Q, frequency };
         }
         const mode = this.getMode();
+        if (mode === 'DGNSS') {
+            this.dgnss ??= new DgnssDemo();
+            this.dgnss.read(I,Q,this.rate,this.frequency);
+            return { I,Q,frequency:this.frequency };
+        }
+        this.dgnss = null;
         if (mode === 'DCF77' && this.frequency === dcfFrequency) {
             this.dcf77 ??= new Dcf77Demo();
             this.dcf77.read(I,this.rate);

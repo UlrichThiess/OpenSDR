@@ -2,7 +2,7 @@ import { t } from './i18n.js';
 import { initFavorites, sortFavorites } from './favorites.js';
 import { initFavoriteSortMenu } from './favorite-sort-menu.js';
 import { normalizeAudioFilter } from './audio-filter.js';
-import { normalizeAudioFilterFavorites, saveAudioFilterFavorite, fixedAudioFilterFavorites, ft8Passband, dcfPassband, sstvPassband, rttyPassband, audioFilterFavoriteDetails } from './audio-filter-presets.js';
+import { normalizeAudioFilterFavorites, saveAudioFilterFavorite, fixedAudioFilterFavorites, ft8Passband, dgnssPassband, dcfPassband, sstvPassband, rttyPassband, audioFilterFavoriteDetails } from './audio-filter-presets.js';
 import { panelMinHeight } from './layout.js';
 
 export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter, restoreFilter, close, onChange, onGrow, onMinimum = () => {} }) {
@@ -75,7 +75,7 @@ export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter,
         setDecoder(mode) {
             if (mode) {
                 previousFilter ??= snapshotFilter();
-                const band = mode === 'DCF77' ? dcfPassband : mode === 'SSTV' ? sstvPassband : ft8Passband;
+                const band = mode === 'DGNSS' ? dgnssPassband : mode === 'DCF77' ? dcfPassband : mode === 'SSTV' ? sstvPassband : ft8Passband;
                 restoreFilter(band().filter);
             } else if (previousFilter) {
                 const restored = previousFilter;

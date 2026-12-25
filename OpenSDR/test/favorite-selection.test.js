@@ -181,7 +181,11 @@ test('Neue Favoriten uebernehmen den angeklickten Namen aus Senderliste und Skal
 test('Manuelle Abstimmung nutzt Namen, Bandbreite und Filter der Senderliste auch bei eingeklapptem Fenster', async () => {
     const rows = parseEibi('header\n6150;0000-0100;;D;Nacht;E;Eu;;1;;\n6150;0000-2400;;D;Tag;E;Eu;;1;;\n6155;0000-2400;;D;Nachbar;E;Eu;;1;;');
     rows.unshift({ local:true, favorite:true, station:'Alter Favorit', khz:6150, mode:'AM' });
-    const { api, $, name, stationBands, stationSelection } = favoriteDialog(rows);
+    // Ohne Zeitplan verwendet stationFilters die aktuelle UTC-Zeit.
+    // Auch zwischen 00 und 01 UTC muss die Teststation Nacht inaktiv sein.
+    const { api, $, name, stationBands, stationSelection } = favoriteDialog(rows,{
+        Date:class extends Date { constructor() { super('2026-12-19T13:00:00Z'); } }
+    });
     $('panel-content-stations').hidden = true;
     await api.tune(6151000);
     assert.equal(name(),'Tag');

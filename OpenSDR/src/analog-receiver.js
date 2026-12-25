@@ -18,7 +18,7 @@ export class AnalogReceiver {
         };
     }
     setSampleRate(rate) { if (rate !== this.rate) { this.rate = rate; this.rds.reset(); } }
-    setMode(mode) { if (mode.scheme !== this.mode.scheme || mode.rtty !== this.mode.rtty || mode.dcf77 !== this.mode.dcf77) this.rds.reset(); this.mode = { ...mode }; }
+    setMode(mode) { if (mode.scheme !== this.mode.scheme || mode.rtty !== this.mode.rtty || mode.dcf77 !== this.mode.dcf77 || mode.dgnss !== this.mode.dgnss) this.rds.reset(); this.mode = { ...mode }; }
     getMode() { return { ...this.mode }; }
     configureAudio(controls) { this.controls = { deemphasis: controls.deemphasis, 'cw-tone': controls['cw-tone'] }; }
     setVolume(value) { this.player.setVolume(value); }

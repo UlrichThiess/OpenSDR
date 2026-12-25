@@ -1,3 +1,4 @@
+import { dgnssTone } from './dgnss/decoder.js';
 import { dcfTone } from './dcf77/decoder.js';
 import { rttyTone } from './rtty.js';
 import { ReceiverAudio } from './receiver.js';
@@ -9,7 +10,7 @@ export class AnalogCore {
     process({ block, config, measure = false }) {
         const now = () => performance.now(), start = now();
         this.measuring = measure; this.filterMs = 0; this.copyMs = 0;
-        const tone = config.mode.dcf77 ? dcfTone : config.mode.rtty ? rttyTone : null;
+        const tone = config.mode.dgnss ? dgnssTone : config.mode.dcf77 ? dcfTone : config.mode.rtty ? rttyTone : null;
         const controls = tone ? { ...config.controls, 'cw-tone':tone } : config.controls;
         const reset = JSON.stringify([config.rate, config.outputRate, config.reset, config.audioGeneration]);
         if (reset !== this.resetKey) {

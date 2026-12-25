@@ -1,3 +1,4 @@
+import { dgnssTone, dgnssWidth } from './dgnss/decoder.js';
 import { dcfTone, dcfWidth } from './dcf77/decoder.js';
 import { sstvScheme } from './sstv/channels.js';
 import { isFtMode } from './ft8/modes.js';
@@ -6,12 +7,13 @@ import { KiwiAnalysis } from './kiwi-analysis.js';
 import { kiwiTarget, logKiwiFailure } from './kiwi-directory.js';
 
 export const KIWI_SPAN = 96000;
-export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'DCF77', 'FT4/FT8', 'FT4', 'FT8', 'NBFM'];
+export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'DCF77', 'DGNSS', 'FT4/FT8', 'FT4', 'FT8', 'NBFM'];
 
 export function kiwiTuning(hz, mode, bandwidth, cw = 600) {
     if (!Number.isFinite(hz) || hz < 0 || !KIWI_MODES.includes(mode)) throw new Error('mode');
     if (mode === 'SSTV') mode = sstvScheme(hz);
     if (isFtMode(mode)) mode = 'USB';
+    if (mode === 'DGNSS') { mode = 'CW'; cw = dgnssTone; bandwidth = dgnssWidth; }
     if (mode === 'DCF77') { mode = 'CW'; cw = dcfTone; bandwidth = dcfWidth; }
     if (mode === 'RTTY') { mode = 'CW'; cw = rttyTone; }
     const width = Math.min(10000, Math.max(100, Number(bandwidth) || 3000));

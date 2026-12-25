@@ -99,8 +99,8 @@ const site = (place, lat, lon) => place ? { sites:[Number.isFinite(lat) && Numbe
 // Die Sendemodulation bleibt auch bei reiner Hoerkontrolle sichtbar. Der CW-Ton
 // macht schmalbandige Traeger hoerbar. Impulsgruppen in AM als Huellkurve verfolgen.
 function utility(row, emission, service, bandwidth = 500) {
-    const mode = bandwidth === 10000 ? 'AM' : 'CW';
-    const monitor = !emission.startsWith(mode) && line(t('Hörkontrolle'), mode);
+    const mode = row.dgnss ? 'DGNSS' : bandwidth === 10000 ? 'AM' : 'CW';
+    const monitor = !row.dgnss && !emission.startsWith(mode) && line(t('Hörkontrolle'), mode);
     return { ...row, world:true, lfUtility:true, band:row.khz <= 30 ? 'vlf' : 'lf',
         local:!row.observation && !Number.isFinite(row.start), mode, rxBandwidth:bandwidth,
         width:row.width || bandwidth, emission, format:row.format || emission,
@@ -185,7 +185,8 @@ export function withLongwave(rows) {
     }
     for (const [hz,country,place,id,rate,lat,lon,trial] of dgnss) {
         result.push(utility({ station:'DGNSS '+place, khz:hz/1000, country, ...site(place,lat,lon),
-            aliases:line('DGPS RTCM',id), format:line('MSK', rate && rate+' bit/s'),
+            dgnss:{ id, rate:rate || null }, aliases:line('DGPS RTCM',id),
+            format:line('MSK', rate ? rate+' bit/s' : '100 / 200 bit/s', 'RTCM 2'),
             observation:trial, info:line(id && 'ID '+id, trial && t('Testbetrieb')) }, 'MSK', t('Funknavigation')));
     }
     for (const [khz,country,station,place,languageCode,lat,lon,trial] of broadcasts) {

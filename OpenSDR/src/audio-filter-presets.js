@@ -51,6 +51,7 @@ const passband = (name, lower, upper, slope = 96) => ({ name: `${name} (${lower}
         highpass: { frequency: lower, slope, attenuation: 96 },
         lowpass: { frequency: upper, slope, attenuation: 96 }, bands: [] }) });
 
+export const dgnssPassband = () => passband('DGNSS', 350, 850);
 export const dcfPassband = () => passband('DCF77', 500, 700);
 // Spielraum fuer die VIS-Kennung bei 1100 Hz und leicht verstimmte SSB-Signale.
 export const sstvPassband = () => passband('SSTV', 900, 2600);

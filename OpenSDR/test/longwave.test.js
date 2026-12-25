@@ -56,12 +56,17 @@ test('Alle Katalogeintraege sind mit gleicher Frequenz und Empfangsart auf der S
     assert.equal(list('LF 60 kHz').length,3);
     assert.equal(dial('MNB 209 kHz').length,3);
     assert.equal(list('LF DGNSS').length,114);
-    assert.ok(list('DGNSS').every(row=>row.emission==='MSK' && stationMode(row)==='CW'));
+    assert.ok(list('DGNSS').every(row=>row.emission==='MSK' && stationMode(row)==='DGNSS' && row.rxBandwidth===500));
+    for (const [rate,count] of [[100,61],[200,52],[null,1]]) {
+        assert.equal(list('DGNSS').filter(row=>row.dgnss.rate===rate).length,count);
+    }
+    assert.ok(list('DGNSS').every(row=>!stationHelp(row).includes('Hörkontrolle')));
     assert.equal(list('DGNSS Dziwnów')[0].khz,283.5);
 });
 
 test('Zeitzeichen, Telegrafie, Rundfunk und Funkrundsteuerung verwenden ihre passenden Empfangsfilter', () => {
     for (const [query,hz,mode,bandwidth] of [
+        ['Iffezheim',293500,'DGNSS',500], ['Helgoland',298500,'DGNSS',500],
         ['SAQ',17200,'CW',250], ['DHO38',23400,'CW',500], ['DCF77',77500,'DCF77'],
         ['DCF49',129100,'CW',1000], ['HGA22',135600,'CW',1000], ['DCF39',139000,'CW',1000],
         ['DDH47',147300,'RTTY'], ['Jedynka',225000,'AM',10000], ['ALS162',162000,'CW',250]

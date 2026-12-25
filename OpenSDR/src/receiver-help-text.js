@@ -419,6 +419,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'DGNSS', selector: '.mode[data-mode="DGNSS"]',
+        text: {
+            de: 'Öffentliche RTCM-2-Korrekturdaten auf Langwelle. Die Bitrate wird automatisch erkannt (MSK, 100 oder 200 bit/s). Empfangsfilter {bandwidth}.',
+            en: 'Public RTCM 2 corrections on longwave. Automatic MSK detection at 100 or 200 bit/s. Receive filter {bandwidth}.',
+            fr: 'Corrections RTCM 2 publiques en ondes longues. Détection MSK à 100 ou 200 bit/s. Filtre {bandwidth}.',
+            it: 'Correzioni pubbliche RTCM 2 in onde lunghe. Rilevamento MSK a 100 o 200 bit/s. Filtro {bandwidth}.'
+        }
+    },
+    {
         mode: 'DCF77', selector: '.mode[data-mode="DCF77"]',
         text: {
             de: 'Zeitzeichen aus Mainflingen auf 77,5 kHz. Die Trägerabsenkungen von 100 und 200 ms liefern Uhrzeit und Datum. Nach einer vollständigen, geprüften Minute erscheinen MEZ oder MESZ und UTC. Empfangsfilter {bandwidth}.',
