@@ -6,7 +6,6 @@ import { maxRfZoom, hardwareWidth, rtlWidths, channelSpan, tuningOffset, rateFor
 import { FilteredRtlSource } from '../src/rtl-filter.js';
 import { RSP_RATES, RTL_RATES } from '../src/rsp-usb.js';
 import { initRfPassband } from '../src/rf-passband.js';
-import { spectrum3DPlane } from '../src/spectrum-3d.js';
 import { withAxisDom } from './helpers/axis-dom.js';
 import { normalizePreferences } from '../src/preferences.js';
 
@@ -80,7 +79,7 @@ test('Abtastrate folgt beiden Raendern, auch beim Verschieben und beim Herauszoo
     assert.equal(rateForWindow(RTL_RATES,f,{min:f-1e4,max:f+1e4}),1024000);
 });
 
-test('Empfaenger, Kontextmenue und Favoriten teilen die Hardwareeinstellung, Zoom aendert nur einmal die Abtastrate',async t=>{
+test('Empfaenger und Menue teilen die Bandbreite, Auto erhoeht die Abtastrate nur bei Bedarf',async t=>{
     t.mock.timers.enable({apis:['setTimeout']});
     const fields={}, calls=[], widths=[];
     class Field extends EventTarget {
@@ -107,50 +106,78 @@ test('Empfaenger, Kontextmenue und Favoriten teilen die Hardwareeinstellung, Zoo
     assert.equal(receiver.value,'600000');
     rf.followRate();span=2100000;rf.followRate();span=90000;rf.followRate();
     t.mock.timers.tick(400);await Promise.resolve();
-    assert.deepEqual(calls,[1024000]);assert.deepEqual(widths,[],'Ratenwechsel uebernimmt das Filter ohne zweiten USB-Befehl');
-    assert.equal($('sample-rate-choice').options[0].textContent,'Auto (1,024 MS/s)');
+    assert.deepEqual(calls,[],'Hineinzoomen laesst die Abtastrate unveraendert');
+    assert.deepEqual(widths,[600000]);
+    assert.equal($('sample-rate-choice').options[0].textContent,'Auto (8 MS/s)');
     assert.equal(rf.reference(),10000000);assert.equal(rf.width(),600000);
     receiver.value='0';receiver.dispatchEvent(new Event('change'));
     assert.equal(menu.value,'0');assert.equal(rf.width(),300000);
-    span=7200000;rf.followRate();t.mock.timers.tick(400);await Promise.resolve();
-    assert.deepEqual(calls,[1024000,8000000]);
+    span=9100000;rf.followRate();t.mock.timers.tick(400);await Promise.resolve();
+    assert.deepEqual(calls,[10000000]);
+    assert.deepEqual(widths,[600000],'Ratenwechsel uebernimmt das Filter ohne zweiten USB-Befehl');
+    assert.equal($('sample-rate-choice').options[0].textContent,'Auto (10 MS/s)');
     assert.equal(rf.width(),8000000);
     const choice=$('sample-rate-choice');
     choice.value='4000000';choice.dispatchEvent(new Event('change'));
     span=300000;rf.followRate();t.mock.timers.tick(410);await Promise.resolve();
     assert.equal(choice.value,'4000000');assert.equal(rf.automatic(),false);
-    assert.deepEqual(calls,[1024000,8000000,4000000]);
+    assert.deepEqual(calls,[10000000,4000000]);
     assert.equal(rf.width(),300000);
     choice.value='0';choice.dispatchEvent(new Event('change'));
     t.mock.timers.tick(410);await Promise.resolve();
-    assert.equal(rf.automatic(),true);assert.equal(calls.at(-1),1024000);
+    assert.equal(rf.automatic(),true);assert.deepEqual(calls,[10000000,4000000]);
+    assert.equal(choice.options[0].textContent,'Auto (4 MS/s)');
     state.mode='DAB';$('sample-rate').value='2048000';rf.followRate();t.mock.timers.tick(400);
-    assert.equal(rf.reference(),2048000);assert.equal(calls.length,4);
+    assert.equal(rf.reference(),2048000);assert.equal(calls.length,2);
     $('favorite-mode').value='WBFM';$('favorite-bandwidth').value='120000';rf.favorite(600000);
     assert.equal($('favorite-hardware-bandwidth').value,'600000');
 });
 
-test('3D-Spektrum hat nur die dezente Grundflaeche, Ziehen nur im Wasserfall und 2D',()=>withAxisDom(({Element})=>{
-    document.createElementNS=()=>({style:{},setAttribute(name,value){this[name]=value;},
-        append(...children){this.firstChild=children[0];this.count=children.length;}});
+for (const [device,high] of [['rtl',2400000],['sdrplay',8000000]]) {
+    test(device + ': Auto haelt die hoehere Rate auch bei erneutem Zoom waehrend eines Wechsels',async t=>{
+        t.mock.timers.enable({apis:['setTimeout']});
+        const fields={}, calls=[];
+        const $=id=>fields[id]??=Object.assign(new EventTarget(),{dataset:{},value:'0',
+            ownerDocument:{createElement:()=>({})},replaceChildren(...options){this.options=options;}});
+        $('source').value='usb';$('usb-receiver').value=device;
+        $('rate-auto').checked=true;$('sample-rate').value='1024000';$('bandwidth').value='6000';
+        const state={playing:true,mode:'AM',hz:7100000};
+        let span=high,finish;
+        const radio={setParameter(){},setSampleRate(rate){calls.push(rate);return new Promise(resolve=>{finish=resolve;});}};
+        const rf=initRfControls({$,state,save(){},error:assert.fail,radio,
+            bounds:()=>({min:state.hz-span/2,max:state.hz+span/2})});
+        rf.followRate();t.mock.timers.tick(400);
+        span=32000;rf.followRate();t.mock.timers.tick(400);
+        finish();await Promise.resolve();t.mock.timers.tick(400);await Promise.resolve();
+        assert.deepEqual(calls,[high]);
+        assert.equal(rf.required(),high);
+        assert.equal(Number($('sample-rate').value),high);
+        assert.equal(rf.width(),device==='rtl'?290000:200000);
+        state.playing=false;
+        assert.equal(rf.required(),1024000,'Beim neuen Start gilt wieder der aktuelle Ausschnitt');
+    });
+}
+
+test('3D blendet die Bandbreite im Spektrum aus, im Wasserfall bleibt sie sichtbar und einstellbar',()=>withAxisDom(({Element})=>{
     const charts=['spectrum','waterfall'].map(id=>Object.assign(new Element(),{id,clientWidth:1000,parentElement:new Element(),classList:{add(){},remove(){},toggle(){}}}));
-    const field={options:[{value:'6000'},{value:'10000'}],selectedOptions:[{text:'6 kHz'}],value:'6000'};
-    const state={hz:1000000,mode:'AM',bounds:{min:985000,max:1015000},perspective:0};
+    const field={filterRange:{min:3000,max:8000000,mode:'AM'},options:[{value:'6000'},{value:'10000'}],selectedOptions:[{text:'6 kHz'}],value:'6000'};
+    const state={hz:1000000,mode:'AM',bounds:{min:985000,max:1015000},threeD:false};
     const band=initRfPassband(charts,field,()=>state,()=>true);
-    for(const chart of charts)chart.parentElement.children[0].style={setProperty(){}};
-    const layer=charts[0].parentElement.children[0];
-    for(const angle of [-45,-20,0,18,45]){
-        state.perspective=angle;band.refresh();
-        const back=spectrum3DPlane(1,1,1,angle);
-        assert.equal(layer.svg.count,1);
-        assert.ok(layer.svg.firstChild.d.includes(String(back.left+back.width*.6)));
-        assert.equal(band.begin(charts[0],.6,false,.2),undefined);
-        for(const depth of [0,.5,1]){
-            const p=spectrum3DPlane(1,1,depth,angle);
-            assert.equal(band.begin(charts[0],p.left+p.width*.6,false,p.bottom),undefined);
-        }
-        const flat=band.begin(charts[1],.6,false,.2);assert.equal(flat.edge,1);band.finish(flat);
-    }
-    state.perspective=null;band.refresh();assert.equal(layer.svg.style.display,'none');
-    assert.equal(band.begin(charts[0],.6,false,.2).edge,1);
+    const [spectrum,waterfall]=charts.map(chart=>chart.parentElement.children[0]);
+    for(const layer of [spectrum,waterfall])layer.style={setProperty(key,value){this[key]=value;}};
+    band.refresh();
+    assert.equal(spectrum.hidden,false);
+    assert.ok(band.begin(charts[0],.6,false));
+    state.threeD=true;band.refresh();
+    assert.equal(spectrum.hidden,true);
+    assert.equal(spectrum.dataset.width,undefined);
+    assert.equal(waterfall.hidden,false);
+    assert.equal(band.begin(charts[0],.6,false),undefined);
+    const flat=band.begin(charts[1],.6,false);assert.equal(flat.edge,1);band.finish(flat);
+    field.value='10000';band.refresh();
+    assert.equal(spectrum.hidden,true);
+    state.threeD=false;band.refresh();
+    assert.equal(spectrum.hidden,false);
+    assert.equal(spectrum.style['--high'],waterfall.style['--high']);
+    assert.ok(band.begin(charts[0],2/3,false));
 }));

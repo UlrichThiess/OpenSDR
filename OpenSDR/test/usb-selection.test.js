@@ -115,6 +115,9 @@ for (const device of [rtl, rsp]) test('Empfang starten erkennt ' + device.serial
     assert.deepEqual(f.errors, []); assert.equal(f.state.playing, true); assert.equal(f.state.busy, false); assert.equal(f.audio(), true);
     assert.equal(f.$('usb-receiver').value, device === rsp ? 'sdrplay' : 'rtl');
     assert.equal(f.$('receiver-controls').hidden, false);
+    assert.equal(f.$('rtl-input-controls').hidden, device === rsp);
+    assert.equal(f.$('signal-controls').hidden, false);
+    assert.equal(f.$('hardware-row').hidden, false);
     assert.equal(f.$('rsp-controls').hidden, device !== rsp); assert.equal(f.$('rtl-gain-controls').hidden, device === rsp);
     assert.ok(f.events.indexOf('rate:' + (device === rsp ? '8000000' : '1024000')) < f.events.indexOf('start'));
     assert.ok(f.events.includes('direct:' + (device === rsp ? 0 : 2))); assert.match(f.$('usb-device').textContent, new RegExp(device.serialNumber));
@@ -125,6 +128,9 @@ for (const device of [rtl, rsp]) test('Empfang starten erkennt ' + device.serial
 test('Testsignal startet ohne USB-Dialog und versteckt Geraeteregler', async () => {
     const f = ui({ demo: true }); f.context.updateReceiverControls(); await f.context.toggleReceiver();
     assert.equal(f.state.playing, true); assert.equal(f.events.includes('picker'), false); assert.equal(f.$('usb-device-row').hidden, true);
+    assert.equal(f.$('rtl-input-controls').hidden, true);
+    assert.equal(f.$('signal-controls').hidden, false);
+    assert.equal(f.$('hardware-row').hidden, true);
     assert.equal(f.$('rsp-controls').hidden, true); assert.equal(f.$('rtl-gain-controls').hidden, true); assert.deepEqual(f.errors, []);
     assert.equal(f.$('receiver-controls').hidden, false);
 });
@@ -262,6 +268,8 @@ test('Kiwi-Plus wechselt von USB, speichert ohne Duplikate und startet nach der 
     const f = ui({ playing: true }), row = { url: 'http://receiver.example/', name: 'Kiwi test', loc: 'Berlin Deutschland', gps: [52.5, 13.4], bands: [0, 30000000] };
     await f.context.addKiwiSource(row); f.releaseGesture();
     assert.equal(f.$('source').value, 'kiwi:' + row.url);
+    assert.equal(f.$('kiwi-receiver-info').hidden, false);
+    for (const id of ['rsp-controls','rtl-input-controls','rtl-gain-controls','signal-controls']) assert.equal(f.$(id).hidden,true,id);
     assert.equal(f.state.mode, 'AM'); assert.equal(f.state.hz, 7100000); assert.equal(f.$('sample-rate').value, String(KIWI_SPAN));
     assert.equal(f.state.playing, true); assert.equal(f.audio(), true);
     assert.ok(f.events.indexOf('audio') < f.events.indexOf('stop'));

@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.5.0.22', error, stack: error?.stack,
+            const details = { version: '2.5.0.23', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.5.0.22" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.5.0.23" />
 
 </head>
 <body>
@@ -123,7 +123,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.5.0.22</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.5.0.23</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -220,46 +220,71 @@
 
         <aside class="controls-card" aria-label="Empfangseinstellungen"><div class="controls-title"><h2>Empfänger</h2></div>
           <input type="checkbox" id="rate-auto" hidden checked />
-          <label class="select-control" id="sample-row">Abtastrate<select id="sample-rate-choice"><option value="0">Auto</option></select><input id="sample-rate" type="hidden" value="2048000" /></label>
-          <label class="select-control" id="hardware-row">Bandbreite<select id="hardware-bandwidth"><option value="0">Auto</option></select></label>
-          <div id="receiver-controls" hidden>
           <input id="usb-receiver" type="hidden" value="rtl" />
-          <div class="control-row" id="usb-device-row"><output id="usb-device">USB · kein Gerät ausgewählt</output><button id="usb-select-device" type="button" class="filter-reset">Gerät wechseln</button></div>
-          <output id="kiwi-receiver-info" hidden></output>
-          <div class="panel-caption" id="receiver-rate" hidden>
-            <div id="kiwi-throughput" hidden tabindex="0" role="meter" aria-valuemin="0" aria-valuemax="100">
-              <span class="sr-only"></span><output aria-live="off"></output>
-            </div>
-            <div id="rsp-throughput-row" tabindex="0" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="USB-Durchsatz" hidden data-help="Gemessener / benötigter USB-Durchsatz in MB/s. Gelb zeigt Transferstörungen, Rot zeigt Datenverlust, Stillstand oder starken Durchsatzeinbruch. Störungen bleiben mindestens 5 Sekunden sichtbar. Zwei Messungen unter 95 % in Folge lösen ebenfalls eine Warnung aus. Zeitangaben nach der Browseruhr in UTC.">
-              <label class="sr-only" for="rsp-throughput">USB-Durchsatz</label>
-              <output id="rsp-throughput" aria-live="off">—</output>
-            </div>
-            <output id="rtl-throughput" hidden aria-live="off" data-help="USB-Durchsatz">—</output>
-          </div>
-          <span class="panel-count" id="receiver-kind" hidden></span>
           <input id="rtl-sample-rate" type="hidden" value="2048000" />
           <input id="rsp-sample-rate" type="hidden" value="2048000" />
           <input id="rsp-device-serial" type="hidden" value="" />
-          <div id="rsp-controls" hidden>
-            <label class="select-control">Tuner<select id="rsp-tuner"><option value="1">Tuner 1</option><option value="2">Tuner 2</option></select></label>
-            <label class="select-control">Antenneneingang<select id="rsp-antenna"><option value="sma">SMA · 50 Ω</option><option value="hiz">Hi-Z · bis 30 MHz</option></select></label>
-            <label class="select-control" data-help="Höhere LNA-Stufe bedeutet weniger Verstärkung.">LNA-Stufe<select id="rsp-lna"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></label>
-            <div class="control-row"><label for="rsp-agc">Automatische ZF-Verstärkung</label><label class="switch"><input id="rsp-agc" type="checkbox" checked /><span class="switch-track"></span></label></div>
-            <label class="number-control">ZF-Verstärkungsreduktion (dB)<input id="rsp-gr" type="number" min="20" max="59" step="1" value="40" /></label>
-            <div class="control-row"><label for="rsp-fm-notch">UKW-Sperrfilter</label><label class="switch"><input id="rsp-fm-notch" type="checkbox" /><span class="switch-track"></span></label></div>
-            <div class="control-row"><label for="rsp-dab-notch">DAB-Sperrfilter</label><label class="switch"><input id="rsp-dab-notch" type="checkbox" /><span class="switch-track"></span></label></div>
-            <div class="control-row"><label for="rsp-am-notch">MW-Sperrfilter · Tuner 1</label><label class="switch"><input id="rsp-am-notch" type="checkbox" /><span class="switch-track"></span></label></div>
-            <div class="control-row"><label for="rsp-bias">Bias-Tee · Tuner 2</label><label class="switch"><input id="rsp-bias" type="checkbox" /><span class="switch-track"></span></label></div>
-            <div class="control-divider"></div>
+          <div id="receiver-controls" hidden>
+            <div class="control-row" id="usb-device-row"><output id="usb-device">USB · kein Gerät ausgewählt</output><button id="usb-select-device" type="button" class="filter-reset">Gerät wechseln</button></div>
+            <output id="kiwi-receiver-info" hidden></output>
+            <div class="panel-caption" id="receiver-rate" hidden>
+              <div id="kiwi-throughput" hidden tabindex="0" role="meter" aria-valuemin="0" aria-valuemax="100">
+                <span class="sr-only"></span><output aria-live="off"></output>
+              </div>
+              <div id="rsp-throughput-row" tabindex="0" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="USB-Durchsatz" hidden data-help="Gemessener / benötigter USB-Durchsatz in MB/s. Gelb zeigt Transferstörungen, Rot zeigt Datenverlust, Stillstand oder starken Durchsatzeinbruch. Störungen bleiben mindestens 5 Sekunden sichtbar. Zwei Messungen unter 95 % in Folge lösen ebenfalls eine Warnung aus. Zeitangaben nach der Browseruhr in UTC.">
+                <label class="sr-only" for="rsp-throughput">USB-Durchsatz</label>
+                <output id="rsp-throughput" aria-live="off">—</output>
+              </div>
+              <output id="rtl-throughput" hidden aria-live="off" data-help="USB-Durchsatz">—</output>
+            </div>
+            <span class="panel-count" id="receiver-kind" hidden></span>
+            <div id="rsp-controls" hidden>
+              <fieldset class="receiver-group">
+                <legend>Eingang</legend>
+                <label class="select-control">Tuner<select id="rsp-tuner"><option value="1">Tuner 1</option><option value="2">Tuner 2</option></select></label>
+                <label class="select-control">Antenneneingang<select id="rsp-antenna"><option value="sma">SMA · 50 Ω</option><option value="hiz">Hi-Z · bis 30 MHz</option></select></label>
+                <div class="control-row"><label for="rsp-bias">Bias-Tee · Tuner 2</label><label class="switch"><input id="rsp-bias" type="checkbox" /><span class="switch-track"></span></label></div>
+              </fieldset>
+              <fieldset class="receiver-group">
+                <legend>Verstärkung</legend>
+                <label class="select-control" data-help="Höhere LNA-Stufe bedeutet weniger Verstärkung.">LNA-Stufe<select id="rsp-lna"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></label>
+                <div class="control-row"><label for="rsp-agc">Automatische ZF-Verstärkung</label><label class="switch"><input id="rsp-agc" type="checkbox" checked /><span class="switch-track"></span></label></div>
+                <label class="number-control">ZF-Verstärkungsreduktion (dB)<input id="rsp-gr" type="number" min="20" max="59" step="1" value="40" /></label>
+              </fieldset>
+              <fieldset class="receiver-group">
+                <legend>Sperrfilter</legend>
+                <div class="control-row"><label for="rsp-am-notch">MW-Sperrfilter · Tuner 1</label><label class="switch"><input id="rsp-am-notch" type="checkbox" /><span class="switch-track"></span></label></div>
+                <div class="control-row"><label for="rsp-fm-notch">UKW-Sperrfilter</label><label class="switch"><input id="rsp-fm-notch" type="checkbox" /><span class="switch-track"></span></label></div>
+                <div class="control-row"><label for="rsp-dab-notch">DAB-Sperrfilter</label><label class="switch"><input id="rsp-dab-notch" type="checkbox" /><span class="switch-track"></span></label></div>
+              </fieldset>
+            </div>
+            <fieldset class="receiver-group" id="rtl-input-controls" hidden>
+              <legend>Eingang</legend>
+              <label class="select-control" id="rtl-direct-row">Kurzwelle / Direct Sampling<select id="direct-sampling"><option value="off" selected>Aus</option><option value="q">Q-Kanal</option><option value="i">I-Kanal</option></select></label>
+              <div class="control-row" id="rtl-bias-row"><div><label for="bias-tee">Bias-Tee</label><small>Antennenspeisung, falls vom Stick unterstützt</small></div><label class="switch"><input id="bias-tee" type="checkbox" /><span class="switch-track"></span></label></div>
+            </fieldset>
+            <fieldset class="receiver-group" id="rtl-gain-controls" hidden>
+              <legend>Verstärkung</legend>
+              <div class="control-row"><div><label for="gain">HF-Verstärkung</label><small id="gain-value">Automatisch</small></div><label class="switch"><input id="agc" type="checkbox" checked /><span class="switch-track"></span><span class="sr-only">Automatische HF-Verstärkung</span></label></div>
+              <div class="control-stack"><div class="range-heading"><span>Manuelle Verstärkung</span><output id="gain-output">25 dB</output></div><input id="gain" type="range" min="0" max="49" value="25" disabled /></div>
+            </fieldset>
           </div>
-<div id="rtl-gain-controls"><div class="control-row"><div><label for="gain">HF-Verstärkung</label><small id="gain-value">Automatisch</small></div><label class="switch"><input id="agc" type="checkbox" checked /><span class="switch-track"></span><span class="sr-only">Automatische HF-Verstärkung</span></label></div><div class="control-stack"><div class="range-heading"><span>Manuelle Verstärkung</span><output id="gain-output">25 dB</output></div><input id="gain" type="range" min="0" max="49" value="25" disabled /></div></div><div class="control-divider"></div>
-          <label class="select-control" id="rtl-direct-row">Kurzwelle / Direct Sampling<select id="direct-sampling"><option value="off" selected>Aus</option><option value="q">Q-Kanal</option><option value="i">I-Kanal</option></select></label><div class="control-divider"></div><label class="number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label><div class="control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div><div class="control-divider"></div>
-          <div class="control-row" id="rtl-bias-row"><div><label for="bias-tee">Bias-Tee</label><small>Antennenspeisung, falls vom Stick unterstützt</small></div><label class="switch"><input id="bias-tee" type="checkbox" /><span class="switch-track"></span></label></div>
-          <div class="control-stack"><div class="range-heading"><label for="squelch">Rauschsperre</label><output id="squelch-output">Aus</output></div><input id="squelch" type="range" min="0" max="6" step="0.1" value="0" data-help="NFM, AM und SSB · 0: aus" /></div>
-          <label class="select-control">UKW-Deemphasis<select id="deemphasis"><option value="50">50 µs</option><option value="75">75 µs</option></select></label>
-          <label class="number-control">CW-Tonhöhe <span>Hz</span><input id="cw-tone" type="number" min="300" max="1200" step="50" value="600" /></label>
-          <label class="select-control">Puffer / Latenz<select id="buffers-per-second"><option value="10">Groß · ca. 100 ms / Block</option><option value="20" selected>Normal · ca. 50 ms / Block</option><option value="40">Klein · ca. 25 ms / Block</option></select></label>
-          <div class="control-divider"></div><div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div></div></aside>
+          <fieldset class="receiver-group" id="audio-controls">
+            <legend>Audio</legend>
+            <div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div>
+            <div class="while-playing control-stack"><div class="range-heading"><label for="squelch">Rauschsperre</label><output id="squelch-output">Aus</output></div><input id="squelch" type="range" min="0" max="6" step="0.1" value="0" data-help="NFM, AM und SSB · 0: aus" /></div>
+            <label class="while-playing number-control">CW-Tonhöhe <span>Hz</span><input id="cw-tone" type="number" min="300" max="1200" step="50" value="600" /></label>
+            <div class="while-playing control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div>
+            <label class="while-playing select-control">UKW-Deemphasis<select id="deemphasis"><option value="50">50 µs</option><option value="75">75 µs</option></select></label>
+          </fieldset>
+          <fieldset class="receiver-group" id="signal-controls">
+            <legend>Signal</legend>
+            <label class="while-playing number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label>
+            <label class="select-control" id="sample-row">Abtastrate<select id="sample-rate-choice"><option value="0">Auto</option></select><input id="sample-rate" type="hidden" value="2048000" /></label>
+            <label class="select-control" id="hardware-row">Bandbreite<select id="hardware-bandwidth"><option value="0">Auto</option></select></label>
+            <label class="while-playing select-control">Puffer / Latenz<select id="buffers-per-second"><option value="10">Groß · ca. 100 ms / Block</option><option value="20" selected>Normal · ca. 50 ms / Block</option><option value="40">Klein · ca. 25 ms / Block</option></select></label>
+          </fieldset>
+        </aside>
       <section class="dab-card" aria-label="DAB / DAB+">
         <span id="dab-count" class="panel-count" data-help="DAB-Programme" hidden></span>
         <div class="dab-controls"><label for="dab-channel">Kanal</label><select id="dab-channel"><option value="">—</option></select><button id="dab-search" type="button">Suchen</button></div>
@@ -606,9 +631,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.5.0.22"></script>
+  <script defer src="./assets/stations.js?v=2.5.0.23"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.5.0.22"></script>
+  <script defer src="./assets/app.js?v=2.5.0.23"></script>
 </body>
 </html>

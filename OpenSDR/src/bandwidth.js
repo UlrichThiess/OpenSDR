@@ -1,5 +1,5 @@
 import { locale } from './i18n.js';
-import { fixedChannel, receiverBandwidths, validFilterWidth, singleSideband } from './receiver-profiles.js';
+import { fixedChannel, filterMaximum, receiverBandwidths, validFilterWidth, singleSideband } from './receiver-profiles.js';
 import { dcfWidth } from './dcf77/decoder.js';
 import { dgnssWidth } from './dgnss/decoder.js';
 import { isFtMode } from './ft8/modes.js';
@@ -21,28 +21,49 @@ export function selectBandwidth(field, mode, hz, requested, kiwi = false, capaci
         isFtMode(mode) ? 3000 : defaults[mode];
     let width = validFilterWidth(mode, requested) ? requested : standard;
     const side = singleSideband(mode === 'SSTV' ? sstvScheme(hz) : mode);
-    const max = fixedChannel(mode) ? widths.at(-1) : Math.min(widths.at(-1),
+    const max = fixedChannel(mode) ? filterMaximum(mode) : Math.min(filterMaximum(mode),
         kiwi ? 10000 : Math.floor(capacity/(side ? 2 : 1)));
     const min = Math.max(kiwi ? 100 : 1, widths[0]);
     width = Math.min(max,Math.max(min,width));
     const available = widths.filter(w => w >= min && w <= max);
-    if (!available.includes(max)) available.push(max);
-    if (!available.includes(width)) { available.push(width); available.sort((a,b)=>a-b); }
+    const extra = !available.includes(width);
+    if (extra) available.push(width);
     const items = available.map(value => {
         const option = field.ownerDocument.createElement('option');
         option.textContent = bandwidthLabel(value);
         option.value = String(value);
         return option;
     });
-    if (field.id && !fixedChannel(mode)) {
+    const current = extra ? items.at(-1) : null;
+    if (field.id && min < max) {
         const custom = field.ownerDocument.createElement('option');
         custom.value = 'custom'; custom.textContent = 'Hz …';
         items.push(custom);
     }
     field.replaceChildren(...items);
     field.value = String(width);
-    field.disabled = available.length < 2;
-    field.filterRange = { mode, hz, min, max, width, kiwi, capacity };
+    field.disabled = min >= max;
+    field.filterRange = { mode, hz, min, max, width, kiwi, capacity, current };
+    return width;
+}
+
+// Beim Ziehen nur den einen freien Eintrag aktualisieren. Die Liste der
+// Standardbreiten bleibt unveraendert und waechst nicht mit jedem Mausereignis.
+export function setFilterWidth(field, width) {
+    const range = field.filterRange;
+    if (range) {
+        width = Math.min(range.max, Math.max(range.min, width));
+        const extra = !receiverBandwidths[range.mode].includes(width);
+        if (extra !== !!range.current) {
+            return selectBandwidth(field,range.mode,range.hz,width,range.kiwi,range.capacity);
+        }
+        if (extra) {
+            range.current.value = String(width);
+            range.current.textContent = bandwidthLabel(width);
+        }
+        range.width = width;
+    }
+    field.value = String(width);
     return width;
 }
 
@@ -51,7 +72,10 @@ export function wireCustomWidth(field) {
     field.addEventListener('change', event => {
         const range = field.filterRange;
         if (!range) return;
-        if (field.value !== 'custom') { range.width = Number(field.value); return; }
+        if (field.value !== 'custom') {
+            if (range.width !== Number(field.value)) setFilterWidth(field, Number(field.value));
+            return;
+        }
         event.stopImmediatePropagation();
         field.value = String(range.width);
         const input = field.ownerDocument.createElement('input');
@@ -68,7 +92,7 @@ export function wireCustomWidth(field) {
             input.remove(); field.hidden = false;
             if (save && field.filterRange === range && width >= range.min && width <= range.max &&
                 Number.isInteger(width) && width !== range.width) {
-                selectBandwidth(field,range.mode,range.hz,width,range.kiwi,range.capacity);
+                setFilterWidth(field,width);
                 field.dispatchEvent(new Event('change',{bubbles:true}));
             }
         }

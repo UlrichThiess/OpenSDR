@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { withAxisDom } from './helpers/axis-dom.js';
 import { wirePointerDrag } from '../src/pointer-drag.js';
 import { filterOffsets, passbandPosition, passbandEdge, draggedBandwidth, initRfPassband, kiwiBandwidth } from '../src/rf-passband.js';
+import { selectBandwidth, wireCustomWidth } from '../src/bandwidth.js';
 import { receiverBandwidths } from '../src/receiver-profiles.js';
 import { kiwiTuning } from '../src/kiwi-client.js';
 
@@ -34,8 +35,8 @@ test('KiwiSDR zeigt genau die gesendeten Grenzen einschliesslich Tonversatz und 
         assert.equal(Math.round(bounds.min+left*span), Math.round(Number(carrier)*1000)+Number(low));
         assert.equal(Math.round(bounds.min+right*span), Math.round(Number(carrier)*1000)+Number(high));
     }
-    assert.deepEqual(receiverBandwidths.CW.filter(w=>kiwiBandwidth(w)===w),[100,250,500,1000,1500,2000,2400,2800,3000,3600,4000,5000,6000,8000,10000]);
-    assert.deepEqual(receiverBandwidths.AM.filter(w=>kiwiBandwidth(w)===w),[3000,6000,10000]);
+    assert.deepEqual(receiverBandwidths.CW.filter(w=>kiwiBandwidth(w)===w),[100,250,500,1000]);
+    assert.deepEqual(receiverBandwidths.AM.filter(w=>kiwiBandwidth(w)===w),[3000,4500,6000,8000,9000,10000]);
 });
 
 test('Nur echte verschiebbare Flanken reagieren, auch bei Zoom und seitlichem Ausschnitt', () => {
@@ -54,14 +55,17 @@ test('Nur echte verschiebbare Flanken reagieren, auch bei Zoom und seitlichem Au
     assert.equal(passbandEdge(cw,.501,300),1);
 });
 
-test('Filterbreite rastet an angebotenen Stufen ein, auch bei weniger als einem Pixel Abstand', () => {
-    const am = { widths:[3000,6000,10000], initial:6000, edge:-1, pixelsPerHz:.01 };
+test('Filterbreite folgt jedem Pixel ohne Raster und bleibt an den Grenzen stehen', () => {
+    const am = { min:3000, max:2400000, initial:6000, edge:-1, pixelsPerHz:.01 };
     assert.equal(draggedBandwidth(am,0),6000);
-    assert.equal(draggedBandwidth(am,-19),6000);
-    assert.equal(draggedBandwidth(am,-21),10000);
+    assert.equal(draggedBandwidth(am,-19),7900);
+    assert.equal(draggedBandwidth(am,-21),8100);
     assert.equal(draggedBandwidth(am,2000),3000);
-    const cw = { widths:receiverBandwidths.CW, initial:250, edge:1, pixelsPerHz:.0001 };
-    assert.deepEqual([-12,-6,0,6,12,1000].map(x=>draggedBandwidth(cw,x)),[50,100,250,500,1000,8000000]);
+    assert.equal(draggedBandwidth(am,-50000),2400000);
+    const ssb = { min:500, max:10000, initial:2800, edge:1, pixelsPerHz:.073 };
+    assert.equal(draggedBandwidth(ssb,1),2814);
+    assert.equal(draggedBandwidth(ssb,-1),2786);
+    assert.equal(draggedBandwidth(ssb,1000),10000);
 });
 
 const main = readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
@@ -71,13 +75,19 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
     const charts = ['spectrum','waterfall'].map(id=>Object.assign(new Element(),{
         id, parentElement:new Element(), clientWidth:300, classList:{add(){},remove(){},toggle(){}}
     }));
-    const field = new EventTarget();
-    field.options = receiverBandwidths.AM.map(value=>({value:String(value),text:value+' Hz'}));
+    const field = Object.assign(new EventTarget(),{id:'bandwidth',
+        ownerDocument:{createElement:()=>({get text(){return this.textContent;}})},
+        replaceChildren(...options){this.options=options;}});
+    selectBandwidth(field,'AM',hz,6000,false,2400000);
+    wireCustomWidth(field);
     Object.defineProperty(field,'selectedOptions',{get:()=>field.options.filter(o=>o.value===field.value)});
     field.value='6000';
-    const changes=[], tuned=[];
-    field.addEventListener('change',()=>changes.push(field.value));
-    const rfPassband = initRfPassband(charts,field,()=>({hz,mode:'AM',bounds}),()=>true);
+    const changes=[], tuned=[], saved=[];
+    field.addEventListener('change',event=>{
+        assert.equal(event.bubbles,false);
+        changes.push(field.value);
+    });
+    const rfPassband = initRfPassband(charts,field,()=>({hz,mode:'AM',bounds}),()=>true,()=>saved.push(field.value));
     const layers = charts.map(c=>c.parentElement.children[0]);
     for (const layer of layers) layer.style={setProperty(name,value){this[name]=value;}};
     rfPassband.refresh();
@@ -88,14 +98,18 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
     charts.forEach(connect);
     const [spectrum,waterfall]=charts;
     spectrum.fire('pointerdown',{clientX:280,clientY:120});
-    window.fire('pointermove',{clientX:300});
+    window.fire('pointermove',{clientX:299});
     for (const layer of layers) {
-        assert.ok(Math.abs(parseFloat(layer.style['--low'])-100/3)<1e-6);
-        assert.ok(Math.abs(parseFloat(layer.style['--high'])-200/3)<1e-6);
+        assert.ok(Math.abs(parseFloat(layer.style['--low'])-101/3)<1e-6);
+        assert.ok(Math.abs(parseFloat(layer.style['--high'])-199/3)<1e-6);
     }
-    assert.equal(layers[0].dataset.width,'10000 Hz');
+    assert.equal(layers[0].dataset.width,'9,8 kHz');
+    assert.equal(field.value,'9800');
+    assert.equal(field.options.length, receiverBandwidths.AM.length+2);
     spectrum.fire('keydown',{key:'Escape'});
-    assert.deepEqual(changes,['10000','6000']);
+    assert.deepEqual(changes,['9800','6000']);
+    assert.deepEqual(saved,[]);
+    assert.equal(field.options.length, receiverBandwidths.AM.length+1);
     assert.equal(layers[0].dataset.width,undefined);
     waterfall.fire('pointerdown',{clientX:220,clientY:120});
     window.fire('pointerup',{clientX:235,clientY:120});
@@ -109,7 +123,8 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
     spectrum.fire('pointerdown',{clientX:235,clientY:120});
     window.fire('pointerup',{clientX:235});
     assert.deepEqual(tuned,['Station',hz+100,hz+200]);
-    assert.deepEqual(changes,['10000','6000','3000']);
+    assert.deepEqual(changes,['9800','6000','3000']);
+    assert.deepEqual(saved,['3000']);
 }));
 
 test('Filtergrenzen nur im Empfang, auch nach Stopp beim Ziehen und Neustart bei gleicher Frequenz', () => withAxisDom(({Element}) => {
@@ -121,7 +136,7 @@ test('Filtergrenzen nur im Empfang, auch nach Stopp beim Ziehen und Neustart bei
             toggle:(name,on)=>on ? classes.add(name) : classes.delete(name), contains:name=>classes.has(name)
         }};
     });
-    const field = { value:'6000', options:[{value:'3000'},{value:'6000'}], selectedOptions:[{text:'6 kHz'}] };
+    const field = { value:'6000', filterRange:{min:3000,max:8000000,mode:'AM'}, options:[{value:'3000'},{value:'6000'}], selectedOptions:[{text:'6 kHz'}] };
     const band = initRfPassband(charts,field,()=>({hz,mode:'AM',bounds}),()=>playing);
     const layers = charts.map(c=>c.parentElement.children[0]);
     for (const layer of layers) layer.style={setProperty(name,value){this[name]=value;}};

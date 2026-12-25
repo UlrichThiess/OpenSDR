@@ -1,4 +1,4 @@
-import { spectrum3DPlane } from './spectrum-3d.js';
+import { setFilterWidth } from './bandwidth.js';
 import { isFtMode } from './ft8/modes.js';
 import { sstvScheme } from './sstv/channels.js';
 
@@ -32,46 +32,14 @@ export function passbandEdge({ left, right, side }, x, pixels, tolerance = 5) {
     return lower < upper ? -1 : 1;
 }
 
-// Bei kleinem Zoom liegen z.B. mehrere CW-Stufen in einem einzigen Pixel.
-// Den Ziehweg dann strecken, damit jede Stufe einzeln erreichbar bleibt.
-export function draggedBandwidth({ widths, initial, edge, pixelsPerHz }, deltaX) {
-    const distance = edge * deltaX, direction = Math.sign(distance);
-    let index = widths.indexOf(initial), travel = 0;
-    if (index < 0 || !direction) return initial;
-    while (widths[index+direction] !== undefined) {
-        const step = Math.max(6, Math.abs(widths[index+direction]-widths[index])*pixelsPerHz);
-        if (Math.abs(distance) < travel+step/2) break;
-        travel += step;
-        index += direction;
-    }
-    return widths[index];
+// Der Zeiger verschiebt eine Flanke. Bei symmetrischen Filtern bewegt
+// sich die gegenueberliegende Flanke um denselben Betrag mit.
+export function draggedBandwidth({ min, max, initial, edge, pixelsPerHz }, deltaX) {
+    const width = Math.round(initial + edge*deltaX/pixelsPerHz);
+    return Math.max(min, Math.min(max, width));
 }
 
-// Im 3D-Spektrum nur die dezente Grundflaeche ohne greifbare Linien zeichnen.
-function drawPerspective(layer, band, perspective) {
-    if (perspective == null) {
-        if (layer.svg) layer.svg.style.display = 'none';
-        delete layer.dataset.perspective;
-        return;
-    }
-    const back = spectrum3DPlane(1,1,1,perspective);
-    if (!layer.svg) {
-        const node = tag => document.createElementNS('http://www.w3.org/2000/svg',tag);
-        const svg = layer.svg = node('svg');
-        svg.setAttribute('viewBox','0 0 1 1');
-        svg.setAttribute('preserveAspectRatio','none');
-        svg.append(node('path'));
-        layer.append(svg);
-    }
-    layer.dataset.perspective = '3d';
-    layer.svg.style.display = '';
-    const left = Math.max(0, band.left), right = Math.min(1, band.right);
-    const far = x => (back.left + back.width*x) + ' ' + back.bottom;
-    layer.svg.firstChild.setAttribute('d', left >= right ? '' :
-        'M '+left+' 1 L '+far(left)+' L '+far(right)+' L '+right+' 1 Z');
-}
-
-export function initRfPassband(charts, field, read, receiving) {
+export function initRfPassband(charts, field, read, receiving, save = () => {}) {
     const layers = charts.map(chart => {
         const layer = document.createElement('div');
         layer.className = 'rf-passband';
@@ -93,24 +61,25 @@ export function initRfPassband(charts, field, read, receiving) {
             }
             return;
         }
-        const band = position();
-        band.perspective = read().perspective;
-        if (last?.left === band.left && last.right === band.right && last.perspective === band.perspective) return;
-        if (band.perspective != null) {
+        const view = read();
+        const band = passbandPosition(view, Number(field.value));
+        band.threeD = view.threeD;
+        if (last?.left === band.left && last.right === band.right && last.threeD === band.threeD) return;
+        if (band.threeD) {
             if (active?.chart === charts[0]) finish(active);
             charts[0].classList.remove('filter-edge');
         }
-        drawPerspective(layers[0],band,band.perspective);
         last = band;
         for (const layer of layers) {
-            if (layer.hidden) layer.hidden = false;
+            layer.hidden = layer === layers[0] && !!band.threeD;
+            if (layer.hidden) continue;
             layer.style.setProperty('--low', band.left*100+'%');
             layer.style.setProperty('--high', band.right*100+'%');
         }
     }
     function hit(chart, x, touch = false) {
-        if (!receiving() || field.disabled || field.options.length<2) return 0;
-        if (chart === charts[0] && read().perspective != null) return 0;
+        if (!receiving() || field.disabled || !field.filterRange) return 0;
+        if (chart === charts[0] && read().threeD) return 0;
         return passbandEdge(position(),x,chart.clientWidth,touch ? 10 : 5);
     }
     function hover(chart, x) {
@@ -123,8 +92,8 @@ export function initRfPassband(charts, field, read, receiving) {
         const { side, span } = position();
         const layer = layers[charts.indexOf(chart)];
         const { mode, kiwi } = read();
-        active = { chart, layer, mode, kiwi, edge, initial: Number(field.value),
-            widths: Array.from(field.options, option=>Number(option.value)).filter(Number.isFinite),
+        const { min, max } = field.filterRange;
+        active = { chart, layer, mode, kiwi, edge, initial: Number(field.value), min, max,
             pixelsPerHz: chart.clientWidth/span/(side ? 1 : 2) };
         chart.classList.add('filter-resizing');
         layer.dataset.edge = edge<0 ? 'low' : 'high';
@@ -137,8 +106,10 @@ export function initRfPassband(charts, field, read, receiving) {
         if (mode !== drag.mode || kiwi !== drag.kiwi) return;
         const width = draggedBandwidth(drag,deltaX);
         if (width === Number(field.value)) return;
-        field.value = String(width);
-        field.dispatchEvent(new Event('change', { bubbles:true }));
+        setFilterWidth(field,width);
+        // Filter live nachfuehren. Der globale change-Handler wuerde bei jeder
+        // Mausbewegung alle Einstellungen in den Browserspeicher schreiben.
+        field.dispatchEvent(new Event('change'));
         drag.layer.dataset.width = field.selectedOptions[0].text;
         refresh();
     }
@@ -148,6 +119,7 @@ export function initRfPassband(charts, field, read, receiving) {
         delete drag.layer.dataset.edge;
         delete drag.layer.dataset.width;
         active = null;
+        if (drag.initial !== Number(field.value) && drag.mode === read().mode) save();
     }
     return { refresh, hover, begin, resize, finish };
 }

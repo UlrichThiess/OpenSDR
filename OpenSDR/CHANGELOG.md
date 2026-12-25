@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.5.0.23 – Empfängereinstellungen, Zoom und stufenlose Filterbreite
+
+- Das Empfängerfenster gruppiert die Einstellungen von RTL-SDR, RSPduo, KiwiSDR und Testsignal nach Themen mit senkrechten Trennlinien. Abtastrate und Bandbreite stehen zusammen in der letzten Gruppe „Signal“.
+- Die automatische Abtastrate steigt bei laufendem USB-Empfang nur bei Bedarf. Beim Hineinzoomen bleibt die höhere Rate erhalten. Die automatische Hardwarebandbreite folgt weiter dem sichtbaren Bereich und dem Empfangsfilter.
+- Die Filtergrenzen lassen sich stufenlos ziehen. Im Menü stehen die üblichen Breiten der Betriebsart, der aktuelle Wert und die Eingabe in Hertz. Erst beim Loslassen wird die geänderte Breite gespeichert.
+- Im 3D-Spektrum entfallen Linien und Einfärbung des Empfangsfilters. Im Wasserfall und im 2D-Spektrum bleiben beide sichtbar und die Linien verschiebbar.
+
 ## 2.5.0.22 – Automatische Abtastrate und breitere Empfangsfilter
 
 - Im Empfängerfenster stehen Abtastrate und Bandbreite direkt untereinander. Auto zeigt den eingestellten Wert in Klammern. Eine feste Abtastrate bleibt beim Zoomen bestehen.

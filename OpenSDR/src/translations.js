@@ -1,5 +1,8 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["Eingang", "Entrée", "Ingresso"],
+    ["Verstärkung", "Gain", "Guadagno"],
+    ["Sperrfilter", "Filtres coupe-bande", "Filtri elimina-banda"],
     ["Analyse", "Analyse", "Analisi"],
     ["Sender", "Station", "Emittente"],
     ["Ausgabe", "Sortie", "Uscita"],

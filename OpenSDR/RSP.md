@@ -86,7 +86,7 @@ Die Profile gehören zur Einstellungssicherung. Auch ältere Sicherungen lassen 
 
 Bei einem reinen Filterwechsel aktualisiert der Worker die drei Filterbits im zuletzt bestätigten Tunerregister R0 und behält die USB-Puffer. Fehlt ein gültiges Registerwort, verwendet er die vollständige Initialisierung. Im Fall eines gleichzeitigen Abtastratenwechsels übernimmt die neue Konfiguration die Filterstufe und die Tunerfrequenz in einem Durchgang.
 
-**Abtastrate → Auto** folgt den angezeigten Frequenzgrenzen. Der Wert in Klammern gibt die eingestellte Rate an. Bei einer festen Rate löst Zoomen keinen Ratenwechsel aus. Bei 1,024 MS/s erfolgt eine Dezimation aus 2,048 MS/s. 10 MS/s ergeben eine digitale Anzeigebreite bis 10 MHz. Das breiteste analoge Filter lässt 8 MHz durch. DAB arbeitet mit 2,048 MS/s, DVB mit 8 MS/s. Hohe Raten hängen von USB-Verbindung und Rechenleistung ab.
+**Abtastrate → Auto** wählt beim Start die passende Rate für den sichtbaren Bereich und den Empfangsfilter. Beim Herauszoomen erhöht sich die Rate bei Bedarf. Beim Hineinzoomen bleibt sie bis zur manuellen Änderung oder zum nächsten Start erhalten. Der Wert in Klammern gibt die eingestellte Rate an. Bei einer festen Rate löst Zoomen keinen Ratenwechsel aus. Bei 1,024 MS/s erfolgt eine Dezimation aus 2,048 MS/s. 10 MS/s ergeben eine digitale Anzeigebreite bis 10 MHz. Das breiteste analoge Filter lässt 8 MHz durch. DAB arbeitet mit 2,048 MS/s, DVB mit 8 MS/s. Hohe Raten hängen von USB-Verbindung und Rechenleistung ab.
 
 Geräteauswahl, Tuner, Eingang, Gain und Filter werden gespeichert; RTL-SDR und SDRplay behalten getrennte Abtastraten. USB-Berechtigungen erteilt weiterhin der Browser. Bias-Tee nur für dafür geeignete angeschlossene Geräte bewusst einschalten.
 

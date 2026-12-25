@@ -51,7 +51,7 @@ import { APP_VERSION } from './version.js';
 import { createRfZoom, resolutionForZoom } from './plot-zoom.js';
 import { initRfControls } from './rf-controls.js';
 import { initRfPassband } from './rf-passband.js';
-import { selectBandwidth, setAnalogBandwidth, wireCustomWidth } from './bandwidth.js';
+import { selectBandwidth, setAnalogBandwidth, setFilterWidth, wireCustomWidth } from './bandwidth.js';
 import { rfFrequencyBounds, wireRfFrequency } from './rf-frequency.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { WaterfallRow } from './waterfall-row.js';
@@ -1961,7 +1961,8 @@ function updateReceiverControls() {
     $('dab-search').disabled = remote;
     $('dvb-search').disabled = remote;
     if (remote) $('dvb-channel').disabled = true;
-    for (const id of ['sample-rate', 'ppm', 'stereo', 'deemphasis', 'squelch', 'buffers-per-second']) $(id).closest('label.select-control, label.number-control, .control-row, .control-stack')?.classList.toggle('kiwi-unavailable', remote);
+    $('signal-controls').hidden = remote;
+    for (const id of ['stereo', 'deemphasis', 'squelch']) $(id).closest('label.select-control, .control-row, .control-stack')?.classList.toggle('kiwi-unavailable', remote);
     $('receiver-controls').hidden = !state.playing;
     const rsp = receiverSource() === 'sdrplay', demo = $('source').value === 'demo';
     updateReceiverTitle();
@@ -1969,7 +1970,8 @@ function updateReceiverControls() {
     $('rtl-throughput').hidden = remote || rsp || demo;
     $('usb-device-row').hidden = demo || remote;
     $('rsp-controls').hidden = !rsp || remote;
-    for (const id of ['rtl-gain-controls', 'rtl-direct-row', 'rtl-bias-row']) $(id).hidden = rsp || demo || remote;
+    $('rtl-input-controls').hidden = $('rtl-gain-controls').hidden = rsp || demo || remote;
+    $('hardware-row').hidden = demo;
     const demoTv = demo && state.mode === 'DVB';
     const rate = $('sample-rate').value, rates = remote ? [String(KIWI_SPAN)] : demoTv ? [String(DVB_RATE)] : rsp ? RSP_RATES : RTL_RATES;
     $('sample-rate').value = remote ? String(KIWI_SPAN) : demoTv || (rsp && state.mode === 'DVB') ? String(DVB_RATE) : state.mode === 'DAB' ? '2048000' : rates.includes(rate) ? rate : '2048000';
@@ -2429,7 +2431,7 @@ const rtty = initRtty({ $,
     onProfile: (profile,saved) => {
         const width = saved?.bandwidthHz ?? profile?.bandwidthHz;
         if (width && Number($('bandwidth').value) !== width) {
-            $('bandwidth').value = String(width);
+            setFilterWidth($('bandwidth'),width);
             applyBandwidth();
         }
         audioFilterFavorites?.setRtty(profile,saved?.filter);
@@ -2470,8 +2472,8 @@ audioFilterFavorites.setRtty(rtty.profile);
 if (autoPassband(state.mode)) audioFilterFavorites.setDecoder(state.mode);
 const rfPassband = initRfPassband([$('spectrum'), $('waterfall')], $('bandwidth'), () => ({
     mode: state.mode, hz: state.pan?.hz ?? state.hz, kiwi: isKiwi(), bounds: plotBounds(),
-    perspective: $('spectrum-view').value === '3d' ? Number($('spectrum-angle').value) : null
-}), () => state.playing && !state.busy);
+    threeD: $('spectrum-view').value === '3d'
+}), () => state.playing && !state.busy, persistPreferences);
 plotMenu = initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
 rc28 = initRc28({
@@ -2508,6 +2510,7 @@ $('spectrum-resolution').addEventListener('change', () => {
 const updateSpectrumView = () => {
     const threeD = $('spectrum-view').value === '3d';
     $('rf-spectrum-section').classList.toggle('spectrum-3d', threeD);
+    rfPassband.refresh();
 };
 for (const prefix of ['', 'audio-']) initSpectrumPerspective({ field: $(prefix + 'spectrum-angle'), handle: $(prefix + 'spectrum-perspective'),
     view: $(prefix + 'spectrum-view'), onChange: persistPreferences });

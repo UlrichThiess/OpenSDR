@@ -17,6 +17,24 @@ for (const [name, entries, start, end] of [
     for (const row of entries) for (const language of ['de', 'en', 'fr', 'it', 'es', 'nl', 'pl', 'pt']) assert.ok(row.text[language]?.length > 30, row.id + ':' + language);
 });
 
+test('Empfaenger gruppiert die Regler je Quelle und schliesst mit den Signalparametern ab', () => {
+    const card = html.split('<aside class="controls-card"')[1].split('</aside>')[0];
+    const groups = [...card.matchAll(/<fieldset class="receiver-group"[^>]*>\s*<legend>([^<]+)<\/legend>(.*?)<\/fieldset>/gs)];
+    const controls = group => [...group.matchAll(/<(?:input|select)\b[^>]*?id="([^"]+)"[^>]*>/g)]
+        .filter(([tag]) => !tag.includes('type="hidden"')).map(([,id])=>id);
+    assert.deepEqual(groups.map(([,title,fields])=>[title,...controls(fields)]), [
+        ['Eingang','rsp-tuner','rsp-antenna','rsp-bias'],
+        ['Verstärkung','rsp-lna','rsp-agc','rsp-gr'],
+        ['Sperrfilter','rsp-am-notch','rsp-fm-notch','rsp-dab-notch'],
+        ['Eingang','direct-sampling','bias-tee'],
+        ['Verstärkung','agc','gain'],
+        ['Audio','volume','squelch','cw-tone','stereo','deemphasis'],
+        ['Signal','ppm','sample-rate-choice','hardware-bandwidth','buffers-per-second']
+    ]);
+    assert.ok(card.indexOf('id="usb-device-row"') < groups[0].index);
+    assert.ok(card.indexOf('id="kiwi-receiver-info"') < groups[0].index);
+});
+
 class Element {
     constructor(kind = '') { this.kind = kind; this.isConnected = true; this.listeners = {}; this.attributes = {}; this.children = []; this.style = {}; this.dataset = {}; this.offsetWidth = 300; this.offsetHeight = 120; }
     addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }

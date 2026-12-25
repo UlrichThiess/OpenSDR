@@ -48,7 +48,14 @@ export function initRfControls({ $, state, radio, bounds, save, error, resetView
     const visible = () => windowSpan(state.hz, bounds());
     const coverage = () => Math.max(visible(), channel());
     const width = () => hardwareWidth(kind(), Number(receiver.value), coverage());
-    const required = () => automatic() ? rateForWindow(rates(),state.hz,bounds(),channel()) : Number(rate.value);
+    function required() {
+        const current = Number(rate.value);
+        if (!automatic()) return current;
+        const minimum = rateForWindow(rates(),state.hz,bounds(),channel());
+        // Erst beim naechsten Start wieder kleiner waehlen. Ein Wechsel der
+        // Abtastrate unterbricht den laufenden USB-Datenstrom.
+        return state.playing ? Math.max(current,minimum) : minimum;
+    }
     function offset(sampleRate) {
         if (digital()) return 0;
         const passband = bypass() ? sampleRate : Math.min(sampleRate,width());

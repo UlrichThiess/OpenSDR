@@ -4,31 +4,23 @@ import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 
 const ftWidths = [1800, 2400, 2800, 3000, 3600];
 export const receiverBandwidths = {
-    WBFM: [60000, 80000, 100000, 120000, 150000, 180000, 200000, 220000], NBFM: [3000, 6000, 10000, 15000, 25000],
-    AM: [3000, 6000, 10000, 15000, 25000],
-    USB: [500, 1800, 2800, 3000, 6000], LSB: [500, 1800, 2800, 3000, 6000],
+    WBFM: [60000, 80000, 100000, 120000, 150000, 180000, 200000, 220000], NBFM: [3000, 6000, 10000, 12500, 15000, 20000, 25000],
+    AM: [3000, 4500, 6000, 8000, 9000, 10000, 12000, 15000, 25000],
+    USB: [500, 1800, 2400, 2800, 3000, 6000], LSB: [500, 1800, 2400, 2800, 3000, 6000],
     CW: [50, 100, 250, 500, 1000], RTTY: [250, 500, 1000], SSTV: [3000, 6000, 10000, 15000],
     DCF77: [100, 250, 500, 1000], DGNSS: [250, 500, 1000],
     'FT4/FT8': ftWidths, FT4: ftWidths, FT8: ftWidths,
     DAB: [1500000, 1536000, 1600000, 1750000, 1900000, 2048000], DVB: [7000000, 7500000, 7800000, 8000000]
 };
-// Zusaetzliche Stufen einschliesslich der Hardwaregrenzen. Die Standardwerte
-// fuer schmalbandige Aussendungen und die DAB-/DVB-Kanalraster bleiben erhalten.
-const wideSteps = [1500,2000,2400,2800,3000,3600,4000,5000,6000,8000,10000,12000,15000,18000,20000,
-    25000,30000,32000,40000,48000,50000,60000,75000,80000,96000,100000,120000,150000,180000,200000,
-    220000,250000,300000,400000,500000,600000,750000,1000000,1500000,2000000,2400000,3000000,
-    4000000,5000000,6000000,7000000,8000000];
+// Die Menuevorgaben sind keine Begrenzung fuer das Ziehen oder die Eingabe in Hz.
 export const fixedChannel = mode => mode === 'DAB' || mode === 'DVB';
 export const singleSideband = mode => /^(USB|LSB|FT4|FT8)/.test(mode);
-for (const [mode,steps] of Object.entries(receiverBandwidths)) {
-    if (fixedChannel(mode)) continue;
-    const max = singleSideband(mode) ? 4000000 : 8000000;
-    receiverBandwidths[mode] = [...steps, ...wideSteps.filter(w => w > steps.at(-1) && w <= max)];
-}
+export const filterMaximum = mode => fixedChannel(mode) ? receiverBandwidths[mode].at(-1)
+    : singleSideband(mode) ? 4000000 : 8000000;
+
 export function validFilterWidth(mode,width) {
     const steps = receiverBandwidths[mode];
-    return !!steps && (fixedChannel(mode) ? steps.includes(width) :
-        Number.isInteger(width) && width >= steps[0] && width <= steps.at(-1));
+    return !!steps && Number.isInteger(width) && width >= steps[0] && width <= filterMaximum(mode);
 }
 const shared = { 'rate-auto':true, 'hardware-bandwidth':'0', 'sample-rate': '2048000', ppm: 0, stereo: false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20' };
 const defaults = {
