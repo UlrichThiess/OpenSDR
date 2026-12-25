@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.5.0.25 – Trennlinien im Empfängerfenster
+
+- Waagerechte Linien trennen die Abschnitte der Empfängereinstellungen. Die senkrechten Linien am linken Rand entfallen.
+- Alle Auswahllisten beginnen an derselben linken Kante. In schmalen Fenstern stehen sie unter der jeweiligen Beschriftung.
+
 ## 2.5.0.24 – Bereich „Alle“ in der Senderliste
 
 - „Alle“ entfernt den vorherigen Bereich und das gewählte Band sofort, auch beim Verlassen des DX-Clusters. Die Frequenz, die Suche und die übrigen Filterschalter bleiben erhalten. Beim Leeren der Suche bleibt „Alle“ aktiv.
