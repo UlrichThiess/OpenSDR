@@ -1,3 +1,4 @@
+import { hardwareWidths, maxRfZoom } from './hardware-bandwidth.js';
 import { MIN_HZ, MAX_HZ } from './frequency.js';
 import { rc28Settings } from './rc28.js';
 import { normalizeKiwiSelection } from './kiwi-countries.js';
@@ -20,7 +21,7 @@ export const controlDefaults = {
     'help-enabled': true, 'news-ticker-enabled': true, 'radio-dial-enabled': true, 'all-panels': false,
     'dvb-service': '', 'dab-service': '', source: 'usb', 'usb-receiver': 'rtl', 'rtl-sample-rate': '2048000', 'rsp-sample-rate': '2048000', 'rsp-device-serial': '',
     'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'rsp-gr': 40, 'rsp-agc': true,
-    'rsp-bias': false, 'rsp-fm-notch': false, 'rsp-dab-notch': false, 'rsp-am-notch': false, agc: true, gain: 25, bandwidth: null, 'sample-rate': '2048000',
+    'rsp-bias': false, 'rsp-fm-notch': false, 'rsp-dab-notch': false, 'rsp-am-notch': false, agc: true, gain: 25, 'hardware-bandwidth':'0', bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
     averaging: '0.3', 'waterfall-speed': 'normal', 'audio-meter-mode': 'bar', 'rf-meter-mode': 'bar', zoom: 0, contrast: 100,
     'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50, 'rf-split': 100 / 3, 'rf-meter-height': 110, 'audio-meter-height': 110,
@@ -110,13 +111,16 @@ export function normalizePreferences(value, now = new Date()) {
     controls['rsp-lna'] = String(range(Number(input['rsp-lna']), 0, 9, 3));
     controls['rsp-gr'] = range(input['rsp-gr'], 20, 59, 40);
     controls['rsp-device-serial'] = typeof input['rsp-device-serial'] === 'string' ? input['rsp-device-serial'].slice(0, 128) : '';
-    controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(5, input.zoom)) : controls.zoom;
+    const zoomLimit = controls.source === 'usb' && !['DAB','DVB'].includes(mode) && input['hardware-bandwidth'] != null
+        ? Math.log2(maxRfZoom(Number((rsp ? RSP_RATES : RTL_RATES).at(-1)))) : 5;
+    controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(zoomLimit, input.zoom)) : controls.zoom;
     const frequencyLimit = .5 - .5 / 2 ** controls.zoom;
     const frequencyOffset = Number.isFinite(scope.frequencyOffset) ? Math.max(-frequencyLimit, Math.min(frequencyLimit, scope.frequencyOffset)) : 0;
     controls['dab-service'] = /^\d{1,5}$/.test(input['dab-service']) && Number(input['dab-service']) <= 65535 ? String(input['dab-service']) : '';
     controls['dvb-service'] = /^\d{1,5}$/.test(input['dvb-service']) && Number(input['dvb-service']) <= 65535 ? String(input['dvb-service']) : '';
     if (mode === 'DVB' && (rsp || controls.source === 'demo')) { controls['sample-rate'] = '8000000'; controls['direct-sampling'] = 'off'; }
     if (mode === 'DAB') { controls['sample-rate'] = '2048000'; controls['direct-sampling'] = 'off'; }
+    controls['hardware-bandwidth'] = choice(input['hardware-bandwidth'], hardwareWidths(rsp ? 'sdrplay' : 'rtl').map(String), '0');
     controls.bandwidth = choice(input.bandwidth, bandwidthOptions[mode], null);
     const query = input['station-search'] || input['radio-dial-search'];
     controls['station-search'] = typeof query === 'string' ? query.slice(0, 500) : '';

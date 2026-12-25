@@ -33,6 +33,7 @@ function display() {
     const spectrum = { sampleVersion: 0, sampleTime: 0, getSpectrum: out => { fftReads++; out.set(values); } };
     const state = { playing: true, zoom: 1, frequencyOffset: 0, contrast: 100, mode: 'WBFM' };
     state.hz = 99500000;
+    state.rf = { reference: () => Number(elements['sample-rate'].value) };
     const spectrumHistory = new SpectrumHistory3D();
     const palette = new Array(256).fill([255, 255, 255]);
     const context = vm.createContext({ $, state, isKiwi: () => false, kiwi: null, spectrum, spec: new Float32Array(4), levels, smooth: levels.smooth,

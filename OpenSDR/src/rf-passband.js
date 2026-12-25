@@ -1,3 +1,4 @@
+import { spectrum3DPlane } from './spectrum-3d.js';
 import { isFtMode } from './ft8/modes.js';
 import { sstvScheme } from './sstv/channels.js';
 
@@ -46,6 +47,40 @@ export function draggedBandwidth({ widths, initial, edge, pixelsPerHz }, deltaX)
     return widths[index];
 }
 
+// Dieselbe Projektion wie das Frequenzraster. Die hinterste Ebene
+// begrenzt die gezeichnete Flaeche und den Bereich fuer Maus und Touch.
+export function passbandPlane(perspective, y) {
+    if (perspective == null) return { left:0, width:1 };
+    const back = spectrum3DPlane(1,1,1,perspective);
+    if (y < back.bottom || y > 1) return null;
+    return spectrum3DPlane(1,1,(1-y)/(1-back.bottom),perspective);
+}
+
+function drawPerspective(layer, band, perspective) {
+    if (perspective == null) {
+        if (layer.svg) layer.svg.style.display = 'none';
+        delete layer.dataset.perspective;
+        return;
+    }
+    const back = spectrum3DPlane(1,1,1,perspective);
+    if (!layer.svg) {
+        const node = tag => document.createElementNS('http://www.w3.org/2000/svg',tag);
+        const svg = layer.svg = node('svg');
+        svg.setAttribute('viewBox','0 0 1 1');
+        svg.setAttribute('preserveAspectRatio','none');
+        svg.append(node('path'),node('path'));
+        layer.append(svg);
+    }
+    layer.dataset.perspective = '3d';
+    layer.svg.style.display = '';
+    const left = Math.max(0, band.left), right = Math.min(1, band.right);
+    const far = x => (back.left + back.width*x) + ' ' + back.bottom;
+    layer.svg.firstChild.setAttribute('d', left >= right ? '' :
+        'M '+left+' 1 L '+far(left)+' L '+far(right)+' L '+right+' 1 Z');
+    const line = x => x >= 0 && x <= 1 ? 'M '+x+' 1 L '+far(x)+' ' : '';
+    layer.svg.lastChild.setAttribute('d', line(band.left) + line(band.right));
+}
+
 export function initRfPassband(charts, field, read, receiving) {
     const layers = charts.map(chart => {
         const layer = document.createElement('div');
@@ -69,7 +104,9 @@ export function initRfPassband(charts, field, read, receiving) {
             return;
         }
         const band = position();
-        if (last?.left === band.left && last.right === band.right) return;
+        band.perspective = read().perspective;
+        if (last?.left === band.left && last.right === band.right && last.perspective === band.perspective) return;
+        drawPerspective(layers[0],band,band.perspective);
         last = band;
         for (const layer of layers) {
             if (layer.hidden) layer.hidden = false;
@@ -77,23 +114,25 @@ export function initRfPassband(charts, field, read, receiving) {
             layer.style.setProperty('--high', band.right*100+'%');
         }
     }
-    function hit(chart, x, touch = false) {
+    function hit(chart, x, y, touch = false) {
         if (!receiving() || field.disabled || field.options.length<2) return 0;
-        return passbandEdge(position(),x,chart.clientWidth,touch ? 10 : 5);
+        const plane = passbandPlane(chart === charts[0] ? read().perspective : null, y);
+        return plane ? passbandEdge(position(), (x-plane.left)/plane.width, chart.clientWidth*plane.width, touch ? 10 : 5) : 0;
     }
-    function hover(chart, x) {
-        chart.classList.toggle('filter-edge', x != null && !active && !!hit(chart,x));
+    function hover(chart, x, y = 1) {
+        chart.classList.toggle('filter-edge', x != null && !active && !!hit(chart,x,y));
     }
-    function begin(chart, x, touch) {
+    function begin(chart, x, touch, y = 1) {
         if (active) return;
-        const edge = hit(chart,x,touch);
+        const edge = hit(chart,x,y,touch);
         if (!edge) return;
         const { side, span } = position();
         const layer = layers[charts.indexOf(chart)];
+        const plane = passbandPlane(chart === charts[0] ? read().perspective : null, y);
         const { mode, kiwi } = read();
         active = { chart, layer, mode, kiwi, edge, initial: Number(field.value),
             widths: Array.from(field.options, option=>Number(option.value)),
-            pixelsPerHz: chart.clientWidth/span/(side ? 1 : 2) };
+            pixelsPerHz: chart.clientWidth*plane.width/span/(side ? 1 : 2) };
         chart.classList.add('filter-resizing');
         layer.dataset.edge = edge<0 ? 'low' : 'high';
         layer.dataset.width = field.selectedOptions[0].text;

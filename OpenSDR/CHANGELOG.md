@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.5.0.21 – Hardwarebandbreite, Abtastrate und 3D-Filteranzeige
+
+- Im Empfängerfenster steht die Bandbreite für USB-Empfänger auch bei gestopptem Empfang zur Wahl. Auto folgt der Softwarefilterbreite und zeigt die gewählte Hardwarestufe. Favoriten speichern beide Einstellungen.
+- Ein Rechtsklick auf Signal-Spektrum oder Wasserfall öffnet die Einstellungen für Software- und Hardwarefilter. Die Filterbreite entfällt im Fenster „Betriebsart“.
+- Im 3D-Spektrum folgen Markierung und Ziehgrenzen dem Fluchtpunkt. Der Wasserfall und das 2D-Spektrum behalten senkrechte Grenzen.
+- Die USB-Abtastrate folgt dem sichtbaren Frequenzbereich einschließlich seitlicher Verschiebungen. Der Zoom reicht bis 32 kHz Anzeigebreite. DAB, DVB, KiwiSDR und Testsignal behalten ihre eigenen Abtastraten.
+
 ## 2.5.0.20 – Einstellbare Empfangsfilter und Favoriten
 
 - Die Filterbreite steht für alle Betriebsarten im Fenster „Betriebsart“ zur Verfügung, auch bei gestopptem Empfang. Bei laufendem Empfang lassen sich die Filtergrenzen in Spektrum und Wasserfall ziehen.

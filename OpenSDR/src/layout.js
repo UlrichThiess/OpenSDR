@@ -593,8 +593,9 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
     });
     for (const panel of Object.values(panels)) sizeObserver.observe(panel);
     window.addEventListener('pagehide', save);
-    function setReception(mode, playing, all, ndb = false) {
+    function setReception(mode, playing, all, ndb = false, hardware = false) {
         const visibility = receptionPanels(mode,playing,all,ndb);
+        if (hardware) visibility.receiver = true;
         if (pendingReveal && pendingReveal.mode !== mode) pendingReveal = null;
         const changes = Object.keys(visibility).filter(id => Boolean(panels[id].hidden) !== !visibility[id]);
         if (!changes.length) return;

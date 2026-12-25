@@ -12,10 +12,11 @@ async function closeUsb() {
     await (usb ? usb.close() : device?.close())?.catch(() => {});
     await stopped; stream = null;
 }
-const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
+const restartKeys = ['rate', 'hardwareBandwidth', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
 async function start(value, history) {
     // Bei DVB dieselbe Transfergroesse wie im nativen OpenRSP verwenden.
     // 32 Auftraege zu 192 KiB decken bei 8 MS/s rund 258 ms Worker-Pause ab.
+    usb.hardwareBandwidth = value.hardwareBandwidth;
     usb.transferBytes = value.rate === 8000000 ? 192*1024 : 384*1024;
     usb.transferDepth = value.rate === 8000000 ? 32 : 4;
     usb.bufferDepth = value.rate === 8000000 ? 32 : 8;

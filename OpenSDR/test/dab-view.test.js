@@ -55,7 +55,7 @@ test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Ban
         $('source').value = 'usb'; $('usb-receiver').value = receiver;
         let resetHz, tunings = 0;
         const parameters = [];
-        const state = { hz, mode: 'AM', playing: true };
+        const state = { hz, mode: 'AM', playing: true, rf: { refresh() {}, followRate() {} } };
         const noop = () => {};
         runInNewContext(code + '\nchangeMode("DAB");', {
             isFtMode, $, state, updateReceptionPanels:noop, updateModeSettings:noop, isKiwi: () => false, kiwi: null, cancelDabSearch: noop, levels: { reset: noop }, lastSpectrumTime: 0,

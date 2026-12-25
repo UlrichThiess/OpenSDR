@@ -180,3 +180,34 @@ test('WASM prueft Abstimmgrenzen und LNA bevor der laufende Empfaenger geaendert
     assert.equal(await call('rsp_tune', [14100000, 4]), 0, m.UTF8ToString(m._rsp_error()));
     await call('rsp_stop');
 });
+
+test('OpenRSP und WebUSB setzen auf beiden Tunern jede ZF-Breite nur im Bandregister', async () => {
+    const { RspUsbTransport } = await import('../src/rsp-usb.js');
+    const { rspWidths } = await import('../src/hardware-bandwidth.js');
+    const { module, controls, call } = await core();
+    const writes=[];
+    const usb = new RspUsbTransport({ controlTransferOut:async setup=>{
+        writes.push(setup);
+        return {status:'ok',bytesWritten:0};
+    } },module);
+    for (const tuner of [1,2]) {
+        controls.length=0;
+        assert.equal(await call('rsp_start',[2048000,99500000,tuner,0,3,40,0,0,0,0,0,0]),0);
+        const commands = controls.filter(c=>c.type===0x40 && c.request===0x41);
+        const band = commands.findLast(c=>(c.value&0x0f1f)===9 && (c.index&0x30)===0x30);
+        assert.ok(band);
+        assert.equal((band.index>>6)&7,3);
+        for (const [code,width] of rspWidths.entries()) {
+            usb.hardwareBandwidth=width;
+            for (const {type,request,value,index} of commands) {
+                await usb.control(type,request,value,index,0,0);
+                const result=writes.pop();
+                assert.equal(result.value,value);
+                const word=(index<<8)|(value>>8);
+                if ((value&31)===9 && (word&0x300f)===0x3000 && (word&0x1f0)) {
+                    assert.equal((result.index<<8)|(result.value>>8),(word&~0x1c000)|(code<<14));
+                } else assert.equal(result.index,index);
+            }
+        }
+    }
+});

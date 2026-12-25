@@ -4,20 +4,20 @@ import { wirePointerDrag } from './pointer-drag.js';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 // Ausschnitt relativ zum empfangenen IQ-Band; die Abstimmung bleibt unveraendert.
-export function rfFrequencyBounds(center, rate, zoom = 1, offset = 0) {
-    const span = rate / clamp(zoom, 1, 32);
+export function rfFrequencyBounds(center, rate, zoom = 1, offset = 0, maxFactor = 32) {
+    const span = rate / clamp(zoom, 1, maxFactor);
     const middle = center + clamp(offset, -.5 + span / rate / 2, .5 - span / rate / 2) * rate;
     return { min: middle - span / 2, max: middle + span / 2 };
 }
 
-export function rfFrequencyViewport(bounds, center, rate) {
-    const span = clamp(bounds.max - bounds.min, rate / 32, rate);
+export function rfFrequencyViewport(bounds, center, rate, maxFactor = 32) {
+    const span = clamp(bounds.max - bounds.min, rate / maxFactor, rate);
     const min = clamp(bounds.min, center - rate / 2, center + rate / 2 - span);
     return { zoom: rate / span, frequencyOffset: (min + span / 2 - center) / rate };
 }
 
 export function adjustRfFrequency(initial, part, shift, limits) {
-    const gap = (limits.max - limits.min) / 32;
+    const gap = (limits.max - limits.min) / (limits.maxFactor ?? 32);
     if (part === 'lower') return { min: clamp(initial.min + shift, limits.min, initial.max - gap), max: initial.max };
     if (part === 'upper') return { min: initial.min, max: clamp(initial.max + shift, initial.min + gap, limits.max) };
     const span = initial.max - initial.min, min = clamp(initial.min + shift, limits.min, limits.max - span);
@@ -43,7 +43,7 @@ export function wireRfFrequency(axis, { get, set, limits, reset }) {
         axis.append(handle); handles[part] = handle;
     }
     const refresh = () => {
-        const bounds = get(), domain = limits(), span = bounds.max - bounds.min, gap = (domain.max - domain.min) / 32;
+        const bounds = get(), domain = limits(), span = bounds.max - bounds.min, gap = (domain.max - domain.min) / (domain.maxFactor ?? 32);
         for (const [part, handle] of Object.entries(handles)) {
             const value = part === 'lower' ? bounds.min : part === 'upper' ? bounds.max : (bounds.min + bounds.max) / 2;
             handle.setAttribute('aria-valuenow', String(Math.round(value)));

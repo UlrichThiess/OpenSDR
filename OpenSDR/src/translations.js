@@ -453,6 +453,8 @@ const rows = [
     ["Empfangseinstellungen", "Réglages de réception", "Impostazioni di ricezione"], ["Empfänger", "Récepteur", "Ricevitore"],
     ["HF-Verstärkung", "Gain RF", "Guadagno RF"], ["Automatisch", "Automatique", "Automatico"],
     ["Automatische HF-Verstärkung", "Gain RF automatique", "Guadagno RF automatico"], ["Manuelle Verstärkung", "Gain manuel", "Guadagno manuale"],
+    ["Auto", "Auto", "Auto"],
+    ["Hardware-Bandbreite", "Bande matérielle", "Banda hardware"],
     ["Filterbreite", "Largeur du filtre", "Larghezza del filtro"], ["Abtastrate", "Fréquence d’échantillonnage", "Frequenza di campionamento"],
     ["Kurzwelle / Direct Sampling", "Ondes courtes / Échantillonnage direct", "Onde corte / Campionamento diretto"],
     ["Aus", "Désactivé", "Disattivato"], ["Q-Kanal", "Canal Q", "Canale Q"], ["I-Kanal", "Canal I", "Canale I"],

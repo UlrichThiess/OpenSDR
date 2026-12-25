@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
+import { hardwareWidths } from './hardware-bandwidth.js';
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 
 const ftWidths = [1800, 2400, 2800, 3000, 3600];
@@ -11,7 +12,7 @@ export const receiverBandwidths = {
     'FT4/FT8': ftWidths, FT4: ftWidths, FT8: ftWidths,
     DAB: [1500000, 1536000, 1600000, 1750000, 1900000, 2048000], DVB: [7000000, 7500000, 7800000, 8000000]
 };
-const shared = { 'sample-rate': '2048000', ppm: 0, stereo: false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20' };
+const shared = { 'hardware-bandwidth':'0', 'sample-rate': '2048000', ppm: 0, stereo: false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20' };
 const defaults = {
     rtl: { ...shared, agc: true, gain: 25, 'direct-sampling': 'off', 'bias-tee': false },
     sdrplay: { ...shared, 'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'rsp-gr': 40, 'rsp-agc': true,
@@ -29,7 +30,7 @@ function normalizeControls(value, kind) {
     for (const [id, min, max, factor = 1] of [['ppm', -200, 200], ['gain', 0, 49], ['rsp-gr', 20, 59], ['cw-tone', 300, 1200], ['squelch', 0, 6, 10]]) {
         if (Object.hasOwn(controls, id) && Number.isFinite(input[id])) controls[id] = Math.max(min, Math.min(max, Math.round(input[id] * factor) / factor));
     }
-    for (const [id, values] of [['sample-rate', kind === 'sdrplay' ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'i', 'q']],
+    for (const [id, values] of [['hardware-bandwidth', hardwareWidths(kind).map(String)], ['sample-rate', kind === 'sdrplay' ? RSP_RATES : RTL_RATES], ['direct-sampling', ['off', 'i', 'q']],
         ['rsp-tuner', ['1', '2']], ['rsp-antenna', ['sma', 'hiz']], ['rsp-lna', Array.from({ length: 10 }, (_, n) => String(n))],
         ['deemphasis', ['50', '75']], ['buffers-per-second', ['10', '20', '40']]]) {
         if (Object.hasOwn(controls, id) && values.includes(input[id])) controls[id] = input[id];

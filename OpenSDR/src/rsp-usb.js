@@ -1,3 +1,4 @@
+import { rspWidths } from './hardware-bandwidth.js';
 import { RspStability } from './rsp-stability.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
@@ -266,6 +267,14 @@ export class RspUsbTransport {
         this.checkOpen();
         try {
             if (type === 1 && request === 11) { await this.device.selectAlternateInterface(index, value); return 0; }
+            // OpenRSP setRegister verpackt das 24-Bit-Tunerwort ab Bit 8.
+            // Ausschliesslich beim Zero-IF-Bandbefehl (R0) die drei ZF-Bits
+            // anpassen. Ohne Bandbits (Standby/STOP) das Wort unveraendert lassen.
+            if (type === 0x40 && request === 0x41 && !length && (value & 0x0f1f) === 9 && (index & 0x30) === 0x30
+                && ((value & 0xf000) || (index & 1))) {
+                const code = rspWidths.indexOf(this.hardwareBandwidth);
+                if (code >= 0) index = (index & ~0x1c0) | (code << 6);
+            }
             const setup = { requestType: ['standard', 'class', 'vendor'][(type >> 5) & 3], recipient: ['device', 'interface', 'endpoint', 'other'][type & 31], request, value, index };
             if (type & 128) {
                 const result = await this.device.controlTransferIn(setup, length);

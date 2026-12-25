@@ -21,7 +21,7 @@ Während der Empfangspause beim Tunerwechsel bleiben Spektrum und Wasserfall auf
 
 Beim Abstimmen bleibt die USB-Pipeline aktiv. Der OpenRSP-Kern aktualisiert die RF-Frequenz und bei Bedarf die LNA-Stufe, wartet auf die Bestätigung in den Paketköpfen und verwirft gepufferte Daten der alten Frequenz. Die Verarbeitung erfolgt nacheinander, auch bei schnellen Frequenzwechseln und mehreren wartenden Leseaufträgen.
 
-Änderungen von Tuner, Eingang oder Abtastrate initialisieren den Empfänger neu: alten Datenstrom beenden, USB-Verbindung vollständig schließen, dasselbe freigegebene Gerät erneut öffnen und erst dann die neue Konfiguration starten. Beim Tunerwechsel erscheint kein neuer Gerätedialog. Vor den neuen Leseaufträgen wird Bulk-Endpunkt IN 1 mit `clearHalt` auf Host und Gerät synchronisiert; das ist auch ohne vorherigen STALL möglich. Der im Protokoll vorgesehene Reset-Hinweis löst wie in OpenRSPs `ProtocolGlue` keinen USB-Busreset aus.
+Änderungen von Tuner, Eingang, Hardwarefilter oder Abtastrate initialisieren den Empfänger neu: alten Datenstrom beenden, USB-Verbindung vollständig schließen, dasselbe freigegebene Gerät erneut öffnen und erst dann die neue Konfiguration starten. Beim Tunerwechsel erscheint kein neuer Gerätedialog. Vor den neuen Leseaufträgen wird Bulk-Endpunkt IN 1 mit `clearHalt` auf Host und Gerät synchronisiert; das ist auch ohne vorherigen STALL möglich. Der im Protokoll vorgesehene Reset-Hinweis löst wie in OpenRSPs `ProtocolGlue` keinen USB-Busreset aus.
 
 Ein nicht wiederherstellbarer Fehler beim Abstimmen bleibt auch für nachfolgende Leseaufträge sichtbar. Die ursprüngliche USB-/Protokollmeldung wird nicht mehr durch „Ungültige RSPduo-Leseanforderung“ überschrieben. Nach einem Fehler Empfang neu starten; bei erneuter Störung bitte die genaue Meldung nennen.
 
@@ -67,7 +67,7 @@ Bleibt der Fehler bestehen, enthält die Meldung jetzt den USB-Status, Endpunkt 
 
 ## Empfängereinstellungen
 
-Alle Regler im Empfängerfenster werden pro USB-Gerät gespeichert und beim Auswählen wieder angewendet: Gain/AGC, Tuner, Eingang, LNA/ZF, Sperrfilter, Bias-Tee, Abtastrate, Direct Sampling, PPM, Filterbreite je Betriebsart, Stereo, Rauschsperre, Deemphasis, CW-Tonhöhe und Puffergröße. Die Kennung besteht aus Empfängertyp, USB-Hersteller-/Produkt-ID und Seriennummer. Geräte ohne Seriennummer teilen sich ein Profil je USB-Modell. Die bisherigen Werte werden als Ausgangswerte übernommen.
+Alle Regler im Empfängerfenster werden pro USB-Gerät gespeichert und beim Auswählen wieder angewendet: Gain/AGC, Tuner, Eingang, LNA/ZF, Sperrfilter, Bias-Tee, Abtastrate, Direct Sampling, PPM, Hardwarebandbreite, Filterbreite je Betriebsart, Stereo, Rauschsperre, Deemphasis, CW-Tonhöhe und Puffergröße. Die Kennung besteht aus Empfängertyp, USB-Hersteller-/Produkt-ID und Seriennummer. Geräte ohne Seriennummer teilen sich ein Profil je USB-Modell. Die bisherigen Werte werden als Ausgangswerte übernommen.
 
 Die Profile gehören zur Einstellungssicherung. Auch ältere Sicherungen lassen sich weiter laden; deren Werte haben Vorrang vor früher gespeicherten Profilen. Temporäre DAB-Vorgaben und das Testsignal überschreiben die gespeicherten Hardwarewerte nicht. Im RDS-/DLS-Fenster erscheinen nur Senderdaten und empfangene Texte; die Statuszeile und ECC-Anzeige entfallen. Die interne ECC-Verarbeitung für Verkehrsmeldungen bleibt aktiv.
 
@@ -79,9 +79,12 @@ Die Profile gehören zur Einstellungssicherung. Auch ältere Sicherungen lassen 
 | ZF | Automatische Regelung oder manuell 20–59 dB Verstärkungsreduktion |
 | Sperrfilter | UKW und DAB; MW für Tuner 1 |
 | Bias-Tee | Nur Tuner 2; wird mit dem Geräteprofil gespeichert |
+| Bandbreite | Auto, 200 / 300 / 600 kHz, 1,536 / 5 / 6 / 7 / 8 MHz |
 | Abtastrate | 1,024 / 2,048 / 2,4 / 4 / 6 / 8 / 10 MS/s |
 
-10 MS/s beschreibt den digitalen Frequenzbereich, nicht 10 MHz nutzbare analoge Bandbreite: Das Hardwarefilter reicht bis 8 MHz. Das automatisch gewählte Hardwarefilter beträgt bei 1,024–4 MS/s 1,536 MHz, bei 6 MS/s 6 MHz und bei 8/10 MS/s 8 MHz. Bei 1,024 MS/s erfolgt eine Dezimation aus 2,048 MS/s. DAB bleibt auf 2,048 MS/s mit 1,536-MHz-Hardwarefilter. Hohe Raten hängen von USB-Verbindung und Rechenleistung ab. Filtervorgaben sind weiterhin keine zusätzlichen Decoder.
+**Auto** wählt das kleinste Hardwarefilter, das die Softwarefilterbreite abdeckt. Bei 150 kHz WFM sind das 200 kHz, bei 220 kHz WFM 300 kHz. Die gewählte Stufe steht in Klammern. Für eine breitere Bandübersicht lässt sich ein festes Filter wählen. Favoriten speichern die automatische oder die feste Einstellung zusammen mit der Softwarefilterbreite.
+
+Die Abtastrate folgt den angezeigten Frequenzgrenzen. Bei 1,024 MS/s erfolgt eine Dezimation aus 2,048 MS/s. 10 MS/s ergeben eine digitale Anzeigebreite bis 10 MHz. Das breiteste analoge Filter lässt 8 MHz durch. DAB arbeitet mit 2,048 MS/s, DVB mit 8 MS/s. Hohe Raten hängen von USB-Verbindung und Rechenleistung ab.
 
 Geräteauswahl, Tuner, Eingang, Gain und Filter werden gespeichert; RTL-SDR und SDRplay behalten getrennte Abtastraten. USB-Berechtigungen erteilt weiterhin der Browser. Bias-Tee nur für dafür geeignete angeschlossene Geräte bewusst einschalten.
 

@@ -1,7 +1,7 @@
 import { t, locale } from './i18n.js';
 
 export const plotMenuFields = {
-    spectrum: ['spectrum-view', 'spectrum-angle', 'averaging', 'peak-hold', 'spectrum-palette', 'spectrum-resolution'], waterfall: ['waterfall-speed', 'waterfall-palette', 'spectrum-resolution'],
+    spectrum: ['spectrum-view', 'bandwidth', 'plot-hardware-bandwidth', 'spectrum-angle', 'averaging', 'peak-hold', 'spectrum-palette', 'spectrum-resolution'], waterfall: ['waterfall-speed', 'bandwidth', 'plot-hardware-bandwidth', 'waterfall-palette', 'spectrum-resolution'],
     'audio-spectrum': ['audio-spectrum-view', 'audio-spectrum-angle', 'audio-averaging', 'audio-peak-hold', 'audio-spectrum-palette', 'audio-spectrum-resolution'], 'audio-waterfall': ['audio-waterfall-speed', 'audio-waterfall-palette']
 };
 
@@ -11,12 +11,16 @@ export function initPlotMenu(plots) {
     const title = document.getElementById('plot-menu-title');
     const names = { spectrum: t('Spektrum'), waterfall: t('Wasserfall'), 'audio-spectrum': t('Spektrum'), 'audio-waterfall': t('Wasserfall') };
     const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
-    const choices = [0, 1, 2, 3, 4, 5];
-    zoom.replaceChildren(...choices.map(value => new Option(String(2 ** value) + '×', String(value))));
+    let choices = [];
     const current = document.getElementById('plot-zoom-current');
     let active = null, origin = null;
     const refresh = () => {
         if (zoom.parentElement.hidden) return;
+        const count = 1 + Math.floor(Math.log2(active.maxFactor?.() ?? 32));
+        if (count !== choices.length) {
+            choices = Array.from({length:count}, (_, index) => index);
+            zoom.replaceChildren(...choices.map(value => new Option(String(2 ** value) + '×', String(value))));
+        }
         const level = active.getZoom();
         const preset = choices.includes(level);
         zoom.value = preset ? String(level) : '';

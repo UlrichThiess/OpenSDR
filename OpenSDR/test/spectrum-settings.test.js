@@ -142,7 +142,7 @@ test('Linie und Fuellflaeche verwenden denselben vertikalen Farbverlauf unabhaen
 test('Nur ein echter HF-Zoomwechsel ersetzt die manuelle Aufloesung, auch ueber die Wasserfallachse', () => {
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const code = main.slice(main.indexOf('const rfZoom ='), main.indexOf('function plotSpan'));
-    const field = { value: '8192' }, state = { zoom: 1 };
+    const field = { value: '8192' }, state = { zoom: 1, rf: { followRate() {}, maxFactor: () => 32 } };
     const kiwi = { changes: 0, updateWaterfall() { this.changes++; } };
     const { spectrum, waterfall } = vm.runInNewContext(code + 'rfZoom', { state, createRfZoom, resolutionForZoom,
         $: () => field, kiwi, setAxes() {}, persistPreferences() {}, changeSpectrumResolution() {} });

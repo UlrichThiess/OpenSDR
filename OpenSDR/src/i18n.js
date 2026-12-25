@@ -187,7 +187,7 @@ export const english = {
     "Aktiv": "Active",
     "Hochpass": "High-pass",
     "Tiefpass": "Low-pass",
-    "Bandbreite": "Bandwidth",
+    "Bandbreite": "Bandwidth", "Hardware-Bandbreite": "Hardware bandwidth", "Auto": "Auto",
     "Oktave": "octave",
     "Bandbreite ziehen": "Drag bandwidth",
     "Ziehen: Bandbreite · hoch/runter: Flanke": "Drag: bandwidth · Up/down: slope",

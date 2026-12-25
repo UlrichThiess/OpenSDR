@@ -5,14 +5,14 @@ export function resolutionForZoom(factor) {
     return [1024, 2048, 4096, 4096, 8192, 16384][Math.max(0, Math.min(5, Math.round(Math.log2(factor))))];
 }
 
-export function createRfZoom(state, onChange) {
+export function createRfZoom(state, onChange, maxFactor = () => 32) {
     const apply = next => {
         if (next.zoom === state.zoom && next.frequencyOffset === (state.frequencyOffset || 0)) return;
         const previous = { zoom: state.zoom, frequencyOffset: state.frequencyOffset || 0 };
         Object.assign(state, next); onChange(previous, manualResolution);
     };
     let target = null, lastFrame = null, manualResolution = false;
-    const clamp = level => Math.max(0, Math.min(5, level));
+    const clamp = level => Math.max(0, Math.min(Math.log2(maxFactor()), level));
     const setLevel = (level, center = false) => {
         const zoom = 2 ** clamp(level);
         const limit = .5 - .5 / zoom;
@@ -20,10 +20,11 @@ export function createRfZoom(state, onChange) {
     };
     const stop = () => { target = lastFrame = null; };
     const shared = {
+        maxFactor,
         getZoom: () => Math.log2(state.zoom),
         getFactor: () => state.zoom,
-        bounds: (center, rate) => rfFrequencyBounds(center, rate, state.zoom, state.frequencyOffset || 0),
-        setBounds(bounds, center, rate) { manualResolution = false; stop(); apply(rfFrequencyViewport(bounds, center, rate)); },
+        bounds: (center, rate) => rfFrequencyBounds(center, rate, state.zoom, state.frequencyOffset || 0, maxFactor()),
+        setBounds(bounds, center, rate) { manualResolution = false; stop(); apply(rfFrequencyViewport(bounds, center, rate, maxFactor())); },
         setZoom(level, { center = false } = {}) { manualResolution = false; stop(); setLevel(level, center); },
         // Bei einer manuellen Wahl waehrend der Animation die restlichen
         // Zwischenbilder abwarten, ohne die Wahl wieder zu ueberschreiben.

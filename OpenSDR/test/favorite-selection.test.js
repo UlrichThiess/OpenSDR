@@ -147,7 +147,7 @@ test('RTTY-Favorit behaelt Baud, Shift, Polaritaet, Bandbreite und Audiofilter i
     assert.equal(api.draft().rttySettings,undefined);
     const old={name:'Alt',hz:147300,mode:'RTTY'};
     assert.deepEqual(normalizeFavorites([old,{...old,rttySettings:{baud:10,shiftHz:85}}, {...row,mode:'AM'}]),
-        [old,old,{name:row.name,hz:row.hz,mode:'AM'}]);
+        [old,old,{name:row.name,hz:row.hz,mode:'AM',hardwareBandwidth:0}]);
 });
 
 test('Neue Favoriten uebernehmen den angeklickten Namen aus Senderliste und Skala, bestehende behalten ihren Namen', async () => {
@@ -294,12 +294,17 @@ test('WFM-Favoriten stellen die individuelle Filterbreite auch ohne Wechsel der 
         changeMode:(mode,bw)=>{ restored.push([mode,bw]); $('bandwidth').value=String(bw); }
     });
     state.mode='WBFM'; state.hz=97500000;
+    const hardware=[];
+    state.rf={select:value=>hardware.push(value),favorite:value=>{ $('favorite-hardware-bandwidth').value=String(value); }};
+    $('hardware-bandwidth').value='600000';
     $('bandwidth').value='120000';
     api.openFavoriteDialog();
     assert.equal($('favorite-bandwidth').value,'120000');
     const saved=createBackup({favorites:[{...api.draft(),name:'Mein UKW'}]});
     const [preset]=parseBackup(JSON.stringify(saved),{}).favorites;
     assert.equal(preset.rxBandwidth,120000);
+    assert.equal(preset.hardwareBandwidth,600000);
+    assert.equal($('favorite-hardware-bandwidth').value,'600000');
     assert.match(favoriteDetails(preset),/120 kHz/);
     const plan=dialPlan('1','DE'),favorites=[preset], country='DE';
     const group=dialEntries({min:97499000,max:97501000,country,plan,favorites}).find(item=>item.hz===state.hz);
@@ -308,6 +313,7 @@ test('WFM-Favoriten stellen die individuelle Filterbreite auch ohne Wechsel der 
         $('bandwidth').value='200000';
         await api.tunePreset(target);
         assert.deepEqual(restored.pop(),['WBFM',120000]);
+        assert.equal(hardware.pop(),600000);
         assert.equal(state.bandwidthSelected,true);
     }
 });

@@ -63,7 +63,7 @@ export class DcCorrectedSource {
     }
 
     async setParameter(name, value) {
-        if (name === 'iq_offset_mode') {
+        if (name === 'iq_offset_mode' || name === 'hardware_bandwidth') {
             if (this.frequency !== null) await this.setCenterFrequency(this.frequency);
             return value;
         }

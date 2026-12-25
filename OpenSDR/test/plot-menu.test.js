@@ -48,7 +48,7 @@ function fixture(run) {
     const snapshot = () => createBackup({ preferences: { controls: {
         zoom: Math.log2(state.zoom),
         ...Object.fromEntries(inputs.map(id => [id, Number(elements[id].value)])),
-        ...Object.fromEntries(fields.map(id => [id, id.endsWith('angle') ? Number(elements[id].value) : elements[id].value]))
+        ...Object.fromEntries(fields.map(id => [id === 'plot-hardware-bandwidth' ? 'hardware-bandwidth' : id, id === 'bandwidth' || id.endsWith('angle') ? Number(elements[id].value) : elements[id].value]))
     } } });
     let stored;
     const save = () => { stored = snapshot(); writes++; };
@@ -86,6 +86,8 @@ test('HF-Zoom gilt in beiden Fenstern; Audiomenues enthalten keinen Zoom und gem
         for (const [id, level] of [['spectrum', '3'], ['waterfall', '1']]) {
             open(id);
             assert.equal(elements['spectrum-resolution'].parentElement.hidden, false);
+            assert.equal(elements.bandwidth.parentElement.hidden,false);
+            assert.equal(elements['plot-hardware-bandwidth'].parentElement.hidden,false);
             const before = snapshot().preferences.controls;
             elements['plot-zoom'].value = level; elements['plot-zoom'].fire('change');
             for (let time = 0; time < 800; time += 16) plot.advance(time);
@@ -104,9 +106,9 @@ test('HF-Zoom gilt in beiden Fenstern; Audiomenues enthalten keinen Zoom und gem
             open(id);
             for (const field of fields) {
                 const before = snapshot().preferences.controls;
-                const value = field.endsWith('speed') ? 'slow' : field.endsWith('averaging') ? '2.5' : field.endsWith('palette') ? 'fire' : field.endsWith('resolution') ? '16384' : field.endsWith('view') ? '3d' : field.endsWith('angle') ? '25' : 'Infinity';
+                const value = field === 'bandwidth' ? '120000' : field === 'plot-hardware-bandwidth' ? '600000' : field.endsWith('speed') ? 'slow' : field.endsWith('averaging') ? '2.5' : field.endsWith('palette') ? 'fire' : field.endsWith('resolution') ? '16384' : field.endsWith('view') ? '3d' : field.endsWith('angle') ? '25' : 'Infinity';
                 elements[field].value = value; elements[field].fire('change');
-                assert.deepEqual(stored().preferences.controls, { ...before, [field]: field.endsWith('angle') ? Number(value) : value });
+                assert.deepEqual(stored().preferences.controls, { ...before, [field === 'plot-hardware-bandwidth' ? 'hardware-bandwidth' : field]: field === 'bandwidth' || field.endsWith('angle') ? Number(value) : value });
             }
         }
         const restored = parseBackup(JSON.stringify(stored()), createBackup({}));

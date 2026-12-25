@@ -1,6 +1,12 @@
 // Erklaerungen fuer alle sichtbaren Einstellungen beider USB-Empfaenger.
 import { extraLanguages, helpTexts } from './translations-eu.js';
 export const receiverHelp = [
+    { id:'hardware-bandwidth', label:'Bandbreite', text:{
+        de:'Auto wählt das kleinste Hardwarefilter, das die eingestellte Filterbreite abdeckt. Der Wert in Klammern zeigt die Auswahl. Schmale Filter dämpfen auch die Ränder der Anzeige. Bei Direct Sampling, KiwiSDR und Testsignal ist das Tunerfilter inaktiv.',
+        en:'Auto selects the narrowest hardware filter that covers the signal passband. The selected width appears in parentheses. Narrow filters attenuate the edges of the display. Direct sampling, KiwiSDR and test signals bypass the tuner.',
+        fr:'Auto choisit le filtre matériel le plus étroit couvrant le signal. La largeur apparaît entre parenthèses. Les bords de l’affichage peuvent être atténués. Filtre inactif en échantillonnage direct, avec KiwiSDR et le signal de test.',
+        it:'Auto sceglie il filtro hardware più stretto che copre il segnale. La larghezza è indicata tra parentesi. I bordi dello spettro possono risultare attenuati. Filtro inattivo con campionamento diretto, KiwiSDR e segnale di prova.'
+    } },
     {
         "id": "usb-select-device",
         "label": "Gerät wechseln",
@@ -125,10 +131,10 @@ export const receiverHelp = [
         "id": "sample-rate",
         "label": "Abtastrate",
         "text": {
-            "de": "Bestimmt, wie viel HF-Spektrum der Empfänger gleichzeitig liefert. Höhere Werte zeigen einen breiteren Frequenzbereich und benötigen mehr USB-Daten und Rechenleistung. DAB verwendet 2,048 MS/s. Der RSPduo unterstützt bis 10 MS/s und Hardwarefilter bis 8 MHz.",
-            "en": "Determines how much RF spectrum the receiver supplies at once. Higher values show a wider range and require more USB data and processing. DAB uses 2.048 MS/s. The RSPduo supports up to 10 MS/s and hardware filters up to 8 MHz.",
-            "fr": "Détermine la largeur du spectre HF fourni simultanément. Une valeur plus élevée élargit la plage et demande plus de données USB et de calcul. Le DAB utilise 2,048 Méch/s. Le RSPduo prend en charge jusqu’à 10 Méch/s et des filtres matériels jusqu’à 8 MHz.",
-            "it": "Determina quanto spettro RF fornisce il ricevitore contemporaneamente. Valori maggiori mostrano una gamma più ampia e richiedono più dati USB e calcoli. Il DAB usa 2,048 MS/s. Il RSPduo supporta fino a 10 MS/s e filtri hardware fino a 8 MHz."
+            "de": "Die Abtastrate folgt dem sichtbaren Frequenzbereich. Eine manuelle Auswahl setzt die Anzeigebreite. Höhere Werte zeigen einen breiteren Frequenzbereich und benötigen mehr USB-Daten und Rechenleistung. DAB verwendet 2,048 MS/s. Der RSPduo unterstützt bis 10 MS/s und Hardwarefilter bis 8 MHz.",
+            "en": "The sample rate follows the displayed frequency range. Manual selection sets the displayed span. Higher values show a wider range and require more USB data and processing. DAB uses 2.048 MS/s. The RSPduo supports up to 10 MS/s and hardware filters up to 8 MHz.",
+            "fr": "La fréquence d’échantillonnage suit la plage affichée. Une sélection manuelle règle cette plage. Une valeur plus élevée élargit la plage et demande plus de données USB et de calcul. Le DAB utilise 2,048 Méch/s. Le RSPduo prend en charge jusqu’à 10 Méch/s et des filtres matériels jusqu’à 8 MHz.",
+            "it": "La frequenza di campionamento segue la banda visualizzata. La selezione manuale regola questa banda. Valori maggiori mostrano una gamma più ampia e richiedono più dati USB e calcoli. Il DAB usa 2,048 MS/s. Il RSPduo supporta fino a 10 MS/s e filtri hardware fino a 8 MHz."
         }
     },
     {
@@ -357,37 +363,37 @@ export const modeHelp = [
     {
         mode: 'NBFM', selector: '.mode[data-mode="NBFM"]',
         text: {
-            de: 'Schmalband-FM für analogen Sprechfunk. Empfangsfilterbandbreite: {bandwidth}, unter „Betriebsart“ wählbar. Ein schmalerer Filter verringert Rauschen und Nachbarkanäle, kann aber die Sprache verzerren.',
-            en: 'Narrowband FM for analogue voice radio. Receive filter bandwidth: {bandwidth}, selectable in the mode panel. A narrower filter reduces noise and adjacent channels but may distort speech.',
-            fr: 'FM étroite pour les communications vocales analogiques. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Mode. Un filtre étroit réduit le bruit mais peut déformer la voix.',
-            it: 'FM stretta per comunicazioni vocali analogiche. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Modalità. Un filtro stretto riduce il rumore ma può distorcere la voce.'
+            de: 'Schmalband-FM für analogen Sprechfunk. Empfangsfilterbandbreite: {bandwidth}, per Rechtsklick im Spektrum oder Wasserfall wählbar. Ein schmalerer Filter verringert Rauschen und Nachbarkanäle, kann aber die Sprache verzerren.',
+            en: 'Narrowband FM for analogue voice radio. Receive filter bandwidth: {bandwidth}, selectable by right-clicking the spectrum or waterfall. A narrower filter reduces noise and adjacent channels but may distort speech.',
+            fr: 'FM étroite pour les communications vocales analogiques. Largeur du filtre de réception : {bandwidth}, réglable par clic droit sur le spectre ou la cascade. Un filtre étroit réduit le bruit mais peut déformer la voix.',
+            it: 'FM stretta per comunicazioni vocali analogiche. Larghezza del filtro di ricezione: {bandwidth}, selezionabile con il tasto destro sullo spettro o sulla cascata. Un filtro stretto riduce il rumore ma può distorcere la voce.'
         }
     },
     {
         mode: 'AM', selector: '.mode[data-mode="AM"]',
         text: {
-            de: 'Amplitudenmodulation für Lang-, Mittel- und Kurzwellenrundfunk sowie analogen Flugfunk. Empfangsfilterbandbreite: {bandwidth}, unter „Betriebsart“ wählbar. Schmaler hilft bei Störungen, breiter erhält mehr Höhen im Ton.',
-            en: 'Amplitude modulation for longwave, mediumwave and shortwave broadcasts and analogue airband voice. Receive filter bandwidth: {bandwidth}, selectable in the mode panel. Narrower reduces interference; wider preserves more treble.',
-            fr: 'Modulation d’amplitude pour la radiodiffusion GO, PO et OC et la voix aéronautique analogique. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Mode. Étroit réduit les interférences ; large conserve davantage d’aigus.',
-            it: 'Modulazione di ampiezza per onde lunghe, medie e corte e voce aeronautica analogica. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Modalità. Un filtro stretto riduce le interferenze; uno largo conserva più acuti.'
+            de: 'Amplitudenmodulation für Lang-, Mittel- und Kurzwellenrundfunk sowie analogen Flugfunk. Empfangsfilterbandbreite: {bandwidth}, per Rechtsklick im Spektrum oder Wasserfall wählbar. Schmaler hilft bei Störungen, breiter erhält mehr Höhen im Ton.',
+            en: 'Amplitude modulation for longwave, mediumwave and shortwave broadcasts and analogue airband voice. Receive filter bandwidth: {bandwidth}, selectable by right-clicking the spectrum or waterfall. Narrower reduces interference; wider preserves more treble.',
+            fr: 'Modulation d’amplitude pour la radiodiffusion GO, PO et OC et la voix aéronautique analogique. Largeur du filtre de réception : {bandwidth}, réglable par clic droit sur le spectre ou la cascade. Étroit réduit les interférences ; large conserve davantage d’aigus.',
+            it: 'Modulazione di ampiezza per onde lunghe, medie e corte e voce aeronautica analogica. Larghezza del filtro di ricezione: {bandwidth}, selezionabile con il tasto destro sullo spettro o sulla cascata. Un filtro stretto riduce le interferenze; uno largo conserva più acuti.'
         }
     },
     {
         mode: 'USB', selector: '.mode[data-mode="USB"]',
         text: {
-            de: 'Oberes Seitenband für SSB-Sprechfunk und passende Datensignale. Gemeint ist die Modulationsart, nicht der USB-Anschluss. Empfangsfilterbandbreite: {bandwidth}, unter „Betriebsart“ wählbar.',
-            en: 'Upper sideband for SSB voice and compatible data signals. This means the modulation mode, not a USB port. Receive filter bandwidth: {bandwidth}, selectable in the mode panel.',
-            fr: 'Bande latérale supérieure pour la voix BLU et les signaux de données compatibles. Il s’agit du mode de modulation, pas du port USB. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Mode.',
-            it: 'Banda laterale superiore per voce SSB e segnali dati compatibili. Indica il modo di modulazione, non la porta USB. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Modalità.'
+            de: 'Oberes Seitenband für SSB-Sprechfunk und passende Datensignale. Gemeint ist die Modulationsart, nicht der USB-Anschluss. Empfangsfilterbandbreite: {bandwidth}, per Rechtsklick im Spektrum oder Wasserfall wählbar.',
+            en: 'Upper sideband for SSB voice and compatible data signals. This means the modulation mode, not a USB port. Receive filter bandwidth: {bandwidth}, selectable by right-clicking the spectrum or waterfall.',
+            fr: 'Bande latérale supérieure pour la voix BLU et les signaux de données compatibles. Il s’agit du mode de modulation, pas du port USB. Largeur du filtre de réception : {bandwidth}, réglable par clic droit sur le spectre ou la cascade.',
+            it: 'Banda laterale superiore per voce SSB e segnali dati compatibili. Indica il modo di modulazione, non la porta USB. Larghezza del filtro di ricezione: {bandwidth}, selezionabile con il tasto destro sullo spettro o sulla cascata.'
         }
     },
     {
         mode: 'LSB', selector: '.mode[data-mode="LSB"]',
         text: {
-            de: 'Unteres Seitenband für SSB-Sprechfunk und passende Datensignale. Die Gegenstation muss dieselbe Seitenbandlage verwenden. Empfangsfilterbandbreite: {bandwidth}, unter „Betriebsart“ wählbar.',
-            en: 'Lower sideband for SSB voice and compatible data signals. The sideband must match the transmitting station. Receive filter bandwidth: {bandwidth}, selectable in the mode panel.',
-            fr: 'Bande latérale inférieure pour la voix BLU et les données compatibles. La bande latérale doit correspondre à celle de la station émettrice. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Mode.',
-            it: 'Banda laterale inferiore per voce SSB e segnali dati compatibili. La banda laterale deve corrispondere a quella della stazione trasmittente. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Modalità.'
+            de: 'Unteres Seitenband für SSB-Sprechfunk und passende Datensignale. Die Gegenstation muss dieselbe Seitenbandlage verwenden. Empfangsfilterbandbreite: {bandwidth}, per Rechtsklick im Spektrum oder Wasserfall wählbar.',
+            en: 'Lower sideband for SSB voice and compatible data signals. The sideband must match the transmitting station. Receive filter bandwidth: {bandwidth}, selectable by right-clicking the spectrum or waterfall.',
+            fr: 'Bande latérale inférieure pour la voix BLU et les données compatibles. La bande latérale doit correspondre à celle de la station émettrice. Largeur du filtre de réception : {bandwidth}, réglable par clic droit sur le spectre ou la cascade.',
+            it: 'Banda laterale inferiore per voce SSB e segnali dati compatibili. La banda laterale deve corrispondere a quella della stazione trasmittente. Larghezza del filtro di ricezione: {bandwidth}, selezionabile con il tasto destro sullo spettro o sulla cascata.'
         }
     },
     {

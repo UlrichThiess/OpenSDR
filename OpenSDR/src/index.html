@@ -178,7 +178,6 @@
           <label id="frequency-editor" class="frequency-field frequency-editor" hidden><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" autocomplete="off" spellcheck="false" data-help="MHz eingeben · Enter: übernehmen · Escape: abbrechen" /><span>MHz</span></label>
         </div>
         <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="RTTY" aria-pressed="false">RTTY</button><button class="mode" type="button" data-mode="FT4/FT8" aria-pressed="false">FT4 / FT8</button><button class="mode" type="button" data-mode="SSTV" aria-pressed="false">SSTV</button><button class="mode" type="button" data-mode="DCF77" aria-pressed="false">DCF77</button><button class="mode" type="button" data-mode="DGNSS" aria-pressed="false">DGNSS</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button><button class="mode" type="button" data-mode="DVB" aria-pressed="false">DVB</button></div>
-          <label class="select-control">Filterbreite<select id="bandwidth"></select></label>
         </div>
       </section>
 
@@ -219,7 +218,9 @@
           </div>
         </section>
 
-        <aside class="controls-card" id="receiver-controls" aria-label="Empfangseinstellungen" hidden><div class="controls-title"><h2>Empfänger</h2></div>
+        <aside class="controls-card" aria-label="Empfangseinstellungen"><div class="controls-title"><h2>Empfänger</h2></div>
+          <label class="select-control" id="hardware-row">Bandbreite<select id="hardware-bandwidth"><option value="0">Auto</option></select></label>
+          <div id="receiver-controls" hidden>
           <input id="usb-receiver" type="hidden" value="rtl" />
           <div class="control-row" id="usb-device-row"><output id="usb-device">USB · kein Gerät ausgewählt</output><button id="usb-select-device" type="button" class="filter-reset">Gerät wechseln</button></div>
           <output id="kiwi-receiver-info" hidden></output>
@@ -255,7 +256,7 @@
           <label class="select-control">UKW-Deemphasis<select id="deemphasis"><option value="50">50 µs</option><option value="75">75 µs</option></select></label>
           <label class="number-control">CW-Tonhöhe <span>Hz</span><input id="cw-tone" type="number" min="300" max="1200" step="50" value="600" /></label>
           <label class="select-control">Puffer / Latenz<select id="buffers-per-second"><option value="10">Groß · ca. 100 ms / Block</option><option value="20" selected>Normal · ca. 50 ms / Block</option><option value="40">Klein · ca. 25 ms / Block</option></select></label>
-          <div class="control-divider"></div><div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div></aside>
+          <div class="control-divider"></div><div class="control-stack volume-control"><div class="range-heading"><label for="volume">Lautstärke</label><output id="volume-output">55 %</output></div><input id="volume" type="range" min="0" max="100" value="55" /></div></div></aside>
       <section class="dab-card" aria-label="DAB / DAB+">
         <span id="dab-count" class="panel-count" data-help="DAB-Programme" hidden></span>
         <div class="dab-controls"><label for="dab-channel">Kanal</label><select id="dab-channel"><option value="">—</option></select><button id="dab-search" type="button">Suchen</button></div>
@@ -510,6 +511,7 @@
       <label for="favorite-name">Name</label><input id="favorite-name" name="name" type="text" maxlength="32" required autofocus autocomplete="off" />
       <label for="favorite-frequency">Frequenz (MHz)</label><input id="favorite-frequency" name="frequency" type="text" inputmode="decimal" required autocomplete="off" spellcheck="false" />
       <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="RTTY">RTTY</option><option value="FT4/FT8">FT4 / FT8</option><option value="FT4">FT4</option><option value="FT8">FT8</option><option value="SSTV">SSTV</option><option value="DCF77">DCF77</option><option value="DGNSS">DGNSS</option><option value="DAB">DAB/DAB+</option><option value="DVB">DVB-T / T2</option></select>
+      <label for="favorite-hardware-bandwidth">Hardware-Bandbreite</label><select id="favorite-hardware-bandwidth" name="hardware-bandwidth"></select>
       <label for="favorite-bandwidth">Filterbreite</label><select id="favorite-bandwidth" name="bandwidth"></select>
       <div class="favorite-actions"><button class="button button-primary" type="submit" value="save">Speichern</button><button class="button button-quiet" type="submit" value="cancel" formnovalidate>Abbrechen</button></div>
     </form>
@@ -575,6 +577,8 @@
 
   <div id="plot-menu" class="plot-menu" role="dialog" aria-labelledby="plot-menu-title" hidden>
     <div class="plot-menu-heading"><strong id="plot-menu-title">Diagrammeinstellungen</strong><button id="plot-menu-close" class="plot-menu-close" type="button" data-help="Menü schließen" aria-label="Menü schließen">×</button></div>
+    <label>Filterbreite <select id="bandwidth"></select></label>
+    <label>Hardware-Bandbreite <select id="plot-hardware-bandwidth"></select></label>
     <label>Ansicht <select id="spectrum-view" aria-label="Spektrumansicht"><option value="2d" selected>2D</option><option value="3d">3D</option></select></label>
     <label>Fluchtpunkt (°) <input id="spectrum-angle" type="number" min="-45" max="45" step="1" value="0" aria-label="Fluchtpunkt des Signalspektrums" disabled /></label>
     <label>Ansicht <select id="audio-spectrum-view" aria-label="Spektrumansicht"><option value="2d" selected>2D</option><option value="3d">3D</option></select></label>

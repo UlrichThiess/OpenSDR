@@ -502,8 +502,11 @@ main { padding: 6px 0; min-width: 0; }
 .settings-body .mode { min-width: 0; padding: 9px 5px; }
 .settings-body .mode[data-mode="FT4/FT8"] { white-space: nowrap; padding-inline: 1px; }
 .settings-body .mode-block > .section-label { display: none; }
-.mode-card .select-control { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; margin: 0; }
-.mode-card #bandwidth { flex: 1 1 85px; min-width: 0; margin: 0; }
+#receiver-controls:not([hidden]) { display: contents; }
+#hardware-row { display: grid; grid-template-columns: min(112px, 42%) minmax(0, 1fr); align-items: center; gap: 8px; }
+#hardware-bandwidth { width: 100%; margin-top: 0; min-width: 0; }
+#plot-menu > label > select { flex-shrink: 0; }
+#plot-menu { width: 312px; }
 .settings-body .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; border: 0; border-radius: 0; background: none; padding: 0; }
 .settings-body .presets-card { padding: 8px 0 0; margin: 0; border: 0; border-radius: 0; background: none; gap: 7px; }
 .settings-body .presets-card h2 { display: none; }
@@ -932,6 +935,10 @@ main { padding: 6px 0; min-width: 0; }
 /* Das Filter liegt fest ueber den Messdaten, ausserhalb des laufenden Wasserfalls. */
 .rf-passband { grid-area: 2 / 1; position: relative; z-index: 1; min-width: 0; min-height: 0; overflow: hidden; pointer-events: none; }
 .waterfall-chart .rf-passband { grid-row: 1; }
+.rf-passband[data-perspective] > span { display: none; }
+.rf-passband > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rf-passband > svg path:first-child { fill: #71deed1c; }
+.rf-passband > svg path:last-child { fill: none; stroke: #90e9f4dc; stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .rf-passband > span { position: absolute; inset: 0 calc(100% - var(--high)) 0 var(--low); background: #71deed1c; }
 .rf-passband > span::before, .rf-passband > span::after {
     content: ""; position: absolute; inset-block: 0; width: 1px; background: #90e9f4dc; box-shadow: 0 0 2px #001627ba;

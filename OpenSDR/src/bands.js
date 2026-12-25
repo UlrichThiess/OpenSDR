@@ -125,11 +125,11 @@ export function matchingBands(group, query = '', region = '1', country = 'DE') {
         `${bandGroups[band.group]} ${t(bandGroups[band.group])} ${band.name} ${bandName(band)} ${bandRange(band)} ${band.note} ${t(band.note)}`.toLocaleLowerCase(locale).includes(word)));
 }
 export const bandCenter = band => band.tuneHz ?? Math.round((band.low + band.high) / 2);
-export function bandSettings(band, sampleRate) {
+export function bandSettings(band, sampleRate, maxFactor = 32) {
     if (!bandAvailable(band)) return null;
     const span = (band.high - band.low) * 1.1;
     return { hz: bandCenter(band), mode: band.mode,
-        zoom: Math.max(0, Math.min(5, Math.floor(Math.log2(sampleRate / span) * 2) / 2)),
+        zoom: Math.max(0, Math.min(Math.log2(maxFactor), Math.floor(Math.log2(sampleRate / span) * 2) / 2)),
         partial: span > sampleRate };
 }
 

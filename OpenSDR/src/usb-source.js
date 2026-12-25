@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
-import { RtlSource } from '@jtarrio/webrtlsdr/radio.js';
+import { FilteredRtlSource } from './rtl-filter.js';
 import { RTL2832U } from '@jtarrio/webrtlsdr/rtlsdr.js';
 import { receiverKey } from './receiver-profiles.js';
 import { RSP_FILTERS, isRspDuo } from './rsp-usb.js';
@@ -11,8 +11,8 @@ export function usbReceiverType(device) {
     if (device.vendorId === 0x0bda && [0x2832, 0x2838].includes(device.productId)) return 'rtl';
     throw new Error('Dieses USB-Gerät wird nicht unterstützt.');
 }
-async function openRtl(device) {
-    try { await device.open(); return new RtlSource(await RTL2832U.open(device)); }
+async function openRtl(device, getWidth) {
+    try { await device.open(); return new FilteredRtlSource(await RTL2832U.open(device), getWidth); }
     catch (error) { await device.close().catch(() => {}); throw error; }
 }
 export class UsbReceiverProvider {
@@ -41,6 +41,6 @@ export class UsbReceiverProvider {
     async get() {
         if (!this.device) throw new Error('Bitte „Empfang starten“ anklicken und ein USB-Gerät auswählen.');
         // Hier niemals requestDevice aufrufen: Die Radio-Warteschlange hat keine Benutzeraktion.
-        return this.kind === 'sdrplay' ? this.rsp.get() : this.createRtl(this.device);
+        return this.kind === 'sdrplay' ? this.rsp.get() : this.createRtl(this.device, this.getWidth);
     }
 }

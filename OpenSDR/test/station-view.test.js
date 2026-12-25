@@ -245,7 +245,7 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
     const main = read('main.js');
     const code = main.slice(main.indexOf('const stationBands ='), main.indexOf('function updateStationSchedule(')) +
         main.slice(main.indexOf('function wireStationBands('), main.indexOf('function updateScopeControls('));
-    const state = { hz:225648000, zoom:4, frequencyOffset:.15, mode:'DAB' }, rfZoom = createRfZoom(state, () => {});
+    const state = { hz:225648000, zoom:4, frequencyOffset:.15, mode:'DAB', rf:{reference:()=>Number($('sample-rate').value)} }, rfZoom = createRfZoom(state, () => {});
     const fields = {}, $ = id => fields[id] ??= { value:'', dataset:{} };
     const area = $('station-area'), button = $('station-band');
     button.parentElement = { dataset:{} };

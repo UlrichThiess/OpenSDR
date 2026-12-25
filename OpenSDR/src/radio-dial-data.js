@@ -301,6 +301,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
         const group = groups.get(hz) || [];
         const target = { hz: tuneHz, mode, service, station, dialName: name, width, ...(favorite?.rttySettings && {rttySettings:favorite.rttySettings}),
+            ...(favorite?.hardwareBandwidth != null && {hardwareBandwidth:favorite.hardwareBandwidth}),
             ...(favorite?.rxBandwidth && {rxBandwidth:favorite.rxBandwidth}) };
         // Listenfavoriten erst in mergeStations mit den Sendern aller Quellen
         // abgleichen. Auch bei gleichem Namen darf der Favorit den Sender nicht ersetzen.
@@ -524,6 +525,7 @@ export function localStationRows({ worldAir, region, country, areas, coverage, r
                     width, sites: sites?.get(detail), live: rank === 9 ? live.name : '', pi: rank === 9 ? live.pi : '', favorite: rank === 7, demo: rank === 8,
                     khz: target.hz / 1000, mode: target.mode, service: target.service,
                     ...(target.rttySettings && {rttySettings:target.rttySettings}),
+                    ...(target.hardwareBandwidth != null && {hardwareBandwidth:target.hardwareBandwidth}),
                     ...(target.rxBandwidth && {rxBandwidth:target.rxBandwidth}),
                     country: europe.includes(country) && (air || marine || fm || target.mode === 'DAB' || target.mode === 'DVB' || target.mode === null) ? origin : '',
                     language: '', alias: name, channel });
