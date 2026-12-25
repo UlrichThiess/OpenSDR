@@ -922,6 +922,23 @@ main { padding: 6px 0; min-width: 0; }
 #rf-spectrum-section:has(#kiwi-spectrum-status:not([hidden])) #spectrum { opacity: .35; }
 .rf-card .waterfall-chart { grid-template-rows: minmax(0, 1fr); }
 #waterfall.dial-target:not(.panning) { cursor: pointer; }
+/* Das Filter liegt fest ueber den Messdaten, ausserhalb des laufenden Wasserfalls. */
+.rf-passband { grid-area: 2 / 1; position: relative; z-index: 1; min-width: 0; min-height: 0; overflow: hidden; pointer-events: none; }
+.waterfall-chart .rf-passband { grid-row: 1; }
+.rf-passband > span { position: absolute; inset: 0 calc(100% - var(--high)) 0 var(--low); background: #71deed1c; }
+.rf-passband > span::before, .rf-passband > span::after {
+    content: ""; position: absolute; inset-block: 0; width: 1px; background: #90e9f4dc; box-shadow: 0 0 2px #001627ba;
+}
+.rf-passband > span::before { right: max(50%, 100% - 1px); }
+.rf-passband > span::after { left: max(50%, 100% - 1px); }
+.rf-passband[data-edge="low"] { --edge: var(--low); }
+.rf-passband[data-edge="high"] { --edge: var(--high); }
+.rf-passband[data-edge]::after {
+    content: attr(data-width); position: absolute; top: 5px; left: clamp(42px, var(--edge), 100% - 42px);
+    transform: translateX(-50%); padding: 3px 6px; border-radius: 4px; background: #0b1c28ed;
+    color: #b6f3fb; font: 600 12px ui-monospace, monospace; white-space: nowrap;
+}
+.rf-card :is(#spectrum,#waterfall):is(.filter-edge:not(.dial-target),.filter-resizing) { cursor: ew-resize; }
 #radio-dial { width: 100%; height: min(100%, 220px); align-self: end; min-width: 0; min-height: 0; z-index: 2; pointer-events: none; }
 #radio-dial[hidden], #radio-dial-search[hidden] { display: none; }
 .rf-card .waterfall-chart canvas, .rf-card .waterfall-legend { grid-row: 1; }

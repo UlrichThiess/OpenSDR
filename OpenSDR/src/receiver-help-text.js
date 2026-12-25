@@ -125,10 +125,10 @@ export const receiverHelp = [
         "id": "bandwidth",
         "label": "Filterbreite",
         "text": {
-            "de": "Bestimmt die Breite des Empfangsfilters um den abgestimmten Sender. Schmaler unterdrückt mehr Nachbarkanäle und Rauschen, kann aber Nutzsignal abschneiden. Bei WFM und DAB ist die Breite fest vorgegeben.",
-            "en": "Sets the receive filter width around the tuned station. Narrower filters reject more adjacent signals and noise but may cut the wanted signal. WFM and DAB use a fixed width.",
-            "fr": "Définit la largeur du filtre autour de la station reçue. Un filtre étroit réduit le bruit et les canaux voisins, mais peut couper le signal utile. Largeur fixe en WFM et DAB.",
-            "it": "Imposta la larghezza del filtro attorno alla stazione sintonizzata. Filtri stretti riducono rumore e canali adiacenti, ma possono tagliare il segnale utile. WFM e DAB usano una larghezza fissa."
+            "de": "Das Empfangsfilter ist in Spektrum und Wasserfall hellblau markiert. Ein Doppelpfeil zeigt, welche Grenze sich ziehen lässt. Esc bricht das Ziehen ab. Schmalere Filter verringern Störungen, können aber Teile des Signals abschneiden.",
+            "en": "The receive filter is shaded light blue in the spectrum and waterfall. A double arrow marks an adjustable edge. Esc cancels the drag. Narrower filters reduce interference but may cut off part of the signal.",
+            "fr": "Le filtre de réception apparaît en bleu clair dans le spectre et la cascade. Une double flèche indique une limite réglable. Échap annule le déplacement. Un filtre plus étroit réduit les interférences mais peut couper une partie du signal.",
+            "it": "Il filtro di ricezione è evidenziato in azzurro nello spettro e nella cascata. Una doppia freccia indica un bordo regolabile. Esc annulla il trascinamento. Un filtro più stretto riduce le interferenze ma può tagliare parte del segnale."
         }
     },
     {

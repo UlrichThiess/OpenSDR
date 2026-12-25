@@ -1,0 +1,108 @@
+import { isFtMode } from './ft8/modes.js';
+import { sstvScheme } from './sstv/channels.js';
+
+export const kiwiBandwidth = width => Math.max(100, Math.min(10000, width));
+
+// HF-Grenzen relativ zur Abstimmfrequenz. Der Hoerton bei CW und RTTY
+// entsteht erst beim Demodulieren und verschiebt den Empfangsbereich nicht.
+export function filterOffsets(mode, width, kiwi = false) {
+    if (kiwi) width = kiwiBandwidth(width);
+    if (mode === 'USB' || isFtMode(mode)) return { low: kiwi ? 100 : 0, high: width };
+    if (mode === 'LSB') return { low: -width, high: kiwi ? -100 : 0 };
+    return { low: -width / 2, high: width / 2 };
+}
+
+export function passbandPosition({ mode, hz, kiwi, bounds }, width) {
+    const scheme = mode === 'SSTV' ? sstvScheme(hz) : mode;
+    const { low, high } = filterOffsets(scheme, width, kiwi);
+    const span = bounds.max - bounds.min;
+    const center = hz - bounds.min;
+    // Unbeschnittene Positionen: Am Rand eines gezoomten Ausschnitts
+    // darf keine kuenstliche Filtergrenze entstehen.
+    return { left: (center+low)/span, right: (center+high)/span, span,
+        side: high <= 0 ? -1 : low >= 0 ? 1 : 0 };
+}
+
+export function passbandEdge({ left, right, side }, x, pixels, tolerance = 5) {
+    if (!(pixels > 0)) return 0;
+    const lower = side !== 1 && left >= 0 && left <= 1 ? Math.abs(x-left)*pixels : Infinity;
+    const upper = side !== -1 && right >= 0 && right <= 1 ? Math.abs(x-right)*pixels : Infinity;
+    if (Math.min(lower,upper) > tolerance) return 0;
+    return lower < upper ? -1 : 1;
+}
+
+// Bei kleinem Zoom liegen z.B. mehrere CW-Stufen in einem einzigen Pixel.
+// Den Ziehweg dann strecken, damit jede Stufe einzeln erreichbar bleibt.
+export function draggedBandwidth({ widths, initial, edge, pixelsPerHz }, deltaX) {
+    const distance = edge * deltaX, direction = Math.sign(distance);
+    let index = widths.indexOf(initial), travel = 0;
+    if (index < 0 || !direction) return initial;
+    while (widths[index+direction] !== undefined) {
+        const step = Math.max(6, Math.abs(widths[index+direction]-widths[index])*pixelsPerHz);
+        if (Math.abs(distance) < travel+step/2) break;
+        travel += step;
+        index += direction;
+    }
+    return widths[index];
+}
+
+export function initRfPassband(charts, field, read) {
+    const layers = charts.map(chart => {
+        const layer = document.createElement('div');
+        layer.className = 'rf-passband';
+        layer.setAttribute('aria-hidden','true');
+        layer.append(document.createElement('span'));
+        chart.parentElement.append(layer);
+        return layer;
+    });
+    let last, active;
+    const position = () => passbandPosition(read(), Number(field.value));
+    function refresh() {
+        const band = position();
+        if (last?.left === band.left && last.right === band.right) return;
+        last = band;
+        for (const layer of layers) {
+            layer.style.setProperty('--low', band.left*100+'%');
+            layer.style.setProperty('--high', band.right*100+'%');
+        }
+    }
+    function hit(chart, x, touch = false) {
+        if (field.disabled || field.options.length<2) return 0;
+        return passbandEdge(position(),x,chart.clientWidth,touch ? 10 : 5);
+    }
+    function hover(chart, x) {
+        chart.classList.toggle('filter-edge', x != null && !active && !!hit(chart,x));
+    }
+    function begin(chart, x, touch) {
+        if (active) return;
+        const edge = hit(chart,x,touch);
+        if (!edge) return;
+        const { side, span } = position();
+        const layer = layers[charts.indexOf(chart)];
+        const { mode, kiwi } = read();
+        active = { chart, layer, mode, kiwi, edge, initial: Number(field.value),
+            widths: Array.from(field.options, option=>Number(option.value)),
+            pixelsPerHz: chart.clientWidth/span/(side ? 1 : 2) };
+        chart.classList.add('filter-resizing');
+        layer.dataset.edge = edge<0 ? 'low' : 'high';
+        layer.dataset.width = field.selectedOptions[0].text;
+        return active;
+    }
+    function resize(drag, deltaX) {
+        const { mode, kiwi } = read();
+        if (drag !== active || mode !== drag.mode || kiwi !== drag.kiwi || field.disabled) return;
+        const width = draggedBandwidth(drag,deltaX);
+        if (width === Number(field.value)) return;
+        field.value = String(width);
+        field.dispatchEvent(new Event('change', { bubbles:true }));
+        drag.layer.dataset.width = field.selectedOptions[0].text;
+        refresh();
+    }
+    function finish(drag) {
+        drag.chart.classList.remove('filter-resizing','filter-edge');
+        delete drag.layer.dataset.edge;
+        delete drag.layer.dataset.width;
+        active = null;
+    }
+    return { refresh, hover, begin, resize, finish };
+}

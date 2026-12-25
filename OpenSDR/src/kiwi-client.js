@@ -1,3 +1,4 @@
+import { filterOffsets } from './rf-passband.js';
 import { dgnssTone, dgnssWidth } from './dgnss/decoder.js';
 import { dcfTone, dcfWidth } from './dcf77/decoder.js';
 import { sstvScheme } from './sstv/channels.js';
@@ -16,10 +17,10 @@ export function kiwiTuning(hz, mode, bandwidth, cw = 600) {
     if (mode === 'DGNSS') { mode = 'CW'; cw = dgnssTone; bandwidth = dgnssWidth; }
     if (mode === 'DCF77') { mode = 'CW'; cw = dcfTone; bandwidth = dcfWidth; }
     if (mode === 'RTTY') { mode = 'CW'; cw = rttyTone; }
-    const width = Math.min(10000, Math.max(100, Number(bandwidth) || 3000));
-    const low = mode === 'USB' ? 100 : mode === 'LSB' ? -width : mode === 'CW' ? cw - width / 2 : -width / 2;
-    const high = mode === 'USB' ? width : mode === 'LSB' ? -100 : mode === 'CW' ? cw + width / 2 : width / 2;
-    const carrier = mode === 'CW' ? hz - cw : hz;
+    const offsets = filterOffsets(mode, Number(bandwidth) || 3000, true);
+    const shift = mode === 'CW' ? Number(cw) : 0;
+    const low = shift+offsets.low, high = shift+offsets.high;
+    const carrier = hz-shift;
     return `SET mod=${mode === 'NBFM' ? 'nbfm' : mode.toLowerCase()} low_cut=${Math.round(low)} high_cut=${Math.round(high)} freq=${(carrier / 1000).toFixed(3)}`;
 }
 

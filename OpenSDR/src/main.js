@@ -49,6 +49,7 @@ import { initSpectrumPerspective } from './spectrum-perspective.js';
 import { PerformanceDiagnostics } from './performance-diagnostics.js';
 import { APP_VERSION } from './version.js';
 import { createRfZoom, resolutionForZoom } from './plot-zoom.js';
+import { initRfPassband, kiwiBandwidth } from './rf-passband.js';
 import { rfFrequencyBounds, wireRfFrequency } from './rf-frequency.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { WaterfallRow } from './waterfall-row.js';
@@ -647,8 +648,8 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     $('deemphasis').disabled = mode !== 'WBFM';
     $('cw-tone').disabled = mode !== 'CW';
     $('bandwidth').disabled = digital || autoPassband(mode) || !params.hasBandwidth();
-    $('bandwidth').replaceChildren(...bandwidthOptions[mode].filter(hz => !isKiwi() || hz <= 10000).map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
-    $('bandwidth').value = String(tv ? DVB_RATE : digital ? 1536000 : isKiwi() ? Math.min(10000, params.getBandwidth()) : params.getBandwidth());
+    $('bandwidth').replaceChildren(...bandwidthOptions[mode].filter(hz => !isKiwi() || kiwiBandwidth(hz) === hz).map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
+    $('bandwidth').value = String(tv ? DVB_RATE : digital ? 1536000 : isKiwi() ? kiwiBandwidth(params.getBandwidth()) : params.getBandwidth());
     if (!$('bandwidth').value) $('bandwidth').selectedIndex = 0;
     updateReceptionPanels();
     if (autoPassband(previousMode) && !autoPassband(mode)) audioFilterFavorites?.setDecoder(null);
@@ -1699,9 +1700,10 @@ function shiftHistory(deltaHz) {
 function wireChart(canvas) {
     let drag = null;
     let frame = null;
-    const applyPan = () => {
+    const applyDrag = () => {
         frame = null;
         if (!drag?.moved) return;
+        if (drag.filter) return rfPassband.resize(drag.filter, drag.x - drag.startX);
         const hz = panFrequency(drag.hz, drag.x - drag.startX, drag.width, drag.span, drag.step);
         if (hz !== state.hz) tune(hz);
     };
@@ -1714,22 +1716,29 @@ function wireChart(canvas) {
             drag.target = radioDial.target((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
             if (drag.target && event.ctrlKey) { drag = null; return; }
         }
-        canvas.setPointerCapture(event.pointerId); canvas.classList.add('panning');
+        // Senderbeschriftungen in der Radioskala behalten ihren eigenen Klick.
+        if (!drag.target) drag.filter = rfPassband.begin(canvas, (event.clientX-rect.left)/rect.width, event.pointerType==='touch');
+        if (drag.filter) canvas.focus({preventScroll:true});
+        else canvas.classList.add('panning');
+        canvas.setPointerCapture(event.pointerId);
         event.preventDefault();
     });
     const move = event => {
         drag.x = event.clientX;
-        if (Math.abs(drag.x - drag.startX) >= 4) drag.moved = true;
-        if (drag.moved && frame === null) frame = requestAnimationFrame(applyPan);
+        if (drag.filter || Math.abs(drag.x - drag.startX) >= 4) drag.moved = true;
+        if (drag.moved && frame === null) frame = requestAnimationFrame(applyDrag);
     };
     const finish = (event, cancel = false) => {
         if (drag?.id !== event.pointerId) return;
         if (frame !== null) cancelAnimationFrame(frame);
         frame = null;
-        if (!cancel) {
+        if (drag.filter) {
+            rfPassband.resize(drag.filter, cancel ? 0 : event.clientX-drag.startX);
+            rfPassband.finish(drag.filter);
+        } else if (!cancel) {
             drag.x = event.clientX;
             if (Math.abs(drag.x - drag.startX) >= 4) drag.moved = true;
-            if (drag.moved) applyPan();
+            if (drag.moved) applyDrag();
             else if (drag.target) {
                 if (Math.abs(event.clientY - drag.startY) < 4) {
                     tunePreset(drag.target);
@@ -2284,6 +2293,7 @@ function loop(time) {
     if (moving || drawing) paintCharts();
     if (visible) waterfallMotion.frame(time, waterfallClock.speed, state.playing);
     if (moving || drawing) {
+        rfPassband.refresh();
         for (const cursor of rfCursors) cursor.refresh();
         if (drawing && measuring) performanceDiagnostics.mark('Signal + Wasserfall');
     }
@@ -2397,6 +2407,9 @@ audioFilterFavorites = initAudioFilterFavorites({ initial: preferences.audioFilt
     onChange: persistPreferences, onGrow: extra => layout.growPanel('audio', extra), onMinimum: height => layout.setPanelMinimum('audio', height) });
 audioFilterFavorites.setRtty(rtty.profile);
 if (autoPassband(state.mode)) audioFilterFavorites.setDecoder(state.mode);
+const rfPassband = initRfPassband([$('spectrum'), $('waterfall')], $('bandwidth'), () => ({
+    mode: state.mode, hz: state.pan?.hz ?? state.hz, kiwi: isKiwi(), bounds: plotBounds()
+}));
 plotMenu = initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
 rc28 = initRc28({
@@ -2414,7 +2427,11 @@ radioDial = initRadioDial({
     read: () => ({ ...radioData(), hz: state.pan?.hz ?? state.hz, bounds: plotBounds(), center: locatorCenter($('band-locator').value),
         currentOnly: $('station-now').checked, now: $('station-now').checked ? selectedDate() : new Date() })
 });
-const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', onLeave: id === 'waterfall' ? radioDial.leave : undefined, read: (x, y) => {
+const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', onLeave: () => {
+    rfPassband.hover($(id), null);
+    if (id === 'waterfall') radioDial.leave();
+}, read: (x, y) => {
+    rfPassband.hover($(id), x);
     const bounds = plotBounds(), frequency = position => bounds.min + position * (bounds.max - bounds.min);
     if (id === 'waterfall') return { frequency: frequency(x), detail: radioDial.detail(x, y), ...waterfallSamples.read(
         x * waterfallSamples.width, waterfallMotion.sampleY(y, $(id).clientHeight, waterfallSamples.height)) };

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.5.0.17 – Empfangsfilter in Spektrum und Wasserfall
+
+- Zwei senkrechte Linien und eine leichte Einfärbung zeigen den Empfangsbereich. Ein Doppelpfeil kennzeichnet verschiebbare Grenzen. Beim Ziehen erscheint die Filterbreite.
+- Das Filter rastet in den verfügbaren Stufen ein. Die Abstimmfrequenz bleibt unverändert. Escape stellt während des Ziehens die ursprüngliche Breite wieder her.
+- Die CW-Auswahl für KiwiSDR beginnt bei 100 Hz, entsprechend der bereits verwendeten Mindestbreite.
+
 ## 2.5.0.16 – Weniger Fehlzeichen bei CW
 
 - Der CW-Decoder prüft Tonreinheit, Pegel und Frequenz über mehrere Tastungen. Einzelne Störimpulse und schmalbandiges Rauschen lösen dadurch seltener eine Textausgabe aus.
