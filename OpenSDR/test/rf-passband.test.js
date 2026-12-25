@@ -77,7 +77,7 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
     field.value='6000';
     const changes=[], tuned=[];
     field.addEventListener('change',()=>changes.push(field.value));
-    const rfPassband = initRfPassband(charts,field,()=>({hz,mode:'AM',bounds}));
+    const rfPassband = initRfPassband(charts,field,()=>({hz,mode:'AM',bounds}),()=>true);
     const layers = charts.map(c=>c.parentElement.children[0]);
     for (const layer of layers) layer.style={setProperty(name,value){this[name]=value;}};
     rfPassband.refresh();
@@ -110,4 +110,45 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
     window.fire('pointerup',{clientX:235});
     assert.deepEqual(tuned,['Station',hz+100,hz+200]);
     assert.deepEqual(changes,['10000','6000','3000']);
+}));
+
+test('Filtergrenzen nur im Empfang, auch nach Stopp beim Ziehen und Neustart bei gleicher Frequenz', () => withAxisDom(({Element}) => {
+    let playing = false;
+    const charts = ['spectrum','waterfall'].map(id=>{
+        const classes = new Set();
+        return {id, clientWidth:300, parentElement:new Element(), classList:{
+            add:name=>classes.add(name), remove:(...names)=>names.forEach(name=>classes.delete(name)),
+            toggle:(name,on)=>on ? classes.add(name) : classes.delete(name), contains:name=>classes.has(name)
+        }};
+    });
+    const field = { value:'6000', options:[{value:'3000'},{value:'6000'}], selectedOptions:[{text:'6 kHz'}] };
+    const band = initRfPassband(charts,field,()=>({hz,mode:'AM',bounds}),()=>playing);
+    const layers = charts.map(c=>c.parentElement.children[0]);
+    for (const layer of layers) layer.style={setProperty(name,value){this[name]=value;}};
+    const [spectrum, waterfall] = charts;
+    assert.ok(layers.every(layer=>layer.hidden));
+    band.refresh();
+    assert.equal(band.begin(spectrum,.4),undefined);
+    playing = true;
+    band.refresh();
+    assert.ok(layers.every(layer=>!layer.hidden));
+    band.hover(waterfall,.6);
+    assert.ok(waterfall.classList.contains('filter-edge'));
+    const drag = band.begin(spectrum,.4);
+    assert.ok(spectrum.classList.contains('filter-resizing'));
+    playing = false;
+    band.resize(drag,30);
+    band.refresh();
+    assert.ok(layers.every(layer=>layer.hidden && !layer.dataset.width));
+    assert.ok(!spectrum.classList.contains('filter-resizing'));
+    assert.ok(!waterfall.classList.contains('filter-edge'));
+    band.hover(waterfall,.6);
+    assert.ok(!waterfall.classList.contains('filter-edge'));
+    assert.equal(band.begin(waterfall,.6),undefined);
+    playing = true;
+    band.refresh();
+    band.resize(drag,30);
+    assert.equal(field.value,'6000');
+    assert.ok(layers.every(layer=>!layer.hidden && layer.style['--low']==='40%' && layer.style['--high']==='60%'));
+    assert.ok(band.begin(waterfall,.6));
 }));

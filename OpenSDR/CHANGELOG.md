@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.5.0.18 – Filteranzeige bei Empfangsstopp
+
+- Beim Empfangsstopp verschwinden die beiden Filterlinien und die Einfärbung aus Spektrum und Wasserfall. Beim Neustart erscheinen sie wieder mit der eingestellten Filterbreite.
+
 ## 2.5.0.17 – Empfangsfilter in Spektrum und Wasserfall
 
 - Zwei senkrechte Linien und eine leichte Einfärbung zeigen den Empfangsbereich. Ein Doppelpfeil kennzeichnet verschiebbare Grenzen. Beim Ziehen erscheint die Filterbreite.

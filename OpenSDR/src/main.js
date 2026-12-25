@@ -2409,7 +2409,7 @@ audioFilterFavorites.setRtty(rtty.profile);
 if (autoPassband(state.mode)) audioFilterFavorites.setDecoder(state.mode);
 const rfPassband = initRfPassband([$('spectrum'), $('waterfall')], $('bandwidth'), () => ({
     mode: state.mode, hz: state.pan?.hz ?? state.hz, kiwi: isKiwi(), bounds: plotBounds()
-}));
+}), () => state.playing && !state.busy);
 plotMenu = initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });
 wireControls();
 rc28 = initRc28({

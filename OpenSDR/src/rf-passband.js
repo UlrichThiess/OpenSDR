@@ -46,10 +46,11 @@ export function draggedBandwidth({ widths, initial, edge, pixelsPerHz }, deltaX)
     return widths[index];
 }
 
-export function initRfPassband(charts, field, read) {
+export function initRfPassband(charts, field, read, receiving) {
     const layers = charts.map(chart => {
         const layer = document.createElement('div');
         layer.className = 'rf-passband';
+        layer.hidden = true;
         layer.setAttribute('aria-hidden','true');
         layer.append(document.createElement('span'));
         chart.parentElement.append(layer);
@@ -58,16 +59,26 @@ export function initRfPassband(charts, field, read) {
     let last, active;
     const position = () => passbandPosition(read(), Number(field.value));
     function refresh() {
+        if (!receiving()) {
+            if (active) finish(active);
+            if (last) {
+                for (const layer of layers) layer.hidden = true;
+                for (const chart of charts) chart.classList.remove('filter-edge');
+                last = null;
+            }
+            return;
+        }
         const band = position();
         if (last?.left === band.left && last.right === band.right) return;
         last = band;
         for (const layer of layers) {
+            if (layer.hidden) layer.hidden = false;
             layer.style.setProperty('--low', band.left*100+'%');
             layer.style.setProperty('--high', band.right*100+'%');
         }
     }
     function hit(chart, x, touch = false) {
-        if (field.disabled || field.options.length<2) return 0;
+        if (!receiving() || field.disabled || field.options.length<2) return 0;
         return passbandEdge(position(),x,chart.clientWidth,touch ? 10 : 5);
     }
     function hover(chart, x) {
@@ -89,8 +100,9 @@ export function initRfPassband(charts, field, read) {
         return active;
     }
     function resize(drag, deltaX) {
+        if (drag !== active || !receiving() || field.disabled) return;
         const { mode, kiwi } = read();
-        if (drag !== active || mode !== drag.mode || kiwi !== drag.kiwi || field.disabled) return;
+        if (mode !== drag.mode || kiwi !== drag.kiwi) return;
         const width = draggedBandwidth(drag,deltaX);
         if (width === Number(field.value)) return;
         field.value = String(width);
@@ -99,6 +111,7 @@ export function initRfPassband(charts, field, read) {
         refresh();
     }
     function finish(drag) {
+        if (drag !== active) return;
         drag.chart.classList.remove('filter-resizing','filter-edge');
         delete drag.layer.dataset.edge;
         delete drag.layer.dataset.width;
