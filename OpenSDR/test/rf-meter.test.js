@@ -47,7 +47,14 @@ test('Start, Stop, alte Frequenzen und ausgebliebene IQ-Bloecke zeigen keinen al
     level.receiveSamples({ ...block, I: block.I.subarray(0, 100), Q: block.Q.subarray(0, 100) }, 100);
     assert.equal(level.read(values, config, 100).active, false);
     level.receiveSamples(block, 200);
-    close(level.read(values, config, 210).rmsDb, 20 * Math.log10(.2));
+    const reading=level.read(values, config, 210);
+    close(reading.rmsDb, 20 * Math.log10(.2));
+    for (const bandwidth of [120000,150000,165327,200000]) {
+        const adjusted=level.read(values,{...config,bandwidth},212);
+        assert.equal(adjusted.streamId,reading.streamId);
+        close(adjusted.rmsDb,reading.rmsDb);
+    }
+    assert.notEqual(level.read(values,{...config,mode:'AM'},213).streamId,reading.streamId);
     assert.equal(level.read(values, { ...config, receiving: false }, 210).active, false);
     assert.equal(level.read(values, { ...config, frequency: block.frequency + 100000 }, 210).active, false);
     assert.equal(level.read(values, config, 700).active, false);
@@ -64,7 +71,7 @@ test('HF- und Audio-Meter speichern ihre Darstellungsart unabhaengig, auch in JS
 
 test('HF-Anzeige zeichnet Balken und Zeiger, merkt Klicks und leert sich beim Stop', () => {
     const context = { labels: [], rectangles: [], arcs: 0, clearRect() { this.labels = []; this.rectangles = []; }, setTransform() {},
-        fillRect(x) { this.rectangles.push({ color: this.fillStyle, x }); },
+        fillRect(x,y,width) { this.rectangles.push({ color: this.fillStyle, x, width }); },
         createLinearGradient() { return { addColorStop() {} }; }, fillText(text) { this.labels.push(text); },
         beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, arc() { this.arcs++; } };
     const element = () => ({ value: '', dataset: {}, listeners: {}, attributes: {}, clientWidth: 300, clientHeight: 86,
@@ -89,7 +96,14 @@ test('HF-Anzeige zeichnet Balken und Zeiger, merkt Klicks und leert sich beim St
         assert.equal(marker(), position(-60));
         meter.paint({ active: true, rmsDb: -80, peakDb: -80, generation: 2 }, 1210);
         assert.equal(marker(), position(-80));
-        meter.paint({ active: false, rmsDb: -Infinity, generation: 2 }, 1220);
+        const bar = () => context.rectangles.find(rect => typeof rect.color === 'object')?.width;
+        meter.paint({ active:true, rmsDb:-30, peakDb:-30, streamId:'AM', generation:'AM/9000' }, 1460);
+        const before = bar();
+        assert.ok(before > 180);
+        meter.paint({ active:true, rmsDb:-40, peakDb:-40, streamId:'AM', generation:'AM/3600' }, 1470);
+        assert.equal(marker(), position(-40));
+        assert.ok(bar() > 0.95 * before);
+        meter.paint({ active: false, rmsDb: -Infinity, generation: 2 }, 1480);
         assert.equal(marker(), undefined);
         elements['rf-meter'].listeners.click();
         assert.equal(elements['rf-meter-mode'].value, 'needle'); assert.equal(writes, 1); assert.equal(context.arcs, 3);

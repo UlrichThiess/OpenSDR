@@ -1,5 +1,5 @@
 import { MIN_HZ, MAX_HZ } from '../src/frequency.js';
-import { selectBandwidth } from '../src/bandwidth.js';
+import { defaultFilterWidth, filterWidth, selectBandwidth, setFilterWidth } from '../src/bandwidth.js';
 import { isFtMode } from '../src/ft8/modes.js';
 import { isCatalog } from '../src/amateur.js';
 import test from 'node:test';
@@ -12,7 +12,7 @@ import { isFavoriteActive, normalizeFavorites, favoriteDetails } from '../src/fa
 import { initDabView } from '../src/dab-view.js';
 import { repeaterPreset, toggleRepeater } from '../src/repeaters.js';
 import { nearestDabChannel } from '../src/dab.js';
-import { dabStationRows, digitalSources, matchingStations, parseEibi, stationMode, stationCovers } from '../src/stations.js';
+import { stationWidth, dabStationRows, digitalSources, matchingStations, parseEibi, stationMode, stationCovers } from '../src/stations.js';
 import { createStationList, favoriteStationName } from '../src/station-list.js';
 import { sortStations } from '../src/station-view.js';
 import { dialEntries, dialPlan, localStationRows, stationWindow } from '../src/radio-dial-data.js';
@@ -94,6 +94,7 @@ function favoriteDialog(directory = [], extra = {}) {
     const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
     const fields = {}, $ = id => fields[id] ??= { value:'', checked:false, ownerDocument:{createElement:()=>({})}, replaceChildren(...options){this.options=options;}, setCustomValidity(){}, showModal(){} };
+    $('bandwidth').id='bandwidth';
     const state = { hz:6150000, mode:'AM', custom:favorites };
     const rds = { stationName:'RDS', reset(){} };
     const stationBands = new Map(), stationSelection = {area:'all', band:'all'};
@@ -104,7 +105,7 @@ function favoriteDialog(directory = [], extra = {}) {
         section('function selectedDigitalService(', 'function digitalStationElement(') +
         section('function stationFilters(', 'function renderStations(') +
         '({tunePreset, tune, openFavoriteDialog, draft:()=>favoriteDraft.preset})', {
-        MIN_HZ, activeMaxHz:()=>MAX_HZ, isFtMode, selectBandwidth, $, state, isCatalog, stationMode, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
+        MIN_HZ, activeMaxHz:()=>MAX_HZ, isFtMode, defaultFilterWidth, filterWidth, selectBandwidth, stationWidth, applyBandwidth:noop, $, state, isCatalog, stationMode, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
         renderStations:noop, renderDigits:noop, followStationBand:noop, setAxes:noop, persistPreferences:noop,
         isKiwi:()=>false, cancelDabSearch:noop, updateReceiverControls:noop, renderPresets:{refreshActive:noop},
         dabView:{setFrequency:noop,selectedName:()=>'DAB Radio'}, dvb:{setFrequency:noop,station:()=>({id:42,label:'TV'})},
@@ -288,10 +289,32 @@ test('Skala und Liste behalten das gewaehlte Relais beim Umschalten, manuelle Fr
     }
 });
 
+test('Senderliste und Radioskala setzen Auto auch bei gleicher Betriebsart und nach manuellem Ziehen',async()=>{
+    const applied=[];
+    const {api,$}=favoriteDialog([],{applyBandwidth:()=>applied.push(filterWidth($('bandwidth')))});
+    const field=$('bandwidth');
+    selectBandwidth(field,'AM',6150000,3600);
+    const station={station:'A',khz:6150,mode:'AM',width:9000,local:true};
+    await api.tunePreset({hz:6150000,mode:'AM',station,fromList:true});
+    assert.equal(field.value,'auto');
+    assert.equal(filterWidth(field),9000);
+    setFilterWidth(field,5170);
+    await api.tunePreset({hz:6160000,mode:'AM',dialName:'B',width:7000});
+    assert.equal(field.value,'auto');
+    assert.equal(filterWidth(field),7000);
+    api.openFavoriteDialog();
+    assert.equal(api.draft().rxBandwidth,7000);
+    const row={...station,rxBandwidth:10000};
+    await api.tunePreset({hz:6150000,mode:'AM',dialName:'A',width:9000,station:row});
+    await api.tunePreset({hz:6150000,mode:'AM',station:row,fromList:true});
+    assert.equal(field.value,'auto');
+    assert.deepEqual(applied,[9000,7000,10000]);
+});
+
 test('WFM-Favoriten stellen die individuelle Filterbreite auch ohne Wechsel der Betriebsart wieder her',async()=>{
     const restored=[];
     const {api,state,$}=favoriteDialog([],{
-        changeMode:(mode,bw)=>{ restored.push([mode,bw]); $('bandwidth').value=String(bw); }
+        applyBandwidth:()=>restored.push([state.mode,filterWidth($('bandwidth'))])
     });
     state.mode='WBFM'; state.hz=97500000;
     const hardware=[];

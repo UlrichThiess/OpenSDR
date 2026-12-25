@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
 import { receiverBandwidths } from '../src/receiver-profiles.js';
-import { selectBandwidth, setAnalogBandwidth, setFilterWidth } from '../src/bandwidth.js';
+import { filterWidth, selectBandwidth, setAnalogBandwidth, setFilterWidth, wireCustomWidth } from '../src/bandwidth.js';
 import { normalizeFavorites } from '../src/favorites.js';
 import { DigitalPassband } from '../src/digital-passband.js';
 import { WfmReceiver } from '../src/wfm.js';
@@ -149,12 +149,17 @@ test('Kontextmenue behaelt in allen Betriebsarten dieselben Filterbreiten und ge
     selectBandwidth(input,'AM',7100000);
     const presets=numeric();
     assert.deepEqual(presets,[...new Set(presets)].sort((a,b)=>a-b));
-    for (const hz of [50,250,500,2400,2800,3000,6000,9000,12500,15000,150000,200000,1536000,8000000])
-        assert.ok(presets.includes(hz));
+    const labels=()=>input.options.slice(1,-1).map(item=>item.textContent);
+    const expected=labels();
+    for (const label of ['600 Hz (CW)','1,8 kHz (SSB)','3,6 kHz (AM)','150 kHz (WFM)']) assert.ok(expected.includes(label));
+    assert.equal(expected.filter(name=>name.includes('WFM')).length,1);
     for (const mode of Object.keys(receiverBandwidths)) {
         const standard=selectBandwidth(input,mode,7100000);
         assert.deepEqual(numeric(),presets,mode);
-        for (const option of input.options.slice(0,-1)) {
+        assert.deepEqual(labels(),expected);
+        assert.equal(input.value,'auto');
+        assert.equal(filterWidth(input),standard);
+        for (const option of input.options.slice(1,-1)) {
             const hz=Number(option.value);
             assert.equal(option.disabled,hz<input.filterRange.min || hz>input.filterRange.max);
             if (hz===standard) assert.equal(option.disabled,false);
@@ -169,13 +174,37 @@ test('Kontextmenue behaelt in allen Betriebsarten dieselben Filterbreiten und ge
         assert.equal(input.value,String(custom+29));
         assert.equal(input.options.at(-1).value,'custom');
         assert.equal(normalizeFavorites([{mode,hz:7100000,name:'Filter',rxBandwidth:custom+29}])[0].rxBandwidth,custom+29);
-        setFilterWidth(input,standard);
+        setFilterWidth(input,'auto');
         assert.deepEqual(numeric(),presets);
     }
-    selectBandwidth(input,'AM',7100000,6000,true);
+    selectBandwidth(input,'AM',7100000,null,true);
     assert.deepEqual(numeric(),presets);
-    assert.ok(input.options.find(o=>o.value==='15000').disabled);
-    assert.ok(!input.options.find(o=>o.value==='9000').disabled);
+    assert.ok(input.options.find(o=>o.value==='150000').disabled);
+    assert.ok(!input.options.find(o=>o.value==='3600').disabled);
+});
+
+test('Auto, Richtwert und freies Ziehen behalten die Senderbreite und beachten die Empfaengergrenze',()=>{
+    const input=Object.assign(new EventTarget(),field(),{id:'bandwidth'});
+    wireCustomWidth(input);
+    const choose=value=>{
+        input.value=value;
+        input.dispatchEvent(new Event('change'));
+        return filterWidth(input);
+    };
+    assert.equal(selectBandwidth(input,'AM',6150000,null,false,Infinity,9000),9000);
+    assert.equal(input.options[0].textContent,'Auto (9 kHz)');
+    assert.equal(choose('3600'),3600);
+    assert.equal(input.filterRange.mode,'AM');
+    assert.equal(choose('12500'),12500);
+    assert.equal(input.filterRange.mode,'AM');
+    assert.equal(setFilterWidth(input,7421),7421);
+    assert.equal(choose('auto'),9000);
+    assert.equal(input.value,'auto');
+    assert.ok(!input.options.some(o=>o.value==='7421'));
+    assert.equal(selectBandwidth(input,'AM',6150000,null,true,Infinity,12500),10000);
+    assert.equal(input.options[0].textContent,'Auto (10 kHz)');
+    assert.equal(choose('3600'),3600);
+    assert.equal(choose('auto'),10000);
 });
 
 test('Breite Kanaele liefern in allen analogen Betriebsarten endliche Audiodaten bei 48 kHz',()=>{

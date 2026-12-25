@@ -1,4 +1,4 @@
-import { setFilterWidth } from './bandwidth.js';
+import { bandwidthLabel, filterWidth, setFilterWidth } from './bandwidth.js';
 import { isFtMode } from './ft8/modes.js';
 import { sstvScheme } from './sstv/channels.js';
 
@@ -50,7 +50,7 @@ export function initRfPassband(charts, field, read, receiving, save = () => {}) 
         return layer;
     });
     let last, active;
-    const position = () => passbandPosition(read(), Number(field.value));
+    const position = () => passbandPosition(read(), filterWidth(field));
     function refresh() {
         if (!receiving()) {
             if (active) finish(active);
@@ -62,7 +62,7 @@ export function initRfPassband(charts, field, read, receiving, save = () => {}) 
             return;
         }
         const view = read();
-        const band = passbandPosition(view, Number(field.value));
+        const band = passbandPosition(view, filterWidth(field));
         band.threeD = view.threeD;
         if (last?.left === band.left && last.right === band.right && last.threeD === band.threeD) return;
         if (band.threeD) {
@@ -93,11 +93,11 @@ export function initRfPassband(charts, field, read, receiving, save = () => {}) 
         const layer = layers[charts.indexOf(chart)];
         const { mode, kiwi } = read();
         const { min, max } = field.filterRange;
-        active = { chart, layer, mode, kiwi, edge, initial: Number(field.value), min, max,
+        active = { chart, layer, mode, kiwi, edge, initial: filterWidth(field), automatic: field.value === 'auto', min, max,
             pixelsPerHz: chart.clientWidth/span/(side ? 1 : 2) };
         chart.classList.add('filter-resizing');
         layer.dataset.edge = edge<0 ? 'low' : 'high';
-        layer.dataset.width = field.selectedOptions[0].text;
+        layer.dataset.width = bandwidthLabel(filterWidth(field));
         return active;
     }
     function resize(drag, deltaX) {
@@ -105,12 +105,13 @@ export function initRfPassband(charts, field, read, receiving, save = () => {}) 
         const { mode, kiwi } = read();
         if (mode !== drag.mode || kiwi !== drag.kiwi) return;
         const width = draggedBandwidth(drag,deltaX);
-        if (width === Number(field.value)) return;
-        setFilterWidth(field,width);
+        const restore = drag.automatic && width === drag.initial;
+        if (width === filterWidth(field) && (!restore || field.value === 'auto')) return;
+        setFilterWidth(field,restore ? 'auto' : width);
         // Filter live nachfuehren. Der globale change-Handler wuerde bei jeder
         // Mausbewegung alle Einstellungen in den Browserspeicher schreiben.
         field.dispatchEvent(new Event('change'));
-        drag.layer.dataset.width = field.selectedOptions[0].text;
+        drag.layer.dataset.width = bandwidthLabel(filterWidth(field));
         refresh();
     }
     function finish(drag) {
@@ -119,7 +120,7 @@ export function initRfPassband(charts, field, read, receiving, save = () => {}) 
         delete drag.layer.dataset.edge;
         delete drag.layer.dataset.width;
         active = null;
-        if (drag.initial !== Number(field.value) && drag.mode === read().mode) save();
+        if (drag.initial !== filterWidth(field) && drag.mode === read().mode) save();
     }
     return { refresh, hover, begin, resize, finish };
 }

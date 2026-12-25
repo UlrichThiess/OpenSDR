@@ -8,7 +8,8 @@ import { runInNewContext } from 'node:vm';
 import { createStationList, nearestStation } from '../src/station-list.js';
 import { stationBandHelp, stationBandName, stationCount, sortStations } from '../src/station-view.js';
 import { bandForStation, matchingBands, bandGroups } from '../src/bands.js';
-import { digitalSources, stationMode, stationCovers, searchFrequency, matchingStations, mergeStations, parseEibi, pirateObservations, parseFm } from '../src/stations.js';
+import { defaultFilterWidth, filterWidth, selectBandwidth } from '../src/bandwidth.js';
+import { digitalSources, stationMode, stationWidth, stationCovers, searchFrequency, matchingStations, mergeStations, parseEibi, pirateObservations, parseFm } from '../src/stations.js';
 import { withLongwave } from '../src/longwave.js';
 import { regionalStations } from '../src/repeaters.js';
 import { locatorRange } from '../src/locator.js';
@@ -577,14 +578,16 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     // Echte Klick- und Abstimmwege mit demselben Suchfeld und Bandplan pruefen.
     const section = (start, end) => main.slice(main.indexOf(start), main.indexOf(end, main.indexOf(start)));
     const noop = () => {};
+    Object.assign($('bandwidth'),{id:'bandwidth', ownerDocument:{createElement:element}});
     const actions = runInNewContext(section('async function tune(', 'function changeMode(') +
         section('async function tunePreset(', 'const favoriteBandPlan =') +
         section('function selectedDigitalService(', '// Skala und Senderliste') +
         '({stationElement, digitalStationElement, tune, tunePreset})', {
-        MIN_HZ, activeMaxHz:()=>MAX_HZ, frequencyWarning, isFtMode, $, state, stationMode, stationCovers, stationLanguageTime:new Date(), stationFocusHz:null,
+        MIN_HZ, activeMaxHz:()=>MAX_HZ, frequencyWarning, isFtMode, $, state, stationMode, stationWidth, stationCovers,
+        defaultFilterWidth, filterWidth, selectBandwidth, applyBandwidth:noop, stationLanguageTime:new Date(), stationFocusHz:null,
         document:{createElement:()=>({...element(),addEventListener(key,fn){this[key]=fn;}})},
         window:{scrollTo:noop}, stationCells:button=>button, locatorCenter:noop,
-        rtty:{sync:noop}, isKiwi:()=>false, showMessage:noop, t, receiverSource:()=>'demo', changeMode:(mode,width)=>{state.mode=mode; $('bandwidth').value=String(width);},
+        rtty:{sync:noop}, isKiwi:()=>false, showMessage:noop, t, receiverSource:()=>'demo', changeMode:(mode,width,hz,selection,preferred)=>{state.mode=mode; selectBandwidth($('bandwidth'),mode,hz,width,false,Infinity,preferred);},
         cancelDabSearch:noop, followStationBand:app.followStationBand, updateReceiverControls:noop,
         renderPresets:{refreshActive:noop}, dabView:null, dvb:{setFrequency:noop,station:noop,select:noop},
         dabScanner:{active:false}, selectDabService:noop, layout:{showPanel:noop},
@@ -877,14 +880,14 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.equal(ddh.rtty.baud,50);
     assert.deepEqual(directory.filter(r=>r.rtty).map(r=>[r.khz,r.rtty.shiftHz]), [[147.3,85],[11039,450],[14467.3,450]]);
     await actions.stationElement(ddh).click();
-    assert.deepEqual([state.hz,state.mode,$('bandwidth').value],[147300,'RTTY','250']);
+    assert.deepEqual([state.hz,state.mode,$('bandwidth').value,filterWidth($('bandwidth'))],[147300,'RTTY','auto',250]);
     const dial = dialEntries({ min:147299, max:147301, hz:147300, country:'DE', plan:dialPlan('1','DE'),
         index:stationIndex([ddh]), currentOnly:false }).find(r=>r.hz===147300);
     assert.match(dial.help,/147,3 kHz · RTTY \(DDH47, F1B, 50 Bd, 85 Hz Shift\) · 20 kW/);
     $('bandwidth').value='50';
     await actions.tunePreset(dial.target);
     assert.equal(state.tunedStation.rtty.call,'DDH47');
-    assert.deepEqual([state.hz,state.mode,$('bandwidth').value],[147300,'RTTY','250']);
+    assert.deepEqual([state.hz,state.mode,$('bandwidth').value,filterWidth($('bandwidth'))],[147300,'RTTY','auto',250]);
     assert.ok(await enter('147,3 kHz'));
     assert.equal(state.tunedStation?.rtty.bandwidthHz,250);
     assert.deepEqual([state.hz,state.mode],[147300,'RTTY']);

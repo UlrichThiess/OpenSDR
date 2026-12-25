@@ -5,9 +5,9 @@ import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 const ftWidths = [1800, 2400, 2800, 3000, 3600];
 export const receiverBandwidths = {
     WBFM: [60000, 80000, 100000, 120000, 150000, 180000, 200000, 220000], NBFM: [3000, 6000, 10000, 12500, 15000, 20000, 25000],
-    AM: [3000, 4500, 6000, 8000, 9000, 10000, 12000, 15000, 25000],
+    AM: [3000, 3600, 4500, 6000, 8000, 9000, 10000, 12000, 15000, 25000],
     USB: [500, 1800, 2400, 2800, 3000, 6000], LSB: [500, 1800, 2400, 2800, 3000, 6000],
-    CW: [50, 100, 250, 500, 1000], RTTY: [250, 500, 1000], SSTV: [3000, 6000, 10000, 15000],
+    CW: [50, 100, 250, 500, 600, 1000], RTTY: [250, 500, 1000], SSTV: [3000, 6000, 10000, 15000],
     DCF77: [100, 250, 500, 1000], DGNSS: [250, 500, 1000],
     'FT4/FT8': ftWidths, FT4: ftWidths, FT8: ftWidths,
     DAB: [1500000, 1536000, 1600000, 1750000, 1900000, 2048000], DVB: [7000000, 7500000, 7800000, 8000000]
@@ -68,7 +68,8 @@ export function updateReceiverProfile(profiles, key, controls, mode) {
         next['direct-sampling'] = previous.controls['direct-sampling'];
     } else next['sample-rate'] = controls['sample-rate'] ?? controls[rateField(kind)] ?? previous.controls['sample-rate'];
     const bandwidths = { ...previous.bandwidths };
-    if (validFilterWidth(mode,controls.bandwidth)) bandwidths[mode] = controls.bandwidth;
+    if (controls.bandwidth === null) delete bandwidths[mode];
+    else if (validFilterWidth(mode,controls.bandwidth)) bandwidths[mode] = controls.bandwidth;
     profiles.devices[key] = { controls: normalizeControls(next, kind), bandwidths };
 }
 export class ReceiverProfiles {

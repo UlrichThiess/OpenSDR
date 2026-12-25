@@ -1,3 +1,4 @@
+import { filterWidth } from '../bandwidth.js';
 import { language, t } from '../i18n.js';
 import { radioFrequency } from '../frequency.js';
 import { copyText } from '../clipboard.js';
@@ -114,7 +115,7 @@ export function initCw({ $, onCopy, onFirstText, stations }) {
             selected = state.tunedStation?.nav === 'NDB';
             if (!active && !running) return;
             const nextTone = Number($('cw-tone').value) || 600;
-            const nextWidth = Number($('bandwidth').value) || 500;
+            const nextWidth = filterWidth($('bandwidth')) || 500;
             const changed = active && (state.hz !== hz || receiver !== source || nextAm !== am);
             if (!changed && active === running && tone === nextTone && bandwidth === nextWidth) return;
             if (changed) {

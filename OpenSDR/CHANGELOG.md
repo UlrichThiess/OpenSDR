@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.5.0.27 – Automatische Filterbreite und Signalpegel
+
+- Senderliste und Radioskala übernehmen beim Anklicken die passende Filterbreite. Favoriten behalten ihre gespeicherte Breite.
+- „Auto“ zeigt die wirksame Breite in Klammern. Das Kontextmenü bietet in jeder Betriebsart dieselben beschrifteten Richtwerte. Die Auswahl ändert nur die Filterbreite.
+- Beim Verstellen der Filterbreite springen Balken und Zeiger nicht mehr auf den Skalenanfang zurück.
+
 ## 2.5.0.26 – Empfängerschalter und Filterbreite
 
 - Die Ein-/Aus-Schalter haben einen dünnen Rand. Nach dem Empfangsstopp bleibt das Empfängerfenster bei „Alle Fenster“ leer, sonst wird es ausgeblendet.

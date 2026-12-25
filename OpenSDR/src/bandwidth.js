@@ -6,70 +6,85 @@ import { isFtMode } from './ft8/modes.js';
 import { rttyCenter, rttyProfile } from './rtty.js';
 import { sstvWidth, sstvScheme } from './sstv/channels.js';
 
-const defaults = { WBFM:150000, NBFM:10000, AM:15000, USB:2800, LSB:2800, CW:50,
+// Ein Richtwert je Betriebsart, gleiche Breiten teilen sich einen Eintrag.
+// Die Auswahl aendert nur die Filterbreite, nicht den Demodulator.
+const presets = [
+    [dcfWidth,'DCF77'], [dgnssWidth,'RTTY / DGNSS'], [600,'CW'], [1800,'SSB'],
+    [3000,'FT4/FT8 / SSTV'], [3600,'AM'], [12500,'NFM'], [150000,'WFM'],
+    [1536000,'DAB'], [8000000,'DVB']
+];
+const defaults = { WBFM:150000, NBFM:12500, AM:3600, USB:1800, LSB:1800, CW:600,
     DCF77:dcfWidth, DGNSS:dgnssWidth, DAB:1536000, DVB:8000000 };
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits:6 });
-
-// Alle Betriebsarten zeigen im Kontextmenue dieselben Stufen, auch wenn
-// einzelne Werte ausserhalb des nutzbaren Empfangsbereichs liegen.
-const menuWidths = [50, 100, 250, 500, 1000, 1800, 2400, 2800, 3000, 4500, 6000, 9000,
-    10000, 12500, 15000, 25000, 60000, 100000, 120000, 150000, 180000, 200000,
-    1536000, 2048000, 7000000, 8000000];
-
-const presetsFor = (field, mode) => field.id === 'bandwidth' ? menuWidths : receiverBandwidths[mode];
 
 export function bandwidthLabel(hz) {
     if (hz >= 1e6) return number.format(hz/1e6) + ' MHz';
     return hz >= 1000 ? number.format(hz/1000) + ' kHz' : hz + ' Hz';
 }
 
-export function selectBandwidth(field, mode, hz, requested, kiwi = false, capacity = Infinity) {
+export function defaultFilterWidth(mode, hz) {
+    if (mode === 'SSTV') return sstvWidth(hz);
+    if (mode === 'RTTY') return rttyProfile(rttyCenter(hz)).bandwidthHz;
+    return isFtMode(mode) ? 3000 : defaults[mode];
+}
+
+// Der Menuewert "auto" ist kein Zahlenwert. Signalweg, Favoriten und
+// Anzeige brauchen stets die tatsaechlich wirksame Breite in Hertz.
+export function filterWidth(field) {
+    return field.value === 'auto' ? field.filterRange.width : Number(field.value);
+}
+
+export function selectBandwidth(field, mode, hz, requested, kiwi = false, capacity = Infinity, preferred) {
     const widths = receiverBandwidths[mode];
-    const standard = mode === 'SSTV' ? sstvWidth(hz) : mode === 'RTTY' ? rttyProfile(rttyCenter(hz)).bandwidthHz :
-        isFtMode(mode) ? 3000 : defaults[mode];
-    let width = validFilterWidth(mode, requested) ? requested : standard;
+    const menu = field.id === 'bandwidth';
     const side = singleSideband(mode === 'SSTV' ? sstvScheme(hz) : mode);
     const max = fixedChannel(mode) ? filterMaximum(mode) : Math.min(filterMaximum(mode),
         kiwi ? 10000 : Math.floor(capacity/(side ? 2 : 1)));
     const min = Math.max(kiwi ? 100 : 1, widths[0]);
-    width = Math.min(max,Math.max(min,width));
-    const available = presetsFor(field,mode).filter(w => field.id === 'bandwidth' || (w >= min && w <= max));
-    const extra = !available.includes(width);
-    if (extra) available.push(width);
-    const items = available.map(value => {
-        const option = field.ownerDocument.createElement('option');
-        option.textContent = bandwidthLabel(value);
-        option.value = String(value);
-        option.disabled = value < min || value > max;
-        return option;
-    });
-    const current = extra ? items.at(-1) : null;
-    if (field.id && min < max) {
-        const custom = field.ownerDocument.createElement('option');
-        custom.value = 'custom'; custom.textContent = 'Hz …';
-        items.push(custom);
+    const clamp = value => Math.min(max,Math.max(min,value));
+    const standard = preferred > 0 ? Math.round(preferred) : defaultFilterWidth(mode,hz);
+    const automatic = menu && !validFilterWidth(mode,requested);
+    const width = clamp(validFilterWidth(mode,requested) ? requested : standard);
+    const option = (value, label, disabled = false) => {
+        const node = field.ownerDocument.createElement('option');
+        node.textContent = label;
+        node.value = String(value);
+        node.disabled = disabled;
+        return node;
+    };
+    const items = menu ? [option('auto','Auto (' + bandwidthLabel(clamp(standard)) + ')'),
+        ...presets.map(([value,name])=>option(value,bandwidthLabel(value)+' ('+name+')',value<min || value>max))]
+        : widths.filter(value=>value>=min && value<=max).map(value=>option(value,bandwidthLabel(value)));
+    let current = null;
+    if (!automatic && !items.some(node=>node.value===String(width))) {
+        current = option(width,bandwidthLabel(width));
+        items.push(current);
     }
+    if (field.id && min < max) items.push(option('custom','Hz …'));
     field.replaceChildren(...items);
-    field.value = String(width);
+    field.value = automatic ? 'auto' : String(width);
     field.disabled = min >= max;
-    field.filterRange = { mode, hz, min, max, width, kiwi, capacity, current };
+    field.filterRange = { mode, hz, min, max, width, kiwi, capacity, current, preferred, automatic };
     return width;
 }
 
-// Beim Ziehen nur den einen freien Eintrag aktualisieren. Die Liste der
-// Standardbreiten bleibt unveraendert und waechst nicht mit jedem Mausereignis.
+// Beim Ziehen nur den freien Eintrag aktualisieren. Auto bleibt als eigene
+// Auswahl erhalten, auch wenn die manuelle Breite mit Auto uebereinstimmt.
 export function setFilterWidth(field, width) {
     const range = field.filterRange;
     if (range) {
-        width = Math.min(range.max, Math.max(range.min, width));
-        const extra = !presetsFor(field,range.mode).includes(width);
-        if (extra !== !!range.current) {
-            return selectBandwidth(field,range.mode,range.hz,width,range.kiwi,range.capacity);
+        const automatic = width === 'auto';
+        if (!automatic) width = Math.min(range.max, Math.max(range.min, width));
+        const extra = field.id === 'bandwidth' ? !presets.some(([hz])=>hz===width)
+            : !receiverBandwidths[range.mode].includes(width);
+        if (automatic || extra !== !!range.current) {
+            return selectBandwidth(field,range.mode,range.hz,width,range.kiwi,range.capacity,range.preferred);
         }
         if (extra) {
             range.current.value = String(width);
             range.current.textContent = bandwidthLabel(width);
         }
+        range.automatic = false;
         range.width = width;
     }
     field.value = String(width);
@@ -82,11 +97,13 @@ export function wireCustomWidth(field) {
         const range = field.filterRange;
         if (!range) return;
         if (field.value !== 'custom') {
-            if (range.width !== Number(field.value)) setFilterWidth(field, Number(field.value));
+            if (field.value === 'auto') {
+                if (!range.automatic) setFilterWidth(field,'auto');
+            } else if (range.automatic || range.width !== Number(field.value)) setFilterWidth(field, Number(field.value));
             return;
         }
         event.stopImmediatePropagation();
-        field.value = String(range.width);
+        field.value = range.automatic ? 'auto' : String(range.width);
         const input = field.ownerDocument.createElement('input');
         input.type = 'number'; input.min = range.min; input.max = range.max;
         input.step = 1; input.value = range.width;
@@ -100,7 +117,7 @@ export function wireCustomWidth(field) {
             input.onblur = null;
             input.remove(); field.hidden = false;
             if (save && field.filterRange === range && width >= range.min && width <= range.max &&
-                Number.isInteger(width) && width !== range.width) {
+                Number.isInteger(width) && (range.automatic || width !== range.width)) {
                 setFilterWidth(field,width);
                 field.dispatchEvent(new Event('change',{bubbles:true}));
             }

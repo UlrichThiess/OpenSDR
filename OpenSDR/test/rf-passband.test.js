@@ -35,8 +35,8 @@ test('KiwiSDR zeigt genau die gesendeten Grenzen einschliesslich Tonversatz und 
         assert.equal(Math.round(bounds.min+left*span), Math.round(Number(carrier)*1000)+Number(low));
         assert.equal(Math.round(bounds.min+right*span), Math.round(Number(carrier)*1000)+Number(high));
     }
-    assert.deepEqual(receiverBandwidths.CW.filter(w=>kiwiBandwidth(w)===w),[100,250,500,1000]);
-    assert.deepEqual(receiverBandwidths.AM.filter(w=>kiwiBandwidth(w)===w),[3000,4500,6000,8000,9000,10000]);
+    assert.deepEqual(receiverBandwidths.CW.filter(w=>kiwiBandwidth(w)===w),[100,250,500,600,1000]);
+    assert.deepEqual(receiverBandwidths.AM.filter(w=>kiwiBandwidth(w)===w),[3000,3600,4500,6000,8000,9000,10000]);
 });
 
 test('Nur echte verschiebbare Flanken reagieren, auch bei Zoom und seitlichem Ausschnitt', () => {
@@ -78,11 +78,11 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
     const field = Object.assign(new EventTarget(),{id:'bandwidth',
         ownerDocument:{createElement:()=>({get text(){return this.textContent;}})},
         replaceChildren(...options){this.options=options;}});
-    selectBandwidth(field,'AM',hz,6000,false,2400000);
+    selectBandwidth(field,'AM',hz,null,false,2400000,6000);
     const menuLength = field.options.length;
     wireCustomWidth(field);
     Object.defineProperty(field,'selectedOptions',{get:()=>field.options.filter(o=>o.value===field.value)});
-    field.value='6000';
+    assert.equal(field.value,'auto');
     const changes=[], tuned=[], saved=[];
     field.addEventListener('change',event=>{
         assert.equal(event.bubbles,false);
@@ -108,7 +108,7 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
     assert.equal(field.value,'9800');
     assert.equal(field.options.length, menuLength+1);
     spectrum.fire('keydown',{key:'Escape'});
-    assert.deepEqual(changes,['9800','6000']);
+    assert.deepEqual(changes,['9800','auto']);
     assert.deepEqual(saved,[]);
     assert.equal(field.options.length, menuLength);
     assert.equal(layers[0].dataset.width,undefined);
@@ -124,7 +124,7 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
     spectrum.fire('pointerdown',{clientX:235,clientY:120});
     window.fire('pointerup',{clientX:235});
     assert.deepEqual(tuned,['Station',hz+100,hz+200]);
-    assert.deepEqual(changes,['9800','6000','3000']);
+    assert.deepEqual(changes,['9800','auto','3000']);
     assert.deepEqual(saved,['3000']);
 }));
 

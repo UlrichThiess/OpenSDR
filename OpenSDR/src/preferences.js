@@ -147,6 +147,8 @@ export function normalizePreferences(value, now = new Date()) {
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         followNow, controls, kiwiReceivers, kiwiSelection: normalizeKiwiSelection(config.kiwiSelection), muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),
+        ...(Number.isInteger(config.autoFilterHz) && config.autoFilterHz > 0 && config.autoFilterHz <= 8000000
+            ? { autoFilterHz:config.autoFilterHz } : {}),
         receiverProfiles: normalizeReceiverProfiles(config.receiverProfiles),
         audioFilter: normalizeAudioFilter(config.audioFilter),
         audioFilterFavorites: normalizeAudioFilterFavorites(config.audioFilterFavorites),

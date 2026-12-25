@@ -32,8 +32,9 @@ export class RfLevel {
         const active = receiving && this.frequency === frequency && this.count >= spectrum.length && now - this.updatedAt < 500;
         const scheme = mode === 'SSTV' ? sstvScheme(frequency) : mode;
         const rmsDb = active ? channelLevel(spectrum, rate, bandwidth, scheme) : -Infinity;
+        const streamId = `${this.generation}/${frequency}/${rate}/${mode}`;
         return { active, rmsDb, peakDb: rmsDb, clipped: active && rmsDb >= 0,
-            generation: `${this.generation}/${frequency}/${rate}/${bandwidth}/${mode}` };
+            streamId, generation: `${streamId}/${bandwidth}` };
     }
 }
 
@@ -43,7 +44,7 @@ export function initRfMeter(mode, onChange) {
     type.value = mode === 'needle' ? 'needle' : 'bar';
     const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const peak = new MeterPeakHold();
-    let displayed = -120, last = null, generation, reading = { active: false, rmsDb: -Infinity };
+    let displayed = -120, last = null, reading = { active: false, rmsDb: -Infinity };
     const updateButton = () => {
         const hint = type.value === 'needle' ? t('Pegelanzeige: Zeiger. Klicken für Balken.') : t('Pegelanzeige: Balken. Klicken für Zeiger.');
         button.dataset.help = `${reading.unit === 'dBm' ? 'KiwiSDR · dBm' : t('Signalpegel innerhalb der Filterbreite in dBFS')} · ${hint}`;
@@ -51,9 +52,14 @@ export function initRfMeter(mode, onChange) {
     };
     function paint(next = reading, now = performance.now()) {
         const unitChanged = reading.unit !== next.unit;
+        if (reading.generation !== next.generation) {
+            // Der Spitzenwert gilt nur fuer die bisherige Filterbreite.
+            // Bei gleichem Empfangsstrom laufen Balken und Zeiger weiter.
+            peak.reset();
+            if (next.streamId == null || next.streamId !== reading.streamId) displayed = -120;
+        }
         reading = next;
         if (unitChanged) updateButton();
-        if (generation !== reading.generation) { generation = reading.generation; peak.reset(); displayed = -120; }
         const peakDb = peak.update(reading.peakDb, now, reading.active);
         const target = reading.active ? Math.max(-120, Math.min(0, reading.rmsDb)) : -120;
         const dt = last === null ? .1 : Math.max(0, Math.min(.25, (now - last) / 1000)); last = now;
