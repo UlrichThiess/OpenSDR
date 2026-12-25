@@ -139,8 +139,8 @@ test('Zusaetzlicher HFCC-Sendeplatz ist zur selben UTC-Zeit in Skala und Senderl
 test('Eine 60-m-Bandwahl, getrennte Rundfunkbereiche und die fuenf Zeitzeichensender', () => {
     const bands = matchingBands('sw');
     const band = bands.find(b=>b.id==='sw-60');
-    assert.deepEqual(stationBandHelp(band).split('\n'),['60 m Tropenband','4,750 MHz - 4,995 MHz',
-        '5,005 MHz - 5,060 MHz','4,995 MHz - 5,005 MHz · Normalfrequenzen und Zeitzeichen']);
+    assert.deepEqual(stationBandHelp(band).split('\n'),['60 m Tropenband','4,750 MHz - 4,995 MHz','60,06 m – 63,158 m',
+        '5,005 MHz - 5,060 MHz','59,289 m – 59,94 m','4,995 MHz - 5,005 MHz · Normalfrequenzen und Zeitzeichen','59,94 m – 60,06 m']);
     for (const id of ['sw-60a','sw-60b']) assert.equal(normalizePreferences({controls:{'station-band':id}}).controls['station-band'],'sw-60');
     for (const hz of [4750000,4995000,5005000,5060000]) assert.equal(bandForStation(bands,hz,'AM').id,'sw-60');
     assert.equal(bandForStation(bands,5000000,'AM'),undefined);

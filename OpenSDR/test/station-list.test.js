@@ -418,26 +418,32 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     });
     app.updateStationBands();
     const choose = (group, id) => app.setStationBands(group, id);
-    assert.deepEqual(area.options.map(o=>o.value), ['all','sw','longwave','ham','beacons','dx','sat','air','fax','drm','bos','personal','broadcast','marine','utility','pirate']);
+    assert.deepEqual(area.options.map(o=>o.value), ['all','sw','frequency','ham','dx','sat','air','fax','drm','bos','personal','broadcast','marine','utility','pirate']);
     assert.equal(selector.value,'all');
     app.renderStations();
     const total = result.length;
     assert.ok(total > 10000 && total < directory.length);
-    choose('longwave','vlf');
+    choose('frequency','vlf');
     app.renderStations();
     assert.ok(result.some(row=>row.station==='SAQ Grimeton'));
     assert.ok(result.every(row=>row.khz>=3 && row.khz<=30));
     assert.equal($('station-language-heading').textContent,'Betriebsart');
     const vlfCount = result.length;
-    choose('longwave','lf');
+    choose('frequency','lf');
     app.renderStations();
     assert.ok(result.some(row=>row.mode==='DCF77'));
     assert.ok(result.some(row=>row.station==='ALS162 Allouis'));
     assert.ok(result.every(row=>row.khz>30 && row.khz<=300));
     const lfCount = result.length;
-    choose('longwave');
-    app.renderStations();
-    assert.equal(result.length,vlfCount + lfCount);
+    assert.ok(vlfCount && lfCount);
+    for (const [id,low,high] of [['mf',300,3000],['vhf',30000,300000],['uhf',300000,3000000]]) {
+        choose('frequency',id);
+        app.renderStations();
+        assert.ok(result.length && result.every(row=>row.khz>=low && row.khz<=high),id);
+        const found = matchingStations(directory,{query:id,currentOnly:false});
+        assert.equal(result.length,found.length,id);
+        assert.deepEqual([...result].map(row=>row.station),found.map(row=>row.station),id);
+    }
     choose('broadcast','lw');
     app.renderStations();
     assert.ok(result.some(row=>row.station.includes('Jedynka')));
@@ -511,10 +517,9 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     assert.equal($('station-utc').hidden,true);
     assert.equal(result.length,total);
-    choose('beacons');
+    choose('ham','ham-40');
     app.renderStations();
-    assert.equal(result.length,4);
-    assert.ok(result.every(row=>row.band==='beacons'));
+    assert.equal(result.filter(row=>row.band==='beacons').length,4);
     state.dxSpots=[{band:'dx',khz:7120,station:'DX1ABC',local:true},{band:'dx',khz:14250,station:'DX2ABC',local:true}];
     choose('dx','dx-20');
     app.renderStations();
@@ -786,7 +791,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     await actions.stationElement(result[0]).click();
     assert.equal(selector.value,'all','Ohne Suche bleibt die Gesamtliste erhalten');
-    for (const [group,band] of [['dx','dx-17'],['beacons','beacons-20'],['ham','ham-40']]) {
+    for (const [group,band] of [['dx','dx-17'],['frequency','vhf'],['ham','ham-40']]) {
         choose(group,band);
         manual('BBC');
         assert.deepEqual([area.value,selector.value,selector.textContent],['all','all','Alle']);

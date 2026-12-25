@@ -89,12 +89,14 @@ test('Kataloge aendern die automatische Bandwahl und den regionalen Plan nicht',
     const bands = [...catalogBands, ...matchingBands('all','','1','DE')];
     assert.equal(bandForStation(bands,7.1e6,'LSB').id,'ham-40');
     assert.equal(bandForStation(bands,7.28e6,'USB','dx').id,'dx-40');
-    assert.equal(bandForStation(bands,902.2e6,'CW','beacons').id,'beacons-33cm');
-    for (const area of ['beacons','dx']) {
-        const controls = {'station-area':area,'station-band':area+'-20'};
+    assert.ok(!bands.some(band=>band.group==='beacons'));
+    assert.equal(bandForStation(bands,902.2e6,'CW','beacons').id,'uhf');
+    assert.equal(bandForStation(bands,14.1e6,'CW','beacons').id,'ham-20');
+    for (const [area,band,group,id] of [['beacons','beacons-20','ham','ham-20'],['longwave','lf','frequency','lf'],['dx','dx-20','dx','dx-20'],['frequency','uhf','frequency','uhf']]) {
+        const controls = {'station-area':area,'station-band':band};
         const saved = normalizePreferences({ controls }).controls;
-        assert.equal(saved['station-area'],area);
-        assert.equal(saved['station-band'],area+'-20');
+        assert.equal(saved['station-area'],group);
+        assert.equal(saved['station-band'],id);
     }
 });
 

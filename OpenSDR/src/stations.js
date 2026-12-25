@@ -1,4 +1,5 @@
 import { t } from './i18n.js';
+import { frequencyBands, inBroadcastBand } from './bands.js';
 import { dwdSignal } from './rtty.js';
 import { eibiLanguage, eibiTarget } from './eibi-codes.js';
 import sites from './eibi-sites.json' with { type: 'json' };
@@ -178,8 +179,8 @@ export function stationMatcher(query) {
     if (frequency) return frequency;
     // Erst jede einzelne Sendung pruefen, dann ihre Zeiten zusammenfassen.
     const terms = text.split(/\s+/).map(term => {
-        if (term === 'lf' || term === 'vlf') return row => term === 'lf' ?
-            row.khz > 30 && row.khz <= 300 : row.khz >= 3 && row.khz <= 30;
+        const band = frequencyBands.get(term);
+        if (band) return row => inBroadcastBand(band, Math.round(row.khz * 1000));
         const check = frequencyMatch(term);
         const whole = term.length === 1 || /^(cb|dab|bos|\d+)$/.test(term);
         return (row, haystack) => (whole ? haystack.includes(' ' + term + ' ') : haystack.includes(term)) || !!check?.(row);

@@ -100,8 +100,12 @@ test('Bandauswahl nutzt den regionalen Plan und die Anzahl nach der Filterung', 
     assert.equal(stationBandName(band('ham-80')), '80 m Amateurfunk');
     assert.equal(stationBandName(band('ham-17')), '17 m Amateurfunk');
     assert.equal(stationBandName(band('cb')), 'CB-Funk');
-    assert.equal(stationBandName(band('fm')), 'UKW');
-    assert.equal(stationBandName(band('pirate-9025')), '9,025 MHz · Piratensender');
+    for (const [id,label] of Object.entries({
+        vlf:'Längstwelle (VLF)', lf:'Langwelle (LF)', lw:'Langwelle (LF) Rundfunk',
+        mw:'Mittelwelle (MF) Rundfunk', fm:'UKW (VHF) Rundfunk', 'sw-49':'49 m Rundfunk'
+    })) assert.equal(stationBandName(band(id)),label);
+    for (const item of plan) assert.doesNotMatch(stationBandName(item), /KW-Rundfunk/);
+    assert.equal(stationBandName(band('pirate-9025')), '9,025 MHz Piratensender');
     assert.equal(stationBandHelp(band('mw')).split('\n')[1],'526,5 kHz - 1,6065 MHz');
     assert.equal(stationCount(2,null,{min:1000000,max:1000001}),'2 Einträge · 1000 kHz - 1,000 MHz');
     assert.equal(stationCount(10000, band('sw-120')), '10.000 Einträge · 2,300 MHz - 2,495 MHz · 120 m Tropenband');
@@ -213,6 +217,17 @@ test('Die Sprachspalte zeigt nur aktive Sendungen, auch bei mehreren Sprachwechs
     assert.match(stationHelp(row), /Englisch[\s\S]*Deutsch[\s\S]*Französisch/);
 });
 
+test('Die Frequenzbaender nennen beide Grenzen in Frequenz und Wellenlaenge', () => {
+    const labels = matchingBands('frequency').map(band => stationBandHelp(band).split('\n').slice(0,3));
+    assert.deepEqual(labels, [
+        ['Längstwelle (VLF)','3 kHz - 30 kHz','10.000 m – 100.000 m'],
+        ['Langwelle (LF)','30 kHz - 300 kHz','1.000 m – 10.000 m'],
+        ['Mittelwelle (MF)','300 kHz - 3,000 MHz','100 m – 1.000 m'],
+        ['UKW (VHF)','30,000 MHz - 300,000 MHz','1 m – 10 m'],
+        ['UHF','300,000 MHz - 3000,000 MHz','10 cm – 100 cm']
+    ]);
+});
+
 test('Nur die Zusammenfassung rundet die regionalen Bandgrenzen auf ganze kHz', () => {
     for (const [region, country] of [['1','DE'],['1','CH'],['2','US'],['3','AU']]) {
         for (const band of matchingBands('all', '', region, country)) {
@@ -288,18 +303,28 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
     assert.equal(area.value,'ham');
     assert.equal(calls.length,2);
     assert.equal(state.hz,97750000);
-    for (const id of ['beacons','dx']) {
-        area.value=id;
-        change();
-        assert.equal(button.textContent,'Alle Bänder');
-        assert.equal(calls.length,2);
-        assert.equal(opens,3);
-        assert.equal(options()[0].allBands,true);
-        await pick(options().find(b=>b.id===id+'-3cm'));
-        assert.equal(button.value,id+'-3cm');
-        assert.equal(state.hz,97750000);
-        assert.match($('band-status').textContent,/außerhalb/);
-        await pick(options()[0]);
-        assert.equal(button.textContent,'Alle Bänder');
-    }
+    area.value='dx';
+    change();
+    assert.equal(button.textContent,'Alle Bänder');
+    assert.equal(calls.length,2);
+    assert.equal(opens,3);
+    assert.equal(options()[0].allBands,true);
+    await pick(options().find(b=>b.id==='dx-3cm'));
+    assert.equal(button.value,'dx-3cm');
+    assert.equal(state.hz,97750000);
+    assert.match($('band-status').textContent,/außerhalb/);
+    await pick(options()[0]);
+    assert.equal(button.textContent,'Alle Bänder');
+    area.value='frequency';
+    change();
+    await pick(options().find(b=>b.id==='uhf'));
+    assert.equal(button.value,'uhf');
+    assert.equal(state.hz,1650000000);
+    assert.ok(state.hz<=MAX_HZ);
+    state.hz=439e6;
+    app.followStationBand(null,false);
+    assert.equal(button.value,'uhf');
+    state.hz=145e6;
+    app.followStationBand(null,false);
+    assert.equal(button.value,'ham-2');
 });

@@ -64,6 +64,6 @@ export function bandsForPlan(bands, region = '1', country = 'DE') {
     }
     if (country === 'CA') result.push(row('ham-125cm-special', '1,25 m · Sonderbereich', 220, 222, 'NBFM', 'ham', 'Besondere Nutzungsbedingungen'));
     if (country === 'NZ') result.push(row('ham-11-nz', '11 m · Sonderbereich', 26.95, 27.3, 'NBFM', 'ham', 'Besondere Nutzungsbedingungen'), row('ham-33cm', '33 cm', 915, 928));
-    const order = ['ham', 'sw', 'longwave', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility', 'pirate'];
+    const order = ['ham', 'sw', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility', 'pirate', 'frequency'];
     return result.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.low - b.low);
 }

@@ -16,9 +16,7 @@ const worldwide = bands.filter(b => b.group === 'ham').map(b => {
 for (const [id,name,low,high] of [['8','8 m',40,45], ['125','1,25 m',219,225], ['33cm','33 cm',902,928]]) {
     worldwide.push({ id, name, low:low*1e6, high:high*1e6, mode:'USB' });
 }
-export const catalogBands = ['beacons','dx'].flatMap(group => worldwide.map(b => ({
-    ...b, group, id:group + '-' + b.id, mode:group === 'beacons' ? 'CW' : b.mode, catalog:true
-})));
+export const catalogBands = worldwide.map(b => ({ ...b, group:'dx', id:'dx-' + b.id, catalog:true }));
 // Zusaetzliche Empfangsfrequenzen der Senderliste. Kein Eingriff in
 // die nationalen Bandplaene oder den Abstimmbereich des Empfaengers.
 export const ftCatalogBands = worldwide.filter(b => (b.low > MAX_HZ || b.id === '8') &&
@@ -31,10 +29,10 @@ catalogBands.push(...ftCatalogBands);
 for (const [group, id, name, low, high, mode] of [
     ['sat','hf','HF',100000,29999999,'USB'], ['sat','vhf','VHF',30000000,299999999,'NBFM'],
     ['sat','uhf','UHF',300000000,999999999,'NBFM'], ['sat','l','L-Band',1000000000,MAX_HZ,'USB'],
-    ['fax','lf','LF',100000,299999,'USB'], ['fax','hf','HF',1500000,30000000,'USB'],
+    ['fax','lf','Langwelle (LF)',100000,299999,'USB'], ['fax','hf','HF',1500000,30000000,'USB'],
     ['drm','mw','MW',500000,1705000,'AM'], ['drm','hf','HF',2300000,30000000,'AM']
 ]) catalogBands.push({group,id:group+'-'+id,name,low,high,mode,catalog:true});
-export const isCatalog = area => ['beacons','dx','sat','fax','drm'].includes(area);
+export const isCatalog = area => ['dx','sat','fax','drm'].includes(area);
 export const inAmateurBand = ({min, max}) => worldwide.some(b => min <= b.high && max >= b.low);
 
 export function beaconRows(records = []) {

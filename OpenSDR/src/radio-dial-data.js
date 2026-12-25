@@ -1,8 +1,8 @@
 import { sstvChannels } from './sstv/channels.js';
 import { ftWindows, ftWindowEnd, isFtMode } from './ft8/modes.js';
 import { ibpSlot, ftCatalogBands } from './amateur.js';
-import { stationHelp } from './station-view.js';
-import { matchingBands, bandName, bandForStation } from './bands.js';
+import { stationHelp, stationBandName } from './station-view.js';
+import { matchingBands, bandForStation } from './bands.js';
 import { normalizeBandPlan, europe } from './band-plans.js';
 import { distanceKm } from './locator.js';
 import { channelWidths, fmKey, groupSchedules, inStationRange, isOnAir, programKey, scheduledName, sectionIndices, stationMode, stationMatcher, stationWidth } from './stations.js';
@@ -42,22 +42,15 @@ export function dialPlan(region, country) {
     const bands = [], modes = [], markers = [], starts = [];
     for (const band of matchingBands('all', '', region, country).concat(ftCatalogBands)) {
         const { id, group, low, high } = band;
-        let name = bandName(band);
-        if (group === 'pirate') name += ' · ' + t('Piratensender');
-        if (group === 'ham') name += ' · ' + t('Amateurfunk');
-        if (group === 'longwave') name += ' · ' + t(band.note);
-        if (group === 'sw') name += ' · ' + t('Rundfunk');
-        if (group === 'air' && id !== 'adsb') name = t('Flugfunk') + ' · ' + name;
-        if (id.startsWith('bos-') && !name.includes('BOS')) name = 'BOS · ' + name;
-        if (id === 'fm') name = t('UKW-Radio');
+        const name = stationBandName(band);
+        const shortName = t(band.name).split(' · ')[0];
         // Bandgrenzen aus der Bandwahl, einzelne Kanalrahmen nur innerhalb der Kanalbloecke.
         if (band.timeSignals) {
             const gap = band.timeSignals;
-            const label = bandName(band) + ' · ' + t('Tropenband');
-            bands.push({ ...band, high: gap.low, name: label },
+            bands.push({ ...band, high: gap.low, name, shortName },
                 { ...gap, id: 'time-5', group: 'utility', name: t('Normalfrequenzen und Zeitzeichen'), mode: 'AM' },
-                { ...band, low: gap.high, name: label });
-        } else bands.push({ ...band, name });
+                { ...band, low: gap.high, name, shortName });
+        } else bands.push({ ...band, name, shortName });
         if (group !== 'ham') continue;
         const sections = region === '1' ? modesR1[band.segment ? id.replace(/-\d+$/, '') : id] || [] : [];
         const edges = new Set([low, high]), intervals = new Map();
@@ -253,6 +246,7 @@ export function modeAtFrequency(hz, directory, plan, date = new Date()) {
     if (section) return section.mode;
     const fallback = stations.length ? 'AM' : rows[0]?.mode ?? null;
     const band = bandForStation(plan.bands, hz, fallback);
+    if (band?.group === 'frequency' && !band.mode) return fallback;
     return band ? band.mode : fallback;
 }
 

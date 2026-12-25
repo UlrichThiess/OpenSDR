@@ -91,7 +91,8 @@ export function sortFavorites(items, by, plan = bands) {
 }
 
 export function favoriteBand(preset, plan = bands) {
-    const matches = plan.filter(band => inBroadcastBand(band, preset.hz));
+    // Die grossen Uebersichten duerfen getrennte Luecken im Dienstplan nicht zusammenlegen.
+    const matches = plan.filter(band => (band.group !== 'frequency' || band.high <= 300000) && inBroadcastBand(band, preset.hz));
     // Bei ueberlappenden Bereichen hilft die Betriebsart, z.B. DAB und Flugfunk.
     const match = matches.find(band => band.mode === preset.mode) ?? matches[0];
     if (match) return match.id;

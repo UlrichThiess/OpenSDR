@@ -2,7 +2,7 @@ import { isFtMode, ftWindowEnd } from './ft8/modes.js';
 import { ibpFrequencies, ibpSlot } from './amateur.js';
 import { dialEntries, dialPlan, stationIndex, stationWindow } from './radio-dial-data.js';
 import { europe } from './band-plans.js';
-import { dialMode } from './station-view.js';
+import { dialMode, wavelengthRange } from './station-view.js';
 import { t } from './i18n.js';
 import { radioFrequency } from './frequency.js';
 
@@ -426,11 +426,9 @@ function drawStrip(ctx, bands, bounds, width, y, mode, hits, measure) {
         const fill = ft ? '#12534e' : mode ? '#102e39' : '#302a20';
         drawFrame(ctx, left, right, y, ft ? tunedColor : mode ? '#498989' : '#b69962', fill, h);
         if (w >= 3) {
-            const short = band.name.split(' · ')[0];
+            const short = band.shortName || band.name;
             const alternatives = [band.name];
-            if (band.compact && band.name.includes(', ')) alternatives.push(band.compact);
-            if (band.group === 'ham') alternatives.push(short + ' · HAM');
-            if (band.group === 'sw') alternatives.push(short + ' · AM');
+            if (band.compact) alternatives.push(band.compact);
             if (mode && band.name.includes(' / ')) alternatives.push(band.name.split(' / ')[0]);
             alternatives.push(short);
             const label = alternatives.find(s => measure(s) <= w - 5) || (mode ? '' : abbreviate(short, w - 5, measure));
@@ -453,9 +451,17 @@ function bandSegments(bands) {
         const low = edges[i - 1], high = edges[i];
         const active = bands.filter(b => b.low <= low && b.high >= high)
             .sort((a, b) => (a.high - a.low) - (b.high - b.low));
-        if (active.length) result.push({ low, high, group: active[0].group, name: active.map(b => b.name).join(', '),
-            compact: active.map(b => b.name.split(' · ')[0]).join(', '),
-            info: active.map(b => b.name + (b.group === 'bos' && b.note ? ' · ' + t(b.note) : '') + '\n' + radioFrequency(b.low) + ' – ' + radioFrequency(b.high)).join('\n') });
+        if (!active.length) continue;
+        // Bei konkreten Belegungen bleibt das uebergeordnete Frequenzband im Hinweis.
+        const services = active.filter(b => b.group !== 'frequency');
+        const labels = services.length ? services : active;
+        const short = b => b.shortName || b.name;
+        result.push({ low, high, name: labels.map(b => b.name).join(' . '),
+            compact: labels.map(short).join(' . '), shortName: short(labels[0]),
+            info: active.map(b => [
+                b.name + (b.group === 'bos' && b.note ? ' · ' + t(b.note) : ''),
+                radioFrequency(b.low) + ' – ' + radioFrequency(b.high), wavelengthRange(b.low, b.high)
+            ].join('\n')).join('\n') });
     }
     return result;
 }

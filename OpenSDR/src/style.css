@@ -183,7 +183,6 @@ main { padding: 12px 0 20px; }
 .station-row .station-frequency, .station-columns [data-sort=frequency] { white-space: nowrap; overflow-wrap: normal; }
 .station-row .station-tune { display: grid; grid-column: 1 / 4; grid-template-columns: subgrid; align-items: center; height: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .station-row .station-tune > * { min-width: 0; }
-#station-scroll[data-catalog="beacons"] :is(.station-columns, .station-row) { grid-template-columns: 128px minmax(0, 1.4fr) minmax(0, 1fr) 68px; }
 .station-row a.station-country { color: #77dad2; text-underline-offset: 3px; padding-block: 9px; }
 .station-row a.station-country:hover { color: white; }
 .station-row :is(.station-language, .station-name) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 15px; }
@@ -337,12 +336,18 @@ main { padding: 6px 0; min-width: 0; }
 #band-options button[aria-pressed=true] { color: #77dad2; background: #1b3741; }
 #band-options button:enabled:is(:hover, :focus-visible) { background: #2d465b; color: white; }
 .station-band span { flex: 0 0 5em; }
+@container (max-width: 355px) {
+    .stations-filter:has(#station-area :is([value="frequency"], [value="broadcast"]):checked) .station-band span { flex-basis: 4em; }
+    .stations-filter:has(#station-area :is([value="frequency"], [value="broadcast"]):checked) #station-band {
+        height: auto; min-height: 32px; padding-block: 2px; font-size: clamp(11px, 4.3cqi, 14px);
+        white-space: normal; line-height: 1.15; text-wrap: balance;
+    }
+}
 @container (max-width: 290px) {
-    .stations-filter:has(#station-area option[value="longwave"]:checked) .station-band span { flex-basis: 4em; }
-    #station-area:has(option[value="longwave"]:checked) { font-size: clamp(11px, 5cqi, 14px); padding-inline: 5px 0; }
+    #station-area:has(option[value="frequency"]:checked) { font-size: clamp(11px, 5cqi, 14px); padding-inline: 5px 0; }
 }
 @container (max-width: 300px) {
-    #station-scroll[data-catalog="longwave"] :is(.station-columns, .station-row) {
+    #station-scroll[data-catalog="frequency"] :is(.station-columns, .station-row) {
         min-width: 218px;
         grid-template-columns: 69px minmax(0, 1fr) 59px 30px;
         font-size: 11px;

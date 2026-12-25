@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { airCarrier, dialEntries, dialPlan, localStationRows, stationIndex } from '../src/radio-dial-data.js';
 import { dialLabels, dialSpan, initRadioDial, needsCountryData, paintDial } from '../src/radio-dial.js';
-import { stationHelp, stationMapUrl } from '../src/station-view.js';
+import { stationBandName, stationHelp, stationMapUrl } from '../src/station-view.js';
 import { ftCatalogBands } from '../src/amateur.js';
 import { matchingBands } from '../src/bands.js';
 import { countries, europe, browserBandCountry } from '../src/band-plans.js';
@@ -29,8 +29,8 @@ test('Radioskala bildet den Ausschnitt der HF-Achse beim Abstimmen und Zoomen ab
     assert.deepEqual(project(3450000, 4250000), { left: 50, right: 350, before: false, after: false });
     assert.deepEqual(project(3550000, 3650000), { left: 0, right: 800, before: true, after: true });
     assert.equal(plan.bands.filter(b => b.group === 'sw').length, 15);
-    assert.equal(plan.bands.find(b => b.id === 'sw-11').name, '11 m · Rundfunk');
-    assert.equal(plan.bands.find(b => b.id === 'fm').name, 'UKW-Radio');
+    assert.equal(plan.bands.find(b => b.id === 'sw-11').name, '11 m Rundfunk');
+    assert.equal(plan.bands.find(b => b.id === 'fm').name, 'UKW (VHF) Rundfunk');
     const entries = [{ hz: 3550000, width: 9000, rank: 1, name: 'Ort', details: ['Ort'] }];
     const point = (min, max) => dialLabels(entries, { min, max }, 3550000, 800, 1, measure)[0];
     assert.equal(point(3400000, 4200000).x, 150);
@@ -148,6 +148,27 @@ test('Duenn markierte Empfangsfrequenz folgt dem Ausschnitt auch ohne Bandbelegu
     const marker = lines.findIndex(([x,y,w,h]) => x === 440 && y === 0 && w === 1 && h === 116);
     assert.ok(marker >= 0);
     assert.ok(lines.slice(marker + 1).some(([, , , h]) => h === 14), 'Beschriftungen liegen vor der Frequenzlinie');
+});
+
+test('Nur verschiedene Bandbelegungen werden auf der Skala durch einen Punkt getrennt', () => {
+    const texts = [];
+    const ctx = { ...context, fillText(text) { texts.push(text); } };
+    paintDial(ctx, 800, 116, { min:433.1e6, max:434.7e6 }, plan, [], 433.5e6);
+    assert.ok(texts.includes('LPD433 . SRD 433 MHz . 70 cm Amateurfunk'));
+    texts.length=0;
+    paintDial(ctx, 800, 116, { min:500e6, max:510e6 }, plan, [], 505e6);
+    assert.ok(texts.includes('DVB-T / T2 UHF'));
+    texts.length=0;
+    paintDial(ctx, 800, 116, { min:800e6, max:805e6 }, plan, [], 801e6);
+    assert.ok(texts.includes('UHF'));
+});
+
+test('Die Radioskala zeigt Frequenzen und Wellenlaengen der ueberlappenden Baender', () => {
+    const bounds = { min:432e6, max:433e6 };
+    const hits = paintDial(context, 800, 116, bounds, plan, [], 432.5e6);
+    const band = hits.find(h=>h.text.startsWith('70 cm'));
+    assert.match(band.text,/430,000 MHz – 440,000 MHz\n68,182 cm – 69,767 cm/);
+    assert.match(band.text,/UHF\n300,000 MHz – 3000,000 MHz\n10 cm – 100 cm/);
 });
 
 test('Senderrahmen, Betriebsart und Band stehen auf getrennten Ebenen', () => {
@@ -406,6 +427,8 @@ test('Jedes Band aller Laender und Regionen belegt auf der Skala exakt dieselben
         assert.deepEqual(limits(profile.bands), limits(bands.flatMap(b => b.id === 'sw-60'
             ? [{ ...b, high:4995000 }, { id:'time-5', low:4995000, high:5005000 }, { ...b, low:5005000 }] : [b])));
         for (const band of profile.bands) {
+            if (band.id !== 'time-5') assert.equal(band.name,stationBandName(bands.find(item=>item.id===band.id)));
+            assert.doesNotMatch(band.name, /[·.]/);
             const center = (band.low + band.high) / 2;
             const hits = paintDial(context, 800, 184, { min: center - 1000, max: center + 1000 }, profile, [], center);
             assert.ok(hits.some(h => h.text.includes(band.name) && h.left <= 400 && h.right >= 400), band.id);

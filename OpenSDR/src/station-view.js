@@ -50,17 +50,16 @@ const countries = new Intl.DisplayNames(locale, { type: 'region', fallback: 'non
 
 export function stationBandName(band, withChannel = true) {
     if (band.allBands) return t('Alle Bänder');
-    if (band.id === 'fm') return t('UKW');
     if (band.id === 'cb') return t('CB-Funk');
     const name = bandName(band);
-    if (band.group === 'pirate') return name + ' · ' + t('Piratensender');
+    if (band.group === 'pirate') return name + ' ' + t('Piratensender');
     if (band.group === 'ham') {
         const label = name + ' ' + t('Amateurfunk');
-        return withChannel && band.tuneHz ? label + ' · ' + bandRange(band) : label;
+        return withChannel && band.tuneHz ? label + ' (' + bandRange(band) + ')' : label;
     }
     if (band.group === 'sw') {
-        if (band.id === 'sw-120' || band.id === 'sw-90') return name.replace(' · ', ' ');
-        return name + ' ' + (band.note === 'Tropenzone' ? t('Tropenband') : t('KW-Rundfunk'));
+        if (band.id === 'sw-120' || band.id === 'sw-90') return name;
+        return name + ' ' + (band.note === 'Tropenzone' ? t('Tropenband') : t('Rundfunk'));
     }
     return name;
 }
@@ -69,13 +68,22 @@ export function stationRangeText(low, high, wholeKhz = false) {
     return radioFrequency(low, wholeKhz) + ' - ' + radioFrequency(high, wholeKhz);
 }
 
+// Nennwellenlaenge in Metern = 300 / Frequenz in MHz, ab UHF in Zentimetern.
+const wavelength = new Intl.NumberFormat(locale, { maximumSignificantDigits: 5 });
+export function wavelengthRange(low, high) {
+    const cm = low >= 300e6;
+    const length = hz => wavelength.format((cm ? 30e9 : 300e6) / hz) + (cm ? ' cm' : ' m');
+    return length(high) + ' – ' + length(low);
+}
+
 export function stationBandHelp(band) {
     if (band.allBands) return '';
     const info = line(dialMode(band.mode), band.note && t(band.note));
+    const range = (low, high) => stationRangeText(low, high) + '\n' + wavelengthRange(low, high);
     const gap = band.timeSignals;
-    if (gap) return [stationBandName(band, false), stationRangeText(band.low, gap.low),
-        stationRangeText(gap.high, band.high), line(stationRangeText(gap.low, gap.high), t('Normalfrequenzen und Zeitzeichen'))].join('\n');
-    return [stationBandName(band, false), stationRangeText(band.low, band.high), info].filter(Boolean).join('\n');
+    if (gap) return [stationBandName(band, false), range(band.low, gap.low), range(gap.high, band.high),
+        line(stationRangeText(gap.low, gap.high), t('Normalfrequenzen und Zeitzeichen')), wavelengthRange(gap.low, gap.high)].join('\n');
+    return [stationBandName(band, false), range(band.low, band.high), info].filter(Boolean).join('\n');
 }
 
 export function stationCount(count, band, bounds) {

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.5.0.19 – Frequenzbänder und Wellenlängen
+
+- Die Bandwahl fasst VLF, LF, MF, VHF und UHF unter „Frequenzbänder“ zusammen. Die Rundfunkbänder sind separat benannt.
+- Bandwahl und Radioskala verwenden dieselben Bandnamen. Ein Punkt trennt auf der Skala mehrere Belegungen.
+- Die Erklärungsfenster der Bandwahl und Radioskala nennen die Frequenzgrenzen und die zugehörigen Wellenlängen in Metern oder Zentimetern.
+- Der eigene Bereich „Amateurfunk-Baken“ entfällt. Die Baken bleiben in Senderliste und Radioskala erhalten.
+
 ## 2.5.0.18 – Filteranzeige bei Empfangsstopp
 
 - Beim Empfangsstopp verschwinden die beiden Filterlinien und die Einfärbung aus Spektrum und Wasserfall. Beim Neustart erscheinen sie wieder mit der eingestellten Filterbreite.

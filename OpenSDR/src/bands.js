@@ -5,10 +5,10 @@ import { t, tr, locale } from './i18n.js';
 // Eigene Zusammenstellung oeffentlicher Frequenzdaten. Quellen: BANDPLAN.md.
 // Bereichsgrenzen in MHz, keine Kanalraster und keine Sendezuteilungen.
 export const bandGroups = {
-    ham: 'HAM · Amateurfunk', sw: 'KW-Rundfunk', longwave: 'Längst- und Langwelle', broadcast: 'Rundfunk', bos: 'BOS',
+    ham: 'HAM · Amateurfunk', sw: 'Rundfunk', frequency: 'Frequenzbänder', broadcast: 'Rundfunk', bos: 'BOS',
     air: 'Flugfunk', marine: 'See- und Binnenfunk', personal: 'CB · Freenet · PMR', utility: 'Daten · Satelliten · SRD',
     sat: 'Satelliten', fax: 'Wetterfax', drm: 'DRM',
-    pirate: 'Piratensender', beacons: 'Amateurfunk-Baken', dx: 'DX-Cluster'
+    pirate: 'Piratensender', dx: 'DX-Cluster'
 };
 const rows = [];
 function add(group, entries) {
@@ -50,13 +50,16 @@ add('pirate', [
     ['pirate-43', '43 m', 6.85, 6.99, 'AM', 'Beobachtungsbereich'],
     ['pirate-9025', radioFrequency(9025000), 9.0205, 9.0295, 'AM', 'Pirat']
 ]);
-add('longwave', [
-    ['vlf', 'VLF', .003, .03, 'CW', 'Längstwelle'],
-    ['lf', 'LF', .03, .3, 'AM', 'Langwelle']
+add('frequency', [
+    ['vlf', 'Längstwelle (VLF)', .003, .03, 'CW'],
+    ['lf', 'Langwelle (LF)', .03, .3, 'AM'],
+    ['mf', 'Mittelwelle (MF)', .3, 3, 'AM'],
+    ['vhf', 'UKW (VHF)', 30, 300],
+    ['uhf', 'UHF', 300, 3000]
 ]);
 add('broadcast', [
-    ['lw', 'Langwelle', .1485, .2835, 'AM'], ['mw', 'Mittelwelle', .5265, 1.6065, 'AM'],
-    ['fm', 'UKW · FM / RDS', 87.5, 108, 'WBFM'],
+    ['lw', 'Langwelle (LF) Rundfunk', .1485, .2835, 'AM'], ['mw', 'Mittelwelle (MF) Rundfunk', .5265, 1.6065, 'AM'],
+    ['fm', 'UKW (VHF) Rundfunk', 87.5, 108, 'WBFM'],
     ['nwr', 'NOAA Weather Radio', 162.4, 162.55, 'NBFM'],
     ['dab', 'DAB+ · Band III', 174, 240, 'DAB', ''],
     ['tv', 'DVB-T / T2 · UHF', 470, 694, 'DVB', '']
@@ -105,11 +108,17 @@ export function inBroadcastBand(band, hz) {
     return hz >= band.low && hz <= band.high && (!gap || hz <= gap.low || hz >= gap.high);
 }
 export const bands = Object.freeze(rows.map(Object.freeze));
-export const bandAvailable = (band) => band.low >= MIN_HZ && band.high <= MAX_HZ;
+export const frequencyBands = new Map(bands.filter(band => band.group === 'frequency').map(band => [band.id, band]));
+// Ein Frequenzband darf ueber die Geraetegrenze hinausreichen, wenn seine Mitte abstimmbar ist.
+export const bandAvailable = band => band.low >= MIN_HZ && (band.high <= MAX_HZ ||
+    (band.group === 'frequency' && bandCenter(band) <= MAX_HZ));
 export function bandRange(band) {
     return radioFrequency(band.low) + '–' + radioFrequency(band.high);
 }
-export function bandName(band) { return `${t(band.name)}${band.segment ? tr` · Teil ${band.segment}` : ''}`; }
+export function bandName(band) {
+    const segment = band.segment ? tr` · Teil ${band.segment}` : '';
+    return (t(band.name) + segment).replaceAll(' · ', ' ');
+}
 export function matchingBands(group, query = '', region = '1', country = 'DE') {
     const words = query.toLocaleLowerCase(locale).trim().split(/\s+/).filter(Boolean);
     return bandsForPlan(bands, region, country).filter((band) => bandAvailable(band) && (group === 'all' || group === band.group) && words.every((word) =>
@@ -127,8 +136,9 @@ export function bandSettings(band, sampleRate) {
 // Bei ueberlappenden Baendern zuerst den Dienst, danach den engeren Bereich verwenden.
 export function bandForStation(bands, hz, mode, kind) {
     const service = { DAB: 'dab', DVB: 'tv', WBFM: 'fm' }[mode];
-    const priority = b => service === b.id ? 4 : kind === b.group || kind === b.id ? 3 :
-        b.group === 'pirate' ? 0 : b.group === 'longwave' ? 1 : b.mode === mode && mode ? 2 : 1;
+    const priority = b => b.group === 'frequency' ? (kind === b.id || kind === b.group ? 5 : 0) :
+        service === b.id ? 4 : kind === b.group || kind === b.id ? 3 :
+        b.group === 'pirate' ? 0 : b.mode === mode && mode ? 2 : 1;
     let best, score = -1;
     for (const band of bands) {
         if (band.id === 'air-ndb' && kind !== band.id) continue;

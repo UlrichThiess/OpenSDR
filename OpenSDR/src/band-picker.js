@@ -7,7 +7,7 @@ import { locale, t } from './i18n.js';
 export function wireBandPicker(button, popup, getBands, choose, muf) {
     const document = button.ownerDocument, window = document.defaultView;
     const search = popup.querySelector('input'), list = popup.querySelector('#band-options');
-    const lower = text => text.toLocaleLowerCase(locale).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s+(cm|m|khz|mhz)\b/g, '$1$2');
+    const lower = text => text.toLocaleLowerCase(locale).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s+(cm|m|khz|mhz|ghz)\b/g, '$1$2');
     function position() {
         const rect = button.getBoundingClientRect();
         const width = Math.min(window.innerWidth - 16, Math.max(rect.width, 290));
@@ -58,10 +58,10 @@ export function wireBandPicker(button, popup, getBands, choose, muf) {
         for (const band of getBands()) {
             const name = stationBandName(band), help = stationBandHelp(band);
             // Auch nach der bisherigen kHz-Schreibweise und ohne nachgestellte Nullen suchen.
-            const frequencies = [band.low, band.high, bandCenter(band)].flatMap(hz => [hz / 1e3 + ' kHz', hz / 1e6 + ' MHz']);
+            const frequencies = [band.low, band.high, bandCenter(band)].flatMap(hz => [hz / 1e3 + ' kHz', hz / 1e6 + ' MHz', hz / 1e9 + ' GHz']);
             const text = lower([name, help, t(bandGroups[band.group]), band.name, band.note, ...frequencies].join(' '));
             const tokens = text.split(/[^\p{L}\d.]+/u);
-            if (words.every(word => /^\d+(?:\.\d+)?(?:cm|m|khz|mhz)$/.test(word)
+            if (words.every(word => /^\d+(?:\.\d+)?(?:cm|m|khz|mhz|ghz)$/.test(word)
                 ? tokens.includes(word) : text.includes(word))) option(band, name, help);
         }
         if (!list.childElementCount) list.textContent = t('Kein passendes Band im Empfangsbereich.');

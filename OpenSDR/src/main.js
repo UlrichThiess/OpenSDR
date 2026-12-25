@@ -1245,7 +1245,7 @@ function updateStationBands() {
         for (const band of bands) stationBands.set(band.id, band);
         area.options.length = 1;
         const labels = { sw: 'KW Radio', ham: 'Amateurfunk', personal: 'CB/PMR' };
-        for (const id of ['sw', 'longwave', 'ham', 'beacons', 'dx', 'sat', 'air', 'fax', 'drm', 'bos', 'personal', 'broadcast', 'marine', 'utility', 'pirate']) {
+        for (const id of ['sw', 'frequency', 'ham', 'dx', 'sat', 'air', 'fax', 'drm', 'bos', 'personal', 'broadcast', 'marine', 'utility', 'pirate']) {
             const members = bands.filter(band => band.group === id);
             if (!members.length) continue;
             const name = labels[id] || bandGroups[id];
@@ -1353,12 +1353,13 @@ function followStationBand(kind, keepSearch, scanning = false, fromList = false)
         beforeStationSearch = null;
     }
     if (stationFocusHz != null) stationFocusHz = hz;
-    // Beim Durchstimmen die gewaehlte LF-Ansicht auch im 2200-m- und Rundfunkband beibehalten.
-    if (!kind && stationSelection.area === 'longwave') kind = 'longwave';
+    // Beim Durchstimmen eine ausdruecklich gewaehlte Uebersicht auch innerhalb engerer Dienste behalten.
+    if (!kind && stationSelection.area === 'frequency' && !stationSelection.automatic) kind = stationSelection.band;
     const band = stationBandAt(hz, mode, kind);
     // Ohne Bandwechsel keine neuen Optionen, keine zweite Listensortierung pro Drehimpuls.
     if ($('station-band').value !== (band?.id || 'all') || $('station-area').value !== (band?.group || 'all')) {
         setStationBands(band?.group, band?.id);
+        stationSelection.automatic = true;
     }
 }
 
@@ -1432,11 +1433,11 @@ function stationFilters() {
     const currentOnly = $('station-now').checked;
     const date = currentOnly ? selectedDate() : new Date();
     date.setUTCSeconds(0, 0);
-    const longwave = area === 'longwave' || /(?:^|\s)v?lf(?:$|\s)/i.test(query);
-    return { query, area, id, band, spectrum, bounds, currentOnly, date, longwave };
+    const showMode = area === 'frequency' || /(?:^|\s)(?:v?lf|mf|vhf|uhf)(?:$|\s)/i.test(query);
+    return { query, area, id, band, spectrum, bounds, currentOnly, date, showMode };
 }
 
-function filteredStationRows(directory, services, { query, area, band, bounds, currentOnly, date, longwave }) {
+function filteredStationRows(directory, services, { query, area, band, bounds, currentOnly, date, showMode }) {
     // Der Spektrumschalter schneidet die Bandwahl auf den sichtbaren Ausschnitt zu.
     const ranges = band ? (band.ranges || [band]).map(({ low, high }) => ({
         min: bounds ? Math.max(low, bounds.min) : low, max: bounds ? Math.min(high, bounds.max) : high
@@ -1445,7 +1446,7 @@ function filteredStationRows(directory, services, { query, area, band, bounds, c
     // In der Rundfunkluecke nur die tatsaechlich verzeichneten Zeitzeichensender zeigen.
     if (area === 'air') visible = visible.filter(row => row.nav || row.band === 'air' || row.khz >= 108000);
     else if (area === 'broadcast') visible = visible.filter(row => !row.nav && !row.lfUtility);
-    else if (area === 'longwave' && band?.id === 'lf') visible = visible.filter(row => row.khz > 30);
+    else if (band?.id === 'lf') visible = visible.filter(row => row.khz > 30);
     const gap = band?.timeSignals;
     if (gap) visible = visible.filter(row => row.khz * 1000 <= gap.low || row.khz * 1000 >= gap.high || row.band === 'time');
     if (isCatalog(area)) {
@@ -1458,7 +1459,7 @@ function filteredStationRows(directory, services, { query, area, band, bounds, c
     for (const row of matchingStations(visible, { band: area === 'pirate' ? 'pirate' : 'all', query, currentOnly, date, services })) {
         if (!linked.has(row)) rows.push(row);
     }
-    return sortStations(rows, stationSort, date, longwave);
+    return sortStations(rows, stationSort, date, showMode);
 }
 
 function renderStations({ saved } = {}) {
@@ -1483,13 +1484,13 @@ function renderStations({ saved } = {}) {
     if (changed || key !== lastStationKey) {
         stationResults = filteredStationRows(directory, services, filters);
         stationLanguageTime = date;
-        stationShowMode = filters.longwave;
+        stationShowMode = filters.showMode;
         lastStationSearch = search;
         lastStationDirectory = directory;
         lastStationKey = key;
         $('station-language-heading').textContent = t(stationShowMode || (catalog && area !== 'drm') ? 'Betriebsart' : 'Sprache');
-        $('station-country-heading').textContent = dx ? 'UTC' : area === 'beacons' ? 'Locator' : t('Land');
-        $('station-scroll').dataset.catalog = stationShowMode ? 'longwave' : catalog ? area : '';
+        $('station-country-heading').textContent = dx ? 'UTC' : t('Land');
+        $('station-scroll').dataset.catalog = stationShowMode ? 'frequency' : catalog ? area : '';
         $('station-count').textContent = stationCount(stationResults.length, band, bounds);
     }
     const dxStatus = state.dxError ? t('DX-Cluster vorübergehend nicht erreichbar') :
@@ -1815,7 +1816,7 @@ async function tuneStationBand(band) {
     await tune(hz, { kind: band.id });
     if (state.hz !== hz || stationSelection.band !== band.id) return;
     const notice = (settings.partial ? t(' · Band breiter als Empfangsausschnitt: zum Erkunden ziehen.') : '') +
-        (!settings.mode ? t(' · Nur Spektrum; kein passender Decoder eingebaut.') : '');
+        (!settings.mode && band.group !== 'frequency' ? t(' · Nur Spektrum; kein passender Decoder eingebaut.') : '');
     $('band-status').textContent = notice.replace(/^ · /, '');
     renderStations();
 }

@@ -35,9 +35,9 @@ Der Bereich bündelt gemeldete Hörfrequenzen. Die Grenzen dienen zum Suchen und
 
 Der Filter berücksichtigt nur die ausgewählten Hörfrequenzen und die als „Pirate“ oder „Pirates“ gekennzeichneten Sendungen. **Zeitplan** blendet Beobachtungen und unregelmäßige Sendungen aus. Ausgangspunkt für die Abstimmung ist AM. Bei einzelnen Sendern kann USB sinnvoll sein.
 
-## Längst- und Langwelle
+## Frequenzbänder
 
-Die Bandgrenzen folgen der [ITU-Nomenklatur](https://www.itu.int/rec/R-REC-V.431/en). Die gemeinsame Grenze 30 kHz zählt zu VLF. LF umfasst Frequenzen über 30 bis einschließlich 300 kHz. Die Ansicht über beide Bänder verwendet dieselben Einträge wie die einzelnen Dienste. Dadurch bleiben NDB auch unter Flugfunk, Langwellenprogramme unter Rundfunk und das 2200-m-Band unter Amateurfunk erreichbar.
+Die Bandgrenzen folgen der [ITU-Nomenklatur](https://www.itu.int/rec/R-REC-V.431/en). Die gemeinsame Grenze 30 kHz zählt zu VLF. LF umfasst Frequenzen über 30 bis einschließlich 300 kHz. Die weiteren Übersichten umfassen MF (300 kHz–3 MHz), VHF (30–300 MHz) und UHF (300 MHz–3 GHz). Für die Nennwellenlänge in Metern gilt näherungsweise 300 geteilt durch die Frequenz in MHz. Die Übersichten verwenden dieselben Einträge wie die einzelnen Dienste. Dadurch bleiben NDB auch unter Flugfunk, Langwellenprogramme unter Rundfunk und das 2200-m-Band unter Amateurfunk erreichbar.
 
 Die gemeinsame Aufbereitung für Liste und Skala in `src/longwave.js` ergänzt den EiBi-Plan und behält die Zeitfenster einzelner Sendungen. EFR wird auf die von der PTB angegebenen Träger 129,1 / 135,6 / 139,0 kHz gesetzt. RBU wird auf ganze Hz gerundet. Die älteren Rufzeichen RJH66 und RJH99 sind als Suchbegriffe für RJH86 und RJH90 erhalten. Für die Standorte ohne verlässliche Koordinaten entfällt die Entfernungsangabe.
 
@@ -95,7 +95,7 @@ Die Senderliste und die Radioskala verwenden dieselben USB-Abstimmfrequenzen aus
 
 ## Amateurfunk-Baken und DX-Cluster
 
-Beide Bereiche öffnen mit „Alle Bänder“. Die Bandauswahl umfasst auch in anderen Regionen übliche Frequenzen, etwa 222 MHz und 902 MHz. Die nationalen Bandpläne bleiben unverändert. „Spektrum“ schränkt die Liste auf den sichtbaren Bereich ein. Bei aktivem Umkreisfilter werden Baken auf VHF und UHF nach Entfernung zur Locatormitte gefiltert.
+Amateurfunk-Baken stehen direkt in den Frequenzbändern und der Radioskala. Der DX-Cluster öffnet mit „Alle Bänder“. Seine Bandauswahl umfasst auch in anderen Regionen übliche Frequenzen, etwa 222 MHz und 902 MHz. Die nationalen Bandpläne bleiben unverändert. „Spektrum“ schränkt die Liste auf den sichtbaren Bereich ein. Bei aktivem Umkreisfilter werden Baken auf VHF und UHF nach Entfernung zur Locatormitte gefiltert.
 
 Im Bakenverzeichnis stehen 3.184 Frequenz- und Standortkombinationen aus zehn Verzeichnissen und vier weitere Einträge aus dem EiBi-Sendeplan. Der Locator dient als ungefähre Position. Ein fehlender Modulationseintrag bleibt in der Liste leer. Zum Abhören solcher Baken wird CW voreingestellt. Geplante und als abgeschaltet gekennzeichnete Datensätze werden nach Möglichkeit ausgesondert. Ein Eintrag belegt keinen aktuellen Betrieb.
 

@@ -59,11 +59,16 @@ test('Bandmenue filtert, zeigt Hinweise und ist mit Pfeilen, Enter und Escape be
         input.dispatchEvent(new Event('input'));
         assert.ok(list.children.some(item=>item.textContent==='40 m Amateurfunk'),value);
     }
+    for (const value of ['3 GHz','3000 MHz','100 cm']) {
+        input.value=value;
+        input.dispatchEvent(new Event('input'));
+        assert.ok(list.children.some(item=>item.textContent==='UHF'),value);
+    }
     input.value = '40m Amateurfunk';
     input.dispatchEvent(new Event('input'));
     assert.equal(list.childElementCount, 1);
     assert.equal(popup.style.top,'538px');
-    assert.equal(list.firstElementChild.dataset.help, '40 m Amateurfunk\n7,000 MHz - 7,200 MHz\nLSB');
+    assert.equal(list.firstElementChild.dataset.help, '40 m Amateurfunk\n7,000 MHz - 7,200 MHz\n41,667 m – 42,857 m\nLSB');
     list.firstElementChild.click();
     assert.equal(selected.id, 'ham-40');
     assert.equal(trigger['aria-expanded'], 'false');

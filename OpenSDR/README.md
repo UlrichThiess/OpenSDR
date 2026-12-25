@@ -54,9 +54,21 @@ OpenSDR dekodiert jede unveränderte WAV-Datei mit einem neuen Decoder. Erst dan
 
 Jeder Treffer erfordert übereinstimmenden Text und höchstens 5 Hz Frequenzabweichung in derselben Aufnahme. Leerraum und eingeklammerte Rufzeichenverweise werden vereinheitlicht. Jede Ausgabe und jede Referenz zählen höchstens einmal. Die Versionen 2.4.0.3 und 2.4.0.4 erkennen 1.052 von 1.052 Meldungen, Version 2.4.0.2 erkannte 1.006. Die Quote gilt für diesen zur Entwicklung verwendeten Aufnahmesatz. Zusätzliche Ausgaben werden gesondert gezählt.
 
-## Längst- und Langwelle
+## Frequenzbänder
 
-Unter **Bandwahl / Senderliste → Bereich → Längst- und Langwelle** stehen **VLF** (3–30 kHz) und **LF** (über 30 bis 300 kHz) zur Auswahl. Die Suche akzeptiert auch Kombinationen wie **VLF MSK**, **LF Zeitzeichen** oder **LF DGNSS**. Mit ausgeschaltetem **Zeitplan** sind auch Sondersendungen wie SAQ Grimeton zu finden.
+Unter **Bandwahl / Senderliste → Bereich → Frequenzbänder** zeigt die Liste alle Funkdienste innerhalb der gewählten Grenzen. Die Erklärungsfenster der Bandwahl und der Radioskala nennen Frequenzen und Wellenlängen.
+
+| Band | Frequenz | Wellenlänge |
+| --- | --- | --- |
+| Längstwelle (VLF) | 3–30 kHz | 10.000–100.000 m |
+| Langwelle (LF) | über 30 bis 300 kHz | 1.000–10.000 m |
+| Mittelwelle (MF) | 300 kHz–3 MHz | 100–1.000 m |
+| UKW (VHF) | 30–300 MHz | 1–10 m |
+| UHF | 300 MHz–3 GHz | 10–100 cm |
+
+UHF umfasst im Verzeichnis auch Frequenzen außerhalb des Abstimmbereichs. Die Empfangsgrenzen des Geräts gelten weiterhin. Die engeren Rundfunkbänder bleiben separat wählbar.
+
+Die Suche akzeptiert auch Kombinationen wie **VLF MSK**, **LF Zeitzeichen** oder **LF DGNSS**. Mit ausgeschaltetem **Zeitplan** sind auch Sondersendungen wie SAQ Grimeton zu finden.
 
 Ein Klick in der Liste oder auf der Radioskala stellt Frequenz, Empfangsart und den passenden Filter ein. DCF77, DGNSS und DWD 2 Pinneberg nutzen ihre Decoder. Für andere Datensignale gibt das Erklärungsfenster die Modulation und die Empfangsart zur Hörkontrolle an. Bei MSK oder FSK sind beispielsweise in CW die Tonwechsel hörbar. Ein Verzeichniseintrag bestätigt keinen laufenden Sendebetrieb.
 
@@ -150,7 +162,7 @@ Zwischenstände sind vierstellig nummeriert. Dreistellige Releases gibt es **aus
 
 **Neu in 2.5.0** sind [FT4 und FT8](#ft4-und-ft8) mit Rufzeichensuche und Kontaktlinien auf der Weltkarte. Weitere Anleitungen gibt es für den [RTTY-Decoder](#funkfernschreiben-rtty) und die [WSPR-Empfangswege](#wspr-empfangswege).
 
-**DX-Cluster** und **Amateurfunk-Baken** stehen als eigene Bereiche zur Verfügung. Die Senderliste und die Radioskala zeigen aktuelle Meldungen der letzten 15 Minuten und bieten Zugriff auf 3.188 Bakeneinträge. Auf fünf Frequenzen wechselt das Rufzeichen nach dem IBP-Sendeplan alle zehn Sekunden. [Quellen und Lizenzen](THIRD_PARTY_NOTICES.md)
+Der **DX-Cluster** zeigt die Meldungen der letzten 15 Minuten. Die 3.188 Amateurfunk-Baken erscheinen in den passenden Bändern der Senderliste und auf der Radioskala. Auf fünf Frequenzen wechselt das Rufzeichen nach dem IBP-Sendeplan alle zehn Sekunden. [Quellen und Lizenzen](THIRD_PARTY_NOTICES.md)
 
 Die [Weltkarte](#muf-in-der-bandwahl) zeigt beide Funkwege mit Peilung und Entfernung, die Tag-Nacht-Grenze, ein zoomabhängiges Locator-Raster und auf Wunsch DX-Spots und WSPR-Empfangswege. Sie öffnet sich unter **Einstellungen → Weltkarte…** oder über den farbigen Punkt in der Bandwahl. [Die Bandanzeige ausprobieren](https://opensdr.io/#muf-weltkarte)
 
@@ -306,8 +318,8 @@ Der eigene **Stumm**-Button neben **Einstellungen** schaltet nur den Ton ab. Emp
 - **Amateurfunk** enthält die Anfangsfrequenzen der in der Radioskala ausgewiesenen Abschnitte. Beispielsweise stimmt ein Klick auf **Digital** im 80-m-Band auf 3570 kHz in USB ab. **FT8** bleibt bei 3573 kHz separat wählbar. Im deutschen CB-Plan wählen die Kanäle 1 bis 40 AM und 41 bis 80 NFM. Die Erklärungen zeigen die weiteren Betriebsarten.
 - **Spektrum** begrenzt die Senderliste zusätzlich auf den sichtbaren Frequenzausschnitt und folgt dem Zoom. Die Filter für Bereich und Band bleiben aktiv. Die Radioskala kann dabei ausgeblendet sein.
 - **Frequenz im Suchfeld** mit **Enter** übernehmen. Zahlen unter 1000 gelten als MHz, ab 1000 als kHz. Eine angegebene Einheit (Hz, kHz oder MHz) hat Vorrang. So wählen 7,074 und 7074 dieselbe Frequenz. Für Mittelwelle ist beispielsweise 648 kHz möglich. Eine ausdrücklich hinterlegte Betriebsart auf genau dieser Frequenz hat Vorrang. Danach gelten der Bandabschnitt und die regionale Bandvorgabe. Für Rundfunksender ohne Modulationsangabe und ohne Bandzuordnung gilt AM. Fehlt eine Zuordnung, bleibt die Betriebsart erhalten. Eine erfolgreiche Abstimmung leert die Suche und wählt Bereich und Band.
-- Die **Suche** gilt für Senderliste und Radioskala. Sie hebt beide Bandfilter auf und verknüpft durch Leerzeichen getrennte Begriffe mit UND. `BBC English` und `BBC Englisch` finden dieselben englischen Sendungen. Zielgebiet, Standort und Frequenz lassen sich kombinieren, etwa mit `BBC English 9410 kHz`. Die Eingabe schaltet **Spektrum**, **Umkreis** und **Zeitplan** aus. Nach der Frequenzwahl oder am Ende der Suche gelten für **Spektrum** und **Umkreis** wieder die vorherigen Einstellungen. Ohne Auswahl eines Treffers stellt das Löschen die vorherige Bandwahl wieder her. Eine manuelle Eingabe setzt **Bereich** und **Band** auf **Alle**, auch aus dem DX-Cluster oder der Bakenliste heraus. Der Suchtext bleibt beim Anklicken eines Treffers erhalten. Der Suchbegriff `Piratensender` findet im Datenbestand als „Pirate“ oder „Pirates“ gekennzeichnete Einträge.
-- **Alternativen…** im Rechtsklickmenü sucht auf allen Bändern nach dem Sendernamen. Im DX-Cluster und bei den Amateurfunk-Baken bleibt die Suche im jeweiligen Verzeichnis. Ein Klick auf eine Alternative leert das Suchfeld. Wenn die Frequenz in den zuvor gewählten Bereich und das Band passt, übernimmt OpenSDR beide wieder. Andernfalls bestimmt die Frequenz die passende Auswahl.
+- Die **Suche** gilt für Senderliste und Radioskala. Sie hebt beide Bandfilter auf und verknüpft durch Leerzeichen getrennte Begriffe mit UND. `BBC English` und `BBC Englisch` finden dieselben englischen Sendungen. Zielgebiet, Standort und Frequenz lassen sich kombinieren, etwa mit `BBC English 9410 kHz`. Die Eingabe schaltet **Spektrum**, **Umkreis** und **Zeitplan** aus. Nach der Frequenzwahl oder am Ende der Suche gelten für **Spektrum** und **Umkreis** wieder die vorherigen Einstellungen. Ohne Auswahl eines Treffers stellt das Löschen die vorherige Bandwahl wieder her. Eine manuelle Eingabe setzt **Bereich** und **Band** auf **Alle**, auch aus dem DX-Cluster heraus. Der Suchtext bleibt beim Anklicken eines Treffers erhalten. Der Suchbegriff `Piratensender` findet im Datenbestand als „Pirate“ oder „Pirates“ gekennzeichnete Einträge.
+- **Alternativen…** im Rechtsklickmenü sucht auf allen Bändern nach dem Sendernamen. Im DX-Cluster bleibt die Suche auf die aktuellen Meldungen beschränkt. Ein Klick auf eine Alternative leert das Suchfeld. Wenn die Frequenz in den zuvor gewählten Bereich und das Band passt, übernimmt OpenSDR beide wieder. Andernfalls bestimmt die Frequenz die passende Auswahl.
 - **60 m Tropenband** zeigt beide Rundfunkabschnitte in einer Auswahl. Die Radioskala kennzeichnet 4,995–5,005 MHz als eigenen Bereich für Normalfrequenzen und Zeitzeichen. Die Liste zeigt dort RWM auf 4,996 MHz sowie BPM, HLA, WWV und WWVH auf 5,000 MHz.
 - **Zeitplan** filtert die Sendungen in Senderliste und Radioskala nach derselben UTC-Zeit und demselben Wochentag. Beim Umschalten bleibt die betrachtete Station nach Möglichkeit an derselben Stelle. Fällt sie durch den Zeitfilter weg, zeigt die Liste die nächstgelegene Frequenz. **Jetzt** lässt die UTC-Uhr im Eingabefeld sekündlich mitlaufen. Das Datum wechselt um Mitternacht. Eine manuelle Eingabe hält die Uhr an. Alle Sendezeiten desselben Senders gehören je Frequenz, Land, bekanntem Standort und Betriebsart zu einer Zeile. Sobald eine davon aktiv ist, bleibt der Sender bei eingeschaltetem Zeitplan mit allen Sendezeiten und Sprachen in den Erklärungsfenstern von Liste und Skala sichtbar. Die Trefferzahl berücksichtigt Suche, Bereich, Band und Zeitplan. Ein Klick auf eine der vier Spaltenüberschriften ändert die Sortierung.
 - **Sprache** zeigt die laut Zeitplan aktuell ausgestrahlte Sprache. Bei eingeschaltetem Zeitplan gilt die gewählte UTC-Zeit. Ohne bekannte aktuelle Sprache steht ein Strich. Die weiteren Sendezeiten und Sprachen bleiben im Erklärungsfenster sichtbar.
