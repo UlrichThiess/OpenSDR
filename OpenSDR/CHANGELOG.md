@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.5.0.15 – CW bei versetztem Ton und schwankendem Pegel
+
+- Der CW-Decoder sucht auch bei schmalen Empfangsfiltern im vorhandenen Audio mindestens 150 Hz oberhalb und unterhalb der eingestellten Tonhöhe. Der Empfangsfilter und die Abstimmung bleiben unverändert.
+- Die Tonauswertung folgt langsamen Frequenzänderungen und berücksichtigt lokale Pegel und Tastpausen. Unsichere Zeichenfolgen im laufenden Text erscheinen als „…“. Die NDB-Auswertung in AM bleibt unverändert.
+
 ## 2.5.0.14 – DGNSS auf Langwelle
 
 - Die Senderliste und die Radioskala öffnen für DGNSS den RTCM-2-Decoder mit automatischer Erkennung von MSK mit 100 oder 200 bit/s. Die Taste G aktiviert den Decoder auf der eingestellten Frequenz.

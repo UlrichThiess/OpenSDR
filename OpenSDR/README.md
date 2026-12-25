@@ -62,7 +62,7 @@ Ein Klick in der Liste oder auf der Radioskala stellt Frequenz, Empfangsart und 
 
 ## CW und NDB-Funkfeuer
 
-Für Morsetelegrafie **CW** wählen oder **C** drücken. Das CW-Fenster öffnet sich beim ersten dekodierten Zeichen. OpenSDR wertet das Signal nach den Audiofiltern aus und ermittelt Tempo (WPM) und Tonhöhe. Bei mehreren Signalen hilft ein schmalerer Empfangsfilter. Der grüne Balken schätzt die Qualität anhand der Tonreinheit und der Dauer von Punkten und Strichen. Per Rechtsklick lässt sich die Ausgabe kopieren oder leeren.
+Für Morsetelegrafie **CW** wählen oder **C** drücken. Das CW-Fenster öffnet sich beim ersten dekodierten Zeichen. OpenSDR wertet das Signal nach den Audiofiltern aus und ermittelt Tempo (WPM) und Tonhöhe. Auch bei 50 Hz Filterbreite sucht der Decoder im gefilterten Audio bis 150 Hz beiderseits der eingestellten Tonhöhe. Eine Auslassung „…“ kennzeichnet eine unsichere Stelle. Bei mehreren Signalen hilft ein schmalerer Empfangsfilter. Der grüne Balken schätzt die Qualität anhand der Tonreinheit und der Dauer von Punkten und Strichen. Per Rechtsklick lässt sich die Ausgabe kopieren oder leeren.
 
 Für Funkfeuer unter **Flugfunk → NDB** einen Eintrag wählen. Die Betriebsart bleibt **AM**. Die Kennung entsteht aus den empfangenen Morsezeichen. In der Kopfzeile steht die erkannte Kennung, darunter der passende Standort aus der Senderliste. Bei freier Abstimmung in AM öffnet sich das Fenster erst bei einer erkannten [NDB-Kennung](BANDPLAN.md#ndb-kennungen).
 

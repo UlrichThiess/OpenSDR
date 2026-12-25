@@ -16,12 +16,15 @@ const characters = new Map(Object.entries({
 // zuletzt das bisherige Tempo. Lange Pausen duerfen beliebig gedehnt sein.
 function fit(history, previous, ndb) {
     let best = Infinity, unit = previous;
+    // Den eingelernten Takt bei mehrdeutigen Punktfolgen bevorzugen.
+    const weight = !ndb && history.length >= 6 ? 1.5 : .14;
     for (let dot = ndb ? 100 : 22; dot <= 250; dot += 2) {
-        let score = .14 * Math.abs(Math.log(dot / previous));
+        let score = weight * Math.abs(Math.log(dot / previous));
         for (const { length, gap } of history) {
             const mark = length / dot;
             const error = mark < 1.65 ? mark-1 : (mark-3)/2;
             score += Math.min(1.6,error*error);
+            if (!ndb && mark>4.5) score += Math.min(3,mark-4.5);
             if (gap && gap < dot*5) {
                 const space = gap / dot;
                 const delta = space < 1.8 ? space-1 : (space-3)/2;
@@ -47,9 +50,12 @@ export class MorseTiming {
         this.quality = 0;
         this.word = '';
         this.lastEnd = null;
-        this.uncertain = false;
+        this.uncertain = this.missing = false;
         this.separator = '';
     }
+
+    get letterGap() { return this.dot*(this.ndb ? 1.95 : 1.55); }
+    get wordGap() { return this.dot*(this.ndb || this.history.length<4 ? 4.8 : 4.1); }
 
     mark(begin, end, clarity) {
         const length = end - begin;
@@ -71,7 +77,7 @@ export class MorseTiming {
     read(final) {
         const pulses = this.pending;
         while (pulses.length) {
-            const boundary = pulses.findIndex((p,i) => i>0 && p.gap >= this.dot*1.95);
+            const boundary = pulses.findIndex((p,i) => i>0 && p.gap >= this.letterGap);
             if (boundary < 0 && !final && pulses.length <= 9) break;
             const group = pulses.splice(0,boundary < 0 ? pulses.length : boundary);
             let code = '', score = 0;
@@ -82,16 +88,24 @@ export class MorseTiming {
                 score += pulse.clarity * Math.max(0, 1-error*.75);
                 code += dash ? '-' : '.';
             }
-            if (group[0].gap >= 4.8*this.dot) this.endWord();
+            if (group[0].gap >= this.wordGap) this.endWord();
             const char = characters.get(code);
             const confidence = score/group.length;
             if (confidence < .42 || !char) {
                 this.quality *= .45;
                 // Keine Teilkennung aus unvollstaendigen Buchstaben bestaetigen.
                 this.word += '�';
+                if (!this.ndb && this.quality && !this.missing) {
+                    this.onText(this.separator+'…');
+                    this.missing = true;
+                    this.separator = '';
+                }
                 continue;
             }
             this.quality = this.quality ? .68*this.quality + 32*confidence : 100*confidence;
+            // Die Luecke kann selbst die Wortgrenze enthalten.
+            if (this.missing && this.separator===' ') this.separator = '';
+            this.missing = false;
             this.word += char;
             this.onText(this.separator+char);
             this.separator = '';
@@ -111,7 +125,7 @@ export class MorseTiming {
         if (this.uncertain && pause < Math.min(1000, this.dot*11)) return;
         const initial = !this.ndb && this.history.length < 3;
         if (this.pending.length && pause >= this.dot*(initial ? 4 : 2.1)) this.read(true);
-        if (pause >= 4.8*this.dot) this.endWord();
+        if (pause >= this.wordGap) this.endWord();
         if (pause >= Math.max(1200,10*this.dot)) this.separator = '\n';
         if (pause >= Math.max(2000,12*this.dot)) {
             this.quality = 0;

@@ -1,3 +1,4 @@
+import { CwTracker } from './tracker.js';
 import { MorseTiming } from './timing.js';
 
 // Schmalbandige Pegelmessung auf ueberlappenden Hann-Fenstern. Im AM-Betrieb
@@ -24,8 +25,13 @@ export class CwDecoder {
             }
         };
         if (ndb) { add(400,25); add(1020,50); }
-        else add(tone, Math.min(350, tone-100, Math.max(50,bandwidth/2)));
-        this.now = this.sum = this.count = this.used = this.peak = this.lastTone = this.noise = 0;
+        else {
+            // Der reale Durchlass des Empfangsfilters endet nicht abrupt an
+            // der Nennbreite. Auch daneben noch hoerbare CW-Toene erfassen.
+            add(tone, Math.min(350, tone-100, Math.max(150,bandwidth/2)));
+            this.tracker = new CwTracker(reduced,this.hop,this.timing);
+        }
+        this.now = this.sum = this.count = this.used = this.peak = this.lastTone = 0;
         this.start = null;
         this.frequency = null;
     }
@@ -84,6 +90,11 @@ export class CwDecoder {
         const fraction = Math.min(1,2*power/(n*energy || 1));
         const inside = Math.abs(hz-bin.center) <= bin.width+2;
         const amplitude = inside ? middle/n : 0;
+        if (this.tracker) {
+            this.tracker.push(buffer,this.now,hz,amplitude,fraction,Math.sqrt(energy/(2*n)));
+            this.frequency = this.tracker.frequency;
+            return;
+        }
         // Schmitt-Trigger mit langsam abfallendem Spitzenwert. Ein einzelnes
         // schwaches Fenster soll eine Tastung nicht zerschneiden.
         // Ein Pegelsprung beim Einsetzen des Senders beendet einen
@@ -92,15 +103,10 @@ export class CwDecoder {
             this.start = null;
             if (!this.timing.quality && this.timing.history.length) this.timing.reset();
         }
-        this.peak = Math.max(amplitude,this.peak*(this.ndb ? .993 : .994));
+        this.peak = Math.max(amplitude,this.peak*.993);
         const keyed = this.start !== null;
-        const clear = fraction >= (this.ndb ? .12 : .45)*(keyed ? .65 : 1);
-        const on = clear && amplitude > this.peak*(keyed ? .34 : .54) &&
-            (this.ndb || amplitude > this.noise*(keyed ? 1.15 : 2.2));
-        if (!this.ndb && !keyed && !on) {
-            const rms = Math.sqrt(energy/(2*n));
-            this.noise = this.noise ? .93*this.noise+.07*rms : rms;
-        }
+        const clear = fraction >= .12*(keyed ? .65 : 1);
+        const on = clear && amplitude > this.peak*(keyed ? .34 : .54);
         if (on) {
             if (!keyed) {
                 this.start = this.now;
@@ -124,7 +130,7 @@ export class CwDecoder {
             const meanHz = this.totalHz/this.tones;
             const spread = Math.sqrt(Math.max(0,this.sumSquares/this.tones - meanHz*meanHz));
             const clarity = this.score/this.tones * Math.max(0,1-spread/this.step);
-            if (clarity > (this.ndb ? .36 : .56) && end-this.start <= 900) {
+            if (clarity > .36 && end-this.start <= 900) {
                 this.frequency = Math.round(meanHz);
                 this.timing.mark(this.start,end,clarity);
             }

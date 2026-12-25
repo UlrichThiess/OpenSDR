@@ -6,28 +6,32 @@ import { worldRows } from '../src/world-stations.js';
 import { NdbIdentification } from '../src/cw/ndb.js';
 import { initCw } from '../src/cw/view.js';
 import { CwDecoder } from '../src/cw/decoder.js';
+import { MorseTiming } from '../src/cw/timing.js';
 
 // Unabhaengige, deterministische Testvektoren in kleinen PCM-Bloecken.
-function keyed(pattern,{ rate=48000,wpm=20,hz=600,level=.32,noise=0,jitter=0,tail=1.1,block=757 }={},send) {
-    let seed=1, phase=0, offset=0;
+function keyed(pattern,{ rate=48000,wpm=20,hz=600,level=.32,noise=0,jitter=0,tail=1.1,block=757,
+    space=1,letterSpace=3,wordSpace=7,restart=false,gain }={},send) {
+    let seed=1, phase=0, offset=0, pos=0;
     const random=()=>((seed=(1664525*seed+1013904223)>>>0)/2147483648-1);
     const samples=new Float32Array(block);
     const part=(seconds, on)=>{
         const n=Math.round(rate*seconds);
+        if (on && restart) phase=0;
         for(let i=0;i<n;i++) {
             phase+=2*Math.PI*hz/rate;
-            samples[offset++]=noise*random()+(on ? level*Math.cos(phase) : 0);
+            samples[offset++]=noise*random()+(on ? level*(gain ? gain(pos/rate) : 1)*Math.cos(phase) : 0);
+            pos++;
             if(offset===block) {send(samples);offset=0;}
         }
     };
     const duration=units=>units*1.2/wpm*(1+jitter*random());
     part(.16,false);
     for(const [i,word] of pattern.split(' / ').entries()){
-        if(i)part(duration(7),false);
+        if(i)part(duration(wordSpace),false);
         for(const [j,letter] of word.split(' ').entries()){
-            if(j)part(duration(3),false);
+            if(j)part(duration(letterSpace),false);
             for(const [k,symbol] of [...letter].entries()){
-                if(k)part(duration(1),false);
+                if(k)part(duration(space),false);
                 part(duration(symbol==='.'?1:3),true);
             }
         }
@@ -84,6 +88,41 @@ test('Andere Tonhoehe, Abtastraten und Blockgrenzen, Rufzeichen und Satzzeichen'
         assert.equal(result.text,'DB0YE/P 599?');
         assert.ok(Math.abs(result.frequency-883) < 4);
     }
+});
+
+test('Schmales CW-Filter, versetzter Ton, Fading und kurze Handtastpausen', () => {
+    // Synthetisches Testsignal mit Versatz wie im Empfangsbeispiel auf 7,0019 MHz.
+    // Die Testdaten enthalten weder die private Aufnahme noch deren Klartext.
+    for (const hz of [507,693]) {
+        const result = decode(cq+' / '+cq,{hz,tone:600,bandwidth:50,wpm:16,noise:.03,jitter:.06,
+            space:.56,letterSpace:2.3,wordSpace:5.7,gain:t=>.15+.85*Math.cos(.92*t)**2});
+        assert.equal(result.text,'CQ DE SAQ CQ DE SAQ');
+        assert.ok(Math.abs(result.frequency-hz)<4);
+    }
+    assert.equal(decode(cq,{hz:930,bandwidth:50}).text,'');
+});
+
+test('Schnelle CW-Tastung mit neu einsetzender Phase bei jedem Zeichen', () => {
+    for (const rate of [12000,44100,48000]) {
+        const result = decode(cq,{rate,hz:693,bandwidth:50,wpm:40,restart:true,jitter:.06,noise:.07});
+        assert.equal(result.text,'CQ DE SAQ');
+    }
+});
+
+test('Unsichere CW-Folge einmal markieren und nicht als NDB bestaetigen', () => {
+    let output='';
+    const timing=new MorseTiming(false,s=>output+=s);
+    const words=[];
+    timing.onWord=w=>words.push(w);
+    for (const [i,clarity] of [1,1,1,.15,.2,1].entries()) {
+        const start=i*240;
+        timing.mark(start,start+60,clarity);
+        timing.silence(start+200);
+    }
+    timing.silence(1900);
+    assert.equal(output,'EEE…E');
+    assert.equal(words.length,1);
+    assert.match(words[0],/�/);
 });
 
 test('AM-Kennung in beiden Tonbereichen einschliesslich der Toleranzen', () => {
