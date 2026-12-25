@@ -86,6 +86,10 @@ export class RspSource {
         this.lastRate = config.rate; this.lastTuner = config.tuner;
         await this.rpc('configure', config);
     }
+    async setRateAndFrequency(rate, hz) {
+        this.frequency = hz;
+        return this.setSampleRate(rate);
+    }
     async setSampleRate(rate) {
         if (!RSP_RATES.includes(String(rate))) throw new Error('Abtastrate wird vom RSPduo nicht unterstützt.');
         this.rate = rate; if (this.running) await this.configure(); return rate;

@@ -99,3 +99,60 @@ test('DAB- und DVB-Filter erhalten die Blockgrenzen und den Zustand bis zur Pake
         assert.deepEqual(run(width/2,31,rate),tone(rate,width/2));
     }
 });
+
+test('AM ueber 25 kHz nimmt einen modulierten Traeger bei +62 kHz auf und filtert vor der Audioausgabe',()=>{
+    const sampleRate=1024000, outputRate=48000;
+    const blockSize=51200;
+    const I=new Float32Array(blockSize),Q=new Float32Array(blockSize);
+    for(let i=0;i<blockSize;i++) {
+        const angle=2*Math.PI*i/sampleRate;
+        const level=1+.4*Math.sin(angle*1000);
+        I[i]=.01+level*Math.cos(angle*62000);
+        Q[i]=level*Math.sin(angle*62000);
+    }
+    const audio = new ReceiverAudio({'cw-tone':600}, {sampleRate:outputRate,play(){}});
+    audio.setSampleRate(sampleRate);
+    function measure(width) {
+        const params=modeParameters(getMode('AM'));
+        setAnalogBandwidth(params,width);
+        audio.setMode(params.mode);
+        assert.equal(audio.getMode().bandwidth,width);
+        let result;
+        for(let i=0;i<6;i++) result=audio.demod.demodulate(I.slice(),Q.slice(),0);
+        assert.ok(Math.abs(result.left.length-2400)<=1);
+        assert.ok(result.left.every(Number.isFinite));
+        const signal=result.left.reduce((a,x,i)=>a+x*Math.sin(2*Math.PI*i/48),0);
+        const quadrature=result.left.reduce((a,x,i)=>a+x*Math.cos(2*Math.PI*i/48),0);
+        return Math.hypot(signal,quadrature)/result.left.length;
+    }
+    assert.ok(measure(180000)>.15);
+    assert.ok(measure(50000)<.02);
+    assert.ok(measure(25000)<.02);
+});
+
+test('Freie Breite in Hz ueberlebt Favoriten, Geraetegrenzen begrenzen die Auswahl',()=>{
+    const input=field(), value=42651;
+    assert.equal(selectBandwidth(input,'AM',999000,value,false,2400000),value);
+    assert.equal(Number(input.options.at(-1).value),2400000);
+    const item={mode:'AM',hz:999000,name:'Breit',rxBandwidth:value};
+    assert.deepEqual(normalizeFavorites([item]),[item]);
+    assert.equal(selectBandwidth(input,'AM',999000,3000000,false,1024000),1024000);
+    assert.equal(selectBandwidth(input,'USB',7100000,800000,false,1024000),512000);
+    assert.equal(selectBandwidth(input,'AM',999000,180000,true),10000);
+});
+
+test('Breite Kanaele liefern in allen analogen Betriebsarten endliche Audiodaten bei 48 kHz',()=>{
+    const audio=new ReceiverAudio({'cw-tone':600},{sampleRate:48000,play(){}});
+    audio.setSampleRate(2400000);
+    for(const mode of ['AM','NBFM','WBFM','CW','USB','LSB']) {
+        for(const width of [40000,300000,1200000]) {
+            const params=modeParameters(getMode(mode));
+            setAnalogBandwidth(params,width);
+            audio.setMode(params.mode);
+            const [i,q]=tone(2400000,1250,120000);
+            const {left,right}=audio.demod.demodulate(i,q,0);
+            assert.ok(left.every(Number.isFinite) && right.every(Number.isFinite),mode);
+            assert.ok(Math.abs(left.length-2400)<=2,mode+' '+width+' '+left.length);
+        }
+    }
+});

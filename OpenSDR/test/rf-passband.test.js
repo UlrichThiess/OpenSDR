@@ -34,7 +34,7 @@ test('KiwiSDR zeigt genau die gesendeten Grenzen einschliesslich Tonversatz und 
         assert.equal(Math.round(bounds.min+left*span), Math.round(Number(carrier)*1000)+Number(low));
         assert.equal(Math.round(bounds.min+right*span), Math.round(Number(carrier)*1000)+Number(high));
     }
-    assert.deepEqual(receiverBandwidths.CW.filter(w=>kiwiBandwidth(w)===w),[100,250,500,1000]);
+    assert.deepEqual(receiverBandwidths.CW.filter(w=>kiwiBandwidth(w)===w),[100,250,500,1000,1500,2000,2400,2800,3000,3600,4000,5000,6000,8000,10000]);
     assert.deepEqual(receiverBandwidths.AM.filter(w=>kiwiBandwidth(w)===w),[3000,6000,10000]);
 });
 
@@ -61,7 +61,7 @@ test('Filterbreite rastet an angebotenen Stufen ein, auch bei weniger als einem 
     assert.equal(draggedBandwidth(am,-21),10000);
     assert.equal(draggedBandwidth(am,2000),3000);
     const cw = { widths:receiverBandwidths.CW, initial:250, edge:1, pixelsPerHz:.0001 };
-    assert.deepEqual([-12,-6,0,6,12,1000].map(x=>draggedBandwidth(cw,x)),[50,100,250,500,1000,1000]);
+    assert.deepEqual([-12,-6,0,6,12,1000].map(x=>draggedBandwidth(cw,x)),[50,100,250,500,1000,8000000]);
 });
 
 const main = readFileSync(new URL('../src/main.js',import.meta.url),'utf8');

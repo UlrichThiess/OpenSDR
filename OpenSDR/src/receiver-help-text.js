@@ -2,10 +2,10 @@
 import { extraLanguages, helpTexts } from './translations-eu.js';
 export const receiverHelp = [
     { id:'hardware-bandwidth', label:'Bandbreite', text:{
-        de:'Auto wählt das kleinste Hardwarefilter, das die eingestellte Filterbreite abdeckt. Der Wert in Klammern zeigt die Auswahl. Schmale Filter dämpfen auch die Ränder der Anzeige. Bei Direct Sampling, KiwiSDR und Testsignal ist das Tunerfilter inaktiv.',
-        en:'Auto selects the narrowest hardware filter that covers the signal passband. The selected width appears in parentheses. Narrow filters attenuate the edges of the display. Direct sampling, KiwiSDR and test signals bypass the tuner.',
-        fr:'Auto choisit le filtre matériel le plus étroit couvrant le signal. La largeur apparaît entre parenthèses. Les bords de l’affichage peuvent être atténués. Filtre inactif en échantillonnage direct, avec KiwiSDR et le signal de test.',
-        it:'Auto sceglie il filtro hardware più stretto che copre il segnale. La larghezza è indicata tra parentesi. I bordi dello spettro possono risultare attenuati. Filtro inattivo con campionamento diretto, KiwiSDR e segnale di prova.'
+        de:'Auto wählt die kleinste Hardwarestufe für den sichtbaren Frequenzbereich und den Empfangsfilter. Der Wert in Klammern zeigt die Auswahl. Schmale Filter dämpfen auch die Ränder der Anzeige. Bei Direct Sampling, KiwiSDR und Testsignal ist das Tunerfilter inaktiv.',
+        en:'Auto covers the displayed frequency range and the receiver filter with the narrowest available hardware filter. The selected width appears in parentheses. Narrow filters attenuate the edges of the display. Direct sampling, KiwiSDR and test signals bypass the tuner.',
+        fr:'Auto couvre la plage affichée et le signal avec le filtre matériel le plus étroit possible. La largeur apparaît entre parenthèses. Les bords de l’affichage peuvent être atténués. Filtre inactif en échantillonnage direct, avec KiwiSDR et le signal de test.',
+        it:'Auto sceglie il filtro hardware più stretto che copre la banda visualizzata e il segnale. La larghezza è indicata tra parentesi. I bordi dello spettro possono risultare attenuati. Filtro inattivo con campionamento diretto, KiwiSDR e segnale di prova.'
     } },
     {
         "id": "usb-select-device",
@@ -128,13 +128,13 @@ export const receiverHelp = [
         }
     },
     {
-        "id": "sample-rate",
+        "id": "sample-rate-choice",
         "label": "Abtastrate",
         "text": {
-            "de": "Die Abtastrate folgt dem sichtbaren Frequenzbereich. Eine manuelle Auswahl setzt die Anzeigebreite. Höhere Werte zeigen einen breiteren Frequenzbereich und benötigen mehr USB-Daten und Rechenleistung. DAB verwendet 2,048 MS/s. Der RSPduo unterstützt bis 10 MS/s und Hardwarefilter bis 8 MHz.",
-            "en": "The sample rate follows the displayed frequency range. Manual selection sets the displayed span. Higher values show a wider range and require more USB data and processing. DAB uses 2.048 MS/s. The RSPduo supports up to 10 MS/s and hardware filters up to 8 MHz.",
-            "fr": "La fréquence d’échantillonnage suit la plage affichée. Une sélection manuelle règle cette plage. Une valeur plus élevée élargit la plage et demande plus de données USB et de calcul. Le DAB utilise 2,048 Méch/s. Le RSPduo prend en charge jusqu’à 10 Méch/s et des filtres matériels jusqu’à 8 MHz.",
-            "it": "La frequenza di campionamento segue la banda visualizzata. La selezione manuale regola questa banda. Valori maggiori mostrano una gamma più ampia e richiedono più dati USB e calcoli. Il DAB usa 2,048 MS/s. Il RSPduo supporta fino a 10 MS/s e filtri hardware fino a 8 MHz."
+            "de": "Auto folgt dem sichtbaren Frequenzbereich. In Klammern steht die eingestellte Rate. Eine feste Rate bleibt beim Zoomen erhalten. Höhere Werte zeigen einen breiteren Frequenzbereich und benötigen mehr USB-Daten und Rechenleistung. DAB verwendet 2,048 MS/s. Der RSPduo unterstützt bis 10 MS/s und Hardwarefilter bis 8 MHz.",
+            "en": "Auto follows the visible range and shows the active rate in parentheses. A fixed rate stays unchanged when zooming. Higher values show a wider range and require more USB data and processing. DAB uses 2.048 MS/s. The RSPduo supports up to 10 MS/s and hardware filters up to 8 MHz.",
+            "fr": "Auto suit la plage affichée et indique la fréquence active entre parenthèses. Une valeur fixe reste constante pendant le zoom. Une valeur plus élevée élargit la plage et demande plus de données USB et de calcul. Le DAB utilise 2,048 Méch/s. Le RSPduo prend en charge jusqu’à 10 Méch/s et des filtres matériels jusqu’à 8 MHz.",
+            "it": "Auto segue la banda visibile e indica il valore attivo tra parentesi. Un valore fisso rimane invariato con lo zoom. Valori maggiori mostrano una gamma più ampia e richiedono più dati USB e calcoli. Il DAB usa 2,048 MS/s. Il RSPduo supporta fino a 10 MS/s e filtri hardware fino a 8 MHz."
         }
     },
     {
@@ -466,8 +466,8 @@ export const interfaceHelp = [
         "id": "bandwidth",
         "label": "Filterbreite",
         "text": {
-            "de": "Das Empfangsfilter ist in Spektrum und Wasserfall hellblau markiert. Ein Doppelpfeil zeigt, welche Grenze sich ziehen lässt. Esc bricht das Ziehen ab. Schmalere Filter verringern Störungen, können aber Teile des Signals abschneiden.",
-            "en": "The receive filter is shaded light blue in the spectrum and waterfall. A double arrow marks an adjustable edge. Esc cancels the drag. Narrower filters reduce interference but may cut off part of the signal.",
+            "de": "Im 2D-Spektrum und Wasserfall lassen sich die hellblauen Filtergrenzen ziehen. Die Auswahl „Hz …“ erlaubt eine genaue Eingabe in Hertz. Im 3D-Spektrum bleibt nur die Einfärbung. Esc bricht das Ziehen ab. Schmalere Filter verringern Störungen, können aber Teile des Signals abschneiden.",
+            "en": "Drag the filter edges in the 2D spectrum or waterfall. The Hz option accepts an exact width. Only the shading appears in 3D. Esc cancels the drag. Narrower filters reduce interference but may cut off part of the signal.",
             "fr": "Le filtre de réception apparaît en bleu clair dans le spectre et la cascade. Une double flèche indique une limite réglable. Échap annule le déplacement. Un filtre plus étroit réduit les interférences mais peut couper une partie du signal.",
             "it": "Il filtro di ricezione è evidenziato in azzurro nello spettro e nella cascata. Una doppia freccia indica un bordo regolabile. Esc annulla il trascinamento. Un filtro più stretto riduce le interferenze ma può tagliare parte del segnale."
         }

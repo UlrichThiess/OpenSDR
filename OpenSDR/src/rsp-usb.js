@@ -263,6 +263,14 @@ export class RspUsbTransport {
         if (this.closing) throw new Error(this.error || 'RSPduo-Verbindung beendet.');
         if (this.restartRequired && this.error) throw new Error(this.error);
     }
+    // Dieselbe Tunerwahl und dasselbe Band wie im letzten erfolgreichen R0-Schreibzugriff.
+    // Nur die drei Filterbits aendern, ohne STOP, Flush oder neue USB-Sitzung.
+    async setBandwidth(width) {
+        if (!this.bandRegister || !rspWidths.includes(width)) throw new Error('RSPduo-Filter nicht verfügbar.');
+        this.hardwareBandwidth = width;
+        const { value, index } = this.bandRegister;
+        if (await this.control(0x40,0x41,value,index,0,0)) throw new Error(this.error || 'RSPduo-Filterwechsel fehlgeschlagen.');
+    }
     async control(type, request, value, index, length, pointer) {
         this.checkOpen();
         try {
@@ -270,8 +278,9 @@ export class RspUsbTransport {
             // OpenRSP setRegister verpackt das 24-Bit-Tunerwort ab Bit 8.
             // Ausschliesslich beim Zero-IF-Bandbefehl (R0) die drei ZF-Bits
             // anpassen. Ohne Bandbits (Standby/STOP) das Wort unveraendert lassen.
-            if (type === 0x40 && request === 0x41 && !length && (value & 0x0f1f) === 9 && (index & 0x30) === 0x30
-                && ((value & 0xf000) || (index & 1))) {
+            const band = type === 0x40 && request === 0x41 && !length && (value & 0x0f1f) === 9
+                && (index & 0x30) === 0x30 && ((value & 0xf000) || (index & 1));
+            if (band) {
                 const code = rspWidths.indexOf(this.hardwareBandwidth);
                 if (code >= 0) index = (index & ~0x1c0) | (code << 6);
             }
@@ -283,6 +292,7 @@ export class RspUsbTransport {
             } else {
                 const result = await this.device.controlTransferOut(setup, this.module.HEAPU8.slice(pointer, pointer + length));
                 if (result.status !== 'ok' || result.bytesWritten !== length) throw new Error('USB-Steuerbefehl fehlgeschlagen.');
+                if (band) this.bandRegister = { value, index };
                 // OpenRSP programGain -> setRegister: die sechs unteren
                 // Nutzbits von Tunerregister 1 sind die angeforderte ZF-Absenkung.
                 if (type===0x40 && request===0x41 && !length && (value&0xf1f)===0x109) {

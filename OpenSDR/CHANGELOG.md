@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.5.0.22 – Automatische Abtastrate und breitere Empfangsfilter
+
+- Im Empfängerfenster stehen Abtastrate und Bandbreite direkt untereinander. Auto zeigt den eingestellten Wert in Klammern. Eine feste Abtastrate bleibt beim Zoomen bestehen.
+- Die automatische Hardwarebandbreite berücksichtigt die sichtbaren Frequenzgrenzen und den eingestellten Kanal. In beiden Signalmenüs stehen Bandbreite und Filterbreite am Ende.
+- Im 3D-Spektrum bleibt die Einfärbung ohne Linien. Im Wasserfall und im 2D-Spektrum lassen sich die Filtergrenzen weiterhin ziehen.
+- AM unterstützt mehr als 25 kHz. Für breite Signale wird die I/Q-Bandbreite vor der Audioumsetzung verarbeitet. Die Auswahl „Hz …“ erlaubt eigene Werte, die auch in Favoriten gespeichert werden.
+- Schnelle Änderungen werden gebündelt. Der RSPduo kann reine Filteränderungen ohne erneutes Öffnen der USB-Verbindung übernehmen. Ein Wechsel der Abtastrate kann den Datenstrom weiterhin kurz unterbrechen.
+
 ## 2.5.0.21 – Hardwarebandbreite, Abtastrate und 3D-Filteranzeige
 
 - Im Empfängerfenster steht die Bandbreite für USB-Empfänger auch bei gestopptem Empfang zur Wahl. Auto folgt der Softwarefilterbreite und zeigt die gewählte Hardwarestufe. Favoriten speichern beide Einstellungen.

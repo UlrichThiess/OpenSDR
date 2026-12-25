@@ -1,6 +1,7 @@
 import { Demodulator } from '@jtarrio/signals/demod/demodulator.js';
 import { registerDemod } from '@jtarrio/signals/demod/modes.js';
 import { ConfigWBFM } from '@jtarrio/signals/demod/demod-wbfm.js';
+import { WideReceiver, wideChannel } from './wide-receiver.js';
 import { WfmReceiver } from './wfm.js';
 
 registerDemod('WBFM', WfmReceiver, ConfigWBFM);
@@ -13,6 +14,13 @@ export class ReceiverAudio extends Demodulator {
         this.audioOptions = options;
         this.inputRate = 1024000;
         this.configureAudio(controls);
+    }
+    getScheme(mode, previous) {
+        if (!wideChannel(mode)) return super.getScheme(mode,previous instanceof WideReceiver ? undefined : previous);
+        if (previous instanceof WideReceiver && previous.mode.scheme === mode.scheme &&
+            previous.mode.bandwidth === mode.bandwidth && previous.mode.maxF === mode.maxF &&
+            previous.mode.stereo === mode.stereo) return previous;
+        return new WideReceiver(this.inRate,this.player.sampleRate,mode,this.modeOptions[mode.scheme]);
     }
     setSampleRate(rate) { this.inputRate = rate; super.setSampleRate(rate); }
     configureAudio(controls) {

@@ -1,6 +1,7 @@
 import { language, locale } from './i18n.js';
 import { receiverHelp, settingsHelp, interfaceHelp, modeHelp } from './receiver-help-text.js';
 import { modeKeys } from './ui-shortcuts.js';
+import { bandwidthLabel } from './bandwidth.js';
 import { receiverBandwidths } from './receiver-profiles.js';
 
 export function explanationText(entry) {
@@ -10,7 +11,7 @@ export function explanationText(entry) {
         const values = receiverBandwidths[entry.mode], min = values[0], max = values.at(-1);
         const divisor = max >= 1e6 ? 1e6 : max > 1000 ? 1000 : 1;
         const format = value => new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(value / divisor);
-        text = text.replace('{bandwidth}', (min === max ? format(max) : format(min) + '–' + format(max)) + ' ' + (divisor === 1e6 ? 'MHz' : divisor === 1000 ? 'kHz' : 'Hz'));
+        text = text.replace('{bandwidth}', min < divisor ? bandwidthLabel(min) + '–' + bandwidthLabel(max) : (min === max ? format(max) : format(min) + '–' + format(max)) + ' ' + (divisor === 1e6 ? 'MHz' : divisor === 1000 ? 'kHz' : 'Hz'));
     }
     return text;
 }

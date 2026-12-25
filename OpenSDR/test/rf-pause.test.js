@@ -423,8 +423,7 @@ test('Abtastrate wechselt bei laufendem Empfang ohne Loeschen der HF-Historie', 
     ui.frame(1250);
     assert.deepEqual(ui.history.read(0, 2), old);
     assert.equal(ui.spectrumHistory.length, 3);
-    const start = main.indexOf("$('sample-rate').addEventListener('change'");
-    const handler = main.slice(start, main.indexOf('\n    });', start));
+    const handler = readFileSync(new URL('../src/rf-controls.js', import.meta.url), 'utf8');
     assert.match(handler, /radio.setSampleRate/);
     assert.doesNotMatch(handler, /clearCharts|clearWaterfall/);
 });

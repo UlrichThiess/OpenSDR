@@ -51,7 +51,7 @@ import { APP_VERSION } from './version.js';
 import { createRfZoom, resolutionForZoom } from './plot-zoom.js';
 import { initRfControls } from './rf-controls.js';
 import { initRfPassband } from './rf-passband.js';
-import { selectBandwidth, setAnalogBandwidth } from './bandwidth.js';
+import { selectBandwidth, setAnalogBandwidth, wireCustomWidth } from './bandwidth.js';
 import { rfFrequencyBounds, wireRfFrequency } from './rf-frequency.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { WaterfallRow } from './waterfall-row.js';
@@ -277,7 +277,8 @@ window.OpenSDRPerformance = Object.freeze({ start: seconds => performanceDiagnos
     get last() { return performanceDiagnostics.last; } });
 const radio = new Radio({ get: async () => {
     const source = $('source').value === 'demo' ? new DemoSource(() => state.mode)
-        : new DcCorrectedSource(await usbProvider.get(), state.rf.offset, activeMaxHz);
+        : new DcCorrectedSource(await usbProvider.get(), state.rf.offset, activeMaxHz,
+            () => !['DAB','DVB','WBFM','NBFM'].includes(state.mode));
     return new AnalogProcessingSource(source, demodulator);
 } }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); dvb?.setSampleRate(rate); }, receiveSamples: block => {
     // RTL-SDR liefert je ein Byte fuer I und Q pro komplexem Sample.
@@ -640,7 +641,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     if (mode === 'RTTY') params.mode.rtty = true;
     if (mode === 'WBFM') params.setStereo($('stereo').checked);
     if (params.hasSquelch()) params.setSquelch(autoPassband(mode) ? 0 : Number($('squelch').value));
-    const width = selectBandwidth($('bandwidth'), mode, hz, bandwidth, isKiwi());
+    const width = selectBandwidth($('bandwidth'), mode, hz, bandwidth, isKiwi(), state.rf.capacity?.());
     state.rf.refresh();
     state.rf.followRate();
     if (digital) (tv ? dvb : dab).bandwidthHz = width;
@@ -688,6 +689,7 @@ function clearRds() {
 
 function applyBandwidth() {
     state.rf.refresh();
+    state.rf.followRate();
     const width = Number($('bandwidth').value);
     if (state.mode === 'DAB') dab.bandwidthHz = width;
     else if (state.mode === 'DVB') dvb.bandwidthHz = width;
@@ -810,6 +812,16 @@ async function applyUsbDevice(device) {
     const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
     // Vor Empfangsstart eingestellte Breiten und Favoriten haben Vorrang vor dem USB-Profil.
     if (state.bandwidthSelected || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'DCF77' || state.mode === 'DGNSS') saved.bandwidth = previous.bandwidth;
+    if (state.selectedRate != null) {
+        const requested = String(state.selectedRate);
+        const rates = usbProvider.kind === 'sdrplay' ? RSP_RATES : RTL_RATES;
+        saved['rate-auto'] = !rates.includes(requested);
+        if (!saved['rate-auto']) {
+            saved['sample-rate'] = requested;
+            saved[usbProvider.kind === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate'] = requested;
+        }
+        state.selectedRate = null;
+    }
     if (state.selectedHardwareWidth != null) {
         saved['hardware-bandwidth'] = String(state.selectedHardwareWidth);
         state.selectedHardwareWidth = null;
@@ -827,6 +839,10 @@ async function applyUsbDevice(device) {
     if (state.rf?.automatic()) {
         $('sample-rate').value = String(state.rf.required());
         $(usbProvider.kind === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value = $('sample-rate').value;
+    }
+    if (state.rf) {
+        selectBandwidth($('bandwidth'),state.mode,state.hz,saved.bandwidth ?? previous.bandwidth,false,state.rf.capacity());
+        state.rf.refresh();
     }
     await radio.setSampleRate(Number($('sample-rate').value));
     await radio.setDirectSamplingMethod(direct === 'q' ? DirectSampling.Q : direct === 'i' ? DirectSampling.I : DirectSampling.Off);
@@ -1750,7 +1766,7 @@ function wireChart(canvas) {
             if (drag.target && event.ctrlKey) { drag = null; return; }
         }
         // Senderbeschriftungen in der Radioskala behalten ihren eigenen Klick.
-        if (!drag.target) drag.filter = rfPassband.begin(canvas, (event.clientX-rect.left)/rect.width, event.pointerType==='touch', (event.clientY-rect.top)/rect.height);
+        if (!drag.target) drag.filter = rfPassband.begin(canvas, (event.clientX-rect.left)/rect.width, event.pointerType==='touch');
         if (drag.filter) canvas.focus({preventScroll:true});
         else canvas.classList.add('panning');
         canvas.setPointerCapture(event.pointerId);
@@ -1956,7 +1972,6 @@ function updateReceiverControls() {
     for (const id of ['rtl-gain-controls', 'rtl-direct-row', 'rtl-bias-row']) $(id).hidden = rsp || demo || remote;
     const demoTv = demo && state.mode === 'DVB';
     const rate = $('sample-rate').value, rates = remote ? [String(KIWI_SPAN)] : demoTv ? [String(DVB_RATE)] : rsp ? RSP_RATES : RTL_RATES;
-    $('sample-rate').replaceChildren(...rates.map(value => new Option(new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(Number(value) / 1e6) + ' MS/s', value)));
     $('sample-rate').value = remote ? String(KIWI_SPAN) : demoTv || (rsp && state.mode === 'DVB') ? String(DVB_RATE) : state.mode === 'DAB' ? '2048000' : rates.includes(rate) ? rate : '2048000';
     $('sample-rate').disabled = remote || state.mode === 'DVB' || state.mode === 'DAB';
     $('direct-sampling').disabled = rsp || state.mode === 'DVB' || state.mode === 'DAB';
@@ -2048,20 +2063,14 @@ function wireControls() {
     });
     $('gain').addEventListener('input', () => { $('gain-output').textContent = `${$('gain').value} dB`; $('gain-value').textContent = `${$('gain').value} dB`; });
     $('gain').addEventListener('change', async () => { try { await radio.setGain(Number($('gain').value)); } catch (e) { showMessage(e.message, true); } });
+    wireCustomWidth($('bandwidth'));
+    wireCustomWidth($('favorite-bandwidth'));
     $('bandwidth').addEventListener('change', () => { state.bandwidthSelected = true; applyBandwidth(); });
     $('stereo').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setStereo($('stereo').checked); demodulator.setMode(params.mode); });
     $('volume').addEventListener('input', () => { demodulator.setVolume(Number($('volume').value) / 100); $('volume-output').textContent = `${$('volume').value} %`; });
     $('audio-mute').addEventListener('click', () => { setMuted(!audioPlayer.getMuted()); persistPreferences(); });
     wireMuteShortcut($('audio-mute'));
     $('ad-mute').addEventListener('change', () => { adMute.setEnabled($('ad-mute').checked); persistPreferences(); });
-    $('sample-rate').addEventListener('change', async () => {
-        if (state.rf.automatic()) rfZoom.spectrum.setZoom(Math.log2(state.rf.reference() / Number($('sample-rate').value)), {center:true});
-        $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value = $('sample-rate').value;
-        setAxes();
-        clearRds();
-        try { await radio.setSampleRate(Number($('sample-rate').value)); }
-        catch (error) { showMessage(error.message, true); }
-    });
     $('direct-sampling').addEventListener('change', async () => {
         const selected = $('direct-sampling').value;
         state.rf.refresh();
@@ -2428,6 +2437,11 @@ const rtty = initRtty({ $,
     onCopy: onDecoderCopy
 });
 state.rf = initRfControls({ $, state, radio, bounds:() => plotBounds(state.hz),
+    resetView(level, offset) {
+        state.frequencyOffset = offset;
+        rfZoom.spectrum.setZoom(level);
+        setAxes();
+    },
     save:persistPreferences, error:e => showMessage(e.message,true) });
 usbProvider.getWidth = state.rf.width;
 const settingsRestored = restorePreferences();
@@ -2479,7 +2493,7 @@ const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf
     rfPassband.hover($(id), null);
     if (id === 'waterfall') radioDial.leave();
 }, read: (x, y) => {
-    rfPassband.hover($(id), x, y);
+    rfPassband.hover($(id), x);
     const bounds = plotBounds(), frequency = position => bounds.min + position * (bounds.max - bounds.min);
     if (id === 'waterfall') return { frequency: frequency(x), detail: radioDial.detail(x, y), ...waterfallSamples.read(
         x * waterfallSamples.width, waterfallMotion.sampleY(y, $(id).clientHeight, waterfallSamples.height)) };

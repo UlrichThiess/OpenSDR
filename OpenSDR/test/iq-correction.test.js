@@ -166,3 +166,19 @@ test('Der I/Q-Versatz bleibt auch bei 2 GHz und beim Wechsel auf High-Z im Empfa
     assert.equal(hardware,30e6-64000);
     await assert.rejects(source.setCenterFrequency(30e6+1),RangeError);
 });
+
+test('Bei voller Breite bleibt der mittige AM-Traeger erhalten, RSP wechselt Rate und Frequenz gemeinsam',async()=>{
+    const calls=[];
+    const source = new DcCorrectedSource({
+        async setSampleRate(rate){calls.push(rate);return rate;},
+        async setCenterFrequency(hz){calls.push(hz);return hz;},
+        async setRateAndFrequency(rate,hz){calls.push([rate,hz]);return rate;},
+        async readSamples(n){return {frequency:99500000,I:new Float32Array(n).fill(.25),Q:new Float32Array(n)};}
+    },()=>0,()=>2e9,()=>true);
+    await source.setSampleRate(2048000);
+    await source.setCenterFrequency(99500000);
+    await source.setSampleRate(2400000);
+    assert.deepEqual(calls,[2048000,99500000,[2400000,99500000]]);
+    const block=await source.readSamples(240000);
+    assert.equal(block.I.at(-1),.25);
+});

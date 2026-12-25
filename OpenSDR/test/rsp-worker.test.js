@@ -7,13 +7,14 @@ import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp 
 
 const workerCode = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
 async function receiver({ failReopen = false, channelGap = false } = {}) {
-    const calls = [], warnings = [];
+    const calls = [], warnings = [], controls = [];
     let gaps = 0, nextGaps = 0;
     let transfers = 0, packet = 0, processedPackets = 0;
     let frequency, active = 0, concurrent = 0, stopped = 0, closed = 0, counter = 0, tuneError = '', opens = 0;
     const device = { vendorId: 0x1df7, productId: 0x3020, serialNumber: 'test', configuration: {},
         open: async () => { if (++opens > 1 && failReopen) throw new Error('USB reopen failed'); },
         claimInterface: async () => {}, close: async () => { closed++; }, clearHalt: async () => {},
+        controlTransferOut: async setup => { controls.push(setup); return {status:"ok",bytesWritten:0}; },
         transferIn: async (ep, length) => {
             transfers++;
             const bytes = new Uint8Array(length), view = new DataView(bytes.buffer);
@@ -31,6 +32,7 @@ async function receiver({ failReopen = false, channelGap = false } = {}) {
             try {
                 await Promise.resolve();
                 if (name === 'rsp_start') {
+                    await module.usb.control(0x40,0x41,0x1009,0xf0,0,0);
                     gaps = packet = processedPackets = 0; frequency = args[1]; await module.usb.stream(0);
                 } else if (name === 'rsp_tune') {
                     if (tuneError) return 1;
@@ -62,7 +64,7 @@ async function receiver({ failReopen = false, channelGap = false } = {}) {
     const source = new RspSource(() => config, worker, null, m=>{ if (m) reports.push(m); });
     await source.rpc('open', { identity: { serialNumber: 'test' }, base: 'https://example.test/vendor/openrsp/' });
     await source.startReceiving();
-    return { source, calls, config, warnings, reports, depth: () => module.usb.transferDepth, size: () => module.usb.transferBytes, capacity: () => module.usb.buffer.capacity, losePackets: count => { nextGaps = count; }, transfers: () => transfers, failTune: value => { tuneError = value; }, stats: () => ({ concurrent, stopped, closed }) };
+    return { controls, source, calls, config, warnings, reports, depth: () => module.usb.transferDepth, size: () => module.usb.transferBytes, capacity: () => module.usb.buffer.capacity, losePackets: count => { nextGaps = count; }, transfers: () => transfers, failTune: value => { tuneError = value; }, stats: () => ({ concurrent, stopped, closed }) };
 }
 
 test('Worker serialisiert zwei laufende Leseauftraege und schnelle Frequenzwechsel ohne USB-Neustart', async () => {
@@ -185,5 +187,24 @@ test('Bei 8 MS/s wird ein Paketsprung erst im betroffenen Leseblock gemeldet', a
         const rest=await source.readSamples(9024);
         assert.equal(rest.data.rspGapOffsets.length,0);
         assert.equal(rest.data.rspBufferedSamples,0);
+    } finally { await source.close(); }
+});
+
+test('Filterwechsel schreibt nur R0 und behaelt den laufenden USB-Block', async () => {
+    const { source, controls, calls, config, stats } = await receiver();
+    try {
+        await source.readSamples(2048);
+        const before = calls.length;
+        config.hardwareBandwidth = 600000;
+        await source.setCenterFrequency(99500000);
+        await source.readSamples(2048);
+        assert.equal(calls.length,before);
+        assert.equal(controls.length,2);
+        assert.equal(controls[1].value,controls[0].value);
+        assert.equal((controls[1].index>>6)&7,2);
+        assert.equal(stats().closed,0);
+        assert.equal(stats().stopped,0);
+        await source.setCenterFrequency(99500000);
+        assert.equal(controls.length,2);
     } finally { await source.close(); }
 });

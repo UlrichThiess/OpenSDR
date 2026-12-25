@@ -1,5 +1,5 @@
 import { validHardwareWidth } from './hardware-bandwidth.js';
-import { receiverBandwidths } from './receiver-profiles.js';
+import { validFilterWidth } from './receiver-profiles.js';
 import { bandwidthLabel } from './bandwidth.js';
 import { MIN_HZ, MAX_HZ } from './frequency.js';
 import { t, tr, locale } from './i18n.js';
@@ -26,7 +26,7 @@ function normalizeRttySettings(value) {
     const profile = rttyProfiles.find(p=>p.baud===value?.baud && p.shiftHz===value.shiftHz);
     if (!profile) return;
     const { baud, shiftHz } = profile;
-    const bandwidthHz = rttyProfiles.some(p=>p.bandwidthHz===value.bandwidthHz) ? value.bandwidthHz : profile.bandwidthHz;
+    const bandwidthHz = validFilterWidth('RTTY',value.bandwidthHz) ? value.bandwidthHz : profile.bandwidthHz;
     const polarity = ['normal','reverse'].includes(value.polarity) ? value.polarity : 'auto';
     const offsetHz = Number.isInteger(value.offsetHz) && Math.abs(value.offsetHz)<=rttyMargin(profile) ? value.offsetHz : 0;
     const filter = value.filter && Array.isArray(value.filter.bands) ? normalizeAudioFilter(value.filter) : undefined;
@@ -39,7 +39,7 @@ export function normalizeFavorites(value) {
             const mode = ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'DCF77', 'DGNSS', 'FT4/FT8', 'FT4', 'FT8', 'DAB', 'DVB'].includes(row.mode) ? row.mode : 'AM';
             const preset = { name:row.name.trim().slice(0,32), hz:Math.round(row.hz), mode };
             if (validHardwareWidth(row.hardwareBandwidth)) preset.hardwareBandwidth = row.hardwareBandwidth;
-            if (receiverBandwidths[mode].includes(row.rxBandwidth)) preset.rxBandwidth = row.rxBandwidth;
+            if (validFilterWidth(mode,row.rxBandwidth)) preset.rxBandwidth = row.rxBandwidth;
             if (['DAB','DVB'].includes(mode) && Number.isInteger(row.service) && row.service>=0 && row.service<=65535) preset.service = row.service;
             if (mode === 'RTTY') {
                 const settings = normalizeRttySettings(row.rttySettings);

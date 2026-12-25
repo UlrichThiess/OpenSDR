@@ -12,7 +12,25 @@ export const receiverBandwidths = {
     'FT4/FT8': ftWidths, FT4: ftWidths, FT8: ftWidths,
     DAB: [1500000, 1536000, 1600000, 1750000, 1900000, 2048000], DVB: [7000000, 7500000, 7800000, 8000000]
 };
-const shared = { 'hardware-bandwidth':'0', 'sample-rate': '2048000', ppm: 0, stereo: false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20' };
+// Zusaetzliche Stufen einschliesslich der Hardwaregrenzen. Die Standardwerte
+// fuer schmalbandige Aussendungen und die DAB-/DVB-Kanalraster bleiben erhalten.
+const wideSteps = [1500,2000,2400,2800,3000,3600,4000,5000,6000,8000,10000,12000,15000,18000,20000,
+    25000,30000,32000,40000,48000,50000,60000,75000,80000,96000,100000,120000,150000,180000,200000,
+    220000,250000,300000,400000,500000,600000,750000,1000000,1500000,2000000,2400000,3000000,
+    4000000,5000000,6000000,7000000,8000000];
+export const fixedChannel = mode => mode === 'DAB' || mode === 'DVB';
+export const singleSideband = mode => /^(USB|LSB|FT4|FT8)/.test(mode);
+for (const [mode,steps] of Object.entries(receiverBandwidths)) {
+    if (fixedChannel(mode)) continue;
+    const max = singleSideband(mode) ? 4000000 : 8000000;
+    receiverBandwidths[mode] = [...steps, ...wideSteps.filter(w => w > steps.at(-1) && w <= max)];
+}
+export function validFilterWidth(mode,width) {
+    const steps = receiverBandwidths[mode];
+    return !!steps && (fixedChannel(mode) ? steps.includes(width) :
+        Number.isInteger(width) && width >= steps[0] && width <= steps.at(-1));
+}
+const shared = { 'rate-auto':true, 'hardware-bandwidth':'0', 'sample-rate': '2048000', ppm: 0, stereo: false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20' };
 const defaults = {
     rtl: { ...shared, agc: true, gain: 25, 'direct-sampling': 'off', 'bias-tee': false },
     sdrplay: { ...shared, 'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'rsp-gr': 40, 'rsp-agc': true,
@@ -42,8 +60,8 @@ export function normalizeReceiverProfiles(value) {
     for (const [key, profile] of Object.entries(object(input.devices)).slice(0, 128)) {
         const kind = kindOf(key); if (!kind) continue;
         const bandwidths = {};
-        for (const [mode, values] of Object.entries(receiverBandwidths)) {
-            if (values.includes(profile?.bandwidths?.[mode])) bandwidths[mode] = profile.bandwidths[mode];
+        for (const mode of Object.keys(receiverBandwidths)) {
+            if (validFilterWidth(mode,profile?.bandwidths?.[mode])) bandwidths[mode] = profile.bandwidths[mode];
         }
         devices[key] = { controls: normalizeControls(profile?.controls, kind), bandwidths };
     }
@@ -58,7 +76,7 @@ export function updateReceiverProfile(profiles, key, controls, mode) {
         next['direct-sampling'] = previous.controls['direct-sampling'];
     } else next['sample-rate'] = controls['sample-rate'] ?? controls[rateField(kind)] ?? previous.controls['sample-rate'];
     const bandwidths = { ...previous.bandwidths };
-    if (receiverBandwidths[mode]?.includes(controls.bandwidth)) bandwidths[mode] = controls.bandwidth;
+    if (validFilterWidth(mode,controls.bandwidth)) bandwidths[mode] = controls.bandwidth;
     profiles.devices[key] = { controls: normalizeControls(next, kind), bandwidths };
 }
 export class ReceiverProfiles {

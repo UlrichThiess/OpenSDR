@@ -29,7 +29,8 @@ export class IqCorrection {
 }
 
 export class DcCorrectedSource {
-    constructor(source, getOffset = rate => rate / 32, getMaximum = () => RTL_MAX_HZ) {
+    constructor(source, getOffset = rate => rate / 32, getMaximum = () => RTL_MAX_HZ, preserveCarrier = () => false) {
+        this.preserveCarrier = preserveCarrier;
         this.getMaximum = getMaximum;
         this.getOffset = getOffset;
         this.source = source;
@@ -41,25 +42,41 @@ export class DcCorrectedSource {
     }
 
     async setSampleRate(rate) {
-        this.rate = await this.source.setSampleRate(rate);
-        if (this.frequency !== null) await this.setCenterFrequency(this.frequency);
+        if (this.frequency !== null && this.source.setRateAndFrequency) {
+            const hardware = this.tunerFrequency(this.frequency,rate);
+            this.rate = await this.source.setRateAndFrequency(rate,hardware);
+            this.remember(hardware,this.frequency);
+        } else {
+            this.rate = await this.source.setSampleRate(rate);
+            if (this.frequency !== null) await this.setCenterFrequency(this.frequency);
+        }
         return this.rate;
     }
 
-    async setCenterFrequency(frequency) {
-        let offset = this.getOffset(this.rate);
+    tunerFrequency(frequency,rate) {
+        let offset = this.getOffset(rate);
         // Nicht ueber die obere Bandgrenze oder die Direct-Sampling-Grenze
         // der unterstuetzten R8xx-Tuner hinweg abstimmen.
         const maximum = this.getMaximum();
         if (frequency > maximum) throw new RangeError(frequencyWarning(maximum));
         const upper = maximum === RTL_MAX_HZ && frequency < 28800000 ? 28800000 : maximum;
         if (frequency + offset >= upper) offset = -offset;
-        const hardware = await this.source.setCenterFrequency(frequency + offset);
+        return frequency + offset;
+    }
+
+    async setCenterFrequency(frequency) {
+        const hardware = await this.source.setCenterFrequency(this.tunerFrequency(frequency,this.rate));
+        this.remember(hardware,frequency);
+        return frequency;
+    }
+
+    remember(hardware,frequency) {
+        const last = this.tunings.get(hardware);
+        if (this.frequency === frequency && last === this.current && last?.rate === this.rate) return;
         this.frequency = frequency;
         this.tunings.set(hardware, { frequency, rate: this.rate, offset: hardware - frequency });
         // Bereits laufende USB-Lesevorgaenge koennen noch den alten Block liefern.
         if (this.tunings.size > 8) this.tunings.delete(this.tunings.keys().next().value);
-        return frequency;
     }
 
     async setParameter(name, value) {
@@ -89,7 +106,9 @@ export class DcCorrectedSource {
             this.current = tuning;
             this.correction = new IqCorrection(tuning.rate, tuning.offset);
         }
-        this.correction.process(block.I, block.Q);
+        // Bei voller Anzeigebreite kann kein ZF-Versatz frei bleiben. Dann
+        // darf der DC-Sperrfilter den echten Traeger in der Mitte nicht entfernen.
+        if (tuning.offset || !this.preserveCarrier()) this.correction.process(block.I, block.Q);
         return { ...block, frequency: tuning.frequency, data: { ...block.data, iqOffset: tuning.offset / tuning.rate } };
     }
 

@@ -12,7 +12,7 @@ async function closeUsb() {
     await (usb ? usb.close() : device?.close())?.catch(() => {});
     await stopped; stream = null;
 }
-const restartKeys = ['rate', 'hardwareBandwidth', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
+const restartKeys = ['rate', 'tuner', 'antenna', 'gr', 'automatic', 'ppm', 'bias', 'fmNotch', 'dabNotch', 'amNotch'];
 async function start(value, history) {
     // Bei DVB dieselbe Transfergroesse wie im nativen OpenRSP verwenden.
     // 32 Auftraege zu 192 KiB decken bei 8 MS/s rund 258 ms Worker-Pause ab.
@@ -80,8 +80,18 @@ async function recover(value, error) {
     }
 }
 async function configure(value) {
-    if (running && restartKeys.every(key => config[key] === value[key]) && config.hz === value.hz && config.lna === value.lna) return;
-    const liveTune = running && restartKeys.every(key => config[key] === value[key]);
+    const filterChange = running && config.hardwareBandwidth !== value.hardwareBandwidth;
+    const liveTune = running && restartKeys.every(key => config[key] === value[key])
+        && (!filterChange || !!usb.bandRegister);
+    if (liveTune && config.hz === value.hz && config.lna === value.lna) {
+        if (filterChange) {
+            try { await usb.setBandwidth(value.hardwareBandwidth); }
+            catch (error) { await recover(value,error); }
+            config = value;
+        }
+        // Auch den angebrochenen Block und den Fuellstand der USB-Pipeline behalten.
+        return;
+    }
     const restart = running && !liveTune;
     offset = available = 0; breaks = []; lastSample = undefined; stream?.clear(); usb.error = '';
     // Der neue Versuch schliesst Steuerfehler beim Beenden des alten Tuners ein.
@@ -99,6 +109,7 @@ async function configure(value) {
             usb = new RspUsbTransport(device, module); module.usb = usb;
         }
         if (liveTune) {
+            if (filterChange) await usb.setBandwidth(value.hardwareBandwidth);
             const result = await call('rsp_tune', [value.hz, value.lna]);
             if (result || usb.error) throw new Error(usb.error || module.UTF8ToString(module._rsp_error()) || `RSPduo-Fehler ${result}`);
         } else await start(value);

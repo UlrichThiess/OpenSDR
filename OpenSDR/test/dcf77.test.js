@@ -42,7 +42,8 @@ test('DCF77 Mainflingen startet den Decoder aus der Senderliste und der Radioska
     const p = {name:'DCF77',hz:77500,mode:'DCF77'};
     assert.deepEqual(normalizeFavorites([p]),[p]);
     assert.equal(normalizePreferences(p).mode,'DCF77');
-    assert.equal(kiwiTuning(77500,'DCF77',6000,1000),'SET mod=cw low_cut=550 high_cut=650 freq=76.900');
+    assert.equal(kiwiTuning(77500,'DCF77',undefined,1000),'SET mod=cw low_cut=550 high_cut=650 freq=76.900');
+    assert.equal(kiwiTuning(77500,'DCF77',6000,1000),'SET mod=cw low_cut=-2400 high_cut=3600 freq=76.900');
 });
 
 test('DCF77 erkennt die Folgeminute mit Versatz, Rauschen und schwankender Feldstaerke',()=>{

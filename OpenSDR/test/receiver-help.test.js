@@ -12,7 +12,7 @@ for (const [name, entries, start, end] of [
     ['Einstellungsmenue', settingsHelp, '<div id="settings-menu"', '<input id="settings-file"']
 ]) test(name + ': jedes Bedienelement hat eine Erklaerung in allen acht Sprachen', () => {
     const controls = html.slice(html.indexOf(start), html.indexOf(end, html.indexOf(start)));
-    const ids = [...controls.matchAll(/<(?:input|select|button)\b[^>]*>/g)].filter(([tag]) => !tag.includes('type="hidden"')).map(([tag]) => /id="([^"]+)"/.exec(tag)[1]);
+    const ids = [...controls.matchAll(/<(?:input|select|button)\b[^>]*>/g)].filter(([tag]) => !tag.includes('type="hidden"') && !tag.includes(' hidden')).map(([tag]) => /id="([^"]+)"/.exec(tag)[1]);
     assert.deepEqual(entries.map(row => row.id).sort(), ids.sort());
     for (const row of entries) for (const language of ['de', 'en', 'fr', 'it', 'es', 'nl', 'pl', 'pt']) assert.ok(row.text[language]?.length > 30, row.id + ':' + language);
 });
@@ -163,7 +163,7 @@ test('Betriebsarten erklaeren die tatsaechlich angebotenen Filterbandbreiten', (
     assert.deepEqual(buttons, Object.keys(receiverBandwidths).filter(m => !['FT4','FT8'].includes(m)).sort());
     const ft = modeHelp.find(entry => entry.mode === 'FT4/FT8');
     assert.match(explanationText(ft), /\[4\] \[8\]/);
-    const expected = { WBFM: '60–220 kHz', NBFM: '3–25 kHz', AM: '3–25 kHz', USB: '0,5–6 kHz', LSB: '0,5–6 kHz', CW: '50–1.000 Hz', RTTY: '250–1.000 Hz', SSTV: '3–15 kHz', DCF77: '100–1.000 Hz', DGNSS: '250–1.000 Hz', 'FT4/FT8': '1,8–3,6 kHz', DAB: '1,5–2,048 MHz', DVB: '7–8 MHz' };
+    const expected = { WBFM: '60 kHz–8 MHz', NBFM: '3 kHz–8 MHz', AM: '3 kHz–8 MHz', USB: '500 Hz–4 MHz', LSB: '500 Hz–4 MHz', CW: '50 Hz–8 MHz', RTTY: '250 Hz–8 MHz', SSTV: '3 kHz–8 MHz', DCF77: '100 Hz–8 MHz', DGNSS: '250 Hz–8 MHz', 'FT4/FT8': '1,8 kHz–4 MHz', DAB: '1,5–2,048 MHz', DVB: '7–8 MHz' };
     for (const entry of modeHelp) {
         assert.ok(html.includes('data-mode="' + entry.mode + '"'));
         assert.ok(explanationText(entry).includes(expected[entry.mode]), entry.mode);
@@ -224,7 +224,7 @@ test('Hilfe in einem modalen Dialog bleibt sichtbar und schliesst mit dem Dialog
 test('Keine nativen HTML-Hinweise und keine dauerhaften USB-Diagnosetexte', () => {
     assert.doesNotMatch(html, /\stitle=/);
     assert.doesNotMatch(html, /rsp-diagnostics|Bis 10 MS\/s/);
-    assert.match(receiverHelp.find(entry => entry.id === 'sample-rate').text.de, /bis 10 MS\/s.*bis 8 MHz/);
+    assert.match(receiverHelp.find(entry => entry.id === 'sample-rate-choice').text.de, /bis 10 MS\/s.*bis 8 MHz/);
 });
 
 test('Dynamisch erzeugte Bedienelemente verwenden keine nativen title-Hinweise', () => {

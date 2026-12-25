@@ -1,14 +1,14 @@
 export { Radio, RtlSource } from '@jtarrio/webrtlsdr/radio.js';
 export { DirectSampling, RTL2832U } from '@jtarrio/webrtlsdr/rtlsdr.js';
 export { Demodulator } from '@jtarrio/signals/demod/demodulator.js';
-export { getMode, modeParameters, registerDemod } from '@jtarrio/signals/demod/modes.js';
+export { getMode, getDemod, modeParameters, registerDemod } from '@jtarrio/signals/demod/modes.js';
 export { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
 export { CompositeReceiver } from '@jtarrio/signals/radio.js';
-export { getIqResampler } from '@jtarrio/signals/dsp/resamplers.js';
+export { getIqResampler, getRealResampler } from '@jtarrio/signals/dsp/resamplers.js';
 export { AudioPlayer } from '@jtarrio/signals/players/audioplayer.js';
 export { FFT } from '@jtarrio/signals/dsp/fft.js';
 export { FrequencyShifter, IqFFTFilter, IqFIRFilter } from '@jtarrio/signals/dsp/filters.js';
 export { ConfigWBFM, DemodWBFMStage2 } from '@jtarrio/signals/demod/demod-wbfm.js';
 export { makeLowPassKernel } from '@jtarrio/signals/dsp/coefficients.js';
-export { FMDemodulator } from '@jtarrio/signals/dsp/demodulators.js';
+export { AMDemodulator, FMDemodulator } from '@jtarrio/signals/dsp/demodulators.js';
 export { getPower } from '@jtarrio/signals/dsp/power.js';

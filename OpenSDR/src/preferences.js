@@ -3,7 +3,7 @@ import { MIN_HZ, MAX_HZ } from './frequency.js';
 import { rc28Settings } from './rc28.js';
 import { normalizeKiwiSelection } from './kiwi-countries.js';
 import { normalizeKiwiReceivers } from './kiwi-directory.js';
-import { normalizeReceiverProfiles, receiverBandwidths } from './receiver-profiles.js';
+import { normalizeReceiverProfiles, receiverBandwidths, validFilterWidth } from './receiver-profiles.js';
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 import { normalizeLocator } from './locator.js';
 import { savedChannels } from './dvb/channels.js';
@@ -21,7 +21,7 @@ export const controlDefaults = {
     'help-enabled': true, 'news-ticker-enabled': true, 'radio-dial-enabled': true, 'all-panels': false,
     'dvb-service': '', 'dab-service': '', source: 'usb', 'usb-receiver': 'rtl', 'rtl-sample-rate': '2048000', 'rsp-sample-rate': '2048000', 'rsp-device-serial': '',
     'rsp-tuner': '1', 'rsp-antenna': 'sma', 'rsp-lna': '3', 'rsp-gr': 40, 'rsp-agc': true,
-    'rsp-bias': false, 'rsp-fm-notch': false, 'rsp-dab-notch': false, 'rsp-am-notch': false, agc: true, gain: 25, 'hardware-bandwidth':'0', bandwidth: null, 'sample-rate': '2048000',
+    'rsp-bias': false, 'rsp-fm-notch': false, 'rsp-dab-notch': false, 'rsp-am-notch': false, agc: true, gain: 25, 'rate-auto':true, 'hardware-bandwidth':'0', bandwidth: null, 'sample-rate': '2048000',
     'direct-sampling': 'off', ppm: 0, stereo: false, volume: 55,
     averaging: '0.3', 'waterfall-speed': 'normal', 'audio-meter-mode': 'bar', 'rf-meter-mode': 'bar', zoom: 0, contrast: 100,
     'peak-hold': 'off', 'audio-level-offset': 0, 'audio-contrast': 100, 'audio-split': 50, 'rf-split': 100 / 3, 'rf-meter-height': 110, 'audio-meter-height': 110,
@@ -78,7 +78,7 @@ export function normalizePreferences(value, now = new Date()) {
     const config = object(value), input = migratePlotControls(object(config.controls)), details = object(config.details), scope = object(config.scope);
     const mode = choice(config.mode, Object.keys(bandwidthOptions), 'WBFM');
     const controls = { ...controlDefaults };
-    for (const id of ['help-enabled', 'news-ticker-enabled', 'radio-dial-enabled', 'all-panels', 'agc', 'stereo', 'station-spectrum', 'station-radius', 'station-now', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
+    for (const id of ['help-enabled', 'news-ticker-enabled', 'radio-dial-enabled', 'all-panels', 'agc', 'rate-auto', 'stereo', 'station-spectrum', 'station-radius', 'station-now', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
     // Bisherigen Ein/Aus-Schalter auch aus alten JSON-Sicherungen uebernehmen.
     for (const id of ['peak-hold', 'audio-peak-hold']) controls[id] = choice(input[id], ['10', '20', '30', 'Infinity', 'off'], input[id] === true ? 'Infinity' : 'off');
     controls['audio-level-offset'] = range(input['audio-level-offset'], -120, 120, 0);
@@ -111,7 +111,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls['rsp-lna'] = String(range(Number(input['rsp-lna']), 0, 9, 3));
     controls['rsp-gr'] = range(input['rsp-gr'], 20, 59, 40);
     controls['rsp-device-serial'] = typeof input['rsp-device-serial'] === 'string' ? input['rsp-device-serial'].slice(0, 128) : '';
-    const zoomLimit = controls.source === 'usb' && !['DAB','DVB'].includes(mode) && input['hardware-bandwidth'] != null
+    const zoomLimit = controls.source === 'usb' && controls['rate-auto'] && !['DAB','DVB'].includes(mode) && input['hardware-bandwidth'] != null
         ? Math.log2(maxRfZoom(Number((rsp ? RSP_RATES : RTL_RATES).at(-1)))) : 5;
     controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(zoomLimit, input.zoom)) : controls.zoom;
     const frequencyLimit = .5 - .5 / 2 ** controls.zoom;
@@ -121,7 +121,7 @@ export function normalizePreferences(value, now = new Date()) {
     if (mode === 'DVB' && (rsp || controls.source === 'demo')) { controls['sample-rate'] = '8000000'; controls['direct-sampling'] = 'off'; }
     if (mode === 'DAB') { controls['sample-rate'] = '2048000'; controls['direct-sampling'] = 'off'; }
     controls['hardware-bandwidth'] = choice(input['hardware-bandwidth'], hardwareWidths(rsp ? 'sdrplay' : 'rtl').map(String), '0');
-    controls.bandwidth = choice(input.bandwidth, bandwidthOptions[mode], null);
+    controls.bandwidth = validFilterWidth(mode,input.bandwidth) ? input.bandwidth : null;
     const query = input['station-search'] || input['radio-dial-search'];
     controls['station-search'] = typeof query === 'string' ? query.slice(0, 500) : '';
     controls['band-search'] = typeof input['band-search'] === 'string' ? input['band-search'].slice(0, 100) : '';

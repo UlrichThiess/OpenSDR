@@ -21,7 +21,7 @@ Während der Empfangspause beim Tunerwechsel bleiben Spektrum und Wasserfall auf
 
 Beim Abstimmen bleibt die USB-Pipeline aktiv. Der OpenRSP-Kern aktualisiert die RF-Frequenz und bei Bedarf die LNA-Stufe, wartet auf die Bestätigung in den Paketköpfen und verwirft gepufferte Daten der alten Frequenz. Die Verarbeitung erfolgt nacheinander, auch bei schnellen Frequenzwechseln und mehreren wartenden Leseaufträgen.
 
-Änderungen von Tuner, Eingang, Hardwarefilter oder Abtastrate initialisieren den Empfänger neu: alten Datenstrom beenden, USB-Verbindung vollständig schließen, dasselbe freigegebene Gerät erneut öffnen und erst dann die neue Konfiguration starten. Beim Tunerwechsel erscheint kein neuer Gerätedialog. Vor den neuen Leseaufträgen wird Bulk-Endpunkt IN 1 mit `clearHalt` auf Host und Gerät synchronisiert; das ist auch ohne vorherigen STALL möglich. Der im Protokoll vorgesehene Reset-Hinweis löst wie in OpenRSPs `ProtocolGlue` keinen USB-Busreset aus.
+Änderungen von Tuner, Eingang oder Abtastrate initialisieren den Empfänger neu: alten Datenstrom beenden, USB-Verbindung vollständig schließen, dasselbe freigegebene Gerät erneut öffnen und erst dann die neue Konfiguration starten. Beim Tunerwechsel erscheint kein neuer Gerätedialog. Vor den neuen Leseaufträgen wird Bulk-Endpunkt IN 1 mit `clearHalt` auf Host und Gerät synchronisiert; das ist auch ohne vorherigen STALL möglich. Der im Protokoll vorgesehene Reset-Hinweis löst wie in OpenRSPs `ProtocolGlue` keinen USB-Busreset aus.
 
 Ein nicht wiederherstellbarer Fehler beim Abstimmen bleibt auch für nachfolgende Leseaufträge sichtbar. Die ursprüngliche USB-/Protokollmeldung wird nicht mehr durch „Ungültige RSPduo-Leseanforderung“ überschrieben. Nach einem Fehler Empfang neu starten; bei erneuter Störung bitte die genaue Meldung nennen.
 
@@ -80,11 +80,13 @@ Die Profile gehören zur Einstellungssicherung. Auch ältere Sicherungen lassen 
 | Sperrfilter | UKW und DAB; MW für Tuner 1 |
 | Bias-Tee | Nur Tuner 2; wird mit dem Geräteprofil gespeichert |
 | Bandbreite | Auto, 200 / 300 / 600 kHz, 1,536 / 5 / 6 / 7 / 8 MHz |
-| Abtastrate | 1,024 / 2,048 / 2,4 / 4 / 6 / 8 / 10 MS/s |
+| Abtastrate | Auto, 1,024 / 2,048 / 2,4 / 4 / 6 / 8 / 10 MS/s |
 
-**Auto** wählt das kleinste Hardwarefilter, das die Softwarefilterbreite abdeckt. Bei 150 kHz WFM sind das 200 kHz, bei 220 kHz WFM 300 kHz. Die gewählte Stufe steht in Klammern. Für eine breitere Bandübersicht lässt sich ein festes Filter wählen. Favoriten speichern die automatische oder die feste Einstellung zusammen mit der Softwarefilterbreite.
+**Bandbreite → Auto** wählt die kleinste Hardwarestufe, die den sichtbaren Bereich und den eingestellten Kanal abdeckt. Für einen zentrierten Ausschnitt von 1 MHz sind das 1,536 MHz. Eine feste Auswahl bleibt beim Zoomen erhalten. Favoriten speichern die automatische oder die feste Einstellung zusammen mit der Softwarefilterbreite.
 
-Die Abtastrate folgt den angezeigten Frequenzgrenzen. Bei 1,024 MS/s erfolgt eine Dezimation aus 2,048 MS/s. 10 MS/s ergeben eine digitale Anzeigebreite bis 10 MHz. Das breiteste analoge Filter lässt 8 MHz durch. DAB arbeitet mit 2,048 MS/s, DVB mit 8 MS/s. Hohe Raten hängen von USB-Verbindung und Rechenleistung ab.
+Bei einem reinen Filterwechsel aktualisiert der Worker die drei Filterbits im zuletzt bestätigten Tunerregister R0 und behält die USB-Puffer. Fehlt ein gültiges Registerwort, verwendet er die vollständige Initialisierung. Im Fall eines gleichzeitigen Abtastratenwechsels übernimmt die neue Konfiguration die Filterstufe und die Tunerfrequenz in einem Durchgang.
+
+**Abtastrate → Auto** folgt den angezeigten Frequenzgrenzen. Der Wert in Klammern gibt die eingestellte Rate an. Bei einer festen Rate löst Zoomen keinen Ratenwechsel aus. Bei 1,024 MS/s erfolgt eine Dezimation aus 2,048 MS/s. 10 MS/s ergeben eine digitale Anzeigebreite bis 10 MHz. Das breiteste analoge Filter lässt 8 MHz durch. DAB arbeitet mit 2,048 MS/s, DVB mit 8 MS/s. Hohe Raten hängen von USB-Verbindung und Rechenleistung ab.
 
 Geräteauswahl, Tuner, Eingang, Gain und Filter werden gespeichert; RTL-SDR und SDRplay behalten getrennte Abtastraten. USB-Berechtigungen erteilt weiterhin der Browser. Bias-Tee nur für dafür geeignete angeschlossene Geräte bewusst einschalten.
 

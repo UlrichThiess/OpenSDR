@@ -31,10 +31,14 @@ export function hardwareWidth(source, manual, span) {
 export const maxRfZoom = reference => Math.max(32, reference / 32000);
 
 // Bei einem verschobenen Fenster muss auch der weiter entfernte Rand in die FFT passen.
-export function rateForWindow(rates, center, bounds) {
-    const needed = 2*Math.max(center-bounds.min, bounds.max-center);
+export function windowSpan(center, bounds) {
+    return Math.ceil(2*Math.max(center-bounds.min, bounds.max-center) - .01);
+}
+export function rateForWindow(rates, center, bounds, minimum = 0) {
+    const needed = Math.max(minimum, windowSpan(center, bounds));
     return Number(rates.find(rate => Number(rate) >= needed-.01) ?? rates.at(-1));
 }
 export function tuningOffset(rate, width, span) {
-    return Math.max(0, Math.min(rate / 32, Math.floor((width-span)/2)));
+    const shift = Math.floor(rate / 32);
+    return span + 2*shift <= Math.min(rate,width) ? shift : 0;
 }
