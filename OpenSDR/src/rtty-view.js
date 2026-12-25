@@ -153,7 +153,7 @@ export function initRtty({ $, onProfile, onCopy, onText, onFirstText, onReset })
     setText('');
     updateStatus();
     return {
-        sync(state,receiver,receiving = state.playing,{select = false, saved} = {}) {
+        sync(state,receiver,receiving = state.playing,{select = false, saved, bandwidthHz} = {}) {
             const enabled = state.mode === 'RTTY';
             const playing = enabled && receiving;
             const restart = running !== playing;
@@ -175,7 +175,8 @@ export function initRtty({ $, onProfile, onCopy, onText, onFirstText, onReset })
                 profile.options[0].textContent = auto(description(automatic));
                 profile.value = index<0 || saved?.auto ? 'auto' : String(index);
                 if (saved) polarity.value = saved.polarity;
-                settings(saved);
+                // Auch ein direkt aus der Liste gespeicherter Favorit kann nur die HF-Breite vorgeben.
+                settings(saved ?? (bandwidthHz ? { bandwidthHz } : undefined));
             } else if (changed || restart) {
                 // Kein Profil- oder Filterwechsel beim Drehen, auch bei Auto.
                 tuneDisplay();

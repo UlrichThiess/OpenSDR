@@ -93,7 +93,7 @@ test('DAB-Diagnose ordnet Antworten zu und verwirft Messwerte nach Session-/Send
 
 test('DAB und DAB+: synthetisches OFDM-IQ durch FIC, MSC, Fehlerschutz und echte WASM-Audiodecoder', async () => {
     const messages = [], self = { postMessage: data => messages.push(data) };
-    new Function('self', composeDabSource(source, ['dls.js', 'tpeg.js', 'dab-packets.js'].map(file => read(`src/${file}`)), read('src/dab-worker.js')))(self);
+    new Function('self', composeDabSource(source, ['dls.js', 'tpeg.js', 'dab-packets.js', 'digital-passband.js'].map(file => read(`src/${file}`)), read('src/dab-worker.js')))(self);
     await self.onmessage({ data: { init: codecs } });
     assert.ok(messages.some(data => data.ready));
     assert.ok(!messages.some(data => data.error), JSON.stringify(messages.filter(data => data.error)));
@@ -116,7 +116,7 @@ test('DAB und DAB+: synthetisches OFDM-IQ durch FIC, MSC, Fehlerschutz und echte
                 const re = iq.re.subarray(offset, offset + 65003), im = iq.im.subarray(offset, offset + 65003);
                 correction.process(re, im);
                 const measurement = frame % 2 ? frame + 1 : undefined;
-                await self.onmessage({ data: { re, im, generation: sid, measurement } });
+                await self.onmessage({ data: { re, im, bandwidthHz:format === 'DAB+' ? 1536000 : 1750000, generation: sid, measurement } });
                 for (const data of messages.splice(0)) {
                     assert.ok(!data.error, data.error);
                     if (data.quality) {

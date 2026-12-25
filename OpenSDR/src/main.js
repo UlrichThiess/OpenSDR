@@ -49,7 +49,8 @@ import { initSpectrumPerspective } from './spectrum-perspective.js';
 import { PerformanceDiagnostics } from './performance-diagnostics.js';
 import { APP_VERSION } from './version.js';
 import { createRfZoom, resolutionForZoom } from './plot-zoom.js';
-import { initRfPassband, kiwiBandwidth } from './rf-passband.js';
+import { initRfPassband } from './rf-passband.js';
+import { selectBandwidth, setAnalogBandwidth } from './bandwidth.js';
 import { rfFrequencyBounds, wireRfFrequency } from './rf-frequency.js';
 import { WaterfallTimeline, paintWaterfallTimeline } from './waterfall-time.js';
 import { WaterfallRow } from './waterfall-row.js';
@@ -64,15 +65,14 @@ import { CompositeReceiver } from '@jtarrio/signals/radio.js';
 import SstvWorker from './sstv/worker.js?worker&inline';
 import { initCw } from './cw/view.js';
 import { initDgnss } from './dgnss/view.js';
-import { dgnssWidth } from './dgnss/decoder.js';
 import { initDcf77 } from './dcf77/view.js';
-import { dcfFrequency, dcfWidth } from './dcf77/decoder.js';
+import { dcfFrequency } from './dcf77/decoder.js';
 import { initSstv } from './sstv/view.js';
-import { sstvScheme, sstvWidth } from './sstv/channels.js';
+import { sstvScheme } from './sstv/channels.js';
 import Ft8Worker from './ft8/worker.js?worker&inline';
 import { initFt8 } from './ft8/view.js';
 import { initRtty } from './rtty-view.js';
-import { dwdSignal, rttyProfile, rttyTone } from './rtty.js';
+import { dwdSignal, rttyTone } from './rtty.js';
 import { digitalSources, inStationRange, searchFrequency, stationMode, stationCovers, parseEibi, pirateObservations, parseFm, stationMatches, dabStationRows, matchingStations, mergeStations } from './stations.js';
 import { initRdsView } from './rds-view.js';
 import { DlsHistory } from './dls.js';
@@ -103,7 +103,7 @@ import { locatorCenter, locatorCountries, locatorRange, normalizeLocator } from 
 import { regionalStations, toggleRepeater } from './repeaters.js';
 import { kiwiCountry } from './kiwi-countries.js';
 import { countries, europe, browserCountry } from './band-plans.js';
-import { bandwidthOptions, controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
+import { controlDefaults, normalizePreferences, preferencesKey, readLocal, writeLocal } from './preferences.js';
 
 window.OpenSDRStartup?.setDiagnostics(consoleDiagnostics);
 const storedPreferences = readLocal(preferencesKey);
@@ -501,7 +501,7 @@ function setAxes() {
     });
 }
 
-async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rttySettings, fromList = false, byDial = false } = {}) {
+async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rttySettings, rxBandwidth = station?.rxBandwidth, fromList = false, byDial = false } = {}) {
     if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(MIN_HZ, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
         showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
     }
@@ -512,11 +512,11 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
         return;
     }
     if (state.mode === 'SSTV' && (!mode || mode === 'SSTV') && sstvScheme(hz) !== sstvScheme(state.hz)) {
-        changeMode('SSTV',null,hz);
+        changeMode('SSTV', rxBandwidth ?? null, hz);
     }
-    const adjustFilter = station?.rxBandwidth && station.rxBandwidth !== Number($('bandwidth').value);
+    const adjustFilter = rxBandwidth && rxBandwidth !== Number($('bandwidth').value);
     if (mode && (mode !== state.mode || mode === 'RTTY' || adjustFilter)) {
-        changeMode(mode,rttySettings?.bandwidthHz ?? station?.rtty?.bandwidthHz ?? station?.rxBandwidth ?? null,hz,
+        changeMode(mode,rttySettings?.bandwidthHz ?? station?.rtty?.bandwidthHz ?? rxBandwidth ?? null,hz,
             mode === 'RTTY' ? { select:true, saved:rttySettings } : undefined);
         if (state.mode !== mode) return;
     }
@@ -575,6 +575,7 @@ const autoPassband = mode => isFtMode(mode) || mode === 'SSTV' || mode === 'DCF7
 function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     if (isKiwi() && !KIWI_MODES.includes(mode)) { showMessage(kt('mode'), true); return; }
     const previousMode = state.mode;
+    state.bandwidthSelected = false;
     cancelDabSearch();
     if (state.mode !== mode) { state.tunedStation = undefined; levels.reset(); lastSpectrumTime = 0; }
     state.mode = mode;
@@ -631,30 +632,25 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection) {
     const useCw = mode === 'RTTY' || mode === 'DCF77' || mode === 'DGNSS';
     const scheme = mode === 'SSTV' ? sstvScheme(hz) : isFtMode(mode) ? 'USB' : mode;
     const params = modeParameters(getMode(digital ? 'WBFM' : useCw ? 'CW' : scheme));
-    if (mode === 'DGNSS') { params.mode.dgnss = true; bandwidth = dgnssWidth; }
-    if (mode === 'DCF77') { params.mode.dcf77 = true; bandwidth = dcfWidth; }
-    if (mode === 'SSTV') bandwidth = sstvWidth(hz);
-    if (isFtMode(mode)) bandwidth = 3000;
-    if (mode === 'RTTY') {
-        params.mode.rtty = true;
-        bandwidth ??= rttyProfile(hz).bandwidthHz;
-    }
+    if (mode === 'DGNSS') params.mode.dgnss = true;
+    if (mode === 'DCF77') params.mode.dcf77 = true;
+    if (mode === 'RTTY') params.mode.rtty = true;
     if (mode === 'WBFM') params.setStereo($('stereo').checked);
     if (params.hasSquelch()) params.setSquelch(autoPassband(mode) ? 0 : Number($('squelch').value));
-    if (params.hasBandwidth() && bandwidthOptions[mode].includes(bandwidth)) params.setBandwidth(bandwidth);
-    if (!digital) demodulator.setMode(params.mode);
+    const width = selectBandwidth($('bandwidth'), mode, hz, bandwidth, isKiwi());
+    if (digital) (tv ? dvb : dab).bandwidthHz = width;
+    else {
+        setAnalogBandwidth(params, width);
+        demodulator.setMode(params.mode);
+    }
     $('stereo').disabled = mode !== 'WBFM';
     $('squelch').disabled = digital || autoPassband(mode) || isKiwi() || !params.hasSquelch();
     $('deemphasis').disabled = mode !== 'WBFM';
     $('cw-tone').disabled = mode !== 'CW';
-    $('bandwidth').disabled = digital || autoPassband(mode) || !params.hasBandwidth();
-    $('bandwidth').replaceChildren(...bandwidthOptions[mode].filter(hz => !isKiwi() || kiwiBandwidth(hz) === hz).map((hz) => new Option(`${hz >= 1000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hz / 1000) + ' kHz' : hz + ' Hz'}`, String(hz))));
-    $('bandwidth').value = String(tv ? DVB_RATE : digital ? 1536000 : isKiwi() ? kiwiBandwidth(params.getBandwidth()) : params.getBandwidth());
-    if (!$('bandwidth').value) $('bandwidth').selectedIndex = 0;
     updateReceptionPanels();
     if (autoPassband(previousMode) && !autoPassband(mode)) audioFilterFavorites?.setDecoder(null);
     if (mode === 'RTTY' || previousMode === 'RTTY') {
-        rtty.sync({...state,hz}, receiverSource(), state.playing, rttySelection);
+        rtty.sync({...state,hz}, receiverSource(), state.playing, { ...rttySelection, bandwidthHz:width });
     }
     if (autoPassband(mode) && mode !== previousMode) {
         audioFilterFavorites?.setDecoder(mode);
@@ -686,11 +682,16 @@ function clearRds() {
 }
 
 function applyBandwidth() {
-    const params = modeParameters(demodulator.getMode());
-    params.setBandwidth(Number($('bandwidth').value));
-    demodulator.setMode(params.mode);
-    if (state.mode === 'CW') cw.sync(state,receiverSource());
-    kiwi?.configure();
+    const width = Number($('bandwidth').value);
+    if (state.mode === 'DAB') dab.bandwidthHz = width;
+    else if (state.mode === 'DVB') dvb.bandwidthHz = width;
+    else {
+        const params = modeParameters(demodulator.getMode());
+        setAnalogBandwidth(params, width);
+        demodulator.setMode(params.mode);
+        if (state.mode === 'CW') cw.sync(state,receiverSource());
+        kiwi?.configure();
+    }
 }
 
 function updateAudioOptions() {
@@ -801,9 +802,8 @@ async function applyUsbDevice(device) {
     $('source').value = 'usb';
     $('usb-receiver').value = usbProvider.useDevice(device);
     const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
-    // Die fuer die aktuelle Shift gewaehlte Breite hat Vorrang vor dem
-    // letzten RTTY-Kanal des neu angeschlossenen Empfaengers.
-    if (state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'DCF77' || state.mode === 'DGNSS') saved.bandwidth = previous.bandwidth;
+    // Vor Empfangsstart eingestellte Breiten und Favoriten haben Vorrang vor dem USB-Profil.
+    if (state.bandwidthSelected || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'DCF77' || state.mode === 'DGNSS') saved.bandwidth = previous.bandwidth;
     // Optionen zuerst aufbauen, danach die Werte des ausgewaehlten Geraets setzen.
     updateReceiverControls();
     for (const [id, value] of Object.entries(saved)) {
@@ -823,9 +823,11 @@ async function applyUsbDevice(device) {
     $('gain').disabled = $('agc').checked;
     $('gain-value').textContent = $('agc').checked ? t('Automatisch') : `${$('gain').value} dB`;
     $('gain-output').textContent = `${$('gain').value} dB`;
-    if (state.mode !== 'DAB' && state.mode !== 'DVB') {
+    if (state.mode === 'DAB') dab.bandwidthHz = Number($('bandwidth').value);
+    else if (state.mode === 'DVB') dvb.bandwidthHz = Number($('bandwidth').value);
+    else {
         const params = modeParameters(demodulator.getMode());
-        if (params.hasBandwidth()) params.setBandwidth(Number($('bandwidth').value));
+        setAnalogBandwidth(params, Number($('bandwidth').value));
         if (params.hasStereo()) params.setStereo($('stereo').checked);
         demodulator.setMode(params.mode);
     }
@@ -1045,13 +1047,14 @@ function selectDabService(sid) {
     dlsHistory.select(state.hz, sid, receiverSource());
 }
 
-async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false, rttySettings }) {
+async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false, rttySettings, rxBandwidth = station?.rxBandwidth }) {
     // Den angeklickten Skalenwert fuer Favoriten merken, auch wenn zu ihm
     // ein Rohdatensatz vorliegt. Relais-Eingaben und RTTY-Parameter erhalten.
     const choice = dialName && !station?.repeater && !station?.rtty ?
         { dialName, khz: hz / 1000, width, ...(station?.rxBandwidth && { rxBandwidth:station.rxBandwidth }), ...(station?.nav && { nav:station.nav }) } : station;
     const kind = station?.band || (station && !station.local && !station.fm ? 'sw' : undefined);
-    await tune(hz, { mode, station: choice, kind, fromList, rttySettings:rttySettings ?? station?.rttySettings });
+    await tune(hz, { mode, station: choice, kind, fromList, rxBandwidth, rttySettings:rttySettings ?? station?.rttySettings });
+    if (rxBandwidth && state.mode === mode && state.hz === hz) state.bandwidthSelected = true;
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
     if (mode === 'DAB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) selectDabService(service);
 }
@@ -1097,6 +1100,10 @@ function openFavoriteDialog(index = null, row = null) {
         service: state.mode === 'DVB' || state.mode === 'DAB' ? selectedDigitalService(state.mode === 'DVB') : null
     };
     if (!preset) return;
+    if (!editing) {
+        const current = preset.hz === state.hz && preset.mode === state.mode;
+        preset.rxBandwidth = current ? Number($('bandwidth').value) : row?.rxBandwidth;
+    }
     if (!editing && preset.mode === 'RTTY') {
         // Beim Speichern aus der Liste keine Filter eines anderen Senders uebernehmen.
         if (state.mode === 'RTTY' && preset.hz === state.hz) {
@@ -1108,8 +1115,17 @@ function openFavoriteDialog(index = null, row = null) {
     $('favorite-name').value = preset.name;
     $('favorite-frequency').value = formatMHz(preset.hz);
     $('favorite-mode').value = preset.mode;
+    updateFavoriteBandwidth();
     for (const id of ['favorite-name', 'favorite-frequency']) $(id).setCustomValidity('');
     $('favorite-dialog').showModal();
+}
+
+function updateFavoriteBandwidth() {
+    const { preset } = favoriteDraft;
+    const mode = $('favorite-mode').value;
+    const hz = Math.round(Number($('favorite-frequency').value.replace(',', '.')) * 1e6);
+    const saved = mode === preset.mode ? preset.rttySettings?.bandwidthHz ?? preset.rxBandwidth : null;
+    selectBandwidth($('favorite-bandwidth'), mode, hz, saved);
 }
 
 function currentFavoriteName() {
@@ -2015,7 +2031,7 @@ function wireControls() {
     });
     $('gain').addEventListener('input', () => { $('gain-output').textContent = `${$('gain').value} dB`; $('gain-value').textContent = `${$('gain').value} dB`; });
     $('gain').addEventListener('change', async () => { try { await radio.setGain(Number($('gain').value)); } catch (e) { showMessage(e.message, true); } });
-    $('bandwidth').addEventListener('change', applyBandwidth);
+    $('bandwidth').addEventListener('change', () => { state.bandwidthSelected = true; applyBandwidth(); });
     $('stereo').addEventListener('change', () => { const params = modeParameters(demodulator.getMode()); params.setStereo($('stereo').checked); demodulator.setMode(params.mode); });
     $('volume').addEventListener('input', () => { demodulator.setVolume(Number($('volume').value) / 100); $('volume-output').textContent = `${$('volume').value} %`; });
     $('audio-mute').addEventListener('click', () => { setMuted(!audioPlayer.getMuted()); persistPreferences(); });
@@ -2042,6 +2058,7 @@ function wireControls() {
         catch (e) { showMessage(e.message, true); }
     });
     const favoriteDialog = $('favorite-dialog');
+    $('favorite-mode').addEventListener('change', updateFavoriteBandwidth);
     $('save-preset').addEventListener('click', () => openFavoriteDialog());
     for (const id of ['favorite-name', 'favorite-frequency']) $(id).addEventListener('input', () => $(id).setCustomValidity(''));
     favoriteDialog.querySelector('form').addEventListener('submit', (event) => {
@@ -2054,9 +2071,10 @@ function wireControls() {
         if (!Number.isFinite(hz) || hz < MIN_HZ || hz > MAX_HZ) {
             event.preventDefault(); $('favorite-frequency').setCustomValidity(frequencyWarning(MAX_HZ)); $('favorite-frequency').reportValidity(); return;
         }
-        const preset = { name: name.slice(0, 32), hz: Math.round(hz), mode: $('favorite-mode').value };
+        const preset = { name: name.slice(0, 32), hz: Math.round(hz), mode: $('favorite-mode').value,
+            rxBandwidth: Number($('favorite-bandwidth').value) };
         if ((preset.mode === 'DAB' || preset.mode === 'DVB') && preset.mode === favoriteDraft.preset.mode && preset.hz === favoriteDraft.preset.hz && Number.isInteger(favoriteDraft.preset.service)) preset.service = favoriteDraft.preset.service;
-        if (preset.mode === 'RTTY' && favoriteDraft.preset.rttySettings) preset.rttySettings = favoriteDraft.preset.rttySettings;
+        if (preset.mode === 'RTTY' && favoriteDraft.preset.rttySettings) preset.rttySettings = { ...favoriteDraft.preset.rttySettings, bandwidthHz:preset.rxBandwidth };
         const items = saveStationFavorite(state.custom, preset, favoriteDraft.original, state.favoriteSort, favoriteBandPlan());
         if (!items) { event.preventDefault(); return; }
         if (!writeLocal('websdr-presets', items)) {

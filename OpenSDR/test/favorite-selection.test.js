@@ -1,4 +1,5 @@
 import { MIN_HZ, MAX_HZ } from '../src/frequency.js';
+import { selectBandwidth } from '../src/bandwidth.js';
 import { isFtMode } from '../src/ft8/modes.js';
 import { isCatalog } from '../src/amateur.js';
 import test from 'node:test';
@@ -92,7 +93,7 @@ test('Empfangene Namen, automatische Auswahl, Sender- und Kanalwechsel aktualisi
 function favoriteDialog(directory = [], extra = {}) {
     const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
-    const fields = {}, $ = id => fields[id] ??= { value:'', checked:false, setCustomValidity(){}, showModal(){} };
+    const fields = {}, $ = id => fields[id] ??= { value:'', checked:false, ownerDocument:{createElement:()=>({})}, replaceChildren(...options){this.options=options;}, setCustomValidity(){}, showModal(){} };
     const state = { hz:6150000, mode:'AM', custom:favorites };
     const rds = { stationName:'RDS', reset(){} };
     const stationBands = new Map(), stationSelection = {area:'all', band:'all'};
@@ -103,7 +104,7 @@ function favoriteDialog(directory = [], extra = {}) {
         section('function selectedDigitalService(', 'function digitalStationElement(') +
         section('function stationFilters(', 'function renderStations(') +
         '({tunePreset, tune, openFavoriteDialog, draft:()=>favoriteDraft.preset})', {
-        MIN_HZ, activeMaxHz:()=>MAX_HZ, isFtMode, $, state, isCatalog, stationMode, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
+        MIN_HZ, activeMaxHz:()=>MAX_HZ, isFtMode, selectBandwidth, $, state, isCatalog, stationMode, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
         renderStations:noop, renderDigits:noop, followStationBand:noop, setAxes:noop, persistPreferences:noop,
         isKiwi:()=>false, cancelDabSearch:noop, updateReceiverControls:noop, renderPresets:{refreshActive:noop},
         dabView:{setFrequency:noop,selectedName:()=>'DAB Radio'}, dvb:{setFrequency:noop,station:()=>({id:42,label:'TV'})},
@@ -284,5 +285,29 @@ test('Skala und Liste behalten das gewaehlte Relais beim Umschalten, manuelle Fr
         assert.equal(state.hz,29560000);
         await api.tune(29000000);
         assert.equal(toggleRepeater(state,[]),undefined);
+    }
+});
+
+test('WFM-Favoriten stellen die individuelle Filterbreite auch ohne Wechsel der Betriebsart wieder her',async()=>{
+    const restored=[];
+    const {api,state,$}=favoriteDialog([],{
+        changeMode:(mode,bw)=>{ restored.push([mode,bw]); $('bandwidth').value=String(bw); }
+    });
+    state.mode='WBFM'; state.hz=97500000;
+    $('bandwidth').value='120000';
+    api.openFavoriteDialog();
+    assert.equal($('favorite-bandwidth').value,'120000');
+    const saved=createBackup({favorites:[{...api.draft(),name:'Mein UKW'}]});
+    const [preset]=parseBackup(JSON.stringify(saved),{}).favorites;
+    assert.equal(preset.rxBandwidth,120000);
+    assert.match(favoriteDetails(preset),/120 kHz/);
+    const plan=dialPlan('1','DE'),favorites=[preset], country='DE';
+    const group=dialEntries({min:97499000,max:97501000,country,plan,favorites}).find(item=>item.hz===state.hz);
+    const station=localStationRows({region:'1',country,favorites}).find(r=>r.favorite);
+    for(const target of [preset,group.target,{hz:preset.hz,mode:'WBFM',station}]) {
+        $('bandwidth').value='200000';
+        await api.tunePreset(target);
+        assert.deepEqual(restored.pop(),['WBFM',120000]);
+        assert.equal(state.bandwidthSelected,true);
     }
 });

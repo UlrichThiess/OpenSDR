@@ -1,11 +1,15 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 
+const ftWidths = [1800, 2400, 2800, 3000, 3600];
 export const receiverBandwidths = {
-    WBFM: [150000], NBFM: [3000, 6000, 10000, 15000, 25000],
+    WBFM: [60000, 80000, 100000, 120000, 150000, 180000, 200000, 220000], NBFM: [3000, 6000, 10000, 15000, 25000],
     AM: [3000, 6000, 10000, 15000, 25000],
     USB: [500, 1800, 2800, 3000, 6000], LSB: [500, 1800, 2800, 3000, 6000],
-    CW: [50, 100, 250, 500, 1000], RTTY: [250, 500, 1000], SSTV: [3000, 10000, 15000], DCF77: [100], DGNSS: [500], 'FT4/FT8': [3000], FT4: [3000], FT8: [3000], DAB: [1536000], DVB: [8000000]
+    CW: [50, 100, 250, 500, 1000], RTTY: [250, 500, 1000], SSTV: [3000, 6000, 10000, 15000],
+    DCF77: [100, 250, 500, 1000], DGNSS: [250, 500, 1000],
+    'FT4/FT8': ftWidths, FT4: ftWidths, FT8: ftWidths,
+    DAB: [1500000, 1536000, 1600000, 1750000, 1900000, 2048000], DVB: [7000000, 7500000, 7800000, 8000000]
 };
 const shared = { 'sample-rate': '2048000', ppm: 0, stereo: false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20' };
 const defaults = {

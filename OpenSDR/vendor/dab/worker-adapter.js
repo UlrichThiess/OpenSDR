@@ -99,6 +99,7 @@ timeDabMethod(DabRx.prototype, 'tpegPrepare', 'TPEG Kanalsuche Worker');
 timeDabMethod(DabRx.prototype, 'tpegDecode', 'TPEG Kanaldecoder Worker');
 timeDabMethod(DabRx.prototype, 'tpegSnapshot', 'TPEG Meldungen Worker');
 timeDabMethod(DabRx.prototype, 'push', 'DAB OFDM + Kanaldecoder Worker');
+let dabPassband, dabPassbandGeneration;
 const decodeMessage = self.onmessage;
 const sendMessage = self.postMessage.bind(self);
 let generation = 0, lastDls = null, lastDlsRevision = -1;
@@ -151,6 +152,13 @@ self.onmessage = async ({ data }) => {
             }
             self.postMessage({ I, Q, frequency }, [I.buffer, Q.buffer]);
         } else {
+            if (data.re && data.bandwidthHz) {
+                dabPassband ??= new DigitalPassband();
+                dabPassband.set(2048000, data.bandwidthHz);
+                if (dabPassbandGeneration !== data.generation) dabPassband.reset();
+                dabPassbandGeneration = data.generation;
+                dabPassband.process(data.re, data.im);
+            }
             await decodeMessage({ data });
         }
     } catch (error) {

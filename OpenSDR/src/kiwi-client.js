@@ -1,3 +1,4 @@
+import { receiverBandwidths } from './receiver-profiles.js';
 import { filterOffsets } from './rf-passband.js';
 import { dgnssTone, dgnssWidth } from './dgnss/decoder.js';
 import { dcfTone, dcfWidth } from './dcf77/decoder.js';
@@ -14,8 +15,8 @@ export function kiwiTuning(hz, mode, bandwidth, cw = 600) {
     if (!Number.isFinite(hz) || hz < 0 || !KIWI_MODES.includes(mode)) throw new Error('mode');
     if (mode === 'SSTV') mode = sstvScheme(hz);
     if (isFtMode(mode)) mode = 'USB';
-    if (mode === 'DGNSS') { mode = 'CW'; cw = dgnssTone; bandwidth = dgnssWidth; }
-    if (mode === 'DCF77') { mode = 'CW'; cw = dcfTone; bandwidth = dcfWidth; }
+    if (mode === 'DGNSS') { mode = 'CW'; cw = dgnssTone; if (!receiverBandwidths.DGNSS.includes(bandwidth)) bandwidth = dgnssWidth; }
+    if (mode === 'DCF77') { mode = 'CW'; cw = dcfTone; if (!receiverBandwidths.DCF77.includes(bandwidth)) bandwidth = dcfWidth; }
     if (mode === 'RTTY') { mode = 'CW'; cw = rttyTone; }
     const offsets = filterOffsets(mode, Number(bandwidth) || 3000, true);
     const shift = mode === 'CW' ? Number(cw) : 0;

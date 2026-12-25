@@ -6,6 +6,7 @@ import { sortStations, stationCells, stationCount } from '../src/station-view.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { DigitalPassband } from '../src/digital-passband.js';
 import { runInNewContext } from 'node:vm';
 import { DvbVideo } from '../src/dvb/video.js';
 import { DvbPlayback } from '../src/dvb/playback.js';
@@ -145,7 +146,7 @@ test('Suchworker erkennt das DVB-T2-I/Q-Signal automatisch trotz alter manueller
     }
     for (const standard of ['auto','DVB-T','DVB-T2']) {
         const messages=[], self={postMessage:m=>messages.push(m)};
-        runInNewContext(source('rf-worker'),{self,DvbReceiver});
+        runInNewContext(source('rf-worker'),{self,DVB_RATE,DigitalPassband,DvbReceiver});
         self.onmessage({data:{scan:true,standard}});
         self.onmessage({data:{re,im,discontinuity:true}});
         assert.equal(messages.pop().consumed,re.length);
@@ -245,7 +246,7 @@ test('DVB trennt den USB-Block direkt an den gemeldeten Paketgrenzen',()=>{
         push(re,im) { seen.push([...re,...im]); }
         lost() { seen.push('gap'); }
     }
-    runInNewContext(source('rf-worker'),{self,DvbReceiver:Receiver});
+    runInNewContext(source('rf-worker'),{self,DVB_RATE,DigitalPassband,DvbReceiver:Receiver});
     self.onmessage({data:{port}});
     self.onmessage({data:{re:Float32Array.of(1,2,3,4),im:Float32Array.of(5,6,7,8),breaks:[1,3]}});
     assert.deepEqual(seen,[[1,5],'gap',[2,3,6,7],'gap',[4,8],4]);

@@ -288,6 +288,9 @@ test('RTTY-Ausgabe zeigt Auto und Qualitaet, kopiert und leert per Kontextmenue'
     assert.deepEqual(readout(),['Warte auf RTTY','—','—']);
     $('rtty-polarity').value = 'auto';
     $('rtty-polarity').fire('change');
+    view.sync({...state,hz:11039000},'usb',true,{select:true,bandwidthHz:500});
+    assert.equal(profiles.at(-1).saved.bandwidthHz,500);
+    assert.equal(view.profile.shiftHz,450);
     view.sync({...state,hz:11039000},'usb',true,{select:true});
     assert.match(meter.dataset.helpDetail,/Mark —\nSpace —/);
     assert.deepEqual(readout(),['Warte auf RTTY','—','—']);

@@ -1,3 +1,5 @@
+import { receiverBandwidths } from './receiver-profiles.js';
+import { bandwidthLabel } from './bandwidth.js';
 import { MIN_HZ, MAX_HZ } from './frequency.js';
 import { t, tr, locale } from './i18n.js';
 import { rttyProfiles, rttyMargin } from './rtty.js';
@@ -13,6 +15,7 @@ export function favoriteDetails(preset) {
         const { baud, shiftHz, bandwidthHz } = preset.rttySettings;
         lines.push(baud.toLocaleString(locale,{maximumFractionDigits:2})+' Bd / '+shiftHz+' Hz · '+t('Bandbreite')+': '+bandwidthHz+' Hz');
     }
+    if (preset.rxBandwidth && !preset.rttySettings) lines.push(t('Bandbreite') + ': ' + bandwidthLabel(preset.rxBandwidth));
     if (Number.isInteger(preset.service)) lines.push(`${t('Programm-ID')}: 0x${preset.service.toString(16).toUpperCase().padStart(4, '0')} (${preset.service})`);
     return lines.join('\n');
 }
@@ -33,6 +36,7 @@ export function normalizeFavorites(value) {
         .map(row => {
             const mode = ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'DCF77', 'DGNSS', 'FT4/FT8', 'FT4', 'FT8', 'DAB', 'DVB'].includes(row.mode) ? row.mode : 'AM';
             const preset = { name:row.name.trim().slice(0,32), hz:Math.round(row.hz), mode };
+            if (receiverBandwidths[mode].includes(row.rxBandwidth)) preset.rxBandwidth = row.rxBandwidth;
             if (['DAB','DVB'].includes(mode) && Number.isInteger(row.service) && row.service>=0 && row.service<=65535) preset.service = row.service;
             if (mode === 'RTTY') {
                 const settings = normalizeRttySettings(row.rttySettings);

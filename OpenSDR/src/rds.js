@@ -32,8 +32,15 @@ export class RdsDecoder {
         this.enabled = enabled;
     }
 
-    setSampleRate(sampleRate) {
+    setSampleRate(sampleRate, bandwidth = 150000) {
+        this.bandwidth = bandwidth;
         this.sampleRate = sampleRate;
+        this.reset();
+    }
+
+    setBandwidth(width) {
+        if (this.bandwidth === width) return;
+        this.bandwidth = width;
         this.reset();
     }
 
@@ -42,7 +49,7 @@ export class RdsDecoder {
         while (this.sampleRate % this.stride !== 0) this.stride--;
         this.mixedRate = this.sampleRate / this.stride;
         // Vor dem Dezimieren Nachbarsender unterdruecken, erst danach FM demodulieren.
-        this.channel = getIqResampler(this.sampleRate, this.mixedRate, { lowPassFrequency: Math.min(110000, this.mixedRate * .44), taps: 32 });
+        this.channel = getIqResampler(this.sampleRate, this.mixedRate, { lowPassFrequency: Math.min((this.bandwidth ?? 150000) / 2, this.mixedRate * .44), taps: 32 });
         this.baseband = getIqResampler(this.mixedRate, 19000, { lowPassFrequency: 2600, taps: 32 });
         this.mixerPhase = 0;
         this.mixedI = this.mixedQ = null;

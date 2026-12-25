@@ -33,7 +33,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.5.0.19', error, stack: error?.stack,
+            const details = { version: '2.5.0.20', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -91,7 +91,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.5.0.19" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.5.0.20" />
 
 </head>
 <body>
@@ -123,7 +123,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.5.0.19</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.5.0.20</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -177,7 +177,9 @@
           <div class="frequency-digits" id="frequency-digits" role="group" aria-label="Frequenzziffern" data-help="F: Abstimmung fokussieren · Leertaste, Rechtsklick oder F2: Frequenz direkt eingeben" aria-keyshortcuts="F Space F2"></div>
           <label id="frequency-editor" class="frequency-field frequency-editor" hidden><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" autocomplete="off" spellcheck="false" data-help="MHz eingeben · Enter: übernehmen · Escape: abbrechen" /><span>MHz</span></label>
         </div>
-        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="RTTY" aria-pressed="false">RTTY</button><button class="mode" type="button" data-mode="FT4/FT8" aria-pressed="false">FT4 / FT8</button><button class="mode" type="button" data-mode="SSTV" aria-pressed="false">SSTV</button><button class="mode" type="button" data-mode="DCF77" aria-pressed="false">DCF77</button><button class="mode" type="button" data-mode="DGNSS" aria-pressed="false">DGNSS</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button><button class="mode" type="button" data-mode="DVB" aria-pressed="false">DVB</button></div></div>
+        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="RTTY" aria-pressed="false">RTTY</button><button class="mode" type="button" data-mode="FT4/FT8" aria-pressed="false">FT4 / FT8</button><button class="mode" type="button" data-mode="SSTV" aria-pressed="false">SSTV</button><button class="mode" type="button" data-mode="DCF77" aria-pressed="false">DCF77</button><button class="mode" type="button" data-mode="DGNSS" aria-pressed="false">DGNSS</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button><button class="mode" type="button" data-mode="DVB" aria-pressed="false">DVB</button></div>
+          <label class="select-control">Filterbreite<select id="bandwidth"></select></label>
+        </div>
       </section>
 
       <div class="workspace">
@@ -247,7 +249,7 @@
             <div class="control-row"><label for="rsp-bias">Bias-Tee · Tuner 2</label><label class="switch"><input id="rsp-bias" type="checkbox" /><span class="switch-track"></span></label></div>
             <div class="control-divider"></div>
           </div>
-<div id="rtl-gain-controls"><div class="control-row"><div><label for="gain">HF-Verstärkung</label><small id="gain-value">Automatisch</small></div><label class="switch"><input id="agc" type="checkbox" checked /><span class="switch-track"></span><span class="sr-only">Automatische HF-Verstärkung</span></label></div><div class="control-stack"><div class="range-heading"><span>Manuelle Verstärkung</span><output id="gain-output">25 dB</output></div><input id="gain" type="range" min="0" max="49" value="25" disabled /></div></div><div class="control-divider"></div><label class="select-control">Filterbreite<select id="bandwidth"><option value="3000">3 kHz</option><option value="6000">6 kHz</option><option value="10000">10 kHz</option><option value="15000">15 kHz</option><option value="25000">25 kHz</option><option value="150000" selected>150 kHz (WFM)</option></select></label><label class="select-control">Abtastrate<select id="sample-rate"><option value="1024000">1,024 MS/s</option><option value="2048000" selected>2,048 MS/s</option><option value="2400000">2,4 MS/s</option></select></label><label class="select-control" id="rtl-direct-row">Kurzwelle / Direct Sampling<select id="direct-sampling"><option value="off" selected>Aus</option><option value="q">Q-Kanal</option><option value="i">I-Kanal</option></select></label><div class="control-divider"></div><label class="number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label><div class="control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div><div class="control-divider"></div>
+<div id="rtl-gain-controls"><div class="control-row"><div><label for="gain">HF-Verstärkung</label><small id="gain-value">Automatisch</small></div><label class="switch"><input id="agc" type="checkbox" checked /><span class="switch-track"></span><span class="sr-only">Automatische HF-Verstärkung</span></label></div><div class="control-stack"><div class="range-heading"><span>Manuelle Verstärkung</span><output id="gain-output">25 dB</output></div><input id="gain" type="range" min="0" max="49" value="25" disabled /></div></div><div class="control-divider"></div><label class="select-control">Abtastrate<select id="sample-rate"><option value="1024000">1,024 MS/s</option><option value="2048000" selected>2,048 MS/s</option><option value="2400000">2,4 MS/s</option></select></label><label class="select-control" id="rtl-direct-row">Kurzwelle / Direct Sampling<select id="direct-sampling"><option value="off" selected>Aus</option><option value="q">Q-Kanal</option><option value="i">I-Kanal</option></select></label><div class="control-divider"></div><label class="number-control">Frequenzkorrektur <span>PPM</span><input id="ppm" type="number" min="-200" max="200" step="1" value="0" /></label><div class="control-row"><div><label for="stereo">UKW-Stereo</label><small>Nur im WFM-Modus</small></div><label class="switch"><input id="stereo" type="checkbox" /><span class="switch-track"></span></label></div><div class="control-divider"></div>
           <div class="control-row" id="rtl-bias-row"><div><label for="bias-tee">Bias-Tee</label><small>Antennenspeisung, falls vom Stick unterstützt</small></div><label class="switch"><input id="bias-tee" type="checkbox" /><span class="switch-track"></span></label></div>
           <div class="control-stack"><div class="range-heading"><label for="squelch">Rauschsperre</label><output id="squelch-output">Aus</output></div><input id="squelch" type="range" min="0" max="6" step="0.1" value="0" data-help="NFM, AM und SSB · 0: aus" /></div>
           <label class="select-control">UKW-Deemphasis<select id="deemphasis"><option value="50">50 µs</option><option value="75">75 µs</option></select></label>
@@ -507,7 +509,8 @@
       <h2 id="favorite-dialog-title">Favorit speichern</h2>
       <label for="favorite-name">Name</label><input id="favorite-name" name="name" type="text" maxlength="32" required autofocus autocomplete="off" />
       <label for="favorite-frequency">Frequenz (MHz)</label><input id="favorite-frequency" name="frequency" type="text" inputmode="decimal" required autocomplete="off" spellcheck="false" />
-      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="RTTY">RTTY</option><option value="SSTV">SSTV</option><option value="DCF77">DCF77</option><option value="DGNSS">DGNSS</option><option value="DAB">DAB/DAB+</option><option value="DVB">DVB-T / T2</option></select>
+      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="RTTY">RTTY</option><option value="FT4/FT8">FT4 / FT8</option><option value="FT4">FT4</option><option value="FT8">FT8</option><option value="SSTV">SSTV</option><option value="DCF77">DCF77</option><option value="DGNSS">DGNSS</option><option value="DAB">DAB/DAB+</option><option value="DVB">DVB-T / T2</option></select>
+      <label for="favorite-bandwidth">Filterbreite</label><select id="favorite-bandwidth" name="bandwidth"></select>
       <div class="favorite-actions"><button class="button button-primary" type="submit" value="save">Speichern</button><button class="button button-quiet" type="submit" value="cancel" formnovalidate>Abbrechen</button></div>
     </form>
   </dialog>
@@ -596,9 +599,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.5.0.19"></script>
+  <script defer src="./assets/stations.js?v=2.5.0.20"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.5.0.19"></script>
+  <script defer src="./assets/app.js?v=2.5.0.20"></script>
 </body>
 </html>

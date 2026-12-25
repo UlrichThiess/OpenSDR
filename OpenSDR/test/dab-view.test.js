@@ -1,3 +1,4 @@
+import { selectBandwidth } from '../src/bandwidth.js';
 import { isFtMode } from '../src/ft8/modes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -50,7 +51,7 @@ test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Ban
         + main.slice(main.indexOf('const autoPassband ='), main.indexOf('\nfunction clearRds('));
     for (const receiver of ['rtl', 'sdrplay']) for (const hz of [7100000, 99500000, 178352000, 220352000, 433500000]) {
         const fields = new Map();
-        const $ = id => { if (!fields.has(id)) fields.set(id, { value: id === 'dab-service' ? '' : '0', replaceChildren() {} }); return fields.get(id); };
+        const $ = id => { if (!fields.has(id)) fields.set(id, { value: id === 'dab-service' ? '' : '0', ownerDocument:{createElement:()=>({})},replaceChildren() {} }); return fields.get(id); };
         $('source').value = 'usb'; $('usb-receiver').value = receiver;
         let resetHz, tunings = 0;
         const parameters = [];
@@ -64,7 +65,7 @@ test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Ban
             radio: { setSampleRate: async () => {}, setDirectSamplingMethod: async () => {}, setParameter: async (...args) => { parameters.push(args); } },
             tune: frequency => { tunings++; state.hz = frequency; }, setAxes: noop, showMessage: noop,
             getMode: mode => mode, modeParameters: () => ({ hasSquelch: () => false, hasBandwidth: () => false }),
-            bandwidthOptions: { DAB: [1536000] }, Option: function () {}, locale: 'de-DE',
+            selectBandwidth, Option: function () {}, locale: 'de-DE',
             rds: { setEnabled: noop }, clearRds: noop, renderPresets: { refreshActive: noop }, t: text => text, persistPreferences: noop,
             tpegStatus: () => '', tpegTraffic: { reset: noop }
         });

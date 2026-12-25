@@ -1,4 +1,9 @@
 import { Demodulator } from '@jtarrio/signals/demod/demodulator.js';
+import { registerDemod } from '@jtarrio/signals/demod/modes.js';
+import { ConfigWBFM } from '@jtarrio/signals/demod/demod-wbfm.js';
+import { WfmReceiver } from './wfm.js';
+
+registerDemod('WBFM', WfmReceiver, ConfigWBFM);
 
 // Nur oeffentliche Signals-Methoden verwenden; der Audioausgang bleibt erhalten.
 export class ReceiverAudio extends Demodulator {

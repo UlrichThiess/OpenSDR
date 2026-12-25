@@ -163,7 +163,7 @@ test('Betriebsarten erklaeren die tatsaechlich angebotenen Filterbandbreiten', (
     assert.deepEqual(buttons, Object.keys(receiverBandwidths).filter(m => !['FT4','FT8'].includes(m)).sort());
     const ft = modeHelp.find(entry => entry.mode === 'FT4/FT8');
     assert.match(explanationText(ft), /\[4\] \[8\]/);
-    const expected = { WBFM: '150 kHz', NBFM: '3–25 kHz', AM: '3–25 kHz', USB: '0,5–6 kHz', LSB: '0,5–6 kHz', CW: '50–1.000 Hz', RTTY: '250–1.000 Hz', SSTV: '3–15 kHz', DCF77: '100 Hz', DGNSS: '500 Hz', 'FT4/FT8': '3 kHz', DAB: '1,536 MHz', DVB: '8 MHz' };
+    const expected = { WBFM: '60–220 kHz', NBFM: '3–25 kHz', AM: '3–25 kHz', USB: '0,5–6 kHz', LSB: '0,5–6 kHz', CW: '50–1.000 Hz', RTTY: '250–1.000 Hz', SSTV: '3–15 kHz', DCF77: '100–1.000 Hz', DGNSS: '250–1.000 Hz', 'FT4/FT8': '1,8–3,6 kHz', DAB: '1,5–2,048 MHz', DVB: '7–8 MHz' };
     for (const entry of modeHelp) {
         assert.ok(html.includes('data-mode="' + entry.mode + '"'));
         assert.ok(explanationText(entry).includes(expected[entry.mode]), entry.mode);
@@ -173,7 +173,7 @@ test('Betriebsarten erklaeren die tatsaechlich angebotenen Filterbandbreiten', (
 });
 
 test('Bandwahl, TMC-Region und Kopfbuttons haben mehrsprachige Erklaerungen', () => {
-    assert.deepEqual(interfaceHelp.map(entry => entry.id).sort(), ['kiwi-receiver-info', 'news-ticker', 'traffic-region', 'band-search', 'audio-mute', 'settings-button',
+    assert.deepEqual(interfaceHelp.map(entry => entry.id).sort(), ['bandwidth', 'kiwi-receiver-info', 'news-ticker', 'traffic-region', 'band-search', 'audio-mute', 'settings-button',
         'station-search', 'station-spectrum', 'station-radius', 'station-now'].sort());
     assert.doesNotMatch(html, /id="(kiwi-analysis|itu-region|band-country)"/);
     for (const entry of interfaceHelp) {

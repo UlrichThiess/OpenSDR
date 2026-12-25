@@ -16,7 +16,7 @@ export class AnalogCore {
         if (reset !== this.resetKey) {
             this.resetKey = reset;
             this.rds = new RdsDecoder(data => this.messages.push(structuredClone(data)));
-            this.rds.setSampleRate(config.rate);
+            this.rds.setSampleRate(config.rate, config.mode.scheme === 'WBFM' ? config.mode.bandwidth : undefined);
             this.filter = new AudioFilterProcessor(config.outputRate, config.filter);
             this.audio = new ReceiverAudio(controls, {
                 sampleRate: config.outputRate,
@@ -35,6 +35,7 @@ export class AnalogCore {
         const key = JSON.stringify(controls);
         if (key !== this.controlsKey) { this.audio.configureAudio(controls); this.controlsKey = key; }
         this.audio.setMode(config.mode);
+        if (config.mode.scheme === 'WBFM') this.rds.setBandwidth(config.mode.bandwidth ?? 150000);
         this.rds.setEnabled(config.rdsEnabled);
         this.filter.set(config.filter);
         this.messages = []; this.pcm = null;

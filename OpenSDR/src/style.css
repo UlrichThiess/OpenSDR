@@ -502,6 +502,8 @@ main { padding: 6px 0; min-width: 0; }
 .settings-body .mode { min-width: 0; padding: 9px 5px; }
 .settings-body .mode[data-mode="FT4/FT8"] { white-space: nowrap; padding-inline: 1px; }
 .settings-body .mode-block > .section-label { display: none; }
+.mode-card .select-control { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; margin: 0; }
+.mode-card #bandwidth { flex: 1 1 85px; min-width: 0; margin: 0; }
 .settings-body .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; border: 0; border-radius: 0; background: none; padding: 0; }
 .settings-body .presets-card { padding: 8px 0 0; margin: 0; border: 0; border-radius: 0; background: none; gap: 7px; }
 .settings-body .presets-card h2 { display: none; }

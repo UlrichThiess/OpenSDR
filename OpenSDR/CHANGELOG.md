@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.5.0.20 – Einstellbare Empfangsfilter und Favoriten
+
+- Die Filterbreite steht für alle Betriebsarten im Fenster „Betriebsart“ zur Verfügung, auch bei gestopptem Empfang. Bei laufendem Empfang lassen sich die Filtergrenzen in Spektrum und Wasserfall ziehen.
+- UKW-Rundfunk (WFM) bietet acht Stufen von 60 bis 220 kHz. Die Voreinstellung bleibt bei 150 kHz. DAB und DVB erhalten ein einstellbares I/Q-Filter vor der Decodierung.
+- Favoriten speichern die Empfangsbreite je Sender. Sie lässt sich im Favoritendialog bearbeiten und bleibt in der Sicherung erhalten.
+
 ## 2.5.0.19 – Frequenzbänder und Wellenlängen
 
 - Die Bandwahl fasst VLF, LF, MF, VHF und UHF unter „Frequenzbänder“ zusammen. Die Rundfunkbänder sind separat benannt.

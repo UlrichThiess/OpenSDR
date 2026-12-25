@@ -1,4 +1,5 @@
 import { MIN_HZ, MAX_HZ, receiverMaximum } from '../src/frequency.js';
+import { setAnalogBandwidth } from '../src/bandwidth.js';
 import { isFtMode } from '../src/ft8/modes.js';
 import { renderKiwiThroughput } from '../src/kiwi-throughput.js';
 import { KIWI_MODES, KIWI_SPAN } from '../src/kiwi-client.js';
@@ -58,7 +59,7 @@ function ui({ playing = false, demo = false } = {}) {
         changeMode: mode => { state.mode = mode; }, tune: async hz => { state.hz = hz; }, tuner: { set: async () => {} }, selectedSource: demo ? 'demo' : 'usb', kt: x => x, document: { querySelectorAll: () => [] }, controlDefaults, receiverProfiles, usbProvider: provider, navigator: { usb }, window: { isSecureContext: true }, RSP_RATES, RTL_RATES, rspLnaMax, locale: 'de-DE',
         Option: function(text, value) { this.text = text; this.value = value; }, DirectSampling: { Off: 0, I: 1, Q: 2 }, t: x => x,
         tr: (strings, ...values) => strings.reduce((s, part, i) => s + (values[i-1] ?? '') + part),
-        demodulator: { getMode: () => 'WBFM', setMode() {} }, modeParameters: () => ({ hasBandwidth: () => true, hasStereo: () => true, setBandwidth() {}, setStereo() {} }),
+        demodulator: { getMode: () => 'WBFM', setMode() {} }, setAnalogBandwidth, modeParameters: () => ({ mode:{ scheme:'WBFM' }, hasBandwidth: () => true, hasStereo: () => true, setBandwidth() {}, setStereo() {} }),
         updateSquelch() {}, updateAudioOptions() {},
         rfLevel: { reset: () => {} }, clearCharts: () => {}, clearRds: () => {}, setAxes: () => {}, persistPreferences: () => {}, cancelDabSearch: () => {},
         foundDabChannels: { usb: [1], sdrplay: [2], demo: [3] }, dabView: { setChannels: c => events.push('channels:' + c), setMode: () => {} },

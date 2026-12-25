@@ -109,7 +109,7 @@ for (const [source, target] of [
     ['@jtarrio/webrtlsdr', 'webrtlsdr-3.0.7'], ['@jtarrio/signals', 'signals-0.10.3'], ['@types/w3c-web-usb', 'types-w3c-web-usb-1.0.14']
 ]) await cp(at(`node_modules/${source}`), at(`dist/vendor/${target}`), { recursive: true });
 await mkdir(at('dist/vendor/dab'), { recursive: true });
-const dabModules = ['dls.js', 'tpeg.js', 'dab-packets.js'];
+const dabModules = ['dls.js', 'tpeg.js', 'dab-packets.js', 'digital-passband.js'];
 const dabSource = composeDabSource(await read('third_party/offgrid-dab/decoder.js'), await Promise.all(dabModules.map(file => read(`src/${file}`))), await read('src/dab-worker.js'));
 await writeFile(at('dist/vendor/dab/runtime.js'), '/*! OFFgrid-SDR DAB, FAAD2, pl_mpeg. GPL-3.0-or-later. Full source and licenses beside this file. */\nwindow.OpenSDRDab = ' + JSON.stringify({ source: dabSource, codecs: JSON.parse(await read('third_party/offgrid-dab/codecs.json')), demo: JSON.parse(await read('third_party/offgrid-dab/demo.json')) }) + ';\n');
 await cp(at('third_party/offgrid-dab'), at('dist/vendor/dab/source'), { recursive: true });

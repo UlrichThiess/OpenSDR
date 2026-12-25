@@ -129,7 +129,7 @@ export class DabReceiver {
         if (this.pending * block.I.length > DAB_RATE / 2) this.log.warn('dab-backlog', 'DAB-Verarbeitung staut sich.', { queuedMs: this.pending * block.I.length / DAB_RATE * 1000, pendingBlocks: this.pending });
         const measurement = measure ? ++this.serial : undefined;
         if (measure) this.measurements.set(measurement, { start, session: diagnostics.session });
-        this.worker.postMessage({ re, im, generation: this.generation, measurement }, [re.buffer, im.buffer]);
+        this.worker.postMessage({ re, im, bandwidthHz:this.bandwidthHz, generation: this.generation, measurement }, [re.buffer, im.buffer]);
         if (measure) {
             diagnostics.record('DAB Versand Hauptthread', performance.now() - start);
             diagnostics.sample('DAB-Auftraege offen', this.pending, 'Bloecke');

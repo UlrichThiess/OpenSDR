@@ -351,7 +351,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
             const re = block.I, im = re.buffer===block.Q.buffer ? block.Q.slice() : block.Q;
             pending += re.length;
             const breaks = rspGapOffsets.filter(p=>p.at>=0 && p.at<re.length).map(p=>p.at);
-            rf.postMessage({ re,im,discontinuity,breaks, gain:block.data?.rspGain,
+            rf.postMessage({ re,im,bandwidthHz:this.bandwidthHz,discontinuity,breaks, gain:block.data?.rspGain,
                 receivedMs:block.data?.rspSentAt ?? performance.timeOrigin+performance.now() },[re.buffer,im.buffer]);
         },
         standard:() => displayedLock?.standard || (preview() ? t('Testsignal') : 'DVB-T / T2'),

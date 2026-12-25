@@ -122,16 +122,6 @@ export const receiverHelp = [
         }
     },
     {
-        "id": "bandwidth",
-        "label": "Filterbreite",
-        "text": {
-            "de": "Das Empfangsfilter ist in Spektrum und Wasserfall hellblau markiert. Ein Doppelpfeil zeigt, welche Grenze sich ziehen lässt. Esc bricht das Ziehen ab. Schmalere Filter verringern Störungen, können aber Teile des Signals abschneiden.",
-            "en": "The receive filter is shaded light blue in the spectrum and waterfall. A double arrow marks an adjustable edge. Esc cancels the drag. Narrower filters reduce interference but may cut off part of the signal.",
-            "fr": "Le filtre de réception apparaît en bleu clair dans le spectre et la cascade. Une double flèche indique une limite réglable. Échap annule le déplacement. Un filtre plus étroit réduit les interférences mais peut couper une partie du signal.",
-            "it": "Il filtro di ricezione è evidenziato in azzurro nello spettro e nella cascata. Una doppia freccia indica un bordo regolabile. Esc annulla il trascinamento. Un filtro più stretto riduce le interferenze ma può tagliare parte del segnale."
-        }
-    },
-    {
         "id": "sample-rate",
         "label": "Abtastrate",
         "text": {
@@ -354,50 +344,50 @@ export const settingsHelp = [
 ];
 
 export const modeHelp = [
-    { mode: 'DVB', selector: '.mode[data-mode="DVB"]', text: {"de": "DVB-T und DVB-T2 werden automatisch erkannt. Kanal und Programm im DVB-Fenster wählen. RSPduo mit 8 MS/s, Kanalbreite {bandwidth}. Für DVB-T2 HD ist HEVC-Unterstützung im Browser erforderlich. Zwei Testprogramme auf Kanal 21.", "en": "Automatic DVB-T and DVB-T2 detection. Channel and programme selection in the DVB panel. RSPduo at 8 MS/s, bandwidth {bandwidth}. DVB-T2 HD requires HEVC support in the browser. Two test programmes on channel 21.", "fr": "Détection automatique DVB-T et DVB-T2. Canal et programme dans le panneau DVB. RSPduo à 8 Méch/s, largeur {bandwidth}. Le DVB-T2 HD nécessite un navigateur compatible HEVC. Deux programmes de test sur le canal 21.", "it": "Rilevamento automatico DVB-T e DVB-T2. Canale e programma nel pannello DVB. RSPduo a 8 MS/s, banda {bandwidth}. DVB-T2 HD richiede il supporto HEVC nel browser. Due programmi di prova sul canale 21."} },
+    { mode: 'DVB', selector: '.mode[data-mode="DVB"]', text: {"de": "DVB-T und DVB-T2 werden automatisch erkannt. Kanal und Programm im DVB-Fenster wählen. RSPduo mit 8 MS/s, Filterbreite {bandwidth} (Standard 8 MHz). Für DVB-T2 HD ist HEVC-Unterstützung im Browser erforderlich. Zwei Testprogramme auf Kanal 21.", "en": "Automatic DVB-T and DVB-T2 detection. Channel and programme selection in the DVB panel. RSPduo at 8 MS/s, bandwidth {bandwidth}. DVB-T2 HD requires HEVC support in the browser. Two test programmes on channel 21.", "fr": "Détection automatique DVB-T et DVB-T2. Canal et programme dans le panneau DVB. RSPduo à 8 Méch/s, largeur {bandwidth}. Le DVB-T2 HD nécessite un navigateur compatible HEVC. Deux programmes de test sur le canal 21.", "it": "Rilevamento automatico DVB-T e DVB-T2. Canale e programma nel pannello DVB. RSPduo a 8 MS/s, banda {bandwidth}. DVB-T2 HD richiede il supporto HEVC nel browser. Due programmi di prova sul canale 21."} },
     {
         mode: 'WBFM', selector: '.mode[data-mode="WBFM"]',
         text: {
-            de: 'Breitband-FM für UKW-Rundfunk, wahlweise in Stereo und mit RDS. Die Empfangsfilterbandbreite ist fest auf {bandwidth} eingestellt.',
-            en: 'Wideband FM for broadcast radio, with optional stereo and RDS. The receive filter bandwidth is fixed at {bandwidth}.',
-            fr: 'FM large bande pour la radiodiffusion, avec stéréo et RDS en option. La largeur du filtre de réception est fixée à {bandwidth}.',
-            it: 'FM a banda larga per la radiodiffusione, con stereo e RDS opzionali. La larghezza del filtro di ricezione è fissa a {bandwidth}.'
+            de: 'Breitband-FM für UKW-Rundfunk, wahlweise in Stereo und mit RDS. Einstellbare Filterbreite {bandwidth}. Standard sind 150 kHz. Bei schmalen Filtern können Stereo und RDS ausfallen.',
+            en: 'Wideband FM for broadcast radio, with optional stereo and RDS. Adjustable filter width of {bandwidth}, with 150 kHz as the default. Narrow settings can affect stereo and RDS.',
+            fr: 'FM large bande pour la radiodiffusion, avec stéréo et RDS en option. Largeur de filtre réglable de {bandwidth}, avec 150 kHz par défaut. Un filtre étroit peut perturber la stéréo et le RDS.',
+            it: 'FM a banda larga per la radiodiffusione, con stereo e RDS opzionali. Larghezza del filtro regolabile di {bandwidth}, con 150 kHz predefiniti. Un filtro stretto può compromettere stereo e RDS.'
         }
     },
     {
         mode: 'NBFM', selector: '.mode[data-mode="NBFM"]',
         text: {
-            de: 'Schmalband-FM für analogen Sprechfunk. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar. Ein schmalerer Filter verringert Rauschen und Nachbarkanäle, kann aber die Sprache verzerren.',
-            en: 'Narrowband FM for analogue voice radio. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel. A narrower filter reduces noise and adjacent channels but may distort speech.',
-            fr: 'FM étroite pour les communications vocales analogiques. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur. Un filtre étroit réduit le bruit mais peut déformer la voix.',
-            it: 'FM stretta per comunicazioni vocali analogiche. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore. Un filtro stretto riduce il rumore ma può distorcere la voce.'
+            de: 'Schmalband-FM für analogen Sprechfunk. Empfangsfilterbandbreite: {bandwidth}, unter „Betriebsart“ wählbar. Ein schmalerer Filter verringert Rauschen und Nachbarkanäle, kann aber die Sprache verzerren.',
+            en: 'Narrowband FM for analogue voice radio. Receive filter bandwidth: {bandwidth}, selectable in the mode panel. A narrower filter reduces noise and adjacent channels but may distort speech.',
+            fr: 'FM étroite pour les communications vocales analogiques. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Mode. Un filtre étroit réduit le bruit mais peut déformer la voix.',
+            it: 'FM stretta per comunicazioni vocali analogiche. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Modalità. Un filtro stretto riduce il rumore ma può distorcere la voce.'
         }
     },
     {
         mode: 'AM', selector: '.mode[data-mode="AM"]',
         text: {
-            de: 'Amplitudenmodulation für Lang-, Mittel- und Kurzwellenrundfunk sowie analogen Flugfunk. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar. Schmaler hilft bei Störungen, breiter erhält mehr Höhen im Ton.',
-            en: 'Amplitude modulation for longwave, mediumwave and shortwave broadcasts and analogue airband voice. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel. Narrower reduces interference; wider preserves more treble.',
-            fr: 'Modulation d’amplitude pour la radiodiffusion GO, PO et OC et la voix aéronautique analogique. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur. Étroit réduit les interférences ; large conserve davantage d’aigus.',
-            it: 'Modulazione di ampiezza per onde lunghe, medie e corte e voce aeronautica analogica. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore. Un filtro stretto riduce le interferenze; uno largo conserva più acuti.'
+            de: 'Amplitudenmodulation für Lang-, Mittel- und Kurzwellenrundfunk sowie analogen Flugfunk. Empfangsfilterbandbreite: {bandwidth}, unter „Betriebsart“ wählbar. Schmaler hilft bei Störungen, breiter erhält mehr Höhen im Ton.',
+            en: 'Amplitude modulation for longwave, mediumwave and shortwave broadcasts and analogue airband voice. Receive filter bandwidth: {bandwidth}, selectable in the mode panel. Narrower reduces interference; wider preserves more treble.',
+            fr: 'Modulation d’amplitude pour la radiodiffusion GO, PO et OC et la voix aéronautique analogique. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Mode. Étroit réduit les interférences ; large conserve davantage d’aigus.',
+            it: 'Modulazione di ampiezza per onde lunghe, medie e corte e voce aeronautica analogica. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Modalità. Un filtro stretto riduce le interferenze; uno largo conserva più acuti.'
         }
     },
     {
         mode: 'USB', selector: '.mode[data-mode="USB"]',
         text: {
-            de: 'Oberes Seitenband für SSB-Sprechfunk und passende Datensignale. Gemeint ist die Modulationsart, nicht der USB-Anschluss. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar.',
-            en: 'Upper sideband for SSB voice and compatible data signals. This means the modulation mode, not a USB port. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel.',
-            fr: 'Bande latérale supérieure pour la voix BLU et les signaux de données compatibles. Il s’agit du mode de modulation, pas du port USB. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur.',
-            it: 'Banda laterale superiore per voce SSB e segnali dati compatibili. Indica il modo di modulazione, non la porta USB. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore.'
+            de: 'Oberes Seitenband für SSB-Sprechfunk und passende Datensignale. Gemeint ist die Modulationsart, nicht der USB-Anschluss. Empfangsfilterbandbreite: {bandwidth}, unter „Betriebsart“ wählbar.',
+            en: 'Upper sideband for SSB voice and compatible data signals. This means the modulation mode, not a USB port. Receive filter bandwidth: {bandwidth}, selectable in the mode panel.',
+            fr: 'Bande latérale supérieure pour la voix BLU et les signaux de données compatibles. Il s’agit du mode de modulation, pas du port USB. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Mode.',
+            it: 'Banda laterale superiore per voce SSB e segnali dati compatibili. Indica il modo di modulazione, non la porta USB. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Modalità.'
         }
     },
     {
         mode: 'LSB', selector: '.mode[data-mode="LSB"]',
         text: {
-            de: 'Unteres Seitenband für SSB-Sprechfunk und passende Datensignale. Die Gegenstation muss dieselbe Seitenbandlage verwenden. Empfangsfilterbandbreite: {bandwidth}, im Empfängerfenster wählbar.',
-            en: 'Lower sideband for SSB voice and compatible data signals. The sideband must match the transmitting station. Receive filter bandwidth: {bandwidth}, selectable in the receiver panel.',
-            fr: 'Bande latérale inférieure pour la voix BLU et les données compatibles. La bande latérale doit correspondre à celle de la station émettrice. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Récepteur.',
-            it: 'Banda laterale inferiore per voce SSB e segnali dati compatibili. La banda laterale deve corrispondere a quella della stazione trasmittente. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Ricevitore.'
+            de: 'Unteres Seitenband für SSB-Sprechfunk und passende Datensignale. Die Gegenstation muss dieselbe Seitenbandlage verwenden. Empfangsfilterbandbreite: {bandwidth}, unter „Betriebsart“ wählbar.',
+            en: 'Lower sideband for SSB voice and compatible data signals. The sideband must match the transmitting station. Receive filter bandwidth: {bandwidth}, selectable in the mode panel.',
+            fr: 'Bande latérale inférieure pour la voix BLU et les données compatibles. La bande latérale doit correspondre à celle de la station émettrice. Largeur du filtre de réception : {bandwidth}, réglable dans le panneau Mode.',
+            it: 'Banda laterale inferiore per voce SSB e segnali dati compatibili. La banda laterale deve corrispondere a quella della stazione trasmittente. Larghezza del filtro di ricezione: {bandwidth}, selezionabile nel pannello Modalità.'
         }
     },
     {
@@ -457,15 +447,25 @@ export const modeHelp = [
     {
         mode: 'DAB', selector: '.mode[data-mode="DAB"]',
         text: {
-            de: 'Digitalradio DAB und DAB+. Ein Kanal enthält mehrere Programme; Kanal und Sender sind im DAB-Fenster wählbar. Feste Kanalbandbreite: {bandwidth}, Abtastrate: 2,048 MS/s. DLS und verfügbare TPEG-Verkehrsmeldungen werden mit ausgewertet.',
-            en: 'DAB and DAB+ digital radio. A channel carries several programmes; channel and station selection is available in the DAB panel. Fixed channel bandwidth: {bandwidth}, sample rate: 2.048 MS/s. DLS and available TPEG traffic messages are also decoded.',
-            fr: 'Radio numérique DAB et DAB+. Un canal contient plusieurs programmes ; le canal et la station sont sélectionnables dans le panneau DAB. Largeur de canal fixe : {bandwidth}, échantillonnage : 2,048 Méch/s. Les textes DLS et les informations trafic TPEG disponibles sont aussi décodés.',
-            it: 'Radio digitale DAB e DAB+. Un canale contiene più programmi; canale e stazione sono selezionabili nel pannello DAB. Larghezza del canale fissa: {bandwidth}, campionamento: 2,048 MS/s. Vengono decodificati anche DLS e i messaggi di traffico TPEG disponibili.'
+            de: 'Digitalradio DAB und DAB+. Ein Kanal enthält mehrere Programme; Kanal und Sender sind im DAB-Fenster wählbar. Einstellbare Filterbreite {bandwidth} bei 2,048 MS/s. Standard sind 1,536 MHz. DLS und verfügbare TPEG-Verkehrsmeldungen werden mit ausgewertet.',
+            en: 'DAB and DAB+ digital radio. A channel carries several programmes; channel and station selection is available in the DAB panel. Adjustable filter width of {bandwidth} at 2.048 MS/s. The default is 1.536 MHz. DLS and available TPEG traffic messages are also decoded.',
+            fr: 'Radio numérique DAB et DAB+. Un canal contient plusieurs programmes ; le canal et la station sont sélectionnables dans le panneau DAB. Filtre réglable de {bandwidth} à 2,048 Méch/s. La valeur par défaut est de 1,536 MHz. Les textes DLS et les informations trafic TPEG disponibles sont aussi décodés.',
+            it: 'Radio digitale DAB e DAB+. Un canale contiene più programmi; canale e stazione sono selezionabili nel pannello DAB. Filtro regolabile di {bandwidth} a 2,048 MS/s. Il valore predefinito è 1,536 MHz. Vengono decodificati anche DLS e i messaggi di traffico TPEG disponibili.'
         }
     }
 ];
 
 export const interfaceHelp = [
+    {
+        "id": "bandwidth",
+        "label": "Filterbreite",
+        "text": {
+            "de": "Das Empfangsfilter ist in Spektrum und Wasserfall hellblau markiert. Ein Doppelpfeil zeigt, welche Grenze sich ziehen lässt. Esc bricht das Ziehen ab. Schmalere Filter verringern Störungen, können aber Teile des Signals abschneiden.",
+            "en": "The receive filter is shaded light blue in the spectrum and waterfall. A double arrow marks an adjustable edge. Esc cancels the drag. Narrower filters reduce interference but may cut off part of the signal.",
+            "fr": "Le filtre de réception apparaît en bleu clair dans le spectre et la cascade. Une double flèche indique une limite réglable. Échap annule le déplacement. Un filtre plus étroit réduit les interférences mais peut couper une partie du signal.",
+            "it": "Il filtro di ricezione è evidenziato in azzurro nello spettro e nella cascata. Una doppia freccia indica un bordo regolabile. Esc annulla il trascinamento. Un filtro più stretto riduce le interferenze ma può tagliare parte del segnale."
+        }
+    },
     { id: 'kiwi-receiver-info', text: {
         de: 'KiwiSDR liefert Audio, Spektrum und Wasserfall aus dem Internet. Die Auflösung stammt vom entfernten Gerät. Der Betreiber erhält Frequenz, Betriebsart und die öffentliche IP-Adresse des Anschlusses. Stoppen gibt den Empfangsplatz frei.',
         en: 'KiwiSDR delivers audio, spectrum and waterfall over the internet. Resolution depends on the remote device. The operator receives frequency, mode and the public IP address of the connection. Stopping releases the reception slot.',
