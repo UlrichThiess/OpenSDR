@@ -138,8 +138,8 @@ export function initSstv({$, makeWorker, reveal}) {
             if (image.finished && autosave.checked) download();
         }
         if (image) {
-            info.textContent = scheme+' · '+image.width+' × '+image.height+' · '+
-                (data.offset>0 ? '+' : '')+data.offset+' Hz';
+            info.textContent = scheme+' · '+image.width+'\u00a0×\u00a0'+image.height+' · '+
+                (data.offset>0 ? '+' : '')+data.offset+'\u00a0Hz';
         }
     }
     function failed(error) {

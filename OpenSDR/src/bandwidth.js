@@ -1,5 +1,5 @@
 import { locale } from './i18n.js';
-import { amWidths, filterMaximum, receiverBandwidths, ssbSpeechWidths, validFilterWidth } from './receiver-profiles.js';
+import { filterMaximum, receiverBandwidths, validFilterWidth } from './receiver-profiles.js';
 import { dcfTone, dcfWidth } from './dcf77/decoder.js';
 import { dgnssTone, dgnssWidth } from './dgnss/decoder.js';
 import { isFtMode } from './ft8/modes.js';
@@ -11,13 +11,13 @@ import { sstvWidth, sstvScheme } from './sstv/channels.js';
 const labels = new Map();
 for (const [name,widths] of [
     ['DCF77',[dcfWidth]], ['RTTY / DGNSS',[dgnssWidth]], ['CW',[600]],
-    ['SSB',ssbSpeechWidths], ['AM',amWidths], ['FT4/FT8 / SSTV',[3000]],
+    ['SSB',receiverBandwidths.USB], ['AM',receiverBandwidths.AM], ['FT4/FT8 / SSTV',[3000]],
     ['NFM',[12500]], ['WFM',[150000]], ['DAB',[1536000]], ['DVB',[8000000]]
 ]) {
     for (const width of widths) labels.set(width, labels.has(width) ? labels.get(width)+' / '+name : name);
 }
 const presets = [...labels].sort(([a],[b])=>a-b);
-const defaults = { WBFM:150000, NBFM:12500, AM:3600, USB:ssbSpeechWidths.at(-1), LSB:ssbSpeechWidths.at(-1), CW:600,
+const defaults = { WBFM:150000, NBFM:12500, AM:3600, USB:receiverBandwidths.USB.at(-1), LSB:receiverBandwidths.LSB.at(-1), CW:600,
     DCF77:dcfWidth, DGNSS:dgnssWidth, DAB:1536000, DVB:8000000 };
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits:6 });
 

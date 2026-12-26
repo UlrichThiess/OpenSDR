@@ -5,14 +5,11 @@ import { DVB_RATE } from './dvb/channels.js';
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 
 const ftWidths = [1800, 2400, 2800, 3000, 3600];
-// Uebliche Sprach- und Rundfunkfilter. Sonderbreiten fuer Favoriten
-// bleiben zusaetzlich verfuegbar und bestimmen nicht die Auto-Vorgabe.
-export const ssbSpeechWidths = [1800, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 3000, 3200, 3400, 3600];
-export const amWidths = [3000, 3600, 4000, 4500, 5000, 6000, 7000, 8000, 9000, 10000, 12000, 15000];
-const ssbWidths = [500, ...ssbSpeechWidths, 6000];
+// Sprach- und Rundfunkfilter fuer Kontextmenue und Favoriten.
+const ssbWidths = [1800, 2400, 3000, 3600];
 export const receiverBandwidths = {
     WBFM: [10000, 60000, 80000, 100000, 120000, 150000, 180000, 200000, 220000], NBFM: [3000, 6000, 10000, 12500, 15000, 20000, 25000],
-    AM: [...amWidths, 25000], USB: ssbWidths, LSB: ssbWidths,
+    AM: [3600, 6000, 9000, 10000], USB: ssbWidths, LSB: ssbWidths,
     CW: [50, 100, 250, 500, 600, 1000], RTTY: [250, 500, 1000], SSTV: [3000, 6000, 10000, 15000],
     DCF77: [100, 250, 500, 1000], DGNSS: [250, 500, 1000],
     'FT4/FT8': ftWidths, FT4: ftWidths, FT8: ftWidths,

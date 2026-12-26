@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.6.0.3 – SSTV und Filterbreiten
+
+- Unter dem SSTV-Bild steht **Autospeichern** mittig zwischen den technischen Angaben links und **PNG ↓** rechts.
+- Die Filterauswahl enthält je vier Richtwerte für SSB und AM. Andere Breiten lassen sich über **Hz …** eingeben oder im Spektrum und Wasserfall ziehen. Gespeicherte Filterbreiten bleiben erhalten.
+
 ## 2.6.0.2 – Sprachfilter und SSTV
 
 - Im Rechtsklickmenü von Signal-Spektrum und Wasserfall stehen weitere Filterbreiten für SSB und AM. Die Standardbreite für USB und LSB beträgt 3,6 kHz. Gespeicherte Filterbreiten und senderspezifische Vorgaben bleiben erhalten.

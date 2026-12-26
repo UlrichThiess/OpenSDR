@@ -338,7 +338,7 @@ test('SSTV-Fenster ignoriert alte Zeilen nach Luecken, Frequenzwechsel und Stopp
     const lines={type:'rows',quality:87,pixels:new Uint8ClampedArray(320*8),row:0,offset:12};
     workers[0].onmessage({data:start});
     workers[0].onmessage({data:lines});
-    assert.equal($('sstv-info').textContent,'USB · 320 × 240 · +12 Hz');
+    assert.equal($('sstv-info').textContent,'USB · 320\u00a0×\u00a0240 · +12\u00a0Hz');
     assert.equal($('sstv-save').disabled,false);
     assert.equal($('sstv-status').textContent,'2 / 240');
     assert.equal($('sstv-quality').textContent,'87 %');

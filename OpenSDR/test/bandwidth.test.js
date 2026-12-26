@@ -238,8 +238,8 @@ test('Kontextmenue behaelt in allen Betriebsarten dieselben Filterbreiten und ge
 
 test('LSB und USB verwenden die breiteste Sprachvorgabe, AM behaelt seine Senderbreite',()=>{
     const input=Object.assign(field(),{id:'bandwidth'});
-    const ssb=[1800,2000,2100,2200,2300,2400,2500,2600,2700,2800,3000,3200,3400,3600];
-    const am=[3000,3600,4000,4500,5000,6000,7000,8000,9000,10000,12000,15000];
+    const ssb=[1800,2400,3000,3600];
+    const am=[3600,6000,9000,10000];
     for (const mode of ['USB','LSB','AM']) {
         const auto=mode==='AM' ? 3600 : ssb.at(-1);
         assert.equal(selectBandwidth(input,mode,7100000),auto);
@@ -252,6 +252,36 @@ test('LSB und USB verwenden die breiteste Sprachvorgabe, AM behaelt seine Sender
     }
     assert.equal(selectBandwidth(input,'AM',7200000,null,false,Infinity,9000),9000);
     assert.equal(selectBandwidth(input,'LSB',7100000,null,false,5000),2500);
+});
+
+test('Freie Breiten bleiben im Menue und in Favoriten nutzbar, Auto entfernt nur den Zusatzwert',()=>{
+    for (const [mode,width] of [['USB',2700],['LSB',3200],['AM',4500]]) {
+        const input=Object.assign(field(),{id:'bandwidth'});
+        const favorite=Object.assign(field(),{id:'favorite-bandwidth'});
+        for (const menu of [input,favorite]) {
+            selectBandwidth(menu,mode,7100000);
+            assert.ok(!menu.options.some(item=>Number(item.value)===width));
+            assert.equal(setFilterWidth(menu,width),width);
+            assert.equal(filterWidth(menu),width);
+            assert.equal(menu.options.filter(item=>Number(item.value)===width).length,1);
+            assert.equal(menu.options.at(-1).value,'custom');
+        }
+        assert.equal(normalizeFavorites([{mode,hz:7100000,name:'Manuell',rxBandwidth:width}])[0].rxBandwidth,width);
+        assert.equal(setFilterWidth(input,'auto'),3600);
+        assert.ok(!input.options.some(item=>Number(item.value)===width));
+    }
+});
+
+test('KiwiSDR graut nur Breiten oberhalb des nutzbaren Empfangsbereichs aus',()=>{
+    const input=Object.assign(field(),{id:'bandwidth'});
+    for (const mode of ['USB','LSB','AM']) {
+        selectBandwidth(input,mode,7100000,null,true);
+        const limit=mode==='AM' ? 11998 : 5999;
+        assert.equal(input.filterRange.max,limit);
+        for (const hz of [3600,6000,9000,10000,12500]) {
+            assert.equal(input.options.find(item=>Number(item.value)===hz).disabled,hz>limit);
+        }
+    }
 });
 
 test('Auto, Richtwert und freies Ziehen behalten die Senderbreite und beachten die Empfaengergrenze',()=>{
