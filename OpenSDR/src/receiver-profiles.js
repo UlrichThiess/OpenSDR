@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
-import { hardwareWidths } from './hardware-bandwidth.js';
+import { hardwareWidths, rspWidths, rtlWidths } from './hardware-bandwidth.js';
+import { DAB_RATE } from './dab.js';
+import { DVB_RATE } from './dvb/channels.js';
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 
 const ftWidths = [1800, 2400, 2800, 3000, 3600];
@@ -13,14 +15,18 @@ export const receiverBandwidths = {
     DAB: [1500000, 1536000, 1600000, 1750000, 1900000, 2048000], DVB: [7000000, 7500000, 7800000, 8000000]
 };
 // Die Menuevorgaben sind keine Begrenzung fuer das Ziehen oder die Eingabe in Hz.
-export const fixedChannel = mode => mode === 'DAB' || mode === 'DVB';
+const hardwareSpan = Math.max(rspWidths.at(-1), rtlWidths.at(-1));
 export const singleSideband = mode => /^(USB|LSB|FT4|FT8)/.test(mode);
-export const filterMaximum = mode => fixedChannel(mode) ? receiverBandwidths[mode].at(-1)
-    : singleSideband(mode) ? 4000000 : 8000000;
+
+// Nur das verfuegbare I/Q-Spektrum begrenzt die Wahl. DAB und DVB
+// verarbeiten ihre I/Q-Daten jeweils mit einer festen Abtastrate.
+export function filterMaximum(mode, capacity = hardwareSpan) {
+    const rate = mode === 'DAB' ? DAB_RATE : mode === 'DVB' ? DVB_RATE : hardwareSpan;
+    return Math.floor(Math.min(rate, capacity) / (singleSideband(mode) ? 2 : 1));
+}
 
 export function validFilterWidth(mode,width) {
-    const steps = receiverBandwidths[mode];
-    return !!steps && Number.isInteger(width) && width >= steps[0] && width <= filterMaximum(mode);
+    return Object.hasOwn(receiverBandwidths,mode) && Number.isInteger(width) && width > 0 && width <= filterMaximum(mode);
 }
 const shared = { 'rate-auto':true, 'hardware-bandwidth':'0', 'sample-rate': '2048000', ppm: 0, stereo: false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20' };
 const defaults = {

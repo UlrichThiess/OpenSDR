@@ -29,7 +29,7 @@ export class CwDecoder {
             // Der reale Durchlass des Empfangsfilters endet nicht abrupt an
             // der Nennbreite. Auch daneben noch hoerbare CW-Toene erfassen.
             add(tone, Math.min(350, tone-100, Math.max(150,bandwidth/2)));
-            this.tracker = new CwTracker(reduced,this.hop,this.timing);
+            this.tracker = new CwTracker(reduced,this.hop,this.timing,bandwidth);
         }
         this.now = this.sum = this.count = this.used = this.peak = this.lastTone = 0;
         this.start = null;

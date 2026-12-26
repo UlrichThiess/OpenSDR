@@ -148,7 +148,7 @@ test('RTTY-Favorit behaelt Baud, Shift, Polaritaet, Bandbreite und Audiofilter i
     assert.equal(api.draft().rttySettings,undefined);
     const old={name:'Alt',hz:147300,mode:'RTTY'};
     assert.deepEqual(normalizeFavorites([old,{...old,rttySettings:{baud:10,shiftHz:85}}, {...row,mode:'AM'}]),
-        [old,old,{name:row.name,hz:row.hz,mode:'AM',hardwareBandwidth:0}]);
+        [old,old,{name:row.name,hz:row.hz,mode:'AM',hardwareBandwidth:0,rxBandwidth:500}]);
 });
 
 test('Neue Favoriten uebernehmen den angeklickten Namen aus Senderliste und Skala, bestehende behalten ihren Namen', async () => {

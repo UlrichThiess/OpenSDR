@@ -11,18 +11,18 @@ import { kiwiTarget, logKiwiFailure } from './kiwi-directory.js';
 export const KIWI_SPAN = 96000;
 export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'DCF77', 'DGNSS', 'FT4/FT8', 'FT4', 'FT8', 'NBFM'];
 
-export function kiwiTuning(hz, mode, bandwidth, cw = 600) {
+export function kiwiTuning(hz, mode, bandwidth, cw = 600, rate) {
     if (!Number.isFinite(hz) || hz < 0 || !KIWI_MODES.includes(mode)) throw new Error('mode');
     if (mode === 'SSTV') mode = sstvScheme(hz);
     if (isFtMode(mode)) mode = 'USB';
     if (mode === 'DGNSS') { mode = 'CW'; cw = dgnssTone; if (!validFilterWidth('DGNSS',bandwidth)) bandwidth = dgnssWidth; }
     if (mode === 'DCF77') { mode = 'CW'; cw = dcfTone; if (!validFilterWidth('DCF77',bandwidth)) bandwidth = dcfWidth; }
     if (mode === 'RTTY') { mode = 'CW'; cw = rttyTone; }
-    const offsets = filterOffsets(mode, Number(bandwidth) || 3000, true);
+    const offsets = filterOffsets(mode, Number(bandwidth) || 3000, true, rate, cw);
     const shift = mode === 'CW' ? Number(cw) : 0;
     const low = shift+offsets.low, high = shift+offsets.high;
     const carrier = hz-shift;
-    return `SET mod=${mode === 'NBFM' ? 'nbfm' : mode.toLowerCase()} low_cut=${Math.round(low)} high_cut=${Math.round(high)} freq=${(carrier / 1000).toFixed(3)}`;
+    return `SET mod=${mode === 'NBFM' ? 'nbfm' : mode.toLowerCase()} low_cut=${low} high_cut=${high} freq=${(carrier / 1000).toFixed(3)}`;
 }
 
 export function decodeKiwiMessage(buffer) {
@@ -78,7 +78,7 @@ export class KiwiClient {
     send(socket, command) { if (socket?.readyState === 1) socket.send(command); }
     tuneSound() {
         const { hz, mode, bandwidth, cw } = this.tuning();
-        this.send(this.sound, kiwiTuning(hz - this.frequencyOffset, mode, bandwidth, cw));
+        this.send(this.sound, kiwiTuning(hz - this.frequencyOffset, mode, bandwidth, cw, this.inputRate));
     }
     waterfallView() {
         // Kiwi liefert 1024 Messpunkte pro Zeile. Nur so weit einzoomen,

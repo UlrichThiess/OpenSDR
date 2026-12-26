@@ -5,7 +5,10 @@ import { getIqResampler } from '@jtarrio/signals/dsp/resamplers.js';
 import { getPower } from '@jtarrio/signals/dsp/power.js';
 import { AmEnvelope, ChannelFilter } from './channel-filter.js';
 
-// Die schmalen Kanaele werden mit der Audioabtastrate gefiltert.
+// Bei sehr schmalen Filtern darf die FM-Pegelnormierung das Rauschen
+// nicht mit dem Kehrwert einer beliebig kleinen Breite verstaerken.
+const audioDeviation = mode => Math.max(1500, mode.maxF);
+
 // Bei SSB erst das Seitenband waehlen, sonst vor dem Demodulator filtern.
 export class NarrowReceiver {
     constructor(input, output, mode, options) {
@@ -27,17 +30,18 @@ export class NarrowReceiver {
         } else {
             // Der FM-Hub bestimmt auch die Lautstaerke. Den Pegel bei einer
             // neuen Breite sanft bis zum neuen Wert nachfuehren.
-            this.detector = new FMDemodulator(mode.maxF/output);
-            this.deviation = mode.maxF;
+            this.deviation = audioDeviation(mode);
+            this.detector = new FMDemodulator(this.deviation/output);
         }
         this.setMode(mode);
     }
     getMode() { return this.mode; }
     setMode(mode) {
-        if (this.deviation && this.deviation !== mode.maxF) {
-            this.gain = (this.gain ?? 1) * mode.maxF/this.deviation;
-            this.deviation = mode.maxF;
-            this.detector.setMaxDeviation(mode.maxF/this.rate);
+        if (this.deviation && this.deviation !== audioDeviation(mode)) {
+            const deviation = audioDeviation(mode);
+            this.gain = (this.gain ?? 1) * deviation/this.deviation;
+            this.deviation = deviation;
+            this.detector.setMaxDeviation(deviation/this.rate);
             this.remaining = Math.ceil(this.rate * .006);
         }
         this.mode = mode;

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { makeLowPassKernel } from '@jtarrio/signals/dsp/coefficients.js';
+import { DigitalPassband } from './digital-passband.js';
 
 // Erst nach dem Einschwingen des neuen Filters ueberblenden. Die Zeitachse
 // zaehlt Samples, damit auch kurze und unregelmaessige Bloecke funktionieren.
@@ -35,7 +36,18 @@ export class ChannelFilter {
     }
     start() {
         this.cutoff = this.target;
-        this.filter = new this.Filter(makeLowPassKernel(this.rate, this.cutoff, this.taps));
+        // Unterhalb der Aufloesung des endlichen FIR-Kerns ist der
+        // Butterworth-Filter auch bei wenigen Hertz noch trennscharf.
+        if (2 * this.cutoff < this.rate / this.taps) {
+            const passband = new DigitalPassband();
+            passband.set(this.rate, 2 * this.cutoff);
+            this.filter = {
+                getDelay: () => 0,
+                inPlace: (I, Q) => passband.process(I, Q)
+            };
+        } else {
+            this.filter = new this.Filter(makeLowPassKernel(this.rate, this.cutoff, this.taps));
+        }
     }
     inPlace(I, Q) {
         if (this.target !== this.cutoff && !this.transition) {

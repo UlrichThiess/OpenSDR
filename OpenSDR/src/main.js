@@ -715,6 +715,7 @@ function applyBandwidth() {
 }
 
 function updateAudioOptions() {
+    if (isKiwi() && state.mode === 'CW') state.rf.refresh();
     if (state.mode === 'CW') cw.sync(state,receiverSource());
     kiwi?.configure();
     demodulator.configureAudio({ deemphasis: $('deemphasis').value, 'cw-tone': $('cw-tone').value });
@@ -2479,7 +2480,7 @@ const rtty = initRtty({ $,
     },
     onCopy: onDecoderCopy
 });
-state.rf = initRfControls({ $, state, radio, bounds:() => plotBounds(state.hz),
+state.rf = initRfControls({ $, state, radio, kiwiRate:() => kiwi?.inputRate, bounds:() => plotBounds(state.hz),
     resetView(level, offset) {
         state.frequencyOffset = offset;
         rfZoom.spectrum.setZoom(level);
@@ -2513,6 +2514,7 @@ audioFilterFavorites.setRtty(rtty.profile);
 if (autoPassband(state.mode)) audioFilterFavorites.setDecoder(state.mode);
 const rfPassband = initRfPassband([$('spectrum'), $('waterfall')], $('bandwidth'), () => ({
     mode: state.mode, hz: state.pan?.hz ?? state.hz, kiwi: isKiwi(), bounds: plotBounds(),
+    kiwiRate: kiwi?.inputRate, cw: Number($('cw-tone').value),
     threeD: $('spectrum-view').value === '3d'
 }), () => state.playing && !state.busy, persistPreferences);
 plotMenu = initPlotMenu({ ...rfZoom, 'audio-spectrum': audioView.spectrum, 'audio-waterfall': audioView.waterfall });

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.5.0.30 – Freie Filterbreite in allen Betriebsarten
+
+- Die Filterbreite lässt sich bei allen Betriebsarten ab 1 Hz einstellen und speichern. Die Menüvorgaben und die Automatik bleiben erhalten. Die Obergrenze richtet sich nach dem verfügbaren Empfangsbereich.
+- Bei sehr kleinen Breiten arbeitet ein schmaler Butterworth-Filter. Bei NFM vermeidet die Pegelregelung eine übermäßige Verstärkung. Der CW-Decoder prüft bei schmalen Filtern den Rhythmus der ersten vier Tastungen.
+- Bei KiwiSDR folgen Filteranzeige und Steuerbefehle der gemeldeten Audio-Abtastrate und dem Tonversatz.
+
 ## 2.5.0.29 – WFM-Filter ab 10 kHz
 
 - Die Filterbreite lässt sich bei WFM bis auf 10 kHz verkleinern. Favoriten speichern auch diese Breite. Die Voreinstellung bleibt bei 150 kHz.

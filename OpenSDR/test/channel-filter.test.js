@@ -4,6 +4,25 @@ import { IqFIRFilter, IqFFTFilter } from '@jtarrio/signals/dsp/filters.js';
 import { ChannelFilter } from '../src/channel-filter.js';
 import { ReceiverAudio } from '../src/receiver.js';
 
+test('Sehr schmale Filter trennen benachbarte Traeger auch unterhalb der FIR-Aufloesung', () => {
+    for (const [rate,taps,width] of [[48000,351,1],[48000,151,10],[336000,151,100]]) {
+        const length = Math.ceil(6*rate/width);
+        for (const mono of [true,false]) {
+            const filter = new ChannelFilter(IqFIRFilter,rate,taps);
+            filter.set(width/2);
+            const dc = new Float32Array(length).fill(1);
+            filter.inPlace(dc,mono ? undefined : dc.slice());
+            assert.ok(Math.abs(dc.at(-1)-1)<.01);
+            const phase = n => 2*Math.PI*4*width*n/rate;
+            const i = Float32Array.from({length},(_,n)=>Math.cos(phase(n)));
+            const q = mono ? undefined : Float32Array.from({length},(_,n)=>Math.sin(phase(n)));
+            filter.inPlace(i,q);
+            assert.ok(i.slice(-100).every(v=>Math.abs(v)<.005));
+            if (q) assert.ok(q.slice(-100).every(v=>Math.abs(v)<.005));
+        }
+    }
+});
+
 test('Filterwechsel folgt den Samples auch bei kurzen, unregelmaessigen Bloecken', () => {
     const rate = 48000;
     for (const Filter of [IqFIRFilter, IqFFTFilter]) {

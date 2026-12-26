@@ -85,7 +85,7 @@ test('Defekte und gesperrte lokale Speicherung fuehrt zu brauchbaren Vorgaben', 
     const corrupt = { getItem: () => '{bad json', setItem: () => { throw new Error('QuotaExceeded'); } };
     assert.equal(readLocal(preferencesKey, null, corrupt), null);
     assert.equal(writeLocal(preferencesKey, {}, corrupt), false);
-    const value = normalizePreferences({ hz: Infinity, mode: '__proto__', step: 123, controls: { volume: 999, gain: -4, source: 'bad', bandwidth: 5, 'station-date': '2026-02-31', 'station-time': '25:01' }, followNow: false }, new Date('2026-12-05T08:12:00Z'));
+    const value = normalizePreferences({ hz: Infinity, mode: '__proto__', step: 123, controls: { volume: 999, gain: -4, source: 'bad', bandwidth: -5, 'station-date': '2026-02-31', 'station-time': '25:01' }, followNow: false }, new Date('2026-12-05T08:12:00Z'));
     assert.equal(value.hz, 99500000);
     assert.equal(value.mode, 'WBFM');
     assert.equal(value.step, 10000);

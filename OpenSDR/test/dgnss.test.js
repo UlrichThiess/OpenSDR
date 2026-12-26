@@ -136,7 +136,8 @@ test('DGNSS-Fenster trennt Testsignal, Frequenz, Empfangsluecken, Quelle und Sto
     const favorite = {name:'Iffezheim',hz:293500,mode:'DGNSS'};
     assert.equal(normalizePreferences(favorite).mode,'DGNSS');
     assert.deepEqual(normalizeFavorites([favorite]),[favorite]);
-    assert.equal(kiwiTuning(293500,'DGNSS',100,1050),'SET mod=cw low_cut=350 high_cut=850 freq=292.900');
+    assert.equal(kiwiTuning(293500,'DGNSS',100,1050),'SET mod=cw low_cut=550 high_cut=650 freq=292.900');
+    assert.equal(kiwiTuning(293500,'DGNSS',null,1050),'SET mod=cw low_cut=350 high_cut=850 freq=292.900');
 });
 
 test('Synthetische Langzeitfolge: 50 ppm Taktabweichung, Rauschen und bis zu 5 Hz Frequenzversatz',()=>{

@@ -5,7 +5,8 @@ const acquisitionGap = 850;
 // mischen. Die Huelle bleibt so auch in kurzen Einbruechen messbar, ohne
 // in den Tastpausen auf die jeweils lauteste Rauschspitze zu springen.
 export class CwTracker {
-    constructor(rate,hop,timing) {
+    constructor(rate,hop,timing,bandwidth) {
+        this.narrow = bandwidth < 150;
         this.timing = timing;
         this.hop = hop;
         this.ms = hop*1000/rate;
@@ -106,8 +107,8 @@ export class CwTracker {
         this.power=this.samples=this.sx=this.sy=0;
     }
 
-    // Vor der ersten Ausgabe zwei eindeutige oder drei schwaechere,
-    // zusammenpassende Tastungen auf derselben Frequenz verlangen.
+    // Vor der ersten Ausgabe mehrere zusammenpassende Tastungen
+    // auf derselben Frequenz verlangen.
     acquire(end,quality,coherent,ratio,clear) {
         const {start,purity,pending} = this;
         const duration = end-start;
@@ -120,12 +121,20 @@ export class CwTracker {
         if (prev && (start-prev.end>acquisitionGap || Math.abs(prev.hz-hz)>4)) pending.length=0;
         // Rauschspitzen unter 40 ms sehen leicht wie schnelle Punkte aus.
         if (!pending.length && duration<40 && (purity<.95 || coherent<.75)) return false;
-        pending.push({start,end,quality,hz,clear,ratio,purity});
-        if (pending.length>3) pending.shift();
+        pending.push({start,end,quality,hz,clear,ratio,purity,strength:this.strength});
+        if (pending.length>(this.narrow ? 4 : 3)) pending.shift();
         if (pending.length<2 || !pending.some(p=>p.clear)) return false;
-        const distinct = pending.every(p=>p.clear || (p.purity>.84 && p.ratio>1.6));
-        const consistent = pending.length===3 && pending.every(p=>p.ratio>1.35 && p.end-p.start>=40);
-        if (!distinct && !consistent) return false;
+        // Auch reines Rauschen kann hinter einem sehr schmalen Filter wie
+        // ein phasenstabiler Ton wirken. Zusaetzlich den Morse-Takt pruefen.
+        if (this.narrow) {
+            if (pending.length<4 || !this.timing.matchesRhythm(pending)) return false;
+            const levels = pending.map(p=>p.strength);
+            if (!pending.every(p=>p.clear) && Math.max(...levels)>1.2*Math.min(...levels)) return false;
+        } else {
+            const distinct = pending.every(p=>p.clear || (p.purity>.84 && p.ratio>1.6));
+            const consistent = pending.length===3 && pending.every(p=>p.ratio>1.35 && p.end-p.start>=40);
+            if (!distinct && !consistent) return false;
+        }
         for (let j=0;j<pending.length-1;j++) {
             const mark = pending[j];
             this.timing.mark(mark.start,mark.end,mark.quality);

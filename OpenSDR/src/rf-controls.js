@@ -2,7 +2,7 @@
 import { hardwareWidths, hardwareWidth, channelSpan, windowSpan, rateForWindow, maxRfZoom, tuningOffset } from './hardware-bandwidth.js';
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 import { locale } from './i18n.js';
-import { bandwidthLabel, filterWidth, selectBandwidth } from './bandwidth.js';
+import { bandwidthLabel, filterWidth, kiwiFilterSpan, selectBandwidth } from './bandwidth.js';
 import { sstvScheme } from './sstv/channels.js';
 
 function fill(field, kind, requested, span, inactive, keepOther = false) {
@@ -24,7 +24,7 @@ function fill(field, kind, requested, span, inactive, keepOther = false) {
     field.value = String(keep || choices.includes(requested) ? requested : 0);
 }
 
-export function initRfControls({ $, state, radio, bounds, save, error, resetView = () => {} }) {
+export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate = () => undefined, resetView = () => {} }) {
     const receiver = $('hardware-bandwidth'), menu = $('plot-hardware-bandwidth');
     const rate = $('sample-rate'), choice = $('sample-rate-choice'), auto = $('rate-auto');
     const software = $('bandwidth');
@@ -40,7 +40,9 @@ export function initRfControls({ $, state, radio, bounds, save, error, resetView
     const maxFactor = () => automatic() ? maxRfZoom(reference()) : 32;
     const channel = (mode = state.mode, width = filterWidth(software), hz = state.hz) =>
         channelSpan(mode === 'SSTV' ? sstvScheme(hz) : mode, width || 0);
+    const kiwi = () => $('source').value.startsWith('kiwi:');
     function capacity() {
+        if (kiwi()) return kiwiFilterSpan(state.mode, kiwiRate(), Number($('cw-tone').value));
         const sample = automatic() ? Number(rates().at(-1)) : Number(rate.value);
         const filter = bypass() ? Infinity : Number(receiver.value) || hardwareWidths(kind()).at(-1);
         return Math.min(sample,filter);
@@ -95,9 +97,9 @@ export function initRfControls({ $, state, radio, bounds, save, error, resetView
         }
         showRate();
         const range = software.filterRange;
-        if (range && !range.kiwi && range.mode === state.mode && range.capacity !== capacity()) {
+        if (range && range.kiwi === kiwi() && range.mode === state.mode && range.capacity !== capacity()) {
             const old = filterWidth(software);
-            const current = selectBandwidth(software,state.mode,state.hz,range.automatic ? null : old,false,capacity(),range.preferred);
+            const current = selectBandwidth(software,state.mode,state.hz,range.automatic ? null : old,range.kiwi,capacity(),range.preferred);
             if (old !== current) software.dispatchEvent(new Event('change',{bubbles:true}));
         }
     }

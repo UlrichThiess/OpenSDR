@@ -1,21 +1,23 @@
-import { bandwidthLabel, filterWidth, setFilterWidth } from './bandwidth.js';
+import { bandwidthLabel, filterWidth, kiwiFilterSpan, setFilterWidth } from './bandwidth.js';
 import { isFtMode } from './ft8/modes.js';
 import { sstvScheme } from './sstv/channels.js';
-
-export const kiwiBandwidth = width => Math.max(100, Math.min(10000, width));
+import { filterMaximum } from './receiver-profiles.js';
 
 // HF-Grenzen relativ zur Abstimmfrequenz. Der Hoerton bei CW und RTTY
 // entsteht erst beim Demodulieren und verschiebt den Empfangsbereich nicht.
-export function filterOffsets(mode, width, kiwi = false) {
-    if (kiwi) width = kiwiBandwidth(width);
-    if (mode === 'USB' || isFtMode(mode)) return { low: kiwi ? 100 : 0, high: width };
-    if (mode === 'LSB') return { low: -width, high: kiwi ? -100 : 0 };
+export function filterOffsets(mode, width, kiwi = false, rate, cw) {
+    if (kiwi) width = Math.min(width, filterMaximum(mode, kiwiFilterSpan(mode,rate,cw)));
+    // Auch bei sehr schmalen Seitenbaendern muss die innere Flanke
+    // innerhalb der eingestellten Breite bleiben.
+    const inner = kiwi ? Math.min(100, Math.floor(width / 2)) : 0;
+    if (mode === 'USB' || isFtMode(mode)) return { low: inner, high: width };
+    if (mode === 'LSB') return { low: -width, high: 0 - inner };
     return { low: -width / 2, high: width / 2 };
 }
 
-export function passbandPosition({ mode, hz, kiwi, bounds }, width) {
+export function passbandPosition({ mode, hz, kiwi, bounds, kiwiRate, cw }, width) {
     const scheme = mode === 'SSTV' ? sstvScheme(hz) : mode;
-    const { low, high } = filterOffsets(scheme, width, kiwi);
+    const { low, high } = filterOffsets(scheme, width, kiwi, kiwiRate, cw);
     const span = bounds.max - bounds.min;
     const center = hz - bounds.min;
     // Unbeschnittene Positionen: Am Rand eines gezoomten Ausschnitts

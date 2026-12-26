@@ -69,13 +69,13 @@ test('Teilsicherung aendert nur genannte Werte des ausgewaehlten Empfaengers', (
 test('Profilimport begrenzt Parameter und ignoriert ungueltige Geraetekennungen', () => {
     const key = receiverKey(rsp, 'sdrplay');
     const normalized = normalizeReceiverProfiles(JSON.parse(JSON.stringify({ selected: key, devices: {
-        [key]: { controls: { ppm: 9999, 'rsp-gr': -1, 'sample-rate': '123', 'rsp-bias': 'true', gain: 49 }, bandwidths: { WBFM: 123, AM: 6000 } },
+        [key]: { controls: { ppm: 9999, 'rsp-gr': -1, 'sample-rate': '123', 'rsp-bias': 'true', gain: 49 }, bandwidths: { WBFM: 123, AM: 6000, DAB: 0, CW: -1 } },
         unknown: { controls: { ppm: 1 } }
     } })));
     assert.deepEqual(Object.keys(normalized.devices), [key]);
     assert.equal(normalized.devices[key].controls.ppm, 200); assert.equal(normalized.devices[key].controls['rsp-gr'], 20);
     assert.equal(normalized.devices[key].controls['sample-rate'], '2048000'); assert.equal(normalized.devices[key].controls['rsp-bias'], false);
-    assert.equal(normalized.devices[key].controls.gain, undefined); assert.deepEqual(normalized.devices[key].bandwidths, { AM: 6000 });
+    assert.equal(normalized.devices[key].controls.gain, undefined); assert.deepEqual(normalized.devices[key].bandwidths, { WBFM: 123, AM: 6000 });
     for (const receiverProfiles of [{ devices: [] }, { devices: { [key]: { controls: [] } } }]) {
         assert.throws(() => parseBackup(JSON.stringify({ preferences: { receiverProfiles } }), createBackup({})), /ungültige Parameter/);
     }

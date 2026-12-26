@@ -188,7 +188,7 @@ test('AM-Kennung in beiden Tonbereichen einschliesslich der Toleranzen', () => {
 
 test('Ueber die echte AM- und CW-Demodulation, einschliesslich Rauschen vor dem ersten Zeichen', () => {
     for (const hz of [400,1020]) assert.equal(throughReceiver({am:true,hz}),'LHR');
-    for (const bandwidth of [50,250,500]) {
+    for (const bandwidth of [25,50,250,500]) {
         assert.equal(throughReceiver({tone:850,bandwidth,level:.01,noise:.05}),'CQ DE SAQ');
         assert.equal(throughReceiver({bandwidth,level:0,noise:.03}),'');
     }

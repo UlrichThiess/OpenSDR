@@ -1,9 +1,9 @@
 import { locale } from './i18n.js';
-import { fixedChannel, filterMaximum, receiverBandwidths, validFilterWidth, singleSideband } from './receiver-profiles.js';
-import { dcfWidth } from './dcf77/decoder.js';
-import { dgnssWidth } from './dgnss/decoder.js';
+import { filterMaximum, receiverBandwidths, validFilterWidth } from './receiver-profiles.js';
+import { dcfTone, dcfWidth } from './dcf77/decoder.js';
+import { dgnssTone, dgnssWidth } from './dgnss/decoder.js';
 import { isFtMode } from './ft8/modes.js';
-import { rttyCenter, rttyProfile } from './rtty.js';
+import { rttyCenter, rttyProfile, rttyTone } from './rtty.js';
 import { sstvWidth, sstvScheme } from './sstv/channels.js';
 
 // Ein Richtwert je Betriebsart, gleiche Breiten teilen sich einen Eintrag.
@@ -34,13 +34,21 @@ export function filterWidth(field) {
     return field.value === 'auto' ? field.filterRange.width : Number(field.value);
 }
 
+// Der Kiwi-Server begrenzt jede Filterflanke auf Abtastrate/2 minus 1 Hz.
+// Bei CW liegt die Kanalmitte um den Hoerton verschoben.
+export function kiwiFilterSpan(mode, rate = 12000, cw = 600) {
+    const shift = mode === 'CW' ? cw : mode === 'RTTY' ? rttyTone :
+        mode === 'DCF77' ? dcfTone : mode === 'DGNSS' ? dgnssTone : 0;
+    return 2 * (Math.floor(rate/2) - 1 - Math.abs(shift));
+}
+
 export function selectBandwidth(field, mode, hz, requested, kiwi = false, capacity = Infinity, preferred) {
     const widths = receiverBandwidths[mode];
     const menu = field.id === 'bandwidth';
-    const side = singleSideband(mode === 'SSTV' ? sstvScheme(hz) : mode);
-    const max = fixedChannel(mode) ? filterMaximum(mode) : Math.min(filterMaximum(mode),
-        kiwi ? 10000 : Math.floor(capacity/(side ? 2 : 1)));
-    const min = Math.max(kiwi ? 100 : 1, widths[0]);
+    const scheme = mode === 'SSTV' ? sstvScheme(hz) : mode;
+    if (kiwi && !Number.isFinite(capacity)) capacity = kiwiFilterSpan(mode);
+    const min = 1;
+    const max = filterMaximum(scheme, capacity);
     const clamp = value => Math.min(max,Math.max(min,value));
     const standard = preferred > 0 ? Math.round(preferred) : defaultFilterWidth(mode,hz);
     const automatic = menu && !validFilterWidth(mode,requested);

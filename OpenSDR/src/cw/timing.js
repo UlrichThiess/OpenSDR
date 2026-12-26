@@ -57,6 +57,17 @@ export class MorseTiming {
     get letterGap() { return this.dot*(this.ndb ? 1.95 : 1.55); }
     get wordGap() { return this.dot*(this.ndb || this.history.length<4 ? 4.8 : 4.1); }
 
+    matchesRhythm(marks) {
+        const pulses = marks.map(({start,end},i) => ({
+            length:end-start, gap:i ? start-marks[i-1].end : 0
+        }));
+        const dot = fit(pulses,this.dot,this.ndb);
+        const fits = time => Math.abs(time-dot) <= .35*dot || Math.abs(time-3*dot) <= .65*dot;
+        const short = gap => gap>=.4*dot && gap<=1.4*dot;
+        return pulses.some(p=>short(p.gap)) &&
+            pulses.every(({length,gap}) => fits(length) && (!gap || gap>=5*dot || short(gap) || Math.abs(gap-3*dot)<=dot));
+    }
+
     mark(begin, end, clarity) {
         const length = end - begin;
         if (length < (this.ndb ? 65 : 15) || length > 900) return;

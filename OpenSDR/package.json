@@ -1,6 +1,6 @@
 {
   "name": "opensdr",
-  "version": "2.5.0.29",
+  "version": "2.5.0.30",
   "private": true,
   "type": "module",
   "scripts": {

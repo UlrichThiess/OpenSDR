@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { withAxisDom } from './helpers/axis-dom.js';
 import { wirePointerDrag } from '../src/pointer-drag.js';
-import { filterOffsets, passbandPosition, passbandEdge, draggedBandwidth, initRfPassband, kiwiBandwidth } from '../src/rf-passband.js';
+import { filterOffsets, passbandPosition, passbandEdge, draggedBandwidth, initRfPassband } from '../src/rf-passband.js';
 import { selectBandwidth, wireCustomWidth } from '../src/bandwidth.js';
 import { receiverBandwidths } from '../src/receiver-profiles.js';
 import { kiwiTuning } from '../src/kiwi-client.js';
@@ -35,8 +35,13 @@ test('KiwiSDR zeigt genau die gesendeten Grenzen einschliesslich Tonversatz und 
         assert.equal(Math.round(bounds.min+left*span), Math.round(Number(carrier)*1000)+Number(low));
         assert.equal(Math.round(bounds.min+right*span), Math.round(Number(carrier)*1000)+Number(high));
     }
-    assert.deepEqual(receiverBandwidths.CW.filter(w=>kiwiBandwidth(w)===w),[100,250,500,600,1000]);
-    assert.deepEqual(receiverBandwidths.AM.filter(w=>kiwiBandwidth(w)===w),[3000,3600,4500,6000,8000,9000,10000]);
+    assert.match(kiwiTuning(hz,'AM',23000,600,20000), /low_cut=-9999 high_cut=9999/);
+    assert.match(kiwiTuning(hz,'CW',18000,850,12000), /low_cut=-4299 high_cut=5999/);
+    assert.match(kiwiTuning(hz,'USB',15000,600,12000), /low_cut=100 high_cut=5999/);
+    assert.match(kiwiTuning(hz,'USB',1), /low_cut=0 high_cut=1/);
+    assert.match(kiwiTuning(hz,'LSB',1), /low_cut=-1 high_cut=0/);
+    assert.match(kiwiTuning(hz,'AM',1), /low_cut=-0.5 high_cut=0.5/);
+    assert.match(kiwiTuning(hz,'CW',20), /low_cut=590 high_cut=610/);
 });
 
 test('Nur echte verschiebbare Flanken reagieren, auch bei Zoom und seitlichem Ausschnitt', () => {
