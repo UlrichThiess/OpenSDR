@@ -642,16 +642,16 @@ main { padding: 6px 0; min-width: 0; }
     [data-panel=ft8] .panel-bar.has-caption { grid-template-columns: minmax(0, 1fr) 44px; }
     [data-panel=ft8] .panel-bar #ft8-caption { grid-column: 1 / -1; }
 }
-:is([data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss]) .panel-bar.has-caption { grid-template-columns: minmax(0, 1fr) clamp(44px, 22%, 76px) minmax(0, 1fr); }
-:is([data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss]) .panel-bar .panel-grip { padding-inline: 1px; }
-#cw-quality, #rtty-quality, #ft8-quality, #dcf-quality, #dgnss-quality { --rate-fill: 0%; --rate-color: #45c79b; display: grid; gap: 2px; font: 500 11px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-#cw-caption, #rtty-caption, #ft8-caption, #dcf-caption, #dgnss-caption { font-size: 11px; text-align: right; overflow-wrap: anywhere; white-space: normal; padding: 0 2px; max-width: 100%; }
+:is([data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=sstv]) .panel-bar.has-caption { grid-template-columns: minmax(0, 1fr) clamp(44px, 22%, 76px) minmax(0, 1fr); }
+:is([data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=sstv]) .panel-bar .panel-grip { padding-inline: 1px; }
+#cw-quality, #rtty-quality, #ft8-quality, #dcf-quality, #dgnss-quality, #sstv-quality { --rate-fill: 0%; --rate-color: #45c79b; display: grid; gap: 2px; font: 500 11px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#cw-caption, #rtty-caption, #ft8-caption, #dcf-caption, #dgnss-caption, #sstv-caption { font-size: 11px; text-align: right; overflow-wrap: anywhere; white-space: normal; padding: 0 2px; max-width: 100%; }
 .rtty-settings { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); align-items: center; gap: 5px 8px; font-size: 12px; }
 .rtty-settings label { color: #bcd0df; }
 .rtty-settings select { min-width: 0; width: 100%; padding: 4px; font-size: 12px; background: #1b2b3b; border: 1px solid #394d60; color: #e5f1f8; border-radius: 5px; }
 @container (max-width: 300px) {
-    :is([data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss]) .panel-bar .panel-toggle { flex-basis: 24px; width: 24px; }
-    :is([data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss]) .panel-bar .panel-grip { font-size: 12px; }
+    :is([data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=sstv]) .panel-bar .panel-toggle { flex-basis: 24px; width: 24px; }
+    :is([data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=sstv]) .panel-bar .panel-grip { font-size: 12px; }
     .rtty-card { padding-inline: 6px; }
     .rtty-settings { column-gap: 3px; font-size: 11px; }
     .rtty-settings select { padding-inline: 1px; font-size: 11px; }
@@ -1062,7 +1062,7 @@ main { padding: 6px 0; min-width: 0; }
 #kiwi-receiver-info[hidden], #kiwi-throughput[hidden] { display: none; }
 #receiver-rate [role=meter]:not([hidden]) { --rate-fill: 0%; --rate-color: #b6c8d5; display: grid; gap: 2px; }
 #receiver-rate [role=meter] output { color: #d7e8f1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#receiver-rate [role=meter]::after, #cw-quality::after, #rtty-quality::after, #ft8-quality::after, #dcf-quality::after, #dgnss-quality::after { content: ''; grid-column: 1 / -1; height: 3px; border-radius: 3px; background: linear-gradient(to right, var(--rate-color) var(--rate-fill), #35495b var(--rate-fill)); }
+#receiver-rate [role=meter]::after, #cw-quality::after, #rtty-quality::after, #ft8-quality::after, #dcf-quality::after, #dgnss-quality::after, #sstv-quality::after { content: ''; grid-column: 1 / -1; height: 3px; border-radius: 3px; background: linear-gradient(to right, var(--rate-color) var(--rate-fill), #35495b var(--rate-fill)); }
 #receiver-rate [role=meter][data-status="stable"] { --rate-color: #45c79b; }
 #receiver-rate [role=meter][data-status="uneven"] { --rate-color: #ffca65; }
 #receiver-rate [role=meter][data-status="dropouts"] { --rate-color: #ff8078; }

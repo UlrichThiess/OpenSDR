@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.6.0.1 – SSTV bei schwachem Empfang
+
+- Nach einem Synchronisationsverlust oder einer Audiolücke bleibt das Teilbild erhalten. Der Decoder setzt es beim gleichen Verfahren unter der letzten empfangenen Zeile fort. Eine neue Bildkennung startet ein neues Bild.
+- Der Qualitätsbalken in der SSTV-Kopfzeile zeigt die gemessene Synchronqualität. Bei schwachen Signalen wertet der Decoder mehrere Zeilen gemeinsam aus und holt den gepufferten Bildanfang nach.
+- Radioskala und Senderliste markieren bei SSTV das obere oder untere Seitenband passend zur Abstimmfrequenz. FM-Kanäle bleiben zentriert.
+
 ## 2.6.0 – SSTV, CW, DCF77 und DGNSS
 
 - **SSTV** erkennt 14 analoge Bildformate, zeigt das Bild zeilenweise und speichert auch Teilbilder als PNG. Senderliste und Radioskala enthalten die üblichen Frequenzen.

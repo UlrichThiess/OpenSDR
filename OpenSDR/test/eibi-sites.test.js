@@ -170,7 +170,9 @@ test('40-m-Baken bilden links und rechts der Abstimmung dieselbe kreuzungsfreie 
         const entries = dialEntries({ min, max, country:'DE', plan, index, currentOnly:false });
         const labels = dialLabels(entries, { min, max }, tuned, width, 3, text => text.length * 6, height)
             .sort((a, b) => a.hz - b.hz);
-        assert.equal(labels.length, 9);
+        const sstv = labels.filter(a => a.target.mode === 'SSTV');
+        assert.equal(sstv.length, Number(min < 7036000));
+        assert.equal(labels.length, 9 + sstv.length);
         for (const a of labels) {
             assert.ok(a.text && a.x1 >= 2 && a.x2 <= width - 2);
             for (const b of labels) {
@@ -178,7 +180,7 @@ test('40-m-Baken bilden links und rechts der Abstimmung dieselbe kreuzungsfreie 
                 if (b.level === a.level && b !== a) assert.ok(b.stop <= a.start || a.stop <= b.start);
             }
         }
-        return labels;
+        return labels.filter(a => a.target.mode === 'CW');
     }
     const before = layout(160, 526, 7038400, 240), after = layout(203, 635, 7039700, 218);
     for (const group of [before, after]) {
@@ -218,8 +220,8 @@ test('OK0EU im realen Zeichenbereich mit Bandzeilen, Zoom, wenig Hoehe und beide
             const cache = {};
             const hits = paintDial(ctx,width,height,{min,max},plan,entries,tuned,undefined,null,cache);
             const frames = hits.filter(h => h.target && h.bottom - h.top === 18);
-            // Der groesste Ausschnitt umfasst SSTV bei 7033 und FT4 bei 7047,5 kHz.
-            const ft4 = Number(max >= 7049000), sstv = Number(min <= 7033000);
+            // Der USB-Kanal ab 7033 kHz reicht bis 7036 kHz in den Ausschnitt.
+            const ft4 = Number(max >= 7049000), sstv = Number(min < 7036000);
             const expected = 9+ft4+sstv;
             assert.equal(frames.length, expected);
             assert.equal(frames.filter(h => h.target.mode === 'FT4').length,ft4);

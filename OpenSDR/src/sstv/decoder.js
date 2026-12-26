@@ -1,14 +1,18 @@
-import { ToneDetector } from './demod.js';
+import { SyncTracker } from './sync.js';
+import { ToneDetector, ColorDetector } from './demod.js';
 import { sstvModes } from './modes.js';
 import { scanLine } from './scan.js';
 
-// Absolute Zeiten in Abtastwerten. Der Ringspeicher reicht auch fuer
-// die vor dem Synchronimpuls liegenden Farbanteile von Scottie DX.
+// Absolute Zeiten in Abtastwerten. Sieben Zeilenimpulse samt den
+// vorhergehenden Farbanteilen passen auch bei Scottie DX in den Ring.
 export class SstvDecoder {
-    constructor(rate, emit) {
+    constructor(rate, emit, interrupted = null) {
+        this.interrupted = interrupted;
         this.detector = new ToneDetector(rate);
         this.ms = this.detector.rate/1000;
-        this.tones = new Float32Array(Math.ceil(this.ms*1500));
+        this.sync = new SyncTracker(this.detector.rate);
+        this.tones = new Float32Array(Math.ceil(this.ms*7200));
+        this.colors = new ColorDetector(this.detector.rate,this.tones.length);
         this.emit = emit;
         this.now = 0;
         this.tick = Math.round(this.ms/4);
@@ -16,8 +20,10 @@ export class SstvDecoder {
     }
 
     push(samples) {
-        this.detector.push(samples, hz => {
+        this.detector.push(samples, (hz,re,im) => {
+            this.colors.push(this.now,re,im);
             this.tones[this.now++ % this.tones.length] = hz;
+            this.sync.push(this.now,re,im);
             if (this.now % this.tick === 0) this.check();
         });
     }
@@ -48,7 +54,8 @@ export class SstvDecoder {
         if (parity) return;
         const mode = sstvModes.find(m => m.vis === (code & 127));
         if (!mode) {
-            this.frame = null;
+            this.frame = this.interrupted = null;
+            this.sync.reset(this.now);
             this.emit({type:'unknown',vis:code & 127});
             return;
         }
@@ -58,8 +65,11 @@ export class SstvDecoder {
 
     begin(mode, anchor, offset, partial) {
         this.pulses.length = 0;
-        this.frame = {mode,anchor,offset,partial,period:mode.period*this.ms,row:0,misses:0,locked:false};
-        this.emit({type:'start',name:mode.name,width:mode.width,height:mode.height,
+        // Nur ein erneuter Einstieg ohne VIS darf ein Teilbild fortsetzen.
+        const row = partial && this.interrupted?.vis===mode.vis ? this.interrupted.row : 0;
+        this.interrupted = null;
+        this.frame = {mode,anchor,offset,partial,period:mode.period*this.ms,row,startRow:row,misses:0,pending:[],locked:false};
+        this.emit({type:row ? 'resume' : 'start',row,name:mode.name,width:mode.width,height:mode.height,
             vis:mode.vis,offset:Math.round(offset),partial});
     }
 
@@ -92,7 +102,10 @@ export class SstvDecoder {
                 Math.abs(p.end-pulses[0].end-i*period)<ms));
         pulses.shift();
         if (mode) {
-            this.begin(mode,end,hz-1200,true);
+            // Auch die drei Zeilen vor der Erkennung sind noch gepuffert.
+            let first = end-3*period;
+            if (mode.family==='scottie' && first-this.sync.since<(10.5+2*mode.scan)*ms) first += period;
+            this.begin(mode,first,hz-1200,true);
             this.frame.period = period;
             this.frame.locked = this.frame.measured = true;
         }
@@ -124,26 +137,50 @@ export class SstvDecoder {
             this.vis = null;
         }
         const frame = this.frame;
-        if (!frame) return;
+        if (!frame) {
+            if (!this.vis && now%this.sync.step===0) {
+                const match = this.sync.acquire(now,sstvModes);
+                if (match) this.begin(match.mode,match.anchor,match.offset,true);
+            }
+            return;
+        }
         const tail = frame.mode.family === 'scottie' ? frame.mode.scan+1.5 : frame.mode.period-frame.mode.sync;
-        if (now >= frame.anchor+tail*ms) this.line(frame);
+        while (this.frame===frame && now >= frame.anchor+tail*ms) this.line(frame);
+    }
+
+    interrupt(frame) {
+        this.interrupted = {vis:frame.mode.vis,row:frame.pending[0]?.row ?? frame.row};
+        this.frame = null;
+        this.sync.reset(this.now);
+        this.emit({type:'lost'});
     }
 
     line(frame) {
         const {mode,anchor,period,offset} = frame;
-        if (frame.locked) frame.misses = 0;
-        else if (++frame.misses > 4) {
-            this.frame = null;
-            this.emit({type:'lost'});
-            return;
+        const strength = this.sync.strength(anchor,mode.sync);
+        const contrast = this.sync.contrast(anchor,mode.sync);
+        const present = frame.locked || (mode.sync<6 ? strength>.4 && contrast>.22 : strength>.2 && contrast>.13);
+        const level = present ? Math.round(100*Math.min(1,strength)) : 0;
+        frame.quality = frame.quality==null ? level : .65*frame.quality+.35*level;
+        if (present) frame.misses = 0;
+        else if (++frame.misses > 4) return this.interrupt(frame);
+        // Ohne bestaetigten Zeilentakt keine Rauschzeilen ans Bildende
+        // schreiben. Bei kurzem Schwund bleiben die Bilddaten erhalten.
+        if (present && frame.pending.length) {
+            for (const data of frame.pending) this.emit(data);
+            frame.pending.length = 0;
         }
+        if (!present) this.emit({type:'quality',quality:Math.round(frame.quality)});
         const scale = period/mode.period;
+        // Bei sauberem Empfang die volle Zeitaufloesung des Phasendetektors behalten.
+        const weak = !frame.locked && frame.quality<75;
+        if (weak) this.colors.tune(Math.round(offset));
         const read = (start, length) => {
             const data = new Float32Array(mode.width);
             const step = length*scale/mode.width;
             for (let x=0; x<mode.width; x++) {
                 const from = anchor+start*scale+x*step;
-                const hz = this.mean(from,from+step);
+                const hz = weak ? this.colors.tone(from+step/2,this.now) : this.mean(from,from+step);
                 data[x] = hz ? Math.max(0,Math.min(255,(hz-offset-1500)*255/800)) : 128;
             }
             return data;
@@ -153,8 +190,15 @@ export class SstvDecoder {
         if (pixels) {
             const row = frame.row;
             frame.row += pixels.length/(4*mode.width);
-            this.emit({type:'rows',row,pixels,offset:Math.round(offset),complete:frame.row===mode.height});
-            if (frame.row === mode.height) this.frame = null;
+            const data = {type:'rows',row,pixels,offset:Math.round(offset),quality:Math.round(frame.quality),
+                complete:frame.row===mode.height && !frame.partial && present};
+            if (present) this.emit(data);
+            else frame.pending.push(data);
+            if (frame.row === mode.height) {
+                if (!present) return this.interrupt(frame);
+                this.frame = null;
+                this.sync.reset(this.now);
+            }
         }
         frame.anchor += period;
         frame.locked = false;

@@ -1,3 +1,4 @@
+import { sstvSpan, inSstvSpan } from './sstv/channels.js';
 import { isFtMode, ftWindowEnd } from './ft8/modes.js';
 import { ibpFrequencies, ibpSlot } from './amateur.js';
 import { dialEntries, dialPlan, stationIndex, stationWindow } from './radio-dial-data.js';
@@ -280,11 +281,12 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
 
     const order = entries.map(entry => {
         const distance = Math.abs(entry.hz - tuned);
-        const low = entry.hz - entry.width / 2;
-        const high = entry.rank === 6 && isFtMode(entry.name) ? ftWindowEnd(low) : entry.hz + entry.width / 2;
+        const sstv = entry.target?.mode === 'SSTV' && sstvSpan(entry.target.hz,entry.target.width);
+        const low = sstv ? sstv.low : entry.hz - entry.width / 2;
+        const high = sstv ? sstv.high : entry.rank === 6 && isFtMode(entry.name) ? ftWindowEnd(low) : entry.hz + entry.width / 2;
         const { left, right } = dialSpan(low, high, bounds, width);
         return { ...entry, low, high, left, right, x: (left + right) / 2, distance,
-            active: tuned >= low && tuned < high, parts: captions(entry), text: '' };
+            active: sstv ? inSstvSpan(sstv,tuned) : tuned >= low && tuned < high, parts: captions(entry), text: '' };
     }).filter(e => e.right > e.left);
     const priority = (a, b) => b.active - a.active || b.rank - a.rank || a.distance - b.distance || a.hz - b.hz;
     order.sort((a, b) => a.low - b.low || priority(a, b));
@@ -644,7 +646,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         if (!changed && spots !== state.spots) {
             // Der gemeinsame Feed liefert auch beim Ablauf eines einzigen Spots
             // eine neue Liste. Nur Aenderungen im sichtbaren Fenster neu zeichnen.
-            const visibleSpots = rows => JSON.stringify(stationWindow(rows || [], bounds, false));
+            const visibleSpots = rows => JSON.stringify(stationWindow(rows || [], bounds));
             changed = visibleSpots(spots) !== visibleSpots(state.spots);
         }
         spots = state.spots;

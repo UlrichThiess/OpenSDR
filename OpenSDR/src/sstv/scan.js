@@ -47,7 +47,7 @@ export function scanLine(frame, read, separator) {
     if (frame.mode.vis === 12) return yuv([y],cr,read(15+1.5*scan,scan/2));
     // Nach spaetem Einstieg kann die erste empfangene Zeile ungerade sein.
     if (!frame.pair) {
-        if (frame.partial && !frame.row && separator > 1900) return;
+        if (frame.partial && frame.row===frame.startRow && separator > 1900) return;
         frame.pair = {y,cr};
         return;
     }

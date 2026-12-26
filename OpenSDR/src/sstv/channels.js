@@ -19,7 +19,25 @@ export const sstvChannels = [
 
 // Bei der Feinabstimmung im selben Kanal die Modulationsart beibehalten.
 export function sstvScheme(hz) {
-    const channel = sstvChannels.find(row => Math.abs(row.khz*1000-hz) <= row.width/2);
+    const channel = sstvChannels.find(row => {
+        const delta = hz-row.khz*1000;
+        return Math.abs(delta)<=row.width/2 || (row.scheme==='USB' && delta>=0 && delta<row.width) ||
+            (row.scheme==='LSB' && delta<=0 && delta>-row.width);
+    });
     return channel?.scheme ?? (hz < 10e6 ? 'LSB' : hz < 50e6 ? 'USB' : 'NBFM');
 }
+
+// Auf der Skala liegt der Traeger am Rand des Seitenbands. Beim
+// Abstimmen auf die Grenzfrequenz gilt der Kanal mit diesem Traeger.
+export function sstvSpan(hz, width) {
+    const scheme = sstvScheme(hz);
+    const low = scheme === 'USB' ? hz : scheme === 'LSB' ? hz-width : hz-width/2;
+    return { low, high:low+width, lsb:scheme==='LSB' };
+}
+
+// Einzelne Frequenz oder sichtbarer Ausschnitt, jeweils mit inklusiven Grenzen.
+export function inSstvSpan({low,high,lsb}, min, max=min) {
+    return lsb ? max > low && min <= high : max >= low && min < high;
+}
+
 export const sstvWidth = hz => sstvScheme(hz)==='NBFM' ? 15000 : 3000;

@@ -67,6 +67,8 @@ Für die Zuordnung zählt die vollständige Kennung auf der eingestellten Träge
 
 Die Senderliste und die Radioskala beziehen die terrestrischen SSTV-Einträge aus `src/sstv/channels.js`. Die Frequenzen sind Anlaufstellen für den Empfang. Die Nutzung kann regional wechseln und andere Verfahren können dieselben Frequenzen belegen. Auf 14,233 MHz ist beispielsweise auch digitaler Bildfunk anzutreffen.
 
+In der Radioskala und der Senderliste beginnt ein USB-Kanal an seiner Abstimmfrequenz und reicht 3 kHz nach oben. Bei LSB reicht er 3 kHz nach unten. FM liegt mittig im 15 kHz breiten Kanal. Ein Klick in den USB-Rahmen zwischen 14,227 und 14,230 MHz stimmt auf 14,227 MHz ab. Bei genau 14,230 MHz beginnt der nächste Kanal.
+
 | Band | Abstimmfrequenzen in MHz | Empfang |
 | --- | --- | --- |
 | 80 m | 3,730 und 3,735 | LSB |

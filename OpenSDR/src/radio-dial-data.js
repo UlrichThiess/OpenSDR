@@ -1,4 +1,4 @@
-import { sstvChannels } from './sstv/channels.js';
+import { sstvChannels, sstvSpan, inSstvSpan } from './sstv/channels.js';
 import { ftWindows, ftWindowEnd, isFtMode } from './ft8/modes.js';
 import { ibpSlot, ftCatalogBands } from './amateur.js';
 import { stationHelp, stationBandName } from './station-view.js';
@@ -218,11 +218,12 @@ export function stationWindow(sorted, bounds, includeSections = true) {
         const row = sorted[i];
         if (!row.intervals || inStationRange(row, bounds)) rows.push(row);
     }
-    // Ein schmaler Ausschnitt kann mitten in einem Abschnitt beginnen.
+    // Abschnitte und SSTV-Seitenbaender koennen von links oder rechts
+    // in den Ausschnitt ragen, obwohl die Abstimmfrequenz ausserhalb liegt.
     const earlier = [];
     for (const index of sectionIndices(sorted)) {
-        if (index >= first) break;
-        if (inStationRange(sorted[index], bounds)) earlier.push(sorted[index]);
+        if (index >= first && index < end) continue;
+        if (inStationRange(sorted[index], bounds)) (index < first ? earlier : rows).push(sorted[index]);
     }
     return earlier.length ? earlier.concat(rows) : rows;
 }
@@ -295,7 +296,10 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     let origin = country;
     function add(hz, width, name, rank = 1, detail = name, mode = 'NBFM', tuneHz = hz, service, station, sites, favorite) {
         // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
-        if (mode === null || mode === 'DVB' ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
+        if (mode === 'SSTV') {
+            const span = sstvSpan(tuneHz,width);
+            if (!inSstvSpan(span,min,max)) return;
+        } else if (mode === null || mode === 'DVB' ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
         if (matches && !Number.isFinite(station?.start) && !matches({ ...station, station: name, alias: detail, mode, country: station?.country || origin,
             local: station?.local ?? !station, khz: tuneHz / 1000 })) return;
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
@@ -339,8 +343,8 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     }
     // Live-Spots haben einen eigenen sortierten Index. Die statische Liste
     // bleibt beim Aktualisieren unveraendert. Ein Spot ist kein Empfangsnachweis.
-    for (let i = lowerBound(spots, min / 1000); i < spots.length && spots[i].khz <= max / 1000; i++) {
-        const row = spots[i], hz = Math.round(row.khz * 1000);
+    for (const row of stationWindow(spots,{min,max})) {
+        const hz = Math.round(row.khz * 1000);
         const label = 'DX · ' + row.station;
         add(hz, row.width, label, 6, label, row.mode, hz, undefined, row);
     }
@@ -351,8 +355,10 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     // FT4 und FT8 werden am unteren Rand des USB-Fensters abgestimmt.
     for (const row of plan.markers) add(row.hz, row.width, row.name, row.rank, row.detail, row.name, row.hz - row.width / 2);
     let nearest;
-    for (let i = lowerBound(index, min / 1000); i < index.length && index[i].khz <= max / 1000; i++) {
+    // Auch den Rand eines SSTV-Satellitenkanals (FM bis +/-7,5 kHz) erfassen.
+    for (let i = lowerBound(index, min / 1000 - 7.5); i < index.length && index[i].khz <= max / 1000 + 7.5; i++) {
         let row = index[i];
+        if (row.mode!=='SSTV' && (row.khz < min/1000 || row.khz > max/1000)) continue;
         if (!matches && row.khz !== index[i-1]?.khz) nearest = crowdedChannel(index,i,center,country);
         if (nearest && limitedLabel(row) && !nearest.has(row)) continue;
         const hz = Math.round(row.khz * 1000);

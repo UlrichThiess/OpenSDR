@@ -1,5 +1,6 @@
 import { t } from './i18n.js';
 import { frequencyBands, inBroadcastBand } from './bands.js';
+import { sstvSpan, inSstvSpan, sstvWidth } from './sstv/channels.js';
 import { dwdSignal } from './rtty.js';
 import { eibiLanguage, eibiTarget } from './eibi-codes.js';
 import sites from './eibi-sites.json' with { type: 'json' };
@@ -288,7 +289,7 @@ export function sectionIndices(rows) {
     let indices = sectionCache.get(rows);
     if (!indices) {
         indices = [];
-        for (let i = 0; i < rows.length; i++) if (rows[i].intervals) indices.push(i);
+        for (let i = 0; i < rows.length; i++) if (rows[i].intervals || rows[i].mode==='SSTV') indices.push(i);
         sectionCache.set(rows, indices);
     }
     return indices;
@@ -298,6 +299,7 @@ export function inStationRange(row, bounds) {
     if (!bounds) return true;
     if (row.intervals) return row.intervals.some(({ low, high }) => low <= bounds.max && high > bounds.min);
     const hz = Math.round(row.khz * 1000);
+    if (row.mode==='SSTV') return inSstvSpan(sstvSpan(hz,stationWidth(row)),bounds.min,bounds.max);
     return hz >= bounds.min && hz <= bounds.max;
 }
 
@@ -380,6 +382,7 @@ export function stationMode(row) {
 export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, SSTV: 3000, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
 export function stationWidth(row) {
     if (row.width > 0) return row.width;
+    if (row.mode==='SSTV') return sstvWidth(row.hz ?? Math.round(row.khz*1000));
     if (row.dab) return channelWidths.DAB;
     if (row.dvb) return channelWidths.DVB;
     if (row.fm) return channelWidths.WBFM;
@@ -391,6 +394,7 @@ export function stationWidth(row) {
 
 export function stationCovers(row, hz) {
     if (row.intervals) return row.intervals.some(({ low, high }) => hz >= low && hz < high);
+    if (row.mode === 'SSTV') return inSstvSpan(sstvSpan(Math.round(row.khz*1000),stationWidth(row)),hz);
     const delta = hz - Math.round(row.khz * 1000);
     if (delta === 0) return true;
     const half = stationWidth(row) / 2;

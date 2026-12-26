@@ -102,9 +102,11 @@ Zum Testen unter **Einstellungen → Quelle** das **Testsignal** wählen, **DCF7
 
 Die Suche nach **SSTV** in der Senderliste zeigt [übliche Empfangsfrequenzen](BANDPLAN.md#sstv). Ein Klick auf **14,230 MHz** wählt beispielsweise SSTV mit USB. Die Suche **ISS SSTV** führt zu den Satelliteneinträgen. Auf **145,800 MHz** sendet die ISS bei angekündigten Aktionen in FM. Die Taste **S** wählt SSTV auf der eingestellten Frequenz.
 
-Das Fenster **SSTV** öffnet sich beim Empfang rechts unter **CW**. Bei aktiviertem **Alle Fenster** bleibt es auch nach dem Stopp sichtbar. Oben steht das erkannte Format. Unter dem Bild erscheinen die Zeilenzahl, Modulation, Auflösung und die gemessene Tonabweichung. **PNG ↓** speichert den aktuellen Bildstand in Originalauflösung.
+Das Fenster **SSTV** öffnet sich beim Empfang rechts unter **CW**. Bei aktiviertem **Alle Fenster** bleibt es auch nach dem Stopp sichtbar. In der Kopfzeile stehen das erkannte Format und die Synchronqualität in Prozent. Der Balken zeigt, wie deutlich der 1200-Hz-Ton im erwarteten Zeilentakt zu erkennen ist. Der Wert wird über mehrere Zeilen geglättet. Unter dem Bild erscheinen die Zeilenzahl, Modulation, Auflösung und die gemessene Tonabweichung. **PNG ↓** speichert den aktuellen Bildstand in Originalauflösung.
 
-OpenSDR erkennt die VIS-Kennung am Bildanfang und prüft das Paritätsbit. Anhand der Synchronimpulse korrigiert der Decoder kleine Abweichungen bei Tonfrequenz und Zeilentakt. Bei einem späten Einstieg können vier passende Impulse das Verfahren identifizieren. Die Anzeige **Teilbild** kennzeichnet den fehlenden Bildanfang.
+OpenSDR erkennt die VIS-Kennung am Bildanfang und prüft das Paritätsbit. Anhand der Synchronimpulse korrigiert der Decoder kleine Abweichungen bei Tonfrequenz und Zeilentakt. Bei einem späten Einstieg reichen vier klare Impulse für die Erkennung. Bei schwachem Empfang wertet OpenSDR den Zeilentakt über sieben Impulse aus und holt die bereits gepufferten Zeilen nach.
+
+Bei kurzen Störungen läuft der Zeilentakt weiter. Fehlt die Synchronisation länger oder fällt der Audiostrom aus, bleibt das bisherige Bild stehen. Sobald das gleiche Verfahren wieder erkannt wird, setzt OpenSDR das **Teilbild** unter der letzten empfangenen Zeile fort. Eine neue gültige VIS-Kennung oder ein anderes Bildformat startet ein neues Bild.
 
 Unterstützt werden **Martin M1/M2**, **Scottie S1/S2/DX**, **Robot 36/72** sowie **PD50, PD90, PD120, PD160, PD180, PD240 und PD290**. Digitale Bildverfahren wie EasyPal sind nicht enthalten. Die Auswertung läuft nach dem automatisch gewählten Audiofilter **SSTV (900–2600 Hz)** und funktioniert auch bei **Stumm**. Beim Verlassen der Betriebsart wird der vorherige Hörfilter wiederhergestellt.
 
