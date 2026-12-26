@@ -1,5 +1,5 @@
 import { language } from '../i18n.js';
-import { sstvScheme } from './channels.js';
+import { sstvScheme, sstvTolerance } from './channels.js';
 
 const lang = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels = {
@@ -22,6 +22,17 @@ const labels = {
     complete:['Bild vollständig','Image complete','Image complète','Immagine completa','Imagen completa','Beeld compleet','Pełny obraz','Imagem completa'],
     unknown:['Unbekanntes Format','Unknown format','Format inconnu','Formato sconosciuto','Formato desconocido','Onbekend formaat','Nieznany format','Formato desconhecido'],
     saveError:['PNG-Export fehlgeschlagen','PNG export failed','Échec de l’export PNG','Esportazione PNG non riuscita','Error al exportar PNG','PNG-export mislukt','Błąd eksportu PNG','Falha na exportação PNG'],
+    autosave:['Autospeichern','Autosave','Enregistrement auto','Salvataggio automatico','Guardado automático','Automatisch opslaan','Autozapis','Guardar automaticamente'],
+    autoHelp:[
+        'Lädt das Bild nach der letzten Bildzeile einmalig als PNG herunter. Teilbilder lassen sich jederzeit manuell speichern.',
+        'Downloads a PNG once the last image row arrives. Partial images can be saved manually at any time.',
+        'Télécharge un PNG après la dernière ligne. Les images partielles peuvent être enregistrées manuellement à tout moment.',
+        'Scarica un PNG dopo l’ultima riga. Le immagini parziali possono essere salvate manualmente in qualsiasi momento.',
+        'Descarga un PNG al recibir la última línea. Las imágenes parciales se pueden guardar manualmente en cualquier momento.',
+        'Downloadt een PNG na de laatste beeldlijn. Deelbeelden kunnen op elk moment handmatig worden opgeslagen.',
+        'Pobiera plik PNG po odebraniu ostatniej linii. Niepełny obraz można w dowolnej chwili zapisać ręcznie.',
+        'Descarrega um PNG após a última linha. As imagens parciais podem ser guardadas manualmente a qualquer momento.'
+    ],
     save:['Bild als PNG speichern','Save image as PNG','Enregistrer en PNG','Salva come PNG','Guardar como PNG','Opslaan als PNG','Zapisz jako PNG','Guardar como PNG']
 };
 const text = key => labels[key][lang];
@@ -29,10 +40,14 @@ const text = key => labels[key][lang];
 export function initSstv({$, makeWorker, reveal}) {
     const canvas = $('sstv-image'), ctx = canvas.getContext('2d');
     const caption = $('sstv-caption'), status = $('sstv-status'), info = $('sstv-info'), save = $('sstv-save');
+    const autosave = $('sstv-autosave');
+    $('sstv-auto-label').textContent = text('autosave');
+    autosave.dataset.help = $('sstv-auto-label').dataset.help = text('autoHelp');
     const meter = $('sstv-quality');
     meter.setAttribute('aria-label',text('quality'));
     meter.dataset.help = text('qualityHelp');
     let running = false, retrying = false, worker, rate, gaps, hz, source, image, scheme, expiry;
+    let audioMs = 0, workerStart = 0, lastBlock;
     function quality(value=0) {
         clearTimeout(expiry);
         meter.textContent = value+' %';
@@ -42,7 +57,8 @@ export function initSstv({$, makeWorker, reveal}) {
     }
     save.dataset.help = text('save');
     save.setAttribute('aria-label',text('save'));
-    save.addEventListener('click', () => {
+    save.addEventListener('click',download);
+    function download() {
         if (!image || save.disabled) return;
         const name = 'OpenSDR-SSTV-'+hz+'Hz-'+image.stamp+'.png';
         canvas.toBlob(blob => {
@@ -57,7 +73,7 @@ export function initSstv({$, makeWorker, reveal}) {
                 setTimeout(() => URL.revokeObjectURL(link.href),60000);
             }
         },'image/png');
-    });
+    }
 
     function stopWorker() {
         quality();
@@ -71,6 +87,11 @@ export function initSstv({$, makeWorker, reveal}) {
         canvas.hidden = save.disabled = true;
         status.textContent = text(running ? 'waiting' : 'stopped');
     }
+    function blackRows(row,count) {
+        if (!image || !(count>0)) return;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0,row,image.width,count);
+    }
     function display(data) {
         if (data.type === 'quality') {
             quality(data.quality);
@@ -83,15 +104,18 @@ export function initSstv({$, makeWorker, reveal}) {
             return;
         }
         if (data.type === 'lost') {
+            blackRows(data.row,data.count);
             status.textContent = text('lost');
             return;
         }
         if (data.type === 'resume') {
-            if (!image || image.vis!==data.vis || image.next!==data.row) return;
+            if (!image || image.vis!==data.vis || data.row<image.next) return;
+            blackRows(image.next,data.row-image.next);
+            image.next = data.row;
             image.partial = true;
             status.textContent = text('partial')+' · '+data.row+' / '+image.height;
         } else if (data.type === 'start') {
-            image = {...data,stamp:new Date().toISOString().slice(0,19).replace(/[-:]/g,'')+'Z'};
+            image = {...data,hz,stamp:new Date().toISOString().slice(0,19).replace(/[-:]/g,'')+'Z'};
             canvas.width = data.width;
             canvas.height = data.height;
             ctx.fillStyle = '#09121d';
@@ -100,16 +124,18 @@ export function initSstv({$, makeWorker, reveal}) {
             save.disabled = true;
             caption.textContent = data.name;
             status.textContent = '0 / '+data.height;
-        } else if (data.type === 'rows' && image) {
+        } else if (data.type === 'rows' && image && !image.finished) {
             retrying = false;
             const lines = new ImageData(data.pixels, image.width);
             image.next = data.row+lines.height;
+            image.nextSyncMs = workerStart+data.nextSyncMs;
             image.finished = image.next>=image.height;
             quality(data.quality);
             ctx.putImageData(lines,0,data.row);
             save.disabled = false;
             status.textContent = data.complete && !image.partial ? text('complete') :
                 (image.partial ? text('partial')+' · ' : '')+image.next+' / '+image.height;
+            if (image.finished && autosave.checked) download();
         }
         if (image) {
             info.textContent = scheme+' · '+image.width+' × '+image.height+' · '+
@@ -131,6 +157,15 @@ export function initSstv({$, makeWorker, reveal}) {
             const selected = state.mode==='SSTV', active = selected && receiving;
             const changed = selected && (state.hz!==hz || source!==receiver);
             if (running===active && !changed) return;
+            // Kleine Korrekturen am Abstimmknopf duerfen das Bild nicht loeschen.
+            // Die Toleranz gilt ab Bildanfang, nicht je Mausradschritt.
+            if (running && active && image && source===receiver &&
+                Math.abs(state.hz-image.hz)<=sstvTolerance && scheme===sstvScheme(state.hz).replace('NBFM','FM')) {
+                const shift = scheme==='USB' ? hz-state.hz : scheme==='LSB' ? state.hz-hz : 0;
+                hz = state.hz;
+                if (shift && worker) worker.postMessage({shift});
+                return;
+            }
             stopWorker();
             const opening = !running && active;
             retrying = false;
@@ -147,6 +182,12 @@ export function initSstv({$, makeWorker, reveal}) {
         receive(samples, sampleRate, gapCount) {
             if (!running || !samples?.length) return;
             const gap = typeof gapCount==='boolean' ? gapCount : gaps!=null && gapCount>gaps;
+            const duration = 1000*samples.length/sampleRate;
+            const now = performance.now();
+            // Der Audiotakt bleibt ueber Workerwechsel hinweg erhalten.
+            // Bei gemeldetem Paketverlust fehlt auch Zeit im Audiostrom.
+            if (gap && lastBlock!=null) audioMs += Math.max(0,now-lastBlock-duration);
+            lastBlock = now;
             if (gap || rate!==sampleRate) {
                 stopWorker();
                 if (image) status.textContent = text('lost');
@@ -156,11 +197,16 @@ export function initSstv({$, makeWorker, reveal}) {
             try {
                 let interrupted;
                 if (!worker) {
-                    if (image?.next && !image.finished) interrupted = {vis:image.vis,row:image.next};
+                    workerStart = audioMs;
+                    if (image?.next && !image.finished) {
+                        interrupted = {vis:image.vis,row:image.next};
+                        if (Number.isFinite(image.nextSyncMs)) interrupted.nextSyncMs = image.nextSyncMs-workerStart;
+                    }
                     const current = worker = makeWorker();
                     current.onmessage = ({data}) => { if (worker===current) display(data); };
                     current.onerror = current.onmessageerror = e => { if (worker===current) failed(e); };
                 }
+                audioMs += duration;
                 const copy = new Float32Array(samples);
                 worker.postMessage({samples:copy,rate,interrupted},[copy.buffer]);
             } catch (error) { failed(error); }

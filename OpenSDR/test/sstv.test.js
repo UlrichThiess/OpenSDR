@@ -5,9 +5,9 @@ import { sstvModes } from '../src/sstv/modes.js';
 
 // Unabhaengige Zeit- und Farbvektoren, ohne Zugriff auf Decoderzustand.
 // Kopf und Zeilen werden mit beliebigen, auch ungeraden Blockgrenzen eingespeist.
-function decode(parts, {rate=12000, offset=0, noise=0, speed=1}={}) {
+function decode(parts, {rate=12000, offset=0, noise=0, speed=1, interrupted}={}) {
     const events = [];
-    const decoder = new SstvDecoder(rate, event=>events.push(event));
+    const decoder = new SstvDecoder(rate, event=>events.push(event),interrupted);
     let phase=0, time=0, count=0, pos=0, seed=100;
     const block = new Float32Array(851);
     for (const [ms,hz] of [...parts,[4,0]]) {
@@ -97,12 +97,55 @@ test('Martin M2 schreibt nach Ausfall weiter, erst ein neuer VIS-Kopf beginnt wi
     const events = decode([...header(40),...block(5),[1800,0],...block(7),...header(40),...block(1)]);
     assert.deepEqual(events.filter(e=>e.type==='start'||e.type==='lost'||e.type==='resume').map(e=>e.type),
         ['start','lost','resume','start']);
-    assert.equal(events.find(e=>e.type==='resume').row,5);
-    assert.deepEqual(events.filter(e=>e.type==='rows').map(e=>e.row),[0,1,2,3,4,5,6,7,8,9,10,11,0]);
+    assert.equal(events.find(e=>e.type==='lost').row,5);
+    assert.equal(events.find(e=>e.type==='resume').row,13);
+    assert.deepEqual(events.filter(e=>e.type==='rows').map(e=>e.row),[0,1,2,3,4,13,14,15,16,17,18,19,0]);
     assert.ok(events[1].quality>95);
     assert.ok(events.find(e=>e.type==='quality').quality<events[1].quality);
     assert.ok(!events.some(e=>e.complete));
     pixel(events.at(-1),red);
+});
+
+test('Stumme Einzelzeile bleibt schwarz, nach einem Workerwechsel zaehlt die wirkliche Luecke',()=>{
+    const line=martin(73.216);
+    const events=decode([...header(40),...line,[226.798,0],...line]);
+    const rows=events.filter(e=>e.type==='rows');
+    assert.equal(rows.length,3);
+    pixel(rows[0],red);
+    pixel(rows[1],[0,0,0]);
+    pixel(rows[2],red);
+    const interrupted={vis:40,row:15,nextSyncMs:-3*226.798+4.862};
+    const [resume,first] = decode(Array(5).fill(line).flat(),{interrupted});
+    assert.equal(resume.type,'resume');
+    assert.equal(first.row,18);
+    pixel(first,red);
+});
+
+test('SSTV erkennt bis 250 Hz Versatz mit VIS und beim Einstieg ins laufende Bild',()=>{
+    for (const offset of [-250,-160,160,250]) {
+        const start = decode([...header(40),...martin(73.216),...martin(73.216)],{offset,noise:.01});
+        assert.equal(start[0]?.vis,40);
+        assert.equal(start[0].partial,false);
+        assert.ok(Math.abs(start[0].offset-offset)<3);
+        pixel(start[1],red);
+        const mid = decode(Array(8).fill(scottie(138.24)).flat(),{offset,noise:.01});
+        assert.equal(mid[0]?.vis,60);
+        assert.equal(mid[0].partial,true);
+        assert.ok(Math.abs(mid[0].offset-offset)<6);
+        pixel(mid.at(-1),red);
+    }
+});
+
+test('Beim Ausfall beruecksichtigt die Zeilenposition beide Robot-Farbanteile und doppelte PD-Zeilen',()=>{
+    for (const [code,line,silence,next] of [[136,[...even,...odd],1200,18],[95,pd(121.6),3050.88,22]]) {
+        const rows=Array(5).fill(line).flat();
+        const events=decode([...header(code),...rows,[silence,0],...rows]);
+        const resumed=events.findIndex(e=>e.type==='resume');
+        assert.equal(events.find(e=>e.type==='lost').row,10);
+        assert.equal(events[resumed].row,next);
+        assert.equal(events[resumed+1].row,next);
+        pixel(events[resumed+1],red);
+    }
 });
 
 test('Ganzes Robot-36-Bild und erneute Synchronisation auf nachfolgenden PD120-Kopf',()=>{
@@ -333,4 +376,67 @@ test('SSTV-Fenster ignoriert alte Zeilen nach Luecken, Frequenzwechsel und Stopp
     assert.equal(workers.length,4);
     assert.equal($('sstv-save').disabled,true);
     assert.equal($('sstv-image').hidden,true);
+});
+
+test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speichert genau einmal pro Bild',async t=>{
+    const {initSstv} = await import('../src/sstv/view.js');
+    const {normalizePreferences} = await import('../src/preferences.js');
+    assert.equal(normalizePreferences({}).controls['sstv-autosave'],false);
+    const saved=normalizePreferences({controls:{'sstv-autosave':true}});
+    assert.equal(normalizePreferences(JSON.parse(JSON.stringify(saved))).controls['sstv-autosave'],true);
+    const downloads=[], painted=[], shifts=[];
+    const context={
+        fillRect(x,y,w,h){painted.push([this.fillStyle,y,h]);},
+        putImageData(data,x,y){painted.push(['image',y,data.height]);}
+    };
+    const nodes={},worker={postMessage({shift}){if(shift) shifts.push(shift);},terminate(){}};
+    const $=id=>nodes[id]??=Object.assign(new EventTarget(),{dataset:{},style:{setProperty(){}},setAttribute(){},
+        getContext:()=>context,toBlob(callback,type){callback(new Blob([],{type}));}});
+    for(const id of ['document','ImageData']) {
+        const original=Object.getOwnPropertyDescriptor(globalThis,id);
+        t.after(()=>{if (original) Object.defineProperty(globalThis,id,original); else delete globalThis[id];});
+    }
+    t.mock.timers.enable({apis:['setTimeout']});
+    globalThis.ImageData=class {constructor(pixels,width){this.height=pixels.length/(width*4);}};
+    globalThis.document={body:{append(){}},createElement:()=>({
+        click(){downloads.push([this.download,painted.at(-1)]);}, remove(){}
+    })};
+    const view=initSstv({$,makeWorker:()=>worker,reveal(){}});
+    const state={playing:true,hz:14230000,mode:'SSTV'};
+    view.sync(state,'kiwi');
+    view.receive(new Float32Array(512),48000,false);
+    const emit=data=>worker.onmessage({data});
+    const start={type:'start',vis:40,width:320,height:256,name:'Martin M2',offset:0};
+    const row=n=>emit({type:'rows',pixels:new Uint8ClampedArray(1280),row:n,quality:94,offset:0,complete:n===255});
+    emit(start);
+    row(255);
+    assert.equal(downloads.length,0);
+    $('sstv-autosave').checked=true;
+    emit(start);
+    row(0);
+    view.sync({...state,hz:14230250},'kiwi');
+    assert.deepEqual(shifts,[-250]);
+    assert.equal($('sstv-image').hidden,false);
+    emit({type:'lost',row:1,count:5});
+    assert.deepEqual(painted.at(-1),['#000',1,5]);
+    emit({...start,type:'resume',row:9,partial:true});
+    assert.deepEqual(painted.at(-1),['#000',1,8]);
+    row(9);
+    assert.equal(downloads.length,0);
+    row(255);
+    row(255);
+    assert.equal(downloads.length,1);
+    assert.match(downloads[0][0],/^OpenSDR-SSTV-14230250Hz-.*Z\.png$/);
+    assert.deepEqual(downloads[0][1],['image',255,1]);
+    emit(start);
+    row(255);
+    assert.equal(downloads.length,2);
+    $('sstv-autosave').checked=false;
+    emit(start);
+    row(0);
+    $('sstv-save').dispatchEvent(new Event('click'));
+    row(255);
+    assert.equal(downloads.length,3);
+    view.sync({...state,playing:false},'kiwi');
+    t.mock.timers.tick(60000);
 });

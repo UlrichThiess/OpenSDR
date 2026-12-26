@@ -1,19 +1,23 @@
 import { locale } from './i18n.js';
-import { filterMaximum, receiverBandwidths, validFilterWidth } from './receiver-profiles.js';
+import { amWidths, filterMaximum, receiverBandwidths, ssbSpeechWidths, validFilterWidth } from './receiver-profiles.js';
 import { dcfTone, dcfWidth } from './dcf77/decoder.js';
 import { dgnssTone, dgnssWidth } from './dgnss/decoder.js';
 import { isFtMode } from './ft8/modes.js';
 import { rttyCenter, rttyProfile, rttyTone } from './rtty.js';
 import { sstvWidth, sstvScheme } from './sstv/channels.js';
 
-// Ein Richtwert je Betriebsart, gleiche Breiten teilen sich einen Eintrag.
+// Gleiche Breiten teilen sich einen Eintrag in allen Betriebsarten.
 // Die Auswahl aendert nur die Filterbreite, nicht den Demodulator.
-const presets = [
-    [dcfWidth,'DCF77'], [dgnssWidth,'RTTY / DGNSS'], [600,'CW'], [1800,'SSB'],
-    [3000,'FT4/FT8 / SSTV'], [3600,'AM'], [12500,'NFM'], [150000,'WFM'],
-    [1536000,'DAB'], [8000000,'DVB']
-];
-const defaults = { WBFM:150000, NBFM:12500, AM:3600, USB:1800, LSB:1800, CW:600,
+const labels = new Map();
+for (const [name,widths] of [
+    ['DCF77',[dcfWidth]], ['RTTY / DGNSS',[dgnssWidth]], ['CW',[600]],
+    ['SSB',ssbSpeechWidths], ['AM',amWidths], ['FT4/FT8 / SSTV',[3000]],
+    ['NFM',[12500]], ['WFM',[150000]], ['DAB',[1536000]], ['DVB',[8000000]]
+]) {
+    for (const width of widths) labels.set(width, labels.has(width) ? labels.get(width)+' / '+name : name);
+}
+const presets = [...labels].sort(([a],[b])=>a-b);
+const defaults = { WBFM:150000, NBFM:12500, AM:3600, USB:ssbSpeechWidths.at(-1), LSB:ssbSpeechWidths.at(-1), CW:600,
     DCF77:dcfWidth, DGNSS:dgnssWidth, DAB:1536000, DVB:8000000 };
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits:6 });
 
@@ -83,7 +87,7 @@ export function setFilterWidth(field, width) {
     if (range) {
         const automatic = width === 'auto';
         if (!automatic) width = Math.min(range.max, Math.max(range.min, width));
-        const extra = field.id === 'bandwidth' ? !presets.some(([hz])=>hz===width)
+        const extra = field.id === 'bandwidth' ? !labels.has(width)
             : !receiverBandwidths[range.mode].includes(width);
         if (automatic || extra !== !!range.current) {
             return selectBandwidth(field,range.mode,range.hz,width,range.kiwi,range.capacity,range.preferred);

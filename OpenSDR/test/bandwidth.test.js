@@ -80,7 +80,7 @@ test('WFM erlaubt manuell 10 kHz, Auto bleibt bei 150 kHz', () => {
     assert.equal(input.filterRange.min,1);
     assert.equal(setFilterWidth(input,10000),10000);
     assert.equal(filterWidth(input),10000);
-    assert.equal(input.options.find(o=>o.value==='10000').textContent,'10 kHz');
+    assert.equal(input.options.find(o=>o.value==='10000').textContent,'10 kHz (AM)');
     assert.equal(selectBandwidth(input,'WBFM',hz,10000),10000);
     assert.equal(setFilterWidth(input,'auto'),150000);
 
@@ -204,7 +204,7 @@ test('Kontextmenue behaelt in allen Betriebsarten dieselben Filterbreiten und ge
     assert.deepEqual(presets,[...new Set(presets)].sort((a,b)=>a-b));
     const labels=()=>input.options.slice(1,-1).map(item=>item.textContent);
     const expected=labels();
-    for (const label of ['600 Hz (CW)','1,8 kHz (SSB)','3,6 kHz (AM)','150 kHz (WFM)']) assert.ok(expected.includes(label));
+    for (const label of ['600 Hz (CW)','1,8 kHz (SSB)','3,6 kHz (SSB / AM)','150 kHz (WFM)']) assert.ok(expected.includes(label));
     assert.equal(expected.filter(name=>name.includes('WFM')).length,1);
     for (const mode of Object.keys(receiverBandwidths)) {
         const standard=selectBandwidth(input,mode,7100000);
@@ -234,6 +234,24 @@ test('Kontextmenue behaelt in allen Betriebsarten dieselben Filterbreiten und ge
     assert.deepEqual(numeric(),presets);
     assert.ok(input.options.find(o=>o.value==='150000').disabled);
     assert.ok(!input.options.find(o=>o.value==='3600').disabled);
+});
+
+test('LSB und USB verwenden die breiteste Sprachvorgabe, AM behaelt seine Senderbreite',()=>{
+    const input=Object.assign(field(),{id:'bandwidth'});
+    const ssb=[1800,2000,2100,2200,2300,2400,2500,2600,2700,2800,3000,3200,3400,3600];
+    const am=[3000,3600,4000,4500,5000,6000,7000,8000,9000,10000,12000,15000];
+    for (const mode of ['USB','LSB','AM']) {
+        const auto=mode==='AM' ? 3600 : ssb.at(-1);
+        assert.equal(selectBandwidth(input,mode,7100000),auto);
+        assert.equal(input.options[0].textContent,'Auto (3,6 kHz)');
+        for (const [label,values] of [['SSB',ssb],['AM',am]]) {
+            assert.deepEqual(input.options.filter(o=>o.textContent.includes(label)).map(o=>Number(o.value)),values);
+        }
+        assert.equal(selectBandwidth(input,mode,7100000,1800),1800);
+        assert.equal(setFilterWidth(input,'auto'),auto);
+    }
+    assert.equal(selectBandwidth(input,'AM',7200000,null,false,Infinity,9000),9000);
+    assert.equal(selectBandwidth(input,'LSB',7100000,null,false,5000),2500);
 });
 
 test('Auto, Richtwert und freies Ziehen behalten die Senderbreite und beachten die Empfaengergrenze',()=>{

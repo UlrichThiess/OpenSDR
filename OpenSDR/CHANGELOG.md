@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.6.0.2 – Sprachfilter und SSTV
+
+- Im Rechtsklickmenü von Signal-Spektrum und Wasserfall stehen weitere Filterbreiten für SSB und AM. Die Standardbreite für USB und LSB beträgt 3,6 kHz. Gespeicherte Filterbreiten und senderspezifische Vorgaben bleiben erhalten.
+- SSTV erkennt Tonabweichungen bis ±250 Hz und behält das Bild beim Feinabstimmen. Nach einem Synchronisationsverlust markieren schwarze Zeilen die Lücke.
+- **Autospeichern** lädt das Bild bei Erreichen der letzten Zeile als PNG herunter. Der Browser merkt sich die Schalterstellung.
+- Bei jeder normalen Sendersuche bleiben Bereich und Band auf **Alle** und **Spektrum** ausgeschaltet. Erst **Esc** oder das **×** im Suchfeld stellt die vorherige Auswahl wieder her.
+
 ## 2.6.0.1 – SSTV bei schwachem Empfang
 
 - Nach einem Synchronisationsverlust oder einer Audiolücke bleibt das Teilbild erhalten. Der Decoder setzt es beim gleichen Verfahren unter der letzten empfangenen Zeile fort. Eine neue Bildkennung startet ein neues Bild.

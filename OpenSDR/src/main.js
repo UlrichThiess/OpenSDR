@@ -1367,13 +1367,17 @@ function setStationBands(area, id) {
 }
 
 function restoreSearchFilters() {
+    lockSearchFilters(false);
     const filters = beforeStationSearch?.filters;
     if (!filters) return;
     for (const [id, checked] of Object.entries(filters)) $(id).checked = checked;
-    // Beim spaeteren Leeren einer manuellen Suche geaenderte Schalter erhalten.
     beforeStationSearch.filters = null;
     // Der Umkreis betrifft auch die Skala, selbst bei unveraenderter Frequenz.
     radioDial?.refresh();
+}
+
+function lockSearchFilters(locked) {
+    for (const id of ['station-spectrum','station-area','station-band']) $(id).disabled = locked;
 }
 
 function chooseStationBand(area, band, hz) {
@@ -1401,6 +1405,8 @@ function selectStationBand(hz, mode, kind) {
 }
 
 function followStationBand(kind, keepSearch, scanning = false, fromList = false) {
+    // Senderwechsel und Feinabstimmung lassen die globale Trefferliste stehen.
+    if (beforeStationSearch && !beforeStationSearch.alternatives) return;
     const { hz, mode } = state;
     if (fromList && beforeStationSearch?.alternatives) {
         // Das vorige Band hat auch bei ueberlappenden Bereichen Vorrang.
@@ -1425,7 +1431,7 @@ function followStationBand(kind, keepSearch, scanning = false, fromList = false)
     if (query) {
         if (scanning) return;
         if (!keepSearch) return selectStationBand(hz, mode, kind);
-        // Ein angeklickter Treffer uebernimmt das Band, der Suchtext bleibt stehen.
+        // Eine Alternative ausserhalb der Liste uebernimmt das Band.
         restoreSearchFilters();
         beforeStationSearch = null;
     }
@@ -1449,6 +1455,7 @@ function searchStations(event) {
         beforeStationSearch ??= { ...stationSelection };
         // Schon die erste manuelle Aenderung macht daraus eine globale Suche.
         beforeStationSearch.alternatives = event?.detail?.alternatives === true;
+        lockSearchFilters(!beforeStationSearch.alternatives);
         const filters = beforeStationSearch.filters ??= {};
         for (const id of ['station-spectrum', 'station-radius']) {
             const field = $(id);

@@ -1,11 +1,15 @@
+import { sstvTolerance } from './channels.js';
+
 // Zweiter Weg fuer verrauschte Zeilen: den Anteil des 1200-Hz-Tons
 // im komplexen Signal messen. Einzelne fehlerhafte Phasenwerte zerlegen
 // damit einen Synchronimpuls nicht mehr in zu kurze Teilstuecke.
 export class SyncTracker {
-    constructor(rate) {
+    constructor(rate, shift = 0) {
+        this.shift = shift;
+        this.pulses = [];
         this.ms = rate/1000;
         this.step = 2*Math.round(this.ms/4);
-        this.angle = 2*Math.PI*1200/rate;
+        this.angle = 2*Math.PI*(1200+shift)/rate;
         this.size = 4*this.step;
         this.i = new Float32Array(this.size);
         this.q = new Float32Array(this.size);
@@ -21,6 +25,8 @@ export class SyncTracker {
     }
 
     reset(now) {
+        this.low = null;
+        this.pulses.length = 0;
         this.since = now;
         this.history.fill(0);
     }
@@ -98,7 +104,7 @@ export class SyncTracker {
             }
             offsets.sort((a,b)=>a-b);
             const offset = offsets[Math.floor(offsets.length/2)];
-            if (!Number.isFinite(offset) || Math.abs(offset)>=125) continue;
+            if (!Number.isFinite(offset) || Math.abs(offset)>=125 || Math.abs(this.shift+offset)>sstvTolerance+10) continue;
             // Die zur Erkennung benoetigten Zeilen liegen noch im Ring.
             // Bei einem schwachen Bildanfang auch fruehere, zum Takt
             // passende Impulse nutzen, aber nie ueber eine Luecke hinweg.
@@ -113,7 +119,7 @@ export class SyncTracker {
                 first = at;
                 misses = 0;
             }
-            return {mode,anchor:first<earliest ? first+period : first,offset};
+            return {mode,anchor:first<earliest ? first+period : first,offset:this.shift+offset};
         }
     }
 }

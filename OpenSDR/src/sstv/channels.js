@@ -1,3 +1,5 @@
+export const sstvTolerance = 250; // Hz bei der Feinabstimmung und Tonsuche
+
 // Analoge Aktivitaetsfrequenzen in kHz, keine garantierten Sendezeiten.
 // Die ISS und weitere SSTV-Downlinks kommen aus dem Satellitenverzeichnis.
 export const sstvChannels = [

@@ -622,11 +622,12 @@ main { padding: 6px 0; min-width: 0; }
 #dcf-bits i { flex: 1; background: #395065; height: 3px; }
 #dcf-bits [data-bit="0"] { background: #8dbedf; height: 7px; }
 #dcf-bits [data-bit="1"] { background: #55e5c4; height: 13px; }
-.dock-panel[data-panel=sstv] { height: 330px; min-height: 190px; }
+.dock-panel[data-panel=sstv] { height: 355px; min-height: 190px; }
 .sstv-card { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; gap: 8px; padding: 8px; }
 .sstv-screen { flex: 1; min-height: 0; background: #09121d; border: 1px solid #293d51; border-radius: 5px; overflow: hidden; }
 #sstv-image { width: 100%; height: 100%; object-fit: contain; }
 .sstv-readout { display: flex; gap: 4px; justify-content: space-between; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sstv-auto { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 #sstv-info { color: #a7bdca; font-size: 11px; }
 #sstv-save { flex: none; padding: 5px; border-radius: 5px; border: 1px solid #394d60; color: #8df0dc; background: #1b2b3b; }
 #sstv-save:enabled:hover { background: #284653; }
@@ -816,7 +817,7 @@ main { padding: 6px 0; min-width: 0; }
 .plot-menu > label[hidden] { display: none; }
 .plot-menu select, .plot-menu input[type=number] { width: 140px; min-width: 0; background: #17283c; color: #c6d9e7; border: 1px solid #3b5062; border-radius: 4px; padding: 5px; }
 #plot-menu { width: 312px; --plot-field-width: 140px; }
-#plot-menu:has(> .plot-zoom-label:not([hidden])) { width: 344px; --plot-field-width: 184px; }
+#plot-menu:has(> .plot-zoom-label:not([hidden])) { width: 396px; --plot-field-width: 228px; }
 #plot-menu > label:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) min(var(--plot-field-width), 62%);
@@ -1028,10 +1029,10 @@ main { padding: 6px 0; min-width: 0; }
 #band-locator[aria-invalid="true"] { border-color: #ef9262; }
 #locator-countries { color: #b7d4e5; font-size: 11px; }
 .settings-menu .source-select select { width: 120px; min-width: 0; font-size: 13px; }
-:is(.settings-menu, .kiwi-tools, .station-options, .muf-toolbar) .settings-switch { appearance: none; flex: none; width: 36px; height: 22px; margin: 0; padding: 3px; border: 1px solid #53697c; border-radius: 12px; background: #223548; cursor: pointer; }
-:is(.settings-menu, .kiwi-tools, .station-options, .muf-toolbar) .settings-switch::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: #dbe8f0; }
-:is(.settings-menu, .kiwi-tools, .station-options, .muf-toolbar) .settings-switch:checked { background: #247f6a; border-color: #45c79b; }
-:is(.settings-menu, .kiwi-tools, .station-options, .muf-toolbar) .settings-switch:checked::before { transform: translateX(14px); background: #fff; }
+:is(.settings-menu, .kiwi-tools, .station-options, .muf-toolbar, .sstv-auto) .settings-switch { appearance: none; flex: none; width: 36px; height: 22px; margin: 0; padding: 3px; border: 1px solid #53697c; border-radius: 12px; background: #223548; cursor: pointer; }
+:is(.settings-menu, .kiwi-tools, .station-options, .muf-toolbar, .sstv-auto) .settings-switch::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: #dbe8f0; }
+:is(.settings-menu, .kiwi-tools, .station-options, .muf-toolbar, .sstv-auto) .settings-switch:checked { background: #247f6a; border-color: #45c79b; }
+:is(.settings-menu, .kiwi-tools, .station-options, .muf-toolbar, .sstv-auto) .settings-switch:checked::before { transform: translateX(14px); background: #fff; }
 .spectrum-3d .signal-axis, .spectrum-3d #audio-signal-axis { height: 100%; }
 .spectrum-perspective { grid-column: 1; grid-row: 1; min-width: 0; padding: 0 13px; }
 .spectrum-perspective[hidden] { display: none; }
