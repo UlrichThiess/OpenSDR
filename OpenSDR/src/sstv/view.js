@@ -24,14 +24,14 @@ const labels = {
     saveError:['PNG-Export fehlgeschlagen','PNG export failed','Échec de l’export PNG','Esportazione PNG non riuscita','Error al exportar PNG','PNG-export mislukt','Błąd eksportu PNG','Falha na exportação PNG'],
     autosave:['Autospeichern','Autosave','Enregistrement auto','Salvataggio automatico','Guardado automático','Automatisch opslaan','Autozapis','Guardar automaticamente'],
     autoHelp:[
-        'Lädt das Bild nach der letzten Bildzeile einmalig als PNG herunter. Teilbilder lassen sich jederzeit manuell speichern.',
-        'Downloads a PNG once the last image row arrives. Partial images can be saved manually at any time.',
-        'Télécharge un PNG après la dernière ligne. Les images partielles peuvent être enregistrées manuellement à tout moment.',
-        'Scarica un PNG dopo l’ultima riga. Le immagini parziali possono essere salvate manualmente in qualsiasi momento.',
-        'Descarga un PNG al recibir la última línea. Las imágenes parciales se pueden guardar manualmente en cualquier momento.',
-        'Downloadt een PNG na de laatste beeldlijn. Deelbeelden kunnen op elk moment handmatig worden opgeslagen.',
-        'Pobiera plik PNG po odebraniu ostatniej linii. Niepełny obraz można w dowolnej chwili zapisać ręcznie.',
-        'Descarrega um PNG após a última linha. As imagens parciais podem ser guardadas manualmente a qualquer momento.'
+        'Wartet nach dem Bild kurz auf eine CW- oder FSK-Kennung und speichert das PNG möglichst mit Rufzeichen. PNG speichert den aktuellen Bildstand sofort.',
+        'Waits briefly for a CW or FSK ID and includes the call sign in the PNG filename when available. PNG saves the current image immediately.',
+        'Attend brièvement l’identification CW ou FSK et ajoute si possible l’indicatif au nom du fichier PNG. Le bouton PNG enregistre immédiatement l’image actuelle.',
+        'Attende brevemente l’identificazione CW o FSK e aggiunge il nominativo al nome del file PNG se disponibile. PNG salva subito l’immagine corrente.',
+        'Espera brevemente la identificación CW o FSK y añade el indicativo al nombre del archivo PNG si está disponible. PNG guarda de inmediato la imagen actual.',
+        'Wacht kort op een CW- of FSK-identificatie en neemt de roepnaam zo mogelijk op in de PNG-bestandsnaam. PNG slaat het huidige beeld meteen op.',
+        'Krótko czeka na identyfikację CW lub FSK i w miarę możliwości dodaje znak wywoławczy do nazwy pliku PNG. Przycisk PNG od razu zapisuje bieżący obraz.',
+        'Aguarda brevemente a identificação CW ou FSK e inclui o indicativo no nome do ficheiro PNG quando disponível. PNG guarda a imagem atual de imediato.'
     ],
     save:['Bild als PNG speichern','Save image as PNG','Enregistrer en PNG','Salva come PNG','Guardar como PNG','Opslaan als PNG','Zapisz jako PNG','Guardar como PNG']
 };
@@ -60,7 +60,9 @@ export function initSstv({$, makeWorker, reveal}) {
     save.addEventListener('click',download);
     function download() {
         if (!image || save.disabled) return;
-        const name = 'OpenSDR-SSTV-'+hz+'Hz-'+image.stamp+'.png';
+        image.pendingSave = false;
+        const suffix = image.call ? '-'+image.call.replace(/[^A-Z0-9]/g,'-') : '';
+        const name = 'OpenSDR-SSTV-'+(image.endHz ?? hz)+'Hz-'+image.stamp+suffix+'.png';
         canvas.toBlob(blob => {
             if (!blob) { status.textContent = text('saveError'); return; }
             const link = document.createElement('a');
@@ -75,7 +77,25 @@ export function initSstv({$, makeWorker, reveal}) {
         },'image/png');
     }
 
+    // Vor jedem Bild- oder Empfaengerwechsel noch den alten Canvas sichern.
+    function finishId(data) {
+        if (!image) return;
+        if (!image.waiting && !(data?.call && !image.finished && image.next)) return;
+        // Auch beim spaeten Einstieg belegt eine Kennung das Ende des Teilbilds.
+        if (!image.finished) {
+            image.pendingSave = autosave.checked;
+            image.finished = true;
+            image.endHz = hz;
+            image.summary = text('partial')+' · '+image.next+' / '+image.height;
+        }
+        clearTimeout(image.timer);
+        image.waiting = false;
+        image.call = data?.call;
+        status.textContent = image.summary+(image.call ? ' · '+data.encoding+' '+image.call : '');
+        if (image.pendingSave && autosave.checked) download();
+    }
     function stopWorker() {
+        finishId();
         quality();
         worker?.terminate();
         worker = gaps = undefined;
@@ -93,6 +113,8 @@ export function initSstv({$, makeWorker, reveal}) {
         ctx.fillRect(0,row,image.width,count);
     }
     function display(data) {
+        if (data.type === 'id') return finishId(data);
+        if (data.type === 'start' || data.type === 'unknown') finishId();
         if (data.type === 'quality') {
             quality(data.quality);
             return;
@@ -135,7 +157,15 @@ export function initSstv({$, makeWorker, reveal}) {
             save.disabled = false;
             status.textContent = data.complete && !image.partial ? text('complete') :
                 (image.partial ? text('partial')+' · ' : '')+image.next+' / '+image.height;
-            if (image.finished && autosave.checked) download();
+            if (image.finished) {
+                image.endHz = hz;
+                image.pendingSave = autosave.checked;
+                image.waiting = true;
+                image.summary = status.textContent;
+                status.textContent += ' · ID …';
+                // Auch bei stehendem Audiostrom den Download abschliessen.
+                image.timer = setTimeout(()=>finishId(),20000);
+            }
         }
         if (image) {
             info.textContent = scheme+' · '+image.width+'\u00a0×\u00a0'+image.height+' · '+
@@ -190,7 +220,7 @@ export function initSstv({$, makeWorker, reveal}) {
             lastBlock = now;
             if (gap || rate!==sampleRate) {
                 stopWorker();
-                if (image) status.textContent = text('lost');
+                if (image && !image.finished) status.textContent = text('lost');
             }
             gaps = gapCount;
             rate = sampleRate;

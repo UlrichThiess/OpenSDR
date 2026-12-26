@@ -5,9 +5,10 @@ import { sstvModes } from '../src/sstv/modes.js';
 
 // Unabhaengige Zeit- und Farbvektoren, ohne Zugriff auf Decoderzustand.
 // Kopf und Zeilen werden mit beliebigen, auch ungeraden Blockgrenzen eingespeist.
-function decode(parts, {rate=12000, offset=0, noise=0, speed=1, interrupted}={}) {
+function decode(parts, {rate=12000, offset=0, noise=0, speed=1, interrupted, filter}={}) {
     const events = [];
     const decoder = new SstvDecoder(rate, event=>events.push(event),interrupted);
+    const push = samples=>decoder.push(filter ? filter.process(samples)[0] : samples);
     let phase=0, time=0, count=0, pos=0, seed=100;
     const block = new Float32Array(851);
     for (const [ms,hz] of [...parts,[4,0]]) {
@@ -16,10 +17,10 @@ function decode(parts, {rate=12000, offset=0, noise=0, speed=1, interrupted}={})
             phase = (phase+2*Math.PI*(hz+offset)/rate)%(2*Math.PI);
             seed = (1664525*seed+1013904223)>>>0;
             block[pos++] = (hz ? .4*Math.cos(phase) : 0) + noise*(seed/2147483648-1);
-            if (pos===block.length) { decoder.push(block); pos=0; }
+            if (pos===block.length) { push(block); pos=0; }
         }
     }
-    decoder.push(block.subarray(0,pos));
+    push(block.subarray(0,pos));
     return events;
 }
 function header(code) {
@@ -157,6 +158,109 @@ test('Ganzes Robot-36-Bild und erneute Synchronisation auf nachfolgenden PD120-K
     pixel(events[120],red);
     assert.equal(events[121].name,'PD120');
     pixel(events[122],red);
+});
+
+function cwId(pattern,hz=1000,dot=60) {
+    const parts = [[180,0]];
+    for (const [i,word] of pattern.split(' / ').entries()) {
+        if (i) parts.push([7*dot,0]);
+        for (const [j,letter] of word.split(' ').entries()) {
+            if (j) parts.push([3*dot,0]);
+            for (const [k,symbol] of [...letter].entries()) {
+                if (k) parts.push([dot,0]);
+                parts.push([symbol==='.' ? dot : 3*dot,hz]);
+            }
+        }
+    }
+    return [...parts,[1300,0]];
+}
+function fskId(bytes) {
+    const parts=[[300,1500],[100,2100],[22,1900]];
+    for (const byte of bytes) {
+        for (let bit=0;bit<6;bit++) parts.push([22,(byte>>bit)&1 ? 1900 : 2100]);
+    }
+    return [...parts,[100,1900],[1000,0]];
+}
+const dl1abc = '-.. . / -.. .-.. .---- .- -... -.-.';
+const m2Tail = Array(11).fill(martin(73.216)).flat();
+const resumeM2 = {vis:40,row:245};
+
+test('SSTV liest eine nachgesendete CW-Kennung bei unterschiedlichen Tonhoehen und Geschwindigkeiten',()=>{
+    for (const [dot,hz,rate,noise] of [[60,1000,12000,0],[90,1720,48000,.06],[42,800,44100,.12],
+        [100,1200,12000,.09],[60,2200,12000,.1],[60,1050,48000,.3]]) {
+        const events = decode([...m2Tail,...cwId(dl1abc,hz,dot)],{rate,noise,interrupted:resumeM2});
+        assert.deepEqual(events.filter(e=>e.type==='id'),[{type:'id',encoding:'CW',call:'DL1ABC'}],String(hz));
+        assert.equal(events.at(-2).row,255);
+        assert.equal(events.filter(e=>e.type==='start').length,0);
+    }
+});
+
+test('Der automatische SSTV-Audiofilter laesst auch eine tiefe CW-Kennung durch',async()=>{
+    const {AudioFilterProcessor}=await import('../src/audio-filter.js');
+    const {sstvPassband}=await import('../src/audio-filter-presets.js');
+    const filter=new AudioFilterProcessor(48000,sstvPassband().filter);
+    const events=decode([...m2Tail,...cwId(dl1abc,600)],{rate:48000,filter,noise:.055,interrupted:resumeM2});
+    assert.deepEqual(events.at(-1),{type:'id',encoding:'CW',call:'DL1ABC'});
+});
+
+test('Beim Einstieg ins laufende Bild bleibt die CW-Kennung waehrend der Sync-Suche erhalten',()=>{
+    const events=decode([...m2Tail,...cwId(dl1abc,950)],{noise:.03});
+    assert.ok(events[0].partial);
+    assert.deepEqual(events.at(-1),{type:'id',encoding:'CW',call:'DL1ABC'});
+    assert.ok(events.some(e=>e.type==='lost'));
+});
+
+test('SSTV prueft FSK-ID mit Rufzeichen und Portabel-Zusatz, verwirft falsche Pruefsummen',()=>{
+    // DL1ABC/P, jeweils ASCII minus 32, XOR 6.
+    const bytes=[42,36,44,17,33,34,35,15,48,1];
+    for (const [rate,offset,noise] of [[12000,-132,.06],[44100,169,.1],[48000,-21,.18]]) {
+        const events=decode([...m2Tail,...fskId([...bytes,6])],{rate,offset,noise,interrupted:resumeM2});
+        assert.deepEqual(events.at(-1),{type:'id',encoding:'FSK',call:'DL1ABC/P'});
+    }
+    const invalid=decode([...m2Tail,...fskId([...bytes,7]),[4000,0]],{interrupted:resumeM2});
+    assert.deepEqual(invalid.filter(e=>e.type==='id'),[{type:'id'}]);
+});
+
+test('Kein SSTV-Rufzeichen aus Rauschen, Schlusstoenen, freiem CW-Text oder nach dem naechsten Bildstart',()=>{
+    for (const tail of [[[4000,0]],[[300,1500],[100,1900],[100,1500],[100,1900],[3500,0]],
+        [...cwId('... --- ... / --... ...--'),[3500,0]]]) {
+        const events=decode([...m2Tail,...tail],{interrupted:resumeM2,noise:.04});
+        assert.deepEqual(events.filter(e=>e.type==='id'),[{type:'id'}]);
+    }
+    const events=decode([...m2Tail,...header(40),...martin(73.216),...martin(73.216)],{interrupted:resumeM2});
+    assert.equal(events.at(-3).type,'start');
+    assert.equal(events.at(-1).row,1);
+    assert.ok(!events.some(e=>e.call));
+});
+
+test('Schwaches VIS-Signal wird mit Frequenzversatz erkannt, Paritaetsfehler bleiben ungueltig',()=>{
+    for (const offset of [-150,65,215]) {
+        const events=decode([...header(60),[9,1200],...scottie(138.24),...scottie(138.24)],{noise:.65,offset});
+        assert.equal(events[0]?.vis,60);
+        assert.equal(events[0].partial,false);
+        assert.ok(Math.abs(events[0].offset-offset)<12);
+        assert.deepEqual(decode(header(188),{noise:.65,offset}),[]);
+    }
+});
+
+test('Die senkrechte Testkante bleibt bei schwachen Signalen mit schneller und langsamer Uhr ausgerichtet',()=>{
+    const line=scottie(138.24).flatMap(([t,hz])=>t===138.24 ? [[t/2,1500],[t/2,2300]] : [[t,hz]]);
+    for (const [speed,noise] of [[1.00045,.8],[.9992,.72],[.999,.45]]) {
+        const events=decode(Array(50).fill(line).flat(),{speed,noise});
+        const rows=events.filter(e=>e.type==='rows');
+        assert.equal(events[0].name,'Scottie S1');
+        assert.equal(rows.length,50);
+        // Ueber mehrere Zeilen mitteln, damit einzelne gestoerte Pixel
+        // keinen systematischen Versatz der Testkante vortaeuschen.
+        const edge=block=>{
+            let light=0;
+            for (const {pixels} of block) for (let x=120;x<200;x++) light+=pixels[x*4]/255;
+            return 200-light/block.length;
+        };
+        const top=edge(rows.slice(0,12)), bottom=edge(rows.slice(-12));
+        assert.ok(Math.abs(top-bottom)<4,top+' / '+bottom);
+        assert.ok(Math.abs(bottom-160)<4);
+    }
 });
 
 test('Testempfaenger sendet Robot 36 durch I/Q, USB und den SSTV-Filter bei 48 kHz', async t=>{
@@ -425,18 +529,58 @@ test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speich
     assert.equal(downloads.length,0);
     row(255);
     row(255);
+    assert.equal(downloads.length,0);
+    assert.match($('sstv-status').textContent,/ID …/);
+    emit({type:'id'});
     assert.equal(downloads.length,1);
     assert.match(downloads[0][0],/^OpenSDR-SSTV-14230250Hz-.*Z\.png$/);
     assert.deepEqual(downloads[0][1],['image',255,1]);
     emit(start);
     row(255);
+    emit({type:'id',encoding:'CW',call:'DL1ABC/P'});
+    emit({type:'id',encoding:'CW',call:'DL1ABC/P'});
     assert.equal(downloads.length,2);
+    assert.match(downloads[1][0],/Z-DL1ABC-P\.png$/);
+    assert.match($('sstv-status').textContent,/CW DL1ABC\/P/);
     $('sstv-autosave').checked=false;
     emit(start);
     row(0);
     $('sstv-save').dispatchEvent(new Event('click'));
     row(255);
     assert.equal(downloads.length,3);
-    view.sync({...state,playing:false},'kiwi');
+    emit({type:'id',encoding:'FSK',call:'F4ABC'});
+    $('sstv-save').dispatchEvent(new Event('click'));
+    assert.match(downloads[3][0],/Z-F4ABC\.png$/);
+    $('sstv-autosave').checked=true;
+    emit(start);
+    row(255);
+    $('sstv-save').dispatchEvent(new Event('click'));
+    emit({type:'id',encoding:'CW',call:'DL1ABC'});
+    assert.equal(downloads.length,5);
+    assert.match(downloads[4][0],/Z\.png$/);
+    emit(start);
+    row(255);
+    t.mock.timers.tick(20000);
+    assert.equal(downloads.length,6);
+    emit(start);
+    row(255);
+    emit(start);
+    assert.equal(downloads.length,7);
+    assert.deepEqual(downloads[6][1],['image',255,1]);
+    row(2);
+    emit({type:'lost',row:3,count:5});
+    emit({type:'id',encoding:'CW',call:'G3ABC'});
+    assert.match(downloads[7][0],/Z-G3ABC\.png$/);
+    emit(start);
+    row(255);
+    view.sync({...state,hz:3730000},'kiwi');
+    assert.equal(downloads.length,9);
+    assert.match(downloads[8][0],/^OpenSDR-SSTV-14230250Hz-.*Z\.png$/);
+    view.receive(new Float32Array(512),48000,false);
+    emit(start);
+    row(255);
+    view.sync({...state,playing:false,hz:3730000},'kiwi');
     t.mock.timers.tick(60000);
+    assert.equal(downloads.length,10);
+    assert.match(downloads[9][0],/^OpenSDR-SSTV-3730000Hz-.*Z\.png$/);
 });

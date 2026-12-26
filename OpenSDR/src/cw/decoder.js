@@ -4,7 +4,7 @@ import { MorseTiming } from './timing.js';
 // Schmalbandige Pegelmessung auf ueberlappenden Hann-Fenstern. Im AM-Betrieb
 // nur die beiden Kennungstoene nach ICAO Annex 10, Vol. I, 3.4.5 untersuchen.
 export class CwDecoder {
-    constructor(rate, { ndb = false, tone = 600, bandwidth = 500, onText, onWord }) {
+    constructor(rate, { ndb = false, tone = 600, bandwidth = 500, searchRadius = 350, onText, onWord }) {
         this.ndb = ndb;
         this.timing = new MorseTiming(ndb,onText);
         this.timing.onWord = onWord;
@@ -28,7 +28,7 @@ export class CwDecoder {
         else {
             // Der reale Durchlass des Empfangsfilters endet nicht abrupt an
             // der Nennbreite. Auch daneben noch hoerbare CW-Toene erfassen.
-            add(tone, Math.min(350, tone-100, Math.max(150,bandwidth/2)));
+            add(tone, Math.min(searchRadius, tone-100, Math.max(150,bandwidth/2)));
             this.tracker = new CwTracker(reduced,this.hop,this.timing,bandwidth);
         }
         this.now = this.sum = this.count = this.used = this.peak = this.lastTone = 0;

@@ -88,7 +88,7 @@ test('Neue Daten- und Sprachfilter erhalten Nutztoene sowie Synchronisation und 
     const cases = [
         ['Wetterfax', [1475, 1500, 1900, 2300, 2325]],
         ['NAVTEX / SITOR-B', [1565, 1615, 1700, 1785, 1835]],
-        ['SSTV', [1200, 1500, 1900, 2300]],
+        ['SSTV', [600, 800, 1100, 1200, 1500, 1900, 2100, 2300]],
         ['PSK31', [984, 1000, 1016]], ['PSK63', [968, 1000, 1032]],
         ['FT8 / FT4', [200, 500, 1000, 2000, 3000, 3500]],
         ['SSB Normal', [500, 1000, 1500, 2200]], ['SSB Schmal', [500, 1000, 1500]],

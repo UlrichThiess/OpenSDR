@@ -62,6 +62,44 @@ export class ColorDetector {
         this.q[k] = im;
     }
 
+    // Phasendrehung ueber zwei Abstaende. Der kurze Abstand erfasst
+    // den gesamten Suchbereich, der lange verfeinert die Pilotfrequenz.
+    pilot(start,end) {
+        const {i,q,rate} = this;
+        let hz = 1900;
+        for (const lag of [Math.round(rate/800), Math.round(rate/150)]) {
+            let re=0, im=0, power=0;
+            for (let n=Math.round(start); n<end-lag; n+=4) {
+                const a=n%i.length, b=(n+lag)%i.length;
+                re += i[a]*i[b]+q[a]*q[b];
+                im += i[a]*q[b]-q[a]*i[b];
+                power += i[a]*i[a]+q[a]*q[a];
+            }
+            if (power<1e-12 || Math.hypot(re,im)<.14*power) return;
+            const cycles = Math.atan2(im,re)/(2*Math.PI);
+            hz = (Math.round(hz*lag/rate-cycles)+cycles)*rate/lag;
+        }
+        return hz;
+    }
+
+    // Normierter Anteil eines Tons im Messfenster, unabhaengig vom Pegel.
+    powerAt(start,end,hz) {
+        const {i,q,rate} = this;
+        const w=2*Math.PI*hz/rate, c=Math.cos(w), s=Math.sin(w);
+        let x=1, y=0, re=0, im=0, energy=0;
+        const from=Math.round(start), to=Math.round(end);
+        for (let n=from; n<to; n++) {
+            const k=n%i.length;
+            re+=i[k]*x+q[k]*y;
+            im+=q[k]*x-i[k]*y;
+            energy+=i[k]*i[k]+q[k]*q[k];
+            const next=x*c-y*s;
+            y=y*c+x*s;
+            x=next;
+        }
+        return energy>1e-12 ? (re*re+im*im)/(energy*(to-from)) : 0;
+    }
+
     tune(offset) {
         if (offset===this.offset) return;
         this.offset = offset;

@@ -53,8 +53,8 @@ const passband = (name, lower, upper, slope = 96) => ({ name: `${name} (${lower}
 
 export const dgnssPassband = () => passband('DGNSS', 350, 850);
 export const dcfPassband = () => passband('DCF77', 500, 700);
-// Spielraum fuer die VIS-Kennung bei 1100 Hz und leicht verstimmte SSB-Signale.
-export const sstvPassband = () => passband('SSTV', 900, 2600);
+// Tiefe CW-Kennungen nach dem Bild und leicht verstimmte SSB-Signale einbeziehen.
+export const sstvPassband = () => passband('SSTV', 500, 2600);
 export const ft8Passband = () => passband('FT8 / FT4', 100, 4000);
 
 export function rttyPassband({bandwidthHz}) {

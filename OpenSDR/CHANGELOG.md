@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.6.0.4 – SSTV-Kennungen und Schräglagenkorrektur
+
+- Nach einem SSTV-Bild erkennt OpenSDR Rufzeichen in CW und FSK-ID. Das Rufzeichen erscheint unter dem Bild und im PNG-Dateinamen. **Autospeichern** wartet kurz auf die Kennung. **PNG ↓** speichert sofort.
+- Der SSTV-Audiofilter reicht bis 500 Hz hinunter, damit auch tiefe CW-Kennungen ankommen.
+- Die VIS-Erkennung vergleicht die Energie der Kennungstöne. Der Decoder gleicht die Schräglage anhand der letzten Synchronimpulse aus und führt die Frequenz bei schwachen Signalen nach.
+
 ## 2.6.0.3 – SSTV und Filterbreiten
 
 - Unter dem SSTV-Bild steht **Autospeichern** mittig zwischen den technischen Angaben links und **PNG ↓** rechts.
