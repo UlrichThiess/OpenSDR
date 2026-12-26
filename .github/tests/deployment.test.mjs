@@ -496,3 +496,36 @@ test('FT4 und FT8 mit Testsignal, Rufzeichensuche und zwei umschaltbaren Kartenb
         assert.equal(image.readUInt16BE(image.length-2),0xffd9);
     }
 });
+
+test('SSTV, CW, NDB, DCF77 und DGNSS haben vergroesserbare Bilder und Erklaerungen in allen Sprachen', () => {
+    const section = website.split('id="decoder">')[1].split('</section>')[0];
+    assert.ok(website.includes('href="#decoder"'));
+    const context = vm.createContext({window:{}});
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
+    const figures = [...section.matchAll(/<figure>([\s\S]*?)<\/figure>/g)].map(entry => entry[1]);
+    const modes = ['sstv','cw','ndb','dcf77','dgnss'];
+    assert.equal(figures.length, modes.length);
+    for (const mode of modes) {
+        const path = './screenshots/panel-' + mode + '.jpg';
+        const figure = figures.find(item => item.includes('src="' + path + '"'));
+        const key = 'panel' + mode[0].toUpperCase() + mode.slice(1);
+        assert.ok(figure?.includes('href="' + path + '" aria-haspopup="dialog"'), mode);
+        assert.ok(figure.includes('data-i18n="' + key + 'Text"'));
+        assert.ok(figure.includes('data-i18n-alt="' + key + 'Alt"'));
+        const image = readFileSync(new URL(path, root));
+        assert.equal(image.readUInt16BE(0), 0xffd8);
+        assert.equal(image.readUInt16BE(image.length - 2), 0xffd9);
+        assert.ok(image.length > 10000, mode);
+    }
+    for (const [language, copy] of Object.entries(context.window.OpenSDRCopy)) {
+        assert.match(copy.panelSstvText, /14.*PNG/, language);
+        assert.match(copy.panelNdbText, /LHR.*337 kHz.*Lahr/, language);
+        assert.match(copy.panelDcf77Text, /77[.,]5 kHz.*UTC/, language);
+        assert.match(copy.panelDgnssText, /100.*200 bit\/s.*RTCM/, language);
+        assert.match(copy.demo260, /14[.,]230 MHz.*77[.,]5 kHz.*293[.,]5.*284 kHz/, language);
+        assert.match(copy.band260, /1 kHz.*2 GHz/, language);
+        assert.match(copy.filter260, /1 Hz/, language);
+        assert.match(copy.map260, /1[., ]?000.*(Esc|Échap)/, language);
+        assert.doesNotMatch(copy.decoderText, /CW|SSTV|DCF77|DGNSS/, language);
+    }
+});

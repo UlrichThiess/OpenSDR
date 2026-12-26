@@ -1,5 +1,15 @@
 # Änderungen
 
+## 2.6.0 – SSTV, CW, DCF77 und DGNSS
+
+- **SSTV** erkennt 14 analoge Bildformate, zeigt das Bild zeilenweise und speichert auch Teilbilder als PNG. Senderliste und Radioskala enthalten die üblichen Frequenzen.
+- **CW** zeigt Morsezeichen, Tempo, gemessene Tonfrequenz und Qualität. Bei **NDB** in AM gleicht OpenSDR die empfangene Kennung und Frequenz mit der Senderliste ab.
+- **DCF77** zeigt Sekundenmarken, Datum, MEZ oder MESZ und UTC. **DGNSS** liest öffentliche RTCM-2-Korrekturen mit 100 oder 200 bit/s und meldet Übertragungsfehler und Lücken.
+- Die gemeinsame **FT4/FT8-Liste** enthält bis zu 1.000 Meldungen. Empfangsliste und maximierbare Weltkarte teilen den Rufzeichenfilter. Die Weltkugel öffnet die Karte mit den passenden Kontaktlinien.
+- **Bandwahl und Radioskala** enthalten weltweite VLF- und LF-Einträge. Die Bandhilfe nennt Frequenzen und Wellenlängen. Der RSPduo lässt sich über SMA von 1 kHz bis 2 GHz abstimmen.
+- **Filterbreite** ab 1 Hz, verschiebbare Ränder im 2D-Spektrum und Wasserfall, getrennte Hardwarebandbreite, automatische Abtastrate und Speicherung der Filtereinstellungen in Favoriten. Die Empfängereinstellungen sind nach Aufgaben gruppiert.
+- Die [Projektwebseite](https://opensdr.io/#decoder) zeigt fünf vergrößerbare Aufnahmen mit synthetischen Signalen. Die [Installation](INSTALLATION.md#neue-decoder-in-260) beschreibt die integrierten Testsignale.
+
 ## 2.5.0.30 – Freie Filterbreite in allen Betriebsarten
 
 - Die Filterbreite lässt sich bei allen Betriebsarten ab 1 Hz einstellen und speichern. Die Menüvorgaben und die Automatik bleiben erhalten. Die Obergrenze richtet sich nach dem verfügbaren Empfangsbereich.

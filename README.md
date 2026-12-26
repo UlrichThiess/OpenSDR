@@ -8,7 +8,23 @@
 
 OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
 
-### [OpenSDR 2.5.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.5.0) · FT4 und FT8 auf der Weltkarte
+### [OpenSDR 2.6.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.6.0) · SSTV, CW, DCF77 und DGNSS
+
+[Die neuen Decoder mit fünf Bildschirmaufnahmen](https://opensdr.io/#decoder) zeigen, wie aus Funksignalen Bilder, Text, Zeitangaben und Korrekturdaten werden. Die Beispiele verwenden synthetische Signale.
+
+| Betriebsart | Beispiel | Anzeige |
+| --- | --- | --- |
+| [SSTV](OpenSDR/README.md#sstv) | 14,230 MHz | Automatische Erkennung von 14 analogen Bildformaten, zeilenweiser Aufbau und PNG-Export |
+| [CW](OpenSDR/README.md#cw-und-ndb-funkfeuer) | Morsezeichen | Text, Tempo, gemessener Ton und Signalqualität |
+| AM mit NDB | LHR auf 337 kHz | Automatische Zuordnung von Morsekennung und Frequenz zu Lahr im CW-Fenster |
+| [DCF77](OpenSDR/README.md#dcf77) | 77,5 kHz | Sekundenmarken, Datum, MEZ oder MESZ und UTC |
+| [DGNSS](OpenSDR/README.md#dgnss) | 293,5 oder 284 kHz | RTCM-2-Korrekturen mit 100 oder 200 bit/s, nur zur Beobachtung |
+
+**Abstimmung und Filter** · Die Senderliste reicht bis zur Längstwelle. Der RSPduo lässt sich über SMA von 1 kHz bis 2 GHz abstimmen. Die Filterränder lassen sich im 2D-Spektrum und Wasserfall ziehen. Favoriten speichern Softwarefilter und Hardwarebandbreite.
+
+### FT4 und FT8 auf der Weltkarte
+
+Der gemeinsame Filter gilt für die letzten 1.000 Meldungen und die Karte. Ein Klick auf die Weltkugel öffnet die Karte mit den Kontaktlinien des gefilterten Rufzeichens. Ein erneuter Klick auf das Rufzeichen löscht den Filter.
 
 **[FT4 / FT8](https://opensdr.io/#ft4-ft8)** startet beide Decoder auf derselben Frequenz. Die erste Meldung öffnet das Empfangsfenster. FT4 ist violett, FT8 gelb. Der Balken zeigt die beste Synchronisation der letzten acht Sekunden. Ein Klick auf ein Rufzeichen filtert die Liste. Die Suche `FT8 CQ` zeigt alle CQ-Rufe in FT8.
 
@@ -78,11 +94,11 @@ Der Browser prüft die Verfügbarkeit und empfängt Ton und Spektrum direkt vom 
 
 ![KiwiSDR-Auswahl mit freien Plätzen und farbigen Laufzeiten](screenshots/kiwisdr.jpg)
 
-KiwiSDR unterstützt AM, USB, LSB, CW, RTTY, FT4, FT8 und NFM sowie die lokalen Audiofilter. Ein freier Audiokanal garantiert kein Spektrum. Bei ausbleibenden Daten fordert OpenSDR den Wasserfall erneut an.
+KiwiSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, DCF77, DGNSS, FT4, FT8 und NFM sowie die lokalen Audiofilter. Ein freier Audiokanal garantiert kein Spektrum. Bei ausbleibenden Daten fordert OpenSDR den Wasserfall erneut an.
 
 **Bei Zugriffsproblemen** öffnet der gelbe oder rote Button in der Auswahl die Anleitung. HTTPS-Empfänger mit sicheren WebSockets benötigen keine Ausnahme für unsichere Inhalte. Alternativ lässt sich **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und lokal in Chrome öffnen. HTTP bleibt unverschlüsselt.
 
-[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.5.0.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
+[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.6.0.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
 
 ### Verzeichnisstruktur
 
@@ -140,7 +156,23 @@ Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und W�
 
 OpenSDR is a free software-defined radio that runs in a web browser. Public KiwiSDR receivers make it possible to listen to shortwave around the world without a local antenna. For local reception, OpenSDR supports RTL-SDR and the [SDRplay RSPduo](OpenSDR/RSP.md) over USB. The interface is available in German, English, French, Italian, Spanish, Dutch, Polish and Portuguese.
 
-### [OpenSDR 2.5.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.5.0) · FT4 and FT8 on the world map
+### [OpenSDR 2.6.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.6.0) · SSTV, CW, DCF77 and DGNSS
+
+[Five screenshots of the new decoders](https://opensdr.io/?lang=en#decoder) show synthetic signals decoded in the browser.
+
+| Mode | Example | Display |
+| --- | --- | --- |
+| SSTV | 14.230 MHz | Automatic detection of 14 analogue picture formats, progressive display and PNG export |
+| CW | Morse code | Text, speed, measured tone and signal quality |
+| AM with NDB | LHR on 337 kHz | Automatic matching of frequency and Morse identifier to Lahr in the CW window |
+| DCF77 | 77.5 kHz | Second marks, date, Central European time and UTC |
+| DGNSS | 293.5 or 284 kHz | RTCM 2 corrections at 100 or 200 bit/s for monitoring only |
+
+**Tuning and filters** · The station list now reaches VLF. The RSPduo tunes from 1 kHz to 2 GHz on SMA. The filter edges can be dragged in the 2D spectrum and waterfall. Favourites store both software filter width and hardware bandwidth.
+
+### FT4 and FT8 on the world map
+
+The last 1,000 messages share a filter with the map. The globe opens the map with the selected call sign’s contact lines. Clicking the same call sign again clears the filter.
 
 **[FT4 / FT8](https://opensdr.io/?lang=en#ft4-ft8)** starts both decoders on the same dial frequency. The first message opens a shared window with FT4 in purple and FT8 in yellow. The bar shows the best sync match over the last eight seconds. Select a call sign to filter the list or enter `FT8 CQ` to see CQ calls in FT8.
 
@@ -210,11 +242,11 @@ The browser checks availability and receives audio and spectrum data directly fr
 
 ![KiwiSDR list showing free slots and colour-coded response times](screenshots/kiwisdr.jpg)
 
-KiwiSDR supports AM, USB, LSB, CW, RTTY, FT4, FT8 and NFM, along with local audio filters. A free audio channel does not guarantee spectrum data. If the waterfall stops updating, OpenSDR requests it again.
+KiwiSDR supports AM, USB, LSB, CW, RTTY, SSTV, DCF77, DGNSS, FT4, FT8 and NFM, along with local audio filters. A free audio channel does not guarantee spectrum data. If the waterfall stops updating, OpenSDR requests it again.
 
 **Connection problems?** The yellow or red button in the list opens the troubleshooting guide. HTTPS receivers with secure WebSockets need no exception for insecure content. Another option is to download **OpenSDR-Kiwi.html** from the list and open it locally in Chrome. HTTP traffic remains unencrypted.
 
-[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.5.0.zip) · [Release notes](OpenSDR/CHANGELOG.md)
+[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.6.0.zip) · [Release notes](OpenSDR/CHANGELOG.md)
 
 ### Directory layout
 

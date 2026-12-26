@@ -28,6 +28,7 @@
 | 2.3.3 | Weltkarte mit beiden Funkwegen, Tag/Nacht, Locator-Raster und DX-Spots, DX-Cluster, Amateurfunk-Baken und Relaiseingaben |
 | 2.4.0 | RTTY-Decoder mit Abstimmkreuz, WSPR-Empfangswege, Signalanalyse und erweiterte weltweite Senderlisten |
 | 2.5.0 | Gemeinsamer FT4-/FT8-Empfang, Rufzeichensuche, Synchronqualität und Kontakte auf der Weltkarte |
+| 2.6.0 | SSTV, CW mit NDB-Erkennung, DCF77, DGNSS, VLF/LF, einstellbare Filter und gemeinsame FT4/FT8-Filterung auf der Weltkarte |
 
 Ab 2.3.0 bleibt der Standardbranch `main` auf dem letzten freigegebenen Stand. Alle neuen Arbeiten beginnen auf `origin/develop`. Vierstellige Zwischenstände wie `2.3.0.1` ausschließlich auf `develop` veröffentlichen. Die Versionsanzeige der Zwischenstände verlinkt auf diesen Branch. Der Release-Tag bezeichnet dauerhaft die jeweilige Freigabe.
 
