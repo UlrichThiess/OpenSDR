@@ -57,7 +57,7 @@ test('AM, NFM und WFM bleiben beim Wechsel zwischen schmalen und breiten Kanaele
             pcm=left;
         }});
         rx.setSampleRate(rate);
-        const widths=scheme==='WBFM' ? [120000,150000,60000,200000,300000,400000,150000]
+        const widths=scheme==='WBFM' ? [120000,150000,60000,10000,200000,300000,400000,150000]
             : [6000,15000,6000,25000,28000,32000,80000,15000];
         let last;
         for (const width of widths) {

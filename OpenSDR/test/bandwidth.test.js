@@ -47,6 +47,33 @@ function tone(rate, hz, size = 16384) {
         Float32Array.from({length:size}, (_,i)=>Math.sin(omega*i))];
 }
 
+test('WFM erlaubt manuell 10 kHz, Auto bleibt bei 150 kHz', () => {
+    const input = Object.assign(field(), {id:'bandwidth'});
+    const hz = 99500000;
+    assert.equal(selectBandwidth(input,'WBFM',hz),150000);
+    assert.equal(input.filterRange.min,10000);
+    assert.equal(setFilterWidth(input,9999),10000);
+    assert.equal(filterWidth(input),10000);
+    assert.equal(input.options.find(o=>o.value==='10000').textContent,'10 kHz');
+    assert.equal(selectBandwidth(input,'WBFM',hz,10000),10000);
+    assert.equal(setFilterWidth(input,'auto'),150000);
+
+    for (const useFftFilter of [true,false]) {
+        const rate = 2048000;
+        const params = modeParameters(getMode('WBFM'));
+        setAnalogBandwidth(params,10000);
+        const rx = new WfmReceiver(rate,48000,params.mode,{useFftFilter});
+        for (const offset of [1000,15000]) {
+            const [i,q] = tone(rate,offset,32768);
+            rx.demodulate(i.slice(),q.slice(),0);
+            const result = rx.demodulate(i,q,0);
+            const power = result.snr * 10000 / rx.rate;
+            assert.ok(offset === 1000 ? power > .95 : power < .001);
+            assert.ok(result.left.length && result.left.every(Number.isFinite));
+        }
+    }
+});
+
 test('WFM unterdrueckt Traeger bei ±85 kHz mit 120 kHz, laesst sie bei 200 kHz durch', () => {
     const rate = 2048000;
     for (const hz of [-85000,85000]) {

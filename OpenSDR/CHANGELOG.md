@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.5.0.29 – WFM-Filter ab 10 kHz
+
+- Die Filterbreite lässt sich bei WFM bis auf 10 kHz verkleinern. Favoriten speichern auch diese Breite. Die Voreinstellung bleibt bei 150 kHz.
+
 ## 2.5.0.28 – Bündige Auswahlfelder im Signalmenü
 
 - Im Rechtsklick-Menü von Signal-Spektrum und Wasserfall beginnen alle Auswahlfelder und die freie Eingabe der Filterbreite in derselben Spalte. Die Menüs sind etwas breiter und passen sich an schmale Fenster an.

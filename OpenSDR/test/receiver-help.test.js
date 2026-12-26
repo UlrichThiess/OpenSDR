@@ -184,7 +184,7 @@ test('Betriebsarten erklaeren die tatsaechlich angebotenen Filterbandbreiten', (
     assert.deepEqual(buttons, Object.keys(receiverBandwidths).filter(m => !['FT4','FT8'].includes(m)).sort());
     const ft = modeHelp.find(entry => entry.mode === 'FT4/FT8');
     assert.match(explanationText(ft), /\[4\] \[8\]/);
-    const expected = { WBFM: '60 kHz–8 MHz', NBFM: '3 kHz–8 MHz', AM: '3 kHz–8 MHz', USB: '500 Hz–4 MHz', LSB: '500 Hz–4 MHz', CW: '50 Hz–8 MHz', RTTY: '250 Hz–8 MHz', SSTV: '3 kHz–8 MHz', DCF77: '100 Hz–8 MHz', DGNSS: '250 Hz–8 MHz', 'FT4/FT8': '1,8 kHz–4 MHz', DAB: '1,5–2,048 MHz', DVB: '7–8 MHz' };
+    const expected = { WBFM: '10 kHz–8 MHz', NBFM: '3 kHz–8 MHz', AM: '3 kHz–8 MHz', USB: '500 Hz–4 MHz', LSB: '500 Hz–4 MHz', CW: '50 Hz–8 MHz', RTTY: '250 Hz–8 MHz', SSTV: '3 kHz–8 MHz', DCF77: '100 Hz–8 MHz', DGNSS: '250 Hz–8 MHz', 'FT4/FT8': '1,8 kHz–4 MHz', DAB: '1,5–2,048 MHz', DVB: '7–8 MHz' };
     for (const entry of modeHelp) {
         assert.ok(html.includes('data-mode="' + entry.mode + '"'));
         assert.ok(explanationText(entry).includes(expected[entry.mode]), entry.mode);
