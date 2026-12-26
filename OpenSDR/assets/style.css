@@ -530,9 +530,6 @@ main { padding: 6px 0; min-width: 0; }
 #receiver-controls:not([hidden]), #rsp-controls:not([hidden]) { display: contents; }
 #receiver-controls[hidden], .receiver-group[hidden], #hardware-row[hidden] { display: none; }
 #sample-row select, #hardware-row select { font-weight: 500; }
-#plot-menu > label > select { flex-shrink: 0; }
-#plot-menu #bandwidth { width: 184px; }
-#plot-menu { width: 312px; }
 .settings-body .controls-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; border: 0; border-radius: 0; background: none; padding: 0; }
 .settings-body .presets-card { padding: 8px 0 0; margin: 0; border: 0; border-radius: 0; background: none; gap: 7px; }
 .settings-body .presets-card h2 { display: none; }
@@ -818,8 +815,16 @@ main { padding: 6px 0; min-width: 0; }
 .plot-menu > label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; font-size: 12px; }
 .plot-menu > label[hidden] { display: none; }
 .plot-menu select, .plot-menu input[type=number] { width: 140px; min-width: 0; background: #17283c; color: #c6d9e7; border: 1px solid #3b5062; border-radius: 4px; padding: 5px; }
+#plot-menu { width: 312px; --plot-field-width: 140px; }
+#plot-menu:has(> .plot-zoom-label:not([hidden])) { width: 344px; --plot-field-width: 184px; }
+#plot-menu > label:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(var(--plot-field-width), 62%);
+    overflow-wrap: anywhere;
+}
+#plot-menu > label > :is(select, input[type=number]) { width: 100%; }
 .plot-zoom-label { position: relative; }
-#plot-zoom-current { position: absolute; right: 24px; width: 108px; color: #d7e8f1; font-variant-numeric: tabular-nums; pointer-events: none; }
+#plot-zoom-current { position: absolute; grid-column: 2 / 3; left: 8px; right: 24px; top: 50%; transform: translateY(-50%); color: #d7e8f1; font-variant-numeric: tabular-nums; pointer-events: none; }
 .plot-menu .peak-switch, .plot-menu .peak-switch select { color: #ecc45c; }
 .plot-menu > small { display: block; margin-top: 12px; color: #91aebe; font-size: 11px; line-height: 1.4; }
 .settings-menu button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 4px; background: transparent; color: #dfedf5; font-size: 13px; text-align: left; }

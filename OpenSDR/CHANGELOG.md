@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.5.0.28 – Bündige Auswahlfelder im Signalmenü
+
+- Im Rechtsklick-Menü von Signal-Spektrum und Wasserfall beginnen alle Auswahlfelder und die freie Eingabe der Filterbreite in derselben Spalte. Die Menüs sind etwas breiter und passen sich an schmale Fenster an.
+
 ## 2.5.0.27 – Automatische Filterbreite und Signalpegel
 
 - Senderliste und Radioskala übernehmen beim Anklicken die passende Filterbreite. Favoriten behalten ihre gespeicherte Breite.
