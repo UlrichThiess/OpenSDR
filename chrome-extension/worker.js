@@ -2,9 +2,10 @@
 importScripts('scope.js');
 
 function validSender({id,frameId,tab,url}) {
-    return id === chrome.runtime.id && frameId === 0 &&
-        Number.isInteger(tab?.id) && tab.id >= 0 && Number.isInteger(tab.windowId) && tab.windowId >= 0 &&
-        (url === 'about:blank' || isOpenSdrUrl(url) || isOpenSdrUrl(url,true));
+    if (id !== chrome.runtime.id || !Number.isInteger(tab?.id) || tab.id < 0 ||
+        !Number.isInteger(tab.windowId) || tab.windowId < 0) return false;
+    if (frameId === 0) return url === 'about:blank' || isOpenSdrUrl(url) || isOpenSdrUrl(url,true);
+    return Number.isInteger(frameId) && frameId > 0 && isOpenSdrFocusFrame(url);
 }
 
 function status(tabId,text) {
@@ -33,7 +34,7 @@ chrome.runtime.onConnect.addListener(port=>{
         if (!active) return;
         checking = true;
         port.postMessage('check');
-    },150);
+    },50);
     function clear() {
         active = false;
         clearTimeout(timer);
@@ -53,10 +54,11 @@ chrome.runtime.onConnect.addListener(port=>{
         try {
             // Beim Wechsel zu einer anderen Mac-App kann Chrome dasselbe
             // Ereignispaar senden. Dann den Fokus dort belassen.
-            if (message === 'confirm-mac' && !(await chrome.windows.getLastFocused()).focused) return;
-            if (!active) return;
-            const target = await chrome.windows.get(windowId,{populate:true});
-            if (!active || target.focused || target.state === 'minimized' || !['normal','popup'].includes(target.type) ||
+            const [target,foreground] = await Promise.all([
+                chrome.windows.get(windowId,{populate:true}),
+                message === 'confirm-mac' ? chrome.windows.getLastFocused() : null
+            ]);
+            if (!active || (foreground && !foreground.focused) || target.focused || target.state === 'minimized' || !['normal','popup'].includes(target.type) ||
                 !target.tabs?.some(tab => tab.active && tab.id === id)) return;
             const updated = await chrome.windows.update(windowId,{focused:true});
             status(id,updated?.focused ? 'Fenster aktiviert' : 'Fokus angefordert');

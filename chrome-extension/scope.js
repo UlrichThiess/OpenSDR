@@ -11,3 +11,11 @@ function isOpenSdrUrl(address, desktop = false) {
     return url.protocol === 'http:' && ['localhost','127.0.0.1'].includes(url.hostname) &&
         ['4173','5173'].includes(url.port) && (app || url.pathname === page || (!desktop && url.pathname === '/'));
 }
+
+// Nur die eigene leere Hilfsseite im selben Verzeichnis wie die Anwendung.
+function isOpenSdrFocusFrame(address) {
+    let url;
+    try { url = new URL(address); } catch { return false; }
+    return url.protocol !== 'file:' && url.pathname.endsWith('/focus.html') &&
+        isOpenSdrUrl(new URL('index.html',url).href);
+}

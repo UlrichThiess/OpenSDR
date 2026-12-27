@@ -812,7 +812,7 @@ test('Beim Auskoppeln zaehlt der aufgeklappte Inhalt bei Zielbreite, auch nach e
     });
 });
 
-test('Senderliste nutzt nach dem Ablegen nur die volle Hoehe des Zielbildschirms', () => {
+test('Senderliste nutzt beim Auskoppeln und beim Monitorwechsel sofort die volle Hoehe', () => {
     fixture(memory(),state=>{
         const opened = sizedDesktop(state,{availHeight:920,availTop:28,availWidth:1600});
         const panel = state.panels.stations;
@@ -821,13 +821,21 @@ test('Senderliste nutzt nach dem Ablegen nur die volle Hoehe des Zielbildschirms
         Object.assign(list,{className:'station-list',scrollHeight:1890,scrollTop:87});
         panel.querySelector('.panel-content').append(list);
         const drag = mouseDrag(state,'side','stations');
-        drag.fire('pointermove',{clientX:-50,screenX:-70,screenY:-90});
-        const {child} = opened[0];
-        assert.equal(child.fit,undefined);
+        drag.fire('pointermove',{clientX:-50,screenX:850,screenY:400});
+        const {child,features} = opened[0];
+        assert.match(features,/width=300,height=920,left=750,top=28/);
+        child.fit();
+        assert.deepEqual(child.sizes,[[656,920]]);
+        assert.equal(child.screenY,28);
+        drag.fire('pointermove',{clientX:-100,screenX:-70,screenY:-90});
+        assert.ok(child.screenX<0);
         child.screen = {availLeft:-1280,availWidth:1280,availTop:-800,availHeight:750};
+        drag.fire('pointermove',{clientX:-260,screenX:-780,screenY:-400});
+        assert.deepEqual(child.sizes,[[656,920],[656,750]]);
+        assert.equal(child.screenY,-800);
         drag.fire('pointerup',{buttons:0,screenX:-340,screenY:-400});
         child.fit();
-        assert.deepEqual(child.sizes,[[656,750]]);
+        assert.deepEqual(child.sizes,[[656,920],[656,750]]);
         assert.deepEqual([child.screenX,child.screenY],[-656,-800]);
         assert.equal(list.scrollTop,87);
         child.fire('resize');
@@ -876,15 +884,15 @@ test('Auch beim Verlust der Maus-Erfassung nutzt die Senderliste die volle Hoehe
     });
 });
 
-test('Mit Erweiterung wartet OpenSDR auf die eigene Fensterseite und akzeptiert nur deren Meldung',()=>
+test('Auch ohne vorherige Anmeldung der Erweiterung verwendet HTTP die eigene Fensterseite',()=>
     fixture(memory(),async state=>{
         const opened = sizedDesktop(state,{availHeight:900,availTop:36,availWidth:1500});
-        state.root.documentElement.dataset={opensdrDesktop:'1'};
         state.window.location=new URL('http://127.0.0.1:4173/OpenSDR/index.html');
         const drag = mouseDrag(state,'side','stations');
         drag.fire('pointermove',{clientX:-50,screenX:-70,screenY:-90});
         const {child,url} = opened[0];
         assert.equal(url,'desktop.html');
+        assert.match(opened[0].features,/width=300,height=900,/);
         const origin=state.window.location.origin;
         const data='opensdr-desktop-ready';
         state.window.fire('message',{source:child,origin:'https://example.net',data});
@@ -903,7 +911,6 @@ test('Mit Erweiterung wartet OpenSDR auf die eigene Fensterseite und akzeptiert 
 test('Beim direkten Dateistart bleibt die Senderliste im gleichurspruenglichen Fenster',()=>{
     fixture(memory(),state=>{
         const opened = desktopFixture(state);
-        state.root.documentElement.dataset={opensdrDesktop:'1'};
         state.window.location=new URL('file:///OpenSDR/index.html');
         mouseDrag(state,'side','stations').fire('pointerup',{buttons:0,clientX:-3});
         assert.equal(opened[0].url,'about:blank');

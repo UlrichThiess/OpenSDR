@@ -73,11 +73,11 @@ function geometry(node, saved, { rect, minHeight = 0, grab, event, restore }) {
     }
     const area = workArea(window.screen);
     const stations = node.dataset.panel === 'stations';
-    // Beim Ziehen bleibt die Liste handlich. Erst nach dem Ablegen steht
-    // der Zielbildschirm fest. Die Trefferzahl spielt dabei keine Rolle.
+    // Die Liste schon vor dem Laden von desktop.html in voller Hoehe
+    // anfordern. Die Trefferzahl spielt dabei keine Rolle.
     const {width,height} = restore || (stations && area?.width ? {
         width:size(saved?.width ?? rect.width,280),
-        height:event.shiftKey ? area.height : Math.min(size(rect.height,240),area.height-40)
+        height:area.height
     } : measure(size(Number.isFinite(saved?.width) ? saved.width : rect.width || 400,320),
         area ? Math.max(1,area.height-40) : 8192,area?.width || 8192));
     const x = Math.max(0,Math.min(grab?.offsetX ?? width/2,width-20));
@@ -85,6 +85,12 @@ function geometry(node, saved, { rect, minHeight = 0, grab, event, restore }) {
     // Die Browserleiste ist erst nach dem Oeffnen messbar. Negative Koordinaten
     // auf einem links oder oberhalb angeordneten Monitor bleiben erhalten.
     let pointer = event;
+    let listHeight = height;
+    function resizeList(child, width, targetHeight) {
+        listHeight = targetHeight;
+        if (child.outerWidth === width && child.outerHeight === targetHeight) return;
+        try { child.resizeTo?.(width,targetHeight); } catch { /* Chrome begrenzt Bild-in-Bild. */ }
+    }
     const position = (next, child, outerHeight) => {
         if (restore) return restore;
         if (next) pointer = next;
@@ -92,19 +98,25 @@ function geometry(node, saved, { rect, minHeight = 0, grab, event, restore }) {
         const bar = child?.outerHeight ? Math.max(0,Math.min(160,child.outerHeight-child.innerHeight-border)) : 36;
         const bounds = workArea(child?.screen ?? window.screen,pointer);
         const left = Math.round((pointer.screenX ?? x)-x-border);
+        if (stations && bounds) {
+            // Auch waehrend des Ziehens an den neuen Monitor anpassen.
+            if (child && bounds.height !== listHeight) resizeList(child,child.outerWidth,bounds.height);
+            return {left,top:bounds.top};
+        }
         const top = Math.round((pointer.screenY ?? y+bar)-y-bar);
         const total = outerHeight || child?.outerHeight || height+40;
         return {left, top:bounds ? Math.max(bounds.top, Math.min(top,bounds.top+bounds.height-total)) : top};
     };
-    function fit(child, pip, live, byHeight) {
+    function fit(child, pip, live, byHeight, dragging) {
         const frame = Math.max(0,child.outerHeight-child.innerHeight);
         const sides = Math.max(0,child.outerWidth-child.innerWidth);
         const bounds = workArea(child.screen ?? window.screen);
         if (stations && bounds?.width) {
+            if (dragging && !workArea(child.screen ?? window.screen,pointer)) return;
             const width = Math.min(child.outerWidth || child.innerWidth,bounds.width);
             const left = Math.max(bounds.left,Math.min(child.screenX,bounds.left+bounds.width-width));
-            if (!pip) place(child,{left,top:bounds.top});
-            try { child.resizeTo?.(width,bounds.height); } catch { /* Chrome begrenzt Bild-in-Bild. */ }
+            if (!pip && !dragging) place(child,{left,top:bounds.top});
+            resizeList(child,width,bounds.height);
             return;
         }
         const actual = measure(child.innerWidth,Math.max(1,(bounds?.height || 8192)-frame),
@@ -222,7 +234,7 @@ function wireWindowFocus(windows) {
         if (!windows.size || !win || win === hovered || event.buttons || event.pointerType !== 'mouse') return;
         if (event.type === 'pointerover' && event.relatedTarget) return;
         hovered = win;
-        // Die optionale Erweiterung prueft nach 150 ms erneut die Position.
+        // Die optionale Erweiterung prueft den Eintritt nach kurzer Wartezeit.
         // Ein sofortiges focus() wuerde schon beim Ueberqueren ausloesen.
         if (win.document.documentElement?.dataset?.opensdrFocus !== 'extension') activate(win);
     }
@@ -323,12 +335,11 @@ export function createDesktop({ report, canSave }) {
         let frame, pendingStyles = 0, lastWidth, lastHeight;
         const scheduleFit = (live = false) => {
             if (!fit || pendingStyles || frame!=null || child.closed || windows.get(id)?.doc!==doc) return;
-            if (id==='stations' && moving?.active) return;
             frame = child.requestAnimationFrame?.(()=>{
                 frame = null;
                 if (child.closed || windows.get(id)?.doc!==doc || doc.fullscreenElement) return;
                 const byHeight = live && child.innerWidth===lastWidth && child.innerHeight!==lastHeight;
-                fit(child,pip,live,byHeight);
+                fit(child,pip,live,byHeight,moving?.active);
                 lastWidth = child.innerWidth;
                 lastHeight = child.innerHeight;
             });
@@ -422,8 +433,9 @@ export function createDesktop({ report, canSave }) {
             const pip = (restore?.pip ?? event?.shiftKey) && window.documentPictureInPicture;
             if (!pip && (event?.buttons & 1)) moving = followPointer(event,position,()=>dock(id));
             // Beim Dateistart erbt nur about:blank den Ursprung des Hauptfensters.
-            const hosted = !pip && document.documentElement?.dataset?.opensdrDesktop === '1' &&
-                ['http:','https:'].includes(window.location.protocol);
+            // Auch nach einem Neuladen der Erweiterung muss das neue Fenster
+            // seinen eigenen Einstieg haben, wenn der Haupttab noch offen ist.
+            const hosted = !pip && ['http:','https:'].includes(window.location?.protocol);
             // Direkt beim Grenzuebertritt oeffnen, solange die Mausgeste aktiv ist.
             child = pip ? await pip.requestWindow({width,height,preferInitialWindowPlacement:!restore}) :
                 window.open(hosted ? 'desktop.html' : 'about:blank','_blank',`popup=yes,width=${width},height=${height},left=${left},top=${top}`);

@@ -1,7 +1,21 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 (() => {
-    const popup = location.href === 'about:blank' || isOpenSdrUrl(location.href,true);
-    if (window !== window.top || (!popup && !isOpenSdrUrl(location.href))) return;
+    // Nach einem Erweiterungsupdate kann der Empfaenger schon laufen.
+    // Nur die eigene, gleichurspruengliche Hilfsseite direkt im Empfaenger
+    // darf dessen Eingaben beobachten. Das Ziel bleibt der eigene Chrome-Tab.
+    const bridge = window !== window.top;
+    if (bridge) {
+        try {
+            if (window.parent !== window.top || !isOpenSdrFocusFrame(location.href) ||
+                window.frameElement?.id !== 'opensdr-focus-frame' ||
+                new URL('focus.html',window.parent.location.href).href !== location.href ||
+                !isReceiver(window.parent)) return;
+        } catch { return; }
+    }
+    const host = bridge ? window.parent : window;
+    const doc = host.document;
+    const popup = host.location.href === 'about:blank' || isOpenSdrUrl(host.location.href,true);
+    if (!popup && !isOpenSdrUrl(host.location.href)) return;
 
     function isReceiver(win) {
         return win && !win.closed && win === win.top && isOpenSdrUrl(win.location.href) &&
@@ -10,11 +24,26 @@
     }
 
     function belongsToOpenSdr() {
-        if (!popup) return isReceiver(window);
+        if (!popup) return isReceiver(host);
         try {
-            return (location.href === 'about:blank' || isOpenSdrUrl(location.href,true)) && isReceiver(window.opener) &&
-                document.querySelector('body.desktop-host > .dock-panel[data-panel], body.desktop-host > dialog#muf-dialog[open]');
+            return (location.href === 'about:blank' || isOpenSdrUrl(location.href,true)) && isReceiver(host.opener) &&
+                doc.querySelector('body.desktop-host > .dock-panel[data-panel], body.desktop-host > dialog#muf-dialog[open]');
         } catch { return false; } // Der Oeffner hat die Seite gewechselt.
+    }
+
+    function connectReceiver() {
+        // Das neue Popup hat bereits das aktuelle Inhaltsskript. Die
+        // Hilfsseite nur laden, wenn der alte Tab noch keines hat.
+        const opener = host.opener;
+        if (!opener || !/^https?:/.test(opener.location.href)) return;
+        const main = opener.document;
+        if (!main.dispatchEvent(new Event('opensdr-focus-check',{cancelable:true}))) return;
+        const frame = main.createElement('iframe');
+        frame.id = 'opensdr-focus-frame';
+        frame.hidden = true;
+        frame.src = new URL('focus.html',opener.location.href).href;
+        main.getElementById(frame.id)?.remove();
+        main.body.append(frame);
     }
 
     const mac = /^mac/i.test(navigator.userAgentData?.platform || navigator.platform);
@@ -31,8 +60,8 @@
         // Leave erst nach der Bewegung zu, auch mit anderer Position.
         // Bei gleichem Zeitpunkt muss es derselbe Bildpunkt sein.
         if (mac && event.isTrusted && !event.buttons && lastMove &&
-            event.clientX >= 0 && event.clientX < window.innerWidth &&
-            event.clientY >= 0 && event.clientY < window.innerHeight) {
+            event.clientX >= 0 && event.clientX < host.innerWidth &&
+            event.clientY >= 0 && event.clientY < host.innerHeight) {
             const duplicate = event.timeStamp === lastMove.timeStamp &&
                 Math.floor(event.clientX) === lastMove.x && Math.floor(event.clientY) === lastMove.y;
             if (event.timeStamp < lastMove.timeStamp || duplicate) {
@@ -58,8 +87,7 @@
     function unregister() {
         leave();
         registered = false;
-        delete document.documentElement.dataset.opensdrFocus;
-        delete document.documentElement.dataset.opensdrDesktop;
+        delete doc.documentElement.dataset.opensdrFocus;
     }
 
     function register() {
@@ -67,18 +95,20 @@
         try {
             mounted?.disconnect();
             registered = true;
-            const data = document.documentElement.dataset;
+            const data = doc.documentElement.dataset;
             data.opensdrFocus = 'extension';
-            if (!popup) data.opensdrDesktop = '1';
             chrome.runtime.sendMessage('opensdr-ready').catch(unregister);
-        } catch { unregister(); }
+        } catch { unregister(); return; }
+        if (popup) {
+            try { connectReceiver(); } catch { /* Der Haupttab wurde bereits geschlossen. */ }
+        }
     }
 
     function enter(event) {
-        if (!event.isTrusted || (event.pointerType && event.pointerType !== 'mouse') || event.buttons) return;
+        if (!chrome.runtime?.id || !event.isTrusted || (event.pointerType && event.pointerType !== 'mouse') || event.buttons) return;
         if (!registered) register();
-        if (!registered || document.hidden) return;
-        if (document.hasFocus()) {
+        if (!registered || doc.hidden) return;
+        if (doc.hasFocus()) {
             // Bei schneller Rueckkehr kann das andere Fenster nach dem
             // kuenstlichen Leave keinen zweiten Austritt mehr melden.
             if (mac && event.type === 'pointerover' && !event.relatedTarget) {
@@ -99,28 +129,37 @@
             });
             port.onMessage.addListener(message=>{
                 if (current !== port) return;
-                if (message === 'check' && !document.hidden && !document.hasFocus() && belongsToOpenSdr()) {
+                if (message === 'check' && !doc.hidden && !doc.hasFocus() && belongsToOpenSdr()) {
                     port.postMessage(macExit ? 'confirm-mac' : 'confirm');
                 } else leave();
             });
         } catch { unregister(); }
     }
 
+    if (!popup) doc.addEventListener('opensdr-focus-check',event=>{
+        if (!chrome.runtime?.id) return;
+        if (!registered) register();
+        if (registered) event.preventDefault();
+    });
     // Beim Laden kann der Empfaenger noch starten oder das Fenster leer sein.
-    document.addEventListener('DOMContentLoaded',()=>{
+    if (bridge) register();
+    else doc.addEventListener('DOMContentLoaded',()=>{
         register();
-        if (popup && !registered && document.body?.dataset.opensdrWindow === 'popup') {
-            // Der Oeffner setzt die Ansicht erst nach dem Laden ein.
+        if (registered) return;
+        // Beide Ansichten koennen erst nach DOMContentLoaded entstehen.
+        const root = popup ? (doc.body?.dataset.opensdrWindow === 'popup' && doc.body) :
+            doc.querySelector('.app-shell > header.topbar #connect') && doc.querySelector('.app-shell > main');
+        if (root) {
             mounted = new MutationObserver(register);
-            mounted.observe(document.body,{childList:true});
+            mounted.observe(root,{childList:true,subtree:!popup});
         }
     },{once:true});
-    window.addEventListener('pageshow',register);
-    for (const type of ['pointerover','pointermove','mouseover','mousemove']) window.addEventListener(type,enter,true);
-    for (const type of ['pointerout','mouseout']) window.addEventListener(type,outside,true);
+    host.addEventListener('pageshow',register);
+    for (const type of ['pointerover','pointermove','mouseover','mousemove']) host.addEventListener(type,enter,true);
+    for (const type of ['pointerout','mouseout']) host.addEventListener(type,outside,true);
     for (const type of ['pointerdown','mousedown','pointercancel','dragstart','pagehide']) {
-        window.addEventListener(type,leave,true);
+        host.addEventListener(type,leave,true);
     }
-    window.addEventListener('focus',leave);
-    document.addEventListener('visibilitychange',leave);
+    host.addEventListener('focus',leave);
+    doc.addEventListener('visibilitychange',leave);
 })();
