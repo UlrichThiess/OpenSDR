@@ -2,7 +2,7 @@
 import { FilteredRtlSource } from './rtl-filter.js';
 import { RTL2832U } from '@jtarrio/webrtlsdr/rtlsdr.js';
 import { receiverKey } from './receiver-profiles.js';
-import { RSP_FILTERS, isRspDuo } from './rsp-usb.js';
+import { RSP_FILTERS, isRspDuo, rspBootloader } from './rsp-usb.js';
 
 // Die RTL-IDs entsprechen den unterstuetzten Geraeten von Web RTL-SDR 3.0.7.
 export const USB_FILTERS = [{ vendorId: 0x0bda, productId: 0x2832 }, { vendorId: 0x0bda, productId: 0x2838 }, ...RSP_FILTERS];
@@ -31,6 +31,10 @@ export class UsbReceiverProvider {
         const matches = devices.filter(device => receiverKey(device, usbReceiverType(device)) === selected);
         if (matches.length === 1) return matches[0];
         return devices.length === 1 ? devices[0] : null;
+    }
+    prepareDevice(device) {
+        // Erst nach dem Firmware-Neustart das Profil anhand der endgueltigen Seriennummer laden.
+        return isRspDuo(device) && rspBootloader(device) ? this.rsp.prepareDevice(device) : device;
     }
     useDevice(device) {
         const kind = usbReceiverType(device);

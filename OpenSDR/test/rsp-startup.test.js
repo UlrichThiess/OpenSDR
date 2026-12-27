@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp } from '../src/rsp-usb.js';
+import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, rspBootloader } from '../src/rsp-usb.js';
 import { RspSource } from '../src/rsp-source.js';
 import { ConsoleDiagnostics } from '../src/console-diagnostics.js';
 
@@ -139,7 +139,7 @@ for (const mode of ['start', 'read', 'tune', 'persistent', 'reboot-fails', 'lost
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
-    vm.runInNewContext(code, { self, consoleDiagnostics: new ConsoleDiagnostics({ logger: {} }), navigator: { usb: usbApi }, RspUsbTransport, RspStreamBuffer, openRsp, sameRsp,
+    vm.runInNewContext(code, { self, consoleDiagnostics: new ConsoleDiagnostics({ logger: {} }), navigator: { usb: usbApi }, RspUsbTransport, RspStreamBuffer, openRsp, sameRsp, rspBootloader,
         restartRspFirmware: d => restartRspFirmware(d, usbApi), importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 2, antenna: 0, lna: 3, gr: 40, automatic: true };
     const source = new RspSource(() => config, worker);
@@ -230,7 +230,7 @@ test(`Tunerwechsel nach ${recoverFirst ? 'wiederhergestelltem' : 'normalem'} Sta
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
-    vm.runInNewContext(code, { self, consoleDiagnostics: new ConsoleDiagnostics({ logger: {} }), navigator: { usb: usbApi }, RspUsbTransport, RspStreamBuffer, openRsp, sameRsp,
+    vm.runInNewContext(code, { self, consoleDiagnostics: new ConsoleDiagnostics({ logger: {} }), navigator: { usb: usbApi }, RspUsbTransport, RspStreamBuffer, openRsp, sameRsp, rspBootloader,
         restartRspFirmware: d => restartRspFirmware(d, usbApi), importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true,
         bias: false, fmNotch: true, dabNotch: false, amNotch: false };
@@ -303,7 +303,7 @@ test('USB-Timeout beim WASM-Start wartet auf Close und bewahrt die erste Fehlerm
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
     vm.runInNewContext(code, { self, consoleDiagnostics: new ConsoleDiagnostics({ logger: {} }), navigator: { usb: { getDevices: async () => [device] } },
-        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
+        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, rspBootloader, importScripts: () => {}, URL, Float32Array });
     const source = new RspSource(() => ({ tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true }), worker);
     try {
         await source.rpc('open', { identity: { serialNumber: 'timeout-test' }, base: 'https://example.test/vendor/openrsp/' });
@@ -409,7 +409,7 @@ test('Tunerwechsel 1-2-1 startet USB-Sitzung neu und vertraegt wartende IQ-Auftr
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
     vm.runInNewContext(code, { self, consoleDiagnostics: new ConsoleDiagnostics({ logger: {} }), navigator: { usb: { getDevices: async () => [device] } },
-        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
+        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, rspBootloader, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true, bias: false, fmNotch: false, dabNotch: false, amNotch: false };
     const source = new RspSource(() => config, worker);
     try {
@@ -535,7 +535,7 @@ async function timeoutReceiver({ rate=2048000, disconnectProbe=false, prepareFai
     self.postMessage = data => worker.onmessage({ data });
     const code = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
     vm.runInNewContext(code, { self, APP_VERSION:'test', consoleDiagnostics: new ConsoleDiagnostics({ logger: {} }), navigator: { usb: usbApi },
-        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
+        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, rspBootloader, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 2, antenna: 0, lna: 3, gr: 40, automatic: true, bias: true, fmNotch: false, dabNotch: true, amNotch: false };
     const events = [];
     const source = new RspSource(() => config, worker, event=>events.push(event));

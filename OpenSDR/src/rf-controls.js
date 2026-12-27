@@ -37,7 +37,7 @@ export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate 
     const automatic = () => usb() && !digital() && auto.checked;
     // Ein Ratenwechsel darf den gezoomten Frequenzausschnitt nicht nochmals skalieren.
     const reference = () => automatic() ? Number(rates().at(-1)) : Number(rate.value);
-    const maxFactor = () => automatic() ? maxRfZoom(reference()) : 32;
+    const maxFactor = () => maxRfZoom(reference());
     const channel = (mode = state.mode, width = filterWidth(software), hz = state.hz) =>
         channelSpan(mode === 'SSTV' ? sstvScheme(hz) : mode, width || 0);
     const kiwi = () => $('source').value.startsWith('kiwi:');

@@ -2,7 +2,7 @@ import { rfFrequencyBounds, rfFrequencyViewport } from './rf-frequency.js';
 
 // Zwischenstufen auf der logarithmischen Zoomskala zur naechsten Stufe runden.
 export function resolutionForZoom(factor) {
-    return [1024, 2048, 4096, 4096, 8192, 16384][Math.max(0, Math.min(5, Math.round(Math.log2(factor))))];
+    return [1024, 2048, 4096, 4096, 8192, 16384, 32768][Math.max(0, Math.min(6, Math.round(Math.log2(factor))))];
 }
 
 export function createRfZoom(state, onChange, maxFactor = () => 32) {
@@ -14,7 +14,7 @@ export function createRfZoom(state, onChange, maxFactor = () => 32) {
     let target = null, lastFrame = null, manualResolution = false;
     const clamp = level => Math.max(0, Math.min(Math.log2(maxFactor()), level));
     const setLevel = (level, center = false) => {
-        const zoom = 2 ** clamp(level);
+        const zoom = Math.min(maxFactor(), 2 ** clamp(level));
         const limit = .5 - .5 / zoom;
         apply({ zoom, frequencyOffset: center ? 0 : Math.max(-limit, Math.min(limit, state.frequencyOffset || 0)) });
     };

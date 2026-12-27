@@ -27,8 +27,8 @@ export function hardwareWidth(source, manual, span) {
     return widths.find(width => width >= span) ?? widths.at(-1);
 }
 
-// Bis zur bisherigen kleinsten Darstellung (1,024 MS/s bei 32-fachem Zoom).
-export const maxRfZoom = reference => Math.max(32, reference / 32000);
+// Gleicher 1-kHz-Ausschnitt fuer CW bei fester und automatischer Abtastrate.
+export const maxRfZoom = reference => Math.max(1, reference / 1000);
 
 // Bei einem verschobenen Fenster muss auch der weiter entfernte Rand in die FFT passen.
 export function windowSpan(center, bounds) {

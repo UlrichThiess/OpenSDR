@@ -13,7 +13,7 @@ Die Installation mit Git aktualisieren. Auf dem Mac startet `zsh Start.command` 
 5. Einen bekannten starken UKW-Sender einstellen, WFM wählen und starten. Im Empfängerfenster stehen gemessener und benötigter USB-Durchsatz. Die Browserkonsole meldet Paketlücken.
 6. Stoppen/Neustarten, Abstimmen, Tuner 2 mit passend angeschlossener Antenne und anschließend 4/6/8/10 MS/s testen. Bitte Fehlermeldung, Betriebssystem, Browser, Abtastrate und Paketlücken nennen.
 
-Beim ersten Start wird bei Bedarf die mitgelieferte freie Firmware in den flüchtigen RAM geladen. Sie ist nach Trennen der Stromversorgung wieder weg. Nach USB-Neuanmeldung kann der Browser eine erneute Geräteauswahl verlangen. Es wird kein EEPROM beschrieben.
+Beim ersten Start wird bei Bedarf die mitgelieferte freie Firmware in den flüchtigen RAM geladen. Sie ist nach Trennen der Stromversorgung wieder weg. Dauert der Vorgang länger als eine Sekunde, erscheint die abgedunkelte Ladeanzeige. Nach dem Neustart wartet OpenSDR bis zu 30 Sekunden auf die USB-Neuanmeldung. Bei eindeutiger Zuordnung läuft der Empfangsstart automatisch weiter. Fehlt die Freigabe, lässt sich der RSPduo nach drei Sekunden direkt über **USB-Gerät auswählen** freigeben. Ein erneuter Klick auf **Empfang starten** entfällt. Es wird kein EEPROM beschrieben.
 
 ## Frequenzwechsel
 

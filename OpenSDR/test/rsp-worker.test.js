@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { RspSource } from '../src/rsp-source.js';
-import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp } from '../src/rsp-usb.js';
+import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, rspBootloader } from '../src/rsp-usb.js';
 
 const workerCode = readFileSync(new URL('../src/rsp-worker.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
 async function receiver({ failReopen = false, channelGap = false } = {}) {
@@ -58,7 +58,7 @@ async function receiver({ failReopen = false, channelGap = false } = {}) {
     const worker = { postMessage: data => self.onmessage({ data }), terminate: () => {} };
     self.postMessage = data => worker.onmessage({ data });
     vm.runInNewContext(workerCode, { self, consoleDiagnostics, console: { warn: (...args) => warnings.push(args) }, navigator: { usb: { getDevices: async () => [device] } },
-        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, importScripts: () => {}, URL, Float32Array });
+        RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, rspBootloader, importScripts: () => {}, URL, Float32Array });
     const config = { tuner: 1, antenna: 0, lna: 3, gr: 40, automatic: true, bias: false, fmNotch: false, dabNotch: false, amNotch: false };
     const reports=[];
     const source = new RspSource(() => config, worker, null, m=>{ if (m) reports.push(m); });

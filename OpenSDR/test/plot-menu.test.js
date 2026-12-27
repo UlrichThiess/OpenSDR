@@ -5,7 +5,7 @@ import { initAudioFrequencyPlots } from '../src/audio-frequency.js';
 import { createRfZoom } from '../src/plot-zoom.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
 
-function fixture(run) {
+function fixture(run, maxFactor) {
     const savedGlobals = { document: globalThis.document, window: globalThis.window, Option: globalThis.Option };
     class Element {
         constructor() { this.listeners = {}; this.children = []; this.attributes = {}; this.style = {}; this.tabIndex = -1; this.dataset = {}; }
@@ -55,7 +55,7 @@ function fixture(run) {
     document.addEventListener('change', save);
     try {
         const audio = initAudioFrequencyPlots(save);
-        const rf = createRfZoom(state, save);
+        const rf = createRfZoom(state, save, maxFactor);
         const controls = initPlotMenu({ ...rf, 'audio-spectrum': audio.spectrum, 'audio-waterfall': audio.waterfall });
         const open = (id, values = {}) => elements[id].parentElement.fire('contextmenu', { target: elements[id], clientX: 630, clientY: 470, ...values });
         run({ elements, menu, document, window, open, snapshot, plot: rf.spectrum, refresh: controls.refresh, stored: () => stored, writes: () => writes, setAudioRange: bounds => { elements['audio-frequency-min'].value = bounds.min; elements['audio-frequency-max'].value = bounds.max; } });
@@ -175,4 +175,21 @@ test('Sechs Zoomvorgaben und aktueller freier Faktor in beiden HF-Menues', () =>
         assert.equal(elements['plot-zoom'].value, '5');
         assert.equal(elements['plot-zoom-current'].hidden, true);
     });
+});
+
+test('Auch die letzte Zoomstufe zwischen zwei Zweierpotenzen ist im Kontextmenue erreichbar', () => {
+    let factor = 8000;
+    fixture(({ elements, open, plot, refresh }) => {
+        open('spectrum');
+        const select = elements['plot-zoom'];
+        for (factor of [8000, 6000, 10000, 1024]) {
+            refresh();
+            const last = select.children.at(-1);
+            assert.equal(last.value, String(Math.log2(factor)));
+            select.value = last.value;
+            select.fire('change');
+            for (let frame = 0; frame < 250 && plot.moving; frame++) plot.advance(frame * 16);
+            assert.ok(Math.abs(plot.getFactor() - factor) < 1e-8);
+        }
+    }, () => factor);
 });

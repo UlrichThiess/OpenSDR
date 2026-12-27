@@ -52,13 +52,13 @@ test('Web RTL-SDR stimmt PLL und ZF gemeinsam ab und stellt das Filter nach Dire
     }
 });
 
-test('Automatische Abtastrate behaelt den 32-kHz-Ausschnitt bei beiden Geraeten auch nach dem Laden',()=>{
+test('Automatische Abtastrate behaelt den 1-kHz-Ausschnitt bei beiden Geraeten auch nach dem Laden',()=>{
     for (const [kind,rate] of [['rtl',2400000],['sdrplay',10000000]]) {
         const state = { zoom: 1, frequencyOffset: 0 };
         const { spectrum, waterfall } = createRfZoom(state,()=>{},()=>maxRfZoom(rate));
         spectrum.setZoom(20);
         const center = 9000000;
-        assert.deepEqual(waterfall.bounds(center,rate),{min:center-16000,max:center+16000});
+        assert.deepEqual(waterfall.bounds(center,rate),{min:center-500,max:center+500});
         const controls = { 'usb-receiver':kind, 'hardware-bandwidth':'0', zoom:spectrum.getZoom() };
         assert.equal(normalizePreferences({controls}).controls.zoom,controls.zoom);
         waterfall.setBounds({min:center-5000,max:center+45000},center,rate);

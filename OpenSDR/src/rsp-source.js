@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { APP_VERSION } from './version.js';
-import { RSP_FILTERS, RSP_RATES, isRspDuo, sameRsp, rspIdentity, prepareRsp, deadline } from './rsp-usb.js';
+import { RSP_FILTERS, RSP_RATES, isRspDuo, sameRsp, rspIdentity, rspBootloader, prepareRsp, deadline } from './rsp-usb.js';
 
 export class RspProvider {
     constructor(getConfig, onDevice = () => {}, usb = globalThis.navigator?.usb) {
@@ -35,17 +35,28 @@ export class RspProvider {
     async getDevice() {
         const selected = this.selection ? await this.selection : this.device;
         if (selected) {
-            const known = (await this.usb.getDevices()).filter(device => sameRsp(device, rspIdentity(selected)));
+            const identity = rspIdentity(selected);
+            const known = (await this.usb.getDevices()).filter(device => sameRsp(device, identity));
+            // WebUSB kann den abgemeldeten ROM-Lader noch kurz mit auflisten.
+            const ready = known.filter(device => !rspBootloader(device));
+            if (ready.length === 1) { this.device = ready[0]; return this.device; }
             if (known.length === 1) { this.device = known[0]; return this.device; }
         }
         this.device = null; this.selection = null;
         // Hier fehlt die Benutzeraktion. Niemals nachtraeglich einen Dialog oeffnen.
         throw new Error('Bitte „Empfang starten“ anklicken und RSPduo erneut freigeben.');
     }
+    async prepareDevice(device) {
+        const loading = this.beginFirmware?.();
+        try {
+            const base = new URL('vendor/openrsp/', document.baseURI).href;
+            return await prepareRsp(device, base, this.usb, fetch, loading);
+        } finally { loading?.close(); }
+    }
     async get() {
         const device = await this.getDevice();
+        if (rspBootloader(device)) this.useDevice(await this.prepareDevice(device));
         const base = new URL('vendor/openrsp/', document.baseURI).href;
-        this.identity = await prepareRsp(device, base, this.usb); this.onDevice(this.identity);
         const source = new RspSource(this.getConfig, new Worker(new URL('assets/rsp-worker.js?v='+APP_VERSION, document.baseURI)), this.onRecovery, this.onThroughput);
         try { await source.rpc('open', { identity: this.identity, base }); return source; }
         catch (error) { await source.close().catch(() => {}); throw error; }

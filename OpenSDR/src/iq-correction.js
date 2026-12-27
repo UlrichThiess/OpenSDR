@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { RTL_MAX_HZ, frequencyWarning } from './frequency.js';
 import { FrequencyShifter } from '@jtarrio/signals/dsp/filters.js';
+import { ZoomSpectrum } from './zoom-spectrum.js';
 import { Spectrum } from '@jtarrio/signals/demod/spectrum.js';
 
 // DC vor dem Zurueckmischen entfernen. Der echte AM-/CW-Traeger liegt dadurch
@@ -116,6 +117,7 @@ export class DcCorrectedSource {
 }
 
 export class CorrectedSpectrum extends Spectrum {
+    zoom = new ZoomSpectrum();
     sampleVersion = 0;
     sampleTime = 0;
     sampleRate = 0;
@@ -128,6 +130,10 @@ export class CorrectedSpectrum extends Spectrum {
         this.frameRate = this.sampleRate;
         this.offset = block.data?.iqOffset || 0;
         super.receiveSamples(block);
+        if (this.view) {
+            const { span, offset } = this.view();
+            this.zoom.receive(block, this.sampleRate, this.size, span, offset);
+        }
         this.sampleVersion++;
         // Nur tatsaechlich empfangene IQ-Zeit in Millisekunden fortschreiben.
         if (this.sampleRate > 0) this.sampleTime += block.I.length / this.sampleRate * 1000;

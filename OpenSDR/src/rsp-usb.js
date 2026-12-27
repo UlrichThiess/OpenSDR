@@ -8,6 +8,8 @@ export const RTL_RATES = ['1024000', '2048000', '2400000'];
 export const isRspDuo = device => device.vendorId === 0x1df7 && device.productId === 0x3020;
 export const rspIdentity = device => ({ serialNumber: device.serialNumber || '', vendorId: device.vendorId, productId: device.productId });
 export const sameRsp = (device, identity) => isRspDuo(device) && (device.serialNumber || '') === identity.serialNumber;
+// bcdDevice 0x0200 kennzeichnet den ROM-Lader des RSPduo.
+export const rspBootloader = d => d.deviceVersionMajor === 2 && !d.deviceVersionMinor && !d.deviceVersionSubminor;
 export function rspLnaMax(hz, tuner, antenna) {
     return hz < 60000000 ? tuner === '1' && antenna === 'hiz' ? 4 : 6 : hz >= 1000000000 ? 8 : 9;
 }
@@ -74,7 +76,7 @@ async function reclaimRsp(previous, usb, stage, notify, restartError) {
         if (next && !stale.has(next) && (!firmware || next !== previous)) {
             if (!firmware && !identity.serialNumber && next !== previous)
                 throw new Error('RSPduo nach ' + phase + ' nicht eindeutig verfügbar.');
-            if (next.deviceVersionMajor === 2) throw new Error('RSPduo benötigt nach ' + phase + ' erneut Firmware. Empfang erneut starten.');
+            if (rspBootloader(next)) throw new Error('RSPduo benötigt nach ' + phase + ' erneut Firmware. Empfang erneut starten.');
             attempts++;
             let probing = false;
             try {
@@ -106,12 +108,69 @@ async function reclaimRsp(previous, usb, stage, notify, restartError) {
     throw new Error('RSPduo nach ' + phase + ' nicht erneut freigegeben. Bitte „Empfang starten“ anklicken und RSPduo auswählen.' +
         (restartError ? ' ' + restartError.message : ''));
 }
-export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fetch) {
+// Vorhandene andere Empfaenger bei der Neuanmeldung nie automatisch uebernehmen.
+export async function waitForRsp(previous, before, usb, loading) {
+    const identity = rspIdentity(previous);
+    const start = Date.now(), until = start + 30000;
+    const timeout = 'Firmware geladen. RSPduo nicht eindeutig verfügbar. USB-Freigabe prüfen und Empfang erneut starten.';
+    let wake, selection, offered = false;
+    const changed = event => { if (isRspDuo(event.device)) wake?.(); };
+    usb.addEventListener?.('connect', changed);
+    usb.addEventListener?.('disconnect', changed);
+    try {
+        while (Date.now() < until || selection) {
+            if (selection) {
+                // Nur der ausdrueckliche Klick darf einen neuen WebUSB-Dialog starten.
+                const chosen = await selection;
+                selection = null;
+                if (chosen && isRspDuo(chosen) && !rspBootloader(chosen)) return chosen;
+            }
+            let devices;
+            try {
+                devices = (await deadline(usb.getDevices(), Math.max(1, until - Date.now()), timeout)).filter(isRspDuo);
+            } catch (error) {
+                if (!['NetworkError', 'NotFoundError'].includes(error.name)) throw error;
+                devices = [];
+            }
+            if (selection) continue;
+            const ready = devices.filter(d => !rspBootloader(d));
+            const matches = ready.filter(d => sameRsp(d, identity));
+            if (matches.length === 1 && identity.serialNumber) return matches[0];
+            // Manche ROM-Lader melden keine Seriennummer. Nur bei genau einem
+            // Geraet vor und nach dem Neustart ist diese Zuordnung eindeutig.
+            if (before.length === 1 && sameRsp(before[0], identity) && devices.length === 1 && ready.length === 1) {
+                const next = ready[0];
+                if (!identity.serialNumber || !next.serialNumber || identity.serialNumber.trim() === next.serialNumber.trim()) return next;
+            }
+            if (!offered && Date.now() - start >= 3000 && loading && usb.requestDevice) {
+                offered = true;
+                loading.offerSelection(() => {
+                    if (selection) return;
+                    selection = usb.requestDevice({ filters: RSP_FILTERS }).catch(error => {
+                        if (error.name !== 'NotFoundError') throw error;
+                        return null;
+                    });
+                    selection.catch(() => {});
+                    wake?.();
+                });
+            }
+            if (!selection) await new Promise(resolve => {
+                const timer = setTimeout(resolve, Math.min(200, Math.max(0, until - Date.now())));
+                wake = () => { clearTimeout(timer); resolve(); };
+            });
+            wake = null;
+        }
+        throw new Error(timeout);
+    } finally {
+        usb.removeEventListener?.('connect', changed);
+        usb.removeEventListener?.('disconnect', changed);
+    }
+}
+
+export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fetch, loading) {
     if (!isRspDuo(device)) throw new Error('Nur RSPduo wird derzeit unterstützt.');
-    const identity = rspIdentity(device);
-    // Ein betriebsbereites Geraet ausschliesslich im Worker oeffnen. Das zusaetzliche
-    // Claim/Close im Hauptthread wird nur zum Laden der ROM-Firmware benoetigt.
-    if (device.deviceVersionMajor !== 2 || device.deviceVersionMinor !== 0 || device.deviceVersionSubminor !== 0) return identity;
+    if (!rspBootloader(device)) return device;
+    const before = (await deadline(usb.getDevices?.() ?? [], 5000, 'RSPduo-Geräteabfrage dauert zu lange.')).filter(isRspDuo);
     let closing;
     const close = () => closing ||= device.close();
     await openRsp(device);
@@ -131,13 +190,7 @@ export async function prepareRsp(device, base, usb = navigator.usb, fetcher = fe
         // Beim CPU-Neustart bricht die USB-Verbindung erwartungsgemaess ab.
         await out(0x40, 1).catch(() => {});
     } finally { await close().catch(() => {}); }
-    const until = Date.now() + 15000;
-    while (Date.now() < until) {
-        const devices = (await usb.getDevices()).filter(d => sameRsp(d, identity) && d.deviceVersionMajor !== 2);
-        if (devices.length === 1) return rspIdentity(devices[0]);
-        await new Promise(resolve => setTimeout(resolve, 200));
-    }
-    throw new Error('Firmware geladen. Bitte „Empfang starten“ erneut anklicken und RSPduo freigeben.');
+    return waitForRsp(device, before, usb, loading);
 }
 
 export async function restartRspFirmware(device, usb = navigator.usb, recoverControl = false, notify) {

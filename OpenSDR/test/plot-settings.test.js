@@ -43,7 +43,7 @@ test('Teilimport betrifft nur die angegebene Fenster-Einstellung; Defaults und u
         assert.deepEqual(loaded.preferences.controls, { ...current.preferences.controls, ...patch });
     }
     const controls = normalizePreferences({ controls: { 'waterfall-zoom': 999, 'audio-averaging': 'invalid', 'audio-peak-hold': '-1', 'audio-waterfall-speed': 'warp' } }).controls;
-    assert.equal(controls.zoom, 5); assert.equal(Object.hasOwn(controls, 'waterfall-zoom'), false);
+    assert.equal(controls.zoom, Math.log2(Number(controls['sample-rate']) / 1000)); assert.equal(Object.hasOwn(controls, 'waterfall-zoom'), false);
     assert.equal(controls['audio-averaging'], '0.3'); assert.equal(controls['audio-peak-hold'], 'off');
     assert.equal(controls['audio-waterfall-speed'], 'normal');
     assert.equal(normalizePreferences({}).controls['waterfall-speed'], 'normal');

@@ -1,7 +1,7 @@
 import { APP_VERSION } from './version.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
-import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp } from './rsp-usb.js';
+import { RspUsbTransport, RspStreamBuffer, openRsp, restartRspFirmware, sameRsp, rspBootloader } from './rsp-usb.js';
 let module, device, usb, config, frequency, rate, running = false, offset = 0, available = 0, queue = Promise.resolve(), failure, recovered = false;
 let gainAtInput, lastSample, breaks = [], deliveredGaps = 0;
 let streamRecovered = false, stableSamples = 0, stream, restarts = 0;
@@ -200,9 +200,9 @@ async function read(length) {
 async function handle(type, value) {
     if (failure && type !== 'close') throw failure;
     if (type === 'open') {
-        const devices = (await navigator.usb.getDevices()).filter(d => sameRsp(d, value.identity));
+        const devices = (await navigator.usb.getDevices()).filter(d => sameRsp(d, value.identity) && !rspBootloader(d));
         if (devices.length !== 1) throw new Error('RSPduo nicht eindeutig gefunden. Gerät erneut auswählen.');
-        device = devices[0]; await openRsp(device);
+        device = devices[0]; await openRsp(device, navigator.usb);
         for (const type of ['disconnect','connect']) {
             navigator.usb.addEventListener?.(type,event=>{
                 if (sameRsp(event.device,value.identity)) reportRecovery(type,'usb');

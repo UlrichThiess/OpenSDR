@@ -18,10 +18,10 @@ export function initPlotMenu(plots) {
     let active = null, origin = null;
     const refresh = () => {
         if (zoom.parentElement.hidden) return;
-        const count = 1 + Math.floor(Math.log2(active.maxFactor?.() ?? 32));
-        if (count !== choices.length) {
-            choices = Array.from({length:count}, (_, index) => index);
-            zoom.replaceChildren(...choices.map(value => new Option(String(2 ** value) + '×', String(value))));
+        const maximum = Math.log2(active.maxFactor?.() ?? 32);
+        if (choices.at(-1) !== maximum) {
+            choices = Array.from({length:1 + Math.ceil(maximum)}, (_, index) => Math.min(index, maximum));
+            zoom.replaceChildren(...choices.map(value => new Option(format.format(2 ** value) + '×', String(value))));
         }
         const level = active.getZoom();
         const preset = choices.includes(level);

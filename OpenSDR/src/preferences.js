@@ -93,7 +93,8 @@ export function normalizePreferences(value, now = new Date()) {
     controls['audio-waterfall-speed'] = choice(input['audio-waterfall-speed'], ['fast', 'normal', 'slow'], 'normal');
     for (const id of ['waterfall-palette', 'audio-waterfall-palette']) controls[id] = choice(input[id], waterfallPaletteIds, 'classic');
     for (const id of ['spectrum-palette', 'audio-spectrum-palette']) controls[id] = choice(input[id], waterfallPaletteIds, 'gray');
-    for (const id of ['spectrum-resolution', 'audio-spectrum-resolution']) controls[id] = choice(input[id], spectrumSizes, controls[id]);
+    controls['spectrum-resolution'] = choice(input['spectrum-resolution'], [...spectrumSizes, '32768'], controls['spectrum-resolution']);
+    controls['audio-spectrum-resolution'] = choice(input['audio-spectrum-resolution'], spectrumSizes, controls['audio-spectrum-resolution']);
     for (const id of ['spectrum-view', 'audio-spectrum-view']) controls[id] = choice(input[id], ['2d', '3d'], '2d');
     for (const id of ['spectrum-angle', 'audio-spectrum-angle']) controls[id] = range(input[id], -45, 45, 0);
     for (const [id, min, max] of [['gain', 0, 49], ['ppm', -200, 200], ['volume', 0, 100], ['contrast', 50, 200], ['cw-tone', 300, 1200]]) controls[id] = range(input[id], min, max, controls[id]);
@@ -111,8 +112,10 @@ export function normalizePreferences(value, now = new Date()) {
     controls['rsp-lna'] = String(range(Number(input['rsp-lna']), 0, 9, 3));
     controls['rsp-gr'] = range(input['rsp-gr'], 20, 59, 40);
     controls['rsp-device-serial'] = typeof input['rsp-device-serial'] === 'string' ? input['rsp-device-serial'].slice(0, 128) : '';
-    const zoomLimit = controls.source === 'usb' && controls['rate-auto'] && !['DAB','DVB'].includes(mode) && input['hardware-bandwidth'] != null
-        ? Math.log2(maxRfZoom(Number((rsp ? RSP_RATES : RTL_RATES).at(-1)))) : 5;
+    const autoZoom = controls.source === 'usb' && controls['rate-auto'] && !['DAB','DVB'].includes(mode) && input['hardware-bandwidth'] != null;
+    const reference = controls.source.startsWith('kiwi:') ? 96000 : mode === 'DAB' ? 2048000 : mode === 'DVB' ? 8000000
+        : Number(autoZoom ? (rsp ? RSP_RATES : RTL_RATES).at(-1) : controls['sample-rate']);
+    const zoomLimit = Math.log2(maxRfZoom(reference));
     controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(zoomLimit, input.zoom)) : controls.zoom;
     const frequencyLimit = .5 - .5 / 2 ** controls.zoom;
     const frequencyOffset = Number.isFinite(scope.frequencyOffset) ? Math.max(-frequencyLimit, Math.min(frequencyLimit, scope.frequencyOffset)) : 0;

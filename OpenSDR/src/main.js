@@ -21,6 +21,7 @@ import { initBrandLinks } from './brand-links.js';
 import { initReceiverHelp } from './receiver-help.js';
 import { UsbReceiverProvider } from './usb-source.js';
 import { ReceiverProfiles } from './receiver-profiles.js';
+import { beginFirmwareLoading } from './firmware-overlay.js';
 import { RspProvider } from './rsp-source.js';
 import { RSP_RATES, RTL_RATES, rspConfig, rspLnaMax } from './rsp-usb.js';
 import { t, tr, locale, language, translateDocument } from './i18n.js';
@@ -196,6 +197,7 @@ const rspProvider = new RspProvider(currentRspConfig, identity => {
     $('rsp-device-serial').value = identity.serialNumber;
     updateUsbDeviceLabel();
 });
+rspProvider.beginFirmware = beginFirmwareLoading;
 rspProvider.onRecovery = event => {
     if (event.stage === 'disconnect') rspProvider.onThroughput(null);
 };
@@ -445,12 +447,14 @@ const rfZoom = createRfZoom(state, (previous, manualResolution) => {
 }, () => state.rf.maxFactor());
 function plotSpan(id = 'spectrum') { return state.rf.reference() / rfZoom[id].getFactor(); }
 function plotBounds(hz = state.pan?.hz ?? state.hz) { return rfZoom.spectrum.bounds(hz, state.rf.reference()); }
+spectrum.view = () => ({ span: plotSpan(), offset: (state.frequencyOffset || 0) * state.rf.reference() });
 function plotCenter() { const bounds = plotBounds(); return (bounds.min + bounds.max) / 2; }
 function stepSize() { return state.step; }
 
 function clearCharts() {
     spectrumHistory.reset();
     levels.reset();
+    spectrum.zoom.reset();
     rfLevel.reset();
     lastSpectrumTime = 0;
     lastSpectrumVersion = isKiwi() ? 0 : spectrum.sampleVersion;
@@ -735,10 +739,16 @@ async function startReception(audioReady) {
     state.lastRadioError = null;
     clearCharts();
     rds.reset(); clearRds();
-    const starting = radio.start();
-    dab.setRunning(true);
-    await Promise.all([starting, audioReady]);
-    if (!radio.isPlaying()) throw state.lastRadioError || new Error(t('Der Empfänger konnte nicht gestartet werden.'));
+    state.startingRadio = true;
+    try {
+        const starting = radio.start();
+        dab.setRunning(true);
+        await Promise.all([starting, audioReady]);
+        if (!radio.isPlaying()) throw state.lastRadioError || new Error(t('Der Empfänger konnte nicht gestartet werden.'));
+    } finally {
+        state.startingRadio = false;
+        state.lastRadioError = null;
+    }
     state.playing = true;
     showMessage.release();
     dvb?.setRunning(true);
@@ -821,6 +831,7 @@ async function toggleReceiver() {
 }
 
 async function applyUsbDevice(device) {
+    device = await usbProvider.prepareDevice(device);
     const previous = currentReceiverControls();
     $('source').value = 'usb';
     $('usb-receiver').value = usbProvider.useDevice(device);
@@ -1701,26 +1712,28 @@ function paintCharts(utc = Date.now()) {
     if (!threeD) paintGrid(ctx, chart.width, chart.height);
     const activeSpectrum = isKiwi() ? kiwi : spectrum;
     const now = activeSpectrum?.sampleTime || 0;
-    let fresh = false;
+    let fresh = false, focus, values = spec;
     if (state.playing && activeSpectrum && activeSpectrum.sampleVersion !== lastSpectrumVersion) {
         lastSpectrumVersion = activeSpectrum.sampleVersion;
         activeSpectrum.getSpectrum(spec);
+        focus = activeSpectrum.zoom?.frame?.();
+        if (focus) values = focus.values;
         // Vor den ersten IQ-Daten liefert das FFT noch keinen gueltigen Verlauf.
-        fresh = spec.some((v) => Number.isFinite(v) && v !== spec[0]);
+        fresh = values.some((v) => Number.isFinite(v) && v !== values[0]);
     }
     // Bei Empfangspausen den letzten Verlauf neu zeichnen, aber weder Glaettung,
     // Spitzenwerte noch Wasserfall mit demselben alten FFT fortschreiben.
     if (fresh) {
         // Erst mit dem ersten neuen Block den Frequenzbezug wechseln.
-        const receivedRate = activeSpectrum.frameRate || Number($('sample-rate').value);
-        if (levels.smooth.length !== spec.length) {
-            levels = new ScopeLevels(spec.length);
+        const receivedRate = focus?.rate || activeSpectrum.frameRate || Number($('sample-rate').value);
+        if (levels.smooth.length !== values.length) {
+            levels = new ScopeLevels(values.length);
             smooth = levels.smooth;
         }
         // Ausstehende USB-Leseauftraege koennen noch die vorige Mittenfrequenz liefern.
-        levels.align(activeSpectrum.frequency?.() ?? state.hz, receivedRate);
+        levels.align(focus?.center ?? activeSpectrum.frequency?.() ?? state.hz, receivedRate);
         if (!levels.initialized) lastSpectrumTime = 0;
-        levels.update(spec, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), ['DAB','DVB'].includes(state.mode), Number($('peak-hold').value));
+        levels.update(values, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), ['DAB','DVB'].includes(state.mode), Number($('peak-hold').value));
         lastSpectrumTime = now;
     }
     updateScopeAxes();
@@ -2266,13 +2279,15 @@ function handleRadioEvent(event) {
     if (event.detail.type === 'error') {
         state.lastRadioError = event.detail.exception || new Error(t('USB-Verbindung unterbrochen'));
         dabScanner.fail(state.lastRadioError);
+        // Startfehler meldet bereits der aufrufende Verbindungsdialog.
+        if (state.startingRadio) return;
         if (!radio.isPlaying()) { state.playing = false; status(t('Verbindung verloren')); }
         const message = tr`Empfangsfehler: ${state.lastRadioError.cause?.message || state.lastRadioError.message}`;
         if (radio.isPlaying()) showMessage(message, true); else showMessage.hold(message);
     }
     if (event.detail.type === 'stopped') {
         cancelDabSearch(); state.playing = false;
-        if (state.lastRadioError) showMessage.hold(tr`Empfangsfehler: ${state.lastRadioError.cause?.message || state.lastRadioError.message}`);
+        if (state.lastRadioError && !state.startingRadio) showMessage.hold(tr`Empfangsfehler: ${state.lastRadioError.cause?.message || state.lastRadioError.message}`);
         // Beim Geraetewechsel den bereits freigeschalteten AudioContext behalten.
         if (state.switchingUsb) audioPlayer.reset(); else audioPlayer.stop().catch(error =>
             consoleDiagnostics.error('audio-stop', 'Audioausgabe konnte nicht beendet werden.', { error: error.message || String(error), stack: error.stack }));
