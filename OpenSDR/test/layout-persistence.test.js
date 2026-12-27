@@ -90,12 +90,23 @@ function fixture(storage, run, migrateRtty = false) {
         requestAnimationFrame: callback => { frames.set(++frameId, callback); return frameId; }, cancelAnimationFrame: id => frames.delete(id) };
     const previous = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
     for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+    let layout, deferred;
+    function cleanup() {
+        try { layout?.desktop.closeAll(); }
+        finally { for (const [key,descriptor] of Object.entries(previous)) {
+            if (descriptor) Object.defineProperty(globalThis,key,descriptor); else delete globalThis[key];
+        }}
+    }
     try {
-        let errors = 0; const layout = initLayout({ migrateRtty, onStorageError: () => errors++ });
+        let errors = 0;
+        layout = initLayout({ migrateRtty, onStorageError: () => errors++ });
         const panels = Object.fromEntries(root.querySelectorAll('.dock-panel').map(panel => [panel.dataset.panel, panel]));
-        try { run({ layout, panels, window, root, frames, errors: () => errors }); }
-        finally { layout.desktop.closeAll(); }
-    } finally { for (const [key, descriptor] of Object.entries(previous)) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }
+        const result = run({ layout, panels, window, root, frames, errors: () => errors });
+        if (result instanceof Promise) {
+            deferred = true;
+            return result.finally(cleanup);
+        }
+    } finally { if (!deferred) cleanup(); }
 }
 
 test('Die maximierte Weltkarte erhaelt auch nach einem Umbruch die aktuelle Kopfzeilenhoehe', () => {
@@ -801,7 +812,7 @@ test('Beim Auskoppeln zaehlt der aufgeklappte Inhalt bei Zielbreite, auch nach e
     });
 });
 
-test('Lange Listen passen samt Rahmen auf den Zielmonitor, auch links und oberhalb des Hauptbildschirms', () => {
+test('Senderliste fuellt erst nach dem Ablegen die Arbeitsflaeche des Zielbildschirms', () => {
     fixture(memory(),state=>{
         const opened = sizedDesktop(state,{availHeight:920,availTop:28,availWidth:1600});
         const panel = state.panels.stations;
@@ -811,22 +822,79 @@ test('Lange Listen passen samt Rahmen auf den Zielmonitor, auch links und oberha
         panel.querySelector('.panel-content').append(list);
         const drag = mouseDrag(state,'side','stations');
         drag.fire('pointermove',{clientX:-50,screenX:-70,screenY:-90});
-        const {child,features} = opened[0];
-        assert.match(features,/height=880,/);
-        child.screen = {availLeft:-1280,availWidth:1280,availTop:-780,availHeight:720};
-        child.fit();
-        assert.deepEqual(child.sizes,[[656,720]]);
-        assert.equal(child.screenY,-780);
-        assert.ok(child.screenX<0);
-        assert.equal(list.scrollTop,87);
+        const {child} = opened[0];
+        assert.equal(child.fit,undefined);
         child.screen = {availLeft:-1280,availWidth:1280,availTop:-800,availHeight:750};
         drag.fire('pointerup',{buttons:0,screenX:-340,screenY:-400});
         child.fit();
-        assert.deepEqual(child.sizes.at(-1),[656,750]);
-        assert.equal(child.screenY,-800);
+        assert.deepEqual(child.sizes,[[1280,750]]);
+        assert.deepEqual([child.screenX,child.screenY],[-1280,-800]);
+        assert.equal(list.scrollTop,87);
         child.close();
+        // Auch wenige Treffer und eine gespeicherte andere Breite fuellen den Monitor.
+        list.scrollHeight = 40;
+        mouseDrag(state,'side','stations').fire('pointerup',{buttons:0,clientX:-2,screenX:110,screenY:170});
+        const other = opened[1].child;
+        other.fit();
+        assert.deepEqual(other.sizes,[[1600,920]]);
+        assert.deepEqual([other.screenX,other.screenY],[0,28]);
+    });
+});
+
+test('Auch beim Verlust der Maus-Erfassung fuellt die Senderliste die Arbeitsflaeche',()=>{
+    fixture(memory(),state=>{
+        const opened = sizedDesktop(state,{availHeight:790,availTop:10,availWidth:1400});
+        mouseDrag(state,'side','stations').fire('pointermove',{clientX:-50,screenX:120,screenY:70});
+        const {child} = opened[0];
+        child.fire('blur');
         child.fit();
-        assert.equal(child.sizes.length,2);
+        assert.deepEqual(child.sizes,[[1400,790]]);
+        assert.deepEqual([child.screenX,child.screenY],[0,10]);
+    });
+});
+
+test('Mit Erweiterung wartet OpenSDR auf die eigene Fensterseite und akzeptiert nur deren Meldung',()=>
+    fixture(memory(),async state=>{
+        const opened = sizedDesktop(state,{availHeight:900,availTop:36,availWidth:1500});
+        state.root.documentElement.dataset={opensdrDesktop:'1'};
+        state.window.location=new URL('http://127.0.0.1:4173/OpenSDR/index.html');
+        const drag = mouseDrag(state,'side','stations');
+        drag.fire('pointermove',{clientX:-50,screenX:-70,screenY:-90});
+        const {child,url} = opened[0];
+        assert.equal(url,'desktop.html');
+        const origin=state.window.location.origin;
+        const data='opensdr-desktop-ready';
+        state.window.fire('message',{source:child,origin:'https://example.net',data});
+        state.window.fire('message',{source:state.window,origin,data});
+        await Promise.resolve();
+        assert.equal(state.layout.desktop.has('stations'),false);
+        drag.fire('pointerup',{buttons:0,screenX:210,screenY:125});
+        state.window.fire('message',{source:child,origin,data});
+        await Promise.resolve();
+        assert.equal(state.panels.stations.parentElement,child.document.body);
+        child.fit();
+        assert.deepEqual(child.sizes,[[1500,900]]);
+    })
+);
+
+test('Beim direkten Dateistart bleibt die Senderliste im gleichurspruenglichen Fenster',()=>{
+    fixture(memory(),state=>{
+        const opened = desktopFixture(state);
+        state.root.documentElement.dataset={opensdrDesktop:'1'};
+        state.window.location=new URL('file:///OpenSDR/index.html');
+        mouseDrag(state,'side','stations').fire('pointerup',{buttons:0,clientX:-3});
+        assert.equal(opened[0].url,'about:blank');
+        assert.equal(state.panels.stations.parentElement,opened[0].child.document.body);
+    });
+});
+
+test('Shift fordert auch bei kurzer Senderliste die maximale Groesse an',()=>{
+    fixture(memory(),state=>{
+        let requested;
+        state.window.screen={availTop:23,availHeight:840,availWidth:1320};
+        state.window.documentPictureInPicture={requestWindow(options){requested=options;return new Promise(()=>{});}};
+        mouseDrag(state,'side','stations').fire('pointermove',{clientY:-2,shiftKey:true});
+        assert.deepEqual(requested,{width:1320,height:840,preferInitialWindowPlacement:true});
     });
 });
 

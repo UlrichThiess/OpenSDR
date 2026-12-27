@@ -72,8 +72,14 @@ function geometry(node, saved, { rect, minHeight = 0, grab, event, restore }) {
         return {width,height:Math.min(height,maxHeight)};
     }
     const area = workArea(window.screen);
-    const {width,height} = restore || measure(size(Number.isFinite(saved?.width) ? saved.width : rect.width || 400,320),
-        area ? Math.max(1,area.height-40) : 8192,area?.width || 8192);
+    const stations = node.dataset.panel === 'stations';
+    // Beim Ziehen bleibt die Liste handlich. Erst nach dem Ablegen steht
+    // der Zielbildschirm fest. Die Trefferzahl spielt dabei keine Rolle.
+    const {width,height} = restore || (stations && area?.width ? {
+        width:event.shiftKey ? area.width : size(rect.width,320),
+        height:event.shiftKey ? area.height : Math.min(size(rect.height,240),area.height-40)
+    } : measure(size(Number.isFinite(saved?.width) ? saved.width : rect.width || 400,320),
+        area ? Math.max(1,area.height-40) : 8192,area?.width || 8192));
     const x = Math.max(0,Math.min(grab?.offsetX ?? width/2,width-20));
     const y = Math.max(0,Math.min(grab?.offsetY ?? 16,48));
     // Die Browserleiste ist erst nach dem Oeffnen messbar. Negative Koordinaten
@@ -94,6 +100,11 @@ function geometry(node, saved, { rect, minHeight = 0, grab, event, restore }) {
         const frame = Math.max(0,child.outerHeight-child.innerHeight);
         const sides = Math.max(0,child.outerWidth-child.innerWidth);
         const bounds = workArea(child.screen ?? window.screen);
+        if (stations && bounds?.width) {
+            if (!pip) place(child,bounds);
+            try { child.resizeTo?.(bounds.width,bounds.height); } catch { /* Chrome begrenzt Bild-in-Bild. */ }
+            return;
+        }
         const actual = measure(child.innerWidth,Math.max(1,(bounds?.height || 8192)-frame),
             Math.max(1,(bounds?.width || 8192)-sides),byHeight ? child.innerHeight : undefined);
         const w = actual.width+sides, h = actual.height+frame;
@@ -130,9 +141,13 @@ function followPointer(event, position, cancel) {
         if (source.hasPointerCapture?.(id)) source.releasePointerCapture(id);
     }
     function start(child, dropped) {
+        if (stopped) return;
+        // Nach dem Laden von desktop.html die Listener am neuen Dokument anmelden.
+        for (const remove of cleanup.splice(0)) remove();
+        const finish = () => { stop(); dropped(); };
         const move = next => {
             if (next.pointerId!==id) return;
-            if (!(next.buttons & 1)) { stop(); dropped(); return; }
+            if (!(next.buttons & 1)) return finish();
             // Eine Fensterverschiebung kann selbst wieder Mausereignisse ausloesen.
             if (next.screenX===x && next.screenY===y) return;
             x = next.screenX; y = next.screenY;
@@ -155,19 +170,38 @@ function followPointer(event, position, cancel) {
             listen(target,'pointermove',move);
             listen(target,'pointerup',release);
             listen(target,'mouseup',release);
-            listen(target,'pointercancel',next=>{ if (next.pointerId===id) stop(); });
-            listen(target,'pointerdown',stop);
+            // Beim Fensterwechsel kann Chrome die Erfassung ohne pointerup beenden.
+            listen(target,'pointercancel',next=>{ if (next.pointerId===id) finish(); });
+            listen(target,'pointerdown',finish);
             listen(target,'keydown',escape);
         }
-        listen(child,'blur',stop);
+        listen(child,'blur',finish);
     }
-    return {start,stop};
+    return {start,stop,get active() { return !stopped; }};
 }
 
 function place(child, {left,top}) {
     try {
         if (!child.closed) child.moveTo?.(left,top);
     } catch { /* Der Browser kann die Bewegung eines Pop-ups begrenzen. */ }
+}
+
+// Eigene, gleichurspruengliche Fensterseite fuer die Chrome-Erweiterung.
+// Nur das soeben geoeffnete Fenster darf seine Bereitschaft melden.
+function desktopReady(child) {
+    return new Promise((resolve,reject)=>{
+        function finish(ok) {
+            clearTimeout(timer);
+            window.removeEventListener('message',ready);
+            if (ok) resolve();
+            else reject(Error('desktop'));
+        }
+        function ready(event) {
+            if (event.source===child && event.origin===window.location.origin && event.data==='opensdr-desktop-ready') finish(true);
+        }
+        const timer = setTimeout(()=>finish(false),5000);
+        window.addEventListener('message',ready);
+    });
 }
 
 // Beim Wechsel zwischen Browserfenstern fehlt bisweilen das erste pointerover.
@@ -282,6 +316,7 @@ export function createDesktop({ report, canSave }) {
         let frame, pendingStyles = 0, lastWidth, lastHeight;
         const scheduleFit = (live = false) => {
             if (!fit || pendingStyles || frame!=null || child.closed || windows.get(id)?.doc!==doc) return;
+            if (id==='stations' && moving?.active) return;
             frame = child.requestAnimationFrame?.(()=>{
                 frame = null;
                 if (child.closed || windows.get(id)?.doc!==doc || doc.fullscreenElement) return;
@@ -378,16 +413,23 @@ export function createDesktop({ report, canSave }) {
             const {left,top} = position(event);
             const pip = (restore?.pip ?? event?.shiftKey) && window.documentPictureInPicture;
             if (!pip && (event?.buttons & 1)) moving = followPointer(event,position,()=>dock(id));
+            // Beim Dateistart erbt nur about:blank den Ursprung des Hauptfensters.
+            const hosted = !pip && document.documentElement?.dataset?.opensdrDesktop === '1' &&
+                ['http:','https:'].includes(window.location.protocol);
             // Direkt beim Grenzuebertritt oeffnen, solange die Mausgeste aktiv ist.
             child = pip ? await pip.requestWindow({width,height,preferInitialWindowPlacement:!restore}) :
-                window.open('about:blank','_blank',`popup=yes,width=${width},height=${height},left=${left},top=${top}`);
+                window.open(hosted ? 'desktop.html' : 'about:blank','_blank',`popup=yes,width=${width},height=${height},left=${left},top=${top}`);
             if (!child || child.closed) throw Error('popup');
-            if (pending.get(id)!==token || node.hidden || (id==='map' && !node.open)) {
+            if (hosted) {
+                moving?.start(child,()=>{});
+                await desktopReady(child);
+            }
+            if (child.closed || pending.get(id)!==token || node.hidden || (id==='map' && !node.open)) {
                 moving?.stop();
                 child.close();
                 return;
             }
-            if (!pip) place(child,position(event,child));
+            if (!pip) place(child,position(null,child));
             // Nur Bildfenster nach dem Neustart wieder dem Seitenverhaeltnis anpassen.
             const resize = !restore || id==='sstv' || id==='video';
             mount(id,node,name,changed,child,Boolean(pip),moving,resize ? fit : null);

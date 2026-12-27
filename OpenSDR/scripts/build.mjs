@@ -91,6 +91,7 @@ const dialDE = JSON.parse(await read('public/radio-dial-de.json'));
 await writeFile(at('dist/assets/radio-dial-de.js'), `// UKW: Wikipedia contributors, CC BY-SA 4.0. Quellen: THIRD_PARTY_NOTICES.md und BANDPLAN.md\nwindow.OpenSDRDialDE = ${JSON.stringify(dialDE).replaceAll('<', '\\u003c')};\n`);
 await cp(at('src/logo.png'), at('dist/assets/logo.png'));
 await cp(at('src/style.css'), at('dist/assets/style.css'));
+await cp(at('desktop.html'), at('dist/desktop.html'));
 await writeFile(at('dist/index.html'), (await read('src/index.html')).replaceAll('__OPENSDR_VERSION__', version).replaceAll('__OPENSDR_VERSION_URL__', versionUrl));
 const licenses = licensePage(await read('THIRD_PARTY_NOTICES.md'), await Promise.all([
     ['OpenSDR: Verteilung und Quellen', 'LICENSE'], ['GNU GPL Version 3', 'LICENSE-GPL-3.0.txt'],

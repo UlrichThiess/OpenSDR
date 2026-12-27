@@ -32,6 +32,11 @@ test('Manifest V3 beschraenkt sich auf die App-Adressen und Fenster des Oeffners
 test('Nur die Startadressen der Anwendung sind freigegeben',()=>{
     const scope = {URL};
     runInNewContext(read('scope.js'),scope);
+    for (const address of ['http://127.0.0.1:4173/OpenSDR/desktop.html','https://opensdr.io/OpenSDR/desktop.html','http://localhost:4173/desktop.html']) {
+        assert.equal(scope.isOpenSdrUrl(address,true),true);
+        assert.equal(scope.isOpenSdrUrl(address),false);
+    }
+    assert.equal(scope.isOpenSdrUrl('https://other.invalid/OpenSDR/desktop.html',true),false);
     for (const address of [app,app+'#kiwisdr','http://localhost:4173/','http://127.0.0.1:5173/index.html',
         'https://opensdr.io/OpenSDR/','https://www.opensdr.io/OpenSDR/index.html?lang=de',
         'file:///Users/Test/My%20Files/OpenSDR/index.html']) assert.ok(scope.isOpenSdrUrl(address),address);
@@ -44,44 +49,53 @@ test('Nur die Startadressen der Anwendung sind freigegeben',()=>{
 
 // Isolierte Kontexte wie in Chrome. Echte Skripte und Nachrichten in beide
 // Richtungen, simulierte Uhr, Browserfenster und Mausereignisse.
-function fixture({url=app,popup=false,receiver=true,view='panel',opener=true,frame=false}={}) {
-    const id = 'test-extension', events = {}, calls = [], timers = new Map();
+function fixture({url=app,popup=false,receiver=true,view='panel',opener=true,frame=false,pip=false}={}) {
+    const id = 'test-extension', events = {}, calls = [], timers = new Map(), titles = [];
     const tab = {active:true,id:31,windowId:27};
-    const sender = {id,frameId:0,documentId:'document-1',url:popup ? blank : url,tab};
-    const target = {type:popup?'popup':'normal',state:'normal',tabs:[{...tab}]};
-    let now = 0, timerId = 0, worker, content, result, afterCheck;
-    const listen = listener => ({onMessage:{addListener:listener},id});
-    const background = {URL,chrome:{
-        runtime:listen(fn=>worker=fn),
-        tabs:{async sendMessage(tabId,message,options) {
-            assert.equal(tabId,31);
-            assert.equal(options.documentId,'document-1');
-            let answer;
-            content(message,{id},value=>answer=value);
-            afterCheck?.();
-            return answer;
-        }},
-        windows:{
-            async get(windowId,options) {
-                assert.equal(windowId,27);
-                assert.equal(options.populate,true);
-                return target;
-            },
-            async update(windowId,options) { calls.push([windowId,{...options}]); }
+    const address = pip ? blank : popup ? new URL('desktop.html',app).href : url;
+    const sender = {id,frameId:0,url:address,tab};
+    const target = {type:popup && !pip?'popup':'normal',state:'normal',tabs:[{...tab}],alwaysOnTop:pip};
+    let now = 0, timerId = 0, worker, connect, result, afterCheck;
+    const background = {
+        URL, setTimeout(fn,delay) { timers.set(++timerId,{fn,at:now+delay}); return timerId; },
+        clearTimeout(key) { timers.delete(key); },
+        chrome:{
+            runtime:{id,onMessage:{addListener:fn=>worker=fn},onConnect:{addListener:fn=>connect=fn}},
+            action:{async setTitle({title}) { titles.push(title); }},
+            windows:{
+                async get(windowId,options) {
+                    assert.equal(windowId,27);
+                    assert.equal(options.populate,true);
+                    afterCheck?.();
+                    return target;
+                },
+                async update(windowId,options) {
+                    calls.push([windowId,{...options}]);
+                    doc.focused = true;
+                    return {focused:true};
+                }
+            }
         }
-    }};
+    };
     background.importScripts = path=>runInNewContext(read(path),background);
     runInNewContext(read(manifest.background.service_worker),background);
-    const send = message=>new Promise(resolve=>{
-        if (!worker(message,sender,resolve)) resolve(false);
-    });
+    function ports({name}) {
+        const endpoints = [{},{}];
+        return endpoints.map((end,i)=>({
+            name,sender,
+            onMessage:{addListener:fn=>end.receive=fn},
+            onDisconnect:{addListener:fn=>end.close=fn},
+            postMessage(message) { const pending=endpoints[1-i].receive(message); if (pending) result=pending; },
+            disconnect() { endpoints[1-i].close?.(); }
+        }));
+    }
     const main = {location:{href:url},document:{
         querySelector(selector) {
             return receiver && ['.app-shell > header.topbar #connect','main .dock-panel[data-panel]'].includes(selector);
         }
     }};
     main.top = main;
-    const win = popup ? {location:{href:blank},opener:opener ? main : null,document:{
+    const win = popup ? {location:{href:address},opener:opener ? main : null,document:{
         querySelector(selector) {
             return view==='panel' ? selector.includes('body.desktop-host > .dock-panel[data-panel]') :
                 view==='map' && selector.includes('body.desktop-host > dialog#muf-dialog[open]');
@@ -94,9 +108,14 @@ function fixture({url=app,popup=false,receiver=true,view='panel',opener=true,fra
     doc.hasFocus = ()=>Boolean(doc.focused);
     const context = {
         window:win, document:doc, location:win.location, URL,
-        chrome:{runtime:{...listen(fn=>content=fn),sendMessage:message=>result=send(message)}},
-        setTimeout(fn,delay) { timers.set(++timerId,{fn,at:now+delay}); return timerId; },
-        clearTimeout(key) { timers.delete(key); }
+        chrome:{runtime:{
+            sendMessage(message) { return new Promise(resolve=>worker(message,sender,resolve)); },
+            connect(options) {
+                const [client,server] = ports(options);
+                connect(server);
+                return client;
+            }
+        }}
     };
     for (const file of manifest.content_scripts[0].js) runInNewContext(read(file),context);
     function fire(name='pointerover',data={}) {
@@ -110,11 +129,11 @@ function fixture({url=app,popup=false,receiver=true,view='panel',opener=true,fra
         }
         return result;
     }
-    return {fire,tick,win,doc,main,target,sender,calls,send,afterCheck:fn=>{afterCheck=fn;}};
+    return {fire,tick,win,doc,main,target,sender,calls,titles,ports,connect,afterCheck:fn=>{afterCheck=fn;}};
 }
 
 test('Hauptfenster, ausgelagerte Ansicht und Weltkarte aktivieren nur das eigene Fenster nach 150 ms',async()=>{
-    for (const options of [{},{popup:true},{popup:true,view:'map'}]) {
+    for (const options of [{},{popup:true},{popup:true,view:'map'},{popup:true,pip:true}]) {
         const {fire,tick,doc,calls} = fixture(options);
         fire('pointermove');
         await tick(99);
@@ -151,7 +170,7 @@ test('Schnelles Ueberfahren, Klick, Ziehen, Touch und kuenstliche Ereignisse ble
         fire('pointermove',data); await tick(200);
         assert.equal(calls.length,0);
     }
-    for (const event of ['pointerout','pointerdown','pointercancel','dragstart','pagehide','blur','visibilitychange']) {
+    for (const event of ['pointerout','pointerdown','pointercancel','dragstart','pagehide','focus','visibilitychange']) {
         const {fire,tick,calls} = fixture();
         fire(); await tick(149); fire(event); await tick(1);
         assert.equal(calls.length,0,event);
@@ -162,10 +181,10 @@ test('Schnelles Ueberfahren, Klick, Ziehen, Touch und kuenstliche Ereignisse ble
 
 test('Kein Wechsel bei Fokus, Minimierung, Dokumentwechsel oder inzwischen aktivem Fremdtab',async()=>{
     for (const mutate of [
-        f=>f.doc.focused=true, f=>f.doc.hidden=true, f=>f.doc.outside=true,
+        f=>f.doc.focused=true, f=>f.doc.hidden=true, f=>f.fire('mouseout'),
         f=>f.win.location.href='https://example.net/', f=>f.target.focused=true,
-        f=>f.target.state='minimized', f=>f.sender.tab.active=false,
-        f=>f.sender.documentId=null, f=>f.sender.frameId=1, f=>f.sender.id='wrong',
+        f=>f.target.state='minimized', f=>f.target.tabs[0].active=false,
+        f=>f.afterCheck(()=>f.fire('pointerout')),
         f=>f.afterCheck(()=>f.target.tabs=[{id:31,active:false},{id:32,active:true}])
     ]) {
         const f = fixture();
@@ -175,13 +194,29 @@ test('Kein Wechsel bei Fokus, Minimierung, Dokumentwechsel oder inzwischen aktiv
     }
 });
 
-test('Verspaetete Anfragen und fremde Fenster-IDs koennen kein anderes Fenster ansprechen',async()=>{
-    const {fire,tick,calls,send} = fixture();
-    fire(); fire('pointerout'); fire();
-    const request = {type:'opensdr-hover',ticket:1,windowId:99};
-    assert.equal(await send(request),false);
-    await tick(150);
-    assert.deepEqual(calls,[[27,{focused:true}]]);
-    fire('pointerout');
-    assert.equal(await send({...request,ticket:2}),false);
+test('Auch ohne CSS-Hover und ohne Pointer-Event wirkt eine echte Mausbewegung',async()=>{
+    const f = fixture();
+    f.doc.outside=true;
+    f.fire('DOMContentLoaded');
+    assert.equal(f.doc.documentElement.dataset.opensdrDesktop,'1');
+    assert.match(f.titles[0],/Verbunden/);
+    f.fire('mousemove',{pointerType:undefined});
+    await f.tick(150);
+    assert.deepEqual(f.calls,[[27,{focused:true}]]);
+    assert.match(f.titles.at(-1),/aktiviert/);
+});
+
+test('Nur ein gueltiger Port des aktiven OpenSDR-Dokuments darf ein eigenes Fenster aktivieren',async()=>{
+    for (const patch of [{id:'wrong'},{frameId:1},{tab:null},{url:'http://example.org/desktop.html'}]) {
+        const f = fixture();
+        Object.assign(f.sender,patch);
+        f.fire(); await f.tick(200);
+        assert.equal(f.calls.length,0);
+    }
+    const f = fixture();
+    f.fire(); await f.tick(100); f.fire('pointerout'); f.fire();
+    await f.tick(149);
+    assert.equal(f.calls.length,0);
+    await f.tick(1);
+    assert.deepEqual(f.calls,[[27,{focused:true}]]);
 });

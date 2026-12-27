@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 (() => {
-    const popup = location.href === 'about:blank';
+    const popup = location.href === 'about:blank' || isOpenSdrUrl(location.href,true);
     if (window !== window.top || (!popup && !isOpenSdrUrl(location.href))) return;
 
     function isReceiver(win) {
@@ -11,56 +11,68 @@
 
     function belongsToOpenSdr() {
         if (!popup) return isReceiver(window);
-        // Nur vom laufenden Empfaenger ausgekoppelte Originalansichten.
-        // Ein leerer Tab oder ein gleichlautender Titel reicht nicht aus.
         try {
-            return location.href === 'about:blank' && isReceiver(window.opener) &&
+            return (location.href === 'about:blank' || isOpenSdrUrl(location.href,true)) && isReceiver(window.opener) &&
                 document.querySelector('body.desktop-host > .dock-panel[data-panel], body.desktop-host > dialog#muf-dialog[open]');
         } catch { return false; } // Der Oeffner hat die Seite gewechselt.
     }
 
-    let timer, inside = false, sequence = 0;
+    let current, registered = false;
     function leave() {
-        clearTimeout(timer);
-        inside = false;
+        const port = current;
+        current = null;
+        port?.disconnect();
     }
 
-    function stillHere(ticket) {
-        return inside && ticket === sequence && !document.hidden && !document.hasFocus() &&
-            document.documentElement.matches(':hover') && Boolean(belongsToOpenSdr());
+    function unregister() {
+        leave();
+        registered = false;
+        delete document.documentElement.dataset.opensdrFocus;
+        delete document.documentElement.dataset.opensdrDesktop;
+    }
+
+    function register() {
+        if (registered || !belongsToOpenSdr()) return;
+        try {
+            registered = true;
+            const data = document.documentElement.dataset;
+            data.opensdrFocus = 'extension';
+            if (!popup) data.opensdrDesktop = '1';
+            chrome.runtime.sendMessage('opensdr-ready').catch(unregister);
+        } catch { unregister(); }
     }
 
     function enter(event) {
-        if (!event.isTrusted || event.pointerType !== 'mouse' || event.buttons || inside || document.hidden) return;
-        inside = true;
-        if (!belongsToOpenSdr()) return;
-        document.documentElement.dataset.opensdrFocus = 'extension';
-        if (document.hasFocus()) return;
-        const ticket = ++sequence;
-        timer = setTimeout(async () => {
-            if (!stillHere(ticket)) return;
-            try {
-                await chrome.runtime.sendMessage({type:'opensdr-hover',ticket});
-            } catch {
-                // Die Erweiterung wurde waehrend des Betriebs neu geladen.
-                delete document.documentElement.dataset.opensdrFocus;
-            }
-        },150);
+        if (!event.isTrusted || (event.pointerType && event.pointerType !== 'mouse') || event.buttons) return;
+        if (!registered) register();
+        if (!registered || current || document.hidden || document.hasFocus()) return;
+        // Der Port gehoert genau diesem Dokument. Kein Rueckruf ueber die
+        // Tab-ID und kein CSS :hover, das in inaktiven Fenstern fehlen kann.
+        try {
+            const port = chrome.runtime.connect({name:'opensdr-hover'});
+            current = port;
+            port.onDisconnect.addListener(()=>{
+                if (current === port) current = null;
+            });
+            port.onMessage.addListener(message=>{
+                if (current !== port) return;
+                if (message === 'check' && !document.hidden && !document.hasFocus() && belongsToOpenSdr()) {
+                    port.postMessage('confirm');
+                } else leave();
+            });
+        } catch { unregister(); }
     }
 
-    // Beim Aufwachen des Service Workers kann der Zeiger bereits woanders sein.
-    chrome.runtime.onMessage.addListener((message,sender,reply) => {
-        if (sender.id === chrome.runtime.id && message?.type === 'opensdr-check') {
-            reply(stillHere(message.ticket));
-        }
-    });
-    window.addEventListener('pointerover',enter,true);
-    window.addEventListener('pointermove',enter,true);
-    window.addEventListener('pointerout',event => {
-        if (!event.relatedTarget && event.pointerType === 'mouse') leave();
+    // Beim Laden kann der Empfaenger noch starten oder das Fenster leer sein.
+    document.addEventListener('DOMContentLoaded',register,{once:true});
+    window.addEventListener('pageshow',register);
+    for (const type of ['pointerover','pointermove','mouseover','mousemove']) window.addEventListener(type,enter,true);
+    for (const type of ['pointerout','mouseout']) window.addEventListener(type,event=>{
+        if (!event.relatedTarget) leave();
     },true);
-    for (const type of ['pointerdown','pointercancel','dragstart','pagehide','blur']) {
+    for (const type of ['pointerdown','mousedown','pointercancel','dragstart','pagehide']) {
         window.addEventListener(type,leave,true);
     }
+    window.addEventListener('focus',leave);
     document.addEventListener('visibilitychange',leave);
 })();
