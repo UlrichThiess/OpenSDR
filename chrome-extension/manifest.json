@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "OpenSDR Fensterfokus",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "minimum_chrome_version": "106",
     "description": "Aktiviert das OpenSDR-Hauptfenster und ausgelagerte OpenSDR-Fenster nach 150 ms unter dem Mauszeiger.",
     "icons": {
@@ -9,7 +9,7 @@
         "48": "icon48.png",
         "128": "icon128.png"
     },
-    "action": { "default_title": "OpenSDR Fensterfokus 1.1.1 · Warte auf OpenSDR" },
+    "action": { "default_title": "OpenSDR Fensterfokus 1.1.2 · Warte auf OpenSDR" },
     "background": {
         "service_worker": "worker.js"
     },

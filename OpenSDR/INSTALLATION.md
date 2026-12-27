@@ -35,7 +35,7 @@ Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken s
 
 **Senderliste** – Ohne Umschalttaste nutzt das Fenster beim Loslassen die verfügbare Höhe des Zielbildschirms. Die Breite bleibt erhalten. Bei gedrückter Umschalttaste begrenzt Chrome die Größe des Bild-in-Bild-Fensters.
 
-**macOS** – Ab Version 1.1.1 erkennt die Erweiterung den von Chrome bisweilen gleichzeitig mit dem Eintritt gemeldeten Mausaustritt innerhalb eines inaktiven Fensters. Bei diesem Ereignis bleibt der Fokus in einer anderen aktiven Mac-Anwendung.
+**macOS** – Ab Version 1.1.2 erkennt die Erweiterung auch verspätete Austrittsmeldungen, die Chrome beim Wechsel in ein inaktives Fenster liefert. Wenn dabei bereits eine andere Mac-Anwendung aktiv ist, behält sie den Fokus.
 
 **Kontrolle** – Ab Version 1.1.0 zeigt der Hinweis am angepinnten Erweiterungssymbol nach dem ersten Mausbesuch im Hauptfenster „Verbunden“ an. Unter **Details → Websitezugriff** genügt die verwendete OpenSDR-Adresse. „Service Worker (Inaktiv)“ in der Erweiterungsverwaltung ist im Leerlauf normal. Bei lokalem Start über HTTP und auf opensdr.io wird für separate Fenster mit Erweiterung die mitgelieferte Datei `desktop.html` verwendet. Sie muss im selben Verzeichnis wie die Anwendung liegen.
 

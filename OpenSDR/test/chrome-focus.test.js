@@ -60,7 +60,7 @@ function fixture({url=app,popup=false,receiver=true,view='panel',opener=true,fra
         URL, setTimeout(fn,delay) { timers.set(++timerId,{fn,at:now+delay}); return timerId; },
         clearTimeout(key) { timers.delete(key); },
         chrome:{
-            runtime:{id,onMessage:{addListener:fn=>worker=fn},onConnect:{addListener:fn=>connect=fn}},
+            runtime:{id,getManifest:()=>manifest,onMessage:{addListener:fn=>worker=fn},onConnect:{addListener:fn=>connect=fn}},
             action:{async setTitle({title}) { titles.push(title); }},
             windows:{
                 async getLastFocused() { return {focused:chromeActive}; },
@@ -214,7 +214,7 @@ test('Auch ohne CSS-Hover und ohne Pointer-Event wirkt eine echte Mausbewegung',
     f.doc.outside=true;
     f.fire('DOMContentLoaded');
     assert.equal(f.doc.documentElement.dataset.opensdrDesktop,'1');
-    assert.match(f.titles[0],/Verbunden/);
+    assert.ok(f.titles[0].includes(manifest.version+' · Verbunden'));
     f.fire('mousemove',{pointerType:undefined});
     await f.tick(150);
     assert.deepEqual(f.calls,[[27,{focused:true}]]);
@@ -272,7 +272,50 @@ test('Chrome/macOS: gleichzeitiger Eintritt und Austritt im Fenster unterbricht 
     }
 });
 
-test('Nur das gemessene Mac-Ereignispaar ist eine Ausnahme, ein echter Austritt beendet den Wechsel',async()=>{
+// Zwei echte Wechsel vom Hauptfenster in die 544 Pixel breite Testliste.
+// Chrome stellt das aeltere Leave erst nach der neueren Bewegung zu.
+function macPopupPass(f,move,exit) {
+    const mouse = point=>({...point,pointerType:undefined,clientX:Math.floor(point.clientX),clientY:Math.floor(point.clientY)});
+    f.win.innerWidth = 544;
+    f.win.innerHeight = 1503;
+    f.fire('pointerover',move);
+    f.fire('mouseover',mouse(move));
+    f.fire('pointermove',move);
+    f.fire('mousemove',mouse(move));
+    f.fire('pointerout',exit);
+    f.fire('mouseout',mouse(exit));
+}
+
+test('Verspaetetes macOS-Leave im Popup verwirft die neuere Mausbewegung nicht',async()=>{
+    for (const [move,exit] of [
+        [{timeStamp:46233.1,clientX:2,clientY:901},{timeStamp:46209.5,clientX:45.8,clientY:902.7}],
+        [{timeStamp:48978.6,clientX:40,clientY:860},{timeStamp:48943.1,clientX:40,clientY:860}]
+    ]) {
+        const f = fixture({platform:'macOS',popup:true});
+        macPopupPass(f,move,exit);
+        await f.tick(149);
+        assert.equal(f.calls.length,0);
+        await f.tick(1);
+        assert.deepEqual(f.calls,[[27,{focused:true}]]);
+    }
+});
+
+test('Verspaeteter Austritt hebt echten Austritt, Klick und App-Wechsel nicht auf',async()=>{
+    for (const [options,exit,stop] of [
+        [{platform:'Windows'},{}],[{chromeActive:false},{}],[{},{clientX:544}],
+        [{},{clientY:-1}],[{},{timeStamp:46235}],[{},{buttons:1}],
+        [{},{},'pointerout'],[{},{},'pointerdown'],[{},{},'visibilitychange']
+    ]) {
+        const f = fixture({platform:'macOS',popup:true,...options});
+        macPopupPass(f,{timeStamp:46233.1,clientX:2,clientY:901},{timeStamp:46209.5,clientX:45,clientY:902,...exit});
+        await f.tick(120);
+        if (stop) f.fire(stop,{timeStamp:46353.1,clientX:545,clientY:895});
+        await f.tick(30);
+        assert.deepEqual(f.calls,[]);
+    }
+});
+
+test('Ein echter Austritt beendet den Wechsel auch auf macOS',async()=>{
     for (const [options,exit] of [
         [{platform:'Windows'},{}],[{chromeActive:false},{}],
         [{},{clientX:2370}],[{},{clientX:-1}],[{},{clientY:1237}],

@@ -8,7 +8,7 @@ function validSender({id,frameId,tab,url}) {
 }
 
 function status(tabId,text) {
-    chrome.action.setTitle({tabId,title:'OpenSDR Fensterfokus 1.1.1 · '+text}).catch(()=>{});
+    chrome.action.setTitle({tabId,title:'OpenSDR Fensterfokus '+chrome.runtime.getManifest().version+' · '+text}).catch(()=>{});
 }
 
 let cancelPending;

@@ -27,17 +27,18 @@
 
     function outside(event) {
         if (!current || event.relatedTarget) return;
-        // Chrome/macOS sendet in inaktiven Fenstern zu einem echten Eintritt
-        // sofort ein kuenstliches Leave. Pointer- und Mausereignisse haben
-        // denselben Zeitstempel, MouseEvent rundet die Koordinaten ab.
+        // In inaktiven Mac-Fenstern stellt Chrome teils ein aelteres
+        // Leave erst nach der Bewegung zu, auch mit anderer Position.
+        // Bei gleichem Zeitpunkt muss es derselbe Bildpunkt sein.
         if (mac && event.isTrusted && !event.buttons && lastMove &&
-            event.timeStamp === lastMove.timeStamp &&
             event.clientX >= 0 && event.clientX < window.innerWidth &&
-            event.clientY >= 0 && event.clientY < window.innerHeight &&
-            Math.floor(event.clientX) === lastMove.x &&
-            Math.floor(event.clientY) === lastMove.y) {
-            macExit = true;
-            return;
+            event.clientY >= 0 && event.clientY < window.innerHeight) {
+            const duplicate = event.timeStamp === lastMove.timeStamp &&
+                Math.floor(event.clientX) === lastMove.x && Math.floor(event.clientY) === lastMove.y;
+            if (event.timeStamp < lastMove.timeStamp || duplicate) {
+                macExit = true;
+                return;
+            }
         }
         leave();
     }
