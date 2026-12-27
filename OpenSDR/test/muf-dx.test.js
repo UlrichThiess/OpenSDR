@@ -106,6 +106,6 @@ test('Umschalten, neue Meldungen, Fehler und Ablauf aktualisieren nur die DX-Ebe
 test('MUF-Karte aktiviert denselben DX-Abruf auch ohne Radioskala oder offene Senderliste', () => {
     const main = readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
     assert.match(main,/bandMuf\?\.updateDx\(rows,error,last\)/);
-    assert.match(main,/!document\.hidden && \(bandMuf\?\.wantsDx\(\) \|\|/);
+    assert.match(main,/workspaceVisible\(\) && \(bandMuf\?\.wantsDx\(\) \|\|/);
     assert.equal(main.match(/createDxFeed\(/g).length,1);
 });

@@ -99,7 +99,7 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
     rfPassband.refresh();
     const context = { rfPassband, wirePointerDrag, state:{hz}, plotCenter:()=>hz, plotSpan:()=>30000, stepSize:()=>10,
         radioDial:{target:(x,y)=>y>.8 ? 'Station' : null}, tunePreset:v=>tuned.push(v), tune:v=>tuned.push(v),
-        panFrequency:()=>hz+100, pointFrequency:()=>hz+200, requestAnimationFrame:fn=>{fn();return 1;}, cancelAnimationFrame(){} };
+        panFrequency:()=>hz+100, pointFrequency:()=>hz+200, workspaceFrame:fn=>{fn();return 1;}, cancelWorkspaceFrame(){} };
     const connect = vm.runInNewContext(wire+'\nwireChart',context);
     charts.forEach(connect);
     const [spectrum,waterfall]=charts;

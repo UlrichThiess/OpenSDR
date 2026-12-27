@@ -1,3 +1,4 @@
+import { moveOverlay, workspaceOn } from './workspace.js';
 import { language } from './i18n.js';
 import { receiverHelp, settingsHelp, interfaceHelp, modeHelp } from './receiver-help-text.js';
 import { modeKeys } from './ui-shortcuts.js';
@@ -49,8 +50,9 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
         active = hovered = pending = point = null;
     };
     const position = () => {
-        popup.style.left = `${Math.max(8, Math.min(point.x + 14, window.innerWidth - width - 8))}px`;
-        popup.style.top = `${Math.max(8, Math.min(point.y + 16, window.innerHeight - height - 8))}px`;
+        const view = popup.ownerDocument?.defaultView || window;
+        popup.style.left = `${Math.max(8, Math.min(point.x + 14, view.innerWidth - width - 8))}px`;
+        popup.style.top = `${Math.max(8, Math.min(point.y + 16, view.innerHeight - height - 8))}px`;
     };
     const content = (setting, control) => setting.dataset.help + (control.dataset.helpDetail ? '\n\n' + control.dataset.helpDetail : '');
     const refresh = setting => {
@@ -67,7 +69,8 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
         observer?.observe(pending, { attributes:true, attributeFilter:['data-help', 'data-help-detail', 'hidden'] });
         description = active.getAttribute('aria-describedby');
         // Auch Hinweise in modalen Dialogen muessen in deren oberster Ebene liegen.
-        const host = pending.closest('dialog[open]') || document.body;
+        moveOverlay(popup,pending);
+        const host = pending.closest('dialog[open]') || (pending.ownerDocument || document).body;
         if (popup.parentElement !== host) host.append(popup);
         popup.dataset.station = pending.classList?.contains('station-row') ? 'true' : 'false';
         popup.textContent = content(pending, active); popup.hidden = false;
@@ -92,20 +95,20 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
         else timer = window.setTimeout(show, 400);
     };
     // Delegation erfasst auch spaeter erzeugte Favoriten, Sender und Filterpunkte.
-    document.addEventListener('pointerover', hover, { passive: true, capture: true });
-    document.addEventListener('pointermove', hover, { passive: true, capture: true });
-    document.addEventListener('pointerout', event => { if (hovered && !hovered.contains(event.relatedTarget)) hide(); }, true);
-    document.addEventListener('contextmenu', hide, true);
-    document.addEventListener('pointerdown', () => { keyboard = false; hide(); }, true);
-    document.addEventListener('keydown', () => { keyboard = true; hide(); }, true);
-    document.addEventListener('focusin', event => {
+    workspaceOn(document,'pointerover', hover, { passive: true, capture: true });
+    workspaceOn(document,'pointermove', hover, { passive: true, capture: true });
+    workspaceOn(document,'pointerout', event => { if (hovered && !hovered.contains(event.relatedTarget)) hide(); }, true);
+    workspaceOn(document,'contextmenu', hide, true);
+    workspaceOn(document,'pointerdown', () => { keyboard = false; hide(); }, true);
+    workspaceOn(document,'keydown', () => { keyboard = true; hide(); }, true);
+    workspaceOn(document,'focusin', event => {
         if (!available() || !keyboard) return;
         const setting = find(event.target); hide();
         if (!setting) return;
         pending = setting; const rect = event.target.getBoundingClientRect(); point = { x: rect.right, y: rect.bottom }; show();
     }, true);
-    document.addEventListener('focusout', hide, true);
-    document.addEventListener('close', hide, true);
-    for (const event of ['blur', 'scroll', 'resize', 'pointercancel']) window.addEventListener(event, hide, true);
+    workspaceOn(document,'focusout', hide, true);
+    workspaceOn(document,'close', hide, true);
+    for (const event of ['blur', 'scroll', 'resize', 'pointercancel']) workspaceOn(window,event, hide, true);
     return { hide, setEnabled(value) { enabled = Boolean(value); if (!enabled) hide(); } };
 }

@@ -1,3 +1,4 @@
+import { moveOverlay, workspaceOn } from './workspace.js';
 import { radioFrequency } from './frequency.js';
 import { t } from './i18n.js';
 import { repeaterChoices, repeaterInputLabel, repeaterPreset, repeaterStatus } from './repeaters.js';
@@ -54,9 +55,11 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, 
         const atRow = keyboard || (!event.clientX && !event.clientY);
         const x = atRow ? rect.left + 12 : event.clientX;
         const y = atRow ? rect.top + 12 : event.clientY;
+        moveOverlay(menu,list);
+        const view = list.ownerDocument.defaultView;
         menu.hidden = false;
-        menu.style.left = Math.max(8, Math.min(x, win.innerWidth - menu.offsetWidth - 8)) + 'px';
-        menu.style.top = Math.max(8, Math.min(y, win.innerHeight - menu.offsetHeight - 8)) + 'px';
+        menu.style.left = Math.max(8, Math.min(x, view.innerWidth - menu.offsetWidth - 8)) + 'px';
+        menu.style.top = Math.max(8, Math.min(y, view.innerHeight - menu.offsetHeight - 8)) + 'px';
         action.focus({ preventScroll:true });
     }
     list.addEventListener('contextmenu', event => open(event));
@@ -83,7 +86,7 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, 
             event.stopPropagation();
             const step = event.key === 'ArrowDown' ? 1 : -1;
             const index = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 :
-                (buttons.indexOf(doc.activeElement) + step + buttons.length) % buttons.length;
+                (buttons.indexOf(list.ownerDocument.activeElement) + step + buttons.length) % buttons.length;
             buttons[index].focus({ preventScroll:true });
             return;
         }
@@ -104,11 +107,11 @@ export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, 
         } else if (!inside(event.target)) close();
     };
     for (const type of ['pointerout','pointerover','pointermove']) {
-        doc.addEventListener(type, leave, { capture:true, passive:true });
+        workspaceOn(doc,type, leave, { capture:true, passive:true });
     }
-    doc.addEventListener('pointerdown', outside, true);
-    doc.addEventListener('focusin', outside);
-    doc.addEventListener('scroll', outside, true);
-    win.addEventListener('resize', () => close());
-    win.addEventListener('blur', () => close());
+    workspaceOn(doc,'pointerdown', outside, true);
+    workspaceOn(doc,'focusin', outside);
+    workspaceOn(doc,'scroll', outside, true);
+    workspaceOn(win,'resize', () => close());
+    workspaceOn(win,'blur', () => close());
 }

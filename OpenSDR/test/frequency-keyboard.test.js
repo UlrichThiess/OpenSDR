@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { workspaceOn } from '../src/workspace.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -50,7 +51,7 @@ function fixture(t) {
     const elements = { 'frequency-digits': digits, 'frequency-editor': editor, frequency: input };
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const code = main.slice(main.indexOf('function wireFrequencyEditor('), main.indexOf('\nfunction updateUsbDeviceLabel('));
-    runInNewContext(code + '\nwireFrequencyEditor();', { MIN_HZ, activeMaxHz:()=>MAX_HZ, frequencyWarning, $: id => elements[id], document, state, tune,
+    runInNewContext(code + '\nwireFrequencyEditor();', { workspaceOn, MIN_HZ, activeMaxHz:()=>MAX_HZ, frequencyWarning, $: id => elements[id], document, state, tune,
         formatMHz: hz => String(hz / 1e6).replace('.', ','), showMessage: text => { message = text; }, t: text => text });
     return { document, panel, digits, editor, input, buttons, state, Element, render, tune,
         get tunings() { return tunings; }, get message() { return message; } };

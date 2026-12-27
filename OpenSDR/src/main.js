@@ -1,3 +1,4 @@
+import { byId, cancelWorkspaceFrame, workspaceFrame, workspaceOn, workspaceVisible } from './workspace.js';
 import { isFtMode } from './ft8/modes.js';
 import { applyHfcc } from './hfcc.js';
 import { initSignalCapture } from './signal-capture.js';
@@ -136,7 +137,8 @@ function updateLocator() {
 const receiverProfiles = new ReceiverProfiles(preferences.receiverProfiles, preferences.controls);
 let preferencesReady = false, dialSave;
 
-const $ = (id) => document.getElementById(id);
+const $ = byId;
+const modeButtons = document.querySelectorAll('.mode');
 const reportError = initErrorDialog({ dialog: $('error-dialog'), text: $('error-text'), close: $('error-close') });
 const graphicsWarnings = initGraphicsWarning({ dialog: $('graphics-warning'), text: $('graphics-warning-text'), close: $('graphics-warning-close'), ok: $('graphics-warning-ok') });
 const showMessage = initMessage($('message'), $('message-text'), { reportError });
@@ -596,7 +598,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     if (state.mode !== mode) { state.tunedStation = undefined; levels.reset(); lastSpectrumTime = 0; }
     state.mode = mode;
     updateModeSettings();
-    document.querySelectorAll('.mode').forEach((button) => {
+    modeButtons.forEach((button) => {
         const active = button.dataset.mode === mode || (isFtMode(mode) && isFtMode(button.dataset.mode));
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', String(active));
@@ -1503,7 +1505,7 @@ let stationFrame = null;
 function scheduleStations() {
     if (stationFrame !== null || $('panel-content-stations')?.hidden) return;
     if (!$('station-spectrum').checked && lastStationHz === state.hz) return;
-    stationFrame = requestAnimationFrame(() => { stationFrame = null; renderStations(); });
+    stationFrame = workspaceFrame(() => { stationFrame = null; renderStations(); });
 }
 
 function stationFilters() {
@@ -1643,7 +1645,7 @@ async function loadStations() {
 
 function resizeCanvas(canvas, preserve = false) {
     if (!canvas.clientWidth || !canvas.clientHeight) return;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = Math.min(canvas.ownerDocument?.defaultView?.devicePixelRatio || window.devicePixelRatio || 1, 2);
     const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
     const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
     if (canvas.width !== width || canvas.height !== height) {
@@ -1681,7 +1683,7 @@ function paintCharts(utc = Date.now()) {
     resizeCanvas(chart);
     resizeCanvas(waterfall, true);
     const timeCanvas = $('waterfall-time');
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = Math.min(chart.ownerDocument?.defaultView?.devicePixelRatio || window.devicePixelRatio || 1, 2);
     if (timeCanvas.width !== waterfall.width || timeCanvas.height !== waterfall.height) {
         timeCanvas.width = waterfall.width; timeCanvas.height = waterfall.height;
         paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
@@ -1811,11 +1813,11 @@ function wireChart(canvas) {
     const move = event => {
         drag.x = event.clientX;
         if (drag.filter || Math.abs(drag.x - drag.startX) >= 4) drag.moved = true;
-        if (drag.moved && frame === null) frame = requestAnimationFrame(applyDrag);
+        if (drag.moved && frame === null) frame = workspaceFrame(applyDrag);
     };
     const finish = (event, cancel = false) => {
         if (drag?.id !== event.pointerId) return;
-        if (frame !== null) cancelAnimationFrame(frame);
+        if (frame !== null) cancelWorkspaceFrame(frame);
         frame = null;
         if (drag.filter) {
             rfPassband.resize(drag.filter, cancel ? 0 : event.clientX-drag.startX);
@@ -1852,7 +1854,7 @@ function updateScopeAxes() {
     const signature = `${bounds.min}/${bounds.max}`;
     if (signature === levelAxisSignature) return;
     levelAxisSignature = signature;
-    document.querySelectorAll('.signal-axis > span').forEach((label, index) => {
+    $('signal-axis').querySelectorAll(':scope > span').forEach((label, index) => {
         label.textContent = Math.round(bounds.max - (bounds.max - bounds.min) * index / 4);
     });
     rfLevelScale?.refresh();
@@ -1961,12 +1963,12 @@ function wireFrequencyEditor() {
         if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
         if (event.key === 'F2' || event.key === ' ') { event.preventDefault(); open(); }
     });
-    document.addEventListener('keydown', (event) => {
+    workspaceOn(document,'keydown', (event) => {
         if (!['f', 'F'].includes(event.key) || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.repeat) return;
         // Global in allen Fenstern; nur Texteingaben und modale Dialoge aussparen.
         const target = event.target;
         const field = target?.closest('input, textarea, [role="textbox"]');
-        if (target?.isContentEditable || (field && !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'color'].includes(field.type)) || document.querySelector('dialog[open]')) return;
+        if (target?.isContentEditable || (field && !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'color'].includes(field.type)) || (target?.ownerDocument || document).querySelector('dialog[open]')) return;
         if (editing) return;
         event.preventDefault();
         const panel = digits.closest('.dock-panel');
@@ -2001,7 +2003,7 @@ function updateReceiverControls() {
     renderKiwiThroughput($('kiwi-throughput'), remote && state.playing ? kiwi : null);
     $('kiwi-receiver-info').textContent = selectedKiwi()?.name || '';
     $('kiwi-receiver-info').dataset.help = kt('help');
-    for (const button of document.querySelectorAll('.mode')) button.disabled = remote && !KIWI_MODES.includes(button.dataset.mode);
+    for (const button of modeButtons) button.disabled = remote && !KIWI_MODES.includes(button.dataset.mode);
     $('dab-search').disabled = remote;
     $('dvb-search').disabled = remote;
     if (remote) $('dvb-channel').disabled = true;
@@ -2070,7 +2072,7 @@ function wireControls() {
     renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; persistPreferences(); }, state.step);
     $('connect').addEventListener('click', toggleReceiver);
     for (const event of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
-        document.addEventListener(event, resumeReceiverAudio, true);
+        workspaceOn(document,event, resumeReceiverAudio, true);
     }
     $('usb-start-confirm').addEventListener('click', () => {
         $('usb-start-dialog').close();
@@ -2079,7 +2081,6 @@ function wireControls() {
     $('all-panels').addEventListener('change', updateReceptionPanels);
     $('news-ticker-enabled').addEventListener('change', updateModeSettings);
     wireFrequencyEditor();
-    const modeButtons = document.querySelectorAll('.mode');
     modeButtons.forEach(button => button.addEventListener('click', () => {
         if (isFtMode(button.dataset.mode) && isFtMode(state.mode)) return;
         if (button.dataset.mode === 'DGNSS' && receiverSource() === 'demo') {
@@ -2205,7 +2206,7 @@ function wireControls() {
         radioDial.refresh();
         renderStations();
     });
-    bandMuf = initBandMuf({ dot:$('station-muf'), locator:$('band-locator'),
+    bandMuf = initBandMuf({ desktop:layout.desktop, dot:$('station-muf'), locator:$('band-locator'),
         ftButton:$('ft8-map'), ftSearch:$('ft8-search'), selectFtCall:ft8.selectCall });
     displayStationBand();
     wireStationBands();
@@ -2257,7 +2258,7 @@ function wireControls() {
     });
     wireChart($('spectrum'));
     wireChart($('waterfall'));
-    window.addEventListener('resize', paintCharts);
+    workspaceOn(window,'resize', paintCharts);
     radio.addEventListener('radio', handleRadioEvent);
 }
 
@@ -2384,7 +2385,7 @@ const displayClock = new DisplayClock();
 function loop(time) {
     if (kiwi && !kiwi.closed) kiwi.trace.frame();
     // Beim Andocken haben Zeiger und Layout Vorrang vor den aufwendigen Canvas-Zeichnungen.
-    const visible = !document.hidden && !document.querySelector('.dock-layout.dragging');
+    const visible = workspaceVisible() && !document.querySelector('.dock-layout.dragging');
     const pan = visible && state.pan?.advance(time);
     if (state.pan?.done) state.pan = null;
     const moving = visible && (rfZoom.spectrum.advance(time) || pan);
@@ -2408,13 +2409,13 @@ function loop(time) {
             rate: Number($('sample-rate').value), bandwidth: filterWidth($('bandwidth')), mode: state.mode }, time), time);
         if (measuring) { performanceDiagnostics.mark('Signalpegel'); performanceDiagnostics.endFrame(); }
     }
-    requestAnimationFrame(loop);
+    workspaceFrame(loop);
 }
 
 translateDocument();
 initBrandLinks();
 initVersionCheck({ version: $('app-version'), button: $('version-check'), update: $('version-update') });
-const layout = initLayout({ migrateRtty: storedPreferences?.controls?.['all-panels'] === undefined && storedPreferences?.controls?.['matching-panels'] === undefined,
+const layout = initLayout({ onPopupError: message=>showMessage(message,true), migrateRtty: storedPreferences?.controls?.['all-panels'] === undefined && storedPreferences?.controls?.['matching-panels'] === undefined,
     onStorageError: () => showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true) });
 function setSettingsSavingEnabled(enabled) {
     preferencesReady = enabled;
@@ -2568,7 +2569,7 @@ $('spectrum-view').addEventListener('change', () => { spectrumHistory.reset(); u
 updateSpectrumView();
 $('audio-spectrum-resolution').addEventListener('change', () => audioPlayer.analysis.setSize(Number($('audio-spectrum-resolution').value)));
 preferencesReady = true;
-for (const event of ['input', 'change']) document.addEventListener(event, persistPreferences);
+for (const event of ['input', 'change']) workspaceOn(document,event, persistPreferences);
 for (const id of ['music', 'weather', 'traffic']) $('rds-' + id + '-details').addEventListener('toggle', persistPreferences);
 let pageShutdown = null, settingsReload = null;
 function shutdownReception() {
@@ -2619,7 +2620,7 @@ for (const id of ['spectrum', 'waterfall']) axisObserver.observe($(id));
 renderPresets();
 updateStationBands();
 const stationsLoaded = loadStations().then(() => radioDial.refresh());
-requestAnimationFrame(loop);
+workspaceFrame(loop);
 let waitingForAudio = null;
 const updateDx = createDxFeed((rows, error, last) => {
     state.dxSpots = rows;
@@ -2630,11 +2631,11 @@ const updateDx = createDxFeed((rows, error, last) => {
     radioDial.refresh();
 });
 function refreshDx() {
-    const active = !document.hidden && (bandMuf?.wantsDx() || (!$('panel-content-stations').hidden && stationSelection.area === 'dx') ||
+    const active = workspaceVisible() && (bandMuf?.wantsDx() || (!$('panel-content-stations').hidden && stationSelection.area === 'dx') ||
         ($('radio-dial-enabled').checked && inAmateurBand(plotBounds())));
     updateDx(active).catch(error => console.warn('[OpenSDR] DX-Cluster', error));
 }
-document.addEventListener('visibilitychange', refreshDx);
+workspaceOn(document,'visibilitychange', refreshDx);
 const updateClock = () => {
     refreshDx();
     const now = new Date();

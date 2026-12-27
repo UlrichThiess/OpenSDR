@@ -1,3 +1,4 @@
+import { cancelWorkspaceFrame, workspaceFrame } from './workspace.js';
 import { sstvSpan, inSstvSpan } from './sstv/channels.js';
 import { isFtMode, ftWindowEnd } from './ft8/modes.js';
 import { ibpFrequencies, ibpSlot } from './amateur.js';
@@ -597,7 +598,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
     let hits = [], frame = 0, signature, width, height, plotHeight;
     function refresh(immediate = false) {
         if (!toggle.checked) {
-            if (frame) cancelAnimationFrame(frame);
+            if (frame) cancelWorkspaceFrame(frame);
             if (canvas.hidden && !frame && !signature) return;
             waterfall.classList?.remove('dial-target');
             hovered = paintedHover = null; cache = {};
@@ -608,9 +609,9 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         }
         // In der laufenden Abstimm-Animation bereits im selben Bild zeichnen.
         if (immediate === true) {
-            if (frame) cancelAnimationFrame(frame);
+            if (frame) cancelWorkspaceFrame(frame);
             paint();
-        } else if (!frame) frame = requestAnimationFrame(paint);
+        } else if (!frame) frame = workspaceFrame(paint);
     }
     function paint() {
         frame = 0;
@@ -637,7 +638,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
                 console.warn('[OpenSDR] Radioskala', country, error);
             }).finally(() => { if (loading === request) loading = null; });
         }
-        const now = state.now ?? new Date(), ratio = Math.min(window.devicePixelRatio || 1, 3);
+        const now = state.now ?? new Date(), ratio = Math.min(canvas.ownerDocument?.defaultView?.devicePixelRatio || window.devicePixelRatio || 1, 3);
         const key = [bounds.min, bounds.max, hz, width, height, plotHeight, ratio, profile, state.range?.lat, state.range?.lon, state.range?.km,
             state.center?.lat, state.center?.lon, state.currentOnly === false ? 'all' : Math.floor(now.getTime() / 60000),
             ibpFrequencies.some(f => bounds.min <= f && f <= bounds.max) ? ibpSlot(now) : '',

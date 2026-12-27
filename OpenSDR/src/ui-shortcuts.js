@@ -1,10 +1,11 @@
+import { workspaceOn } from './workspace.js';
 // Tastaturkuerzel respektieren Texteingaben, Auswahlfelder und modale Fenster.
 export function shortcutBlocked(event, document) {
     const field = event.target?.closest?.('input, textarea, select, [role="textbox"]');
     const editing = field && !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'color'].includes(field.type);
     return event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing
         || event.target?.isContentEditable || editing
-        || !!document.querySelector('dialog[open]');
+        || !!(event.target?.ownerDocument || document).querySelector('dialog[open]');
 }
 
 export const modeKeys = { WBFM: 'W', USB: 'U', LSB: 'L', AM: 'A', NBFM: 'N', CW: 'C', RTTY: 'R', SSTV: 'S', DCF77: 'T', DGNSS: 'G', 'FT4/FT8': '4 8', DAB: 'D', DVB: 'V' };
@@ -17,7 +18,7 @@ export function wireModeShortcuts(buttons, layout, document = globalThis.documen
         button.setAttribute('aria-keyshortcuts', key);
         for (const shortcut of key.split(' ')) byKey.set(shortcut, button);
     }
-    document.addEventListener('keydown', event => {
+    workspaceOn(document,'keydown', event => {
         const button = byKey.get(event.key?.toUpperCase());
         if (!button || button.disabled || shortcutBlocked(event, document)) return;
         event.preventDefault();
@@ -31,14 +32,14 @@ export function wireModeShortcuts(buttons, layout, document = globalThis.documen
 // soll Escape nur die Suche des zugehoerigen Fensters zuruecksetzen.
 export function wireSearchEscape(fields, document = globalThis.document) {
     const searches = fields.map(field => ({field, panel:field.closest('.dock-panel')}));
-    document.addEventListener('keydown', event => {
+    workspaceOn(document,'keydown', event => {
         if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat ||
             event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-            document.querySelector('dialog[open], .plot-menu:not([hidden]), #band-picker:not([hidden]), #settings-menu:not([hidden])')) return;
+            (event.target?.ownerDocument || document).querySelector('dialog[open], .plot-menu:not([hidden]), #band-picker:not([hidden]), #settings-menu:not([hidden])')) return;
         let search = searches.find(({field}) => field === event.target);
         if (!search) {
             if (shortcutBlocked(event, document)) return;
-            search = searches.find(({panel}) => panel.matches(':hover')) ||
+            search = searches.find(({panel}) => panel.ownerDocument===event.target?.ownerDocument && panel.matches(':hover')) ||
                 searches.find(({panel}) => panel.contains(event.target));
         }
         const field = search?.field;
@@ -51,7 +52,7 @@ export function wireSearchEscape(fields, document = globalThis.document) {
 }
 
 export function wireMuteShortcut(button, document = globalThis.document) {
-    document.addEventListener('keydown', event => {
+    workspaceOn(document,'keydown', event => {
         if (!['m', 'M'].includes(event.key) || shortcutBlocked(event, document)) return;
         event.preventDefault();
         if (!event.repeat) button.click();
@@ -62,8 +63,9 @@ export function wirePanelTitle(bar, toggle, isDragging, document = globalThis.do
     let hovered = false;
     bar.addEventListener('pointerenter', event => { hovered = event.pointerType !== 'touch'; });
     bar.addEventListener('pointerleave', () => { hovered = false; });
-    window.addEventListener('blur', () => { hovered = false; });
-    document.addEventListener('keydown', event => {
+    workspaceOn(window,'blur', () => { hovered = false; });
+    workspaceOn(document,'keydown', event => {
+        if (bar.ownerDocument && event.currentTarget!==bar.ownerDocument) return;
         if (event.key !== ' ' || !hovered || isDragging() || shortcutBlocked(event, document)) return;
         // Vor dem Frequenzeditor und der nativen Leertastenaktion von Buttons.
         event.preventDefault();
@@ -72,7 +74,7 @@ export function wirePanelTitle(bar, toggle, isDragging, document = globalThis.do
 }
 
 export function wireRepeaterShortcut(toggle, document = globalThis.document) {
-    document.addEventListener('keydown', event => {
+    workspaceOn(document,'keydown', event => {
         if (event.code !== 'NumpadAdd' || event.shiftKey || event.repeat || shortcutBlocked(event, document)) return;
         if (toggle()) event.preventDefault();
     });

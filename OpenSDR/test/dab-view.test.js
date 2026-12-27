@@ -59,7 +59,7 @@ test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Ban
         const noop = () => {};
         runInNewContext(code + '\nchangeMode("DAB");', {
             isFtMode, $, state, updateReceptionPanels:noop, updateModeSettings:noop, isKiwi: () => false, kiwi: null, cancelDabSearch: noop, levels: { reset: noop }, lastSpectrumTime: 0,
-            document: { querySelectorAll: () => [] }, audioPlayer: { setDigital: noop, reset: noop },
+            modeButtons: [], audioPlayer: { setDigital: noop, reset: noop },
             dab: { setEnabled: noop, reset: frequency => { resetHz = frequency; } }, dabView: { setMode: noop }, renderStations: noop,
             DAB_RATE: 2048000, DirectSampling: { Off: 0 },
             radio: { setSampleRate: async () => {}, setDirectSamplingMethod: async () => {}, setParameter: async (...args) => { parameters.push(args); } },

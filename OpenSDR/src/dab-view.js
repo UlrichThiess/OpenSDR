@@ -1,9 +1,10 @@
+import { byId } from './workspace.js';
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { t, tr, locale } from './i18n.js';
 import { dabChannels, nearestDabChannel, dabServiceChoice } from './dab.js';
 
 export function initDabView({ onChannel, onSelect, onSearch, getSelected }) {
-    const $ = id => document.getElementById(id);
+    const $ = byId;
     let enabled = false, running = false, stations = [], listKey = '', hasAudio = false, startedAt = Date.now();
     let channels = null, showAll = false, frequency = 0, scanning = null;
     const audioInfo = new Map(), buttons = new Map();

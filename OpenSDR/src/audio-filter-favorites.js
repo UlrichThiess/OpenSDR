@@ -1,3 +1,4 @@
+import { byId } from './workspace.js';
 import { t } from './i18n.js';
 import { initFavorites, sortFavorites } from './favorites.js';
 import { initFavoriteSortMenu } from './favorite-sort-menu.js';
@@ -6,7 +7,7 @@ import { normalizeAudioFilterFavorites, saveAudioFilterFavorite, fixedAudioFilte
 import { panelMinHeight } from './layout.js';
 
 export function initAudioFilterFavorites({ initial, initialSort, snapshotFilter, restoreFilter, close, onChange, onGrow, onMinimum = () => {} }) {
-    const $ = id => document.getElementById(`audio-filter-${id}`);
+    const $ = id => byId(`audio-filter-${id}`);
     const list = $('presets'), region = $('favorites'), panel = list.closest('.dock-panel');
     const dialog = $('favorite-dialog'), form = $('favorite-form'), name = $('favorite-name');
     let fixed = fixedAudioFilterFavorites(), previousFilter, shiftHz;

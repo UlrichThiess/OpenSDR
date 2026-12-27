@@ -1,6 +1,7 @@
 import { isFtMode } from './ft8/modes.js';
 import { t, tr } from './i18n.js';
 import { wirePanelTitle } from './ui-shortcuts.js';
+import { createDesktop, outsideTab } from './desktop.js';
 import { wirePointerDrag } from './pointer-drag.js';
 import { readLocal, writeLocal } from './preferences.js';
 
@@ -174,9 +175,10 @@ function groupSettings() {
     tuning.replaceWith(settings, mode);
 }
 
-export function initLayout({ onStorageError = () => {}, migrateRtty = false } = {}) {
+export function initLayout({ onStorageError = () => {}, onPopupError = () => {}, migrateRtty = false } = {}) {
     let savingEnabled = true;
     let storageReported = false;
+    const desktop = createDesktop({report:onPopupError,canSave:()=>savingEnabled});
     groupSettings();
     const main = document.querySelector('main');
     const layout = document.createElement('div'); layout.className = 'dock-layout';
@@ -210,6 +212,7 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
 
     function setCollapsed(id, value) {
         collapsed[id] = value;
+        if (desktop.has(id)) value = false;
         const panel = panels[id];
         panel.classList.toggle('is-collapsed', value);
         panel.querySelector('.panel-content').hidden = value;
@@ -293,7 +296,7 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
     }
 
     function animateReflow(change, moving = drag?.panel) {
-        const elements = Object.values(panels).filter((panel) => panel !== moving && !panel.hidden);
+        const elements = Object.values(panels).filter((panel) => panel !== moving && !panel.hidden && !desktop.has(panel.dataset.panel));
         elements.forEach((panel) => panel.getAnimations().forEach((animation) => animation.cancel()));
         const before = new Map(elements.map((panel) => [panel, panel.getBoundingClientRect()]));
         change(); updateZones();
@@ -397,7 +400,7 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
             const accepted = !cancel && current.valid && placeholder.parentElement === current.target;
             animateReflow(() => {
                 if (accepted) placeholder.replaceWith(panel);
-                else { current.origin.insertBefore(panel, current.next); placeholder.remove(); }
+                else { current.origin.insertBefore(panel, current.next?.parentElement===current.origin ? current.next : null); placeholder.remove(); }
                 panel.classList.remove('is-dragging');
                 panel.style.removeProperty('width'); panel.style.height = current.originalHeight; panel.style.removeProperty('transform');
             }, panel);
@@ -422,7 +425,7 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
         bar.append(grip);
         const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'panel-toggle';
         toggle.setAttribute('aria-controls', `panel-content-${id}`);
-        const togglePanel = () => { setCollapsed(id, !collapsed[id]); save(); };
+        const togglePanel = () => { if (desktop.has(id)) return; setCollapsed(id, !collapsed[id]); save(); };
         toggle.addEventListener('click', togglePanel);
         wirePanelTitle(bar, togglePanel, () => !!drag);
         bar.prepend(toggle);
@@ -437,7 +440,7 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
         if (count) { count.removeAttribute('data-help'); bar.append(count); }
         // Tastaturalternative ohne zusaetzliche Positionsanzeigen im Fenstertitel.
         grip.addEventListener('keydown', (event) => {
-            if (!event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+            if (desktop.has(id) || !event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
             event.preventDefault();
             if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
                 const direction = event.key === 'ArrowUp' ? 'previousElementSibling' : 'nextElementSibling';
@@ -454,7 +457,7 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
             announcement.textContent = `${name}: ${zoneNames[panel.parentElement.dataset.zone]}.`;
         });
         bar.addEventListener('pointerdown', (event) => {
-            if (event.button !== 0 || drag) return;
+            if (event.button !== 0 || drag || desktop.has(id)) return;
             // Sendername, Zaehler und Zwischenraeume gehoeren zum Ziehbereich.
             // Echte Bedienelemente behalten ihre eigene Funktion.
             const control = event.target.closest('button, input, select, textarea, a');
@@ -502,7 +505,7 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
         });
         if (id === 'video') {
             const fitVideo = event => {
-                if (event.target === toggle || drag?.active || sizing) return;
+                if (desktop.has(id) || event.target === toggle || drag?.active || sizing) return;
                 const canvas = content.querySelector('#dvb-video-gl:not([hidden])') || content.querySelector('#dvb-video');
                 if (!canvas?.width || !canvas.height || document.fullscreenElement === canvas || document.fullscreenElement?.id === 'dvb-screen') return;
                 if (collapsed[id]) setCollapsed(id, false);
@@ -516,6 +519,19 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
         panel.append(resize);
     }
     const releaseDrag = (event) => {
+        if (drag.active && drag.pointerType!=='touch' && outsideTab(event)) {
+            const {panel,name} = drag, id = panel.dataset.panel;
+            const rect = panel.getBoundingClientRect();
+            // Erst den Ursprungsplatz wiederherstellen, auch wenn Pop-ups gesperrt sind.
+            finishDrag(true);
+            desktop.open(id,panel,name,event,rect,panelMinHeight(id,panel),()=>{
+                setCollapsed(id,collapsed[id]);
+                panel.dispatchEvent?.(new Event('paneldockend'));
+                updateZones();
+                if (desktop.has(id)) announcement.textContent = name+' · OpenSDR';
+            });
+            return;
+        }
         // Der letzte sichtbare Rahmen gilt sofort. Kein Warten auf Reflow/Animation.
         const bounds = layout.getBoundingClientRect();
         const outside = event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < Math.max(0, bounds.top) || event.clientY > window.innerHeight;
@@ -599,14 +615,17 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
         const changes = Object.keys(visibility).filter(id => Boolean(panels[id].hidden) !== !visibility[id]);
         if (!changes.length) return;
         if (drag && changes.includes(drag.panel.dataset.panel)) finishDrag(true);
-        for (const id of changes) panels[id].hidden = !visibility[id];
+        for (const id of changes) {
+            if (!visibility[id]) desktop.dock(id);
+            panels[id].hidden = !visibility[id];
+        }
         updateZones();
         if (pendingReveal && !panels[pendingReveal.id].hidden) {
             panels[pendingReveal.id].scrollIntoView?.({ block:'nearest', inline:'nearest' });
             pendingReveal = null;
         }
     }
-    return { snapshot, setReception, showPanel(id, reveal = false) {
+    return { desktop, snapshot, setReception, showPanel(id, reveal = false) {
         if (collapsed[id]) { setCollapsed(id, false); save(); }
         if (reveal && panels[id].hidden) pendingReveal = { id, mode:id === 'video' ? 'DVB' : id.toUpperCase() };
         else if (reveal) panels[id].scrollIntoView?.({ block:'nearest', inline:'nearest' });
@@ -619,8 +638,8 @@ export function initLayout({ onStorageError = () => {}, migrateRtty = false } = 
         if (heights[id] && heights[id] < minimum) setPanelHeight(id, minimum);
         else updateZones();
     }, growPanel(id, extra) {
-        if (!panels[id] || !Number.isFinite(extra) || extra === 0) return;
+        if (desktop.has(id) || !panels[id] || !Number.isFinite(extra) || extra === 0) return;
         const height = collapsed[id] ? heights[id] ?? panelMinHeight(id) : panels[id].getBoundingClientRect().height;
         setPanelHeight(id, height + extra);
-    }, reset: () => { finishDrag(true); restore(initial); }, setSavingEnabled: (enabled) => { savingEnabled = enabled; } };
+    }, reset: () => { finishDrag(true); desktop.closeAll(true); restore(initial); }, setSavingEnabled: (enabled) => { savingEnabled = enabled; } };
 }

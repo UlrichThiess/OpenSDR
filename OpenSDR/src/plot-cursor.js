@@ -1,3 +1,4 @@
+import { moveOverlay, workspaceOn } from './workspace.js';
 import { locale } from './i18n.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -84,6 +85,7 @@ export function initPlotCursor(canvas, { read, onLeave, waterfall = false, rf = 
             tip = document.createElement('div'); tip.className = 'plot-cursor-info';
             overlay.append(tip); document.body.append(overlay);
         }
+        moveOverlay(overlay,canvas);
         const data = read(x / rect.width, y / rect.height);
         const text = cursorText(data, { waterfall, rf });
         if (previousText !== text) {
@@ -120,8 +122,8 @@ export function initPlotCursor(canvas, { read, onLeave, waterfall = false, rf = 
     canvas.addEventListener('pointerdown', move);
     canvas.addEventListener('pointerleave', () => { point = null; hide(); });
     canvas.addEventListener('contextmenu', () => { point = null; hide(); });
-    window.addEventListener('pointerup', event => { if (point) { dragging = false; point = { x: event.clientX, y: event.clientY }; refresh(); } });
-    for (const event of ['blur', 'scroll', 'pointercancel']) window.addEventListener(event, e => {
+    workspaceOn(window,'pointerup', event => { if (point) { dragging = false; point = { x: event.clientX, y: event.clientY }; refresh(); } });
+    for (const event of ['blur', 'scroll', 'pointercancel']) workspaceOn(window,event, e => {
         if (names && e?.target === names) return;
         point = null; dragging = false; hide();
     }, true);

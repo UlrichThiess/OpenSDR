@@ -15,7 +15,7 @@ function ui() {
     const state={mode:'WBFM',hz:99500000};
     $('rate-auto').checked=true;
     state.rf=initRfControls({$,state,bounds:()=>({min:99000000,max:100000000}),radio:{async setParameter(){},async setSampleRate(){}},save(){},error:assert.fail});
-    const context=vm.createContext({renderKiwiThroughput,sourceMenu:null,$,state,isKiwi:()=>false,selectedKiwi:()=>null,kt:x=>x,document:{querySelectorAll:()=>[]},receiverSource:()=>$('source').value==='demo'?'demo':$('usb-receiver').value==='sdrplay'?'sdrplay':'usb',updateUsbDeviceLabel:()=>{},RSP_RATES,RTL_RATES,rspLnaMax,locale:'de-DE',t:x=>x,Option:function(text,value){this.text=text;this.value=value;}});
+    const context=vm.createContext({renderKiwiThroughput,sourceMenu:null,$,state,isKiwi:()=>false,selectedKiwi:()=>null,kt:x=>x,modeButtons: [],receiverSource:()=>$('source').value==='demo'?'demo':$('usb-receiver').value==='sdrplay'?'sdrplay':'usb',updateUsbDeviceLabel:()=>{},RSP_RATES,RTL_RATES,rspLnaMax,locale:'de-DE',t:x=>x,Option:function(text,value){this.text=text;this.value=value;}});
     vm.runInContext(code,context);
     return {$,state,update:()=>context.updateReceiverControls()};
 }

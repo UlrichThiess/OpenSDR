@@ -1,3 +1,5 @@
+import { outsideTab } from './desktop.js';
+import { workspaceFrame, workspaceOn } from './workspace.js';
 import { locatorCenter, locatorAt, greatCircleRoute } from './locator.js';
 import { mufFeed, cachedMuf, mufBandState } from './muf.js';
 import { mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
@@ -38,8 +40,10 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false, show
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join('\n');
 }
 
-export function initBandMuf({ dot, locator, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
+export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
+    const schedule = desktop ? workspaceFrame : callback=>win.requestAnimationFrame(callback);
+    const pixelRatio = () => Math.min(dialog.ownerDocument?.defaultView?.devicePixelRatio || win.devicePixelRatio || 1, 2);
     const dialog = doc.createElement('dialog');
     dialog.className = 'kiwi-dialog muf-dialog';
     dialog.id = 'muf-dialog';
@@ -93,11 +97,11 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, selectFtCall, lo
     const wspr = mapWspr($('.muf-wspr'),$('.muf-wspr-status'),$('.wspr-info'),clock,loadWspr);
     const dx = $('#muf-dx');
     const spots = mapSpots(dialog, $('.muf-dx-status'), $('.dx-info'), $('.muf-spots'));
-    const drawSpots = () => spots.draw(view, Math.min(win.devicePixelRatio || 1, 2), dx.checked, cursor);
+    const drawSpots = () => spots.draw(view, pixelRatio(), dx.checked, cursor);
     const ft = mapFt($('.muf-ft'), $('.ft-info'));
     const toggleFt = $('#muf-ft');
     toggleFt.dataset.help = mt('ftHelp');
-    const drawFt = () => ft.draw(view, Math.min(win.devicePixelRatio || 1, 2), toggleFt.checked, cursor, ftCall);
+    const drawFt = () => ft.draw(view, pixelRatio(), toggleFt.checked, cursor, ftCall);
     const model = $('.muf-model');
     model.textContent = mt('model');
     const layer = $('.muf-layer'), status = $('.muf-status'), time = $('.muf-time');
@@ -161,7 +165,7 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, selectFtCall, lo
         draw();
     }
     function sync() {
-        const open = !doc.hidden && dialog.open;
+        const open = !(dialog.ownerDocument || doc).hidden && dialog.open;
         // Die Tag-Nacht-Grenze folgt der Uhr auch ohne neue Ionosphaerendaten.
         wspr.setActive(Boolean(open && toggleWspr.checked));
         const showDaylight = open && daylight.checked;
@@ -172,7 +176,7 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, selectFtCall, lo
             clearInterval(daylightTimer);
             daylightTimer = null;
         }
-        feeds.muf.setActive((open && mode === 'muf') || Boolean(!doc.hidden && visible && home));
+        feeds.muf.setActive((open && mode === 'muf') || Boolean(!dot.ownerDocument.hidden && visible && home));
         feeds.fof2.setActive(open && mode === 'fof2');
     }
     layer.addEventListener('change', () => {
@@ -182,12 +186,12 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, selectFtCall, lo
     });
     function draw() {
         if (frame || !dialog.open) return;
-        frame = win.requestAnimationFrame(() => {
+        frame = schedule(() => {
             frame = null;
             if (!dialog.open) return;
             const width = canvas.clientWidth, height = canvas.clientHeight;
             if (!width || !height) return;
-            const ratio = Math.min(win.devicePixelRatio || 1, 2);
+            const ratio = pixelRatio();
             if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
                 canvas.width = route.width = Math.round(width * ratio);
                 canvas.height = route.height = Math.round(height * ratio);
@@ -211,7 +215,8 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, selectFtCall, lo
         centered = true;
         view = drag = cursor = null;
         position.textContent = '';
-        dialog.showModal();
+        if (dialog.open) dialog.ownerDocument.defaultView.focus();
+        else dialog.showModal();
         update();
         sync();
     }
@@ -322,7 +327,46 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, selectFtCall, lo
         event.stopPropagation();
         if (!event.repeat) ftCall = selectFtCall('');
     });
+    if (desktop) {
+        const heading = $('.kiwi-heading');
+        let move;
+        const stop = () => {
+            if (!move) return;
+            const id = move.pointerId;
+            move = null;
+            dialog.style.removeProperty('translate');
+            if (heading.hasPointerCapture(id)) heading.releasePointerCapture(id);
+        };
+        heading.addEventListener('pointerdown', event=>{
+            if (event.button!==0 || move || event.target.closest('button') || desktop.has('map')) return;
+            event.preventDefault();
+            move = event;
+            heading.setPointerCapture(event.pointerId);
+        });
+        heading.addEventListener('pointermove', event=>{
+            if (move?.pointerId!==event.pointerId) return;
+            dialog.style.translate = (event.clientX-move.clientX)+'px '+(event.clientY-move.clientY)+'px';
+        });
+        heading.addEventListener('pointerup', event=>{
+            if (move?.pointerId!==event.pointerId) return;
+            stop();
+            if (event.pointerType==='touch' || !outsideTab(event,win)) return;
+            const maximized = dialog.dataset.maximized==='true';
+            desktop.open('map',dialog,mt('title'),event,dialog.getBoundingClientRect(),320,detached=>{
+                maximize(detached || maximized);
+                sync();
+                draw();
+            });
+        });
+        heading.addEventListener('lostpointercapture',stop);
+        win.addEventListener('blur',stop);
+        dialog.addEventListener('cancel',event=>{
+            if (move) { event.preventDefault(); stop(); }
+        });
+    }
     dialog.addEventListener('close', () => {
+        if (dialog.open) return;
+        desktop?.dock('map');
         endDrag();
         render = cursor = null;
         spots.inspect(null);
@@ -341,9 +385,9 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, selectFtCall, lo
         });
     }
     locator.addEventListener('input', () => { update(); sync(); });
-    doc.addEventListener('visibilitychange', () => {
+    workspaceOn(doc,'visibilitychange', () => {
         sync();
-        if (!doc.hidden && dialog.open && toggleWspr.checked) draw();
+        if (!(dialog.ownerDocument || doc).hidden && dialog.open && toggleWspr.checked) draw();
     });
     update();
     new win.IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(dot);
@@ -356,7 +400,7 @@ export function initBandMuf({ dot, locator, ftButton, ftSearch, selectFtCall, lo
             // Decoderantworten innerhalb eines Bildes eintreffen.
             if (!dialog.open || !toggleFt.checked || ftPending) return;
             ftPending = true;
-            win.requestAnimationFrame(() => {
+            schedule(() => {
                 ftPending = false;
                 if (dialog.open && toggleFt.checked) refreshFt();
             });

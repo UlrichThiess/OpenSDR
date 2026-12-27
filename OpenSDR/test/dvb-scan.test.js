@@ -35,7 +35,7 @@ function fixture(origin=474e6,kind='sdrplay',found={}) {
     }
     const init = runInNewContext(source('view').replace('export function','function')+'\ninitDvb',{
         channels, DVB_RATE, performance, DvbVideo, DvbPlayback, DabPcm, locale, t, tr, console:{ warn() {}, error() {} },
-        document:{ getElementById:$, createElement:make },
+        byId:$, document:{ getElementById:$, createElement:make },
         Option:function(text,value) { this.text=text; this.value=String(value); },
         RfWorker:class extends Worker { constructor(){ super(); workers.push(this); } },
         DecoderWorker:class extends Worker { constructor(){ super(); decoders.push(this); } },
@@ -339,6 +339,7 @@ test('DVB zeigt Bildformat und Codecs in der Hilfe und entfernt sie beim Umschal
     const rows = [{id:1,label:'TV',video:'HEVC',audio:'E-AC-3'}, {id:2,label:'TV 2',video:'H.264'}];
     decoder.send({rows,id:1});
     assert.equal($('dvb-video-title').dataset.help,'TV');
+    canvas.ownerDocument={fullscreenElement:null};
     let fullscreen=false;
     canvas.requestFullscreen=async()=>{fullscreen=true;};
     canvas.dblclick();

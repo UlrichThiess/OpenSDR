@@ -1,3 +1,4 @@
+import { byId } from './workspace.js';
 import { Rc28, keys, actions, sensitivityDivisors } from './rc28.js';
 import { t, language } from './i18n.js';
 import { MIN_HZ, MAX_HZ } from './frequency.js';
@@ -78,10 +79,10 @@ export function dialQueue({ read, tune, schedule = setTimeout, cancel = clearTim
 }
 
 export function initRc28({ settings, read, tune, step, zoom, save, report, muted, hid = navigator.hid }) {
-    const el = id => document.getElementById('rc28-' + id);
+    const el = id => byId('rc28-' + id);
     const toggle = el('toggle'), panel = el('panel'), connect = el('connect'), status = el('status');
     const queue = dialQueue({ read, tune });
-    const axis = document.getElementById('rf-frequency');
+    const axis = byId('rf-frequency');
     let bandwidth = false;
     const exitBandwidth = () => setBandwidth(false);
     function setBandwidth(active) {
@@ -102,13 +103,13 @@ export function initRc28({ settings, read, tune, step, zoom, save, report, muted
         down: t('Frequenz') + ' −', up: t('Frequenz') + ' +',
         quieter: t('Lautstärke') + ' −', louder: t('Lautstärke') + ' +', off: text('off')
     };
-    const volume = document.getElementById('volume');
+    const volume = byId('volume');
     const action = name => {
         switch (name) {
             case 'bandwidth': setBandwidth(!bandwidth); break;
             case 'smaller': case 'larger': step(name === 'smaller' ? -1 : 1); break;
             case 'down': case 'up': queue.turn(name === 'down' ? -1 : 1); break;
-            case 'mute': document.getElementById('audio-mute').click(); break;
+            case 'mute': byId('audio-mute').click(); break;
             case 'quieter': case 'louder':
                 volume.value = Number(volume.value) + (name === 'quieter' ? -5 : 5);
                 volume.dispatchEvent(new Event('input', { bubbles: true }));

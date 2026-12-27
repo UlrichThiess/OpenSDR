@@ -1,3 +1,4 @@
+import { byId, cancelWorkspaceFrame, moveOverlay, workspaceFrame, workspaceOn, workspaceVisible } from '../src/workspace.js';
 import { readLocal } from '../src/settings-storage.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,6 +32,7 @@ class Element {
     getBoundingClientRect() { return { left: 0, right: this.clientWidth, top: 0, bottom: this.offsetHeight, width: this.clientWidth, height: this.offsetHeight }; }
     setAttribute(name, value) { this.attributes[name] = value; }
     removeAttribute(name) { delete this.attributes[name]; }
+    removeEventListener(name, callback) { this.listeners[name] = (this.listeners[name] || []).filter(fn=>fn!==callback); }
     addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
     fire(name, event = {}) {
         const current = { target: this, preventDefault() {}, ...event };
@@ -91,7 +93,8 @@ function fixture(storage, run, migrateRtty = false) {
     try {
         let errors = 0; const layout = initLayout({ migrateRtty, onStorageError: () => errors++ });
         const panels = Object.fromEntries(root.querySelectorAll('.dock-panel').map(panel => [panel.dataset.panel, panel]));
-        run({ layout, panels, window, root, frames, errors: () => errors });
+        try { run({ layout, panels, window, root, frames, errors: () => errors }); }
+        finally { layout.desktop.closeAll(); }
     } finally { for (const [key, descriptor] of Object.entries(previous)) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }
 }
 
@@ -196,14 +199,14 @@ test('Gesperrter Speicher meldet Layoutfehler einmal; das aktuelle Layout bleibt
     });
 });
 
-function mouseDrag({ root, panels, window }, zone = 'main', panelId = 'rds') {
+function mouseDrag({ root, panels, window }, zone = 'main', panelId = 'rds', pointerType='mouse') {
     const area = root.querySelector('.dock-layout');
     const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
     area.getBoundingClientRect = () => rect(10, 100, 1260, 700);
     for (const [name, box] of Object.entries({ top: [10, 100, 1260, 0], left: [10, 100, 250, 700], main: [268, 100, 744, 700], side: [1020, 100, 250, 700], bottom: [10, 800, 1260, 0] })) {
         root.querySelector('.dock-' + name).getBoundingClientRect = () => rect(...box);
     }
-    const event = { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: 100, clientY: 400 };
+    const event = { pointerId: 1, pointerType, button: 0, buttons: 1, clientX: 100, clientY: 400 };
     // Globale Capture-Listener laufen vor den lokalen Layout-Listenern.
     const fire = (type, changes = {}, target = area) => {
         const next = { ...event, ...changes, target };
@@ -504,4 +507,172 @@ test('RTTY folgt bei alten Standardpositionen der Bandwahl, individuelle Anordnu
     const storage = memory();
     fixture(storage,({layout})=>storage.setItem(layoutKey,JSON.stringify({...layout.snapshot(),...old})));
     fixture(storage,({layout})=>assert.deepEqual(layout.snapshot().left,[...last,'cw','sstv','dcf77','dgnss']));
+});
+
+function desktopFixture(state) {
+    const {window, root} = state;
+    root.documentElement = {lang:'de'};
+    const opened = [];
+    function popup() {
+        const win = new Element(), doc = new Element();
+        doc.head = new Element('head');
+        doc.body = new Element('body');
+        doc.documentElement = new Element('html');
+        doc.getElementById = id=>doc.body.querySelector('#'+id);
+        doc.defaultView = win;
+        Object.assign(win,{document:doc,screenX:1500,screenY:70,innerWidth:652,innerHeight:501,
+            close() { this.closed = true; this.fire('pagehide'); }});
+        return win;
+    }
+    window.open = (url,target,features)=>{
+        const child = popup();
+        opened.push({url,target,features,child});
+        return child;
+    };
+    return opened;
+}
+
+test('Am Innenrand andocken, erst ausserhalb auskoppeln, Original samt Zustand zurueckholen',()=>{
+    const storage=memory();
+    fixture(storage,state=>{
+        const opened=desktopFixture(state);
+        const {layout,panels,root}=state;
+        const before=layout.snapshot();
+        const {fire,panel}=mouseDrag(state,'side','sstv');
+        fire('pointerup',{buttons:0,clientX:1290,screenX:1500,screenY:250});
+        assert.equal(opened.length,1);
+        const {child,features}=opened[0];
+        assert.match(features,/popup=yes/);
+        assert.equal(panel.parentElement,child.document.body);
+        assert.equal(panel.querySelector('.panel-content').hidden,false);
+        assert.equal(root.getElementById('panel-content-sstv'),null);
+        assert.equal(byId('panel-content-sstv'),panel.querySelector('.panel-content'));
+        assert.deepEqual(layout.snapshot(),before);
+        // Mehrere Fenster nebeneinander. Die uebrigen Plaetze duerfen
+        // sich beim Schliessen in anderer Reihenfolge nicht verschieben.
+        mouseDrag(state,'main','rtty').fire('pointerup',{buttons:0,clientY:-2,screenX:450,screenY:50});
+        assert.equal(opened.length,2);
+        child.fire('resize');
+        child.close();
+        assert.equal(panel.parentElement,root.querySelector('.dock-side'));
+        assert.ok(panel.classList.contains('is-collapsed'));
+        assert.equal(panels.rtty.parentElement,opened[1].child.document.body);
+        assert.deepEqual(layout.snapshot(),before);
+        opened[1].child.close();
+        mouseDrag(state,'main','sstv').fire('pointerup',{buttons:0,clientX:-50});
+        assert.match(opened[2].features,/width=652,height=501,left=1500,top=70/);
+        layout.reset();
+        assert.ok(opened[2].child.closed);
+        assert.equal(byId('panel-content-sstv'),panel.querySelector('.panel-content'));
+        assert.deepEqual(layout.snapshot(),before);
+    });
+});
+
+test('Popupblocker, Abbruch, Touch und ein Ablagepunkt in der Kopfzeile verlieren kein Fenster',()=>{
+    fixture(memory(),state=>{
+        const {layout,root,window}=state, before=layout.snapshot();
+        let attempts=0;
+        window.open=()=>{attempts++;return null;};
+        mouseDrag(state).fire('pointerup',{buttons:0,clientX:10,clientY:45});
+        mouseDrag(state).fire('pointercancel',{clientX:-4});
+        const drag=mouseDrag(state);
+        root.fire('keydown',{key:'Escape'});
+        drag.fire('pointerup',{buttons:0,clientX:1350});
+        mouseDrag(state,'main','rds','touch').fire('pointerup',{buttons:0,clientX:1300});
+        assert.equal(attempts,0);
+        mouseDrag(state).fire('pointerup',{buttons:0,clientY:903});
+        assert.equal(attempts,1);
+        assert.deepEqual(layout.snapshot(),before);
+        assert.equal(root.querySelector('.dock-placeholder'),null);
+    });
+});
+
+test('Empfangsstopp und Schliessen des Haupttabs holen die ausgekoppelten Fenster zurueck',()=>{
+    fixture(memory(),state=>{
+        const opened=desktopFixture(state);
+        state.layout.setReception('SSTV',true,false);
+        const {panel,fire}=mouseDrag(state,'main','sstv');
+        fire('pointerup',{buttons:0,clientX:1310});
+        state.layout.setReception('SSTV',false,false);
+        assert.equal(opened[0].child.closed,true);
+        assert.ok(panel.hidden);
+        mouseDrag(state,'side','stations').fire('pointerup',{buttons:0,clientY:961});
+        state.window.fire('pagehide');
+        assert.equal(opened[1].child.closed,true);
+        assert.equal(state.panels.stations.parentElement,state.root.querySelector('.dock-side'));
+    });
+});
+
+test('Die Senderliste behaelt Tastatur und Kontextmenue auch bei verdecktem Haupttab',()=>{
+    fixture(memory(),state=>{
+        const opened=desktopFixture(state), {root,frames}=state;
+        const menu=new Element();
+        menu.ownerDocument=root;
+        root.body.append(menu);
+        let calls=0;
+        workspaceOn(root,'keydown',()=>calls++);
+        mouseDrag(state,'main','stations').fire('pointerup',{buttons:0,clientX:-7});
+        const {child}=opened[0], doc=child.document;
+        doc.fire('keydown',{key:'M'});
+        assert.equal(calls,1);
+        moveOverlay(menu,{ownerDocument:doc});
+        assert.equal(menu.parentElement,doc.body);
+        const childFrames=new Map();
+        child.performance={timeOrigin:performance.timeOrigin+1000};
+        child.requestAnimationFrame=fn=>{childFrames.set(1,fn);return 1;};
+        child.cancelAnimationFrame=id=>childFrames.delete(id);
+        const times=[];
+        workspaceFrame(t=>times.push(t));
+        assert.equal(frames.size,1);
+        root.hidden=true;
+        root.fire('visibilitychange');
+        assert.equal(workspaceVisible(),true);
+        assert.equal(frames.size,0);
+        childFrames.get(1)(25);
+        assert.deepEqual(times,[1025]);
+        const pending=workspaceFrame(()=>assert.fail('abgebrochener Frame'));
+        child.close();
+        assert.equal(workspaceVisible(),false);
+        assert.equal(menu.parentElement,root.body);
+        assert.equal(menu.hidden,true);
+        doc.fire('keydown',{key:'M'});
+        assert.equal(calls,1);
+        assert.equal(frames.size,1);
+        cancelWorkspaceFrame(pending);
+        assert.equal(frames.size,0);
+    });
+});
+
+test('Beim Zuruecksetzen entfaellt auch ein noch ausstehendes Vordergrundfenster',async()=>{
+    let requested, resolve;
+    const pending=new Promise(done=>{resolve=done;});
+    fixture(memory(),state=>{
+        state.window.documentPictureInPicture={requestWindow(options){requested=options;return pending;}};
+        mouseDrag(state,'main','rtty').fire('pointerup',{buttons:0,clientY:-1,shiftKey:true});
+        assert.ok(requested.width>=320 && requested.height>=315);
+        state.layout.reset();
+    });
+    let closed=false;
+    resolve({close(){closed=true;}});
+    await pending;
+    assert.ok(closed);
+});
+
+test('Ausgekoppelte Weltkarte wird beim Schliessen wieder zum Dialog am alten Platz',()=>{
+    fixture(memory(),state=>{
+        const opened=desktopFixture(state);
+        const dialog=new Element('dialog'), parent=state.root.body;
+        parent.append(dialog);
+        dialog.open=true;
+        dialog.close=()=>{dialog.open=false;};
+        dialog.showModal=()=>{dialog.open=true;};
+        const changes=[];
+        state.layout.desktop.open('map',dialog,'Weltkarte',{},{width:960,height:540},320,detached=>changes.push(detached));
+        assert.equal(dialog.parentElement,opened[0].child.document.body);
+        assert.equal(dialog.open,true);
+        opened[0].child.close();
+        assert.equal(dialog.parentElement,parent);
+        assert.equal(dialog.open,true);
+        assert.deepEqual(changes,[true,false]);
+    });
 });

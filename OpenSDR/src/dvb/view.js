@@ -1,3 +1,4 @@
+import { byId } from '../workspace.js';
 // OpenSDR, GPL-3.0-or-later.
 import RfWorker from './rf-worker.js?worker&inline';
 import DecoderWorker from './decoder-worker.js?worker&inline';
@@ -8,7 +9,7 @@ import { DabPcm } from '../dab.js';
 import { channels, DVB_RATE } from './channels.js';
 
 export function initDvb({ player, layout, source, tune, start, activate, persist, refresh, found }) {
-    const $ = id => document.getElementById(id);
+    const $ = byId;
     const screen = $('dvb-screen'), video = new DvbVideo($('dvb-video'), $('dvb-video-gl'));
     const pcm = new DabPcm(player.sampleRate);
     const picker = $('dvb-channel'), search = $('dvb-search'), list = $('dvb-services');
@@ -294,7 +295,7 @@ export function initDvb({ player, layout, source, tune, start, activate, persist
     });
     search.addEventListener('click',searchChannels);
     screen.addEventListener('dblclick',() => {
-        if (document.fullscreenElement) document.exitFullscreen();
+        if (screen.ownerDocument.fullscreenElement) screen.ownerDocument.exitFullscreen();
         else screen.requestFullscreen?.().catch(console.warn);
     });
     choices();

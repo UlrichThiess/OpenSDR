@@ -1,3 +1,4 @@
+import { cancelWorkspaceFrame, workspaceFrame } from '../workspace.js';
 // OpenSDR, GPL-3.0-or-later.
 // PTS laufen nach 33 Bit bei 90 kHz ueber. WebCodecs verwendet Mikrosekunden.
 const wrap = 2 ** 33 * 1e6 / 90000;
@@ -19,7 +20,7 @@ export class DvbPlayback {
         this.release(item.frame,item.stream);
     }
     reset() {
-        if (this.tick !== null) cancelAnimationFrame(this.tick);
+        if (this.tick !== null) cancelWorkspaceFrame(this.tick);
         this.tick = null;
         for (const item of this.frames) this.discard(item);
         this.frames.length = this.blocks.length = 0;
@@ -79,7 +80,7 @@ export class DvbPlayback {
     }
     schedule() {
         if (this.tick !== null || !this.frames.length) return;
-        this.tick = requestAnimationFrame(() => {
+        this.tick = workspaceFrame(() => {
             this.tick = null;
             const now = performance.now();
             let position = this.position(now);

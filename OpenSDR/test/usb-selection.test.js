@@ -56,7 +56,7 @@ function ui({ playing = false, demo = false } = {}) {
         updateReceptionPanels() {}, signalCapture: { finish() {}, cancel() {}, kiwi() {} },
         KiwiClient: class { async start() { events.push('kiwi-start'); } close() { this.closed = true; events.push('kiwi-close'); } },
         consoleDiagnostics: { error: (code, message) => events.push('error:' + code + ':' + message) },
-        changeMode: mode => { state.mode = mode; }, tune: async hz => { state.hz = hz; }, tuner: { set: async () => {} }, selectedSource: demo ? 'demo' : 'usb', kt: x => x, document: { querySelectorAll: () => [] }, controlDefaults, receiverProfiles, usbProvider: provider, navigator: { usb }, window: { isSecureContext: true }, RSP_RATES, RTL_RATES, rspLnaMax, locale: 'de-DE',
+        changeMode: mode => { state.mode = mode; }, tune: async hz => { state.hz = hz; }, tuner: { set: async () => {} }, selectedSource: demo ? 'demo' : 'usb', kt: x => x, modeButtons: [], controlDefaults, receiverProfiles, usbProvider: provider, navigator: { usb }, window: { isSecureContext: true }, RSP_RATES, RTL_RATES, rspLnaMax, locale: 'de-DE',
         Option: function(text, value) { this.text = text; this.value = value; }, DirectSampling: { Off: 0, I: 1, Q: 2 }, t: x => x,
         tr: (strings, ...values) => strings.reduce((s, part, i) => s + (values[i-1] ?? '') + part),
         demodulator: { getMode: () => 'WBFM', setMode() {} }, filterWidth, setAnalogBandwidth, modeParameters: () => ({ mode:{ scheme:'WBFM' }, hasBandwidth: () => true, hasStereo: () => true, setBandwidth() {}, setStereo() {} }),

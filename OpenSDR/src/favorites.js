@@ -1,3 +1,4 @@
+import { byId, workspaceOn } from './workspace.js';
 import { validHardwareWidth } from './hardware-bandwidth.js';
 import { validFilterWidth } from './receiver-profiles.js';
 import { bandwidthLabel } from './bandwidth.js';
@@ -126,7 +127,7 @@ export function favoriteInsertion(rectangles, x, y) {
 
 const contains = (rect, x, y) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 
-export function initFavorites(list, { getItems, getFrequency = () => null, getSort = () => 'manual', getBands = () => bands, onChange, onSelect, onEdit, label, details = favoriteDetails, isActive, isMutable = () => true, contextEdit = true, onRender = () => {}, fallbackFocus = () => document.getElementById('save-preset') }) {
+export function initFavorites(list, { getItems, getFrequency = () => null, getSort = () => 'manual', getBands = () => bands, onChange, onSelect, onEdit, label, details = favoriteDetails, isActive, isMutable = () => true, contextEdit = true, onRender = () => {}, fallbackFocus = () => byId('save-preset') }) {
     let drag = null, suppressClick = false;
     const announcement = document.createElement('span');
     announcement.className = 'sr-only'; announcement.setAttribute('role', 'status');
@@ -205,7 +206,7 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
         if (!ended.active) return;
         suppressClick = true;
         ended.ghost.remove(); ended.wrapper.classList.remove('preset-placeholder');
-        document.body.classList.remove('favorite-dragging');
+        (list.ownerDocument || document).body.classList.remove('favorite-dragging');
         ended.panel.classList.remove('favorite-removing'); list.style.minHeight = '';
         const to = wrappers().indexOf(ended.wrapper);
         const items = dropFavorite(ended.items, ended.from, to, { outside: ended.outside, cancel });
@@ -220,7 +221,7 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
         drag = { id: event.pointerId, pointerType: event.pointerType, x: event.clientX, y: event.clientY, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top,
             wrapper, panel: list.closest('.dock-panel'), items: [...getItems()], from: Number(wrapper.dataset.index), active: false, outside: false };
     });
-    window.addEventListener('pointerdown', () => { suppressClick = false; }, true);
+    workspaceOn(window,'pointerdown', () => { suppressClick = false; }, true);
     const move = (event) => {
         if (drag?.id !== event.pointerId) return;
         if (!drag.active) {
@@ -230,8 +231,8 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
             drag.ghost = drag.wrapper.cloneNode(true);
             drag.ghost.classList.add('preset-ghost'); drag.ghost.setAttribute('aria-hidden', 'true'); drag.ghost.inert = true;
             drag.ghost.style.width = `${rect.width}px`; drag.ghost.style.height = `${rect.height}px`;
-            document.body.append(drag.ghost);
-            document.body.classList.add('favorite-dragging');
+            (list.ownerDocument || document).body.append(drag.ghost);
+            (list.ownerDocument || document).body.classList.add('favorite-dragging');
             list.style.minHeight = `${list.getBoundingClientRect().height}px`;
             // Beim freien Ziehen zaehlen nur Favoriten als Ziele; Abbruch stellt die Baender wieder her.
             for (const child of [...list.children]) if (child.classList.contains('preset-band-divider')) child.remove();
@@ -241,11 +242,11 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
         event.preventDefault(); position(event);
     };
     wirePointerDrag({ getDrag: () => drag, move, finish });
-    window.addEventListener('keydown', (event) => {
+    workspaceOn(window,'keydown', (event) => {
         if (event.key === 'Escape' && drag) { event.preventDefault(); finish(null, true); }
     });
     // Nach einem Drag darf der synthetische Klick keinen Sender abstimmen.
-    window.addEventListener('click', (event) => {
+    workspaceOn(window,'click', (event) => {
         if (suppressClick && event.detail > 0) { suppressClick = false; event.preventDefault(); event.stopImmediatePropagation(); }
     }, true);
     list.addEventListener('click', (event) => {

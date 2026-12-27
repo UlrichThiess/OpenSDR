@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.6.0.5 – Fenster auf dem Desktop
+
+- Fenster und Weltkarte lassen sich an der Kopfzeile aus dem Tab ziehen und auf dem Desktop verteilen. Schließen über die Systemtitelleiste dockt sie wieder ein. Empfang, Decoder und Bedienelemente bleiben mit dem Haupttab verbunden.
+- OpenSDR merkt sich die Fensterpositionen und Größen. Mit **Umschalt** beim Loslassen kann ein Fenster in unterstützten Browsern im Vordergrund bleiben.
+
 ## 2.6.0.4 – SSTV-Kennungen und Schräglagenkorrektur
 
 - Nach einem SSTV-Bild erkennt OpenSDR Rufzeichen in CW und FSK-ID. Das Rufzeichen erscheint unter dem Bild und im PNG-Dateinamen. **Autospeichern** wartet kurz auf die Kennung. **PNG ↓** speichert sofort.

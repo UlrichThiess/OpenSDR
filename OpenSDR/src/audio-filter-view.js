@@ -1,10 +1,11 @@
+import { byId, moveOverlay, workspaceOn } from './workspace.js';
 import { t, locale } from './i18n.js';
 import { normalizeAudioFilter, audioFilterSections, filterResponseDb, filterBandEdges, filterBandwidthAt, clampFilter as clamp, maxAudioFilters, minAudioFilterGain, maxAudioFilterGain, maxEdgeSlope, verticalSlope } from './audio-filter.js';
 import { audioFrequencyPosition, audioFrequencyTicks, audioFrequencyFont } from './audio-frequency.js';
 import { wirePointerDrag } from './pointer-drag.js';
 
 export function initAudioFilterView({ initial, getBounds, onChange }) {
-    const $ = id => document.getElementById(`audio-filter-${id}`);
+    const $ = id => byId(`audio-filter-${id}`);
     const graph = $('graph'), canvas = $('canvas'), handles = $('handles'), menu = $('menu'), toggle = $('toggle');
     const gainAxis = $('output'), gainValue = $('output-value'), gainField = $('output-gain'), scaleTicks = $('ticks');
     const fields = Object.fromEntries(['selection', 'frequency', 'bandwidth', 'gain', 'slope', 'enabled'].map(key => [key, $(key)]));
@@ -77,8 +78,9 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     const activate = key => { const value = band(key); if (value.slope === verticalSlope || value.slope > 0) { config.bypass = false; value.enabled = true; } };
     const locateMenu = () => {
         if (menu.hidden || !menuAnchor) return;
-        menu.style.left = `${clamp(menuAnchor.x, 8, Math.max(8, window.innerWidth - menu.offsetWidth - 8))}px`;
-        menu.style.top = `${clamp(menuAnchor.y, 8, Math.max(8, window.innerHeight - menu.offsetHeight - 8))}px`;
+        const view = graph.ownerDocument?.defaultView || window;
+        menu.style.left = `${clamp(menuAnchor.x, 8, Math.max(8, view.innerWidth - menu.offsetWidth - 8))}px`;
+        menu.style.top = `${clamp(menuAnchor.y, 8, Math.max(8, view.innerHeight - menu.offsetHeight - 8))}px`;
     };
     const refreshMenu = () => {
         gainField.value = String(config.gain);
@@ -115,6 +117,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
     const open = (x, y, key) => {
         if (key) selected = key;
         menuPoint = hzAt(x, graph.getBoundingClientRect()); menuAnchor = { x, y };
+        moveOverlay(menu,graph);
         menu.hidden = false; graph.setAttribute('aria-expanded', 'true'); refreshMenu(); paint();
         (key ? fields.frequency : $('add')).focus({ preventScroll: true });
     };
@@ -122,7 +125,7 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         toggle.checked = !config.bypass;
         const { width, height, plotHeight, dbTop, dbBottom, dbRange } = metrics(), bounds = getBounds();
         if (width <= 0 || plotHeight <= 0) return;
-        const ratio = Math.min(window.devicePixelRatio || 1, 2), next = JSON.stringify([config, selected, bounds, width, height, ratio, dbTop, dbBottom]);
+        const ratio = Math.min(canvas.ownerDocument?.defaultView?.devicePixelRatio || window.devicePixelRatio || 1, 2), next = JSON.stringify([config, selected, bounds, width, height, ratio, dbTop, dbBottom]);
         if (signature === next) return;
         signature = next; canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
         const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -398,13 +401,13 @@ export function initAudioFilterView({ initial, getBounds, onChange }) {
         activate(selected); publish(); refreshMenu();
     });
     $('close').addEventListener('click', () => close(true));
-    document.addEventListener('pointerdown', event => { if (!menu.hidden && !menu.contains(event.target)) close(); });
-    document.addEventListener('focusin', event => { if (!menu.hidden && !menu.contains(event.target)) close(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !menu.hidden) { event.preventDefault(); close(true); } });
-    window.addEventListener('blur', () => close());
-    window.addEventListener('resize', () => { locateMenu(); paint(); });
-    window.addEventListener('scroll', event => { if (!menu.contains(event.target)) close(); }, true);
+    workspaceOn(document,'pointerdown', event => { if (!menu.hidden && !menu.contains(event.target)) close(); });
+    workspaceOn(document,'focusin', event => { if (!menu.hidden && !menu.contains(event.target)) close(); });
+    workspaceOn(document,'visibilitychange', () => { if ((menu.ownerDocument || document).hidden) close(); });
+    workspaceOn(document,'keydown', event => { if (event.key === 'Escape' && !menu.hidden) { event.preventDefault(); close(true); } });
+    workspaceOn(window,'blur', () => close());
+    workspaceOn(window,'resize', () => { locateMenu(); paint(); });
+    workspaceOn(window,'scroll', event => { if (!menu.contains(event.target)) close(); }, true);
     paint();
     return { paint, close: () => close(true), snapshot: () => normalizeAudioFilter(config), restore(value) {
         if (drag) finish({ pointerId: drag.id }, true);

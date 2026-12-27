@@ -1,3 +1,4 @@
+import { moveOverlay, workspaceOn } from './workspace.js';
 import { bandCenter, bandGroups } from './bands.js';
 import { stationBandHelp, stationBandName } from './station-view.js';
 import { locale, t } from './i18n.js';
@@ -9,18 +10,19 @@ export function wireBandPicker(button, popup, getBands, choose, muf) {
     const search = popup.querySelector('input'), list = popup.querySelector('#band-options');
     const lower = text => text.toLocaleLowerCase(locale).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s+(cm|m|khz|mhz|ghz)\b/g, '$1$2');
     function position() {
+        const view = button.ownerDocument.defaultView;
         const rect = button.getBoundingClientRect();
-        const width = Math.min(window.innerWidth - 16, Math.max(rect.width, 290));
-        const available = window.innerHeight - 16;
+        const width = Math.min(view.innerWidth - 16, Math.max(rect.width, 290));
+        const available = view.innerHeight - 16;
         Object.assign(popup.style, {
-            left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) + 'px',
+            left: Math.max(8, Math.min(rect.left, view.innerWidth - width - 8)) + 'px',
             width: width + 'px', maxHeight: available + 'px'
         });
         // Erst unterhalb, dann oberhalb. Falls beides zu knapp ist, das Fenster ausnutzen.
         const height = popup.getBoundingClientRect().height;
         const below = rect.bottom + 4, above = rect.top - 4 - height;
-        const top = below + height <= window.innerHeight - 8 ? below
-            : above >= 8 ? above : rect.top > window.innerHeight - rect.bottom ? 8 : window.innerHeight - 8 - height;
+        const top = below + height <= view.innerHeight - 8 ? below
+            : above >= 8 ? above : rect.top > view.innerHeight - rect.bottom ? 8 : view.innerHeight - 8 - height;
         popup.style.top = Math.max(8, top) + 'px';
     }
     const entries = [];
@@ -74,13 +76,14 @@ export function wireBandPicker(button, popup, getBands, choose, muf) {
         button.setAttribute('aria-expanded', 'false');
     }
     function open(focusSelection = false) {
+        moveOverlay(popup,button);
         popup.hidden = false;
         draw();
         button.setAttribute('aria-expanded', 'true');
         const selected = list.querySelector('[aria-pressed="true"]');
         selected?.scrollIntoView({ block: 'nearest' });
         (focusSelection && selected || search).focus({ preventScroll: true });
-        if (document.activeElement === search) search.select();
+        if (button.ownerDocument.activeElement === search) search.select();
     }
     button.addEventListener('click', () => popup.hidden ? open(false) : close());
     button.addEventListener('keydown', event => {
@@ -110,10 +113,10 @@ export function wireBandPicker(button, popup, getBands, choose, muf) {
     const outside = event => {
         if (!popup.hidden && !popup.contains(event.target) && !button.contains(event.target)) close();
     };
-    document.addEventListener('pointerdown', outside, true);
-    document.addEventListener('focusin', outside);
-    document.addEventListener('scroll', outside, true);
-    window.addEventListener('resize', close);
-    window.addEventListener('blur', close);
+    workspaceOn(document,'pointerdown', outside, true);
+    workspaceOn(document,'focusin', outside);
+    workspaceOn(document,'scroll', outside, true);
+    workspaceOn(window,'resize', close);
+    workspaceOn(window,'blur', close);
     return open;
 }
