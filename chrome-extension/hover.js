@@ -17,10 +17,40 @@
         } catch { return false; } // Der Oeffner hat die Seite gewechselt.
     }
 
-    let current, registered = false;
+    const mac = /^mac/i.test(navigator.userAgentData?.platform || navigator.platform);
+    let current, mounted, registered = false, lastMove, macExit = false;
+    function rememberMove(event) {
+        if (!mac || !event.type.endsWith('move')) return;
+        lastMove = {timeStamp:event.timeStamp,x:Math.floor(event.clientX),y:Math.floor(event.clientY)};
+        macExit = false;
+    }
+
+    function outside(event) {
+        if (!current || event.relatedTarget) return;
+        // Chrome/macOS sendet in inaktiven Fenstern zu einem echten Eintritt
+        // sofort ein kuenstliches Leave. Pointer- und Mausereignisse haben
+        // denselben Zeitstempel, MouseEvent rundet die Koordinaten ab.
+        if (mac && event.isTrusted && !event.buttons && lastMove &&
+            event.timeStamp === lastMove.timeStamp &&
+            event.clientX >= 0 && event.clientX < window.innerWidth &&
+            event.clientY >= 0 && event.clientY < window.innerHeight &&
+            Math.floor(event.clientX) === lastMove.x &&
+            Math.floor(event.clientY) === lastMove.y) {
+            macExit = true;
+            return;
+        }
+        leave();
+    }
+
+    function clear() {
+        current = null;
+        lastMove = null;
+        macExit = false;
+    }
+
     function leave() {
         const port = current;
-        current = null;
+        clear();
         port?.disconnect();
     }
 
@@ -34,6 +64,7 @@
     function register() {
         if (registered || !belongsToOpenSdr()) return;
         try {
+            mounted?.disconnect();
             registered = true;
             const data = document.documentElement.dataset;
             data.opensdrFocus = 'extension';
@@ -45,31 +76,47 @@
     function enter(event) {
         if (!event.isTrusted || (event.pointerType && event.pointerType !== 'mouse') || event.buttons) return;
         if (!registered) register();
-        if (!registered || current || document.hidden || document.hasFocus()) return;
+        if (!registered || document.hidden) return;
+        if (document.hasFocus()) {
+            // Bei schneller Rueckkehr kann das andere Fenster nach dem
+            // kuenstlichen Leave keinen zweiten Austritt mehr melden.
+            if (mac && event.type === 'pointerover' && !event.relatedTarget) {
+                try { chrome.runtime.sendMessage('opensdr-return').catch(unregister); }
+                catch { unregister(); }
+            }
+            return;
+        }
+        rememberMove(event);
+        if (current) return;
         // Der Port gehoert genau diesem Dokument. Kein Rueckruf ueber die
         // Tab-ID und kein CSS :hover, das in inaktiven Fenstern fehlen kann.
         try {
             const port = chrome.runtime.connect({name:'opensdr-hover'});
             current = port;
             port.onDisconnect.addListener(()=>{
-                if (current === port) current = null;
+                if (current === port) clear();
             });
             port.onMessage.addListener(message=>{
                 if (current !== port) return;
                 if (message === 'check' && !document.hidden && !document.hasFocus() && belongsToOpenSdr()) {
-                    port.postMessage('confirm');
+                    port.postMessage(macExit ? 'confirm-mac' : 'confirm');
                 } else leave();
             });
         } catch { unregister(); }
     }
 
     // Beim Laden kann der Empfaenger noch starten oder das Fenster leer sein.
-    document.addEventListener('DOMContentLoaded',register,{once:true});
+    document.addEventListener('DOMContentLoaded',()=>{
+        register();
+        if (popup && !registered && document.body?.dataset.opensdrWindow === 'popup') {
+            // Der Oeffner setzt die Ansicht erst nach dem Laden ein.
+            mounted = new MutationObserver(register);
+            mounted.observe(document.body,{childList:true});
+        }
+    },{once:true});
     window.addEventListener('pageshow',register);
     for (const type of ['pointerover','pointermove','mouseover','mousemove']) window.addEventListener(type,enter,true);
-    for (const type of ['pointerout','mouseout']) window.addEventListener(type,event=>{
-        if (!event.relatedTarget) leave();
-    },true);
+    for (const type of ['pointerout','mouseout']) window.addEventListener(type,outside,true);
     for (const type of ['pointerdown','mousedown','pointercancel','dragstart','pagehide']) {
         window.addEventListener(type,leave,true);
     }

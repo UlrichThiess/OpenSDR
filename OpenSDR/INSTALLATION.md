@@ -24,7 +24,7 @@ Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken s
 
 ## Chrome-Erweiterung für den Fensterfokus
 
-**OpenSDR Fensterfokus** ist optional. Nach 150 ms über dem Inhalt eines OpenSDR-Fensters holt Chrome dieses nach vorne. Das funktioniert in beide Richtungen zwischen dem Hauptfenster und regulär ausgelagerten Fenstern, einschließlich der Weltkarte. Beim Ziehen mit gedrückter Maustaste bleibt der Fokus unverändert.
+**OpenSDR Fensterfokus** ist optional. Die Erweiterung fordert nach 150 ms über dem Inhalt eines OpenSDR-Fensters den Fokus an. Das gilt für das Hauptfenster und regulär ausgelagerte Fenster einschließlich der Weltkarte. Beim Ziehen mit gedrückter Maustaste bleibt der Fokus unverändert.
 
 1. In Chrome `chrome://extensions` in die Adresszeile eingeben.
 2. Oben rechts **Entwicklermodus** einschalten und **Entpackte Erweiterung laden** wählen.
@@ -33,7 +33,9 @@ Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken s
 
 **Funktionstest** – Die Senderliste ohne Umschalttaste aus dem Tab ziehen. Das Hauptfenster und die Liste nebeneinander anordnen. Die Maus ohne Klick abwechselnd über beide Fenster bewegen und jeweils kurz stehen lassen. Die Aktivierung gilt für den Seiteninhalt. Über der Browserleiste oder einem fremden Tab erfolgt kein Wechsel. Für das besondere Vordergrundfenster mit Umschalttaste entscheidet Chrome über den Fokus.
 
-**Senderliste** – Ohne Umschalttaste füllt das Fenster beim Loslassen die verfügbare Breite und Höhe des Zielbildschirms. Bei gedrückter Umschalttaste begrenzt Chrome die Größe des Bild-in-Bild-Fensters.
+**Senderliste** – Ohne Umschalttaste nutzt das Fenster beim Loslassen die verfügbare Höhe des Zielbildschirms. Die Breite bleibt erhalten. Bei gedrückter Umschalttaste begrenzt Chrome die Größe des Bild-in-Bild-Fensters.
+
+**macOS** – Ab Version 1.1.1 erkennt die Erweiterung den von Chrome bisweilen gleichzeitig mit dem Eintritt gemeldeten Mausaustritt innerhalb eines inaktiven Fensters. Bei diesem Ereignis bleibt der Fokus in einer anderen aktiven Mac-Anwendung.
 
 **Kontrolle** – Ab Version 1.1.0 zeigt der Hinweis am angepinnten Erweiterungssymbol nach dem ersten Mausbesuch im Hauptfenster „Verbunden“ an. Unter **Details → Websitezugriff** genügt die verwendete OpenSDR-Adresse. „Service Worker (Inaktiv)“ in der Erweiterungsverwaltung ist im Leerlauf normal. Bei lokalem Start über HTTP und auf opensdr.io wird für separate Fenster mit Erweiterung die mitgelieferte Datei `desktop.html` verwendet. Sie muss im selben Verzeichnis wie die Anwendung liegen.
 

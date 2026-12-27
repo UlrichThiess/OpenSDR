@@ -76,7 +76,7 @@ function geometry(node, saved, { rect, minHeight = 0, grab, event, restore }) {
     // Beim Ziehen bleibt die Liste handlich. Erst nach dem Ablegen steht
     // der Zielbildschirm fest. Die Trefferzahl spielt dabei keine Rolle.
     const {width,height} = restore || (stations && area?.width ? {
-        width:event.shiftKey ? area.width : size(rect.width,320),
+        width:size(saved?.width ?? rect.width,280),
         height:event.shiftKey ? area.height : Math.min(size(rect.height,240),area.height-40)
     } : measure(size(Number.isFinite(saved?.width) ? saved.width : rect.width || 400,320),
         area ? Math.max(1,area.height-40) : 8192,area?.width || 8192));
@@ -101,8 +101,10 @@ function geometry(node, saved, { rect, minHeight = 0, grab, event, restore }) {
         const sides = Math.max(0,child.outerWidth-child.innerWidth);
         const bounds = workArea(child.screen ?? window.screen);
         if (stations && bounds?.width) {
-            if (!pip) place(child,bounds);
-            try { child.resizeTo?.(bounds.width,bounds.height); } catch { /* Chrome begrenzt Bild-in-Bild. */ }
+            const width = Math.min(child.outerWidth || child.innerWidth,bounds.width);
+            const left = Math.max(bounds.left,Math.min(child.screenX,bounds.left+bounds.width-width));
+            if (!pip) place(child,{left,top:bounds.top});
+            try { child.resizeTo?.(width,bounds.height); } catch { /* Chrome begrenzt Bild-in-Bild. */ }
             return;
         }
         const actual = measure(child.innerWidth,Math.max(1,(bounds?.height || 8192)-frame),
@@ -262,7 +264,12 @@ export function createDesktop({ report, canSave }) {
     // Aus frueheren Versionen ausschliesslich die Groessen uebernehmen.
     const sizes = {};
     for (const [id,size] of Object.entries(stored || {})) {
-        if (Number.isFinite(size?.width) && Number.isFinite(size?.height)) sizes[id] = {width:size.width,height:size.height};
+        // 2.6.0.16 hat die gesamte Monitorbreite als Listenbreite gespeichert.
+        if (id==='stations' && !size?.keepWidth) continue;
+        if (Number.isFinite(size?.width) && Number.isFinite(size?.height)) {
+            sizes[id] = {width:size.width,height:size.height};
+            if (id==='stations') sizes[id].keepWidth = true;
+        }
     }
 
     if (stored?.mapDetached === true) sizes.mapDetached = true;
@@ -351,6 +358,7 @@ export function createDesktop({ report, canSave }) {
                 if (child.closed || child.innerWidth<100 || child.innerHeight<80) return;
                 const current = {width:child.innerWidth, height:child.innerHeight};
                 if (current.width!==sizes[id]?.width || current.height!==sizes[id]?.height) {
+                    if (id==='stations') current.keepWidth = true;
                     sizes[id] = current;
                     writeLocal(storageKey,sizes);
                 }

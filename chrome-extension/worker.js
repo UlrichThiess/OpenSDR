@@ -8,14 +8,16 @@ function validSender({id,frameId,tab,url}) {
 }
 
 function status(tabId,text) {
-    chrome.action.setTitle({tabId,title:'OpenSDR Fensterfokus 1.1 · '+text}).catch(()=>{});
+    chrome.action.setTitle({tabId,title:'OpenSDR Fensterfokus 1.1.1 · '+text}).catch(()=>{});
 }
 
+let cancelPending;
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
-    if (message === 'opensdr-ready' && validSender(sender)) {
-        status(sender.tab.id,'Verbunden');
-        reply(true);
-    }
+    if (!validSender(sender)) return;
+    if (message === 'opensdr-ready') status(sender.tab.id,'Verbunden');
+    else if (message === 'opensdr-return') cancelPending?.();
+    else return;
+    reply(true);
 });
 
 chrome.runtime.onConnect.addListener(port=>{
@@ -32,14 +34,27 @@ chrome.runtime.onConnect.addListener(port=>{
         checking = true;
         port.postMessage('check');
     },150);
-    port.onDisconnect.addListener(()=>{
+    function clear() {
         active = false;
         clearTimeout(timer);
-    });
+        if (cancelPending === cancel) cancelPending = null;
+    }
+    function cancel() {
+        clear();
+        port.disconnect();
+    }
+    // Nur der zuletzt betretene OpenSDR-Inhalt kann den Fokus bekommen.
+    cancelPending?.();
+    cancelPending = cancel;
+    port.onDisconnect.addListener(clear);
     port.onMessage.addListener(async message=>{
-        if (!active || !checking || message !== 'confirm') return;
+        if (!active || !checking || !['confirm','confirm-mac'].includes(message)) return;
         checking = false;
         try {
+            // Beim Wechsel zu einer anderen Mac-App kann Chrome dasselbe
+            // Ereignispaar senden. Dann den Fokus dort belassen.
+            if (message === 'confirm-mac' && !(await chrome.windows.getLastFocused()).focused) return;
+            if (!active) return;
             const target = await chrome.windows.get(windowId,{populate:true});
             if (!active || target.focused || target.state === 'minimized' || !['normal','popup'].includes(target.type) ||
                 !target.tabs?.some(tab => tab.active && tab.id === id)) return;
@@ -48,7 +63,7 @@ chrome.runtime.onConnect.addListener(port=>{
         } catch {
             if (active) status(id,'Fensterwechsel abgelehnt');
         } finally {
-            if (active) port.disconnect();
+            if (active) cancel();
         }
     });
 });

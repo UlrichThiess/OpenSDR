@@ -812,7 +812,7 @@ test('Beim Auskoppeln zaehlt der aufgeklappte Inhalt bei Zielbreite, auch nach e
     });
 });
 
-test('Senderliste fuellt erst nach dem Ablegen die Arbeitsflaeche des Zielbildschirms', () => {
+test('Senderliste nutzt nach dem Ablegen nur die volle Hoehe des Zielbildschirms', () => {
     fixture(memory(),state=>{
         const opened = sizedDesktop(state,{availHeight:920,availTop:28,availWidth:1600});
         const panel = state.panels.stations;
@@ -827,29 +827,52 @@ test('Senderliste fuellt erst nach dem Ablegen die Arbeitsflaeche des Zielbildsc
         child.screen = {availLeft:-1280,availWidth:1280,availTop:-800,availHeight:750};
         drag.fire('pointerup',{buttons:0,screenX:-340,screenY:-400});
         child.fit();
-        assert.deepEqual(child.sizes,[[1280,750]]);
-        assert.deepEqual([child.screenX,child.screenY],[-1280,-800]);
+        assert.deepEqual(child.sizes,[[656,750]]);
+        assert.deepEqual([child.screenX,child.screenY],[-656,-800]);
         assert.equal(list.scrollTop,87);
+        child.fire('resize');
         child.close();
-        // Auch wenige Treffer und eine gespeicherte andere Breite fuellen den Monitor.
+        // Auch wenige Treffer behalten die zuvor gespeicherte Breite.
         list.scrollHeight = 40;
         mouseDrag(state,'side','stations').fire('pointerup',{buttons:0,clientX:-2,screenX:110,screenY:170});
         const other = opened[1].child;
         other.fit();
-        assert.deepEqual(other.sizes,[[1600,920]]);
-        assert.deepEqual([other.screenX,other.screenY],[0,28]);
+        assert.match(opened[1].features,/width=652,/);
+        assert.deepEqual(other.sizes,[[656,920]]);
+        assert.equal(other.screenY,28);
+        assert.ok(other.screenX >= 0 && other.screenX+other.outerWidth<=1600);
     });
 });
 
-test('Auch beim Verlust der Maus-Erfassung fuellt die Senderliste die Arbeitsflaeche',()=>{
+test('Die alte automatische Monitorbreite wird beim ersten Auskoppeln verworfen',()=>{
+    const storage = memory();
+    storage.setItem('opensdr-desktop-v1',JSON.stringify({stations:{width:3840,height:1500}}));
+    fixture(storage,state=>{
+        const opened = sizedDesktop(state,{availHeight:1570,availTop:30,availWidth:3840});
+        const detach = ()=>mouseDrag(state,'side','stations').fire('pointerup',{buttons:0,clientX:-7,screenX:1300,screenY:500});
+        detach();
+        assert.match(opened[0].features,/width=300,/);
+        const child = opened[0].child;
+        child.innerWidth=474; child.outerWidth=478;
+        child.fit();
+        assert.deepEqual(child.sizes,[[478,1570]]);
+        assert.deepEqual([child.screenX,child.screenY],[1198,30]);
+        child.fire('resize');
+        child.close();
+        detach();
+        assert.match(opened[1].features,/width=474,/);
+    });
+});
+
+test('Auch beim Verlust der Maus-Erfassung nutzt die Senderliste die volle Hoehe',()=>{
     fixture(memory(),state=>{
         const opened = sizedDesktop(state,{availHeight:790,availTop:10,availWidth:1400});
         mouseDrag(state,'side','stations').fire('pointermove',{clientX:-50,screenX:120,screenY:70});
         const {child} = opened[0];
         child.fire('blur');
         child.fit();
-        assert.deepEqual(child.sizes,[[1400,790]]);
-        assert.deepEqual([child.screenX,child.screenY],[0,10]);
+        assert.deepEqual(child.sizes,[[656,790]]);
+        assert.equal(child.screenY,10);
     });
 });
 
@@ -873,7 +896,7 @@ test('Mit Erweiterung wartet OpenSDR auf die eigene Fensterseite und akzeptiert 
         await Promise.resolve();
         assert.equal(state.panels.stations.parentElement,child.document.body);
         child.fit();
-        assert.deepEqual(child.sizes,[[1500,900]]);
+        assert.deepEqual(child.sizes,[[656,900]]);
     })
 );
 
@@ -888,13 +911,13 @@ test('Beim direkten Dateistart bleibt die Senderliste im gleichurspruenglichen F
     });
 });
 
-test('Shift fordert auch bei kurzer Senderliste die maximale Groesse an',()=>{
+test('Shift fordert die maximale Hoehe mit unveraenderter Listenbreite an',()=>{
     fixture(memory(),state=>{
         let requested;
         state.window.screen={availTop:23,availHeight:840,availWidth:1320};
         state.window.documentPictureInPicture={requestWindow(options){requested=options;return new Promise(()=>{});}};
         mouseDrag(state,'side','stations').fire('pointermove',{clientY:-2,shiftKey:true});
-        assert.deepEqual(requested,{width:1320,height:840,preferInitialWindowPlacement:true});
+        assert.deepEqual(requested,{width:300,height:840,preferInitialWindowPlacement:true});
     });
 });
 
