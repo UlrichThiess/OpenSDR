@@ -5,11 +5,13 @@ import { dcfTone, dcfWidth } from './dcf77/decoder.js';
 import { sstvScheme } from './sstv/channels.js';
 import { isFtMode } from './ft8/modes.js';
 import { rttyTone } from './rtty.js';
+import { KIWI_MODES, kiwiFm, kiwiProfile, kiwiSoundCommands } from './kiwi-profiles.js';
+import { KiwiAdpcm } from './kiwi-adpcm.js';
 import { KiwiAnalysis } from './kiwi-analysis.js';
 import { kiwiTarget, logKiwiFailure } from './kiwi-directory.js';
 
 export const KIWI_SPAN = 96000;
-export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'DCF77', 'DGNSS', 'FT4/FT8', 'FT4', 'FT8', 'NBFM'];
+export { KIWI_MODES };
 
 export function kiwiTuning(hz, mode, bandwidth, cw = 600, rate) {
     if (!Number.isFinite(hz) || hz < 0 || !KIWI_MODES.includes(mode)) throw new Error('mode');
@@ -25,7 +27,7 @@ export function kiwiTuning(hz, mode, bandwidth, cw = 600, rate) {
     return `SET mod=${mode === 'NBFM' ? 'nbfm' : mode.toLowerCase()} low_cut=${low} high_cut=${high} freq=${(carrier / 1000).toFixed(3)}`;
 }
 
-export function decodeKiwiMessage(buffer) {
+export function decodeKiwiMessage(buffer, decoder) {
     const bytes = new Uint8Array(buffer), view = new DataView(buffer);
     const tag = new TextDecoder().decode(bytes.subarray(0, 3));
     if (tag === 'MSG') return { tag, values: Object.fromEntries(new TextDecoder().decode(bytes.subarray(4)).trim().split(/\s+/).map(pair => {
@@ -33,11 +35,17 @@ export function decodeKiwiMessage(buffer) {
     })) };
     if (tag === 'SND' && bytes.length >= 10) {
         const flags = bytes[3];
-        // Bis zur Bestaetigung von compression=0 koennen alte Pakete eintreffen.
-        if (flags & 0x18 || (bytes.length - 10) % 2) return null;
-        const samples = new Float32Array((bytes.length - 10) / 2);
-        for (let i = 0; i < samples.length; i++) samples[i] = view.getInt16(10 + 2 * i, !!(flags & 0x80)) / 32768;
-        return { tag, samples, sequence: view.getUint32(4, true), db: view.getUint16(8) / 10 - 127 };
+        const compressed = !!(flags & 0x10), restart = !!(flags & 0x20);
+        if (flags & 8 || bytes.length === 10 || (compressed ? !decoder : (bytes.length - 10) % 2)) return null;
+        let samples;
+        if (compressed) samples = decoder.decode(bytes.subarray(10), restart);
+        else {
+            samples = new Float32Array((bytes.length - 10) / 2);
+            for (let i = 0; i < samples.length; i++) samples[i] = view.getInt16(10 + 2 * i, !!(flags & 0x80)) / 32768;
+        }
+        // Auch bei geschlossener Rauschsperre zuerst den ADPCM-Zustand fortschreiben.
+        if (flags & 0x40) samples.fill(0);
+        return { tag, samples, compressed, restart, overload: !!(flags & 2), sequence: view.getUint32(4, true), db: view.getUint16(8) / 10 - 127 };
     }
     // Nach W/F folgt ein Padding-Byte; danach drei little-endian uint32.
     if (tag === 'W/F' && bytes.length === 16 + 1024) return { tag, start: view.getUint32(4, true),
@@ -66,8 +74,8 @@ const waterfallTimeout = 5000;
 const waterfallBins = 1024 * 2 ** 14;
 
 export class KiwiClient {
-    constructor({ url, player, tuning, view, onError, onSamples, onSpectrumStatus = () => {}, makeSocket = url => new WebSocket(url) }) {
-        Object.assign(this, { url, player, tuning, view, onError, onSamples, onSpectrumStatus, makeSocket });
+    constructor({ url, player, tuning, profile = () => ({}), view, onError, onSamples, onSpectrumStatus = () => {}, makeSocket = url => new WebSocket(url) }) {
+        Object.assign(this, { url, player, tuning, profile, view, onError, onSamples, onSpectrumStatus, makeSocket });
         this.trace = new KiwiAnalysis();
         this.session = Date.now() + Math.floor(Math.random() * 1000); this.closed = false;
         this.sampleVersion = 0; this.sampleTime = 0; this.maxFrequency = 30000000; this.calibration = 0;
@@ -77,8 +85,50 @@ export class KiwiClient {
     get sockets() { return [this.waterfall, this.sound].filter(Boolean); }
     send(socket, command) { if (socket?.readyState === 1) socket.send(command); }
     tuneSound() {
-        const { hz, mode, bandwidth, cw } = this.tuning();
+        const tuning = this.tuning();
+        const { hz, mode, bandwidth, cw } = tuning;
         this.send(this.sound, kiwiTuning(hz - this.frequencyOffset, mode, bandwidth, cw, this.inputRate));
+        this.applyProfile(tuning);
+    }
+    applyProfile(tuning = this.tuning()) {
+        if (this.closed) return;
+        const next = { ...kiwiProfile(this.profile(), tuning.mode), fm: kiwiFm(tuning) };
+        if (this.readySound) {
+            if (next.compression !== this.applied?.compression) {
+                this.decoder = next.compression ? new KiwiAdpcm() : null;
+                this.waitRestart = false;
+            }
+            for (const command of kiwiSoundCommands(next, this.applied)) this.send(this.sound, command);
+            this.applied = next;
+        }
+        if (this.readyWaterfall && this.waterfallChoice !== next.waterfall) this.setWaterfallRate(next.waterfall);
+    }
+    setWaterfallRate(choice, speed = choice || 3) {
+        this.waterfallChoice = choice;
+        this.waterfallSpeed = speed;
+        this.rateChanged = this.trace.time();
+        this.stableSince = null;
+        this.send(this.waterfall, 'SET wf_speed=' + speed);
+    }
+    adaptWaterfall({ status }) {
+        if (this.closed || !this.readyWaterfall || this.noWaterfall || this.waterfallChoice !== 0) return;
+        const now = this.trace.time();
+        // Nach einem Wechsel das Messfenster erst mit neuen Paketen fuellen.
+        if (now - this.rateChanged < 5000) return;
+        if (status === 'stable') {
+            this.stableSince ??= now;
+            if (this.waterfallSpeed < 4 && now - this.stableSince >= 15000) this.setWaterfallRate(0, this.waterfallSpeed + 1);
+        } else {
+            this.stableSince = null;
+            if (status === 'dropouts' && this.waterfallSpeed > 1) this.setWaterfallRate(0, this.waterfallSpeed - 1);
+        }
+    }
+    measureLatency() {
+        if (!this.readySound || !Number.isInteger(this.rxChannel) || this.rxChannel < 0) return;
+        const now = this.trace.time();
+        if (this.statsSent != null && now - this.statsSent < 15000) return;
+        this.statsSent = now;
+        this.send(this.sound, 'SET STATS_UPD ch=' + this.rxChannel);
     }
     waterfallView() {
         // Kiwi liefert 1024 Messpunkte pro Zeile. Nur so weit einzoomen,
@@ -122,6 +172,7 @@ export class KiwiClient {
             this.resolveStart = () => { clearTimeout(this.deadline); this.rejectStart = null; resolve(); };
             this.keepalive = setInterval(() => {
                 for (const socket of this.sockets) this.send(socket, 'SET keepalive');
+                if (this.started) this.measureLatency();
                 if (this.started && Date.now() - this.lastAudio > 15000) this.fail(new Error('timeout'));
             }, 5000);
             // W/F reserviert nach Moeglichkeit einen Kanal mit Spektrum.
@@ -149,7 +200,8 @@ export class KiwiClient {
         this.onSpectrumStatus(code);
     }
     setupWaterfall() {
-        for (const command of ['SET wf_comp=0', 'SET maxdb=0 mindb=-140', 'SET wf_speed=3', 'SET interp=13']) this.send(this.waterfall, command);
+        for (const command of ['SET wf_comp=0', 'SET maxdb=0 mindb=-140', 'SET interp=13']) this.send(this.waterfall, command);
+        this.setWaterfallRate(kiwiProfile(this.profile(), this.tuning().mode).waterfall);
         this.updateWaterfall(true);
         this.send(this.waterfall, 'SET keepalive');
     }
@@ -215,11 +267,12 @@ export class KiwiClient {
         socket.onopen = () => {
             if (!current()) return;
             this.trace.record('open', { stream });
+            if (sound) this.authSent = this.trace.time();
             this.send(socket, 'SET auth t=kiwi p=');
         };
         socket.onmessage = event => {
             if (!current() || !(event.data instanceof ArrayBuffer)) return;
-            try { this.receive(stream, socket, decodeKiwiMessage(event.data), event.data.byteLength); } catch (error) { failed(error); }
+            try { this.receive(stream, socket, decodeKiwiMessage(event.data, sound && this.decoder), event.data.byteLength); } catch (error) { failed(error); }
         };
         socket.onerror = socket.onclose = event => {
             if (!current()) return;
@@ -258,11 +311,17 @@ export class KiwiClient {
                     baseLatencyMs: player?.context?.baseLatency * 1000, outputLatencyMs: player?.context?.outputLatency * 1000 };
                 this.inputRate = rate;
                 this.readySound = true; this.resampler = new KiwiResampler(rate, this.player.sampleRate);
-                for (const command of ['SET ident_user=OpenSDR', 'SET compression=0', 'SET squelch=0 max=0',
-                    'SET genattn=0', 'SET gen=0 mix=-1', 'SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50']) this.send(socket, command);
+                for (const command of ['SET ident_user=OpenSDR', 'SET genattn=0', 'SET gen=0 mix=-1']) this.send(socket, command);
                 this.tuneSound(); this.send(socket, 'SET keepalive');
             }
-            if (stream === 'W/F' && v.rx_chan !== undefined) this.rxChannel = Number(v.rx_chan);
+            // Auch ohne W/F-Kanal ist die Laufzeit der ersten SND-Antwort messbar.
+            if (stream === 'SND' && this.latencyMs == null && this.authSent != null && (v.badp === '0' || v.sample_rate)) {
+                this.latencyMs = this.trace.time() - this.authSent;
+            }
+            if (v.rx_chan !== undefined) this.rxChannel = Number(v.rx_chan);
+            if (stream === 'SND' && v.stats_cb !== undefined && Number.isFinite(this.statsSent)) {
+                this.latencyMs = this.trace.time() - this.statsSent;
+            }
             if (stream === 'W/F' && v.wf_setup !== undefined) {
                 this.readyWaterfall = true;
                 this.send(socket, 'SET ident_user=OpenSDR');
@@ -277,12 +336,21 @@ export class KiwiClient {
             }
         } else if (stream === 'SND' && message.tag === 'SND' && this.resampler) {
             const received = this.trace.time();
+            if (message.overload) this.overloadUntil = received + 3000;
+            if (this.waitRestart && !message.restart) return;
+            this.waitRestart = false;
             const sequenceGap = this.sequence !== null && message.sequence !== ((this.sequence + 1) >>> 0);
             if (sequenceGap) {
                 console.warn('[OpenSDR:KiwiSDR] Audiopaketluecke', { previous: this.sequence, sequence: message.sequence });
                 // Kein Interpolieren ueber eine Luecke. Bereits eingeplante
                 // Audiobloecke weiter abspielen, sonst fehlen erneut 300 ms.
                 this.resampler.reset();
+                if (message.compressed && !message.restart) {
+                    // Nach Paketverlust stimmt der Praediktor erst ab dem Neustart wieder.
+                    this.waitRestart = true;
+                    this.send(socket, 'SET reinit');
+                    return;
+                }
             }
             this.sequence = message.sequence; this.lastAudio = Date.now(); this.db = message.db;
             // Der Player liefert gefiltertes Audio an RTTY. Die separate
@@ -290,14 +358,14 @@ export class KiwiClient {
             const audio = this.resampler.process(message.samples);
             const timing = this.player.play(audio, audio, sequenceGap);
             this.onSamples?.(message.samples,sequenceGap);
-            this.trace.packet('SND', { bytes, sequence: message.sequence, sequenceGap,
+            this.trace.packet('SND', { bytes, compressed: message.compressed, sequence: message.sequence, sequenceGap,
                 blockMs: Math.round(audio.length * 10000 / this.player.sampleRate) / 10,
                 aheadMs: Number.isFinite(timing?.aheadMs) ? Math.round(timing.aheadMs * 10) / 10 : null,
                 reason: timing?.reason || (timing ? undefined : 'unscheduled'),
                 context: this.player.player?.context?.state,
                 processingMs: Math.round((this.trace.time() - received) * 10) / 10 }, received);
             if (!this.started) {
-                this.started = true; this.resolveStart();
+                this.started = true; this.measureLatency(); this.resolveStart();
                 if (this.retryPending) this.watchWaterfall();
             }
         } else if (stream === 'W/F' && message.tag === 'W/F' && this.readyWaterfall) {
@@ -332,7 +400,8 @@ export class KiwiClient {
         }
     }
     meter() { const active = !this.closed && this.started && Date.now() - this.lastAudio < 1500;
-        return { active, rmsDb: this.db, peakDb: this.db, clipped: false, unit: 'dBm', generation: this.session }; }
+        return { active, rmsDb: this.db, peakDb: this.db, clipped: active && this.trace.time() < this.overloadUntil,
+            unit: 'dBm', generation: this.session }; }
     fail(error, stream = 'SND') {
         if (this.closed) return;
         this.trace.record('failure', { stream, timeout: error.message === 'timeout' });

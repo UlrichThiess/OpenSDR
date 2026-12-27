@@ -67,11 +67,19 @@ OpenSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, DCF77, DGNSS, FT4, FT8 und NF
 
 Für **FT4 / FT8** in der Senderliste zum Beispiel **7,0475 MHz** oder **7,074 MHz** wählen. Über KiwiSDR empfängt OpenSDR das obere Seitenband und dekodiert beide Betriebsarten lokal im Browser. Die Stummschaltung unterbricht die Dekodierung nicht. [Meldungen, Filter und Weltkarte](../OpenSDR/README.md#ft4-und-ft8)
 
+Im Fenster **Empfänger** werden die KiwiSDR-Einstellungen pro Adresse und Betriebsart im Browser gespeichert. Beim Umbenennen bleiben sie erhalten. Das Löschen der gespeicherten Quelle entfernt auch ihre Einstellungen.
+
+- **Verstärkung** startet mit eingeschalteter AGC, einem Schwellwert von −100 dBm, 6 dB Steigung und 1.000 ms Abklingzeit. Die Haltefunktion ist aus. Bei ausgeschalteter AGC lässt sich die Verstärkung manuell regeln. Der Startwert beträgt 50 dB.
+- **Störunterdrückung** umfasst Impulsfilter, Rauschminderung, automatischen Notchfilter und Rauschsperre. Alle vier sind standardmäßig aus. Für CW, RTTY und andere Decoder empfiehlt sich zunächst diese Einstellung.
+- **Verbindung** steuert die Audiokompression und die Bildrate des Wasserfalls. **Auto** startet auf der mittleren Stufe, reagiert auf Tonaussetzer und erhöht die Bildrate bei stabiler Verbindung schrittweise.
+
+Das Erklärungsfenster der Datenrate zeigt die Audio-Abtastrate, den Audiopuffer und die Laufzeit einer Anfrage über den Audiokanal. Die erste Messung erfolgt beim Verbindungsaufbau. Sobald die Kanalnummer bekannt ist, fordert OpenSDR etwa alle 15 Sekunden eine Statusantwort an. Ein rotes **ADC!** warnt vor Übersteuerung am entfernten Empfänger.
+
 OpenSDR fordert zuerst den Wasserfall über `W/F` an. So kann der KiwiSDR einen Empfangskanal mit Spektrum zuweisen. Nach der Bestätigung startet der Audiokanal `SND` mit derselben Sitzungskennung. Ist kein Wasserfall frei oder bleibt die Bestätigung fünf Sekunden aus, versucht OpenSDR den Audioempfang trotzdem. Ein freier Audioplatz garantiert kein Spektrum.
 
 Fehlen fünf Sekunden lang verwertbare Spektrumsdaten, erscheint ein Hinweis im Frequenzspektrum. Bei einer offenen Verbindung fordert OpenSDR den Datenstrom erneut an. Ein Schließen dieser Verbindung könnte auch den Ton beenden. Ist die Verbindung abgebrochen, versucht OpenSDR bei laufendem Ton einmal, den Wasserfall in derselben Sitzung neu zu verbinden. Meldet der Empfänger ausdrücklich einen reinen Audiokanal, entfällt der Versuch. Sobald wieder passende Daten eintreffen, verschwindet der Hinweis. Empfangsstopp und Quellenwechsel beenden alle ausstehenden Versuche.
 
-KiwiSDR demoduliert das Audio und liefert unkomprimiertes PCM. OpenSDR passt die Abtastrate fortlaufend an und übernimmt Filterung und Wiedergabe. Die dargestellte HF-Spanne beträgt 96 kHz. Die Frequenzauflösung hängt vom entfernten Wasserfall ab. Die lokale FFT-Einstellung ist deshalb deaktiviert. Der Signalpegel wird in dBm nach Angaben des KiwiSDR angezeigt, lokale USB-Quellen weiterhin in dBFS.
+KiwiSDR demoduliert das Audio und liefert standardmäßig unkomprimiertes PCM mit 16 Bit je Abtastwert. Bei aktivierter Audiokompression überträgt der KiwiSDR 4-Bit-ADPCM. OpenSDR dekomprimiert die Daten vor der Signalanalyse und der lokalen Audioverarbeitung. OpenSDR passt die Abtastrate fortlaufend an und übernimmt Filterung und Wiedergabe. Die dargestellte HF-Spanne beträgt 96 kHz. Die Frequenzauflösung hängt vom entfernten Wasserfall ab. Die lokale FFT-Einstellung ist deshalb deaktiviert. Der Signalpegel wird in dBm nach Angaben des KiwiSDR angezeigt, lokale USB-Quellen weiterhin in dBFS.
 
 ## Verbindung und Datenschutz
 

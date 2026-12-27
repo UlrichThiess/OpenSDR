@@ -1,5 +1,17 @@
 // Eigene Uebersetzungen: deutscher Schluessel, Franzoesisch, Italienisch.
 const rows = [
+    ["AGC-Schwellwert","Seuil CAG","Soglia AGC"],
+    ["AGC-Steigung","Pente CAG","Pendenza AGC"],
+    ["AGC-Abklingzeit","Temps de retour CAG","Tempo di rilascio AGC"],
+    ["AGC-Haltefunktion","Maintien CAG","Mantenimento AGC"],
+    ["Störunterdrückung","Réduction des parasites","Riduzione dei disturbi"],
+    ["Impulsfilter (NB)","Filtre impulsionnel (NB)","Filtro impulsi (NB)"],
+    ["Rauschminderung (NR)","Réduction du bruit (NR)","Riduzione rumore (NR)"],
+    ["Automatischer Notchfilter","Filtre coupe-bande auto","Filtro notch automatico"],
+    ["Verbindung","Connexion","Connessione"],
+    ["Audiokompression","Compression audio","Compressione audio"],
+    ["Wasserfall-Datenrate","Débit de la cascade","Velocità cascata"],
+    ["Mittel","Moyenne","Media"],
     ["Eingang", "Entrée", "Ingresso"],
     ["Verstärkung", "Gain", "Guadagno"],
     ["Sperrfilter", "Filtres coupe-bande", "Filtri elimina-banda"],

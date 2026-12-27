@@ -2,6 +2,7 @@ import { hardwareWidths, maxRfZoom } from './hardware-bandwidth.js';
 import { MIN_HZ, MAX_HZ } from './frequency.js';
 import { rc28Settings } from './rc28.js';
 import { normalizeKiwiSelection } from './kiwi-countries.js';
+import { normalizeKiwiProfiles } from './kiwi-profiles.js';
 import { normalizeKiwiReceivers } from './kiwi-directory.js';
 import { normalizeReceiverProfiles, receiverBandwidths, validFilterWidth } from './receiver-profiles.js';
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
@@ -148,6 +149,7 @@ export function normalizePreferences(value, now = new Date()) {
         version: 1, hz: range(config.hz, MIN_HZ, MAX_HZ, 99500000), mode,
         rc28: rc28Settings(config.rc28),
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
+        kiwiProfiles: normalizeKiwiProfiles(config.kiwiProfiles, kiwiReceivers),
         followNow, controls, kiwiReceivers, kiwiSelection: normalizeKiwiSelection(config.kiwiSelection), muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),
         ...(Number.isInteger(config.autoFilterHz) && config.autoFilterHz > 0 && config.autoFilterHz <= 8000000

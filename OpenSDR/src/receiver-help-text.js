@@ -1,6 +1,78 @@
-// Erklaerungen fuer alle sichtbaren Einstellungen beider USB-Empfaenger.
+// Erklaerungen fuer alle sichtbaren Einstellungen der USB- und KiwiSDR-Empfaenger.
 import { extraLanguages, helpTexts } from './translations-eu.js';
 export const receiverHelp = [
+    { id: "kiwi-agc", label: "AGC", text: {
+        de: "Die automatische Verstärkung gleicht Pegelschwankungen aus. Bei ausgeschalteter AGC gilt die manuelle Verstärkung.",
+        en: "Automatic gain control levels out signal changes. Turning AGC off selects manual gain.",
+        fr: "La CAG compense les variations de niveau. Sa désactivation permet de régler le gain manuellement.",
+        it: "Il controllo automatico compensa le variazioni di livello. Con AGC disattivato si usa il guadagno manuale."
+    } },
+    { id: "kiwi-gain", label: "Manuelle Verstärkung", text: {
+        de: "Feste Verstärkung am KiwiSDR bei ausgeschalteter AGC. Ein zu hoher Wert kann den Ton verzerren.",
+        en: "Fixed KiwiSDR gain with AGC off. Excessive gain may distort the audio.",
+        fr: "Gain fixe du KiwiSDR lorsque la CAG est coupée. Un gain excessif peut déformer le son.",
+        it: "Guadagno fisso del KiwiSDR con AGC disattivato. Un valore elevato può distorcere il suono."
+    } },
+    { id: "kiwi-threshold", label: "AGC-Schwellwert", text: {
+        de: "Oberhalb dieses Signalpegels regelt die AGC die Verstärkung zurück.",
+        en: "Above this signal level, AGC starts reducing the gain.",
+        fr: "Au-dessus de ce niveau de signal, la CAG réduit le gain.",
+        it: "Al di sopra di questo livello del segnale, l’AGC riduce il guadagno."
+    } },
+    { id: "kiwi-slope", label: "AGC-Steigung", text: {
+        de: "Bestimmt, wie stark die Lautstärke oberhalb des AGC-Schwellwerts noch mit dem Signalpegel zunimmt.",
+        en: "Controls how much the audio level rises with signal strength above the AGC threshold.",
+        fr: "Détermine la hausse du volume avec le niveau du signal au-dessus du seuil de CAG.",
+        it: "Determina quanto cresce il volume con la forza del segnale oltre la soglia AGC."
+    } },
+    { id: "kiwi-decay", label: "AGC-Abklingzeit", text: {
+        de: "Zeit für die Erholung der Verstärkung nach einem starken Signal. Größere Werte glätten kurze Pegelschwankungen.",
+        en: "Gain recovery time after a strong signal. Longer times smooth out brief fluctuations.",
+        fr: "Temps de retour du gain après un signal fort. Une durée longue lisse les fluctuations brèves.",
+        it: "Tempo di recupero del guadagno dopo un segnale forte. Valori più alti attenuano le variazioni brevi."
+    } },
+    { id: "kiwi-hang", label: "AGC-Haltefunktion", text: {
+        de: "Hält die Verstärkung in kurzen Sprachpausen konstant. Das vermindert das Aufrauschen zwischen Wörtern.",
+        en: "Holds gain during short speech pauses to reduce noise between words.",
+        fr: "Maintient le gain pendant les brèves pauses pour réduire le bruit entre les mots.",
+        it: "Mantiene il guadagno nelle brevi pause del parlato per ridurre il rumore tra le parole."
+    } },
+    { id: "kiwi-blanker", label: "Impulsfilter (NB)", text: {
+        de: "Der Noise Blanker unterdrückt kurze Störimpulse am KiwiSDR. Bei digitalen Signalen kann er die Dekodierung stören.",
+        en: "The KiwiSDR noise blanker removes short interference pulses. It may interfere with digital decoding.",
+        fr: "Le filtre du KiwiSDR supprime les parasites impulsionnels. Il peut gêner le décodage numérique.",
+        it: "Il filtro del KiwiSDR elimina i disturbi impulsivi. Può interferire con la decodifica digitale."
+    } },
+    { id: "kiwi-reduction", label: "Rauschminderung (NR)", text: {
+        de: "Das adaptive LMS-Filter mindert gleichmäßiges Rauschen. Schwache Digitalsignale können dabei verloren gehen.",
+        en: "The adaptive LMS filter reduces steady noise. Weak digital signals may be lost.",
+        fr: "Le filtre adaptatif LMS réduit le bruit continu. Les signaux numériques faibles peuvent disparaître.",
+        it: "Il filtro adattivo LMS riduce il rumore costante. I segnali digitali deboli possono andare persi."
+    } },
+    { id: "kiwi-notch", label: "Automatischer Notchfilter", text: {
+        de: "Entfernt anhaltende Pfeiftöne automatisch. Auch Nutzsignale wie CW und RTTY können abgeschwächt werden.",
+        en: "Automatically removes steady tones. This can also attenuate CW and RTTY signals.",
+        fr: "Supprime les sifflements continus. Les signaux CW et RTTY peuvent aussi être atténués.",
+        it: "Elimina i fischi continui. Può attenuare anche i segnali CW e RTTY."
+    } },
+    { id: "kiwi-squelch", label: "Rauschsperre", text: {
+        de: "Schaltet leise Signale stumm. Der Wert gibt den Abstand zum Rauschpegel in dB an, bei NFM die Stufe von 0 bis 99. Null schaltet die Rauschsperre aus.",
+        en: "Mutes weak signals. The setting is in dB above the noise floor, or 0 to 99 for NFM. Zero disables squelch.",
+        fr: "Coupe les signaux faibles. Le seuil est en dB au-dessus du bruit, ou de 0 à 99 en NFM. Zéro désactive le silencieux.",
+        it: "Silenzia i segnali deboli. La soglia è in dB sopra il rumore, o da 0 a 99 in NFM. Zero disattiva lo squelch."
+    } },
+    { id: "kiwi-compression", label: "Audiokompression", text: {
+        de: "ADPCM reduziert die Audiodaten auf etwa ein Viertel. Für schwache Digitalsignale ist unkomprimiertes PCM vorzuziehen.",
+        en: "ADPCM reduces audio data to about one quarter. Uncompressed PCM is preferable for weak digital signals.",
+        fr: "ADPCM réduit les données audio à environ un quart. Le PCM non compressé est préférable pour les signaux numériques faibles.",
+        it: "ADPCM riduce i dati audio a circa un quarto. Per segnali digitali deboli è preferibile il PCM non compresso."
+    } },
+    { id: "kiwi-waterfall", label: "Wasserfall-Datenrate", text: {
+        de: "Auto senkt die Bildrate des Wasserfalls bei Tonaussetzern und erhöht sie wieder bei stabilem Empfang.",
+        en: "Auto lowers the waterfall rate during audio dropouts and raises it again when reception is stable.",
+        fr: "Le mode auto ralentit la cascade lors de coupures audio et l’accélère quand la réception se stabilise.",
+        it: "La modalità automatica rallenta la cascata in caso di interruzioni audio e la accelera a ricezione stabile."
+    } },
     { id:'hardware-bandwidth', label:'Bandbreite', text:{
         de:'Auto wählt die kleinste Hardwarestufe für den sichtbaren Frequenzbereich und den Empfangsfilter. Der Wert in Klammern zeigt die Auswahl. Schmale Filter dämpfen auch die Ränder der Anzeige. Bei Direct Sampling, KiwiSDR und Testsignal ist das Tunerfilter inaktiv.',
         en:'Auto covers the displayed frequency range and the receiver filter with the narrowest available hardware filter. The selected width appears in parentheses. Narrow filters attenuate the edges of the display. Direct sampling, KiwiSDR and test signals bypass the tuner.',

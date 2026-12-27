@@ -2,6 +2,10 @@ import { extraLanguages, kiwiTexts } from './translations-eu.js';
 import { language } from './i18n.js';
 
 const messages = {
+    adcNormal: ["ADC · keine Übersteuerung gemeldet","ADC · no overload reported","CAN · aucune saturation signalée","ADC · nessun sovraccarico segnalato"],
+    adcOverload: ["ADC-Übersteuerung am KiwiSDR","KiwiSDR ADC overload","Saturation du CAN du KiwiSDR","Sovraccarico ADC del KiwiSDR"],
+    roundTrip: ["Laufzeit zum KiwiSDR und zurück","KiwiSDR round-trip time","Aller-retour au KiwiSDR","Andata e ritorno al KiwiSDR"],
+    bufferNow: ["Aktueller Audiopuffer","Current audio buffer","Tampon audio actuel","Buffer audio attuale"],
     dataRate: ["Datenrate", "Data rate", "Débit", "Velocità dati"],
     measuring: ["Messung …", "Measuring…", "Mesure…", "Misura…"],
     stable: ["Stabil", "Stable", "Stable", "Stabile"],

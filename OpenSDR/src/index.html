@@ -240,6 +240,29 @@
               <output id="rtl-throughput" hidden aria-live="off" data-help="USB-Durchsatz">—</output>
             </div>
             <span class="panel-count" id="receiver-kind" hidden></span>
+            <div id="kiwi-controls" hidden>
+              <fieldset class="receiver-group">
+                <legend>Verstärkung</legend>
+                <div class="control-row"><label for="kiwi-agc">AGC</label><label class="switch"><input id="kiwi-agc" type="checkbox" /><span class="switch-track"></span></label></div>
+                <div class="control-stack"><div class="range-heading"><label for="kiwi-gain">Manuelle Verstärkung</label><output id="kiwi-gain-output"></output></div><input id="kiwi-gain" type="range" min="0" max="120" step="1" /></div>
+                <div class="control-stack"><div class="range-heading"><label for="kiwi-threshold">AGC-Schwellwert</label><output id="kiwi-threshold-output"></output></div><input id="kiwi-threshold" type="range" min="-130" max="0" step="1" /></div>
+                <div class="control-stack"><div class="range-heading"><label for="kiwi-slope">AGC-Steigung</label><output id="kiwi-slope-output"></output></div><input id="kiwi-slope" type="range" min="0" max="10" step="1" /></div>
+                <div class="control-stack"><div class="range-heading"><label for="kiwi-decay">AGC-Abklingzeit</label><output id="kiwi-decay-output"></output></div><input id="kiwi-decay" type="range" min="20" max="5000" step="10" /></div>
+                <div class="control-row"><label for="kiwi-hang">AGC-Haltefunktion</label><label class="switch"><input id="kiwi-hang" type="checkbox" /><span class="switch-track"></span></label></div>
+              </fieldset>
+              <fieldset class="receiver-group">
+                <legend>Störunterdrückung</legend>
+                <div class="control-row"><label for="kiwi-blanker">Impulsfilter (NB)</label><label class="switch"><input id="kiwi-blanker" type="checkbox" /><span class="switch-track"></span></label></div>
+                <div class="control-row"><label for="kiwi-reduction">Rauschminderung (NR)</label><label class="switch"><input id="kiwi-reduction" type="checkbox" /><span class="switch-track"></span></label></div>
+                <div class="control-row"><label for="kiwi-notch">Automatischer Notchfilter</label><label class="switch"><input id="kiwi-notch" type="checkbox" /><span class="switch-track"></span></label></div>
+                <div class="control-stack"><div class="range-heading"><label for="kiwi-squelch">Rauschsperre</label><output id="kiwi-squelch-output"></output></div><input id="kiwi-squelch" type="range" min="0" max="40" step="1" /></div>
+              </fieldset>
+              <fieldset class="receiver-group">
+                <legend>Verbindung</legend>
+                <div class="control-row"><label for="kiwi-compression">Audiokompression</label><label class="switch"><input id="kiwi-compression" type="checkbox" /><span class="switch-track"></span></label></div>
+                <label class="select-control">Wasserfall-Datenrate<select id="kiwi-waterfall"><option value="0">Auto</option><option value="1">1 Hz</option><option value="2">Langsam</option><option value="3">Mittel</option><option value="4">Schnell</option></select></label>
+              </fieldset>
+            </div>
             <div id="rsp-controls" hidden>
               <fieldset class="receiver-group">
                 <legend>Eingang</legend>

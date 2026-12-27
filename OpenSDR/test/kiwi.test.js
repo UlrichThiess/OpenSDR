@@ -415,3 +415,95 @@ test('Empfang stoppen beendet beide Kiwi-Streams regulaer ohne weitere Keepalive
     }
     assert.deepEqual(f.errors, []);
 });
+
+function adpcm(sequence, payload, flags = 0) {
+    const bytes = new Uint8Array(10 + payload.length);
+    bytes.set(new Uint8Array(audio(sequence), 0, 10));
+    bytes[3] = 0x10 | flags; bytes.set(payload, 10);
+    return bytes.buffer;
+}
+
+test('Kiwi-Liveprofil wechselt ohne Neuverbindung oder Aenderung der Abstimmung beim Regeln', async t => {
+    const f = connection(t), wf = f.sockets[0];
+    const profiles = { AM: { gain: 77, agc: false, blanker: true, waterfall: 2, squelch: 5, reduction: true, notch: true } };
+    f.client.profile = () => profiles[f.tuning.mode];
+    wf.setup();
+    const snd = await f.play();
+    assert.ok(wf.sent.includes('SET wf_speed=2'));
+    assert.ok(snd.sent.includes('SET agc=0 hang=0 thresh=-100 slope=6 decay=1000 manGain=77'));
+    assert.ok(snd.sent.includes('SET nb type=0 en=1'));
+    assert.ok(snd.sent.includes('SET nr type=0 en=1'));
+    assert.ok(snd.sent.includes('SET nr type=1 en=1'));
+    assert.ok(snd.sent.includes('SET squelch=5 param=0'));
+    const before = snd.sent.length;
+    profiles.AM.gain = 78;
+    f.client.applyProfile();
+    assert.deepEqual(snd.sent.slice(before), ['SET agc=0 hang=0 thresh=-100 slope=6 decay=1000 manGain=78']);
+    f.tuning.mode = 'RTTY';
+    f.client.configure();
+    assert.ok(snd.sent.includes('SET nb algo=0'));
+    assert.ok(snd.sent.includes('SET nr algo=0'));
+    assert.equal(snd.sent.at(-1), 'SET squelch=0 param=0');
+    assert.ok(wf.sent.includes('SET wf_speed=3'));
+    f.tuning.mode = 'AM';
+    f.client.configure();
+    assert.equal(wf.sent.at(-1), 'SET wf_speed=2');
+    assert.equal(snd.sent.at(-1), 'SET squelch=5 param=0');
+    assert.equal(f.sockets.length, 2);
+});
+
+test('IMA-ADPCM behaelt den Zustand auch bei geschlossener Rauschsperre und synchronisiert nach einer Luecke', async t => {
+    const f = connection(t);
+    const blocks = [];
+    f.client.onSamples = data => blocks.push(Array.from(data, x => x * 32768));
+    f.client.profile = () => ({ compression: true });
+    f.sockets[0].setup();
+    const snd = f.sockets[1];
+    snd.onopen(); snd.push(msg('audio_rate=12000 sample_rate=12000'));
+    assert.ok(snd.sent.includes('SET compression=1'));
+    snd.push(adpcm(1, [0x71], 2));
+    await f.starting;
+    assert.deepEqual(blocks[0], [1, 12]);
+    assert.ok(f.client.overloadUntil >= 3000);
+    assert.equal(f.client.meter().clipped, true);
+    snd.push(adpcm(2, [0xf0]));
+    assert.deepEqual(blocks[1], [14, -11]);
+    snd.push(adpcm(3, [0x71], 0x60));
+    assert.deepEqual(blocks[2], [0, 0]);
+    snd.push(adpcm(4, [0xf0]));
+    assert.deepEqual(blocks[3], [14, -11]);
+    snd.push(adpcm(6, [0x71])); snd.push(adpcm(7, [0x71]));
+    assert.equal(snd.sent.filter(s => s === 'SET reinit').length, 1);
+    assert.equal(blocks.length, 4);
+    snd.push(adpcm(8, [0x71], 0x20));
+    assert.deepEqual(blocks.at(-1), [1, 12]);
+    f.client.profile = () => ({ compression: false });
+    f.client.applyProfile();
+    snd.push(audio(9));
+    assert.deepEqual(blocks.at(-1), [-32768, 0, 16384, 32767]);
+    assert.equal(f.errors.length, 0);
+});
+
+test('Laufzeit auf dem Audiokanal und adaptive Wasserfallrate mit Wartezeit und manueller Auswahl', async t => {
+    const f = connection(t), wf = f.sockets[0];
+    let now = 0;
+    f.client.trace.time = () => now;
+    wf.setup();
+    const snd = await f.play();
+    assert.ok(snd.sent.includes('SET STATS_UPD ch=5'));
+    now = 37;
+    snd.push(msg('stats_cb=ok'));
+    assert.equal(f.client.latencyMs, 37);
+    const sample = (ms, status) => { now = ms; f.client.adaptWaterfall({ status }); return f.client.waterfallSpeed; };
+    assert.equal(sample(4000, 'dropouts'), 3);
+    assert.equal(sample(5000, 'dropouts'), 2);
+    assert.equal(sample(7000, 'dropouts'), 2);
+    assert.equal(sample(10000, 'stable'), 2);
+    assert.equal(sample(25000, 'stable'), 3);
+    f.client.profile = () => ({ waterfall: 1 });
+    f.client.applyProfile();
+    assert.equal(sample(31000, 'stable'), 1);
+    assert.equal(sample(55000, 'stable'), 1);
+    f.client.setupWaterfall();
+    assert.equal(wf.sent.filter(s => s === 'SET wf_speed=1').length, 2);
+});

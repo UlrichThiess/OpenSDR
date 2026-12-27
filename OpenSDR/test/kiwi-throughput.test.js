@@ -102,7 +102,44 @@ test('Empfaenger zeigt den Balken nur bei laufender Kiwi-Verbindung und aktualis
     assert.equal(meter.dataset.status, 'measuring');
     assert.doesNotMatch(meter.dataset.help, /NaN|undefined|Aussetzer/);
     for (const language of ['de','en','fr','it','es','nl','pl','pt']) {
-        for (const key of ['rateHelp','measuring','stable','uneven','dropouts','waterfallRate','audioDelay','gapsResets','bufferLevel','dataRate'])
+        for (const key of ['rateHelp','measuring','stable','uneven','dropouts','waterfallRate','audioDelay','gapsResets','bufferLevel','dataRate','adcNormal','adcOverload','roundTrip','bufferNow'])
             assert.notEqual(kt(key, language), key);
     }
+});
+
+test('ADPCM, Laufzeit, Puffer und ADC-Warnung folgen den empfangenen Daten', () => {
+    const f = stream(true);
+    f.client.latencyMs = 42;
+    f.client.overloadUntil = 5000;
+    f.run(3200, { compressed: true, bytes: 310 });
+    assert.equal(f.measure().status, 'stable');
+    assert.ok(Math.abs(f.measure().audioNeed - 49.6) < .001);
+    const meter = { dataset: {}, style: { setProperty() {} }, setAttribute() {}, querySelector: () => ({}) };
+    renderKiwiThroughput(meter, f.client);
+    assert.equal(meter.dataset.overload, 'true');
+    assert.match(meter.dataset.help, /ADC-Übersteuerung/);
+    assert.match(meter.dataset.help, /ADPCM 4 bit · 12.000 Hz/);
+    assert.match(meter.dataset.help, /Laufzeit.*42 ms/);
+    assert.match(meter.dataset.help, /Aktueller Audiopuffer · 280 ms/);
+    f.run(1500);
+    assert.ok(Math.abs(f.measure().audioNeed - 121.6) < .001);
+    f.run(2000);
+    renderKiwiThroughput(meter, f.client);
+    assert.equal(meter.dataset.overload, 'false');
+    assert.doesNotMatch(meter.dataset.help, /ADC-Übersteuerung/);
+    assert.match(meter.dataset.help, /PCM 16 bit/);
+});
+
+test('Regelmaessige ADPCM-Pakete mit mehr als 150 ms Audio gelten als stabil', () => {
+    let now = 0;
+    const trace = new KiwiAnalysis(() => now);
+    trace.audio = { inputHz: 12000 };
+    for (let count = 0; count < 25; count++) {
+        now += 2048 / 12;
+        trace.packet('SND', { bytes: 1034, compressed: true, aheadMs: 298 });
+    }
+    const result = () => kiwiThroughput({ trace, noWaterfall: true });
+    assert.equal(result().status, 'stable');
+    now += 305;
+    assert.equal(result().status, 'uneven');
 });

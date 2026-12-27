@@ -230,11 +230,17 @@ Mit **+** eine Verbindung benennen und speichern. Damit startet der Empfang. In 
 
 KiwiSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, DCF77, DGNSS, FT4, FT8 und NFM. Unter **Audio → Filterfavoriten** steht unter anderem **SSB Weit (200–3000 Hz)** zur Verfügung. OpenSDR bevorzugt einen Kanal mit Wasserfall und fordert nach fünf Sekunden ohne Spektrumsdaten den Datenstrom erneut an. Reine Audiokanäle bleiben nutzbar.
 
+Im Fenster **Empfänger** speichert OpenSDR die KiwiSDR-Regler für jede Kombination aus gespeicherter Adresse und Betriebsart. Ein Wechsel zwischen zwei KiwiSDR oder zwischen USB und FT4/FT8 stellt die jeweiligen Werte wieder her. Eine Umbenennung erhält die Einstellungen. Die lokale Sicherung enthält die Profile.
+
+- **Verstärkung** umfasst AGC, Schwellwert, Steigung, Abklingzeit und Haltefunktion. Bei ausgeschalteter AGC erscheint die manuelle Verstärkung.
+- **Störunterdrückung** bietet Impulsfilter (NB), Rauschminderung (NR), automatischen Notchfilter und Rauschsperre. Alle vier sind anfangs ausgeschaltet, damit auch schwache Digitalsignale unverändert beim Decoder ankommen.
+- **Verbindung** bietet optionale Audiokompression und die Wasserfall-Datenrate. **Auto** verringert die Bildrate bei Audioaussetzern und erhöht sie wieder bei stabilem Empfang.
+
 In der Kopfzeile von **Empfänger** steht rechts die Quelle. In der Mitte steht die aktuelle Datenrate. Beim RTL-SDR zählt OpenSDR je zwei Nutzbytes pro empfangenem I/Q-Wertepaar. Beim RSPduo stammt der Wert aus der USB-Messung. Beide Angaben sind in MB/s.
 
 Beim RSPduo vergleicht der kleine Balken unter der USB-Datenrate den gemessenen Durchsatz mit dem Bedarf für die eingestellte Abtastrate und das Paketformat. Ein voller Balken entspricht mindestens dem Sollwert. Die Farbe zeigt zusätzlich die Stabilität an. USB-Fehler, Pausen und Wiederholungen erscheinen gelb, Paketlücken, Datenverluste und Stillstand rot. Das Erklärungsfenster enthält beide Werte in MB/s, Ereigniszähler und UTC-Zeiten.
 
-Beim KiwiSDR zeigt die Mitte die empfangene Datenrate der letzten drei Sekunden in kbit/s. Der Balken vergleicht sie mit dem geschätzten Bedarf. Beide Werte stehen im Erklärungsfenster. Der Audiobedarf folgt der ausgehandelten PCM-Abtastrate. Für den Wasserfall zählt die beobachtete Bildrate über bis zu 20 Sekunden. Reine Audiokanäle brauchen keine Wasserfalldaten. Die Messung umfasst die Kiwi-Paketköpfe. Netzwerk-Overhead und freie Leitungskapazität bleiben unberücksichtigt.
+Beim KiwiSDR zeigt die Mitte die empfangene Datenrate der letzten drei Sekunden in kbit/s. Der Balken vergleicht sie mit dem geschätzten Bedarf. Beide Werte stehen im Erklärungsfenster. Der Audiobedarf berücksichtigt die gemeldete Abtastrate und das übertragene Format (PCM oder ADPCM). Das Erklärungsfenster zeigt außerdem die Laufzeit zum KiwiSDR und zurück sowie den aktuellen Audiopuffer. Bei einer vom Empfänger gemeldeten Übersteuerung erscheint kurzzeitig ein rotes **ADC!**. Für den Wasserfall zählt die beobachtete Bildrate über bis zu 20 Sekunden. Reine Audiokanäle brauchen keine Wasserfalldaten. Die Messung umfasst die Kiwi-Paketköpfe. Netzwerk-Overhead und freie Leitungskapazität bleiben unberücksichtigt.
 
 Grün steht für stabilen Empfang. Gelb weist unter anderem auf schwankende Datenraten, Paketlücken oder verzögerte Daten hin. Rot zeigt einen leeren Audiopuffer, mindestens 500 ms ohne Tonpaket oder weniger als 80 % der benötigten Audiodaten an. Das Erklärungsfenster nennt getrennte Raten für Ton und Wasserfall sowie Paketabstände und Pufferwerte. Auch Verzögerungen im Browser können Aussetzer verursachen.
 

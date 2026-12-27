@@ -7,6 +7,7 @@ import { initBandMuf } from './muf-ui.js';
 import { wireBandPicker } from './band-picker.js';
 import { createStationList, favoriteStationName } from './station-list.js';
 import { sortStations, stationCells, stationBandName, stationBandHelp, stationCount } from './station-view.js';
+import { initKiwiControls } from './kiwi-controls.js';
 import { renderKiwiThroughput } from './kiwi-throughput.js';
 import { DialPan, initRc28 } from './rc28-controls.js';
 import { initKiwiNameDialog } from './kiwi-name-dialog.js';
@@ -565,6 +566,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     state.pan = byDial && Math.abs(state.hz - from) < plotSpan() / 2
         ? new DialPan(from, state.hz, performance.now()) : null;
     if (!byDial) updateReceiverControls();
+    else if (state.mode === 'SSTV' && isKiwi()) state.kiwiControls?.refresh();
     else if (receiverSource() === 'sdrplay') updateRspLna();
     renderPresets.refreshActive();
     dabView?.setFrequency(state.hz);
@@ -601,6 +603,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     cancelDabSearch();
     if (state.mode !== mode) { state.tunedStation = undefined; levels.reset(); lastSpectrumTime = 0; }
     state.mode = mode;
+    state.kiwiControls?.refresh();
     updateModeSettings();
     modeButtons.forEach((button) => {
         const active = button.dataset.mode === mode || (isFtMode(mode) && isFtMode(button.dataset.mode));
@@ -960,6 +963,7 @@ async function removeKiwiSource(url = selectedKiwi()?.url) {
     if (state.busy || !kiwiReceivers.some(row => row.url === url)) return;
     if ($('source').value === 'kiwi:' + url) await switchSource('usb');
     kiwiReceivers = kiwiReceivers.filter(item => item.url !== url);
+    state.kiwiControls?.remove(url);
     renderKiwiSources(); persistPreferences();
 }
 
@@ -998,7 +1002,8 @@ async function startKiwi(audioReady) {
         if (statusData.status !== 'available') throw new Error(statusData.status);
         clearCharts(); rds.reset(); clearRds();
         audioPlayer.setDigital(true);
-        kiwi = new KiwiClient({ url: reply.connectionUrl, player: audioPlayer, onSamples: signalCapture.kiwi,
+        kiwi = new KiwiClient({ url: reply.connectionUrl, profile: () => state.kiwiControls.profile(row.url),
+            player: audioPlayer, onSamples: signalCapture.kiwi,
             view: () => ({ ...plotBounds(state.hz), resolution: spec.length }),
             tuning: () => ({ hz: state.hz, mode: state.mode, bandwidth: filterWidth($('bandwidth')), cw: Number($('cw-tone').value) }),
             onError: error => {
@@ -2022,6 +2027,7 @@ function activeMaxHz() {
 function updateReceiverControls() {
     const remote = isKiwi();
     sourceMenu?.render();
+    state.kiwiControls?.refresh();
     $('kiwi-receiver-info').hidden = !remote;
     renderKiwiThroughput($('kiwi-throughput'), remote && state.playing ? kiwi : null);
     $('kiwi-receiver-info').textContent = selectedKiwi()?.name || '';
@@ -2347,7 +2353,7 @@ function currentPreferences() {
     if (dvb?.origin()) controls['dvb-service'] = String(dvb.savedService() ?? '');
     return normalizePreferences({ hz: scanOrigin?.hz ?? dvb?.origin() ?? state.hz, dvbChannels:dvb?.found ?? preferences.dvbChannels, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
         autoFilterHz: $('bandwidth').filterRange?.preferred,
-        rc28: preferences.rc28, kiwiReceivers, kiwiSelection: kiwiPicker?.selection() ?? preferences.kiwiSelection,
+        rc28: preferences.rc28, kiwiReceivers, kiwiProfiles: preferences.kiwiProfiles, kiwiSelection: kiwiPicker?.selection() ?? preferences.kiwiSelection,
         receiverProfiles: isKiwi() ? receiverProfiles.value : receiverProfiles.snapshot(controls, state.mode),
         audioFilter: audioFilterFavorites?.savedFilter() ?? audioPlayer.filter.config, audioFilterFavorites: audioFilterFavorites?.snapshot() ?? preferences.audioFilterFavorites,
         audioFilterFavoriteSort: audioFilterFavorites?.sort() ?? preferences.audioFilterFavoriteSort,
@@ -2522,6 +2528,7 @@ state.rf = initRfControls({ $, state, radio, kiwiRate:() => kiwi?.inputRate, bou
     },
     save:persistPreferences, error:e => showMessage(e.message,true) });
 usbProvider.getWidth = state.rf.width;
+state.kiwiControls = initKiwiControls({ $, state, profiles: preferences.kiwiProfiles, selected: selectedKiwi, client: () => kiwi });
 const settingsRestored = restorePreferences();
 dvb.setFrequency(state.hz, false);
 dvb.choices();

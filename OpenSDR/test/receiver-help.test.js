@@ -23,6 +23,9 @@ test('Empfaenger gruppiert die Regler je Quelle und schliesst mit den Signalpara
     const controls = group => [...group.matchAll(/<(?:input|select)\b[^>]*?id="([^"]+)"[^>]*>/g)]
         .filter(([tag]) => !tag.includes('type="hidden"')).map(([,id])=>id);
     assert.deepEqual(groups.map(([,title,fields])=>[title,...controls(fields)]), [
+        ['Verstärkung','kiwi-agc','kiwi-gain','kiwi-threshold','kiwi-slope','kiwi-decay','kiwi-hang'],
+        ['Störunterdrückung','kiwi-blanker','kiwi-reduction','kiwi-notch','kiwi-squelch'],
+        ['Verbindung','kiwi-compression','kiwi-waterfall'],
         ['Eingang','rsp-tuner','rsp-antenna','rsp-bias'],
         ['Verstärkung','rsp-lna','rsp-agc','rsp-gr'],
         ['Sperrfilter','rsp-am-notch','rsp-fm-notch','rsp-dab-notch'],

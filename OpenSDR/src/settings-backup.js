@@ -37,10 +37,12 @@ export function parseBackup(text, current, now = new Date()) {
     }
     const preferences = value.preferences ?? {};
     let layout = value.layout ?? {};
-    if (!['controls', 'scope', 'details', 'dvbChannels', 'dabChannels', 'trafficFilter', 'rc28', 'audioFilter', 'receiverProfiles'].every(key => validObject(preferences, key))
+    if (!['controls', 'scope', 'details', 'dvbChannels', 'dabChannels', 'trafficFilter', 'rc28', 'audioFilter', 'receiverProfiles', 'kiwiProfiles'].every(key => validObject(preferences, key))
         || !['heights', 'collapsed'].every(key => validObject(layout, key))
         || !zones.every(zone => !has(layout, zone) || (Array.isArray(layout[zone]) && layout[zone].every(id => typeof id === 'string')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (has(preferences, 'kiwiSelection') && preferences.kiwiSelection !== null && !record(preferences.kiwiSelection)) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
+    if (preferences.kiwiProfiles && Object.values(preferences.kiwiProfiles).some(modes =>
+        !record(modes) || Object.values(modes).some(settings => !record(settings)))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (preferences.receiverProfiles && (!validObject(preferences.receiverProfiles, 'devices')
         || Object.values(preferences.receiverProfiles.devices ?? {}).some(profile => !record(profile) || !validObject(profile, 'controls') || !validObject(profile, 'bandwidths')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (has(preferences, 'version') && preferences.version !== 1) throw new Error(t('Diese Version der Sicherungsdatei wird nicht unterstützt.'));
@@ -73,6 +75,7 @@ export function parseBackup(text, current, now = new Date()) {
         else if (mergedPreferences.receiverProfiles.selected) updateReceiverProfile(mergedPreferences.receiverProfiles, mergedPreferences.receiverProfiles.selected, controls, mergedPreferences.mode);
     }
     const savedLayout = fullLayout ? normalizeLayout(layout) : layout;
+    if (fullLayout && !has(preferences, 'kiwiProfiles')) mergedPreferences.kiwiProfiles = {};
     if (fullLayout && !has(preferences, 'audioFilterFavorites')) mergedPreferences.audioFilterFavorites = [];
     if (fullLayout && !has(preferences, 'audioFilterFavoriteSort')) mergedPreferences.audioFilterFavoriteSort = 'manual';
     // Alte vollstaendige Sicherungen hatten noch keine Audiofilter.

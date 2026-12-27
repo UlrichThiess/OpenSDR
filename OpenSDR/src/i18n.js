@@ -12,6 +12,18 @@ export const language = browserLanguage(typeof window === 'undefined' ? ['de'] :
 export const locale = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-PT' }[language];
 export const groupSeparator = new Intl.NumberFormat(locale).formatToParts(1000000).find(part => part.type === 'group')?.value || ',';
 export const english = {
+    "AGC-Schwellwert": "AGC threshold",
+    "AGC-Steigung": "AGC slope",
+    "AGC-Abklingzeit": "AGC decay",
+    "AGC-Haltefunktion": "AGC hang",
+    "Störunterdrückung": "Interference suppression",
+    "Impulsfilter (NB)": "Noise blanker (NB)",
+    "Rauschminderung (NR)": "Noise reduction (NR)",
+    "Automatischer Notchfilter": "Auto notch filter",
+    "Verbindung": "Connection",
+    "Audiokompression": "Audio compression",
+    "Wasserfall-Datenrate": "Waterfall rate",
+    "Mittel": "Medium",
     'Eingang': 'Input',
     'Verstärkung': 'Gain',
     'Sperrfilter': 'Notch filters',
