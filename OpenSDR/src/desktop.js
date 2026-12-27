@@ -16,8 +16,6 @@ const blocked = {
 
 export function detachAtPointer(event, win = window) {
     if (event.pointerType==='touch') return false;
-    // Bild-im-Bild wird beim Loslassen angefordert. Seine Position bestimmt der Browser.
-    if ((event.buttons & 1) && event.shiftKey && win.documentPictureInPicture) return false;
     return event.clientX<0 || event.clientY<0 || event.clientX>=win.innerWidth || event.clientY>=win.innerHeight;
 }
 

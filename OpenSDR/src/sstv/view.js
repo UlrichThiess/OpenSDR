@@ -16,7 +16,6 @@ const labels = {
     ],
     waiting:['Warte auf SSTV-Signal','Waiting for SSTV','En attente SSTV','In attesa di SSTV','Esperando SSTV','Wachten op SSTV','Oczekiwanie na SSTV','A aguardar SSTV'],
     stopped:['Angehalten','Stopped','Arrêté','Fermo','Detenido','Gestopt','Zatrzymano','Parado'],
-    lost:['Synchronisation verloren','Sync lost','Synchronisation perdue','Sincronismo perso','Sincronía perdida','Synchronisatie verloren','Brak synchronizacji','Sincronização perdida'],
     error:['Decoder gestoppt','Decoder stopped','Décodeur arrêté','Decoder fermo','Decodificador detenido','Decoder gestopt','Dekoder zatrzymany','Descodificador parado'],
     partial:['Teilbild','Partial image','Image partielle','Immagine parziale','Imagen parcial','Deelbeeld','Część obrazu','Imagem parcial'],
     complete:['Bild vollständig','Image complete','Image complète','Immagine completa','Imagen completa','Beeld compleet','Pełny obraz','Imagem completa'],
@@ -112,10 +111,34 @@ export function initSstv({$, makeWorker, reveal}) {
         ctx.fillStyle = '#000';
         ctx.fillRect(0,row,image.width,count);
     }
+    function syncLost(next = image?.next || 0) {
+        if (!image || image.finished) return;
+        image.progress = Math.min(image.height,Math.max(image.progress || 0,next));
+        status.textContent = 'Sync ? · '+image.progress+' / '+image.height;
+    }
+    function waitForId() {
+        image.finished = true;
+        image.endHz = hz;
+        image.pendingSave = autosave.checked && !save.disabled;
+        image.waiting = true;
+        image.summary = status.textContent;
+        status.textContent += ' · ID …';
+        // Der Decoder wartet drei Sekunden auf die Kennung. Reserve fuer
+        // gepuffertes Audio und den Fall, dass der Audiostrom stehen bleibt.
+        image.timer = setTimeout(()=>finishId(),3500);
+    }
     function display(data) {
         if (data.type === 'id') return finishId(data);
+        if (data.type === 'id-active') {
+            if (image?.waiting) {
+                clearTimeout(image.timer);
+                image.timer = setTimeout(()=>finishId(),20000);
+            }
+            return;
+        }
         if (data.type === 'start' || data.type === 'unknown') finishId();
         if (data.type === 'quality') {
+            if (data.next!=null) syncLost(data.next);
             quality(data.quality);
             return;
         }
@@ -125,17 +148,23 @@ export function initSstv({$, makeWorker, reveal}) {
             status.textContent = text('unknown')+' · VIS '+data.vis;
             return;
         }
-        if (data.type === 'lost') {
-            blackRows(data.row,data.count);
-            status.textContent = text('lost');
+        if (data.type === 'lost' || data.type === 'gap') {
+            if (!image || image.finished) return;
+            const row = Math.max(image.next || 0,data.row);
+            const next = Math.min(data.row+data.count,image.height);
+            blackRows(row,next-row);
+            image.partial = true;
+            syncLost(next);
+            if (next>=image.height) waitForId();
             return;
         }
         if (data.type === 'resume') {
-            if (!image || image.vis!==data.vis || data.row<image.next) return;
+            if (!image || image.finished || image.vis!==data.vis || data.row<image.next) return;
             blackRows(image.next,data.row-image.next);
             image.next = data.row;
             image.partial = true;
-            status.textContent = text('partial')+' · '+data.row+' / '+image.height;
+            image.progress = Math.max(image.progress || 0,data.row);
+            status.textContent = text('partial')+' · '+image.progress+' / '+image.height;
         } else if (data.type === 'start') {
             image = {...data,hz,stamp:new Date().toISOString().slice(0,19).replace(/[-:]/g,'')+'Z'};
             canvas.width = data.width;
@@ -151,21 +180,15 @@ export function initSstv({$, makeWorker, reveal}) {
             const lines = new ImageData(data.pixels, image.width);
             image.next = data.row+lines.height;
             image.nextSyncMs = workerStart+data.nextSyncMs;
-            image.finished = image.next>=image.height;
+            image.progress = Math.max(image.progress || 0,image.next);
+            image.periodMs = data.periodMs;
+            image.offset = data.offset;
             quality(data.quality);
             ctx.putImageData(lines,0,data.row);
             save.disabled = false;
             status.textContent = data.complete && !image.partial ? text('complete') :
-                (image.partial ? text('partial')+' · ' : '')+image.next+' / '+image.height;
-            if (image.finished) {
-                image.endHz = hz;
-                image.pendingSave = autosave.checked;
-                image.waiting = true;
-                image.summary = status.textContent;
-                status.textContent += ' · ID …';
-                // Auch bei stehendem Audiostrom den Download abschliessen.
-                image.timer = setTimeout(()=>finishId(),20000);
-            }
+                (image.partial ? text('partial')+' · ' : '')+image.progress+' / '+image.height;
+            if (image.next>=image.height) waitForId();
         }
         if (image) {
             info.textContent = scheme+' · '+image.width+'\u00a0×\u00a0'+image.height+' · '+
@@ -179,7 +202,8 @@ export function initSstv({$, makeWorker, reveal}) {
         // Falls der Neustart selbst scheitert, keine Endlosschleife erzeugen.
         running = !retrying && !!image?.next && !image.finished;
         retrying = true;
-        status.textContent = text(running ? 'lost' : 'error');
+        if (running) syncLost();
+        else status.textContent = text('error');
     }
     reset();
     return {
@@ -220,7 +244,7 @@ export function initSstv({$, makeWorker, reveal}) {
             lastBlock = now;
             if (gap || rate!==sampleRate) {
                 stopWorker();
-                if (image && !image.finished) status.textContent = text('lost');
+                syncLost();
             }
             gaps = gapCount;
             rate = sampleRate;
@@ -230,7 +254,11 @@ export function initSstv({$, makeWorker, reveal}) {
                     workerStart = audioMs;
                     if (image?.next && !image.finished) {
                         interrupted = {vis:image.vis,row:image.next};
-                        if (Number.isFinite(image.nextSyncMs)) interrupted.nextSyncMs = image.nextSyncMs-workerStart;
+                        if (Number.isFinite(image.nextSyncMs)) {
+                            interrupted.nextSyncMs = image.nextSyncMs-workerStart;
+                            interrupted.periodMs = image.periodMs;
+                            interrupted.offset = image.offset;
+                        }
                     }
                     const current = worker = makeWorker();
                     current.onmessage = ({data}) => { if (worker===current) display(data); };

@@ -116,8 +116,11 @@ test('Stumme Einzelzeile bleibt schwarz, nach einem Workerwechsel zaehlt die wir
     pixel(rows[1],[0,0,0]);
     pixel(rows[2],red);
     const interrupted={vis:40,row:15,nextSyncMs:-3*226.798+4.862};
-    const [resume,first] = decode(Array(5).fill(line).flat(),{interrupted});
-    assert.equal(resume.type,'resume');
+    const restart = decode(Array(5).fill(line).flat(),{interrupted});
+    assert.deepEqual(restart[0],{type:'lost',row:15,count:3});
+    const resume = restart.findIndex(event=>event.type==='resume');
+    assert.ok(resume>0);
+    const first = restart[resume+1];
     assert.equal(first.row,18);
     pixel(first,red);
 });
@@ -190,7 +193,8 @@ test('SSTV liest eine nachgesendete CW-Kennung bei unterschiedlichen Tonhoehen u
         [100,1200,12000,.09],[60,2200,12000,.1],[60,1050,48000,.3]]) {
         const events = decode([...m2Tail,...cwId(dl1abc,hz,dot)],{rate,noise,interrupted:resumeM2});
         assert.deepEqual(events.filter(e=>e.type==='id'),[{type:'id',encoding:'CW',call:'DL1ABC'}],String(hz));
-        assert.equal(events.at(-2).row,255);
+        assert.equal(events.at(-2).type,'id-active');
+        assert.equal(events.at(-3).row,255);
         assert.equal(events.filter(e=>e.type==='start').length,0);
     }
 });
@@ -409,7 +413,7 @@ test('LSB und FM liefern ueber den echten Demodulator und Audiofilter dieselben 
     }
 });
 
-test('Abbruch bei Syncverlust, kein falsches vollstaendiges Bild und erneuter VIS-Start',()=>{
+test('Syncverlust meldet kein falsches vollstaendiges Bild und erlaubt einen neuen VIS-Start',()=>{
     const events = decode([...header(136),...even,...odd,[1500,0],...header(40),...martin(73.216)]);
     assert.equal(events[0].name,'Robot 36');
     assert.equal(events.filter(e=>e.type==='lost').length,1);
@@ -523,6 +527,7 @@ test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speich
     assert.equal($('sstv-image').hidden,false);
     emit({type:'lost',row:1,count:5});
     assert.deepEqual(painted.at(-1),['#000',1,5]);
+    assert.equal($('sstv-status').textContent,'Sync ? · 6 / 256');
     emit({...start,type:'resume',row:9,partial:true});
     assert.deepEqual(painted.at(-1),['#000',1,8]);
     row(9);
@@ -583,4 +588,85 @@ test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speich
     t.mock.timers.tick(60000);
     assert.equal(downloads.length,10);
     assert.match(downloads[9][0],/^OpenSDR-SSTV-3730000Hz-.*Z\.png$/);
+
+    // Ausfall bis zum Bildende. Zeiten und Kennungen kommen aus dem echten Decoder.
+    view.sync(state,'kiwi');
+    view.receive(new Float32Array(512),48000,false);
+    const tail=[...Array(5).fill(martin(73.216)).flat(),[17*226.798,0]];
+    const interrupted={vis:40,row:234};
+    for (const withId of [false,true]) {
+        emit(start);
+        const events=decode([...tail,...(withId ? cwId(dl1abc) : [[3100,0]])],{interrupted});
+        const expected=downloads.length;
+        for (const data of events) {
+            if (data.type==='id') assert.equal(downloads.length,expected);
+            emit(data);
+            if (data.type==='gap' && data.row+data.count===256) {
+                assert.equal($('sstv-status').textContent,'Sync ? · 256 / 256 · ID …');
+                assert.deepEqual(painted.at(-1),['#000',255,1]);
+                t.mock.timers.tick(2900);
+                assert.equal(downloads.length,expected);
+            }
+            if (data.type==='id-active') t.mock.timers.tick(5000);
+        }
+        assert.equal(downloads.length,expected+1);
+        assert.match(downloads.at(-1)[0],withId ? /Z-DL1ABC\.png$/ : /Z\.png$/);
+        t.mock.timers.tick(60000);
+        assert.equal(downloads.length,expected+1);
+    }
+    emit(start);
+    row(253);
+    emit({type:'lost',row:254,count:2});
+    t.mock.timers.tick(3600);
+    assert.equal(downloads.length,13);
+    $('sstv-autosave').checked=false;
+    emit(start);
+    row(253);
+    emit({type:'lost',row:254,count:2});
+    emit({type:'id'});
+    t.mock.timers.tick(60000);
+    assert.equal(downloads.length,13);
+});
+
+test('Bei ausbleibender Synchronisation zaehlen Martin, Robot und PD bis zur Bildhoehe',()=>{
+    for (const [vis,first,step,ms,line] of [
+        [40,236,1,226.798,martin(73.216)],
+        [8,218,1,150,[...even,...odd]],
+        [95,470,2,508.48,pd(121.6)]
+    ]) {
+        const mode=sstvModes.find(m=>m.vis===vis);
+        const events=decode([...Array(5).fill(line).flat(),[14000,0]],{interrupted:{vis,row:first}});
+        const lost=events.findIndex(e=>e.type==='lost');
+        assert.ok(lost>0,mode.name);
+        let next=events.filter(e=>e.type==='rows').at(-1);
+        let row=next.row+next.pixels.length/(mode.width*4);
+        const initial=row;
+        for (const gap of events.slice(lost).filter(e=>e.type==='lost'||e.type==='gap')) {
+            assert.equal(gap.row,row,mode.name);
+            if (gap.type==='gap') assert.equal(gap.count,step,mode.name);
+            row+=gap.count;
+            assert.ok(row<=mode.height,mode.name);
+        }
+        assert.equal(row,mode.height,mode.name);
+        assert.equal(events.at(-2).row+events.at(-2).count,mode.height);
+        assert.deepEqual(events.filter(e=>e.type==='id'),[{type:'id'}]);
+        assert.ok(!events.some(e=>e.complete));
+        const tooEarly=decode([...Array(5).fill(line).flat(),[(mode.height-initial)/step*ms+2700,0]],{interrupted:{vis,row:first}});
+        assert.ok(!tooEarly.some(e=>e.type==='id'));
+    }
+});
+
+test('Auch bei fehlendem letztem Sync bleibt Zeit fuer eine verspaetete CW-Kennung',()=>{
+    const signal=[...Array(5).fill(martin(73.216)).flat(),[226.798,0],[2050,0],...cwId(dl1abc)];
+    const events=decode(signal,{interrupted:{vis:40,row:250}});
+    assert.deepEqual(events.find(e=>e.type==='lost'),{type:'lost',row:255,count:1});
+    assert.deepEqual(events.at(-1),{type:'id',encoding:'CW',call:'DL1ABC'});
+});
+
+test('Neustart kurz vor dem Bildende beruecksichtigt den Zeittakt und die Audioluecke',()=>{
+    const interrupted={vis:40,row:245,nextSyncMs:-8*226.798+4.862,periodMs:226.798,offset:0};
+    const events=decode([[3*226.798,0],...cwId(dl1abc)],{interrupted});
+    assert.deepEqual(events[0],{type:'lost',row:245,count:8});
+    assert.deepEqual(events.filter(e=>e.type==='gap').map(e=>e.row),[253,254,255]);
+    assert.deepEqual(events.at(-1),{type:'id',encoding:'CW',call:'DL1ABC'});
 });

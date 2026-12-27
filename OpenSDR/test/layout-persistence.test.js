@@ -736,7 +736,7 @@ test('Esc, Schliessen und blockierte Pop-ups beenden die Bewegung und geben die 
     });
 });
 
-test('Vordergrundfenster wartet auf Loslassen und Touch bleibt beim Ziehen im Layout',()=>{
+test('Umschalt oeffnet das Vordergrundfenster schon am Tab-Rand, Touch bleibt im Layout',()=>{
     fixture(memory(),state=>{
         const opened=desktopFixture(state);
         let requests=0;
@@ -745,8 +745,10 @@ test('Vordergrundfenster wartet auf Loslassen und Touch bleibt beim Ziehen im La
         state.window.fire('pointercancel',{pointerId:1});
         const {fire}=mouseDrag(state,'main','rtty');
         fire('pointermove',{clientX:1300,shiftKey:true});
-        assert.equal(requests,0);
-        fire('pointerup',{buttons:0,clientX:1350,shiftKey:true});
+        assert.equal(requests,1);
+        assert.equal(state.root.querySelector('.dock-placeholder'),null);
+        fire('pointermove',{clientX:1320,shiftKey:true});
+        fire('pointerup',{buttons:0,clientX:1350,shiftKey:false});
         assert.equal(requests,1);
         assert.equal(opened.length,0);
     });

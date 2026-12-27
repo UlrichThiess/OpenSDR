@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.6.0.7 – SSTV bei Synchronverlust und Vordergrundfenster
+
+- Bei **Sync ?** zählt SSTV im zuletzt gemessenen Zeilentakt weiter und füllt fehlende Zeilen schwarz. Auch bei einem Ausfall bis zur letzten Zeile wartet **Autospeichern** auf eine CW- oder FSK-Kennung und speichert dann das Teilbild als PNG.
+- Bei gedrückter **Umschalttaste** öffnet sich das Vordergrundfenster bereits beim Überqueren des Tab-Rands. Das gilt auch für die Weltkarte.
+
 ## 2.6.0.6 – Desktopfenster am Mauszeiger
 
 - Fenster und Weltkarte öffnen sich beim Überqueren des Tab-Rands direkt am Mauszeiger. Bei gedrückter Maustaste lassen sie sich weiterziehen, sofern der Browser die Bewegung unterstützt.

@@ -5,11 +5,14 @@ import { sstvModes } from './modes.js';
 import { scanLine } from './scan.js';
 import { SstvIdentifier } from './identifier.js';
 
+// Scottie sendet den Zeilensync erst zwischen Blau und Rot.
+const lineTail = mode => mode.family==='scottie' ? mode.scan+1.5 : mode.period-mode.sync;
+const rowsPerSync = mode => mode.family==='pd' ? 2 : 1;
+
 // Absolute Zeiten in Abtastwerten. Sieben Zeilenimpulse samt den
 // vorhergehenden Farbanteilen passen auch bei Scottie DX in den Ring.
 export class SstvDecoder {
     constructor(rate, emit, interrupted = null) {
-        this.interrupted = interrupted;
         this.detector = new ToneDetector(rate);
         this.ms = this.detector.rate/1000;
         // Ueberlappende Suchbereiche halten die Einzelmessung schmal.
@@ -20,11 +23,23 @@ export class SstvDecoder {
         this.emit = emit;
         this.now = 0;
         this.tick = Math.round(this.ms/4);
+        this.interrupted = interrupted;
+        if (Number.isFinite(interrupted?.nextSyncMs)) {
+            const mode = sstvModes.find(m=>m.vis===interrupted.vis);
+            if (mode) {
+                const period = (interrupted.periodMs ?? mode.period)*this.ms;
+                const end = interrupted.nextSyncMs*this.ms + lineTail(mode)*period/mode.period;
+                this.startGap(interrupted,mode,period,end);
+            }
+        }
     }
 
     retune(shift) {
         this.vis = null;
-        if (!this.frame) return;
+        if (!this.frame) {
+            if (this.interrupted) this.interrupted.offset = (this.interrupted.offset ?? 0)+shift;
+            return;
+        }
         this.frame.offset += shift;
         this.track(this.frame.offset);
     }
@@ -109,8 +124,8 @@ export class SstvDecoder {
         if (row && Number.isFinite(previous.nextSyncMs)) {
             // Der erste wiedergefundene Impuls kann schon mehrere Zeilen
             // zurueckliegen. Die Dauer der Suche selbst zaehlt nicht als Luecke.
-            const missed = Math.max(0,Math.round((anchor/this.ms-previous.nextSyncMs)/mode.period));
-            row += missed*(mode.family==='pd' ? 2 : 1);
+            const missed = Math.max(0,Math.round((anchor/this.ms-previous.nextSyncMs)/(previous.periodMs ?? mode.period)));
+            row += missed*rowsPerSync(mode);
             // Robot 36 liefert ein Zeilenpaar erst nach dem zweiten Farbanteil.
             if (mode.vis===8) row += row%2;
             if (row>=mode.height) row = 0;
@@ -186,12 +201,16 @@ export class SstvDecoder {
         }
         const frame = this.frame;
         if (!frame) {
+            if (this.interrupted && now>=this.interrupted.nextEnd) this.advanceGap();
             if (this.identifier && now%this.sync.step===0) {
                 const id = this.identifier.read(this);
                 if (id) {
                     this.identifier = null;
                     if (id.call) this.interrupted = null;
                     if (id.call || !this.interrupted) this.emit(id);
+                } else if (!this.interrupted && this.identifier.reading && !this.identifier.notified) {
+                    this.identifier.notified = true;
+                    this.emit({type:'id-active'});
                 }
             }
             if (!this.vis?.checked && now%this.sync.step===0) {
@@ -206,7 +225,7 @@ export class SstvDecoder {
             }
             return;
         }
-        const tail = frame.mode.family === 'scottie' ? frame.mode.scan+1.5 : frame.mode.period-frame.mode.sync;
+        const tail = lineTail(frame.mode);
         while (this.frame===frame && now>=frame.anchor+10*ms) {
             if (!frame.aligned) {
                 const end = frame.locked ? frame.edge : this.sync.locate(frame.anchor,frame.mode.sync);
@@ -219,14 +238,38 @@ export class SstvDecoder {
         }
     }
 
+    // Die letzte bestaetigte Zeile bleibt Bezugspunkt fuer die erneute
+    // Synchronisation. Der vorlaeufige Zaehler laeuft im gemessenen Takt weiter.
+    startGap(state,mode,period,nextEnd) {
+        this.interrupted = {...state,mode,period,nextEnd,progress:state.row};
+    }
+
+    advanceGap() {
+        const gap = this.interrupted;
+        const step = rowsPerSync(gap.mode);
+        const count = Math.min(gap.mode.height-gap.progress,
+            step*(1+Math.floor((this.now-gap.nextEnd)/gap.period)));
+        if (count<=0) return;
+        this.emit({type:gap.progress===gap.row ? 'lost' : 'gap',row:gap.progress,count});
+        gap.progress += count;
+        gap.nextEnd += count/step*gap.period;
+        if (gap.progress<gap.mode.height) return;
+        this.interrupted = null;
+        // Auch wenn die erste Suche nach einer Kennung schon abgelaufen
+        // ist, beginnt am errechneten Bildende die volle Wartezeit.
+        if (this.identifier) this.identifier.extend(this);
+        else this.identifier = new SstvIdentifier(this,this.now,gap.offset ?? 0);
+    }
+
     interrupt(frame) {
         const row = frame.pending[0]?.row ?? frame.row;
-        this.interrupted = {vis:frame.mode.vis,row,nextSyncMs:frame.nextSyncMs};
+        const {mode,period,offset,nextSyncMs} = frame;
         this.frame = null;
-        if (frame.lastEnd!=null && row>0) this.identifier = new SstvIdentifier(this,frame.lastEnd,frame.offset);
+        if (frame.lastEnd!=null && row>0) this.identifier = new SstvIdentifier(this,frame.lastEnd,offset);
         for (const tracker of this.trackers) tracker.reset(this.now);
-        const count = frame.misses*(frame.mode.family==='pd' ? 2 : 1);
-        this.emit({type:'lost',row,count:Math.min(count,frame.mode.height-row)});
+        const nextEnd = frame.lastEnd==null ? this.now-(frame.misses-1)*period : frame.lastEnd+period;
+        this.startGap({vis:mode.vis,row,nextSyncMs,offset,periodMs:period/this.ms},mode,period,nextEnd);
+        this.advanceGap();
     }
 
     line(frame,end) {
@@ -247,7 +290,10 @@ export class SstvDecoder {
             }
             frame.pending.length = 0;
         }
-        if (!present) this.emit({type:'quality',quality:Math.round(frame.quality)});
+        if (!present) {
+            const next = frame.row + (frame.pair ? 2 : rowsPerSync(mode));
+            this.emit({type:'quality',quality:Math.round(frame.quality),next:Math.min(next,mode.height)});
+        }
         // Bei zerfallener Phasenmessung die Tonlage am schmalbandigen
         // Maximum des Syncs langsam nachfuehren. Aussetzer nicht auswerten.
         if (present && !frame.locked) {
@@ -288,7 +334,7 @@ export class SstvDecoder {
             }
             const row = frame.row;
             frame.row += pixels.length/(4*mode.width);
-            const data = {type:'rows',row,pixels,nextSyncMs:(anchor+period)/this.ms,
+            const data = {type:'rows',row,pixels,nextSyncMs:(anchor+period)/this.ms,periodMs:period/this.ms,
                 offset:Math.round(offset),quality:Math.round(frame.quality),
                 complete:frame.row===mode.height && !frame.partial && present};
             if (present) {

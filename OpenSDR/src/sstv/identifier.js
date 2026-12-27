@@ -11,6 +11,7 @@ function validSstvCall(call) {
 // mit niederwertigstem Bit zuerst. Nur mit passender Pruefsumme melden.
 class FskId {
     constructor({colors,ms},start,offset) {
+        this.until = 3500;
         this.power = (t,hz) => colors.powerAt(start+(t-12)*ms,start+t*ms,hz+offset);
     }
 
@@ -18,7 +19,7 @@ class FskId {
     // Bits liegt auch bei schwankenden Flanken im konstanten Ton.
     read(t) {
         if (this.next==null) {
-            if (t<95 || t>3500 || this.power(t,1900)<Math.max(.24,2*this.power(t,2100)) ||
+            if (t<95 || t>this.until || this.power(t,1900)<Math.max(.24,2*this.power(t,2100)) ||
                 this.power(t-25,2100)<.22 || this.power(t-70,2100)<.22) return;
             // Bei der Erkennung sind rund 8 ms vom Startbit vergangen.
             // Das erste 12-ms-Messfenster im naechsten Bit zentrieren.
@@ -66,13 +67,19 @@ export class SstvIdentifier {
         this.deadline = 3000;
         this.cw = new CwDecoder(ms*1000,{
             tone:1550, bandwidth:2200, searchRadius:1100,
-            onText:()=>{ this.deadline = (this.pos-this.start)/ms+3000; },
+            onText:()=>{ this.reading = true; this.deadline = (this.pos-this.start)/ms+3000; },
             onWord:word=>{
                 if (this.cw.quality<60) return;
                 const call = word.startsWith('DE') && validSstvCall(word.slice(2)) ? word.slice(2) : word;
                 if (validSstvCall(call)) this.call = call;
             }
         });
+    }
+
+    extend({now,ms}) {
+        const elapsed = (now-this.start)/ms;
+        this.deadline = elapsed+3000;
+        this.fsk.until = elapsed+3500;
     }
 
     read({colors,now,ms}) {
@@ -84,6 +91,7 @@ export class SstvIdentifier {
             this.pos += this.step;
             const t = (this.pos-this.start)/ms;
             const call = this.fsk.read(t);
+            if (this.fsk.next!=null) this.reading = true;
             if (call) return {type:'id',encoding:'FSK',call};
             if (this.call) return {type:'id',encoding:'CW',call:this.call};
             if (t>=18000 || (t>=this.deadline && this.fsk.next==null)) return {type:'id'};
