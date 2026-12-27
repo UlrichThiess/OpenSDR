@@ -181,3 +181,56 @@ test('3D blendet die Bandbreite im Spektrum aus, im Wasserfall bleibt sie sichtb
     assert.equal(spectrum.style['--high'],waterfall.style['--high']);
     assert.ok(band.begin(charts[0],2/3,false));
 }));
+
+for (const [kind, high] of [['rtl', 2400000], ['sdrplay', 8000000]]) {
+    test(kind + ': Feste Rate und Auto erhalten beide Frequenzgrenzen in Spektrum und Wasserfall', async t => {
+        t.mock.timers.enable({ apis:['setTimeout'] });
+        const fields = {}, calls = [];
+        const $ = id => fields[id] ??= Object.assign(new EventTarget(), {
+            dataset:{}, value:'0', ownerDocument:{ createElement:()=>({}) },
+            replaceChildren(...options) { this.options = options; }
+        });
+        $('source').value = 'usb';
+        $('usb-receiver').value = kind;
+        $('sample-rate').value = '1024000';
+        $('rate-auto').checked = false;
+        $('bandwidth').value = '600';
+        const hz = 7040000;
+        const state = { hz, mode:'CW', playing:true, zoom:1, frequencyOffset:0 };
+        const { spectrum, waterfall } = createRfZoom(state, () => {}, () => rf.maxFactor());
+        const bounds = () => spectrum.bounds(hz, rf.reference());
+        const rf = initRfControls({ $, state, bounds, setBounds:spectrum.setBounds, save(){}, error:assert.fail,
+            radio:{ async setSampleRate(rate) { calls.push(rate); }, async setParameter() {} } });
+        rf.refresh();
+        const change = async (rate, expected) => {
+            const field = $('sample-rate-choice');
+            field.value = String(rate);
+            field.dispatchEvent(new Event('change'));
+            assert.deepEqual(bounds(), expected);
+            t.mock.timers.tick(400);
+            await Promise.resolve();
+            assert.deepEqual(waterfall.bounds(hz, rf.reference()), expected);
+            assert.equal(state.hz, hz);
+        };
+        const full = { min:hz - 512000, max:hz + 512000 };
+        await change(high, full);
+        const cw = { min:hz - 17500, max:hz - 16500 };
+        waterfall.setBounds(cw, hz, rf.reference());
+        await change(0, cw);
+        await change(2048000, cw);
+        await change(1024000, cw);
+        assert.deepEqual(calls, [high, 2048000, 1024000]);
+
+        // Passt nur die Lage nicht, die Breite am naechsten Rand erhalten.
+        for (const sign of [-1, 1]) {
+            await change(high, bounds());
+            const middle = hz + sign * 700000;
+            spectrum.setBounds({ min:middle - 100000, max:middle + 100000 }, hz, rf.reference());
+            const shifted = hz + sign * 412000;
+            await change(1024000, { min:shifted - 100000, max:shifted + 100000 });
+        }
+        await change(high, bounds());
+        spectrum.setZoom(0);
+        await change(1024000, full);
+    });
+}

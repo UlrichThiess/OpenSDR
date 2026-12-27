@@ -477,7 +477,7 @@ function clearWaterfall() {
 function setAxes() {
     const width = $('spectrum').clientWidth;
     const hz = state.pan?.hz ?? state.hz;
-    const signature = `${hz}/${plotCenter()}/${plotSpan('spectrum')}/${width}`;
+    const signature = `${hz}/${plotCenter()}/${plotSpan('spectrum')}/${state.rf.reference()}/${width}`;
     if (axisSignature === signature) return;
     axisSignature = signature;
     if (!state.pan) scheduleStations();
@@ -2504,9 +2504,9 @@ const rtty = initRtty({ $,
     onCopy: onDecoderCopy
 });
 state.rf = initRfControls({ $, state, radio, kiwiRate:() => kiwi?.inputRate, bounds:() => plotBounds(state.hz),
-    resetView(level, offset) {
-        state.frequencyOffset = offset;
-        rfZoom.spectrum.setZoom(level);
+    setBounds(view, center, rate) {
+        rfZoom.spectrum.setBounds(view, center, rate);
+        // Auch bei unveraendertem Zoom (z.B. 1x) die Achsengrenzen aktualisieren.
         setAxes();
     },
     save:persistPreferences, error:e => showMessage(e.message,true) });

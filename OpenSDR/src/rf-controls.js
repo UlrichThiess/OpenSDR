@@ -24,7 +24,7 @@ function fill(field, kind, requested, span, inactive, keepOther = false) {
     field.value = String(keep || choices.includes(requested) ? requested : 0);
 }
 
-export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate = () => undefined, resetView = () => {} }) {
+export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate = () => undefined, setBounds = () => {} }) {
     const receiver = $('hardware-bandwidth'), menu = $('plot-hardware-bandwidth');
     const rate = $('sample-rate'), choice = $('sample-rate-choice'), auto = $('rate-auto');
     const software = $('bandwidth');
@@ -169,7 +169,8 @@ export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate 
     choice.addEventListener('change', () => {
         if (choice.disabled) return;
         const selected = Number(choice.value);
-        const previous = reference();
+        // Vor dem Wechsel zwischen fester Rate und Auto die absoluten Grenzen sichern.
+        const previous = bounds();
         if (usb()) {
             auto.checked = selected === 0;
             if (!state.playing) state.selectedRate = selected;
@@ -178,11 +179,8 @@ export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate 
             manualRate = manualRate || selected !== Number(rate.value);
             rate.value = String(selected);
             if (usb()) savedRate().value = rate.value;
-            resetView(0,0);
-        } else {
-            const scale = reference()/previous;
-            resetView(Math.log2(state.zoom*scale), (state.frequencyOffset || 0)/scale);
         }
+        setBounds(previous, state.hz, reference());
         followRate();
         save();
     });
