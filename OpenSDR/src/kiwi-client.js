@@ -101,26 +101,24 @@ export class KiwiClient {
             for (const command of kiwiSoundCommands(next, this.applied)) this.send(this.sound, command);
             this.applied = next;
         }
-        if (this.readyWaterfall && this.waterfallChoice !== next.waterfall) this.setWaterfallRate(next.waterfall);
     }
-    setWaterfallRate(choice, speed = choice || 3) {
-        this.waterfallChoice = choice;
+    setWaterfallRate(speed) {
         this.waterfallSpeed = speed;
         this.rateChanged = this.trace.time();
         this.stableSince = null;
         this.send(this.waterfall, 'SET wf_speed=' + speed);
     }
     adaptWaterfall({ status }) {
-        if (this.closed || !this.readyWaterfall || this.noWaterfall || this.waterfallChoice !== 0) return;
+        if (this.closed || !this.readyWaterfall || this.noWaterfall) return;
         const now = this.trace.time();
         // Nach einem Wechsel das Messfenster erst mit neuen Paketen fuellen.
         if (now - this.rateChanged < 5000) return;
         if (status === 'stable') {
             this.stableSince ??= now;
-            if (this.waterfallSpeed < 4 && now - this.stableSince >= 15000) this.setWaterfallRate(0, this.waterfallSpeed + 1);
+            if (this.waterfallSpeed < 4 && now - this.stableSince >= 15000) this.setWaterfallRate(this.waterfallSpeed + 1);
         } else {
             this.stableSince = null;
-            if (status === 'dropouts' && this.waterfallSpeed > 1) this.setWaterfallRate(0, this.waterfallSpeed - 1);
+            if (status === 'dropouts' && this.waterfallSpeed > 1) this.setWaterfallRate(this.waterfallSpeed - 1);
         }
     }
     measureLatency() {
@@ -201,7 +199,7 @@ export class KiwiClient {
     }
     setupWaterfall() {
         for (const command of ['SET wf_comp=0', 'SET maxdb=0 mindb=-140', 'SET interp=13']) this.send(this.waterfall, command);
-        this.setWaterfallRate(kiwiProfile(this.profile(), this.tuning().mode).waterfall);
+        this.setWaterfallRate(3);
         this.updateWaterfall(true);
         this.send(this.waterfall, 'SET keepalive');
     }

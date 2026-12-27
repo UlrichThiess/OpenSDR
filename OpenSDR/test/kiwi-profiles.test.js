@@ -43,7 +43,7 @@ test('Bedienelemente wechseln nach gespeicherter Adresse und OpenSDR-Betriebsart
     assert.equal(f.field('gain').closest().hidden, false);
     assert.equal(f.field('hang').closest().hidden, true);
     f.change('gain', 68);
-    f.change('waterfall', 2);
+    assert.equal(f.field('waterfall'), undefined);
     f.change('compression', true);
     f.select(one, 'USB');
     assert.equal(f.field('agc').checked, true);
@@ -61,7 +61,7 @@ test('Bedienelemente wechseln nach gespeicherter Adresse und OpenSDR-Betriebsart
     assert.deepEqual(f.ui.profile(two.url), kiwiDefaults);
     f.change('agc', false);
     f.change('gain', 33);
-    assert.equal(f.commands(), 14);
+    assert.equal(f.commands(), 13);
     f.select(undefined, 'AM');
     assert.equal(f.field('controls').hidden, true);
     const current = { preferences: { kiwiReceivers, kiwiProfiles }, layout: {}, favorites: [], rdsHistory: {} };
@@ -71,7 +71,7 @@ test('Bedienelemente wechseln nach gespeicherter Adresse und OpenSDR-Betriebsart
     const g = controls(restored.kiwiProfiles);
     g.select({ ...one, name: 'West' }, 'AM');
     assert.equal(g.field('gain').value, '68');
-    assert.equal(g.field('waterfall').value, '2');
+    assert.ok(!('waterfall' in restored.kiwiProfiles[one.url].AM));
     assert.equal(g.field('compression').checked, true);
     g.select(one, 'USB');
     assert.equal(g.field('threshold-output').textContent, '-87 dBm');
@@ -85,7 +85,7 @@ test('Bedienelemente wechseln nach gespeicherter Adresse und OpenSDR-Betriebsart
 });
 
 test('Nur bekannte Adressen, Betriebsarten und gueltige Parameter gelangen zum KiwiSDR', () => {
-    const kiwiProfiles = { [one.url]: { AM: { gain: -4, hang: 1, blanker: '0', squelch: 41, waterfall: 5,
+    const kiwiProfiles = { [one.url]: { AM: { gain: -4, hang: 1, blanker: '0', squelch: 41, waterfall: 2,
         decay: 21, threshold: '0 SET', compression: null, extra: true }, DVB: { notch: true } }, other: { USB: { notch: true } } };
     assert.deepEqual(normalizePreferences({ kiwiReceivers, kiwiProfiles }).kiwiProfiles, { [one.url]: { AM: kiwiDefaults } });
     assert.deepEqual(normalizePreferences({ kiwiReceivers }).kiwiProfiles, {});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { wireSearchEscape, wireRepeaterShortcut, wireMuteShortcut, wireMapShortcut, wirePanelTitle, wireModeShortcuts } from '../src/ui-shortcuts.js';
+import { wireStationTyping, wireSearchEscape, wireRepeaterShortcut, wireMuteShortcut, wireMapShortcut, wirePanelTitle, wireModeShortcuts } from '../src/ui-shortcuts.js';
 class Target {
     constructor() { this.listeners = {}; }
     addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
@@ -75,7 +75,7 @@ test('W oeffnet die Weltkarte, Umschalt+W waehlt nur WFM und Texteingaben bleibe
     const f = fixture(), actions = [];
     wireModeShortcuts([{dataset:{mode:'WBFM'}, setAttribute(){}, getAttribute(){}, click:()=>actions.push('WFM')}],
         {showPanel(){}}, f.document);
-    wireMapShortcut({click:()=>actions.push('map')}, f.document);
+    wireMapShortcut(()=>actions.push('map'), f.document);
     const press = extra => f.document.fire('keydown', {key:'w', ...extra});
     assert.ok(press({}).defaultPrevented);
     press({key:'W'});
@@ -137,4 +137,46 @@ test('Escape leert genau die aktive Suche wie das X und respektiert Menues und E
     assert.equal(stations.inputs,2);
     esc(stations);
     assert.equal(stations.inputs,2);
+});
+
+test('Senderliste unter der Maus bekommt Zeichen auch nach einem Senderklick und im eigenen Fenster', () => {
+    const f = fixture(), other = fixture(), panel = new Target();
+    let inputs = 0, visible = true;
+    const field = Object.assign(new EventTarget(),{ownerDocument:f.document, value:'', selectionStart:0, selectionEnd:0,
+        closest:()=>panel, getClientRects:()=>visible ? [{}] : [],
+        focus(){this.ownerDocument.activeElement=this;}, blur(){this.ownerDocument.activeElement=null;},
+        setRangeText(value,start,end) {
+            this.value = this.value.slice(0,start)+value+this.value.slice(end);
+            this.selectionStart = this.selectionEnd = start+value.length;
+        }});
+    field.addEventListener('input',()=>inputs++);
+    wireStationTyping(field,f.window);
+    const press = (key,extra={})=>f.window.fire('keydown',{key,stopImmediatePropagation(){this.stopped=true;},...extra});
+    for (const doc of [f.document,other.document]) {
+        field.ownerDocument = doc;
+        panel.fire('pointerenter',{pointerType:'touch'});
+        assert.ok(!press('w').stopped);
+        panel.fire('pointerenter',{pointerType:'mouse'});
+        assert.equal(doc.activeElement,field);
+        assert.ok(!press('w',{target:field}).stopped);
+        doc.activeElement = panel;
+        panel.fire('click',{target:{closest:selector=>selector==='.station-row'}});
+        assert.equal(doc.activeElement,field);
+        doc.activeElement = panel;
+        for (const key of ['W',' ','4','8','Backspace']) assert.ok(press(key).stopped);
+        assert.equal(field.value,'W 4');
+        for (const extra of [{ctrlKey:true},{metaKey:true},{isComposing:true}]) assert.ok(!press('d',extra).stopped);
+        visible = false;
+        assert.ok(!press('a').stopped);
+        visible = true;
+        panel.fire(doc === f.document ? 'pointerleave' : 'paneldockend');
+        assert.equal(doc.activeElement,null);
+        assert.ok(!press('m').stopped);
+        field.setRangeText('',0,field.value.length);
+    }
+    assert.equal(inputs,10);
+    other.modal(true);
+    panel.fire('pointerenter',{pointerType:'mouse'});
+    assert.ok(!press('w').stopped);
+    assert.equal(other.document.activeElement,null);
 });

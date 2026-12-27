@@ -409,28 +409,16 @@ test('Leertaste ueber Titeln speichert den Klappzustand; Greifcursor gilt schon 
     });
 });
 
-test('DVB-Video passt per Doppelklick auf Titel und Hoehengriff das Bildformat an und speichert die Hoehe', () => {
+test('SSTV und DVB-Video folgen dem Bildformat und ignorieren gespeicherte Hoehen', () => {
     const storage = memory();
-    fixture(storage, ({layout, panels, window}) => {
-        const panel = panels.video, bar = panel.querySelector('.panel-bar');
-        const canvas = new Element('canvas');
-        Object.assign(canvas, { id:'dvb-video', width:1920, height:1080,
-            getBoundingClientRect: () => ({width:480, height:panel.offsetHeight - 54}) });
-        panel.querySelector('.video-card').append(canvas);
-        const point = {pointerType:'mouse', pointerId:1, button:0, clientX:5, clientY:10};
-        bar.fire('pointerdown', point);
-        assert.equal(bar.hasPointerCapture(1), true);
-        window.fire('pointerup', point);
-        bar.fire('dblclick');
-        assert.equal(layout.snapshot().collapsed.video, false);
-        assert.equal(layout.snapshot().heights.video, 324);
-        canvas.width = 1440;
-        panel.querySelector('.panel-resize').fire('dblclick');
-        assert.equal(layout.snapshot().heights.video, 414);
-        canvas.fire('dblclick');
-        assert.equal(layout.snapshot().heights.video, 414);
+    storage.setItem(layoutKey, JSON.stringify({heights:{video:414,sstv:326}}));
+    fixture(storage, ({layout, panels}) => {
+        for (const id of ['video','sstv']) {
+            assert.ok(panels[id].classList.contains('fixed-content'));
+            assert.equal(panels[id].querySelector('.panel-resize'),null);
+            assert.equal(layout.snapshot().heights[id],undefined);
+        }
     });
-    fixture(storage, ({layout}) => assert.equal(layout.snapshot().heights.video, 414));
 });
 
 test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur passende',()=>{
@@ -660,7 +648,7 @@ test('Beim Zuruecksetzen entfaellt auch ein noch ausstehendes Vordergrundfenster
     assert.ok(closed);
 });
 
-test('Ausgekoppelte Weltkarte wird beim Schliessen wieder zum Dialog am alten Platz',()=>{
+test('Schliessen des Kartenfensters versteckt auch den Dialog im Tab',()=>{
     fixture(memory(),state=>{
         const opened=desktopFixture(state);
         const dialog=new Element('dialog'), parent=state.root.body;
@@ -674,7 +662,7 @@ test('Ausgekoppelte Weltkarte wird beim Schliessen wieder zum Dialog am alten Pl
         assert.equal(dialog.open,true);
         opened[0].child.close();
         assert.equal(dialog.parentElement,parent);
-        assert.equal(dialog.open,true);
+        assert.equal(dialog.open,false);
         assert.deepEqual(changes,[true,false]);
     });
 });
@@ -764,6 +752,8 @@ function sizedDesktop(state, screen) {
             requestAnimationFrame(fn) { this.fit = fn; return 1; },
             resizeTo(width,height) {
                 this.sizes.push([width,height]);
+                this.innerWidth += width-this.outerWidth;
+                this.outerWidth = width;
                 this.innerHeight += height-this.outerHeight;
                 this.outerHeight = height;
             }
@@ -848,5 +838,84 @@ test('Vordergrundfenster fordert die Inhaltshoehe schon bei der ersten Mausgeste
         mouseDrag(state,'side','presets').fire('pointermove',{clientY:-2,shiftKey:true});
         assert.equal(requested.height,137);
         assert.equal(requested.preferInitialWindowPlacement,true);
+    });
+});
+
+test('Maus aktiviert nur beim Eintritt in Tab und Popup das betreffende Fenster',()=>{
+    fixture(memory(),state=>{
+        const opened = desktopFixture(state);
+        mouseDrag(state,'main','rtty').fire('pointerup',{buttons:0,clientX:-7});
+        for (const [win,doc] of [[state.window,state.root],[opened[0].child,opened[0].child.document]]) {
+            let count = 0;
+            win.focus = ()=>count++;
+            doc.hasFocus = ()=>false;
+            const enter = extra=>win.fire('pointerover',{currentTarget:win,pointerType:'mouse',...extra});
+            win.document = doc;
+            for (const extra of [{relatedTarget:doc.body},{pointerType:'touch'},{buttons:1}]) enter(extra);
+            assert.equal(count,0);
+            enter({});
+            doc.hasFocus = ()=>true;
+            enter({});
+            assert.equal(count,1);
+        }
+    });
+});
+
+test('Nur die Fensterart der Karte bleibt gespeichert, W verwendet die aktuelle Mausposition',()=>{
+    const storage = memory();
+    fixture(storage,({layout})=>{
+        assert.equal(layout.desktop.mapDetached,false);
+        layout.desktop.mapDetached = true;
+    });
+    fixture(storage,({layout,window})=>{
+        assert.equal(layout.desktop.mapDetached,true);
+        window.fire('pointermove',{pointerType:'mouse',screenX:-165,screenY:240});
+        assert.deepEqual(layout.desktop.mapPointer(),{screenX:-165,screenY:240});
+        layout.reset();
+        assert.equal(layout.desktop.mapDetached,false);
+    });
+    fixture(storage,({layout})=>assert.equal(layout.desktop.mapDetached,false));
+});
+
+test('DVB und SSTV passen Bild und Rahmen bei Breiten-, Hoehen- und Formatwechsel an',()=>{
+    for (const id of ['video','sstv']) fixture(memory(),state=>{
+        const opened = sizedDesktop(state,{availHeight:820,availWidth:1600,availTop:20});
+        const panel = state.panels[id], canvas = new Element('canvas');
+        Object.assign(canvas,{id:id==='video'?'dvb-video':'sstv-image',width:320,height:180});
+        panel.querySelector('.panel-content').append(canvas);
+        Object.defineProperty(panel,'scrollHeight',{get(){
+            return Math.round(parseFloat(panel.style['--desktop-width'])*canvas.height/canvas.width)+80;
+        }});
+        let changed;
+        const open = state.window.open;
+        state.window.open = (...args)=>Object.assign(open(...args),{MutationObserver:class {
+            constructor(callback){changed=callback;}
+            observe(node,options){assert.equal(node,canvas);assert.ok(options.attributeFilter.includes('height'));}
+            disconnect(){changed=null;}
+        }});
+        mouseDrag(state,'side',id).fire('pointerup',{buttons:0,clientX:1300,screenX:1300,screenY:300});
+        const {child} = opened[0];
+        child.fit();
+        assert.deepEqual(child.sizes,[[656,491]]);
+        child.screenX = 105;
+        child.screenY = 75;
+        canvas.height = 256;
+        changed();
+        child.fit();
+        assert.deepEqual(child.sizes.at(-1),[656,646]);
+        assert.equal(child.screenX,105);
+        assert.equal(child.screenY,75);
+        child.innerWidth=500; child.outerWidth=504;
+        child.fire('resize'); child.fit();
+        assert.deepEqual(child.sizes.at(-1),[504,524]);
+        child.innerHeight=400; child.outerHeight=444;
+        child.fire('resize'); child.fit();
+        assert.deepEqual(child.sizes.at(-1),[404,444]);
+        child.innerWidth=1280; child.outerWidth=1284;
+        child.fire('resize'); child.fit();
+        assert.deepEqual(child.sizes.at(-1),[874,820]);
+        assert.equal(child.screenY,20);
+        child.close();
+        assert.equal(changed,null);
     });
 });

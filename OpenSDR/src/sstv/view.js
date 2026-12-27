@@ -76,6 +76,11 @@ export function initSstv({$, makeWorker, reveal}) {
         },'image/png');
     }
 
+    function lineStatus(row, note) {
+        // Ziffernleerzeichen halten Schraegstrich und Status an festen Positionen.
+        return String(row).padStart(3,'\u2007')+' / '+image.height+(note ? ' · '+note : '');
+    }
+
     // Vor jedem Bild- oder Empfaengerwechsel noch den alten Canvas sichern.
     function finishId(data) {
         if (!image) return;
@@ -85,7 +90,7 @@ export function initSstv({$, makeWorker, reveal}) {
             image.pendingSave = autosave.checked;
             image.finished = true;
             image.endHz = hz;
-            image.summary = text('partial')+' · '+image.next+' / '+image.height;
+            image.summary = lineStatus(image.next,text('partial'));
         }
         clearTimeout(image.timer);
         image.waiting = false;
@@ -114,7 +119,7 @@ export function initSstv({$, makeWorker, reveal}) {
     function syncLost(next = image?.next || 0) {
         if (!image || image.finished) return;
         image.progress = Math.min(image.height,Math.max(image.progress || 0,next));
-        status.textContent = 'Sync ? · '+image.progress+' / '+image.height;
+        status.textContent = lineStatus(image.progress,'Sync ?');
     }
     function waitForId() {
         image.finished = true;
@@ -164,7 +169,7 @@ export function initSstv({$, makeWorker, reveal}) {
             image.next = data.row;
             image.partial = true;
             image.progress = Math.max(image.progress || 0,data.row);
-            status.textContent = text('partial')+' · '+image.progress+' / '+image.height;
+            status.textContent = lineStatus(image.progress,text('partial'));
         } else if (data.type === 'start') {
             image = {...data,hz,stamp:new Date().toISOString().slice(0,19).replace(/[-:]/g,'')+'Z'};
             canvas.width = data.width;
@@ -174,7 +179,7 @@ export function initSstv({$, makeWorker, reveal}) {
             canvas.hidden = false;
             save.disabled = true;
             caption.textContent = data.name;
-            status.textContent = '0 / '+data.height;
+            status.textContent = lineStatus(0);
         } else if (data.type === 'rows' && image && !image.finished) {
             retrying = false;
             const lines = new ImageData(data.pixels, image.width);
@@ -186,8 +191,7 @@ export function initSstv({$, makeWorker, reveal}) {
             quality(data.quality);
             ctx.putImageData(lines,0,data.row);
             save.disabled = false;
-            status.textContent = data.complete && !image.partial ? text('complete') :
-                (image.partial ? text('partial')+' · ' : '')+image.progress+' / '+image.height;
+            status.textContent = lineStatus(image.progress,image.partial ? text('partial') : data.complete ? text('complete') : '');
             if (image.next>=image.height) waitForId();
         }
         if (image) {

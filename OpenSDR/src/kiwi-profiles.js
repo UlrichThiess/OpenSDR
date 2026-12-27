@@ -5,7 +5,7 @@ export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'DCF77', 'D
 export const kiwiDefaults = Object.freeze({
     agc: true, gain: 50, threshold: -100, slope: 6, decay: 1000, hang: false,
     blanker: false, reduction: false, notch: false, squelch: 0,
-    compression: false, waterfall: 0
+    compression: false
 });
 
 export function kiwiFm({ mode, hz }) {
@@ -15,7 +15,7 @@ export function kiwiFm({ mode, hz }) {
 export function kiwiProfile(input, mode) {
     const settings = { ...kiwiDefaults };
     const limits = { gain: [0, 120], threshold: [-130, 0], slope: [0, 10], decay: [20, 5000, 10],
-        squelch: [0, mode === 'NBFM' || mode === 'SSTV' ? 99 : 40], waterfall: [0, 4] };
+        squelch: [0, mode === 'NBFM' || mode === 'SSTV' ? 99 : 40] };
     for (const [key, fallback] of Object.entries(kiwiDefaults)) {
         const value = input?.[key];
         if (typeof fallback === 'boolean') {

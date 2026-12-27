@@ -29,6 +29,64 @@ export function wireModeShortcuts(buttons, layout, document = globalThis.documen
     });
 }
 
+const openOverlay = 'dialog[open], .plot-menu:not([hidden]), #band-picker:not([hidden]), #settings-menu:not([hidden])';
+
+export function wireStationTyping(field, win = window) {
+    const panel = field.closest('.dock-panel');
+    let hovering = false, autoFocus = false;
+    function focusSearch() {
+        const doc = field.ownerDocument;
+        if (doc.activeElement !== field && field.getClientRects().length && !doc.querySelector(openOverlay)) {
+            field.focus({preventScroll:true});
+            autoFocus = true;
+        }
+    }
+    function enter(event) {
+        if (event.pointerType !== 'mouse' || event.buttons || hovering) return;
+        hovering = true;
+        focusSearch();
+    }
+    function leave() {
+        if (autoFocus && field.ownerDocument.activeElement === field) field.blur();
+        hovering = autoFocus = false;
+    }
+    panel.addEventListener('pointerenter',enter);
+    panel.addEventListener('pointermove',enter);
+    panel.addEventListener('pointerleave',leave);
+    panel.addEventListener('pointercancel',leave);
+    panel.addEventListener('paneldockend',leave);
+    panel.addEventListener('click',event=>{
+        if (hovering && event.target.closest('.station-row')) focusSearch();
+    });
+    field.addEventListener('pointerdown',()=>{ autoFocus = false; });
+
+    // Nach einem Senderklick oder abgelehntem Fensterfokus kommt der erste
+    // Tastendruck noch am alten Ziel an. Vor den globalen Kuerzeln abfangen.
+    workspaceOn(win,'keydown',event=>{
+        if (!hovering || event.target === field || event.defaultPrevented || event.isComposing ||
+            event.ctrlKey || event.metaKey || event.altKey || !field.getClientRects().length) return;
+        const doc = field.ownerDocument;
+        const origin = event.target?.ownerDocument;
+        if (doc.querySelector(openOverlay) || (origin && origin !== doc && origin.querySelector(openOverlay)) ||
+            (origin === doc && event.target?.matches?.('input[type=date], input[type=time]'))) return;
+        const key = event.key;
+        if (key?.length !== 1 && !['Backspace','Delete','Enter','Escape'].includes(key)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        field.focus({preventScroll:true});
+        autoFocus = true;
+        if (key === 'Enter' || key === 'Escape') {
+            field.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,repeat:event.repeat,shiftKey:event.shiftKey}));
+            return;
+        }
+        let start = field.selectionStart, end = field.selectionEnd;
+        if (start === end && key === 'Backspace') start = Math.max(0,start-1);
+        if (start === end && key === 'Delete') end = Math.min(field.value.length,end+1);
+        field.setRangeText(key.length === 1 ? key : '',start,end,'end');
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+    },true);
+}
+
 // Auch nach einem Klick auf ein Rufzeichen oder einen Listeneintrag
 // soll Escape nur die Suche des zugehoerigen Fensters zuruecksetzen.
 export function wireSearchEscape(fields, document = globalThis.document) {
@@ -36,7 +94,7 @@ export function wireSearchEscape(fields, document = globalThis.document) {
     workspaceOn(document,'keydown', event => {
         if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat ||
             event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-            (event.target?.ownerDocument || document).querySelector('dialog[open], .plot-menu:not([hidden]), #band-picker:not([hidden]), #settings-menu:not([hidden])')) return;
+            (event.target?.ownerDocument || document).querySelector(openOverlay)) return;
         let search = searches.find(({field}) => field === event.target);
         if (!search) {
             if (shortcutBlocked(event, document)) return;
@@ -52,11 +110,11 @@ export function wireSearchEscape(fields, document = globalThis.document) {
     });
 }
 
-export function wireMapShortcut(button, document = globalThis.document) {
+export function wireMapShortcut(open, document = globalThis.document) {
     workspaceOn(document,'keydown', event => {
         if (event.key?.toUpperCase() !== 'W' || event.shiftKey || shortcutBlocked(event, document)) return;
         event.preventDefault();
-        if (!event.repeat) button.click();
+        if (!event.repeat) open();
     });
 }
 

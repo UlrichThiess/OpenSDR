@@ -7,6 +7,7 @@ import { wirePointerDrag } from '../src/pointer-drag.js';
 import { filterOffsets, passbandPosition, passbandEdge, draggedBandwidth, initRfPassband } from '../src/rf-passband.js';
 import { selectBandwidth, wireCustomWidth } from '../src/bandwidth.js';
 import { receiverBandwidths } from '../src/receiver-profiles.js';
+import { pointFrequency } from '../src/frequency.js';
 import { kiwiTuning } from '../src/kiwi-client.js';
 
 const hz = 7100000;
@@ -129,6 +130,12 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
     spectrum.fire('pointerdown',{clientX:235,clientY:120});
     window.fire('pointerup',{clientX:235});
     assert.deepEqual(tuned,['Station',hz+100,hz+200]);
+    Object.assign(context,{pointFrequency,stepSize:()=>10000000,plotCenter:()=>7100000,plotSpan:()=>12000});
+    for (const clientX of [175,250,325]) {
+        waterfall.fire('pointerdown',{clientX,clientY:120});
+        window.fire('pointerup',{clientX,clientY:120});
+    }
+    assert.deepEqual(tuned.slice(-3),[7097000,7100000,7103000]);
     assert.deepEqual(changes,['9800','auto','3000']);
     assert.deepEqual(saved,['3000']);
 }));

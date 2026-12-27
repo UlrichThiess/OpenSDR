@@ -17,7 +17,7 @@ import { initKiwiPicker } from './kiwi-picker.js';
 import { normalizeKiwiReceivers, fetchKiwiStatus, kiwiStatus } from './kiwi-directory.js';
 import { kt } from './kiwi-i18n.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
-import { wireMapShortcut, wireMuteShortcut, wireModeShortcuts, wireRepeaterShortcut, wireSearchEscape } from './ui-shortcuts.js';
+import { wireStationTyping, wireMuteShortcut, wireModeShortcuts, wireRepeaterShortcut, wireSearchEscape } from './ui-shortcuts.js';
 import { initBrandLinks } from './brand-links.js';
 import { initReceiverHelp } from './receiver-help.js';
 import { UsbReceiverProvider } from './usb-source.js';
@@ -1858,7 +1858,7 @@ function wireChart(canvas) {
                 if (Math.abs(event.clientY - drag.startY) < 4) {
                     tunePreset(drag.target);
                 }
-            } else tune(pointFrequency(drag.center, (event.clientX - drag.left) / drag.width, drag.span, drag.step));
+            } else tune(pointFrequency(drag.center, (event.clientX - drag.left) / drag.width, drag.span));
         }
         drag = null; canvas.classList.remove('panning');
         if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
@@ -2132,7 +2132,6 @@ function wireControls() {
         if (button.dataset.mode === 'DVB' && state.mode === 'DVB' && (receiverSource() === 'demo' || state.hz < 470e6 || state.hz >= 694e6)) tune(dvbChannels[0].hz);
     }));
     wireModeShortcuts(modeButtons, layout);
-    wireMapShortcut($('settings-muf'));
     $('agc').addEventListener('change', async () => {
         $('gain').disabled = $('agc').checked;
         $('gain-value').textContent = $('agc').checked ? t('Automatisch') : `${$('gain').value} dB`;
@@ -2229,6 +2228,7 @@ function wireControls() {
         row => openFavoriteDialog(null, row), tuneRepeater, () => state.tunedStation);
     wireRepeaterShortcut(() => tuneRepeater(toggleRepeater(state, stationResults)));
     $('station-search').addEventListener('input', searchStations);
+    wireStationTyping($('station-search'));
     wireSearchEscape([$('station-search'), $('ft8-search')]);
     $('station-search').addEventListener('keydown', event => tuneStationSearch(event).catch(error => showMessage(error.message, true)));
     $('station-spectrum').addEventListener('change', renderStations);
@@ -2455,7 +2455,7 @@ function setSettingsSavingEnabled(enabled) {
     radioTextHistory.setUpdatingEnabled(enabled);
 }
 initSettingsMenu({
-    openMuf: button => bandMuf.open(button),
+    openMuf: (button, restore) => bandMuf.open(button, restore),
     snapshot: () => ({ preferences: currentPreferences(), layout: layout.snapshot(), favorites: state.custom, rdsHistory: radioTextHistory.snapshot() }),
     resetLayout: () => {
         audioFilterFavorites.collapse();

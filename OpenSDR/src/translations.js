@@ -10,8 +10,6 @@ const rows = [
     ["Automatischer Notchfilter","Filtre coupe-bande auto","Filtro notch automatico"],
     ["Verbindung","Connexion","Connessione"],
     ["Audiokompression","Compression audio","Compressione audio"],
-    ["Wasserfall-Datenrate","Débit de la cascade","Velocità cascata"],
-    ["Mittel","Moyenne","Media"],
     ["Eingang", "Entrée", "Ingresso"],
     ["Verstärkung", "Gain", "Guadagno"],
     ["Sperrfilter", "Filtres coupe-bande", "Filtri elimina-banda"],

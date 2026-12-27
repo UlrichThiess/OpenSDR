@@ -67,12 +67,6 @@ export const receiverHelp = [
         fr: "ADPCM réduit les données audio à environ un quart. Le PCM non compressé est préférable pour les signaux numériques faibles.",
         it: "ADPCM riduce i dati audio a circa un quarto. Per segnali digitali deboli è preferibile il PCM non compresso."
     } },
-    { id: "kiwi-waterfall", label: "Wasserfall-Datenrate", text: {
-        de: "Auto senkt die Bildrate des Wasserfalls bei Tonaussetzern und erhöht sie wieder bei stabilem Empfang.",
-        en: "Auto lowers the waterfall rate during audio dropouts and raises it again when reception is stable.",
-        fr: "Le mode auto ralentit la cascade lors de coupures audio et l’accélère quand la réception se stabilise.",
-        it: "La modalità automatica rallenta la cascata in caso di interruzioni audio e la accelera a ricezione stabile."
-    } },
     { id:'hardware-bandwidth', label:'Bandbreite', text:{
         de:'Auto wählt die kleinste Hardwarestufe für den sichtbaren Frequenzbereich und den Empfangsfilter. Der Wert in Klammern zeigt die Auswahl. Schmale Filter dämpfen auch die Ränder der Anzeige. Bei Direct Sampling, KiwiSDR und Testsignal ist das Tunerfilter inaktiv.',
         en:'Auto covers the displayed frequency range and the receiver filter with the narrowest available hardware filter. The selected width appears in parentheses. Narrow filters attenuate the edges of the display. Direct sampling, KiwiSDR and test signals bypass the tuner.',

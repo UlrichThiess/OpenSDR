@@ -25,7 +25,7 @@ async function fixture(run) {
     elements['ad-mute'].tagName = 'INPUT';
     elements['settings-menu'].querySelectorAll = () => ['source', 'help-enabled', 'news-ticker-enabled', 'ad-mute', 'settings-muf', 'settings-load', 'settings-save', 'settings-reset-layout', 'settings-reset-all'].map(id => elements[id]);
     const oldDocument = globalThis.document, oldWindow = globalThis.window;
-    globalThis.document = { getElementById: id => elements[id], addEventListener() {} };
+    globalThis.document = Object.assign(new EventTarget(),{ getElementById:id=>elements[id], querySelector:()=>null });
     let confirmation = false;
     globalThis.window = { innerWidth: 1024, innerHeight: 768, addEventListener() {}, confirm: () => confirmation };
     try { await run({ elements, confirm: value => { confirmation = value; } }); }
@@ -84,7 +84,9 @@ test('Weltkarte schliesst zuerst das Menue und uebergibt den Einstellungsknopf f
     await fixture(({ elements }) => {
         const button = elements['settings-button'], menu = elements['settings-menu'];
         let trigger;
-        initSettingsMenu({ openMuf: target => {
+        const restore = [];
+        initSettingsMenu({ openMuf: (target, previous) => {
+            restore.push(previous);
             assert.equal(menu.hidden, true);
             assert.equal(button.attributes['aria-expanded'], 'false');
             trigger = target;
@@ -93,6 +95,8 @@ test('Weltkarte schliesst zuerst das Menue und uebergibt den Einstellungsknopf f
         assert.equal(menu.hidden, false);
         elements['settings-muf'].click();
         assert.equal(trigger, button);
+        document.dispatchEvent(Object.assign(new Event('keydown',{cancelable:true}),{key:'w'}));
+        assert.deepEqual(restore,[false,true]);
     });
 });
 

@@ -1,6 +1,6 @@
 import { language } from './i18n.js';
 import { readLocal, writeLocal } from './settings-storage.js';
-import { joinWorkspace } from './workspace.js';
+import { joinWorkspace, workspaceOn } from './workspace.js';
 
 const storageKey = 'opensdr-desktop-v1';
 const blocked = {
@@ -22,11 +22,9 @@ export function detachAtPointer(event, win = window) {
 // Mit der Zielbreite messen, bevor der Browser das Fenster oeffnet. Die CSS-Regeln
 // blenden auch eingeklappte Inhalte nur fuer diese synchrone Messung ein.
 function contentHeight(node, width, minimum) {
-    const canvas = node.querySelector('#sstv-image, #dvb-video-gl:not([hidden])') || node.querySelector('#dvb-video');
     const list = node.querySelector('.station-list, #ft8-text, #rtty-text, #cw-text');
     const scrollTop = list?.scrollTop;
     node.style.setProperty('--desktop-width', width+'px');
-    if (canvas?.width && canvas.height) node.style.setProperty('--desktop-ratio', canvas.width+'/'+canvas.height);
     node.classList.add('desktop-sizing');
     try {
         // Auch die noch nicht sichtbaren Zeilen einer scrollbaren Liste zaehlen.
@@ -36,7 +34,6 @@ function contentHeight(node, width, minimum) {
     } finally {
         node.classList.remove('desktop-sizing');
         node.style.removeProperty('--desktop-width');
-        node.style.removeProperty('--desktop-ratio');
         if (list && list.scrollTop!==scrollTop) list.scrollTop = scrollTop;
     }
 }
@@ -50,15 +47,33 @@ function workArea(screen, pointer) {
         point<start-(full-available) || point>=start+full;
     if (pointer && (outside(pointer.screenX,left,screen.availWidth,screen.width) ||
         outside(pointer.screenY,top,screen.availHeight,screen.height))) return null;
-    return { top, height:screen.availHeight };
+    return { top, height:screen.availHeight, left, width:screen.availWidth };
 }
 
 function geometry(node, saved, rect, minHeight, grab, event) {
     const size = (n,min) => Math.round(Math.max(min, Math.min(n,8192)));
-    const width = size(Number.isFinite(saved?.width) ? saved.width : rect.width || 400,320);
-    const requested = contentHeight(node,width,minHeight) ?? size(saved?.height ?? (rect.height || 300),Math.max(minHeight,160));
+    const fallback = size(saved?.height ?? (rect.height || 300),Math.max(minHeight,160));
+    function measure(width, maxHeight, maxWidth, preferredHeight) {
+        const image = node.querySelector('#sstv-image, #dvb-video-gl:not([hidden])') || node.querySelector('#dvb-video');
+        if (image) width = Math.min(width,maxWidth);
+        let height = contentHeight(node,width,minHeight) ?? fallback;
+        // Kopfzeile, Bedienung und Rahmen mitmessen. Ein Zeilenumbruch nach
+        // der Breitenkorrektur kann eine weitere Messung erfordern.
+        if (image) {
+            const ratio = image.hidden ? 4/3 : image.width/image.height;
+            const target = Math.min(maxHeight,preferredHeight ?? height);
+            for (let i=0; i<3 && Math.abs(target-height)>1; i++) {
+                const next = Math.min(maxWidth,Math.max(280,Math.round(width+(target-height)*ratio)));
+                if (next===width) break;
+                width = next;
+                height = contentHeight(node,width,minHeight) ?? fallback;
+            }
+        }
+        return {width,height:Math.min(height,maxHeight)};
+    }
     const area = workArea(window.screen);
-    const height = Math.min(requested, area ? Math.max(1,area.height-40) : 8192);
+    const {width,height} = measure(size(Number.isFinite(saved?.width) ? saved.width : rect.width || 400,320),
+        area ? Math.max(1,area.height-40) : 8192,area?.width || 8192);
     const x = Math.max(0,Math.min(grab?.offsetX ?? width/2,width-20));
     const y = Math.max(0,Math.min(grab?.offsetY ?? 16,48));
     // Die Browserleiste ist erst nach dem Oeffnen messbar. Negative Koordinaten
@@ -74,16 +89,23 @@ function geometry(node, saved, rect, minHeight, grab, event) {
         const total = outerHeight || child?.outerHeight || height+40;
         return {left, top:bounds ? Math.max(bounds.top, Math.min(top,bounds.top+bounds.height-total)) : top};
     };
-    function fit(child, pip) {
-        const actual = contentHeight(node,child.innerWidth,minHeight) ?? requested;
+    function fit(child, pip, live, byHeight) {
         const frame = Math.max(0,child.outerHeight-child.innerHeight);
+        const sides = Math.max(0,child.outerWidth-child.innerWidth);
         const bounds = workArea(child.screen ?? window.screen);
-        const target = Math.min(actual+frame,bounds?.height ?? 8192);
-        // Manche Browser begrenzen resizeTo, insbesondere im Vordergrundfenster.
-        if (child.outerWidth && child.outerHeight && child.outerHeight!==target) {
-            try { child.resizeTo?.(child.outerWidth,target); } catch { /* Scrollen bleibt moeglich. */ }
+        const actual = measure(child.innerWidth,Math.max(1,(bounds?.height || 8192)-frame),
+            Math.max(1,(bounds?.width || 8192)-sides),byHeight ? child.innerHeight : undefined);
+        const w = actual.width+sides, h = actual.height+frame;
+        if (child.outerWidth && child.outerHeight && (Math.abs(child.outerWidth-w)>1 || Math.abs(child.outerHeight-h)>1)) {
+            try { child.resizeTo?.(w,h); } catch { /* Der Browser kann die Groesse begrenzen. */ }
         }
-        if (!pip) place(child,position(null,child,target));
+        if (pip) return;
+        if (!live) place(child,position(null,child,h));
+        else if (bounds) {
+            const top = Math.max(bounds.top,Math.min(child.screenY,bounds.top+bounds.height-h));
+            const left = bounds.width ? Math.max(bounds.left,Math.min(child.screenX,bounds.left+bounds.width-w)) : child.screenX;
+            if (top!==child.screenY || left!==child.screenX) place(child,{left,top});
+        }
     }
     return {width,height,position,fit};
 }
@@ -158,6 +180,19 @@ export function createDesktop({ report, canSave }) {
         if (Number.isFinite(size?.width) && Number.isFinite(size?.height)) sizes[id] = {width:size.width,height:size.height};
     }
 
+    if (stored?.mapDetached === true) sizes.mapDetached = true;
+    let pointer;
+    workspaceOn(window,'pointermove',event=>{
+        if (sizes.mapDetached && !windows.has('map') && event.pointerType==='mouse') {
+            pointer = {screenX:event.screenX,screenY:event.screenY};
+        }
+    },true);
+    workspaceOn(window,'pointerover',event=>{
+        const win = event.currentTarget;
+        if (event.relatedTarget || event.pointerType!=='mouse' || event.buttons || win.document.hasFocus()) return;
+        try { win.focus(); } catch { /* Der Browser entscheidet ueber den Fensterwechsel. */ }
+    },true);
+
     function dock(id, close = true) {
         pending.delete(id);
         const item = windows.get(id);
@@ -171,7 +206,8 @@ export function createDesktop({ report, canSave }) {
         const modal = node.open;
         if (modal) node.close();
         slot.replaceWith(node);
-        if (modal) node.showModal();
+        // Das Schliessen ueber die Browserleiste beendet auch den Kartendialog.
+        if (modal && (id!=='map' || close)) node.showModal();
         changed(false);
         if (close && !child.closed) child.close();
     }
@@ -183,12 +219,16 @@ export function createDesktop({ report, canSave }) {
         const title = document.createElement('title');
         title.textContent = name+' · OpenSDR';
         doc.head.append(title);
-        let frame, pendingStyles = 0;
-        const scheduleFit = () => {
+        let frame, pendingStyles = 0, lastWidth, lastHeight;
+        const scheduleFit = (live = false) => {
             if (pendingStyles || frame!=null || child.closed || windows.get(id)?.doc!==doc) return;
             frame = child.requestAnimationFrame?.(()=>{
                 frame = null;
-                if (!child.closed && windows.get(id)?.doc===doc) fit(child,pip);
+                if (child.closed || windows.get(id)?.doc!==doc || doc.fullscreenElement) return;
+                const byHeight = live && child.innerWidth===lastWidth && child.innerHeight!==lastHeight;
+                fit(child,pip,live,byHeight);
+                lastWidth = child.innerWidth;
+                lastHeight = child.innerHeight;
             });
         };
         for (const source of document.querySelectorAll('style:not(#startup-style), link[rel="stylesheet"]')) {
@@ -222,7 +262,16 @@ export function createDesktop({ report, canSave }) {
             } catch { /* Fenster bereits geschlossen oder auf eine andere Seite gewechselt. */ }
         };
         const release = () => { if (windows.get(id)?.doc===doc) dock(id,false); };
-        const leave = joinWorkspace(doc);
+        const leaveWorkspace = joinWorkspace(doc);
+        let formats, controls;
+        const refit = () => scheduleFit(true);
+        const leave = () => {
+            formats?.disconnect();
+            controls?.disconnect();
+            child.removeEventListener('resize',refit);
+            doc.removeEventListener('fullscreenchange',refit);
+            leaveWorkspace();
+        };
         const timer = setInterval(()=>{
             if (child.closed) release();
             else remember();
@@ -239,6 +288,20 @@ export function createDesktop({ report, canSave }) {
         changed(true);
         moving?.start(child,scheduleFit);
         scheduleFit();
+        if (id==='video' || id==='sstv') {
+            child.addEventListener('resize',refit);
+            doc.addEventListener('fullscreenchange',refit);
+            if (child.MutationObserver) {
+                formats = new child.MutationObserver(refit);
+                for (const canvas of node.querySelectorAll('canvas')) {
+                    formats.observe(canvas,{attributeFilter:['width','height','hidden']});
+                }
+            }
+            if (child.ResizeObserver) {
+                controls = new child.ResizeObserver(refit);
+                for (const row of node.querySelectorAll('.panel-bar, .sstv-readout')) controls.observe(row);
+            }
+        }
     }
 
     async function open(id,node,name,event,rect,minHeight,changed,grab) {
@@ -281,5 +344,17 @@ export function createDesktop({ report, canSave }) {
         }
     }
     window.addEventListener('pagehide',()=>closeAll());
-    return { open, dock, closeAll, has:id=>windows.has(id) };
+    return {
+        open, dock, closeAll, has:id=>windows.has(id),
+        get mapDetached() { return !!sizes.mapDetached; },
+        set mapDetached(value) {
+            if (value===!!sizes.mapDetached) return;
+            sizes.mapDetached = value;
+            if (canSave()) writeLocal(storageKey,sizes);
+        },
+        mapPointer:()=>pointer || {
+            screenX:window.screenX+window.innerWidth/2,
+            screenY:window.screenY+window.outerHeight/2
+        }
+    };
 }

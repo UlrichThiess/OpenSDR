@@ -10,7 +10,7 @@ const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
 const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'ft8', 'rtty', 'cw', 'sstv', 'dcf77', 'dgnss', 'video'], bottom: [], width: null, collapsed: { rtty: true, cw: true, sstv: true, dcf77: true, dgnss: true, ft8: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
 const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], spectrum: ['.spectrum-card', t('Signal')], rtty: ['.rtty-card', 'RTTY'], cw: ['.cw-card', 'CW'], sstv: ['.sstv-card', 'SSTV'], dgnss: ['.dgnss-card', 'DGNSS'], dcf77: ['.dcf77-card', 'DCF77'], ft8: ['.ft8-card', 'FT4 / FT8'], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T / T2'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Bandwahl') + ' / ' + t('Senderliste')] };
-const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'dvb', 'rds', 'dcf77', 'dgnss']);
+const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'dvb', 'video', 'sstv', 'rds', 'dcf77', 'dgnss']);
 export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 477, rtty: 315, cw: 160, sstv: 190, ft8: 160, rds: 120, tmc: 180, dab: 300, video: 150, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
 
 // Das gemeinsame Fenster uebernimmt den Platz des Spektrums, ersatzweise des Wasserfalls.
@@ -465,8 +465,7 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
             event.preventDefault(); grip.focus({ preventScroll: true });
             layout.classList.add('panel-grabbing');
             drag = { panel, grip, name, pointerId: event.pointerId, pointerType: event.pointerType, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, active: false, valid: false };
-            // Beim Video muss der Doppelklick die Kopfzeile erreichen.
-            drag.capture = id === 'video' ? bar : layout;
+            drag.capture = layout;
             drag.capture.setPointerCapture(event.pointerId);
         });
         const body = document.createElement('div'); body.className = 'panel-content'; body.id = `panel-content-${id}`; body.append(content);
@@ -503,19 +502,6 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
             if (!['ArrowUp', 'ArrowDown', 'Home'].includes(event.key)) return;
             event.preventDefault(); setPanelHeight(id, event.key === 'Home' ? null : panel.offsetHeight + (event.key === 'ArrowDown' ? 20 : -20));
         });
-        if (id === 'video') {
-            const fitVideo = event => {
-                if (desktop.has(id) || event.target === toggle || drag?.active || sizing) return;
-                const canvas = content.querySelector('#dvb-video-gl:not([hidden])') || content.querySelector('#dvb-video');
-                if (!canvas?.width || !canvas.height || document.fullscreenElement === canvas || document.fullscreenElement?.id === 'dvb-screen') return;
-                if (collapsed[id]) setCollapsed(id, false);
-                const image = canvas.getBoundingClientRect();
-                const chrome = panel.getBoundingClientRect().height - image.height;
-                if (image.width) setPanelHeight(id, chrome + image.width * canvas.height / canvas.width);
-            };
-            bar.addEventListener('dblclick', fitVideo);
-            resize.addEventListener('dblclick', fitVideo);
-        }
         panel.append(resize);
     }
     function detachDrag(event) {

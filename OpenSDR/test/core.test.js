@@ -13,7 +13,7 @@ import { radioFixture } from './rds-signal.js';
 import { normalizeFavorites, dropFavorite, favoriteInsertion } from '../src/favorites.js';
 
 const openPanels = { settings: false, mode: false, receiver: false, presets: false, spectrum: false, rds: false, rtty: true, cw: true, sstv: true, dcf77: true, dgnss: true, ft8: true, tmc: true, dab: false, dvb: true, video: true, audio: false, stations: false };
-const autoHeights = { spectrum: null, rtty: null, cw: null, sstv: null, ft8: null, tmc: null, video: null, audio: null, stations: null };
+const autoHeights = { spectrum: null, rtty: null, cw: null, ft8: null, tmc: null, audio: null, stations: null };
 
 test('Favoriten starten leer; eigene Eintraege bleiben beim erneuten Laden erhalten', () => {
     assert.deepEqual(normalizeFavorites(null), []);
@@ -28,7 +28,7 @@ test('Abstimmung, gespeicherte Frequenz und Favoriten reichen bis 1 kHz', () => 
     assert.equal(MIN_HZ, 1000);
     assert.equal(changeDigit(100000, 3, -1), 99000);
     assert.equal(panFrequency(100000, 99, 100, 100000, 1000), 1000);
-    assert.equal(pointFrequency(51000, 0, 100000, 1), 1000);
+    assert.equal(pointFrequency(51000, 0, 100000), 1000);
     assert.equal(snapFrequency(-1, 1), 1000);
     for (const hz of [1000, 17200, 77500, 99999]) {
         const preset = { name:'Test', hz, mode:'CW' };
@@ -124,7 +124,7 @@ test('Eingeklappte Bedienfenster und variable Fensterhoehen bleiben gespeichert'
     const config = normalizeLayout({ left: ['stations'], heights: { settings: 220, mode: 140, receiver: 330, presets: 180, spectrum: 350, waterfall: 280, rds: 160, stations: 500 }, collapsed: { settings: true, mode: true, receiver: 'false', stations: true } });
     const restored = normalizeLayout(JSON.parse(JSON.stringify(config)));
     assert.deepEqual(restored.heights, config.heights);
-    assert.equal(Object.keys(restored.heights).length, 9);
+    assert.equal(Object.keys(restored.heights).length, Object.keys(autoHeights).length);
     assert.equal(restored.heights.presets, undefined);
     assert.equal(restored.heights.rds, undefined); assert.equal(restored.heights.dab, undefined);
     assert.deepEqual(restored.collapsed, { ...openPanels, settings: true, mode: true, stations: true });
@@ -249,12 +249,12 @@ test('Ziffernabstimmung uebertraegt Stellen und begrenzt den Empfangsbereich', (
     assert.equal(changeDigit(MAX_HZ, 9, 1), MAX_HZ);
 });
 
-test('Diagrammklick und Ziehen nutzen dieselbe gewaehlte Ziffer auch bei Zoom', () => {
-    assert.equal(pointFrequency(99500000, .75, 2048000, 10000), 100010000);
+test('Diagrammklick trifft das Signal auch bei Zoom, Ziehen nutzt die gewaehlte Ziffer', () => {
+    assert.equal(pointFrequency(99500000, .75, 2048000), 100012000);
     assert.equal(panFrequency(100010000, 100, 878, 2048000, 10000), 99780000);
     assert.equal(panFrequency(99500000, 100, 1000, 1024000, 1000), 99398000);
     assert.equal(panFrequency(99500000, -100, 1000, 1024000, 1000), 99602000);
-    assert.equal(pointFrequency(99500000, .75, 2048000 / 32, 10000), 99520000);
+    assert.equal(pointFrequency(99500000, .75, 2048000 / 32), 99516000);
     for (let exponent = 0; exponent < 10; exponent++) {
         const step = 10 ** exponent;
         for (const hz of [-1e9, MIN_HZ, 99500123, MAX_HZ, 4e9]) {

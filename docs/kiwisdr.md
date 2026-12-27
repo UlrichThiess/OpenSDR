@@ -71,7 +71,7 @@ Im Fenster **Empfänger** werden die KiwiSDR-Einstellungen pro Adresse und Betri
 
 - **Verstärkung** startet mit eingeschalteter AGC, einem Schwellwert von −100 dBm, 6 dB Steigung und 1.000 ms Abklingzeit. Die Haltefunktion ist aus. Bei ausgeschalteter AGC lässt sich die Verstärkung manuell regeln. Der Startwert beträgt 50 dB.
 - **Störunterdrückung** umfasst Impulsfilter, Rauschminderung, automatischen Notchfilter und Rauschsperre. Alle vier sind standardmäßig aus. Für CW, RTTY und andere Decoder empfiehlt sich zunächst diese Einstellung.
-- **Verbindung** steuert die Audiokompression und die Bildrate des Wasserfalls. **Auto** startet auf der mittleren Stufe, reagiert auf Tonaussetzer und erhöht die Bildrate bei stabiler Verbindung schrittweise.
+- **Verbindung** steuert die Audiokompression. Die Bildrate des Wasserfalls regelt OpenSDR automatisch. Sie startet auf der mittleren Stufe, sinkt bei Tonaussetzern und steigt bei stabiler Verbindung schrittweise.
 
 Das Erklärungsfenster der Datenrate zeigt die Audio-Abtastrate, den Audiopuffer und die Laufzeit einer Anfrage über den Audiokanal. Die erste Messung erfolgt beim Verbindungsaufbau. Sobald die Kanalnummer bekannt ist, fordert OpenSDR etwa alle 15 Sekunden eine Statusantwort an. Ein rotes **ADC!** warnt vor Übersteuerung am entfernten Empfänger.
 

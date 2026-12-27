@@ -429,7 +429,7 @@ test('Kiwi-Liveprofil wechselt ohne Neuverbindung oder Aenderung der Abstimmung 
     f.client.profile = () => profiles[f.tuning.mode];
     wf.setup();
     const snd = await f.play();
-    assert.ok(wf.sent.includes('SET wf_speed=2'));
+    assert.ok(wf.sent.includes('SET wf_speed=3'));
     assert.ok(snd.sent.includes('SET agc=0 hang=0 thresh=-100 slope=6 decay=1000 manGain=77'));
     assert.ok(snd.sent.includes('SET nb type=0 en=1'));
     assert.ok(snd.sent.includes('SET nr type=0 en=1'));
@@ -447,7 +447,7 @@ test('Kiwi-Liveprofil wechselt ohne Neuverbindung oder Aenderung der Abstimmung 
     assert.ok(wf.sent.includes('SET wf_speed=3'));
     f.tuning.mode = 'AM';
     f.client.configure();
-    assert.equal(wf.sent.at(-1), 'SET wf_speed=2');
+    assert.deepEqual(wf.sent.filter(s => s.startsWith('SET wf_speed=')), ['SET wf_speed=3']);
     assert.equal(snd.sent.at(-1), 'SET squelch=5 param=0');
     assert.equal(f.sockets.length, 2);
 });
@@ -484,7 +484,7 @@ test('IMA-ADPCM behaelt den Zustand auch bei geschlossener Rauschsperre und sync
     assert.equal(f.errors.length, 0);
 });
 
-test('Laufzeit auf dem Audiokanal und adaptive Wasserfallrate mit Wartezeit und manueller Auswahl', async t => {
+test('Laufzeit auf dem Audiokanal und adaptive Wasserfallrate trotz alter manueller Auswahl', async t => {
     const f = connection(t), wf = f.sockets[0];
     let now = 0;
     f.client.trace.time = () => now;
@@ -502,8 +502,9 @@ test('Laufzeit auf dem Audiokanal und adaptive Wasserfallrate mit Wartezeit und 
     assert.equal(sample(25000, 'stable'), 3);
     f.client.profile = () => ({ waterfall: 1 });
     f.client.applyProfile();
-    assert.equal(sample(31000, 'stable'), 1);
-    assert.equal(sample(55000, 'stable'), 1);
+    assert.equal(sample(31000, 'stable'), 3);
+    assert.equal(sample(55000, 'stable'), 4);
     f.client.setupWaterfall();
-    assert.equal(wf.sent.filter(s => s === 'SET wf_speed=1').length, 2);
+    assert.equal(wf.sent.filter(s => s === 'SET wf_speed=3').length, 3);
+    assert.ok(!wf.sent.includes('SET wf_speed=1'));
 });

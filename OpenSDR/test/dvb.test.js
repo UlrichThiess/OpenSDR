@@ -20,14 +20,14 @@ function receive(ts, corruptPat = false) {
     for (const pid of ts.pes.keys()) ts.finish(pid);
 }
 
-test('DVB und Video folgen DAB im alten Layout und behalten eigene Position und Hoehe', () => {
+test('DVB und Video folgen DAB im alten Layout und behalten die Position ohne feste Videohoehe', () => {
     const initial = normalizeLayout({ side:['dab','stations'] });
     assert.deepEqual(initial.side.slice(0,3),['dab','dvb','video']);
     const own = normalizeLayout({ top:['video'], main:['dvb'], heights:{video:353}, collapsed:{video:false} });
     assert.equal(own.top[0],'video');
     assert.equal(own.main[0],'dvb');
     assert.equal(own.collapsed.video,false);
-    assert.equal(own.heights.video,353);
+    assert.equal(own.heights.video,undefined);
     assert.deepEqual(normalizeLayout(own),own);
 });
 

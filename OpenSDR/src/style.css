@@ -624,18 +624,22 @@ main { padding: 6px 0; min-width: 0; }
 #dcf-bits i { flex: 1; background: #395065; height: 3px; }
 #dcf-bits [data-bit="0"] { background: #8dbedf; height: 7px; }
 #dcf-bits [data-bit="1"] { background: #55e5c4; height: 13px; }
-.dock-panel[data-panel=sstv] { height: 355px; min-height: 190px; }
-.sstv-card { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; gap: 8px; padding: 8px; }
-.sstv-screen { flex: 1; min-height: 0; background: #09121d; border: 1px solid #293d51; border-radius: 5px; overflow: hidden; }
-#sstv-image { width: 100%; height: 100%; object-fit: contain; }
+.sstv-card { display: flex; flex: none; flex-direction: column; min-height: 0; gap: 8px; padding: 8px; }
+.sstv-screen { flex: none; min-height: 0; background: #09121d; border: 1px solid #293d51; border-radius: 5px; overflow: hidden; }
+.sstv-screen:has(#sstv-image[hidden]) { aspect-ratio: 4 / 3; }
+#sstv-image, #dvb-screen canvas { display: block; width: 100%; height: auto; object-fit: contain; }
+#sstv-image[hidden], #dvb-screen canvas[hidden] { display: none; }
 .sstv-readout { display: grid; grid-template-columns: minmax(0, 1fr) max-content minmax(max-content, 1fr); align-items: center; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
-.sstv-details { text-wrap: balance; overflow-wrap: anywhere; }
+.sstv-details { align-self: start; overflow-wrap: anywhere; }
+#sstv-status { font-family: ui-monospace, Menlo, monospace; }
 .sstv-auto { display: flex; gap: 6px; align-items: center; justify-self: center; text-align: center; cursor: pointer; }
 @container (max-width: 410px) {
+    .sstv-details { display: contents; }
+    #sstv-status { grid-column: 1 / -1; }
     .sstv-auto { flex-direction: column; font-size: 11px; gap: 3px; max-width: max(80px, 30cqi); overflow-wrap: anywhere; }
 }
 @container (max-width: 220px) {
-    .sstv-details { grid-column: 1 / -1; }
+    #sstv-info { grid-column: 1 / -1; }
     .sstv-auto { grid-column: 2; }
 }
 #sstv-info { color: #a7bdca; font-size: 11px; }
@@ -1169,10 +1173,9 @@ main { padding: 6px 0; min-width: 0; }
 .dvb-usb-track { width:clamp(28px,4vw,64px); height:7px; background:#344754; border-radius:2px; overflow:hidden; }
 #dvb-usb-level { display:block; height:100%; background:currentColor; }
 #dvb-usb-percent { min-width:3.5em; text-align:right; }
-#panel-content-video > .video-card { flex:1 1 0; min-height:0; display:flex; flex-direction:column; padding:0; }
-#dvb-screen { position:relative; flex:1 1 0; min-height:0; overflow:hidden; background:#03070a; border-radius:4px; }
-#dvb-screen canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
-#dvb-screen canvas[hidden] { display:none; }
+#panel-content-video > .video-card { flex:none; min-height:0; display:flex; flex-direction:column; padding:0; }
+#dvb-screen { position:relative; flex:none; min-height:0; overflow:hidden; background:#03070a; border-radius:4px; }
+#dvb-screen:fullscreen canvas { height: 100%; }
 #dvb-screen:fullscreen { border-radius:0; background:black; }
 @container (max-width: 430px) {
     .dvb-usb-track { width:32px; }
@@ -1324,9 +1327,6 @@ body:has(> .muf-dialog[open][data-maximized=true]) .topbar {
 .dock-panel.desktop-sizing > .panel-content { display: flex; flex: none; }
 .desktop-sizing .panel-resize, .desktop-sizing .panel-toggle, .desktop-sizing .muf-size { display: none; }
 .desktop-sizing :is(.station-list, #ft8-text, #rtty-text, #cw-text) { flex: 0 0 0; }
-.desktop-sizing #panel-content-video > .video-card { flex: none; }
-.desktop-sizing :is(.sstv-screen, #dvb-screen) { flex: none; aspect-ratio: var(--desktop-ratio, 4 / 3); }
-.desktop-sizing .sstv-screen canvas { display: none; }
 .muf-dialog.desktop-sizing[open] { --map-padding: 10px; }
 .muf-dialog.desktop-sizing[open] .muf-body { flex: none; container-type: normal; }
 .muf-dialog.desktop-sizing[open] .muf-view { flex: 1; width: auto; }
@@ -1335,7 +1335,11 @@ body:has(> .muf-dialog[open][data-maximized=true]) .topbar {
 /* Die Groesse ausgekoppelter Fenster bestimmt der Desktop. */
 body.desktop-host { min-width: 280px; min-height: 100dvh; }
 .desktop-host > .dock-panel:not(.desktop-sizing) { width: 100%; height: 100dvh !important; border: 0; border-radius: 0; }
-.desktop-host > .dock-panel.fixed-content:not(.desktop-sizing) { min-height: 100dvh; height: auto !important; }
+.desktop-host > .dock-panel.fixed-content:not(.desktop-sizing, [data-panel=video], [data-panel=sstv]) { min-height: 100dvh; height: auto !important; }
+/* Auch bei begrenzter Fenstergroesse bleiben Bild und Bedienelemente sichtbar. */
+.desktop-host > .dock-panel:is([data-panel=video], [data-panel=sstv]):not(.desktop-sizing)
+    :is(.panel-content, .video-card, .sstv-card, .sstv-screen, #dvb-screen) { flex: 1 1 0; }
+.desktop-host > .dock-panel:not(.desktop-sizing) :is(#sstv-image, #dvb-screen canvas) { height: 100%; }
 .desktop-host .panel-resize, .desktop-host .panel-toggle, .desktop-host .muf-dialog .kiwi-heading .muf-size { display: none; }
 .desktop-host .panel-bar, .desktop-host .panel-bar .panel-grip { cursor: default; }
 .muf-dialog .kiwi-heading { cursor: grab; touch-action: none; user-select: none; }

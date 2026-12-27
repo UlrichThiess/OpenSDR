@@ -448,7 +448,7 @@ test('SSTV-Fenster ignoriert alte Zeilen nach Luecken, Frequenzwechsel und Stopp
     workers[0].onmessage({data:lines});
     assert.equal($('sstv-info').textContent,'USB · 320\u00a0×\u00a0240 · +12\u00a0Hz');
     assert.equal($('sstv-save').disabled,false);
-    assert.equal($('sstv-status').textContent,'2 / 240');
+    assert.equal($('sstv-status').textContent,'\u2007\u20072 / 240');
     assert.equal($('sstv-quality').textContent,'87 %');
     assert.equal(samples.length,851);
     view.receive(samples,48000,1);
@@ -527,10 +527,17 @@ test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speich
     assert.equal($('sstv-image').hidden,false);
     emit({type:'lost',row:1,count:5});
     assert.deepEqual(painted.at(-1),['#000',1,5]);
-    assert.equal($('sstv-status').textContent,'Sync ? · 6 / 256');
+    assert.equal($('sstv-status').textContent,'\u2007\u20076 / 256 · Sync ?');
     emit({...start,type:'resume',row:9,partial:true});
     assert.deepEqual(painted.at(-1),['#000',1,8]);
     row(9);
+    for (const next of [10,99,100]) {
+        emit({type:'quality',next,quality:0});
+        const line = $('sstv-status').textContent;
+        assert.equal(line.indexOf('/'),4);
+        assert.equal(line.indexOf('Sync ?'),12);
+        assert.equal(line.trimStart(),next+' / 256 · Sync ?');
+    }
     assert.equal(downloads.length,0);
     row(255);
     row(255);
@@ -602,7 +609,7 @@ test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speich
             if (data.type==='id') assert.equal(downloads.length,expected);
             emit(data);
             if (data.type==='gap' && data.row+data.count===256) {
-                assert.equal($('sstv-status').textContent,'Sync ? · 256 / 256 · ID …');
+                assert.equal($('sstv-status').textContent,'256 / 256 · Sync ? · ID …');
                 assert.deepEqual(painted.at(-1),['#000',255,1]);
                 t.mock.timers.tick(2900);
                 assert.equal(downloads.length,expected);

@@ -209,14 +209,29 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
         });
     }
     let returnFocus = dot, ftCall;
-    function open(trigger = dot) {
+    function detachMap(event, start) {
+        const rect = dialog.getBoundingClientRect();
+        const maximized = dialog.dataset.maximized==='true';
+        const grab = start ? {offsetX:start.clientX-rect.left,offsetY:start.clientY-rect.top} : undefined;
+        desktop.open('map',dialog,mt('title'),event,rect,320,detached=>{
+            if (detached) desktop.mapDetached = true;
+            maximize(detached || maximized);
+            sync();
+            draw();
+        },grab);
+    }
+    function open(trigger = dot, restore = false) {
         returnFocus = trigger;
         ftCall = trigger === ftButton ? ftSearch?.value.trim().toUpperCase() : undefined;
         centered = true;
         view = drag = cursor = null;
         position.textContent = '';
         if (dialog.open) dialog.ownerDocument.defaultView.focus();
-        else dialog.showModal();
+        else {
+            dialog.showModal();
+            if (restore && desktop?.mapDetached) detachMap(desktop.mapPointer());
+            else if (desktop) desktop.mapDetached = false;
+        }
         update();
         sync();
     }
@@ -346,13 +361,7 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
         const detach = event=>{
             const start = move;
             stop();
-            const rect = dialog.getBoundingClientRect();
-            const maximized = dialog.dataset.maximized==='true';
-            desktop.open('map',dialog,mt('title'),event,rect,320,detached=>{
-                maximize(detached || maximized);
-                sync();
-                draw();
-            },{offsetX:start.clientX-rect.left,offsetY:start.clientY-rect.top});
+            detachMap(event,start);
         };
         heading.addEventListener('pointermove', event=>{
             if (move?.pointerId!==event.pointerId) return;

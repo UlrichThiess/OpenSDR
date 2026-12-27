@@ -22,8 +22,6 @@ export const english = {
     "Automatischer Notchfilter": "Auto notch filter",
     "Verbindung": "Connection",
     "Audiokompression": "Audio compression",
-    "Wasserfall-Datenrate": "Waterfall rate",
-    "Mittel": "Medium",
     'Eingang': 'Input',
     'Verstärkung': 'Gain',
     'Sperrfilter': 'Notch filters',

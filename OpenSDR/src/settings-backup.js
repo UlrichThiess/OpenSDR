@@ -1,3 +1,4 @@
+import { wireMapShortcut } from './ui-shortcuts.js';
 import { fitSettingsMenu } from './menu-position.js';
 import { updateReceiverProfile } from './receiver-profiles.js';
 import { t } from './i18n.js';
@@ -134,10 +135,12 @@ export function initSettingsMenu({ snapshot, restore, resetLayout, report, openM
     wrapper.addEventListener('focusout', (event) => { if (!wrapper.contains(event.relatedTarget)) close(); });
     window.addEventListener('blur', () => close());
 
-    document.getElementById('settings-muf').addEventListener('click', () => {
+    const showMap = restore => {
         close(true);
-        openMuf(button);
-    });
+        openMuf(button,restore);
+    };
+    document.getElementById('settings-muf').addEventListener('click', () => showMap(false));
+    wireMapShortcut(() => showMap(true));
     document.getElementById('settings-reset-layout').addEventListener('click', () => {
         close(true);
         if (!loading) resetLayout();

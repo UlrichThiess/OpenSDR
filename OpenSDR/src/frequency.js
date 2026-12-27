@@ -39,8 +39,9 @@ export function panFrequency(startHz, deltaX, width, span, step) {
     return snapFrequency(startHz - deltaX / width * span, step);
 }
 
-export function pointFrequency(hz, ratio, span, step) {
-    return snapFrequency(hz + (Math.max(0, Math.min(1, ratio)) - .5) * span, step);
+export function pointFrequency(hz, ratio, span) {
+    // Ein Klick waehlt die Position im Diagramm, unabhaengig von der aktiven Ziffer.
+    return clamp(Math.round(hz + (Math.max(0, Math.min(1, ratio)) - .5) * span));
 }
 
 export function stepLabel(step) {
