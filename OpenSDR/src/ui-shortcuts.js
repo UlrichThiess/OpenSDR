@@ -8,7 +8,7 @@ export function shortcutBlocked(event, document) {
         || !!(event.target?.ownerDocument || document).querySelector('dialog[open]');
 }
 
-export const modeKeys = { WBFM: 'W', USB: 'U', LSB: 'L', AM: 'A', NBFM: 'N', CW: 'C', RTTY: 'R', SSTV: 'S', DCF77: 'T', DGNSS: 'G', 'FT4/FT8': '4 8', DAB: 'D', DVB: 'V' };
+export const modeKeys = { WBFM: 'Shift+W', USB: 'U', LSB: 'L', AM: 'A', NBFM: 'N', CW: 'C', RTTY: 'R', SSTV: 'S', DCF77: 'T', DGNSS: 'G', 'FT4/FT8': '4 8', DAB: 'D', DVB: 'V' };
 
 export function wireModeShortcuts(buttons, layout, document = globalThis.document) {
     const byKey = new Map();
@@ -19,7 +19,8 @@ export function wireModeShortcuts(buttons, layout, document = globalThis.documen
         for (const shortcut of key.split(' ')) byKey.set(shortcut, button);
     }
     workspaceOn(document,'keydown', event => {
-        const button = byKey.get(event.key?.toUpperCase());
+        const key = event.key?.toUpperCase();
+        const button = (event.shiftKey && byKey.get('Shift+' + key)) || byKey.get(key);
         if (!button || button.disabled || shortcutBlocked(event, document)) return;
         event.preventDefault();
         if (event.repeat || button.getAttribute('aria-pressed') === 'true') return;
@@ -48,6 +49,14 @@ export function wireSearchEscape(fields, document = globalThis.document) {
         field.value = '';
         field.dispatchEvent(new Event('input',{bubbles:true}));
         field.focus({preventScroll:true});
+    });
+}
+
+export function wireMapShortcut(button, document = globalThis.document) {
+    workspaceOn(document,'keydown', event => {
+        if (event.key?.toUpperCase() !== 'W' || event.shiftKey || shortcutBlocked(event, document)) return;
+        event.preventDefault();
+        if (!event.repeat) button.click();
     });
 }
 

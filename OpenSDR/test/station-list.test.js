@@ -1,4 +1,5 @@
 import { MIN_HZ, MAX_HZ, frequencyWarning } from '../src/frequency.js';
+import { sstvScheme } from '../src/sstv/channels.js';
 import { isFtMode } from '../src/ft8/modes.js';
 import { catalogBands, isCatalog } from '../src/amateur.js';
 import test from 'node:test';
@@ -561,7 +562,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.searchStations();
     assert.equal($('station-spectrum').checked,true);
     assert.equal($('station-spectrum').disabled,false);
-    assert.deepEqual([area.value,selector.value],['ham','ham-80']);
+    assert.deepEqual([area.value,selector.value],['ham','ham-2'],'Feinabstimmung folgt dem letzten Suchtreffer');
     state.hz=97000000;
     refreshed=0;
     radius.checked = $('station-now').checked = $('station-spectrum').checked = true;
@@ -609,7 +610,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         defaultFilterWidth, filterWidth, selectBandwidth, applyBandwidth:noop, stationLanguageTime:new Date(), stationFocusHz:null,
         document:{createElement:()=>({...element(),addEventListener(key,fn){this[key]=fn;}})},
         window:{scrollTo:noop}, stationCells:button=>button, locatorCenter:noop,
-        rtty:{sync:noop}, isKiwi:()=>false, showMessage:noop, t, receiverSource:()=>'demo', changeMode:(mode,width,hz,selection,preferred)=>{state.mode=mode; selectBandwidth($('bandwidth'),mode,hz,width,false,Infinity,preferred);},
+        sstvScheme, sstv:{sync:noop}, rtty:{sync:noop}, isKiwi:()=>false, showMessage:noop, t, receiverSource:()=>'demo', changeMode:(mode,width,hz,selection,preferred)=>{state.mode=mode; selectBandwidth($('bandwidth'),mode,hz,width,false,Infinity,preferred);},
         cancelDabSearch:noop, followStationBand:app.followStationBand, updateReceiverControls:noop,
         renderPresets:{refreshActive:noop}, dabView:null, dvb:{setFrequency:noop,station:noop,select:noop},
         dabScanner:{active:false}, selectDabService:noop, layout:{showPanel:noop},
@@ -659,7 +660,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.searchStations();
     assert.equal(radius.checked,true);
     assert.equal($('station-spectrum').checked,true);
-    assert.deepEqual([area.value,selector.value],['ham','ham-80']);
+    assert.deepEqual([area.value,selector.value],['sw','sw-49'],'Nach dem Listenklick gilt die zuletzt eingestellte Frequenz');
     assert.ok(!area.disabled && !selector.disabled && !$('station-spectrum').disabled);
     $('station-spectrum').checked = false;
     $('station-search').value = 'Fessenheim';
@@ -679,7 +680,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     }
     $('station-search').value = '';
     app.searchStations();
-    assert.deepEqual([area.value,selector.value],['ham','ham-80']);
+    assert.deepEqual([area.value,selector.value],['marine','marine-vhf']);
     assert.equal($('station-spectrum').checked,false);
     app.selectStationBand(157000000,'NBFM');
     assert.deepEqual([area.value,selector.value],['marine','marine-vhf']);
@@ -840,6 +841,24 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         assert.ok(result.some(r=>r.station==='BBC'));
         manual('');
         assert.deepEqual([area.value,selector.value],[group,band]);
+    }
+
+    // Normale Suche erst beim Leeren auf den letzten erfolgreichen Treffer einschraenken.
+    for (const [spectrum,khz,expected] of [[true,14230,'ham-20'],[false,433400,'ham-70cm']]) {
+        choose('sw','sw-49');
+        $('station-spectrum').checked = spectrum;
+        manual('SSTV');
+        for (const freq of [3730,7170,khz]) {
+            const row = result.find(r => r.station === 'SSTV' && r.khz === freq);
+            assert.ok(row, String(freq));
+            view = { min:freq*1000 - 500, max:freq*1000 + 500 };
+            await actions.stationElement(row).click();
+            assert.deepEqual([area.value,selector.value,query.value,$('station-spectrum').checked],['all','all','SSTV',false]);
+        }
+        manual('');
+        assert.deepEqual([area.value,selector.value,$('station-spectrum').checked],['ham',expected,spectrum]);
+        assert.equal(options.hz,khz*1000);
+        assert.ok(result.some(r => r.station === 'SSTV' && r.khz === khz));
     }
 
     // Dieselbe Rundfunkzeile liegt in zwei Baendern. Das vorherige Band gewinnt.

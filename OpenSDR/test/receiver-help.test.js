@@ -182,6 +182,8 @@ test('Betriebsarten erklaeren die tatsaechlich angebotenen Filterbandbreiten', (
     const buttons = [...html.matchAll(/data-mode="([^"]+)"/g)].map(m => m[1]);
     assert.deepEqual(buttons.sort(), modeHelp.map(entry => entry.mode).sort());
     assert.deepEqual(buttons, Object.keys(receiverBandwidths).filter(m => !['FT4','FT8'].includes(m)).sort());
+    assert.ok(explanationText(settingsHelp.find(entry => entry.id === 'settings-muf')).includes('[W]'));
+    assert.ok(explanationText(modeHelp.find(entry => entry.mode === 'WBFM')).includes('[Shift+W]'));
     const ft = modeHelp.find(entry => entry.mode === 'FT4/FT8');
     assert.match(explanationText(ft), /\[4\] \[8\]/);
     const special = { DAB:'2,048 MHz', USB:'4 MHz', LSB:'4 MHz', 'FT4/FT8':'4 MHz' };

@@ -16,7 +16,7 @@ import { initKiwiPicker } from './kiwi-picker.js';
 import { normalizeKiwiReceivers, fetchKiwiStatus, kiwiStatus } from './kiwi-directory.js';
 import { kt } from './kiwi-i18n.js';
 import { consoleDiagnostics } from './console-diagnostics.js';
-import { wireMuteShortcut, wireModeShortcuts, wireRepeaterShortcut, wireSearchEscape } from './ui-shortcuts.js';
+import { wireMapShortcut, wireMuteShortcut, wireModeShortcuts, wireRepeaterShortcut, wireSearchEscape } from './ui-shortcuts.js';
 import { initBrandLinks } from './brand-links.js';
 import { initReceiverHelp } from './receiver-help.js';
 import { UsbReceiverProvider } from './usb-source.js';
@@ -1406,6 +1406,8 @@ function chooseStationBand(area, band, hz) {
 }
 
 function stationBandAt(hz, mode, kind) {
+    // SSTV-Aktivitaetsfrequenzen liegen teils auch im LPD-/SRD-Bereich.
+    if (mode === 'SSTV' && (!kind || kind === 'local')) kind = 'ham';
     // Die gemeinsame Listenauswahl bleibt auch beim Durchstimmen der Zeitzeichenluecke stehen.
     const tropical = stationBands.get('sw-60'), gap = tropical?.timeSignals;
     if (!isCatalog(kind) && gap && hz > gap.low && hz < gap.high) return tropical;
@@ -1419,8 +1421,11 @@ function selectStationBand(hz, mode, kind) {
 
 function followStationBand(kind, keepSearch, scanning = false, fromList = false) {
     // Senderwechsel und Feinabstimmung lassen die globale Trefferliste stehen.
-    if (beforeStationSearch && !beforeStationSearch.alternatives) return;
     const { hz, mode } = state;
+    if (beforeStationSearch && !beforeStationSearch.alternatives) {
+        if (fromList && !scanning) beforeStationSearch.hit = { hz, kind };
+        return;
+    }
     if (fromList && beforeStationSearch?.alternatives) {
         // Das vorige Band hat auch bei ueberlappenden Bereichen Vorrang.
         // Wie in der Liste duerfen nur Piratensender im Piratenbereich bleiben.
@@ -1480,8 +1485,13 @@ function searchStations(event) {
         $('station-now').checked = false;
         updateStationSchedule();
     } else if (beforeStationSearch) {
+        const { area, band, hit, alternatives } = beforeStationSearch;
+        if (hit && !alternatives) {
+            // Erst beim Leeren der Suche auf den eingestellten Sender einschraenken.
+            const kind = state.hz === hit.hz ? hit.kind : state.tunedStation?.band;
+            return selectStationBand(state.hz, state.mode, kind);
+        }
         restoreSearchFilters();
-        const { area, band } = beforeStationSearch;
         beforeStationSearch = null;
         setStationBands(area, band);
     }
@@ -2116,6 +2126,7 @@ function wireControls() {
         if (button.dataset.mode === 'DVB' && state.mode === 'DVB' && (receiverSource() === 'demo' || state.hz < 470e6 || state.hz >= 694e6)) tune(dvbChannels[0].hz);
     }));
     wireModeShortcuts(modeButtons, layout);
+    wireMapShortcut($('settings-muf'));
     $('agc').addEventListener('change', async () => {
         $('gain').disabled = $('agc').checked;
         $('gain-value').textContent = $('agc').checked ? t('Automatisch') : `${$('gain').value} dB`;

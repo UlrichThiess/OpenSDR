@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { wireSearchEscape, wireRepeaterShortcut, wireMuteShortcut, wirePanelTitle, wireModeShortcuts } from '../src/ui-shortcuts.js';
+import { wireSearchEscape, wireRepeaterShortcut, wireMuteShortcut, wireMapShortcut, wirePanelTitle, wireModeShortcuts } from '../src/ui-shortcuts.js';
 class Target {
     constructor() { this.listeners = {}; }
     addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); }
@@ -51,10 +51,10 @@ test('Betriebsarten per Buchstabe beachten Dialoge, Eingaben, Modifikatoren und 
         getAttribute(k) { return this[k]; }, click: () => clicks.push(mode) }));
     const panels = [];
     wireModeShortcuts(buttons, { showPanel: id => panels.push(id) }, f.document);
-    assert.equal(buttons.map(b => b['aria-keyshortcuts']).join(''), 'WULANCRSTG4 8DV');
+    assert.equal(buttons.map(b => b['aria-keyshortcuts']).join(''), 'Shift+WULANCRSTG4 8DV');
     const expected = modes.flatMap(mode => mode === 'FT4/FT8' ? [mode, mode] : [mode]);
-    for (const key of 'wuLaNCRstg48dv') {
-        assert.ok(f.document.fire('keydown', { key }).defaultPrevented);
+    for (const key of 'WuLaNCRstg48dv') {
+        assert.ok(f.document.fire('keydown', { key, shiftKey: key === 'W' }).defaultPrevented);
         assert.equal(panels.pop(), 'mode');
     }
     assert.deepEqual(clicks, expected);
@@ -69,6 +69,24 @@ test('Betriebsarten per Buchstabe beachten Dialoge, Eingaben, Modifikatoren und 
     f.modal(true); f.document.fire('keydown', { key: 'l' });
     assert.deepEqual(panels, []);
     assert.deepEqual(clicks, expected);
+});
+
+test('W oeffnet die Weltkarte, Umschalt+W waehlt nur WFM und Texteingaben bleiben frei', () => {
+    const f = fixture(), actions = [];
+    wireModeShortcuts([{dataset:{mode:'WBFM'}, setAttribute(){}, getAttribute(){}, click:()=>actions.push('WFM')}],
+        {showPanel(){}}, f.document);
+    wireMapShortcut({click:()=>actions.push('map')}, f.document);
+    const press = extra => f.document.fire('keydown', {key:'w', ...extra});
+    assert.ok(press({}).defaultPrevented);
+    press({key:'W'});
+    press({key:'W', shiftKey:true});
+    assert.deepEqual(actions, ['map','map','WFM']);
+    for (const extra of [{repeat:true}, {ctrlKey:true}, {altKey:true}, {metaKey:true}, {isComposing:true},
+        {defaultPrevented:true}, {target:{isContentEditable:true}},
+        ...['text','search','select-one'].map(type=>({target:{closest:()=>({type})}}))]) press(extra);
+    f.modal(true);
+    press({});
+    assert.equal(actions.length,3);
 });
 
 test('Nur Ziffernblock-Plus schaltet das Relais einmal pro Druck ausserhalb von Eingabefeldern', () => {

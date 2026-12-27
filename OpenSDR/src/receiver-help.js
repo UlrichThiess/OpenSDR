@@ -7,6 +7,7 @@ import { filterMaximum } from './receiver-profiles.js';
 
 export function explanationText(entry) {
     let text = entry.text[language] || entry.text.en;
+    if (entry.shortcut) text += '  [' + entry.shortcut + ']';
     if (entry.mode) {
         text += '  [' + modeKeys[entry.mode].split(' ').join('] [') + ']';
         text = text.replace('{bandwidth}', bandwidthLabel(1) + '–' + bandwidthLabel(filterMaximum(entry.mode)));
