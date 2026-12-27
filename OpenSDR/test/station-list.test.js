@@ -551,7 +551,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.ok(matches.includes(3730) && matches.includes(14230));
     for (const hz of [14230000,3730000,144500000,144500125]) {
         state.hz=hz;
-        app.followStationBand(null,hz!==144500125,false,hz!==144500125);
+        app.followStationBand(null,{ keepSearch:hz!==144500125, fromList:hz!==144500125 });
         app.renderStations();
         assert.equal($('station-spectrum').checked,false);
         assert.equal($('station-spectrum').disabled,true);
@@ -595,7 +595,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     $('station-search').value = 'BBC English';
     app.searchStations();
     assert.equal($('station-spectrum').checked,false);
-    app.followStationBand(null,true,true);
+    app.followStationBand(null,{ keepSearch:true, scanning:true });
     assert.equal(radius.checked,false);
     assert.equal($('station-spectrum').checked,false,'Suchlauf ist keine manuelle Auswahl');
     // Echte Klick- und Abstimmwege mit demselben Suchfeld und Bandplan pruefen.
@@ -649,7 +649,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     }
     await actions.tune(state.hz);
     assert.equal($('station-search').value,'BBC English');
-    // Feinabstimmung und Radioskala behalten die laufende Suche bis Esc.
+    // Abstimmen ausserhalb der HF-Diagramme erhaelt die normale Suche.
     await actions.tune(state.hz+1);
     assert.equal($('station-search').value,'BBC English');
     await actions.tunePreset({hz:6050000,mode:'AM',dialName:'BBC'});
@@ -773,7 +773,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     $('panel-content-stations').hidden = true;
     const follow = (hz, group, id, kind) => {
         state.hz = hz;
-        app.followStationBand(kind, false);
+        app.followStationBand(kind);
         assert.deepEqual([area.value,selector.value], [group,id], String(hz));
     };
     $('station-spectrum').checked=true;
@@ -860,6 +860,33 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         assert.equal(options.hz,khz*1000);
         assert.ok(result.some(r => r.station === 'SSTV' && r.khz === khz));
     }
+
+    // Abstimmen im Spektrum gilt erst ab einer tatsaechlichen Aenderung.
+    for (const enabled of [true,false]) {
+        choose('sw','sw-49');
+        $('station-spectrum').checked = enabled;
+        radius.checked = enabled;
+        manual('SSTV');
+        await actions.stationElement(result.find(row=>row.station==='SSTV' && row.khz===14230)).click();
+        await actions.tune(state.hz,{fromChart:true});
+        await actions.tune(2000000001,{fromChart:true});
+        assert.equal(query.value,'SSTV');
+        view = { min:7169000, max:7171000 };
+        await actions.tune(7170123,{fromChart:true});
+        assert.deepEqual([query.value,area.value,selector.value],['','ham','ham-40']);
+        assert.deepEqual([$('station-spectrum').checked,radius.checked],[enabled,enabled]);
+        assert.ok(!area.disabled && !selector.disabled && !$('station-spectrum').disabled);
+        assert.equal(options.hz,7170123);
+    }
+    radius.checked = true;
+    manual('BBC');
+    await actions.tunePreset({hz:6050000,mode:'AM',dialName:'BBC',fromChart:true});
+    assert.deepEqual([query.value,area.value,selector.value],['','sw','sw-49']);
+    choose('dx','dx-17');
+    alternatives('DX1ABC');
+    await actions.tune(7074000,{fromChart:true});
+    assert.deepEqual([query.value,area.value,selector.value],['','ham','ham-40']);
+    assert.equal(radius.checked,true);
 
     // Dieselbe Rundfunkzeile liegt in zwei Baendern. Das vorherige Band gewinnt.
     for (const [group,band] of [['ham','ham-40'],['sw','sw-41']]) {

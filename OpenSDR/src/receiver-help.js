@@ -5,17 +5,17 @@ import { modeKeys } from './ui-shortcuts.js';
 import { bandwidthLabel } from './bandwidth.js';
 import { filterMaximum } from './receiver-profiles.js';
 
-export function explanationText(entry) {
+export function explanationText(entry, capacity) {
     let text = entry.text[language] || entry.text.en;
     if (entry.shortcut) text += '  [' + entry.shortcut + ']';
     if (entry.mode) {
         text += '  [' + modeKeys[entry.mode].split(' ').join('] [') + ']';
-        text = text.replace('{bandwidth}', bandwidthLabel(1) + '–' + bandwidthLabel(filterMaximum(entry.mode)));
+        text = text.replace('{bandwidth}', bandwidthLabel(1) + '–' + bandwidthLabel(filterMaximum(entry.mode, capacity)));
     }
     return text;
 }
 
-export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ownerDocument, enabled = true } = {}) {
+export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ownerDocument, enabled = true, filterCapacity } = {}) {
     const document = root.ownerDocument, window = document.defaultView;
     const popup = document.createElement('div'); popup.id = 'receiver-help-popup';
     popup.className = 'receiver-help-popup'; popup.setAttribute('role', 'tooltip'); popup.hidden = true;
@@ -67,6 +67,10 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
         timer = null;
         if (!available() || !pending || !point || !pending.isConnected || !pending.getClientRects().length) { hide(); return; }
         active = controls.get(pending) || pending;
+        if (filterCapacity && active.dataset.mode === 'AM') {
+            const am = modeHelp.find(entry => entry.mode === 'AM');
+            pending.dataset.help = explanationText(am, filterCapacity('AM'));
+        }
         observer?.observe(pending, { attributes:true, attributeFilter:['data-help', 'data-help-detail', 'hidden'] });
         description = active.getAttribute('aria-describedby');
         // Auch Hinweise in modalen Dialogen muessen in deren oberster Ebene liegen.

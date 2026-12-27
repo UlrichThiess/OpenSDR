@@ -70,7 +70,7 @@ class Element {
     }
 }
 
-function fixture(enabled = true) {
+function fixture(enabled = true, filterCapacity) {
     const window = new Element(); window.innerWidth = 800; window.innerHeight = 500;
     let now = 0, id = 0; const timers = new Map();
     window.setTimeout = (fn, delay) => { timers.set(++id, { fn, time: now + delay }); return id; };
@@ -78,20 +78,21 @@ function fixture(enabled = true) {
     const tick = ms => { now += ms; for (const [id, timer] of timers) if (timer.time <= now) { timers.delete(id); timer.fn(); } };
     const document = new Element(); document.defaultView = window; document.body = new Element(); document.createElement = () => new Element();
     const stationMenu = new Element(); stationMenu.hidden = true;
-    document.querySelector = selector => selector === '#station-menu' ? stationMenu : null;
+    const am = new Element(); am.dataset.mode = 'AM';
+    document.querySelector = selector => selector === '#station-menu' ? stationMenu : selector === '.mode[data-mode="AM"]' ? am : null;
     const setting = new Element('row'), label = new Element('label'), control = new Element(); control.value = '7'; control.disabled = true;
     setting.append(label); label.append(control); document.body.append(setting);
     control.setAttribute('aria-describedby', 'existing-description');
     const menuItem = new Element();
     const root = { ownerDocument: document, querySelector: selector => selector === '#ppm' ? control : null };
     const menu = { querySelector: selector => selector === '#ad-mute' ? menuItem : null };
-    const help = initReceiverHelp(root, menu, { enabled });
+    const help = initReceiverHelp(root, menu, { enabled, filterCapacity });
     const popup = document.body.children.at(-1);
     const hover = (target = setting, name = 'pointerover', data = {}) => {
         const event = { target, clientX: 760, clientY: 480, pointerType: 'mouse', buttons: 0, ...data };
         document.fire(name, event);
     };
-    return { window, document, stationMenu, setting, label, control, menuItem, popup, tick, hover, help };
+    return { window, document, stationMenu, setting, label, control, menuItem, popup, tick, hover, help, am };
 }
 
 test('Ruhender Zeiger oeffnet ohne Icon, Klick oder Ueberschrift, auch bei deaktiviertem Feld', () => {
@@ -179,6 +180,20 @@ test('Tastaturfokus zeigt ebenfalls Hilfe; Escape und Fokusverlust schliessen', 
     document.fire('keydown', { key: 'Escape' }); assert.equal(popup.hidden, true);
     hover(); document.fire('keydown', { key: 'Escape' }); tick(1000); assert.equal(popup.hidden, true);
     document.fire('focusin', { target: control }); document.fire('focusout', { target: control }); assert.equal(popup.hidden, true);
+});
+
+test('AM-Hinweis nennt nach Empfaengerwechsel die aktuelle Filtergrenze', () => {
+    let capacity = 11998;
+    const { document, am, popup, tick, hover } = fixture(true,mode => {
+        assert.equal(mode,'AM');
+        return capacity;
+    });
+    hover(am); tick(400);
+    assert.ok(popup.textContent.includes('1 Hz–11,998 kHz'));
+    document.fire('pointerout',{target:am,relatedTarget:null});
+    capacity = 200000;
+    hover(am); tick(400);
+    assert.ok(popup.textContent.includes('1 Hz–200 kHz'));
 });
 
 test('Betriebsarten erklaeren die tatsaechlich angebotenen Filterbandbreiten', () => {

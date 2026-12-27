@@ -511,7 +511,7 @@ function setAxes() {
     });
 }
 
-async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rttySettings, hardwareBandwidth = station?.hardwareBandwidth, rxBandwidth = station?.rxBandwidth, fromList = false, byDial = false, autoFilterHz } = {}) {
+async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rttySettings, hardwareBandwidth = station?.hardwareBandwidth, rxBandwidth = station?.rxBandwidth, fromList = false, fromChart = false, byDial = false, autoFilterHz } = {}) {
     if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(MIN_HZ, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
         showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
     }
@@ -560,7 +560,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (state.playing && (state.mode === 'CW' || state.mode === 'AM')) updateReceptionPanels();
     if (previous !== state.hz || station) {
         const keepSearch = fromList || scan || dvbScan || previous === state.hz;
-        followStationBand(kind, keepSearch, scan || dvbScan, fromList);
+        followStationBand(kind, { keepSearch, scanning:scan || dvbScan, fromList, fromChart });
     }
     const from = state.pan?.hz ?? previous;
     state.pan = byDial && Math.abs(state.hz - from) < plotSpan() / 2
@@ -1114,7 +1114,7 @@ function selectDabService(sid) {
     dlsHistory.select(state.hz, sid, receiverSource());
 }
 
-async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false, rttySettings, hardwareBandwidth = station?.hardwareBandwidth, rxBandwidth = station?.rxBandwidth }) {
+async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false, fromChart = false, rttySettings, hardwareBandwidth = station?.hardwareBandwidth, rxBandwidth = station?.rxBandwidth }) {
     // Den angeklickten Skalenwert fuer Favoriten merken, auch wenn zu ihm
     // ein Rohdatensatz vorliegt. Relais-Eingaben und RTTY-Parameter erhalten.
     const choice = dialName && !station?.repeater && !station?.rtty ?
@@ -1129,7 +1129,7 @@ async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, 
         const channel = station ? station.width || (mode === 'AM' && stationWidth(station)) : width;
         autoFilterHz = rxBandwidth || station?.rtty?.bandwidthHz || channel || defaultFilterWidth(mode,hz);
     }
-    await tune(hz, { mode, station: choice, kind, fromList, hardwareBandwidth, rxBandwidth, autoFilterHz,
+    await tune(hz, { mode, station: choice, kind, fromList, fromChart, hardwareBandwidth, rxBandwidth, autoFilterHz,
         rttySettings:rttySettings ?? station?.rttySettings });
     if ((autoFilterHz || rxBandwidth) && state.mode === mode && state.hz === hz) state.bandwidthSelected = true;
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
@@ -1256,7 +1256,7 @@ function digitalStationElement(row) {
     button.disabled = row.dvb ? row.locked || row.internet : dabScanner.active;
     stationCells(button, row);
     button.addEventListener('click', () => {
-        followStationBand(null, true, false, true);
+        followStationBand(null, { keepSearch:true, fromList:true });
         stationFocusHz = state.hz;
         if (row.dvb) { dvb.select(row.service); renderStations(); layout.showPanel('video', true); }
         else selectDabService(row.service);
@@ -1398,7 +1398,7 @@ function lockSearchFilters(locked) {
     for (const id of ['station-spectrum','station-area','station-band']) $(id).disabled = locked;
 }
 
-function chooseStationBand(area, band, hz) {
+function applyStationBand(area, band, hz) {
     restoreSearchFilters();
     beforeStationSearch = null;
     $('station-search').value = '';
@@ -1406,6 +1406,10 @@ function chooseStationBand(area, band, hz) {
     setStationBands(area, band?.id);
     stationFocusHz = hz;
     radioDial?.refresh();
+}
+
+function chooseStationBand(area, band, hz) {
+    applyStationBand(area, band, hz);
     renderStations();
     persistPreferences();
 }
@@ -1424,9 +1428,14 @@ function selectStationBand(hz, mode, kind) {
     chooseStationBand(band?.group, band, hz);
 }
 
-function followStationBand(kind, keepSearch, scanning = false, fromList = false) {
-    // Senderwechsel und Feinabstimmung lassen die globale Trefferliste stehen.
+function followStationBand(kind, { keepSearch, scanning, fromList, fromChart } = {}) {
     const { hz, mode } = state;
+    // Erst die angenommene Frequenzaenderung im HF-Diagramm beendet die Suche.
+    if (fromChart && !keepSearch && beforeStationSearch) {
+        const band = stationBandAt(hz, mode, kind);
+        // tune aktualisiert die Liste nach dem neuen Spektrum und speichert die Auswahl.
+        return applyStationBand(band?.group, band, hz);
+    }
     if (beforeStationSearch && !beforeStationSearch.alternatives) {
         if (fromList && !scanning) beforeStationSearch.hit = { hz, kind };
         return;
@@ -1813,6 +1822,7 @@ function shiftHistory(deltaHz) {
 }
 
 function wireChart(canvas) {
+    const tuneChart = hz => tune(hz, { fromChart:true });
     let drag = null;
     let frame = null;
     const applyDrag = () => {
@@ -1820,7 +1830,7 @@ function wireChart(canvas) {
         if (!drag?.moved) return;
         if (drag.filter) return rfPassband.resize(drag.filter, drag.x - drag.startX);
         const hz = panFrequency(drag.hz, drag.x - drag.startX, drag.width, drag.span, drag.step);
-        if (hz !== state.hz) tune(hz);
+        if (hz !== state.hz) tuneChart(hz);
     };
     canvas.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 || drag) return;
@@ -1856,9 +1866,9 @@ function wireChart(canvas) {
             if (drag.moved) applyDrag();
             else if (drag.target) {
                 if (Math.abs(event.clientY - drag.startY) < 4) {
-                    tunePreset(drag.target);
+                    tunePreset({ ...drag.target, fromChart:true });
                 }
-            } else tune(pointFrequency(drag.center, (event.clientX - drag.left) / drag.width, drag.span));
+            } else tuneChart(pointFrequency(drag.center, (event.clientX - drag.left) / drag.width, drag.span));
         }
         drag = null; canvas.classList.remove('panning');
         if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
@@ -1867,7 +1877,7 @@ function wireChart(canvas) {
     canvas.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && drag) { event.preventDefault(); finish({ pointerId: drag.id }, true); return; }
         if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
-            event.preventDefault(); tune(state.hz + (event.key === 'ArrowRight' ? 1 : -1) * stepSize());
+            event.preventDefault(); tuneChart(state.hz + (event.key === 'ArrowRight' ? 1 : -1) * stepSize());
         }
     });
 }
@@ -2568,7 +2578,9 @@ rc28 = initRc28({
     step: delta => renderDigits.moveStep(delta),
     zoom: rfZoom.spectrum
 });
-const explanations = initReceiverHelp(document.querySelector('.controls-card'), $('settings-menu'), { enabled: preferences.controls['help-enabled'] });
+const explanations = initReceiverHelp(document.querySelector('.controls-card'), $('settings-menu'), {
+    enabled: preferences.controls['help-enabled'], filterCapacity:state.rf.capacity
+});
 $('help-enabled').addEventListener('change', () => explanations.setEnabled($('help-enabled').checked));
 radioDial = initRadioDial({
     canvas: $('radio-dial'), waterfall: $('waterfall'), toggle: $('radio-dial-enabled'), search: $('station-search'),

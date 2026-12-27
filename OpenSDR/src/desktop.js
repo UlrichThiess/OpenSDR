@@ -50,9 +50,9 @@ function workArea(screen, pointer) {
     return { top, height:screen.availHeight, left, width:screen.availWidth };
 }
 
-function geometry(node, saved, rect, minHeight, grab, event) {
+function geometry(node, saved, { rect, minHeight = 0, grab, event, restore }) {
     const size = (n,min) => Math.round(Math.max(min, Math.min(n,8192)));
-    const fallback = size(saved?.height ?? (rect.height || 300),Math.max(minHeight,160));
+    const fallback = size(saved?.height ?? (rect?.height || 300),Math.max(minHeight,160));
     function measure(width, maxHeight, maxWidth, preferredHeight) {
         const image = node.querySelector('#sstv-image, #dvb-video-gl:not([hidden])') || node.querySelector('#dvb-video');
         if (image) width = Math.min(width,maxWidth);
@@ -72,7 +72,7 @@ function geometry(node, saved, rect, minHeight, grab, event) {
         return {width,height:Math.min(height,maxHeight)};
     }
     const area = workArea(window.screen);
-    const {width,height} = measure(size(Number.isFinite(saved?.width) ? saved.width : rect.width || 400,320),
+    const {width,height} = restore || measure(size(Number.isFinite(saved?.width) ? saved.width : rect.width || 400,320),
         area ? Math.max(1,area.height-40) : 8192,area?.width || 8192);
     const x = Math.max(0,Math.min(grab?.offsetX ?? width/2,width-20));
     const y = Math.max(0,Math.min(grab?.offsetY ?? 16,48));
@@ -80,6 +80,7 @@ function geometry(node, saved, rect, minHeight, grab, event) {
     // auf einem links oder oberhalb angeordneten Monitor bleiben erhalten.
     let pointer = event;
     const position = (next, child, outerHeight) => {
+        if (restore) return restore;
         if (next) pointer = next;
         const border = child?.outerWidth ? Math.max(0,Math.min(16,(child.outerWidth-child.innerWidth)/2)) : 0;
         const bar = child?.outerHeight ? Math.max(0,Math.min(160,child.outerHeight-child.innerHeight-border)) : 36;
@@ -100,7 +101,7 @@ function geometry(node, saved, rect, minHeight, grab, event) {
             try { child.resizeTo?.(w,h); } catch { /* Der Browser kann die Groesse begrenzen. */ }
         }
         if (pip) return;
-        if (!live) place(child,position(null,child,h));
+        if (!live && !restore) place(child,position(null,child,h));
         else if (bounds) {
             const top = Math.max(bounds.top,Math.min(child.screenY,bounds.top+bounds.height-h));
             const left = bounds.width ? Math.max(bounds.left,Math.min(child.screenX,bounds.left+bounds.width-w)) : child.screenX;
@@ -169,10 +170,58 @@ function place(child, {left,top}) {
     } catch { /* Der Browser kann die Bewegung eines Pop-ups begrenzen. */ }
 }
 
+// Beim Wechsel zwischen Browserfenstern fehlt bisweilen das erste pointerover.
+// Nur einmal je Eintritt anfordern, auch wenn der Browser den Fokus verweigert.
+function wireWindowFocus(windows) {
+    let hovered;
+    function leave(win) {
+        if (win === hovered) hovered = null;
+    }
+    function activate(win) {
+        if (win.document.hasFocus()) return;
+        try { win.focus(); } catch { /* Der Browser entscheidet ueber den Fensterwechsel. */ }
+    }
+    function enter(event) {
+        const win = event.currentTarget;
+        if (!windows.size || !win || win === hovered || event.buttons || event.pointerType !== 'mouse') return;
+        if (event.type === 'pointerover' && event.relatedTarget) return;
+        hovered = win;
+        activate(win);
+    }
+    workspaceOn(window,'pointerover',enter,true);
+    workspaceOn(window,'pointermove',enter,true);
+    workspaceOn(window,'pointerout',event=>{
+        if (!event.relatedTarget && event.pointerType==='mouse') leave(event.currentTarget);
+    },true);
+    workspaceOn(window,'keydown',event=>{
+        // Ein echter Tastendruck kann den zuvor abgewiesenen Wechsel erlauben.
+        const win = hovered;
+        if (!win || win === event.currentTarget || win.closed || !event.isTrusted ||
+            event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+        // Die erste Navigationstaste wurde noch an das bisherige Fenster geliefert.
+        // Nur OpenSDR-Diagramme ansprechen, ohne Texteingaben oder Menues umzuleiten.
+        if (event.target?.isContentEditable || event.target?.closest?.('input, textarea, select, [role="textbox"]')) return;
+        const overlay = 'dialog[open]:not(.muf-dialog), .plot-menu:not([hidden]), #band-picker:not([hidden]), #settings-menu:not([hidden])';
+        if (win.document.querySelector(overlay) || event.currentTarget.document.querySelector(overlay)) return;
+        if (!event.repeat) activate(win);
+        if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','+','=','-'].includes(event.key)) return;
+        const target = win.document.querySelector('#spectrum:hover, #waterfall:hover, .muf-view:hover canvas[tabindex]');
+        if (!target) return;
+        target.focus({preventScroll:true});
+        const key = new win.KeyboardEvent('keydown',{key:event.key,code:event.code,shiftKey:event.shiftKey,
+            repeat:event.repeat,bubbles:true,cancelable:true});
+        if (!target.dispatchEvent(key)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    },true);
+    return leave;
+}
+
 // Ein leeres Fenster derselben Herkunft erhaelt nur die vorhandene Ansicht.
 // Keine zweite App starten, keine Audio-, USB- oder Decoderinstanzen kopieren.
 export function createDesktop({ report, canSave }) {
-    const windows = new Map(), pending = new Map();
+    const windows = new Map(), pending = new Map(), suspended = new Map();
     const stored = readLocal(storageKey);
     // Aus frueheren Versionen ausschliesslich die Groessen uebernehmen.
     const sizes = {};
@@ -187,11 +236,7 @@ export function createDesktop({ report, canSave }) {
             pointer = {screenX:event.screenX,screenY:event.screenY};
         }
     },true);
-    workspaceOn(window,'pointerover',event=>{
-        const win = event.currentTarget;
-        if (event.relatedTarget || event.pointerType!=='mouse' || event.buttons || win.document.hasFocus()) return;
-        try { win.focus(); } catch { /* Der Browser entscheidet ueber den Fensterwechsel. */ }
-    },true);
+    const forgetFocus = wireWindowFocus(windows);
 
     function dock(id, close = true) {
         pending.delete(id);
@@ -200,6 +245,8 @@ export function createDesktop({ report, canSave }) {
         windows.delete(id);
         const {child,node,slot,changed,leave,remember,timer} = item;
         item.moving?.stop();
+        forgetFocus(child);
+        if (!windows.size) forgetFocus(window);
         clearInterval(timer);
         remember();
         leave();
@@ -212,16 +259,27 @@ export function createDesktop({ report, canSave }) {
         if (close && !child.closed) child.close();
     }
 
+    // Nur automatisch ausgeblendete Fenster in dieser Sitzung zurueckholen.
+    // Das Schliessen per Titelleiste ruft direkt dock() auf.
+    function suspend(id) {
+        const item = windows.get(id);
+        if (item && !item.child.closed) {
+            const {child,pip} = item;
+            suspended.set(id,{left:child.screenX,top:child.screenY,
+                width:child.innerWidth,height:child.innerHeight,pip});
+        }
+        dock(id);
+    }
+
     function mount(id,node,name,changed,child,pip,moving,fit) {
         const doc = child.document;
         doc.documentElement.lang = document.documentElement.lang;
-        if (!pip) child.opener = null;
         const title = document.createElement('title');
         title.textContent = name+' · OpenSDR';
         doc.head.append(title);
         let frame, pendingStyles = 0, lastWidth, lastHeight;
         const scheduleFit = (live = false) => {
-            if (pendingStyles || frame!=null || child.closed || windows.get(id)?.doc!==doc) return;
+            if (!fit || pendingStyles || frame!=null || child.closed || windows.get(id)?.doc!==doc) return;
             frame = child.requestAnimationFrame?.(()=>{
                 frame = null;
                 if (child.closed || windows.get(id)?.doc!==doc || doc.fullscreenElement) return;
@@ -266,6 +324,8 @@ export function createDesktop({ report, canSave }) {
         let formats, controls;
         const refit = () => scheduleFit(true);
         const leave = () => {
+            // Nur solange das Fenster OpenSDR zeigt, bleibt der Oeffner fuer window.focus() erhalten.
+            if (!pip && !child.closed && child.opener === window) child.opener = null;
             formats?.disconnect();
             controls?.disconnect();
             child.removeEventListener('resize',refit);
@@ -277,7 +337,8 @@ export function createDesktop({ report, canSave }) {
             else remember();
         },1000);
         node.before(slot);
-        windows.set(id,{child,doc,node,slot,changed,leave,remember,timer,moving});
+        windows.set(id,{child,doc,node,slot,changed,leave,remember,timer,moving,pip});
+        suspended.delete(id);
         child.addEventListener('pagehide',release,{once:true});
         child.addEventListener('contextmenu',event=>event.preventDefault(),true);
         child.addEventListener('resize',remember);
@@ -304,18 +365,19 @@ export function createDesktop({ report, canSave }) {
         }
     }
 
-    async function open(id,node,name,event,rect,minHeight,changed,grab) {
+    async function show(id,node,name,changed,options) {
         if (windows.has(id) || pending.has(id)) return;
+        const {event,restore} = options;
         const token = {};
         pending.set(id,token);
         let child, moving;
         try {
-            const {width,height,position,fit} = geometry(node,sizes[id],rect,minHeight,grab,event);
+            const {width,height,position,fit} = geometry(node,sizes[id],options);
             const {left,top} = position(event);
-            const pip = event.shiftKey && window.documentPictureInPicture;
-            if (!pip && (event.buttons & 1)) moving = followPointer(event,position,()=>dock(id));
+            const pip = (restore?.pip ?? event?.shiftKey) && window.documentPictureInPicture;
+            if (!pip && (event?.buttons & 1)) moving = followPointer(event,position,()=>dock(id));
             // Direkt beim Grenzuebertritt oeffnen, solange die Mausgeste aktiv ist.
-            child = pip ? await pip.requestWindow({width,height,preferInitialWindowPlacement:true}) :
+            child = pip ? await pip.requestWindow({width,height,preferInitialWindowPlacement:!restore}) :
                 window.open('','_blank',`popup=yes,width=${width},height=${height},left=${left},top=${top}`);
             if (!child || child.closed) throw Error('popup');
             if (pending.get(id)!==token || node.hidden || (id==='map' && !node.open)) {
@@ -324,7 +386,9 @@ export function createDesktop({ report, canSave }) {
                 return;
             }
             if (!pip) place(child,position(event,child));
-            mount(id,node,name,changed,child,Boolean(pip),moving,fit);
+            // Nur Bildfenster nach dem Neustart wieder dem Seitenverhaeltnis anpassen.
+            const resize = !restore || id==='sstv' || id==='video';
+            mount(id,node,name,changed,child,Boolean(pip),moving,resize ? fit : null);
         } catch {
             moving?.stop();
             if (windows.has(id)) dock(id);
@@ -335,7 +399,17 @@ export function createDesktop({ report, canSave }) {
         }
     }
 
+    function open(id,node,name,event,rect,minHeight,changed,grab) {
+        return show(id,node,name,changed,{event,rect,minHeight,grab});
+    }
+
+    function resume(id,node,name,changed) {
+        const restore = suspended.get(id);
+        if (restore) return show(id,node,name,changed,{restore});
+    }
+
     function closeAll(reset = false) {
+        suspended.clear();
         pending.clear();
         for (const id of [...windows.keys()]) dock(id);
         if (reset) {
@@ -345,7 +419,7 @@ export function createDesktop({ report, canSave }) {
     }
     window.addEventListener('pagehide',()=>closeAll());
     return {
-        open, dock, closeAll, has:id=>windows.has(id),
+        open, dock, suspend, resume, closeAll, has:id=>windows.has(id),
         get mapDetached() { return !!sizes.mapDetached; },
         set mapDetached(value) {
             if (value===!!sizes.mapDetached) return;

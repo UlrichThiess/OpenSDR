@@ -99,7 +99,9 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
     for (const layer of layers) layer.style={setProperty(name,value){this[name]=value;}};
     rfPassband.refresh();
     const context = { rfPassband, wirePointerDrag, state:{hz}, plotCenter:()=>hz, plotSpan:()=>30000, stepSize:()=>10,
-        radioDial:{target:(x,y)=>y>.8 ? 'Station' : null}, tunePreset:v=>tuned.push(v), tune:v=>tuned.push(v),
+        radioDial:{target:(x,y)=>y>.8 ? {dialName:'Station'} : null},
+        tunePreset:preset=>{ assert.equal(preset.fromChart,true); tuned.push(preset.dialName); },
+        tune:(v,options)=>{ assert.equal(options.fromChart,true); tuned.push(v); },
         panFrequency:()=>hz+100, pointFrequency:()=>hz+200, workspaceFrame:fn=>{fn();return 1;}, cancelWorkspaceFrame(){} };
     const connect = vm.runInNewContext(wire+'\nwireChart',context);
     charts.forEach(connect);
@@ -136,6 +138,10 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
         window.fire('pointerup',{clientX,clientY:120});
     }
     assert.deepEqual(tuned.slice(-3),[7097000,7100000,7103000]);
+    context.stepSize = ()=>100;
+    spectrum.fire('keydown',{key:'ArrowRight'});
+    waterfall.fire('keydown',{key:'ArrowLeft'});
+    assert.deepEqual(tuned.slice(-2),[hz+100,hz-100]);
     assert.deepEqual(changes,['9800','auto','3000']);
     assert.deepEqual(saved,['3000']);
 }));

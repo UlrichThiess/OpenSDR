@@ -262,7 +262,7 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
         wireBandPicker(trigger,popup,read,select) { assert.equal(trigger,button); options=read; pick=select; return () => opens++; },
         renderStations() { renders++; }, persistPreferences() { saves++; },
         changeMode(mode) { state.mode=mode; $('sample-rate').value='1024000'; },
-        tune(hz,{kind}) { state.hz=hz; calls.push([hz,kind]); app.followStationBand(kind,false); }
+        tune(hz,{kind}) { state.hz=hz; calls.push([hz,kind]); app.followStationBand(kind); }
     });
     app.updateStationBands();
     assert.equal(button.textContent,'Band wählen …');
@@ -327,9 +327,9 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
     assert.equal(state.hz,1650000000);
     assert.ok(state.hz<=MAX_HZ);
     state.hz=439e6;
-    app.followStationBand(null,false);
+    app.followStationBand(null);
     assert.equal(button.value,'uhf');
     state.hz=145e6;
-    app.followStationBand(null,false);
+    app.followStationBand(null);
     assert.equal(button.value,'ham-2');
 });

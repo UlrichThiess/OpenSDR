@@ -236,19 +236,25 @@ test('Kontextmenue behaelt in allen Betriebsarten dieselben Filterbreiten und ge
     assert.ok(!input.options.find(o=>o.value==='3600').disabled);
 });
 
-test('LSB und USB verwenden die breiteste Sprachvorgabe, AM behaelt seine Senderbreite',()=>{
+test('Wechsel von LSB und USB zu AM stellt von 3,6 auf 6 kHz um und beruecksichtigt Senderbreiten',()=>{
     const input=Object.assign(field(),{id:'bandwidth'});
     const ssb=[1800,2400,3000,3600];
     const am=[3600,6000,9000,10000];
     for (const mode of ['USB','LSB','AM']) {
-        const auto=mode==='AM' ? 3600 : ssb.at(-1);
+        const auto=mode==='AM' ? 6000 : ssb.at(-1);
         assert.equal(selectBandwidth(input,mode,7100000),auto);
-        assert.equal(input.options[0].textContent,'Auto (3,6 kHz)');
+        assert.equal(input.options[0].textContent,mode==='AM' ? 'Auto (6 kHz)' : 'Auto (3,6 kHz)');
         for (const [label,values] of [['SSB',ssb],['AM',am]]) {
             assert.deepEqual(input.options.filter(o=>o.textContent.includes(label)).map(o=>Number(o.value)),values);
         }
         assert.equal(selectBandwidth(input,mode,7100000,1800),1800);
         assert.equal(setFilterWidth(input,'auto'),auto);
+    }
+    for (const kiwi of [false,true]) for (const mode of ['USB','LSB']) {
+        assert.equal(selectBandwidth(input,mode,7100000,2400,kiwi),2400);
+        assert.equal(selectBandwidth(input,'AM',7100000,null,kiwi),6000);
+        assert.equal(input.value,'auto');
+        assert.equal(selectBandwidth(input,mode,7100000,null,kiwi),3600);
     }
     assert.equal(selectBandwidth(input,'AM',7200000,null,false,Infinity,9000),9000);
     assert.equal(selectBandwidth(input,'LSB',7100000,null,false,5000),2500);
@@ -267,8 +273,19 @@ test('Freie Breiten bleiben im Menue und in Favoriten nutzbar, Auto entfernt nur
             assert.equal(menu.options.at(-1).value,'custom');
         }
         assert.equal(normalizeFavorites([{mode,hz:7100000,name:'Manuell',rxBandwidth:width}])[0].rxBandwidth,width);
-        assert.equal(setFilterWidth(input,'auto'),3600);
+        assert.equal(setFilterWidth(input,'auto'),mode==='AM' ? 6000 : 3600);
         assert.ok(!input.options.some(item=>Number(item.value)===width));
+    }
+});
+
+test('Bei AM begrenzt nur die verfuegbare Empfangsbreite die freie Eingabe',()=>{
+    const input=Object.assign(field(),{id:'bandwidth'});
+    for (const [kiwi,capacity] of [[false,200000],[false,1024000],[false,8000000],[true,11998],[true,19998]]) {
+        selectBandwidth(input,'AM',7100000,null,kiwi,capacity);
+        assert.equal(input.filterRange.max,capacity);
+        assert.equal(setFilterWidth(input,capacity-1),capacity-1);
+        assert.equal(setFilterWidth(input,capacity+1),capacity);
+        assert.equal(setFilterWidth(input,'auto'),6000);
     }
 });
 

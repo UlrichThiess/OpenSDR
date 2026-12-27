@@ -17,7 +17,7 @@ for (const [name,widths] of [
     for (const width of widths) labels.set(width, labels.has(width) ? labels.get(width)+' / '+name : name);
 }
 const presets = [...labels].sort(([a],[b])=>a-b);
-const defaults = { WBFM:150000, NBFM:12500, AM:3600, USB:receiverBandwidths.USB.at(-1), LSB:receiverBandwidths.LSB.at(-1), CW:600,
+const defaults = { WBFM:150000, NBFM:12500, AM:6000, USB:receiverBandwidths.USB.at(-1), LSB:receiverBandwidths.LSB.at(-1), CW:600,
     DCF77:dcfWidth, DGNSS:dgnssWidth, DAB:1536000, DVB:8000000 };
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits:6 });
 

@@ -41,8 +41,8 @@ export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate 
     const channel = (mode = state.mode, width = filterWidth(software), hz = state.hz) =>
         channelSpan(mode === 'SSTV' ? sstvScheme(hz) : mode, width || 0);
     const kiwi = () => $('source').value.startsWith('kiwi:');
-    function capacity() {
-        if (kiwi()) return kiwiFilterSpan(state.mode, kiwiRate(), Number($('cw-tone').value));
+    function capacity(mode = state.mode) {
+        if (kiwi()) return kiwiFilterSpan(mode, kiwiRate(), Number($('cw-tone').value));
         const sample = automatic() ? Number(rates().at(-1)) : Number(rate.value);
         const filter = bypass() ? Infinity : Number(receiver.value) || hardwareWidths(kind()).at(-1);
         return Math.min(sample,filter);

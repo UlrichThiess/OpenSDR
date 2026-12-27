@@ -504,18 +504,19 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
         });
         panel.append(resize);
     }
+    function desktopChanged(id) {
+        setCollapsed(id,collapsed[id]);
+        panels[id].dispatchEvent?.(new Event('paneldockend'));
+        updateZones();
+        if (desktop.has(id)) announcement.textContent = definitions[id][1]+' · OpenSDR';
+    }
     function detachDrag(event) {
         if (!drag.active || drag.pointerType==='touch' || !detachAtPointer(event)) return false;
         const {panel,name,offsetX,offsetY} = drag, id = panel.dataset.panel;
         const rect = panel.getBoundingClientRect();
         // Erst den Ursprungsplatz wiederherstellen, auch wenn Pop-ups gesperrt sind.
         finishDrag(true);
-        desktop.open(id,panel,name,event,rect,panelMinHeight(id,panel),()=>{
-            setCollapsed(id,collapsed[id]);
-            panel.dispatchEvent?.(new Event('paneldockend'));
-            updateZones();
-            if (desktop.has(id)) announcement.textContent = name+' · OpenSDR';
-        },{offsetX,offsetY});
+        desktop.open(id,panel,name,event,rect,panelMinHeight(id,panel),()=>desktopChanged(id),{offsetX,offsetY});
         return true;
     }
     const releaseDrag = (event) => {
@@ -605,8 +606,12 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
         if (!changes.length) return;
         if (drag && changes.includes(drag.panel.dataset.panel)) finishDrag(true);
         for (const id of changes) {
-            if (!visibility[id]) desktop.dock(id);
+            if (!visibility[id]) {
+                if (playing) desktop.dock(id);
+                else desktop.suspend(id);
+            }
             panels[id].hidden = !visibility[id];
+            if (visibility[id]) desktop.resume(id,panels[id],definitions[id][1],()=>desktopChanged(id));
         }
         updateZones();
         if (pendingReveal && !panels[pendingReveal.id].hidden) {

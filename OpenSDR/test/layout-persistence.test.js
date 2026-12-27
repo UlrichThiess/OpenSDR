@@ -508,7 +508,7 @@ function desktopFixture(state) {
         doc.documentElement = new Element('html');
         doc.getElementById = id=>doc.body.querySelector('#'+id);
         doc.defaultView = win;
-        Object.assign(win,{document:doc,screenX:1500,screenY:70,innerWidth:652,innerHeight:501,
+        Object.assign(win,{document:doc,opener:window,screenX:1500,screenY:70,innerWidth:652,innerHeight:501,
             outerWidth:656,outerHeight:545,moves:[],
             moveTo(left,top) { this.moves.push([left,top]); this.screenX=left; this.screenY=top; },
             close() { this.closed = true; this.fire('pagehide'); }});
@@ -849,14 +849,22 @@ test('Maus aktiviert nur beim Eintritt in Tab und Popup das betreffende Fenster'
             let count = 0;
             win.focus = ()=>count++;
             doc.hasFocus = ()=>false;
-            const enter = extra=>win.fire('pointerover',{currentTarget:win,pointerType:'mouse',...extra});
+            const enter = extra=>win.fire('pointerover',{type:'pointerover',currentTarget:win,pointerType:'mouse',...extra});
             win.document = doc;
             for (const extra of [{relatedTarget:doc.body},{pointerType:'touch'},{buttons:1}]) enter(extra);
             assert.equal(count,0);
             enter({});
-            doc.hasFocus = ()=>true;
-            enter({});
             assert.equal(count,1);
+            const move = ()=>win.fire('pointermove',{currentTarget:win,pointerType:'mouse'});
+            move();
+            assert.equal(count,1,'Kein erneuter Versuch bei jeder Bewegung');
+            win.fire('pointerout',{currentTarget:win,pointerType:'mouse'});
+            move();
+            assert.equal(count,2,'Auch bei fehlendem pointerover');
+            doc.hasFocus = ()=>true;
+            win.fire('pointerout',{currentTarget:win,pointerType:'mouse'});
+            enter({});
+            assert.equal(count,2);
         }
     });
 });
@@ -917,5 +925,124 @@ test('DVB und SSTV passen Bild und Rahmen bei Breiten-, Hoehen- und Formatwechse
         assert.equal(child.screenY,20);
         child.close();
         assert.equal(changed,null);
+    });
+});
+
+test('Nach dem Stopp erscheinen nur automatisch geschlossene Fenster an ihrer letzten Desktopposition',()=>{
+    fixture(memory(),state=>{
+        const opened = desktopFixture(state), {layout,panels} = state;
+        layout.setReception('SSTV',true,false);
+        const before = layout.snapshot();
+        for (const id of ['sstv','receiver']) {
+            mouseDrag(state,'main',id).fire('pointerup',{buttons:0,clientX:-7,screenX:100,screenY:140});
+        }
+        assert.equal(opened.length,2);
+        Object.assign(opened[0].child,{screenX:-871,screenY:250,innerWidth:460,innerHeight:440});
+        Object.assign(opened[1].child,{screenX:105,screenY:-670,innerWidth:505,innerHeight:610});
+        layout.setReception('SSTV',false,false);
+        layout.setReception('SSTV',false,false);
+        assert.ok(opened.every(entry=>entry.child.closed));
+        assert.ok(panels.sstv.hidden && panels.receiver.hidden);
+        layout.setReception('SSTV',true,false);
+        layout.setReception('SSTV',true,false);
+        assert.equal(opened.length,4);
+        const receiver = opened[2], sstv = opened[3];
+        assert.match(receiver.features,/width=505,height=610,left=105,top=-670/);
+        assert.match(sstv.features,/width=460,height=440,left=-871,top=250/);
+        assert.deepEqual(sstv.child.moves,[[-871,250]]);
+        assert.equal(panels.receiver.parentElement,receiver.child.document.body);
+        assert.equal(panels.sstv.parentElement,sstv.child.document.body);
+        assert.deepEqual(layout.snapshot(),before);
+        sstv.child.close();
+        layout.setReception('SSTV',false,false);
+        layout.setReception('SSTV',true,false);
+        assert.equal(opened.length,5);
+        assert.equal(layout.desktop.has('sstv'),false);
+        assert.equal(layout.desktop.has('receiver'),true);
+        layout.setReception('SSTV',false,false);
+        layout.reset();
+        layout.setReception('SSTV',true,false);
+        assert.equal(opened.length,5);
+    });
+});
+
+test('Alle Fenster behaelt Bildfenster, nach automatischem Ausblenden bleibt die Position auch beim Anpassen des Bildes erhalten',()=>{
+    for (const [mode,id] of [['SSTV','sstv'],['DVB','video']]) fixture(memory(),state=>{
+        const opened = sizedDesktop(state,{availHeight:900,availWidth:1600,availTop:20});
+        const {layout,panels} = state, panel = panels[id], canvas = new Element('canvas');
+        Object.assign(canvas,{id:id==='video'?'dvb-video':'sstv-image',width:320,height:180});
+        panel.querySelector('.panel-content').append(canvas);
+        Object.defineProperty(panel,'scrollHeight',{get(){
+            return Math.round(parseFloat(panel.style['--desktop-width'])*canvas.height/canvas.width)+80;
+        }});
+        layout.setReception(mode,true,true);
+        mouseDrag(state,'side',id).fire('pointerup',{buttons:0,clientX:1300,screenX:1300,screenY:300});
+        const original = opened[0].child;
+        original.fit();
+        original.moveTo(163,120);
+        layout.setReception(mode,false,true);
+        assert.equal(panel.parentElement,original.document.body);
+        layout.setReception(mode,false,false);
+        assert.ok(original.closed);
+        layout.setReception(mode,true,false);
+        const child = opened[1].child;
+        child.fit();
+        assert.deepEqual(child.sizes,[[656,491]]);
+        assert.deepEqual([child.screenX,child.screenY],[163,120]);
+        assert.equal(panel.parentElement,child.document.body);
+    });
+});
+
+test('Keine unpassenden Fenster beim Start, bei gesperrtem Popup bleibt das Original im Tab',()=>{
+    fixture(memory(),state=>{
+        const opened = desktopFixture(state), {layout,panels,window} = state;
+        layout.setReception('RTTY',true,false);
+        mouseDrag(state,'main','rtty').fire('pointerup',{buttons:0,clientX:-7});
+        layout.setReception('RTTY',false,false);
+        layout.setReception('USB',true,false);
+        assert.equal(opened.length,1);
+        assert.ok(panels.rtty.hidden);
+        let requests=0;
+        const open = window.open;
+        window.open=()=>{requests++;return null;};
+        layout.setReception('RTTY',true,false);
+        assert.equal(requests,1);
+        assert.ok(!panels.rtty.hidden && !layout.desktop.has('rtty'));
+        assert.equal(panels.rtty.parentElement,state.root.querySelector('.dock-side'));
+        window.open = open;
+        layout.setReception('RTTY',false,false);
+        layout.setReception('RTTY',true,false);
+        assert.equal(panels.rtty.parentElement,opened[1].child.document.body);
+    });
+});
+
+test('Bei abgelehntem Fensterfokus erreicht die erste Pfeiltaste das Diagramm unter der Maus',()=>{
+    fixture(memory(),state=>{
+        const opened=desktopFixture(state), {window,root,layout}=state;
+        mouseDrag(state,'main','spectrum').fire('pointerup',{buttons:0,clientX:-7});
+        const win = opened[0].child;
+        assert.equal(win.opener,window);
+        window.document = root;
+        let requests = 0, forwarded = 0, prevented = 0;
+        win.focus = ()=>requests++;
+        win.document.hasFocus = ()=>false;
+        win.KeyboardEvent = class { constructor(type,values) {Object.assign(this,values,{type});} };
+        win.document.querySelector = selector=>selector.includes('#spectrum:hover') ? {
+            focus(){}, dispatchEvent(event) { assert.equal(event.key,'ArrowRight'); forwarded++; return false; }
+        } : null;
+        win.fire('pointermove',{currentTarget:win,pointerType:'mouse'});
+        const press = extra=>window.fire('keydown',{currentTarget:window,isTrusted:true,key:'ArrowRight',
+            preventDefault(){prevented++;},stopImmediatePropagation(){},...extra});
+        press({});
+        assert.equal(requests,2);
+        assert.equal(forwarded,1);
+        assert.equal(prevented,1);
+        press({ctrlKey:true});
+        press({target:new Element('input')});
+        press({isTrusted:false});
+        layout.desktop.dock('spectrum');
+        assert.equal(win.opener,null);
+        press({});
+        assert.equal(forwarded,1);
     });
 });
