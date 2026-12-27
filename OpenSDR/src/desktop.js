@@ -186,7 +186,9 @@ function wireWindowFocus(windows) {
         if (!windows.size || !win || win === hovered || event.buttons || event.pointerType !== 'mouse') return;
         if (event.type === 'pointerover' && event.relatedTarget) return;
         hovered = win;
-        activate(win);
+        // Die optionale Erweiterung prueft nach 150 ms erneut die Position.
+        // Ein sofortiges focus() wuerde schon beim Ueberqueren ausloesen.
+        if (win.document.documentElement?.dataset?.opensdrFocus !== 'extension') activate(win);
     }
     workspaceOn(window,'pointerover',enter,true);
     workspaceOn(window,'pointermove',enter,true);
@@ -378,7 +380,7 @@ export function createDesktop({ report, canSave }) {
             if (!pip && (event?.buttons & 1)) moving = followPointer(event,position,()=>dock(id));
             // Direkt beim Grenzuebertritt oeffnen, solange die Mausgeste aktiv ist.
             child = pip ? await pip.requestWindow({width,height,preferInitialWindowPlacement:!restore}) :
-                window.open('','_blank',`popup=yes,width=${width},height=${height},left=${left},top=${top}`);
+                window.open('about:blank','_blank',`popup=yes,width=${width},height=${height},left=${left},top=${top}`);
             if (!child || child.closed) throw Error('popup');
             if (pending.get(id)!==token || node.hidden || (id==='map' && !node.open)) {
                 moving?.stop();

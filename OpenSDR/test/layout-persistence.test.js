@@ -532,6 +532,7 @@ test('Am Innenrand andocken, erst ausserhalb auskoppeln, Original samt Zustand z
         fire('pointerup',{buttons:0,clientX:1290,screenX:1500,screenY:250});
         assert.equal(opened.length,1);
         const {child,features}=opened[0];
+        assert.equal(opened[0].url,'about:blank');
         assert.match(features,/popup=yes/);
         assert.equal(panel.parentElement,child.document.body);
         assert.equal(panel.querySelector('.panel-content').hidden,false);
@@ -866,6 +867,25 @@ test('Maus aktiviert nur beim Eintritt in Tab und Popup das betreffende Fenster'
             enter({});
             assert.equal(count,2);
         }
+    });
+});
+
+test('Mit Chrome-Erweiterung wird die Wartezeit nicht durch einen sofortigen Fokuswechsel umgangen',()=>{
+    fixture(memory(),state=>{
+        const opened = desktopFixture(state);
+        mouseDrag(state,'main','spectrum').fire('pointerup',{buttons:0,clientX:-7});
+        const win = opened[0].child;
+        let calls = 0;
+        win.document.hasFocus = ()=>false;
+        win.focus = ()=>calls++;
+        win.document.documentElement.dataset.opensdrFocus = 'extension';
+        const event = {type:'pointerover',currentTarget:win,pointerType:'mouse',buttons:0};
+        win.fire('pointerover',event);
+        assert.equal(calls,0);
+        win.fire('pointerout',{...event,relatedTarget:null});
+        delete win.document.documentElement.dataset.opensdrFocus;
+        win.fire('pointerover',event);
+        assert.equal(calls,1);
     });
 });
 

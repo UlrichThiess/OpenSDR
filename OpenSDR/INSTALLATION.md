@@ -22,6 +22,21 @@ open -a "Google Chrome" "$HOME/OpenSDR/OpenSDR/index.html"
 
 Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für lokalen USB-Empfang einen kompatiblen RTL2832U-Stick anschließen, die Quelle **USB** wählen und **Empfang starten** drücken und den Stick im Browser freigeben. OpenSDR unterstützt außerdem den [**SDRplay RSPduo**](RSP.md). Für SDRplay die Anwendung unbedingt über HTTPS oder den lokalen Startserver öffnen; direktes Öffnen als `file://` genügt für Worker und Firmware nicht.
 
+## Chrome-Erweiterung für den Fensterfokus
+
+**OpenSDR Fensterfokus** ist optional. Nach 150 ms über dem Inhalt eines OpenSDR-Fensters holt Chrome dieses nach vorne. Das funktioniert in beide Richtungen zwischen dem Hauptfenster und regulär ausgelagerten Fenstern, einschließlich der Weltkarte. Beim Ziehen mit gedrückter Maustaste bleibt der Fokus unverändert.
+
+1. In Chrome `chrome://extensions` in die Adresszeile eingeben.
+2. Oben rechts **Entwicklermodus** einschalten und **Entpackte Erweiterung laden** wählen.
+3. Im Hauptverzeichnis des Projekts den Ordner [chrome-extension](../chrome-extension) auswählen. Er enthält direkt die Datei `manifest.json`. Auf dem Mac öffnet **⌘⇧G** im Auswahldialog die Pfadeingabe. Bei der oben beschriebenen Installation lautet der Pfad `~/OpenSDR/chrome-extension`.
+4. Den OpenSDR-Tab mit **⌘⇧R** neu laden und die separaten Fenster erneut öffnen. Die Erweiterung bleibt an ihrem Speicherort installiert. Der Ordner muss dort erhalten bleiben.
+
+**Funktionstest** – Die Senderliste ohne Umschalttaste aus dem Tab ziehen. Das Hauptfenster und die Liste nebeneinander anordnen. Die Maus ohne Klick abwechselnd über beide Fenster bewegen und jeweils kurz stehen lassen. Die Aktivierung gilt für den Seiteninhalt. Über der Browserleiste oder einem fremden Tab erfolgt kein Wechsel. Für das besondere Vordergrundfenster mit Umschalttaste entscheidet Chrome über den Fokus.
+
+Die Erweiterung prüft die Adresse und die OpenSDR-Bedienelemente. Sie unterstützt die App auf `https://opensdr.io/OpenSDR/` (auch mit www), die lokalen Startserver unter `127.0.0.1` und `localhost` auf Port 4173 oder 5173 sowie direkt geöffnete Dateien mit der Endung `/OpenSDR/index.html`. Nur für den direkten Dateistart ist unter **Details → Zugriff auf Datei-URLs zulassen** eine zusätzliche Freigabe erforderlich. Die Erweiterung braucht keinen Zugriff auf den Browserverlauf, speichert keine Daten und sendet nichts an externe Server.
+
+Nach Änderungen an der Erweiterung unter `chrome://extensions` bei **OpenSDR Fensterfokus** das Symbol **Neu laden** anklicken. Danach Schritt 4 wiederholen. Zum Abschalten die Erweiterung dort deaktivieren und OpenSDR neu laden.
+
 ## KiwiSDR ohne eigene Hardware
 
 OpenSDR 2.6.0 benötigt für KiwiSDR nur einen Browser und eine Internetverbindung. Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Für die Webseite genügt statisches Hosting. Ein Vermittlungsdienst entfällt.
