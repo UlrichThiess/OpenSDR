@@ -753,3 +753,100 @@ test('Umschalt oeffnet das Vordergrundfenster schon am Tab-Rand, Touch bleibt im
         assert.equal(opened.length,0);
     });
 });
+
+function sizedDesktop(state, screen) {
+    const opened = desktopFixture(state), open = state.window.open;
+    state.window.screen = screen;
+    state.window.open = (...args) => {
+        const child = open(...args);
+        return Object.assign(child, {
+            screen, sizes: [],
+            requestAnimationFrame(fn) { this.fit = fn; return 1; },
+            resizeTo(width,height) {
+                this.sizes.push([width,height]);
+                this.innerHeight += height-this.outerHeight;
+                this.outerHeight = height;
+            }
+        });
+    };
+    return opened;
+}
+
+test('Beim Auskoppeln zaehlt der aufgeklappte Inhalt bei Zielbreite, auch nach einer manuellen Groessenaenderung', () => {
+    const storage = memory();
+    storage.setItem('opensdr-desktop-v1',JSON.stringify({receiver:{width:520,height:790}}));
+    fixture(storage,state=>{
+        const opened = sizedDesktop(state,{availHeight:900,availTop:25,availWidth:1600});
+        const panel = state.panels.receiver, before = state.layout.snapshot();
+        assert.equal(panel.querySelector('.panel-content').hidden,true);
+        const widths = [];
+        let required = 236;
+        Object.defineProperty(panel,'scrollHeight',{ get() {
+            if (!panel.classList.contains('desktop-sizing')) return 32;
+            widths.push(panel.style['--desktop-width']);
+            return required;
+        } });
+        const drop = () => mouseDrag(state,'side','receiver').fire('pointerup',{buttons:0,clientX:1300,screenX:1300,screenY:880});
+        drop();
+        const {child,features} = opened[0];
+        assert.match(features,/width=520,height=236,.*top=649/);
+        required = 274;
+        child.fit();
+        assert.deepEqual(widths,['520px','652px']);
+        assert.deepEqual(child.sizes,[[656,318]]);
+        assert.equal(child.screenY,607);
+        assert.equal(child.screenY+child.outerHeight,925);
+        assert.equal(panel.classList.contains('desktop-sizing'),false);
+        assert.equal(panel.style['--desktop-width'],undefined);
+        child.innerHeight = 620;
+        child.fire('resize');
+        assert.equal(child.sizes.length,1);
+        child.close();
+        assert.equal(panel.querySelector('.panel-content').hidden,true);
+        required = 126;
+        drop();
+        assert.match(opened[1].features,/width=652,height=126,/);
+        assert.deepEqual(state.layout.snapshot(),before);
+    });
+});
+
+test('Lange Listen passen samt Rahmen auf den Zielmonitor, auch links und oberhalb des Hauptbildschirms', () => {
+    fixture(memory(),state=>{
+        const opened = sizedDesktop(state,{availHeight:920,availTop:28,availWidth:1600});
+        const panel = state.panels.stations;
+        panel.scrollHeight = 244;
+        const list = new Element();
+        Object.assign(list,{className:'station-list',scrollHeight:1890,scrollTop:87});
+        panel.querySelector('.panel-content').append(list);
+        const drag = mouseDrag(state,'side','stations');
+        drag.fire('pointermove',{clientX:-50,screenX:-70,screenY:-90});
+        const {child,features} = opened[0];
+        assert.match(features,/height=880,/);
+        child.screen = {availLeft:-1280,availWidth:1280,availTop:-780,availHeight:720};
+        child.fit();
+        assert.deepEqual(child.sizes,[[656,720]]);
+        assert.equal(child.screenY,-780);
+        assert.ok(child.screenX<0);
+        assert.equal(list.scrollTop,87);
+        child.screen = {availLeft:-1280,availWidth:1280,availTop:-800,availHeight:750};
+        drag.fire('pointerup',{buttons:0,screenX:-340,screenY:-400});
+        child.fit();
+        assert.deepEqual(child.sizes.at(-1),[656,750]);
+        assert.equal(child.screenY,-800);
+        child.close();
+        child.fit();
+        assert.equal(child.sizes.length,2);
+    });
+});
+
+test('Vordergrundfenster fordert die Inhaltshoehe schon bei der ersten Mausgeste an',()=>{
+    fixture(memory(),state=>{
+        let requested;
+        state.window.screen = {availTop:25,availHeight:840};
+        state.window.documentPictureInPicture = {requestWindow(options) { requested = options; return new Promise(()=>{}); }};
+        state.panels.presets.scrollHeight = 137;
+        mouseDrag(state,'side','presets').fire('pointermove',{clientY:-2,shiftKey:true});
+        assert.equal(requested.height,137);
+        assert.equal(requested.preferInitialWindowPlacement,true);
+    });
+});

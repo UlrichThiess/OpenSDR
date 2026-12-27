@@ -1315,10 +1315,27 @@ body:has(> .muf-dialog[open][data-maximized=true]) .topbar {
     .muf-layer { min-width: 0; width: 100%; }
 }
 
+/* Beim Auskoppeln ohne die Hoehenvorgaben der Spalte oder des Pop-ups messen. */
+.dock-panel.desktop-sizing, .muf-dialog.desktop-sizing[open] {
+    position: fixed !important; inset: 0 auto auto 0 !important; visibility: hidden;
+    width: var(--desktop-width) !important; max-width: none; border: 0;
+    height: auto !important; min-height: 0 !important; max-height: none;
+}
+.dock-panel.desktop-sizing > .panel-content { display: flex; flex: none; }
+.desktop-sizing .panel-resize, .desktop-sizing .panel-toggle, .desktop-sizing .muf-size { display: none; }
+.desktop-sizing :is(.station-list, #ft8-text, #rtty-text, #cw-text) { flex: 0 0 0; }
+.desktop-sizing #panel-content-video > .video-card { flex: none; }
+.desktop-sizing :is(.sstv-screen, #dvb-screen) { flex: none; aspect-ratio: var(--desktop-ratio, 4 / 3); }
+.desktop-sizing .sstv-screen canvas { display: none; }
+.muf-dialog.desktop-sizing[open] { --map-padding: 10px; }
+.muf-dialog.desktop-sizing[open] .muf-body { flex: none; container-type: normal; }
+.muf-dialog.desktop-sizing[open] .muf-view { flex: 1; width: auto; }
+.muf-dialog.desktop-sizing[open] .muf-toolbar { height: auto; }
+
 /* Die Groesse ausgekoppelter Fenster bestimmt der Desktop. */
 body.desktop-host { min-width: 280px; min-height: 100dvh; }
-.desktop-host > .dock-panel { width: 100%; height: 100dvh !important; border: 0; border-radius: 0; }
-.desktop-host > .dock-panel.fixed-content { min-height: 100dvh; height: auto !important; }
+.desktop-host > .dock-panel:not(.desktop-sizing) { width: 100%; height: 100dvh !important; border: 0; border-radius: 0; }
+.desktop-host > .dock-panel.fixed-content:not(.desktop-sizing) { min-height: 100dvh; height: auto !important; }
 .desktop-host .panel-resize, .desktop-host .panel-toggle, .desktop-host .muf-dialog .kiwi-heading .muf-size { display: none; }
 .desktop-host .panel-bar, .desktop-host .panel-bar .panel-grip { cursor: default; }
 .muf-dialog .kiwi-heading { cursor: grab; touch-action: none; user-select: none; }

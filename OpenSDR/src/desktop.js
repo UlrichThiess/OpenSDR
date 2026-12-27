@@ -19,20 +19,73 @@ export function detachAtPointer(event, win = window) {
     return event.clientX<0 || event.clientY<0 || event.clientX>=win.innerWidth || event.clientY>=win.innerHeight;
 }
 
-function geometry(saved, rect, minHeight, grab) {
+// Mit der Zielbreite messen, bevor der Browser das Fenster oeffnet. Die CSS-Regeln
+// blenden auch eingeklappte Inhalte nur fuer diese synchrone Messung ein.
+function contentHeight(node, width, minimum) {
+    const canvas = node.querySelector('#sstv-image, #dvb-video-gl:not([hidden])') || node.querySelector('#dvb-video');
+    const list = node.querySelector('.station-list, #ft8-text, #rtty-text, #cw-text');
+    const scrollTop = list?.scrollTop;
+    node.style.setProperty('--desktop-width', width+'px');
+    if (canvas?.width && canvas.height) node.style.setProperty('--desktop-ratio', canvas.width+'/'+canvas.height);
+    node.classList.add('desktop-sizing');
+    try {
+        // Auch die noch nicht sichtbaren Zeilen einer scrollbaren Liste zaehlen.
+        const overflow = list ? Math.max(0, list.scrollHeight-list.clientHeight) : 0;
+        const height = node.scrollHeight + overflow;
+        if (height>0) return Math.max(height, node.classList.contains('fixed-content') ? 0 : minimum);
+    } finally {
+        node.classList.remove('desktop-sizing');
+        node.style.removeProperty('--desktop-width');
+        node.style.removeProperty('--desktop-ratio');
+        if (list && list.scrollTop!==scrollTop) list.scrollTop = scrollTop;
+    }
+}
+
+// Beim Ueberqueren einer Monitorgrenze meldet der Browser kurz noch den alten
+// Bildschirm. Dessen Grenzen duerfen den Mauszeiger nicht dort festhalten.
+function workArea(screen, pointer) {
+    if (!(screen?.availHeight>0)) return null;
+    const top = screen.availTop || 0, left = screen.availLeft || 0;
+    const outside = (point, start, available, full = available) =>
+        point<start-(full-available) || point>=start+full;
+    if (pointer && (outside(pointer.screenX,left,screen.availWidth,screen.width) ||
+        outside(pointer.screenY,top,screen.availHeight,screen.height))) return null;
+    return { top, height:screen.availHeight };
+}
+
+function geometry(node, saved, rect, minHeight, grab, event) {
     const size = (n,min) => Math.round(Math.max(min, Math.min(n,8192)));
     const width = size(Number.isFinite(saved?.width) ? saved.width : rect.width || 400,320);
-    const height = size(Number.isFinite(saved?.height) ? saved.height : rect.height || 300,Math.max(minHeight,160));
+    const requested = contentHeight(node,width,minHeight) ?? size(saved?.height ?? (rect.height || 300),Math.max(minHeight,160));
+    const area = workArea(window.screen);
+    const height = Math.min(requested, area ? Math.max(1,area.height-40) : 8192);
     const x = Math.max(0,Math.min(grab?.offsetX ?? width/2,width-20));
     const y = Math.max(0,Math.min(grab?.offsetY ?? 16,48));
     // Die Browserleiste ist erst nach dem Oeffnen messbar. Negative Koordinaten
     // auf einem links oder oberhalb angeordneten Monitor bleiben erhalten.
-    const position = (event, child) => {
+    let pointer = event;
+    const position = (next, child, outerHeight) => {
+        if (next) pointer = next;
         const border = child?.outerWidth ? Math.max(0,Math.min(16,(child.outerWidth-child.innerWidth)/2)) : 0;
         const bar = child?.outerHeight ? Math.max(0,Math.min(160,child.outerHeight-child.innerHeight-border)) : 36;
-        return {left:Math.round((event.screenX ?? x)-x-border), top:Math.round((event.screenY ?? y+bar)-y-bar)};
+        const bounds = workArea(child?.screen ?? window.screen,pointer);
+        const left = Math.round((pointer.screenX ?? x)-x-border);
+        const top = Math.round((pointer.screenY ?? y+bar)-y-bar);
+        const total = outerHeight || child?.outerHeight || height+40;
+        return {left, top:bounds ? Math.max(bounds.top, Math.min(top,bounds.top+bounds.height-total)) : top};
     };
-    return {width,height,position};
+    function fit(child, pip) {
+        const actual = contentHeight(node,child.innerWidth,minHeight) ?? requested;
+        const frame = Math.max(0,child.outerHeight-child.innerHeight);
+        const bounds = workArea(child.screen ?? window.screen);
+        const target = Math.min(actual+frame,bounds?.height ?? 8192);
+        // Manche Browser begrenzen resizeTo, insbesondere im Vordergrundfenster.
+        if (child.outerWidth && child.outerHeight && child.outerHeight!==target) {
+            try { child.resizeTo?.(child.outerWidth,target); } catch { /* Scrollen bleibt moeglich. */ }
+        }
+        if (!pip) place(child,position(null,child,target));
+    }
+    return {width,height,position,fit};
 }
 
 // Die Kopfzeile wechselt das Dokument. Deshalb die Erfassung zuvor auf ein
@@ -53,10 +106,10 @@ function followPointer(event, position, cancel) {
         for (const remove of cleanup.splice(0)) remove();
         if (source.hasPointerCapture?.(id)) source.releasePointerCapture(id);
     }
-    function start(child) {
+    function start(child, dropped) {
         const move = next => {
             if (next.pointerId!==id) return;
-            if (!(next.buttons & 1)) { stop(); return; }
+            if (!(next.buttons & 1)) { stop(); dropped(); return; }
             // Eine Fensterverschiebung kann selbst wieder Mausereignisse ausloesen.
             if (next.screenX===x && next.screenY===y) return;
             x = next.screenX; y = next.screenY;
@@ -66,6 +119,7 @@ function followPointer(event, position, cancel) {
             if ((next.pointerId!==undefined && next.pointerId!==id) || next.button!==0) return;
             stop();
             if (Number.isFinite(next.screenX) && Number.isFinite(next.screenY)) place(child,position(next,child));
+            dropped();
         };
         const escape = next => {
             if (next.key!=='Escape') return;
@@ -122,16 +176,30 @@ export function createDesktop({ report, canSave }) {
         if (close && !child.closed) child.close();
     }
 
-    function mount(id,node,name,changed,child,pip,moving) {
+    function mount(id,node,name,changed,child,pip,moving,fit) {
         const doc = child.document;
         doc.documentElement.lang = document.documentElement.lang;
         if (!pip) child.opener = null;
         const title = document.createElement('title');
         title.textContent = name+' · OpenSDR';
         doc.head.append(title);
+        let frame, pendingStyles = 0;
+        const scheduleFit = () => {
+            if (pendingStyles || frame!=null || child.closed || windows.get(id)?.doc!==doc) return;
+            frame = child.requestAnimationFrame?.(()=>{
+                frame = null;
+                if (!child.closed && windows.get(id)?.doc===doc) fit(child,pip);
+            });
+        };
         for (const source of document.querySelectorAll('style:not(#startup-style), link[rel="stylesheet"]')) {
             const style = source.cloneNode(true);
-            if (source.href) style.href = source.href;
+            if (source.href) {
+                style.href = source.href;
+                pendingStyles++;
+                const loaded = () => { pendingStyles--; scheduleFit(); };
+                style.addEventListener('load',loaded,{once:true});
+                style.addEventListener('error',loaded,{once:true});
+            }
             doc.head.append(style);
         }
         doc.body.className = 'desktop-host';
@@ -169,6 +237,8 @@ export function createDesktop({ report, canSave }) {
         doc.body.append(node);
         if (modal) node.showModal();
         changed(true);
+        moving?.start(child,scheduleFit);
+        scheduleFit();
     }
 
     async function open(id,node,name,event,rect,minHeight,changed,grab) {
@@ -177,12 +247,12 @@ export function createDesktop({ report, canSave }) {
         pending.set(id,token);
         let child, moving;
         try {
-            const {width,height,position} = geometry(sizes[id],rect,minHeight,grab);
+            const {width,height,position,fit} = geometry(node,sizes[id],rect,minHeight,grab,event);
             const {left,top} = position(event);
             const pip = event.shiftKey && window.documentPictureInPicture;
             if (!pip && (event.buttons & 1)) moving = followPointer(event,position,()=>dock(id));
             // Direkt beim Grenzuebertritt oeffnen, solange die Mausgeste aktiv ist.
-            child = pip ? await pip.requestWindow({width,height}) :
+            child = pip ? await pip.requestWindow({width,height,preferInitialWindowPlacement:true}) :
                 window.open('','_blank',`popup=yes,width=${width},height=${height},left=${left},top=${top}`);
             if (!child || child.closed) throw Error('popup');
             if (pending.get(id)!==token || node.hidden || (id==='map' && !node.open)) {
@@ -191,8 +261,7 @@ export function createDesktop({ report, canSave }) {
                 return;
             }
             if (!pip) place(child,position(event,child));
-            moving?.start(child);
-            mount(id,node,name,changed,child,Boolean(pip),moving);
+            mount(id,node,name,changed,child,Boolean(pip),moving,fit);
         } catch {
             moving?.stop();
             if (windows.has(id)) dock(id);
