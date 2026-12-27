@@ -1,4 +1,4 @@
-import { outsideTab } from './desktop.js';
+import { detachAtPointer } from './desktop.js';
 import { workspaceFrame, workspaceOn } from './workspace.js';
 import { locatorCenter, locatorAt, greatCircleRoute } from './locator.js';
 import { mufFeed, cachedMuf, mufBandState } from './muf.js';
@@ -343,20 +343,26 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
             move = event;
             heading.setPointerCapture(event.pointerId);
         });
+        const detach = event=>{
+            const start = move;
+            stop();
+            const rect = dialog.getBoundingClientRect();
+            const maximized = dialog.dataset.maximized==='true';
+            desktop.open('map',dialog,mt('title'),event,rect,320,detached=>{
+                maximize(detached || maximized);
+                sync();
+                draw();
+            },{offsetX:start.clientX-rect.left,offsetY:start.clientY-rect.top});
+        };
         heading.addEventListener('pointermove', event=>{
             if (move?.pointerId!==event.pointerId) return;
+            if (detachAtPointer(event,win)) return detach(event);
             dialog.style.translate = (event.clientX-move.clientX)+'px '+(event.clientY-move.clientY)+'px';
         });
         heading.addEventListener('pointerup', event=>{
             if (move?.pointerId!==event.pointerId) return;
-            stop();
-            if (event.pointerType==='touch' || !outsideTab(event,win)) return;
-            const maximized = dialog.dataset.maximized==='true';
-            desktop.open('map',dialog,mt('title'),event,dialog.getBoundingClientRect(),320,detached=>{
-                maximize(detached || maximized);
-                sync();
-                draw();
-            });
+            if (detachAtPointer(event,win)) detach(event);
+            else stop();
         });
         heading.addEventListener('lostpointercapture',stop);
         win.addEventListener('blur',stop);

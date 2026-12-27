@@ -1,7 +1,7 @@
 import { isFtMode } from './ft8/modes.js';
 import { t, tr } from './i18n.js';
 import { wirePanelTitle } from './ui-shortcuts.js';
-import { createDesktop, outsideTab } from './desktop.js';
+import { createDesktop, detachAtPointer } from './desktop.js';
 import { wirePointerDrag } from './pointer-drag.js';
 import { readLocal, writeLocal } from './preferences.js';
 
@@ -518,20 +518,23 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
         }
         panel.append(resize);
     }
+    function detachDrag(event) {
+        if (!drag.active || drag.pointerType==='touch' || !detachAtPointer(event)) return false;
+        const {panel,name,offsetX,offsetY} = drag, id = panel.dataset.panel;
+        const rect = panel.getBoundingClientRect();
+        // Erst den Ursprungsplatz wiederherstellen, auch wenn Pop-ups gesperrt sind.
+        finishDrag(true);
+        desktop.open(id,panel,name,event,rect,panelMinHeight(id,panel),()=>{
+            setCollapsed(id,collapsed[id]);
+            panel.dispatchEvent?.(new Event('paneldockend'));
+            updateZones();
+            if (desktop.has(id)) announcement.textContent = name+' · OpenSDR';
+        },{offsetX,offsetY});
+        return true;
+    }
     const releaseDrag = (event) => {
-        if (drag.active && drag.pointerType!=='touch' && outsideTab(event)) {
-            const {panel,name} = drag, id = panel.dataset.panel;
-            const rect = panel.getBoundingClientRect();
-            // Erst den Ursprungsplatz wiederherstellen, auch wenn Pop-ups gesperrt sind.
-            finishDrag(true);
-            desktop.open(id,panel,name,event,rect,panelMinHeight(id,panel),()=>{
-                setCollapsed(id,collapsed[id]);
-                panel.dispatchEvent?.(new Event('paneldockend'));
-                updateZones();
-                if (desktop.has(id)) announcement.textContent = name+' · OpenSDR';
-            });
-            return;
-        }
+        // Auch kurze Gesten ohne vorheriges Bewegungsereignis ausserhalb abdecken.
+        if (detachDrag(event)) return;
         // Der letzte sichtbare Rahmen gilt sofort. Kein Warten auf Reflow/Animation.
         const bounds = layout.getBoundingClientRect();
         const outside = event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < Math.max(0, bounds.top) || event.clientY > window.innerHeight;
@@ -544,7 +547,7 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
         if (drag.pointerType === 'mouse' && !(event.buttons & 1)) { releaseDrag(event); return; }
         drag.x = event.clientX; drag.y = event.clientY;
         if (!drag.active && Math.hypot(drag.x - drag.startX, drag.y - drag.startY) >= 5) { beginDrag(); animationFrame = requestAnimationFrame(tick); }
-        if (drag.active) preview();
+        if (drag.active && !detachDrag(event)) preview();
     }, true);
     window.addEventListener('pointerup', (event) => {
         if (!drag || event.pointerId !== drag.pointerId) return;

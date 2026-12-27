@@ -521,6 +521,8 @@ function desktopFixture(state) {
         doc.getElementById = id=>doc.body.querySelector('#'+id);
         doc.defaultView = win;
         Object.assign(win,{document:doc,screenX:1500,screenY:70,innerWidth:652,innerHeight:501,
+            outerWidth:656,outerHeight:545,moves:[],
+            moveTo(left,top) { this.moves.push([left,top]); this.screenX=left; this.screenY=top; },
             close() { this.closed = true; this.fire('pagehide'); }});
         return win;
     }
@@ -559,8 +561,8 @@ test('Am Innenrand andocken, erst ausserhalb auskoppeln, Original samt Zustand z
         assert.equal(panels.rtty.parentElement,opened[1].child.document.body);
         assert.deepEqual(layout.snapshot(),before);
         opened[1].child.close();
-        mouseDrag(state,'main','sstv').fire('pointerup',{buttons:0,clientX:-50});
-        assert.match(opened[2].features,/width=652,height=501,left=1500,top=70/);
+        mouseDrag(state,'main','sstv').fire('pointerup',{buttons:0,clientX:-50,screenX:-250,screenY:400});
+        assert.match(opened[2].features,/width=652,height=501,left=-350,top=316/);
         layout.reset();
         assert.ok(opened[2].child.closed);
         assert.equal(byId('panel-content-sstv'),panel.querySelector('.panel-content'));
@@ -674,5 +676,78 @@ test('Ausgekoppelte Weltkarte wird beim Schliessen wieder zum Dialog am alten Pl
         assert.equal(dialog.parentElement,parent);
         assert.equal(dialog.open,true);
         assert.deepEqual(changes,[true,false]);
+    });
+});
+
+test('Links auskoppeln, weiterziehen, schliessen und rechts an der Maus neu oeffnen',()=>{
+    const storage=memory(), key='opensdr-desktop-v1';
+    storage.setItem(key,JSON.stringify({sstv:{width:520,height:380,left:1500,top:70}}));
+    fixture(storage,state=>{
+        const opened=desktopFixture(state), {panels,root,layout}=state;
+        panels.sstv.getBoundingClientRect=()=>({left:20,top:384,width:300,height:210});
+        const before=layout.snapshot();
+        const {fire,panel}=mouseDrag(state,'side','sstv');
+        fire('pointermove',{clientX:-1,screenX:-180,screenY:550});
+        assert.equal(opened.length,1);
+        const {child,features}=opened[0];
+        assert.match(features,/width=520,height=380,left=-260,top=498/);
+        assert.equal(panel.parentElement,child.document.body);
+        assert.equal(root.hasPointerCapture(1),true);
+        assert.deepEqual(child.moves,[[-262,492]]);
+        fire('pointermove',{pointerId:2,clientX:-80,screenX:-280,screenY:570});
+        fire('pointermove',{clientX:-100,screenX:-300,screenY:610});
+        child.fire('pointermove',{pointerId:1,buttons:1,screenX:-350,screenY:620});
+        fire('pointerup',{buttons:0,clientX:-160,screenX:-400,screenY:640});
+        assert.deepEqual(child.moves,[[-262,492],[-382,552],[-432,562],[-482,582]]);
+        assert.equal(root.hasPointerCapture(1),false);
+        fire('pointermove',{clientX:-320,screenX:-560,screenY:680});
+        assert.equal(child.moves.length,4);
+        child.fire('resize');
+        child.close();
+        assert.deepEqual(JSON.parse(storage.getItem(key)),{sstv:{width:652,height:501}});
+        const again=mouseDrag(state,'main','sstv');
+        again.fire('pointermove',{clientX:1280,screenX:1800,screenY:510});
+        assert.equal(opened.length,2);
+        assert.match(opened[1].features,/width=652,height=501,left=1720,top=458/);
+        opened[1].child.fire('mouseup',{button:0,screenX:1980,screenY:640});
+        assert.deepEqual(opened[1].child.moves.at(-1),[1898,582]);
+        assert.equal(root.hasPointerCapture(1),false);
+        assert.deepEqual(layout.snapshot(),before);
+    });
+});
+
+test('Esc, Schliessen und blockierte Pop-ups beenden die Bewegung und geben die Maus frei',()=>{
+    fixture(memory(),state=>{
+        const opened=desktopFixture(state), {root,layout,window}=state, before=layout.snapshot();
+        for (const action of ['escape','close','blocked']) {
+            if (action==='blocked') window.open=()=>null;
+            const {fire,panel}=mouseDrag(state,'main','video');
+            fire('pointermove',{clientY:-2,screenX:410,screenY:60});
+            if (action==='escape') opened.at(-1).child.fire('keydown',{key:'Escape'});
+            if (action==='close') opened.at(-1).child.close();
+            fire('pointerup',{buttons:0,clientY:-20,screenX:600,screenY:40});
+            assert.equal(root.hasPointerCapture(1),false);
+            assert.equal(layout.desktop.has('video'),false);
+            assert.equal(panel.parentElement,root.querySelector('.dock-side'));
+            assert.deepEqual(layout.snapshot(),before);
+        }
+        assert.equal(opened.length,2);
+        assert.ok(opened.every(entry=>entry.child.closed));
+    });
+});
+
+test('Vordergrundfenster wartet auf Loslassen und Touch bleibt beim Ziehen im Layout',()=>{
+    fixture(memory(),state=>{
+        const opened=desktopFixture(state);
+        let requests=0;
+        state.window.documentPictureInPicture={requestWindow(){requests++;return new Promise(()=>{});}};
+        mouseDrag(state,'main','rtty','touch').fire('pointermove',{clientX:-5});
+        state.window.fire('pointercancel',{pointerId:1});
+        const {fire}=mouseDrag(state,'main','rtty');
+        fire('pointermove',{clientX:1300,shiftKey:true});
+        assert.equal(requests,0);
+        fire('pointerup',{buttons:0,clientX:1350,shiftKey:true});
+        assert.equal(requests,1);
+        assert.equal(opened.length,0);
     });
 });

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.6.0.6 – Desktopfenster am Mauszeiger
+
+- Fenster und Weltkarte öffnen sich beim Überqueren des Tab-Rands direkt am Mauszeiger. Bei gedrückter Maustaste lassen sie sich weiterziehen, sofern der Browser die Bewegung unterstützt.
+- OpenSDR übernimmt die zuletzt verwendete Größe. Die frühere Bildschirmposition spielt beim erneuten Auskoppeln keine Rolle mehr.
+
 ## 2.6.0.5 – Fenster auf dem Desktop
 
 - Fenster und Weltkarte lassen sich an der Kopfzeile aus dem Tab ziehen und auf dem Desktop verteilen. Schließen über die Systemtitelleiste dockt sie wieder ein. Empfang, Decoder und Bedienelemente bleiben mit dem Haupttab verbunden.
