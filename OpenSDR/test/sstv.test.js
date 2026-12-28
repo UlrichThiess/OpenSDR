@@ -187,6 +187,69 @@ function fskId(bytes) {
 const dl1abc = '-.. . / -.. .-.. .---- .- -... -.-.';
 const m2Tail = Array(11).fill(martin(73.216)).flat();
 const resumeM2 = {vis:40,row:245};
+const footer = [[300,1500],[100,1900],[100,1500],[100,1900],[100,1500]];
+const visTrailer = [[300,2300],[10,1200],[100,2300],[30,1200]];
+const fskCall = fskId([42,36,44,17,33,34,35,15,48,1,6]);
+
+test('Bildende vor der Sollhoehe beendet die Zeilen und wartet auf CW oder FSK',()=>{
+    for (const [tail,rate,offset,noise,speed,encoding] of [
+        [[...footer,...cwId(dl1abc,950)],12000,0,.03,1,'CW'],
+        [[...visTrailer,...cwId(dl1abc,1050)],44100,156,.1,1.001,'CW'],
+        [[[30,1200],...cwId(dl1abc,1000)],48000,-124,.1,1,'CW'],
+        [fskCall,12000,181,.10,.999,'FSK'],
+        [[...footer,...fskCall],48000,-170,.13,1,'FSK'],
+        [[...visTrailer,...fskCall],44100,72,.10,1,'FSK']
+    ]) {
+        const events=decode([...m2Tail,...tail],{rate,offset,noise,speed});
+        const end=events.findIndex(e=>e.type==='end');
+        const label=rate+' Hz, Versatz '+offset+' Hz';
+        assert.ok(end>0,label);
+        assert.equal(events.slice(0,end).filter(e=>e.type==='rows').at(-1).row,10,label);
+        assert.deepEqual(events.slice(end).map(e=>e.type),['end','id-active','id'],label);
+        assert.deepEqual(events.at(-1),{type:'id',encoding,call:encoding==='CW'?'DL1ABC':'DL1ABC/P'},label);
+    }
+});
+
+test('Spaeter Einstieg bei Martin M2 mit kurzem Schwarzpegel sowie weitere SSTV-Formate',()=>{
+    for (const [head,lines,n,level,rows] of [
+        [[],martin(73.216),50,226.798,50],
+        [header(136),[...even,...odd],5,150,10],
+        [header(12),robot72,5,300,5],
+        [header(95),pd(121.6),5,500,10],
+        [[...header(60),[9,1200]],scottie(138.24),6,428.22,6]
+    ]) {
+        const events=decode([...head,...Array(n).fill(lines).flat(),[level,1500],...footer.slice(1),[3400,0]],
+            {rate:11999,offset:-15,noise:.06});
+        assert.deepEqual(events.slice(-2),[{type:'end'},{type:'id'}]);
+        const last=events.filter(e=>e.type==='rows').at(-1);
+        assert.equal(last.row+last.pixels.length/(4*events[0].width),rows,events[0].name);
+    }
+});
+
+test('Teilbild ohne Rufzeichen wartet drei Sekunden nach dem Abschluss, auch nach Syncverlust',()=>{
+    for (const ending of [footer,visTrailer,[[30,1200]],[[1800,0],...footer]]) {
+        const image=[...header(40),...m2Tail,...ending];
+        const waiting=decode([...image,[2700,0]]);
+        assert.equal(waiting.at(-1).type,'end',JSON.stringify(ending));
+        const events=decode([...image,[3200,0]]);
+        assert.deepEqual(events.slice(-2),[{type:'end'},{type:'id'}]);
+        assert.equal(events.filter(e=>e.type==='end').length,1);
+        assert.ok(!events.some(e=>e.complete));
+    }
+});
+
+test('Keine Endmeldung bei Zeilensync, Bildtoenen, VOX-Vorspann, neuem VIS oder reinem Ausfall',()=>{
+    for (const ending of [
+        [[20,1200],[500,1500]],[[500,1900]],[[1300,0]],[[950,1200]],
+        [...footer.slice(0,-1),[100,2300]], [...visTrailer.slice(0,3),[9,1200]],
+        [...footer,[100,2300],[100,1500],[100,2300],[100,1500],...header(40)],
+        [...header(40),...martin(73.216)]
+    ]) {
+        const events=decode([...m2Tail,...ending,[500,0]],{noise:.06});
+        assert.ok(!events.some(e=>e.type==='end'),JSON.stringify(ending));
+    }
+    assert.ok(!decode([...footer,...visTrailer,...fskCall]).some(e=>e.type==='end'));
+});
 
 test('SSTV liest eine nachgesendete CW-Kennung bei unterschiedlichen Tonhoehen und Geschwindigkeiten',()=>{
     for (const [dot,hz,rate,noise] of [[60,1000,12000,0],[90,1720,48000,.06],[42,800,44100,.12],
@@ -486,7 +549,7 @@ test('SSTV-Fenster ignoriert alte Zeilen nach Luecken, Frequenzwechsel und Stopp
     assert.equal($('sstv-image').hidden,true);
 });
 
-test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speichert genau einmal pro Bild',async t=>{
+async function sstvView(t) {
     const {initSstv} = await import('../src/sstv/view.js');
     const {normalizePreferences} = await import('../src/preferences.js');
     assert.equal(normalizePreferences({}).controls['sstv-autosave'],false);
@@ -514,6 +577,45 @@ test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speich
     view.sync(state,'kiwi');
     view.receive(new Float32Array(512),48000,false);
     const emit=data=>worker.onmessage({data});
+    return {$,view,state,downloads,painted,shifts,emit};
+}
+
+test('Teilbilder erst nach der Kennungssuche und nur mit Autospeichern einmal herunterladen',async t=>{
+    const {$,downloads,emit}=await sstvView(t);
+    const badId=fskId([42,36,44,17,33,34,35,15,48,1,7]);
+    for (const [tail,suffix] of [
+        [[...footer,[3400,0]],/Z\.png$/],
+        [[...footer,...cwId(dl1abc)],/Z-DL1ABC\.png$/],
+        [fskCall,/Z-DL1ABC-P\.png$/],
+        [[...badId,[4100,0]],/Z\.png$/],
+        [[...visTrailer,[3400,0]],null]
+    ]) {
+        $('sstv-autosave').checked=!!suffix;
+        const before=downloads.length;
+        const events=decode([...m2Tail,...tail]);
+        assert.equal(events.filter(e=>e.type==='end').length,1);
+        assert.equal(events.at(-1).type,'id');
+        for (const data of events) {
+            assert.equal(downloads.length,before);
+            emit(data);
+            if (data.type==='end') {
+                assert.match($('sstv-status').textContent,/11 \/ 256 · Teilbild · ID …/);
+                t.mock.timers.tick(2900);
+            }
+            if (data.type==='id-active') t.mock.timers.tick(5000);
+        }
+        const expected=before+(suffix ? 1 : 0);
+        assert.equal(downloads.length,expected);
+        if (suffix) assert.match(downloads.at(-1)[0],suffix);
+        emit({type:'end'});
+        emit({type:'id'});
+        t.mock.timers.tick(60000);
+        assert.equal(downloads.length,expected);
+    }
+});
+
+test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speichert genau einmal pro Bild',async t=>{
+    const {$,view,state,downloads,painted,shifts,emit}=await sstvView(t);
     const start={type:'start',vis:40,width:320,height:256,name:'Martin M2',offset:0};
     const row=n=>emit({type:'rows',pixels:new Uint8ClampedArray(1280),row:n,quality:94,offset:0,complete:n===255});
     emit(start);

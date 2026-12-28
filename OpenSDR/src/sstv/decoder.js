@@ -4,6 +4,7 @@ import { ToneDetector, ColorDetector } from './demod.js';
 import { sstvModes } from './modes.js';
 import { scanLine } from './scan.js';
 import { SstvIdentifier } from './identifier.js';
+import { pictureEnd } from './end.js';
 
 // Scottie sendet den Zeilensync erst zwischen Blau und Rot.
 const lineTail = mode => mode.family==='scottie' ? mode.scan+1.5 : mode.period-mode.sync;
@@ -200,6 +201,17 @@ export class SstvDecoder {
             this.vis = null;
         }
         const frame = this.frame;
+        const picture = frame ?? this.interrupted;
+        if (picture && now%(16*tick)===0) {
+            const start = pictureEnd(this,picture);
+            if (start!=null) {
+                this.frame = this.interrupted = this.vis = null;
+                for (const tracker of this.trackers) tracker.reset(now);
+                this.identifier = new SstvIdentifier(this,start,picture.offset ?? 0);
+                this.emit({type:'end'});
+                return;
+            }
+        }
         if (!frame) {
             if (this.interrupted && now>=this.interrupted.nextEnd) this.advanceGap();
             if (this.identifier && now%this.sync.step===0) {
@@ -241,7 +253,8 @@ export class SstvDecoder {
     // Die letzte bestaetigte Zeile bleibt Bezugspunkt fuer die erneute
     // Synchronisation. Der vorlaeufige Zaehler laeuft im gemessenen Takt weiter.
     startGap(state,mode,period,nextEnd) {
-        this.interrupted = {...state,mode,period,nextEnd,progress:state.row};
+        this.interrupted = {...state,mode,period,nextEnd,progress:state.row,
+            lastEnd:state.row ? nextEnd-period : undefined};
     }
 
     advanceGap() {

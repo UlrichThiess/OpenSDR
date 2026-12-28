@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.6.1.1 – SSTV-Bildende bei Teilbildern · 28. Dezember 2026
+
+- Beim Einstieg in eine laufende Aussendung beendet ein erkanntes Bildendesignal die Zeilenzählung vor der maximalen Bildhöhe. Bei einem bloßen Synchronisationsverlust läuft der Zähler weiter.
+- **Autospeichern** wartet auch bei diesen Teilbildern auf eine CW- oder FSK-Kennung. Ohne Kennung wird das PNG nach etwa drei Sekunden gespeichert, mit erkanntem Rufzeichen erscheint dieses im Dateinamen.
+
 ## 2.6.1 – Fenster auf dem Desktop, SSTV und präzise Abstimmung · 28. Dezember 2026
 
 OpenSDR 2.6.1 bringt die Senderliste, die Weltkarte und die Decoder auf den Desktop. Wer auf einem zweiten Bildschirm die Karte verfolgt, kann im Hauptfenster weiter abstimmen. Außerdem speichert SSTV Bilder mit dem erkannten Rufzeichen, und beim CW-Empfang lässt sich der sichtbare Ausschnitt bis auf 1 kHz verkleinern.

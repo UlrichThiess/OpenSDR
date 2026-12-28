@@ -89,7 +89,7 @@ Unter **Einstellungen → Quelle → Testsignal** eine der folgenden Frequenzen 
 
 **CW** öffnet beim ersten dekodierten Zeichen ein Textfenster. Für Funkfeuer unter **Flugfunk → NDB** bleibt **AM** aktiv. Erst die empfangene Morsekennung zusammen mit der Frequenz erlaubt die Zuordnung zum Standort. Die [Aufnahmen auf der Webseite](https://opensdr.io/#decoder) für CW und NDB stammen aus separaten synthetischen Decodertests.
 
-**SSTV automatisch speichern** · Unter dem Bild **Autospeichern** einschalten. Nach der letzten Zeile wartet der Decoder kurz auf eine CW- oder FSK-Kennung. Ist das Rufzeichen lesbar, steht es im Dateinamen. Andernfalls wird das Bild ohne Rufzeichen gespeichert. Für mehrere Bilder gegebenenfalls automatische Downloads für OpenSDR erlauben. **PNG ↓** lädt das aktuelle Bild sofort herunter.
+**SSTV automatisch speichern** · Unter dem Bild **Autospeichern** einschalten. Bei erkanntem Bildendesignal oder nach der letzten Zeile wartet der Decoder kurz auf eine CW- oder FSK-Kennung. Das funktioniert auch bei Teilbildern. Ist das Rufzeichen lesbar, steht es im Dateinamen. Andernfalls wird das Bild ohne Rufzeichen gespeichert. Für mehrere Bilder gegebenenfalls automatische Downloads für OpenSDR erlauben. **PNG ↓** lädt das aktuelle Bild sofort herunter.
 
 SSTV unterstützt analoge Verfahren. Rauschen und schwankende Tastgeschwindigkeit können bei CW zu Fehlzeichen führen. Die DGNSS-Anzeige dient ausschließlich zur Beobachtung. Die Signalqualität erlaubt keine Aussage zur Positionsgenauigkeit.
 

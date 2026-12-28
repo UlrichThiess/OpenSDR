@@ -23,14 +23,14 @@ const labels = {
     saveError:['PNG-Export fehlgeschlagen','PNG export failed','Échec de l’export PNG','Esportazione PNG non riuscita','Error al exportar PNG','PNG-export mislukt','Błąd eksportu PNG','Falha na exportação PNG'],
     autosave:['Autospeichern','Autosave','Enregistrement auto','Salvataggio automatico','Guardado automático','Automatisch opslaan','Autozapis','Guardar automaticamente'],
     autoHelp:[
-        'Wartet nach dem Bild kurz auf eine CW- oder FSK-Kennung und speichert das PNG möglichst mit Rufzeichen. PNG speichert den aktuellen Bildstand sofort.',
-        'Waits briefly for a CW or FSK ID and includes the call sign in the PNG filename when available. PNG saves the current image immediately.',
-        'Attend brièvement l’identification CW ou FSK et ajoute si possible l’indicatif au nom du fichier PNG. Le bouton PNG enregistre immédiatement l’image actuelle.',
-        'Attende brevemente l’identificazione CW o FSK e aggiunge il nominativo al nome del file PNG se disponibile. PNG salva subito l’immagine corrente.',
-        'Espera brevemente la identificación CW o FSK y añade el indicativo al nombre del archivo PNG si está disponible. PNG guarda de inmediato la imagen actual.',
-        'Wacht kort op een CW- of FSK-identificatie en neemt de roepnaam zo mogelijk op in de PNG-bestandsnaam. PNG slaat het huidige beeld meteen op.',
-        'Krótko czeka na identyfikację CW lub FSK i w miarę możliwości dodaje znak wywoławczy do nazwy pliku PNG. Przycisk PNG od razu zapisuje bieżący obraz.',
-        'Aguarda brevemente a identificação CW ou FSK e inclui o indicativo no nome do ficheiro PNG quando disponível. PNG guarda a imagem atual de imediato.'
+        'Bei erkanntem Bildende werden auch Teilbilder gespeichert. Der Decoder wartet kurz auf eine CW- oder FSK-Kennung und ergänzt das erkannte Rufzeichen im Dateinamen. PNG speichert sofort.',
+        'Saves partial images too when the end signal is detected. Waits briefly for a CW or FSK ID and includes the call sign in the PNG filename when available. PNG saves immediately.',
+        'Enregistre aussi les images partielles si le signal de fin est détecté. Attend brièvement l’identification CW ou FSK et ajoute si possible l’indicatif au nom du fichier PNG. Le bouton PNG enregistre immédiatement.',
+        'Salva anche le immagini parziali se rileva il segnale di fine. Attende brevemente l’identificazione CW o FSK e aggiunge il nominativo al nome del file PNG se disponibile. PNG salva subito.',
+        'Guarda también las imágenes parciales al detectar la señal de fin. Espera brevemente la identificación CW o FSK y añade el indicativo al nombre del archivo PNG si está disponible. PNG guarda de inmediato.',
+        'Slaat ook gedeeltelijke beelden op als het eindsignaal is herkend. Wacht kort op een CW- of FSK-identificatie en neemt de roepnaam zo mogelijk op in de PNG-bestandsnaam. PNG slaat meteen op.',
+        'Po wykryciu sygnału końca zapisuje również niepełne obrazy. Krótko czeka na identyfikację CW lub FSK i w miarę możliwości dodaje znak wywoławczy do nazwy pliku PNG. Przycisk PNG zapisuje od razu.',
+        'Guarda também imagens parciais ao detetar o sinal de fim. Aguarda brevemente a identificação CW ou FSK e inclui o indicativo no nome do ficheiro PNG quando disponível. PNG guarda imediatamente.'
     ],
     save:['Bild als PNG speichern','Save image as PNG','Enregistrer en PNG','Salva come PNG','Guardar como PNG','Opslaan als PNG','Zapisz jako PNG','Guardar como PNG']
 };
@@ -133,6 +133,14 @@ export function initSstv({$, makeWorker, reveal}) {
         image.timer = setTimeout(()=>finishId(),3500);
     }
     function display(data) {
+        if (data.type === 'end') {
+            if (!image?.next || image.finished) return;
+            // Die provisorisch weitergezaehlten Sync-Luecken sind keine Bildzeilen.
+            image.partial = true;
+            status.textContent = lineStatus(image.next,text('partial'));
+            quality();
+            return waitForId();
+        }
         if (data.type === 'id') return finishId(data);
         if (data.type === 'id-active') {
             if (image?.waiting) {
