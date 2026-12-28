@@ -2,17 +2,19 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
-**Release 2.6.1 · Separate Fenster, SSTV und präzise Abstimmung** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.6.1) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` enthält die aktuelle Freigabe. Die neuesten Zwischenstände stehen auf [develop](https://github.com/UlrichThiess/OpenSDR/tree/develop).
+**Release 2.7.0 · ADS-B und Flugspuren auf der Weltkarte** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.7.0) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` enthält die aktuelle Freigabe. Die neuesten Zwischenstände stehen auf [develop](https://github.com/UlrichThiess/OpenSDR/tree/develop).
 
 OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
 Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW/RTTY/SSTV/DCF77/DGNSS/ADS-B/FT4/FT8, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
 
-## Fenster und Empfang in 2.6.1
+## Fenster und Empfang in 2.7.0
+
+**[ADS-B](#ads-b)** · Unter **Flugfunk → ADS-B** 1090 MHz wählen, den Empfang starten und eine türkisfarbene Flugkennung anklicken. Die Karte zentriert sich auf die letzte Position. Die [Bildschirmaufnahmen](https://opensdr.io/#adsb) zeigen neun synthetische Testflüge. Das eingebaute Testsignal erzeugt einen einzelnen Flug mit der Kennung TEST1234.
 
 **Beispiel mit zwei Bildschirmen** · Die Kopfzeile von **Bandwahl / Senderliste** über den Rand des Tabs auf den zweiten Bildschirm ziehen. Die Liste nutzt dessen verfügbare Höhe. Über der Liste `SSTV` eingeben, mehrere Frequenzen auswählen und mit **Esc** den letzten Treffer im passenden Band anzeigen. Zum Öffnen der Weltkarte den Mauszeiger aus der Liste bewegen und **W** drücken.
 
-- Eine beim Beenden separate Senderliste öffnet sich beim nächsten Start mit ihrem Inhalt am gespeicherten Ort. Bei einer Pop-up-Sperre öffnet **↗** in der Kopfzeile die Liste separat. Das bewusste Schließen des Listenfensters dockt sie dauerhaft an. Der [Fensterfokus für Chrome](INSTALLATION.md#chrome-erweiterung-für-den-fensterfokus) ist optional.
+- Beim nächsten Start erscheinen separate Fenster wieder an ihrem Platz. Automatisch ausgeblendete Fenster wie Empfänger und Decoder folgen beim passenden Empfang. Die Weltkarte behält Größe und Maximierung. Bei einer Pop-up-Sperre öffnet **↗** in der Kopfzeile das jeweilige Fenster separat. Das bewusste Schließen des Listenfensters dockt sie dauerhaft an. Der [Fensterfokus für Chrome](INSTALLATION.md#chrome-erweiterung-für-den-fensterfokus) ist optional.
 - Signal- und Audiospektrum speichern 2D oder 3D, Fluchtpunkt, Spitzenwerte, Farben, Glättung und FFT-Auflösung getrennt. Bei lokalen I/Q-Signalen erreicht das Signalspektrum 1 kHz Anzeigebreite. Die Auflösung eines KiwiSDR hängt vom Server ab.
 - Die [KiwiSDR-Profile](../docs/kiwisdr.md) gelten je Empfängeradresse und Betriebsart. Nach einem Firmware-Neustart wartet OpenSDR auf den [RSPduo](RSP.md). Beim Wechsel der Abtastrate bleibt der sichtbare Bereich erhalten, soweit die neue Rate ihn abdeckt.
 

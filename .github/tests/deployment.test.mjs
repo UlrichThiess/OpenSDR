@@ -552,3 +552,27 @@ test('Desktopfenster, Fokus-Download und Zoom auf der Projektseite stimmen mit d
         assert.match(copy.mufIntro,/>W<.*\+W.*WFM/,language);
     }
 });
+
+test('ADS-B auf der Projektseite verknuepft beide Screenshots mit Testsignal und Datenschutzhinweis', () => {
+    const section = website.split('id="adsb">')[1].split('</section>')[0];
+    assert.ok(website.includes('href="#adsb"'));
+    for (const name of ['panel-adsb', 'map-adsb']) {
+        const path = 'screenshots/' + name + '.jpg';
+        assert.ok(section.includes('href="./' + path + '"'));
+        assert.ok(section.includes('src="./' + path + '"'));
+        const image = readFileSync(new URL(path, root));
+        assert.equal(image.readUInt16BE(0), 0xffd8);
+        assert.equal(image.readUInt16BE(image.length - 2), 0xffd9);
+    }
+    const context = vm.createContext({ window: {} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
+    for (const [lang, text] of Object.entries(context.window.OpenSDRCopy)) {
+        assert.match(text.adsbIntro, /1090 MHz.*978 MHz.*UAT/, lang);
+        assert.match(text.airMapText, /30/, lang);
+        assert.match(text.airTry, /TEST1234/, lang);
+        assert.match(text.airDirectory, /5[., ]?420.*ICAO.*IATA/, lang);
+        assert.match(text.airPath, /SP.*LP/, lang);
+        assert.match(text.privacyText, /ICAO.*ADSBDB/, lang);
+        for (const key of ['airListAlt', 'airMapAlt']) assert.ok(text[key].length > 20, lang + ' ' + key);
+    }
+});

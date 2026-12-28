@@ -4,7 +4,7 @@
 
 **Zwischenstände verwenden vier Stellen (`X.Y.Z.N`); bei jedem abgeschlossenen Zwischenstand die vierte Stelle erhöhen.** Nach einem dreistelligen Release beginnt sie bei `1`, zum Beispiel `2.2.6.1`, danach `2.2.6.2`. Die Nummer steht in `package.json` und beiden Projektversionen in `package-lock.json`; der Build aktualisiert die Browserdateien. Die Projektwebseite behält die veröffentlichte Release-Version.
 
-**Releases ausschließlich auf ausdrückliche Anweisung von Ulrich erstellen und dreistellig (`X.Y.Z`) nummerieren.** Dabei entfällt die vierte Stelle. Keine automatischen Releases bei Commits, Pull Requests, Builds oder Änderungen an Betriebsarten. Bestehende Release-Tags nicht auf andere Commits verschieben.
+**Releases ausschließlich auf ausdrückliche Anweisung von Ulrich erstellen und dreistellig (`X.Y.Z`) nummerieren.** Dabei entfällt die vierte Stelle. Bei einem neuen Decoder steigt die zweite Stelle und die dritte beginnt bei null, beispielsweise von 2.6.1 auf 2.7.0. Die Release-Beschreibung und die Projektseite stellen die wesentlichen Neuerungen vor. Kleine Pflegearbeiten bleiben im technischen Verlauf der Zwischenstände. Keine automatischen Releases bei Commits, Pull Requests, Builds oder Änderungen an Betriebsarten. Bestehende Release-Tags nicht auf andere Commits verschieben.
 
 | Nummer | Bedeutung |
 | --- | --- |
@@ -30,6 +30,7 @@
 | 2.5.0 | Gemeinsamer FT4-/FT8-Empfang, Rufzeichensuche, Synchronqualität und Kontakte auf der Weltkarte |
 | 2.6.0 | SSTV, CW mit NDB-Erkennung, DCF77, DGNSS, VLF/LF, einstellbare Filter und gemeinsame FT4/FT8-Filterung auf der Weltkarte |
 | 2.6.1 | Separate Fenster, Chrome-Fensterfokus, SSTV mit Kennung und Autospeichern, KiwiSDR-Profile und CW-Zoom bis 1 kHz Anzeigebreite |
+| 2.7.0 | ADS-B auf 1090 und 978 MHz, Flugspuren, wiederhergestellte Fenster und Senderlistenprofile |
 
 Ab 2.3.0 bleibt der Standardbranch `main` auf dem letzten freigegebenen Stand. Alle neuen Arbeiten beginnen auf `origin/develop`. Vierstellige Zwischenstände wie `2.3.0.1` ausschließlich auf `develop` veröffentlichen. Die Versionsanzeige der Zwischenstände verlinkt auf diesen Branch. Der Release-Tag bezeichnet dauerhaft die jeweilige Freigabe.
 

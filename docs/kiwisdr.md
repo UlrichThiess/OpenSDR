@@ -1,6 +1,6 @@
 # KiwiSDR in OpenSDR
 
-[OpenSDR 2.6.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.6.1) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
+[OpenSDR 2.7.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.7.0) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
 
 ## Empfang starten
 
@@ -88,3 +88,7 @@ Beim Öffnen der Auswahl lädt der Browser die Empfängerliste von AetherSDR. Di
 Die Anwendung nutzt den externen Kiwi-Protokollpfad. Die Statusantwort muss ausdrücklich externe Zugriffe erlauben. Die Adresse der abschließenden Statusantwort dient nach zulässigen Weiterleitungen als Ziel der WebSockets. Browser können Weiterleitungen ohne CORS-Freigabe oder beim WebSocket-Aufbau ablehnen. Bei Verbindungsfehlern zeigt die Browserkonsole die Adresse und den verfügbaren Fehlergrund. DNS-Antworten stellt der Browser der Anwendung nicht zur Verfügung.
 
 Protokollreferenzen: [KiwiSDR](https://github.com/jks-prv/KiwiSDR), [kiwiclient](https://github.com/jks-prv/kiwiclient). Die OpenSDR-Implementierung verwendet eigene Parser und keinen übernommenen Kiwi-Quellcode.
+
+## Bandwahl und Senderliste
+
+Für jede KiwiSDR-Adresse speichert OpenSDR Bereich, Band, Suchfelder, Filter, UTC-Zeitplan, Sortierung und Listenposition. Eine neue Adresse startet mit einer Kopie der zuletzt verwendeten KiwiSDR-Listenansicht. Ein zwischenzeitlicher Wechsel auf USB oder Testsignal ändert diese Vorlage nicht. Die Empfangseinstellungen je Betriebsart bleiben davon unabhängig.

@@ -1,5 +1,23 @@
 # Änderungen
 
+## 2.7.0 – ADS-B und Flugspuren auf der Weltkarte · 28. Dezember 2026
+
+OpenSDR 2.7.0 bringt **ADS-B** in den Browser. Die Taste **B** wählt den Decoder. Ein Klick auf eine türkisfarbene Flugkennung öffnet die Weltkarte am zuletzt empfangenen Standort des Flugzeugs.
+
+[Empfangsliste und Weltkarte mit Screenshots](https://opensdr.io/#adsb) · [Anleitung](https://github.com/UlrichThiess/OpenSDR/blob/v2.7.0/OpenSDR/INSTALLATION.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.7.0.zip)
+
+### Flugzeuge empfangen und auf der Karte verfolgen
+
+- Unter **Flugfunk → ADS-B** stehen **1090 MHz** (1090ES) und **978 MHz** (UAT, USA) zur Wahl. RTL-SDR oder RSPduo verarbeiten jeweils einen Kanal. Zum Ausprobieren ohne Antenne liefert **Einstellungen → Quelle → Testsignal** das Flugzeug **TEST1234**.
+- Die sortierbare Empfangsliste zeigt Rufzeichen, Höhe, Geschwindigkeit, Kurs und Alter der Meldung. Die Kopfzeile zeigt die Signalqualität. Das Tabellensymbol öffnet das durchsuchbare Verzeichnis mit **5.420 Betreiberkennungen**. Bei Bedarf ergänzt OpenSDR Kennzeichen und Flugzeugtyp über eine Einzelabfrage der ICAO-Adresse bei ADSBDB.
+- Die **Weltkarte** zeigt die empfangenen Positionen der letzten 30 Minuten als Flugspuren. Die ausgewählte Spur ist weiß. Über **Pfad** lassen sich die Funkwege SP und LP unabhängig von den Flugspuren einblenden.
+
+### Fenster und Senderlisten
+
+- Separate Fenster kehren beim Programmstart an ihren Platz zurück. **Empfänger** und Decoder folgen beim nächsten passenden Empfang. Die Weltkarte merkt sich Größe und Maximierung.
+- Die optionale [Chrome-Erweiterung OpenSDR Fensterfokus](https://github.com/UlrichThiess/OpenSDR/blob/v2.7.0/OpenSDR/INSTALLATION.md#chrome-erweiterung-für-den-fensterfokus) aktiviert beim Überfahren sowohl das Hauptfenster als auch regulär ausgelagerte OpenSDR-Fenster. Version 1.3.0 bleibt aktuell.
+- **Bandwahl und Senderliste** speichern ihre Ansicht für jeden Empfänger getrennt. Neue KiwiSDR starten mit einer Kopie der zuletzt verwendeten KiwiSDR-Listenansicht.
+
 ## 2.6.1.13 – Senderlisten je Empfänger und ADS-B-Sortierung · 28. Dezember 2026
 
 - Die ADS-B-Empfangsliste und das Verzeichnis der Fluggesellschaften speichern Sortierspalte und Richtung getrennt.

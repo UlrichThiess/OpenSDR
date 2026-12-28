@@ -22,6 +22,12 @@ open -a "Google Chrome" "$HOME/OpenSDR/OpenSDR/index.html"
 
 Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken sind enthalten; npm ist für die Benutzung nicht erforderlich. Zum Testen ohne Stick **Testsignal** und **Empfang starten** wählen. Nach wenigen Sekunden erscheint auf 99,5 MHz **TESTFM / PI 1234**. Für lokalen USB-Empfang einen kompatiblen RTL2832U-Stick anschließen, die Quelle **USB** wählen und **Empfang starten** drücken und den Stick im Browser freigeben. OpenSDR unterstützt außerdem den [**SDRplay RSPduo**](RSP.md). Für SDRplay die Anwendung unbedingt über HTTPS oder den lokalen Startserver öffnen; direktes Öffnen als `file://` genügt für Worker und Firmware nicht.
 
+## Separate Fenster wiederherstellen
+
+Eine Kopfzeile über den Rand des Tabs ziehen. Der Haupttab bleibt für den Empfang geöffnet. OpenSDR speichert die Position separat geöffneter Fenster. Beim nächsten Start erscheinen sie wieder an ihrem Platz. Automatisch ausgeblendete Fenster wie **Empfänger** oder **ADS-B** folgen beim passenden Empfang. Die Weltkarte speichert ihre Maximierung im Tab und ihre Größe im separaten Fenster.
+
+Für die automatische Wiederherstellung Pop-ups für die OpenSDR-Seite erlauben. Bei einer Sperre bleibt das Fenster im Tab bedienbar und lässt sich über **↗** erneut öffnen. Die Chrome-Erweiterung ist dafür nicht erforderlich.
+
 ## Chrome-Erweiterung für den Fensterfokus
 
 **OpenSDR Fensterfokus** ist optional. Ab Version 1.3.0 fordert die Erweiterung den Fokus an, sobald der Mauszeiger den Inhalt eines OpenSDR-Fensters erreicht. Das gilt für das Hauptfenster und regulär ausgelagerte Fenster einschließlich der Weltkarte. Beim Ziehen mit gedrückter Maustaste bleibt der Fokus unverändert.
@@ -47,7 +53,7 @@ Nach Änderungen an der Erweiterung unter `chrome://extensions` bei **OpenSDR Fe
 
 ## KiwiSDR ohne eigene Hardware
 
-OpenSDR 2.6.1 benötigt für KiwiSDR nur einen Browser und eine Internetverbindung. Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Für die Webseite genügt statisches Hosting. Ein Vermittlungsdienst entfällt.
+OpenSDR 2.7.0 benötigt für KiwiSDR nur einen Browser und eine Internetverbindung. Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Für die Webseite genügt statisches Hosting. Ein Vermittlungsdienst entfällt.
 
 1. **Einstellungen → Quelle → KiwiSDR…** öffnen und das Land wählen.
 2. Bei einem verfügbaren Empfänger auf **+** klicken, den Namen prüfen und speichern. Der Empfang startet sofort.
@@ -76,6 +82,13 @@ Beide Befehle aktualisieren Webseite und Programm gemeinsam. Bei manuell verscho
 ## Statisches Hosting
 
 Für die Bereitstellung das Release-Archiv einschließlich Quellen und Lizenztexten entpacken und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Statisches Hosting genügt für USB, Testsignal und KiwiSDR. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
+
+## ADS-B mit USB-Empfänger
+
+1. RTL-SDR oder RSPduo mit geeigneter Antenne anschließen. Unter **Einstellungen → Quelle** USB wählen. Die ADS-B-Frequenzen liegen außerhalb des KiwiSDR-Empfangsbereichs.
+2. **B** drücken oder in **Flugfunk → ADS-B** den Kanal **1090 MHz** (1090ES) bzw. **978 MHz** (UAT, USA) wählen. OpenSDR verarbeitet jeweils einen Kanal mit 2,4 MS/s.
+3. **Empfang starten**. Die Dekodierung läuft direkt aus dem I/Q-Signal. Das eingeklappte Audiofenster ist in dieser Betriebsart normal.
+4. Eine türkisfarbene Flugkennung anklicken, um die Weltkarte auf das Flugzeug zu zentrieren. Die [Beispiele](https://opensdr.io/#adsb) zeigen synthetische Signale. Beim Überfahren realer Einträge kann OpenSDR die ICAO-Adresse für Zusatzdaten an ADSBDB senden. Der Empfang funktioniert auch ohne diese Abfrage.
 
 ## SSTV, CW, DCF77, DGNSS und ADS-B mit Testsignalen prüfen
 
@@ -121,9 +134,9 @@ Für die optionale Anzeige **WSPR** benötigt der Browser Zugriff auf `db1.wspr.
 
 Für aktuelle DX-Spots ist Internetzugang erforderlich. Senderliste, Radioskala und Weltkarte teilen sich eine Abfrage, die bei Bedarf alle 30 Sekunden erfolgt. Der Anbieter erhält die IP-Adresse der Verbindung. Suchtext, Locator und eingestellte Frequenz werden dabei nicht übertragen. Bei Netzfehlern verlängert sich der Abstand zwischen den Abrufen. Das Bakenverzeichnis ist im Paket enthalten. Für die Anzeige des laufenden IBP-Sendeplatzes sollte die Rechneruhr sekundengenau gehen. [Quellen und Lizenzen](THIRD_PARTY_NOTICES.md)
 
-## Feste Version 2.6.1 installieren
+## Feste Version 2.7.0 installieren
 
-Das [Release 2.6.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.6.1) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
+Das [Release 2.7.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.7.0) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
 
 1. Unter **Assets → Source code (zip)** herunterladen und vollständig entpacken.
 2. Im entpackten Hauptverzeichnis `index.html` in Chrome/Edge öffnen und den Startbutton verwenden oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 OpenSDR/scripts/serve.py --root .`, danach `http://127.0.0.1:4173/` öffnen. Die Anwendung lässt sich auch direkt über `OpenSDR/index.html` öffnen.
@@ -133,7 +146,7 @@ Beim Aktualisieren auf dem Webserver die Projektwebseite, den Ordner `screenshot
 Alternativ einen getrennten Checkout der festen Version anlegen:
 
 ```sh
-git clone --branch v2.6.1 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.6.1
+git clone --branch v2.7.0 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.7.0
 ```
 
 Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Bei einer Git-Installation bleibt `main` auf dem aktuellen Release. Für vierstellige Zwischenstände kann mit `git clone --branch develop https://github.com/UlrichThiess/OpenSDR.git OpenSDR-Entwicklung` eine separate Kopie angelegt werden. `Update.command` unter macOS und `git pull --ff-only` aktualisieren jeweils den gewählten Branch. Vor einer Umstellung unter **Einstellungen → Sichern…** sichern. Bei einem Wechsel der Browseradresse die Sicherung unter **Laden…** importieren.
