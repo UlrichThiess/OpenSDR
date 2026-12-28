@@ -19,7 +19,7 @@ export const validHardwareWidth = value => value === 0 || rspWidths.includes(val
 
 // Ein oberes/unteres Seitenband reicht von der Mitte aus bis zur vollen Filterbreite.
 export function channelSpan(mode, width) {
-    return /^(USB|LSB|FT4|FT8|SSTV)/.test(mode) ? 2*width : width;
+    return /^(USB|LSB|WFAX|FT4|FT8|SSTV)/.test(mode) ? 2*width : width;
 }
 export function hardwareWidth(source, manual, span) {
     const widths = hardwareWidths(source);

@@ -8,10 +8,10 @@ import { readLocal, writeLocal } from './preferences.js';
 export const layoutKey = 'websdr-layout-v3';
 const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
-const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'ft8', 'rtty', 'cw', 'sstv', 'dcf77', 'dgnss', 'adsb', 'ais', 'video'], bottom: [], width: null, collapsed: { rtty: true, cw: true, sstv: true, dcf77: true, dgnss: true, adsb: true, ais: true, ft8: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
-const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], spectrum: ['.spectrum-card', t('Signal')], rtty: ['.rtty-card', 'RTTY'], cw: ['.cw-card', 'CW'], sstv: ['.sstv-card', 'SSTV'], dgnss: ['.dgnss-card', 'DGNSS'], adsb: ['.adsb-card', 'ADS-B'], ais: ['.ais-card', 'AIS'], dcf77: ['.dcf77-card', 'DCF77'], ft8: ['.ft8-card', 'FT4 / FT8'], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T / T2'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Bandwahl') + ' / ' + t('Senderliste')] };
-const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'dvb', 'video', 'sstv', 'rds', 'dcf77', 'dgnss']);
-export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 477, rtty: 315, cw: 160, sstv: 190, adsb: 175, ais: 175, ft8: 160, rds: 120, tmc: 180, dab: 300, video: 150, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
+const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'ft8', 'rtty', 'cw', 'sstv', 'wfax', 'dcf77', 'dgnss', 'adsb', 'ais', 'video'], bottom: [], width: null, collapsed: { rtty: true, cw: true, sstv: true, wfax: true, dcf77: true, dgnss: true, adsb: true, ais: true, ft8: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
+const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], spectrum: ['.spectrum-card', t('Signal')], rtty: ['.rtty-card', 'RTTY'], cw: ['.cw-card', 'CW'], sstv: ['.sstv-card', 'SSTV'], wfax: ['.wfax-card', 'WFAX'], dgnss: ['.dgnss-card', 'DGNSS'], adsb: ['.adsb-card', 'ADS-B'], ais: ['.ais-card', 'AIS'], dcf77: ['.dcf77-card', 'DCF77'], ft8: ['.ft8-card', 'FT4 / FT8'], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T / T2'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Bandwahl') + ' / ' + t('Senderliste')] };
+const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'dvb', 'video', 'sstv', 'wfax', 'rds', 'dcf77', 'dgnss']);
+export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 477, rtty: 315, cw: 160, sstv: 190, wfax: 190, adsb: 175, ais: 175, ft8: 160, rds: 120, tmc: 180, dab: 300, video: 150, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
 
 // Das gemeinsame Fenster uebernimmt den Platz des Spektrums, ersatzweise des Wasserfalls.
 // Die Migration entfernt den alten Schluessel und ist damit wiederholbar ohne Hoehenzuwachs.
@@ -54,7 +54,7 @@ export function normalizeLayout(value) {
     // bedeutet beim Laden einer Teilsicherung, den bisherigen Zustand zu behalten.
     for (const id of Object.keys(definitions)) {
         if (!fixedPanels.has(id)) result.heights[id] = Number.isFinite(config.heights?.[id]) ? Math.max(panelMinHeight(id), Math.min(2000, config.heights[id])) : null;
-        result.collapsed[id] = ['tmc', 'dvb', 'video', 'rtty', 'cw', 'sstv', 'dcf77', 'dgnss', 'adsb', 'ais', 'ft8'].includes(id) ? config.collapsed?.[id] !== false : config.collapsed?.[id] === true;
+        result.collapsed[id] = ['tmc', 'dvb', 'video', 'rtty', 'cw', 'sstv', 'wfax', 'dcf77', 'dgnss', 'adsb', 'ais', 'ft8'].includes(id) ? config.collapsed?.[id] !== false : config.collapsed?.[id] === true;
     }
     for (const zone of Object.keys(zoneNames)) {
         result[zone] = (Array.isArray(config[zone]) ? config[zone] : []).filter((id) => {
@@ -99,9 +99,13 @@ export function normalizeLayout(value) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes('rtty'));
         result[zone].splice(result[zone].indexOf('rtty')+1,0,'sstv');
     }
-    if (!used.has('dcf77')) {
+    if (!used.has('wfax')) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes('sstv'));
-        result[zone].splice(result[zone].indexOf('sstv')+1,0,'dcf77');
+        result[zone].splice(result[zone].indexOf('sstv')+1,0,'wfax');
+    }
+    if (!used.has('dcf77')) {
+        const zone = Object.keys(zoneNames).find(zone => result[zone].includes('wfax'));
+        result[zone].splice(result[zone].indexOf('wfax')+1,0,'dcf77');
     }
     if (!used.has('dgnss')) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes('dcf77'));
@@ -132,6 +136,7 @@ export function receptionPanels(mode, playing, all, ndb = false) {
         adsb: all || (playing && mode === 'ADS-B'),
         dgnss: all || (playing && mode === 'DGNSS'),
         dcf77: all || (playing && mode === 'DCF77'),
+        wfax: all || (playing && mode === 'WFAX'),
         sstv: all || (playing && mode === 'SSTV'),
         rtty: all || (playing && mode === 'RTTY'),
         ft8: all || (playing && isFtMode(mode)),

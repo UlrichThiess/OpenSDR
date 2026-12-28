@@ -136,7 +136,17 @@ Die folgenden Angaben gelten für den Stand vom 22. Dezember 2026. [Datenquellen
 - **Satelliten** umfasst 1.689 Downlinks von 1.026 Satelliten. Die Suche unterstützt Namen, Modulationsarten und NORAD-Nummern. Die Frequenzen sind nominell. Sichtbarkeit, Überflugzeiten und Dopplerverschiebung werden nicht berechnet.
 - **Rundfunk** ergänzt Schweizer UKW-, DAB+- und DVB-T-Standorte sowie NOAA Weather Radio auf sieben Kanälen zwischen 162,400 und 162,550 MHz. Der Suchbegriff `KWO35` findet beispielsweise den Standort am Empire State Building.
 - **DRM** enthält 34 bestätigte Kurzwellen-Sendezeiten vom 25. Oktober 2026 bis 27. März 2027 und 35 indische Mittelwelleneinträge. Der Aoki-Abgleich erweitert die Kurzwelle um 69 Frequenzen.
-- **Wetterfax** enthält 70 Einträge auf 69 verschiedenen Empfangsfrequenzen. Die Suche findet sie unter **WFAX**, **WEFAX**, **Wetterfax**, **Weatherfax** und **Radiofax**. Im Band **HF** stehen 69 Einträge, unter **Langwelle (LF)** einer. Die USB-Abstimmung liegt in der Regel 1,9 kHz unter der angegebenen Mittenfrequenz. Das Erklärungsfenster nennt den veröffentlichten Wert. Bekannte UTC-Betriebsfenster beziehen sich auf den Sender. Für DRM, Satellitentelemetrie und Wetterfax sind keine eigenen Decoder enthalten.
+- **Wetterfax** fasst das Radiofaxverzeichnis mit den eindeutig zugeordneten Fax-Sendezeiten aus EiBi zusammen. Die Suche findet sie unter **WFAX**, **WEFAX**, **Wetterfax**, **Weatherfax** und **Radiofax**. Die meisten Sender stehen im Band **HF**, einer unter **Langwelle (LF)**. Der Klick auf einen Eintrag aktiviert den [WFAX-Decoder](README.md#wfax). Die USB-Abstimmung liegt 1,9 kHz unter der im Erklärungsfenster angegebenen Mittenfrequenz. Bekannte UTC-Betriebsfenster beziehen sich auf den Sender. Für DRM und Satellitentelemetrie sind keine eigenen Decoder enthalten.
+
+Die [NOAA](https://www.weather.gov/marine/faq) beschreibt die USB-Abstimmung auf 1.900 Hz Audiomitte. Für den [DWD in Pinneberg](https://www.dwd.de/EN/specialusers/shipping/broadcast_en/broadcast_fax_052023_summer.pdf?__blob=publicationFile&v=3) liegen Schwarz- und Weißton jeweils 425 Hz neben der Bildmitte, bei den meisten anderen Sendern 400 Hz. Die Skala rahmt diesen Bereich ein. Die Abstimmfrequenz bleibt unabhängig vom Zoom erhalten.
+
+| Rufzeichen | USB-Abstimmung | Bildmitte |
+| --- | ---: | ---: |
+| DDH3 | 3,8531 MHz | 3,8550 MHz |
+| DDK3 | 7,8781 MHz | 7,8800 MHz |
+| DDK6 | 13,8806 MHz | 13,8825 MHz |
+
+Die Tests für Startsignal, Zeilentakt und Bildende in `test/wfax.test.js` arbeiten mit synthetischen Signalen. Die unabhängigen [Northwood-Mitschnitte mit Start- und Endsignal](https://sigidwiki.com/wiki/HF_FAX) dienen zum Gegencheck und sind nicht Bestandteil von OpenSDR.
 
 Auf stark belegten Flugfunk-, Funkfeuer- und NOAA-Kanälen berücksichtigt die Skala ohne Textsuche höchstens zwölf Namen je Träger. Bei bekanntem Locator haben die nächstgelegenen Standorte Vorrang. Die Senderliste und die Textsuche erfassen alle passenden Einträge.
 

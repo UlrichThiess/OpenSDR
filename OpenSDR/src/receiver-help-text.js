@@ -511,6 +511,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'WFAX', selector: '.mode[data-mode="WFAX"]',
+        text: {
+            de: 'Wetterfax über USB ({bandwidth}). Die Senderliste stimmt automatisch 1,9 kHz unter der Bildmitte ab. Der Decoder erkennt Bildanfang, Zeilentakt und Bildende.',
+            en: 'Weather fax via USB ({bandwidth}). The station list tunes 1.9 kHz below the centre frequency. Image start, line rate and end are detected automatically.',
+            fr: 'Radiofax météo en USB ({bandwidth}). La liste règle la fréquence 1,9 kHz sous la fréquence centrale. Détection automatique du début, de la cadence des lignes et de la fin.',
+            it: 'Radiofax meteo in USB ({bandwidth}). La lista sintonizza 1,9 kHz sotto la frequenza centrale. Rilevamento automatico di inizio, velocità delle righe e fine.'
+        }
+    },
+    {
         mode: 'SSTV', selector: '.mode[data-mode="SSTV"]',
         text: {
             de: 'Analoger Bildempfang mit automatischer Formaterkennung. Die Senderliste wählt USB, LSB oder FM passend zur Frequenz ({bandwidth}). Das Bild entsteht Zeile für Zeile, etwa auf 14,230 MHz in USB.',

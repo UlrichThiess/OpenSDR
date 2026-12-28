@@ -1,8 +1,8 @@
-// Analytisches Bandpassfilter um 1750 Hz. Die Faltung wird nur an
+// Analytisches Bandpassfilter fuer SSTV und WFAX. Die Faltung wird nur an
 // den Ausgabepositionen ausgefuehrt. Keine FFT und kein Bildpuffer
 // voller Audiodaten. Die Phase bleibt ueber Blockgrenzen erhalten.
 export class ToneDetector {
-    constructor(rate) {
+    constructor(rate, centerHz=1750) {
         this.step = Math.max(1,Math.floor(rate/11025));
         this.rate = rate/this.step;
         const center = Math.round(rate*.001);
@@ -14,8 +14,8 @@ export class ToneDetector {
             const t = 2*Math.PI*k/rate;
             const window = .5+.5*Math.cos(Math.PI*k/center);
             const gain = window * (k ? Math.sin(1350*t)/(Math.PI*k) : 2700/rate);
-            this.i[k+center] = gain*Math.cos(1750*t);
-            this.q[k+center] = gain*Math.sin(1750*t);
+            this.i[k+center] = gain*Math.cos(centerHz*t);
+            this.q[k+center] = gain*Math.sin(centerHz*t);
         }
         this.pos = this.count = this.lastI = this.lastQ = 0;
     }

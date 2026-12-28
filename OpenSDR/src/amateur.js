@@ -29,7 +29,7 @@ catalogBands.push(...ftCatalogBands);
 for (const [group, id, name, low, high, mode] of [
     ['sat','hf','HF',100000,29999999,'USB'], ['sat','vhf','VHF',30000000,299999999,'NBFM'],
     ['sat','uhf','UHF',300000000,999999999,'NBFM'], ['sat','l','L-Band',1000000000,MAX_HZ,'USB'],
-    ['fax','lf','Langwelle (LF)',100000,299999,'USB'], ['fax','hf','HF',1500000,30000000,'USB'],
+    ['fax','lf','Langwelle (LF)',100000,299999,'WFAX'], ['fax','hf','HF',1500000,30000000,'WFAX'],
     ['drm','mw','MW',500000,1705000,'AM'], ['drm','hf','HF',2300000,30000000,'AM']
 ]) catalogBands.push({group,id:group+'-'+id,name,low,high,mode,catalog:true});
 export const isCatalog = area => ['dx','sat','fax','drm'].includes(area);

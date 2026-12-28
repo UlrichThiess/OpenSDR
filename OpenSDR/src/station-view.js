@@ -21,6 +21,7 @@ export function dialMode(mode) {
 export function stationLanguage(row, date = new Date(), showMode = false) {
     if (row.emission) return row.emission;
     if (showMode) return dialMode(stationMode(row));
+    if (row.mode === 'WFAX') return 'USB';
     if (row.mode === 'DCF77') return 'DCF77';
     if (row.band === 'beacons' && row.source === 'EiBi') return stationMode(row);
     if (!Number.isFinite(row.start) || row.band === 'time') return row.language || '';

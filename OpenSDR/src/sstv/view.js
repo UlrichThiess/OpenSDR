@@ -1,3 +1,4 @@
+import { imageText, savePng } from '../image-panel.js';
 import { language } from '../i18n.js';
 import { sstvScheme, sstvTolerance } from './channels.js';
 
@@ -14,12 +15,7 @@ const labels = {
         'Pasek wskazuje wyrazistość impulsu synchronizacji 1200 Hz w oczekiwanym rytmie linii. Wynik jest uśredniany dla kilku linii.',
         'A barra indica a intensidade do impulso de sincronização de 1200 Hz ao ritmo previsto das linhas. O valor é a média de várias linhas.'
     ],
-    waiting:['Warte...','Waiting...','En attente...','In attesa...','Esperando...','Wachten...','Oczekiwanie...','A aguardar...'],
-    stopped:['Angehalten','Stopped','Arrêté','Fermo','Detenido','Gestopt','Zatrzymano','Parado'],
-    error:['Decoder gestoppt','Decoder stopped','Décodeur arrêté','Decoder fermo','Decodificador detenido','Decoder gestopt','Dekoder zatrzymany','Descodificador parado'],
     unknown:['Unbekanntes Format','Unknown format','Format inconnu','Formato sconosciuto','Formato desconocido','Onbekend formaat','Nieznany format','Formato desconhecido'],
-    saveError:['PNG-Export fehlgeschlagen','PNG export failed','Échec de l’export PNG','Esportazione PNG non riuscita','Error al exportar PNG','PNG-export mislukt','Błąd eksportu PNG','Falha na exportação PNG'],
-    autosave:['Autospeichern','Autosave','Enregistrement auto','Salvataggio automatico','Guardado automático','Automatisch opslaan','Autozapis','Guardar automaticamente'],
     autoHelp:[
         'Bei erkanntem Bildende werden auch Teilbilder gespeichert. Der Decoder wartet kurz auf eine CW- oder FSK-Kennung und ergänzt das erkannte Rufzeichen im Dateinamen. PNG speichert sofort.',
         'Saves partial images too when the end signal is detected. Waits briefly for a CW or FSK ID and includes the call sign in the PNG filename when available. PNG saves immediately.',
@@ -30,9 +26,8 @@ const labels = {
         'Po wykryciu sygnału końca zapisuje również niepełne obrazy. Krótko czeka na identyfikację CW lub FSK i w miarę możliwości dodaje znak wywoławczy do nazwy pliku PNG. Przycisk PNG zapisuje od razu.',
         'Guarda também imagens parciais ao detetar o sinal de fim. Aguarda brevemente a identificação CW ou FSK e inclui o indicativo no nome do ficheiro PNG quando disponível. PNG guarda imediatamente.'
     ],
-    save:['Bild als PNG speichern','Save image as PNG','Enregistrer en PNG','Salva come PNG','Guardar como PNG','Opslaan als PNG','Zapisz jako PNG','Guardar como PNG']
 };
-const text = key => labels[key][lang];
+const text = key => labels[key]?.[lang] ?? imageText(key);
 
 export function initSstv({$, makeWorker, reveal}) {
     const canvas = $('sstv-image'), ctx = canvas.getContext('2d');
@@ -60,18 +55,7 @@ export function initSstv({$, makeWorker, reveal}) {
         image.pendingSave = false;
         const suffix = image.call ? '-'+image.call.replace(/[^A-Z0-9]/g,'-') : '';
         const name = 'OpenSDR-SSTV-'+(image.endHz ?? hz)+'Hz-'+image.stamp+suffix+'.png';
-        canvas.toBlob(blob => {
-            if (!blob) { status.textContent = text('saveError'); return; }
-            const link = document.createElement('a');
-            link.download = name;
-            link.href = URL.createObjectURL(blob);
-            document.body.append(link);
-            try { link.click(); }
-            finally {
-                link.remove();
-                setTimeout(() => URL.revokeObjectURL(link.href),60000);
-            }
-        },'image/png');
+        savePng(canvas,name,status);
     }
 
     function lineStatus(row, call) {

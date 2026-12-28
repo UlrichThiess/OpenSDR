@@ -1,3 +1,4 @@
+import { wfaxSpan } from './wfax/channels.js';
 import { sstvSpan } from './sstv/channels.js';
 import { t } from './i18n.js';
 import { isOnAir, programKey, stationCovers, stationMode, stationWidth } from './stations.js';
@@ -71,6 +72,10 @@ export function createStationList(scroll, header, list, makeRow) {
                         low = Math.min(low, part.low);
                         high = Math.max(high, part.high);
                     }
+                } else if (row.mode === 'WFAX') {
+                    const hz = Math.round(row.khz*1000);
+                    low = Math.min(low,hz);
+                    high = Math.max(high,wfaxSpan(hz).high);
                 } else if (row.mode === 'SSTV') {
                     const span = sstvSpan(Math.round(row.khz*1000),stationWidth(row));
                     low = Math.min(low,span.low);

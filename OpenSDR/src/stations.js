@@ -1,5 +1,6 @@
 import { t } from './i18n.js';
 import { frequencyBands, inBroadcastBand } from './bands.js';
+import { inWfaxSpan } from './wfax/channels.js';
 import { sstvSpan, inSstvSpan, sstvWidth } from './sstv/channels.js';
 import { dwdSignal } from './rtty.js';
 import { eibiLanguage, eibiTarget } from './eibi-codes.js';
@@ -87,7 +88,8 @@ export function parseEibi(csv) {
         const end = Number(match[2].slice(0, 2)) * 60 + Number(match[2].slice(2));
         if (start >= 1440 || end > 1440 || end === start) return null;
         // Ein Relais (/D-n, /UZB) hat ein eigenes ITU-Land. Unbekannte Codes bleiben ohne Position.
-        const code = siteCode?.trim() || '';
+        // Bei NMC ist der vierte EiBi-Zeitraum mit "-pr" statt "pr" gekennzeichnet.
+        const code = station==='NMC Fax Pt Reyes CA' && siteCode==='-pr' ? 'pr' : siteCode?.trim() || '';
         const key = code.startsWith('/') ? code.slice(1) : code ? country + '-' + code : country;
         const site = preciseSites.get(key) || (Object.hasOwn(sites, key) ? sites[key] : undefined);
         // Ein Hoerbericht kann alleine oder direkt hinter dem Enddatum stehen.
@@ -289,7 +291,7 @@ export function sectionIndices(rows) {
     let indices = sectionCache.get(rows);
     if (!indices) {
         indices = [];
-        for (let i = 0; i < rows.length; i++) if (rows[i].intervals || rows[i].mode==='SSTV') indices.push(i);
+        for (let i = 0; i < rows.length; i++) if (rows[i].intervals || rows[i].mode==='SSTV' || rows[i].mode==='WFAX') indices.push(i);
         sectionCache.set(rows, indices);
     }
     return indices;
@@ -299,6 +301,7 @@ export function inStationRange(row, bounds) {
     if (!bounds) return true;
     if (row.intervals) return row.intervals.some(({ low, high }) => low <= bounds.max && high > bounds.min);
     const hz = Math.round(row.khz * 1000);
+    if (row.mode==='WFAX') return inWfaxSpan(hz,bounds.min,bounds.max);
     if (row.mode==='SSTV') return inSstvSpan(sstvSpan(hz,stationWidth(row)),bounds.min,bounds.max);
     return hz >= bounds.min && hz <= bounds.max;
 }
@@ -379,7 +382,7 @@ export function stationMode(row) {
 
 // Bandbreiten der Signalrahmen in Hz. Kanalplaene liefern die Breite
 // direkt. Fuer Sendeplaene und Beobachtungen gelten die Werte der Skala.
-export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, SSTV: 3000, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
+export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, SSTV: 3000, WFAX: 3000, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
 export function stationWidth(row) {
     if (row.width > 0) return row.width;
     if (row.mode==='SSTV') return sstvWidth(row.hz ?? Math.round(row.khz*1000));
@@ -394,6 +397,7 @@ export function stationWidth(row) {
 
 export function stationCovers(row, hz) {
     if (row.intervals) return row.intervals.some(({ low, high }) => hz >= low && hz < high);
+    if (row.mode === 'WFAX') return inWfaxSpan(Math.round(row.khz*1000),hz);
     if (row.mode === 'SSTV') return inSstvSpan(sstvSpan(Math.round(row.khz*1000),stationWidth(row)),hz);
     const delta = hz - Math.round(row.khz * 1000);
     if (delta === 0) return true;

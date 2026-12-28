@@ -1,6 +1,6 @@
 import { sstvScheme } from './sstv/channels.js';
 
-export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'DCF77', 'DGNSS', 'FT4/FT8', 'FT4', 'FT8', 'NBFM'];
+export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'WFAX', 'DCF77', 'DGNSS', 'FT4/FT8', 'FT4', 'FT8', 'NBFM'];
 
 export const kiwiDefaults = Object.freeze({
     agc: true, gain: 50, threshold: -100, slope: 6, decay: 1000, hang: false,

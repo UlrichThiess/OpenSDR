@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.3 – WFAX · 28. Dezember 2026
+
+**WFAX** empfängt Wetterkarten in einem eigenen Fenster mit Qualitätsanzeige, PNG-Export und Autospeichern. Die Radioskala markiert den Bereich zwischen Schwarz- und Weißton. Ein Klick in der Skala oder Senderliste stellt die USB-Empfangsfrequenz ein und aktiviert den Decoder. Die Taste **F** schaltet auf WFAX.
+
 ## 2.7.0.2 – Weltkarte und Wetterfaxsuche · 28. Dezember 2026
 
 Der Globus in den Fenstern **AIS** und **ADS-B** öffnet die Weltkarte auch ohne Empfang oder Positionsmeldungen. Die Senderliste und die Radioskala finden Wetterfaxsender auch unter **WFAX** und **Weatherfax**.

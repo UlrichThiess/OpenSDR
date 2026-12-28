@@ -10,7 +10,7 @@ export function filterOffsets(mode, width, kiwi = false, rate, cw) {
     // Auch bei sehr schmalen Seitenbaendern muss die innere Flanke
     // innerhalb der eingestellten Breite bleiben.
     const inner = kiwi ? Math.min(100, Math.floor(width / 2)) : 0;
-    if (mode === 'USB' || isFtMode(mode)) return { low: inner, high: width };
+    if (mode === 'USB' || mode === 'WFAX' || isFtMode(mode)) return { low: inner, high: width };
     if (mode === 'LSB') return { low: -width, high: 0 - inner };
     return { low: -width / 2, high: width / 2 };
 }

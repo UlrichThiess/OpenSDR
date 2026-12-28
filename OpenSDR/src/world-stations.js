@@ -1,3 +1,4 @@
+import { faxTone } from './wfax/channels.js';
 import { sstvWidth } from './sstv/channels.js';
 import { airCarrier } from './radio-dial-data.js';
 import { channelWidths } from './stations.js';
@@ -44,6 +45,33 @@ function swissStation([service, channel, name, place, lat, lon]) {
         aliases:line(kind, info), info, sites:[{ place, lat, lon }] };
 }
 
+// EiBi listet meist die Bildmitte, der Wetterfaxkatalog den USB-Traeger.
+// Nur explizite Faxplaene am selben Standort vereinigen. Sprachsendungen,
+// RTTY und fremde Stationen auf der gleichen Frequenz bleiben getrennt.
+export function withWfaxSchedules(rows) {
+    const channels = rows.filter(row=>row.mode==='WFAX');
+    const replaced = new Set();
+    const result = rows.map(row=>{
+        if (row.world || !Number.isFinite(row.start) || !/\bFax\b/i.test(row.station) ||
+            /RTTY/i.test(row.station) || row.languageCode==='-TY') return row;
+        const hz = Math.round(row.khz*1000);
+        const call = row.station.split(' ')[0];
+        const channel = channels.find(item=>{
+            const carrier = Math.round(item.khz*1000);
+            if (call==='SWA18') return item.station.startsWith('SVJ4 ') && Math.abs(hz-carrier)<500;
+            const same = call==='DWD' ? item.station.includes('Hamburg/Pinneberg') : item.station.startsWith(call);
+            return same && Math.abs(hz-carrier-faxTone)<=(call==='HSW64' ? 100 : 0);
+        });
+        if (channel) replaced.add(channel);
+        const carrier = channel ? Math.round(channel.khz*1000) : call==='SWA18' ? hz : hz-faxTone;
+        return {...channel,...row,local:false,world:true,band:'fax',mode:'WFAX',language:'USB',width:3000,
+            station:channel?.station ?? row.station, khz:carrier/1000,format:'WFAX · USB',
+            info:'FAX '+(carrier+faxTone)/1000+' kHz',
+            aliases:line(row.aliases,row.station,channel?.aliases ?? 'WFAX WEFAX Wetterfax Weatherfax Radiofax',row.khz)};
+    });
+    return result.filter(row=>!replaced.has(row));
+}
+
 export function worldRows(data) {
     const rows = [];
     if (!data) return rows;
@@ -83,11 +111,11 @@ export function worldRows(data) {
     for (const [country, place, call, freqs] of data.fax) {
         for (const entry of freqs.split(' ')) {
             const [assigned,time] = entry.split('/');
-            // Die griechische Tabelle gibt bereits den USB-Traeger an.
-            const hz = Math.round(assigned*1000) - (call === 'SVJ4' || call === 'HSW64' ? 0 : 1900);
+            // Die griechische und die thailaendische Tabelle geben bereits den USB-Traeger an.
+            const hz = Math.round(assigned*1000) - (call === 'SVJ4' || call === 'HSW64' ? 0 : faxTone);
             rows.push({ world:true, band:'fax', country, station:line(call,place,'Radiofax'), khz:hz/1000,
-                mode:'USB', width:3000, format:'USB · FAX', language:'USB', ...slot(time),
-                info:line('FAX '+assigned+' kHz', noDecoder), aliases:'Wetterfax Weatherfax NOAA WEFAX WFAX '+assigned });
+                mode:'WFAX', width:3000, format:'WFAX · USB', language:'USB', ...slot(time),
+                info:'FAX '+(hz+faxTone)/1000+' kHz', aliases:'Wetterfax Weatherfax NOAA WEFAX WFAX '+assigned });
         }
     }
     for (const [khz, call, city, state, site, lat, lon, powerWatts] of data.nwr || []) {

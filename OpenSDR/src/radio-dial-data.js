@@ -1,3 +1,4 @@
+import { inWfaxSpan } from './wfax/channels.js';
 import { sstvChannels, sstvSpan, inSstvSpan } from './sstv/channels.js';
 import { ftWindows, ftWindowEnd, isFtMode } from './ft8/modes.js';
 import { ibpSlot, ftCatalogBands } from './amateur.js';
@@ -221,7 +222,7 @@ export function stationWindow(sorted, bounds, includeSections = true) {
         const row = sorted[i];
         if (!row.intervals || inStationRange(row, bounds)) rows.push(row);
     }
-    // Abschnitte und SSTV-Seitenbaender koennen von links oder rechts
+    // Abschnitte und Seitenbaender koennen von links oder rechts
     // in den Ausschnitt ragen, obwohl die Abstimmfrequenz ausserhalb liegt.
     const earlier = [];
     for (const index of sectionIndices(sorted)) {
@@ -299,7 +300,9 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     let origin = country;
     function add(hz, width, name, rank = 1, detail = name, mode = 'NBFM', tuneHz = hz, service, station, sites, favorite) {
         // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
-        if (mode === 'SSTV') {
+        if (mode === 'WFAX') {
+            if (!inWfaxSpan(tuneHz,min,max)) return;
+        } else if (mode === 'SSTV') {
             const span = sstvSpan(tuneHz,width);
             if (!inSstvSpan(span,min,max)) return;
         } else if (mode === null || mode === 'DVB' ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
@@ -365,7 +368,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     // Auch den Rand eines SSTV-Satellitenkanals (FM bis +/-7,5 kHz) erfassen.
     for (let i = lowerBound(index, min / 1000 - 7.5); i < index.length && index[i].khz <= max / 1000 + 7.5; i++) {
         let row = index[i];
-        if (row.mode!=='SSTV' && (row.khz < min/1000 || row.khz > max/1000)) continue;
+        if (row.mode!=='SSTV' && row.mode!=='WFAX' && (row.khz < min/1000 || row.khz > max/1000)) continue;
         if (!matches && row.khz !== index[i-1]?.khz) nearest = crowdedChannel(index,i,center,country);
         if (nearest && limitedLabel(row) && !nearest.has(row)) continue;
         const hz = Math.round(row.khz * 1000);

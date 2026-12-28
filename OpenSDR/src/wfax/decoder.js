@@ -1,0 +1,215 @@
+import { ToneDetector } from '../sstv/demod.js';
+import { faxTone } from './channels.js';
+
+export const speeds = [60,90,100,120,180,240];
+const apt = [300,675,450];
+const maxRows = 6000;
+
+// Messung auf dem demodulierten Frequenzverlauf. Ein Dauerton bei
+// 1500/2300 Hz ist Bildinhalt, kein Start- oder Stoppsignal.
+function aptTone(samples, rate) {
+    let sum = 0, power = 0;
+    for (const x of samples) { sum += x; power += x*x; }
+    const n = samples.length, mean = sum/n;
+    power -= mean*sum;
+    if (power < n*90**2) return 0;
+    for (const hz of apt) {
+        const c = 2*Math.cos(2*Math.PI*hz/rate);
+        let a = 0, b = 0;
+        for (const x of samples) {
+            const v = x-mean+c*a-b;
+            b = a;
+            a = v;
+        }
+        if (2*(a*a+b*b-c*a*b) > .42*n*power) return hz;
+    }
+    return 0;
+}
+
+export class WfaxDecoder {
+    constructor(rate, emit) {
+        this.emit = emit;
+        this.detector = new ToneDetector(rate, faxTone);
+        this.rate = this.detector.rate;
+        this.buffer = new Float32Array(Math.ceil(this.rate*4));
+        this.block = new Float32Array(Math.round(this.rate*.08));
+        this.time = this.position = 0;
+        this.reset();
+    }
+
+    reset() {
+        this.stage = 'waiting';
+        this.ioc = 576;
+        this.offset = 0;
+        this.deviation = 400;
+        this.sync = [];
+        this.speed = null;
+        this.pulse = null;
+        this.next = null;
+        this.rows = this.bad = this.streak = this.tone = 0;
+        this.lastBlack = this.time;
+        this.aptStart = null;
+    }
+
+    finish(reason) {
+        if (this.stage !== 'waiting') this.emit({type:'end',reason,rows:this.rows});
+        this.reset();
+    }
+
+    manual(speed=120) {
+        const ioc = this.ioc;
+        this.reset();
+        this.ioc = ioc;
+        this.speed = speeds.includes(speed) ? speed : 120;
+        this.period = this.rate*60/this.speed;
+        this.next = this.time;
+        this.start();
+    }
+
+    start() {
+        this.stage = 'image';
+        this.width = Math.round(Math.PI*this.ioc);
+        this.emit({type:'start',width:this.width,ioc:this.ioc,speed:this.speed});
+    }
+
+    push(samples) {
+        this.detector.push(samples, hz => this.sample(hz));
+    }
+
+    gap(seconds) {
+        if (this.stage !== 'image') {
+            this.finish('gap');
+            return;
+        }
+        if (seconds > 10) return this.finish('gap');
+        const end = this.time+Math.round(this.rate*seconds);
+        while (this.time<end) this.sample(0);
+    }
+
+    sample(hz) {
+        const f = hz > 900 && hz < 2900 ? hz : 0;
+        this.buffer[this.time++ % this.buffer.length] = f;
+        this.block[this.position++] = f ? f-faxTone : 0;
+        if (this.stage !== 'image') this.phase(f);
+        if (this.position === this.block.length) {
+            this.position = 0;
+            const tone = aptTone(this.block,this.rate);
+            this.streak = tone === this.tone ? this.streak+1 : 1;
+            this.tone = tone;
+            if (tone && this.streak===1) this.aptStart = this.time-this.block.length;
+            if (tone && this.streak===6) {
+                // Eine vollstaendige letzte Bildzeile kann noch in der
+                // Warteschlange stehen. Toleranz fuer den ersten Mischblock.
+                this.flush(this.aptStart+.6*this.block.length);
+                this.finish(tone===450 ? 'stop' : 'restart');
+                if (tone!==450) {
+                    this.ioc = tone===675 ? 288 : 576;
+                    this.stage = 'sync';
+                    this.emit({type:'sync',ioc:this.ioc});
+                }
+                this.tone = tone;
+                this.streak = 6;
+            }
+            // Erst nach der APT-Pruefung freigeben, damit kein Stoppraster
+            // in der exportierten Karte landet.
+            if (!tone) this.flush(this.time-2*this.block.length);
+            if (this.stage==='sync' && this.time-this.lastBlack>this.rate*90) this.finish('timeout');
+        }
+    }
+
+    // Der 5%-Weissimpuls liegt mittig auf der Zeilengrenze. Kurze
+    // Stoerimpulse ausblenden und die Taktrate aus mehreren Zeilen messen.
+    phase(f) {
+        const t = this.time, rate = this.rate;
+        if (f > faxTone+60) {
+            if (!this.pulse) this.pulse = {begin:t,end:t};
+            this.pulse.end = t;
+        } else if (this.pulse && t-this.pulse.end > .002*rate) {
+            const {begin,end} = this.pulse;
+            this.pulse = null;
+            const length = end-begin;
+            if (length < rate*.009 || length > rate*.065 || begin<rate*.20) return;
+            let good = 0, black = 0, white = 0, count = 0;
+            const window = Math.round(rate*.19);
+            for (let i=begin-window; i<begin; i++) {
+                const x = this.buffer[i%this.buffer.length];
+                if (Math.abs(x-1500)<240) { good++; black+=x; }
+            }
+            if (good < .86*window) return;
+            for (let i=begin; i<end; i++) {
+                const x = this.buffer[i%this.buffer.length];
+                if (Math.abs(x-2300)<240) { count++; white+=x; }
+            }
+            if (count < .75*length) return;
+            const mid = (begin+end)/2, last = this.sync.at(-1);
+            const speed = speeds.find(lpm=>Math.abs((mid-last)*lpm/(rate*60)-1)<.01);
+            if (speed && Math.abs(length*speed/(rate*60)-.05)<.014) {
+                if (this.speed!==speed) this.sync = [last];
+                this.speed = speed;
+                this.sync.push(mid);
+                if (this.sync.length<4) return;
+                if (this.sync.length>90) this.sync.shift();
+                this.lastBlack = t;
+                const origin = this.sync[0], n = this.sync.length-1;
+                const nominal = rate*60/speed;
+                this.period = nominal;
+                // Kleine Messfehler der Impulsflanken sollen sich nicht
+                // ueber tausende Bildzeilen zu einer Schraeglage summieren.
+                if (n>=10) {
+                    let covariance = 0, variance = 0;
+                    for (let i=0; i<=n; i++) {
+                        covariance += (i-n/2)*(this.sync[i]-origin);
+                        variance += (i-n/2)**2;
+                    }
+                    const slope = covariance/variance;
+                    if (Math.abs(slope-nominal)<.002*nominal) this.period = slope;
+                }
+                this.next = this.sync.reduce((sum,v,i)=>sum+v+(n-i)*this.period,0)/(n+1);
+                const center = (white/count+black/good)/2;
+                const weight = n===3 ? 1 : .15;
+                this.offset += weight*(center-faxTone-this.offset);
+                this.deviation += weight*((white/count-black/good)/2-this.deviation);
+                if (n===3) {
+                    this.stage = 'sync';
+                    this.emit({type:'sync',speed,ioc:this.ioc});
+                }
+            } else if (!last || mid-last > .2*rate) this.sync = [mid];
+        }
+    }
+
+    flush(limit) {
+        while (this.next!=null && this.next+this.period<=limit) {
+            const from = this.next;
+            this.next += this.period;
+            const {period,buffer,offset,deviation} = this;
+            const center = faxTone+offset;
+            let ok = 0, white = 0;
+            const first = Math.round(from), end = Math.round(this.next);
+            for (let i=first; i<end; i++) {
+                const v = buffer[i%buffer.length]-center;
+                if (Math.abs(v)<deviation+130) ok++;
+                if (v>150) white++;
+            }
+            if (this.stage==='sync') {
+                // Letzte schwarze Phasenzeile und weisse Trennzeile.
+                if (white<period*.12) continue;
+                this.start();
+                if (white>period*.98) continue;
+            }
+            const pixels = new Uint8ClampedArray(this.width);
+            for (let x=0, i=first; x<this.width; x++) {
+                const stop = Math.round(from+(x+1)*period/this.width);
+                let sum = 0, count = 0;
+                for (; i<stop; i++) {
+                    const value = buffer[i%buffer.length];
+                    if (value) { sum+=value; count++; }
+                }
+                if (count) pixels[x] = 127.5*(1+(sum/count-center)/deviation);
+            }
+            const quality = Math.round(100*ok/(end-first));
+            this.emit({type:'row',pixels,quality,row:this.rows++});
+            this.bad = quality<35 ? this.bad+period : 0;
+            if (this.bad>this.rate*10 || this.rows>=maxRows) this.finish('limit');
+        }
+    }
+}

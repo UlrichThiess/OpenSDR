@@ -72,11 +72,13 @@ import { initAis } from './ais/view.js';
 import AdsbWorker from './adsb/worker.js?worker&inline';
 import { initAdsb } from './adsb/view.js';
 import SstvWorker from './sstv/worker.js?worker&inline';
+import WfaxWorker from './wfax/worker.js?worker&inline';
 import { initCw } from './cw/view.js';
 import { initDgnss } from './dgnss/view.js';
 import { initDcf77 } from './dcf77/view.js';
 import { dcfFrequency } from './dcf77/decoder.js';
 import { initSstv } from './sstv/view.js';
+import { initWfax } from './wfax/view.js';
 import { sstvScheme } from './sstv/channels.js';
 import Ft8Worker from './ft8/worker.js?worker&inline';
 import { initFt8 } from './ft8/view.js';
@@ -104,7 +106,7 @@ import { DisplayClock, ScopeLevels, WaterfallClock, frequencyTicks } from './sco
 import { waterfallScheme, wireWaterfallPalette } from './waterfall-colors.js';
 import { MIN_HZ, MAX_HZ, receiverMaximum, frequencyWarning, initDigits, LatestTuner, panFrequency, pointFrequency } from './frequency.js';
 import { withLongwave } from './longwave.js';
-import { worldRows } from './world-stations.js';
+import { worldRows, withWfaxSchedules } from './world-stations.js';
 import { beaconRows, catalogBands, inAmateurBand, isCatalog } from './amateur.js';
 import { createDxFeed } from './dx-cluster.js';
 import { bandGroups, bandCenter, bandForStation, matchingBands, bandSettings } from './bands.js';
@@ -326,6 +328,7 @@ audioPlayer.onFiltered = (samples,rate,gaps) => {
     if (state.mode === 'DCF77') dcf77.receive(samples,rate,gaps);
     if (state.mode === 'DGNSS') dgnss.receive(samples,rate,gaps);
     if (state.mode === 'SSTV') sstv.receive(samples,rate,gaps);
+    if (state.mode === 'WFAX') wfax.receive(samples,rate,gaps);
     if (isFtMode(state.mode)) ft8.receive(samples,rate,gaps);
 };
 consoleDiagnostics.context = () => ({ version: APP_VERSION, source: receiverSource(), mode: state.mode, frequencyHz: state.hz, sampleRate: Number($('sample-rate').value), receiving: state.playing });
@@ -417,6 +420,7 @@ function status(label, kind = '') {
     if (state.mode === 'ADS-B') adsb.sync(state,kind === 'connected');
     if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'SSTV') sstv.sync(state,receiverSource(),kind === 'connected');
+    if (state.mode === 'WFAX') wfax.sync(state,receiverSource(),kind === 'connected');
     if (isFtMode(state.mode)) ft8.sync(state,receiverSource(),kind === 'connected');
     if (kind !== 'connected') { audioPlayer.analysis.reset(); audioPlayer.filter.reset(); rfLevel.reset(); }
     $('source').disabled = kind === 'busy';
@@ -560,6 +564,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     state.hz = Math.round(hz);
     if (state.mode === 'RTTY') rtty.sync(state,receiverSource());
     if (state.mode === 'SSTV') sstv.sync(state,receiverSource());
+    if (state.mode === 'WFAX') wfax.sync(state,receiverSource());
     if (state.mode === 'DCF77') dcf77.sync(state,receiverSource());
     if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource());
     if (state.mode === 'AIS') ais.sync(state);
@@ -614,7 +619,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (isKiwi()) kiwi?.configure(); else await tuner.set(state.hz);
 }
 
-const autoPassband = mode => isFtMode(mode) || mode === 'SSTV' || mode === 'DCF77' || mode === 'DGNSS';
+const autoPassband = mode => isFtMode(mode) || mode === 'SSTV' || mode === 'WFAX' || mode === 'DCF77' || mode === 'DGNSS';
 
 function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFilterHz) {
     if (isKiwi() && !KIWI_MODES.includes(mode)) { showMessage(kt('mode'), true); return; }
@@ -676,7 +681,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     $('direct-sampling').disabled = digital || receiverSource() === 'sdrplay';
     // Schmalbanddecoder verwenden den CW-Demodulator mit festem Hoerton.
     const useCw = mode === 'RTTY' || mode === 'DCF77' || mode === 'DGNSS';
-    const scheme = mode === 'SSTV' ? sstvScheme(hz) : isFtMode(mode) ? 'USB' : mode;
+    const scheme = mode === 'SSTV' ? sstvScheme(hz) : mode === 'WFAX' || isFtMode(mode) ? 'USB' : mode;
     const params = modeParameters(getMode(digital ? 'WBFM' : useCw ? 'CW' : scheme));
     if (mode === 'DGNSS') params.mode.dgnss = true;
     if (mode === 'DCF77') params.mode.dcf77 = true;
@@ -709,6 +714,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     if (mode === 'ADS-B' || previousMode === 'ADS-B') adsb.sync({...state,hz});
     if (mode === 'DGNSS' || previousMode === 'DGNSS') dgnss.sync({...state,hz},receiverSource());
     if (mode === 'SSTV' || previousMode === 'SSTV') sstv.sync({...state,hz},receiverSource());
+    if (mode === 'WFAX' || previousMode === 'WFAX') wfax.sync({...state,hz},receiverSource());
     kiwi?.configure();
     rds.setEnabled(mode === 'WBFM');
     $('rds-name-label').textContent = digital ? t('SENDERNAME') : t('SENDERNAME (PS)');
@@ -865,7 +871,7 @@ async function applyUsbDevice(device) {
     $('usb-receiver').value = usbProvider.useDevice(device);
     const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
     // Vor Empfangsstart eingestellte Breiten und Favoriten haben Vorrang vor dem USB-Profil.
-    if (state.bandwidthSelected || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'DCF77' || state.mode === 'DGNSS') saved.bandwidth = previous.bandwidth;
+    if (state.bandwidthSelected || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'WFAX' || state.mode === 'DCF77' || state.mode === 'DGNSS') saved.bandwidth = previous.bandwidth;
     if (state.selectedRate != null) {
         const requested = String(state.selectedRate);
         const rates = usbProvider.kind === 'sdrplay' ? RSP_RATES : RTL_RATES;
@@ -1448,6 +1454,7 @@ function chooseStationBand(area, band, hz) {
 }
 
 function stationBandAt(hz, mode, kind) {
+    if (mode === 'WFAX' && (!kind || kind === 'local')) kind = 'fax';
     // SSTV-Aktivitaetsfrequenzen liegen teils auch im LPD-/SRD-Bereich.
     if (mode === 'SSTV' && (!kind || kind === 'local')) kind = 'ham';
     // Die gemeinsame Listenauswahl bleibt auch beim Durchstimmen der Zeitzeichenluecke stehen.
@@ -1682,7 +1689,7 @@ async function loadStations() {
         if (data) {
             state.repeaters = data.repeaters;
             state.worldAir = Boolean(data.world?.air?.length);
-            state.stations = [...withLongwave(applyHfcc(parseEibi(data.eibi), data.hfcc)), ...pirateObservations(), ...beaconRows(data.beacons), ...parseFm(data.fm), ...worldRows(data.world)];
+            state.stations = withWfaxSchedules([...withLongwave(applyHfcc(parseEibi(data.eibi), data.hfcc)), ...pirateObservations(), ...beaconRows(data.beacons), ...parseFm(data.fm), ...worldRows(data.world)]);
             renderStations();
             return;
         }
@@ -1709,6 +1716,7 @@ async function loadStations() {
             state.stations = state.stations.concat(worldRows(world));
             state.worldAir = Boolean(world.air.length);
         } catch (error) { console.warn('[OpenSDR] Weltweite Senderlisten', error); }
+        state.stations = withWfaxSchedules(state.stations);
         try {
             const repeaters = await fetch(base + 'repeaters.json');
             if (repeaters.ok) state.repeaters = await repeaters.json();
@@ -2181,6 +2189,10 @@ function wireControls() {
             tune(dcfFrequency,{mode:'DCF77'});
             return;
         }
+        if (button.dataset.mode === 'WFAX' && receiverSource() === 'demo') {
+            tune(7878100,{mode:'WFAX'});
+            return;
+        }
         if (button.dataset.mode === 'SSTV' && receiverSource() === 'demo') {
             tune(14230000,{mode:'SSTV'});
             return;
@@ -2618,6 +2630,7 @@ const adsb = initAdsb({ $, sort:preferences.adsbSort, persist:persistPreferences
 const dgnss = initDgnss({ $, reveal: () => layout.showPanel('dgnss',true) });
 const dcf77 = initDcf77({ $, reveal: () => layout.showPanel('dcf77',true) });
 const sstv = initSstv({ $, makeWorker: () => new SstvWorker(), reveal: () => layout.showPanel('sstv',true) });
+const wfax = initWfax({ $, makeWorker: () => new WfaxWorker(), reveal: () => layout.showPanel('wfax',true) });
 const ft8 = initFt8({ $, makeWorker: () => new Ft8Worker(),
     onFirstText: () => layout.showPanel('ft8',true), onCopy:onDecoderCopy,
     onStations: (mode,stations) => bandMuf?.updateFt(mode,stations) });

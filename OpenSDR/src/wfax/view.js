@@ -1,0 +1,173 @@
+import { language } from '../i18n.js';
+import { imageText, savePng } from '../image-panel.js';
+
+const lang = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
+const labels = {
+    sync:['Synchronisierung','Synchronising','Synchronisation','Sincronizzazione','Sincronización','Synchronisatie','Synchronizacja','Sincronização'],
+    quality:['Anteil der Messwerte im Bildtonbereich der letzten Zeile.','Samples within the image tone range on the last line.','Part des mesures dans la plage des tonalités de la dernière ligne.','Campioni nella banda dei toni dell’ultima riga.','Muestras dentro de la banda de tonos de la última línea.','Metingen in het toonbereik van de laatste lijn.','Próbki w zakresie tonów obrazu w ostatniej linii.','Amostras na faixa de tons da última linha.'],
+    start:['Laufendes Bild mit 120 Zeilen pro Minute starten. Ein Klick ins Bild setzt den linken Rand.','Join at 120 lines per minute. Click the image to set the left edge.','Démarrage à 120 lignes par minute. Un clic sur l’image définit le bord gauche.','Avvio a 120 righe al minuto. Un clic sull’immagine definisce il margine sinistro.','Inicio a 120 líneas por minuto. Un clic en la imagen fija el borde izquierdo.','Start met 120 lijnen per minuut. Klik in de afbeelding voor de linkerrand.','Start przy 120 liniach na minutę. Kliknięcie obrazu ustawia lewą krawędź.','Início a 120 linhas por minuto. Um clique na imagem define a margem esquerda.'],
+    stop:['Bild beenden','End image','Terminer l’image','Termina immagine','Finalizar imagen','Afbeelding beëindigen','Zakończ obraz','Terminar imagem'],
+    edge:['Klick setzt den linken Bildrand.','Click to set the left edge.','Un clic définit le bord gauche.','Un clic imposta il margine sinistro.','Un clic fija el borde izquierdo.','Klik om de linkerrand in te stellen.','Kliknięcie ustawia lewą krawędź.','Um clique define a margem esquerda.'],
+    autoHelp:['Das erkannte Bildende speichert die Wetterkarte als PNG.','Save the chart as PNG on the end signal.','Enregistrement PNG au signal de fin.','Salvataggio PNG al segnale di fine.','Guardar PNG al detectar el final.','PNG opslaan bij het eindsignaal.','Zapis PNG po sygnale końca.','Guardar PNG ao detetar o fim.']
+};
+const text = key => labels[key]?.[lang] ?? imageText(key);
+const tileHeight = 128;
+
+export function initWfax({$,makeWorker,reveal}) {
+    const picture = $('wfax-image'), screen = picture.parentElement;
+    const caption = $('wfax-caption'), status = $('wfax-status'), info = $('wfax-info');
+    const toggle = $('wfax-start'), save = $('wfax-save'), auto = $('wfax-autosave'), meter = $('wfax-quality');
+    let running = false, drawing = false, worker, rate, source, hz, image, gaps, lastBlock;
+    function help(el,key) {
+        el.dataset.help = text(key);
+        el.setAttribute('aria-label',text(key));
+    }
+    $('wfax-auto-label').textContent = text('autosave');
+    auto.dataset.help = $('wfax-auto-label').dataset.help = text('autoHelp');
+    help(meter,'quality');
+    help(save,'save');
+    picture.dataset.help = text('edge');
+    function quality(value=0) {
+        meter.textContent = value+' %';
+        meter.setAttribute('aria-valuenow',String(value));
+        meter.style.setProperty('--rate-fill',value+'%');
+    }
+    function controls(active) {
+        drawing = active;
+        toggle.disabled = !worker;
+        toggle.textContent = active ? '■' : '▶';
+        help(toggle,active ? 'stop' : 'start');
+    }
+    toggle.addEventListener('click',()=>worker?.postMessage({action:drawing ? 'stop' : 'start'}));
+    save.addEventListener('click',download);
+    function download() {
+        if (!image?.rows.length) return;
+        const canvas = picture.ownerDocument.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.rows.length;
+        const ctx = canvas.getContext('2d');
+        image.tiles.forEach((c,i)=>ctx.drawImage(c.canvas,0,i*tileHeight));
+        savePng(canvas,'OpenSDR-WFAX-'+image.hz+'Hz-'+image.stamp+'-'+image.speed+'LPM.png',status);
+    }
+    // Die Endhoehe einer Funkfaxkarte ist nicht vorgegeben. Nur neue
+    // Streifen anlegen, statt das ganze Bild je Zeile umzukopieren.
+    function draw(pixels,y) {
+        const {tiles,width,shift} = image;
+        const index = Math.floor(y/tileHeight);
+        if (!tiles[index]) {
+            const canvas = picture.ownerDocument.createElement('canvas');
+            canvas.width = width;
+            canvas.height = tileHeight;
+            tiles.push(canvas.getContext('2d'));
+            picture.append(canvas);
+        }
+        const ctx = tiles[index], line = ctx.createImageData(width,1);
+        for (let x=0; x<width; x++) {
+            const v = pixels[(x+shift)%width];
+            line.data[4*x] = line.data[4*x+1] = line.data[4*x+2] = v;
+            line.data[4*x+3] = 255;
+        }
+        ctx.putImageData(line,0,y%tileHeight);
+    }
+    picture.addEventListener('click',event=>{
+        if (!image?.rows.length) return;
+        const rect = picture.getBoundingClientRect();
+        image.shift = (image.shift+Math.round((event.clientX-rect.left)*image.width/rect.width))%image.width;
+        image.rows.forEach(draw);
+    });
+
+    function display(data) {
+        if (data.type==='sync') {
+            status.textContent = text('sync');
+            caption.textContent = 'IOC '+data.ioc;
+            info.textContent = data.speed ? data.speed+' LPM' : '';
+        } else if (data.type==='start') {
+            image = {...data,hz,rows:[],tiles:[],shift:0,stamp:new Date().toISOString().slice(0,19).replace(/[-:]/g,'')+'Z'};
+            picture.replaceChildren();
+            picture.style.aspectRatio = '';
+            controls(true);
+            save.disabled = true;
+            status.textContent = data.width+'×0';
+            info.textContent = data.speed+' LPM';
+            caption.textContent = 'IOC '+data.ioc;
+        } else if (data.type==='row' && drawing) {
+            const follow = screen.scrollHeight-screen.scrollTop-screen.clientHeight<5;
+            image.rows.push(data.pixels);
+            draw(data.pixels,data.row);
+            picture.style.aspectRatio = image.width+' / '+image.rows.length;
+            if (follow) screen.scrollTop = screen.scrollHeight;
+            quality(data.quality);
+            status.textContent = image.width+'×'+image.rows.length;
+            save.disabled = false;
+        } else if (data.type==='end') {
+            if (drawing && data.rows && auto.checked && ['stop','restart'].includes(data.reason)) download();
+            controls(false);
+            quality();
+            status.textContent = text('waiting');
+            info.textContent = image?.rows.length ? image.width+'×'+image.rows.length : '';
+        }
+    }
+
+    function stop() {
+        worker?.terminate();
+        worker = rate = gaps = lastBlock = null;
+        quality();
+        controls(false);
+        status.textContent = text('stopped');
+    }
+    function failed(error) {
+        console.error('WFAX',error);
+        stop();
+        running = false;
+        status.textContent = text('error');
+    }
+    stop();
+    return {
+        sync(state,receiver,receiving=state.playing) {
+            const active = state.mode==='WFAX' && receiving;
+            if (active===running && (!active || (source===receiver && hz===state.hz))) return;
+            if (active && running && source===receiver && drawing && Math.abs(state.hz-image.hz)<=180) {
+                worker.postMessage({shift:hz-state.hz});
+                hz = state.hz;
+                return;
+            }
+            stop();
+            running = active;
+            if (active) {
+                if (image && (source!==receiver || state.hz!==hz)) {
+                    image = null;
+                    picture.replaceChildren();
+                    picture.style.aspectRatio = '';
+                    save.disabled = true;
+                    info.textContent = '';
+                }
+                source = receiver;
+                hz = state.hz;
+                status.textContent = text('waiting');
+                caption.textContent = '';
+                reveal();
+            }
+        },
+        receive(samples,sampleRate,gapCount) {
+            if (!running || !samples?.length) return;
+            try {
+                if (worker && rate!==sampleRate) stop();
+                if (!worker) {
+                    const current = worker = makeWorker();
+                    rate = sampleRate;
+                    current.onmessage = ({data})=>{ if (current===worker) display(data); };
+                    current.onmessageerror = current.onerror = error=>{ if (current===worker) failed(error); };
+                    controls(false);
+                    status.textContent = text('waiting');
+                }
+                const now = performance.now();
+                const lost = typeof gapCount==='boolean' ? gapCount : gaps!=null && gapCount>gaps;
+                const gap = lost && lastBlock!=null ? Math.max(0,(now-lastBlock)/1000-samples.length/rate) : 0;
+                lastBlock = now;
+                gaps = gapCount;
+                const copy = new Float32Array(samples);
+                worker.postMessage({samples:copy,rate,gap},[copy.buffer]);
+            } catch (error) { failed(error); }
+        }
+    };
+}

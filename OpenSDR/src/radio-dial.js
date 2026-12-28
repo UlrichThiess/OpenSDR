@@ -1,4 +1,5 @@
 import { cancelWorkspaceFrame, workspaceFrame } from './workspace.js';
+import { wfaxSpan, inWfaxSpan } from './wfax/channels.js';
 import { sstvSpan, inSstvSpan } from './sstv/channels.js';
 import { isFtMode, ftWindowEnd } from './ft8/modes.js';
 import { ibpFrequencies, ibpSlot } from './amateur.js';
@@ -283,11 +284,13 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
     const order = entries.map(entry => {
         const distance = Math.abs(entry.hz - tuned);
         const sstv = entry.target?.mode === 'SSTV' && sstvSpan(entry.target.hz,entry.target.width);
-        const low = sstv ? sstv.low : entry.hz - entry.width / 2;
-        const high = sstv ? sstv.high : entry.rank === 6 && isFtMode(entry.name) ? ftWindowEnd(low) : entry.hz + entry.width / 2;
+        const fax = entry.target?.mode === 'WFAX' && wfaxSpan(entry.target.hz);
+        const span = fax || sstv;
+        const low = span ? span.low : entry.hz - entry.width / 2;
+        const high = span ? span.high : entry.rank === 6 && isFtMode(entry.name) ? ftWindowEnd(low) : entry.hz + entry.width / 2;
         const { left, right } = dialSpan(low, high, bounds, width);
         return { ...entry, low, high, left, right, x: (left + right) / 2, distance,
-            active: sstv ? inSstvSpan(sstv,tuned) : tuned >= low && tuned < high, parts: captions(entry), text: '' };
+            active: fax ? inWfaxSpan(entry.target.hz,tuned) : sstv ? inSstvSpan(sstv,tuned) : tuned >= low && tuned < high, parts: captions(entry), text: '' };
     }).filter(e => e.right > e.left);
     const priority = (a, b) => b.active - a.active || b.rank - a.rank || a.distance - b.distance || a.hz - b.hz;
     order.sort((a, b) => a.low - b.low || priority(a, b));

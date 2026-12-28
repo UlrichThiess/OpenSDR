@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import data from '../public/world-stations.json' with { type:'json' };
-import { worldRows } from '../src/world-stations.js';
+import { worldRows, withWfaxSchedules } from '../src/world-stations.js';
 import { stationIndex, dialPlan, dialEntries } from '../src/radio-dial-data.js';
 import { stationHelp } from '../src/station-view.js';
-import { matchingStations, stationMode, isOnAir } from '../src/stations.js';
+import { parseEibi, matchingStations, stationMode, isOnAir } from '../src/stations.js';
 import { regionalStations } from '../src/repeaters.js';
 import { catalogBands } from '../src/amateur.js';
 import { bandForStation } from '../src/bands.js';
@@ -98,7 +98,7 @@ test('WFAX findet dieselben Wetterfaxsender wie WEFAX in Liste und Skala',()=>{
     assert.deepEqual(matches,search('WEFAX'));
     assert.deepEqual(matches,search('Wetterfax'));
     assert.deepEqual(search('wfax Pinneberg').map(r=>r.khz),[3853.1,7878.1,13880.6]);
-    assert.ok(dial(3853100,'WFAX').some(item=>item.target.mode==='USB'));
+    assert.ok(dial(3853100,'WFAX').some(item=>item.target.mode==='WFAX'));
 });
 
 test('DRM und Aoki mit UTC-Wochentagen, NOAA mit FAX-Mittenfrequenz und passendem USB-Traeger', () => {
@@ -109,11 +109,30 @@ test('DRM und Aoki mit UTC-Wochentagen, NOAA mit FAX-Mittenfrequenz und passende
     const fax = get('DDH3','fax');
     assert.equal(fax.khz,3853.1);
     assert.match(stationHelp(fax),/3855 kHz/);
-    assert.ok(dial(3853100,'DDH3').some(c=>c.target.mode==='USB'));
+    assert.ok(dial(3853100,'DDH3').some(c=>c.target.mode==='WFAX'));
     assert.equal(get('SVJ4','fax').khz,4481);
     const a = rows.find(row=>row.station==='ReflectionsEurope' && row.khz===3910);
     assert.equal(a.days,'7');
     assert.ok(isOnAir(a,new Date('2026-12-20T16:00:00Z')));
     assert.ok(!isOnAir(a,new Date('2026-12-21T16:00:00Z')));
     assert.equal(get('CHU Canada','sw').khz,3330);
+});
+
+test('DDK6 hat nur einen Rahmen, inklusive EiBi-Zeiten, auch am rechten Bildton',()=>{
+    const schedule = parseEibi('header\n13882.5;0430-0545;;D;DWD Pinneberg Met Fax;;Eu;pi;1;;\n'+
+        '13882.5;2035-2300;;D;DWD Pinneberg Met Fax;;Eu;pi;1;;\n13882.5;0000-2400;;D;Andere Station;E;Eu;pi;1;;');
+    const all = withWfaxSchedules([...schedule,get('DDK6','fax')]);
+    const results = matchingStations(all,{query:'WFAX',currentOnly:false});
+    assert.equal(results.length,1);
+    const [ddk6]=results;
+    assert.equal(ddk6.khz,13880.6);
+    assert.equal(ddk6.sources.length,2);
+    assert.equal(matchingStations(all,{query:'DDK6',date:new Date('2026-12-28T20:32:34Z')}).length,0);
+    assert.equal(matchingStations(all,{query:'DDK6',date:new Date('2026-12-28T20:36:00Z')}).length,1);
+    assert.equal(ddk6.language,'USB');
+    assert.match(stationHelp(ddk6),/13882.5 kHz/);
+    assert.doesNotMatch(stationHelp(ddk6),/Kein Decoder/);
+    assert.equal(matchingStations(all,{query:'Andere Station',currentOnly:false})[0].khz,13882.5);
+    const narrow = dial(13882924,'DDK6',stationIndex(all));
+    assert.deepEqual(narrow.map(c=>[c.target.hz,c.target.mode]),[[13880600,'WFAX']]);
 });

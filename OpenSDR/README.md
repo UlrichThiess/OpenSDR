@@ -148,6 +148,14 @@ Nach der ersten Minutenmarke und einem vollständigen, gültigen Telegramm ersch
 
 Zum Testen unter **Einstellungen → Quelle** das **Testsignal** wählen, **DCF77** anklicken und den Empfang starten. Nach rund 63 Sekunden zeigt das Testtelegramm den **24.12.2026 um 12:35 MEZ** bzw. **11:35 UTC** an.
 
+## WFAX
+
+Unter **Wetterfax → HF** oder mit der Suche **WFAX** einen Sender wählen. Bei ausgeschaltetem **Zeitplan** erscheinen auch Sender außerhalb ihrer Sendezeiten. Ein Klick in der Liste oder Radioskala aktiviert **WFAX** mit dem passenden Audiofilter. Die Spalte **Sprache** zeigt wie bei SSTV die Empfangsart **USB**. Zum manuellen Empfang auf der bereits eingestellten USB-Frequenz dient die Taste **F**. Reiner USB-Empfang bleibt ohne Bilddecoder möglich.
+
+Das Fenster unter **SSTV** zeigt die Karte zeilenweise. Der Decoder erkennt das Startsignal, ermittelt den Zeilentakt aus den Phasenimpulsen und beendet das Bild beim Stoppsignal. Die Kopfzeile zeigt den Anteil plausibler Bildtöne in der letzten Zeile. **PNG** speichert den aktuellen Stand. **Autospeichern** speichert die Karte beim erkannten Ende oder bei einem neuen Startsignal. Seine Einstellung bleibt unabhängig von SSTV erhalten.
+
+Bei Einstieg mitten ins Bild startet **▶** mit 120 Zeilen pro Minute und üblicherweise IOC 576. Ein Klick in die Karte setzt die angeklickte Stelle an den linken Rand, auch für den Export. **■** beendet den manuellen Empfang der Karte. Lange Karten lassen sich im Fenster scrollen. Unter **Testsignal → WFAX** steht eine kurze Graustufenkarte mit Start- und Stoppsignal zur Verfügung.
+
 ## SSTV
 
 Die Suche nach **SSTV** in der Senderliste zeigt [übliche Empfangsfrequenzen](BANDPLAN.md#sstv). Beim Wechsel zwischen Treffern und beim Feinabstimmen bleiben **Bereich** und **Band** auf **Alle** und **Spektrum** ausgeschaltet. **Esc** oder das **×** im Suchfeld stellt die vorherige Auswahl wieder her. Ein Klick auf **14,230 MHz** wählt beispielsweise SSTV mit USB. Die Suche **ISS SSTV** führt zu den Satelliteneinträgen. Auf **145,800 MHz** sendet die ISS bei angekündigten Aktionen in FM. Die Taste **S** wählt SSTV auf der eingestellten Frequenz.
@@ -300,7 +308,7 @@ Grün steht für stabilen Empfang. Gelb weist unter anderem auf schwankende Date
 
 Die Statusabfrage und die WebSockets für Audio und Wasserfall laufen direkt zwischen Browser und KiwiSDR. Bei HTTP öffnet **HTTP-Zugriff prüfen** (gelb) oder **Zugriff blockiert** (rot) eine Anleitung. Alternativ **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und in Chrome öffnen. HTTP bleibt unverschlüsselt. [Direktverbindung und Datenschutz](../docs/kiwisdr.md).
 
-**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für Wetterfax, NAVTEX/SITOR-B und PSK sowie DMR für digitalen Sprechfunk. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
+**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für NAVTEX/SITOR-B und PSK sowie DMR für digitalen Sprechfunk. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
 
 
 ## Starten
