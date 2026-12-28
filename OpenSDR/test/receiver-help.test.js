@@ -70,7 +70,7 @@ class Element {
     }
 }
 
-function fixture(enabled = true, filterCapacity) {
+function fixture(enabled = true, filterCapacity, onShow) {
     const window = new Element(); window.innerWidth = 800; window.innerHeight = 500;
     let now = 0, id = 0; const timers = new Map();
     window.setTimeout = (fn, delay) => { timers.set(++id, { fn, time: now + delay }); return id; };
@@ -86,7 +86,7 @@ function fixture(enabled = true, filterCapacity) {
     const menuItem = new Element();
     const root = { ownerDocument: document, querySelector: selector => selector === '#ppm' ? control : null };
     const menu = { querySelector: selector => selector === '#ad-mute' ? menuItem : null };
-    const help = initReceiverHelp(root, menu, { enabled, filterCapacity });
+    const help = initReceiverHelp(root, menu, { enabled, filterCapacity, onShow });
     const popup = document.body.children.at(-1);
     const hover = (target = setting, name = 'pointerover', data = {}) => {
         const event = { target, clientX: 760, clientY: 480, pointerType: 'mouse', buttons: 0, ...data };
@@ -277,4 +277,20 @@ test('Dynamisch erzeugte Bedienelemente verwenden keine nativen title-Hinweise',
         const code = source.replace(/\b(?:song|latest)\.title\s*=(?!=)/g, '');
         assert.doesNotMatch(code, /\.title\s*=(?!=)/, file);
     }
+});
+
+test('Flugzeugdaten werden erst beim Oeffnen der Hilfe angefordert, auch per Tastatur',()=>{
+    const seen=[];
+    const { setting, hover, tick, help, document } = fixture(false,undefined,el=>seen.push(el.dataset.aircraft));
+    setting.dataset.aircraft='3C4B26';
+    hover(); tick(500);
+    help.setEnabled(true);
+    hover(); tick(399);
+    assert.deepEqual(seen,[]);
+    tick(1);
+    hover(setting,'pointermove',{clientX:240});
+    assert.deepEqual(seen,['3C4B26']);
+    document.fire('keydown',{key:'Tab'});
+    document.fire('focusin',{target:setting});
+    assert.deepEqual(seen,['3C4B26','3C4B26']);
 });

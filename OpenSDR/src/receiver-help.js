@@ -15,7 +15,7 @@ export function explanationText(entry, capacity) {
     return text;
 }
 
-export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ownerDocument, enabled = true, filterCapacity } = {}) {
+export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ownerDocument, enabled = true, filterCapacity, onShow } = {}) {
     const document = root.ownerDocument, window = document.defaultView;
     const popup = document.createElement('div'); popup.id = 'receiver-help-popup';
     popup.className = 'receiver-help-popup'; popup.setAttribute('role', 'tooltip'); popup.hidden = true;
@@ -67,6 +67,7 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
         timer = null;
         if (!available() || !pending || !point || !pending.isConnected || !pending.getClientRects().length) { hide(); return; }
         active = controls.get(pending) || pending;
+        onShow?.(pending);
         if (filterCapacity && active.dataset.mode === 'AM') {
             const am = modeHelp.find(entry => entry.mode === 'AM');
             pending.dataset.help = explanationText(am, filterCapacity('AM'));

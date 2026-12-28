@@ -1287,3 +1287,36 @@ test('Popup-Sperre laesst Senderliste bedienbar, expliziter Klick oeffnet das ge
         assert.equal(JSON.parse(storage.getItem('opensdr-desktop-v1')).stations,undefined);
     });
 });
+
+test('ADS-B klappt Audio nur waehrend des Empfangs zu und erhaelt das gespeicherte Layout',()=>{
+    for (const folded of [false,true]) fixture(memory(),({layout,panels})=>{
+        const audio = panels.audio.querySelector('.panel-content');
+        if (folded) panels.audio.querySelector('.panel-toggle').fire('click');
+        layout.setReception('ADS-B',false,true);
+        assert.equal(audio.hidden,folded);
+        layout.setReception('ADS-B',true,true);
+        assert.equal(audio.hidden,true);
+        assert.equal(layout.snapshot().collapsed.audio,folded);
+        layout.setReception('ADS-B',true,false);
+        layout.setReception('USB',true,false);
+        assert.equal(audio.hidden,folded);
+        layout.setReception('ADS-B',true,false);
+        assert.equal(audio.hidden,true);
+        layout.setReception('ADS-B',false,false);
+        assert.equal(audio.hidden,folded);
+    });
+});
+
+test('Separiertes Audiofenster kehrt nach ADS-B an seinen Platz zurueck',()=>{
+    fixture(memory(),state=>{
+        const opened = desktopFixture(state), {layout,panels} = state;
+        layout.setReception('AM',true,false);
+        mouseDrag(state,'side','audio').fire('pointerup',{buttons:0,clientX:-7});
+        assert.equal(panels.audio.parentElement,opened[0].child.document.body);
+        layout.setReception('ADS-B',true,false);
+        assert.ok(opened[0].child.closed);
+        assert.ok(panels.audio.querySelector('.panel-content').hidden);
+        layout.setReception('AM',true,false);
+        assert.equal(panels.audio.parentElement,opened[1].child.document.body);
+    });
+});

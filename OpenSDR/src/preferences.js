@@ -132,6 +132,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls['band-search'] = typeof input['band-search'] === 'string' ? input['band-search'].slice(0, 100) : '';
     controls['station-band'] = typeof input['station-band'] === 'string' && /^[a-z0-9-]{1,60}$/.test(input['station-band']) ? input['station-band'] : 'all';
     if (['sw-60a','sw-60b'].includes(controls['station-band'])) controls['station-band'] = 'sw-60';
+    if (controls['station-band'] === 'adsb-uat') controls['station-band'] = 'adsb';
     const area = input['station-area'] ?? input['band-group'];
     if (area === 'beacons') controls['station-band'] = controls['station-band'].replace(/^beacons-/, 'ham-');
     const migratedArea = area === 'beacons' ? 'ham' : area === 'longwave' ? 'frequency' : area;

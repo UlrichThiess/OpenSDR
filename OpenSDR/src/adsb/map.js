@@ -16,25 +16,32 @@ export function aircraftMarkers(rows,view,selected) {
     return points.sort((a,b)=>Number(b.selected)-Number(a.selected));
 }
 
-export function mapAircraft(canvas,tip) {
-    let markers=[],width,height;
+export function mapAircraft(canvas,tip,onInspect) {
+    let markers=[],width,height,hovered,timer;
     function inspect(cursor) {
         const hit=cursor && markers.find(p=>Math.hypot(p.x-cursor.x,p.y-cursor.y)<10 ||
             (p.box && cursor.x>=p.box.left && cursor.x<=p.box.right && cursor.y>=p.box.top && cursor.y<=p.box.bottom));
+        const id=hit?.row.id;
+        if (hovered!==id) {
+            clearTimeout(timer);
+            hovered=id;
+            if (id && onInspect) timer=setTimeout(()=>onInspect(id),250);
+        }
         tip.hidden=!hit;
         if (!hit) return false;
         tip.textContent=aircraftInfo(hit.row);
         tip.style.left=hit.x+'px';
         tip.style.top=hit.y+'px';
-        tip.style.transform='translate('+(hit.x>width/2?'calc(-100% - 14px)':'14px')+', '+
-            (hit.y>height/2?'calc(-100% - 14px)':'14px')+')';
+        const x=hit.x>width/2 ? 'calc(-100% - 14px)' : '14px';
+        const y=hit.y>height/2 ? 'calc(-100% - 14px)' : '14px';
+        tip.style.transform=`translate(${x}, clamp(${4-hit.y}px, ${y}, calc(${height-hit.y-4}px - 100%)))`;
         return true;
     }
     function draw(view,ratio,rows,enabled,selected) {
         markers=enabled && view ? aircraftMarkers(rows,view,selected) : [];
         canvas.hidden=!markers.length;
         tip.hidden=true;
-        if (!markers.length) return;
+        if (!markers.length) { inspect(null); return; }
         ({width,height}=view);
         if (canvas.width!==Math.round(width*ratio)) canvas.width=Math.round(width*ratio);
         if (canvas.height!==Math.round(height*ratio)) canvas.height=Math.round(height*ratio);

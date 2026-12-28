@@ -80,6 +80,8 @@ export function stationBandHelp(band) {
     if (band.allBands) return '';
     const info = line(dialMode(band.mode), band.note && t(band.note));
     const range = (low, high) => stationRangeText(low, high) + '\n' + wavelengthRange(low, high);
+    if (band.ranges) return band.ranges.map(r =>
+        line(r.station, radioFrequency(r.tuneHz), r.emission) + '\n' + range(r.low, r.high)).join('\n');
     const gap = band.timeSignals;
     if (gap) return [stationBandName(band, false), range(band.low, gap.low), range(gap.high, band.high),
         line(stationRangeText(gap.low, gap.high), t('Normalfrequenzen und Zeitzeichen')), wavelengthRange(gap.low, gap.high)].join('\n');
@@ -89,6 +91,7 @@ export function stationBandHelp(band) {
 export function stationCount(count, band, bounds) {
     const label = count === 1 ? t('1 Eintrag') : tr`${count.toLocaleString(locale)} Einträge`;
     // Nur die Zusammenfassung runden. Filter, Sendefrequenzen und Hinweise bleiben Hz-genau.
+    if (!bounds && band?.ranges && band.tuneHz) return line(label, bandRange(band), stationBandName(band, false));
     const low = bounds ? bounds.min : band?.low, high = bounds ? bounds.max : band?.high;
     const range = Number.isFinite(low) && Number.isFinite(high) &&
         stationRangeText(low, high, true);

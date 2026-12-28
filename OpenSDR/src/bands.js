@@ -76,21 +76,26 @@ add('bos', [
 // ADS-B nutzt gemeinsame Datenkanaele, ohne festen Senderstandort.
 // Die 2 MHz sind der Anzeigeausschnitt um die jeweilige Mittenfrequenz.
 const adsbPlan = [
-    ['adsb-uat', 978, 'ADS-B UAT (USA)', 'CPFSK', 'Universal Access Transceiver'],
-    ['adsb', 1090, 'ADS-B 1090ES', 'PPM', 'Mode S Extended Squitter']
+    [978, 'ADS-B UAT (USA)', 'CPFSK', 'Universal Access Transceiver'],
+    [1090, 'ADS-B 1090ES', 'PPM', 'Mode S Extended Squitter']
 ];
-export const adsbChannels = adsbPlan.map(([band, mhz, station, emission, label]) => ({
-    band, khz:mhz*1000, station, alias:station, aliases:'ADSB Flugfunk Air '+label,
+export const adsbChannels = adsbPlan.map(([mhz, station, emission, label]) => ({
+    band:'adsb', khz:mhz*1000, station, alias:station, aliases:'ADSB Flugfunk Air '+label,
     local:true, mode:'ADS-B', width:2000000, rxBandwidth:2400000, emission, format:emission
 }));
 add('air', [
     ['air-ndb', 'NDB', .1, 1.75, 'AM'],
     ['air-nav', 'VOR / ILS · Navigation', 108, 117.975, 'AM', 'Kein Navigationsdecoder'],
     ['air-vhf', 'VHF-Sprechfunk', 117.975, 137, 'AM', 'Frequenzen, keine 8,33-kHz-Kanalnummern'],
-    ['air-uhf', 'UHF-Flugfunk', 225, 400, 'AM', 'Militärisch · gemeinsam genutzter Bereich'],
-    ...adsbPlan.map(([id, mhz, , emission]) => [id, 'ADS-B · '+mhz+' MHz'+(id==='adsb-uat' ? ' · UAT (USA)' : ''),
-        mhz-1, mhz+1, 'ADS-B', emission])
+    ['air-uhf', 'UHF-Flugfunk', 225, 400, 'AM', 'Militärisch · gemeinsam genutzter Bereich']
 ]);
+// Ein Eintrag in der Bandwahl, zwei getrennte Empfangsfenster auf der Skala.
+const adsbRanges = adsbChannels.map(({khz,width,station,emission}) => Object.freeze({
+    low:khz*1000-width/2, high:khz*1000+width/2, tuneHz:khz*1000, station, emission
+}));
+rows.push({ id:'adsb', group:'air', name:'ADS-B', mode:'ADS-B', tuneHz:1090e6,
+    low:adsbRanges[0].low, high:adsbRanges.at(-1).high, ranges:Object.freeze(adsbRanges),
+    note:adsbRanges.map(r => r.station+' '+r.emission).join(' · ') });
 add('marine', [
     ['marine-vhf', 'UKW-See- und Binnenfunk', 156, 162.05, 'NBFM', 'Sprechfunk und Datenkanäle'],
     ['marine-ais', 'AIS 1 / AIS 2', 161.9625, 162.0375, null, '161,975 / 162,025 MHz · kein AIS-Decoder'],
@@ -115,6 +120,7 @@ const tropical = rows.find(row => row.id === 'sw-60');
 tropical.timeSignals = Object.freeze({ low: 4995000, high: 5005000 });
 export function inBroadcastBand(band, hz) {
     if (band.id === 'lf' && hz === band.low) return false; // 30 kHz gehoeren noch zu VLF.
+    if (band.ranges) return band.ranges.some(r => hz >= r.low && hz <= r.high);
     const gap = band.timeSignals;
     return hz >= band.low && hz <= band.high && (!gap || hz <= gap.low || hz >= gap.high);
 }
@@ -124,6 +130,7 @@ export const frequencyBands = new Map(bands.filter(band => band.group === 'frequ
 export const bandAvailable = band => band.low >= MIN_HZ && (band.high <= MAX_HZ ||
     (band.group === 'frequency' && bandCenter(band) <= MAX_HZ));
 export function bandRange(band) {
+    if (band.ranges) return band.ranges.map(r => radioFrequency(r.tuneHz)).join(' / ');
     return radioFrequency(band.low) + '–' + radioFrequency(band.high);
 }
 export function bandName(band) {
@@ -138,7 +145,8 @@ export function matchingBands(group, query = '', region = '1', country = 'DE') {
 export const bandCenter = band => band.tuneHz ?? Math.round((band.low + band.high) / 2);
 export function bandSettings(band, sampleRate, maxFactor = 32) {
     if (!bandAvailable(band)) return null;
-    const span = (band.high - band.low) * 1.1;
+    const window = band.ranges?.find(r => r.tuneHz === bandCenter(band)) || band;
+    const span = (window.high - window.low) * 1.1;
     return { hz: bandCenter(band), mode: band.mode,
         zoom: Math.max(0, Math.min(Math.log2(maxFactor), Math.floor(Math.log2(sampleRate / span) * 2) / 2)),
         partial: span > sampleRate };

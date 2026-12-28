@@ -6,9 +6,9 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { airCarrier, dialEntries, dialPlan, localStationRows, stationIndex } from '../src/radio-dial-data.js';
 import { dialLabels, dialSpan, initRadioDial, needsCountryData, paintDial } from '../src/radio-dial.js';
-import { stationBandName, stationHelp, stationLanguage, stationMapUrl } from '../src/station-view.js';
+import { stationBandName, stationBandHelp, stationHelp, stationLanguage, stationMapUrl } from '../src/station-view.js';
 import { ftCatalogBands } from '../src/amateur.js';
-import { matchingBands } from '../src/bands.js';
+import { matchingBands, bandSettings, bandForStation } from '../src/bands.js';
 import { countries, europe, browserBandCountry } from '../src/band-plans.js';
 import { matchingStations, mergeStations, stationMode } from '../src/stations.js';
 import { dabChannels } from '../src/dab.js';
@@ -60,6 +60,15 @@ test('Region 1 trennt typische Betriebsarten und FT8-Fenster und respektiert Lan
 
 test('ADS-B bietet je Datenkanal einen Treffer auf Skala und Liste mit passendem Decoder', () => {
     const input = {region:'1',country:'DE',data,worldAir:true,range:locatorRange('JN37TV',10)};
+    const bands=matchingBands('air','ads-b');
+    assert.deepEqual(bands.map(b=>b.id),['adsb']);
+    const [combined]=bands;
+    const settings=bandSettings(combined,2400000);
+    assert.equal(settings.hz,1090e6);
+    assert.equal(settings.partial,false);
+    assert.equal(bandForStation(bands,1030e6,'ADS-B'),undefined);
+    assert.ok(!plan.bands.some(b=>b.id==='adsb' && b.low<=1030e6 && b.high>=1030e6));
+    assert.equal(normalizePreferences({controls:{'station-area':'air','station-band':'adsb-uat'}}).controls['station-band'],'adsb');
     const rows = matchingStations(localStationRows(input), {query:'adsb'});
     assert.deepEqual(rows.map(row=>row.khz),[978000,1090000]);
     for (const [khz,emission,query] of [[978000,'CPFSK','ADS-B UAT'],[1090000,'PPM','ADS-B 1090ES']]) {
@@ -69,7 +78,10 @@ test('ADS-B bietet je Datenkanal einen Treffer auf Skala und Liste mit passendem
         assert.equal(stationLanguage(row,new Date(),true),emission);
         assert.equal(stationHelp(row).includes('MHz · '+emission),true);
         assert.doesNotMatch(stationHelp(row),/kein ADS-B-Decoder/);
-        const band = plan.bands.find(b=>b.id===row.band);
+        assert.equal(row.band,'adsb');
+        assert.equal(bandForStation(bands,khz*1000,'ADS-B'),combined);
+        assert.ok(stationBandHelp(combined).includes(emission));
+        const band = plan.bands.find(b=>b.id===row.band && b.tuneHz===khz*1000);
         assert.equal(band.group,'air');
         assert.equal((band.low+band.high)/2,khz*1000);
         const entries=at(khz*1000,{...input,query});
@@ -448,7 +460,8 @@ test('Jedes Band aller Laender und Regionen belegt auf der Skala exakt dieselben
         const bands = matchingBands('all', '', region, country).concat(ftCatalogBands);
         assert.equal(bands.filter(b => b.id === 'sw-60').length,1);
         assert.deepEqual(limits(profile.bands), limits(bands.flatMap(b => b.id === 'sw-60'
-            ? [{ ...b, high:4995000 }, { id:'time-5', low:4995000, high:5005000 }, { ...b, low:5005000 }] : [b])));
+            ? [{ ...b, high:4995000 }, { id:'time-5', low:4995000, high:5005000 }, { ...b, low:5005000 }]
+            : b.id === 'adsb' ? [{ ...b, low:977e6, high:979e6 }, { ...b, low:1089e6, high:1091e6 }] : [b])));
         for (const band of profile.bands) {
             if (band.id !== 'time-5') assert.equal(band.name,stationBandName(bands.find(item=>item.id===band.id)));
             assert.doesNotMatch(band.name, /[·.]/);

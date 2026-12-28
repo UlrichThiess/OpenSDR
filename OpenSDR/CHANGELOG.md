@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.6.1.5 – Gemeinsames ADS-B-Band und Flugzeugdaten · 28. Dezember 2026
+
+- Unter **Flugfunk → ADS-B** stehen 978 MHz und 1090 MHz gemeinsam zur Wahl. Die Radioskala zeigt weiterhin zwei getrennte Kanäle. Die bisherige Bandwahl für UAT wird beim Laden übernommen.
+- Im Erklärungsfenster stehen Rufzeichen und Adresse oben, die Fluggesellschaft in der zweiten Zeile und die Entfernung hinter dem Kurs. Die abgeleitete Flugnummer entfällt.
+- Liste und Weltkarte ergänzen die empfangenen Angaben bei Bedarf asynchron um Kennzeichen, Hersteller, Modell und Typcode von ADSBDB. Beide Ansichten nutzen denselben Zwischenspeicher.
+- Bei ADS-B-Empfang leert OpenSDR Audiospektrum und Audiowasserfall und klappt das Audiofenster zu. Nach dem Wechsel oder Empfangsstopp wird der vorherige Fensterzustand wiederhergestellt.
+
 ## 2.6.1.4 – ADS-B-Flugspuren und kompakte SSTV-Anzeige · 28. Dezember 2026
 
 - **ADS-B** sortiert per Klick auf Flugkennung, Höhe, Geschwindigkeit, Kurs oder Alter. Der Qualitätsbalken zeigt die gemessene Symboltrennung der letzten fünf Sekunden.

@@ -208,7 +208,7 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
     let width = null;
     let leftWidth = null;
     let heights = {};
-    let collapsed = {}, pendingReveal;
+    let collapsed = {}, pendingReveal, savedAudio;
 
     function revealPanel(panel) {
         const zone = panel.parentElement;
@@ -263,6 +263,7 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
     }
     function snapshot() {
         const config = { width, leftWidth, heights, collapsed };
+        if (savedAudio != null) config.collapsed = { ...collapsed, audio: savedAudio };
         for (const [name, zone] of Object.entries(zones)) {
             config[name] = [...zone.querySelectorAll(':scope > .dock-panel')].map((panel) => panel.dataset.panel);
         }
@@ -290,6 +291,7 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
         const config = normalizeLayout(value);
         for (const zone of Object.keys(zones)) for (const id of config[zone]) zones[zone].append(panels[id]);
         collapsed = config.collapsed;
+        if (savedAudio != null) { savedAudio = collapsed.audio; collapsed.audio = true; }
         heights = config.heights;
         for (const id of Object.keys(definitions)) {
             panels[id].classList.toggle('manual-height', !!heights[id]);
@@ -608,8 +610,20 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
         const visibility = receptionPanels(mode,playing,all,ndb);
         if (pendingReveal && pendingReveal.mode !== mode) pendingReveal = null;
         const changes = Object.keys(visibility).filter(id => Boolean(panels[id].hidden) !== !visibility[id]);
-        if (!changes.length) return;
-        if (drag && changes.includes(drag.panel.dataset.panel)) finishDrag(true);
+        const silent = playing && mode === 'ADS-B';
+        const switchAudio = silent !== (savedAudio != null);
+        if (!changes.length && !switchAudio) return;
+        if (drag && (changes.includes(drag.panel.dataset.panel) || (switchAudio && drag.panel === panels.audio))) finishDrag(true);
+        // Die temporaere Audiopause darf das gespeicherte Layout nicht aendern.
+        if (switchAudio && silent) {
+            savedAudio = collapsed.audio;
+            if (desktop.has('audio')) desktop.suspend('audio');
+            setCollapsed('audio', true);
+        } else if (switchAudio) {
+            setCollapsed('audio', savedAudio);
+            savedAudio = undefined;
+            desktop.resume('audio',panels.audio,definitions.audio[1],()=>desktopChanged('audio'));
+        }
         for (const id of changes) {
             if (!visibility[id]) {
                 if (playing) desktop.dock(id);

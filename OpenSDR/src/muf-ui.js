@@ -41,7 +41,7 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false, show
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join('\n');
 }
 
-export function initBandMuf({ desktop, dot, locator, adsbButton, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
+export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const schedule = desktop ? workspaceFrame : callback=>win.requestAnimationFrame(callback);
     const pixelRatio = () => Math.min(dialog.ownerDocument?.defaultView?.devicePixelRatio || win.devicePixelRatio || 1, 2);
@@ -106,7 +106,7 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, ftButton, ftSea
     const toggleFt = $('#muf-ft');
     toggleFt.dataset.help = mt('ftHelp');
     const drawFt = () => ft.draw(view, pixelRatio(), toggleFt.checked, cursor, ftCall);
-    const air = mapAircraft($('.muf-adsb'),$('.adsb-info'));
+    const air = mapAircraft($('.muf-adsb'),$('.adsb-info'),inspectAircraft);
     const toggleAir = $('#muf-adsb');
     let planes=[],selectedPlane;
     const drawAir = () => air.draw(view,pixelRatio(),planes,toggleAir.checked,selectedPlane);

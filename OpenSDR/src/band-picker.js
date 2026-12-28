@@ -60,7 +60,7 @@ export function wireBandPicker(button, popup, getBands, choose, muf) {
         for (const band of getBands()) {
             const name = stationBandName(band), help = stationBandHelp(band);
             // Auch nach der bisherigen kHz-Schreibweise und ohne nachgestellte Nullen suchen.
-            const frequencies = [band.low, band.high, bandCenter(band)].flatMap(hz => [hz / 1e3 + ' kHz', hz / 1e6 + ' MHz', hz / 1e9 + ' GHz']);
+            const frequencies = (band.ranges || [band]).flatMap(r => [r.low, r.high, bandCenter(r)]).flatMap(hz => [hz / 1e3 + ' kHz', hz / 1e6 + ' MHz', hz / 1e9 + ' GHz']);
             const text = lower([name, help, t(bandGroups[band.group]), band.name, band.note, ...frequencies].join(' '));
             const tokens = text.split(/[^\p{L}\d.]+/u);
             if (words.every(word => /^\d+(?:\.\d+)?(?:cm|m|khz|mhz|ghz)$/.test(word)

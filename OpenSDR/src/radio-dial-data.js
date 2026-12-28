@@ -45,7 +45,10 @@ export function dialPlan(region, country) {
         const name = stationBandName(band);
         const shortName = t(band.name).split(' · ')[0];
         // Bandgrenzen aus der Bandwahl, einzelne Kanalrahmen nur innerhalb der Kanalbloecke.
-        if (band.timeSignals) {
+        if (band.ranges) {
+            const { ranges, ...base } = band;
+            for (const range of ranges) bands.push({ ...base, ...range, name, shortName });
+        } else if (band.timeSignals) {
             const gap = band.timeSignals;
             bands.push({ ...band, high: gap.low, name, shortName },
                 { ...gap, id: 'time-5', group: 'utility', name: t('Normalfrequenzen und Zeitzeichen'), mode: 'AM' },

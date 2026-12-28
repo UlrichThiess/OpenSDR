@@ -508,12 +508,11 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     assert.equal(new Set(result).size,result.length);
     assert.equal(result.filter(row=>row.station==='AIS 1').length,1);
-    for (const [id,khz,emission] of [['adsb',1090000,'PPM'],['adsb-uat',978000,'CPFSK']]) {
-        choose('air',id);
-        app.renderStations();
-        assert.equal($('station-language-heading').textContent,'Betriebsart');
-        assert.deepEqual([...result].map(r=>[r.khz,r.emission]),[[khz,emission]]);
-    }
+    choose('air','adsb');
+    app.renderStations();
+    assert.equal(selector.textContent,'ADS-B');
+    assert.equal($('station-language-heading').textContent,'Betriebsart');
+    assert.deepEqual([...result].map(r=>[r.khz,r.emission]),[[978000,'CPFSK'],[1090000,'PPM']]);
     choose('personal','cb');
     app.renderStations();
     assert.ok(result.some(r=>r.khz===26565));

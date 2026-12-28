@@ -102,8 +102,34 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     updateButton();
     button.addEventListener('click', () => { type.value = type.value === 'needle' ? 'bar' : 'needle'; updateButton(); onChange(); paint(); });
     const meterPeak = new MeterPeakHold();
-    let displayed = -60, last = 0;
+    let displayed = -60, last = 0, silent = false;
+    function clearCanvas(canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.save(); ctx.resetTransform(); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore();
+    }
+    function resetHistory() {
+        meterPeak.reset(); spectrumHistory.reset(); lastSpectrumAt = null;
+        generation = analysis.generation; initialized = false; peaks.resetPeaks();
+        clock.reset(); timeline.reset(); waterfallSamples.reset();
+        drawnFrequencyBounds = drawnLevelBounds = null;
+        clearCanvas(waterfall);
+    }
+    function setSilent(next) {
+        if (silent === next) return;
+        silent = next;
+        if (!silent) return;
+        // ADS-B liefert keine Audiobloecke, die die alte Anzeige ersetzen koennten.
+        analysis.reset();
+        resetHistory();
+        smooth.fill(-120);
+        displayed = -60; last = 0;
+        for (const canvas of [spectrum, timeCanvas, meter]) clearCanvas(canvas);
+        value.textContent = '−∞ dBFS';
+        button.classList.toggle('clipped', false);
+        spectrum.setAttribute('aria-label', t('Audiospektrum'));
+    }
     function paint(now = performance.now(), utc = Date.now()) {
+        if (silent) return;
         if (smooth.length !== analysis.size / 2) {
             smooth = new Float32Array(analysis.size / 2); peaks = new PeakHold(smooth.length); initialized = false;
             spectrumHistory.reset(); lastSpectrumAt = null;
@@ -112,11 +138,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         // Bereits waehrend des asynchronen Stopps einfrieren: spaete Audiobloecke
         // duerfen nach einem Analyse-Reset keine neue Wasserfallhistorie beginnen.
         const active = isReceiving() && reading.active;
-        if (active && generation !== analysis.generation) {
-            meterPeak.reset(); spectrumHistory.reset(); lastSpectrumAt = null;
-            generation = analysis.generation; initialized = false; peaks.resetPeaks(); clock.reset(); timeline.reset(); waterfallSamples.reset(); drawnFrequencyBounds = drawnLevelBounds = null;
-            const ctx = waterfall.getContext('2d'); ctx.save(); ctx.resetTransform(); ctx.clearRect(0, 0, waterfall.width, waterfall.height); ctx.restore();
-        }
+        if (active && generation !== analysis.generation) resetHistory();
         const target = active ? clamp(reading.rmsDb, -60, 0) : -60;
         const elapsed = last ? Math.max(0, (now - last) / 1000) : .1;
         const dt = Math.min(.25, elapsed); last = now;
@@ -234,5 +256,5 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         paintWaterfallTimeline(timeCanvas, timeline, history.ratio);
         for (const cursor of cursors) cursor.refresh();
     }
-    return { paint, get renderer() { return spectrumHistory.renderer; }, ...frequencyPlots };
+    return { paint, setSilent, get renderer() { return spectrumHistory.renderer; }, ...frequencyPlots };
 }

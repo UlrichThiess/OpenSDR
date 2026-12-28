@@ -389,6 +389,7 @@ async function searchDabChannels() {
 
 function updateReceptionPanels() {
     cw.sync(state, receiverSource());
+    audioView?.setSilent(state.playing && state.mode === 'ADS-B');
     layout.setReception(state.mode, state.playing, $('all-panels').checked, cw.ndb);
 }
 
@@ -1358,7 +1359,7 @@ function updateStationBands() {
             const name = labels[id] || bandGroups[id];
             // Ueberlappende Teilbaender nur einmal zaehlen.
             const ranges = [];
-            for (const { low, high } of members) {
+            for (const { low, high } of members.flatMap(b => b.ranges || [b]).sort((a,b) => a.low-b.low)) {
                 const last = ranges.at(-1);
                 if (last && last.high >= low) last.high = Math.max(last.high, high);
                 else ranges.push({ low, high });
@@ -2263,7 +2264,8 @@ function wireControls() {
         renderStations();
     });
     bandMuf = initBandMuf({ desktop:layout.desktop, dot:$('station-muf'), locator:$('band-locator'),
-        adsbButton:$('adsb-map'), ftButton:$('ft8-map'), ftSearch:$('ft8-search'), selectFtCall:ft8.selectCall });
+        adsbButton:$('adsb-map'), inspectAircraft:adsb.requestDetails,
+        ftButton:$('ft8-map'), ftSearch:$('ft8-search'), selectFtCall:ft8.selectCall });
     displayStationBand();
     wireStationBands();
     $('station-now').addEventListener('change', () => {
@@ -2524,7 +2526,7 @@ const onDecoderCopy = (point,ok) => showCopyFeedback(t(ok ? 'in die Zwischenabla
 const cw = initCw({ $, stations:()=>state.stations, onCopy:onDecoderCopy,
     onFirstText: () => { updateReceptionPanels(); layout.showPanel('cw',true); }
 });
-const adsb = initAdsb({ $, makeWorker: () => new AdsbWorker(), reveal: () => layout.showPanel('adsb',true),
+const adsb = initAdsb({ $, isDemo: () => receiverSource() === 'demo', makeWorker: () => new AdsbWorker(), reveal: () => layout.showPanel('adsb',true),
     home: () => locatorCenter($('band-locator').value),
     updateMap: rows => bandMuf?.updateAircraft(rows), openMap: row => bandMuf?.openAircraft(row) });
 const dgnss = initDgnss({ $, reveal: () => layout.showPanel('dgnss',true) });
@@ -2559,6 +2561,7 @@ state.rf = initRfControls({ $, state, radio, kiwiRate:() => kiwi?.inputRate, bou
     save:persistPreferences, error:e => showMessage(e.message,true) });
 usbProvider.getWidth = state.rf.width;
 state.kiwiControls = initKiwiControls({ $, state, profiles: preferences.kiwiProfiles, selected: selectedKiwi, client: () => kiwi });
+let audioView;
 const settingsRestored = restorePreferences();
 dvb.setFrequency(state.hz, false);
 dvb.choices();
@@ -2574,7 +2577,7 @@ rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
 dabView.setChannels(foundDabChannels[receiverSource()]);
 dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
 dabView.setFrequency(state.hz);
-const audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy, () => performanceDiagnostics, graphicsWarnings.update);
+audioView = initAudioView(audioPlayer.analysis, preferences.controls['audio-meter-mode'], persistPreferences, state, () => state.playing && !state.busy, () => performanceDiagnostics, graphicsWarnings.update);
 const audioFilterView = initAudioFilterView({ initial: preferences.audioFilter, getBounds: audioView.waterfall.bounds,
     onChange: value => { audioPlayer.setFilter(value); audioFilterFavorites?.refreshActive(); persistPreferences(); } });
 audioPlayer.setFilter(audioFilterView.snapshot());
@@ -2599,7 +2602,8 @@ rc28 = initRc28({
     zoom: rfZoom.spectrum
 });
 const explanations = initReceiverHelp(document.querySelector('.controls-card'), $('settings-menu'), {
-    enabled: preferences.controls['help-enabled'], filterCapacity:state.rf.capacity
+    enabled: preferences.controls['help-enabled'], filterCapacity:state.rf.capacity,
+    onShow: element => { if (element.dataset.aircraft) adsb.requestDetails(element.dataset.aircraft); }
 });
 $('help-enabled').addEventListener('change', () => explanations.setEnabled($('help-enabled').checked));
 radioDial = initRadioDial({

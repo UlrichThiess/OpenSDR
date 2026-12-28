@@ -1306,7 +1306,7 @@ body:has(> .muf-dialog[open][data-maximized=true]) .topbar {
 }
 .muf-dialog .muf-adsb, .muf-dialog .muf-ft { pointer-events: none; }
 .muf-dialog .muf-adsb[hidden], .muf-dialog .muf-ft[hidden] { display: none; }
-.muf-dialog .adsb-info { border-color: #48efff; }
+.muf-dialog .adsb-info { border-color: #48efff; max-height: calc(100% - 8px); }
 .muf-dialog .ft-info { border-color: #ffde7f; }
 .muf-dialog .kiwi-heading h2 { flex: 0 1 auto; }
 .muf-layer { width: auto; min-height: 30px; padding: 3px 6px; font-size: 14px; }

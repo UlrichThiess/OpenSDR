@@ -6,7 +6,7 @@ import { demoBurst } from '../src/adsb/demo.js';
 import { AdsbDecoder } from '../src/adsb/decoder.js';
 import { DemoSource } from '../src/demo.js';
 import { aircraftInfo, compareFlights, initAdsb } from '../src/adsb/view.js';
-import { flightIdentity, airlineSearch } from '../src/adsb/directory.js';
+import { airlineName, airlineSearch } from '../src/adsb/directory.js';
 import { SymbolQuality } from '../src/adsb/quality.js';
 import { aircraftMarkers, mapAircraft } from '../src/adsb/map.js';
 import { mapView } from '../src/muf-map.js';
@@ -125,7 +125,7 @@ test('Beide Testsender erreichen ueber DemoSource und den I/Q-Decoder die Weltka
         const layer=mapAircraft(canvas,tip);
         layer.draw(view,2,rows,true);
         assert.ok(layer.inspect({x:400,y:200}));
-        assert.match(tip.textContent,/TEST1234 · — · ABCDEF/);
+        assert.match(tip.textContent,/TEST1234 · ICAO ABCDEF/);
         layer.draw(view,2,rows,false);
         assert.ok(canvas.hidden && tip.hidden);
         assert.equal(layer.inspect({x:400,y:200}),false);
@@ -199,7 +199,10 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
         if (!elements.has(id)) elements.set(id,new Element());
         return elements.get(id);
     }
-    const panel=initAdsb({$,home:()=>({lat:52,lon:4}),reveal:()=>visible++,updateMap:rows=>layer=rows,openMap:r=>opened.push(r),
+    let demo=false, details;
+    const queries=[];
+    const metadata={lookup:id=>queries.push(id),peek:id=>id==='40621D' ? details : undefined};
+    const panel=initAdsb({$,metadata,isDemo:()=>demo,home:()=>({lat:52,lon:4}),reveal:()=>visible++,updateMap:rows=>layer=rows,openMap:r=>opened.push(r),
         makeWorker:()=>{
             const worker={postMessage(block){this.block=block;},terminate(){this.closed=true;}};
             workers.push(worker);
@@ -230,7 +233,17 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     assert.equal(opened[0],layer[0]);
     near(opened[0].lat,52.26578);
     assert.ok(opened[0].distance>29 && opened[0].distance<31);
-    assert.match(list.firstElementChild.dataset.help,/ km$/);
+    assert.match(list.firstElementChild.dataset.help,/ km\n/);
+    assert.deepEqual(queries,[]);
+    panel.requestDetails('000001');
+    const address=list.firstElementChild.dataset.aircraft;
+    assert.equal(address,'40621D');
+    panel.requestDetails(address);
+    assert.deepEqual(queries,[address]);
+    details={registration:'G-TEST',manufacturer:'Boeing',type:'747 830',code:'B748'};
+    t.mock.timers.tick(500);
+    assert.match(list.firstElementChild.dataset.help,/Kennzeichen · G-TEST\nBoeing 747 830 · B748$/);
+    assert.equal(list.firstElementChild.dataset.help,aircraftInfo(layer[0]));
     panel.receiveSamples(samples,rate);
     worker.onmessage({data:[{...es(id),quality:54},{...es(speed),quality:80}]});
     t.mock.timers.tick(500);
@@ -245,6 +258,7 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     t.mock.timers.tick(5000);
     assert.equal($('adsb-quality').textContent,'—');
     state.hz=978e6;
+    demo=true;
     panel.sync(state);
     assert.ok(worker.closed);
     worker.onmessage({data:[es(id)]});
@@ -257,6 +271,9 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     t.mock.timers.tick(500);
     assert.equal(layer.length,1);
     assert.equal(layer[0].call,'TEST1234');
+    panel.requestDetails(layer[0].id);
+    assert.deepEqual(queries,[address]);
+    assert.ok(!list.firstElementChild.dataset.help.includes('G-TEST'));
     panel.sync({...state,playing:false});
     assert.ok(workers[1].closed);
     assert.equal(jump.disabled,true);
@@ -264,21 +281,23 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     assert.deepEqual(layer,[]);
 });
 
-test('Fuenf Zeilen trennen Funkkennung, abgeleitete Flugnummer, Masse und Locatorentfernung',()=>{
+test('Flugdaten trennen Rufzeichen und Betreiber, Entfernung folgt dem Kurs',()=>{
     const row={call:'DLH123',id:'3C1234',altitude:10000,speed:156,track:50.1,lat:47.94,lon:7.68,distance:11.54};
     assert.deepEqual(aircraftInfo(row).split('\n'),[
-        'DLH123 · LH123* · Lufthansa · 3C1234',
+        'DLH123 · ICAO 3C1234',
+        'Lufthansa',
         '10000 ft · 3048 m',
         '156 kn · 289 km/h',
-        '50°',
-        '47.94000°, 7.68000° · 11,5 km'
+        '50° · 11,5 km',
+        '47.94000°, 7.68000°'
     ]);
-    assert.match(aircraftInfo({id:row.id}),/— · — km$/);
+    assert.match(aircraftInfo({id:row.id}),/— · — km\n—$/);
     assert.ok(!aircraftInfo({id:row.id}).includes('NaN'));
-    assert.equal(flightIdentity('SWR31K').company,'Swiss International Air Lines');
-    assert.equal(flightIdentity('SWR31K').number,undefined);
-    assert.equal(flightIdentity('BAW 123').number,'BA123');
-    for (const call of ['DABCD','TEST1234','N123AB','123456','']) assert.deepEqual(flightIdentity(call),{});
+    assert.equal(airlineName('SWR31K'),'Swiss International Air Lines');
+    assert.equal(airlineName('BAW 123'),'British Airways');
+    assert.ok(aircraftInfo({id:'~ABCDEF'}).startsWith('~ABCDEF\n'));
+    assert.ok(aircraftInfo({id:row.id}).startsWith('ICAO 3C1234\n'));
+    for (const call of ['DABCD','TEST1234','N123AB','123456','']) assert.equal(airlineName(call),undefined);
     const rows=airlineSearch('');
     assert.ok(rows.length>=5000);
     assert.equal(new Set(rows.map(r=>r.icao)).size,rows.length);

@@ -231,6 +231,13 @@ test('Die Frequenzbaender nennen beide Grenzen in Frequenz und Wellenlaenge', ()
 test('Nur die Zusammenfassung rundet die regionalen Bandgrenzen auf ganze kHz', () => {
     for (const [region, country] of [['1','DE'],['1','CH'],['2','US'],['3','AU']]) {
         for (const band of matchingBands('all', '', region, country)) {
+            if (band.id === 'adsb') {
+                const help=stationBandHelp(band).split('\n');
+                assert.equal(help[1],'977,000 MHz - 979,000 MHz');
+                assert.equal(help[4],'1089,000 MHz - 1091,000 MHz');
+                assert.equal(stationCount(2,band),'2 Einträge · 978,000 MHz / 1090,000 MHz · ADS-B');
+                continue;
+            }
             const [label, range] = stationBandHelp(band).split('\n');
             const limit = hz => hz > 1000000 ? (Math.round(hz / 1000) / 1000).toFixed(3).replace('.',',') + ' MHz' : Math.round(hz / 1000) + ' kHz';
             assert.equal(range, stationFrequency({khz:band.low/1000}) + ' - ' + stationFrequency({khz:(band.timeSignals?.low ?? band.high)/1000}));

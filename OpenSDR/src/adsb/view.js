@@ -1,6 +1,7 @@
 import { language, locale } from '../i18n.js';
 import { distanceKm } from '../locator.js';
-import { initDirectory, flightIdentity } from './directory.js';
+import { initDirectory, airlineName } from './directory.js';
+import { createAircraftLookup } from './metadata.js';
 import { SymbolQuality } from './quality.js';
 import { mt } from '../muf-text.js';
 import { Aircraft } from './messages.js';
@@ -21,6 +22,7 @@ const labels={
     messages:['Meldungen','Messages','Messages','Messaggi','Mensajes','Berichten','Komunikaty','Mensagens'],
     waiting:['Warte auf Flugzeuge…','Waiting for aircraft…','En attente d’avions…','In attesa di aerei…','Esperando aeronaves…','Wachten op vliegtuigen…','Oczekiwanie na samoloty…','A aguardar aeronaves…'],
     altitude:['Höhe','Altitude','Altitude','Quota','Altitud','Hoogte','Wysokość','Altitude'],
+    registration:['Kennzeichen','Registration','Immatriculation','Immatricolazione','Matrícula','Registratie','Rejestracja','Matrícula'],
     flight:['Flug','Flight','Vol','Volo','Vuelo','Vlucht','Lot','Voo'],
     track:['Kurs','Track','Route','Rotta','Rumbo','Koers','Kurs','Rota'],
     ground:['Boden','Ground','Au sol','A terra','Suelo','Grond','Ziemia','Solo'],
@@ -37,17 +39,25 @@ const pair=(n,unit,multiplier,metric)=>[value(n,unit),value(n*multiplier,metric)
 const coordinate=n=>n.toFixed(5)+'°';
 
 export function aircraftInfo(row) {
-    const {company,number}=flightIdentity(row.call);
+    const address=row.id.startsWith('~') ? row.id : 'ICAO '+row.id;
     const position=Number.isFinite(row.lat) && Number.isFinite(row.lon) ?
         coordinate(row.lat)+', '+coordinate(row.lon) : '—';
     const distance=Number.isFinite(row.distance) ? km.format(row.distance)+' km' : '— km';
-    return [
-        [row.call || row.id,number ? number+'*' : '—',company,row.call && row.id].filter(Boolean).join(' · '),
+    const lines=[
+        [row.call,address].filter(Boolean).join(' · '),
+        airlineName(row.call) || '—',
         row.ground ? text('ground') : pair(row.altitude,' ft',.3048,' m'),
         pair(row.speed,' kn',1.852,' km/h'),
-        track(row),
-        position+' · '+distance
-    ].join('\n');
+        track(row)+' · '+distance,
+        position
+    ];
+    if (row.details) {
+        const {registration,manufacturer,type,code}=row.details;
+        if (registration) lines.push(text('registration')+' · '+registration);
+        const model=[manufacturer,type].filter(Boolean).join(' ');
+        if (model || code) lines.push([model,code].filter(Boolean).join(' · '));
+    }
+    return lines.join('\n');
 }
 
 const columns={
@@ -64,7 +74,7 @@ export function compareFlights(a,b,key,direction) {
 
 // Nur gepruefte Telegramme verlassen den Worker. Sichtbare Daten und
 // Positionsalter auch dann aktualisieren, wenn keine Pakete mehr ankommen.
-export function initAdsb({$, makeWorker, reveal, home, updateMap, openMap}) {
+export function initAdsb({$, makeWorker, reveal, home, updateMap, openMap, isDemo=()=>false, metadata=createAircraftLookup()}) {
     const list=$('adsb-list'), status=$('adsb-status'), count=$('adsb-count');
     const station=$('adsb-channel'), jump=$('adsb-map');
     const elements=new Map(), meter=$('adsb-quality');
@@ -97,8 +107,10 @@ export function initAdsb({$, makeWorker, reveal, home, updateMap, openMap}) {
         const now=Date.now();
         rows=model.snapshot(now);
         const center=home();
-        if (center) for (const row of rows) {
-            if (row.lat!=null) row.distance=distanceKm(center,row.lat,row.lon);
+        const demo=isDemo();
+        for (const row of rows) {
+            if (!demo) row.details=metadata.peek(row.id);
+            if (center && row.lat!=null) row.distance=distanceKm(center,row.lat,row.lon);
         }
         const sample=quality.read(now);
         const label=sample.percent==null ? '—' : sample.percent+' %';
@@ -129,6 +141,7 @@ export function initAdsb({$, makeWorker, reveal, home, updateMap, openMap}) {
                 button=list.ownerDocument.createElement('button');
                 button.type='button';
                 button.className='adsb-row';
+                button.dataset.aircraft=row.id;
                 for (let i=0;i<5;i++) button.append(list.ownerDocument.createElement('span'));
                 button.addEventListener('click',()=>{
                     const item=rows.find(item=>item.id===row.id);
@@ -165,6 +178,9 @@ export function initAdsb({$, makeWorker, reveal, home, updateMap, openMap}) {
 
     return {
         bandwidthHz:2400000,
+        requestDetails(id) {
+            if (worker && !isDemo() && elements.has(id)) return metadata.lookup(id);
+        },
         sync(state,active=state.playing) {
             const hz=active && state.mode==='ADS-B' ? state.hz : 0;
             if (hz===frequency) return;

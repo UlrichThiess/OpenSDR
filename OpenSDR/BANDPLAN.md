@@ -16,7 +16,7 @@ Im Fenster **Bandwahl / Senderliste** zeigt jede Zeile im Menü **Band** beim Ü
 
 ## Flugfunk und ADS-B
 
-Senderliste und Radioskala zeigen pro ADS-B-Frequenz einen Kanal. Die einzelnen Flugzeuge teilen ihn sich. Die Spalte **Betriebsart** zeigt die Modulation. Beim Anklicken stellt OpenSDR die Betriebsart **ADS-B** ein und wertet die I/Q-Daten des gewählten Kanals aus.
+Das gemeinsame Band **Flugfunk → ADS-B** öffnet 1090 MHz. Senderliste und Radioskala zeigen pro ADS-B-Frequenz einen Kanal. Die beiden jeweils 2 MHz breiten Ausschnitte lassen den Zwischenraum frei. Mehrere Flugzeuge teilen sich jeweils einen Kanal. Die Spalte **Betriebsart** zeigt die Modulation. Beim Anklicken stellt OpenSDR die Betriebsart **ADS-B** ein und wertet die I/Q-Daten des gewählten Kanals aus.
 
 | Frequenz | Verfahren | Modulation |
 | --- | --- | --- |
