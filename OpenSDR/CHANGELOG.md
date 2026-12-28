@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.6.1.2 – ADS-B-Kanäle und SSTV-Rufzeichen · 28. Dezember 2026
+
+- Unter **Flugfunk** stehen in Senderliste und Radioskala die gemeinsamen ADS-B-Kanäle 1090 MHz (1090ES, PPM) und 978 MHz (UAT, USA, CPFSK). Die Betriebsart bleibt beim Abstimmen erhalten. OpenSDR dekodiert die Flugzeugdaten bisher nicht.
+- SSTV zeigt vor dem Empfang **Warte...**, danach den Zeilenzähler und das aus CW oder FSK gelesene Rufzeichen. Die Kennungssuche und das Autospeichern laufen wie bisher.
+
 ## 2.6.1.1 – SSTV-Bildende bei Teilbildern · 28. Dezember 2026
 
 - Beim Einstieg in eine laufende Aussendung beendet ein erkanntes Bildendesignal die Zeilenzählung vor der maximalen Bildhöhe. Bei einem bloßen Synchronisationsverlust läuft der Zähler weiter.

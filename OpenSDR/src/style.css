@@ -633,9 +633,11 @@ main { padding: 6px 0; min-width: 0; }
 .sstv-details { align-self: start; overflow-wrap: anywhere; }
 #sstv-status { font-family: ui-monospace, Menlo, monospace; }
 .sstv-auto { display: flex; gap: 6px; align-items: center; justify-self: center; text-align: center; cursor: pointer; }
-@container (max-width: 410px) {
+@container (max-width: 500px) {
     .sstv-details { display: contents; }
     #sstv-status { grid-column: 1 / -1; }
+}
+@container (max-width: 410px) {
     .sstv-auto { flex-direction: column; font-size: 11px; gap: 3px; max-width: max(80px, 30cqi); overflow-wrap: anywhere; }
 }
 @container (max-width: 220px) {

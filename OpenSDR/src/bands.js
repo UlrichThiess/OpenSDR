@@ -73,12 +73,24 @@ add('bos', [
     ['bos-dmo', 'Digitalfunk · DMO', 406.1, 410, null, 'TETRA · kein Decoder / keine Entschlüsselung'],
     ['bos-tetra-down', 'Digitalfunk · Oberband', 390, 395, null, 'TETRA · kein Decoder / keine Entschlüsselung']
 ]);
+// ADS-B nutzt gemeinsame Datenkanaele, ohne festen Senderstandort.
+// Die 2 MHz sind der Anzeigeausschnitt um die jeweilige Mittenfrequenz.
+const adsbNote = 'Digital · kein ADS-B-Decoder';
+const adsbPlan = [
+    ['adsb-uat', 978, 'ADS-B UAT (USA)', 'CPFSK', 'Universal Access Transceiver'],
+    ['adsb', 1090, 'ADS-B 1090ES', 'PPM', 'Mode S Extended Squitter']
+];
+export const adsbChannels = adsbPlan.map(([band, mhz, station, emission, label]) => ({
+    band, khz:mhz*1000, station, alias:station, aliases:'ADSB Flugfunk Air '+label,
+    local:true, world:true, mode:null, width:2000000, emission, format:emission, info:t(adsbNote)
+}));
 add('air', [
     ['air-ndb', 'NDB', .1, 1.75, 'AM'],
     ['air-nav', 'VOR / ILS · Navigation', 108, 117.975, 'AM', 'Kein Navigationsdecoder'],
     ['air-vhf', 'VHF-Sprechfunk', 117.975, 137, 'AM', 'Frequenzen, keine 8,33-kHz-Kanalnummern'],
     ['air-uhf', 'UHF-Flugfunk', 225, 400, 'AM', 'Militärisch · gemeinsam genutzter Bereich'],
-    ['adsb', 'ADS-B · 1090 MHz', 1089, 1091, null, 'Digital · kein ADS-B-Decoder']
+    ...adsbPlan.map(([id, mhz]) => [id, 'ADS-B · '+mhz+' MHz'+(id==='adsb-uat' ? ' · UAT (USA)' : ''),
+        mhz-1, mhz+1, null, adsbNote])
 ]);
 add('marine', [
     ['marine-vhf', 'UKW-See- und Binnenfunk', 156, 162.05, 'NBFM', 'Sprechfunk und Datenkanäle'],

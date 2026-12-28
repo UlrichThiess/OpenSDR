@@ -1556,7 +1556,7 @@ function stationFilters() {
     const currentOnly = $('station-now').checked;
     const date = currentOnly ? selectedDate() : new Date();
     date.setUTCSeconds(0, 0);
-    const showMode = area === 'frequency' || /(?:^|\s)(?:v?lf|mf|vhf|uhf)(?:$|\s)/i.test(query);
+    const showMode = area === 'frequency' || area === 'air' || /(?:^|\s)(?:v?lf|mf|vhf|uhf)(?:$|\s)/i.test(query);
     return { query, area, id, band, spectrum, bounds, currentOnly, date, showMode };
 }
 

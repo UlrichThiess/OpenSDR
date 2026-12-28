@@ -2,7 +2,7 @@ import { sstvChannels, sstvSpan, inSstvSpan } from './sstv/channels.js';
 import { ftWindows, ftWindowEnd, isFtMode } from './ft8/modes.js';
 import { ibpSlot, ftCatalogBands } from './amateur.js';
 import { stationHelp, stationBandName } from './station-view.js';
-import { matchingBands, bandForStation } from './bands.js';
+import { adsbChannels, matchingBands, bandForStation } from './bands.js';
 import { normalizeBandPlan, europe } from './band-plans.js';
 import { distanceKm } from './locator.js';
 import { channelWidths, fmKey, groupSchedules, inStationRange, isOnAir, programKey, scheduledName, sectionIndices, stationMode, stationMatcher, stationWidth } from './stations.js';
@@ -347,6 +347,10 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         const hz = Math.round(row.khz * 1000);
         const label = 'DX · ' + row.station;
         add(hz, row.width, label, 6, label, row.mode, hz, undefined, row);
+    }
+    for (const row of adsbChannels) {
+        const hz = row.khz*1000;
+        add(hz,row.width,row.station,5,row.station,row.mode,hz,undefined,row);
     }
     for (const row of sstvChannels) {
         const hz = row.khz*1000;

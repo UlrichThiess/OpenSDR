@@ -14,6 +14,17 @@ Alle Einträge liegen lokal vor. Der [RSPduo](https://sdrplay.com/product/rspduo
 
 Im Fenster **Bandwahl / Senderliste** zeigt jede Zeile im Menü **Band** beim Überfahren die Bandgrenzen bis einschließlich 1.000 kHz in kHz und darüber in MHz. Die Bereichswahl öffnet das Menü mit den zugehörigen Bändern. Erst die Wahl eines Bands schaltet den Listenfilter **Spektrum** aus und übernimmt die Bandmitte, die Betriebsart mit ihrer Filterbreite und den passenden Zoom. Bei den USB-Kanälen im 60-m-Band gilt die hinterlegte Trägerfrequenz. Übersteigt das Band die Abtastrate, bleibt nur ein Ausschnitt sichtbar. Die voreingestellte analoge Betriebsart ist eine praktische Empfangsvorgabe, kein vollständiger Betriebsartenplan. Für DAB und DVB lässt sich anschließend der konkrete Kanal auswählen. Für TETRA, AIS, ADS-B und GNSS zeigt die Bandwahl den fehlenden Decoder an.
 
+## Flugfunk und ADS-B
+
+Senderliste und Radioskala zeigen pro ADS-B-Frequenz einen Kanal. Die einzelnen Flugzeuge teilen ihn sich. Die Spalte **Betriebsart** zeigt die Modulation. Beim Anklicken bleibt die bisherige Empfangsbetriebsart eingestellt. Ein ADS-B-Decoder ist nicht enthalten.
+
+| Frequenz | Verfahren | Modulation |
+| --- | --- | --- |
+| 1090 MHz | Mode S Extended Squitter (1090ES) | Pulspositionsmodulation (PPM) |
+| 978 MHz | Universal Access Transceiver (UAT), USA | Frequenzumtastung mit kontinuierlicher Phase (CPFSK) |
+
+Die 1030 MHz dienen der Transponderabfrage. ADS-B sendet selbstständig. Die Frequenzzuordnung und Modulation sind bei [EUROCONTROL zum 1030/1090-MHz-Band](https://www.eurocontrol.int/sites/default/files/2020-09/eurocontrol-guidelines-assessment-ground-based-surveillance-interrogations-ed-2-0.pdf#page=81), [EUROCONTROL zu Mode S](https://www.eurocontrol.int/sites/default/files/2019-05/24082009-lcis-c3-criteria-and-tests-v10.pdf#page=6), der [FAA zu ADS-B in den USA](https://www.faa.gov/Air_traffic/publications/aim_html/chap4_section_5.html) und [Garmin zu UAT](https://static.garmin.com/pumac/190-01499-10_03.pdf#page=15) beschrieben.
+
 ## 60 m Tropenband
 
 Der Eintrag umfasst die [ITU-Rundfunkabschnitte](https://www.itu.int/en/ITU-R/terrestrial/broadcast/Pages/Bands.aspx) 4.750–4.995 und 5.005–5.060 kHz. Die Radioskala grenzt die dazwischenliegenden 10 kHz als Normalfrequenz- und Zeitzeichendienst ab. In diesem Fenster erscheinen bei der Bandwahl nur die belegten Zeitzeichenfrequenzen.

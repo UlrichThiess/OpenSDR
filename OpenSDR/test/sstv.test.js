@@ -503,6 +503,7 @@ test('SSTV-Fenster ignoriert alte Zeilen nach Luecken, Frequenzwechsel und Stopp
     const state={playing:true,hz:14230000,mode:'SSTV'};
     view.sync(state,'kiwi');
     assert.equal(shown,1);
+    assert.equal($('sstv-status').textContent,'Warte...');
     const samples=new Float32Array(851);
     view.receive(samples,48000,0);
     const start={type:'start',vis:8,width:320,height:240,name:'Robot 36',offset:15};
@@ -599,7 +600,7 @@ test('Teilbilder erst nach der Kennungssuche und nur mit Autospeichern einmal he
             assert.equal(downloads.length,before);
             emit(data);
             if (data.type==='end') {
-                assert.match($('sstv-status').textContent,/11 \/ 256 · Teilbild · ID …/);
+                assert.equal($('sstv-status').textContent,'\u200711 / 256');
                 t.mock.timers.tick(2900);
             }
             if (data.type==='id-active') t.mock.timers.tick(5000);
@@ -607,6 +608,8 @@ test('Teilbilder erst nach der Kennungssuche und nur mit Autospeichern einmal he
         const expected=before+(suffix ? 1 : 0);
         assert.equal(downloads.length,expected);
         if (suffix) assert.match(downloads.at(-1)[0],suffix);
+        const call=events.at(-1).call;
+        assert.equal($('sstv-status').textContent,'\u200711 / 256'+(call ? ' · '+call : ''));
         emit({type:'end'});
         emit({type:'id'});
         t.mock.timers.tick(60000);
@@ -629,7 +632,7 @@ test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speich
     assert.equal($('sstv-image').hidden,false);
     emit({type:'lost',row:1,count:5});
     assert.deepEqual(painted.at(-1),['#000',1,5]);
-    assert.equal($('sstv-status').textContent,'\u2007\u20076 / 256 · Sync ?');
+    assert.equal($('sstv-status').textContent,'\u2007\u20076 / 256');
     emit({...start,type:'resume',row:9,partial:true});
     assert.deepEqual(painted.at(-1),['#000',1,8]);
     row(9);
@@ -637,14 +640,13 @@ test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speich
         emit({type:'quality',next,quality:0});
         const line = $('sstv-status').textContent;
         assert.equal(line.indexOf('/'),4);
-        assert.equal(line.indexOf('Sync ?'),12);
-        assert.equal(line.trimStart(),next+' / 256 · Sync ?');
+        assert.equal(line.trimStart(),next+' / 256');
     }
     assert.equal(downloads.length,0);
     row(255);
     row(255);
     assert.equal(downloads.length,0);
-    assert.match($('sstv-status').textContent,/ID …/);
+    assert.equal($('sstv-status').textContent,'256 / 256');
     emit({type:'id'});
     assert.equal(downloads.length,1);
     assert.match(downloads[0][0],/^OpenSDR-SSTV-14230250Hz-.*Z\.png$/);
@@ -655,7 +657,7 @@ test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speich
     emit({type:'id',encoding:'CW',call:'DL1ABC/P'});
     assert.equal(downloads.length,2);
     assert.match(downloads[1][0],/Z-DL1ABC-P\.png$/);
-    assert.match($('sstv-status').textContent,/CW DL1ABC\/P/);
+    assert.equal($('sstv-status').textContent,'256 / 256 · DL1ABC/P');
     $('sstv-autosave').checked=false;
     emit(start);
     row(0);
@@ -711,7 +713,7 @@ test('Autospeichern bleibt gespeichert, schreibt schwarze Luecken mit und speich
             if (data.type==='id') assert.equal(downloads.length,expected);
             emit(data);
             if (data.type==='gap' && data.row+data.count===256) {
-                assert.equal($('sstv-status').textContent,'256 / 256 · Sync ? · ID …');
+                assert.equal($('sstv-status').textContent,'256 / 256');
                 assert.deepEqual(painted.at(-1),['#000',255,1]);
                 t.mock.timers.tick(2900);
                 assert.equal(downloads.length,expected);

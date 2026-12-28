@@ -14,11 +14,9 @@ const labels = {
         'Pasek wskazuje wyrazistość impulsu synchronizacji 1200 Hz w oczekiwanym rytmie linii. Wynik jest uśredniany dla kilku linii.',
         'A barra indica a intensidade do impulso de sincronização de 1200 Hz ao ritmo previsto das linhas. O valor é a média de várias linhas.'
     ],
-    waiting:['Warte auf SSTV-Signal','Waiting for SSTV','En attente SSTV','In attesa di SSTV','Esperando SSTV','Wachten op SSTV','Oczekiwanie na SSTV','A aguardar SSTV'],
+    waiting:['Warte...','Waiting...','En attente...','In attesa...','Esperando...','Wachten...','Oczekiwanie...','A aguardar...'],
     stopped:['Angehalten','Stopped','Arrêté','Fermo','Detenido','Gestopt','Zatrzymano','Parado'],
     error:['Decoder gestoppt','Decoder stopped','Décodeur arrêté','Decoder fermo','Decodificador detenido','Decoder gestopt','Dekoder zatrzymany','Descodificador parado'],
-    partial:['Teilbild','Partial image','Image partielle','Immagine parziale','Imagen parcial','Deelbeeld','Część obrazu','Imagem parcial'],
-    complete:['Bild vollständig','Image complete','Image complète','Immagine completa','Imagen completa','Beeld compleet','Pełny obraz','Imagem completa'],
     unknown:['Unbekanntes Format','Unknown format','Format inconnu','Formato sconosciuto','Formato desconocido','Onbekend formaat','Nieznany format','Formato desconhecido'],
     saveError:['PNG-Export fehlgeschlagen','PNG export failed','Échec de l’export PNG','Esportazione PNG non riuscita','Error al exportar PNG','PNG-export mislukt','Błąd eksportu PNG','Falha na exportação PNG'],
     autosave:['Autospeichern','Autosave','Enregistrement auto','Salvataggio automatico','Guardado automático','Automatisch opslaan','Autozapis','Guardar automaticamente'],
@@ -76,9 +74,9 @@ export function initSstv({$, makeWorker, reveal}) {
         },'image/png');
     }
 
-    function lineStatus(row, note) {
-        // Ziffernleerzeichen halten Schraegstrich und Status an festen Positionen.
-        return String(row).padStart(3,'\u2007')+' / '+image.height+(note ? ' · '+note : '');
+    function lineStatus(row, call) {
+        // Ziffernleerzeichen halten Schraegstrich und Rufzeichen an festen Positionen.
+        return String(row).padStart(3,'\u2007')+' / '+image.height+(call ? ' · '+call : '');
     }
 
     // Vor jedem Bild- oder Empfaengerwechsel noch den alten Canvas sichern.
@@ -90,12 +88,12 @@ export function initSstv({$, makeWorker, reveal}) {
             image.pendingSave = autosave.checked;
             image.finished = true;
             image.endHz = hz;
-            image.summary = lineStatus(image.next,text('partial'));
+            image.progress = image.next;
         }
         clearTimeout(image.timer);
         image.waiting = false;
         image.call = data?.call;
-        status.textContent = image.summary+(image.call ? ' · '+data.encoding+' '+image.call : '');
+        status.textContent = lineStatus(image.progress,image.call);
         if (image.pendingSave && autosave.checked) download();
     }
     function stopWorker() {
@@ -119,15 +117,13 @@ export function initSstv({$, makeWorker, reveal}) {
     function syncLost(next = image?.next || 0) {
         if (!image || image.finished) return;
         image.progress = Math.min(image.height,Math.max(image.progress || 0,next));
-        status.textContent = lineStatus(image.progress,'Sync ?');
+        status.textContent = lineStatus(image.progress);
     }
     function waitForId() {
         image.finished = true;
         image.endHz = hz;
         image.pendingSave = autosave.checked && !save.disabled;
         image.waiting = true;
-        image.summary = status.textContent;
-        status.textContent += ' · ID …';
         // Der Decoder wartet drei Sekunden auf die Kennung. Reserve fuer
         // gepuffertes Audio und den Fall, dass der Audiostrom stehen bleibt.
         image.timer = setTimeout(()=>finishId(),3500);
@@ -136,8 +132,8 @@ export function initSstv({$, makeWorker, reveal}) {
         if (data.type === 'end') {
             if (!image?.next || image.finished) return;
             // Die provisorisch weitergezaehlten Sync-Luecken sind keine Bildzeilen.
-            image.partial = true;
-            status.textContent = lineStatus(image.next,text('partial'));
+            image.progress = image.next;
+            status.textContent = lineStatus(image.progress);
             quality();
             return waitForId();
         }
@@ -166,7 +162,6 @@ export function initSstv({$, makeWorker, reveal}) {
             const row = Math.max(image.next || 0,data.row);
             const next = Math.min(data.row+data.count,image.height);
             blackRows(row,next-row);
-            image.partial = true;
             syncLost(next);
             if (next>=image.height) waitForId();
             return;
@@ -175,9 +170,8 @@ export function initSstv({$, makeWorker, reveal}) {
             if (!image || image.finished || image.vis!==data.vis || data.row<image.next) return;
             blackRows(image.next,data.row-image.next);
             image.next = data.row;
-            image.partial = true;
             image.progress = Math.max(image.progress || 0,data.row);
-            status.textContent = lineStatus(image.progress,text('partial'));
+            status.textContent = lineStatus(image.progress);
         } else if (data.type === 'start') {
             image = {...data,hz,stamp:new Date().toISOString().slice(0,19).replace(/[-:]/g,'')+'Z'};
             canvas.width = data.width;
@@ -199,7 +193,7 @@ export function initSstv({$, makeWorker, reveal}) {
             quality(data.quality);
             ctx.putImageData(lines,0,data.row);
             save.disabled = false;
-            status.textContent = lineStatus(image.progress,image.partial ? text('partial') : data.complete ? text('complete') : '');
+            status.textContent = lineStatus(image.progress);
             if (image.next>=image.height) waitForId();
         }
         if (image) {
