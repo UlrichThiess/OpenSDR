@@ -2528,7 +2528,7 @@ const cw = initCw({ $, stations:()=>state.stations, onCopy:onDecoderCopy,
 });
 const adsb = initAdsb({ $, isDemo: () => receiverSource() === 'demo', makeWorker: () => new AdsbWorker(), reveal: () => layout.showPanel('adsb',true),
     home: () => locatorCenter($('band-locator').value),
-    updateMap: rows => bandMuf?.updateAircraft(rows), openMap: row => bandMuf?.openAircraft(row) });
+    updateMap: (rows,receiving) => bandMuf?.updateAircraft(rows,receiving), openMap: row => bandMuf?.openAircraft(row) });
 const dgnss = initDgnss({ $, reveal: () => layout.showPanel('dgnss',true) });
 const dcf77 = initDcf77({ $, reveal: () => layout.showPanel('dcf77',true) });
 const sstv = initSstv({ $, makeWorker: () => new SstvWorker(), reveal: () => layout.showPanel('sstv',true) });

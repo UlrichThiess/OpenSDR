@@ -31,6 +31,7 @@ const labels = {
     modelHelp:['MUF(3000) aus den Modellwerten NmF2 und hmF2 von NOAA WAM-IPE.','MUF(3000) from NOAA WAM-IPE model values NmF2 and hmF2.','MUF(3000) estimée à partir de NmF2 et hmF2 du modèle NOAA WAM-IPE.','MUF(3000) da NmF2 e hmF2 del modello NOAA WAM-IPE.','MUF(3000) a partir de NmF2 y hmF2 del modelo NOAA WAM-IPE.','MUF(3000) uit NmF2 en hmF2 van het NOAA WAM-IPE-model.','MUF(3000) z NmF2 i hmF2 modelu NOAA WAM-IPE.','MUF(3000) a partir de NmF2 e hmF2 do modelo NOAA WAM-IPE.'],
     modelPlot:['Näherungswerte aus den Farbstufen der MUF-Karte von NOAA WAM-IPE.','Approximate values from the NOAA WAM-IPE MUF map color scale.','Valeurs approximatives selon les couleurs de la carte MUF NOAA WAM-IPE.','Valori approssimati dai colori della mappa MUF NOAA WAM-IPE.','Valores aproximados según los colores del mapa MUF de NOAA WAM-IPE.','Benadering op basis van de kleuren van de NOAA WAM-IPE MUF-kaart.','Przybliżone wartości z kolorów mapy MUF NOAA WAM-IPE.','Valores aproximados pelas cores do mapa MUF NOAA WAM-IPE.'],
     locators:['Locator','Locator','Locator','Locator','Localizador','Locator','Lokator','Localizador'],
+    path:['Pfad','Path','Trajet','Percorso','Trayecto','Pad','Trasa','Trajeto'],
     daylight:['Tag/Nacht','Day/night','Jour/nuit','Giorno/notte','Día/noche','Dag/nacht','Dzień/noc','Dia/noite'],
     opacity:['Deckkraft','Opacity','Opacité','Opacità','Opacidad','Dekking','Krycie','Opacidade'],
 };

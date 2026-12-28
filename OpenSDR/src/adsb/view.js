@@ -118,7 +118,7 @@ export function initAdsb({$, makeWorker, reveal, home, updateMap, openMap, isDem
             meter.style.setProperty('--rate-fill',(sample.percent ?? 0)+'%');
         }
         meter.dataset.help=text('metric')+'\n'+text('messages')+' · '+sample.count;
-        updateMap(rows.slice());
+        updateMap(rows.slice(),Boolean(worker));
         if (sortKey) rows.sort((a,b)=>compareFlights(a,b,sortKey,direction));
         const positioned=rows.filter(row=>row.lat!=null);
         count.textContent=worker ? String(rows.length) : '';

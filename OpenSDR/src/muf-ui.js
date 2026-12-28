@@ -83,12 +83,13 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
                 <option value="fof2">foF2</option>
             </select>
             <label><span class="muf-opacity-label"></span><input type="range" min="0" max="95" value="45"></label>
+            <label><span class="muf-path-label"></span><input id="muf-path" class="settings-switch" type="checkbox" role="switch" checked></label>
             <label><span class="muf-daylight-label"></span><input id="muf-daylight" class="settings-switch" type="checkbox" role="switch" checked></label>
             <label><span class="muf-locators-label"></span><input id="muf-locators" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>DX-Spots</span><input id="muf-dx" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>WSPR</span><input id="muf-wspr" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span><span class="muf-ft4">FT4</span> / <span class="muf-ft8">FT8</span></span><input id="muf-ft" class="settings-switch" type="checkbox" role="switch"></label>
-            <label><span>ADS-B</span><input id="muf-adsb" class="settings-switch" type="checkbox" role="switch" checked></label>
+            <label><span>ADS-B</span><input id="muf-adsb" class="settings-switch" type="checkbox" role="switch"></label>
             <output class="muf-position"></output>
         </div>
         </div>`;
@@ -107,8 +108,20 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
     toggleFt.dataset.help = mt('ftHelp');
     const drawFt = () => ft.draw(view, pixelRatio(), toggleFt.checked, cursor, ftCall);
     const air = mapAircraft($('.muf-adsb'),$('.adsb-info'),inspectAircraft);
-    const toggleAir = $('#muf-adsb');
-    let planes=[],selectedPlane;
+    const toggleAir = $('#muf-adsb'), togglePath = $('#muf-path');
+    let planes=[],selectedPlane,receivingAir=false,pathBeforeAir;
+    function setAircraftLayer(enabled) {
+        toggleAir.checked = enabled;
+        togglePath.disabled = enabled;
+        if (enabled) {
+            // Erneute Klicks auf ein Flugzeug duerfen die Auswahl nicht ueberschreiben.
+            pathBeforeAir ??= togglePath.checked;
+            togglePath.checked = false;
+        } else if (pathBeforeAir != null) {
+            togglePath.checked = pathBeforeAir;
+            pathBeforeAir = undefined;
+        }
+    }
     const drawAir = () => air.draw(view,pixelRatio(),planes,toggleAir.checked,selectedPlane);
     const model = $('.muf-model');
     model.textContent = mt('model');
@@ -116,6 +129,7 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
     const refresh = $('.muf-refresh'), position = $('.muf-position');
     $('#muf-title').textContent = mt('title');
     $('.muf-opacity-label').textContent = mt('opacity');
+    $('.muf-path-label').textContent = mt('path');
     $('.muf-daylight-label').textContent = mt('daylight');
     $('.muf-locators-label').textContent = mt('locators');
     $('.muf-close').setAttribute('aria-label', kt('close'));
@@ -270,7 +284,8 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
         canvas.toggleAttribute('data-ft-call', !!ft.hoveredCall);
         spots.inspect(hit ? null : cursor);
         if (toggleWspr.checked) wspr.inspect(!hit && $('.dx-info').hidden ? cursor : null);
-        position.textContent = drawMufPaths(route.getContext('2d'), view, home, cursor, locators.checked, !ft.hasPaths);
+        position.textContent = drawMufPaths(route.getContext('2d'), view, togglePath.checked ? home : null,
+            cursor, locators.checked, !ft.hasPaths);
     }
     canvas.addEventListener('pointerdown', e => {
         if (e.button !== 0 || !view || drag) return;
@@ -343,7 +358,16 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
         inspect(cursor?.x,cursor?.y);
     }
     toggleFt.addEventListener('change',refreshFt);
-    toggleAir.addEventListener('change',()=>{ drawAir(); inspect(cursor?.x,cursor?.y); });
+    togglePath.addEventListener('change',()=>inspect(cursor?.x,cursor?.y));
+    function refreshAir() {
+        if (!dialog.open || !view?.project) return;
+        drawAir();
+        inspect(cursor?.x,cursor?.y);
+    }
+    toggleAir.addEventListener('change',()=>{
+        setAircraftLayer(toggleAir.checked);
+        refreshAir();
+    });
     toggleWspr.addEventListener('change', () => { sync(); draw(); });
     daylight.addEventListener('change', () => {
         sync();
@@ -402,6 +426,7 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
         spots.inspect(null);
         ft.inspect(null);
         air.inspect(null);
+        setAircraftLayer(false);
         sync();
         returnFocus.focus({preventScroll:true});
     });
@@ -425,16 +450,20 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
     return {
         open, decorate,
         openAircraft(row) {
-            toggleAir.checked=true;
+            setAircraftLayer(true);
             const first=planes.find(item=>item.lat!=null);
             const center=row || (first && {lat:first.lat,lon:first.lon});
             open(adsbButton || dot,true,center);
         },
-        updateAircraft(rows) {
+        updateAircraft(rows,receiving) {
             planes=rows;
-            if (!dialog.open || !toggleAir.checked || !view?.project) return;
-            drawAir();
-            if (cursor) inspect(cursor.x,cursor.y);
+            // Nur ein Empfangswechsel schaltet die Ebene automatisch um.
+            // Eine leere Liste oder ein neuer Datenblock aendert die Wahl nicht.
+            if (receiving!==receivingAir) {
+                receivingAir=receiving;
+                setAircraftLayer(receiving);
+            } else if (!toggleAir.checked) return;
+            refreshAir();
         },
         wantsDx: () => Boolean(dialog.open && dx.checked),
         updateFt(mode,stations) {

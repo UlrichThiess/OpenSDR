@@ -194,7 +194,7 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
         }
     }
     const elements=new Map(),workers=[],opened=[];
-    let visible=0, layer;
+    let visible=0, layer, receiving;
     function $(id) {
         if (!elements.has(id)) elements.set(id,new Element());
         return elements.get(id);
@@ -202,7 +202,7 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     let demo=false, details;
     const queries=[];
     const metadata={lookup:id=>queries.push(id),peek:id=>id==='40621D' ? details : undefined};
-    const panel=initAdsb({$,metadata,isDemo:()=>demo,home:()=>({lat:52,lon:4}),reveal:()=>visible++,updateMap:rows=>layer=rows,openMap:r=>opened.push(r),
+    const panel=initAdsb({$,metadata,isDemo:()=>demo,home:()=>({lat:52,lon:4}),reveal:()=>visible++,updateMap:(rows,active)=>{layer=rows; receiving=active;},openMap:r=>opened.push(r),
         makeWorker:()=>{
             const worker={postMessage(block){this.block=block;},terminate(){this.closed=true;}};
             workers.push(worker);
@@ -211,6 +211,8 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     const state={mode:'ADS-B',playing:true,hz:1090e6};
     panel.sync(state);
     const [worker]=workers;
+    assert.equal(receiving,true);
+    assert.deepEqual(layer,[]);
     assert.equal(visible,1);
     const list=$('adsb-list'),jump=$('adsb-map');
     const samples={frequency:state.hz,I:new Float32Array(1),Q:new Float32Array(1),data:{rspGaps:0}};
@@ -277,6 +279,7 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     assert.ok(!list.firstElementChild.dataset.help.includes('G-TEST'));
     panel.sync({...state,playing:false});
     assert.ok(workers[1].closed);
+    assert.equal(receiving,false);
     assert.equal(jump.disabled,true);
     assert.deepEqual(list.children,[]);
     assert.deepEqual(layer,[]);

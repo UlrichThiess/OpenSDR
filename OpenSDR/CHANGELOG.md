@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.6.1.9 – Pfadschalter in der Weltkarte · 28. Dezember 2026
+
+- **Pfad** schaltet die Linien, Peilungen und Entfernungen für SP und LP gemeinsam ein und aus. Die Locator-Anzeige bleibt unabhängig.
+- Bei aktiver ADS-B-Ebene pausiert die Pfadanzeige. Beim Ausschalten der Ebene, beim Empfangsende oder beim Schließen der Weltkarte gilt wieder die vorherige Einstellung.
+
 ## 2.6.1.8 – ADS-B-Flugspuren über Empfangslücken hinweg · 28. Dezember 2026
 
 - Die Weltkarte verbindet wieder tatsächlich empfangene Positionen. Kleine Verdickungen auf der Linie markieren die Messpunkte. Das Flugzeugsymbol bleibt bis zur nächsten Positionsmeldung oder dem Ausblenden am letzten bekannten Ort.

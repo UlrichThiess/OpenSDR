@@ -422,9 +422,7 @@ test('Tag/Nacht blendet beide Flaechen und die Grenze gemeinsam ein und aus', ()
     }
 });
 
-test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und nach Locatorwechsel', async t => {
-    t.mock.timers.enable({ apis:['setInterval'] });
-    let observe, chosen, frame, draws = 0;
+function mapTestDocument() {
     const doc = new EventTarget();
     class Element extends EventTarget {
         ownerDocument = doc; style = {}; dataset = {}; children = []; nodes = {}; value = '';
@@ -443,6 +441,99 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
     }
     doc.createElement = () => new Element();
     doc.body = new Element();
+    return { doc, Element };
+}
+
+test('Pfad schaltet SP und LP gemeinsam und kehrt nach ADS-B zur vorherigen Wahl zurueck',()=>{
+    const {doc,Element}=mapTestDocument();
+    let frame;
+    doc.hidden=true; // Nur die lokale Karte zeichnen, keine MUF-Abfragen.
+    doc.defaultView=Object.assign(new EventTarget(),{
+        focus(){}, requestAnimationFrame:fn=>{ frame=fn; return 1; },
+        IntersectionObserver:class {observe(){}}, ResizeObserver:class {observe(){}}
+    });
+    Element.prototype.toggleAttribute=()=>{};
+    Element.prototype.getContext=function() {
+        return this.ctx ??= new Proxy({canvas:this,measureText:()=>({width:8})},
+            {get:(target,key)=>target[key] ?? (()=>{})});
+    };
+    const dot=new Element(),locator=new Element();
+    locator.value='JN37SV';
+    const map=initBandMuf({dot,locator});
+    const dialog=doc.body.children[0], $=key=>dialog.querySelector(key);
+    const canvas=$('canvas'), position=$('.muf-position'), path=$('#muf-path'), air=$('#muf-adsb');
+    const route=$('.muf-route').getContext('2d');
+    let strokes=0;
+    route.clearRect=()=>{strokes=0;};
+    route.stroke=()=>{strokes++;};
+    canvas.clientWidth=960;
+    canvas.clientHeight=480;
+    function change(input,enabled) {
+        input.checked=enabled;
+        input.dispatchEvent(new Event('change'));
+    }
+    assert.equal(dialog.innerHTML.match(/<input id="([^"]+)" class="settings-switch"/)[1],'muf-path');
+    assert.equal($('.muf-path-label').textContent,'Pfad');
+    path.checked=/id="muf-path"[^>]*checked/.test(dialog.innerHTML);
+    air.checked=/id="muf-adsb"[^>]*checked/.test(dialog.innerHTML);
+    assert.equal(path.checked,true);
+    assert.equal(air.checked,false);
+    map.open();
+    frame();
+    canvas.dispatchEvent(Object.assign(new Event('pointermove'),{pointerId:1,offsetX:680,offsetY:240}));
+    assert.match(position.textContent,/^SP: .*\nLP: /);
+    assert.equal(strokes,4);
+    change(path,false);
+    assert.equal(position.textContent,'');
+    assert.equal(strokes,0);
+    change($('#muf-locators'),true);
+    frame();
+    assert.match(position.textContent,/^[A-Za-z0-9]+$/);
+    change(path,true);
+    assert.match(position.textContent,/\nSP: .*\nLP: /);
+    assert.equal(strokes,4);
+    change(air,true);
+    assert.equal(path.disabled,true);
+    assert.equal(path.checked,false);
+    assert.equal(strokes,0);
+    assert.match(position.textContent,/^[A-Za-z0-9]+$/);
+    change(air,false);
+    assert.equal(path.checked,true);
+    assert.equal(path.disabled,false);
+    assert.equal(strokes,4);
+    for (const prior of [true,false]) {
+        change(path,prior);
+        map.updateAircraft([],true);
+        assert.equal(air.checked,true);
+        assert.equal(path.checked,false);
+        change(air,false);
+        map.updateAircraft([],true);
+        assert.equal(air.checked,false,'Laufende Aktualisierung laesst manuelle Wahl bestehen');
+        assert.equal(path.checked,prior);
+        map.openAircraft();
+        map.openAircraft();
+        assert.equal(path.checked,false);
+        map.updateAircraft([],false);
+        assert.equal(path.checked,prior);
+        assert.equal(air.checked,false);
+        map.updateAircraft([],true);
+        assert.equal(path.checked,false);
+        dialog.close();
+        assert.equal(path.checked,prior);
+        assert.equal(path.disabled,false);
+        map.open();
+        map.updateAircraft([],true);
+        assert.equal(path.checked,prior);
+        assert.equal(air.checked,false);
+        map.updateAircraft([],false);
+    }
+    dialog.close();
+});
+
+test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und nach Locatorwechsel', async t => {
+    t.mock.timers.enable({ apis:['setInterval'] });
+    let observe, chosen, frame, draws = 0;
+    const { doc, Element } = mapTestDocument();
     doc.defaultView = Object.assign(new EventTarget(), {
         innerWidth:920, innerHeight:720, requestAnimationFrame:fn=>{ frame = fn; return ++draws; },
         IntersectionObserver:class {constructor(fn){observe=fn;} observe(){}}, ResizeObserver:class {observe(){}}
