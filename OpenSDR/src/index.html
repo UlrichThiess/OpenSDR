@@ -136,6 +136,7 @@
       <div class="topbar-right"><button id="signal-analysis" type="button" class="button button-quiet" aria-pressed="false">Signalanalyse</button><button id="audio-mute" aria-keyshortcuts="M" class="button button-quiet mute-button" type="button" aria-pressed="false">Stumm</button><div class="settings-dropdown">
         <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-menu">Einstellungen</button>
         <div id="settings-menu" class="settings-menu" role="dialog" aria-labelledby="settings-button" hidden>
+          <button type="button" id="focus-install" aria-haspopup="dialog" aria-controls="focus-instructions" hidden></button>
           <div class="source-select"><span>Quelle</span><input id="source" type="hidden" value="usb" />
             <div id="source-menu" class="source-menu"><button id="source-button" type="button" aria-label="Quelle" aria-haspopup="menu" aria-expanded="false">USB</button><div class="source-choices" role="menu" hidden></div></div>
           </div>
@@ -537,6 +538,12 @@
 
     </main>
   </div>
+  <dialog id="focus-instructions" class="error-dialog" aria-labelledby="focus-title">
+    <header><h2 id="focus-title">OpenSDR Fensterfokus</h2><button class="icon-button" type="button" aria-label="Schließen" autofocus>×</button></header>
+    <p></p>
+    <ol></ol>
+    <a href="./assets/OpenSDR-Fensterfokus.zip?v=__OPENSDR_VERSION__" download="OpenSDR-Fensterfokus.zip">OpenSDR-Fensterfokus.zip</a>
+  </dialog>
   <dialog id="usb-start-dialog" class="favorite-dialog" aria-labelledby="usb-start-title">
     <form method="dialog">
       <h2 id="usb-start-title">USB-Gerät auswählen</h2>
@@ -631,25 +638,25 @@
 
   <div id="plot-menu" class="plot-menu" role="dialog" aria-labelledby="plot-menu-title" hidden>
     <div class="plot-menu-heading"><strong id="plot-menu-title">Diagrammeinstellungen</strong><button id="plot-menu-close" class="plot-menu-close" type="button" data-help="Menü schließen" aria-label="Menü schließen">×</button></div>
-    <label>Ansicht <select id="spectrum-view" aria-label="Spektrumansicht"><option value="2d" selected>2D</option><option value="3d">3D</option></select></label>
-    <label>Fluchtpunkt (°) <input id="spectrum-angle" type="number" min="-45" max="45" step="1" value="0" aria-label="Fluchtpunkt des Signalspektrums" disabled /></label>
-    <label>Ansicht <select id="audio-spectrum-view" aria-label="Spektrumansicht"><option value="2d" selected>2D</option><option value="3d">3D</option></select></label>
-    <label>Fluchtpunkt (°) <input id="audio-spectrum-angle" type="number" min="-45" max="45" step="1" value="0" aria-label="Fluchtpunkt des Audiospektrums" disabled /></label>
-    <label class="plot-zoom-label"><span>Zoom</span><select id="plot-zoom" aria-label="Zoom" aria-describedby="plot-zoom-current"></select><span id="plot-zoom-current" hidden></span></label>
-    <label>Glättung <select id="averaging" aria-label="Spektrumglättung"><option value="0.05">Sehr schnell</option><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
-    <label class="peak-switch">Spitzenwerte <select id="peak-hold" aria-label="Abklingzeit der Spitzenwerte" data-help="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" data-help="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
-    <label>Farben <select id="spectrum-palette" aria-label="Spektrumfarben"><option value="classic">Regenbogen</option><option value="gray" selected>Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
-    <label>Auflösung <select id="spectrum-resolution" aria-label="Spektrumauflösung" data-help="Die FFT-Auflösung folgt dem Zoom. Eine manuelle Auswahl bleibt bis zur nächsten Zoomänderung erhalten."><option value="1024" selected>1024</option><option value="2048">2048</option><option value="4096">4096</option><option value="8192">8192</option><option value="16384">16384</option><option value="32768">32768</option></select></label>
-    <label>Geschwindigkeit <select id="waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
-    <label>Farben <select id="waterfall-palette" aria-label="Wasserfallfarben"><option value="classic">Regenbogen</option><option value="gray">Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
-    <label>Glättung <select id="audio-averaging" aria-label="Spektrumglättung"><option value="0.05">Sehr schnell</option><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
-    <label class="peak-switch">Spitzenwerte <select id="audio-peak-hold" aria-label="Abklingzeit der Spitzenwerte" data-help="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" data-help="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
-    <label>Farben <select id="audio-spectrum-palette" aria-label="Spektrumfarben"><option value="classic">Regenbogen</option><option value="gray" selected>Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
-    <label>Auflösung <select id="audio-spectrum-resolution" aria-label="Spektrumauflösung" data-help="FFT-Punkte: Mehr Punkte zeigen feinere Frequenzdetails und benötigen mehr Rechenleistung."><option value="1024" selected>1024</option><option value="2048">2048</option><option value="4096">4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
-    <label>Geschwindigkeit <select id="audio-waterfall-speed" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
-    <label>Farben <select id="audio-waterfall-palette" aria-label="Wasserfallfarben"><option value="classic">Regenbogen</option><option value="gray">Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
-    <label>Bandbreite <select id="plot-hardware-bandwidth"></select></label>
-    <label>Filterbreite <select id="bandwidth"></select></label>
+    <label>Ansicht <select id="spectrum-view" autocomplete="off" aria-label="Spektrumansicht"><option value="2d" selected>2D</option><option value="3d">3D</option></select></label>
+    <label>Fluchtpunkt (°) <input id="spectrum-angle" autocomplete="off" type="number" min="-45" max="45" step="1" value="0" aria-label="Fluchtpunkt des Signalspektrums" disabled /></label>
+    <label>Ansicht <select id="audio-spectrum-view" autocomplete="off" aria-label="Spektrumansicht"><option value="2d" selected>2D</option><option value="3d">3D</option></select></label>
+    <label>Fluchtpunkt (°) <input id="audio-spectrum-angle" autocomplete="off" type="number" min="-45" max="45" step="1" value="0" aria-label="Fluchtpunkt des Audiospektrums" disabled /></label>
+    <label class="plot-zoom-label"><span>Zoom</span><select id="plot-zoom" autocomplete="off" aria-label="Zoom" aria-describedby="plot-zoom-current"></select><span id="plot-zoom-current" hidden></span></label>
+    <label>Glättung <select id="averaging" autocomplete="off" aria-label="Spektrumglättung"><option value="0.05">Sehr schnell</option><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
+    <label class="peak-switch">Spitzenwerte <select id="peak-hold" autocomplete="off" aria-label="Abklingzeit der Spitzenwerte" data-help="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" data-help="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
+    <label>Farben <select id="spectrum-palette" autocomplete="off" aria-label="Spektrumfarben"><option value="classic">Regenbogen</option><option value="gray" selected>Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
+    <label>Auflösung <select id="spectrum-resolution" autocomplete="off" aria-label="Spektrumauflösung" data-help="Die FFT-Auflösung folgt dem Zoom. Eine manuelle Auswahl bleibt bis zur nächsten Zoomänderung erhalten."><option value="1024" selected>1024</option><option value="2048">2048</option><option value="4096">4096</option><option value="8192">8192</option><option value="16384">16384</option><option value="32768">32768</option></select></label>
+    <label>Geschwindigkeit <select id="waterfall-speed" autocomplete="off" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
+    <label>Farben <select id="waterfall-palette" autocomplete="off" aria-label="Wasserfallfarben"><option value="classic">Regenbogen</option><option value="gray">Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
+    <label>Glättung <select id="audio-averaging" autocomplete="off" aria-label="Spektrumglättung"><option value="0.05">Sehr schnell</option><option value="0.3" selected>Schnell</option><option value="1.2">Langsam</option><option value="2.5">Sehr langsam</option></select></label>
+    <label class="peak-switch">Spitzenwerte <select id="audio-peak-hold" autocomplete="off" aria-label="Abklingzeit der Spitzenwerte" data-help="Zeitraum, in dem die Spitzenlinie zur aktuellen Kurve zurücksinkt"><option value="10">10 Sek.</option><option value="20">20 Sek.</option><option value="30">30 Sek.</option><option value="Infinity" data-help="Unendlich" aria-label="Unendlich">∞</option><option value="off" selected>Aus</option></select></label>
+    <label>Farben <select id="audio-spectrum-palette" autocomplete="off" aria-label="Spektrumfarben"><option value="classic">Regenbogen</option><option value="gray" selected>Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
+    <label>Auflösung <select id="audio-spectrum-resolution" autocomplete="off" aria-label="Spektrumauflösung" data-help="FFT-Punkte: Mehr Punkte zeigen feinere Frequenzdetails und benötigen mehr Rechenleistung."><option value="1024" selected>1024</option><option value="2048">2048</option><option value="4096">4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
+    <label>Geschwindigkeit <select id="audio-waterfall-speed" autocomplete="off" aria-label="Wasserfallgeschwindigkeit"><option value="fast">Schnell</option><option value="normal" selected>Normal</option><option value="slow">Langsam</option></select></label>
+    <label>Farben <select id="audio-waterfall-palette" autocomplete="off" aria-label="Wasserfallfarben"><option value="classic">Regenbogen</option><option value="gray">Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="fire">Feuer</option><option value="viridis">Viridis</option></select></label>
+    <label>Bandbreite <select id="plot-hardware-bandwidth" autocomplete="off"></select></label>
+    <label>Filterbreite <select id="bandwidth" autocomplete="off"></select></label>
   </div>
 
   <div id="band-picker" role="dialog" aria-label="Bandwahl" hidden>

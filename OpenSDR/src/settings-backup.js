@@ -1,4 +1,5 @@
 import { wireMapShortcut } from './ui-shortcuts.js';
+import { initFocusInstall } from './focus-extension.js';
 import { fitSettingsMenu } from './menu-position.js';
 import { updateReceiverProfile } from './receiver-profiles.js';
 import { t } from './i18n.js';
@@ -112,7 +113,9 @@ export function initSettingsMenu({ snapshot, restore, resetLayout, report, openM
         menu.hidden = true; button.setAttribute('aria-expanded', 'false');
         if (focus) button.focus();
     };
+    const checkFocus = initFocusInstall(() => close(true));
     const open = (index = 0) => {
+        checkFocus();
         menu.hidden = false; position(); button.setAttribute('aria-expanded', 'true'); items().at(index)?.focus();
     };
     button.addEventListener('click', () => { if (menu.hidden) open(); else close(true); });

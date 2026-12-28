@@ -1203,3 +1203,87 @@ test('Bei abgelehntem Fensterfokus erreicht die erste Pfeiltaste das Diagramm un
         assert.equal(forwarded,1);
     });
 });
+
+test('Sitzungsstart stellt die Senderliste mit Inhalt wieder her, auch wenn Chrome das Popup zuerst schliesst',async()=>{
+    for (const childFirst of [true,false]) {
+        const storage=memory(), key='opensdr-desktop-v1';
+        let size;
+        fixture(storage,state=>{
+            const opened=desktopFixture(state);
+            mouseDrag(state,'side','stations').fire('pointerup',{buttons:0,clientX:1400});
+            const child=opened[0].child;
+            child.screenX=-730; child.screenY=28;
+            child.fire('resize');
+            size=JSON.parse(storage.getItem(key)).stations;
+            assert.match(size.target,/^opensdr-stations-/);
+            if (childFirst) child.close();
+            state.window.fire('pagehide');
+            assert.deepEqual(JSON.parse(storage.getItem(key)).stations,size);
+        });
+        await fixture(storage,async state=>{
+            const opened=sizedDesktop(state,{availHeight:960,availTop:32,availLeft:-1500,availWidth:1500});
+            const {window,layout,panels,root}=state;
+            window.location=new URL('http://127.0.0.1:4173/OpenSDR/index.html');
+            const restoring=layout.restoreStations();
+            assert.equal(opened.length,1);
+            const {target,features,child}=opened[0];
+            assert.equal(target,size.target);
+            assert.match(features,/width=652,height=501,left=-730,top=28/);
+            let hash;
+            child.history={replaceState(_,title,url){hash=url;}};
+            window.fire('message',{source:child,origin:window.location.origin,data:'opensdr-desktop-ready'});
+            await restoring;
+            assert.equal(hash,'#'+size.target);
+            assert.equal(panels.stations.parentElement,child.document.body);
+            assert.equal(root.querySelector('.stations-card'),null);
+            assert.equal(panels.stations.querySelector('.panel-content').hidden,false);
+            child.fit();
+            assert.equal(child.outerHeight,960);
+            await layout.restoreStations();
+            assert.equal(opened.length,1);
+            if (!childFirst) {
+                let waiting = false;
+                child.addEventListener('opensdr-stations-wait',()=>{ waiting = true; });
+                window.fire('pagehide');
+                assert.ok(waiting && !child.closed);
+                assert.equal(child.opener,window);
+                assert.equal(JSON.parse(storage.getItem(key)).stations.target,size.target);
+                return;
+            }
+            layout.desktop.dock('stations');
+            assert.equal(JSON.parse(storage.getItem(key)).stations.target,undefined);
+            assert.ok(root.querySelector('.stations-card'));
+        });
+    }
+});
+
+test('Popup-Sperre laesst Senderliste bedienbar, expliziter Klick oeffnet das gemerkte Fenster',async()=>{
+    const storage=memory();
+    storage.setItem('opensdr-desktop-v1',JSON.stringify({stations:{target:'opensdr-stations-0123456789',keepWidth:true,width:485,height:840,left:22,top:25}}));
+    await fixture(storage,async state=>{
+        state.window.open=()=>null;
+        let channel;
+        state.window.BroadcastChannel=class {
+            constructor(token) { channel=this; assert.equal(token,'opensdr-stations-0123456789'); }
+            postMessage(data) { this.reply=data; }
+            close() { this.closed=true; }
+        };
+        await state.layout.restoreStations();
+        assert.match(channel.reply.blocked,/↗/);
+        channel.reply=null;
+        channel.onmessage({data:'restored'});
+        assert.match(channel.reply.blocked,/↗/);
+        const bar=state.panels.stations.querySelector('.panel-bar');
+        assert.ok(state.root.querySelector('.stations-card'));
+        const button=bar.querySelector('.icon-button');
+        assert.equal(button.textContent,'↗');
+        const opened=desktopFixture(state);
+        button.fire('click');
+        assert.equal(opened.length,1);
+        assert.equal(state.panels.stations.parentElement,opened[0].child.document.body);
+        assert.equal(bar.querySelector('.icon-button'),null);
+        state.layout.reset();
+        assert.equal(channel.closed,true);
+        assert.equal(JSON.parse(storage.getItem('opensdr-desktop-v1')).stations,undefined);
+    });
+});

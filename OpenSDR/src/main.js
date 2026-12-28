@@ -47,7 +47,7 @@ import { initAudioFilterFavorites } from './audio-filter-favorites.js';
 import { initAudioFilterSplit } from './audio-filter-layout.js';
 import { RfLevel, initRfMeter } from './rf-meter.js';
 import { initRfSplit } from './rf-layout.js';
-import { initPlotMenu } from './plot-menu.js';
+import { initPlotMenu, initPlotPreferences } from './plot-menu.js';
 import { initSpectrumPerspective } from './spectrum-perspective.js';
 import { PerformanceDiagnostics } from './performance-diagnostics.js';
 import { APP_VERSION } from './version.js';
@@ -430,10 +430,12 @@ function formatMHz(hz) {
     return (hz / 1e6).toFixed(hz % 1000 ? 6 : 3).replace('.', language === 'en' ? '.' : ',');
 }
 
+const plotPreferences = initPlotPreferences(preferences.controls);
 const rfZoom = createRfZoom(state, (previous, manualResolution) => {
     // Beim reinen Verschieben auch bei Rundungsfehlern die manuelle FFT behalten.
     if (!manualResolution && Math.abs(state.zoom - previous.zoom) > 1e-8) {
         const field = $('spectrum-resolution'), value = String(resolutionForZoom(state.zoom));
+        plotPreferences['spectrum-resolution'] = value;
         if (field.value !== value) {
             field.value = value;
             changeSpectrumResolution();
@@ -1868,7 +1870,7 @@ function wireChart(canvas) {
                 if (Math.abs(event.clientY - drag.startY) < 4) {
                     tunePreset({ ...drag.target, fromChart:true });
                 }
-            } else tuneChart(pointFrequency(drag.center, (event.clientX - drag.left) / drag.width, drag.span));
+            } else tuneChart(pointFrequency(drag.center, (event.clientX - drag.left) / drag.width, drag.span, drag.step));
         }
         drag = null; canvas.classList.remove('panning');
         if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
@@ -2359,6 +2361,7 @@ function currentPreferences() {
     controls['station-band'] = selection.band;
     Object.assign(controls, selection.filters);
     controls.zoom = rfZoom.spectrum.getZoom(); controls.contrast = state.contrast;
+    Object.assign(controls,plotPreferences);
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
     if (dvb?.origin()) controls['dvb-service'] = String(dvb.savedService() ?? '');
     return normalizePreferences({ hz: scanOrigin?.hz ?? dvb?.origin() ?? state.hz, dvbChannels:dvb?.found ?? preferences.dvbChannels, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
@@ -2609,7 +2612,10 @@ const updateSpectrumView = () => {
     rfPassband.refresh();
 };
 for (const prefix of ['', 'audio-']) initSpectrumPerspective({ field: $(prefix + 'spectrum-angle'), handle: $(prefix + 'spectrum-perspective'),
-    view: $(prefix + 'spectrum-view'), onChange: persistPreferences });
+    view: $(prefix + 'spectrum-view'), onChange: () => {
+        plotPreferences[prefix+'spectrum-angle'] = Number($(prefix+'spectrum-angle').value);
+        persistPreferences();
+    } });
 $('spectrum-view').addEventListener('change', () => { spectrumHistory.reset(); updateSpectrumView(); });
 updateSpectrumView();
 $('audio-spectrum-resolution').addEventListener('change', () => audioPlayer.analysis.setSize(Number($('audio-spectrum-resolution').value)));
@@ -2724,3 +2730,5 @@ Promise.all([settingsRestored, stationsLoaded]).then(() => {
         requestAnimationFrame(() => requestAnimationFrame(() => kiwiPicker.open()));
     }
 }, () => window.OpenSDRStartup.fail());
+// Erst nach der Registrierung aller gemeinsamen Fenster-Listener wieder auskoppeln.
+layout.restoreStations();

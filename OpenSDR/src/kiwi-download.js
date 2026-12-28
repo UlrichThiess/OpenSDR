@@ -10,18 +10,19 @@ function base64(bytes) {
 }
 
 export async function portableKiwiPage(read) {
-    const paths = ['index.html', 'assets/logo.png', 'assets/style.css', 'assets/radio-dial-de.js', 'assets/radio-dial-eu.js', ...scripts, ...workers.map(name => 'assets/' + name)];
+    const paths = ['index.html', 'assets/logo.png', 'assets/style.css', 'assets/OpenSDR-Fensterfokus.zip', 'assets/radio-dial-de.js', 'assets/radio-dial-eu.js', ...scripts, ...workers.map(name => 'assets/' + name)];
     const files = new Map(await Promise.all(paths.map(async path => [path, await read(path)])));
     const encode = path => base64(files.get(path));
     // Die lokale Datei bettet den Inhalt direkt ein, ohne Cache-Parameter.
     let html = new TextDecoder().decode(files.get('index.html'))
-        .replace(/(\.\/assets\/(?:style\.css|app\.js|stations\.js))\?v=[0-9.]+(?=")/g, '$1');
+        .replace(/(\.\/assets\/(?:style\.css|app\.js|stations\.js|OpenSDR-Fensterfokus\.zip))\?v=[0-9.]+(?=")/g, '$1');
     const replace = (pattern, value) => {
         if (!html.includes(pattern)) throw new Error('Invalid OpenSDR file: ' + pattern);
         html = html.replaceAll(pattern, () => value);
     };
     replace('href="/"', 'href="https://www.opensdr.io/"');
     replace('href="./licenses.html"', 'href="https://www.opensdr.io/OpenSDR/licenses.html"');
+    replace('./assets/OpenSDR-Fensterfokus.zip', 'data:application/zip;base64,' + encode('assets/OpenSDR-Fensterfokus.zip'));
     replace('./assets/logo.png', 'data:image/png;base64,' + encode('assets/logo.png'));
     replace('./assets/style.css', 'data:text/css;charset=utf-8;base64,' + encode('assets/style.css'));
     const embedded = workers.map(name => '<script type="application/octet-stream" id="' + name + '">' +

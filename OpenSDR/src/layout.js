@@ -619,7 +619,11 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
             pendingReveal = null;
         }
     }
-    return { desktop, snapshot, setReception, showPanel(id, reveal = false) {
+    function restoreStations() {
+        return desktop.restoreStations(panels.stations,definitions.stations[1],()=>desktopChanged('stations'));
+    }
+    window.addEventListener('pageshow',event=>{ if (event.persisted) restoreStations(); });
+    return { desktop, snapshot, setReception, restoreStations, showPanel(id, reveal = false) {
         if (collapsed[id]) { setCollapsed(id, false); save(); }
         if (reveal && panels[id].hidden) pendingReveal = { id, mode:id === 'video' ? 'DVB' : id.toUpperCase() };
         else if (reveal) panels[id].scrollIntoView?.({ block:'nearest', inline:'nearest' });

@@ -144,13 +144,15 @@ test('Nur ein echter HF-Zoomwechsel ersetzt die manuelle Aufloesung, auch ueber 
     const code = main.slice(main.indexOf('const rfZoom ='), main.indexOf('function plotSpan'));
     const field = { value: '8192' }, state = { zoom: 1, rf: { followRate() {}, maxFactor: () => 32 } };
     const kiwi = { changes: 0, updateWaterfall() { this.changes++; } };
-    const { spectrum, waterfall } = vm.runInNewContext(code + 'rfZoom', { state, createRfZoom, resolutionForZoom,
+    const plotPreferences = {};
+    const { spectrum, waterfall } = vm.runInNewContext(code + 'rfZoom', { state, createRfZoom, resolutionForZoom, plotPreferences,
         $: () => field, kiwi, setAxes() {}, persistPreferences() {}, changeSpectrumResolution() {} });
     spectrum.setZoom(0);
     assert.equal(field.value, '8192');
     for (const [level, size] of [[1,2048],[2,4096],[3,4096],[4,8192],[5,16384],[0,1024]]) {
         waterfall.setZoom(level);
         assert.equal(Number(field.value), size);
+        assert.equal(plotPreferences['spectrum-resolution'], field.value);
         field.value = '16384';
     }
     spectrum.setZoom(3);

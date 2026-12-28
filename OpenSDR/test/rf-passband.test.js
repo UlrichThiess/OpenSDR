@@ -138,6 +138,12 @@ test('Beide Diagramme aendern denselben Filter, Abbruch, Senderklick und normale
         window.fire('pointerup',{clientX,clientY:120});
     }
     assert.deepEqual(tuned.slice(-3),[7097000,7100000,7103000]);
+    for (const [step,value] of [[1,7101232],[10,7101230],[100,7101200],[1000,7101000]]) {
+        context.stepSize = ()=>step;
+        waterfall.fire('pointerdown',{clientX:280.8,clientY:120});
+        window.fire('pointerup',{clientX:280.8,clientY:120});
+        assert.equal(tuned.at(-1),value);
+    }
     context.stepSize = ()=>100;
     spectrum.fire('keydown',{key:'ArrowRight'});
     waterfall.fire('keydown',{key:'ArrowLeft'});

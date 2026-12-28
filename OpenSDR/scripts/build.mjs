@@ -1,5 +1,6 @@
 import { build } from 'vite';
 import { APP_VERSION_URL } from '../src/version.js';
+import { signalZip } from '../src/signal-report.js';
 import { licensePage } from './license-page.mjs';
 import { composeDabSource } from './dab-source.mjs';
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -93,6 +94,14 @@ await cp(at('src/logo.png'), at('dist/assets/logo.png'));
 await cp(at('src/style.css'), at('dist/assets/style.css'));
 await cp(at('desktop.html'), at('dist/desktop.html'));
 await cp(at('focus.html'), at('dist/focus.html'));
+// Nur die verwendeten Erweiterungsdateien einpacken. Feste Zeit fuer reproduzierbare Builds.
+const extension = JSON.parse(await read('../chrome-extension/manifest.json'));
+const extensionFiles = new Set(['manifest.json', ...Object.values(extension.icons), extension.background.service_worker,
+    ...extension.content_scripts.flatMap(entry => entry.js)]);
+const files = {};
+for (const name of extensionFiles) files['OpenSDR-Fensterfokus/'+name] = await readFile(at('../chrome-extension/'+name));
+const archive = signalZip(files,new Date('2026-01-01T00:00:00Z'));
+await writeFile(at('dist/assets/OpenSDR-Fensterfokus.zip'),new Uint8Array(await archive.arrayBuffer()));
 await writeFile(at('dist/index.html'), (await read('src/index.html')).replaceAll('__OPENSDR_VERSION__', version).replaceAll('__OPENSDR_VERSION_URL__', versionUrl));
 const licenses = licensePage(await read('THIRD_PARTY_NOTICES.md'), await Promise.all([
     ['OpenSDR: Verteilung und Quellen', 'LICENSE'], ['GNU GPL Version 3', 'LICENSE-GPL-3.0.txt'],

@@ -8,7 +8,47 @@
 <body data-opensdr-window="popup">
     <script>
         // Die Ansicht und alle Empfaengerdaten bleiben beim Hauptfenster.
-        if (window.opener) window.opener.postMessage('opensdr-desktop-ready', location.origin);
+        function ready() {
+            if (window.opener) window.opener.postMessage('opensdr-desktop-ready', location.origin);
+        }
+        ready();
+        window.addEventListener('hashchange',ready);
+        // Solange der Haupttab neu laedt, den Fensterplatz fuer ihn halten.
+        // Bei geschlossenem Haupttab darf kein leeres Fenster uebrig bleiben.
+        window.addEventListener('opensdr-stations-wait',()=>{
+            const timeout = Date.now()+15000;
+            const timer = setInterval(()=>{
+                if (document.querySelector('.stations-card')) { clearInterval(timer); return; }
+                try {
+                    if (window.opener && !window.opener.closed && window.opener.location.origin===location.origin &&
+                        Date.now()<timeout) return;
+                } catch { /* Der Haupttab hat die Website verlassen. */ }
+                clearInterval(timer);
+                window.close();
+            },300);
+        });
+        // Chrome kann beim Sitzungsstart zusaetzlich ein leeres Fenster
+        // ohne Oeffner zurueckbringen. Erst nach bestaetigter Zuordnung
+        // des echten Inhalts genau diese verwaiste Huelle schliessen.
+        const target = location.hash.slice(1);
+        if (/^opensdr-stations-[a-z0-9-]{8,64}$/.test(target) && window.BroadcastChannel) {
+            window.name = target;
+            const channel = new BroadcastChannel(target);
+            channel.onmessage = event => {
+                if (document.body.classList.contains('desktop-host')) return;
+                if (typeof event.data?.blocked === 'string') {
+                    // Chrome kann das Schliessen eines wiederhergestellten Tabs sperren.
+                    const hint = document.createElement('p');
+                    hint.style.cssText = 'padding:1rem;color:#ddd;font:16px system-ui';
+                    hint.textContent = event.data.blocked;
+                    document.body.replaceChildren(hint);
+                } else if (event.data !== 'mounted') return;
+                channel.close();
+                window.close();
+            };
+            channel.postMessage('restored');
+            window.addEventListener('pagehide',()=>channel.close(),{once:true});
+        }
     </script>
 </body>
 </html>

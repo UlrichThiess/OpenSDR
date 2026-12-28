@@ -84,3 +84,35 @@ test('Getrennte alte Audiobereiche werden zu einem gemeinsamen Bereich; Teilimpo
     const both = parseBackup(JSON.stringify({ preferences: { controls: { 'audio-frequency-min': 200, 'audio-waterfall-frequency-min': 300 } } }), current);
     assert.equal(both.preferences.controls['audio-frequency-min'], 200);
 });
+
+test('Sitzungsstart korrigiert vom Browser ersetzte Menuewerte, Aenderungen beider Diagramme bleiben erhalten',async t=>{
+    const {initPlotPreferences} = await import('../src/plot-menu.js');
+    const before = globalThis.window;
+    globalThis.window = new EventTarget();
+    t.after(()=>{ if (before) globalThis.window=before; else delete globalThis.window; });
+    const fields = {};
+    const saved = normalizePreferences({controls:{...independent,'peak-hold':'off','spectrum-angle':-12,'audio-spectrum-angle':23}}).controls;
+    const values=initPlotPreferences(saved,id=>fields[id]=Object.assign(new EventTarget(),{value:String(saved[id])}));
+    function change(id,value) {
+        fields[id].value=value;
+        fields[id].dispatchEvent(new Event('change'));
+    }
+    change('peak-hold','30');
+    change('audio-peak-hold','off');
+    change('audio-spectrum-angle','17');
+    change('waterfall-palette','blue');
+    for (const prefix of ['','audio-']) {
+        fields[prefix+'spectrum-view'].value='2d';
+        fields[prefix+'peak-hold'].value='10';
+        fields[prefix+'spectrum-angle'].value='0';
+    }
+    window.dispatchEvent(new Event('pageshow'));
+    for (const [id,field] of Object.entries(fields)) assert.equal(field.value,String(values[id]),id);
+    assert.equal(values['spectrum-view'],'3d');
+    assert.equal(values['audio-spectrum-view'],'3d');
+    assert.equal(values['peak-hold'],'30');
+    assert.equal(values['audio-peak-hold'],'off');
+    assert.equal(values['audio-spectrum-angle'],17);
+    assert.equal(values['spectrum-angle'],-12);
+    assert.equal(values['waterfall-palette'],'blue');
+});

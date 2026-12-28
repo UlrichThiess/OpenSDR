@@ -7,6 +7,39 @@ export const plotMenuFields = {
     'audio-spectrum': ['audio-spectrum-view', 'audio-spectrum-angle', 'audio-averaging', 'audio-peak-hold', 'audio-spectrum-palette', 'audio-spectrum-resolution'], 'audio-waterfall': ['audio-waterfall-speed', 'audio-waterfall-palette']
 };
 
+// Chrome kann bei der Sitzungswiederherstellung nach dem Programmstart
+// Formularwerte setzen. Nur die tatsaechliche Auswahl und programmatische
+// FFT-Aenderungen duerfen die gespeicherten Diagrammwerte ersetzen.
+export function initPlotPreferences(saved, get = byId) {
+    const values = {};
+    const fields = new Map();
+    for (const id of new Set(Object.values(plotMenuFields).flat())) {
+        if (id === 'bandwidth' || id === 'plot-hardware-bandwidth') continue;
+        const field = get(id);
+        const numeric = typeof saved[id] === 'number';
+        values[id] = saved[id];
+        fields.set(id,field);
+        const remember = () => {
+            if (field.value !== '') values[id] = numeric ? Number(field.value) : field.value;
+        };
+        field.addEventListener('input',remember);
+        field.addEventListener('change',remember);
+    }
+    function restore() {
+        const changed = [];
+        for (const [id,field] of fields) {
+            if (field.value === String(values[id])) continue;
+            field.value = String(values[id]);
+            changed.push(field);
+        }
+        // Zuerst alle Werte setzen, dann beide Renderer und ihre Fluchtpunkte
+        // synchronisieren. Keine neue Aenderung an das Dokument melden.
+        for (const field of changed) field.dispatchEvent(new Event('change'));
+    }
+    window.addEventListener('pageshow',restore);
+    return values;
+}
+
 export function initPlotMenu(plots) {
     const menu = byId('plot-menu');
     const zoom = byId('plot-zoom');

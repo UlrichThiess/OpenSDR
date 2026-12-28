@@ -39,9 +39,14 @@ export function panFrequency(startHz, deltaX, width, span, step) {
     return snapFrequency(startHz - deltaX / width * span, step);
 }
 
-export function pointFrequency(hz, ratio, span) {
-    // Ein Klick waehlt die Position im Diagramm, unabhaengig von der aktiven Ziffer.
-    return clamp(Math.round(hz + (Math.max(0, Math.min(1, ratio)) - .5) * span));
+export function pointFrequency(hz, ratio, span, step = 1) {
+    const min = hz - span / 2, max = hz + span / 2;
+    const point = min + Math.max(0, Math.min(1, ratio)) * span;
+    // Bei zu grober Ziffer nicht aus einem schmalen Ausschnitt auf z.B. 10 MHz springen.
+    if (!(step > 1 && step < span)) return clamp(Math.round(point));
+    const first = Math.ceil(Math.max(min, MIN_HZ) / step) * step;
+    const last = Math.floor(Math.min(max, MAX_HZ) / step) * step;
+    return first <= last ? Math.max(first, Math.min(last, snapFrequency(point, step))) : clamp(Math.round(point));
 }
 
 export function stepLabel(step) {
