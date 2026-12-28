@@ -1,6 +1,6 @@
 import { language, locale } from '../i18n.js';
 import { distanceKm } from '../locator.js';
-import { initDirectory, airlineName } from './directory.js';
+import { initDirectory, airlineLabel } from './directory.js';
 import { createAircraftLookup } from './metadata.js';
 import { SymbolQuality } from './quality.js';
 import { mt } from '../muf-text.js';
@@ -22,7 +22,6 @@ const labels={
     messages:['Meldungen','Messages','Messages','Messaggi','Mensajes','Berichten','Komunikaty','Mensagens'],
     waiting:['Warte auf Flugzeuge…','Waiting for aircraft…','En attente d’avions…','In attesa di aerei…','Esperando aeronaves…','Wachten op vliegtuigen…','Oczekiwanie na samoloty…','A aguardar aeronaves…'],
     altitude:['Höhe','Altitude','Altitude','Quota','Altitud','Hoogte','Wysokość','Altitude'],
-    registration:['Kennzeichen','Registration','Immatriculation','Immatricolazione','Matrícula','Registratie','Rejestracja','Matrícula'],
     flight:['Flug','Flight','Vol','Volo','Vuelo','Vlucht','Lot','Voo'],
     track:['Kurs','Track','Route','Rotta','Rumbo','Koers','Kurs','Rota'],
     ground:['Boden','Ground','Au sol','A terra','Suelo','Grond','Ziemia','Solo'],
@@ -39,21 +38,19 @@ const pair=(n,unit,multiplier,metric)=>[value(n,unit),value(n*multiplier,metric)
 const coordinate=n=>n.toFixed(5)+'°';
 
 export function aircraftInfo(row) {
-    const address=row.id.startsWith('~') ? row.id : 'ICAO '+row.id;
     const position=Number.isFinite(row.lat) && Number.isFinite(row.lon) ?
         coordinate(row.lat)+', '+coordinate(row.lon) : '—';
     const distance=Number.isFinite(row.distance) ? km.format(row.distance)+' km' : '— km';
     const lines=[
-        [row.call,address].filter(Boolean).join(' · '),
-        airlineName(row.call) || '—',
+        [row.call,row.id,row.details?.registration].filter(Boolean).join(' · '),
+        airlineLabel(row.call) || '—',
         row.ground ? text('ground') : pair(row.altitude,' ft',.3048,' m'),
         pair(row.speed,' kn',1.852,' km/h'),
         track(row)+' · '+distance,
         position
     ];
     if (row.details) {
-        const {registration,manufacturer,type,code}=row.details;
-        if (registration) lines.push(text('registration')+' · '+registration);
+        const {manufacturer,type,code}=row.details;
         const model=[manufacturer,type].filter(Boolean).join(' ');
         if (model || code) lines.push([model,code].filter(Boolean).join(' · '));
     }

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.6.1.6 – ADS-B-Kennzeichen und Betreiberland · 28. Dezember 2026
+
+- Liste und Weltkarte zeigen Rufzeichen, Transponderadresse und Kennzeichen gemeinsam in der ersten Zeile. Das Kennzeichen wird bei einem Treffer ergänzt.
+- Die zweite Zeile zeigt die Fluggesellschaft mit ihrem Land. Für 5.108 der 5.420 Betreiber liegen eindeutige Länderangaben vor. Das lokale Verzeichnis lässt sich auch nach Ländern durchsuchen.
+
 ## 2.6.1.5 – Gemeinsames ADS-B-Band und Flugzeugdaten · 28. Dezember 2026
 
 - Unter **Flugfunk → ADS-B** stehen 978 MHz und 1090 MHz gemeinsam zur Wahl. Die Radioskala zeigt weiterhin zwei getrennte Kanäle. Die bisherige Bandwahl für UAT wird beim Laden übernommen.

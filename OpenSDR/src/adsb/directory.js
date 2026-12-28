@@ -1,20 +1,33 @@
 import airlines from './airlines.json' with {type:'json'};
-import { language } from '../i18n.js';
+import { language, locale } from '../i18n.js';
 
 const lang=['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const title=['Fluggesellschaften','Airlines','Compagnies aériennes','Compagnie aeree','Aerolíneas','Luchtvaartmaatschappijen','Linie lotnicze','Companhias aéreas'][lang];
 const previous=['Zurück','Previous','Précédent','Indietro','Anterior','Vorige','Wstecz','Anterior'][lang];
 const next=['Weiter','Next','Suivant','Avanti','Siguiente','Volgende','Dalej','Seguinte'][lang];
 // Eine Flugkennung kann auch eine Registrierung oder ein taktisches Rufzeichen sein.
-export function airlineName(call='') {
+export function airlineLabel(call='') {
     const match=/^([A-Z]{3}) *[0-9][A-Z0-9]{0,3}$/.exec(call);
-    return match ? airlines[match[1]]?.[1] : undefined;
+    const airline=match && airlines[match[1]];
+    if (airline) return labelFor(airline[1],countryName(airline[2]));
 }
+
+const regions=new Intl.DisplayNames(locale,{type:'region',fallback:'none'});
+const countries=new Map();
+function countryName(code) {
+    if (!code) return '';
+    if (!countries.has(code)) countries.set(code,regions.of(code) || '');
+    return countries.get(code);
+}
+const labelFor=(name,country)=>country ? name+' · '+country : name;
 
 const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase();
 let index;
 export function airlineSearch(text) {
-    index ??= Object.entries(airlines).map(([icao,[iata,name]])=>({icao,iata,name,key:normalize([icao,iata,name].join(' '))}));
+    index ??= Object.entries(airlines).map(([icao,[iata,name,code]])=>{
+        const country=countryName(code);
+        return {icao,iata,name,country,key:normalize([icao,iata,name,country].join(' '))};
+    });
     const tokens=normalize(text.trim()).split(/\s+/);
     return text.trim() ? index.filter(row=>tokens.every(t=>row.key.includes(t))) : index;
 }
@@ -35,10 +48,10 @@ export function initDirectory($) {
         const rows=airlineSearch(filter.value);
         list.replaceChildren();
         const doc=list.ownerDocument;
-        for (const {icao,iata,name} of rows.slice(offset,offset+size)) {
+        for (const {icao,iata,name,country} of rows.slice(offset,offset+size)) {
             const row=doc.createElement('div');
             row.className='adsb-company';
-            for (const value of [icao,iata || '—',name]) {
+            for (const value of [icao,iata || '—',labelFor(name,country)]) {
                 const span=doc.createElement('span');
                 span.textContent=value;
                 row.append(span);

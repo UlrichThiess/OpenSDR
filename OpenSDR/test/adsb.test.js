@@ -6,7 +6,7 @@ import { demoBurst } from '../src/adsb/demo.js';
 import { AdsbDecoder } from '../src/adsb/decoder.js';
 import { DemoSource } from '../src/demo.js';
 import { aircraftInfo, compareFlights, initAdsb } from '../src/adsb/view.js';
-import { airlineName, airlineSearch } from '../src/adsb/directory.js';
+import { airlineLabel, airlineSearch } from '../src/adsb/directory.js';
 import { SymbolQuality } from '../src/adsb/quality.js';
 import { aircraftMarkers, mapAircraft } from '../src/adsb/map.js';
 import { mapView } from '../src/muf-map.js';
@@ -125,7 +125,7 @@ test('Beide Testsender erreichen ueber DemoSource und den I/Q-Decoder die Weltka
         const layer=mapAircraft(canvas,tip);
         layer.draw(view,2,rows,true);
         assert.ok(layer.inspect({x:400,y:200}));
-        assert.match(tip.textContent,/TEST1234 · ICAO ABCDEF/);
+        assert.match(tip.textContent,/^TEST1234 · ABCDEF\n/);
         layer.draw(view,2,rows,false);
         assert.ok(canvas.hidden && tip.hidden);
         assert.equal(layer.inspect({x:400,y:200}),false);
@@ -242,7 +242,8 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     assert.deepEqual(queries,[address]);
     details={registration:'G-TEST',manufacturer:'Boeing',type:'747 830',code:'B748'};
     t.mock.timers.tick(500);
-    assert.match(list.firstElementChild.dataset.help,/Kennzeichen · G-TEST\nBoeing 747 830 · B748$/);
+    assert.match(list.firstElementChild.dataset.help,/^40621D · G-TEST\n/);
+    assert.match(list.firstElementChild.dataset.help,/\nBoeing 747 830 · B748$/);
     assert.equal(list.firstElementChild.dataset.help,aircraftInfo(layer[0]));
     panel.receiveSamples(samples,rate);
     worker.onmessage({data:[{...es(id),quality:54},{...es(speed),quality:80}]});
@@ -284,8 +285,8 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
 test('Flugdaten trennen Rufzeichen und Betreiber, Entfernung folgt dem Kurs',()=>{
     const row={call:'DLH123',id:'3C1234',altitude:10000,speed:156,track:50.1,lat:47.94,lon:7.68,distance:11.54};
     assert.deepEqual(aircraftInfo(row).split('\n'),[
-        'DLH123 · ICAO 3C1234',
-        'Lufthansa',
+        'DLH123 · 3C1234',
+        'Lufthansa · Deutschland',
         '10000 ft · 3048 m',
         '156 kn · 289 km/h',
         '50° · 11,5 km',
@@ -293,16 +294,27 @@ test('Flugdaten trennen Rufzeichen und Betreiber, Entfernung folgt dem Kurs',()=
     ]);
     assert.match(aircraftInfo({id:row.id}),/— · — km\n—$/);
     assert.ok(!aircraftInfo({id:row.id}).includes('NaN'));
-    assert.equal(airlineName('SWR31K'),'Swiss International Air Lines');
-    assert.equal(airlineName('BAW 123'),'British Airways');
+    const registered=aircraftInfo({...row,details:{registration:'G-TEST',manufacturer:'Airbus',type:'A320'}});
+    assert.deepEqual(registered.split('\n').slice(0,2),['DLH123 · 3C1234 · G-TEST','Lufthansa · Deutschland']);
+    assert.equal(registered.split('\n').length,7);
+    assert.equal(registered.split('G-TEST').length,2);
+    assert.doesNotMatch(registered,/ICAO|Kennzeichen/);
+    assert.equal(airlineLabel('SWR31K'),'Swiss International Air Lines · Schweiz');
+    assert.equal(airlineLabel('BAW 123'),'British Airways · Vereinigtes Königreich');
+    assert.equal(airlineLabel('EJU123'),'easyJet Europe · Österreich');
+    assert.equal(airlineLabel('EZY123'),'easyJet · Vereinigtes Königreich');
+    assert.equal(airlineLabel('ABB123'),'Air Belgium','Bei neu vergebenem Code kein Land des frueheren Betreibers');
     assert.ok(aircraftInfo({id:'~ABCDEF'}).startsWith('~ABCDEF\n'));
-    assert.ok(aircraftInfo({id:row.id}).startsWith('ICAO 3C1234\n'));
-    for (const call of ['DABCD','TEST1234','N123AB','123456','']) assert.equal(airlineName(call),undefined);
+    assert.ok(aircraftInfo({id:row.id}).startsWith('3C1234\n'));
+    for (const call of ['DABCD','TEST1234','N123AB','123456','']) assert.equal(airlineLabel(call),undefined);
     const rows=airlineSearch('');
     assert.ok(rows.length>=5000);
     assert.equal(new Set(rows.map(r=>r.icao)).size,rows.length);
     assert.ok(rows.every(r=>/^[A-Z]{3}$/.test(r.icao) && r.name && (!r.iata || /^[A-Z0-9]{2}$/.test(r.iata))));
-    assert.deepEqual(airlineSearch('lufthansa dlh').map(r=>r.icao),['DLH']);
+    assert.ok(rows.filter(r=>r.country).length>=5000);
+    assert.deepEqual(airlineSearch('lufthansa dlh deutschland').map(r=>r.icao),['DLH']);
+    assert.deepEqual(airlineSearch('swr schweiz').map(r=>r.icao),['SWR']);
+    assert.deepEqual(airlineSearch('swr deutschland'),[]);
 });
 
 test('Sortierung aller Flugspalten ist numerisch oder alphabetisch, Unbekanntes bleibt unten',()=>{

@@ -99,5 +99,6 @@ test('Kartenueberflug startet keine Abfrage, Verweilen genau eine trotz Neuzeich
     map.inspect(point);
     t.mock.timers.tick(500);
     assert.deepEqual(calls,[id]);
-    assert.match(tip.textContent,/Kennzeichen · D-ABYF$/);
+    assert.match(tip.textContent,/^3C4B26 · D-ABYF\n/);
+    assert.doesNotMatch(tip.textContent,/Kennzeichen|ICAO/);
 });
