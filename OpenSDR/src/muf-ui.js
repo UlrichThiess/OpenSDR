@@ -141,10 +141,11 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
         size.setAttribute('aria-label', size.dataset.help);
         $('.muf-size path').setAttribute('d', enabled ? 'M5 5V2H14V11H11 M2 5H11V14H2Z' : 'M2 2H14V14H2Z');
     }
-    maximize(false);
+    maximize(desktop?.mapMaximized ?? false);
     size.addEventListener('click', () => {
         cursor = null;
         maximize(dialog.dataset.maximized !== 'true');
+        if (desktop) desktop.mapMaximized = dialog.dataset.maximized === 'true';
         draw();
     });
     refresh.setAttribute('aria-label', mt('refresh'));
@@ -239,12 +240,14 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
         const rect = dialog.getBoundingClientRect();
         const maximized = dialog.dataset.maximized==='true';
         const grab = start ? {offsetX:start.clientX-rect.left,offsetY:start.clientY-rect.top} : undefined;
-        desktop.open('map',dialog,mt('title'),event,rect,320,detached=>{
+        const changed = detached=>{
             if (detached) desktop.mapDetached = true;
             maximize(detached || maximized);
             sync();
             draw();
-        },grab);
+        };
+        if (!event) return desktop.resume('map',dialog,mt('title'),changed);
+        return desktop.open('map',dialog,mt('title'),event,rect,320,changed,grab);
     }
     function open(trigger = dot, restore = false, focusPlane) {
         returnFocus = trigger;
@@ -256,8 +259,9 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
         position.textContent = '';
         if (dialog.open) dialog.ownerDocument.defaultView.focus();
         else {
+            if (desktop) maximize(desktop.mapMaximized);
             dialog.showModal();
-            if (restore && desktop?.mapDetached) detachMap(desktop.mapPointer());
+            if (restore && desktop?.mapDetached) detachMap(desktop.shouldRestore('map') ? null : desktop.mapPointer());
             else if (desktop) desktop.mapDetached = false;
         }
         update();
@@ -448,8 +452,12 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
     });
     update();
     new win.IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(dot);
+    function restoreWindow() {
+        if (desktop?.shouldRestore('map') && !dialog.open) open(dot,true);
+    }
+    if (desktop) win.addEventListener('pageshow',event=>{ if (event.persisted) restoreWindow(); });
     return {
-        open, decorate,
+        open, decorate, restoreWindow,
         openAircraft(row) {
             setAircraftLayer(true);
             const first=planes.find(item=>item.lat!=null);

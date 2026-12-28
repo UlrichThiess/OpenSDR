@@ -402,10 +402,20 @@
           </button>
         </div>
         <div id="adsb-directory" hidden>
-          <input type="search" id="adsb-filter" autocomplete="off" spellcheck="false">
-          <div class="adsb-company"><span>ICAO</span><span>IATA</span><span id="adsb-company-name"></span><output id="adsb-company-count" for="adsb-filter"></output></div>
-          <div id="adsb-companies" role="list" aria-labelledby="adsb-company-name" tabindex="0">
-            <div id="adsb-company-rows" role="presentation"></div>
+          <div class="adsb-company-filter">
+            <input type="search" id="adsb-filter" autocomplete="off" spellcheck="false">
+            <output id="adsb-company-count" for="adsb-filter"></output>
+          </div>
+          <div id="adsb-company-table" role="table" aria-labelledby="adsb-company-name">
+            <div class="adsb-company adsb-head" role="row">
+              <div role="columnheader"><button type="button" id="adsb-company-icao">ICAO</button></div>
+              <div role="columnheader"><button type="button" id="adsb-company-iata">IATA</button></div>
+              <div role="columnheader"><button type="button" id="adsb-company-name"></button></div>
+              <div role="columnheader"><button type="button" id="adsb-company-country"></button></div>
+            </div>
+            <div id="adsb-companies" role="rowgroup" tabindex="0">
+              <div id="adsb-company-rows" role="presentation"></div>
+            </div>
           </div>
         </div>
         <div class="adsb-table" id="adsb-table">

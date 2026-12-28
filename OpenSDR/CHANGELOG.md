@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.6.1.12 – Fenster wiederherstellen und Fluggesellschaften sortieren · 28. Dezember 2026
+
+- Die Liste der Fluggesellschaften enthält eine eigene Länderspalte. Alle vier Spalten lassen sich in beide Richtungen sortieren. Die Suche behält die Sortierung bei.
+- Die Weltkarte merkt sich die Maximierung im Tab und die Größe ihres separaten Fensters.
+- Bei Programmstart und Empfangsstart kehren separate Fenster an ihren bisherigen Platz zurück. Automatisch ausgeblendete Fenster folgen der Betriebsart. Bei blockierten Pop-ups öffnet **↗** das jeweilige Fenster.
+
 ## 2.6.1.11 – Fluggesellschaften in einer Liste · 28. Dezember 2026
 
 - Alle 5.420 Betreiberkennungen lassen sich ohne Seitenwechsel durchscrollen. Die Kopfzeile zeigt die Trefferzahl. OpenSDR erstellt nur die sichtbaren Zeilen und einen kleinen Vorrat für das Scrollen.

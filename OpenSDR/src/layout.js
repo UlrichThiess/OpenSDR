@@ -606,31 +606,37 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
     });
     for (const panel of Object.values(panels)) sizeObserver.observe(panel);
     window.addEventListener('pagehide', save);
+    let wasPlaying = false;
     function setReception(mode, playing, all, ndb = false) {
+        const starting = playing && !wasPlaying;
+        wasPlaying = playing;
         const visibility = receptionPanels(mode,playing,all,ndb);
         if (pendingReveal && pendingReveal.mode !== mode) pendingReveal = null;
         const changes = Object.keys(visibility).filter(id => Boolean(panels[id].hidden) !== !visibility[id]);
         const silent = playing && mode === 'ADS-B';
         const switchAudio = silent !== (savedAudio != null);
+        if (starting) {
+            // Auch nach einer Popup-Sperre beim Programmstart erneut versuchen.
+            for (const id of Object.keys(panels)) {
+                if (!(id==='audio' && silent) && !changes.includes(id)) resumePanel(id);
+            }
+        }
         if (!changes.length && !switchAudio) return;
         if (drag && (changes.includes(drag.panel.dataset.panel) || (switchAudio && drag.panel === panels.audio))) finishDrag(true);
         // Die temporaere Audiopause darf das gespeicherte Layout nicht aendern.
         if (switchAudio && silent) {
             savedAudio = collapsed.audio;
-            if (desktop.has('audio')) desktop.suspend('audio');
+            desktop.suspend('audio');
             setCollapsed('audio', true);
         } else if (switchAudio) {
             setCollapsed('audio', savedAudio);
             savedAudio = undefined;
-            desktop.resume('audio',panels.audio,definitions.audio[1],()=>desktopChanged('audio'));
+            resumePanel('audio');
         }
         for (const id of changes) {
-            if (!visibility[id]) {
-                if (playing) desktop.dock(id);
-                else desktop.suspend(id);
-            }
+            if (!visibility[id]) desktop.suspend(id);
             panels[id].hidden = !visibility[id];
-            if (visibility[id]) desktop.resume(id,panels[id],definitions[id][1],()=>desktopChanged(id));
+            if (visibility[id]) resumePanel(id);
         }
         updateZones();
         if (pendingReveal && !panels[pendingReveal.id].hidden) {
@@ -638,11 +644,15 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
             pendingReveal = null;
         }
     }
-    function restoreStations() {
-        return desktop.restoreStations(panels.stations,definitions.stations[1],()=>desktopChanged('stations'));
+    function resumePanel(id) {
+        if (id==='audio' && savedAudio!=null) return;
+        return desktop.resume(id,panels[id],definitions[id][1],()=>desktopChanged(id));
     }
-    window.addEventListener('pageshow',event=>{ if (event.persisted) restoreStations(); });
-    return { desktop, snapshot, setReception, restoreStations, showPanel(id, reveal = false) {
+    function restoreWindows() {
+        return Promise.all(Object.keys(panels).map(resumePanel));
+    }
+    window.addEventListener('pageshow',event=>{ if (event.persisted) restoreWindows(); });
+    return { desktop, snapshot, setReception, restoreWindows, showPanel(id, reveal = false) {
         if (collapsed[id]) { setCollapsed(id, false); save(); }
         if (reveal && panels[id].hidden) pendingReveal = { id, mode:id === 'video' ? 'DVB' : id === 'adsb' ? 'ADS-B' : id.toUpperCase() };
         else if (reveal) panels[id].scrollIntoView?.({ block:'nearest', inline:'nearest' });

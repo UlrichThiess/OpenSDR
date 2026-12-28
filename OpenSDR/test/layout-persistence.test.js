@@ -679,7 +679,8 @@ test('Schliessen des Kartenfensters versteckt auch den Dialog im Tab',()=>{
     });
 });
 
-test('Links auskoppeln, weiterziehen, schliessen und rechts an der Maus neu oeffnen',()=>{
+test('Links auskoppeln, weiterziehen, schliessen und rechts an der Maus neu oeffnen',t=>{
+    t.mock.timers.enable({apis:['setTimeout']});
     const storage=memory(), key='opensdr-desktop-v1';
     storage.setItem(key,JSON.stringify({sstv:{width:520,height:380,left:1500,top:70}}));
     fixture(storage,state=>{
@@ -704,6 +705,7 @@ test('Links auskoppeln, weiterziehen, schliessen und rechts an der Maus neu oeff
         assert.equal(child.moves.length,4);
         child.fire('resize');
         child.close();
+        t.mock.timers.tick(401);
         assert.deepEqual(JSON.parse(storage.getItem(key)),{sstv:{width:652,height:501}});
         const again=mouseDrag(state,'main','sstv');
         again.fire('pointermove',{clientX:1280,screenX:1800,screenY:510});
@@ -1026,7 +1028,7 @@ test('Neuladen der Erweiterung verbindet beide offenen Fenster ohne Neuladen des
     });
 });
 
-test('Nur die Fensterart der Karte bleibt gespeichert, W verwendet die aktuelle Mausposition',()=>{
+test('Nach dem Schliessen der separaten Karte verwendet W die aktuelle Mausposition',()=>{
     const storage = memory();
     fixture(storage,({layout})=>{
         assert.equal(layout.desktop.mapDetached,false);
@@ -1224,7 +1226,7 @@ test('Sitzungsstart stellt die Senderliste mit Inhalt wieder her, auch wenn Chro
             const opened=sizedDesktop(state,{availHeight:960,availTop:32,availLeft:-1500,availWidth:1500});
             const {window,layout,panels,root}=state;
             window.location=new URL('http://127.0.0.1:4173/OpenSDR/index.html');
-            const restoring=layout.restoreStations();
+            const restoring=layout.restoreWindows();
             assert.equal(opened.length,1);
             const {target,features,child}=opened[0];
             assert.equal(target,size.target);
@@ -1239,11 +1241,11 @@ test('Sitzungsstart stellt die Senderliste mit Inhalt wieder her, auch wenn Chro
             assert.equal(panels.stations.querySelector('.panel-content').hidden,false);
             child.fit();
             assert.equal(child.outerHeight,960);
-            await layout.restoreStations();
+            await layout.restoreWindows();
             assert.equal(opened.length,1);
             if (!childFirst) {
                 let waiting = false;
-                child.addEventListener('opensdr-stations-wait',()=>{ waiting = true; });
+                child.addEventListener('opensdr-desktop-wait',()=>{ waiting = true; });
                 window.fire('pagehide');
                 assert.ok(waiting && !child.closed);
                 assert.equal(child.opener,window);
@@ -1268,7 +1270,7 @@ test('Popup-Sperre laesst Senderliste bedienbar, expliziter Klick oeffnet das ge
             postMessage(data) { this.reply=data; }
             close() { this.closed=true; }
         };
-        await state.layout.restoreStations();
+        await state.layout.restoreWindows();
         assert.match(channel.reply.blocked,/↗/);
         channel.reply=null;
         channel.onmessage({data:'restored'});
@@ -1318,5 +1320,160 @@ test('Separiertes Audiofenster kehrt nach ADS-B an seinen Platz zurueck',()=>{
         assert.ok(panels.audio.querySelector('.panel-content').hidden);
         layout.setReception('AM',true,false);
         assert.equal(panels.audio.parentElement,opened[1].child.document.body);
+    });
+});
+
+test('Start stellt alle separaten Fenster wieder her, auch wenn Popup oder Haupttab zuerst schliessen',async()=>{
+    for (const childFirst of [true,false]) {
+        const storage=memory();
+        let ids;
+        fixture(storage,state=>{
+            const opened=desktopFixture(state);
+            state.layout.setReception('AM',false,true);
+            ids=Object.keys(state.panels);
+            for (const [i,id] of ids.entries()) {
+                mouseDrag(state,'main',id).fire('pointerup',{buttons:0,clientX:-7,screenX:100,screenY:140});
+                const win=opened[i].child;
+                Object.assign(win,{screenX:i-800,screenY:70+i,innerWidth:405+i,innerHeight:301+i});
+                win.fire('resize');
+                if (childFirst) win.close();
+            }
+            state.window.fire('pagehide');
+        });
+        await fixture(storage,async state=>{
+            const opened=desktopFixture(state);
+            state.layout.setReception('AM',false,true);
+            await state.layout.restoreWindows();
+            await state.layout.restoreWindows();
+            assert.equal(opened.length,ids.length);
+            for (const [i,id] of ids.entries()) {
+                const child=opened.find(item=>item.target.startsWith('opensdr-'+id+'-'));
+                assert.ok(child,id);
+                assert.ok(child.features.includes('width='+(405+i)+',height='+(301+i)+',left='+(i-800)+',top='+(70+i)),id);
+                assert.equal(state.panels[id].parentElement,child.child.document.body,id);
+            }
+            state.layout.reset();
+        });
+        await fixture(storage,async state=>{
+            const opened=desktopFixture(state);
+            await state.layout.restoreWindows();
+            assert.equal(opened.length,0);
+        });
+    }
+});
+
+test('Neustart nach Empfangsstopp merkt Empfaenger und Decoder getrennt bis zur passenden Betriebsart',async()=>{
+    const storage=memory();
+    fixture(storage,state=>{
+        const opened=desktopFixture(state);
+        state.layout.setReception('RTTY',true,false);
+        for (const id of ['receiver','rtty','audio']) {
+            mouseDrag(state,'main',id).fire('pointerup',{buttons:0,clientX:-10,screenX:50,screenY:100});
+            Object.assign(opened.at(-1).child,{screenX:-671,screenY:37,innerWidth:450,innerHeight:380});
+        }
+        state.layout.setReception('AM',true,false);
+        assert.ok(opened[1].child.closed);
+        state.layout.setReception('AM',false,false);
+        assert.ok(opened[0].child.closed);
+        state.window.fire('pagehide');
+    });
+    await fixture(storage,async state=>{
+        const opened=desktopFixture(state), {layout,panels}=state;
+        layout.setReception('AM',false,false);
+        await layout.restoreWindows();
+        assert.equal(opened.length,1);
+        assert.equal(panels.audio.parentElement,opened[0].child.document.body);
+        layout.setReception('AM',true,false);
+        assert.equal(opened.length,2);
+        assert.equal(panels.receiver.parentElement,opened[1].child.document.body);
+        assert.match(opened[1].features,/width=450,height=380,left=-671,top=37/);
+        layout.setReception('RTTY',true,false);
+        assert.equal(panels.rtty.parentElement,opened[2].child.document.body);
+        layout.setReception('USB',true,false);
+        layout.setReception('RTTY',true,false);
+        assert.equal(panels.rtty.parentElement,opened[3].child.document.body);
+        assert.equal(opened.length,4);
+        layout.desktop.dock('receiver');
+        state.window.fire('pagehide');
+    });
+    fixture(storage,state=>{
+        desktopFixture(state);
+        state.layout.setReception('RTTY',true,false);
+        assert.ok(!state.layout.desktop.has('receiver'));
+        assert.ok(state.layout.desktop.has('rtty'));
+    });
+});
+
+test('Separierte Weltkarte behaelt eigene Groesse und Position unabhaengig vom Maximieren im Tab',async()=>{
+    const storage=memory();
+    function map(state) {
+        const dialog=new Element('dialog');
+        state.root.append(dialog);
+        dialog.id='muf-dialog';
+        dialog.open=true;
+        dialog.close=()=>{dialog.open=false;};
+        dialog.showModal=()=>{dialog.open=true;};
+        return dialog;
+    }
+    fixture(storage,state=>{
+        const opened=desktopFixture(state), desktop=state.layout.desktop;
+        desktop.mapMaximized=true;
+        desktop.open('map',map(state),'Weltkarte',{},{width:960,height:540},320,()=>{});
+        desktop.mapDetached=true;
+        Object.assign(opened[0].child,{innerWidth:1110,innerHeight:700,screenX:-90,screenY:45});
+        state.window.fire('pagehide');
+    });
+    await fixture(storage,async state=>{
+        const opened=desktopFixture(state), desktop=state.layout.desktop;
+        assert.ok(desktop.mapMaximized && desktop.mapDetached && desktop.shouldRestore('map'));
+        const dialog=map(state);
+        await desktop.resume('map',dialog,'Weltkarte',()=>{});
+        assert.match(opened[0].features,/width=1110,height=700,left=-90,top=45/);
+        assert.equal(dialog.parentElement,opened[0].child.document.body);
+        Object.assign(opened[0].child,{innerWidth:990,innerHeight:650});
+        desktop.dock('map');
+        assert.ok(!desktop.shouldRestore('map'));
+        dialog.scrollHeight=380;
+        await desktop.open('map',dialog,'Weltkarte',{screenX:90,screenY:100},{width:640,height:420},320,()=>{});
+        assert.match(opened[1].features,/width=990,height=650,/);
+        state.layout.reset();
+        assert.ok(!desktop.mapDetached && !desktop.mapMaximized);
+    });
+});
+
+test('Gesperrte Fenster behalten eigene Wiederholungsknoepfe und oeffnen einzeln oder beim Empfangsstart',async()=>{
+    const storage=memory(), saved={};
+    for (const id of ['audio','spectrum','receiver']) {
+        saved[id]={target:'opensdr-'+id+'-0123456789',width:400,height:270,left:37,top:82};
+    }
+    storage.setItem('opensdr-desktop-v1',JSON.stringify(saved));
+    await fixture(storage,async state=>{
+        const {layout,panels,window}=state, notices=new Map();
+        window.open=()=>null;
+        window.BroadcastChannel=class {
+            constructor(target) { this.target=target; }
+            postMessage(data) { notices.set(this.target,data); }
+            close() {}
+        };
+        layout.setReception('AM',false,false);
+        await layout.restoreWindows();
+        assert.equal(notices.get(saved.receiver.target),'hidden');
+        const retry=id=>panels[id].querySelector('.panel-bar').querySelector('.icon-button');
+        assert.equal(retry('receiver'),null);
+        for (const id of ['audio','spectrum']) {
+            assert.equal(retry(id).textContent,'↗');
+            assert.match(notices.get(saved[id].target).blocked,/↗/);
+        }
+        const opened=desktopFixture(state);
+        retry('audio').fire('click');
+        assert.equal(opened.length,1);
+        assert.equal(retry('audio'),null);
+        assert.ok(retry('spectrum'));
+        layout.setReception('AM',true,false);
+        assert.equal(opened.length,3);
+        for (const id of Object.keys(saved)) {
+            assert.equal(retry(id),null);
+            assert.ok(layout.desktop.has(id));
+        }
     });
 });

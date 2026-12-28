@@ -1,5 +1,5 @@
 import airlines from './airlines.json' with {type:'json'};
-import { language, locale } from '../i18n.js';
+import { language, locale, t } from '../i18n.js';
 
 const lang=['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const title=['Fluggesellschaften','Airlines','Compagnies aériennes','Compagnie aeree','Aerolíneas','Luchtvaartmaatschappijen','Linie lotnicze','Companhias aéreas'][lang];
@@ -21,13 +21,15 @@ const labelFor=(name,country)=>country ? name+' · '+country : name;
 
 const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase();
 let index;
-export function airlineSearch(text) {
+const collator=new Intl.Collator(locale,{sensitivity:'base',numeric:true});
+export function airlineSearch(text, source) {
     index ??= Object.entries(airlines).map(([icao,[iata,name,code]])=>{
         const country=countryName(code);
         return {icao,iata,name,country,key:normalize([icao,iata,name,country].join(' '))};
     });
     const tokens=normalize(text.trim()).split(/\s+/);
-    return text.trim() ? index.filter(row=>tokens.every(t=>row.key.includes(t))) : index;
+    const rows=source ?? index;
+    return text.trim() ? rows.filter(row=>tokens.every(t=>row.key.includes(t))) : rows;
 }
 
 export function initDirectory($) {
@@ -35,6 +37,30 @@ export function initDirectory($) {
     const filter=$('adsb-filter'), list=$('adsb-companies'), content=$('adsb-company-rows');
     toggle.setAttribute('aria-label',toggle.dataset.help=title);
     $('adsb-company-name').textContent=title;
+    $('adsb-company-country').textContent=t('Land');
+    const keys=['icao','iata','name','country'];
+    let sorted, sortKey='icao', direction=1;
+    function headers() {
+        for (const key of keys) {
+            const button=$('adsb-company-'+key);
+            button.dataset.sort=key!==sortKey ? '' : direction===1 ? 'asc' : 'desc';
+            button.parentElement?.setAttribute('aria-sort',key!==sortKey ? 'none' : direction===1 ? 'ascending' : 'descending');
+        }
+    }
+    for (const key of keys) {
+        $('adsb-company-'+key).addEventListener('click',()=>{
+            direction=sortKey===key ? -direction : 1;
+            sortKey=key;
+            // Die Suche behaelt die Reihenfolge. Fehlende Angaben bleiben unten.
+            sorted=airlineSearch('').slice().sort((a,b)=>{
+                if (!a[key] || !b[key]) return Number(!a[key])-Number(!b[key]) || collator.compare(a.icao,b.icao);
+                return direction*collator.compare(a[key],b[key]) || collator.compare(a.icao,b.icao);
+            });
+            headers();
+            search();
+        });
+    }
+    headers();
     filter.placeholder='ICAO · IATA · '+title;
     filter.setAttribute('aria-label',title);
 
@@ -57,12 +83,12 @@ export function initDirectory($) {
             const row=doc.createElement('div');
             row.className='adsb-company';
             row.style.height=height+'px';
-            row.setAttribute('role','listitem');
-            row.setAttribute('aria-posinset',String(i+1));
-            row.setAttribute('aria-setsize',String(rows.length));
+            row.setAttribute('role','row');
+            row.setAttribute('aria-rowindex',String(i+2));
             row.dataset.help=labelFor(name,country);
-            for (const value of [icao,iata || '—',row.dataset.help]) {
+            for (const value of [icao,iata || '—',name,country || '—']) {
                 const span=doc.createElement('span');
+                span.setAttribute('role','cell');
                 span.textContent=value;
                 row.append(span);
             }
@@ -72,7 +98,8 @@ export function initDirectory($) {
         content.replaceChildren(...items);
     }
     function search() {
-        rows=airlineSearch(filter.value);
+        rows=airlineSearch(filter.value,sorted);
+        $('adsb-company-table').setAttribute('aria-rowcount',String(rows.length+1));
         $('adsb-company-count').textContent=rows.length.toLocaleString(locale);
         list.scrollTop=0;
         content.style.height=rows.length*height+'px';

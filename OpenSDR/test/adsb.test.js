@@ -240,6 +240,39 @@ test('Fluggesellschaften scrollen ohne Seitengrenzen, filtern und bleiben auf we
     assert.equal($('adsb-table').hidden,false);
 });
 
+test('Betreiberliste trennt Land, sortiert alle vier Spalten und behaelt die Reihenfolge beim Filtern',()=>{
+    const $=adsbElements();
+    initDirectory($);
+    $('adsb-airlines').dispatchEvent(new Event('click'));
+    const list=$('adsb-companies'), content=$('adsb-company-rows'), filter=$('adsb-filter');
+    const cell=(i,k)=>content.children.at(i).children[k].textContent;
+    const search=value=>{ filter.value=value; filter.dispatchEvent(new Event('input')); };
+    const keys=['icao','iata','name','country'];
+    const compare=new Intl.Collator('de',{sensitivity:'base',numeric:true}).compare;
+    const rows=airlineSearch('');
+    for (const [k,key] of keys.entries()) {
+        const button=$('adsb-company-'+key);
+        for (let i=0;i<2;i++) {
+            button.dispatchEvent(new Event('click'));
+            const sign=button.dataset.sort==='asc' ? 1 : -1;
+            assert.equal(sign,(k===0 ? -1 : 1)*(i ? -1 : 1));
+            const values=rows.map(row=>row[key]).filter(Boolean).sort(compare);
+            assert.equal(cell(0,k),sign>0 ? values[0] : values.at(-1));
+            list.scrollTop=parseInt(content.style.height)-list.clientHeight;
+            list.dispatchEvent(new Event('scroll'));
+            if (values.length<rows.length) assert.equal(cell(-1,k),'—');
+            search('air');
+            assert.equal(list.scrollTop,0);
+            assert.ok(compare(cell(0,k),cell(1,k))*sign<=0);
+            search('');
+        }
+    }
+    search('dlh deutschland');
+    assert.deepEqual(content.firstElementChild.children.map(span=>span.textContent),['DLH','LH','Lufthansa','Deutschland']);
+    assert.equal($('adsb-company-country').textContent,'Land');
+    assert.equal(airlineSearch('')[0].icao,rows[0].icao);
+});
+
 test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspaetete Meldungen',t=>{
     t.mock.timers.enable({apis:['setInterval','Date'],now:1000});
     const $=adsbElements(),workers=[],opened=[];

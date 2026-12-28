@@ -615,13 +615,16 @@ main { padding: 6px 0; min-width: 0; }
 #adsb-airlines { margin-left: auto; }
 #adsb-status { min-width: 0; overflow-wrap: anywhere; }
 #adsb-directory:not([hidden]) { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 11px; }
-#adsb-filter { margin: 0 6px 5px; background: #1b2b3b; border: 1px solid #394d60; color: #e5f1f8; padding: 5px 7px; border-radius: 5px; font-size: 12px; }
-.adsb-company { display: grid; grid-template-columns: 39px 36px 1fr; gap: 4px; padding: 5px 7px; background: #213449; overflow-wrap: anywhere; }
-#adsb-directory > .adsb-company { grid-template-columns: 39px 36px 1fr auto; align-items: center; }
-#adsb-company-count { color: #b7cbdc; }
+.adsb-company-filter { display: flex; align-items: center; gap: 8px; margin: 0 6px 5px; }
+#adsb-filter { flex: 1; min-width: 0; background: #1b2b3b; border: 1px solid #394d60; color: #e5f1f8; padding: 5px 7px; border-radius: 5px; font-size: 12px; }
+#adsb-company-table { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 #adsb-companies { min-height: 0; overflow: auto; overflow-anchor: none; flex: 1; scrollbar-width: thin; }
-#adsb-companies .adsb-company { background: transparent; color: #ddeaf5; border-bottom: 1px solid #253747; align-items: center; }
-#adsb-companies .adsb-company span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adsb-company.adsb-head { flex: none; }
+.adsb-company.adsb-head button { display: block; }
+.adsb-company { display: grid; grid-template-columns: 35px 32px minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: 4px; padding: 5px 7px; }
+#adsb-company-count { color: #b7cbdc; }
+#adsb-companies .adsb-company { color: #ddeaf5; border-bottom: 1px solid #253747; }
+#adsb-companies .adsb-company span, .adsb-company.adsb-head button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 #adsb-companies .adsb-company:hover { background: #2a4258; }
 #adsb-map:disabled { opacity: .35; }
 .adsb-table { min-height: 0; overflow: auto; scrollbar-width: thin; }

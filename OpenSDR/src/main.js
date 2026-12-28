@@ -2747,9 +2747,10 @@ if (!window.isSecureContext || !navigator.usb) showMessage(t('Für USB-Empfang C
 // Die unabhaengige Versionsabfrage blockiert den Empfangsstart nicht.
 Promise.all([settingsRestored, stationsLoaded]).then(() => {
     window.OpenSDRStartup.ready();
+    // Erst nach Initialisierung der Listener und der Sichtbarkeit wieder auskoppeln.
+    layout.restoreWindows();
+    bandMuf?.restoreWindow();
     if (kiwiPicker.reopenAfterReload || location.hash === '#kiwisdr' || document.documentElement.hasAttribute('data-kiwi-local')) {
         requestAnimationFrame(() => requestAnimationFrame(() => kiwiPicker.open()));
     }
 }, () => window.OpenSDRStartup.fail());
-// Erst nach der Registrierung aller gemeinsamen Fenster-Listener wieder auskoppeln.
-layout.restoreStations();

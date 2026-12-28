@@ -16,14 +16,14 @@ const blocked = {
 };
 
 const retryHint = {
-    de:'Senderliste über ↗ im Hauptfenster öffnen. Für den automatischen Start Pop-ups für OpenSDR erlauben.',
-    en:'Open the station list with ↗ in the main window. Allow pop-ups for OpenSDR to open it automatically.',
-    fr:'Ouvrir la liste des stations avec ↗ dans la fenêtre principale. Autoriser les fenêtres contextuelles pour OpenSDR pour une ouverture automatique.',
-    it:'Aprire la lista delle stazioni con ↗ nella finestra principale. Consentire i popup di OpenSDR per l’apertura automatica.',
-    es:'Abrir la lista de emisoras con ↗ en la ventana principal. Permitir ventanas emergentes para OpenSDR para abrirla automáticamente.',
-    nl:'De zenderlijst openen met ↗ in het hoofdvenster. Pop-ups voor OpenSDR toestaan om de lijst automatisch te openen.',
-    pl:'Listę stacji można otworzyć za pomocą ↗ w oknie głównym. Automatyczne otwieranie wymaga zezwolenia na wyskakujące okna OpenSDR.',
-    pt:'Abrir a lista de estações com ↗ na janela principal. Permitir pop-ups para o OpenSDR para abrir a lista automaticamente.'
+    de:'Separates Fenster über ↗ öffnen. Für die automatische Wiederherstellung Pop-ups für OpenSDR erlauben.',
+    en:'Use ↗ to open a separate window. Allow pop-ups for OpenSDR to restore windows automatically.',
+    fr:'Ouvrir une fenêtre séparée avec ↗. Pour la restauration automatique, autoriser les fenêtres contextuelles pour OpenSDR.',
+    it:'Aprire una finestra separata con ↗. Per il ripristino automatico consentire i popup di OpenSDR.',
+    es:'Abrir una ventana independiente con ↗. Para la restauración automática, permitir ventanas emergentes para OpenSDR.',
+    nl:'Een apart venster openen met ↗. Voor automatisch herstel pop-ups voor OpenSDR toestaan.',
+    pl:'Otwieranie osobnego okna za pomocą ↗. Automatyczne przywracanie wymaga zezwolenia na wyskakujące okna OpenSDR.',
+    pt:'Abrir uma janela separada com ↗. Para a restauração automática, permitir pop-ups para o OpenSDR.'
 };
 
 export function detachAtPointer(event, win = window) {
@@ -87,7 +87,9 @@ function geometry(node, saved, { rect, minHeight = 0, grab, event, restore }) {
     const stations = node.dataset.panel === 'stations';
     // Die Liste schon vor dem Laden von desktop.html in voller Hoehe
     // anfordern. Die Trefferzahl spielt dabei keine Rolle.
-    const {width,height} = restore || (stations && area?.width ? {
+    const mapSize = node.id==='muf-dialog' && saved?.width && saved?.height ?
+        {width:size(saved.width,320),height:size(saved.height,160)} : null;
+    const {width,height} = restore || mapSize || (stations && area?.width ? {
         width:size(saved?.width ?? rect.width,280),
         height:area.height
     } : measure(size(Number.isFinite(saved?.width) ? saved.width : rect.width || 400,320),
@@ -131,6 +133,7 @@ function geometry(node, saved, { rect, minHeight = 0, grab, event, restore }) {
             resizeList(child,width,bounds.height);
             return;
         }
+        if (mapSize) return;
         const actual = measure(child.innerWidth,Math.max(1,(bounds?.height || 8192)-frame),
             Math.max(1,(bounds?.width || 8192)-sides),byHeight ? child.innerHeight : undefined);
         const w = actual.width+sides, h = actual.height+frame;
@@ -316,28 +319,26 @@ function wireWindowFocus(windows) {
 // Ein leeres Fenster derselben Herkunft erhaelt nur die vorhandene Ansicht.
 // Keine zweite App starten, keine Audio-, USB- oder Decoderinstanzen kopieren.
 export function createDesktop({ report, canSave }) {
-    const windows = new Map(), pending = new Map(), suspended = new Map();
+    const windows = new Map(), pending = new Map();
+    const dockTimers = new Map(), channels = new Map(), retries = new Map();
     const stored = readLocal(storageKey);
-    // Nur die Senderliste bekommt einen dauerhaften Fensterplatz. Alle
-    // anderen Ansichten oeffnen beim Ziehen weiterhin am Mauszeiger.
-    const sizes = {};
+    const sizes = Object.create(null);
+    const save = () => { if (canSave()) writeLocal(storageKey,sizes); };
     for (const [id,size] of Object.entries(stored || {})) {
         // 2.6.0.16 hat die gesamte Monitorbreite als Listenbreite gespeichert.
         if (id==='stations' && !size?.keepWidth) continue;
-        if (Number.isFinite(size?.width) && Number.isFinite(size?.height)) {
-            sizes[id] = {width:size.width,height:size.height};
-            if (id==='stations') {
-                const list = sizes[id];
-                list.keepWidth = true;
-                if (/^opensdr-stations-[a-z0-9-]{8,64}$/.test(size.target) &&
-                    [size.left,size.top].every(Number.isFinite) && size.width >= 100 && size.height >= 80) {
-                    Object.assign(list,{target:size.target,left:size.left,top:size.top});
-                }
-            }
+        if (!Number.isFinite(size?.width) || !Number.isFinite(size?.height)) continue;
+        const entry = sizes[id] = {width:size.width,height:size.height};
+        if (id==='stations') entry.keepWidth = true;
+        // Aeltere Eintraege enthalten nur Abmessungen. Sie sollen kein Fenster oeffnen.
+        if (/^opensdr-[a-z][a-z0-9]*-[a-z0-9-]{8,64}$/.test(size.target) &&
+            size.target.startsWith('opensdr-'+id+'-') && [size.left,size.top].every(Number.isFinite) &&
+            size.width >= 100 && size.height >= 80) {
+            Object.assign(entry,{target:size.target,left:size.left,top:size.top,pip:size.pip===true});
         }
     }
-
     if (stored?.mapDetached === true) sizes.mapDetached = true;
+    if (stored?.mapMaximized === true) sizes.mapMaximized = true;
     let pointer;
     workspaceOn(window,'pointermove',event=>{
         if (sizes.mapDetached && !windows.has('map') && event.pointerType==='mouse') {
@@ -345,42 +346,59 @@ export function createDesktop({ report, canSave }) {
         }
     },true);
     const forgetFocus = wireWindowFocus(windows);
-    let closing = false, dockTimer, listChannel, retryList;
-    function forgetList() {
-        clearTimeout(dockTimer);
-        const size = sizes.stations;
-        if (!size?.target || closing) return;
-        sizes.stations = {width:size.width,height:size.height,keepWidth:true};
-        if (canSave()) writeLocal(storageKey,sizes);
+    let closing = false;
+    function cancelDock(id) {
+        clearTimeout(dockTimers.get(id));
+        dockTimers.delete(id);
     }
-
-    function bindList(child, name) {
-        clearTimeout(dockTimer);
-        retryList?.remove();
-        retryList = null;
-        // Ein wiederhergestelltes Chrome-Fenster kann seinen Oeffner
-        // verloren haben. Ueber die Kennung nur dessen leere Huelle abloesen.
+    function forget(id) {
+        cancelDock(id);
+        const size = sizes[id];
+        if (!size?.target || closing) return;
+        sizes[id] = {width:size.width,height:size.height};
+        if (id==='stations') sizes[id].keepWidth = true;
+        save();
+    }
+    function clearRetry(id) {
+        retries.get(id)?.remove();
+        retries.delete(id);
+    }
+    function bindWindow(id,child,name) {
         if (!child.history || !/^https?:$/.test(window.location?.protocol)) return;
         child.name = name;
         child.history.replaceState(null,'','#'+name);
-        listStatus(name,'mounted');
+        windowStatus(id,name,'mounted');
     }
-
-    function listStatus(name,status) {
-        listChannel?.close();
-        listChannel = null;
+    // Nur die zu diesem Fenster gehoerende leere Browserhuelle abloesen.
+    function windowStatus(id,name,status) {
+        channels.get(id)?.close();
+        channels.delete(id);
         if (!name || !window.BroadcastChannel) return;
-        const channel = listChannel = new window.BroadcastChannel(name);
+        const channel = new window.BroadcastChannel(name);
+        channels.set(id,channel);
         channel.onmessage = event=>{
             if (event.data==='restored') channel.postMessage(status);
         };
         channel.postMessage(status);
     }
 
-    function dock(id, close = true, keepWindow = false) {
+    function cancelPending(id) {
+        const token = pending.get(id);
         pending.delete(id);
+        if (token?.child && !token.child.closed) token.child.close();
+    }
+
+    function dock(id, {close=true,keepWindow=false,preserve=false}={}) {
+        cancelPending(id);
         const item = windows.get(id);
-        if (!item) return;
+        if (!item) {
+            if (!preserve && retries.has(id)) {
+                clearRetry(id);
+                windowStatus(id);
+                forget(id);
+            }
+            return;
+        }
         windows.delete(id);
         const {child,node,slot,changed,leave,remember,timer} = item;
         item.moving?.stop();
@@ -388,36 +406,28 @@ export function createDesktop({ report, canSave }) {
         if (!windows.size) forgetFocus(window);
         clearInterval(timer);
         remember();
-        if (id==='stations') {
-            listStatus();
+        windowStatus(id);
+        if (!closing && !preserve) {
             // Beim Beenden kann das Popup sein pagehide zuerst erhalten.
-            // Das Hauptfenster behaelt in diesem Fall den gespeicherten Platz.
-            if (close) forgetList();
-            else if (!closing) dockTimer = setTimeout(forgetList,400);
+            // Bis zur Entscheidung auch bei schnellem Start nicht erneut oeffnen.
+            if (close) forget(id);
+            else dockTimers.set(id,setTimeout(()=>forget(id),400));
         }
         leave(keepWindow);
         const modal = node.open;
         if (modal) node.close();
         slot.replaceWith(node);
-        // Das Schliessen ueber die Browserleiste beendet auch den Kartendialog.
         if (modal && (id!=='map' || close)) node.showModal();
         changed(false);
         if (close && !child.closed) child.close();
     }
 
-    // Nur automatisch ausgeblendete Fenster in dieser Sitzung zurueckholen.
-    // Das Schliessen per Titelleiste ruft direkt dock() auf.
+    // Automatisches Ausblenden aendert den gespeicherten Fensterplatz nicht.
     function suspend(id) {
-        const item = windows.get(id);
-        if (item && !item.child.closed) {
-            const {child,pip} = item;
-            suspended.set(id,{left:child.screenX,top:child.screenY,
-                width:child.innerWidth,height:child.innerHeight,pip});
-        }
-        dock(id);
+        dock(id,{preserve:true});
     }
 
-    function mount(id,node,name,changed,child,pip,moving,fit) {
+    function mount(id,node,name,changed,child,pip,moving,fit,preferPip) {
         const doc = child.document;
         doc.documentElement.lang = document.documentElement.lang;
         const title = document.createElement('title');
@@ -454,21 +464,19 @@ export function createDesktop({ report, canSave }) {
             slot.dataset.panel = id;
         }
         slot.hidden = true;
-        const stationTarget = id==='stations' && !pip ?
-            sizes.stations?.target || 'opensdr-stations-'+(globalThis.crypto?.randomUUID?.() || Date.now().toString()) : null;
+        const target = sizes[id]?.target || 'opensdr-'+id+'-'+(globalThis.crypto?.randomUUID?.() || Date.now().toString());
         const remember = () => {
-            if (pip || !canSave()) return;
             try {
                 if (child.closed || child.innerWidth<100 || child.innerHeight<80) return;
-                const current = {width:child.innerWidth, height:child.innerHeight};
-                if (stationTarget) Object.assign(current,{keepWidth:true,target:stationTarget,left:child.screenX,top:child.screenY});
+                const current = {width:child.innerWidth,height:child.innerHeight,left:child.screenX,top:child.screenY,target,pip:preferPip};
+                if (id==='stations') current.keepWidth = true;
                 if (Object.keys(current).some(key=>current[key]!==sizes[id]?.[key])) {
                     sizes[id] = current;
-                    writeLocal(storageKey,sizes);
+                    save();
                 }
             } catch { /* Fenster bereits geschlossen oder auf eine andere Seite gewechselt. */ }
         };
-        const release = () => { if (windows.get(id)?.doc===doc) dock(id,false); };
+        const release = () => { if (windows.get(id)?.doc===doc) dock(id,{close:false}); };
         const leaveWorkspace = joinWorkspace(doc);
         let formats, controls;
         const refit = () => scheduleFit(true);
@@ -479,6 +487,7 @@ export function createDesktop({ report, canSave }) {
             child.removeEventListener('contextmenu',contextMenu,true);
             formats?.disconnect();
             controls?.disconnect();
+            child.removeEventListener('resize',remember);
             child.removeEventListener('resize',refit);
             doc.removeEventListener('fullscreenchange',refit);
             leaveWorkspace();
@@ -489,7 +498,8 @@ export function createDesktop({ report, canSave }) {
         },1000);
         node.before(slot);
         windows.set(id,{child,doc,node,slot,changed,leave,remember,timer,moving,pip});
-        suspended.delete(id);
+        cancelDock(id);
+        clearRetry(id);
         const contextMenu = event=>event.preventDefault();
         child.addEventListener('pagehide',release,{once:true});
         child.addEventListener('contextmenu',contextMenu,true);
@@ -497,10 +507,8 @@ export function createDesktop({ report, canSave }) {
         const modal = node.open;
         if (modal) node.close();
         doc.body.append(node);
-        if (stationTarget) {
-            remember();
-            bindList(child,stationTarget);
-        }
+        remember();
+        if (!pip) bindWindow(id,child,target);
         if (modal) node.showModal();
         changed(true);
         moving?.start(child,scheduleFit);
@@ -522,7 +530,7 @@ export function createDesktop({ report, canSave }) {
     }
 
     async function show(id,node,name,changed,options) {
-        if (windows.has(id) || pending.has(id)) return;
+        if (closing || node.hidden || windows.has(id) || pending.has(id)) return;
         const {event,restore} = options;
         const token = {};
         pending.set(id,token);
@@ -530,7 +538,11 @@ export function createDesktop({ report, canSave }) {
         try {
             const {width,height,position,fit} = geometry(node,sizes[id],options);
             const {left,top} = position(event);
-            const pip = (restore?.pip ?? event?.shiftKey) && window.documentPictureInPicture;
+            // Bild-in-Bild setzt eine aktuelle Benutzeraktion voraus. Beim
+            // Programmstart kann stattdessen ein normales Popup geoeffnet werden.
+            const preferPip = Boolean((restore?.pip ?? event?.shiftKey) && window.documentPictureInPicture);
+            const pip = preferPip && (!restore || window.navigator?.userActivation?.isActive !== false)
+                && window.documentPictureInPicture;
             if (!pip && (event?.buttons & 1)) moving = followPointer(event,position,()=>dock(id));
             // Beim Dateistart erbt nur about:blank den Ursprung des Hauptfensters.
             // Auch nach einem Neuladen der Erweiterung muss das neue Fenster
@@ -541,8 +553,10 @@ export function createDesktop({ report, canSave }) {
                 window.open(hosted ? 'desktop.html' : 'about:blank',restore?.target || '_blank',`popup=yes,width=${width},height=${height},left=${left},top=${top}`);
             if (!child || child.closed) throw Error('popup');
             if (hosted) {
+                token.child = child;
                 moving?.start(child,()=>{});
                 await desktopReady(child);
+                token.child = null;
             }
             if (child.closed || pending.get(id)!==token || node.hidden || (id==='map' && !node.open)) {
                 moving?.stop();
@@ -552,24 +566,24 @@ export function createDesktop({ report, canSave }) {
             if (!pip) place(child,position(null,child));
             // Auch nach Monitorwechsel die nutzbare Hoehe der Liste neu ermitteln.
             const resize = !restore || id==='sstv' || id==='video' || id==='stations';
-            mount(id,node,name,changed,child,Boolean(pip),moving,resize ? fit : null);
+            mount(id,node,name,changed,child,Boolean(pip),moving,resize ? fit : null,preferPip);
         } catch {
             moving?.stop();
-            if (windows.has(id)) dock(id);
+            if (pending.get(id)!==token) { child?.close(); return; }
+            if (windows.has(id)) dock(id,{preserve:!!restore});
             else child?.close();
-            if (restore?.target && !closing) {
-                // Keine fremde Benutzeraktion fuer ein gesperrtes Popup verbrauchen.
-                // Die integrierte Liste bleibt bis zum ausdruecklichen Klick bedienbar.
-                if (!retryList) {
-                    retryList = document.createElement('button');
-                    retryList.className = 'icon-button';
-                    retryList.type = 'button';
-                    retryList.textContent = '↗';
-                    retryList.dataset.help = retryHint[language] || retryHint.en;
-                    listStatus(restore.target,{blocked:retryList.dataset.help});
-                    retryList.setAttribute('aria-label',retryList.dataset.help);
-                    retryList.addEventListener('click',()=>show(id,node,name,changed,options));
-                    node.querySelector('.panel-bar').append(retryList);
+            if (restore && !closing) {
+                if (!retries.has(id)) {
+                    const button = document.createElement('button');
+                    button.className = 'icon-button';
+                    button.type = 'button';
+                    button.textContent = '↗';
+                    button.dataset.help = retryHint[language] || retryHint.en;
+                    windowStatus(id,restore.target,{blocked:button.dataset.help});
+                    button.setAttribute('aria-label',button.dataset.help);
+                    button.addEventListener('click',()=>show(id,node,name,changed,options));
+                    node.querySelector(id==='map' ? '.kiwi-heading' : '.panel-bar').append(button);
+                    retries.set(id,button);
                 }
             } else if (!closing) report(blocked[language] || blocked.en);
         } finally {
@@ -581,51 +595,57 @@ export function createDesktop({ report, canSave }) {
         return show(id,node,name,changed,{event,rect,minHeight,grab});
     }
 
-    function resume(id,node,name,changed) {
-        const restore = suspended.get(id);
-        if (restore) return show(id,node,name,changed,{restore});
+    function shouldRestore(id) {
+        return !!sizes[id]?.target && !closing && !dockTimers.has(id);
     }
-
-    function restoreStations(node,name,changed) {
-        const previous = sizes.stations;
-        if (!previous?.target || closing) return;
+    function resume(id,node,name,changed) {
+        if (!shouldRestore(id)) return;
+        const previous = sizes[id];
+        // Eine vom Browser wiederhergestellte, aber noch leere Huelle schliessen,
+        // wenn das zugehoerige Panel erst beim Empfang sichtbar wird.
+        if (node.hidden) {
+            windowStatus(id,previous.target,'hidden');
+            return;
+        }
         const restore = {...previous,width:Math.min(8192,previous.width),height:Math.min(8192,previous.height)};
-        return show('stations',node,name,changed,{restore});
+        return show(id,node,name,changed,{restore});
     }
 
     function closeAll(reset = false) {
-        suspended.clear();
-        pending.clear();
+        for (const id of pending.keys()) cancelPending(id);
         for (const id of [...windows.keys()]) dock(id);
-        listStatus();
+        for (const id of channels.keys()) windowStatus(id);
+        for (const id of dockTimers.keys()) cancelDock(id);
         if (reset) {
-            retryList?.remove();
-            retryList = null;
-            clearTimeout(dockTimer);
+            for (const id of retries.keys()) clearRetry(id);
             for (const id of Object.keys(sizes)) delete sizes[id];
-            if (canSave()) writeLocal(storageKey,sizes);
+            save();
         }
     }
     window.addEventListener('pagehide',()=>{
         closing = true;
-        clearTimeout(dockTimer);
-        const child = windows.get('stations')?.child;
-        // Beim Neuladen bleibt das benannte, leere Listenfenster erhalten.
-        // Chrome kann es auch bei aktiver Popup-Sperre erneut ansprechen.
-        if (child && !child.closed && child.name && child.name===sizes.stations?.target) {
-            dock('stations',false,true);
-            child.dispatchEvent(new Event('opensdr-stations-wait'));
+        // Beim Neuladen die benannten Fenster nach Moeglichkeit wiederverwenden.
+        for (const [id,{child,pip}] of windows) {
+            if (pip || child.closed || !child.name || child.name!==sizes[id]?.target) continue;
+            dock(id,{close:false,keepWindow:true});
+            child.dispatchEvent(new Event('opensdr-desktop-wait'));
         }
         closeAll();
     });
     window.addEventListener('pageshow',()=>{ closing = false; });
     return {
-        open, dock, suspend, resume, closeAll, restoreStations, has:id=>windows.has(id),
+        open, dock, suspend, resume, closeAll, shouldRestore, has:id=>windows.has(id),
+        get mapMaximized() { return !!sizes.mapMaximized; },
+        set mapMaximized(value) {
+            if (value===!!sizes.mapMaximized) return;
+            sizes.mapMaximized = value;
+            save();
+        },
         get mapDetached() { return !!sizes.mapDetached; },
         set mapDetached(value) {
             if (value===!!sizes.mapDetached) return;
             sizes.mapDetached = value;
-            if (canSave()) writeLocal(storageKey,sizes);
+            save();
         },
         mapPointer:()=>pointer || {
             screenX:window.screenX+window.innerWidth/2,

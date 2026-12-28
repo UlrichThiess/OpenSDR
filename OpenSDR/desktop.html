@@ -16,10 +16,11 @@
         window.addEventListener('hashchange',ready);
         // Solange der Haupttab neu laedt, den Fensterplatz fuer ihn halten.
         // Bei geschlossenem Haupttab darf kein leeres Fenster uebrig bleiben.
-        window.addEventListener('opensdr-stations-wait',()=>{
+        window.addEventListener('opensdr-desktop-wait',()=>{
+            watchTarget();
             const timeout = Date.now()+15000;
             const timer = setInterval(()=>{
-                if (document.querySelector('.stations-card')) { clearInterval(timer); return; }
+                if (document.querySelector('.dock-panel, #muf-dialog')) { clearInterval(timer); return; }
                 try {
                     if (window.opener && !window.opener.closed && window.opener.location.origin===location.origin &&
                         Date.now()<timeout) return;
@@ -31,25 +32,27 @@
         // Chrome kann beim Sitzungsstart zusaetzlich ein leeres Fenster
         // ohne Oeffner zurueckbringen. Erst nach bestaetigter Zuordnung
         // des echten Inhalts genau diese verwaiste Huelle schliessen.
-        const target = location.hash.slice(1);
-        if (/^opensdr-stations-[a-z0-9-]{8,64}$/.test(target) && window.BroadcastChannel) {
+        function watchTarget() {
+            const target = location.hash.slice(1);
+            if (!/^opensdr-[a-z][a-z0-9]*-[a-z0-9-]{8,64}$/.test(target) || !window.BroadcastChannel) return;
             window.name = target;
             const channel = new BroadcastChannel(target);
             channel.onmessage = event => {
-                if (document.body.classList.contains('desktop-host')) return;
+                if (document.querySelector('.dock-panel, #muf-dialog')) return;
                 if (typeof event.data?.blocked === 'string') {
                     // Chrome kann das Schliessen eines wiederhergestellten Tabs sperren.
                     const hint = document.createElement('p');
                     hint.style.cssText = 'padding:1rem;color:#ddd;font:16px system-ui';
                     hint.textContent = event.data.blocked;
                     document.body.replaceChildren(hint);
-                } else if (event.data !== 'mounted') return;
+                } else if (event.data !== 'mounted' && event.data !== 'hidden') return;
                 channel.close();
                 window.close();
             };
             channel.postMessage('restored');
             window.addEventListener('pagehide',()=>channel.close(),{once:true});
         }
+        watchTarget();
     </script>
 </body>
 </html>
