@@ -1,3 +1,5 @@
+import { normalizeAdsbSort } from './adsb/sort.js';
+import { stationDefaults, stationControls, normalizeStationProfiles } from './station-profiles.js';
 import { hardwareWidths, maxRfZoom } from './hardware-bandwidth.js';
 import { MIN_HZ, MAX_HZ } from './frequency.js';
 import { rc28Settings } from './rc28.js';
@@ -32,10 +34,7 @@ export const controlDefaults = {
     'spectrum-view': '2d', 'audio-spectrum-view': '2d', 'spectrum-palette': 'gray', 'audio-spectrum-palette': 'gray', 'spectrum-resolution': '1024', 'audio-spectrum-resolution': '1024',
     'spectrum-angle': 0, 'audio-spectrum-angle': 0,
     'bias-tee': false, squelch: 0, deemphasis: '50', 'cw-tone': 600, 'buffers-per-second': '20',
-    // Die Senderliste startet unabhaengig vom zuletzt gewaehlten Band mit Alle.
-    'station-search': '', 'station-area': 'all', 'station-band': 'all', 'station-spectrum': false, 'station-radius': true, 'station-now': false,
-    'station-date': '', 'station-time': '',
-    'band-locator': '', 'band-radius': '', 'band-search': ''
+    ...stationDefaults, 'band-locator': '', 'band-radius': ''
 };
 const object = (value) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 const range = (value, min, max, fallback) => Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
@@ -79,7 +78,7 @@ export function normalizePreferences(value, now = new Date()) {
     const config = object(value), input = migratePlotControls(object(config.controls)), details = object(config.details), scope = object(config.scope);
     const mode = choice(config.mode, Object.keys(bandwidthOptions), 'WBFM');
     const controls = { ...controlDefaults };
-    for (const id of ['help-enabled', 'news-ticker-enabled', 'radio-dial-enabled', 'all-panels', 'sstv-autosave', 'agc', 'rate-auto', 'stereo', 'station-spectrum', 'station-radius', 'station-now', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
+    for (const id of ['help-enabled', 'news-ticker-enabled', 'radio-dial-enabled', 'all-panels', 'sstv-autosave', 'agc', 'rate-auto', 'stereo', 'bias-tee', 'rsp-bias', 'rsp-agc', 'rsp-fm-notch', 'rsp-dab-notch', 'rsp-am-notch']) controls[id] = bool(input[id], controls[id]);
     // Bisherigen Ein/Aus-Schalter auch aus alten JSON-Sicherungen uebernehmen.
     for (const id of ['peak-hold', 'audio-peak-hold']) controls[id] = choice(input[id], ['10', '20', '30', 'Infinity', 'off'], input[id] === true ? 'Infinity' : 'off');
     controls['audio-level-offset'] = range(input['audio-level-offset'], -120, 120, 0);
@@ -127,26 +126,12 @@ export function normalizePreferences(value, now = new Date()) {
     if (mode === 'DAB') { controls['sample-rate'] = '2048000'; controls['direct-sampling'] = 'off'; }
     controls['hardware-bandwidth'] = choice(input['hardware-bandwidth'], hardwareWidths(rsp ? 'sdrplay' : 'rtl').map(String), '0');
     controls.bandwidth = validFilterWidth(mode,input.bandwidth) ? input.bandwidth : null;
-    const query = input['station-search'] || input['radio-dial-search'];
-    controls['station-search'] = typeof query === 'string' ? query.slice(0, 500) : '';
-    controls['band-search'] = typeof input['band-search'] === 'string' ? input['band-search'].slice(0, 100) : '';
-    controls['station-band'] = typeof input['station-band'] === 'string' && /^[a-z0-9-]{1,60}$/.test(input['station-band']) ? input['station-band'] : 'all';
-    if (['sw-60a','sw-60b'].includes(controls['station-band'])) controls['station-band'] = 'sw-60';
-    if (controls['station-band'] === 'adsb-uat') controls['station-band'] = 'adsb';
-    const area = input['station-area'] ?? input['band-group'];
-    if (area === 'beacons') controls['station-band'] = controls['station-band'].replace(/^beacons-/, 'ham-');
-    const migratedArea = area === 'beacons' ? 'ham' : area === 'longwave' ? 'frequency' : area;
-    controls['station-area'] = choice(migratedArea, ['all', 'ham', 'dx', 'sw', 'frequency', 'broadcast', 'bos', 'air', 'marine', 'personal', 'utility', 'pirate'], 'all');
     controls['band-locator'] = normalizeLocator(input['band-locator']);
     const km = Number(input['band-radius']);
     controls['band-radius'] = Number.isFinite(km) && km > 0 ? String(km) : '';
     const followNow = bool(config.followNow, true);
-    const iso = now.toISOString();
-    const date = input['station-date'];
-    const validDate = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
-    controls['station-date'] = !followNow && validDate ? date : iso.slice(0, 10);
-    // Der Sendeplan arbeitet minutengenau. Nur manuell gesetzte Sekunden gehoeren in die Sicherung.
-    controls['station-time'] = !followNow && typeof input['station-time'] === 'string' && /^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(input['station-time']) ? input['station-time'] : iso.slice(11, 16);
+    Object.assign(controls, stationControls(input, followNow, now));
+    const receiverProfiles = normalizeReceiverProfiles(config.receiverProfiles);
     return {
         version: 1, hz: range(config.hz, MIN_HZ, MAX_HZ, 99500000), mode,
         rc28: rc28Settings(config.rc28),
@@ -156,7 +141,8 @@ export function normalizePreferences(value, now = new Date()) {
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),
         ...(Number.isInteger(config.autoFilterHz) && config.autoFilterHz > 0 && config.autoFilterHz <= 8000000
             ? { autoFilterHz:config.autoFilterHz } : {}),
-        receiverProfiles: normalizeReceiverProfiles(config.receiverProfiles),
+        receiverProfiles, adsbSort: normalizeAdsbSort(config.adsbSort),
+        stationProfiles: normalizeStationProfiles(config.stationProfiles, kiwiReceivers, receiverProfiles, now),
         audioFilter: normalizeAudioFilter(config.audioFilter),
         audioFilterFavorites: normalizeAudioFilterFavorites(config.audioFilterFavorites),
         audioFilterFavoriteSort: choice(config.audioFilterFavoriteSort, ['name', 'manual'], 'manual'),

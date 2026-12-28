@@ -1,3 +1,4 @@
+import { stationDefaults, stationReceiverKey } from './station-profiles.js';
 import { wireMapShortcut } from './ui-shortcuts.js';
 import { initFocusInstall } from './focus-extension.js';
 import { fitSettingsMenu } from './menu-position.js';
@@ -39,7 +40,7 @@ export function parseBackup(text, current, now = new Date()) {
     }
     const preferences = value.preferences ?? {};
     let layout = value.layout ?? {};
-    if (!['controls', 'scope', 'details', 'dvbChannels', 'dabChannels', 'trafficFilter', 'rc28', 'audioFilter', 'receiverProfiles', 'kiwiProfiles'].every(key => validObject(preferences, key))
+    if (!['controls', 'scope', 'details', 'dvbChannels', 'dabChannels', 'trafficFilter', 'rc28', 'audioFilter', 'receiverProfiles', 'kiwiProfiles', 'stationProfiles', 'adsbSort'].every(key => validObject(preferences, key))
         || !['heights', 'collapsed'].every(key => validObject(layout, key))
         || !zones.every(zone => !has(layout, zone) || (Array.isArray(layout[zone]) && layout[zone].every(id => typeof id === 'string')))) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
     if (has(preferences, 'kiwiSelection') && preferences.kiwiSelection !== null && !record(preferences.kiwiSelection)) throw new Error(t('Die Sicherungsdatei enthält ungültige Parameter.'));
@@ -77,6 +78,21 @@ export function parseBackup(text, current, now = new Date()) {
         else if (mergedPreferences.receiverProfiles.selected) updateReceiverProfile(mergedPreferences.receiverProfiles, mergedPreferences.receiverProfiles.selected, controls, mergedPreferences.mode);
     }
     const savedLayout = fullLayout ? normalizeLayout(layout) : layout;
+    if (!has(preferences, 'stationProfiles')) {
+        if (fullLayout) mergedPreferences.stationProfiles = {};
+        else if (has(preferences,'followNow') || Object.keys(stationDefaults).some(id=>has(controls,id))) {
+            // Teilsicherungen mit den bisherigen Einzelfeldern auch im aktiven Profil anwenden.
+            const key = stationReceiverKey(mergedPreferences.controls, mergedPreferences.receiverProfiles.selected);
+            const view = mergedPreferences.stationProfiles.devices[key];
+            if (view) {
+                Object.assign(view.controls,controls);
+                if (has(preferences,'followNow')) view.followNow = preferences.followNow;
+                if (has(controls,'station-search')) delete view.before;
+            }
+        }
+    }
+    mergedPreferences.adsbSort = fullLayout ? preferences.adsbSort ?? {} :
+        { ...base.preferences.adsbSort, ...preferences.adsbSort };
     if (fullLayout && !has(preferences, 'kiwiProfiles')) mergedPreferences.kiwiProfiles = {};
     if (fullLayout && !has(preferences, 'audioFilterFavorites')) mergedPreferences.audioFilterFavorites = [];
     if (fullLayout && !has(preferences, 'audioFilterFavoriteSort')) mergedPreferences.audioFilterFavoriteSort = 'manual';

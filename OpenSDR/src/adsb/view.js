@@ -1,3 +1,4 @@
+import { wireAdsbSort } from './sort.js';
 import { language, locale } from '../i18n.js';
 import { distanceKm } from '../locator.js';
 import { initDirectory, airlineLabel } from './directory.js';
@@ -71,32 +72,20 @@ export function compareFlights(a,b,key,direction) {
 
 // Nur gepruefte Telegramme verlassen den Worker. Sichtbare Daten und
 // Positionsalter auch dann aktualisieren, wenn keine Pakete mehr ankommen.
-export function initAdsb({$, makeWorker, reveal, home, updateMap, openMap, isDemo=()=>false, metadata=createAircraftLookup()}) {
+export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, reveal, home, updateMap, openMap, isDemo=()=>false, metadata=createAircraftLookup()}) {
     const list=$('adsb-list'), status=$('adsb-status'), count=$('adsb-count');
     const station=$('adsb-channel'), jump=$('adsb-map');
     const elements=new Map(), meter=$('adsb-quality');
     meter.setAttribute('aria-label',text('quality'));
-    let quality=new SymbolQuality(), sortKey, direction;
-    const closeDirectory=initDirectory($);
+    let quality=new SymbolQuality();
+    const closeDirectory=initDirectory($,sort,persist);
     const model=new Aircraft();
     let worker,timer,frequency,pending=0,gap=false,lastGap,failed=false,rows=[];
     const caption=mt('title')+' · ADS-B';
     jump.dataset.help=caption;
     jump.setAttribute('aria-label',caption);
     jump.addEventListener('click',()=>openMap());
-    for (const key of Object.keys(columns)) {
-        const button=$('adsb-'+key);
-        button.addEventListener('click',()=>{
-            direction=sortKey===key ? -direction : 1;
-            sortKey=key;
-            for (const name of Object.keys(columns)) {
-                const head=$('adsb-'+name);
-                head.dataset.sort=key!==name ? '' : direction===1 ? 'asc' : 'desc';
-                head.parentElement?.setAttribute('aria-sort',key!==name ? 'none' : direction===1 ? 'ascending' : 'descending');
-            }
-            render();
-        });
-    }
+    wireAdsbSort($,'flights',sort,render,persist);
     for (const [id,key] of [['adsb-flight','flight'],['adsb-track','track'],['adsb-altitude','altitude'],['adsb-age','age']]) {
         $(id).textContent=text(key);
     }
@@ -119,6 +108,7 @@ export function initAdsb({$, makeWorker, reveal, home, updateMap, openMap, isDem
         }
         meter.dataset.help=text('metric')+'\n'+text('messages')+' · '+sample.count;
         updateMap(rows.slice(),Boolean(worker));
+        const {key:sortKey,direction}=sort.flights ?? {};
         if (sortKey) rows.sort((a,b)=>compareFlights(a,b,sortKey,direction));
         const positioned=rows.filter(row=>row.lat!=null);
         count.textContent=worker ? String(rows.length) : '';

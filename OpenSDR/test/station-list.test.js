@@ -86,6 +86,8 @@ test('Alle springt zur naechsten Frequenz und laesst das gesamte Verzeichnis in 
     instance.show(rows,{hz:17715000,direction:1,tuned:{hz:17715000,mode:'AM'}});
     const height = parseInt(list.style['--station-height']);
     assert.equal(scroll.scrollTop, (17715-2)*height);
+    instance.show(rows,{restoreTop:455*height+7,direction:1,reset:true,hz:17715000,tuned:{hz:17715000,mode:'AM'}});
+    assert.equal(scroll.scrollTop,455*height+7,'Listenposition hat beim Wiederherstellen Vorrang');
     for (const i of [17715,17742,17710,19995,0,18,53,52,10,0,17715]) {
         scroll.scrollTop = i*height;
         scroll.scroll();
@@ -360,7 +362,7 @@ test('Suche findet entfernte Relais und behaelt beide Filter beim Speichern und 
         'return controls; } ({ radioData, searchStations, currentPreferences })', {
             isCatalog, $, state, regionalStations, stationRange, dabChannels:[], radioDial:{refresh(){}},
             dialCountries:()=>['DE'], bandRegion:()=>'1', bandCountry:()=>'DE',
-            renderStations(){}, setStationBands(){}, controlDefaults:{'station-radius':true,'station-spectrum':false}
+            renderStations(){}, setStationBands(){}, rememberStationView(){}, controlDefaults:{'station-radius':true,'station-spectrum':false}
         });
     const radius = $('station-radius'), spectrum = $('station-spectrum'), search = $('station-search');
     const find = value => { search.value = value; api.searchStations(); };

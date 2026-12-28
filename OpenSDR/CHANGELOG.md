@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.6.1.13 – Senderlisten je Empfänger und ADS-B-Sortierung · 28. Dezember 2026
+
+- Die ADS-B-Empfangsliste und das Verzeichnis der Fluggesellschaften speichern Sortierspalte und Richtung getrennt.
+- Bandwahl und Senderliste behalten je Empfänger Suchfelder, Filter, Zeitplan, Band, Bereich, Sortierung und Listenposition. Das gilt auch für Satelliten, Wetterfax und DRM.
+- Ein KiwiSDR ohne eigenes Listenprofil übernimmt die zuletzt verwendete KiwiSDR-Ansicht. Beim späteren Wechsel bleiben die Profile unabhängig.
+
 ## 2.6.1.12 – Fenster wiederherstellen und Fluggesellschaften sortieren · 28. Dezember 2026
 
 - Die Liste der Fluggesellschaften enthält eine eigene Länderspalte. Alle vier Spalten lassen sich in beide Richtungen sortieren. Die Suche behält die Sortierung bei.

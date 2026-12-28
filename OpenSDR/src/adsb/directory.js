@@ -1,3 +1,4 @@
+import { wireAdsbSort } from './sort.js';
 import airlines from './airlines.json' with {type:'json'};
 import { language, locale, t } from '../i18n.js';
 
@@ -32,35 +33,15 @@ export function airlineSearch(text, source) {
     return text.trim() ? rows.filter(row=>tokens.every(t=>row.key.includes(t))) : rows;
 }
 
-export function initDirectory($) {
+export function initDirectory($,sort={},persist=()=>{}) {
     const toggle=$('adsb-airlines'), table=$('adsb-table'), directory=$('adsb-directory');
     const filter=$('adsb-filter'), list=$('adsb-companies'), content=$('adsb-company-rows');
     toggle.setAttribute('aria-label',toggle.dataset.help=title);
     $('adsb-company-name').textContent=title;
     $('adsb-company-country').textContent=t('Land');
-    const keys=['icao','iata','name','country'];
-    let sorted, sortKey='icao', direction=1;
-    function headers() {
-        for (const key of keys) {
-            const button=$('adsb-company-'+key);
-            button.dataset.sort=key!==sortKey ? '' : direction===1 ? 'asc' : 'desc';
-            button.parentElement?.setAttribute('aria-sort',key!==sortKey ? 'none' : direction===1 ? 'ascending' : 'descending');
-        }
-    }
-    for (const key of keys) {
-        $('adsb-company-'+key).addEventListener('click',()=>{
-            direction=sortKey===key ? -direction : 1;
-            sortKey=key;
-            // Die Suche behaelt die Reihenfolge. Fehlende Angaben bleiben unten.
-            sorted=airlineSearch('').slice().sort((a,b)=>{
-                if (!a[key] || !b[key]) return Number(!a[key])-Number(!b[key]) || collator.compare(a.icao,b.icao);
-                return direction*collator.compare(a[key],b[key]) || collator.compare(a.icao,b.icao);
-            });
-            headers();
-            search();
-        });
-    }
-    headers();
+    sort.companies ??= {key:'icao',direction:1};
+    let sorted;
+    wireAdsbSort($,'companies',sort,()=>{ sorted=undefined; search(); },persist);
     filter.placeholder='ICAO · IATA · '+title;
     filter.setAttribute('aria-label',title);
 
@@ -98,6 +79,15 @@ export function initDirectory($) {
         content.replaceChildren(...items);
     }
     function search() {
+        // Den Index erst beim Oeffnen aufbauen und nur bei Spaltenwechsel neu sortieren.
+        if (!sorted) {
+            const {key,direction}=sort.companies;
+            sorted=airlineSearch('');
+            if (key!=='icao' || direction!==1) sorted=sorted.slice().sort((a,b)=>{
+                if (!a[key] || !b[key]) return Number(!a[key])-Number(!b[key]) || collator.compare(a.icao,b.icao);
+                return direction*collator.compare(a[key],b[key]) || collator.compare(a.icao,b.icao);
+            });
+        }
         rows=airlineSearch(filter.value,sorted);
         $('adsb-company-table').setAttribute('aria-rowcount',String(rows.length+1));
         $('adsb-company-count').textContent=rows.length.toLocaleString(locale);

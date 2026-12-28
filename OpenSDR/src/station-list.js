@@ -170,7 +170,7 @@ export function createStationList(scroll, header, list, makeRow) {
         const offset = Math.max(0, Math.min(space - height, y - header.getBoundingClientRect().bottom));
         return index * height - offset;
     }
-    function position(index, changed, reset, saved, direction) {
+    function position(index, changed, reset, saved, direction, restoreTop) {
         const space = viewport();
         if (space !== lastSpace && activeCenter >= 0) index = activeCenter;
         lastSpace = space;
@@ -178,8 +178,8 @@ export function createStationList(scroll, header, list, makeRow) {
         // Filterwechseln reicht die Liste hoechstens bis zur letzten Zeile.
         const limit = Math.max(0, rows.length * height - space);
         const center = (space - height) / 2;
-        const target = saved && limit ? anchoredTop(saved, direction, space)
-            : index >= 0 ? index * height - center : reset ? 0 : scroll.scrollTop;
+        const target = restoreTop ?? (saved && limit ? anchoredTop(saved, direction, space)
+            : index >= 0 ? index * height - center : reset ? 0 : scroll.scrollTop);
         const top = Math.max(0, Math.min(target, limit));
         paint(top, changed, true);
         scroll.scrollTop = top;
@@ -205,7 +205,7 @@ export function createStationList(scroll, header, list, makeRow) {
             const offset = Array.prototype.indexOf.call(list.children, element);
             return offset < 0 ? undefined : rows[first + offset];
         },
-        show(next, { hz, direction, reset, focus, saved, selected: service, tuned: current }) {
+        show(next, { hz, direction, reset, focus, saved, restoreTop, selected: service, tuned: current }) {
             const changed = next !== rows;
             const retuned = current?.hz !== tuned?.hz || current?.mode !== tuned?.mode ||
                 current?.station !== tuned?.station || current?.live !== tuned?.live || selected !== service;
@@ -213,13 +213,13 @@ export function createStationList(scroll, header, list, makeRow) {
             selected = service;
             rows = next;
             if (changed) indexRows();
-            if (changed || retuned || reset || focus || hz != null) {
+            if (changed || retuned || reset || focus || hz != null || restoreTop != null) {
                 const previous = activeCenter;
                 activeCenter = findActiveCenter();
                 // Reine Aktualisierungen der Sendezeiten sollen freies Scrollen nicht unterbrechen.
                 let index = retuned || reset || focus || activeCenter !== previous ? activeCenter : -1;
                 if (activeCenter < 0 && hz != null && direction && rows.length) index = nearestStation(rows, hz, direction);
-                position(index, changed, reset, saved, direction);
+                position(index, changed, reset, saved, direction, restoreTop);
                 if (!rows.length) {
                     const empty = list.ownerDocument.createElement('div');
                     empty.className = 'empty-stations';

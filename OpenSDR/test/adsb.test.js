@@ -531,3 +531,33 @@ test('Die ADS-B-Spur bricht am Kartenrand um und erfindet keine Polposition',()=
     const polar=flightDrawing([{lat:89.999,lon:0},{lat:89.999,lon:100}],view);
     assert.deepEqual(polar.path,[['m',...view.project(89.999,0)],['l',...view.project(89.999,100)]]);
 });
+
+test('ADS-B und Fluggesellschaften merken getrennte Spalten und Richtungen bis zum Neustart',t=>{
+    t.mock.timers.enable({apis:['setInterval','Date'],now:1000});
+    const sort={}, first=adsbElements();
+    let saves=0;
+    const common={home:()=>null,reveal(){},updateMap(){},openMap(){},metadata:{peek(){}}};
+    initAdsb({...common,$:first,sort,persist:()=>saves++});
+    for (const key of ['flight','flight','airlines','company-country','company-country']) {
+        first('adsb-'+key).dispatchEvent(new Event('click'));
+    }
+    assert.equal(saves,4);
+    const saved=normalizePreferences(JSON.parse(JSON.stringify({adsbSort:sort}))).adsbSort;
+    assert.deepEqual(saved,{flights:{key:'flight',direction:-1},companies:{key:'country',direction:-1}});
+    const $=adsbElements(), worker={postMessage(){},terminate(){}};
+    const panel=initAdsb({...common,$,sort:saved,makeWorker:()=>worker});
+    assert.equal($('adsb-flight').dataset.sort,'desc');
+    assert.equal($('adsb-company-country').dataset.sort,'desc');
+    panel.sync({mode:'ADS-B',playing:true,hz:1090e6});
+    panel.receiveSamples({frequency:1090e6,I:new Float32Array(1),Q:new Float32Array(1),data:{}},rate);
+    worker.onmessage({data:[es(even),es(id),es(speed)]});
+    t.mock.timers.tick(500);
+    assert.deepEqual($('adsb-list').children.map(row=>row.children[0].textContent),['KLM1023','485020','40621D']);
+    $('adsb-airlines').dispatchEvent(new Event('click'));
+    const last=airlineSearch('').map(row=>row.country).filter(Boolean).sort(new Intl.Collator('de',{sensitivity:'base',numeric:true}).compare).at(-1);
+    assert.equal($('adsb-company-rows').firstElementChild.children[3].textContent,last);
+    $('adsb-company-country').dispatchEvent(new Event('click'));
+    assert.equal(saved.companies.direction,1);
+    assert.equal(saved.flights.direction,-1);
+    assert.deepEqual(normalizePreferences({adsbSort:{companies:{key:'age'},flights:{key:'constructor'}}}).adsbSort,{});
+});
