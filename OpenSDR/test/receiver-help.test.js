@@ -204,7 +204,7 @@ test('Betriebsarten erklaeren die tatsaechlich angebotenen Filterbandbreiten', (
     assert.ok(explanationText(modeHelp.find(entry => entry.mode === 'WBFM')).includes('[Shift+W]'));
     const ft = modeHelp.find(entry => entry.mode === 'FT4/FT8');
     assert.match(explanationText(ft), /\[4\] \[8\]/);
-    const special = { DAB:'2,048 MHz', USB:'4 MHz', LSB:'4 MHz', 'FT4/FT8':'4 MHz' };
+    const special = { 'ADS-B':'2,4 MHz', DAB:'2,048 MHz', USB:'4 MHz', LSB:'4 MHz', 'FT4/FT8':'4 MHz' };
     for (const entry of modeHelp) {
         assert.ok(html.includes('data-mode="' + entry.mode + '"'));
         assert.ok(explanationText(entry).includes('1 Hz–' + (special[entry.mode] || '8 MHz')), entry.mode);

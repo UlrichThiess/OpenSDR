@@ -416,6 +416,12 @@ export const settingsHelp = [
 ];
 
 export const modeHelp = [
+    { mode: 'ADS-B', selector: '.mode[data-mode="ADS-B"]', text: {
+        de: 'Flugzeuge auf 1090 MHz (1090ES) oder 978 MHz (UAT) mit 2,4 MS/s empfangen. Ein Klick auf eine markierte Flugkennung öffnet die Weltkarte. Filterbreite {bandwidth}.',
+        en: 'Receive aircraft on 1090 MHz (1090ES) or 978 MHz (UAT) at 2.4 MS/s. Click a highlighted flight ID to open the world map. Filter width {bandwidth}.',
+        fr: 'Réception des avions à 1090 MHz (1090ES) ou 978 MHz (UAT). Un clic sur un vol en couleur ouvre la carte. Largeur du filtre {bandwidth}.',
+        it: 'Ricezione a 1090 MHz (1090ES) o 978 MHz (UAT). Un clic sul volo evidenziato apre la mappa. Larghezza filtro {bandwidth}.'
+    } },
     { mode: 'DVB', selector: '.mode[data-mode="DVB"]', text: {"de": "DVB-T und DVB-T2 werden automatisch erkannt. Kanal und Programm im DVB-Fenster wählen. RSPduo mit 8 MS/s, Filterbreite {bandwidth} (Standard 8 MHz). Für DVB-T2 HD ist HEVC-Unterstützung im Browser erforderlich. Zwei Testprogramme auf Kanal 21.", "en": "Automatic DVB-T and DVB-T2 detection. Channel and programme selection in the DVB panel. RSPduo at 8 MS/s, bandwidth {bandwidth}. DVB-T2 HD requires HEVC support in the browser. Two test programmes on channel 21.", "fr": "Détection automatique DVB-T et DVB-T2. Canal et programme dans le panneau DVB. RSPduo à 8 Méch/s, largeur {bandwidth}. Le DVB-T2 HD nécessite un navigateur compatible HEVC. Deux programmes de test sur le canal 21.", "it": "Rilevamento automatico DVB-T e DVB-T2. Canale e programma nel pannello DVB. RSPduo a 8 MS/s, banda {bandwidth}. DVB-T2 HD richiede il supporto HEVC nel browser. Due programmi di prova sul canale 21."} },
     {
         mode: 'WBFM', selector: '.mode[data-mode="WBFM"]',

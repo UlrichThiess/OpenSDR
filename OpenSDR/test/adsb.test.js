@@ -1,0 +1,238 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { extendedSquitter, Aircraft, position } from '../src/adsb/messages.js';
+import { uatMessage } from '../src/adsb/uat.js';
+import { demoBurst } from '../src/adsb/demo.js';
+import { AdsbDecoder } from '../src/adsb/decoder.js';
+import { DemoSource } from '../src/demo.js';
+import { initAdsb } from '../src/adsb/view.js';
+import { aircraftMarkers, mapAircraft } from '../src/adsb/map.js';
+import { mapView } from '../src/muf-map.js';
+import { normalizePreferences } from '../src/preferences.js';
+import { defaultFilterWidth } from '../src/bandwidth.js';
+
+// Empfangsbeispiele aus The 1090 Megahertz Riddle, Kap. 2, 3 und 5.
+const id='8D4840D6202CC371C32CE0576098', speed='8D485020994409940838175B284F';
+const even='8D40621D58C382D690C8AC2863A7',odd='8D40621D58C386435CC412692AD6';
+// Eigenstaendig berechnete Codewoerter fuer die beiden UAT-Blocklaengen.
+const basic='00abcdef442e6c0aec341b9801943c8000e564ce946783ece63aaaf52b5c';
+const long='08abcdef442e6c0aec341b9801943c8000e596b3890cfc000000020000000000000044d110e1457bbc937ec6e8284ef3';
+const bytes=hex=>Uint8Array.from(Buffer.from(hex,'hex'));
+const es=hex=>extendedSquitter(bytes(hex));
+const near=(x,y)=>assert.ok(Math.abs(x-y)<.0001,x+' vs '+y);
+
+test('1090ES prueft CRC, Kennung, Geschwindigkeit und Kurs',()=>{
+    assert.equal(es(id).call,'KLM1023');
+    assert.equal(es(id).address,'4840D6');
+    assert.equal(es(speed).speed,159);
+    near(es(speed).track,182.88038);
+    assert.equal(es(odd).altitude,38000);
+    for(let b=0;b<112;b++) {
+        const data=bytes(even);
+        data[b>>3]^=1<<(b%8);
+        assert.equal(extendedSquitter(data),undefined);
+    }
+});
+
+test('CPR trennt Adressen, verweigert alte Paare und entfernt abgelaufene Positionen und Flugzeuge',()=>{
+    const flights=new Aircraft();
+    flights.receive(es(odd),1000);
+    flights.receive({...es(even),address:'123456'},1100);
+    assert.ok(flights.snapshot(1100).every(p=>p.lat==null));
+    flights.receive(es(even),2000);
+    const latest=flights.snapshot(2000)[0];
+    near(latest.lat,52.257202);
+    near(latest.lon,3.919373);
+    assert.equal(latest.count,2);
+    flights.receive(es(odd),3000);
+    near(flights.snapshot(3000)[0].lat,52.26578);
+    flights.receive(es(even),18000);
+    assert.equal(flights.snapshot(18000)[0].fix,3000);
+    assert.ok(flights.snapshot(34000).every(p=>p.lat==null));
+    assert.deepEqual(flights.snapshot(110000),[]);
+    const a={...es(even).cpr,at:0,ground:true},b={...es(odd).cpr,at:1,ground:true};
+    assert.equal(position(a,b,b,null),undefined);
+});
+
+test('UAT dekodiert kurze und lange Bloecke und korrigiert bis zu sechs bzw. sieben Symbolfehler',()=>{
+    for(const [hex,limit] of [[basic,6],[long,7]]) {
+        const data=bytes(hex), row=uatMessage(data);
+        near(row.lat,47.94); near(row.lon,7.68);
+        assert.equal(row.address,'ABCDEF');
+        assert.equal(row.altitude,10000);
+        assert.equal(row.speed,156);
+        assert.equal(row.call,limit===7?'TEST1234':undefined);
+        for(let i=0;i<limit;i++) {
+            data[i*4]^=41+i;
+            assert.deepEqual(uatMessage(data),row);
+        }
+        data[limit*4]^=83;
+        assert.equal(uatMessage(data),undefined);
+    }
+});
+
+const rate=2400000;
+function feed(hex,uat,delay=0,noise=.06) {
+    const {I,Q}=demoBurst(hex,rate,uat,delay);
+    const input=new Float32Array(2500),quad=new Float32Array(2500);
+    input.set(I,53); quad.set(Q,53);
+    let seed=5;
+    const random=()=>noise*((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2147483648-1);
+    for(let i=0;i<input.length;i++) {
+        const angle=.1*i+.7, x=input[i], y=quad[i];
+        input[i]=x*Math.cos(angle)-y*Math.sin(angle)+random();
+        quad[i]=x*Math.sin(angle)+y*Math.cos(angle)+random();
+    }
+    const rows=[],decoder=new AdsbDecoder(rate,uat);
+    for(let i=0;i<input.length;i+=61)
+        decoder.push(input.subarray(i,i+61),quad.subarray(i,i+61),msg=>rows.push(msg));
+    return rows;
+}
+test('I/Q mit Traegerversatz und Rauschen ueber ungerade Blockgrenzen ergibt genau ein Telegramm',()=>{
+    for (let delay=0;delay<10;delay++) {
+        for(const hex of [id,even,odd,speed]) assert.deepEqual(feed(hex,false,delay/10),[es(hex)]);
+        for(const hex of [basic,long]) assert.deepEqual(feed('eacdda4e2'+hex,true,delay/10),[uatMessage(bytes(hex))]);
+    }
+    assert.deepEqual(feed(id.slice(0,-1)+'1',false),[]);
+    for (const isUat of [true,false]) assert.deepEqual(feed('',isUat,0,.8),[]);
+});
+
+test('Beide Testsender erreichen ueber DemoSource und den I/Q-Decoder die Weltkarte',async()=>{
+    for (const hz of [1090e6,978e6]) {
+        const source=new DemoSource(()=>'ADS-B'), traffic=new Aircraft();
+        await source.setSampleRate(rate);
+        await source.setCenterFrequency(hz);
+        await source.startReceiving();
+        const block=await source.readSamples(1500000);
+        const decoder=new AdsbDecoder(rate,hz===978e6);
+        decoder.push(block.I,block.Q,msg=>traffic.receive(msg,1000),defaultFilterWidth('ADS-B',hz));
+        const rows=traffic.snapshot(1000);
+        assert.equal(rows.length,1);
+        assert.equal(rows[0].call,'TEST1234');
+        assert.equal(rows[0].altitude,10000);
+        assert.equal(rows[0].speed,156);
+        near(rows[0].lat,47.94);
+        near(rows[0].lon,7.68);
+        const view=mapView(800,400,{lat:47.94,lon:7.68},32);
+        const markers=aircraftMarkers([...rows,es(id),{lat:-10,lon:9}],view,'ABCDEF');
+        assert.equal(markers.length,1);
+        assert.ok(markers[0].selected);
+        assert.ok(Math.abs(markers[0].x-400)<.01 && Math.abs(markers[0].y-200)<.01);
+        const ctx=new Proxy({measureText:()=>({width:50})},{get:(target,key)=>target[key]||(()=>{})});
+        const canvas={getContext:()=>ctx},tip={style:{}};
+        const layer=mapAircraft(canvas,tip);
+        layer.draw(view,2,rows,true);
+        assert.ok(layer.inspect({x:400,y:200}));
+        assert.match(tip.textContent,/TEST1234 · ABCDEF/);
+        layer.draw(view,2,rows,false);
+        assert.ok(canvas.hidden && tip.hidden);
+        assert.equal(layer.inspect({x:400,y:200}),false);
+    }
+});
+
+test('ADS-B behält Betriebsart, deaktiviert Direct Sampling und nutzt 2,4 MS/s',()=>{
+    for (const kind of ['rtl','sdrplay']) {
+        const prefs=normalizePreferences({mode:'ADS-B',hz:1090e6,
+            controls:{source:'usb','usb-receiver':kind,'sample-rate':'1024000','direct-sampling':'q'}});
+        assert.equal(prefs.mode,'ADS-B');
+        assert.equal(prefs.controls['sample-rate'],'2400000');
+        assert.equal(prefs.controls['direct-sampling'],'off');
+    }
+});
+
+test('Ein Burst direkt am Blockrand wird auch mit mehreren passenden Abtastphasen nur einmal gemeldet',()=>{
+    for (const uat of [true,false]) {
+        for (let delay=0;delay<10;delay++) {
+            const burst=demoBurst(uat?'eacdda4e2'+basic:even,rate,uat,delay/10);
+            const I=new Float32Array(2000),Q=new Float32Array(2000);
+            I.set(burst.I,53);
+            Q.set(burst.Q,53);
+            for (let offset=50;offset<60;offset++) {
+                const decoder=new AdsbDecoder(rate,uat);
+                const k=offset+decoder.tail;
+                const rows=[],emit=row=>rows.push(row);
+                decoder.push(I.subarray(0,k),Q.subarray(0,k),emit);
+                decoder.push(I.subarray(k),Q.subarray(k),emit);
+                assert.deepEqual(rows,[uat ? uatMessage(bytes(basic)) : es(even)]);
+            }
+        }
+    }
+});
+
+test('Bodenpositionen am Aequator brauchen einen nahen Standort, auch auf der anderen Seite',()=>{
+    const even={at:0,ground:true,odd:false,y:.15*60/90,x:0};
+    const odd={at:900,ground:true,odd:true,y:.15*59/90,x:0};
+    assert.equal(position(even,odd,odd,{lat:1,lon:0}),undefined);
+    const fix=position(even,odd,odd,{lat:-.1,lon:-90});
+    near(fix.lat,.15); near(fix.lon,-90);
+});
+
+test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspaetete Meldungen',t=>{
+    t.mock.timers.enable({apis:['setInterval','Date'],now:1000});
+    class Element extends EventTarget {
+        dataset={};
+        ownerDocument={createElement:()=>new Element()};
+        children=[];
+        classList={toggle(){}};
+        setAttribute(k,v) { this[k]=v; }
+        get firstElementChild() { return this.children[0]; }
+        append(el) {
+            this.children.push(el);
+            el.remove=()=>{ this.children=this.children.filter(child=>child!==el); };
+        }
+    }
+    const elements=new Map(),workers=[],opened=[];
+    let visible=0, layer;
+    function $(id) {
+        if (!elements.has(id)) elements.set(id,new Element());
+        return elements.get(id);
+    }
+    const panel=initAdsb({$,home:()=>null,reveal:()=>visible++,updateMap:rows=>layer=rows,openMap:r=>opened.push(r),
+        makeWorker:()=>{
+            const worker={postMessage(block){this.block=block;},terminate(){this.closed=true;}};
+            workers.push(worker);
+            return worker;
+        }});
+    const state={mode:'ADS-B',playing:true,hz:1090e6};
+    panel.sync(state);
+    const [worker]=workers;
+    assert.equal(visible,1);
+    const list=$('adsb-list'),jump=$('adsb-map');
+    const samples={frequency:state.hz,I:new Float32Array(1),Q:new Float32Array(1),data:{rspGaps:0}};
+    panel.receiveSamples(samples,rate);
+    assert.notEqual(worker.block.I,samples.I);
+    assert.equal(worker.block.uat,false);
+    worker.onmessage({data:[es(even)]});
+    t.mock.timers.tick(500);
+    assert.equal(list.firstElementChild.children[0].textContent,'40621D');
+    assert.equal(jump.disabled,true);
+    list.firstElementChild.dispatchEvent(new Event('click'));
+    assert.equal(opened.length,0);
+    samples.data.rspGaps++;
+    panel.receiveSamples(samples,rate);
+    assert.ok(worker.block.gap);
+    worker.onmessage({data:[es(odd)]});
+    t.mock.timers.tick(500);
+    assert.equal(jump.disabled,false);
+    list.firstElementChild.dispatchEvent(new Event('click'));
+    assert.equal(opened[0],layer[0]);
+    near(opened[0].lat,52.26578);
+    state.hz=978e6;
+    panel.sync(state);
+    assert.ok(worker.closed);
+    worker.onmessage({data:[es(id)]});
+    panel.receiveSamples(samples,rate);
+    assert.equal(workers[1].block,undefined);
+    samples.frequency=state.hz;
+    panel.receiveSamples(samples,rate);
+    assert.ok(workers[1].block.uat);
+    workers[1].onmessage({data:[uatMessage(bytes(long))]});
+    t.mock.timers.tick(500);
+    assert.equal(layer.length,1);
+    assert.equal(layer[0].call,'TEST1234');
+    panel.sync({...state,playing:false});
+    assert.ok(workers[1].closed);
+    assert.equal(jump.disabled,true);
+    assert.deepEqual(list.children,[]);
+    assert.deepEqual(layer,[]);
+});

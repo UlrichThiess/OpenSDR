@@ -58,23 +58,23 @@ test('Region 1 trennt typische Betriebsarten und FT8-Fenster und respektiert Lan
     assert.deepEqual(at(74215000, { country: 'AT' }), []);
 });
 
-test('ADS-B bietet je Datenkanal einen Treffer auf Skala und Liste ohne Wechsel auf einen Sprachdecoder', () => {
+test('ADS-B bietet je Datenkanal einen Treffer auf Skala und Liste mit passendem Decoder', () => {
     const input = {region:'1',country:'DE',data,worldAir:true,range:locatorRange('JN37TV',10)};
     const rows = matchingStations(localStationRows(input), {query:'adsb'});
     assert.deepEqual(rows.map(row=>row.khz),[978000,1090000]);
     for (const [khz,emission,query] of [[978000,'CPFSK','ADS-B UAT'],[1090000,'PPM','ADS-B 1090ES']]) {
         const row = rows.find(item=>item.khz===khz);
-        assert.equal(stationMode(row),null);
+        assert.equal(stationMode(row),'ADS-B');
         assert.equal(stationLanguage(row),emission);
         assert.equal(stationLanguage(row,new Date(),true),emission);
         assert.equal(stationHelp(row).includes('MHz · '+emission),true);
-        assert.match(stationHelp(row),/kein ADS-B-Decoder/);
+        assert.doesNotMatch(stationHelp(row),/kein ADS-B-Decoder/);
         const band = plan.bands.find(b=>b.id===row.band);
         assert.equal(band.group,'air');
         assert.equal((band.low+band.high)/2,khz*1000);
         const entries=at(khz*1000,{...input,query});
         assert.equal(entries.length,1);
-        assert.equal(entries[0].target.mode,null);
+        assert.equal(entries[0].target.mode,'ADS-B');
         assert.equal(entries[0].target.hz,khz*1000);
         assert.equal(entries[0].help,stationHelp(row));
     }

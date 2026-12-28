@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.6.1.3 – ADS-B mit Flugzeugliste und Weltkarte · 28. Dezember 2026
+
+- Die neue Betriebsart **ADS-B** (Taste **B**) dekodiert 1090ES auf 1090 MHz oder UAT auf 978 MHz direkt aus dem I/Q-Signal. Senderliste und Radioskala wählen den passenden Kanal.
+- Das eigene Fenster zeigt Flugkennung oder Adresse, Höhe, Geschwindigkeit, Kurs und Alter der Meldung. Ein Klick auf eine Zeile mit Position zentriert die Weltkarte auf das Flugzeug. Die Kartenebene **ADS-B** ist schaltbar.
+- Die Quelle **Testsignal** erzeugt auf beiden Kanälen das synthetische Flugzeug **TEST1234**.
+- Der lokale Server liefert für `/favicon.ico` das OpenSDR-Logo. Ausgekoppelte Fenster verweisen direkt auf das Symbol.
+
 ## 2.6.1.2 – ADS-B-Kanäle und SSTV-Rufzeichen · 28. Dezember 2026
 
 - Unter **Flugfunk** stehen in Senderliste und Radioskala die gemeinsamen ADS-B-Kanäle 1090 MHz (1090ES, PPM) und 978 MHz (UAT, USA, CPFSK). Die Betriebsart bleibt beim Abstimmen erhalten. OpenSDR dekodiert die Flugzeugdaten bisher nicht.

@@ -47,6 +47,18 @@ class Deployment(unittest.TestCase):
                 self.assertEqual(body, (ROOT / path).read_bytes())
                 self.assertIn(b'Cache-Control: no-store', header)
 
+    def test_favicon_und_desktop(self):
+        self.assertIn(b'rel="icon"', request('/OpenSDR/desktop.html')[2])
+        for root in [ROOT, ROOT / 'OpenSDR']:
+            with patch.object(server, 'ROOT', root):
+                for method in ('GET', 'HEAD'):
+                    connection = Connection(f'{method} /favicon.ico HTTP/1.0\r\n\r\n'.encode())
+                    QuietHandler(connection, ('127.0.0.1', 12345), None, directory=str(root))
+                    header, body = bytes(connection.response).split(b'\r\n\r\n', 1)
+                    self.assertIn(b'200 OK', header)
+                    self.assertIn(b'Content-type: image/png', header)
+                    self.assertEqual(body, (ROOT / 'OpenSDR/assets/logo.png').read_bytes() if method == 'GET' else b'')
+
     def test_rsp_laufzeit_und_firmware_mime_typen(self):
         for name, mime in [('openrsp.wasm', 'application/wasm'), ('fw_rspduo.bin', 'application/octet-stream')]:
             status, header, body = request('/OpenSDR/vendor/openrsp/' + name)

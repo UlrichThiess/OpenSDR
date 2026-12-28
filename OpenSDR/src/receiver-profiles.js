@@ -13,16 +13,16 @@ export const receiverBandwidths = {
     CW: [50, 100, 250, 500, 600, 1000], RTTY: [250, 500, 1000], SSTV: [3000, 6000, 10000, 15000],
     DCF77: [100, 250, 500, 1000], DGNSS: [250, 500, 1000],
     'FT4/FT8': ftWidths, FT4: ftWidths, FT8: ftWidths,
-    DAB: [1500000, 1536000, 1600000, 1750000, 1900000, 2048000], DVB: [7000000, 7500000, 7800000, 8000000]
+    'ADS-B': [2000000, 2400000], DAB: [1500000, 1536000, 1600000, 1750000, 1900000, 2048000], DVB: [7000000, 7500000, 7800000, 8000000]
 };
 // Die Menuevorgaben sind keine Begrenzung fuer das Ziehen oder die Eingabe in Hz.
 const hardwareSpan = Math.max(rspWidths.at(-1), rtlWidths.at(-1));
 export const singleSideband = mode => /^(USB|LSB|FT4|FT8)/.test(mode);
 
-// Nur das verfuegbare I/Q-Spektrum begrenzt die Wahl. DAB und DVB
+// Nur das verfuegbare I/Q-Spektrum begrenzt die Wahl. DAB, DVB und ADS-B
 // verarbeiten ihre I/Q-Daten jeweils mit einer festen Abtastrate.
 export function filterMaximum(mode, capacity = hardwareSpan) {
-    const rate = mode === 'DAB' ? DAB_RATE : mode === 'DVB' ? DVB_RATE : hardwareSpan;
+    const rate = mode === 'DAB' ? DAB_RATE : mode === 'DVB' ? DVB_RATE : mode === 'ADS-B' ? 2400000 : hardwareSpan;
     return Math.floor(Math.min(rate, capacity) / (singleSideband(mode) ? 2 : 1));
 }
 
@@ -70,7 +70,7 @@ export function updateReceiverProfile(profiles, key, controls, mode) {
     const kind = kindOf(key); if (!kind) return;
     const previous = profiles.devices[key] || { controls: defaults[kind], bandwidths: {} };
     const next = { ...previous.controls, ...controls };
-    if (mode === 'DAB' || mode === 'DVB') {
+    if (mode === 'DAB' || mode === 'DVB' || mode === 'ADS-B') {
         next['sample-rate'] = controls[rateField(kind)] ?? previous.controls['sample-rate'];
         next['direct-sampling'] = previous.controls['direct-sampling'];
     } else next['sample-rate'] = controls['sample-rate'] ?? controls[rateField(kind)] ?? previous.controls['sample-rate'];

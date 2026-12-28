@@ -1,0 +1,92 @@
+import { aircraftInfo } from './view.js';
+
+// Die Weltkarte verwendet eine laengentreue x-Achse pro Breitengrad.
+// Die Ostkomponente des Kurses deshalb auf die Projektion umrechnen.
+export function aircraftMarkers(rows,view,selected) {
+    const points=[];
+    for(const row of rows) {
+        if (!Number.isFinite(row.lat) || !Number.isFinite(row.lon)) continue;
+        const [x,y]=view.project(row.lat,row.lon);
+        if (x<0 || y<0 || x>view.width || y>view.height) continue;
+        const course=row.track*Math.PI/180;
+        const angle=Number.isFinite(course) ? Math.atan2(Math.sin(course),Math.cos(course)*Math.cos(row.lat*Math.PI/180)) : null;
+        points.push({x,y,row,angle,selected:row.id===selected});
+    }
+    return points.sort((a,b)=>Number(b.selected)-Number(a.selected));
+}
+
+export function mapAircraft(canvas,tip) {
+    let markers=[],width,height;
+    function inspect(cursor) {
+        const hit=cursor && markers.find(p=>Math.hypot(p.x-cursor.x,p.y-cursor.y)<10 ||
+            (p.box && cursor.x>=p.box.left && cursor.x<=p.box.right && cursor.y>=p.box.top && cursor.y<=p.box.bottom));
+        tip.hidden=!hit;
+        if (!hit) return false;
+        tip.textContent=aircraftInfo(hit.row);
+        tip.style.left=hit.x+'px';
+        tip.style.top=hit.y+'px';
+        tip.style.transform='translate('+(hit.x>width/2?'calc(-100% - 14px)':'14px')+', '+
+            (hit.y>height/2?'calc(-100% - 14px)':'14px')+')';
+        return true;
+    }
+    function draw(view,ratio,rows,enabled,selected) {
+        markers=enabled && view ? aircraftMarkers(rows,view,selected) : [];
+        canvas.hidden=!markers.length;
+        tip.hidden=true;
+        if (!markers.length) return;
+        ({width,height}=view);
+        if (canvas.width!==Math.round(width*ratio)) canvas.width=Math.round(width*ratio);
+        if (canvas.height!==Math.round(height*ratio)) canvas.height=Math.round(height*ratio);
+        const ctx=canvas.getContext('2d');
+        ctx.setTransform(ratio,0,0,ratio,0,0);
+        ctx.clearRect(0,0,width,height);
+        ctx.font='600 12px system-ui';
+        ctx.textBaseline='middle';
+        const boxes=markers.map(({x,y})=>({left:x-9,right:x+9,top:y-9,bottom:y+9}));
+        for (const point of markers) {
+            const {x,y,row}=point;
+            const label=row.call || row.id;
+            const w=ctx.measureText(label).width+8;
+            for (const left of [x+11,x-11-w]) {
+                const right=left+w, top=y-9, bottom=y+9;
+                if (left<0 || right>width || top<0 || bottom>height ||
+                    boxes.some(b=>left<b.right && right>b.left && top<b.bottom && bottom>b.top)) continue;
+                point.box={left,right,top,bottom};
+                boxes.push(point.box);
+                ctx.fillStyle=point.selected ? '#075868' : '#081a30ed';
+                ctx.fillRect(left,top,w,18);
+                ctx.fillStyle='#c7ffff';
+                ctx.fillText(label,left+4,y);
+                break;
+            }
+        }
+        // Unbekannter Kurs als Punkt, keine angenommene Nordrichtung.
+        for (let i=markers.length-1;i>=0;i--) {
+            const {x,y,angle,selected}=markers[i];
+            ctx.save();
+            ctx.translate(x,y);
+            ctx.strokeStyle='#06192f';
+            ctx.lineWidth=2.5;
+            ctx.lineJoin='round';
+            ctx.fillStyle=selected ? '#fff' : '#48efff';
+            ctx.beginPath();
+            if (angle==null) ctx.arc(0,0,4.5,0,2*Math.PI);
+            else {
+                ctx.rotate(angle);
+                ctx.moveTo(0,-10);
+                for(const [x,y] of [[1.6,-7],[1.6,-2],[9,2],[9,4],[1.6,2],[1,6],[4,8],[4,9],[0,8],
+                    [-4,9],[-4,8],[-1,6],[-1.6,2],[-9,4],[-9,2],[-1.6,-2],[-1.6,-7]]) ctx.lineTo(x,y);
+                ctx.closePath();
+            }
+            ctx.stroke();
+            ctx.fill();
+            if (selected) {
+                ctx.beginPath();
+                ctx.arc(0,0,13,0,2*Math.PI);
+                ctx.strokeStyle='#47f9ff'; ctx.lineWidth=1.5; ctx.stroke();
+            }
+            ctx.restore();
+        }
+    }
+    return {draw,inspect};
+}

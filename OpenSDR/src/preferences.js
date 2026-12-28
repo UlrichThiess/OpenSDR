@@ -113,8 +113,8 @@ export function normalizePreferences(value, now = new Date()) {
     controls['rsp-lna'] = String(range(Number(input['rsp-lna']), 0, 9, 3));
     controls['rsp-gr'] = range(input['rsp-gr'], 20, 59, 40);
     controls['rsp-device-serial'] = typeof input['rsp-device-serial'] === 'string' ? input['rsp-device-serial'].slice(0, 128) : '';
-    const autoZoom = controls.source === 'usb' && controls['rate-auto'] && !['DAB','DVB'].includes(mode) && input['hardware-bandwidth'] != null;
-    const reference = controls.source.startsWith('kiwi:') ? 96000 : mode === 'DAB' ? 2048000 : mode === 'DVB' ? 8000000
+    const autoZoom = controls.source === 'usb' && controls['rate-auto'] && !['DAB','DVB','ADS-B'].includes(mode) && input['hardware-bandwidth'] != null;
+    const reference = controls.source.startsWith('kiwi:') ? 96000 : mode === 'ADS-B' ? 2400000 : mode === 'DAB' ? 2048000 : mode === 'DVB' ? 8000000
         : Number(autoZoom ? (rsp ? RSP_RATES : RTL_RATES).at(-1) : controls['sample-rate']);
     const zoomLimit = Math.log2(maxRfZoom(reference));
     controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(zoomLimit, input.zoom)) : controls.zoom;
@@ -123,6 +123,7 @@ export function normalizePreferences(value, now = new Date()) {
     controls['dab-service'] = /^\d{1,5}$/.test(input['dab-service']) && Number(input['dab-service']) <= 65535 ? String(input['dab-service']) : '';
     controls['dvb-service'] = /^\d{1,5}$/.test(input['dvb-service']) && Number(input['dvb-service']) <= 65535 ? String(input['dvb-service']) : '';
     if (mode === 'DVB' && (rsp || controls.source === 'demo')) { controls['sample-rate'] = '8000000'; controls['direct-sampling'] = 'off'; }
+    if (mode === 'ADS-B') { controls['sample-rate'] = '2400000'; controls['direct-sampling'] = 'off'; }
     if (mode === 'DAB') { controls['sample-rate'] = '2048000'; controls['direct-sampling'] = 'off'; }
     controls['hardware-bandwidth'] = choice(input['hardware-bandwidth'], hardwareWidths(rsp ? 'sdrplay' : 'rtl').map(String), '0');
     controls.bandwidth = validFilterWidth(mode,input.bandwidth) ? input.bandwidth : null;

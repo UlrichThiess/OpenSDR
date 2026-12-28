@@ -5,6 +5,7 @@ import { mufFeed, cachedMuf, mufBandState } from './muf.js';
 import { mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
 import { noaaCurrent } from './muf-noaa.js';
 import { mapWspr } from './muf-wspr.js';
+import { mapAircraft } from './adsb/map.js';
 import { mapFt } from './muf-ft.js';
 import { mapSpots } from './muf-dx.js';
 import { locatorLevel } from './muf-locators.js';
@@ -40,7 +41,7 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false, show
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join('\n');
 }
 
-export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
+export function initBandMuf({ desktop, dot, locator, adsbButton, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const schedule = desktop ? workspaceFrame : callback=>win.requestAnimationFrame(callback);
     const pixelRatio = () => Math.min(dialog.ownerDocument?.defaultView?.devicePixelRatio || win.devicePixelRatio || 1, 2);
@@ -66,6 +67,8 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
             <canvas class="muf-wspr" aria-hidden="true" hidden></canvas>
             <canvas class="muf-spots" aria-hidden="true" hidden></canvas>
             <canvas class="muf-ft" aria-hidden="true" hidden></canvas>
+            <canvas class="muf-adsb" aria-hidden="true" hidden></canvas>
+            <span class="muf-spot-info adsb-info" hidden></span>
             <span class="muf-spot-info ft-info" hidden></span>
             <canvas class="muf-route" aria-hidden="true"></canvas>
             <span class="muf-spot-info wspr-info" hidden></span>
@@ -85,6 +88,7 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
             <label><span>DX-Spots</span><input id="muf-dx" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>WSPR</span><input id="muf-wspr" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span><span class="muf-ft4">FT4</span> / <span class="muf-ft8">FT8</span></span><input id="muf-ft" class="settings-switch" type="checkbox" role="switch"></label>
+            <label><span>ADS-B</span><input id="muf-adsb" class="settings-switch" type="checkbox" role="switch" checked></label>
             <output class="muf-position"></output>
         </div>
         </div>`;
@@ -102,6 +106,10 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
     const toggleFt = $('#muf-ft');
     toggleFt.dataset.help = mt('ftHelp');
     const drawFt = () => ft.draw(view, pixelRatio(), toggleFt.checked, cursor, ftCall);
+    const air = mapAircraft($('.muf-adsb'),$('.adsb-info'));
+    const toggleAir = $('#muf-adsb');
+    let planes=[],selectedPlane;
+    const drawAir = () => air.draw(view,pixelRatio(),planes,toggleAir.checked,selectedPlane);
     const model = $('.muf-model');
     model.textContent = mt('model');
     const layer = $('.muf-layer'), status = $('.muf-status'), time = $('.muf-time');
@@ -129,7 +137,7 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
     canvas.setAttribute('aria-label', mt('title'));
 
     let visible = false, currentBand, home, reading, mode = 'muf';
-    let render, view, drag, frame, updateMenu, centered, cursor, daylightTimer;
+    let render, view, initialView, drag, frame, updateMenu, centered, cursor, daylightTimer;
     const states = { muf:{}, fof2:{} };
     const feeds = {
         muf: mufFeed(data => { states.muf = data; update(); },
@@ -196,7 +204,9 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
                 canvas.width = route.width = Math.round(width * ratio);
                 canvas.height = route.height = Math.round(height * ratio);
             }
-            view = mapView(width, height, view || home || {lat:0,lon:0}, view?.zoom);
+            const target = view || initialView || home || {lat:0,lon:0};
+            view = mapView(width, height, target, target.zoom);
+            initialView = null;
             const ctx = canvas.getContext('2d');
             ctx.setTransform(ratio,0,0,ratio,0,0);
             render ??= mufRenderer(() => doc.createElement('canvas'));
@@ -204,6 +214,7 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
             wspr.draw(view,ratio);
             drawSpots();
             drawFt();
+            drawAir();
             route.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
             inspect(cursor?.x, cursor?.y);
         });
@@ -220,10 +231,12 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
             draw();
         },grab);
     }
-    function open(trigger = dot, restore = false) {
+    function open(trigger = dot, restore = false, focusPlane) {
         returnFocus = trigger;
         ftCall = trigger === ftButton ? ftSearch?.value.trim().toUpperCase() : undefined;
-        centered = true;
+        centered = !focusPlane;
+        selectedPlane = focusPlane?.id;
+        initialView = focusPlane ? {lat:focusPlane.lat,lon:focusPlane.lon,zoom:selectedPlane ? 64 : 32} : null;
         view = drag = cursor = null;
         position.textContent = '';
         if (dialog.open) dialog.ownerDocument.defaultView.focus();
@@ -237,7 +250,7 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
     }
     function center() {
         centered = true;
-        view = null;
+        initialView = view = null;
         position.textContent = '';
         draw();
     }
@@ -252,7 +265,8 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
     function inspect(x,y) {
         cursor = x == null ? null : {x,y};
         if (!view) return;
-        const hit = ft.inspect(cursor);
+        const aircraftHit = air.inspect(cursor);
+        const hit = ft.inspect(aircraftHit ? null : cursor) || aircraftHit;
         canvas.toggleAttribute('data-ft-call', !!ft.hoveredCall);
         spots.inspect(hit ? null : cursor);
         if (toggleWspr.checked) wspr.inspect(!hit && $('.dx-info').hidden ? cursor : null);
@@ -329,6 +343,7 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
         inspect(cursor?.x,cursor?.y);
     }
     toggleFt.addEventListener('change',refreshFt);
+    toggleAir.addEventListener('change',()=>{ drawAir(); inspect(cursor?.x,cursor?.y); });
     toggleWspr.addEventListener('change', () => { sync(); draw(); });
     daylight.addEventListener('change', () => {
         sync();
@@ -386,6 +401,7 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
         render = cursor = null;
         spots.inspect(null);
         ft.inspect(null);
+        air.inspect(null);
         sync();
         returnFocus.focus({preventScroll:true});
     });
@@ -408,6 +424,18 @@ export function initBandMuf({ desktop, dot, locator, ftButton, ftSearch, selectF
     new win.IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(dot);
     return {
         open, decorate,
+        openAircraft(row) {
+            toggleAir.checked=true;
+            const first=planes.find(item=>item.lat!=null);
+            const center=row || (first && {lat:first.lat,lon:first.lon});
+            open(adsbButton || dot,true,center);
+        },
+        updateAircraft(rows) {
+            planes=rows;
+            if (!dialog.open || !toggleAir.checked || !view?.project) return;
+            drawAir();
+            if (cursor) inspect(cursor.x,cursor.y);
+        },
         wantsDx: () => Boolean(dialog.open && dx.checked),
         updateFt(mode,stations) {
             ft.update(mode,stations);

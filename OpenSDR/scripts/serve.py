@@ -68,6 +68,10 @@ class Handler(SimpleHTTPRequestHandler):
 
     def send_head(self):
         path = unquote(urlsplit(self.path).path)
+        # Browser fordern das Symbol mitunter auch am Serverstamm an.
+        if path == '/favicon.ico':
+            self.path = '/OpenSDR/assets/logo.png' if (ROOT / 'OpenSDR/assets/logo.png').is_file() else '/assets/logo.png'
+            path = self.path
         target = (ROOT / path.lstrip('/')).resolve()
         if not target.is_relative_to(ROOT) or any(part.startswith('.') or part == 'node_modules' for part in Path(path).parts):
             self.send_error(404)

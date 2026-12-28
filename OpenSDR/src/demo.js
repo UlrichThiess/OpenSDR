@@ -1,3 +1,4 @@
+import { AdsbDemo } from './adsb/demo.js';
 import { DgnssDemo } from './dgnss/demo.js';
 import { Dcf77Demo } from './dcf77/demo.js';
 import { dcfFrequency } from './dcf77/decoder.js';
@@ -108,6 +109,12 @@ export class DemoSource {
             return { I, Q, frequency };
         }
         const mode = this.getMode();
+        if (mode === 'ADS-B') {
+            if (this.adsb?.rate!==this.rate || this.adsb.hz!==this.frequency) this.adsb=new AdsbDemo(this.rate,this.frequency);
+            this.adsb.read(I,Q);
+            return { I,Q,frequency:this.frequency };
+        }
+        this.adsb=null;
         if (mode === 'DGNSS') {
             this.dgnss ??= new DgnssDemo();
             this.dgnss.read(I,Q,this.rate,this.frequency);
