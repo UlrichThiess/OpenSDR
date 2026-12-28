@@ -1,3 +1,4 @@
+import { measureFsk } from './signal-fsk.js';
 import { signalSpectrum } from './signal-analysis.js';
 
 const utf8 = new TextEncoder();
@@ -104,7 +105,7 @@ async function waterfall(spectrum, seconds) {
     return new Uint8Array(await (await image.convertToBlob({type:'image/png'})).arrayBuffer());
 }
 
-export async function makeSignalReport(recording) {
+export async function makeSignalReport(recording, fsk = measureFsk(recording)) {
     const { count, audioCount, plan, config, gaps } = recording;
     if (!count && !audioCount) throw Error('empty');
     // Die Puffer sind fuer die maximale Dauer reserviert. Beim vorzeitigen
@@ -126,7 +127,7 @@ export async function makeSignalReport(recording) {
     if (Q) add('iq.wav',plan.rate,I,Q,'Baseband PCM16, L=I, R=Q. Center = frequencyHz');
     else if (plan.kiwi) add('audio.wav',plan.rate,I,null,'KiwiSDR mono PCM16 before local resampling and filtering. No IQ.');
     if (audioCount) add('audio.wav',config.audioHz,audio,null,'Demodulated mono PCM16 before output volume');
-    const info = { ...config, tracks, gapPositionsSamples:gaps, spectrum:{
+    const info = { ...config, tracks, gapPositionsSamples:gaps, fsk, spectrum:{
         input:Q ? 'iq.wav' : 'audio.wav', axis: Q ? 'offset from frequencyHz' : 'audio frequency',
         fft:2048, window:'Hann', binHz:spectrum.binHz, frames:spectrum.height, peaksRelativeToMeanSpectrumMax:spectrum.strongest
     }};

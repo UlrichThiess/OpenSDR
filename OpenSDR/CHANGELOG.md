@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.4 – Signalanalyse · 28. Dezember 2026
+
+Die **Signalanalyse** misst bei Zweiton-FSK automatisch Baudrate und Shift. Die Werte erscheinen nach der Aufnahme in der Meldung und zusammen mit beiden Frequenzen im Erklärungsfenster der Schaltfläche. Die ZIP-Datei enthält die Messwerte unabhängig vom gewählten RTTY-Profil.
+
 ## 2.7.0.3 – WFAX · 28. Dezember 2026
 
 **WFAX** empfängt Wetterkarten in einem eigenen Fenster mit Qualitätsanzeige, PNG-Export und Autospeichern. Die Radioskala markiert den Bereich zwischen Schwarz- und Weißton. Ein Klick in der Skala oder Senderliste stellt die USB-Empfangsfrequenz ein und aktiviert den Decoder. Die Taste **F** schaltet auf WFAX.

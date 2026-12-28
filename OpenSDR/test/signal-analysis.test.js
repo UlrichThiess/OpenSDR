@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { capturePlan, SignalRecording, signalSpectrum } from '../src/signal-analysis.js';
+import { analyzeFsk, measureFsk } from '../src/signal-fsk.js';
 import { signalWav, makeSignalReport } from '../src/signal-report.js';
 import { initSignalCapture } from '../src/signal-capture.js';
 import { initMessage } from '../src/message.js';
@@ -277,7 +278,8 @@ test('Der Link in der Meldung speichert dieselbe ZIP wie der automatische Downlo
     initSignalCapture({button,settings:()=>config,makeWorker:()=>worker,notify:initMessage(element,text,{})});
     button.click();
     button.click();
-    worker.onmessage({data:{zip:new Blob(['zip'])}});
+    worker.onmessage({data:{zip:new Blob(['zip']),fsk:{input:'audio.wav',baud:45.45,shiftHz:170,tonesHz:[515,685]}}});
+    assert.equal(text.textContent,'FSK · 45,45 Bd · Shift 170 Hz');
     assert.equal(element.hidden,false);
     assert.equal(text.link.textContent,'Herunterladen');
     assert.match(text.link.download,/^OpenSDR-7074000Hz-.*\.zip$/);
@@ -304,4 +306,88 @@ test('Ein einmaliger lokaler Download nach Abschluss, kein automatisches Wiederh
     assert.equal(downloads.length,1);
     assert.match(downloads[0],/^OpenSDR-7074000Hz-\d{8}T\d{6}Z\.zip$/);
     assert.ok(!capture.active);
+});
+
+// Synthetische Zweiton-FSK mit durchgehender Phase, reproduzierbarem
+// Rauschen und optionalem Startbit, fuenf Datenbits und 1,5 Stoppbits.
+function testFsk(rate,baud,shift,center,seconds,framed=false,noise=.15,complex=false) {
+    const I = new Float32Array(Math.floor(rate*seconds)), Q = complex ? new Float32Array(I.length) : null;
+    let seed = 420, phase = 0;
+    const random = ()=>((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    let next = 0, bit = 0, freq;
+    for (let i=0;i<I.length;i++) {
+        if (i>=next) {
+            const start = framed && bit%7===0, stop = framed && bit%7===6;
+            const high = stop || (!start && random()>.5);
+            freq = center+(high ? shift/2 : -shift/2);
+            bit++;
+            next += rate/baud*(stop ? 1.5 : 1);
+        }
+        phase += 2*Math.PI*freq/rate;
+        I[i] = Math.cos(phase)+noise*(random()-.5);
+        if (Q) Q[i] = Math.sin(phase)+noise*(random()-.5);
+    }
+    return {I,Q};
+}
+
+test('Signalanalyse misst unbekannte FSK trotz abweichendem RTTY-Profil und meldet das ZIP',async t=>{
+    const {ui,workers,current,capture,downloads,notices} = control();
+    const inputHz = 11998.93466;
+    Object.assign(current,{playing:true,source:'kiwi',inputHz,mode:'RTTY',rtty:{baud:500/11,shiftHz:170}});
+    ui.click();
+    capture.kiwi(new Float32Array(4000));
+    const {I} = testFsk(inputHz,220,337,598,5,false,.45);
+    for (let i=0;i<I.length;i+=512) capture.kiwi(I.subarray(i,i+512),i===0);
+    ui.click();
+    const {zip,fsk} = (await processCapture(t,workers[0])).at(-1);
+    const files = await entries(zip);
+    const info = JSON.parse(new TextDecoder().decode(files['signal.json']));
+    assert.deepEqual(info.rtty,current.rtty);
+    assert.deepEqual(info.gapPositionsSamples,[4000]);
+    assert.deepEqual(info.fsk,fsk);
+    assert.equal(info.tracks['audio.wav'].samples,I.length+4000);
+    assert.equal(fsk.input,'audio.wav');
+    assert.ok(Math.abs(fsk.baud-220)<.05 && Math.abs(fsk.shiftHz-337)<1);
+    assert.ok(Math.abs(fsk.tonesHz[0]-429.5)<1 && Math.abs(fsk.tonesHz[1]-766.5)<1);
+    assert.equal(downloads.length,1);
+    assert.match(notices.at(-1),/FSK · 2\d\d.* Bd · Shift .* Hz · ZIP erstellt/);
+    assert.match(ui.dataset.help,/Letzte Analyse · 7\.074\.000 Hz/);
+    assert.match(ui.dataset.help,/Audio · .* \/ .* Hz/);
+    ui.click();
+    workers[1].onmessage({data:{zip:true,fsk:null}});
+    assert.doesNotMatch(ui.dataset.help,/Letzte Analyse/);
+});
+
+test('Baudrate aus den Tonwechseln, einschliesslich halber Stoppbits und unbekannter Frequenzen',()=>{
+    for (const [baud,shift,center,framed] of [[50,85,600,true],[500/11,-170,2125,true],
+        [75,170,1550,true],[118.7,257.3,1032.3,false],[100,850,1700,false]]) {
+        const {I} = testFsk(12000,baud,shift,center,8,framed,.45);
+        const fsk = analyzeFsk(I,12000);
+        assert.ok(fsk && Math.abs(fsk.baud-baud)<.05 && Math.abs(fsk.shiftHz-Math.abs(shift))<1,JSON.stringify(fsk));
+    }
+});
+
+test('USB-Aufnahme misst Mono-Audio und ersatzweise die vorzeichenbehafteten I/Q-Abstaende',()=>{
+    const s = new SignalRecording({...config,inputHz:48000});
+    s.append(testFsk(48000,50,85,0,6,true,.1,true));
+    const iq = measureFsk(s);
+    assert.equal(iq.input,'iq.wav');
+    assert.equal(iq.baud,50);
+    assert.deepEqual(iq.tonesHz,[-42.5,42.5]);
+    s.append({audio:testFsk(config.audioHz,75,170,1200,5,true).I});
+    const result = measureFsk(s);
+    assert.equal(result.input,'audio.wav');
+    assert.ok(Math.abs(result.baud-75)<.05 && Math.abs(result.shiftHz-170)<1);
+});
+
+test('Keine Baudrate aus kurzen Aufnahmen, Rauschen, Dauertoenen oder einem festen Wechsel ableiten',()=>{
+    const rate = 12000;
+    let seed = 12;
+    const wave = f=>Float32Array.from({length:rate*4},(_,i)=>f(2*Math.PI*i/rate,i));
+    const noisy = wave(()=>((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)-.5);
+    for (const samples of [new Float32Array(rate*2),testFsk(rate,220,337,650,.7).I,noisy,
+        wave(t=>Math.sin(600*t)),wave(t=>Math.cos(515*t)+Math.cos(685*t)),
+        wave((t,i)=>Math.sin((Math.floor(i/240)%2 ? 750 : 1050)*t))]) {
+        assert.equal(analyzeFsk(samples,rate),null);
+    }
 });

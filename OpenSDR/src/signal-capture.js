@@ -1,18 +1,20 @@
-import { language } from './i18n.js';
+import { language, locale } from './i18n.js';
 
 const column = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels = {
     start:['Signalanalyse','Signal analysis','Analyse du signal','Analisi del segnale','Análisis de señal','Signaalanalyse','Analiza sygnału','Análise de sinal'],
     help:[
-        'Zeichnet bis zu 20 Sekunden zur Bestimmung der Betriebsart auf. Lokale ZIP-Datei mit I/Q-Daten, Spektrum und Ton, soweit verfügbar. KiwiSDR liefert nur Ton. Kein Upload. Ein zweiter Klick speichert die bisherige Aufnahme. Der Empfang läuft weiter.',
-        'Records up to 20 seconds to identify the modulation. Local ZIP with IQ, spectrum and audio where available. KiwiSDR supplies audio only. No upload. Click again to save the recording so far. Reception continues.',
-        'Enregistre jusqu’à 20 secondes pour identifier la modulation. ZIP local avec données I/Q, spectre et audio si disponible. KiwiSDR fournit uniquement le son. Aucun envoi. Un second clic sauvegarde la partie déjà enregistrée. La réception continue.',
-        'Registra fino a 20 secondi per identificare la modulazione. ZIP locale con dati I/Q, spettro e audio se disponibile. KiwiSDR fornisce solo audio. Nessun invio. Un secondo clic salva quanto registrato finora. La ricezione continua.',
-        'Graba hasta 20 segundos para identificar la modulación. ZIP local con datos I/Q, espectro y audio si está disponible. KiwiSDR solo proporciona audio. Sin envío. Otro clic guarda lo grabado hasta ese momento. La recepción continúa.',
-        'Neemt tot 20 seconden op om de modulatie te bepalen. Lokale ZIP met I/Q, spectrum en waar mogelijk audio. KiwiSDR levert alleen audio. Geen upload. Nogmaals klikken slaat de opname tot nu toe op. De ontvangst gaat door.',
-        'Nagrywa do 20 sekund w celu identyfikacji modulacji. Lokalny ZIP z danymi I/Q, widmem i dostępnym dźwiękiem. KiwiSDR dostarcza tylko dźwięk. Bez wysyłania. Ponowne kliknięcie zapisuje dotychczasowe nagranie. Odbiór trwa nadal.',
-        'Grava até 20 segundos para identificar a modulação. ZIP local com dados I/Q, espectro e áudio quando disponível. KiwiSDR fornece apenas áudio. Sem envio. Outro clique guarda o que já foi gravado. A receção continua.'
+        'Zeichnet bis zu 20 Sekunden zur Bestimmung der Betriebsart auf. Bei Zweiton-FSK werden Baudrate und Shift gemessen. Lokale ZIP-Datei mit I/Q-Daten, Spektrum und Ton, soweit verfügbar. KiwiSDR liefert nur Ton. Kein Upload. Ein zweiter Klick speichert die bisherige Aufnahme. Der Empfang läuft weiter.',
+        'Records up to 20 seconds to identify the modulation. Measures baud rate and shift for two-tone FSK. Local ZIP with IQ, spectrum and audio where available. KiwiSDR supplies audio only. No upload. Click again to save the recording so far. Reception continues.',
+        'Enregistre jusqu’à 20 secondes pour identifier la modulation. Mesure la vitesse en bauds et l’écart de fréquence en FSK à deux tons. ZIP local avec données I/Q, spectre et audio si disponible. KiwiSDR fournit uniquement le son. Aucun envoi. Un second clic sauvegarde la partie déjà enregistrée. La réception continue.',
+        'Registra fino a 20 secondi per identificare la modulazione. Misura la velocità in baud e lo shift per FSK a due toni. ZIP locale con dati I/Q, spettro e audio se disponibile. KiwiSDR fornisce solo audio. Nessun invio. Un secondo clic salva quanto registrato finora. La ricezione continua.',
+        'Graba hasta 20 segundos para identificar la modulación. Mide los baudios y la separación de frecuencias en FSK de dos tonos. ZIP local con datos I/Q, espectro y audio si está disponible. KiwiSDR solo proporciona audio. Sin envío. Otro clic guarda lo grabado hasta ese momento. La recepción continúa.',
+        'Neemt tot 20 seconden op om de modulatie te bepalen. Meet de baudrate en de shift bij tweetonige FSK. Lokale ZIP met I/Q, spectrum en waar mogelijk audio. KiwiSDR levert alleen audio. Geen upload. Nogmaals klikken slaat de opname tot nu toe op. De ontvangst gaat door.',
+        'Nagrywa do 20 sekund w celu identyfikacji modulacji. Dla dwutonowej FSK mierzy szybkość w bodach i odstęp między częstotliwościami. Lokalny ZIP z danymi I/Q, widmem i dostępnym dźwiękiem. KiwiSDR dostarcza tylko dźwięk. Bez wysyłania. Ponowne kliknięcie zapisuje dotychczasowe nagranie. Odbiór trwa nadal.',
+        'Grava até 20 segundos para identificar a modulação. Mede a taxa em baud e o desvio de frequência em FSK de dois tons. ZIP local com dados I/Q, espectro e áudio quando disponível. KiwiSDR fornece apenas áudio. Sem envio. Outro clique guarda o que já foi gravado. A receção continua.'
     ],
+    last:['Letzte Analyse','Last analysis','Dernière analyse','Ultima analisi','Último análisis','Laatste analyse','Ostatnia analiza','Última análise'],
+    shift:['Shift','Shift','Écart','Shift','Desplazamiento','Shift','Przesunięcie','Desvio'],
     finish:['Aufnahme stoppen und ZIP speichern. Der Empfang läuft weiter.','Stop recording and save the ZIP. Reception continues.','Arrêter l’enregistrement et sauvegarder le ZIP. La réception continue.','Interrompi la registrazione e salva lo ZIP. La ricezione continua.','Detener la grabación y guardar el ZIP. La recepción continúa.','Opname stoppen en ZIP opslaan. De ontvangst gaat door.','Zatrzymaj nagrywanie i zapisz ZIP. Odbiór trwa nadal.','Parar a gravação e guardar o ZIP. A receção continua.'],
     empty:['Noch keine Signaldaten für die Aufnahme empfangen.','No signal data received yet.','Aucune donnée de signal reçue.','Nessun dato del segnale ancora ricevuto.','Aún no se han recibido datos de señal.','Nog geen signaalgegevens ontvangen.','Nie odebrano jeszcze danych sygnału.','Ainda não foram recebidos dados do sinal.'],
     stopped:['Zuerst Empfang starten.','Start reception first.','Démarrer la réception.','Avviare la ricezione.','Iniciar la recepción.','Start eerst de ontvangst.','Najpierw włącz odbiór.','Iniciar a receção.'],
@@ -38,12 +40,12 @@ function download(zip,name) {
 }
 
 export function initSignalCapture({ button, settings, makeWorker, notify, save = download }) {
-    let job = null;
+    let job = null, lastAnalysis = '';
     const recording = () => Boolean(job && !job.finishing);
     const reset = () => {
         button.disabled = false;
         button.textContent = label('start');
-        button.dataset.help = label('help');
+        button.dataset.help = lastAnalysis+label('help');
         button.setAttribute('aria-pressed','false');
     };
     button.dataset.label = label('start');
@@ -110,12 +112,22 @@ export function initSignalCapture({ button, settings, makeWorker, notify, save =
                 if (data.empty) return stop('empty');
                 if (data.zip) {
                     const name = 'OpenSDR-'+config.frequencyHz+'Hz-'+config.utc.slice(0,19).replace(/[-:]/g,'')+'Z.zip';
+                    const { fsk } = data;
+                    let result = '';
+                    lastAnalysis = '';
+                    if (fsk) {
+                        const number = new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format;
+                        result = 'FSK · '+number(fsk.baud)+' Bd · '+label('shift')+' '+number(fsk.shiftHz)+' Hz';
+                        const axis = fsk.input==='iq.wav' ? 'I/Q Δf' : 'Audio';
+                        lastAnalysis = label('last')+' · '+number(config.frequencyHz)+' Hz\n'+result+
+                            '\n'+axis+' · '+fsk.tonesHz.map(number).join(' / ')+' Hz\n\n';
+                    }
                     stop();
                     try {
                         // Browser koennen automatische Downloads ohne Fehler unterdruecken.
                         const link = save(data.zip,name);
-                        if (link && notify.withLink) notify.withLink(label('ready'),link);
-                        else notify(label('ready'));
+                        if (link && notify.withLink) notify.withLink(result || label('ready'),link);
+                        else notify(result ? result+' · '+label('ready') : label('ready'));
                     } catch (error) { failure(error.message,config); }
                     return;
                 }
