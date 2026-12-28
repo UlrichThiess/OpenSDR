@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.6.1.11 – Fluggesellschaften in einer Liste · 28. Dezember 2026
+
+- Alle 5.420 Betreiberkennungen lassen sich ohne Seitenwechsel durchscrollen. Die Kopfzeile zeigt die Trefferzahl. OpenSDR erstellt nur die sichtbaren Zeilen und einen kleinen Vorrat für das Scrollen.
+
 ## 2.6.1.10 – Pfad bei ADS-B manuell schalten · 28. Dezember 2026
 
 - Beim Einschalten von ADS-B werden SP und LP einmalig ausgeblendet. **Pfad** bleibt bedienbar. Neue Meldungen und die Wahl eines anderen Flugzeugs behalten die manuelle Einstellung bei. Nach dem Ausschalten von ADS-B oder Schließen der Weltkarte gilt wieder die vorherige Einstellung.

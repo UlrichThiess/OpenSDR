@@ -617,12 +617,12 @@ main { padding: 6px 0; min-width: 0; }
 #adsb-directory:not([hidden]) { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 11px; }
 #adsb-filter { margin: 0 6px 5px; background: #1b2b3b; border: 1px solid #394d60; color: #e5f1f8; padding: 5px 7px; border-radius: 5px; font-size: 12px; }
 .adsb-company { display: grid; grid-template-columns: 39px 36px 1fr; gap: 4px; padding: 5px 7px; background: #213449; overflow-wrap: anywhere; }
-#adsb-companies { min-height: 0; overflow: auto; flex: 1; scrollbar-width: thin; }
-#adsb-companies .adsb-company { background: transparent; color: #ddeaf5; border-bottom: 1px solid #253747; }
+#adsb-directory > .adsb-company { grid-template-columns: 39px 36px 1fr auto; align-items: center; }
+#adsb-company-count { color: #b7cbdc; }
+#adsb-companies { min-height: 0; overflow: auto; overflow-anchor: none; flex: 1; scrollbar-width: thin; }
+#adsb-companies .adsb-company { background: transparent; color: #ddeaf5; border-bottom: 1px solid #253747; align-items: center; }
+#adsb-companies .adsb-company span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #adsb-companies .adsb-company:hover { background: #2a4258; }
-.adsb-pages { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px; }
-.adsb-pages button { border: 0; padding: 0 10px; background: #213449; border-radius: 4px; font-size: 19px; color: #93d6ff; }
-.adsb-pages button:disabled { opacity: .4; }
 #adsb-map:disabled { opacity: .35; }
 .adsb-table { min-height: 0; overflow: auto; scrollbar-width: thin; }
 .adsb-row { display: grid; grid-template-columns: minmax(62px,1fr) 55px 28px 33px 30px; gap: 3px; min-width: 230px; width: 100%; padding: 6px 5px; font-size: 11px; line-height: 1.4; text-align: right; }

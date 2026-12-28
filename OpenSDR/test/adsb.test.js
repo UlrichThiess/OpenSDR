@@ -6,7 +6,7 @@ import { demoBurst } from '../src/adsb/demo.js';
 import { AdsbDecoder } from '../src/adsb/decoder.js';
 import { DemoSource } from '../src/demo.js';
 import { aircraftInfo, compareFlights, initAdsb } from '../src/adsb/view.js';
-import { airlineLabel, airlineSearch } from '../src/adsb/directory.js';
+import { airlineLabel, airlineSearch, initDirectory } from '../src/adsb/directory.js';
 import { SymbolQuality } from '../src/adsb/quality.js';
 import { aircraftMarkers, mapAircraft } from '../src/adsb/map.js';
 import { mapView } from '../src/muf-map.js';
@@ -169,10 +169,14 @@ test('Bodenpositionen am Aequator brauchen einen nahen Standort, auch auf der an
     near(fix.lat,.15); near(fix.lon,-90);
 });
 
-test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspaetete Meldungen',t=>{
-    t.mock.timers.enable({apis:['setInterval','Date'],now:1000});
+function adsbElements() {
     class Element extends EventTarget {
         dataset={};
+        scrollTop=0;
+        clientHeight=156;
+        value='';
+        focus() {}
+        replaceChildren(...items) { this.children=items; }
         ownerDocument={createElement:()=>new Element()};
         children=[];
         classList={toggle(){}};
@@ -193,12 +197,53 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
             el.remove=()=>{ this.children=this.children.filter(child=>child!==el); };
         }
     }
-    const elements=new Map(),workers=[],opened=[];
-    let visible=0, layer, receiving;
+    const elements=new Map();
     function $(id) {
         if (!elements.has(id)) elements.set(id,new Element());
         return elements.get(id);
     }
+    return $;
+}
+
+test('Fluggesellschaften scrollen ohne Seitengrenzen, filtern und bleiben auf wenige Zeilen begrenzt',()=>{
+    const $=adsbElements();
+    initDirectory($);
+    const list=$('adsb-companies'), content=$('adsb-company-rows'), filter=$('adsb-filter');
+    const rows=airlineSearch('');
+    $('adsb-airlines').dispatchEvent(new Event('click'));
+    const codes=()=>content.children.map(row=>row.children[0].textContent);
+    const scroll=top=>{ list.scrollTop=top; list.dispatchEvent(new Event('scroll')); };
+    const search=value=>{ filter.value=value; filter.dispatchEvent(new Event('input')); };
+    const esc=()=> $('adsb-directory').dispatchEvent(Object.assign(new Event('keydown'),{key:'Escape'}));
+    assert.equal(codes()[0],rows[0].icao);
+    assert.ok(content.children.length<50);
+    const height=parseInt(content.firstElementChild.style.height);
+    assert.equal(parseInt(content.style.height),rows.length*height);
+    scroll(48*height);
+    const offset=parseInt(content.style.paddingTop)/height;
+    assert.deepEqual(codes().slice(48-offset,54-offset),rows.slice(48,54).map(r=>r.icao));
+    scroll(rows.length*height-list.clientHeight);
+    assert.equal(codes().at(-1),rows.at(-1).icao);
+    assert.ok(content.children.length<50);
+    search('dlh deutschland');
+    assert.equal(list.scrollTop,0);
+    assert.deepEqual(codes(),['DLH']);
+    assert.equal($('adsb-company-count').textContent,'1');
+    search('dlh schweiz');
+    assert.deepEqual(codes(),[]);
+    assert.equal(content.style.height,'0px');
+    esc();
+    assert.equal(codes()[0],rows[0].icao);
+    assert.equal($('adsb-directory').hidden,false);
+    esc();
+    assert.equal($('adsb-directory').hidden,true);
+    assert.equal($('adsb-table').hidden,false);
+});
+
+test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspaetete Meldungen',t=>{
+    t.mock.timers.enable({apis:['setInterval','Date'],now:1000});
+    const $=adsbElements(),workers=[],opened=[];
+    let visible=0, layer, receiving;
     let demo=false, details;
     const queries=[];
     const metadata={lookup:id=>queries.push(id),peek:id=>id==='40621D' ? details : undefined};

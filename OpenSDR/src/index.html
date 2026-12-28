@@ -403,9 +403,10 @@
         </div>
         <div id="adsb-directory" hidden>
           <input type="search" id="adsb-filter" autocomplete="off" spellcheck="false">
-          <div class="adsb-company"><span>ICAO</span><span>IATA</span><span id="adsb-company-name"></span></div>
-          <div id="adsb-companies"></div>
-          <div class="adsb-pages"><button type="button" id="adsb-back">‹</button><output id="adsb-page"></output><button type="button" id="adsb-next">›</button></div>
+          <div class="adsb-company"><span>ICAO</span><span>IATA</span><span id="adsb-company-name"></span><output id="adsb-company-count" for="adsb-filter"></output></div>
+          <div id="adsb-companies" role="list" aria-labelledby="adsb-company-name" tabindex="0">
+            <div id="adsb-company-rows" role="presentation"></div>
+          </div>
         </div>
         <div class="adsb-table" id="adsb-table">
           <div class="adsb-row adsb-head" role="row">

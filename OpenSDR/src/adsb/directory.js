@@ -3,8 +3,6 @@ import { language, locale } from '../i18n.js';
 
 const lang=['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const title=['Fluggesellschaften','Airlines','Compagnies aériennes','Compagnie aeree','Aerolíneas','Luchtvaartmaatschappijen','Linie lotnicze','Companhias aéreas'][lang];
-const previous=['Zurück','Previous','Précédent','Indietro','Anterior','Vorige','Wstecz','Anterior'][lang];
-const next=['Weiter','Next','Suivant','Avanti','Siguiente','Volgende','Dalej','Seguinte'][lang];
 // Eine Flugkennung kann auch eine Registrierung oder ein taktisches Rufzeichen sein.
 export function airlineLabel(call='') {
     const match=/^([A-Z]{3}) *[0-9][A-Z0-9]{0,3}$/.exec(call);
@@ -34,52 +32,70 @@ export function airlineSearch(text) {
 
 export function initDirectory($) {
     const toggle=$('adsb-airlines'), table=$('adsb-table'), directory=$('adsb-directory');
-    const filter=$('adsb-filter'), list=$('adsb-companies'), back=$('adsb-back'), forward=$('adsb-next');
-    const label=(el,s)=>el.setAttribute('aria-label',el.dataset.help=s);
-    label(toggle,title);
-    label(back,previous);
-    label(forward,next);
+    const filter=$('adsb-filter'), list=$('adsb-companies'), content=$('adsb-company-rows');
+    toggle.setAttribute('aria-label',toggle.dataset.help=title);
     $('adsb-company-name').textContent=title;
     filter.placeholder='ICAO · IATA · '+title;
     filter.setAttribute('aria-label',title);
-    const size=50;
-    let offset=0;
-    function page() {
-        const rows=airlineSearch(filter.value);
-        list.replaceChildren();
+
+    // Die volle Hoehe bestimmt den Scrollbalken. Nur der sichtbare Ausschnitt
+    // und ein kleiner Puffer werden beim Scrollen in die Seite eingesetzt.
+    const height=26, buffer=6;
+    let rows=[], first, end;
+    function render() {
+        if (directory.hidden) return;
+        const top=Math.max(0,Math.floor(list.scrollTop/height));
+        const start=Math.max(0,top-top%buffer-buffer);
+        const limit=Math.min(rows.length,start+Math.ceil(list.clientHeight/height)+3*buffer);
+        if (first===start && end===limit) return;
+        first=start;
+        end=limit;
         const doc=list.ownerDocument;
-        for (const {icao,iata,name,country} of rows.slice(offset,offset+size)) {
+        const items=[];
+        for (let i=first;i<end;i++) {
+            const {icao,iata,name,country}=rows[i];
             const row=doc.createElement('div');
             row.className='adsb-company';
-            for (const value of [icao,iata || '—',labelFor(name,country)]) {
+            row.style.height=height+'px';
+            row.setAttribute('role','listitem');
+            row.setAttribute('aria-posinset',String(i+1));
+            row.setAttribute('aria-setsize',String(rows.length));
+            row.dataset.help=labelFor(name,country);
+            for (const value of [icao,iata || '—',row.dataset.help]) {
                 const span=doc.createElement('span');
                 span.textContent=value;
                 row.append(span);
             }
-            list.append(row);
+            items.push(row);
         }
+        content.style.paddingTop=first*height+'px';
+        content.replaceChildren(...items);
+    }
+    function search() {
+        rows=airlineSearch(filter.value);
+        $('adsb-company-count').textContent=rows.length.toLocaleString(locale);
         list.scrollTop=0;
-        back.disabled=!offset;
-        forward.disabled=offset+size>=rows.length;
-        $('adsb-page').textContent=rows.length ? (offset+1)+'–'+Math.min(offset+size,rows.length)+' / '+rows.length : '0';
+        content.style.height=rows.length*height+'px';
+        first=undefined;
+        render();
     }
     function show(open) {
         directory.hidden=!open;
         table.hidden=open;
         toggle.setAttribute('aria-expanded',String(open));
-        if (open) { page(); filter.focus(); }
+        if (open) { search(); filter.focus(); }
     }
+    list.addEventListener('scroll',render,{passive:true});
+    if (typeof ResizeObserver==='function') new ResizeObserver(render).observe(list);
     toggle.addEventListener('click',()=>show(directory.hidden));
-    filter.addEventListener('input',()=>{ offset=0; page(); });
+    filter.addEventListener('input',search);
     directory.addEventListener('keydown',event=>{
         if (event.key!=='Escape') return;
         event.preventDefault();
         event.stopPropagation();
-        if (filter.value) { filter.value=''; offset=0; page(); }
+        if (filter.value) { filter.value=''; search(); }
         else { show(false); toggle.focus(); }
     });
-    back.addEventListener('click',()=>{ offset=Math.max(0,offset-size); page(); });
-    forward.addEventListener('click',()=>{ offset+=size; page(); });
     show(false);
     return ()=>show(false);
 }
