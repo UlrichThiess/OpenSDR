@@ -1,4 +1,5 @@
 import { aircraftInfo } from './view.js';
+import { drawRoute } from '../muf-map.js';
 
 // Die Weltkarte verwendet eine laengentreue x-Achse pro Breitengrad.
 // Die Ostkomponente des Kurses deshalb auf die Projektion umrechnen.
@@ -13,6 +14,29 @@ export function aircraftMarkers(rows,view,selected) {
         points.push({x,y,row,angle,selected:row.id===selected});
     }
     return points.sort((a,b)=>Number(b.selected)-Number(a.selected));
+}
+
+function drawTrail(ctx,view,trail,selected) {
+    drawRoute(ctx,view,trail,{
+        greatCircle:false, color:selected ? '#ffffff' : '#48efffb0', width:selected ? 2 : 1.2
+    });
+    // Nur an Messpunkten verdicken. Dichte Punkte beim Herauszoomen
+    // zusammenfassen, damit die Linie zwischen ihnen erkennbar bleibt.
+    const radius=selected ? 1.8 : 1.3, spacing=2*radius+2;
+    let lastX, lastY;
+    ctx.fillStyle=selected ? '#fff' : '#48efff';
+    ctx.beginPath();
+    // Die juengste Position zeigt bereits das Flugzeugsymbol.
+    for (let i=trail.length-2;i>=0;i--) {
+        const {lat,lon}=trail[i];
+        const [x,y]=view.project(lat,lon);
+        if (x<0 || y<0 || x>view.width || y>view.height) continue;
+        if (lastX!=null && (x-lastX)**2+(y-lastY)**2<spacing**2) continue;
+        ctx.moveTo(x+radius,y);
+        ctx.arc(x,y,radius,0,2*Math.PI);
+        lastX=x; lastY=y;
+    }
+    ctx.fill();
 }
 
 export function mapAircraft(canvas,tip,onInspect) {
@@ -49,22 +73,10 @@ export function mapAircraft(canvas,tip,onInspect) {
         ctx.clearRect(0,0,width,height);
         ctx.font='600 12px system-ui';
         ctx.textBaseline='middle';
-        // Nur aufgezeichnete Positionen markieren. Das Flugzeugsymbol steht
-        // bereits auf dem letzten Punkt. Kein Linienzug ueber Empfangsluecken.
+        // Nur empfangene Positionen verbinden, die ausgewaehlte Spur zuletzt.
         for (let i=markers.length-1;i>=0;i--) {
-            const {row:{trail},selected}=markers[i];
-            if (!trail || trail.length<2) continue;
-            const radius=selected ? 2 : 1.4;
-            ctx.fillStyle=selected ? '#ffffff' : '#48efffd0';
-            ctx.beginPath();
-            for (let j=0;j<trail.length-1;j++) {
-                const {lat,lon}=trail[j];
-                const [x,y]=view.project(lat,lon);
-                if (x<0 || y<0 || x>width || y>height) continue;
-                ctx.moveTo(x+radius,y);
-                ctx.arc(x,y,radius,0,2*Math.PI);
-            }
-            ctx.fill();
+            const {row,selected}=markers[i];
+            if (row.trail?.length>1) drawTrail(ctx,view,row.trail,selected);
         }
         const boxes=markers.map(({x,y})=>({left:x-9,right:x+9,top:y-9,bottom:y+9}));
         for (const point of markers) {

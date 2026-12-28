@@ -352,7 +352,7 @@ test('Signalqualitaet stammt aus den I/Q-Samples und verfaellt nach fuenf Sekund
     assert.equal(meter.read(6000).percent,null);
 });
 
-test('Flugspur folgt nur neuen Messpunkten, begrenzt die Historie und trennt Luecken',()=>{
+test('Flugspur bleibt zeitlich begrenzt, trennt Spruenge und verbindet plausible Positionen nach Luecken',()=>{
     const traffic=new Aircraft(),address='ABCDEF';
     function sample(at,lon) {
         traffic.receive({address,lat:48,lon},at);
@@ -366,8 +366,8 @@ test('Flugspur folgt nur neuen Messpunkten, begrenzt die Historie und trennt Lue
     assert.ok(trail.length<=362 && trail.length>=350);
     assert.equal(trail.at(-1).at,1999000);
     assert.equal(sample(2000000,122).length,1);
-    assert.equal(sample(2040000,122.001).length,1);
-    assert.equal(sample(2041000,122.002).length,2);
+    assert.equal(sample(2040000,122.001).length,2);
+    assert.equal(sample(2041000,122.002).length,3);
     assert.equal(traffic.snapshot(2072000)[0].trail,undefined);
 });
 
@@ -387,20 +387,66 @@ test('Nur Positionsmeldungen aendern die Spur, andere Meldungen halten nur die L
     assert.deepEqual(traffic.snapshot(115001),[]);
 });
 
-test('Die Weltkarte zeichnet nur gespeicherte Messpunkte, auch an der Datumsgrenze',()=>{
-    const trail=[{lat:1,lon:179.98,at:0},{lat:1,lon:179.999,at:10000},{lat:1,lon:-179.999,at:20000}];
-    const flights=[{id:'D',...trail.at(-1),trail,speed:400}];
-    const view=mapView(720,360,{lat:0,lon:0},1);
-    const dots=[],lines=[],symbols=[];
-    const ctx=new Proxy({measureText:()=>({width:8}),lineTo:(x,y)=>lines.push([x,y]),
-        arc:(x,y)=>{ if (!symbols.length) dots.push([x,y]); },translate:(x,y)=>symbols.push([x,y])},
-        {get:(target,key)=>target[key]||(()=>{})});
+test('Die letzte Position vor einer Luecke bleibt erhalten, bis der Eintrag ablaeuft',()=>{
+    const traffic=new Aircraft(),address='ABCDEF';
+    const sample=(at,lon)=>traffic.receive({address,lat:48,lon},at);
+    sample(0,7);
+    sample(1000,7.001);
+    assert.equal(traffic.snapshot(32000)[0].trail,undefined);
+    traffic.receive({address,speed:370,track:90},40000);
+    assert.equal(traffic.snapshot(40000)[0].lat,undefined);
+    sample(50000,7.12);
+    sample(51000,7.121);
+    const [row]=traffic.snapshot(51000);
+    assert.deepEqual(row.trail.map(p=>[p.at,p.lon]),[[0,7],[1000,7.001],[50000,7.12],[51000,7.121]]);
+    assert.equal(row.lon,7.121);
+    assert.deepEqual(traffic.snapshot(141001),[]);
+    sample(145000,7.32);
+    assert.equal(traffic.snapshot(145000)[0].trail.length,1);
+});
+
+function flightDrawing(trail,view,selected) {
+    const path=[],symbols=[],dots=[];
+    let active=[];
+    const ctx=new Proxy({
+        measureText:()=>({width:8}),beginPath:()=>{ active=[]; },
+        moveTo:(x,y)=>active.push(['m',x,y]),lineTo:(x,y)=>active.push(['l',x,y]),
+        stroke:()=>{ if (!symbols.length && !path.length) path.push(...active); },
+        arc:(x,y,r)=>{ if (!symbols.length) dots.push([x,y,r]); },
+        translate:(x,y)=>symbols.push([x,y])
+    },{get:(target,key)=>target[key]||(()=>{})});
     const canvas={getContext:()=>ctx}, layer=mapAircraft(canvas,{style:{}});
-    layer.draw(view,1,flights,true);
-    // Die letzte Position traegt das Symbol im lokalen Koordinatensystem.
-    assert.deepEqual(dots,trail.slice(0,-1).map(p=>view.project(p.lat,p.lon)));
-    assert.deepEqual(symbols,[view.project(flights[0].lat,flights[0].lon)]);
-    assert.deepEqual(lines,[]);
+    const flights=[{id:'D',...trail.at(-1),trail,speed:400}];
+    layer.draw(view,1,flights,true,selected);
     layer.draw(view,1,flights,false);
     assert.ok(canvas.hidden);
+    return {path,symbols,dots};
+}
+
+test('Die Flugspur verbindet und markiert nur gemeldete Positionen, auch nach einer Luecke',()=>{
+    const trail=[{lat:48,lon:7,at:0},{lat:48.01,lon:7.01,at:5000},{lat:48.02,lon:7.1,at:45000}];
+    const view=mapView(720,360,{lat:48,lon:7},256);
+    const points=trail.map(p=>view.project(p.lat,p.lon));
+    for (const selected of [undefined,'D']) {
+        const {path,symbols,dots}=flightDrawing(trail,view,selected);
+        assert.deepEqual(path,points.map((p,i)=>[i?'l':'m',...p]));
+        assert.deepEqual(symbols,[points.at(-1)]);
+        assert.deepEqual(dots.map(([x,y])=>[x,y]),[points[1],points[0]]);
+        assert.ok(dots.every(([, ,r])=>r>1 && r<2));
+    }
+    const overview=mapView(720,360,{lat:48,lon:7},16);
+    const small=flightDrawing(trail,overview);
+    assert.equal(small.path.length,3);
+    assert.equal(small.dots.length,1);
+    assert.deepEqual(small.dots[0].slice(0,2),overview.project(48.01,7.01));
+    assert.deepEqual(flightDrawing(trail.slice(0,1),view).dots,[]);
+});
+
+test('Die ADS-B-Spur bricht am Kartenrand um und erfindet keine Polposition',()=>{
+    const view=mapView(720,360,{lat:0,lon:0},1);
+    const {path}=flightDrawing([{lat:0,lon:179.999},{lat:0,lon:-179.999}],view);
+    assert.deepEqual(path.map(p=>p[0]),['m','l','m','l']);
+    assert.ok(Math.abs(path[0][1]-path[1][1])<1 && Math.abs(path[2][1]-path[3][1])<1);
+    const polar=flightDrawing([{lat:89.999,lon:0},{lat:89.999,lon:100}],view);
+    assert.deepEqual(polar.path,[['m',...view.project(89.999,0)],['l',...view.project(89.999,100)]]);
 });

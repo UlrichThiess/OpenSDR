@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.6.1.8 – ADS-B-Flugspuren über Empfangslücken hinweg · 28. Dezember 2026
+
+- Die Weltkarte verbindet wieder tatsächlich empfangene Positionen. Kleine Verdickungen auf der Linie markieren die Messpunkte. Das Flugzeugsymbol bleibt bis zur nächsten Positionsmeldung oder dem Ausblenden am letzten bekannten Ort.
+- Bleibt ein Flugzeug in der Liste, setzt die nächste plausible Position die Spur auch nach mehr als 30 Sekunden ohne Positionsmeldung fort. Mit dem Listeneintrag verfällt die Spur.
+
 ## 2.6.1.7 – ADS-B-Flugspur aus Positionspunkten · 28. Dezember 2026
 
 - Die Weltkarte zeigt die gespeicherten ADS-B-Positionen als einzelne Punkte. Das Flugzeugsymbol bleibt an der letzten empfangenen Position. Auch bei Empfangslücken und an der Datumsgrenze entfallen Verbindungslinien.

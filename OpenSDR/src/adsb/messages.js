@@ -118,20 +118,25 @@ export function extendedSquitter(data) {
     return row;
 }
 
-// Hoechstens eine empfangene Position je 5 s plus die aktuelle Position.
-// Nach laengeren Luecken oder Spruengen eine neue Punktspur beginnen.
+function trimTrail(trail,now) {
+    while (trail.length && now-trail[0].at>1800000) trail.shift();
+}
+
+// Bei laufendem Empfang etwa eine Position je 5 s plus die aktuelle Position.
+// Nach einer Empfangsluecke den Ortswechsel anhand der verstrichenen Zeit pruefen.
 function fix(row,{lat,lon},at) {
     const trail=row.trail ??= [];
     const prev=trail.at(-1), age=at-row.fix;
     if (prev) {
         const km=111.2*Math.hypot(lat-prev.lat,wrap(lon-prev.lon)*Math.cos(lat*deg));
-        if (age>30000 || age<0 || km>1+age*.0012) trail.length=0;
+        if (age<0 || km>1+age*.0012) trail.length=0;
     }
     Object.assign(row,{lat,lon,fix:at});
-    while (trail.length && at-trail[0].at>1800000) trail.shift();
+    trimTrail(trail,at);
     const last=trail.at(-1);
     if (last && last.lat===lat && last.lon===lon) return;
-    if (trail.length>1 && last.at-trail.at(-2).at<5000) trail.pop();
+    // Den letzten Punkt vor einer Luecke nicht durch den ersten danach ersetzen.
+    if (trail.length>1 && age<5000 && last.at-trail.at(-2).at<5000) trail.pop();
     trail.push({lat,lon,at});
 }
 
@@ -166,8 +171,11 @@ export class Aircraft {
         const result=[];
         for (const [id,row] of this.rows) {
             if (now-row.last>90000) { this.rows.delete(id); continue; }
-            if (now-row.fix>30000) { delete row.lat; delete row.lon; delete row.trail; }
             const {odd,even,...item}=row;
+            // Alte Positionen nur in der Ansicht ausblenden. Die gespeicherten
+            // Punkte koennen bei der naechsten Positionsmeldung wieder erscheinen.
+            if (row.trail) trimTrail(row.trail,now);
+            if (now-row.fix>30000) { delete item.lat; delete item.lon; delete item.trail; }
             result.push(item);
         }
         return result.sort((a,b)=>b.last-a.last || a.id.localeCompare(b.id));

@@ -214,7 +214,7 @@ export function drawDayNight(ctx, view, sun) {
 
 // Die Naht verschiebt sich mit dem Mittelmeridian der Karte. Beim Uebertritt
 // beide Randstuecke zeichnen und die Kartenmitte frei lassen.
-export function drawRoute(ctx, view, points, { dashed = false, color = '#ffe684', width = 1.15 } = {}) {
+export function drawRoute(ctx, view, points, { dashed = false, color = '#ffe684', width = 1.15, greatCircle = true } = {}) {
     if (!points.length) return;
     ctx.save();
     if (dashed) ctx.setLineDash([6, 4]);
@@ -226,7 +226,7 @@ export function drawRoute(ctx, view, points, { dashed = false, color = '#ffe684'
         else {
             const dx = x - previous.x;
             const shift = Math.round(dx / view.w) * view.w;
-            if (Math.abs(dx-shift) > view.w / 4) {
+            if (greatCircle && Math.abs(dx-shift) > view.w / 4) {
                 // Ein Grosskreis ueber einen Pol wechselt dort den Meridian.
                 const pole = view.project(point.lat < 0 ? -90 : 90, 0)[1];
                 ctx.lineTo(previous.x,pole);
