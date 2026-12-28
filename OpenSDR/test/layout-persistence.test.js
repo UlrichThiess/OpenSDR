@@ -968,7 +968,7 @@ test('Maus aktiviert nur beim Eintritt in Tab und Popup das betreffende Fenster'
     });
 });
 
-test('Mit Chrome-Erweiterung wird die Wartezeit nicht durch einen sofortigen Fokuswechsel umgangen',()=>{
+test('Bei verbundener Chrome-Erweiterung erfolgt kein doppelter Fokuswechsel',()=>{
     fixture(memory(),state=>{
         const opened = desktopFixture(state);
         mouseDrag(state,'main','spectrum').fire('pointerup',{buttons:0,clientX:-7});
@@ -984,6 +984,45 @@ test('Mit Chrome-Erweiterung wird die Wartezeit nicht durch einen sofortigen Fok
         delete win.document.documentElement.dataset.opensdrFocus;
         win.fire('pointerover',event);
         assert.equal(calls,1);
+    });
+});
+
+test('Neuladen der Erweiterung verbindet beide offenen Fenster ohne Neuladen des Empfaengers',()=>{
+    fixture(memory(),state=>{
+        const opened=desktopFixture(state);
+        mouseDrag(state,'main','spectrum').fire('pointerup',{buttons:0,clientX:-7});
+        const child=opened[0].child;
+        state.window.document=state.root;
+        const windows=[state.window,child];
+        for (const win of windows) {
+            win.location={href:'http://127.0.0.1:4173/OpenSDR/'+(win===child?'desktop':'index')+'.html'};
+            const doc=win.document;
+            doc.documentElement.dataset={opensdrFocus:'extension'};
+            doc.createElement=tag=>new Element(tag);
+            doc.dispatchEvent=event=>{
+                assert.equal(event.type,'opensdr-focus-check');
+                assert.equal(event.cancelable,true);
+                return false;
+            };
+        }
+        // 1.2.0 antwortet nur im Hauptfenster.
+        child.document.dispatchEvent=()=>true;
+        state.window.fire('focus');
+        for (const win of windows) {
+            assert.equal(win.document.documentElement.dataset.opensdrFocus,'extension');
+            assert.equal(win.document.getElementById('opensdr-focus-frame'),null);
+            win.document.dispatchEvent=()=>true;
+        }
+        child.fire('focus');
+        for (const win of windows) {
+            const doc=win.document;
+            const frame=doc.getElementById('opensdr-focus-frame');
+            assert.equal(frame.src,'http://127.0.0.1:4173/OpenSDR/focus.html');
+            assert.equal(frame.hidden,true);
+            assert.equal(doc.documentElement.dataset.opensdrFocus,undefined);
+            win.fire('focus');
+            assert.equal(doc.getElementById('opensdr-focus-frame'),frame);
+        }
     });
 });
 

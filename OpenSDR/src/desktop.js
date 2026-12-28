@@ -222,6 +222,34 @@ function desktopReady(child) {
 // Nur einmal je Eintritt anfordern, auch wenn der Browser den Fokus verweigert.
 function wireWindowFocus(windows) {
     let hovered;
+    // Beim Neuladen der Erweiterung verlieren auch laufende Empfaenger
+    // ihre Inhaltsskripte. Die DOM-Markierung allein bleibt dabei erhalten.
+    function connected(win) {
+        const doc = win.document;
+        const data = doc.documentElement?.dataset;
+        if (data?.opensdrFocus !== 'extension') return false;
+        if (!/^https?:/.test(win.location?.href)) return true;
+        if (!doc.dispatchEvent(new Event('opensdr-focus-check',{cancelable:true}))) return true;
+        // Bis 1.2.0 antwortet nur das Hauptfenster. Solange es die alte
+        // Version bestaetigt, auch deren Popup-Markierung beibehalten.
+        if (win !== window && !data.opensdrFocusCheck) {
+            const main = window.document;
+            if (main.documentElement.dataset?.opensdrFocus === 'extension' &&
+                !main.documentElement.dataset.opensdrFocusCheck &&
+                !main.dispatchEvent(new Event('opensdr-focus-check',{cancelable:true}))) return true;
+        }
+        // Nur einmal je abgerissener Verbindung, nie bei normalem Betrieb
+        // ohne Erweiterung. Hauptfenster und Popups behalten ihren Inhalt.
+        delete data.opensdrFocus;
+        delete data.opensdrFocusCheck;
+        const frame = doc.createElement('iframe');
+        frame.hidden = true;
+        frame.id = 'opensdr-focus-frame';
+        frame.src = new URL('focus.html',win.location.href).href;
+        doc.getElementById(frame.id)?.remove();
+        doc.body.append(frame);
+        return false;
+    }
     function leave(win) {
         if (win === hovered) hovered = null;
     }
@@ -234,10 +262,20 @@ function wireWindowFocus(windows) {
         if (!windows.size || !win || win === hovered || event.buttons || event.pointerType !== 'mouse') return;
         if (event.type === 'pointerover' && event.relatedTarget) return;
         hovered = win;
-        // Die optionale Erweiterung prueft den Eintritt nach kurzer Wartezeit.
-        // Ein sofortiges focus() wuerde schon beim Ueberqueren ausloesen.
-        if (win.document.documentElement?.dataset?.opensdrFocus !== 'extension') activate(win);
+        // Bei verbundener Erweiterung den Fokus nur einmal anfordern.
+        if (!connected(win)) activate(win);
     }
+    // Nach Rueckkehr aus der Erweiterungsverwaltung alle bereits geoeffneten
+    // Ansichten verbinden, bevor der Zeiger das naechste Fenster erreicht.
+    function reconnect() {
+        if (!windows.size) return;
+        connected(window);
+        for (const {child} of windows.values()) if (!child.closed) connected(child);
+    }
+    workspaceOn(window,'focus',reconnect);
+    document.addEventListener('visibilitychange',()=>{
+        if (!document.hidden) reconnect();
+    });
     workspaceOn(window,'pointerover',enter,true);
     workspaceOn(window,'pointermove',enter,true);
     workspaceOn(window,'pointerout',event=>{

@@ -24,7 +24,7 @@ Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken s
 
 ## Chrome-Erweiterung für den Fensterfokus
 
-**OpenSDR Fensterfokus** ist optional. Die Erweiterung fordert nach 50 ms über dem Inhalt eines OpenSDR-Fensters den Fokus an. Das gilt für das Hauptfenster und regulär ausgelagerte Fenster einschließlich der Weltkarte. Beim Ziehen mit gedrückter Maustaste bleibt der Fokus unverändert.
+**OpenSDR Fensterfokus** ist optional. Ab Version 1.3.0 fordert die Erweiterung den Fokus an, sobald der Mauszeiger den Inhalt eines OpenSDR-Fensters erreicht. Das gilt für das Hauptfenster und regulär ausgelagerte Fenster einschließlich der Weltkarte. Beim Ziehen mit gedrückter Maustaste bleibt der Fokus unverändert.
 
 1. In Chrome `chrome://extensions` in die Adresszeile eingeben.
 2. Oben rechts **Entwicklermodus** einschalten und **Entpackte Erweiterung laden** wählen.
@@ -37,11 +37,11 @@ Chrome oder Edge verwenden. Die startfertigen Programmdateien und Bibliotheken s
 
 **macOS** – Ab Version 1.1.2 erkennt die Erweiterung auch verspätete Austrittsmeldungen, die Chrome beim Wechsel in ein inaktives Fenster liefert. Wenn dabei bereits eine andere Mac-Anwendung aktiv ist, behält sie den Fokus.
 
-**Kontrolle** – Ab Version 1.1.0 zeigt der Hinweis am angepinnten Erweiterungssymbol nach dem ersten Mausbesuch im Hauptfenster „Verbunden“ an. Unter **Details → Websitezugriff** genügt die verwendete OpenSDR-Adresse. „Service Worker (Inaktiv)“ in der Erweiterungsverwaltung ist im Leerlauf normal. Bei lokalem Start über HTTP und auf opensdr.io öffnet OpenSDR separate Fenster über `desktop.html`. Zeigt das Hauptfenster nach einem Erweiterungsupdate noch „Warte auf OpenSDR“, kann ab Version 1.2.0 ein neu ausgekoppeltes Fenster die Verbindung über die leere Hilfsseite `focus.html` wiederherstellen. Der laufende Empfang bleibt dabei erhalten. Beide Dateien müssen neben `index.html` liegen.
+**Kontrolle** – Der Hinweis am angepinnten Erweiterungssymbol zeigt „Verbunden“ an. Nach einem automatischen Wechsel zeigt „Fenster aktiviert“ die gemessene Zeit vom Beginn der Anforderung bis zum Fokusereignis in Millisekunden. Unter **Details → Websitezugriff** genügt die verwendete OpenSDR-Adresse. „Service Worker (Inaktiv)“ in der Erweiterungsverwaltung ist im Leerlauf normal. Bei lokalem Start über HTTP und auf opensdr.io öffnet OpenSDR separate Fenster über `desktop.html`. Ab OpenSDR 2.6.0.20 und Fensterfokus 1.3.0 verbinden sich bereits angemeldete Hauptfenster und ausgelagerte Fenster nach einem Erweiterungsupdate beim Zurückwechseln über die leere Hilfsseite `focus.html` erneut. Der laufende Empfang bleibt dabei erhalten. Beide Dateien müssen neben `index.html` liegen.
 
 Die Erweiterung prüft die Adresse und die OpenSDR-Bedienelemente. Sie unterstützt die App auf `https://opensdr.io/OpenSDR/` (auch mit www), die lokalen Startserver unter `127.0.0.1` und `localhost` auf Port 4173 oder 5173 sowie direkt geöffnete Dateien mit der Endung `/OpenSDR/index.html`. Nur für den direkten Dateistart ist unter **Details → Zugriff auf Datei-URLs zulassen** eine zusätzliche Freigabe erforderlich. Die Erweiterung braucht keinen Zugriff auf den Browserverlauf, speichert keine Daten und sendet nichts an externe Server.
 
-Nach Änderungen an der Erweiterung unter `chrome://extensions` bei **OpenSDR Fensterfokus** das Symbol **Neu laden** anklicken. Bei laufendem Empfang ein Fenster neu auskoppeln. Für die Aktualisierung der Anwendung selbst nach Ende des Empfangs Schritt 4 wiederholen. Zum Abschalten die Erweiterung dort deaktivieren und OpenSDR neu laden.
+Nach Änderungen an der Erweiterung unter `chrome://extensions` bei **OpenSDR Fensterfokus** das Symbol **Neu laden** anklicken. Bei älteren OpenSDR-Versionen oder wenn „Warte auf OpenSDR“ stehen bleibt, kann das erneute Auskoppeln eines Fensters das Hauptfenster verbinden. Für die Aktualisierung der Anwendung selbst nach Ende des Empfangs Schritt 4 wiederholen. Zum Abschalten die Erweiterung dort deaktivieren und OpenSDR neu laden.
 
 ## KiwiSDR ohne eigene Hardware
 

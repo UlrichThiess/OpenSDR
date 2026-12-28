@@ -49,7 +49,7 @@ test('Nur die Startadressen der Anwendung sind freigegeben',()=>{
 
 // Isolierte Kontexte wie in Chrome. Echte Skripte und Nachrichten in beide
 // Richtungen, simulierte Uhr, Browserfenster und Mausereignisse.
-function fixture({url=app,popup=false,receiver=true,view='panel',opener=true,frame=false,pip=false,platform='Linux',chromeActive=true,bridge=false,connected=true}={}) {
+function fixture({url=app,popup=false,receiver=true,view='panel',opener=true,frame=false,pip=false,platform='Linux',chromeActive=true,bridge=false,connected=true,readyState='loading'}={}) {
     const id = 'test-extension', events = {}, calls = [], timers = new Map(), titles = [];
     const tab = {active:true,id:31,windowId:27};
     const address = bridge ? new URL('focus.html',app).href : pip ? blank : popup ? new URL('desktop.html',app).href : url;
@@ -62,17 +62,25 @@ function fixture({url=app,popup=false,receiver=true,view='panel',opener=true,fra
         chrome:{
             runtime:{id,getManifest:()=>manifest,onMessage:{addListener:fn=>worker=fn},onConnect:{addListener:fn=>connect=fn}},
             action:{async setTitle({title}) { titles.push(title); }},
+            tabs:{
+                async get(tabId) {
+                    assert.equal(tabId,31);
+                    await Promise.resolve();
+                    afterCheck?.();
+                    return target.tabs.find(tab=>tab.id===tabId);
+                }
+            },
             windows:{
                 async getLastFocused() { return {focused:chromeActive}; },
                 async get(windowId,options) {
                     assert.equal(windowId,27);
-                    assert.equal(options.populate,true);
-                    afterCheck?.();
+                    assert.equal(options,undefined);
                     return target;
                 },
                 async update(windowId,options) {
                     calls.push([windowId,{...options}]);
                     doc.focused = true;
+                    events.focus();
                     return {focused:true};
                 }
             }
@@ -101,7 +109,7 @@ function fixture({url=app,popup=false,receiver=true,view='panel',opener=true,fra
         }
     }};
     main.top = main;
-    const win = popup ? {location:{href:address},opener:opener ? main : null,document:{
+    const win = popup ? {location:{href:bridge ? new URL('desktop.html',app).href : address},opener:opener ? main : null,document:{
         querySelector(selector) {
             return view==='panel' ? selector.includes('body.desktop-host > .dock-panel[data-panel]') :
                 view==='map' && selector.includes('body.desktop-host > dialog#muf-dialog[open]');
@@ -113,6 +121,7 @@ function fixture({url=app,popup=false,receiver=true,view='panel',opener=true,fra
     win.innerHeight = 1237;
     win.addEventListener = doc.addEventListener = (name,listener)=>{events[name]=listener;};
     doc.documentElement = {dataset:{},matches:selector=>selector===':hover' && !doc.outside};
+    doc.readyState = readyState;
     doc.hasFocus = ()=>Boolean(doc.focused);
     let mounted;
     const context = {
@@ -125,19 +134,20 @@ function fixture({url=app,popup=false,receiver=true,view='panel',opener=true,fra
             }
             disconnect() { mounted=null; }
         },
-        window:bridge ? {top:main,parent:main,frameElement:{id:'opensdr-focus-frame'}} : win,
+        window:bridge ? {top:win,parent:win,frameElement:{id:'opensdr-focus-frame'}} : win,
         document:doc, location:bridge ? {href:address} : win.location, URL, Event,
-        navigator:{userAgentData:{platform}},
+        performance:{now:()=>now},navigator:{userAgentData:{platform}},
         chrome:{runtime:{id,
             sendMessage(message) { return new Promise(resolve=>worker(message,sender,resolve)); },
             connect(options) {
                 const [client,server] = ports(options);
-                connect(server);
+                result=connect(server);
                 return client;
             }
         }}
     };
-    for (const file of manifest.content_scripts[bridge ? 1 : 0].js) runInNewContext(read(file),context);
+    const inject = ()=>{ for (const file of manifest.content_scripts[bridge ? 1 : 0].js) runInNewContext(read(file),context); };
+    inject();
     function fire(name='pointerover',data={}) {
         events[name]?.({type:name,isTrusted:true,pointerType:'mouse',buttons:0,...data});
     }
@@ -149,24 +159,35 @@ function fixture({url=app,popup=false,receiver=true,view='panel',opener=true,fra
         }
         return result;
     }
-    return {fire,tick,win,doc,main,target,sender,calls,titles,ports,connect,worker,attached,
+    return {fire,tick,win,doc,main,target,sender,calls,titles,ports,connect,worker,attached,inject,timers,
         mount:()=>{view='panel';mounted?.();},observing:()=>Boolean(mounted),afterCheck:fn=>{afterCheck=fn;}};
 }
 
-test('Hauptfenster, ausgelagerte Ansicht und Weltkarte aktivieren nur das eigene Fenster nach 50 ms',async()=>{
+test('Hauptfenster, Popup und Weltkarte aktivieren das eigene Fenster ohne Timer oder Rueckfrage',async()=>{
     for (const options of [{},{popup:true},{popup:true,view:'map'},{popup:true,pip:true}]) {
-        const {fire,tick,doc,calls} = fixture(options);
+        const {fire,tick,doc,calls,timers,titles} = fixture(options);
         fire('pointermove');
-        await tick(29);
         fire('pointerout',{relatedTarget:{}});
         fire();
-        await tick(20);
         assert.equal(doc.documentElement.dataset.opensdrFocus,'extension');
-        assert.equal(calls.length,0);
-        await tick(1);
+        assert.equal(timers.size,0);
+        await tick(0);
+        assert.deepEqual(calls,[[27,{focused:true}]]);
+        assert.match(titles.at(-1),/Fenster aktiviert · 0 ms/);
         for (let i=0;i<100;i++) fire('pointermove');
         await tick(500);
-        assert.deepEqual(calls,[[27,{focused:true}]]);
+        assert.equal(calls.length,1);
+    }
+});
+
+test('Nachtraegliche Registrierung schon geladener Fenster erfolgt genau einmal',()=>{
+    for (const readyState of ['complete','interactive']) for (const popup of [true,false]) {
+        const f=fixture({popup,readyState});
+        assert.equal(f.doc.documentElement.dataset.opensdrFocus,'extension');
+        assert.equal(f.doc.documentElement.dataset.opensdrFocusCheck,'1');
+        f.inject();
+        f.fire('pageshow');
+        assert.equal(f.titles.length,1);
     }
 });
 
@@ -180,20 +201,20 @@ test('Keine Aktivierung fuer fremde Seiten, Frames, fremde Popups oder geschloss
         assert.equal(doc.documentElement.dataset.opensdrFocus,undefined);
     }
     const {fire,tick,main,calls} = fixture({popup:true});
-    fire(); main.closed = true;
+    fire('DOMContentLoaded'); main.closed = true; fire();
     await tick(200);
     assert.equal(calls.length,0);
 });
 
-test('Schnelles Ueberfahren, Klick, Ziehen, Touch und kuenstliche Ereignisse bleiben wirkungslos',async()=>{
-    for (const data of [{buttons:1},{pointerType:'touch'},{pointerType:'pen'},{isTrusted:false}]) {
+test('Abbruch vor dem Browseraufruf sowie Klick, Ziehen, Touch und kuenstliche Ereignisse',async()=>{
+    for (const data of [{buttons:1},{pointerType:'touch'},{pointerType:'pen'},{sourceCapabilities:{firesTouchEvents:true}},{isTrusted:false}]) {
         const {fire,tick,calls} = fixture();
         fire('pointermove',data); await tick(200);
         assert.equal(calls.length,0);
     }
     for (const event of ['pointerout','pointerdown','pointercancel','dragstart','pagehide','focus','visibilitychange']) {
         const {fire,tick,calls} = fixture();
-        fire(); await tick(49); fire(event); await tick(1);
+        fire(); fire(event); await tick(0);
         assert.equal(calls.length,0,event);
         fire(); await tick(50);
         assert.equal(calls.length,1,event);
@@ -202,14 +223,14 @@ test('Schnelles Ueberfahren, Klick, Ziehen, Touch und kuenstliche Ereignisse ble
 
 test('Kein Wechsel bei Fokus, Minimierung, Dokumentwechsel oder inzwischen aktivem Fremdtab',async()=>{
     for (const mutate of [
-        f=>f.doc.focused=true, f=>f.doc.hidden=true, f=>f.fire('mouseout'),
-        f=>f.win.location.href='https://example.net/', f=>f.target.focused=true,
+        f=>f.doc.focused=true, f=>f.doc.hidden=true, f=>f.target.focused=true,
+        f=>f.win.location.href='https://example.net/', f=>f.target.tabs[0].windowId=55,
         f=>f.target.state='minimized', f=>f.target.tabs[0].active=false,
         f=>f.afterCheck(()=>f.fire('pointerout')),
         f=>f.afterCheck(()=>f.target.tabs=[{id:31,active:false},{id:32,active:true}])
     ]) {
         const f = fixture();
-        f.fire(); mutate(f);
+        f.fire('DOMContentLoaded'); mutate(f); f.fire();
         await f.tick(50);
         assert.equal(f.calls.length,0,String(mutate));
     }
@@ -235,10 +256,8 @@ test('Nur ein gueltiger Port des aktiven OpenSDR-Dokuments darf ein eigenes Fens
         assert.equal(f.calls.length,0);
     }
     const f = fixture();
-    f.fire(); await f.tick(25); f.fire('pointerout'); f.fire();
-    await f.tick(49);
-    assert.equal(f.calls.length,0);
-    await f.tick(1);
+    f.fire(); f.fire('pointerout'); f.fire();
+    await f.tick(0);
     assert.deepEqual(f.calls,[[27,{focused:true}]]);
 });
 
@@ -279,13 +298,11 @@ function macPass(f,exit={}) {
     f.fire('mouseout',{...mouse,...exit});
 }
 
-test('Chrome/macOS: gleichzeitiger Eintritt und Austritt im Fenster unterbricht die 50 ms nicht',async()=>{
+test('Chrome/macOS: gleichzeitiger Eintritt und Austritt im Fenster verhindert die Aktivierung nicht',async()=>{
     for (const popup of [true,false]) {
         const f = fixture({platform:'macOS',popup});
         macPass(f);
-        await f.tick(49);
-        assert.equal(f.calls.length,0);
-        await f.tick(1);
+        await f.tick(0);
         assert.deepEqual(f.calls,[[27,{focused:true}]]);
     }
 });
@@ -311,9 +328,7 @@ test('Verspaetetes macOS-Leave im Popup verwirft die neuere Mausbewegung nicht',
     ]) {
         const f = fixture({platform:'macOS',popup:true});
         macPopupPass(f,move,exit);
-        await f.tick(49);
-        assert.equal(f.calls.length,0);
-        await f.tick(1);
+        await f.tick(0);
         assert.deepEqual(f.calls,[[27,{focused:true}]]);
     }
 });
@@ -326,7 +341,6 @@ test('Verspaeteter Austritt hebt echten Austritt, Klick und App-Wechsel nicht au
     ]) {
         const f = fixture({platform:'macOS',popup:true,...options});
         macPopupPass(f,{timeStamp:46233.1,clientX:2,clientY:901},{timeStamp:46209.5,clientX:45,clientY:902,...exit});
-        await f.tick(20);
         if (stop) f.fire(stop,{timeStamp:46353.1,clientX:545,clientY:895});
         await f.tick(30);
         assert.deepEqual(f.calls,[]);
@@ -350,7 +364,6 @@ test('Schnelle Rueckkehr in ein anderes OpenSDR-Fenster verwirft den ausstehende
     for (const id of ['test-extension','other']) {
         const f = fixture({platform:'macOS'});
         macPass(f);
-        await f.tick(30);
         f.worker('opensdr-return',{...f.sender,id,tab:{id:62,windowId:28}},()=>{});
         await f.tick(20);
         assert.equal(f.calls.length,id==='test-extension'?0:1);
@@ -360,13 +373,13 @@ test('Schnelle Rueckkehr in ein anderes OpenSDR-Fenster verwirft den ausstehende
 test('Das zuletzt betretene Fenster verdraengt eine laufende Fokusanforderung',async()=>{
     const f = fixture({platform:'macOS'});
     macPass(f);
-    await f.tick(30);
     const [client,port] = f.ports({name:'opensdr-hover'});
     client.onDisconnect.addListener(()=>{});
-    f.connect(port);
-    await f.tick(20);
-    assert.deepEqual(f.calls,[]);
+    const pending = f.connect(port);
     client.disconnect();
+    await pending;
+    await f.tick(0);
+    assert.deepEqual(f.calls,[]);
 });
 
 test('Nur die OpenSDR-Hilfsseite darf das Hauptfenster nach einem Update wieder anmelden',async()=>{
@@ -395,6 +408,18 @@ test('Nur die OpenSDR-Hilfsseite darf das Hauptfenster nach einem Update wieder 
         other.fire('pointerover');
         await other.tick(150);
         assert.equal(other.calls.length,0);
+    }
+});
+
+test('Selbst ein bereits ausgekoppeltes Fenster kann die Verbindung ueber focus.html wieder aufbauen',async()=>{
+    for (const [options,ok] of [[{},true],[{view:'map'},true],[{opener:false},false],[{view:'empty'},false],[{receiver:false},false]]) {
+        const f=fixture({popup:true,bridge:true,...options});
+        let answer=false;
+        f.fire('opensdr-focus-check',{preventDefault() { answer=true; }});
+        assert.equal(answer,ok);
+        f.fire();
+        await f.tick(0);
+        assert.equal(f.calls.length,ok?1:0);
     }
 });
 
