@@ -8,9 +8,20 @@
 
 OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
 
-### [OpenSDR 2.6.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.6.0) · SSTV, CW, DCF77 und DGNSS
+### [OpenSDR 2.6.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.6.1) · Fenster auf dem Desktop
 
-[Die neuen Decoder mit fünf Bildschirmaufnahmen](https://opensdr.io/#decoder) zeigen, wie aus Funksignalen Bilder, Text, Zeitangaben und Korrekturdaten werden. Die Beispiele verwenden synthetische Signale.
+Die Kopfzeile über den Tab-Rand ziehen, um die Senderliste, die Weltkarte oder einen Decoder neben dem Hauptfenster anzuordnen. Der Empfang läuft im Haupttab weiter. Beim nächsten Start öffnet sich die separat gebliebene Senderliste wieder an ihrem Platz. Die optionale [Chrome-Erweiterung für den Fensterfokus](OpenSDR/INSTALLATION.md#chrome-erweiterung-für-den-fensterfokus) ist oben in den Einstellungen erhältlich.
+
+- **SSTV** behält das Bild bei Aussetzern und speichert auf Wunsch ein PNG mit der empfangenen CW- oder FSK-Kennung im Dateinamen.
+- **Spektrum und Wasserfall** zoomen bei lokalem Empfang bis auf 1 kHz Anzeigebreite. Klicks folgen der aktiven Frequenzziffer. USB und LSB starten mit 3,6 kHz, AM mit 6 kHz.
+- **KiwiSDR** merkt sich die Einstellungen pro Empfänger und Betriebsart. Der **RSPduo** kann nach dem Laden der Firmware ohne zweiten Start weiterlaufen.
+- **W** öffnet die Weltkarte, **Umschalt+W** wählt WFM. Über der Senderliste beginnt die Texteingabe eine Suche.
+
+[Neuerungen im Überblick](https://opensdr.io/#desktop) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.6.1.zip) · [Alle Änderungen](OpenSDR/CHANGELOG.md)
+
+### SSTV, CW, DCF77 und DGNSS
+
+[Die Decoder mit fünf Bildschirmaufnahmen](https://opensdr.io/#decoder) zeigen, wie aus Funksignalen Bilder, Text, Zeitangaben und Korrekturdaten werden. Die Beispiele verwenden synthetische Signale.
 
 | Betriebsart | Beispiel | Anzeige |
 | --- | --- | --- |
@@ -98,7 +109,7 @@ KiwiSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, DCF77, DGNSS, FT4, FT8 und NF
 
 **Bei Zugriffsproblemen** öffnet der gelbe oder rote Button in der Auswahl die Anleitung. HTTPS-Empfänger mit sicheren WebSockets benötigen keine Ausnahme für unsichere Inhalte. Alternativ lässt sich **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und lokal in Chrome öffnen. HTTP bleibt unverschlüsselt.
 
-[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.6.0.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
+[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.6.1.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
 
 ### Verzeichnisstruktur
 
@@ -146,7 +157,7 @@ Das Skript beendet den OpenSDR-Server auf Port 4173 und startet nach erfolgreich
 
 ### Mitmachen
 
-Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und Wünsche erreichen das Projekt unter [info@opensdr.io](mailto:info@opensdr.io). Geplant sind unter anderem Decoder für CW und SSTV sowie DMR für digitalen Sprechfunk.
+Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und Wünsche erreichen das Projekt unter [info@opensdr.io](mailto:info@opensdr.io). Geplant ist unter anderem DMR für digitalen Sprechfunk.
 
 ---
 
@@ -156,9 +167,20 @@ Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und W�
 
 OpenSDR is a free software-defined radio that runs in a web browser. Public KiwiSDR receivers make it possible to listen to shortwave around the world without a local antenna. For local reception, OpenSDR supports RTL-SDR and the [SDRplay RSPduo](OpenSDR/RSP.md) over USB. The interface is available in German, English, French, Italian, Spanish, Dutch, Polish and Portuguese.
 
-### [OpenSDR 2.6.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.6.0) · SSTV, CW, DCF77 and DGNSS
+### [OpenSDR 2.6.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.6.1) · Desktop windows
 
-[Five screenshots of the new decoders](https://opensdr.io/?lang=en#decoder) show synthetic signals decoded in the browser.
+Drag a title bar past the edge of the tab to place the station list, world map or a decoder beside the main window. Reception continues in the main tab. The station list reopens in its previous position if left detached. The optional [Chrome extension for window focus](OpenSDR/INSTALLATION.md#chrome-erweiterung-für-den-fensterfokus) is available at the top of Settings.
+
+- **SSTV** preserves partial pictures through dropouts and can save a PNG with the received CW or FSK identifier in its filename.
+- **Spectrum and waterfall** can zoom to a 1 kHz span with local receivers. Clicks use the selected tuning digit. USB and LSB default to 3.6 kHz, AM to 6 kHz.
+- **KiwiSDR** stores settings per receiver and mode. The **RSPduo** can resume startup automatically after loading firmware.
+- **W** opens the world map, **Shift+W** selects WFM. Typing over the station list starts a search.
+
+[What's new](https://opensdr.io/?lang=en#desktop) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.6.1.zip) · [All changes](OpenSDR/CHANGELOG.md)
+
+### SSTV, CW, DCF77 and DGNSS
+
+[Five screenshots of the decoders](https://opensdr.io/?lang=en#decoder) show synthetic signals decoded in the browser.
 
 | Mode | Example | Display |
 | --- | --- | --- |
@@ -246,7 +268,7 @@ KiwiSDR supports AM, USB, LSB, CW, RTTY, SSTV, DCF77, DGNSS, FT4, FT8 and NFM, a
 
 **Connection problems?** The yellow or red button in the list opens the troubleshooting guide. HTTPS receivers with secure WebSockets need no exception for insecure content. Another option is to download **OpenSDR-Kiwi.html** from the list and open it locally in Chrome. HTTP traffic remains unencrypted.
 
-[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.6.0.zip) · [Release notes](OpenSDR/CHANGELOG.md)
+[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.6.1.zip) · [Release notes](OpenSDR/CHANGELOG.md)
 
 ### Directory layout
 
@@ -294,4 +316,4 @@ The script stops the OpenSDR server on port 4173 and runs `Start.command` only i
 
 ### Contributing
 
-Contributions to code, tests, data and translations are welcome. Send ideas and requests to [info@opensdr.io](mailto:info@opensdr.io). Planned additions include decoders for CW and SSTV, as well as DMR digital voice support.
+Contributions to code, tests, data and translations are welcome. Send ideas and requests to [info@opensdr.io](mailto:info@opensdr.io). Planned additions include DMR digital voice support.

@@ -1,5 +1,49 @@
 # Änderungen
 
+## 2.6.1 – Fenster auf dem Desktop, SSTV und präzise Abstimmung · 28. Dezember 2026
+
+OpenSDR 2.6.1 bringt die Senderliste, die Weltkarte und die Decoder auf den Desktop. Wer auf einem zweiten Bildschirm die Karte verfolgt, kann im Hauptfenster weiter abstimmen. Außerdem speichert SSTV Bilder mit dem erkannten Rufzeichen, und beim CW-Empfang lässt sich der sichtbare Ausschnitt bis auf 1 kHz verkleinern.
+
+[Neu auf der Projektseite](https://opensdr.io/#desktop) · [Anleitung](https://github.com/UlrichThiess/OpenSDR/blob/v2.6.1/OpenSDR/INSTALLATION.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.6.1.zip)
+
+### Fenster auf dem Desktop
+
+- Die Kopfzeile über den Rand des Tabs ziehen. Das Fenster öffnet sich am Mauszeiger und folgt ihm beim Weiterziehen, soweit der Browser das erlaubt. Der Haupttab bleibt für Empfang und Dekodierung geöffnet. Schließen über die Systemtitelleiste dockt das Fenster wieder an. Die Weltkarte wird dabei geschlossen.
+- Die Senderliste nutzt schon beim Auskoppeln die verfügbare Bildschirmhöhe und behält ihre Breite. Beim nächsten Start lädt OpenSDR die Liste wieder in ihr separates Fenster. Blockiert der Browser das Öffnen, bleibt die Liste im Hauptfenster bedienbar. **↗** öffnet sie separat. Für den automatischen Start Pop-ups für OpenSDR erlauben.
+- Andere Fenster passen sich an Inhalt und Bildschirmhöhe an. SSTV und DVB-Video behalten beim Ändern der Breite das Bildformat. Nach **Empfang stoppen** kehren automatisch ausgeblendete separate Fenster beim nächsten passenden Empfang innerhalb derselben Sitzung an ihren Platz zurück.
+- **Umschalt** beim Überqueren des Tab-Rands öffnet in unterstützten Browsern ein Vordergrundfenster. Dessen Position, Größe und Fokus steuert der Browser.
+- **OpenSDR Fensterfokus 1.3.0** aktiviert in Chrome das reguläre OpenSDR-Fenster unter der Maus. Die optionale Erweiterung wechselt auch bei laufendem Empfang zwischen Hauptfenster und separaten Fenstern. Solange sie auf der Seite nicht antwortet, stehen Download und Installationsanleitung oben in den Einstellungen. Eine aktive Version 1.3.0 kann unverändert bleiben.
+
+### Sender suchen und abstimmen
+
+- Über der Senderliste beginnt die Texteingabe sofort eine Suche, auch im separaten Fenster. Bereich und Band bleiben bei einer normalen Suche auf **Alle**, der Schalter **Spektrum** bleibt aus. Mehrere Treffer lassen sich nacheinander auswählen.
+- **Esc** oder **×** beendet die Suche, setzt **Spektrum** und **Umkreis** auf den vorherigen Stand und wählt Bereich und Band passend zum letzten Treffer. Ohne Auswahl gilt die frühere Bandwahl. Abstimmen im Spektrum oder Wasserfall beendet die Suche ebenfalls und folgt der neuen Frequenz.
+- **W** öffnet die Weltkarte wieder im Tab oder im separaten Fenster. **Umschalt+W** wählt WFM. Über der Senderliste haben Sucheingaben Vorrang.
+- Klicks in Spektrum und Wasserfall berücksichtigen die aktive Frequenzziffer. Ist der Schritt mindestens so groß wie der sichtbare Ausschnitt, zählt die Klickposition. Das verhindert Sprünge auf weit entfernte Frequenzen.
+
+### Spektren und Filter
+
+- Bei lokalen I/Q-Signalen reicht der Zoom unabhängig von der Abtastrate bis zu **1 kHz Anzeigebreite**. Bei 8 MS/s entspricht das 8.000-fachem Zoom. Ab 64× nutzt die automatische FFT-Auflösung 32.768 Punkte. Die Feinansicht verarbeitet nur den benötigten Ausschnitt. Die Bedienung mit dem ICOM RC-28 folgt demselben Zoom.
+- Ein Wechsel der Abtastrate erhält den sichtbaren Frequenzbereich, soweit die neue Rate ihn abdeckt. Signal- und Audiospektrum behalten getrennt Ansicht, Fluchtpunkt, Spitzenwerte, Glättung, Farben und Auflösung. Die Wasserfälle behalten Geschwindigkeit und Farbpalette.
+- USB und LSB starten standardmäßig mit **3,6 kHz**, AM mit **6 kHz**. Das Rechtsklickmenü bietet für SSB 1,8 / 2,4 / 3 / 3,6 kHz und für AM 3,6 / 6 / 9 / 10 kHz. Beim Betriebsartwechsel passt sich das Filter an. Freie Werte lassen sich in Hz eingeben oder an den Filterrändern ziehen. AM hat keine zusätzliche feste Obergrenze. Maßgeblich sind der nutzbare Empfangsbereich und bei KiwiSDR die Grenzen des Empfängers.
+
+### SSTV
+
+- Der Qualitätsbalken zeigt die Synchronqualität. Die Erkennung wertet bei schwachen Signalen mehrere Zeilen aus, berücksichtigt Tonabweichungen bis ±250 Hz und korrigiert die Schräglage anhand der Synchronimpulse. Feinabstimmung und kurze Aussetzer erhalten das angefangene Bild.
+- Bei **Sync ?** zählt der Decoder im bisherigen Zeilentakt weiter. Fehlende Zeilen erscheinen schwarz. Der fest ausgerichtete Zeilenzähler bleibt vor der Statusmeldung stehen. Radioskala und Senderliste berücksichtigen bei SSTV das jeweilige Seitenband.
+- **Autospeichern** wartet nach der letzten Zeile kurz auf eine CW- oder FSK-Kennung. Ein erkanntes Rufzeichen erscheint unter dem Bild und im PNG-Dateinamen. Ohne Kennung wird das Bild ebenfalls gespeichert. **PNG ↓** lädt auch ein Teilbild sofort herunter. Die Schalterstellung bleibt gespeichert. Der SSTV-Audiofilter reicht für tiefe CW-Töne bis 500 Hz hinunter.
+
+### KiwiSDR und RSPduo
+
+- KiwiSDR speichert Verstärkung, AGC, Impulsfilter, Rauschminderung, Notchfilter, Rauschsperre und Audiokompression pro Empfängeradresse und Betriebsart. Optionales ADPCM reduziert die Audiodaten. Die Wasserfallrate passt sich automatisch an die Verbindung an. Die Hilfe zur Datenrate zeigt auch Audiopuffer, Abtastrate und Laufzeit.
+- Nach dem Laden der RSPduo-Firmware wartet OpenSDR bis zu 30 Sekunden auf die erneute USB-Anmeldung. Nach einer Sekunde erscheint die Ladeanzeige. Bei eindeutiger Zuordnung geht der Start automatisch weiter. Bei fehlender Freigabe steht nach drei Sekunden **USB-Gerät auswählen** zur Verfügung.
+
+### Installation
+
+Das ZIP vollständig entpacken und im Hauptverzeichnis die Projektseite öffnen oder den lokalen Server starten. Beim Aktualisieren eines Webservers auch **OpenSDR/desktop.html**, **OpenSDR/focus.html** und **OpenSDR/assets/OpenSDR-Fensterfokus.zip** übernehmen. Für mehrere automatische Bilddownloads können zusätzliche Browserfreigaben nötig sein.
+
+[Alle Änderungen seit 2.6.0](https://github.com/UlrichThiess/OpenSDR/compare/v2.6.0...v2.6.1)
+
 ## 2.6.0.7 – SSTV bei Synchronverlust und Vordergrundfenster
 
 - Bei **Sync ?** zählt SSTV im zuletzt gemessenen Zeilentakt weiter und füllt fehlende Zeilen schwarz. Auch bei einem Ausfall bis zur letzten Zeile wartet **Autospeichern** auf eine CW- oder FSK-Kennung und speichert dann das Teilbild als PNG.

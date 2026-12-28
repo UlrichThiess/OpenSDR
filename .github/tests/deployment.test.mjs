@@ -529,3 +529,26 @@ test('SSTV, CW, NDB, DCF77 und DGNSS haben vergroesserbare Bilder und Erklaerung
         assert.doesNotMatch(copy.decoderText, /CW|SSTV|DCF77|DGNSS/, language);
     }
 });
+
+test('Desktopfenster, Fokus-Download und Zoom auf der Projektseite stimmen mit der Anwendung ueberein', () => {
+    const section = website.split('id="desktop">')[1].split('</section>')[0];
+    const context = vm.createContext({ window: {} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')),context);
+    const extension = JSON.parse(readFileSync(new URL('chrome-extension/manifest.json',root),'utf8'));
+    const archive = 'OpenSDR/assets/OpenSDR-Fensterfokus.zip';
+    assert.ok(website.includes('href="#desktop"'));
+    assert.ok(section.includes('href="./'+archive+'"'));
+    const { version } = JSON.parse(readFileSync(new URL('OpenSDR/package.json',root),'utf8'));
+    if (version.split('.').length === 3) assert.ok(section.includes('OpenSDR Fensterfokus '+extension.version));
+    assert.ok(app.includes('href="./assets/OpenSDR-Fensterfokus.zip?v='));
+    assert.ok(statSync(new URL(archive,root)).isFile());
+    for (const [language,copy] of Object.entries(context.window.OpenSDRCopy)) {
+        assert.match(copy.deskStations,/SSTV.*(Esc|Échap)/,language);
+        assert.match(copy.deskFocus,/Chrome/,language);
+        assert.match(copy.deskCw,/1 kHz.*3[.,]6 kHz.*6 kHz/,language);
+        assert.match(copy.deskSstv,/CW.*FSK.*PNG/,language);
+        assert.match(copy.deskRx,/KiwiSDR.*RSPduo/,language);
+        assert.match(copy.spectrum3dText,/32[., ]?768.*16[., ]?384/,language);
+        assert.match(copy.mufIntro,/>W<.*\+W.*WFM/,language);
+    }
+});
