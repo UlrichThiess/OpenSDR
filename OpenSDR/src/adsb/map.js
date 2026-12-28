@@ -1,4 +1,5 @@
 import { aircraftInfo } from './view.js';
+import { drawRoute } from '../muf-map.js';
 
 // Die Weltkarte verwendet eine laengentreue x-Achse pro Breitengrad.
 // Die Ostkomponente des Kurses deshalb auf die Projektion umrechnen.
@@ -42,6 +43,12 @@ export function mapAircraft(canvas,tip) {
         ctx.clearRect(0,0,width,height);
         ctx.font='600 12px system-ui';
         ctx.textBaseline='middle';
+        // Projektionswechsel und Kartenrand wie bei den Funkstrecken behandeln.
+        for (const {row,selected} of markers) {
+            if (row.trail?.length>1) drawRoute(ctx,view,row.trail,{
+                color:selected ? '#ffffff' : '#48efffb0',width:selected ? 2 : 1.2
+            });
+        }
         const boxes=markers.map(({x,y})=>({left:x-9,right:x+9,top:y-9,bottom:y+9}));
         for (const point of markers) {
             const {x,y,row}=point;

@@ -781,3 +781,14 @@ test('Neustart kurz vor dem Bildende beruecksichtigt den Zeittakt und die Audiol
     assert.deepEqual(events.filter(e=>e.type==='gap').map(e=>e.row),[253,254,255]);
     assert.deepEqual(events.at(-1),{type:'id',encoding:'CW',call:'DL1ABC'});
 });
+
+test('Bildende und unmittelbar folgender VIS-Start bleiben auch bei gleichem Modus getrennt',()=>{
+    for (const trailer of [footer,visTrailer,[[30,1200]]]) {
+        const events=decode([...header(40),...m2Tail,...trailer,...header(40),...m2Tail,...visTrailer,[3200,0]],
+            {noise:.045,offset:65});
+        const signals=events.filter(e=>['start','end','id'].includes(e.type));
+        assert.deepEqual(signals.map(e=>e.type),['start','end','start','end','id'],JSON.stringify(trailer));
+        assert.deepEqual(signals.filter(e=>e.type==='start').map(e=>[e.row,e.vis]),[[0,40],[0,40]]);
+        assert.deepEqual(events.filter(e=>e.type==='rows').map(e=>e.row),Array.from({length:22},(_,i)=>i%11));
+    }
+});

@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.6.1.4 – ADS-B-Flugspuren und kompakte SSTV-Anzeige · 28. Dezember 2026
+
+- **ADS-B** sortiert per Klick auf Flugkennung, Höhe, Geschwindigkeit, Kurs oder Alter. Der Qualitätsbalken zeigt die gemessene Symboltrennung der letzten fünf Sekunden.
+- Liste und Weltkarte zeigen dieselben fünf Informationszeilen. Höhe und Geschwindigkeit erscheinen in beiden Einheitensystemen. Bei eingetragenem Locator steht die Entfernung hinter den Koordinaten.
+- Das Tabellensymbol öffnet ein durchsuchbares lokales Verzeichnis mit 5.420 ICAO-Betreiberkennungen. Ein Stern kennzeichnet aus dem Rufzeichen abgeleitete IATA-Flugnummern.
+- Die **Weltkarte** zeichnet die zuletzt empfangenen Positionen für bis zu 30 Minuten als Flugspur. Die Auswahl in der Liste hebt die Spur hervor.
+- **SSTV** zeigt die technischen Angaben direkt unter dem Zeilenzähler. Autospeichern und PNG stehen vertikal mittig. Ein zusätzlicher Test prüft aufeinanderfolgende Bilder mit drei unterschiedlichen Endsignalen.
+
 ## 2.6.1.3 – ADS-B mit Flugzeugliste und Weltkarte · 28. Dezember 2026
 
 - Die neue Betriebsart **ADS-B** (Taste **B**) dekodiert 1090ES auf 1090 MHz oder UAT auf 978 MHz direkt aus dem I/Q-Signal. Senderliste und Radioskala wählen den passenden Kanal.

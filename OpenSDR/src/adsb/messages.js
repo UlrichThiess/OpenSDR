@@ -118,6 +118,23 @@ export function extendedSquitter(data) {
     return row;
 }
 
+// Hoechstens ein Stuetzpunkt je 5 s plus die aktuelle Position. Bei
+// laengeren Luecken oder Spruengen keine kuenstliche Verbindung zeichnen.
+function fix(row,{lat,lon},at) {
+    const trail=row.trail ??= [];
+    const prev=trail.at(-1), age=at-row.fix;
+    if (prev) {
+        const km=111.2*Math.hypot(lat-prev.lat,wrap(lon-prev.lon)*Math.cos(lat*deg));
+        if (age>30000 || age<0 || km>1+age*.0012) trail.length=0;
+    }
+    Object.assign(row,{lat,lon,fix:at});
+    while (trail.length && at-trail[0].at>1800000) trail.shift();
+    const last=trail.at(-1);
+    if (last && last.lat===lat && last.lon===lon) return;
+    if (trail.length>1 && last.at-trail.at(-2).at<5000) trail.pop();
+    trail.push({lat,lon,at});
+}
+
 export class Aircraft {
     rows=new Map();
     receive(update,at,home) {
@@ -133,6 +150,7 @@ export class Aircraft {
             delete row.lat;
             delete row.lon;
             delete row.fix;
+            delete row.trail;
             delete row.even;
             delete row.odd;
         }
@@ -140,15 +158,15 @@ export class Aircraft {
         if (cpr) {
             row[cpr.odd?'odd':'even']={...cpr,at};
             const point=position(row.even,row.odd,cpr,home);
-            if (point) Object.assign(row,point,{fix:at});
-        } else if (fields.lat!=null) row.fix=at;
+            if (point) fix(row,point,at);
+        } else if (fields.lat!=null) fix(row,fields,at);
         this.rows.set(id,row);
     }
     snapshot(now) {
         const result=[];
         for (const [id,row] of this.rows) {
             if (now-row.last>90000) { this.rows.delete(id); continue; }
-            if (now-row.fix>30000) { delete row.lat; delete row.lon; }
+            if (now-row.fix>30000) { delete row.lat; delete row.lon; delete row.trail; }
             const {odd,even,...item}=row;
             result.push(item);
         }

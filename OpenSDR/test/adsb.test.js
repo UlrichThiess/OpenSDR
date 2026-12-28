@@ -5,7 +5,9 @@ import { uatMessage } from '../src/adsb/uat.js';
 import { demoBurst } from '../src/adsb/demo.js';
 import { AdsbDecoder } from '../src/adsb/decoder.js';
 import { DemoSource } from '../src/demo.js';
-import { initAdsb } from '../src/adsb/view.js';
+import { aircraftInfo, compareFlights, initAdsb } from '../src/adsb/view.js';
+import { flightIdentity, airlineSearch } from '../src/adsb/directory.js';
+import { SymbolQuality } from '../src/adsb/quality.js';
 import { aircraftMarkers, mapAircraft } from '../src/adsb/map.js';
 import { mapView } from '../src/muf-map.js';
 import { normalizePreferences } from '../src/preferences.js';
@@ -123,7 +125,7 @@ test('Beide Testsender erreichen ueber DemoSource und den I/Q-Decoder die Weltka
         const layer=mapAircraft(canvas,tip);
         layer.draw(view,2,rows,true);
         assert.ok(layer.inspect({x:400,y:200}));
-        assert.match(tip.textContent,/TEST1234 · ABCDEF/);
+        assert.match(tip.textContent,/TEST1234 · — · ABCDEF/);
         layer.draw(view,2,rows,false);
         assert.ok(canvas.hidden && tip.hidden);
         assert.equal(layer.inspect({x:400,y:200}),false);
@@ -174,9 +176,19 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
         ownerDocument={createElement:()=>new Element()};
         children=[];
         classList={toggle(){}};
+        style={setProperty(){}};
+        get nextElementSibling() {
+            return this.parent?.children[this.parent.children.indexOf(this)+1];
+        }
+        insertBefore(el,other) {
+            el.remove();
+            const i=other ? this.children.indexOf(other) : this.children.length;
+            this.children.splice(i,0,el);
+        }
         setAttribute(k,v) { this[k]=v; }
         get firstElementChild() { return this.children[0]; }
         append(el) {
+            el.parent=this;
             this.children.push(el);
             el.remove=()=>{ this.children=this.children.filter(child=>child!==el); };
         }
@@ -187,7 +199,7 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
         if (!elements.has(id)) elements.set(id,new Element());
         return elements.get(id);
     }
-    const panel=initAdsb({$,home:()=>null,reveal:()=>visible++,updateMap:rows=>layer=rows,openMap:r=>opened.push(r),
+    const panel=initAdsb({$,home:()=>({lat:52,lon:4}),reveal:()=>visible++,updateMap:rows=>layer=rows,openMap:r=>opened.push(r),
         makeWorker:()=>{
             const worker={postMessage(block){this.block=block;},terminate(){this.closed=true;}};
             workers.push(worker);
@@ -217,6 +229,21 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     list.firstElementChild.dispatchEvent(new Event('click'));
     assert.equal(opened[0],layer[0]);
     near(opened[0].lat,52.26578);
+    assert.ok(opened[0].distance>29 && opened[0].distance<31);
+    assert.match(list.firstElementChild.dataset.help,/ km$/);
+    panel.receiveSamples(samples,rate);
+    worker.onmessage({data:[{...es(id),quality:54},{...es(speed),quality:80}]});
+    t.mock.timers.tick(500);
+    assert.equal($('adsb-quality').textContent,'67 %');
+    const order=()=>list.children.map(el=>el.children[0].textContent);
+    $('adsb-flight').dispatchEvent(new Event('click'));
+    assert.deepEqual(order(),['40621D','485020','KLM1023']);
+    $('adsb-flight').dispatchEvent(new Event('click'));
+    assert.deepEqual(order(),['KLM1023','485020','40621D']);
+    $('adsb-speed').dispatchEvent(new Event('click'));
+    assert.equal(order()[0],'485020');
+    t.mock.timers.tick(5000);
+    assert.equal($('adsb-quality').textContent,'—');
     state.hz=978e6;
     panel.sync(state);
     assert.ok(worker.closed);
@@ -235,4 +262,95 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     assert.equal(jump.disabled,true);
     assert.deepEqual(list.children,[]);
     assert.deepEqual(layer,[]);
+});
+
+test('Fuenf Zeilen trennen Funkkennung, abgeleitete Flugnummer, Masse und Locatorentfernung',()=>{
+    const row={call:'DLH123',id:'3C1234',altitude:10000,speed:156,track:50.1,lat:47.94,lon:7.68,distance:11.54};
+    assert.deepEqual(aircraftInfo(row).split('\n'),[
+        'DLH123 · LH123* · Lufthansa · 3C1234',
+        '10000 ft · 3048 m',
+        '156 kn · 289 km/h',
+        '50°',
+        '47.94000°, 7.68000° · 11,5 km'
+    ]);
+    assert.match(aircraftInfo({id:row.id}),/— · — km$/);
+    assert.ok(!aircraftInfo({id:row.id}).includes('NaN'));
+    assert.equal(flightIdentity('SWR31K').company,'Swiss International Air Lines');
+    assert.equal(flightIdentity('SWR31K').number,undefined);
+    assert.equal(flightIdentity('BAW 123').number,'BA123');
+    for (const call of ['DABCD','TEST1234','N123AB','123456','']) assert.deepEqual(flightIdentity(call),{});
+    const rows=airlineSearch('');
+    assert.ok(rows.length>=5000);
+    assert.equal(new Set(rows.map(r=>r.icao)).size,rows.length);
+    assert.ok(rows.every(r=>/^[A-Z]{3}$/.test(r.icao) && r.name && (!r.iata || /^[A-Z0-9]{2}$/.test(r.iata))));
+    assert.deepEqual(airlineSearch('lufthansa dlh').map(r=>r.icao),['DLH']);
+});
+
+test('Sortierung aller Flugspalten ist numerisch oder alphabetisch, Unbekanntes bleibt unten',()=>{
+    const a={id:'A',call:'DLH1',altitude:800,speed:9,track:5,last:1200};
+    const b={id:'B',call:'SWR1',altitude:10000,speed:127,track:275,last:999};
+    for (const key of ['flight','altitude','speed','track','age']) {
+        assert.ok(compareFlights(a,b,key,1)<0);
+        assert.ok(compareFlights(a,b,key,-1)>0);
+        if (key==='flight' || key==='age') continue;
+        for (const direction of [1,-1]) assert.ok(compareFlights(a,{id:'C'},key,direction)<0);
+    }
+});
+
+test('Signalqualitaet stammt aus den I/Q-Samples und verfaellt nach fuenf Sekunden',()=>{
+    const meter=new SymbolQuality();
+    assert.equal(meter.read(0).percent,null);
+    for (const uat of [false,true]) {
+        const {I,Q}=demoBurst(uat?'eacdda4e2'+long:even,rate,uat);
+        const decoder=new AdsbDecoder(rate,uat);
+        const x=new Float32Array(1500),y=new Float32Array(1500);
+        x.set(I,42);
+        y.set(Q,42);
+        let quality;
+        decoder.push(x,y,(_,k,score)=>quality=score);
+        assert.ok(quality>0 && quality<=100);
+        meter.add(quality,1000);
+        if (!uat) {
+            for(let i=42;i<42+I.length;i++) x[i]+=.08;
+            let worse;
+            decoder.push(x,y,(_,k,score)=>worse=score);
+            assert.ok(worse<quality);
+        }
+    }
+    assert.equal(meter.read(5999).count,2);
+    assert.equal(meter.read(6000).percent,null);
+});
+
+test('Flugspur folgt nur neuen Messpunkten, begrenzt die Historie und trennt Luecken',()=>{
+    const traffic=new Aircraft(),address='ABCDEF';
+    function sample(at,lon) {
+        traffic.receive({address,lat:48,lon},at);
+        return traffic.snapshot(at)[0].trail;
+    }
+    sample(0,7);
+    sample(1000,7);
+    assert.equal(sample(2000,7).length,1);
+    let trail;
+    for(let i=3;i<2000;i++) trail=sample(i*1000,7+i/1000);
+    assert.ok(trail.length<=362 && trail.length>=350);
+    assert.equal(trail.at(-1).at,1999000);
+    assert.equal(sample(2000000,122).length,1);
+    assert.equal(sample(2040000,122.001).length,1);
+    assert.equal(sample(2041000,122.002).length,2);
+    assert.equal(traffic.snapshot(2072000)[0].trail,undefined);
+});
+
+test('Die Spur auf der Weltkarte wird am Datumswechsel geteilt und mit ADS-B ausgeblendet',()=>{
+    const trail=[{lat:0,lon:179.999},{lat:0,lon:-179.999}];
+    const flights=[{id:'D',...trail[1],trail}];
+    const view=mapView(720,360,{lat:0,lon:0},1);
+    const lines=[];
+    const ctx=new Proxy({measureText:()=>({width:8}),moveTo:x=>lines.push(['m',x]),lineTo:x=>lines.push(['l',x])},
+        {get:(target,key)=>target[key]||(()=>{})});
+    const canvas={getContext:()=>ctx}, layer=mapAircraft(canvas,{style:{}});
+    layer.draw(view,1,flights,true);
+    assert.deepEqual(lines.map(l=>l[0]),['m','l','m','l']);
+    assert.ok(Math.abs(lines[0][1]-lines[1][1])<1 && Math.abs(lines[2][1]-lines[3][1])<1);
+    layer.draw(view,1,flights,false);
+    assert.ok(canvas.hidden);
 });

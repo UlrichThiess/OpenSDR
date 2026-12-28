@@ -36,7 +36,15 @@ function ppm(a,stop,us,emit,k) {
                 if (byte===13) {
                     const row=extendedSquitter(frame);
                     if (row) {
-                        emit(row,k);
+                        // Kontrast der tatsaechlich abgetasteten Halbbits,
+                        // nur fuer ein per CRC bestaetigtes Telegramm.
+                        let contrast=0,total=0;
+                        for (let i=0;i<112;i++) {
+                            const t=start+i*us, x=at(a,t), y=at(a,t+.5*us);
+                            contrast+=Math.abs(x-y);
+                            total+=x+y;
+                        }
+                        emit(row,k,total ? Math.round(100*contrast/total) : 0);
                         k+=Math.floor(us*119);
                         continue scan;
                     }
@@ -73,9 +81,18 @@ function uat(a,stop,step,emit,k) {
                 for (let i=0;i<8;i++) v=2*v+Number(at(a,k+phase+(36+8*j+i)*step)>center);
                 frame[j]=v;
             }
-            const row=uatMessage(frame) || uatMessage(frame.subarray(0,30));
+            const long=uatMessage(frame);
+            const row=long || uatMessage(frame.subarray(0,30));
             if (row) {
-                emit(row,k);
+                // Phasenabweichung vom naechsten der beiden gemessenen
+                // Referenztoene relativ zum halben Tonabstand.
+                const size=long ? 384 : 240;
+                let error=0;
+                for (let i=0;i<size;i++) {
+                    const x=at(a,k+phase+(36+i)*step);
+                    error+=Math.min(1,Math.min(Math.abs(x-hi),Math.abs(x-lo))*2/(hi-lo));
+                }
+                emit(row,k,Math.round(100*(1-error/size)));
                 k+=Math.floor(step*272);
                 break;
             }
