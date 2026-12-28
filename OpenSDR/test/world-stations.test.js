@@ -90,6 +90,17 @@ test('BAKOM mit LV95-Umrechnung, DAB-Kanaelen und DVB-T-Mitten', () => {
     assert.ok(dial(fm.khz*1000,fm.station).some(r=>r.target.mode==='WBFM'));
 });
 
+test('WFAX findet dieselben Wetterfaxsender wie WEFAX in Liste und Skala',()=>{
+    const search=query=>matchingStations(rows,{query,currentOnly:false});
+    const fax=rows.filter(row=>row.band==='fax');
+    const matches=search('WFAX');
+    assert.equal(matches.length,fax.length);
+    assert.deepEqual(matches,search('WEFAX'));
+    assert.deepEqual(matches,search('Wetterfax'));
+    assert.deepEqual(search('wfax Pinneberg').map(r=>r.khz),[3853.1,7878.1,13880.6]);
+    assert.ok(dial(3853100,'WFAX').some(item=>item.target.mode==='USB'));
+});
+
 test('DRM und Aoki mit UTC-Wochentagen, NOAA mit FAX-Mittenfrequenz und passendem USB-Traeger', () => {
     const nz = get('RNZ Pacific','drm');
     assert.ok(isOnAir(nz,new Date('2026-12-20T17:00:00Z')));

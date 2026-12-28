@@ -42,7 +42,6 @@ export function initAis({$,sort,persist,makeWorker,home,updateMap,openMap,reveal
         status.textContent = failed ? text('error') : !frequency ? '' : !worker ? '162 MHz' :
             width < 70000 ? text('narrow') : rows.length ? '' : text('waiting');
         status.hidden = !status.textContent;
-        jump.disabled = !rows.some(row=>row.lat!=null);
         for (const row of rows) row.distance = center && row.lat!=null ? distanceKm(center,row.lat,row.lon) : null;
         const {key,direction} = sort.ships;
         rows.sort((a,b)=>compareShips(a,b,key,direction));

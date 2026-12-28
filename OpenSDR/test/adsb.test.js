@@ -5,6 +5,7 @@ import { uatMessage } from '../src/adsb/uat.js';
 import { demoBurst } from '../src/adsb/demo.js';
 import { AdsbDecoder } from '../src/adsb/decoder.js';
 import { DemoSource } from '../src/demo.js';
+import { initAis } from '../src/ais/view.js';
 import { aircraftInfo, compareFlights, initAdsb } from '../src/adsb/view.js';
 import { airlineLabel, airlineSearch, initDirectory } from '../src/adsb/directory.js';
 import { SymbolQuality } from '../src/adsb/quality.js';
@@ -172,6 +173,7 @@ test('Bodenpositionen am Aequator brauchen einen nahen Standort, auch auf der an
 function adsbElements() {
     class Element extends EventTarget {
         dataset={};
+        disabled=false;
         scrollTop=0;
         clientHeight=156;
         value='';
@@ -273,6 +275,23 @@ test('Betreiberliste trennt Land, sortiert alle vier Spalten und behaelt die Rei
     assert.equal(airlineSearch('')[0].icao,rows[0].icao);
 });
 
+test('AIS und ADS-B oeffnen die Weltkarte auch mit leerer Liste und ohne Empfang',t=>{
+    t.mock.timers.enable({apis:['setInterval','Date'],now:1000});
+    for (const [mode,hz,id,init] of [['AIS',162e6,'ais-map',initAis],['ADS-B',1090e6,'adsb-map',initAdsb]]) {
+        const $=adsbElements(), opened=[];
+        const panel=init({$,sort:{},persist:()=>{},isDemo:()=>true,home:()=>null,reveal:()=>{},
+            updateMap:()=>{},openMap:row=>opened.push(row),makeWorker:()=>({terminate(){}})});
+        const button=$(id);
+        for (const playing of [false,true,false]) {
+            panel.sync({mode,hz,playing});
+            t.mock.timers.tick(500);
+            assert.equal(button.disabled,false);
+            button.dispatchEvent(new Event('click'));
+        }
+        assert.deepEqual(opened,[undefined,undefined,undefined]);
+    }
+});
+
 test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspaetete Meldungen',t=>{
     t.mock.timers.enable({apis:['setInterval','Date'],now:1000});
     const $=adsbElements(),workers=[],opened=[];
@@ -300,7 +319,7 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     worker.onmessage({data:[es(even)]});
     t.mock.timers.tick(500);
     assert.equal(list.firstElementChild.children[0].textContent,'40621D');
-    assert.equal(jump.disabled,true);
+    assert.equal(jump.disabled,false);
     list.firstElementChild.dispatchEvent(new Event('click'));
     assert.equal(opened.length,0);
     samples.data.rspGaps++;
@@ -358,7 +377,7 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     panel.sync({...state,playing:false});
     assert.ok(workers[1].closed);
     assert.equal(receiving,false);
-    assert.equal(jump.disabled,true);
+    assert.equal(jump.disabled,false);
     assert.deepEqual(list.children,[]);
     assert.deepEqual(layer,[]);
 });

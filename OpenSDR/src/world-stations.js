@@ -87,7 +87,7 @@ export function worldRows(data) {
             const hz = Math.round(assigned*1000) - (call === 'SVJ4' || call === 'HSW64' ? 0 : 1900);
             rows.push({ world:true, band:'fax', country, station:line(call,place,'Radiofax'), khz:hz/1000,
                 mode:'USB', width:3000, format:'USB · FAX', language:'USB', ...slot(time),
-                info:line('FAX '+assigned+' kHz', noDecoder), aliases:'Wetterfax NOAA WEFAX '+assigned });
+                info:line('FAX '+assigned+' kHz', noDecoder), aliases:'Wetterfax Weatherfax NOAA WEFAX WFAX '+assigned });
         }
     }
     for (const [khz, call, city, state, site, lat, lon, powerWatts] of data.nwr || []) {

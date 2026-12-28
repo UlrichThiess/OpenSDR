@@ -110,9 +110,7 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, reveal, home, 
         updateMap(rows.slice(),Boolean(worker));
         const {key:sortKey,direction}=sort.flights ?? {};
         if (sortKey) rows.sort((a,b)=>compareFlights(a,b,sortKey,direction));
-        const positioned=rows.filter(row=>row.lat!=null);
         count.textContent=worker ? String(rows.length) : '';
-        jump.disabled=!positioned.length;
         status.textContent=failed ? text('error') : !frequency || rows.length ? '' :
             !worker ? '1090 / 978 MHz' : text('waiting');
         status.hidden=!status.textContent;

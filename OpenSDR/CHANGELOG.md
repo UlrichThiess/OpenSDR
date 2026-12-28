@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.2 – Weltkarte und Wetterfaxsuche · 28. Dezember 2026
+
+Der Globus in den Fenstern **AIS** und **ADS-B** öffnet die Weltkarte auch ohne Empfang oder Positionsmeldungen. Die Senderliste und die Radioskala finden Wetterfaxsender auch unter **WFAX** und **Weatherfax**.
+
 ## 2.7.0.1 – AIS und Schiffsverkehr auf der Weltkarte · 28. Dezember 2026
 
 **AIS** empfängt beide UKW-Kanäle gleichzeitig. Ein eigenes, abtrennbares Fenster zeigt Schiffe, Kurs, Geschwindigkeit, Entfernung und Empfangsqualität. Ein Klick auf eine markierte Schiffskennung öffnet die Weltkarte mit der empfangenen Spur. Beim Hineinzoomen erscheinen Flüsse, Seen und Kanäle, mit aktivem AIS auch Häfen. Die Wasserstraßen im Gebiet Rhein-Maas sind detaillierter erfasst.
