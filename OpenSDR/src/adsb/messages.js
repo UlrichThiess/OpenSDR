@@ -118,8 +118,8 @@ export function extendedSquitter(data) {
     return row;
 }
 
-// Hoechstens ein Stuetzpunkt je 5 s plus die aktuelle Position. Bei
-// laengeren Luecken oder Spruengen keine kuenstliche Verbindung zeichnen.
+// Hoechstens eine empfangene Position je 5 s plus die aktuelle Position.
+// Nach laengeren Luecken oder Spruengen eine neue Punktspur beginnen.
 function fix(row,{lat,lon},at) {
     const trail=row.trail ??= [];
     const prev=trail.at(-1), age=at-row.fix;

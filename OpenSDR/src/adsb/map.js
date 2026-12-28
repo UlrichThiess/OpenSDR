@@ -1,5 +1,4 @@
 import { aircraftInfo } from './view.js';
-import { drawRoute } from '../muf-map.js';
 
 // Die Weltkarte verwendet eine laengentreue x-Achse pro Breitengrad.
 // Die Ostkomponente des Kurses deshalb auf die Projektion umrechnen.
@@ -50,11 +49,22 @@ export function mapAircraft(canvas,tip,onInspect) {
         ctx.clearRect(0,0,width,height);
         ctx.font='600 12px system-ui';
         ctx.textBaseline='middle';
-        // Projektionswechsel und Kartenrand wie bei den Funkstrecken behandeln.
-        for (const {row,selected} of markers) {
-            if (row.trail?.length>1) drawRoute(ctx,view,row.trail,{
-                color:selected ? '#ffffff' : '#48efffb0',width:selected ? 2 : 1.2
-            });
+        // Nur aufgezeichnete Positionen markieren. Das Flugzeugsymbol steht
+        // bereits auf dem letzten Punkt. Kein Linienzug ueber Empfangsluecken.
+        for (let i=markers.length-1;i>=0;i--) {
+            const {row:{trail},selected}=markers[i];
+            if (!trail || trail.length<2) continue;
+            const radius=selected ? 2 : 1.4;
+            ctx.fillStyle=selected ? '#ffffff' : '#48efffd0';
+            ctx.beginPath();
+            for (let j=0;j<trail.length-1;j++) {
+                const {lat,lon}=trail[j];
+                const [x,y]=view.project(lat,lon);
+                if (x<0 || y<0 || x>width || y>height) continue;
+                ctx.moveTo(x+radius,y);
+                ctx.arc(x,y,radius,0,2*Math.PI);
+            }
+            ctx.fill();
         }
         const boxes=markers.map(({x,y})=>({left:x-9,right:x+9,top:y-9,bottom:y+9}));
         for (const point of markers) {

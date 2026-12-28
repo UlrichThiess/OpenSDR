@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.6.1.7 – ADS-B-Flugspur aus Positionspunkten · 28. Dezember 2026
+
+- Die Weltkarte zeigt die gespeicherten ADS-B-Positionen als einzelne Punkte. Das Flugzeugsymbol bleibt an der letzten empfangenen Position. Auch bei Empfangslücken und an der Datumsgrenze entfallen Verbindungslinien.
+
 ## 2.6.1.6 – ADS-B-Kennzeichen und Betreiberland · 28. Dezember 2026
 
 - Liste und Weltkarte zeigen Rufzeichen, Transponderadresse und Kennzeichen gemeinsam in der ersten Zeile. Das Kennzeichen wird bei einem Treffer ergänzt.

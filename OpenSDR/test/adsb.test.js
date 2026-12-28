@@ -371,17 +371,36 @@ test('Flugspur folgt nur neuen Messpunkten, begrenzt die Historie und trennt Lue
     assert.equal(traffic.snapshot(2072000)[0].trail,undefined);
 });
 
-test('Die Spur auf der Weltkarte wird am Datumswechsel geteilt und mit ADS-B ausgeblendet',()=>{
-    const trail=[{lat:0,lon:179.999},{lat:0,lon:-179.999}];
-    const flights=[{id:'D',...trail[1],trail}];
+test('Nur Positionsmeldungen aendern die Spur, andere Meldungen halten nur die Liste aktuell',()=>{
+    const traffic=new Aircraft(),address='ABCDEF';
+    traffic.receive({address,lat:48,lon:7},0);
+    traffic.receive({address,lat:48.01,lon:7.01},5000);
+    traffic.receive({address,track:90,speed:450},25000);
+    const [row]=traffic.snapshot(35000);
+    assert.deepEqual(row.trail,[{lat:48,lon:7,at:0},{lat:48.01,lon:7.01,at:5000}]);
+    assert.deepEqual([row.lat,row.lon,row.fix,row.last],[48.01,7.01,5000,25000]);
+    const [expired]=traffic.snapshot(35001);
+    assert.equal(expired.trail,undefined);
+    assert.equal(expired.lat,undefined);
+    assert.equal(expired.lon,undefined);
+    assert.equal(traffic.snapshot(115000).length,1);
+    assert.deepEqual(traffic.snapshot(115001),[]);
+});
+
+test('Die Weltkarte zeichnet nur gespeicherte Messpunkte, auch an der Datumsgrenze',()=>{
+    const trail=[{lat:1,lon:179.98,at:0},{lat:1,lon:179.999,at:10000},{lat:1,lon:-179.999,at:20000}];
+    const flights=[{id:'D',...trail.at(-1),trail,speed:400}];
     const view=mapView(720,360,{lat:0,lon:0},1);
-    const lines=[];
-    const ctx=new Proxy({measureText:()=>({width:8}),moveTo:x=>lines.push(['m',x]),lineTo:x=>lines.push(['l',x])},
+    const dots=[],lines=[],symbols=[];
+    const ctx=new Proxy({measureText:()=>({width:8}),lineTo:(x,y)=>lines.push([x,y]),
+        arc:(x,y)=>{ if (!symbols.length) dots.push([x,y]); },translate:(x,y)=>symbols.push([x,y])},
         {get:(target,key)=>target[key]||(()=>{})});
     const canvas={getContext:()=>ctx}, layer=mapAircraft(canvas,{style:{}});
     layer.draw(view,1,flights,true);
-    assert.deepEqual(lines.map(l=>l[0]),['m','l','m','l']);
-    assert.ok(Math.abs(lines[0][1]-lines[1][1])<1 && Math.abs(lines[2][1]-lines[3][1])<1);
+    // Die letzte Position traegt das Symbol im lokalen Koordinatensystem.
+    assert.deepEqual(dots,trail.slice(0,-1).map(p=>view.project(p.lat,p.lon)));
+    assert.deepEqual(symbols,[view.project(flights[0].lat,flights[0].lon)]);
+    assert.deepEqual(lines,[]);
     layer.draw(view,1,flights,false);
     assert.ok(canvas.hidden);
 });
