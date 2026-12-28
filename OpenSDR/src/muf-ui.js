@@ -112,10 +112,11 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
     let planes=[],selectedPlane,receivingAir=false,pathBeforeAir;
     function setAircraftLayer(enabled) {
         toggleAir.checked = enabled;
-        togglePath.disabled = enabled;
         if (enabled) {
-            // Erneute Klicks auf ein Flugzeug duerfen die Auswahl nicht ueberschreiben.
-            pathBeforeAir ??= togglePath.checked;
+            // Nur beim Einschalten ausblenden. Die manuelle Wahl bleibt
+            // auch beim Wechsel zwischen einzelnen Flugzeugen erhalten.
+            if (pathBeforeAir != null) return;
+            pathBeforeAir = togglePath.checked;
             togglePath.checked = false;
         } else if (pathBeforeAir != null) {
             togglePath.checked = pathBeforeAir;

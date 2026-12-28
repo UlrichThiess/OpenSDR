@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.6.1.10 – Pfad bei ADS-B manuell schalten · 28. Dezember 2026
+
+- Beim Einschalten von ADS-B werden SP und LP einmalig ausgeblendet. **Pfad** bleibt bedienbar. Neue Meldungen und die Wahl eines anderen Flugzeugs behalten die manuelle Einstellung bei. Nach dem Ausschalten von ADS-B oder Schließen der Weltkarte gilt wieder die vorherige Einstellung.
+
 ## 2.6.1.9 – Pfadschalter in der Weltkarte · 28. Dezember 2026
 
 - **Pfad** schaltet die Linien, Peilungen und Entfernungen für SP und LP gemeinsam ein und aus. Die Locator-Anzeige bleibt unabhängig.
