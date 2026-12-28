@@ -1,3 +1,4 @@
+import { faxHelp } from './wfax/help.js';
 import { targetLabel } from './eibi-codes.js';
 import { bandName, bandRange } from './bands.js';
 import { locatorAt } from './locator.js';
@@ -118,7 +119,7 @@ function countryName(row) {
 
 // Nur Senderdaten ausgeben. Bei zusammengefassten Programmen kann der
 // Standort aus einem anderen Datensatz als der kuerzeste Anzeigename kommen.
-export function stationHelp(row, center = null) {
+export function stationHelp(row, center = null, date = new Date()) {
     const sources = (row.sources || [row]).filter(source => !source.favorite);
     const schedule = Number.isFinite(row.start) && scheduleText(row);
     const mode = row.mode || (row.dvb ? 'DVB' : row.dab ? 'DAB' : stationMode(row));
@@ -152,7 +153,8 @@ export function stationHelp(row, center = null) {
         row.khz * 1000 > MAX_HZ && t('Nur Verzeichnis, außerhalb des Abstimmbereichs'),
         withDistance ? line(location, direction) : location,
         !withDistance && direction,
-        ...(schedule?.times || []),
+        ...(mode==='WFAX' ? faxHelp(row,date) : []),
+        ...(!row.faxPlan && schedule?.times || []),
         row.repeater && repeaterStatus(row),
         row.repeater && repeaterInputHelp(row)
     ].filter(Boolean).join('\n');
@@ -170,7 +172,7 @@ export function stationCells(button, row, document = button.ownerDocument, cente
         button.className = 'station-tune';
         element.append(button);
     }
-    element.dataset.help = stationHelp(row, center);
+    element.dataset.help = stationHelp(row, center, date);
     for (const [key, read] of Object.entries(values)) {
         const map = key === 'country' && url;
         const cell = document.createElement(map ? 'a' : key === 'frequency' ? 'strong' : 'span');

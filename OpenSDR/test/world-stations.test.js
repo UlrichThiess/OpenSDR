@@ -128,11 +128,54 @@ test('DDK6 hat nur einen Rahmen, inklusive EiBi-Zeiten, auch am rechten Bildton'
     assert.equal(ddk6.khz,13880.6);
     assert.equal(ddk6.sources.length,2);
     assert.equal(matchingStations(all,{query:'DDK6',date:new Date('2026-12-28T20:32:34Z')}).length,0);
-    assert.equal(matchingStations(all,{query:'DDK6',date:new Date('2026-12-28T20:36:00Z')}).length,1);
+    assert.equal(matchingStations(all,{query:'DDK6',date:new Date('2026-12-28T20:36:00Z')}).length,0);
+    assert.equal(matchingStations(all,{query:'DDK6',date:new Date('2026-12-28T21:01:00Z')}).length,1);
     assert.equal(ddk6.language,'USB');
     assert.match(stationHelp(ddk6),/13882.5 kHz/);
     assert.doesNotMatch(stationHelp(ddk6),/Kein Decoder/);
     assert.equal(matchingStations(all,{query:'Andere Station',currentOnly:false})[0].khz,13882.5);
     const narrow = dial(13882924,'DDK6',stationIndex(all));
     assert.deepEqual(narrow.map(c=>[c.target.hz,c.target.mode]),[[13880600,'WFAX']]);
+});
+
+test('Alle WFAX-Kanäle im Weltkatalog haben geordnete Bildstarts mit Kartenbezeichnungen',()=>{
+    const fax = rows.filter(r=>r.mode==='WFAX');
+    assert.ok(fax.length>=70);
+    for (const row of fax) {
+        assert.ok(row.faxPlan?.length,row.station);
+        let last = -1;
+        for (const slot of row.faxPlan) {
+            assert.ok(slot.start>last && slot.start<1440 && slot.duration>0,row.station);
+            last = slot.start;
+            const date = new Date(Date.UTC(2026,11,28,0,slot.start));
+            assert.doesNotMatch(stationHelp(row,null,date),/undefined|Invalid|NaN/);
+        }
+    }
+});
+
+test('Pinneberg in Liste und Skala zeigt die Karte, die Sendepause und den Folgetag in UTC',()=>{
+    const row = get('DDH3','fax');
+    const now = new Date('2026-12-28T22:00:29Z');
+    const help = stationHelp(row,null,now);
+    assert.match(help,/22:00 UTC · Bodenanalyse · Nordatlantik und Europa/);
+    assert.match(help,/Nächste Aussendung · Di.*04:30 UTC/);
+    const dialAt = date=>dialEntries({min:3855600,max:3855700,hz:3853100,query:'DDH3',plan,index,now:date,
+        country:'DE',currentOnly:true}).flatMap(group=>group.choices);
+    assert.equal(dialAt(now)[0].target.help,help);
+    const pause = new Date('2026-12-28T22:19Z');
+    assert.equal(isOnAir(row,pause),false);
+    assert.equal(dialAt(pause).length,0);
+    assert.match(stationHelp(row,null,pause),/Sendepause laut Plan\nNächste Aussendung · Di.*04:30 UTC/);
+    assert.match(stationHelp(row,null,new Date('2026-12-28T08:36Z')),/08:30 UTC .*\+24 h\n.*08:42 UTC .*\+48 h/);
+});
+
+test('WFAX berücksichtigt Nachtfrequenzen, Wochentage und kennzeichnet unbekannte Pläne',()=>{
+    const at = (khz,iso)=>stationHelp(rows.find(r=>r.mode==='WFAX' && r.khz===khz),null,new Date(iso));
+    assert.match(at(2616.6,'2026-12-28T22:06Z'),/22:00 UTC.*\n.*22:12 UTC/);
+    assert.match(at(2616.6,'2026-12-28T05:10Z'),/Sendepause.*\n.*22:00 UTC/);
+    assert.match(at(2616.6,'2026-12-28T23:59Z'),/23:48 UTC.*\n.*Di.*00:00 UTC/);
+    assert.match(at(4272.1,'2026-12-28T22:00Z'),/Di.*07:00 UTC · Wassertemperatur/);
+    assert.match(at(22557.7,'2026-12-28T22:00Z'),/Mi.*07:00 UTC/);
+    const [unknown] = withWfaxSchedules(parseEibi('header\n5525;0000-2400;;CHN;BAF Beijing Meteo Fax;;FE;gx;1;;'));
+    assert.match(stationHelp(unknown),/Kein bestätigter Kartenplan/);
 });

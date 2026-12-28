@@ -661,10 +661,24 @@ button.adsb-row:is(:hover,:focus-visible) { background: #2a4258; }
 .wfax-screen { aspect-ratio: 4 / 3; overflow-y: auto; overflow-anchor: none; }
 #wfax-image { overflow: hidden; cursor: crosshair; }
 #wfax-image canvas { display: block; width: 100%; }
-.wfax-actions { display: flex; gap: 4px; justify-self: end; align-items: center; }
+.wfax-actions { display: flex; flex-wrap: wrap; gap: 4px; justify-self: end; justify-content: flex-end; align-items: center; }
 #wfax-start { min-width: 28px; }
 .wfax-card .sstv-details { font-size: 11px; }
-.wfax-card .sstv-readout { column-gap: 4px; }
+.wfax-card .sstv-readout { grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr); column-gap: 4px; }
+.wfax-card .sstv-auto { justify-self: center; }
+.wfax-actions button { white-space: nowrap; }
+@container (max-width: 475px) {
+    .wfax-card #wfax-status { font-family: inherit; }
+}
+@container (min-width: 266px) and (max-width: 325px) {
+    .wfax-card .sstv-details { grid-column: 1 / -1; display: flex; justify-content: center; gap: 8px; }
+    .wfax-card .sstv-auto { grid-column: 2; }
+}
+@container (max-width: 265px) {
+    .wfax-card .sstv-readout { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .wfax-card .sstv-auto { flex-direction: row; max-width: 100%; }
+    .wfax-card .wfax-actions { justify-self: center; }
+}
 .sstv-screen:has(#sstv-image[hidden]) { aspect-ratio: 4 / 3; }
 #sstv-image, #dvb-screen canvas { display: block; width: 100%; height: auto; object-fit: contain; }
 #sstv-image[hidden], #dvb-screen canvas[hidden] { display: none; }

@@ -3,10 +3,10 @@ import { imageText, savePng } from '../image-panel.js';
 
 const lang = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels = {
-    sync:['Synchronisierung','Synchronising','Synchronisation','Sincronizzazione','Sincronización','Synchronisatie','Synchronizacja','Sincronização'],
+    sync:['Startvorbereitung ...','Synchronising','Synchronisation','Sincronizzazione','Sincronización','Synchronisatie','Synchronizacja','Sincronização'],
     quality:['Anteil der Messwerte im Bildtonbereich der letzten Zeile.','Samples within the image tone range on the last line.','Part des mesures dans la plage des tonalités de la dernière ligne.','Campioni nella banda dei toni dell’ultima riga.','Muestras dentro de la banda de tonos de la última línea.','Metingen in het toonbereik van de laatste lijn.','Próbki w zakresie tonów obrazu w ostatniej linii.','Amostras na faixa de tons da última linha.'],
     start:['Laufendes Bild mit 120 Zeilen pro Minute starten. Ein Klick ins Bild setzt den linken Rand.','Join at 120 lines per minute. Click the image to set the left edge.','Démarrage à 120 lignes par minute. Un clic sur l’image définit le bord gauche.','Avvio a 120 righe al minuto. Un clic sull’immagine definisce il margine sinistro.','Inicio a 120 líneas por minuto. Un clic en la imagen fija el borde izquierdo.','Start met 120 lijnen per minuut. Klik in de afbeelding voor de linkerrand.','Start przy 120 liniach na minutę. Kliknięcie obrazu ustawia lewą krawędź.','Início a 120 linhas por minuto. Um clique na imagem define a margem esquerda.'],
-    stop:['Bild beenden','End image','Terminer l’image','Termina immagine','Finalizar imagen','Afbeelding beëindigen','Zakończ obraz','Terminar imagem'],
+    end:['Bildende erkannt','End detected','Fin détectée','Fine rilevata','Fin detectado','Einde gedetecteerd','Wykryto koniec','Fim detetado'],
     edge:['Klick setzt den linken Bildrand.','Click to set the left edge.','Un clic définit le bord gauche.','Un clic imposta il margine sinistro.','Un clic fija el borde izquierdo.','Klik om de linkerrand in te stellen.','Kliknięcie ustawia lewą krawędź.','Um clique define a margem esquerda.'],
     autoHelp:['Das erkannte Bildende speichert die Wetterkarte als PNG.','Save the chart as PNG on the end signal.','Enregistrement PNG au signal de fin.','Salvataggio PNG al segnale di fine.','Guardar PNG al detectar el final.','PNG opslaan bij het eindsignaal.','Zapis PNG po sygnale końca.','Guardar PNG ao detetar o fim.']
 };
@@ -22,7 +22,7 @@ export function initWfax({$,makeWorker,reveal}) {
         el.dataset.help = text(key);
         el.setAttribute('aria-label',text(key));
     }
-    $('wfax-auto-label').textContent = text('autosave');
+    $('wfax-auto-label').textContent = language==='de' ? 'Automatisch speichern' : text('autosave');
     auto.dataset.help = $('wfax-auto-label').dataset.help = text('autoHelp');
     help(meter,'quality');
     help(save,'save');
@@ -34,11 +34,11 @@ export function initWfax({$,makeWorker,reveal}) {
     }
     function controls(active) {
         drawing = active;
-        toggle.disabled = !worker;
-        toggle.textContent = active ? '■' : '▶';
-        help(toggle,active ? 'stop' : 'start');
+        toggle.hidden = active;
+        toggle.disabled = active || !worker;
+        help(toggle,'start');
     }
-    toggle.addEventListener('click',()=>worker?.postMessage({action:drawing ? 'stop' : 'start'}));
+    toggle.addEventListener('click',()=>worker?.postMessage({action:'start'}));
     save.addEventListener('click',download);
     function download() {
         if (!image?.rows.length) return;
@@ -78,6 +78,7 @@ export function initWfax({$,makeWorker,reveal}) {
 
     function display(data) {
         if (data.type==='sync') {
+            toggle.hidden = toggle.disabled = true;
             status.textContent = text('sync');
             caption.textContent = 'IOC '+data.ioc;
             info.textContent = data.speed ? data.speed+' LPM' : '';
@@ -103,7 +104,7 @@ export function initWfax({$,makeWorker,reveal}) {
             if (drawing && data.rows && auto.checked && ['stop','restart'].includes(data.reason)) download();
             controls(false);
             quality();
-            status.textContent = text('waiting');
+            status.textContent = text(data.reason==='stop' ? 'end' : 'waiting');
             info.textContent = image?.rows.length ? image.width+'×'+image.rows.length : '';
         }
     }
@@ -166,7 +167,7 @@ export function initWfax({$,makeWorker,reveal}) {
                 lastBlock = now;
                 gaps = gapCount;
                 const copy = new Float32Array(samples);
-                worker.postMessage({samples:copy,rate,gap},[copy.buffer]);
+                worker.postMessage({samples:copy,rate,gap,hz},[copy.buffer]);
             } catch (error) { failed(error); }
         }
     };

@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WfaxDecoder, speeds } from '../src/wfax/decoder.js';
+import { cleanLine, filteredRows } from '../src/wfax/denoise.js';
+import { AudioFilterProcessor } from '../src/audio-filter.js';
+import { wfaxPassband } from '../src/audio-filter-presets.js';
 import { WfaxDemo } from '../src/wfax/demo.js';
 import { inWfaxSpan, wfaxSpan } from '../src/wfax/channels.js';
 import { dialLabels } from '../src/radio-dial.js';
@@ -17,12 +20,12 @@ test('DDK6 trennt USB-Abstimmung, Filter und Bildtoene in Liste, Skala und Kiwi'
     const entry = {hz,width:3000,name:'DDK6',target,rank:3,choices:[{target,name:'DDK6'}]};
     const bounds = {min:13880000,max:13885000};
     const [frame] = dialLabels([entry],bounds,hz,1000,3,s=>s.length*6);
-    assert.deepEqual(wfaxSpan(hz),{low:13882075,high:13882925});
-    assert.deepEqual([frame.left,frame.right,frame.active,frame.target.hz],[415,585,true,hz]);
-    assert.deepEqual(wfaxSpan(4233100),{low:4234600,high:4235400});
-    for (const f of [13874822,hz,hz+1200,hz+1475,hz+1900,hz+2325,hz+2400]) {
+    assert.deepEqual(wfaxSpan(hz),{low:13881800,high:13883200});
+    assert.deepEqual([frame.left,frame.right,frame.active,frame.target.hz],[360,640,true,hz]);
+    assert.deepEqual(wfaxSpan(4233100),{low:4234300,high:4235700});
+    for (const f of [13874822,hz,hz+1199,hz+1200,hz+1475,hz+1900,hz+2325,hz+2400,hz+2600,hz+2601]) {
         assert.equal(stationCovers(row,f),inWfaxSpan(hz,f));
-        assert.equal(inStationRange(row,{min:f,max:f}),f===hz || (f>=13882075 && f<=13882925));
+        assert.equal(inStationRange(row,{min:f,max:f}),f===hz || (f>=13881800 && f<=13883200));
     }
     assert.equal(defaultFilterWidth('WFAX',hz),3000);
     assert.deepEqual(filterOffsets('WFAX',3000),{low:0,high:3000});
@@ -162,7 +165,12 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     const emit = data=>worker.onmessage({data});
     const start = {type:'start',speed:120,ioc:576,width:4};
     const end = {type:'end',reason:'stop',rows:129};
+    assert.equal($('wfax-start').hidden,false);
+    emit({type:'sync',ioc:576});
+    assert.equal($('wfax-start').hidden,true);
+    assert.equal($('wfax-status').textContent,'Startvorbereitung ...');
     emit(start);
+    assert.equal($('wfax-start').hidden,true);
     for (let row=0; row<129; row++) emit({type:'row',row,pixels:[0,1,2,row],quality:84});
     assert.equal($('wfax-quality').textContent,'84 %');
     $('wfax-save').click();
@@ -171,6 +179,8 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     $('wfax-image').click({clientX:2});
     $('wfax-autosave').checked=true;
     emit(end);
+    assert.equal($('wfax-status').textContent,'Bildende erkannt');
+    assert.equal($('wfax-start').hidden,false);
     emit(end);
     assert.equal(downloads.length,2);
     assert.match(downloads[1],/^OpenSDR-WFAX-13880600Hz-\d{8}T\d{6}Z-120LPM\.png$/);
@@ -187,7 +197,6 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
 test('Testsignal durch I/Q, USB-Demodulator und Wetterfax-Audiofilter',async t=>{
     const { DemoSource } = await import('../src/demo.js');
     const { AnalogCore } = await import('../src/analog-core.js');
-    const { wfaxPassband } = await import('../src/audio-filter-presets.js');
     t.mock.method(globalThis,'setTimeout',fn=>fn());
     const source = new DemoSource(()=>'WFAX');
     await source.setCenterFrequency(7878100);
@@ -207,4 +216,61 @@ test('Testsignal durch I/Q, USB-Demodulator und Wetterfax-Audiofilter',async t=>
         assert.ok(row.pixels[105]<10 && row.pixels[1660]>245);
         assert.deepEqual(events.at(-1),{type:'end',reason:'stop',rows:32});
     } finally { await source.close(); }
+});
+
+test('Störimpulse entfernen, dünne Isobaren und leere Zeilen erhalten',()=>{
+    const line = new Uint8ClampedArray(14).fill(255);
+    const a = line.slice(), b = line.slice(), c = line.slice();
+    a[2] = b[2] = c[2] = 0;
+    a[5] = b[6] = c[7] = 0;
+    b[10] = 0;
+    const out = cleanLine(a,b,c);
+    assert.deepEqual([out[2],out[6],out[10]],[0,0,255]);
+    assert.ok(cleanLine(a,line.fill(0),c).every(x=>x===0));
+});
+
+test('Verrauschter WFAX-Empfang nach Audiofilter behält alle Graustufenzeilen und senkt den mittleren Fehler',()=>{
+    const filter = new AudioFilterProcessor(12000,wfaxPassband().filter);
+    const raw = [], clean = [], messages = [];
+    const emit = filteredRows(m=>m.pixels ? clean.push(m.pixels) : messages.push(m));
+    const decoder = new WfaxDecoder(12000,m=>{
+        if (m.pixels) raw.push(m.pixels);
+        emit(m);
+    });
+    const demo = new WfaxDemo();
+    let seed = 139;
+    for (let n=0; n<25*12000; n+=750) {
+        const x = new Float32Array(750);
+        demo.read(x,new Float32Array(750),12000);
+        for (let i=0; i<x.length; i++) {
+            seed = (Math.imul(seed,1664525)+1013904223)>>>0;
+            x[i] += .75*(seed/4294967296-.5);
+        }
+        decoder.push(filter.process(x)[0]);
+    }
+    function error(rows) {
+        let n = 0, sum = 0;
+        for (const row of rows.slice(0,16)) for (let i=0; i<row.length; i++) {
+            const k = i*8/row.length;
+            if (k%1<.05 || k%1>.95) continue;
+            sum += Math.abs(row[i]-Math.floor(k)*255/7);
+            n++;
+        }
+        return sum/n;
+    }
+    assert.equal(clean.length,32);
+    assert.deepEqual(messages.at(-1),{type:'end',reason:'stop',rows:32});
+    assert.ok(error(clean)<.9*error(raw));
+    assert.deepEqual(clean.at(-1),raw.at(-1));
+});
+
+test('APT-Start und -Stop tolerieren einen kurzen Tonausfall ohne zusätzliche Bildzeile',()=>{
+    const messages = [], decoder = new WfaxDecoder(12000,m=>messages.push(m));
+    const demo = new WfaxDemo(), samples = new Float32Array(25*12000);
+    demo.read(samples,new Float32Array(samples.length),12000);
+    for (const start of [.24,23.28]) samples.fill(0,Math.round(start*12000),Math.round((start+.08)*12000));
+    decoder.push(samples.subarray(0,12000*.65));
+    assert.equal(messages[0]?.type,'sync');
+    decoder.push(samples.subarray(12000*.65));
+    assert.deepEqual(messages.at(-1),{type:'end',reason:'stop',rows:32});
 });

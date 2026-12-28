@@ -1,3 +1,4 @@
+import { faxProgram } from './wfax/plans.js';
 import { t } from './i18n.js';
 import { frequencyBands, inBroadcastBand } from './bands.js';
 import { inWfaxSpan } from './wfax/channels.js';
@@ -407,6 +408,7 @@ export function stationCovers(row, hz) {
 
 export function isOnAir(row, date) {
     if (row.observation) return false;
+    if (row.faxPlan) return !!faxProgram(row.faxPlan,date,true).current;
     if (row.sources && Number.isFinite(row.start)) return row.sources.some(slot => isOnAir(slot, date));
     const minute = date.getUTCHours() * 60 + date.getUTCMinutes();
     const day = date.getUTCDay();

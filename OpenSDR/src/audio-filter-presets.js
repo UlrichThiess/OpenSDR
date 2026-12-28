@@ -1,3 +1,4 @@
+import { faxPassband } from './wfax/channels.js';
 import { rttyTone, rttyTones } from './rtty.js';
 import { t, locale } from './i18n.js';
 import { normalizeAudioFilter, maxAudioFilters, verticalSlope } from './audio-filter.js';
@@ -53,8 +54,8 @@ const passband = (name, lower, upper, slope = 96) => ({ name: `${name} (${lower}
 
 export const dgnssPassband = () => passband('DGNSS', 350, 850);
 export const dcfPassband = () => passband('DCF77', 500, 700);
+export const wfaxPassband = () => passband(t('Wetterfax'), faxPassband.low, faxPassband.high);
 // Tiefe CW-Kennungen nach dem Bild und leicht verstimmte SSB-Signale einbeziehen.
-export const wfaxPassband = () => passband(t('Wetterfax'), 1200, 2600);
 export const sstvPassband = () => passband('SSTV', 500, 2600);
 export const ft8Passband = () => passband('FT8 / FT4', 100, 4000);
 
@@ -83,7 +84,7 @@ export function fixedAudioFilterFavorites(rtty = null) {
             bands: tones.map((frequency, index) => ({ id: index + 1, type: 'filter', frequency, bandwidth,
                 slope: 96, gain: 96 })) }) },
         // Durchgehende Datenbandpaesse: Nutztoene, Synchronisation und Seitenbaender erhalten.
-        // WEFAX: 1900 Hz Mitte, 800/850 Hz Hub; NAVTEX hier auf 1700 Hz Audiomitte abstimmen.
+        // WEFAX: 1900 Hz Mitte, 800/850 Hz Tonabstand; NAVTEX hier auf 1700 Hz Audiomitte abstimmen.
         wfaxPassband(),
         passband('NAVTEX / SITOR-B', 1400, 2000),
         sstvPassband(),

@@ -331,7 +331,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         if (!directory && (station || sites || mode === 'DAB' || mode === 'DVB') && rank !== 7) {
             const row = station && !sites?.length ? station :
                 { local:true, station:name, mode, khz:tuneHz / 1000, country:origin, sites };
-            const text = stationHelp(row, center);
+            const text = stationHelp(row, center, now);
             const prior = item.target.help;
             if (!prior) item.target.help = text;
             else if (!prior.split('\n\n').includes(text)) item.target.help += '\n\n' + text;

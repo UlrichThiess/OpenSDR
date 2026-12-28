@@ -1,3 +1,4 @@
+import { faxPlan } from './wfax/plans.js';
 import { faxTone } from './wfax/channels.js';
 import { sstvWidth } from './sstv/channels.js';
 import { airCarrier } from './radio-dial-data.js';
@@ -64,7 +65,8 @@ export function withWfaxSchedules(rows) {
         });
         if (channel) replaced.add(channel);
         const carrier = channel ? Math.round(channel.khz*1000) : call==='SWA18' ? hz : hz-faxTone;
-        return {...channel,...row,local:false,world:true,band:'fax',mode:'WFAX',language:'USB',width:3000,
+        const plan = channel?.faxPlan ?? faxPlan(call,row.khz);
+        return {...channel,...row,faxPlan:plan,local:false,world:true,band:'fax',mode:'WFAX',language:'USB',width:3000,
             station:channel?.station ?? row.station, khz:carrier/1000,format:'WFAX · USB',
             info:'FAX '+(carrier+faxTone)/1000+' kHz',
             aliases:line(row.aliases,row.station,channel?.aliases ?? 'WFAX WEFAX Wetterfax Weatherfax Radiofax',row.khz)};
@@ -113,8 +115,10 @@ export function worldRows(data) {
             const [assigned,time] = entry.split('/');
             // Die griechische und die thailaendische Tabelle geben bereits den USB-Traeger an.
             const hz = Math.round(assigned*1000) - (call === 'SVJ4' || call === 'HSW64' ? 0 : faxTone);
+            const window = slot(time);
+            const plan = faxPlan(call,assigned,window);
             rows.push({ world:true, band:'fax', country, station:line(call,place,'Radiofax'), khz:hz/1000,
-                mode:'WFAX', width:3000, format:'WFAX · USB', language:'USB', ...slot(time),
+                mode:'WFAX', width:3000, format:'WFAX · USB', language:'USB', ...window, faxPlan:plan, local:!plan && !!window.local,
                 info:'FAX '+(hz+faxTone)/1000+' kHz', aliases:'Wetterfax Weatherfax NOAA WEFAX WFAX '+assigned });
         }
     }

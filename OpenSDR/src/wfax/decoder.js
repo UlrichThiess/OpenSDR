@@ -27,11 +27,13 @@ function aptTone(samples, rate) {
 }
 
 export class WfaxDecoder {
-    constructor(rate, emit) {
+    constructor(rate, emit, deviation=400) {
+        this.nominalDeviation = deviation;
         this.emit = emit;
         this.detector = new ToneDetector(rate, faxTone);
         this.rate = this.detector.rate;
         this.buffer = new Float32Array(Math.ceil(this.rate*4));
+        this.weights = new Float32Array(this.buffer.length);
         this.block = new Float32Array(Math.round(this.rate*.08));
         this.time = this.position = 0;
         this.reset();
@@ -41,12 +43,14 @@ export class WfaxDecoder {
         this.stage = 'waiting';
         this.ioc = 576;
         this.offset = 0;
-        this.deviation = 400;
+        this.deviation = this.nominalDeviation;
         this.sync = [];
         this.speed = null;
         this.pulse = null;
+        this.phaseLevel = 0;
         this.next = null;
-        this.rows = this.bad = this.streak = this.tone = 0;
+        this.rows = this.bad = this.streak = this.tone = this.missed = 0;
+        this.lastPower = 0;
         this.lastBlack = this.time;
         this.aptStart = null;
     }
@@ -73,7 +77,13 @@ export class WfaxDecoder {
     }
 
     push(samples) {
-        this.detector.push(samples, hz => this.sample(hz));
+        // Bei Einbruechen der Amplitude springt die Momentanphase.
+        // Die beiden an der Differenz beteiligten Messpunkte gewichten.
+        this.detector.push(samples, (hz,re,im) => {
+            const power = re*re+im*im;
+            this.sample(hz,Math.sqrt(Math.min(power,this.lastPower)));
+            this.lastPower = power;
+        });
     }
 
     gap(seconds) {
@@ -86,17 +96,29 @@ export class WfaxDecoder {
         while (this.time<end) this.sample(0);
     }
 
-    sample(hz) {
+    sample(hz,weight=0) {
         const f = hz > 900 && hz < 2900 ? hz : 0;
-        this.buffer[this.time++ % this.buffer.length] = f;
+        const at = this.time++ % this.buffer.length;
+        this.buffer[at] = f;
+        this.weights[at] = f ? weight : 0;
         this.block[this.position++] = f ? f-faxTone : 0;
         if (this.stage !== 'image') this.phase(f);
         if (this.position === this.block.length) {
             this.position = 0;
             const tone = aptTone(this.block,this.rate);
-            this.streak = tone === this.tone ? this.streak+1 : 1;
-            this.tone = tone;
-            if (tone && this.streak===1) this.aptStart = this.time-this.block.length;
+            // Einen ausgefallenen 80-ms-Block je APT-Folge tolerieren.
+            // Bei einem Aussetzer keine Stoppraster ins Bild freigeben.
+            if (!tone && this.tone && !this.missed) {
+                this.missed = 1;
+            } else if (tone && tone===this.tone) {
+                this.streak++;
+                if (this.streak>=6) this.missed = 0;
+            } else {
+                this.tone = tone;
+                this.streak = tone ? 1 : 0;
+                this.missed = 0;
+                this.aptStart = this.time-this.block.length;
+            }
             if (tone && this.streak===6) {
                 // Eine vollstaendige letzte Bildzeile kann noch in der
                 // Warteschlange stehen. Toleranz fuer den ersten Mischblock.
@@ -112,7 +134,7 @@ export class WfaxDecoder {
             }
             // Erst nach der APT-Pruefung freigeben, damit kein Stoppraster
             // in der exportierten Karte landet.
-            if (!tone) this.flush(this.time-2*this.block.length);
+            if (!this.tone) this.flush(this.time-2*this.block.length);
             if (this.stage==='sync' && this.time-this.lastBlack>this.rate*90) this.finish('timeout');
         }
     }
@@ -120,8 +142,12 @@ export class WfaxDecoder {
     // Der 5%-Weissimpuls liegt mittig auf der Zeilengrenze. Kurze
     // Stoerimpulse ausblenden und die Taktrate aus mehreren Zeilen messen.
     phase(f) {
-        const t = this.time, rate = this.rate;
-        if (f > faxTone+60) {
+        // Nur fuer das Phasensignal mitteln. Kurze Rauschspitzen sollen
+        // keinen ganzen Weissimpuls ausloesen oder in zwei Teile trennen.
+        const rate = this.rate, t = this.time-Math.round(.001*rate);
+        const level = f ? Math.max(-1,Math.min(1,(f-faxTone)/400)) : 0;
+        this.phaseLevel += (level-this.phaseLevel)/(.001*rate);
+        if (this.phaseLevel > (this.pulse ? -.15 : .15)) {
             if (!this.pulse) this.pulse = {begin:t,end:t};
             this.pulse.end = t;
         } else if (this.pulse && t-this.pulse.end > .002*rate) {
@@ -135,12 +161,13 @@ export class WfaxDecoder {
                 const x = this.buffer[i%this.buffer.length];
                 if (Math.abs(x-1500)<240) { good++; black+=x; }
             }
-            if (good < .86*window) return;
+            const locked = this.stage==='sync';
+            if (good < (locked ? .68 : .86)*window) return;
             for (let i=begin; i<end; i++) {
                 const x = this.buffer[i%this.buffer.length];
                 if (Math.abs(x-2300)<240) { count++; white+=x; }
             }
-            if (count < .75*length) return;
+            if (count < (locked ? .6 : .75)*length) return;
             const mid = (begin+end)/2, last = this.sync.at(-1);
             const speed = speeds.find(lpm=>Math.abs((mid-last)*lpm/(rate*60)-1)<.01);
             if (speed && Math.abs(length*speed/(rate*60)-.05)<.014) {
@@ -181,7 +208,7 @@ export class WfaxDecoder {
         while (this.next!=null && this.next+this.period<=limit) {
             const from = this.next;
             this.next += this.period;
-            const {period,buffer,offset,deviation} = this;
+            const {period,buffer,weights,offset,deviation} = this;
             const center = faxTone+offset;
             let ok = 0, white = 0;
             const first = Math.round(from), end = Math.round(this.next);
@@ -194,17 +221,18 @@ export class WfaxDecoder {
                 // Letzte schwarze Phasenzeile und weisse Trennzeile.
                 if (white<period*.12) continue;
                 this.start();
-                if (white>period*.98) continue;
+                if (white>period*.90) continue;
             }
             const pixels = new Uint8ClampedArray(this.width);
             for (let x=0, i=first; x<this.width; x++) {
                 const stop = Math.round(from+(x+1)*period/this.width);
-                let sum = 0, count = 0;
+                let sum = 0, weight = 0;
                 for (; i<stop; i++) {
-                    const value = buffer[i%buffer.length];
-                    if (value) { sum+=value; count++; }
+                    const at = i%buffer.length;
+                    sum += buffer[at]*weights[at];
+                    weight += weights[at];
                 }
-                if (count) pixels[x] = 127.5*(1+(sum/count-center)/deviation);
+                if (weight) pixels[x] = 127.5*(1+(sum/weight-center)/deviation);
             }
             const quality = Math.round(100*ok/(end-first));
             this.emit({type:'row',pixels,quality,row:this.rows++});

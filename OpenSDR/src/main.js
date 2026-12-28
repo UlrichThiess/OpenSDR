@@ -2820,7 +2820,7 @@ const updateClock = () => {
     }
     if (kiwi) renderKiwiThroughput($('kiwi-throughput'), state.playing && isKiwi() ? kiwi : null);
     if ($('radio-dial-enabled').checked || scheduleChanged) radioDial.refresh();
-    const languageChanged = !$('station-now').checked && now - stationLanguageTime >= 60000;
+    const languageChanged = !$('station-now').checked && Math.floor(now.getTime()/60000) !== Math.floor(stationLanguageTime.getTime()/60000);
     if (scheduleChanged || (!$('panel-content-stations').hidden && (languageChanged ||
         (state.mode !== 'DAB' && lastLiveStation !== radioData().live?.name)))) renderStations();
     const context = audioPlayer.player.context;

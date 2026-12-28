@@ -643,7 +643,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         }
         const now = state.now ?? new Date(), ratio = Math.min(canvas.ownerDocument?.defaultView?.devicePixelRatio || window.devicePixelRatio || 1, 3);
         const key = [bounds.min, bounds.max, hz, width, height, plotHeight, ratio, profile, state.range?.lat, state.range?.lon, state.range?.km,
-            state.center?.lat, state.center?.lon, state.currentOnly === false ? 'all' : Math.floor(now.getTime() / 60000),
+            state.center?.lat, state.center?.lon, state.currentOnly !== false, Math.floor(now.getTime() / 60000),
             ibpFrequencies.some(f => bounds.min <= f && f <= bounds.max) ? ibpSlot(now) : '',
             demo, live?.name, live?.mode, live?.width, search.value, JSON.stringify(favorites)].join('/');
         let changed = signature !== key || source !== stations;

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.5 – WFAX-Sendepläne und Kartenempfang · 28. Dezember 2026
+
+**Senderliste und Radioskala** zeigen im Erklärungsfenster die geplante Karte und den nächsten Bildstart in UTC. Die Radioskala markiert den vollständigen Wetterfax-Audiodurchlass. Der Decoder toleriert kurze Aussetzer bei der Synchronisation und reduziert Bildrauschen. Das WFAX-Fenster meldet die Startvorbereitung und das erkannte Bildende. **Automatisch speichern** steht mittig unter der Karte.
+
 ## 2.7.0.4 – Signalanalyse · 28. Dezember 2026
 
 Die **Signalanalyse** misst bei Zweiton-FSK automatisch Baudrate und Shift. Die Werte erscheinen nach der Aufnahme in der Meldung und zusammen mit beiden Frequenzen im Erklärungsfenster der Schaltfläche. Die ZIP-Datei enthält die Messwerte unabhängig vom gewählten RTTY-Profil.
