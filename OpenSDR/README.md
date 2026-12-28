@@ -10,6 +10,8 @@ Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spani
 
 ## Fenster und Empfang in 2.7.0
 
+**[AIS](#ais)** · Mit **I** beide Schifffahrtskanäle gleichzeitig empfangen. Ein Klick auf ein Schiff öffnet seine Spur auf der Weltkarte.
+
 **[ADS-B](#ads-b)** · Unter **Flugfunk → ADS-B** 1090 MHz wählen, den Empfang starten und eine türkisfarbene Flugkennung anklicken. Die Karte zentriert sich auf die letzte Position. Die [Bildschirmaufnahmen](https://opensdr.io/#adsb) zeigen neun synthetische Testflüge. Das eingebaute Testsignal erzeugt einen einzelnen Flug mit der Kennung TEST1234.
 
 **Beispiel mit zwei Bildschirmen** · Die Kopfzeile von **Bandwahl / Senderliste** über den Rand des Tabs auf den zweiten Bildschirm ziehen. Die Liste nutzt dessen verfügbare Höhe. Über der Liste `SSTV` eingeben, mehrere Frequenzen auswählen und mit **Esc** den letzten Treffer im passenden Band anzeigen. Zum Öffnen der Weltkarte den Mauszeiger aus der Liste bewegen und **W** drücken.
@@ -97,6 +99,19 @@ Das Fenster zeigt die empfangene RTCM-Referenzstations-ID, den letzten Nachricht
 **Synthetischer Test** unter **Einstellungen → Quelle → Testsignal**. DGNSS wählen und den Empfang starten. Auf **293,5 kHz** laufen 100 bit/s, auf **284 kHz** 200 bit/s. Die künstliche ID 1001 sendet abwechselnd Typ 9 (GPS, Satellit 7, −2,00 m, +0,030 m/s) und Typ 16 (OPENSDR TEST). Diese Daten stammen aus dem Testgenerator. Sie belegen keinen Funkempfang.
 
 Reproduzierbar im Ordner `OpenSDR` nach `npm ci` mit `node --test test/dgnss.test.js test/longwave.test.js`. Die Tests enthalten keine Empfangsaufnahmen. Weitere Details stehen im [Bandplan](BANDPLAN.md#dgnss).
+
+## AIS
+
+**I** oder **AIS** stellt den USB-Empfänger auf **162,000 MHz**. Auch **AIS 1** oder **AIS 2** unter **See- und Binnenfunk** in der Senderliste und auf der Radioskala starten dieselbe Zweikanalauswertung. Ein RTL-SDR oder RSPduo erfasst mit 2,4 MS/s beide Kanäle. Die gemeinsame Filterbreite beträgt standardmäßig 100 kHz. Der KiwiSDR unterstützt diesen Frequenzbereich nicht.
+
+- **AIS 1** nutzt 161,975 MHz, **AIS 2** nutzt 162,025 MHz. Ein Worker trennt die Kanäle im I/Q-Signal, demoduliert GMSK mit 9.600 bit/s und prüft jedes Telegramm auf eine gültige HDLC-Prüfsumme. Es erfolgt keine Abfrage von Schiffspositionen im Internet.
+- **Schiffsliste** zeigt pro MMSI eine Zeile. Bis zur Namensmeldung erscheint das Rufzeichen oder die MMSI. Alle Spalten sind sortierbar. Der Abstand in Kilometern wird vom eingestellten Locator berechnet. Das Alter bezieht sich auf die letzte Schiffsmeldung.
+- Das **Erklärungsfenster** zeigt zusätzlich gemeldete Daten wie Rufzeichen, ENI, IMO-Nummer, Abmessungen, Tiefgang, Navigationsstatus, Position, Geschwindigkeit in km/h, Ziel und voraussichtliche Ankunft in UTC. Ausgewertet werden AIS 1, 2, 3, 5, 18, 19, 24, 27 sowie die Binnenschifffahrtsmeldung 8 mit DAC 200 und FI 10.
+- Der **Qualitätsbalken** beschreibt die Übereinstimmung der gemessenen Frequenzhübe mit dem Sollwert bei gültigen Meldungen der letzten fünf Sekunden. Ohne aktuelle Messung erscheint ein Strich. Die beiden Kanalzähler zählen seit Empfangsbeginn ausgewertete Schiffsmeldungen.
+- **Weltkarte** öffnet sich über das Globussymbol oder zentriert auf das angeklickte Schiff. Der Schalter **AIS** blendet Schiffe und Spuren ein und aus. Die Schiffsrichtung entspricht der gemeldeten Bugrichtung, ersatzweise dem Kurs über Grund. Ohne Richtungsangabe erscheint ein Punkt. Verbunden werden höchstens 512 tatsächlich gemeldete Positionen. Nach zehn Minuten ohne Position verschwindet die Spur, nach zwanzig Minuten ohne Meldung der Listeneintrag.
+- Beim Zoomen lädt OpenSDR lokale Kartendaten für Flüsse, Seen, Kanäle und Häfen. Die Karte dient der Orientierung und ist keine Navigationskarte.
+
+Ohne angeschlossenen Empfänger zeigen **Einstellungen → Quelle → Testsignal**, **AIS** und **Empfang starten** zwei fiktive Schiffe auf dem Rheinseitenkanal. Auch dieses Signal durchläuft den vollständigen Dekoder.
 
 ## ADS-B
 

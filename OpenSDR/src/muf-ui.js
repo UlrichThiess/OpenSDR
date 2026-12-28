@@ -5,7 +5,9 @@ import { mufFeed, cachedMuf, mufBandState } from './muf.js';
 import { mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
 import { noaaCurrent } from './muf-noaa.js';
 import { mapWspr } from './muf-wspr.js';
-import { mapAircraft } from './adsb/map.js';
+import { shipInfo } from './ais/text.js';
+import { waterways } from './waterways.js';
+import { mapAircraft, mapTraffic } from './adsb/map.js';
 import { mapFt } from './muf-ft.js';
 import { mapSpots } from './muf-dx.js';
 import { locatorLevel } from './muf-locators.js';
@@ -41,7 +43,7 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false, show
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join('\n');
 }
 
-export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
+export function initBandMuf({ desktop, dot, locator, aisButton, adsbButton, inspectAircraft, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const schedule = desktop ? workspaceFrame : callback=>win.requestAnimationFrame(callback);
     const pixelRatio = () => Math.min(dialog.ownerDocument?.defaultView?.devicePixelRatio || win.devicePixelRatio || 1, 2);
@@ -69,6 +71,8 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
             <canvas class="muf-ft" aria-hidden="true" hidden></canvas>
             <canvas class="muf-adsb" aria-hidden="true" hidden></canvas>
             <span class="muf-spot-info adsb-info" hidden></span>
+            <canvas class="muf-adsb muf-ships" aria-hidden="true" hidden></canvas>
+            <span class="muf-spot-info ship-info" hidden></span>
             <span class="muf-spot-info ft-info" hidden></span>
             <canvas class="muf-route" aria-hidden="true"></canvas>
             <span class="muf-spot-info wspr-info" hidden></span>
@@ -89,6 +93,7 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
             <label><span>DX-Spots</span><input id="muf-dx" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>WSPR</span><input id="muf-wspr" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span><span class="muf-ft4">FT4</span> / <span class="muf-ft8">FT8</span></span><input id="muf-ft" class="settings-switch" type="checkbox" role="switch"></label>
+            <label><span>AIS</span><input id="muf-ais" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>ADS-B</span><input id="muf-adsb" class="settings-switch" type="checkbox" role="switch"></label>
             <output class="muf-position"></output>
         </div>
@@ -108,22 +113,31 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
     toggleFt.dataset.help = mt('ftHelp');
     const drawFt = () => ft.draw(view, pixelRatio(), toggleFt.checked, cursor, ftCall);
     const air = mapAircraft($('.muf-adsb'),$('.adsb-info'),inspectAircraft);
+    const sea = mapTraffic($('.muf-ships'),$('.ship-info'),{
+        ship:true, info:shipInfo, label:row=>row.name || row.call || row.id, direction:row=>row.heading ?? row.track
+    });
+    const water = waterways(doc,draw);
+    const toggleShips = $('#muf-ais');
+    let ships=[],selectedShip,receivingShips=false;
     const toggleAir = $('#muf-adsb'), togglePath = $('#muf-path');
-    let planes=[],selectedPlane,receivingAir=false,pathBeforeAir;
-    function setAircraftLayer(enabled) {
-        toggleAir.checked = enabled;
-        if (enabled) {
+    let planes=[],selectedPlane,receivingAir=false,pathBeforeTraffic;
+    function setTrafficLayer(toggle,enabled) {
+        toggle.checked = enabled;
+        if (toggleShips.checked || toggleAir.checked) {
             // Nur beim Einschalten ausblenden. Die manuelle Wahl bleibt
             // auch beim Wechsel zwischen einzelnen Flugzeugen erhalten.
-            if (pathBeforeAir != null) return;
-            pathBeforeAir = togglePath.checked;
+            if (pathBeforeTraffic != null) return;
+            pathBeforeTraffic = togglePath.checked;
             togglePath.checked = false;
-        } else if (pathBeforeAir != null) {
-            togglePath.checked = pathBeforeAir;
-            pathBeforeAir = undefined;
+        } else if (pathBeforeTraffic != null) {
+            togglePath.checked = pathBeforeTraffic;
+            pathBeforeTraffic = undefined;
         }
     }
-    const drawAir = () => air.draw(view,pixelRatio(),planes,toggleAir.checked,selectedPlane);
+    function drawTraffic() {
+        air.draw(view,pixelRatio(),planes,toggleAir.checked,selectedPlane);
+        sea.draw(view,pixelRatio(),ships,toggleShips.checked,selectedShip);
+    }
     const model = $('.muf-model');
     model.textContent = mt('model');
     const layer = $('.muf-layer'), status = $('.muf-status'), time = $('.muf-time');
@@ -183,7 +197,7 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
         time.hidden = !state.field;
         time.dataset.stale = String(Boolean(state.stale));
         if (state.field) time.dateTime = new Date(state.field.time).toISOString();
-        status.textContent = mufStatus(state) || (!home ? mt('missing') : '');
+        status.textContent = mufStatus(state) || (!home && togglePath.checked ? mt('missing') : '');
         status.hidden = !status.textContent;
         refresh.disabled = !state.canRefresh;
         draw();
@@ -226,11 +240,11 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
             const ctx = canvas.getContext('2d');
             ctx.setTransform(ratio,0,0,ratio,0,0);
             render ??= mufRenderer(() => doc.createElement('canvas'));
-            render(ctx, view, states[mode].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked);
+            render(ctx, view, states[mode].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked, water, toggleShips.checked);
             wspr.draw(view,ratio);
             drawSpots();
             drawFt();
-            drawAir();
+            drawTraffic();
             route.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
             inspect(cursor?.x, cursor?.y);
         });
@@ -249,12 +263,13 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
         if (!event) return desktop.resume('map',dialog,mt('title'),changed);
         return desktop.open('map',dialog,mt('title'),event,rect,320,changed,grab);
     }
-    function open(trigger = dot, restore = false, focusPlane) {
+    function open(trigger = dot, restore = false, target) {
         returnFocus = trigger;
         ftCall = trigger === ftButton ? ftSearch?.value.trim().toUpperCase() : undefined;
-        centered = !focusPlane;
-        selectedPlane = focusPlane?.id;
-        initialView = focusPlane ? {lat:focusPlane.lat,lon:focusPlane.lon,zoom:selectedPlane ? 64 : 32} : null;
+        centered = !target;
+        selectedPlane = target?.vessel ? undefined : target?.id;
+        selectedShip = target?.vessel ? target.id : undefined;
+        initialView = target ? {lat:target.lat,lon:target.lon,zoom:target.vessel ? (selectedShip ? 1024 : 256) : selectedPlane ? 64 : 32} : null;
         view = drag = cursor = null;
         position.textContent = '';
         if (dialog.open) dialog.ownerDocument.defaultView.focus();
@@ -276,7 +291,7 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
     function zoom(factor, x, y) {
         if (!view) return;
         if (x != null) centered = false;
-        view = zoomAt(view,x ?? view.width/2,y ?? view.height/2,factor);
+        view = zoomAt(view,x ?? view.width/2,y ?? view.height/2,factor,{ais:toggleShips.checked});
         if (centered && home) view = mapView(view.width,view.height,home,view.zoom);
         position.textContent = '';
         draw();
@@ -284,7 +299,8 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
     function inspect(x,y) {
         cursor = x == null ? null : {x,y};
         if (!view) return;
-        const aircraftHit = air.inspect(cursor);
+        const vesselHit = sea.inspect(cursor);
+        const aircraftHit = air.inspect(vesselHit ? null : cursor) || vesselHit;
         const hit = ft.inspect(aircraftHit ? null : cursor) || aircraftHit;
         canvas.toggleAttribute('data-ft-call', !!ft.hoveredCall);
         spots.inspect(hit ? null : cursor);
@@ -363,15 +379,20 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
         inspect(cursor?.x,cursor?.y);
     }
     toggleFt.addEventListener('change',refreshFt);
-    togglePath.addEventListener('change',()=>inspect(cursor?.x,cursor?.y));
-    function refreshAir() {
+    togglePath.addEventListener('change',()=>{ update(); inspect(cursor?.x,cursor?.y); });
+    function refreshTraffic() {
         if (!dialog.open || !view?.project) return;
-        drawAir();
+        drawTraffic();
         inspect(cursor?.x,cursor?.y);
     }
+    toggleShips.addEventListener('change',()=>{
+        setTrafficLayer(toggleShips,toggleShips.checked);
+        update();
+    });
     toggleAir.addEventListener('change',()=>{
-        setAircraftLayer(toggleAir.checked);
-        refreshAir();
+        setTrafficLayer(toggleAir,toggleAir.checked);
+        update();
+        refreshTraffic();
     });
     toggleWspr.addEventListener('change', () => { sync(); draw(); });
     daylight.addEventListener('change', () => {
@@ -431,7 +452,9 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
         spots.inspect(null);
         ft.inspect(null);
         air.inspect(null);
-        setAircraftLayer(false);
+        sea.inspect(null);
+        setTrafficLayer(toggleShips,false);
+        setTrafficLayer(toggleAir,false);
         sync();
         returnFocus.focus({preventScroll:true});
     });
@@ -458,8 +481,22 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
     if (desktop) win.addEventListener('pageshow',event=>{ if (event.persisted) restoreWindow(); });
     return {
         open, decorate, restoreWindow,
+        openShips(row) {
+            setTrafficLayer(toggleShips,true);
+            const first=row || ships.find(item=>item.lat!=null);
+            const center=first && {lat:first.lat,lon:first.lon,id:row?.id,vessel:true};
+            open(aisButton || dot,true,center);
+        },
+        updateShips(rows,receiving) {
+            ships=rows;
+            if (receiving!==receivingShips) {
+                receivingShips=receiving;
+                setTrafficLayer(toggleShips,receiving);
+                if (dialog.open) update();
+            } else if (toggleShips.checked) refreshTraffic();
+        },
         openAircraft(row) {
-            setAircraftLayer(true);
+            setTrafficLayer(toggleAir,true);
             const first=planes.find(item=>item.lat!=null);
             const center=row || (first && {lat:first.lat,lon:first.lon});
             open(adsbButton || dot,true,center);
@@ -470,9 +507,10 @@ export function initBandMuf({ desktop, dot, locator, adsbButton, inspectAircraft
             // Eine leere Liste oder ein neuer Datenblock aendert die Wahl nicht.
             if (receiving!==receivingAir) {
                 receivingAir=receiving;
-                setAircraftLayer(receiving);
+                setTrafficLayer(toggleAir,receiving);
+                if (dialog.open) update();
             } else if (!toggleAir.checked) return;
-            refreshAir();
+            refreshTraffic();
         },
         wantsDx: () => Boolean(dialog.open && dx.checked),
         updateFt(mode,stations) {

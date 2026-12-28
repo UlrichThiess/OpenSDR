@@ -92,13 +92,19 @@ export function createStationList(scroll, header, list, makeRow) {
         const choice = tuned.station;
         const carrier = choice && !choice.intervals && !choice.dialName ? Math.round(choice.khz * 1000) : null;
         let firstMatch = -1, lastMatch = -1;
+        // Bei AIS liegt die Empfaengermitte genau zwischen beiden
+        // Nutzkanaelen. Einen Sprechfunkkanal in der Mitte nicht markieren.
+        const dual = tuned.mode === 'AIS' && tuned.hz === 162000000;
+        const span = dual ? 25000 : 0;
         for (const block of blocks) {
-            if (tuned.hz < block.low || tuned.hz > block.high) continue;
+            if (tuned.hz + span < block.low || tuned.hz - span > block.high) continue;
             for (let i = block.start; i < block.stop; i++) {
                 const row = rows[i];
-                if (!stationCovers(row, tuned.hz)) continue;
+                if (dual) {
+                    if (row.mode !== 'AIS' || Math.abs(row.khz-162000) !== 25) continue;
+                } else if (!stationCovers(row, tuned.hz)) continue;
                 if (!row.intervals) {
-                    if (carrier !== null && Math.round(row.khz * 1000) !== carrier) continue;
+                    if (!dual && carrier !== null && Math.round(row.khz * 1000) !== carrier) continue;
                     if (firstMatch < 0) firstMatch = i;
                     lastMatch = i;
                 }

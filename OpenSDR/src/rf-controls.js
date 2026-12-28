@@ -29,7 +29,7 @@ export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate 
     const rate = $('sample-rate'), choice = $('sample-rate-choice'), auto = $('rate-auto');
     const software = $('bandwidth');
     const usb = () => $('source').value === 'usb';
-    const digital = () => ['DAB','DVB','ADS-B'].includes(state.mode);
+    const digital = () => ['DAB','DVB','ADS-B','AIS'].includes(state.mode);
     const kind = () => $('usb-receiver').value;
     const rates = () => kind() === 'sdrplay' ? RSP_RATES : RTL_RATES;
     const savedRate = () => $(kind() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate');

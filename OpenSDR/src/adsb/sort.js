@@ -1,5 +1,6 @@
-// Beide ADS-B-Tabellen haben unabhaengige Sortierungen.
+// Gemeinsame Sortierlogik fuer die drei unabhaengigen Verkehrstabellen.
 const columns = {
+    ships: ['ship','speed','track','distance','age'],
     flights: ['flight','altitude','speed','track','age'],
     companies: ['icao','iata','name','country']
 };
@@ -14,7 +15,7 @@ export function normalizeAdsbSort(value) {
 }
 
 export function wireAdsbSort($, table, sort, refresh, persist) {
-    const prefix = table==='flights' ? 'adsb-' : 'adsb-company-';
+    const prefix = table==='ships' ? 'ais-' : table==='flights' ? 'adsb-' : 'adsb-company-';
     const keys = columns[table];
     function headers() {
         for (const key of keys) {

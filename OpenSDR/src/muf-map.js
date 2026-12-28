@@ -155,9 +155,9 @@ export function mapView(width, height, center, zoom = 1) {
     };
 }
 
-export function zoomAt(view, x, y, factor) {
-    // Der Kartenmassstab bleibt unabhaengig von allen einblendbaren Ebenen.
-    const limit = locatorZoomLimit(view);
+export function zoomAt(view, x, y, factor, { ais = false } = {}) {
+    // Im Nahbereich sollen auch Schiffe in einem Hafen zu trennen sein.
+    const limit = Math.max(locatorZoomLimit(view), ais ? 4096 : 0);
     const zoom = clamp(view.zoom * factor, 1, Math.max(view.zoom,limit));
     const anchor = view.location(x,y), ratio = view.zoom / zoom;
     return mapView(view.width, view.height, {
@@ -273,7 +273,7 @@ function drawLabels(ctx, view, lines, pins, reserveLabels) {
 export function mufRenderer(createCanvas) {
     const base = geography(createCanvas);
     let last, overlay;
-    return function draw(ctx, view, field, home, opacity, daylightTime = Date.now(), showLocators = false) {
+    return function draw(ctx, view, field, home, opacity, daylightTime = Date.now(), showLocators = false, drawWater, ports = false) {
         if (last !== field) {
             last = field;
             overlay = field ? propagation(createCanvas, field) : null;
@@ -297,6 +297,7 @@ export function mufRenderer(createCanvas) {
                 ctx.drawImage(overlay.contours,x,top,w,h);
             }
         }
+        if (view.zoom > 6) drawWater?.(ctx,view,ports);
         if (daylightTime != null) drawDayNight(ctx, view, solarPosition(daylightTime));
         const grid = showLocators && drawLocatorGrid(ctx,view);
         const pins = [];

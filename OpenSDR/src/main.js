@@ -67,6 +67,8 @@ import { paintSpectrumTrace } from './spectrum-style.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
+import AisWorker from './ais/worker.js?worker&inline';
+import { initAis } from './ais/view.js';
 import AdsbWorker from './adsb/worker.js?worker&inline';
 import { initAdsb } from './adsb/view.js';
 import SstvWorker from './sstv/worker.js?worker&inline';
@@ -156,7 +158,7 @@ let rc28;
 let manualMuted = preferences.muted;
 const adMute = new AdMute({ enabled: preferences.adMuteEnabled, onChange: renderMuteState });
 const demodulator = new AnalogReceiver(preferences.controls, audioPlayer, {
-    accepts: block => state.mode !== 'ADS-B' && state.mode !== 'DVB' && state.mode !== 'DAB' && block.frequency === state.hz,
+    accepts: block => state.mode !== 'AIS' && state.mode !== 'ADS-B' && state.mode !== 'DVB' && state.mode !== 'DAB' && block.frequency === state.hz,
     diagnostics: () => performanceDiagnostics
 });
 let dabView = null, dvb = null;
@@ -287,13 +289,14 @@ window.OpenSDRPerformance = Object.freeze({ start: seconds => performanceDiagnos
 const radio = new Radio({ get: async () => {
     const source = $('source').value === 'demo' ? new DemoSource(() => state.mode)
         : new DcCorrectedSource(await usbProvider.get(), state.rf.offset, activeMaxHz,
-            () => !['DAB','DVB','ADS-B','WBFM','NBFM'].includes(state.mode));
+            () => !['DAB','DVB','ADS-B','AIS','WBFM','NBFM'].includes(state.mode));
     return new AnalogProcessingSource(source, demodulator);
 } }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); dvb?.setSampleRate(rate); }, receiveSamples: block => {
     // RTL-SDR liefert je ein Byte fuer I und Q pro komplexem Sample.
     if (state.rtlRate) state.rtlRate.bytes += 2 * block.I.length;
     rfLevel.receiveSamples(block);
     if (signalCapture.active) signalCapture.iq(block);
+    if (state.mode === 'AIS') ais.receiveSamples(block,demodulator.rate);
     if (state.mode === 'ADS-B') adsb.receiveSamples(block,demodulator.rate);
     if (state.mode === 'DVB') dvb?.receiveSamples(block);
     if (state.mode === 'DAB') {
@@ -391,7 +394,7 @@ async function searchDabChannels() {
 
 function updateReceptionPanels() {
     cw.sync(state, receiverSource());
-    audioView?.setSilent(state.playing && state.mode === 'ADS-B');
+    audioView?.setSilent(state.playing && ['ADS-B','AIS'].includes(state.mode));
     layout.setReception(state.mode, state.playing, $('all-panels').checked, cw.ndb);
 }
 
@@ -410,6 +413,7 @@ function status(label, kind = '') {
     if (kind !== 'connected') signalCapture.cancel();
     if (state.mode === 'RTTY') rtty.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'DCF77') dcf77.sync(state,receiverSource(),kind === 'connected');
+    if (state.mode === 'AIS') ais.sync(state,kind === 'connected');
     if (state.mode === 'ADS-B') adsb.sync(state,kind === 'connected');
     if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'SSTV') sstv.sync(state,receiverSource(),kind === 'connected');
@@ -531,6 +535,11 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
         return;
     }
     if (hardwareBandwidth != null) state.rf?.select(hardwareBandwidth);
+    // Beide Kanalmarken stellen auf die gemeinsame I/Q-Mitte ein.
+    if ((mode || state.mode) === 'AIS' && (hz === 161975000 || hz === 162025000)) {
+        hz = 162000000;
+        autoFilterHz = 100000;
+    }
     const sstvChange = state.mode === 'SSTV' && (!mode || mode === 'SSTV') && sstvScheme(hz) !== sstvScheme(state.hz);
     const filter = $('bandwidth');
     const fixedWidth = rttySettings?.bandwidthHz ?? station?.rtty?.bandwidthHz ?? rxBandwidth;
@@ -553,6 +562,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (state.mode === 'SSTV') sstv.sync(state,receiverSource());
     if (state.mode === 'DCF77') dcf77.sync(state,receiverSource());
     if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource());
+    if (state.mode === 'AIS') ais.sync(state);
     if (state.mode === 'ADS-B') adsb.sync(state);
     if (isFtMode(state.mode)) ft8.sync(state,receiverSource());
     // Beim Feinabstimmen den ausgewaehlten Gleichwellensender beibehalten.
@@ -620,7 +630,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', String(active));
     });
-    const tv = mode === 'DVB', digital = mode === 'DAB' || tv || mode === 'ADS-B';
+    const tv = mode === 'DVB', digital = mode === 'DAB' || tv || mode === 'ADS-B' || mode === 'AIS';
     audioPlayer.setDigital(digital || isKiwi());
     audioPlayer.reset();
     dab.setEnabled(mode === 'DAB');
@@ -638,7 +648,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
         radio.setDirectSamplingMethod(DirectSampling.Off).catch(error => showMessage(error.message, true));
         setAxes();
     } else if (digital) {
-        const rate = mode === 'ADS-B' ? 2400000 : DAB_RATE;
+        const rate = ['ADS-B','AIS'].includes(mode) ? 2400000 : DAB_RATE;
         $('sample-rate').value = String(rate);
         $('direct-sampling').value = 'off';
         radio.setSampleRate(rate).catch(error => showMessage(error.message, true));
@@ -646,12 +656,12 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
         if (mode === 'DAB') dab.reset(state.hz, $('dab-service').value === '' ? null : Number($('dab-service').value));
         setAxes();
     }
-    if (['DAB','DVB','ADS-B'].includes(previousMode) && !digital && receiverSource() === 'demo') {
+    if (['DAB','DVB','ADS-B','AIS'].includes(previousMode) && !digital && receiverSource() === 'demo') {
         $('sample-rate').value = '1024000';
         radio.setSampleRate(1024000).catch(error => showMessage(error.message, true));
         setAxes();
     }
-    if (['DAB','DVB','ADS-B'].includes(previousMode) && !digital && $('source').value === 'usb') {
+    if (['DAB','DVB','ADS-B','AIS'].includes(previousMode) && !digital && $('source').value === 'usb') {
         const saved = receiverProfiles.current(mode);
         $('sample-rate').value = $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
         $('direct-sampling').value = saved?.['direct-sampling'] ?? 'off';
@@ -676,7 +686,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     const width = selectBandwidth($('bandwidth'), mode, hz, bandwidth, isKiwi(), state.rf.capacity?.(), autoFilterHz);
     state.rf.refresh();
     state.rf.followRate();
-    if (digital) (tv ? dvb : mode === 'ADS-B' ? adsb : dab).bandwidthHz = width;
+    if (digital) (tv ? dvb : mode === 'AIS' ? ais : mode === 'ADS-B' ? adsb : dab).bandwidthHz = width;
     else {
         setAnalogBandwidth(params, width);
         demodulator.setMode(params.mode);
@@ -695,6 +705,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     }
     if (isFtMode(mode) || isFtMode(previousMode)) ft8.sync({...state,hz},receiverSource());
     if (mode === 'DCF77' || previousMode === 'DCF77') dcf77.sync({...state,hz},receiverSource());
+    if (mode === 'AIS' || previousMode === 'AIS') ais.sync({...state,hz});
     if (mode === 'ADS-B' || previousMode === 'ADS-B') adsb.sync({...state,hz});
     if (mode === 'DGNSS' || previousMode === 'DGNSS') dgnss.sync({...state,hz},receiverSource());
     if (mode === 'SSTV' || previousMode === 'SSTV') sstv.sync({...state,hz},receiverSource());
@@ -726,6 +737,7 @@ function applyBandwidth() {
     const width = filterWidth($('bandwidth'));
     if (state.mode === 'DAB') dab.bandwidthHz = width;
     else if (state.mode === 'DVB') dvb.bandwidthHz = width;
+    else if (state.mode === 'AIS') ais.bandwidthHz = filterWidth($('bandwidth'));
     else if (state.mode === 'ADS-B') adsb.bandwidthHz = width;
     else {
         const params = modeParameters(demodulator.getMode());
@@ -877,8 +889,8 @@ async function applyUsbDevice(device) {
     updateReceiverControls();
     switchStationReceiver();
     if (state.hz > activeMaxHz()) await tune(activeMaxHz(), {keepStationView:true});
-    $('sample-rate').value = state.mode === 'DVB' && usbProvider.kind === 'sdrplay' ? String(DVB_RATE) : state.mode === 'ADS-B' ? '2400000' : state.mode === 'DAB' ? '2048000' : $(usbProvider.kind === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
-    const direct = usbProvider.kind === 'sdrplay' || ['DAB','DVB','ADS-B'].includes(state.mode) ? 'off' : $('direct-sampling').value;
+    $('sample-rate').value = state.mode === 'DVB' && usbProvider.kind === 'sdrplay' ? String(DVB_RATE) : ['ADS-B','AIS'].includes(state.mode) ? '2400000' : state.mode === 'DAB' ? '2048000' : $(usbProvider.kind === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
+    const direct = usbProvider.kind === 'sdrplay' || ['DAB','DVB','ADS-B','AIS'].includes(state.mode) ? 'off' : $('direct-sampling').value;
     if (state.rf?.automatic()) {
         $('sample-rate').value = String(state.rf.required());
         $(usbProvider.kind === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value = $('sample-rate').value;
@@ -900,6 +912,7 @@ async function applyUsbDevice(device) {
     $('gain-output').textContent = `${$('gain').value} dB`;
     if (state.mode === 'DAB') dab.bandwidthHz = filterWidth($('bandwidth'));
     else if (state.mode === 'DVB') dvb.bandwidthHz = filterWidth($('bandwidth'));
+    else if (state.mode === 'AIS') ais.bandwidthHz = filterWidth($('bandwidth'));
     else if (state.mode === 'ADS-B') adsb.bandwidthHz = filterWidth($('bandwidth'));
     else {
         const params = modeParameters(demodulator.getMode());
@@ -1072,9 +1085,10 @@ async function switchSource(value, { start = false } = {}) {
             const range = selectedKiwi().bands;
             if (state.hz < Math.max(MIN_HZ, range[0]) || state.hz > range[1]) await tune(Math.max(MIN_HZ, range[0], Math.min(7100000, range[1])), {keepStationView:true});
         } else {
-            $('sample-rate').value = state.mode === 'DVB' && receiverSource() !== 'usb' ? String(DVB_RATE) : value === 'demo' ? '1024000' : state.mode === 'ADS-B' ? '2400000' : state.mode === 'DAB' ? '2048000' : $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
+            $('sample-rate').value = state.mode === 'DVB' && receiverSource() !== 'usb' ? String(DVB_RATE) : value === 'demo' ? '1024000' : ['ADS-B','AIS'].includes(state.mode) ? '2400000' : state.mode === 'DAB' ? '2048000' : $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
             await radio.setSampleRate(Number($('sample-rate').value));
             if (value === 'demo' && state.mode === 'DVB') { changeMode('DVB'); await tune(dvbChannels[0].hz, {keepStationView:true}); }
+            else if (value === 'demo' && state.mode === 'AIS') { changeMode('AIS'); await tune(162e6,{keepStationView:true}); }
             else if (value === 'demo' && state.mode === 'ADS-B') { changeMode('ADS-B'); await tune(state.hz===978e6 ? 978e6 : 1090e6, {keepStationView:true}); }
             else if (value === 'demo') { changeMode('WBFM'); await tune(99500000, {keepStationView:true}); }
             else { restoreMode(); await tuner.set(state.hz); }
@@ -1227,6 +1241,7 @@ function updateFavoriteBandwidth() {
 
 function currentFavoriteName() {
     const { hz, mode, tunedStation: station } = state;
+    if (mode === 'AIS' && hz === 162e6) return 'AIS 1 / AIS 2';
     const digital = mode === 'DVB' ? dvb.station()?.label : mode === 'DAB' ? dabView?.selectedName() : '';
     if (digital) return digital;
     if (station?.station && !station.unknown) return station.station;
@@ -1312,7 +1327,7 @@ function radioData() {
     return {
         hz: state.hz, stations, worldAir:state.worldAir, spots:state.dxSpots, favorites: state.custom, range, coverage,
         region: bandRegion(), country: bandCountry(), areas, dab: dabChannels,
-        demo: $('source').value === 'demo' && !['DAB','DVB','ADS-B'].includes(state.mode),
+        demo: $('source').value === 'demo' && !['DAB','DVB','ADS-B','AIS'].includes(state.mode),
         live: name ? { name, pi: state.mode === 'WBFM' ? $('rds-pi').textContent : '', mode: state.mode, width: state.mode === 'DAB' ? 1536000 : 150000 } : null
     };
 }
@@ -1785,7 +1800,7 @@ function paintCharts(utc = Date.now()) {
         // Ausstehende USB-Leseauftraege koennen noch die vorige Mittenfrequenz liefern.
         levels.align(focus?.center ?? activeSpectrum.frequency?.() ?? state.hz, receivedRate);
         if (!levels.initialized) lastSpectrumTime = 0;
-        levels.update(values, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), ['DAB','DVB','ADS-B'].includes(state.mode), Number($('peak-hold').value));
+        levels.update(values, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), ['DAB','DVB','ADS-B','AIS'].includes(state.mode), Number($('peak-hold').value));
         lastSpectrumTime = now;
     }
     updateScopeAxes();
@@ -2087,9 +2102,9 @@ function updateReceiverControls() {
     $('hardware-row').hidden = demo;
     const demoTv = demo && state.mode === 'DVB';
     const rate = $('sample-rate').value, rates = remote ? [String(KIWI_SPAN)] : demoTv ? [String(DVB_RATE)] : rsp ? RSP_RATES : RTL_RATES;
-    $('sample-rate').value = remote ? String(KIWI_SPAN) : demoTv || (rsp && state.mode === 'DVB') ? String(DVB_RATE) : state.mode === 'ADS-B' ? '2400000' : state.mode === 'DAB' ? '2048000' : rates.includes(rate) ? rate : '2048000';
-    $('sample-rate').disabled = remote || ['DAB','DVB','ADS-B'].includes(state.mode);
-    $('direct-sampling').disabled = rsp || ['DAB','DVB','ADS-B'].includes(state.mode);
+    $('sample-rate').value = remote ? String(KIWI_SPAN) : demoTv || (rsp && state.mode === 'DVB') ? String(DVB_RATE) : ['ADS-B','AIS'].includes(state.mode) ? '2400000' : state.mode === 'DAB' ? '2048000' : rates.includes(rate) ? rate : '2048000';
+    $('sample-rate').disabled = remote || ['DAB','DVB','ADS-B','AIS'].includes(state.mode);
+    $('direct-sampling').disabled = rsp || ['DAB','DVB','ADS-B','AIS'].includes(state.mode);
     const tuner = $('rsp-tuner').value;
     $('rsp-antenna').disabled = tuner !== '1';
     if (tuner !== '1') $('rsp-antenna').value = 'sma';
@@ -2152,6 +2167,10 @@ function wireControls() {
         if (isFtMode(button.dataset.mode) && isFtMode(state.mode)) return;
         if (button.dataset.mode === 'DGNSS' && receiverSource() === 'demo') {
             tune(state.hz === 284000 ? 284000 : 293500,{mode:'DGNSS'});
+            return;
+        }
+        if (button.dataset.mode === 'AIS') {
+            tune(162e6,{mode:'AIS',autoFilterHz:100000});
             return;
         }
         if (button.dataset.mode === 'ADS-B') {
@@ -2279,7 +2298,7 @@ function wireControls() {
         renderStations();
     });
     bandMuf = initBandMuf({ desktop:layout.desktop, dot:$('station-muf'), locator:$('band-locator'),
-        adsbButton:$('adsb-map'), inspectAircraft:adsb.requestDetails,
+        aisButton:$('ais-map'), adsbButton:$('adsb-map'), inspectAircraft:adsb.requestDetails,
         ftButton:$('ft8-map'), ftSearch:$('ft8-search'), selectFtCall:ft8.selectCall });
     displayStationBand();
     wireStationBands();
@@ -2589,6 +2608,10 @@ const onDecoderCopy = (point,ok) => showCopyFeedback(t(ok ? 'in die Zwischenabla
 const cw = initCw({ $, stations:()=>state.stations, onCopy:onDecoderCopy,
     onFirstText: () => { updateReceptionPanels(); layout.showPanel('cw',true); }
 });
+const ais = initAis({ $, sort:preferences.adsbSort, persist:persistPreferences,
+    makeWorker: () => new AisWorker(), reveal: () => layout.showPanel('ais',true),
+    home: () => locatorCenter($('band-locator').value),
+    updateMap: (rows,receiving) => bandMuf?.updateShips(rows,receiving), openMap: row => bandMuf?.openShips(row) });
 const adsb = initAdsb({ $, sort:preferences.adsbSort, persist:persistPreferences, isDemo: () => receiverSource() === 'demo', makeWorker: () => new AdsbWorker(), reveal: () => layout.showPanel('adsb',true),
     home: () => locatorCenter($('band-locator').value),
     updateMap: (rows,receiving) => bandMuf?.updateAircraft(rows,receiving), openMap: row => bandMuf?.openAircraft(row) });

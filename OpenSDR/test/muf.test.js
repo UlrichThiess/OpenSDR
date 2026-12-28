@@ -509,6 +509,22 @@ test('Pfad schaltet SP und LP gemeinsam und kehrt nach ADS-B zur vorherigen Wahl
     assert.equal(path.checked,true);
     assert.ok(!path.disabled);
     assert.equal(strokes,4);
+    const ships=$('#muf-ais');
+    map.updateShips([],true);
+    assert.equal(ships.checked,true);
+    assert.equal(path.checked,false);
+    change(air,true);
+    change(ships,false);
+    assert.equal(path.checked,false,'ADS-B bleibt aktiv');
+    map.updateShips([],true);
+    assert.equal(ships.checked,false,'Neue Schiffsdaten erhalten die manuelle Wahl');
+    change(air,false);
+    assert.equal(path.checked,true);
+    map.openShips();
+    assert.equal(ships.checked,true);
+    assert.equal(path.checked,false);
+    map.updateShips([],false);
+    assert.equal(path.checked,true);
     for (const prior of [true,false]) {
         change(path,prior);
         map.updateAircraft([],true);

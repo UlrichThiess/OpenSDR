@@ -98,7 +98,7 @@ rows.push({ id:'adsb', group:'air', name:'ADS-B', mode:'ADS-B', tuneHz:1090e6,
     note:adsbRanges.map(r => r.station+' '+r.emission).join(' · ') });
 add('marine', [
     ['marine-vhf', 'UKW-See- und Binnenfunk', 156, 162.05, 'NBFM', 'Sprechfunk und Datenkanäle'],
-    ['marine-ais', 'AIS 1 / AIS 2', 161.9625, 162.0375, null, '161,975 / 162,025 MHz · kein AIS-Decoder'],
+    ['marine-ais', 'AIS 1 / AIS 2', 161.9625, 162.0375, 'AIS', '161,975 / 162,025 MHz · GMSK · 9600 bit/s'],
     ['marine-navtex', 'NAVTEX · 518 kHz', .517, .519, 'USB', 'Digital · kein NAVTEX-Decoder']
 ]);
 add('personal', [

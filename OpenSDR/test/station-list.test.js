@@ -270,6 +270,9 @@ test('Senderrahmen gelten von der Untergrenze bis unmittelbar vor die Obergrenze
     assert.deepEqual(active(6153000,b),['A','B']);
     assert.deepEqual(active(6153000,{dialName:'B',khz:6150,width:9000}),active(6153000));
     assert.deepEqual(active(6154500),['C']);
+    const ais = localStationRows({region:'1',country:'DE'}).filter(row=>row.mode==='AIS');
+    ui.show([...ais,{station:'K28',khz:162000,mode:'NBFM',local:true}],{direction:1,tuned:{hz:162e6,station:ais[0],mode:'AIS'}});
+    assert.deepEqual(list.children.filter(item=>item['aria-current']==='true').map(item=>item.row.station).sort(),['AIS 1','AIS 2']);
     for (const [khz, extra] of [[98500,{fm:true}], [220352,{dab:true}], [570000,{dvb:true}],
         [438700,{mode:'NBFM',width:12500}]]) {
         const channels = ['A','B'].map(station => ({station,khz,...extra}));

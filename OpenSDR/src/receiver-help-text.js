@@ -416,6 +416,12 @@ export const settingsHelp = [
 ];
 
 export const modeHelp = [
+    { mode: 'AIS', selector: '.mode[data-mode="AIS"]', text: {
+        de: 'Gleichzeitiger Empfang auf 161,975 und 162,025 MHz mit 162 MHz Mittenfrequenz. Ein Klick auf eine markierte Schiffskennung öffnet die Weltkarte. Filterbreite {bandwidth}.',
+        en: 'Receive both channels at 161.975 and 162.025 MHz, centred on 162 MHz. Click a highlighted vessel to open the map. Filter width {bandwidth}.',
+        fr: 'Réception simultanée à 161,975 et 162,025 MHz, centrée sur 162 MHz. Un clic sur un navire en couleur ouvre la carte. Largeur du filtre {bandwidth}.',
+        it: 'Ricezione simultanea a 161,975 e 162,025 MHz, centrata su 162 MHz. Un clic sulla nave evidenziata apre la mappa. Larghezza filtro {bandwidth}.'
+    } },
     { mode: 'ADS-B', selector: '.mode[data-mode="ADS-B"]', text: {
         de: 'Flugzeuge auf 1090 MHz (1090ES) oder 978 MHz (UAT) mit 2,4 MS/s empfangen. Ein Klick auf eine markierte Flugkennung öffnet die Weltkarte. Filterbreite {bandwidth}.',
         en: 'Receive aircraft on 1090 MHz (1090ES) or 978 MHz (UAT) at 2.4 MS/s. Click a highlighted flight ID to open the world map. Filter width {bandwidth}.',

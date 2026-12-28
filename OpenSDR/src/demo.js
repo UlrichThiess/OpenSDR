@@ -1,3 +1,4 @@
+import { AisDemo } from './ais/demo.js';
 import { AdsbDemo } from './adsb/demo.js';
 import { DgnssDemo } from './dgnss/demo.js';
 import { Dcf77Demo } from './dcf77/demo.js';
@@ -72,7 +73,7 @@ export class DemoSource {
 
     async setSampleRate(rate) { this.rate = rate; return rate; }
     async setCenterFrequency(frequency) {
-        if (frequency !== this.frequency) this.sstv = this.dcf77 = this.dgnss = null;
+        if (frequency !== this.frequency) this.ais = this.sstv = this.dcf77 = this.dgnss = null;
         this.frequency = frequency;
         // An bekannten Einstiegen das zugehoerige Testsignal, sonst beide.
         const modes = ftWindows.filter(w => w.hz === frequency).map(w => w.mode);
@@ -80,7 +81,7 @@ export class DemoSource {
         return frequency;
     }
     async setParameter(name, value) { return value; }
-    async startReceiving() { this.sstv = this.dcf77 = this.dgnss = null; this.closed = false; this.nextAt = performance.now(); }
+    async startReceiving() { this.ais = this.sstv = this.dcf77 = this.dgnss = null; this.closed = false; this.nextAt = performance.now(); }
     async close() { this.closed = true; this.dabDemo.close(); }
 
     async readSamples(length) {
@@ -109,6 +110,12 @@ export class DemoSource {
             return { I, Q, frequency };
         }
         const mode = this.getMode();
+        if (mode === 'AIS') {
+            this.ais ??= new AisDemo();
+            if (this.frequency === 162e6 && this.rate === 2400000) this.ais.read(I,Q);
+            return { I,Q,frequency:this.frequency };
+        }
+        this.ais = null;
         if (mode === 'ADS-B') {
             if (this.adsb?.rate!==this.rate || this.adsb.hz!==this.frequency) this.adsb=new AdsbDemo(this.rate,this.frequency);
             this.adsb.read(I,Q);

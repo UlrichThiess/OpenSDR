@@ -58,6 +58,20 @@ test('Region 1 trennt typische Betriebsarten und FT8-Fenster und respektiert Lan
     assert.deepEqual(at(74215000, { country: 'AT' }), []);
 });
 
+test('AIS 1 und 2 waehlen auf Skala und Liste den Zweikanaldecoder',()=>{
+    const input={region:'1',country:'DE',data};
+    const band=matchingBands('marine').find(b=>b.id==='marine-ais');
+    assert.equal(bandSettings(band,2400000).hz,162e6);
+    assert.equal(band.mode,'AIS');
+    const rows=localStationRows(input);
+    for (const [khz,station] of [[161975,'AIS 1'],[162025,'AIS 2']]) {
+        const matches=rows.filter(row=>row.station===station && row.khz===khz);
+        assert.equal(matches.length,1);
+        assert.equal(stationMode(matches[0]),'AIS');
+        assert.equal(at(khz*1000,input)[0].target.mode,'AIS');
+    }
+});
+
 test('ADS-B bietet je Datenkanal einen Treffer auf Skala und Liste mit passendem Decoder', () => {
     const input = {region:'1',country:'DE',data,worldAir:true,range:locatorRange('JN37TV',10)};
     const bands=matchingBands('air','ads-b');

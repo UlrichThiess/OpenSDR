@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.1 – AIS und Schiffsverkehr auf der Weltkarte · 28. Dezember 2026
+
+**AIS** empfängt beide UKW-Kanäle gleichzeitig. Ein eigenes, abtrennbares Fenster zeigt Schiffe, Kurs, Geschwindigkeit, Entfernung und Empfangsqualität. Ein Klick auf eine markierte Schiffskennung öffnet die Weltkarte mit der empfangenen Spur. Beim Hineinzoomen erscheinen Flüsse, Seen und Kanäle, mit aktivem AIS auch Häfen. Die Wasserstraßen im Gebiet Rhein-Maas sind detaillierter erfasst.
+
 ## 2.7.0 – ADS-B und Flugspuren auf der Weltkarte · 28. Dezember 2026
 
 OpenSDR 2.7.0 bringt **ADS-B** in den Browser. Die Taste **B** wählt den Decoder. Ein Klick auf eine türkisfarbene Flugkennung öffnet die Weltkarte am zuletzt empfangenen Standort des Flugzeugs.

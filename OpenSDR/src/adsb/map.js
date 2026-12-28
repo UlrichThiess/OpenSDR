@@ -1,15 +1,15 @@
 import { aircraftInfo } from './view.js';
 import { drawRoute } from '../muf-map.js';
 
-// Die Weltkarte verwendet eine laengentreue x-Achse pro Breitengrad.
+// Die Weltkarte zeichnet alle Breitengrade gleich breit.
 // Die Ostkomponente des Kurses deshalb auf die Projektion umrechnen.
-export function aircraftMarkers(rows,view,selected) {
+export function aircraftMarkers(rows,view,selected,direction = row=>row.track) {
     const points=[];
     for(const row of rows) {
         if (!Number.isFinite(row.lat) || !Number.isFinite(row.lon)) continue;
         const [x,y]=view.project(row.lat,row.lon);
         if (x<0 || y<0 || x>view.width || y>view.height) continue;
-        const course=row.track*Math.PI/180;
+        const course=(direction(row) ?? NaN)*Math.PI/180;
         const angle=Number.isFinite(course) ? Math.atan2(Math.sin(course),Math.cos(course)*Math.cos(row.lat*Math.PI/180)) : null;
         points.push({x,y,row,angle,selected:row.id===selected});
     }
@@ -40,6 +40,11 @@ function drawTrail(ctx,view,trail,selected) {
 }
 
 export function mapAircraft(canvas,tip,onInspect) {
+    return mapTraffic(canvas,tip,{info:aircraftInfo,label:row=>row.call || row.id,onInspect});
+}
+
+// Gemeinsame Projektion, Messspuren, Beschriftung und Trefferpruefung.
+export function mapTraffic(canvas,tip,{info,label:labelFor,direction,onInspect,ship=false}) {
     let markers=[],width,height,hovered,timer;
     function inspect(cursor) {
         const hit=cursor && markers.find(p=>Math.hypot(p.x-cursor.x,p.y-cursor.y)<10 ||
@@ -52,7 +57,7 @@ export function mapAircraft(canvas,tip,onInspect) {
         }
         tip.hidden=!hit;
         if (!hit) return false;
-        tip.textContent=aircraftInfo(hit.row);
+        tip.textContent=info(hit.row);
         tip.style.left=hit.x+'px';
         tip.style.top=hit.y+'px';
         const x=hit.x>width/2 ? 'calc(-100% - 14px)' : '14px';
@@ -61,7 +66,7 @@ export function mapAircraft(canvas,tip,onInspect) {
         return true;
     }
     function draw(view,ratio,rows,enabled,selected) {
-        markers=enabled && view ? aircraftMarkers(rows,view,selected) : [];
+        markers=enabled && view ? aircraftMarkers(rows,view,selected,direction) : [];
         canvas.hidden=!markers.length;
         tip.hidden=true;
         if (!markers.length) { inspect(null); return; }
@@ -81,7 +86,7 @@ export function mapAircraft(canvas,tip,onInspect) {
         const boxes=markers.map(({x,y})=>({left:x-9,right:x+9,top:y-9,bottom:y+9}));
         for (const point of markers) {
             const {x,y,row}=point;
-            const label=row.call || row.id;
+            const label=labelFor(row);
             const w=ctx.measureText(label).width+8;
             for (const left of [x+11,x-11-w]) {
                 const right=left+w, top=y-9, bottom=y+9;
@@ -104,10 +109,18 @@ export function mapAircraft(canvas,tip,onInspect) {
             ctx.strokeStyle='#06192f';
             ctx.lineWidth=2.5;
             ctx.lineJoin='round';
-            ctx.fillStyle=selected ? '#fff' : '#48efff';
+            ctx.fillStyle=selected ? '#fff' : ship ? '#87f5bc' : '#48efff';
             ctx.beginPath();
             if (angle==null) ctx.arc(0,0,4.5,0,2*Math.PI);
-            else {
+            else if (ship) {
+                ctx.rotate(angle);
+                ctx.moveTo(0,-10);
+                ctx.lineTo(5,-2);
+                ctx.lineTo(4,8);
+                ctx.lineTo(-4,8);
+                ctx.lineTo(-5,-2);
+                ctx.closePath();
+            } else {
                 ctx.rotate(angle);
                 ctx.moveTo(0,-10);
                 for(const [x,y] of [[1.6,-7],[1.6,-2],[9,2],[9,4],[1.6,2],[1,6],[4,8],[4,9],[0,8],

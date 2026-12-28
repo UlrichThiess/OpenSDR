@@ -90,6 +90,8 @@ const dialEU = Object.fromEntries(Object.entries(europe).map(([code, rows]) => [
 await writeFile(at('dist/assets/radio-dial-eu.js'), '// UKW: Wikipedia contributors, CC BY-SA 4.0. Quellen: THIRD_PARTY_NOTICES.md und BANDPLAN.md\nwindow.OpenSDRDialEU = ' + JSON.stringify(dialEU).replaceAll('<', '\\u003c') + ';\n');
 const dialDE = JSON.parse(await read('public/radio-dial-de.json'));
 await writeFile(at('dist/assets/radio-dial-de.js'), `// UKW: Wikipedia contributors, CC BY-SA 4.0. Quellen: THIRD_PARTY_NOTICES.md und BANDPLAN.md\nwindow.OpenSDRDialDE = ${JSON.stringify(dialDE).replaceAll('<', '\\u003c')};\n`);
+const waters = await read('public/waterways.json');
+await writeFile(at('dist/assets/waterways.js'), '// Natural Earth, public domain. IGN BD CARTHAGE / AERM, Licence Ouverte 2.0. See THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRWaterways = '+waters.trim()+';\n');
 await cp(at('src/logo.png'), at('dist/assets/logo.png'));
 await cp(at('src/style.css'), at('dist/assets/style.css'));
 await cp(at('desktop.html'), at('dist/desktop.html'));

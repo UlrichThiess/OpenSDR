@@ -151,8 +151,8 @@ function bosUse(hz) {
 }
 
 export function marineChannels(add, { locks = {}, lockSites = {}, coast = [] } = {}, range, min = 0, max = Infinity) {
-    function channelEntry(hz, width, alias, rank, station, format) {
-        const row = { local:true, band:'marine', khz:hz / 1000, width, alias, station, mode:'NBFM', format };
+    function channelEntry(hz, width, alias, rank, station, format, mode = 'NBFM') {
+        const row = { local:true, band:'marine', khz:hz / 1000, width, alias, station, mode, format };
         add(hz, width, alias, rank, station, row.mode, hz, undefined, row);
     }
     // Bei Duplex bezeichnet der Ort auf beiden Seiten die zugehoerige
@@ -191,8 +191,8 @@ export function marineChannels(add, { locks = {}, lockSites = {}, coast = [] } =
                 channel + suffix, ch === 70 ? 'G2B' : undefined);
         }
     }
-    channelEntry(161975000, 20000, 'AIS 1', 5, 'AIS 1', 'GMSK');
-    channelEntry(162025000, 20000, 'AIS 2', 5, 'AIS 2', 'GMSK');
+    channelEntry(161975000, 20000, 'AIS 1', 5, 'AIS 1', 'GMSK', 'AIS');
+    channelEntry(162025000, 20000, 'AIS 2', 5, 'AIS 2', 'GMSK', 'AIS');
 }
 
 export function stationIndex(rows) {

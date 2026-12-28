@@ -567,7 +567,7 @@ const rows = [
     ["Frequenzen, keine 8,33-kHz-Kanalnummern", "Fréquences, pas des numéros de canaux à 8,33 kHz", "Frequenze, non numeri di canale a 8,33 kHz"],
     ["Militärisch · gemeinsam genutzter Bereich", "Militaire · Bande partagée", "Militare · Banda condivisa"], ["Digital · kein ADS-B-Decoder", "Numérique · sans décodeur ADS-B", "Digitale · nessun decoder ADS-B"],
     ["UKW-See- und Binnenfunk", "Radio maritime et fluviale VHF", "Radio marittima e fluviale VHF"], ["Sprechfunk und Datenkanäle", "Canaux vocaux et de données", "Canali voce e dati"],
-    ["161,975 / 162,025 MHz · kein AIS-Decoder", "161,975 / 162,025 MHz · sans décodeur AIS", "161,975 / 162,025 MHz · nessun decoder AIS"],
+    ["161,975 / 162,025 MHz · GMSK · 9600 bit/s", "161,975 / 162,025 MHz · GMSK · 9600 bit/s", "161,975 / 162,025 MHz · GMSK · 9600 bit/s"],
     ["Digital · kein NAVTEX-Decoder", "Numérique · sans décodeur NAVTEX", "Digitale · nessun decoder NAVTEX"],
     ["DE: Kanalmitten 1–80 · auch AM/SSB", "DE : fréquences centrales 1–80 · AM/BLU également", "DE: frequenze centrali 1–80 · anche AM/SSB"], ["Deutschland", "Allemagne", "Germania"],
     ["Analoge und digitale Kanäle", "Canaux analogiques et numériques", "Canali analogici e digitali"], ["Gemeinsam mit SRD/Amateurfunk", "Partagé avec SRD/radioamateurs", "Condivisa con SRD/radioamatori"],
