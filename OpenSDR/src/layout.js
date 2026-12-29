@@ -241,6 +241,13 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
         button.setAttribute('aria-label', value ? tr`${definitions[id][1]} ausklappen` : tr`${definitions[id][1]} einklappen`);
     }
 
+    function togglePanel(id) {
+        if (desktop.has(id)) return;
+        setCollapsed(id, !collapsed[id]);
+        save();
+        if (id === 'audio' && !collapsed.audio) revealPanel(panels.audio);
+    }
+
     function setPanelHeight(id, height) {
         const panel = panels[id];
         if (height === null) { heights[id] = null; panel.style.removeProperty('height'); }
@@ -428,8 +435,10 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
         if (current.active) Object.values(panels).forEach(item => item.dispatchEvent?.(new Event('paneldockend')));
         Object.values(zones).forEach((zone) => zone.classList.remove('drop-target'));
         if (current.capture.hasPointerCapture(current.pointerId)) current.capture.releasePointerCapture(current.pointerId);
-        if (current.active) current.grip.focus({ preventScroll: true });
-        save();
+        if (current.active) {
+            current.grip.focus({ preventScroll: true });
+            save();
+        }
     }
 
     for (const [id, [selector, name]] of Object.entries(definitions)) {
@@ -442,9 +451,9 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
         bar.append(grip);
         const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'panel-toggle';
         toggle.setAttribute('aria-controls', `panel-content-${id}`);
-        const togglePanel = () => { if (desktop.has(id)) return; setCollapsed(id, !collapsed[id]); save(); };
-        toggle.addEventListener('click', togglePanel);
-        wirePanelTitle(bar, togglePanel, () => !!drag);
+        const toggleHere = () => togglePanel(id);
+        toggle.addEventListener('click', toggleHere);
+        wirePanelTitle(bar, toggleHere, () => !!drag);
         bar.prepend(toggle);
         if (id === 'presets') bar.append(document.getElementById('save-preset'));
         const caption = content.querySelector('.panel-caption');
@@ -536,13 +545,19 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
         desktop.open(id,panel,name,event,rect,panelMinHeight(id,panel),()=>desktopChanged(id),{offsetX,offsetY});
         return true;
     }
+    const dragDistance = event => Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+    const dragThreshold = 5;
     const releaseDrag = (event) => {
         // Auch kurze Gesten ohne vorheriges Bewegungsereignis ausserhalb abdecken.
         if (detachDrag(event)) return;
         // Der letzte sichtbare Rahmen gilt sofort. Kein Warten auf Reflow/Animation.
         const bounds = layout.getBoundingClientRect();
         const outside = event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < Math.max(0, bounds.top) || event.clientY > window.innerHeight;
+        // Wegen Pointer-Capture geht der Klick auf den Titel an das Layout.
+        const openAudio = !outside && !drag.active && drag.panel === panels.audio && collapsed.audio
+            && event.button === 0 && dragDistance(event) < dragThreshold;
         finishDrag(outside);
+        if (openAudio) togglePanel('audio');
     };
     // Capture ist nur eine Hilfe fuer Ereignisse ausserhalb des Fensters.
     // Ein Verlust davon bedeutet keinen Abbruch; die globalen Listener bleiben aktiv.
@@ -550,7 +565,7 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
         if (!drag || event.pointerId !== drag.pointerId) return;
         if (drag.pointerType === 'mouse' && !(event.buttons & 1)) { releaseDrag(event); return; }
         drag.x = event.clientX; drag.y = event.clientY;
-        if (!drag.active && Math.hypot(drag.x - drag.startX, drag.y - drag.startY) >= 5) { beginDrag(); animationFrame = requestAnimationFrame(tick); }
+        if (!drag.active && dragDistance(event) >= dragThreshold) { beginDrag(); animationFrame = requestAnimationFrame(tick); }
         if (drag.active && !detachDrag(event)) preview();
     }, true);
     window.addEventListener('pointerup', (event) => {

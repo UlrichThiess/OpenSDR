@@ -1290,6 +1290,54 @@ test('Popup-Sperre laesst Senderliste bedienbar, expliziter Klick oeffnet das ge
     });
 });
 
+test('Audio laesst sich neben laufendem WFAX per Titel und Pfeil oeffnen und bleibt sichtbar', () => {
+    const storage = memory();
+    storage.setItem(layoutKey, JSON.stringify({ collapsed: { audio: true } }));
+    fixture(storage, ({ layout, panels, window }) => {
+        const panel = panels.audio, body = panel.querySelector('.panel-content');
+        const grip = panel.querySelector('.panel-grip'), toggle = panel.querySelector('.panel-toggle');
+        const pointer = { button: 0, pointerType: 'mouse', pointerId: 7, clientX: 100, clientY: 100 };
+        layout.setReception('WFAX', true, false);
+        layout.showPanel('wfax', true);
+        assert.equal(body.hidden, true);
+        panel.parentElement.scrollTop = panel.offsetTop + 12;
+        grip.fire('pointerdown', pointer);
+        window.fire('pointerup', { ...pointer, clientX: 102 });
+        window.fire('mouseup', pointer);
+        assert.equal(body.hidden, false);
+        assert.equal(panel.parentElement.scrollTop, panel.offsetTop);
+        assert.equal(toggle.attributes['aria-expanded'], 'true');
+        assert.equal(readLocal(layoutKey, null, storage).collapsed.audio, false);
+        toggle.fire('click');
+        assert.equal(body.hidden, true);
+        panel.parentElement.scrollTop = panel.offsetTop + 10;
+        toggle.fire('click');
+        layout.setReception('WFAX', true, true);
+        layout.setReception('WFAX', true, false);
+        assert.equal(panel.parentElement.scrollTop, panel.offsetTop);
+        assert.equal(body.hidden, false);
+        assert.equal(panels.wfax.querySelector('.panel-content').hidden, false);
+    });
+    fixture(storage, ({ panels }) => assert.equal(panels.audio.querySelector('.panel-content').hidden, false));
+});
+
+test('Verschieben oder Abbrechen oeffnet das eingeklappte Audiofenster nicht', () => {
+    fixture(memory(), state => {
+        const { panels, window } = state;
+        const panel = panels.audio, grip = panel.querySelector('.panel-grip');
+        const pointer = { pointerId: 2, button: 0, pointerType: 'mouse', clientX: 100, clientY: 400 };
+        panel.querySelector('.panel-toggle').fire('click');
+        grip.fire('pointerdown', pointer);
+        window.fire('pointercancel', pointer);
+        assert.equal(panel.querySelector('.panel-content').hidden, true);
+        grip.fire('pointerdown', pointer);
+        window.fire('pointerup', { ...pointer, clientX: 140 });
+        assert.equal(panel.querySelector('.panel-content').hidden, true);
+        mouseDrag(state, 'main', 'audio').fire('pointerup', { buttons: 0, clientX: 100, clientY: 400 });
+        assert.equal(panel.querySelector('.panel-content').hidden, true);
+    });
+});
+
 test('ADS-B klappt Audio nur waehrend des Empfangs zu und erhaelt das gespeicherte Layout',()=>{
     for (const folded of [false,true]) fixture(memory(),({layout,panels})=>{
         const audio = panels.audio.querySelector('.panel-content');
