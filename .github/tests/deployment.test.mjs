@@ -576,3 +576,29 @@ test('ADS-B auf der Projektseite verknuepft beide Screenshots mit Testsignal und
         for (const key of ['airListAlt', 'airMapAlt']) assert.ok(text[key].length > 20, lang + ' ' + key);
     }
 });
+
+test('AIS und WFAX zeigen drei vergroesserbare Aufnahmen mit Bildquellen in acht Sprachen', () => {
+    const context = vm.createContext({ window: {} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
+    for (const [section, file, key] of [['ais','panel-ais','aisList'], ['ais','map-ais','aisMap'], ['wfax','panel-wfax','wfaxPanel']]) {
+        const html = website.split('id="' + section + '">')[1].split('</section>')[0];
+        const src = './screenshots/' + file + '.jpg';
+        assert.ok(website.includes('href="#' + section + '"'));
+        const figure = [...html.matchAll(/<figure>([\s\S]*?)<\/figure>/g)].find(match => match[1].includes('href="' + src + '"'));
+        assert.ok(figure?.[1].includes('src="' + src + '"'), file);
+        assert.ok(figure[1].includes('data-i18n-alt="' + key + 'Alt"'));
+        const image = readFileSync(new URL(src, root));
+        assert.equal(image.readUInt16BE(0), 0xffd8);
+        assert.equal(image.readUInt16BE(image.length - 2), 0xffd9);
+        for (const [lang, text] of Object.entries(context.window.OpenSDRCopy)) {
+            for (const suffix of ['Alt','Text']) assert.ok(text[key + suffix].length > 20, lang + ' ' + key);
+        }
+    }
+    for (const [lang, text] of Object.entries(context.window.OpenSDRCopy)) {
+        assert.match(text.aisIntro, /161[.,]975.*162[.,]025 MHz/, lang);
+        assert.match(text.aisMapAlt, /DEMO RHEIN/, lang);
+        assert.match(text.wfaxPanelText, /DDH3.*Deutscher Wetterdienst/, lang);
+        assert.match(text.wfaxTime, /DDH3.*UTC/, lang);
+        assert.match(text.wfaxFile, /PNG/, lang);
+    }
+});

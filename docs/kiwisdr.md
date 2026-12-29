@@ -1,6 +1,8 @@
 # KiwiSDR in OpenSDR
 
-[OpenSDR 2.7.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.7.0) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
+[OpenSDR 2.8.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.8.0) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
+
+Für [Wetterfax](../OpenSDR/README.md#wfax) in der Senderliste nach **WFAX** suchen und beispielsweise **DDH3 Pinneberg** wählen. Die Betriebsart WFAX nutzt das obere Seitenband. Die AIS-Kanäle bei 162 MHz liegen außerhalb des KiwiSDR-Empfangsbereichs.
 
 ## Empfang starten
 
@@ -63,7 +65,7 @@ Die Statusprüfung berücksichtigt `status`, `offline`, `auth`, `users`, `users_
 
 ## Empfang
 
-OpenSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, DCF77, DGNSS, FT4, FT8 und NFM. Die verfügbare Filterbreite richtet sich nach der Audio-Abtastrate des KiwiSDR und dem Tonversatz. Bei schmalen Filtern können Teile des Signals fehlen. **Auto** stellt die passende Breite wieder her. Bei RTTY decodiert der Browser das gefilterte Audio. Zum Empfang von DDH47 einen KiwiSDR mit Langwellenempfang wählen und in der Senderliste nach **DDH47** suchen. Audiofilter, Lautstärke und Stummschaltung von OpenSDR bleiben nutzbar. DAB und UKW-Stereo sowie lokale USB-Geräteeinstellungen werden für KiwiSDR nicht angeboten.
+OpenSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, WFAX, DCF77, DGNSS, FT4, FT8 und NFM. Die verfügbare Filterbreite richtet sich nach der Audio-Abtastrate des KiwiSDR und dem Tonversatz. Bei schmalen Filtern können Teile des Signals fehlen. **Auto** stellt die passende Breite wieder her. Bei RTTY decodiert der Browser das gefilterte Audio. Zum Empfang von DDH47 einen KiwiSDR mit Langwellenempfang wählen und in der Senderliste nach **DDH47** suchen. Audiofilter, Lautstärke und Stummschaltung von OpenSDR bleiben nutzbar. DAB und UKW-Stereo sowie lokale USB-Geräteeinstellungen werden für KiwiSDR nicht angeboten.
 
 Für **FT4 / FT8** in der Senderliste zum Beispiel **7,0475 MHz** oder **7,074 MHz** wählen. Über KiwiSDR empfängt OpenSDR das obere Seitenband und dekodiert beide Betriebsarten lokal im Browser. Die Stummschaltung unterbricht die Dekodierung nicht. [Meldungen, Filter und Weltkarte](../OpenSDR/README.md#ft4-und-ft8)
 

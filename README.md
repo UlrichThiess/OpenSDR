@@ -8,15 +8,23 @@
 
 OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
 
-### [OpenSDR 2.7.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.7.0) · ADS-B und Flugspuren auf der Weltkarte
+### [OpenSDR 2.8.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.8.0) · Schiffe mit AIS und Wetterkarten mit WFAX
+
+**AIS** empfängt mit einem RTL-SDR oder RSPduo beide AIS-Kanäle gleichzeitig. Die Taste **I** stellt 162 MHz ein. Ein Klick in die [Schiffsliste](screenshots/panel-ais.jpg) öffnet die [Weltkarte mit den empfangenen Positionen](screenshots/map-ais.jpg). Die beiden Screenshots zeigen Testschiffe auf dem Rheinseitenkanal.
+
+**WFAX** empfängt Wetterkarten auf Kurzwelle, auch über KiwiSDR. In der Senderliste nach **WFAX** suchen und einen Sender wählen. Das [WFAX-Fenster](screenshots/panel-wfax.jpg) zeigt die laut Plan laufende Karte oder den nächsten Start in UTC. Der Decoder erkennt Bildanfang und Bildende, korrigiert Schräglauf und speichert auf Wunsch als PNG.
+
+Beide Decoder lassen sich unter **Einstellungen → Quelle → Testsignal** ohne Hardware ausprobieren. Die Signalanalyse misst bei Zweiton-FSK zusätzlich Baudrate und Frequenzabstand.
+
+[Neuerungen im Überblick](https://opensdr.io/#ais) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.8.0.zip) · [Alle Änderungen](OpenSDR/CHANGELOG.md)
+
+### ADS-B und Flugspuren auf der Weltkarte
 
 Mit RTL-SDR oder RSPduo lassen sich **1090 MHz (1090ES)** oder **978 MHz (UAT)** empfangen. Die Taste **B** wählt ADS-B. Ein Klick auf eine türkisfarbene Flugkennung zeigt die letzte Position und die empfangene Spur. Die [beiden Screenshots](https://opensdr.io/#adsb) zeigen synthetische Testflüge. Ohne Hardware steht unter **Einstellungen → Quelle → Testsignal** das Flugzeug **TEST1234** bereit.
 
 - Das Tabellen- und das Globussymbol öffnen das Verzeichnis mit 5.420 Betreiberkennungen und die Weltkarte. Flugzeugdetails können per ICAO-Adresse über ADSBDB ergänzt werden.
 - Separate Fenster kehren beim Start von OpenSDR oder beim passenden Empfang an ihren Platz zurück. Der [Fensterfokus für Chrome](OpenSDR/INSTALLATION.md#chrome-erweiterung-für-den-fensterfokus) bleibt optional. Version 1.3.0 ist weiterhin aktuell.
 - Die Senderliste merkt sich ihre Ansicht je Empfänger. Neue KiwiSDR übernehmen die letzte KiwiSDR-Ansicht.
-
-[Neuerungen im Überblick](https://opensdr.io/#adsb) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.7.0.zip) · [Alle Änderungen](OpenSDR/CHANGELOG.md)
 
 ### SSTV, CW, DCF77 und DGNSS
 
@@ -104,11 +112,11 @@ Der Browser prüft die Verfügbarkeit und empfängt Ton und Spektrum direkt vom 
 
 ![KiwiSDR-Auswahl mit freien Plätzen und farbigen Laufzeiten](screenshots/kiwisdr.jpg)
 
-KiwiSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, DCF77, DGNSS, FT4, FT8 und NFM sowie die lokalen Audiofilter. Ein freier Audiokanal garantiert kein Spektrum. Bei ausbleibenden Daten fordert OpenSDR den Wasserfall erneut an.
+KiwiSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, WFAX, DCF77, DGNSS, FT4, FT8 und NFM sowie die lokalen Audiofilter. Ein freier Audiokanal garantiert kein Spektrum. Bei ausbleibenden Daten fordert OpenSDR den Wasserfall erneut an.
 
 **Bei Zugriffsproblemen** öffnet der gelbe oder rote Button in der Auswahl die Anleitung. HTTPS-Empfänger mit sicheren WebSockets benötigen keine Ausnahme für unsichere Inhalte. Alternativ lässt sich **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und lokal in Chrome öffnen. HTTP bleibt unverschlüsselt.
 
-[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.7.0.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
+[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.8.0.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
 
 ### Verzeichnisstruktur
 
@@ -166,15 +174,23 @@ Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und W�
 
 OpenSDR is a free software-defined radio that runs in a web browser. Public KiwiSDR receivers make it possible to listen to shortwave around the world without a local antenna. For local reception, OpenSDR supports RTL-SDR and the [SDRplay RSPduo](OpenSDR/RSP.md) over USB. The interface is available in German, English, French, Italian, Spanish, Dutch, Polish and Portuguese.
 
-### [OpenSDR 2.7.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.7.0) · ADS-B and aircraft tracks on the world map
+### [OpenSDR 2.8.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.8.0) · AIS ship tracking and WFAX weather charts
+
+**AIS** receives both marine channels at once with an RTL-SDR or RSPduo. Press **I** to tune to 162 MHz. Click a vessel in the [ship list](screenshots/panel-ais.jpg) to see its reported positions on the [world map](screenshots/map-ais.jpg). Both screenshots show test vessels on the Grand Canal d’Alsace.
+
+**WFAX** receives shortwave weather charts, including via KiwiSDR. Search for **WFAX** in the station list and select a station. The [WFAX window](screenshots/panel-wfax.jpg) shows the scheduled chart or the next start in UTC. The decoder detects start and stop signals, corrects slant and can save the image automatically as a PNG.
+
+Try both decoders without hardware under **Settings → Source → Test signal**. Signal analysis also measures baud rate and shift for two-tone FSK.
+
+[What's new](https://opensdr.io/?lang=en#ais) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.8.0.zip) · [All changes](OpenSDR/CHANGELOG.md)
+
+### ADS-B and aircraft tracks on the world map
 
 An RTL-SDR or RSPduo can receive **1090 MHz (1090ES)** or **978 MHz (UAT)**. Press **B** for ADS-B. Select a turquoise flight identifier to see the last position and the track on the map. The [screenshots](https://opensdr.io/?lang=en#adsb) use synthetic signals. For a hardware-free demo, select **Settings → Source → Test signal** to receive **TEST1234**.
 
 - The table and globe buttons open a directory of 5,420 operator codes and the map. OpenSDR can query ADSBDB by ICAO address for aircraft details.
 - Detached windows return to their saved positions at startup or when reception resumes. The [Chrome focus extension](OpenSDR/INSTALLATION.md#chrome-erweiterung-für-den-fensterfokus) remains optional. Version 1.3.0 is still current.
 - Each receiver keeps its own station list view. A new KiwiSDR starts with a copy of the last KiwiSDR view.
-
-[What's new](https://opensdr.io/?lang=en#adsb) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.7.0.zip) · [All changes](OpenSDR/CHANGELOG.md)
 
 ### SSTV, CW, DCF77 and DGNSS
 
@@ -262,11 +278,11 @@ The browser checks availability and receives audio and spectrum data directly fr
 
 ![KiwiSDR list showing free slots and colour-coded response times](screenshots/kiwisdr.jpg)
 
-KiwiSDR supports AM, USB, LSB, CW, RTTY, SSTV, DCF77, DGNSS, FT4, FT8 and NFM, along with local audio filters. A free audio channel does not guarantee spectrum data. If the waterfall stops updating, OpenSDR requests it again.
+KiwiSDR supports AM, USB, LSB, CW, RTTY, SSTV, WFAX, DCF77, DGNSS, FT4, FT8 and NFM, along with local audio filters. A free audio channel does not guarantee spectrum data. If the waterfall stops updating, OpenSDR requests it again.
 
 **Connection problems?** The yellow or red button in the list opens the troubleshooting guide. HTTPS receivers with secure WebSockets need no exception for insecure content. Another option is to download **OpenSDR-Kiwi.html** from the list and open it locally in Chrome. HTTP traffic remains unencrypted.
 
-[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.7.0.zip) · [Release notes](OpenSDR/CHANGELOG.md)
+[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.8.0.zip) · [Release notes](OpenSDR/CHANGELOG.md)
 
 ### Directory layout
 

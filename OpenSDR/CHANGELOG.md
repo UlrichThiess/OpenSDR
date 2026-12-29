@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.8.0 – Schiffe mit AIS und Wetterkarten mit WFAX · 29. Dezember 2026
+
+**AIS** empfängt mit einem RTL-SDR oder RSPduo beide Schifffahrtskanäle gleichzeitig. Ein Klick in die sortierbare [Schiffsliste](../screenshots/panel-ais.jpg) öffnet die [Weltkarte](../screenshots/map-ais.jpg) am Schiff. Die Spur verbindet die empfangenen Positionen. Beim Hineinzoomen erscheinen Wasserstraßen und Häfen.
+
+**WFAX** empfängt [Wetterkarten](../screenshots/panel-wfax.jpg) auf Kurzwelle über einen KiwiSDR oder einen geeigneten USB-Empfänger. Die Senderliste und das WFAX-Fenster zeigen die laut Sendeplan laufende Karte oder den nächsten Start in UTC. Der Decoder erkennt Bildanfang und Bildende, korrigiert Schräglauf und speichert auf Wunsch automatisch als PNG. Mit **▶** ist der Einstieg in eine laufende Übertragung möglich.
+
+Die **Signalanalyse** misst bei Zweiton-FSK die Baudrate und den Frequenzabstand. Beide neuen Decoder lassen sich unter **Einstellungen → Quelle → Testsignal** ohne Antenne ausprobieren.
+
 ## 2.7.0.16 – Audiofenster öffnen · 29. Dezember 2026
 
 Ein Klick auf den Titel **Audio** öffnet das eingeklappte Fenster auch während des WFAX-Empfangs. Beim Öffnen über den Titel, den Pfeil oder die Leertaste scrollt die Spalte bei Bedarf zum Audiofenster. Eine laufende Wetterfax-Aufzeichnung bleibt dabei aktiv.

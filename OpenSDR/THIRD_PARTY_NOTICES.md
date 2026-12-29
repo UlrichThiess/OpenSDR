@@ -88,6 +88,10 @@ Die Konturen für MUF(3000) und foF2 stammen von [Andrew Rodland, KC2G](https://
 
 Für das aktuelle MUF-Ersatzmodell verwendet OpenSDR [NOAA Space Weather Prediction Center, WAM-IPE](https://www.spaceweather.gov/products/wam-ipe). Laufzeiten und Karten stammen aus den [SWPC-Verzeichnissen](https://services.swpc.noaa.gov/products/animations/wam-ipe/). Der lokale Startserver ruft ausschließlich ausgewählte IPE05-Dateien von [NOAA/NCEP NOMADS](https://nomads.ncep.noaa.gov/pub/data/nccf/com/wfs/prod/) ab. Aus Elektronendichte NmF2 und Höhe hmF2 berechnet OpenSDR eine Näherung für MUF(3000) nach [Shimazaki, beschrieben bei Themens et al.](https://www.ursi.org/proceedings/procGA23/papers/1290.pdf). Ohne Zugriff auf NetCDF wertet der Browser die Farbstufen der veröffentlichten MUF-Karte aus. Diese Schätzungen und die Darstellung stammen von OpenSDR. Der Dienst erhält keine Locator- oder Empfängerdaten. Es werden keine NOAA-Raster mitgeliefert.
 
+## Wetterkarte auf der Projektseite
+
+Die [WFAX-Aufnahme](../screenshots/panel-wfax.jpg) zeigt die Bodendruckvorhersage für den 2. Januar 2027, 12 UTC, © Deutscher Wetterdienst. Empfang über DDH3 Hamburg/Pinneberg am 29. Dezember 2026, 08:17 UTC. Für das Bildschirmfoto wurde die ausgerichtete Karte als Testsignal erneut dekodiert. Die Qualitätsanzeige bezieht sich auf diese Wiedergabe.
+
 ## Weltkarte – Gewässer und Häfen
 
 Die lokale Kartendatei `public/waterways.json` und die daraus erzeugte `assets/waterways.js` enthalten gerundete, differenzkodierte Geometrien. Die Aufbereitung mit `scripts/update-waterways.py` verwendet folgende Quellen, abgerufen am 28. Dezember 2026.
