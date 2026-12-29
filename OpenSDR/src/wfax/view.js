@@ -108,7 +108,7 @@ export function initWfax({$,makeWorker,reveal}) {
             status.textContent = text('sync');
             info.textContent = parameters(data);
         } else if (data.type==='start') {
-            const started = new Date(Date.now() - 1000*(data.buffered || 0));
+            const started = new Date();
             image = {...data,hz,rows:[],tiles:[],shift:0,slope:0,started,program:schedule(started),
                 stamp:started.toISOString().slice(0,19).replace(/[-:]/g,'')+'Z'};
             picture.replaceChildren();

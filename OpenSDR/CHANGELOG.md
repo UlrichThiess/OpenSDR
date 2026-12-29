@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.9 – WFAX-Bildanfang · 29. Dezember 2026
+
+**WFAX** wartet auf das APT-Startsignal und die anschließende Zeilensynchronisation. Das verhindert Fehlstarts durch überlagerte Träger in Sendepausen. Beim Einschalten mitten im Bild beginnt die Aufzeichnung mit der nächsten Karte.
+
 ## 2.7.0.8 – Automatischer WFAX-Empfang · 29. Dezember 2026
 
 **WFAX** erkennt auch laufende Bilder ohne Startknopf. Der Decoder prüft Start- und Endsignal und korrigiert Schräglauf anhand gerader Kartenränder. Anzeige und PNG verwenden dieselbe Korrektur. Der Standardfilter liegt mittig im Senderrahmen der Radioskala. **UGS** (Pevek) und **UGC** (Sankt Petersburg) ergänzen die Rufzeichen in der Senderliste.

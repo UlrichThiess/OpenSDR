@@ -1,8 +1,7 @@
 import { ToneDetector } from '../sstv/demod.js';
 import { faxTone } from './channels.js';
-import { previewLength, runningImage, speeds } from './image-lock.js';
 
-export { speeds };
+export const speeds = [60,90,100,120,180,240];
 const apt = [300,675,450];
 const maxRows = 6000;
 
@@ -15,6 +14,10 @@ function aptTone(samples, rate) {
     power -= mean*sum;
     if (power < n*90**2) return 0;
     for (const hz of apt) {
+        // Auch zwei feste Traeger koennen im APT-Takt schlagen.
+        // Der Start muss um die Bildmitte pendeln. Das Endsignal
+        // bleibt auch nach einer Feinabstimmung erkennbar.
+        if (hz!==450 && Math.abs(mean)>200) continue;
         const c = 2*Math.cos(2*Math.PI*hz/rate);
         let a = 0, b = 0;
         for (const x of samples) {
@@ -36,7 +39,6 @@ export class WfaxDecoder {
         this.buffer = new Float32Array(Math.ceil(this.rate*4));
         this.weights = new Float32Array(this.buffer.length);
         this.block = new Float32Array(Math.round(this.rate*.08));
-        this.preview = new Float32Array(previewLength);
         this.time = this.position = 0;
         this.reset();
     }
@@ -55,8 +57,6 @@ export class WfaxDecoder {
         this.lastPower = 0;
         this.lastBlack = this.time;
         this.aptStart = null;
-        this.listenFrom = this.time;
-        this.checkAt = this.time;
     }
 
     finish(reason) {
@@ -64,29 +64,10 @@ export class WfaxDecoder {
         this.reset();
     }
 
-    join() {
-        // APT und echte Phasenimpulse haben Vorrang. Schlechte Bloecke
-        // vor der Ankunft eines Signals nicht als Bildzeilen ausgeben.
-        let good = 0;
-        for (const f of this.block) if (f && Math.abs(f)<570) good++;
-        if (this.tone || good<this.block.length*.62) this.listenFrom = this.time;
-        if (this.time-this.listenFrom<this.rate || this.time<this.checkAt) return;
-        if (this.sync.length>=2 && this.time-this.sync.at(-1)<this.rate*60/this.speed) return;
-        this.checkAt = this.time+3*this.block.length;
-        const match = runningImage(this,this.preview);
-        if (!match) return;
-        this.speed = match.speed;
-        this.period = this.rate*60/this.speed;
-        this.next = match.begin;
-        this.start((this.time-match.begin)/this.rate);
-    }
-
-    start(buffered) {
+    start() {
         this.stage = 'image';
         this.width = Math.round(Math.PI*this.ioc);
-        const event = {type:'start',width:this.width,ioc:this.ioc,speed:this.speed};
-        if (buffered) event.buffered = buffered;
-        this.emit(event);
+        this.emit({type:'start',width:this.width,ioc:this.ioc,speed:this.speed});
     }
 
     push(samples) {
@@ -115,7 +96,8 @@ export class WfaxDecoder {
         this.buffer[at] = f;
         this.weights[at] = f ? weight : 0;
         this.block[this.position++] = f ? f-faxTone : 0;
-        if (this.stage !== 'image') this.phase(f);
+        // Nur ein bestaetigter APT-Start schaltet die Phasensuche frei.
+        if (this.stage==='sync') this.phase(f);
         if (this.position === this.block.length) {
             this.position = 0;
             const tone = aptTone(this.block,this.rate);
@@ -147,9 +129,10 @@ export class WfaxDecoder {
             }
             // Erst nach der APT-Pruefung freigeben, damit kein Stoppraster
             // in der exportierten Karte landet.
-            if (this.next==null) this.join();
             if (!this.tone) this.flush(this.time-2*this.block.length);
-            if (this.stage==='sync' && this.time-this.lastBlack>this.rate*90) this.finish('timeout');
+            // Ein Start ohne passende Phasenfolge darf kein spaeter
+            // auftretendes Signal fuer die Bildaufzeichnung freigeben.
+            if (this.stage==='sync' && this.time-this.lastBlack>this.rate*20) this.finish('timeout');
         }
     }
 
@@ -175,17 +158,16 @@ export class WfaxDecoder {
                 const x = this.buffer[i%this.buffer.length];
                 if (Math.abs(x-1500)<240) { good++; black+=x; }
             }
-            const locked = this.stage==='sync';
-            if (good < (locked ? .68 : .86)*window) return;
+            if (good < .68*window) return;
             for (let i=begin; i<end; i++) {
                 const x = this.buffer[i%this.buffer.length];
                 if (Math.abs(x-2300)<240) { count++; white+=x; }
             }
-            if (count < (locked ? .6 : .75)*length) return;
+            if (count < .6*length) return;
+            const center = (white/count+black/good)/2;
+            const deviation = (white/count-black/good)/2;
+            if (Math.abs(center-faxTone)>200 || Math.abs(deviation-this.nominalDeviation)>130) return;
             const mid = (begin+end)/2, last = this.sync.at(-1);
-            // Auch beim spaeten Einstieg die schwarzen Vorlaufzeilen
-            // aus der Vorschau fuer die Bilderkennung heraushalten.
-            if (this.next==null) this.listenFrom = this.time;
             const speed = speeds.find(lpm=>Math.abs((mid-last)*lpm/(rate*60)-1)<.01);
             if (speed && Math.abs(length*speed/(rate*60)-.05)<.014) {
                 if (this.speed!==speed) this.sync = [last];
@@ -209,14 +191,10 @@ export class WfaxDecoder {
                     if (Math.abs(slope-nominal)<.002*nominal) this.period = slope;
                 }
                 this.next = this.sync.reduce((sum,v,i)=>sum+v+(n-i)*this.period,0)/(n+1);
-                const center = (white/count+black/good)/2;
                 const weight = n===3 ? 1 : .15;
                 this.offset += weight*(center-faxTone-this.offset);
-                this.deviation += weight*((white/count-black/good)/2-this.deviation);
-                if (n===3) {
-                    this.stage = 'sync';
-                    this.emit({type:'sync',speed,ioc:this.ioc});
-                }
+                this.deviation += weight*(deviation-this.deviation);
+                if (n===3) this.emit({type:'sync',speed,ioc:this.ioc});
             } else if (!last || mid-last > .2*rate) this.sync = [mid];
         }
     }
@@ -236,7 +214,7 @@ export class WfaxDecoder {
             }
             if (this.stage==='sync') {
                 // Letzte schwarze Phasenzeile und weisse Trennzeile.
-                if (white<period*.12) continue;
+                if (white<period*.12 || ok<period*.65) continue;
                 this.start();
                 if (white>period*.90) continue;
             }

@@ -102,10 +102,10 @@ function signal(speed,ioc=576,apt=true) {
     return messages;
 }
 
-test('IOC 576 und 288, Zeilentakt aus Phasensignal auch ohne Startton',()=>{
+test('IOC 576 und 288, Zeilentakt aus Phasensignal nach APT-Start',()=>{
     for (const speed of speeds) {
         const ioc = speed===240 ? 288 : 576;
-        const messages = signal(speed,ioc,speed!==90);
+        const messages = signal(speed,ioc);
         const start = messages.find(m=>m.type==='start');
         assert.equal(start?.speed,speed);
         assert.equal(start.ioc,ioc);
@@ -335,7 +335,8 @@ test('WFAX-Dateinamen enthalten die Kartenbezeichnung ohne Pfadtrenner',()=>{
     assert.match(name,/-Höhenwetterkarte-850-700-hPa-\+12-24-h\.png$/);
 });
 
-test('Laufende Karte ohne Vorlauf beginnt automatisch mit den gepufferten Zeilen, Ende nur einmal',()=>{
+test('Ohne APT-Start lösen weder regelmäßige Bildmuster noch Phasenimpulse eine Aufnahme aus',()=>{
+    assert.deepEqual(signal(120,576,false),[]);
     for (const speed of speeds) {
         const rate = 12000, period = rate*60/speed;
         const audio = new Float32Array(10*period+rate);
@@ -348,27 +349,56 @@ test('Laufende Karte ohne Vorlauf beginnt automatisch mit den gepufferten Zeilen
         }
         const events = [], decoder = new WfaxDecoder(rate,filteredRows(m=>events.push(m)),425);
         for (let i=0; i<audio.length; i+=791) decoder.push(audio.subarray(i,i+791));
-        assert.equal(events[0]?.speed,speed);
-        assert.ok(events[0].buffered<=Math.max(1,120/speed)+.3);
-        assert.equal(events[1].row,0);
-        assert.ok(events[1].pixels[500]>230 && events[1].pixels[830]<25);
-        assert.deepEqual(events.at(-1),{type:'end',reason:'stop',rows:10});
-        assert.equal(events.length,12);
+        assert.deepEqual(events,[]);
     }
 });
 
-test('Beim Quereinstieg bleibt ein Aussetzer leer und ein neues Startsignal trennt die Karten',()=>{
+test('Schwebungen fester Träger im DDH3-Audiofilter starten keine Karte',()=>{
+    const rate=12000;
+    for (const tones of [[[1475,1],[1477,.52],[2325,.9]],[[2300,1],[2600,.88]]]) {
+        const events=[], decoder=new WfaxDecoder(rate,m=>events.push(m),425);
+        const filter=new AudioFilterProcessor(rate,wfaxPassband().filter);
+        for (let i=0;i<60;i++) {
+            const audio=new Float32Array(960);
+            for (let j=0;j<audio.length;j++) {
+                const t=2*Math.PI*(i*audio.length+j)/rate;
+                for (const [freq,level] of tones) audio[j]+=.2*level*Math.cos(freq*t);
+            }
+            decoder.push(filter.process(audio)[0]);
+        }
+        assert.deepEqual(events,[]);
+    }
+});
+
+test('Ein Start ohne Zeilensynchronisation verfällt und nach Bildende ist ein neuer Start nötig',()=>{
+    const rate=12000, messages=[], decoder=new WfaxDecoder(rate,m=>messages.push(m));
+    const demo=new WfaxDemo(), samples=new Float32Array(rate*25);
+    demo.read(samples,new Float32Array(samples.length),rate);
+    decoder.push(samples.subarray(0,rate*2));
+    decoder.push(samples.subarray(rate*7,rate*12));
+    decoder.push(new Float32Array(21*rate));
+    assert.deepEqual(messages.map(m=>m.type),['sync','end']);
+    assert.equal(messages.at(-1).reason,'timeout');
+    decoder.push(samples.subarray(2*rate));
+    assert.equal(messages.length,2);
+    decoder.push(samples);
+    decoder.push(samples.subarray(2*rate));
+    assert.equal(messages.filter(m=>m.type==='start').length,1);
+    assert.deepEqual(messages.at(-1),{type:'end',reason:'stop',rows:32});
+});
+
+test('Nach APT-Start bleibt ein Aussetzer leer und ein neues Startsignal trennt die Karten',()=>{
     const messages = [], rate = 12000, decoder = new WfaxDecoder(rate,m=>messages.push(m));
     const demo = new WfaxDemo(), samples = new Float32Array(rate*25);
     demo.read(samples,new Float32Array(samples.length),rate);
-    decoder.push(samples.subarray(8*rate,11*rate));
+    decoder.push(samples.subarray(0,11*rate));
     decoder.gap(1);
     decoder.push(samples.subarray(12*rate,13*rate));
     decoder.push(samples);
     const rows = messages.filter(m=>m.pixels);
-    assert.ok(rows[6].pixels.every(v=>v===0));
+    assert.ok(rows[8].pixels.every(v=>v===0));
     assert.deepEqual(messages.filter(m=>m.type==='end'),[
-        {type:'end',reason:'restart',rows:10},{type:'end',reason:'stop',rows:32}]);
+        {type:'end',reason:'restart',rows:12},{type:'end',reason:'stop',rows:32}]);
 });
 
 test('Kein Bild bei gefiltertem Rauschen, periodischem Zweitonwechsel oder isoliertem APT-Ende',()=>{
