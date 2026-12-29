@@ -138,10 +138,12 @@ Die folgenden Angaben gelten für den Stand vom 22. Dezember 2026. [Datenquellen
 - **DRM** enthält 34 bestätigte Kurzwellen-Sendezeiten vom 25. Oktober 2026 bis 27. März 2027 und 35 indische Mittelwelleneinträge. Der Aoki-Abgleich erweitert die Kurzwelle um 69 Frequenzen.
 - **Wetterfax** fasst das Radiofaxverzeichnis mit den eindeutig zugeordneten Fax-Sendezeiten aus EiBi zusammen. Die Suche findet sie unter **WFAX**, **WEFAX**, **Wetterfax**, **Weatherfax** und **Radiofax**. Die meisten Sender stehen im Band **HF**, einer unter **Langwelle (LF)**. Der Klick auf einen Eintrag aktiviert den [WFAX-Decoder](README.md#wfax). Die USB-Abstimmung liegt 1,9 kHz unter der im Erklärungsfenster angegebenen Mittenfrequenz. Das Erklärungsfenster zeigt die laut Plan laufende Wetterkarte und den nächsten Bildstart in UTC. Wo kein Kartenplan vorliegt, gelten die bekannten Betriebsfenster des Senders. Für DRM und Satellitentelemetrie sind keine eigenen Decoder enthalten.
 
-Die [NOAA](https://www.weather.gov/marine/faq) beschreibt die USB-Abstimmung auf 1.900 Hz Audiomitte. Für den [DWD in Pinneberg](https://www.dwd.de/EN/specialusers/shipping/broadcast_en/broadcast_fax_052023_summer.pdf?__blob=publicationFile&v=3) liegen Schwarz- und Weißton jeweils 425 Hz neben der Bildmitte, bei den meisten anderen Sendern 400 Hz. Die Skala rahmt diesen Bereich ein. Die Abstimmfrequenz bleibt unabhängig vom Zoom erhalten.
+Die [NOAA](https://www.weather.gov/marine/faq) beschreibt die USB-Abstimmung auf 1.900 Hz Audiomitte. Für den [DWD in Pinneberg](https://www.dwd.de/EN/specialusers/shipping/broadcast_en/broadcast_fax_052023_summer.pdf?__blob=publicationFile&v=3) liegen Schwarz- und Weißton jeweils 425 Hz neben der Bildmitte, bei den meisten anderen Sendern 400 Hz. Die Skala markiert den 3 kHz breiten Kanal um die Bildmitte. Der WFAX-Standardfilter deckt denselben Bereich ab. Die Abstimmfrequenz bleibt unabhängig vom Zoom erhalten.
 
 | Rufzeichen | USB-Abstimmung | Bildmitte |
 | --- | ---: | ---: |
+| UGS (Pevek) | 146,1 kHz | 148,0 kHz |
+| UGC (Sankt Petersburg) | 2,6381 MHz | 2,6400 MHz |
 | DDH3 | 3,8531 MHz | 3,8550 MHz |
 | DDK3 | 7,8781 MHz | 7,8800 MHz |
 | DDK6 | 13,8806 MHz | 13,8825 MHz |

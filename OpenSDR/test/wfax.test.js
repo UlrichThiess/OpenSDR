@@ -11,7 +11,7 @@ import { inWfaxSpan, wfaxSpan } from '../src/wfax/channels.js';
 import { dialLabels } from '../src/radio-dial.js';
 import { stationCovers, inStationRange } from '../src/stations.js';
 import { defaultFilterWidth } from '../src/bandwidth.js';
-import { filterOffsets } from '../src/rf-passband.js';
+import { draggedBandwidth, filterOffsets, passbandPosition } from '../src/rf-passband.js';
 import { kiwiTuning } from '../src/kiwi-client.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { receptionPanels } from '../src/layout.js';
@@ -32,8 +32,19 @@ test('DDK6 trennt USB-Abstimmung, Audiofilter und HF-Kanal in Liste, Skala und K
     const {highpass,lowpass} = wfaxPassband().filter;
     assert.deepEqual([highpass.frequency,lowpass.frequency],[1200,2600]);
     assert.equal(defaultFilterWidth('WFAX',hz),3000);
-    assert.deepEqual(filterOffsets('WFAX',3000),{low:0,high:3000});
-    assert.equal(kiwiTuning(hz,'WFAX',3000),'SET mod=usb low_cut=100 high_cut=3000 freq=13880.600');
+    for (const kiwi of [false,true]) {
+        const {left,right} = passbandPosition({mode:'WFAX',hz,kiwi,bounds},3000);
+        assert.deepEqual([left*1000,right*1000],[frame.left,frame.right]);
+        assert.deepEqual(filterOffsets('WFAX',3000,kiwi),{low:400,high:3400});
+        assert.deepEqual(filterOffsets('WFAX',1800,kiwi),{low:1000,high:2800});
+        assert.deepEqual(filterOffsets('WFAX',4500,kiwi),{low:0,high:4500});
+    }
+    const drag = {mode:'WFAX',min:1,max:5999,initial:3000,pixelsPerHz:1,edge:1};
+    assert.equal(draggedBandwidth(drag,100),3200);
+    assert.equal(draggedBandwidth({...drag,edge:-1},100),2800);
+    assert.equal(draggedBandwidth(drag,500),3900);
+    assert.equal(draggedBandwidth({...drag,initial:3900},-500),3000);
+    assert.equal(kiwiTuning(hz,'WFAX',3000),'SET mod=usb low_cut=400 high_cut=3400 freq=13880.600');
     assert.equal(receptionPanels('WFAX',true,false).wfax,true);
     assert.equal(receptionPanels('USB',true,false).wfax,false);
     assert.equal(receptionPanels('WFAX',false,false).wfax,false);
@@ -121,12 +132,8 @@ test('Stille, Rauschen, Einzelton und kurzer APT-Impuls starten kein Bild',()=>{
     decoder.push(block.subarray(0,3000));
     decoder.push(block.fill(0));
     assert.deepEqual(events,[]);
-    decoder.manual();
     decoder.gap(.8);
-    assert.equal(events.at(-1).type,'row');
-    assert.ok(events.at(-1).pixels.every(x=>x===0));
-    decoder.finish('manual');
-    assert.equal(events.at(-1).reason,'manual');
+    assert.deepEqual(events,[]);
 });
 
 test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den gesetzten Bildrand',async t=>{
@@ -178,14 +185,12 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     const emit = data=>worker.onmessage({data});
     const start = {type:'start',speed:120,ioc:576,width:4};
     const end = {type:'end',reason:'stop',rows:129};
-    assert.equal($('wfax-start').hidden,false);
+    assert.equal(elements.has('wfax-start'),false);
     emit({type:'sync',ioc:576});
     assert.equal($('wfax-caption').textContent,'DDK6');
     assert.equal($('wfax-info').textContent,'IOC 576');
-    assert.equal($('wfax-start').hidden,true);
     assert.equal($('wfax-status').textContent,'Startvorbereitung ...');
     emit(start);
-    assert.equal($('wfax-start').hidden,true);
     for (let row=0; row<129; row++) emit({type:'row',row,pixels:[0,1,2,row],quality:84});
     assert.equal($('wfax-quality').textContent,'84 %');
     assert.equal($('wfax-caption').textContent,'DDK6');
@@ -196,15 +201,15 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     assert.deepEqual(bitmaps[0].lines[128],[0,1,2,128]);
     $('wfax-image').click({clientX:2});
     $('wfax-autosave').checked=true;
-    emit(end);
+    emit({...end,slope:1/128});
     assert.equal($('wfax-status').textContent,'Bildende erkannt');
     assert.match(label.textContent,/Nächste Aussendung · Di.*04:30 UTC/);
-    assert.equal($('wfax-start').hidden,false);
     emit(end);
     assert.equal(downloads.length,2);
     assert.equal(downloads[1],downloads[0]);
     assert.equal(bitmaps[1].height,129);
-    assert.deepEqual(bitmaps[1].lines[128],[2,128,0,1]);
+    assert.deepEqual(bitmaps[1].lines[0],[2,0,0,1]);
+    assert.deepEqual(bitmaps[1].lines[128],[128,0,1,2]);
     t.mock.timers.tick(7*3600000+12*60000);
     view.clock(new Date());
     assert.match(label.textContent,/05:12 UTC · Bodendruckvorhersage/);
@@ -235,7 +240,7 @@ test('Testsignal durch I/Q, USB-Demodulator und Wetterfax-Audiofilter',async t=>
     await source.setSampleRate(240000);
     await source.startReceiving();
     const events = [], decoder = new WfaxDecoder(48000,m=>events.push(m)), core = new AnalogCore();
-    const config = {rate:240000,outputRate:48000,controls:{},mode:{scheme:'USB',bandwidth:3000,squelch:0},
+    const config = {rate:240000,outputRate:48000,controls:{},mode:{scheme:'USB',wfax:true,bandwidth:3000,squelch:0},
         filter:wfaxPassband().filter,rdsEnabled:false};
     try {
         for (let i=0;i<490;i++) {
@@ -328,4 +333,96 @@ test('WFAX-Dateinamen enthalten die Kartenbezeichnung ohne Pfadtrenner',()=>{
     const program = faxReception([row],7878100,null,new Date('2026-12-29T07:05Z'));
     const name = faxPngName({hz:7878100,stamp:'20261229T070500Z',speed:120,program});
     assert.match(name,/-Höhenwetterkarte-850-700-hPa-\+12-24-h\.png$/);
+});
+
+test('Laufende Karte ohne Vorlauf beginnt automatisch mit den gepufferten Zeilen, Ende nur einmal',()=>{
+    for (const speed of speeds) {
+        const rate = 12000, period = rate*60/speed;
+        const audio = new Float32Array(10*period+rate);
+        let phase = 0;
+        for (let i=0; i<audio.length; i++) {
+            const x = (i/period+.17)%1;
+            const white = i>=10*period ? i*450/rate%1<.5 : x>.18 && (x<.58 || x>.66);
+            phase += 2*Math.PI*(white ? 2325 : 1475)/rate;
+            audio[i] = Math.sin(phase);
+        }
+        const events = [], decoder = new WfaxDecoder(rate,filteredRows(m=>events.push(m)),425);
+        for (let i=0; i<audio.length; i+=791) decoder.push(audio.subarray(i,i+791));
+        assert.equal(events[0]?.speed,speed);
+        assert.ok(events[0].buffered<=Math.max(1,120/speed)+.3);
+        assert.equal(events[1].row,0);
+        assert.ok(events[1].pixels[500]>230 && events[1].pixels[830]<25);
+        assert.deepEqual(events.at(-1),{type:'end',reason:'stop',rows:10});
+        assert.equal(events.length,12);
+    }
+});
+
+test('Beim Quereinstieg bleibt ein Aussetzer leer und ein neues Startsignal trennt die Karten',()=>{
+    const messages = [], rate = 12000, decoder = new WfaxDecoder(rate,m=>messages.push(m));
+    const demo = new WfaxDemo(), samples = new Float32Array(rate*25);
+    demo.read(samples,new Float32Array(samples.length),rate);
+    decoder.push(samples.subarray(8*rate,11*rate));
+    decoder.gap(1);
+    decoder.push(samples.subarray(12*rate,13*rate));
+    decoder.push(samples);
+    const rows = messages.filter(m=>m.pixels);
+    assert.ok(rows[6].pixels.every(v=>v===0));
+    assert.deepEqual(messages.filter(m=>m.type==='end'),[
+        {type:'end',reason:'restart',rows:10},{type:'end',reason:'stop',rows:32}]);
+});
+
+test('Kein Bild bei gefiltertem Rauschen, periodischem Zweitonwechsel oder isoliertem APT-Ende',()=>{
+    const rate = 12000;
+    let seed=127;
+    for (const hz of [0,25,450]) {
+        const messages = [], decoder = new WfaxDecoder(rate,m=>messages.push(m));
+        const filter = new AudioFilterProcessor(rate,wfaxPassband().filter);
+        let phase = 0;
+        for (let block=0; block<100; block++) {
+            const audio = new Float32Array(720);
+            for (let i=0; i<audio.length; i++) {
+                phase += 2*Math.PI*((block*720+i)*hz/rate%1<.5 ? 1500 : 2300)/rate;
+                seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+                audio[i] = hz ? Math.sin(phase) : seed/2**32-.5;
+            }
+            decoder.push(filter.process(audio)[0]);
+        }
+        assert.deepEqual(messages,[]);
+    }
+});
+
+test('WFAX-Rahmen korrigiert beide Schräglaufrichtungen, ignoriert Isobaren und kurze Linien',async()=>{
+    const {trackFrame} = await import('../src/wfax/slant.js');
+    const width=1810, height=1295;
+    for (const slope of [.0985,-.08,0,null]) {
+        let detected, first;
+        const send = trackFrame(m=>{
+            if (m.slope!=null) {
+                detected=m.slope;
+                first??=m.row;
+            }
+        });
+        send({type:'start',width});
+        for (let row=0;row<height;row++) {
+            const pixels = new Uint8ClampedArray(width).fill(251);
+            if (row>=140 && row%17) {
+                if (slope!==null) {
+                    const x=(width+50+Math.round(row*slope))%width;
+                    pixels.fill(52,x,x+3);
+                }
+                if (row<275) pixels.fill(0,600,604);
+                for (let i=0;i<5;i++) {
+                    const x=Math.round(360+i*260+110*Math.sin(row/110+i));
+                    pixels.fill(0,x,x+2);
+                }
+            }
+            send({type:'row',row,pixels});
+        }
+        send({type:'end'});
+        if (slope==null) assert.equal(detected,undefined);
+        else {
+            assert.ok(first<=640);
+            assert.ok(Math.abs(detected-slope)*height<1);
+        }
+    }
 });

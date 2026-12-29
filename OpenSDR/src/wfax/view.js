@@ -6,7 +6,6 @@ const lang = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels = {
     sync:['Startvorbereitung ...','Synchronising','Synchronisation','Sincronizzazione','Sincronización','Synchronisatie','Synchronizacja','Sincronização'],
     quality:['Anteil der Messwerte im Bildtonbereich der letzten Zeile.','Samples within the image tone range on the last line.','Part des mesures dans la plage des tonalités de la dernière ligne.','Campioni nella banda dei toni dell’ultima riga.','Muestras dentro de la banda de tonos de la última línea.','Metingen in het toonbereik van de laatste lijn.','Próbki w zakresie tonów obrazu w ostatniej linii.','Amostras na faixa de tons da última linha.'],
-    start:['Laufendes Bild mit 120 Zeilen pro Minute starten. Ein Klick ins Bild setzt den linken Rand.','Join at 120 lines per minute. Click the image to set the left edge.','Démarrage à 120 lignes par minute. Un clic sur l’image définit le bord gauche.','Avvio a 120 righe al minuto. Un clic sull’immagine definisce il margine sinistro.','Inicio a 120 líneas por minuto. Un clic en la imagen fija el borde izquierdo.','Start met 120 lijnen per minuut. Klik in de afbeelding voor de linkerrand.','Start przy 120 liniach na minutę. Kliknięcie obrazu ustawia lewą krawędź.','Início a 120 linhas por minuto. Um clique na imagem define a margem esquerda.'],
     end:['Bildende erkannt','End detected','Fin détectée','Fine rilevata','Fin detectado','Einde gedetecteerd','Wykryto koniec','Fim detetado'],
     edge:['Klick setzt den linken Bildrand.','Click to set the left edge.','Un clic définit le bord gauche.','Un clic imposta il margine sinistro.','Un clic fija el borde izquierdo.','Klik om de linkerrand in te stellen.','Kliknięcie ustawia lewą krawędź.','Um clique define a margem esquerda.'],
     autoHelp:['Das erkannte Bildende speichert die Wetterkarte als PNG.','Save the chart as PNG on the end signal.','Enregistrement PNG au signal de fin.','Salvataggio PNG al segnale di fine.','Guardar PNG al detectar el final.','PNG opslaan bij het eindsignaal.','Zapis PNG po sygnale końca.','Guardar PNG ao detetar o fim.']
@@ -18,7 +17,7 @@ export function initWfax({$,makeWorker,reveal}) {
     const picture = $('wfax-image'), screen = picture.parentElement;
     const program = $('wfax-program');
     const caption = $('wfax-caption'), status = $('wfax-status'), info = $('wfax-info');
-    const toggle = $('wfax-start'), save = $('wfax-save'), auto = $('wfax-autosave'), meter = $('wfax-quality');
+    const save = $('wfax-save'), auto = $('wfax-autosave'), meter = $('wfax-quality');
     let running = false, drawing = false, worker, rate, source, hz, image, gaps, lastBlock;
     let channels = [], selected, minute, ended;
     function schedule(date) {
@@ -51,13 +50,6 @@ export function initWfax({$,makeWorker,reveal}) {
         meter.setAttribute('aria-valuenow',String(value));
         meter.style.setProperty('--rate-fill',value+'%');
     }
-    function controls(active) {
-        drawing = active;
-        toggle.hidden = active;
-        toggle.disabled = active || !worker;
-        help(toggle,'start');
-    }
-    toggle.addEventListener('click',()=>worker?.postMessage({action:'start'}));
     save.addEventListener('click',download);
     function download() {
         if (!image?.rows.length) return;
@@ -71,7 +63,8 @@ export function initWfax({$,makeWorker,reveal}) {
     // Die Endhoehe einer Funkfaxkarte ist nicht vorgegeben. Nur neue
     // Streifen anlegen, statt das ganze Bild je Zeile umzukopieren.
     function draw(pixels,y) {
-        const {tiles,width,shift} = image;
+        const {tiles,width} = image;
+        const shift = (image.shift+Math.round(y*image.slope)%width+width)%width;
         const index = Math.floor(y/tileHeight);
         if (!tiles[index]) {
             const canvas = picture.ownerDocument.createElement('canvas');
@@ -95,6 +88,16 @@ export function initWfax({$,makeWorker,reveal}) {
         image.rows.forEach(draw);
     });
 
+    // Immer aus den unveraenderten Zeilen neu zeichnen. Der per Klick
+    // gesetzte Rand und der Versatz pro Zeile bleiben voneinander unabhaengig.
+    function correctSlope(slope) {
+        if (slope==null || slope===image.slope) return;
+        const before = image.slope;
+        image.slope = slope;
+        image.rows.forEach((pixels,y)=>{
+            if (Math.round(y*slope)!==Math.round(y*before)) draw(pixels,y);
+        });
+    }
     function parameters({speed,ioc}) {
         return [speed && speed+' LPM','IOC '+ioc].filter(Boolean).join(' · ');
     }
@@ -102,23 +105,23 @@ export function initWfax({$,makeWorker,reveal}) {
         if (data.type==='sync') {
             ended = null;
             refresh();
-            toggle.hidden = toggle.disabled = true;
             status.textContent = text('sync');
             info.textContent = parameters(data);
         } else if (data.type==='start') {
-            const started = new Date();
-            image = {...data,hz,rows:[],tiles:[],shift:0,started,program:schedule(started),
+            const started = new Date(Date.now() - 1000*(data.buffered || 0));
+            image = {...data,hz,rows:[],tiles:[],shift:0,slope:0,started,program:schedule(started),
                 stamp:started.toISOString().slice(0,19).replace(/[-:]/g,'')+'Z'};
             picture.replaceChildren();
             picture.style.aspectRatio = '';
             ended = null;
-            controls(true);
+            drawing = true;
             refresh(started);
             save.disabled = true;
             status.textContent = data.width+'×0';
             info.textContent = parameters(data);
         } else if (data.type==='row' && drawing) {
             const follow = screen.scrollHeight-screen.scrollTop-screen.clientHeight<5;
+            correctSlope(data.slope);
             image.rows.push(data.pixels);
             draw(data.pixels,data.row);
             picture.style.aspectRatio = image.width+' / '+image.rows.length;
@@ -127,11 +130,12 @@ export function initWfax({$,makeWorker,reveal}) {
             status.textContent = image.width+'×'+image.rows.length;
             save.disabled = false;
         } else if (data.type==='end') {
+            if (drawing) correctSlope(data.slope);
             if (drawing && data.rows && ['stop','restart'].includes(data.reason)) {
                 if (auto.checked) download();
                 ended = image.program?.slot;
             }
-            controls(false);
+            drawing = false;
             refresh();
             quality();
             status.textContent = text(data.reason==='stop' ? 'end' : 'waiting');
@@ -146,7 +150,7 @@ export function initWfax({$,makeWorker,reveal}) {
         showProgram();
         caption.textContent = '';
         quality();
-        controls(false);
+        drawing = false;
         status.textContent = text('stopped');
     }
     function failed(error) {
@@ -213,7 +217,7 @@ export function initWfax({$,makeWorker,reveal}) {
                     rate = sampleRate;
                     current.onmessage = ({data})=>{ if (current===worker) display(data); };
                     current.onmessageerror = current.onerror = error=>{ if (current===worker) failed(error); };
-                    controls(false);
+                    drawing = false;
                     status.textContent = text('waiting');
                 }
                 const now = performance.now();

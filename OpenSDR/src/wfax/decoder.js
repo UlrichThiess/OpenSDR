@@ -1,7 +1,8 @@
 import { ToneDetector } from '../sstv/demod.js';
 import { faxTone } from './channels.js';
+import { previewLength, runningImage, speeds } from './image-lock.js';
 
-export const speeds = [60,90,100,120,180,240];
+export { speeds };
 const apt = [300,675,450];
 const maxRows = 6000;
 
@@ -35,6 +36,7 @@ export class WfaxDecoder {
         this.buffer = new Float32Array(Math.ceil(this.rate*4));
         this.weights = new Float32Array(this.buffer.length);
         this.block = new Float32Array(Math.round(this.rate*.08));
+        this.preview = new Float32Array(previewLength);
         this.time = this.position = 0;
         this.reset();
     }
@@ -53,6 +55,8 @@ export class WfaxDecoder {
         this.lastPower = 0;
         this.lastBlack = this.time;
         this.aptStart = null;
+        this.listenFrom = this.time;
+        this.checkAt = this.time;
     }
 
     finish(reason) {
@@ -60,20 +64,29 @@ export class WfaxDecoder {
         this.reset();
     }
 
-    manual(speed=120) {
-        const ioc = this.ioc;
-        this.reset();
-        this.ioc = ioc;
-        this.speed = speeds.includes(speed) ? speed : 120;
+    join() {
+        // APT und echte Phasenimpulse haben Vorrang. Schlechte Bloecke
+        // vor der Ankunft eines Signals nicht als Bildzeilen ausgeben.
+        let good = 0;
+        for (const f of this.block) if (f && Math.abs(f)<570) good++;
+        if (this.tone || good<this.block.length*.62) this.listenFrom = this.time;
+        if (this.time-this.listenFrom<this.rate || this.time<this.checkAt) return;
+        if (this.sync.length>=2 && this.time-this.sync.at(-1)<this.rate*60/this.speed) return;
+        this.checkAt = this.time+3*this.block.length;
+        const match = runningImage(this,this.preview);
+        if (!match) return;
+        this.speed = match.speed;
         this.period = this.rate*60/this.speed;
-        this.next = this.time;
-        this.start();
+        this.next = match.begin;
+        this.start((this.time-match.begin)/this.rate);
     }
 
-    start() {
+    start(buffered) {
         this.stage = 'image';
         this.width = Math.round(Math.PI*this.ioc);
-        this.emit({type:'start',width:this.width,ioc:this.ioc,speed:this.speed});
+        const event = {type:'start',width:this.width,ioc:this.ioc,speed:this.speed};
+        if (buffered) event.buffered = buffered;
+        this.emit(event);
     }
 
     push(samples) {
@@ -134,6 +147,7 @@ export class WfaxDecoder {
             }
             // Erst nach der APT-Pruefung freigeben, damit kein Stoppraster
             // in der exportierten Karte landet.
+            if (this.next==null) this.join();
             if (!this.tone) this.flush(this.time-2*this.block.length);
             if (this.stage==='sync' && this.time-this.lastBlack>this.rate*90) this.finish('timeout');
         }
@@ -169,6 +183,9 @@ export class WfaxDecoder {
             }
             if (count < (locked ? .6 : .75)*length) return;
             const mid = (begin+end)/2, last = this.sync.at(-1);
+            // Auch beim spaeten Einstieg die schwarzen Vorlaufzeilen
+            // aus der Vorschau fuer die Bilderkennung heraushalten.
+            if (this.next==null) this.listenFrom = this.time;
             const speed = speeds.find(lpm=>Math.abs((mid-last)*lpm/(rate*60)-1)<.01);
             if (speed && Math.abs(length*speed/(rate*60)-.05)<.014) {
                 if (this.speed!==speed) this.sync = [last];

@@ -112,7 +112,8 @@ def drm():
 fax = [
     ('JP','Tokyo','JMH','3622.5'), ('JP','Tokyo','JMH2','7795'), ('JP','Tokyo','JMH4','13988.5'),
     ('JP','Kagoshima','JFX','4274 8658 13074 16907.5 22559.6'),
-    ('JP','Kyodo News Japan/Singapore','JJC','16971'), ('RU','Pevek','','148'),
+    ('JP','Kyodo News Japan/Singapore','JJC','16971'), ('RU','Pevek','UGS','148'),
+    ('RU','Sankt Petersburg','UGC','2640'),
     ('KR','Seoul','HLL2','3585/1200-0000 5857.5 7433.5 9165 13570/0000-1200'),
     ('TH','Bangkok','HSW64','7395'), ('CN','Guangzhou','XSQ','4199.75 8412.5 12629.25 16826.25'),
     ('CL','Valparaíso','CBV','4228 8677 17146.4'), ('CL','Punta Arenas','CBM','4322 8696'),

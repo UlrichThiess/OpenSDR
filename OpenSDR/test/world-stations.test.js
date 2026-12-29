@@ -97,6 +97,7 @@ test('WFAX findet dieselben Wetterfaxsender wie WEFAX in Liste und Skala',()=>{
     const fax=rows.filter(row=>row.band==='fax');
     const matches=search('WFAX');
     assert.equal(matches.length,fax.length);
+    assert.ok(matches.every(row=>row.faxCall));
     assert.deepEqual(matches,search('WEFAX'));
     assert.deepEqual(matches,search('Wetterfax'));
     assert.deepEqual(search('wfax Pinneberg').map(r=>r.khz),[3853.1,7878.1,13880.6]);
@@ -202,8 +203,26 @@ test('EiBi ohne Weltkatalog trennt WFAX-Rufzeichen von Betreiber und Ortsnamen, 
         '5525;0000-2400;;CHN;BAF Beijing Meteo Fax;;FE;gx;1;;\n2640;1300-1325;;RUS;St.Peterburg Wx Fax;;Eu;sp;1;;'));
     const now = new Date('2026-12-28T22:00Z');
     assert.equal(faxReception(fax,7878100,null,now).call,'DDK3');
-    assert.equal(faxReception(fax,2638100,null,now).call,'');
+    assert.equal(faxReception(fax,2638100,null,now).call,'UGC');
     const program = faxReception(fax,5523100,null,now);
     assert.equal(faxPngName({hz:5523100,stamp:'20261228T220000Z',speed:120,program}),
         'OpenSDR-WFAX-BAF-5523100Hz-20261228T220000Z-120LPM.png');
+});
+
+test('UGS und UGC sind jeweils einmal suchbar und behalten Eiskartenzeiten, USB-Frequenz und Rufzeichen',()=>{
+    const schedule = parseEibi('header\n2640;1300-1325;;RUS;St.Peterburg Wx Fax;R;NEu;pv;1;;');
+    const all = withWfaxSchedules([...schedule,get('UGC','fax'),get('UGS','fax')]);
+    assert.equal(all.length,2);
+    assert.equal(matchingStations(all,{query:'St.Peterburg',currentOnly:false})[0].faxCall,'UGC');
+    for (const [call,hz,starts] of [['UGS',146100,[330,690,870]],['UGC',2638100,[780]]]) {
+        const matches = matchingStations(all,{query:'WFAX '+call,currentOnly:false});
+        assert.equal(matches.length,1);
+        assert.equal(matches[0].khz,hz/1000);
+        assert.deepEqual(matches[0].faxPlan.map(p=>p.start),starts);
+        assert.equal(dial(hz,call,stationIndex(all))[0].target.station.faxCall,call);
+        const program = faxReception(all,hz,null,new Date(Date.UTC(2026,11,29,0,starts[0])));
+        assert.equal(program.call,call);
+        assert.equal(program.slot.type,'ice');
+        assert.ok(faxPngName({hz,stamp:'stamp',speed:120,program}).startsWith('OpenSDR-WFAX-'+call+'-'));
+    }
 });

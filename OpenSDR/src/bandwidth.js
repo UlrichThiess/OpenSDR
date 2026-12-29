@@ -1,3 +1,4 @@
+import { faxSignalWidth } from './wfax/channels.js';
 import { locale } from './i18n.js';
 import { filterMaximum, receiverBandwidths, validFilterWidth } from './receiver-profiles.js';
 import { dcfTone, dcfWidth } from './dcf77/decoder.js';
@@ -18,7 +19,7 @@ for (const [name,widths] of [
 }
 const presets = [...labels].sort(([a],[b])=>a-b);
 const defaults = { WBFM:150000, NBFM:12500, AM:6000, USB:receiverBandwidths.USB.at(-1), LSB:receiverBandwidths.LSB.at(-1), CW:600,
-    WFAX:3000, DCF77:dcfWidth, DGNSS:dgnssWidth, AIS:100000, 'ADS-B':2400000, DAB:1536000, DVB:8000000 };
+    WFAX:faxSignalWidth, DCF77:dcfWidth, DGNSS:dgnssWidth, AIS:100000, 'ADS-B':2400000, DAB:1536000, DVB:8000000 };
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits:6 });
 
 export function bandwidthLabel(hz) {

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.8 – Automatischer WFAX-Empfang · 29. Dezember 2026
+
+**WFAX** erkennt auch laufende Bilder ohne Startknopf. Der Decoder prüft Start- und Endsignal und korrigiert Schräglauf anhand gerader Kartenränder. Anzeige und PNG verwenden dieselbe Korrektur. Der Standardfilter liegt mittig im Senderrahmen der Radioskala. **UGS** (Pevek) und **UGC** (Sankt Petersburg) ergänzen die Rufzeichen in der Senderliste.
+
 ## 2.7.0.7 – WFAX-Rufzeichen und Radioskala · 29. Dezember 2026
 
 **WFAX** zeigt das Rufzeichen des gewählten Senders rechts in der Kopfzeile und übernimmt es beim Speichern in den PNG-Dateinamen. Die Radioskala markiert den 3 kHz breiten Funkkanal um die Bildmitte. Der Audiofilter bleibt unverändert.

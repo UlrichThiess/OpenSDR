@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
+import { wfaxSpan } from './wfax/channels.js';
+
 // Reihenfolge entspricht den Bits 16..14 von Tunerregister 0 des RSPduo.
 export const rspWidths = [200000, 300000, 600000, 1536000, 5000000, 6000000, 7000000, 8000000];
 
@@ -19,7 +21,8 @@ export const validHardwareWidth = value => value === 0 || rspWidths.includes(val
 
 // Ein oberes/unteres Seitenband reicht von der Mitte aus bis zur vollen Filterbreite.
 export function channelSpan(mode, width) {
-    return /^(USB|LSB|WFAX|FT4|FT8|SSTV)/.test(mode) ? 2*width : width;
+    if (mode==='WFAX') return 2*wfaxSpan(0,width).high;
+    return /^(USB|LSB|FT4|FT8|SSTV)/.test(mode) ? 2*width : width;
 }
 export function hardwareWidth(source, manual, span) {
     const widths = hardwareWidths(source);

@@ -200,7 +200,7 @@ const shanghai = [
     ['surface','0730'], ['pressure','0755',0,'+24 h'], ['pressure','0820',0,'+48 h']
 ];
 const plans = {
-    XSG:[shanghai,25], 'St.Peterburg':[[['ice','1300',25,'Baltic']],25],
+    XSG:[shanghai,25], UGC:[[['ice','1300',25,'Baltic']],25],
     DWD:[dwd,11], GYA:[northwood,12], SVJ4:[athens,12], RBW:[murmansk,25],
     'RBW-6328.5':[murmanskCoast,25], 'RBW-8444':[murmanskCoast,25],
     NOJ:[kodiak,20], NMF:[boston,14], NMC:[reyes,14], NMG:[orleans,20], KVM70:[honolulu,20],
@@ -215,7 +215,7 @@ const plans = {
     'JFX-22559.6':[[tuna],15],
     'VCO-4416':[[['ice','2200',0,'St. Lawrence'],['ice','2331',0,'Newfoundland']],21],
     'VCO-6915.1':[[['ice','1121',0,'St. Lawrence'],['ice','1142',0,'Newfoundland'],['iceberg','1741']],21],
-    Pevek:[[['ice','0530 1130 1430',120]],120],
+    UGS:[[['ice','0530 1130 1430',120]],120],
     CBV:[valparaiso,15], CBM:[puntaArenas,15]
 };
 
@@ -224,7 +224,7 @@ const plans = {
 // Manche Plaene geben am Ende des Sendefensters den LETZTEN START an.
 export function faxPlan(call,assigned,window={}) {
     const group = /^(DWD|DDH3|DDK3|DDK6)$/.test(call) ? 'DWD' :
-        /^JMH[24]?$/.test(call) ? 'JMH' : call || (Number(assigned)===148 ? 'Pevek' : '');
+        /^JMH[24]?$/.test(call) ? 'JMH' : call;
     const entry = plans[group+'-'+assigned] ?? plans[group];
     if (!entry) return;
     const [products,limit] = entry;

@@ -683,6 +683,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     const useCw = mode === 'RTTY' || mode === 'DCF77' || mode === 'DGNSS';
     const scheme = mode === 'SSTV' ? sstvScheme(hz) : mode === 'WFAX' || isFtMode(mode) ? 'USB' : mode;
     const params = modeParameters(getMode(digital ? 'WBFM' : useCw ? 'CW' : scheme));
+    if (mode === 'WFAX') params.mode.wfax = true;
     if (mode === 'DGNSS') params.mode.dgnss = true;
     if (mode === 'DCF77') params.mode.dcf77 = true;
     if (mode === 'RTTY') params.mode.rtty = true;

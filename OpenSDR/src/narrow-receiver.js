@@ -3,6 +3,7 @@ import { FrequencyShifter, IqFIRFilter, FIRFilter, AGC } from '@jtarrio/signals/
 import { FMDemodulator, SSBDemodulator, Sideband } from '@jtarrio/signals/dsp/demodulators.js';
 import { getIqResampler } from '@jtarrio/signals/dsp/resamplers.js';
 import { getPower } from '@jtarrio/signals/dsp/power.js';
+import { wfaxSpan } from './wfax/channels.js';
 import { AmEnvelope, ChannelFilter } from './channel-filter.js';
 
 // Bei sehr schmalen Filtern darf die FM-Pegelnormierung das Rauschen
@@ -16,15 +17,15 @@ export class NarrowReceiver {
         this.shift = new FrequencyShifter(input);
         this.resampler = getIqResampler(input, output, {legacyTaps:151});
         const scheme = mode.scheme;
-        const ssb = scheme === 'USB' || scheme === 'LSB';
+        const ssb = !mode.wfax && (scheme === 'USB' || scheme === 'LSB');
         this.filter = new ChannelFilter(ssb ? FIRFilter : IqFIRFilter, output, scheme === 'CW' ? 351 : 151);
         if (ssb) {
             this.sideband = new SSBDemodulator(scheme === 'USB' ? Sideband.Upper : Sideband.Lower, 351);
             this.agc = new AGC(output, 3);
-        } else if (scheme === 'CW') {
+        } else if (scheme === 'CW' || mode.wfax) {
             this.tone = new FrequencyShifter(output);
             this.pitch = options?.toneFrequency ?? 600;
-            this.agc = new AGC(output, 10);
+            this.agc = new AGC(output, mode.wfax ? 3 : 10);
         } else if (scheme === 'AM') {
             this.detector = new AmEnvelope(output);
         } else {
@@ -46,10 +47,13 @@ export class NarrowReceiver {
         }
         this.mode = mode;
         this.width = mode.scheme === 'NBFM' ? mode.maxF*2 : mode.bandwidth;
+        // WFAX um die Bildmitte auf I/Q filtern, anschliessend die
+        // USB-Audiotoene fuer Wiedergabe und Decoder wiederherstellen.
+        if (mode.wfax) this.pitch = wfaxSpan(0,this.width).low + this.width/2;
         this.filter.set(this.sideband ? this.width : this.width/2);
     }
     demodulate(I, Q, offset) {
-        this.shift.inPlace(I, Q, -offset);
+        this.shift.inPlace(I, Q, -offset - (this.mode.wfax ? this.pitch : 0));
         [I, Q] = this.resampler.resample(I, Q);
         const total = getPower(I, Q);
         if (this.sideband) {

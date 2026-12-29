@@ -38,7 +38,8 @@ export class ReceiverAudio extends Demodulator {
         this.configureAudio(controls);
     }
     getScheme(mode, previous) {
-        const same = previous?.getMode().scheme === mode.scheme;
+        const before = previous?.getMode();
+        const same = before?.scheme === mode.scheme && before.wfax === mode.wfax;
         if (previous instanceof ChannelChange) {
             if (same && previous.fade.remaining) return previous;
             previous = previous.current;

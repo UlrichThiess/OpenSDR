@@ -16,11 +16,12 @@ export { KIWI_MODES };
 export function kiwiTuning(hz, mode, bandwidth, cw = 600, rate) {
     if (!Number.isFinite(hz) || hz < 0 || !KIWI_MODES.includes(mode)) throw new Error('mode');
     if (mode === 'SSTV') mode = sstvScheme(hz);
-    if (mode === 'WFAX' || isFtMode(mode)) mode = 'USB';
+    if (isFtMode(mode)) mode = 'USB';
     if (mode === 'DGNSS') { mode = 'CW'; cw = dgnssTone; if (!validFilterWidth('DGNSS',bandwidth)) bandwidth = dgnssWidth; }
     if (mode === 'DCF77') { mode = 'CW'; cw = dcfTone; if (!validFilterWidth('DCF77',bandwidth)) bandwidth = dcfWidth; }
     if (mode === 'RTTY') { mode = 'CW'; cw = rttyTone; }
     const offsets = filterOffsets(mode, Number(bandwidth) || 3000, true, rate, cw);
+    if (mode === 'WFAX') mode = 'USB';
     const shift = mode === 'CW' ? Number(cw) : 0;
     const low = shift+offsets.low, high = shift+offsets.high;
     const carrier = hz-shift;

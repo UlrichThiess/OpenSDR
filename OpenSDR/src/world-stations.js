@@ -56,11 +56,12 @@ export function withWfaxSchedules(rows) {
         if (row.world || !Number.isFinite(row.start) || !/\bFax\b/i.test(row.station) ||
             /RTTY/i.test(row.station) || row.languageCode==='-TY') return row;
         const hz = Math.round(row.khz*1000);
-        const call = row.station.split(' ')[0];
+        const name = row.station.split(' ')[0];
+        const call = faxCallSign(name,hz-faxTone) || name;
         const channel = channels.find(item=>{
             const carrier = Math.round(item.khz*1000);
             if (call==='SWA18') return item.station.startsWith('SVJ4 ') && Math.abs(hz-carrier)<500;
-            const same = call==='DWD' ? item.station.includes('Hamburg/Pinneberg') : item.station.startsWith(call);
+            const same = item.station.startsWith(call);
             return same && Math.abs(hz-carrier-faxTone)<=(call==='HSW64' ? 100 : 0);
         });
         if (channel) replaced.add(channel);
@@ -68,7 +69,8 @@ export function withWfaxSchedules(rows) {
         const plan = channel?.faxPlan ?? faxPlan(call,row.khz);
         return {...channel,...row,faxPlan:plan,faxCall:channel?.faxCall ?? faxCallSign(call,carrier),
             local:false,world:true,band:'fax',mode:'WFAX',language:'USB',width:channelWidths.WFAX,
-            station:channel?.station ?? row.station, khz:carrier/1000,format:'WFAX · USB',
+            station:channel?.station ?? (name!==call ? line(call,row.station) : row.station),
+            khz:carrier/1000,format:'WFAX · USB',
             info:'FAX '+(carrier+faxTone)/1000+' kHz',
             aliases:line(row.aliases,row.station,channel?.aliases ?? 'WFAX WEFAX Wetterfax Weatherfax Radiofax',row.khz)};
     });

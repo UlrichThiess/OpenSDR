@@ -1,4 +1,5 @@
 import { bandwidthLabel, filterWidth, kiwiFilterSpan, setFilterWidth } from './bandwidth.js';
+import { faxTone, wfaxSpan } from './wfax/channels.js';
 import { isFtMode } from './ft8/modes.js';
 import { sstvScheme } from './sstv/channels.js';
 import { filterMaximum } from './receiver-profiles.js';
@@ -6,11 +7,17 @@ import { filterMaximum } from './receiver-profiles.js';
 // HF-Grenzen relativ zur Abstimmfrequenz. Der Hoerton bei CW und RTTY
 // entsteht erst beim Demodulieren und verschiebt den Empfangsbereich nicht.
 export function filterOffsets(mode, width, kiwi = false, rate, cw) {
-    if (kiwi) width = Math.min(width, filterMaximum(mode, kiwiFilterSpan(mode,rate,cw)));
+    const max = kiwi ? filterMaximum(mode, kiwiFilterSpan(mode,rate,cw)) : Infinity;
+    width = Math.min(width,max);
+    if (mode === 'WFAX') {
+        const {high} = wfaxSpan(0,width);
+        const limit = Math.min(high,max);
+        return {low:limit-width, high:limit};
+    }
     // Auch bei sehr schmalen Seitenbaendern muss die innere Flanke
     // innerhalb der eingestellten Breite bleiben.
     const inner = kiwi ? Math.min(100, Math.floor(width / 2)) : 0;
-    if (mode === 'USB' || mode === 'WFAX' || isFtMode(mode)) return { low: inner, high: width };
+    if (mode === 'USB' || isFtMode(mode)) return { low: inner, high: width };
     if (mode === 'LSB') return { low: -width, high: 0 - inner };
     return { low: -width / 2, high: width / 2 };
 }
@@ -23,7 +30,7 @@ export function passbandPosition({ mode, hz, kiwi, bounds, kiwiRate, cw }, width
     // Unbeschnittene Positionen: Am Rand eines gezoomten Ausschnitts
     // darf keine kuenstliche Filtergrenze entstehen.
     return { left: (center+low)/span, right: (center+high)/span, span,
-        side: high <= 0 ? -1 : low >= 0 ? 1 : 0 };
+        side: mode==='WFAX' && low>0 ? 0 : high <= 0 ? -1 : low >= 0 ? 1 : 0 };
 }
 
 export function passbandEdge({ left, right, side }, x, pixels, tolerance = 5) {
@@ -36,8 +43,17 @@ export function passbandEdge({ left, right, side }, x, pixels, tolerance = 5) {
 
 // Der Zeiger verschiebt eine Flanke. Bei symmetrischen Filtern bewegt
 // sich die gegenueberliegende Flanke um denselben Betrag mit.
-export function draggedBandwidth({ min, max, initial, edge, pixelsPerHz }, deltaX) {
-    const width = Math.round(initial + edge*deltaX/pixelsPerHz);
+export function draggedBandwidth({ mode, min, max, initial, edge, pixelsPerHz }, deltaX) {
+    const delta = edge*deltaX/pixelsPerHz;
+    let width = Math.round(initial+delta);
+    if (mode==='WFAX') {
+        // Bis zur USB-Traegerfrequenz bewegen sich beide Flanken,
+        // darueber hinaus laesst sich nur noch die obere verschieben.
+        const limit = 2*faxTone;
+        const excess = Math.max(0,initial-limit);
+        const distance = (initial-limit+excess)/2+delta;
+        width = Math.round(limit+(distance<0 ? 2*distance : edge>0 ? distance : 0));
+    }
     return Math.max(min, Math.min(max, width));
 }
 
@@ -96,7 +112,7 @@ export function initRfPassband(charts, field, read, receiving, save = () => {}) 
         const { mode, kiwi } = read();
         const { min, max } = field.filterRange;
         active = { chart, layer, mode, kiwi, edge, initial: filterWidth(field), automatic: field.value === 'auto', min, max,
-            pixelsPerHz: chart.clientWidth/span/(side ? 1 : 2) };
+            pixelsPerHz: chart.clientWidth/span/(side || mode==='WFAX' ? 1 : 2) };
         chart.classList.add('filter-resizing');
         layer.dataset.edge = edge<0 ? 'low' : 'high';
         layer.dataset.width = bandwidthLabel(filterWidth(field));
