@@ -45,6 +45,7 @@ export class WfaxDecoder {
 
     reset() {
         this.stage = 'waiting';
+        this.manual = false;
         this.ioc = 576;
         this.offset = 0;
         this.deviation = this.nominalDeviation;
@@ -64,10 +65,29 @@ export class WfaxDecoder {
         this.reset();
     }
 
+    startManual() {
+        // Ein verspaeteter Klick darf keine laufende Synchronisation abloesen.
+        if (this.stage!=='waiting') return;
+        // Auch ein noch anliegendes Endsignal muss wieder ausloesen koennen.
+        if (this.streak>=6) this.reset();
+        this.manual = true;
+        this.speed = 120;
+        this.period = this.rate*60/this.speed;
+        this.next = this.time;
+        this.start();
+    }
+
+    stopManual() {
+        if (!this.manual) return;
+        // Auch die letzte vollstaendige Zeile an die Anzeige ausliefern.
+        this.flush(this.tone ? this.aptStart : this.time);
+        this.finish('manual');
+    }
+
     start() {
         this.stage = 'image';
         this.width = Math.round(Math.PI*this.ioc);
-        this.emit({type:'start',width:this.width,ioc:this.ioc,speed:this.speed});
+        this.emit({type:'start',width:this.width,ioc:this.ioc,speed:this.speed,manual:this.manual});
     }
 
     push(samples) {

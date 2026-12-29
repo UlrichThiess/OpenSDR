@@ -4,6 +4,10 @@ import { imageText, savePng } from '../image-panel.js';
 
 const lang = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels = {
+    start:['Start','Start','Démarrer','Avvia','Iniciar','Start','Start','Iniciar'],
+    stop:['Stop','Stop','Arrêter','Ferma','Parar','Stop','Stop','Parar'],
+    startHelp:['Laufendes Bild mit 120 Zeilen pro Minute aufzeichnen. Ein Klick ins Bild setzt den linken Rand.','Join at 120 lines per minute. Click the image to set the left edge.','Démarrage à 120 lignes par minute. Un clic sur l’image définit le bord gauche.','Avvio a 120 righe al minuto. Un clic sull’immagine definisce il margine sinistro.','Inicio a 120 líneas por minuto. Un clic en la imagen fija el borde izquierdo.','Start met 120 lijnen per minuut. Klik in de afbeelding voor de linkerrand.','Start przy 120 liniach na minutę. Kliknięcie obrazu ustawia lewą krawędź.','Início a 120 linhas por minuto. Um clique na imagem define a margem esquerda.'],
+    stopHelp:['Manuelle Bildaufzeichnung beenden.','Stop manual recording.','Arrêter l’enregistrement manuel.','Interrompi la registrazione manuale.','Detener la grabación manual.','Handmatige opname stoppen.','Zakończ nagrywanie ręczne.','Parar a gravação manual.'],
     sync:['Startvorbereitung ...','Synchronising','Synchronisation','Sincronizzazione','Sincronización','Synchronisatie','Synchronizacja','Sincronização'],
     quality:['Anteil der Messwerte im Bildtonbereich der letzten Zeile.','Samples within the image tone range on the last line.','Part des mesures dans la plage des tonalités de la dernière ligne.','Campioni nella banda dei toni dell’ultima riga.','Muestras dentro de la banda de tonos de la última línea.','Metingen in het toonbereik van de laatste lijn.','Próbki w zakresie tonów obrazu w ostatniej linii.','Amostras na faixa de tons da última linha.'],
     end:['Bildende erkannt','End detected','Fin détectée','Fine rilevata','Fin detectado','Einde gedetecteerd','Wykryto koniec','Fim detetado'],
@@ -17,7 +21,7 @@ export function initWfax({$,makeWorker,reveal}) {
     const picture = $('wfax-image'), screen = picture.parentElement;
     const program = $('wfax-program');
     const caption = $('wfax-caption'), status = $('wfax-status'), info = $('wfax-info');
-    const save = $('wfax-save'), auto = $('wfax-autosave'), meter = $('wfax-quality');
+    const toggle = $('wfax-start'), save = $('wfax-save'), auto = $('wfax-autosave'), meter = $('wfax-quality');
     let running = false, drawing = false, worker, rate, source, hz, image, gaps, lastBlock;
     let channels = [], selected, minute, ended;
     function schedule(date) {
@@ -50,6 +54,18 @@ export function initWfax({$,makeWorker,reveal}) {
         meter.setAttribute('aria-valuenow',String(value));
         meter.style.setProperty('--rate-fill',value+'%');
     }
+    function updateToggle(sync=false) {
+        const action = drawing && image.manual ? 'stop' : 'start';
+        toggle.hidden = sync || (drawing && !image.manual);
+        toggle.disabled = toggle.hidden || !worker;
+        toggle.textContent = text(action);
+        toggle.dataset.help = text(action+'Help');
+    }
+    toggle.addEventListener('click',()=>{
+        if (toggle.disabled || !worker) return;
+        toggle.disabled = true;
+        worker.postMessage({action:drawing ? 'stop' : 'start'});
+    });
     save.addEventListener('click',download);
     function download() {
         if (!image?.rows.length) return;
@@ -103,6 +119,7 @@ export function initWfax({$,makeWorker,reveal}) {
     }
     function display(data) {
         if (data.type==='sync') {
+            updateToggle(true);
             ended = null;
             refresh();
             status.textContent = text('sync');
@@ -115,6 +132,7 @@ export function initWfax({$,makeWorker,reveal}) {
             picture.style.aspectRatio = '';
             ended = null;
             drawing = true;
+            updateToggle();
             refresh(started);
             save.disabled = true;
             status.textContent = data.width+'×0';
@@ -136,6 +154,7 @@ export function initWfax({$,makeWorker,reveal}) {
                 ended = image.program?.slot;
             }
             drawing = false;
+            updateToggle();
             refresh();
             quality();
             status.textContent = text(data.reason==='stop' ? 'end' : 'waiting');
@@ -151,6 +170,7 @@ export function initWfax({$,makeWorker,reveal}) {
         caption.textContent = '';
         quality();
         drawing = false;
+        updateToggle();
         status.textContent = text('stopped');
     }
     function failed(error) {
@@ -185,11 +205,6 @@ export function initWfax({$,makeWorker,reveal}) {
                 }
                 return;
             }
-            if (active && running && source===receiver && drawing && Math.abs(state.hz-image.hz)<=180) {
-                worker.postMessage({shift:hz-state.hz});
-                hz = state.hz;
-                return;
-            }
             stop();
             running = active;
             if (active) {
@@ -218,6 +233,7 @@ export function initWfax({$,makeWorker,reveal}) {
                     current.onmessage = ({data})=>{ if (current===worker) display(data); };
                     current.onmessageerror = current.onerror = error=>{ if (current===worker) failed(error); };
                     drawing = false;
+                    updateToggle();
                     status.textContent = text('waiting');
                 }
                 const now = performance.now();

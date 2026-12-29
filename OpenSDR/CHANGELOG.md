@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.10 – Manueller WFAX-Einstieg · 29. Dezember 2026
+
+**Start** zeichnet eine bereits laufende Wetterkarte ab dem Klick auf. Nur dann erscheint **Stop**. Bei manuellem und automatischem Start endet die Aufzeichnung mit dem Endsignal oder bei jedem Frequenzwechsel.
+
 ## 2.7.0.9 – WFAX-Bildanfang · 29. Dezember 2026
 
 **WFAX** wartet auf das APT-Startsignal und die anschließende Zeilensynchronisation. Das verhindert Fehlstarts durch überlagerte Träger in Sendepausen. Beim Einschalten mitten im Bild beginnt die Aufzeichnung mit der nächsten Karte.

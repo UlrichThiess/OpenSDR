@@ -63,7 +63,7 @@ test('WFAX-Testsender liefert alle 32 Bildzeilen, keine APT-Streifen und korrekt
         decoder.push(i);
     }
     const rows = messages.filter(m=>m.type==='row');
-    assert.deepEqual(messages.find(m=>m.type==='start'),{type:'start',speed:120,ioc:576,width:1810});
+    assert.deepEqual(messages.find(m=>m.type==='start'),{type:'start',speed:120,ioc:576,width:1810,manual:false});
     assert.deepEqual(messages.at(-1),{type:'end',reason:'stop',rows:32});
     assert.equal(rows.length,32);
     for (const row of rows.slice(0,15)) {
@@ -71,6 +71,46 @@ test('WFAX-Testsender liefert alle 32 Bildzeilen, keine APT-Streifen und korrekt
         for (let k=0;k<8;k++) assert.ok(Math.abs(row.pixels[110+k*225]-k*255/7)<4);
     }
     assert.ok(rows[20].pixels[100]>220 && rows[20].pixels[1700]<30);
+});
+
+test('Manueller WFAX-Einstieg mitten im Bild erkennt das Endsignal und wartet dann wieder auf APT',()=>{
+    const rate=12000, messages=[], decoder=new WfaxDecoder(rate,filteredRows(m=>messages.push(m)));
+    const samples=new Float32Array(25*rate);
+    new WfaxDemo().read(samples,new Float32Array(samples.length),rate);
+    decoder.push(samples.subarray(7*rate,8*rate));
+    assert.deepEqual(messages,[]);
+    decoder.startManual();
+    decoder.startManual();
+    assert.deepEqual(messages,[{type:'start',speed:120,ioc:576,width:1810,manual:true}]);
+    decoder.push(samples.subarray(8*rate));
+    assert.deepEqual(messages.at(-1),{type:'end',reason:'stop',rows:30});
+    assert.equal(messages.filter(m=>m.type==='row').length,30);
+    decoder.push(samples.subarray(8*rate,12*rate));
+    assert.equal(messages.length,32);
+    decoder.startManual();
+    decoder.push(samples.subarray(12*rate,13*rate));
+    decoder.stopManual();
+    assert.equal(messages.at(-2).row,1);
+    assert.deepEqual(messages.at(-1),{type:'end',reason:'manual',rows:2});
+    decoder.push(samples.subarray(13*rate,15*rate));
+    assert.equal(messages.length,36);
+    decoder.push(samples.subarray(23*rate,24*rate));
+    decoder.startManual();
+    decoder.push(samples.subarray(24*rate));
+    assert.deepEqual(messages.at(-1),{type:'end',reason:'stop',rows:0});
+});
+
+test('Verspätete manuelle Befehle unterbrechen weder WFAX-Synchronisation noch automatische Aufnahme',()=>{
+    const rate=12000, messages=[], decoder=new WfaxDecoder(rate,m=>messages.push(m));
+    const samples=new Float32Array(25*rate);
+    new WfaxDemo().read(samples,new Float32Array(samples.length),rate);
+    for (const [from,to] of [[0,2],[2,11],[11,25]]) {
+        decoder.push(samples.subarray(from*rate,to*rate));
+        if (to<25) decoder.startManual();
+        decoder.stopManual();
+    }
+    assert.deepEqual(messages.filter(m=>m.type==='start').map(m=>m.manual),[false]);
+    assert.deepEqual(messages.filter(m=>m.type==='end'),[{type:'end',reason:'stop',rows:32}]);
 });
 
 // Unabhaengig vom Testempfaenger, einschliesslich ungerader Blockgrenzen,
@@ -185,12 +225,16 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     const emit = data=>worker.onmessage({data});
     const start = {type:'start',speed:120,ioc:576,width:4};
     const end = {type:'end',reason:'stop',rows:129};
-    assert.equal(elements.has('wfax-start'),false);
+    const toggle = $('wfax-start');
+    assert.equal(toggle.textContent,'Start');
+    assert.equal(toggle.disabled,false);
     emit({type:'sync',ioc:576});
+    assert.ok(toggle.hidden && toggle.disabled);
     assert.equal($('wfax-caption').textContent,'DDK6');
     assert.equal($('wfax-info').textContent,'IOC 576');
     assert.equal($('wfax-status').textContent,'Startvorbereitung ...');
     emit(start);
+    assert.ok(toggle.hidden && toggle.disabled);
     for (let row=0; row<129; row++) emit({type:'row',row,pixels:[0,1,2,row],quality:84});
     assert.equal($('wfax-quality').textContent,'84 %');
     assert.equal($('wfax-caption').textContent,'DDK6');
@@ -203,6 +247,8 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     $('wfax-autosave').checked=true;
     emit({...end,slope:1/128});
     assert.equal($('wfax-status').textContent,'Bildende erkannt');
+    assert.ok(!toggle.hidden && !toggle.disabled);
+    assert.equal(toggle.textContent,'Start');
     assert.match(label.textContent,/Nächste Aussendung · Di.*04:30 UTC/);
     emit(end);
     assert.equal(downloads.length,2);
@@ -215,13 +261,16 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     assert.match(label.textContent,/05:12 UTC · Bodendruckvorhersage/);
     $('wfax-save').click();
     assert.equal(downloads[2],downloads[0]);
-    emit(start);
+    emit({...start,manual:true});
+    assert.equal(toggle.textContent,'Stop');
+    assert.ok(!toggle.hidden && !toggle.disabled);
     emit({type:'row',row:0,pixels:[1,2,3,4],quality:95});
     t.mock.timers.tick(13*60000);
     view.clock(new Date());
     assert.match(label.textContent,/05:12 UTC · Bodendruckvorhersage/);
     emit(end);
     assert.match(label.textContent,/05:25 UTC · Bodenanalyse/);
+    assert.equal(toggle.textContent,'Start');
     assert.match(downloads[3],/-Bodendruckvorhersage-\+36-h\.png$/);
     view.sync({...state,mode:'USB'},'kiwi');
     assert.ok(worker.closed);
@@ -229,6 +278,56 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     assert.equal($('wfax-caption').textContent,'');
     emit(end);
     assert.equal(downloads.length,4);
+});
+
+test('Start und Stop steuern nur manuelle WFAX-Bilder, schon 1 Hz Wechsel beendet beide Aufnahmearten',async()=>{
+    const {initWfax} = await import('../src/wfax/view.js');
+    const elements = new Map(), actions = [];
+    const $ = id=>{
+        if (!elements.has(id)) elements.set(id,{
+            dataset:{},style:{setProperty(){}},setAttribute(){},addEventListener(key,fn){this[key]=fn;},
+            replaceChildren(){}
+        });
+        return elements.get(id);
+    };
+    let worker;
+    const view = initWfax({$,reveal(){},makeWorker:()=>worker={
+        postMessage({action}){if (action) actions.push(action);},terminate(){this.closed=true;}
+    }});
+    const toggle = $('wfax-start'), samples = new Float32Array(512);
+    const state = {mode:'WFAX',playing:true,hz:3853100};
+    const emit = data=>worker.onmessage({data});
+    const start = {type:'start',speed:120,ioc:576,width:1810};
+    assert.ok(toggle.disabled);
+    view.sync(state,'kiwi');
+    view.receive(samples,12000,0);
+    toggle.click();
+    toggle.click();
+    assert.deepEqual(actions,['start']);
+    emit({...start,manual:true});
+    assert.equal(toggle.textContent,'Stop');
+    toggle.click();
+    assert.deepEqual(actions,['start','stop']);
+    emit({type:'end',reason:'manual',rows:0});
+    assert.equal(toggle.textContent,'Start');
+    assert.ok(!toggle.hidden && !toggle.disabled && !worker.closed);
+    for (const manual of [true,false]) {
+        emit({...start,manual});
+        view.sync(state,'kiwi');
+        assert.ok(!worker.closed);
+        assert.equal(toggle.hidden,!manual);
+        const old = worker;
+        state.hz++;
+        view.sync(state,'kiwi');
+        assert.ok(old.closed);
+        view.receive(samples,12000,0);
+        old.onmessage({data:{...start,manual:true}});
+        assert.equal(toggle.textContent,'Start');
+        assert.ok(!toggle.hidden && !toggle.disabled);
+        assert.equal($('wfax-status').textContent,'Warte...');
+    }
+    view.sync({...state,playing:false},'kiwi');
+    assert.ok(toggle.disabled && worker.closed);
 });
 
 test('Testsignal durch I/Q, USB-Demodulator und Wetterfax-Audiofilter',async t=>{
